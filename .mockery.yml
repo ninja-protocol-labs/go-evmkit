@@ -80,3 +80,8 @@ packages:
       filename: "{{.InterfaceName | lower}}.go"
     interfaces:
       IEIP7702:
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc7821:
+    config:
+      filename: "{{.InterfaceName | lower}}.go"
+    interfaces:
+      IERC7821:
