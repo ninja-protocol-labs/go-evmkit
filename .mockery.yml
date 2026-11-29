@@ -99,3 +99,6 @@ packages:
   github.com/ninja-protocol-labs/go-evmkit/standards/erc1967:
     config:
       all: true
+  github.com/ninja-protocol-labs/go-evmkit/standards/eip1167:
+    config:
+      all: true
