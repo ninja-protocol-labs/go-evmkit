@@ -24,9 +24,7 @@ type Builder interface {
 	Limit(limit uint64)
 	// Price sets feeCap (Legacy GasPrice or 1559 GasFeeCap) and tipCap (ignored for Legacy), skipping Pack's fee lookups.
 	Price(feeCap, tipCap *big.Int)
-	// LimitBuffer scales a GasLimit fetched via eth_estimateGas by
-	// percent/100 on every Packer Build produces. It has no effect on an
-	// explicit Limit.
+	// LimitBuffer scales an estimated GasLimit by percent/100, capped at MaxTxGas; it has no effect on an explicit Limit.
 	LimitBuffer(percent uint64)
 	// PriceBuffer scales a fetched gas price by percent/100 on every Packer
 	// Build produces: GasPrice (Legacy), or the base fee multiplier used to
@@ -107,10 +105,17 @@ func bufferBigInt(n *big.Int, percent uint64) *big.Int {
 	return buffered.Div(buffered, big.NewInt(100))
 }
 
-// bufferUint64 returns n*percent/100, or n unchanged when percent is 0 or 100.
-func bufferUint64(n uint64, percent uint64) uint64 {
+// MaxTxGas is EIP-7825's per-transaction gas cap (Fusaka); Pack never buffers an estimate past it.
+const MaxTxGas uint64 = 1 << 24
+
+// bufferGasLimit returns estimate*percent/100 (estimate when percent is 0 or 100), capped at MaxTxGas if estimate itself fits under it.
+func bufferGasLimit(estimate uint64, percent uint64) uint64 {
 	if percent == 0 || percent == 100 {
-		return n
+		return estimate
 	}
-	return n * percent / 100
+	buffered := estimate * percent / 100
+	if estimate <= MaxTxGas && buffered > MaxTxGas {
+		return MaxTxGas
+	}
+	return buffered
 }

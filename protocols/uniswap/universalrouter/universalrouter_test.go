@@ -124,7 +124,7 @@ func TestUniversalRouterSuite(t *testing.T) {
 	suite.Run(t, &UniversalRouterSuite{
 		RPCURL:                     c.RPCURL,
 		FeePayerPrivateKeyHex:      c.ActorPrivateKeyHex,
-		AccountPrivateKeyHex:       "0x679aa705135eb5050ebf9d665f7471323bc8d1b839491f3e5d477d9535a1c10d",
+		AccountPrivateKeyHex:       "",
 		LimitBuffer:                130,
 		Timeout:                    10 * time.Minute,
 		UniversalRouterHex:         uniswap.UniversalRouter,
