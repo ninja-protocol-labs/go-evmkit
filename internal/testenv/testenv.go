@@ -117,6 +117,7 @@ type UniswapAddressBook struct {
 	V3              UniswapV3AddressBook
 	V4              UniswapV4AddressBook
 	UniversalRouter string
+	Calibur         string
 }
 
 type UniswapV2AddressBook struct {

@@ -47,6 +47,7 @@ var configs = map[NetworkType]map[Network]Config{
 							PoolModifyLiquidityTest: "", // Not supported
 						},
 						UniversalRouter: "0x2d01411773c8C24805306E89A41F7855C3c4Fe65",
+						Calibur:         "0x000000005c84F8Fd50b21CAC312528A64437030e",
 					},
 					Chainlink: ChainlinkAddressBook{
 						Feeds: ChainlinkFeedsAddressBook{
@@ -97,6 +98,7 @@ var configs = map[NetworkType]map[Network]Config{
 							PoolModifyLiquidityTest: "", // Not supported
 						},
 						UniversalRouter: "0x8702463e73f74d0b6765aBceb314Ef07aCb92650",
+						Calibur:         "", // Not verified
 					},
 					Chainlink: ChainlinkAddressBook{
 						Feeds: ChainlinkFeedsAddressBook{
@@ -147,6 +149,7 @@ var configs = map[NetworkType]map[Network]Config{
 							PoolModifyLiquidityTest: "", // Not supported
 						},
 						UniversalRouter: "0x661E93cca42AfacB172121EF892830cA3b70F08d",
+						Calibur:         "0x000000005c84F8Fd50b21CAC312528A64437030e",
 					},
 					Chainlink: ChainlinkAddressBook{
 						Feeds: ChainlinkFeedsAddressBook{
@@ -197,6 +200,7 @@ var configs = map[NetworkType]map[Network]Config{
 							PoolModifyLiquidityTest: "", // Not supported
 						},
 						UniversalRouter: "0xd6145b2D3F379919E8CdEda7B97e37c4b2Ca9c40",
+						Calibur:         "0x000000005c84F8Fd50b21CAC312528A64437030e",
 					},
 					Chainlink: ChainlinkAddressBook{
 						Feeds: ChainlinkFeedsAddressBook{
@@ -247,6 +251,7 @@ var configs = map[NetworkType]map[Network]Config{
 							PoolModifyLiquidityTest: "", // Not supported
 						},
 						UniversalRouter: "0xDc264714F68d84CF29BC605589405E78bDBE7C9f",
+						Calibur:         "0x000000005c84F8Fd50b21CAC312528A64437030e",
 					},
 					Chainlink: ChainlinkAddressBook{
 						Feeds: ChainlinkFeedsAddressBook{
@@ -297,6 +302,7 @@ var configs = map[NetworkType]map[Network]Config{
 							PoolModifyLiquidityTest: "", // Not supported
 						},
 						UniversalRouter: "0xe2023F3FA515cF070e07fD9d51c1d236e07843f4",
+						Calibur:         "", // Not supported
 					},
 					Chainlink: ChainlinkAddressBook{
 						Feeds: ChainlinkFeedsAddressBook{
@@ -347,6 +353,7 @@ var configs = map[NetworkType]map[Network]Config{
 							PoolModifyLiquidityTest: "", // Not supported
 						},
 						UniversalRouter: "0x23617e59A5925b2A4Bf75d73ff6711cD0b29De85",
+						Calibur:         "0x000000005c84F8Fd50b21CAC312528A64437030e",
 					},
 					Chainlink: ChainlinkAddressBook{
 						Feeds: ChainlinkFeedsAddressBook{
@@ -397,6 +404,7 @@ var configs = map[NetworkType]map[Network]Config{
 							PoolModifyLiquidityTest: "", // Not supported
 						},
 						UniversalRouter: "0xeD270A1Bcdc63cf1356D695e7f40961d4819d6bF",
+						Calibur:         "0x000000005c84F8Fd50b21CAC312528A64437030e",
 					},
 					Chainlink: ChainlinkAddressBook{
 						Feeds: ChainlinkFeedsAddressBook{
@@ -447,6 +455,7 @@ var configs = map[NetworkType]map[Network]Config{
 							PoolModifyLiquidityTest: "", // Not supported
 						},
 						UniversalRouter: "0xa6CE4F10d83dBdDAc17E68e1837ca9cE6a1b596e",
+						Calibur:         "0x000000005c84F8Fd50b21CAC312528A64437030e",
 					},
 					Chainlink: ChainlinkAddressBook{
 						Feeds: ChainlinkFeedsAddressBook{
@@ -497,6 +506,7 @@ var configs = map[NetworkType]map[Network]Config{
 							PoolModifyLiquidityTest: "", // Not supported
 						},
 						UniversalRouter: "0xC09255D86DB563cBc11C2fCf4a0C512e160111B4",
+						Calibur:         "0x000000005c84F8Fd50b21CAC312528A64437030e",
 					},
 					Chainlink: ChainlinkAddressBook{
 						Feeds: ChainlinkFeedsAddressBook{
@@ -547,6 +557,7 @@ var configs = map[NetworkType]map[Network]Config{
 							PoolModifyLiquidityTest: "", // Not supported
 						},
 						UniversalRouter: "0xDc264714F68d84CF29BC605589405E78bDBE7C9f",
+						Calibur:         "", // Not verified
 					},
 					Chainlink: ChainlinkAddressBook{
 						Feeds: ChainlinkFeedsAddressBook{
@@ -597,6 +608,7 @@ var configs = map[NetworkType]map[Network]Config{
 							PoolModifyLiquidityTest: "", // Not supported
 						},
 						UniversalRouter: "0x204FAca1764B154221e35c0d20aBb3c525710498",
+						Calibur:         "", // Not verified
 					},
 					Chainlink: ChainlinkAddressBook{
 						Feeds: ChainlinkFeedsAddressBook{
@@ -647,6 +659,7 @@ var configs = map[NetworkType]map[Network]Config{
 							PoolModifyLiquidityTest: "", // Not supported
 						},
 						UniversalRouter: "0xD1b797D92d87B688193A2B976eFc8D577D204343",
+						Calibur:         "0x000000005c84F8Fd50b21CAC312528A64437030e",
 					},
 					Chainlink: ChainlinkAddressBook{
 						Feeds: ChainlinkFeedsAddressBook{
@@ -699,6 +712,7 @@ var configs = map[NetworkType]map[Network]Config{
 							PoolModifyLiquidityTest: "0x9A8ca723F5dcCb7926D00B71deC55c2fEa1F50f7",
 						},
 						UniversalRouter: "", // Not supported
+						Calibur:         "0x000000005c84F8Fd50b21CAC312528A64437030e",
 					},
 					Chainlink: ChainlinkAddressBook{
 						Feeds: ChainlinkFeedsAddressBook{
@@ -749,6 +763,7 @@ var configs = map[NetworkType]map[Network]Config{
 							PoolModifyLiquidityTest: "", // Not supported
 						},
 						UniversalRouter: "", // Not supported
+						Calibur:         "", // Not verified
 					},
 					Chainlink: ChainlinkAddressBook{
 						Feeds: ChainlinkFeedsAddressBook{
@@ -799,6 +814,7 @@ var configs = map[NetworkType]map[Network]Config{
 							PoolModifyLiquidityTest: "", // Not supported
 						},
 						UniversalRouter: "", // Not supported
+						Calibur:         "", // Not supported
 					},
 					Chainlink: ChainlinkAddressBook{
 						Feeds: ChainlinkFeedsAddressBook{
@@ -849,6 +865,7 @@ var configs = map[NetworkType]map[Network]Config{
 							PoolModifyLiquidityTest: "0x37429cD17Cb1454C34E7F50b09725202Fd533039",
 						},
 						UniversalRouter: "0x8702463e73f74d0b6765aBceb314Ef07aCb92650",
+						Calibur:         "0x000000005c84F8Fd50b21CAC312528A64437030e",
 					},
 					Chainlink: ChainlinkAddressBook{
 						Feeds: ChainlinkFeedsAddressBook{
@@ -899,6 +916,7 @@ var configs = map[NetworkType]map[Network]Config{
 							PoolModifyLiquidityTest: "", // Not supported
 						},
 						UniversalRouter: "", // Not supported
+						Calibur:         "", // Not supported
 					},
 					Chainlink: ChainlinkAddressBook{
 						Feeds: ChainlinkFeedsAddressBook{
@@ -949,6 +967,7 @@ var configs = map[NetworkType]map[Network]Config{
 							PoolModifyLiquidityTest: "", // Not supported
 						},
 						UniversalRouter: "", // Not supported
+						Calibur:         "", // Not supported
 					},
 					Chainlink: ChainlinkAddressBook{
 						Feeds: ChainlinkFeedsAddressBook{
@@ -999,6 +1018,7 @@ var configs = map[NetworkType]map[Network]Config{
 							PoolModifyLiquidityTest: "0x0C478023803a644c94c4CE1C1e7b9A087e411B0A",
 						},
 						UniversalRouter: "0x7E4f6c5e954Da5c61B3423D81E2277431Ac043f3",
+						Calibur:         "0x000000005c84F8Fd50b21CAC312528A64437030e",
 					},
 					Chainlink: ChainlinkAddressBook{
 						Feeds: ChainlinkFeedsAddressBook{
@@ -1049,6 +1069,7 @@ var configs = map[NetworkType]map[Network]Config{
 							PoolModifyLiquidityTest: "", // Not supported
 						},
 						UniversalRouter: "", // Not supported
+						Calibur:         "", // Not supported
 					},
 					Chainlink: ChainlinkAddressBook{
 						Feeds: ChainlinkFeedsAddressBook{
@@ -1099,6 +1120,7 @@ var configs = map[NetworkType]map[Network]Config{
 							PoolModifyLiquidityTest: "", // Not supported
 						},
 						UniversalRouter: "", // Not supported
+						Calibur:         "0x000000005c84F8Fd50b21CAC312528A64437030e",
 					},
 					Chainlink: ChainlinkAddressBook{
 						Feeds: ChainlinkFeedsAddressBook{
@@ -1149,6 +1171,7 @@ var configs = map[NetworkType]map[Network]Config{
 							PoolModifyLiquidityTest: "", // Not supported
 						},
 						UniversalRouter: "", // Not supported
+						Calibur:         "0x000000005c84F8Fd50b21CAC312528A64437030e",
 					},
 					Chainlink: ChainlinkAddressBook{
 						Feeds: ChainlinkFeedsAddressBook{
@@ -1199,6 +1222,7 @@ var configs = map[NetworkType]map[Network]Config{
 							PoolModifyLiquidityTest: "", // Not supported
 						},
 						UniversalRouter: "", // Not supported
+						Calibur:         "", // Not verified
 					},
 					Chainlink: ChainlinkAddressBook{
 						Feeds: ChainlinkFeedsAddressBook{
@@ -1249,6 +1273,7 @@ var configs = map[NetworkType]map[Network]Config{
 							PoolModifyLiquidityTest: "", // Not supported
 						},
 						UniversalRouter: "", // Not supported
+						Calibur:         "0x000000005c84F8Fd50b21CAC312528A64437030e",
 					},
 					Chainlink: ChainlinkAddressBook{
 						Feeds: ChainlinkFeedsAddressBook{
@@ -1299,6 +1324,7 @@ var configs = map[NetworkType]map[Network]Config{
 							PoolModifyLiquidityTest: "0x5fa728C0A5cfd51BEe4B060773f50554c0C8A7AB",
 						},
 						UniversalRouter: "0xDf38F24fE153761634Be942F9d859f3DBA857E95",
+						Calibur:         "0x000000005c84F8Fd50b21CAC312528A64437030e",
 					},
 					Chainlink: ChainlinkAddressBook{
 						Feeds: ChainlinkFeedsAddressBook{
