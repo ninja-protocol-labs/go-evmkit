@@ -22,6 +22,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip712"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip7702"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc20"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc5267"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc7821"
 	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
@@ -551,4 +552,36 @@ func (s *CaliburSuite) Test10InnerRevertUnwrapsToTokenError() {
 	s.Require().ErrorIs(erc20.MapRevertError(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: raw}), erc20.ErrInsufficientBalance)
 	s.T().Logf("Calibur Test10InnerRevertUnwrapsToTokenError Result")
 	s.T().Logf("\tAccount %s (override-delegated): %v", authority, err)
+}
+
+func (s *CaliburSuite) Test11EIP712DomainMatchesLocalDomain() {
+	authorityKey, err := types.GeneratePrivateKey()
+	s.Require().NoError(err)
+	authority := core.PubkeyToAddress(authorityKey.PublicKey())
+	designator, err := eip7702.EncodeDelegation(s.calibur)
+	s.Require().NoError(err)
+	opts := bind.NewCallOptions().WithStateOverride(rpc.NewStateOverride().WithCode(authority, designator))
+
+	reported, err := New(s.client).EIP712Domain(s.T().Context(), opts, erc5267.NewEIP712DomainRequest(authority))
+	s.Require().NoError(err)
+	domain, err := reported.Domain()
+	s.Require().NoError(err)
+	local := NewCaliburDomain(s.ChainID, authority, s.calibur, 0)
+	s.Require().Equal(local.Name, domain.Name)
+	s.Require().Equal(local.Version, domain.Version)
+	s.Require().Zero(local.ChainID.Cmp(domain.ChainID))
+	s.Require().True(local.VerifyingContract.Equal(domain.VerifyingContract))
+	s.Require().True(local.Salt.Equal(domain.Salt))
+
+	reportedSeparator, err := eip712.DomainSeparator(domain)
+	s.Require().NoError(err)
+	localSeparator, err := eip712.DomainSeparator(local)
+	s.Require().NoError(err)
+	s.Require().True(localSeparator.Equal(reportedSeparator))
+	onchain, err := New(s.client).DomainSeparator(s.T().Context(), opts, NewDomainSeparatorRequest(authority))
+	s.Require().NoError(err)
+	s.Require().True(onchain.Equal(reportedSeparator))
+
+	s.T().Logf("Calibur Test11EIP712DomainMatchesLocalDomain Result")
+	s.T().Logf("\tAccount %s (override-delegated): fields 0x%02x, name %q, version %q, salt %s -> separator %s", authority, reported.Fields, reported.Name, reported.Version, reported.Salt, onchain)
 }

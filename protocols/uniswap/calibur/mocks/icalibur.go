@@ -13,6 +13,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/protocols/uniswap/calibur"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc1271"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc5267"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -185,6 +186,80 @@ func (_c *ICalibur_DomainSeparator_Call) Return(hash *types.Hash, err error) *IC
 }
 
 func (_c *ICalibur_DomainSeparator_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *calibur.DomainSeparatorRequest) (*types.Hash, error)) *ICalibur_DomainSeparator_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// EIP712Domain provides a mock function for the type ICalibur
+func (_mock *ICalibur) EIP712Domain(ctx context.Context, opts *bind.CallOptions, req *erc5267.EIP712DomainRequest) (*erc5267.EIP712Domain, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for EIP712Domain")
+	}
+
+	var r0 *erc5267.EIP712Domain
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc5267.EIP712DomainRequest) (*erc5267.EIP712Domain, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc5267.EIP712DomainRequest) *erc5267.EIP712Domain); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*erc5267.EIP712Domain)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *erc5267.EIP712DomainRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// ICalibur_EIP712Domain_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'EIP712Domain'
+type ICalibur_EIP712Domain_Call struct {
+	*mock.Call
+}
+
+// EIP712Domain is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *erc5267.EIP712DomainRequest
+func (_e *ICalibur_Expecter) EIP712Domain(ctx any, opts any, req any) *ICalibur_EIP712Domain_Call {
+	return &ICalibur_EIP712Domain_Call{Call: _e.mock.On("EIP712Domain", ctx, opts, req)}
+}
+
+func (_c *ICalibur_EIP712Domain_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *erc5267.EIP712DomainRequest)) *ICalibur_EIP712Domain_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *erc5267.EIP712DomainRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc5267.EIP712DomainRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *ICalibur_EIP712Domain_Call) Return(eIP712Domain *erc5267.EIP712Domain, err error) *ICalibur_EIP712Domain_Call {
+	_c.Call.Return(eIP712Domain, err)
+	return _c
+}
+
+func (_c *ICalibur_EIP712Domain_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *erc5267.EIP712DomainRequest) (*erc5267.EIP712Domain, error)) *ICalibur_EIP712Domain_Call {
 	_c.Call.Return(run)
 	return _c
 }
