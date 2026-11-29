@@ -18,7 +18,7 @@ func ExtractInitialize(logs []tx.Log) ([]InitializeEvent, error) {
 		}
 		var topic0 abi.Topic
 		copy(topic0[:], log.Topics[0].Bytes())
-		if !initializeEvent.Matches(topic0) {
+		if !initializeEvent.Matches(topic0) || len(log.Topics) != initializeEvent.TopicCount() {
 			continue
 		}
 
@@ -52,7 +52,7 @@ func ExtractMint(logs []tx.Log) ([]MintEvent, error) {
 		}
 		var topic0 abi.Topic
 		copy(topic0[:], log.Topics[0].Bytes())
-		if !mintEvent.Matches(topic0) {
+		if !mintEvent.Matches(topic0) || len(log.Topics) != mintEvent.TopicCount() {
 			continue
 		}
 
@@ -106,7 +106,7 @@ func ExtractCollect(logs []tx.Log) ([]CollectEvent, error) {
 		}
 		var topic0 abi.Topic
 		copy(topic0[:], log.Topics[0].Bytes())
-		if !collectEvent.Matches(topic0) {
+		if !collectEvent.Matches(topic0) || len(log.Topics) != collectEvent.TopicCount() {
 			continue
 		}
 
@@ -156,7 +156,7 @@ func ExtractBurn(logs []tx.Log) ([]BurnEvent, error) {
 		}
 		var topic0 abi.Topic
 		copy(topic0[:], log.Topics[0].Bytes())
-		if !poolBurnEvent.Matches(topic0) {
+		if !poolBurnEvent.Matches(topic0) || len(log.Topics) != poolBurnEvent.TopicCount() {
 			continue
 		}
 
@@ -206,7 +206,7 @@ func ExtractSwap(logs []tx.Log) ([]SwapEvent, error) {
 		}
 		var topic0 abi.Topic
 		copy(topic0[:], log.Topics[0].Bytes())
-		if !swapEvent.Matches(topic0) {
+		if !swapEvent.Matches(topic0) || len(log.Topics) != swapEvent.TopicCount() {
 			continue
 		}
 
@@ -260,7 +260,7 @@ func ExtractFlash(logs []tx.Log) ([]FlashEvent, error) {
 		}
 		var topic0 abi.Topic
 		copy(topic0[:], log.Topics[0].Bytes())
-		if !flashEvent.Matches(topic0) {
+		if !flashEvent.Matches(topic0) || len(log.Topics) != flashEvent.TopicCount() {
 			continue
 		}
 
@@ -311,7 +311,7 @@ func ExtractIncreaseObservationCardinalityNext(logs []tx.Log) ([]IncreaseObserva
 		}
 		var topic0 abi.Topic
 		copy(topic0[:], log.Topics[0].Bytes())
-		if !increaseObservationCardinalityNextEvent.Matches(topic0) {
+		if !increaseObservationCardinalityNextEvent.Matches(topic0) || len(log.Topics) != increaseObservationCardinalityNextEvent.TopicCount() {
 			continue
 		}
 
@@ -345,7 +345,7 @@ func ExtractSetFeeProtocol(logs []tx.Log) ([]SetFeeProtocolEvent, error) {
 		}
 		var topic0 abi.Topic
 		copy(topic0[:], log.Topics[0].Bytes())
-		if !setFeeProtocolEvent.Matches(topic0) {
+		if !setFeeProtocolEvent.Matches(topic0) || len(log.Topics) != setFeeProtocolEvent.TopicCount() {
 			continue
 		}
 
@@ -387,7 +387,7 @@ func ExtractCollectProtocol(logs []tx.Log) ([]CollectProtocolEvent, error) {
 		}
 		var topic0 abi.Topic
 		copy(topic0[:], log.Topics[0].Bytes())
-		if !collectProtocolEvent.Matches(topic0) {
+		if !collectProtocolEvent.Matches(topic0) || len(log.Topics) != collectProtocolEvent.TopicCount() {
 			continue
 		}
 

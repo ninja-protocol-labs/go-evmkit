@@ -170,7 +170,7 @@ func TestExtractBurnRejectsMalformedData(t *testing.T) {
 	require.Error(t, err)
 }
 
-func TestExtractSwapRejectsMalformedTopicCount(t *testing.T) {
+func TestExtractSwapSkipsOtherTopicCount(t *testing.T) {
 	topic0, ok := swapEvent.Topic0()
 	require.True(t, ok)
 	logs := []tx.Log{{
@@ -181,8 +181,9 @@ func TestExtractSwapRejectsMalformedTopicCount(t *testing.T) {
 		},
 		Data: nil,
 	}}
-	_, err := ExtractSwap(logs)
-	require.Error(t, err)
+	got, err := ExtractSwap(logs)
+	require.NoError(t, err)
+	require.Empty(t, got, "same topic0 with another topic count is another event")
 }
 
 func TestExtractSyncRejectsMalformedData(t *testing.T) {

@@ -327,3 +327,20 @@ func TestEventDecodeRejectsDirtyIndexedBoolAndIntTopics(t *testing.T) {
 	require.Equal(t, true, vals[0])
 	require.Equal(t, int8(-1), vals[1])
 }
+
+func TestEventTopicCount(t *testing.T) {
+	erc20Transfer := NewEvent("Transfer", []EventParam{{Type: Address, Indexed: true}, {Type: Address, Indexed: true}, {Type: Uint256}}, false)
+	erc721Transfer := NewEvent("Transfer", []EventParam{{Type: Address, Indexed: true}, {Type: Address, Indexed: true}, {Type: Uint256, Indexed: true}}, false)
+	unindexed := NewEvent("Transfer", []EventParam{{Type: Address}, {Type: Address}, {Type: Uint256}}, false)
+	anonymous := NewEvent("Anon", []EventParam{{Type: Address, Indexed: true}, {Type: Uint256}}, true)
+
+	require.Equal(t, 3, erc20Transfer.TopicCount())
+	require.Equal(t, 4, erc721Transfer.TopicCount())
+	require.Equal(t, 1, unindexed.TopicCount())
+	require.Equal(t, 1, anonymous.TopicCount())
+	t0, ok := erc20Transfer.Topic0()
+	require.True(t, ok)
+	t1, ok := erc721Transfer.Topic0()
+	require.True(t, ok)
+	require.Equal(t, t0, t1, "indexed-ness is not part of the signature, so only TopicCount tells them apart")
+}

@@ -20,7 +20,7 @@ func ExtractDeposits(logs []tx.Log) ([]DepositEvent, error) {
 		}
 		var topic0 abi.Topic
 		copy(topic0[:], log.Topics[0].Bytes())
-		if !depositEvent.Matches(topic0) {
+		if !depositEvent.Matches(topic0) || len(log.Topics) != depositEvent.TopicCount() {
 			continue
 		}
 
@@ -55,7 +55,7 @@ func ExtractWithdrawals(logs []tx.Log) ([]WithdrawalEvent, error) {
 		}
 		var topic0 abi.Topic
 		copy(topic0[:], log.Topics[0].Bytes())
-		if !withdrawalEvent.Matches(topic0) {
+		if !withdrawalEvent.Matches(topic0) || len(log.Topics) != withdrawalEvent.TopicCount() {
 			continue
 		}
 

@@ -190,7 +190,7 @@ func TestExtractInitializeRejectsNilTopic(t *testing.T) {
 	require.Error(t, err)
 }
 
-func TestExtractInitializeRejectsMalformedTopicCount(t *testing.T) {
+func TestExtractInitializeSkipsOtherTopicCount(t *testing.T) {
 	t0, ok := initializeEvent.Topic0()
 	require.True(t, ok)
 	logs := []tx.Log{{
@@ -202,8 +202,9 @@ func TestExtractInitializeRejectsMalformedTopicCount(t *testing.T) {
 		},
 		Data: nil,
 	}}
-	_, err := ExtractInitialize(logs)
-	require.Error(t, err)
+	got, err := ExtractInitialize(logs)
+	require.NoError(t, err)
+	require.Empty(t, got, "same topic0 with another topic count is another event")
 }
 
 func TestExtractModifyLiquidityRejectsMalformedData(t *testing.T) {
@@ -297,7 +298,7 @@ func TestExtractProtocolFeeControllerUpdatedUnrelatedEventSkipped(t *testing.T) 
 	require.Empty(t, updates)
 }
 
-func TestExtractProtocolFeeControllerUpdatedRejectsMalformedTopicCount(t *testing.T) {
+func TestExtractProtocolFeeControllerUpdatedSkipsOtherTopicCount(t *testing.T) {
 	t0, ok := protocolFeeControllerUpdatedEvent.Topic0()
 	require.True(t, ok)
 	logs := []tx.Log{{
@@ -309,8 +310,9 @@ func TestExtractProtocolFeeControllerUpdatedRejectsMalformedTopicCount(t *testin
 		},
 		Data: nil,
 	}}
-	_, err := ExtractProtocolFeeControllerUpdated(logs)
-	require.Error(t, err)
+	got, err := ExtractProtocolFeeControllerUpdated(logs)
+	require.NoError(t, err)
+	require.Empty(t, got, "same topic0 with another topic count is another event")
 }
 
 func TestExtractProtocolFeeUpdatedSampleReceipt(t *testing.T) {

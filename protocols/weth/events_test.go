@@ -152,6 +152,10 @@ func TestExtractTransfersMintAndBurn(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, empty)
 
-	_, err = ExtractTransfers([]tx.Log{{Address: testWETH, Topics: []*types.Hash{topic0, zero}, Data: minted}})
+	skipped, err := ExtractTransfers([]tx.Log{{Address: testWETH, Topics: []*types.Hash{topic0, zero}, Data: minted}})
+	require.NoError(t, err)
+	require.Empty(t, skipped, "a Transfer with two topics is not an ERC-20 transfer")
+
+	_, err = ExtractTransfers([]tx.Log{{Address: testWETH, Topics: []*types.Hash{topic0, zero, user}, Data: []byte{0x01}}})
 	require.ErrorContains(t, err, "weth: extractTransfers: ")
 }

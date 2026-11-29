@@ -264,3 +264,34 @@ func TestExtractTransfersRejectsHandCraftedShortData(t *testing.T) {
 		require.Error(t, err)
 	})
 }
+
+func TestExtractSkipsERC721LogsSharingTopic0(t *testing.T) {
+	transferTopic, ok := transferEvent.Topic0()
+	require.True(t, ok)
+	approvalTopic, ok := approvalEvent.Topic0()
+	require.True(t, ok)
+	token := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	nft := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+	from := types.MustNewHashFromHex("0x00000000000000000000000067d03631fe51b741c0c00c4e16eb662ac84381df")
+	to := types.MustNewHashFromHex("0x0000000000000000000000006667c8dc9fbfec411e7c1ee2b24de960149f930f")
+	tokenID := types.NewHashFromBytes(big.NewInt(7).FillBytes(make([]byte, 32)))
+	value := big.NewInt(1234).FillBytes(make([]byte, 32))
+
+	logs := []tx.Log{
+		{Address: nft, Topics: []*types.Hash{types.NewHashFromBytes(transferTopic[:]), types.NewHashFromBytes(make([]byte, 32)), to, tokenID}},
+		{Address: token, Topics: []*types.Hash{types.NewHashFromBytes(transferTopic[:]), from, to}, Data: value},
+		{Address: nft, Topics: []*types.Hash{types.NewHashFromBytes(approvalTopic[:]), from, to, tokenID}},
+		{Address: token, Topics: []*types.Hash{types.NewHashFromBytes(approvalTopic[:]), from, to}, Data: value},
+	}
+
+	transfers, err := ExtractTransfers(logs)
+	require.NoError(t, err)
+	require.Len(t, transfers, 1, "the ERC-721 mint has 4 topics and is not an ERC-20 transfer")
+	require.True(t, transfers[0].Contract.Equal(token))
+	require.Zero(t, transfers[0].Value.Cmp(big.NewInt(1234)))
+
+	approvals, err := ExtractApprovals(logs)
+	require.NoError(t, err)
+	require.Len(t, approvals, 1)
+	require.True(t, approvals[0].Contract.Equal(token))
+}

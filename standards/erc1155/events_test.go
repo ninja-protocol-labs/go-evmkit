@@ -341,7 +341,7 @@ func TestExtractTransfersRejectsNilTopic(t *testing.T) {
 	require.Error(t, err)
 }
 
-func TestExtractTransfersRejectsMalformedTopicCount(t *testing.T) {
+func TestExtractTransfersSkipsOtherTopicCount(t *testing.T) {
 	t0, ok := transferSingleEvent.Topic0()
 	require.True(t, ok)
 	logs := []tx.Log{{
@@ -353,8 +353,9 @@ func TestExtractTransfersRejectsMalformedTopicCount(t *testing.T) {
 		},
 		Data: nil,
 	}}
-	_, err := ExtractTransfers(logs)
-	require.Error(t, err)
+	got, err := ExtractTransfers(logs)
+	require.NoError(t, err)
+	require.Empty(t, got, "same topic0 with another topic count is another event")
 }
 
 func TestExtractTransferBatchesRejectsMalformedData(t *testing.T) {

@@ -92,6 +92,21 @@ func (e *Event) Matches(topic0 Topic) bool {
 	return ok && topic0 == t0
 }
 
+// TopicCount returns how many topics a log of e carries: one per indexed parameter, plus topics[0] unless Anonymous.
+// Events sharing a signature can still differ here (ERC-20 vs ERC-721 Transfer), so extractors check it with Matches.
+func (e *Event) TopicCount() int {
+	n := 0
+	for _, in := range e.Inputs {
+		if in.Indexed {
+			n++
+		}
+	}
+	if !e.Anonymous {
+		n++
+	}
+	return n
+}
+
 // Decode decodes a log's topics and data according to Inputs, in
 // declaration order. An indexed value-type parameter (bool/uintN/intN/
 // address/bytesN) decodes to its Go value same as a non-indexed one; an

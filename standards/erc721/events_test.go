@@ -210,7 +210,7 @@ func TestExtractTransfersRejectsNilTopic(t *testing.T) {
 	require.Error(t, err)
 }
 
-func TestExtractTransfersRejectsMalformedTopicCount(t *testing.T) {
+func TestExtractTransfersSkipsOtherTopicCount(t *testing.T) {
 	t0, ok := transferEvent.Topic0()
 	require.True(t, ok)
 	logs := []tx.Log{{
@@ -222,8 +222,9 @@ func TestExtractTransfersRejectsMalformedTopicCount(t *testing.T) {
 		},
 		Data: nil,
 	}}
-	_, err := ExtractTransfers(logs)
-	require.Error(t, err)
+	got, err := ExtractTransfers(logs)
+	require.NoError(t, err)
+	require.Empty(t, got, "same topic0 with another topic count is another event")
 }
 
 func TestExtractApprovalForAllRejectsMalformedData(t *testing.T) {
@@ -259,4 +260,30 @@ func TestExtractApprovalForAllRejectsHandCraftedShortData(t *testing.T) {
 		_, err := ExtractApprovalForAll(logs)
 		require.Error(t, err)
 	})
+}
+
+func TestExtractSkipsERC20LogsSharingTopic0(t *testing.T) {
+	transferTopic, ok := transferEvent.Topic0()
+	require.True(t, ok)
+	approvalTopic, ok := approvalEvent.Topic0()
+	require.True(t, ok)
+	token := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	value := big.NewInt(1234).FillBytes(make([]byte, 32))
+
+	logs := []tx.Log{
+		{Address: token, Topics: []*types.Hash{types.NewHashFromBytes(transferTopic[:]), types.NewHashFromBytes(testAddr1.Bytes()), types.NewHashFromBytes(testAddr2.Bytes())}, Data: value},
+		{Address: bayc, Topics: []*types.Hash{types.NewHashFromBytes(transferTopic[:]), types.NewHashFromBytes(make([]byte, 32)), types.NewHashFromBytes(testAddr2.Bytes()), types.NewHashFromBytes(big.NewInt(7).FillBytes(make([]byte, 32)))}},
+		{Address: token, Topics: []*types.Hash{types.NewHashFromBytes(approvalTopic[:]), types.NewHashFromBytes(testAddr1.Bytes()), types.NewHashFromBytes(testAddr2.Bytes())}, Data: value},
+	}
+
+	transfers, err := ExtractTransfers(logs)
+	require.NoError(t, err)
+	require.Len(t, transfers, 1, "the ERC-20 transfer has 3 topics and is not an ERC-721 transfer")
+	require.True(t, transfers[0].Contract.Equal(bayc))
+	require.True(t, transfers[0].From.IsZero())
+	require.Zero(t, transfers[0].TokenId.Cmp(big.NewInt(7)))
+
+	approvals, err := ExtractApprovals(logs)
+	require.NoError(t, err)
+	require.Empty(t, approvals)
 }
