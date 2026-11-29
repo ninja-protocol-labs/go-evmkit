@@ -114,8 +114,8 @@ func (s *DynamicFeeTxSuite) SetupSuite() {
 	deployReceipt, err := WaitForReceipt(s.T().Context(), s.client, deployHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(deployReceipt.Status, "deploy transaction reverted")
-	deployPrice, ok := new(big.Int).SetString(strings.TrimPrefix(deployReceipt.Raw["effectiveGasPrice"].(string), "0x"), 16)
-	s.Require().True(ok)
+	deployPrice, err := encoding.Hex.DecodeBig(deployReceipt.Raw["effectiveGasPrice"].(string))
+	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(deployPrice, new(big.Int).SetUint64(deployReceipt.GasUsed)))
 	s.mu.Unlock()
@@ -148,8 +148,8 @@ func (s *DynamicFeeTxSuite) SetupSuite() {
 	mintReceipt, err := WaitForReceipt(s.T().Context(), s.client, mintHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(mintReceipt.Status, "mint transaction reverted")
-	mintPrice, ok := new(big.Int).SetString(strings.TrimPrefix(mintReceipt.Raw["effectiveGasPrice"].(string), "0x"), 16)
-	s.Require().True(ok)
+	mintPrice, err := encoding.Hex.DecodeBig(mintReceipt.Raw["effectiveGasPrice"].(string))
+	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(mintPrice, new(big.Int).SetUint64(mintReceipt.GasUsed)))
 	s.mu.Unlock()
@@ -190,8 +190,8 @@ func (s *DynamicFeeTxSuite) TearDownSuite() {
 			burnReceipt, err := WaitForReceipt(ctx, s.client, burnHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 			s.Require().NoError(err)
 			s.Require().True(burnReceipt.Status, "burn transaction reverted")
-			burnPrice, ok := new(big.Int).SetString(strings.TrimPrefix(burnReceipt.Raw["effectiveGasPrice"].(string), "0x"), 16)
-			s.Require().True(ok)
+			burnPrice, err := encoding.Hex.DecodeBig(burnReceipt.Raw["effectiveGasPrice"].(string))
+			s.Require().NoError(err)
 			s.mu.Lock()
 			s.totalFee.Add(s.totalFee, new(big.Int).Mul(burnPrice, new(big.Int).SetUint64(burnReceipt.GasUsed)))
 			s.mu.Unlock()
@@ -221,21 +221,21 @@ func (s *DynamicFeeTxSuite) Test01SubmitETHTransfer() {
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "dynamic fee transfer reverted")
 	s.Require().Equal("0x2", receipt.Raw["type"])
-	price, ok := new(big.Int).SetString(strings.TrimPrefix(receipt.Raw["effectiveGasPrice"].(string), "0x"), 16)
-	s.Require().True(ok)
+	price, err := encoding.Hex.DecodeBig(receipt.Raw["effectiveGasPrice"].(string))
+	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(price, new(big.Int).SetUint64(receipt.GasUsed)))
 	s.mu.Unlock()
 
 	var afterHex, beforeHex string
 	s.Require().Eventually(func() bool {
-		return s.client.Call(s.T().Context(), rpc.ETHGetBalance("after", s.recipient.String(), fmt.Sprintf("0x%x", receipt.BlockNumber), &afterHex)) == nil
+		return s.client.Call(s.T().Context(), rpc.ETHGetBalance("after", s.recipient.String(), encoding.Hex.EncodeUint64(receipt.BlockNumber), &afterHex)) == nil
 	}, 20*time.Second, s.ReceiptPollInterval, "balance not readable at the receipt block")
-	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBalance("before", s.recipient.String(), fmt.Sprintf("0x%x", receipt.BlockNumber-1), &beforeHex)))
-	after, ok := new(big.Int).SetString(strings.TrimPrefix(afterHex, "0x"), 16)
-	s.Require().True(ok)
-	before, ok := new(big.Int).SetString(strings.TrimPrefix(beforeHex, "0x"), 16)
-	s.Require().True(ok)
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBalance("before", s.recipient.String(), encoding.Hex.EncodeUint64(receipt.BlockNumber-1), &beforeHex)))
+	after, err := encoding.Hex.DecodeBig(afterHex)
+	s.Require().NoError(err)
+	before, err := encoding.Hex.DecodeBig(beforeHex)
+	s.Require().NoError(err)
 	s.Require().Zero(s.NativeValue.Cmp(new(big.Int).Sub(after, before)), "recipient did not receive exactly the native value")
 
 	s.T().Logf("DynamicFee Test01SubmitETHTransfer Result")
@@ -264,8 +264,8 @@ func (s *DynamicFeeTxSuite) Test02PackSignBroadcastTokenTransfer() {
 	s.Require().True(receipt.Status, "dynamic fee token transfer reverted")
 	s.Require().True(hash.Equal(receipt.TxHash))
 	s.Require().LessOrEqual(receipt.GasUsed, txn.Gas())
-	price, ok := new(big.Int).SetString(strings.TrimPrefix(receipt.Raw["effectiveGasPrice"].(string), "0x"), 16)
-	s.Require().True(ok)
+	price, err := encoding.Hex.DecodeBig(receipt.Raw["effectiveGasPrice"].(string))
+	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(price, new(big.Int).SetUint64(receipt.GasUsed)))
 	s.mu.Unlock()
@@ -294,13 +294,13 @@ func (s *DynamicFeeTxSuite) Test03ExplicitFieldsAreMinedAsSet() {
 		rpc.ETHMaxPriorityFeePerGas("tip", &tipHex),
 		rpc.ETHGetBlockByNumber("block", rpc.BlockTagLatest, false, &block),
 	}))
-	nonce, ok := new(big.Int).SetString(strings.TrimPrefix(nonceHex, "0x"), 16)
-	s.Require().True(ok)
-	tip, ok := new(big.Int).SetString(strings.TrimPrefix(tipHex, "0x"), 16)
-	s.Require().True(ok)
+	nonce, err := encoding.Hex.DecodeBig(nonceHex)
+	s.Require().NoError(err)
+	tip, err := encoding.Hex.DecodeBig(tipHex)
+	s.Require().NoError(err)
 	tip.Add(tip, big.NewInt(1))
-	baseFee, ok := new(big.Int).SetString(strings.TrimPrefix(block["baseFeePerGas"].(string), "0x"), 16)
-	s.Require().True(ok)
+	baseFee, err := encoding.Hex.DecodeBig(block["baseFeePerGas"].(string))
+	s.Require().NoError(err)
 	feeCap := new(big.Int).Add(new(big.Int).Mul(baseFee, big.NewInt(3)), tip)
 	gasLimit := uint64(150_000)
 
@@ -328,8 +328,8 @@ func (s *DynamicFeeTxSuite) Test03ExplicitFieldsAreMinedAsSet() {
 	receipt, err := WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "dynamic fee transfer reverted")
-	price, ok := new(big.Int).SetString(strings.TrimPrefix(receipt.Raw["effectiveGasPrice"].(string), "0x"), 16)
-	s.Require().True(ok)
+	price, err := encoding.Hex.DecodeBig(receipt.Raw["effectiveGasPrice"].(string))
+	s.Require().NoError(err)
 	s.Require().LessOrEqual(price.Cmp(feeCap), 0, "effective gas price exceeds maxFeePerGas")
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(price, new(big.Int).SetUint64(receipt.GasUsed)))
@@ -340,11 +340,17 @@ func (s *DynamicFeeTxSuite) Test03ExplicitFieldsAreMinedAsSet() {
 		return s.client.Call(s.T().Context(), rpc.ETHGetTransactionByHash("tx", hash.String(), &mined)) == nil && mined != nil
 	}, 20*time.Second, s.ReceiptPollInterval, "mined transaction not readable")
 	s.Require().Equal("0x2", mined["type"])
-	s.Require().Equal("0x"+s.ChainID.Text(16), mined["chainId"])
-	s.Require().Equal(fmt.Sprintf("0x%x", nonce.Uint64()), mined["nonce"])
-	s.Require().Equal(fmt.Sprintf("0x%x", gasLimit), mined["gas"])
-	s.Require().Equal("0x"+feeCap.Text(16), mined["maxFeePerGas"])
-	s.Require().Equal("0x"+tip.Text(16), mined["maxPriorityFeePerGas"])
+	chainIDHex, err := encoding.Hex.EncodeBig(s.ChainID)
+	s.Require().NoError(err)
+	s.Require().Equal(chainIDHex, mined["chainId"])
+	s.Require().Equal(encoding.Hex.EncodeUint64(nonce.Uint64()), mined["nonce"])
+	s.Require().Equal(encoding.Hex.EncodeUint64(gasLimit), mined["gas"])
+	feeCapHex, err := encoding.Hex.EncodeBig(feeCap)
+	s.Require().NoError(err)
+	s.Require().Equal(feeCapHex, mined["maxFeePerGas"])
+	minedTipHex, err := encoding.Hex.EncodeBig(tip)
+	s.Require().NoError(err)
+	s.Require().Equal(minedTipHex, mined["maxPriorityFeePerGas"])
 
 	s.T().Logf("DynamicFee Test03ExplicitFieldsAreMinedAsSet Result")
 	s.T().Logf("\tNonce %d, gas %d, maxFee %s, tip %s, effective %s", nonce.Uint64(), gasLimit, feeCap, tip, price)
@@ -365,10 +371,10 @@ func (s *DynamicFeeTxSuite) Test04BaseFeeMultiplierSetsFeeCap() {
 
 	var after map[string]any
 	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBlockByNumber("block", rpc.BlockTagLatest, false, &after)))
-	baseBefore, ok := new(big.Int).SetString(strings.TrimPrefix(before["baseFeePerGas"].(string), "0x"), 16)
-	s.Require().True(ok)
-	baseAfter, ok := new(big.Int).SetString(strings.TrimPrefix(after["baseFeePerGas"].(string), "0x"), 16)
-	s.Require().True(ok)
+	baseBefore, err := encoding.Hex.DecodeBig(before["baseFeePerGas"].(string))
+	s.Require().NoError(err)
+	baseAfter, err := encoding.Hex.DecodeBig(after["baseFeePerGas"].(string))
+	s.Require().NoError(err)
 	low, high := baseBefore, baseAfter
 	if low.Cmp(high) > 0 {
 		low, high = high, low
@@ -391,8 +397,8 @@ func (s *DynamicFeeTxSuite) Test04BaseFeeMultiplierSetsFeeCap() {
 	receipt, err := WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "dynamic fee transfer reverted")
-	price, ok := new(big.Int).SetString(strings.TrimPrefix(receipt.Raw["effectiveGasPrice"].(string), "0x"), 16)
-	s.Require().True(ok)
+	price, err := encoding.Hex.DecodeBig(receipt.Raw["effectiveGasPrice"].(string))
+	s.Require().NoError(err)
 	s.Require().LessOrEqual(price.Cmp(feeCap), 0)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(price, new(big.Int).SetUint64(receipt.GasUsed)))
@@ -425,8 +431,8 @@ func (s *DynamicFeeTxSuite) Test05GasLimitBufferScalesEstimate() {
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "buffered dynamic fee transfer reverted")
 	s.Require().LessOrEqual(receipt.GasUsed, buffered.Gas())
-	price, ok := new(big.Int).SetString(strings.TrimPrefix(receipt.Raw["effectiveGasPrice"].(string), "0x"), 16)
-	s.Require().True(ok)
+	price, err := encoding.Hex.DecodeBig(receipt.Raw["effectiveGasPrice"].(string))
+	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(price, new(big.Int).SetUint64(receipt.GasUsed)))
 	s.mu.Unlock()
@@ -458,8 +464,8 @@ func (s *DynamicFeeTxSuite) Test06AccessListIsMined() {
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "dynamic fee transfer with access list reverted")
 	s.Require().LessOrEqual(receipt.GasUsed, txn.Gas())
-	price, ok := new(big.Int).SetString(strings.TrimPrefix(receipt.Raw["effectiveGasPrice"].(string), "0x"), 16)
-	s.Require().True(ok)
+	price, err := encoding.Hex.DecodeBig(receipt.Raw["effectiveGasPrice"].(string))
+	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(price, new(big.Int).SetUint64(receipt.GasUsed)))
 	s.mu.Unlock()
@@ -509,8 +515,8 @@ func (s *DynamicFeeTxSuite) Test07TipPercentileReadsFeeHistory() {
 	var baseFees []string
 	for _, history := range []map[string]any{before, after} {
 		for _, reward := range history["reward"].([]any) {
-			tip, ok := new(big.Int).SetString(strings.TrimPrefix(reward.([]any)[0].(string), "0x"), 16)
-			s.Require().True(ok)
+			tip, err := encoding.Hex.DecodeBig(reward.([]any)[0].(string))
+			s.Require().NoError(err)
 			tips = append(tips, tip)
 		}
 		for _, baseFee := range history["baseFeePerGas"].([]any) {
@@ -522,7 +528,11 @@ func (s *DynamicFeeTxSuite) Test07TipPercentileReadsFeeHistory() {
 	low, high := tips[0], tips[len(tips)-1]
 
 	packed := txn.(*core.DynamicFeeTx)
-	raisedToNodeMinimum := fmt.Sprintf("0x%x", packed.GasTipCap) == minTipBefore || fmt.Sprintf("0x%x", packed.GasTipCap) == minTipAfter
+	tipHex, err := encoding.Hex.EncodeBig(packed.GasTipCap)
+	s.Require().NoError(err)
+	feeCapHex, err := encoding.Hex.EncodeBig(packed.GasFeeCap)
+	s.Require().NoError(err)
+	raisedToNodeMinimum := tipHex == minTipBefore || tipHex == minTipAfter
 	if !raisedToNodeMinimum {
 		s.Require().GreaterOrEqual(packed.GasTipCap.Cmp(low), 0, "tip %s below the window's lowest %s", packed.GasTipCap, low)
 		s.Require().LessOrEqual(packed.GasTipCap.Cmp(high), 0, "tip %s above the window's highest %s", packed.GasTipCap, high)
@@ -530,7 +540,9 @@ func (s *DynamicFeeTxSuite) Test07TipPercentileReadsFeeHistory() {
 	scaled := new(big.Int).Sub(packed.GasFeeCap, packed.GasTipCap)
 	s.Require().Zero(new(big.Int).Mod(scaled, big.NewInt(2)).Sign(), "fee cap minus tip must be a 2x base fee")
 	impliedBase := new(big.Int).Div(scaled, big.NewInt(2))
-	s.Require().Contains(baseFees, fmt.Sprintf("0x%x", impliedBase), "implied base fee %s is not a base fee feeHistory reported", impliedBase)
+	impliedBaseHex, err := encoding.Hex.EncodeBig(impliedBase)
+	s.Require().NoError(err)
+	s.Require().Contains(baseFees, impliedBaseHex, "implied base fee %s is not a base fee feeHistory reported", impliedBase)
 
 	s.Require().NoError(txn.Sign(s.key))
 	raw, err := txn.EncodeRLP()
@@ -541,8 +553,8 @@ func (s *DynamicFeeTxSuite) Test07TipPercentileReadsFeeHistory() {
 	receipt, err := WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "dynamic fee transfer reverted")
-	price, ok := new(big.Int).SetString(strings.TrimPrefix(receipt.Raw["effectiveGasPrice"].(string), "0x"), 16)
-	s.Require().True(ok)
+	price, err := encoding.Hex.DecodeBig(receipt.Raw["effectiveGasPrice"].(string))
+	s.Require().NoError(err)
 	s.Require().LessOrEqual(price.Cmp(packed.GasFeeCap), 0)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(price, new(big.Int).SetUint64(receipt.GasUsed)))
@@ -552,8 +564,8 @@ func (s *DynamicFeeTxSuite) Test07TipPercentileReadsFeeHistory() {
 	s.Require().Eventually(func() bool {
 		return s.client.Call(s.T().Context(), rpc.ETHGetTransactionByHash("tx", hash.String(), &mined)) == nil && mined != nil
 	}, 20*time.Second, s.ReceiptPollInterval, "mined transaction not readable")
-	s.Require().Equal(fmt.Sprintf("0x%x", packed.GasTipCap), mined["maxPriorityFeePerGas"])
-	s.Require().Equal(fmt.Sprintf("0x%x", packed.GasFeeCap), mined["maxFeePerGas"])
+	s.Require().Equal(tipHex, mined["maxPriorityFeePerGas"])
+	s.Require().Equal(feeCapHex, mined["maxFeePerGas"])
 
 	s.T().Logf("DynamicFee Test07TipPercentileReadsFeeHistory Result")
 	s.T().Logf("\t50th percentile tips over 10 blocks: %s..%s, node minimum %s..%s", low, high, minTipBefore, minTipAfter)

@@ -532,8 +532,8 @@ func (s *RouterSuite) Test08SwapUpdatesBalances() {
 	s.Require().NoError(err)
 	s.Require().Len(swaps, 1)
 
-	atBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
-	beforeAt := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber-1))
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
+	beforeAt := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber - 1))
 
 	var after *erc20.AddressBalances
 	s.Require().Eventually(func() bool {

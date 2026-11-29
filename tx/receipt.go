@@ -98,7 +98,7 @@ func ParseReceipt(raw map[string]any) (*Receipt, error) {
 	if !ok {
 		return nil, fmt.Errorf("tx: receipt: missing blockNumber")
 	}
-	blockNumber, err := parseQuantity(blockNumberHex)
+	blockNumber, err := encoding.Hex.DecodeUint64(blockNumberHex)
 	if err != nil {
 		return nil, fmt.Errorf("tx: receipt: blockNumber: %w", err)
 	}
@@ -107,7 +107,7 @@ func ParseReceipt(raw map[string]any) (*Receipt, error) {
 	if !ok {
 		return nil, fmt.Errorf("tx: receipt: missing status")
 	}
-	status, err := parseQuantity(statusHex)
+	status, err := encoding.Hex.DecodeUint64(statusHex)
 	if err != nil {
 		return nil, fmt.Errorf("tx: receipt: status: %w", err)
 	}
@@ -116,7 +116,7 @@ func ParseReceipt(raw map[string]any) (*Receipt, error) {
 	if !ok {
 		return nil, fmt.Errorf("tx: receipt: missing gasUsed")
 	}
-	gasUsed, err := parseQuantity(gasUsedHex)
+	gasUsed, err := encoding.Hex.DecodeUint64(gasUsedHex)
 	if err != nil {
 		return nil, fmt.Errorf("tx: receipt: gasUsed: %w", err)
 	}
@@ -152,9 +152,9 @@ func ParseReceipt(raw map[string]any) (*Receipt, error) {
 	return &Receipt{
 		TxHash:          txHash,
 		BlockHash:       blockHash,
-		BlockNumber:     blockNumber.Uint64(),
-		Status:          status.Sign() != 0,
-		GasUsed:         gasUsed.Uint64(),
+		BlockNumber:     blockNumber,
+		Status:          status != 0,
+		GasUsed:         gasUsed,
 		ContractAddress: contractAddress,
 		Logs:            logs,
 		Raw:             raw,
@@ -201,7 +201,7 @@ func ParseLog(raw map[string]any) (Log, error) {
 	if !ok {
 		return Log{}, fmt.Errorf("missing blockNumber")
 	}
-	blockNumber, err := parseQuantity(blockNumberHex)
+	blockNumber, err := encoding.Hex.DecodeUint64(blockNumberHex)
 	if err != nil {
 		return Log{}, fmt.Errorf("blockNumber: %w", err)
 	}
@@ -219,7 +219,7 @@ func ParseLog(raw map[string]any) (Log, error) {
 	if !ok {
 		return Log{}, fmt.Errorf("missing logIndex")
 	}
-	logIndex, err := parseQuantity(logIndexHex)
+	logIndex, err := encoding.Hex.DecodeUint64(logIndexHex)
 	if err != nil {
 		return Log{}, fmt.Errorf("logIndex: %w", err)
 	}
@@ -230,9 +230,9 @@ func ParseLog(raw map[string]any) (Log, error) {
 		Address:     address,
 		Topics:      topics,
 		Data:        data,
-		BlockNumber: blockNumber.Uint64(),
+		BlockNumber: blockNumber,
 		TxHash:      txHash,
-		LogIndex:    logIndex.Uint64(),
+		LogIndex:    logIndex,
 		Removed:     removed,
 		Raw:         raw,
 	}, nil

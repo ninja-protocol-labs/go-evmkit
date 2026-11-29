@@ -150,8 +150,8 @@ func (s *QuoterLifeCycleSuite) SetupSuite() {
 
 	var chainIDHex string
 	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHChainID("chainId", &chainIDHex)))
-	chainID, ok := new(big.Int).SetString(strings.TrimPrefix(chainIDHex, "0x"), 16)
-	s.Require().True(ok)
+	chainID, err := encoding.Hex.DecodeBig(chainIDHex)
+	s.Require().NoError(err)
 	s.chainID = chainID
 	s.T().Logf("SetupSuite: chainID = %s", s.chainID)
 

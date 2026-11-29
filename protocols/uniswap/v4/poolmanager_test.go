@@ -385,7 +385,7 @@ func (s *PoolManagerSuite) Test03Initialize() {
 	s.Require().Zero(s.sqrtPriceX96.Cmp(inits[0].SqrtPriceX96))
 	s.Require().Zero(inits[0].Tick.Sign())
 
-	atBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
 
 	var slot0 [32]byte
 	s.Require().Eventually(func() bool {
@@ -812,7 +812,7 @@ func (s *PoolManagerSuite) Test34ModifyLiquidityThroughTestRouter() {
 	s.Require().Zero(s.LiquidityDelta.Cmp(mods[0].LiquidityDelta))
 	s.Require().Equal(salt, mods[0].Salt)
 
-	atBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
 
 	var liquidityWord [32]byte
 	s.Require().Eventually(func() bool {
@@ -899,7 +899,7 @@ func (s *PoolManagerSuite) Test35SwapThroughTestRouter() {
 	s.Require().Negative(swaps[0].SqrtPriceX96.Cmp(beforePrice))
 	s.Require().LessOrEqual(swaps[0].Tick.Cmp(beforeTick), 0)
 
-	atBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
 
 	var afterSlot0 [32]byte
 	s.Require().Eventually(func() bool {
@@ -982,7 +982,7 @@ func (s *PoolManagerSuite) Test37SetOperator() {
 	s.Require().True(operatorSets[0].Operator.Equal(s.spender))
 	s.Require().True(operatorSets[0].Approved)
 
-	atBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
 
 	var after bool
 	s.Require().Eventually(func() bool {
@@ -1000,7 +1000,7 @@ func (s *PoolManagerSuite) Test37SetOperator() {
 	s.Require().NoError(err)
 	s.Require().True(revokeReceipt.Status, "revoke setOperator transaction reverted")
 
-	revokeAtBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", revokeReceipt.BlockNumber))
+	revokeAtBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(revokeReceipt.BlockNumber))
 
 	var revoked bool
 	s.Require().Eventually(func() bool {
@@ -1037,7 +1037,7 @@ func (s *PoolManagerSuite) Test38ApproveAndTransferZero() {
 	s.Require().Zero(id.Cmp(approvals[0].Id))
 	s.Require().Zero(amount.Cmp(approvals[0].Amount))
 
-	atBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
 
 	var allowance *big.Int
 	s.Require().Eventually(func() bool {

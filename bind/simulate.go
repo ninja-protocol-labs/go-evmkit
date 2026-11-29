@@ -5,8 +5,6 @@ import (
 	"encoding/json/v2"
 	"fmt"
 	"math/big"
-	"strconv"
-	"strings"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
@@ -148,7 +146,7 @@ func (r *SimulateResults) UnmarshalJSON(data []byte) error {
 		if !ok {
 			return fmt.Errorf("bind: simulate: calls[%d]: missing gasUsed", i)
 		}
-		gasUsed, err := strconv.ParseUint(strings.TrimPrefix(gasUsedHex, "0x"), 16, 64)
+		gasUsed, err := encoding.Hex.DecodeUint64(gasUsedHex)
 		if err != nil {
 			return fmt.Errorf("bind: simulate: calls[%d]: gasUsed: %w", i, err)
 		}
@@ -240,7 +238,11 @@ func SimulateElement(id string, opts *SimulateOptions, calls []SimulateCall, res
 			param["to"] = call.To.String()
 		}
 		if call.Value != nil {
-			param["value"] = "0x" + call.Value.Text(16)
+			value, err := encoding.Hex.EncodeBig(call.Value)
+			if err != nil {
+				return rpc.Element{}, fmt.Errorf("bind: simulate: calls[%d]: value: %w", i, err)
+			}
+			param["value"] = value
 		}
 		params[i] = param
 	}

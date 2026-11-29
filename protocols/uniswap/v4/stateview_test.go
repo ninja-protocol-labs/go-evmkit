@@ -594,7 +594,7 @@ func (s *StateViewSuite) Test14SwapUpdatesSlot0LiquidityAndFeeGrowth() {
 	receipt, err := tx.WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "swap transaction reverted")
-	s.swapBlock = fmt.Sprintf("0x%x", receipt.BlockNumber)
+	s.swapBlock = encoding.Hex.EncodeUint64(receipt.BlockNumber)
 
 	swaps, err := ExtractSwap(receipt.Logs)
 	s.Require().NoError(err)

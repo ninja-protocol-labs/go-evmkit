@@ -1,12 +1,12 @@
 package eip1014
 
 import (
-	"encoding/hex"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
+	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
 func TestAddressOfficialVectors(t *testing.T) {
@@ -64,13 +64,13 @@ func TestAddressOfficialVectors(t *testing.T) {
 		deployer, err := types.NewAddressFromHex(tt.deployer)
 		require.NoError(t, err)
 
-		saltBytes, err := hex.DecodeString(tt.salt)
+		saltBytes, err := encoding.Hex.Decode(tt.salt)
 		require.NoError(t, err)
 		require.Len(t, saltBytes, 32)
 		var salt [32]byte
 		copy(salt[:], saltBytes)
 
-		initCode, err := hex.DecodeString(tt.initCode)
+		initCode, err := encoding.Hex.Decode(tt.initCode)
 		require.NoError(t, err)
 
 		want, err := types.NewAddressFromHex(tt.want)

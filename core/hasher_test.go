@@ -1,24 +1,24 @@
 package core
 
 import (
-	"encoding/hex"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
+	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
 func TestKeccak256Empty(t *testing.T) {
 	got := Keccak256([]byte{})
-	want, err := hex.DecodeString("c5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470")
+	want, err := encoding.Hex.Decode("c5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470")
 	require.NoError(t, err)
 	require.Equal(t, want, got.Bytes())
 }
 
 func TestKeccak256Abc(t *testing.T) {
 	got := Keccak256([]byte("abc"))
-	want, err := hex.DecodeString("4e03657aea45a94fc7d47ba826c8d667c0d1e6e33a64a036ec44f58fa12d6c45")
+	want, err := encoding.Hex.Decode("4e03657aea45a94fc7d47ba826c8d667c0d1e6e33a64a036ec44f58fa12d6c45")
 	require.NoError(t, err)
 	require.Equal(t, want, got.Bytes())
 }

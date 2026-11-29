@@ -78,7 +78,9 @@ func FuzzCallParams(f *testing.F) {
 			want["from"] = from.String()
 		}
 		if withValue {
-			want["value"] = "0x" + value.Text(16)
+			valueHex, err := encoding.Hex.EncodeBig(value)
+			require.NoError(t, err)
+			want["value"] = valueHex
 		}
 		require.Equal(t, want, callParams)
 

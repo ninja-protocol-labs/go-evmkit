@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"math/big"
-	"strconv"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
@@ -272,15 +271,22 @@ func (c *DynamicFeeTxConfig) Pack(ctx context.Context, client rpc.Client) (core.
 		elems.With(rpc.ETHGetTransactionCount("nonce", c.from.String(), nonceBlockTag, &nonceHex))
 	}
 	if needsFeeHistory {
-		elems.With(rpc.ETHFeeHistory("feeHistory", "0x"+strconv.FormatUint(blocks, 16), rpc.BlockTagLatest, []float64{percentile}, &feeHistory))
+		elems.With(rpc.ETHFeeHistory("feeHistory", encoding.Hex.EncodeUint64(blocks), rpc.BlockTagLatest, []float64{percentile}, &feeHistory))
 	}
 	if c.gasTipCap == nil {
 		elems.With(rpc.ETHMaxPriorityFeePerGas("gasTipCap", &tipHex))
 	}
 	if c.gasLimit == nil {
+		valueHex := encoding.Hex.EncodeUint64(0)
+		if c.value != nil {
+			valueHex, err = encoding.Hex.EncodeBig(c.value)
+			if err != nil {
+				return nil, fmt.Errorf("tx: value: %w", err)
+			}
+		}
 		callParams := map[string]any{
 			"from":  c.from.String(),
-			"value": quantityHex(c.value),
+			"value": valueHex,
 			"data":  encoding.Hex.EncodePrefixed(c.data),
 		}
 		if c.to != nil {
@@ -300,7 +306,7 @@ func (c *DynamicFeeTxConfig) Pack(ctx context.Context, client rpc.Client) (core.
 
 	chainID := c.chainID
 	if chainID == nil {
-		chainID, err = parseQuantity(chainIDHex)
+		chainID, err = encoding.Hex.DecodeBig(chainIDHex)
 		if err != nil {
 			return nil, fmt.Errorf("tx: chainId: %w", err)
 		}
@@ -308,11 +314,10 @@ func (c *DynamicFeeTxConfig) Pack(ctx context.Context, client rpc.Client) (core.
 
 	nonce := c.nonce
 	if nonce == nil {
-		n, err := parseQuantity(nonceHex)
+		v, err := encoding.Hex.DecodeUint64(nonceHex)
 		if err != nil {
 			return nil, fmt.Errorf("tx: nonce: %w", err)
 		}
-		v := n.Uint64()
 		nonce = &v
 	}
 
@@ -324,7 +329,7 @@ func (c *DynamicFeeTxConfig) Pack(ctx context.Context, client rpc.Client) (core.
 		}
 
 		if gasTipCap == nil {
-			gasTipCap, err = parseQuantity(tipHex)
+			gasTipCap, err = encoding.Hex.DecodeBig(tipHex)
 			if err != nil {
 				return nil, fmt.Errorf("tx: gasTipCap: %w", err)
 			}
@@ -344,11 +349,11 @@ func (c *DynamicFeeTxConfig) Pack(ctx context.Context, client rpc.Client) (core.
 
 	gasLimit := c.gasLimit
 	if gasLimit == nil {
-		n, err := parseQuantity(gasLimitHex)
+		n, err := encoding.Hex.DecodeUint64(gasLimitHex)
 		if err != nil {
 			return nil, fmt.Errorf("tx: gasLimit: %w", err)
 		}
-		v := bufferUint64(n.Uint64(), c.gasLimitBufferPct)
+		v := bufferUint64(n, c.gasLimitBufferPct)
 		gasLimit = &v
 	}
 

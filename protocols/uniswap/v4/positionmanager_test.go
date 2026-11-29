@@ -148,8 +148,8 @@ func (s *PositionManagerSuite) SetupSuite() {
 
 	var chainIDHex string
 	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHChainID("chainId", &chainIDHex)))
-	chainID, ok := new(big.Int).SetString(strings.TrimPrefix(chainIDHex, "0x"), 16)
-	s.Require().True(ok)
+	chainID, err := encoding.Hex.DecodeBig(chainIDHex)
+	s.Require().NoError(err)
 	s.chainID = chainID
 	s.T().Logf("SetupSuite: chainID %s", s.chainID)
 
@@ -382,7 +382,7 @@ func (s *PositionManagerSuite) Test03InitializePool() {
 	s.Require().True(inits[0].Currency1.Equal(s.currency1))
 	s.Require().Zero(inits[0].Tick.Sign())
 
-	atBlock := bind.NewCallOptions().WithFrom(s.from).WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
+	atBlock := bind.NewCallOptions().WithFrom(s.from).WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
 
 	var tick *big.Int
 	s.Require().Eventually(func() bool {
@@ -451,7 +451,7 @@ func (s *PositionManagerSuite) Test04MintPosition() {
 	positions, err := ExtractModifyPosition(positionManagerLogs)
 	s.Require().NoError(err)
 
-	atBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
 
 	var liquidity *big.Int
 	s.Require().Eventually(func() bool {
@@ -500,7 +500,7 @@ func (s *PositionManagerSuite) Test05IncreaseLiquidity() {
 	s.Require().Len(mods, 1)
 	s.Require().Zero(s.IncreaseLiquidity.Cmp(mods[0].LiquidityDelta))
 
-	atBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
 
 	var liquidity *big.Int
 	s.Require().Eventually(func() bool {
@@ -548,7 +548,7 @@ func (s *PositionManagerSuite) Test06DecreaseLiquidity() {
 	s.Require().Len(mods, 1)
 	s.Require().Zero(new(big.Int).Neg(s.DecreaseLiquidity).Cmp(mods[0].LiquidityDelta))
 
-	atBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
 
 	var liquidity *big.Int
 	s.Require().Eventually(func() bool {
@@ -693,7 +693,7 @@ func (s *PositionManagerSuite) Test11ERC721Permit() {
 	s.Require().True(approvals[0].Approved.Equal(s.spender))
 	s.Require().Zero(s.tokenID.Cmp(approvals[0].TokenId))
 
-	atBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
 
 	var approved *types.Address
 	s.Require().Eventually(func() bool {
@@ -744,7 +744,7 @@ func (s *PositionManagerSuite) Test12ERC721PermitForAll() {
 	s.Require().True(approvals[0].Operator.Equal(s.operator))
 	s.Require().True(approvals[0].Approved)
 
-	atBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
 
 	var approvedForAll bool
 	s.Require().Eventually(func() bool {
@@ -787,7 +787,7 @@ func (s *PositionManagerSuite) Test13RevokeNonce() {
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "revokeNonce transaction reverted")
 
-	atBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
 
 	var after *big.Int
 	s.Require().Eventually(func() bool {
@@ -839,7 +839,7 @@ func (s *PositionManagerSuite) Test14Multicall() {
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "multicall transaction reverted")
 
-	atBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
 
 	var bitmap *big.Int
 	s.Require().Eventually(func() bool {
@@ -881,7 +881,7 @@ func (s *PositionManagerSuite) Test15Permit2Permit() {
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "Permit2Forwarder.permit transaction reverted")
 
-	atBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
 
 	var allowance *permit2.PackedAllowance
 	s.Require().Eventually(func() bool {
@@ -892,7 +892,7 @@ func (s *PositionManagerSuite) Test15Permit2Permit() {
 	s.Require().Zero(expiration.Cmp(allowance.Expiration))
 	s.Require().Zero(new(big.Int).Add(current.Nonce, big.NewInt(1)).Cmp(allowance.Nonce))
 
-	replayData, err := s.positionManager.CallPermit2Permit(s.T().Context(), bind.NewCallOptions().WithFrom(s.from).WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber)), NewPermit2PermitRequest(s.contract, s.from, permitSingle, sig.LegacyBytes()))
+	replayData, err := s.positionManager.CallPermit2Permit(s.T().Context(), bind.NewCallOptions().WithFrom(s.from).WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber)), NewPermit2PermitRequest(s.contract, s.from, permitSingle, sig.LegacyBytes()))
 	s.Require().NoError(err)
 	s.Require().NotEmpty(replayData, "a replayed permit must return the inner permit2 revert data")
 
@@ -934,7 +934,7 @@ func (s *PositionManagerSuite) Test16Permit2PermitBatch() {
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "Permit2Forwarder.permitBatch transaction reverted")
 
-	atBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
 
 	var allowance0 *permit2.PackedAllowance
 	s.Require().Eventually(func() bool {
@@ -994,7 +994,7 @@ func (s *PositionManagerSuite) Test17BurnPosition() {
 	remaining := new(big.Int).Sub(new(big.Int).Add(s.MintLiquidity, s.IncreaseLiquidity), s.DecreaseLiquidity)
 	s.Require().Zero(new(big.Int).Neg(remaining).Cmp(mods[0].LiquidityDelta))
 
-	atBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
 
 	var liquidity *big.Int
 	s.Require().Eventually(func() bool {
@@ -1074,14 +1074,14 @@ func (s *PositionManagerSuite) Test18NativePosition() {
 	s.Require().Len(mods, 1)
 	s.Require().Zero(s.NativeMintLiquidity.Cmp(mods[0].LiquidityDelta))
 
-	atBlock := fmt.Sprintf("0x%x", receipt.BlockNumber)
+	atBlock := encoding.Hex.EncodeUint64(receipt.BlockNumber)
 
 	var balanceHex string
 	s.Require().Eventually(func() bool {
 		return s.client.Call(s.T().Context(), rpc.ETHGetBalance("balance", s.contract.String(), atBlock, &balanceHex)) == nil
 	}, 20*time.Second, s.ReceiptPollInterval, "PositionManager balance not readable at the receipt block")
-	balance, ok := new(big.Int).SetString(strings.TrimPrefix(balanceHex, "0x"), 16)
-	s.Require().True(ok)
+	balance, err := encoding.Hex.DecodeBig(balanceHex)
+	s.Require().NoError(err)
 	s.Require().Zero(balance.Sign(), "SWEEP must refund every unused wei")
 
 	burnPlanner := NewPlanner()

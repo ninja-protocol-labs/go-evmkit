@@ -103,8 +103,8 @@ func (s *BindSuite) SetupSuite() {
 	s.Require().True(deployReceipt.Status, "deploy transaction reverted")
 	deployReceiptPriceHex, isString := deployReceipt.Raw["effectiveGasPrice"].(string)
 	s.Require().True(isString, "receipt has no effectiveGasPrice")
-	deployReceiptPrice, ok := new(big.Int).SetString(strings.TrimPrefix(deployReceiptPriceHex, "0x"), 16)
-	s.Require().True(ok)
+	deployReceiptPrice, err := encoding.Hex.DecodeBig(deployReceiptPriceHex)
+	s.Require().NoError(err)
 	s.totalGasUsed += deployReceipt.GasUsed
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(new(big.Int).SetUint64(deployReceipt.GasUsed), deployReceiptPrice))
 
@@ -131,8 +131,8 @@ func (s *BindSuite) SetupSuite() {
 	s.Require().True(mintReceipt.Status, "mint transaction reverted")
 	mintReceiptPriceHex, isString := mintReceipt.Raw["effectiveGasPrice"].(string)
 	s.Require().True(isString, "receipt has no effectiveGasPrice")
-	mintReceiptPrice, ok := new(big.Int).SetString(strings.TrimPrefix(mintReceiptPriceHex, "0x"), 16)
-	s.Require().True(ok)
+	mintReceiptPrice, err := encoding.Hex.DecodeBig(mintReceiptPriceHex)
+	s.Require().NoError(err)
 	s.totalGasUsed += mintReceipt.GasUsed
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(new(big.Int).SetUint64(mintReceipt.GasUsed), mintReceiptPrice))
 
@@ -165,8 +165,8 @@ func (s *BindSuite) TearDownSuite() {
 			s.Require().True(burnReceipt.Status, "burn transaction reverted")
 			burnReceiptPriceHex, isString := burnReceipt.Raw["effectiveGasPrice"].(string)
 			s.Require().True(isString, "receipt has no effectiveGasPrice")
-			burnReceiptPrice, ok := new(big.Int).SetString(strings.TrimPrefix(burnReceiptPriceHex, "0x"), 16)
-			s.Require().True(ok)
+			burnReceiptPrice, err := encoding.Hex.DecodeBig(burnReceiptPriceHex)
+			s.Require().NoError(err)
 			s.totalGasUsed += burnReceipt.GasUsed
 			s.totalFee.Add(s.totalFee, new(big.Int).Mul(new(big.Int).SetUint64(burnReceipt.GasUsed), burnReceiptPrice))
 
@@ -287,8 +287,8 @@ func (s *BindSuite) Test03TransactTransfer() {
 	s.Require().True(receipt.Status, "transfer transaction reverted")
 	receiptPriceHex, isString := receipt.Raw["effectiveGasPrice"].(string)
 	s.Require().True(isString, "receipt has no effectiveGasPrice")
-	receiptPrice, ok := new(big.Int).SetString(strings.TrimPrefix(receiptPriceHex, "0x"), 16)
-	s.Require().True(ok)
+	receiptPrice, err := encoding.Hex.DecodeBig(receiptPriceHex)
+	s.Require().NoError(err)
 	s.totalGasUsed += receipt.GasUsed
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(new(big.Int).SetUint64(receipt.GasUsed), receiptPrice))
 
@@ -359,8 +359,8 @@ func (s *BindSuite) Test05TransactRevertsOnChain() {
 	s.Require().False(receipt.Status, "oversized transfer must revert on chain")
 	receiptPriceHex, isString := receipt.Raw["effectiveGasPrice"].(string)
 	s.Require().True(isString, "receipt has no effectiveGasPrice")
-	receiptPrice, ok := new(big.Int).SetString(strings.TrimPrefix(receiptPriceHex, "0x"), 16)
-	s.Require().True(ok)
+	receiptPrice, err := encoding.Hex.DecodeBig(receiptPriceHex)
+	s.Require().NoError(err)
 	s.totalGasUsed += receipt.GasUsed
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(new(big.Int).SetUint64(receipt.GasUsed), receiptPrice))
 	s.Require().Empty(receipt.Logs)

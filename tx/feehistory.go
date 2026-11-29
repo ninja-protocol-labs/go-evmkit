@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"math/big"
 	"slices"
+
+	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
 const (
@@ -43,7 +45,7 @@ func parseFeeHistory(raw map[string]any) (*big.Int, *big.Int, error) {
 	if !ok {
 		return nil, nil, fmt.Errorf("tx: feeHistory: baseFeePerGas[%d]: unexpected type %T", len(baseFees)-1, baseFees[len(baseFees)-1])
 	}
-	nextBaseFee, err := parseQuantity(nextBaseFeeHex)
+	nextBaseFee, err := encoding.Hex.DecodeBig(nextBaseFeeHex)
 	if err != nil {
 		return nil, nil, fmt.Errorf("tx: feeHistory: baseFeePerGas[%d]: %w", len(baseFees)-1, err)
 	}
@@ -62,7 +64,7 @@ func parseFeeHistory(raw map[string]any) (*big.Int, *big.Int, error) {
 		if !ok {
 			return nil, nil, fmt.Errorf("tx: feeHistory: reward[%d][0]: unexpected type %T", i, percentiles[0])
 		}
-		tips[i], err = parseQuantity(tipHex)
+		tips[i], err = encoding.Hex.DecodeBig(tipHex)
 		if err != nil {
 			return nil, nil, fmt.Errorf("tx: feeHistory: reward[%d][0]: %w", i, err)
 		}

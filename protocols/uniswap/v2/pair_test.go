@@ -384,7 +384,7 @@ func (s *PairLifeCycleSuite) Test02Mint() {
 	s.Require().Zero(amount0.Cmp(mints[0].Amount0))
 	s.Require().Zero(amount1.Cmp(mints[0].Amount1))
 
-	atBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", mintReceipt.BlockNumber))
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(mintReceipt.BlockNumber))
 
 	var reserves *Reserves
 	s.Require().Eventually(func() bool {
@@ -504,7 +504,7 @@ func (s *PairLifeCycleSuite) Test04Swap() {
 	var reservesAfter *Reserves
 	s.Require().Eventually(func() bool {
 		var err error
-		reservesAfter, err = s.v2Pair.GetReserves(s.ctx, bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", swapReceipt.BlockNumber)), NewGetReservesRequest(s.pair))
+		reservesAfter, err = s.v2Pair.GetReserves(s.ctx, bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(swapReceipt.BlockNumber)), NewGetReservesRequest(s.pair))
 		return err == nil
 	}, 20*time.Second, s.ReceiptPollInterval, "reservesAfter not readable at the receipt block")
 	s.Require().Zero(new(big.Int).Add(reservesBefore.Reserve0, amountIn).Cmp(reservesAfter.Reserve0))
@@ -597,7 +597,7 @@ func (s *PairLifeCycleSuite) Test06Burn() {
 	s.Require().Zero(wantAmount1.Cmp(burns[0].Amount1))
 	s.Require().True(burns[0].To.Equal(s.from))
 
-	atBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", burnReceipt.BlockNumber))
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(burnReceipt.BlockNumber))
 
 	var reservesAfter *Reserves
 	s.Require().Eventually(func() bool {
@@ -666,7 +666,7 @@ func (s *PairLifeCycleSuite) Test07Skim() {
 	s.Require().True(transfers[1].To.Equal(s.from))
 	s.Require().Zero(excess.Cmp(transfers[1].Value))
 
-	atBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", skimReceipt.BlockNumber))
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(skimReceipt.BlockNumber))
 
 	var reservesAfter *Reserves
 	s.Require().Eventually(func() bool {
@@ -734,7 +734,7 @@ func (s *PairLifeCycleSuite) Test08Sync() {
 	var reservesAfter *Reserves
 	s.Require().Eventually(func() bool {
 		var err error
-		reservesAfter, err = s.v2Pair.GetReserves(s.ctx, bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", syncReceipt.BlockNumber)), NewGetReservesRequest(s.pair))
+		reservesAfter, err = s.v2Pair.GetReserves(s.ctx, bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(syncReceipt.BlockNumber)), NewGetReservesRequest(s.pair))
 		return err == nil
 	}, 20*time.Second, s.ReceiptPollInterval, "reservesAfter not readable at the receipt block")
 	s.Require().Zero(wantReserve0.Cmp(reservesAfter.Reserve0))

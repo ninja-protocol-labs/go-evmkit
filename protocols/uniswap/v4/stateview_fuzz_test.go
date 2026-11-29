@@ -2,7 +2,6 @@ package v4
 
 import (
 	"context"
-	"fmt"
 	"math/big"
 	"testing"
 
@@ -297,7 +296,7 @@ func FuzzStateViewTickInfoThroughClient(f *testing.F) {
 		copy(poolID[:], poolIDRaw)
 		// fold tickRaw into int24's [-2^23, 2^23) range
 		tick := big.NewInt(int64(tickRaw<<8) >> 8)
-		blockTag := fmt.Sprintf("0x%x", block)
+		blockTag := encoding.Hex.EncodeUint64(block)
 
 		c := mocks.NewClient(t)
 		c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {

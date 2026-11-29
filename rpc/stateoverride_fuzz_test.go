@@ -4,8 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"math/big"
-	"strconv"
-	"strings"
 	"testing"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
@@ -118,11 +116,11 @@ func FuzzStateOverrideMarshalJSON(f *testing.F) {
 			t.Fatalf("want only account %s, got %s", key, out)
 		}
 
-		gotBalance, ok := new(big.Int).SetString(strings.TrimPrefix(fields["balance"].(string), "0x"), 16)
-		if !ok || gotBalance.Cmp(balance) != 0 {
+		gotBalance, err := encoding.Hex.DecodeBig(fields["balance"].(string))
+		if err != nil || gotBalance.Cmp(balance) != 0 {
 			t.Fatalf("balance %v round-tripped to %v", balance, fields["balance"])
 		}
-		gotNonce, err := strconv.ParseUint(strings.TrimPrefix(fields["nonce"].(string), "0x"), 16, 64)
+		gotNonce, err := encoding.Hex.DecodeUint64(fields["nonce"].(string))
 		if err != nil || gotNonce != nonce {
 			t.Fatalf("nonce %d round-tripped to %v", nonce, fields["nonce"])
 		}

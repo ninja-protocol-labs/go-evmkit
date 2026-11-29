@@ -18,6 +18,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc20"
 	"github.com/ninja-protocol-labs/go-evmkit/tx"
+	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
 type WETHSuite struct {
@@ -164,9 +165,9 @@ func (s *WETHSuite) Test02Deposit() {
 	s.Require().True(deposits[0].Dst.Equal(s.from))
 	s.Require().Zero(s.Amount.Cmp(deposits[0].Wad))
 
-	before, err := s.w.BalanceOf(s.ctx, bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber-1)), erc20.NewBalanceOfRequest(s.contract, s.from))
+	before, err := s.w.BalanceOf(s.ctx, bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber-1)), erc20.NewBalanceOfRequest(s.contract, s.from))
 	s.Require().NoError(err)
-	after, err := s.w.BalanceOf(s.ctx, bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber)), erc20.NewBalanceOfRequest(s.contract, s.from))
+	after, err := s.w.BalanceOf(s.ctx, bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber)), erc20.NewBalanceOfRequest(s.contract, s.from))
 	s.Require().NoError(err)
 	s.Require().Zero(s.Amount.Cmp(new(big.Int).Sub(after, before)))
 
@@ -186,7 +187,7 @@ func (s *WETHSuite) Test03Approve() {
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "approve transaction reverted")
 
-	allowance, err := s.w.Allowance(s.ctx, bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber)), erc20.NewAllowanceRequest(s.contract, s.from, s.spender))
+	allowance, err := s.w.Allowance(s.ctx, bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber)), erc20.NewAllowanceRequest(s.contract, s.from, s.spender))
 	s.Require().NoError(err)
 	s.Require().Zero(s.Amount.Cmp(allowance))
 
@@ -206,8 +207,8 @@ func (s *WETHSuite) Test04TransferFrom() {
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "transferFrom transaction reverted")
 
-	before := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber-1))
-	after := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
+	before := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber - 1))
+	after := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
 
 	fromBefore, err := s.w.BalanceOf(s.ctx, before, erc20.NewBalanceOfRequest(s.contract, s.from))
 	s.Require().NoError(err)
@@ -241,8 +242,8 @@ func (s *WETHSuite) Test05Transfer() {
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "transfer transaction reverted")
 
-	before := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber-1))
-	after := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
+	before := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber - 1))
+	after := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
 
 	spenderBefore, err := s.w.BalanceOf(s.ctx, before, erc20.NewBalanceOfRequest(s.contract, s.spender))
 	s.Require().NoError(err)
@@ -280,9 +281,9 @@ func (s *WETHSuite) Test06Withdraw() {
 	s.Require().True(withdrawals[0].Src.Equal(s.from))
 	s.Require().Zero(s.Amount.Cmp(withdrawals[0].Wad))
 
-	before, err := s.w.BalanceOf(s.ctx, bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber-1)), erc20.NewBalanceOfRequest(s.contract, s.from))
+	before, err := s.w.BalanceOf(s.ctx, bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber-1)), erc20.NewBalanceOfRequest(s.contract, s.from))
 	s.Require().NoError(err)
-	after, err := s.w.BalanceOf(s.ctx, bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber)), erc20.NewBalanceOfRequest(s.contract, s.from))
+	after, err := s.w.BalanceOf(s.ctx, bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber)), erc20.NewBalanceOfRequest(s.contract, s.from))
 	s.Require().NoError(err)
 	s.Require().Zero(s.Amount.Cmp(new(big.Int).Sub(before, after)))
 

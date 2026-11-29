@@ -73,7 +73,11 @@ func Call(ctx context.Context, c rpc.Client, opts *CallOptions, to *types.Addres
 		params["from"] = opts.From.String()
 	}
 	if opts.Value != nil {
-		params["value"] = "0x" + opts.Value.Text(16)
+		value, err := encoding.Hex.EncodeBig(opts.Value)
+		if err != nil {
+			return nil, fmt.Errorf("bind: call: %w: value: %w", ErrInvalidOptions, err)
+		}
+		params["value"] = value
 	}
 
 	block := opts.Block

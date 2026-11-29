@@ -1,7 +1,6 @@
 package abi
 
 import (
-	"encoding/hex"
 	"math/big"
 	"sync"
 	"testing"
@@ -9,11 +8,12 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
+	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
 func mustHexBytes(t *testing.T, s string) []byte {
 	t.Helper()
-	b, err := hex.DecodeString(s)
+	b, err := encoding.Hex.Decode(s)
 	require.NoError(t, err)
 	return b
 }
@@ -143,7 +143,7 @@ func TestEventTopic0KnownValueTransfer(t *testing.T) {
 
 	t0, ok := e.Topic0()
 	require.True(t, ok)
-	require.Equal(t, "ddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef", hex.EncodeToString(t0[:]))
+	require.Equal(t, "ddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef", encoding.Hex.Encode(t0[:]))
 }
 
 func TestEventTopic0Concurrent(t *testing.T) {

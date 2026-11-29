@@ -306,7 +306,7 @@ func FuzzBalanceOfThroughClient(f *testing.F) {
 		token := types.NewAddressFromBytes(tokenRaw)
 		account := types.NewAddressFromBytes(accountRaw)
 		amount := new(big.Int).SetBytes(amountRaw)
-		blockHex := "0x" + new(big.Int).SetUint64(block).Text(16)
+		blockHex := encoding.Hex.EncodeUint64(block)
 
 		calldata, err := EncodeBalanceOf(account)
 		require.NoError(t, err)

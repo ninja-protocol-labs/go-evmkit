@@ -281,7 +281,7 @@ func (s *PoolSuite) Test01Initialize() {
 	var after *Slot0
 	s.Require().Eventually(func() bool {
 		var err error
-		after, err = s.v3Pool.Slot0(s.ctx, bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber)), NewSlot0Request(s.pool))
+		after, err = s.v3Pool.Slot0(s.ctx, bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber)), NewSlot0Request(s.pool))
 		return err == nil
 	}, 20*time.Second, s.ReceiptPollInterval, "slot0 not readable at the receipt block")
 	s.Require().Zero(sqrtPriceX96.Cmp(after.SqrtPriceX96))
@@ -483,7 +483,7 @@ func (s *PoolSuite) Test06IncreaseObservationCardinalityNext() {
 	var after *Slot0
 	s.Require().Eventually(func() bool {
 		var err error
-		after, err = s.v3Pool.Slot0(s.ctx, bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber)), NewSlot0Request(s.pool))
+		after, err = s.v3Pool.Slot0(s.ctx, bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber)), NewSlot0Request(s.pool))
 		return err == nil
 	}, 20*time.Second, s.ReceiptPollInterval, "slot0 not readable at the receipt block")
 	s.Require().Zero(big.NewInt(int64(next)).Cmp(after.ObservationCardinalityNext))

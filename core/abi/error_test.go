@@ -1,17 +1,17 @@
 package abi
 
 import (
-	"encoding/hex"
 	"math/big"
 	"sync"
 	"testing"
 
+	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 	"github.com/stretchr/testify/require"
 )
 
 func mustDecodeHexRevert(t *testing.T, s string) []byte {
 	t.Helper()
-	b, err := hex.DecodeString(s)
+	b, err := encoding.Hex.Decode(s)
 	require.NoError(t, err)
 	return b
 }

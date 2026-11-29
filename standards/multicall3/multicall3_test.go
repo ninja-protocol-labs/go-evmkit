@@ -263,9 +263,9 @@ func (s *Multicall3Suite) Test01Aggregate3MintsInOneTransaction() {
 		NewCall3(s.token, false, balanceOfFrom),
 	})
 
-	before, err := s.multicall3.CallAggregate3(s.ctx, bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber-1)), reads)
+	before, err := s.multicall3.CallAggregate3(s.ctx, bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber-1)), reads)
 	s.Require().NoError(err)
-	after, err := s.multicall3.CallAggregate3(s.ctx, bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber)), reads)
+	after, err := s.multicall3.CallAggregate3(s.ctx, bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber)), reads)
 	s.Require().NoError(err)
 
 	toBefore, err := balanceOfFn.DecodeSingleReturn[*big.Int](before[0].ReturnData)
@@ -356,9 +356,9 @@ func (s *Multicall3Suite) Test04Aggregate3ValueSendsValue() {
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "transaction reverted")
 
-	before, err := s.multicall3.GetEthBalance(s.ctx, bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber-1)), NewGetEthBalanceRequest(s.multicall, s.to))
+	before, err := s.multicall3.GetEthBalance(s.ctx, bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber-1)), NewGetEthBalanceRequest(s.multicall, s.to))
 	s.Require().NoError(err)
-	after, err := s.multicall3.GetEthBalance(s.ctx, bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber)), NewGetEthBalanceRequest(s.multicall, s.to))
+	after, err := s.multicall3.GetEthBalance(s.ctx, bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber)), NewGetEthBalanceRequest(s.multicall, s.to))
 	s.Require().NoError(err)
 	s.Require().Zero(s.Value.Cmp(new(big.Int).Sub(after, before)))
 
@@ -491,7 +491,7 @@ func (s *Multicall3Suite) Test11CallTryBlockAndAggregate() {
 	blockNumber, err := s.multicall3.GetBlockNumber(s.ctx, nil, NewGetBlockNumberRequest(s.multicall))
 	s.Require().NoError(err)
 
-	opts := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", blockNumber.Uint64()))
+	opts := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(blockNumber.Uint64()))
 
 	result, err := s.multicall3.CallTryBlockAndAggregate(s.ctx, opts, NewTryBlockAndAggregateRequest(s.multicall, false, []Call{
 		NewCall(s.multicall, EncodeGetBlockNumber()),
@@ -517,7 +517,7 @@ func (s *Multicall3Suite) Test12Getters() {
 	s.Require().NoError(err)
 	s.Require().Positive(blockNumber.Sign())
 
-	opts := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", blockNumber.Uint64()))
+	opts := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(blockNumber.Uint64()))
 
 	pinned, err := s.multicall3.GetBlockNumber(s.ctx, opts, NewGetBlockNumberRequest(s.multicall))
 	s.Require().NoError(err)
