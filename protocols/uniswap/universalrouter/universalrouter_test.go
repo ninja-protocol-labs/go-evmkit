@@ -28,6 +28,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/deploy"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip7702"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc1271"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc20"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc7821"
 	"github.com/ninja-protocol-labs/go-evmkit/tx"
@@ -2653,12 +2654,11 @@ func (s *UniversalRouterSuite) Test37FeePayerV4ExactOutWithPermit2Signature() {
 	permitSig, err := permitSingle.Sign(permitDomain, s.accountKey)
 	s.Require().NoError(err)
 
-	isValidSignatureFn := abi.NewFunction("isValidSignature", abi.NewTypes(abi.Bytes32, abi.Bytes), abi.NewTypes(abi.Bytes4))
-	isValidData, err := isValidSignatureFn.EncodeCall(permitDigest.Bytes(), permitSig.LegacyBytes())
+	var permitHash [32]byte
+	copy(permitHash[:], permitDigest.Bytes())
+	valid, err := s.calibur.IsValidSignature(s.T().Context(), nil, erc1271.NewIsValidSignatureRequest(s.account, permitHash, permitSig.LegacyBytes()))
 	s.Require().NoError(err)
-	magic, err := bind.Call(s.T().Context(), s.client, nil, s.account, isValidData)
-	s.Require().NoError(err)
-	s.Require().Equal("0x1626ba7e", encoding.Hex.EncodePrefixed(magic[:4]), "Calibur must accept the account's raw ECDSA signature through ERC-1271")
+	s.Require().True(valid, "Calibur must accept the account's raw ECDSA signature through ERC-1271")
 
 	actions := v4.NewPlanner()
 	s.Require().NoError(actions.AppendSwapExactOutSingle(v4.NewExactOutputSingleParams(s.key, false, s.SwapAmountOut, s.SwapAmountIn, big.NewInt(0), []byte{})))
@@ -2724,7 +2724,7 @@ func (s *UniversalRouterSuite) Test37FeePayerV4ExactOutWithPermit2Signature() {
 
 	s.T().Logf("UniversalRouter Test37FeePayerV4ExactOutWithPermit2Signature Result")
 	s.T().Logf("\tPermit2 permit for %s signed by account %s (EOA key), digest %s", s.currency1, s.account, permitDigest)
-	s.T().Logf("\tCalibur isValidSignature(permit digest, 65-byte sig) = 0x%x", magic[:4])
+	s.T().Logf("\tCalibur isValidSignature(permit digest, 65-byte sig) valid: %t", valid)
 	s.T().Logf("\tsigned batch: seq %s, nonce %s, executor %s, digest %s", seq, nonce, s.from, digest)
 	s.T().Logf("\t\tcall 0: %s.approve(Permit2, %s)", s.currency1, s.PermitAmount)
 	s.T().Logf("\t\tcall 1: router.execute(PERMIT2_PERMIT, V4_SWAP exact-out %s %s, max in %s)", s.SwapAmountOut, s.currency0, s.SwapAmountIn)

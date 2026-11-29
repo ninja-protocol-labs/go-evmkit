@@ -10,10 +10,13 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc1271"
 )
 
-// ICalibur is implemented by *Calibur.
+// ICalibur is implemented by *Calibur, including Calibur's ERC-1271 isValidSignature.
 type ICalibur interface {
+	erc1271.IERC1271
+
 	ExecuteSigned(ctx context.Context, opts *bind.TransactOptions, req *ExecuteSignedRequest) (core.Transaction, *types.Hash, error)
 	CallExecuteSigned(ctx context.Context, opts *bind.CallOptions, req *ExecuteSignedRequest) error
 	GetSeq(ctx context.Context, opts *bind.CallOptions, req *GetSeqRequest) (*big.Int, error)
@@ -22,15 +25,18 @@ type ICalibur interface {
 
 var _ ICalibur = (*Calibur)(nil)
 
-// Calibur calls Calibur-delegated accounts over a Client; it holds no address, so one instance serves every account.
+// Calibur calls Calibur-delegated accounts over a Client; IsValidSignature is promoted from the embedded *erc1271.ERC1271.
 type Calibur struct {
+	*erc1271.ERC1271
+
 	c rpc.Client
 }
 
 // New returns a Calibur calling accounts via cli.
 func New(cli rpc.Client) *Calibur {
 	return &Calibur{
-		c: cli,
+		c:       cli,
+		ERC1271: erc1271.New(cli),
 	}
 }
 

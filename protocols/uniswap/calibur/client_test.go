@@ -14,6 +14,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc/mocks"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc1271"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc7821"
 	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
@@ -114,4 +115,22 @@ func TestClientRejectsInvalidRequests(t *testing.T) {
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	_, err = client.DomainSeparator(t.Context(), nil, nil)
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+}
+
+func TestIsValidSignatureIsPromotedFromERC1271(t *testing.T) {
+	account := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+
+	c := mocks.NewClient(t)
+	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		call := e.Params.([]any)[0].(map[string]any)
+		require.Equal(t, account.String(), call["to"])
+		require.Equal(t, "0x1626ba7e", call["data"].(string)[:10])
+		*e.Result.(*string) = "0x1626ba7e00000000000000000000000000000000000000000000000000000000"
+		return nil
+	}).Once()
+
+	var client ICalibur = New(c)
+	ok, err := client.IsValidSignature(t.Context(), nil, erc1271.NewIsValidSignatureRequest(account, [32]byte{0x01}, append(make([]byte, 64), 0x1b)))
+	require.NoError(t, err)
+	require.True(t, ok)
 }
