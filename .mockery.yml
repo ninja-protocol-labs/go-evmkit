@@ -85,3 +85,8 @@ packages:
       filename: "{{.InterfaceName | lower}}.go"
     interfaces:
       IERC7821:
+  github.com/ninja-protocol-labs/go-evmkit/protocols/uniswap/calibur:
+    config:
+      filename: "{{.InterfaceName | lower}}.go"
+    interfaces:
+      ICalibur:
