@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"math/big"
 	"testing"
+
+	"github.com/ninja-protocol-labs/go-lib-cryptography/secp256k1"
 )
 
 func testSignature(t *testing.T) (*PrivateKey, *Hash, *Signature) {
@@ -172,6 +174,24 @@ func TestSignatureIsZero(t *testing.T) {
 	_, _, sig := testSignature(t)
 	if sig.IsZero() {
 		t.Error("generated signature reported as zero")
+	}
+}
+
+func TestSignatureIsLowS(t *testing.T) {
+	_, _, sig := testSignature(t)
+	if !sig.IsLowS() {
+		t.Fatal("a fresh signature must be low-s")
+	}
+
+	order := secp256k1.Order()
+	raw := sig.Bytes()
+	new(big.Int).Sub(new(big.Int).SetBytes(order[:]), sig.S()).FillBytes(raw[32:64])
+	high, err := NewSignatureFromBytes(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if high.IsLowS() {
+		t.Fatal("n-s must not be low-s")
 	}
 }
 

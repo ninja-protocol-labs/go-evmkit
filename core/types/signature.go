@@ -179,6 +179,11 @@ func (s *Signature) IsZero() bool {
 	return s == nil || s.sig.IsZero()
 }
 
+// IsLowS reports whether s is at most n/2, the form EIP-2 and secp256k1 recovery require.
+func (s *Signature) IsLowS() bool {
+	return s.sig.IsLowS()
+}
+
 // String returns the recoverable encoding as lowercase hex.
 func (s *Signature) String() string {
 	if s.hex == "" {
