@@ -12,6 +12,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/protocols/uniswap/calibur"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc1271"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -340,6 +341,78 @@ func (_c *ICalibur_GetSeq_Call) Return(intParam *big.Int, err error) *ICalibur_G
 }
 
 func (_c *ICalibur_GetSeq_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *calibur.GetSeqRequest) (*big.Int, error)) *ICalibur_GetSeq_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// IsValidSignature provides a mock function for the type ICalibur
+func (_mock *ICalibur) IsValidSignature(ctx context.Context, opts *bind.CallOptions, req *erc1271.IsValidSignatureRequest) (bool, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for IsValidSignature")
+	}
+
+	var r0 bool
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc1271.IsValidSignatureRequest) (bool, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc1271.IsValidSignatureRequest) bool); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		r0 = ret.Get(0).(bool)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *erc1271.IsValidSignatureRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// ICalibur_IsValidSignature_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'IsValidSignature'
+type ICalibur_IsValidSignature_Call struct {
+	*mock.Call
+}
+
+// IsValidSignature is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *erc1271.IsValidSignatureRequest
+func (_e *ICalibur_Expecter) IsValidSignature(ctx any, opts any, req any) *ICalibur_IsValidSignature_Call {
+	return &ICalibur_IsValidSignature_Call{Call: _e.mock.On("IsValidSignature", ctx, opts, req)}
+}
+
+func (_c *ICalibur_IsValidSignature_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *erc1271.IsValidSignatureRequest)) *ICalibur_IsValidSignature_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *erc1271.IsValidSignatureRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc1271.IsValidSignatureRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *ICalibur_IsValidSignature_Call) Return(b bool, err error) *ICalibur_IsValidSignature_Call {
+	_c.Call.Return(b, err)
+	return _c
+}
+
+func (_c *ICalibur_IsValidSignature_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *erc1271.IsValidSignatureRequest) (bool, error)) *ICalibur_IsValidSignature_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -90,3 +90,6 @@ packages:
       filename: "{{.InterfaceName | lower}}.go"
     interfaces:
       ICalibur:
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc1271:
+    config:
+      all: true
