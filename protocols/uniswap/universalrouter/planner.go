@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"math/big"
+	"slices"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
@@ -44,6 +45,79 @@ func (p *Planner) Append(input Input) *Planner {
 func (p *Planner) AppendAllowRevert(input Input) *Planner {
 	p.Steps = append(p.Steps, *NewStep(input, true))
 	return p
+}
+
+// Prepend inserts input as the first step, reverting the whole plan when it fails.
+func (p *Planner) Prepend(input Input) *Planner {
+	p.Steps = append([]Step{*NewStep(input, false)}, p.Steps...)
+	return p
+}
+
+// PrependAllowRevert inserts input as the first step whose failure is tolerated, e.g. a PERMIT2_PERMIT that may already be used.
+func (p *Planner) PrependAllowRevert(input Input) *Planner {
+	p.Steps = append([]Step{*NewStep(input, true)}, p.Steps...)
+	return p
+}
+
+// AppendPlanner appends other's steps in order; a nil other appends nothing.
+func (p *Planner) AppendPlanner(other *Planner) *Planner {
+	if other == nil {
+		return p
+	}
+	p.Steps = append(p.Steps, other.Steps...)
+	return p
+}
+
+// AppendSubPlan appends sub as one EXECUTE_SUB_PLAN step; with allowRevert the outer plan continues when sub fails.
+func (p *Planner) AppendSubPlan(sub *Planner, allowRevert bool) *Planner {
+	p.Steps = append(p.Steps, *NewStep(NewExecuteSubPlanInput(sub), allowRevert))
+	return p
+}
+
+// Clone returns a plan with its own step list, cloning sub-plans recursively; the other inputs are shared, so treat them as read-only.
+func (p *Planner) Clone() *Planner {
+	if p == nil {
+		return nil
+	}
+	clone := NewPlanner()
+	for _, s := range p.Steps {
+		if sub, ok := s.Input.(*ExecuteSubPlanInput); ok && sub != nil {
+			s = *NewStep(NewExecuteSubPlanInput(sub.Plan.Clone()), s.AllowRevert)
+		}
+		clone.Steps = append(clone.Steps, s)
+	}
+	return clone
+}
+
+// Len returns the number of top-level steps; sub-plans count as one.
+func (p *Planner) Len() int {
+	if p == nil {
+		return 0
+	}
+	return len(p.Steps)
+}
+
+// Commands returns every command depth first, listing each EXECUTE_SUB_PLAN followed by the commands inside it.
+func (p *Planner) Commands() []Command {
+	if p == nil {
+		return nil
+	}
+	var commands []Command
+	for _, s := range p.Steps {
+		if s.Input == nil {
+			continue
+		}
+		commands = append(commands, s.Input.Command())
+		if sub, ok := s.Input.(*ExecuteSubPlanInput); ok && sub != nil {
+			commands = append(commands, sub.Plan.Commands()...)
+		}
+	}
+	return commands
+}
+
+// Has reports whether cmd appears anywhere in the plan, sub-plans included.
+func (p *Planner) Has(cmd Command) bool {
+	return slices.Contains(p.Commands(), cmd)
 }
 
 // Validate checks every step's input, reporting the first failure with its index and command.

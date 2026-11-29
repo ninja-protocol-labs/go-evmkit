@@ -323,3 +323,112 @@ func TestNewV4SwapInputFromPlanner(t *testing.T) {
 	_, _, err = NewPlanner().Append(NewWrapETHInput(AddressThis(), big.NewInt(1))).Append(empty).Encode()
 	require.ErrorContains(t, err, "steps[1] V4_SWAP")
 }
+
+func TestPlannerPrependPutsStepsFirst(t *testing.T) {
+	token := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	sweep := NewSweepInput(token, MsgSender(), big.NewInt(0))
+	wrap := NewWrapETHInput(AddressThis(), big.NewInt(1))
+	transfer := NewTransferInput(token, MsgSender(), big.NewInt(2))
+
+	plan := NewPlanner().Append(sweep).Prepend(wrap).PrependAllowRevert(transfer)
+
+	require.Len(t, plan.Steps, 3)
+	require.Same(t, transfer, plan.Steps[0].Input)
+	require.True(t, plan.Steps[0].AllowRevert)
+	require.Same(t, wrap, plan.Steps[1].Input)
+	require.False(t, plan.Steps[1].AllowRevert)
+	require.Same(t, sweep, plan.Steps[2].Input)
+	require.False(t, plan.Steps[2].AllowRevert)
+
+	commands, _, err := plan.Encode()
+	require.NoError(t, err)
+	require.Equal(t, []byte{CommandTransfer.Byte(true), CommandWrapETH.Byte(false), CommandSweep.Byte(false)}, commands)
+}
+
+func TestPlannerAppendPlanner(t *testing.T) {
+	token := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	wrap := NewWrapETHInput(AddressThis(), big.NewInt(1))
+	sweep := NewSweepInput(token, MsgSender(), big.NewInt(0))
+	other := NewPlanner().AppendAllowRevert(sweep)
+
+	plan := NewPlanner().Append(wrap).AppendPlanner(other).AppendPlanner(nil)
+
+	require.Len(t, plan.Steps, 2)
+	require.Same(t, wrap, plan.Steps[0].Input)
+	require.Same(t, sweep, plan.Steps[1].Input)
+	require.True(t, plan.Steps[1].AllowRevert)
+	other.Append(wrap)
+	require.Len(t, plan.Steps, 2, "later appends to other do not reach plan")
+}
+
+func TestPlannerAppendSubPlan(t *testing.T) {
+	token := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	sub := NewPlanner().Append(NewSweepInput(token, MsgSender(), big.NewInt(0)))
+
+	plan := NewPlanner().Append(NewWrapETHInput(AddressThis(), big.NewInt(1))).AppendSubPlan(sub, true)
+
+	require.Len(t, plan.Steps, 2)
+	in, ok := plan.Steps[1].Input.(*ExecuteSubPlanInput)
+	require.True(t, ok)
+	require.Same(t, sub, in.Plan)
+	require.True(t, plan.Steps[1].AllowRevert)
+
+	commands, inputs, err := plan.Encode()
+	require.NoError(t, err)
+	decoded, err := DecodePlanner(commands, inputs)
+	require.NoError(t, err)
+	require.Equal(t, []Command{CommandWrapETH, CommandExecuteSubPlan, CommandSweep}, decoded.Commands())
+	require.True(t, decoded.Steps[1].AllowRevert)
+
+	_, _, err = NewPlanner().AppendSubPlan(nil, false).Encode()
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+}
+
+func TestPlannerCloneIsIndependent(t *testing.T) {
+	token := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	wrap := NewWrapETHInput(AddressThis(), big.NewInt(1))
+	sweep := NewSweepInput(token, MsgSender(), big.NewInt(0))
+	sub := NewPlanner().Append(sweep)
+	plan := NewPlanner().Append(wrap).AppendSubPlan(sub, false)
+
+	clone := plan.Clone()
+	clone.Append(NewTransferInput(token, MsgSender(), big.NewInt(3)))
+	cloneSub := clone.Steps[1].Input.(*ExecuteSubPlanInput).Plan
+	cloneSub.Append(NewUnwrapWETHInput(MsgSender(), big.NewInt(0)))
+
+	require.Len(t, plan.Steps, 2)
+	require.Len(t, sub.Steps, 1, "the original sub-plan keeps its steps")
+	require.Len(t, clone.Steps, 3)
+	require.Len(t, cloneSub.Steps, 2)
+	require.NotSame(t, sub, cloneSub)
+	require.Same(t, wrap, clone.Steps[0].Input, "inputs other than sub-plans are shared")
+	require.Same(t, sweep, cloneSub.Steps[0].Input)
+
+	planData, err := plan.Calldata(big.NewInt(1))
+	require.NoError(t, err)
+	freshClone, err := plan.Clone().Calldata(big.NewInt(1))
+	require.NoError(t, err)
+	require.Equal(t, planData, freshClone)
+
+	var nilPlan *Planner
+	require.Nil(t, nilPlan.Clone())
+	require.Empty(t, NewPlanner().Clone().Steps)
+}
+
+func TestPlannerLenCommandsHas(t *testing.T) {
+	token := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	inner := NewPlanner().Append(NewUnwrapWETHInput(MsgSender(), big.NewInt(0)))
+	sub := NewPlanner().Append(NewSweepInput(token, MsgSender(), big.NewInt(0))).AppendSubPlan(inner, false)
+	plan := NewPlanner().Append(NewWrapETHInput(AddressThis(), big.NewInt(1))).AppendSubPlan(sub, true).Append(NewTransferInput(token, MsgSender(), big.NewInt(1)))
+
+	require.Equal(t, 3, plan.Len())
+	require.Equal(t, []Command{CommandWrapETH, CommandExecuteSubPlan, CommandSweep, CommandExecuteSubPlan, CommandUnwrapWETH, CommandTransfer}, plan.Commands())
+	require.True(t, plan.Has(CommandUnwrapWETH), "commands two sub-plans deep are found")
+	require.True(t, plan.Has(CommandExecuteSubPlan))
+	require.False(t, plan.Has(CommandV4Swap))
+
+	var nilPlan *Planner
+	require.Zero(t, nilPlan.Len())
+	require.Nil(t, nilPlan.Commands())
+	require.False(t, nilPlan.Has(CommandSweep))
+}

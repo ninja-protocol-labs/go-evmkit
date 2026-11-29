@@ -681,3 +681,33 @@ func FuzzClientRequestsValidateNativeAmount(f *testing.F) {
 		}
 	})
 }
+
+func FuzzCloneEncodesIdentically(f *testing.F) {
+	f.Add([]byte{0x11}, uint8(1), true)
+	f.Add([]byte{}, uint8(3), false)
+
+	f.Fuzz(func(t *testing.T, tokenRaw []byte, count uint8, allowRevert bool) {
+		var tokenBytes [20]byte
+		copy(tokenBytes[:], tokenRaw)
+		token := types.NewAddressFromBytes(tokenBytes[:])
+		sub := NewPlanner().Append(NewSweepInput(token, MsgSender(), big.NewInt(0)))
+		plan := NewPlanner()
+		for range count%5 + 1 {
+			plan.Append(NewTransferInput(token, MsgSender(), big.NewInt(int64(count))))
+		}
+		plan.AppendSubPlan(sub, allowRevert).Prepend(NewWrapETHInput(AddressThis(), big.NewInt(1)))
+
+		clone := plan.Clone()
+		want, err := plan.Calldata(big.NewInt(1))
+		require.NoError(t, err)
+		got, err := clone.Calldata(big.NewInt(1))
+		require.NoError(t, err)
+		require.Equal(t, want, got)
+
+		clone.Append(NewUnwrapWETHInput(MsgSender(), big.NewInt(0)))
+		after, err := plan.Calldata(big.NewInt(1))
+		require.NoError(t, err)
+		require.Equal(t, want, after, "growing the clone leaves the original untouched")
+		require.Equal(t, plan.Len()+1, clone.Len())
+	})
+}
