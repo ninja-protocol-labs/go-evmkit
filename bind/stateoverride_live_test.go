@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"math/big"
-	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -121,8 +120,8 @@ func (s *StateOverrideSuite) SetupSuite() {
 	s.Require().NoError(err)
 	deployPriceHex, ok := deployReceipt.Raw["effectiveGasPrice"].(string)
 	s.Require().True(ok)
-	deployPrice, ok := new(big.Int).SetString(strings.TrimPrefix(deployPriceHex, "0x"), 16)
-	s.Require().True(ok)
+	deployPrice, err := encoding.Hex.DecodeBig(deployPriceHex)
+	s.Require().NoError(err)
 	s.totalGas += deployReceipt.GasUsed
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(new(big.Int).SetUint64(deployReceipt.GasUsed), deployPrice))
 	s.T().Logf("SetupSuite: deployed %s %s (tx %s)", s.Symbol, s.token, deployHash)
@@ -135,8 +134,8 @@ func (s *StateOverrideSuite) SetupSuite() {
 	mintReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, mintHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(mintReceipt.Status, "mint reverted")
-	mintPrice, ok := new(big.Int).SetString(strings.TrimPrefix(mintReceipt.Raw["effectiveGasPrice"].(string), "0x"), 16)
-	s.Require().True(ok)
+	mintPrice, err := encoding.Hex.DecodeBig(mintReceipt.Raw["effectiveGasPrice"].(string))
+	s.Require().NoError(err)
 	s.totalGas += mintReceipt.GasUsed
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(new(big.Int).SetUint64(mintReceipt.GasUsed), mintPrice))
 	s.T().Logf("SetupSuite: minted %s %s to %s", s.MintValue, s.Symbol, s.from)
@@ -209,8 +208,8 @@ func (s *StateOverrideSuite) TearDownSuite() {
 			s.Require().True(burnReceipt.Status, "burn transaction reverted")
 			burnPriceHex, ok := burnReceipt.Raw["effectiveGasPrice"].(string)
 			s.Require().True(ok)
-			burnPrice, ok := new(big.Int).SetString(strings.TrimPrefix(burnPriceHex, "0x"), 16)
-			s.Require().True(ok)
+			burnPrice, err := encoding.Hex.DecodeBig(burnPriceHex)
+			s.Require().NoError(err)
 
 			s.mu.Lock()
 			s.totalGas += burnReceipt.GasUsed
@@ -317,7 +316,7 @@ func (s *StateOverrideSuite) Test05ApproveThenTransferFromBackToBack() {
 	var nonceHex string
 	e := rpc.ETHGetTransactionCount("nonce", s.from.String(), rpc.BlockTagPending, &nonceHex)
 	s.Require().NoError(s.client.Call(s.T().Context(), e))
-	nonce, err := strconv.ParseUint(strings.TrimPrefix(nonceHex, "0x"), 16, 64)
+	nonce, err := encoding.Hex.DecodeUint64(nonceHex)
 	s.Require().NoError(err)
 
 	recipientBefore, err := Call(s.T().Context(), s.client, nil, s.token, s.recipientBalance)
@@ -370,7 +369,7 @@ func (s *StateOverrideSuite) Test05ApproveThenTransferFromBackToBack() {
 	s.Require().LessOrEqual(transferReceipt.GasUsed, transferTx.Gas())
 	s.Require().LessOrEqual(approveReceipt.BlockNumber, transferReceipt.BlockNumber)
 
-	atTransfer := NewCallOptions().WithBlock("0x" + strconv.FormatUint(transferReceipt.BlockNumber, 16))
+	atTransfer := NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(transferReceipt.BlockNumber))
 	allowance, err := Call(s.T().Context(), s.client, atTransfer, s.token, s.allowanceData)
 	s.Require().NoError(err)
 	s.Require().Zero(new(big.Int).SetBytes(allowance).Sign())
@@ -381,12 +380,12 @@ func (s *StateOverrideSuite) Test05ApproveThenTransferFromBackToBack() {
 
 	approvePriceHex, ok := approveReceipt.Raw["effectiveGasPrice"].(string)
 	s.Require().True(ok)
-	approvePrice, ok := new(big.Int).SetString(strings.TrimPrefix(approvePriceHex, "0x"), 16)
-	s.Require().True(ok)
+	approvePrice, err := encoding.Hex.DecodeBig(approvePriceHex)
+	s.Require().NoError(err)
 	transferPriceHex, ok := transferReceipt.Raw["effectiveGasPrice"].(string)
 	s.Require().True(ok)
-	transferPrice, ok := new(big.Int).SetString(strings.TrimPrefix(transferPriceHex, "0x"), 16)
-	s.Require().True(ok)
+	transferPrice, err := encoding.Hex.DecodeBig(transferPriceHex)
+	s.Require().NoError(err)
 	approveFee := new(big.Int).Mul(new(big.Int).SetUint64(approveReceipt.GasUsed), approvePrice)
 	transferFee := new(big.Int).Mul(new(big.Int).SetUint64(transferReceipt.GasUsed), transferPrice)
 	totalFee := new(big.Int).Add(approveFee, transferFee)

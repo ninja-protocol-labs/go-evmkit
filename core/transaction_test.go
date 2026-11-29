@@ -1,7 +1,6 @@
 package core
 
 import (
-	"encoding/hex"
 	"errors"
 	"math"
 	"math/big"
@@ -9,6 +8,7 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/rlp"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
+	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/secp256k1"
 	"github.com/stretchr/testify/require"
 )
@@ -34,7 +34,7 @@ func legacyTestAddress(t *testing.T) *types.Address {
 
 func mustDecodeHex(t *testing.T, s string) []byte {
 	t.Helper()
-	b, err := hex.DecodeString(s)
+	b, err := encoding.Hex.Decode(s)
 	require.NoError(t, err)
 	return b
 }
@@ -395,7 +395,7 @@ func rlpEncodeForTest(v any) ([]byte, error) {
 }
 
 func mustDecodeHexF(s string) []byte {
-	b, err := hex.DecodeString(s)
+	b, err := encoding.Hex.Decode(s)
 	if err != nil {
 		panic(err)
 	}
@@ -3004,10 +3004,10 @@ func TestDecodeTransactionUnsupportedTypes(t *testing.T) {
 	body := mustDecodeHex(t, dynamicFeeVectors(t)[0].raw)[1:]
 
 	for _, first := range []byte{0x00, 0x01, 0x03, 0x05, 0x06, 0x10, 0x7f, 0x80, 0x81, 0xb7, 0xbf} {
-		t.Run(hex.EncodeToString([]byte{first}), func(t *testing.T) {
+		t.Run(encoding.Hex.Encode([]byte{first}), func(t *testing.T) {
 			tx, err := DecodeTransaction(append([]byte{first}, body...))
 			require.ErrorIs(t, err, ErrInvalidTxType)
-			require.ErrorContains(t, err, "0x"+hex.EncodeToString([]byte{first}))
+			require.ErrorContains(t, err, encoding.Hex.EncodePrefixed([]byte{first}))
 			require.Nil(t, tx)
 		})
 	}
@@ -3076,7 +3076,7 @@ func TestDecodeTransactionSignThenRoundTrip(t *testing.T) {
 		func() Transaction { tx := setCodeVectors(t)[1].tx; return &tx }(),
 	}
 	for _, tx := range txs {
-		t.Run("type "+hex.EncodeToString([]byte{byte(tx.Type())}), func(t *testing.T) {
+		t.Run("type "+encoding.Hex.Encode([]byte{byte(tx.Type())}), func(t *testing.T) {
 			require.NoError(t, tx.Sign(key))
 			raw, err := tx.EncodeRLP()
 			require.NoError(t, err)

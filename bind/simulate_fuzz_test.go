@@ -93,10 +93,12 @@ func FuzzSimulateParams(f *testing.F) {
 		require.True(t, ok)
 		require.Len(t, calls, 2)
 
+		valueHex, err := encoding.Hex.EncodeBig(value)
+		require.NoError(t, err)
 		want := map[string]any{
 			"from":  from.String(),
 			"data":  encoding.Hex.EncodePrefixed(calldata),
-			"value": "0x" + value.Text(16),
+			"value": valueHex,
 		}
 		if !create {
 			want["to"] = to.String()

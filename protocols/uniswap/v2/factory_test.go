@@ -204,7 +204,7 @@ func (s *FactorySuite) Test01CreatePair() {
 	s.Require().True(created[0].Pair.Equal(predicted))
 	s.Require().Zero(new(big.Int).Add(allPairsLengthBefore, big.NewInt(1)).Cmp(created[0].AllPairsLength))
 
-	atBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
 
 	var after *types.Address
 	s.Require().Eventually(func() bool {

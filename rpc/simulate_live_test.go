@@ -2,7 +2,6 @@ package rpc
 
 import (
 	"math/big"
-	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -187,10 +186,10 @@ func (s *SimulateV1Suite) Test01ApproveThenTransferFromRunInOrder() {
 	s.Require().True(ok)
 	s.Require().Equal("0x"+strings.Repeat("00", 32), ownerBalance["returnData"])
 
-	approveGas, err := strconv.ParseUint(strings.TrimPrefix(approve["gasUsed"].(string), "0x"), 16, 64)
+	approveGas, err := encoding.Hex.DecodeUint64(approve["gasUsed"].(string))
 	s.Require().NoError(err)
 	s.Require().Positive(approveGas)
-	transferGas, err := strconv.ParseUint(strings.TrimPrefix(transfer["gasUsed"].(string), "0x"), 16, 64)
+	transferGas, err := encoding.Hex.DecodeUint64(transfer["gasUsed"].(string))
 	s.Require().NoError(err)
 	s.Require().Positive(transferGas)
 
@@ -251,7 +250,9 @@ func (s *SimulateV1Suite) Test02RevertedCallReportsErrorAndLaterCallsRun() {
 
 func (s *SimulateV1Suite) Test03TraceTransfersAddsNativeTransferLog() {
 	override := NewStateOverride().WithBalance(s.owner, s.OverrideBalance)
-	call := map[string]any{"from": s.owner.String(), "to": s.recipient.String(), "value": "0x" + s.TransferValue.Text(16)}
+	value, err := encoding.Hex.EncodeBig(s.TransferValue)
+	s.Require().NoError(err)
+	call := map[string]any{"from": s.owner.String(), "to": s.recipient.String(), "value": value}
 
 	var traced, plain []map[string]any
 	s.Require().NoError(s.client.Batch(s.T().Context(), Elements{
@@ -321,9 +322,9 @@ func (s *SimulateV1Suite) Test04StateCarriesAcrossBlockStateCalls() {
 	s.Require().NoError(s.client.Call(s.T().Context(), ETHSimulateV1(uuid.New().String(), payload, BlockTagLatest, &blocks)))
 	s.Require().Len(blocks, 2)
 
-	first, err := strconv.ParseUint(strings.TrimPrefix(blocks[0]["number"].(string), "0x"), 16, 64)
+	first, err := encoding.Hex.DecodeUint64(blocks[0]["number"].(string))
 	s.Require().NoError(err)
-	second, err := strconv.ParseUint(strings.TrimPrefix(blocks[1]["number"].(string), "0x"), 16, 64)
+	second, err := encoding.Hex.DecodeUint64(blocks[1]["number"].(string))
 	s.Require().NoError(err)
 	s.Require().Equal(first+1, second)
 

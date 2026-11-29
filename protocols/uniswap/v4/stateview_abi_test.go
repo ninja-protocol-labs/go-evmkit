@@ -254,8 +254,12 @@ func TestDecodeGetFeeGrowthGlobalsLiveGolden(t *testing.T) {
 
 	globals, err := DecodeGetFeeGrowthGlobals(data)
 	require.NoError(t, err)
-	require.Equal(t, "0x64dd7c56c1fd253f9dcba8642882", "0x"+globals.FeeGrowthGlobal0.Text(16))
-	require.Equal(t, "0x3254e6e221c8a7a41e57d9dba908", "0x"+globals.FeeGrowthGlobal1.Text(16))
+	feeGrowth0, err := encoding.Hex.EncodeBig(globals.FeeGrowthGlobal0)
+	require.NoError(t, err)
+	require.Equal(t, "0x64dd7c56c1fd253f9dcba8642882", feeGrowth0)
+	feeGrowth1, err := encoding.Hex.EncodeBig(globals.FeeGrowthGlobal1)
+	require.NoError(t, err)
+	require.Equal(t, "0x3254e6e221c8a7a41e57d9dba908", feeGrowth1)
 }
 
 func TestDecodeGetTickInfoExtremes(t *testing.T) {

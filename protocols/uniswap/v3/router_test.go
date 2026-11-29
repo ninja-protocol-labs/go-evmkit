@@ -251,8 +251,8 @@ func (s *RouterSwapSuite) swap(path []*types.Address, fees []*big.Int, amountIn 
 	if nativeIn {
 		var hex string
 		s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetBalance("balance", s.from.String(), rpc.BlockTagLatest, &hex)))
-		balance, ok := new(big.Int).SetString(strings.TrimPrefix(hex, "0x"), 16)
-		s.Require().True(ok)
+		balance, err := encoding.Hex.DecodeBig(hex)
+		s.Require().NoError(err)
 		s.Require().True(balance.Cmp(amountIn) >= 0, "wallet holds %s native, less than amountIn %s", balance, amountIn)
 		s.T().Logf("swap %s -> %s: wallet native balance: %s", tokenIn, tokenOut, balance)
 	} else {
@@ -528,8 +528,8 @@ func (s *RouterLifeCycleSuite) SetupSuite() {
 
 	var chainIDHex string
 	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHChainID("chainId", &chainIDHex)))
-	chainID, ok := new(big.Int).SetString(strings.TrimPrefix(chainIDHex, "0x"), 16)
-	s.Require().True(ok)
+	chainID, err := encoding.Hex.DecodeBig(chainIDHex)
+	s.Require().NoError(err)
 	s.chainID = chainID
 	s.T().Logf("SetupSuite: chainID = %s", s.chainID)
 
@@ -628,8 +628,8 @@ func (s *RouterLifeCycleSuite) SetupSuite() {
 
 	var nativeBalanceHex string
 	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetBalance("balance", s.from.String(), rpc.BlockTagLatest, &nativeBalanceHex)))
-	nativeBalance, ok := new(big.Int).SetString(strings.TrimPrefix(nativeBalanceHex, "0x"), 16)
-	s.Require().True(ok)
+	nativeBalance, err := encoding.Hex.DecodeBig(nativeBalanceHex)
+	s.Require().NoError(err)
 	s.wethLiquidity = new(big.Int).Div(nativeBalance, big.NewInt(10000))
 	s.Require().True(s.wethLiquidity.Sign() > 0, "native balance %s is too small to spare 1/10000 for WETH liquidity", nativeBalance)
 	s.T().Logf("SetupSuite: native balance of %s is %s, wrapping 1/10000 of it (%s) into WETH9 %s", s.from, nativeBalance, s.wethLiquidity, weth9)
@@ -728,8 +728,8 @@ func (s *RouterLifeCycleSuite) TearDownSuite() {
 
 		var feeRecipientNativeHex string
 		s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetBalance("balance", s.feeRecipient.String(), rpc.BlockTagLatest, &feeRecipientNativeHex)))
-		feeRecipientNative, ok := new(big.Int).SetString(strings.TrimPrefix(feeRecipientNativeHex, "0x"), 16)
-		s.Require().True(ok)
+		feeRecipientNative, err := encoding.Hex.DecodeBig(feeRecipientNativeHex)
+		s.Require().NoError(err)
 		if feeRecipientNative.Sign() > 0 {
 			s.T().Logf("TearDownSuite: feeRecipient %s holds %s native %s (collected WETH9 fee, now unwrapped) -- not reclaimable, we don't hold its private key", s.feeRecipient, feeRecipientNative, s.NativeSymbol)
 		}
@@ -2307,8 +2307,8 @@ func (s *RouterLifeCycleSuite) Test22UnwrapWETH9() {
 
 	var nativeBalanceBeforeHex string
 	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetBalance("balance", s.from.String(), rpc.BlockTagLatest, &nativeBalanceBeforeHex)))
-	nativeBalanceBefore, ok := new(big.Int).SetString(strings.TrimPrefix(nativeBalanceBeforeHex, "0x"), 16)
-	s.Require().True(ok)
+	nativeBalanceBefore, err := encoding.Hex.DecodeBig(nativeBalanceBeforeHex)
+	s.Require().NoError(err)
 
 	unwrapBuilder := tx.NewDynamicFeeBuilder()
 	unwrapBuilder.PriceBuffer(150)
@@ -2326,12 +2326,12 @@ func (s *RouterLifeCycleSuite) Test22UnwrapWETH9() {
 
 	effectiveGasPriceHex, ok := receipt.Raw["effectiveGasPrice"].(string)
 	s.Require().True(ok)
-	effectiveGasPrice, ok := new(big.Int).SetString(strings.TrimPrefix(effectiveGasPriceHex, "0x"), 16)
-	s.Require().True(ok)
+	effectiveGasPrice, err := encoding.Hex.DecodeBig(effectiveGasPriceHex)
+	s.Require().NoError(err)
 	gasCost := new(big.Int).Mul(new(big.Int).SetUint64(receipt.GasUsed), effectiveGasPrice)
 	if l1FeeHex, ok := receipt.Raw["l1Fee"].(string); ok {
-		l1Fee, ok := new(big.Int).SetString(strings.TrimPrefix(l1FeeHex, "0x"), 16)
-		s.Require().True(ok)
+		l1Fee, err := encoding.Hex.DecodeBig(l1FeeHex)
+		s.Require().NoError(err)
 		gasCost.Add(gasCost, l1Fee)
 	}
 	s.mu.Lock()
@@ -2349,8 +2349,8 @@ func (s *RouterLifeCycleSuite) Test22UnwrapWETH9() {
 		if err = s.client.Call(s.ctx, rpc.ETHGetBalance("balance", s.from.String(), rpc.BlockTagLatest, &nativeBalanceAfterHex)); err != nil {
 			return false
 		}
-		nativeBalanceAfter, ok := new(big.Int).SetString(strings.TrimPrefix(nativeBalanceAfterHex, "0x"), 16)
-		if !ok {
+		nativeBalanceAfter, err := encoding.Hex.DecodeBig(nativeBalanceAfterHex)
+		if err != nil {
 			return false
 		}
 		actualReceived = new(big.Int).Add(new(big.Int).Sub(nativeBalanceAfter, nativeBalanceBefore), gasCost)
@@ -2403,8 +2403,8 @@ func (s *RouterLifeCycleSuite) Test23UnwrapWETH9WithFee() {
 
 	var feeRecipientBalanceBeforeHex string
 	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetBalance("balance", s.feeRecipient.String(), rpc.BlockTagLatest, &feeRecipientBalanceBeforeHex)))
-	feeRecipientBalanceBefore, ok := new(big.Int).SetString(strings.TrimPrefix(feeRecipientBalanceBeforeHex, "0x"), 16)
-	s.Require().True(ok)
+	feeRecipientBalanceBefore, err := encoding.Hex.DecodeBig(feeRecipientBalanceBeforeHex)
+	s.Require().NoError(err)
 
 	unwrapBuilder := tx.NewDynamicFeeBuilder()
 	unwrapBuilder.PriceBuffer(150)
@@ -2422,12 +2422,12 @@ func (s *RouterLifeCycleSuite) Test23UnwrapWETH9WithFee() {
 
 	effectiveGasPriceHex, ok := receipt.Raw["effectiveGasPrice"].(string)
 	s.Require().True(ok)
-	effectiveGasPrice, ok := new(big.Int).SetString(strings.TrimPrefix(effectiveGasPriceHex, "0x"), 16)
-	s.Require().True(ok)
+	effectiveGasPrice, err := encoding.Hex.DecodeBig(effectiveGasPriceHex)
+	s.Require().NoError(err)
 	gasCost := new(big.Int).Mul(new(big.Int).SetUint64(receipt.GasUsed), effectiveGasPrice)
 	if l1FeeHex, ok := receipt.Raw["l1Fee"].(string); ok {
-		l1Fee, ok := new(big.Int).SetString(strings.TrimPrefix(l1FeeHex, "0x"), 16)
-		s.Require().True(ok)
+		l1Fee, err := encoding.Hex.DecodeBig(l1FeeHex)
+		s.Require().NoError(err)
 		gasCost.Add(gasCost, l1Fee)
 	}
 	s.mu.Lock()
@@ -2447,8 +2447,8 @@ func (s *RouterLifeCycleSuite) Test23UnwrapWETH9WithFee() {
 		if err = s.client.Call(s.ctx, rpc.ETHGetBalance("balance", s.feeRecipient.String(), rpc.BlockTagLatest, &feeRecipientBalanceAfterHex)); err != nil {
 			return false
 		}
-		feeRecipientBalanceAfter, ok = new(big.Int).SetString(strings.TrimPrefix(feeRecipientBalanceAfterHex, "0x"), 16)
-		return ok && routerBalanceAfter.Sign() == 0 && expectedFee.Cmp(new(big.Int).Sub(feeRecipientBalanceAfter, feeRecipientBalanceBefore)) == 0
+		feeRecipientBalanceAfter, err = encoding.Hex.DecodeBig(feeRecipientBalanceAfterHex)
+		return err == nil && routerBalanceAfter.Sign() == 0 && expectedFee.Cmp(new(big.Int).Sub(feeRecipientBalanceAfter, feeRecipientBalanceBefore)) == 0
 	}, s.ReceiptTimeout, s.ReceiptPollInterval, "balances not visible after unwrap")
 	s.T().Logf("Test23UnwrapWETH9WithFee: router's WETH9 balance now %s (fully unwrapped), feeRecipient received %s native %s (expected %s), recipient should have received %s", routerBalanceAfter, new(big.Int).Sub(feeRecipientBalanceAfter, feeRecipientBalanceBefore), s.NativeSymbol, expectedFee, expectedToRecipient)
 }
@@ -2492,16 +2492,15 @@ func (s *RouterLifeCycleSuite) Test24RefundETH() {
 		if err = s.client.Call(s.ctx, rpc.ETHGetBalance("balance", s.router.String(), rpc.BlockTagLatest, &routerNativeBalanceHex)); err != nil {
 			return false
 		}
-		var ok bool
-		routerNativeBalance, ok = new(big.Int).SetString(strings.TrimPrefix(routerNativeBalanceHex, "0x"), 16)
-		return ok && excess.Cmp(routerNativeBalance) == 0
+		routerNativeBalance, err = encoding.Hex.DecodeBig(routerNativeBalanceHex)
+		return err == nil && excess.Cmp(routerNativeBalance) == 0
 	}, s.ReceiptTimeout, s.ReceiptPollInterval, "router's native balance not visible after the overpaid swap")
 	s.T().Logf("Test24RefundETH: router's native balance is now %s (the leftover excess), %d WETH9 wrapped and spent", routerNativeBalance, 1)
 
 	var nativeBalanceBeforeHex string
 	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetBalance("balance", s.from.String(), rpc.BlockTagLatest, &nativeBalanceBeforeHex)))
-	nativeBalanceBefore, ok := new(big.Int).SetString(strings.TrimPrefix(nativeBalanceBeforeHex, "0x"), 16)
-	s.Require().True(ok)
+	nativeBalanceBefore, err := encoding.Hex.DecodeBig(nativeBalanceBeforeHex)
+	s.Require().NoError(err)
 
 	refundBuilder := tx.NewDynamicFeeBuilder()
 	refundBuilder.PriceBuffer(150)
@@ -2519,12 +2518,12 @@ func (s *RouterLifeCycleSuite) Test24RefundETH() {
 
 	effectiveGasPriceHex, ok := refundReceipt.Raw["effectiveGasPrice"].(string)
 	s.Require().True(ok)
-	effectiveGasPrice, ok := new(big.Int).SetString(strings.TrimPrefix(effectiveGasPriceHex, "0x"), 16)
-	s.Require().True(ok)
+	effectiveGasPrice, err := encoding.Hex.DecodeBig(effectiveGasPriceHex)
+	s.Require().NoError(err)
 	gasCost := new(big.Int).Mul(new(big.Int).SetUint64(refundReceipt.GasUsed), effectiveGasPrice)
 	if l1FeeHex, ok := refundReceipt.Raw["l1Fee"].(string); ok {
-		l1Fee, ok := new(big.Int).SetString(strings.TrimPrefix(l1FeeHex, "0x"), 16)
-		s.Require().True(ok)
+		l1Fee, err := encoding.Hex.DecodeBig(l1FeeHex)
+		s.Require().NoError(err)
 		gasCost.Add(gasCost, l1Fee)
 	}
 	s.mu.Lock()
@@ -2537,17 +2536,16 @@ func (s *RouterLifeCycleSuite) Test24RefundETH() {
 		if err = s.client.Call(s.ctx, rpc.ETHGetBalance("balance", s.router.String(), rpc.BlockTagLatest, &routerNativeBalanceAfterHex)); err != nil {
 			return false
 		}
-		var ok bool
-		routerNativeBalanceAfter, ok = new(big.Int).SetString(strings.TrimPrefix(routerNativeBalanceAfterHex, "0x"), 16)
-		if !ok {
+		routerNativeBalanceAfter, err = encoding.Hex.DecodeBig(routerNativeBalanceAfterHex)
+		if err != nil {
 			return false
 		}
 		var nativeBalanceAfterHex string
 		if err = s.client.Call(s.ctx, rpc.ETHGetBalance("balance", s.from.String(), rpc.BlockTagLatest, &nativeBalanceAfterHex)); err != nil {
 			return false
 		}
-		nativeBalanceAfter, ok := new(big.Int).SetString(strings.TrimPrefix(nativeBalanceAfterHex, "0x"), 16)
-		if !ok {
+		nativeBalanceAfter, err := encoding.Hex.DecodeBig(nativeBalanceAfterHex)
+		if err != nil {
 			return false
 		}
 		actualRefund = new(big.Int).Add(new(big.Int).Sub(nativeBalanceAfter, nativeBalanceBefore), gasCost)
@@ -2870,20 +2868,20 @@ func (s *RouterLifeCycleSuite) Test29Multicall() {
 
 	effectiveGasPriceHex, ok := receipt.Raw["effectiveGasPrice"].(string)
 	s.Require().True(ok)
-	effectiveGasPrice, ok := new(big.Int).SetString(strings.TrimPrefix(effectiveGasPriceHex, "0x"), 16)
-	s.Require().True(ok)
+	effectiveGasPrice, err := encoding.Hex.DecodeBig(effectiveGasPriceHex)
+	s.Require().NoError(err)
 	gasCost := new(big.Int).Mul(new(big.Int).SetUint64(receipt.GasUsed), effectiveGasPrice)
 	if l1FeeHex, ok := receipt.Raw["l1Fee"].(string); ok {
-		l1Fee, ok := new(big.Int).SetString(strings.TrimPrefix(l1FeeHex, "0x"), 16)
-		s.Require().True(ok)
+		l1Fee, err := encoding.Hex.DecodeBig(l1FeeHex)
+		s.Require().NoError(err)
 		gasCost.Add(gasCost, l1Fee)
 	}
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, gasCost)
 	s.mu.Unlock()
 
-	beforeBlock := fmt.Sprintf("0x%x", receipt.BlockNumber-1)
-	afterBlock := fmt.Sprintf("0x%x", receipt.BlockNumber)
+	beforeBlock := encoding.Hex.EncodeUint64(receipt.BlockNumber - 1)
+	afterBlock := encoding.Hex.EncodeUint64(receipt.BlockNumber)
 	var tokenABefore, tokenAAfter, fromNativeBefore, fromNativeAfter, routerNativeBefore, routerNativeAfter *big.Int
 	s.Require().Eventually(func() bool {
 		var err error
@@ -2906,12 +2904,17 @@ func (s *RouterLifeCycleSuite) Test29Multicall() {
 		if err = s.client.Call(s.ctx, rpc.ETHGetBalance("balance", s.router.String(), afterBlock, &routerAfterHex)); err != nil {
 			return false
 		}
-		var ok1, ok2, ok3, ok4 bool
-		fromNativeBefore, ok1 = new(big.Int).SetString(strings.TrimPrefix(fromBeforeHex, "0x"), 16)
-		fromNativeAfter, ok2 = new(big.Int).SetString(strings.TrimPrefix(fromAfterHex, "0x"), 16)
-		routerNativeBefore, ok3 = new(big.Int).SetString(strings.TrimPrefix(routerBeforeHex, "0x"), 16)
-		routerNativeAfter, ok4 = new(big.Int).SetString(strings.TrimPrefix(routerAfterHex, "0x"), 16)
-		return ok1 && ok2 && ok3 && ok4
+		if fromNativeBefore, err = encoding.Hex.DecodeBig(fromBeforeHex); err != nil {
+			return false
+		}
+		if fromNativeAfter, err = encoding.Hex.DecodeBig(fromAfterHex); err != nil {
+			return false
+		}
+		if routerNativeBefore, err = encoding.Hex.DecodeBig(routerBeforeHex); err != nil {
+			return false
+		}
+		routerNativeAfter, err = encoding.Hex.DecodeBig(routerAfterHex)
+		return err == nil
 	}, 20*time.Second, s.ReceiptPollInterval, "balances not readable around the multicall block")
 
 	actualRefund := new(big.Int).Sub(fromNativeAfter, fromNativeBefore)

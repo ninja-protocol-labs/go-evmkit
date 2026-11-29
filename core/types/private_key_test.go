@@ -2,7 +2,7 @@ package types
 
 import (
 	"bytes"
-	"encoding/hex"
+	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 	"math/big"
 	"testing"
 )
@@ -60,7 +60,7 @@ func TestNewPrivateKeyFromHex(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	hexStr := "0x" + hex.EncodeToString(k1.Bytes())
+	hexStr := encoding.Hex.EncodePrefixed(k1.Bytes())
 
 	k2, err := NewPrivateKeyFromHex(hexStr)
 	if err != nil {

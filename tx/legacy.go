@@ -237,9 +237,16 @@ func (c *LegacyTxConfig) Pack(ctx context.Context, client rpc.Client) (core.Tran
 		elems.With(rpc.ETHGasPrice("gasPrice", &gasPriceHex))
 	}
 	if c.gasLimit == nil {
+		valueHex := encoding.Hex.EncodeUint64(0)
+		if c.value != nil {
+			valueHex, err = encoding.Hex.EncodeBig(c.value)
+			if err != nil {
+				return nil, fmt.Errorf("tx: value: %w", err)
+			}
+		}
 		callParams := map[string]any{
 			"from":  c.from.String(),
-			"value": quantityHex(c.value),
+			"value": valueHex,
 			"data":  encoding.Hex.EncodePrefixed(c.data),
 		}
 		if c.to != nil {
@@ -256,7 +263,7 @@ func (c *LegacyTxConfig) Pack(ctx context.Context, client rpc.Client) (core.Tran
 
 	chainID := c.chainID
 	if chainID == nil {
-		chainID, err = parseQuantity(chainIDHex)
+		chainID, err = encoding.Hex.DecodeBig(chainIDHex)
 		if err != nil {
 			return nil, fmt.Errorf("tx: chainId: %w", err)
 		}
@@ -264,17 +271,16 @@ func (c *LegacyTxConfig) Pack(ctx context.Context, client rpc.Client) (core.Tran
 
 	nonce := c.nonce
 	if nonce == nil {
-		n, err := parseQuantity(nonceHex)
+		v, err := encoding.Hex.DecodeUint64(nonceHex)
 		if err != nil {
 			return nil, fmt.Errorf("tx: nonce: %w", err)
 		}
-		v := n.Uint64()
 		nonce = &v
 	}
 
 	gasPrice := c.gasPrice
 	if gasPrice == nil {
-		gasPrice, err = parseQuantity(gasPriceHex)
+		gasPrice, err = encoding.Hex.DecodeBig(gasPriceHex)
 		if err != nil {
 			return nil, fmt.Errorf("tx: gasPrice: %w", err)
 		}
@@ -283,11 +289,11 @@ func (c *LegacyTxConfig) Pack(ctx context.Context, client rpc.Client) (core.Tran
 
 	gasLimit := c.gasLimit
 	if gasLimit == nil {
-		n, err := parseQuantity(gasLimitHex)
+		n, err := encoding.Hex.DecodeUint64(gasLimitHex)
 		if err != nil {
 			return nil, fmt.Errorf("tx: gasLimit: %w", err)
 		}
-		v := bufferUint64(n.Uint64(), c.gasLimitBufferPct)
+		v := bufferUint64(n, c.gasLimitBufferPct)
 		gasLimit = &v
 	}
 

@@ -2,7 +2,6 @@ package abi
 
 import (
 	"bytes"
-	"encoding/hex"
 	"math"
 	"math/big"
 	"testing"
@@ -10,12 +9,13 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
+	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
 func TestEncodeBool(t *testing.T) {
 	b, err := encodeValue(Bool, true)
 	require.NoError(t, err)
-	want, err := hex.DecodeString("0000000000000000000000000000000000000000000000000000000000000001")
+	want, err := encoding.Hex.Decode("0000000000000000000000000000000000000000000000000000000000000001")
 	require.NoError(t, err)
 	require.Equal(t, want, b)
 
@@ -33,7 +33,7 @@ func TestEncodeAddress(t *testing.T) {
 
 	b, err := encodeValue(Address, addr)
 	require.NoError(t, err)
-	want, err := hex.DecodeString("000000000000000000000000833e1d0b8bc979d49d57b65dcf18364694b16d52")
+	want, err := encoding.Hex.Decode("000000000000000000000000833e1d0b8bc979d49d57b65dcf18364694b16d52")
 	require.NoError(t, err)
 	require.Equal(t, want, b)
 
@@ -61,7 +61,7 @@ func TestEncodeUintNative(t *testing.T) {
 	for _, tt := range tests {
 		got, err := encodeValue(tt.typ, tt.v)
 		require.NoError(t, err)
-		want, err := hex.DecodeString(tt.want)
+		want, err := encoding.Hex.Decode(tt.want)
 		require.NoError(t, err)
 		require.Equal(t, want, got)
 	}
@@ -73,7 +73,7 @@ func TestEncodeUint256BigInt(t *testing.T) {
 
 	got, err := encodeValue(Uint256, n)
 	require.NoError(t, err)
-	want, err := hex.DecodeString("0000000000000000000000000000000000000000000000000de0b6b3a7640000")
+	want, err := encoding.Hex.Decode("0000000000000000000000000000000000000000000000000de0b6b3a7640000")
 	require.NoError(t, err)
 	require.Equal(t, want, got)
 }
@@ -113,7 +113,7 @@ func TestEncodeUintBigIntOverflowRejected(t *testing.T) {
 func TestEncodeIntNativePositive(t *testing.T) {
 	got, err := encodeValue(Int32, int32(42))
 	require.NoError(t, err)
-	want, err := hex.DecodeString("000000000000000000000000000000000000000000000000000000000000002a")
+	want, err := encoding.Hex.Decode("000000000000000000000000000000000000000000000000000000000000002a")
 	require.NoError(t, err)
 	require.Equal(t, want, got)
 }
@@ -121,7 +121,7 @@ func TestEncodeIntNativePositive(t *testing.T) {
 func TestEncodeIntNativeNegativeOne(t *testing.T) {
 	got, err := encodeValue(Int8, int8(-1))
 	require.NoError(t, err)
-	want, err := hex.DecodeString("ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff")
+	want, err := encoding.Hex.Decode("ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff")
 	require.NoError(t, err)
 	require.Equal(t, want, got)
 }
@@ -129,7 +129,7 @@ func TestEncodeIntNativeNegativeOne(t *testing.T) {
 func TestEncodeIntNegativeTwo(t *testing.T) {
 	got, err := encodeValue(Int64, int64(-2))
 	require.NoError(t, err)
-	want, err := hex.DecodeString("fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe")
+	want, err := encoding.Hex.Decode("fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe")
 	require.NoError(t, err)
 	require.Equal(t, want, got)
 }
@@ -138,7 +138,7 @@ func TestEncodeInt256BigIntNegative(t *testing.T) {
 	n := big.NewInt(-1000000000000000000)
 	got, err := encodeValue(Int256, n)
 	require.NoError(t, err)
-	want, err := hex.DecodeString("fffffffffffffffffffffffffffffffffffffffffffffffff21f494c589c0000")
+	want, err := encoding.Hex.Decode("fffffffffffffffffffffffffffffffffffffffffffffffff21f494c589c0000")
 	require.NoError(t, err)
 	require.Equal(t, want, got)
 }
@@ -164,7 +164,7 @@ func TestEncodeIntBigIntRangeRejected(t *testing.T) {
 func TestEncodeFixedBytes(t *testing.T) {
 	got, err := encodeValue(Bytes4, []byte{0xde, 0xad, 0xbe, 0xef})
 	require.NoError(t, err)
-	want, err := hex.DecodeString("deadbeef00000000000000000000000000000000000000000000000000000000")
+	want, err := encoding.Hex.Decode("deadbeef00000000000000000000000000000000000000000000000000000000")
 	require.NoError(t, err)
 	require.Equal(t, want, got)
 
@@ -284,7 +284,7 @@ func TestEncodeIntNativeBoundaries(t *testing.T) {
 	for _, tt := range tests {
 		got, err := encodeValue(tt.typ, tt.v)
 		require.NoError(t, err)
-		want, err := hex.DecodeString(tt.want)
+		want, err := encoding.Hex.Decode(tt.want)
 		require.NoError(t, err)
 		require.Equal(t, want, got)
 	}
@@ -370,7 +370,7 @@ func TestEncodeFixedBytesEmptyRejected(t *testing.T) {
 func TestEncodeFixedBytesSingleByte(t *testing.T) {
 	got, err := encodeValue(Bytes1, []byte{0xff})
 	require.NoError(t, err)
-	want, err := hex.DecodeString("ff00000000000000000000000000000000000000000000000000000000000000")
+	want, err := encoding.Hex.Decode("ff00000000000000000000000000000000000000000000000000000000000000")
 	require.NoError(t, err)
 	require.Equal(t, want, got)
 }

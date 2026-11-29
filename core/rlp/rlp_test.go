@@ -1,17 +1,17 @@
 package rlp
 
 import (
-	"encoding/hex"
 	"math/big"
 	"testing"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
+	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 	"github.com/stretchr/testify/require"
 )
 
 func mustHex(t *testing.T, s string) []byte {
 	t.Helper()
-	b, err := hex.DecodeString(s)
+	b, err := encoding.Hex.Decode(s)
 	require.NoError(t, err)
 	return b
 }
@@ -33,7 +33,7 @@ func TestEncodeVectors(t *testing.T) {
 		{"1024 as uint64", uint64(1024), "820400"},
 		{"zero as big.Int", big.NewInt(0), "80"},
 		{"1024 as big.Int", big.NewInt(1024), "820400"},
-		{"long string", []byte(lorem), "b838" + hex.EncodeToString([]byte(lorem))},
+		{"long string", []byte(lorem), "b838" + encoding.Hex.Encode([]byte(lorem))},
 		{"empty list", []any{}, "c0"},
 		{"cat dog", []any{[]byte("cat"), []byte("dog")}, "c88363617483646f67"},
 		{"nested empty lists", []any{[]any{}, []any{[]any{}}, []any{[]any{}, []any{[]any{}}}}, "c7c0c1c0c3c0c1c0"},

@@ -1,7 +1,6 @@
 package eip712
 
 import (
-	"encoding/hex"
 	"math/big"
 	"testing"
 
@@ -9,6 +8,7 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
+	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
 func TestEIP712EncodeTypeMail(t *testing.T) {
@@ -36,7 +36,7 @@ func TestEIP712TypeHashMail(t *testing.T) {
 		NewField("contents", abi.String.String()),
 	)
 	got := ts.TypeHash("Mail")
-	want, err := hex.DecodeString("a0cedeb2dc280ba39b857546d74f5549c3a1d7bdc2dd96bf881f76108e23dac2")
+	want, err := encoding.Hex.Decode("a0cedeb2dc280ba39b857546d74f5549c3a1d7bdc2dd96bf881f76108e23dac2")
 	require.NoError(t, err)
 	require.Equal(t, want, got.Bytes())
 }
@@ -74,7 +74,7 @@ func TestEIP712TypeHashTransaction(t *testing.T) {
 		NewField("name", abi.String.String()),
 	)
 	got := ts.TypeHash("Transaction")
-	want, err := hex.DecodeString("358262ad2b1b6af9edb8b4f81ee9a13ec2ed2473132bcfe1721ac7a2e191791e")
+	want, err := encoding.Hex.Decode("358262ad2b1b6af9edb8b4f81ee9a13ec2ed2473132bcfe1721ac7a2e191791e")
 	require.NoError(t, err)
 	require.Equal(t, want, got.Bytes())
 }
@@ -151,7 +151,7 @@ func TestEIP712HashStructPerson(t *testing.T) {
 	}
 	got, err := ts.HashStruct("Person", cow)
 	require.NoError(t, err)
-	want, err := hex.DecodeString("fc71e5fa27ff56c350aa531bc129ebdf613b772b6604664f5d8dbe21b85eb0c8")
+	want, err := encoding.Hex.Decode("fc71e5fa27ff56c350aa531bc129ebdf613b772b6604664f5d8dbe21b85eb0c8")
 	require.NoError(t, err)
 	require.Equal(t, want, got.Bytes())
 }
@@ -183,7 +183,7 @@ func TestEIP712HashStructMail(t *testing.T) {
 	}
 	got, err := ts.HashStruct("Mail", mail)
 	require.NoError(t, err)
-	want, err := hex.DecodeString("c52c0ee5d84264471806290a3f2c4cecfc5490626bf912d01f240d7a274b371e")
+	want, err := encoding.Hex.Decode("c52c0ee5d84264471806290a3f2c4cecfc5490626bf912d01f240d7a274b371e")
 	require.NoError(t, err)
 	require.Equal(t, want, got.Bytes())
 }
@@ -245,7 +245,7 @@ func TestEIP712DomainSeparator(t *testing.T) {
 
 	got, err := DomainSeparator(domain)
 	require.NoError(t, err)
-	want, err := hex.DecodeString("f2cee375fa42b42143804025fc449deafd50cc031ca257e0b194a650a912090f")
+	want, err := encoding.Hex.Decode("f2cee375fa42b42143804025fc449deafd50cc031ca257e0b194a650a912090f")
 	require.NoError(t, err)
 	require.Equal(t, want, got.Bytes())
 }
@@ -294,7 +294,7 @@ func TestEIP712Hash(t *testing.T) {
 
 	got, err := Hash(domain, "Mail", ts, mail)
 	require.NoError(t, err)
-	want, err := hex.DecodeString("be609aee343fb3c4b28e1df9e632fca64fcfaede20f02e86244efddf30957bd2")
+	want, err := encoding.Hex.Decode("be609aee343fb3c4b28e1df9e632fca64fcfaede20f02e86244efddf30957bd2")
 	require.NoError(t, err)
 	require.Equal(t, want, got.Bytes())
 }
@@ -450,7 +450,7 @@ func TestFinalizeHashMatchesHash(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, want.Bytes(), got.Bytes())
 
-	wantHex, err := hex.DecodeString("be609aee343fb3c4b28e1df9e632fca64fcfaede20f02e86244efddf30957bd2")
+	wantHex, err := encoding.Hex.Decode("be609aee343fb3c4b28e1df9e632fca64fcfaede20f02e86244efddf30957bd2")
 	require.NoError(t, err)
 	require.Equal(t, wantHex, got.Bytes())
 }

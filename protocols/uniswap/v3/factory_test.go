@@ -291,7 +291,7 @@ func (s *FactorySuite) Test02CreatePool() {
 	s.Require().True(created[0].Pool.Equal(predicted))
 	s.pool = created[0].Pool
 
-	atBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
 
 	var after *types.Address
 	s.Require().Eventually(func() bool {

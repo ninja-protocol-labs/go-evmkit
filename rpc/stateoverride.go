@@ -7,7 +7,6 @@ import (
 	"maps"
 	"math/big"
 	"slices"
-	"strconv"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
@@ -115,10 +114,14 @@ func (o *StateOverride) MarshalJSON() ([]byte, error) {
 	for key, a := range o.accounts {
 		fields := make(map[string]any)
 		if a.balance != nil {
-			fields["balance"] = "0x" + a.balance.Text(16)
+			balance, err := encoding.Hex.EncodeBig(a.balance)
+			if err != nil {
+				return nil, fmt.Errorf("rpc: state override %s: balance: %w", key, err)
+			}
+			fields["balance"] = balance
 		}
 		if a.nonce != nil {
-			fields["nonce"] = "0x" + strconv.FormatUint(*a.nonce, 16)
+			fields["nonce"] = encoding.Hex.EncodeUint64(*a.nonce)
 		}
 		if a.code != nil {
 			fields["code"] = encoding.Hex.EncodePrefixed(a.code)

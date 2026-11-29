@@ -1,7 +1,6 @@
 package multicall3
 
 import (
-	"encoding/hex"
 	"math/big"
 	"testing"
 
@@ -10,6 +9,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
+	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
 func TestFunctionSelectors(t *testing.T) {
@@ -40,7 +40,7 @@ func TestFunctionSelectors(t *testing.T) {
 		t.Run(tt.signature, func(t *testing.T) {
 			require.Equal(t, tt.signature, tt.fn.Signature())
 			sel := tt.fn.Selector()
-			require.Equal(t, tt.selector, hex.EncodeToString(sel[:]))
+			require.Equal(t, tt.selector, encoding.Hex.Encode(sel[:]))
 		})
 	}
 }

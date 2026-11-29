@@ -2,7 +2,6 @@ package rpc
 
 import (
 	"math/big"
-	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -329,7 +328,7 @@ func (s *StateOverrideSuite) Test09EstimateGasPassesGuardWithStateDiff() {
 	}
 	e := ETHEstimateGas("gas", params, BlockTagLatest, override, &result)
 	s.Require().NoError(s.client.Call(s.T().Context(), e))
-	gas, err := strconv.ParseUint(strings.TrimPrefix(result, "0x"), 16, 64)
+	gas, err := encoding.Hex.DecodeUint64(result)
 	s.Require().NoError(err)
 	s.Require().Positive(gas)
 	s.T().Logf("StateOverride target %s Test09EstimateGasPassesGuardWithStateDiff Result", s.target)
@@ -340,10 +339,12 @@ func (s *StateOverrideSuite) Test09EstimateGasPassesGuardWithStateDiff() {
 }
 
 func (s *StateOverrideSuite) Test10EstimateGasFundsSenderWithBalanceOverride() {
+	value, err := encoding.Hex.EncodeBig(s.TransferValue)
+	s.Require().NoError(err)
 	params := map[string]any{
 		"from":  s.sender.String(),
 		"to":    s.recipient.String(),
-		"value": "0x" + s.TransferValue.Text(16),
+		"value": value,
 	}
 
 	var unfunded string
@@ -355,7 +356,7 @@ func (s *StateOverrideSuite) Test10EstimateGasFundsSenderWithBalanceOverride() {
 	override := NewStateOverride().WithBalance(s.sender, s.OverrideBalance)
 	e = ETHEstimateGas("gas", params, BlockTagLatest, override, &funded)
 	s.Require().NoError(s.client.Call(s.T().Context(), e))
-	gas, err := strconv.ParseUint(strings.TrimPrefix(funded, "0x"), 16, 64)
+	gas, err := encoding.Hex.DecodeUint64(funded)
 	s.Require().NoError(err)
 	s.Require().GreaterOrEqual(gas, uint64(21_000))
 	s.T().Logf("StateOverride target %s Test10EstimateGasFundsSenderWithBalanceOverride Result", s.target)
@@ -394,10 +395,10 @@ func (s *StateOverrideSuite) Test12OverrideAppliesAtHistoricalBlock() {
 	var head string
 	e := ETHBlockNumber("head", &head)
 	s.Require().NoError(s.client.Call(s.T().Context(), e))
-	number, err := strconv.ParseUint(strings.TrimPrefix(head, "0x"), 16, 64)
+	number, err := encoding.Hex.DecodeUint64(head)
 	s.Require().NoError(err)
 	s.Require().Greater(number, s.HistoricalOffset)
-	block := "0x" + strconv.FormatUint(number-s.HistoricalOffset, 16)
+	block := encoding.Hex.EncodeUint64(number - s.HistoricalOffset)
 
 	override := NewStateOverride().
 		WithCode(s.target, s.slotReader).

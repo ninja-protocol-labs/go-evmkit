@@ -249,7 +249,7 @@ func TestTransactBuilderReusedAcrossCalls(t *testing.T) {
 			require.NoError(t, json.Unmarshal(body, &reqs))
 			require.Len(t, reqs, 1)
 			require.Equal(t, rpc.MethodETHGetTransactionCount, reqs[0].Method)
-			_, _ = w.Write([]byte(`[{"jsonrpc":"2.0","id":"` + reqs[0].ID + `","result":"0x` + big.NewInt(int64(nonce)).Text(16) + `"}]`))
+			_, _ = w.Write([]byte(`[{"jsonrpc":"2.0","id":"` + reqs[0].ID + `","result":"` + encoding.Hex.EncodeUint64(nonce) + `"}]`))
 			return
 		}
 		var req struct {

@@ -48,8 +48,8 @@ func TestReferenceVectors(t *testing.T) {
 			hash := eip191.Hash([]byte(tc.message))
 			sig, err := key.Sign(hash)
 			require.NoError(t, err)
-			require.Equal(t, tc.r, "0x"+encoding.Hex.Encode(sig.Bytes()[:32]))
-			require.Equal(t, tc.s, "0x"+encoding.Hex.Encode(sig.Bytes()[32:64]))
+			require.Equal(t, tc.r, encoding.Hex.EncodePrefixed(sig.Bytes()[:32]))
+			require.Equal(t, tc.s, encoding.Hex.EncodePrefixed(sig.Bytes()[32:64]))
 			require.Equal(t, tc.v, sig.LegacyBytes()[64])
 
 			compact, err := Compact(sig)

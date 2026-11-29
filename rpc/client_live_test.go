@@ -3,7 +3,6 @@ package rpc
 import (
 	"errors"
 	"math/big"
-	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -96,13 +95,13 @@ func (s *ClientSuite) SetupSuite() {
 	var head string
 	e := ETHBlockNumber(uuid.New().String(), &head)
 	s.Require().NoError(s.client.Call(s.T().Context(), e))
-	headNumber, err := strconv.ParseUint(strings.TrimPrefix(head, "0x"), 16, 64)
+	headNumber, err := encoding.Hex.DecodeUint64(head)
 	s.Require().NoError(err)
 	s.Require().Greater(headNumber, s.FixtureDepth+s.FixtureSearchLimit)
 
 	for number := headNumber - s.FixtureDepth; number > headNumber-s.FixtureDepth-s.FixtureSearchLimit; number-- {
 		var block map[string]any
-		tag := "0x" + strconv.FormatUint(number, 16)
+		tag := encoding.Hex.EncodeUint64(number)
 		e = ETHGetBlockByNumber(uuid.New().String(), tag, true, &block)
 		s.Require().NoError(s.client.Call(s.T().Context(), e))
 		txs, ok := block["transactions"].([]any)
@@ -185,7 +184,7 @@ func (s *ClientSuite) Test01ChainIDMatchesConfig() {
 	var result string
 	e := ETHChainID(uuid.New().String(), &result)
 	s.Require().NoError(s.client.Call(s.T().Context(), e))
-	s.Require().Equal("0x"+strconv.FormatInt(int64(s.ChainID), 16), result)
+	s.Require().Equal(encoding.Hex.EncodeUint64(uint64(s.ChainID)), result)
 	s.T().Logf("Client chain %d Test01ChainIDMatchesConfig Result", s.ChainID)
 	s.T().Logf("\teth_chainId: %s (config %d)", result, s.ChainID)
 }
@@ -194,9 +193,9 @@ func (s *ClientSuite) Test02BlockNumberIsAtOrAboveFixture() {
 	var result string
 	e := ETHBlockNumber(uuid.New().String(), &result)
 	s.Require().NoError(s.client.Call(s.T().Context(), e))
-	head, err := strconv.ParseUint(strings.TrimPrefix(result, "0x"), 16, 64)
+	head, err := encoding.Hex.DecodeUint64(result)
 	s.Require().NoError(err)
-	fixture, err := strconv.ParseUint(strings.TrimPrefix(s.blockNumber, "0x"), 16, 64)
+	fixture, err := encoding.Hex.DecodeUint64(s.blockNumber)
 	s.Require().NoError(err)
 	s.Require().GreaterOrEqual(head, fixture)
 	s.T().Logf("Client chain %d Test02BlockNumberIsAtOrAboveFixture Result", s.ChainID)
@@ -207,7 +206,7 @@ func (s *ClientSuite) Test03GasPriceIsQuantity() {
 	var result string
 	e := ETHGasPrice(uuid.New().String(), &result)
 	s.Require().NoError(s.client.Call(s.T().Context(), e))
-	gasPrice, err := strconv.ParseUint(strings.TrimPrefix(result, "0x"), 16, 64)
+	gasPrice, err := encoding.Hex.DecodeUint64(result)
 	s.Require().NoError(err, result)
 	s.T().Logf("Client chain %d Test03GasPriceIsQuantity Result", s.ChainID)
 	s.T().Logf("\teth_gasPrice: %s (%d wei)", result, gasPrice)
@@ -217,7 +216,7 @@ func (s *ClientSuite) Test04MaxPriorityFeePerGasIsQuantity() {
 	var result string
 	e := ETHMaxPriorityFeePerGas(uuid.New().String(), &result)
 	s.Require().NoError(s.client.Call(s.T().Context(), e))
-	tip, err := strconv.ParseUint(strings.TrimPrefix(result, "0x"), 16, 64)
+	tip, err := encoding.Hex.DecodeUint64(result)
 	s.Require().NoError(err, result)
 	s.T().Logf("Client chain %d Test04MaxPriorityFeePerGasIsQuantity Result", s.ChainID)
 	s.T().Logf("\teth_maxPriorityFeePerGas: %s (%d wei)", result, tip)
@@ -225,7 +224,7 @@ func (s *ClientSuite) Test04MaxPriorityFeePerGasIsQuantity() {
 
 func (s *ClientSuite) Test05FeeHistoryCoversRequestedBlocks() {
 	var result map[string]any
-	blockCount := "0x" + strconv.FormatUint(s.FeeHistoryBlocks, 16)
+	blockCount := encoding.Hex.EncodeUint64(s.FeeHistoryBlocks)
 	e := ETHFeeHistory(uuid.New().String(), blockCount, BlockTagLatest, []float64{25, 50, 75}, &result)
 	s.Require().NoError(s.client.Call(s.T().Context(), e))
 	baseFees, ok := result["baseFeePerGas"].([]any)
@@ -263,7 +262,7 @@ func (s *ClientSuite) Test08TransactionCountOfFixtureSenderIsQuantity() {
 	var result string
 	e := ETHGetTransactionCount(uuid.New().String(), s.txFrom, BlockTagLatest, &result)
 	s.Require().NoError(s.client.Call(s.T().Context(), e))
-	nonce, err := strconv.ParseUint(strings.TrimPrefix(result, "0x"), 16, 64)
+	nonce, err := encoding.Hex.DecodeUint64(result)
 	s.Require().NoError(err, result)
 	s.T().Logf("Client chain %d Test08TransactionCountOfFixtureSenderIsQuantity Result", s.ChainID)
 	s.T().Logf("\teth_getTransactionCount(%s): %s (%d)", s.txFrom, result, nonce)
@@ -287,7 +286,7 @@ func (s *ClientSuite) Test10CallMulticallGetChainID() {
 	e := ETHCall(uuid.New().String(), params, BlockTagLatest, nil, &result)
 	s.Require().NoError(s.client.Call(s.T().Context(), e))
 	s.Require().Len(result, 66)
-	chainID, err := strconv.ParseUint(strings.TrimLeft(strings.TrimPrefix(result, "0x"), "0"), 16, 64)
+	chainID, err := encoding.Hex.DecodeUint64(result)
 	s.Require().NoError(err)
 	s.Require().Equal(uint64(s.ChainID), chainID)
 	s.T().Logf("Client chain %d Test10CallMulticallGetChainID Result", s.ChainID)
@@ -332,7 +331,7 @@ func (s *ClientSuite) Test12EstimateGasForSelfTransfer() {
 	}
 	e := ETHEstimateGas(uuid.New().String(), params, BlockTagLatest, nil, &result)
 	s.Require().NoError(s.client.Call(s.T().Context(), e))
-	gas, err := strconv.ParseUint(strings.TrimPrefix(result, "0x"), 16, 64)
+	gas, err := encoding.Hex.DecodeUint64(result)
 	s.Require().NoError(err)
 	s.Require().Positive(gas)
 	s.T().Logf("Client chain %d Test12EstimateGasForSelfTransfer Result", s.ChainID)
@@ -340,10 +339,12 @@ func (s *ClientSuite) Test12EstimateGasForSelfTransfer() {
 }
 
 func (s *ClientSuite) Test13EstimateGasWithStateOverrideFundsSender() {
+	value, err := encoding.Hex.EncodeBig(s.TransferValue)
+	s.Require().NoError(err)
 	params := map[string]any{
 		"from":  s.funded.String(),
 		"to":    s.txFrom,
-		"value": "0x" + s.TransferValue.Text(16),
+		"value": value,
 	}
 
 	var unfunded string
@@ -355,7 +356,7 @@ func (s *ClientSuite) Test13EstimateGasWithStateOverrideFundsSender() {
 	override := NewStateOverride().WithBalance(s.funded, s.OverrideBalance)
 	e = ETHEstimateGas(uuid.New().String(), params, BlockTagLatest, override, &funded)
 	s.Require().NoError(s.client.Call(s.T().Context(), e))
-	gas, err := strconv.ParseUint(strings.TrimPrefix(funded, "0x"), 16, 64)
+	gas, err := encoding.Hex.DecodeUint64(funded)
 	s.Require().NoError(err)
 	s.Require().GreaterOrEqual(gas, uint64(21_000))
 	s.T().Logf("Client chain %d Test13EstimateGasWithStateOverrideFundsSender Result", s.ChainID)
@@ -434,7 +435,7 @@ func (s *ClientSuite) Test15ApproveAndTransferFromEstimateGasWithStateOverride()
 	override := NewStateOverride().WithCode(s.token, s.tokenCode)
 	e := ETHEstimateGas(uuid.New().String(), approveParams, BlockTagLatest, override, &approveGas)
 	s.Require().NoError(s.client.Call(s.T().Context(), e))
-	approve, err := strconv.ParseUint(strings.TrimPrefix(approveGas, "0x"), 16, 64)
+	approve, err := encoding.Hex.DecodeUint64(approveGas)
 	s.Require().NoError(err)
 	s.Require().Positive(approve)
 
@@ -458,15 +459,15 @@ func (s *ClientSuite) Test15ApproveAndTransferFromEstimateGasWithStateOverride()
 		WithStateDiff(s.token, s.allowanceSlot, s.amountWord)
 	e = ETHEstimateGas(uuid.New().String(), transferFromParams, BlockTagLatest, override, &transferFromGas)
 	s.Require().NoError(s.client.Call(s.T().Context(), e))
-	transferFrom, err := strconv.ParseUint(strings.TrimPrefix(transferFromGas, "0x"), 16, 64)
+	transferFrom, err := encoding.Hex.DecodeUint64(transferFromGas)
 	s.Require().NoError(err)
 	s.Require().Positive(transferFrom)
 
 	var gasPriceHex string
 	e = ETHGasPrice(uuid.New().String(), &gasPriceHex)
 	s.Require().NoError(s.client.Call(s.T().Context(), e))
-	gasPrice, ok := new(big.Int).SetString(strings.TrimPrefix(gasPriceHex, "0x"), 16)
-	s.Require().True(ok, gasPriceHex)
+	gasPrice, err := encoding.Hex.DecodeBig(gasPriceHex)
+	s.Require().NoError(err, gasPriceHex)
 	approveFee := new(big.Int).Mul(new(big.Int).SetUint64(approve), gasPrice)
 	transferFromFee := new(big.Int).Mul(new(big.Int).SetUint64(transferFrom), gasPrice)
 	totalFee := new(big.Int).Add(approveFee, transferFromFee)
@@ -609,7 +610,7 @@ func (s *ClientSuite) Test24TransactionCountByHashMatchesFixture() {
 	var result string
 	e := ETHGetBlockTransactionCountByHash(uuid.New().String(), s.blockHash, &result)
 	s.Require().NoError(s.client.Call(s.T().Context(), e))
-	s.Require().Equal("0x"+strconv.FormatInt(int64(s.txCount), 16), result)
+	s.Require().Equal(encoding.Hex.EncodeUint64(uint64(s.txCount)), result)
 	s.T().Logf("Client chain %d Test24TransactionCountByHashMatchesFixture Result", s.ChainID)
 	s.T().Logf("\teth_getBlockTransactionCountByHash(%s): %s (fixture %d)", s.blockHash, result, s.txCount)
 }
@@ -618,7 +619,7 @@ func (s *ClientSuite) Test25TransactionCountByNumberMatchesFixture() {
 	var result string
 	e := ETHGetBlockTransactionCountByNumber(uuid.New().String(), s.blockNumber, &result)
 	s.Require().NoError(s.client.Call(s.T().Context(), e))
-	s.Require().Equal("0x"+strconv.FormatInt(int64(s.txCount), 16), result)
+	s.Require().Equal(encoding.Hex.EncodeUint64(uint64(s.txCount)), result)
 	s.T().Logf("Client chain %d Test25TransactionCountByNumberMatchesFixture Result", s.ChainID)
 	s.T().Logf("\teth_getBlockTransactionCountByNumber(%s): %s (fixture %d)", s.blockNumber, result, s.txCount)
 }
@@ -661,7 +662,7 @@ func (s *ClientSuite) Test29BatchEIP1559FeeData() {
 	s.Require().NotEmpty(nonce)
 	s.Require().NotEmpty(maxPriorityFeePerGas)
 	s.Require().NotEmpty(gasPrice)
-	s.Require().Equal("0x"+strconv.FormatInt(int64(s.ChainID), 16), chainID)
+	s.Require().Equal(encoding.Hex.EncodeUint64(uint64(s.ChainID)), chainID)
 	s.T().Logf("Client chain %d Test29BatchEIP1559FeeData Result", s.ChainID)
 	s.T().Logf("\tnonce(%s): %s", s.txFrom, nonce)
 	s.T().Logf("\tmaxPriorityFeePerGas: %s", maxPriorityFeePerGas)

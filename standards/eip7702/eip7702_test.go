@@ -18,6 +18,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/internal/testenv"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/tx"
+	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
 type EIP7702Suite struct {
@@ -93,8 +94,8 @@ func (s *EIP7702Suite) TearDownSuite() {
 			authorities[i] = core.PubkeyToAddress(authorityKey.PublicKey())
 			var nonceHex string
 			s.Require().NoError(s.client.Call(ctx, rpc.ETHGetTransactionCount("nonce", authorities[i].String(), rpc.BlockTagLatest, &nonceHex)))
-			nonce, ok := new(big.Int).SetString(strings.TrimPrefix(nonceHex, "0x"), 16)
-			s.Require().True(ok)
+			nonce, err := encoding.Hex.DecodeBig(nonceHex)
+			s.Require().NoError(err)
 			revocation, err := NewRevocation(s.ChainID, nonce.Uint64())
 			s.Require().NoError(err)
 			s.Require().NoError(revocation.Sign(authorityKey))
@@ -106,13 +107,13 @@ func (s *EIP7702Suite) TearDownSuite() {
 		revokeReceipt, err := tx.WaitForReceipt(ctx, s.client, revokeHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 		s.Require().NoError(err)
 		s.Require().True(revokeReceipt.Status, "revocation transaction reverted")
-		revokePrice, ok := new(big.Int).SetString(strings.TrimPrefix(revokeReceipt.Raw["effectiveGasPrice"].(string), "0x"), 16)
-		s.Require().True(ok)
+		revokePrice, err := encoding.Hex.DecodeBig(revokeReceipt.Raw["effectiveGasPrice"].(string))
+		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, new(big.Int).Mul(revokePrice, new(big.Int).SetUint64(revokeReceipt.GasUsed)))
 		s.mu.Unlock()
 
-		opts := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", revokeReceipt.BlockNumber))
+		opts := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(revokeReceipt.BlockNumber))
 		for _, authority := range authorities {
 			var code *AccountCode
 			s.Require().Eventually(func() bool {
@@ -182,8 +183,8 @@ func (s *EIP7702Suite) Test03SponsoredDelegation() {
 	receipt, err := tx.WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "set code transaction reverted")
-	price, ok := new(big.Int).SetString(strings.TrimPrefix(receipt.Raw["effectiveGasPrice"].(string), "0x"), 16)
-	s.Require().True(ok)
+	price, err := encoding.Hex.DecodeBig(receipt.Raw["effectiveGasPrice"].(string))
+	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(price, new(big.Int).SetUint64(receipt.GasUsed)))
 	s.authorities = append(s.authorities, authorityKey)
@@ -191,23 +192,23 @@ func (s *EIP7702Suite) Test03SponsoredDelegation() {
 
 	var code *AccountCode
 	s.Require().Eventually(func() bool {
-		code, err = NewEIP7702(s.client).GetDelegation(s.T().Context(), bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber)), NewGetDelegationRequest(authority))
+		code, err = NewEIP7702(s.client).GetDelegation(s.T().Context(), bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber)), NewGetDelegationRequest(authority))
 		return err == nil
 	}, 20*time.Second, s.ReceiptPollInterval, "authority code not readable at the receipt block")
 	s.Require().Equal(DelegatedCode, code.Kind)
 	s.Require().True(s.multicall.Equal(code.Delegate))
 
-	before, err := NewEIP7702(s.client).GetDelegation(s.T().Context(), bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber-1)), NewGetDelegationRequest(authority))
+	before, err := NewEIP7702(s.client).GetDelegation(s.T().Context(), bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber-1)), NewGetDelegationRequest(authority))
 	s.Require().NoError(err)
 	s.Require().Equal(EmptyCode, before.Kind)
 
-	out, err := bind.Call(s.T().Context(), s.client, bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber)), authority, data)
+	out, err := bind.Call(s.T().Context(), s.client, bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber)), authority, data)
 	s.Require().NoError(err)
 	s.Require().Len(out, 32)
 	s.Require().Positive(new(big.Int).SetBytes(out).Sign())
 
 	var nonceHex string
-	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetTransactionCount("nonce", authority.String(), fmt.Sprintf("0x%x", receipt.BlockNumber), &nonceHex)))
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetTransactionCount("nonce", authority.String(), encoding.Hex.EncodeUint64(receipt.BlockNumber), &nonceHex)))
 	s.Require().Equal("0x1", nonceHex)
 
 	s.T().Logf("EIP7702 Test03SponsoredDelegation Result")
@@ -242,8 +243,8 @@ func (s *EIP7702Suite) Test04SelfSponsoredDelegation() {
 	fundReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, fundHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(fundReceipt.Status, "funding transaction reverted")
-	fundPrice, ok := new(big.Int).SetString(strings.TrimPrefix(fundReceipt.Raw["effectiveGasPrice"].(string), "0x"), 16)
-	s.Require().True(ok)
+	fundPrice, err := encoding.Hex.DecodeBig(fundReceipt.Raw["effectiveGasPrice"].(string))
+	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(fundPrice, new(big.Int).SetUint64(fundReceipt.GasUsed)))
 	s.totalFee.Add(s.totalFee, funding)
@@ -274,14 +275,14 @@ func (s *EIP7702Suite) Test04SelfSponsoredDelegation() {
 
 	var code *AccountCode
 	s.Require().Eventually(func() bool {
-		code, err = NewEIP7702(s.client).GetDelegation(s.T().Context(), bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber)), NewGetDelegationRequest(authority))
+		code, err = NewEIP7702(s.client).GetDelegation(s.T().Context(), bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber)), NewGetDelegationRequest(authority))
 		return err == nil
 	}, 20*time.Second, s.ReceiptPollInterval, "authority code not readable at the receipt block")
 	s.Require().Equal(DelegatedCode, code.Kind, "authorization nonce txNonce+1 must apply for a self-sponsored tx")
 	s.Require().True(s.multicall.Equal(code.Delegate))
 
 	var nonceHex string
-	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetTransactionCount("nonce", authority.String(), fmt.Sprintf("0x%x", receipt.BlockNumber), &nonceHex)))
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetTransactionCount("nonce", authority.String(), encoding.Hex.EncodeUint64(receipt.BlockNumber), &nonceHex)))
 	s.Require().Equal("0x2", nonceHex, "the tx and the authorization each advance the nonce")
 
 	s.T().Logf("EIP7702 Test04SelfSponsoredDelegation Result")
@@ -304,21 +305,21 @@ func (s *EIP7702Suite) Test05StaleNonceAuthorizationIsSkipped() {
 	receipt, err := tx.WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "a skipped authorization must not revert the transaction")
-	price, ok := new(big.Int).SetString(strings.TrimPrefix(receipt.Raw["effectiveGasPrice"].(string), "0x"), 16)
-	s.Require().True(ok)
+	price, err := encoding.Hex.DecodeBig(receipt.Raw["effectiveGasPrice"].(string))
+	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(price, new(big.Int).SetUint64(receipt.GasUsed)))
 	s.mu.Unlock()
 
 	var code *AccountCode
 	s.Require().Eventually(func() bool {
-		code, err = NewEIP7702(s.client).GetDelegation(s.T().Context(), bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber)), NewGetDelegationRequest(authority))
+		code, err = NewEIP7702(s.client).GetDelegation(s.T().Context(), bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber)), NewGetDelegationRequest(authority))
 		return err == nil
 	}, 20*time.Second, s.ReceiptPollInterval, "authority code not readable at the receipt block")
 	s.Require().Equal(EmptyCode, code.Kind, "an authorization with the wrong nonce must not delegate")
 
 	var nonceHex string
-	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetTransactionCount("nonce", authority.String(), fmt.Sprintf("0x%x", receipt.BlockNumber), &nonceHex)))
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetTransactionCount("nonce", authority.String(), encoding.Hex.EncodeUint64(receipt.BlockNumber), &nonceHex)))
 	s.Require().Equal("0x0", nonceHex, "a skipped authorization must not advance the authority nonce")
 
 	s.T().Logf("EIP7702 Test05StaleNonceAuthorizationIsSkipped Result")
@@ -339,15 +340,15 @@ func (s *EIP7702Suite) Test06Revocation() {
 	delegateReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, delegateHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(delegateReceipt.Status, "delegation transaction reverted")
-	delegatePrice, ok := new(big.Int).SetString(strings.TrimPrefix(delegateReceipt.Raw["effectiveGasPrice"].(string), "0x"), 16)
-	s.Require().True(ok)
+	delegatePrice, err := encoding.Hex.DecodeBig(delegateReceipt.Raw["effectiveGasPrice"].(string))
+	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(delegatePrice, new(big.Int).SetUint64(delegateReceipt.GasUsed)))
 	s.mu.Unlock()
 
 	var delegated *AccountCode
 	s.Require().Eventually(func() bool {
-		delegated, err = NewEIP7702(s.client).GetDelegation(s.T().Context(), bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", delegateReceipt.BlockNumber)), NewGetDelegationRequest(authority))
+		delegated, err = NewEIP7702(s.client).GetDelegation(s.T().Context(), bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(delegateReceipt.BlockNumber)), NewGetDelegationRequest(authority))
 		return err == nil
 	}, 20*time.Second, s.ReceiptPollInterval, "authority code not readable at the delegation block")
 	s.Require().Equal(DelegatedCode, delegated.Kind)
@@ -365,22 +366,22 @@ func (s *EIP7702Suite) Test06Revocation() {
 	revokeReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, revokeHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(revokeReceipt.Status, "revocation transaction reverted")
-	revokePrice, ok := new(big.Int).SetString(strings.TrimPrefix(revokeReceipt.Raw["effectiveGasPrice"].(string), "0x"), 16)
-	s.Require().True(ok)
+	revokePrice, err := encoding.Hex.DecodeBig(revokeReceipt.Raw["effectiveGasPrice"].(string))
+	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(revokePrice, new(big.Int).SetUint64(revokeReceipt.GasUsed)))
 	s.mu.Unlock()
 
 	var revoked *AccountCode
 	s.Require().Eventually(func() bool {
-		revoked, err = NewEIP7702(s.client).GetDelegation(s.T().Context(), bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", revokeReceipt.BlockNumber)), NewGetDelegationRequest(authority))
+		revoked, err = NewEIP7702(s.client).GetDelegation(s.T().Context(), bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(revokeReceipt.BlockNumber)), NewGetDelegationRequest(authority))
 		return err == nil
 	}, 20*time.Second, s.ReceiptPollInterval, "authority code not readable at the revocation block")
 	s.Require().Equal(EmptyCode, revoked.Kind, "a revocation must clear the delegation")
 	s.Require().Nil(revoked.Delegate)
 
 	var nonceHex string
-	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetTransactionCount("nonce", authority.String(), fmt.Sprintf("0x%x", revokeReceipt.BlockNumber), &nonceHex)))
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetTransactionCount("nonce", authority.String(), encoding.Hex.EncodeUint64(revokeReceipt.BlockNumber), &nonceHex)))
 	s.Require().Equal("0x2", nonceHex, "each applied authorization advances the authority nonce")
 
 	s.T().Logf("EIP7702 Test06Revocation Result")
@@ -431,8 +432,8 @@ func (s *EIP7702Suite) Test08AnyChainAuthorization() {
 	receipt, err := tx.WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "set code transaction reverted")
-	price, ok := new(big.Int).SetString(strings.TrimPrefix(receipt.Raw["effectiveGasPrice"].(string), "0x"), 16)
-	s.Require().True(ok)
+	price, err := encoding.Hex.DecodeBig(receipt.Raw["effectiveGasPrice"].(string))
+	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(price, new(big.Int).SetUint64(receipt.GasUsed)))
 	s.authorities = append(s.authorities, authorityKey)
@@ -440,7 +441,7 @@ func (s *EIP7702Suite) Test08AnyChainAuthorization() {
 
 	var code *AccountCode
 	s.Require().Eventually(func() bool {
-		code, err = NewEIP7702(s.client).GetDelegation(s.T().Context(), bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber)), NewGetDelegationRequest(authority))
+		code, err = NewEIP7702(s.client).GetDelegation(s.T().Context(), bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber)), NewGetDelegationRequest(authority))
 		return err == nil
 	}, 20*time.Second, s.ReceiptPollInterval, "authority code not readable at the receipt block")
 	s.Require().Equal(DelegatedCode, code.Kind, "a chainId 0 authorization applies on every chain")
@@ -470,8 +471,8 @@ func (s *EIP7702Suite) Test09Redelegation() {
 	firstReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, firstHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(firstReceipt.Status, "first delegation transaction reverted")
-	firstPrice, ok := new(big.Int).SetString(strings.TrimPrefix(firstReceipt.Raw["effectiveGasPrice"].(string), "0x"), 16)
-	s.Require().True(ok)
+	firstPrice, err := encoding.Hex.DecodeBig(firstReceipt.Raw["effectiveGasPrice"].(string))
+	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(firstPrice, new(big.Int).SetUint64(firstReceipt.GasUsed)))
 	s.authorities = append(s.authorities, authorityKey)
@@ -479,7 +480,7 @@ func (s *EIP7702Suite) Test09Redelegation() {
 
 	var before *AccountCode
 	s.Require().Eventually(func() bool {
-		before, err = NewEIP7702(s.client).GetDelegation(s.T().Context(), bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", firstReceipt.BlockNumber)), NewGetDelegationRequest(authority))
+		before, err = NewEIP7702(s.client).GetDelegation(s.T().Context(), bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(firstReceipt.BlockNumber)), NewGetDelegationRequest(authority))
 		return err == nil
 	}, 20*time.Second, s.ReceiptPollInterval, "authority code not readable at the first delegation block")
 	s.Require().Equal(DelegatedCode, before.Kind)
@@ -499,22 +500,22 @@ func (s *EIP7702Suite) Test09Redelegation() {
 	receipt, err := tx.WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "redelegation transaction reverted")
-	price, ok := new(big.Int).SetString(strings.TrimPrefix(receipt.Raw["effectiveGasPrice"].(string), "0x"), 16)
-	s.Require().True(ok)
+	price, err := encoding.Hex.DecodeBig(receipt.Raw["effectiveGasPrice"].(string))
+	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(price, new(big.Int).SetUint64(receipt.GasUsed)))
 	s.mu.Unlock()
 
 	var after *AccountCode
 	s.Require().Eventually(func() bool {
-		after, err = NewEIP7702(s.client).GetDelegation(s.T().Context(), bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber)), NewGetDelegationRequest(authority))
+		after, err = NewEIP7702(s.client).GetDelegation(s.T().Context(), bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber)), NewGetDelegationRequest(authority))
 		return err == nil
 	}, 20*time.Second, s.ReceiptPollInterval, "authority code not readable at the redelegation block")
 	s.Require().Equal(DelegatedCode, after.Kind)
 	s.Require().True(second.Equal(after.Delegate), "a new authorization replaces the previous delegate")
 
 	var nonceHex string
-	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetTransactionCount("nonce", authority.String(), fmt.Sprintf("0x%x", receipt.BlockNumber), &nonceHex)))
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetTransactionCount("nonce", authority.String(), encoding.Hex.EncodeUint64(receipt.BlockNumber), &nonceHex)))
 	s.Require().Equal("0x2", nonceHex)
 
 	s.T().Logf("EIP7702 Test09Redelegation Result")

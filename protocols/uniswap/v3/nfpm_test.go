@@ -133,8 +133,8 @@ func (s *NFPMSuite) SetupSuite() {
 
 	var chainIDHex string
 	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHChainID("chainId", &chainIDHex)))
-	chainID, ok := new(big.Int).SetString(strings.TrimPrefix(chainIDHex, "0x"), 16)
-	s.Require().True(ok)
+	chainID, err := encoding.Hex.DecodeBig(chainIDHex)
+	s.Require().NoError(err)
 	s.chainID = chainID
 	s.T().Logf("SetupSuite: chainID = %s", s.chainID)
 
@@ -707,7 +707,7 @@ func (s *NFPMSuite) Test09Burn() {
 
 	var positionErr error
 	s.Require().Eventually(func() bool {
-		_, positionErr = s.v3Nfpm.Positions(s.ctx, bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber)), NewNFPMPositionsRequest(s.nfpm, s.tokenId))
+		_, positionErr = s.v3Nfpm.Positions(s.ctx, bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber)), NewNFPMPositionsRequest(s.nfpm, s.tokenId))
 		return errors.Is(positionErr, ErrInvalidTokenID)
 	}, 20*time.Second, s.ReceiptPollInterval, "positions(%s) didn't revert with ErrInvalidTokenID at the burn block: %v", s.tokenId, positionErr)
 	err = positionErr
@@ -851,7 +851,7 @@ func (s *NFPMSuite) Test11Permit() {
 	var approved *types.Address
 	s.Require().Eventually(func() bool {
 		var err error
-		approved, err = s.v3Nfpm.GetApproved(s.ctx, bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber)), erc721.NewGetApprovedRequest(s.nfpm, permitTokenId))
+		approved, err = s.v3Nfpm.GetApproved(s.ctx, bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber)), erc721.NewGetApprovedRequest(s.nfpm, permitTokenId))
 		return err == nil
 	}, 20*time.Second, s.ReceiptPollInterval, "getApproved not readable at the receipt block")
 	s.Require().True(approved.Equal(spender), "getApproved(%s) = %s, want %s", permitTokenId, approved, spender)

@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"math/big"
-	"strings"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
@@ -96,29 +95,6 @@ func Broadcast(ctx context.Context, c rpc.Client, raw []byte) (*types.Hash, erro
 		return hash, nil
 	}
 	return nil, fmt.Errorf("tx: broadcast: %w", sendErr)
-}
-
-// parseQuantity parses a JSON-RPC quantity (a "0x"-prefixed hex integer,
-// e.g. "0x1a") into a big.Int.
-func parseQuantity(hex string) (*big.Int, error) {
-	trimmed := strings.TrimPrefix(hex, "0x")
-	if trimmed == "" {
-		trimmed = "0"
-	}
-
-	n, ok := new(big.Int).SetString(trimmed, 16)
-	if !ok {
-		return nil, fmt.Errorf("tx: invalid quantity %q", hex)
-	}
-	return n, nil
-}
-
-// quantityHex formats n as a JSON-RPC quantity. A nil n is treated as zero.
-func quantityHex(n *big.Int) string {
-	if n == nil || n.Sign() == 0 {
-		return "0x0"
-	}
-	return "0x" + n.Text(16)
 }
 
 // bufferBigInt returns n*percent/100, or n unchanged when percent is 0 or 100.

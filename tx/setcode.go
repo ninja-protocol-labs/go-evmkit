@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
-	"strconv"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/rlp"
@@ -246,13 +245,28 @@ func (c *SetCodeTxConfig) Pack(ctx context.Context, client rpc.Client) (core.Tra
 			if err != nil {
 				return nil, fmt.Errorf("tx: gasLimit: authorization %d: %w", i, err)
 			}
+			chainID := encoding.Hex.EncodeUint64(0)
+			if auth.ChainID != nil {
+				chainID, err = encoding.Hex.EncodeBig(auth.ChainID)
+				if err != nil {
+					return nil, fmt.Errorf("tx: gasLimit: authorization %d: chainId: %w", i, err)
+				}
+			}
+			r, err := encoding.Hex.EncodeBig(auth.Signature.R())
+			if err != nil {
+				return nil, fmt.Errorf("tx: gasLimit: authorization %d: r: %w", i, err)
+			}
+			sv, err := encoding.Hex.EncodeBig(auth.Signature.S())
+			if err != nil {
+				return nil, fmt.Errorf("tx: gasLimit: authorization %d: s: %w", i, err)
+			}
 			authorizationList[i] = map[string]any{
-				"chainId": quantityHex(auth.ChainID),
+				"chainId": chainID,
 				"address": auth.Address.String(),
-				"nonce":   quantityHex(new(big.Int).SetUint64(auth.Nonce)),
-				"yParity": quantityHex(new(big.Int).SetUint64(uint64(yParity))),
-				"r":       quantityHex(auth.Signature.R()),
-				"s":       quantityHex(auth.Signature.S()),
+				"nonce":   encoding.Hex.EncodeUint64(auth.Nonce),
+				"yParity": encoding.Hex.EncodeUint64(uint64(yParity)),
+				"r":       r,
+				"s":       sv,
 			}
 		}
 	}
@@ -292,16 +306,23 @@ func (c *SetCodeTxConfig) Pack(ctx context.Context, client rpc.Client) (core.Tra
 		elems.With(rpc.ETHGetTransactionCount("nonce", c.from.String(), nonceBlockTag, &nonceHex))
 	}
 	if needsFeeHistory {
-		elems.With(rpc.ETHFeeHistory("feeHistory", "0x"+strconv.FormatUint(blocks, 16), rpc.BlockTagLatest, []float64{percentile}, &feeHistory))
+		elems.With(rpc.ETHFeeHistory("feeHistory", encoding.Hex.EncodeUint64(blocks), rpc.BlockTagLatest, []float64{percentile}, &feeHistory))
 	}
 	if c.gasTipCap == nil {
 		elems.With(rpc.ETHMaxPriorityFeePerGas("gasTipCap", &tipHex))
 	}
 	if c.gasLimit == nil {
+		valueHex := encoding.Hex.EncodeUint64(0)
+		if c.value != nil {
+			valueHex, err = encoding.Hex.EncodeBig(c.value)
+			if err != nil {
+				return nil, fmt.Errorf("tx: value: %w", err)
+			}
+		}
 		callParams := map[string]any{
 			"from":  c.from.String(),
+			"value": valueHex,
 			"to":    c.to.String(),
-			"value": quantityHex(c.value),
 			"data":  encoding.Hex.EncodePrefixed(c.data),
 		}
 		if len(c.accessList) > 0 {
@@ -319,7 +340,7 @@ func (c *SetCodeTxConfig) Pack(ctx context.Context, client rpc.Client) (core.Tra
 
 	chainID := c.chainID
 	if chainID == nil {
-		chainID, err = parseQuantity(chainIDHex)
+		chainID, err = encoding.Hex.DecodeBig(chainIDHex)
 		if err != nil {
 			return nil, fmt.Errorf("tx: chainId: %w", err)
 		}
@@ -327,11 +348,10 @@ func (c *SetCodeTxConfig) Pack(ctx context.Context, client rpc.Client) (core.Tra
 
 	nonce := c.nonce
 	if nonce == nil {
-		n, err := parseQuantity(nonceHex)
+		v, err := encoding.Hex.DecodeUint64(nonceHex)
 		if err != nil {
 			return nil, fmt.Errorf("tx: nonce: %w", err)
 		}
-		v := n.Uint64()
 		nonce = &v
 	}
 
@@ -359,7 +379,7 @@ func (c *SetCodeTxConfig) Pack(ctx context.Context, client rpc.Client) (core.Tra
 		}
 
 		if gasTipCap == nil {
-			gasTipCap, err = parseQuantity(tipHex)
+			gasTipCap, err = encoding.Hex.DecodeBig(tipHex)
 			if err != nil {
 				return nil, fmt.Errorf("tx: gasTipCap: %w", err)
 			}
@@ -379,11 +399,11 @@ func (c *SetCodeTxConfig) Pack(ctx context.Context, client rpc.Client) (core.Tra
 
 	gasLimit := c.gasLimit
 	if gasLimit == nil {
-		n, err := parseQuantity(gasLimitHex)
+		n, err := encoding.Hex.DecodeUint64(gasLimitHex)
 		if err != nil {
 			return nil, fmt.Errorf("tx: gasLimit: %w", err)
 		}
-		v := bufferUint64(n.Uint64(), c.gasLimitBufferPct)
+		v := bufferUint64(n, c.gasLimitBufferPct)
 		gasLimit = &v
 	}
 

@@ -309,7 +309,7 @@ func (s *QuoterSuite) SetupSuite() {
 		s.Require().True(transfers[0].To.Equal(s.from))
 		s.positionTokenIDs = append(s.positionTokenIDs, transfers[0].TokenId)
 		s.positionKeys = append(s.positionKeys, key)
-		s.stateBlock = fmt.Sprintf("0x%x", mintReceipt.BlockNumber)
+		s.stateBlock = encoding.Hex.EncodeUint64(mintReceipt.BlockNumber)
 
 		s.T().Logf("SetupSuite: initialized pool %s/%s and minted liquidity %s in ticks [%s, %s] as tokenID %s (init tx %s, mint tx %s, block %d)", key.Currency0, key.Currency1, s.MintLiquidity, pool.tickLower, pool.tickUpper, transfers[0].TokenId, initHash, mintHash, mintReceipt.BlockNumber)
 	}
@@ -435,7 +435,7 @@ func (s *QuoterSuite) Test02QuoteExactInputSingleMatchesSwap() {
 	receipt, err := tx.WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "swap transaction reverted")
-	s.stateBlock = fmt.Sprintf("0x%x", receipt.BlockNumber)
+	s.stateBlock = encoding.Hex.EncodeUint64(receipt.BlockNumber)
 
 	var poolManagerLogs []tx.Log
 	for _, log := range receipt.Logs {
@@ -490,7 +490,7 @@ func (s *QuoterSuite) Test03QuoteExactInputSingleOneForZeroMatchesSwap() {
 	receipt, err := tx.WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "swap transaction reverted")
-	s.stateBlock = fmt.Sprintf("0x%x", receipt.BlockNumber)
+	s.stateBlock = encoding.Hex.EncodeUint64(receipt.BlockNumber)
 
 	var poolManagerLogs []tx.Log
 	for _, log := range receipt.Logs {
@@ -542,7 +542,7 @@ func (s *QuoterSuite) Test04QuoteExactOutputSingleMatchesSwap() {
 	receipt, err := tx.WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "swap transaction reverted")
-	s.stateBlock = fmt.Sprintf("0x%x", receipt.BlockNumber)
+	s.stateBlock = encoding.Hex.EncodeUint64(receipt.BlockNumber)
 
 	var poolManagerLogs []tx.Log
 	for _, log := range receipt.Logs {

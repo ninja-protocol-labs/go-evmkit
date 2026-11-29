@@ -222,8 +222,8 @@ func (s *RouterSwapSuite) swap(path []*types.Address, amountIn *big.Int, nativeI
 	if nativeIn {
 		var hex string
 		s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetBalance("balance", s.from.String(), rpc.BlockTagLatest, &hex)))
-		balance, ok := new(big.Int).SetString(strings.TrimPrefix(hex, "0x"), 16)
-		s.Require().True(ok)
+		balance, err := encoding.Hex.DecodeBig(hex)
+		s.Require().NoError(err)
 		s.Require().True(balance.Cmp(amountIn) >= 0, "wallet holds %s native, less than amountIn %s", balance, amountIn)
 		s.T().Logf("swap %s -> %s: wallet native balance: %s", tokenIn, tokenOut, balance)
 	} else {
@@ -477,8 +477,8 @@ func (s *RouterLifeCycleSuite) SetupSuite() {
 
 	var chainIDHex string
 	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHChainID("chainId", &chainIDHex)))
-	chainID, ok := new(big.Int).SetString(strings.TrimPrefix(chainIDHex, "0x"), 16)
-	s.Require().True(ok)
+	chainID, err := encoding.Hex.DecodeBig(chainIDHex)
+	s.Require().NoError(err)
 	s.chainID = chainID
 
 	s.wethAddr, err = s.v2Router.WETH(s.ctx, nil, NewWETHRequest(s.router))
@@ -1090,8 +1090,8 @@ func (s *RouterLifeCycleSuite) Test08SwapExactTokensForETH() {
 
 	var nativeBeforeHex string
 	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetBalance("balance", s.from.String(), rpc.BlockTagLatest, &nativeBeforeHex)))
-	nativeBefore, ok := new(big.Int).SetString(strings.TrimPrefix(nativeBeforeHex, "0x"), 16)
-	s.Require().True(ok)
+	nativeBefore, err := encoding.Hex.DecodeBig(nativeBeforeHex)
+	s.Require().NoError(err)
 	s.T().Logf("Test08SwapExactTokensForETH: native balance before: %s", nativeBefore)
 
 	builder = tx.NewDynamicFeeBuilder()
@@ -1133,8 +1133,8 @@ func (s *RouterLifeCycleSuite) Test08SwapExactTokensForETH() {
 
 	var nativeAfterHex string
 	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetBalance("balance", s.from.String(), rpc.BlockTagLatest, &nativeAfterHex)))
-	nativeAfter, ok := new(big.Int).SetString(strings.TrimPrefix(nativeAfterHex, "0x"), 16)
-	s.Require().True(ok)
+	nativeAfter, err := encoding.Hex.DecodeBig(nativeAfterHex)
+	s.Require().NoError(err)
 	s.T().Logf("Test08SwapExactTokensForETH: native balance after: %s (%s -> %s, gas spent reduces the raw delta)", nativeAfter, nativeBefore, nativeAfter)
 }
 
@@ -1160,8 +1160,8 @@ func (s *RouterLifeCycleSuite) Test09SwapETHForExactTokens() {
 
 	var nativeBeforeHex string
 	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetBalance("balance", s.from.String(), rpc.BlockTagLatest, &nativeBeforeHex)))
-	nativeBefore, ok := new(big.Int).SetString(strings.TrimPrefix(nativeBeforeHex, "0x"), 16)
-	s.Require().True(ok)
+	nativeBefore, err := encoding.Hex.DecodeBig(nativeBeforeHex)
+	s.Require().NoError(err)
 	tokenBefore, err := s.erc20.BalanceOf(s.ctx, nil, erc20.NewBalanceOfRequest(s.token0, s.from))
 	s.Require().NoError(err)
 	s.T().Logf("Test09SwapETHForExactTokens: before: native=%s token0=%s", nativeBefore, tokenBefore)
@@ -1212,8 +1212,8 @@ func (s *RouterLifeCycleSuite) Test09SwapETHForExactTokens() {
 
 	var nativeAfterHex string
 	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetBalance("balance", s.from.String(), rpc.BlockTagLatest, &nativeAfterHex)))
-	nativeAfter, ok := new(big.Int).SetString(strings.TrimPrefix(nativeAfterHex, "0x"), 16)
-	s.Require().True(ok)
+	nativeAfter, err := encoding.Hex.DecodeBig(nativeAfterHex)
+	s.Require().NoError(err)
 
 	var tokenAfter *big.Int
 	s.Require().Eventually(func() bool {
@@ -2057,8 +2057,8 @@ func (s *RouterLifeCycleSuite) Test19SwapExactTokensForETHSupportingFeeOnTransfe
 
 	var nativeBeforeHex string
 	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetBalance("balance", s.from.String(), rpc.BlockTagLatest, &nativeBeforeHex)))
-	nativeBefore, ok := new(big.Int).SetString(strings.TrimPrefix(nativeBeforeHex, "0x"), 16)
-	s.Require().True(ok)
+	nativeBefore, err := encoding.Hex.DecodeBig(nativeBeforeHex)
+	s.Require().NoError(err)
 
 	swapBuilder := tx.NewDynamicFeeBuilder()
 	swapBuilder.PriceBuffer(s.PriceBuffer)
@@ -2099,8 +2099,8 @@ func (s *RouterLifeCycleSuite) Test19SwapExactTokensForETHSupportingFeeOnTransfe
 
 	var nativeAfterHex string
 	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetBalance("balance", s.from.String(), rpc.BlockTagLatest, &nativeAfterHex)))
-	nativeAfter, ok := new(big.Int).SetString(strings.TrimPrefix(nativeAfterHex, "0x"), 16)
-	s.Require().True(ok)
+	nativeAfter, err := encoding.Hex.DecodeBig(nativeAfterHex)
+	s.Require().NoError(err)
 	s.T().Logf("Test19SwapExactTokensForETHSupportingFeeOnTransferTokens: native balance %s -> %s (gas spent reduces the raw delta)", nativeBefore, nativeAfter)
 }
 

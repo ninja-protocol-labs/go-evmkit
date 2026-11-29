@@ -11,6 +11,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip712"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc7821"
+	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
 func TestCaliburDomainMatchesDeployedImplementation(t *testing.T) {
@@ -134,7 +135,9 @@ func TestPackNonce(t *testing.T) {
 
 	nonce, err = PackNonce(big.NewInt(3), 9)
 	require.NoError(t, err)
-	require.Equal(t, "0x30000000000000009", "0x"+nonce.Text(16))
+	nonceHex, err := encoding.Hex.EncodeBig(nonce)
+	require.NoError(t, err)
+	require.Equal(t, "0x30000000000000009", nonceHex)
 
 	maxKey := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 192), big.NewInt(1))
 	nonce, err = PackNonce(maxKey, ^uint64(0))

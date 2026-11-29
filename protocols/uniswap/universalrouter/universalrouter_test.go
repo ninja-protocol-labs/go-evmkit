@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
-	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -214,7 +213,7 @@ func (s *UniversalRouterSuite) SetupSuite() {
 
 	var accountNonceHex string
 	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetTransactionCount("nonce", s.account.String(), rpc.BlockTagLatest, &accountNonceHex)))
-	accountNonce, err := strconv.ParseUint(strings.TrimPrefix(accountNonceHex, "0x"), 16, 64)
+	accountNonce, err := encoding.Hex.DecodeUint64(accountNonceHex)
 	s.Require().NoError(err)
 	delegation, err := eip7702.NewAuthorization(s.ChainID, s.caliburContract, accountNonce)
 	s.Require().NoError(err)
@@ -233,7 +232,7 @@ func (s *UniversalRouterSuite) SetupSuite() {
 
 	var after *eip7702.AccountCode
 	s.Require().Eventually(func() bool {
-		after, err = s.eip7702.GetDelegation(s.T().Context(), bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", delegateReceipt.BlockNumber)), eip7702.NewGetDelegationRequest(s.account))
+		after, err = s.eip7702.GetDelegation(s.T().Context(), bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(delegateReceipt.BlockNumber)), eip7702.NewGetDelegationRequest(s.account))
 		return err == nil
 	}, 20*time.Second, s.ReceiptPollInterval, "account code not readable at the delegation block")
 	s.Require().Equal(eip7702.DelegatedCode, after.Kind)
@@ -554,8 +553,8 @@ func (s *UniversalRouterSuite) TearDownSuite() {
 	if s.account != nil && s.caliburContract != nil {
 		var nativeHex string
 		s.Require().NoError(s.client.Call(ctx, rpc.ETHGetBalance("native", s.account.String(), rpc.BlockTagLatest, &nativeHex)))
-		native, ok := new(big.Int).SetString(strings.TrimPrefix(nativeHex, "0x"), 16)
-		s.Require().True(ok)
+		native, err := encoding.Hex.DecodeBig(nativeHex)
+		s.Require().NoError(err)
 		code, err := s.eip7702.GetDelegation(ctx, nil, eip7702.NewGetDelegationRequest(s.account))
 		s.Require().NoError(err)
 		s.T().Logf("TearDownSuite: account %s holds %s wei, code %s (delegate %v)", s.account, native, code.Kind, code.Delegate)
@@ -583,7 +582,7 @@ func (s *UniversalRouterSuite) TearDownSuite() {
 			s.Require().True(sweepReceipt.Status, "native sweep to the fee payer reverted")
 
 			var leftHex string
-			s.Require().NoError(s.client.Call(ctx, rpc.ETHGetBalance("native", s.account.String(), fmt.Sprintf("0x%x", sweepReceipt.BlockNumber), &leftHex)))
+			s.Require().NoError(s.client.Call(ctx, rpc.ETHGetBalance("native", s.account.String(), encoding.Hex.EncodeUint64(sweepReceipt.BlockNumber), &leftHex)))
 			s.Require().Equal("0x0", leftHex, "account still holds native ETH after the sweep")
 			s.T().Logf("TearDownSuite: account %s returned %s wei to fee payer %s via Calibur seq %s (tx %s, block %d, gas %d)", s.account, native, s.from, seq, sweepHash, sweepReceipt.BlockNumber, sweepReceipt.GasUsed)
 		}
@@ -595,7 +594,7 @@ func (s *UniversalRouterSuite) TearDownSuite() {
 			authority := core.PubkeyToAddress(authorityKey.PublicKey())
 			var nonceHex string
 			s.Require().NoError(s.client.Call(ctx, rpc.ETHGetTransactionCount("nonce", authority.String(), rpc.BlockTagLatest, &nonceHex)))
-			nonce, err := strconv.ParseUint(strings.TrimPrefix(nonceHex, "0x"), 16, 64)
+			nonce, err := encoding.Hex.DecodeUint64(nonceHex)
 			s.Require().NoError(err)
 			revocation, err := eip7702.NewRevocation(s.ChainID, nonce)
 			s.Require().NoError(err)
@@ -658,7 +657,7 @@ func (s *UniversalRouterSuite) TearDownSuite() {
 
 			var remaining *erc20.AddressBalances
 			s.Require().Eventually(func() bool {
-				remaining, err = s.erc20.AddressBalances(ctx, bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", lastBlock)), erc20.NewAddressBalancesRequest(s.multicall, holder, []*types.Address{s.currency0, s.currency1}, false))
+				remaining, err = s.erc20.AddressBalances(ctx, bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(lastBlock)), erc20.NewAddressBalancesRequest(s.multicall, holder, []*types.Address{s.currency0, s.currency1}, false))
 				return err == nil
 			}, 20*time.Second, s.ReceiptPollInterval, "balances not readable after burning")
 			for _, tb := range remaining.Tokens {
@@ -755,7 +754,7 @@ func (s *UniversalRouterSuite) Test02WrapUnwrapRoundTrip() {
 	s.Require().Len(unwrapped, 1)
 	s.Require().GreaterOrEqual(unwrapped[0].Cmp(s.WrapAmount), 0)
 
-	atBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
 	var routerWETH *big.Int
 	s.Require().Eventually(func() bool {
 		routerWETH, err = s.erc20.BalanceOf(s.T().Context(), atBlock, erc20.NewBalanceOfRequest(s.wethContract, s.router))
@@ -807,8 +806,8 @@ func (s *UniversalRouterSuite) Test03Permit2PermitAndV4SwapExactInSingle() {
 	s.Require().Zero(new(big.Int).Neg(s.SwapAmountIn).Cmp(swaps[0].Amount0), "amount0 should equal the exact input specified")
 	s.Require().Positive(swaps[0].Amount1.Sign())
 
-	atBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
-	beforeAt := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber-1))
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
+	beforeAt := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber - 1))
 
 	var after *erc20.AddressBalances
 	s.Require().Eventually(func() bool {
@@ -900,7 +899,7 @@ func (s *UniversalRouterSuite) Test04Permit2PermitBatchAndV4SwapExactOutSingle()
 	s.Require().Negative(swaps[0].Amount1.Sign())
 	s.Require().LessOrEqual(new(big.Int).Neg(swaps[0].Amount1).Cmp(s.SwapAmountIn), 0, "paid more than amountInMaximum")
 
-	atBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
 	var allowanceAfter1 *permit2.PackedAllowance
 	s.Require().Eventually(func() bool {
 		allowanceAfter1, err = s.permit2.Allowance(s.T().Context(), atBlock, permit2.NewAllowanceRequest(s.permit2Contract, s.from, s.currency1, s.router))
@@ -951,8 +950,8 @@ func (s *UniversalRouterSuite) Test05SwapToRouterPayPortionAndSweep() {
 	s.Require().Positive(out.Sign())
 	fee := new(big.Int).Div(new(big.Int).Mul(out, s.PortionBips), big.NewInt(10_000))
 
-	atBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
-	beforeAt := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber-1))
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
+	beforeAt := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber - 1))
 
 	var recipientAfter *big.Int
 	s.Require().Eventually(func() bool {
@@ -1100,8 +1099,8 @@ func (s *UniversalRouterSuite) Test09ExecuteSignedConsumesNonce() {
 	s.Require().Len(wrapped, 1)
 	s.Require().Zero(s.WrapAmount.Cmp(wrapped[0]))
 
-	atBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
-	beforeAt := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber-1))
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
+	beforeAt := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber - 1))
 	s.Require().Eventually(func() bool {
 		used, err = s.universalRouter.NoncesUsed(s.T().Context(), atBlock, NewNoncesUsedRequest(s.router, s.from, nonce))
 		return err == nil
@@ -1111,7 +1110,7 @@ func (s *UniversalRouterSuite) Test09ExecuteSignedConsumesNonce() {
 	s.Require().NoError(err)
 	s.Require().False(usedBefore)
 
-	replayErr := s.universalRouter.CallExecuteSigned(s.T().Context(), bind.NewCallOptions().WithFrom(s.from).WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber)), req)
+	replayErr := s.universalRouter.CallExecuteSigned(s.T().Context(), bind.NewCallOptions().WithFrom(s.from).WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber)), req)
 	s.Require().ErrorIs(replayErr, ErrNonceAlreadyUsed)
 	s.Require().NotErrorIs(replayErr, ErrUnknown)
 
@@ -1127,8 +1126,8 @@ func (s *UniversalRouterSuite) Test09ExecuteSignedConsumesNonce() {
 	}, 20*time.Second, s.ReceiptPollInterval, "mined transaction not readable")
 	minedInput, err := encoding.Hex.Decode(minedTx["input"].(string))
 	s.Require().NoError(err)
-	minedValue, ok := new(big.Int).SetString(strings.TrimPrefix(minedTx["value"].(string), "0x"), 16)
-	s.Require().True(ok)
+	minedValue, err := encoding.Hex.DecodeBig(minedTx["value"].(string))
+	s.Require().NoError(err)
 	s.Require().Zero(s.WrapAmount.Cmp(minedValue))
 	decoded, err := DecodeExecuteCall(minedInput)
 	s.Require().NoError(err)
@@ -1172,7 +1171,7 @@ func (s *UniversalRouterSuite) Test10ExecuteSignedUncheckedNonceReplays() {
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "executeSigned transaction reverted")
 
-	atBlock := fmt.Sprintf("0x%x", receipt.BlockNumber)
+	atBlock := encoding.Hex.EncodeUint64(receipt.BlockNumber)
 	s.Require().Eventually(func() bool {
 		return s.universalRouter.CallExecuteSigned(s.T().Context(), bind.NewCallOptions().WithFrom(s.from).WithBlock(atBlock), req) == nil
 	}, 20*time.Second, s.ReceiptPollInterval, "unchecked-nonce route not replayable at the receipt block")
@@ -1251,7 +1250,7 @@ func (s *UniversalRouterSuite) Test14Permit2PermitReplayMapsInvalidNonce() {
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "execute transaction reverted")
 
-	atBlock := bind.NewCallOptions().WithFrom(s.from).WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
+	atBlock := bind.NewCallOptions().WithFrom(s.from).WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
 	var replayErr error
 	s.Require().Eventually(func() bool {
 		replayErr = s.universalRouter.CallExecute(s.T().Context(), atBlock, NewExecuteRequest(s.router, plan, nil, nil))
@@ -1379,8 +1378,8 @@ func (s *UniversalRouterSuite) Test18Permit2TransfersAndPayments() {
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "execute transaction reverted")
 
-	atBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
-	beforeAt := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber-1))
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
+	beforeAt := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber - 1))
 	tokens := []*types.Address{s.currency0, s.currency1}
 
 	var userAfter *erc20.AddressBalances
@@ -1452,20 +1451,20 @@ func (s *UniversalRouterSuite) Test19NativeETHForTokenSwap() {
 	s.Require().Zero(new(big.Int).Neg(s.NativeSwapAmount).Cmp(swaps[0].Amount0), "amount0 should equal the native input")
 	s.Require().Positive(swaps[0].Amount1.Sign())
 
-	blockHex := fmt.Sprintf("0x%x", receipt.BlockNumber)
+	blockHex := encoding.Hex.EncodeUint64(receipt.BlockNumber)
 	var userAfter *big.Int
 	s.Require().Eventually(func() bool {
 		userAfter, err = s.erc20.BalanceOf(s.T().Context(), bind.NewCallOptions().WithBlock(blockHex), erc20.NewBalanceOfRequest(s.currency0, s.from))
 		return err == nil
 	}, 20*time.Second, s.ReceiptPollInterval, "balances not readable at the receipt block")
-	userBefore, err := s.erc20.BalanceOf(s.T().Context(), bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber-1)), erc20.NewBalanceOfRequest(s.currency0, s.from))
+	userBefore, err := s.erc20.BalanceOf(s.T().Context(), bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber-1)), erc20.NewBalanceOfRequest(s.currency0, s.from))
 	s.Require().NoError(err)
 	s.Require().Zero(swaps[0].Amount1.Cmp(new(big.Int).Sub(userAfter, userBefore)), "user token balance didn't move by exactly amount1")
 
 	var routerETHHex string
 	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBalance("balance", s.router.String(), blockHex, &routerETHHex)))
-	routerETH, ok := new(big.Int).SetString(strings.TrimPrefix(routerETHHex, "0x"), 16)
-	s.Require().True(ok)
+	routerETH, err := encoding.Hex.DecodeBig(routerETHHex)
+	s.Require().NoError(err)
 	s.Require().Zero(routerETH.Sign(), "router kept native ETH after the sweep")
 
 	s.T().Logf("UniversalRouter Test19NativeETHForTokenSwap Result")
@@ -1510,23 +1509,23 @@ func (s *UniversalRouterSuite) Test20TokenForNativeETHSwap() {
 	s.Require().Zero(new(big.Int).Neg(s.NativeSwapAmount).Cmp(swaps[0].Amount1), "amount1 should equal the token input")
 	s.Require().Positive(swaps[0].Amount0.Sign())
 
-	blockHex := fmt.Sprintf("0x%x", receipt.BlockNumber)
+	blockHex := encoding.Hex.EncodeUint64(receipt.BlockNumber)
 	var userAfter *big.Int
 	s.Require().Eventually(func() bool {
 		userAfter, err = s.erc20.BalanceOf(s.T().Context(), bind.NewCallOptions().WithBlock(blockHex), erc20.NewBalanceOfRequest(s.currency0, s.from))
 		return err == nil
 	}, 20*time.Second, s.ReceiptPollInterval, "balances not readable at the receipt block")
-	userBefore, err := s.erc20.BalanceOf(s.T().Context(), bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber-1)), erc20.NewBalanceOfRequest(s.currency0, s.from))
+	userBefore, err := s.erc20.BalanceOf(s.T().Context(), bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber-1)), erc20.NewBalanceOfRequest(s.currency0, s.from))
 	s.Require().NoError(err)
 	s.Require().Zero(s.NativeSwapAmount.Cmp(new(big.Int).Sub(userBefore, userAfter)), "user token balance didn't drop by exactly the input")
 
 	var routerETHHex, routerETHBeforeHex string
 	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBalance("balance", s.router.String(), blockHex, &routerETHHex)))
-	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBalance("balance", s.router.String(), fmt.Sprintf("0x%x", receipt.BlockNumber-1), &routerETHBeforeHex)))
-	routerETH, ok := new(big.Int).SetString(strings.TrimPrefix(routerETHHex, "0x"), 16)
-	s.Require().True(ok)
-	routerETHBefore, ok := new(big.Int).SetString(strings.TrimPrefix(routerETHBeforeHex, "0x"), 16)
-	s.Require().True(ok)
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBalance("balance", s.router.String(), encoding.Hex.EncodeUint64(receipt.BlockNumber-1), &routerETHBeforeHex)))
+	routerETH, err := encoding.Hex.DecodeBig(routerETHHex)
+	s.Require().NoError(err)
+	routerETHBefore, err := encoding.Hex.DecodeBig(routerETHBeforeHex)
+	s.Require().NoError(err)
 	s.Require().Zero(routerETHBefore.Cmp(routerETH), "TAKE_ALL to the user moved native ETH through the router")
 
 	s.T().Logf("UniversalRouter Test20TokenForNativeETHSwap Result")
@@ -1573,8 +1572,8 @@ func (s *UniversalRouterSuite) Test21V3SwapExactIn() {
 	s.Require().Zero(s.SwapAmountIn.Cmp(swaps[0].Amount0), "pool should receive exactly amountIn of currency0")
 	s.Require().Negative(swaps[0].Amount1.Sign())
 
-	atBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
-	beforeAt := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber-1))
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
+	beforeAt := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber - 1))
 	tokens := []*types.Address{s.currency0, s.currency1}
 	var after *erc20.AddressBalances
 	s.Require().Eventually(func() bool {
@@ -1631,8 +1630,8 @@ func (s *UniversalRouterSuite) Test22V3SwapExactInMultiHop() {
 	s.Require().True(swaps[1].Recipient.Equal(s.from))
 	s.Require().Negative(swaps[1].Amount0.Sign())
 
-	atBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
-	beforeAt := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber-1))
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
+	beforeAt := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber - 1))
 	tokens := []*types.Address{s.currency0, s.currency1}
 	var after *erc20.AddressBalances
 	s.Require().Eventually(func() bool {
@@ -1691,8 +1690,8 @@ func (s *UniversalRouterSuite) Test23V3SwapExactOut() {
 	s.Require().Positive(swaps[0].Amount0.Sign())
 	s.Require().LessOrEqual(swaps[0].Amount0.Cmp(s.SwapAmountIn), 0, "paid more than amountInMaximum")
 
-	atBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
-	beforeAt := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber-1))
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
+	beforeAt := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber - 1))
 	tokens := []*types.Address{s.currency0, s.currency1}
 	var after *erc20.AddressBalances
 	s.Require().Eventually(func() bool {
@@ -1789,8 +1788,8 @@ func (s *UniversalRouterSuite) Test26V2SwapExactIn() {
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "execute transaction reverted")
 
-	beforeAt := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber-1))
-	atBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
+	beforeAt := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber - 1))
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
 	var reserves *v2.Reserves
 	s.Require().Eventually(func() bool {
 		reserves, err = v2.NewPair(s.client).GetReserves(s.T().Context(), beforeAt, v2.NewGetReservesRequest(s.v2Pair))
@@ -1851,8 +1850,8 @@ func (s *UniversalRouterSuite) Test27V2SwapExactOut() {
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "execute transaction reverted")
 
-	beforeAt := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber-1))
-	atBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
+	beforeAt := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber - 1))
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
 	var reserves *v2.Reserves
 	s.Require().Eventually(func() bool {
 		reserves, err = v2.NewPair(s.client).GetReserves(s.T().Context(), beforeAt, v2.NewGetReservesRequest(s.v2Pair))
@@ -2106,7 +2105,7 @@ func (s *UniversalRouterSuite) Test32Permit2ApproveThenSwapBackToBack() {
 
 	allowance, err := s.permit2.Allowance(
 		s.T().Context(),
-		bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", resetReceipt.BlockNumber)),
+		bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(resetReceipt.BlockNumber)),
 		permit2.NewAllowanceRequest(s.permit2Contract, s.from, s.currency0, s.router),
 	)
 	s.Require().NoError(err)
@@ -2149,7 +2148,7 @@ func (s *UniversalRouterSuite) Test32Permit2ApproveThenSwapBackToBack() {
 	var nonceHex string
 	e := rpc.ETHGetTransactionCount("nonce", s.from.String(), rpc.BlockTagPending, &nonceHex)
 	s.Require().NoError(s.client.Call(s.T().Context(), e))
-	nonce, err := strconv.ParseUint(strings.TrimPrefix(nonceHex, "0x"), 16, 64)
+	nonce, err := encoding.Hex.DecodeUint64(nonceHex)
 	s.Require().NoError(err)
 
 	approveBuilder := tx.NewDynamicFeeBuilder()
@@ -2200,7 +2199,7 @@ func (s *UniversalRouterSuite) Test32Permit2ApproveThenSwapBackToBack() {
 
 	allowanceAfter, err := s.permit2.Allowance(
 		s.T().Context(),
-		bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", swapReceipt.BlockNumber)),
+		bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(swapReceipt.BlockNumber)),
 		permit2.NewAllowanceRequest(s.permit2Contract, s.from, s.currency0, s.router),
 	)
 	s.Require().NoError(err)
@@ -2210,12 +2209,12 @@ func (s *UniversalRouterSuite) Test32Permit2ApproveThenSwapBackToBack() {
 
 	approvePriceHex, ok := approveReceipt.Raw["effectiveGasPrice"].(string)
 	s.Require().True(ok)
-	approvePrice, ok := new(big.Int).SetString(strings.TrimPrefix(approvePriceHex, "0x"), 16)
-	s.Require().True(ok)
+	approvePrice, err := encoding.Hex.DecodeBig(approvePriceHex)
+	s.Require().NoError(err)
 	swapPriceHex, ok := swapReceipt.Raw["effectiveGasPrice"].(string)
 	s.Require().True(ok)
-	swapPrice, ok := new(big.Int).SetString(strings.TrimPrefix(swapPriceHex, "0x"), 16)
-	s.Require().True(ok)
+	swapPrice, err := encoding.Hex.DecodeBig(swapPriceHex)
+	s.Require().NoError(err)
 	approveFee := new(big.Int).Mul(new(big.Int).SetUint64(approveReceipt.GasUsed), approvePrice)
 	swapFee := new(big.Int).Mul(new(big.Int).SetUint64(swapReceipt.GasUsed), swapPrice)
 
@@ -2289,7 +2288,7 @@ func (s *UniversalRouterSuite) Test33SimulateApproveAndPermitSwapThenSend() {
 
 	var nonceHex string
 	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetTransactionCount("nonce", s.from.String(), rpc.BlockTagPending, &nonceHex)))
-	nonce, err := strconv.ParseUint(strings.TrimPrefix(nonceHex, "0x"), 16, 64)
+	nonce, err := encoding.Hex.DecodeUint64(nonceHex)
 	s.Require().NoError(err)
 
 	approveBuilder := tx.NewDynamicFeeBuilder()
@@ -2332,7 +2331,7 @@ func (s *UniversalRouterSuite) Test33SimulateApproveAndPermitSwapThenSend() {
 
 	allowanceAfter, err := s.permit2.Allowance(
 		s.T().Context(),
-		bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", executeReceipt.BlockNumber)),
+		bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(executeReceipt.BlockNumber)),
 		permit2.NewAllowanceRequest(s.permit2Contract, s.from, s.currency0, s.router),
 	)
 	s.Require().NoError(err)
@@ -2523,7 +2522,7 @@ func (s *UniversalRouterSuite) Test35FeePayerSwapViaCalibur() {
 	s.Require().Zero(new(big.Int).Neg(s.SwapAmountIn).Cmp(swaps[0].Amount0))
 	s.Require().Positive(swaps[0].Amount1.Sign())
 
-	atBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
 	inBalance, err := s.erc20.BalanceOf(s.T().Context(), atBlock, erc20.NewBalanceOfRequest(s.currency0, authority))
 	s.Require().NoError(err)
 	s.Require().Zero(inBalance.Sign())
@@ -2535,9 +2534,9 @@ func (s *UniversalRouterSuite) Test35FeePayerSwapViaCalibur() {
 	s.Require().Zero(allowance.Amount.Sign())
 
 	var nativeHex, nonceHex string
-	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBalance("native", authority.String(), fmt.Sprintf("0x%x", receipt.BlockNumber), &nativeHex)))
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBalance("native", authority.String(), encoding.Hex.EncodeUint64(receipt.BlockNumber), &nativeHex)))
 	s.Require().Equal("0x0", nativeHex, "the account must not pay anything")
-	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetTransactionCount("nonce", authority.String(), fmt.Sprintf("0x%x", receipt.BlockNumber), &nonceHex)))
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetTransactionCount("nonce", authority.String(), encoding.Hex.EncodeUint64(receipt.BlockNumber), &nonceHex)))
 	s.Require().Equal("0x1", nonceHex)
 	seq, err := s.calibur.GetSeq(s.T().Context(), atBlock, calibur.NewGetSeqRequest(authority, big.NewInt(0)))
 	s.Require().NoError(err)
@@ -2607,8 +2606,8 @@ func (s *UniversalRouterSuite) Test36FeePayerV4ExactInWithApprovals() {
 	s.Require().True(approvals[0].Owner.Equal(s.account))
 	s.Require().True(approvals[0].Spender.Equal(s.permit2Contract))
 
-	beforeAt := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber-1))
-	atBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
+	beforeAt := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber - 1))
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
 	tokens := []*types.Address{s.currency0, s.currency1}
 	var after *erc20.AddressBalances
 	s.Require().Eventually(func() bool {
@@ -2621,14 +2620,14 @@ func (s *UniversalRouterSuite) Test36FeePayerV4ExactInWithApprovals() {
 	s.Require().Zero(new(big.Int).Add(before.Tokens[1].Amount, swaps[0].Amount1).Cmp(after.Tokens[1].Amount))
 
 	var nativeBeforeHex, nativeAfterHex string
-	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBalance("native", s.account.String(), fmt.Sprintf("0x%x", receipt.BlockNumber-1), &nativeBeforeHex)))
-	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBalance("native", s.account.String(), fmt.Sprintf("0x%x", receipt.BlockNumber), &nativeAfterHex)))
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBalance("native", s.account.String(), encoding.Hex.EncodeUint64(receipt.BlockNumber-1), &nativeBeforeHex)))
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBalance("native", s.account.String(), encoding.Hex.EncodeUint64(receipt.BlockNumber), &nativeAfterHex)))
 	s.Require().Equal(nativeBeforeHex, nativeAfterHex, "the account must not pay for gas")
 	seqAfter, err := s.calibur.GetSeq(s.T().Context(), atBlock, calibur.NewGetSeqRequest(s.account, big.NewInt(0)))
 	s.Require().NoError(err)
 	s.Require().Zero(new(big.Int).Add(seq, big.NewInt(1)).Cmp(seqAfter))
-	price, ok := new(big.Int).SetString(strings.TrimPrefix(receipt.Raw["effectiveGasPrice"].(string), "0x"), 16)
-	s.Require().True(ok)
+	price, err := encoding.Hex.DecodeBig(receipt.Raw["effectiveGasPrice"].(string))
+	s.Require().NoError(err)
 
 	s.T().Logf("UniversalRouter Test36FeePayerV4ExactInWithApprovals Result")
 	s.T().Logf("\tfee payer %s, account %s (delegated to Calibur %s)", s.from, s.account, s.caliburContract)
@@ -2708,7 +2707,7 @@ func (s *UniversalRouterSuite) Test37FeePayerV4ExactOutWithPermit2Signature() {
 	s.Require().Negative(swaps[0].Amount1.Sign())
 	s.Require().LessOrEqual(new(big.Int).Neg(swaps[0].Amount1).Cmp(s.SwapAmountIn), 0)
 
-	atBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
 	var allowanceAfter *permit2.PackedAllowance
 	s.Require().Eventually(func() bool {
 		allowanceAfter, err = s.permit2.Allowance(s.T().Context(), atBlock, permit2.NewAllowanceRequest(s.permit2Contract, s.account, s.currency1, s.router))
@@ -2718,8 +2717,8 @@ func (s *UniversalRouterSuite) Test37FeePayerV4ExactOutWithPermit2Signature() {
 	s.Require().Zero(new(big.Int).Add(allowance.Nonce, big.NewInt(1)).Cmp(allowanceAfter.Nonce))
 
 	var nativeBeforeHex, nativeAfterHex string
-	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBalance("native", s.account.String(), fmt.Sprintf("0x%x", receipt.BlockNumber-1), &nativeBeforeHex)))
-	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBalance("native", s.account.String(), fmt.Sprintf("0x%x", receipt.BlockNumber), &nativeAfterHex)))
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBalance("native", s.account.String(), encoding.Hex.EncodeUint64(receipt.BlockNumber-1), &nativeBeforeHex)))
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBalance("native", s.account.String(), encoding.Hex.EncodeUint64(receipt.BlockNumber), &nativeAfterHex)))
 	s.Require().Equal(nativeBeforeHex, nativeAfterHex, "the account must not pay for gas")
 
 	s.T().Logf("UniversalRouter Test37FeePayerV4ExactOutWithPermit2Signature Result")
@@ -2782,8 +2781,8 @@ func (s *UniversalRouterSuite) Test38FeePayerNativeETHForToken() {
 	s.Require().Zero(new(big.Int).Neg(s.NativeSwapAmount).Cmp(swaps[0].Amount0))
 	s.Require().Positive(swaps[0].Amount1.Sign())
 
-	beforeAt := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber-1))
-	atBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
+	beforeAt := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber - 1))
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
 	var tokenAfter *big.Int
 	s.Require().Eventually(func() bool {
 		tokenAfter, err = s.erc20.BalanceOf(s.T().Context(), atBlock, erc20.NewBalanceOfRequest(s.currency0, s.account))
@@ -2794,12 +2793,12 @@ func (s *UniversalRouterSuite) Test38FeePayerNativeETHForToken() {
 	s.Require().Zero(new(big.Int).Add(tokenBefore, swaps[0].Amount1).Cmp(tokenAfter))
 
 	var nativeBeforeHex, nativeAfterHex string
-	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBalance("native", s.account.String(), fmt.Sprintf("0x%x", receipt.BlockNumber-1), &nativeBeforeHex)))
-	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBalance("native", s.account.String(), fmt.Sprintf("0x%x", receipt.BlockNumber), &nativeAfterHex)))
-	nativeBefore, ok := new(big.Int).SetString(strings.TrimPrefix(nativeBeforeHex, "0x"), 16)
-	s.Require().True(ok)
-	nativeAfter, ok := new(big.Int).SetString(strings.TrimPrefix(nativeAfterHex, "0x"), 16)
-	s.Require().True(ok)
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBalance("native", s.account.String(), encoding.Hex.EncodeUint64(receipt.BlockNumber-1), &nativeBeforeHex)))
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBalance("native", s.account.String(), encoding.Hex.EncodeUint64(receipt.BlockNumber), &nativeAfterHex)))
+	nativeBefore, err := encoding.Hex.DecodeBig(nativeBeforeHex)
+	s.Require().NoError(err)
+	nativeAfter, err := encoding.Hex.DecodeBig(nativeAfterHex)
+	s.Require().NoError(err)
 	s.Require().Zero(new(big.Int).Add(nativeBefore, new(big.Int).Sub(sent, s.NativeSwapAmount)).Cmp(nativeAfter), "the swept refund must land on the account")
 
 	s.T().Logf("UniversalRouter Test38FeePayerNativeETHForToken Result")
@@ -2864,18 +2863,18 @@ func (s *UniversalRouterSuite) Test39FeePayerTokenForNativeETH() {
 
 	var nativeBeforeHex, nativeAfterHex string
 	s.Require().Eventually(func() bool {
-		return s.client.Call(s.T().Context(), rpc.ETHGetBalance("native", s.account.String(), fmt.Sprintf("0x%x", receipt.BlockNumber), &nativeAfterHex)) == nil
+		return s.client.Call(s.T().Context(), rpc.ETHGetBalance("native", s.account.String(), encoding.Hex.EncodeUint64(receipt.BlockNumber), &nativeAfterHex)) == nil
 	}, 20*time.Second, s.ReceiptPollInterval, "account balance not readable at the receipt block")
-	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBalance("native", s.account.String(), fmt.Sprintf("0x%x", receipt.BlockNumber-1), &nativeBeforeHex)))
-	nativeBefore, ok := new(big.Int).SetString(strings.TrimPrefix(nativeBeforeHex, "0x"), 16)
-	s.Require().True(ok)
-	nativeAfter, ok := new(big.Int).SetString(strings.TrimPrefix(nativeAfterHex, "0x"), 16)
-	s.Require().True(ok)
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBalance("native", s.account.String(), encoding.Hex.EncodeUint64(receipt.BlockNumber-1), &nativeBeforeHex)))
+	nativeBefore, err := encoding.Hex.DecodeBig(nativeBeforeHex)
+	s.Require().NoError(err)
+	nativeAfter, err := encoding.Hex.DecodeBig(nativeAfterHex)
+	s.Require().NoError(err)
 	s.Require().Zero(new(big.Int).Add(nativeBefore, swaps[0].Amount0).Cmp(nativeAfter), "TAKE_ALL must pay the ETH output to the account")
 
-	tokenAfter, err := s.erc20.BalanceOf(s.T().Context(), bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber)), erc20.NewBalanceOfRequest(s.currency0, s.account))
+	tokenAfter, err := s.erc20.BalanceOf(s.T().Context(), bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber)), erc20.NewBalanceOfRequest(s.currency0, s.account))
 	s.Require().NoError(err)
-	tokenBefore, err := s.erc20.BalanceOf(s.T().Context(), bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber-1)), erc20.NewBalanceOfRequest(s.currency0, s.account))
+	tokenBefore, err := s.erc20.BalanceOf(s.T().Context(), bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber-1)), erc20.NewBalanceOfRequest(s.currency0, s.account))
 	s.Require().NoError(err)
 	s.Require().Zero(new(big.Int).Sub(tokenBefore, s.NativeSwapAmount).Cmp(tokenAfter))
 
@@ -2892,8 +2891,8 @@ func (s *UniversalRouterSuite) Test39FeePayerTokenForNativeETH() {
 func (s *UniversalRouterSuite) Test40FeePayerSweepsNativeBackToFeePayer() {
 	var nativeHex string
 	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBalance("native", s.account.String(), rpc.BlockTagLatest, &nativeHex)))
-	native, ok := new(big.Int).SetString(strings.TrimPrefix(nativeHex, "0x"), 16)
-	s.Require().True(ok)
+	native, err := encoding.Hex.DecodeBig(nativeHex)
+	s.Require().NoError(err)
 	if native.Sign() == 0 {
 		s.T().Skip("account holds no native ETH to return")
 	}
@@ -2925,19 +2924,19 @@ func (s *UniversalRouterSuite) Test40FeePayerSweepsNativeBackToFeePayer() {
 
 	var leftHex string
 	s.Require().Eventually(func() bool {
-		return s.client.Call(s.T().Context(), rpc.ETHGetBalance("native", s.account.String(), fmt.Sprintf("0x%x", receipt.BlockNumber), &leftHex)) == nil
+		return s.client.Call(s.T().Context(), rpc.ETHGetBalance("native", s.account.String(), encoding.Hex.EncodeUint64(receipt.BlockNumber), &leftHex)) == nil
 	}, 20*time.Second, s.ReceiptPollInterval, "account balance not readable at the receipt block")
 	s.Require().Equal("0x0", leftHex)
 
 	var payerBeforeHex, payerAfterHex string
-	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBalance("payer", s.from.String(), fmt.Sprintf("0x%x", receipt.BlockNumber-1), &payerBeforeHex)))
-	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBalance("payer", s.from.String(), fmt.Sprintf("0x%x", receipt.BlockNumber), &payerAfterHex)))
-	payerBefore, ok := new(big.Int).SetString(strings.TrimPrefix(payerBeforeHex, "0x"), 16)
-	s.Require().True(ok)
-	payerAfter, ok := new(big.Int).SetString(strings.TrimPrefix(payerAfterHex, "0x"), 16)
-	s.Require().True(ok)
-	price, ok := new(big.Int).SetString(strings.TrimPrefix(receipt.Raw["effectiveGasPrice"].(string), "0x"), 16)
-	s.Require().True(ok)
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBalance("payer", s.from.String(), encoding.Hex.EncodeUint64(receipt.BlockNumber-1), &payerBeforeHex)))
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBalance("payer", s.from.String(), encoding.Hex.EncodeUint64(receipt.BlockNumber), &payerAfterHex)))
+	payerBefore, err := encoding.Hex.DecodeBig(payerBeforeHex)
+	s.Require().NoError(err)
+	payerAfter, err := encoding.Hex.DecodeBig(payerAfterHex)
+	s.Require().NoError(err)
+	price, err := encoding.Hex.DecodeBig(receipt.Raw["effectiveGasPrice"].(string))
+	s.Require().NoError(err)
 	gasFee := new(big.Int).Mul(price, new(big.Int).SetUint64(receipt.GasUsed))
 
 	s.T().Logf("UniversalRouter Test40FeePayerSweepsNativeBackToFeePayer Result")
@@ -3003,13 +3002,13 @@ func (s *UniversalRouterSuite) Test41FeePayerV3ExactIn() {
 	s.Require().Negative(swaps[0].Amount1.Sign())
 
 	tokens := []*types.Address{s.currency0, s.currency1}
-	atBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
 	var after *erc20.AddressBalances
 	s.Require().Eventually(func() bool {
 		after, err = s.erc20.AddressBalances(s.T().Context(), atBlock, erc20.NewAddressBalancesRequest(s.multicall, s.account, tokens, false))
 		return err == nil
 	}, 20*time.Second, s.ReceiptPollInterval, "account balances not readable at the receipt block")
-	before, err := s.erc20.AddressBalances(s.T().Context(), bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber-1)), erc20.NewAddressBalancesRequest(s.multicall, s.account, tokens, false))
+	before, err := s.erc20.AddressBalances(s.T().Context(), bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber-1)), erc20.NewAddressBalancesRequest(s.multicall, s.account, tokens, false))
 	s.Require().NoError(err)
 	s.Require().Zero(new(big.Int).Sub(before.Tokens[0].Amount, swaps[0].Amount0).Cmp(after.Tokens[0].Amount))
 	s.Require().Zero(new(big.Int).Sub(before.Tokens[1].Amount, swaps[0].Amount1).Cmp(after.Tokens[1].Amount))
@@ -3075,13 +3074,13 @@ func (s *UniversalRouterSuite) Test42FeePayerV2ExactIn() {
 	s.Require().Positive(swaps[0].Amount1Out.Sign())
 
 	tokens := []*types.Address{s.currency0, s.currency1}
-	atBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
 	var after *erc20.AddressBalances
 	s.Require().Eventually(func() bool {
 		after, err = s.erc20.AddressBalances(s.T().Context(), atBlock, erc20.NewAddressBalancesRequest(s.multicall, s.account, tokens, false))
 		return err == nil
 	}, 20*time.Second, s.ReceiptPollInterval, "account balances not readable at the receipt block")
-	before, err := s.erc20.AddressBalances(s.T().Context(), bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber-1)), erc20.NewAddressBalancesRequest(s.multicall, s.account, tokens, false))
+	before, err := s.erc20.AddressBalances(s.T().Context(), bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber-1)), erc20.NewAddressBalancesRequest(s.multicall, s.account, tokens, false))
 	s.Require().NoError(err)
 	s.Require().Zero(new(big.Int).Sub(before.Tokens[0].Amount, s.SwapAmountIn).Cmp(after.Tokens[0].Amount))
 	s.Require().Zero(new(big.Int).Add(before.Tokens[1].Amount, swaps[0].Amount1Out).Cmp(after.Tokens[1].Amount))

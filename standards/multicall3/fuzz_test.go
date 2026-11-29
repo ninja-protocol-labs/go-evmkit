@@ -2,7 +2,6 @@ package multicall3
 
 import (
 	"context"
-	"encoding/hex"
 	"fmt"
 	"math/big"
 	"testing"
@@ -22,7 +21,7 @@ import (
 // go test -run '^$' -fuzz '^FuzzDecodeResults$' -fuzztime=10s ./standards/multicall3
 func FuzzDecodeResults(f *testing.F) {
 	for _, s := range []string{resultsTwo, resultsEmpty} {
-		b, err := hex.DecodeString(s)
+		b, err := encoding.Hex.Decode(s)
 		require.NoError(f, err)
 		f.Add(b)
 	}
@@ -106,7 +105,7 @@ func FuzzEncodeAggregate3ValueRoundTrip(f *testing.F) {
 // go test -run '^$' -fuzz '^FuzzDecodersDoNotPanic$' -fuzztime=10s ./standards/multicall3
 func FuzzDecodersDoNotPanic(f *testing.F) {
 	for _, s := range []string{retAggregate, retBlockAndAggregate, retUint256, retBytes32, retAddress, resultsTwo, resultsEmpty} {
-		b, err := hex.DecodeString(s)
+		b, err := encoding.Hex.Decode(s)
 		require.NoError(f, err)
 		f.Add(b)
 	}
@@ -288,7 +287,7 @@ func FuzzAggregate3ValueThroughClient(f *testing.F) {
 // go test -run '^$' -fuzz '^FuzzReadsSurviveArbitraryResult$' -fuzztime=10s ./standards/multicall3
 func FuzzReadsSurviveArbitraryResult(f *testing.F) {
 	for _, s := range []string{retAggregate, retBlockAndAggregate, retUint256, resultsTwo} {
-		b, err := hex.DecodeString(s)
+		b, err := encoding.Hex.Decode(s)
 		require.NoError(f, err)
 		f.Add(b)
 	}
