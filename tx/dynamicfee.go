@@ -220,9 +220,7 @@ func (c *DynamicFeeTxConfig) WithGasLimit(gasLimit uint64) *DynamicFeeTxConfig {
 	return c
 }
 
-// WithGasLimitBuffer scales a GasLimit fetched via eth_estimateGas by
-// percent/100 (e.g. 120 for 1.2x). It has no effect on a GasLimit set via
-// WithGasLimit. The default, 0, applies no buffer.
+// WithGasLimitBuffer scales an estimated GasLimit by percent/100 (0 = no buffer), capped at MaxTxGas; WithGasLimit is not scaled.
 func (c *DynamicFeeTxConfig) WithGasLimitBuffer(percent uint64) *DynamicFeeTxConfig {
 	c.gasLimitBufferPct = percent
 	return c
@@ -353,7 +351,7 @@ func (c *DynamicFeeTxConfig) Pack(ctx context.Context, client rpc.Client) (core.
 		if err != nil {
 			return nil, fmt.Errorf("tx: gasLimit: %w", err)
 		}
-		v := bufferUint64(n, c.gasLimitBufferPct)
+		v := bufferGasLimit(n, c.gasLimitBufferPct)
 		gasLimit = &v
 	}
 

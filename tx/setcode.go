@@ -214,7 +214,7 @@ func (c *SetCodeTxConfig) WithGasLimit(gasLimit uint64) *SetCodeTxConfig {
 	return c
 }
 
-// WithGasLimitBuffer scales an estimated GasLimit by percent/100 (0 = no buffer).
+// WithGasLimitBuffer scales an estimated GasLimit by percent/100 (0 = no buffer), capped at MaxTxGas.
 func (c *SetCodeTxConfig) WithGasLimitBuffer(percent uint64) *SetCodeTxConfig {
 	c.gasLimitBufferPct = percent
 	return c
@@ -403,7 +403,7 @@ func (c *SetCodeTxConfig) Pack(ctx context.Context, client rpc.Client) (core.Tra
 		if err != nil {
 			return nil, fmt.Errorf("tx: gasLimit: %w", err)
 		}
-		v := bufferUint64(n, c.gasLimitBufferPct)
+		v := bufferGasLimit(n, c.gasLimitBufferPct)
 		gasLimit = &v
 	}
 
