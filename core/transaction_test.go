@@ -9,6 +9,7 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/rlp"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
+	"github.com/ninja-protocol-labs/go-lib-cryptography/secp256k1"
 	"github.com/stretchr/testify/require"
 )
 
@@ -3133,9 +3134,8 @@ func setTransactionSignature(tx Transaction, sig *types.Signature) {
 
 func secp256k1Order(t *testing.T) *big.Int {
 	t.Helper()
-	n, ok := new(big.Int).SetString("fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141", 16)
-	require.True(t, ok)
-	return n
+	order := secp256k1.Order()
+	return new(big.Int).SetBytes(order[:])
 }
 
 func highSSignature(t *testing.T, rs string, recID byte) *types.Signature {
