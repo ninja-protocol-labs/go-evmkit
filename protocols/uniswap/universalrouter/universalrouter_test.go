@@ -104,8 +104,12 @@ type UniversalRouterSuite struct {
 
 	currency0 *types.Address
 	currency1 *types.Address
+	currency2 *types.Address
 	key       *v4.PoolKey
+	key2      *v4.PoolKey
 	nativeKey *v4.PoolKey
+	v3Pool2   *types.Address
+	v2Pair2   *types.Address
 
 	mu          *sync.Mutex
 	totalFee    *big.Int
@@ -257,12 +261,12 @@ func (s *UniversalRouterSuite) SetupSuite() {
 	s.Require().NoError(err)
 	s.T().Logf("SetupSuite: account %s Calibur domain %q %q chainId %s salt %s (read from storage, which survives re-delegation)", s.account, s.accountDomain.Name, s.accountDomain.Version, s.accountDomain.ChainID, s.accountDomain.Salt)
 
-	names := [2]string{"evmkit universal router test token A", "evmkit universal router test token B"}
-	symbols := [2]string{"EVURA", "EVURB"}
-	tokens := [2]*types.Address{}
+	names := [3]string{"evmkit universal router test token A", "evmkit universal router test token B", "evmkit universal router test token C"}
+	symbols := [3]string{"EVURA", "EVURB", "EVURC"}
+	tokens := [3]*types.Address{}
 	tokenMintFn := abi.NewFunction("mint", abi.NewTypes(abi.Address, abi.Uint256), nil)
 
-	for i := range 2 {
+	for i := range 3 {
 		var salt [32]byte
 		copy(salt[:], core.Keccak256(fmt.Appendf(nil, "%s-%d", runtime, i)).Bytes())
 
@@ -350,59 +354,66 @@ func (s *UniversalRouterSuite) SetupSuite() {
 	if s.currency0.Big().Cmp(s.currency1.Big()) > 0 {
 		s.currency0, s.currency1 = s.currency1, s.currency0
 	}
-	s.T().Logf("SetupSuite: sorted currency0=%s currency1=%s", s.currency0, s.currency1)
+	s.currency2 = tokens[2]
+	s.T().Logf("SetupSuite: sorted currency0=%s currency1=%s, multi-hop currency2=%s", s.currency0, s.currency1, s.currency2)
 
 	s.key = v4.NewPoolKey(s.currency0, s.currency1, big.NewInt(3000), big.NewInt(60), types.ZeroAddress())
+	key2Currency0, key2Currency1 := s.currency0, s.currency2
+	if key2Currency0.Big().Cmp(key2Currency1.Big()) > 0 {
+		key2Currency0, key2Currency1 = key2Currency1, key2Currency0
+	}
+	s.key2 = v4.NewPoolKey(key2Currency0, key2Currency1, big.NewInt(3000), big.NewInt(60), types.ZeroAddress())
 	sqrtPriceX96 := new(big.Int).Lsh(big.NewInt(1), 96)
-
-	initBuilder := tx.NewDynamicFeeBuilder()
-	initBuilder.LimitBuffer(s.LimitBuffer)
-	initTx, initHash, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, initBuilder), NewExecuteRequest(s.router, NewPlanner().Append(NewV4InitializePoolInput(s.key, sqrtPriceX96)), big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
-	s.Require().NoError(err)
-	s.mu.Lock()
-	s.totalFee.Add(s.totalFee, initTx.MaxFee())
-	s.mu.Unlock()
-
-	initReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, initHash, s.ReceiptPollInterval, s.ReceiptTimeout)
-	s.Require().NoError(err)
-	s.Require().True(initReceipt.Status, "V4_INITIALIZE_POOL transaction reverted")
-
-	inits, err := v4.ExtractInitialize(initReceipt.Logs)
-	s.Require().NoError(err)
-	s.Require().Len(inits, 1)
-	s.Require().True(inits[0].Contract.Equal(s.poolManagerContract))
-	s.Require().True(inits[0].Currency0.Equal(s.currency0))
-	s.Require().True(inits[0].Currency1.Equal(s.currency1))
-	s.Require().Zero(sqrtPriceX96.Cmp(inits[0].SqrtPriceX96))
-	s.T().Logf("SetupSuite: initialized pool via UniversalRouter V4_INITIALIZE_POOL (tx %s, block %d)", initHash, initReceipt.BlockNumber)
-
 	modifyLiquidityTestFn := abi.NewFunction("modifyLiquidity", abi.NewTypes(poolKeyTuple, abi.Tuple(abi.Int24, abi.Int24, abi.Int256, abi.Bytes32), abi.Bytes, abi.Bool, abi.Bool), abi.NewTypes(abi.Bytes32))
-
 	var liquiditySalt [32]byte
-	calldata, err := modifyLiquidityTestFn.EncodeCall(
-		[]any{s.key.Currency0, s.key.Currency1, s.key.Fee, s.key.TickSpacing, s.key.Hooks},
-		[]any{big.NewInt(-600), big.NewInt(600), s.LiquidityDelta, liquiditySalt[:]},
-		[]byte{}, false, false,
-	)
-	s.Require().NoError(err)
 
-	var liquidityTx core.Transaction
-	var liquidityHash *types.Hash
-	s.Require().Eventually(func() bool {
-		liquidityBuilder := tx.NewDynamicFeeBuilder()
-		liquidityBuilder.LimitBuffer(s.LimitBuffer)
-		liquidityTx, liquidityHash, err = bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, liquidityBuilder), s.poolModifyLiquidityTest, calldata)
-		return err == nil || liquidityTx != nil
-	}, 20*time.Second, s.ReceiptPollInterval, "pool still not initialized on the estimating node")
-	s.Require().NoError(err)
-	s.mu.Lock()
-	s.totalFee.Add(s.totalFee, liquidityTx.MaxFee())
-	s.mu.Unlock()
+	for _, key := range []*v4.PoolKey{s.key, s.key2} {
+		initBuilder := tx.NewDynamicFeeBuilder()
+		initBuilder.LimitBuffer(s.LimitBuffer)
+		initTx, initHash, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, initBuilder), NewExecuteRequest(s.router, NewPlanner().Append(NewV4InitializePoolInput(key, sqrtPriceX96)), big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+		s.Require().NoError(err)
+		s.mu.Lock()
+		s.totalFee.Add(s.totalFee, initTx.MaxFee())
+		s.mu.Unlock()
 
-	liquidityReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, liquidityHash, s.ReceiptPollInterval, s.ReceiptTimeout)
-	s.Require().NoError(err)
-	s.Require().True(liquidityReceipt.Status, "modifyLiquidity transaction reverted")
-	s.T().Logf("SetupSuite: added liquidity %s in [-600, 600] (tx %s, block %d)", s.LiquidityDelta, liquidityHash, liquidityReceipt.BlockNumber)
+		initReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, initHash, s.ReceiptPollInterval, s.ReceiptTimeout)
+		s.Require().NoError(err)
+		s.Require().True(initReceipt.Status, "V4_INITIALIZE_POOL transaction reverted")
+
+		inits, err := v4.ExtractInitialize(initReceipt.Logs)
+		s.Require().NoError(err)
+		s.Require().Len(inits, 1)
+		s.Require().True(inits[0].Contract.Equal(s.poolManagerContract))
+		s.Require().True(inits[0].Currency0.Equal(key.Currency0))
+		s.Require().True(inits[0].Currency1.Equal(key.Currency1))
+		s.Require().Zero(sqrtPriceX96.Cmp(inits[0].SqrtPriceX96))
+		s.T().Logf("SetupSuite: initialized pool %s/%s via UniversalRouter V4_INITIALIZE_POOL (tx %s, block %d)", key.Currency0, key.Currency1, initHash, initReceipt.BlockNumber)
+
+		calldata, err := modifyLiquidityTestFn.EncodeCall(
+			[]any{key.Currency0, key.Currency1, key.Fee, key.TickSpacing, key.Hooks},
+			[]any{big.NewInt(-600), big.NewInt(600), s.LiquidityDelta, liquiditySalt[:]},
+			[]byte{}, false, false,
+		)
+		s.Require().NoError(err)
+
+		var liquidityTx core.Transaction
+		var liquidityHash *types.Hash
+		s.Require().Eventually(func() bool {
+			liquidityBuilder := tx.NewDynamicFeeBuilder()
+			liquidityBuilder.LimitBuffer(s.LimitBuffer)
+			liquidityTx, liquidityHash, err = bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, liquidityBuilder), s.poolModifyLiquidityTest, calldata)
+			return err == nil || liquidityTx != nil
+		}, 20*time.Second, s.ReceiptPollInterval, "pool still not initialized on the estimating node")
+		s.Require().NoError(err)
+		s.mu.Lock()
+		s.totalFee.Add(s.totalFee, liquidityTx.MaxFee())
+		s.mu.Unlock()
+
+		liquidityReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, liquidityHash, s.ReceiptPollInterval, s.ReceiptTimeout)
+		s.Require().NoError(err)
+		s.Require().True(liquidityReceipt.Status, "modifyLiquidity transaction reverted")
+		s.T().Logf("SetupSuite: added liquidity %s in [-600, 600] to %s/%s (tx %s, block %d)", s.LiquidityDelta, key.Currency0, key.Currency1, liquidityHash, liquidityReceipt.BlockNumber)
+	}
 
 	s.nativeKey = v4.NewPoolKey(types.ZeroAddress(), s.currency0, big.NewInt(3000), big.NewInt(60), types.ZeroAddress())
 
@@ -450,7 +461,7 @@ func (s *UniversalRouterSuite) SetupSuite() {
 		nfpmContract, err := types.NewAddressFromHex(s.NFPMHex)
 		s.Require().NoError(err)
 
-		for _, token := range []*types.Address{s.currency0, s.currency1} {
+		for _, token := range []*types.Address{s.currency0, s.currency1, s.currency2} {
 			approveBuilder := tx.NewDynamicFeeBuilder()
 			approveBuilder.LimitBuffer(s.LimitBuffer)
 			approveTx, approveHash, err := s.erc20.Approve(s.T().Context(), bind.NewTransactOptions(s.signer, approveBuilder), erc20.NewApproveRequest(token, nfpmContract, s.MintValue))
@@ -465,41 +476,49 @@ func (s *UniversalRouterSuite) SetupSuite() {
 		}
 
 		nfpm := v3.NewNFPM(s.client)
-		createBuilder := tx.NewDynamicFeeBuilder()
-		createBuilder.LimitBuffer(s.LimitBuffer)
-		createTx, createHash, err := nfpm.CreateAndInitializePoolIfNecessary(s.T().Context(), bind.NewTransactOptions(s.signer, createBuilder), v3.NewCreateAndInitializePoolIfNecessaryRequest(nfpmContract, s.currency0, s.currency1, big.NewInt(3000), sqrtPriceX96))
-		s.Require().NoError(err)
-		s.mu.Lock()
-		s.totalFee.Add(s.totalFee, createTx.MaxFee())
-		s.mu.Unlock()
+		for i, pair := range [][2]*types.Address{{s.currency0, s.currency1}, {key2Currency0, key2Currency1}} {
+			var pool *types.Address
+			createBuilder := tx.NewDynamicFeeBuilder()
+			createBuilder.LimitBuffer(s.LimitBuffer)
+			createTx, createHash, err := nfpm.CreateAndInitializePoolIfNecessary(s.T().Context(), bind.NewTransactOptions(s.signer, createBuilder), v3.NewCreateAndInitializePoolIfNecessaryRequest(nfpmContract, pair[0], pair[1], big.NewInt(3000), sqrtPriceX96))
+			s.Require().NoError(err)
+			s.mu.Lock()
+			s.totalFee.Add(s.totalFee, createTx.MaxFee())
+			s.mu.Unlock()
 
-		createReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, createHash, s.ReceiptPollInterval, s.ReceiptTimeout)
-		s.Require().NoError(err)
-		s.Require().True(createReceipt.Status, "createAndInitializePoolIfNecessary transaction reverted")
+			createReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, createHash, s.ReceiptPollInterval, s.ReceiptTimeout)
+			s.Require().NoError(err)
+			s.Require().True(createReceipt.Status, "createAndInitializePoolIfNecessary transaction reverted")
 
-		mintParams := v3.NewMintParams(s.currency0, s.currency1, big.NewInt(3000), big.NewInt(-887220), big.NewInt(887220), s.V3LiquidityAmount, s.V3LiquidityAmount, big.NewInt(0), big.NewInt(0), s.from, big.NewInt(time.Now().Add(10*time.Minute).Unix()))
-		var mintTx core.Transaction
-		var mintHash *types.Hash
-		s.Require().Eventually(func() bool {
-			mintBuilder := tx.NewDynamicFeeBuilder()
-			mintBuilder.LimitBuffer(s.LimitBuffer)
-			mintTx, mintHash, err = nfpm.Mint(s.T().Context(), bind.NewTransactOptions(s.signer, mintBuilder), v3.NewNFPMMintRequest(nfpmContract, mintParams, nil))
-			return err == nil || mintTx != nil
-		}, 20*time.Second, s.ReceiptPollInterval, "V3 pool still not initialized on the estimating node")
-		s.Require().NoError(err)
-		s.mu.Lock()
-		s.totalFee.Add(s.totalFee, mintTx.MaxFee())
-		s.mu.Unlock()
+			mintParams := v3.NewMintParams(pair[0], pair[1], big.NewInt(3000), big.NewInt(-887220), big.NewInt(887220), s.V3LiquidityAmount, s.V3LiquidityAmount, big.NewInt(0), big.NewInt(0), s.from, big.NewInt(time.Now().Add(10*time.Minute).Unix()))
+			var mintTx core.Transaction
+			var mintHash *types.Hash
+			s.Require().Eventually(func() bool {
+				mintBuilder := tx.NewDynamicFeeBuilder()
+				mintBuilder.LimitBuffer(s.LimitBuffer)
+				mintTx, mintHash, err = nfpm.Mint(s.T().Context(), bind.NewTransactOptions(s.signer, mintBuilder), v3.NewNFPMMintRequest(nfpmContract, mintParams, nil))
+				return err == nil || mintTx != nil
+			}, 20*time.Second, s.ReceiptPollInterval, "V3 pool still not initialized on the estimating node")
+			s.Require().NoError(err)
+			s.mu.Lock()
+			s.totalFee.Add(s.totalFee, mintTx.MaxFee())
+			s.mu.Unlock()
 
-		mintReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, mintHash, s.ReceiptPollInterval, s.ReceiptTimeout)
-		s.Require().NoError(err)
-		s.Require().True(mintReceipt.Status, "NFPM mint transaction reverted")
+			mintReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, mintHash, s.ReceiptPollInterval, s.ReceiptTimeout)
+			s.Require().NoError(err)
+			s.Require().True(mintReceipt.Status, "NFPM mint transaction reverted")
 
-		s.Require().Eventually(func() bool {
-			s.v3Pool, err = v3.NewFactory(s.client).GetPool(s.T().Context(), nil, v3.NewGetPoolRequest(v3FactoryContract, s.currency0, s.currency1, big.NewInt(3000)))
-			return err == nil && !s.v3Pool.Equal(types.ZeroAddress())
-		}, 20*time.Second, s.ReceiptPollInterval, "V3 pool not visible on the factory")
-		s.T().Logf("SetupSuite: V3 pool %s full-range liquidity %s/%s (tx %s, block %d)", s.v3Pool, s.V3LiquidityAmount, s.V3LiquidityAmount, mintHash, mintReceipt.BlockNumber)
+			s.Require().Eventually(func() bool {
+				pool, err = v3.NewFactory(s.client).GetPool(s.T().Context(), nil, v3.NewGetPoolRequest(v3FactoryContract, pair[0], pair[1], big.NewInt(3000)))
+				return err == nil && !pool.Equal(types.ZeroAddress())
+			}, 20*time.Second, s.ReceiptPollInterval, "V3 pool not visible on the factory")
+			s.T().Logf("SetupSuite: V3 pool %s for %s/%s full-range liquidity %s/%s (tx %s, block %d)", pool, pair[0], pair[1], s.V3LiquidityAmount, s.V3LiquidityAmount, mintHash, mintReceipt.BlockNumber)
+			if i == 0 {
+				s.v3Pool = pool
+			} else {
+				s.v3Pool2 = pool
+			}
+		}
 	}
 
 	if s.V2FactoryHex != "" {
@@ -511,54 +530,61 @@ func (s *UniversalRouterSuite) SetupSuite() {
 		if !strings.Contains(strings.ToLower(routerCodeHex), strings.ToLower(strings.TrimPrefix(v2FactoryContract.String(), "0x"))) {
 			s.T().Logf("SetupSuite: V2 factory %s is not the one UniversalRouter %s is bound to; V2 tests will skip", v2FactoryContract, s.router)
 		} else {
-			createBuilder := tx.NewDynamicFeeBuilder()
-			createBuilder.LimitBuffer(s.LimitBuffer)
-			createTx, createHash, err := v2.NewFactory(s.client).CreatePair(s.T().Context(), bind.NewTransactOptions(s.signer, createBuilder), v2.NewCreatePairRequest(v2FactoryContract, s.currency0, s.currency1))
-			s.Require().NoError(err)
-			s.mu.Lock()
-			s.totalFee.Add(s.totalFee, createTx.MaxFee())
-			s.mu.Unlock()
-
-			createReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, createHash, s.ReceiptPollInterval, s.ReceiptTimeout)
-			s.Require().NoError(err)
-			s.Require().True(createReceipt.Status, "createPair transaction reverted")
-
-			created, err := v2.ExtractPairCreated(createReceipt.Logs)
-			s.Require().NoError(err)
-			s.Require().Len(created, 1)
-			s.v2Pair = created[0].Pair
-
-			for _, token := range []*types.Address{s.currency0, s.currency1} {
-				transferBuilder := tx.NewDynamicFeeBuilder()
-				transferBuilder.LimitBuffer(s.LimitBuffer)
-				transferTx, transferHash, err := s.erc20.Transfer(s.T().Context(), bind.NewTransactOptions(s.signer, transferBuilder), erc20.NewTransferRequest(token, s.v2Pair, s.V2LiquidityAmount))
+			for i, pair := range [][2]*types.Address{{s.currency0, s.currency1}, {s.currency0, s.currency2}} {
+				createBuilder := tx.NewDynamicFeeBuilder()
+				createBuilder.LimitBuffer(s.LimitBuffer)
+				createTx, createHash, err := v2.NewFactory(s.client).CreatePair(s.T().Context(), bind.NewTransactOptions(s.signer, createBuilder), v2.NewCreatePairRequest(v2FactoryContract, pair[0], pair[1]))
 				s.Require().NoError(err)
 				s.mu.Lock()
-				s.totalFee.Add(s.totalFee, transferTx.MaxFee())
+				s.totalFee.Add(s.totalFee, createTx.MaxFee())
 				s.mu.Unlock()
 
-				transferReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, transferHash, s.ReceiptPollInterval, s.ReceiptTimeout)
+				createReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, createHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 				s.Require().NoError(err)
-				s.Require().True(transferReceipt.Status, "transfer to pair reverted")
+				s.Require().True(createReceipt.Status, "createPair transaction reverted")
+
+				created, err := v2.ExtractPairCreated(createReceipt.Logs)
+				s.Require().NoError(err)
+				s.Require().Len(created, 1)
+				pairAddress := created[0].Pair
+
+				for _, token := range pair {
+					transferBuilder := tx.NewDynamicFeeBuilder()
+					transferBuilder.LimitBuffer(s.LimitBuffer)
+					transferTx, transferHash, err := s.erc20.Transfer(s.T().Context(), bind.NewTransactOptions(s.signer, transferBuilder), erc20.NewTransferRequest(token, pairAddress, s.V2LiquidityAmount))
+					s.Require().NoError(err)
+					s.mu.Lock()
+					s.totalFee.Add(s.totalFee, transferTx.MaxFee())
+					s.mu.Unlock()
+
+					transferReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, transferHash, s.ReceiptPollInterval, s.ReceiptTimeout)
+					s.Require().NoError(err)
+					s.Require().True(transferReceipt.Status, "transfer to pair reverted")
+				}
+
+				var mintTx core.Transaction
+				var mintHash *types.Hash
+				s.Require().Eventually(func() bool {
+					mintBuilder := tx.NewDynamicFeeBuilder()
+					mintBuilder.LimitBuffer(s.LimitBuffer)
+					mintTx, mintHash, err = v2.NewPair(s.client).Mint(s.T().Context(), bind.NewTransactOptions(s.signer, mintBuilder), v2.NewMintRequest(pairAddress, s.from))
+					return err == nil || mintTx != nil
+				}, 20*time.Second, s.ReceiptPollInterval, "pair transfers still not visible on the estimating node")
+				s.Require().NoError(err)
+				s.mu.Lock()
+				s.totalFee.Add(s.totalFee, mintTx.MaxFee())
+				s.mu.Unlock()
+
+				mintReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, mintHash, s.ReceiptPollInterval, s.ReceiptTimeout)
+				s.Require().NoError(err)
+				s.Require().True(mintReceipt.Status, "pair mint transaction reverted")
+				s.T().Logf("SetupSuite: V2 pair %s for %s/%s reserves %s/%s (tx %s, block %d)", pairAddress, pair[0], pair[1], s.V2LiquidityAmount, s.V2LiquidityAmount, mintHash, mintReceipt.BlockNumber)
+				if i == 0 {
+					s.v2Pair = pairAddress
+				} else {
+					s.v2Pair2 = pairAddress
+				}
 			}
-
-			var mintTx core.Transaction
-			var mintHash *types.Hash
-			s.Require().Eventually(func() bool {
-				mintBuilder := tx.NewDynamicFeeBuilder()
-				mintBuilder.LimitBuffer(s.LimitBuffer)
-				mintTx, mintHash, err = v2.NewPair(s.client).Mint(s.T().Context(), bind.NewTransactOptions(s.signer, mintBuilder), v2.NewMintRequest(s.v2Pair, s.from))
-				return err == nil || mintTx != nil
-			}, 20*time.Second, s.ReceiptPollInterval, "pair transfers still not visible on the estimating node")
-			s.Require().NoError(err)
-			s.mu.Lock()
-			s.totalFee.Add(s.totalFee, mintTx.MaxFee())
-			s.mu.Unlock()
-
-			mintReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, mintHash, s.ReceiptPollInterval, s.ReceiptTimeout)
-			s.Require().NoError(err)
-			s.Require().True(mintReceipt.Status, "pair mint transaction reverted")
-			s.T().Logf("SetupSuite: V2 pair %s reserves %s/%s (tx %s, block %d)", s.v2Pair, s.V2LiquidityAmount, s.V2LiquidityAmount, mintHash, mintReceipt.BlockNumber)
 		}
 	}
 }
@@ -3272,4 +3298,428 @@ func (s *UniversalRouterSuite) Test44FeePayerMinedRevertLeavesAccountUntouched()
 	s.T().Logf("\ttx %s reverted in block %d: gas %d of %d, fee payer spent %s wei (gasUsed x price %s)", hash, receipt.BlockNumber, receipt.GasUsed, sentTx.Gas(), payerSpent, executionFee)
 	s.T().Logf("\taccount %s unchanged: Calibur seq %s, allowance(Permit2) %s, Permit2 allowance %s, currency0 %s, currency1 %s, native %s", s.account, seqAfter, allowanceAfter, permitAfter.Amount, in0After, out1After, accountNativeAfterHex)
 	s.T().Logf("\treplayed at block %d: %v -> %v", receipt.BlockNumber-1, callErr, mapped)
+}
+
+func (s *UniversalRouterSuite) Test45V4ExactInMultiHopWithSettleAndTakePortion() {
+	allowance, err := s.permit2.Allowance(s.T().Context(), nil, permit2.NewAllowanceRequest(s.permit2Contract, s.from, s.currency1, s.router))
+	s.Require().NoError(err)
+	permitSingle := permit2.NewPermitSingle(permit2.NewPermitDetails(s.currency1, s.PermitAmount, big.NewInt(time.Now().Add(time.Hour).Unix()), allowance.Nonce), s.router, big.NewInt(time.Now().Add(10*time.Minute).Unix()))
+	sig, err := permitSingle.Sign(permit2.NewDomain(s.ChainID, s.permit2Contract), s.signer)
+	s.Require().NoError(err)
+
+	path := []*v4.PathKey{
+		v4.NewPathKey(s.currency0, big.NewInt(3000), big.NewInt(60), types.ZeroAddress(), nil),
+		v4.NewPathKey(s.currency2, big.NewInt(3000), big.NewInt(60), types.ZeroAddress(), nil),
+	}
+	actions := v4.NewPlanner()
+	s.Require().NoError(actions.AppendSwapExactIn(v4.NewExactInputParams(s.currency1, path, []*big.Int{big.NewInt(0), big.NewInt(0)}, s.SwapAmountIn, big.NewInt(1))))
+	s.Require().NoError(actions.AppendSettle(s.currency1, s.SwapAmountIn, true))
+	s.Require().NoError(actions.AppendTakePortion(s.currency2, s.feeRecipient, s.PortionBips))
+	s.Require().NoError(actions.AppendTakeAll(s.currency2, big.NewInt(1)))
+	plan := NewPlanner().
+		Append(NewPermit2PermitInput(permitSingle, sig.LegacyBytes())).
+		Append(NewV4SwapInputFromPlanner(actions))
+
+	builder := tx.NewDynamicFeeBuilder()
+	builder.LimitBuffer(s.LimitBuffer)
+	sentTx, hash, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, builder), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+	s.Require().NoError(err)
+	s.mu.Lock()
+	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
+	s.mu.Unlock()
+	s.T().Logf("Test45V4ExactInMultiHopWithSettleAndTakePortion: sent execute (nonce %d, maxFee %s), tx %s", sentTx.AddressNonce(), sentTx.MaxFee(), hash)
+
+	receipt, err := tx.WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
+	s.Require().NoError(err)
+	s.Require().True(receipt.Status, "execute transaction reverted")
+
+	swaps, err := v4.ExtractSwap(receipt.Logs)
+	s.Require().NoError(err)
+	s.Require().Len(swaps, 2)
+	keyID, err := s.key.PoolID()
+	s.Require().NoError(err)
+	key2ID, err := s.key2.PoolID()
+	s.Require().NoError(err)
+	s.Require().Equal(keyID, swaps[0].Id, "the first hop runs on currency1/currency0")
+	s.Require().Equal(key2ID, swaps[1].Id, "the second hop runs on currency0/currency2")
+	s.Require().Zero(new(big.Int).Neg(s.SwapAmountIn).Cmp(swaps[0].Amount1), "the first hop pays exactly amountIn of currency1")
+	hop0Out := swaps[0].Amount0
+	s.Require().Positive(hop0Out.Sign())
+	hop1In, totalOut := swaps[1].Amount0, swaps[1].Amount1
+	if !s.key2.Currency0.Equal(s.currency0) {
+		hop1In, totalOut = swaps[1].Amount1, swaps[1].Amount0
+	}
+	s.Require().Zero(new(big.Int).Neg(hop0Out).Cmp(hop1In), "the second hop spends exactly the first hop's output")
+	s.Require().Positive(totalOut.Sign())
+
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
+	beforeAt := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber - 1))
+	tokens := []*types.Address{s.currency0, s.currency1, s.currency2}
+	var after *erc20.AddressBalances
+	s.Require().Eventually(func() bool {
+		after, err = s.erc20.AddressBalances(s.T().Context(), atBlock, erc20.NewAddressBalancesRequest(s.multicall, s.from, tokens, false))
+		return err == nil
+	}, 20*time.Second, s.ReceiptPollInterval, "balances not readable at the receipt block")
+	before, err := s.erc20.AddressBalances(s.T().Context(), beforeAt, erc20.NewAddressBalancesRequest(s.multicall, s.from, tokens, false))
+	s.Require().NoError(err)
+	portion := new(big.Int).Div(new(big.Int).Mul(totalOut, s.PortionBips), big.NewInt(10_000))
+	s.Require().Zero(before.Tokens[0].Amount.Cmp(after.Tokens[0].Amount), "intermediate currency0 leaked to the user")
+	s.Require().Zero(new(big.Int).Sub(before.Tokens[1].Amount, s.SwapAmountIn).Cmp(after.Tokens[1].Amount), "SETTLE pulled other than amountIn")
+	s.Require().Zero(new(big.Int).Add(before.Tokens[2].Amount, new(big.Int).Sub(totalOut, portion)).Cmp(after.Tokens[2].Amount), "the user got other than the output minus the portion")
+
+	feeBefore, err := s.erc20.BalanceOf(s.T().Context(), beforeAt, erc20.NewBalanceOfRequest(s.currency2, s.feeRecipient))
+	s.Require().NoError(err)
+	feeAfter, err := s.erc20.BalanceOf(s.T().Context(), atBlock, erc20.NewBalanceOfRequest(s.currency2, s.feeRecipient))
+	s.Require().NoError(err)
+	s.Require().Zero(new(big.Int).Add(feeBefore, portion).Cmp(feeAfter), "TAKE_PORTION paid other than bips of the output")
+	for _, token := range []*types.Address{s.currency0, s.currency1, s.currency2} {
+		routerBalance, err := s.erc20.BalanceOf(s.T().Context(), atBlock, erc20.NewBalanceOfRequest(token, s.router))
+		s.Require().NoError(err)
+		s.Require().Zero(routerBalance.Sign(), "router kept %s", token)
+	}
+
+	s.T().Logf("UniversalRouter Test45V4ExactInMultiHopWithSettleAndTakePortion Result")
+	s.T().Logf("\tcurrency1 %s -> currency0 %s -> currency2 %s; portion %s (%s bips) to %s, user %s", s.SwapAmountIn, hop0Out, totalOut, portion, s.PortionBips, s.feeRecipient, new(big.Int).Sub(totalOut, portion))
+	s.T().Logf("\tTx: %s (block %d, gas %d)", hash, receipt.BlockNumber, receipt.GasUsed)
+}
+
+func (s *UniversalRouterSuite) Test46V4ExactOutMultiHopWithSettleAllAndTake() {
+	allowance, err := s.permit2.Allowance(s.T().Context(), nil, permit2.NewAllowanceRequest(s.permit2Contract, s.from, s.currency1, s.router))
+	s.Require().NoError(err)
+	permitSingle := permit2.NewPermitSingle(permit2.NewPermitDetails(s.currency1, s.PermitAmount, big.NewInt(time.Now().Add(time.Hour).Unix()), allowance.Nonce), s.router, big.NewInt(time.Now().Add(10*time.Minute).Unix()))
+	sig, err := permitSingle.Sign(permit2.NewDomain(s.ChainID, s.permit2Contract), s.signer)
+	s.Require().NoError(err)
+
+	path := []*v4.PathKey{
+		v4.NewPathKey(s.currency1, big.NewInt(3000), big.NewInt(60), types.ZeroAddress(), nil),
+		v4.NewPathKey(s.currency0, big.NewInt(3000), big.NewInt(60), types.ZeroAddress(), nil),
+	}
+	closing := v4.NewPlanner()
+	s.Require().NoError(closing.AppendSwapExactOut(v4.NewExactOutputParams(s.currency2, path, nil, s.SwapAmountOut, s.PermitAmount)))
+	s.Require().NoError(closing.AppendCloseCurrency(s.currency1))
+	s.Require().NoError(closing.AppendCloseCurrency(s.currency2))
+	closeErr := s.universalRouter.CallExecute(s.T().Context(), bind.NewCallOptions().WithFrom(s.from), NewExecuteRequest(s.router, NewPlanner().Append(NewPermit2PermitInput(permitSingle, sig.LegacyBytes())).Append(NewV4SwapInputFromPlanner(closing)), nil, nil))
+	s.Require().ErrorIs(closeErr, v4.ErrUnsupportedAction, "CLOSE_CURRENCY is a PositionManager action; the router's V4_SWAP refuses it")
+
+	actions := v4.NewPlanner()
+	s.Require().NoError(actions.AppendSwapExactOut(v4.NewExactOutputParams(s.currency2, path, nil, s.SwapAmountOut, s.PermitAmount)))
+	s.Require().NoError(actions.AppendSettleAll(s.currency1, s.PermitAmount))
+	s.Require().NoError(actions.AppendTake(s.currency2, s.from, s.SwapAmountOut))
+	plan := NewPlanner().
+		Append(NewPermit2PermitInput(permitSingle, sig.LegacyBytes())).
+		Append(NewV4SwapInputFromPlanner(actions))
+
+	builder := tx.NewDynamicFeeBuilder()
+	builder.LimitBuffer(s.LimitBuffer)
+	sentTx, hash, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, builder), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+	s.Require().NoError(err)
+	s.mu.Lock()
+	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
+	s.mu.Unlock()
+	s.T().Logf("Test46V4ExactOutMultiHopWithSettleAllAndTake: sent execute (nonce %d, maxFee %s), tx %s", sentTx.AddressNonce(), sentTx.MaxFee(), hash)
+
+	receipt, err := tx.WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
+	s.Require().NoError(err)
+	s.Require().True(receipt.Status, "execute transaction reverted")
+
+	swaps, err := v4.ExtractSwap(receipt.Logs)
+	s.Require().NoError(err)
+	s.Require().Len(swaps, 2)
+	keyID, err := s.key.PoolID()
+	s.Require().NoError(err)
+	key2ID, err := s.key2.PoolID()
+	s.Require().NoError(err)
+	s.Require().Equal(key2ID, swaps[0].Id, "exact output runs the last hop (currency0/currency2) first")
+	s.Require().Equal(keyID, swaps[1].Id)
+	out := swaps[0].Amount1
+	if !s.key2.Currency1.Equal(s.currency2) {
+		out = swaps[0].Amount0
+	}
+	s.Require().Zero(s.SwapAmountOut.Cmp(out), "the last hop delivers exactly amountOut of currency2")
+	paid := new(big.Int).Neg(swaps[1].Amount1)
+	s.Require().Positive(paid.Sign())
+
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
+	beforeAt := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber - 1))
+	tokens := []*types.Address{s.currency0, s.currency1, s.currency2}
+	var after *erc20.AddressBalances
+	s.Require().Eventually(func() bool {
+		after, err = s.erc20.AddressBalances(s.T().Context(), atBlock, erc20.NewAddressBalancesRequest(s.multicall, s.from, tokens, false))
+		return err == nil
+	}, 20*time.Second, s.ReceiptPollInterval, "balances not readable at the receipt block")
+	before, err := s.erc20.AddressBalances(s.T().Context(), beforeAt, erc20.NewAddressBalancesRequest(s.multicall, s.from, tokens, false))
+	s.Require().NoError(err)
+	s.Require().Zero(before.Tokens[0].Amount.Cmp(after.Tokens[0].Amount), "intermediate currency0 leaked to the user")
+	s.Require().Zero(new(big.Int).Sub(before.Tokens[1].Amount, paid).Cmp(after.Tokens[1].Amount), "SETTLE_ALL paid other than the first hop's input")
+	s.Require().Zero(new(big.Int).Add(before.Tokens[2].Amount, s.SwapAmountOut).Cmp(after.Tokens[2].Amount), "TAKE sent other than amountOut")
+	s.Require().LessOrEqual(paid.Cmp(s.PermitAmount), 0)
+
+	s.T().Logf("UniversalRouter Test46V4ExactOutMultiHopWithSettleAllAndTake Result")
+	s.T().Logf("\tCLOSE_CURRENCY in V4_SWAP: %v", closeErr)
+	s.T().Logf("\tcurrency1 %s -> currency0 -> currency2 %s, SETTLE_ALL then TAKE to %s", paid, s.SwapAmountOut, s.from)
+	s.T().Logf("\tTx: %s (block %d, gas %d)", hash, receipt.BlockNumber, receipt.GasUsed)
+}
+
+func (s *UniversalRouterSuite) Test47V4MultiHopPerHopPriceMaps() {
+	tooHigh := new(big.Int).Mul(big.NewInt(2), new(big.Int).Exp(big.NewInt(10), big.NewInt(36), nil))
+
+	exactInPath := []*v4.PathKey{
+		v4.NewPathKey(s.currency0, big.NewInt(3000), big.NewInt(60), types.ZeroAddress(), nil),
+		v4.NewPathKey(s.currency2, big.NewInt(3000), big.NewInt(60), types.ZeroAddress(), nil),
+	}
+	exactIn := v4.NewPlanner()
+	s.Require().NoError(exactIn.AppendSwapExactIn(v4.NewExactInputParams(s.currency1, exactInPath, []*big.Int{big.NewInt(0), tooHigh}, s.SwapAmountIn, big.NewInt(1))))
+	s.Require().NoError(exactIn.AppendSettleAll(s.currency1, s.SwapAmountIn))
+	s.Require().NoError(exactIn.AppendTakeAll(s.currency2, big.NewInt(1)))
+	exactInErr := s.universalRouter.CallExecute(s.T().Context(), bind.NewCallOptions().WithFrom(s.from), NewExecuteRequest(s.router, NewPlanner().Append(NewV4SwapInputFromPlanner(exactIn)), nil, nil))
+	s.Require().ErrorIs(exactInErr, v4.ErrV4TooLittleReceivedPerHop)
+	s.Require().NotErrorIs(exactInErr, ErrUnknown)
+
+	exactOutPath := []*v4.PathKey{
+		v4.NewPathKey(s.currency1, big.NewInt(3000), big.NewInt(60), types.ZeroAddress(), nil),
+		v4.NewPathKey(s.currency0, big.NewInt(3000), big.NewInt(60), types.ZeroAddress(), nil),
+	}
+	exactOut := v4.NewPlanner()
+	s.Require().NoError(exactOut.AppendSwapExactOut(v4.NewExactOutputParams(s.currency2, exactOutPath, []*big.Int{tooHigh, big.NewInt(0)}, s.SwapAmountOut, s.PermitAmount)))
+	s.Require().NoError(exactOut.AppendSettleAll(s.currency1, s.PermitAmount))
+	s.Require().NoError(exactOut.AppendTakeAll(s.currency2, big.NewInt(1)))
+	exactOutErr := s.universalRouter.CallExecute(s.T().Context(), bind.NewCallOptions().WithFrom(s.from), NewExecuteRequest(s.router, NewPlanner().Append(NewV4SwapInputFromPlanner(exactOut)), nil, nil))
+	s.Require().ErrorIs(exactOutErr, v4.ErrV4TooMuchRequestedPerHop)
+	s.Require().NotErrorIs(exactOutErr, ErrUnknown)
+
+	s.T().Logf("UniversalRouter Test47V4MultiHopPerHopPriceMaps Result")
+	s.T().Logf("\texact in, hop 1 minimum %s: %v", tooHigh, exactInErr)
+	s.T().Logf("\texact out, hop 0 minimum %s: %v", tooHigh, exactOutErr)
+}
+
+func (s *UniversalRouterSuite) Test48V3ExactInMultiHopAcrossPools() {
+	if s.v3Pool2 == nil {
+		s.T().Skip("no Uniswap V3 factory/NFPM configured for this network")
+	}
+
+	allowance, err := s.permit2.Allowance(s.T().Context(), nil, permit2.NewAllowanceRequest(s.permit2Contract, s.from, s.currency1, s.router))
+	s.Require().NoError(err)
+	permitSingle := permit2.NewPermitSingle(permit2.NewPermitDetails(s.currency1, s.PermitAmount, big.NewInt(time.Now().Add(time.Hour).Unix()), allowance.Nonce), s.router, big.NewInt(time.Now().Add(10*time.Minute).Unix()))
+	sig, err := permitSingle.Sign(permit2.NewDomain(s.ChainID, s.permit2Contract), s.signer)
+	s.Require().NoError(err)
+
+	path, err := v3.EncodePath([]*types.Address{s.currency1, s.currency0, s.currency2}, []*big.Int{big.NewInt(3000), big.NewInt(3000)})
+	s.Require().NoError(err)
+	plan := NewPlanner().
+		Append(NewPermit2PermitInput(permitSingle, sig.LegacyBytes())).
+		Append(NewV3SwapExactInInput(MsgSender(), s.SwapAmountIn, big.NewInt(1), path, true, nil))
+
+	builder := tx.NewDynamicFeeBuilder()
+	builder.LimitBuffer(s.LimitBuffer)
+	sentTx, hash, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, builder), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+	s.Require().NoError(err)
+	s.mu.Lock()
+	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
+	s.mu.Unlock()
+	s.T().Logf("Test48V3ExactInMultiHopAcrossPools: sent execute (nonce %d, maxFee %s), tx %s", sentTx.AddressNonce(), sentTx.MaxFee(), hash)
+
+	receipt, err := tx.WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
+	s.Require().NoError(err)
+	s.Require().True(receipt.Status, "execute transaction reverted")
+
+	swaps, err := v3.ExtractSwap(receipt.Logs)
+	s.Require().NoError(err)
+	s.Require().Len(swaps, 2)
+	s.Require().True(swaps[0].Contract.Equal(s.v3Pool))
+	s.Require().True(swaps[0].Recipient.Equal(s.router), "the first hop's output stays in the router")
+	s.Require().True(swaps[1].Contract.Equal(s.v3Pool2))
+	s.Require().True(swaps[1].Recipient.Equal(s.from))
+
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
+	beforeAt := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber - 1))
+	tokens := []*types.Address{s.currency0, s.currency1, s.currency2}
+	var after *erc20.AddressBalances
+	s.Require().Eventually(func() bool {
+		after, err = s.erc20.AddressBalances(s.T().Context(), atBlock, erc20.NewAddressBalancesRequest(s.multicall, s.from, tokens, false))
+		return err == nil
+	}, 20*time.Second, s.ReceiptPollInterval, "balances not readable at the receipt block")
+	before, err := s.erc20.AddressBalances(s.T().Context(), beforeAt, erc20.NewAddressBalancesRequest(s.multicall, s.from, tokens, false))
+	s.Require().NoError(err)
+	s.Require().Zero(before.Tokens[0].Amount.Cmp(after.Tokens[0].Amount), "intermediate currency0 leaked to the user")
+	s.Require().Zero(new(big.Int).Sub(before.Tokens[1].Amount, s.SwapAmountIn).Cmp(after.Tokens[1].Amount))
+	gained := new(big.Int).Sub(after.Tokens[2].Amount, before.Tokens[2].Amount)
+	s.Require().Positive(gained.Sign())
+	routerBalance, err := s.erc20.BalanceOf(s.T().Context(), atBlock, erc20.NewBalanceOfRequest(s.currency0, s.router))
+	s.Require().NoError(err)
+	s.Require().Zero(routerBalance.Sign(), "router kept intermediate currency0")
+
+	s.T().Logf("UniversalRouter Test48V3ExactInMultiHopAcrossPools Result")
+	s.T().Logf("\tcurrency1 %s -> pool %s -> pool %s -> currency2 %s", s.SwapAmountIn, s.v3Pool, s.v3Pool2, gained)
+	s.T().Logf("\tTx: %s (block %d, gas %d)", hash, receipt.BlockNumber, receipt.GasUsed)
+}
+
+func (s *UniversalRouterSuite) Test49V3ExactOutMultiHop() {
+	if s.v3Pool2 == nil {
+		s.T().Skip("no Uniswap V3 factory/NFPM configured for this network")
+	}
+
+	allowance, err := s.permit2.Allowance(s.T().Context(), nil, permit2.NewAllowanceRequest(s.permit2Contract, s.from, s.currency1, s.router))
+	s.Require().NoError(err)
+	permitSingle := permit2.NewPermitSingle(permit2.NewPermitDetails(s.currency1, s.PermitAmount, big.NewInt(time.Now().Add(time.Hour).Unix()), allowance.Nonce), s.router, big.NewInt(time.Now().Add(10*time.Minute).Unix()))
+	sig, err := permitSingle.Sign(permit2.NewDomain(s.ChainID, s.permit2Contract), s.signer)
+	s.Require().NoError(err)
+
+	path, err := v3.EncodePath([]*types.Address{s.currency2, s.currency0, s.currency1}, []*big.Int{big.NewInt(3000), big.NewInt(3000)})
+	s.Require().NoError(err)
+	plan := NewPlanner().
+		Append(NewPermit2PermitInput(permitSingle, sig.LegacyBytes())).
+		Append(NewV3SwapExactOutInput(MsgSender(), s.SwapAmountOut, s.PermitAmount, path, true, nil))
+
+	builder := tx.NewDynamicFeeBuilder()
+	builder.LimitBuffer(s.LimitBuffer)
+	sentTx, hash, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, builder), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+	s.Require().NoError(err)
+	s.mu.Lock()
+	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
+	s.mu.Unlock()
+	s.T().Logf("Test49V3ExactOutMultiHop: sent execute (nonce %d, maxFee %s), tx %s", sentTx.AddressNonce(), sentTx.MaxFee(), hash)
+
+	receipt, err := tx.WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
+	s.Require().NoError(err)
+	s.Require().True(receipt.Status, "execute transaction reverted")
+
+	swaps, err := v3.ExtractSwap(receipt.Logs)
+	s.Require().NoError(err)
+	s.Require().Len(swaps, 2)
+	s.Require().True(swaps[0].Contract.Equal(s.v3Pool), "the inner first-hop swap runs inside the last pool's callback, so it logs first")
+	s.Require().True(swaps[0].Recipient.Equal(s.v3Pool2), "the first hop pays the last pool directly")
+	s.Require().True(swaps[1].Contract.Equal(s.v3Pool2))
+	s.Require().True(swaps[1].Recipient.Equal(s.from), "the last hop pays the user")
+
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
+	beforeAt := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber - 1))
+	tokens := []*types.Address{s.currency0, s.currency1, s.currency2}
+	var after *erc20.AddressBalances
+	s.Require().Eventually(func() bool {
+		after, err = s.erc20.AddressBalances(s.T().Context(), atBlock, erc20.NewAddressBalancesRequest(s.multicall, s.from, tokens, false))
+		return err == nil
+	}, 20*time.Second, s.ReceiptPollInterval, "balances not readable at the receipt block")
+	before, err := s.erc20.AddressBalances(s.T().Context(), beforeAt, erc20.NewAddressBalancesRequest(s.multicall, s.from, tokens, false))
+	s.Require().NoError(err)
+	s.Require().Zero(before.Tokens[0].Amount.Cmp(after.Tokens[0].Amount), "intermediate currency0 leaked to the user")
+	paid := new(big.Int).Sub(before.Tokens[1].Amount, after.Tokens[1].Amount)
+	s.Require().Positive(paid.Sign())
+	s.Require().LessOrEqual(paid.Cmp(s.PermitAmount), 0)
+	s.Require().Zero(new(big.Int).Add(before.Tokens[2].Amount, s.SwapAmountOut).Cmp(after.Tokens[2].Amount), "the user got other than exactly amountOut")
+
+	s.T().Logf("UniversalRouter Test49V3ExactOutMultiHop Result")
+	s.T().Logf("\tpaid currency1 %s for exactly %s currency2 via pools %s then %s", paid, s.SwapAmountOut, s.v3Pool2, s.v3Pool)
+	s.T().Logf("\tTx: %s (block %d, gas %d)", hash, receipt.BlockNumber, receipt.GasUsed)
+}
+
+func (s *UniversalRouterSuite) Test50V2ExactInMultiHop() {
+	if s.v2Pair2 == nil {
+		s.T().Skip("no Uniswap V2 factory bound to this UniversalRouter")
+	}
+
+	allowance, err := s.permit2.Allowance(s.T().Context(), nil, permit2.NewAllowanceRequest(s.permit2Contract, s.from, s.currency1, s.router))
+	s.Require().NoError(err)
+	permitSingle := permit2.NewPermitSingle(permit2.NewPermitDetails(s.currency1, s.PermitAmount, big.NewInt(time.Now().Add(time.Hour).Unix()), allowance.Nonce), s.router, big.NewInt(time.Now().Add(10*time.Minute).Unix()))
+	sig, err := permitSingle.Sign(permit2.NewDomain(s.ChainID, s.permit2Contract), s.signer)
+	s.Require().NoError(err)
+
+	plan := NewPlanner().
+		Append(NewPermit2PermitInput(permitSingle, sig.LegacyBytes())).
+		Append(NewV2SwapExactInInput(MsgSender(), s.SwapAmountIn, big.NewInt(1), []*types.Address{s.currency1, s.currency0, s.currency2}, true, nil))
+
+	builder := tx.NewDynamicFeeBuilder()
+	builder.LimitBuffer(s.LimitBuffer)
+	sentTx, hash, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, builder), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+	s.Require().NoError(err)
+	s.mu.Lock()
+	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
+	s.mu.Unlock()
+	s.T().Logf("Test50V2ExactInMultiHop: sent execute (nonce %d, maxFee %s), tx %s", sentTx.AddressNonce(), sentTx.MaxFee(), hash)
+
+	receipt, err := tx.WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
+	s.Require().NoError(err)
+	s.Require().True(receipt.Status, "execute transaction reverted")
+
+	swaps, err := v2.ExtractSwap(receipt.Logs)
+	s.Require().NoError(err)
+	s.Require().Len(swaps, 2)
+	s.Require().True(swaps[0].Contract.Equal(s.v2Pair))
+	s.Require().True(swaps[0].To.Equal(s.v2Pair2), "the first pair pays the second pair directly")
+	s.Require().True(swaps[1].Contract.Equal(s.v2Pair2))
+	s.Require().True(swaps[1].To.Equal(s.from))
+
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
+	beforeAt := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber - 1))
+	tokens := []*types.Address{s.currency0, s.currency1, s.currency2}
+	var after *erc20.AddressBalances
+	s.Require().Eventually(func() bool {
+		after, err = s.erc20.AddressBalances(s.T().Context(), atBlock, erc20.NewAddressBalancesRequest(s.multicall, s.from, tokens, false))
+		return err == nil
+	}, 20*time.Second, s.ReceiptPollInterval, "balances not readable at the receipt block")
+	before, err := s.erc20.AddressBalances(s.T().Context(), beforeAt, erc20.NewAddressBalancesRequest(s.multicall, s.from, tokens, false))
+	s.Require().NoError(err)
+	s.Require().Zero(before.Tokens[0].Amount.Cmp(after.Tokens[0].Amount), "intermediate currency0 leaked to the user")
+	s.Require().Zero(new(big.Int).Sub(before.Tokens[1].Amount, s.SwapAmountIn).Cmp(after.Tokens[1].Amount))
+	gained := new(big.Int).Sub(after.Tokens[2].Amount, before.Tokens[2].Amount)
+	s.Require().Positive(gained.Sign())
+
+	s.T().Logf("UniversalRouter Test50V2ExactInMultiHop Result")
+	s.T().Logf("\tcurrency1 %s -> pair %s -> pair %s -> currency2 %s", s.SwapAmountIn, s.v2Pair, s.v2Pair2, gained)
+	s.T().Logf("\tTx: %s (block %d, gas %d)", hash, receipt.BlockNumber, receipt.GasUsed)
+}
+
+func (s *UniversalRouterSuite) Test51V2ExactOutMultiHop() {
+	if s.v2Pair2 == nil {
+		s.T().Skip("no Uniswap V2 factory bound to this UniversalRouter")
+	}
+
+	allowance, err := s.permit2.Allowance(s.T().Context(), nil, permit2.NewAllowanceRequest(s.permit2Contract, s.from, s.currency1, s.router))
+	s.Require().NoError(err)
+	permitSingle := permit2.NewPermitSingle(permit2.NewPermitDetails(s.currency1, s.PermitAmount, big.NewInt(time.Now().Add(time.Hour).Unix()), allowance.Nonce), s.router, big.NewInt(time.Now().Add(10*time.Minute).Unix()))
+	sig, err := permitSingle.Sign(permit2.NewDomain(s.ChainID, s.permit2Contract), s.signer)
+	s.Require().NoError(err)
+
+	plan := NewPlanner().
+		Append(NewPermit2PermitInput(permitSingle, sig.LegacyBytes())).
+		Append(NewV2SwapExactOutInput(MsgSender(), s.SwapAmountOut, s.PermitAmount, []*types.Address{s.currency1, s.currency0, s.currency2}, true, nil))
+
+	builder := tx.NewDynamicFeeBuilder()
+	builder.LimitBuffer(s.LimitBuffer)
+	sentTx, hash, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, builder), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+	s.Require().NoError(err)
+	s.mu.Lock()
+	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
+	s.mu.Unlock()
+	s.T().Logf("Test51V2ExactOutMultiHop: sent execute (nonce %d, maxFee %s), tx %s", sentTx.AddressNonce(), sentTx.MaxFee(), hash)
+
+	receipt, err := tx.WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
+	s.Require().NoError(err)
+	s.Require().True(receipt.Status, "execute transaction reverted")
+
+	swaps, err := v2.ExtractSwap(receipt.Logs)
+	s.Require().NoError(err)
+	s.Require().Len(swaps, 2)
+	s.Require().True(swaps[0].Contract.Equal(s.v2Pair))
+	s.Require().True(swaps[1].Contract.Equal(s.v2Pair2))
+	s.Require().True(swaps[1].To.Equal(s.from))
+
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
+	beforeAt := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber - 1))
+	tokens := []*types.Address{s.currency0, s.currency1, s.currency2}
+	var after *erc20.AddressBalances
+	s.Require().Eventually(func() bool {
+		after, err = s.erc20.AddressBalances(s.T().Context(), atBlock, erc20.NewAddressBalancesRequest(s.multicall, s.from, tokens, false))
+		return err == nil
+	}, 20*time.Second, s.ReceiptPollInterval, "balances not readable at the receipt block")
+	before, err := s.erc20.AddressBalances(s.T().Context(), beforeAt, erc20.NewAddressBalancesRequest(s.multicall, s.from, tokens, false))
+	s.Require().NoError(err)
+	s.Require().Zero(before.Tokens[0].Amount.Cmp(after.Tokens[0].Amount), "intermediate currency0 leaked to the user")
+	paid := new(big.Int).Sub(before.Tokens[1].Amount, after.Tokens[1].Amount)
+	s.Require().Positive(paid.Sign())
+	s.Require().LessOrEqual(paid.Cmp(s.PermitAmount), 0)
+	s.Require().Zero(new(big.Int).Add(before.Tokens[2].Amount, s.SwapAmountOut).Cmp(after.Tokens[2].Amount), "the user got other than exactly amountOut")
+
+	s.T().Logf("UniversalRouter Test51V2ExactOutMultiHop Result")
+	s.T().Logf("\tpaid currency1 %s for exactly %s currency2 via pairs %s and %s", paid, s.SwapAmountOut, s.v2Pair, s.v2Pair2)
+	s.T().Logf("\tTx: %s (block %d, gas %d)", hash, receipt.BlockNumber, receipt.GasUsed)
 }
