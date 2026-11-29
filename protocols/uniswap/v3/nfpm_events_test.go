@@ -79,14 +79,15 @@ func TestExtractIncreaseLiquidityRejectsMalformedData(t *testing.T) {
 	require.Error(t, err)
 }
 
-func TestExtractIncreaseLiquidityRejectsMalformedTopicCount(t *testing.T) {
+func TestExtractIncreaseLiquiditySkipsOtherTopicCount(t *testing.T) {
 	topic0, ok := increaseLiquidityEvent.Topic0()
 	require.True(t, ok)
 	data, err := abi.Pack(abi.Types{abi.Uint128, abi.Uint256, abi.Uint256}, big.NewInt(1000), big.NewInt(1), big.NewInt(2))
 	require.NoError(t, err)
 	logs := []tx.Log{{Address: testNfpmFactoryAddr, Topics: []*types.Hash{types.NewHashFromBytes(topic0[:])}, Data: data}}
-	_, err = ExtractIncreaseLiquidity(logs)
-	require.Error(t, err)
+	got, err := ExtractIncreaseLiquidity(logs)
+	require.NoError(t, err)
+	require.Empty(t, got, "same topic0 with another topic count is another event")
 }
 
 func TestExtractDecreaseLiquiditySampleLog(t *testing.T) {

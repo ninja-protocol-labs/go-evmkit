@@ -18,7 +18,7 @@ func ExtractTransfers(logs []tx.Log) ([]TransferEvent, error) {
 		}
 		var topic0 abi.Topic
 		copy(topic0[:], log.Topics[0].Bytes())
-		if !transferEvent.Matches(topic0) {
+		if !transferEvent.Matches(topic0) || len(log.Topics) != transferEvent.TopicCount() {
 			continue
 		}
 
@@ -56,7 +56,7 @@ func ExtractApprovals(logs []tx.Log) ([]ApprovalEvent, error) {
 		}
 		var topic0 abi.Topic
 		copy(topic0[:], log.Topics[0].Bytes())
-		if !approvalEvent.Matches(topic0) {
+		if !approvalEvent.Matches(topic0) || len(log.Topics) != approvalEvent.TopicCount() {
 			continue
 		}
 
@@ -94,7 +94,7 @@ func ExtractApprovalForAll(logs []tx.Log) ([]ApprovalForAllEvent, error) {
 		}
 		var topic0 abi.Topic
 		copy(topic0[:], log.Topics[0].Bytes())
-		if !approvalForAllEvent.Matches(topic0) {
+		if !approvalForAllEvent.Matches(topic0) || len(log.Topics) != approvalForAllEvent.TopicCount() {
 			continue
 		}
 

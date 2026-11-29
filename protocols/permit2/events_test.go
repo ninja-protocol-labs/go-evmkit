@@ -181,7 +181,7 @@ func TestExtractLockdownsRejectsMalformedData(t *testing.T) {
 	require.Error(t, err)
 }
 
-func TestExtractNonceInvalidationsRejectsMalformedTopicCount(t *testing.T) {
+func TestExtractNonceInvalidationsSkipsOtherTopicCount(t *testing.T) {
 	topic0, ok := nonceInvalidationEvent.Topic0()
 	require.True(t, ok)
 	logs := []tx.Log{{
@@ -192,8 +192,9 @@ func TestExtractNonceInvalidationsRejectsMalformedTopicCount(t *testing.T) {
 		},
 		Data: nil,
 	}}
-	_, err := ExtractNonceInvalidations(logs)
-	require.Error(t, err)
+	got, err := ExtractNonceInvalidations(logs)
+	require.NoError(t, err)
+	require.Empty(t, got, "same topic0 with another topic count is another event")
 }
 
 func TestExtractUnorderedNonceInvalidationsSampleLog(t *testing.T) {

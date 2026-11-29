@@ -86,7 +86,7 @@ func TestExtractPairCreatedRejectsNilTopic(t *testing.T) {
 	require.Error(t, err)
 }
 
-func TestExtractPairCreatedRejectsMalformedTopicCount(t *testing.T) {
+func TestExtractPairCreatedSkipsOtherTopicCount(t *testing.T) {
 	topic0, ok := pairCreatedEvent.Topic0()
 	require.True(t, ok)
 	logs := []tx.Log{{
@@ -97,8 +97,9 @@ func TestExtractPairCreatedRejectsMalformedTopicCount(t *testing.T) {
 		},
 		Data: nil,
 	}}
-	_, err := ExtractPairCreated(logs)
-	require.Error(t, err)
+	got, err := ExtractPairCreated(logs)
+	require.NoError(t, err)
+	require.Empty(t, got, "same topic0 with another topic count is another event")
 }
 
 func TestExtractPairCreatedRejectsMalformedData(t *testing.T) {

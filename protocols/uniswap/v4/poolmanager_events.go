@@ -18,7 +18,7 @@ func ExtractInitialize(logs []tx.Log) ([]InitializeEvent, error) {
 		}
 		var topic0 abi.Topic
 		copy(topic0[:], log.Topics[0].Bytes())
-		if !initializeEvent.Matches(topic0) {
+		if !initializeEvent.Matches(topic0) || len(log.Topics) != initializeEvent.TopicCount() {
 			continue
 		}
 
@@ -78,7 +78,7 @@ func ExtractModifyLiquidity(logs []tx.Log) ([]ModifyLiquidityEvent, error) {
 		}
 		var topic0 abi.Topic
 		copy(topic0[:], log.Topics[0].Bytes())
-		if !modifyLiquidityEvent.Matches(topic0) {
+		if !modifyLiquidityEvent.Matches(topic0) || len(log.Topics) != modifyLiquidityEvent.TopicCount() {
 			continue
 		}
 
@@ -132,7 +132,7 @@ func ExtractSwap(logs []tx.Log) ([]SwapEvent, error) {
 		}
 		var topic0 abi.Topic
 		copy(topic0[:], log.Topics[0].Bytes())
-		if !swapEvent.Matches(topic0) {
+		if !swapEvent.Matches(topic0) || len(log.Topics) != swapEvent.TopicCount() {
 			continue
 		}
 
@@ -192,7 +192,7 @@ func ExtractDonate(logs []tx.Log) ([]DonateEvent, error) {
 		}
 		var topic0 abi.Topic
 		copy(topic0[:], log.Topics[0].Bytes())
-		if !donateEvent.Matches(topic0) {
+		if !donateEvent.Matches(topic0) || len(log.Topics) != donateEvent.TopicCount() {
 			continue
 		}
 
@@ -236,7 +236,7 @@ func ExtractProtocolFeeControllerUpdated(logs []tx.Log) ([]ProtocolFeeController
 		}
 		var topic0 abi.Topic
 		copy(topic0[:], log.Topics[0].Bytes())
-		if !protocolFeeControllerUpdatedEvent.Matches(topic0) {
+		if !protocolFeeControllerUpdatedEvent.Matches(topic0) || len(log.Topics) != protocolFeeControllerUpdatedEvent.TopicCount() {
 			continue
 		}
 
@@ -266,7 +266,7 @@ func ExtractProtocolFeeUpdated(logs []tx.Log) ([]ProtocolFeeUpdatedEvent, error)
 		}
 		var topic0 abi.Topic
 		copy(topic0[:], log.Topics[0].Bytes())
-		if !protocolFeeUpdatedEvent.Matches(topic0) {
+		if !protocolFeeUpdatedEvent.Matches(topic0) || len(log.Topics) != protocolFeeUpdatedEvent.TopicCount() {
 			continue
 		}
 

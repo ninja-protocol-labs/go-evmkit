@@ -18,7 +18,7 @@ func ExtractModifyPosition(logs []tx.Log) ([]ModifyPositionEvent, error) {
 		}
 		var topic0 abi.Topic
 		copy(topic0[:], log.Topics[0].Bytes())
-		if !modifyPositionEvent.Matches(topic0) {
+		if !modifyPositionEvent.Matches(topic0) || len(log.Topics) != modifyPositionEvent.TopicCount() {
 			continue
 		}
 
@@ -72,7 +72,7 @@ func ExtractSubscription(logs []tx.Log) ([]SubscriptionEvent, error) {
 		}
 		var topic0 abi.Topic
 		copy(topic0[:], log.Topics[0].Bytes())
-		if !subscriptionEvent.Matches(topic0) {
+		if !subscriptionEvent.Matches(topic0) || len(log.Topics) != subscriptionEvent.TopicCount() {
 			continue
 		}
 
@@ -106,7 +106,7 @@ func ExtractUnsubscription(logs []tx.Log) ([]UnsubscriptionEvent, error) {
 		}
 		var topic0 abi.Topic
 		copy(topic0[:], log.Topics[0].Bytes())
-		if !unsubscriptionEvent.Matches(topic0) {
+		if !unsubscriptionEvent.Matches(topic0) || len(log.Topics) != unsubscriptionEvent.TopicCount() {
 			continue
 		}
 

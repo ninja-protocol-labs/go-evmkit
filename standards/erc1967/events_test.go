@@ -69,6 +69,21 @@ func TestExtractAdminChanged(t *testing.T) {
 	require.True(t, got[0].NewAdmin.Equal(admin))
 }
 
+func TestExtractSkipsOtherTopicCount(t *testing.T) {
+	proxy := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	upgradedTopic, ok := upgradedEvent.Topic0()
+	require.True(t, ok)
+	beaconTopic, ok := beaconUpgradedEvent.Topic0()
+	require.True(t, ok)
+
+	upgraded, err := ExtractUpgraded([]tx.Log{{Address: proxy, Topics: []*types.Hash{types.NewHashFromBytes(upgradedTopic[:])}}})
+	require.NoError(t, err)
+	require.Empty(t, upgraded)
+	beacons, err := ExtractBeaconUpgraded([]tx.Log{{Address: proxy, Topics: []*types.Hash{types.NewHashFromBytes(beaconTopic[:])}}})
+	require.NoError(t, err)
+	require.Empty(t, beacons)
+}
+
 func TestExtractRejectsMalformedLogs(t *testing.T) {
 	proxy := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
 	upgradedTopic, ok := upgradedEvent.Topic0()
@@ -77,11 +92,12 @@ func TestExtractRejectsMalformedLogs(t *testing.T) {
 	require.True(t, ok)
 	beaconTopic, ok := beaconUpgradedEvent.Topic0()
 	require.True(t, ok)
+	dirtyAddress := types.NewHashFromBytes(append([]byte{0x01}, make([]byte, 31)...))
 
-	_, err := ExtractUpgraded([]tx.Log{{Address: proxy, Topics: []*types.Hash{types.NewHashFromBytes(upgradedTopic[:])}}})
+	_, err := ExtractUpgraded([]tx.Log{{Address: proxy, Topics: []*types.Hash{types.NewHashFromBytes(upgradedTopic[:]), dirtyAddress}}})
 	require.ErrorContains(t, err, "erc1967: extractUpgraded: logs[0]: ")
 	_, err = ExtractAdminChanged([]tx.Log{{Address: proxy, Topics: []*types.Hash{types.NewHashFromBytes(adminTopic[:])}, Data: make([]byte, 32)}})
 	require.ErrorContains(t, err, "erc1967: extractAdminChanged: logs[0]: ")
-	_, err = ExtractBeaconUpgraded([]tx.Log{{Address: proxy, Topics: []*types.Hash{types.NewHashFromBytes(beaconTopic[:])}}})
+	_, err = ExtractBeaconUpgraded([]tx.Log{{Address: proxy, Topics: []*types.Hash{types.NewHashFromBytes(beaconTopic[:]), dirtyAddress}}})
 	require.ErrorContains(t, err, "erc1967: extractBeaconUpgraded: logs[0]: ")
 }

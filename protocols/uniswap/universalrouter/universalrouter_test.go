@@ -31,6 +31,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc1271"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc20"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc5267"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc721"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc7821"
 	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
@@ -47,6 +48,7 @@ type UniversalRouterSuite struct {
 	Permit2Hex                 string
 	PoolManagerHex             string
 	PoolModifyLiquidityTestHex string
+	PositionManagerHex         string
 	V2FactoryHex               string
 	V3FactoryHex               string
 	NFPMHex                    string
@@ -87,6 +89,7 @@ type UniversalRouterSuite struct {
 	permit2Contract         *types.Address
 	poolManagerContract     *types.Address
 	poolModifyLiquidityTest *types.Address
+	positionManager         *types.Address
 	wethContract            *types.Address
 	multicall               *types.Address
 	nicks                   *types.Address
@@ -134,6 +137,7 @@ func TestUniversalRouterSuite(t *testing.T) {
 		UniversalRouterHex:         uniswap.UniversalRouter,
 		PoolManagerHex:             uniswap.V4.PoolManager,
 		PoolModifyLiquidityTestHex: uniswap.V4.PoolModifyLiquidityTest,
+		PositionManagerHex:         uniswap.V4.PositionManager,
 		V2FactoryHex:               uniswap.V2.Factory,
 		V3FactoryHex:               uniswap.V3.Factory,
 		NFPMHex:                    uniswap.V3.NFPM,
@@ -195,6 +199,10 @@ func (s *UniversalRouterSuite) SetupSuite() {
 	s.Require().NoError(err)
 	s.poolModifyLiquidityTest, err = types.NewAddressFromHex(s.PoolModifyLiquidityTestHex)
 	s.Require().NoError(err)
+	if s.PositionManagerHex != "" {
+		s.positionManager, err = types.NewAddressFromHex(s.PositionManagerHex)
+		s.Require().NoError(err)
+	}
 	s.wethContract, err = types.NewAddressFromHex(s.WETHHex)
 	s.Require().NoError(err)
 	s.multicall, err = types.NewAddressFromHex(s.MulticallHex)
@@ -3722,4 +3730,167 @@ func (s *UniversalRouterSuite) Test51V2ExactOutMultiHop() {
 	s.T().Logf("UniversalRouter Test51V2ExactOutMultiHop Result")
 	s.T().Logf("\tpaid currency1 %s for exactly %s currency2 via pairs %s and %s", paid, s.SwapAmountOut, s.v2Pair, s.v2Pair2)
 	s.T().Logf("\tTx: %s (block %d, gas %d)", hash, receipt.BlockNumber, receipt.GasUsed)
+}
+
+func (s *UniversalRouterSuite) Test52V4PositionManagerCallMintsPosition() {
+	if s.positionManager == nil {
+		s.T().Skip("no Uniswap V4 PositionManager configured for this network")
+	}
+	routerPositionManagerFn := abi.NewFunction("V4_POSITION_MANAGER", nil, abi.NewTypes(abi.Address))
+	routerPMData, err := bind.Call(s.T().Context(), s.client, nil, s.router, routerPositionManagerFn.SelectorBytes())
+	s.Require().NoError(err)
+	routerPM, err := routerPositionManagerFn.DecodeSingleReturn[*types.Address](routerPMData)
+	s.Require().NoError(err)
+	s.Require().True(routerPM.Equal(s.positionManager), "the router calls PositionManager %s, testenv has %s", routerPM, s.positionManager)
+
+	deposit := new(big.Int).Div(s.PermitAmount, big.NewInt(10))
+	liquidity := s.NativeLiquidityDelta
+	nonce0, err := s.permit2.Allowance(s.T().Context(), nil, permit2.NewAllowanceRequest(s.permit2Contract, s.from, s.currency0, s.router))
+	s.Require().NoError(err)
+	nonce1, err := s.permit2.Allowance(s.T().Context(), nil, permit2.NewAllowanceRequest(s.permit2Contract, s.from, s.currency1, s.router))
+	s.Require().NoError(err)
+	expiration := big.NewInt(time.Now().Add(time.Hour).Unix())
+	permitBatch := permit2.NewPermitBatch([]permit2.PermitDetails{
+		*permit2.NewPermitDetails(s.currency0, deposit, expiration, nonce0.Nonce),
+		*permit2.NewPermitDetails(s.currency1, deposit, expiration, nonce1.Nonce),
+	}, s.router, big.NewInt(time.Now().Add(10*time.Minute).Unix()))
+	sig, err := permitBatch.Sign(permit2.NewDomain(s.ChainID, s.permit2Contract), s.signer)
+	s.Require().NoError(err)
+
+	deadline := big.NewInt(time.Now().Add(10 * time.Minute).Unix())
+	actions := v4.NewPlanner()
+	s.Require().NoError(actions.AppendMintPosition(v4.NewMintPositionParams(s.key, big.NewInt(-600), big.NewInt(600), liquidity, deposit, deposit, s.from, nil)))
+	s.Require().NoError(actions.AppendSettle(s.currency0, v4.OpenDelta(), false))
+	s.Require().NoError(actions.AppendSettle(s.currency1, v4.OpenDelta(), false))
+	s.Require().NoError(actions.AppendSweep(s.currency0, s.from))
+	s.Require().NoError(actions.AppendSweep(s.currency1, s.from))
+	modifyCalldata, err := v4.EncodeModifyLiquidities(actions.Actions(), actions.Params(), deadline)
+	s.Require().NoError(err)
+
+	plan := NewPlanner().
+		Append(NewPermit2PermitBatchInput(permitBatch, sig.LegacyBytes())).
+		Append(NewPermit2TransferFromInput(s.currency0, s.positionManager, deposit)).
+		Append(NewPermit2TransferFromInput(s.currency1, s.positionManager, deposit)).
+		Append(NewV4PositionManagerCallInput(modifyCalldata))
+
+	builder := tx.NewDynamicFeeBuilder()
+	builder.LimitBuffer(s.LimitBuffer)
+	sentTx, hash, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, builder), NewExecuteRequest(s.router, plan, deadline, nil))
+	s.Require().NoError(err)
+	s.mu.Lock()
+	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
+	s.mu.Unlock()
+	s.T().Logf("Test52V4PositionManagerCallMintsPosition: sent execute (nonce %d, maxFee %s), tx %s", sentTx.AddressNonce(), sentTx.MaxFee(), hash)
+
+	receipt, err := tx.WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
+	s.Require().NoError(err)
+	s.Require().True(receipt.Status, "execute transaction reverted")
+
+	modified, err := v4.ExtractModifyLiquidity(receipt.Logs)
+	s.Require().NoError(err)
+	s.Require().Len(modified, 1)
+	s.Require().True(modified[0].Sender.Equal(s.positionManager))
+	s.Require().Zero(liquidity.Cmp(modified[0].LiquidityDelta))
+	keyID, err := s.key.PoolID()
+	s.Require().NoError(err)
+	s.Require().Equal(keyID, modified[0].Id)
+
+	nftTransfers, err := erc721.ExtractTransfers(receipt.Logs)
+	s.Require().NoError(err)
+	var tokenID *big.Int
+	for _, transfer := range nftTransfers {
+		if transfer.Contract.Equal(s.positionManager) && transfer.From.IsZero() {
+			s.Require().Nil(tokenID, "only one position is minted")
+			s.Require().True(transfer.To.Equal(s.from))
+			tokenID = transfer.TokenId
+		}
+	}
+	s.Require().NotNil(tokenID, "no position NFT minted")
+
+	pm := v4.NewPositionManager(s.client)
+	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
+	beforeAt := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber - 1))
+	var positionLiquidity *big.Int
+	s.Require().Eventually(func() bool {
+		positionLiquidity, err = pm.GetPositionLiquidity(s.T().Context(), atBlock, v4.NewGetPositionLiquidityRequest(s.positionManager, tokenID))
+		return err == nil
+	}, 20*time.Second, s.ReceiptPollInterval, "position not readable at the receipt block")
+	s.Require().Zero(liquidity.Cmp(positionLiquidity))
+	owner, err := erc721.New(s.client).OwnerOf(s.T().Context(), atBlock, erc721.NewOwnerOfRequest(s.positionManager, tokenID))
+	s.Require().NoError(err)
+	s.Require().True(owner.Equal(s.from), "MINT_POSITION's owner, not the router, holds the NFT")
+
+	tokens := []*types.Address{s.currency0, s.currency1}
+	userBefore, err := s.erc20.AddressBalances(s.T().Context(), beforeAt, erc20.NewAddressBalancesRequest(s.multicall, s.from, tokens, false))
+	s.Require().NoError(err)
+	userAfter, err := s.erc20.AddressBalances(s.T().Context(), atBlock, erc20.NewAddressBalancesRequest(s.multicall, s.from, tokens, false))
+	s.Require().NoError(err)
+	poolBefore, err := s.erc20.AddressBalances(s.T().Context(), beforeAt, erc20.NewAddressBalancesRequest(s.multicall, s.poolManagerContract, tokens, false))
+	s.Require().NoError(err)
+	poolAfter, err := s.erc20.AddressBalances(s.T().Context(), atBlock, erc20.NewAddressBalancesRequest(s.multicall, s.poolManagerContract, tokens, false))
+	s.Require().NoError(err)
+	pmAfter, err := s.erc20.AddressBalances(s.T().Context(), atBlock, erc20.NewAddressBalancesRequest(s.multicall, s.positionManager, tokens, false))
+	s.Require().NoError(err)
+	for i := range tokens {
+		spent := new(big.Int).Sub(userBefore.Tokens[i].Amount, userAfter.Tokens[i].Amount)
+		added := new(big.Int).Sub(poolAfter.Tokens[i].Amount, poolBefore.Tokens[i].Amount)
+		s.Require().Positive(spent.Sign())
+		s.Require().Less(spent.Cmp(deposit), 0, "SWEEP returned the unused part of the deposit")
+		s.Require().Zero(spent.Cmp(added), "the user paid exactly what the pool received for %s", tokens[i])
+		s.Require().Zero(pmAfter.Tokens[i].Amount.Sign(), "PositionManager kept %s", tokens[i])
+	}
+
+	s.T().Logf("UniversalRouter Test52V4PositionManagerCallMintsPosition Result")
+	s.T().Logf("\tposition %d on %s: liquidity %s owned by %s", tokenID, s.positionManager, positionLiquidity, owner)
+	s.T().Logf("\tdeposited %s each, kept %s/%s in the pool, swept the rest back", deposit, new(big.Int).Sub(poolAfter.Tokens[0].Amount, poolBefore.Tokens[0].Amount), new(big.Int).Sub(poolAfter.Tokens[1].Amount, poolBefore.Tokens[1].Amount))
+	s.T().Logf("\tTx: %s (block %d, gas %d)", hash, receipt.BlockNumber, receipt.GasUsed)
+}
+
+func (s *UniversalRouterSuite) Test53V4PositionManagerCallRejectsNonMintOnChain() {
+	if s.positionManager == nil {
+		s.T().Skip("no Uniswap V4 PositionManager configured for this network")
+	}
+
+	decrease := v4.NewPlanner()
+	s.Require().NoError(decrease.AppendDecreaseLiquidity(big.NewInt(1), big.NewInt(1), big.NewInt(0), big.NewInt(0), nil))
+	decreaseCalldata, err := v4.EncodeModifyLiquidities(decrease.Actions(), decrease.Params(), big.NewInt(time.Now().Add(10*time.Minute).Unix()))
+	s.Require().NoError(err)
+	validateErr := NewV4PositionManagerCallInput(decreaseCalldata).Validate()
+	s.Require().ErrorIs(validateErr, bind.ErrInvalidRequest, "the SDK refuses it before any RPC")
+
+	onlyMint, err := EncodeExecute([]byte{byte(CommandV4PositionManagerCall)}, [][]byte{decreaseCalldata})
+	s.Require().NoError(err)
+	_, onlyMintErr := bind.Call(s.T().Context(), s.client, bind.NewCallOptions().WithFrom(s.from), s.router, onlyMint)
+	s.Require().ErrorIs(MapRevertError(onlyMintErr), ErrOnlyMintAllowed, "the router refuses it on chain too")
+
+	wrongSelector, err := EncodeExecute([]byte{byte(CommandV4PositionManagerCall)}, [][]byte{append([]byte{0x0c, 0x49, 0xcc, 0xbe}, make([]byte, 32)...)})
+	s.Require().NoError(err)
+	_, selectorErr := bind.Call(s.T().Context(), s.client, bind.NewCallOptions().WithFrom(s.from), s.router, wrongSelector)
+	s.Require().ErrorIs(MapRevertError(selectorErr), ErrInvalidAction)
+
+	s.T().Logf("UniversalRouter Test53V4PositionManagerCallRejectsNonMintOnChain Result")
+	s.T().Logf("\tSDK Validate: %v", validateErr)
+	s.T().Logf("\trouter, DECREASE_LIQUIDITY: %v", MapRevertError(onlyMintErr))
+	s.T().Logf("\trouter, non-modifyLiquidities selector: %v", MapRevertError(selectorErr))
+}
+
+func (s *UniversalRouterSuite) Test54V4PositionManagerCallerIsTheRouter() {
+	if s.positionManager == nil {
+		s.T().Skip("no Uniswap V4 PositionManager configured for this network")
+	}
+
+	deadline := big.NewInt(time.Now().Add(10 * time.Minute).Unix())
+	actions := v4.NewPlanner()
+	s.Require().NoError(actions.AppendMintPosition(v4.NewMintPositionParams(s.key, big.NewInt(-600), big.NewInt(600), s.NativeLiquidityDelta, s.PermitAmount, s.PermitAmount, s.from, nil)))
+	s.Require().NoError(actions.AppendSettlePair(s.currency0, s.currency1))
+	modifyCalldata, err := v4.EncodeModifyLiquidities(actions.Actions(), actions.Params(), deadline)
+	s.Require().NoError(err)
+	plan := NewPlanner().Append(NewV4PositionManagerCallInput(modifyCalldata))
+
+	err = s.universalRouter.CallExecute(s.T().Context(), bind.NewCallOptions().WithFrom(s.from), NewExecuteRequest(s.router, plan, deadline, nil))
+	s.Require().ErrorIs(err, ErrExecutionFailed, "SETTLE_PAIR pays from PositionManager's MSG_SENDER, which is the router, and the router has no Permit2 allowance")
+	s.Require().ErrorIs(err, permit2.ErrAllowanceExpired)
+
+	s.T().Logf("UniversalRouter Test54V4PositionManagerCallerIsTheRouter Result")
+	s.T().Logf("\tMINT_POSITION + SETTLE_PAIR through the router: %v", err)
 }

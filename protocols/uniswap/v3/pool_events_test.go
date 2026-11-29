@@ -124,7 +124,7 @@ func TestExtractMintRejectsNilTopic(t *testing.T) {
 	require.Error(t, err)
 }
 
-func TestExtractMintRejectsMalformedTopicCount(t *testing.T) {
+func TestExtractMintSkipsOtherTopicCount(t *testing.T) {
 	topic0, ok := mintEvent.Topic0()
 	require.True(t, ok)
 	logs := []tx.Log{{
@@ -132,8 +132,9 @@ func TestExtractMintRejectsMalformedTopicCount(t *testing.T) {
 		Topics:  []*types.Hash{types.NewHashFromBytes(topic0[:]), types.NewHashFromBytes(testOwner.Bytes())},
 		Data:    nil,
 	}}
-	_, err := ExtractMint(logs)
-	require.Error(t, err)
+	got, err := ExtractMint(logs)
+	require.NoError(t, err)
+	require.Empty(t, got, "same topic0 with another topic count is another event")
 }
 
 func TestExtractMintRejectsMalformedData(t *testing.T) {
@@ -205,7 +206,7 @@ func TestExtractCollectUnrelatedEventSkipped(t *testing.T) {
 	require.Empty(t, collected)
 }
 
-func TestExtractCollectRejectsMalformedTopicCount(t *testing.T) {
+func TestExtractCollectSkipsOtherTopicCount(t *testing.T) {
 	topic0, ok := collectEvent.Topic0()
 	require.True(t, ok)
 	logs := []tx.Log{{
@@ -213,8 +214,9 @@ func TestExtractCollectRejectsMalformedTopicCount(t *testing.T) {
 		Topics:  []*types.Hash{types.NewHashFromBytes(topic0[:]), types.NewHashFromBytes(testOwner.Bytes())},
 		Data:    nil,
 	}}
-	_, err := ExtractCollect(logs)
-	require.Error(t, err)
+	got, err := ExtractCollect(logs)
+	require.NoError(t, err)
+	require.Empty(t, got, "same topic0 with another topic count is another event")
 }
 
 func TestExtractBurnSampleLog(t *testing.T) {
@@ -330,7 +332,7 @@ func TestExtractSwapUnrelatedEventSkipped(t *testing.T) {
 	require.Empty(t, swapped)
 }
 
-func TestExtractSwapRejectsMalformedTopicCount(t *testing.T) {
+func TestExtractSwapSkipsOtherTopicCount(t *testing.T) {
 	topic0, ok := swapEvent.Topic0()
 	require.True(t, ok)
 	logs := []tx.Log{{
@@ -338,8 +340,9 @@ func TestExtractSwapRejectsMalformedTopicCount(t *testing.T) {
 		Topics:  []*types.Hash{types.NewHashFromBytes(topic0[:]), types.NewHashFromBytes(testTokenA.Bytes())},
 		Data:    nil,
 	}}
-	_, err := ExtractSwap(logs)
-	require.Error(t, err)
+	got, err := ExtractSwap(logs)
+	require.NoError(t, err)
+	require.Empty(t, got, "same topic0 with another topic count is another event")
 }
 
 func TestExtractSwapNegativeAmountsRoundTrip(t *testing.T) {
@@ -549,7 +552,7 @@ func TestExtractCollectProtocolRejectsNilTopic(t *testing.T) {
 	require.Error(t, err)
 }
 
-func TestExtractCollectProtocolRejectsMalformedTopicCount(t *testing.T) {
+func TestExtractCollectProtocolSkipsOtherTopicCount(t *testing.T) {
 	topic0, ok := collectProtocolEvent.Topic0()
 	require.True(t, ok)
 	logs := []tx.Log{{
@@ -557,6 +560,7 @@ func TestExtractCollectProtocolRejectsMalformedTopicCount(t *testing.T) {
 		Topics:  []*types.Hash{types.NewHashFromBytes(topic0[:]), types.NewHashFromBytes(testTokenA.Bytes())},
 		Data:    nil,
 	}}
-	_, err := ExtractCollectProtocol(logs)
-	require.Error(t, err)
+	got, err := ExtractCollectProtocol(logs)
+	require.NoError(t, err)
+	require.Empty(t, got, "same topic0 with another topic count is another event")
 }

@@ -19,7 +19,7 @@ func ExtractNonceInvalidations(logs []tx.Log) ([]NonceInvalidationEvent, error) 
 		}
 		var topic0 abi.Topic
 		copy(topic0[:], log.Topics[0].Bytes())
-		if !nonceInvalidationEvent.Matches(topic0) {
+		if !nonceInvalidationEvent.Matches(topic0) || len(log.Topics) != nonceInvalidationEvent.TopicCount() {
 			continue
 		}
 
@@ -66,7 +66,7 @@ func ExtractApprovals(logs []tx.Log) ([]ApprovalEvent, error) {
 		}
 		var topic0 abi.Topic
 		copy(topic0[:], log.Topics[0].Bytes())
-		if !approvalEvent.Matches(topic0) {
+		if !approvalEvent.Matches(topic0) || len(log.Topics) != approvalEvent.TopicCount() {
 			continue
 		}
 
@@ -113,7 +113,7 @@ func ExtractPermits(logs []tx.Log) ([]PermitEvent, error) {
 		}
 		var topic0 abi.Topic
 		copy(topic0[:], log.Topics[0].Bytes())
-		if !permitEvent.Matches(topic0) {
+		if !permitEvent.Matches(topic0) || len(log.Topics) != permitEvent.TopicCount() {
 			continue
 		}
 
@@ -164,7 +164,7 @@ func ExtractLockdowns(logs []tx.Log) ([]LockdownEvent, error) {
 		}
 		var topic0 abi.Topic
 		copy(topic0[:], log.Topics[0].Bytes())
-		if !lockdownEvent.Matches(topic0) {
+		if !lockdownEvent.Matches(topic0) || len(log.Topics) != lockdownEvent.TopicCount() {
 			continue
 		}
 
@@ -203,7 +203,7 @@ func ExtractUnorderedNonceInvalidations(logs []tx.Log) ([]UnorderedNonceInvalida
 		}
 		var topic0 abi.Topic
 		copy(topic0[:], log.Topics[0].Bytes())
-		if !unorderedNonceInvalidationEvent.Matches(topic0) {
+		if !unorderedNonceInvalidationEvent.Matches(topic0) || len(log.Topics) != unorderedNonceInvalidationEvent.TopicCount() {
 			continue
 		}
 

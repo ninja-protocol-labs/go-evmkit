@@ -50,7 +50,7 @@ func TestExtractOwnerChangedUnrelatedEventSkipped(t *testing.T) {
 	require.Empty(t, changed)
 }
 
-func TestExtractOwnerChangedRejectsMalformedTopicCount(t *testing.T) {
+func TestExtractOwnerChangedSkipsOtherTopicCount(t *testing.T) {
 	topic0, ok := ownerChangedEvent.Topic0()
 	require.True(t, ok)
 	logs := []tx.Log{{
@@ -58,8 +58,9 @@ func TestExtractOwnerChangedRejectsMalformedTopicCount(t *testing.T) {
 		Topics:  []*types.Hash{types.NewHashFromBytes(topic0[:]), types.NewHashFromBytes(testOwner.Bytes())},
 		Data:    nil,
 	}}
-	_, err := ExtractOwnerChanged(logs)
-	require.Error(t, err)
+	got, err := ExtractOwnerChanged(logs)
+	require.NoError(t, err)
+	require.Empty(t, got, "same topic0 with another topic count is another event")
 }
 
 func TestExtractPoolCreatedSampleLog(t *testing.T) {
@@ -130,7 +131,7 @@ func TestExtractPoolCreatedRejectsNilTopic(t *testing.T) {
 	require.Error(t, err)
 }
 
-func TestExtractPoolCreatedRejectsMalformedTopicCount(t *testing.T) {
+func TestExtractPoolCreatedSkipsOtherTopicCount(t *testing.T) {
 	topic0, ok := poolCreatedEvent.Topic0()
 	require.True(t, ok)
 	logs := []tx.Log{{
@@ -141,8 +142,9 @@ func TestExtractPoolCreatedRejectsMalformedTopicCount(t *testing.T) {
 		},
 		Data: nil,
 	}}
-	_, err := ExtractPoolCreated(logs)
-	require.Error(t, err)
+	got, err := ExtractPoolCreated(logs)
+	require.NoError(t, err)
+	require.Empty(t, got, "same topic0 with another topic count is another event")
 }
 
 func TestExtractPoolCreatedRejectsMalformedData(t *testing.T) {
@@ -200,7 +202,7 @@ func TestExtractFeeAmountEnabledUnrelatedEventSkipped(t *testing.T) {
 	require.Empty(t, enabled)
 }
 
-func TestExtractFeeAmountEnabledRejectsMalformedTopicCount(t *testing.T) {
+func TestExtractFeeAmountEnabledSkipsOtherTopicCount(t *testing.T) {
 	topic0, ok := feeAmountEnabledEvent.Topic0()
 	require.True(t, ok)
 	logs := []tx.Log{{
@@ -208,6 +210,7 @@ func TestExtractFeeAmountEnabledRejectsMalformedTopicCount(t *testing.T) {
 		Topics:  []*types.Hash{types.NewHashFromBytes(topic0[:]), types.NewHashFromBytes(big.NewInt(500).Bytes())},
 		Data:    nil,
 	}}
-	_, err := ExtractFeeAmountEnabled(logs)
-	require.Error(t, err)
+	got, err := ExtractFeeAmountEnabled(logs)
+	require.NoError(t, err)
+	require.Empty(t, got, "same topic0 with another topic count is another event")
 }
