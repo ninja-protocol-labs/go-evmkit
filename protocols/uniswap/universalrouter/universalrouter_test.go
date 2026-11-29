@@ -20,13 +20,16 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/internal/testenv"
 	"github.com/ninja-protocol-labs/go-evmkit/protocols/permit2"
+	"github.com/ninja-protocol-labs/go-evmkit/protocols/uniswap/calibur"
 	v2 "github.com/ninja-protocol-labs/go-evmkit/protocols/uniswap/v2"
 	v3 "github.com/ninja-protocol-labs/go-evmkit/protocols/uniswap/v3"
 	v4 "github.com/ninja-protocol-labs/go-evmkit/protocols/uniswap/v4"
 	"github.com/ninja-protocol-labs/go-evmkit/protocols/weth"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/deploy"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/eip7702"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc20"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc7821"
 	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
@@ -35,7 +38,8 @@ type UniversalRouterSuite struct {
 	suite.Suite
 
 	RPCURL                     string
-	PrivateKeyHex              string
+	FeePayerPrivateKeyHex      string
+	AccountPrivateKeyHex       string
 	ChainID                    *big.Int
 	UniversalRouterHex         string
 	Permit2Hex                 string
@@ -47,6 +51,7 @@ type UniversalRouterSuite struct {
 	WETHHex                    string
 	MulticallHex               string
 	NicksFactoryHex            string
+	CaliburHex                 string
 	NativeSymbol               string
 	NativeDecimals             int
 	Timeout                    time.Duration
@@ -74,6 +79,8 @@ type UniversalRouterSuite struct {
 	deployer                *deploy.NicksDeployer
 	signer                  core.Signer
 	from                    *types.Address
+	accountKey              *types.PrivateKey
+	account                 *types.Address
 	router                  *types.Address
 	permit2Contract         *types.Address
 	poolManagerContract     *types.Address
@@ -84,47 +91,55 @@ type UniversalRouterSuite struct {
 	feeRecipient            *types.Address
 	v3Pool                  *types.Address
 	v2Pair                  *types.Address
+	caliburContract         *types.Address
 
 	universalRouter *UniversalRouter
 	permit2         *permit2.Permit2
 	erc20           *erc20.ERC20
+	eip7702         *eip7702.EIP7702
+	calibur         *calibur.Calibur
 
 	currency0 *types.Address
 	currency1 *types.Address
 	key       *v4.PoolKey
 	nativeKey *v4.PoolKey
 
-	mu       *sync.Mutex
-	totalFee *big.Int
+	mu          *sync.Mutex
+	totalFee    *big.Int
+	authorities []*types.PrivateKey
 }
 
 func TestUniversalRouterSuite(t *testing.T) {
 	c := testenv.MustLoad(t, testenv.Testnet, testenv.UnknownNetwork)
+	standards := c.Addresses.Standard
+	constants := c.Constant
 	uniswap := c.Addresses.Protocol.Uniswap
-	if uniswap.UniversalRouter == "" || uniswap.V4.PoolManager == "" || uniswap.V4.PoolModifyLiquidityTest == "" {
-		t.Skip("testenv: no Uniswap UniversalRouter/V4 PoolManager/PoolModifyLiquidityTest configured for this network")
+	if uniswap.UniversalRouter == "" || uniswap.V4.PoolManager == "" || uniswap.V4.PoolModifyLiquidityTest == "" || uniswap.Calibur == "" {
+		t.Skip("testenv: no Uniswap UniversalRouter/V4 PoolManager/PoolModifyLiquidityTest/Calibur configured for this network")
 	}
 
 	suite.Run(t, &UniversalRouterSuite{
 		RPCURL:                     c.RPCURL,
-		PrivateKeyHex:              c.ActorPrivateKeyHex,
-		ChainID:                    big.NewInt(int64(c.Constant.ChainID)),
+		FeePayerPrivateKeyHex:      c.ActorPrivateKeyHex,
+		AccountPrivateKeyHex:       "",
+		LimitBuffer:                130,
+		Timeout:                    10 * time.Minute,
 		UniversalRouterHex:         uniswap.UniversalRouter,
-		Permit2Hex:                 c.Addresses.Standard.Permit2,
 		PoolManagerHex:             uniswap.V4.PoolManager,
 		PoolModifyLiquidityTestHex: uniswap.V4.PoolModifyLiquidityTest,
 		V2FactoryHex:               uniswap.V2.Factory,
 		V3FactoryHex:               uniswap.V3.Factory,
 		NFPMHex:                    uniswap.V3.NFPM,
-		WETHHex:                    c.Addresses.Standard.WETH,
-		MulticallHex:               c.Addresses.Standard.Multicall,
-		NicksFactoryHex:            c.Addresses.Standard.NicksFactory,
-		NativeSymbol:               c.Constant.NativeSymbol,
-		NativeDecimals:             c.Constant.NativeDecimals,
-		Timeout:                    10 * time.Minute,
-		ReceiptPollInterval:        c.Constant.ReceiptPollInterval,
-		ReceiptTimeout:             c.Constant.ReceiptTimeout,
-		LimitBuffer:                130,
+		CaliburHex:                 uniswap.Calibur,
+		WETHHex:                    standards.WETH,
+		Permit2Hex:                 standards.Permit2,
+		MulticallHex:               standards.Multicall,
+		NicksFactoryHex:            standards.NicksFactory,
+		NativeSymbol:               constants.NativeSymbol,
+		NativeDecimals:             constants.NativeDecimals,
+		ReceiptPollInterval:        constants.ReceiptPollInterval,
+		ReceiptTimeout:             constants.ReceiptTimeout,
+		ChainID:                    big.NewInt(int64(constants.ChainID)),
 		ByteCode:                   testenv.ERC20ByteCodeHex,
 		Constructor:                abi.NewFunction("constructor", abi.Types{abi.String, abi.String, abi.Uint8}, nil),
 		Salt:                       core.Keccak256([]byte("go-evmkit-universal-router")),
@@ -150,15 +165,20 @@ func (s *UniversalRouterSuite) SetupSuite() {
 	s.universalRouter = New(s.client)
 	s.permit2 = permit2.New(s.client)
 	s.erc20 = erc20.New(s.client)
+	s.eip7702 = eip7702.NewEIP7702(s.client)
+	s.calibur = calibur.New(s.client)
 
 	s.mu = &sync.Mutex{}
 	s.totalFee = big.NewInt(0)
 
-	privKey, err := types.NewPrivateKeyFromHex(s.PrivateKeyHex)
+	privKey, err := types.NewPrivateKeyFromHex(s.FeePayerPrivateKeyHex)
 	s.Require().NoError(err)
 	s.signer = privKey
 	s.from = core.PubkeyToAddress(privKey.PublicKey())
-	s.T().Logf("SetupSuite: signing as %s", s.from)
+	s.accountKey, err = types.NewPrivateKeyFromHex(s.AccountPrivateKeyHex)
+	s.Require().NoError(err)
+	s.account = core.PubkeyToAddress(s.accountKey.PublicKey())
+	s.T().Logf("SetupSuite: fee payer %s, account %s", s.from, s.account)
 
 	s.router, err = types.NewAddressFromHex(s.UniversalRouterHex)
 	s.Require().NoError(err)
@@ -183,6 +203,42 @@ func (s *UniversalRouterSuite) SetupSuite() {
 
 	s.feeRecipient = types.NewAddressFromBytes(core.Keccak256(fmt.Appendf(nil, "%s-fee-recipient", runtime)).Bytes()[12:])
 	s.T().Logf("SetupSuite: fee recipient %s", s.feeRecipient)
+	s.caliburContract, err = types.NewAddressFromHex(s.CaliburHex)
+	s.Require().NoError(err)
+
+	before, err := s.eip7702.GetDelegation(s.T().Context(), nil, eip7702.NewGetDelegationRequest(s.account))
+	s.Require().NoError(err)
+	s.Require().NotEqual(eip7702.ContractCode, before.Kind, "account %s holds contract code", s.account)
+	s.T().Logf("SetupSuite: account %s before delegation: %s (delegate %v)", s.account, before.Kind, before.Delegate)
+
+	var accountNonceHex string
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetTransactionCount("nonce", s.account.String(), rpc.BlockTagLatest, &accountNonceHex)))
+	accountNonce, err := strconv.ParseUint(strings.TrimPrefix(accountNonceHex, "0x"), 16, 64)
+	s.Require().NoError(err)
+	delegation, err := eip7702.NewAuthorization(s.ChainID, s.caliburContract, accountNonce)
+	s.Require().NoError(err)
+	s.Require().NoError(delegation.Sign(s.accountKey))
+
+	delegateBuilder := tx.NewSetCodeBuilder([]core.Authorization{*delegation})
+	delegateBuilder.LimitBuffer(s.LimitBuffer)
+	delegateTx, delegateHash, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, delegateBuilder), s.feeRecipient, nil)
+	s.Require().NoError(err)
+	s.mu.Lock()
+	s.totalFee.Add(s.totalFee, delegateTx.MaxFee())
+	s.mu.Unlock()
+	delegateReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, delegateHash, s.ReceiptPollInterval, s.ReceiptTimeout)
+	s.Require().NoError(err)
+	s.Require().True(delegateReceipt.Status, "account delegation reverted")
+
+	var after *eip7702.AccountCode
+	s.Require().Eventually(func() bool {
+		after, err = s.eip7702.GetDelegation(s.T().Context(), bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", delegateReceipt.BlockNumber)), eip7702.NewGetDelegationRequest(s.account))
+		return err == nil
+	}, 20*time.Second, s.ReceiptPollInterval, "account code not readable at the delegation block")
+	s.Require().Equal(eip7702.DelegatedCode, after.Kind)
+	s.Require().True(s.caliburContract.Equal(after.Delegate), "account %s delegates to %s, want Calibur %s", s.account, after.Delegate, s.caliburContract)
+	s.authorities = append(s.authorities, s.accountKey)
+	s.T().Logf("SetupSuite: delegated account %s to Calibur %s (authorization nonce %d, tx %s, block %d)", s.account, s.caliburContract, accountNonce, delegateHash, delegateReceipt.BlockNumber)
 
 	names := [2]string{"evmkit universal router test token A", "evmkit universal router test token B"}
 	symbols := [2]string{"EVURA", "EVURB"}
@@ -242,6 +298,20 @@ func (s *UniversalRouterSuite) SetupSuite() {
 		s.Require().NoError(err)
 		s.Require().True(mintReceipt.Status, "mint transaction reverted")
 		s.T().Logf("SetupSuite: minted %s %s to %s (tx %s)", s.MintValue, symbols[i], s.from, mintHash)
+
+		accountMintData, err := tokenMintFn.EncodeCall(s.account, s.MintValue)
+		s.Require().NoError(err)
+		accountMintBuilder := tx.NewDynamicFeeBuilder()
+		accountMintBuilder.LimitBuffer(s.LimitBuffer)
+		accountMintTx, accountMintHash, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, accountMintBuilder), token, accountMintData)
+		s.Require().NoError(err)
+		s.mu.Lock()
+		s.totalFee.Add(s.totalFee, accountMintTx.MaxFee())
+		s.mu.Unlock()
+		accountMintReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, accountMintHash, s.ReceiptPollInterval, s.ReceiptTimeout)
+		s.Require().NoError(err)
+		s.Require().True(accountMintReceipt.Status, "account mint transaction reverted")
+		s.T().Logf("SetupSuite: fee payer minted %s %s to account %s (tx %s)", s.MintValue, symbols[i], s.account, accountMintHash)
 
 		for _, spender := range []*types.Address{s.poolModifyLiquidityTest, s.permit2Contract} {
 			approveBuilder := tx.NewDynamicFeeBuilder()
@@ -480,10 +550,79 @@ func (s *UniversalRouterSuite) TearDownSuite() {
 	ctx, cancel := context.WithTimeout(context.Background(), s.Timeout)
 	defer cancel()
 
+	if s.account != nil && s.caliburContract != nil {
+		var nativeHex string
+		s.Require().NoError(s.client.Call(ctx, rpc.ETHGetBalance("native", s.account.String(), rpc.BlockTagLatest, &nativeHex)))
+		native, ok := new(big.Int).SetString(strings.TrimPrefix(nativeHex, "0x"), 16)
+		s.Require().True(ok)
+		code, err := s.eip7702.GetDelegation(ctx, nil, eip7702.NewGetDelegationRequest(s.account))
+		s.Require().NoError(err)
+		s.T().Logf("TearDownSuite: account %s holds %s wei, code %s (delegate %v)", s.account, native, code.Kind, code.Delegate)
+
+		if native.Sign() > 0 && code.Kind == eip7702.DelegatedCode && s.caliburContract.Equal(code.Delegate) {
+			seq, err := s.calibur.GetSeq(ctx, nil, calibur.NewGetSeqRequest(s.account, big.NewInt(0)))
+			s.Require().NoError(err)
+			nonce, err := calibur.PackNonce(big.NewInt(0), seq.Uint64())
+			s.Require().NoError(err)
+			sweepCall := calibur.NewSignedBatchedCall(*calibur.NewBatchedCall([]erc7821.Call{*erc7821.NewCall(s.from, native, nil)}, true), nonce, calibur.RootKeyHash, s.from, big.NewInt(time.Now().Add(10*time.Minute).Unix()))
+			sig, err := sweepCall.Sign(calibur.NewCaliburDomain(s.ChainID, s.account, s.caliburContract, 0), s.accountKey)
+			s.Require().NoError(err)
+			wrapped, err := calibur.WrapSignature(sig.LegacyBytes(), nil)
+			s.Require().NoError(err)
+
+			sweepBuilder := tx.NewDynamicFeeBuilder()
+			sweepBuilder.LimitBuffer(s.LimitBuffer)
+			sweepTx, sweepHash, err := s.calibur.ExecuteSigned(ctx, bind.NewTransactOptions(s.signer, sweepBuilder), calibur.NewExecuteSignedRequest(s.account, sweepCall, wrapped))
+			s.Require().NoError(err)
+			s.mu.Lock()
+			s.totalFee.Add(s.totalFee, sweepTx.MaxFee())
+			s.mu.Unlock()
+			sweepReceipt, err := tx.WaitForReceipt(ctx, s.client, sweepHash, s.ReceiptPollInterval, s.ReceiptTimeout)
+			s.Require().NoError(err)
+			s.Require().True(sweepReceipt.Status, "native sweep to the fee payer reverted")
+
+			var leftHex string
+			s.Require().NoError(s.client.Call(ctx, rpc.ETHGetBalance("native", s.account.String(), fmt.Sprintf("0x%x", sweepReceipt.BlockNumber), &leftHex)))
+			s.Require().Equal("0x0", leftHex, "account still holds native ETH after the sweep")
+			s.T().Logf("TearDownSuite: account %s returned %s wei to fee payer %s via Calibur seq %s (tx %s, block %d, gas %d)", s.account, native, s.from, seq, sweepHash, sweepReceipt.BlockNumber, sweepReceipt.GasUsed)
+		}
+	}
+
+	if len(s.authorities) > 0 {
+		revocations := make([]core.Authorization, len(s.authorities))
+		for i, authorityKey := range s.authorities {
+			authority := core.PubkeyToAddress(authorityKey.PublicKey())
+			var nonceHex string
+			s.Require().NoError(s.client.Call(ctx, rpc.ETHGetTransactionCount("nonce", authority.String(), rpc.BlockTagLatest, &nonceHex)))
+			nonce, err := strconv.ParseUint(strings.TrimPrefix(nonceHex, "0x"), 16, 64)
+			s.Require().NoError(err)
+			revocation, err := eip7702.NewRevocation(s.ChainID, nonce)
+			s.Require().NoError(err)
+			s.Require().NoError(revocation.Sign(authorityKey))
+			revocations[i] = *revocation
+		}
+
+		revokeBuilder := tx.NewSetCodeBuilder(revocations)
+		revokeBuilder.LimitBuffer(s.LimitBuffer)
+		revokeTx, revokeHash, err := bind.Transact(ctx, s.client, bind.NewTransactOptions(s.signer, revokeBuilder), s.feeRecipient, nil)
+		s.Require().NoError(err)
+		s.mu.Lock()
+		s.totalFee.Add(s.totalFee, revokeTx.MaxFee())
+		s.mu.Unlock()
+		revokeReceipt, err := tx.WaitForReceipt(ctx, s.client, revokeHash, s.ReceiptPollInterval, s.ReceiptTimeout)
+		s.Require().NoError(err)
+		s.Require().True(revokeReceipt.Status, "revocation transaction reverted")
+		s.T().Logf("TearDownSuite: revoked %d delegations (tx %s)", len(revocations), revokeHash)
+	}
+
 	if s.currency0 != nil && s.currency1 != nil {
 		tokenBurnFn := abi.NewFunction("burn", abi.NewTypes(abi.Address, abi.Uint256), nil)
 
-		for _, holder := range []*types.Address{s.from, s.feeRecipient} {
+		holders := []*types.Address{s.from, s.feeRecipient}
+		for _, authorityKey := range s.authorities {
+			holders = append(holders, core.PubkeyToAddress(authorityKey.PublicKey()))
+		}
+		for _, holder := range holders {
 			balances, err := s.erc20.AddressBalances(ctx, nil, erc20.NewAddressBalancesRequest(s.multicall, holder, []*types.Address{s.currency0, s.currency1}, false))
 			s.Require().NoError(err)
 
@@ -2300,4 +2439,712 @@ func (s *UniversalRouterSuite) Test34SimulateKeylessSwapNeedsOverrides() {
 	s.T().Logf("\twith override: success %t, gasUsed %d", results[0].Success, results[0].GasUsed)
 	s.T().Logf("\t\tAmount0/Amount1: %s / %s", swaps[0].Amount0, swaps[0].Amount1)
 	s.T().Logf("\t\tbalanceOf(ghost) of %s right after: %s", s.currency1, new(big.Int).SetBytes(results[1].ReturnData))
+}
+
+func (s *UniversalRouterSuite) Test35FeePayerSwapViaCalibur() {
+	authorityKey, err := types.GeneratePrivateKey()
+	s.Require().NoError(err)
+	authority := core.PubkeyToAddress(authorityKey.PublicKey())
+
+	fundBuilder := tx.NewDynamicFeeBuilder()
+	fundBuilder.LimitBuffer(s.LimitBuffer)
+	fundTx, fundHash, err := s.erc20.Transfer(s.T().Context(), bind.NewTransactOptions(s.signer, fundBuilder), erc20.NewTransferRequest(s.currency0, authority, s.SwapAmountIn))
+	s.Require().NoError(err)
+	fundReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, fundHash, s.ReceiptPollInterval, s.ReceiptTimeout)
+	s.Require().NoError(err)
+	s.Require().True(fundReceipt.Status, "funding transfer reverted")
+	s.mu.Lock()
+	s.totalFee.Add(s.totalFee, fundTx.MaxFee())
+	s.authorities = append(s.authorities, authorityKey)
+	s.mu.Unlock()
+
+	auth, err := eip7702.NewAuthorization(s.ChainID, s.caliburContract, 0)
+	s.Require().NoError(err)
+	s.Require().NoError(auth.Sign(authorityKey))
+	s.Require().NoError(eip7702.CheckAuthorization(auth, authority, s.ChainID, s.caliburContract))
+
+	expiration := big.NewInt(time.Now().Add(time.Hour).Unix())
+	deadline := big.NewInt(time.Now().Add(10 * time.Minute).Unix())
+	actions := v4.NewPlanner()
+	s.Require().NoError(actions.AppendSwapExactInSingle(v4.NewExactInputSingleParams(s.key, true, s.SwapAmountIn, big.NewInt(1), big.NewInt(0), []byte{})))
+	s.Require().NoError(actions.AppendSettleAll(s.currency0, s.SwapAmountIn))
+	s.Require().NoError(actions.AppendTakeAll(s.currency1, big.NewInt(1)))
+	executeData, err := NewPlanner().Append(NewV4SwapInputFromPlanner(actions)).Calldata(deadline)
+	s.Require().NoError(err)
+	approveData, err := erc20.EncodeApprove(s.permit2Contract, s.SwapAmountIn)
+	s.Require().NoError(err)
+	permitApproveData, err := permit2.EncodeApprove(s.currency0, s.router, s.SwapAmountIn, expiration)
+	s.Require().NoError(err)
+
+	nonce, err := calibur.PackNonce(big.NewInt(0), 0)
+	s.Require().NoError(err)
+	signedCall := calibur.NewSignedBatchedCall(*calibur.NewBatchedCall([]erc7821.Call{
+		*erc7821.NewCall(s.currency0, nil, approveData),
+		*erc7821.NewCall(s.permit2Contract, nil, permitApproveData),
+		*erc7821.NewCall(s.router, nil, executeData),
+	}, true), nonce, calibur.RootKeyHash, s.from, deadline)
+	sig, err := signedCall.Sign(calibur.NewCaliburDomain(s.ChainID, authority, s.caliburContract, 0), authorityKey)
+	s.Require().NoError(err)
+	wrapped, err := calibur.WrapSignature(sig.LegacyBytes(), nil)
+	s.Require().NoError(err)
+	req := calibur.NewExecuteSignedRequest(authority, signedCall, wrapped)
+
+	designator, err := eip7702.EncodeDelegation(s.caliburContract)
+	s.Require().NoError(err)
+	signedCalldata, err := calibur.EncodeExecuteSigned(signedCall, wrapped)
+	s.Require().NoError(err)
+	preview, err := bind.Simulate(s.T().Context(), s.client, bind.NewSimulateOptions().WithStateOverride(rpc.NewStateOverride().WithCode(authority, designator)), []bind.SimulateCall{
+		bind.NewSimulateCall(s.from, authority, nil, signedCalldata),
+	})
+	s.Require().NoError(err)
+	s.Require().Len(preview, 1)
+	s.Require().True(preview[0].Success, "%v", calibur.MapRevertError(preview[0].Error))
+	previewSwaps, err := v4.ExtractSwap(preview[0].Logs)
+	s.Require().NoError(err)
+	s.Require().Len(previewSwaps, 1)
+
+	builder := tx.NewSetCodeBuilder([]core.Authorization{*auth})
+	builder.LimitBuffer(s.LimitBuffer)
+	sentTx, hash, err := s.calibur.ExecuteSigned(s.T().Context(), bind.NewTransactOptions(s.signer, builder), req)
+	s.Require().NoError(err)
+	s.mu.Lock()
+	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
+	s.mu.Unlock()
+	s.T().Logf("Test35FeePayerSwapViaCalibur: fee payer sent delegate + approve/permit/swap batch for %s, tx %s", authority, hash)
+
+	receipt, err := tx.WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
+	s.Require().NoError(err)
+	s.Require().True(receipt.Status, "fee-paid swap reverted")
+
+	swaps, err := v4.ExtractSwap(receipt.Logs)
+	s.Require().NoError(err)
+	s.Require().Len(swaps, 1)
+	s.Require().Zero(new(big.Int).Neg(s.SwapAmountIn).Cmp(swaps[0].Amount0))
+	s.Require().Positive(swaps[0].Amount1.Sign())
+
+	atBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
+	inBalance, err := s.erc20.BalanceOf(s.T().Context(), atBlock, erc20.NewBalanceOfRequest(s.currency0, authority))
+	s.Require().NoError(err)
+	s.Require().Zero(inBalance.Sign())
+	outBalance, err := s.erc20.BalanceOf(s.T().Context(), atBlock, erc20.NewBalanceOfRequest(s.currency1, authority))
+	s.Require().NoError(err)
+	s.Require().Zero(outBalance.Cmp(swaps[0].Amount1))
+	allowance, err := s.permit2.Allowance(s.T().Context(), atBlock, permit2.NewAllowanceRequest(s.permit2Contract, authority, s.currency0, s.router))
+	s.Require().NoError(err)
+	s.Require().Zero(allowance.Amount.Sign())
+
+	var nativeHex, nonceHex string
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBalance("native", authority.String(), fmt.Sprintf("0x%x", receipt.BlockNumber), &nativeHex)))
+	s.Require().Equal("0x0", nativeHex, "the account must not pay anything")
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetTransactionCount("nonce", authority.String(), fmt.Sprintf("0x%x", receipt.BlockNumber), &nonceHex)))
+	s.Require().Equal("0x1", nonceHex)
+	seq, err := s.calibur.GetSeq(s.T().Context(), atBlock, calibur.NewGetSeqRequest(authority, big.NewInt(0)))
+	s.Require().NoError(err)
+	s.Require().Equal(int64(1), seq.Int64())
+
+	s.T().Logf("UniversalRouter Test35FeePayerSwapViaCalibur Result")
+	s.T().Logf("\taccount %s (0 native) swapped %s of %s for %s of %s", authority, s.SwapAmountIn, s.currency0, swaps[0].Amount1, s.currency1)
+	s.T().Logf("\tpreview gasUsed %d (override), mined gasUsed %d / limit %d", preview[0].GasUsed, receipt.GasUsed, sentTx.Gas())
+	s.T().Logf("\tfee payer %s paid for tx %s (block %d)", s.from, hash, receipt.BlockNumber)
+}
+
+func (s *UniversalRouterSuite) Test36FeePayerV4ExactInWithApprovals() {
+	seq, err := s.calibur.GetSeq(s.T().Context(), nil, calibur.NewGetSeqRequest(s.account, big.NewInt(0)))
+	s.Require().NoError(err)
+	nonce, err := calibur.PackNonce(big.NewInt(0), seq.Uint64())
+	s.Require().NoError(err)
+	expiration := big.NewInt(time.Now().Add(time.Hour).Unix())
+	deadline := big.NewInt(time.Now().Add(10 * time.Minute).Unix())
+
+	actions := v4.NewPlanner()
+	s.Require().NoError(actions.AppendSwapExactInSingle(v4.NewExactInputSingleParams(s.key, true, s.SwapAmountIn, big.NewInt(1), big.NewInt(0), []byte{})))
+	s.Require().NoError(actions.AppendSettleAll(s.currency0, s.SwapAmountIn))
+	s.Require().NoError(actions.AppendTakeAll(s.currency1, big.NewInt(1)))
+	executeData, err := NewPlanner().Append(NewV4SwapInputFromPlanner(actions)).Calldata(deadline)
+	s.Require().NoError(err)
+	approveData, err := erc20.EncodeApprove(s.permit2Contract, s.SwapAmountIn)
+	s.Require().NoError(err)
+	permitApproveData, err := permit2.EncodeApprove(s.currency0, s.router, s.SwapAmountIn, expiration)
+	s.Require().NoError(err)
+	calls := []erc7821.Call{
+		*erc7821.NewCall(s.currency0, nil, approveData),
+		*erc7821.NewCall(s.permit2Contract, nil, permitApproveData),
+		*erc7821.NewCall(s.router, nil, executeData),
+	}
+
+	signedCall := calibur.NewSignedBatchedCall(*calibur.NewBatchedCall(calls, true), nonce, calibur.RootKeyHash, s.from, deadline)
+	domain := calibur.NewCaliburDomain(s.ChainID, s.account, s.caliburContract, 0)
+	digest, err := signedCall.Hash(domain)
+	s.Require().NoError(err)
+	sig, err := signedCall.Sign(domain, s.accountKey)
+	s.Require().NoError(err)
+	wrapped, err := calibur.WrapSignature(sig.LegacyBytes(), nil)
+	s.Require().NoError(err)
+
+	builder := tx.NewDynamicFeeBuilder()
+	builder.LimitBuffer(s.LimitBuffer)
+	sentTx, hash, err := s.calibur.ExecuteSigned(s.T().Context(), bind.NewTransactOptions(s.signer, builder), calibur.NewExecuteSignedRequest(s.account, signedCall, wrapped))
+	s.Require().NoError(err)
+	s.mu.Lock()
+	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
+	s.mu.Unlock()
+	s.T().Logf("Test36FeePayerV4ExactInWithApprovals: fee payer %s sent Calibur execute for account %s (nonce %d, limit %d), tx %s", s.from, s.account, sentTx.AddressNonce(), sentTx.Gas(), hash)
+
+	receipt, err := tx.WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
+	s.Require().NoError(err)
+	s.Require().True(receipt.Status, "fee-paid V4 swap reverted")
+
+	swaps, err := v4.ExtractSwap(receipt.Logs)
+	s.Require().NoError(err)
+	s.Require().Len(swaps, 1)
+	s.Require().True(swaps[0].Sender.Equal(s.router))
+	s.Require().Zero(new(big.Int).Neg(s.SwapAmountIn).Cmp(swaps[0].Amount0))
+	s.Require().Positive(swaps[0].Amount1.Sign())
+	approvals, err := erc20.ExtractApprovals(receipt.Logs)
+	s.Require().NoError(err)
+	s.Require().NotEmpty(approvals)
+	s.Require().True(approvals[0].Owner.Equal(s.account))
+	s.Require().True(approvals[0].Spender.Equal(s.permit2Contract))
+
+	beforeAt := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber-1))
+	atBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
+	tokens := []*types.Address{s.currency0, s.currency1}
+	var after *erc20.AddressBalances
+	s.Require().Eventually(func() bool {
+		after, err = s.erc20.AddressBalances(s.T().Context(), atBlock, erc20.NewAddressBalancesRequest(s.multicall, s.account, tokens, false))
+		return err == nil
+	}, 20*time.Second, s.ReceiptPollInterval, "account balances not readable at the receipt block")
+	before, err := s.erc20.AddressBalances(s.T().Context(), beforeAt, erc20.NewAddressBalancesRequest(s.multicall, s.account, tokens, false))
+	s.Require().NoError(err)
+	s.Require().Zero(new(big.Int).Sub(before.Tokens[0].Amount, s.SwapAmountIn).Cmp(after.Tokens[0].Amount))
+	s.Require().Zero(new(big.Int).Add(before.Tokens[1].Amount, swaps[0].Amount1).Cmp(after.Tokens[1].Amount))
+
+	var nativeBeforeHex, nativeAfterHex string
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBalance("native", s.account.String(), fmt.Sprintf("0x%x", receipt.BlockNumber-1), &nativeBeforeHex)))
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBalance("native", s.account.String(), fmt.Sprintf("0x%x", receipt.BlockNumber), &nativeAfterHex)))
+	s.Require().Equal(nativeBeforeHex, nativeAfterHex, "the account must not pay for gas")
+	seqAfter, err := s.calibur.GetSeq(s.T().Context(), atBlock, calibur.NewGetSeqRequest(s.account, big.NewInt(0)))
+	s.Require().NoError(err)
+	s.Require().Zero(new(big.Int).Add(seq, big.NewInt(1)).Cmp(seqAfter))
+	price, ok := new(big.Int).SetString(strings.TrimPrefix(receipt.Raw["effectiveGasPrice"].(string), "0x"), 16)
+	s.Require().True(ok)
+
+	s.T().Logf("UniversalRouter Test36FeePayerV4ExactInWithApprovals Result")
+	s.T().Logf("\tfee payer %s, account %s (delegated to Calibur %s)", s.from, s.account, s.caliburContract)
+	s.T().Logf("\tsigned batch: seq %s, nonce %s, executor %s, deadline %s, digest %s", seq, nonce, s.from, deadline, digest)
+	s.T().Logf("\t\tcall 0: %s.approve(Permit2 %s, %s)", s.currency0, s.permit2Contract, s.SwapAmountIn)
+	s.T().Logf("\t\tcall 1: Permit2.approve(%s, router %s, %s, expiration %s)", s.currency0, s.router, s.SwapAmountIn, expiration)
+	s.T().Logf("\t\tcall 2: router.execute(V4_SWAP exact-in %s %s -> %s)", s.SwapAmountIn, s.currency0, s.currency1)
+	s.T().Logf("\tswap Amount0/Amount1: %s / %s", swaps[0].Amount0, swaps[0].Amount1)
+	s.T().Logf("\taccount %s: %s -> %s, %s: %s -> %s", s.currency0, before.Tokens[0].Amount, after.Tokens[0].Amount, s.currency1, before.Tokens[1].Amount, after.Tokens[1].Amount)
+	s.T().Logf("\taccount native: %s -> %s, Calibur seq %s -> %s", nativeBeforeHex, nativeAfterHex, seq, seqAfter)
+	s.T().Logf("\ttx %s (block %d, gas %d / limit %d, price %s, fee %s paid by %s)", hash, receipt.BlockNumber, receipt.GasUsed, sentTx.Gas(), price, new(big.Int).Mul(price, new(big.Int).SetUint64(receipt.GasUsed)), s.from)
+}
+
+func (s *UniversalRouterSuite) Test37FeePayerV4ExactOutWithPermit2Signature() {
+	allowance, err := s.permit2.Allowance(s.T().Context(), nil, permit2.NewAllowanceRequest(s.permit2Contract, s.account, s.currency1, s.router))
+	s.Require().NoError(err)
+	expiration := big.NewInt(time.Now().Add(time.Hour).Unix())
+	deadline := big.NewInt(time.Now().Add(10 * time.Minute).Unix())
+	permitSingle := permit2.NewPermitSingle(permit2.NewPermitDetails(s.currency1, s.PermitAmount, expiration, allowance.Nonce), s.router, deadline)
+	permitDomain := permit2.NewDomain(s.ChainID, s.permit2Contract)
+	permitDigest, err := permitSingle.Hash(permitDomain)
+	s.Require().NoError(err)
+	permitSig, err := permitSingle.Sign(permitDomain, s.accountKey)
+	s.Require().NoError(err)
+
+	isValidSignatureFn := abi.NewFunction("isValidSignature", abi.NewTypes(abi.Bytes32, abi.Bytes), abi.NewTypes(abi.Bytes4))
+	isValidData, err := isValidSignatureFn.EncodeCall(permitDigest.Bytes(), permitSig.LegacyBytes())
+	s.Require().NoError(err)
+	magic, err := bind.Call(s.T().Context(), s.client, nil, s.account, isValidData)
+	s.Require().NoError(err)
+	s.Require().Equal("0x1626ba7e", encoding.Hex.EncodePrefixed(magic[:4]), "Calibur must accept the account's raw ECDSA signature through ERC-1271")
+
+	actions := v4.NewPlanner()
+	s.Require().NoError(actions.AppendSwapExactOutSingle(v4.NewExactOutputSingleParams(s.key, false, s.SwapAmountOut, s.SwapAmountIn, big.NewInt(0), []byte{})))
+	s.Require().NoError(actions.AppendSettleAll(s.currency1, s.SwapAmountIn))
+	s.Require().NoError(actions.AppendTakeAll(s.currency0, s.SwapAmountOut))
+	executeData, err := NewPlanner().
+		Append(NewPermit2PermitInput(permitSingle, permitSig.LegacyBytes())).
+		Append(NewV4SwapInputFromPlanner(actions)).
+		Calldata(deadline)
+	s.Require().NoError(err)
+	approveData, err := erc20.EncodeApprove(s.permit2Contract, s.PermitAmount)
+	s.Require().NoError(err)
+
+	seq, err := s.calibur.GetSeq(s.T().Context(), nil, calibur.NewGetSeqRequest(s.account, big.NewInt(0)))
+	s.Require().NoError(err)
+	nonce, err := calibur.PackNonce(big.NewInt(0), seq.Uint64())
+	s.Require().NoError(err)
+	signedCall := calibur.NewSignedBatchedCall(*calibur.NewBatchedCall([]erc7821.Call{
+		*erc7821.NewCall(s.currency1, nil, approveData),
+		*erc7821.NewCall(s.router, nil, executeData),
+	}, true), nonce, calibur.RootKeyHash, s.from, deadline)
+	domain := calibur.NewCaliburDomain(s.ChainID, s.account, s.caliburContract, 0)
+	digest, err := signedCall.Hash(domain)
+	s.Require().NoError(err)
+	sig, err := signedCall.Sign(domain, s.accountKey)
+	s.Require().NoError(err)
+	wrapped, err := calibur.WrapSignature(sig.LegacyBytes(), nil)
+	s.Require().NoError(err)
+
+	builder := tx.NewDynamicFeeBuilder()
+	builder.LimitBuffer(s.LimitBuffer)
+	sentTx, hash, err := s.calibur.ExecuteSigned(s.T().Context(), bind.NewTransactOptions(s.signer, builder), calibur.NewExecuteSignedRequest(s.account, signedCall, wrapped))
+	s.Require().NoError(err)
+	s.mu.Lock()
+	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
+	s.mu.Unlock()
+	s.T().Logf("Test37FeePayerV4ExactOutWithPermit2Signature: fee payer sent Calibur execute with PERMIT2_PERMIT signed by %s, tx %s", s.account, hash)
+
+	receipt, err := tx.WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
+	s.Require().NoError(err)
+	s.Require().True(receipt.Status, "fee-paid permit swap reverted")
+
+	swaps, err := v4.ExtractSwap(receipt.Logs)
+	s.Require().NoError(err)
+	s.Require().Len(swaps, 1)
+	s.Require().Zero(s.SwapAmountOut.Cmp(swaps[0].Amount0))
+	s.Require().Negative(swaps[0].Amount1.Sign())
+	s.Require().LessOrEqual(new(big.Int).Neg(swaps[0].Amount1).Cmp(s.SwapAmountIn), 0)
+
+	atBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
+	var allowanceAfter *permit2.PackedAllowance
+	s.Require().Eventually(func() bool {
+		allowanceAfter, err = s.permit2.Allowance(s.T().Context(), atBlock, permit2.NewAllowanceRequest(s.permit2Contract, s.account, s.currency1, s.router))
+		return err == nil
+	}, 20*time.Second, s.ReceiptPollInterval, "allowance not readable at the receipt block")
+	s.Require().Zero(new(big.Int).Add(s.PermitAmount, swaps[0].Amount1).Cmp(allowanceAfter.Amount))
+	s.Require().Zero(new(big.Int).Add(allowance.Nonce, big.NewInt(1)).Cmp(allowanceAfter.Nonce))
+
+	var nativeBeforeHex, nativeAfterHex string
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBalance("native", s.account.String(), fmt.Sprintf("0x%x", receipt.BlockNumber-1), &nativeBeforeHex)))
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBalance("native", s.account.String(), fmt.Sprintf("0x%x", receipt.BlockNumber), &nativeAfterHex)))
+	s.Require().Equal(nativeBeforeHex, nativeAfterHex, "the account must not pay for gas")
+
+	s.T().Logf("UniversalRouter Test37FeePayerV4ExactOutWithPermit2Signature Result")
+	s.T().Logf("\tPermit2 permit for %s signed by account %s (EOA key), digest %s", s.currency1, s.account, permitDigest)
+	s.T().Logf("\tCalibur isValidSignature(permit digest, 65-byte sig) = 0x%x", magic[:4])
+	s.T().Logf("\tsigned batch: seq %s, nonce %s, executor %s, digest %s", seq, nonce, s.from, digest)
+	s.T().Logf("\t\tcall 0: %s.approve(Permit2, %s)", s.currency1, s.PermitAmount)
+	s.T().Logf("\t\tcall 1: router.execute(PERMIT2_PERMIT, V4_SWAP exact-out %s %s, max in %s)", s.SwapAmountOut, s.currency0, s.SwapAmountIn)
+	s.T().Logf("\tswap Amount0/Amount1: %s / %s", swaps[0].Amount0, swaps[0].Amount1)
+	s.T().Logf("\tPermit2 allowance %s: %s (nonce %s -> %s)", s.currency1, allowanceAfter.Amount, allowance.Nonce, allowanceAfter.Nonce)
+	s.T().Logf("\taccount native: %s -> %s", nativeBeforeHex, nativeAfterHex)
+	s.T().Logf("\ttx %s (block %d, gas %d / limit %d)", hash, receipt.BlockNumber, receipt.GasUsed, sentTx.Gas())
+}
+
+func (s *UniversalRouterSuite) Test38FeePayerNativeETHForToken() {
+	sent := new(big.Int).Mul(s.NativeSwapAmount, big.NewInt(3))
+	deadline := big.NewInt(time.Now().Add(10 * time.Minute).Unix())
+
+	actions := v4.NewPlanner()
+	s.Require().NoError(actions.AppendSwapExactInSingle(v4.NewExactInputSingleParams(s.nativeKey, true, s.NativeSwapAmount, big.NewInt(1), big.NewInt(0), []byte{})))
+	s.Require().NoError(actions.AppendSettleAll(types.ZeroAddress(), s.NativeSwapAmount))
+	s.Require().NoError(actions.AppendTakeAll(s.currency0, big.NewInt(1)))
+	executeData, err := NewPlanner().
+		Append(NewV4SwapInputFromPlanner(actions)).
+		Append(NewSweepInput(types.ZeroAddress(), MsgSender(), big.NewInt(0))).
+		Calldata(deadline)
+	s.Require().NoError(err)
+
+	seq, err := s.calibur.GetSeq(s.T().Context(), nil, calibur.NewGetSeqRequest(s.account, big.NewInt(0)))
+	s.Require().NoError(err)
+	nonce, err := calibur.PackNonce(big.NewInt(0), seq.Uint64())
+	s.Require().NoError(err)
+	signedCall := calibur.NewSignedBatchedCall(*calibur.NewBatchedCall([]erc7821.Call{
+		*erc7821.NewCall(s.router, sent, executeData),
+	}, true), nonce, calibur.RootKeyHash, s.from, deadline)
+	domain := calibur.NewCaliburDomain(s.ChainID, s.account, s.caliburContract, 0)
+	digest, err := signedCall.Hash(domain)
+	s.Require().NoError(err)
+	sig, err := signedCall.Sign(domain, s.accountKey)
+	s.Require().NoError(err)
+	wrapped, err := calibur.WrapSignature(sig.LegacyBytes(), nil)
+	s.Require().NoError(err)
+
+	builder := tx.NewDynamicFeeBuilder()
+	builder.LimitBuffer(s.LimitBuffer)
+	sentTx, hash, err := s.calibur.ExecuteSigned(s.T().Context(), bind.NewTransactOptions(s.signer, builder).WithValue(sent), calibur.NewExecuteSignedRequest(s.account, signedCall, wrapped))
+	s.Require().NoError(err)
+	s.mu.Lock()
+	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
+	s.mu.Unlock()
+	s.T().Logf("Test38FeePayerNativeETHForToken: fee payer sent Calibur execute carrying %s wei for account %s, tx %s", sent, s.account, hash)
+
+	receipt, err := tx.WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
+	s.Require().NoError(err)
+	s.Require().True(receipt.Status, "fee-paid native swap reverted")
+
+	swaps, err := v4.ExtractSwap(receipt.Logs)
+	s.Require().NoError(err)
+	s.Require().Len(swaps, 1)
+	s.Require().Zero(new(big.Int).Neg(s.NativeSwapAmount).Cmp(swaps[0].Amount0))
+	s.Require().Positive(swaps[0].Amount1.Sign())
+
+	beforeAt := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber-1))
+	atBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
+	var tokenAfter *big.Int
+	s.Require().Eventually(func() bool {
+		tokenAfter, err = s.erc20.BalanceOf(s.T().Context(), atBlock, erc20.NewBalanceOfRequest(s.currency0, s.account))
+		return err == nil
+	}, 20*time.Second, s.ReceiptPollInterval, "account balance not readable at the receipt block")
+	tokenBefore, err := s.erc20.BalanceOf(s.T().Context(), beforeAt, erc20.NewBalanceOfRequest(s.currency0, s.account))
+	s.Require().NoError(err)
+	s.Require().Zero(new(big.Int).Add(tokenBefore, swaps[0].Amount1).Cmp(tokenAfter))
+
+	var nativeBeforeHex, nativeAfterHex string
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBalance("native", s.account.String(), fmt.Sprintf("0x%x", receipt.BlockNumber-1), &nativeBeforeHex)))
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBalance("native", s.account.String(), fmt.Sprintf("0x%x", receipt.BlockNumber), &nativeAfterHex)))
+	nativeBefore, ok := new(big.Int).SetString(strings.TrimPrefix(nativeBeforeHex, "0x"), 16)
+	s.Require().True(ok)
+	nativeAfter, ok := new(big.Int).SetString(strings.TrimPrefix(nativeAfterHex, "0x"), 16)
+	s.Require().True(ok)
+	s.Require().Zero(new(big.Int).Add(nativeBefore, new(big.Int).Sub(sent, s.NativeSwapAmount)).Cmp(nativeAfter), "the swept refund must land on the account")
+
+	s.T().Logf("UniversalRouter Test38FeePayerNativeETHForToken Result")
+	s.T().Logf("\tfee payer %s attached %s wei as msg.value; Calibur forwarded it to router.execute", s.from, sent)
+	s.T().Logf("\tsigned batch: seq %s, nonce %s, digest %s", seq, nonce, digest)
+	s.T().Logf("\t\tcall 0: router.execute{value: %s}(V4_SWAP exact-in %s wei -> %s, SWEEP ETH -> account)", sent, s.NativeSwapAmount, s.currency0)
+	s.T().Logf("\tswap Amount0/Amount1: %s / %s", swaps[0].Amount0, swaps[0].Amount1)
+	s.T().Logf("\taccount %s: %s -> %s, native: %s -> %s (refund %s)", s.currency0, tokenBefore, tokenAfter, nativeBefore, nativeAfter, new(big.Int).Sub(sent, s.NativeSwapAmount))
+	s.T().Logf("\ttx %s (block %d, gas %d / limit %d)", hash, receipt.BlockNumber, receipt.GasUsed, sentTx.Gas())
+}
+
+func (s *UniversalRouterSuite) Test39FeePayerTokenForNativeETH() {
+	expiration := big.NewInt(time.Now().Add(time.Hour).Unix())
+	deadline := big.NewInt(time.Now().Add(10 * time.Minute).Unix())
+
+	actions := v4.NewPlanner()
+	s.Require().NoError(actions.AppendSwapExactInSingle(v4.NewExactInputSingleParams(s.nativeKey, false, s.NativeSwapAmount, big.NewInt(1), big.NewInt(0), []byte{})))
+	s.Require().NoError(actions.AppendSettleAll(s.currency0, s.NativeSwapAmount))
+	s.Require().NoError(actions.AppendTakeAll(types.ZeroAddress(), big.NewInt(1)))
+	executeData, err := NewPlanner().Append(NewV4SwapInputFromPlanner(actions)).Calldata(deadline)
+	s.Require().NoError(err)
+	approveData, err := erc20.EncodeApprove(s.permit2Contract, s.NativeSwapAmount)
+	s.Require().NoError(err)
+	permitApproveData, err := permit2.EncodeApprove(s.currency0, s.router, s.NativeSwapAmount, expiration)
+	s.Require().NoError(err)
+
+	seq, err := s.calibur.GetSeq(s.T().Context(), nil, calibur.NewGetSeqRequest(s.account, big.NewInt(0)))
+	s.Require().NoError(err)
+	nonce, err := calibur.PackNonce(big.NewInt(0), seq.Uint64())
+	s.Require().NoError(err)
+	signedCall := calibur.NewSignedBatchedCall(*calibur.NewBatchedCall([]erc7821.Call{
+		*erc7821.NewCall(s.currency0, nil, approveData),
+		*erc7821.NewCall(s.permit2Contract, nil, permitApproveData),
+		*erc7821.NewCall(s.router, nil, executeData),
+	}, true), nonce, calibur.RootKeyHash, s.from, deadline)
+	domain := calibur.NewCaliburDomain(s.ChainID, s.account, s.caliburContract, 0)
+	digest, err := signedCall.Hash(domain)
+	s.Require().NoError(err)
+	sig, err := signedCall.Sign(domain, s.accountKey)
+	s.Require().NoError(err)
+	wrapped, err := calibur.WrapSignature(sig.LegacyBytes(), nil)
+	s.Require().NoError(err)
+
+	builder := tx.NewDynamicFeeBuilder()
+	builder.LimitBuffer(s.LimitBuffer)
+	sentTx, hash, err := s.calibur.ExecuteSigned(s.T().Context(), bind.NewTransactOptions(s.signer, builder), calibur.NewExecuteSignedRequest(s.account, signedCall, wrapped))
+	s.Require().NoError(err)
+	s.mu.Lock()
+	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
+	s.mu.Unlock()
+	s.T().Logf("Test39FeePayerTokenForNativeETH: fee payer sent Calibur execute for account %s, tx %s", s.account, hash)
+
+	receipt, err := tx.WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
+	s.Require().NoError(err)
+	s.Require().True(receipt.Status, "fee-paid token-for-ETH swap reverted")
+
+	swaps, err := v4.ExtractSwap(receipt.Logs)
+	s.Require().NoError(err)
+	s.Require().Len(swaps, 1)
+	s.Require().Zero(new(big.Int).Neg(s.NativeSwapAmount).Cmp(swaps[0].Amount1))
+	s.Require().Positive(swaps[0].Amount0.Sign())
+
+	var nativeBeforeHex, nativeAfterHex string
+	s.Require().Eventually(func() bool {
+		return s.client.Call(s.T().Context(), rpc.ETHGetBalance("native", s.account.String(), fmt.Sprintf("0x%x", receipt.BlockNumber), &nativeAfterHex)) == nil
+	}, 20*time.Second, s.ReceiptPollInterval, "account balance not readable at the receipt block")
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBalance("native", s.account.String(), fmt.Sprintf("0x%x", receipt.BlockNumber-1), &nativeBeforeHex)))
+	nativeBefore, ok := new(big.Int).SetString(strings.TrimPrefix(nativeBeforeHex, "0x"), 16)
+	s.Require().True(ok)
+	nativeAfter, ok := new(big.Int).SetString(strings.TrimPrefix(nativeAfterHex, "0x"), 16)
+	s.Require().True(ok)
+	s.Require().Zero(new(big.Int).Add(nativeBefore, swaps[0].Amount0).Cmp(nativeAfter), "TAKE_ALL must pay the ETH output to the account")
+
+	tokenAfter, err := s.erc20.BalanceOf(s.T().Context(), bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber)), erc20.NewBalanceOfRequest(s.currency0, s.account))
+	s.Require().NoError(err)
+	tokenBefore, err := s.erc20.BalanceOf(s.T().Context(), bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber-1)), erc20.NewBalanceOfRequest(s.currency0, s.account))
+	s.Require().NoError(err)
+	s.Require().Zero(new(big.Int).Sub(tokenBefore, s.NativeSwapAmount).Cmp(tokenAfter))
+
+	s.T().Logf("UniversalRouter Test39FeePayerTokenForNativeETH Result")
+	s.T().Logf("\tsigned batch: seq %s, nonce %s, digest %s", seq, nonce, digest)
+	s.T().Logf("\t\tcall 0: %s.approve(Permit2, %s)", s.currency0, s.NativeSwapAmount)
+	s.T().Logf("\t\tcall 1: Permit2.approve(%s, router, %s, expiration %s)", s.currency0, s.NativeSwapAmount, expiration)
+	s.T().Logf("\t\tcall 2: router.execute(V4_SWAP exact-in %s %s -> ETH)", s.NativeSwapAmount, s.currency0)
+	s.T().Logf("\tswap Amount0/Amount1: %s / %s", swaps[0].Amount0, swaps[0].Amount1)
+	s.T().Logf("\taccount %s: %s -> %s, native: %s -> %s (gas paid by %s)", s.currency0, tokenBefore, tokenAfter, nativeBefore, nativeAfter, s.from)
+	s.T().Logf("\ttx %s (block %d, gas %d / limit %d)", hash, receipt.BlockNumber, receipt.GasUsed, sentTx.Gas())
+}
+
+func (s *UniversalRouterSuite) Test40FeePayerSweepsNativeBackToFeePayer() {
+	var nativeHex string
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBalance("native", s.account.String(), rpc.BlockTagLatest, &nativeHex)))
+	native, ok := new(big.Int).SetString(strings.TrimPrefix(nativeHex, "0x"), 16)
+	s.Require().True(ok)
+	if native.Sign() == 0 {
+		s.T().Skip("account holds no native ETH to return")
+	}
+
+	seq, err := s.calibur.GetSeq(s.T().Context(), nil, calibur.NewGetSeqRequest(s.account, big.NewInt(0)))
+	s.Require().NoError(err)
+	nonce, err := calibur.PackNonce(big.NewInt(0), seq.Uint64())
+	s.Require().NoError(err)
+	signedCall := calibur.NewSignedBatchedCall(*calibur.NewBatchedCall([]erc7821.Call{*erc7821.NewCall(s.from, native, nil)}, true), nonce, calibur.RootKeyHash, s.from, big.NewInt(time.Now().Add(10*time.Minute).Unix()))
+	domain := calibur.NewCaliburDomain(s.ChainID, s.account, s.caliburContract, 0)
+	digest, err := signedCall.Hash(domain)
+	s.Require().NoError(err)
+	sig, err := signedCall.Sign(domain, s.accountKey)
+	s.Require().NoError(err)
+	wrapped, err := calibur.WrapSignature(sig.LegacyBytes(), nil)
+	s.Require().NoError(err)
+
+	builder := tx.NewDynamicFeeBuilder()
+	builder.LimitBuffer(s.LimitBuffer)
+	sentTx, hash, err := s.calibur.ExecuteSigned(s.T().Context(), bind.NewTransactOptions(s.signer, builder), calibur.NewExecuteSignedRequest(s.account, signedCall, wrapped))
+	s.Require().NoError(err)
+	s.mu.Lock()
+	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
+	s.mu.Unlock()
+
+	receipt, err := tx.WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
+	s.Require().NoError(err)
+	s.Require().True(receipt.Status, "native sweep reverted")
+
+	var leftHex string
+	s.Require().Eventually(func() bool {
+		return s.client.Call(s.T().Context(), rpc.ETHGetBalance("native", s.account.String(), fmt.Sprintf("0x%x", receipt.BlockNumber), &leftHex)) == nil
+	}, 20*time.Second, s.ReceiptPollInterval, "account balance not readable at the receipt block")
+	s.Require().Equal("0x0", leftHex)
+
+	var payerBeforeHex, payerAfterHex string
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBalance("payer", s.from.String(), fmt.Sprintf("0x%x", receipt.BlockNumber-1), &payerBeforeHex)))
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBalance("payer", s.from.String(), fmt.Sprintf("0x%x", receipt.BlockNumber), &payerAfterHex)))
+	payerBefore, ok := new(big.Int).SetString(strings.TrimPrefix(payerBeforeHex, "0x"), 16)
+	s.Require().True(ok)
+	payerAfter, ok := new(big.Int).SetString(strings.TrimPrefix(payerAfterHex, "0x"), 16)
+	s.Require().True(ok)
+	price, ok := new(big.Int).SetString(strings.TrimPrefix(receipt.Raw["effectiveGasPrice"].(string), "0x"), 16)
+	s.Require().True(ok)
+	gasFee := new(big.Int).Mul(price, new(big.Int).SetUint64(receipt.GasUsed))
+
+	s.T().Logf("UniversalRouter Test40FeePayerSweepsNativeBackToFeePayer Result")
+	s.T().Logf("\tsigned batch: seq %s, nonce %s, digest %s", seq, nonce, digest)
+	s.T().Logf("\t\tcall 0: transfer %s wei from account %s to fee payer %s", native, s.account, s.from)
+	s.T().Logf("\taccount native: %s -> %s", native, leftHex)
+	s.T().Logf("\tfee payer native: %s -> %s (received %s, gas %s, delta %s)", payerBefore, payerAfter, native, gasFee, new(big.Int).Sub(payerAfter, payerBefore))
+	s.T().Logf("\ttx %s (block %d, gas %d / limit %d)", hash, receipt.BlockNumber, receipt.GasUsed, sentTx.Gas())
+}
+
+func (s *UniversalRouterSuite) Test41FeePayerV3ExactIn() {
+	if s.v3Pool == nil {
+		s.T().Skip("no Uniswap V3 factory/NFPM configured for this network")
+	}
+
+	expiration := big.NewInt(time.Now().Add(time.Hour).Unix())
+	deadline := big.NewInt(time.Now().Add(10 * time.Minute).Unix())
+	path, err := v3.EncodePath([]*types.Address{s.currency0, s.currency1}, []*big.Int{big.NewInt(3000)})
+	s.Require().NoError(err)
+	executeData, err := NewPlanner().Append(NewV3SwapExactInInput(MsgSender(), s.SwapAmountIn, big.NewInt(1), path, true, nil)).Calldata(deadline)
+	s.Require().NoError(err)
+	approveData, err := erc20.EncodeApprove(s.permit2Contract, s.SwapAmountIn)
+	s.Require().NoError(err)
+	permitApproveData, err := permit2.EncodeApprove(s.currency0, s.router, s.SwapAmountIn, expiration)
+	s.Require().NoError(err)
+
+	seq, err := s.calibur.GetSeq(s.T().Context(), nil, calibur.NewGetSeqRequest(s.account, big.NewInt(0)))
+	s.Require().NoError(err)
+	nonce, err := calibur.PackNonce(big.NewInt(0), seq.Uint64())
+	s.Require().NoError(err)
+	signedCall := calibur.NewSignedBatchedCall(*calibur.NewBatchedCall([]erc7821.Call{
+		*erc7821.NewCall(s.currency0, nil, approveData),
+		*erc7821.NewCall(s.permit2Contract, nil, permitApproveData),
+		*erc7821.NewCall(s.router, nil, executeData),
+	}, true), nonce, calibur.RootKeyHash, s.from, deadline)
+	domain := calibur.NewCaliburDomain(s.ChainID, s.account, s.caliburContract, 0)
+	digest, err := signedCall.Hash(domain)
+	s.Require().NoError(err)
+	sig, err := signedCall.Sign(domain, s.accountKey)
+	s.Require().NoError(err)
+	wrapped, err := calibur.WrapSignature(sig.LegacyBytes(), nil)
+	s.Require().NoError(err)
+
+	builder := tx.NewDynamicFeeBuilder()
+	builder.LimitBuffer(s.LimitBuffer)
+	sentTx, hash, err := s.calibur.ExecuteSigned(s.T().Context(), bind.NewTransactOptions(s.signer, builder), calibur.NewExecuteSignedRequest(s.account, signedCall, wrapped))
+	s.Require().NoError(err)
+	s.mu.Lock()
+	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
+	s.mu.Unlock()
+	s.T().Logf("Test41FeePayerV3ExactIn: fee payer sent Calibur execute for account %s, tx %s", s.account, hash)
+
+	receipt, err := tx.WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
+	s.Require().NoError(err)
+	s.Require().True(receipt.Status, "fee-paid V3 swap reverted")
+
+	swaps, err := v3.ExtractSwap(receipt.Logs)
+	s.Require().NoError(err)
+	s.Require().Len(swaps, 1)
+	s.Require().True(swaps[0].Contract.Equal(s.v3Pool))
+	s.Require().True(swaps[0].Recipient.Equal(s.account))
+	s.Require().Zero(s.SwapAmountIn.Cmp(swaps[0].Amount0))
+	s.Require().Negative(swaps[0].Amount1.Sign())
+
+	tokens := []*types.Address{s.currency0, s.currency1}
+	atBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
+	var after *erc20.AddressBalances
+	s.Require().Eventually(func() bool {
+		after, err = s.erc20.AddressBalances(s.T().Context(), atBlock, erc20.NewAddressBalancesRequest(s.multicall, s.account, tokens, false))
+		return err == nil
+	}, 20*time.Second, s.ReceiptPollInterval, "account balances not readable at the receipt block")
+	before, err := s.erc20.AddressBalances(s.T().Context(), bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber-1)), erc20.NewAddressBalancesRequest(s.multicall, s.account, tokens, false))
+	s.Require().NoError(err)
+	s.Require().Zero(new(big.Int).Sub(before.Tokens[0].Amount, swaps[0].Amount0).Cmp(after.Tokens[0].Amount))
+	s.Require().Zero(new(big.Int).Sub(before.Tokens[1].Amount, swaps[0].Amount1).Cmp(after.Tokens[1].Amount))
+
+	s.T().Logf("UniversalRouter Test41FeePayerV3ExactIn Result")
+	s.T().Logf("\tsigned batch: seq %s, nonce %s, digest %s", seq, nonce, digest)
+	s.T().Logf("\t\tcalls: %s.approve(Permit2), Permit2.approve(router), router.execute(V3_SWAP_EXACT_IN %s via pool %s)", s.currency0, s.SwapAmountIn, s.v3Pool)
+	s.T().Logf("\tswap Amount0/Amount1: %s / %s, recipient %s", swaps[0].Amount0, swaps[0].Amount1, swaps[0].Recipient)
+	s.T().Logf("\taccount %s: %s -> %s, %s: %s -> %s", s.currency0, before.Tokens[0].Amount, after.Tokens[0].Amount, s.currency1, before.Tokens[1].Amount, after.Tokens[1].Amount)
+	s.T().Logf("\ttx %s (block %d, gas %d / limit %d)", hash, receipt.BlockNumber, receipt.GasUsed, sentTx.Gas())
+}
+
+func (s *UniversalRouterSuite) Test42FeePayerV2ExactIn() {
+	if s.v2Pair == nil {
+		s.T().Skip("no Uniswap V2 factory bound to this UniversalRouter")
+	}
+
+	expiration := big.NewInt(time.Now().Add(time.Hour).Unix())
+	deadline := big.NewInt(time.Now().Add(10 * time.Minute).Unix())
+	executeData, err := NewPlanner().Append(NewV2SwapExactInInput(MsgSender(), s.SwapAmountIn, big.NewInt(1), []*types.Address{s.currency0, s.currency1}, true, nil)).Calldata(deadline)
+	s.Require().NoError(err)
+	approveData, err := erc20.EncodeApprove(s.permit2Contract, s.SwapAmountIn)
+	s.Require().NoError(err)
+	permitApproveData, err := permit2.EncodeApprove(s.currency0, s.router, s.SwapAmountIn, expiration)
+	s.Require().NoError(err)
+
+	seq, err := s.calibur.GetSeq(s.T().Context(), nil, calibur.NewGetSeqRequest(s.account, big.NewInt(0)))
+	s.Require().NoError(err)
+	nonce, err := calibur.PackNonce(big.NewInt(0), seq.Uint64())
+	s.Require().NoError(err)
+	signedCall := calibur.NewSignedBatchedCall(*calibur.NewBatchedCall([]erc7821.Call{
+		*erc7821.NewCall(s.currency0, nil, approveData),
+		*erc7821.NewCall(s.permit2Contract, nil, permitApproveData),
+		*erc7821.NewCall(s.router, nil, executeData),
+	}, true), nonce, calibur.RootKeyHash, s.from, deadline)
+	domain := calibur.NewCaliburDomain(s.ChainID, s.account, s.caliburContract, 0)
+	digest, err := signedCall.Hash(domain)
+	s.Require().NoError(err)
+	sig, err := signedCall.Sign(domain, s.accountKey)
+	s.Require().NoError(err)
+	wrapped, err := calibur.WrapSignature(sig.LegacyBytes(), nil)
+	s.Require().NoError(err)
+
+	builder := tx.NewDynamicFeeBuilder()
+	builder.LimitBuffer(s.LimitBuffer)
+	sentTx, hash, err := s.calibur.ExecuteSigned(s.T().Context(), bind.NewTransactOptions(s.signer, builder), calibur.NewExecuteSignedRequest(s.account, signedCall, wrapped))
+	s.Require().NoError(err)
+	s.mu.Lock()
+	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
+	s.mu.Unlock()
+	s.T().Logf("Test42FeePayerV2ExactIn: fee payer sent Calibur execute for account %s, tx %s", s.account, hash)
+
+	receipt, err := tx.WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
+	s.Require().NoError(err)
+	s.Require().True(receipt.Status, "fee-paid V2 swap reverted")
+
+	swaps, err := v2.ExtractSwap(receipt.Logs)
+	s.Require().NoError(err)
+	s.Require().Len(swaps, 1)
+	s.Require().True(swaps[0].Contract.Equal(s.v2Pair))
+	s.Require().True(swaps[0].To.Equal(s.account))
+	s.Require().Zero(s.SwapAmountIn.Cmp(swaps[0].Amount0In))
+	s.Require().Positive(swaps[0].Amount1Out.Sign())
+
+	tokens := []*types.Address{s.currency0, s.currency1}
+	atBlock := bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber))
+	var after *erc20.AddressBalances
+	s.Require().Eventually(func() bool {
+		after, err = s.erc20.AddressBalances(s.T().Context(), atBlock, erc20.NewAddressBalancesRequest(s.multicall, s.account, tokens, false))
+		return err == nil
+	}, 20*time.Second, s.ReceiptPollInterval, "account balances not readable at the receipt block")
+	before, err := s.erc20.AddressBalances(s.T().Context(), bind.NewCallOptions().WithBlock(fmt.Sprintf("0x%x", receipt.BlockNumber-1)), erc20.NewAddressBalancesRequest(s.multicall, s.account, tokens, false))
+	s.Require().NoError(err)
+	s.Require().Zero(new(big.Int).Sub(before.Tokens[0].Amount, s.SwapAmountIn).Cmp(after.Tokens[0].Amount))
+	s.Require().Zero(new(big.Int).Add(before.Tokens[1].Amount, swaps[0].Amount1Out).Cmp(after.Tokens[1].Amount))
+
+	s.T().Logf("UniversalRouter Test42FeePayerV2ExactIn Result")
+	s.T().Logf("\tsigned batch: seq %s, nonce %s, digest %s", seq, nonce, digest)
+	s.T().Logf("\t\tcalls: %s.approve(Permit2), Permit2.approve(router), router.execute(V2_SWAP_EXACT_IN %s via pair %s)", s.currency0, s.SwapAmountIn, s.v2Pair)
+	s.T().Logf("\tswap in %s, out %s, to %s", swaps[0].Amount0In, swaps[0].Amount1Out, swaps[0].To)
+	s.T().Logf("\taccount %s: %s -> %s, %s: %s -> %s", s.currency0, before.Tokens[0].Amount, after.Tokens[0].Amount, s.currency1, before.Tokens[1].Amount, after.Tokens[1].Amount)
+	s.T().Logf("\ttx %s (block %d, gas %d / limit %d)", hash, receipt.BlockNumber, receipt.GasUsed, sentTx.Gas())
+}
+
+func (s *UniversalRouterSuite) Test43FeePayerSlippageUnwrapsThroughCalibur() {
+	expiration := big.NewInt(time.Now().Add(time.Hour).Unix())
+	deadline := big.NewInt(time.Now().Add(10 * time.Minute).Unix())
+	actions := v4.NewPlanner()
+	s.Require().NoError(actions.AppendSwapExactInSingle(v4.NewExactInputSingleParams(s.key, true, s.SwapAmountIn, s.SwapAmountIn, big.NewInt(0), []byte{})))
+	s.Require().NoError(actions.AppendSettleAll(s.currency0, s.SwapAmountIn))
+	s.Require().NoError(actions.AppendTakeAll(s.currency1, big.NewInt(0)))
+	executeData, err := NewPlanner().Append(NewV4SwapInputFromPlanner(actions)).Calldata(deadline)
+	s.Require().NoError(err)
+	approveData, err := erc20.EncodeApprove(s.permit2Contract, s.SwapAmountIn)
+	s.Require().NoError(err)
+	permitApproveData, err := permit2.EncodeApprove(s.currency0, s.router, s.SwapAmountIn, expiration)
+	s.Require().NoError(err)
+
+	seq, err := s.calibur.GetSeq(s.T().Context(), nil, calibur.NewGetSeqRequest(s.account, big.NewInt(0)))
+	s.Require().NoError(err)
+	nonce, err := calibur.PackNonce(big.NewInt(0), seq.Uint64())
+	s.Require().NoError(err)
+	signedCall := calibur.NewSignedBatchedCall(*calibur.NewBatchedCall([]erc7821.Call{
+		*erc7821.NewCall(s.currency0, nil, approveData),
+		*erc7821.NewCall(s.permit2Contract, nil, permitApproveData),
+		*erc7821.NewCall(s.router, nil, executeData),
+	}, true), nonce, calibur.RootKeyHash, s.from, deadline)
+	sig, err := signedCall.Sign(calibur.NewCaliburDomain(s.ChainID, s.account, s.caliburContract, 0), s.accountKey)
+	s.Require().NoError(err)
+	wrapped, err := calibur.WrapSignature(sig.LegacyBytes(), nil)
+	s.Require().NoError(err)
+	req := calibur.NewExecuteSignedRequest(s.account, signedCall, wrapped)
+
+	callErr := s.calibur.CallExecuteSigned(s.T().Context(), bind.NewCallOptions().WithFrom(s.from), req)
+	s.Require().ErrorIs(callErr, calibur.ErrCallFailed)
+	reason, ok := calibur.CallFailedReason(callErr)
+	s.Require().True(ok)
+	raw, err := json.Marshal(encoding.Hex.EncodePrefixed(reason))
+	s.Require().NoError(err)
+	mapped := MapRevertError(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: raw})
+	s.Require().ErrorIs(mapped, v4.ErrV4TooLittleReceived)
+
+	builder := tx.NewDynamicFeeBuilder()
+	builder.LimitBuffer(s.LimitBuffer)
+	sentTx, hash, sendErr := s.calibur.ExecuteSigned(s.T().Context(), bind.NewTransactOptions(s.signer, builder), req)
+	s.Require().ErrorIs(sendErr, calibur.ErrCallFailed)
+	s.Require().Nil(sentTx)
+	s.Require().Nil(hash)
+
+	seqAfter, err := s.calibur.GetSeq(s.T().Context(), nil, calibur.NewGetSeqRequest(s.account, big.NewInt(0)))
+	s.Require().NoError(err)
+	s.Require().Zero(seq.Cmp(seqAfter), "a reverted batch must not consume the Calibur nonce")
+
+	s.T().Logf("UniversalRouter Test43FeePayerSlippageUnwrapsThroughCalibur Result")
+	s.T().Logf("\tsigned batch with minAmountOut %s: Calibur %v", s.SwapAmountIn, callErr)
+	s.T().Logf("\tCallFailed reason 0x%x -> UniversalRouter MapRevertError: %v", reason, mapped)
+	s.T().Logf("\tExecuteSigned refused before sending: %v; Calibur seq stays %s", sendErr, seqAfter)
 }
