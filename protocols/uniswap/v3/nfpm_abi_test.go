@@ -27,7 +27,7 @@ func TestEncodeNfpmFactory(t *testing.T) {
 }
 
 func TestDecodeNfpmFactory(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Address}, testNfpmFactoryAddr)
+	data, err := abi.Pack(abi.NewTypes(abi.Address), testNfpmFactoryAddr)
 	require.NoError(t, err)
 
 	got, err := DecodeNfpmFactory(data)
@@ -45,7 +45,7 @@ func TestEncodeWETH9(t *testing.T) {
 }
 
 func TestDecodeWETH9(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Address}, testNfpmToken0)
+	data, err := abi.Pack(abi.NewTypes(abi.Address), testNfpmToken0)
 	require.NoError(t, err)
 
 	got, err := DecodeWETH9(data)
@@ -72,7 +72,7 @@ func TestEncodeCreateAndInitializePoolIfNecessary(t *testing.T) {
 }
 
 func TestDecodeCreateAndInitializePoolIfNecessary(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Address}, testNfpmFactoryAddr)
+	data, err := abi.Pack(abi.NewTypes(abi.Address), testNfpmFactoryAddr)
 	require.NoError(t, err)
 
 	got, err := DecodeCreateAndInitializePoolIfNecessary(data)
@@ -356,7 +356,7 @@ func TestEncodeTotalSupply(t *testing.T) {
 }
 
 func TestDecodeTotalSupply(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint256}, big.NewInt(42))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(42))
 	require.NoError(t, err)
 
 	got, err := DecodeTotalSupply(data)
@@ -381,7 +381,7 @@ func TestEncodeTokenOfOwnerByIndex(t *testing.T) {
 }
 
 func TestDecodeTokenOfOwnerByIndex(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint256}, big.NewInt(7))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(7))
 	require.NoError(t, err)
 
 	got, err := DecodeTokenOfOwnerByIndex(data)
@@ -405,7 +405,7 @@ func TestEncodeTokenByIndex(t *testing.T) {
 }
 
 func TestDecodeTokenByIndex(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint256}, big.NewInt(9))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(9))
 	require.NoError(t, err)
 
 	got, err := DecodeTokenByIndex(data)
@@ -426,7 +426,7 @@ func TestDecodePermitTypehash(t *testing.T) {
 	var want [32]byte
 	want[0] = 0xde
 	want[31] = 0xef
-	data, err := abi.Pack(abi.Types{abi.Bytes32}, want[:])
+	data, err := abi.Pack(abi.NewTypes(abi.Bytes32), want[:])
 	require.NoError(t, err)
 
 	got, err := DecodePermitTypehash(data)
@@ -447,7 +447,7 @@ func TestDecodeDomainSeparator(t *testing.T) {
 	var want [32]byte
 	want[0] = 0xaa
 	want[31] = 0xbb
-	data, err := abi.Pack(abi.Types{abi.Bytes32}, want[:])
+	data, err := abi.Pack(abi.NewTypes(abi.Bytes32), want[:])
 	require.NoError(t, err)
 
 	got, err := DecodeDomainSeparator(data)
@@ -512,7 +512,7 @@ func TestNfpmRevertReasons(t *testing.T) {
 	}
 	for _, reason := range reasons {
 		t.Run(reason, func(t *testing.T) {
-			data, err := abi.NewFunction("Error", abi.Types{abi.String}, nil).EncodeCall(reason)
+			data, err := abi.NewFunction("Error", abi.NewTypes(abi.String), nil).EncodeCall(reason)
 			require.NoError(t, err)
 
 			got, err := abi.DecodeRevert(data)
@@ -535,7 +535,7 @@ func TestNfpmWrapRevertErrorEmptyHexDataFallsBackToErrReverted(t *testing.T) {
 }
 
 func TestNfpmWrapRevertErrorKnownReasonMapsToSentinel(t *testing.T) {
-	revertData, err := abi.NewFunction("Error", abi.Types{abi.String}, nil).EncodeCall(reasonNotApproved)
+	revertData, err := abi.NewFunction("Error", abi.NewTypes(abi.String), nil).EncodeCall(reasonNotApproved)
 	require.NoError(t, err)
 	hexData := `"` + encoding.Hex.EncodePrefixed(revertData) + `"`
 	rpcErr := &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(hexData)}

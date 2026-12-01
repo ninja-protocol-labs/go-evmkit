@@ -16,7 +16,7 @@ func TestExtractMintSampleLog(t *testing.T) {
 	topic0, ok := mintEvent.Topic0()
 	require.True(t, ok)
 
-	data, err := abi.Pack(abi.Types{abi.Uint256, abi.Uint256}, big.NewInt(100), big.NewInt(200))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint256, abi.Uint256), big.NewInt(100), big.NewInt(200))
 	require.NoError(t, err)
 
 	log := tx.Log{
@@ -41,7 +41,7 @@ func TestExtractBurnSampleLog(t *testing.T) {
 	topic0, ok := burnEvent.Topic0()
 	require.True(t, ok)
 
-	data, err := abi.Pack(abi.Types{abi.Uint256, abi.Uint256}, big.NewInt(100), big.NewInt(200))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint256, abi.Uint256), big.NewInt(100), big.NewInt(200))
 	require.NoError(t, err)
 
 	log := tx.Log{
@@ -68,7 +68,7 @@ func TestExtractSwapSampleLog(t *testing.T) {
 	topic0, ok := swapEvent.Topic0()
 	require.True(t, ok)
 
-	data, err := abi.Pack(abi.Types{abi.Uint256, abi.Uint256, abi.Uint256, abi.Uint256},
+	data, err := abi.Pack(abi.NewTypes(abi.Uint256, abi.Uint256, abi.Uint256, abi.Uint256),
 		big.NewInt(100), big.NewInt(0), big.NewInt(0), big.NewInt(95))
 	require.NoError(t, err)
 
@@ -98,7 +98,7 @@ func TestExtractSyncSampleLog(t *testing.T) {
 	topic0, ok := syncEvent.Topic0()
 	require.True(t, ok)
 
-	data, err := abi.Pack(abi.Types{abi.Uint112, abi.Uint112}, big.NewInt(1000), big.NewInt(2000))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint112, abi.Uint112), big.NewInt(1000), big.NewInt(2000))
 	require.NoError(t, err)
 
 	log := tx.Log{

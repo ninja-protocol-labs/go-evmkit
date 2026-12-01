@@ -247,7 +247,7 @@ func (t Types) encodeFieldValue(typeName string, value any) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	return abi.Pack(abi.Types{abiType}, value)
+	return abi.Pack(abi.NewTypes(abiType), value)
 }
 
 // encodeArrayValue encodes an array/slice field as

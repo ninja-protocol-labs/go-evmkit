@@ -22,7 +22,7 @@ func TestEncodeOwner(t *testing.T) {
 }
 
 func TestDecodeOwner(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Address}, testOwner)
+	data, err := abi.Pack(abi.NewTypes(abi.Address), testOwner)
 	require.NoError(t, err)
 
 	got, err := DecodeOwner(data)
@@ -46,7 +46,7 @@ func TestEncodeFeeAmountTickSpacing(t *testing.T) {
 }
 
 func TestDecodeFeeAmountTickSpacing(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Int24}, big.NewInt(60))
+	data, err := abi.Pack(abi.NewTypes(abi.Int24), big.NewInt(60))
 	require.NoError(t, err)
 
 	got, err := DecodeFeeAmountTickSpacing(data)
@@ -72,7 +72,7 @@ func TestEncodeGetPool(t *testing.T) {
 }
 
 func TestDecodeGetPool(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Address}, testPool)
+	data, err := abi.Pack(abi.NewTypes(abi.Address), testPool)
 	require.NoError(t, err)
 
 	got, err := DecodeGetPool(data)
@@ -98,7 +98,7 @@ func TestEncodeCreatePool(t *testing.T) {
 }
 
 func TestDecodeCreatePool(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Address}, testPool)
+	data, err := abi.Pack(abi.NewTypes(abi.Address), testPool)
 	require.NoError(t, err)
 
 	got, err := DecodeCreatePool(data)
@@ -133,7 +133,7 @@ func TestEncodeEnableFeeAmount(t *testing.T) {
 }
 
 func TestFeeAmountTickSpacingZeroFeeIsDisabled(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Int24}, big.NewInt(0))
+	data, err := abi.Pack(abi.NewTypes(abi.Int24), big.NewInt(0))
 	require.NoError(t, err)
 
 	got, err := DecodeFeeAmountTickSpacing(data)
@@ -171,7 +171,7 @@ func TestEncodeEnableFeeAmountRejectsInt24Underflow(t *testing.T) {
 }
 
 func TestDecodeFeeAmountTickSpacingNegativeTickSpacing(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Int24}, big.NewInt(-60))
+	data, err := abi.Pack(abi.NewTypes(abi.Int24), big.NewInt(-60))
 	require.NoError(t, err)
 
 	got, err := DecodeFeeAmountTickSpacing(data)

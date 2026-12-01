@@ -51,7 +51,7 @@ func TestEncodeRouterFactory(t *testing.T) {
 }
 
 func TestDecodeRouterFactory(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Address}, testTokenA)
+	data, err := abi.Pack(abi.NewTypes(abi.Address), testTokenA)
 	require.NoError(t, err)
 
 	got, err := DecodeRouterFactory(data)
@@ -64,7 +64,7 @@ func TestEncodeWETH(t *testing.T) {
 }
 
 func TestDecodeWETH(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Address}, testTokenA)
+	data, err := abi.Pack(abi.NewTypes(abi.Address), testTokenA)
 	require.NoError(t, err)
 
 	got, err := DecodeWETH(data)
@@ -85,7 +85,7 @@ func TestEncodeQuote(t *testing.T) {
 }
 
 func TestDecodeQuote(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint256}, big.NewInt(200))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(200))
 	require.NoError(t, err)
 
 	got, err := DecodeQuote(data)
@@ -106,7 +106,7 @@ func TestEncodeGetAmountOut(t *testing.T) {
 }
 
 func TestDecodeGetAmountOut(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint256}, big.NewInt(95))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(95))
 	require.NoError(t, err)
 
 	got, err := DecodeGetAmountOut(data)
@@ -127,7 +127,7 @@ func TestEncodeGetAmountIn(t *testing.T) {
 }
 
 func TestDecodeGetAmountIn(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint256}, big.NewInt(100))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(100))
 	require.NoError(t, err)
 
 	got, err := DecodeGetAmountIn(data)
@@ -149,7 +149,7 @@ func TestEncodeGetAmountsOut(t *testing.T) {
 
 func TestDecodeGetAmountsOut(t *testing.T) {
 	amounts := []*big.Int{big.NewInt(100), big.NewInt(95), big.NewInt(90)}
-	data, err := abi.Pack(abi.Types{abi.Slice(abi.Uint256)}, amounts)
+	data, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Uint256)), amounts)
 	require.NoError(t, err)
 
 	got, err := DecodeGetAmountsOut(data)
@@ -179,7 +179,7 @@ func TestEncodeGetAmountsIn(t *testing.T) {
 
 func TestDecodeGetAmountsIn(t *testing.T) {
 	amounts := []*big.Int{big.NewInt(105), big.NewInt(100)}
-	data, err := abi.Pack(abi.Types{abi.Slice(abi.Uint256)}, amounts)
+	data, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Uint256)), amounts)
 	require.NoError(t, err)
 
 	got, err := DecodeGetAmountsIn(data)
@@ -214,7 +214,7 @@ func TestEncodeAddLiquidity(t *testing.T) {
 }
 
 func TestDecodeAddLiquidity(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint256, abi.Uint256, abi.Uint256}, big.NewInt(1000), big.NewInt(2000), big.NewInt(1500))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint256, abi.Uint256, abi.Uint256), big.NewInt(1000), big.NewInt(2000), big.NewInt(1500))
 	require.NoError(t, err)
 
 	got, err := DecodeAddLiquidity(data)
@@ -246,7 +246,7 @@ func TestEncodeAddLiquidityETH(t *testing.T) {
 }
 
 func TestDecodeAddLiquidityETH(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint256, abi.Uint256, abi.Uint256}, big.NewInt(1000), big.NewInt(5), big.NewInt(1500))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint256, abi.Uint256, abi.Uint256), big.NewInt(1000), big.NewInt(5), big.NewInt(1500))
 	require.NoError(t, err)
 
 	got, err := DecodeAddLiquidityETH(data)
@@ -279,7 +279,7 @@ func TestEncodeRemoveLiquidity(t *testing.T) {
 }
 
 func TestDecodeRemoveLiquidity(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint256, abi.Uint256}, big.NewInt(100), big.NewInt(200))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint256, abi.Uint256), big.NewInt(100), big.NewInt(200))
 	require.NoError(t, err)
 
 	got, err := DecodeRemoveLiquidity(data)
@@ -310,7 +310,7 @@ func TestEncodeRemoveLiquidityETH(t *testing.T) {
 }
 
 func TestDecodeRemoveLiquidityETH(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint256, abi.Uint256}, big.NewInt(100), big.NewInt(5))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint256, abi.Uint256), big.NewInt(100), big.NewInt(5))
 	require.NoError(t, err)
 
 	got, err := DecodeRemoveLiquidityETH(data)
@@ -345,7 +345,7 @@ func TestEncodeRemoveLiquidityWithPermit(t *testing.T) {
 }
 
 func TestDecodeRemoveLiquidityWithPermit(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint256, abi.Uint256}, big.NewInt(100), big.NewInt(200))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint256, abi.Uint256), big.NewInt(100), big.NewInt(200))
 	require.NoError(t, err)
 
 	got, err := DecodeRemoveLiquidityWithPermit(data)
@@ -374,7 +374,7 @@ func TestEncodeRemoveLiquidityETHWithPermit(t *testing.T) {
 }
 
 func TestDecodeRemoveLiquidityETHWithPermit(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint256, abi.Uint256}, big.NewInt(100), big.NewInt(5))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint256, abi.Uint256), big.NewInt(100), big.NewInt(5))
 	require.NoError(t, err)
 
 	got, err := DecodeRemoveLiquidityETHWithPermit(data)
@@ -401,7 +401,7 @@ func TestEncodeSwapExactTokensForTokens(t *testing.T) {
 
 func TestDecodeSwapExactTokensForTokens(t *testing.T) {
 	amounts := []*big.Int{big.NewInt(100), big.NewInt(95)}
-	data, err := abi.Pack(abi.Types{abi.Slice(abi.Uint256)}, amounts)
+	data, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Uint256)), amounts)
 	require.NoError(t, err)
 
 	got, err := DecodeSwapExactTokensForTokens(data)
@@ -430,7 +430,7 @@ func TestEncodeSwapTokensForExactTokens(t *testing.T) {
 
 func TestDecodeSwapTokensForExactTokens(t *testing.T) {
 	amounts := []*big.Int{big.NewInt(105), big.NewInt(100)}
-	data, err := abi.Pack(abi.Types{abi.Slice(abi.Uint256)}, amounts)
+	data, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Uint256)), amounts)
 	require.NoError(t, err)
 
 	got, err := DecodeSwapTokensForExactTokens(data)
@@ -458,7 +458,7 @@ func TestEncodeSwapExactETHForTokens(t *testing.T) {
 
 func TestDecodeSwapExactETHForTokens(t *testing.T) {
 	amounts := []*big.Int{big.NewInt(100), big.NewInt(95)}
-	data, err := abi.Pack(abi.Types{abi.Slice(abi.Uint256)}, amounts)
+	data, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Uint256)), amounts)
 	require.NoError(t, err)
 
 	got, err := DecodeSwapExactETHForTokens(data)
@@ -487,7 +487,7 @@ func TestEncodeSwapTokensForExactETH(t *testing.T) {
 
 func TestDecodeSwapTokensForExactETH(t *testing.T) {
 	amounts := []*big.Int{big.NewInt(105), big.NewInt(100)}
-	data, err := abi.Pack(abi.Types{abi.Slice(abi.Uint256)}, amounts)
+	data, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Uint256)), amounts)
 	require.NoError(t, err)
 
 	got, err := DecodeSwapTokensForExactETH(data)
@@ -516,7 +516,7 @@ func TestEncodeSwapExactTokensForETH(t *testing.T) {
 
 func TestDecodeSwapExactTokensForETH(t *testing.T) {
 	amounts := []*big.Int{big.NewInt(100), big.NewInt(95)}
-	data, err := abi.Pack(abi.Types{abi.Slice(abi.Uint256)}, amounts)
+	data, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Uint256)), amounts)
 	require.NoError(t, err)
 
 	got, err := DecodeSwapExactTokensForETH(data)
@@ -544,7 +544,7 @@ func TestEncodeSwapETHForExactTokens(t *testing.T) {
 
 func TestDecodeSwapETHForExactTokens(t *testing.T) {
 	amounts := []*big.Int{big.NewInt(105), big.NewInt(100)}
-	data, err := abi.Pack(abi.Types{abi.Slice(abi.Uint256)}, amounts)
+	data, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Uint256)), amounts)
 	require.NoError(t, err)
 
 	got, err := DecodeSwapETHForExactTokens(data)
@@ -572,7 +572,7 @@ func TestEncodeRemoveLiquidityETHSupportingFeeOnTransferTokens(t *testing.T) {
 }
 
 func TestDecodeRemoveLiquidityETHSupportingFeeOnTransferTokens(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint256}, big.NewInt(5))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(5))
 	require.NoError(t, err)
 
 	got, err := DecodeRemoveLiquidityETHSupportingFeeOnTransferTokens(data)
@@ -600,7 +600,7 @@ func TestEncodeRemoveLiquidityETHWithPermitSupportingFeeOnTransferTokens(t *test
 }
 
 func TestDecodeRemoveLiquidityETHWithPermitSupportingFeeOnTransferTokens(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint256}, big.NewInt(5))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(5))
 	require.NoError(t, err)
 
 	got, err := DecodeRemoveLiquidityETHWithPermitSupportingFeeOnTransferTokens(data)
@@ -669,7 +669,7 @@ func TestRouterRevertReasons(t *testing.T) {
 	}
 	for _, reason := range reasons {
 		t.Run(reason, func(t *testing.T) {
-			data, err := abi.NewFunction("Error", abi.Types{abi.String}, nil).EncodeCall(reason)
+			data, err := abi.NewFunction("Error", abi.NewTypes(abi.String), nil).EncodeCall(reason)
 			require.NoError(t, err)
 
 			got, err := abi.DecodeRevert(data)

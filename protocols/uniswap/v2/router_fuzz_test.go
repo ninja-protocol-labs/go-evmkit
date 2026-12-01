@@ -32,7 +32,7 @@ func FuzzDecodeGetAmountsOutRoundTrip(f *testing.F) {
 			amounts = append(amounts, new(big.Int).SetBytes(raw))
 		}
 
-		data, err := abi.Pack(abi.Types{abi.Slice(abi.Uint256)}, amounts)
+		data, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Uint256)), amounts)
 		require.NoError(t, err)
 
 		got, err := DecodeGetAmountsOut(data)
@@ -99,7 +99,7 @@ func FuzzDecodeAddLiquidityRoundTrip(f *testing.F) {
 		amountB := new(big.Int).SetBytes(bRaw)
 		liquidity := new(big.Int).SetBytes(lRaw)
 
-		data, err := abi.Pack(abi.Types{abi.Uint256, abi.Uint256, abi.Uint256}, amountA, amountB, liquidity)
+		data, err := abi.Pack(abi.NewTypes(abi.Uint256, abi.Uint256, abi.Uint256), amountA, amountB, liquidity)
 		require.NoError(t, err)
 
 		got, err := DecodeAddLiquidity(data)

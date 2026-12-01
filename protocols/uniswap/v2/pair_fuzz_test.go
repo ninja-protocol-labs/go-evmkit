@@ -33,7 +33,7 @@ func FuzzDecodeGetReservesRoundTrip(f *testing.F) {
 		reserve0 := new(big.Int).SetBytes(r0Raw)
 		reserve1 := new(big.Int).SetBytes(r1Raw)
 
-		data, err := abi.Pack(abi.Types{abi.Uint112, abi.Uint112, abi.Uint32}, reserve0, reserve1, blockTimestampLast)
+		data, err := abi.Pack(abi.NewTypes(abi.Uint112, abi.Uint112, abi.Uint32), reserve0, reserve1, blockTimestampLast)
 		require.NoError(t, err)
 
 		got, err := DecodeGetReserves(data)
@@ -59,7 +59,7 @@ func FuzzDecodeBurnRoundTrip(f *testing.F) {
 		amount0 := new(big.Int).SetBytes(a0Raw)
 		amount1 := new(big.Int).SetBytes(a1Raw)
 
-		data, err := abi.Pack(abi.Types{abi.Uint256, abi.Uint256}, amount0, amount1)
+		data, err := abi.Pack(abi.NewTypes(abi.Uint256, abi.Uint256), amount0, amount1)
 		require.NoError(t, err)
 
 		gotAmount0, gotAmount1, err := DecodeBurn(data)

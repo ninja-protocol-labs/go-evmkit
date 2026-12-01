@@ -69,7 +69,7 @@ func TestExtractPoolCreatedSampleLog(t *testing.T) {
 
 	fee := big.NewInt(3000)
 	tickSpacing := big.NewInt(60)
-	data, err := abi.Pack(abi.Types{abi.Int24, abi.Address}, tickSpacing, testPool)
+	data, err := abi.Pack(abi.NewTypes(abi.Int24, abi.Address), tickSpacing, testPool)
 	require.NoError(t, err)
 
 	log := tx.Log{

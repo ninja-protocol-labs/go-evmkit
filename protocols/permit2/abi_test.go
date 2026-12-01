@@ -34,7 +34,7 @@ func TestEncodeDomainSeparator(t *testing.T) {
 
 func TestDecodeDomainSeparator(t *testing.T) {
 	want := types.NewHashFromBytes([]byte("some 32 byte digest padded out!"))
-	data, err := abi.Pack(abi.Types{abi.Bytes32}, want.Bytes())
+	data, err := abi.Pack(abi.NewTypes(abi.Bytes32), want.Bytes())
 	require.NoError(t, err)
 
 	got, err := DecodeDomainSeparator(data)
@@ -55,7 +55,7 @@ func TestEncodeAllowance(t *testing.T) {
 }
 
 func TestDecodeAllowance(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint160, abi.Uint48, abi.Uint48}, big.NewInt(100), big.NewInt(200), big.NewInt(1))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint160, abi.Uint48, abi.Uint48), big.NewInt(100), big.NewInt(200), big.NewInt(1))
 	require.NoError(t, err)
 
 	got, err := DecodeAllowance(data)
@@ -353,7 +353,7 @@ func TestEncodeNonceBitmap(t *testing.T) {
 }
 
 func TestDecodeNonceBitmap(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint256}, big.NewInt(12345))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(12345))
 	require.NoError(t, err)
 
 	got, err := DecodeNonceBitmap(data)

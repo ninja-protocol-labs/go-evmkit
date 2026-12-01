@@ -15,7 +15,7 @@ func TestEncodeMinimumLiquidity(t *testing.T) {
 }
 
 func TestDecodeMinimumLiquidity(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint256}, big.NewInt(1000))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(1000))
 	require.NoError(t, err)
 
 	got, err := DecodeMinimumLiquidity(data)
@@ -28,7 +28,7 @@ func TestEncodeFactory(t *testing.T) {
 }
 
 func TestDecodeFactory(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Address}, testTokenA)
+	data, err := abi.Pack(abi.NewTypes(abi.Address), testTokenA)
 	require.NoError(t, err)
 
 	got, err := DecodeFactory(data)
@@ -41,7 +41,7 @@ func TestEncodeToken0(t *testing.T) {
 }
 
 func TestDecodeToken0(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Address}, testTokenA)
+	data, err := abi.Pack(abi.NewTypes(abi.Address), testTokenA)
 	require.NoError(t, err)
 
 	got, err := DecodeToken0(data)
@@ -54,7 +54,7 @@ func TestEncodeToken1(t *testing.T) {
 }
 
 func TestDecodeToken1(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Address}, testTokenB)
+	data, err := abi.Pack(abi.NewTypes(abi.Address), testTokenB)
 	require.NoError(t, err)
 
 	got, err := DecodeToken1(data)
@@ -67,7 +67,7 @@ func TestEncodeGetReserves(t *testing.T) {
 }
 
 func TestDecodeGetReserves(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint112, abi.Uint112, abi.Uint32}, big.NewInt(1000), big.NewInt(2000), uint32(123456))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint112, abi.Uint112, abi.Uint32), big.NewInt(1000), big.NewInt(2000), uint32(123456))
 	require.NoError(t, err)
 
 	got, err := DecodeGetReserves(data)
@@ -87,7 +87,7 @@ func TestEncodePrice0CumulativeLast(t *testing.T) {
 }
 
 func TestDecodePrice0CumulativeLast(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint256}, big.NewInt(42))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(42))
 	require.NoError(t, err)
 
 	got, err := DecodePrice0CumulativeLast(data)
@@ -100,7 +100,7 @@ func TestEncodePrice1CumulativeLast(t *testing.T) {
 }
 
 func TestDecodePrice1CumulativeLast(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint256}, big.NewInt(42))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(42))
 	require.NoError(t, err)
 
 	got, err := DecodePrice1CumulativeLast(data)
@@ -113,7 +113,7 @@ func TestEncodeKLast(t *testing.T) {
 }
 
 func TestDecodeKLast(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint256}, big.NewInt(42))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(42))
 	require.NoError(t, err)
 
 	got, err := DecodeKLast(data)
@@ -132,7 +132,7 @@ func TestEncodeMint(t *testing.T) {
 }
 
 func TestDecodeMint(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint256}, big.NewInt(500))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(500))
 	require.NoError(t, err)
 
 	got, err := DecodeMint(data)
@@ -151,7 +151,7 @@ func TestEncodeBurn(t *testing.T) {
 }
 
 func TestDecodeBurn(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint256, abi.Uint256}, big.NewInt(100), big.NewInt(200))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint256, abi.Uint256), big.NewInt(100), big.NewInt(200))
 	require.NoError(t, err)
 
 	amount0, amount1, err := DecodeBurn(data)
@@ -215,7 +215,7 @@ func TestPairRevertReasons(t *testing.T) {
 	}
 	for _, reason := range reasons {
 		t.Run(reason, func(t *testing.T) {
-			data, err := abi.NewFunction("Error", abi.Types{abi.String}, nil).EncodeCall(reason)
+			data, err := abi.NewFunction("Error", abi.NewTypes(abi.String), nil).EncodeCall(reason)
 			require.NoError(t, err)
 
 			got, err := abi.DecodeRevert(data)
@@ -232,7 +232,7 @@ func TestEncodePermitTypehash(t *testing.T) {
 func TestDecodePermitTypehash(t *testing.T) {
 	want := make([]byte, 32)
 	want[31] = 0xab
-	data, err := abi.Pack(abi.Types{abi.Bytes32}, want)
+	data, err := abi.Pack(abi.NewTypes(abi.Bytes32), want)
 	require.NoError(t, err)
 
 	got, err := DecodePermitTypehash(data)

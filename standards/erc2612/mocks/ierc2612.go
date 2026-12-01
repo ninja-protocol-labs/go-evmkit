@@ -11,6 +11,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc20"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc2612"
 	mock "github.com/stretchr/testify/mock"
 )
@@ -49,6 +50,524 @@ type IERC2612_Expecter struct {
 
 func (_m *IERC2612) EXPECT() *IERC2612_Expecter {
 	return &IERC2612_Expecter{mock: &_m.Mock}
+}
+
+// Allowance provides a mock function for the type IERC2612
+func (_mock *IERC2612) Allowance(ctx context.Context, opts *bind.CallOptions, req *erc20.AllowanceRequest) (*big.Int, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Allowance")
+	}
+
+	var r0 *big.Int
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc20.AllowanceRequest) (*big.Int, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc20.AllowanceRequest) *big.Int); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*big.Int)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *erc20.AllowanceRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IERC2612_Allowance_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Allowance'
+type IERC2612_Allowance_Call struct {
+	*mock.Call
+}
+
+// Allowance is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *erc20.AllowanceRequest
+func (_e *IERC2612_Expecter) Allowance(ctx any, opts any, req any) *IERC2612_Allowance_Call {
+	return &IERC2612_Allowance_Call{Call: _e.mock.On("Allowance", ctx, opts, req)}
+}
+
+func (_c *IERC2612_Allowance_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *erc20.AllowanceRequest)) *IERC2612_Allowance_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *erc20.AllowanceRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc20.AllowanceRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IERC2612_Allowance_Call) Return(intParam *big.Int, err error) *IERC2612_Allowance_Call {
+	_c.Call.Return(intParam, err)
+	return _c
+}
+
+func (_c *IERC2612_Allowance_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *erc20.AllowanceRequest) (*big.Int, error)) *IERC2612_Allowance_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Approve provides a mock function for the type IERC2612
+func (_mock *IERC2612) Approve(ctx context.Context, opts *bind.TransactOptions, req *erc20.ApproveRequest) (core.Transaction, *types.Hash, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Approve")
+	}
+
+	var r0 core.Transaction
+	var r1 *types.Hash
+	var r2 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc20.ApproveRequest) (core.Transaction, *types.Hash, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc20.ApproveRequest) core.Transaction); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(core.Transaction)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc20.ApproveRequest) *types.Hash); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(1) != nil {
+			r1 = ret.Get(1).(*types.Hash)
+		}
+	}
+	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc20.ApproveRequest) error); ok {
+		r2 = returnFunc(ctx, opts, req)
+	} else {
+		r2 = ret.Error(2)
+	}
+	return r0, r1, r2
+}
+
+// IERC2612_Approve_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Approve'
+type IERC2612_Approve_Call struct {
+	*mock.Call
+}
+
+// Approve is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.TransactOptions
+//   - req *erc20.ApproveRequest
+func (_e *IERC2612_Expecter) Approve(ctx any, opts any, req any) *IERC2612_Approve_Call {
+	return &IERC2612_Approve_Call{Call: _e.mock.On("Approve", ctx, opts, req)}
+}
+
+func (_c *IERC2612_Approve_Call) Run(run func(ctx context.Context, opts *bind.TransactOptions, req *erc20.ApproveRequest)) *IERC2612_Approve_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.TransactOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.TransactOptions)
+		}
+		var arg2 *erc20.ApproveRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc20.ApproveRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IERC2612_Approve_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IERC2612_Approve_Call {
+	_c.Call.Return(transaction, hash, err)
+	return _c
+}
+
+func (_c *IERC2612_Approve_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc20.ApproveRequest) (core.Transaction, *types.Hash, error)) *IERC2612_Approve_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// BalanceOf provides a mock function for the type IERC2612
+func (_mock *IERC2612) BalanceOf(ctx context.Context, opts *bind.CallOptions, req *erc20.BalanceOfRequest) (*big.Int, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for BalanceOf")
+	}
+
+	var r0 *big.Int
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc20.BalanceOfRequest) (*big.Int, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc20.BalanceOfRequest) *big.Int); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*big.Int)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *erc20.BalanceOfRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IERC2612_BalanceOf_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'BalanceOf'
+type IERC2612_BalanceOf_Call struct {
+	*mock.Call
+}
+
+// BalanceOf is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *erc20.BalanceOfRequest
+func (_e *IERC2612_Expecter) BalanceOf(ctx any, opts any, req any) *IERC2612_BalanceOf_Call {
+	return &IERC2612_BalanceOf_Call{Call: _e.mock.On("BalanceOf", ctx, opts, req)}
+}
+
+func (_c *IERC2612_BalanceOf_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *erc20.BalanceOfRequest)) *IERC2612_BalanceOf_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *erc20.BalanceOfRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc20.BalanceOfRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IERC2612_BalanceOf_Call) Return(intParam *big.Int, err error) *IERC2612_BalanceOf_Call {
+	_c.Call.Return(intParam, err)
+	return _c
+}
+
+func (_c *IERC2612_BalanceOf_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *erc20.BalanceOfRequest) (*big.Int, error)) *IERC2612_BalanceOf_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// CallApprove provides a mock function for the type IERC2612
+func (_mock *IERC2612) CallApprove(ctx context.Context, opts *bind.CallOptions, req *erc20.ApproveRequest) (bool, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CallApprove")
+	}
+
+	var r0 bool
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc20.ApproveRequest) (bool, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc20.ApproveRequest) bool); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		r0 = ret.Get(0).(bool)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *erc20.ApproveRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IERC2612_CallApprove_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CallApprove'
+type IERC2612_CallApprove_Call struct {
+	*mock.Call
+}
+
+// CallApprove is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *erc20.ApproveRequest
+func (_e *IERC2612_Expecter) CallApprove(ctx any, opts any, req any) *IERC2612_CallApprove_Call {
+	return &IERC2612_CallApprove_Call{Call: _e.mock.On("CallApprove", ctx, opts, req)}
+}
+
+func (_c *IERC2612_CallApprove_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *erc20.ApproveRequest)) *IERC2612_CallApprove_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *erc20.ApproveRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc20.ApproveRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IERC2612_CallApprove_Call) Return(b bool, err error) *IERC2612_CallApprove_Call {
+	_c.Call.Return(b, err)
+	return _c
+}
+
+func (_c *IERC2612_CallApprove_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *erc20.ApproveRequest) (bool, error)) *IERC2612_CallApprove_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// CallTransfer provides a mock function for the type IERC2612
+func (_mock *IERC2612) CallTransfer(ctx context.Context, opts *bind.CallOptions, req *erc20.TransferRequest) (bool, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CallTransfer")
+	}
+
+	var r0 bool
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc20.TransferRequest) (bool, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc20.TransferRequest) bool); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		r0 = ret.Get(0).(bool)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *erc20.TransferRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IERC2612_CallTransfer_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CallTransfer'
+type IERC2612_CallTransfer_Call struct {
+	*mock.Call
+}
+
+// CallTransfer is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *erc20.TransferRequest
+func (_e *IERC2612_Expecter) CallTransfer(ctx any, opts any, req any) *IERC2612_CallTransfer_Call {
+	return &IERC2612_CallTransfer_Call{Call: _e.mock.On("CallTransfer", ctx, opts, req)}
+}
+
+func (_c *IERC2612_CallTransfer_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *erc20.TransferRequest)) *IERC2612_CallTransfer_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *erc20.TransferRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc20.TransferRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IERC2612_CallTransfer_Call) Return(b bool, err error) *IERC2612_CallTransfer_Call {
+	_c.Call.Return(b, err)
+	return _c
+}
+
+func (_c *IERC2612_CallTransfer_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *erc20.TransferRequest) (bool, error)) *IERC2612_CallTransfer_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// CallTransferFrom provides a mock function for the type IERC2612
+func (_mock *IERC2612) CallTransferFrom(ctx context.Context, opts *bind.CallOptions, req *erc20.TransferFromRequest) (bool, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CallTransferFrom")
+	}
+
+	var r0 bool
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc20.TransferFromRequest) (bool, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc20.TransferFromRequest) bool); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		r0 = ret.Get(0).(bool)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *erc20.TransferFromRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IERC2612_CallTransferFrom_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CallTransferFrom'
+type IERC2612_CallTransferFrom_Call struct {
+	*mock.Call
+}
+
+// CallTransferFrom is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *erc20.TransferFromRequest
+func (_e *IERC2612_Expecter) CallTransferFrom(ctx any, opts any, req any) *IERC2612_CallTransferFrom_Call {
+	return &IERC2612_CallTransferFrom_Call{Call: _e.mock.On("CallTransferFrom", ctx, opts, req)}
+}
+
+func (_c *IERC2612_CallTransferFrom_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *erc20.TransferFromRequest)) *IERC2612_CallTransferFrom_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *erc20.TransferFromRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc20.TransferFromRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IERC2612_CallTransferFrom_Call) Return(b bool, err error) *IERC2612_CallTransferFrom_Call {
+	_c.Call.Return(b, err)
+	return _c
+}
+
+func (_c *IERC2612_CallTransferFrom_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *erc20.TransferFromRequest) (bool, error)) *IERC2612_CallTransferFrom_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Decimals provides a mock function for the type IERC2612
+func (_mock *IERC2612) Decimals(ctx context.Context, opts *bind.CallOptions, req *erc20.DecimalsRequest) (uint8, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Decimals")
+	}
+
+	var r0 uint8
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc20.DecimalsRequest) (uint8, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc20.DecimalsRequest) uint8); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		r0 = ret.Get(0).(uint8)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *erc20.DecimalsRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IERC2612_Decimals_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Decimals'
+type IERC2612_Decimals_Call struct {
+	*mock.Call
+}
+
+// Decimals is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *erc20.DecimalsRequest
+func (_e *IERC2612_Expecter) Decimals(ctx any, opts any, req any) *IERC2612_Decimals_Call {
+	return &IERC2612_Decimals_Call{Call: _e.mock.On("Decimals", ctx, opts, req)}
+}
+
+func (_c *IERC2612_Decimals_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *erc20.DecimalsRequest)) *IERC2612_Decimals_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *erc20.DecimalsRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc20.DecimalsRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IERC2612_Decimals_Call) Return(v uint8, err error) *IERC2612_Decimals_Call {
+	_c.Call.Return(v, err)
+	return _c
+}
+
+func (_c *IERC2612_Decimals_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *erc20.DecimalsRequest) (uint8, error)) *IERC2612_Decimals_Call {
+	_c.Call.Return(run)
+	return _c
 }
 
 // DomainSeparator provides a mock function for the type IERC2612
@@ -121,6 +640,78 @@ func (_c *IERC2612_DomainSeparator_Call) Return(hash *types.Hash, err error) *IE
 }
 
 func (_c *IERC2612_DomainSeparator_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *erc2612.DomainSeparatorRequest) (*types.Hash, error)) *IERC2612_DomainSeparator_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Name provides a mock function for the type IERC2612
+func (_mock *IERC2612) Name(ctx context.Context, opts *bind.CallOptions, req *erc20.NameRequest) (string, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Name")
+	}
+
+	var r0 string
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc20.NameRequest) (string, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc20.NameRequest) string); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		r0 = ret.Get(0).(string)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *erc20.NameRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IERC2612_Name_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Name'
+type IERC2612_Name_Call struct {
+	*mock.Call
+}
+
+// Name is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *erc20.NameRequest
+func (_e *IERC2612_Expecter) Name(ctx any, opts any, req any) *IERC2612_Name_Call {
+	return &IERC2612_Name_Call{Call: _e.mock.On("Name", ctx, opts, req)}
+}
+
+func (_c *IERC2612_Name_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *erc20.NameRequest)) *IERC2612_Name_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *erc20.NameRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc20.NameRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IERC2612_Name_Call) Return(s string, err error) *IERC2612_Name_Call {
+	_c.Call.Return(s, err)
+	return _c
+}
+
+func (_c *IERC2612_Name_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *erc20.NameRequest) (string, error)) *IERC2612_Name_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -277,6 +868,316 @@ func (_c *IERC2612_Permit_Call) Return(transaction core.Transaction, hash *types
 }
 
 func (_c *IERC2612_Permit_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc2612.PermitRequest) (core.Transaction, *types.Hash, error)) *IERC2612_Permit_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Symbol provides a mock function for the type IERC2612
+func (_mock *IERC2612) Symbol(ctx context.Context, opts *bind.CallOptions, req *erc20.SymbolRequest) (string, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Symbol")
+	}
+
+	var r0 string
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc20.SymbolRequest) (string, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc20.SymbolRequest) string); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		r0 = ret.Get(0).(string)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *erc20.SymbolRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IERC2612_Symbol_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Symbol'
+type IERC2612_Symbol_Call struct {
+	*mock.Call
+}
+
+// Symbol is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *erc20.SymbolRequest
+func (_e *IERC2612_Expecter) Symbol(ctx any, opts any, req any) *IERC2612_Symbol_Call {
+	return &IERC2612_Symbol_Call{Call: _e.mock.On("Symbol", ctx, opts, req)}
+}
+
+func (_c *IERC2612_Symbol_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *erc20.SymbolRequest)) *IERC2612_Symbol_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *erc20.SymbolRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc20.SymbolRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IERC2612_Symbol_Call) Return(s string, err error) *IERC2612_Symbol_Call {
+	_c.Call.Return(s, err)
+	return _c
+}
+
+func (_c *IERC2612_Symbol_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *erc20.SymbolRequest) (string, error)) *IERC2612_Symbol_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// TotalSupply provides a mock function for the type IERC2612
+func (_mock *IERC2612) TotalSupply(ctx context.Context, opts *bind.CallOptions, req *erc20.TotalSupplyRequest) (*big.Int, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for TotalSupply")
+	}
+
+	var r0 *big.Int
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc20.TotalSupplyRequest) (*big.Int, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc20.TotalSupplyRequest) *big.Int); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*big.Int)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *erc20.TotalSupplyRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IERC2612_TotalSupply_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'TotalSupply'
+type IERC2612_TotalSupply_Call struct {
+	*mock.Call
+}
+
+// TotalSupply is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *erc20.TotalSupplyRequest
+func (_e *IERC2612_Expecter) TotalSupply(ctx any, opts any, req any) *IERC2612_TotalSupply_Call {
+	return &IERC2612_TotalSupply_Call{Call: _e.mock.On("TotalSupply", ctx, opts, req)}
+}
+
+func (_c *IERC2612_TotalSupply_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *erc20.TotalSupplyRequest)) *IERC2612_TotalSupply_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *erc20.TotalSupplyRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc20.TotalSupplyRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IERC2612_TotalSupply_Call) Return(intParam *big.Int, err error) *IERC2612_TotalSupply_Call {
+	_c.Call.Return(intParam, err)
+	return _c
+}
+
+func (_c *IERC2612_TotalSupply_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *erc20.TotalSupplyRequest) (*big.Int, error)) *IERC2612_TotalSupply_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Transfer provides a mock function for the type IERC2612
+func (_mock *IERC2612) Transfer(ctx context.Context, opts *bind.TransactOptions, req *erc20.TransferRequest) (core.Transaction, *types.Hash, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Transfer")
+	}
+
+	var r0 core.Transaction
+	var r1 *types.Hash
+	var r2 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc20.TransferRequest) (core.Transaction, *types.Hash, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc20.TransferRequest) core.Transaction); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(core.Transaction)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc20.TransferRequest) *types.Hash); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(1) != nil {
+			r1 = ret.Get(1).(*types.Hash)
+		}
+	}
+	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc20.TransferRequest) error); ok {
+		r2 = returnFunc(ctx, opts, req)
+	} else {
+		r2 = ret.Error(2)
+	}
+	return r0, r1, r2
+}
+
+// IERC2612_Transfer_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Transfer'
+type IERC2612_Transfer_Call struct {
+	*mock.Call
+}
+
+// Transfer is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.TransactOptions
+//   - req *erc20.TransferRequest
+func (_e *IERC2612_Expecter) Transfer(ctx any, opts any, req any) *IERC2612_Transfer_Call {
+	return &IERC2612_Transfer_Call{Call: _e.mock.On("Transfer", ctx, opts, req)}
+}
+
+func (_c *IERC2612_Transfer_Call) Run(run func(ctx context.Context, opts *bind.TransactOptions, req *erc20.TransferRequest)) *IERC2612_Transfer_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.TransactOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.TransactOptions)
+		}
+		var arg2 *erc20.TransferRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc20.TransferRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IERC2612_Transfer_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IERC2612_Transfer_Call {
+	_c.Call.Return(transaction, hash, err)
+	return _c
+}
+
+func (_c *IERC2612_Transfer_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc20.TransferRequest) (core.Transaction, *types.Hash, error)) *IERC2612_Transfer_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// TransferFrom provides a mock function for the type IERC2612
+func (_mock *IERC2612) TransferFrom(ctx context.Context, opts *bind.TransactOptions, req *erc20.TransferFromRequest) (core.Transaction, *types.Hash, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for TransferFrom")
+	}
+
+	var r0 core.Transaction
+	var r1 *types.Hash
+	var r2 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc20.TransferFromRequest) (core.Transaction, *types.Hash, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc20.TransferFromRequest) core.Transaction); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(core.Transaction)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc20.TransferFromRequest) *types.Hash); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(1) != nil {
+			r1 = ret.Get(1).(*types.Hash)
+		}
+	}
+	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc20.TransferFromRequest) error); ok {
+		r2 = returnFunc(ctx, opts, req)
+	} else {
+		r2 = ret.Error(2)
+	}
+	return r0, r1, r2
+}
+
+// IERC2612_TransferFrom_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'TransferFrom'
+type IERC2612_TransferFrom_Call struct {
+	*mock.Call
+}
+
+// TransferFrom is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.TransactOptions
+//   - req *erc20.TransferFromRequest
+func (_e *IERC2612_Expecter) TransferFrom(ctx any, opts any, req any) *IERC2612_TransferFrom_Call {
+	return &IERC2612_TransferFrom_Call{Call: _e.mock.On("TransferFrom", ctx, opts, req)}
+}
+
+func (_c *IERC2612_TransferFrom_Call) Run(run func(ctx context.Context, opts *bind.TransactOptions, req *erc20.TransferFromRequest)) *IERC2612_TransferFrom_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.TransactOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.TransactOptions)
+		}
+		var arg2 *erc20.TransferFromRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc20.TransferFromRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IERC2612_TransferFrom_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IERC2612_TransferFrom_Call {
+	_c.Call.Return(transaction, hash, err)
+	return _c
+}
+
+func (_c *IERC2612_TransferFrom_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc20.TransferFromRequest) (core.Transaction, *types.Hash, error)) *IERC2612_TransferFrom_Call {
 	_c.Call.Return(run)
 	return _c
 }

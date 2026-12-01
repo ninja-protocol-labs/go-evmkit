@@ -18,7 +18,7 @@ func TestExtractPairCreatedSampleLog(t *testing.T) {
 	topic0, ok := pairCreatedEvent.Topic0()
 	require.True(t, ok)
 
-	data, err := abi.Pack(abi.Types{abi.Address, abi.Uint256}, testPair, big.NewInt(7))
+	data, err := abi.Pack(abi.NewTypes(abi.Address, abi.Uint256), testPair, big.NewInt(7))
 	require.NoError(t, err)
 
 	log := tx.Log{

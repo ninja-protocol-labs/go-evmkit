@@ -78,7 +78,7 @@ func TestERC7821Suite(t *testing.T) {
 		ExecutorByteCode:    testenv.ERC7821ByteCodeHex,
 		ExecutorSalt:        core.Keccak256([]byte("go-evmkit-erc7821-solady-v0.1.26")),
 		TokenByteCode:       testenv.ERC20ByteCodeHex,
-		TokenConstructor:    abi.NewFunction("constructor", abi.Types{abi.String, abi.String, abi.Uint8}, nil),
+		TokenConstructor:    abi.NewFunction("constructor", abi.NewTypes(abi.String, abi.String, abi.Uint8), nil),
 		MintValue:           new(big.Int).Exp(big.NewInt(10), big.NewInt(21), nil),
 	})
 }

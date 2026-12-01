@@ -12,8 +12,8 @@ import (
 // (overflow, array out-of-bounds, ...), respectively — computed rather
 // than hardcoded so there's nothing to independently verify.
 var (
-	errorSelector = NewFunction("Error", Types{String}, nil).Selector()
-	panicSelector = NewFunction("Panic", Types{Uint256}, nil).Selector()
+	errorSelector = NewFunction("Error", NewTypes(String), nil).Selector()
+	panicSelector = NewFunction("Panic", NewTypes(Uint256), nil).Selector()
 )
 
 // DecodeRevert decodes data — e.g. the Data field of a JSON-RPC
@@ -32,7 +32,7 @@ func DecodeRevert(data []byte) (string, error) {
 
 	switch sel {
 	case errorSelector:
-		vals, err := Unpack(Types{String}, data[4:])
+		vals, err := Unpack(NewTypes(String), data[4:])
 		if err != nil {
 			return "", fmt.Errorf("abi: decode revert reason: %w", err)
 		}
@@ -40,7 +40,7 @@ func DecodeRevert(data []byte) (string, error) {
 		return reason, nil
 
 	case panicSelector:
-		vals, err := Unpack(Types{Uint256}, data[4:])
+		vals, err := Unpack(NewTypes(Uint256), data[4:])
 		if err != nil {
 			return "", fmt.Errorf("abi: decode panic code: %w", err)
 		}

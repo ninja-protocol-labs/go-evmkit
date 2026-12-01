@@ -134,3 +134,23 @@ func TestIsValidSignatureIsPromotedFromERC1271(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, ok)
 }
+
+func TestSupportsExecutionModeIsPromotedFromERC7821(t *testing.T) {
+	account := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	supportsData, err := erc7821.EncodeSupportsExecutionMode(erc7821.ModeBatch)
+	require.NoError(t, err)
+
+	c := mocks.NewClient(t)
+	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		call := e.Params.([]any)[0].(map[string]any)
+		require.Equal(t, account.String(), call["to"])
+		require.Equal(t, encoding.Hex.EncodePrefixed(supportsData), call["data"])
+		*e.Result.(*string) = "0x0000000000000000000000000000000000000000000000000000000000000001"
+		return nil
+	}).Once()
+
+	var client ICalibur = New(c)
+	ok, err := client.SupportsExecutionMode(t.Context(), nil, erc7821.NewSupportsExecutionModeRequest(account, erc7821.ModeBatch))
+	require.NoError(t, err)
+	require.True(t, ok)
+}

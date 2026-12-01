@@ -157,7 +157,7 @@ func FuzzExtractInitializeRoundTrip(f *testing.F) {
 		t0, ok := initializeEvent.Topic0()
 		require.True(t, ok)
 
-		data, err := abi.Pack(abi.Types{abi.Uint24, abi.Int24, abi.Address, abi.Uint160, abi.Int24},
+		data, err := abi.Pack(abi.NewTypes(abi.Uint24, abi.Int24, abi.Address, abi.Uint160, abi.Int24),
 			fee, tickSpacing, hooks, sqrtPriceX96, tick)
 		require.NoError(t, err)
 
@@ -228,7 +228,7 @@ func FuzzExtractModifyLiquidityRoundTrip(f *testing.F) {
 		t0, ok := modifyLiquidityEvent.Topic0()
 		require.True(t, ok)
 
-		data, err := abi.Pack(abi.Types{abi.Int24, abi.Int24, abi.Int256, abi.Bytes32},
+		data, err := abi.Pack(abi.NewTypes(abi.Int24, abi.Int24, abi.Int256, abi.Bytes32),
 			tickLower, tickUpper, liquidityDelta, salt)
 		require.NoError(t, err)
 
@@ -309,7 +309,7 @@ func FuzzExtractSwapRoundTrip(f *testing.F) {
 		t0, ok := swapEvent.Topic0()
 		require.True(t, ok)
 
-		data, err := abi.Pack(abi.Types{abi.Int128, abi.Int128, abi.Uint160, abi.Uint128, abi.Int24, abi.Uint24},
+		data, err := abi.Pack(abi.NewTypes(abi.Int128, abi.Int128, abi.Uint160, abi.Uint128, abi.Int24, abi.Uint24),
 			amount0, amount1, sqrtPriceX96, liquidity, tick, fee)
 		require.NoError(t, err)
 
@@ -366,7 +366,7 @@ func FuzzExtractDonateRoundTrip(f *testing.F) {
 		t0, ok := donateEvent.Topic0()
 		require.True(t, ok)
 
-		data, err := abi.Pack(abi.Types{abi.Uint256, abi.Uint256}, amount0, amount1)
+		data, err := abi.Pack(abi.NewTypes(abi.Uint256, abi.Uint256), amount0, amount1)
 		require.NoError(t, err)
 
 		logs := []tx.Log{{
@@ -469,7 +469,7 @@ func FuzzDecodeInitializeRoundTrip(f *testing.F) {
 		}
 		tick := new(big.Int).SetBytes(tickClamped)
 
-		data, err := abi.Pack(abi.Types{abi.Int24}, tick)
+		data, err := abi.Pack(abi.NewTypes(abi.Int24), tick)
 		require.NoError(t, err)
 
 		got, err := DecodeInitialize(data)
@@ -594,7 +594,7 @@ func FuzzDecodeModifyLiquidityRoundTrip(f *testing.F) {
 			feesAmount1.Sub(feesAmount1, new(big.Int).Lsh(big.NewInt(1), 128))
 		}
 
-		data, err := abi.Pack(abi.Types{abi.Bytes32, abi.Bytes32}, callerWord, feesWord)
+		data, err := abi.Pack(abi.NewTypes(abi.Bytes32, abi.Bytes32), callerWord, feesWord)
 		require.NoError(t, err)
 
 		callerDelta, feesAccrued, err := DecodeModifyLiquidity(data)
@@ -684,7 +684,7 @@ func FuzzDecodeSwapRoundTrip(f *testing.F) {
 			amount1.Sub(amount1, new(big.Int).Lsh(big.NewInt(1), 128))
 		}
 
-		data, err := abi.Pack(abi.Types{abi.Bytes32}, word)
+		data, err := abi.Pack(abi.NewTypes(abi.Bytes32), word)
 		require.NoError(t, err)
 
 		delta, err := DecodeSwap(data)
@@ -768,7 +768,7 @@ func FuzzDecodeDonateRoundTripBalanceDelta(f *testing.F) {
 			amount1.Sub(amount1, new(big.Int).Lsh(big.NewInt(1), 128))
 		}
 
-		data, err := abi.Pack(abi.Types{abi.Bytes32}, word)
+		data, err := abi.Pack(abi.NewTypes(abi.Bytes32), word)
 		require.NoError(t, err)
 
 		delta, err := DecodeDonate(data)
@@ -799,7 +799,7 @@ func FuzzDecodeUnlockRoundTrip(f *testing.F) {
 	f.Add([]byte{})
 
 	f.Fuzz(func(t *testing.T, out []byte) {
-		data, err := abi.Pack(abi.Types{abi.Bytes}, out)
+		data, err := abi.Pack(abi.NewTypes(abi.Bytes), out)
 		require.NoError(t, err)
 
 		got, err := DecodeUnlock(data)
@@ -863,7 +863,7 @@ func FuzzDecodeSettleRoundTrip(f *testing.F) {
 		}
 		paid := new(big.Int).SetBytes(clamped)
 
-		data, err := abi.Pack(abi.Types{abi.Uint256}, paid)
+		data, err := abi.Pack(abi.NewTypes(abi.Uint256), paid)
 		require.NoError(t, err)
 
 		got, err := DecodeSettle(data)
@@ -901,7 +901,7 @@ func FuzzDecodeSettleForRoundTrip(f *testing.F) {
 		}
 		paid := new(big.Int).SetBytes(clamped)
 
-		data, err := abi.Pack(abi.Types{abi.Uint256}, paid)
+		data, err := abi.Pack(abi.NewTypes(abi.Uint256), paid)
 		require.NoError(t, err)
 
 		got, err := DecodeSettleFor(data)
@@ -1167,7 +1167,7 @@ func FuzzExtractProtocolFeeUpdatedRoundTrip(f *testing.F) {
 		t0, ok := protocolFeeUpdatedEvent.Topic0()
 		require.True(t, ok)
 
-		data, err := abi.Pack(abi.Types{abi.Uint24}, protocolFee)
+		data, err := abi.Pack(abi.NewTypes(abi.Uint24), protocolFee)
 		require.NoError(t, err)
 
 		logs := []tx.Log{{
@@ -1232,7 +1232,7 @@ func FuzzDecodeProtocolFeesAccruedRoundTrip(f *testing.F) {
 		}
 		amount := new(big.Int).SetBytes(clamped)
 
-		data, err := abi.Pack(abi.Types{abi.Uint256}, amount)
+		data, err := abi.Pack(abi.NewTypes(abi.Uint256), amount)
 		require.NoError(t, err)
 
 		got, err := DecodeProtocolFeesAccrued(data)
@@ -1338,7 +1338,7 @@ func FuzzDecodeCollectProtocolFeesRoundTrip(f *testing.F) {
 		}
 		amountCollected := new(big.Int).SetBytes(clamped)
 
-		data, err := abi.Pack(abi.Types{abi.Uint256}, amountCollected)
+		data, err := abi.Pack(abi.NewTypes(abi.Uint256), amountCollected)
 		require.NoError(t, err)
 
 		got, err := DecodeCollectProtocolFees(data)
@@ -1355,7 +1355,7 @@ func FuzzDecodeProtocolFeeControllerRoundTrip(f *testing.F) {
 	f.Fuzz(func(t *testing.T, controllerRaw []byte) {
 		controller := types.NewAddressFromBytes(controllerRaw)
 
-		data, err := abi.Pack(abi.Types{abi.Address}, controller)
+		data, err := abi.Pack(abi.NewTypes(abi.Address), controller)
 		require.NoError(t, err)
 
 		got, err := DecodeProtocolFeeController(data)
@@ -1420,7 +1420,7 @@ func FuzzDecodeExtsloadRoundTrip(f *testing.F) {
 		}
 		copy(value[32-len(clamped):], clamped)
 
-		data, err := abi.Pack(abi.Types{abi.Bytes32}, value[:])
+		data, err := abi.Pack(abi.NewTypes(abi.Bytes32), value[:])
 		require.NoError(t, err)
 
 		got, err := DecodeExtsload(data)
@@ -1474,7 +1474,7 @@ func FuzzDecodeExtsloadRangeRoundTrip(f *testing.F) {
 			raw[i] = want[i][:]
 		}
 
-		data, err := abi.Pack(abi.Types{abi.Slice(abi.Bytes32)}, raw)
+		data, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Bytes32)), raw)
 		require.NoError(t, err)
 
 		got, err := DecodeExtsloadRange(data)
@@ -1525,7 +1525,7 @@ func FuzzDecodeExtsloadSlotsRoundTrip(f *testing.F) {
 			raw[i] = want[i][:]
 		}
 
-		data, err := abi.Pack(abi.Types{abi.Slice(abi.Bytes32)}, raw)
+		data, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Bytes32)), raw)
 		require.NoError(t, err)
 
 		got, err := DecodeExtsloadSlots(data)
@@ -1569,7 +1569,7 @@ func FuzzDecodeExttloadRoundTrip(f *testing.F) {
 		}
 		copy(value[32-len(clamped):], clamped)
 
-		data, err := abi.Pack(abi.Types{abi.Bytes32}, value[:])
+		data, err := abi.Pack(abi.NewTypes(abi.Bytes32), value[:])
 		require.NoError(t, err)
 
 		got, err := DecodeExttload(data)
@@ -1620,7 +1620,7 @@ func FuzzDecodeExttloadSlotsRoundTrip(f *testing.F) {
 			raw[i] = want[i][:]
 		}
 
-		data, err := abi.Pack(abi.Types{abi.Slice(abi.Bytes32)}, raw)
+		data, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Bytes32)), raw)
 		require.NoError(t, err)
 
 		got, err := DecodeExttloadSlots(data)

@@ -38,7 +38,7 @@ func FuzzDecodeAllowanceRoundTrip(f *testing.F) {
 		expiration := new(big.Int).SetBytes(expirationRaw)
 		nonce := new(big.Int).SetBytes(nonceRaw)
 
-		data, err := abi.Pack(abi.Types{abi.Uint160, abi.Uint48, abi.Uint48}, amount, expiration, nonce)
+		data, err := abi.Pack(abi.NewTypes(abi.Uint160, abi.Uint48, abi.Uint48), amount, expiration, nonce)
 		require.NoError(t, err)
 
 		got, err := DecodeAllowance(data)

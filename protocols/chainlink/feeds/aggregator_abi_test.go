@@ -18,7 +18,7 @@ func TestEncodeDecimals(t *testing.T) {
 }
 
 func TestDecodeDecimals(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint8}, uint8(8))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint8), uint8(8))
 	require.NoError(t, err)
 
 	got, err := DecodeDecimals(data)
@@ -36,7 +36,7 @@ func TestEncodeDescription(t *testing.T) {
 }
 
 func TestDecodeDescription(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.String}, "ETH / USD")
+	data, err := abi.Pack(abi.NewTypes(abi.String), "ETH / USD")
 	require.NoError(t, err)
 
 	got, err := DecodeDescription(data)
@@ -54,7 +54,7 @@ func TestEncodeVersion(t *testing.T) {
 }
 
 func TestDecodeVersion(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint256}, big.NewInt(6))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(6))
 	require.NoError(t, err)
 
 	got, err := DecodeVersion(data)

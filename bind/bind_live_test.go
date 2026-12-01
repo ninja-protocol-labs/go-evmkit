@@ -91,7 +91,7 @@ func (s *BindSuite) SetupSuite() {
 
 	bytecode, err := encoding.Hex.Decode(testenv.ERC20ByteCodeHex)
 	s.Require().NoError(err)
-	args, err := abi.Pack(abi.Types{abi.String, abi.String, abi.Uint8}, s.Name, s.Symbol, s.Decimals)
+	args, err := abi.Pack(abi.NewTypes(abi.String, abi.String, abi.Uint8), s.Name, s.Symbol, s.Decimals)
 	s.Require().NoError(err)
 	initCode := append(append([]byte{}, bytecode...), args...)
 
@@ -111,7 +111,7 @@ func (s *BindSuite) SetupSuite() {
 	s.token, err = core.CreateAddress(s.from, deployTx.AddressNonce())
 	s.Require().NoError(err)
 
-	balanceOfFn := abi.NewFunction("balanceOf", abi.Types{abi.Address}, abi.Types{abi.Uint256})
+	balanceOfFn := abi.NewFunction("balanceOf", abi.NewTypes(abi.Address), abi.NewTypes(abi.Uint256))
 	balanceOfCalldata, err := balanceOfFn.EncodeCall(s.from)
 	s.Require().NoError(err)
 	s.Require().Eventually(func() bool {
@@ -119,7 +119,7 @@ func (s *BindSuite) SetupSuite() {
 		return err == nil && len(out) == 32
 	}, 10*time.Second, 500*time.Millisecond, "no code visible at deployed token %s", s.token)
 
-	mintFn := abi.NewFunction("mint", abi.Types{abi.Address, abi.Uint256}, nil)
+	mintFn := abi.NewFunction("mint", abi.NewTypes(abi.Address, abi.Uint256), nil)
 	mintCalldata, err := mintFn.EncodeCall(s.from, s.mintValue)
 	s.Require().NoError(err)
 
@@ -141,8 +141,8 @@ func (s *BindSuite) SetupSuite() {
 
 func (s *BindSuite) TearDownSuite() {
 	if s.token != nil {
-		balanceOfFn := abi.NewFunction("balanceOf", abi.Types{abi.Address}, abi.Types{abi.Uint256})
-		burnFn := abi.NewFunction("burn", abi.Types{abi.Address, abi.Uint256}, nil)
+		balanceOfFn := abi.NewFunction("balanceOf", abi.NewTypes(abi.Address), abi.NewTypes(abi.Uint256))
+		burnFn := abi.NewFunction("burn", abi.NewTypes(abi.Address, abi.Uint256), nil)
 
 		for _, holder := range []*types.Address{s.from, s.to} {
 			calldata, err := balanceOfFn.EncodeCall(holder)
@@ -195,9 +195,9 @@ func (s *BindSuite) TearDownSuite() {
 }
 
 func (s *BindSuite) Test01CallMetadata() {
-	nameFn := abi.NewFunction("name", nil, abi.Types{abi.String})
-	symbolFn := abi.NewFunction("symbol", nil, abi.Types{abi.String})
-	decimalsFn := abi.NewFunction("decimals", nil, abi.Types{abi.Uint8})
+	nameFn := abi.NewFunction("name", nil, abi.NewTypes(abi.String))
+	symbolFn := abi.NewFunction("symbol", nil, abi.NewTypes(abi.String))
+	decimalsFn := abi.NewFunction("decimals", nil, abi.NewTypes(abi.Uint8))
 
 	nameOut, err := Call(s.ctx, s.client, nil, s.token, nameFn.SelectorBytes())
 	s.Require().NoError(err)
@@ -224,7 +224,7 @@ func (s *BindSuite) Test01CallMetadata() {
 }
 
 func (s *BindSuite) Test02CallSimulatesTransfer() {
-	transferFn := abi.NewFunction("transfer", abi.Types{abi.Address, abi.Uint256}, abi.Types{abi.Bool})
+	transferFn := abi.NewFunction("transfer", abi.NewTypes(abi.Address, abi.Uint256), abi.NewTypes(abi.Bool))
 
 	calldata, err := transferFn.EncodeCall(s.to, s.value)
 	s.Require().NoError(err)
@@ -260,8 +260,8 @@ func (s *BindSuite) Test02CallSimulatesTransfer() {
 }
 
 func (s *BindSuite) Test03TransactTransfer() {
-	balanceOfFn := abi.NewFunction("balanceOf", abi.Types{abi.Address}, abi.Types{abi.Uint256})
-	transferFn := abi.NewFunction("transfer", abi.Types{abi.Address, abi.Uint256}, abi.Types{abi.Bool})
+	balanceOfFn := abi.NewFunction("balanceOf", abi.NewTypes(abi.Address), abi.NewTypes(abi.Uint256))
+	transferFn := abi.NewFunction("transfer", abi.NewTypes(abi.Address, abi.Uint256), abi.NewTypes(abi.Bool))
 
 	balanceCalldata, err := balanceOfFn.EncodeCall(s.to)
 	s.Require().NoError(err)
@@ -341,7 +341,7 @@ func (s *BindSuite) Test04CallUnknownSelector() {
 }
 
 func (s *BindSuite) Test05TransactRevertsOnChain() {
-	transferFn := abi.NewFunction("transfer", abi.Types{abi.Address, abi.Uint256}, abi.Types{abi.Bool})
+	transferFn := abi.NewFunction("transfer", abi.NewTypes(abi.Address, abi.Uint256), abi.NewTypes(abi.Bool))
 
 	huge := new(big.Int).Add(s.mintValue, big.NewInt(1))
 	calldata, err := transferFn.EncodeCall(s.to, huge)

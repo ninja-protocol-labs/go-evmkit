@@ -134,7 +134,7 @@ func FuzzDecodeAddressReturnsRoundTrip(f *testing.F) {
 	f.Fuzz(func(t *testing.T, addrRaw []byte) {
 		addr := types.NewAddressFromBytes(addrRaw)
 
-		data, err := abi.Pack(abi.Types{abi.Address}, addr)
+		data, err := abi.Pack(abi.NewTypes(abi.Address), addr)
 		require.NoError(t, err)
 
 		for _, decode := range []func([]byte) (*types.Address, error){DecodeOwner, DecodeGetPool, DecodeCreatePool} {
@@ -157,7 +157,7 @@ func FuzzDecodeFeeAmountTickSpacingRoundTrip(f *testing.F) {
 			want.Sub(want, new(big.Int).Lsh(big.NewInt(1), 24))
 		}
 
-		data, err := abi.Pack(abi.Types{abi.Int24}, want)
+		data, err := abi.Pack(abi.NewTypes(abi.Int24), want)
 		require.NoError(t, err)
 
 		got, err := DecodeFeeAmountTickSpacing(data)

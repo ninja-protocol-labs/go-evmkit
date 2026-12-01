@@ -118,24 +118,24 @@ func TestParseTypeTrailingGarbageRejected(t *testing.T) {
 }
 
 func TestParseFunctionNoNames(t *testing.T) {
-	fn, err := ParseFunction("transfer(address,uint256)", Types{Bool})
+	fn, err := ParseFunction("transfer(address,uint256)", NewTypes(Bool))
 	require.NoError(t, err)
 	require.Equal(t, "transfer", fn.Name)
-	require.Equal(t, Types{Address, Uint256}, fn.Inputs)
+	require.Equal(t, NewTypes(Address, Uint256), fn.Inputs)
 	require.Equal(t, Selector{0xa9, 0x05, 0x9c, 0xbb}, fn.Selector())
 }
 
 func TestParseFunctionWithNamesNoSpaceAfterComma(t *testing.T) {
-	fn, err := ParseFunction("transfer(address to,uint256 amount)", Types{Bool})
+	fn, err := ParseFunction("transfer(address to,uint256 amount)", NewTypes(Bool))
 	require.NoError(t, err)
-	require.Equal(t, Types{Address, Uint256}, fn.Inputs)
+	require.Equal(t, NewTypes(Address, Uint256), fn.Inputs)
 	require.Equal(t, Selector{0xa9, 0x05, 0x9c, 0xbb}, fn.Selector())
 }
 
 func TestParseFunctionWithNamesSpaceAfterComma(t *testing.T) {
-	fn, err := ParseFunction("transfer(address to, uint256 amount)", Types{Bool})
+	fn, err := ParseFunction("transfer(address to, uint256 amount)", NewTypes(Bool))
 	require.NoError(t, err)
-	require.Equal(t, Types{Address, Uint256}, fn.Inputs)
+	require.Equal(t, NewTypes(Address, Uint256), fn.Inputs)
 	require.Equal(t, Selector{0xa9, 0x05, 0x9c, 0xbb}, fn.Selector())
 }
 
@@ -149,7 +149,7 @@ func TestParseFunctionBothFormsMatch(t *testing.T) {
 }
 
 func TestParseFunctionNoArgs(t *testing.T) {
-	fn, err := ParseFunction("totalSupply()", Types{Uint256})
+	fn, err := ParseFunction("totalSupply()", NewTypes(Uint256))
 	require.NoError(t, err)
 	require.Empty(t, fn.Inputs)
 	require.Equal(t, Selector{0x18, 0x16, 0x0d, 0xdd}, fn.Selector())
@@ -158,13 +158,13 @@ func TestParseFunctionNoArgs(t *testing.T) {
 func TestParseFunctionNestedTupleWithNames(t *testing.T) {
 	fn, err := ParseFunction("swap((address tokenIn, address tokenOut, uint256 amountIn) params)", nil)
 	require.NoError(t, err)
-	require.Equal(t, Types{Tuple(Address, Address, Uint256)}, fn.Inputs)
+	require.Equal(t, NewTypes(Tuple(Address, Address, Uint256)), fn.Inputs)
 }
 
 func TestParseFunctionNestedTupleAndOtherParamWithNames(t *testing.T) {
 	fn, err := ParseFunction("sync((address tokenIn, address tokenOut, uint256 amountIn) params, uint256 tick)", nil)
 	require.NoError(t, err)
-	require.Equal(t, Types{Tuple(Address, Address, Uint256), Uint256}, fn.Inputs)
+	require.Equal(t, NewTypes(Tuple(Address, Address, Uint256), Uint256), fn.Inputs)
 }
 
 func TestParseFunctionMissingParen(t *testing.T) {
@@ -178,7 +178,7 @@ func TestParseFunctionMissingName(t *testing.T) {
 }
 
 func TestParseFunctionBalanceOfSelector(t *testing.T) {
-	fn, err := ParseFunction("balanceOf(address account)", Types{Uint256})
+	fn, err := ParseFunction("balanceOf(address account)", NewTypes(Uint256))
 	require.NoError(t, err)
 	require.Equal(t, Selector{0x70, 0xa0, 0x82, 0x31}, fn.Selector())
 }
@@ -186,45 +186,45 @@ func TestParseFunctionBalanceOfSelector(t *testing.T) {
 func TestParseFunctionBareOutputType(t *testing.T) {
 	fn, err := ParseFunction("transfer(address to, uint256 amount) bool", nil)
 	require.NoError(t, err)
-	require.Equal(t, Types{Address, Uint256}, fn.Inputs)
-	require.Equal(t, Types{Bool}, fn.Outputs)
+	require.Equal(t, NewTypes(Address, Uint256), fn.Inputs)
+	require.Equal(t, NewTypes(Bool), fn.Outputs)
 }
 
 func TestParseFunctionReturnsKeywordBareType(t *testing.T) {
 	fn, err := ParseFunction("transfer(address to, uint256 amount) returns (bool)", nil)
 	require.NoError(t, err)
-	require.Equal(t, Types{Bool}, fn.Outputs)
+	require.Equal(t, NewTypes(Bool), fn.Outputs)
 }
 
 func TestParseFunctionReturnsKeywordBareTypeNoParens(t *testing.T) {
 	fn, err := ParseFunction("transfer(address to, uint256 amount) returns bool", nil)
 	require.NoError(t, err)
-	require.Equal(t, Types{Bool}, fn.Outputs)
+	require.Equal(t, NewTypes(Bool), fn.Outputs)
 }
 
 func TestParseFunctionMultipleOutputs(t *testing.T) {
 	fn, err := ParseFunction("getReserves() returns (uint112 reserve0, uint112 reserve1)", nil)
 	require.NoError(t, err)
-	require.Equal(t, Types{Type{Kind: KindUint, Size: 112}, Type{Kind: KindUint, Size: 112}}, fn.Outputs)
+	require.Equal(t, NewTypes(Type{Kind: KindUint, Size: 112}, Type{Kind: KindUint, Size: 112}), fn.Outputs)
 }
 
 func TestParseFunctionNoOutputsFallsBackToParam(t *testing.T) {
-	fn, err := ParseFunction("transfer(address,uint256)", Types{Bool})
+	fn, err := ParseFunction("transfer(address,uint256)", NewTypes(Bool))
 	require.NoError(t, err)
-	require.Equal(t, Types{Bool}, fn.Outputs)
+	require.Equal(t, NewTypes(Bool), fn.Outputs)
 }
 
 func TestParseFunctionEmbeddedOutputsOverrideParam(t *testing.T) {
-	fn, err := ParseFunction("transfer(address,uint256) bool", Types{Uint256})
+	fn, err := ParseFunction("transfer(address,uint256) bool", NewTypes(Uint256))
 	require.NoError(t, err)
-	require.Equal(t, Types{Bool}, fn.Outputs)
+	require.Equal(t, NewTypes(Bool), fn.Outputs)
 }
 
 func TestParseFunctionOutputsNoArgsInput(t *testing.T) {
 	fn, err := ParseFunction("totalSupply() returns (uint256)", nil)
 	require.NoError(t, err)
 	require.Empty(t, fn.Inputs)
-	require.Equal(t, Types{Uint256}, fn.Outputs)
+	require.Equal(t, NewTypes(Uint256), fn.Outputs)
 }
 
 func TestParseFunctionFullSolidityDeclaration(t *testing.T) {
@@ -234,16 +234,16 @@ func TestParseFunctionFullSolidityDeclaration(t *testing.T) {
 	)
 	require.NoError(t, err)
 	require.Equal(t, "mul", fn.Name)
-	require.Equal(t, Types{Uint256, Uint256}, fn.Inputs)
-	require.Equal(t, Types{Uint256, Uint256}, fn.Outputs)
+	require.Equal(t, NewTypes(Uint256, Uint256), fn.Inputs)
+	require.Equal(t, NewTypes(Uint256, Uint256), fn.Outputs)
 }
 
 func TestParseFunctionModifiersNoOutputs(t *testing.T) {
-	fn, err := ParseFunction("function transfer(address to, uint256 amount) external", Types{Bool})
+	fn, err := ParseFunction("function transfer(address to, uint256 amount) external", NewTypes(Bool))
 	require.NoError(t, err)
 	require.Equal(t, "transfer", fn.Name)
-	require.Equal(t, Types{Address, Uint256}, fn.Inputs)
-	require.Equal(t, Types{Bool}, fn.Outputs)
+	require.Equal(t, NewTypes(Address, Uint256), fn.Inputs)
+	require.Equal(t, NewTypes(Bool), fn.Outputs)
 }
 
 func TestParseFunctionKeywordPrefixOnFunctionNamedFunction(t *testing.T) {
@@ -254,7 +254,7 @@ func TestParseFunctionKeywordPrefixOnFunctionNamedFunction(t *testing.T) {
 func TestParseFunctionMultipleModifiersAndReturns(t *testing.T) {
 	fn, err := ParseFunction("balanceOf(address account) public view virtual override returns (uint256)", nil)
 	require.NoError(t, err)
-	require.Equal(t, Types{Uint256}, fn.Outputs)
+	require.Equal(t, NewTypes(Uint256), fn.Outputs)
 	require.Equal(t, Selector{0x70, 0xa0, 0x82, 0x31}, fn.Selector())
 }
 
@@ -262,51 +262,51 @@ func TestParseFunctionCustomModifier(t *testing.T) {
 	fn, err := ParseFunction("function withdraw(uint256 amount) public onlyOwner returns (bool)", nil)
 	require.NoError(t, err)
 	require.Equal(t, "withdraw", fn.Name)
-	require.Equal(t, Types{Uint256}, fn.Inputs)
-	require.Equal(t, Types{Bool}, fn.Outputs)
+	require.Equal(t, NewTypes(Uint256), fn.Inputs)
+	require.Equal(t, NewTypes(Bool), fn.Outputs)
 }
 
 func TestParseFunctionCustomModifierNoOutputs(t *testing.T) {
-	fn, err := ParseFunction("function withdraw(uint256 amount) external nonReentrant", Types{Bool})
+	fn, err := ParseFunction("function withdraw(uint256 amount) external nonReentrant", NewTypes(Bool))
 	require.NoError(t, err)
-	require.Equal(t, Types{Uint256}, fn.Inputs)
-	require.Equal(t, Types{Bool}, fn.Outputs)
+	require.Equal(t, NewTypes(Uint256), fn.Inputs)
+	require.Equal(t, NewTypes(Bool), fn.Outputs)
 }
 
 func TestParseFunctionCustomModifierBareOutputNoReturnsKeyword(t *testing.T) {
 	fn, err := ParseFunction("function withdraw(uint256 amount) onlyOwner bool", nil)
 	require.NoError(t, err)
-	require.Equal(t, Types{Bool}, fn.Outputs)
+	require.Equal(t, NewTypes(Bool), fn.Outputs)
 }
 
 func TestParseFunctionSingleTupleOutput(t *testing.T) {
 	fn, err := ParseFunction("getUser() returns ((address,uint256))", nil)
 	require.NoError(t, err)
-	require.Equal(t, Types{Tuple(Address, Uint256)}, fn.Outputs)
+	require.Equal(t, NewTypes(Tuple(Address, Uint256)), fn.Outputs)
 }
 
 func TestParseFunctionMultipleSeparateOutputsNotMergedIntoTuple(t *testing.T) {
 	fn, err := ParseFunction("swap() returns (address,uint256)", nil)
 	require.NoError(t, err)
-	require.Equal(t, Types{Address, Uint256}, fn.Outputs)
+	require.Equal(t, NewTypes(Address, Uint256), fn.Outputs)
 }
 
 func TestParseFunctionDataLocationMemory(t *testing.T) {
 	fn, err := ParseFunction("swap(address[] memory path, uint256 amountIn, uint256 amountOutMin)", nil)
 	require.NoError(t, err)
-	require.Equal(t, Types{Slice(Address), Uint256, Uint256}, fn.Inputs)
+	require.Equal(t, NewTypes(Slice(Address), Uint256, Uint256), fn.Inputs)
 }
 
 func TestParseFunctionDataLocationCalldataNoName(t *testing.T) {
 	fn, err := ParseFunction("swap(bytes calldata data)", nil)
 	require.NoError(t, err)
-	require.Equal(t, Types{Bytes}, fn.Inputs)
+	require.Equal(t, NewTypes(Bytes), fn.Inputs)
 }
 
 func TestParseFunctionDataLocationStorage(t *testing.T) {
 	fn, err := ParseFunction("swap(uint256[] storage amounts)", nil)
 	require.NoError(t, err)
-	require.Equal(t, Types{Slice(Uint256)}, fn.Inputs)
+	require.Equal(t, NewTypes(Slice(Uint256)), fn.Inputs)
 }
 
 func TestParseFunctionNestedTupleWithDataLocationAndModifiersAndReturns(t *testing.T) {
@@ -316,14 +316,14 @@ func TestParseFunctionNestedTupleWithDataLocationAndModifiersAndReturns(t *testi
 	)
 	require.NoError(t, err)
 	require.Equal(t, "swap", fn.Name)
-	require.Equal(t, Types{Tuple(Address, Address, Uint256, Uint256, Slice(Address), Uint256)}, fn.Inputs)
-	require.Equal(t, Types{Slice(Uint256)}, fn.Outputs)
+	require.Equal(t, NewTypes(Tuple(Address, Address, Uint256, Uint256, Slice(Address), Uint256)), fn.Inputs)
+	require.Equal(t, NewTypes(Slice(Uint256)), fn.Outputs)
 }
 
 func TestParseFunctionUnknownFutureDataLocationKeyword(t *testing.T) {
 	fn, err := ParseFunction("swap(address[] transient path)", nil)
 	require.NoError(t, err)
-	require.Equal(t, Types{Slice(Address)}, fn.Inputs)
+	require.Equal(t, NewTypes(Slice(Address)), fn.Inputs)
 }
 
 func TestParseFunctionThreeTrailingWordsRejected(t *testing.T) {

@@ -140,7 +140,7 @@ func FuzzPackTupleMixed(f *testing.F) {
 	f.Add(uint64(1)<<63, make([]byte, 40), make([]byte, 70))
 
 	f.Fuzz(func(t *testing.T, amount uint64, strBytes []byte, dynBytes []byte) {
-		typs := Types{Uint64, String, Bytes}
+		typs := NewTypes(Uint64, String, Bytes)
 		str := string(strBytes)
 		args := []any{amount, str, dynBytes}
 
@@ -483,7 +483,7 @@ func FuzzPackUnpackTupleMixedRoundTrip(f *testing.F) {
 	f.Add(uint64(1)<<63, make([]byte, 40), make([]byte, 70))
 
 	f.Fuzz(func(t *testing.T, amount uint64, strBytes []byte, dynBytes []byte) {
-		typ := Types{Uint64, String, Bytes}
+		typ := NewTypes(Uint64, String, Bytes)
 		str := string(strBytes)
 		args := []any{amount, str, dynBytes}
 
@@ -590,9 +590,9 @@ func FuzzDecodeRevertCrashSafety(f *testing.F) {
 	f.Add([]byte{})
 	f.Add(errorSelector[:])
 	f.Add(panicSelector[:])
-	errData, _ := Pack(Types{String}, "Multicall3: call failed")
+	errData, _ := Pack(NewTypes(String), "Multicall3: call failed")
 	f.Add(append(errorSelector[:], errData...))
-	panicData, _ := Pack(Types{Uint256}, big.NewInt(0x11))
+	panicData, _ := Pack(NewTypes(Uint256), big.NewInt(0x11))
 	f.Add(append(panicSelector[:], panicData...))
 	f.Add(make([]byte, 4))
 	f.Add(make([]byte, 100))

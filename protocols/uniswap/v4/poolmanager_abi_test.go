@@ -39,7 +39,7 @@ func TestEncodeInitializeRejectsNilArgs(t *testing.T) {
 }
 
 func TestDecodeInitialize(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Int24}, big.NewInt(42))
+	data, err := abi.Pack(abi.NewTypes(abi.Int24), big.NewInt(42))
 	require.NoError(t, err)
 	tick, err := DecodeInitialize(data)
 	require.NoError(t, err)
@@ -99,7 +99,7 @@ func TestDecodeModifyLiquidity(t *testing.T) {
 	copy(feesWord[16-len(feesAmount0TwosComplement.Bytes()):16], feesAmount0TwosComplement.Bytes())
 	copy(feesWord[32-len(feesAmount1.Bytes()):32], feesAmount1.Bytes())
 
-	data, err := abi.Pack(abi.Types{abi.Bytes32, abi.Bytes32}, callerWord, feesWord)
+	data, err := abi.Pack(abi.NewTypes(abi.Bytes32, abi.Bytes32), callerWord, feesWord)
 	require.NoError(t, err)
 
 	callerDelta, feesAccrued, err := DecodeModifyLiquidity(data)
@@ -150,7 +150,7 @@ func TestDecodeSwap(t *testing.T) {
 	copy(word[16-len(amount0TwosComplement.Bytes()):16], amount0TwosComplement.Bytes())
 	copy(word[32-len(amount1.Bytes()):32], amount1.Bytes())
 
-	data, err := abi.Pack(abi.Types{abi.Bytes32}, word)
+	data, err := abi.Pack(abi.NewTypes(abi.Bytes32), word)
 	require.NoError(t, err)
 
 	delta, err := DecodeSwap(data)
@@ -199,7 +199,7 @@ func TestDecodeDonate(t *testing.T) {
 	amount1TwosComplement := new(big.Int).Add(new(big.Int).Lsh(big.NewInt(1), 128), amount1)
 	copy(word[32-len(amount1TwosComplement.Bytes()):32], amount1TwosComplement.Bytes())
 
-	data, err := abi.Pack(abi.Types{abi.Bytes32}, word)
+	data, err := abi.Pack(abi.NewTypes(abi.Bytes32), word)
 	require.NoError(t, err)
 
 	delta, err := DecodeDonate(data)
@@ -227,7 +227,7 @@ func TestEncodeUnlock(t *testing.T) {
 
 func TestDecodeUnlock(t *testing.T) {
 	out := []byte{0x01, 0x02, 0x03}
-	data, err := abi.Pack(abi.Types{abi.Bytes}, out)
+	data, err := abi.Pack(abi.NewTypes(abi.Bytes), out)
 	require.NoError(t, err)
 	got, err := DecodeUnlock(data)
 	require.NoError(t, err)
@@ -285,7 +285,7 @@ func TestEncodeSettle(t *testing.T) {
 }
 
 func TestDecodeSettle(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint256}, big.NewInt(123))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(123))
 	require.NoError(t, err)
 	paid, err := DecodeSettle(data)
 	require.NoError(t, err)
@@ -313,7 +313,7 @@ func TestEncodeSettleForRejectsNilArgs(t *testing.T) {
 }
 
 func TestDecodeSettleFor(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint256}, big.NewInt(456))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(456))
 	require.NoError(t, err)
 	paid, err := DecodeSettleFor(data)
 	require.NoError(t, err)
@@ -461,7 +461,7 @@ func TestEncodeProtocolFeesAccruedRejectsNilArgs(t *testing.T) {
 }
 
 func TestDecodeProtocolFeesAccrued(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint256}, big.NewInt(789))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(789))
 	require.NoError(t, err)
 	amount, err := DecodeProtocolFeesAccrued(data)
 	require.NoError(t, err)
@@ -533,7 +533,7 @@ func TestEncodeCollectProtocolFeesRejectsNilArgs(t *testing.T) {
 }
 
 func TestDecodeCollectProtocolFees(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint256}, big.NewInt(999))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(999))
 	require.NoError(t, err)
 	amountCollected, err := DecodeCollectProtocolFees(data)
 	require.NoError(t, err)
@@ -553,7 +553,7 @@ func TestEncodeProtocolFeeController(t *testing.T) {
 }
 
 func TestDecodeProtocolFeeController(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Address}, testSender)
+	data, err := abi.Pack(abi.NewTypes(abi.Address), testSender)
 	require.NoError(t, err)
 	controller, err := DecodeProtocolFeeController(data)
 	require.NoError(t, err)
@@ -580,7 +580,7 @@ func TestEncodeExtsload(t *testing.T) {
 func TestDecodeExtsload(t *testing.T) {
 	value := [32]byte{}
 	value[31] = 0x2a
-	data, err := abi.Pack(abi.Types{abi.Bytes32}, value[:])
+	data, err := abi.Pack(abi.NewTypes(abi.Bytes32), value[:])
 	require.NoError(t, err)
 
 	got, err := DecodeExtsload(data)
@@ -612,7 +612,7 @@ func TestDecodeExtsloadRange(t *testing.T) {
 	v1[31] = 0x01
 	v2 := [32]byte{}
 	v2[31] = 0x02
-	data, err := abi.Pack(abi.Types{abi.Slice(abi.Bytes32)}, [][]byte{v1[:], v2[:]})
+	data, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Bytes32)), [][]byte{v1[:], v2[:]})
 	require.NoError(t, err)
 
 	got, err := DecodeExtsloadRange(data)
@@ -621,7 +621,7 @@ func TestDecodeExtsloadRange(t *testing.T) {
 }
 
 func TestDecodeExtsloadRangeEmpty(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Slice(abi.Bytes32)}, [][]byte{})
+	data, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Bytes32)), [][]byte{})
 	require.NoError(t, err)
 
 	got, err := DecodeExtsloadRange(data)
@@ -654,7 +654,7 @@ func TestEncodeExtsloadSlots(t *testing.T) {
 func TestDecodeExtsloadSlots(t *testing.T) {
 	v1 := [32]byte{}
 	v1[31] = 0x0a
-	data, err := abi.Pack(abi.Types{abi.Slice(abi.Bytes32)}, [][]byte{v1[:]})
+	data, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Bytes32)), [][]byte{v1[:]})
 	require.NoError(t, err)
 
 	got, err := DecodeExtsloadSlots(data)
@@ -682,7 +682,7 @@ func TestEncodeExttload(t *testing.T) {
 func TestDecodeExttload(t *testing.T) {
 	value := [32]byte{}
 	value[31] = 0x2b
-	data, err := abi.Pack(abi.Types{abi.Bytes32}, value[:])
+	data, err := abi.Pack(abi.NewTypes(abi.Bytes32), value[:])
 	require.NoError(t, err)
 
 	got, err := DecodeExttload(data)
@@ -714,7 +714,7 @@ func TestEncodeExttloadSlots(t *testing.T) {
 func TestDecodeExttloadSlots(t *testing.T) {
 	v1 := [32]byte{}
 	v1[31] = 0x0b
-	data, err := abi.Pack(abi.Types{abi.Slice(abi.Bytes32)}, [][]byte{v1[:]})
+	data, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Bytes32)), [][]byte{v1[:]})
 	require.NoError(t, err)
 
 	got, err := DecodeExttloadSlots(data)

@@ -127,7 +127,7 @@ func (s *ClientSuite) SetupSuite() {
 
 	bytecode, err := encoding.Hex.Decode(s.TokenByteCode)
 	s.Require().NoError(err)
-	args, err := abi.Pack(abi.Types{abi.String, abi.String, abi.Uint8}, s.TokenName, s.TokenSymbol, s.TokenDecimals)
+	args, err := abi.Pack(abi.NewTypes(abi.String, abi.String, abi.Uint8), s.TokenName, s.TokenSymbol, s.TokenDecimals)
 	s.Require().NoError(err)
 	var runtime string
 	params := map[string]any{
@@ -139,13 +139,13 @@ func (s *ClientSuite) SetupSuite() {
 	s.Require().NoError(err)
 	s.Require().NotEmpty(s.tokenCode)
 
-	balanceKey, err := abi.Pack(abi.Types{abi.Address, abi.Uint256}, s.owner, big.NewInt(0))
+	balanceKey, err := abi.Pack(abi.NewTypes(abi.Address, abi.Uint256), s.owner, big.NewInt(0))
 	s.Require().NoError(err)
 	copy(s.balanceSlot[:], core.Keccak256(balanceKey).Bytes())
-	ownerKey, err := abi.Pack(abi.Types{abi.Address, abi.Uint256}, s.owner, big.NewInt(1))
+	ownerKey, err := abi.Pack(abi.NewTypes(abi.Address, abi.Uint256), s.owner, big.NewInt(1))
 	s.Require().NoError(err)
 	allowanceKey, err := abi.Pack(
-		abi.Types{abi.Address, abi.Uint256},
+		abi.NewTypes(abi.Address, abi.Uint256),
 		s.spender,
 		new(big.Int).SetBytes(core.Keccak256(ownerKey).Bytes()),
 	)
@@ -153,18 +153,18 @@ func (s *ClientSuite) SetupSuite() {
 	copy(s.allowanceSlot[:], core.Keccak256(allowanceKey).Bytes())
 	s.TokenAmount.FillBytes(s.amountWord[:])
 
-	approveData, err := abi.NewFunction("approve", abi.Types{abi.Address, abi.Uint256}, abi.Types{abi.Bool}).
+	approveData, err := abi.NewFunction("approve", abi.NewTypes(abi.Address, abi.Uint256), abi.NewTypes(abi.Bool)).
 		EncodeCall(s.spender, s.TokenAmount)
 	s.Require().NoError(err)
 	s.approveData = encoding.Hex.EncodePrefixed(approveData)
-	allowanceData, err := abi.NewFunction("allowance", abi.Types{abi.Address, abi.Address}, abi.Types{abi.Uint256}).
+	allowanceData, err := abi.NewFunction("allowance", abi.NewTypes(abi.Address, abi.Address), abi.NewTypes(abi.Uint256)).
 		EncodeCall(s.owner, s.spender)
 	s.Require().NoError(err)
 	s.allowanceData = encoding.Hex.EncodePrefixed(allowanceData)
 	transferFromData, err := abi.NewFunction(
 		"transferFrom",
-		abi.Types{abi.Address, abi.Address, abi.Uint256},
-		abi.Types{abi.Bool},
+		abi.NewTypes(abi.Address, abi.Address, abi.Uint256),
+		abi.NewTypes(abi.Bool),
 	).EncodeCall(s.owner, s.recipient, s.TokenAmount)
 	s.Require().NoError(err)
 	s.transferFromData = encoding.Hex.EncodePrefixed(transferFromData)
@@ -294,7 +294,7 @@ func (s *ClientSuite) Test10CallMulticallGetChainID() {
 }
 
 func (s *ClientSuite) Test11CallWithStateOverrideSeesOverriddenBalance() {
-	data, err := abi.NewFunction("getEthBalance", abi.Types{abi.Address}, abi.Types{abi.Uint256}).EncodeCall(s.funded)
+	data, err := abi.NewFunction("getEthBalance", abi.NewTypes(abi.Address), abi.NewTypes(abi.Uint256)).EncodeCall(s.funded)
 	s.Require().NoError(err)
 	params := map[string]any{
 		"to":   s.MulticallHex,
