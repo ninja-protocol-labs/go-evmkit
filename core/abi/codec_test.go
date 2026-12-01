@@ -256,7 +256,7 @@ func TestEncodeUintNativeBoundaries(t *testing.T) {
 		{Uint32, uint32(0)},
 		{Uint32, uint32(math.MaxUint32)},
 		{Uint64, uint64(0)},
-		{Uint64, uint64(math.MaxUint64)},
+		{Uint64, ^uint64(0)},
 	}
 	for _, tt := range tests {
 		got, err := encodeValue(tt.typ, tt.v)
@@ -1038,7 +1038,7 @@ func TestDecodeUintNativeBoundaries(t *testing.T) {
 		{Uint32, uint32(0)},
 		{Uint32, uint32(math.MaxUint32)},
 		{Uint64, uint64(0)},
-		{Uint64, uint64(math.MaxUint64)},
+		{Uint64, ^uint64(0)},
 	}
 	for _, tt := range tests {
 		word, err := encodeValue(tt.typ, tt.v)

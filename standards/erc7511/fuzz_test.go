@@ -10,6 +10,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip1167"
 )
 
+// go test -run '^$' -fuzz '^FuzzRuntimeRoundTrip$' -fuzztime=10s ./standards/erc7511
 func FuzzRuntimeRoundTrip(f *testing.F) {
 	f.Add(make([]byte, 20))
 	f.Add([]byte{0xbe})
@@ -40,6 +41,7 @@ func FuzzRuntimeRoundTrip(f *testing.F) {
 	})
 }
 
+// go test -run '^$' -fuzz '^FuzzParseCloneDoesNotPanic$' -fuzztime=10s ./standards/erc7511
 func FuzzParseCloneDoesNotPanic(f *testing.F) {
 	f.Add([]byte{})
 	f.Add(make([]byte, 44))
@@ -59,6 +61,7 @@ func FuzzParseCloneDoesNotPanic(f *testing.F) {
 	})
 }
 
+// go test -run '^$' -fuzz '^FuzzPredictMatchesCreate2$' -fuzztime=10s ./standards/erc7511
 func FuzzPredictMatchesCreate2(f *testing.F) {
 	f.Add(make([]byte, 20), make([]byte, 32), make([]byte, 20))
 	f.Add([]byte{0x01}, []byte{0x02}, []byte{0x03})

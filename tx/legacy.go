@@ -282,7 +282,9 @@ func (c *LegacyTxConfig) Pack(ctx context.Context, client rpc.Client) (core.Tran
 		if err != nil {
 			return nil, fmt.Errorf("tx: gasPrice: %w", err)
 		}
-		gasPrice = bufferBigInt(gasPrice, c.gasPriceBufferPct)
+		if pct := c.gasPriceBufferPct; pct != 0 && pct != 100 {
+			gasPrice = new(big.Int).Div(new(big.Int).Mul(gasPrice, new(big.Int).SetUint64(pct)), big.NewInt(100))
+		}
 	}
 
 	gasLimit := c.gasLimit
@@ -291,7 +293,13 @@ func (c *LegacyTxConfig) Pack(ctx context.Context, client rpc.Client) (core.Tran
 		if err != nil {
 			return nil, fmt.Errorf("tx: gasLimit: %w", err)
 		}
-		v := bufferGasLimit(n, c.gasLimitBufferPct)
+		v := n
+		if pct := c.gasLimitBufferPct; pct != 0 && pct != 100 {
+			v = n * pct / 100
+			if n <= MaxTxGas && v > MaxTxGas {
+				v = MaxTxGas
+			}
+		}
 		gasLimit = &v
 	}
 

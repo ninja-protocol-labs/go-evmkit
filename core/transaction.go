@@ -610,18 +610,7 @@ func (tx *SetCodeTx) unsignedRLP() (*rlp.SetCodeRLP, error) {
 		return nil, err
 	}
 
-	authList := make([]rlp.AuthorizationRLP, len(tx.AuthList))
-	for i, auth := range tx.AuthList {
-		yParity, _ := rlp.RecoveryID(auth.Signature)
-		authList[i] = rlp.AuthorizationRLP{
-			ChainID: rlp.BigOrZero(auth.ChainID),
-			Address: *rlp.FromAddress(auth.Address),
-			Nonce:   auth.Nonce,
-			V:       yParity,
-			R:       auth.Signature.R(),
-			S:       auth.Signature.S(),
-		}
-	}
+	authList := authorizationListToRLP(tx.AuthList)
 
 	return &rlp.SetCodeRLP{
 		ChainID:    rlp.BigOrZero(tx.ChainID),
@@ -782,6 +771,23 @@ func (tx *SetCodeTx) MaxFee() *big.Int {
 	return new(big.Int).Mul(new(big.Int).SetUint64(tx.GasLimit), tx.GasFeeCap)
 }
 
+// EncodeAuthorizationList returns the RLP of list exactly as it appears inside a signed type-4 tx; every authorization must be signed.
+func EncodeAuthorizationList(list []Authorization) ([]byte, error) {
+	for i, auth := range list {
+		if auth.Address == nil {
+			return nil, fmt.Errorf("core: encode authorization list: authorization %d: address is required", i)
+		}
+		if auth.Signature.IsZero() {
+			return nil, fmt.Errorf("core: encode authorization list: authorization %d: %w", i, ErrUnsigned)
+		}
+	}
+	b, err := rlp.Encode(authorizationListToRLP(list))
+	if err != nil {
+		return nil, fmt.Errorf("core: encode authorization list: %w", err)
+	}
+	return b, nil
+}
+
 // checkUint256 reports whether n, which may be nil, is an unsigned 256-bit integer.
 func checkUint256(n *big.Int) error {
 	if n == nil {
@@ -794,6 +800,22 @@ func checkUint256(n *big.Int) error {
 		return ErrInvalidInteger
 	}
 	return nil
+}
+
+func authorizationListToRLP(list []Authorization) []rlp.AuthorizationRLP {
+	authList := make([]rlp.AuthorizationRLP, len(list))
+	for i, auth := range list {
+		yParity, _ := rlp.RecoveryID(auth.Signature)
+		authList[i] = rlp.AuthorizationRLP{
+			ChainID: rlp.BigOrZero(auth.ChainID),
+			Address: *rlp.FromAddress(auth.Address),
+			Nonce:   auth.Nonce,
+			V:       yParity,
+			R:       auth.Signature.R(),
+			S:       auth.Signature.S(),
+		}
+	}
+	return authList
 }
 
 func accessListToRLP(al AccessList) ([]rlp.AccessTupleRLP, error) {

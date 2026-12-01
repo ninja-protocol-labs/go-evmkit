@@ -20,7 +20,7 @@ import (
 func FuzzTransactRoundTrip(f *testing.F) {
 	f.Add([]byte{}, false, []byte{}, []byte{}, uint64(0), uint64(21_000), true)
 	f.Add(make([]byte, 20), true, []byte{0x01}, []byte{0xa9, 0x05, 0x9c, 0xbb}, uint64(42), uint64(100_000), true)
-	f.Add([]byte{0x11, 0x22}, false, make([]byte, 32), make([]byte, 200), uint64(1<<63), uint64(30_000_000), false)
+	f.Add([]byte{0x11, 0x22}, false, make([]byte, 32), make([]byte, 200), uint64(1)<<63, uint64(30_000_000), false)
 	f.Add(make([]byte, 20), true, []byte{0xff, 0xff}, []byte{0x60, 0x80, 0x60, 0x40}, ^uint64(0)-1, uint64(1), false)
 
 	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))

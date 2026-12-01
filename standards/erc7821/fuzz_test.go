@@ -11,6 +11,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 )
 
+// go test -run '^$' -fuzz '^FuzzExecutionDataRoundTrip$' -fuzztime=10s ./standards/erc7821
 func FuzzExecutionDataRoundTrip(f *testing.F) {
 	f.Add([]byte{}, []byte{}, []byte{}, []byte{})
 	f.Add([]byte{0x11}, []byte{0x05}, []byte{0x09, 0x5e, 0xa7, 0xb3}, []byte{0xde, 0xad})
@@ -54,6 +55,7 @@ func FuzzExecutionDataRoundTrip(f *testing.F) {
 	})
 }
 
+// go test -run '^$' -fuzz '^FuzzDecodersDoNotPanic$' -fuzztime=10s ./standards/erc7821
 func FuzzDecodersDoNotPanic(f *testing.F) {
 	f.Add([]byte{})
 	f.Add([]byte{0xe9, 0xae, 0x5c, 0x53})
@@ -69,6 +71,7 @@ func FuzzDecodersDoNotPanic(f *testing.F) {
 	})
 }
 
+// go test -run '^$' -fuzz '^FuzzMapRevertErrorDoesNotPanic$' -fuzztime=10s ./standards/erc7821
 func FuzzMapRevertErrorDoesNotPanic(f *testing.F) {
 	f.Add("0x7f181275")
 	f.Add("0x3995943b")

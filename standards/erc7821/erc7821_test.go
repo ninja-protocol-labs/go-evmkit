@@ -17,6 +17,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/internal/testenv"
+	"github.com/ninja-protocol-labs/go-evmkit/protocols/arbitrum/nodeinterface"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip1014"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip7702"
@@ -38,11 +39,14 @@ type ERC7821Suite struct {
 	ReceiptPollInterval time.Duration
 	ReceiptTimeout      time.Duration
 	LimitBuffer         uint64
-	ExecutorByteCode    string
-	ExecutorSalt        *types.Hash
-	TokenByteCode       string
-	TokenConstructor    *abi.Function
-	MintValue           *big.Int
+	NodeInterfaceHex    string
+
+	nodeInterface    *types.Address
+	ExecutorByteCode string
+	ExecutorSalt     *types.Hash
+	TokenByteCode    string
+	TokenConstructor *abi.Function
+	MintValue        *big.Int
 
 	client    rpc.Client
 	key       *types.PrivateKey
@@ -75,6 +79,7 @@ func TestERC7821Suite(t *testing.T) {
 		ReceiptPollInterval: c.Constant.ReceiptPollInterval,
 		ReceiptTimeout:      c.Constant.ReceiptTimeout,
 		LimitBuffer:         130,
+		NodeInterfaceHex:    c.Addresses.Protocol.Arbitrum.NodeInterface,
 		ExecutorByteCode:    testenv.ERC7821ByteCodeHex,
 		ExecutorSalt:        core.Keccak256([]byte("go-evmkit-erc7821-solady-v0.1.26")),
 		TokenByteCode:       testenv.ERC20ByteCodeHex,
@@ -84,6 +89,12 @@ func TestERC7821Suite(t *testing.T) {
 }
 
 func (s *ERC7821Suite) SetupSuite() {
+	if s.NodeInterfaceHex != "" {
+		nodeInterface, err := types.NewAddressFromHex(s.NodeInterfaceHex)
+		s.Require().NoError(err)
+		s.nodeInterface = nodeInterface
+	}
+
 	s.client = rpc.NewClient(s.RPCURL, rpc.WithRetry(5, rpc.ExponentialBackoff(500*time.Millisecond, 10*time.Second)))
 	s.mu = &sync.Mutex{}
 	s.totalFee = big.NewInt(0)
@@ -167,7 +178,11 @@ func (s *ERC7821Suite) TearDownSuite() {
 			revocations[i] = *revocation
 		}
 
-		revokeHash, err := tx.Submit(ctx, s.client, tx.NewSetCodeTxConfig(s.from, s.recipient, big.NewInt(0), nil, revocations).WithGasLimitBuffer(s.LimitBuffer), s.key)
+		var revokeConfig tx.Packer = tx.NewSetCodeTxConfig(s.from, s.recipient, big.NewInt(0), nil, revocations).WithGasLimitBuffer(s.LimitBuffer)
+		if s.nodeInterface != nil {
+			revokeConfig = nodeinterface.NewSetCodeTxConfig(s.nodeInterface, s.from, s.recipient, big.NewInt(0), nil, revocations).WithGasLimitBuffer(s.LimitBuffer)
+		}
+		revokeHash, err := tx.Submit(ctx, s.client, revokeConfig, s.key)
 		s.Require().NoError(err)
 		revokeReceipt, err := tx.WaitForReceipt(ctx, s.client, revokeHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 		s.Require().NoError(err)
@@ -348,7 +363,10 @@ func (s *ERC7821Suite) Test05SelfSponsoredDelegateAndExecute() {
 	calldata, err := EncodeExecute(ModeBatch, executionData)
 	s.Require().NoError(err)
 
-	builder := tx.NewSetCodeBuilder([]core.Authorization{*auth})
+	var builder tx.Builder = tx.NewSetCodeBuilder([]core.Authorization{*auth})
+	if s.nodeInterface != nil {
+		builder = nodeinterface.NewSetCodeBuilder(s.nodeInterface, []core.Authorization{*auth})
+	}
 	builder.ChainID(s.ChainID)
 	builder.Nonce(0)
 	builder.LimitBuffer(s.LimitBuffer)
@@ -422,7 +440,11 @@ func (s *ERC7821Suite) Test06DelegatedBatchOfBatches() {
 	auth, err := eip7702.NewAuthorization(s.ChainID, s.executor, 0)
 	s.Require().NoError(err)
 	s.Require().NoError(auth.Sign(authorityKey))
-	delegateHash, err := tx.Submit(s.T().Context(), s.client, tx.NewSetCodeTxConfig(s.from, s.recipient, big.NewInt(0), nil, []core.Authorization{*auth}).WithGasLimitBuffer(s.LimitBuffer), s.key)
+	var delegateConfig tx.Packer = tx.NewSetCodeTxConfig(s.from, s.recipient, big.NewInt(0), nil, []core.Authorization{*auth}).WithGasLimitBuffer(s.LimitBuffer)
+	if s.nodeInterface != nil {
+		delegateConfig = nodeinterface.NewSetCodeTxConfig(s.nodeInterface, s.from, s.recipient, big.NewInt(0), nil, []core.Authorization{*auth}).WithGasLimitBuffer(s.LimitBuffer)
+	}
+	delegateHash, err := tx.Submit(s.T().Context(), s.client, delegateConfig, s.key)
 	s.Require().NoError(err)
 	delegateReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, delegateHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)

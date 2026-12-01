@@ -27,9 +27,6 @@ func FuzzAddress(f *testing.F) {
 }
 
 // go test -run '^$' -fuzz '^FuzzAddressMatchesManualFormula$' -fuzztime=10s ./standards/eip1014
-//
-// Differential test: Address must always equal the EIP-1014 formula
-// computed independently, byte for byte, not just be internally consistent.
 func FuzzAddressMatchesManualFormula(f *testing.F) {
 	f.Add(make([]byte, 20), make([]byte, 32), []byte{})
 	f.Add([]byte{0xde, 0xad, 0xbe, 0xef}, make([]byte, 32), []byte{0x60, 0x80})
@@ -57,10 +54,6 @@ func FuzzAddressMatchesManualFormula(f *testing.F) {
 }
 
 // go test -run '^$' -fuzz '^FuzzAddressSensitiveToEveryInput$' -fuzztime=10s ./standards/eip1014
-//
-// Flipping any single byte of deployer, salt, or initCode must change the
-// resulting address (Keccak-256 avalanche property, exercised rather than
-// assumed).
 func FuzzAddressSensitiveToEveryInput(f *testing.F) {
 	f.Add(make([]byte, 20), make([]byte, 32), []byte{0x60, 0x80}, uint8(0))
 	f.Add(make([]byte, 20), make([]byte, 32), []byte{0x60, 0x80}, uint8(1))

@@ -22,10 +22,6 @@ func FuzzHash(f *testing.F) {
 }
 
 // go test -run '^$' -fuzz '^FuzzHashMatchesManualFormula$' -fuzztime=10s ./standards/eip191
-//
-// Differential test: Hash must always equal
-// keccak256("\x19Ethereum Signed Message:\n" + strconv.Itoa(len(msg)) + msg)
-// computed independently, not just be internally consistent.
 func FuzzHashMatchesManualFormula(f *testing.F) {
 	f.Add([]byte{})
 	f.Add([]byte("hello"))
@@ -43,10 +39,6 @@ func FuzzHashMatchesManualFormula(f *testing.F) {
 }
 
 // go test -run '^$' -fuzz '^FuzzHashDeterministicAndSensitive$' -fuzztime=10s ./standards/eip191
-//
-// Hashing the same message twice always agrees; appending any extra byte
-// always changes the digest (the length prefix means a longer message can
-// never collide with a shorter one's framing).
 func FuzzHashDeterministicAndSensitive(f *testing.F) {
 	f.Add([]byte{}, uint8(0))
 	f.Add([]byte("hello"), uint8(1))

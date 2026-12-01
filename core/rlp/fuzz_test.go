@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// go test -run '^$' -fuzz '^FuzzBytesRoundTrip$' -fuzztime=10s ./core/rlp
 func FuzzBytesRoundTrip(f *testing.F) {
 	f.Add([]byte{})
 	f.Add([]byte{0x00})
@@ -25,6 +26,7 @@ func FuzzBytesRoundTrip(f *testing.F) {
 	})
 }
 
+// go test -run '^$' -fuzz '^FuzzDecodeCanonical$' -fuzztime=10s ./core/rlp
 func FuzzDecodeCanonical(f *testing.F) {
 	f.Add([]byte{0x80})
 	f.Add([]byte{0x83, 'd', 'o', 'g'})

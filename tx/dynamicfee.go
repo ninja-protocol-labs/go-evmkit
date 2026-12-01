@@ -341,7 +341,11 @@ func (c *DynamicFeeTxConfig) Pack(ctx context.Context, client rpc.Client) (core.
 			if mult == 0 {
 				mult = defaultBaseFeeMultiplierPct
 			}
-			gasFeeCap = new(big.Int).Add(bufferBigInt(nextBaseFee, mult), gasTipCap)
+			baseFee := nextBaseFee
+			if mult != 100 {
+				baseFee = new(big.Int).Div(new(big.Int).Mul(nextBaseFee, new(big.Int).SetUint64(mult)), big.NewInt(100))
+			}
+			gasFeeCap = new(big.Int).Add(baseFee, gasTipCap)
 		}
 	}
 
@@ -351,7 +355,13 @@ func (c *DynamicFeeTxConfig) Pack(ctx context.Context, client rpc.Client) (core.
 		if err != nil {
 			return nil, fmt.Errorf("tx: gasLimit: %w", err)
 		}
-		v := bufferGasLimit(n, c.gasLimitBufferPct)
+		v := n
+		if pct := c.gasLimitBufferPct; pct != 0 && pct != 100 {
+			v = n * pct / 100
+			if n <= MaxTxGas && v > MaxTxGas {
+				v = MaxTxGas
+			}
+		}
 		gasLimit = &v
 	}
 
