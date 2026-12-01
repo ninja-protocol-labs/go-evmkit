@@ -11,6 +11,9 @@ import (
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
+// MaxTxGas is EIP-7825's per-transaction gas cap (Fusaka); Pack never buffers an estimate past it.
+const MaxTxGas uint64 = 1 << 24
+
 // Builder builds a Packer for a call to "to" with data, letting callers
 // (e.g. contract packages) pick a transaction type without hardcoding one.
 type Builder interface {
@@ -93,29 +96,4 @@ func Broadcast(ctx context.Context, c rpc.Client, raw []byte) (*types.Hash, erro
 		return hash, nil
 	}
 	return nil, fmt.Errorf("tx: broadcast: %w", sendErr)
-}
-
-// bufferBigInt returns n*percent/100, or n unchanged when percent is 0 or 100.
-func bufferBigInt(n *big.Int, percent uint64) *big.Int {
-	if percent == 0 || percent == 100 {
-		return n
-	}
-
-	buffered := new(big.Int).Mul(n, new(big.Int).SetUint64(percent))
-	return buffered.Div(buffered, big.NewInt(100))
-}
-
-// MaxTxGas is EIP-7825's per-transaction gas cap (Fusaka); Pack never buffers an estimate past it.
-const MaxTxGas uint64 = 1 << 24
-
-// bufferGasLimit returns estimate*percent/100 (estimate when percent is 0 or 100), capped at MaxTxGas if estimate itself fits under it.
-func bufferGasLimit(estimate uint64, percent uint64) uint64 {
-	if percent == 0 || percent == 100 {
-		return estimate
-	}
-	buffered := estimate * percent / 100
-	if estimate <= MaxTxGas && buffered > MaxTxGas {
-		return MaxTxGas
-	}
-	return buffered
 }

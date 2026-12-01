@@ -1297,7 +1297,7 @@ func FuzzEncodePermit2PermitRoundTrip(f *testing.F) {
 func FuzzPositionManagerModifyLiquiditiesThroughClient(f *testing.F) {
 	f.Add([]byte{ActionMintPosition, ActionSettlePair}, []byte{0x01, 0x02}, uint64(1_700_000_000), uint64(0), false)
 	f.Add([]byte{ActionBurnPosition}, []byte{}, uint64(0), uint64(1), true)
-	f.Add([]byte{0xff, 0x00, 0x7f}, make([]byte, 64), uint64(1<<63), uint64(1<<40), true)
+	f.Add([]byte{0xff, 0x00, 0x7f}, make([]byte, 64), uint64(1)<<63, uint64(1<<40), true)
 
 	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
 	require.NoError(f, err)

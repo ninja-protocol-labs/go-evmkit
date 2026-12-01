@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core"
@@ -32,6 +33,7 @@ type SetCodeBuilder struct {
 	baseFeeMultiplierPct uint64
 	tipPercentile        float64
 	tipBlocks            uint64
+	extraGas             uint64
 }
 
 // NewSetCodeBuilder returns a Builder producing a SetCodeTxConfig with the given authorization list.
@@ -93,6 +95,11 @@ func (b *SetCodeBuilder) TipPercentile(percentile float64, blocks uint64) {
 	b.tipBlocks = blocks
 }
 
+// ExtraGas carries gas onto every SetCodeTxConfig produced by Build; see WithExtraGas.
+func (b *SetCodeBuilder) ExtraGas(gas uint64) {
+	b.extraGas = gas
+}
+
 func (b *SetCodeBuilder) Build(from, to *types.Address, value *big.Int, data []byte) Packer {
 	c := NewSetCodeTxConfig(from, to, value, data, b.authorizationList).
 		WithChainID(b.chainid).
@@ -100,7 +107,8 @@ func (b *SetCodeBuilder) Build(from, to *types.Address, value *big.Int, data []b
 		WithGasLimitBuffer(b.gasLimitBufferPct).
 		WithStateOverride(b.stateOverride).
 		WithBaseFeeMultiplier(b.baseFeeMultiplierPct).
-		WithTipPercentile(b.tipPercentile, b.tipBlocks)
+		WithTipPercentile(b.tipPercentile, b.tipBlocks).
+		WithExtraGas(b.extraGas)
 
 	if b.nonce != nil {
 		c = c.WithNonce(*b.nonce)
@@ -146,6 +154,7 @@ type SetCodeTxConfig struct {
 	tipBlocks            uint64
 	gasLimitBufferPct    uint64
 	stateOverride        *rpc.StateOverride
+	extraGas             uint64
 }
 
 // NewSetCodeTxConfig returns a SetCodeTxConfig from from to to; to and a non-empty authorizationList are required.
@@ -223,6 +232,12 @@ func (c *SetCodeTxConfig) WithGasLimitBuffer(percent uint64) *SetCodeTxConfig {
 // WithStateOverride passes override to eth_estimateGas when GasLimit isn't set explicitly.
 func (c *SetCodeTxConfig) WithStateOverride(override *rpc.StateOverride) *SetCodeTxConfig {
 	c.stateOverride = override
+	return c
+}
+
+// WithExtraGas adds gas to the eth_estimateGas result before the buffer, for costs the node's estimate misses; no effect with WithGasLimit.
+func (c *SetCodeTxConfig) WithExtraGas(gas uint64) *SetCodeTxConfig {
+	c.extraGas = gas
 	return c
 }
 
@@ -393,7 +408,11 @@ func (c *SetCodeTxConfig) Pack(ctx context.Context, client rpc.Client) (core.Tra
 			if mult == 0 {
 				mult = defaultBaseFeeMultiplierPct
 			}
-			gasFeeCap = new(big.Int).Add(bufferBigInt(nextBaseFee, mult), gasTipCap)
+			baseFee := nextBaseFee
+			if mult != 100 {
+				baseFee = new(big.Int).Div(new(big.Int).Mul(nextBaseFee, new(big.Int).SetUint64(mult)), big.NewInt(100))
+			}
+			gasFeeCap = new(big.Int).Add(baseFee, gasTipCap)
 		}
 	}
 
@@ -403,7 +422,17 @@ func (c *SetCodeTxConfig) Pack(ctx context.Context, client rpc.Client) (core.Tra
 		if err != nil {
 			return nil, fmt.Errorf("tx: gasLimit: %w", err)
 		}
-		v := bufferGasLimit(n, c.gasLimitBufferPct)
+		if n > math.MaxUint64-c.extraGas {
+			return nil, fmt.Errorf("tx: gasLimit: estimate %d plus extra gas %d overflows uint64", n, c.extraGas)
+		}
+		n += c.extraGas
+		v := n
+		if pct := c.gasLimitBufferPct; pct != 0 && pct != 100 {
+			v = n * pct / 100
+			if n <= MaxTxGas && v > MaxTxGas {
+				v = MaxTxGas
+			}
+		}
 		gasLimit = &v
 	}
 

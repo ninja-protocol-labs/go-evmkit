@@ -18,6 +18,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/internal/testenv"
+	"github.com/ninja-protocol-labs/go-evmkit/protocols/arbitrum/nodeinterface"
 	"github.com/ninja-protocol-labs/go-evmkit/protocols/permit2"
 	"github.com/ninja-protocol-labs/go-evmkit/protocols/uniswap/calibur"
 	v2 "github.com/ninja-protocol-labs/go-evmkit/protocols/uniswap/v2"
@@ -62,22 +63,25 @@ type UniversalRouterSuite struct {
 	ReceiptPollInterval        time.Duration
 	ReceiptTimeout             time.Duration
 	LimitBuffer                uint64
-	ByteCode                   string
-	Constructor                *abi.Function
-	Salt                       *types.Hash
-	MintValue                  *big.Int
-	LiquidityDelta             *big.Int
-	PermitAmount               *big.Int
-	SwapAmountIn               *big.Int
-	SwapAmountOut              *big.Int
-	WrapAmount                 *big.Int
-	PortionBips                *big.Int
-	PortionFullPrecision       *big.Int
-	NativeLiquidityDelta       *big.Int
-	NativeLiquidityValue       *big.Int
-	NativeSwapAmount           *big.Int
-	V2LiquidityAmount          *big.Int
-	V3LiquidityAmount          *big.Int
+	NodeInterfaceHex           string
+
+	nodeInterface        *types.Address
+	ByteCode             string
+	Constructor          *abi.Function
+	Salt                 *types.Hash
+	MintValue            *big.Int
+	LiquidityDelta       *big.Int
+	PermitAmount         *big.Int
+	SwapAmountIn         *big.Int
+	SwapAmountOut        *big.Int
+	WrapAmount           *big.Int
+	PortionBips          *big.Int
+	PortionFullPrecision *big.Int
+	NativeLiquidityDelta *big.Int
+	NativeLiquidityValue *big.Int
+	NativeSwapAmount     *big.Int
+	V2LiquidityAmount    *big.Int
+	V3LiquidityAmount    *big.Int
 
 	client                  rpc.Client
 	deployer                *deploy.NicksDeployer
@@ -133,6 +137,7 @@ func TestUniversalRouterSuite(t *testing.T) {
 		FeePayerPrivateKeyHex:      c.ActorPrivateKeyHex,
 		AccountPrivateKeyHex:       "",
 		LimitBuffer:                130,
+		NodeInterfaceHex:           c.Addresses.Protocol.Arbitrum.NodeInterface,
 		Timeout:                    10 * time.Minute,
 		UniversalRouterHex:         uniswap.UniversalRouter,
 		PoolManagerHex:             uniswap.V4.PoolManager,
@@ -171,6 +176,12 @@ func TestUniversalRouterSuite(t *testing.T) {
 }
 
 func (s *UniversalRouterSuite) SetupSuite() {
+	if s.NodeInterfaceHex != "" {
+		nodeInterface, err := types.NewAddressFromHex(s.NodeInterfaceHex)
+		s.Require().NoError(err)
+		s.nodeInterface = nodeInterface
+	}
+
 	s.client = rpc.NewClient(s.RPCURL, rpc.WithRetry(5, rpc.ExponentialBackoff(500*time.Millisecond, 10*time.Second)))
 	s.deployer = deploy.NewNicksDeployer(s.client)
 	s.universalRouter = New(s.client)
@@ -234,7 +245,10 @@ func (s *UniversalRouterSuite) SetupSuite() {
 	s.Require().NoError(err)
 	s.Require().NoError(delegation.Sign(s.accountKey))
 
-	delegateBuilder := tx.NewSetCodeBuilder([]core.Authorization{*delegation})
+	var delegateBuilder tx.Builder = tx.NewSetCodeBuilder([]core.Authorization{*delegation})
+	if s.nodeInterface != nil {
+		delegateBuilder = nodeinterface.NewSetCodeBuilder(s.nodeInterface, []core.Authorization{*delegation})
+	}
 	delegateBuilder.LimitBuffer(s.LimitBuffer)
 	delegateTx, delegateHash, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, delegateBuilder), s.feeRecipient, nil)
 	s.Require().NoError(err)
@@ -653,7 +667,10 @@ func (s *UniversalRouterSuite) TearDownSuite() {
 			revocations[i] = *revocation
 		}
 
-		revokeBuilder := tx.NewSetCodeBuilder(revocations)
+		var revokeBuilder tx.Builder = tx.NewSetCodeBuilder(revocations)
+		if s.nodeInterface != nil {
+			revokeBuilder = nodeinterface.NewSetCodeBuilder(s.nodeInterface, revocations)
+		}
 		revokeBuilder.LimitBuffer(s.LimitBuffer)
 		revokeTx, revokeHash, err := bind.Transact(ctx, s.client, bind.NewTransactOptions(s.signer, revokeBuilder), s.feeRecipient, nil)
 		s.Require().NoError(err)
@@ -2554,7 +2571,10 @@ func (s *UniversalRouterSuite) Test35FeePayerSwapViaCalibur() {
 	s.Require().NoError(err)
 	s.Require().Len(previewSwaps, 1)
 
-	builder := tx.NewSetCodeBuilder([]core.Authorization{*auth})
+	var builder tx.Builder = tx.NewSetCodeBuilder([]core.Authorization{*auth})
+	if s.nodeInterface != nil {
+		builder = nodeinterface.NewSetCodeBuilder(s.nodeInterface, []core.Authorization{*auth})
+	}
 	builder.LimitBuffer(s.LimitBuffer)
 	sentTx, hash, err := s.calibur.ExecuteSigned(s.T().Context(), bind.NewTransactOptions(s.signer, builder), req)
 	s.Require().NoError(err)

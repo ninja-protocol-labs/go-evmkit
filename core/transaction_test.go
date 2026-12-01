@@ -3301,3 +3301,51 @@ func TestNewAuthorizationKeepsNilInputs(t *testing.T) {
 	_, err := auth.SigningHash()
 	require.Error(t, err)
 }
+
+func TestEncodeAuthorizationListMatchesCast(t *testing.T) {
+	keyA, err := types.NewPrivateKeyFromBig(big.NewInt(0xa11ce))
+	require.NoError(t, err)
+	keyB, err := types.NewPrivateKeyFromBig(big.NewInt(0xb0b))
+	require.NoError(t, err)
+	authA := Authorization{ChainID: big.NewInt(1), Address: types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222"), Nonce: 3}
+	require.NoError(t, authA.Sign(keyA))
+	authB := Authorization{ChainID: big.NewInt(0), Address: types.MustNewAddressFromHex("0x0000000000000000000000000000000000000000"), Nonce: 0}
+	require.NoError(t, authB.Sign(keyB))
+
+	single, err := EncodeAuthorizationList([]Authorization{authA})
+	require.NoError(t, err)
+	require.Equal(t, "0xf85c"+
+		"f85a019422222222222222222222222222222222222222220380a0c979abfb000c4af5d7d0d11ed2c3e46ceaf11166680167260ee30ddac4527e2ca05bcd20a4cd26667e0dd0bfa17b006bbb76ef764d7226630708f14ce1578001fe", encoding.Hex.EncodePrefixed(single))
+
+	pair, err := EncodeAuthorizationList([]Authorization{authA, authB})
+	require.NoError(t, err)
+	require.Equal(t, "0xf8b8"+
+		"f85a019422222222222222222222222222222222222222220380a0c979abfb000c4af5d7d0d11ed2c3e46ceaf11166680167260ee30ddac4527e2ca05bcd20a4cd26667e0dd0bfa17b006bbb76ef764d7226630708f14ce1578001fe"+
+		"f85a809400000000000000000000000000000000000000008001a0ce9afacd84d8297b52ee4466ed9562f40b8fa4975157626cef31a2ff9d709b74a0241300310dd53275a5edf1a163d00c190aaeac8a00ec77e20c2ae5054a0131ea", encoding.Hex.EncodePrefixed(pair))
+
+	empty, err := EncodeAuthorizationList(nil)
+	require.NoError(t, err)
+	require.Equal(t, []byte{0xc0}, empty)
+
+	signer, err := types.NewPrivateKeyFromBig(big.NewInt(0xc0ffee))
+	require.NoError(t, err)
+	tx := &SetCodeTx{ChainID: big.NewInt(1), Nonce: 9, GasTipCap: big.NewInt(1), GasFeeCap: big.NewInt(2), GasLimit: 100_000, To: types.MustNewAddressFromHex("0x3333333333333333333333333333333333333333"), Value: big.NewInt(0), Data: []byte{0x01}, AuthList: []Authorization{authA, authB}}
+	require.NoError(t, tx.Sign(signer))
+	raw, err := tx.EncodeRLP()
+	require.NoError(t, err)
+	require.Contains(t, encoding.Hex.EncodePrefixed(raw), encoding.Hex.EncodePrefixed(pair)[2:])
+}
+
+func TestEncodeAuthorizationListRejectsUnusableAuthorizations(t *testing.T) {
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xa11ce))
+	require.NoError(t, err)
+	signed := Authorization{ChainID: big.NewInt(1), Address: types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222"), Nonce: 3}
+	require.NoError(t, signed.Sign(key))
+
+	_, err = EncodeAuthorizationList([]Authorization{signed, {ChainID: big.NewInt(1), Address: signed.Address}})
+	require.ErrorIs(t, err, ErrUnsigned)
+	require.EqualError(t, err, "core: encode authorization list: authorization 1: "+ErrUnsigned.Error())
+
+	_, err = EncodeAuthorizationList([]Authorization{{ChainID: big.NewInt(1), Signature: signed.Signature}})
+	require.EqualError(t, err, "core: encode authorization list: authorization 0: address is required")
+}

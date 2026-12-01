@@ -17,6 +17,7 @@ import (
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
+// go test -run '^$' -fuzz '^FuzzParseDelegationDoesNotPanic$' -fuzztime=10s ./standards/eip7702
 func FuzzParseDelegationDoesNotPanic(f *testing.F) {
 	f.Add([]byte{})
 	f.Add([]byte{0xef, 0x01, 0x00})
@@ -36,6 +37,7 @@ func FuzzParseDelegationDoesNotPanic(f *testing.F) {
 	})
 }
 
+// go test -run '^$' -fuzz '^FuzzEncodeDelegationRoundTrip$' -fuzztime=10s ./standards/eip7702
 func FuzzEncodeDelegationRoundTrip(f *testing.F) {
 	f.Add(make([]byte, 20))
 	f.Add([]byte{0x63, 0xc0, 0xc1, 0x9a, 0x28, 0x2a, 0x1b, 0x52, 0xb0, 0x7d, 0xd5, 0xa6, 0x5b, 0x58, 0x94, 0x8a, 0x07, 0xda, 0xe3, 0x2b})
@@ -59,6 +61,7 @@ func FuzzEncodeDelegationRoundTrip(f *testing.F) {
 	})
 }
 
+// go test -run '^$' -fuzz '^FuzzNewAuthorization$' -fuzztime=10s ./standards/eip7702
 func FuzzNewAuthorization(f *testing.F) {
 	f.Add([]byte{0x01}, make([]byte, 20), uint64(0))
 	f.Add([]byte{}, []byte{0x01}, uint64(7))
@@ -88,6 +91,7 @@ func FuzzNewAuthorization(f *testing.F) {
 	})
 }
 
+// go test -run '^$' -fuzz '^FuzzSelfAuthorizationNonce$' -fuzztime=10s ./standards/eip7702
 func FuzzSelfAuthorizationNonce(f *testing.F) {
 	f.Add(uint64(0))
 	f.Add(uint64(7))
@@ -108,6 +112,7 @@ func FuzzSelfAuthorizationNonce(f *testing.F) {
 	})
 }
 
+// go test -run '^$' -fuzz '^FuzzGetDelegationThroughClient$' -fuzztime=10s ./standards/eip7702
 func FuzzGetDelegationThroughClient(f *testing.F) {
 	f.Add("0x")
 	f.Add("0xef010063c0c19a282a1b52b07dd5a65b58948a07dae32b")
@@ -147,6 +152,7 @@ func FuzzGetDelegationThroughClient(f *testing.F) {
 	})
 }
 
+// go test -run '^$' -fuzz '^FuzzCheckAuthorizationDoesNotPanic$' -fuzztime=10s ./standards/eip7702
 func FuzzCheckAuthorizationDoesNotPanic(f *testing.F) {
 	f.Add([]byte{0x01}, make([]byte, 20), uint64(0), make([]byte, 65))
 	f.Add([]byte{0x01, 0x4a, 0x34}, []byte{0xde, 0xad}, uint64(3), append(make([]byte, 64), 0x01))

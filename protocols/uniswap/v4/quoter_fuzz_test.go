@@ -282,7 +282,7 @@ func FuzzDecodeQuoteResultRoundTrip(f *testing.F) {
 func FuzzQuoterExactInputSingleThroughClient(f *testing.F) {
 	f.Add(true, uint64(0), []byte{}, uint64(0))
 	f.Add(false, uint64(1_000_000), []byte{0x01, 0x02}, uint64(1))
-	f.Add(true, uint64(1<<63), make([]byte, 64), uint64(1<<40))
+	f.Add(true, uint64(1)<<63, make([]byte, 64), uint64(1<<40))
 
 	key := NewPoolKey(testCurrency0, testCurrency1, big.NewInt(3000), big.NewInt(60), testHooks)
 

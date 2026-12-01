@@ -12,6 +12,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc7821"
 )
 
+// go test -run '^$' -fuzz '^FuzzEncodeExecuteSignedRoundTrip$' -fuzztime=10s ./protocols/uniswap/calibur
 func FuzzEncodeExecuteSignedRoundTrip(f *testing.F) {
 	f.Add([]byte{0x11}, []byte{0x01}, []byte{0xde, 0xad}, uint64(0), uint64(0), true)
 	f.Add(make([]byte, 20), make([]byte, 32), []byte{}, uint64(7), uint64(1_700_000_000), false)
@@ -44,6 +45,7 @@ func FuzzEncodeExecuteSignedRoundTrip(f *testing.F) {
 	})
 }
 
+// go test -run '^$' -fuzz '^FuzzMapRevertErrorDoesNotPanic$' -fuzztime=10s ./protocols/uniswap/calibur
 func FuzzMapRevertErrorDoesNotPanic(f *testing.F) {
 	f.Add("0x82b42900")
 	f.Add("0xa5fa8d2b")

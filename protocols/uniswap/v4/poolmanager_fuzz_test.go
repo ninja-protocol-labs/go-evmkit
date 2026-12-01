@@ -544,9 +544,6 @@ func FuzzEncodeModifyLiquidityRoundTrip(f *testing.F) {
 }
 
 // go test -run '^$' -fuzz '^FuzzDecodeModifyLiquidityRoundTrip$' -fuzztime=10s ./protocols/uniswap/v4
-//
-// Covers both BalanceDelta words together, each half (upper/lower 16 bytes) independently signed,
-// to exercise the sign-extension logic across random positive/negative combinations.
 func FuzzDecodeModifyLiquidityRoundTrip(f *testing.F) {
 	f.Add([]byte{0x00, 0x64}, []byte{0x80, 0x32}, []byte{0x80, 0x07}, []byte{0x00, 0x03})
 	f.Add([]byte{}, []byte{}, []byte{}, []byte{})
@@ -741,7 +738,7 @@ func FuzzEncodeDonateRoundTrip(f *testing.F) {
 	})
 }
 
-// go test -run '^$' -fuzz '^FuzzDecodeDonateRoundTrip$' -fuzztime=10s ./protocols/uniswap/v4
+// go test -run '^$' -fuzz '^FuzzDecodeDonateRoundTripBalanceDelta$' -fuzztime=10s ./protocols/uniswap/v4
 func FuzzDecodeDonateRoundTripBalanceDelta(f *testing.F) {
 	f.Add([]byte{0x00, 0x32}, []byte{0x80, 0x19})
 	f.Add([]byte{}, []byte{})

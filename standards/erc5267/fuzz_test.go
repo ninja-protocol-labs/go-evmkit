@@ -9,6 +9,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
+// go test -run '^$' -fuzz '^FuzzDecodeEIP712DomainRoundTrip$' -fuzztime=10s ./standards/erc5267
 func FuzzDecodeEIP712DomainRoundTrip(f *testing.F) {
 	f.Add(byte(0x0f), "Token", "1", uint64(1), make([]byte, 20), make([]byte, 32), uint64(0))
 	f.Add(byte(0x1f), "Calibur", "1.0.0", uint64(84532), []byte{0x01}, []byte{0xff}, uint64(2))
@@ -39,6 +40,7 @@ func FuzzDecodeEIP712DomainRoundTrip(f *testing.F) {
 	})
 }
 
+// go test -run '^$' -fuzz '^FuzzDecodeEIP712DomainDoesNotPanic$' -fuzztime=10s ./standards/erc5267
 func FuzzDecodeEIP712DomainDoesNotPanic(f *testing.F) {
 	f.Add([]byte{})
 	f.Add(make([]byte, 224))
@@ -52,6 +54,7 @@ func FuzzDecodeEIP712DomainDoesNotPanic(f *testing.F) {
 	})
 }
 
+// go test -run '^$' -fuzz '^FuzzDomainKeepsOnlyMarkedFields$' -fuzztime=10s ./standards/erc5267
 func FuzzDomainKeepsOnlyMarkedFields(f *testing.F) {
 	f.Add(byte(0x0f), "Token", "1")
 	f.Add(byte(0x1f), "", "")

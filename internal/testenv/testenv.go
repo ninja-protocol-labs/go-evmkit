@@ -110,6 +110,11 @@ type StandardAddressBook struct {
 type ProtocolAddressBook struct {
 	Uniswap   UniswapAddressBook
 	Chainlink ChainlinkAddressBook
+	Arbitrum  ArbitrumAddressBook
+}
+
+type ArbitrumAddressBook struct {
+	NodeInterface string
 }
 
 type UniswapAddressBook struct {

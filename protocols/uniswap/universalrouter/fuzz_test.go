@@ -682,6 +682,7 @@ func FuzzClientRequestsValidateNativeAmount(f *testing.F) {
 	})
 }
 
+// go test -run '^$' -fuzz '^FuzzCloneEncodesIdentically$' -fuzztime=10s ./protocols/uniswap/universalrouter
 func FuzzCloneEncodesIdentically(f *testing.F) {
 	f.Add([]byte{0x11}, uint8(1), true)
 	f.Add([]byte{}, uint8(3), false)

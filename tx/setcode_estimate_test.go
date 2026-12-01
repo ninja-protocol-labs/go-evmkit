@@ -140,3 +140,103 @@ func TestSetCodeBuilderRejectsUnusableAuthorizationsBeforeEstimate(t *testing.T)
 	}
 	require.Zero(t, hits.Load())
 }
+
+func TestSetCodeExtraGasIsAddedBeforeTheBuffer(t *testing.T) {
+	from := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	to := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xa11ce))
+	require.NoError(t, err)
+	authorization := core.Authorization{ChainID: big.NewInt(1), Address: to, Nonce: 0}
+	require.NoError(t, authorization.Sign(key))
+
+	var estimate string
+	var methods []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var reqs []struct {
+			ID     string            `json:"id"`
+			Method string            `json:"method"`
+			Params []json.RawMessage `json:"params"`
+		}
+		require.NoError(t, json.NewDecoder(r.Body).Decode(&reqs))
+		resps := make([]map[string]any, 0, len(reqs))
+		for _, req := range reqs {
+			methods = append(methods, req.Method)
+			var result any
+			switch req.Method {
+			case rpc.MethodETHChainID:
+				result = "0x1"
+			case rpc.MethodETHGetTransactionCount:
+				result = "0x5"
+			case rpc.MethodETHMaxPriorityFeePerGas:
+				result = "0x1"
+			case rpc.MethodETHFeeHistory:
+				result = map[string]any{"baseFeePerGas": []any{"0x7", "0x7"}, "reward": []any{[]any{"0x1"}}}
+			case rpc.MethodETHEstimateGas:
+				result = estimate
+			}
+			resps = append(resps, map[string]any{"jsonrpc": "2.0", "id": req.ID, "result": result})
+		}
+		require.NoError(t, json.NewEncoder(w).Encode(resps))
+	}))
+	defer srv.Close()
+	cli := rpc.NewClient(srv.URL)
+
+	for _, tc := range []struct {
+		name     string
+		estimate string
+		extra    uint64
+		buffer   uint64
+		want     uint64
+	}{
+		{"no extra", "0x186a0", 0, 130, 130_000},
+		{"extra without buffer", "0x186a0", 8_000, 0, 108_000},
+		{"extra then buffer", "0x186a0", 8_000, 130, 140_400},
+		{"buffered sum is capped", "0xf42400", 100_000, 130, MaxTxGas},
+	} {
+		methods = nil
+		estimate = tc.estimate
+		b := NewSetCodeBuilder([]core.Authorization{authorization})
+		b.LimitBuffer(tc.buffer)
+		b.ExtraGas(tc.extra)
+		packed, err := b.Build(from, to, big.NewInt(0), nil).Pack(t.Context(), cli)
+		require.NoError(t, err, tc.name)
+		require.Equal(t, tc.want, packed.Gas(), tc.name)
+		require.Len(t, methods, 5, tc.name)
+		require.NotContains(t, methods, rpc.MethodETHCall, tc.name)
+
+		methods = nil
+		viaConfig, err := NewSetCodeTxConfig(from, to, big.NewInt(0), nil, []core.Authorization{authorization}).WithGasLimitBuffer(tc.buffer).WithExtraGas(tc.extra).Pack(t.Context(), cli)
+		require.NoError(t, err, tc.name)
+		require.Equal(t, tc.want, viaConfig.Gas(), tc.name)
+	}
+
+	estimate = "0xffffffffffffffff"
+	_, err = NewSetCodeTxConfig(from, to, big.NewInt(0), nil, []core.Authorization{authorization}).WithExtraGas(1).Pack(t.Context(), cli)
+	require.EqualError(t, err, "tx: gasLimit: estimate 18446744073709551615 plus extra gas 1 overflows uint64")
+}
+
+func TestSetCodeExtraGasIgnoredWithExplicitLimit(t *testing.T) {
+	from := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	to := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xa11ce))
+	require.NoError(t, err)
+	authorization := core.Authorization{ChainID: big.NewInt(1), Address: to, Nonce: 0}
+	require.NoError(t, authorization.Sign(key))
+
+	var hits atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+	}))
+	defer srv.Close()
+
+	b := NewSetCodeBuilder([]core.Authorization{authorization})
+	b.ChainID(big.NewInt(1))
+	b.Nonce(1)
+	b.Price(big.NewInt(2), big.NewInt(1))
+	b.Limit(77_000)
+	b.ExtraGas(50_000)
+	packed, err := b.Build(from, to, big.NewInt(0), nil).Pack(t.Context(), rpc.NewClient(srv.URL))
+	require.NoError(t, err)
+	require.Equal(t, uint64(77_000), packed.Gas())
+	require.Zero(t, hits.Load())
+}

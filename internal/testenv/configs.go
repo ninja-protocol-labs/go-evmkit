@@ -58,6 +58,9 @@ var configs = map[NetworkType]map[Network]Config{
 							LINKETH: "0xb7c8Fb1dB45007F98A68Da0588e1AA524C317f27",
 						},
 					},
+					Arbitrum: ArbitrumAddressBook{
+						NodeInterface: "0x00000000000000000000000000000000000000C8",
+					},
 				},
 			},
 		},
@@ -108,6 +111,9 @@ var configs = map[NetworkType]map[Network]Config{
 							LINKUSD: "0xD37600AB06758356F0f5eE607299204785bF8c3a",
 							LINKETH: "", // Not supported
 						},
+					},
+					Arbitrum: ArbitrumAddressBook{
+						NodeInterface: "", // Not supported
 					},
 				},
 			},
@@ -160,6 +166,9 @@ var configs = map[NetworkType]map[Network]Config{
 							LINKETH: "", // Not supported
 						},
 					},
+					Arbitrum: ArbitrumAddressBook{
+						NodeInterface: "", // Not supported
+					},
 				},
 			},
 		},
@@ -210,6 +219,9 @@ var configs = map[NetworkType]map[Network]Config{
 							LINKUSD: "0x17CAb8FE31E32f08326e5E27412894e49B0f9D65",
 							LINKETH: "0xc5E65227fe3385B88468F9A01600017cDC9F3A12",
 						},
+					},
+					Arbitrum: ArbitrumAddressBook{
+						NodeInterface: "", // Not supported
 					},
 				},
 			},
@@ -262,6 +274,9 @@ var configs = map[NetworkType]map[Network]Config{
 							LINKETH: "", // Not supported
 						},
 					},
+					Arbitrum: ArbitrumAddressBook{
+						NodeInterface: "", // Not supported
+					},
 				},
 			},
 		},
@@ -312,6 +327,9 @@ var configs = map[NetworkType]map[Network]Config{
 							LINKUSD: "0x6b6a4c71ec3858A024f3f0Ee44bb0AdcBEd3DcC2",
 							LINKETH: "", // Not supported
 						},
+					},
+					Arbitrum: ArbitrumAddressBook{
+						NodeInterface: "", // Not supported
 					},
 				},
 			},
@@ -364,6 +382,9 @@ var configs = map[NetworkType]map[Network]Config{
 							LINKETH: "0xDC530D9457755926550b59e8ECcdaE7624181557",
 						},
 					},
+					Arbitrum: ArbitrumAddressBook{
+						NodeInterface: "", // Not supported
+					},
 				},
 			},
 		},
@@ -414,6 +435,9 @@ var configs = map[NetworkType]map[Network]Config{
 							LINKUSD: "", // Not supported
 							LINKETH: "", // Not supported
 						},
+					},
+					Arbitrum: ArbitrumAddressBook{
+						NodeInterface: "", // Not supported
 					},
 				},
 			},
@@ -466,6 +490,9 @@ var configs = map[NetworkType]map[Network]Config{
 							LINKETH: "", // Not supported
 						},
 					},
+					Arbitrum: ArbitrumAddressBook{
+						NodeInterface: "", // Not supported
+					},
 				},
 			},
 		},
@@ -516,6 +543,9 @@ var configs = map[NetworkType]map[Network]Config{
 							LINKUSD: "0xCc232dcFAAE6354cE191Bd574108c1aD03f86450",
 							LINKETH: "0x464A1515ADc20de946f8d0DEB99cead8CEAE310d",
 						},
+					},
+					Arbitrum: ArbitrumAddressBook{
+						NodeInterface: "", // Not supported
 					},
 				},
 			},
@@ -568,6 +598,9 @@ var configs = map[NetworkType]map[Network]Config{
 							LINKETH: "0xb77fa460604b9C6435A235D057F7D319AC83cb53",
 						},
 					},
+					Arbitrum: ArbitrumAddressBook{
+						NodeInterface: "", // Not supported
+					},
 				},
 			},
 		},
@@ -619,6 +652,9 @@ var configs = map[NetworkType]map[Network]Config{
 							LINKETH: "", // Not supported
 						},
 					},
+					Arbitrum: ArbitrumAddressBook{
+						NodeInterface: "0x00000000000000000000000000000000000000C8",
+					},
 				},
 			},
 		},
@@ -669,6 +705,9 @@ var configs = map[NetworkType]map[Network]Config{
 							LINKUSD: "0x04343180ABa8543a850A87d594644D84fE38a919",
 							LINKETH: "", // Not supported
 						},
+					},
+					Arbitrum: ArbitrumAddressBook{
+						NodeInterface: "", // Not supported
 					},
 				},
 			},
@@ -723,6 +762,9 @@ var configs = map[NetworkType]map[Network]Config{
 							LINKETH: "0x3ec8593F930EA45ea58c968260e6e9FF53FC934f",
 						},
 					},
+					Arbitrum: ArbitrumAddressBook{
+						NodeInterface: "0x00000000000000000000000000000000000000C8",
+					},
 				},
 			},
 		},
@@ -773,6 +815,9 @@ var configs = map[NetworkType]map[Network]Config{
 							LINKUSD: "", // Not supported
 							LINKETH: "", // Not supported
 						},
+					},
+					Arbitrum: ArbitrumAddressBook{
+						NodeInterface: "", // Not supported
 					},
 				},
 			},
@@ -825,6 +870,9 @@ var configs = map[NetworkType]map[Network]Config{
 							LINKETH: "0xf4060f80f295b34e0C2471461ba43745Aeb186d6",
 						},
 					},
+					Arbitrum: ArbitrumAddressBook{
+						NodeInterface: "", // Not supported
+					},
 				},
 			},
 		},
@@ -875,6 +923,9 @@ var configs = map[NetworkType]map[Network]Config{
 							LINKUSD: "0xb113F5A928BCfF189C998ab20d753a47F9dE5A61",
 							LINKETH: "0x56a43EB56Da12C0dc1D972ACb089c06a5dEF8e69",
 						},
+					},
+					Arbitrum: ArbitrumAddressBook{
+						NodeInterface: "", // Not supported
 					},
 				},
 			},
@@ -927,6 +978,9 @@ var configs = map[NetworkType]map[Network]Config{
 							LINKETH: "", // Not supported
 						},
 					},
+					Arbitrum: ArbitrumAddressBook{
+						NodeInterface: "", // Not supported
+					},
 				},
 			},
 		},
@@ -977,6 +1031,9 @@ var configs = map[NetworkType]map[Network]Config{
 							LINKUSD: "", // Not supported
 							LINKETH: "", // Not supported
 						},
+					},
+					Arbitrum: ArbitrumAddressBook{
+						NodeInterface: "", // Not supported
 					},
 				},
 			},
@@ -1029,6 +1086,9 @@ var configs = map[NetworkType]map[Network]Config{
 							LINKETH: "0x42585eD362B3f1BCa95c640FdFf35Ef899212734",
 						},
 					},
+					Arbitrum: ArbitrumAddressBook{
+						NodeInterface: "", // Not supported
+					},
 				},
 			},
 		},
@@ -1079,6 +1139,9 @@ var configs = map[NetworkType]map[Network]Config{
 							LINKUSD: "", // Not supported
 							LINKETH: "", // Not supported
 						},
+					},
+					Arbitrum: ArbitrumAddressBook{
+						NodeInterface: "", // Not supported
 					},
 				},
 			},
@@ -1131,6 +1194,9 @@ var configs = map[NetworkType]map[Network]Config{
 							LINKETH: "", // Not supported
 						},
 					},
+					Arbitrum: ArbitrumAddressBook{
+						NodeInterface: "", // Not supported
+					},
 				},
 			},
 		},
@@ -1181,6 +1247,9 @@ var configs = map[NetworkType]map[Network]Config{
 							LINKUSD: "0x53f91dA33120F44893CB896b12a83551DEDb31c6",
 							LINKETH: "0x98EeB02BC20c5e7079983e8F0D0D839dFc8F74fA",
 						},
+					},
+					Arbitrum: ArbitrumAddressBook{
+						NodeInterface: "", // Not supported
 					},
 				},
 			},
@@ -1233,6 +1302,9 @@ var configs = map[NetworkType]map[Network]Config{
 							LINKETH: "", // Not supported
 						},
 					},
+					Arbitrum: ArbitrumAddressBook{
+						NodeInterface: "", // Not supported
+					},
 				},
 			},
 		},
@@ -1284,6 +1356,9 @@ var configs = map[NetworkType]map[Network]Config{
 							LINKETH: "", // Not supported
 						},
 					},
+					Arbitrum: ArbitrumAddressBook{
+						NodeInterface: "0x00000000000000000000000000000000000000C8",
+					},
 				},
 			},
 		},
@@ -1334,6 +1409,9 @@ var configs = map[NetworkType]map[Network]Config{
 							LINKUSD: "0x331b7521a8985dbDdA5CF4FCDB57EC25465C55cB",
 							LINKETH: "", // Not supported
 						},
+					},
+					Arbitrum: ArbitrumAddressBook{
+						NodeInterface: "", // Not supported
 					},
 				},
 			},

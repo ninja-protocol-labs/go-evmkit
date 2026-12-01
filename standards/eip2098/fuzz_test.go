@@ -9,6 +9,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
+// go test -run '^$' -fuzz '^FuzzCompactRoundTrip$' -fuzztime=10s ./standards/eip2098
 func FuzzCompactRoundTrip(f *testing.F) {
 	f.Add([]byte("Hello World"), []byte{0x12, 0x34})
 	f.Add([]byte("It's a small(er) world"), []byte{0x01})
@@ -43,6 +44,7 @@ func FuzzCompactRoundTrip(f *testing.F) {
 	})
 }
 
+// go test -run '^$' -fuzz '^FuzzExpandDoesNotPanic$' -fuzztime=10s ./standards/eip2098
 func FuzzExpandDoesNotPanic(f *testing.F) {
 	f.Add(make([]byte, 64))
 	f.Add(append(make([]byte, 63), 0x01))
@@ -59,6 +61,7 @@ func FuzzExpandDoesNotPanic(f *testing.F) {
 	})
 }
 
+// go test -run '^$' -fuzz '^FuzzToCompactDoesNotPanic$' -fuzztime=10s ./standards/eip2098
 func FuzzToCompactDoesNotPanic(f *testing.F) {
 	f.Add(make([]byte, 65))
 	f.Add(append(make([]byte, 64), 27))

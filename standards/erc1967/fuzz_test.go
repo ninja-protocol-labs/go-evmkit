@@ -9,6 +9,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
+// go test -run '^$' -fuzz '^FuzzDecodeSlotAddress$' -fuzztime=10s ./standards/erc1967
 func FuzzDecodeSlotAddress(f *testing.F) {
 	f.Add([]byte{})
 	f.Add(make([]byte, 32))
@@ -30,6 +31,7 @@ func FuzzDecodeSlotAddress(f *testing.F) {
 	})
 }
 
+// go test -run '^$' -fuzz '^FuzzExtractEventsDoNotPanic$' -fuzztime=10s ./standards/erc1967
 func FuzzExtractEventsDoNotPanic(f *testing.F) {
 	upgradedTopic, _ := upgradedEvent.Topic0()
 	adminTopic, _ := adminChangedEvent.Topic0()
@@ -49,6 +51,7 @@ func FuzzExtractEventsDoNotPanic(f *testing.F) {
 	})
 }
 
+// go test -run '^$' -fuzz '^FuzzEncodeUpgradesRoundTrip$' -fuzztime=10s ./standards/erc1967
 func FuzzEncodeUpgradesRoundTrip(f *testing.F) {
 	f.Add(make([]byte, 20), make([]byte, 20), []byte{})
 	f.Add([]byte{0x01}, []byte{0x02}, []byte{0xde, 0xad})
