@@ -80,7 +80,7 @@ func TestCaliburSuite(t *testing.T) {
 		ReceiptTimeout:        c.Constant.ReceiptTimeout,
 		LimitBuffer:           130,
 		TokenByteCode:         testenv.ERC20ByteCodeHex,
-		TokenConstructor:      abi.NewFunction("constructor", abi.Types{abi.String, abi.String, abi.Uint8}, nil),
+		TokenConstructor:      abi.NewFunction("constructor", abi.NewTypes(abi.String, abi.String, abi.Uint8), nil),
 		MintValue:             new(big.Int).Exp(big.NewInt(10), big.NewInt(21), nil),
 	})
 }
@@ -584,4 +584,40 @@ func (s *CaliburSuite) Test11EIP712DomainMatchesLocalDomain() {
 
 	s.T().Logf("Calibur Test11EIP712DomainMatchesLocalDomain Result")
 	s.T().Logf("\tAccount %s (override-delegated): fields 0x%02x, name %q, version %q, salt %s -> separator %s", authority, reported.Fields, reported.Name, reported.Version, reported.Salt, onchain)
+}
+
+func (s *CaliburSuite) Test12ERC7821SurfaceIsPromoted() {
+	authorityKey, err := types.GeneratePrivateKey()
+	s.Require().NoError(err)
+	authority := core.PubkeyToAddress(authorityKey.PublicKey())
+	designator, err := eip7702.EncodeDelegation(s.calibur)
+	s.Require().NoError(err)
+	override := rpc.NewStateOverride().WithCode(authority, designator)
+	opts := bind.NewCallOptions().WithStateOverride(override)
+
+	var client ICalibur = New(s.client)
+	batch, err := client.SupportsExecutionMode(s.T().Context(), opts, erc7821.NewSupportsExecutionModeRequest(authority, erc7821.ModeBatch))
+	s.Require().NoError(err)
+	s.Require().True(batch)
+	withOpData, err := client.SupportsExecutionMode(s.T().Context(), opts, erc7821.NewSupportsExecutionModeRequest(authority, erc7821.ModeBatchWithOpData))
+	s.Require().NoError(err)
+	s.Require().False(withOpData)
+	batchOfBatches, err := client.SupportsExecutionMode(s.T().Context(), opts, erc7821.NewSupportsExecutionModeRequest(authority, erc7821.ModeBatchOfBatches))
+	s.Require().NoError(err)
+	s.Require().False(batchOfBatches)
+
+	balanceOfData, err := erc20.EncodeBalanceOf(authority)
+	s.Require().NoError(err)
+	executionData, err := erc7821.EncodeExecutionData([]erc7821.Call{*erc7821.NewCall(s.token, nil, balanceOfData)})
+	s.Require().NoError(err)
+	selfOpts := bind.NewCallOptions().WithFrom(authority).WithStateOverride(override)
+	s.Require().NoError(client.CallExecute(s.T().Context(), selfOpts, erc7821.NewExecuteRequest(authority, erc7821.ModeBatch, executionData)))
+
+	opDataExecution, err := erc7821.EncodeExecutionDataWithOpData([]erc7821.Call{*erc7821.NewCall(s.token, nil, balanceOfData)}, []byte{0x01})
+	s.Require().NoError(err)
+	err = client.CallExecute(s.T().Context(), selfOpts, erc7821.NewExecuteRequest(authority, erc7821.ModeBatchWithOpData, opDataExecution))
+	s.Require().ErrorIs(err, erc7821.ErrUnsupportedExecutionMode)
+
+	s.T().Logf("Calibur Test12ERC7821SurfaceIsPromoted Result")
+	s.T().Logf("\tAccount %s (override-delegated): batch %t, withOpData %t, batchOfBatches %t", authority, batch, withOpData, batchOfBatches)
 }

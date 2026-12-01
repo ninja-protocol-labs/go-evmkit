@@ -176,7 +176,7 @@ func TestErrorDecodeNoArgs(t *testing.T) {
 }
 
 func TestNewErrorAndParseErrorAgree(t *testing.T) {
-	byHand := NewError("InsufficientBalance", Types{Uint256, Uint256})
+	byHand := NewError("InsufficientBalance", NewTypes(Uint256, Uint256))
 	parsed, err := ParseError("InsufficientBalance(uint256,uint256)")
 	require.NoError(t, err)
 
@@ -185,7 +185,7 @@ func TestNewErrorAndParseErrorAgree(t *testing.T) {
 }
 
 func TestErrorSelectorConcurrent(t *testing.T) {
-	e := NewError("InsufficientBalance", Types{Uint256, Uint256})
+	e := NewError("InsufficientBalance", NewTypes(Uint256, Uint256))
 
 	var wg sync.WaitGroup
 	for range 16 {
@@ -197,7 +197,7 @@ func TestErrorSelectorConcurrent(t *testing.T) {
 }
 
 func TestErrorSelectorKnownValue(t *testing.T) {
-	e := NewError("Foo", Types{Uint256})
-	fn := NewFunction("Foo", Types{Uint256}, nil)
+	e := NewError("Foo", NewTypes(Uint256))
+	fn := NewFunction("Foo", NewTypes(Uint256), nil)
 	require.Equal(t, fn.Selector(), e.Selector())
 }

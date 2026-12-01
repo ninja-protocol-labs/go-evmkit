@@ -99,7 +99,7 @@ func TestQuoterLifeCycleSuite(t *testing.T) {
 		ReceiptPollInterval: c.Constant.ReceiptPollInterval,
 		ReceiptTimeout:      c.Constant.ReceiptTimeout,
 		ByteCode:            testenv.ERC20PermitFullByteCodeHex,
-		Constructor:         abi.NewFunction("constructor", abi.Types{abi.String, abi.String}, nil),
+		Constructor:         abi.NewFunction("constructor", abi.NewTypes(abi.String, abi.String), nil),
 		Salt:                core.Keccak256([]byte("go-evmkit")),
 		MintValue:           "1000000000000000000000000",
 	})

@@ -11,32 +11,32 @@ import (
 )
 
 func TestFunctionSignature(t *testing.T) {
-	fn := NewFunction("transfer", Types{Address, Uint256}, Types{Bool})
+	fn := NewFunction("transfer", NewTypes(Address, Uint256), NewTypes(Bool))
 	require.Equal(t, "transfer(address,uint256)", fn.Signature())
 }
 
 func TestFunctionSignatureNoArgs(t *testing.T) {
-	fn := NewFunction("totalSupply", Types{}, Types{Uint256})
+	fn := NewFunction("totalSupply", NewTypes(), NewTypes(Uint256))
 	require.Equal(t, "totalSupply()", fn.Signature())
 }
 
 func TestFunctionSelectorTransfer(t *testing.T) {
-	fn := NewFunction("transfer", Types{Address, Uint256}, Types{Bool})
+	fn := NewFunction("transfer", NewTypes(Address, Uint256), NewTypes(Bool))
 	require.Equal(t, Selector{0xa9, 0x05, 0x9c, 0xbb}, fn.Selector())
 }
 
 func TestFunctionSelectorApprove(t *testing.T) {
-	fn := NewFunction("approve", Types{Address, Uint256}, Types{Bool})
+	fn := NewFunction("approve", NewTypes(Address, Uint256), NewTypes(Bool))
 	require.Equal(t, Selector{0x09, 0x5e, 0xa7, 0xb3}, fn.Selector())
 }
 
 func TestFunctionSelectorBalanceOf(t *testing.T) {
-	fn := NewFunction("balanceOf", Types{Address}, Types{Uint256})
+	fn := NewFunction("balanceOf", NewTypes(Address), NewTypes(Uint256))
 	require.Equal(t, Selector{0x70, 0xa0, 0x82, 0x31}, fn.Selector())
 }
 
 func TestFunctionSelectorTotalSupply(t *testing.T) {
-	fn := NewFunction("totalSupply", Types{}, Types{Uint256})
+	fn := NewFunction("totalSupply", NewTypes(), NewTypes(Uint256))
 	require.Equal(t, Selector{0x18, 0x16, 0x0d, 0xdd}, fn.Selector())
 }
 
@@ -45,7 +45,7 @@ func TestFunctionEncodeCall(t *testing.T) {
 	require.NoError(t, err)
 	amount := big.NewInt(1000000000000000000)
 
-	fn := NewFunction("transfer", Types{Address, Uint256}, Types{Bool})
+	fn := NewFunction("transfer", NewTypes(Address, Uint256), NewTypes(Bool))
 	got, err := fn.EncodeCall(addr, amount)
 	require.NoError(t, err)
 
@@ -58,13 +58,13 @@ func TestFunctionEncodeCall(t *testing.T) {
 }
 
 func TestFunctionEncodeCallArgCountMismatch(t *testing.T) {
-	fn := NewFunction("transfer", Types{Address, Uint256}, Types{Bool})
+	fn := NewFunction("transfer", NewTypes(Address, Uint256), NewTypes(Bool))
 	_, err := fn.EncodeCall()
 	require.ErrorIs(t, err, ErrArgCountMismatch)
 }
 
 func TestFunctionEncodeCallNoArgs(t *testing.T) {
-	fn := NewFunction("totalSupply", Types{}, Types{Uint256})
+	fn := NewFunction("totalSupply", NewTypes(), NewTypes(Uint256))
 	got, err := fn.EncodeCall()
 	require.NoError(t, err)
 	sel := fn.Selector()
@@ -72,7 +72,7 @@ func TestFunctionEncodeCallNoArgs(t *testing.T) {
 }
 
 func TestFunctionSelectorIsCached(t *testing.T) {
-	fn := NewFunction("transfer", Types{Address, Uint256}, Types{Bool})
+	fn := NewFunction("transfer", NewTypes(Address, Uint256), NewTypes(Bool))
 	first := fn.Selector()
 	require.Equal(t, Selector{0xa9, 0x05, 0x9c, 0xbb}, first)
 
@@ -82,7 +82,7 @@ func TestFunctionSelectorIsCached(t *testing.T) {
 }
 
 func TestFunctionDecodeReturn(t *testing.T) {
-	fn := NewFunction("balanceOf", Types{Address}, Types{Uint256})
+	fn := NewFunction("balanceOf", NewTypes(Address), NewTypes(Uint256))
 
 	returnData, err := Pack(fn.Outputs, big.NewInt(42))
 	require.NoError(t, err)
@@ -94,7 +94,7 @@ func TestFunctionDecodeReturn(t *testing.T) {
 }
 
 func TestFunctionDecodeReturnMultipleOutputs(t *testing.T) {
-	fn := NewFunction("getReserves", Types{}, Types{Uint256, Uint256})
+	fn := NewFunction("getReserves", NewTypes(), NewTypes(Uint256, Uint256))
 
 	returnData, err := Pack(fn.Outputs, big.NewInt(100), big.NewInt(200))
 	require.NoError(t, err)
@@ -106,14 +106,14 @@ func TestFunctionDecodeReturnMultipleOutputs(t *testing.T) {
 }
 
 func TestFunctionDecodeReturnNoOutputs(t *testing.T) {
-	fn := NewFunction("doSomething", Types{}, Types{})
+	fn := NewFunction("doSomething", NewTypes(), NewTypes())
 	got, err := fn.DecodeReturn(nil)
 	require.NoError(t, err)
 	require.Empty(t, got)
 }
 
 func TestFunctionDecodeReturnError(t *testing.T) {
-	fn := NewFunction("balanceOf", Types{Address}, Types{Uint256})
+	fn := NewFunction("balanceOf", NewTypes(Address), NewTypes(Uint256))
 	_, err := fn.DecodeReturn(make([]byte, 16))
 	require.ErrorIs(t, err, ErrByteLengthMismatch)
 }
@@ -123,7 +123,7 @@ func TestFunctionEncodeCallDecodeReturnFullRoundTrip(t *testing.T) {
 	require.NoError(t, err)
 	amount := big.NewInt(1000000000000000000)
 
-	transfer := NewFunction("transfer", Types{Address, Uint256}, Types{Bool})
+	transfer := NewFunction("transfer", NewTypes(Address, Uint256), NewTypes(Bool))
 	calldata, err := transfer.EncodeCall(addr, amount)
 	require.NoError(t, err)
 	require.Equal(t, []byte{0xa9, 0x05, 0x9c, 0xbb}, calldata[:4])
@@ -141,7 +141,7 @@ func TestFunctionEncodeCallDecodeReturnFullRoundTrip(t *testing.T) {
 }
 
 func TestFunctionEncodeReturnMatchesPack(t *testing.T) {
-	fn := NewFunction("balanceOf", Types{Address}, Types{Uint256})
+	fn := NewFunction("balanceOf", NewTypes(Address), NewTypes(Uint256))
 
 	got, err := fn.EncodeReturn(big.NewInt(42))
 	require.NoError(t, err)
@@ -152,7 +152,7 @@ func TestFunctionEncodeReturnMatchesPack(t *testing.T) {
 }
 
 func TestFunctionEncodeReturnDecodeReturnRoundTrip(t *testing.T) {
-	fn := NewFunction("getReserves", Types{}, Types{Uint256, Uint256})
+	fn := NewFunction("getReserves", NewTypes(), NewTypes(Uint256, Uint256))
 
 	data, err := fn.EncodeReturn(big.NewInt(100), big.NewInt(200))
 	require.NoError(t, err)
@@ -164,21 +164,21 @@ func TestFunctionEncodeReturnDecodeReturnRoundTrip(t *testing.T) {
 }
 
 func TestFunctionEncodeReturnArgCountMismatch(t *testing.T) {
-	fn := NewFunction("balanceOf", Types{Address}, Types{Uint256})
+	fn := NewFunction("balanceOf", NewTypes(Address), NewTypes(Uint256))
 	_, err := fn.EncodeReturn()
 	require.ErrorIs(t, err, ErrArgCountMismatch)
 }
 
 func TestFunctionEncodeReturnNoOutputs(t *testing.T) {
-	fn := NewFunction("doSomething", Types{}, Types{})
+	fn := NewFunction("doSomething", NewTypes(), NewTypes())
 	got, err := fn.EncodeReturn()
 	require.NoError(t, err)
 	require.Empty(t, got)
 }
 
 func TestFunctionDecodeCallWrongSelectorRejected(t *testing.T) {
-	transfer := NewFunction("transfer", Types{Address, Uint256}, Types{Bool})
-	approve := NewFunction("approve", Types{Address, Uint256}, Types{Bool})
+	transfer := NewFunction("transfer", NewTypes(Address, Uint256), NewTypes(Bool))
+	approve := NewFunction("approve", NewTypes(Address, Uint256), NewTypes(Bool))
 
 	addr, err := types.NewAddressFromHex("0x833e1D0b8Bc979D49d57b65dCF18364694B16D52")
 	require.NoError(t, err)
@@ -190,13 +190,13 @@ func TestFunctionDecodeCallWrongSelectorRejected(t *testing.T) {
 }
 
 func TestFunctionDecodeCallTooShortRejected(t *testing.T) {
-	fn := NewFunction("transfer", Types{Address, Uint256}, Types{Bool})
+	fn := NewFunction("transfer", NewTypes(Address, Uint256), NewTypes(Bool))
 	_, err := fn.DecodeCall([]byte{0x01, 0x02})
 	require.ErrorIs(t, err, ErrByteLengthMismatch)
 }
 
 func TestFunctionDecodeCallNoArgs(t *testing.T) {
-	fn := NewFunction("totalSupply", Types{}, Types{Uint256})
+	fn := NewFunction("totalSupply", NewTypes(), NewTypes(Uint256))
 	calldata, err := fn.EncodeCall()
 	require.NoError(t, err)
 
@@ -206,7 +206,7 @@ func TestFunctionDecodeCallNoArgs(t *testing.T) {
 }
 
 func TestFunctionSelectorConcurrent(t *testing.T) {
-	fn := NewFunction("transfer", Types{Address, Uint256}, Types{Bool})
+	fn := NewFunction("transfer", NewTypes(Address, Uint256), NewTypes(Bool))
 	want := Selector{0xa9, 0x05, 0x9c, 0xbb}
 
 	var wg sync.WaitGroup

@@ -23,7 +23,7 @@ var (
 func TestExtractInitializeSampleReceipt(t *testing.T) {
 	topic0, ok := initializeEvent.Topic0()
 	require.True(t, ok)
-	data, err := abi.Pack(abi.Types{abi.Uint24, abi.Int24, abi.Address, abi.Uint160, abi.Int24},
+	data, err := abi.Pack(abi.NewTypes(abi.Uint24, abi.Int24, abi.Address, abi.Uint160, abi.Int24),
 		big.NewInt(3000), big.NewInt(60), testHooks, big.NewInt(792281625142643375), big.NewInt(0))
 	require.NoError(t, err)
 
@@ -58,7 +58,7 @@ func TestExtractModifyLiquiditySampleReceipt(t *testing.T) {
 	require.True(t, ok)
 	salt := make([]byte, 32)
 	salt[0] = 0x0a
-	data, err := abi.Pack(abi.Types{abi.Int24, abi.Int24, abi.Int256, abi.Bytes32},
+	data, err := abi.Pack(abi.NewTypes(abi.Int24, abi.Int24, abi.Int256, abi.Bytes32),
 		big.NewInt(-100), big.NewInt(100), big.NewInt(1000), salt)
 	require.NoError(t, err)
 
@@ -88,7 +88,7 @@ func TestExtractModifyLiquiditySampleReceipt(t *testing.T) {
 func TestExtractSwapSampleReceipt(t *testing.T) {
 	topic0, ok := swapEvent.Topic0()
 	require.True(t, ok)
-	data, err := abi.Pack(abi.Types{abi.Int128, abi.Int128, abi.Uint160, abi.Uint128, abi.Int24, abi.Uint24},
+	data, err := abi.Pack(abi.NewTypes(abi.Int128, abi.Int128, abi.Uint160, abi.Uint128, abi.Int24, abi.Uint24),
 		big.NewInt(100), big.NewInt(-50), big.NewInt(792281625142643375), big.NewInt(1000), big.NewInt(42), big.NewInt(3000))
 	require.NoError(t, err)
 
@@ -120,7 +120,7 @@ func TestExtractSwapSampleReceipt(t *testing.T) {
 func TestExtractDonateSampleReceipt(t *testing.T) {
 	topic0, ok := donateEvent.Topic0()
 	require.True(t, ok)
-	data, err := abi.Pack(abi.Types{abi.Uint256, abi.Uint256}, big.NewInt(100), big.NewInt(200))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint256, abi.Uint256), big.NewInt(100), big.NewInt(200))
 	require.NoError(t, err)
 
 	logs := []tx.Log{
@@ -318,7 +318,7 @@ func TestExtractProtocolFeeControllerUpdatedSkipsOtherTopicCount(t *testing.T) {
 func TestExtractProtocolFeeUpdatedSampleReceipt(t *testing.T) {
 	topic0, ok := protocolFeeUpdatedEvent.Topic0()
 	require.True(t, ok)
-	data, err := abi.Pack(abi.Types{abi.Uint24}, big.NewInt(500))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint24), big.NewInt(500))
 	require.NoError(t, err)
 
 	logs := []tx.Log{

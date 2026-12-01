@@ -22,7 +22,7 @@ func TestExtractModifyPositionSampleReceipt(t *testing.T) {
 	require.True(t, ok)
 	salt := make([]byte, 32)
 	salt[0] = 0x0b
-	data, err := abi.Pack(abi.Types{abi.Int24, abi.Int24, abi.Int256, abi.Bytes32},
+	data, err := abi.Pack(abi.NewTypes(abi.Int24, abi.Int24, abi.Int256, abi.Bytes32),
 		big.NewInt(-200), big.NewInt(200), big.NewInt(500), salt)
 	require.NoError(t, err)
 

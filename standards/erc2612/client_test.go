@@ -17,6 +17,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc/mocks"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip712"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc20"
 	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
@@ -295,4 +296,27 @@ func TestMapRevertErrorPassesThroughNilAndUndecodable(t *testing.T) {
 	require.Same(t, plain, MapRevertError(plain))
 	empty := &rpc.ResponseError{Code: 3, Message: "execution reverted"}
 	require.Same(t, empty, MapRevertError(empty))
+}
+
+func TestERC20MethodsArePromoted(t *testing.T) {
+	contract := types.MustNewAddressFromHex("0x4200000000000000000000000000000000000006")
+	owner := types.MustNewAddressFromHex("0x6667c8dc9fbfec411e7c1ee2b24de960149f930f")
+	balanceOfData, err := erc20.EncodeBalanceOf(owner)
+	require.NoError(t, err)
+	word, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(42))
+	require.NoError(t, err)
+
+	c := mocks.NewClient(t)
+	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		call := e.Params.([]any)[0].(map[string]any)
+		require.Equal(t, contract.String(), call["to"])
+		require.Equal(t, encoding.Hex.EncodePrefixed(balanceOfData), call["data"])
+		*e.Result.(*string) = encoding.Hex.EncodePrefixed(word)
+		return nil
+	}).Once()
+
+	var client IERC2612 = New(c)
+	balance, err := client.BalanceOf(t.Context(), nil, erc20.NewBalanceOfRequest(contract, owner))
+	require.NoError(t, err)
+	require.Equal(t, "42", balance.String())
 }

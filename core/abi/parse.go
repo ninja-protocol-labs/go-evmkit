@@ -227,7 +227,7 @@ func parseOutputs(s string, pos int) (Types, int, error) {
 	if err != nil {
 		return nil, newPos, err
 	}
-	return Types{t}, newPos, nil
+	return NewTypes(t), newPos, nil
 }
 
 // parseParamList parses a parenthesized, comma-separated parameter list

@@ -111,7 +111,7 @@ func TestPositionManagerSuite(t *testing.T) {
 		ReceiptPollInterval:    c.Constant.ReceiptPollInterval,
 		ReceiptTimeout:         c.Constant.ReceiptTimeout,
 		ByteCode:               testenv.ERC20ByteCodeHex,
-		Constructor:            abi.NewFunction("constructor", abi.Types{abi.String, abi.String, abi.Uint8}, nil),
+		Constructor:            abi.NewFunction("constructor", abi.NewTypes(abi.String, abi.String, abi.Uint8), nil),
 		Salt:                   core.Keccak256([]byte("go-evmkit-v4-positionmanager")),
 		MintValue:              new(big.Int).Exp(big.NewInt(10), big.NewInt(24), nil),
 		Permit2ApproveAmount:   new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 160), big.NewInt(1)),

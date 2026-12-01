@@ -73,7 +73,7 @@ func TestSetCodeTxSuite(t *testing.T) {
 		ReceiptTimeout:      c.Constant.ReceiptTimeout,
 		LimitBuffer:         130,
 		ByteCode:            testenv.ERC20ByteCodeHex,
-		Constructor:         abi.NewFunction("constructor", abi.Types{abi.String, abi.String, abi.Uint8}, nil),
+		Constructor:         abi.NewFunction("constructor", abi.NewTypes(abi.String, abi.String, abi.Uint8), nil),
 		Salt:                core.Keccak256([]byte("go-evmkit-tx-setcode")),
 		MintValue:           new(big.Int).Exp(big.NewInt(10), big.NewInt(21), nil),
 		TransferValue:       new(big.Int).Exp(big.NewInt(10), big.NewInt(18), nil),

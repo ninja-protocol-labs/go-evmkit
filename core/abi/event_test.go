@@ -174,7 +174,7 @@ func TestEventDecodeRealTransferLog(t *testing.T) {
 		topicFromAddress(t, "df6142dfa49fd954e660b1f5425698142194e074"),
 		topicFromAddress(t, "05bd7a3d18324c1f7e216f7fbf2b15985ae5281a"),
 	}
-	data, err := Pack(Types{Uint256}, big.NewInt(13301442975181365))
+	data, err := Pack(NewTypes(Uint256), big.NewInt(13301442975181365))
 	require.NoError(t, err)
 
 	vals, err := e.Decode(topics, data)
@@ -198,7 +198,7 @@ func TestEventDecodeIndexedDynamicReturnsRawTopic(t *testing.T) {
 	t0, _ := e.Topic0()
 	var sTopic Topic
 	sTopic[31] = 0x01
-	data, err := Pack(Types{Uint256}, big.NewInt(42))
+	data, err := Pack(NewTypes(Uint256), big.NewInt(42))
 	require.NoError(t, err)
 
 	vals, err := e.Decode([]Topic{t0, sTopic}, data)
@@ -257,7 +257,7 @@ func TestEventDecodeAnonymousSkipsTopic0Check(t *testing.T) {
 	e, err := ParseEvent("Foo(uint256 indexed x) anonymous")
 	require.NoError(t, err)
 
-	xTopic, err := Pack(Types{Uint256}, big.NewInt(7))
+	xTopic, err := Pack(NewTypes(Uint256), big.NewInt(7))
 	require.NoError(t, err)
 	var topic Topic
 	copy(topic[:], xTopic)
@@ -287,7 +287,7 @@ func TestEventDecodeRejectsDirtyIndexedAddressTopic(t *testing.T) {
 	dirtyFrom[31] = 0x02
 	var cleanTo Topic
 	cleanTo[31] = 0x03
-	data, err := Pack(Types{Uint256}, big.NewInt(1))
+	data, err := Pack(NewTypes(Uint256), big.NewInt(1))
 	require.NoError(t, err)
 
 	_, err = e.Decode([]Topic{t0, dirtyFrom, cleanTo}, data)

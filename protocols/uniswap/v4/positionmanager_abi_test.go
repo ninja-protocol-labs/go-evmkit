@@ -290,7 +290,7 @@ func TestEncodeDecodeNextTokenID(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, vals)
 
-	returnData, err := abi.Pack(abi.Types{abi.Uint256}, big.NewInt(42))
+	returnData, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(42))
 	require.NoError(t, err)
 
 	tokenID, err := DecodeNextTokenID(returnData)
@@ -312,7 +312,7 @@ func TestEncodeDecodeGetPositionLiquidity(t *testing.T) {
 	require.True(t, ok)
 	require.Zero(t, big.NewInt(42).Cmp(tokenID))
 
-	returnData, err := abi.Pack(abi.Types{abi.Uint128}, big.NewInt(1000000))
+	returnData, err := abi.Pack(abi.NewTypes(abi.Uint128), big.NewInt(1000000))
 	require.NoError(t, err)
 
 	liquidity, err := DecodeGetPositionLiquidity(returnData)
@@ -341,7 +341,7 @@ func TestEncodeDecodeGetPoolAndPositionInfo(t *testing.T) {
 	word[31] = 0x01                                 // hasSubscriber = true
 	raw := new(big.Int).SetBytes(word)
 
-	returnData, err := abi.Pack(abi.Types{poolKeyTuple, abi.Uint256},
+	returnData, err := abi.Pack(abi.NewTypes(poolKeyTuple, abi.Uint256),
 		[]any{testCurrency0, testCurrency1, big.NewInt(3000), big.NewInt(60), testHooks}, raw)
 	require.NoError(t, err)
 
@@ -381,7 +381,7 @@ func TestEncodeDecodePositionInfo(t *testing.T) {
 	word[31] = 0x00                                 // hasSubscriber = false
 	raw := new(big.Int).SetBytes(word)
 
-	returnData, err := abi.Pack(abi.Types{abi.Uint256}, raw)
+	returnData, err := abi.Pack(abi.NewTypes(abi.Uint256), raw)
 	require.NoError(t, err)
 
 	info, err := DecodePositionInfo(returnData)
@@ -460,7 +460,7 @@ func TestEncodeDecodeSubscriber(t *testing.T) {
 	require.True(t, ok)
 	require.Zero(t, big.NewInt(42).Cmp(tokenID))
 
-	returnData, err := abi.Pack(abi.Types{abi.Address}, testCurrency0)
+	returnData, err := abi.Pack(abi.NewTypes(abi.Address), testCurrency0)
 	require.NoError(t, err)
 
 	subscriber, err := DecodeSubscriber(returnData)
@@ -480,7 +480,7 @@ func TestEncodeDecodeUnsubscribeGasLimit(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, vals)
 
-	returnData, err := abi.Pack(abi.Types{abi.Uint256}, big.NewInt(300000))
+	returnData, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(300000))
 	require.NoError(t, err)
 
 	gasLimit, err := DecodeUnsubscribeGasLimit(returnData)
@@ -509,7 +509,7 @@ func TestEncodeDecodeInitializePool(t *testing.T) {
 	require.True(t, ok)
 	require.Zero(t, big.NewInt(792281625142643375).Cmp(sqrtPriceX96))
 
-	returnData, err := abi.Pack(abi.Types{abi.Int24}, big.NewInt(0))
+	returnData, err := abi.Pack(abi.NewTypes(abi.Int24), big.NewInt(0))
 	require.NoError(t, err)
 
 	tick, err := DecodeInitializePool(returnData)
@@ -544,7 +544,7 @@ func TestEncodeDecodeMulticall(t *testing.T) {
 	require.Equal(t, data, decoded)
 
 	results := [][]byte{{0xaa}, {0xbb, 0xcc}}
-	returnData, err := abi.Pack(abi.Types{abi.Slice(abi.Bytes)}, results)
+	returnData, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Bytes)), results)
 	require.NoError(t, err)
 
 	decodedResults, err := DecodeMulticall(returnData)
@@ -564,7 +564,7 @@ func TestEncodeDecodePoolManager(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, vals)
 
-	returnData, err := abi.Pack(abi.Types{abi.Address}, testCurrency0)
+	returnData, err := abi.Pack(abi.NewTypes(abi.Address), testCurrency0)
 	require.NoError(t, err)
 
 	addr, err := DecodePoolManager(returnData)
@@ -584,7 +584,7 @@ func TestEncodeDecodeWETH9(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, vals)
 
-	returnData, err := abi.Pack(abi.Types{abi.Address}, testCurrency1)
+	returnData, err := abi.Pack(abi.NewTypes(abi.Address), testCurrency1)
 	require.NoError(t, err)
 
 	addr, err := DecodeWETH9(returnData)
@@ -604,7 +604,7 @@ func TestEncodeDecodePermit2Contract(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, vals)
 
-	returnData, err := abi.Pack(abi.Types{abi.Address}, testHooks)
+	returnData, err := abi.Pack(abi.NewTypes(abi.Address), testHooks)
 	require.NoError(t, err)
 
 	addr, err := DecodePermit2Contract(returnData)
@@ -629,7 +629,7 @@ func TestEncodeDecodeNonces(t *testing.T) {
 	require.True(t, ok)
 	require.Zero(t, big.NewInt(1).Cmp(word))
 
-	returnData, err := abi.Pack(abi.Types{abi.Uint256}, big.NewInt(7))
+	returnData, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(7))
 	require.NoError(t, err)
 
 	bitmap, err := DecodeNonces(returnData)
@@ -737,7 +737,7 @@ func TestEncodeDecodePermit2Permit(t *testing.T) {
 	require.True(t, ok)
 	require.Equal(t, []byte{0x01, 0x02}, signature)
 
-	returnData, err := abi.Pack(abi.Types{abi.Bytes}, []byte{0xca, 0xfe})
+	returnData, err := abi.Pack(abi.NewTypes(abi.Bytes), []byte{0xca, 0xfe})
 	require.NoError(t, err)
 	errData, err := DecodePermit2Permit(returnData)
 	require.NoError(t, err)
@@ -783,7 +783,7 @@ func TestEncodeDecodePermit2PermitBatch(t *testing.T) {
 	require.True(t, ok)
 	require.True(t, token.Equal(testCurrency1))
 
-	returnData, err := abi.Pack(abi.Types{abi.Bytes}, []byte{})
+	returnData, err := abi.Pack(abi.NewTypes(abi.Bytes), []byte{})
 	require.NoError(t, err)
 	errData, err := DecodePermit2PermitBatch(returnData)
 	require.NoError(t, err)
@@ -812,7 +812,7 @@ func TestEncodeDecodePoolKeys(t *testing.T) {
 	require.True(t, ok)
 	require.Equal(t, poolID[:], decodedPoolID)
 
-	returnData, err := abi.Pack(abi.Types{abi.Address, abi.Address, abi.Uint24, abi.Int24, abi.Address},
+	returnData, err := abi.Pack(abi.NewTypes(abi.Address, abi.Address, abi.Uint24, abi.Int24, abi.Address),
 		testCurrency0, testCurrency1, big.NewInt(3000), big.NewInt(60), testHooks)
 	require.NoError(t, err)
 

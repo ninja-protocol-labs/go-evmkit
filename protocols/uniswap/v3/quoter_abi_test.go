@@ -21,7 +21,7 @@ func TestEncodeQuoterFactory(t *testing.T) {
 }
 
 func TestDecodeQuoterFactory(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Address}, testQuoterFactoryAddr)
+	data, err := abi.Pack(abi.NewTypes(abi.Address), testQuoterFactoryAddr)
 	require.NoError(t, err)
 
 	got, err := DecodeQuoterFactory(data)
@@ -39,7 +39,7 @@ func TestEncodeQuoterWETH9(t *testing.T) {
 }
 
 func TestDecodeQuoterWETH9(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Address}, testQuoterTokenIn)
+	data, err := abi.Pack(abi.NewTypes(abi.Address), testQuoterTokenIn)
 	require.NoError(t, err)
 
 	got, err := DecodeQuoterWETH9(data)

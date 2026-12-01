@@ -21,7 +21,7 @@ func TestEncodeFeeTo(t *testing.T) {
 }
 
 func TestDecodeFeeTo(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Address}, testTokenA)
+	data, err := abi.Pack(abi.NewTypes(abi.Address), testTokenA)
 	require.NoError(t, err)
 
 	got, err := DecodeFeeTo(data)
@@ -39,7 +39,7 @@ func TestEncodeFeeToSetter(t *testing.T) {
 }
 
 func TestDecodeFeeToSetter(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Address}, testTokenB)
+	data, err := abi.Pack(abi.NewTypes(abi.Address), testTokenB)
 	require.NoError(t, err)
 
 	got, err := DecodeFeeToSetter(data)
@@ -64,7 +64,7 @@ func TestEncodeGetPair(t *testing.T) {
 }
 
 func TestDecodeGetPair(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Address}, testPair)
+	data, err := abi.Pack(abi.NewTypes(abi.Address), testPair)
 	require.NoError(t, err)
 
 	got, err := DecodeGetPair(data)
@@ -88,7 +88,7 @@ func TestEncodeAllPairs(t *testing.T) {
 }
 
 func TestDecodeAllPairs(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Address}, testPair)
+	data, err := abi.Pack(abi.NewTypes(abi.Address), testPair)
 	require.NoError(t, err)
 
 	got, err := DecodeAllPairs(data)
@@ -106,7 +106,7 @@ func TestEncodeAllPairsLength(t *testing.T) {
 }
 
 func TestDecodeAllPairsLength(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint256}, big.NewInt(42))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(42))
 	require.NoError(t, err)
 
 	got, err := DecodeAllPairsLength(data)
@@ -131,7 +131,7 @@ func TestEncodeCreatePair(t *testing.T) {
 }
 
 func TestDecodeCreatePair(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Address}, testPair)
+	data, err := abi.Pack(abi.NewTypes(abi.Address), testPair)
 	require.NoError(t, err)
 
 	got, err := DecodeCreatePair(data)
@@ -168,7 +168,7 @@ func TestRevertReasons(t *testing.T) {
 	reasons := []string{reasonIdenticalAddresses, reasonZeroAddress, reasonPairExists, reasonForbidden}
 	for _, reason := range reasons {
 		t.Run(reason, func(t *testing.T) {
-			data, err := abi.NewFunction("Error", abi.Types{abi.String}, nil).EncodeCall(reason)
+			data, err := abi.NewFunction("Error", abi.NewTypes(abi.String), nil).EncodeCall(reason)
 			require.NoError(t, err)
 
 			got, err := abi.DecodeRevert(data)

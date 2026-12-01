@@ -19,7 +19,7 @@ func TestEncodeFactory(t *testing.T) {
 }
 
 func TestDecodeFactory(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Address}, testTokenA)
+	data, err := abi.Pack(abi.NewTypes(abi.Address), testTokenA)
 	require.NoError(t, err)
 
 	got, err := DecodeFactory(data)
@@ -37,7 +37,7 @@ func TestEncodeToken0(t *testing.T) {
 }
 
 func TestDecodeToken0(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Address}, testTokenA)
+	data, err := abi.Pack(abi.NewTypes(abi.Address), testTokenA)
 	require.NoError(t, err)
 
 	got, err := DecodeToken0(data)
@@ -55,7 +55,7 @@ func TestEncodeToken1(t *testing.T) {
 }
 
 func TestDecodeToken1(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Address}, testTokenB)
+	data, err := abi.Pack(abi.NewTypes(abi.Address), testTokenB)
 	require.NoError(t, err)
 
 	got, err := DecodeToken1(data)
@@ -73,7 +73,7 @@ func TestEncodePoolFee(t *testing.T) {
 }
 
 func TestDecodePoolFee(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint24}, big.NewInt(3000))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint24), big.NewInt(3000))
 	require.NoError(t, err)
 
 	got, err := DecodePoolFee(data)
@@ -91,7 +91,7 @@ func TestEncodePoolTickSpacing(t *testing.T) {
 }
 
 func TestDecodePoolTickSpacing(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Int24}, big.NewInt(60))
+	data, err := abi.Pack(abi.NewTypes(abi.Int24), big.NewInt(60))
 	require.NoError(t, err)
 
 	got, err := DecodePoolTickSpacing(data)
@@ -109,7 +109,7 @@ func TestEncodeMaxLiquidityPerTick(t *testing.T) {
 }
 
 func TestDecodeMaxLiquidityPerTick(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint128}, big.NewInt(123456789))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint128), big.NewInt(123456789))
 	require.NoError(t, err)
 
 	got, err := DecodeMaxLiquidityPerTick(data)
@@ -127,7 +127,7 @@ func TestEncodeSlot0(t *testing.T) {
 }
 
 func TestDecodeSlot0(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint160, abi.Int24, abi.Uint16, abi.Uint16, abi.Uint16, abi.Uint8, abi.Bool},
+	data, err := abi.Pack(abi.NewTypes(abi.Uint160, abi.Int24, abi.Uint16, abi.Uint16, abi.Uint16, abi.Uint8, abi.Bool),
 		big.NewInt(1234567890), big.NewInt(-887272), uint16(5), uint16(10), uint16(20), uint8(6), true)
 	require.NoError(t, err)
 
@@ -148,7 +148,7 @@ func TestDecodeSlot0RejectsGarbage(t *testing.T) {
 }
 
 func TestDecodeSlot0ObservationCardinalityMaxUint16(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint160, abi.Int24, abi.Uint16, abi.Uint16, abi.Uint16, abi.Uint8, abi.Bool},
+	data, err := abi.Pack(abi.NewTypes(abi.Uint160, abi.Int24, abi.Uint16, abi.Uint16, abi.Uint16, abi.Uint8, abi.Bool),
 		big.NewInt(1), big.NewInt(0), uint16(65535), uint16(65535), uint16(65535), uint8(255), false)
 	require.NoError(t, err)
 
@@ -166,7 +166,7 @@ func TestEncodeFeeGrowthGlobal0X128(t *testing.T) {
 }
 
 func TestDecodeFeeGrowthGlobal0X128(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint256}, big.NewInt(999))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(999))
 	require.NoError(t, err)
 
 	got, err := DecodeFeeGrowthGlobal0X128(data)
@@ -184,7 +184,7 @@ func TestEncodeFeeGrowthGlobal1X128(t *testing.T) {
 }
 
 func TestDecodeFeeGrowthGlobal1X128(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint256}, big.NewInt(888))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(888))
 	require.NoError(t, err)
 
 	got, err := DecodeFeeGrowthGlobal1X128(data)
@@ -202,7 +202,7 @@ func TestEncodeProtocolFees(t *testing.T) {
 }
 
 func TestDecodeProtocolFees(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint128, abi.Uint128}, big.NewInt(100), big.NewInt(200))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint128, abi.Uint128), big.NewInt(100), big.NewInt(200))
 	require.NoError(t, err)
 
 	got, err := DecodeProtocolFees(data)
@@ -221,7 +221,7 @@ func TestEncodePoolLiquidity(t *testing.T) {
 }
 
 func TestDecodePoolLiquidity(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint128}, big.NewInt(42))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint128), big.NewInt(42))
 	require.NoError(t, err)
 
 	got, err := DecodePoolLiquidity(data)
@@ -245,7 +245,7 @@ func TestEncodeTicks(t *testing.T) {
 }
 
 func TestDecodeTicks(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint128, abi.Int128, abi.Uint256, abi.Uint256, abi.Int56, abi.Uint160, abi.Uint32, abi.Bool},
+	data, err := abi.Pack(abi.NewTypes(abi.Uint128, abi.Int128, abi.Uint256, abi.Uint256, abi.Int56, abi.Uint160, abi.Uint32, abi.Bool),
 		big.NewInt(1), big.NewInt(-2), big.NewInt(3), big.NewInt(4), big.NewInt(-5), big.NewInt(6), uint32(7), true)
 	require.NoError(t, err)
 
@@ -267,7 +267,7 @@ func TestDecodeTicksRejectsGarbage(t *testing.T) {
 }
 
 func TestDecodeTicksSecondsOutsideMaxUint32(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint128, abi.Int128, abi.Uint256, abi.Uint256, abi.Int56, abi.Uint160, abi.Uint32, abi.Bool},
+	data, err := abi.Pack(abi.NewTypes(abi.Uint128, abi.Int128, abi.Uint256, abi.Uint256, abi.Int56, abi.Uint160, abi.Uint32, abi.Bool),
 		big.NewInt(0), big.NewInt(0), big.NewInt(0), big.NewInt(0), big.NewInt(0), big.NewInt(0), uint32(4294967295), false)
 	require.NoError(t, err)
 
@@ -296,7 +296,7 @@ func TestEncodeTickBitmapMinInt16(t *testing.T) {
 }
 
 func TestDecodeTickBitmap(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint256}, big.NewInt(123))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(123))
 	require.NoError(t, err)
 
 	got, err := DecodeTickBitmap(data)
@@ -322,7 +322,7 @@ func TestEncodePositions(t *testing.T) {
 }
 
 func TestDecodePositions(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint128, abi.Uint256, abi.Uint256, abi.Uint128, abi.Uint128},
+	data, err := abi.Pack(abi.NewTypes(abi.Uint128, abi.Uint256, abi.Uint256, abi.Uint128, abi.Uint128),
 		big.NewInt(1), big.NewInt(2), big.NewInt(3), big.NewInt(4), big.NewInt(5))
 	require.NoError(t, err)
 
@@ -351,7 +351,7 @@ func TestEncodePoolObservations(t *testing.T) {
 }
 
 func TestDecodePoolObservations(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint32, abi.Int56, abi.Uint160, abi.Bool}, uint32(111), big.NewInt(222), big.NewInt(333), true)
+	data, err := abi.Pack(abi.NewTypes(abi.Uint32, abi.Int56, abi.Uint160, abi.Bool), uint32(111), big.NewInt(222), big.NewInt(333), true)
 	require.NoError(t, err)
 
 	got, err := DecodePoolObservations(data)
@@ -368,7 +368,7 @@ func TestDecodePoolObservationsRejectsGarbage(t *testing.T) {
 }
 
 func TestDecodePoolObservationsBlockTimestampMaxUint32(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint32, abi.Int56, abi.Uint160, abi.Bool}, uint32(4294967295), big.NewInt(0), big.NewInt(0), false)
+	data, err := abi.Pack(abi.NewTypes(abi.Uint32, abi.Int56, abi.Uint160, abi.Bool), uint32(4294967295), big.NewInt(0), big.NewInt(0), false)
 	require.NoError(t, err)
 
 	got, err := DecodePoolObservations(data)
@@ -397,7 +397,7 @@ func TestEncodeObserveEmptySlice(t *testing.T) {
 }
 
 func TestDecodeObserve(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Slice(abi.Int56), abi.Slice(abi.Uint160)},
+	data, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Int56), abi.Slice(abi.Uint160)),
 		[]*big.Int{big.NewInt(1), big.NewInt(2)}, []*big.Int{big.NewInt(3), big.NewInt(4)})
 	require.NoError(t, err)
 
@@ -417,7 +417,7 @@ func TestDecodeObserveRejectsGarbage(t *testing.T) {
 }
 
 func TestDecodeObserveEmptySlices(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Slice(abi.Int56), abi.Slice(abi.Uint160)}, []*big.Int{}, []*big.Int{})
+	data, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Int56), abi.Slice(abi.Uint160)), []*big.Int{}, []*big.Int{})
 	require.NoError(t, err)
 
 	got, err := DecodeObserve(data)
@@ -438,7 +438,7 @@ func TestEncodeSnapshotCumulativesInside(t *testing.T) {
 }
 
 func TestDecodeSnapshotCumulativesInside(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Int56, abi.Uint160, abi.Uint32}, big.NewInt(-1), big.NewInt(2), uint32(3))
+	data, err := abi.Pack(abi.NewTypes(abi.Int56, abi.Uint160, abi.Uint32), big.NewInt(-1), big.NewInt(2), uint32(3))
 	require.NoError(t, err)
 
 	got, err := DecodeSnapshotCumulativesInside(data)
@@ -454,7 +454,7 @@ func TestDecodeSnapshotCumulativesInsideRejectsGarbage(t *testing.T) {
 }
 
 func TestDecodeSnapshotCumulativesInsideSecondsInsideMaxUint32(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Int56, abi.Uint160, abi.Uint32}, big.NewInt(0), big.NewInt(0), uint32(4294967295))
+	data, err := abi.Pack(abi.NewTypes(abi.Int56, abi.Uint160, abi.Uint32), big.NewInt(0), big.NewInt(0), uint32(4294967295))
 	require.NoError(t, err)
 
 	got, err := DecodeSnapshotCumulativesInside(data)
@@ -488,7 +488,7 @@ func TestEncodeMint(t *testing.T) {
 }
 
 func TestDecodeMint(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint256, abi.Uint256}, big.NewInt(1), big.NewInt(2))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint256, abi.Uint256), big.NewInt(1), big.NewInt(2))
 	require.NoError(t, err)
 
 	amount0, amount1, err := DecodeMint(data)
@@ -515,7 +515,7 @@ func TestEncodeCollect(t *testing.T) {
 }
 
 func TestDecodeCollect(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint128, abi.Uint128}, big.NewInt(1), big.NewInt(2))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint128, abi.Uint128), big.NewInt(1), big.NewInt(2))
 	require.NoError(t, err)
 
 	amount0, amount1, err := DecodeCollect(data)
@@ -542,7 +542,7 @@ func TestEncodeBurn(t *testing.T) {
 }
 
 func TestDecodeBurn(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint256, abi.Uint256}, big.NewInt(1), big.NewInt(2))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint256, abi.Uint256), big.NewInt(1), big.NewInt(2))
 	require.NoError(t, err)
 
 	amount0, amount1, err := DecodeBurn(data)
@@ -581,7 +581,7 @@ func TestEncodeSwapNegativeAmountSpecified(t *testing.T) {
 }
 
 func TestDecodeSwap(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Int256, abi.Int256}, big.NewInt(-1), big.NewInt(2))
+	data, err := abi.Pack(abi.NewTypes(abi.Int256, abi.Int256), big.NewInt(-1), big.NewInt(2))
 	require.NoError(t, err)
 
 	amount0, amount1, err := DecodeSwap(data)
@@ -660,7 +660,7 @@ func TestEncodeCollectProtocol(t *testing.T) {
 }
 
 func TestDecodeCollectProtocol(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint128, abi.Uint128}, big.NewInt(1), big.NewInt(2))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint128, abi.Uint128), big.NewInt(1), big.NewInt(2))
 	require.NoError(t, err)
 
 	amount0, amount1, err := DecodeCollectProtocol(data)
@@ -701,7 +701,7 @@ func TestPoolRevertReasons(t *testing.T) {
 	}
 	for _, reason := range reasons {
 		t.Run(reason, func(t *testing.T) {
-			data, err := abi.NewFunction("Error", abi.Types{abi.String}, nil).EncodeCall(reason)
+			data, err := abi.NewFunction("Error", abi.NewTypes(abi.String), nil).EncodeCall(reason)
 			require.NoError(t, err)
 
 			got, err := abi.DecodeRevert(data)
@@ -724,7 +724,7 @@ func TestWrapRevertErrorEmptyHexDataFallsBackToErrReverted(t *testing.T) {
 }
 
 func TestWrapRevertErrorKnownReasonMapsToSentinel(t *testing.T) {
-	revertData, err := abi.NewFunction("Error", abi.Types{abi.String}, nil).EncodeCall(reasonNoPosition)
+	revertData, err := abi.NewFunction("Error", abi.NewTypes(abi.String), nil).EncodeCall(reasonNoPosition)
 	require.NoError(t, err)
 	hexData := `"` + encoding.Hex.EncodePrefixed(revertData) + `"`
 	rpcErr := &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(hexData)}

@@ -105,7 +105,7 @@ func TestStateViewSuite(t *testing.T) {
 		ReceiptPollInterval:        c.Constant.ReceiptPollInterval,
 		ReceiptTimeout:             c.Constant.ReceiptTimeout,
 		ByteCode:                   testenv.ERC20ByteCodeHex,
-		Constructor:                abi.NewFunction("constructor", abi.Types{abi.String, abi.String, abi.Uint8}, nil),
+		Constructor:                abi.NewFunction("constructor", abi.NewTypes(abi.String, abi.String, abi.Uint8), nil),
 		Salt:                       core.Keccak256([]byte("go-evmkit-v4-stateview")),
 		MintValue:                  new(big.Int).Mul(big.NewInt(1_000_000), new(big.Int).Exp(big.NewInt(10), big.NewInt(18), nil)),
 		FullRangeLiquidity:         new(big.Int).Exp(big.NewInt(10), big.NewInt(18), nil),

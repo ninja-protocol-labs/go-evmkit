@@ -12,12 +12,14 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc1271"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc5267"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc7821"
 )
 
-// ICalibur is implemented by *Calibur, including Calibur's ERC-1271 isValidSignature and ERC-5267 eip712Domain.
+// ICalibur is implemented by *Calibur, including Calibur's ERC-1271, ERC-5267 and ERC-7821 (batch mode only) surfaces.
 type ICalibur interface {
 	erc1271.IERC1271
 	erc5267.IERC5267
+	erc7821.IERC7821
 
 	ExecuteSigned(ctx context.Context, opts *bind.TransactOptions, req *ExecuteSignedRequest) (core.Transaction, *types.Hash, error)
 	CallExecuteSigned(ctx context.Context, opts *bind.CallOptions, req *ExecuteSignedRequest) error
@@ -27,10 +29,11 @@ type ICalibur interface {
 
 var _ ICalibur = (*Calibur)(nil)
 
-// Calibur calls Calibur-delegated accounts over a Client; IsValidSignature and EIP712Domain are promoted from the embedded clients.
+// Calibur calls Calibur-delegated accounts over a Client; the standard surfaces are promoted from the embedded clients.
 type Calibur struct {
 	*erc1271.ERC1271
 	*erc5267.ERC5267
+	*erc7821.ERC7821
 
 	c rpc.Client
 }
@@ -41,6 +44,7 @@ func New(cli rpc.Client) *Calibur {
 		c:       cli,
 		ERC1271: erc1271.New(cli),
 		ERC5267: erc5267.New(cli),
+		ERC7821: erc7821.New(cli),
 	}
 }
 

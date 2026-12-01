@@ -95,7 +95,7 @@ func (s *StateOverrideSuite) SetupSuite() {
 
 	bytecode, err := encoding.Hex.Decode(s.ByteCode)
 	s.Require().NoError(err)
-	args, err := abi.Pack(abi.Types{abi.String, abi.String, abi.Uint8}, s.Name, s.Symbol, s.Decimals)
+	args, err := abi.Pack(abi.NewTypes(abi.String, abi.String, abi.Uint8), s.Name, s.Symbol, s.Decimals)
 	s.Require().NoError(err)
 	builder := tx.NewDynamicFeeBuilder()
 	builder.LimitBuffer(s.LimitBufferPct)
@@ -127,7 +127,7 @@ func (s *StateOverrideSuite) SetupSuite() {
 	s.T().Logf("SetupSuite: deployed %s %s (tx %s)", s.Symbol, s.token, deployHash)
 	s.T().Logf("SetupSuite: deploy block %d, gas %d", deployReceipt.BlockNumber, deployReceipt.GasUsed)
 
-	mintData, err := abi.NewFunction("mint", abi.Types{abi.Address, abi.Uint256}, nil).EncodeCall(s.from, s.MintValue)
+	mintData, err := abi.NewFunction("mint", abi.NewTypes(abi.Address, abi.Uint256), nil).EncodeCall(s.from, s.MintValue)
 	s.Require().NoError(err)
 	_, mintHash, err := Transact(s.T().Context(), s.client, NewTransactOptions(s.signer, builder), s.token, mintData)
 	s.Require().NoError(err)
@@ -141,13 +141,13 @@ func (s *StateOverrideSuite) SetupSuite() {
 	s.T().Logf("SetupSuite: minted %s %s to %s", s.MintValue, s.Symbol, s.from)
 	s.T().Logf("SetupSuite: mint tx %s, block %d", mintHash, mintReceipt.BlockNumber)
 
-	balanceKey, err := abi.Pack(abi.Types{abi.Address, abi.Uint256}, s.from, big.NewInt(0))
+	balanceKey, err := abi.Pack(abi.NewTypes(abi.Address, abi.Uint256), s.from, big.NewInt(0))
 	s.Require().NoError(err)
 	copy(s.balanceSlot[:], core.Keccak256(balanceKey).Bytes())
-	ownerKey, err := abi.Pack(abi.Types{abi.Address, abi.Uint256}, s.from, big.NewInt(1))
+	ownerKey, err := abi.Pack(abi.NewTypes(abi.Address, abi.Uint256), s.from, big.NewInt(1))
 	s.Require().NoError(err)
 	allowanceKey, err := abi.Pack(
-		abi.Types{abi.Address, abi.Uint256},
+		abi.NewTypes(abi.Address, abi.Uint256),
 		s.from,
 		new(big.Int).SetBytes(core.Keccak256(ownerKey).Bytes()),
 	)
@@ -157,19 +157,19 @@ func (s *StateOverrideSuite) SetupSuite() {
 	s.T().Logf("SetupSuite: balance slot %x", s.balanceSlot)
 	s.T().Logf("SetupSuite: allowance slot %x", s.allowanceSlot)
 
-	s.approveData, err = abi.NewFunction("approve", abi.Types{abi.Address, abi.Uint256}, abi.Types{abi.Bool}).
+	s.approveData, err = abi.NewFunction("approve", abi.NewTypes(abi.Address, abi.Uint256), abi.NewTypes(abi.Bool)).
 		EncodeCall(s.from, s.Amount)
 	s.Require().NoError(err)
 	s.transferFromData, err = abi.NewFunction(
 		"transferFrom",
-		abi.Types{abi.Address, abi.Address, abi.Uint256},
-		abi.Types{abi.Bool},
+		abi.NewTypes(abi.Address, abi.Address, abi.Uint256),
+		abi.NewTypes(abi.Bool),
 	).EncodeCall(s.from, s.recipient, s.Amount)
 	s.Require().NoError(err)
-	s.allowanceData, err = abi.NewFunction("allowance", abi.Types{abi.Address, abi.Address}, abi.Types{abi.Uint256}).
+	s.allowanceData, err = abi.NewFunction("allowance", abi.NewTypes(abi.Address, abi.Address), abi.NewTypes(abi.Uint256)).
 		EncodeCall(s.from, s.from)
 	s.Require().NoError(err)
-	s.recipientBalance, err = abi.NewFunction("balanceOf", abi.Types{abi.Address}, abi.Types{abi.Uint256}).
+	s.recipientBalance, err = abi.NewFunction("balanceOf", abi.NewTypes(abi.Address), abi.NewTypes(abi.Uint256)).
 		EncodeCall(s.recipient)
 	s.Require().NoError(err)
 
@@ -184,8 +184,8 @@ func (s *StateOverrideSuite) TearDownSuite() {
 	defer cancel()
 
 	if s.token != nil {
-		balanceOfFn := abi.NewFunction("balanceOf", abi.Types{abi.Address}, abi.Types{abi.Uint256})
-		burnFn := abi.NewFunction("burn", abi.Types{abi.Address, abi.Uint256}, nil)
+		balanceOfFn := abi.NewFunction("balanceOf", abi.NewTypes(abi.Address), abi.NewTypes(abi.Uint256))
+		burnFn := abi.NewFunction("burn", abi.NewTypes(abi.Address, abi.Uint256), nil)
 
 		for _, holder := range []*types.Address{s.from, s.recipient} {
 			balanceData, err := balanceOfFn.EncodeCall(holder)

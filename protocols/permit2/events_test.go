@@ -18,7 +18,7 @@ func TestExtractNonceInvalidationsSampleLog(t *testing.T) {
 	topic0, ok := nonceInvalidationEvent.Topic0()
 	require.True(t, ok)
 
-	data, err := abi.Pack(abi.Types{abi.Uint48, abi.Uint48}, big.NewInt(2), big.NewInt(1))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint48, abi.Uint48), big.NewInt(2), big.NewInt(1))
 	require.NoError(t, err)
 
 	log := tx.Log{
@@ -47,7 +47,7 @@ func TestExtractApprovalsSampleLog(t *testing.T) {
 	topic0, ok := approvalEvent.Topic0()
 	require.True(t, ok)
 
-	data, err := abi.Pack(abi.Types{abi.Uint160, abi.Uint48}, big.NewInt(100), big.NewInt(200))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint160, abi.Uint48), big.NewInt(100), big.NewInt(200))
 	require.NoError(t, err)
 
 	log := tx.Log{
@@ -76,7 +76,7 @@ func TestExtractPermitsSampleLog(t *testing.T) {
 	topic0, ok := permitEvent.Topic0()
 	require.True(t, ok)
 
-	data, err := abi.Pack(abi.Types{abi.Uint160, abi.Uint48, abi.Uint48}, big.NewInt(100), big.NewInt(200), big.NewInt(1))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint160, abi.Uint48, abi.Uint48), big.NewInt(100), big.NewInt(200), big.NewInt(1))
 	require.NoError(t, err)
 
 	log := tx.Log{
@@ -106,7 +106,7 @@ func TestExtractLockdownsSampleLog(t *testing.T) {
 	topic0, ok := lockdownEvent.Topic0()
 	require.True(t, ok)
 
-	data, err := abi.Pack(abi.Types{abi.Address, abi.Address}, testToken, testSpender)
+	data, err := abi.Pack(abi.NewTypes(abi.Address, abi.Address), testToken, testSpender)
 	require.NoError(t, err)
 
 	log := tx.Log{
@@ -201,7 +201,7 @@ func TestExtractUnorderedNonceInvalidationsSampleLog(t *testing.T) {
 	topic0, ok := unorderedNonceInvalidationEvent.Topic0()
 	require.True(t, ok)
 
-	data, err := abi.Pack(abi.Types{abi.Uint256, abi.Uint256}, big.NewInt(1), big.NewInt(2))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint256, abi.Uint256), big.NewInt(1), big.NewInt(2))
 	require.NoError(t, err)
 
 	log := tx.Log{

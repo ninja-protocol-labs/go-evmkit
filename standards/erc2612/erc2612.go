@@ -11,10 +11,13 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc20"
 )
 
-// IERC2612 mirrors IERC20Permit.sol.
+// IERC2612 mirrors ERC20Permit, embedding erc20 since ERC-2612 requires ERC-20.
 type IERC2612 interface {
+	erc20.IERC20Metadata
+
 	Nonces(ctx context.Context, opts *bind.CallOptions, req *NoncesRequest) (*big.Int, error)
 	DomainSeparator(ctx context.Context, opts *bind.CallOptions, req *DomainSeparatorRequest) (*types.Hash, error)
 
@@ -25,13 +28,16 @@ var _ IERC2612 = (*ERC2612)(nil)
 
 // ERC2612 calls any ERC-2612 token contract over a Client; it holds no contract address.
 type ERC2612 struct {
+	*erc20.ERC20
+
 	c rpc.Client
 }
 
 // New returns an ERC2612 calling contracts via cli.
 func New(cli rpc.Client) *ERC2612 {
 	return &ERC2612{
-		c: cli,
+		ERC20: erc20.New(cli),
+		c:     cli,
 	}
 }
 

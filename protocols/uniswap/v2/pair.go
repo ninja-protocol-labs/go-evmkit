@@ -9,13 +9,11 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
-	"github.com/ninja-protocol-labs/go-evmkit/standards/erc20"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc2612"
 )
 
-// IPair mirrors IUniswapV2Pair, embedding erc20/erc2612 for the ERC20+Permit surface they share byte-for-byte.
+// IPair mirrors IUniswapV2Pair, embedding erc2612 (which embeds erc20) for the ERC20+Permit surface they share byte-for-byte.
 type IPair interface {
-	erc20.IERC20Metadata
 	erc2612.IERC2612
 
 	MinimumLiquidity(ctx context.Context, opts *bind.CallOptions, req *MinimumLiquidityRequest) (*big.Int, error)
@@ -42,7 +40,6 @@ var _ IPair = (*Pair)(nil)
 
 // Pair calls any UniswapV2Pair contract over a Client; it holds no contract address, so one instance serves every pair.
 type Pair struct {
-	*erc20.ERC20
 	*erc2612.ERC2612
 
 	c rpc.Client
@@ -51,7 +48,6 @@ type Pair struct {
 // NewPair returns a Pair calling pairs via cli.
 func NewPair(cli rpc.Client) *Pair {
 	return &Pair{
-		ERC20:   erc20.New(cli),
 		ERC2612: erc2612.New(cli),
 		c:       cli,
 	}

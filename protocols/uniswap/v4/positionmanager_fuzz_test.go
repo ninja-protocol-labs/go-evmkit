@@ -130,7 +130,7 @@ func FuzzExtractModifyPositionRoundTrip(f *testing.F) {
 		t0, ok := modifyPositionEvent.Topic0()
 		require.True(t, ok)
 
-		data, err := abi.Pack(abi.Types{abi.Int24, abi.Int24, abi.Int256, abi.Bytes32},
+		data, err := abi.Pack(abi.NewTypes(abi.Int24, abi.Int24, abi.Int256, abi.Bytes32),
 			tickLower, tickUpper, liquidityDelta, salt)
 		require.NoError(t, err)
 
@@ -368,7 +368,7 @@ func FuzzDecodePositionInfoRoundTrip(f *testing.F) {
 			wantTickLower.Sub(wantTickLower, new(big.Int).Lsh(big.NewInt(1), 24))
 		}
 
-		returnData, err := abi.Pack(abi.Types{abi.Uint256}, raw)
+		returnData, err := abi.Pack(abi.NewTypes(abi.Uint256), raw)
 		require.NoError(t, err)
 
 		info, err := DecodePositionInfo(returnData)
@@ -443,7 +443,7 @@ func FuzzDecodeGetPoolAndPositionInfoRoundTrip(f *testing.F) {
 			wantTickLower.Sub(wantTickLower, new(big.Int).Lsh(big.NewInt(1), 24))
 		}
 
-		returnData, err := abi.Pack(abi.Types{poolKeyTuple, abi.Uint256},
+		returnData, err := abi.Pack(abi.NewTypes(poolKeyTuple, abi.Uint256),
 			[]any{currency0, currency1, fee, tickSpacing, hooks}, raw)
 		require.NoError(t, err)
 

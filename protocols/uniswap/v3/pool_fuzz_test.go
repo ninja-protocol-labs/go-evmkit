@@ -363,7 +363,7 @@ func FuzzDecodePoolAddressReturnsRoundTrip(f *testing.F) {
 	f.Fuzz(func(t *testing.T, addrRaw []byte) {
 		addr := types.NewAddressFromBytes(addrRaw)
 
-		data, err := abi.Pack(abi.Types{abi.Address}, addr)
+		data, err := abi.Pack(abi.NewTypes(abi.Address), addr)
 		require.NoError(t, err)
 
 		for _, decode := range []func([]byte) (*types.Address, error){DecodeFactory, DecodeToken0, DecodeToken1} {
@@ -389,7 +389,7 @@ func FuzzDecodeSlot0RoundTrip(f *testing.F) {
 			tick.Sub(tick, new(big.Int).Lsh(big.NewInt(1), 24))
 		}
 
-		data, err := abi.Pack(abi.Types{abi.Uint160, abi.Int24, abi.Uint16, abi.Uint16, abi.Uint16, abi.Uint8, abi.Bool},
+		data, err := abi.Pack(abi.NewTypes(abi.Uint160, abi.Int24, abi.Uint16, abi.Uint16, abi.Uint16, abi.Uint8, abi.Bool),
 			sqrtPriceX96, tick, observationIndex, observationCardinality, observationCardinalityNext, feeProtocol, unlocked)
 		require.NoError(t, err)
 
@@ -463,11 +463,11 @@ func FuzzExtractMintRoundTrip(f *testing.F) {
 
 		topic0, ok := mintEvent.Topic0()
 		require.True(t, ok)
-		tickLowerWord, err := abi.Pack(abi.Types{abi.Int24}, tickLower)
+		tickLowerWord, err := abi.Pack(abi.NewTypes(abi.Int24), tickLower)
 		require.NoError(t, err)
-		tickUpperWord, err := abi.Pack(abi.Types{abi.Int24}, tickUpper)
+		tickUpperWord, err := abi.Pack(abi.NewTypes(abi.Int24), tickUpper)
 		require.NoError(t, err)
-		data, err := abi.Pack(abi.Types{abi.Address, abi.Uint128, abi.Uint256, abi.Uint256}, sender, amount, big.NewInt(1), big.NewInt(2))
+		data, err := abi.Pack(abi.NewTypes(abi.Address, abi.Uint128, abi.Uint256, abi.Uint256), sender, amount, big.NewInt(1), big.NewInt(2))
 		require.NoError(t, err)
 
 		log := tx.Log{
@@ -517,7 +517,7 @@ func FuzzExtractSwapRoundTrip(f *testing.F) {
 
 		topic0, ok := swapEvent.Topic0()
 		require.True(t, ok)
-		data, err := abi.Pack(abi.Types{abi.Int256, abi.Int256, abi.Uint160, abi.Uint128, abi.Int24}, amount0, amount1, big.NewInt(1), big.NewInt(0), big.NewInt(0))
+		data, err := abi.Pack(abi.NewTypes(abi.Int256, abi.Int256, abi.Uint160, abi.Uint128, abi.Int24), amount0, amount1, big.NewInt(1), big.NewInt(0), big.NewInt(0))
 		require.NoError(t, err)
 
 		log := tx.Log{

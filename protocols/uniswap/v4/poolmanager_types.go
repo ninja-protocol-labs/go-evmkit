@@ -36,7 +36,7 @@ func NewPoolKey(currency0, currency1 Currency, fee, tickSpacing *big.Int, hooks 
 
 // PoolID returns k's PoolId, keccak256(abi.encode(k)), matching PoolIdLibrary.toId.
 func (k *PoolKey) PoolID() (PoolID, error) {
-	encoded, err := abi.Pack(abi.Types{poolKeyTuple}, []any{k.Currency0, k.Currency1, k.Fee, k.TickSpacing, k.Hooks})
+	encoded, err := abi.Pack(abi.NewTypes(poolKeyTuple), []any{k.Currency0, k.Currency1, k.Fee, k.TickSpacing, k.Hooks})
 	if err != nil {
 		return PoolID{}, fmt.Errorf("uniswapv4: poolKey.id: %w", err)
 	}

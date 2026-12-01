@@ -94,7 +94,7 @@ func TestNFPMSuite(t *testing.T) {
 		ReceiptPollInterval: c.Constant.ReceiptPollInterval,
 		ReceiptTimeout:      c.Constant.ReceiptTimeout,
 		ByteCode:            testenv.ERC20ByteCodeHex,
-		Constructor:         abi.NewFunction("constructor", abi.Types{abi.String, abi.String, abi.Uint8}, nil),
+		Constructor:         abi.NewFunction("constructor", abi.NewTypes(abi.String, abi.String, abi.Uint8), nil),
 		Salt:                core.Keccak256([]byte("go-evmkit")),
 		MintValue:           "1000000000000000000000000",
 	})

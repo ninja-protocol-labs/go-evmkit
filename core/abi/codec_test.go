@@ -451,7 +451,7 @@ func TestPackTupleAllStatic(t *testing.T) {
 	require.NoError(t, err)
 	amount := big.NewInt(1000000000000000000)
 
-	got, err := packTuple(Types{Address, Uint256}, []any{addr, amount})
+	got, err := packTuple(NewTypes(Address, Uint256), []any{addr, amount})
 	require.NoError(t, err)
 
 	wantAddr, err := encodeValue(Address, addr)
@@ -463,7 +463,7 @@ func TestPackTupleAllStatic(t *testing.T) {
 }
 
 func TestPackTupleDynamicOffset(t *testing.T) {
-	got, err := packTuple(Types{Uint256, String}, []any{big.NewInt(5), "hi"})
+	got, err := packTuple(NewTypes(Uint256, String), []any{big.NewInt(5), "hi"})
 	require.NoError(t, err)
 	require.Len(t, got, 128)
 
@@ -479,7 +479,7 @@ func TestPackTupleDynamicOffset(t *testing.T) {
 }
 
 func TestPackTupleMultipleDynamicOffsets(t *testing.T) {
-	got, err := packTuple(Types{String, String}, []any{"ab", "cdef"})
+	got, err := packTuple(NewTypes(String, String), []any{"ab", "cdef"})
 	require.NoError(t, err)
 
 	tail0, err := encodeDynamicBytes(String, "ab")
@@ -496,7 +496,7 @@ func TestPackTupleMultipleDynamicOffsets(t *testing.T) {
 }
 
 func TestPackTupleArgCountMismatch(t *testing.T) {
-	_, err := packTuple(Types{Bool}, []any{})
+	_, err := packTuple(NewTypes(Bool), []any{})
 	require.ErrorIs(t, err, ErrArgCountMismatch)
 }
 
@@ -584,7 +584,7 @@ func TestEncodeArrayOfDynamicElements(t *testing.T) {
 	got, err := encodeArg(typ, []string{"a", "bb"})
 	require.NoError(t, err)
 
-	want, err := packTuple(Types{String, String}, []any{"a", "bb"})
+	want, err := packTuple(NewTypes(String, String), []any{"a", "bb"})
 	require.NoError(t, err)
 	require.Equal(t, want, got)
 }
@@ -740,7 +740,7 @@ func TestEncodeSliceOfSliceDynamic(t *testing.T) {
 	got, err := encodeArg(outer, val)
 	require.NoError(t, err)
 
-	wantBody, err := packTuple(Types{inner, inner}, []any{val[0], val[1]})
+	wantBody, err := packTuple(NewTypes(inner, inner), []any{val[0], val[1]})
 	require.NoError(t, err)
 	want := append(append([]byte{}, encodeUint64Word(2)...), wantBody...)
 	require.Equal(t, want, got)
@@ -763,7 +763,7 @@ func TestEncodeSliceOfArray(t *testing.T) {
 	got, err := encodeArg(outer, val)
 	require.NoError(t, err)
 
-	wantBody, err := packTuple(Types{elem, elem, elem}, []any{val[0], val[1], val[2]})
+	wantBody, err := packTuple(NewTypes(elem, elem, elem), []any{val[0], val[1], val[2]})
 	require.NoError(t, err)
 	want := append(append([]byte{}, encodeUint64Word(3)...), wantBody...)
 	require.Equal(t, want, got)
@@ -789,7 +789,7 @@ func TestEncodeArrayOfSlice(t *testing.T) {
 	got, err := encodeArg(outer, val)
 	require.NoError(t, err)
 
-	want, err := packTuple(Types{elem, elem}, []any{val[0], val[1]})
+	want, err := packTuple(NewTypes(elem, elem), []any{val[0], val[1]})
 	require.NoError(t, err)
 	require.Equal(t, want, got)
 }
@@ -815,7 +815,7 @@ func TestEncodeSliceOfTupleOfSlice(t *testing.T) {
 	got, err := encodeArg(outer, val)
 	require.NoError(t, err)
 
-	want, err := packTuple(Types{inner, inner}, val)
+	want, err := packTuple(NewTypes(inner, inner), val)
 	require.NoError(t, err)
 	wantFull := append(append([]byte{}, encodeUint64Word(2)...), want...)
 	require.Equal(t, wantFull, got)
@@ -826,30 +826,30 @@ func TestPackMatchesPackTuple(t *testing.T) {
 	require.NoError(t, err)
 	amount := big.NewInt(1000000000000000000)
 
-	got, err := Pack(Types{Address, Uint256}, addr, amount)
+	got, err := Pack(NewTypes(Address, Uint256), addr, amount)
 	require.NoError(t, err)
 
-	want, err := packTuple(Types{Address, Uint256}, []any{addr, amount})
+	want, err := packTuple(NewTypes(Address, Uint256), []any{addr, amount})
 	require.NoError(t, err)
 	require.Equal(t, want, got)
 }
 
 func TestPackNoArgs(t *testing.T) {
-	got, err := Pack(Types{})
+	got, err := Pack(NewTypes())
 	require.NoError(t, err)
 	require.Empty(t, got)
 }
 
 func TestPackArgCountMismatch(t *testing.T) {
-	_, err := Pack(Types{Bool, Bool}, true)
+	_, err := Pack(NewTypes(Bool, Bool), true)
 	require.ErrorIs(t, err, ErrArgCountMismatch)
 }
 
 func TestPackDynamicArgs(t *testing.T) {
-	got, err := Pack(Types{Uint256, String}, big.NewInt(5), "hi")
+	got, err := Pack(NewTypes(Uint256, String), big.NewInt(5), "hi")
 	require.NoError(t, err)
 
-	want, err := packTuple(Types{Uint256, String}, []any{big.NewInt(5), "hi"})
+	want, err := packTuple(NewTypes(Uint256, String), []any{big.NewInt(5), "hi"})
 	require.NoError(t, err)
 	require.Equal(t, want, got)
 }
@@ -1209,30 +1209,30 @@ func TestUnpackTupleAllStatic(t *testing.T) {
 	require.NoError(t, err)
 	amount := big.NewInt(1000000000000000000)
 
-	data, err := packTuple(Types{Address, Uint256}, []any{addr, amount})
+	data, err := packTuple(NewTypes(Address, Uint256), []any{addr, amount})
 	require.NoError(t, err)
 
-	got, err := unpackTuple(Types{Address, Uint256}, data)
+	got, err := unpackTuple(NewTypes(Address, Uint256), data)
 	require.NoError(t, err)
 	require.Equal(t, addr, got[0])
 	require.Zero(t, amount.Cmp(got[1].(*big.Int)))
 }
 
 func TestUnpackTupleDynamicOffset(t *testing.T) {
-	data, err := packTuple(Types{Uint256, String}, []any{big.NewInt(5), "hi"})
+	data, err := packTuple(NewTypes(Uint256, String), []any{big.NewInt(5), "hi"})
 	require.NoError(t, err)
 
-	got, err := unpackTuple(Types{Uint256, String}, data)
+	got, err := unpackTuple(NewTypes(Uint256, String), data)
 	require.NoError(t, err)
 	require.Zero(t, big.NewInt(5).Cmp(got[0].(*big.Int)))
 	require.Equal(t, "hi", got[1])
 }
 
 func TestUnpackTupleMultipleDynamicOffsets(t *testing.T) {
-	data, err := packTuple(Types{String, String}, []any{"ab", "cdef"})
+	data, err := packTuple(NewTypes(String, String), []any{"ab", "cdef"})
 	require.NoError(t, err)
 
-	got, err := unpackTuple(Types{String, String}, data)
+	got, err := unpackTuple(NewTypes(String, String), data)
 	require.NoError(t, err)
 	require.Equal(t, "ab", got[0])
 	require.Equal(t, "cdef", got[1])
@@ -1405,28 +1405,28 @@ func TestUnpackMatchesUnpackTuple(t *testing.T) {
 	require.NoError(t, err)
 	amount := big.NewInt(1000000000000000000)
 
-	data, err := Pack(Types{Address, Uint256}, addr, amount)
+	data, err := Pack(NewTypes(Address, Uint256), addr, amount)
 	require.NoError(t, err)
 
-	got, err := Unpack(Types{Address, Uint256}, data)
+	got, err := Unpack(NewTypes(Address, Uint256), data)
 	require.NoError(t, err)
 
-	want, err := unpackTuple(Types{Address, Uint256}, data)
+	want, err := unpackTuple(NewTypes(Address, Uint256), data)
 	require.NoError(t, err)
 	require.Equal(t, want, got)
 }
 
 func TestUnpackNoArgs(t *testing.T) {
-	got, err := Unpack(Types{}, nil)
+	got, err := Unpack(NewTypes(), nil)
 	require.NoError(t, err)
 	require.Empty(t, got)
 }
 
 func TestUnpackDynamicArgs(t *testing.T) {
-	data, err := Pack(Types{Uint256, String}, big.NewInt(5), "hi")
+	data, err := Pack(NewTypes(Uint256, String), big.NewInt(5), "hi")
 	require.NoError(t, err)
 
-	got, err := Unpack(Types{Uint256, String}, data)
+	got, err := Unpack(NewTypes(Uint256, String), data)
 	require.NoError(t, err)
 	require.Zero(t, big.NewInt(5).Cmp(got[0].(*big.Int)))
 	require.Equal(t, "hi", got[1])
@@ -1527,19 +1527,19 @@ func TestDecodeValueAcceptsCanonicalEdgeWords(t *testing.T) {
 func TestUnpackRejectsDirtyPaddingInsideCompositeTypes(t *testing.T) {
 	dirtyAddress := append([]byte{0x01}, make([]byte, 31)...)
 
-	_, err := Unpack(Types{Uint256, Address}, append(make([]byte, 32), dirtyAddress...))
+	_, err := Unpack(NewTypes(Uint256, Address), append(make([]byte, 32), dirtyAddress...))
 	require.ErrorIs(t, err, ErrDirtyPadding)
 
-	_, err = Unpack(Types{Tuple(Address, Bool)}, append(dirtyAddress, make([]byte, 32)...))
+	_, err = Unpack(NewTypes(Tuple(Address, Bool)), append(dirtyAddress, make([]byte, 32)...))
 	require.ErrorIs(t, err, ErrDirtyPadding)
 
 	sliceData := append(append(append([]byte{}, make([]byte, 31)...), 0x20), append(make([]byte, 31), 0x01)...)
 	sliceData = append(sliceData, dirtyAddress...)
-	_, err = Unpack(Types{Slice(Address)}, sliceData)
+	_, err = Unpack(NewTypes(Slice(Address)), sliceData)
 	require.ErrorIs(t, err, ErrDirtyPadding)
 
 	boolPair, err := Array(Bool, 2)
 	require.NoError(t, err)
-	_, err = Unpack(Types{boolPair}, append(append(make([]byte, 31), 0x01), append(make([]byte, 31), 0x02)...))
+	_, err = Unpack(NewTypes(boolPair), append(append(make([]byte, 31), 0x01), append(make([]byte, 31), 0x02)...))
 	require.ErrorIs(t, err, ErrDirtyPadding)
 }

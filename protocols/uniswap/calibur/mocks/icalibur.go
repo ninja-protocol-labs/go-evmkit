@@ -14,6 +14,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/protocols/uniswap/calibur"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc1271"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc5267"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc7821"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -51,6 +52,69 @@ type ICalibur_Expecter struct {
 
 func (_m *ICalibur) EXPECT() *ICalibur_Expecter {
 	return &ICalibur_Expecter{mock: &_m.Mock}
+}
+
+// CallExecute provides a mock function for the type ICalibur
+func (_mock *ICalibur) CallExecute(ctx context.Context, opts *bind.CallOptions, req *erc7821.ExecuteRequest) error {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CallExecute")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc7821.ExecuteRequest) error); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// ICalibur_CallExecute_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CallExecute'
+type ICalibur_CallExecute_Call struct {
+	*mock.Call
+}
+
+// CallExecute is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *erc7821.ExecuteRequest
+func (_e *ICalibur_Expecter) CallExecute(ctx any, opts any, req any) *ICalibur_CallExecute_Call {
+	return &ICalibur_CallExecute_Call{Call: _e.mock.On("CallExecute", ctx, opts, req)}
+}
+
+func (_c *ICalibur_CallExecute_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *erc7821.ExecuteRequest)) *ICalibur_CallExecute_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *erc7821.ExecuteRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc7821.ExecuteRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *ICalibur_CallExecute_Call) Return(err error) *ICalibur_CallExecute_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *ICalibur_CallExecute_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *erc7821.ExecuteRequest) error) *ICalibur_CallExecute_Call {
+	_c.Call.Return(run)
+	return _c
 }
 
 // CallExecuteSigned provides a mock function for the type ICalibur
@@ -260,6 +324,88 @@ func (_c *ICalibur_EIP712Domain_Call) Return(eIP712Domain *erc5267.EIP712Domain,
 }
 
 func (_c *ICalibur_EIP712Domain_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *erc5267.EIP712DomainRequest) (*erc5267.EIP712Domain, error)) *ICalibur_EIP712Domain_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Execute provides a mock function for the type ICalibur
+func (_mock *ICalibur) Execute(ctx context.Context, opts *bind.TransactOptions, req *erc7821.ExecuteRequest) (core.Transaction, *types.Hash, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Execute")
+	}
+
+	var r0 core.Transaction
+	var r1 *types.Hash
+	var r2 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc7821.ExecuteRequest) (core.Transaction, *types.Hash, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc7821.ExecuteRequest) core.Transaction); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(core.Transaction)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc7821.ExecuteRequest) *types.Hash); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(1) != nil {
+			r1 = ret.Get(1).(*types.Hash)
+		}
+	}
+	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc7821.ExecuteRequest) error); ok {
+		r2 = returnFunc(ctx, opts, req)
+	} else {
+		r2 = ret.Error(2)
+	}
+	return r0, r1, r2
+}
+
+// ICalibur_Execute_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Execute'
+type ICalibur_Execute_Call struct {
+	*mock.Call
+}
+
+// Execute is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.TransactOptions
+//   - req *erc7821.ExecuteRequest
+func (_e *ICalibur_Expecter) Execute(ctx any, opts any, req any) *ICalibur_Execute_Call {
+	return &ICalibur_Execute_Call{Call: _e.mock.On("Execute", ctx, opts, req)}
+}
+
+func (_c *ICalibur_Execute_Call) Run(run func(ctx context.Context, opts *bind.TransactOptions, req *erc7821.ExecuteRequest)) *ICalibur_Execute_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.TransactOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.TransactOptions)
+		}
+		var arg2 *erc7821.ExecuteRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc7821.ExecuteRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *ICalibur_Execute_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *ICalibur_Execute_Call {
+	_c.Call.Return(transaction, hash, err)
+	return _c
+}
+
+func (_c *ICalibur_Execute_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc7821.ExecuteRequest) (core.Transaction, *types.Hash, error)) *ICalibur_Execute_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -488,6 +634,78 @@ func (_c *ICalibur_IsValidSignature_Call) Return(b bool, err error) *ICalibur_Is
 }
 
 func (_c *ICalibur_IsValidSignature_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *erc1271.IsValidSignatureRequest) (bool, error)) *ICalibur_IsValidSignature_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// SupportsExecutionMode provides a mock function for the type ICalibur
+func (_mock *ICalibur) SupportsExecutionMode(ctx context.Context, opts *bind.CallOptions, req *erc7821.SupportsExecutionModeRequest) (bool, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SupportsExecutionMode")
+	}
+
+	var r0 bool
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc7821.SupportsExecutionModeRequest) (bool, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc7821.SupportsExecutionModeRequest) bool); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		r0 = ret.Get(0).(bool)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *erc7821.SupportsExecutionModeRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// ICalibur_SupportsExecutionMode_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SupportsExecutionMode'
+type ICalibur_SupportsExecutionMode_Call struct {
+	*mock.Call
+}
+
+// SupportsExecutionMode is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *erc7821.SupportsExecutionModeRequest
+func (_e *ICalibur_Expecter) SupportsExecutionMode(ctx any, opts any, req any) *ICalibur_SupportsExecutionMode_Call {
+	return &ICalibur_SupportsExecutionMode_Call{Call: _e.mock.On("SupportsExecutionMode", ctx, opts, req)}
+}
+
+func (_c *ICalibur_SupportsExecutionMode_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *erc7821.SupportsExecutionModeRequest)) *ICalibur_SupportsExecutionMode_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *erc7821.SupportsExecutionModeRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc7821.SupportsExecutionModeRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *ICalibur_SupportsExecutionMode_Call) Return(b bool, err error) *ICalibur_SupportsExecutionMode_Call {
+	_c.Call.Return(b, err)
+	return _c
+}
+
+func (_c *ICalibur_SupportsExecutionMode_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *erc7821.SupportsExecutionModeRequest) (bool, error)) *ICalibur_SupportsExecutionMode_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -22,7 +22,7 @@ func TestExtractDepositsSampleLog(t *testing.T) {
 	topic0, ok := depositEvent.Topic0()
 	require.True(t, ok)
 
-	data, err := abi.Pack(abi.Types{abi.Uint256}, big.NewInt(1000))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(1000))
 	require.NoError(t, err)
 
 	log := tx.Log{
@@ -46,7 +46,7 @@ func TestExtractWithdrawalsSampleLog(t *testing.T) {
 	topic0, ok := withdrawalEvent.Topic0()
 	require.True(t, ok)
 
-	data, err := abi.Pack(abi.Types{abi.Uint256}, big.NewInt(2000))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(2000))
 	require.NoError(t, err)
 
 	log := tx.Log{

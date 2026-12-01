@@ -152,7 +152,7 @@ func TestUniversalRouterSuite(t *testing.T) {
 		ReceiptTimeout:             constants.ReceiptTimeout,
 		ChainID:                    big.NewInt(int64(constants.ChainID)),
 		ByteCode:                   testenv.ERC20ByteCodeHex,
-		Constructor:                abi.NewFunction("constructor", abi.Types{abi.String, abi.String, abi.Uint8}, nil),
+		Constructor:                abi.NewFunction("constructor", abi.NewTypes(abi.String, abi.String, abi.Uint8), nil),
 		Salt:                       core.Keccak256([]byte("go-evmkit-universal-router")),
 		MintValue:                  new(big.Int).Exp(big.NewInt(10), big.NewInt(24), nil),
 		LiquidityDelta:             new(big.Int).Exp(big.NewInt(10), big.NewInt(18), nil),

@@ -16,7 +16,7 @@ func TestExtractInitializeSampleLog(t *testing.T) {
 	topic0, ok := initializeEvent.Topic0()
 	require.True(t, ok)
 
-	data, err := abi.Pack(abi.Types{abi.Uint160, abi.Int24}, big.NewInt(1000), big.NewInt(-50))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint160, abi.Int24), big.NewInt(1000), big.NewInt(-50))
 	require.NoError(t, err)
 
 	log := tx.Log{
@@ -59,12 +59,12 @@ func TestExtractMintSampleLog(t *testing.T) {
 	topic0, ok := mintEvent.Topic0()
 	require.True(t, ok)
 
-	tickLowerWord, err := abi.Pack(abi.Types{abi.Int24}, big.NewInt(-100))
+	tickLowerWord, err := abi.Pack(abi.NewTypes(abi.Int24), big.NewInt(-100))
 	require.NoError(t, err)
-	tickUpperWord, err := abi.Pack(abi.Types{abi.Int24}, big.NewInt(100))
+	tickUpperWord, err := abi.Pack(abi.NewTypes(abi.Int24), big.NewInt(100))
 	require.NoError(t, err)
 
-	data, err := abi.Pack(abi.Types{abi.Address, abi.Uint128, abi.Uint256, abi.Uint256}, testTokenA, big.NewInt(500), big.NewInt(1), big.NewInt(2))
+	data, err := abi.Pack(abi.NewTypes(abi.Address, abi.Uint128, abi.Uint256, abi.Uint256), testTokenA, big.NewInt(500), big.NewInt(1), big.NewInt(2))
 	require.NoError(t, err)
 
 	log := tx.Log{
@@ -140,9 +140,9 @@ func TestExtractMintSkipsOtherTopicCount(t *testing.T) {
 func TestExtractMintRejectsMalformedData(t *testing.T) {
 	topic0, ok := mintEvent.Topic0()
 	require.True(t, ok)
-	tickLowerWord, err := abi.Pack(abi.Types{abi.Int24}, big.NewInt(-100))
+	tickLowerWord, err := abi.Pack(abi.NewTypes(abi.Int24), big.NewInt(-100))
 	require.NoError(t, err)
-	tickUpperWord, err := abi.Pack(abi.Types{abi.Int24}, big.NewInt(100))
+	tickUpperWord, err := abi.Pack(abi.NewTypes(abi.Int24), big.NewInt(100))
 	require.NoError(t, err)
 	logs := []tx.Log{{
 		Address: testPool,
@@ -162,12 +162,12 @@ func TestExtractCollectSampleLog(t *testing.T) {
 	topic0, ok := collectEvent.Topic0()
 	require.True(t, ok)
 
-	tickLowerWord, err := abi.Pack(abi.Types{abi.Int24}, big.NewInt(-200))
+	tickLowerWord, err := abi.Pack(abi.NewTypes(abi.Int24), big.NewInt(-200))
 	require.NoError(t, err)
-	tickUpperWord, err := abi.Pack(abi.Types{abi.Int24}, big.NewInt(200))
+	tickUpperWord, err := abi.Pack(abi.NewTypes(abi.Int24), big.NewInt(200))
 	require.NoError(t, err)
 
-	data, err := abi.Pack(abi.Types{abi.Address, abi.Uint128, abi.Uint128}, testTokenB, big.NewInt(10), big.NewInt(20))
+	data, err := abi.Pack(abi.NewTypes(abi.Address, abi.Uint128, abi.Uint128), testTokenB, big.NewInt(10), big.NewInt(20))
 	require.NoError(t, err)
 
 	log := tx.Log{
@@ -223,12 +223,12 @@ func TestExtractBurnSampleLog(t *testing.T) {
 	topic0, ok := poolBurnEvent.Topic0()
 	require.True(t, ok)
 
-	tickLowerWord, err := abi.Pack(abi.Types{abi.Int24}, big.NewInt(-300))
+	tickLowerWord, err := abi.Pack(abi.NewTypes(abi.Int24), big.NewInt(-300))
 	require.NoError(t, err)
-	tickUpperWord, err := abi.Pack(abi.Types{abi.Int24}, big.NewInt(300))
+	tickUpperWord, err := abi.Pack(abi.NewTypes(abi.Int24), big.NewInt(300))
 	require.NoError(t, err)
 
-	data, err := abi.Pack(abi.Types{abi.Uint128, abi.Uint256, abi.Uint256}, big.NewInt(5), big.NewInt(6), big.NewInt(7))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint128, abi.Uint256, abi.Uint256), big.NewInt(5), big.NewInt(6), big.NewInt(7))
 	require.NoError(t, err)
 
 	log := tx.Log{
@@ -270,9 +270,9 @@ func TestExtractBurnUnrelatedEventSkipped(t *testing.T) {
 func TestExtractBurnRejectsMalformedData(t *testing.T) {
 	topic0, ok := poolBurnEvent.Topic0()
 	require.True(t, ok)
-	tickLowerWord, err := abi.Pack(abi.Types{abi.Int24}, big.NewInt(-300))
+	tickLowerWord, err := abi.Pack(abi.NewTypes(abi.Int24), big.NewInt(-300))
 	require.NoError(t, err)
-	tickUpperWord, err := abi.Pack(abi.Types{abi.Int24}, big.NewInt(300))
+	tickUpperWord, err := abi.Pack(abi.NewTypes(abi.Int24), big.NewInt(300))
 	require.NoError(t, err)
 	logs := []tx.Log{{
 		Address: testPool,
@@ -292,7 +292,7 @@ func TestExtractSwapSampleLog(t *testing.T) {
 	topic0, ok := swapEvent.Topic0()
 	require.True(t, ok)
 
-	data, err := abi.Pack(abi.Types{abi.Int256, abi.Int256, abi.Uint160, abi.Uint128, abi.Int24},
+	data, err := abi.Pack(abi.NewTypes(abi.Int256, abi.Int256, abi.Uint160, abi.Uint128, abi.Int24),
 		big.NewInt(1000), big.NewInt(-999), big.NewInt(12345), big.NewInt(500), big.NewInt(-10))
 	require.NoError(t, err)
 
@@ -349,7 +349,7 @@ func TestExtractSwapNegativeAmountsRoundTrip(t *testing.T) {
 	topic0, ok := swapEvent.Topic0()
 	require.True(t, ok)
 
-	data, err := abi.Pack(abi.Types{abi.Int256, abi.Int256, abi.Uint160, abi.Uint128, abi.Int24},
+	data, err := abi.Pack(abi.NewTypes(abi.Int256, abi.Int256, abi.Uint160, abi.Uint128, abi.Int24),
 		big.NewInt(-1000000), big.NewInt(500), big.NewInt(1), big.NewInt(0), big.NewInt(-887272))
 	require.NoError(t, err)
 
@@ -375,7 +375,7 @@ func TestExtractFlashSampleLog(t *testing.T) {
 	topic0, ok := flashEvent.Topic0()
 	require.True(t, ok)
 
-	data, err := abi.Pack(abi.Types{abi.Uint256, abi.Uint256, abi.Uint256, abi.Uint256}, big.NewInt(1), big.NewInt(2), big.NewInt(3), big.NewInt(4))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint256, abi.Uint256, abi.Uint256, abi.Uint256), big.NewInt(1), big.NewInt(2), big.NewInt(3), big.NewInt(4))
 	require.NoError(t, err)
 
 	log := tx.Log{
@@ -433,7 +433,7 @@ func TestExtractIncreaseObservationCardinalityNextSampleLog(t *testing.T) {
 	topic0, ok := increaseObservationCardinalityNextEvent.Topic0()
 	require.True(t, ok)
 
-	data, err := abi.Pack(abi.Types{abi.Uint16, abi.Uint16}, uint16(100), uint16(200))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint16, abi.Uint16), uint16(100), uint16(200))
 	require.NoError(t, err)
 
 	log := tx.Log{
@@ -467,7 +467,7 @@ func TestExtractSetFeeProtocolSampleLog(t *testing.T) {
 	topic0, ok := setFeeProtocolEvent.Topic0()
 	require.True(t, ok)
 
-	data, err := abi.Pack(abi.Types{abi.Uint8, abi.Uint8, abi.Uint8, abi.Uint8}, uint8(0), uint8(0), uint8(4), uint8(10))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint8, abi.Uint8, abi.Uint8, abi.Uint8), uint8(0), uint8(0), uint8(4), uint8(10))
 	require.NoError(t, err)
 
 	log := tx.Log{
@@ -503,7 +503,7 @@ func TestExtractCollectProtocolSampleLog(t *testing.T) {
 	topic0, ok := collectProtocolEvent.Topic0()
 	require.True(t, ok)
 
-	data, err := abi.Pack(abi.Types{abi.Uint128, abi.Uint128}, big.NewInt(1), big.NewInt(2))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint128, abi.Uint128), big.NewInt(1), big.NewInt(2))
 	require.NoError(t, err)
 
 	log := tx.Log{

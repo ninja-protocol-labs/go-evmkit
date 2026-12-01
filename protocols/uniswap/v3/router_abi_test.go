@@ -23,7 +23,7 @@ func TestEncodeRouterFactory(t *testing.T) {
 }
 
 func TestDecodeRouterFactory(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Address}, testRouterFactoryAddr)
+	data, err := abi.Pack(abi.NewTypes(abi.Address), testRouterFactoryAddr)
 	require.NoError(t, err)
 
 	got, err := DecodeRouterFactory(data)
@@ -41,7 +41,7 @@ func TestEncodeRouterWETH9(t *testing.T) {
 }
 
 func TestDecodeRouterWETH9(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Address}, testRouterTokenIn)
+	data, err := abi.Pack(abi.NewTypes(abi.Address), testRouterTokenIn)
 	require.NoError(t, err)
 
 	got, err := DecodeRouterWETH9(data)
@@ -74,7 +74,7 @@ func TestEncodeExactInputSingle(t *testing.T) {
 }
 
 func TestDecodeExactInputSingle(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint256}, big.NewInt(42))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(42))
 	require.NoError(t, err)
 
 	got, err := DecodeExactInputSingle(data)
@@ -125,7 +125,7 @@ func TestEncodeExactInputEmptyPath(t *testing.T) {
 }
 
 func TestDecodeExactInput(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint256}, big.NewInt(99))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(99))
 	require.NoError(t, err)
 
 	got, err := DecodeExactInput(data)
@@ -157,7 +157,7 @@ func TestEncodeExactOutputSingle(t *testing.T) {
 }
 
 func TestDecodeExactOutputSingle(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint256}, big.NewInt(7))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(7))
 	require.NoError(t, err)
 
 	got, err := DecodeExactOutputSingle(data)
@@ -187,7 +187,7 @@ func TestEncodeExactOutput(t *testing.T) {
 }
 
 func TestDecodeExactOutput(t *testing.T) {
-	data, err := abi.Pack(abi.Types{abi.Uint256}, big.NewInt(13))
+	data, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(13))
 	require.NoError(t, err)
 
 	got, err := DecodeExactOutput(data)
