@@ -28,6 +28,9 @@ var (
 
 	// ErrInvalidTransaction is returned for a structurally invalid transaction.
 	ErrInvalidTransaction = errors.New("core: invalid transaction")
+
+	// ErrTipAboveFeeCap is returned when a type-2 or type-4 transaction's GasTipCap exceeds its GasFeeCap.
+	ErrTipAboveFeeCap = errors.New("core: max priority fee per gas higher than max fee per gas")
 )
 
 // authorizationMagic prefixes the EIP-7702 authorization signing payload.
@@ -69,7 +72,7 @@ type Transaction interface {
 	Gas() uint64
 	// AddressNonce returns Nonce.
 	AddressNonce() uint64
-	// MaxFee returns the maximum this transaction could cost.
+	// MaxFee returns GasLimit × the per-gas price cap (nil prices count as 0); it excludes value and any L1 data or operator fee charged outside gas.
 	MaxFee() *big.Int
 }
 
@@ -358,9 +361,9 @@ func (tx *LegacyTx) AddressNonce() uint64 {
 	return tx.Nonce
 }
 
-// MaxFee returns GasLimit * GasPrice.
+// MaxFee returns GasLimit * GasPrice, treating a nil GasPrice as 0.
 func (tx *LegacyTx) MaxFee() *big.Int {
-	return new(big.Int).Mul(new(big.Int).SetUint64(tx.GasLimit), tx.GasPrice)
+	return new(big.Int).Mul(new(big.Int).SetUint64(tx.GasLimit), rlp.BigOrZero(tx.GasPrice))
 }
 
 // DynamicFeeTx is a type 2 (EIP-1559) transaction.
@@ -391,6 +394,9 @@ func (tx *DynamicFeeTx) validate() error {
 	}
 	if err := checkUint256(tx.GasFeeCap); err != nil {
 		return fmt.Errorf("gasFeeCap: %w", err)
+	}
+	if rlp.BigOrZero(tx.GasTipCap).Cmp(rlp.BigOrZero(tx.GasFeeCap)) > 0 {
+		return fmt.Errorf("%w: tip %s, fee cap %s", ErrTipAboveFeeCap, rlp.BigOrZero(tx.GasTipCap), rlp.BigOrZero(tx.GasFeeCap))
 	}
 	if err := checkUint256(tx.Value); err != nil {
 		return fmt.Errorf("value: %w", err)
@@ -542,9 +548,9 @@ func (tx *DynamicFeeTx) AddressNonce() uint64 {
 	return tx.Nonce
 }
 
-// MaxFee returns GasLimit * GasFeeCap.
+// MaxFee returns GasLimit * GasFeeCap, treating a nil GasFeeCap as 0.
 func (tx *DynamicFeeTx) MaxFee() *big.Int {
-	return new(big.Int).Mul(new(big.Int).SetUint64(tx.GasLimit), tx.GasFeeCap)
+	return new(big.Int).Mul(new(big.Int).SetUint64(tx.GasLimit), rlp.BigOrZero(tx.GasFeeCap))
 }
 
 // SetCodeTx is a type 4 (EIP-7702) transaction. To and AuthList are required.
@@ -577,6 +583,9 @@ func (tx *SetCodeTx) validate() error {
 	if err := checkUint256(tx.GasFeeCap); err != nil {
 		return fmt.Errorf("gasFeeCap: %w", err)
 	}
+	if rlp.BigOrZero(tx.GasTipCap).Cmp(rlp.BigOrZero(tx.GasFeeCap)) > 0 {
+		return fmt.Errorf("%w: tip %s, fee cap %s", ErrTipAboveFeeCap, rlp.BigOrZero(tx.GasTipCap), rlp.BigOrZero(tx.GasFeeCap))
+	}
 	if err := checkUint256(tx.Value); err != nil {
 		return fmt.Errorf("value: %w", err)
 	}
@@ -586,17 +595,8 @@ func (tx *SetCodeTx) validate() error {
 	if len(tx.AuthList) == 0 {
 		return fmt.Errorf("%w: set code transaction requires an authorization", ErrInvalidTransaction)
 	}
-	for i := range tx.AuthList {
-		auth := &tx.AuthList[i]
-		if err := auth.validate(); err != nil {
-			return fmt.Errorf("authorization %d: %w", i, err)
-		}
-		if auth.Signature.IsZero() {
-			return fmt.Errorf("authorization %d: %w", i, ErrUnsigned)
-		}
-		if _, err := rlp.RecoveryID(auth.Signature); err != nil {
-			return fmt.Errorf("authorization %d: %w", i, err)
-		}
+	if err := validateSignedAuthorizations(tx.AuthList); err != nil {
+		return err
 	}
 	return nil
 }
@@ -766,20 +766,15 @@ func (tx *SetCodeTx) AddressNonce() uint64 {
 	return tx.Nonce
 }
 
-// MaxFee returns GasLimit * GasFeeCap.
+// MaxFee returns GasLimit * GasFeeCap, treating a nil GasFeeCap as 0.
 func (tx *SetCodeTx) MaxFee() *big.Int {
-	return new(big.Int).Mul(new(big.Int).SetUint64(tx.GasLimit), tx.GasFeeCap)
+	return new(big.Int).Mul(new(big.Int).SetUint64(tx.GasLimit), rlp.BigOrZero(tx.GasFeeCap))
 }
 
-// EncodeAuthorizationList returns the RLP of list exactly as it appears inside a signed type-4 tx; every authorization must be signed.
+// EncodeAuthorizationList returns the RLP of list exactly as it appears inside a signed type-4 tx; it applies the same checks a type-4 tx does.
 func EncodeAuthorizationList(list []Authorization) ([]byte, error) {
-	for i, auth := range list {
-		if auth.Address == nil {
-			return nil, fmt.Errorf("core: encode authorization list: authorization %d: address is required", i)
-		}
-		if auth.Signature.IsZero() {
-			return nil, fmt.Errorf("core: encode authorization list: authorization %d: %w", i, ErrUnsigned)
-		}
+	if err := validateSignedAuthorizations(list); err != nil {
+		return nil, fmt.Errorf("core: encode authorization list: %w", err)
 	}
 	b, err := rlp.Encode(authorizationListToRLP(list))
 	if err != nil {
@@ -802,6 +797,24 @@ func checkUint256(n *big.Int) error {
 	return nil
 }
 
+// validateSignedAuthorizations checks what a signed type-4 tx needs of each authorization: chain id range, address, signature and a 0/1 parity.
+func validateSignedAuthorizations(list []Authorization) error {
+	for i := range list {
+		auth := &list[i]
+		if err := auth.validate(); err != nil {
+			return fmt.Errorf("authorization %d: %w", i, err)
+		}
+		if auth.Signature.IsZero() {
+			return fmt.Errorf("authorization %d: %w", i, ErrUnsigned)
+		}
+		if _, err := rlp.RecoveryID(auth.Signature); err != nil {
+			return fmt.Errorf("authorization %d: %w", i, err)
+		}
+	}
+	return nil
+}
+
+// authorizationListToRLP converts list after validateSignedAuthorizations has accepted it.
 func authorizationListToRLP(list []Authorization) []rlp.AuthorizationRLP {
 	authList := make([]rlp.AuthorizationRLP, len(list))
 	for i, auth := range list {

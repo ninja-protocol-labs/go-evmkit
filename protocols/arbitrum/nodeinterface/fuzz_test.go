@@ -325,3 +325,53 @@ func FuzzSetCodeBuilderGas(f *testing.F) {
 		require.GreaterOrEqual(t, sum, estimate)
 	})
 }
+
+// go test -run '^$' -fuzz '^FuzzAuthorizationPosterGasPriceConsistency$' -fuzztime=10s ./protocols/arbitrum/nodeinterface
+func FuzzAuthorizationPosterGasPriceConsistency(f *testing.F) {
+	f.Add(uint64(10), uint64(20), uint64(10), uint64(20), uint64(10), uint64(20), uint64(1_000), uint64(2_000))
+	f.Add(uint64(10), uint64(20), uint64(11), uint64(20), uint64(10), uint64(20), uint64(1_000), uint64(2_000))
+	f.Add(uint64(10), uint64(20), uint64(11), uint64(20), uint64(12), uint64(20), uint64(1_000), uint64(2_000))
+	f.Add(uint64(0), uint64(0), uint64(0), uint64(1), uint64(0), uint64(0), uint64(5), uint64(1))
+	f.Fuzz(func(t *testing.T, baseFee, l1Price, firstAuthFee, firstAuthL1, secondAuthFee, secondAuthL1, baseGas, authGas uint64) {
+		to := types.MustNewAddressFromHex("0x000000000000000000000000000000000000dEaD")
+		key, err := types.NewPrivateKeyFromBig(big.NewInt(0xa11ce))
+		require.NoError(t, err)
+		auth := core.Authorization{ChainID: big.NewInt(1), Address: to}
+		require.NoError(t, auth.Sign(key))
+
+		firstSame := baseFee == firstAuthFee && l1Price == firstAuthL1
+		secondSame := baseFee == secondAuthFee && l1Price == secondAuthL1
+		wantCalls := 1
+		if !firstSame {
+			wantCalls = 2
+		}
+
+		calls := 0
+		c := mocks.NewClient(t)
+		c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
+			calls++
+			authFee, authL1 := firstAuthFee, firstAuthL1
+			if calls == 2 {
+				authFee, authL1 = secondAuthFee, secondAuthL1
+			}
+			baseWord, err := abi.Pack(gasEstimateL1ComponentFn.Outputs, baseGas, new(big.Int).SetUint64(baseFee), new(big.Int).SetUint64(l1Price))
+			require.NoError(t, err)
+			authWord, err := abi.Pack(gasEstimateL1ComponentFn.Outputs, authGas, new(big.Int).SetUint64(authFee), new(big.Int).SetUint64(authL1))
+			require.NoError(t, err)
+			require.NoError(t, jsonv2.Unmarshal([]byte(`"`+encoding.Hex.EncodePrefixed(baseWord)+`"`), elems.GetResult(0)))
+			return jsonv2.Unmarshal([]byte(`"`+encoding.Hex.EncodePrefixed(authWord)+`"`), elems.GetResult(1))
+		}).Times(wantCalls)
+
+		got, err := New(c).AuthorizationPosterGas(t.Context(), nil, NewAuthorizationPosterGasRequest(DefaultNodeInterfaceAddress, to, nil, []core.Authorization{auth}))
+		require.Equal(t, wantCalls, calls)
+		if !firstSame && !secondSame {
+			require.ErrorIs(t, err, ErrPriceMoved)
+			require.Zero(t, got)
+			return
+		}
+		want, wantErr := PosterGasDifference(baseGas, authGas)
+		require.NoError(t, wantErr)
+		require.NoError(t, err)
+		require.Equal(t, want, got)
+	})
+}

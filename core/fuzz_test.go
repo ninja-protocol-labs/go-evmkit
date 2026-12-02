@@ -228,6 +228,12 @@ func FuzzDynamicFeeSignRoundTrip(f *testing.F) {
 			tx.AccessList = append(tx.AccessList, entry)
 		}
 
+		if tx.GasTipCap.Cmp(tx.GasFeeCap) > 0 {
+			require.ErrorIs(t, tx.Sign(key), ErrTipAboveFeeCap)
+			_, err := tx.SigningHash()
+			require.ErrorIs(t, err, ErrTipAboveFeeCap)
+			return
+		}
 		require.NoError(t, tx.Sign(key))
 		raw, err := tx.EncodeRLP()
 		require.NoError(t, err)
@@ -326,6 +332,12 @@ func FuzzSetCodeSignRoundTrip(f *testing.F) {
 		if len(tx.AuthList) == 0 {
 			t.Skip()
 		}
+		if tx.GasTipCap.Cmp(tx.GasFeeCap) > 0 {
+			require.ErrorIs(t, tx.Sign(key), ErrTipAboveFeeCap)
+			_, err := tx.SigningHash()
+			require.ErrorIs(t, err, ErrTipAboveFeeCap)
+			return
+		}
 
 		require.NoError(t, tx.Sign(key))
 		raw, err := tx.EncodeRLP()
@@ -415,5 +427,38 @@ func FuzzEncodeAuthorizationListInSignedTx(f *testing.F) {
 		reencoded, err := EncodeAuthorizationList(decoded.(*SetCodeTx).AuthList)
 		require.NoError(t, err)
 		require.Equal(t, encoded, reencoded)
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzMaxFeeMatchesBigMath$' -fuzztime=10s ./core
+func FuzzMaxFeeMatchesBigMath(f *testing.F) {
+	f.Add(uint64(21_000), []byte{0x3b, 0x9a, 0xca, 0x00}, false)
+	f.Add(^uint64(0), make([]byte, 32), false)
+	f.Add(uint64(0), []byte{0xff}, false)
+	f.Add(uint64(50_000), []byte{}, true)
+	f.Fuzz(func(t *testing.T, gasLimit uint64, priceBytes []byte, nilPrice bool) {
+		if len(priceBytes) > 32 {
+			t.Skip()
+		}
+		var price *big.Int
+		if !nilPrice {
+			price = new(big.Int).SetBytes(priceBytes)
+		}
+		want := new(big.Int)
+		if price != nil {
+			want.Mul(new(big.Int).SetUint64(gasLimit), price)
+		}
+		for _, txn := range []Transaction{
+			&LegacyTx{GasLimit: gasLimit, GasPrice: price},
+			&DynamicFeeTx{GasLimit: gasLimit, GasFeeCap: price},
+			&SetCodeTx{GasLimit: gasLimit, GasFeeCap: price},
+		} {
+			got := txn.MaxFee()
+			require.Zero(t, want.Cmp(got), "%T: got %s want %s", txn, got, want)
+			if price != nil {
+				got.Add(got, big.NewInt(1))
+				require.Zero(t, want.Cmp(txn.MaxFee()), "%T: MaxFee must return a fresh value", txn)
+			}
+		}
 	})
 }

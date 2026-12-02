@@ -3,6 +3,7 @@ package nodeinterface
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math/big"
 
@@ -12,6 +13,9 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
+
+// ErrPriceMoved AuthorizationPosterGas's two answers saw different L2 base fees or L1 prices twice in a row, so their difference is not the authorizations' share.
+var ErrPriceMoved = errors.New("nodeinterface: prices changed between the poster gas calls")
 
 // INodeInterface mirrors solidity/NodeInterface.sol, plus AuthorizationPosterGas for type-4 gas limits.
 type INodeInterface interface {
@@ -149,7 +153,7 @@ func GasEstimateL1ComponentElement(id string, opts *bind.CallOptions, req *GasEs
 }
 
 // AuthorizationPosterGas returns the L1 poster gas Nitro's eth_estimateGas misses for req's authorization list: it prices the
-// list's RLP appended to Data against Data alone in one batch at opts' block, then applies PosterGasDifference.
+// list's RLP appended to Data against Data alone in one batch, retries once if the two answers saw different prices, then applies PosterGasDifference.
 func (n *NodeInterface) AuthorizationPosterGas(ctx context.Context, opts *bind.CallOptions, req *AuthorizationPosterGasRequest) (uint64, error) {
 	if err := req.Validate(); err != nil {
 		return 0, fmt.Errorf("nodeinterface: authorizationPosterGas: %w", err)
@@ -173,8 +177,17 @@ func (n *NodeInterface) AuthorizationPosterGas(ctx context.Context, opts *bind.C
 	elems.With(baseElem)
 	elems.With(authElem)
 
-	if err := n.c.Batch(ctx, elems); err != nil {
-		return 0, fmt.Errorf("nodeinterface: authorizationPosterGas: %w", err)
+	for attempt := 0; ; attempt++ {
+		if err := n.c.Batch(ctx, elems); err != nil {
+			return 0, fmt.Errorf("nodeinterface: authorizationPosterGas: %w", err)
+		}
+		if base.BaseFee != nil && withAuth.BaseFee != nil && base.L1BaseFeeEstimate != nil && withAuth.L1BaseFeeEstimate != nil &&
+			base.BaseFee.Cmp(withAuth.BaseFee) == 0 && base.L1BaseFeeEstimate.Cmp(withAuth.L1BaseFeeEstimate) == 0 {
+			break
+		}
+		if attempt == 1 {
+			return 0, fmt.Errorf("%w: base fee %s vs %s, L1 base fee estimate %s vs %s", ErrPriceMoved, base.BaseFee, withAuth.BaseFee, base.L1BaseFeeEstimate, withAuth.L1BaseFeeEstimate)
+		}
 	}
 
 	extra, err := PosterGasDifference(base.GasEstimateForL1, withAuth.GasEstimateForL1)

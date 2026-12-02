@@ -252,6 +252,87 @@ func TestAuthorizationPosterGasSurfacesBatchError(t *testing.T) {
 	require.Zero(t, got)
 }
 
+func TestAuthorizationPosterGasRetriesOnceWhenPricesDiffer(t *testing.T) {
+	to := types.MustNewAddressFromHex("0x000000000000000000000000000000000000dEaD")
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xa11ce))
+	require.NoError(t, err)
+	auth := core.Authorization{ChainID: big.NewInt(1), Address: to, Nonce: 0}
+	require.NoError(t, auth.Sign(key))
+
+	for _, tc := range []struct {
+		name                       string
+		firstBaseFee, firstL1Price int64
+		secondBaseFee, secondL1    int64
+		wantCalls                  int
+		want                       uint64
+		wantErr                    string
+	}{
+		{"same prices", 10, 20, 10, 20, 1, 1_143, ""},
+		{"base fee moved then settled", 11, 20, 10, 20, 2, 1_143, ""},
+		{"L1 price moved then settled", 10, 21, 10, 20, 2, 1_143, ""},
+		{"base fee keeps moving", 11, 20, 12, 20, 2, 0, "nodeinterface: prices changed between the poster gas calls: base fee 10 vs 12, L1 base fee estimate 20 vs 20"},
+		{"L1 price keeps moving", 10, 21, 10, 22, 2, 0, "nodeinterface: prices changed between the poster gas calls: base fee 10 vs 10, L1 base fee estimate 20 vs 22"},
+	} {
+		calls := 0
+		c := mocks.NewClient(t)
+		c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
+			calls++
+			withAuthBaseFee, withAuthL1 := tc.firstBaseFee, tc.firstL1Price
+			if calls == 2 {
+				withAuthBaseFee, withAuthL1 = tc.secondBaseFee, tc.secondL1
+			}
+			baseWord, err := abi.Pack(gasEstimateL1ComponentFn.Outputs, uint64(1_000), big.NewInt(10), big.NewInt(20))
+			require.NoError(t, err)
+			authWord, err := abi.Pack(gasEstimateL1ComponentFn.Outputs, uint64(2_000), big.NewInt(withAuthBaseFee), big.NewInt(withAuthL1))
+			require.NoError(t, err)
+			require.NoError(t, json.Unmarshal([]byte(`"`+encoding.Hex.EncodePrefixed(baseWord)+`"`), elems.GetResult(0)))
+			return json.Unmarshal([]byte(`"`+encoding.Hex.EncodePrefixed(authWord)+`"`), elems.GetResult(1))
+		}).Times(tc.wantCalls)
+
+		got, err := New(c).AuthorizationPosterGas(t.Context(), nil, NewAuthorizationPosterGasRequest(DefaultNodeInterfaceAddress, to, nil, []core.Authorization{auth}))
+		require.Equal(t, tc.wantCalls, calls, tc.name)
+		if tc.wantErr != "" {
+			require.ErrorIs(t, err, ErrPriceMoved, tc.name)
+			require.EqualError(t, err, tc.wantErr, tc.name)
+			require.Zero(t, got, tc.name)
+			continue
+		}
+		require.NoError(t, err, tc.name)
+		require.Equal(t, tc.want, got, tc.name)
+	}
+}
+
+func TestAuthorizationPosterGasRejectsBadAuthorizationsWithoutRPC(t *testing.T) {
+	to := types.MustNewAddressFromHex("0x000000000000000000000000000000000000dEaD")
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xa11ce))
+	require.NoError(t, err)
+	auth := core.Authorization{ChainID: big.NewInt(1), Address: to, Nonce: 0}
+	require.NoError(t, auth.Sign(key))
+	parity2Bytes := auth.Signature.Bytes()
+	parity2Bytes[64] = 3
+	parity2, err := types.NewSignatureFromBytes(parity2Bytes)
+	require.NoError(t, err)
+	badParity := auth
+	badParity.Signature = parity2
+
+	for _, tc := range []struct {
+		name    string
+		auths   []core.Authorization
+		wantErr string
+	}{
+		{"parity 3", []core.Authorization{auth, badParity}, "nodeinterface: authorizationPosterGas: core: encode authorization list: authorization 1: rlp: unsupported recovery id 3"},
+		{"chain id overflow", []core.Authorization{{ChainID: new(big.Int).Lsh(big.NewInt(1), 256), Address: to, Signature: auth.Signature}}, "nodeinterface: authorizationPosterGas: core: encode authorization list: authorization 0: chainId: "},
+	} {
+		c := mocks.NewClient(t)
+		got, err := New(c).AuthorizationPosterGas(t.Context(), nil, NewAuthorizationPosterGasRequest(DefaultNodeInterfaceAddress, to, nil, tc.auths))
+		require.ErrorContains(t, err, tc.wantErr, tc.name)
+		require.Zero(t, got, tc.name)
+
+		_, err = NewSetCodeTxConfig(DefaultNodeInterfaceAddress, to, to, nil, nil, tc.auths).Pack(t.Context(), c)
+		require.ErrorContains(t, err, "nodeinterface: pack set code tx: ", tc.name)
+	}
+}
+
 func TestCallsPropagateContext(t *testing.T) {
 	type marker struct{}
 	ctx := context.WithValue(t.Context(), marker{}, "nodeinterface")
