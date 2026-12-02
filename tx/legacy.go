@@ -28,6 +28,7 @@ import (
 	"context"
 	"fmt"
 	"math/big"
+	"math/bits"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
@@ -295,9 +296,17 @@ func (c *LegacyTxConfig) Pack(ctx context.Context, client rpc.Client) (core.Tran
 		}
 		v := n
 		if pct := c.gasLimitBufferPct; pct != 0 && pct != 100 {
-			v = n * pct / 100
-			if n <= MaxTxGas && v > MaxTxGas {
+			hi, lo := bits.Mul64(n, pct)
+			switch {
+			case hi >= 100 && n <= MaxTxGas:
 				v = MaxTxGas
+			case hi >= 100:
+				return nil, fmt.Errorf("tx: gasLimit: estimate %d buffered by %d%% overflows uint64", n, pct)
+			default:
+				v, _ = bits.Div64(hi, lo, 100)
+				if n <= MaxTxGas && v > MaxTxGas {
+					v = MaxTxGas
+				}
 			}
 		}
 		gasLimit = &v

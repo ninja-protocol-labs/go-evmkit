@@ -14,6 +14,7 @@ import (
 )
 
 // SetCodeBuilder is tx.SetCodeBuilder for Nitro chains: Pack adds the authorization list's poster gas that Nitro's eth_estimateGas misses.
+// Set Limit, StateOverride and ExtraGas through its own methods; setting them on the embedded tx.SetCodeBuilder bypasses the poster gas logic.
 type SetCodeBuilder struct {
 	*tx.SetCodeBuilder
 

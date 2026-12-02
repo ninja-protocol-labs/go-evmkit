@@ -1215,7 +1215,7 @@ func TestDynamicFeeTxSigningHashDependsOnEveryField(t *testing.T) {
 	mutations := map[string]func(tx *DynamicFeeTx){
 		"chainID":   func(tx *DynamicFeeTx) { tx.ChainID = big.NewInt(2) },
 		"nonce":     func(tx *DynamicFeeTx) { tx.Nonce++ },
-		"gasTipCap": func(tx *DynamicFeeTx) { tx.GasTipCap = big.NewInt(99) },
+		"gasTipCap": func(tx *DynamicFeeTx) { tx.GasTipCap = big.NewInt(5) },
 		"gasFeeCap": func(tx *DynamicFeeTx) { tx.GasFeeCap = big.NewInt(99) },
 		"gasLimit":  func(tx *DynamicFeeTx) { tx.GasLimit++ },
 		"to":        func(tx *DynamicFeeTx) { tx.To = otherTo },
@@ -1319,8 +1319,8 @@ func TestDynamicFeeTxIntegerFieldBounds(t *testing.T) {
 
 	fields := map[string]func(tx *DynamicFeeTx, n *big.Int){
 		"chainId":   func(tx *DynamicFeeTx, n *big.Int) { tx.ChainID = n },
-		"gasTipCap": func(tx *DynamicFeeTx, n *big.Int) { tx.GasTipCap = n },
-		"gasFeeCap": func(tx *DynamicFeeTx, n *big.Int) { tx.GasFeeCap = n },
+		"gasTipCap": func(tx *DynamicFeeTx, n *big.Int) { tx.GasTipCap, tx.GasFeeCap = n, maxU256 },
+		"gasFeeCap": func(tx *DynamicFeeTx, n *big.Int) { tx.GasFeeCap, tx.GasTipCap = n, big.NewInt(0) },
 		"value":     func(tx *DynamicFeeTx, n *big.Int) { tx.Value = n },
 	}
 	cases := []struct {
@@ -2377,7 +2377,7 @@ func TestSetCodeTxSigningHashDependsOnEveryField(t *testing.T) {
 	mutations := map[string]func(tx *SetCodeTx){
 		"chainID":   func(tx *SetCodeTx) { tx.ChainID = big.NewInt(2) },
 		"nonce":     func(tx *SetCodeTx) { tx.Nonce++ },
-		"gasTipCap": func(tx *SetCodeTx) { tx.GasTipCap = big.NewInt(99) },
+		"gasTipCap": func(tx *SetCodeTx) { tx.GasTipCap = big.NewInt(5) },
 		"gasFeeCap": func(tx *SetCodeTx) { tx.GasFeeCap = big.NewInt(99) },
 		"gasLimit":  func(tx *SetCodeTx) { tx.GasLimit++ },
 		"to":        func(tx *SetCodeTx) { tx.To = otherAddress },
@@ -2555,8 +2555,8 @@ func TestSetCodeTxIntegerFieldBounds(t *testing.T) {
 
 	fields := map[string]func(tx *SetCodeTx, n *big.Int){
 		"chainId":   func(tx *SetCodeTx, n *big.Int) { tx.ChainID = n },
-		"gasTipCap": func(tx *SetCodeTx, n *big.Int) { tx.GasTipCap = n },
-		"gasFeeCap": func(tx *SetCodeTx, n *big.Int) { tx.GasFeeCap = n },
+		"gasTipCap": func(tx *SetCodeTx, n *big.Int) { tx.GasTipCap, tx.GasFeeCap = n, maxU256 },
+		"gasFeeCap": func(tx *SetCodeTx, n *big.Int) { tx.GasFeeCap, tx.GasTipCap = n, big.NewInt(0) },
 		"value":     func(tx *SetCodeTx, n *big.Int) { tx.Value = n },
 	}
 	cases := []struct {
@@ -3347,5 +3347,83 @@ func TestEncodeAuthorizationListRejectsUnusableAuthorizations(t *testing.T) {
 	require.EqualError(t, err, "core: encode authorization list: authorization 1: "+ErrUnsigned.Error())
 
 	_, err = EncodeAuthorizationList([]Authorization{{ChainID: big.NewInt(1), Signature: signed.Signature}})
-	require.EqualError(t, err, "core: encode authorization list: authorization 0: address is required")
+	require.ErrorIs(t, err, ErrInvalidTransaction)
+	require.EqualError(t, err, "core: encode authorization list: authorization 0: core: invalid transaction: authorization has no address")
+
+	_, err = EncodeAuthorizationList([]Authorization{{ChainID: new(big.Int).Lsh(big.NewInt(1), 256), Address: signed.Address, Signature: signed.Signature}})
+	require.ErrorIs(t, err, ErrInvalidInteger)
+
+	parity2Bytes := signed.Signature.Bytes()
+	parity2Bytes[64] = 2
+	parity2, err := types.NewSignatureFromBytes(parity2Bytes)
+	require.NoError(t, err)
+	badParity := signed
+	badParity.Signature = parity2
+	_, err = EncodeAuthorizationList([]Authorization{signed, badParity})
+	require.EqualError(t, err, "core: encode authorization list: authorization 1: rlp: unsupported recovery id 2")
+
+	txn := &SetCodeTx{ChainID: big.NewInt(1), GasTipCap: big.NewInt(1), GasFeeCap: big.NewInt(1), GasLimit: 100_000, To: signed.Address, AuthList: []Authorization{signed, badParity}}
+	_, err = txn.SigningHash()
+	require.EqualError(t, err, "authorization 1: rlp: unsupported recovery id 2")
+}
+
+func TestTipAboveFeeCapIsRejectedBeforeSigning(t *testing.T) {
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xa11ce))
+	require.NoError(t, err)
+	to := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+	auth := Authorization{ChainID: big.NewInt(1), Address: to, Nonce: 3}
+	require.NoError(t, auth.Sign(key))
+
+	cases := []struct {
+		name     string
+		tip, fee *big.Int
+		wantErr  bool
+	}{
+		{"tip below cap", big.NewInt(1), big.NewInt(2), false},
+		{"tip equals cap", big.NewInt(7), big.NewInt(7), false},
+		{"both zero", big.NewInt(0), big.NewInt(0), false},
+		{"both nil", nil, nil, false},
+		{"nil tip", nil, big.NewInt(5), false},
+		{"tip one above cap", big.NewInt(8), big.NewInt(7), true},
+		{"nil cap with tip", big.NewInt(1), nil, true},
+		{"max tip zero cap", new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1)), big.NewInt(0), true},
+	}
+	for _, c := range cases {
+		dynamic := &DynamicFeeTx{ChainID: big.NewInt(1), Nonce: 1, GasTipCap: c.tip, GasFeeCap: c.fee, GasLimit: 21_000, To: to}
+		setCode := &SetCodeTx{ChainID: big.NewInt(1), Nonce: 1, GasTipCap: c.tip, GasFeeCap: c.fee, GasLimit: 100_000, To: to, AuthList: []Authorization{auth}}
+		for _, txn := range []Transaction{dynamic, setCode} {
+			err := txn.Sign(key)
+			if !c.wantErr {
+				require.NoError(t, err, c.name)
+				continue
+			}
+			require.ErrorIs(t, err, ErrTipAboveFeeCap, c.name)
+			_, err = txn.SigningHash()
+			require.ErrorIs(t, err, ErrTipAboveFeeCap, c.name)
+			_, err = txn.EncodeRLP()
+			require.Error(t, err, c.name)
+		}
+	}
+	require.EqualError(t, (&DynamicFeeTx{GasTipCap: big.NewInt(8), GasFeeCap: big.NewInt(7)}).Sign(key), "core: max priority fee per gas higher than max fee per gas: tip 8, fee cap 7")
+}
+
+func TestMaxFeeTreatsNilPriceAsZero(t *testing.T) {
+	cases := []struct {
+		name string
+		txn  Transaction
+		want *big.Int
+	}{
+		{"legacy nil", &LegacyTx{GasLimit: 21_000}, big.NewInt(0)},
+		{"legacy set", &LegacyTx{GasLimit: 21_000, GasPrice: big.NewInt(3)}, big.NewInt(63_000)},
+		{"dynamic nil", &DynamicFeeTx{GasLimit: 21_000, GasTipCap: big.NewInt(1)}, big.NewInt(0)},
+		{"dynamic set", &DynamicFeeTx{GasLimit: 21_000, GasFeeCap: big.NewInt(5)}, big.NewInt(105_000)},
+		{"set code nil", &SetCodeTx{GasLimit: 50_000}, big.NewInt(0)},
+		{"set code set", &SetCodeTx{GasLimit: 50_000, GasFeeCap: big.NewInt(2)}, big.NewInt(100_000)},
+		{"max limit max price", &DynamicFeeTx{GasLimit: ^uint64(0), GasFeeCap: new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1))}, new(big.Int).Mul(new(big.Int).SetUint64(^uint64(0)), new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1)))},
+	}
+	for _, c := range cases {
+		var got *big.Int
+		require.NotPanics(t, func() { got = c.txn.MaxFee() }, c.name)
+		require.Zero(t, c.want.Cmp(got), "%s: %s", c.name, got)
+	}
 }

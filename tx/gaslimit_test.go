@@ -67,17 +67,25 @@ func TestPackCapsBufferedGasLimit(t *testing.T) {
 			buffer   uint64
 			limit    uint64
 			want     uint64
+			wantErr  string
 		}{
-			{"no buffer", "0x5208", 0, 0, 21_000},
-			{"100 percent", "0x5208", 100, 0, 21_000},
-			{"buffered under the cap", "0x186a0", 130, 0, 130_000},
-			{"buffered exactly to the cap", "0x800000", 200, 0, MaxTxGas},
-			{"16M x 1.3 is capped", "0xf42400", 130, 0, MaxTxGas},
-			{"estimate at the cap stays", "0x1000000", 130, 0, MaxTxGas},
-			{"20M x 1.3 is left to the node", "0x1312d00", 130, 0, 26_000_000},
-			{"estimate above the cap without buffer", "0x1312d00", 0, 0, 20_000_000},
-			{"shrinking buffer", "0x1312d00", 50, 0, 10_000_000},
-			{"explicit limit above the cap is kept", "0x5208", 130, 30_000_000, 30_000_000},
+			{"no buffer", "0x5208", 0, 0, 21_000, ""},
+			{"100 percent", "0x5208", 100, 0, 21_000, ""},
+			{"buffered under the cap", "0x186a0", 130, 0, 130_000, ""},
+			{"buffered exactly to the cap", "0x800000", 200, 0, MaxTxGas, ""},
+			{"16M x 1.3 is capped", "0xf42400", 130, 0, MaxTxGas, ""},
+			{"estimate at the cap stays", "0x1000000", 130, 0, MaxTxGas, ""},
+			{"20M x 1.3 is left to the node", "0x1312d00", 130, 0, 26_000_000, ""},
+			{"estimate above the cap without buffer", "0x1312d00", 0, 0, 20_000_000, ""},
+			{"shrinking buffer", "0x1312d00", 50, 0, 10_000_000, ""},
+			{"explicit limit above the cap is kept", "0x5208", 130, 30_000_000, 30_000_000, ""},
+			{"huge buffer on a small estimate is capped", "0x5208", ^uint64(0), 0, MaxTxGas, ""},
+			{"buffer whose product passes 2^64 on a capped estimate", "0x1000000", uint64(1) << 60, 0, MaxTxGas, ""},
+			{"max estimate halved without overflow", "0xffffffffffffffff", 50, 0, 9_223_372_036_854_775_807, ""},
+			{"max estimate at 101 percent overflows", "0xffffffffffffffff", 101, 0, 0, "tx: gasLimit: estimate 18446744073709551615 buffered by 101% overflows uint64"},
+			{"above-cap estimate whose buffer overflows", "0x100000000000000", ^uint64(0), 0, 0, "tx: gasLimit: estimate 72057594037927936 buffered by 18446744073709551615% overflows uint64"},
+			{"largest estimate that fits at 200 percent", "0x7fffffffffffffff", 200, 0, 18_446_744_073_709_551_614, ""},
+			{"explicit limit ignores an overflowing buffer", "0xffffffffffffffff", 130, 21_000, 21_000, ""},
 		} {
 			var b Builder
 			switch kind {
@@ -95,6 +103,10 @@ func TestPackCapsBufferedGasLimit(t *testing.T) {
 
 			estimate = tc.estimate
 			packed, err := b.Build(from, to, big.NewInt(0), []byte{0x01}).Pack(t.Context(), cli)
+			if tc.wantErr != "" {
+				require.EqualError(t, err, tc.wantErr, "kind %d %s", kind, tc.name)
+				continue
+			}
 			require.NoError(t, err, "kind %d %s", kind, tc.name)
 			require.Equal(t, tc.want, packed.Gas(), "kind %d %s", kind, tc.name)
 		}
