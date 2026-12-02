@@ -2,10 +2,12 @@ package eip712
 
 import (
 	"math/big"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
@@ -384,12 +386,185 @@ func TestEIP712EncodeDataNestedArray(t *testing.T) {
 	require.Len(t, got, 64)
 }
 
-func TestEIP712EncodeDataArrayOfUint8IsAmbiguousWithBytes(t *testing.T) {
+func TestEIP712EncodeDataNestedUint8ArrayFollowsSchema(t *testing.T) {
 	ts := NewTypes("Matrix", NewField("rows", abi.Slice(abi.Slice(abi.Uint8)).String()))
-	_, err := ts.EncodeData("Matrix", Message{
+	got, err := ts.EncodeData("Matrix", Message{
 		"rows": [][]uint8{{1, 2}, {3, 4, 5}},
 	})
-	require.Error(t, err)
+	require.NoError(t, err)
+
+	words := make([][]byte, 6)
+	for i := range words {
+		words[i] = make([]byte, 32)
+		words[i][31] = byte(i)
+	}
+	row0 := core.Keccak256(slices.Concat(words[1], words[2]))
+	row1 := core.Keccak256(slices.Concat(words[3], words[4], words[5]))
+	rows := core.Keccak256(slices.Concat(row0.Bytes(), row1.Bytes()))
+	want := slices.Concat(core.Keccak256([]byte("Matrix(uint8[][] rows)")).Bytes(), rows.Bytes())
+	require.Equal(t, want, got)
+}
+
+func TestEIP712BytesArrayIsNotUint8Array(t *testing.T) {
+	ts := NewTypes("Both",
+		NewField("blobs", "bytes[]"),
+		NewField("nums", "uint8[]"),
+	)
+	got, err := ts.EncodeData("Both", Message{
+		"blobs": [][]byte{{0x01, 0x02}, {}},
+		"nums":  []byte{0x01, 0x02},
+	})
+	require.NoError(t, err)
+
+	one := make([]byte, 32)
+	one[31] = 0x01
+	two := make([]byte, 32)
+	two[31] = 0x02
+	blobs := core.Keccak256(slices.Concat(core.Keccak256([]byte{0x01, 0x02}).Bytes(), core.Keccak256(nil).Bytes()))
+	nums := core.Keccak256(slices.Concat(one, two))
+	want := slices.Concat(core.Keccak256([]byte("Both(bytes[] blobs,uint8[] nums)")).Bytes(), blobs.Bytes(), nums.Bytes())
+	require.Equal(t, want, got)
+}
+
+func TestEIP712NestedArraysMatchAlloy(t *testing.T) {
+	ts := NewTypes("Arrays",
+		NewField("fixed", "uint256[2]"),
+		NewField("matrix", "uint8[][]"),
+		NewField("blobs", "bytes[]"),
+		NewField("ids", "bytes32[2]"),
+		NewField("pairs", "Person[2][]"),
+		NewField("flags", "bool[][2]"),
+	)
+	ts.Append("Person",
+		NewField("name", "string"),
+		NewField("wallet", "address"),
+	)
+	verifying, err := types.NewAddressFromHex("0xCcCCccccCCCCcCCCCCCcCcCccCcCCCcCcccccccC")
+	require.NoError(t, err)
+	domain := NewDomain("evmkit arrays", "1", big.NewInt(1), verifying, nil)
+	maxUint256 := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1))
+	id0 := make([]byte, 32)
+	id0[0] = 0x01
+	id1 := make([]byte, 32)
+	id1[31] = 0xff
+	message := Message{
+		"fixed":  []*big.Int{big.NewInt(1), maxUint256},
+		"matrix": [][]uint8{{1, 2}, {}, {255}},
+		"blobs":  [][]byte{{0xaa}, {}, {0xbb, 0xcc}},
+		"ids":    [][]byte{id0, id1},
+		"pairs": [][]any{
+			{
+				Message{"name": "Alice", "wallet": types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")},
+				Message{"name": "Bob", "wallet": types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")},
+			},
+			{
+				Message{"name": "", "wallet": types.ZeroAddress()},
+				Message{"name": "Carol", "wallet": types.MustNewAddressFromHex("0x3333333333333333333333333333333333333333")},
+			},
+		},
+		"flags": [][]bool{{true, false}, {}},
+	}
+
+	digest, err := Hash(domain, "Arrays", ts, message)
+	require.NoError(t, err)
+
+	sigBytes, err := encoding.Hex.Decode("0x13d8a9f12b4f9bad7a4c8b1d58aed54edda5093be1d09df8deeabc1b2c1606492ab5d8567c6fcc7c31d0f4e4df6997608802d8b087218d1d3e1486d6f94c5bd31c")
+	require.NoError(t, err)
+	sigBytes[64] -= 27
+	sig, err := types.NewSignatureFromBytes(sigBytes)
+	require.NoError(t, err)
+	pub, err := sig.ECRecover(digest)
+	require.NoError(t, err)
+	require.Equal(t, "0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf", core.PubkeyToAddress(pub).String())
+}
+
+func TestEIP712ArrayLengthMustMatchFixedSize(t *testing.T) {
+	alice := Message{"name": "Alice", "wallet": types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")}
+	cases := []struct {
+		name    string
+		typ     string
+		value   any
+		wantErr bool
+	}{
+		{"uint256[2] with 2", "uint256[2]", []*big.Int{big.NewInt(1), big.NewInt(2)}, false},
+		{"uint256[2] with 1", "uint256[2]", []*big.Int{big.NewInt(1)}, true},
+		{"uint256[2] with 3", "uint256[2]", []*big.Int{big.NewInt(1), big.NewInt(2), big.NewInt(3)}, true},
+		{"uint256[2] with 0", "uint256[2]", []*big.Int{}, true},
+		{"uint256[1] with Go array", "uint256[1]", [1]*big.Int{big.NewInt(9)}, false},
+		{"Person[2][] rows of 2", "Person[2][]", [][]any{{alice, alice}, {alice, alice}}, false},
+		{"Person[2][] empty outer", "Person[2][]", [][]any{}, false},
+		{"Person[2][] second row of 3", "Person[2][]", [][]any{{alice, alice}, {alice, alice, alice}}, true},
+		{"Person[][2] outer of 1", "Person[][2]", [][]any{{alice}}, true},
+		{"Person[][2] outer of 2 ragged", "Person[][2]", [][]any{{alice}, {}}, false},
+		{"bool[2][2][2] full", "bool[2][2][2]", [][][]bool{{{true, false}, {false, true}}, {{true, true}, {false, false}}}, false},
+		{"bool[2][2][2] innermost short", "bool[2][2][2]", [][][]bool{{{true, false}, {false, true}}, {{true, true}, {false}}}, true},
+	}
+	for _, c := range cases {
+		ts := NewTypes("Holder", NewField("v", c.typ))
+		ts.Append("Person", NewField("name", "string"), NewField("wallet", "address"))
+		_, err := ts.EncodeData("Holder", Message{"v": c.value})
+		if !c.wantErr {
+			require.NoError(t, err, c.name)
+			continue
+		}
+		require.ErrorIs(t, err, ErrArrayLength, c.name)
+	}
+}
+
+func TestEIP712ArrayDimensionsMustMatchSchema(t *testing.T) {
+	cases := []struct {
+		name  string
+		typ   string
+		value any
+	}{
+		{"uint256[] given a matrix", "uint256[]", [][]*big.Int{{big.NewInt(1)}}},
+		{"uint256[][] given a flat slice", "uint256[][]", []*big.Int{big.NewInt(1)}},
+		{"bytes[] given a flat byte slice", "bytes[]", []byte{0x01}},
+		{"string[] given a string", "string[]", "abc"},
+		{"Person[] given messages one level too deep", "Person[]", [][]any{{Message{"name": "A", "wallet": types.ZeroAddress()}}}},
+		{"uint256[2][] given rows of strings", "uint256[2][]", [][]string{{"a", "b"}}},
+	}
+	for _, c := range cases {
+		ts := NewTypes("Holder", NewField("v", c.typ))
+		ts.Append("Person", NewField("name", "string"), NewField("wallet", "address"))
+		_, err := ts.EncodeData("Holder", Message{"v": c.value})
+		require.Error(t, err, c.name)
+	}
+}
+
+func TestEIP712InvalidArrayTypesError(t *testing.T) {
+	for _, typ := range []string{"uint256[0]", "uint256[01]", "uint256[x]", "uint256[-1]", "uint256[+1]", "uint256[ 1]", "[2]", "[]", "uint256]", "uint256[1]]", "uint256[99999999999999999999]"} {
+		ts := NewTypes("Holder", NewField("v", typ))
+		var err error
+		require.NotPanics(t, func() { _, err = ts.EncodeData("Holder", Message{"v": []*big.Int{big.NewInt(1)}}) }, typ)
+		require.Error(t, err, typ)
+	}
+}
+
+func TestEIP712UndeclaredPrimaryTypeErrors(t *testing.T) {
+	ts := NewTypes("Mail", NewField("contents", "string"))
+	domain := NewDomain("evmkit", "1", big.NewInt(1), nil, nil)
+
+	_, err := ts.EncodeData("Mial", Message{"contents": "hi"})
+	require.ErrorIs(t, err, ErrUnknownType)
+	require.EqualError(t, err, `eip712: type not declared in schema: "Mial"`)
+	_, err = ts.HashStruct("Mial", Message{"contents": "hi"})
+	require.ErrorIs(t, err, ErrUnknownType)
+	_, err = Hash(domain, "", ts, Message{})
+	require.ErrorIs(t, err, ErrUnknownType)
+	_, err = ts.HashStructWithTypeHash(ts.TypeHash("Mail"), "Mial", Message{"contents": "hi"})
+	require.ErrorIs(t, err, ErrUnknownType)
+	_, err = ts.HashStructWithTypeHash(nil, "Mail", Message{"contents": "hi"})
+	require.EqualError(t, err, `eip712: nil type hash for "Mail"`)
+
+	ts.Append("Mial", NewField("contents", "string"))
+	_, err = ts.EncodeData("Mial", Message{"contents": "hi"})
+	require.NoError(t, err)
+
+	empty := NewTypes("Empty")
+	got, err := empty.EncodeData("Empty", Message{})
+	require.NoError(t, err)
+	require.Equal(t, core.Keccak256([]byte("Empty()")).Bytes(), got)
 }
 
 func TestNewDomain(t *testing.T) {
