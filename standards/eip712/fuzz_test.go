@@ -3,10 +3,13 @@ package eip712
 import (
 	"fmt"
 	"math/big"
+	"slices"
+	"strconv"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
@@ -290,5 +293,135 @@ func FuzzHashStructWithTypeHashMatchesHashStruct(f *testing.F) {
 		got, err := schema.HashStructWithTypeHash(schema.TypeHash("Simple"), "Simple", data)
 		require.NoError(t, err)
 		require.Equal(t, want.Bytes(), got.Bytes())
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzFixedArrayLengthMustMatch$' -fuzztime=10s ./standards/eip712
+func FuzzFixedArrayLengthMustMatch(f *testing.F) {
+	f.Add(uint8(2), uint8(2), uint64(7))
+	f.Add(uint8(2), uint8(1), uint64(0))
+	f.Add(uint8(1), uint8(0), uint64(1))
+	f.Add(uint8(31), uint8(32), ^uint64(0))
+	f.Fuzz(func(t *testing.T, declared, given uint8, v uint64) {
+		size := int(declared)%32 + 1
+		count := int(given) % 34
+		schema := NewTypes("Holder", NewField("v", fmt.Sprintf("uint256[%d]", size)))
+		value := make([]*big.Int, count)
+		for i := range value {
+			value[i] = new(big.Int).SetUint64(v + uint64(i))
+		}
+
+		got, err := schema.EncodeData("Holder", Message{"v": value})
+		if count != size {
+			require.ErrorIs(t, err, ErrArrayLength)
+			return
+		}
+		require.NoError(t, err)
+		var words []byte
+		for _, x := range value {
+			word := make([]byte, 32)
+			x.FillBytes(word)
+			words = append(words, word...)
+		}
+		want := slices.Concat(core.Keccak256(fmt.Appendf(nil, "Holder(uint256[%d] v)", size)).Bytes(), core.Keccak256(words).Bytes())
+		require.Equal(t, want, got)
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzNestedArraysMatchManualEncoding$' -fuzztime=10s ./standards/eip712
+func FuzzNestedArraysMatchManualEncoding(f *testing.F) {
+	f.Add([]byte{1, 2, 0xff, 3, 0xff, 0xff, 4, 5, 6})
+	f.Add([]byte{})
+	f.Add([]byte{0xff})
+	f.Add([]byte{0xaa, 0xbb, 0xcc})
+	f.Fuzz(func(t *testing.T, raw []byte) {
+		rows := [][]byte{{}}
+		for _, b := range raw {
+			if b == 0xff {
+				rows = append(rows, []byte{})
+				continue
+			}
+			rows[len(rows)-1] = append(rows[len(rows)-1], b)
+		}
+		schema := NewTypes("Holder",
+			NewField("matrix", "uint8[][]"),
+			NewField("blobs", "bytes[]"),
+			NewField("flat", "uint8[]"),
+		)
+
+		got, err := schema.EncodeData("Holder", Message{"matrix": rows, "blobs": rows, "flat": raw})
+		require.NoError(t, err)
+
+		var matrixHashes, blobHashes []byte
+		for _, row := range rows {
+			var words []byte
+			for _, b := range row {
+				word := make([]byte, 32)
+				word[31] = b
+				words = append(words, word...)
+			}
+			matrixHashes = append(matrixHashes, core.Keccak256(words).Bytes()...)
+			blobHashes = append(blobHashes, core.Keccak256(row).Bytes()...)
+		}
+		var flatWords []byte
+		for _, b := range raw {
+			word := make([]byte, 32)
+			word[31] = b
+			flatWords = append(flatWords, word...)
+		}
+		want := slices.Concat(
+			core.Keccak256([]byte("Holder(uint8[][] matrix,bytes[] blobs,uint8[] flat)")).Bytes(),
+			core.Keccak256(matrixHashes).Bytes(),
+			core.Keccak256(blobHashes).Bytes(),
+			core.Keccak256(flatWords).Bytes(),
+		)
+		require.Equal(t, want, got)
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzSplitArrayType$' -fuzztime=10s ./standards/eip712
+func FuzzSplitArrayType(f *testing.F) {
+	f.Add("uint256[]")
+	f.Add("Person[2][]")
+	f.Add("bool[][3]")
+	f.Add("uint256[0]")
+	f.Add("uint256[01]")
+	f.Add("[]")
+	f.Add("x[99999999999999999999]")
+	f.Add("]")
+	f.Fuzz(func(t *testing.T, typeName string) {
+		elem, length, err := splitArrayType(typeName)
+		if err != nil {
+			return
+		}
+		if elem == "" || length == 0 || length < -1 {
+			t.Fatalf("splitArrayType(%q) = %q, %d", typeName, elem, length)
+		}
+		size := ""
+		if length > 0 {
+			size = strconv.Itoa(length)
+		}
+		if elem+"["+size+"]" != typeName {
+			t.Fatalf("splitArrayType(%q) = %q, %d does not rebuild the input", typeName, elem, length)
+		}
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzUndeclaredPrimaryTypeErrors$' -fuzztime=10s ./standards/eip712
+func FuzzUndeclaredPrimaryTypeErrors(f *testing.F) {
+	f.Add("Mail")
+	f.Add("Mial")
+	f.Add("")
+	f.Add("Person")
+	f.Fuzz(func(t *testing.T, primary string) {
+		schema := NewTypes("Mail", NewField("contents", "string"))
+		_, err := schema.HashStruct(primary, Message{"contents": "hi"})
+		if primary == "Mail" {
+			require.NoError(t, err)
+			return
+		}
+		require.ErrorIs(t, err, ErrUnknownType)
+		_, err = schema.HashStructWithTypeHash(schema.TypeHash("Mail"), primary, Message{"contents": "hi"})
+		require.ErrorIs(t, err, ErrUnknownType)
 	})
 }

@@ -2,11 +2,13 @@
 package eip712
 
 import (
+	"errors"
 	"fmt"
 	"math/big"
 	"reflect"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core"
@@ -16,6 +18,14 @@ import (
 
 // eip712Prefix is the two-byte version prefix defined by EIP-712.
 const eip712Prefix = "\x19\x01"
+
+var (
+	// ErrUnknownType is returned when the primary type is not declared in the schema.
+	ErrUnknownType = errors.New("eip712: type not declared in schema")
+
+	// ErrArrayLength is returned when a fixed-size array value has the wrong number of elements.
+	ErrArrayLength = errors.New("eip712: array length does not match its type")
+)
 
 // Message is an EIP-712 struct instance's field values, keyed by field name -- the "message" (or
 // a nested struct-typed field's own value) in the signed typed data.
@@ -171,8 +181,11 @@ func (t Types) collectDependencies(typeName string, found []string) []string {
 }
 
 // EncodeData returns the EIP-712 encoding of a struct instance:
-// typeHash ++ enc(value) for each field in order.
+// typeHash ++ enc(value) for each field in order; primaryType must be declared in t.
 func (t Types) EncodeData(primaryType string, data Message) ([]byte, error) {
+	if _, ok := t[primaryType]; !ok {
+		return nil, fmt.Errorf("%w: %q", ErrUnknownType, primaryType)
+	}
 	buf := t.TypeHash(primaryType).Bytes()
 	fields, err := t.encodeFields(primaryType, data)
 	if err != nil {
@@ -197,6 +210,12 @@ func (t Types) encodeFields(primaryType string, data Message) ([]byte, error) {
 // HashStructWithTypeHash is like HashStruct, but uses typeHash directly instead of deriving it
 // from schema -- for a type signature with a caller-supplied opaque fragment (e.g. a "witness").
 func (t Types) HashStructWithTypeHash(typeHash *types.Hash, primaryType string, data Message) (*types.Hash, error) {
+	if typeHash == nil {
+		return nil, fmt.Errorf("eip712: nil type hash for %q", primaryType)
+	}
+	if _, ok := t[primaryType]; !ok {
+		return nil, fmt.Errorf("%w: %q", ErrUnknownType, primaryType)
+	}
 	fields, err := t.encodeFields(primaryType, data)
 	if err != nil {
 		return nil, err
@@ -209,7 +228,7 @@ func (t Types) HashStructWithTypeHash(typeHash *types.Hash, primaryType string, 
 // bytes/string (keccak256 of the raw data), or an atomic ABI scalar
 // (encoded via the abi package, the same 32-byte word Pack would produce).
 func (t Types) encodeFieldValue(typeName string, value any) ([]byte, error) {
-	if strings.Contains(typeName, "[") {
+	if strings.HasSuffix(typeName, "]") {
 		return t.encodeArrayValue(typeName, value)
 	}
 	if _, ok := t[typeName]; ok {
@@ -250,40 +269,50 @@ func (t Types) encodeFieldValue(typeName string, value any) ([]byte, error) {
 	return abi.Pack(abi.NewTypes(abiType), value)
 }
 
-// encodeArrayValue encodes an array/slice field as
-// keccak256(concat(encodeFieldValue(elem) for each elem)). Nesting depth
-// is inferred from the Go value's own shape, not from the type string, so
-// a []byte element is treated as a fixed/dynamic bytes leaf rather than a
-// nested array. This is ambiguous for "uint8[][]" specifically: Go's byte
-// is an alias for uint8, so a []uint8 row is indistinguishable by
-// reflection from a bytes-shaped leaf. Use uint256[] (or larger) for
-// numeric arrays-of-arrays to avoid it.
+// encodeArrayValue encodes an array/slice field as keccak256(concat(encodeFieldValue(elem) for each elem)),
+// peeling the outermost dimension from the type string so nesting follows the schema, not the Go value's shape.
 func (t Types) encodeArrayValue(typeName string, value any) ([]byte, error) {
+	elemType, length, err := splitArrayType(typeName)
+	if err != nil {
+		return nil, err
+	}
 	rv := reflect.ValueOf(value)
 	if rv.Kind() != reflect.Slice && rv.Kind() != reflect.Array {
 		return nil, fmt.Errorf("expected a slice or array for %q, got %T", typeName, value)
 	}
+	if length >= 0 && rv.Len() != length {
+		return nil, fmt.Errorf("%w: %q has %d elements", ErrArrayLength, typeName, rv.Len())
+	}
 
-	elemType := baseTypeName(typeName)
 	var buf []byte
 	for i := 0; i < rv.Len(); i++ {
-		item := rv.Index(i).Interface()
-		itemVal := reflect.ValueOf(item)
-
-		var encoded []byte
-		var err error
-		if (itemVal.Kind() == reflect.Slice || itemVal.Kind() == reflect.Array) &&
-			itemVal.Type().Elem().Kind() != reflect.Uint8 {
-			encoded, err = t.encodeArrayValue(elemType, item)
-		} else {
-			encoded, err = t.encodeFieldValue(elemType, item)
-		}
+		encoded, err := t.encodeFieldValue(elemType, rv.Index(i).Interface())
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("%s[%d]: %w", typeName, i, err)
 		}
 		buf = append(buf, encoded...)
 	}
 	return core.Keccak256(buf).Bytes(), nil
+}
+
+// splitArrayType splits the outermost dimension off an array type: "Person[2][]" -> ("Person[2]", -1); length is -1 when dynamic.
+func splitArrayType(typeName string) (string, int, error) {
+	open := strings.LastIndexByte(typeName, '[')
+	if open <= 0 || !strings.HasSuffix(typeName, "]") {
+		return "", 0, fmt.Errorf("eip712: invalid array type %q", typeName)
+	}
+	elemType, size := typeName[:open], typeName[open+1:len(typeName)-1]
+	if size == "" {
+		return elemType, -1, nil
+	}
+	if size[0] < '1' || size[0] > '9' {
+		return "", 0, fmt.Errorf("eip712: invalid array length in %q", typeName)
+	}
+	length, err := strconv.Atoi(size)
+	if err != nil {
+		return "", 0, fmt.Errorf("eip712: invalid array length in %q", typeName)
+	}
+	return elemType, length, nil
 }
 
 // baseTypeName strips any array suffix, e.g. "Person[3][]" -> "Person".
