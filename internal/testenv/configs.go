@@ -937,7 +937,7 @@ var configs = map[NetworkType]map[Network]Config{
 				NativeSymbol:        "BNB",
 				NativeDecimals:      18,
 				ReceiptPollInterval: 500 * time.Millisecond,
-				ReceiptTimeout:      10 * time.Second,
+				ReceiptTimeout:      30 * time.Second,
 			},
 			Addresses: AddressBook{
 				Standard: StandardAddressBook{

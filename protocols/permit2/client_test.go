@@ -480,6 +480,12 @@ func TestCallsPropagateContext(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(got context.Context, e rpc.Element) error {
 		require.Equal(t, "permit2", got.Value(marker{}))
+		if e.Method == rpc.MethodETHSendRawTransaction {
+			raw, err := encoding.Hex.Decode(e.Params.([]any)[0].(string))
+			require.NoError(t, err)
+			*e.Result.(*string) = core.Keccak256(raw).String()
+			return nil
+		}
 		if e.Method == rpc.MethodETHCall {
 			*e.Result.(*string) = encoding.Hex.EncodePrefixed(word)
 		}

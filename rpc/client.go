@@ -5,10 +5,19 @@ import (
 	"context"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"time"
+)
+
+var (
+	// ErrInvalidResponse wraps a response that breaks JSON-RPC 2.0: wrong version or id, or not exactly one of result and error.
+	ErrInvalidResponse = errors.New("rpc: invalid response")
+
+	// ErrDuplicateID is returned by Batch, before sending, when two elements share an ID.
+	ErrDuplicateID = errors.New("rpc: duplicate element id")
 )
 
 // Client is a JSON-RPC client; wrappers and test doubles can stand in for *DefaultClient.
@@ -96,6 +105,24 @@ type response struct {
 	ID      string         `json:"id"`
 	Result  jsontext.Value `json:"result"`
 	Error   *ResponseError `json:"error,omitempty"`
+}
+
+// check enforces the JSON-RPC 2.0 response shape; a null id is allowed only on an error, as the spec permits when the request id was unreadable,
+// and an error may carry "result":null, which some proxies add.
+func (r *response) check(method, id string) error {
+	if r.JSONRPC != "2.0" {
+		return fmt.Errorf("%w: %s: jsonrpc %q", ErrInvalidResponse, method, r.JSONRPC)
+	}
+	if r.Error != nil && len(r.Result) != 0 && string(r.Result) != "null" {
+		return fmt.Errorf("%w: %s: both result and error", ErrInvalidResponse, method)
+	}
+	if r.Error == nil && len(r.Result) == 0 {
+		return fmt.Errorf("%w: %s: neither result nor error", ErrInvalidResponse, method)
+	}
+	if r.ID != id && (r.Error == nil || r.ID != "") {
+		return fmt.Errorf("%w: %s: id %q, want %q", ErrInvalidResponse, method, r.ID, id)
+	}
+	return nil
 }
 
 // ResponseError is a JSON-RPC error object.
@@ -186,6 +213,9 @@ func (c *DefaultClient) Call(ctx context.Context, e Element) error {
 	if err = json.Unmarshal(b, &resp); err != nil {
 		return fmt.Errorf("rpc: decode response: %w: %s", err, string(b))
 	}
+	if err = resp.check(e.Method, e.ID); err != nil {
+		return err
+	}
 	if resp.Error != nil {
 		return resp.Error
 	}
@@ -198,7 +228,8 @@ func (c *DefaultClient) Call(ctx context.Context, e Element) error {
 	return nil
 }
 
-// Batch sends elems as one JSON-RPC batch and decodes each result into its Element by ID.
+// Batch sends elems as one JSON-RPC batch and decodes each result into its Element by ID; IDs must be unique.
+// Every response is checked before any result is written, but a later decode error can leave earlier results written.
 func (c *DefaultClient) Batch(ctx context.Context, elems Elements) error {
 	n := elems.Len()
 	if n == 0 {
@@ -206,7 +237,12 @@ func (c *DefaultClient) Batch(ctx context.Context, elems Elements) error {
 	}
 
 	reqs := make([]request, n)
+	seen := make(map[string]struct{}, n)
 	for i := range n {
+		if _, dup := seen[elems[i].ID]; dup {
+			return fmt.Errorf("%w: %q", ErrDuplicateID, elems[i].ID)
+		}
+		seen[elems[i].ID] = struct{}{}
 		reqs[i] = elems[i].toRequest()
 	}
 
@@ -222,11 +258,32 @@ func (c *DefaultClient) Batch(ctx context.Context, elems Elements) error {
 
 	var resps []response
 	if err = json.Unmarshal(respBytes, &resps); err != nil {
+		var single response
+		if json.Unmarshal(respBytes, &single) == nil && single.Error != nil {
+			return fmt.Errorf("rpc: batch: %w", single.Error)
+		}
 		return fmt.Errorf("rpc: decode batch response: %w: %s", err, string(respBytes))
 	}
 
+	methods := make(map[string]string, n)
+	for i := range n {
+		methods[elems.GetID(i)] = elems.GetMethod(i)
+	}
 	byID := make(map[string]response, len(resps))
 	for _, resp := range resps {
+		method, known := methods[resp.ID]
+		if !known {
+			if resp.ID == "" && resp.Error != nil {
+				return fmt.Errorf("rpc: batch: %w", resp.Error)
+			}
+			return fmt.Errorf("%w: batch: unexpected id %q", ErrInvalidResponse, resp.ID)
+		}
+		if _, dup := byID[resp.ID]; dup {
+			return fmt.Errorf("%w: batch: duplicate id %q", ErrInvalidResponse, resp.ID)
+		}
+		if err = resp.check(method, resp.ID); err != nil {
+			return err
+		}
 		byID[resp.ID] = resp
 	}
 
@@ -239,6 +296,10 @@ func (c *DefaultClient) Batch(ctx context.Context, elems Elements) error {
 		if resp.Error != nil {
 			return fmt.Errorf("rpc: %s: %w", elems.GetMethod(i), resp.Error)
 		}
+	}
+
+	for i := range n {
+		resp := byID[elems.GetID(i)]
 		if elems.GetResult(i) == nil {
 			continue
 		}

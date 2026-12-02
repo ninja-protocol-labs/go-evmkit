@@ -359,8 +359,14 @@ func (s *DynamicFeeTxSuite) Test03ExplicitFieldsAreMinedAsSet() {
 
 func (s *DynamicFeeTxSuite) Test04BaseFeeMultiplierSetsFeeCap() {
 	var before map[string]any
-	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBlockByNumber("block", rpc.BlockTagLatest, false, &before)))
-	tip := big.NewInt(1_000_000)
+	var tipHex string
+	s.Require().NoError(s.client.Batch(s.T().Context(), rpc.Elements{
+		rpc.ETHGetBlockByNumber("block", rpc.BlockTagLatest, false, &before),
+		rpc.ETHMaxPriorityFeePerGas("tip", &tipHex),
+	}))
+	tip, err := encoding.Hex.DecodeBig(tipHex)
+	s.Require().NoError(err)
+	tip.Add(tip, big.NewInt(1))
 
 	txn, err := NewDynamicFeeTxConfig(s.from, s.recipient, big.NewInt(1), nil).
 		WithGasTipCap(tip).

@@ -60,6 +60,7 @@ type ClientSuite struct {
 	txCount     int
 	txHash      string
 	txFrom      string
+	userFrom    string
 }
 
 func TestClientSuite(t *testing.T) {
@@ -106,16 +107,27 @@ func (s *ClientSuite) SetupSuite() {
 		s.Require().NoError(s.client.Call(s.T().Context(), e))
 		txs, ok := block["transactions"].([]any)
 		s.Require().True(ok, "block %s has no transactions array", tag)
-		if len(txs) == 0 {
+		var user map[string]any
+		for _, raw := range txs {
+			candidate, ok := raw.(map[string]any)
+			s.Require().True(ok, "block %s returned transaction hashes for fullTx=true", tag)
+			txType, err := encoding.Hex.DecodeUint64(candidate["type"].(string))
+			s.Require().NoError(err)
+			if txType <= 4 {
+				user = candidate
+				break
+			}
+		}
+		if user == nil {
 			continue
 		}
-		first, ok := txs[0].(map[string]any)
-		s.Require().True(ok, "block %s returned transaction hashes for fullTx=true", tag)
+		first := txs[0].(map[string]any)
 		s.blockNumber = tag
 		s.blockHash = block["hash"].(string)
 		s.txCount = len(txs)
 		s.txHash = first["hash"].(string)
 		s.txFrom = first["from"].(string)
+		s.userFrom = user["from"].(string)
 		break
 	}
 	s.Require().NotEmpty(s.txHash, "no block with transactions in the last %d blocks", s.FixtureSearchLimit)
@@ -170,7 +182,7 @@ func (s *ClientSuite) SetupSuite() {
 	s.transferFromData = encoding.Hex.EncodePrefixed(transferFromData)
 	s.T().Logf("SetupSuite: chain %d head %s", s.ChainID, head)
 	s.T().Logf("SetupSuite: fixture block %s (%s) with %d txs", s.blockNumber, s.blockHash, s.txCount)
-	s.T().Logf("SetupSuite: fixture tx %s from %s", s.txHash, s.txFrom)
+	s.T().Logf("SetupSuite: fixture tx %s from %s, user tx sender %s", s.txHash, s.txFrom, s.userFrom)
 	s.T().Logf("SetupSuite: Multicall %s, Permit2 %s", s.MulticallHex, s.Permit2Hex)
 	s.T().Logf("SetupSuite: funded %s, override balance %s", s.funded, s.OverrideBalance)
 	s.T().Logf("SetupSuite: token %s (%d runtime bytes)", s.token, len(s.tokenCode))
@@ -325,8 +337,8 @@ func (s *ClientSuite) Test11CallWithStateOverrideSeesOverriddenBalance() {
 func (s *ClientSuite) Test12EstimateGasForSelfTransfer() {
 	var result string
 	params := map[string]any{
-		"from":  s.txFrom,
-		"to":    s.txFrom,
+		"from":  s.userFrom,
+		"to":    s.userFrom,
 		"value": "0x0",
 	}
 	e := ETHEstimateGas(uuid.New().String(), params, BlockTagLatest, nil, &result)
@@ -335,7 +347,7 @@ func (s *ClientSuite) Test12EstimateGasForSelfTransfer() {
 	s.Require().NoError(err)
 	s.Require().Positive(gas)
 	s.T().Logf("Client chain %d Test12EstimateGasForSelfTransfer Result", s.ChainID)
-	s.T().Logf("\teth_estimateGas(%s -> self, 0 wei): %s (%d gas)", s.txFrom, result, gas)
+	s.T().Logf("\teth_estimateGas(%s -> self, 0 wei): %s (%d gas)", s.userFrom, result, gas)
 }
 
 func (s *ClientSuite) Test13EstimateGasWithStateOverrideFundsSender() {
@@ -343,7 +355,7 @@ func (s *ClientSuite) Test13EstimateGasWithStateOverrideFundsSender() {
 	s.Require().NoError(err)
 	params := map[string]any{
 		"from":  s.funded.String(),
-		"to":    s.txFrom,
+		"to":    s.userFrom,
 		"value": value,
 	}
 
@@ -362,7 +374,7 @@ func (s *ClientSuite) Test13EstimateGasWithStateOverrideFundsSender() {
 	s.T().Logf("Client chain %d Test13EstimateGasWithStateOverrideFundsSender Result", s.ChainID)
 	overrideJSON, err := override.MarshalJSON()
 	s.Require().NoError(err)
-	s.T().Logf("\ttransfer: %s -> %s, %s wei", s.funded, s.txFrom, s.TransferValue)
+	s.T().Logf("\ttransfer: %s -> %s, %s wei", s.funded, s.userFrom, s.TransferValue)
 	s.T().Logf("\twithout override: %v", unfundedErr)
 	s.T().Logf("\toverride: %s", overrideJSON)
 	s.T().Logf("\twith override: %s (%d gas)", funded, gas)
