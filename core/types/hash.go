@@ -13,7 +13,6 @@ const HashLength = 32
 // Hash is a 32-byte hash value.
 type Hash struct {
 	bytes [HashLength]byte
-	hex   string
 }
 
 // NewHashFromBytes builds a Hash from raw bytes, normalizing to HashLength.
@@ -54,26 +53,21 @@ func IsHexHash(s string) bool {
 	return err == nil && len(b) == HashLength
 }
 
-// SetBytes copies b into the hash, left-padding or right-truncating to HashLength.
+// SetBytes replaces the hash with b, left-padding or right-truncating to HashLength.
 func (h *Hash) SetBytes(b []byte) {
 	if len(b) > len(h.bytes) {
 		b = b[len(b)-HashLength:]
 	}
+	h.bytes = [HashLength]byte{}
 	copy(h.bytes[HashLength-len(b):], b)
 }
 
 // Copy returns an independent Hash with the same bytes, safe to mutate
 // via SetBytes without affecting a.
 func (h *Hash) Copy() *Hash {
-	o := &Hash{
+	return &Hash{
 		bytes: h.bytes,
 	}
-
-	if h.hex != "" {
-		o.hex = h.hex
-	}
-
-	return o
 }
 
 // Bytes returns a copy of the hash's raw bytes.
@@ -103,8 +97,5 @@ func (h *Hash) Big() *big.Int {
 
 // String returns the lowercase hex encoding of the hash.
 func (h *Hash) String() string {
-	if h.hex == "" {
-		h.hex = encoding.Hex.EncodePrefixed(h.bytes[:])
-	}
-	return h.hex
+	return encoding.Hex.EncodePrefixed(h.bytes[:])
 }

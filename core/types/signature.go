@@ -19,13 +19,7 @@ const (
 // Signature is a recoverable ECDSA signature: r, s and a recovery id.
 type Signature struct {
 	sig *secp256k1.Signature
-
-	// cache
-	bytes []byte
-	r     *big.Int
-	s     *big.Int
-	v     byte
-	hex   string
+	v   byte
 }
 
 // NewSignatureFromBytes parses a recoverable (r ∥ s ∥ v) signature.
@@ -67,17 +61,10 @@ func NewSignatureFromBig(n *big.Int) (*Signature, error) {
 
 // Bytes returns the recoverable encoding, r ∥ s ∥ v, as a copy.
 func (s *Signature) Bytes() []byte {
-	if s.bytes == nil {
-		rs := s.sig.Bytes()
-
-		b := make([]byte, SignatureLength)
-		copy(b, rs[:])
-		b[SignatureLength-1] = s.v
-		s.bytes = b
-	}
-
+	rs := s.sig.Bytes()
 	b := make([]byte, SignatureLength)
-	copy(b, s.bytes)
+	copy(b, rs[:])
+	b[SignatureLength-1] = s.v
 	return b
 }
 
@@ -95,18 +82,12 @@ func (s *Signature) Big() *big.Int {
 
 // R returns the signature's r value.
 func (s *Signature) R() *big.Int {
-	if s.r == nil {
-		s.r = new(big.Int).SetBytes(s.Bytes()[:secp256k1.SignatureScalarLen])
-	}
-	return new(big.Int).Set(s.r)
+	return new(big.Int).SetBytes(s.Bytes()[:secp256k1.SignatureScalarLen])
 }
 
 // S returns the signature's s value.
 func (s *Signature) S() *big.Int {
-	if s.s == nil {
-		s.s = new(big.Int).SetBytes(s.Bytes()[secp256k1.SignatureScalarLen:secp256k1.SignatureCompactLen])
-	}
-	return new(big.Int).Set(s.s)
+	return new(big.Int).SetBytes(s.Bytes()[secp256k1.SignatureScalarLen:secp256k1.SignatureCompactLen])
 }
 
 // V returns the raw recovery id (0-3).
@@ -186,10 +167,7 @@ func (s *Signature) IsLowS() bool {
 
 // String returns the recoverable encoding as lowercase hex.
 func (s *Signature) String() string {
-	if s.hex == "" {
-		s.hex = encoding.Hex.EncodePrefixed(s.Bytes())
-	}
-	return s.hex
+	return encoding.Hex.EncodePrefixed(s.Bytes())
 }
 
 // ECRecover returns the public key that produced sig over digest.

@@ -42,5 +42,8 @@ jobs:
             - name: Build
               run: go build -v ./...
 
+            # The race detector needs cgo; Build above already checks the CGO_ENABLED=0 build.
             - name: Test
-              run: go test -v -count=1 ./...
+              env:
+                  CGO_ENABLED: "1"
+              run: go test -race -v -count=1 ./...

@@ -1,7 +1,9 @@
 package types
 
 import (
+	"bytes"
 	"math/big"
+	"sync"
 	"testing"
 )
 
@@ -187,13 +189,65 @@ func TestAddressStringChecksum(t *testing.T) {
 	}
 }
 
-func TestAddressStringCached(t *testing.T) {
+func TestAddressStringStable(t *testing.T) {
 	a := NewAddressFromBytes([]byte{0x01})
 	first := a.String()
 	second := a.String()
 	if first != second {
-		t.Errorf("cached String() mismatch: %s vs %s", first, second)
+		t.Errorf("String() mismatch: %s vs %s", first, second)
 	}
+}
+
+func TestAddressSetBytesReplacesValue(t *testing.T) {
+	full := bytes.Repeat([]byte{0xff}, AddressLength)
+	a := NewAddressFromBytes(full)
+	if got, want := a.String(), "0xFFfFfFffFFfffFFfFFfFFFFFffFFFffffFfFFFfF"; got != want {
+		t.Fatalf("String() = %s, want %s", got, want)
+	}
+
+	a.SetBytes([]byte{0x01})
+	want := make([]byte, AddressLength)
+	want[AddressLength-1] = 0x01
+	if !bytes.Equal(a.Bytes(), want) {
+		t.Errorf("Bytes() after short SetBytes = %x, want %x", a.Bytes(), want)
+	}
+	if got, want := a.String(), "0x0000000000000000000000000000000000000001"; got != want {
+		t.Errorf("String() after short SetBytes = %s, want %s", got, want)
+	}
+	if got := a.Copy().String(); got != a.String() {
+		t.Errorf("Copy().String() = %s, want %s", got, a.String())
+	}
+
+	a.SetBytes(nil)
+	if !a.IsZero() {
+		t.Errorf("SetBytes(nil) left %x", a.Bytes())
+	}
+	if got, want := a.String(), "0x0000000000000000000000000000000000000000"; got != want {
+		t.Errorf("String() after SetBytes(nil) = %s, want %s", got, want)
+	}
+
+	a.SetBytes(full)
+	if !a.Equal(NewAddressFromBytes(full)) || a.String() != "0xFFfFfFffFFfffFFfFFfFFFFFffFFFffffFfFFFfF" {
+		t.Errorf("SetBytes(full) = %s", a.String())
+	}
+}
+
+func TestAddressConcurrentReads(t *testing.T) {
+	a := MustNewAddressFromHex("0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed")
+	var wg sync.WaitGroup
+	for range 16 {
+		wg.Go(func() {
+			for range 100 {
+				if a.String() != "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed" {
+					t.Error("String() changed under concurrent reads")
+					return
+				}
+				_ = a.Bytes()
+				_ = a.Copy()
+			}
+		})
+	}
+	wg.Wait()
 }
 
 func TestMustNewAddressFromHex(t *testing.T) {
@@ -234,13 +288,21 @@ func TestAddressCopy(t *testing.T) {
 	}
 }
 
-func TestAddressCopyPreservesCachedHex(t *testing.T) {
+func TestAddressCopyString(t *testing.T) {
 	a := NewAddressFromBytes([]byte{0x01, 0x02})
-	want := a.String() // forces the checksum cache to populate
+	want := a.String()
 
 	c := a.Copy()
 	if got := c.String(); got != want {
 		t.Errorf("got %s want %s", got, want)
+	}
+
+	c.SetBytes([]byte{0x03})
+	if a.String() != want {
+		t.Errorf("original String() changed to %s after mutating the copy", a.String())
+	}
+	if c.String() == want {
+		t.Error("copy String() did not follow SetBytes")
 	}
 }
 
