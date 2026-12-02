@@ -2,6 +2,7 @@ package tx
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -9,6 +10,9 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
+
+// ErrReceiptHashMismatch the node returned a receipt for a different transaction than the one requested.
+var ErrReceiptHashMismatch = errors.New("tx: receipt is for a different transaction")
 
 // defaultReceiptPollInterval is used by WaitForReceipt when pollInterval is <= 0.
 const defaultReceiptPollInterval = 2 * time.Second
@@ -20,7 +24,7 @@ type Receipt struct {
 	TxHash          *types.Hash
 	BlockHash       *types.Hash
 	BlockNumber     uint64
-	Status          bool // true for 0x1 (success)
+	Status          bool // true for 0x1 (success), false for 0x0; anything else fails ParseReceipt
 	GasUsed         uint64
 	ContractAddress *types.Address // nil unless this was a contract creation
 	Logs            []Log
@@ -63,7 +67,14 @@ func WaitForReceipt(ctx context.Context, client rpc.Client, hash *types.Hash, po
 			return nil, fmt.Errorf("tx: wait for receipt: %w", err)
 		}
 		if raw != nil {
-			return ParseReceipt(raw)
+			receipt, err := ParseReceipt(raw)
+			if err != nil {
+				return nil, err
+			}
+			if !receipt.TxHash.Equal(hash) {
+				return nil, fmt.Errorf("%w: got %s, want %s", ErrReceiptHashMismatch, receipt.TxHash, hash)
+			}
+			return receipt, nil
 		}
 
 		select {
@@ -111,6 +122,9 @@ func ParseReceipt(raw map[string]any) (*Receipt, error) {
 	if err != nil {
 		return nil, fmt.Errorf("tx: receipt: status: %w", err)
 	}
+	if status > 1 {
+		return nil, fmt.Errorf("tx: receipt: status %s is neither 0x0 nor 0x1", statusHex)
+	}
 
 	gasUsedHex, ok := raw["gasUsed"].(string)
 	if !ok {
@@ -153,7 +167,7 @@ func ParseReceipt(raw map[string]any) (*Receipt, error) {
 		TxHash:          txHash,
 		BlockHash:       blockHash,
 		BlockNumber:     blockNumber,
-		Status:          status != 0,
+		Status:          status == 1,
 		GasUsed:         gasUsed,
 		ContractAddress: contractAddress,
 		Logs:            logs,

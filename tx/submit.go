@@ -2,6 +2,7 @@ package tx
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math/big"
 
@@ -59,6 +60,9 @@ var (
 	_ Packer = (*SetCodeTxConfig)(nil)
 )
 
+// ErrBroadcastHashMismatch the node accepted raw but reported a hash other than keccak256(raw); look the tx up by keccak256(raw) before resending.
+var ErrBroadcastHashMismatch = errors.New("tx: broadcast: node returned a different tx hash")
+
 // Submit packs cfg, signs the result with signer, and broadcasts it,
 // returning its hash. Callers who need to stop partway through (sign now,
 // broadcast later; inspect the raw bytes first) should call Pack, Sign,
@@ -81,19 +85,31 @@ func Submit(ctx context.Context, c rpc.Client, p Packer, s core.Signer) (*types.
 	return Broadcast(ctx, c, raw)
 }
 
-// Broadcast sends raw via eth_sendRawTransaction and returns keccak256(raw); a failed send still succeeds if the node already knows that hash.
+// Broadcast sends raw via eth_sendRawTransaction and returns keccak256(raw), which the node's reply must match;
+// a failed send still succeeds if the node returns a tx with that hash.
 func Broadcast(ctx context.Context, c rpc.Client, raw []byte) (*types.Hash, error) {
 	hash := core.Keccak256(raw)
 
 	var result string
 	sendErr := c.Call(ctx, rpc.ETHSendRawTransaction("send", encoding.Hex.EncodePrefixed(raw), &result))
 	if sendErr == nil {
+		got, err := types.NewHashFromHex(result)
+		if err != nil {
+			return nil, fmt.Errorf("%w: got %q, want %s", ErrBroadcastHashMismatch, result, hash)
+		}
+		if !got.Equal(hash) {
+			return nil, fmt.Errorf("%w: got %s, want %s", ErrBroadcastHashMismatch, got, hash)
+		}
 		return hash, nil
 	}
 
 	var known map[string]any
 	if err := c.Call(ctx, rpc.ETHGetTransactionByHash("known", hash.String(), &known)); err == nil && known != nil {
-		return hash, nil
+		if knownHex, ok := known["hash"].(string); ok {
+			if knownHash, err := types.NewHashFromHex(knownHex); err == nil && knownHash.Equal(hash) {
+				return hash, nil
+			}
+		}
 	}
 	return nil, fmt.Errorf("tx: broadcast: %w", sendErr)
 }

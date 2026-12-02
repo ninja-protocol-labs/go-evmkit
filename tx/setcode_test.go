@@ -175,7 +175,7 @@ func (s *SetCodeTxSuite) TearDownSuite() {
 			s.Require().NoError(revocations[i].Sign(authorityKey))
 		}
 
-		revokeHash, err := Submit(ctx, s.client, NewSetCodeTxConfig(s.from, s.recipient, big.NewInt(0), nil, revocations).WithGasLimitBuffer(s.LimitBuffer), s.key)
+		revokeHash, err := Submit(ctx, s.client, NewSetCodeTxConfig(s.from, s.recipient, big.NewInt(0), nil, revocations).WithExtraGas(uint64(len(revocations))*10_000).WithGasLimitBuffer(s.LimitBuffer), s.key)
 		s.Require().NoError(err)
 		revokeReceipt, err := WaitForReceipt(ctx, s.client, revokeHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 		s.Require().NoError(err)
