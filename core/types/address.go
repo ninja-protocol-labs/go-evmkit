@@ -14,7 +14,6 @@ const AddressLength = 20
 // Address is a 20-byte Ethereum account or contract address.
 type Address struct {
 	bytes [AddressLength]byte
-	hex   string
 }
 
 // NewAddressFromBytes builds an Address from raw bytes, normalizing to AddressLength.
@@ -55,26 +54,21 @@ func IsHexAddress(s string) bool {
 	return err == nil && len(b) == AddressLength
 }
 
-// SetBytes copies b into the address, left-padding or right-truncating to AddressLength.
+// SetBytes replaces the address with b, left-padding or right-truncating to AddressLength.
 func (a *Address) SetBytes(b []byte) {
 	if len(b) > len(a.bytes) {
 		b = b[len(b)-AddressLength:]
 	}
+	a.bytes = [AddressLength]byte{}
 	copy(a.bytes[AddressLength-len(b):], b)
 }
 
 // Copy returns an independent Address with the same bytes, safe to mutate
 // via SetBytes without affecting a.
 func (a *Address) Copy() *Address {
-	o := &Address{
+	return &Address{
 		bytes: a.bytes,
 	}
-
-	if a.hex != "" {
-		o.hex = a.hex
-	}
-
-	return o
 }
 
 // Bytes returns a copy of the address's raw bytes.
@@ -99,10 +93,7 @@ func (a *Address) Equal(o *Address) bool {
 
 // String returns the EIP-55 mixed-case checksum encoding.
 func (a *Address) String() string {
-	if a.hex == "" {
-		a.hex = a.checksum()
-	}
-	return a.hex
+	return a.checksum()
 }
 
 // Big returns the address's bytes interpreted as a big-endian integer.
@@ -138,11 +129,11 @@ func (a *Address) checksum() string {
 
 var (
 	// zeroAddress is the all-zero Address.
-	zeroAddress *Address = MustNewAddressFromHex("0x0000000000000000000000000000000000000000")
+	zeroAddress = MustNewAddressFromHex("0x0000000000000000000000000000000000000000")
 
 	// BurnAddress is 0x000...dEaD, the de facto standard (not enforced by the
 	// EVM) address tokens are sent to to be destroyed.
-	deadAddress *Address = MustNewAddressFromHex("0x000000000000000000000000000000000000dEaD")
+	deadAddress = MustNewAddressFromHex("0x000000000000000000000000000000000000dEaD")
 )
 
 func ZeroAddress() *Address {

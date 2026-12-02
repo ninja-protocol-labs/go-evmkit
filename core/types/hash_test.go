@@ -1,7 +1,10 @@
 package types
 
 import (
+	"bytes"
 	"math/big"
+	"strings"
+	"sync"
 	"testing"
 )
 
@@ -180,11 +183,84 @@ func TestHashBig(t *testing.T) {
 	}
 }
 
-func TestHashStringCached(t *testing.T) {
+func TestHashStringStable(t *testing.T) {
 	h := NewHashFromBytes([]byte{0x01})
 	first := h.String()
 	second := h.String()
 	if first != second {
-		t.Errorf("cached String() mismatch: %s vs %s", first, second)
+		t.Errorf("String() mismatch: %s vs %s", first, second)
 	}
+}
+
+func TestHashSetBytesReplacesValue(t *testing.T) {
+	full := bytes.Repeat([]byte{0xff}, HashLength)
+	h := NewHashFromBytes(full)
+	if got, want := h.String(), "0x"+strings.Repeat("ff", HashLength); got != want {
+		t.Fatalf("String() = %s, want %s", got, want)
+	}
+
+	h.SetBytes([]byte{0x01})
+	want := make([]byte, HashLength)
+	want[HashLength-1] = 0x01
+	if !bytes.Equal(h.Bytes(), want) {
+		t.Errorf("Bytes() after short SetBytes = %x, want %x", h.Bytes(), want)
+	}
+	if got, want := h.String(), "0x"+strings.Repeat("00", HashLength-1)+"01"; got != want {
+		t.Errorf("String() after short SetBytes = %s, want %s", got, want)
+	}
+	if got := h.Copy().String(); got != h.String() {
+		t.Errorf("Copy().String() = %s, want %s", got, h.String())
+	}
+
+	h.SetBytes(nil)
+	if !h.IsZero() {
+		t.Errorf("SetBytes(nil) left %x", h.Bytes())
+	}
+	if got, want := h.String(), "0x"+strings.Repeat("00", HashLength); got != want {
+		t.Errorf("String() after SetBytes(nil) = %s, want %s", got, want)
+	}
+
+	h.SetBytes(full)
+	if !h.Equal(NewHashFromBytes(full)) || h.String() != "0x"+strings.Repeat("ff", HashLength) {
+		t.Errorf("SetBytes(full) = %s", h.String())
+	}
+}
+
+func TestHashCopyString(t *testing.T) {
+	h := NewHashFromBytes([]byte{0x01, 0x02})
+	want := h.String()
+
+	c := h.Copy()
+	if got := c.String(); got != want {
+		t.Errorf("got %s want %s", got, want)
+	}
+
+	c.SetBytes([]byte{0x03})
+	if h.String() != want {
+		t.Errorf("original String() changed to %s after mutating the copy", h.String())
+	}
+	if c.String() == want {
+		t.Error("copy String() did not follow SetBytes")
+	}
+}
+
+func TestHashConcurrentReads(t *testing.T) {
+	h := NewHashFromBytes([]byte{0xab, 0xcd})
+	want := "0x" + strings.Repeat("00", HashLength-2) + "abcd"
+	var wg sync.WaitGroup
+	for range 16 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for range 100 {
+				if h.String() != want {
+					t.Error("String() changed under concurrent reads")
+					return
+				}
+				_ = h.Bytes()
+				_ = h.Copy()
+			}
+		}()
+	}
+	wg.Wait()
 }

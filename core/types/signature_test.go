@@ -3,6 +3,7 @@ package types
 import (
 	"bytes"
 	"math/big"
+	"sync"
 	"testing"
 
 	"github.com/ninja-protocol-labs/go-lib-cryptography/secp256k1"
@@ -195,13 +196,63 @@ func TestSignatureIsLowS(t *testing.T) {
 	}
 }
 
-func TestSignatureStringCached(t *testing.T) {
+func TestSignatureStringStable(t *testing.T) {
 	_, _, sig := testSignature(t)
 
 	first := sig.String()
 	second := sig.String()
 	if first != second {
-		t.Errorf("cached String() mismatch: %s vs %s", first, second)
+		t.Errorf("String() mismatch: %s vs %s", first, second)
+	}
+}
+
+func TestSignatureConcurrentReads(t *testing.T) {
+	priv, err := GeneratePrivateKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	sig, err := priv.Sign(NewHashFromBytes([]byte("concurrent signature reads")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := sig.String()
+	wantR := sig.R()
+	wantS := sig.S()
+
+	var wg sync.WaitGroup
+	for range 16 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for range 100 {
+				if sig.String() != want || sig.R().Cmp(wantR) != 0 || sig.S().Cmp(wantS) != 0 {
+					t.Error("signature value changed under concurrent reads")
+					return
+				}
+				_ = sig.Bytes()
+				_ = sig.LegacyBytes()
+				_, _ = sig.CompactBytes()
+			}
+		}()
+	}
+	wg.Wait()
+}
+
+func TestSignatureRSAreCopies(t *testing.T) {
+	priv, err := GeneratePrivateKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	sig, err := priv.Sign(NewHashFromBytes([]byte("r and s are copies")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := sig.String()
+
+	sig.R().SetInt64(0)
+	sig.S().SetInt64(0)
+	if sig.String() != want {
+		t.Errorf("mutating R()/S() results changed the signature to %s", sig.String())
 	}
 }
 
