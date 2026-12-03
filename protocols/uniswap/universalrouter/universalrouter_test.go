@@ -2275,14 +2275,10 @@ func (s *UniversalRouterSuite) Test32Permit2ApproveThenSwapBackToBack() {
 	s.Require().Zero(expiration.Cmp(allowanceAfter.Expiration))
 	s.Require().Zero(allowance.Nonce.Cmp(allowanceAfter.Nonce))
 
-	approvePriceHex, ok := approveReceipt.Raw["effectiveGasPrice"].(string)
-	s.Require().True(ok)
-	approvePrice, err := encoding.Hex.DecodeBig(approvePriceHex)
-	s.Require().NoError(err)
-	swapPriceHex, ok := swapReceipt.Raw["effectiveGasPrice"].(string)
-	s.Require().True(ok)
-	swapPrice, err := encoding.Hex.DecodeBig(swapPriceHex)
-	s.Require().NoError(err)
+	approvePrice := approveReceipt.EffectiveGasPrice
+	s.Require().NotNil(approvePrice)
+	swapPrice := swapReceipt.EffectiveGasPrice
+	s.Require().NotNil(swapPrice)
 	approveFee := new(big.Int).Mul(new(big.Int).SetUint64(approveReceipt.GasUsed), approvePrice)
 	swapFee := new(big.Int).Mul(new(big.Int).SetUint64(swapReceipt.GasUsed), swapPrice)
 
@@ -2697,8 +2693,8 @@ func (s *UniversalRouterSuite) Test36FeePayerV4ExactInWithApprovals() {
 	seqAfter, err := s.calibur.GetSeq(s.T().Context(), atBlock, calibur.NewGetSeqRequest(s.account, big.NewInt(0)))
 	s.Require().NoError(err)
 	s.Require().Zero(new(big.Int).Add(seq, big.NewInt(1)).Cmp(seqAfter))
-	price, err := encoding.Hex.DecodeBig(receipt.Raw["effectiveGasPrice"].(string))
-	s.Require().NoError(err)
+	price := receipt.EffectiveGasPrice
+	s.Require().NotNil(price)
 
 	s.T().Logf("UniversalRouter Test36FeePayerV4ExactInWithApprovals Result")
 	s.T().Logf("\tfee payer %s, account %s (delegated to Calibur %s)", s.from, s.account, s.caliburContract)
@@ -3006,8 +3002,8 @@ func (s *UniversalRouterSuite) Test40FeePayerSweepsNativeBackToFeePayer() {
 	s.Require().NoError(err)
 	payerAfter, err := encoding.Hex.DecodeBig(payerAfterHex)
 	s.Require().NoError(err)
-	price, err := encoding.Hex.DecodeBig(receipt.Raw["effectiveGasPrice"].(string))
-	s.Require().NoError(err)
+	price := receipt.EffectiveGasPrice
+	s.Require().NotNil(price)
 	gasFee := new(big.Int).Mul(price, new(big.Int).SetUint64(receipt.GasUsed))
 
 	s.T().Logf("UniversalRouter Test40FeePayerSweepsNativeBackToFeePayer Result")
@@ -3259,8 +3255,8 @@ func (s *UniversalRouterSuite) Test44FeePayerMinedRevertLeavesAccountUntouched()
 	s.Require().NoError(err)
 	s.Require().False(receipt.Status, "the batch must revert on chain")
 	s.Require().Positive(receipt.GasUsed)
-	price, err := encoding.Hex.DecodeBig(receipt.Raw["effectiveGasPrice"].(string))
-	s.Require().NoError(err)
+	price := receipt.EffectiveGasPrice
+	s.Require().NotNil(price)
 	executionFee := new(big.Int).Mul(price, new(big.Int).SetUint64(receipt.GasUsed))
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())

@@ -111,10 +111,15 @@ type ProtocolAddressBook struct {
 	Uniswap   UniswapAddressBook
 	Chainlink ChainlinkAddressBook
 	Arbitrum  ArbitrumAddressBook
+	Optimism  OptimismAddressBook
 }
 
 type ArbitrumAddressBook struct {
 	NodeInterface string
+}
+
+type OptimismAddressBook struct {
+	GasPriceOracle string
 }
 
 type UniswapAddressBook struct {

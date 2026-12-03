@@ -56,6 +56,8 @@ const (
 // Transaction is implemented by *LegacyTx, *DynamicFeeTx and *SetCodeTx.
 type Transaction interface {
 	Type() TxType
+	// SigningPayload returns the bytes SigningHash hashes; OP Stack fee oracles price this unsigned encoding.
+	SigningPayload() ([]byte, error)
 	// SigningHash returns the digest to sign, ignoring Signature.
 	SigningHash() (*types.Hash, error)
 	// Sign signs SigningHash and stores the result in Signature.
@@ -72,6 +74,8 @@ type Transaction interface {
 	Gas() uint64
 	// AddressNonce returns Nonce.
 	AddressNonce() uint64
+	// Amount returns a copy of Value, treating nil as 0.
+	Amount() *big.Int
 	// MaxFee returns GasLimit × the per-gas price cap (nil prices count as 0); it excludes value and any L1 data or operator fee charged outside gas.
 	MaxFee() *big.Int
 }
@@ -205,9 +209,9 @@ func (tx *LegacyTx) validate() error {
 	return nil
 }
 
-// SigningHash returns keccak256(rlp([nonce, gasPrice, gasLimit, to, value, data, chainId, 0, 0])),
+// SigningPayload returns rlp([nonce, gasPrice, gasLimit, to, value, data, chainId, 0, 0]),
 // without the last three fields when ChainID is 0.
-func (tx *LegacyTx) SigningHash() (*types.Hash, error) {
+func (tx *LegacyTx) SigningPayload() ([]byte, error) {
 	if err := tx.validate(); err != nil {
 		return nil, err
 	}
@@ -237,9 +241,18 @@ func (tx *LegacyTx) SigningHash() (*types.Hash, error) {
 
 	enc, err := rlp.Encode(payload)
 	if err != nil {
-		return nil, fmt.Errorf("core: legacy tx signing hash: %w", err)
+		return nil, fmt.Errorf("core: legacy tx signing payload: %w", err)
 	}
-	return Keccak256(enc), nil
+	return enc, nil
+}
+
+// SigningHash returns keccak256(SigningPayload()).
+func (tx *LegacyTx) SigningHash() (*types.Hash, error) {
+	payload, err := tx.SigningPayload()
+	if err != nil {
+		return nil, err
+	}
+	return Keccak256(payload), nil
 }
 
 func (tx *LegacyTx) Sign(s Signer) error {
@@ -361,6 +374,11 @@ func (tx *LegacyTx) AddressNonce() uint64 {
 	return tx.Nonce
 }
 
+// Amount returns a copy of Value, treating nil as 0.
+func (tx *LegacyTx) Amount() *big.Int {
+	return new(big.Int).Set(rlp.BigOrZero(tx.Value))
+}
+
 // MaxFee returns GasLimit * GasPrice, treating a nil GasPrice as 0.
 func (tx *LegacyTx) MaxFee() *big.Int {
 	return new(big.Int).Mul(new(big.Int).SetUint64(tx.GasLimit), rlp.BigOrZero(tx.GasPrice))
@@ -425,18 +443,26 @@ func (tx *DynamicFeeTx) unsignedRLP() (*rlp.DynamicFeeRLP, error) {
 	}, nil
 }
 
-// SigningHash returns keccak256(0x02 || rlp([chainId, nonce, gasTipCap, gasFeeCap,
-// gasLimit, to, value, data, accessList])).
-func (tx *DynamicFeeTx) SigningHash() (*types.Hash, error) {
+// SigningPayload returns 0x02 || rlp([chainId, nonce, gasTipCap, gasFeeCap, gasLimit, to, value, data, accessList]).
+func (tx *DynamicFeeTx) SigningPayload() ([]byte, error) {
 	payload, err := tx.unsignedRLP()
 	if err != nil {
 		return nil, err
 	}
 	enc, err := rlp.Encode(payload)
 	if err != nil {
-		return nil, fmt.Errorf("core: dynamic fee tx signing hash: %w", err)
+		return nil, fmt.Errorf("core: dynamic fee tx signing payload: %w", err)
 	}
-	return Keccak256(append([]byte{byte(DynamicFeeTxType)}, enc...)), nil
+	return append([]byte{byte(DynamicFeeTxType)}, enc...), nil
+}
+
+// SigningHash returns keccak256(SigningPayload()).
+func (tx *DynamicFeeTx) SigningHash() (*types.Hash, error) {
+	payload, err := tx.SigningPayload()
+	if err != nil {
+		return nil, err
+	}
+	return Keccak256(payload), nil
 }
 
 func (tx *DynamicFeeTx) Sign(s Signer) error {
@@ -548,6 +574,11 @@ func (tx *DynamicFeeTx) AddressNonce() uint64 {
 	return tx.Nonce
 }
 
+// Amount returns a copy of Value, treating nil as 0.
+func (tx *DynamicFeeTx) Amount() *big.Int {
+	return new(big.Int).Set(rlp.BigOrZero(tx.Value))
+}
+
 // MaxFee returns GasLimit * GasFeeCap, treating a nil GasFeeCap as 0.
 func (tx *DynamicFeeTx) MaxFee() *big.Int {
 	return new(big.Int).Mul(new(big.Int).SetUint64(tx.GasLimit), rlp.BigOrZero(tx.GasFeeCap))
@@ -626,19 +657,27 @@ func (tx *SetCodeTx) unsignedRLP() (*rlp.SetCodeRLP, error) {
 	}, nil
 }
 
-// SigningHash returns keccak256(0x04 || rlp([chainId, nonce, gasTipCap, gasFeeCap,
-// gasLimit, to, value, data, accessList, authorizationList])). Every
-// authorization must already be signed.
-func (tx *SetCodeTx) SigningHash() (*types.Hash, error) {
+// SigningPayload returns 0x04 || rlp([chainId, nonce, gasTipCap, gasFeeCap, gasLimit, to, value, data, accessList,
+// authorizationList]), keeping each authorization's signature; every authorization must already be signed.
+func (tx *SetCodeTx) SigningPayload() ([]byte, error) {
 	payload, err := tx.unsignedRLP()
 	if err != nil {
 		return nil, err
 	}
 	enc, err := rlp.Encode(payload)
 	if err != nil {
-		return nil, fmt.Errorf("core: set code tx signing hash: %w", err)
+		return nil, fmt.Errorf("core: set code tx signing payload: %w", err)
 	}
-	return Keccak256(append([]byte{byte(SetCodeTxType)}, enc...)), nil
+	return append([]byte{byte(SetCodeTxType)}, enc...), nil
+}
+
+// SigningHash returns keccak256(SigningPayload()).
+func (tx *SetCodeTx) SigningHash() (*types.Hash, error) {
+	payload, err := tx.SigningPayload()
+	if err != nil {
+		return nil, err
+	}
+	return Keccak256(payload), nil
 }
 
 func (tx *SetCodeTx) Sign(s Signer) error {
@@ -764,6 +803,11 @@ func (tx *SetCodeTx) Gas() uint64 {
 // AddressNonce returns Nonce.
 func (tx *SetCodeTx) AddressNonce() uint64 {
 	return tx.Nonce
+}
+
+// Amount returns a copy of Value, treating nil as 0.
+func (tx *SetCodeTx) Amount() *big.Int {
+	return new(big.Int).Set(rlp.BigOrZero(tx.Value))
 }
 
 // MaxFee returns GasLimit * GasFeeCap, treating a nil GasFeeCap as 0.

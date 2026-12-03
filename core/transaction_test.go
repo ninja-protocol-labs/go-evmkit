@@ -1,6 +1,7 @@
 package core
 
 import (
+	"bytes"
 	"errors"
 	"math"
 	"math/big"
@@ -280,6 +281,57 @@ func TestLegacyTxMaxFee(t *testing.T) {
 			require.Zero(t, want.Cmp(tx.MaxFee()))
 		})
 	}
+}
+
+func TestLegacyTxSigningPayloadHashesToSigningHash(t *testing.T) {
+	for _, v := range legacyVectors(t) {
+		t.Run(v.name, func(t *testing.T) {
+			tx := v.tx
+			payload, err := tx.SigningPayload()
+			require.NoError(t, err)
+			require.Equal(t, mustDecodeHex(t, v.sigHash), Keccak256(payload).Bytes())
+
+			tx.Signature = signatureWithRecoveryID(t, v.sig, v.recID)
+			signedPayload, err := tx.SigningPayload()
+			require.NoError(t, err)
+			require.Equal(t, payload, signedPayload)
+		})
+	}
+}
+
+func TestLegacyTxSigningPayloadEncodesEIP155Fields(t *testing.T) {
+	to := legacyTestAddress(t)
+	protected := LegacyTx{ChainID: big.NewInt(1), Nonce: 9, GasPrice: big.NewInt(20_000_000_000), GasLimit: 21000, To: to, Value: big.NewInt(1)}
+	payload, err := protected.SigningPayload()
+	require.NoError(t, err)
+	want, err := rlpEncodeForTest(&rlp.LegacyProtectedRLP{Nonce: 9, GasPrice: big.NewInt(20_000_000_000), GasLimit: 21000, To: rlp.FromAddress(to), Value: big.NewInt(1), ChainID: big.NewInt(1)})
+	require.NoError(t, err)
+	require.Equal(t, want, payload)
+
+	unprotected := LegacyTx{Nonce: 9, GasPrice: big.NewInt(20_000_000_000), GasLimit: 21000, To: to, Value: big.NewInt(1)}
+	payload, err = unprotected.SigningPayload()
+	require.NoError(t, err)
+	want, err = rlpEncodeForTest(&rlp.LegacyUnprotectedRLP{Nonce: 9, GasPrice: big.NewInt(20_000_000_000), GasLimit: 21000, To: rlp.FromAddress(to), Value: big.NewInt(1)})
+	require.NoError(t, err)
+	require.Equal(t, want, payload)
+}
+
+func TestLegacyTxSigningPayloadRejectsInvalidTx(t *testing.T) {
+	tx := LegacyTx{ChainID: big.NewInt(1), Value: big.NewInt(-1)}
+	_, err := tx.SigningPayload()
+	require.Error(t, err)
+}
+
+func TestLegacyTxAmount(t *testing.T) {
+	tx := LegacyTx{Value: big.NewInt(777)}
+	got := tx.Amount()
+	require.Zero(t, big.NewInt(777).Cmp(got))
+	got.SetInt64(1)
+	require.Zero(t, big.NewInt(777).Cmp(tx.Amount()))
+	require.Zero(t, big.NewInt(777).Cmp(tx.Value))
+
+	var empty LegacyTx
+	require.Zero(t, empty.Amount().Sign())
 }
 
 func TestLegacyTxSignThenRoundTrip(t *testing.T) {
@@ -1168,6 +1220,49 @@ func TestDynamicFeeTxMaxFee(t *testing.T) {
 			require.Zero(t, want.Cmp(tx.MaxFee()))
 		})
 	}
+}
+
+func TestDynamicFeeTxSigningPayloadHashesToSigningHash(t *testing.T) {
+	for _, v := range dynamicFeeVectors(t) {
+		t.Run(v.name, func(t *testing.T) {
+			tx := v.tx
+			payload, err := tx.SigningPayload()
+			require.NoError(t, err)
+			require.Equal(t, byte(DynamicFeeTxType), payload[0])
+			require.Equal(t, mustDecodeHex(t, v.sigHash), Keccak256(payload).Bytes())
+
+			signed := withSignature(t, v)
+			signedPayload, err := signed.SigningPayload()
+			require.NoError(t, err)
+			require.Equal(t, payload, signedPayload)
+
+			raw, err := signed.EncodeRLP()
+			require.NoError(t, err)
+			var decoded DynamicFeeTx
+			require.NoError(t, decoded.DecodeRLP(raw))
+			decodedPayload, err := decoded.SigningPayload()
+			require.NoError(t, err)
+			require.Equal(t, payload, decodedPayload)
+		})
+	}
+}
+
+func TestDynamicFeeTxSigningPayloadRejectsInvalidTx(t *testing.T) {
+	tx := DynamicFeeTx{ChainID: big.NewInt(1), GasTipCap: big.NewInt(2), GasFeeCap: big.NewInt(1)}
+	_, err := tx.SigningPayload()
+	require.ErrorIs(t, err, ErrTipAboveFeeCap)
+}
+
+func TestDynamicFeeTxAmount(t *testing.T) {
+	tx := DynamicFeeTx{Value: big.NewInt(777)}
+	got := tx.Amount()
+	require.Zero(t, big.NewInt(777).Cmp(got))
+	got.SetInt64(1)
+	require.Zero(t, big.NewInt(777).Cmp(tx.Amount()))
+	require.Zero(t, big.NewInt(777).Cmp(tx.Value))
+
+	var empty DynamicFeeTx
+	require.Zero(t, empty.Amount().Sign())
 }
 
 func TestDynamicFeeTxSignPropagatesSignerError(t *testing.T) {
@@ -2278,6 +2373,69 @@ func TestSetCodeTxMaxFee(t *testing.T) {
 			require.Zero(t, want.Cmp(tx.MaxFee()))
 		})
 	}
+}
+
+func TestSetCodeTxSigningPayloadHashesToSigningHash(t *testing.T) {
+	for _, v := range setCodeVectors(t) {
+		t.Run(v.name, func(t *testing.T) {
+			tx := v.tx
+			payload, err := tx.SigningPayload()
+			require.NoError(t, err)
+			require.Equal(t, byte(SetCodeTxType), payload[0])
+			require.Equal(t, mustDecodeHex(t, v.sigHash), Keccak256(payload).Bytes())
+
+			signed := setCodeWithSignature(t, v)
+			signedPayload, err := signed.SigningPayload()
+			require.NoError(t, err)
+			require.Equal(t, payload, signedPayload)
+
+			raw, err := signed.EncodeRLP()
+			require.NoError(t, err)
+			var decoded SetCodeTx
+			require.NoError(t, decoded.DecodeRLP(raw))
+			decodedPayload, err := decoded.SigningPayload()
+			require.NoError(t, err)
+			require.Equal(t, payload, decodedPayload)
+		})
+	}
+}
+
+func TestSetCodeTxSigningPayloadKeepsAuthorizationSignatures(t *testing.T) {
+	for _, v := range setCodeVectors(t) {
+		t.Run(v.name, func(t *testing.T) {
+			tx := v.tx
+			payload, err := tx.SigningPayload()
+			require.NoError(t, err)
+			authList, err := EncodeAuthorizationList(tx.AuthList)
+			require.NoError(t, err)
+			require.True(t, bytes.HasSuffix(payload, authList))
+			for _, auth := range tx.AuthList {
+				require.True(t, bytes.Contains(payload, auth.Signature.R().Bytes()))
+				require.True(t, bytes.Contains(payload, auth.Signature.S().Bytes()))
+			}
+		})
+	}
+}
+
+func TestSetCodeTxSigningPayloadRejectsUnsignedAuthorization(t *testing.T) {
+	v := setCodeVectors(t)[0]
+	tx := v.tx
+	tx.AuthList = append([]Authorization(nil), tx.AuthList...)
+	tx.AuthList[0].Signature = nil
+	_, err := tx.SigningPayload()
+	require.Error(t, err)
+}
+
+func TestSetCodeTxAmount(t *testing.T) {
+	tx := SetCodeTx{Value: big.NewInt(777)}
+	got := tx.Amount()
+	require.Zero(t, big.NewInt(777).Cmp(got))
+	got.SetInt64(1)
+	require.Zero(t, big.NewInt(777).Cmp(tx.Amount()))
+	require.Zero(t, big.NewInt(777).Cmp(tx.Value))
+
+	var empty SetCodeTx
+	require.Zero(t, empty.Amount().Sign())
 }
 
 func TestSetCodeTxSignPropagatesSignerError(t *testing.T) {

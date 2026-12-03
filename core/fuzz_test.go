@@ -462,3 +462,75 @@ func FuzzMaxFeeMatchesBigMath(f *testing.F) {
 		}
 	})
 }
+
+// go test -run '^$' -fuzz '^FuzzSigningPayloadMatchesSigningHash$' -fuzztime=10s ./core
+func FuzzSigningPayloadMatchesSigningHash(f *testing.F) {
+	f.Add(uint64(0), []byte{}, []byte{}, uint64(21000), make([]byte, 20), []byte{}, []byte{}, uint64(1), make([]byte, 28))
+	f.Add(uint64(9), []byte{0x59, 0x68}, []byte{0x06, 0xfc}, uint64(100000), make([]byte, 20), []byte{0x01}, []byte{0xaa}, uint64(0), make([]byte, 2*28))
+	f.Add(^uint64(0), make([]byte, 32), make([]byte, 32), ^uint64(0), make([]byte, 20), make([]byte, 32), make([]byte, 300), ^uint64(0), make([]byte, 3*28))
+
+	key, err := types.NewPrivateKeyFromHex(legacyTestKey)
+	if err != nil {
+		f.Fatal(err)
+	}
+	authKey, err := types.NewPrivateKeyFromHex(secondTestKey)
+	if err != nil {
+		f.Fatal(err)
+	}
+
+	f.Fuzz(func(t *testing.T, nonce uint64, tip, fee []byte, gasLimit uint64, to, value, data []byte, chainID uint64, auths []byte) {
+		if len(tip) > 32 || len(fee) > 32 || len(value) > 32 || len(to) != types.AddressLength {
+			t.Skip()
+		}
+		tipCap := new(big.Int).SetBytes(tip)
+		feeCap := new(big.Int).SetBytes(fee)
+		if tipCap.Cmp(feeCap) > 0 {
+			tipCap, feeCap = feeCap, tipCap
+		}
+		var authList []Authorization
+		for len(auths) >= 28 && len(authList) < 4 {
+			auth := Authorization{
+				ChainID: new(big.Int).SetBytes(auths[:8]),
+				Address: types.NewAddressFromBytes(auths[8:28]),
+				Nonce:   nonce ^ chainID,
+			}
+			auths = auths[28:]
+			require.NoError(t, auth.Sign(authKey))
+			authList = append(authList, auth)
+		}
+
+		txns := []Transaction{
+			&LegacyTx{ChainID: new(big.Int).SetUint64(chainID), Nonce: nonce, GasPrice: feeCap, GasLimit: gasLimit, To: types.NewAddressFromBytes(to), Value: new(big.Int).SetBytes(value), Data: data},
+			&DynamicFeeTx{ChainID: new(big.Int).SetUint64(chainID), Nonce: nonce, GasTipCap: tipCap, GasFeeCap: feeCap, GasLimit: gasLimit, To: types.NewAddressFromBytes(to), Value: new(big.Int).SetBytes(value), Data: data},
+		}
+		if len(authList) > 0 {
+			txns = append(txns, &SetCodeTx{ChainID: new(big.Int).SetUint64(chainID), Nonce: nonce, GasTipCap: tipCap, GasFeeCap: feeCap, GasLimit: gasLimit, To: types.NewAddressFromBytes(to), Value: new(big.Int).SetBytes(value), Data: data, AuthList: authList})
+		}
+
+		for _, txn := range txns {
+			payload, err := txn.SigningPayload()
+			require.NoError(t, err, "%T", txn)
+			if txn.Type() != LegacyTxType {
+				require.Equal(t, byte(txn.Type()), payload[0], "%T", txn)
+			}
+			digest, err := txn.SigningHash()
+			require.NoError(t, err, "%T", txn)
+			require.Equal(t, Keccak256(payload).Bytes(), digest.Bytes(), "%T", txn)
+			require.Zero(t, new(big.Int).SetBytes(value).Cmp(txn.Amount()), "%T", txn)
+
+			require.NoError(t, txn.Sign(key), "%T", txn)
+			signedPayload, err := txn.SigningPayload()
+			require.NoError(t, err, "%T", txn)
+			require.Equal(t, payload, signedPayload, "%T", txn)
+
+			raw, err := txn.EncodeRLP()
+			require.NoError(t, err, "%T", txn)
+			decoded, err := DecodeTransaction(raw)
+			require.NoError(t, err, "%T", txn)
+			decodedPayload, err := decoded.SigningPayload()
+			require.NoError(t, err, "%T", txn)
+			require.Equal(t, payload, decodedPayload, "%T", txn)
+			require.Less(t, len(payload), len(raw), "%T", txn)
+		}
+	})
+}

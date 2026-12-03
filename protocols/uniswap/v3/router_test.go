@@ -2324,10 +2324,8 @@ func (s *RouterLifeCycleSuite) Test22UnwrapWETH9() {
 	s.Require().True(receipt.Status, "unwrapWETH9 transaction reverted")
 	s.T().Logf("Test22UnwrapWETH9: unwrapWETH9 confirmed in block %d, gasUsed=%d", receipt.BlockNumber, receipt.GasUsed)
 
-	effectiveGasPriceHex, ok := receipt.Raw["effectiveGasPrice"].(string)
-	s.Require().True(ok)
-	effectiveGasPrice, err := encoding.Hex.DecodeBig(effectiveGasPriceHex)
-	s.Require().NoError(err)
+	effectiveGasPrice := receipt.EffectiveGasPrice
+	s.Require().NotNil(effectiveGasPrice)
 	gasCost := new(big.Int).Mul(new(big.Int).SetUint64(receipt.GasUsed), effectiveGasPrice)
 	if l1FeeHex, ok := receipt.Raw["l1Fee"].(string); ok {
 		l1Fee, err := encoding.Hex.DecodeBig(l1FeeHex)
@@ -2420,10 +2418,8 @@ func (s *RouterLifeCycleSuite) Test23UnwrapWETH9WithFee() {
 	s.Require().True(receipt.Status, "unwrapWETH9WithFee transaction reverted")
 	s.T().Logf("Test23UnwrapWETH9WithFee: unwrapWETH9WithFee confirmed in block %d", receipt.BlockNumber)
 
-	effectiveGasPriceHex, ok := receipt.Raw["effectiveGasPrice"].(string)
-	s.Require().True(ok)
-	effectiveGasPrice, err := encoding.Hex.DecodeBig(effectiveGasPriceHex)
-	s.Require().NoError(err)
+	effectiveGasPrice := receipt.EffectiveGasPrice
+	s.Require().NotNil(effectiveGasPrice)
 	gasCost := new(big.Int).Mul(new(big.Int).SetUint64(receipt.GasUsed), effectiveGasPrice)
 	if l1FeeHex, ok := receipt.Raw["l1Fee"].(string); ok {
 		l1Fee, err := encoding.Hex.DecodeBig(l1FeeHex)
@@ -2516,10 +2512,8 @@ func (s *RouterLifeCycleSuite) Test24RefundETH() {
 	s.Require().True(refundReceipt.Status, "refundETH transaction reverted")
 	s.T().Logf("Test24RefundETH: refundETH confirmed in block %d", refundReceipt.BlockNumber)
 
-	effectiveGasPriceHex, ok := refundReceipt.Raw["effectiveGasPrice"].(string)
-	s.Require().True(ok)
-	effectiveGasPrice, err := encoding.Hex.DecodeBig(effectiveGasPriceHex)
-	s.Require().NoError(err)
+	effectiveGasPrice := refundReceipt.EffectiveGasPrice
+	s.Require().NotNil(effectiveGasPrice)
 	gasCost := new(big.Int).Mul(new(big.Int).SetUint64(refundReceipt.GasUsed), effectiveGasPrice)
 	if l1FeeHex, ok := refundReceipt.Raw["l1Fee"].(string); ok {
 		l1Fee, err := encoding.Hex.DecodeBig(l1FeeHex)
@@ -2866,10 +2860,8 @@ func (s *RouterLifeCycleSuite) Test29Multicall() {
 	s.Require().Len(swaps, 1)
 	s.Require().True(swaps[0].Contract.Equal(s.poolWETH))
 
-	effectiveGasPriceHex, ok := receipt.Raw["effectiveGasPrice"].(string)
-	s.Require().True(ok)
-	effectiveGasPrice, err := encoding.Hex.DecodeBig(effectiveGasPriceHex)
-	s.Require().NoError(err)
+	effectiveGasPrice := receipt.EffectiveGasPrice
+	s.Require().NotNil(effectiveGasPrice)
 	gasCost := new(big.Int).Mul(new(big.Int).SetUint64(receipt.GasUsed), effectiveGasPrice)
 	if l1FeeHex, ok := receipt.Raw["l1Fee"].(string); ok {
 		l1Fee, err := encoding.Hex.DecodeBig(l1FeeHex)
