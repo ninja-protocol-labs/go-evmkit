@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math/big"
 	"time"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
@@ -21,13 +22,15 @@ const defaultReceiptPollInterval = 2 * time.Second
 // receipt. Chain-specific fields (an L2's L1 fee, blob gas fields, ...)
 // are not modeled here; read them from Raw instead.
 type Receipt struct {
-	TxHash          *types.Hash
-	BlockHash       *types.Hash
-	BlockNumber     uint64
-	Status          bool // true for 0x1 (success), false for 0x0; anything else fails ParseReceipt
-	GasUsed         uint64
-	ContractAddress *types.Address // nil unless this was a contract creation
-	Logs            []Log
+	TxHash      *types.Hash
+	BlockHash   *types.Hash
+	BlockNumber uint64
+	Status      bool // true for 0x1 (success), false for 0x0; anything else fails ParseReceipt
+	GasUsed     uint64
+	// EffectiveGasPrice is the per-gas price actually charged; nil when the node omits it.
+	EffectiveGasPrice *big.Int
+	ContractAddress   *types.Address // nil unless this was a contract creation
+	Logs              []Log
 
 	// Raw is the full decoded eth_getTransactionReceipt result.
 	Raw map[string]any
@@ -135,6 +138,18 @@ func ParseReceipt(raw map[string]any) (*Receipt, error) {
 		return nil, fmt.Errorf("tx: receipt: gasUsed: %w", err)
 	}
 
+	var effectiveGasPrice *big.Int
+	if raw["effectiveGasPrice"] != nil {
+		priceHex, ok := raw["effectiveGasPrice"].(string)
+		if !ok {
+			return nil, fmt.Errorf("tx: receipt: effectiveGasPrice: unexpected type %T", raw["effectiveGasPrice"])
+		}
+		effectiveGasPrice, err = encoding.Hex.DecodeBig(priceHex)
+		if err != nil {
+			return nil, fmt.Errorf("tx: receipt: effectiveGasPrice: %w", err)
+		}
+	}
+
 	var contractAddress *types.Address
 	if ca, ok := raw["contractAddress"].(string); ok && ca != "" {
 		contractAddress, err = types.NewAddressFromHex(ca)
@@ -164,14 +179,15 @@ func ParseReceipt(raw map[string]any) (*Receipt, error) {
 	}
 
 	return &Receipt{
-		TxHash:          txHash,
-		BlockHash:       blockHash,
-		BlockNumber:     blockNumber,
-		Status:          status == 1,
-		GasUsed:         gasUsed,
-		ContractAddress: contractAddress,
-		Logs:            logs,
-		Raw:             raw,
+		TxHash:            txHash,
+		BlockHash:         blockHash,
+		BlockNumber:       blockNumber,
+		Status:            status == 1,
+		GasUsed:           gasUsed,
+		EffectiveGasPrice: effectiveGasPrice,
+		ContractAddress:   contractAddress,
+		Logs:              logs,
+		Raw:               raw,
 	}, nil
 }
 

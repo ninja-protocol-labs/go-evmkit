@@ -58,6 +58,48 @@ func TestParseReceiptStatus(t *testing.T) {
 	}
 }
 
+func TestParseReceiptEffectiveGasPrice(t *testing.T) {
+	cases := []struct {
+		price   any
+		want    string
+		wantErr string
+	}{
+		{"0x5b8d80", "6000000", ""},
+		{"0x0", "0", ""},
+		{"0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", "115792089237316195423570985008687907853269984665640564039457584007913129639935", ""},
+		{nil, "", ""},
+		{"0xg", "", "tx: receipt: effectiveGasPrice: "},
+		{"", "", "tx: receipt: effectiveGasPrice: "},
+		{1, "", "tx: receipt: effectiveGasPrice: unexpected type int"},
+	}
+	for _, c := range cases {
+		raw := map[string]any{
+			"transactionHash": core.Keccak256([]byte("tx")).String(),
+			"blockHash":       core.Keccak256([]byte("block")).String(),
+			"blockNumber":     "0x10",
+			"status":          "0x1",
+			"gasUsed":         "0x5208",
+			"logs":            []any{},
+		}
+		if c.price != nil {
+			raw["effectiveGasPrice"] = c.price
+		}
+
+		receipt, err := ParseReceipt(raw)
+		if c.wantErr != "" {
+			require.Nil(t, receipt, c.price)
+			require.ErrorContains(t, err, c.wantErr, c.price)
+			continue
+		}
+		require.NoError(t, err, c.price)
+		if c.want == "" {
+			require.Nil(t, receipt.EffectiveGasPrice, c.price)
+			continue
+		}
+		require.Equal(t, c.want, receipt.EffectiveGasPrice.String(), c.price)
+	}
+}
+
 func TestWaitForReceiptRejectsReceiptForAnotherTx(t *testing.T) {
 	want := core.Keccak256([]byte("requested"))
 	other := core.Keccak256([]byte("other"))

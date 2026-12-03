@@ -61,6 +61,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
+					Optimism: OptimismAddressBook{
+						GasPriceOracle: "", // Not supported
+					},
 				},
 			},
 		},
@@ -114,6 +117,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
+					},
+					Optimism: OptimismAddressBook{
+						GasPriceOracle: "", // Not supported
 					},
 				},
 			},
@@ -169,6 +175,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
+					Optimism: OptimismAddressBook{
+						GasPriceOracle: "", // Not supported
+					},
 				},
 			},
 		},
@@ -222,6 +231,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
+					},
+					Optimism: OptimismAddressBook{
+						GasPriceOracle: "0x420000000000000000000000000000000000000F",
 					},
 				},
 			},
@@ -277,6 +289,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
+					Optimism: OptimismAddressBook{
+						GasPriceOracle: "", // Not supported
+					},
 				},
 			},
 		},
@@ -330,6 +345,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
+					},
+					Optimism: OptimismAddressBook{
+						GasPriceOracle: "0x420000000000000000000000000000000000000F",
 					},
 				},
 			},
@@ -385,6 +403,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
+					Optimism: OptimismAddressBook{
+						GasPriceOracle: "", // Not supported
+					},
 				},
 			},
 		},
@@ -438,6 +459,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
+					},
+					Optimism: OptimismAddressBook{
+						GasPriceOracle: "", // Not supported
 					},
 				},
 			},
@@ -493,6 +517,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
+					Optimism: OptimismAddressBook{
+						GasPriceOracle: "", // Not supported
+					},
 				},
 			},
 		},
@@ -546,6 +573,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
+					},
+					Optimism: OptimismAddressBook{
+						GasPriceOracle: "0x420000000000000000000000000000000000000F",
 					},
 				},
 			},
@@ -601,6 +631,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
+					Optimism: OptimismAddressBook{
+						GasPriceOracle: "", // Not supported
+					},
 				},
 			},
 		},
@@ -655,6 +688,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
+					Optimism: OptimismAddressBook{
+						GasPriceOracle: "", // Not supported
+					},
 				},
 			},
 		},
@@ -708,6 +744,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
+					},
+					Optimism: OptimismAddressBook{
+						GasPriceOracle: "0x420000000000000000000000000000000000000F",
 					},
 				},
 			},
@@ -765,6 +804,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
+					Optimism: OptimismAddressBook{
+						GasPriceOracle: "", // Not supported
+					},
 				},
 			},
 		},
@@ -818,6 +860,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
+					},
+					Optimism: OptimismAddressBook{
+						GasPriceOracle: "", // Not supported
 					},
 				},
 			},
@@ -873,6 +918,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
+					Optimism: OptimismAddressBook{
+						GasPriceOracle: "", // Not supported
+					},
 				},
 			},
 		},
@@ -926,6 +974,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
+					},
+					Optimism: OptimismAddressBook{
+						GasPriceOracle: "0x420000000000000000000000000000000000000F",
 					},
 				},
 			},
@@ -981,6 +1032,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
+					Optimism: OptimismAddressBook{
+						GasPriceOracle: "", // Not supported
+					},
 				},
 			},
 		},
@@ -1034,6 +1088,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
+					},
+					Optimism: OptimismAddressBook{
+						GasPriceOracle: "0x420000000000000000000000000000000000000F",
 					},
 				},
 			},
@@ -1089,6 +1146,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
+					Optimism: OptimismAddressBook{
+						GasPriceOracle: "", // Not supported
+					},
 				},
 			},
 		},
@@ -1142,6 +1202,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
+					},
+					Optimism: OptimismAddressBook{
+						GasPriceOracle: "", // Not supported
 					},
 				},
 			},
@@ -1197,6 +1260,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
+					Optimism: OptimismAddressBook{
+						GasPriceOracle: "", // Not supported
+					},
 				},
 			},
 		},
@@ -1250,6 +1316,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
+					},
+					Optimism: OptimismAddressBook{
+						GasPriceOracle: "0x420000000000000000000000000000000000000F",
 					},
 				},
 			},
@@ -1305,6 +1374,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
+					Optimism: OptimismAddressBook{
+						GasPriceOracle: "", // Not supported
+					},
 				},
 			},
 		},
@@ -1359,6 +1431,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
+					Optimism: OptimismAddressBook{
+						GasPriceOracle: "", // Not supported
+					},
 				},
 			},
 		},
@@ -1412,6 +1487,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
+					},
+					Optimism: OptimismAddressBook{
+						GasPriceOracle: "0x420000000000000000000000000000000000000F",
 					},
 				},
 			},

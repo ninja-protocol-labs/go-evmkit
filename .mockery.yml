@@ -40,6 +40,10 @@ packages:
     config:
       all: true
       filename: "{{.InterfaceName | lower}}.go"
+  github.com/ninja-protocol-labs/go-evmkit/protocols/optimism/gaspriceoracle:
+    config:
+      all: true
+      filename: "{{.InterfaceName | lower}}.go"
   github.com/ninja-protocol-labs/go-evmkit/protocols/weth:
     config:
       all: true

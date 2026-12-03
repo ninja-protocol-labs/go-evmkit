@@ -124,8 +124,8 @@ func (s *ERC7821Suite) SetupSuite() {
 		deployReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, deployHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 		s.Require().NoError(err)
 		s.Require().True(deployReceipt.Status, "executor deploy reverted")
-		deployPrice, err := encoding.Hex.DecodeBig(deployReceipt.Raw["effectiveGasPrice"].(string))
-		s.Require().NoError(err)
+		deployPrice := deployReceipt.EffectiveGasPrice
+		s.Require().NotNil(deployPrice)
 		s.totalFee.Add(s.totalFee, new(big.Int).Mul(deployPrice, new(big.Int).SetUint64(deployReceipt.GasUsed)))
 		s.Require().Eventually(func() bool {
 			code, err := eip7702.NewEIP7702(s.client).GetDelegation(s.T().Context(), nil, eip7702.NewGetDelegationRequest(s.executor))
@@ -148,8 +148,8 @@ func (s *ERC7821Suite) SetupSuite() {
 	tokenReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, tokenHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(tokenReceipt.Status, "token deploy reverted")
-	tokenPrice, err := encoding.Hex.DecodeBig(tokenReceipt.Raw["effectiveGasPrice"].(string))
-	s.Require().NoError(err)
+	tokenPrice := tokenReceipt.EffectiveGasPrice
+	s.Require().NotNil(tokenPrice)
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(tokenPrice, new(big.Int).SetUint64(tokenReceipt.GasUsed)))
 	s.token = eip1014.Address(s.nicks, tokenSalt, initCode)
 	s.Require().Eventually(func() bool {
@@ -187,8 +187,8 @@ func (s *ERC7821Suite) TearDownSuite() {
 		revokeReceipt, err := tx.WaitForReceipt(ctx, s.client, revokeHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 		s.Require().NoError(err)
 		s.Require().True(revokeReceipt.Status, "revocation transaction reverted")
-		revokePrice, err := encoding.Hex.DecodeBig(revokeReceipt.Raw["effectiveGasPrice"].(string))
-		s.Require().NoError(err)
+		revokePrice := revokeReceipt.EffectiveGasPrice
+		s.Require().NotNil(revokePrice)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, new(big.Int).Mul(revokePrice, new(big.Int).SetUint64(revokeReceipt.GasUsed)))
 		s.mu.Unlock()
@@ -214,8 +214,8 @@ func (s *ERC7821Suite) TearDownSuite() {
 			burnReceipt, err := tx.WaitForReceipt(ctx, s.client, burnHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 			s.Require().NoError(err)
 			s.Require().True(burnReceipt.Status, "burn transaction reverted")
-			burnPrice, err := encoding.Hex.DecodeBig(burnReceipt.Raw["effectiveGasPrice"].(string))
-			s.Require().NoError(err)
+			burnPrice := burnReceipt.EffectiveGasPrice
+			s.Require().NotNil(burnPrice)
 			s.mu.Lock()
 			s.totalFee.Add(s.totalFee, new(big.Int).Mul(burnPrice, new(big.Int).SetUint64(burnReceipt.GasUsed)))
 			s.mu.Unlock()
@@ -339,8 +339,8 @@ func (s *ERC7821Suite) Test05SelfSponsoredDelegateAndExecute() {
 	mintReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, mintHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(mintReceipt.Status, "mint reverted")
-	mintPrice, err := encoding.Hex.DecodeBig(mintReceipt.Raw["effectiveGasPrice"].(string))
-	s.Require().NoError(err)
+	mintPrice := mintReceipt.EffectiveGasPrice
+	s.Require().NotNil(mintPrice)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(mintPrice, new(big.Int).SetUint64(mintReceipt.GasUsed)))
 	s.mu.Unlock()
@@ -379,8 +379,8 @@ func (s *ERC7821Suite) Test05SelfSponsoredDelegateAndExecute() {
 	fundReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, fundHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(fundReceipt.Status, "funding reverted")
-	fundPrice, err := encoding.Hex.DecodeBig(fundReceipt.Raw["effectiveGasPrice"].(string))
-	s.Require().NoError(err)
+	fundPrice := fundReceipt.EffectiveGasPrice
+	s.Require().NotNil(fundPrice)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(fundPrice, new(big.Int).SetUint64(fundReceipt.GasUsed)))
 	s.totalFee.Add(s.totalFee, funding)
@@ -449,8 +449,8 @@ func (s *ERC7821Suite) Test06DelegatedBatchOfBatches() {
 	delegateReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, delegateHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(delegateReceipt.Status, "sponsored delegation reverted")
-	delegatePrice, err := encoding.Hex.DecodeBig(delegateReceipt.Raw["effectiveGasPrice"].(string))
-	s.Require().NoError(err)
+	delegatePrice := delegateReceipt.EffectiveGasPrice
+	s.Require().NotNil(delegatePrice)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(delegatePrice, new(big.Int).SetUint64(delegateReceipt.GasUsed)))
 	s.authorities = append(s.authorities, authorityKey)
@@ -484,8 +484,8 @@ func (s *ERC7821Suite) Test06DelegatedBatchOfBatches() {
 	fundReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, fundHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(fundReceipt.Status, "funding reverted")
-	fundPrice, err := encoding.Hex.DecodeBig(fundReceipt.Raw["effectiveGasPrice"].(string))
-	s.Require().NoError(err)
+	fundPrice := fundReceipt.EffectiveGasPrice
+	s.Require().NotNil(fundPrice)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(fundPrice, new(big.Int).SetUint64(fundReceipt.GasUsed)))
 	s.totalFee.Add(s.totalFee, funding)

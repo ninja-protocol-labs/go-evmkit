@@ -130,8 +130,8 @@ func (s *CaliburSuite) SetupSuite() {
 	deployReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, deployHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(deployReceipt.Status, "token deploy reverted")
-	deployPrice, err := encoding.Hex.DecodeBig(deployReceipt.Raw["effectiveGasPrice"].(string))
-	s.Require().NoError(err)
+	deployPrice := deployReceipt.EffectiveGasPrice
+	s.Require().NotNil(deployPrice)
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(deployPrice, new(big.Int).SetUint64(deployReceipt.GasUsed)))
 	s.token = eip1014.Address(s.nicks, salt, initCode)
 	s.Require().Eventually(func() bool {
@@ -167,8 +167,8 @@ func (s *CaliburSuite) TearDownSuite() {
 		revokeReceipt, err := tx.WaitForReceipt(ctx, s.client, revokeHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 		s.Require().NoError(err)
 		s.Require().True(revokeReceipt.Status, "revocation transaction reverted")
-		revokePrice, err := encoding.Hex.DecodeBig(revokeReceipt.Raw["effectiveGasPrice"].(string))
-		s.Require().NoError(err)
+		revokePrice := revokeReceipt.EffectiveGasPrice
+		s.Require().NotNil(revokePrice)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, new(big.Int).Mul(revokePrice, new(big.Int).SetUint64(revokeReceipt.GasUsed)))
 		s.mu.Unlock()
@@ -194,8 +194,8 @@ func (s *CaliburSuite) TearDownSuite() {
 			burnReceipt, err := tx.WaitForReceipt(ctx, s.client, burnHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 			s.Require().NoError(err)
 			s.Require().True(burnReceipt.Status, "burn transaction reverted")
-			burnPrice, err := encoding.Hex.DecodeBig(burnReceipt.Raw["effectiveGasPrice"].(string))
-			s.Require().NoError(err)
+			burnPrice := burnReceipt.EffectiveGasPrice
+			s.Require().NotNil(burnPrice)
 			s.mu.Lock()
 			s.totalFee.Add(s.totalFee, new(big.Int).Mul(burnPrice, new(big.Int).SetUint64(burnReceipt.GasUsed)))
 			s.mu.Unlock()
@@ -296,8 +296,8 @@ func (s *CaliburSuite) Test02FeePayerRunsTokenLifecycle() {
 	receipt, err := tx.WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "fee-paid batch reverted")
-	price, err := encoding.Hex.DecodeBig(receipt.Raw["effectiveGasPrice"].(string))
-	s.Require().NoError(err)
+	price := receipt.EffectiveGasPrice
+	s.Require().NotNil(price)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(price, new(big.Int).SetUint64(receipt.GasUsed)))
 	s.authorities = append(s.authorities, authorityKey)
@@ -366,8 +366,8 @@ func (s *CaliburSuite) Test03SignedBatchCannotBeReplayed() {
 	delegateReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, delegateHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(delegateReceipt.Status, "delegation reverted")
-	delegatePrice, err := encoding.Hex.DecodeBig(delegateReceipt.Raw["effectiveGasPrice"].(string))
-	s.Require().NoError(err)
+	delegatePrice := delegateReceipt.EffectiveGasPrice
+	s.Require().NotNil(delegatePrice)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(delegatePrice, new(big.Int).SetUint64(delegateReceipt.GasUsed)))
 	s.authorities = append(s.authorities, authorityKey)
@@ -394,8 +394,8 @@ func (s *CaliburSuite) Test03SignedBatchCannotBeReplayed() {
 	receipt, err := tx.WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "signed batch reverted")
-	price, err := encoding.Hex.DecodeBig(receipt.Raw["effectiveGasPrice"].(string))
-	s.Require().NoError(err)
+	price := receipt.EffectiveGasPrice
+	s.Require().NotNil(price)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(price, new(big.Int).SetUint64(receipt.GasUsed)))
 	s.mu.Unlock()

@@ -118,10 +118,8 @@ func (s *StateOverrideSuite) SetupSuite() {
 	s.Require().True(deployReceipt.Status, "deploy reverted")
 	s.token, err = core.CreateAddress(s.from, deployTx.AddressNonce())
 	s.Require().NoError(err)
-	deployPriceHex, ok := deployReceipt.Raw["effectiveGasPrice"].(string)
-	s.Require().True(ok)
-	deployPrice, err := encoding.Hex.DecodeBig(deployPriceHex)
-	s.Require().NoError(err)
+	deployPrice := deployReceipt.EffectiveGasPrice
+	s.Require().NotNil(deployPrice)
 	s.totalGas += deployReceipt.GasUsed
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(new(big.Int).SetUint64(deployReceipt.GasUsed), deployPrice))
 	s.T().Logf("SetupSuite: deployed %s %s (tx %s)", s.Symbol, s.token, deployHash)
@@ -134,8 +132,8 @@ func (s *StateOverrideSuite) SetupSuite() {
 	mintReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, mintHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(mintReceipt.Status, "mint reverted")
-	mintPrice, err := encoding.Hex.DecodeBig(mintReceipt.Raw["effectiveGasPrice"].(string))
-	s.Require().NoError(err)
+	mintPrice := mintReceipt.EffectiveGasPrice
+	s.Require().NotNil(mintPrice)
 	s.totalGas += mintReceipt.GasUsed
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(new(big.Int).SetUint64(mintReceipt.GasUsed), mintPrice))
 	s.T().Logf("SetupSuite: minted %s %s to %s", s.MintValue, s.Symbol, s.from)
@@ -206,10 +204,8 @@ func (s *StateOverrideSuite) TearDownSuite() {
 			burnReceipt, err := tx.WaitForReceipt(ctx, s.client, burnHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 			s.Require().NoError(err)
 			s.Require().True(burnReceipt.Status, "burn transaction reverted")
-			burnPriceHex, ok := burnReceipt.Raw["effectiveGasPrice"].(string)
-			s.Require().True(ok)
-			burnPrice, err := encoding.Hex.DecodeBig(burnPriceHex)
-			s.Require().NoError(err)
+			burnPrice := burnReceipt.EffectiveGasPrice
+			s.Require().NotNil(burnPrice)
 
 			s.mu.Lock()
 			s.totalGas += burnReceipt.GasUsed
@@ -378,14 +374,10 @@ func (s *StateOverrideSuite) Test05ApproveThenTransferFromBackToBack() {
 	received := new(big.Int).Sub(new(big.Int).SetBytes(recipientAfter), new(big.Int).SetBytes(recipientBefore))
 	s.Require().Zero(s.Amount.Cmp(received))
 
-	approvePriceHex, ok := approveReceipt.Raw["effectiveGasPrice"].(string)
-	s.Require().True(ok)
-	approvePrice, err := encoding.Hex.DecodeBig(approvePriceHex)
-	s.Require().NoError(err)
-	transferPriceHex, ok := transferReceipt.Raw["effectiveGasPrice"].(string)
-	s.Require().True(ok)
-	transferPrice, err := encoding.Hex.DecodeBig(transferPriceHex)
-	s.Require().NoError(err)
+	approvePrice := approveReceipt.EffectiveGasPrice
+	s.Require().NotNil(approvePrice)
+	transferPrice := transferReceipt.EffectiveGasPrice
+	s.Require().NotNil(transferPrice)
 	approveFee := new(big.Int).Mul(new(big.Int).SetUint64(approveReceipt.GasUsed), approvePrice)
 	transferFee := new(big.Int).Mul(new(big.Int).SetUint64(transferReceipt.GasUsed), transferPrice)
 	totalFee := new(big.Int).Add(approveFee, transferFee)
