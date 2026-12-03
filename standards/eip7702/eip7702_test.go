@@ -17,6 +17,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/internal/testenv"
 	"github.com/ninja-protocol-labs/go-evmkit/protocols/arbitrum/nodeinterface"
+	"github.com/ninja-protocol-labs/go-evmkit/protocols/optimism/gaspriceoracle"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
@@ -37,8 +38,12 @@ type EIP7702Suite struct {
 	ReceiptTimeout      time.Duration
 	LimitBuffer         uint64
 	NodeInterfaceHex    string
+	GasPriceOracleHex   string
+	L1BufferPct         uint64
 
-	nodeInterface *types.Address
+	nodeInterface  *types.Address
+	gasPriceOracle *types.Address
+	oracle         *gaspriceoracle.GasPriceOracle
 
 	client    rpc.Client
 	key       *types.PrivateKey
@@ -70,6 +75,8 @@ func TestEIP7702Suite(t *testing.T) {
 		ReceiptTimeout:      c.Constant.ReceiptTimeout,
 		LimitBuffer:         130,
 		NodeInterfaceHex:    c.Addresses.Protocol.Arbitrum.NodeInterface,
+		GasPriceOracleHex:   c.Addresses.Protocol.Optimism.GasPriceOracle,
+		L1BufferPct:         25,
 	})
 }
 
@@ -81,6 +88,12 @@ func (s *EIP7702Suite) SetupSuite() {
 	}
 
 	s.client = rpc.NewClient(s.RPCURL, rpc.WithRetry(5, rpc.ExponentialBackoff(500*time.Millisecond, 10*time.Second)))
+	s.oracle = gaspriceoracle.New(s.client)
+	if s.GasPriceOracleHex != "" {
+		gasPriceOracle, err := types.NewAddressFromHex(s.GasPriceOracleHex)
+		s.Require().NoError(err)
+		s.gasPriceOracle = gasPriceOracle
+	}
 	s.mu = &sync.Mutex{}
 	s.totalFee = big.NewInt(0)
 
@@ -124,8 +137,14 @@ func (s *EIP7702Suite) TearDownSuite() {
 		s.Require().True(revokeReceipt.Status, "revocation transaction reverted")
 		revokePrice := revokeReceipt.EffectiveGasPrice
 		s.Require().NotNil(revokePrice)
+		revokeFee := new(big.Int).Mul(revokePrice, new(big.Int).SetUint64(revokeReceipt.GasUsed))
+		if s.gasPriceOracle != nil {
+			settled, err := s.oracle.ReceiptFee(ctx, gaspriceoracle.NewReceiptFeeRequest(s.gasPriceOracle, revokeReceipt))
+			s.Require().NoError(err)
+			revokeFee = settled.Total
+		}
 		s.mu.Lock()
-		s.totalFee.Add(s.totalFee, new(big.Int).Mul(revokePrice, new(big.Int).SetUint64(revokeReceipt.GasUsed)))
+		s.totalFee.Add(s.totalFee, revokeFee)
 		s.mu.Unlock()
 
 		opts := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(revokeReceipt.BlockNumber))
@@ -204,10 +223,32 @@ func (s *EIP7702Suite) Test03SponsoredDelegation() {
 	s.Require().True(receipt.Status, "set code transaction reverted")
 	price := receipt.EffectiveGasPrice
 	s.Require().NotNil(price)
+	fee := new(big.Int).Mul(price, new(big.Int).SetUint64(receipt.GasUsed))
+	if s.gasPriceOracle != nil {
+		settled, err := s.oracle.ReceiptFee(s.T().Context(), gaspriceoracle.NewReceiptFeeRequest(s.gasPriceOracle, receipt))
+		s.Require().NoError(err)
+		fee = settled.Total
+	}
 	s.mu.Lock()
-	s.totalFee.Add(s.totalFee, new(big.Int).Mul(price, new(big.Int).SetUint64(receipt.GasUsed)))
+	s.totalFee.Add(s.totalFee, fee)
 	s.authorities = append(s.authorities, authorityKey)
 	s.mu.Unlock()
+
+	var sponsorBeforeHex, sponsorAfterHex, authorityBalanceHex string
+	s.Require().Eventually(func() bool {
+		return s.client.Call(s.T().Context(), rpc.ETHGetBalance("before", s.from.String(), encoding.Hex.EncodeUint64(receipt.BlockNumber-1), &sponsorBeforeHex)) == nil &&
+			s.client.Call(s.T().Context(), rpc.ETHGetBalance("after", s.from.String(), encoding.Hex.EncodeUint64(receipt.BlockNumber), &sponsorAfterHex)) == nil &&
+			s.client.Call(s.T().Context(), rpc.ETHGetBalance("authority", authority.String(), encoding.Hex.EncodeUint64(receipt.BlockNumber), &authorityBalanceHex)) == nil
+	}, 20*time.Second, s.ReceiptPollInterval, "balances not readable around the receipt block")
+	sponsorBefore, err := encoding.Hex.DecodeBig(sponsorBeforeHex)
+	s.Require().NoError(err)
+	sponsorAfter, err := encoding.Hex.DecodeBig(sponsorAfterHex)
+	s.Require().NoError(err)
+	authorityBalance, err := encoding.Hex.DecodeBig(authorityBalanceHex)
+	s.Require().NoError(err)
+	sponsorPaid := new(big.Int).Sub(sponsorBefore, sponsorAfter)
+	s.Require().Zero(sponsorPaid.Cmp(fee), "sponsor paid %s, the receipt says %s", sponsorPaid, fee)
+	s.Require().Zero(authorityBalance.Sign(), "the authority pays nothing for a sponsored delegation, holds %s", authorityBalance)
 
 	var code *AccountCode
 	s.Require().Eventually(func() bool {
@@ -233,6 +274,7 @@ func (s *EIP7702Suite) Test03SponsoredDelegation() {
 	s.T().Logf("EIP7702 Test03SponsoredDelegation Result")
 	s.T().Logf("\tAuthority %s: %s -> %s (delegate %s), nonce %s", authority, before.Kind, code.Kind, code.Delegate, nonceHex)
 	s.T().Logf("\tTx: %s (block %d, gas %d)", hash, receipt.BlockNumber, receipt.GasUsed)
+	s.T().Logf("\tSponsor %s paid %s (balance %s -> %s), authority holds %s", s.from, fee, sponsorBefore, sponsorAfter, authorityBalance)
 }
 
 func (s *EIP7702Suite) Test04SelfSponsoredDelegation() {
@@ -261,22 +303,15 @@ func (s *EIP7702Suite) Test04SelfSponsoredDelegation() {
 	}
 	selfTx, err := selfConfig.Pack(s.T().Context(), s.client)
 	s.Require().NoError(err)
-	s.Require().NoError(selfTx.Sign(authorityKey))
-	sizedRaw, err := selfTx.EncodeRLP()
-	s.Require().NoError(err)
 
-	l1FeeUpperBound := big.NewInt(0)
-	upperBoundFn := abi.NewFunction("getL1FeeUpperBound", abi.NewTypes(abi.Uint256), abi.NewTypes(abi.Uint256))
-	upperBoundData, err := upperBoundFn.EncodeCall(big.NewInt(int64(len(sizedRaw))))
-	s.Require().NoError(err)
-	upperBoundOut, upperBoundErr := bind.Call(s.T().Context(), s.client, nil, types.MustNewAddressFromHex("0x420000000000000000000000000000000000000F"), upperBoundData)
-	if upperBoundErr == nil && len(upperBoundOut) == 32 {
-		l1FeeUpperBound, err = upperBoundFn.DecodeSingleReturn[*big.Int](upperBoundOut)
+	funding := selfTx.MaxFee()
+	if s.gasPriceOracle != nil {
+		quote, err := s.oracle.QuoteTx(s.T().Context(), nil, gaspriceoracle.NewQuoteTxRequest(s.gasPriceOracle, selfTx, 0))
 		s.Require().NoError(err)
+		funding, err = quote.BalanceBudget(selfTx, s.L1BufferPct)
+		s.Require().NoError(err)
+		s.T().Logf("Test04SelfSponsoredDelegation: OP quote at block %s: L1 fee %s, operator fee limit %s, max L2 fee %s", quote.Block, quote.L1Fee, quote.OperatorFeeLimit, selfTx.MaxFee())
 	}
-	s.T().Logf("Test04SelfSponsoredDelegation: tx %d bytes, max L2 fee %s wei, OP L1 fee upper bound %s wei (lookup error %v)", len(sizedRaw), selfTx.MaxFee(), l1FeeUpperBound, upperBoundErr)
-
-	funding := new(big.Int).Mul(new(big.Int).Add(selfTx.MaxFee(), l1FeeUpperBound), big.NewInt(2))
 	fundHash, err := tx.Submit(s.T().Context(), s.client, tx.NewDynamicFeeTxConfig(s.from, authority, funding, nil).WithGasLimitBuffer(s.LimitBuffer), s.key)
 	s.Require().NoError(err)
 	fundReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, fundHash, s.ReceiptPollInterval, s.ReceiptTimeout)
@@ -284,33 +319,62 @@ func (s *EIP7702Suite) Test04SelfSponsoredDelegation() {
 	s.Require().True(fundReceipt.Status, "funding transaction reverted")
 	fundPrice := fundReceipt.EffectiveGasPrice
 	s.Require().NotNil(fundPrice)
+	fundFee := new(big.Int).Mul(fundPrice, new(big.Int).SetUint64(fundReceipt.GasUsed))
+	if s.gasPriceOracle != nil {
+		settled, err := s.oracle.ReceiptFee(s.T().Context(), gaspriceoracle.NewReceiptFeeRequest(s.gasPriceOracle, fundReceipt))
+		s.Require().NoError(err)
+		fundFee = settled.Total
+	}
 	s.mu.Lock()
-	s.totalFee.Add(s.totalFee, new(big.Int).Mul(fundPrice, new(big.Int).SetUint64(fundReceipt.GasUsed)))
-	s.totalFee.Add(s.totalFee, funding)
+	s.totalFee.Add(s.totalFee, fundFee)
 	s.mu.Unlock()
-	s.T().Logf("Test04SelfSponsoredDelegation: funded %s with %s wei (2x max L2 fee + L1 fee upper bound), tx %s", authority, funding, fundHash)
+	s.T().Logf("Test04SelfSponsoredDelegation: funded %s with %s wei (its txpool balance budget), tx %s", authority, funding, fundHash)
+
+	var fundedHex string
+	s.Require().Eventually(func() bool {
+		return s.client.Call(s.T().Context(), rpc.ETHGetBalance("funded", authority.String(), encoding.Hex.EncodeUint64(fundReceipt.BlockNumber), &fundedHex)) == nil
+	}, 20*time.Second, s.ReceiptPollInterval, "authority balance not readable at the funding block")
+	funded, err := encoding.Hex.DecodeBig(fundedHex)
+	s.Require().NoError(err)
+	s.Require().Zero(funding.Cmp(funded), "fresh authority holds %s, funded %s", funded, funding)
 
 	s.Require().NoError(selfTx.Sign(authorityKey))
 	raw, err := selfTx.EncodeRLP()
 	s.Require().NoError(err)
 	var hash *types.Hash
-	deadline := time.Now().Add(20 * time.Second)
-	for {
-		hash, err = tx.Broadcast(s.T().Context(), s.client, raw)
-		if err == nil || time.Now().After(deadline) {
-			break
-		}
-		time.Sleep(s.ReceiptPollInterval)
-	}
-	s.Require().NoError(err, "self-sponsored tx not accepted after funding")
+	broadcastCtx, cancelBroadcast := context.WithTimeout(s.T().Context(), 20*time.Second)
+	defer cancelBroadcast()
+	s.Require().Eventually(func() bool {
+		sent, err := tx.Broadcast(broadcastCtx, s.client, raw)
+		hash = sent
+		return err == nil
+	}, 20*time.Second, s.ReceiptPollInterval, "self-sponsored tx funded with its balance budget was not accepted")
+	cancelBroadcast()
 	s.T().Logf("Test04SelfSponsoredDelegation: sent self-sponsored type-4 tx, tx %s", hash)
 
 	receipt, err := tx.WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "self-sponsored set code transaction reverted")
+	selfPrice := receipt.EffectiveGasPrice
+	s.Require().NotNil(selfPrice)
+	selfFee := new(big.Int).Mul(selfPrice, new(big.Int).SetUint64(receipt.GasUsed))
+	if s.gasPriceOracle != nil {
+		settled, err := s.oracle.ReceiptFee(s.T().Context(), gaspriceoracle.NewReceiptFeeRequest(s.gasPriceOracle, receipt))
+		s.Require().NoError(err)
+		selfFee = settled.Total
+	}
+	var afterHex string
+	s.Require().Eventually(func() bool {
+		return s.client.Call(s.T().Context(), rpc.ETHGetBalance("after", authority.String(), encoding.Hex.EncodeUint64(receipt.BlockNumber), &afterHex)) == nil
+	}, 20*time.Second, s.ReceiptPollInterval, "authority balance not readable at the receipt block")
+	after, err := encoding.Hex.DecodeBig(afterHex)
+	s.Require().NoError(err)
+	s.Require().Zero(new(big.Int).Sub(funding, after).Cmp(selfFee), "authority paid %s, the receipt says %s", new(big.Int).Sub(funding, after), selfFee)
 	s.mu.Lock()
+	s.totalFee.Add(s.totalFee, selfFee)
 	s.authorities = append(s.authorities, authorityKey)
 	s.mu.Unlock()
+	s.T().Logf("Test04SelfSponsoredDelegation: authority paid %s of its %s budget, %s left behind", selfFee, funding, after)
 
 	var code *AccountCode
 	s.Require().Eventually(func() bool {
@@ -350,8 +414,14 @@ func (s *EIP7702Suite) Test05StaleNonceAuthorizationIsSkipped() {
 	s.Require().True(receipt.Status, "a skipped authorization must not revert the transaction")
 	price := receipt.EffectiveGasPrice
 	s.Require().NotNil(price)
+	fee := new(big.Int).Mul(price, new(big.Int).SetUint64(receipt.GasUsed))
+	if s.gasPriceOracle != nil {
+		settled, err := s.oracle.ReceiptFee(s.T().Context(), gaspriceoracle.NewReceiptFeeRequest(s.gasPriceOracle, receipt))
+		s.Require().NoError(err)
+		fee = settled.Total
+	}
 	s.mu.Lock()
-	s.totalFee.Add(s.totalFee, new(big.Int).Mul(price, new(big.Int).SetUint64(receipt.GasUsed)))
+	s.totalFee.Add(s.totalFee, fee)
 	s.mu.Unlock()
 
 	var code *AccountCode
@@ -389,8 +459,14 @@ func (s *EIP7702Suite) Test06Revocation() {
 	s.Require().True(delegateReceipt.Status, "delegation transaction reverted")
 	delegatePrice := delegateReceipt.EffectiveGasPrice
 	s.Require().NotNil(delegatePrice)
+	delegateFee := new(big.Int).Mul(delegatePrice, new(big.Int).SetUint64(delegateReceipt.GasUsed))
+	if s.gasPriceOracle != nil {
+		settled, err := s.oracle.ReceiptFee(s.T().Context(), gaspriceoracle.NewReceiptFeeRequest(s.gasPriceOracle, delegateReceipt))
+		s.Require().NoError(err)
+		delegateFee = settled.Total
+	}
 	s.mu.Lock()
-	s.totalFee.Add(s.totalFee, new(big.Int).Mul(delegatePrice, new(big.Int).SetUint64(delegateReceipt.GasUsed)))
+	s.totalFee.Add(s.totalFee, delegateFee)
 	s.mu.Unlock()
 
 	var delegated *AccountCode
@@ -419,8 +495,14 @@ func (s *EIP7702Suite) Test06Revocation() {
 	s.Require().True(revokeReceipt.Status, "revocation transaction reverted")
 	revokePrice := revokeReceipt.EffectiveGasPrice
 	s.Require().NotNil(revokePrice)
+	revokeFee := new(big.Int).Mul(revokePrice, new(big.Int).SetUint64(revokeReceipt.GasUsed))
+	if s.gasPriceOracle != nil {
+		settled, err := s.oracle.ReceiptFee(s.T().Context(), gaspriceoracle.NewReceiptFeeRequest(s.gasPriceOracle, revokeReceipt))
+		s.Require().NoError(err)
+		revokeFee = settled.Total
+	}
 	s.mu.Lock()
-	s.totalFee.Add(s.totalFee, new(big.Int).Mul(revokePrice, new(big.Int).SetUint64(revokeReceipt.GasUsed)))
+	s.totalFee.Add(s.totalFee, revokeFee)
 	s.mu.Unlock()
 
 	var revoked *AccountCode
@@ -489,8 +571,14 @@ func (s *EIP7702Suite) Test08AnyChainAuthorization() {
 	s.Require().True(receipt.Status, "set code transaction reverted")
 	price := receipt.EffectiveGasPrice
 	s.Require().NotNil(price)
+	fee := new(big.Int).Mul(price, new(big.Int).SetUint64(receipt.GasUsed))
+	if s.gasPriceOracle != nil {
+		settled, err := s.oracle.ReceiptFee(s.T().Context(), gaspriceoracle.NewReceiptFeeRequest(s.gasPriceOracle, receipt))
+		s.Require().NoError(err)
+		fee = settled.Total
+	}
 	s.mu.Lock()
-	s.totalFee.Add(s.totalFee, new(big.Int).Mul(price, new(big.Int).SetUint64(receipt.GasUsed)))
+	s.totalFee.Add(s.totalFee, fee)
 	s.authorities = append(s.authorities, authorityKey)
 	s.mu.Unlock()
 
@@ -532,8 +620,14 @@ func (s *EIP7702Suite) Test09Redelegation() {
 	s.Require().True(firstReceipt.Status, "first delegation transaction reverted")
 	firstPrice := firstReceipt.EffectiveGasPrice
 	s.Require().NotNil(firstPrice)
+	firstFee := new(big.Int).Mul(firstPrice, new(big.Int).SetUint64(firstReceipt.GasUsed))
+	if s.gasPriceOracle != nil {
+		settled, err := s.oracle.ReceiptFee(s.T().Context(), gaspriceoracle.NewReceiptFeeRequest(s.gasPriceOracle, firstReceipt))
+		s.Require().NoError(err)
+		firstFee = settled.Total
+	}
 	s.mu.Lock()
-	s.totalFee.Add(s.totalFee, new(big.Int).Mul(firstPrice, new(big.Int).SetUint64(firstReceipt.GasUsed)))
+	s.totalFee.Add(s.totalFee, firstFee)
 	s.authorities = append(s.authorities, authorityKey)
 	s.mu.Unlock()
 
@@ -565,8 +659,14 @@ func (s *EIP7702Suite) Test09Redelegation() {
 	s.Require().True(receipt.Status, "redelegation transaction reverted")
 	price := receipt.EffectiveGasPrice
 	s.Require().NotNil(price)
+	fee := new(big.Int).Mul(price, new(big.Int).SetUint64(receipt.GasUsed))
+	if s.gasPriceOracle != nil {
+		settled, err := s.oracle.ReceiptFee(s.T().Context(), gaspriceoracle.NewReceiptFeeRequest(s.gasPriceOracle, receipt))
+		s.Require().NoError(err)
+		fee = settled.Total
+	}
 	s.mu.Lock()
-	s.totalFee.Add(s.totalFee, new(big.Int).Mul(price, new(big.Int).SetUint64(receipt.GasUsed)))
+	s.totalFee.Add(s.totalFee, fee)
 	s.mu.Unlock()
 
 	var after *AccountCode
