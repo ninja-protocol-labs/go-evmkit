@@ -3,8 +3,8 @@ module github.com/ninja-protocol-labs/go-evmkit
 go 1.27.4
 
 require (
-	github.com/ethereum/go-ethereum v1.17.10
-	github.com/ninja-protocol-labs/go-lib-cryptography v0.2.0
+	github.com/ethereum/go-ethereum v1.17.11
+	github.com/ninja-protocol-labs/go-lib-cryptography v0.2.1
 	github.com/stretchr/testify v1.12.1
 )
 
