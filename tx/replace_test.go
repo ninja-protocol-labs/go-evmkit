@@ -1,0 +1,391 @@
+package tx
+
+import (
+	"context"
+	"math/big"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
+	"github.com/ninja-protocol-labs/go-evmkit/core"
+	"github.com/ninja-protocol-labs/go-evmkit/core/types"
+	"github.com/ninja-protocol-labs/go-evmkit/rpc"
+	"github.com/ninja-protocol-labs/go-evmkit/rpc/mocks"
+)
+
+func TestSpeedUpTakesTheLargerOfBumpAndMarket(t *testing.T) {
+	to := types.MustNewAddressFromHex("0x000000000000000000000000000000000000dEaD")
+	for _, tc := range []struct {
+		name       string
+		bump       uint64
+		origTip    int64
+		origFeeCap int64
+		marketTip  string
+		marketBase string
+		wantTip    string
+		wantFeeCap string
+	}{
+		{"market below the bump", 0, 100, 1_000, "0x32", "0x64", "110", "1100"},
+		{"market above the bump", 0, 100, 1_000, "0x1f4", "0x5dc", "500", "3500"},
+		{"bump floors like geth", 0, 101, 1_001, "0x1", "0x1", "111", "1101"},
+		{"tiny fees still rise by one wei", 0, 1, 2, "0x0", "0x0", "2", "3"},
+		{"custom bump", 50, 100, 1_000, "0x1", "0x1", "150", "1500"},
+		{"zero original fees take the market", 0, 0, 0, "0x7", "0x9", "7", "25"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			original := &core.DynamicFeeTx{ChainID: big.NewInt(10), Nonce: 7, GasTipCap: big.NewInt(tc.origTip), GasFeeCap: big.NewInt(tc.origFeeCap), GasLimit: 50_000, To: to, Value: big.NewInt(5), Data: []byte{0xde, 0xad}, AccessList: core.AccessList{{Address: to}}}
+
+			c := mocks.NewClient(t)
+			c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
+				require.Equal(t, 2, elems.Len())
+				for i := range elems.Len() {
+					switch elems.GetMethod(i) {
+					case rpc.MethodETHFeeHistory:
+						*elems.GetResult(i).(*map[string]any) = map[string]any{"baseFeePerGas": []any{tc.marketBase, tc.marketBase}, "reward": []any{[]any{"0x0"}}}
+					case rpc.MethodETHMaxPriorityFeePerGas:
+						*elems.GetResult(i).(*string) = tc.marketTip
+					default:
+						t.Fatalf("unexpected %s: chainId, nonce and gas must come from the original", elems.GetMethod(i))
+					}
+				}
+				return nil
+			}).Once()
+
+			cfg := NewSpeedUpConfig(original)
+			if tc.bump != 0 {
+				cfg.WithBumpPercent(tc.bump)
+			}
+			packed, err := cfg.Pack(t.Context(), c)
+			require.NoError(t, err)
+			got := packed.(*core.DynamicFeeTx)
+			require.Equal(t, tc.wantTip, got.GasTipCap.String())
+			require.Equal(t, tc.wantFeeCap, got.GasFeeCap.String())
+			require.Equal(t, uint64(7), got.Nonce)
+			require.Equal(t, uint64(50_000), got.GasLimit)
+			require.Equal(t, "10", got.ChainID.String())
+			require.True(t, got.To.Equal(to))
+			require.Equal(t, "5", got.Value.String())
+			require.Equal(t, []byte{0xde, 0xad}, got.Data)
+			require.Equal(t, original.AccessList, got.AccessList)
+			require.Nil(t, got.Signature)
+
+			got.Data[0] = 0x00
+			got.Value.SetInt64(9)
+			require.Equal(t, []byte{0xde, 0xad}, original.Data)
+			require.Equal(t, "5", original.Value.String())
+		})
+	}
+}
+
+func TestSpeedUpExplicitFeesSkipTheMarketAndMustClearTheBump(t *testing.T) {
+	to := types.MustNewAddressFromHex("0x000000000000000000000000000000000000dEaD")
+	original := &core.DynamicFeeTx{ChainID: big.NewInt(10), Nonce: 7, GasTipCap: big.NewInt(100), GasFeeCap: big.NewInt(1_000), GasLimit: 21_000, To: to}
+
+	packed, err := NewSpeedUpConfig(original).WithGasTipCap(big.NewInt(110)).WithGasFeeCap(big.NewInt(1_100)).Pack(t.Context(), mocks.NewClient(t))
+	require.NoError(t, err)
+	require.Equal(t, "110", packed.(*core.DynamicFeeTx).GasTipCap.String())
+	require.Equal(t, "1100", packed.(*core.DynamicFeeTx).GasFeeCap.String())
+
+	odd := &core.DynamicFeeTx{ChainID: big.NewInt(10), Nonce: 7, GasTipCap: big.NewInt(101), GasFeeCap: big.NewInt(1_001), GasLimit: 21_000, To: to}
+	packed, err = NewSpeedUpConfig(odd).WithGasTipCap(big.NewInt(111)).WithGasFeeCap(big.NewInt(1_101)).Pack(t.Context(), mocks.NewClient(t))
+	require.NoError(t, err, "geth floors old*110/100, so 101 -> 111 is a valid replacement")
+	require.Equal(t, "111", packed.(*core.DynamicFeeTx).GasTipCap.String())
+
+	tipOnly := mocks.NewClient(t)
+	tipOnly.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
+		require.Equal(t, 1, elems.Len())
+		require.Equal(t, rpc.MethodETHFeeHistory, elems.GetMethod(0))
+		*elems.GetResult(0).(*map[string]any) = map[string]any{"baseFeePerGas": []any{"0x1f4", "0x1f4"}, "reward": []any{[]any{"0x0"}}}
+		return nil
+	}).Once()
+	packed, err = NewSpeedUpConfig(original).WithGasTipCap(big.NewInt(300)).Pack(t.Context(), tipOnly)
+	require.NoError(t, err)
+	require.Equal(t, "300", packed.(*core.DynamicFeeTx).GasTipCap.String())
+	require.Equal(t, "1300", packed.(*core.DynamicFeeTx).GasFeeCap.String(), "the fee cap is built on the chosen tip, keeping the base fee headroom")
+
+	capOnly := mocks.NewClient(t)
+	capOnly.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
+		for i := range elems.Len() {
+			switch elems.GetMethod(i) {
+			case rpc.MethodETHFeeHistory:
+				*elems.GetResult(i).(*map[string]any) = map[string]any{"baseFeePerGas": []any{"0x1", "0x1"}, "reward": []any{[]any{"0x0"}}}
+			case rpc.MethodETHMaxPriorityFeePerGas:
+				*elems.GetResult(i).(*string) = "0x7d0"
+			}
+		}
+		return nil
+	}).Once()
+	packed, err = NewSpeedUpConfig(original).WithGasFeeCap(big.NewInt(1_500)).Pack(t.Context(), capOnly)
+	require.NoError(t, err)
+	require.Equal(t, "1500", packed.(*core.DynamicFeeTx).GasTipCap.String(), "a market tip above the explicit cap is lowered to it")
+	require.Equal(t, "1500", packed.(*core.DynamicFeeTx).GasFeeCap.String())
+
+	for _, tc := range []struct {
+		name string
+		cfg  *SpeedUpConfig
+		want string
+	}{
+		{"tip one wei short", NewSpeedUpConfig(original).WithGasTipCap(big.NewInt(109)).WithGasFeeCap(big.NewInt(2_000)), "maxPriorityFeePerGas 109, need at least 110"},
+		{"fee cap one wei short", NewSpeedUpConfig(original).WithGasTipCap(big.NewInt(200)).WithGasFeeCap(big.NewInt(1_099)), "maxFeePerGas 1099, need at least 1100"},
+		{"higher bump raises the floor", NewSpeedUpConfig(original).WithBumpPercent(20).WithGasTipCap(big.NewInt(110)).WithGasFeeCap(big.NewInt(5_000)), "need at least 120"},
+		{"bump below the pool minimum", NewSpeedUpConfig(original).WithBumpPercent(9), "bump 9% is below 10%"},
+	} {
+		got, err := tc.cfg.Pack(t.Context(), mocks.NewClient(t))
+		require.ErrorIs(t, err, ErrBumpTooSmall, tc.name)
+		require.ErrorContains(t, err, tc.want, tc.name)
+		require.Nil(t, got, tc.name)
+	}
+
+	got, err := NewSpeedUpConfig(original).WithGasTipCap(big.NewInt(5_000)).WithGasFeeCap(big.NewInt(1_100)).Pack(t.Context(), mocks.NewClient(t))
+	require.ErrorIs(t, err, core.ErrTipAboveFeeCap)
+	require.Nil(t, got)
+}
+
+func TestSpeedUpLegacyAndSetCode(t *testing.T) {
+	to := types.MustNewAddressFromHex("0x000000000000000000000000000000000000dEaD")
+
+	legacy := &core.LegacyTx{ChainID: big.NewInt(56), Nonce: 3, GasPrice: big.NewInt(50_000_000), GasLimit: 21_000, To: to, Value: big.NewInt(1)}
+	c := mocks.NewClient(t)
+	c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
+		require.Equal(t, 1, elems.Len())
+		require.Equal(t, rpc.MethodETHGasPrice, elems.GetMethod(0))
+		*elems.GetResult(0).(*string) = "0x3b9aca00"
+		return nil
+	}).Once()
+	packed, err := NewSpeedUpConfig(legacy).Pack(t.Context(), c)
+	require.NoError(t, err)
+	gotLegacy := packed.(*core.LegacyTx)
+	require.Equal(t, "1000000000", gotLegacy.GasPrice.String())
+	require.Equal(t, "56", gotLegacy.ChainID.String())
+	require.Equal(t, uint64(3), gotLegacy.Nonce)
+
+	explicit, err := NewSpeedUpConfig(legacy).WithGasPrice(big.NewInt(55_000_000)).Pack(t.Context(), mocks.NewClient(t))
+	require.NoError(t, err)
+	require.Equal(t, "55000000", explicit.(*core.LegacyTx).GasPrice.String())
+	short, err := NewSpeedUpConfig(legacy).WithGasPrice(big.NewInt(54_999_999)).Pack(t.Context(), mocks.NewClient(t))
+	require.ErrorIs(t, err, ErrBumpTooSmall)
+	require.Nil(t, short)
+
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xa11ce))
+	require.NoError(t, err)
+	auth := core.Authorization{ChainID: big.NewInt(10), Address: to, Nonce: 4}
+	require.NoError(t, auth.Sign(key))
+	setCode := &core.SetCodeTx{ChainID: big.NewInt(10), Nonce: 3, GasTipCap: big.NewInt(10), GasFeeCap: big.NewInt(20), GasLimit: 80_000, To: to, Data: []byte{0x01}, AuthList: []core.Authorization{auth}}
+	packed, err = NewSpeedUpConfig(setCode).WithGasTipCap(big.NewInt(11)).WithGasFeeCap(big.NewInt(22)).Pack(t.Context(), mocks.NewClient(t))
+	require.NoError(t, err)
+	gotSetCode := packed.(*core.SetCodeTx)
+	require.Len(t, gotSetCode.AuthList, 1)
+	require.True(t, gotSetCode.AuthList[0].Signature.Equal(auth.Signature), "the signed authorization is reused as is")
+	require.Equal(t, uint64(80_000), gotSetCode.GasLimit)
+	require.Equal(t, []byte{0x01}, gotSetCode.Data)
+	require.NoError(t, gotSetCode.Sign(key))
+
+	none, err := NewSpeedUpConfig(nil).Pack(t.Context(), mocks.NewClient(t))
+	require.ErrorContains(t, err, "original transaction is nil")
+	require.Nil(t, none)
+}
+
+func TestCancelReplacesWithASelfTransfer(t *testing.T) {
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
+	require.NoError(t, err)
+	sender := core.PubkeyToAddress(key.PublicKey())
+	to := types.MustNewAddressFromHex("0x000000000000000000000000000000000000dEaD")
+	original := &core.DynamicFeeTx{ChainID: big.NewInt(10), Nonce: 9, GasTipCap: big.NewInt(100), GasFeeCap: big.NewInt(1_000), GasLimit: 90_000, To: to, Value: big.NewInt(5), Data: []byte{0x01}}
+	require.NoError(t, original.Sign(key))
+
+	for _, tc := range []struct {
+		name   string
+		code   string
+		wantTo *types.Address
+	}{
+		{"plain account sends to itself", "0x", sender},
+		{"delegated account sends to the zero address", "0xef0100ca11bde05977b3631167028862be2a173976ca11", types.ZeroAddress()},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := mocks.NewClient(t)
+			c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
+				require.Equal(t, 1, elems.Len())
+				require.Equal(t, rpc.MethodETHGetCode, elems.GetMethod(0))
+				require.Equal(t, sender.String(), elems.GetParams(0).([]any)[0])
+				*elems.GetResult(0).(*string) = tc.code
+				return nil
+			}).Once()
+
+			packed, err := NewCancelConfig(original).WithGasTipCap(big.NewInt(110)).WithGasFeeCap(big.NewInt(1_100)).Pack(t.Context(), c)
+			require.NoError(t, err)
+			cancel := packed.(*core.DynamicFeeTx)
+			require.Equal(t, uint64(9), cancel.Nonce)
+			require.True(t, cancel.To.Equal(tc.wantTo))
+			require.Zero(t, cancel.Amount().Sign())
+			require.Empty(t, cancel.Data)
+			require.Equal(t, uint64(21_000), cancel.GasLimit)
+			require.Equal(t, "10", cancel.ChainID.String())
+		})
+	}
+
+	plain := mocks.NewClient(t)
+	plain.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
+		*elems.GetResult(0).(*string) = "0x"
+		return nil
+	}).Once()
+	short, err := NewCancelConfig(original).WithGasLimit(30_000).WithGasTipCap(big.NewInt(109)).WithGasFeeCap(big.NewInt(1_100)).Pack(t.Context(), plain)
+	require.ErrorIs(t, err, ErrBumpTooSmall)
+	require.Nil(t, short)
+
+	unsigned := &core.DynamicFeeTx{ChainID: big.NewInt(10), Nonce: 1, GasLimit: 21_000, To: to}
+	none, err := NewCancelConfig(unsigned).Pack(t.Context(), mocks.NewClient(t))
+	require.ErrorContains(t, err, "original sender")
+	require.Nil(t, none)
+}
+
+func TestCancelLegacyAndByNonce(t *testing.T) {
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
+	require.NoError(t, err)
+	sender := core.PubkeyToAddress(key.PublicKey())
+	legacy := &core.LegacyTx{ChainID: big.NewInt(56), Nonce: 4, GasPrice: big.NewInt(50_000_000), GasLimit: 60_000, To: types.MustNewAddressFromHex("0x000000000000000000000000000000000000dEaD"), Value: big.NewInt(1)}
+	require.NoError(t, legacy.Sign(key))
+
+	codeless := mocks.NewClient(t)
+	codeless.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
+		require.Equal(t, 1, elems.Len())
+		require.Equal(t, rpc.MethodETHGetCode, elems.GetMethod(0))
+		*elems.GetResult(0).(*string) = "0x"
+		return nil
+	}).Once()
+	packed, err := NewCancelConfig(legacy).WithGasLimit(25_000).WithGasPrice(big.NewInt(55_000_000)).Pack(t.Context(), codeless)
+	require.NoError(t, err)
+	cancel := packed.(*core.LegacyTx)
+	require.True(t, cancel.To.Equal(sender))
+	require.Equal(t, uint64(4), cancel.Nonce)
+	require.Equal(t, "55000000", cancel.GasPrice.String())
+	require.Equal(t, uint64(25_000), cancel.GasLimit)
+
+	c := mocks.NewClient(t)
+	c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
+		require.Equal(t, 2, elems.Len())
+		require.Equal(t, rpc.MethodETHChainID, elems.GetMethod(0))
+		require.Equal(t, rpc.MethodETHGetCode, elems.GetMethod(1))
+		*elems.GetResult(0).(*string) = "0x2105"
+		*elems.GetResult(1).(*string) = "0x"
+		return nil
+	}).Once()
+	c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
+		require.Equal(t, 2, elems.Len())
+		for i := range elems.Len() {
+			switch elems.GetMethod(i) {
+			case rpc.MethodETHFeeHistory:
+				*elems.GetResult(i).(*map[string]any) = map[string]any{"baseFeePerGas": []any{"0x64", "0x64"}, "reward": []any{[]any{"0x0"}}}
+			case rpc.MethodETHMaxPriorityFeePerGas:
+				*elems.GetResult(i).(*string) = "0xa"
+			}
+		}
+		return nil
+	}).Once()
+	packed, err = NewNonceCancelConfig(sender, 12).Pack(t.Context(), c)
+	require.NoError(t, err)
+	byNonce := packed.(*core.DynamicFeeTx)
+	require.Equal(t, "8453", byNonce.ChainID.String())
+	require.Equal(t, uint64(12), byNonce.Nonce)
+	require.Equal(t, uint64(21_000), byNonce.GasLimit)
+	require.Equal(t, "10", byNonce.GasTipCap.String())
+	require.Equal(t, "210", byNonce.GasFeeCap.String())
+
+	none, err := NewNonceCancelConfig(nil, 1).Pack(t.Context(), mocks.NewClient(t))
+	require.ErrorContains(t, err, "from is nil")
+	require.Nil(t, none)
+}
+
+func TestWaitForReplacementReturnsWhicheverIsMined(t *testing.T) {
+	from := types.MustNewAddressFromHex("0x833e1d0b8bc979d49d57b65dcf18364694b16d52")
+	original := types.MustNewHashFromHex("0x1ebfb8e6f81a2919793072fc5edd7905f5e3eb9d8224623024b0ef8a1e9dc687")
+	replacement := types.MustNewHashFromHex("0x3309648f6bc5bd69ef09e674bb34596516eea51e30613c6e3773a0fb2f312143")
+
+	polls := 0
+	c := mocks.NewClient(t)
+	c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
+		polls++
+		require.Equal(t, 3, elems.Len())
+		require.Equal(t, rpc.MethodETHGetTransactionReceipt, elems.GetMethod(0))
+		require.Equal(t, rpc.MethodETHGetTransactionReceipt, elems.GetMethod(1))
+		require.Equal(t, rpc.MethodETHGetTransactionCount, elems.GetMethod(2))
+		*elems.GetResult(2).(*string) = "0x9"
+		if polls == 2 {
+			*elems.GetResult(1).(*map[string]any) = map[string]any{
+				"transactionHash": replacement.String(),
+				"blockHash":       core.Keccak256([]byte("block")).String(),
+				"blockNumber":     "0x10",
+				"status":          "0x1",
+				"gasUsed":         "0x5208",
+				"logs":            []any{},
+			}
+		}
+		return nil
+	}).Twice()
+
+	receipt, err := WaitForReplacement(t.Context(), c, from, 9, []*types.Hash{original, replacement}, time.Millisecond, time.Second)
+	require.NoError(t, err)
+	require.True(t, receipt.TxHash.Equal(replacement))
+	require.Equal(t, 2, polls)
+}
+
+func TestWaitForReplacementDetectsAForeignTransaction(t *testing.T) {
+	from := types.MustNewAddressFromHex("0x833e1d0b8bc979d49d57b65dcf18364694b16d52")
+	original := types.MustNewHashFromHex("0x1ebfb8e6f81a2919793072fc5edd7905f5e3eb9d8224623024b0ef8a1e9dc687")
+
+	c := mocks.NewClient(t)
+	c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
+		*elems.GetResult(1).(*string) = "0xa"
+		return nil
+	}).Times(3)
+
+	receipt, err := WaitForReplacement(t.Context(), c, from, 9, []*types.Hash{original}, time.Millisecond, time.Second)
+	require.ErrorIs(t, err, ErrNonceUsedElsewhere)
+	require.Nil(t, receipt)
+
+	nonces := []string{"0xa", "0x9", "0xa", "0xa", "0xa"}
+	polls := 0
+	flaky := mocks.NewClient(t)
+	flaky.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
+		*elems.GetResult(1).(*string) = nonces[polls]
+		polls++
+		return nil
+	}).Times(5)
+	receipt, err = WaitForReplacement(t.Context(), flaky, from, 9, []*types.Hash{original}, time.Millisecond, time.Second)
+	require.ErrorIs(t, err, ErrNonceUsedElsewhere)
+	require.Nil(t, receipt)
+	require.Equal(t, 5, polls, "a poll that sees the nonce unmined again restarts the three-poll count")
+
+	mismatched := mocks.NewClient(t)
+	mismatched.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
+		*elems.GetResult(0).(*map[string]any) = map[string]any{
+			"transactionHash": core.Keccak256([]byte("other")).String(),
+			"blockHash":       core.Keccak256([]byte("block")).String(),
+			"blockNumber":     "0x10",
+			"status":          "0x1",
+			"gasUsed":         "0x5208",
+			"logs":            []any{},
+		}
+		*elems.GetResult(1).(*string) = "0x9"
+		return nil
+	}).Once()
+	receipt, err = WaitForReplacement(t.Context(), mismatched, from, 9, []*types.Hash{original}, time.Millisecond, time.Second)
+	require.ErrorIs(t, err, ErrReceiptHashMismatch)
+	require.Nil(t, receipt)
+
+	for _, tc := range []struct {
+		name   string
+		from   *types.Address
+		hashes []*types.Hash
+		want   string
+	}{
+		{"nil from", nil, []*types.Hash{original}, "from is nil"},
+		{"no hashes", from, nil, "no hashes"},
+		{"nil hash", from, []*types.Hash{original, nil}, "hashes[1] is nil"},
+	} {
+		receipt, err := WaitForReplacement(t.Context(), mocks.NewClient(t), tc.from, 9, tc.hashes, time.Millisecond, time.Second)
+		require.ErrorContains(t, err, tc.want, tc.name)
+		require.Nil(t, receipt, tc.name)
+	}
+}
