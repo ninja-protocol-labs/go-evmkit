@@ -113,7 +113,7 @@ type AccessTuple struct {
 // AccessList is an EIP-2930 access list.
 type AccessList []AccessTuple
 
-// Authorization is an EIP-7702 authorization. A ChainID of 0 is valid on every chain.
+// Authorization is an EIP-7702 authorization. A ChainID of 0 is valid on every chain; a nil ChainID is rejected, never read as 0.
 type Authorization struct {
 	ChainID   *big.Int
 	Address   *types.Address
@@ -136,6 +136,9 @@ func NewAuthorization(chainID *big.Int, delegate *types.Address, nonce uint64) *
 }
 
 func (a *Authorization) validate() error {
+	if a.ChainID == nil {
+		return fmt.Errorf("%w: authorization has no chainId; use 0 to allow every chain", ErrInvalidTransaction)
+	}
 	if err := checkUint256(a.ChainID); err != nil {
 		return fmt.Errorf("chainId: %w", err)
 	}

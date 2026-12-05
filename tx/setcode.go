@@ -261,12 +261,12 @@ func (c *SetCodeTxConfig) Pack(ctx context.Context, client rpc.Client) (core.Tra
 			if err != nil {
 				return nil, fmt.Errorf("tx: gasLimit: authorization %d: %w", i, err)
 			}
-			chainID := encoding.Hex.EncodeUint64(0)
-			if auth.ChainID != nil {
-				chainID, err = encoding.Hex.EncodeBig(auth.ChainID)
-				if err != nil {
-					return nil, fmt.Errorf("tx: gasLimit: authorization %d: chainId: %w", i, err)
-				}
+			if auth.ChainID == nil {
+				return nil, fmt.Errorf("tx: gasLimit: authorization %d: %w: chainId is required", i, ErrAuthorizationChainID)
+			}
+			chainID, err := encoding.Hex.EncodeBig(auth.ChainID)
+			if err != nil {
+				return nil, fmt.Errorf("tx: gasLimit: authorization %d: chainId: %w", i, err)
 			}
 			r, err := encoding.Hex.EncodeBig(auth.Signature.R())
 			if err != nil {
@@ -372,7 +372,10 @@ func (c *SetCodeTxConfig) Pack(ctx context.Context, client rpc.Client) (core.Tra
 	}
 
 	for i, auth := range c.authorization {
-		if auth.ChainID != nil && auth.ChainID.Sign() != 0 && auth.ChainID.Cmp(chainID) != 0 {
+		if auth.ChainID == nil {
+			return nil, fmt.Errorf("tx: pack set code tx: authorization %d: %w: chainId is required", i, ErrAuthorizationChainID)
+		}
+		if auth.ChainID.Sign() != 0 && auth.ChainID.Cmp(chainID) != 0 {
 			return nil, fmt.Errorf("tx: pack set code tx: authorization %d: %w: %s, tx %s", i, ErrAuthorizationChainID, auth.ChainID, chainID)
 		}
 		if auth.Signature.IsZero() {
