@@ -367,7 +367,7 @@ func TestReadsRejectMalformedResult(t *testing.T) {
 			c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 				*e.Result.(*string) = result
 				return nil
-			}).Times(4)
+			}).Times(3)
 			e := New(c)
 
 			n, err := e.BalanceOf(t.Context(), nil, NewBalanceOfRequest(token, owner))
@@ -379,13 +379,66 @@ func TestReadsRejectMalformedResult(t *testing.T) {
 			require.Error(t, err)
 			require.Empty(t, name)
 
-			ok, err := e.CallTransfer(t.Context(), nil, NewTransferRequest(token, owner, big.NewInt(1)))
-			require.Error(t, err)
-			require.False(t, ok)
-
 			m, err := e.Metadata(t.Context(), nil, NewMetadataRequest(owner, token, false))
 			require.Error(t, err)
 			require.Nil(t, m)
+		})
+	}
+}
+
+func TestBoolCallsAcceptEmptyReturn(t *testing.T) {
+	token := types.MustNewAddressFromHex("0xdAC17F958D2ee523a2206206994597C13D831ec7")
+	owner := types.MustNewAddressFromHex("0x6667c8dc9fbfec411e7c1ee2b24de960149f930f")
+	spender := types.MustNewAddressFromHex("0x000000000022D473030F116dDEE9F6B43aC78BA3")
+	opts := bind.NewCallOptions().WithFrom(owner)
+
+	for _, tc := range []struct {
+		name string
+		call func(e *ERC20) (bool, error)
+	}{
+		{"transfer", func(e *ERC20) (bool, error) {
+			return e.CallTransfer(t.Context(), opts, NewTransferRequest(token, spender, big.NewInt(1)))
+		}},
+		{"approve", func(e *ERC20) (bool, error) {
+			return e.CallApprove(t.Context(), opts, NewApproveRequest(token, spender, big.NewInt(1)))
+		}},
+		{"transferFrom", func(e *ERC20) (bool, error) {
+			return e.CallTransferFrom(t.Context(), opts, NewTransferFromRequest(token, owner, spender, big.NewInt(1)))
+		}},
+	} {
+		for _, result := range []struct {
+			name string
+			raw  string
+			want bool
+		}{
+			{"empty", "0x", true},
+			{"true", "0x" + "0000000000000000000000000000000000000000000000000000000000000001", true},
+			{"false", "0x" + "0000000000000000000000000000000000000000000000000000000000000000", false},
+		} {
+			t.Run(tc.name+"/"+result.name, func(t *testing.T) {
+				c := mocks.NewClient(t)
+				c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+					require.Equal(t, rpc.MethodETHCall, e.Method)
+					*e.Result.(*string) = result.raw
+					return nil
+				}).Once()
+
+				ok, err := tc.call(New(c))
+				require.NoError(t, err)
+				require.Equal(t, result.want, ok)
+			})
+		}
+
+		t.Run(tc.name+"/short", func(t *testing.T) {
+			c := mocks.NewClient(t)
+			c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+				*e.Result.(*string) = "0x01"
+				return nil
+			}).Once()
+
+			ok, err := tc.call(New(c))
+			require.Error(t, err)
+			require.False(t, ok)
 		})
 	}
 }

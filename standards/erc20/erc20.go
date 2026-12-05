@@ -136,6 +136,7 @@ func (e *ERC20) Allowance(ctx context.Context, opts *bind.CallOptions, req *Allo
 
 // CallTransfer runs transfer(to, value) via eth_call as opts.From, returning
 // its result or the revert a real transfer would hit.
+// An empty return counts as true, as tokens like USDT return nothing; whether req.Contract is a token is the caller's to check.
 func (e *ERC20) CallTransfer(ctx context.Context, opts *bind.CallOptions, req *TransferRequest) (bool, error) {
 	if err := req.Validate(); err != nil {
 		return false, fmt.Errorf("erc20: callTransfer: %w", err)
@@ -151,6 +152,10 @@ func (e *ERC20) CallTransfer(ctx context.Context, opts *bind.CallOptions, req *T
 		return false, fmt.Errorf("erc20: callTransfer: %w", MapRevertError(err))
 	}
 
+	if len(data) == 0 {
+		return true, nil
+	}
+
 	out, err := DecodeTransfer(data)
 	if err != nil {
 		return false, fmt.Errorf("erc20: callTransfer: %w", err)
@@ -161,6 +166,7 @@ func (e *ERC20) CallTransfer(ctx context.Context, opts *bind.CallOptions, req *T
 
 // CallApprove runs approve(spender, value) via eth_call as opts.From,
 // returning its result or the revert a real approve would hit.
+// An empty return counts as true, as tokens like USDT return nothing; whether req.Contract is a token is the caller's to check.
 func (e *ERC20) CallApprove(ctx context.Context, opts *bind.CallOptions, req *ApproveRequest) (bool, error) {
 	if err := req.Validate(); err != nil {
 		return false, fmt.Errorf("erc20: callApprove: %w", err)
@@ -176,6 +182,10 @@ func (e *ERC20) CallApprove(ctx context.Context, opts *bind.CallOptions, req *Ap
 		return false, fmt.Errorf("erc20: callApprove: %w", MapRevertError(err))
 	}
 
+	if len(data) == 0 {
+		return true, nil
+	}
+
 	out, err := DecodeApprove(data)
 	if err != nil {
 		return false, fmt.Errorf("erc20: callApprove: %w", err)
@@ -186,6 +196,7 @@ func (e *ERC20) CallApprove(ctx context.Context, opts *bind.CallOptions, req *Ap
 
 // CallTransferFrom runs transferFrom(from, to, value) via eth_call as opts.From
 // (the spender), returning its result or the revert a real call would hit.
+// An empty return counts as true, as tokens like USDT return nothing; whether req.Contract is a token is the caller's to check.
 func (e *ERC20) CallTransferFrom(ctx context.Context, opts *bind.CallOptions, req *TransferFromRequest) (bool, error) {
 	if err := req.Validate(); err != nil {
 		return false, fmt.Errorf("erc20: callTransferFrom: %w", err)
@@ -199,6 +210,10 @@ func (e *ERC20) CallTransferFrom(ctx context.Context, opts *bind.CallOptions, re
 	data, err := bind.Call(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
 		return false, fmt.Errorf("erc20: callTransferFrom: %w", MapRevertError(err))
+	}
+
+	if len(data) == 0 {
+		return true, nil
 	}
 
 	out, err := DecodeTransferFrom(data)
