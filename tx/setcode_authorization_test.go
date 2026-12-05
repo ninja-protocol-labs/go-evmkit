@@ -80,15 +80,67 @@ func TestSetCodePackRejectsSelfSponsoredAuthorizationNonce(t *testing.T) {
 		nonce uint64
 		want  string
 	}{
-		{"same as tx nonce", 5, "tx: pack set code tx: authorization 0: self-sponsored authorization nonce must be the tx nonce + 1: nonce 5, tx nonce 5"},
-		{"tx nonce + 2", 7, "tx: pack set code tx: authorization 0: self-sponsored authorization nonce must be the tx nonce + 1: nonce 7, tx nonce 5"},
-		{"below tx nonce", 4, "tx: pack set code tx: authorization 0: self-sponsored authorization nonce must be the tx nonce + 1: nonce 4, tx nonce 5"},
+		{"same as tx nonce", 5, "tx: pack set code tx: authorization 0: self-sponsored authorization nonce must follow the tx nonce and earlier self authorizations: nonce 5, want 6 (tx nonce 5)"},
+		{"tx nonce + 2", 7, "tx: pack set code tx: authorization 0: self-sponsored authorization nonce must follow the tx nonce and earlier self authorizations: nonce 7, want 6 (tx nonce 5)"},
+		{"below tx nonce", 4, "tx: pack set code tx: authorization 0: self-sponsored authorization nonce must follow the tx nonce and earlier self authorizations: nonce 4, want 6 (tx nonce 5)"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			auth := core.Authorization{ChainID: big.NewInt(8453), Address: types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222"), Nonce: tc.nonce}
 			require.NoError(t, auth.Sign(key))
 
 			packed, err := NewSetCodeTxConfig(from, from, big.NewInt(0), nil, []core.Authorization{auth}).
+				WithChainID(big.NewInt(8453)).WithNonce(5).WithGasLimit(100_000).WithGasTipCap(big.NewInt(1)).WithGasFeeCap(big.NewInt(2)).
+				Pack(t.Context(), mocks.NewClient(t))
+			require.ErrorIs(t, err, ErrAuthorizationNonce)
+			require.EqualError(t, err, tc.want)
+			require.Nil(t, packed)
+		})
+	}
+}
+
+func TestSetCodePackAcceptsConsecutiveSelfAuthorizations(t *testing.T) {
+	key, err := types.GeneratePrivateKey()
+	require.NoError(t, err)
+	otherKey, err := types.GeneratePrivateKey()
+	require.NoError(t, err)
+	from := core.PubkeyToAddress(key.PublicKey())
+	delegate := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+
+	first := core.Authorization{ChainID: big.NewInt(8453), Address: delegate, Nonce: 6}
+	require.NoError(t, first.Sign(key))
+	other := core.Authorization{ChainID: big.NewInt(8453), Address: delegate, Nonce: 0}
+	require.NoError(t, other.Sign(otherKey))
+	second := core.Authorization{ChainID: big.NewInt(0), Address: types.ZeroAddress(), Nonce: 7}
+	require.NoError(t, second.Sign(key))
+
+	packed, err := NewSetCodeTxConfig(from, from, big.NewInt(0), nil, []core.Authorization{first, other, second}).
+		WithChainID(big.NewInt(8453)).WithNonce(5).WithGasLimit(100_000).WithGasTipCap(big.NewInt(1)).WithGasFeeCap(big.NewInt(2)).
+		Pack(t.Context(), mocks.NewClient(t))
+	require.NoError(t, err)
+	require.Len(t, packed.(*core.SetCodeTx).AuthList, 3)
+}
+
+func TestSetCodePackRejectsRepeatedSelfAuthorizationNonce(t *testing.T) {
+	key, err := types.GeneratePrivateKey()
+	require.NoError(t, err)
+	from := core.PubkeyToAddress(key.PublicKey())
+	delegate := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+
+	for _, tc := range []struct {
+		name   string
+		second uint64
+		want   string
+	}{
+		{"same as first", 6, "tx: pack set code tx: authorization 1: self-sponsored authorization nonce must follow the tx nonce and earlier self authorizations: nonce 6, want 7 (tx nonce 5)"},
+		{"skips one", 8, "tx: pack set code tx: authorization 1: self-sponsored authorization nonce must follow the tx nonce and earlier self authorizations: nonce 8, want 7 (tx nonce 5)"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			first := core.Authorization{ChainID: big.NewInt(8453), Address: delegate, Nonce: 6}
+			require.NoError(t, first.Sign(key))
+			second := core.Authorization{ChainID: big.NewInt(8453), Address: delegate, Nonce: tc.second}
+			require.NoError(t, second.Sign(key))
+
+			packed, err := NewSetCodeTxConfig(from, from, big.NewInt(0), nil, []core.Authorization{first, second}).
 				WithChainID(big.NewInt(8453)).WithNonce(5).WithGasLimit(100_000).WithGasTipCap(big.NewInt(1)).WithGasFeeCap(big.NewInt(2)).
 				Pack(t.Context(), mocks.NewClient(t))
 			require.ErrorIs(t, err, ErrAuthorizationNonce)

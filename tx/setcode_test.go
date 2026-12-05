@@ -512,3 +512,51 @@ func (s *SetCodeTxSuite) Test05AuthorizationForOtherChainIsSkipped() {
 	s.T().Logf("\tAuthorization chainId %s on chain %s: code %s, nonce %s", auth.ChainID, s.ChainID, codeHex, nonceHex)
 	s.T().Logf("\tTx: %s (block %d, gas %d)", hash, receipt.BlockNumber, receipt.GasUsed)
 }
+
+func (s *SetCodeTxSuite) Test06SelfSponsoredDelegateThenRevokeInOneTx() {
+	var latestHex, pendingHex, startCodeHex string
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetTransactionCount("latest", s.from.String(), rpc.BlockTagLatest, &latestHex)))
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetTransactionCount("pending", s.from.String(), rpc.BlockTagPending, &pendingHex)))
+	if latestHex != pendingHex {
+		s.T().Skipf("Test06SelfSponsoredDelegateThenRevokeInOneTx: %s has pending transactions (latest %s, pending %s)", s.from, latestHex, pendingHex)
+	}
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetCode("code", s.from.String(), rpc.BlockTagLatest, &startCodeHex)))
+	if startCodeHex != "0x" {
+		s.T().Skipf("Test06SelfSponsoredDelegateThenRevokeInOneTx: %s is already delegated (%s)", s.from, startCodeHex)
+	}
+	txNonce, err := encoding.Hex.DecodeUint64(latestHex)
+	s.Require().NoError(err)
+
+	delegate := core.Authorization{ChainID: s.ChainID, Address: s.multicall, Nonce: txNonce + 1}
+	s.Require().NoError(delegate.Sign(s.key))
+	revoke := core.Authorization{ChainID: s.ChainID, Address: types.ZeroAddress(), Nonce: txNonce + 2}
+	s.Require().NoError(revoke.Sign(s.key))
+	s.T().Logf("Test06SelfSponsoredDelegateThenRevokeInOneTx: tx nonce %d, delegate to %s at %d, revoke at %d", txNonce, s.multicall, delegate.Nonce, revoke.Nonce)
+
+	cfg := NewSetCodeTxConfig(s.from, s.recipient, big.NewInt(0), nil, []core.Authorization{delegate, revoke}).WithNonce(txNonce).WithGasLimitBuffer(s.LimitBuffer)
+	hash, err := Submit(s.T().Context(), s.client, cfg, s.key)
+	s.Require().NoError(err)
+	s.T().Logf("Test06SelfSponsoredDelegateThenRevokeInOneTx: sent self-sponsored type-4 tx %s", hash)
+
+	receipt, err := WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
+	s.Require().NoError(err)
+	s.Require().True(receipt.Status, "self-sponsored set code transaction reverted")
+	price := receipt.EffectiveGasPrice
+	s.Require().NotNil(price)
+	s.mu.Lock()
+	s.totalFee.Add(s.totalFee, new(big.Int).Mul(price, new(big.Int).SetUint64(receipt.GasUsed)))
+	s.mu.Unlock()
+
+	atBlock := encoding.Hex.EncodeUint64(receipt.BlockNumber)
+	var codeHex, nonceHex string
+	s.Require().Eventually(func() bool {
+		return s.client.Call(s.T().Context(), rpc.ETHGetCode("code", s.from.String(), atBlock, &codeHex)) == nil
+	}, 20*time.Second, s.ReceiptPollInterval, "sender code not readable at the receipt block")
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetTransactionCount("nonce", s.from.String(), atBlock, &nonceHex)))
+	s.Require().Equal("0x", codeHex, "the later revocation must overwrite the earlier delegation")
+	s.Require().Equal(encoding.Hex.EncodeUint64(txNonce+3), nonceHex, "the tx and both authorizations each advance the sender nonce")
+
+	s.T().Logf("SetCode Test06SelfSponsoredDelegateThenRevokeInOneTx Result")
+	s.T().Logf("\tSender %s: nonce %d -> %s, code %s -> %s", s.from, txNonce, nonceHex, startCodeHex, codeHex)
+	s.T().Logf("\tTx: %s (block %d, gas %d)", hash, receipt.BlockNumber, receipt.GasUsed)
+}

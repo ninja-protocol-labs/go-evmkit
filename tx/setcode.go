@@ -17,7 +17,7 @@ import (
 
 var (
 	ErrAuthorizationChainID = errors.New("authorization chain id does not match the tx chain id")
-	ErrAuthorizationNonce   = errors.New("self-sponsored authorization nonce must be the tx nonce + 1")
+	ErrAuthorizationNonce   = errors.New("self-sponsored authorization nonce must follow the tx nonce and earlier self authorizations")
 )
 
 type SetCodeBuilder struct {
@@ -371,6 +371,7 @@ func (c *SetCodeTxConfig) Pack(ctx context.Context, client rpc.Client) (core.Tra
 		nonce = &v
 	}
 
+	selfNonce := *nonce + 1
 	for i, auth := range c.authorization {
 		if auth.ChainID == nil {
 			return nil, fmt.Errorf("tx: pack set code tx: authorization %d: %w: chainId is required", i, ErrAuthorizationChainID)
@@ -385,9 +386,13 @@ func (c *SetCodeTxConfig) Pack(ctx context.Context, client rpc.Client) (core.Tra
 		if err != nil {
 			return nil, fmt.Errorf("tx: pack set code tx: authorization %d: %w", i, err)
 		}
-		if authority.Equal(c.from) && auth.Nonce != *nonce+1 {
-			return nil, fmt.Errorf("tx: pack set code tx: authorization %d: %w: nonce %d, tx nonce %d", i, ErrAuthorizationNonce, auth.Nonce, *nonce)
+		if !authority.Equal(c.from) {
+			continue
 		}
+		if auth.Nonce != selfNonce {
+			return nil, fmt.Errorf("tx: pack set code tx: authorization %d: %w: nonce %d, want %d (tx nonce %d)", i, ErrAuthorizationNonce, auth.Nonce, selfNonce, *nonce)
+		}
+		selfNonce++
 	}
 
 	gasTipCap, gasFeeCap := c.gasTipCap, c.gasFeeCap
