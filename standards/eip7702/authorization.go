@@ -38,7 +38,7 @@ func NewRevocation(chainID *big.Int, nonce uint64) (*core.Authorization, error) 
 	return core.NewAuthorization(chainID, types.ZeroAddress(), nonce), nil
 }
 
-// SelfAuthorizationNonce returns txNonce+1, the authorization nonce when the authority also sends the tx.
+// SelfAuthorizationNonce returns txNonce+1, the nonce of the first authorization signed by the tx sender; each later one from the sender takes the next.
 func SelfAuthorizationNonce(txNonce uint64) (uint64, error) {
 	if txNonce >= math.MaxUint64-1 {
 		return 0, fmt.Errorf("eip7702: selfAuthorizationNonce: %w", ErrInvalidNonce)
