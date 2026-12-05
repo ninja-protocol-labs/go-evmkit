@@ -40,6 +40,9 @@ packages:
   github.com/ninja-protocol-labs/go-evmkit/standards/erc2981:
     config:
       all: true
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc4906:
+    config:
+      all: true
   github.com/ninja-protocol-labs/go-evmkit/standards/erc5805:
     config:
       all: true
