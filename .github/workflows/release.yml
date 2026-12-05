@@ -55,12 +55,9 @@ jobs:
             - name: Test
               run: go test -count=1 ./...
 
+            # -diff prints what tidy would change and exits non-zero, without touching go.mod or go.sum.
             - name: Check the module is tidy
-              run: |
-                  cp go.mod go.mod.bak && cp go.sum go.sum.bak 2>/dev/null || true
-                  go mod tidy
-                  diff go.mod go.mod.bak
-                  [ -f go.sum.bak ] && diff go.sum go.sum.bak || true
+              run: go mod tidy -diff
 
     publish:
         name: Publish
