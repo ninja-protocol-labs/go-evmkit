@@ -34,7 +34,7 @@ func TestSetCodePackAcceptsMatchingAndAnyChainAuthorization(t *testing.T) {
 	to := types.MustNewAddressFromHex("0xe05fcC23807536bEe418f142D19fa0d21BB0cfF7")
 	delegate := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
 
-	for _, chainID := range []*big.Int{big.NewInt(8453), big.NewInt(0), nil} {
+	for _, chainID := range []*big.Int{big.NewInt(8453), big.NewInt(0)} {
 		auth := core.Authorization{ChainID: chainID, Address: delegate, Nonce: 0}
 		require.NoError(t, auth.Sign(key))
 
@@ -44,6 +44,30 @@ func TestSetCodePackAcceptsMatchingAndAnyChainAuthorization(t *testing.T) {
 		require.NoError(t, err, chainID)
 		require.Equal(t, core.SetCodeTxType, packed.Type())
 	}
+}
+
+func TestSetCodePackRejectsAuthorizationWithoutChainID(t *testing.T) {
+	key, err := types.GeneratePrivateKey()
+	require.NoError(t, err)
+	from := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	to := types.MustNewAddressFromHex("0xe05fcC23807536bEe418f142D19fa0d21BB0cfF7")
+	auth := core.Authorization{ChainID: big.NewInt(0), Address: types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222"), Nonce: 0}
+	require.NoError(t, auth.Sign(key))
+	auth.ChainID = nil
+
+	packed, err := NewSetCodeTxConfig(from, to, big.NewInt(0), nil, []core.Authorization{auth}).
+		WithChainID(big.NewInt(8453)).WithNonce(5).WithGasLimit(100_000).WithGasTipCap(big.NewInt(1)).WithGasFeeCap(big.NewInt(2)).
+		Pack(t.Context(), mocks.NewClient(t))
+	require.ErrorIs(t, err, ErrAuthorizationChainID)
+	require.EqualError(t, err, "tx: pack set code tx: authorization 0: authorization chain id does not match the tx chain id: chainId is required")
+	require.Nil(t, packed)
+
+	estimated, err := NewSetCodeTxConfig(from, to, big.NewInt(0), nil, []core.Authorization{auth}).
+		WithChainID(big.NewInt(8453)).WithNonce(5).WithGasTipCap(big.NewInt(1)).WithGasFeeCap(big.NewInt(2)).
+		Pack(t.Context(), mocks.NewClient(t))
+	require.ErrorIs(t, err, ErrAuthorizationChainID)
+	require.EqualError(t, err, "tx: gasLimit: authorization 0: authorization chain id does not match the tx chain id: chainId is required")
+	require.Nil(t, estimated)
 }
 
 func TestSetCodePackRejectsSelfSponsoredAuthorizationNonce(t *testing.T) {

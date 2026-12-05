@@ -2121,6 +2121,33 @@ func TestAuthorizationSigningHashDependsOnEveryField(t *testing.T) {
 	}
 }
 
+func TestAuthorizationRejectsMissingChainID(t *testing.T) {
+	base := setCodeVectors(t)[0].tx.AuthList[0]
+
+	missing := base
+	missing.ChainID = nil
+	_, err := missing.SigningHash()
+	require.ErrorIs(t, err, ErrInvalidTransaction)
+	require.EqualError(t, err, "core: invalid transaction: authorization has no chainId; use 0 to allow every chain")
+	require.ErrorIs(t, missing.Sign(setCodeTestKey(t, 0)), ErrInvalidTransaction)
+
+	anyChain := base
+	anyChain.ChainID = big.NewInt(0)
+	anyChainHash, err := anyChain.SigningHash()
+	require.NoError(t, err)
+	oneChain := base
+	oneChain.ChainID = big.NewInt(1)
+	oneChainHash, err := oneChain.SigningHash()
+	require.NoError(t, err)
+	require.False(t, anyChainHash.Equal(oneChainHash))
+
+	tx := setCodeVectors(t)[0].tx
+	tx.AuthList = []Authorization{missing}
+	_, err = tx.SigningHash()
+	require.ErrorIs(t, err, ErrInvalidTransaction)
+	require.ErrorIs(t, tx.Sign(legacyTestPrivateKey(t)), ErrInvalidTransaction)
+}
+
 func TestAuthorizationSigningHashUsesMagicPrefix(t *testing.T) {
 	auth := setCodeVectors(t)[0].tx.AuthList[0]
 	got, err := auth.SigningHash()
@@ -2136,20 +2163,6 @@ func TestAuthorizationSigningHashUsesMagicPrefix(t *testing.T) {
 	require.True(t, Keccak256(append([]byte{0x05}, enc...)).Equal(got))
 }
 
-func TestAuthorizationNilChainIDIsZero(t *testing.T) {
-	auth := setCodeVectors(t)[0].tx.AuthList[0]
-	nilChain := auth
-	nilChain.ChainID = nil
-	zeroChain := auth
-	zeroChain.ChainID = big.NewInt(0)
-
-	a, err := nilChain.SigningHash()
-	require.NoError(t, err)
-	b, err := zeroChain.SigningHash()
-	require.NoError(t, err)
-	require.True(t, a.Equal(b))
-}
-
 func TestAuthorizationChainIDBounds(t *testing.T) {
 	overflow := new(big.Int).Lsh(big.NewInt(1), 256)
 	auth := setCodeVectors(t)[0].tx.AuthList[0]
@@ -2159,6 +2172,7 @@ func TestAuthorizationChainIDBounds(t *testing.T) {
 		n    *big.Int
 		want error
 	}{
+		{"nil", nil, ErrInvalidTransaction},
 		{"negative", big.NewInt(-1), ErrInvalidInteger},
 		{"overflow", overflow, ErrInvalidInteger},
 		{"max", new(big.Int).Sub(overflow, big.NewInt(1)), nil},
