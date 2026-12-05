@@ -339,8 +339,12 @@ func FinalizeHash(domain *Domain, structHash *types.Hash) (*types.Hash, error) {
 	if err != nil {
 		return nil, err
 	}
+	return TypedDataHash(domainSep, structHash), nil
+}
 
-	buf := append([]byte(eip712Prefix), domainSep.Bytes()...)
+// TypedDataHash returns keccak256("\x19\x01" ++ domainSeparator ++ structHash) for an already computed separator.
+func TypedDataHash(domainSeparator, structHash *types.Hash) *types.Hash {
+	buf := append([]byte(eip712Prefix), domainSeparator.Bytes()...)
 	buf = append(buf, structHash.Bytes()...)
-	return core.Keccak256(buf), nil
+	return core.Keccak256(buf)
 }

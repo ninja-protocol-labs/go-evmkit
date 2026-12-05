@@ -686,3 +686,18 @@ func TestHashStructWithTypeHashErrorsOnBadMessage(t *testing.T) {
 	_, err := ts.HashStructWithTypeHash(ts.TypeHash("Mail"), "Mail", Message{})
 	require.Error(t, err)
 }
+
+func TestTypedDataHashMatchesFinalizeHash(t *testing.T) {
+	domain := NewDomain("Ether Mail", "1", big.NewInt(1), types.MustNewAddressFromHex("0xCcCCccccCCCCcCCCCCCcCcCccCcCCCcCcccccccC"), nil)
+	separator, err := DomainSeparator(domain)
+	require.NoError(t, err)
+	structHash := types.NewHashFromBytes([]byte("struct hash one, 32 bytes long!"))
+
+	finalized, err := FinalizeHash(domain, structHash)
+	require.NoError(t, err)
+	require.Equal(t, finalized.Bytes(), TypedDataHash(separator, structHash).Bytes())
+
+	want := core.Keccak256(append(append([]byte{0x19, 0x01}, separator.Bytes()...), structHash.Bytes()...))
+	require.Equal(t, want.Bytes(), TypedDataHash(separator, structHash).Bytes())
+	require.NotEqual(t, want.Bytes(), TypedDataHash(structHash, separator).Bytes(), "the separator comes first")
+}
