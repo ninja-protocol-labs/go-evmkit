@@ -28,6 +28,10 @@ jobs:
             - name: Vet
               run: go vet ./...
 
+            # Same check as the release workflow, so an untidy go.mod or go.sum fails the PR instead of the tag.
+            - name: Check the module is tidy
+              run: go mod tidy -diff
+
             # go-ethereum is an implementation detail of core/rlp/ only.
             - name: Check go-ethereum import boundary
               run: |
