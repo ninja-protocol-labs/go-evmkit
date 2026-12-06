@@ -1,0 +1,934 @@
+package permissionedresolver
+
+import (
+	"context"
+	"encoding/json/jsontext"
+	"fmt"
+	"math/big"
+	"testing"
+
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
+	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core"
+	"github.com/ninja-protocol-labs/go-evmkit/core/types"
+	"github.com/ninja-protocol-labs/go-evmkit/protocols/ens/enhancedaccesscontrol"
+	"github.com/ninja-protocol-labs/go-evmkit/rpc"
+	"github.com/ninja-protocol-labs/go-evmkit/rpc/mocks"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc1967"
+	"github.com/ninja-protocol-labs/go-evmkit/tx"
+	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
+)
+
+func TestReadsSendCallAndDecode(t *testing.T) {
+	contract := types.MustNewAddressFromHex("0xeEef3e194152b4AE160c3bdE7eEdE0be2D69c40a")
+	from := types.MustNewAddressFromHex("0x6667c8dc9fbfec411e7c1ee2b24de960149f930f")
+	account := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	implementation := types.MustNewAddressFromHex("0x115eb53f0c60696633855f90b138178fb40b2b2c")
+	node := types.MustNewHashFromHex("0x8c32e785106ec66bca540065ce798347d1402b5aeb720902bbfa78c84f002c21")
+	name := []byte("\x06evmkit\x03eth\x00")
+	addrCall, err := encoding.Hex.Decode("0x3b3b57de8c32e785106ec66bca540065ce798347d1402b5aeb720902bbfa78c84f002c21")
+	require.NoError(t, err)
+	textCall, err := encoding.Hex.Decode("0x59d1d43c8c32e785106ec66bca540065ce798347d1402b5aeb720902bbfa78c84f002c210000000000000000000000000000000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000000375726c0000000000000000000000000000000000000000000000000000000000")
+	require.NoError(t, err)
+	setText, err := encoding.Hex.Decode("0xc7279f88000000000000000000000000000000000000000000000000000000000000006000000000000000000000000000000000000000000000000000000000000000a000000000000000000000000000000000000000000000000000000000000000e0000000000000000000000000000000000000000000000000000000000000000c0665766d6b697403657468000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000375726c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001268747470733a2f2f65766d6b69742e6465760000000000000000000000000000")
+	require.NoError(t, err)
+	encodeHex := func(b []byte, err error) (any, error) {
+		return encoding.Hex.EncodePrefixed(b), err
+	}
+	opts := bind.NewCallOptions().WithFrom(from).WithBlock("0x1b4")
+
+	for _, tc := range []struct {
+		name     string
+		calldata string
+		result   string
+		call     func(p *PermissionedResolver) (any, error)
+		want     string
+	}{
+		{
+			"resolve",
+			"0x9061b92300000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000080000000000000000000000000000000000000000000000000000000000000000c0665766d6b69740365746800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000243b3b57de8c32e785106ec66bca540065ce798347d1402b5aeb720902bbfa78c84f002c2100000000000000000000000000000000000000000000000000000000",
+			"0x000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000200000000000000000000000001111111111111111111111111111111111111111",
+			func(p *PermissionedResolver) (any, error) {
+				return encodeHex(p.Resolve(t.Context(), opts, NewResolveRequest(contract, name, addrCall)))
+			},
+			"0x0000000000000000000000001111111111111111111111111111111111111111",
+		},
+		{
+			"resolveMulticall",
+			"0x9061b92300000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000080000000000000000000000000000000000000000000000000000000000000000c0665766d6b69740365746800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001a4ac9650d800000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000a000000000000000000000000000000000000000000000000000000000000000243b3b57de8c32e785106ec66bca540065ce798347d1402b5aeb720902bbfa78c84f002c2100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008459d1d43c8c32e785106ec66bca540065ce798347d1402b5aeb720902bbfa78c84f002c210000000000000000000000000000000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000000375726c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+			"0x0000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000014000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000800000000000000000000000000000000000000000000000000000000000000020000000000000000000000000111111111111111111111111111111111111111100000000000000000000000000000000000000000000000000000000000000600000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000001268747470733a2f2f65766d6b69742e6465760000000000000000000000000000",
+			func(p *PermissionedResolver) (any, error) {
+				results, err := p.ResolveMulticall(t.Context(), opts, NewResolveMulticallRequest(contract, name, [][]byte{addrCall, textCall}))
+				if err != nil {
+					return nil, err
+				}
+				return encoding.Hex.EncodePrefixed(results[0]) + " " + encoding.Hex.EncodePrefixed(results[1]), nil
+			},
+			"0x0000000000000000000000001111111111111111111111111111111111111111 0x0000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000001268747470733a2f2f65766d6b69742e6465760000000000000000000000000000",
+		},
+		{
+			"addr",
+			"0x9061b92300000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000080000000000000000000000000000000000000000000000000000000000000000c0665766d6b69740365746800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000243b3b57de8c32e785106ec66bca540065ce798347d1402b5aeb720902bbfa78c84f002c2100000000000000000000000000000000000000000000000000000000",
+			"0x000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000200000000000000000000000001111111111111111111111111111111111111111",
+			func(p *PermissionedResolver) (any, error) {
+				return p.Addr(t.Context(), opts, NewNameRequest(contract, name))
+			},
+			"0x1111111111111111111111111111111111111111",
+		},
+		{
+			"address",
+			"0x9061b92300000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000080000000000000000000000000000000000000000000000000000000000000000c0665766d6b6974036574680000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000044f1cb7e068c32e785106ec66bca540065ce798347d1402b5aeb720902bbfa78c84f002c21000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+			"0x00000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000060000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000160014111111111111111111111111111111111111111100000000000000000000",
+			func(p *PermissionedResolver) (any, error) {
+				return encodeHex(p.Address(t.Context(), opts, NewCoinRequest(contract, name, 0)))
+			},
+			"0x00141111111111111111111111111111111111111111",
+		},
+		{
+			"hasAddr",
+			"0x9061b92300000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000080000000000000000000000000000000000000000000000000000000000000000c0665766d6b697403657468000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004432f111d78c32e785106ec66bca540065ce798347d1402b5aeb720902bbfa78c84f002c21000000000000000000000000000000000000000000000000000000000000003c00000000000000000000000000000000000000000000000000000000",
+			"0x000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000001",
+			func(p *PermissionedResolver) (any, error) {
+				return p.HasAddr(t.Context(), opts, NewCoinRequest(contract, name, 60))
+			},
+			"true",
+		},
+		{
+			"text",
+			"0x9061b92300000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000080000000000000000000000000000000000000000000000000000000000000000c0665766d6b697403657468000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008459d1d43c8c32e785106ec66bca540065ce798347d1402b5aeb720902bbfa78c84f002c210000000000000000000000000000000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000000375726c000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+			"0x000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000600000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000001268747470733a2f2f65766d6b69742e6465760000000000000000000000000000",
+			func(p *PermissionedResolver) (any, error) {
+				return p.Text(t.Context(), opts, NewKeyRequest(contract, name, "url"))
+			},
+			"https://evmkit.dev",
+		},
+		{
+			"data",
+			"0x9061b92300000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000080000000000000000000000000000000000000000000000000000000000000000c0665766d6b6974036574680000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000084ecbfada38c32e785106ec66bca540065ce798347d1402b5aeb720902bbfa78c84f002c2100000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000006617661746172000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+			"0x0000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000006000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000002cafe000000000000000000000000000000000000000000000000000000000000",
+			func(p *PermissionedResolver) (any, error) {
+				return encodeHex(p.Data(t.Context(), opts, NewKeyRequest(contract, name, "avatar")))
+			},
+			"0xcafe",
+		},
+		{
+			"name",
+			"0x9061b92300000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000080000000000000000000000000000000000000000000000000000000000000000c0665766d6b6974036574680000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000024691f34318c32e785106ec66bca540065ce798347d1402b5aeb720902bbfa78c84f002c2100000000000000000000000000000000000000000000000000000000",
+			"0x000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000600000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000a65766d6b69742e65746800000000000000000000000000000000000000000000",
+			func(p *PermissionedResolver) (any, error) {
+				return p.Name(t.Context(), opts, NewNameRequest(contract, name))
+			},
+			"evmkit.eth",
+		},
+		{
+			"contenthash",
+			"0x9061b92300000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000080000000000000000000000000000000000000000000000000000000000000000c0665766d6b6974036574680000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000024bc1c58d18c32e785106ec66bca540065ce798347d1402b5aeb720902bbfa78c84f002c2100000000000000000000000000000000000000000000000000000000",
+			"0x0000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000006000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000004e301017000000000000000000000000000000000000000000000000000000000",
+			func(p *PermissionedResolver) (any, error) {
+				return encodeHex(p.Contenthash(t.Context(), opts, NewNameRequest(contract, name)))
+			},
+			"0xe3010170",
+		},
+		{
+			"interfaceImplementer",
+			"0x9061b92300000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000080000000000000000000000000000000000000000000000000000000000000000c0665766d6b6974036574680000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000044124a319c8c32e785106ec66bca540065ce798347d1402b5aeb720902bbfa78c84f002c2101ffc9a70000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+			"0x000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000200000000000000000000000003333333333333333333333333333333333333333",
+			func(p *PermissionedResolver) (any, error) {
+				return p.InterfaceImplementer(t.Context(), opts, NewInterfaceRequest(contract, name, [4]byte{0x01, 0xff, 0xc9, 0xa7}))
+			},
+			"0x3333333333333333333333333333333333333333",
+		},
+		{
+			"abi",
+			"0x9061b92300000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000080000000000000000000000000000000000000000000000000000000000000000c0665766d6b69740365746800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000442203ab568c32e785106ec66bca540065ce798347d1402b5aeb720902bbfa78c84f002c21000000000000000000000000000000000000000000000000000000000000000500000000000000000000000000000000000000000000000000000000",
+			"0x000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000800000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000027b7d000000000000000000000000000000000000000000000000000000000000",
+			func(p *PermissionedResolver) (any, error) {
+				r, err := p.ABI(t.Context(), opts, NewContentTypesRequest(contract, name, 5))
+				if err != nil {
+					return nil, err
+				}
+				return fmt.Sprintf("%s %s", r.ContentType, encoding.Hex.EncodePrefixed(r.Data)), nil
+			},
+			"1 0x7b7d",
+		},
+		{
+			"getRecordCount",
+			"0xca267f28",
+			"0x0000000000000000000000000000000000000000000000000000000000000002",
+			func(p *PermissionedResolver) (any, error) {
+				return p.GetRecordCount(t.Context(), opts, NewContractRequest(contract))
+			},
+			"2",
+		},
+		{
+			"getRecordId",
+			"0xfaf100868c32e785106ec66bca540065ce798347d1402b5aeb720902bbfa78c84f002c21",
+			"0x0000000000000000000000000000000000000000000000000000000000000001",
+			func(p *PermissionedResolver) (any, error) {
+				return p.GetRecordID(t.Context(), opts, NewNodeRequest(contract, node))
+			},
+			"1",
+		},
+		{
+			"decodeSetter",
+			"0x18308aef00000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000124c7279f88000000000000000000000000000000000000000000000000000000000000006000000000000000000000000000000000000000000000000000000000000000a000000000000000000000000000000000000000000000000000000000000000e0000000000000000000000000000000000000000000000000000000000000000c0665766d6b697403657468000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000375726c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001268747470733a2f2f65766d6b69742e646576000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+			"0x0000000000000000000000000000000000000000000000000000000000000060b68b5f5089998f2978a1dcc681e8ef27962b90d5c26c4c0b9c1945814ffa5ef00000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000375726c0000000000000000000000000000000000000000000000000000000000",
+			func(p *PermissionedResolver) (any, error) {
+				r, err := p.DecodeSetter(t.Context(), opts, NewSetterRequest(contract, setText))
+				if err != nil {
+					return nil, err
+				}
+				return fmt.Sprintf("%s %x %x", r.Arg, r.Resource, r.RoleBitmap), nil
+			},
+			"url b68b5f5089998f2978a1dcc681e8ef27962b90d5c26c4c0b9c1945814ffa5ef0 10",
+		},
+		{
+			"isContractNamer",
+			"0x6f3ff7260000000000000000000000001111111111111111111111111111111111111111",
+			"0x0000000000000000000000000000000000000000000000000000000000000001",
+			func(p *PermissionedResolver) (any, error) {
+				return p.IsContractNamer(t.Context(), opts, NewNamerRequest(contract, account))
+			},
+			"true",
+		},
+		{
+			"supportsFeature",
+			"0x582de3e796b62db800000000000000000000000000000000000000000000000000000000",
+			"0x0000000000000000000000000000000000000000000000000000000000000001",
+			func(p *PermissionedResolver) (any, error) {
+				return p.SupportsFeature(t.Context(), opts, NewFeatureRequest(contract, ResolveMulticallFeature))
+			},
+			"true",
+		},
+		{
+			"canUpgradeFrom",
+			"0xf41a143d000000000000000000000000115eb53f0c60696633855f90b138178fb40b2b2c",
+			"0x0000000000000000000000000000000000000000000000000000000000000001",
+			func(p *PermissionedResolver) (any, error) {
+				return p.CanUpgradeFrom(t.Context(), opts, NewUpgradeFromRequest(contract, implementation))
+			},
+			"true",
+		},
+		{
+			"proxiableUUID",
+			"0x52d1902d",
+			"0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc",
+			func(p *PermissionedResolver) (any, error) {
+				return p.ProxiableUUID(t.Context(), opts, NewContractRequest(contract))
+			},
+			"0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc",
+		},
+		{
+			"upgradeInterfaceVersion",
+			"0xad3cb1cc",
+			"0x00000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000005352e302e30000000000000000000000000000000000000000000000000000000",
+			func(p *PermissionedResolver) (any, error) {
+				return p.UpgradeInterfaceVersion(t.Context(), opts, NewContractRequest(contract))
+			},
+			"5.0.0",
+		},
+		{
+			"callGrantSetterRoles",
+			"0xccd3eaff000000000000000000000000000000000000000000000000000000000000004000000000000000000000000011111111111111111111111111111111111111110000000000000000000000000000000000000000000000000000000000000124c7279f88000000000000000000000000000000000000000000000000000000000000006000000000000000000000000000000000000000000000000000000000000000a000000000000000000000000000000000000000000000000000000000000000e0000000000000000000000000000000000000000000000000000000000000000c0665766d6b697403657468000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000375726c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001268747470733a2f2f65766d6b69742e646576000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+			"0x0000000000000000000000000000000000000000000000000000000000000001",
+			func(p *PermissionedResolver) (any, error) {
+				return p.CallGrantSetterRoles(t.Context(), opts, NewGrantSetterRolesRequest(contract, setText, account))
+			},
+			"true",
+		},
+		{
+			"callMulticall",
+			"0xac9650d80000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000124c7279f88000000000000000000000000000000000000000000000000000000000000006000000000000000000000000000000000000000000000000000000000000000a000000000000000000000000000000000000000000000000000000000000000e0000000000000000000000000000000000000000000000000000000000000000c0665766d6b697403657468000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000375726c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001268747470733a2f2f65766d6b69742e646576000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+			"0x0000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000",
+			func(p *PermissionedResolver) (any, error) {
+				return p.CallMulticall(t.Context(), opts, NewMulticallRequest(contract, [][]byte{setText}))
+			},
+			"[[]]",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := mocks.NewClient(t)
+			c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+				require.Equal(t, rpc.MethodETHCall, e.Method)
+				params, ok := e.Params.([]any)
+				require.True(t, ok)
+				require.Len(t, params, 2)
+				call, ok := params[0].(map[string]any)
+				require.True(t, ok)
+				require.Equal(t, contract.String(), call["to"])
+				require.Equal(t, from.String(), call["from"])
+				require.Equal(t, tc.calldata, call["data"])
+				require.Equal(t, "0x1b4", params[1])
+
+				result, ok := e.Result.(*string)
+				require.True(t, ok)
+				*result = tc.result
+				return nil
+			}).Once()
+
+			got, err := tc.call(New(c))
+			require.NoError(t, err)
+			require.Equal(t, tc.want, fmt.Sprint(got))
+		})
+	}
+}
+
+func TestEmbeddedClientsShareTheRPCClient(t *testing.T) {
+	contract := types.MustNewAddressFromHex("0xeEef3e194152b4AE160c3bdE7eEdE0be2D69c40a")
+	account := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+
+	supportsData, err := erc165.EncodeSupportsInterface(IPermissionedResolverID)
+	require.NoError(t, err)
+	rolesData, err := enhancedaccesscontrol.EncodeRoles(big.NewInt(0), account)
+	require.NoError(t, err)
+
+	c := mocks.NewClient(t)
+	for _, want := range [][]byte{supportsData, rolesData} {
+		c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+			call := e.Params.([]any)[0].(map[string]any)
+			require.Equal(t, contract.String(), call["to"])
+			require.Equal(t, encoding.Hex.EncodePrefixed(want), call["data"])
+			*e.Result.(*string) = "0x0000000000000000000000000000000000000000000000000000000000000001"
+			return nil
+		}).Once()
+	}
+
+	var client IPermissionedResolver = New(c)
+	supported, err := client.SupportsInterface(t.Context(), nil, erc165.NewSupportsInterfaceRequest(contract, IPermissionedResolverID))
+	require.NoError(t, err)
+	require.True(t, supported)
+
+	roles, err := client.Roles(t.Context(), nil, enhancedaccesscontrol.NewAccountRequest(contract, big.NewInt(0), account))
+	require.NoError(t, err)
+	require.Equal(t, int64(1), roles.Int64())
+}
+
+func TestReadsMapRevertToSentinel(t *testing.T) {
+	contract := types.MustNewAddressFromHex("0xeEef3e194152b4AE160c3bdE7eEdE0be2D69c40a")
+	account := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	name := []byte("\x06evmkit\x03eth\x00")
+	setText, err := encoding.Hex.Decode("0xc7279f88000000000000000000000000000000000000000000000000000000000000006000000000000000000000000000000000000000000000000000000000000000a000000000000000000000000000000000000000000000000000000000000000e0000000000000000000000000000000000000000000000000000000000000000c0665766d6b697403657468000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000375726c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001268747470733a2f2f65766d6b69742e6465760000000000000000000000000000")
+	require.NoError(t, err)
+
+	for _, tc := range []struct {
+		name string
+		data string
+		call func(p *PermissionedResolver) (any, error)
+		want error
+	}{
+		{
+			"text of an unsupported profile",
+			`"0x7b1c461b0ce0112a00000000000000000000000000000000000000000000000000000000"`,
+			func(p *PermissionedResolver) (any, error) {
+				return p.Text(t.Context(), nil, NewKeyRequest(contract, name, "url"))
+			},
+			ErrUnsupportedResolverProfile,
+		},
+		{
+			"resolve a malformed name",
+			`"0xba4adc23000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000010100000000000000000000000000000000000000000000000000000000000000"`,
+			func(p *PermissionedResolver) (any, error) {
+				return p.Resolve(t.Context(), nil, NewResolveRequest(contract, []byte{0x01}, []byte{0x01}))
+			},
+			ErrDNSDecodingFailed,
+		},
+		{
+			"callMulticall into a missing record",
+			`"0xf2a3e8db"`,
+			func(p *PermissionedResolver) (any, error) {
+				return p.CallMulticall(t.Context(), nil, NewMulticallRequest(contract, [][]byte{setText}))
+			},
+			ErrInvalidRecord,
+		},
+		{
+			"callGrantSetterRoles without the admin role",
+			`"0x4b27a133b68b5f5089998f2978a1dcc681e8ef27962b90d5c26c4c0b9c1945814ffa5ef000000000000000000000000000000000000000000000000000000000000000100000000000000000000000001111111111111111111111111111111111111111"`,
+			func(p *PermissionedResolver) (any, error) {
+				return p.CallGrantSetterRoles(t.Context(), nil, NewGrantSetterRolesRequest(contract, setText, account))
+			},
+			enhancedaccesscontrol.ErrUnauthorizedAccountRoles,
+		},
+		{
+			"proxiableUUID through the proxy",
+			`"0xe07c8dba"`,
+			func(p *PermissionedResolver) (any, error) {
+				return p.ProxiableUUID(t.Context(), nil, NewContractRequest(contract))
+			},
+			erc1967.ErrUUPSUnauthorizedCallContext,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := mocks.NewClient(t)
+			c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+				return &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(tc.data)}
+			}).Once()
+
+			_, err := tc.call(New(c))
+			require.ErrorIs(t, err, tc.want)
+			require.NotErrorIs(t, err, ErrUnknown)
+		})
+	}
+}
+
+func TestReadsRejectMalformedResult(t *testing.T) {
+	contract := types.MustNewAddressFromHex("0xeEef3e194152b4AE160c3bdE7eEdE0be2D69c40a")
+	name := []byte("\x06evmkit\x03eth\x00")
+
+	for _, result := range []string{"0x", "0xzz", "0x01", "not hex", "0x0000000000000000000000000000000000000000000000000000000000000020"} {
+		t.Run(result, func(t *testing.T) {
+			c := mocks.NewClient(t)
+			c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+				*e.Result.(*string) = result
+				return nil
+			}).Times(5)
+			p := New(c)
+
+			addr, err := p.Addr(t.Context(), nil, NewNameRequest(contract, name))
+			require.Error(t, err)
+			require.Nil(t, addr)
+
+			text, err := p.Text(t.Context(), nil, NewKeyRequest(contract, name, "url"))
+			require.Error(t, err)
+			require.Empty(t, text)
+
+			record, err := p.ABI(t.Context(), nil, NewContentTypesRequest(contract, name, 1))
+			require.Error(t, err)
+			require.Nil(t, record)
+
+			results, err := p.ResolveMulticall(t.Context(), nil, NewResolveMulticallRequest(contract, name, [][]byte{{0x01}}))
+			require.Error(t, err)
+			require.Nil(t, results)
+
+			roles, err := p.DecodeSetter(t.Context(), nil, NewSetterRequest(contract, []byte{0x01}))
+			require.Error(t, err)
+			require.Nil(t, roles)
+		})
+	}
+}
+
+func TestProfileReadsRejectMalformedNameWithoutRPC(t *testing.T) {
+	contract := types.MustNewAddressFromHex("0xeEef3e194152b4AE160c3bdE7eEdE0be2D69c40a")
+	p := New(mocks.NewClient(t))
+
+	_, err := p.Addr(t.Context(), nil, NewNameRequest(contract, []byte{0x03, 'e', 't', 'h'}))
+	require.ErrorIs(t, err, ErrDNSDecodingFailed)
+	require.ErrorContains(t, err, "permissionedresolver: addr: ")
+
+	_, err = p.ABI(t.Context(), nil, NewContentTypesRequest(contract, []byte{0x00, 0x00}, 1))
+	require.ErrorIs(t, err, ErrDNSDecodingFailed)
+	require.ErrorContains(t, err, "permissionedresolver: abi: ")
+}
+
+func TestMethodsRejectInvalidRequestsWithoutRPC(t *testing.T) {
+	p := New(mocks.NewClient(t))
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
+	require.NoError(t, err)
+	topts := bind.NewTransactOptions(key, tx.NewDynamicFeeBuilder())
+
+	for _, tc := range []struct {
+		name string
+		call func() error
+		want string
+	}{
+		{"resolve", func() error {
+			_, err := p.Resolve(t.Context(), nil, &ResolveRequest{})
+			return err
+		}, "permissionedresolver: resolve: invalid request: contract is nil"},
+		{"resolveMulticall", func() error {
+			_, err := p.ResolveMulticall(t.Context(), nil, &ResolveMulticallRequest{})
+			return err
+		}, "permissionedresolver: resolveMulticall: invalid request: contract is nil"},
+		{"addr", func() error {
+			_, err := p.Addr(t.Context(), nil, &NameRequest{})
+			return err
+		}, "permissionedresolver: addr: invalid request: contract is nil"},
+		{"address", func() error {
+			_, err := p.Address(t.Context(), nil, &CoinRequest{})
+			return err
+		}, "permissionedresolver: address: invalid request: contract is nil"},
+		{"hasAddr", func() error {
+			_, err := p.HasAddr(t.Context(), nil, &CoinRequest{})
+			return err
+		}, "permissionedresolver: hasAddr: invalid request: contract is nil"},
+		{"text", func() error {
+			_, err := p.Text(t.Context(), nil, &KeyRequest{})
+			return err
+		}, "permissionedresolver: text: invalid request: contract is nil"},
+		{"data", func() error {
+			_, err := p.Data(t.Context(), nil, &KeyRequest{})
+			return err
+		}, "permissionedresolver: data: invalid request: contract is nil"},
+		{"name", func() error {
+			_, err := p.Name(t.Context(), nil, &NameRequest{})
+			return err
+		}, "permissionedresolver: name: invalid request: contract is nil"},
+		{"contenthash", func() error {
+			_, err := p.Contenthash(t.Context(), nil, &NameRequest{})
+			return err
+		}, "permissionedresolver: contenthash: invalid request: contract is nil"},
+		{"interfaceImplementer", func() error {
+			_, err := p.InterfaceImplementer(t.Context(), nil, &InterfaceRequest{})
+			return err
+		}, "permissionedresolver: interfaceImplementer: invalid request: contract is nil"},
+		{"abi", func() error {
+			_, err := p.ABI(t.Context(), nil, &ContentTypesRequest{})
+			return err
+		}, "permissionedresolver: abi: invalid request: contract is nil"},
+		{"getRecordCount", func() error {
+			_, err := p.GetRecordCount(t.Context(), nil, &ContractRequest{})
+			return err
+		}, "permissionedresolver: getRecordCount: invalid request: contract is nil"},
+		{"getRecordID", func() error {
+			_, err := p.GetRecordID(t.Context(), nil, &NodeRequest{})
+			return err
+		}, "permissionedresolver: getRecordID: invalid request: contract is nil"},
+		{"decodeSetter", func() error {
+			_, err := p.DecodeSetter(t.Context(), nil, &SetterRequest{})
+			return err
+		}, "permissionedresolver: decodeSetter: invalid request: contract is nil"},
+		{"isContractNamer", func() error {
+			_, err := p.IsContractNamer(t.Context(), nil, &NamerRequest{})
+			return err
+		}, "permissionedresolver: isContractNamer: invalid request: contract is nil"},
+		{"supportsFeature", func() error {
+			_, err := p.SupportsFeature(t.Context(), nil, &FeatureRequest{})
+			return err
+		}, "permissionedresolver: supportsFeature: invalid request: contract is nil"},
+		{"canUpgradeFrom", func() error {
+			_, err := p.CanUpgradeFrom(t.Context(), nil, &UpgradeFromRequest{})
+			return err
+		}, "permissionedresolver: canUpgradeFrom: invalid request: contract is nil"},
+		{"proxiableUUID", func() error {
+			_, err := p.ProxiableUUID(t.Context(), nil, &ContractRequest{})
+			return err
+		}, "permissionedresolver: proxiableUUID: invalid request: contract is nil"},
+		{"upgradeInterfaceVersion", func() error {
+			_, err := p.UpgradeInterfaceVersion(t.Context(), nil, &ContractRequest{})
+			return err
+		}, "permissionedresolver: upgradeInterfaceVersion: invalid request: contract is nil"},
+		{"callGrantSetterRoles", func() error {
+			_, err := p.CallGrantSetterRoles(t.Context(), nil, &GrantSetterRolesRequest{})
+			return err
+		}, "permissionedresolver: callGrantSetterRoles: invalid request: contract is nil"},
+		{"callMulticall", func() error {
+			_, err := p.CallMulticall(t.Context(), nil, &MulticallRequest{})
+			return err
+		}, "permissionedresolver: callMulticall: invalid request: contract is nil"},
+		{"initialize", func() error {
+			signed, hash, err := p.Initialize(t.Context(), topts, &InitializeRequest{})
+			require.Nil(t, signed)
+			require.Nil(t, hash)
+			return err
+		}, "permissionedresolver: initialize: invalid request: contract is nil"},
+		{"setABI", func() error {
+			signed, hash, err := p.SetABI(t.Context(), topts, &SetABIRequest{})
+			require.Nil(t, signed)
+			require.Nil(t, hash)
+			return err
+		}, "permissionedresolver: setABI: invalid request: contract is nil"},
+		{"setAddress", func() error {
+			signed, hash, err := p.SetAddress(t.Context(), topts, &SetAddressRequest{})
+			require.Nil(t, signed)
+			require.Nil(t, hash)
+			return err
+		}, "permissionedresolver: setAddress: invalid request: contract is nil"},
+		{"setContenthash", func() error {
+			signed, hash, err := p.SetContenthash(t.Context(), topts, &SetContenthashRequest{})
+			require.Nil(t, signed)
+			require.Nil(t, hash)
+			return err
+		}, "permissionedresolver: setContenthash: invalid request: contract is nil"},
+		{"setData", func() error {
+			signed, hash, err := p.SetData(t.Context(), topts, &SetDataRequest{})
+			require.Nil(t, signed)
+			require.Nil(t, hash)
+			return err
+		}, "permissionedresolver: setData: invalid request: contract is nil"},
+		{"setInterface", func() error {
+			signed, hash, err := p.SetInterface(t.Context(), topts, &SetInterfaceRequest{})
+			require.Nil(t, signed)
+			require.Nil(t, hash)
+			return err
+		}, "permissionedresolver: setInterface: invalid request: contract is nil"},
+		{"setName", func() error {
+			signed, hash, err := p.SetName(t.Context(), topts, &SetNameRequest{})
+			require.Nil(t, signed)
+			require.Nil(t, hash)
+			return err
+		}, "permissionedresolver: setName: invalid request: contract is nil"},
+		{"setText", func() error {
+			signed, hash, err := p.SetText(t.Context(), topts, &SetTextRequest{})
+			require.Nil(t, signed)
+			require.Nil(t, hash)
+			return err
+		}, "permissionedresolver: setText: invalid request: contract is nil"},
+		{"linkToNode", func() error {
+			signed, hash, err := p.LinkToNode(t.Context(), topts, &LinkToNodeRequest{})
+			require.Nil(t, signed)
+			require.Nil(t, hash)
+			return err
+		}, "permissionedresolver: linkToNode: invalid request: contract is nil"},
+		{"linkToRecord", func() error {
+			signed, hash, err := p.LinkToRecord(t.Context(), topts, &LinkToRecordRequest{})
+			require.Nil(t, signed)
+			require.Nil(t, hash)
+			return err
+		}, "permissionedresolver: linkToRecord: invalid request: contract is nil"},
+		{"grantSetterRoles", func() error {
+			signed, hash, err := p.GrantSetterRoles(t.Context(), topts, &GrantSetterRolesRequest{})
+			require.Nil(t, signed)
+			require.Nil(t, hash)
+			return err
+		}, "permissionedresolver: grantSetterRoles: invalid request: contract is nil"},
+		{"multicall", func() error {
+			signed, hash, err := p.Multicall(t.Context(), topts, &MulticallRequest{})
+			require.Nil(t, signed)
+			require.Nil(t, hash)
+			return err
+		}, "permissionedresolver: multicall: invalid request: contract is nil"},
+		{"multicallWithNodeCheck", func() error {
+			signed, hash, err := p.MulticallWithNodeCheck(t.Context(), topts, &MulticallWithNodeCheckRequest{})
+			require.Nil(t, signed)
+			require.Nil(t, hash)
+			return err
+		}, "permissionedresolver: multicallWithNodeCheck: invalid request: contract is nil"},
+		{"upgradeToAndCall", func() error {
+			signed, hash, err := p.UpgradeToAndCall(t.Context(), topts, &erc1967.UpgradeToAndCallRequest{})
+			require.Nil(t, signed)
+			require.Nil(t, hash)
+			return err
+		}, "permissionedresolver: upgradeToAndCall: invalid request: proxy is nil"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			err := tc.call()
+			require.ErrorIs(t, err, bind.ErrInvalidRequest)
+			require.EqualError(t, err, tc.want)
+		})
+	}
+}
+
+func TestWritesSignAndSend(t *testing.T) {
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
+	require.NoError(t, err)
+	sender := core.PubkeyToAddress(key.PublicKey())
+	contract := types.MustNewAddressFromHex("0xeEef3e194152b4AE160c3bdE7eEdE0be2D69c40a")
+	account := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	implementer := types.MustNewAddressFromHex("0x3333333333333333333333333333333333333333")
+	implementation := types.MustNewAddressFromHex("0x115eb53f0c60696633855f90b138178fb40b2b2c")
+	node := types.MustNewHashFromHex("0x8c32e785106ec66bca540065ce798347d1402b5aeb720902bbfa78c84f002c21")
+	name := []byte("\x06evmkit\x03eth\x00")
+	setText, err := encoding.Hex.Decode("0xc7279f88000000000000000000000000000000000000000000000000000000000000006000000000000000000000000000000000000000000000000000000000000000a000000000000000000000000000000000000000000000000000000000000000e0000000000000000000000000000000000000000000000000000000000000000c0665766d6b697403657468000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000375726c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001268747470733a2f2f65766d6b69742e6465760000000000000000000000000000")
+	require.NoError(t, err)
+
+	for _, tc := range []struct {
+		name     string
+		calldata string
+		send     func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+	}{
+		{
+			"initialize",
+			"0x33cc44a0000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000a0000000000000000000000000000000000000000000000000000000000000000100000000000000000000000011111111111111111111111111111111111111110000000000000000000000000000000000000000000000000000000000001111000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000124c7279f88000000000000000000000000000000000000000000000000000000000000006000000000000000000000000000000000000000000000000000000000000000a000000000000000000000000000000000000000000000000000000000000000e0000000000000000000000000000000000000000000000000000000000000000c0665766d6b697403657468000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000375726c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001268747470733a2f2f65766d6b69742e646576000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+				return p.Initialize(t.Context(), opts, NewInitializeRequest(contract, []Grant{*NewGrant(account, big.NewInt(0x1111))}, [][]byte{setText}))
+			},
+		},
+		{
+			"setABI",
+			"0xd26f550e0000000000000000000000000000000000000000000000000000000000000060000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000a0000000000000000000000000000000000000000000000000000000000000000c0665766d6b69740365746800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000027b7d000000000000000000000000000000000000000000000000000000000000",
+			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+				return p.SetABI(t.Context(), opts, NewSetABIRequest(contract, name, 1, []byte("{}")))
+			},
+		},
+		{
+			"setAddress",
+			"0xb4436dde0000000000000000000000000000000000000000000000000000000000000060000000000000000000000000000000000000000000000000000000000000003c00000000000000000000000000000000000000000000000000000000000000a0000000000000000000000000000000000000000000000000000000000000000c0665766d6b69740365746800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000141111111111111111111111111111111111111111000000000000000000000000",
+			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+				return p.SetAddress(t.Context(), opts, NewSetAddressRequest(contract, name, 60, account.Bytes()))
+			},
+		},
+		{
+			"setContenthash",
+			"0xc5d7badd00000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000080000000000000000000000000000000000000000000000000000000000000000c0665766d6b6974036574680000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004e301017000000000000000000000000000000000000000000000000000000000",
+			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+				return p.SetContenthash(t.Context(), opts, NewSetContenthashRequest(contract, name, []byte{0xe3, 0x01, 0x01, 0x70}))
+			},
+		},
+		{
+			"setData",
+			"0xeb4b73bb000000000000000000000000000000000000000000000000000000000000006000000000000000000000000000000000000000000000000000000000000000a000000000000000000000000000000000000000000000000000000000000000e0000000000000000000000000000000000000000000000000000000000000000c0665766d6b697403657468000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000661766174617200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002cafe000000000000000000000000000000000000000000000000000000000000",
+			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+				return p.SetData(t.Context(), opts, NewSetDataRequest(contract, name, "avatar", []byte{0xca, 0xfe}))
+			},
+		},
+		{
+			"setInterface",
+			"0x9ce8c375000000000000000000000000000000000000000000000000000000000000006001ffc9a7000000000000000000000000000000000000000000000000000000000000000000000000000000003333333333333333333333333333333333333333000000000000000000000000000000000000000000000000000000000000000c0665766d6b697403657468000000000000000000000000000000000000000000",
+			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+				return p.SetInterface(t.Context(), opts, NewSetInterfaceRequest(contract, name, [4]byte{0x01, 0xff, 0xc9, 0xa7}, implementer))
+			},
+		},
+		{
+			"setName",
+			"0x0ce0112a00000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000080000000000000000000000000000000000000000000000000000000000000000c0665766d6b697403657468000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000a65766d6b69742e65746800000000000000000000000000000000000000000000",
+			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+				return p.SetName(t.Context(), opts, NewSetNameRequest(contract, name, "evmkit.eth"))
+			},
+		},
+		{
+			"setText",
+			"0xc7279f88000000000000000000000000000000000000000000000000000000000000006000000000000000000000000000000000000000000000000000000000000000a000000000000000000000000000000000000000000000000000000000000000e0000000000000000000000000000000000000000000000000000000000000000c0665766d6b697403657468000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000375726c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001268747470733a2f2f65766d6b69742e6465760000000000000000000000000000",
+			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+				return p.SetText(t.Context(), opts, NewSetTextRequest(contract, name, "url", "https://evmkit.dev"))
+			},
+		},
+		{
+			"linkToNode",
+			"0x5d27b8e500000000000000000000000000000000000000000000000000000000000000408c32e785106ec66bca540065ce798347d1402b5aeb720902bbfa78c84f002c21000000000000000000000000000000000000000000000000000000000000000c0665766d6b697403657468000000000000000000000000000000000000000000",
+			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+				return p.LinkToNode(t.Context(), opts, NewLinkToNodeRequest(contract, name, node))
+			},
+		},
+		{
+			"linkToRecord",
+			"0x3537809700000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000c0665766d6b697403657468000000000000000000000000000000000000000000",
+			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+				return p.LinkToRecord(t.Context(), opts, NewLinkToRecordRequest(contract, name, big.NewInt(2)))
+			},
+		},
+		{
+			"grantSetterRoles",
+			"0xccd3eaff000000000000000000000000000000000000000000000000000000000000004000000000000000000000000011111111111111111111111111111111111111110000000000000000000000000000000000000000000000000000000000000124c7279f88000000000000000000000000000000000000000000000000000000000000006000000000000000000000000000000000000000000000000000000000000000a000000000000000000000000000000000000000000000000000000000000000e0000000000000000000000000000000000000000000000000000000000000000c0665766d6b697403657468000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000375726c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001268747470733a2f2f65766d6b69742e646576000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+				return p.GrantSetterRoles(t.Context(), opts, NewGrantSetterRolesRequest(contract, setText, account))
+			},
+		},
+		{
+			"multicall",
+			"0xac9650d800000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000001a00000000000000000000000000000000000000000000000000000000000000124c7279f88000000000000000000000000000000000000000000000000000000000000006000000000000000000000000000000000000000000000000000000000000000a000000000000000000000000000000000000000000000000000000000000000e0000000000000000000000000000000000000000000000000000000000000000c0665766d6b697403657468000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000375726c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001268747470733a2f2f65766d6b69742e64657600000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010100000000000000000000000000000000000000000000000000000000000000",
+			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+				return p.Multicall(t.Context(), opts, NewMulticallRequest(contract, [][]byte{setText, {0x01}}))
+			},
+		},
+		{
+			"multicallWithNodeCheck",
+			"0xe32954eb8c32e785106ec66bca540065ce798347d1402b5aeb720902bbfa78c84f002c210000000000000000000000000000000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000124c7279f88000000000000000000000000000000000000000000000000000000000000006000000000000000000000000000000000000000000000000000000000000000a000000000000000000000000000000000000000000000000000000000000000e0000000000000000000000000000000000000000000000000000000000000000c0665766d6b697403657468000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000375726c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001268747470733a2f2f65766d6b69742e646576000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+				return p.MulticallWithNodeCheck(t.Context(), opts, NewMulticallWithNodeCheckRequest(contract, node, [][]byte{setText}))
+			},
+		},
+		{
+			"upgradeToAndCall",
+			"0x4f1ef286000000000000000000000000115eb53f0c60696633855f90b138178fb40b2b2c00000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000000",
+			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+				return p.UpgradeToAndCall(t.Context(), opts, erc1967.NewUpgradeToAndCallRequest(contract, implementation, nil))
+			},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			builder := tx.NewDynamicFeeBuilder()
+			builder.ChainID(big.NewInt(11155111))
+			builder.Nonce(7)
+			builder.Limit(300_000)
+			builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+
+			var raw []byte
+			c := mocks.NewClient(t)
+			c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+				require.Equal(t, rpc.MethodETHSendRawTransaction, e.Method)
+				params, ok := e.Params.([]any)
+				require.True(t, ok)
+				require.Len(t, params, 1)
+				rawHex, ok := params[0].(string)
+				require.True(t, ok)
+				raw, err = encoding.Hex.Decode(rawHex)
+				require.NoError(t, err)
+				*e.Result.(*string) = core.Keccak256(raw).String()
+				return nil
+			}).Once()
+
+			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, builder))
+			require.NoError(t, err)
+			require.True(t, hash.Equal(core.Keccak256(raw)))
+			require.Equal(t, uint64(7), signed.AddressNonce())
+
+			decoded, err := core.DecodeTransaction(raw)
+			require.NoError(t, err)
+			dyn, ok := decoded.(*core.DynamicFeeTx)
+			require.True(t, ok)
+			require.True(t, dyn.To.Equal(contract))
+			require.Zero(t, dyn.Value.Sign())
+			require.Zero(t, big.NewInt(11155111).Cmp(dyn.ChainID))
+			require.Equal(t, tc.calldata, encoding.Hex.EncodePrefixed(dyn.Data))
+			from, err := decoded.Sender()
+			require.NoError(t, err)
+			require.True(t, from.Equal(sender))
+		})
+	}
+}
+
+func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
+	require.NoError(t, err)
+	contract := types.MustNewAddressFromHex("0xeEef3e194152b4AE160c3bdE7eEdE0be2D69c40a")
+	account := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	implementer := types.MustNewAddressFromHex("0x3333333333333333333333333333333333333333")
+	name := []byte("\x06evmkit\x03eth\x00")
+	setText, err := encoding.Hex.Decode("0xc7279f88000000000000000000000000000000000000000000000000000000000000006000000000000000000000000000000000000000000000000000000000000000a000000000000000000000000000000000000000000000000000000000000000e0000000000000000000000000000000000000000000000000000000000000000c0665766d6b697403657468000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000375726c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001268747470733a2f2f65766d6b69742e6465760000000000000000000000000000")
+	require.NoError(t, err)
+
+	for _, tc := range []struct {
+		name string
+		data string
+		send func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		want error
+	}{
+		{
+			"initialize twice",
+			"0xf92ee8a9",
+			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+				return p.Initialize(t.Context(), opts, NewInitializeRequest(contract, nil, nil))
+			},
+			ErrInvalidInitialization,
+		},
+		{
+			"setABI with two content types",
+			"0x5742bb260000000000000000000000000000000000000000000000000000000000000003",
+			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+				return p.SetABI(t.Context(), opts, NewSetABIRequest(contract, name, 3, nil))
+			},
+			ErrInvalidContentType,
+		},
+		{
+			"setAddress with a short evm address",
+			"0x8d666f60000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000011100000000000000000000000000000000000000000000000000000000000000",
+			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+				return p.SetAddress(t.Context(), opts, NewSetAddressRequest(contract, name, 60, []byte{0x11}))
+			},
+			ErrInvalidEVMAddress,
+		},
+		{
+			"linkToRecord past the count",
+			"0xf2a3e8db",
+			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+				return p.LinkToRecord(t.Context(), opts, NewLinkToRecordRequest(contract, name, big.NewInt(99)))
+			},
+			ErrInvalidRecord,
+		},
+		{
+			"setText without the role",
+			"0x4b27a133b68b5f5089998f2978a1dcc681e8ef27962b90d5c26c4c0b9c1945814ffa5ef000000000000000000000000000000000000000000000000000000000000000100000000000000000000000001111111111111111111111111111111111111111",
+			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+				return p.SetText(t.Context(), opts, NewSetTextRequest(contract, name, "url", "x"))
+			},
+			enhancedaccesscontrol.ErrUnauthorizedAccountRoles,
+		},
+		{
+			"grantSetterRoles of an unsupported setter",
+			"0x7b1c461b0ce0112a00000000000000000000000000000000000000000000000000000000",
+			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+				return p.GrantSetterRoles(t.Context(), opts, NewGrantSetterRolesRequest(contract, setText, account))
+			},
+			ErrUnsupportedResolverProfile,
+		},
+		{
+			"upgradeToAndCall to a non-UUPS implementation",
+			"0x4c9c8ce30000000000000000000000003333333333333333333333333333333333333333",
+			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+				return p.UpgradeToAndCall(t.Context(), opts, erc1967.NewUpgradeToAndCallRequest(contract, implementer, nil))
+			},
+			erc1967.ErrInvalidImplementation,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			builder := tx.NewDynamicFeeBuilder()
+			builder.ChainID(big.NewInt(11155111))
+			builder.Nonce(7)
+			builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+
+			c := mocks.NewClient(t)
+			c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
+				require.Equal(t, 1, elems.Len())
+				require.Equal(t, rpc.MethodETHEstimateGas, elems.GetMethod(0))
+				return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + tc.data + `"`)})
+			}).Once()
+
+			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, builder))
+			require.ErrorIs(t, err, tc.want)
+			require.Nil(t, signed)
+			require.Nil(t, hash)
+		})
+	}
+}
+
+func TestCallsPropagateContext(t *testing.T) {
+	type marker struct{}
+	ctx := context.WithValue(t.Context(), marker{}, "permissionedresolver")
+	contract := types.MustNewAddressFromHex("0xeEef3e194152b4AE160c3bdE7eEdE0be2D69c40a")
+	name := []byte("\x06evmkit\x03eth\x00")
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
+	require.NoError(t, err)
+
+	c := mocks.NewClient(t)
+	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(got context.Context, e rpc.Element) error {
+		require.Equal(t, "permissionedresolver", got.Value(marker{}))
+		if e.Method == rpc.MethodETHSendRawTransaction {
+			raw, err := encoding.Hex.Decode(e.Params.([]any)[0].(string))
+			require.NoError(t, err)
+			*e.Result.(*string) = core.Keccak256(raw).String()
+			return nil
+		}
+		*e.Result.(*string) = "0x000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000600000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000001268747470733a2f2f65766d6b69742e6465760000000000000000000000000000"
+		return nil
+	}).Twice()
+
+	text, err := New(c).Text(ctx, nil, NewKeyRequest(contract, name, "url"))
+	require.NoError(t, err)
+	require.Equal(t, "https://evmkit.dev", text)
+
+	builder := tx.NewDynamicFeeBuilder()
+	builder.ChainID(big.NewInt(11155111))
+	builder.Nonce(1)
+	builder.Limit(90_000)
+	builder.Price(big.NewInt(2), big.NewInt(1))
+	_, _, err = New(c).SetText(ctx, bind.NewTransactOptions(key, builder), NewSetTextRequest(contract, name, "url", "https://evmkit.dev"))
+	require.NoError(t, err)
+}
+
+func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
+	require.NoError(t, err)
+	contract := types.MustNewAddressFromHex("0xeEef3e194152b4AE160c3bdE7eEdE0be2D69c40a")
+	name := []byte("\x06evmkit\x03eth\x00")
+
+	builder := tx.NewDynamicFeeBuilder()
+	builder.ChainID(big.NewInt(11155111))
+	builder.Nonce(9)
+	builder.Limit(90_000)
+	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+
+	var raw []byte
+	c := mocks.NewClient(t)
+	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		if e.Method == rpc.MethodETHGetTransactionByHash {
+			return nil
+		}
+		raw, err = encoding.Hex.Decode(e.Params.([]any)[0].(string))
+		require.NoError(t, err)
+		return &rpc.ResponseError{Code: -32000, Message: "nonce too low"}
+	}).Twice()
+
+	signed, hash, err := New(c).SetName(t.Context(), bind.NewTransactOptions(key, builder), NewSetNameRequest(contract, name, "evmkit.eth"))
+	require.ErrorContains(t, err, "permissionedresolver: setName: ")
+	require.ErrorContains(t, err, "nonce too low")
+	require.NotErrorIs(t, err, ErrUnknown)
+	require.NotErrorIs(t, err, bind.ErrInvalidRequest)
+	require.Nil(t, hash)
+	require.NotNil(t, signed)
+	require.Equal(t, uint64(9), signed.AddressNonce())
+	signedHash, err := signed.Hash()
+	require.NoError(t, err)
+	require.True(t, signedHash.Equal(core.Keccak256(raw)))
+}
