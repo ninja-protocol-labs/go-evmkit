@@ -28,12 +28,19 @@ func FuzzSignatureFromBytes(f *testing.F) {
 		r := new(big.Int).SetBytes(b[:32])
 		s := new(big.Int).SetBytes(b[32:64])
 		v := b[64]
-		inRange := r.Sign() > 0 && s.Sign() > 0 && r.Cmp(n) < 0 && s.Cmp(n) < 0 && (v <= 3 || v == 27 || v == 28)
+		inRange := r.Sign() > 0 && s.Sign() > 0 && r.Cmp(n) < 0 && s.Cmp(n) < 0 && (v <= 1 || v == 27 || v == 28)
 		if inRange != (err == nil) {
 			t.Fatalf("r=%x s=%x v=%d in range %v but err = %v", r, s, v, inRange, err)
 		}
 		if err != nil {
 			return
+		}
+
+		if legacy := sig.LegacyV().Uint64(); legacy != 27 && legacy != 28 {
+			t.Fatalf("LegacyV() = %d, want 27 or 28", legacy)
+		}
+		if legacy := sig.LegacyBytes()[64]; legacy != 27 && legacy != 28 {
+			t.Fatalf("LegacyBytes v = %d, want 27 or 28", legacy)
 		}
 
 		want := append([]byte{}, b...)

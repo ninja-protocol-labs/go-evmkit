@@ -22,7 +22,7 @@ type Signature struct {
 	v   byte
 }
 
-// NewSignatureFromBytes parses a recoverable (r ∥ s ∥ v) signature; v is a raw recovery id (0-3) or the wallet form 27/28, stored as 0/1.
+// NewSignatureFromBytes parses a recoverable (r ∥ s ∥ v) signature; v is a recovery id 0/1 or the wallet form 27/28, since Ethereum accepts no other.
 func NewSignatureFromBytes(b []byte) (*Signature, error) {
 	if len(b) != SignatureLength {
 		return nil, fmt.Errorf("types: invalid signature length: %d", len(b))
@@ -30,7 +30,7 @@ func NewSignatureFromBytes(b []byte) (*Signature, error) {
 
 	v := b[secp256k1.SignatureCompactLen]
 	switch v {
-	case 0, 1, 2, 3:
+	case 0, 1:
 	case 27, 28:
 		v -= 27
 	default:
@@ -99,7 +99,7 @@ func (s *Signature) S() *big.Int {
 	return new(big.Int).SetBytes(s.Bytes()[secp256k1.SignatureScalarLen:secp256k1.SignatureCompactLen])
 }
 
-// V returns the raw recovery id (0-3).
+// V returns the recovery id (0 or 1).
 func (s *Signature) V() *big.Int {
 	return new(big.Int).SetUint64(uint64(s.v))
 }

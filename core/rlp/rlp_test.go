@@ -1,6 +1,7 @@
 package rlp
 
 import (
+	"fmt"
 	"math/big"
 	"testing"
 
@@ -188,14 +189,15 @@ func TestRecoveryID(t *testing.T) {
 	require.Equal(t, byte(sig.V().Uint64()), got)
 }
 
-func TestRecoveryIDRejectsAboveOne(t *testing.T) {
+func TestSignatureFromRSRejectsRecoveryIDsAboveOne(t *testing.T) {
 	key, err := types.NewPrivateKeyFromHex("4c0883a69102937d6231471b5dbb6204fe5129617082792ae468d01a3f362318")
 	require.NoError(t, err)
 	sig, err := key.Sign(types.NewHashFromBytes(make([]byte, 32)))
 	require.NoError(t, err)
 
-	high, err := SignatureFromRS(sig.R(), sig.S(), 2)
-	require.NoError(t, err)
-	_, err = RecoveryID(high)
-	require.Error(t, err)
+	for _, recoveryID := range []byte{2, 3, 27, 28, 255} {
+		high, err := SignatureFromRS(sig.R(), sig.S(), recoveryID)
+		require.EqualError(t, err, fmt.Sprintf("rlp: unsupported recovery id %d", recoveryID))
+		require.Nil(t, high)
+	}
 }

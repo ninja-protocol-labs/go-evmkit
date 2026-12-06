@@ -378,14 +378,6 @@ func TestLegacyTxNegativeValueRejected(t *testing.T) {
 	require.ErrorIs(t, err, ErrInvalidInteger)
 }
 
-func TestLegacyTxEncodeRLPRejectsHighRecoveryID(t *testing.T) {
-	v := legacyVectors(t)[0]
-	tx := v.tx
-	tx.Signature = signatureWithRecoveryID(t, v.sig, 2)
-	_, err := tx.EncodeRLP()
-	require.Error(t, err)
-}
-
 func TestLegacyTxDecodeRLPInvalid(t *testing.T) {
 	valid := mustDecodeHex(t, legacyVectors(t)[0].raw)
 
@@ -1291,14 +1283,6 @@ func TestDynamicFeeTxEncodeRLPUnsigned(t *testing.T) {
 	require.ErrorIs(t, err, ErrUnsigned)
 	_, err = tx.Hash()
 	require.ErrorIs(t, err, ErrUnsigned)
-}
-
-func TestDynamicFeeTxEncodeRLPRejectsHighRecoveryID(t *testing.T) {
-	v := dynamicFeeVectors(t)[0]
-	tx := v.tx
-	tx.Signature = signatureWithRecoveryID(t, v.sig, 2)
-	_, err := tx.EncodeRLP()
-	require.Error(t, err)
 }
 
 func TestDynamicFeeTxSigningHashDependsOnEveryField(t *testing.T) {
@@ -2234,16 +2218,6 @@ func TestAuthorizationAuthorityRejectsHighS(t *testing.T) {
 	require.Error(t, err)
 }
 
-func TestAuthorizationAuthorityRejectsHighRecoveryID(t *testing.T) {
-	auth := setCodeVectors(t)[0].tx.AuthList[0]
-	high, err := rlp.SignatureFromRS(auth.Signature.R(), auth.Signature.S(), 2)
-	require.NoError(t, err)
-	auth.Signature = high
-
-	_, err = auth.Authority()
-	require.Error(t, err)
-}
-
 func TestAuthorizationAuthorityDiffersWhenPayloadChanges(t *testing.T) {
 	auth := setCodeVectors(t)[0].tx.AuthList[0]
 	want, err := auth.Authority()
@@ -2528,14 +2502,6 @@ func TestSetCodeTxEncodeRLPUnsigned(t *testing.T) {
 	require.ErrorIs(t, err, ErrUnsigned)
 }
 
-func TestSetCodeTxEncodeRLPRejectsHighRecoveryID(t *testing.T) {
-	v := setCodeVectors(t)[0]
-	tx := v.tx
-	tx.Signature = signatureWithRecoveryID(t, v.sig, 2)
-	_, err := tx.EncodeRLP()
-	require.Error(t, err)
-}
-
 func TestSetCodeTxSigningHashDependsOnEveryField(t *testing.T) {
 	base := setCodeVectors(t)[1].tx
 	baseHash, err := base.SigningHash()
@@ -2685,9 +2651,6 @@ func TestSetCodeTxInvalidAuthorizations(t *testing.T) {
 	v := setCodeVectors(t)[1]
 	overflow := new(big.Int).Lsh(big.NewInt(1), 256)
 
-	high, err := rlp.SignatureFromRS(v.tx.AuthList[0].Signature.R(), v.tx.AuthList[0].Signature.S(), 2)
-	require.NoError(t, err)
-
 	tests := []struct {
 		name   string
 		mutate func(a *Authorization)
@@ -2697,7 +2660,6 @@ func TestSetCodeTxInvalidAuthorizations(t *testing.T) {
 		{"unsigned", func(a *Authorization) { a.Signature = nil }, ErrUnsigned},
 		{"negative chain id", func(a *Authorization) { a.ChainID = big.NewInt(-1) }, ErrInvalidInteger},
 		{"chain id overflow", func(a *Authorization) { a.ChainID = overflow }, ErrInvalidInteger},
-		{"high recovery id", func(a *Authorization) { a.Signature = high }, nil},
 	}
 	for _, tt := range tests {
 		for index := 0; index < 2; index++ {
@@ -3388,21 +3350,6 @@ func TestSenderRejectsHighS(t *testing.T) {
 	}
 }
 
-func TestSenderRejectsHighRecoveryID(t *testing.T) {
-	for _, c := range senderCases(t) {
-		t.Run(c.name, func(t *testing.T) {
-			b := mustDecodeHex(t, c.sig)
-			sig, err := rlp.SignatureFromRS(new(big.Int).SetBytes(b[:32]), new(big.Int).SetBytes(b[32:]), 2)
-			require.NoError(t, err)
-			setTransactionSignature(c.tx, sig)
-
-			got, err := c.tx.Sender()
-			require.Error(t, err)
-			require.Nil(t, got)
-		})
-	}
-}
-
 func TestSenderChangesWhenTransactionIsTampered(t *testing.T) {
 	want := testAddress(t, senderTestAddress)
 	for _, c := range senderCases(t) {
@@ -3525,18 +3472,6 @@ func TestEncodeAuthorizationListRejectsUnusableAuthorizations(t *testing.T) {
 	_, err = EncodeAuthorizationList([]Authorization{{ChainID: new(big.Int).Lsh(big.NewInt(1), 256), Address: signed.Address, Signature: signed.Signature}})
 	require.ErrorIs(t, err, ErrInvalidInteger)
 
-	parity2Bytes := signed.Signature.Bytes()
-	parity2Bytes[64] = 2
-	parity2, err := types.NewSignatureFromBytes(parity2Bytes)
-	require.NoError(t, err)
-	badParity := signed
-	badParity.Signature = parity2
-	_, err = EncodeAuthorizationList([]Authorization{signed, badParity})
-	require.EqualError(t, err, "core: encode authorization list: authorization 1: rlp: unsupported recovery id 2")
-
-	txn := &SetCodeTx{ChainID: big.NewInt(1), GasTipCap: big.NewInt(1), GasFeeCap: big.NewInt(1), GasLimit: 100_000, To: signed.Address, AuthList: []Authorization{signed, badParity}}
-	_, err = txn.SigningHash()
-	require.EqualError(t, err, "authorization 1: rlp: unsupported recovery id 2")
 }
 
 func TestTipAboveFeeCapIsRejectedBeforeSigning(t *testing.T) {

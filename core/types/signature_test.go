@@ -96,7 +96,7 @@ func TestNewSignatureFromBytesNormalizesWalletV(t *testing.T) {
 		t.Error("a 27/28 signature must recover the same key")
 	}
 
-	for _, v := range []byte{4, 26, 29, 30, 35, 36, 37, 38, 54, 55, 255} {
+	for _, v := range []byte{2, 3, 4, 26, 29, 30, 35, 36, 37, 38, 54, 55, 255} {
 		in := sig.Bytes()
 		in[64] = v
 		if _, err := NewSignatureFromBytes(in); err == nil {

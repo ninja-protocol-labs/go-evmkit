@@ -96,6 +96,9 @@ func (k *PrivateKey) Sign(digest *Hash) (*Signature, error) {
 	if err != nil {
 		return nil, fmt.Errorf("types: sign: %w", err)
 	}
+	if v > 1 {
+		return nil, fmt.Errorf("types: sign: unsupported recovery id %d", v)
+	}
 	return &Signature{
 		sig: sig,
 		v:   v,

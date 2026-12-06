@@ -308,19 +308,12 @@ func TestAuthorizationPosterGasRejectsBadAuthorizationsWithoutRPC(t *testing.T) 
 	require.NoError(t, err)
 	auth := core.Authorization{ChainID: big.NewInt(1), Address: to, Nonce: 0}
 	require.NoError(t, auth.Sign(key))
-	parity2Bytes := auth.Signature.Bytes()
-	parity2Bytes[64] = 3
-	parity2, err := types.NewSignatureFromBytes(parity2Bytes)
-	require.NoError(t, err)
-	badParity := auth
-	badParity.Signature = parity2
 
 	for _, tc := range []struct {
 		name    string
 		auths   []core.Authorization
 		wantErr string
 	}{
-		{"parity 3", []core.Authorization{auth, badParity}, "nodeinterface: authorizationPosterGas: core: encode authorization list: authorization 1: rlp: unsupported recovery id 3"},
 		{"chain id overflow", []core.Authorization{{ChainID: new(big.Int).Lsh(big.NewInt(1), 256), Address: to, Signature: auth.Signature}}, "nodeinterface: authorizationPosterGas: core: encode authorization list: authorization 0: chainId: "},
 	} {
 		c := mocks.NewClient(t)
