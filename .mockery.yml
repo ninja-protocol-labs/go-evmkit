@@ -107,6 +107,10 @@ packages:
   github.com/ninja-protocol-labs/go-evmkit/protocols/weth:
     config:
       all: true
+  github.com/ninja-protocol-labs/go-evmkit/protocols/ens/unlockedmigrationcontroller:
+    config:
+      all: true
+      filename: "{{.InterfaceName | lower}}.go"
   github.com/ninja-protocol-labs/go-evmkit/protocols/ens/universalresolver:
     config:
       all: true
