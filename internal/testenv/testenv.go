@@ -124,12 +124,13 @@ type OptimismAddressBook struct {
 }
 
 type ENSAddressBook struct {
-	Registry             string
-	ReverseRegistrar     string
-	UniversalResolver    string
-	ETHRegistrar         string
-	PermissionedResolver string
-	PaymentToken         string
+	Registry                string
+	ReverseRegistrar        string
+	UniversalResolver       string
+	ETHRegistrar            string
+	PermissionedResolver    string
+	DefaultReverseRegistrar string
+	PaymentToken            string
 }
 
 type UniswapAddressBook struct {
