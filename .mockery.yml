@@ -64,6 +64,9 @@ packages:
   github.com/ninja-protocol-labs/go-evmkit/standards/eip634:
     config:
       all: true
+  github.com/ninja-protocol-labs/go-evmkit/standards/eip2304:
+    config:
+      all: true
   github.com/ninja-protocol-labs/go-evmkit/standards/erc5192:
     config:
       all: true
