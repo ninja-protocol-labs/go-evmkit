@@ -2,6 +2,7 @@ package eip3668
 
 import (
 	"context"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -90,6 +91,9 @@ func TestHTTPGatewayStatusHandling(t *testing.T) {
 	got, err = gateway.Query(t.Context(), NewOffchainLookup(sender, []string{server.URL + "/500", server.URL + "/404", server.URL + "/ok"}, nil, [4]byte{}, nil))
 	require.ErrorIs(t, err, ErrGatewayRejected)
 	require.EqualError(t, err, "eip3668: gateway rejected the request: "+server.URL+"/404 answered 404: Gateway address not supported.")
+	rejected, ok := errors.AsType[*StatusError](err)
+	require.True(t, ok)
+	require.Equal(t, NewStatusError(server.URL+"/404", 404, "Gateway address not supported."), rejected)
 	require.Nil(t, got)
 	require.Equal(t, []string{"/500", "/404"}, hits)
 
@@ -103,8 +107,18 @@ func TestHTTPGatewayStatusHandling(t *testing.T) {
 
 	_, err = gateway.Query(t.Context(), NewOffchainLookup(sender, []string{server.URL + "/500", server.URL + "/503"}, nil, [4]byte{}, nil))
 	require.ErrorIs(t, err, ErrGatewayUnavailable)
-	require.ErrorContains(t, err, "/500: status 500")
-	require.ErrorContains(t, err, "/503: status 503")
+	require.ErrorContains(t, err, "/500 answered 500")
+	require.ErrorContains(t, err, "/503 answered 503")
+	unavailable, ok := errors.AsType[*StatusError](err)
+	require.True(t, ok)
+	require.Equal(t, NewStatusError(server.URL+"/500", 500, ""), unavailable)
+
+	_, err = gateway.Query(t.Context(), NewOffchainLookup(sender, []string{server.URL + "/503"}, nil, [4]byte{}, nil))
+	require.ErrorIs(t, err, ErrGatewayUnavailable)
+	require.ErrorContains(t, err, "/503 answered 503: busy")
+	busy, ok := errors.AsType[*StatusError](err)
+	require.True(t, ok)
+	require.Equal(t, NewStatusError(server.URL+"/503", 503, "busy"), busy)
 }
 
 func TestHTTPGatewaySkipsWhatItCannotFetch(t *testing.T) {

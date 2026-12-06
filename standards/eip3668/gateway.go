@@ -28,6 +28,28 @@ var (
 	ErrInvalidGatewayResponse = errors.New("eip3668: invalid gateway response")
 )
 
+// StatusError is a gateway's non-2xx answer; errors.AsType finds it in Query errors.
+type StatusError struct {
+	URL     string
+	Status  int
+	Message string
+}
+
+func NewStatusError(gatewayURL string, status int, message string) *StatusError {
+	return &StatusError{
+		URL:     gatewayURL,
+		Status:  status,
+		Message: message,
+	}
+}
+
+func (e *StatusError) Error() string {
+	if e.Message == "" {
+		return fmt.Sprintf("%s answered %d", e.URL, e.Status)
+	}
+	return fmt.Sprintf("%s answered %d: %s", e.URL, e.Status, e.Message)
+}
+
 // Gateway answers an OffchainLookup; replace HTTPGateway to proxy, allowlist or deny lookups.
 type Gateway interface {
 	Query(ctx context.Context, lookup *OffchainLookup) ([]byte, error)
@@ -110,21 +132,20 @@ func (g *HTTPGateway) Query(ctx context.Context, lookup *OffchainLookup) ([]byte
 		raw, readErr := io.ReadAll(io.LimitReader(resp.Body, maxGatewayResponse+1))
 		closeErr := resp.Body.Close()
 
-		switch {
-		case resp.StatusCode >= 400 && resp.StatusCode <= 499:
+		if resp.StatusCode < 200 || resp.StatusCode > 299 {
 			message := ""
 			if mediaType, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type")); err == nil && mediaType == "application/json" {
 				var gatewayErr struct {
 					Message string `json:"message"`
 				}
 				if json.Unmarshal(raw, &gatewayErr) == nil {
-					message = ": " + gatewayErr.Message
+					message = gatewayErr.Message
 				}
 			}
-			return nil, fmt.Errorf("%w: %s answered %d%s", ErrGatewayRejected, template, resp.StatusCode, message)
-
-		case resp.StatusCode < 200 || resp.StatusCode > 299:
-			failures = append(failures, fmt.Errorf("%s: status %d", template, resp.StatusCode))
+			if resp.StatusCode >= 400 && resp.StatusCode <= 499 {
+				return nil, fmt.Errorf("%w: %w", ErrGatewayRejected, NewStatusError(template, resp.StatusCode, message))
+			}
+			failures = append(failures, NewStatusError(template, resp.StatusCode, message))
 			continue
 		}
 

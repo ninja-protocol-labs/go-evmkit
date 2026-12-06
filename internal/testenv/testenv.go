@@ -124,8 +124,9 @@ type OptimismAddressBook struct {
 }
 
 type ENSAddressBook struct {
-	Registry         string
-	ReverseRegistrar string
+	Registry          string
+	ReverseRegistrar  string
+	UniversalResolver string
 }
 
 type UniswapAddressBook struct {
