@@ -133,6 +133,7 @@ type ENSAddressBook struct {
 	ReverseRegistrarAdapter        string
 	DefaultReverseRegistrarAdapter string
 	ETHRenewerV1                   string
+	UnlockedMigrationController    string
 	PaymentToken                   string
 }
 

@@ -74,6 +74,7 @@ var configs = map[NetworkType]map[Network]Config{
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
 						ETHRenewerV1:                   "", // Not supported
+						UnlockedMigrationController:    "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -143,6 +144,7 @@ var configs = map[NetworkType]map[Network]Config{
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
 						ETHRenewerV1:                   "", // Not supported
+						UnlockedMigrationController:    "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -212,6 +214,7 @@ var configs = map[NetworkType]map[Network]Config{
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
 						ETHRenewerV1:                   "", // Not supported
+						UnlockedMigrationController:    "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -281,6 +284,7 @@ var configs = map[NetworkType]map[Network]Config{
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
 						ETHRenewerV1:                   "", // Not supported
+						UnlockedMigrationController:    "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -350,6 +354,7 @@ var configs = map[NetworkType]map[Network]Config{
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
 						ETHRenewerV1:                   "", // Not supported
+						UnlockedMigrationController:    "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -419,6 +424,7 @@ var configs = map[NetworkType]map[Network]Config{
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
 						ETHRenewerV1:                   "", // Not supported
+						UnlockedMigrationController:    "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -488,6 +494,7 @@ var configs = map[NetworkType]map[Network]Config{
 						ReverseRegistrarAdapter:        "0x349151735790269a9C14668B58D7C83b5ecb9607",
 						DefaultReverseRegistrarAdapter: "0xd86E32499eCAFe9c181dd7410f93A1a9bB61ef0d",
 						ETHRenewerV1:                   "0x56c447F308F463A01121C41E72b0E7e7557fCb68",
+						UnlockedMigrationController:    "0xaB821Ca676CF2e0790Fa273526a165CFa86aEB64",
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -557,6 +564,7 @@ var configs = map[NetworkType]map[Network]Config{
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
 						ETHRenewerV1:                   "", // Not supported
+						UnlockedMigrationController:    "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -626,6 +634,7 @@ var configs = map[NetworkType]map[Network]Config{
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
 						ETHRenewerV1:                   "", // Not supported
+						UnlockedMigrationController:    "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -695,6 +704,7 @@ var configs = map[NetworkType]map[Network]Config{
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
 						ETHRenewerV1:                   "", // Not supported
+						UnlockedMigrationController:    "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -764,6 +774,7 @@ var configs = map[NetworkType]map[Network]Config{
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
 						ETHRenewerV1:                   "", // Not supported
+						UnlockedMigrationController:    "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -833,6 +844,7 @@ var configs = map[NetworkType]map[Network]Config{
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
 						ETHRenewerV1:                   "", // Not supported
+						UnlockedMigrationController:    "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -902,6 +914,7 @@ var configs = map[NetworkType]map[Network]Config{
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
 						ETHRenewerV1:                   "", // Not supported
+						UnlockedMigrationController:    "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -973,6 +986,7 @@ var configs = map[NetworkType]map[Network]Config{
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
 						ETHRenewerV1:                   "", // Not supported
+						UnlockedMigrationController:    "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -1042,6 +1056,7 @@ var configs = map[NetworkType]map[Network]Config{
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
 						ETHRenewerV1:                   "", // Not supported
+						UnlockedMigrationController:    "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -1111,6 +1126,7 @@ var configs = map[NetworkType]map[Network]Config{
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
 						ETHRenewerV1:                   "", // Not supported
+						UnlockedMigrationController:    "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -1180,6 +1196,7 @@ var configs = map[NetworkType]map[Network]Config{
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
 						ETHRenewerV1:                   "", // Not supported
+						UnlockedMigrationController:    "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -1249,6 +1266,7 @@ var configs = map[NetworkType]map[Network]Config{
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
 						ETHRenewerV1:                   "", // Not supported
+						UnlockedMigrationController:    "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -1318,6 +1336,7 @@ var configs = map[NetworkType]map[Network]Config{
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
 						ETHRenewerV1:                   "", // Not supported
+						UnlockedMigrationController:    "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -1387,6 +1406,7 @@ var configs = map[NetworkType]map[Network]Config{
 						ReverseRegistrarAdapter:        "0x56Bce5E727FAa9D237341Bb5B9E8a03D5919779d",
 						DefaultReverseRegistrarAdapter: "0x36f97328e843e37520cbF530e9402791c2754066",
 						ETHRenewerV1:                   "0xf2ece44980778966b8a0FccB3A9E339440f6e045",
+						UnlockedMigrationController:    "0x2a35B94DF22cc7354570be2284655E2CDC0e64A2",
 						PaymentToken:                   "0x240b0316Df57887DBBE58b586508b19e633a14aa",
 					},
 				},
@@ -1456,6 +1476,7 @@ var configs = map[NetworkType]map[Network]Config{
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
 						ETHRenewerV1:                   "", // Not supported
+						UnlockedMigrationController:    "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -1525,6 +1546,7 @@ var configs = map[NetworkType]map[Network]Config{
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
 						ETHRenewerV1:                   "", // Not supported
+						UnlockedMigrationController:    "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -1594,6 +1616,7 @@ var configs = map[NetworkType]map[Network]Config{
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
 						ETHRenewerV1:                   "", // Not supported
+						UnlockedMigrationController:    "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -1663,6 +1686,7 @@ var configs = map[NetworkType]map[Network]Config{
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
 						ETHRenewerV1:                   "", // Not supported
+						UnlockedMigrationController:    "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -1732,6 +1756,7 @@ var configs = map[NetworkType]map[Network]Config{
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
 						ETHRenewerV1:                   "", // Not supported
+						UnlockedMigrationController:    "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -1801,6 +1826,7 @@ var configs = map[NetworkType]map[Network]Config{
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
 						ETHRenewerV1:                   "", // Not supported
+						UnlockedMigrationController:    "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},

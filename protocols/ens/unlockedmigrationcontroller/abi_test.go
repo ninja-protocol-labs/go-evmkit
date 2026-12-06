@@ -1,0 +1,199 @@
+package unlockedmigrationcontroller
+
+import (
+	"encoding/json/jsontext"
+	"errors"
+	"fmt"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/types"
+	"github.com/ninja-protocol-labs/go-evmkit/rpc"
+	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
+)
+
+func TestInterfaceIDs(t *testing.T) {
+	onSingle := abi.NewFunction("onERC1155Received", abi.NewTypes(abi.Address, abi.Address, abi.Uint256, abi.Uint256, abi.Bytes), abi.NewTypes(abi.Bytes4)).Selector()
+	onBatch := abi.NewFunction("onERC1155BatchReceived", abi.NewTypes(abi.Address, abi.Address, abi.Slice(abi.Uint256), abi.Slice(abi.Uint256), abi.Bytes), abi.NewTypes(abi.Bytes4)).Selector()
+	var receiver [4]byte
+	for i := range receiver {
+		receiver[i] = onSingle[i] ^ onBatch[i]
+	}
+	require.Equal(t, [4]byte{0x4e, 0x23, 0x12, 0xe0}, IERC1155ReceiverID)
+	require.Equal(t, IERC1155ReceiverID, receiver)
+	require.Equal(t, [4]byte{0x15, 0x0b, 0x7a, 0x02}, IERC721ReceiverID)
+	require.Equal(t, [4]byte(abi.NewFunction("onERC721Received", abi.NewTypes(abi.Address, abi.Address, abi.Uint256, abi.Bytes), abi.NewTypes(abi.Bytes4)).Selector()), IERC721ReceiverID)
+	require.Equal(t, [4]byte{0x6f, 0x3f, 0xf7, 0x26}, IContractNamerID)
+	require.Equal(t, IContractNamerID, [4]byte(isContractNamerFn.Selector()))
+}
+
+func TestSelectors(t *testing.T) {
+	require.Equal(t, "0x192cf07d", encoding.Hex.EncodePrefixed(EncodeNameWrapper()))
+	require.Equal(t, "0x5c1a6b68", encoding.Hex.EncodePrefixed(EncodeGraveyard()))
+	require.Equal(t, "0x47500708", encoding.Hex.EncodePrefixed(EncodeETHRegistry()))
+	require.Equal(t, "0x48ee1bcc", encoding.Hex.EncodePrefixed(EncodeContractNamer()))
+
+	for want, e := range map[string]*abi.Error{
+		"0x5cb045db": errInvalidData,
+		"0x49e27cff": errInvalidOwner,
+		"0xedec3569": errNameDataMismatch,
+		"0xe7c290e2": errNameIsLocked,
+		"0xd86ad9cf": errUnauthorizedCaller,
+		"0x5b059991": errERC1155InvalidArrayLength,
+	} {
+		sel := e.Selector()
+		require.Equal(t, want, encoding.Hex.EncodePrefixed(sel[:]))
+	}
+}
+
+func TestTokenIDs(t *testing.T) {
+	require.Equal(t, "9c22ff5f21f0b81b113e63f7db6da94fedef11b2119b4088b89664fb9a3cb658", UnwrappedTokenID("test").Text(16))
+	require.Equal(t, "eb4f647bea6caa36333c816d7b46fdcb05f9466ecacc140ea8c66faf15b3d9f1", WrappedTokenID("test").Text(16))
+}
+
+func TestEncodeMigration(t *testing.T) {
+	from := types.MustNewAddressFromHex("0x179A862703a4adfb29896552DF9e307980D19285")
+	controller := types.MustNewAddressFromHex("0x2a35b94df22cc7354570be2284655e2cdc0e64a2")
+	owner := types.MustNewAddressFromHex("0x3333333333333333333333333333333333333333")
+	zero := types.MustNewAddressFromHex("0x0000000000000000000000000000000000000000")
+	resolver := types.MustNewAddressFromHex("0x4444444444444444444444444444444444444444")
+	test := NewMigrationData("test", owner, zero, resolver)
+	alice := NewMigrationData("alice", owner, zero, resolver)
+
+	data, err := EncodeMigrationData(test)
+	require.NoError(t, err)
+	require.Equal(t, "0x0000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000008000000000000000000000000033333333333333333333333333333333333333330000000000000000000000000000000000000000000000000000000000000000000000000000000000000000444444444444444444444444444444444444444400000000000000000000000000000000000000000000000000000000000000047465737400000000000000000000000000000000000000000000000000000000", encoding.Hex.EncodePrefixed(data))
+	require.Len(t, data, 7*32)
+	batch, err := EncodeMigrationDataBatch([]*MigrationData{test, alice})
+	require.NoError(t, err)
+	require.Equal(t, "0x000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000800000000000000000000000003333333333333333333333333333333333333333000000000000000000000000000000000000000000000000000000000000000000000000000000000000000044444444444444444444444444444444444444440000000000000000000000000000000000000000000000000000000000000004746573740000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000800000000000000000000000003333333333333333333333333333333333333333000000000000000000000000000000000000000000000000000000000000000000000000000000000000000044444444444444444444444444444444444444440000000000000000000000000000000000000000000000000000000000000005616c696365000000000000000000000000000000000000000000000000000000", encoding.Hex.EncodePrefixed(batch))
+
+	unwrapped, err := EncodeMigrateUnwrapped(from, controller, test)
+	require.NoError(t, err)
+	require.Equal(t, "0xb88d4fde000000000000000000000000179a862703a4adfb29896552df9e307980d192850000000000000000000000002a35b94df22cc7354570be2284655e2cdc0e64a29c22ff5f21f0b81b113e63f7db6da94fedef11b2119b4088b89664fb9a3cb658000000000000000000000000000000000000000000000000000000000000008000000000000000000000000000000000000000000000000000000000000000e00000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000008000000000000000000000000033333333333333333333333333333333333333330000000000000000000000000000000000000000000000000000000000000000000000000000000000000000444444444444444444444444444444444444444400000000000000000000000000000000000000000000000000000000000000047465737400000000000000000000000000000000000000000000000000000000", encoding.Hex.EncodePrefixed(unwrapped))
+	wrapped, err := EncodeMigrateWrapped(from, controller, test)
+	require.NoError(t, err)
+	require.Equal(t, "0xf242432a000000000000000000000000179a862703a4adfb29896552df9e307980d192850000000000000000000000002a35b94df22cc7354570be2284655e2cdc0e64a2eb4f647bea6caa36333c816d7b46fdcb05f9466ecacc140ea8c66faf15b3d9f1000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000a000000000000000000000000000000000000000000000000000000000000000e00000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000008000000000000000000000000033333333333333333333333333333333333333330000000000000000000000000000000000000000000000000000000000000000000000000000000000000000444444444444444444444444444444444444444400000000000000000000000000000000000000000000000000000000000000047465737400000000000000000000000000000000000000000000000000000000", encoding.Hex.EncodePrefixed(wrapped))
+	wrappedBatch, err := EncodeMigrateWrappedBatch(from, controller, []*MigrationData{test, alice})
+	require.NoError(t, err)
+	require.Equal(t, "0x2eb2c2d6000000000000000000000000179a862703a4adfb29896552df9e307980d192850000000000000000000000002a35b94df22cc7354570be2284655e2cdc0e64a200000000000000000000000000000000000000000000000000000000000000a0000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000001600000000000000000000000000000000000000000000000000000000000000002eb4f647bea6caa36333c816d7b46fdcb05f9466ecacc140ea8c66faf15b3d9f1787192fc5378cc32aa956ddfdedbf26b24e8d78e40109add0eea2c1a012c3dec0000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000800000000000000000000000003333333333333333333333333333333333333333000000000000000000000000000000000000000000000000000000000000000000000000000000000000000044444444444444444444444444444444444444440000000000000000000000000000000000000000000000000000000000000004746573740000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000800000000000000000000000003333333333333333333333333333333333333333000000000000000000000000000000000000000000000000000000000000000000000000000000000000000044444444444444444444444444444444444444440000000000000000000000000000000000000000000000000000000000000005616c696365000000000000000000000000000000000000000000000000000000", encoding.Hex.EncodePrefixed(wrappedBatch))
+
+	_, err = EncodeMigrationData(NewMigrationData("", owner, zero, resolver))
+	require.EqualError(t, err, "unlockedmigrationcontroller: encodeMigrationData: invalid request: label is empty")
+	_, err = EncodeMigrationDataBatch([]*MigrationData{test, nil})
+	require.EqualError(t, err, "unlockedmigrationcontroller: encodeMigrationDataBatch: data[1]: invalid request: migration data is nil")
+	_, err = EncodeMigrateUnwrapped(nil, controller, test)
+	require.ErrorContains(t, err, "unlockedmigrationcontroller: encodeMigrateUnwrapped: ")
+	_, err = EncodeMigrateWrapped(from, nil, test)
+	require.ErrorContains(t, err, "unlockedmigrationcontroller: encodeMigrateWrapped: ")
+	_, err = EncodeMigrateWrappedBatch(from, controller, []*MigrationData{nil})
+	require.ErrorContains(t, err, "migration data is nil")
+	_, err = EncodeIsContractNamer(nil)
+	require.ErrorContains(t, err, "unlockedmigrationcontroller: encodeIsContractNamer: ")
+}
+
+func TestDecodeReturns(t *testing.T) {
+	raw, err := encoding.Hex.Decode("0x0000000000000000000000000635513f179d50a207757e05759cbd106d7dfce8")
+	require.NoError(t, err)
+	wrapper, err := DecodeAddress(raw)
+	require.NoError(t, err)
+	require.Equal(t, "0x0635513f179D50A207757E05759CbD106d7dFcE8", wrapper.String())
+	namer, err := DecodeIsContractNamer(make([]byte, 32))
+	require.NoError(t, err)
+	require.False(t, namer)
+
+	dirty := make([]byte, 32)
+	dirty[0] = 1
+	_, err = DecodeAddress(dirty)
+	require.ErrorContains(t, err, "unlockedmigrationcontroller: decodeAddress: ")
+	two := make([]byte, 32)
+	two[31] = 2
+	_, err = DecodeIsContractNamer(two)
+	require.ErrorContains(t, err, "unlockedmigrationcontroller: decodeIsContractNamer: ")
+}
+
+func TestDecodeError(t *testing.T) {
+	tests := []struct {
+		name string
+		data string
+		want error
+		msg  string
+	}{
+		{"InvalidData", "0x5cb045db", ErrInvalidData, "invalid migration data"},
+		{"InvalidOwner", "0x49e27cff", ErrInvalidOwner, "invalid owner"},
+		{"NameDataMismatch", "0xedec35699c22ff5f21f0b81b113e63f7db6da94fedef11b2119b4088b89664fb9a3cb658", ErrNameDataMismatch, "name data mismatch: token 0x9c22ff5f21f0b81b113e63f7db6da94fedef11b2119b4088b89664fb9a3cb658"},
+		{"NameIsLocked", "0xe7c290e2eb4f647bea6caa36333c816d7b46fdcb05f9466ecacc140ea8c66faf15b3d9f1", ErrNameIsLocked, "name is locked: token 0xeb4f647bea6caa36333c816d7b46fdcb05f9466ecacc140ea8c66faf15b3d9f1"},
+		{"UnauthorizedCaller", "0xd86ad9cf000000000000000000000000179a862703a4adfb29896552df9e307980d19285", ErrUnauthorizedCaller, "unauthorized caller: 0x179A862703a4adfb29896552DF9e307980D19285"},
+		{"ERC1155InvalidArrayLength", "0x5b05999100000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000001", ErrInvalidArrayLength, "invalid array length"},
+		{"wrapped NameDataMismatch", "0x08c379a000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000058577261707065644572726f723a3a30786564656333353639656234663634376265613663616133363333336338313664376234366664636230356639343636656361636331343065613863363666616631356233643966310000000000000000", ErrNameDataMismatch, "name data mismatch: token 0xeb4f647bea6caa36333c816d7b46fdcb05f9466ecacc140ea8c66faf15b3d9f1"},
+		{"wrapped InvalidOwner", "0x08c379a000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000018577261707065644572726f723a3a307834396532376366660000000000000000", ErrInvalidOwner, "invalid owner"},
+		{"NameDataMismatch truncated", "0xedec3569", ErrNameDataMismatch, "name data mismatch"},
+		{"UnauthorizedCaller truncated", "0xd86ad9cf00", ErrUnauthorizedCaller, "unauthorized caller"},
+		{"other reason", "0x08c379a0000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000036e6f700000000000000000000000000000000000000000000000000000000000", ErrUnknown, "unknown revert: nop"},
+		{"unknown selector", "0xdeadbeef", ErrUnknown, "unknown revert: 0xdeadbeef"},
+		{"short", "0x0102", ErrUnknown, "unknown revert: 0x0102"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			raw, err := encoding.Hex.Decode(tc.data)
+			require.NoError(t, err)
+			err = DecodeError(raw)
+			require.ErrorIs(t, err, tc.want)
+			require.EqualError(t, err, tc.msg)
+		})
+	}
+}
+
+func TestDecodeErrorTypedFields(t *testing.T) {
+	raw, err := encoding.Hex.Decode("0x08c379a000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000058577261707065644572726f723a3a30786564656333353639656234663634376265613663616133363333336338313664376234366664636230356639343636656361636331343065613863363666616631356233643966310000000000000000")
+	require.NoError(t, err)
+	mismatch, ok := errors.AsType[*TokenError](DecodeError(raw))
+	require.True(t, ok)
+	require.Equal(t, ErrNameDataMismatch, mismatch.Err)
+	require.Zero(t, mismatch.TokenID.Cmp(WrappedTokenID("test")))
+	require.NotErrorIs(t, mismatch, ErrNameIsLocked)
+
+	raw, err = encoding.Hex.Decode("0xe7c290e2eb4f647bea6caa36333c816d7b46fdcb05f9466ecacc140ea8c66faf15b3d9f1")
+	require.NoError(t, err)
+	locked, ok := errors.AsType[*TokenError](DecodeError(raw))
+	require.True(t, ok)
+	require.Equal(t, ErrNameIsLocked, locked.Err)
+
+	raw, err = encoding.Hex.Decode("0xd86ad9cf000000000000000000000000179a862703a4adfb29896552df9e307980d19285")
+	require.NoError(t, err)
+	caller, ok := errors.AsType[*UnauthorizedCallerError](DecodeError(raw))
+	require.True(t, ok)
+	require.Equal(t, "0x179A862703a4adfb29896552DF9e307980D19285", caller.Caller.String())
+
+	raw, err = encoding.Hex.Decode("0x08c379a000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000012577261707065644572726f723a3a30787a7a0000000000000000000000000000")
+	require.NoError(t, err)
+	require.ErrorIs(t, DecodeError(raw), ErrUnknown)
+}
+
+func TestMapRevertError(t *testing.T) {
+	require.NoError(t, MapRevertError(nil))
+	var success *rpc.ResponseError
+	require.NoError(t, MapRevertError(success))
+
+	plain := errors.New("dial tcp: connection refused")
+	require.Equal(t, plain, MapRevertError(plain))
+
+	for _, data := range []string{``, `"0x"`, `"0xzz"`, `"0x49e2"`, `{"x":1}`} {
+		rpcErr := &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(data)}
+		require.Equal(t, rpcErr, MapRevertError(rpcErr), data)
+	}
+
+	var rpcErr *rpc.ResponseError
+	wrapped := &rpc.ResponseError{Code: 3, Message: "execution reverted: WrappedError::0x49e27cff", Data: jsontext.Value(`"0x08c379a000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000018577261707065644572726f723a3a307834396532376366660000000000000000"`)}
+	mapped := MapRevertError(fmt.Errorf("rpc: eth_call: %w", wrapped))
+	require.ErrorIs(t, mapped, ErrInvalidOwner)
+	require.ErrorAs(t, mapped, &rpcErr)
+	require.ErrorContains(t, mapped, "invalid owner: rpc: eth_call: ")
+
+	unknown := &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0xdeadbeef"`)}
+	mapped = MapRevertError(unknown)
+	require.ErrorIs(t, mapped, ErrUnknown)
+	require.EqualError(t, mapped, "unknown revert: 0xdeadbeef: "+unknown.Error())
+}
