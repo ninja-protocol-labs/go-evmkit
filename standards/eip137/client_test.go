@@ -187,83 +187,6 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	require.Equal(t, uint64(11), signed.AddressNonce())
 }
 
-func TestResolveAddr(t *testing.T) {
-	registry := types.MustNewAddressFromHex("0x00000000000c2e074ec69a0dfb2997ba6c7d2e1e")
-	resolver := types.MustNewAddressFromHex("0x231b0ee14048e9dccd1d247744d114a4eb5e8e63")
-	block := "0x195693e"
-	c := mocks.NewClient(t)
-	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-		call := e.Params.([]any)[0].(map[string]any)
-		require.Equal(t, block, e.Params.([]any)[1])
-		switch call["data"] {
-		case "0x0178b8bfee6c4522aab0003e8d14cd40a6af439055fd2577951148c14b6cea9a53475835":
-			require.Equal(t, registry.String(), call["to"])
-			*e.Result.(*string) = "0x000000000000000000000000231b0ee14048e9dccd1d247744d114a4eb5e8e63"
-		case "0x3b3b57deee6c4522aab0003e8d14cd40a6af439055fd2577951148c14b6cea9a53475835":
-			require.Equal(t, resolver.String(), call["to"])
-			*e.Result.(*string) = "0x000000000000000000000000d8da6bf26964af9d7eed9e03e53415d37aa96045"
-		default:
-			t.Fatalf("unexpected calldata %v", call["data"])
-		}
-		return nil
-	}).Twice()
-
-	addr, err := New(c).ResolveAddr(t.Context(), bind.NewCallOptions().WithBlock(block), NewResolveAddrRequest(registry, Namehash("vitalik.eth")))
-	require.NoError(t, err)
-	require.Equal(t, "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045", addr.String())
-}
-
-func TestResolveAddrRefusesZeroResults(t *testing.T) {
-	registry := types.MustNewAddressFromHex("0x00000000000c2e074ec69a0dfb2997ba6c7d2e1e")
-
-	noResolver := mocks.NewClient(t)
-	noResolver.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-		require.Equal(t, registry.String(), e.Params.([]any)[0].(map[string]any)["to"])
-		*e.Result.(*string) = "0x0000000000000000000000000000000000000000000000000000000000000000"
-		return nil
-	}).Once()
-	addr, err := New(noResolver).ResolveAddr(t.Context(), nil, NewResolveAddrRequest(registry, Namehash("unregistered.eth")))
-	require.ErrorIs(t, err, ErrNoResolver)
-	require.EqualError(t, err, "eip137: resolveAddr: "+Namehash("unregistered.eth").String()+": name has no resolver")
-	require.Nil(t, addr)
-
-	noAddress := mocks.NewClient(t)
-	noAddress.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-		if e.Params.([]any)[0].(map[string]any)["to"] == registry.String() {
-			*e.Result.(*string) = "0x000000000000000000000000231b0ee14048e9dccd1d247744d114a4eb5e8e63"
-		} else {
-			*e.Result.(*string) = "0x0000000000000000000000000000000000000000000000000000000000000000"
-		}
-		return nil
-	}).Twice()
-	addr, err = New(noAddress).ResolveAddr(t.Context(), nil, NewResolveAddrRequest(registry, Namehash("foo.eth")))
-	require.ErrorIs(t, err, ErrNoAddress)
-	require.NotErrorIs(t, err, ErrNoResolver)
-	require.Nil(t, addr)
-
-	reverting := mocks.NewClient(t)
-	reverting.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-		if e.Params.([]any)[0].(map[string]any)["to"] == registry.String() {
-			*e.Result.(*string) = "0x000000000000000000000000000000000000000000000000000000000000beef"
-			return nil
-		}
-		return &rpc.ResponseError{Code: 3, Message: "execution reverted"}
-	}).Twice()
-	addr, err = New(reverting).ResolveAddr(t.Context(), nil, NewResolveAddrRequest(registry, Namehash("foo.eth")))
-	var rpcErr *rpc.ResponseError
-	require.ErrorAs(t, err, &rpcErr)
-	require.ErrorContains(t, err, "eip137: resolveAddr: resolver 0x000000000000000000000000000000000000bEEF: eip137: addr: ")
-	require.Nil(t, addr)
-
-	transport := errors.New("dial tcp: connection refused")
-	broken := mocks.NewClient(t)
-	broken.EXPECT().Call(mock.Anything, mock.Anything).Return(transport).Once()
-	addr, err = New(broken).ResolveAddr(t.Context(), nil, NewResolveAddrRequest(registry, Namehash("foo.eth")))
-	require.ErrorIs(t, err, transport)
-	require.ErrorContains(t, err, "eip137: resolveAddr: eip137: resolver: ")
-	require.Nil(t, addr)
-}
-
 func TestInvalidRequestsDoNotCallRPC(t *testing.T) {
 	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xa11ce))
 	require.NoError(t, err)
@@ -284,11 +207,6 @@ func TestInvalidRequestsDoNotCallRPC(t *testing.T) {
 		_, err = client.Addr(t.Context(), nil, req)
 		require.ErrorIs(t, err, bind.ErrInvalidRequest)
 		require.ErrorContains(t, err, "eip137: addr: ")
-	}
-	for _, req := range []*ResolveAddrRequest{nil, NewResolveAddrRequest(nil, Namehash("eth")), NewResolveAddrRequest(registry, nil)} {
-		_, err = client.ResolveAddr(t.Context(), nil, req)
-		require.ErrorIs(t, err, bind.ErrInvalidRequest)
-		require.ErrorContains(t, err, "eip137: resolveAddr: ")
 	}
 
 	signed, hash, err := client.SetOwner(t.Context(), opts, NewSetOwnerRequest(registry, Namehash("eth"), nil))

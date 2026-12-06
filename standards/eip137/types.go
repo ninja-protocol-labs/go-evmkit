@@ -178,35 +178,6 @@ func (r *SetTTLRequest) Validate() error {
 	return nil
 }
 
-// ResolveAddrRequest resolves Node's address through Registry: resolver(node), then addr(node) on it.
-type ResolveAddrRequest struct {
-	Registry *types.Address
-	Node     *types.Hash
-}
-
-func NewResolveAddrRequest(registry *types.Address, node *types.Hash) *ResolveAddrRequest {
-	return &ResolveAddrRequest{
-		Registry: registry,
-		Node:     node,
-	}
-}
-
-func (r *ResolveAddrRequest) Validate() error {
-	if r == nil {
-		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
-	}
-
-	if r.Registry == nil {
-		return fmt.Errorf("%w: registry is nil", bind.ErrInvalidRequest)
-	}
-
-	if r.Node == nil {
-		return fmt.Errorf("%w: node is nil", bind.ErrInvalidRequest)
-	}
-
-	return nil
-}
-
 // NewOwnerEvent is NewOwner: Node's owner created or reassigned the subnode keccak256(Node ‖ Label) to Owner.
 type NewOwnerEvent struct {
 	Contract *types.Address

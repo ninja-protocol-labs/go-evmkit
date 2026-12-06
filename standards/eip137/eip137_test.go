@@ -183,12 +183,9 @@ func (s *EIP137Suite) Test01RootIsOwnedByDeployerAndEthIsEmpty() {
 	ttl, err := s.eip137.TTL(s.ctx, nil, NewNodeRequest(s.registry, Namehash("eth")))
 	s.Require().NoError(err)
 	s.Require().Zero(ttl)
-	addr, err := s.eip137.ResolveAddr(s.ctx, nil, NewResolveAddrRequest(s.registry, Namehash("eth")))
-	s.Require().ErrorIs(err, ErrNoResolver)
-	s.Require().Nil(addr)
 
 	s.T().Logf("EIP137 Test01RootIsOwnedByDeployerAndEthIsEmpty Result")
-	s.T().Logf("\towner(root) = %s; eth owner %s, resolver %s, ttl %d; resolveAddr: %v", root, owner, resolver, ttl, err)
+	s.T().Logf("\towner(root) = %s; eth owner %s, resolver %s, ttl %d", root, owner, resolver, ttl)
 }
 
 func (s *EIP137Suite) Test02SetSubnodeOwnerCreatesEth() {
@@ -295,12 +292,12 @@ func (s *EIP137Suite) Test05SetResolverEmitsNewResolver() {
 	resolver, err := s.eip137.Resolver(s.ctx, nil, NewNodeRequest(s.registry, Namehash("foo.eth")))
 	s.Require().NoError(err)
 	s.Require().True(resolver.Equal(s.resolver))
-	addr, err := s.eip137.ResolveAddr(s.ctx, nil, NewResolveAddrRequest(s.registry, Namehash("foo.eth")))
-	s.Require().ErrorIs(err, ErrNoAddress)
-	s.Require().Nil(addr)
+	addr, err := s.eip137.Addr(s.ctx, nil, NewNodeRequest(resolver, Namehash("foo.eth")))
+	s.Require().NoError(err)
+	s.Require().True(addr.IsZero())
 
 	s.T().Logf("EIP137 Test05SetResolverEmitsNewResolver Result")
-	s.T().Logf("\tNewResolver(foo.eth, %s); resolver() = %s; resolveAddr before setAddr: %v", events[0].Resolver, resolver, err)
+	s.T().Logf("\tNewResolver(foo.eth, %s); resolver() = %s; addr() before setAddr = %s", events[0].Resolver, resolver, addr)
 	s.T().Logf("\tTx: %s (gas %d)", hash, receipt.GasUsed)
 }
 
@@ -347,7 +344,7 @@ func (s *EIP137Suite) Test07ResolverReportsTheAddrProfile() {
 	s.T().Logf("\taddr %t, ERC-165 %t, name %t, 0xffffffff %t", addr, self, name, invalid)
 }
 
-func (s *EIP137Suite) Test08SetAddrThenResolveAddr() {
+func (s *EIP137Suite) Test08SetAddrThenResolveFooEth() {
 	setAddr, err := abi.NewFunction("setAddr", abi.NewTypes(abi.Bytes32, abi.Address), nil).EncodeCall(Namehash("foo.eth").Bytes(), s.target)
 	s.Require().NoError(err)
 	hash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxConfig(s.from, s.resolver, big.NewInt(0), setAddr).WithGasLimitBuffer(s.LimitBuffer), s.key)
@@ -363,18 +360,20 @@ func (s *EIP137Suite) Test08SetAddrThenResolveAddr() {
 	addr, err := s.eip137.Addr(s.ctx, nil, NewNodeRequest(s.resolver, Namehash("foo.eth")))
 	s.Require().NoError(err)
 	s.Require().True(addr.Equal(s.target))
-	block := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
-	resolved, err := s.eip137.ResolveAddr(s.ctx, block, NewResolveAddrRequest(s.registry, Namehash("foo.eth")))
+	resolver, err := s.eip137.Resolver(s.ctx, nil, NewNodeRequest(s.registry, Namehash("foo.eth")))
+	s.Require().NoError(err)
+	resolved, err := s.eip137.Addr(s.ctx, bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber)), NewNodeRequest(resolver, Namehash("foo.eth")))
 	s.Require().NoError(err)
 	s.Require().True(resolved.Equal(s.target))
-	_, err = s.eip137.ResolveAddr(s.ctx, bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber-1)), NewResolveAddrRequest(s.registry, Namehash("foo.eth")))
-	s.Require().ErrorIs(err, ErrNoAddress)
+	previous, err := s.eip137.Addr(s.ctx, bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber-1)), NewNodeRequest(resolver, Namehash("foo.eth")))
+	s.Require().NoError(err)
+	s.Require().True(previous.IsZero())
 	other, err := s.eip137.Addr(s.ctx, nil, NewNodeRequest(s.resolver, Namehash("eth")))
 	s.Require().NoError(err)
 	s.Require().True(other.IsZero())
 
-	s.T().Logf("EIP137 Test08SetAddrThenResolveAddr Result")
-	s.T().Logf("\tAddrChanged(foo.eth, %s); resolveAddr block %d = %s, block %d: %v; addr(eth) = %s", events[0].Addr, receipt.BlockNumber, resolved, receipt.BlockNumber-1, err, other)
+	s.T().Logf("EIP137 Test08SetAddrThenResolveFooEth Result")
+	s.T().Logf("\tAddrChanged(foo.eth, %s); registry -> %s -> addr block %d = %s, block %d = %s; addr(eth) = %s", events[0].Addr, resolver, receipt.BlockNumber, resolved, receipt.BlockNumber-1, previous, other)
 	s.T().Logf("\tTx: %s (gas %d)", hash, receipt.GasUsed)
 }
 
@@ -486,18 +485,18 @@ func (s *EIP137Suite) Test12MainnetRootAndEthOwners() {
 	s.T().Logf("\tENS registry %s: root owner %s (Root), eth owner %s (BaseRegistrar), eth ttl %d", s.mainnetRegistry, root, eth, ttl)
 }
 
-func (s *EIP137Suite) Test13MainnetResolveAddr() {
-	addr, err := s.mainnet.ResolveAddr(s.ctx, nil, NewResolveAddrRequest(s.mainnetRegistry, Namehash("vitalik.eth")))
-	s.Require().NoError(err)
-	s.Require().Equal("0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045", addr.String())
+func (s *EIP137Suite) Test13MainnetResolvesVitalikEth() {
 	resolver, err := s.mainnet.Resolver(s.ctx, nil, NewNodeRequest(s.mainnetRegistry, Namehash("vitalik.eth")))
 	s.Require().NoError(err)
 	s.Require().False(resolver.IsZero())
+	addr, err := s.mainnet.Addr(s.ctx, nil, NewNodeRequest(resolver, Namehash("vitalik.eth")))
+	s.Require().NoError(err)
+	s.Require().Equal("0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045", addr.String())
 	supported, err := s.mainnet.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(resolver, AddrInterfaceID))
 	s.Require().NoError(err)
 	s.Require().True(supported)
 
-	s.T().Logf("EIP137 Test13MainnetResolveAddr Result")
+	s.T().Logf("EIP137 Test13MainnetResolvesVitalikEth Result")
 	s.T().Logf("\tvitalik.eth -> resolver %s (addr profile %t) -> %s", resolver, supported, addr)
 }
 
@@ -506,12 +505,12 @@ func (s *EIP137Suite) Test14MainnetUnregisteredNameHasNoResolver() {
 	owner, err := s.mainnet.Owner(s.ctx, nil, NewNodeRequest(s.mainnetRegistry, Namehash(name)))
 	s.Require().NoError(err)
 	s.Require().True(owner.IsZero())
-	addr, err := s.mainnet.ResolveAddr(s.ctx, nil, NewResolveAddrRequest(s.mainnetRegistry, Namehash(name)))
-	s.Require().ErrorIs(err, ErrNoResolver)
-	s.Require().Nil(addr)
+	resolver, err := s.mainnet.Resolver(s.ctx, nil, NewNodeRequest(s.mainnetRegistry, Namehash(name)))
+	s.Require().NoError(err)
+	s.Require().True(resolver.IsZero())
 
 	s.T().Logf("EIP137 Test14MainnetUnregisteredNameHasNoResolver Result")
-	s.T().Logf("\t%s: owner %s; resolveAddr: %v", name, owner, err)
+	s.T().Logf("\t%s: owner %s, resolver %s", name, owner, resolver)
 }
 
 func (s *EIP137Suite) Test15MainnetReceiptsDecode() {

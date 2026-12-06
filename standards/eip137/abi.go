@@ -1,7 +1,6 @@
 package eip137
 
 import (
-	"errors"
 	"fmt"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
@@ -45,12 +44,6 @@ var (
 		{Type: abi.Bytes32, Indexed: true},
 		{Type: abi.Address},
 	}, false)
-)
-
-// ErrNoResolver and ErrNoAddress are the two outcomes EIP-137 says a client must treat as "no address": refuse to send funds.
-var (
-	ErrNoResolver = errors.New("name has no resolver")
-	ErrNoAddress  = errors.New("name has no addr record")
 )
 
 // EncodeOwner returns the calldata for owner(node).
