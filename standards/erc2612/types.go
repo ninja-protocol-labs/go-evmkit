@@ -184,8 +184,8 @@ func (r *PermitRequest) Validate() error {
 		return fmt.Errorf("%w: deadline is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Signature == nil {
-		return fmt.Errorf("%w: signature is nil", bind.ErrInvalidRequest)
+	if r.Signature.IsZero() {
+		return fmt.Errorf("%w: signature is nil or empty", bind.ErrInvalidRequest)
 	}
 
 	return nil

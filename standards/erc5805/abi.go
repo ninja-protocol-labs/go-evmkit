@@ -157,8 +157,8 @@ func EncodeDelegate(delegatee *types.Address) ([]byte, error) {
 
 // EncodeDelegateBySig returns the calldata for delegateBySig(delegatee, nonce, expiry, v, r, s), with v as sig.LegacyV() (27/28) for ecrecover.
 func EncodeDelegateBySig(delegatee *types.Address, nonce, expiry *big.Int, sig *types.Signature) ([]byte, error) {
-	if sig == nil {
-		return nil, fmt.Errorf("erc5805: encodeDelegateBySig: signature is nil")
+	if sig.IsZero() {
+		return nil, fmt.Errorf("erc5805: encodeDelegateBySig: signature is nil or empty")
 	}
 
 	v := uint8(sig.LegacyV().Uint64())

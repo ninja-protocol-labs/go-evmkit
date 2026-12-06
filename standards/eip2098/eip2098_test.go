@@ -176,8 +176,10 @@ func TestCompactAcceptsSAtHalfOrder(t *testing.T) {
 }
 
 func TestCompactRejectsNil(t *testing.T) {
-	_, err := Compact(nil)
-	require.EqualError(t, err, "eip2098: compact: signature is nil")
+	for _, empty := range []*types.Signature{nil, {}} {
+		_, err := Compact(empty)
+		require.EqualError(t, err, "eip2098: compact: signature is nil or empty")
+	}
 }
 
 func TestIsCompact(t *testing.T) {

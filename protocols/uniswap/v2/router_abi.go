@@ -401,6 +401,10 @@ func DecodeRemoveLiquidityETH(data []byte) (*RemoveLiquidityETHResult, error) {
 // tokenB, liquidity, amountAMin, amountBMin, to, deadline, approveMax, v, r, s), where v, r, s
 // come from sig -- the EIP-712 permit signature, not a transaction signature.
 func EncodeRemoveLiquidityWithPermit(tokenA, tokenB *types.Address, liquidity, amountAMin, amountBMin *big.Int, to *types.Address, deadline *big.Int, approveMax bool, sig *types.Signature) ([]byte, error) {
+	if sig.IsZero() {
+		return nil, fmt.Errorf("uniswapv2: encodeRemoveLiquidityWithPermit: signature is nil or empty")
+	}
+
 	v, r, s := permitSignatureParts(sig)
 	data, err := removeLiquidityWithPermitFn.EncodeCall(tokenA, tokenB, liquidity, amountAMin, amountBMin, to, deadline, approveMax, v, r, s)
 	if err != nil {
@@ -423,6 +427,10 @@ func DecodeRemoveLiquidityWithPermit(data []byte) (*RemoveLiquidityResult, error
 // liquidity, amountTokenMin, amountETHMin, to, deadline, approveMax, v, r, s), where v, r, s come
 // from sig -- the EIP-712 permit signature, not a transaction signature.
 func EncodeRemoveLiquidityETHWithPermit(token *types.Address, liquidity, amountTokenMin, amountETHMin *big.Int, to *types.Address, deadline *big.Int, approveMax bool, sig *types.Signature) ([]byte, error) {
+	if sig.IsZero() {
+		return nil, fmt.Errorf("uniswapv2: encodeRemoveLiquidityETHWithPermit: signature is nil or empty")
+	}
+
 	v, r, s := permitSignatureParts(sig)
 	data, err := removeLiquidityETHWithPermitFn.EncodeCall(token, liquidity, amountTokenMin, amountETHMin, to, deadline, approveMax, v, r, s)
 	if err != nil {
@@ -591,6 +599,10 @@ func DecodeRemoveLiquidityETHSupportingFeeOnTransferTokens(data []byte) (*big.In
 // amountETHMin, to, deadline, approveMax, v, r, s), where v, r, s come from sig -- the EIP-712
 // permit signature, not a transaction signature.
 func EncodeRemoveLiquidityETHWithPermitSupportingFeeOnTransferTokens(token *types.Address, liquidity, amountTokenMin, amountETHMin *big.Int, to *types.Address, deadline *big.Int, approveMax bool, sig *types.Signature) ([]byte, error) {
+	if sig.IsZero() {
+		return nil, fmt.Errorf("uniswapv2: encodeRemoveLiquidityETHWithPermitSupportingFeeOnTransferTokens: signature is nil or empty")
+	}
+
 	v, r, s := permitSignatureParts(sig)
 	data, err := removeLiquidityETHWithPermitSupportingFeeOnTransferTokensFn.EncodeCall(token, liquidity, amountTokenMin, amountETHMin, to, deadline, approveMax, v, r, s)
 	if err != nil {

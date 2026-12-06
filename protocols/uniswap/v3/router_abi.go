@@ -288,6 +288,10 @@ func EncodeSelfPermit(
 	value, deadline *big.Int,
 	sig *types.Signature,
 ) ([]byte, error) {
+	if sig.IsZero() {
+		return nil, fmt.Errorf("uniswapv3: encodeSelfPermit: signature is nil or empty")
+	}
+
 	legacy := sig.LegacyBytes()
 	data, err := selfPermitFn.EncodeCall(token, value, deadline, legacy[64], legacy[:32], legacy[32:64])
 	if err != nil {
@@ -302,6 +306,10 @@ func EncodeSelfPermitIfNecessary(
 	value, deadline *big.Int,
 	sig *types.Signature,
 ) ([]byte, error) {
+	if sig.IsZero() {
+		return nil, fmt.Errorf("uniswapv3: encodeSelfPermitIfNecessary: signature is nil or empty")
+	}
+
 	legacy := sig.LegacyBytes()
 	data, err := selfPermitIfNecessaryFn.EncodeCall(token, value, deadline, legacy[64], legacy[:32], legacy[32:64])
 	if err != nil {
@@ -316,6 +324,10 @@ func EncodeSelfPermitAllowed(
 	nonce, expiry *big.Int,
 	sig *types.Signature,
 ) ([]byte, error) {
+	if sig.IsZero() {
+		return nil, fmt.Errorf("uniswapv3: encodeSelfPermitAllowed: signature is nil or empty")
+	}
+
 	legacy := sig.LegacyBytes()
 	data, err := selfPermitAllowedFn.EncodeCall(token, nonce, expiry, legacy[64], legacy[:32], legacy[32:64])
 	if err != nil {
@@ -330,6 +342,10 @@ func EncodeSelfPermitAllowedIfNecessary(
 	nonce, expiry *big.Int,
 	sig *types.Signature,
 ) ([]byte, error) {
+	if sig.IsZero() {
+		return nil, fmt.Errorf("uniswapv3: encodeSelfPermitAllowedIfNecessary: signature is nil or empty")
+	}
+
 	legacy := sig.LegacyBytes()
 	data, err := selfPermitAllowedIfNecessaryFn.EncodeCall(token, nonce, expiry, legacy[64], legacy[:32], legacy[32:64])
 	if err != nil {

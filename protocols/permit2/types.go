@@ -756,8 +756,8 @@ func (r *PermitSingleRequest) Validate() error {
 		return fmt.Errorf("%w: permitSingle.sigDeadline is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Signature == nil {
-		return fmt.Errorf("%w: signature is nil", bind.ErrInvalidRequest)
+	if r.Signature.IsZero() {
+		return fmt.Errorf("%w: signature is nil or empty", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -815,8 +815,8 @@ func (r *PermitBatchRequest) Validate() error {
 		return fmt.Errorf("%w: permitBatch.sigDeadline is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Signature == nil {
-		return fmt.Errorf("%w: signature is nil", bind.ErrInvalidRequest)
+	if r.Signature.IsZero() {
+		return fmt.Errorf("%w: signature is nil or empty", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -1036,8 +1036,8 @@ func (r *PermitTransferFromRequest) Validate() error {
 		return fmt.Errorf("%w: owner is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Signature == nil {
-		return fmt.Errorf("%w: signature is nil", bind.ErrInvalidRequest)
+	if r.Signature.IsZero() {
+		return fmt.Errorf("%w: signature is nil or empty", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -1100,8 +1100,8 @@ func (r *PermitWitnessTransferFromRequest) Validate() error {
 		return fmt.Errorf("%w: witnessTypeString is empty", bind.ErrInvalidRequest)
 	}
 
-	if r.Signature == nil {
-		return fmt.Errorf("%w: signature is nil", bind.ErrInvalidRequest)
+	if r.Signature.IsZero() {
+		return fmt.Errorf("%w: signature is nil or empty", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -1144,8 +1144,8 @@ func (r *PermitTransferFromBatchRequest) Validate() error {
 		return fmt.Errorf("%w: owner is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Signature == nil {
-		return fmt.Errorf("%w: signature is nil", bind.ErrInvalidRequest)
+	if r.Signature.IsZero() {
+		return fmt.Errorf("%w: signature is nil or empty", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -1201,8 +1201,8 @@ func (r *PermitWitnessTransferFromBatchRequest) Validate() error {
 		return fmt.Errorf("%w: witnessTypeString is empty", bind.ErrInvalidRequest)
 	}
 
-	if r.Signature == nil {
-		return fmt.Errorf("%w: signature is nil", bind.ErrInvalidRequest)
+	if r.Signature.IsZero() {
+		return fmt.Errorf("%w: signature is nil or empty", bind.ErrInvalidRequest)
 	}
 
 	return nil

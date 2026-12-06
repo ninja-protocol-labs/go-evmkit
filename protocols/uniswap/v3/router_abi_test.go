@@ -410,3 +410,18 @@ func TestEncodeSweepTokenWithFeeRejectsUint256Overflow(t *testing.T) {
 	_, err := EncodeSweepTokenWithFee(testRouterTokenIn, overflow, testRouterRecipient, big.NewInt(100), testRouterFeeAddr)
 	require.Error(t, err)
 }
+
+func TestSelfPermitEncodersRejectEmptySignature(t *testing.T) {
+	addr := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+
+	for _, sig := range []*types.Signature{nil, {}} {
+		_, err := EncodeSelfPermit(addr, big.NewInt(1), big.NewInt(1), sig)
+		require.EqualError(t, err, "uniswapv3: encodeSelfPermit: signature is nil or empty")
+		_, err = EncodeSelfPermitIfNecessary(addr, big.NewInt(1), big.NewInt(1), sig)
+		require.EqualError(t, err, "uniswapv3: encodeSelfPermitIfNecessary: signature is nil or empty")
+		_, err = EncodeSelfPermitAllowed(addr, big.NewInt(1), big.NewInt(1), sig)
+		require.EqualError(t, err, "uniswapv3: encodeSelfPermitAllowed: signature is nil or empty")
+		_, err = EncodeSelfPermitAllowedIfNecessary(addr, big.NewInt(1), big.NewInt(1), sig)
+		require.EqualError(t, err, "uniswapv3: encodeSelfPermitAllowedIfNecessary: signature is nil or empty")
+	}
+}

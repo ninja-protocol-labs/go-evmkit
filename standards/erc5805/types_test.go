@@ -85,7 +85,8 @@ func TestRequestValidate(t *testing.T) {
 		{"delegateBySig nonce negative", NewDelegateBySigRequest(contract, a, neg, one, sig).Validate(), "invalid request: nonce is negative"},
 		{"delegateBySig expiry nil", NewDelegateBySigRequest(contract, a, zero, nil, sig).Validate(), "invalid request: expiry is nil"},
 		{"delegateBySig expiry negative", NewDelegateBySigRequest(contract, a, zero, neg, sig).Validate(), "invalid request: expiry is negative"},
-		{"delegateBySig signature", NewDelegateBySigRequest(contract, a, zero, one, nil).Validate(), "invalid request: signature is nil"},
+		{"delegateBySig signature", NewDelegateBySigRequest(contract, a, zero, one, nil).Validate(), "invalid request: signature is nil or empty"},
+		{"delegateBySig empty signature", NewDelegateBySigRequest(contract, a, zero, one, &types.Signature{}).Validate(), "invalid request: signature is nil or empty"},
 		{"delegateBySig expired still valid client-side", NewDelegateBySigRequest(contract, a, zero, zero, sig).Validate(), ""},
 		{"delegateBySig ok", NewDelegateBySigRequest(contract, a, zero, one, sig).Validate(), ""},
 	} {

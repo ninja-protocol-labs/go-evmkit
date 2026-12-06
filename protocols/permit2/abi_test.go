@@ -541,3 +541,29 @@ func TestSignatureTransferFunctionSelectors(t *testing.T) {
 		seen[sel] = tt.name
 	}
 }
+
+func TestPermitEncodersRejectEmptySignature(t *testing.T) {
+	owner := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	witness := types.MustNewHashFromHex("0x2222222222222222222222222222222222222222222222222222222222222222")
+	single := &PermitSingle{}
+	batch := &PermitBatch{}
+	transfer := &PermitTransferFrom{}
+	details := &SignatureTransferDetails{}
+	batchTransfer := &PermitBatchTransferFrom{}
+	var batchDetails []SignatureTransferDetails
+
+	for _, sig := range []*types.Signature{nil, {}} {
+		_, err := EncodePermitSingle(owner, single, sig)
+		require.EqualError(t, err, "permit2: encodePermitSingle: signature is nil or empty")
+		_, err = EncodePermitBatch(owner, batch, sig)
+		require.EqualError(t, err, "permit2: encodePermitBatch: signature is nil or empty")
+		_, err = EncodePermitTransferFrom(transfer, details, owner, sig)
+		require.EqualError(t, err, "permit2: encodePermitTransferFrom: signature is nil or empty")
+		_, err = EncodePermitWitnessTransferFrom(transfer, details, owner, witness, "", sig)
+		require.EqualError(t, err, "permit2: encodePermitWitnessTransferFrom: signature is nil or empty")
+		_, err = EncodePermitTransferFromBatch(batchTransfer, batchDetails, owner, sig)
+		require.EqualError(t, err, "permit2: encodePermitTransferFromBatch: signature is nil or empty")
+		_, err = EncodePermitWitnessTransferFromBatch(batchTransfer, batchDetails, owner, witness, "", sig)
+		require.EqualError(t, err, "permit2: encodePermitWitnessTransferFromBatch: signature is nil or empty")
+	}
+}

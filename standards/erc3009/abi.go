@@ -84,8 +84,8 @@ func EncodeTransferWithAuthorization(auth *TransferWithAuthorization, sig *types
 	if err := auth.Validate(); err != nil {
 		return nil, fmt.Errorf("erc3009: encodeTransferWithAuthorization: %w", err)
 	}
-	if sig == nil {
-		return nil, fmt.Errorf("erc3009: encodeTransferWithAuthorization: signature is nil")
+	if sig.IsZero() {
+		return nil, fmt.Errorf("erc3009: encodeTransferWithAuthorization: signature is nil or empty")
 	}
 
 	data, err := transferWithAuthorizationFn.EncodeCall(auth.From, auth.To, auth.Value, auth.ValidAfter, auth.ValidBefore, auth.Nonce.Bytes(), uint8(sig.LegacyV().Uint64()), sig.R().FillBytes(make([]byte, 32)), sig.S().FillBytes(make([]byte, 32)))
@@ -100,8 +100,8 @@ func EncodeReceiveWithAuthorization(auth *ReceiveWithAuthorization, sig *types.S
 	if err := auth.Validate(); err != nil {
 		return nil, fmt.Errorf("erc3009: encodeReceiveWithAuthorization: %w", err)
 	}
-	if sig == nil {
-		return nil, fmt.Errorf("erc3009: encodeReceiveWithAuthorization: signature is nil")
+	if sig.IsZero() {
+		return nil, fmt.Errorf("erc3009: encodeReceiveWithAuthorization: signature is nil or empty")
 	}
 
 	data, err := receiveWithAuthorizationFn.EncodeCall(auth.From, auth.To, auth.Value, auth.ValidAfter, auth.ValidBefore, auth.Nonce.Bytes(), uint8(sig.LegacyV().Uint64()), sig.R().FillBytes(make([]byte, 32)), sig.S().FillBytes(make([]byte, 32)))
@@ -116,8 +116,8 @@ func EncodeCancelAuthorization(auth *CancelAuthorization, sig *types.Signature) 
 	if err := auth.Validate(); err != nil {
 		return nil, fmt.Errorf("erc3009: encodeCancelAuthorization: %w", err)
 	}
-	if sig == nil {
-		return nil, fmt.Errorf("erc3009: encodeCancelAuthorization: signature is nil")
+	if sig.IsZero() {
+		return nil, fmt.Errorf("erc3009: encodeCancelAuthorization: signature is nil or empty")
 	}
 
 	data, err := cancelAuthorizationFn.EncodeCall(auth.Authorizer, auth.Nonce.Bytes(), uint8(sig.LegacyV().Uint64()), sig.R().FillBytes(make([]byte, 32)), sig.S().FillBytes(make([]byte, 32)))

@@ -404,8 +404,8 @@ func (r *SelfPermitRequest) Validate() error {
 		return fmt.Errorf("%w: deadline is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Sig == nil {
-		return fmt.Errorf("%w: sig is nil", bind.ErrInvalidRequest)
+	if r.Sig.IsZero() {
+		return fmt.Errorf("%w: sig is nil or empty", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -451,8 +451,8 @@ func (r *SelfPermitIfNecessaryRequest) Validate() error {
 		return fmt.Errorf("%w: deadline is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Sig == nil {
-		return fmt.Errorf("%w: sig is nil", bind.ErrInvalidRequest)
+	if r.Sig.IsZero() {
+		return fmt.Errorf("%w: sig is nil or empty", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -498,8 +498,8 @@ func (r *SelfPermitAllowedRequest) Validate() error {
 		return fmt.Errorf("%w: expiry is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Sig == nil {
-		return fmt.Errorf("%w: sig is nil", bind.ErrInvalidRequest)
+	if r.Sig.IsZero() {
+		return fmt.Errorf("%w: sig is nil or empty", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -545,8 +545,8 @@ func (r *SelfPermitAllowedIfNecessaryRequest) Validate() error {
 		return fmt.Errorf("%w: expiry is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Sig == nil {
-		return fmt.Errorf("%w: sig is nil", bind.ErrInvalidRequest)
+	if r.Sig.IsZero() {
+		return fmt.Errorf("%w: sig is nil or empty", bind.ErrInvalidRequest)
 	}
 
 	return nil

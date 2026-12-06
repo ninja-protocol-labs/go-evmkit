@@ -22,10 +22,19 @@ type Signature struct {
 	v   byte
 }
 
-// NewSignatureFromBytes parses a recoverable (r ∥ s ∥ v) signature.
+// NewSignatureFromBytes parses a recoverable (r ∥ s ∥ v) signature; v is a raw recovery id (0-3) or the wallet form 27/28, stored as 0/1.
 func NewSignatureFromBytes(b []byte) (*Signature, error) {
 	if len(b) != SignatureLength {
 		return nil, fmt.Errorf("types: invalid signature length: %d", len(b))
+	}
+
+	v := b[secp256k1.SignatureCompactLen]
+	switch v {
+	case 0, 1, 2, 3:
+	case 27, 28:
+		v -= 27
+	default:
+		return nil, fmt.Errorf("types: invalid signature recovery id: %d", v)
 	}
 
 	sig, err := secp256k1.SignatureFromBytes(b[:secp256k1.SignatureCompactLen])
@@ -34,7 +43,7 @@ func NewSignatureFromBytes(b []byte) (*Signature, error) {
 	}
 	return &Signature{
 		sig: sig,
-		v:   b[secp256k1.SignatureCompactLen],
+		v:   v,
 	}, nil
 }
 
@@ -108,9 +117,7 @@ func (s *Signature) EIP155V(chainID *big.Int) *big.Int {
 	return v
 }
 
-// CompactBytes returns the EIP-2098 compact encoding: r ∥ s, with the top
-// bit of s set to the recovery id. This is lossless only for a recovery id
-// of 0 or 1, which holds for every signature secp256k1.Sign produces.
+// CompactBytes returns the EIP-2098 compact encoding: r ∥ s, with the top bit of s set to the recovery id.
 func (s *Signature) CompactBytes() ([]byte, error) {
 	if s.v > 1 {
 		return nil, fmt.Errorf("types: compact signature: unsupported recovery id %d", s.v)

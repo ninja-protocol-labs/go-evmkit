@@ -34,7 +34,10 @@ func TestConstructors(t *testing.T) {
 	validAfter := big.NewInt(1)
 	validBefore := big.NewInt(2)
 	nonce := types.MustNewHashFromHex("0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
-	sig := &types.Signature{}
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
+	require.NoError(t, err)
+	sig, err := key.Sign(types.NewHashFromBytes([]byte("go-evmkit")))
+	require.NoError(t, err)
 
 	transfer := NewTransferWithAuthorization(from, to, value, validAfter, validBefore, nonce)
 	require.Same(t, from, transfer.From)
@@ -148,7 +151,10 @@ func TestRequestsValidate(t *testing.T) {
 	contract := types.MustNewAddressFromHex("0x4200000000000000000000000000000000000006")
 	a := types.MustNewAddressFromHex("0x6667c8dc9fbfec411e7c1ee2b24de960149f930f")
 	nonce := types.MustNewHashFromHex("0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
-	sig := &types.Signature{}
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
+	require.NoError(t, err)
+	sig, err := key.Sign(types.NewHashFromBytes([]byte("go-evmkit")))
+	require.NoError(t, err)
 	transfer := NewTransferWithAuthorization(a, a, big.NewInt(1), big.NewInt(0), big.NewInt(1), nonce)
 	receive := NewReceiveWithAuthorization(a, a, big.NewInt(1), big.NewInt(0), big.NewInt(1), nonce)
 	cancel := NewCancelAuthorization(a, nonce)
@@ -167,19 +173,22 @@ func TestRequestsValidate(t *testing.T) {
 		{"transfer nil contract", NewTransferWithAuthorizationRequest(nil, transfer, sig), "invalid request: contract is nil"},
 		{"transfer nil authorization", NewTransferWithAuthorizationRequest(contract, nil, sig), "invalid request: authorization is nil"},
 		{"transfer invalid authorization", NewTransferWithAuthorizationRequest(contract, NewTransferWithAuthorization(a, nil, big.NewInt(1), big.NewInt(0), big.NewInt(1), nonce), sig), "invalid request: to is nil"},
-		{"transfer nil signature", NewTransferWithAuthorizationRequest(contract, transfer, nil), "invalid request: signature is nil"},
+		{"transfer nil signature", NewTransferWithAuthorizationRequest(contract, transfer, nil), "invalid request: signature is nil or empty"},
+		{"transfer empty signature", NewTransferWithAuthorizationRequest(contract, transfer, &types.Signature{}), "invalid request: signature is nil or empty"},
 		{"transfer valid", NewTransferWithAuthorizationRequest(contract, transfer, sig), ""},
 		{"receive nil", (*ReceiveWithAuthorizationRequest)(nil), "invalid request: request is nil"},
 		{"receive nil contract", NewReceiveWithAuthorizationRequest(nil, receive, sig), "invalid request: contract is nil"},
 		{"receive nil authorization", NewReceiveWithAuthorizationRequest(contract, nil, sig), "invalid request: authorization is nil"},
 		{"receive invalid authorization", NewReceiveWithAuthorizationRequest(contract, NewReceiveWithAuthorization(a, a, big.NewInt(1), big.NewInt(3), big.NewInt(1), nonce), sig), "invalid request: validAfter 3 is not before validBefore 1"},
-		{"receive nil signature", NewReceiveWithAuthorizationRequest(contract, receive, nil), "invalid request: signature is nil"},
+		{"receive nil signature", NewReceiveWithAuthorizationRequest(contract, receive, nil), "invalid request: signature is nil or empty"},
+		{"receive empty signature", NewReceiveWithAuthorizationRequest(contract, receive, &types.Signature{}), "invalid request: signature is nil or empty"},
 		{"receive valid", NewReceiveWithAuthorizationRequest(contract, receive, sig), ""},
 		{"cancel nil", (*CancelAuthorizationRequest)(nil), "invalid request: request is nil"},
 		{"cancel nil contract", NewCancelAuthorizationRequest(nil, cancel, sig), "invalid request: contract is nil"},
 		{"cancel nil authorization", NewCancelAuthorizationRequest(contract, nil, sig), "invalid request: authorization is nil"},
 		{"cancel invalid authorization", NewCancelAuthorizationRequest(contract, NewCancelAuthorization(nil, nonce), sig), "invalid request: authorizer is nil"},
-		{"cancel nil signature", NewCancelAuthorizationRequest(contract, cancel, nil), "invalid request: signature is nil"},
+		{"cancel nil signature", NewCancelAuthorizationRequest(contract, cancel, nil), "invalid request: signature is nil or empty"},
+		{"cancel empty signature", NewCancelAuthorizationRequest(contract, cancel, &types.Signature{}), "invalid request: signature is nil or empty"},
 		{"cancel valid", NewCancelAuthorizationRequest(contract, cancel, sig), ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

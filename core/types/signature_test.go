@@ -51,6 +51,60 @@ func TestNewSignatureFromBytes(t *testing.T) {
 	}
 }
 
+func TestNewSignatureFromBytesNormalizesWalletV(t *testing.T) {
+	_, digest, sig := testSignature(t)
+
+	wallet := sig.LegacyBytes()
+	if wallet[64] != 27 && wallet[64] != 28 {
+		t.Fatalf("LegacyBytes v = %d, want 27 or 28", wallet[64])
+	}
+	parsed, err := NewSignatureFromBytes(wallet)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !sig.Equal(parsed) {
+		t.Error("a 27/28 signature must parse to the same recovery id as its 0/1 form")
+	}
+	if got := parsed.V().Uint64(); got != uint64(wallet[64]-27) {
+		t.Errorf("V() = %d, want %d", got, wallet[64]-27)
+	}
+	if got := parsed.LegacyV().Uint64(); got != uint64(wallet[64]) {
+		t.Errorf("LegacyV() = %d, want %d", got, wallet[64])
+	}
+	if !bytes.Equal(parsed.LegacyBytes(), wallet) {
+		t.Error("LegacyBytes of a parsed 27/28 signature must round-trip")
+	}
+	if !bytes.Equal(parsed.Bytes(), sig.Bytes()) {
+		t.Error("Bytes of a parsed 27/28 signature must carry the 0/1 recovery id")
+	}
+	fromHex, err := NewSignatureFromHex(parsed.String()[:130] + "1c")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fromHex.V().Uint64() != 1 {
+		t.Errorf("hex v 0x1c parsed to V() = %d, want 1", fromHex.V().Uint64())
+	}
+	pub, err := parsed.ECRecover(digest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := sig.ECRecover(digest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !pub.Equal(want) {
+		t.Error("a 27/28 signature must recover the same key")
+	}
+
+	for _, v := range []byte{4, 26, 29, 30, 35, 36, 37, 38, 54, 55, 255} {
+		in := sig.Bytes()
+		in[64] = v
+		if _, err := NewSignatureFromBytes(in); err == nil {
+			t.Errorf("v = %d: expected error, got nil", v)
+		}
+	}
+}
+
 func TestNewSignatureFromHex(t *testing.T) {
 	_, _, sig := testSignature(t)
 

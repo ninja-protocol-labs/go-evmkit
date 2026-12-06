@@ -562,8 +562,8 @@ func (r *RemoveLiquidityWithPermitRequest) Validate() error {
 		return fmt.Errorf("%w: deadline is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Sig == nil {
-		return fmt.Errorf("%w: sig is nil", bind.ErrInvalidRequest)
+	if r.Sig.IsZero() {
+		return fmt.Errorf("%w: sig is nil or empty", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -629,8 +629,8 @@ func (r *RemoveLiquidityETHWithPermitRequest) Validate() error {
 		return fmt.Errorf("%w: deadline is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Sig == nil {
-		return fmt.Errorf("%w: sig is nil", bind.ErrInvalidRequest)
+	if r.Sig.IsZero() {
+		return fmt.Errorf("%w: sig is nil or empty", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -1109,8 +1109,8 @@ func (r *RemoveLiquidityETHWithPermitSupportingFeeOnTransferTokensRequest) Valid
 		return fmt.Errorf("%w: deadline is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Sig == nil {
-		return fmt.Errorf("%w: sig is nil", bind.ErrInvalidRequest)
+	if r.Sig.IsZero() {
+		return fmt.Errorf("%w: sig is nil or empty", bind.ErrInvalidRequest)
 	}
 
 	return nil

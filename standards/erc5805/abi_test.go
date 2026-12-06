@@ -168,8 +168,10 @@ func TestEncodeRejectsNilArguments(t *testing.T) {
 	require.ErrorContains(t, err, "erc5805: encodeDelegateBySig: ")
 	_, err = EncodeDelegateBySig(addr, big.NewInt(0), nil, sig)
 	require.ErrorContains(t, err, "erc5805: encodeDelegateBySig: ")
-	_, err = EncodeDelegateBySig(addr, big.NewInt(0), big.NewInt(1), nil)
-	require.EqualError(t, err, "erc5805: encodeDelegateBySig: signature is nil")
+	for _, empty := range []*types.Signature{nil, {}} {
+		_, err = EncodeDelegateBySig(addr, big.NewInt(0), big.NewInt(1), empty)
+		require.EqualError(t, err, "erc5805: encodeDelegateBySig: signature is nil or empty")
+	}
 	_, err = EncodeGetPastVotes(addr, new(big.Int).Lsh(big.NewInt(1), 256))
 	require.Error(t, err)
 }
@@ -244,4 +246,22 @@ func TestMapRevertError(t *testing.T) {
 	transport := errors.New("dial tcp: connection refused")
 	require.Equal(t, transport, MapRevertError(transport))
 	require.NoError(t, MapRevertError(nil))
+}
+
+func TestEncodeDelegateBySigTakesWalletSignatures(t *testing.T) {
+	addr := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
+	require.NoError(t, err)
+	sig, err := NewDelegation(addr, big.NewInt(0), big.NewInt(1)).Sign(eip712.NewDomain("x", DefaultVersion, big.NewInt(1), addr, nil), key)
+	require.NoError(t, err)
+	wallet, err := types.NewSignatureFromBytes(sig.LegacyBytes())
+	require.NoError(t, err)
+
+	fromSDK, err := EncodeDelegateBySig(addr, big.NewInt(0), big.NewInt(1), sig)
+	require.NoError(t, err)
+	fromWallet, err := EncodeDelegateBySig(addr, big.NewInt(0), big.NewInt(1), wallet)
+	require.NoError(t, err)
+	require.Equal(t, fromSDK, fromWallet)
+	require.Equal(t, sig.LegacyBytes()[64], fromWallet[4+3*32+31])
+	require.Contains(t, []byte{27, 28}, fromWallet[4+3*32+31])
 }
