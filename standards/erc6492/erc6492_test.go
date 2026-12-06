@@ -629,3 +629,101 @@ func (s *ERC6492Suite) Test16IsValidSigImplTransactionWithSideEffectsDeploysAcco
 	s.T().Logf("\taccount %s deployed by isValidSigImpl(allowSideEffects true)", account)
 	s.T().Logf("\tTx: %s (block %d, gas %d)", sent, receipt.BlockNumber, receipt.GasUsed)
 }
+
+func (s *ERC6492Suite) Test17DeploylessZeroSignerIsRejectedBeforeTheCall() {
+	zero := types.ZeroAddress()
+	digest := core.Keccak256([]byte("go-evmkit-erc6492-zero-signer-deployless"))
+	var hash [32]byte
+	copy(hash[:], digest.Bytes())
+	unrecoverable := make([]byte, 65)
+	unrecoverable[64] = 27
+	code, err := encoding.Hex.Decode(ValidateSigOffchainByteCode)
+	s.Require().NoError(err)
+	args, err := abi.Pack(validateSigOffchainArgTypes, zero, hash[:], unrecoverable)
+	s.Require().NoError(err)
+
+	var raw string
+	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHCall("validateSigOffchain", map[string]any{"data": encoding.Hex.EncodePrefixed(append(code, args...))}, rpc.BlockTagLatest, nil, &raw)))
+	data, err := encoding.Hex.Decode(raw)
+	s.Require().NoError(err)
+	onChain, err := DecodeValidateSigOffchain(data)
+	s.Require().NoError(err)
+	s.Require().True(onChain, "ecrecover returns the zero address for an unrecoverable signature, so the validator accepts a zero signer")
+
+	ok, err := s.erc6492.ValidateSigOffchain(s.ctx, nil, NewValidateSigOffchainRequest(zero, hash, unrecoverable))
+	s.Require().ErrorIs(err, bind.ErrInvalidRequest)
+	s.Require().False(ok)
+
+	s.T().Logf("ERC6492 Test17DeploylessZeroSignerIsRejectedBeforeTheCall Result")
+	s.T().Logf("\traw deployless eth_call, signer %s, r = s = 0, v = 27 -> on-chain valid %t", zero, onChain)
+	s.T().Logf("\tValidateSigOffchain -> %v", err)
+}
+
+func (s *ERC6492Suite) Test18SingletonZeroSignerIsRejectedBeforeTheCall() {
+	zero := types.ZeroAddress()
+	digest := core.Keccak256([]byte("go-evmkit-erc6492-zero-signer-singleton"))
+	var hash [32]byte
+	copy(hash[:], digest.Bytes())
+	unrecoverable := make([]byte, 65)
+	unrecoverable[64] = 27
+	calldata, err := isValidSigFn.EncodeCall(zero, hash[:], unrecoverable)
+	s.Require().NoError(err)
+
+	data, err := bind.Call(s.ctx, s.client, nil, s.validator, calldata)
+	s.Require().NoError(err)
+	onChain, err := DecodeIsValidSig(data)
+	s.Require().NoError(err)
+	s.Require().True(onChain, "the singleton's ecrecover branch also accepts a zero signer")
+
+	ok, err := s.erc6492.CallIsValidSig(s.ctx, nil, NewIsValidSigRequest(s.validator, zero, hash, unrecoverable))
+	s.Require().ErrorIs(err, bind.ErrInvalidRequest)
+	s.Require().False(ok)
+	ok, err = s.erc6492.CallIsValidSigWithSideEffects(s.ctx, nil, NewIsValidSigWithSideEffectsRequest(s.validator, zero, hash, unrecoverable))
+	s.Require().ErrorIs(err, bind.ErrInvalidRequest)
+	s.Require().False(ok)
+	ok, err = s.erc6492.CallIsValidSigImpl(s.ctx, nil, NewIsValidSigImplRequest(s.validator, zero, hash, unrecoverable, false, false))
+	s.Require().ErrorIs(err, bind.ErrInvalidRequest)
+	s.Require().False(ok)
+
+	s.T().Logf("ERC6492 Test18SingletonZeroSignerIsRejectedBeforeTheCall Result")
+	s.T().Logf("\traw isValidSig eth_call on %s, signer %s, r = s = 0, v = 27 -> on-chain valid %t", s.validator, zero, onChain)
+	s.T().Logf("\tCallIsValidSig / WithSideEffects / Impl -> %v", err)
+}
+
+func (s *ERC6492Suite) Test19CallIsValidSigImplWithSideEffectsReturnsTheResult() {
+	ownerKey, err := types.GeneratePrivateKey()
+	s.Require().NoError(err)
+	owner := core.PubkeyToAddress(ownerKey.PublicKey())
+	code, err := encoding.Hex.Decode(s.WalletCode)
+	s.Require().NoError(err)
+	args, err := abi.Pack(abi.NewTypes(abi.Address), owner)
+	s.Require().NoError(err)
+	initCode := append(append([]byte{}, code...), args...)
+	var salt [32]byte
+	copy(salt[:], core.Keccak256(append(owner.Bytes(), 0x19)).Bytes())
+	account := eip1014.Address(s.nicks, salt, initCode)
+	digest := core.Keccak256([]byte("go-evmkit-erc6492-singleton-impl-side-effects"))
+	sig, err := ownerKey.Sign(digest)
+	s.Require().NoError(err)
+	var hash [32]byte
+	copy(hash[:], digest.Bytes())
+	wrapped, err := EncodeWrappedSignature(NewWrappedSignature(s.nicks, append(append([]byte{}, salt[:]...), initCode...), sig.LegacyBytes()))
+	s.Require().NoError(err)
+
+	ok, err := s.erc6492.CallIsValidSigImpl(s.ctx, nil, NewIsValidSigImplRequest(s.validator, account, hash, wrapped, true, false))
+	s.Require().NoError(err)
+	s.Require().True(ok, "with side effects isValidSigImpl returns the bool instead of reverting")
+
+	otherKey, err := types.GeneratePrivateKey()
+	s.Require().NoError(err)
+	otherSig, err := otherKey.Sign(digest)
+	s.Require().NoError(err)
+	otherWrapped, err := EncodeWrappedSignature(NewWrappedSignature(s.nicks, append(append([]byte{}, salt[:]...), initCode...), otherSig.LegacyBytes()))
+	s.Require().NoError(err)
+	rejected, err := s.erc6492.CallIsValidSigImpl(s.ctx, nil, NewIsValidSigImplRequest(s.validator, account, hash, otherWrapped, true, false))
+	s.Require().NoError(err)
+	s.Require().False(rejected)
+
+	s.T().Logf("ERC6492 Test19CallIsValidSigImplWithSideEffectsReturnsTheResult Result")
+	s.T().Logf("\taccount %s (undeployed), allowSideEffects true -> owner %t, other key %t", account, ok, rejected)
+}

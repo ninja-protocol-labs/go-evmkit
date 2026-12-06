@@ -130,7 +130,7 @@ func (e *ERC6492) CallIsValidSigWithSideEffects(ctx context.Context, opts *bind.
 	return out, nil
 }
 
-// CallIsValidSigImpl runs isValidSigImpl via eth_call on the singleton at req.Contract; the one-byte revert it uses to undo a deploy is read as the result.
+// CallIsValidSigImpl runs isValidSigImpl via eth_call on the singleton at req.Contract; with AllowSideEffects false, the one-byte revert it uses to undo a deploy is read as the result.
 func (e *ERC6492) CallIsValidSigImpl(ctx context.Context, opts *bind.CallOptions, req *IsValidSigImplRequest) (bool, error) {
 	if err := req.Validate(); err != nil {
 		return false, fmt.Errorf("erc6492: callIsValidSigImpl: %w", err)
@@ -143,7 +143,7 @@ func (e *ERC6492) CallIsValidSigImpl(ctx context.Context, opts *bind.CallOptions
 
 	data, err := bind.Call(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		if valid, ok := DecodeRevertedResult(err); ok {
+		if valid, ok := DecodeRevertedResult(err); ok && !req.AllowSideEffects {
 			return valid, nil
 		}
 		return false, fmt.Errorf("erc6492: callIsValidSigImpl: %w", MapRevertError(err))

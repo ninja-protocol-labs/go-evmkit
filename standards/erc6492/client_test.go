@@ -137,6 +137,10 @@ func TestValidateSigOffchainRejectsInvalidRequestAndOptions(t *testing.T) {
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.False(t, ok)
 
+	ok, err = e.ValidateSigOffchain(t.Context(), nil, NewValidateSigOffchainRequest(types.MustNewAddressFromHex("0x0000000000000000000000000000000000000000"), [32]byte{}, make([]byte, 65)))
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.False(t, ok)
+
 	ok, err = e.ValidateSigOffchain(t.Context(), nil, NewValidateSigOffchainRequest(signer, [32]byte{}, make([]byte, 31)))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.False(t, ok)
@@ -234,6 +238,39 @@ func TestCallIsValidSigImplReadsRevertedResult(t *testing.T) {
 	require.False(t, ok)
 }
 
+func TestCallIsValidSigImplKeepsNonResultErrors(t *testing.T) {
+	contract := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+	signer := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+
+	c := mocks.NewClient(t)
+	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x01"`)}).Once()
+	ok, err := New(c).CallIsValidSigImpl(t.Context(), nil, NewIsValidSigImplRequest(contract, signer, [32]byte{}, make([]byte, 65), true, false))
+	require.Error(t, err)
+	require.False(t, ok)
+	rpcErr, isRPC := errors.AsType[*rpc.ResponseError](err)
+	require.True(t, isRPC)
+	require.Equal(t, 3, rpcErr.Code)
+
+	c = mocks.NewClient(t)
+	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32000, Message: "internal error", Data: jsontext.Value(`"0x01"`)}).Once()
+	ok, err = New(c).CallIsValidSigImpl(t.Context(), nil, NewIsValidSigImplRequest(contract, signer, [32]byte{}, make([]byte, 65), false, false))
+	require.Error(t, err)
+	require.False(t, ok)
+	rpcErr, isRPC = errors.AsType[*rpc.ResponseError](err)
+	require.True(t, isRPC)
+	require.Equal(t, -32000, rpcErr.Code)
+	require.Equal(t, "internal error", rpcErr.Message)
+
+	c = mocks.NewClient(t)
+	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32603, Message: "request timed out", Data: jsontext.Value(`"0x00"`)}).Once()
+	ok, err = New(c).CallIsValidSigImpl(t.Context(), nil, NewIsValidSigImplRequest(contract, signer, [32]byte{}, make([]byte, 65), false, false))
+	require.Error(t, err)
+	require.False(t, ok)
+	rpcErr, isRPC = errors.AsType[*rpc.ResponseError](err)
+	require.True(t, isRPC)
+	require.Equal(t, -32603, rpcErr.Code)
+}
+
 func TestSingletonCallsRejectInvalidRequest(t *testing.T) {
 	signer := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
 	e := New(mocks.NewClient(t))
@@ -245,6 +282,18 @@ func TestSingletonCallsRejectInvalidRequest(t *testing.T) {
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.False(t, ok)
 	ok, err = e.CallIsValidSigImpl(t.Context(), nil, NewIsValidSigImplRequest(nil, signer, [32]byte{}, make([]byte, 65), false, false))
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.False(t, ok)
+
+	contract := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+	zero := types.MustNewAddressFromHex("0x0000000000000000000000000000000000000000")
+	ok, err = e.CallIsValidSig(t.Context(), nil, NewIsValidSigRequest(contract, zero, [32]byte{}, make([]byte, 65)))
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.False(t, ok)
+	ok, err = e.CallIsValidSigWithSideEffects(t.Context(), nil, NewIsValidSigWithSideEffectsRequest(contract, zero, [32]byte{}, make([]byte, 65)))
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.False(t, ok)
+	ok, err = e.CallIsValidSigImpl(t.Context(), nil, NewIsValidSigImplRequest(contract, zero, [32]byte{}, make([]byte, 65), false, false))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.False(t, ok)
 }

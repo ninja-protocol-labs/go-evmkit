@@ -54,8 +54,8 @@ func (r *ValidateSigOffchainRequest) Validate() error {
 		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Signer == nil {
-		return fmt.Errorf("%w: signer is nil", bind.ErrInvalidRequest)
+	if r.Signer.IsZero() {
+		return fmt.Errorf("%w: signer is nil or the zero address", bind.ErrInvalidRequest)
 	}
 
 	if len(r.Signature) < len(MagicBytes) {
@@ -91,8 +91,8 @@ func (r *IsValidSigRequest) Validate() error {
 		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Signer == nil {
-		return fmt.Errorf("%w: signer is nil", bind.ErrInvalidRequest)
+	if r.Signer.IsZero() {
+		return fmt.Errorf("%w: signer is nil or the zero address", bind.ErrInvalidRequest)
 	}
 
 	if len(r.Signature) < len(MagicBytes) {
@@ -128,8 +128,8 @@ func (r *IsValidSigWithSideEffectsRequest) Validate() error {
 		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Signer == nil {
-		return fmt.Errorf("%w: signer is nil", bind.ErrInvalidRequest)
+	if r.Signer.IsZero() {
+		return fmt.Errorf("%w: signer is nil or the zero address", bind.ErrInvalidRequest)
 	}
 
 	if len(r.Signature) < len(MagicBytes) {
@@ -169,8 +169,8 @@ func (r *IsValidSigImplRequest) Validate() error {
 		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Signer == nil {
-		return fmt.Errorf("%w: signer is nil", bind.ErrInvalidRequest)
+	if r.Signer.IsZero() {
+		return fmt.Errorf("%w: signer is nil or the zero address", bind.ErrInvalidRequest)
 	}
 
 	if len(r.Signature) < len(MagicBytes) {

@@ -38,7 +38,9 @@ func TestEncodeValidateSigOffchainMatchesCast(t *testing.T) {
 		"6492649264926492649264926492649264926492649264926492649264926492", encoding.Hex.EncodePrefixed(got[len(code):]))
 
 	_, err = EncodeValidateSigOffchain(nil, hash, MagicBytes[:])
-	require.EqualError(t, err, "erc6492: encodeValidateSigOffchain: signer is nil")
+	require.EqualError(t, err, "erc6492: encodeValidateSigOffchain: signer is nil or the zero address")
+	_, err = EncodeValidateSigOffchain(types.MustNewAddressFromHex("0x0000000000000000000000000000000000000000"), hash, MagicBytes[:])
+	require.EqualError(t, err, "erc6492: encodeValidateSigOffchain: signer is nil or the zero address")
 }
 
 func TestValidateSigOffchainByteCode(t *testing.T) {
@@ -208,8 +210,15 @@ func TestEncodeSingletonCallsMatchCast(t *testing.T) {
 		"0000000000000000000000000000000000000000000000000000000000000020"+
 		"6492649264926492649264926492649264926492649264926492649264926492", encoding.Hex.EncodePrefixed(got))
 
+	zero := types.MustNewAddressFromHex("0x0000000000000000000000000000000000000000")
 	_, err = EncodeIsValidSig(nil, hash, MagicBytes[:])
-	require.Error(t, err)
+	require.EqualError(t, err, "erc6492: encodeIsValidSig: signer is nil or the zero address")
+	_, err = EncodeIsValidSig(zero, hash, MagicBytes[:])
+	require.EqualError(t, err, "erc6492: encodeIsValidSig: signer is nil or the zero address")
+	_, err = EncodeIsValidSigWithSideEffects(zero, hash, MagicBytes[:])
+	require.EqualError(t, err, "erc6492: encodeIsValidSigWithSideEffects: signer is nil or the zero address")
+	_, err = EncodeIsValidSigImpl(zero, hash, MagicBytes[:], false, false)
+	require.EqualError(t, err, "erc6492: encodeIsValidSigImpl: signer is nil or the zero address")
 }
 
 func TestDecodeSingletonResults(t *testing.T) {
@@ -256,6 +265,21 @@ func TestDecodeRevertedResult(t *testing.T) {
 	require.False(t, valid)
 	require.False(t, ok)
 	valid, ok = DecodeRevertedResult(&rpc.ResponseError{Code: 3, Message: "execution reverted"})
+	require.False(t, valid)
+	require.False(t, ok)
+	valid, ok = DecodeRevertedResult(&rpc.ResponseError{Code: -32000, Message: "internal error", Data: jsontext.Value(`"0x01"`)})
+	require.False(t, valid)
+	require.False(t, ok)
+	valid, ok = DecodeRevertedResult(&rpc.ResponseError{Code: -32603, Message: "request timed out", Data: jsontext.Value(`"0x00"`)})
+	require.False(t, valid)
+	require.False(t, ok)
+	valid, ok = DecodeRevertedResult(&rpc.ResponseError{Code: -32000, Message: "execution reverted", Data: jsontext.Value(`"0x01"`)})
+	require.True(t, valid)
+	require.True(t, ok)
+	valid, ok = DecodeRevertedResult(&rpc.ResponseError{Code: -32000, Message: "Execution reverted", Data: jsontext.Value(`"0x01"`)})
+	require.True(t, valid)
+	require.True(t, ok)
+	valid, ok = DecodeRevertedResult(&rpc.ResponseError{Code: -32015, Message: "VM execution error.", Data: jsontext.Value(`"Reverted 0x01"`)})
 	require.False(t, valid)
 	require.False(t, ok)
 }
