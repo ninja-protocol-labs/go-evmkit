@@ -20,6 +20,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/deploy"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip1014"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc1271"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc6492"
 	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
@@ -217,7 +218,7 @@ func (s *ERC4361Suite) Test03DeployedWalletRejectsAStranger() {
 	s.T().Logf("\t%s signing for wallet %s: %v", core.PubkeyToAddress(strangerKey.PublicKey()), s.wallet, err)
 }
 
-func (s *ERC4361Suite) Test04CounterfactualWalletSignsInWithAnERC6492Signature() {
+func (s *ERC4361Suite) Test04CounterfactualWalletSignsInThroughERC6492Composed() {
 	ownerKey, err := types.GeneratePrivateKey()
 	s.Require().NoError(err)
 	owner := core.PubkeyToAddress(ownerKey.PublicKey())
@@ -238,18 +239,27 @@ func (s *ERC4361Suite) Test04CounterfactualWalletSignsInWithAnERC6492Signature()
 	wrapped, err := erc6492.EncodeWrappedSignature(erc6492.NewWrappedSignature(s.nicks, append(append([]byte{}, salt[:]...), initCode...), sig.LegacyBytes()))
 	s.Require().NoError(err)
 
-	verified, err := s.erc4361.Verify(s.ctx, nil, NewVerifyRequest(m.String(), wrapped, nil))
+	parsed, err := Parse(m.String())
 	s.Require().NoError(err)
-	s.Require().True(verified.Address.Equal(account))
+	s.Require().NoError(parsed.Check(nil))
+	digest, err := parsed.Hash()
+	s.Require().NoError(err)
+	valid, err := erc6492.New(s.client).ValidateSigOffchain(s.ctx, nil, erc6492.NewValidateSigOffchainRequest(parsed.Address, [32]byte(digest.Bytes()), wrapped))
+	s.Require().NoError(err)
+	s.Require().True(valid)
+	verified, err := s.erc4361.Verify(s.ctx, nil, NewVerifyRequest(m.String(), wrapped, nil))
+	s.Require().ErrorIs(err, ErrInvalidSignature)
+	s.Require().ErrorIs(err, erc1271.ErrNotImplementedERC1271, "an undeployed account has no code to ask")
+	s.Require().Nil(verified)
 	plain, err := s.erc4361.Verify(s.ctx, nil, NewVerifyRequest(m.String(), sig.LegacyBytes(), nil))
-	s.Require().ErrorIs(err, ErrInvalidSignature, "unwrapped, an undeployed account has no code to ask")
+	s.Require().ErrorIs(err, ErrInvalidSignature)
 	s.Require().Nil(plain)
 	var after string
 	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetCode("code", account.String(), rpc.BlockTagLatest, &after)))
 	s.Require().Equal("0x", after, "verification is an eth_call and must not deploy the account")
 
-	s.T().Logf("ERC4361 Test04CounterfactualWalletSignsInWithAnERC6492Signature Result")
-	s.T().Logf("\taccount %s (owner %s) not deployed; wrapped %d-byte signature verifies, the bare one does not", account, owner, len(wrapped))
+	s.T().Logf("ERC4361 Test04CounterfactualWalletSignsInThroughERC6492Composed Result")
+	s.T().Logf("\taccount %s (owner %s) not deployed; Check + erc6492 accepts the wrapped %d-byte signature, Verify (ERC-1271 only) does not", account, owner, len(wrapped))
 }
 
 func (s *ERC4361Suite) Test05ContractAccountOnAnotherChainIsRejected() {
@@ -322,7 +332,7 @@ func (s *ERC4361Suite) Test08TamperedMessageFailsForBothPaths() {
 	s.T().Logf("\tan edited statement breaks the wallet (ERC-1271) and the EOA signature alike")
 }
 
-func (s *ERC4361Suite) Test09DeployedWalletAcceptsAnERC6492WrappedSignature() {
+func (s *ERC4361Suite) Test09WrappedSignatureOfADeployedWalletIsForERC6492() {
 	nonce, err := NewNonce()
 	s.Require().NoError(err)
 	m := NewMessage(s.Domain, s.wallet, s.URI, s.chainID, nonce, time.Now())
@@ -332,12 +342,20 @@ func (s *ERC4361Suite) Test09DeployedWalletAcceptsAnERC6492WrappedSignature() {
 	wrapped, err := erc6492.EncodeWrappedSignature(erc6492.NewWrappedSignature(s.nicks, append(append([]byte{}, s.walletSalt[:]...), s.walletInit...), sig.LegacyBytes()))
 	s.Require().NoError(err)
 
+	digest, err := m.Hash()
+	s.Require().NoError(err)
+	valid, err := erc6492.New(s.client).ValidateSigOffchain(s.ctx, nil, erc6492.NewValidateSigOffchainRequest(s.wallet, [32]byte(digest.Bytes()), wrapped))
+	s.Require().NoError(err)
+	s.Require().True(valid)
 	verified, err := s.erc4361.Verify(s.ctx, nil, NewVerifyRequest(m.String(), wrapped, nil))
+	s.Require().ErrorIs(err, ErrInvalidSignature, "the wallet's own isValidSignature does not unwrap ERC-6492")
+	s.Require().Nil(verified)
+	verified, err = s.erc4361.Verify(s.ctx, nil, NewVerifyRequest(m.String(), sig.LegacyBytes(), nil))
 	s.Require().NoError(err)
 	s.Require().True(verified.Address.Equal(s.wallet))
 
-	s.T().Logf("ERC4361 Test09DeployedWalletAcceptsAnERC6492WrappedSignature Result")
-	s.T().Logf("	wallet %s already has code; the %d-byte wrapped signature still verifies without redeploying", s.wallet, len(wrapped))
+	s.T().Logf("ERC4361 Test09WrappedSignatureOfADeployedWalletIsForERC6492 Result")
+	s.T().Logf("\twallet %s already has code; erc6492 accepts the %d-byte wrapped signature, Verify takes only the bare one", s.wallet, len(wrapped))
 }
 
 func (s *ERC4361Suite) Test10StateOverrideHandsTheWalletToAStranger() {
@@ -444,7 +462,7 @@ func (s *ERC4361Suite) Test15ArgentRevertOnATamperedMessageIsAnInvalidSignature(
 
 	verified, err := s.mainnet.Verify(s.ctx, nil, NewVerifyRequest(tampered, s.argent, nil))
 	s.Require().ErrorIs(err, ErrInvalidSignature)
-	s.Require().ErrorIs(err, erc6492.ErrERC1271Revert, "Argent reverts with \"TM: Invalid signer\" instead of returning a non-magic value")
+	s.Require().ErrorIs(err, erc1271.ErrNotImplementedERC1271, "Argent reverts with \"TM: Invalid signer\" instead of returning a non-magic value")
 	s.Require().Nil(verified)
 
 	s.T().Logf("ERC4361 Test15ArgentRevertOnATamperedMessageIsAnInvalidSignature Result")
@@ -456,7 +474,7 @@ func (s *ERC4361Suite) Test16LoopringFalseOnATamperedMessageIsAnInvalidSignature
 
 	verified, err := s.mainnet.Verify(s.ctx, nil, NewVerifyRequest(tampered, s.loopring, nil))
 	s.Require().ErrorIs(err, ErrInvalidSignature)
-	s.Require().NotErrorIs(err, erc6492.ErrERC1271Revert, "Loopring returns 0x00000000 rather than reverting")
+	s.Require().NotErrorIs(err, erc1271.ErrNotImplementedERC1271, "Loopring returns 0x00000000 rather than reverting")
 	s.Require().Nil(verified)
 
 	s.T().Logf("ERC4361 Test16LoopringFalseOnATamperedMessageIsAnInvalidSignature Result")
@@ -466,7 +484,7 @@ func (s *ERC4361Suite) Test16LoopringFalseOnATamperedMessageIsAnInvalidSignature
 func (s *ERC4361Suite) Test17SignaturesDoNotCrossWallets() {
 	argentWithLoopringSig, err := s.mainnet.Verify(s.ctx, nil, NewVerifyRequest(s.vectors["argent"].Message, s.loopring, nil))
 	s.Require().ErrorIs(err, ErrInvalidSignature)
-	s.Require().ErrorIs(err, erc6492.ErrERC1271Revert, "Argent reverts on a 66-byte signature: \"TM: invalid signature length\"")
+	s.Require().ErrorIs(err, erc1271.ErrNotImplementedERC1271, "Argent reverts on a 66-byte signature: \"TM: invalid signature length\"")
 	s.Require().Nil(argentWithLoopringSig)
 	loopringWithArgentSig, err := s.mainnet.Verify(s.ctx, nil, NewVerifyRequest(s.vectors["loopring"].Message, s.argent, nil))
 	s.Require().ErrorIs(err, ErrInvalidSignature)

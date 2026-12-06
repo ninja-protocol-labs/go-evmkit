@@ -369,6 +369,7 @@ func NewCheckOptions() *CheckOptions {
 	return &CheckOptions{}
 }
 
+// WithScheme requires the message scheme to be scheme; a message without one counts as https, as ERC-4361 defines.
 func (o *CheckOptions) WithScheme(scheme string) *CheckOptions {
 	o.Scheme = scheme
 	return o
@@ -407,8 +408,14 @@ func (m *Message) Check(opts *CheckOptions) error {
 	if opts == nil {
 		opts = NewCheckOptions()
 	}
-	if opts.Scheme != "" && m.Scheme != opts.Scheme {
-		return fmt.Errorf("%w: message %q, expected %q", ErrSchemeMismatch, m.Scheme, opts.Scheme)
+	if opts.Scheme != "" {
+		scheme := m.Scheme
+		if scheme == "" {
+			scheme = "https"
+		}
+		if scheme != opts.Scheme {
+			return fmt.Errorf("%w: message %q, expected %q", ErrSchemeMismatch, scheme, opts.Scheme)
+		}
 	}
 	if opts.Domain != "" && m.Domain != opts.Domain {
 		return fmt.Errorf("%w: message %q, expected %q", ErrDomainMismatch, m.Domain, opts.Domain)
