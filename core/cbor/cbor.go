@@ -30,6 +30,8 @@ const (
 	tagStringRef          = 25
 	tagStringRefNamespace = 256
 	maxNestingDepth       = 32
+	// maxStringRefBytes caps the bytes stringrefs may add when resolved, so a few-byte reference cannot copy a long string without bound.
+	maxStringRefBytes = 1 << 22
 )
 
 var (
@@ -75,9 +77,10 @@ func Decode(data []byte, v any) error {
 	return nil
 }
 
-// ResolveStringRefs rewrites data without stringref tags: each namespace tag 256 is dropped and each tag 25 replaced by the string it references.
+// ResolveStringRefs rewrites data without stringref tags: each namespace tag 256 is dropped and each tag 25 replaced by the string it references, adding at most 4 MiB.
 func ResolveStringRefs(data []byte) ([]byte, error) {
-	out, n, err := resolve(nil, data, nil, 0)
+	budget := maxStringRefBytes
+	out, n, err := resolve(nil, data, nil, 0, &budget)
 	if err != nil {
 		return nil, err
 	}
@@ -87,8 +90,8 @@ func ResolveStringRefs(data []byte) ([]byte, error) {
 	return out, nil
 }
 
-// resolve copies one data item from data to dst, tracking strings in namespace; it returns the bytes consumed.
-func resolve(dst, data []byte, namespace *[][]byte, depth int) ([]byte, int, error) {
+// resolve copies one data item from data to dst, tracking strings in namespace and charging referenced strings to budget; it returns the bytes consumed.
+func resolve(dst, data []byte, namespace *[][]byte, depth int, budget *int) ([]byte, int, error) {
 	if depth > maxNestingDepth {
 		return nil, 0, fmt.Errorf("nesting exceeds %d levels", maxNestingDepth)
 	}
@@ -161,7 +164,7 @@ func resolve(dst, data []byte, namespace *[][]byte, depth int) ([]byte, int, err
 					return append(dst, 0xff), i + 1, nil
 				}
 				var m int
-				dst, m, err = resolve(dst, data[i:], namespace, depth+1)
+				dst, m, err = resolve(dst, data[i:], namespace, depth+1, budget)
 				if err != nil {
 					return nil, 0, err
 				}
@@ -180,7 +183,7 @@ func resolve(dst, data []byte, namespace *[][]byte, depth int) ([]byte, int, err
 		}
 		for range count {
 			var m int
-			dst, m, err = resolve(dst, data[i:], namespace, depth+1)
+			dst, m, err = resolve(dst, data[i:], namespace, depth+1, budget)
 			if err != nil {
 				return nil, 0, err
 			}
@@ -196,7 +199,7 @@ func resolve(dst, data []byte, namespace *[][]byte, depth int) ([]byte, int, err
 		case tagStringRefNamespace:
 			var inner [][]byte
 			var m int
-			dst, m, err = resolve(dst, data[n:], &inner, depth+1)
+			dst, m, err = resolve(dst, data[n:], &inner, depth+1, budget)
 			if err != nil {
 				return nil, 0, err
 			}
@@ -215,10 +218,15 @@ func resolve(dst, data []byte, namespace *[][]byte, depth int) ([]byte, int, err
 			if index >= uint64(len(*namespace)) {
 				return nil, 0, fmt.Errorf("stringref %d out of %d strings", index, len(*namespace))
 			}
-			return append(dst, (*namespace)[index]...), n + indexHead, nil
+			ref := (*namespace)[index]
+			if len(ref) > *budget {
+				return nil, 0, fmt.Errorf("stringrefs expand past %d bytes", maxStringRefBytes)
+			}
+			*budget -= len(ref)
+			return append(dst, ref...), n + indexHead, nil
 		}
 		var m int
-		dst, m, err = resolve(append(dst, data[:n]...), data[n:], namespace, depth+1)
+		dst, m, err = resolve(append(dst, data[:n]...), data[n:], namespace, depth+1, budget)
 		if err != nil {
 			return nil, 0, err
 		}

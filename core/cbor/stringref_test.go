@@ -1,6 +1,7 @@
 package cbor
 
 import (
+	"bytes"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -100,4 +101,47 @@ func TestResolveStringRefsLeavesOtherDataAlone(t *testing.T) {
 	resolved, err = ResolveStringRefs(embedded)
 	require.NoError(t, err)
 	require.Equal(t, "d81843616161", encoding.Hex.Encode(resolved))
+}
+
+func TestStringRefExpansionIsCapped(t *testing.T) {
+	a := append([]byte{0x5a, 0x00, 0x10, 0x00, 0x00}, bytes.Repeat([]byte{'a'}, 1<<20)...)
+	b := append([]byte{0x5a, 0x00, 0x0f, 0xff, 0xec}, bytes.Repeat([]byte{'b'}, 1048556)...)
+	require.Equal(t, 1<<22, 3*len(a)+len(b))
+	atLimit := append([]byte{0xd9, 0x01, 0x00, 0x86}, a...)
+	atLimit = append(atLimit, b...)
+	atLimit = append(atLimit, 0xd8, 0x19, 0x00, 0xd8, 0x19, 0x00, 0xd8, 0x19, 0x00, 0xd8, 0x19, 0x01)
+
+	resolved, err := ResolveStringRefs(atLimit)
+	require.NoError(t, err)
+	require.Len(t, resolved, 1+4*len(a)+2*len(b))
+	resolved, err = ResolveStringRefs(atLimit)
+	require.NoError(t, err)
+	require.Len(t, resolved, 1+4*len(a)+2*len(b))
+
+	c := append([]byte{0x5a, 0x00, 0x0f, 0xff, 0xed}, bytes.Repeat([]byte{'c'}, 1048557)...)
+	overLimit := append([]byte{0xd9, 0x01, 0x00, 0x86}, a...)
+	overLimit = append(overLimit, c...)
+	overLimit = append(overLimit, 0xd8, 0x19, 0x00, 0xd8, 0x19, 0x00, 0xd8, 0x19, 0x00, 0xd8, 0x19, 0x01)
+	_, err = ResolveStringRefs(overLimit)
+	require.EqualError(t, err, "stringrefs expand past 4194304 bytes")
+	var decoded any
+	require.EqualError(t, Decode(overLimit, &decoded), "cbor: decode: stringrefs expand past 4194304 bytes")
+	_, err = ToJSON(overLimit)
+	require.EqualError(t, err, "cbor: toJSON: stringrefs expand past 4194304 bytes")
+}
+
+func TestStringRefNamespacesShareTheExpansionCap(t *testing.T) {
+	a := append([]byte{0x5a, 0x00, 0x10, 0x00, 0x00}, bytes.Repeat([]byte{'a'}, 1<<20)...)
+	namespace := append([]byte{0xd9, 0x01, 0x00, 0x83}, a...)
+	namespace = append(namespace, 0xd8, 0x19, 0x00, 0xd8, 0x19, 0x00)
+
+	resolved, err := ResolveStringRefs(namespace)
+	require.NoError(t, err)
+	require.Len(t, resolved, 1+3*len(a))
+
+	two := append([]byte{0x82}, namespace...)
+	two = append(two, namespace...)
+	require.Greater(t, 4*len(a), 1<<22)
+	_, err = ResolveStringRefs(two)
+	require.EqualError(t, err, "stringrefs expand past 4194304 bytes")
 }
