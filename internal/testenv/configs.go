@@ -64,6 +64,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Optimism: OptimismAddressBook{
 						GasPriceOracle: "", // Not supported
 					},
+					ENS: ENSAddressBook{
+						Registry: "", // Not supported
+					},
 				},
 			},
 		},
@@ -120,6 +123,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Optimism: OptimismAddressBook{
 						GasPriceOracle: "", // Not supported
+					},
+					ENS: ENSAddressBook{
+						Registry: "", // Not supported
 					},
 				},
 			},
@@ -178,6 +184,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Optimism: OptimismAddressBook{
 						GasPriceOracle: "", // Not supported
 					},
+					ENS: ENSAddressBook{
+						Registry: "", // Not supported
+					},
 				},
 			},
 		},
@@ -234,6 +243,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Optimism: OptimismAddressBook{
 						GasPriceOracle: "0x420000000000000000000000000000000000000F",
+					},
+					ENS: ENSAddressBook{
+						Registry: "", // Not supported
 					},
 				},
 			},
@@ -292,6 +304,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Optimism: OptimismAddressBook{
 						GasPriceOracle: "", // Not supported
 					},
+					ENS: ENSAddressBook{
+						Registry: "", // Not supported
+					},
 				},
 			},
 		},
@@ -348,6 +363,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Optimism: OptimismAddressBook{
 						GasPriceOracle: "0x420000000000000000000000000000000000000F",
+					},
+					ENS: ENSAddressBook{
+						Registry: "", // Not supported
 					},
 				},
 			},
@@ -406,6 +424,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Optimism: OptimismAddressBook{
 						GasPriceOracle: "", // Not supported
 					},
+					ENS: ENSAddressBook{
+						Registry: "0x00000000000C2E074eC69A0dFb2997BA6C7d2e1e",
+					},
 				},
 			},
 		},
@@ -462,6 +483,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Optimism: OptimismAddressBook{
 						GasPriceOracle: "", // Not supported
+					},
+					ENS: ENSAddressBook{
+						Registry: "", // Not supported
 					},
 				},
 			},
@@ -520,6 +544,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Optimism: OptimismAddressBook{
 						GasPriceOracle: "", // Not supported
 					},
+					ENS: ENSAddressBook{
+						Registry: "", // Not supported
+					},
 				},
 			},
 		},
@@ -576,6 +603,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Optimism: OptimismAddressBook{
 						GasPriceOracle: "0x420000000000000000000000000000000000000F",
+					},
+					ENS: ENSAddressBook{
+						Registry: "", // Not supported
 					},
 				},
 			},
@@ -634,6 +664,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Optimism: OptimismAddressBook{
 						GasPriceOracle: "", // Not supported
 					},
+					ENS: ENSAddressBook{
+						Registry: "", // Not supported
+					},
 				},
 			},
 		},
@@ -691,6 +724,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Optimism: OptimismAddressBook{
 						GasPriceOracle: "", // Not supported
 					},
+					ENS: ENSAddressBook{
+						Registry: "", // Not supported
+					},
 				},
 			},
 		},
@@ -747,6 +783,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Optimism: OptimismAddressBook{
 						GasPriceOracle: "0x420000000000000000000000000000000000000F",
+					},
+					ENS: ENSAddressBook{
+						Registry: "", // Not supported
 					},
 				},
 			},
@@ -807,6 +846,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Optimism: OptimismAddressBook{
 						GasPriceOracle: "", // Not supported
 					},
+					ENS: ENSAddressBook{
+						Registry: "", // Not supported
+					},
 				},
 			},
 		},
@@ -863,6 +905,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Optimism: OptimismAddressBook{
 						GasPriceOracle: "", // Not supported
+					},
+					ENS: ENSAddressBook{
+						Registry: "", // Not supported
 					},
 				},
 			},
@@ -921,6 +966,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Optimism: OptimismAddressBook{
 						GasPriceOracle: "", // Not supported
 					},
+					ENS: ENSAddressBook{
+						Registry: "", // Not supported
+					},
 				},
 			},
 		},
@@ -977,6 +1025,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Optimism: OptimismAddressBook{
 						GasPriceOracle: "0x420000000000000000000000000000000000000F",
+					},
+					ENS: ENSAddressBook{
+						Registry: "", // Not supported
 					},
 				},
 			},
@@ -1035,6 +1086,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Optimism: OptimismAddressBook{
 						GasPriceOracle: "", // Not supported
 					},
+					ENS: ENSAddressBook{
+						Registry: "", // Not supported
+					},
 				},
 			},
 		},
@@ -1092,6 +1146,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Optimism: OptimismAddressBook{
 						GasPriceOracle: "0x420000000000000000000000000000000000000F",
 					},
+					ENS: ENSAddressBook{
+						Registry: "", // Not supported
+					},
 				},
 			},
 		},
@@ -1102,7 +1159,7 @@ var configs = map[NetworkType]map[Network]Config{
 				NativeSymbol:        "ETH",
 				NativeDecimals:      18,
 				ReceiptPollInterval: time.Second,
-				ReceiptTimeout:      30 * time.Second,
+				ReceiptTimeout:      2 * time.Minute,
 			},
 			Addresses: AddressBook{
 				Standard: StandardAddressBook{
@@ -1148,6 +1205,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Optimism: OptimismAddressBook{
 						GasPriceOracle: "", // Not supported
+					},
+					ENS: ENSAddressBook{
+						Registry: "0x00000000000C2E074eC69A0dFb2997BA6C7d2e1e",
 					},
 				},
 			},
@@ -1206,6 +1266,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Optimism: OptimismAddressBook{
 						GasPriceOracle: "", // Not supported
 					},
+					ENS: ENSAddressBook{
+						Registry: "", // Not supported
+					},
 				},
 			},
 		},
@@ -1262,6 +1325,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Optimism: OptimismAddressBook{
 						GasPriceOracle: "", // Not supported
+					},
+					ENS: ENSAddressBook{
+						Registry: "", // Not supported
 					},
 				},
 			},
@@ -1320,6 +1386,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Optimism: OptimismAddressBook{
 						GasPriceOracle: "0x420000000000000000000000000000000000000F",
 					},
+					ENS: ENSAddressBook{
+						Registry: "", // Not supported
+					},
 				},
 			},
 		},
@@ -1376,6 +1445,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Optimism: OptimismAddressBook{
 						GasPriceOracle: "", // Not supported
+					},
+					ENS: ENSAddressBook{
+						Registry: "", // Not supported
 					},
 				},
 			},
@@ -1434,6 +1506,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Optimism: OptimismAddressBook{
 						GasPriceOracle: "", // Not supported
 					},
+					ENS: ENSAddressBook{
+						Registry: "", // Not supported
+					},
 				},
 			},
 		},
@@ -1490,6 +1565,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Optimism: OptimismAddressBook{
 						GasPriceOracle: "0x420000000000000000000000000000000000000F",
+					},
+					ENS: ENSAddressBook{
+						Registry: "", // Not supported
 					},
 				},
 			},
@@ -1624,4 +1702,10 @@ const (
 
 	// ERC173OwnableMockByteCodeHex is standards/erc173/solidity/mocks/ERC173OwnableMock.sol (OpenZeppelin v5.7.0 Ownable with an ERC-165 id and transferOwnership(address(0)) renouncing), constructor(initialOwner); solc 0.8.35, 200 runs, no metadata.
 	ERC173OwnableMockByteCodeHex = "0x6080604052348015600e575f5ffd5b506040516102ca3803806102ca833981016040819052602b9160b4565b806001600160a01b038116605857604051631e4fbdf760e01b81525f600482015260240160405180910390fd5b605f816065565b505060df565b5f80546001600160a01b038381166001600160a01b0319831681178455604051919092169283917f8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e09190a35050565b5f6020828403121560c3575f5ffd5b81516001600160a01b038116811460d8575f5ffd5b9392505050565b6101de806100ec5f395ff3fe608060405234801561000f575f5ffd5b506004361061004a575f3560e01c806301ffc9a71461004e578063715018a6146100765780638da5cb5b14610080578063f2fde38b1461009a575b5f5ffd5b61006161005c36600461018a565b6100ad565b60405190151581526020015b60405180910390f35b61007e6100e3565b005b5f546040516001600160a01b03909116815260200161006d565b61007e6100a83660046101b8565b6100f6565b5f6001600160e01b031982166307f5828d60e41b14806100dd57506301ffc9a760e01b6001600160e01b03198316145b92915050565b6100eb61010a565b6100f45f61013b565b565b6100fe61010a565b6101078161013b565b50565b5f546001600160a01b031633146100f4576040805163118cdaa760e01b815233600482015290519081900360240190fd5b5f80546001600160a01b038381166001600160a01b0319831681178455604051919092169283917f8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e09190a35050565b5f6020828403121561019a575f5ffd5b81356001600160e01b0319811681146101b1575f5ffd5b9392505050565b5f602082840312156101c8575f5ffd5b81356001600160a01b03811681146101b1575f5ffd"
+
+	// EIP137RegistryMockByteCodeHex is standards/eip137/solidity/mocks/EIP137RegistryMock.sol (the EIP-137 Appendix A registry in Solidity 0.8), constructor(rootOwner); solc 0.8.35, 200 runs, no metadata.
+	EIP137RegistryMockByteCodeHex = "0x6080604052348015600e575f5ffd5b50604051610578380380610578833981016040819052602b916075565b5f8080526020527fad3228b676f7d3cd4284a5443f17f1962b36e491b30a40b2405849e597ba5fb580546001600160a01b0319166001600160a01b039290921691909117905560a0565b5f602082840312156084575f5ffd5b81516001600160a01b03811681146099575f5ffd5b9392505050565b6104cb806100ad5f395ff3fe608060405234801561000f575f5ffd5b506004361061007a575f3560e01c806314ab90381161005857806314ab90381461010357806316a25cbd146101165780631896f70a146101625780635b0fc9c314610175575f5ffd5b80630178b8bf1461007e57806302571be3146100c657806306ab5923146100ee575b5f5ffd5b6100a961008c366004610403565b5f908152602081905260409020600101546001600160a01b031690565b6040516001600160a01b0390911681526020015b60405180910390f35b6100a96100d4366004610403565b5f908152602081905260409020546001600160a01b031690565b6101016100fc366004610435565b610188565b005b610101610111366004610467565b610242565b610149610124366004610403565b5f90815260208190526040902060010154600160a01b900467ffffffffffffffff1690565b60405167ffffffffffffffff90911681526020016100bd565b6101016101703660046104a1565b6102e2565b6101016101833660046104a1565b610374565b5f8381526020819052604090205483906001600160a01b031633146101ab575f5ffd5b60408051602080820187905281830186905282518083038401815260608301808552815191909201206001600160a01b0386169091529151859187917fce0457fe73731f824cc272376169235128c118b49d344817417c6d108d155e829181900360800190a35f90815260208190526040902080546001600160a01b0319166001600160a01b039390931692909217909155505050565b5f8281526020819052604090205482906001600160a01b03163314610265575f5ffd5b60405167ffffffffffffffff8316815283907f1d4f9bbfc9cab89d66e1a1562f2233ccbf1308cb4f63de2ead5787adddb8fa689060200160405180910390a2505f91825260208290526040909120600101805467ffffffffffffffff909216600160a01b0267ffffffffffffffff60a01b19909216919091179055565b5f8281526020819052604090205482906001600160a01b03163314610305575f5ffd5b6040516001600160a01b038316815283907f335721b01866dc23fbee8b6b2c7b1e14d6f05c28cd35a2c934239f94095602a09060200160405180910390a2505f9182526020829052604090912060010180546001600160a01b0319166001600160a01b03909216919091179055565b5f8281526020819052604090205482906001600160a01b03163314610397575f5ffd5b6040516001600160a01b038316815283907fd4735d920b0f87494915f556dd9b54c8f309026070caea5c737245152564d2669060200160405180910390a2505f9182526020829052604090912080546001600160a01b0319166001600160a01b03909216919091179055565b5f60208284031215610413575f5ffd5b5035919050565b80356001600160a01b0381168114610430575f5ffd5b919050565b5f5f5f60608486031215610447575f5ffd5b833592506020840135915061045e6040850161041a565b90509250925092565b5f5f60408385031215610478575f5ffd5b82359150602083013567ffffffffffffffff81168114610496575f5ffd5b809150509250929050565b5f5f604083850312156104b2575f5ffd5b823591506104c26020840161041a565b9050925092905056"
+
+	// EIP137ResolverMockByteCodeHex is standards/eip137/solidity/mocks/EIP137ResolverMock.sol (the EIP-137 Appendix B public resolver in Solidity 0.8), constructor(registry); solc 0.8.35, 200 runs, no metadata.
+	EIP137ResolverMockByteCodeHex = "0x6080604052348015600e575f5ffd5b50604051610305380380610305833981016040819052602b91604e565b5f80546001600160a01b0319166001600160a01b03929092169190911790556079565b5f60208284031215605d575f5ffd5b81516001600160a01b03811681146072575f5ffd5b9392505050565b61027f806100865f395ff3fe608060405234801561000f575f5ffd5b506004361061003f575f3560e01c806301ffc9a7146100435780633b3b57de1461006b578063d5fa2b00146100ab575b5f5ffd5b6100566100513660046101da565b6100c0565b60405190151581526020015b60405180910390f35b610093610079366004610208565b5f908152600160205260409020546001600160a01b031690565b6040516001600160a01b039091168152602001610062565b6100be6100b9366004610236565b6100f6565b005b5f631d9dabef60e11b6001600160e01b0319831614806100f057506301ffc9a760e01b6001600160e01b03198316145b92915050565b5f546040516302571be360e01b815260048101849052839133916001600160a01b03909116906302571be390602401602060405180830381865afa158015610140573d5f5f3e3d5ffd5b505050506040513d601f19601f820116820180604052508101906101649190610264565b6001600160a01b031614610176575f5ffd5b5f8381526001602090815260409182902080546001600160a01b0319166001600160a01b038616908117909155915191825284917f52d7d861f09ab3d26239d492e8968629f95e9e318cf0b73bfddc441522a15fd2910160405180910390a2505050565b5f602082840312156101ea575f5ffd5b81356001600160e01b031981168114610201575f5ffd5b9392505050565b5f60208284031215610218575f5ffd5b5035919050565b6001600160a01b0381168114610233575f5ffd5b50565b5f5f60408385031215610247575f5ffd5b8235915060208301356102598161021f565b809150509250929050565b5f60208284031215610274575f5ffd5b81516102018161021f56"
 )
