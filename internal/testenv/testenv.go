@@ -132,6 +132,7 @@ type ENSAddressBook struct {
 	DefaultReverseRegistrar        string
 	ReverseRegistrarAdapter        string
 	DefaultReverseRegistrarAdapter string
+	ETHRenewerV1                   string
 	PaymentToken                   string
 }
 
