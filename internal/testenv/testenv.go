@@ -135,6 +135,7 @@ type ENSAddressBook struct {
 	ETHRenewerV1                   string
 	UnlockedMigrationController    string
 	LockedMigrationController      string
+	MigrationHelper                string
 	PaymentToken                   string
 }
 
