@@ -68,6 +68,8 @@ var configs = map[NetworkType]map[Network]Config{
 						Registry:          "", // Not supported
 						ReverseRegistrar:  "", // Not supported
 						UniversalResolver: "", // Not supported
+						ETHRegistrar:      "", // Not supported
+						PaymentToken:      "", // Not supported
 					},
 				},
 			},
@@ -130,6 +132,8 @@ var configs = map[NetworkType]map[Network]Config{
 						Registry:          "", // Not supported
 						ReverseRegistrar:  "", // Not supported
 						UniversalResolver: "", // Not supported
+						ETHRegistrar:      "", // Not supported
+						PaymentToken:      "", // Not supported
 					},
 				},
 			},
@@ -192,6 +196,8 @@ var configs = map[NetworkType]map[Network]Config{
 						Registry:          "", // Not supported
 						ReverseRegistrar:  "", // Not supported
 						UniversalResolver: "", // Not supported
+						ETHRegistrar:      "", // Not supported
+						PaymentToken:      "", // Not supported
 					},
 				},
 			},
@@ -254,6 +260,8 @@ var configs = map[NetworkType]map[Network]Config{
 						Registry:          "", // Not supported
 						ReverseRegistrar:  "", // Not supported
 						UniversalResolver: "", // Not supported
+						ETHRegistrar:      "", // Not supported
+						PaymentToken:      "", // Not supported
 					},
 				},
 			},
@@ -316,6 +324,8 @@ var configs = map[NetworkType]map[Network]Config{
 						Registry:          "", // Not supported
 						ReverseRegistrar:  "", // Not supported
 						UniversalResolver: "", // Not supported
+						ETHRegistrar:      "", // Not supported
+						PaymentToken:      "", // Not supported
 					},
 				},
 			},
@@ -378,6 +388,8 @@ var configs = map[NetworkType]map[Network]Config{
 						Registry:          "", // Not supported
 						ReverseRegistrar:  "", // Not supported
 						UniversalResolver: "", // Not supported
+						ETHRegistrar:      "", // Not supported
+						PaymentToken:      "", // Not supported
 					},
 				},
 			},
@@ -440,6 +452,8 @@ var configs = map[NetworkType]map[Network]Config{
 						Registry:          "0x00000000000C2E074eC69A0dFb2997BA6C7d2e1e",
 						ReverseRegistrar:  "0xa58E81fe9b61B5c3fE2AFD33CF304c454AbFc7Cb",
 						UniversalResolver: "0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe",
+						ETHRegistrar:      "0xD6D8369e55c94Ae8AFA714E6cF7AB5bE54D5CC81",
+						PaymentToken:      "", // Not supported
 					},
 				},
 			},
@@ -502,6 +516,8 @@ var configs = map[NetworkType]map[Network]Config{
 						Registry:          "", // Not supported
 						ReverseRegistrar:  "", // Not supported
 						UniversalResolver: "", // Not supported
+						ETHRegistrar:      "", // Not supported
+						PaymentToken:      "", // Not supported
 					},
 				},
 			},
@@ -564,6 +580,8 @@ var configs = map[NetworkType]map[Network]Config{
 						Registry:          "", // Not supported
 						ReverseRegistrar:  "", // Not supported
 						UniversalResolver: "", // Not supported
+						ETHRegistrar:      "", // Not supported
+						PaymentToken:      "", // Not supported
 					},
 				},
 			},
@@ -626,6 +644,8 @@ var configs = map[NetworkType]map[Network]Config{
 						Registry:          "", // Not supported
 						ReverseRegistrar:  "", // Not supported
 						UniversalResolver: "", // Not supported
+						ETHRegistrar:      "", // Not supported
+						PaymentToken:      "", // Not supported
 					},
 				},
 			},
@@ -688,6 +708,8 @@ var configs = map[NetworkType]map[Network]Config{
 						Registry:          "", // Not supported
 						ReverseRegistrar:  "", // Not supported
 						UniversalResolver: "", // Not supported
+						ETHRegistrar:      "", // Not supported
+						PaymentToken:      "", // Not supported
 					},
 				},
 			},
@@ -750,6 +772,8 @@ var configs = map[NetworkType]map[Network]Config{
 						Registry:          "", // Not supported
 						ReverseRegistrar:  "", // Not supported
 						UniversalResolver: "", // Not supported
+						ETHRegistrar:      "", // Not supported
+						PaymentToken:      "", // Not supported
 					},
 				},
 			},
@@ -812,6 +836,8 @@ var configs = map[NetworkType]map[Network]Config{
 						Registry:          "", // Not supported
 						ReverseRegistrar:  "", // Not supported
 						UniversalResolver: "", // Not supported
+						ETHRegistrar:      "", // Not supported
+						PaymentToken:      "", // Not supported
 					},
 				},
 			},
@@ -876,6 +902,8 @@ var configs = map[NetworkType]map[Network]Config{
 						Registry:          "", // Not supported
 						ReverseRegistrar:  "", // Not supported
 						UniversalResolver: "", // Not supported
+						ETHRegistrar:      "", // Not supported
+						PaymentToken:      "", // Not supported
 					},
 				},
 			},
@@ -938,6 +966,8 @@ var configs = map[NetworkType]map[Network]Config{
 						Registry:          "", // Not supported
 						ReverseRegistrar:  "", // Not supported
 						UniversalResolver: "", // Not supported
+						ETHRegistrar:      "", // Not supported
+						PaymentToken:      "", // Not supported
 					},
 				},
 			},
@@ -1000,6 +1030,8 @@ var configs = map[NetworkType]map[Network]Config{
 						Registry:          "", // Not supported
 						ReverseRegistrar:  "", // Not supported
 						UniversalResolver: "", // Not supported
+						ETHRegistrar:      "", // Not supported
+						PaymentToken:      "", // Not supported
 					},
 				},
 			},
@@ -1062,6 +1094,8 @@ var configs = map[NetworkType]map[Network]Config{
 						Registry:          "", // Not supported
 						ReverseRegistrar:  "", // Not supported
 						UniversalResolver: "", // Not supported
+						ETHRegistrar:      "", // Not supported
+						PaymentToken:      "", // Not supported
 					},
 				},
 			},
@@ -1124,6 +1158,8 @@ var configs = map[NetworkType]map[Network]Config{
 						Registry:          "", // Not supported
 						ReverseRegistrar:  "", // Not supported
 						UniversalResolver: "", // Not supported
+						ETHRegistrar:      "", // Not supported
+						PaymentToken:      "", // Not supported
 					},
 				},
 			},
@@ -1186,6 +1222,8 @@ var configs = map[NetworkType]map[Network]Config{
 						Registry:          "", // Not supported
 						ReverseRegistrar:  "", // Not supported
 						UniversalResolver: "", // Not supported
+						ETHRegistrar:      "", // Not supported
+						PaymentToken:      "", // Not supported
 					},
 				},
 			},
@@ -1248,6 +1286,8 @@ var configs = map[NetworkType]map[Network]Config{
 						Registry:          "0x00000000000C2E074eC69A0dFb2997BA6C7d2e1e",
 						ReverseRegistrar:  "0xA0a1AbcDAe1a2a4A2EF8e9113Ff0e02DD81DC0C6",
 						UniversalResolver: "0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe",
+						ETHRegistrar:      "0xf633e7FC17e2bbE0D0965D18ec1821dcB754a3d3",
+						PaymentToken:      "0x240b0316Df57887DBBE58b586508b19e633a14aa",
 					},
 				},
 			},
@@ -1310,6 +1350,8 @@ var configs = map[NetworkType]map[Network]Config{
 						Registry:          "", // Not supported
 						ReverseRegistrar:  "", // Not supported
 						UniversalResolver: "", // Not supported
+						ETHRegistrar:      "", // Not supported
+						PaymentToken:      "", // Not supported
 					},
 				},
 			},
@@ -1372,6 +1414,8 @@ var configs = map[NetworkType]map[Network]Config{
 						Registry:          "", // Not supported
 						ReverseRegistrar:  "", // Not supported
 						UniversalResolver: "", // Not supported
+						ETHRegistrar:      "", // Not supported
+						PaymentToken:      "", // Not supported
 					},
 				},
 			},
@@ -1434,6 +1478,8 @@ var configs = map[NetworkType]map[Network]Config{
 						Registry:          "", // Not supported
 						ReverseRegistrar:  "", // Not supported
 						UniversalResolver: "", // Not supported
+						ETHRegistrar:      "", // Not supported
+						PaymentToken:      "", // Not supported
 					},
 				},
 			},
@@ -1496,6 +1542,8 @@ var configs = map[NetworkType]map[Network]Config{
 						Registry:          "", // Not supported
 						ReverseRegistrar:  "", // Not supported
 						UniversalResolver: "", // Not supported
+						ETHRegistrar:      "", // Not supported
+						PaymentToken:      "", // Not supported
 					},
 				},
 			},
@@ -1558,6 +1606,8 @@ var configs = map[NetworkType]map[Network]Config{
 						Registry:          "", // Not supported
 						ReverseRegistrar:  "", // Not supported
 						UniversalResolver: "", // Not supported
+						ETHRegistrar:      "", // Not supported
+						PaymentToken:      "", // Not supported
 					},
 				},
 			},
@@ -1620,6 +1670,8 @@ var configs = map[NetworkType]map[Network]Config{
 						Registry:          "", // Not supported
 						ReverseRegistrar:  "", // Not supported
 						UniversalResolver: "", // Not supported
+						ETHRegistrar:      "", // Not supported
+						PaymentToken:      "", // Not supported
 					},
 				},
 			},
