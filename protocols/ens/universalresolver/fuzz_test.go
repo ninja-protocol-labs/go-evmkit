@@ -11,7 +11,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// make fuzz FUZZTIME=20s
+// go test -run '^$' -fuzz '^FuzzEncodeNameRoundTrips$' -fuzztime=10s ./protocols/ens/universalresolver
 func FuzzEncodeNameRoundTrips(f *testing.F) {
 	f.Add("")
 	f.Add("eth")
@@ -32,6 +32,7 @@ func FuzzEncodeNameRoundTrips(f *testing.F) {
 	})
 }
 
+// go test -run '^$' -fuzz '^FuzzDecodeNameNeverPanics$' -fuzztime=10s ./protocols/ens/universalresolver
 func FuzzDecodeNameNeverPanics(f *testing.F) {
 	f.Add([]byte{0})
 	f.Add([]byte{3, 'e', 't', 'h', 0})
@@ -49,6 +50,7 @@ func FuzzDecodeNameNeverPanics(f *testing.F) {
 	})
 }
 
+// go test -run '^$' -fuzz '^FuzzDecodeErrorNeverPanics$' -fuzztime=10s ./protocols/ens/universalresolver
 func FuzzDecodeErrorNeverPanics(f *testing.F) {
 	f.Add([]byte{0x77, 0x20, 0x9f, 0xe8})
 	f.Add([]byte{0x01, 0x80, 0x01, 0x52, 0x00})
@@ -63,6 +65,7 @@ func FuzzDecodeErrorNeverPanics(f *testing.F) {
 	})
 }
 
+// go test -run '^$' -fuzz '^FuzzBatchQueryRoundTrips$' -fuzztime=10s ./protocols/ens/universalresolver
 func FuzzBatchQueryRoundTrips(f *testing.F) {
 	f.Add([]byte{0x23, 0x1b}, "https://a.example/{sender}/{data}.json", "x-batch-gateway:true", []byte{0x3b, 0x3b, 0x57, 0xde})
 	f.Add([]byte{}, "", "", []byte{})
@@ -83,6 +86,7 @@ func FuzzBatchQueryRoundTrips(f *testing.F) {
 	})
 }
 
+// go test -run '^$' -fuzz '^FuzzDecodeBatchResponseNeverPanics$' -fuzztime=10s ./protocols/ens/universalresolver
 func FuzzDecodeBatchResponseNeverPanics(f *testing.F) {
 	ok, err := EncodeBatchResponse([]bool{false, true}, [][]byte{{0x01}, {0x02, 0x03}})
 	require.NoError(f, err)
@@ -103,6 +107,7 @@ func FuzzDecodeBatchResponseNeverPanics(f *testing.F) {
 	})
 }
 
+// go test -run '^$' -fuzz '^FuzzMulticallRoundTrips$' -fuzztime=10s ./protocols/ens/universalresolver
 func FuzzMulticallRoundTrips(f *testing.F) {
 	f.Add([]byte{0x3b, 0x3b, 0x57, 0xde}, []byte{}, uint8(3))
 	f.Add([]byte{}, []byte{0x01}, uint8(0))
@@ -127,6 +132,7 @@ func FuzzMulticallRoundTrips(f *testing.F) {
 	})
 }
 
+// go test -run '^$' -fuzz '^FuzzMulticallItemErrorClassifies$' -fuzztime=10s ./protocols/ens/universalresolver
 func FuzzMulticallItemErrorClassifies(f *testing.F) {
 	f.Add([]byte{})
 	f.Add(make([]byte, 32))
@@ -146,6 +152,7 @@ func FuzzMulticallItemErrorClassifies(f *testing.F) {
 	})
 }
 
+// go test -run '^$' -fuzz '^FuzzEVMCoinType$' -fuzztime=10s ./protocols/ens/universalresolver
 func FuzzEVMCoinType(f *testing.F) {
 	f.Add(uint64(0))
 	f.Add(uint64(1))
@@ -157,19 +164,20 @@ func FuzzEVMCoinType(f *testing.F) {
 		switch {
 		case chainID == 1:
 			require.NoError(t, err)
-			require.Equal(t, uint64(CoinTypeETH), coinType.Uint64())
+			require.Equal(t, CoinTypeETH, coinType.Uint64())
 		case chainID >= CoinTypeDefault:
 			require.Error(t, err)
 			require.Nil(t, coinType)
 		default:
 			require.NoError(t, err)
 			require.True(t, coinType.IsUint64())
-			require.Equal(t, uint64(CoinTypeDefault)|chainID, coinType.Uint64())
-			require.Equal(t, chainID, coinType.Uint64()&^uint64(CoinTypeDefault))
+			require.Equal(t, CoinTypeDefault|chainID, coinType.Uint64())
+			require.Equal(t, chainID, coinType.Uint64()&^CoinTypeDefault)
 		}
 	})
 }
 
+// go test -run '^$' -fuzz '^FuzzHTTPErrorRoundTrips$' -fuzztime=10s ./protocols/ens/universalresolver
 func FuzzHTTPErrorRoundTrips(f *testing.F) {
 	f.Add(uint16(404), "no such record")
 	f.Add(uint16(0), "")

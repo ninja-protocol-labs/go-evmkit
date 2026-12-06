@@ -13,7 +13,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
-// make fuzz FUZZTIME=20s
+// go test -run '^$' -fuzz '^FuzzRoleCalldataRoundTrips$' -fuzztime=10s ./protocols/ens/enhancedaccesscontrol
 func FuzzRoleCalldataRoundTrips(f *testing.F) {
 	f.Add([]byte{0x3a, 0xb9}, []byte{0x01, 0x00, 0x00, 0x00}, []byte{0x11})
 	f.Add([]byte{}, []byte{}, []byte{})
@@ -78,6 +78,7 @@ func FuzzRoleCalldataRoundTrips(f *testing.F) {
 	})
 }
 
+// go test -run '^$' -fuzz '^FuzzDecodeErrorNeverPanics$' -fuzztime=10s ./protocols/ens/enhancedaccesscontrol
 func FuzzDecodeErrorNeverPanics(f *testing.F) {
 	f.Add([]byte{0x4b, 0x27, 0xa1, 0x33})
 	f.Add([]byte{0xd1, 0xa3, 0xb3, 0x55, 0x00})
@@ -107,6 +108,7 @@ func FuzzDecodeErrorNeverPanics(f *testing.F) {
 	})
 }
 
+// go test -run '^$' -fuzz '^FuzzDecodeReturnsNeverPanic$' -fuzztime=10s ./protocols/ens/enhancedaccesscontrol
 func FuzzDecodeReturnsNeverPanic(f *testing.F) {
 	f.Add([]byte{})
 	f.Add(make([]byte, 32))
@@ -131,6 +133,7 @@ func FuzzDecodeReturnsNeverPanic(f *testing.F) {
 	})
 }
 
+// go test -run '^$' -fuzz '^FuzzExtractRolesChangedNeverPanics$' -fuzztime=10s ./protocols/ens/enhancedaccesscontrol
 func FuzzExtractRolesChangedNeverPanics(f *testing.F) {
 	f.Add(uint8(2), make([]byte, 64), []byte{0x01})
 	f.Add(uint8(1), []byte{0x01}, []byte{})
