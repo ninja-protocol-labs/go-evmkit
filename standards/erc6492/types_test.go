@@ -35,7 +35,8 @@ func TestValidateSigOffchainRequestValidate(t *testing.T) {
 
 	var nilReq *ValidateSigOffchainRequest
 	require.ErrorIs(t, nilReq.Validate(), bind.ErrInvalidRequest)
-	require.EqualError(t, NewValidateSigOffchainRequest(nil, [32]byte{}, make([]byte, 65)).Validate(), "invalid request: signer is nil")
+	require.EqualError(t, NewValidateSigOffchainRequest(nil, [32]byte{}, make([]byte, 65)).Validate(), "invalid request: signer is nil or the zero address")
+	require.EqualError(t, NewValidateSigOffchainRequest(types.MustNewAddressFromHex("0x0000000000000000000000000000000000000000"), [32]byte{}, make([]byte, 65)).Validate(), "invalid request: signer is nil or the zero address")
 	require.EqualError(t, NewValidateSigOffchainRequest(signer, [32]byte{}, make([]byte, 31)).Validate(), "invalid request: signature is 31 bytes; the reference validator reads its last 32")
 	require.EqualError(t, NewValidateSigOffchainRequest(signer, [32]byte{}, nil).Validate(), "invalid request: signature is 0 bytes; the reference validator reads its last 32")
 	require.NoError(t, NewValidateSigOffchainRequest(signer, [32]byte{}, make([]byte, 32)).Validate())
@@ -67,7 +68,8 @@ func TestSingletonRequestsValidate(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			require.NoError(t, tc.validate(contract, signer, signature))
 			require.EqualError(t, tc.validate(nil, signer, signature), "invalid request: contract is nil")
-			require.EqualError(t, tc.validate(contract, nil, signature), "invalid request: signer is nil")
+			require.EqualError(t, tc.validate(contract, nil, signature), "invalid request: signer is nil or the zero address")
+			require.EqualError(t, tc.validate(contract, types.MustNewAddressFromHex("0x0000000000000000000000000000000000000000"), signature), "invalid request: signer is nil or the zero address")
 			require.EqualError(t, tc.validate(contract, signer, make([]byte, 31)), "invalid request: signature is 31 bytes; the reference validator reads its last 32")
 		})
 	}

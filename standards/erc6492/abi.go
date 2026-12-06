@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
@@ -100,8 +101,8 @@ func DecodeWrappedSignature(signature []byte) (*WrappedSignature, error) {
 
 // EncodeValidateSigOffchain returns ValidateSigOffchain's creation code with constructor(signer, hash, signature), for an eth_call without a to.
 func EncodeValidateSigOffchain(signer *types.Address, hash [32]byte, signature []byte) ([]byte, error) {
-	if signer == nil {
-		return nil, fmt.Errorf("erc6492: encodeValidateSigOffchain: signer is nil")
+	if signer.IsZero() {
+		return nil, fmt.Errorf("erc6492: encodeValidateSigOffchain: signer is nil or the zero address")
 	}
 	if signature == nil {
 		signature = []byte{}
@@ -128,6 +129,10 @@ func DecodeValidateSigOffchain(data []byte) (bool, error) {
 
 // EncodeIsValidSig returns the calldata for isValidSig(signer, hash, signature).
 func EncodeIsValidSig(signer *types.Address, hash [32]byte, signature []byte) ([]byte, error) {
+	if signer.IsZero() {
+		return nil, fmt.Errorf("erc6492: encodeIsValidSig: signer is nil or the zero address")
+	}
+
 	if signature == nil {
 		signature = []byte{}
 	}
@@ -150,6 +155,10 @@ func DecodeIsValidSig(data []byte) (bool, error) {
 
 // EncodeIsValidSigWithSideEffects returns the calldata for isValidSigWithSideEffects(signer, hash, signature).
 func EncodeIsValidSigWithSideEffects(signer *types.Address, hash [32]byte, signature []byte) ([]byte, error) {
+	if signer.IsZero() {
+		return nil, fmt.Errorf("erc6492: encodeIsValidSigWithSideEffects: signer is nil or the zero address")
+	}
+
 	if signature == nil {
 		signature = []byte{}
 	}
@@ -172,6 +181,10 @@ func DecodeIsValidSigWithSideEffects(data []byte) (bool, error) {
 
 // EncodeIsValidSigImpl returns the calldata for isValidSigImpl(signer, hash, signature, allowSideEffects, tryPrepare).
 func EncodeIsValidSigImpl(signer *types.Address, hash [32]byte, signature []byte, allowSideEffects, tryPrepare bool) ([]byte, error) {
+	if signer.IsZero() {
+		return nil, fmt.Errorf("erc6492: encodeIsValidSigImpl: signer is nil or the zero address")
+	}
+
 	if signature == nil {
 		signature = []byte{}
 	}
@@ -192,10 +205,14 @@ func DecodeIsValidSigImpl(data []byte) (bool, error) {
 	return out, nil
 }
 
-// DecodeRevertedResult reads the one-byte result isValidSigImpl reverts with to undo a counterfactual deploy (allowSideEffects false); ok is false for any other error.
+// DecodeRevertedResult reads the one-byte result isValidSigImpl reverts with to undo a counterfactual deploy (allowSideEffects false); ok is false for anything but an execution revert.
 func DecodeRevertedResult(err error) (bool, bool) {
 	var rpcErr *rpc.ResponseError
 	if !errors.As(err, &rpcErr) || rpcErr == nil || len(rpcErr.Data) == 0 {
+		return false, false
+	}
+
+	if rpcErr.Code != 3 && !strings.Contains(strings.ToLower(rpcErr.Message), "revert") {
 		return false, false
 	}
 
