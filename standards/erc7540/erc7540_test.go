@@ -238,24 +238,31 @@ func (s *ERC7540Suite) Test01ReportsAsyncInterfacesAndOwnShare() {
 }
 
 func (s *ERC7540Suite) Test02PreviewsRevertForAsyncFlows() {
-	deposit, err := s.erc7540.PreviewDeposit(s.ctx, nil, erc4626.NewPreviewDepositRequest(s.vault, s.DepositAssets))
-	s.Require().Error(err, "previewDeposit MUST revert for an async deposit vault")
+	deposit, depositErr := s.erc7540.PreviewDeposit(s.ctx, nil, erc4626.NewPreviewDepositRequest(s.vault, s.DepositAssets))
+	s.Require().ErrorIs(depositErr, ErrAsyncDeposit, "previewDeposit MUST revert for an async deposit vault")
+	s.Require().NotErrorIs(depositErr, erc4626.ErrUnknown)
 	s.Require().Nil(deposit)
 
-	mint, err := s.erc7540.PreviewMint(s.ctx, nil, erc4626.NewPreviewMintRequest(s.vault, s.DepositAssets))
-	s.Require().Error(err, "previewMint MUST revert for an async deposit vault")
+	mint, mintErr := s.erc7540.PreviewMint(s.ctx, nil, erc4626.NewPreviewMintRequest(s.vault, s.DepositAssets))
+	s.Require().ErrorIs(mintErr, ErrAsyncDeposit, "previewMint MUST revert for an async deposit vault")
+	s.Require().NotErrorIs(mintErr, erc4626.ErrUnknown)
 	s.Require().Nil(mint)
 
-	redeem, err := s.erc7540.PreviewRedeem(s.ctx, nil, erc4626.NewPreviewRedeemRequest(s.vault, s.DepositAssets))
-	s.Require().Error(err, "previewRedeem MUST revert for an async redeem vault")
+	redeem, redeemErr := s.erc7540.PreviewRedeem(s.ctx, nil, erc4626.NewPreviewRedeemRequest(s.vault, s.DepositAssets))
+	s.Require().ErrorIs(redeemErr, ErrAsyncRedeem, "previewRedeem MUST revert for an async redeem vault")
+	s.Require().NotErrorIs(redeemErr, erc4626.ErrUnknown)
 	s.Require().Nil(redeem)
 
-	withdraw, err := s.erc7540.PreviewWithdraw(s.ctx, nil, erc4626.NewPreviewWithdrawRequest(s.vault, s.DepositAssets))
-	s.Require().Error(err, "previewWithdraw MUST revert for an async redeem vault")
+	withdraw, withdrawErr := s.erc7540.PreviewWithdraw(s.ctx, nil, erc4626.NewPreviewWithdrawRequest(s.vault, s.DepositAssets))
+	s.Require().ErrorIs(withdrawErr, ErrAsyncRedeem, "previewWithdraw MUST revert for an async redeem vault")
+	s.Require().NotErrorIs(withdrawErr, erc4626.ErrUnknown)
 	s.Require().Nil(withdraw)
 
 	s.T().Logf("ERC7540 Test02PreviewsRevertForAsyncFlows Result")
-	s.T().Logf("\tpreviewDeposit: %v", MapRevertError(err))
+	s.T().Logf("\tpreviewDeposit: %v", depositErr)
+	s.T().Logf("\tpreviewMint: %v", mintErr)
+	s.T().Logf("\tpreviewRedeem: %v", redeemErr)
+	s.T().Logf("\tpreviewWithdraw: %v", withdrawErr)
 }
 
 func (s *ERC7540Suite) Test03RequestDepositWithoutApprovalReverts() {
@@ -584,4 +591,21 @@ func (s *ERC7540Suite) Test14RevokeOperator() {
 	s.T().Logf("ERC7540 Test14RevokeOperator Result")
 	s.T().Logf("\tOperatorSet(%s, %s, %t), isOperator now %t", sets[0].Controller, sets[0].Operator, sets[0].Approved, approved)
 	s.T().Logf("\tTx: %s (block %d, gas %d)", hash, receipt.BlockNumber, receipt.GasUsed)
+}
+
+func (s *ERC7540Suite) Test15RevokedOperatorCannotWithdrawOrRedeem() {
+	opts := bind.NewCallOptions().WithFrom(s.operator)
+	assets, withdrawErr := s.erc7540.CallWithdraw(s.ctx, opts, erc4626.NewWithdrawRequest(s.vault, big.NewInt(1), s.operator, s.from))
+	s.Require().ErrorIs(withdrawErr, ErrInvalidOperator)
+	s.Require().NotErrorIs(withdrawErr, erc4626.ErrUnknown)
+	s.Require().Nil(assets)
+
+	shares, redeemErr := s.erc7540.CallRedeem(s.ctx, opts, erc4626.NewRedeemRequest(s.vault, big.NewInt(1), s.operator, s.from))
+	s.Require().ErrorIs(redeemErr, ErrInvalidOperator)
+	s.Require().NotErrorIs(redeemErr, erc4626.ErrUnknown)
+	s.Require().Nil(shares)
+
+	s.T().Logf("ERC7540 Test15RevokedOperatorCannotWithdrawOrRedeem Result")
+	s.T().Logf("\twithdraw as %s for controller %s: %v", s.operator, s.from, withdrawErr)
+	s.T().Logf("\tredeem as %s for controller %s: %v", s.operator, s.from, redeemErr)
 }

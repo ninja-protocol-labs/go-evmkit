@@ -11,6 +11,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc4626"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc7575"
 )
 
@@ -38,7 +39,7 @@ type IERC7540 interface {
 
 var _ IERC7540 = (*ERC7540)(nil)
 
-// ERC7540 calls any ERC-7540 vault over a Client; ERC-7575, ERC-4626, ERC-20 and ERC-165 methods are promoted from the embedded *erc7575.ERC7575.
+// ERC7540 calls any ERC-7540 vault over a Client; ERC-4626 previews, deposit, mint, withdraw and redeem are redefined to map ERC-7540 reverts, the rest is promoted from *erc7575.ERC7575.
 type ERC7540 struct {
 	*erc7575.ERC7575
 
@@ -383,6 +384,274 @@ func (e *ERC7540) MintWithController(ctx context.Context, opts *bind.TransactOpt
 	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
 		return signed, nil, fmt.Errorf("erc7540: mintWithController: %w", MapRevertError(err))
+	}
+
+	return signed, hash, nil
+}
+
+// PreviewDeposit is erc4626 previewDeposit with ERC-7540 reverts mapped; an async deposit vault reverts with ErrAsyncDeposit.
+func (e *ERC7540) PreviewDeposit(ctx context.Context, opts *bind.CallOptions, req *erc4626.PreviewDepositRequest) (*big.Int, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("erc7540: previewDeposit: %w", err)
+	}
+
+	calldata, err := erc4626.EncodePreviewDeposit(req.Assets)
+	if err != nil {
+		return nil, fmt.Errorf("erc7540: previewDeposit: %w", err)
+	}
+
+	data, err := bind.Call(ctx, e.c, opts, req.Contract, calldata)
+	if err != nil {
+		return nil, fmt.Errorf("erc7540: previewDeposit: %w", MapRevertError(err))
+	}
+
+	out, err := erc4626.DecodePreviewDeposit(data)
+	if err != nil {
+		return nil, fmt.Errorf("erc7540: previewDeposit: %w", err)
+	}
+
+	return out, nil
+}
+
+// PreviewMint is erc4626 previewMint with ERC-7540 reverts mapped; an async deposit vault reverts with ErrAsyncDeposit.
+func (e *ERC7540) PreviewMint(ctx context.Context, opts *bind.CallOptions, req *erc4626.PreviewMintRequest) (*big.Int, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("erc7540: previewMint: %w", err)
+	}
+
+	calldata, err := erc4626.EncodePreviewMint(req.Shares)
+	if err != nil {
+		return nil, fmt.Errorf("erc7540: previewMint: %w", err)
+	}
+
+	data, err := bind.Call(ctx, e.c, opts, req.Contract, calldata)
+	if err != nil {
+		return nil, fmt.Errorf("erc7540: previewMint: %w", MapRevertError(err))
+	}
+
+	out, err := erc4626.DecodePreviewMint(data)
+	if err != nil {
+		return nil, fmt.Errorf("erc7540: previewMint: %w", err)
+	}
+
+	return out, nil
+}
+
+// PreviewWithdraw is erc4626 previewWithdraw with ERC-7540 reverts mapped; an async redeem vault reverts with ErrAsyncRedeem.
+func (e *ERC7540) PreviewWithdraw(ctx context.Context, opts *bind.CallOptions, req *erc4626.PreviewWithdrawRequest) (*big.Int, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("erc7540: previewWithdraw: %w", err)
+	}
+
+	calldata, err := erc4626.EncodePreviewWithdraw(req.Assets)
+	if err != nil {
+		return nil, fmt.Errorf("erc7540: previewWithdraw: %w", err)
+	}
+
+	data, err := bind.Call(ctx, e.c, opts, req.Contract, calldata)
+	if err != nil {
+		return nil, fmt.Errorf("erc7540: previewWithdraw: %w", MapRevertError(err))
+	}
+
+	out, err := erc4626.DecodePreviewWithdraw(data)
+	if err != nil {
+		return nil, fmt.Errorf("erc7540: previewWithdraw: %w", err)
+	}
+
+	return out, nil
+}
+
+// PreviewRedeem is erc4626 previewRedeem with ERC-7540 reverts mapped; an async redeem vault reverts with ErrAsyncRedeem.
+func (e *ERC7540) PreviewRedeem(ctx context.Context, opts *bind.CallOptions, req *erc4626.PreviewRedeemRequest) (*big.Int, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("erc7540: previewRedeem: %w", err)
+	}
+
+	calldata, err := erc4626.EncodePreviewRedeem(req.Shares)
+	if err != nil {
+		return nil, fmt.Errorf("erc7540: previewRedeem: %w", err)
+	}
+
+	data, err := bind.Call(ctx, e.c, opts, req.Contract, calldata)
+	if err != nil {
+		return nil, fmt.Errorf("erc7540: previewRedeem: %w", MapRevertError(err))
+	}
+
+	out, err := erc4626.DecodePreviewRedeem(data)
+	if err != nil {
+		return nil, fmt.Errorf("erc7540: previewRedeem: %w", err)
+	}
+
+	return out, nil
+}
+
+// CallDeposit runs deposit(assets, receiver) via eth_call as opts.From, mapping ERC-7540 reverts; on an async vault it claims opts.From's Claimable deposit.
+func (e *ERC7540) CallDeposit(ctx context.Context, opts *bind.CallOptions, req *erc4626.DepositRequest) (*big.Int, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("erc7540: callDeposit: %w", err)
+	}
+
+	calldata, err := erc4626.EncodeDeposit(req.Assets, req.Receiver)
+	if err != nil {
+		return nil, fmt.Errorf("erc7540: callDeposit: %w", err)
+	}
+
+	data, err := bind.Call(ctx, e.c, opts, req.Contract, calldata)
+	if err != nil {
+		return nil, fmt.Errorf("erc7540: callDeposit: %w", MapRevertError(err))
+	}
+
+	out, err := erc4626.DecodeDeposit(data)
+	if err != nil {
+		return nil, fmt.Errorf("erc7540: callDeposit: %w", err)
+	}
+
+	return out, nil
+}
+
+// CallMint runs mint(shares, receiver) via eth_call as opts.From, mapping ERC-7540 reverts; on an async vault it claims opts.From's Claimable deposit.
+func (e *ERC7540) CallMint(ctx context.Context, opts *bind.CallOptions, req *erc4626.MintRequest) (*big.Int, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("erc7540: callMint: %w", err)
+	}
+
+	calldata, err := erc4626.EncodeMint(req.Shares, req.Receiver)
+	if err != nil {
+		return nil, fmt.Errorf("erc7540: callMint: %w", err)
+	}
+
+	data, err := bind.Call(ctx, e.c, opts, req.Contract, calldata)
+	if err != nil {
+		return nil, fmt.Errorf("erc7540: callMint: %w", MapRevertError(err))
+	}
+
+	out, err := erc4626.DecodeMint(data)
+	if err != nil {
+		return nil, fmt.Errorf("erc7540: callMint: %w", err)
+	}
+
+	return out, nil
+}
+
+// CallWithdraw runs withdraw via eth_call as opts.From, mapping ERC-7540 reverts; on an async vault req.Owner is the controller and opts.From must be it or its operator.
+func (e *ERC7540) CallWithdraw(ctx context.Context, opts *bind.CallOptions, req *erc4626.WithdrawRequest) (*big.Int, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("erc7540: callWithdraw: %w", err)
+	}
+
+	calldata, err := erc4626.EncodeWithdraw(req.Assets, req.Receiver, req.Owner)
+	if err != nil {
+		return nil, fmt.Errorf("erc7540: callWithdraw: %w", err)
+	}
+
+	data, err := bind.Call(ctx, e.c, opts, req.Contract, calldata)
+	if err != nil {
+		return nil, fmt.Errorf("erc7540: callWithdraw: %w", MapRevertError(err))
+	}
+
+	out, err := erc4626.DecodeWithdraw(data)
+	if err != nil {
+		return nil, fmt.Errorf("erc7540: callWithdraw: %w", err)
+	}
+
+	return out, nil
+}
+
+// CallRedeem runs redeem via eth_call as opts.From, mapping ERC-7540 reverts; on an async vault req.Owner is the controller and opts.From must be it or its operator.
+func (e *ERC7540) CallRedeem(ctx context.Context, opts *bind.CallOptions, req *erc4626.RedeemRequest) (*big.Int, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("erc7540: callRedeem: %w", err)
+	}
+
+	calldata, err := erc4626.EncodeRedeem(req.Shares, req.Receiver, req.Owner)
+	if err != nil {
+		return nil, fmt.Errorf("erc7540: callRedeem: %w", err)
+	}
+
+	data, err := bind.Call(ctx, e.c, opts, req.Contract, calldata)
+	if err != nil {
+		return nil, fmt.Errorf("erc7540: callRedeem: %w", MapRevertError(err))
+	}
+
+	out, err := erc4626.DecodeRedeem(data)
+	if err != nil {
+		return nil, fmt.Errorf("erc7540: callRedeem: %w", err)
+	}
+
+	return out, nil
+}
+
+// Deposit sends deposit(assets, receiver) on req.Contract, mapping ERC-7540 reverts; on an async vault it claims the signer's Claimable deposit.
+func (e *ERC7540) Deposit(ctx context.Context, opts *bind.TransactOptions, req *erc4626.DepositRequest) (core.Transaction, *types.Hash, error) {
+	if err := req.Validate(); err != nil {
+		return nil, nil, fmt.Errorf("erc7540: deposit: %w", err)
+	}
+
+	calldata, err := erc4626.EncodeDeposit(req.Assets, req.Receiver)
+	if err != nil {
+		return nil, nil, fmt.Errorf("erc7540: deposit: %w", err)
+	}
+
+	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	if err != nil {
+		return signed, nil, fmt.Errorf("erc7540: deposit: %w", MapRevertError(err))
+	}
+
+	return signed, hash, nil
+}
+
+// Mint sends mint(shares, receiver) on req.Contract, mapping ERC-7540 reverts; on an async vault it claims the signer's Claimable deposit.
+func (e *ERC7540) Mint(ctx context.Context, opts *bind.TransactOptions, req *erc4626.MintRequest) (core.Transaction, *types.Hash, error) {
+	if err := req.Validate(); err != nil {
+		return nil, nil, fmt.Errorf("erc7540: mint: %w", err)
+	}
+
+	calldata, err := erc4626.EncodeMint(req.Shares, req.Receiver)
+	if err != nil {
+		return nil, nil, fmt.Errorf("erc7540: mint: %w", err)
+	}
+
+	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	if err != nil {
+		return signed, nil, fmt.Errorf("erc7540: mint: %w", MapRevertError(err))
+	}
+
+	return signed, hash, nil
+}
+
+// Withdraw sends withdraw(assets, receiver, owner) on req.Contract, mapping ERC-7540 reverts; on an async vault the signer must be the controller or its operator.
+func (e *ERC7540) Withdraw(ctx context.Context, opts *bind.TransactOptions, req *erc4626.WithdrawRequest) (core.Transaction, *types.Hash, error) {
+	if err := req.Validate(); err != nil {
+		return nil, nil, fmt.Errorf("erc7540: withdraw: %w", err)
+	}
+
+	calldata, err := erc4626.EncodeWithdraw(req.Assets, req.Receiver, req.Owner)
+	if err != nil {
+		return nil, nil, fmt.Errorf("erc7540: withdraw: %w", err)
+	}
+
+	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	if err != nil {
+		return signed, nil, fmt.Errorf("erc7540: withdraw: %w", MapRevertError(err))
+	}
+
+	return signed, hash, nil
+}
+
+// Redeem sends redeem(shares, receiver, owner) on req.Contract, mapping ERC-7540 reverts; on an async vault the signer must be the controller or its operator.
+func (e *ERC7540) Redeem(ctx context.Context, opts *bind.TransactOptions, req *erc4626.RedeemRequest) (core.Transaction, *types.Hash, error) {
+	if err := req.Validate(); err != nil {
+		return nil, nil, fmt.Errorf("erc7540: redeem: %w", err)
+	}
+
+	calldata, err := erc4626.EncodeRedeem(req.Shares, req.Receiver, req.Owner)
+	if err != nil {
+		return nil, nil, fmt.Errorf("erc7540: redeem: %w", err)
+	}
+
+	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	if err != nil {
+		return signed, nil, fmt.Errorf("erc7540: redeem: %w", MapRevertError(err))
 	}
 
 	return signed, hash, nil
