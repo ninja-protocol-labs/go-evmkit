@@ -378,6 +378,141 @@ func TestBatchGatewaySharedAcrossGoroutinesKeepsEveryAnswerInPlace(t *testing.T)
 	wg.Wait()
 }
 
+func TestBatchGatewayDefaultLimits(t *testing.T) {
+	gateway := NewBatchGateway(eip3668mocks.NewGateway(t))
+	require.Equal(t, int64(256), gateway.maxRequests)
+	require.Equal(t, 4, gateway.maxDepth)
+	require.Equal(t, 8, cap(gateway.slots))
+}
+
+func TestBatchGatewayCapsRequestsPerLookup(t *testing.T) {
+	sender := types.MustNewAddressFromHex("0x231b0Ee14048e9dCcD1d247744d114a4EB5E8E63")
+	five := make([]*BatchRequest, 5)
+	for i := range five {
+		five[i] = NewBatchRequest(sender, []string{"https://gateway.example"}, []byte{byte(i)})
+	}
+	atLimit, err := EncodeBatchQuery(five)
+	require.NoError(t, err)
+	overLimit, err := EncodeBatchQuery(append(five, NewBatchRequest(sender, []string{"https://gateway.example"}, []byte{0x05})))
+	require.NoError(t, err)
+	inner := eip3668mocks.NewGateway(t)
+	inner.EXPECT().Query(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, lookup *eip3668.OffchainLookup) ([]byte, error) {
+		return lookup.CallData, nil
+	}).Times(5)
+	gateway := NewBatchGateway(inner)
+	gateway.maxRequests = 5
+
+	_, err = gateway.Query(t.Context(), eip3668.NewOffchainLookup(sender, []string{LocalBatchGatewayURL}, overLimit, [4]byte{}, nil))
+	require.ErrorIs(t, err, ErrBatchLimitExceeded)
+	require.EqualError(t, err, "universalresolver: batch gateway limit exceeded: more than 5 requests in one lookup")
+
+	answer, err := gateway.Query(t.Context(), eip3668.NewOffchainLookup(sender, []string{LocalBatchGatewayURL}, atLimit, [4]byte{}, nil))
+	require.NoError(t, err)
+	failures, responses, err := DecodeBatchResponse(answer)
+	require.NoError(t, err)
+	require.Equal(t, []bool{false, false, false, false, false}, failures)
+	require.Equal(t, [][]byte{{0x00}, {0x01}, {0x02}, {0x03}, {0x04}}, responses)
+}
+
+func TestBatchGatewayNestedBatchesShareTheRequestBudget(t *testing.T) {
+	sender := types.MustNewAddressFromHex("0x231b0Ee14048e9dCcD1d247744d114a4EB5E8E63")
+	nested, err := EncodeBatchQuery([]*BatchRequest{
+		NewBatchRequest(sender, []string{"https://gateway.example"}, []byte{0x01}),
+		NewBatchRequest(sender, []string{"https://gateway.example"}, []byte{0x02}),
+		NewBatchRequest(sender, []string{"https://gateway.example"}, []byte{0x03}),
+	})
+	require.NoError(t, err)
+	query, err := EncodeBatchQuery([]*BatchRequest{
+		NewBatchRequest(sender, []string{LocalBatchGatewayURL}, nested),
+		NewBatchRequest(sender, []string{LocalBatchGatewayURL}, nested),
+	})
+	require.NoError(t, err)
+	inner := eip3668mocks.NewGateway(t)
+	inner.EXPECT().Query(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, lookup *eip3668.OffchainLookup) ([]byte, error) {
+		return lookup.CallData, nil
+	}).Times(3)
+	gateway := NewBatchGateway(inner)
+	gateway.maxRequests = 7
+
+	answer, err := gateway.Query(t.Context(), eip3668.NewOffchainLookup(sender, []string{LocalBatchGatewayURL}, query, [4]byte{}, nil))
+	require.NoError(t, err)
+	failures, responses, err := DecodeBatchResponse(answer)
+	require.NoError(t, err)
+	require.Len(t, failures, 2)
+	require.NotEqual(t, failures[0], failures[1])
+	for i := range failures {
+		if failures[i] {
+			reason, err := abi.DecodeRevert(responses[i])
+			require.NoError(t, err)
+			require.Equal(t, "universalresolver: batch gateway limit exceeded: more than 7 requests in one lookup", reason)
+			continue
+		}
+		nestedFailures, nestedResponses, err := DecodeBatchResponse(responses[i])
+		require.NoError(t, err)
+		require.Equal(t, []bool{false, false, false}, nestedFailures)
+		require.Equal(t, [][]byte{{0x01}, {0x02}, {0x03}}, nestedResponses)
+	}
+
+	gateway.maxRequests = 8
+	inner.EXPECT().Query(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, lookup *eip3668.OffchainLookup) ([]byte, error) {
+		return lookup.CallData, nil
+	}).Times(6)
+	answer, err = gateway.Query(t.Context(), eip3668.NewOffchainLookup(sender, []string{LocalBatchGatewayURL}, query, [4]byte{}, nil))
+	require.NoError(t, err)
+	failures, _, err = DecodeBatchResponse(answer)
+	require.NoError(t, err)
+	require.Equal(t, []bool{false, false}, failures)
+}
+
+func TestBatchGatewayCapsNestingDepth(t *testing.T) {
+	sender := types.MustNewAddressFromHex("0x231b0Ee14048e9dCcD1d247744d114a4EB5E8E63")
+	leaf, err := EncodeBatchQuery([]*BatchRequest{NewBatchRequest(sender, []string{"https://gateway.example"}, []byte{0x01})})
+	require.NoError(t, err)
+	depthTwo, err := EncodeBatchQuery([]*BatchRequest{NewBatchRequest(sender, []string{LocalBatchGatewayURL}, leaf)})
+	require.NoError(t, err)
+	depthThree, err := EncodeBatchQuery([]*BatchRequest{NewBatchRequest(sender, []string{LocalBatchGatewayURL}, depthTwo)})
+	require.NoError(t, err)
+	inner := eip3668mocks.NewGateway(t)
+	inner.EXPECT().Query(mock.Anything, mock.Anything).Return([]byte{0xaa}, nil).Once()
+	gateway := NewBatchGateway(inner)
+	gateway.maxDepth = 2
+
+	answer, err := gateway.Query(t.Context(), eip3668.NewOffchainLookup(sender, []string{LocalBatchGatewayURL}, depthTwo, [4]byte{}, nil))
+	require.NoError(t, err)
+	failures, responses, err := DecodeBatchResponse(answer)
+	require.NoError(t, err)
+	require.Equal(t, []bool{false}, failures)
+	innerFailures, innerResponses, err := DecodeBatchResponse(responses[0])
+	require.NoError(t, err)
+	require.Equal(t, []bool{false}, innerFailures)
+	require.Equal(t, [][]byte{{0xaa}}, innerResponses)
+
+	answer, err = gateway.Query(t.Context(), eip3668.NewOffchainLookup(sender, []string{LocalBatchGatewayURL}, depthThree, [4]byte{}, nil))
+	require.NoError(t, err)
+	failures, responses, err = DecodeBatchResponse(answer)
+	require.NoError(t, err)
+	require.Equal(t, []bool{false}, failures)
+	innerFailures, innerResponses, err = DecodeBatchResponse(responses[0])
+	require.NoError(t, err)
+	require.Equal(t, []bool{true}, innerFailures)
+	reason, err := abi.DecodeRevert(innerResponses[0])
+	require.NoError(t, err)
+	require.Equal(t, "universalresolver: batch gateway limit exceeded: batches nest deeper than 2", reason)
+}
+
+func TestBatchGatewayStartsNothingOnACanceledContext(t *testing.T) {
+	sender := types.MustNewAddressFromHex("0x231b0Ee14048e9dCcD1d247744d114a4EB5E8E63")
+	query, err := EncodeBatchQuery([]*BatchRequest{NewBatchRequest(sender, []string{"https://gateway.example"}, []byte{0x01})})
+	require.NoError(t, err)
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	answer, err := NewBatchGateway(eip3668mocks.NewGateway(t)).Query(ctx, eip3668.NewOffchainLookup(sender, []string{LocalBatchGatewayURL}, query, [4]byte{}, nil))
+	require.ErrorIs(t, err, context.Canceled)
+	require.EqualError(t, err, "universalresolver: query: context canceled")
+	require.Nil(t, answer)
+}
+
 func TestBatchGatewayStopsOnCancel(t *testing.T) {
 	sender := types.MustNewAddressFromHex("0x231b0Ee14048e9dCcD1d247744d114a4EB5E8E63")
 	requests := make([]*BatchRequest, 40)

@@ -4,8 +4,10 @@ import (
 	"context"
 	"errors"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"net/url"
 	"strings"
 	"sync/atomic"
@@ -208,4 +210,137 @@ func TestHTTPGatewayStopsOnCancel(t *testing.T) {
 	require.ErrorIs(t, err, context.Canceled)
 	require.Nil(t, got)
 	require.Equal(t, int32(1), hits.Load())
+}
+
+func TestPublicAddress(t *testing.T) {
+	tests := []struct {
+		addr string
+		want bool
+	}{
+		{"1.1.1.1", true},
+		{"8.8.8.8", true},
+		{"104.16.0.1", true},
+		{"2606:4700:4700::1111", true},
+		{"::ffff:1.1.1.1", true},
+		{"127.0.0.1", false},
+		{"127.255.255.254", false},
+		{"::1", false},
+		{"::ffff:127.0.0.1", false},
+		{"10.0.0.1", false},
+		{"172.16.0.1", false},
+		{"172.31.255.255", false},
+		{"192.168.1.1", false},
+		{"::ffff:10.0.0.1", false},
+		{"169.254.169.254", false},
+		{"fe80::1", false},
+		{"fc00::1", false},
+		{"fd00:ec2::254", false},
+		{"0.0.0.0", false},
+		{"0.1.2.3", false},
+		{"::", false},
+		{"224.0.0.1", false},
+		{"ff02::1", false},
+		{"255.255.255.255", false},
+		{"240.0.0.1", false},
+		{"100.64.0.1", false},
+		{"100.127.255.255", false},
+		{"192.0.0.8", false},
+		{"192.0.2.1", false},
+		{"198.18.0.1", false},
+		{"198.51.100.1", false},
+		{"203.0.113.1", false},
+		{"64:ff9b::a00:1", false},
+		{"64:ff9b:1::1", false},
+		{"100::1", false},
+		{"2001::1", false},
+		{"2001:db8::1", false},
+		{"2002:a00:1::", false},
+		{"fec0::1", false},
+		{"192.88.99.1", false},
+		{"3fff::1", false},
+		{"5f00::1", false},
+		{"4000::1", false},
+		{"2a00:1450:4001::1", true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.addr, func(t *testing.T) {
+			require.Equal(t, tc.want, PublicAddress(netip.MustParseAddr(tc.addr)))
+		})
+	}
+	require.False(t, PublicAddress(netip.Addr{}))
+	require.True(t, PublicAddress(netip.MustParseAddr("100.63.255.255")))
+	require.True(t, PublicAddress(netip.MustParseAddr("100.128.0.0")))
+	require.True(t, PublicAddress(netip.MustParseAddr("172.32.0.1")))
+}
+
+func TestRestrictedHTTPClientRefusesLoopbackByDefault(t *testing.T) {
+	sender := types.MustNewAddressFromHex("0xaabbCCDdeeaABBcCddeeaABbCCDdEeAabBccDDee")
+	var hits atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		_, _ = w.Write([]byte(`{"data":"0x01"}`))
+	}))
+	defer server.Close()
+
+	_, err := NewHTTPGateway(NewRestrictedHTTPClient(nil)).Query(t.Context(), NewOffchainLookup(sender, []string{server.URL + "/{sender}/{data}.json"}, []byte{0x01}, [4]byte{}, nil))
+	require.ErrorIs(t, err, ErrGatewayUnavailable)
+	require.ErrorIs(t, err, ErrAddressNotAllowed)
+	require.ErrorContains(t, err, "eip3668: gateway address not allowed: 127.0.0.1")
+	require.Zero(t, hits.Load())
+}
+
+func TestRestrictedHTTPClientAppliesTheCustomPolicy(t *testing.T) {
+	sender := types.MustNewAddressFromHex("0xaabbCCDdeeaABBcCddeeaABbCCDdEeAabBccDDee")
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"data":"0x01"}`))
+	}))
+	defer server.Close()
+	var asked []netip.Addr
+	client := NewRestrictedHTTPClient(func(addr netip.Addr) bool {
+		asked = append(asked, addr)
+		return addr == netip.MustParseAddr("127.0.0.1")
+	})
+
+	got, err := NewHTTPGateway(client).Query(t.Context(), NewOffchainLookup(sender, []string{server.URL + "/{sender}/{data}.json"}, []byte{0x01}, [4]byte{}, nil))
+	require.NoError(t, err)
+	require.Equal(t, []byte{0x01}, got)
+	require.Equal(t, []netip.Addr{netip.MustParseAddr("127.0.0.1")}, asked)
+}
+
+func TestRestrictedHTTPClientChecksRedirectTargets(t *testing.T) {
+	sender := types.MustNewAddressFromHex("0xaabbCCDdeeaABBcCddeeaABbCCDdEeAabBccDDee")
+	listener, err := net.Listen("tcp", "[::1]:0")
+	if err != nil {
+		t.Skipf("no IPv6 loopback: %v", err)
+	}
+	var internalHits atomic.Int32
+	internal := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		internalHits.Add(1)
+		_, _ = w.Write([]byte(`{"data":"0x02"}`))
+	}))
+	require.NoError(t, internal.Listener.Close())
+	internal.Listener = listener
+	internal.Start()
+	defer internal.Close()
+	var redirectHits atomic.Int32
+	redirector := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		redirectHits.Add(1)
+		http.Redirect(w, r, internal.URL+r.URL.Path, http.StatusFound)
+	}))
+	defer redirector.Close()
+	client := NewRestrictedHTTPClient(func(addr netip.Addr) bool {
+		return addr == netip.MustParseAddr("127.0.0.1")
+	})
+
+	_, err = NewHTTPGateway(client).Query(t.Context(), NewOffchainLookup(sender, []string{redirector.URL + "/{sender}/{data}.json"}, []byte{0x01}, [4]byte{}, nil))
+	require.ErrorIs(t, err, ErrGatewayUnavailable)
+	require.ErrorIs(t, err, ErrAddressNotAllowed)
+	require.ErrorContains(t, err, "eip3668: gateway address not allowed: ::1")
+	require.Equal(t, int32(1), redirectHits.Load())
+	require.Zero(t, internalHits.Load())
+
+	got, err := NewHTTPGateway(nil).Query(t.Context(), NewOffchainLookup(sender, []string{redirector.URL + "/{sender}/{data}.json"}, []byte{0x01}, [4]byte{}, nil))
+	require.NoError(t, err)
+	require.Equal(t, []byte{0x02}, got)
+	require.Equal(t, int32(1), internalHits.Load())
 }

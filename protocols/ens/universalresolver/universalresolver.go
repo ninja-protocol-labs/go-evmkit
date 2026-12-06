@@ -47,7 +47,7 @@ type options struct {
 	maxLookups int
 }
 
-// WithGateway sets the gateway each lookup goes through; the local batch gateway always wraps it.
+// WithGateway sets the gateway each lookup goes through (on servers eip3668.NewHTTPGateway(eip3668.NewRestrictedHTTPClient(nil))); the local batch gateway always wraps it.
 func WithGateway(gateway eip3668.Gateway) Option {
 	return func(o *options) {
 		o.gateway = gateway
