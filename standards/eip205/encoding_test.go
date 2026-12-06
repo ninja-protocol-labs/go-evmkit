@@ -1,6 +1,8 @@
 package eip205
 
 import (
+	"bytes"
+	"compress/zlib"
 	"strings"
 	"testing"
 
@@ -87,9 +89,21 @@ func TestABIToJSONBoundsInflation(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, out, maxABISize)
 
-	bomb, err := ABIFromJSON(ContentTypeZlibJSON, []byte("["+strings.Repeat(" ", maxABISize-1)+"]"))
+	tooLarge := []byte("[" + strings.Repeat(" ", maxABISize-1) + "]")
+	refused, err := ABIFromJSON(ContentTypeZlibJSON, tooLarge)
+	require.ErrorIs(t, err, ErrInvalidABI)
+	require.EqualError(t, err, "eip205: invalid ABI: zlib: JSON is 4194305 bytes, past 4194304")
+	require.Nil(t, refused)
+	plain, err := ABIFromJSON(ContentTypeJSON, tooLarge)
 	require.NoError(t, err)
-	out, err = ABIToJSON(ContentTypeZlibJSON, bomb)
+	require.Len(t, plain, maxABISize+1)
+
+	var bomb bytes.Buffer
+	deflater := zlib.NewWriter(&bomb)
+	_, err = deflater.Write(tooLarge)
+	require.NoError(t, err)
+	require.NoError(t, deflater.Close())
+	out, err = ABIToJSON(ContentTypeZlibJSON, bomb.Bytes())
 	require.ErrorIs(t, err, ErrInvalidABI)
 	require.ErrorContains(t, err, "inflates past 4194304 bytes")
 	require.Nil(t, out)

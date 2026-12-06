@@ -23,7 +23,7 @@ const (
 	ContentTypeURI      uint64 = 8
 )
 
-// maxABISize bounds inflated zlib JSON, far above the 9450-byte DAO ABI the spec calls the largest.
+// maxABISize bounds zlib JSON on both sides, far above the 9450-byte DAO ABI the spec calls the largest.
 const maxABISize = 1 << 22
 
 var (
@@ -93,6 +93,9 @@ func ABIFromJSON(contentType uint64, data []byte) ([]byte, error) {
 		return bytes.Clone(data), nil
 
 	case ContentTypeZlibJSON:
+		if len(data) > maxABISize {
+			return nil, fmt.Errorf("%w: zlib: JSON is %d bytes, past %d", ErrInvalidABI, len(data), maxABISize)
+		}
 		var out bytes.Buffer
 		deflater, err := zlib.NewWriterLevel(&out, zlib.BestCompression)
 		if err != nil {
