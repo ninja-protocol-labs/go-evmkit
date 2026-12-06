@@ -15,6 +15,15 @@ import (
 // IEnhancedAccessControlID is the IEnhancedAccessControl interface id.
 var IEnhancedAccessControlID = [4]byte{0x01, 0x32, 0xe4, 0x3d}
 
+// RoleBitmap sets bit 0 of each nybble: 0-31 are roles, 32-63 their admin roles; a nybble past 63 overflows uint256 and fails to encode.
+func RoleBitmap(nybbles ...uint) *big.Int {
+	bitmap := new(big.Int)
+	for _, nybble := range nybbles {
+		bitmap.SetBit(bitmap, int(4*nybble), 1)
+	}
+	return bitmap
+}
+
 var (
 	grantRolesFn       = abi.NewFunction("grantRoles", abi.NewTypes(abi.Uint256, abi.Uint256, abi.Address), abi.NewTypes(abi.Bool))
 	grantRootRolesFn   = abi.NewFunction("grantRootRoles", abi.NewTypes(abi.Uint256, abi.Address), abi.NewTypes(abi.Bool))

@@ -181,6 +181,18 @@ func TestAssigneeCountOf(t *testing.T) {
 	require.Zero(t, none.Of(0))
 }
 
+func TestRoleBitmap(t *testing.T) {
+	require.Zero(t, RoleBitmap().Sign())
+	require.Equal(t, "1", RoleBitmap(0).Text(16))
+	require.Equal(t, "1000000", RoleBitmap(6).Text(16))
+	require.Equal(t, "100000000000000000000000000000001000000", RoleBitmap(6, 38).Text(16))
+	require.Equal(t, "1000000000000000000000000000000000000000000000000000000000000000", RoleBitmap(63).Text(16))
+	require.Equal(t, "1111111111111111111111111111111111111111111111111111111111111111", RoleBitmap(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63).Text(16))
+	require.Equal(t, "1000000", RoleBitmap(6, 6).Text(16))
+	_, err := EncodeHasRootRoles(RoleBitmap(64), types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"))
+	require.ErrorContains(t, err, "enhancedaccesscontrol: encodeHasRootRoles: ")
+}
+
 func TestDecodeError(t *testing.T) {
 	tests := []struct {
 		name string
