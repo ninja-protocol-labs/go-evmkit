@@ -127,6 +127,8 @@ type ENSAddressBook struct {
 	Registry          string
 	ReverseRegistrar  string
 	UniversalResolver string
+	ETHRegistrar      string
+	PaymentToken      string
 }
 
 type UniswapAddressBook struct {
