@@ -7,6 +7,7 @@ import (
 	"math"
 	"slices"
 	"sync"
+	"sync/atomic"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
@@ -16,11 +17,21 @@ import (
 // LocalBatchGatewayURL is ENSIP-21's marker URL: a client that sees it answers the batch itself and ignores the other URLs.
 const LocalBatchGatewayURL = "x-batch-gateway:true"
 
-// maxConcurrentRequests caps the leaf lookups a BatchGateway runs at once, nested batches included, as ENSIP-21 asks.
-const maxConcurrentRequests = 8
+const (
+	// maxConcurrentRequests caps the leaf lookups a BatchGateway runs at once, nested batches included, as ENSIP-21 asks.
+	maxConcurrentRequests = 8
+	// maxBatchRequests caps the requests one lookup may expand to, nested batches included.
+	maxBatchRequests = 256
+	// maxBatchDepth caps how deep local batches may nest inside one lookup.
+	maxBatchDepth = 4
+)
 
-// ErrInvalidBatchQuery is returned when a lookup naming the local batch gateway does not carry query(Request[]) calldata.
-var ErrInvalidBatchQuery = errors.New("universalresolver: invalid batch gateway query")
+var (
+	// ErrInvalidBatchQuery is returned when a lookup naming the local batch gateway does not carry query(Request[]) calldata.
+	ErrInvalidBatchQuery = errors.New("universalresolver: invalid batch gateway query")
+	// ErrBatchLimitExceeded is returned when a lookup's batches hold more requests or nest deeper than a BatchGateway allows.
+	ErrBatchLimitExceeded = errors.New("universalresolver: batch gateway limit exceeded")
+)
 
 // BatchRequest is IBatchGateway.Request: one OffchainLookup's sender, urls and callData.
 type BatchRequest struct {
@@ -150,8 +161,10 @@ var _ eip3668.Gateway = (*BatchGateway)(nil)
 
 // BatchGateway is an ENSIP-21 local batch gateway: it answers lookups naming LocalBatchGatewayURL itself and passes the rest to its inner gateway.
 type BatchGateway struct {
-	inner eip3668.Gateway
-	slots chan struct{}
+	inner       eip3668.Gateway
+	slots       chan struct{}
+	maxRequests int64
+	maxDepth    int
 }
 
 // NewBatchGateway returns a BatchGateway fetching each request through inner (an eip3668.HTTPGateway on http.DefaultClient if nil).
@@ -160,12 +173,14 @@ func NewBatchGateway(inner eip3668.Gateway) *BatchGateway {
 		inner = eip3668.NewHTTPGateway(nil)
 	}
 	return &BatchGateway{
-		inner: inner,
-		slots: make(chan struct{}, maxConcurrentRequests),
+		inner:       inner,
+		slots:       make(chan struct{}, maxConcurrentRequests),
+		maxRequests: maxBatchRequests,
+		maxDepth:    maxBatchDepth,
 	}
 }
 
-// Query runs a local batch in parallel, reporting failed requests as HttpError(status, message) or Error(string) the way ENSIP-21 encodes them.
+// Query runs a local batch in parallel within the request and depth limits, reporting failed requests as HttpError(status, message) or Error(string) the way ENSIP-21 encodes them.
 func (g *BatchGateway) Query(ctx context.Context, lookup *eip3668.OffchainLookup) ([]byte, error) {
 	if lookup == nil || lookup.Sender == nil {
 		return nil, fmt.Errorf("universalresolver: query: lookup or sender is nil")
@@ -174,9 +189,25 @@ func (g *BatchGateway) Query(ctx context.Context, lookup *eip3668.OffchainLookup
 		return g.inner.Query(ctx, lookup)
 	}
 
-	requests, err := DecodeBatchQuery(lookup.CallData)
+	budget := new(atomic.Int64)
+	budget.Store(g.maxRequests)
+	return g.batch(ctx, lookup.CallData, 1, budget)
+}
+
+// batch answers one query(Request[]) at depth, drawing its requests from the lookup-wide budget before starting any.
+func (g *BatchGateway) batch(ctx context.Context, calldata []byte, depth int, budget *atomic.Int64) ([]byte, error) {
+	if depth > g.maxDepth {
+		return nil, fmt.Errorf("%w: batches nest deeper than %d", ErrBatchLimitExceeded, g.maxDepth)
+	}
+	requests, err := DecodeBatchQuery(calldata)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrInvalidBatchQuery, err)
+	}
+	if budget.Add(-int64(len(requests))) < 0 {
+		return nil, fmt.Errorf("%w: more than %d requests in one lookup", ErrBatchLimitExceeded, g.maxRequests)
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, fmt.Errorf("universalresolver: query: %w", err)
 	}
 
 	failures := make([]bool, len(requests))
@@ -184,16 +215,15 @@ func (g *BatchGateway) Query(ctx context.Context, lookup *eip3668.OffchainLookup
 	var wg sync.WaitGroup
 	for i, request := range requests {
 		wg.Go(func() {
-			nested := eip3668.NewOffchainLookup(request.Sender, request.URLs, request.Data, [4]byte{}, nil)
 			var answer []byte
 			var err error
 			if slices.Contains(request.URLs, LocalBatchGatewayURL) {
-				answer, err = g.Query(ctx, nested)
+				answer, err = g.batch(ctx, request.Data, depth+1, budget)
 			} else {
 				select {
 				case g.slots <- struct{}{}:
 					if err = ctx.Err(); err == nil {
-						answer, err = g.inner.Query(ctx, nested)
+						answer, err = g.inner.Query(ctx, eip3668.NewOffchainLookup(request.Sender, request.URLs, request.Data, [4]byte{}, nil))
 					}
 					<-g.slots
 				case <-ctx.Done():

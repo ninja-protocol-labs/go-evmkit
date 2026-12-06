@@ -30,7 +30,7 @@ var _ IEIP3668 = (*EIP3668)(nil)
 // Option configures an EIP3668.
 type Option func(*EIP3668)
 
-// WithGateway answers lookups with gateway instead of NewHTTPGateway(nil).
+// WithGateway answers lookups with gateway instead of NewHTTPGateway(nil); servers resolving untrusted names should pass NewHTTPGateway(NewRestrictedHTTPClient(nil)).
 func WithGateway(gateway Gateway) Option {
 	return func(e *EIP3668) {
 		e.gateway = gateway
