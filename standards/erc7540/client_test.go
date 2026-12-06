@@ -3,6 +3,7 @@ package erc7540
 import (
 	"context"
 	"encoding/json/jsontext"
+	"errors"
 	"fmt"
 	"math/big"
 	"testing"
@@ -50,6 +51,22 @@ func TestReadsSendCallAndDecode(t *testing.T) {
 	depositWithController, err := EncodeDepositWithController(big.NewInt(5), operator, controller)
 	require.NoError(t, err)
 	mintWithController, err := EncodeMintWithController(big.NewInt(5), operator, controller)
+	require.NoError(t, err)
+	previewDeposit, err := erc4626.EncodePreviewDeposit(big.NewInt(5))
+	require.NoError(t, err)
+	previewMint, err := erc4626.EncodePreviewMint(big.NewInt(5))
+	require.NoError(t, err)
+	previewWithdraw, err := erc4626.EncodePreviewWithdraw(big.NewInt(5))
+	require.NoError(t, err)
+	previewRedeem, err := erc4626.EncodePreviewRedeem(big.NewInt(5))
+	require.NoError(t, err)
+	deposit, err := erc4626.EncodeDeposit(big.NewInt(5), operator)
+	require.NoError(t, err)
+	mint, err := erc4626.EncodeMint(big.NewInt(5), operator)
+	require.NoError(t, err)
+	withdraw, err := erc4626.EncodeWithdraw(big.NewInt(5), operator, controller)
+	require.NoError(t, err)
+	redeem, err := erc4626.EncodeRedeem(big.NewInt(5), operator, controller)
 	require.NoError(t, err)
 
 	for _, tc := range []struct {
@@ -129,6 +146,62 @@ func TestReadsSendCallAndDecode(t *testing.T) {
 			}
 			return out.String(), nil
 		}, "42"},
+		{"previewDeposit", previewDeposit, word, func(e *ERC7540) (string, error) {
+			out, err := e.PreviewDeposit(t.Context(), opts, erc4626.NewPreviewDepositRequest(vault, big.NewInt(5)))
+			if err != nil {
+				return "", err
+			}
+			return out.String(), nil
+		}, "42"},
+		{"previewMint", previewMint, word, func(e *ERC7540) (string, error) {
+			out, err := e.PreviewMint(t.Context(), opts, erc4626.NewPreviewMintRequest(vault, big.NewInt(5)))
+			if err != nil {
+				return "", err
+			}
+			return out.String(), nil
+		}, "42"},
+		{"previewWithdraw", previewWithdraw, word, func(e *ERC7540) (string, error) {
+			out, err := e.PreviewWithdraw(t.Context(), opts, erc4626.NewPreviewWithdrawRequest(vault, big.NewInt(5)))
+			if err != nil {
+				return "", err
+			}
+			return out.String(), nil
+		}, "42"},
+		{"previewRedeem", previewRedeem, word, func(e *ERC7540) (string, error) {
+			out, err := e.PreviewRedeem(t.Context(), opts, erc4626.NewPreviewRedeemRequest(vault, big.NewInt(5)))
+			if err != nil {
+				return "", err
+			}
+			return out.String(), nil
+		}, "42"},
+		{"callDeposit", deposit, word, func(e *ERC7540) (string, error) {
+			out, err := e.CallDeposit(t.Context(), opts, erc4626.NewDepositRequest(vault, big.NewInt(5), operator))
+			if err != nil {
+				return "", err
+			}
+			return out.String(), nil
+		}, "42"},
+		{"callMint", mint, word, func(e *ERC7540) (string, error) {
+			out, err := e.CallMint(t.Context(), opts, erc4626.NewMintRequest(vault, big.NewInt(5), operator))
+			if err != nil {
+				return "", err
+			}
+			return out.String(), nil
+		}, "42"},
+		{"callWithdraw", withdraw, word, func(e *ERC7540) (string, error) {
+			out, err := e.CallWithdraw(t.Context(), opts, erc4626.NewWithdrawRequest(vault, big.NewInt(5), operator, controller))
+			if err != nil {
+				return "", err
+			}
+			return out.String(), nil
+		}, "42"},
+		{"callRedeem", redeem, word, func(e *ERC7540) (string, error) {
+			out, err := e.CallRedeem(t.Context(), opts, erc4626.NewRedeemRequest(vault, big.NewInt(5), operator, controller))
+			if err != nil {
+				return "", err
+			}
+			return out.String(), nil
+		}, "42"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			c := mocks.NewClient(t)
@@ -169,6 +242,14 @@ func TestWritesSignAndSend(t *testing.T) {
 	require.NoError(t, err)
 	mintWithController, err := EncodeMintWithController(amount, operator, sender)
 	require.NoError(t, err)
+	deposit, err := erc4626.EncodeDeposit(amount, operator)
+	require.NoError(t, err)
+	mint, err := erc4626.EncodeMint(amount, operator)
+	require.NoError(t, err)
+	withdraw, err := erc4626.EncodeWithdraw(amount, operator, sender)
+	require.NoError(t, err)
+	redeem, err := erc4626.EncodeRedeem(amount, operator, sender)
+	require.NoError(t, err)
 
 	for _, tc := range []struct {
 		name     string
@@ -189,6 +270,18 @@ func TestWritesSignAndSend(t *testing.T) {
 		}},
 		{"mintWithController", mintWithController, func(e *ERC7540, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
 			return e.MintWithController(t.Context(), opts, NewMintWithControllerRequest(vault, amount, operator, sender))
+		}},
+		{"deposit", deposit, func(e *ERC7540, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			return e.Deposit(t.Context(), opts, erc4626.NewDepositRequest(vault, amount, operator))
+		}},
+		{"mint", mint, func(e *ERC7540, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			return e.Mint(t.Context(), opts, erc4626.NewMintRequest(vault, amount, operator))
+		}},
+		{"withdraw", withdraw, func(e *ERC7540, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			return e.Withdraw(t.Context(), opts, erc4626.NewWithdrawRequest(vault, amount, operator, sender))
+		}},
+		{"redeem", redeem, func(e *ERC7540, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			return e.Redeem(t.Context(), opts, erc4626.NewRedeemRequest(vault, amount, operator, sender))
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -244,11 +337,100 @@ func TestCallsMapReverts(t *testing.T) {
 	require.ErrorIs(t, err, ErrInvalidSelfOperator)
 	require.False(t, ok)
 
+}
+
+func TestERC4626MethodsMapERC7540Reverts(t *testing.T) {
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
+	require.NoError(t, err)
+	vault := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	controller := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+	addr := "0000000000000000000000002222222222222222222222222222222222222222"
+	asyncDeposit := &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + errAsyncDeposit.Selector().String() + `"`)}
+	asyncRedeem := &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + errAsyncRedeem.Selector().String() + `"`)}
+	invalidOperator := &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0xffed6ea3` + addr + addr + `"`)}
+	exceededMaxDeposit := &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x79012fb2` + addr + "0000000000000000000000000000000000000000000000000000000000000002" + "0000000000000000000000000000000000000000000000000000000000000001" + `"`)}
+
+	for _, tc := range []struct {
+		name   string
+		revert *rpc.ResponseError
+		call   func(e *ERC7540) (*big.Int, error)
+		want   error
+	}{
+		{"previewDeposit", asyncDeposit, func(e *ERC7540) (*big.Int, error) {
+			return e.PreviewDeposit(t.Context(), nil, erc4626.NewPreviewDepositRequest(vault, big.NewInt(1)))
+		}, ErrAsyncDeposit},
+		{"previewMint", asyncDeposit, func(e *ERC7540) (*big.Int, error) {
+			return e.PreviewMint(t.Context(), nil, erc4626.NewPreviewMintRequest(vault, big.NewInt(1)))
+		}, ErrAsyncDeposit},
+		{"previewWithdraw", asyncRedeem, func(e *ERC7540) (*big.Int, error) {
+			return e.PreviewWithdraw(t.Context(), nil, erc4626.NewPreviewWithdrawRequest(vault, big.NewInt(1)))
+		}, ErrAsyncRedeem},
+		{"previewRedeem", asyncRedeem, func(e *ERC7540) (*big.Int, error) {
+			return e.PreviewRedeem(t.Context(), nil, erc4626.NewPreviewRedeemRequest(vault, big.NewInt(1)))
+		}, ErrAsyncRedeem},
+		{"callWithdraw", invalidOperator, func(e *ERC7540) (*big.Int, error) {
+			return e.CallWithdraw(t.Context(), nil, erc4626.NewWithdrawRequest(vault, big.NewInt(1), controller, controller))
+		}, ErrInvalidOperator},
+		{"callRedeem", invalidOperator, func(e *ERC7540) (*big.Int, error) {
+			return e.CallRedeem(t.Context(), nil, erc4626.NewRedeemRequest(vault, big.NewInt(1), controller, controller))
+		}, ErrInvalidOperator},
+		{"callDeposit", exceededMaxDeposit, func(e *ERC7540) (*big.Int, error) {
+			return e.CallDeposit(t.Context(), nil, erc4626.NewDepositRequest(vault, big.NewInt(2), controller))
+		}, erc4626.ErrExceededMaxDeposit},
+		{"callMint", asyncDeposit, func(e *ERC7540) (*big.Int, error) {
+			return e.CallMint(t.Context(), nil, erc4626.NewMintRequest(vault, big.NewInt(1), controller))
+		}, ErrAsyncDeposit},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := mocks.NewClient(t)
+			c.EXPECT().Call(mock.Anything, mock.Anything).Return(tc.revert).Once()
+			out, err := tc.call(New(c))
+			require.ErrorIs(t, err, tc.want)
+			require.NotErrorIs(t, err, erc4626.ErrUnknown)
+			require.Nil(t, out)
+		})
+	}
+
+	c := mocks.NewClient(t)
+	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32603, Message: "request timed out"}).Once()
+	out, err := New(c).PreviewDeposit(t.Context(), nil, erc4626.NewPreviewDepositRequest(vault, big.NewInt(1)))
+	require.Error(t, err)
+	require.NotErrorIs(t, err, ErrAsyncDeposit)
+	require.NotErrorIs(t, err, erc4626.ErrUnknown)
+	rpcErr, isRPC := errors.AsType[*rpc.ResponseError](err)
+	require.True(t, isRPC)
+	require.Equal(t, -32603, rpcErr.Code)
+	require.Nil(t, out)
+
+	builder := tx.NewDynamicFeeBuilder()
+	builder.ChainID(big.NewInt(1))
+	builder.Nonce(7)
+	builder.Limit(200_000)
+	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
 	c = mocks.NewClient(t)
-	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0xa2ccf7db"`)}).Once()
-	preview, err := New(c).PreviewDeposit(t.Context(), nil, erc4626.NewPreviewDepositRequest(vault, big.NewInt(1)))
-	require.ErrorIs(t, err, erc4626.ErrUnknown, "the promoted erc4626 PreviewDeposit maps through erc4626, which does not know ERC-7540 errors")
-	require.Nil(t, preview)
+	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		if e.Method == rpc.MethodETHGetTransactionByHash {
+			return nil
+		}
+		return invalidOperator
+	}).Twice()
+	signed, hash, err := New(c).Withdraw(t.Context(), bind.NewTransactOptions(key, builder), erc4626.NewWithdrawRequest(vault, big.NewInt(1), controller, controller))
+	require.ErrorIs(t, err, ErrInvalidOperator)
+	require.NotErrorIs(t, err, erc4626.ErrUnknown)
+	require.NotNil(t, signed)
+	require.Nil(t, hash)
+
+	c = mocks.NewClient(t)
+	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		if e.Method == rpc.MethodETHGetTransactionByHash {
+			return nil
+		}
+		return invalidOperator
+	}).Twice()
+	signed, hash, err = New(c).Redeem(t.Context(), bind.NewTransactOptions(key, builder), erc4626.NewRedeemRequest(vault, big.NewInt(1), controller, controller))
+	require.ErrorIs(t, err, ErrInvalidOperator)
+	require.NotNil(t, signed)
+	require.Nil(t, hash)
 }
 
 func TestReadsAndWritesRejectInvalidRequest(t *testing.T) {
