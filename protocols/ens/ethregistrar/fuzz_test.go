@@ -14,7 +14,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
-// make fuzz FUZZTIME=20s
+// go test -run '^$' -fuzz '^FuzzComputeCommitmentMatchesMakeCommitmentCalldata$' -fuzztime=10s ./protocols/ens/ethregistrar
 func FuzzComputeCommitmentMatchesMakeCommitmentCalldata(f *testing.F) {
 	f.Add("evmkit", []byte{0x11}, []byte{0x65, 0x46}, []byte{0x22}, []byte{0x33}, uint64(31536000), []byte{0x9b})
 	f.Add("🦊", []byte{}, []byte{}, []byte{}, []byte{}, uint64(0), []byte{})
@@ -50,6 +50,7 @@ func FuzzComputeCommitmentMatchesMakeCommitmentCalldata(f *testing.F) {
 	})
 }
 
+// go test -run '^$' -fuzz '^FuzzRegisterCalldataRoundTrips$' -fuzztime=10s ./protocols/ens/ethregistrar
 func FuzzRegisterCalldataRoundTrips(f *testing.F) {
 	f.Add("evmkit", []byte{0x01}, uint64(31536000), []byte{0x02})
 	f.Add("x", []byte{}, uint64(0), []byte{})
@@ -84,6 +85,7 @@ func FuzzRegisterCalldataRoundTrips(f *testing.F) {
 	})
 }
 
+// go test -run '^$' -fuzz '^FuzzRenewBatchCalldataRoundTrips$' -fuzztime=10s ./protocols/ens/ethregistrar
 func FuzzRenewBatchCalldataRoundTrips(f *testing.F) {
 	f.Add("evmkit", "nick", uint64(31536000), uint64(1), uint8(2))
 	f.Add("", "", uint64(0), uint64(0), uint8(0))
@@ -126,6 +128,7 @@ func FuzzRenewBatchCalldataRoundTrips(f *testing.F) {
 	})
 }
 
+// go test -run '^$' -fuzz '^FuzzDecodeErrorNeverPanics$' -fuzztime=10s ./protocols/ens/ethregistrar
 func FuzzDecodeErrorNeverPanics(f *testing.F) {
 	f.Add([]byte{0x6b, 0xe6, 0x14, 0xe3})
 	f.Add([]byte{0x0c, 0xb9, 0xdf, 0x3f, 0x00})
@@ -154,6 +157,7 @@ func FuzzDecodeErrorNeverPanics(f *testing.F) {
 	})
 }
 
+// go test -run '^$' -fuzz '^FuzzDecodeReturnsNeverPanic$' -fuzztime=10s ./protocols/ens/ethregistrar
 func FuzzDecodeReturnsNeverPanic(f *testing.F) {
 	f.Add([]byte{})
 	f.Add(make([]byte, 32))
@@ -177,6 +181,7 @@ func FuzzDecodeReturnsNeverPanic(f *testing.F) {
 	})
 }
 
+// go test -run '^$' -fuzz '^FuzzExtractorsNeverPanic$' -fuzztime=10s ./protocols/ens/ethregistrar
 func FuzzExtractorsNeverPanic(f *testing.F) {
 	f.Add(uint8(0), uint8(3), []byte{0x01}, []byte{})
 	f.Add(uint8(1), uint8(3), make([]byte, 320), []byte{0x02})

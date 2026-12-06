@@ -12,7 +12,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/protocols/ens/unlockedmigrationcontroller"
 )
 
-// make fuzz FUZZTIME=20s
+// go test -run '^$' -fuzz '^FuzzEncodeMigrateRoundTrips$' -fuzztime=10s ./protocols/ens/migrationhelper
 func FuzzEncodeMigrateRoundTrips(f *testing.F) {
 	f.Add([]byte{0x11}, "abc", "test", "parent.eth")
 	f.Add([]byte{}, "a", "b", "eth")
@@ -46,7 +46,7 @@ func FuzzEncodeMigrateRoundTrips(f *testing.F) {
 	})
 }
 
-// make fuzz FUZZTIME=20s
+// go test -run '^$' -fuzz '^FuzzDecodeErrorNeverPanics$' -fuzztime=10s ./protocols/ens/migrationhelper
 func FuzzDecodeErrorNeverPanics(f *testing.F) {
 	f.Add([]byte{0xd0, 0x43, 0x74, 0xc0})
 	f.Add([]byte{0x83, 0xd4, 0x35, 0xf1, 0x00})

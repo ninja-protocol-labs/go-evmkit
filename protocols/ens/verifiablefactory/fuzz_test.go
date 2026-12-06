@@ -13,7 +13,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
-// make fuzz FUZZTIME=20s
+// go test -run '^$' -fuzz '^FuzzEncodeDeployProxyRoundTrips$' -fuzztime=10s ./protocols/ens/verifiablefactory
 func FuzzEncodeDeployProxyRoundTrips(f *testing.F) {
 	f.Add([]byte{0x11}, []byte{0x03, 0x09}, []byte{})
 	f.Add([]byte{}, []byte{}, []byte{0xde, 0xad, 0xbe, 0xef})
@@ -42,7 +42,7 @@ func FuzzEncodeDeployProxyRoundTrips(f *testing.F) {
 	})
 }
 
-// make fuzz FUZZTIME=20s
+// go test -run '^$' -fuzz '^FuzzComputeProxyAddressIsCreate2$' -fuzztime=10s ./protocols/ens/verifiablefactory
 func FuzzComputeProxyAddressIsCreate2(f *testing.F) {
 	f.Add([]byte{0x01}, []byte{0x02}, []byte{0x03}, []byte{0x03, 0x09})
 	f.Add([]byte{}, []byte{}, []byte{}, []byte{})
@@ -75,7 +75,7 @@ func FuzzComputeProxyAddressIsCreate2(f *testing.F) {
 	})
 }
 
-// make fuzz FUZZTIME=20s
+// go test -run '^$' -fuzz '^FuzzDecodeErrorNeverPanics$' -fuzztime=10s ./protocols/ens/verifiablefactory
 func FuzzDecodeErrorNeverPanics(f *testing.F) {
 	f.Add([]byte{0x4c, 0x87, 0xe2, 0xb6})
 	f.Add([]byte{0xca, 0x33, 0x16, 0x87, 0x00})
@@ -95,7 +95,7 @@ func FuzzDecodeErrorNeverPanics(f *testing.F) {
 	})
 }
 
-// make fuzz FUZZTIME=20s
+// go test -run '^$' -fuzz '^FuzzExtractProxyDeployedNeverPanics$' -fuzztime=10s ./protocols/ens/verifiablefactory
 func FuzzExtractProxyDeployedNeverPanics(f *testing.F) {
 	f.Add([]byte{0x01}, []byte{0x02}, []byte{0x6c, 0x89})
 	f.Add([]byte{}, []byte{}, make([]byte, 64))

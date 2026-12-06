@@ -12,7 +12,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc173"
 )
 
-// make fuzz FUZZTIME=20s
+// go test -run '^$' -fuzz '^FuzzCalldataRoundTrips$' -fuzztime=10s ./protocols/ens/ethrenewerv1
 func FuzzCalldataRoundTrips(f *testing.F) {
 	f.Add([]byte{0x11}, "test", "alice")
 	f.Add([]byte{}, "", "")
@@ -35,6 +35,7 @@ func FuzzCalldataRoundTrips(f *testing.F) {
 	})
 }
 
+// go test -run '^$' -fuzz '^FuzzDecodeErrorNeverPanics$' -fuzztime=10s ./protocols/ens/ethrenewerv1
 func FuzzDecodeErrorNeverPanics(f *testing.F) {
 	f.Add([]byte{0x11, 0x8c, 0xda, 0xa7})
 	f.Add([]byte{0x1e, 0x4f, 0xbd, 0xf7})

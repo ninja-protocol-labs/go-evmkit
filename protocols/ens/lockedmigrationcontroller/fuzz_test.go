@@ -12,7 +12,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/protocols/ens/unlockedmigrationcontroller"
 )
 
-// make fuzz FUZZTIME=20s
+// go test -run '^$' -fuzz '^FuzzDecodeErrorNeverPanics$' -fuzztime=10s ./protocols/ens/lockedmigrationcontroller
 func FuzzDecodeErrorNeverPanics(f *testing.F) {
 	f.Add([]byte{0x1b, 0xfe, 0x8f, 0x0a})
 	f.Add([]byte{0xa4, 0xf0, 0x77, 0x13, 0x00})
@@ -36,7 +36,7 @@ func FuzzDecodeErrorNeverPanics(f *testing.F) {
 	})
 }
 
-// make fuzz FUZZTIME=20s
+// go test -run '^$' -fuzz '^FuzzWrappedErrorRoundTrips$' -fuzztime=10s ./protocols/ens/lockedmigrationcontroller
 func FuzzWrappedErrorRoundTrips(f *testing.F) {
 	f.Add([]byte{0x1b, 0xfe, 0x8f, 0x0a}, []byte{0x01})
 	f.Add([]byte{0xa4, 0xf0, 0x77, 0x13}, make([]byte, 32))

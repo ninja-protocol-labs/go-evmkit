@@ -78,6 +78,8 @@ var configs = map[NetworkType]map[Network]Config{
 						LockedMigrationController:      "", // Not supported
 						MigrationHelper:                "", // Not supported
 						VerifiableFactory:              "", // Not supported
+						UserRegistry:                   "", // Not supported
+						UserRegistryFactory:            "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -151,6 +153,8 @@ var configs = map[NetworkType]map[Network]Config{
 						LockedMigrationController:      "", // Not supported
 						MigrationHelper:                "", // Not supported
 						VerifiableFactory:              "", // Not supported
+						UserRegistry:                   "", // Not supported
+						UserRegistryFactory:            "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -224,6 +228,8 @@ var configs = map[NetworkType]map[Network]Config{
 						LockedMigrationController:      "", // Not supported
 						MigrationHelper:                "", // Not supported
 						VerifiableFactory:              "", // Not supported
+						UserRegistry:                   "", // Not supported
+						UserRegistryFactory:            "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -297,6 +303,8 @@ var configs = map[NetworkType]map[Network]Config{
 						LockedMigrationController:      "", // Not supported
 						MigrationHelper:                "", // Not supported
 						VerifiableFactory:              "", // Not supported
+						UserRegistry:                   "", // Not supported
+						UserRegistryFactory:            "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -370,6 +378,8 @@ var configs = map[NetworkType]map[Network]Config{
 						LockedMigrationController:      "", // Not supported
 						MigrationHelper:                "", // Not supported
 						VerifiableFactory:              "", // Not supported
+						UserRegistry:                   "", // Not supported
+						UserRegistryFactory:            "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -443,6 +453,8 @@ var configs = map[NetworkType]map[Network]Config{
 						LockedMigrationController:      "", // Not supported
 						MigrationHelper:                "", // Not supported
 						VerifiableFactory:              "", // Not supported
+						UserRegistry:                   "", // Not supported
+						UserRegistryFactory:            "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -516,6 +528,8 @@ var configs = map[NetworkType]map[Network]Config{
 						LockedMigrationController:      "0x3ceA18620883a69ED349B23328A3B6302598e51A",
 						MigrationHelper:                "0x6c8452AFc6043b5aF32eb345A8135108906F07ee",
 						VerifiableFactory:              "0x77510ba162dfeA3d8989E3f0928a691B345730D2",
+						UserRegistry:                   "0x3269b830b61b3186Dc6d2f57Cab118E2FBC3E2df",
+						UserRegistryFactory:            "0x6B9BCAAd92b05ED24D3e01950048B73E8633053F",
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -589,6 +603,8 @@ var configs = map[NetworkType]map[Network]Config{
 						LockedMigrationController:      "", // Not supported
 						MigrationHelper:                "", // Not supported
 						VerifiableFactory:              "", // Not supported
+						UserRegistry:                   "", // Not supported
+						UserRegistryFactory:            "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -662,6 +678,8 @@ var configs = map[NetworkType]map[Network]Config{
 						LockedMigrationController:      "", // Not supported
 						MigrationHelper:                "", // Not supported
 						VerifiableFactory:              "", // Not supported
+						UserRegistry:                   "", // Not supported
+						UserRegistryFactory:            "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -735,6 +753,8 @@ var configs = map[NetworkType]map[Network]Config{
 						LockedMigrationController:      "", // Not supported
 						MigrationHelper:                "", // Not supported
 						VerifiableFactory:              "", // Not supported
+						UserRegistry:                   "", // Not supported
+						UserRegistryFactory:            "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -808,6 +828,8 @@ var configs = map[NetworkType]map[Network]Config{
 						LockedMigrationController:      "", // Not supported
 						MigrationHelper:                "", // Not supported
 						VerifiableFactory:              "", // Not supported
+						UserRegistry:                   "", // Not supported
+						UserRegistryFactory:            "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -881,6 +903,8 @@ var configs = map[NetworkType]map[Network]Config{
 						LockedMigrationController:      "", // Not supported
 						MigrationHelper:                "", // Not supported
 						VerifiableFactory:              "", // Not supported
+						UserRegistry:                   "", // Not supported
+						UserRegistryFactory:            "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -954,6 +978,8 @@ var configs = map[NetworkType]map[Network]Config{
 						LockedMigrationController:      "", // Not supported
 						MigrationHelper:                "", // Not supported
 						VerifiableFactory:              "", // Not supported
+						UserRegistry:                   "", // Not supported
+						UserRegistryFactory:            "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -1029,6 +1055,8 @@ var configs = map[NetworkType]map[Network]Config{
 						LockedMigrationController:      "", // Not supported
 						MigrationHelper:                "", // Not supported
 						VerifiableFactory:              "", // Not supported
+						UserRegistry:                   "", // Not supported
+						UserRegistryFactory:            "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -1102,6 +1130,8 @@ var configs = map[NetworkType]map[Network]Config{
 						LockedMigrationController:      "", // Not supported
 						MigrationHelper:                "", // Not supported
 						VerifiableFactory:              "", // Not supported
+						UserRegistry:                   "", // Not supported
+						UserRegistryFactory:            "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -1175,6 +1205,8 @@ var configs = map[NetworkType]map[Network]Config{
 						LockedMigrationController:      "", // Not supported
 						MigrationHelper:                "", // Not supported
 						VerifiableFactory:              "", // Not supported
+						UserRegistry:                   "", // Not supported
+						UserRegistryFactory:            "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -1248,6 +1280,8 @@ var configs = map[NetworkType]map[Network]Config{
 						LockedMigrationController:      "", // Not supported
 						MigrationHelper:                "", // Not supported
 						VerifiableFactory:              "", // Not supported
+						UserRegistry:                   "", // Not supported
+						UserRegistryFactory:            "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -1321,6 +1355,8 @@ var configs = map[NetworkType]map[Network]Config{
 						LockedMigrationController:      "", // Not supported
 						MigrationHelper:                "", // Not supported
 						VerifiableFactory:              "", // Not supported
+						UserRegistry:                   "", // Not supported
+						UserRegistryFactory:            "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -1394,6 +1430,8 @@ var configs = map[NetworkType]map[Network]Config{
 						LockedMigrationController:      "", // Not supported
 						MigrationHelper:                "", // Not supported
 						VerifiableFactory:              "", // Not supported
+						UserRegistry:                   "", // Not supported
+						UserRegistryFactory:            "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -1467,6 +1505,8 @@ var configs = map[NetworkType]map[Network]Config{
 						LockedMigrationController:      "0x6029a063d69b09D23c52a754a90E4FE43aDac3A8",
 						MigrationHelper:                "0xA8F86EE5cdD28703bd876F3a8c10B1DE70f36899",
 						VerifiableFactory:              "0xDa70306C98E97eCe36F997a21368e53298572991",
+						UserRegistry:                   "0x0822d199699f0a9D378617817a1439663234a126",
+						UserRegistryFactory:            "0xDa70306C98E97eCe36F997a21368e53298572991",
 						PaymentToken:                   "0x240b0316Df57887DBBE58b586508b19e633a14aa",
 					},
 				},
@@ -1540,6 +1580,8 @@ var configs = map[NetworkType]map[Network]Config{
 						LockedMigrationController:      "", // Not supported
 						MigrationHelper:                "", // Not supported
 						VerifiableFactory:              "", // Not supported
+						UserRegistry:                   "", // Not supported
+						UserRegistryFactory:            "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -1613,6 +1655,8 @@ var configs = map[NetworkType]map[Network]Config{
 						LockedMigrationController:      "", // Not supported
 						MigrationHelper:                "", // Not supported
 						VerifiableFactory:              "", // Not supported
+						UserRegistry:                   "", // Not supported
+						UserRegistryFactory:            "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -1686,6 +1730,8 @@ var configs = map[NetworkType]map[Network]Config{
 						LockedMigrationController:      "", // Not supported
 						MigrationHelper:                "", // Not supported
 						VerifiableFactory:              "", // Not supported
+						UserRegistry:                   "", // Not supported
+						UserRegistryFactory:            "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -1759,6 +1805,8 @@ var configs = map[NetworkType]map[Network]Config{
 						LockedMigrationController:      "", // Not supported
 						MigrationHelper:                "", // Not supported
 						VerifiableFactory:              "", // Not supported
+						UserRegistry:                   "", // Not supported
+						UserRegistryFactory:            "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -1832,6 +1880,8 @@ var configs = map[NetworkType]map[Network]Config{
 						LockedMigrationController:      "", // Not supported
 						MigrationHelper:                "", // Not supported
 						VerifiableFactory:              "", // Not supported
+						UserRegistry:                   "", // Not supported
+						UserRegistryFactory:            "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},
@@ -1905,6 +1955,8 @@ var configs = map[NetworkType]map[Network]Config{
 						LockedMigrationController:      "", // Not supported
 						MigrationHelper:                "", // Not supported
 						VerifiableFactory:              "", // Not supported
+						UserRegistry:                   "", // Not supported
+						UserRegistryFactory:            "", // Not supported
 						PaymentToken:                   "", // Not supported
 					},
 				},

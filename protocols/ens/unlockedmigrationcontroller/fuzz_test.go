@@ -12,7 +12,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/protocols/ens/permissionedregistry"
 )
 
-// make fuzz FUZZTIME=20s
+// go test -run '^$' -fuzz '^FuzzMigrationDataRoundTrips$' -fuzztime=10s ./protocols/ens/unlockedmigrationcontroller
 func FuzzMigrationDataRoundTrips(f *testing.F) {
 	f.Add([]byte{0x11}, "test", "alice")
 	f.Add([]byte{}, "a", "b")
@@ -41,6 +41,7 @@ func FuzzMigrationDataRoundTrips(f *testing.F) {
 	})
 }
 
+// go test -run '^$' -fuzz '^FuzzDecodeErrorNeverPanics$' -fuzztime=10s ./protocols/ens/unlockedmigrationcontroller
 func FuzzDecodeErrorNeverPanics(f *testing.F) {
 	f.Add([]byte{0x5c, 0xb0, 0x45, 0xdb})
 	f.Add([]byte{0xed, 0xec, 0x35, 0x69})

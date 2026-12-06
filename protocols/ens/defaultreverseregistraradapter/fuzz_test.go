@@ -12,7 +12,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc173"
 )
 
-// make fuzz FUZZTIME=20s
+// go test -run '^$' -fuzz '^FuzzCalldataRoundTrips$' -fuzztime=10s ./protocols/ens/defaultreverseregistraradapter
 func FuzzCalldataRoundTrips(f *testing.F) {
 	f.Add([]byte{0x11}, "alice.eth")
 	f.Add([]byte{}, "")
@@ -43,6 +43,7 @@ func FuzzCalldataRoundTrips(f *testing.F) {
 	})
 }
 
+// go test -run '^$' -fuzz '^FuzzDecodeErrorNeverPanics$' -fuzztime=10s ./protocols/ens/defaultreverseregistraradapter
 func FuzzDecodeErrorNeverPanics(f *testing.F) {
 	f.Add([]byte{0x0d, 0x1b, 0x7e, 0x4e})
 	f.Add([]byte{0x8d, 0x85, 0x90, 0x48, 0x00})
@@ -71,6 +72,7 @@ func FuzzDecodeErrorNeverPanics(f *testing.F) {
 	})
 }
 
+// go test -run '^$' -fuzz '^FuzzDecodeReturnsNeverPanic$' -fuzztime=10s ./protocols/ens/defaultreverseregistraradapter
 func FuzzDecodeReturnsNeverPanic(f *testing.F) {
 	f.Add([]byte{})
 	f.Add(make([]byte, 32))

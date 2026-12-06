@@ -13,7 +13,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
-// make fuzz FUZZTIME=20s
+// go test -run '^$' -fuzz '^FuzzCalldataRoundTrips$' -fuzztime=10s ./protocols/ens/permissionedregistry
 func FuzzCalldataRoundTrips(f *testing.F) {
 	f.Add("evmkit", []byte{0x3a, 0xb9}, []byte{0x11, 0x10}, uint64(1798973208), []byte{0x01})
 	f.Add("", []byte{}, []byte{}, uint64(0), []byte{})
@@ -91,6 +91,7 @@ func FuzzCalldataRoundTrips(f *testing.F) {
 	})
 }
 
+// go test -run '^$' -fuzz '^FuzzDecodeErrorNeverPanics$' -fuzztime=10s ./protocols/ens/permissionedregistry
 func FuzzDecodeErrorNeverPanics(f *testing.F) {
 	f.Add([]byte{0xc4, 0x4e, 0x23, 0x74})
 	f.Add([]byte{0x68, 0xc1, 0x42, 0x5a, 0x00})
@@ -125,6 +126,7 @@ func FuzzDecodeErrorNeverPanics(f *testing.F) {
 	})
 }
 
+// go test -run '^$' -fuzz '^FuzzDecodeReturnsNeverPanic$' -fuzztime=10s ./protocols/ens/permissionedregistry
 func FuzzDecodeReturnsNeverPanic(f *testing.F) {
 	f.Add([]byte{})
 	f.Add(make([]byte, 32))
@@ -152,6 +154,7 @@ func FuzzDecodeReturnsNeverPanic(f *testing.F) {
 	})
 }
 
+// go test -run '^$' -fuzz '^FuzzExtractLabelsRegisteredNeverPanics$' -fuzztime=10s ./protocols/ens/permissionedregistry
 func FuzzExtractLabelsRegisteredNeverPanics(f *testing.F) {
 	f.Add(uint8(3), make([]byte, 160), []byte{0x01})
 	f.Add(uint8(1), []byte{0x01}, []byte{})
