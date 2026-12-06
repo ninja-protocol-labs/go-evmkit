@@ -16,7 +16,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc/mocks"
-	"github.com/ninja-protocol-labs/go-evmkit/standards/erc6492"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc1271"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
@@ -34,7 +34,27 @@ func TestVerifyAcceptsEOASignatureWithoutRPC(t *testing.T) {
 	require.Equal(t, m, verified)
 }
 
-func TestVerifyAsksTheDeploylessValidatorForContractAccounts(t *testing.T) {
+func TestERC4361EmbedsERC1271(t *testing.T) {
+	account := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	wantCall, err := erc1271.EncodeIsValidSignature([32]byte{0x01}, []byte{0x02})
+	require.NoError(t, err)
+	c := mocks.NewClient(t)
+	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		call := e.Params.([]any)[0].(map[string]any)
+		require.Equal(t, account.String(), call["to"])
+		require.Equal(t, encoding.Hex.EncodePrefixed(wantCall), call["data"])
+		*e.Result.(*string) = "0x1626ba7e00000000000000000000000000000000000000000000000000000000"
+		return nil
+	}).Once()
+
+	var client IERC4361 = New(c)
+	var embedded erc1271.IERC1271 = client
+	valid, err := embedded.IsValidSignature(t.Context(), nil, erc1271.NewIsValidSignatureRequest(account, [32]byte{0x01}, []byte{0x02}))
+	require.NoError(t, err)
+	require.True(t, valid)
+}
+
+func TestVerifyAsksTheAccountThroughERC1271(t *testing.T) {
 	wallet := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
 	owner, err := types.NewPrivateKeyFromBig(big.NewInt(0xa11ce))
 	require.NoError(t, err)
@@ -44,7 +64,7 @@ func TestVerifyAsksTheDeploylessValidatorForContractAccounts(t *testing.T) {
 	require.NoError(t, err)
 	digest, err := m.Hash()
 	require.NoError(t, err)
-	wantCall, err := erc6492.EncodeValidateSigOffchain(wallet, [32]byte(digest.Bytes()), sig.LegacyBytes())
+	wantCall, err := erc1271.EncodeIsValidSignature([32]byte(digest.Bytes()), sig.LegacyBytes())
 	require.NoError(t, err)
 
 	for _, tc := range []struct {
@@ -52,8 +72,8 @@ func TestVerifyAsksTheDeploylessValidatorForContractAccounts(t *testing.T) {
 		result string
 		want   error
 	}{
-		{"valid", "0x01", nil},
-		{"rejected", "0x00", ErrInvalidSignature},
+		{"valid", "0x1626ba7e00000000000000000000000000000000000000000000000000000000", nil},
+		{"rejected", "0x0000000000000000000000000000000000000000000000000000000000000000", ErrInvalidSignature},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			c := mocks.NewClient(t)
@@ -66,7 +86,7 @@ func TestVerifyAsksTheDeploylessValidatorForContractAccounts(t *testing.T) {
 				require.Equal(t, rpc.MethodETHCall, e.Method)
 				params := e.Params.([]any)
 				call := params[0].(map[string]any)
-				require.NotContains(t, call, "to")
+				require.Equal(t, wallet.String(), call["to"])
 				require.Equal(t, encoding.Hex.EncodePrefixed(wantCall), call["data"])
 				require.Equal(t, "0x1b4", params[1])
 				*e.Result.(*string) = tc.result
@@ -120,13 +140,76 @@ func TestVerifyChecksTheMessageBeforeAnyRPC(t *testing.T) {
 	require.ErrorIs(t, err, ErrDomainMismatch)
 	_, err = client.Verify(t.Context(), nil, NewVerifyRequest("not a siwe message", sig.LegacyBytes(), nil))
 	require.ErrorIs(t, err, ErrInvalidMessage)
-	_, err = client.Verify(t.Context(), nil, NewVerifyRequest(m.String(), []byte{0x01, 0x02}, NewCheckOptions().WithTime(issuedAt)))
-	require.ErrorIs(t, err, ErrInvalidSignature, "a signature shorter than 32 bytes cannot reach the validator")
 
 	for _, req := range []*VerifyRequest{nil, NewVerifyRequest("", sig.LegacyBytes(), nil), NewVerifyRequest(m.String(), nil, nil)} {
 		verified, err := client.Verify(t.Context(), nil, req)
 		require.ErrorIs(t, err, bind.ErrInvalidRequest)
 		require.Nil(t, verified)
+	}
+}
+
+func TestVerifyAsksTheAccountForSignaturesOfAnyLength(t *testing.T) {
+	wallet := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	issuedAt := time.Date(2026, 12, 6, 0, 0, 0, 0, time.UTC)
+	m := NewMessage("app.example", wallet, "https://app.example", 8453, "abcdEFGH1234", issuedAt)
+	digest, err := m.Hash()
+	require.NoError(t, err)
+	revert := &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x08c379a0000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000036e6f700000000000000000000000000000000000000000000000000000000000"`)}
+	boom := errors.New("dial tcp: connection refused")
+
+	for _, tc := range []struct {
+		name      string
+		signature []byte
+		answer    string
+		answerErr error
+		want      []error
+	}{
+		{"magic value", []byte{0x01, 0x02}, "0x1626ba7e00000000000000000000000000000000000000000000000000000000", nil, nil},
+		{"31 bytes", make([]byte, 31), "0x1626ba7e00000000000000000000000000000000000000000000000000000000", nil, nil},
+		{"32 bytes", make([]byte, 32), "0x1626ba7e00000000000000000000000000000000000000000000000000000000", nil, nil},
+		{"66 bytes", make([]byte, 66), "0x1626ba7e00000000000000000000000000000000000000000000000000000000", nil, nil},
+		{"other value", []byte{0x01}, "0xffffffff00000000000000000000000000000000000000000000000000000000", nil, []error{ErrInvalidSignature}},
+		{"account reverts", []byte{0x01}, "", revert, []error{ErrInvalidSignature, erc1271.ErrNotImplementedERC1271, revert}},
+		{"no code", []byte{0x01}, "0x", nil, []error{ErrInvalidSignature, erc1271.ErrNotImplementedERC1271}},
+		{"transport failure", []byte{0x01}, "", boom, []error{boom}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			wantCall, err := erc1271.EncodeIsValidSignature([32]byte(digest.Bytes()), tc.signature)
+			require.NoError(t, err)
+			c := mocks.NewClient(t)
+			c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+				require.Equal(t, rpc.MethodETHChainID, e.Method)
+				*e.Result.(*string) = "0x2105"
+				return nil
+			}).Once()
+			c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+				require.Equal(t, rpc.MethodETHCall, e.Method)
+				params := e.Params.([]any)
+				call := params[0].(map[string]any)
+				require.Equal(t, wallet.String(), call["to"])
+				require.Equal(t, encoding.Hex.EncodePrefixed(wantCall), call["data"])
+				require.Equal(t, "0x1b4", params[1])
+				if tc.answerErr != nil {
+					return tc.answerErr
+				}
+				*e.Result.(*string) = tc.answer
+				return nil
+			}).Once()
+
+			verified, err := New(c).Verify(t.Context(), bind.NewCallOptions().WithBlock("0x1b4"), NewVerifyRequest(m.String(), tc.signature, NewCheckOptions().WithTime(issuedAt)))
+			if tc.want == nil {
+				require.NoError(t, err)
+				require.True(t, verified.Address.Equal(wallet))
+				return
+			}
+			for _, want := range tc.want {
+				require.ErrorIs(t, err, want)
+			}
+			if !errors.Is(err, ErrInvalidSignature) {
+				require.EqualError(t, err, "erc4361: verify: erc1271: isValidSignature: dial tcp: connection refused")
+			}
+			require.Nil(t, verified)
+		})
 	}
 }
 
@@ -151,7 +234,9 @@ func TestVerifyPassesTransportAndValidatorErrorsThrough(t *testing.T) {
 	}).Once()
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0xdeadbeef"`)}).Once()
 	_, err = New(c).Verify(t.Context(), nil, NewVerifyRequest(m.String(), sig.LegacyBytes(), NewCheckOptions().WithTime(issuedAt)))
-	require.ErrorContains(t, err, "erc4361: verify: erc6492: validateSigOffchain: ")
+	require.ErrorIs(t, err, ErrInvalidSignature)
+	require.ErrorIs(t, err, erc1271.ErrNotImplementedERC1271)
+	require.ErrorContains(t, err, "erc4361: verify: invalid signature: erc1271: isValidSignature: account does not implement ERC-1271: ")
 	var rpcErr *rpc.ResponseError
 	require.ErrorAs(t, err, &rpcErr)
 }
@@ -203,40 +288,11 @@ func TestVerifySendsAHighSSignatureByAnotherKeyToTheAccount(t *testing.T) {
 		return nil
 	}).Once()
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-		*e.Result.(*string) = "0x01"
+		*e.Result.(*string) = "0x1626ba7e00000000000000000000000000000000000000000000000000000000"
 		return nil
 	}).Once()
 
 	verified, err := New(c).Verify(t.Context(), nil, NewVerifyRequest(m.String(), highS, NewCheckOptions().WithTime(issuedAt)))
 	require.NoError(t, err, "the account decides its own signature policy")
 	require.Equal(t, m, verified)
-}
-
-func TestVerifyTreatsAccountRevertsAsInvalidSignatures(t *testing.T) {
-	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xa11ce))
-	require.NoError(t, err)
-	issuedAt := time.Date(2026, 12, 6, 0, 0, 0, 0, time.UTC)
-	m := NewMessage("app.example", types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), "https://app.example", 8453, "abcdEFGH1234", issuedAt)
-	sig, err := m.Sign(key)
-	require.NoError(t, err)
-
-	c := mocks.NewClient(t)
-	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-		*e.Result.(*string) = "0x2105"
-		return nil
-	}).Once()
-	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x6f2a95990000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000006408c379a000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000012544d3a20496e76616c6964207369676e6572000000000000000000000000000000000000000000000000000000000000000000000000000000000000"`)}).Once()
-	_, err = New(c).Verify(t.Context(), nil, NewVerifyRequest(m.String(), sig.LegacyBytes(), NewCheckOptions().WithTime(issuedAt)))
-	require.ErrorIs(t, err, ErrInvalidSignature)
-	require.ErrorIs(t, err, erc6492.ErrERC1271Revert)
-
-	c = mocks.NewClient(t)
-	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-		*e.Result.(*string) = "0x2105"
-		return nil
-	}).Once()
-	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x9d0d6e2d00000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000"`)}).Once()
-	_, err = New(c).Verify(t.Context(), nil, NewVerifyRequest(m.String(), sig.LegacyBytes(), NewCheckOptions().WithTime(issuedAt)))
-	require.ErrorIs(t, err, ErrInvalidSignature)
-	require.ErrorIs(t, err, erc6492.ErrDeployFailed)
 }

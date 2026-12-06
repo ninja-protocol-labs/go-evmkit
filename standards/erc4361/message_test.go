@@ -197,6 +197,47 @@ func TestCheck(t *testing.T) {
 	require.NoError(t, open.Check(nil), "no expiration means no window")
 }
 
+func TestCheckTreatsAnOmittedSchemeAsHTTPS(t *testing.T) {
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xa11ce))
+	require.NoError(t, err)
+	address := core.PubkeyToAddress(key.PublicKey())
+	issuedAt := time.Date(2026, 12, 6, 0, 0, 0, 0, time.UTC)
+	omitted := NewMessage("app.example", address, "https://app.example/login", 1, "abcdEFGH1234", issuedAt)
+	explicit := NewMessage("app.example", address, "https://app.example/login", 1, "abcdEFGH1234", issuedAt).WithScheme("https")
+	plain := NewMessage("app.example", address, "https://app.example/login", 1, "abcdEFGH1234", issuedAt).WithScheme("http")
+	require.True(t, strings.HasPrefix(omitted.String(), "app.example wants you to sign in"))
+	require.True(t, strings.HasPrefix(explicit.String(), "https://app.example wants you to sign in"))
+	require.True(t, strings.HasPrefix(plain.String(), "http://app.example wants you to sign in"))
+	https := NewCheckOptions().WithScheme("https").WithTime(issuedAt)
+
+	parsed, err := Parse(omitted.String())
+	require.NoError(t, err)
+	require.NoError(t, parsed.Check(https))
+	require.Empty(t, parsed.Scheme)
+	require.Equal(t, omitted.String(), parsed.String())
+	err = parsed.Check(NewCheckOptions().WithScheme("http").WithTime(issuedAt))
+	require.ErrorIs(t, err, ErrSchemeMismatch)
+	require.EqualError(t, err, `scheme does not match: message "https", expected "http"`)
+	require.NoError(t, explicit.Check(https))
+	err = plain.Check(https)
+	require.ErrorIs(t, err, ErrSchemeMismatch)
+	require.EqualError(t, err, `scheme does not match: message "http", expected "https"`)
+	require.NoError(t, omitted.Check(NewCheckOptions().WithTime(issuedAt)))
+	require.NoError(t, plain.Check(NewCheckOptions().WithTime(issuedAt)))
+
+	for _, m := range []*Message{omitted, explicit} {
+		sig, err := m.Sign(key)
+		require.NoError(t, err)
+		verified, err := VerifyEOA(m.String(), sig.LegacyBytes(), https)
+		require.NoError(t, err)
+		require.Equal(t, m.Scheme, verified.Scheme)
+	}
+	sig, err := plain.Sign(key)
+	require.NoError(t, err)
+	_, err = VerifyEOA(plain.String(), sig.LegacyBytes(), https)
+	require.ErrorIs(t, err, ErrSchemeMismatch)
+}
+
 func TestParseRejectsStructuralDeviations(t *testing.T) {
 	valid := "example.com wants you to sign in with your Ethereum account:\n" +
 		"0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2\n" +

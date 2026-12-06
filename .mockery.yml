@@ -177,6 +177,9 @@ packages:
   github.com/ninja-protocol-labs/go-evmkit/standards/erc6492:
     config:
       all: true
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc4361:
+    config:
+      all: true
   github.com/ninja-protocol-labs/go-evmkit/standards/erc5267:
     config:
       all: true
