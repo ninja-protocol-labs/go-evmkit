@@ -130,6 +130,7 @@ type ENSAddressBook struct {
 	ETHRegistrar            string
 	PermissionedResolver    string
 	DefaultReverseRegistrar string
+	ReverseRegistrarAdapter string
 	PaymentToken            string
 }
 
