@@ -20,7 +20,6 @@ func TestConstructors(t *testing.T) {
 	require.Equal(t, &SetSubnodeOwnerRequest{Contract: contract, Node: node, Label: label, Owner: account}, NewSetSubnodeOwnerRequest(contract, node, label, account))
 	require.Equal(t, &SetResolverRequest{Contract: contract, Node: node, Resolver: account}, NewSetResolverRequest(contract, node, account))
 	require.Equal(t, &SetTTLRequest{Contract: contract, Node: node, TTL: 3600}, NewSetTTLRequest(contract, node, 3600))
-	require.Equal(t, &ResolveAddrRequest{Registry: contract, Node: node}, NewResolveAddrRequest(contract, node))
 
 	require.Equal(t, &NewOwnerEvent{Contract: contract, Node: node, Label: label, Owner: account}, NewNewOwnerEvent(contract, node, label, account))
 	require.Equal(t, &TransferEvent{Contract: contract, Node: node, Owner: account}, NewTransferEvent(contract, node, account))
@@ -67,10 +66,6 @@ func TestRequestsValidate(t *testing.T) {
 		{"setTTL nil contract", NewSetTTLRequest(nil, node, 0), "invalid request: contract is nil"},
 		{"setTTL nil node", NewSetTTLRequest(contract, nil, 0), "invalid request: node is nil"},
 		{"setTTL max", NewSetTTLRequest(contract, node, ^uint64(0)), ""},
-		{"resolveAddr nil request", (*ResolveAddrRequest)(nil), "invalid request: request is nil"},
-		{"resolveAddr nil registry", NewResolveAddrRequest(nil, node), "invalid request: registry is nil"},
-		{"resolveAddr nil node", NewResolveAddrRequest(contract, nil), "invalid request: node is nil"},
-		{"resolveAddr valid", NewResolveAddrRequest(contract, node), ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			err := tc.req.Validate()

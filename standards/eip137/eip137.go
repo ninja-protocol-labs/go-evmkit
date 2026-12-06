@@ -31,12 +31,10 @@ type IAddrResolver interface {
 	Addr(ctx context.Context, opts *bind.CallOptions, req *NodeRequest) (*types.Address, error)
 }
 
-// IEIP137 is the registry, the addr resolver, and the two-step resolution of the spec overview.
+// IEIP137 is the registry and the addr resolver profile.
 type IEIP137 interface {
 	IRegistry
 	IAddrResolver
-
-	ResolveAddr(ctx context.Context, opts *bind.CallOptions, req *ResolveAddrRequest) (*types.Address, error)
 }
 
 var _ IEIP137 = (*EIP137)(nil)
@@ -222,28 +220,4 @@ func (e *EIP137) SetTTL(ctx context.Context, opts *bind.TransactOptions, req *Se
 	}
 
 	return signed, hash, nil
-}
-
-// ResolveAddr asks the registry for req.Node's resolver and then that resolver for addr, both with opts; a zero resolver or address is ErrNoResolver or ErrNoAddress.
-func (e *EIP137) ResolveAddr(ctx context.Context, opts *bind.CallOptions, req *ResolveAddrRequest) (*types.Address, error) {
-	if err := req.Validate(); err != nil {
-		return nil, fmt.Errorf("eip137: resolveAddr: %w", err)
-	}
-
-	resolver, err := e.Resolver(ctx, opts, NewNodeRequest(req.Registry, req.Node))
-	if err != nil {
-		return nil, fmt.Errorf("eip137: resolveAddr: %w", err)
-	}
-	if resolver.IsZero() {
-		return nil, fmt.Errorf("eip137: resolveAddr: %s: %w", req.Node, ErrNoResolver)
-	}
-
-	addr, err := e.Addr(ctx, opts, NewNodeRequest(resolver, req.Node))
-	if err != nil {
-		return nil, fmt.Errorf("eip137: resolveAddr: resolver %s: %w", resolver, err)
-	}
-	if addr.IsZero() {
-		return nil, fmt.Errorf("eip137: resolveAddr: %s: %w", req.Node, ErrNoAddress)
-	}
-	return addr, nil
 }

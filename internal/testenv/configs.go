@@ -65,7 +65,8 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "", // Not supported
 					},
 					ENS: ENSAddressBook{
-						Registry: "", // Not supported
+						Registry:         "", // Not supported
+						ReverseRegistrar: "", // Not supported
 					},
 				},
 			},
@@ -125,7 +126,8 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "", // Not supported
 					},
 					ENS: ENSAddressBook{
-						Registry: "", // Not supported
+						Registry:         "", // Not supported
+						ReverseRegistrar: "", // Not supported
 					},
 				},
 			},
@@ -185,7 +187,8 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "", // Not supported
 					},
 					ENS: ENSAddressBook{
-						Registry: "", // Not supported
+						Registry:         "", // Not supported
+						ReverseRegistrar: "", // Not supported
 					},
 				},
 			},
@@ -245,7 +248,8 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "0x420000000000000000000000000000000000000F",
 					},
 					ENS: ENSAddressBook{
-						Registry: "", // Not supported
+						Registry:         "", // Not supported
+						ReverseRegistrar: "", // Not supported
 					},
 				},
 			},
@@ -305,7 +309,8 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "", // Not supported
 					},
 					ENS: ENSAddressBook{
-						Registry: "", // Not supported
+						Registry:         "", // Not supported
+						ReverseRegistrar: "", // Not supported
 					},
 				},
 			},
@@ -365,7 +370,8 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "0x420000000000000000000000000000000000000F",
 					},
 					ENS: ENSAddressBook{
-						Registry: "", // Not supported
+						Registry:         "", // Not supported
+						ReverseRegistrar: "", // Not supported
 					},
 				},
 			},
@@ -425,7 +431,8 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "", // Not supported
 					},
 					ENS: ENSAddressBook{
-						Registry: "0x00000000000C2E074eC69A0dFb2997BA6C7d2e1e",
+						Registry:         "0x00000000000C2E074eC69A0dFb2997BA6C7d2e1e",
+						ReverseRegistrar: "0xa58E81fe9b61B5c3fE2AFD33CF304c454AbFc7Cb",
 					},
 				},
 			},
@@ -485,7 +492,8 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "", // Not supported
 					},
 					ENS: ENSAddressBook{
-						Registry: "", // Not supported
+						Registry:         "", // Not supported
+						ReverseRegistrar: "", // Not supported
 					},
 				},
 			},
@@ -545,7 +553,8 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "", // Not supported
 					},
 					ENS: ENSAddressBook{
-						Registry: "", // Not supported
+						Registry:         "", // Not supported
+						ReverseRegistrar: "", // Not supported
 					},
 				},
 			},
@@ -605,7 +614,8 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "0x420000000000000000000000000000000000000F",
 					},
 					ENS: ENSAddressBook{
-						Registry: "", // Not supported
+						Registry:         "", // Not supported
+						ReverseRegistrar: "", // Not supported
 					},
 				},
 			},
@@ -665,7 +675,8 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "", // Not supported
 					},
 					ENS: ENSAddressBook{
-						Registry: "", // Not supported
+						Registry:         "", // Not supported
+						ReverseRegistrar: "", // Not supported
 					},
 				},
 			},
@@ -725,7 +736,8 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "", // Not supported
 					},
 					ENS: ENSAddressBook{
-						Registry: "", // Not supported
+						Registry:         "", // Not supported
+						ReverseRegistrar: "", // Not supported
 					},
 				},
 			},
@@ -785,7 +797,8 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "0x420000000000000000000000000000000000000F",
 					},
 					ENS: ENSAddressBook{
-						Registry: "", // Not supported
+						Registry:         "", // Not supported
+						ReverseRegistrar: "", // Not supported
 					},
 				},
 			},
@@ -847,7 +860,8 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "", // Not supported
 					},
 					ENS: ENSAddressBook{
-						Registry: "", // Not supported
+						Registry:         "", // Not supported
+						ReverseRegistrar: "", // Not supported
 					},
 				},
 			},
@@ -907,7 +921,8 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "", // Not supported
 					},
 					ENS: ENSAddressBook{
-						Registry: "", // Not supported
+						Registry:         "", // Not supported
+						ReverseRegistrar: "", // Not supported
 					},
 				},
 			},
@@ -967,7 +982,8 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "", // Not supported
 					},
 					ENS: ENSAddressBook{
-						Registry: "", // Not supported
+						Registry:         "", // Not supported
+						ReverseRegistrar: "", // Not supported
 					},
 				},
 			},
@@ -1027,7 +1043,8 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "0x420000000000000000000000000000000000000F",
 					},
 					ENS: ENSAddressBook{
-						Registry: "", // Not supported
+						Registry:         "", // Not supported
+						ReverseRegistrar: "", // Not supported
 					},
 				},
 			},
@@ -1087,7 +1104,8 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "", // Not supported
 					},
 					ENS: ENSAddressBook{
-						Registry: "", // Not supported
+						Registry:         "", // Not supported
+						ReverseRegistrar: "", // Not supported
 					},
 				},
 			},
@@ -1147,7 +1165,8 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "0x420000000000000000000000000000000000000F",
 					},
 					ENS: ENSAddressBook{
-						Registry: "", // Not supported
+						Registry:         "", // Not supported
+						ReverseRegistrar: "", // Not supported
 					},
 				},
 			},
@@ -1207,7 +1226,8 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "", // Not supported
 					},
 					ENS: ENSAddressBook{
-						Registry: "0x00000000000C2E074eC69A0dFb2997BA6C7d2e1e",
+						Registry:         "0x00000000000C2E074eC69A0dFb2997BA6C7d2e1e",
+						ReverseRegistrar: "0xA0a1AbcDAe1a2a4A2EF8e9113Ff0e02DD81DC0C6",
 					},
 				},
 			},
@@ -1267,7 +1287,8 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "", // Not supported
 					},
 					ENS: ENSAddressBook{
-						Registry: "", // Not supported
+						Registry:         "", // Not supported
+						ReverseRegistrar: "", // Not supported
 					},
 				},
 			},
@@ -1327,7 +1348,8 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "", // Not supported
 					},
 					ENS: ENSAddressBook{
-						Registry: "", // Not supported
+						Registry:         "", // Not supported
+						ReverseRegistrar: "", // Not supported
 					},
 				},
 			},
@@ -1387,7 +1409,8 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "0x420000000000000000000000000000000000000F",
 					},
 					ENS: ENSAddressBook{
-						Registry: "", // Not supported
+						Registry:         "", // Not supported
+						ReverseRegistrar: "", // Not supported
 					},
 				},
 			},
@@ -1447,7 +1470,8 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "", // Not supported
 					},
 					ENS: ENSAddressBook{
-						Registry: "", // Not supported
+						Registry:         "", // Not supported
+						ReverseRegistrar: "", // Not supported
 					},
 				},
 			},
@@ -1507,7 +1531,8 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "", // Not supported
 					},
 					ENS: ENSAddressBook{
-						Registry: "", // Not supported
+						Registry:         "", // Not supported
+						ReverseRegistrar: "", // Not supported
 					},
 				},
 			},
@@ -1567,7 +1592,8 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "0x420000000000000000000000000000000000000F",
 					},
 					ENS: ENSAddressBook{
-						Registry: "", // Not supported
+						Registry:         "", // Not supported
+						ReverseRegistrar: "", // Not supported
 					},
 				},
 			},
@@ -1708,4 +1734,10 @@ const (
 
 	// EIP137ResolverMockByteCodeHex is standards/eip137/solidity/mocks/EIP137ResolverMock.sol (the EIP-137 Appendix B public resolver in Solidity 0.8), constructor(registry); solc 0.8.35, 200 runs, no metadata.
 	EIP137ResolverMockByteCodeHex = "0x6080604052348015600e575f5ffd5b50604051610305380380610305833981016040819052602b91604e565b5f80546001600160a01b0319166001600160a01b03929092169190911790556079565b5f60208284031215605d575f5ffd5b81516001600160a01b03811681146072575f5ffd5b9392505050565b61027f806100865f395ff3fe608060405234801561000f575f5ffd5b506004361061003f575f3560e01c806301ffc9a7146100435780633b3b57de1461006b578063d5fa2b00146100ab575b5f5ffd5b6100566100513660046101da565b6100c0565b60405190151581526020015b60405180910390f35b610093610079366004610208565b5f908152600160205260409020546001600160a01b031690565b6040516001600160a01b039091168152602001610062565b6100be6100b9366004610236565b6100f6565b005b5f631d9dabef60e11b6001600160e01b0319831614806100f057506301ffc9a760e01b6001600160e01b03198316145b92915050565b5f546040516302571be360e01b815260048101849052839133916001600160a01b03909116906302571be390602401602060405180830381865afa158015610140573d5f5f3e3d5ffd5b505050506040513d601f19601f820116820180604052508101906101649190610264565b6001600160a01b031614610176575f5ffd5b5f8381526001602090815260409182902080546001600160a01b0319166001600160a01b038616908117909155915191825284917f52d7d861f09ab3d26239d492e8968629f95e9e318cf0b73bfddc441522a15fd2910160405180910390a2505050565b5f602082840312156101ea575f5ffd5b81356001600160e01b031981168114610201575f5ffd5b9392505050565b5f60208284031215610218575f5ffd5b5035919050565b6001600160a01b0381168114610233575f5ffd5b50565b5f5f60408385031215610247575f5ffd5b8235915060208301356102598161021f565b809150509250929050565b5f60208284031215610274575f5ffd5b81516102018161021f56"
+
+	// EIP181ReverseRegistrarMockByteCodeHex is standards/eip181/solidity/mocks/EIP181ReverseRegistrarMock.sol (the EIP-181 Appendix 1 ReverseRegistrar in Solidity 0.8), constructor(registry, defaultResolver); solc 0.8.35, 200 runs, no metadata.
+	EIP181ReverseRegistrarMockByteCodeHex = "0x6080604052348015600e575f5ffd5b50604051610789380380610789833981016040819052602b916074565b5f80546001600160a01b039384166001600160a01b0319918216179091556001805492909316911617905560a0565b80516001600160a01b0381168114606f575f5ffd5b919050565b5f5f604083850312156084575f5ffd5b608b83605a565b9150609760208401605a565b90509250929050565b6106dc806100ad5f395ff3fe608060405234801561000f575f5ffd5b5060043610610060575f3560e01c80630f5a5466146100645780631e83409a1461008a5780633f15457f1461009d578063828eab0e146100c7578063bffbe61c146100da578063c47f0027146100ed575b5f5ffd5b61007761007236600461056f565b610100565b6040519081526020015b60405180910390f35b6100776100983660046105a6565b6103c8565b5f546100af906001600160a01b031681565b6040516001600160a01b039091168152602001610081565b6001546100af906001600160a01b031681565b6100776100e83660046105a6565b6103d9565b6100776100fb3660046105c8565b610420565b5f5f61010b336104a1565b604080515f5160206106bc5f395f51905f52602082015290810182905290915060600160408051808303601f190181529082905280516020909101205f80546302571be360e01b845260048401839052919450916001600160a01b03909116906302571be390602401602060405180830381865afa15801561018f573d5f5f3e3d5ffd5b505050506040513d601f19601f820116820180604052508101906101b39190610636565b90506001600160a01b0384161580159061024857505f54604051630178b8bf60e01b8152600481018590526001600160a01b0390911690630178b8bf90602401602060405180830381865afa15801561020e573d5f5f3e3d5ffd5b505050506040513d601f19601f820116820180604052508101906102329190610636565b6001600160a01b0316846001600160a01b031614155b15610333576001600160a01b03811630146102d2575f546040516306ab592360e01b81525f5160206106bc5f395f51905f526004820152602481018490523060448201526001600160a01b03909116906306ab5923906064015f604051808303815f87803b1580156102b8575f5ffd5b505af11580156102ca573d5f5f3e3d5ffd5b505050503090505b5f54604051630c4b7b8560e11b8152600481018590526001600160a01b03868116602483015290911690631896f70a906044015f604051808303815f87803b15801561031c575f5ffd5b505af115801561032e573d5f5f3e3d5ffd5b505050505b846001600160a01b0316816001600160a01b0316146103c0575f546040516306ab592360e01b81525f5160206106bc5f395f51905f526004820152602481018490526001600160a01b038781166044830152909116906306ab5923906064015f604051808303815f87803b1580156103a9575f5ffd5b505af11580156103bb573d5f5f3e3d5ffd5b505050505b505092915050565b5f6103d3825f610100565b92915050565b5f5f5160206106bc5f395f51905f526103f1836104a1565b604080516020810193909352820152606001604051602081830303815290604052805190602001209050919050565b6001545f906104399030906001600160a01b0316610100565b600154604051637737221360e01b81529192506001600160a01b03169063773722139061046e90849087908790600401610651565b5f604051808303815f87803b158015610485575f5ffd5b505af1158015610497573d5f5f3e3d5ffd5b5050505092915050565b604080516028808252606082019092525f916f181899199a1a9b1b9c1cb0b131b232b360811b9183916020820181803683370190505090508360285b801561054757806104ed81610686565b9150849050600f831660108110610506576105066106a7565b1a60f81b83828151811061051c5761051c6106a7565b60200101906001600160f81b03191690815f1a9053506004826001600160a01b0316901c91506104dd565b505080516020909101209392505050565b6001600160a01b038116811461056c575f5ffd5b50565b5f5f60408385031215610580575f5ffd5b823561058b81610558565b9150602083013561059b81610558565b809150509250929050565b5f602082840312156105b6575f5ffd5b81356105c181610558565b9392505050565b5f5f602083850312156105d9575f5ffd5b823567ffffffffffffffff8111156105ef575f5ffd5b8301601f810185136105ff575f5ffd5b803567ffffffffffffffff811115610615575f5ffd5b856020828401011115610626575f5ffd5b6020919091019590945092505050565b5f60208284031215610646575f5ffd5b81516105c181610558565b83815260406020820152816040820152818360608301375f818301606090810191909152601f909201601f1916010192915050565b5f816106a057634e487b7160e01b5f52601160045260245ffd5b505f190190565b634e487b7160e01b5f52603260045260245ffdfe91d1777781884d03a6757a803996e38de2a42967fb37eeaca72729271025a9e2"
+
+	// EIP181DefaultReverseResolverMockByteCodeHex is standards/eip181/solidity/mocks/EIP181DefaultReverseResolverMock.sol (the EIP-181 Appendix 1 DefaultReverseResolver in Solidity 0.8, no supportsInterface), constructor(registry); solc 0.8.35, 200 runs, no metadata.
+	EIP181DefaultReverseResolverMockByteCodeHex = "0x6080604052348015600e575f5ffd5b506040516104b63803806104b6833981016040819052602b91604e565b5f80546001600160a01b0319166001600160a01b03929092169190911790556079565b5f60208284031215605d575f5ffd5b81516001600160a01b03811681146072575f5ffd5b9392505050565b610430806100865f395ff3fe608060405234801561000f575f5ffd5b506004361061003f575f3560e01c80633f15457f14610043578063691f3431146100725780637737221314610092575b5f5ffd5b5f54610055906001600160a01b031681565b6040516001600160a01b0390911681526020015b60405180910390f35b6100856100803660046101e3565b6100a7565b60405161006991906101fa565b6100a56100a036600461022f565b61013e565b005b60016020525f9081526040902080546100bf906102a6565b80601f01602080910402602001604051908101604052809291908181526020018280546100eb906102a6565b80156101365780601f1061010d57610100808354040283529160200191610136565b820191905f5260205f20905b81548152906001019060200180831161011957829003601f168201915b505050505081565b5f546040516302571be360e01b81526004810185905284916001600160a01b0316906302571be390602401602060405180830381865afa158015610184573d5f5f3e3d5ffd5b505050506040513d601f19601f820116820180604052508101906101a891906102de565b6001600160a01b0316336001600160a01b0316146101c4575f5ffd5b5f8481526001602052604090206101dc838583610376565b5050505050565b5f602082840312156101f3575f5ffd5b5035919050565b602081525f82518060208401528060208501604085015e5f604082850101526040601f19601f83011684010191505092915050565b5f5f5f60408486031215610241575f5ffd5b83359250602084013567ffffffffffffffff81111561025e575f5ffd5b8401601f8101861361026e575f5ffd5b803567ffffffffffffffff811115610284575f5ffd5b866020828401011115610295575f5ffd5b939660209190910195509293505050565b600181811c908216806102ba57607f821691505b6020821081036102d857634e487b7160e01b5f52602260045260245ffd5b50919050565b5f602082840312156102ee575f5ffd5b81516001600160a01b0381168114610304575f5ffd5b9392505050565b634e487b7160e01b5f52604160045260245ffd5b601f821115610371578282111561037157805f5260205f20601f840160051c602085101561034a57505f5b90810190601f840160051c035f5b8181101561036d575f83820155600101610358565b5050505b505050565b67ffffffffffffffff83111561038e5761038e61030b565b6103a28361039c83546102a6565b8361031f565b5f601f8411600181146103d3575f85156103bc5750838201355b5f19600387901b1c1916600186901b1783556101dc565b5f83815260208120601f198716915b8281101561040257868501358255602094850194600190920191016103e2565b508682101561041e575f1960f88860031b161c19848701351681555b505060018560011b018355505050505056"
 )
