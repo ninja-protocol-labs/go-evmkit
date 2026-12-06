@@ -136,6 +136,7 @@ type ENSAddressBook struct {
 	UnlockedMigrationController    string
 	LockedMigrationController      string
 	MigrationHelper                string
+	VerifiableFactory              string
 	PaymentToken                   string
 }
 
