@@ -65,14 +65,15 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "", // Not supported
 					},
 					ENS: ENSAddressBook{
-						Registry:                "", // Not supported
-						ReverseRegistrar:        "", // Not supported
-						UniversalResolver:       "", // Not supported
-						ETHRegistrar:            "", // Not supported
-						PermissionedResolver:    "", // Not supported
-						DefaultReverseRegistrar: "", // Not supported
-						ReverseRegistrarAdapter: "", // Not supported
-						PaymentToken:            "", // Not supported
+						Registry:                       "", // Not supported
+						ReverseRegistrar:               "", // Not supported
+						UniversalResolver:              "", // Not supported
+						ETHRegistrar:                   "", // Not supported
+						PermissionedResolver:           "", // Not supported
+						DefaultReverseRegistrar:        "", // Not supported
+						ReverseRegistrarAdapter:        "", // Not supported
+						DefaultReverseRegistrarAdapter: "", // Not supported
+						PaymentToken:                   "", // Not supported
 					},
 				},
 			},
@@ -132,14 +133,15 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "", // Not supported
 					},
 					ENS: ENSAddressBook{
-						Registry:                "", // Not supported
-						ReverseRegistrar:        "", // Not supported
-						UniversalResolver:       "", // Not supported
-						ETHRegistrar:            "", // Not supported
-						PermissionedResolver:    "", // Not supported
-						DefaultReverseRegistrar: "", // Not supported
-						ReverseRegistrarAdapter: "", // Not supported
-						PaymentToken:            "", // Not supported
+						Registry:                       "", // Not supported
+						ReverseRegistrar:               "", // Not supported
+						UniversalResolver:              "", // Not supported
+						ETHRegistrar:                   "", // Not supported
+						PermissionedResolver:           "", // Not supported
+						DefaultReverseRegistrar:        "", // Not supported
+						ReverseRegistrarAdapter:        "", // Not supported
+						DefaultReverseRegistrarAdapter: "", // Not supported
+						PaymentToken:                   "", // Not supported
 					},
 				},
 			},
@@ -199,14 +201,15 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "", // Not supported
 					},
 					ENS: ENSAddressBook{
-						Registry:                "", // Not supported
-						ReverseRegistrar:        "", // Not supported
-						UniversalResolver:       "", // Not supported
-						ETHRegistrar:            "", // Not supported
-						PermissionedResolver:    "", // Not supported
-						DefaultReverseRegistrar: "", // Not supported
-						ReverseRegistrarAdapter: "", // Not supported
-						PaymentToken:            "", // Not supported
+						Registry:                       "", // Not supported
+						ReverseRegistrar:               "", // Not supported
+						UniversalResolver:              "", // Not supported
+						ETHRegistrar:                   "", // Not supported
+						PermissionedResolver:           "", // Not supported
+						DefaultReverseRegistrar:        "", // Not supported
+						ReverseRegistrarAdapter:        "", // Not supported
+						DefaultReverseRegistrarAdapter: "", // Not supported
+						PaymentToken:                   "", // Not supported
 					},
 				},
 			},
@@ -266,14 +269,15 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "0x420000000000000000000000000000000000000F",
 					},
 					ENS: ENSAddressBook{
-						Registry:                "", // Not supported
-						ReverseRegistrar:        "", // Not supported
-						UniversalResolver:       "", // Not supported
-						ETHRegistrar:            "", // Not supported
-						PermissionedResolver:    "", // Not supported
-						DefaultReverseRegistrar: "", // Not supported
-						ReverseRegistrarAdapter: "", // Not supported
-						PaymentToken:            "", // Not supported
+						Registry:                       "", // Not supported
+						ReverseRegistrar:               "", // Not supported
+						UniversalResolver:              "", // Not supported
+						ETHRegistrar:                   "", // Not supported
+						PermissionedResolver:           "", // Not supported
+						DefaultReverseRegistrar:        "", // Not supported
+						ReverseRegistrarAdapter:        "", // Not supported
+						DefaultReverseRegistrarAdapter: "", // Not supported
+						PaymentToken:                   "", // Not supported
 					},
 				},
 			},
@@ -333,14 +337,15 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "", // Not supported
 					},
 					ENS: ENSAddressBook{
-						Registry:                "", // Not supported
-						ReverseRegistrar:        "", // Not supported
-						UniversalResolver:       "", // Not supported
-						ETHRegistrar:            "", // Not supported
-						PermissionedResolver:    "", // Not supported
-						DefaultReverseRegistrar: "", // Not supported
-						ReverseRegistrarAdapter: "", // Not supported
-						PaymentToken:            "", // Not supported
+						Registry:                       "", // Not supported
+						ReverseRegistrar:               "", // Not supported
+						UniversalResolver:              "", // Not supported
+						ETHRegistrar:                   "", // Not supported
+						PermissionedResolver:           "", // Not supported
+						DefaultReverseRegistrar:        "", // Not supported
+						ReverseRegistrarAdapter:        "", // Not supported
+						DefaultReverseRegistrarAdapter: "", // Not supported
+						PaymentToken:                   "", // Not supported
 					},
 				},
 			},
@@ -400,14 +405,15 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "0x420000000000000000000000000000000000000F",
 					},
 					ENS: ENSAddressBook{
-						Registry:                "", // Not supported
-						ReverseRegistrar:        "", // Not supported
-						UniversalResolver:       "", // Not supported
-						ETHRegistrar:            "", // Not supported
-						PermissionedResolver:    "", // Not supported
-						DefaultReverseRegistrar: "", // Not supported
-						ReverseRegistrarAdapter: "", // Not supported
-						PaymentToken:            "", // Not supported
+						Registry:                       "", // Not supported
+						ReverseRegistrar:               "", // Not supported
+						UniversalResolver:              "", // Not supported
+						ETHRegistrar:                   "", // Not supported
+						PermissionedResolver:           "", // Not supported
+						DefaultReverseRegistrar:        "", // Not supported
+						ReverseRegistrarAdapter:        "", // Not supported
+						DefaultReverseRegistrarAdapter: "", // Not supported
+						PaymentToken:                   "", // Not supported
 					},
 				},
 			},
@@ -467,14 +473,15 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "", // Not supported
 					},
 					ENS: ENSAddressBook{
-						Registry:                "0x00000000000C2E074eC69A0dFb2997BA6C7d2e1e",
-						ReverseRegistrar:        "0xa58E81fe9b61B5c3fE2AFD33CF304c454AbFc7Cb",
-						UniversalResolver:       "0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe",
-						ETHRegistrar:            "0xD6D8369e55c94Ae8AFA714E6cF7AB5bE54D5CC81",
-						PermissionedResolver:    "0x565b0f456a04ac9b48758190e90030623cff57c5",
-						DefaultReverseRegistrar: "0x283F227c4Bd38ecE252C4Ae7ECE650B0e913f1f9",
-						ReverseRegistrarAdapter: "0x349151735790269a9C14668B58D7C83b5ecb9607",
-						PaymentToken:            "", // Not supported
+						Registry:                       "0x00000000000C2E074eC69A0dFb2997BA6C7d2e1e",
+						ReverseRegistrar:               "0xa58E81fe9b61B5c3fE2AFD33CF304c454AbFc7Cb",
+						UniversalResolver:              "0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe",
+						ETHRegistrar:                   "0xD6D8369e55c94Ae8AFA714E6cF7AB5bE54D5CC81",
+						PermissionedResolver:           "0x565b0f456a04ac9b48758190e90030623cff57c5",
+						DefaultReverseRegistrar:        "0x283F227c4Bd38ecE252C4Ae7ECE650B0e913f1f9",
+						ReverseRegistrarAdapter:        "0x349151735790269a9C14668B58D7C83b5ecb9607",
+						DefaultReverseRegistrarAdapter: "0xd86E32499eCAFe9c181dd7410f93A1a9bB61ef0d",
+						PaymentToken:                   "", // Not supported
 					},
 				},
 			},
@@ -534,14 +541,15 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "", // Not supported
 					},
 					ENS: ENSAddressBook{
-						Registry:                "", // Not supported
-						ReverseRegistrar:        "", // Not supported
-						UniversalResolver:       "", // Not supported
-						ETHRegistrar:            "", // Not supported
-						PermissionedResolver:    "", // Not supported
-						DefaultReverseRegistrar: "", // Not supported
-						ReverseRegistrarAdapter: "", // Not supported
-						PaymentToken:            "", // Not supported
+						Registry:                       "", // Not supported
+						ReverseRegistrar:               "", // Not supported
+						UniversalResolver:              "", // Not supported
+						ETHRegistrar:                   "", // Not supported
+						PermissionedResolver:           "", // Not supported
+						DefaultReverseRegistrar:        "", // Not supported
+						ReverseRegistrarAdapter:        "", // Not supported
+						DefaultReverseRegistrarAdapter: "", // Not supported
+						PaymentToken:                   "", // Not supported
 					},
 				},
 			},
@@ -601,14 +609,15 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "", // Not supported
 					},
 					ENS: ENSAddressBook{
-						Registry:                "", // Not supported
-						ReverseRegistrar:        "", // Not supported
-						UniversalResolver:       "", // Not supported
-						ETHRegistrar:            "", // Not supported
-						PermissionedResolver:    "", // Not supported
-						DefaultReverseRegistrar: "", // Not supported
-						ReverseRegistrarAdapter: "", // Not supported
-						PaymentToken:            "", // Not supported
+						Registry:                       "", // Not supported
+						ReverseRegistrar:               "", // Not supported
+						UniversalResolver:              "", // Not supported
+						ETHRegistrar:                   "", // Not supported
+						PermissionedResolver:           "", // Not supported
+						DefaultReverseRegistrar:        "", // Not supported
+						ReverseRegistrarAdapter:        "", // Not supported
+						DefaultReverseRegistrarAdapter: "", // Not supported
+						PaymentToken:                   "", // Not supported
 					},
 				},
 			},
@@ -668,14 +677,15 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "0x420000000000000000000000000000000000000F",
 					},
 					ENS: ENSAddressBook{
-						Registry:                "", // Not supported
-						ReverseRegistrar:        "", // Not supported
-						UniversalResolver:       "", // Not supported
-						ETHRegistrar:            "", // Not supported
-						PermissionedResolver:    "", // Not supported
-						DefaultReverseRegistrar: "", // Not supported
-						ReverseRegistrarAdapter: "", // Not supported
-						PaymentToken:            "", // Not supported
+						Registry:                       "", // Not supported
+						ReverseRegistrar:               "", // Not supported
+						UniversalResolver:              "", // Not supported
+						ETHRegistrar:                   "", // Not supported
+						PermissionedResolver:           "", // Not supported
+						DefaultReverseRegistrar:        "", // Not supported
+						ReverseRegistrarAdapter:        "", // Not supported
+						DefaultReverseRegistrarAdapter: "", // Not supported
+						PaymentToken:                   "", // Not supported
 					},
 				},
 			},
@@ -735,14 +745,15 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "", // Not supported
 					},
 					ENS: ENSAddressBook{
-						Registry:                "", // Not supported
-						ReverseRegistrar:        "", // Not supported
-						UniversalResolver:       "", // Not supported
-						ETHRegistrar:            "", // Not supported
-						PermissionedResolver:    "", // Not supported
-						DefaultReverseRegistrar: "", // Not supported
-						ReverseRegistrarAdapter: "", // Not supported
-						PaymentToken:            "", // Not supported
+						Registry:                       "", // Not supported
+						ReverseRegistrar:               "", // Not supported
+						UniversalResolver:              "", // Not supported
+						ETHRegistrar:                   "", // Not supported
+						PermissionedResolver:           "", // Not supported
+						DefaultReverseRegistrar:        "", // Not supported
+						ReverseRegistrarAdapter:        "", // Not supported
+						DefaultReverseRegistrarAdapter: "", // Not supported
+						PaymentToken:                   "", // Not supported
 					},
 				},
 			},
@@ -802,14 +813,15 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "", // Not supported
 					},
 					ENS: ENSAddressBook{
-						Registry:                "", // Not supported
-						ReverseRegistrar:        "", // Not supported
-						UniversalResolver:       "", // Not supported
-						ETHRegistrar:            "", // Not supported
-						PermissionedResolver:    "", // Not supported
-						DefaultReverseRegistrar: "", // Not supported
-						ReverseRegistrarAdapter: "", // Not supported
-						PaymentToken:            "", // Not supported
+						Registry:                       "", // Not supported
+						ReverseRegistrar:               "", // Not supported
+						UniversalResolver:              "", // Not supported
+						ETHRegistrar:                   "", // Not supported
+						PermissionedResolver:           "", // Not supported
+						DefaultReverseRegistrar:        "", // Not supported
+						ReverseRegistrarAdapter:        "", // Not supported
+						DefaultReverseRegistrarAdapter: "", // Not supported
+						PaymentToken:                   "", // Not supported
 					},
 				},
 			},
@@ -869,14 +881,15 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "0x420000000000000000000000000000000000000F",
 					},
 					ENS: ENSAddressBook{
-						Registry:                "", // Not supported
-						ReverseRegistrar:        "", // Not supported
-						UniversalResolver:       "", // Not supported
-						ETHRegistrar:            "", // Not supported
-						PermissionedResolver:    "", // Not supported
-						DefaultReverseRegistrar: "", // Not supported
-						ReverseRegistrarAdapter: "", // Not supported
-						PaymentToken:            "", // Not supported
+						Registry:                       "", // Not supported
+						ReverseRegistrar:               "", // Not supported
+						UniversalResolver:              "", // Not supported
+						ETHRegistrar:                   "", // Not supported
+						PermissionedResolver:           "", // Not supported
+						DefaultReverseRegistrar:        "", // Not supported
+						ReverseRegistrarAdapter:        "", // Not supported
+						DefaultReverseRegistrarAdapter: "", // Not supported
+						PaymentToken:                   "", // Not supported
 					},
 				},
 			},
@@ -938,14 +951,15 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "", // Not supported
 					},
 					ENS: ENSAddressBook{
-						Registry:                "", // Not supported
-						ReverseRegistrar:        "", // Not supported
-						UniversalResolver:       "", // Not supported
-						ETHRegistrar:            "", // Not supported
-						PermissionedResolver:    "", // Not supported
-						DefaultReverseRegistrar: "", // Not supported
-						ReverseRegistrarAdapter: "", // Not supported
-						PaymentToken:            "", // Not supported
+						Registry:                       "", // Not supported
+						ReverseRegistrar:               "", // Not supported
+						UniversalResolver:              "", // Not supported
+						ETHRegistrar:                   "", // Not supported
+						PermissionedResolver:           "", // Not supported
+						DefaultReverseRegistrar:        "", // Not supported
+						ReverseRegistrarAdapter:        "", // Not supported
+						DefaultReverseRegistrarAdapter: "", // Not supported
+						PaymentToken:                   "", // Not supported
 					},
 				},
 			},
@@ -1005,14 +1019,15 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "", // Not supported
 					},
 					ENS: ENSAddressBook{
-						Registry:                "", // Not supported
-						ReverseRegistrar:        "", // Not supported
-						UniversalResolver:       "", // Not supported
-						ETHRegistrar:            "", // Not supported
-						PermissionedResolver:    "", // Not supported
-						DefaultReverseRegistrar: "", // Not supported
-						ReverseRegistrarAdapter: "", // Not supported
-						PaymentToken:            "", // Not supported
+						Registry:                       "", // Not supported
+						ReverseRegistrar:               "", // Not supported
+						UniversalResolver:              "", // Not supported
+						ETHRegistrar:                   "", // Not supported
+						PermissionedResolver:           "", // Not supported
+						DefaultReverseRegistrar:        "", // Not supported
+						ReverseRegistrarAdapter:        "", // Not supported
+						DefaultReverseRegistrarAdapter: "", // Not supported
+						PaymentToken:                   "", // Not supported
 					},
 				},
 			},
@@ -1072,14 +1087,15 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "", // Not supported
 					},
 					ENS: ENSAddressBook{
-						Registry:                "", // Not supported
-						ReverseRegistrar:        "", // Not supported
-						UniversalResolver:       "", // Not supported
-						ETHRegistrar:            "", // Not supported
-						PermissionedResolver:    "", // Not supported
-						DefaultReverseRegistrar: "", // Not supported
-						ReverseRegistrarAdapter: "", // Not supported
-						PaymentToken:            "", // Not supported
+						Registry:                       "", // Not supported
+						ReverseRegistrar:               "", // Not supported
+						UniversalResolver:              "", // Not supported
+						ETHRegistrar:                   "", // Not supported
+						PermissionedResolver:           "", // Not supported
+						DefaultReverseRegistrar:        "", // Not supported
+						ReverseRegistrarAdapter:        "", // Not supported
+						DefaultReverseRegistrarAdapter: "", // Not supported
+						PaymentToken:                   "", // Not supported
 					},
 				},
 			},
@@ -1139,14 +1155,15 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "0x420000000000000000000000000000000000000F",
 					},
 					ENS: ENSAddressBook{
-						Registry:                "", // Not supported
-						ReverseRegistrar:        "", // Not supported
-						UniversalResolver:       "", // Not supported
-						ETHRegistrar:            "", // Not supported
-						PermissionedResolver:    "", // Not supported
-						DefaultReverseRegistrar: "", // Not supported
-						ReverseRegistrarAdapter: "", // Not supported
-						PaymentToken:            "", // Not supported
+						Registry:                       "", // Not supported
+						ReverseRegistrar:               "", // Not supported
+						UniversalResolver:              "", // Not supported
+						ETHRegistrar:                   "", // Not supported
+						PermissionedResolver:           "", // Not supported
+						DefaultReverseRegistrar:        "", // Not supported
+						ReverseRegistrarAdapter:        "", // Not supported
+						DefaultReverseRegistrarAdapter: "", // Not supported
+						PaymentToken:                   "", // Not supported
 					},
 				},
 			},
@@ -1206,14 +1223,15 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "", // Not supported
 					},
 					ENS: ENSAddressBook{
-						Registry:                "", // Not supported
-						ReverseRegistrar:        "", // Not supported
-						UniversalResolver:       "", // Not supported
-						ETHRegistrar:            "", // Not supported
-						PermissionedResolver:    "", // Not supported
-						DefaultReverseRegistrar: "", // Not supported
-						ReverseRegistrarAdapter: "", // Not supported
-						PaymentToken:            "", // Not supported
+						Registry:                       "", // Not supported
+						ReverseRegistrar:               "", // Not supported
+						UniversalResolver:              "", // Not supported
+						ETHRegistrar:                   "", // Not supported
+						PermissionedResolver:           "", // Not supported
+						DefaultReverseRegistrar:        "", // Not supported
+						ReverseRegistrarAdapter:        "", // Not supported
+						DefaultReverseRegistrarAdapter: "", // Not supported
+						PaymentToken:                   "", // Not supported
 					},
 				},
 			},
@@ -1273,14 +1291,15 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "0x420000000000000000000000000000000000000F",
 					},
 					ENS: ENSAddressBook{
-						Registry:                "", // Not supported
-						ReverseRegistrar:        "", // Not supported
-						UniversalResolver:       "", // Not supported
-						ETHRegistrar:            "", // Not supported
-						PermissionedResolver:    "", // Not supported
-						DefaultReverseRegistrar: "", // Not supported
-						ReverseRegistrarAdapter: "", // Not supported
-						PaymentToken:            "", // Not supported
+						Registry:                       "", // Not supported
+						ReverseRegistrar:               "", // Not supported
+						UniversalResolver:              "", // Not supported
+						ETHRegistrar:                   "", // Not supported
+						PermissionedResolver:           "", // Not supported
+						DefaultReverseRegistrar:        "", // Not supported
+						ReverseRegistrarAdapter:        "", // Not supported
+						DefaultReverseRegistrarAdapter: "", // Not supported
+						PaymentToken:                   "", // Not supported
 					},
 				},
 			},
@@ -1340,14 +1359,15 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "", // Not supported
 					},
 					ENS: ENSAddressBook{
-						Registry:                "0x00000000000C2E074eC69A0dFb2997BA6C7d2e1e",
-						ReverseRegistrar:        "0xA0a1AbcDAe1a2a4A2EF8e9113Ff0e02DD81DC0C6",
-						UniversalResolver:       "0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe",
-						ETHRegistrar:            "0xf633e7FC17e2bbE0D0965D18ec1821dcB754a3d3",
-						PermissionedResolver:    "0x115eb53f0c60696633855f90b138178fb40b2b2c",
-						DefaultReverseRegistrar: "0x4F382928805ba0e23B30cFB75fC9E848e82DFD47",
-						ReverseRegistrarAdapter: "0x56Bce5E727FAa9D237341Bb5B9E8a03D5919779d",
-						PaymentToken:            "0x240b0316Df57887DBBE58b586508b19e633a14aa",
+						Registry:                       "0x00000000000C2E074eC69A0dFb2997BA6C7d2e1e",
+						ReverseRegistrar:               "0xA0a1AbcDAe1a2a4A2EF8e9113Ff0e02DD81DC0C6",
+						UniversalResolver:              "0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe",
+						ETHRegistrar:                   "0xf633e7FC17e2bbE0D0965D18ec1821dcB754a3d3",
+						PermissionedResolver:           "0x115eb53f0c60696633855f90b138178fb40b2b2c",
+						DefaultReverseRegistrar:        "0x4F382928805ba0e23B30cFB75fC9E848e82DFD47",
+						ReverseRegistrarAdapter:        "0x56Bce5E727FAa9D237341Bb5B9E8a03D5919779d",
+						DefaultReverseRegistrarAdapter: "0x36f97328e843e37520cbF530e9402791c2754066",
+						PaymentToken:                   "0x240b0316Df57887DBBE58b586508b19e633a14aa",
 					},
 				},
 			},
@@ -1407,14 +1427,15 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "", // Not supported
 					},
 					ENS: ENSAddressBook{
-						Registry:                "", // Not supported
-						ReverseRegistrar:        "", // Not supported
-						UniversalResolver:       "", // Not supported
-						ETHRegistrar:            "", // Not supported
-						PermissionedResolver:    "", // Not supported
-						DefaultReverseRegistrar: "", // Not supported
-						ReverseRegistrarAdapter: "", // Not supported
-						PaymentToken:            "", // Not supported
+						Registry:                       "", // Not supported
+						ReverseRegistrar:               "", // Not supported
+						UniversalResolver:              "", // Not supported
+						ETHRegistrar:                   "", // Not supported
+						PermissionedResolver:           "", // Not supported
+						DefaultReverseRegistrar:        "", // Not supported
+						ReverseRegistrarAdapter:        "", // Not supported
+						DefaultReverseRegistrarAdapter: "", // Not supported
+						PaymentToken:                   "", // Not supported
 					},
 				},
 			},
@@ -1474,14 +1495,15 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "", // Not supported
 					},
 					ENS: ENSAddressBook{
-						Registry:                "", // Not supported
-						ReverseRegistrar:        "", // Not supported
-						UniversalResolver:       "", // Not supported
-						ETHRegistrar:            "", // Not supported
-						PermissionedResolver:    "", // Not supported
-						DefaultReverseRegistrar: "", // Not supported
-						ReverseRegistrarAdapter: "", // Not supported
-						PaymentToken:            "", // Not supported
+						Registry:                       "", // Not supported
+						ReverseRegistrar:               "", // Not supported
+						UniversalResolver:              "", // Not supported
+						ETHRegistrar:                   "", // Not supported
+						PermissionedResolver:           "", // Not supported
+						DefaultReverseRegistrar:        "", // Not supported
+						ReverseRegistrarAdapter:        "", // Not supported
+						DefaultReverseRegistrarAdapter: "", // Not supported
+						PaymentToken:                   "", // Not supported
 					},
 				},
 			},
@@ -1541,14 +1563,15 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "0x420000000000000000000000000000000000000F",
 					},
 					ENS: ENSAddressBook{
-						Registry:                "", // Not supported
-						ReverseRegistrar:        "", // Not supported
-						UniversalResolver:       "", // Not supported
-						ETHRegistrar:            "", // Not supported
-						PermissionedResolver:    "", // Not supported
-						DefaultReverseRegistrar: "", // Not supported
-						ReverseRegistrarAdapter: "", // Not supported
-						PaymentToken:            "", // Not supported
+						Registry:                       "", // Not supported
+						ReverseRegistrar:               "", // Not supported
+						UniversalResolver:              "", // Not supported
+						ETHRegistrar:                   "", // Not supported
+						PermissionedResolver:           "", // Not supported
+						DefaultReverseRegistrar:        "", // Not supported
+						ReverseRegistrarAdapter:        "", // Not supported
+						DefaultReverseRegistrarAdapter: "", // Not supported
+						PaymentToken:                   "", // Not supported
 					},
 				},
 			},
@@ -1608,14 +1631,15 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "", // Not supported
 					},
 					ENS: ENSAddressBook{
-						Registry:                "", // Not supported
-						ReverseRegistrar:        "", // Not supported
-						UniversalResolver:       "", // Not supported
-						ETHRegistrar:            "", // Not supported
-						PermissionedResolver:    "", // Not supported
-						DefaultReverseRegistrar: "", // Not supported
-						ReverseRegistrarAdapter: "", // Not supported
-						PaymentToken:            "", // Not supported
+						Registry:                       "", // Not supported
+						ReverseRegistrar:               "", // Not supported
+						UniversalResolver:              "", // Not supported
+						ETHRegistrar:                   "", // Not supported
+						PermissionedResolver:           "", // Not supported
+						DefaultReverseRegistrar:        "", // Not supported
+						ReverseRegistrarAdapter:        "", // Not supported
+						DefaultReverseRegistrarAdapter: "", // Not supported
+						PaymentToken:                   "", // Not supported
 					},
 				},
 			},
@@ -1675,14 +1699,15 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "", // Not supported
 					},
 					ENS: ENSAddressBook{
-						Registry:                "", // Not supported
-						ReverseRegistrar:        "", // Not supported
-						UniversalResolver:       "", // Not supported
-						ETHRegistrar:            "", // Not supported
-						PermissionedResolver:    "", // Not supported
-						DefaultReverseRegistrar: "", // Not supported
-						ReverseRegistrarAdapter: "", // Not supported
-						PaymentToken:            "", // Not supported
+						Registry:                       "", // Not supported
+						ReverseRegistrar:               "", // Not supported
+						UniversalResolver:              "", // Not supported
+						ETHRegistrar:                   "", // Not supported
+						PermissionedResolver:           "", // Not supported
+						DefaultReverseRegistrar:        "", // Not supported
+						ReverseRegistrarAdapter:        "", // Not supported
+						DefaultReverseRegistrarAdapter: "", // Not supported
+						PaymentToken:                   "", // Not supported
 					},
 				},
 			},
@@ -1742,14 +1767,15 @@ var configs = map[NetworkType]map[Network]Config{
 						GasPriceOracle: "0x420000000000000000000000000000000000000F",
 					},
 					ENS: ENSAddressBook{
-						Registry:                "", // Not supported
-						ReverseRegistrar:        "", // Not supported
-						UniversalResolver:       "", // Not supported
-						ETHRegistrar:            "", // Not supported
-						PermissionedResolver:    "", // Not supported
-						DefaultReverseRegistrar: "", // Not supported
-						ReverseRegistrarAdapter: "", // Not supported
-						PaymentToken:            "", // Not supported
+						Registry:                       "", // Not supported
+						ReverseRegistrar:               "", // Not supported
+						UniversalResolver:              "", // Not supported
+						ETHRegistrar:                   "", // Not supported
+						PermissionedResolver:           "", // Not supported
+						DefaultReverseRegistrar:        "", // Not supported
+						ReverseRegistrarAdapter:        "", // Not supported
+						DefaultReverseRegistrarAdapter: "", // Not supported
+						PaymentToken:                   "", // Not supported
 					},
 				},
 			},
