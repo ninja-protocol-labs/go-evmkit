@@ -54,12 +54,12 @@ func BigOrZero(n *big.Int) *big.Int {
 	return n
 }
 
-// SignatureFromRS builds a signature from r, s and a raw recovery id (0-3); 27/28 are not recovery ids on the wire.
+// SignatureFromRS builds a signature from r, s and a recovery id (0 or 1); 27/28 are not recovery ids on the wire.
 func SignatureFromRS(r, s *big.Int, recoveryID byte) (*types.Signature, error) {
 	if r.BitLen() > 256 || s.BitLen() > 256 {
 		return nil, fmt.Errorf("rlp: signature value exceeds 256 bits")
 	}
-	if recoveryID > 3 {
+	if recoveryID > 1 {
 		return nil, fmt.Errorf("rlp: unsupported recovery id %d", recoveryID)
 	}
 	buf := make([]byte, types.SignatureLength)
