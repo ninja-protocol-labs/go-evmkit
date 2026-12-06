@@ -575,7 +575,10 @@ func FuzzPermitTransferFromBatchRequestValidate(f *testing.F) {
 	contract := types.MustNewAddressFromHex("0x000000000022D473030F116dDEE9F6B43aC78BA3")
 	owner := types.MustNewAddressFromHex("0x6667c8dc9fbfec411e7c1ee2b24de960149f930f")
 	token := types.MustNewAddressFromHex("0xA0b86991c6218b36c1d19d4a2e9eb0ce3606eb48")
-	sig := &types.Signature{}
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
+	require.NoError(f, err)
+	sig, err := key.Sign(types.NewHashFromBytes([]byte("go-evmkit")))
+	require.NoError(f, err)
 
 	f.Fuzz(func(t *testing.T, permittedLen, detailsLen uint8, holes uint16) {
 		permittedLen %= 5

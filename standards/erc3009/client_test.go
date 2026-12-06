@@ -119,7 +119,7 @@ func TestClientMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 
 	signed, hash, err = e.CancelAuthorization(t.Context(), nil, NewCancelAuthorizationRequest(contract, NewCancelAuthorization(contract, types.NewHashFromBytes([]byte{1})), nil))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
-	require.EqualError(t, err, "erc3009: cancelAuthorization: invalid request: signature is nil")
+	require.EqualError(t, err, "erc3009: cancelAuthorization: invalid request: signature is nil or empty")
 	require.Nil(t, signed)
 	require.Nil(t, hash)
 }

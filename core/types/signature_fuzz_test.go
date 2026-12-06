@@ -27,24 +27,29 @@ func FuzzSignatureFromBytes(f *testing.F) {
 		}
 		r := new(big.Int).SetBytes(b[:32])
 		s := new(big.Int).SetBytes(b[32:64])
-		inRange := r.Sign() > 0 && s.Sign() > 0 && r.Cmp(n) < 0 && s.Cmp(n) < 0
+		v := b[64]
+		inRange := r.Sign() > 0 && s.Sign() > 0 && r.Cmp(n) < 0 && s.Cmp(n) < 0 && (v <= 3 || v == 27 || v == 28)
 		if inRange != (err == nil) {
-			t.Fatalf("r=%x s=%x in range %v but err = %v", r, s, inRange, err)
+			t.Fatalf("r=%x s=%x v=%d in range %v but err = %v", r, s, v, inRange, err)
 		}
 		if err != nil {
 			return
 		}
 
-		if !bytes.Equal(sig.Bytes(), b) {
-			t.Fatalf("Bytes() = %x, want %x", sig.Bytes(), b)
+		want := append([]byte{}, b...)
+		if v >= 27 {
+			want[64] = v - 27
+		}
+		if !bytes.Equal(sig.Bytes(), want) {
+			t.Fatalf("Bytes() = %x, want %x", sig.Bytes(), want)
 		}
 		out := sig.Bytes()
 		out[0] ^= 0xff
-		if !bytes.Equal(sig.Bytes(), b) {
+		if !bytes.Equal(sig.Bytes(), want) {
 			t.Fatal("mutating Bytes() changed the signature")
 		}
-		if sig.String() != "0x"+hex.EncodeToString(b) {
-			t.Fatalf("String() = %s, want 0x%x", sig.String(), b)
+		if sig.String() != "0x"+hex.EncodeToString(want) {
+			t.Fatalf("String() = %s, want 0x%x", sig.String(), want)
 		}
 		if sig.R().Cmp(r) != 0 || sig.S().Cmp(s) != 0 {
 			t.Fatalf("R/S = %x/%x, want %x/%x", sig.R(), sig.S(), r, s)
@@ -54,17 +59,17 @@ func FuzzSignatureFromBytes(f *testing.F) {
 		if sig.R().Cmp(r) != 0 || sig.S().Cmp(s) != 0 {
 			t.Fatal("mutating R()/S() changed the signature")
 		}
-		if sig.V().Uint64() != uint64(b[64]) {
-			t.Fatalf("V() = %s, want %d", sig.V(), b[64])
+		if sig.V().Uint64() != uint64(want[64]) {
+			t.Fatalf("V() = %s, want %d", sig.V(), want[64])
 		}
-		if sig.LegacyV().Uint64() != uint64(b[64])+27 {
-			t.Fatalf("LegacyV() = %s, want %d", sig.LegacyV(), uint64(b[64])+27)
+		if sig.LegacyV().Uint64() != uint64(want[64])+27 {
+			t.Fatalf("LegacyV() = %s, want %d", sig.LegacyV(), uint64(want[64])+27)
 		}
-		if sig.LegacyBytes()[64] != b[64]+27 || !bytes.Equal(sig.LegacyBytes()[:64], b[:64]) {
+		if sig.LegacyBytes()[64] != want[64]+27 || !bytes.Equal(sig.LegacyBytes()[:64], b[:64]) {
 			t.Fatalf("LegacyBytes() = %x", sig.LegacyBytes())
 		}
 		chainID := new(big.Int).SetBytes(b[:8])
-		wantEIP155 := new(big.Int).Add(new(big.Int).Mul(chainID, big.NewInt(2)), big.NewInt(35+int64(b[64])))
+		wantEIP155 := new(big.Int).Add(new(big.Int).Mul(chainID, big.NewInt(2)), big.NewInt(35+int64(want[64])))
 		if sig.EIP155V(chainID).Cmp(wantEIP155) != 0 {
 			t.Fatalf("EIP155V(%s) = %s, want %s", chainID, sig.EIP155V(chainID), wantEIP155)
 		}
@@ -85,16 +90,16 @@ func FuzzSignatureFromBytes(f *testing.F) {
 		}
 
 		compact, err := sig.CompactBytes()
-		if b[64] > 1 {
+		if want[64] > 1 {
 			if err == nil {
-				t.Fatalf("CompactBytes accepted recovery id %d", b[64])
+				t.Fatalf("CompactBytes accepted recovery id %d", want[64])
 			}
 			return
 		}
 		if err != nil {
 			t.Fatalf("CompactBytes: %v", err)
 		}
-		if !bytes.Equal(compact[:32], b[:32]) || compact[32]>>7 != b[64]|b[32]>>7 || compact[32]&0x7f != b[32]&0x7f || !bytes.Equal(compact[33:], b[33:64]) {
+		if !bytes.Equal(compact[:32], b[:32]) || compact[32]>>7 != want[64]|b[32]>>7 || compact[32]&0x7f != b[32]&0x7f || !bytes.Equal(compact[33:], b[33:64]) {
 			t.Fatalf("CompactBytes() = %x for %x", compact, b)
 		}
 		fromCompact, err := NewSignatureFromCompact(compact)

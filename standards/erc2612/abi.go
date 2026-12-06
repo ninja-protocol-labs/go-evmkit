@@ -36,6 +36,10 @@ var (
 // v, r, s come from sig -- the EIP-712 signature over Permit.Hash, not a transaction signature.
 // Uses sig.LegacyV() (27/28), since ecrecover/ECDSA.recover expect that encoding.
 func EncodePermit(owner, spender *types.Address, value, deadline *big.Int, sig *types.Signature) ([]byte, error) {
+	if sig.IsZero() {
+		return nil, fmt.Errorf("erc2612: encodePermit: signature is nil or empty")
+	}
+
 	v := uint8(sig.LegacyV().Uint64())
 	r := make([]byte, 32)
 	sig.R().FillBytes(r)

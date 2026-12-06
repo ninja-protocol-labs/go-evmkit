@@ -126,3 +126,12 @@ func TestCustomErrorSignatures(t *testing.T) {
 		})
 	}
 }
+
+func TestEncodePermitRejectsEmptySignature(t *testing.T) {
+	addr := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+
+	for _, sig := range []*types.Signature{nil, {}} {
+		_, err := EncodePermit(addr, addr, big.NewInt(1), big.NewInt(1), sig)
+		require.EqualError(t, err, "erc2612: encodePermit: signature is nil or empty")
+	}
+}

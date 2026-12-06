@@ -548,3 +548,12 @@ func TestNfpmWrapRevertErrorNonRPCErrorPassesThrough(t *testing.T) {
 	err := mapNFPMRevertError(plain)
 	require.Same(t, plain, err)
 }
+
+func TestEncodeNFTPermitRejectsEmptySignature(t *testing.T) {
+	addr := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+
+	for _, sig := range []*types.Signature{nil, {}} {
+		_, err := EncodeNFTPermit(addr, big.NewInt(1), big.NewInt(1), sig)
+		require.EqualError(t, err, "uniswapv3: encodeNFTPermit: signature is nil or empty")
+	}
+}

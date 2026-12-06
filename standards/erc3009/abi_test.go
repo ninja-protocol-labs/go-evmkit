@@ -198,20 +198,26 @@ func TestEncodeWritesRejectInvalidInput(t *testing.T) {
 
 	_, err = EncodeTransferWithAuthorization(&TransferWithAuthorization{}, sig)
 	require.EqualError(t, err, "erc3009: encodeTransferWithAuthorization: invalid request: from is nil")
-	_, err = EncodeTransferWithAuthorization(NewTransferWithAuthorization(address, address, big.NewInt(1), big.NewInt(0), big.NewInt(1), nonce), nil)
-	require.EqualError(t, err, "erc3009: encodeTransferWithAuthorization: signature is nil")
+	for _, empty := range []*types.Signature{nil, {}} {
+		_, err = EncodeTransferWithAuthorization(NewTransferWithAuthorization(address, address, big.NewInt(1), big.NewInt(0), big.NewInt(1), nonce), empty)
+		require.EqualError(t, err, "erc3009: encodeTransferWithAuthorization: signature is nil or empty")
+	}
 	_, err = EncodeTransferWithAuthorization(NewTransferWithAuthorization(address, address, big.NewInt(-1), big.NewInt(0), big.NewInt(1), nonce), sig)
 	require.ErrorContains(t, err, "erc3009: encodeTransferWithAuthorization: ")
 
 	_, err = EncodeReceiveWithAuthorization(NewReceiveWithAuthorization(address, address, big.NewInt(1), big.NewInt(5), big.NewInt(5), nonce), sig)
 	require.EqualError(t, err, "erc3009: encodeReceiveWithAuthorization: invalid request: validAfter 5 is not before validBefore 5")
-	_, err = EncodeReceiveWithAuthorization(NewReceiveWithAuthorization(address, address, big.NewInt(1), big.NewInt(0), big.NewInt(1), nonce), nil)
-	require.EqualError(t, err, "erc3009: encodeReceiveWithAuthorization: signature is nil")
+	for _, empty := range []*types.Signature{nil, {}} {
+		_, err = EncodeReceiveWithAuthorization(NewReceiveWithAuthorization(address, address, big.NewInt(1), big.NewInt(0), big.NewInt(1), nonce), empty)
+		require.EqualError(t, err, "erc3009: encodeReceiveWithAuthorization: signature is nil or empty")
+	}
 
 	_, err = EncodeCancelAuthorization(NewCancelAuthorization(address, nil), sig)
 	require.EqualError(t, err, "erc3009: encodeCancelAuthorization: invalid request: nonce is nil")
-	_, err = EncodeCancelAuthorization(NewCancelAuthorization(address, nonce), nil)
-	require.EqualError(t, err, "erc3009: encodeCancelAuthorization: signature is nil")
+	for _, empty := range []*types.Signature{nil, {}} {
+		_, err = EncodeCancelAuthorization(NewCancelAuthorization(address, nonce), empty)
+		require.EqualError(t, err, "erc3009: encodeCancelAuthorization: signature is nil or empty")
+	}
 }
 
 func TestMapRevertError(t *testing.T) {

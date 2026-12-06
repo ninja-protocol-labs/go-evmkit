@@ -678,3 +678,16 @@ func TestRouterRevertReasons(t *testing.T) {
 		})
 	}
 }
+
+func TestPermitEncodersRejectEmptySignature(t *testing.T) {
+	addr := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+
+	for _, sig := range []*types.Signature{nil, {}} {
+		_, err := EncodeRemoveLiquidityWithPermit(addr, addr, big.NewInt(1), big.NewInt(1), big.NewInt(1), addr, big.NewInt(1), false, sig)
+		require.EqualError(t, err, "uniswapv2: encodeRemoveLiquidityWithPermit: signature is nil or empty")
+		_, err = EncodeRemoveLiquidityETHWithPermit(addr, big.NewInt(1), big.NewInt(1), big.NewInt(1), addr, big.NewInt(1), false, sig)
+		require.EqualError(t, err, "uniswapv2: encodeRemoveLiquidityETHWithPermit: signature is nil or empty")
+		_, err = EncodeRemoveLiquidityETHWithPermitSupportingFeeOnTransferTokens(addr, big.NewInt(1), big.NewInt(1), big.NewInt(1), addr, big.NewInt(1), false, sig)
+		require.EqualError(t, err, "uniswapv2: encodeRemoveLiquidityETHWithPermitSupportingFeeOnTransferTokens: signature is nil or empty")
+	}
+}

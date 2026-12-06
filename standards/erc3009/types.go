@@ -363,8 +363,8 @@ func (r *TransferWithAuthorizationRequest) Validate() error {
 		return err
 	}
 
-	if r.Signature == nil {
-		return fmt.Errorf("%w: signature is nil", bind.ErrInvalidRequest)
+	if r.Signature.IsZero() {
+		return fmt.Errorf("%w: signature is nil or empty", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -398,8 +398,8 @@ func (r *ReceiveWithAuthorizationRequest) Validate() error {
 		return err
 	}
 
-	if r.Signature == nil {
-		return fmt.Errorf("%w: signature is nil", bind.ErrInvalidRequest)
+	if r.Signature.IsZero() {
+		return fmt.Errorf("%w: signature is nil or empty", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -433,8 +433,8 @@ func (r *CancelAuthorizationRequest) Validate() error {
 		return err
 	}
 
-	if r.Signature == nil {
-		return fmt.Errorf("%w: signature is nil", bind.ErrInvalidRequest)
+	if r.Signature.IsZero() {
+		return fmt.Errorf("%w: signature is nil or empty", bind.ErrInvalidRequest)
 	}
 
 	return nil
