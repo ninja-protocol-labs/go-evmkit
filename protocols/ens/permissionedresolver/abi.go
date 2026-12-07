@@ -165,6 +165,9 @@ var (
 	ErrUnknown                    = errors.New("unknown revert")
 )
 
+// ErrResultCountMismatch means ResolveMulticall got a different number of results than calls.
+var ErrResultCountMismatch = errors.New("result count mismatch")
+
 // KeyResource is PermissionedResolverLib.resource(key), the EAC resource of a text or data key.
 func KeyResource(key string) *big.Int {
 	return new(big.Int).SetBytes(core.Keccak256([]byte(key)).Bytes())

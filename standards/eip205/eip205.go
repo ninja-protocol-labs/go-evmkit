@@ -4,7 +4,6 @@ package eip205
 import (
 	"context"
 	"fmt"
-	"math/bits"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
@@ -55,14 +54,8 @@ func (e *EIP205) ABI(ctx context.Context, opts *bind.CallOptions, req *ABIReques
 	if err != nil {
 		return nil, fmt.Errorf("eip205: abi: %w", err)
 	}
-	if contentType.Sign() == 0 {
-		if len(encoded) != 0 {
-			return nil, fmt.Errorf("eip205: abi: %w: 0 with %d bytes of data", ErrUnexpectedContentType, len(encoded))
-		}
-		return &ABIRecord{Data: encoded}, nil
-	}
-	if !contentType.IsUint64() || bits.OnesCount64(contentType.Uint64()) != 1 || contentType.Uint64()&req.ContentTypes == 0 {
-		return nil, fmt.Errorf("eip205: abi: %w: %#x for request %#x", ErrUnexpectedContentType, contentType, req.ContentTypes)
+	if err := CheckContentType(req.ContentTypes, contentType, encoded); err != nil {
+		return nil, fmt.Errorf("eip205: abi: %w", err)
 	}
 	return &ABIRecord{ContentType: contentType.Uint64(), Data: encoded}, nil
 }

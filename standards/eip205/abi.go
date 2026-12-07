@@ -3,6 +3,7 @@ package eip205
 import (
 	"fmt"
 	"math/big"
+	"math/bits"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
@@ -40,4 +41,18 @@ func DecodeABI(data []byte) (*big.Int, []byte, error) {
 		return nil, nil, fmt.Errorf("eip205: decodeABI: unexpected decoded type for data: %T", vals[1])
 	}
 	return contentType, encoded, nil
+}
+
+// CheckContentType returns ErrUnexpectedContentType unless contentType is 0 with no data or one bit of the requested contentTypes.
+func CheckContentType(contentTypes uint64, contentType *big.Int, data []byte) error {
+	if contentType.Sign() == 0 {
+		if len(data) != 0 {
+			return fmt.Errorf("%w: 0 with %d bytes of data", ErrUnexpectedContentType, len(data))
+		}
+		return nil
+	}
+	if !contentType.IsUint64() || bits.OnesCount64(contentType.Uint64()) != 1 || contentType.Uint64()&contentTypes == 0 {
+		return fmt.Errorf("%w: %#x for request %#x", ErrUnexpectedContentType, contentType, contentTypes)
+	}
+	return nil
 }

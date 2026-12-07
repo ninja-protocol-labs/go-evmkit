@@ -12,10 +12,12 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
+	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/protocols/ens/enhancedaccesscontrol"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc/mocks"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/eip205"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc1967"
 	"github.com/ninja-protocol-labs/go-evmkit/tx"
@@ -931,4 +933,78 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	signedHash, err := signed.Hash()
 	require.NoError(t, err)
 	require.True(t, signedHash.Equal(core.Keccak256(raw)))
+}
+
+func TestABIRejectsUnexpectedContentTypes(t *testing.T) {
+	contract := types.MustNewAddressFromHex("0xeEef3e194152b4AE160c3bdE7eEdE0be2D69c40a")
+	name := []byte("\x06evmkit\x03eth\x00")
+
+	for _, tc := range []struct {
+		name        string
+		requested   uint64
+		contentType int64
+		data        []byte
+		want        string
+	}{
+		{"outside the request", eip205.ContentTypeJSON, 2, []byte("[]"), "0x2 for request 0x1"},
+		{"several bits", eip205.ContentTypeJSON | eip205.ContentTypeZlibJSON, 3, []byte("[]"), "0x3 for request 0x3"},
+		{"zero with data", eip205.ContentTypeJSON, 0, []byte("[]"), "0 with 2 bytes of data"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			inner, err := abi.Pack(abi.NewTypes(abi.Uint256, abi.Bytes), big.NewInt(tc.contentType), tc.data)
+			require.NoError(t, err)
+			result, err := abi.Pack(abi.NewTypes(abi.Bytes), inner)
+			require.NoError(t, err)
+			c := mocks.NewClient(t)
+			c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+				*e.Result.(*string) = encoding.Hex.EncodePrefixed(result)
+				return nil
+			}).Once()
+
+			record, err := New(c).ABI(t.Context(), nil, NewContentTypesRequest(contract, name, tc.requested))
+			require.ErrorIs(t, err, eip205.ErrUnexpectedContentType)
+			require.EqualError(t, err, "permissionedresolver: abi: eip205: unexpected content type: "+tc.want)
+			require.Nil(t, record)
+		})
+	}
+}
+
+func TestResolveMulticallChecksTheResultCount(t *testing.T) {
+	contract := types.MustNewAddressFromHex("0xeEef3e194152b4AE160c3bdE7eEdE0be2D69c40a")
+	name := []byte("\x06evmkit\x03eth\x00")
+	calls := [][]byte{{0x3b, 0x3b, 0x57, 0xde}, {0x59, 0xd1, 0xd4, 0x3c}}
+	address := append(make([]byte, 12), types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111").Bytes()...)
+	reverted := []byte{0x08, 0xc3, 0x79, 0xa0}
+
+	for _, tc := range []struct {
+		name    string
+		results [][]byte
+		want    string
+	}{
+		{"fewer results", [][]byte{address}, "permissionedresolver: resolveMulticall: result count mismatch: 1 results for 2 calls"},
+		{"more results", [][]byte{address, address, address}, "permissionedresolver: resolveMulticall: result count mismatch: 3 results for 2 calls"},
+		{"one reverted call", [][]byte{address, reverted}, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			encoded, err := EncodeMulticall(tc.results)
+			require.NoError(t, err)
+			result, err := abi.Pack(abi.NewTypes(abi.Bytes), encoded[4:])
+			require.NoError(t, err)
+			c := mocks.NewClient(t)
+			c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+				*e.Result.(*string) = encoding.Hex.EncodePrefixed(result)
+				return nil
+			}).Once()
+
+			results, err := New(c).ResolveMulticall(t.Context(), nil, NewResolveMulticallRequest(contract, name, calls))
+			if tc.want == "" {
+				require.NoError(t, err)
+				require.Equal(t, tc.results, results)
+				return
+			}
+			require.ErrorIs(t, err, ErrResultCountMismatch)
+			require.EqualError(t, err, tc.want)
+			require.Nil(t, results)
+		})
+	}
 }
