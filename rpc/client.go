@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
 	"time"
 )
 
@@ -138,6 +139,11 @@ func (e *ResponseError) Error() string {
 		return fmt.Sprintf("rpc error %d: %s", e.Code, e.Message)
 	}
 	return fmt.Sprintf("rpc error %d: %s: %s", e.Code, e.Message, string(e.Data))
+}
+
+// Reverted reports whether e is an EVM execution revert: geth's code 3, or a message containing "revert" (data-less -32000 "execution reverted", -32015 "Reverted").
+func (e *ResponseError) Reverted() bool {
+	return e != nil && (e.Code == 3 || strings.Contains(strings.ToLower(e.Message), "revert"))
 }
 
 func (c *DefaultClient) do(ctx context.Context, body []byte) ([]byte, error) {

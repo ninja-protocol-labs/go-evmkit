@@ -33,13 +33,14 @@ func DecodeSupportsInterface(data []byte) (bool, error) {
 	return ok, nil
 }
 
-// MapRevertError maps an on-chain revert to ErrNotImplementedERC165; a transport failure says nothing about the contract and is returned unchanged.
+// MapRevertError maps an execution revert (rpc.ResponseError.Reverted) to ErrNotImplementedERC165; node and transport errors are returned unchanged.
 func MapRevertError(err error) error {
-	if rpcErr, ok := errors.AsType[*rpc.ResponseError](err); ok && rpcErr == nil {
+	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
+	if ok && rpcErr == nil {
 		return nil
 	}
 
-	if _, ok := errors.AsType[*rpc.ResponseError](err); !ok {
+	if !ok || !rpcErr.Reverted() {
 		return err
 	}
 	return fmt.Errorf("%w: %w", ErrNotImplementedERC165, err)

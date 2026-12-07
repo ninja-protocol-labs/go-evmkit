@@ -2,6 +2,7 @@ package erc1271
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -160,10 +161,13 @@ func (s *ERC1271Suite) Test05ContractWithoutERC1271IsNotImplemented() {
 
 	ok, err := s.erc1271.IsValidSignature(s.ctx, nil, NewIsValidSignatureRequest(s.multicall, hash, append(make([]byte, 64), 0x1b)))
 	s.Require().ErrorIs(err, ErrNotImplementedERC1271)
+	rpcErr, isRPC := errors.AsType[*rpc.ResponseError](err)
+	s.Require().True(isRPC, "%v", err)
+	s.Require().True(rpcErr.Reverted(), "code %d, message %q", rpcErr.Code, rpcErr.Message)
 	s.Require().False(ok)
 
 	s.T().Logf("ERC1271 Test05ContractWithoutERC1271IsNotImplemented Result")
-	s.T().Logf("\tMulticall3 %s: %v", s.multicall, err)
+	s.T().Logf("\tMulticall3 %s: %v (reverted %t)", s.multicall, err, rpcErr.Reverted())
 }
 
 func (s *ERC1271Suite) Test06PinnedBlockBeforeOverrideStillWorks() {
@@ -189,4 +193,22 @@ func (s *ERC1271Suite) Test06PinnedBlockBeforeOverrideStillWorks() {
 
 	s.T().Logf("ERC1271 Test06PinnedBlockBeforeOverrideStillWorks Result")
 	s.T().Logf("\taccount %s at block %s with override -> valid %t", account, blockHex, ok)
+}
+
+func (s *ERC1271Suite) Test07NodeErrorIsNotNotImplemented() {
+	opts := bind.NewCallOptions().WithBlock("0xffffffffff")
+	digest := core.Keccak256([]byte("go-evmkit-erc1271-node-error"))
+	var hash [32]byte
+	copy(hash[:], digest.Bytes())
+
+	ok, err := s.erc1271.IsValidSignature(s.ctx, opts, NewIsValidSignatureRequest(s.multicall, hash, append(make([]byte, 64), 0x1b)))
+	s.Require().False(ok)
+	s.Require().Error(err)
+	s.Require().NotErrorIs(err, ErrNotImplementedERC1271)
+	rpcErr, isRPC := errors.AsType[*rpc.ResponseError](err)
+	s.Require().True(isRPC, "%v", err)
+	s.Require().False(rpcErr.Reverted(), "code %d, message %q", rpcErr.Code, rpcErr.Message)
+
+	s.T().Logf("ERC1271 Test07NodeErrorIsNotNotImplemented Result")
+	s.T().Logf("\tblock 0xffffffffff: code %d, message %q, reverted %t", rpcErr.Code, rpcErr.Message, rpcErr.Reverted())
 }

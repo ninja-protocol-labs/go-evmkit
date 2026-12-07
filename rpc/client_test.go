@@ -2,6 +2,7 @@ package rpc
 
 import (
 	"context"
+	"encoding/json/jsontext"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -297,5 +298,30 @@ func TestBatchValidatesResponses(t *testing.T) {
 		if isRPC {
 			require.Equal(t, c.wantRPC, re.Code, c.name)
 		}
+	}
+}
+
+func TestResponseErrorReverted(t *testing.T) {
+	tests := []struct {
+		name string
+		err  *ResponseError
+		want bool
+	}{
+		{"nil", nil, false},
+		{"geth revert with data", &ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x08c379a0"`)}, true},
+		{"code 3 without revert message", &ResponseError{Code: 3, Message: "custom"}, true},
+		{"data-less revert", &ResponseError{Code: -32000, Message: "execution reverted"}, true},
+		{"revert with reason", &ResponseError{Code: -32000, Message: "execution reverted: !UNKNOWN_TOKEN!"}, true},
+		{"openethereum revert", &ResponseError{Code: -32015, Message: "VM execution error: Reverted"}, true},
+		{"internal error", &ResponseError{Code: -32603, Message: "internal error"}, false},
+		{"limit exceeded", &ResponseError{Code: -32005, Message: "limit exceeded"}, false},
+		{"header not found", &ResponseError{Code: -32000, Message: "header not found"}, false},
+		{"nonce too low", &ResponseError{Code: -32000, Message: "nonce too low"}, false},
+		{"rate limited", &ResponseError{Code: 429, Message: "Too Many Requests"}, false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			require.Equal(t, tc.want, tc.err.Reverted())
+		})
 	}
 }

@@ -65,4 +65,15 @@ func TestMapRevertError(t *testing.T) {
 	require.NotErrorIs(t, MapRevertError(transport), ErrNotImplementedERC5313)
 	require.NoError(t, MapRevertError(nil))
 	require.NoError(t, MapRevertError((*rpc.ResponseError)(nil)))
+
+	for _, node := range []*rpc.ResponseError{
+		{Code: -32603, Message: "internal error"},
+		{Code: -32005, Message: "limit exceeded"},
+		{Code: -32000, Message: "header not found"},
+		{Code: 429, Message: "Too Many Requests"},
+	} {
+		wrapped := fmt.Errorf("rpc: eth_call: %w", node)
+		require.Same(t, wrapped, MapRevertError(wrapped), node.Message)
+		require.NotErrorIs(t, MapRevertError(wrapped), ErrNotImplementedERC5313, node.Message)
+	}
 }

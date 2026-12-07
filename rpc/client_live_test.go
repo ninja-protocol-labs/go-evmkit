@@ -690,7 +690,57 @@ func (s *ClientSuite) Test30UnknownMethodReturnsResponseError() {
 	re, ok := errors.AsType[*ResponseError](err)
 	s.Require().True(ok, "%v", err)
 	s.Require().NotZero(re.Code)
+	s.Require().False(re.Reverted())
 	s.T().Logf("Client chain %d Test30UnknownMethodReturnsResponseError Result", s.ChainID)
 	s.T().Logf("\terror: %v", err)
 	s.T().Logf("\tResponseError: code %d, message %q", re.Code, re.Message)
+}
+
+func (s *ClientSuite) Test31CallRevertWithDataIsReverted() {
+	params := map[string]any{
+		"from": s.spender.String(),
+		"to":   s.token.String(),
+		"data": s.transferFromData,
+	}
+	var result string
+	override := NewStateOverride().
+		WithCode(s.token, s.tokenCode).
+		WithStateDiff(s.token, s.balanceSlot, s.amountWord)
+	err := s.client.Call(s.T().Context(), ETHCall(uuid.New().String(), params, BlockTagLatest, override, &result))
+	re, ok := errors.AsType[*ResponseError](err)
+	s.Require().True(ok, "%v", err)
+	s.Require().True(re.Reverted(), "code %d, message %q", re.Code, re.Message)
+	s.Require().NotEmpty(re.Data)
+	s.T().Logf("Client chain %d Test31CallRevertWithDataIsReverted Result", s.ChainID)
+	s.T().Logf("\ttransferFrom without allowance on %s: code %d, message %q, data %s", s.token, re.Code, re.Message, string(re.Data))
+}
+
+func (s *ClientSuite) Test32CallRevertWithoutDataIsReverted() {
+	params := map[string]any{
+		"to":   s.token.String(),
+		"data": "0xdeadbeef",
+	}
+	var result string
+	override := NewStateOverride().WithCode(s.token, s.tokenCode)
+	err := s.client.Call(s.T().Context(), ETHCall(uuid.New().String(), params, BlockTagLatest, override, &result))
+	re, ok := errors.AsType[*ResponseError](err)
+	s.Require().True(ok, "%v", err)
+	s.Require().True(re.Reverted(), "code %d, message %q", re.Code, re.Message)
+	s.T().Logf("Client chain %d Test32CallRevertWithoutDataIsReverted Result", s.ChainID)
+	s.T().Logf("\tunknown selector on %s: code %d, message %q, data %q", s.token, re.Code, re.Message, string(re.Data))
+}
+
+func (s *ClientSuite) Test33CallAtUnknownBlockIsNotReverted() {
+	params := map[string]any{
+		"to":   s.token.String(),
+		"data": s.allowanceData,
+	}
+	var result string
+	override := NewStateOverride().WithCode(s.token, s.tokenCode)
+	err := s.client.Call(s.T().Context(), ETHCall(uuid.New().String(), params, "0xffffffffff", override, &result))
+	re, ok := errors.AsType[*ResponseError](err)
+	s.Require().True(ok, "%v", err)
+	s.Require().False(re.Reverted(), "code %d, message %q", re.Code, re.Message)
+	s.T().Logf("Client chain %d Test33CallAtUnknownBlockIsNotReverted Result", s.ChainID)
+	s.T().Logf("\tallowance on %s at block 0xffffffffff: code %d, message %q", s.token, re.Code, re.Message)
 }

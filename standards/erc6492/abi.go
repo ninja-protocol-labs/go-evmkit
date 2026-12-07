@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"strings"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
@@ -212,7 +211,7 @@ func DecodeRevertedResult(err error) (bool, bool) {
 		return false, false
 	}
 
-	if rpcErr.Code != 3 && !strings.Contains(strings.ToLower(rpcErr.Message), "revert") {
+	if !rpcErr.Reverted() {
 		return false, false
 	}
 

@@ -3,6 +3,7 @@ package erc4361
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math/big"
 	"os"
@@ -501,4 +502,25 @@ func (s *ERC4361Suite) Test18ContractVerificationNeedsTheMessageChain() {
 
 	s.T().Logf("ERC4361 Test18ContractVerificationNeedsTheMessageChain Result")
 	s.T().Logf("\tchain 1 message checked against relying-party chain 8453: %v", err)
+}
+
+func (s *ERC4361Suite) Test19NodeErrorIsNotAnInvalidSignature() {
+	nonce, err := NewNonce()
+	s.Require().NoError(err)
+	m := NewMessage(s.Domain, s.wallet, s.URI, s.chainID, nonce, time.Now())
+	sig, err := m.Sign(s.key)
+	s.Require().NoError(err)
+
+	opts := bind.NewCallOptions().WithBlock("0xffffffffff")
+	verified, err := s.erc4361.Verify(s.ctx, opts, NewVerifyRequest(m.String(), sig.LegacyBytes(), NewCheckOptions().WithNonce(nonce)))
+	s.Require().Error(err)
+	s.Require().Nil(verified)
+	s.Require().NotErrorIs(err, ErrInvalidSignature)
+	s.Require().NotErrorIs(err, erc1271.ErrNotImplementedERC1271)
+	rpcErr, isRPC := errors.AsType[*rpc.ResponseError](err)
+	s.Require().True(isRPC, "%v", err)
+	s.Require().False(rpcErr.Reverted(), "code %d, message %q", rpcErr.Code, rpcErr.Message)
+
+	s.T().Logf("ERC4361 Test19NodeErrorIsNotAnInvalidSignature Result")
+	s.T().Logf("\twallet %s at block 0xffffffffff: %v", s.wallet, err)
 }

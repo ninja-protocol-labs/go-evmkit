@@ -239,6 +239,24 @@ func TestVerifyPassesTransportAndValidatorErrorsThrough(t *testing.T) {
 	require.ErrorContains(t, err, "erc4361: verify: invalid signature: erc1271: isValidSignature: account does not implement ERC-1271: ")
 	var rpcErr *rpc.ResponseError
 	require.ErrorAs(t, err, &rpcErr)
+
+	for _, node := range []*rpc.ResponseError{
+		{Code: -32603, Message: "internal error"},
+		{Code: -32005, Message: "limit exceeded"},
+	} {
+		c = mocks.NewClient(t)
+		c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+			*e.Result.(*string) = "0x2105"
+			return nil
+		}).Once()
+		c.EXPECT().Call(mock.Anything, mock.Anything).Return(node).Once()
+		_, err = New(c).Verify(t.Context(), nil, NewVerifyRequest(m.String(), sig.LegacyBytes(), NewCheckOptions().WithTime(issuedAt)))
+		require.NotErrorIs(t, err, ErrInvalidSignature, node.Message)
+		require.NotErrorIs(t, err, erc1271.ErrNotImplementedERC1271, node.Message)
+		require.ErrorAs(t, err, &rpcErr, node.Message)
+		require.Equal(t, node.Code, rpcErr.Code)
+		require.EqualError(t, err, "erc4361: verify: erc1271: isValidSignature: "+node.Error())
+	}
 }
 
 func TestVerifyRequestConstructorAndValidate(t *testing.T) {

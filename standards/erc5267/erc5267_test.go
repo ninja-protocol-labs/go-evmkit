@@ -2,6 +2,7 @@ package erc5267
 
 import (
 	"context"
+	"errors"
 	"math/big"
 	"testing"
 	"time"
@@ -135,10 +136,13 @@ func (s *ERC5267Suite) Test03EOAIsNotImplemented() {
 func (s *ERC5267Suite) Test04ContractWithoutERC5267IsNotImplemented() {
 	got, err := s.erc5267.EIP712Domain(s.ctx, nil, NewEIP712DomainRequest(s.multicall))
 	s.Require().ErrorIs(err, ErrNotImplementedERC5267)
+	rpcErr, isRPC := errors.AsType[*rpc.ResponseError](err)
+	s.Require().True(isRPC, "%v", err)
+	s.Require().True(rpcErr.Reverted(), "code %d, message %q", rpcErr.Code, rpcErr.Message)
 	s.Require().Nil(got)
 
 	s.T().Logf("ERC5267 Test04ContractWithoutERC5267IsNotImplemented Result")
-	s.T().Logf("\tMulticall3 %s: %v", s.multicall, err)
+	s.T().Logf("\tMulticall3 %s: %v (reverted %t)", s.multicall, err, rpcErr.Reverted())
 }
 
 func (s *ERC5267Suite) Test05PinnedBlockWithOverride() {
@@ -158,4 +162,18 @@ func (s *ERC5267Suite) Test05PinnedBlockWithOverride() {
 
 	s.T().Logf("ERC5267 Test05PinnedBlockWithOverride Result")
 	s.T().Logf("\taccount %s at block %s -> name %q, verifyingContract %s", account, blockHex, got.Name, got.VerifyingContract)
+}
+
+func (s *ERC5267Suite) Test06NodeErrorIsNotNotImplemented() {
+	opts := bind.NewCallOptions().WithBlock("0xffffffffff")
+	got, err := s.erc5267.EIP712Domain(s.ctx, opts, NewEIP712DomainRequest(s.multicall))
+	s.Require().Nil(got)
+	s.Require().Error(err)
+	s.Require().NotErrorIs(err, ErrNotImplementedERC5267)
+	rpcErr, isRPC := errors.AsType[*rpc.ResponseError](err)
+	s.Require().True(isRPC, "%v", err)
+	s.Require().False(rpcErr.Reverted(), "code %d, message %q", rpcErr.Code, rpcErr.Message)
+
+	s.T().Logf("ERC5267 Test06NodeErrorIsNotNotImplemented Result")
+	s.T().Logf("\tblock 0xffffffffff: code %d, message %q, reverted %t", rpcErr.Code, rpcErr.Message, rpcErr.Reverted())
 }

@@ -41,13 +41,14 @@ func DecodeIsValidSignature(data []byte) ([4]byte, error) {
 	return magic, nil
 }
 
-// MapRevertError maps an on-chain revert to ErrNotImplementedERC1271, since some accounts revert instead of returning a non-magic value; a transport failure is returned unchanged.
+// MapRevertError maps an execution revert (rpc.ResponseError.Reverted) to ErrNotImplementedERC1271; node and transport errors are returned unchanged.
 func MapRevertError(err error) error {
-	if rpcErr, ok := errors.AsType[*rpc.ResponseError](err); ok && rpcErr == nil {
+	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
+	if ok && rpcErr == nil {
 		return nil
 	}
 
-	if _, ok := errors.AsType[*rpc.ResponseError](err); !ok {
+	if !ok || !rpcErr.Reverted() {
 		return err
 	}
 	return fmt.Errorf("%w: %w", ErrNotImplementedERC1271, err)
