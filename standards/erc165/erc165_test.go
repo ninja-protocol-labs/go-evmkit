@@ -2,11 +2,13 @@ package erc165
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/suite"
 
+	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/internal/testenv"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
@@ -41,8 +43,8 @@ func TestERC165Suite(t *testing.T) {
 	suite.Run(t, &ERC165Suite{
 		RPCURL:               c.RPCURL,
 		Timeout:              60 * time.Second,
-		ContractHex:          "",
-		NonERC165ContractHex: "",
+		ContractHex:          c.Addresses.Protocol.Uniswap.V4.PositionManager,
+		NonERC165ContractHex: c.Addresses.Standard.Multicall,
 	})
 }
 
@@ -90,4 +92,24 @@ func (s *ERC165Suite) Test04SupportsInterfaceNotImplemented() {
 	s.Require().Error(err)
 	s.Require().False(ok)
 	s.Require().ErrorIs(err, ErrNotImplementedERC165)
+	rpcErr, isRPC := errors.AsType[*rpc.ResponseError](err)
+	s.Require().True(isRPC, "%v", err)
+	s.Require().True(rpcErr.Reverted(), "code %d, message %q", rpcErr.Code, rpcErr.Message)
+
+	s.T().Logf("ERC165 Test04SupportsInterfaceNotImplemented Result")
+	s.T().Logf("\tcontract %s: %v (reverted %t)", s.nonERC165Contract, err, rpcErr.Reverted())
+}
+
+func (s *ERC165Suite) Test05NodeErrorIsNotNotImplemented() {
+	opts := bind.NewCallOptions().WithBlock("0xffffffffff")
+	ok, err := s.erc165.SupportsInterface(s.ctx, opts, NewSupportsInterfaceRequest(s.nonERC165Contract, interfaceIDERC165))
+	s.Require().False(ok)
+	s.Require().Error(err)
+	s.Require().NotErrorIs(err, ErrNotImplementedERC165)
+	rpcErr, isRPC := errors.AsType[*rpc.ResponseError](err)
+	s.Require().True(isRPC, "%v", err)
+	s.Require().False(rpcErr.Reverted(), "code %d, message %q", rpcErr.Code, rpcErr.Message)
+
+	s.T().Logf("ERC165 Test05NodeErrorIsNotNotImplemented Result")
+	s.T().Logf("\tblock 0xffffffffff: code %d, message %q, reverted %t", rpcErr.Code, rpcErr.Message, rpcErr.Reverted())
 }

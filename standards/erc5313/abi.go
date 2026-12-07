@@ -28,13 +28,14 @@ func DecodeOwner(data []byte) (*types.Address, error) {
 	return out, nil
 }
 
-// MapRevertError maps an on-chain revert to ErrNotImplementedERC5313; a transport failure is returned unchanged.
+// MapRevertError maps an execution revert (rpc.ResponseError.Reverted) to ErrNotImplementedERC5313; node and transport errors are returned unchanged.
 func MapRevertError(err error) error {
-	if rpcErr, ok := errors.AsType[*rpc.ResponseError](err); ok && rpcErr == nil {
+	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
+	if ok && rpcErr == nil {
 		return nil
 	}
 
-	if _, ok := errors.AsType[*rpc.ResponseError](err); !ok {
+	if !ok || !rpcErr.Reverted() {
 		return err
 	}
 	return fmt.Errorf("%w: %w", ErrNotImplementedERC5313, err)

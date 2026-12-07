@@ -92,6 +92,19 @@ func TestIsValidSignatureRevertIsNotImplemented(t *testing.T) {
 	require.False(t, ok)
 }
 
+func TestIsValidSignatureNodeErrorIsNotNotImplemented(t *testing.T) {
+	c := mocks.NewClient(t)
+	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32603, Message: "internal error"}).Once()
+
+	ok, err := New(c).IsValidSignature(t.Context(), nil, NewIsValidSignatureRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), [32]byte{}, []byte{0x01}))
+	require.NotErrorIs(t, err, ErrNotImplementedERC1271)
+	rpcErr, isRPC := errors.AsType[*rpc.ResponseError](err)
+	require.True(t, isRPC)
+	require.Equal(t, -32603, rpcErr.Code)
+	require.EqualError(t, err, "erc1271: isValidSignature: "+rpcErr.Error())
+	require.False(t, ok)
+}
+
 func TestIsValidSignatureTransportErrorIsNotNotImplemented(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("rpc: send http request: connection refused")).Once()

@@ -64,13 +64,14 @@ func DecodeEIP712Domain(data []byte) (*EIP712Domain, error) {
 	return NewEIP712Domain(fields[0], name, version, chainID, verifyingContract, types.NewHashFromBytes(salt), extensions), nil
 }
 
-// MapRevertError maps an on-chain revert to ErrNotImplementedERC5267; a transport failure is returned unchanged.
+// MapRevertError maps an execution revert (rpc.ResponseError.Reverted) to ErrNotImplementedERC5267; node and transport errors are returned unchanged.
 func MapRevertError(err error) error {
-	if rpcErr, ok := errors.AsType[*rpc.ResponseError](err); ok && rpcErr == nil {
+	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
+	if ok && rpcErr == nil {
 		return nil
 	}
 
-	if _, ok := errors.AsType[*rpc.ResponseError](err); !ok {
+	if !ok || !rpcErr.Reverted() {
 		return err
 	}
 	return fmt.Errorf("%w: %w", ErrNotImplementedERC5267, err)

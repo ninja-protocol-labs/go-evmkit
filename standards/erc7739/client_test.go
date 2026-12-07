@@ -3,6 +3,7 @@ package erc7739
 import (
 	"context"
 	"encoding/json/jsontext"
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/mock"
@@ -79,7 +80,10 @@ func TestSupportsERC7739NotAnAccount(t *testing.T) {
 	c = mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32005, Message: "limit exceeded"}).Once()
 	supported, err = New(c).SupportsERC7739(t.Context(), nil, NewSupportsERC7739Request(account))
-	require.ErrorIs(t, err, erc1271.ErrNotImplementedERC1271)
+	require.NotErrorIs(t, err, erc1271.ErrNotImplementedERC1271)
+	limited, ok := errors.AsType[*rpc.ResponseError](err)
+	require.True(t, ok)
+	require.Equal(t, -32005, limited.Code)
 	require.False(t, supported)
 
 	supported, err = New(mocks.NewClient(t)).SupportsERC7739(t.Context(), nil, NewSupportsERC7739Request(nil))

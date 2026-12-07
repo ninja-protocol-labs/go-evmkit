@@ -2,6 +2,7 @@ package erc5313
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math/big"
 	"strings"
@@ -169,10 +170,13 @@ func (s *ERC5313Suite) Test03EOAIsNotImplemented() {
 func (s *ERC5313Suite) Test04ContractWithoutOwnerIsNotImplemented() {
 	owner, err := s.erc5313.Owner(s.ctx, nil, NewOwnerRequest(s.multicall))
 	s.Require().ErrorIs(err, ErrNotImplementedERC5313)
+	rpcErr, isRPC := errors.AsType[*rpc.ResponseError](err)
+	s.Require().True(isRPC, "%v", err)
+	s.Require().True(rpcErr.Reverted(), "code %d, message %q", rpcErr.Code, rpcErr.Message)
 	s.Require().Nil(owner)
 
 	s.T().Logf("ERC5313 Test04ContractWithoutOwnerIsNotImplemented Result")
-	s.T().Logf("\tMulticall3 %s: %v", s.multicall, err)
+	s.T().Logf("\tMulticall3 %s: %v (reverted %t)", s.multicall, err, rpcErr.Reverted())
 }
 
 func (s *ERC5313Suite) Test05OwnerReadsOverriddenStorage() {
@@ -216,4 +220,18 @@ func (s *ERC5313Suite) Test06RenounceOwnershipZeroesOwnerAtPinnedBlocks() {
 	s.T().Logf("ERC5313 Test06RenounceOwnershipZeroesOwnerAtPinnedBlocks Result")
 	s.T().Logf("\tblock %d: %s, block %d: %s", receipt.BlockNumber-1, before, receipt.BlockNumber, after)
 	s.T().Logf("\tTx: %s (gas %d)", hash, receipt.GasUsed)
+}
+
+func (s *ERC5313Suite) Test07NodeErrorIsNotNotImplemented() {
+	opts := bind.NewCallOptions().WithBlock("0xffffffffff")
+	owner, err := s.erc5313.Owner(s.ctx, opts, NewOwnerRequest(s.multicall))
+	s.Require().Nil(owner)
+	s.Require().Error(err)
+	s.Require().NotErrorIs(err, ErrNotImplementedERC5313)
+	rpcErr, isRPC := errors.AsType[*rpc.ResponseError](err)
+	s.Require().True(isRPC, "%v", err)
+	s.Require().False(rpcErr.Reverted(), "code %d, message %q", rpcErr.Code, rpcErr.Message)
+
+	s.T().Logf("ERC5313 Test07NodeErrorIsNotNotImplemented Result")
+	s.T().Logf("\tblock 0xffffffffff: code %d, message %q, reverted %t", rpcErr.Code, rpcErr.Message, rpcErr.Reverted())
 }

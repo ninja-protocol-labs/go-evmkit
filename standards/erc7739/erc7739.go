@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
@@ -54,7 +53,7 @@ func (e *ERC7739) SupportsERC7739(ctx context.Context, opts *bind.CallOptions, r
 	}
 
 	data, err := bind.Call(ctx, e.c, opts, req.Account, calldata)
-	if rpcErr, ok := errors.AsType[*rpc.ResponseError](err); ok && rpcErr != nil && (rpcErr.Code == 3 || strings.HasPrefix(rpcErr.Message, "execution reverted")) {
+	if rpcErr, ok := errors.AsType[*rpc.ResponseError](err); ok && rpcErr.Reverted() {
 		return false, nil
 	}
 	if err != nil {
