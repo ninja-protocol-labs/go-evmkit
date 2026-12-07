@@ -90,7 +90,7 @@ func (s *UserRegistrySuite) SetupSuite() {
 	s.factoryAddr = types.MustNewAddressFromHex(s.FactoryHex)
 	s.foreign = types.MustNewAddressFromHex(s.ForeignHex)
 	s.zero = types.MustNewAddressFromHex("0x0000000000000000000000000000000000000000")
-	s.roles = enhancedaccesscontrol.RoleBitmap(permissionedregistry.RoleRegistrar, permissionedregistry.RoleSetURI, permissionedregistry.RoleUpgrade)
+	s.roles = enhancedaccesscontrol.MustRoleBitmap(permissionedregistry.RoleRegistrar, permissionedregistry.RoleSetURI, permissionedregistry.RoleUpgrade)
 
 	var err error
 	s.key, err = types.NewPrivateKeyFromHex(s.PrivateKeyHex)
@@ -318,7 +318,7 @@ func (s *UserRegistrySuite) Test07UnemancipatedRegistryUpgradesAnywhere() {
 	_, err := rand.Read(random)
 	s.Require().NoError(err)
 	salt := new(big.Int).SetBytes(random)
-	roles := enhancedaccesscontrol.RoleBitmap(permissionedregistry.RoleRegistrar, permissionedregistry.RoleSetResolver, permissionedregistry.RoleUpgrade)
+	roles := enhancedaccesscontrol.MustRoleBitmap(permissionedregistry.RoleRegistrar, permissionedregistry.RoleSetResolver, permissionedregistry.RoleUpgrade)
 	proxyLogic, err := s.factory.ProxyLogic(s.ctx, nil, verifiablefactory.NewContractRequest(s.factoryAddr))
 	s.Require().NoError(err)
 	proxy, err := verifiablefactory.ComputeProxyAddress(s.factoryAddr, proxyLogic, s.from, salt)

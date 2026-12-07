@@ -78,11 +78,11 @@ func TestRoleNybbles(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			require.Equal(t, tc.want, enhancedaccesscontrol.RoleBitmap(tc.nybble).Text(16))
+			require.Equal(t, tc.want, enhancedaccesscontrol.MustRoleBitmap(tc.nybble).Text(16))
 		})
 	}
 
-	require.Equal(t, "1110000000000000000000000000000001100000", enhancedaccesscontrol.RoleBitmap(RoleSetSubregistry, RoleSetResolver, RoleSetSubregistryAdmin, RoleSetResolverAdmin, RoleCanTransferAdmin).Text(16))
+	require.Equal(t, "1110000000000000000000000000000001100000", enhancedaccesscontrol.MustRoleBitmap(RoleSetSubregistry, RoleSetResolver, RoleSetSubregistryAdmin, RoleSetResolverAdmin, RoleCanTransferAdmin).Text(16))
 }
 
 func TestErrorSelectors(t *testing.T) {

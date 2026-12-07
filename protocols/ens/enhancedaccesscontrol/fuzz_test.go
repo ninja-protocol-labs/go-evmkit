@@ -3,6 +3,7 @@ package enhancedaccesscontrol
 import (
 	"errors"
 	"math/big"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -152,6 +153,35 @@ func FuzzExtractRolesChangedNeverPanics(f *testing.F) {
 			require.Equal(t, topics[2].Bytes()[12:], events[0].Account.Bytes())
 			require.Zero(t, new(big.Int).SetBytes(data[:32]).Cmp(events[0].OldRoleBitmap))
 			require.Zero(t, new(big.Int).SetBytes(data[32:64]).Cmp(events[0].NewRoleBitmap))
+		}
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzRoleBitmap$' -fuzztime=10s ./protocols/ens/enhancedaccesscontrol
+func FuzzRoleBitmap(f *testing.F) {
+	f.Add([]byte{})
+	f.Add([]byte{0, 31, 32, 63})
+	f.Add([]byte{6, 38, 6})
+	f.Add([]byte{0, 64})
+	f.Add([]byte{255})
+	f.Fuzz(func(t *testing.T, raw []byte) {
+		nybbles := make([]uint, len(raw))
+		valid := true
+		for i, b := range raw {
+			nybbles[i] = uint(b)
+			valid = valid && b <= MaxNybble
+		}
+
+		bitmap, err := RoleBitmap(nybbles...)
+		if !valid {
+			require.Error(t, err)
+			require.Nil(t, bitmap)
+			return
+		}
+		require.NoError(t, err)
+		require.LessOrEqual(t, bitmap.BitLen(), 4*MaxNybble+1)
+		for bit := 0; bit < bitmap.BitLen(); bit++ {
+			require.Equal(t, bitmap.Bit(bit) == 1, bit%4 == 0 && slices.Contains(nybbles, uint(bit/4)), "bit %d", bit)
 		}
 	})
 }

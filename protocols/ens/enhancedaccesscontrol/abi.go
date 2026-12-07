@@ -15,11 +15,26 @@ import (
 // IEnhancedAccessControlID is the IEnhancedAccessControl interface id.
 var IEnhancedAccessControlID = [4]byte{0x01, 0x32, 0xe4, 0x3d}
 
-// RoleBitmap sets bit 0 of each nybble: 0-31 are roles, 32-63 their admin roles; a nybble past 63 overflows uint256 and fails to encode.
-func RoleBitmap(nybbles ...uint) *big.Int {
+// MaxNybble is the last role nybble: 0-31 are roles, 32-63 their admin roles.
+const MaxNybble = 63
+
+// RoleBitmap sets bit 0 of each nybble, rejecting a nybble past MaxNybble before touching the bitmap.
+func RoleBitmap(nybbles ...uint) (*big.Int, error) {
 	bitmap := new(big.Int)
 	for _, nybble := range nybbles {
+		if nybble > MaxNybble {
+			return nil, fmt.Errorf("enhancedaccesscontrol: roleBitmap: nybble %d is past %d", nybble, MaxNybble)
+		}
 		bitmap.SetBit(bitmap, int(4*nybble), 1)
+	}
+	return bitmap, nil
+}
+
+// MustRoleBitmap is RoleBitmap for constant nybbles; it panics past MaxNybble.
+func MustRoleBitmap(nybbles ...uint) *big.Int {
+	bitmap, err := RoleBitmap(nybbles...)
+	if err != nil {
+		panic(err.Error())
 	}
 	return bitmap
 }

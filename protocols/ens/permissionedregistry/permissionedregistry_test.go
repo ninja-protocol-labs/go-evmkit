@@ -90,8 +90,8 @@ func (s *PermissionedRegistrySuite) SetupSuite() {
 	s.registry = New(s.client)
 	s.totalFee = big.NewInt(0)
 	s.stranger = types.MustNewAddressFromHex("0x000000000000000000000000000000000000dEaD")
-	s.rootRoles = enhancedaccesscontrol.RoleBitmap(RoleRegistrar, RoleRegisterReserved, RoleSetParent, RoleUnregister, RoleUnregisterAdmin, RoleRenew, RoleSetURI, RoleCanName)
-	s.registration = enhancedaccesscontrol.RoleBitmap(RoleSetSubregistry, RoleSetResolver, RoleSetSubregistryAdmin, RoleSetResolverAdmin, RoleCanTransferAdmin)
+	s.rootRoles = enhancedaccesscontrol.MustRoleBitmap(RoleRegistrar, RoleRegisterReserved, RoleSetParent, RoleUnregister, RoleUnregisterAdmin, RoleRenew, RoleSetURI, RoleCanName)
+	s.registration = enhancedaccesscontrol.MustRoleBitmap(RoleSetSubregistry, RoleSetResolver, RoleSetSubregistryAdmin, RoleSetResolverAdmin, RoleCanTransferAdmin)
 
 	var err error
 	s.key, err = types.NewPrivateKeyFromHex(s.PrivateKeyHex)
@@ -381,7 +381,7 @@ func (s *PermissionedRegistrySuite) Test05RegisterRejectsTakenAndInvalidLabels()
 	s.Require().True(ok, "%v", strangerErr)
 	s.Require().ErrorIs(unauthorized, enhancedaccesscontrol.ErrUnauthorizedAccountRoles)
 	s.Require().Zero(unauthorized.Resource.Sign())
-	s.Require().Zero(unauthorized.RoleBitmap.Cmp(enhancedaccesscontrol.RoleBitmap(RoleRegistrar)))
+	s.Require().Zero(unauthorized.RoleBitmap.Cmp(enhancedaccesscontrol.MustRoleBitmap(RoleRegistrar)))
 	s.Require().True(unauthorized.Account.Equal(s.stranger))
 
 	s.T().Logf("PermissionedRegistry Test05RegisterRejectsTakenAndInvalidLabels Result")
@@ -434,7 +434,7 @@ func (s *PermissionedRegistrySuite) Test06ReserveThenRegisterTheReservation() {
 
 	roles, err := s.registry.Roles(s.ctx, nil, enhancedaccesscontrol.NewAccountRequest(s.contract, s.tokenB, s.from))
 	s.Require().NoError(err)
-	s.Require().Zero(roles.Cmp(new(big.Int).Or(s.registration, enhancedaccesscontrol.RoleBitmap(RoleWasReserved))))
+	s.Require().Zero(roles.Cmp(new(big.Int).Or(s.registration, enhancedaccesscontrol.MustRoleBitmap(RoleWasReserved))))
 	status, err = s.registry.GetStatus(s.ctx, nil, NewIDRequest(s.contract, s.tokenB))
 	s.Require().NoError(err)
 	s.Require().Equal(StatusRegistered, status)
@@ -521,7 +521,7 @@ func (s *PermissionedRegistrySuite) Test08RenewExtendsButNeverReduces() {
 }
 
 func (s *PermissionedRegistrySuite) Test09GrantingRolesRegeneratesTheToken() {
-	_, hash, err := s.registry.GrantRoles(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), enhancedaccesscontrol.NewRolesRequest(s.contract, s.tokenA, enhancedaccesscontrol.RoleBitmap(RoleSetResolver), s.delegate))
+	_, hash, err := s.registry.GrantRoles(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), enhancedaccesscontrol.NewRolesRequest(s.contract, s.tokenA, enhancedaccesscontrol.MustRoleBitmap(RoleSetResolver), s.delegate))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -551,7 +551,7 @@ func (s *PermissionedRegistrySuite) Test09GrantingRolesRegeneratesTheToken() {
 	resource, err := s.registry.GetResource(s.ctx, nil, NewIDRequest(s.contract, s.tokenA))
 	s.Require().NoError(err)
 	s.Require().Zero(resource.Cmp(s.resourceA), "the resource survives regeneration")
-	only, err := s.registry.IsOnlyAssignee(s.ctx, nil, enhancedaccesscontrol.NewRolesRequest(s.contract, s.tokenA, enhancedaccesscontrol.RoleBitmap(RoleSetResolver), s.from))
+	only, err := s.registry.IsOnlyAssignee(s.ctx, nil, enhancedaccesscontrol.NewRolesRequest(s.contract, s.tokenA, enhancedaccesscontrol.MustRoleBitmap(RoleSetResolver), s.from))
 	s.Require().NoError(err)
 	s.Require().False(only)
 
@@ -665,7 +665,7 @@ func (s *PermissionedRegistrySuite) Test12RootUnregistersAndRevivesAName() {
 }
 
 func (s *PermissionedRegistrySuite) Test13RevokingRootUnregisterEmancipates() {
-	unregister := enhancedaccesscontrol.RoleBitmap(RoleUnregister, RoleUnregisterAdmin)
+	unregister := enhancedaccesscontrol.MustRoleBitmap(RoleUnregister, RoleUnregisterAdmin)
 	_, hash, err := s.registry.RevokeRootRoles(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), enhancedaccesscontrol.NewRootRolesRequest(s.contract, unregister, s.from))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
@@ -736,7 +736,7 @@ func (s *PermissionedRegistrySuite) Test14SafeTransferNeedsASoleAssignee() {
 
 func (s *PermissionedRegistrySuite) Test15TransfersNeedTransferAdmin() {
 	label := s.prefix + "-e"
-	roles := enhancedaccesscontrol.RoleBitmap(RoleSetResolver, RoleSetResolverAdmin)
+	roles := enhancedaccesscontrol.MustRoleBitmap(RoleSetResolver, RoleSetResolverAdmin)
 	_, hash, err := s.registry.Register(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), NewRegisterRequest(s.contract, label, s.from, types.ZeroAddress(), types.ZeroAddress(), roles, s.expiry))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)

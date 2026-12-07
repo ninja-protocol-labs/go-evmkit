@@ -98,7 +98,7 @@ func (s *VerifiableFactorySuite) SetupSuite() {
 
 	s.proxyLogic, err = s.factory.ProxyLogic(s.ctx, nil, NewContractRequest(s.contract))
 	s.Require().NoError(err)
-	s.initData, err = permissionedresolver.EncodeInitialize([]permissionedresolver.Grant{*permissionedresolver.NewGrant(s.from, enhancedaccesscontrol.RoleBitmap(permissionedresolver.RoleUpgrade))}, nil)
+	s.initData, err = permissionedresolver.EncodeInitialize([]permissionedresolver.Grant{*permissionedresolver.NewGrant(s.from, enhancedaccesscontrol.MustRoleBitmap(permissionedresolver.RoleUpgrade))}, nil)
 	s.Require().NoError(err)
 
 	s.T().Logf("SetupSuite: factory %s, proxy logic %s, implementation %s, actor %s, salt 0x%064x", s.contract, s.proxyLogic, s.implementation, s.from, s.salt)

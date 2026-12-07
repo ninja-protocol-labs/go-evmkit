@@ -92,7 +92,7 @@ func (s *PermissionedResolverSuite) SetupSuite() {
 	s.totalFee = big.NewInt(0)
 	s.implementation = types.MustNewAddressFromHex(s.ImplementationHex)
 	s.stranger = types.MustNewAddressFromHex("0x000000000000000000000000000000000000dEaD")
-	s.rootRoles = enhancedaccesscontrol.RoleBitmap(RoleSetAddress, RoleSetText, RoleSetContenthash, RoleSetABI, RoleSetInterface, RoleSetName, RoleSetData, RoleLink, RoleUpgrade,
+	s.rootRoles = enhancedaccesscontrol.MustRoleBitmap(RoleSetAddress, RoleSetText, RoleSetContenthash, RoleSetABI, RoleSetInterface, RoleSetName, RoleSetData, RoleLink, RoleUpgrade,
 		RoleSetAddressAdmin, RoleSetTextAdmin, RoleSetContenthashAdmin, RoleSetABIAdmin, RoleSetInterfaceAdmin, RoleSetNameAdmin, RoleSetDataAdmin, RoleLinkAdmin, RoleUpgradeAdmin)
 
 	var err error
@@ -519,7 +519,7 @@ func (s *PermissionedResolverSuite) Test07GrantSetterRolesScopesToOneKey() {
 	s.Require().NoError(err)
 	s.Require().Equal([]byte("url"), roles.Arg)
 	s.Require().Zero(roles.Resource.Cmp(KeyResource("url")))
-	s.Require().Zero(roles.RoleBitmap.Cmp(enhancedaccesscontrol.RoleBitmap(RoleSetText)))
+	s.Require().Zero(roles.RoleBitmap.Cmp(enhancedaccesscontrol.MustRoleBitmap(RoleSetText)))
 	nameSetter, err := EncodeSetName(s.name, "x")
 	s.Require().NoError(err)
 	_, err = s.resolver.DecodeSetter(s.ctx, nil, NewSetterRequest(s.contract, nameSetter))
