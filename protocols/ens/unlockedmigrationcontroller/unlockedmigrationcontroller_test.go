@@ -258,20 +258,20 @@ func (s *UnlockedMigrationControllerSuite) Test04WrappedBatchMigratesEveryName()
 	s.T().Logf("\t%v wrapped for %s, simulated safeBatchTransferFrom -> %d LabelRegistered (gas %d)", labels, holder, len(registered), results[0].GasUsed)
 }
 
-func (s *UnlockedMigrationControllerSuite) Test05ZeroOwnerRevertsOnBothPaths() {
+func (s *UnlockedMigrationControllerSuite) Test05ZeroOwnerIsRejectedBeforeTheCall() {
 	holder, err := s.nft.OwnerOf(s.ctx, nil, erc721.NewOwnerOfRequest(s.nameWrapper, WrappedTokenID("test")))
 	s.Require().NoError(err)
 	wrapped := s.controller.CallMigrateWrapped(s.ctx, bind.NewCallOptions().WithFrom(holder), NewMigrateRequest(s.nameWrapper, s.contract, holder, NewMigrationData("test", s.zero, s.zero, s.zero)))
-	s.Require().ErrorIs(wrapped, ErrInvalidOwner)
-	s.Require().ErrorContains(wrapped, WrappedErrorPrefix)
+	s.Require().ErrorIs(wrapped, bind.ErrInvalidRequest)
+	s.Require().NotErrorIs(wrapped, ErrInvalidOwner)
 
 	unwrappedHolder, err := s.nft.OwnerOf(s.ctx, nil, erc721.NewOwnerOfRequest(s.baseRegistrar, UnwrappedTokenID("abc")))
 	s.Require().NoError(err)
 	unwrapped := s.controller.CallMigrateUnwrapped(s.ctx, bind.NewCallOptions().WithFrom(unwrappedHolder), NewMigrateRequest(s.baseRegistrar, s.contract, unwrappedHolder, NewMigrationData("abc", s.zero, s.zero, s.zero)))
-	s.Require().ErrorIs(unwrapped, ErrInvalidOwner)
-	s.Require().NotErrorIs(unwrapped, ErrUnknown)
+	s.Require().ErrorIs(unwrapped, bind.ErrInvalidRequest)
+	s.Require().NotErrorIs(unwrapped, ErrInvalidOwner)
 
-	s.T().Logf("UnlockedMigrationController Test05ZeroOwnerRevertsOnBothPaths Result")
+	s.T().Logf("UnlockedMigrationController Test05ZeroOwnerIsRejectedBeforeTheCall Result")
 	s.T().Logf("\twrapped test.eth -> %v", wrapped)
 	s.T().Logf("\tunwrapped abc.eth -> %v", unwrapped)
 }

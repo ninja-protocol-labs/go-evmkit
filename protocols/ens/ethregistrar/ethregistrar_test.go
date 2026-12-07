@@ -343,13 +343,17 @@ func (s *ETHRegistrarSuite) Test06RegisterWithoutCommitmentIsTooOld() {
 	s.T().Logf("\t%v", err)
 }
 
-func (s *ETHRegistrarSuite) Test07RegisterToTheZeroOwnerIsInvalidOwner() {
+func (s *ETHRegistrarSuite) Test07ZeroOwnerIsRejectedBeforeTheCall() {
 	r := NewRegistration(s.third.Label, s.zero, s.third.Secret, s.third.Subregistry, s.third.Resolver, s.third.Duration, s.third.Referrer)
 
-	_, err := s.registrar.CallRegister(s.ctx, bind.NewCallOptions().WithFrom(s.from), NewRegisterRequest(s.contract, r, s.paymentToken))
-	s.Require().ErrorIs(err, ErrInvalidOwner)
+	commitment, err := ComputeCommitment(r)
+	s.Require().ErrorIs(err, bind.ErrInvalidRequest)
+	s.Require().Nil(commitment)
+	_, err = s.registrar.CallRegister(s.ctx, bind.NewCallOptions().WithFrom(s.from), NewRegisterRequest(s.contract, r, s.paymentToken))
+	s.Require().ErrorIs(err, bind.ErrInvalidRequest)
+	s.Require().NotErrorIs(err, ErrInvalidOwner)
 
-	s.T().Logf("ETHRegistrar Test07RegisterToTheZeroOwnerIsInvalidOwner Result")
+	s.T().Logf("ETHRegistrar Test07ZeroOwnerIsRejectedBeforeTheCall Result")
 	s.T().Logf("\t%v", err)
 }
 

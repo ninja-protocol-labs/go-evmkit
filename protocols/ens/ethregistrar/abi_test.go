@@ -204,7 +204,9 @@ func TestComputeCommitment(t *testing.T) {
 	}
 
 	_, err = ComputeCommitment(NewRegistration("evmkit", nil, secret, subregistry, resolver, 1, referrer))
-	require.EqualError(t, err, "ethregistrar: computeCommitment: invalid request: owner is nil")
+	require.EqualError(t, err, "ethregistrar: computeCommitment: invalid request: owner is nil or zero")
+	_, err = ComputeCommitment(NewRegistration("evmkit", types.ZeroAddress(), secret, subregistry, resolver, 1, referrer))
+	require.EqualError(t, err, "ethregistrar: computeCommitment: invalid request: owner is nil or zero")
 	_, err = ComputeCommitment(NewRegistration("", owner, secret, subregistry, resolver, 1, referrer))
 	require.EqualError(t, err, "ethregistrar: computeCommitment: invalid request: label is empty")
 }

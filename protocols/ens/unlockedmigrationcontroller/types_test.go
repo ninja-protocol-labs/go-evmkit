@@ -38,7 +38,8 @@ func TestValidate(t *testing.T) {
 	}{
 		{"MigrationData nil", (*MigrationData)(nil), "migration data is nil"},
 		{"MigrationData label", &MigrationData{Owner: addr, Subregistry: addr, Resolver: addr}, "label is empty"},
-		{"MigrationData owner", &MigrationData{Label: "test", Subregistry: addr, Resolver: addr}, "owner is nil"},
+		{"MigrationData owner", &MigrationData{Label: "test", Subregistry: addr, Resolver: addr}, "owner is nil or zero"},
+		{"MigrationData zero owner", NewMigrationData("test", types.ZeroAddress(), addr, addr), "owner is nil or zero"},
 		{"MigrationData subregistry", &MigrationData{Label: "test", Owner: addr, Resolver: addr}, "subregistry is nil"},
 		{"MigrationData resolver", &MigrationData{Label: "test", Owner: addr, Subregistry: addr}, "resolver is nil"},
 		{"ContractRequest nil", (*ContractRequest)(nil), "request is nil"},
@@ -70,6 +71,7 @@ func TestValidate(t *testing.T) {
 	require.EqualError(t, err, "data[1]: invalid request: label is empty")
 
 	require.NoError(t, md.Validate())
+	require.NoError(t, NewMigrationData("test", addr, types.ZeroAddress(), types.ZeroAddress()).Validate())
 	require.NoError(t, NewMigrateRequest(token, controller, addr, md).Validate())
 	require.NoError(t, NewMigrateBatchRequest(token, controller, addr, []*MigrationData{md, md}).Validate())
 }
