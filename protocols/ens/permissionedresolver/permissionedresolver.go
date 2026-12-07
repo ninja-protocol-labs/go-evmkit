@@ -95,7 +95,7 @@ func (p *PermissionedResolver) Resolve(ctx context.Context, opts *bind.CallOptio
 	return result, nil
 }
 
-// ResolveMulticall resolves req.Calls for req.Name in one call; each entry is a result or, for a failed call, its revert data.
+// ResolveMulticall resolves req.Calls for req.Name in one call; each entry is a result or, for a failed call, its revert data, one per call.
 func (p *PermissionedResolver) ResolveMulticall(ctx context.Context, opts *bind.CallOptions, req *ResolveMulticallRequest) ([][]byte, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("permissionedresolver: resolveMulticall: %w", err)
@@ -109,7 +109,14 @@ func (p *PermissionedResolver) ResolveMulticall(ctx context.Context, opts *bind.
 	if err != nil {
 		return nil, fmt.Errorf("permissionedresolver: resolveMulticall: %w", err)
 	}
-	return DecodeMulticall(result)
+	results, err := DecodeMulticall(result)
+	if err != nil {
+		return nil, fmt.Errorf("permissionedresolver: resolveMulticall: %w", err)
+	}
+	if len(results) != len(req.Calls) {
+		return nil, fmt.Errorf("permissionedresolver: resolveMulticall: %w: %d results for %d calls", ErrResultCountMismatch, len(results), len(req.Calls))
+	}
+	return results, nil
 }
 
 // Addr returns the ETH address of req.Name via resolve, falling back to the default EVM address.
@@ -288,7 +295,7 @@ func (p *PermissionedResolver) InterfaceImplementer(ctx context.Context, opts *b
 	return DecodeAddress(result)
 }
 
-// ABI returns the first ABI of req.Name whose content type is in the req.ContentTypes bitmask, via resolve.
+// ABI returns the first ABI of req.Name whose content type is in the req.ContentTypes bitmask, via resolve; any other answer is eip205.ErrUnexpectedContentType.
 func (p *PermissionedResolver) ABI(ctx context.Context, opts *bind.CallOptions, req *ContentTypesRequest) (*ABIRecord, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("permissionedresolver: abi: %w", err)
@@ -309,6 +316,9 @@ func (p *PermissionedResolver) ABI(ctx context.Context, opts *bind.CallOptions, 
 
 	contentType, data, err := eip205.DecodeABI(result)
 	if err != nil {
+		return nil, fmt.Errorf("permissionedresolver: abi: %w", err)
+	}
+	if err := eip205.CheckContentType(req.ContentTypes, contentType, data); err != nil {
 		return nil, fmt.Errorf("permissionedresolver: abi: %w", err)
 	}
 	return NewABIRecord(contentType, data), nil

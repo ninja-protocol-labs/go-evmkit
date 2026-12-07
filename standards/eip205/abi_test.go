@@ -58,3 +58,30 @@ func TestDecodeABI(t *testing.T) {
 		require.Nil(t, encoded)
 	}
 }
+
+func TestCheckContentType(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		requested   uint64
+		contentType *big.Int
+		data        []byte
+		want        string
+	}{
+		{"none found", ContentTypeJSON, big.NewInt(0), nil, ""},
+		{"requested bit", ContentTypeJSON | ContentTypeCBOR, big.NewInt(4), []byte("{}"), ""},
+		{"outside the request", ContentTypeJSON, big.NewInt(2), []byte("{}"), "0x2 for request 0x1"},
+		{"several bits", ContentTypeJSON | ContentTypeZlibJSON, big.NewInt(3), []byte("{}"), "0x3 for request 0x3"},
+		{"zero with data", ContentTypeJSON, big.NewInt(0), []byte("[]"), "0 with 2 bytes of data"},
+		{"past uint64", ^uint64(0), new(big.Int).Lsh(big.NewInt(1), 64), []byte("{}"), "0x10000000000000000 for request 0xffffffffffffffff"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			err := CheckContentType(tc.requested, tc.contentType, tc.data)
+			if tc.want == "" {
+				require.NoError(t, err)
+				return
+			}
+			require.ErrorIs(t, err, ErrUnexpectedContentType)
+			require.EqualError(t, err, "eip205: unexpected content type: "+tc.want)
+		})
+	}
+}
