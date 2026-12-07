@@ -122,7 +122,7 @@ func (r *CommitmentRequest) Validate() error {
 	return nil
 }
 
-// Registration holds the parameters a commitment binds; register must repeat them exactly.
+// Registration holds the parameters a commitment binds; register must repeat them exactly, and Validate rejects the zero Owner register reverts on.
 type Registration struct {
 	Label       string
 	Owner       *types.Address
@@ -154,8 +154,8 @@ func (r *Registration) Validate() error {
 		return fmt.Errorf("%w: label is empty", bind.ErrInvalidRequest)
 	}
 
-	if r.Owner == nil {
-		return fmt.Errorf("%w: owner is nil", bind.ErrInvalidRequest)
+	if r.Owner == nil || r.Owner.IsZero() {
+		return fmt.Errorf("%w: owner is nil or zero", bind.ErrInvalidRequest)
 	}
 
 	if r.Subregistry == nil {

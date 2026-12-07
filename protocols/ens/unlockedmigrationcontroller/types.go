@@ -8,7 +8,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// MigrationData is LibMigration.Data: where the v2 registration of Label goes; a zero Owner reverts with InvalidOwner.
+// MigrationData is LibMigration.Data: where the v2 registration of Label goes; Validate rejects a zero Owner, which _inject reverts with InvalidOwner.
 type MigrationData struct {
 	Label       string
 	Owner       *types.Address
@@ -33,8 +33,8 @@ func (d *MigrationData) Validate() error {
 	if d.Label == "" {
 		return fmt.Errorf("%w: label is empty", bind.ErrInvalidRequest)
 	}
-	if d.Owner == nil {
-		return fmt.Errorf("%w: owner is nil", bind.ErrInvalidRequest)
+	if d.Owner == nil || d.Owner.IsZero() {
+		return fmt.Errorf("%w: owner is nil or zero", bind.ErrInvalidRequest)
 	}
 	if d.Subregistry == nil {
 		return fmt.Errorf("%w: subregistry is nil", bind.ErrInvalidRequest)

@@ -80,7 +80,9 @@ func TestValidate(t *testing.T) {
 		{"registration zero duration ok", NewRegistration("evmkit", owner, [32]byte{}, owner, owner, 0, [32]byte{}), ""},
 		{"registration nil", (*Registration)(nil), "invalid request: registration is nil"},
 		{"registration empty label", NewRegistration("", owner, [32]byte{}, owner, owner, 1, [32]byte{}), "invalid request: label is empty"},
-		{"registration nil owner", NewRegistration("evmkit", nil, [32]byte{}, owner, owner, 1, [32]byte{}), "invalid request: owner is nil"},
+		{"registration nil owner", NewRegistration("evmkit", nil, [32]byte{}, owner, owner, 1, [32]byte{}), "invalid request: owner is nil or zero"},
+		{"registration zero owner", NewRegistration("evmkit", types.ZeroAddress(), [32]byte{}, owner, owner, 1, [32]byte{}), "invalid request: owner is nil or zero"},
+		{"registration zero subregistry and resolver ok", NewRegistration("evmkit", owner, [32]byte{}, types.ZeroAddress(), types.ZeroAddress(), 1, [32]byte{}), ""},
 		{"registration nil subregistry", NewRegistration("evmkit", owner, [32]byte{}, nil, owner, 1, [32]byte{}), "invalid request: subregistry is nil"},
 		{"registration nil resolver", NewRegistration("evmkit", owner, [32]byte{}, owner, nil, 1, [32]byte{}), "invalid request: resolver is nil"},
 
@@ -94,7 +96,8 @@ func TestValidate(t *testing.T) {
 		{"register nil request", (*RegisterRequest)(nil), "invalid request: request is nil"},
 		{"register nil contract", NewRegisterRequest(nil, registration, token), "invalid request: contract is nil"},
 		{"register nil registration", NewRegisterRequest(contract, nil, token), "invalid request: registration is nil"},
-		{"register invalid registration", NewRegisterRequest(contract, NewRegistration("evmkit", nil, [32]byte{}, owner, owner, 1, [32]byte{}), token), "invalid request: owner is nil"},
+		{"register invalid registration", NewRegisterRequest(contract, NewRegistration("evmkit", nil, [32]byte{}, owner, owner, 1, [32]byte{}), token), "invalid request: owner is nil or zero"},
+		{"register zero owner", NewRegisterRequest(contract, NewRegistration("evmkit", types.ZeroAddress(), [32]byte{}, owner, owner, 1, [32]byte{}), token), "invalid request: owner is nil or zero"},
 		{"register nil payment token", NewRegisterRequest(contract, registration, nil), "invalid request: payment token is nil"},
 
 		{"renew ok", NewRenewRequest(contract, renewData, token), ""},
