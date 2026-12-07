@@ -89,7 +89,7 @@ func TestRoleNybbles(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			require.Equal(t, tc.want, enhancedaccesscontrol.RoleBitmap(tc.nybble).Text(16))
+			require.Equal(t, tc.want, enhancedaccesscontrol.MustRoleBitmap(tc.nybble).Text(16))
 		})
 	}
 }
@@ -279,7 +279,7 @@ func TestDecodeReturns(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, []byte("url"), roles.Arg)
 	require.Equal(t, KeyResource("url"), roles.Resource)
-	require.Equal(t, enhancedaccesscontrol.RoleBitmap(RoleSetText), roles.RoleBitmap)
+	require.Equal(t, enhancedaccesscontrol.MustRoleBitmap(RoleSetText), roles.RoleBitmap)
 
 	data, err := encoding.Hex.Decode("0x00000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000002cafe000000000000000000000000000000000000000000000000000000000000")
 	require.NoError(t, err)
