@@ -1,6 +1,7 @@
 package rpc
 
 import (
+	"bytes"
 	"encoding/json/v2"
 	"errors"
 	"fmt"
@@ -82,7 +83,32 @@ func (o *StateOverride) WithStateDiff(account *types.Address, slot, value [32]by
 	return o
 }
 
-// Validate reports a nil account, a balance outside uint256, or state and stateDiff on the same account.
+// Clone returns a deep copy of o, so callers can add overrides without changing o; nil clones to an empty override.
+func (o *StateOverride) Clone() *StateOverride {
+	c := NewStateOverride()
+	if o == nil {
+		return c
+	}
+	c.nilAccount = o.nilAccount
+	for key, a := range o.accounts {
+		cp := &accountOverride{
+			code:      bytes.Clone(a.code),
+			state:     maps.Clone(a.state),
+			stateDiff: maps.Clone(a.stateDiff),
+		}
+		if a.balance != nil {
+			cp.balance = new(big.Int).Set(a.balance)
+		}
+		if a.nonce != nil {
+			nonce := *a.nonce
+			cp.nonce = &nonce
+		}
+		c.accounts[key] = cp
+	}
+	return c
+}
+
+// Validate reports a nil account,a balance outside uint256, or state and stateDiff on the same account.
 func (o *StateOverride) Validate() error {
 	if o == nil {
 		return nil

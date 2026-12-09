@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
@@ -211,5 +212,133 @@ func FuzzHandleOpsRoundTrips(f *testing.F) {
 		again, err := EncodeHandleOps(unpacked, beneficiary)
 		require.NoError(t, err)
 		require.Equal(t, calldata, again)
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzSimulateResultsRoundTrip$' -fuzztime=10s ./standards/erc4337
+func FuzzSimulateResultsRoundTrip(f *testing.F) {
+	f.Add(uint64(216736), uint64(580000000000000), []byte{0x01}, []byte{0xc0, 0xff, 0xee}, uint64(1000), uint64(86400), []byte{0x90}, true, []byte{0x08, 0xc3, 0x79, 0xa0})
+	f.Add(uint64(0), uint64(0), []byte{}, []byte{}, uint64(0), uint64(0), []byte{}, false, []byte{})
+	f.Add(^uint64(0), ^uint64(0), bytes.Repeat([]byte{0xff}, 32), bytes.Repeat([]byte{0xab}, 100), ^uint64(0), ^uint64(0), bytes.Repeat([]byte{0xff}, 20), true, bytes.Repeat([]byte{0x00}, 64))
+	f.Fuzz(func(t *testing.T, preOpGas, prefund uint64, validationData, paymasterContext []byte, stake, delay uint64, aggregatorBytes []byte, targetSuccess bool, raw []byte) {
+		if len(validationData) > 32 {
+			validationData = validationData[:32]
+		}
+		if len(aggregatorBytes) > 20 {
+			aggregatorBytes = aggregatorBytes[:20]
+		}
+		vd := new(big.Int).SetBytes(validationData)
+		aggregator := types.NewAddressFromBytes(aggregatorBytes)
+		stakeInfo := []any{new(big.Int).SetUint64(stake), new(big.Int).SetUint64(delay)}
+
+		data, err := abi.Pack(abi.NewTypes(validationResultType), []any{
+			[]any{new(big.Int).SetUint64(preOpGas), new(big.Int).SetUint64(prefund), vd, new(big.Int).Rsh(vd, 1), paymasterContext},
+			stakeInfo, stakeInfo, stakeInfo,
+			[]any{aggregator, stakeInfo},
+		})
+		require.NoError(t, err)
+		validation, err := DecodeSimulateValidation(data)
+		require.NoError(t, err)
+		require.Equal(t, preOpGas, validation.ReturnInfo.PreOpGas.Uint64())
+		require.Equal(t, prefund, validation.ReturnInfo.Prefund.Uint64())
+		require.Zero(t, vd.Cmp(validation.ReturnInfo.AccountValidationData))
+		require.Zero(t, new(big.Int).Rsh(vd, 1).Cmp(validation.ReturnInfo.PaymasterValidationData))
+		require.True(t, bytes.Equal(paymasterContext, validation.ReturnInfo.PaymasterContext))
+		for _, info := range []*StakeInfo{validation.SenderInfo, validation.FactoryInfo, validation.PaymasterInfo, validation.AggregatorInfo.StakeInfo} {
+			require.Equal(t, stake, info.Stake.Uint64())
+			require.Equal(t, delay, info.UnstakeDelaySec.Uint64())
+		}
+		require.True(t, aggregator.Equal(validation.AggregatorInfo.Aggregator))
+
+		data, err = abi.Pack(abi.NewTypes(executionResultType), []any{new(big.Int).SetUint64(preOpGas), new(big.Int).SetUint64(prefund), vd, new(big.Int), targetSuccess, raw})
+		require.NoError(t, err)
+		execution, err := DecodeSimulateHandleOp(data)
+		require.NoError(t, err)
+		require.Equal(t, preOpGas, execution.PreOpGas.Uint64())
+		require.Equal(t, prefund, execution.Paid.Uint64())
+		require.Zero(t, vd.Cmp(execution.AccountValidationData))
+		require.Equal(t, targetSuccess, execution.TargetSuccess)
+		require.True(t, bytes.Equal(raw, execution.TargetResult))
+
+		arbitrary, err := DecodeSimulateValidation(raw)
+		require.True(t, err == nil && arbitrary != nil || err != nil && arbitrary == nil)
+		arbitraryExecution, err := DecodeSimulateHandleOp(raw)
+		require.True(t, err == nil && arbitraryExecution != nil || err != nil && arbitraryExecution == nil)
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzParseValidationDataRepacks$' -fuzztime=10s ./standards/erc4337
+func FuzzParseValidationDataRepacks(f *testing.F) {
+	f.Add([]byte{})
+	f.Add([]byte{0x01})
+	f.Add(bytes.Repeat([]byte{0xff}, 32))
+	f.Add(append([]byte{0x00, 0x00, 0x65, 0x92, 0x00, 0x80, 0x00, 0x00, 0x69, 0x55, 0xb9, 0x00}, bytes.Repeat([]byte{0x90}, 20)...))
+	f.Fuzz(func(t *testing.T, word []byte) {
+		if len(word) > 32 {
+			word = word[:32]
+		}
+		value := new(big.Int).SetBytes(word)
+		got, err := ParseValidationData(value)
+		require.NoError(t, err)
+		require.LessOrEqual(t, got.ValidAfter, uint64(MaxValidUntil))
+		require.LessOrEqual(t, got.ValidUntil, uint64(MaxValidUntil))
+		require.NotZero(t, got.ValidUntil)
+
+		padded := value.FillBytes(make([]byte, 32))
+		require.True(t, bytes.Equal(padded[12:], got.Aggregator.Bytes()))
+		require.Equal(t, new(big.Int).SetBytes(padded[:6]).Uint64(), got.ValidAfter)
+		until := new(big.Int).SetBytes(padded[6:12]).Uint64()
+		if until == 0 {
+			until = MaxValidUntil
+		}
+		require.Equal(t, until, got.ValidUntil)
+		require.Equal(t, new(big.Int).SetBytes(padded[12:]).Cmp(big.NewInt(1)) == 0, got.SigFailed())
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzEstimatePreVerificationGasBounds$' -fuzztime=10s ./standards/erc4337
+func FuzzEstimatePreVerificationGasBounds(f *testing.F) {
+	f.Add([]byte{0xb6, 0x1d, 0x27, 0xf6}, bytes.Repeat([]byte{0x11}, 65), uint64(149395), uint64(4005), uint64(0), true, true, uint8(1))
+	f.Add([]byte{0x8d, 0xd7, 0x71, 0x2f, 0x01}, []byte{}, uint64(0), uint64(0), uint64(100000), false, false, uint8(3))
+	f.Add(bytes.Repeat([]byte{0x00}, 1000), bytes.Repeat([]byte{0xff}, 200), uint64(1)<<40, uint64(1)<<40, uint64(1)<<30, true, false, uint8(255))
+	f.Fuzz(func(t *testing.T, callData, signature []byte, verificationGas, callGas, used uint64, eip7623, paymaster bool, bundleSize uint8) {
+		if bundleSize == 0 {
+			bundleSize = 1
+		}
+		verificationGas %= 1 << 48
+		callGas %= 1 << 48
+		used %= 1 << 48
+		op := &UserOperation{
+			Sender:               types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"),
+			Nonce:                big.NewInt(0),
+			CallData:             callData,
+			CallGasLimit:         new(big.Int).SetUint64(callGas),
+			VerificationGasLimit: new(big.Int).SetUint64(verificationGas),
+			PreVerificationGas:   big.NewInt(21000),
+			MaxFeePerGas:         big.NewInt(2),
+			MaxPriorityFeePerGas: big.NewInt(1),
+			Signature:            signature,
+		}
+		if paymaster {
+			op.Paymaster = types.MustNewAddressFromHex("0x4444444444444444444444444444444444444444")
+			op.PaymasterVerificationGasLimit = big.NewInt(50000)
+			op.PaymasterPostOpGasLimit = big.NewInt(30000)
+		}
+		cfg := DefaultPreVerificationGasConfig
+		cfg.UseEIP7623 = eip7623
+		cfg.ExpectedBundleSize = uint64(bundleSize)
+
+		without, err := EstimatePreVerificationGas(op, &cfg, used, false)
+		require.NoError(t, err)
+		with, err := EstimatePreVerificationGas(op, &cfg, used, true)
+		require.NoError(t, err)
+		require.Positive(t, without.Sign())
+		require.GreaterOrEqual(t, with.Cmp(without), 0)
+		require.LessOrEqual(t, new(big.Int).Sub(with, without).Uint64(), cfg.EIP7702AuthGas)
+		require.GreaterOrEqual(t, without.Uint64(), cfg.TransactionGasStipend/cfg.ExpectedBundleSize)
+
+		again, err := EstimatePreVerificationGas(op, &cfg, used, false)
+		require.NoError(t, err)
+		require.Zero(t, without.Cmp(again))
 	})
 }

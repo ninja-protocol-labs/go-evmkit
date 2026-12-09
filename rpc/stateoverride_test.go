@@ -162,6 +162,61 @@ func TestStateOverrideCopiesInputs(t *testing.T) {
 	require.Equal(t, `{"0x3333333333333333333333333333333333333333":{"balance":"0xa","code":"0x6001"}}`, string(out))
 }
 
+func TestStateOverrideClone(t *testing.T) {
+	first, err := types.NewAddressFromHex("0x1111111111111111111111111111111111111111")
+	require.NoError(t, err)
+	second, err := types.NewAddressFromHex("0x2222222222222222222222222222222222222222")
+	require.NoError(t, err)
+	var slot, value [32]byte
+	slot[31] = 0x01
+	value[31] = 0x2a
+
+	original := NewStateOverride().
+		WithBalance(first, big.NewInt(10)).
+		WithNonce(first, 3).
+		WithCode(first, []byte{0x60, 0x01}).
+		WithStateDiff(first, slot, value).
+		WithCode(second, []byte{}).
+		WithState(second, slot, value)
+	before, err := json.Marshal(original)
+	require.NoError(t, err)
+
+	clone := original.Clone()
+	cloned, err := json.Marshal(clone)
+	require.NoError(t, err)
+	require.Equal(t, string(before), string(cloned))
+
+	var other [32]byte
+	other[31] = 0xff
+	clone.WithBalance(first, big.NewInt(99)).
+		WithNonce(first, 9).
+		WithCode(first, []byte{0xfe}).
+		WithStateDiff(first, slot, other).
+		WithState(second, other, other).
+		WithCode(types.MustNewAddressFromHex("0x3333333333333333333333333333333333333333"), []byte{0x00})
+	after, err := json.Marshal(original)
+	require.NoError(t, err)
+	require.Equal(t, string(before), string(after))
+	require.Contains(t, string(before), `"code":"0x"`)
+
+	changed, err := json.Marshal(clone)
+	require.NoError(t, err)
+	zeros31 := strings.Repeat("00", 31)
+	require.Equal(t, `{"0x1111111111111111111111111111111111111111":{`+
+		`"balance":"0x63","code":"0xfe","nonce":"0x9",`+
+		`"stateDiff":{"0x`+zeros31+`01":"0x`+zeros31+`ff"}},`+
+		`"0x2222222222222222222222222222222222222222":{"code":"0x",`+
+		`"state":{"0x`+zeros31+`01":"0x`+zeros31+`2a","0x`+zeros31+`ff":"0x`+zeros31+`ff"}},`+
+		`"0x3333333333333333333333333333333333333333":{"code":"0x00"}}`, string(changed))
+
+	empty, err := json.Marshal((*StateOverride)(nil).Clone())
+	require.NoError(t, err)
+	require.Equal(t, `{}`, string(empty))
+
+	invalid := NewStateOverride().WithBalance(nil, big.NewInt(1)).Clone()
+	require.ErrorIs(t, invalid.Validate(), ErrInvalidStateOverride)
+}
+
 func TestStateOverrideValidate(t *testing.T) {
 	account, err := types.NewAddressFromHex("0x4444444444444444444444444444444444444444")
 	require.NoError(t, err)

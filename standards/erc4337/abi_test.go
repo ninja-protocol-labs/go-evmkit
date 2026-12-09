@@ -5,10 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
@@ -39,6 +42,9 @@ func TestSelectorsAndTopics(t *testing.T) {
 		{getNonceFn, "35567e1a"},
 		{incrementNonceFn, "0bd28e3b"},
 		{nonceSequenceNumberFn, "1b2e01b8"},
+		{simulateValidationFn, "c3bce009"},
+		{simulateHandleOpFn, "97b2dcb9"},
+		{executeUserOpFn, "8dd7712f"},
 	} {
 		require.Equal(t, tc.want, encoding.Hex.Encode(tc.fn.SelectorBytes()), tc.fn.Signature())
 	}
@@ -195,8 +201,8 @@ func TestEncodeCalls(t *testing.T) {
 	data, err = EncodeHandleAggregatedOps([]UserOpsPerAggregator{{UserOps: []UserOperation{{}}}}, beneficiary)
 	require.ErrorContains(t, err, "erc4337: encodeHandleAggregatedOps: opsPerAggregator[0].userOps[0]: erc4337: pack: invalid request: sender is nil or zero")
 	require.Nil(t, data)
-	data, err = EncodeGetUserOpHash(nil)
-	require.ErrorContains(t, err, "erc4337: encodeGetUserOpHash: erc4337: pack: invalid request: user operation is nil")
+	data, err = EncodeGetUserOpHash(&UserOperation{})
+	require.ErrorContains(t, err, "erc4337: encodeGetUserOpHash: erc4337: pack: invalid request: sender is nil or zero")
 	require.Nil(t, data)
 	data, err = EncodeGetNonce(sender, new(big.Int).Lsh(big.NewInt(1), MaxNonceKeyBits))
 	require.ErrorContains(t, err, "erc4337: encodeGetNonce: ")
@@ -469,4 +475,123 @@ func TestPackNonce(t *testing.T) {
 		require.Nil(t, key)
 		require.Zero(t, sequence)
 	}
+}
+
+func TestEntryPointSimulationsCode(t *testing.T) {
+	require.Len(t, EntryPointSimulationsCode, 23785)
+	require.Equal(t, "0x360d9189b21a7343220dedd8c7e62a014362af30d1f666da1466cf743eeff60a", core.Keccak256(EntryPointSimulationsCode).String())
+	require.Equal(t, "608060405260043610", encoding.Hex.Encode(EntryPointSimulationsCode[:9]))
+}
+
+func TestEncodeSimulateCalls(t *testing.T) {
+	op := &UserOperation{
+		Sender:               types.MustNewAddressFromHex("0x70997970C51812dc3A010C7d01b50e0d17dc79C8"),
+		Nonce:                big.NewInt(7),
+		CallData:             []byte{0xb6, 0x1d, 0x27, 0xf6},
+		CallGasLimit:         big.NewInt(80000),
+		VerificationGasLimit: big.NewInt(150000),
+		PreVerificationGas:   big.NewInt(55000),
+		MaxFeePerGas:         big.NewInt(30000000000),
+		MaxPriorityFeePerGas: big.NewInt(1000000000),
+		Signature:            []byte{0x12, 0x34},
+	}
+	tuple := "00000000000000000000000070997970c51812dc3a010c7d01b50e0d17dc79c8000000000000000000000000000000000000000000000000000000000000000700000000000000000000000000000000000000000000000000000000000001200000000000000000000000000000000000000000000000000000000000000140000000000000000000000000000249f000000000000000000000000000013880000000000000000000000000000000000000000000000000000000000000d6d80000000000000000000000003b9aca00000000000000000000000006fc23ac00000000000000000000000000000000000000000000000000000000000000018000000000000000000000000000000000000000000000000000000000000001a000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004b61d27f600000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000021234000000000000000000000000000000000000000000000000000000000000"
+
+	data, err := EncodeSimulateValidation(op)
+	require.NoError(t, err)
+	require.Equal(t, "0xc3bce0090000000000000000000000000000000000000000000000000000000000000020"+tuple, encoding.Hex.EncodePrefixed(data))
+
+	data, err = EncodeSimulateHandleOp(op, types.MustNewAddressFromHex("0x90F79bf6EB2c4f870365E785982E1f101E93b906"), []byte{0xde, 0xad, 0xbe, 0xef})
+	require.NoError(t, err)
+	require.Equal(t, "0x97b2dcb9"+
+		"0000000000000000000000000000000000000000000000000000000000000060"+
+		"00000000000000000000000090f79bf6eb2c4f870365e785982e1f101e93b906"+
+		"0000000000000000000000000000000000000000000000000000000000000240"+
+		tuple+
+		"0000000000000000000000000000000000000000000000000000000000000004deadbeef00000000000000000000000000000000000000000000000000000000", encoding.Hex.EncodePrefixed(data))
+
+	data, err = EncodeSimulateHandleOp(op, nil, nil)
+	require.NoError(t, err)
+	require.Equal(t, "0x97b2dcb9"+
+		"0000000000000000000000000000000000000000000000000000000000000060"+
+		"0000000000000000000000000000000000000000000000000000000000000000"+
+		"0000000000000000000000000000000000000000000000000000000000000240"+
+		tuple+
+		"0000000000000000000000000000000000000000000000000000000000000000", encoding.Hex.EncodePrefixed(data))
+
+	_, err = EncodeSimulateValidation(&UserOperation{})
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "erc4337: encodeSimulateValidation: erc4337: pack: invalid request: sender is nil or zero")
+	_, err = EncodeSimulateHandleOp(&UserOperation{Sender: op.Sender}, nil, nil)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "erc4337: encodeSimulateHandleOp: erc4337: pack: invalid request: nonce is nil or out of uint256 range")
+}
+
+func TestDecodeSimulateResults(t *testing.T) {
+	validation, err := encoding.Hex.Decode("0x0000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000014000000000000000000000000000000000000000000000000000000000000003e8000000000000000000000000000000000000000000000000000000000001518000000000000000000000000000000000000000000000000000000000000007d0000000000000000000000000000000000000000000000000000000000002a3000000000000000000000000000000000000000000000000000000000000000bb8000000000000000000000000000000000000000000000000000000000003f48000000000000000000000000090f79bf6eb2c4f870365e785982e1f101e93b9060000000000000000000000000000000000000000000000000000000000000fa000000000000000000000000000000000000000000000000000000000000546000000000000000000000000000000000000000000000000000000000000034ea000000000000000000000000000000000000000000000000000020f81c5f840000000000000000000000000000000000000000000000000000000000000000001010000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000a00000000000000000000000000000000000000000000000000000000000000003c0ffee0000000000000000000000000000000000000000000000000000000000")
+	require.NoError(t, err)
+	got, err := DecodeSimulateValidation(validation)
+	require.NoError(t, err)
+	require.Equal(t, "216736", got.ReturnInfo.PreOpGas.String())
+	require.Equal(t, "580000000000000", got.ReturnInfo.Prefund.String())
+	require.Equal(t, "1", got.ReturnInfo.AccountValidationData.String())
+	require.Equal(t, "0x0100000000000000000000000000000000000000000000000000000000000001", encoding.Hex.EncodePrefixed(got.ReturnInfo.PaymasterValidationData.FillBytes(make([]byte, 32))))
+	require.Equal(t, []byte{0xc0, 0xff, 0xee}, got.ReturnInfo.PaymasterContext)
+	require.Equal(t, "1000 86400", got.SenderInfo.Stake.String()+" "+got.SenderInfo.UnstakeDelaySec.String())
+	require.Equal(t, "2000 172800", got.FactoryInfo.Stake.String()+" "+got.FactoryInfo.UnstakeDelaySec.String())
+	require.Equal(t, "3000 259200", got.PaymasterInfo.Stake.String()+" "+got.PaymasterInfo.UnstakeDelaySec.String())
+	require.Equal(t, "0x90F79bf6EB2c4f870365E785982E1f101E93b906", got.AggregatorInfo.Aggregator.String())
+	require.Equal(t, "4000 345600", got.AggregatorInfo.StakeInfo.Stake.String()+" "+got.AggregatorInfo.StakeInfo.UnstakeDelaySec.String())
+
+	execution, err := encoding.Hex.Decode("0x000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000330200000000000000000000000000000000000000000000000000000c9140fb4400000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000c000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000001")
+	require.NoError(t, err)
+	result, err := DecodeSimulateHandleOp(execution)
+	require.NoError(t, err)
+	require.Equal(t, NewExecutionResult(big.NewInt(208928), big.NewInt(221088000000000), big.NewInt(1), big.NewInt(0), true, append(make([]byte, 31), 1)).TargetResult, result.TargetResult)
+	require.Equal(t, "208928 221088000000000 1 0 true", fmt.Sprint(result.PreOpGas, result.Paid, result.AccountValidationData, result.PaymasterValidationData, result.TargetSuccess))
+
+	for _, data := range [][]byte{nil, {0x00}, validation[:len(validation)-32], execution[:96]} {
+		_, err = DecodeSimulateValidation(data)
+		require.Error(t, err)
+		require.ErrorContains(t, err, "erc4337: decodeSimulateValidation: ")
+		_, err = DecodeSimulateHandleOp(data)
+		require.Error(t, err)
+		require.ErrorContains(t, err, "erc4337: decodeSimulateHandleOp: ")
+	}
+}
+
+func TestParseValidationData(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		word       string
+		aggregator string
+		validAfter uint64
+		validUntil uint64
+		sigFailed  bool
+	}{
+		{"success no expiry", "0x0", "0x0000000000000000000000000000000000000000", 0, MaxValidUntil, false},
+		{"signature failed", "0x1", "0x0000000000000000000000000000000000000001", 0, MaxValidUntil, true},
+		{"aggregator with window", "0x6592008000006955b90090f79bf6eb2c4f870365e785982e1f101e93b906", "0x90F79bf6EB2c4f870365E785982E1f101E93b906", 1704067200, 1767225600, false},
+		{"failed with validAfter only", "0x0100000000000000000000000000000000000000000000000000000000000001", "0x0000000000000000000000000000000000000001", 1 << 40, MaxValidUntil, true},
+		{"all ones", "0x" + strings.Repeat("ff", 32), "0xFFfFfFffFFfffFFfFFfFFFFFffFFFffffFfFFFfF", MaxValidUntil, MaxValidUntil, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			word, err := encoding.Hex.DecodeBig(tc.word)
+			require.NoError(t, err)
+			got, err := ParseValidationData(word)
+			require.NoError(t, err)
+			require.Equal(t, tc.aggregator, got.Aggregator.String())
+			require.Equal(t, tc.validAfter, got.ValidAfter)
+			require.Equal(t, tc.validUntil, got.ValidUntil)
+			require.Equal(t, tc.sigFailed, got.SigFailed())
+		})
+	}
+
+	for _, word := range []*big.Int{nil, big.NewInt(-1), new(big.Int).Lsh(big.NewInt(1), 256)} {
+		got, err := ParseValidationData(word)
+		require.ErrorIs(t, err, bind.ErrInvalidRequest)
+		require.EqualError(t, err, "erc4337: parseValidationData: invalid request: validation data is nil or out of uint256 range")
+		require.Nil(t, got)
+	}
+	require.False(t, (*ValidationData)(nil).SigFailed())
 }
