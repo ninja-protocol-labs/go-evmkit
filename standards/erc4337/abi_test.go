@@ -595,3 +595,24 @@ func TestParseValidationData(t *testing.T) {
 	}
 	require.False(t, (*ValidationData)(nil).SigFailed())
 }
+
+func TestFailedOpReasonError(t *testing.T) {
+	for _, tc := range []struct {
+		reason   string
+		sentinel error
+		message  string
+	}{
+		{"AA21 didn't pay prefund", ErrPrefundNotPaid, `failed op: AA21 didn't pay prefund: "AA21 didn't pay prefund"`},
+		{"UserOperation reverted during simulation with reason: AA23 reverted", ErrAccountReverted, `failed op: AA23 account reverted: "UserOperation reverted during simulation with reason: AA23 reverted"`},
+		{"AA34 signature error", ErrPaymasterSignatureError, `failed op: AA34 paymaster signature error: "AA34 signature error"`},
+		{"AA2 short", nil, `failed op: "AA2 short"`},
+		{"", nil, `failed op: ""`},
+	} {
+		err := FailedOpReasonError(tc.reason)
+		require.ErrorIs(t, err, ErrFailedOp)
+		if tc.sentinel != nil {
+			require.ErrorIs(t, err, tc.sentinel)
+		}
+		require.EqualError(t, err, tc.message)
+	}
+}
