@@ -587,6 +587,16 @@ func UnpackNonce(nonce *big.Int) (*big.Int, uint64, error) {
 	return new(big.Int).Rsh(nonce, 64), new(big.Int).And(nonce, new(big.Int).SetUint64(^uint64(0))).Uint64(), nil
 }
 
+// FailedOpReasonError maps a FailedOp reason such as "AA21 didn't pay prefund" to ErrFailedOp wrapping the first AA code's sentinel found in it.
+func FailedOpReasonError(reason string) error {
+	for field := range strings.FieldsSeq(reason) {
+		if sentinel, ok := errFailedOpCodes[field]; ok {
+			return fmt.Errorf("%w: %w: %q", ErrFailedOp, sentinel, reason)
+		}
+	}
+	return fmt.Errorf("%w: %q", ErrFailedOp, reason)
+}
+
 // DecodeError maps EntryPoint revert data to a sentinel: FailedOp and FailedOpWithRevert by AA code (also wrapping ErrFailedOp), other custom errors, and StakeManager reasons.
 func DecodeError(data []byte) error {
 	if len(data) < 4 {
