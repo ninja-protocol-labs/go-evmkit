@@ -1,0 +1,701 @@
+package erc4337
+
+import (
+	"encoding/json/v2"
+	"errors"
+	"fmt"
+	"math/big"
+	"strings"
+
+	"github.com/ninja-protocol-labs/go-evmkit/core"
+	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/types"
+	"github.com/ninja-protocol-labs/go-evmkit/rpc"
+	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
+)
+
+// DefaultEntryPointV08 is EntryPoint v0.8.0's address, the same on every chain.
+var DefaultEntryPointV08 = types.MustNewAddressFromHex("0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108")
+
+// EIP7702Marker is the Factory value of an EIP-7702 account; Pack writes it as initCode's first 20 bytes.
+var EIP7702Marker = types.MustNewAddressFromHex("0x7702000000000000000000000000000000000000")
+
+// PackedUserOperationTypehash is keccak256 of the PackedUserOperation type string (v0.8 UserOperationLib).
+var PackedUserOperationTypehash = core.Keccak256([]byte("PackedUserOperation(address sender,uint256 nonce,bytes initCode,bytes callData,bytes32 accountGasLimits,uint256 preVerificationGas,bytes32 gasFees,bytes paymasterAndData)"))
+
+// MaxGasValueBits is the width EntryPoint allows for gas limits and fees ("AA94 gas values overflow").
+const MaxGasValueBits = 120
+
+// PaymasterDataOffset is where paymasterData starts in paymasterAndData: paymaster(20) ‖ verificationGasLimit(16) ‖ postOpGasLimit(16).
+const PaymasterDataOffset = 52
+
+// MaxNonceKeyBits is the width of a nonce key; the low 64 bits of a nonce are the key's sequence.
+const MaxNonceKeyBits = 192
+
+// InterfaceIDIEntryPoint, etc. are the ERC-165 ids EntryPoint v0.8 reports; InterfaceIDEntryPoint is the XOR of the three.
+var (
+	InterfaceIDIEntryPoint   = [4]byte{0x98, 0x9c, 0xcc, 0x58}
+	InterfaceIDIStakeManager = [4]byte{0xcf, 0x28, 0xef, 0x97}
+	InterfaceIDINonceManager = [4]byte{0x3e, 0x84, 0xf0, 0x21}
+	InterfaceIDEntryPoint    = [4]byte{0x69, 0x30, 0xd3, 0xee}
+)
+
+var (
+	packedUserOperationType  = abi.Tuple(abi.Address, abi.Uint256, abi.Bytes, abi.Bytes, abi.Bytes32, abi.Uint256, abi.Bytes32, abi.Bytes, abi.Bytes)
+	userOpsPerAggregatorType = abi.Tuple(abi.Slice(packedUserOperationType), abi.Address, abi.Bytes)
+	depositInfoType          = abi.Tuple(abi.Uint256, abi.Bool, abi.Uint112, abi.Uint32, abi.Uint48)
+)
+
+// Function signatures from IEntryPoint, IStakeManager, INonceManager and EntryPoint, for encoding calls and decoding results.
+var (
+	handleOpsFn               = abi.NewFunction("handleOps", abi.NewTypes(abi.Slice(packedUserOperationType), abi.Address), nil)
+	handleAggregatedOpsFn     = abi.NewFunction("handleAggregatedOps", abi.NewTypes(abi.Slice(userOpsPerAggregatorType), abi.Address), nil)
+	getUserOpHashFn           = abi.NewFunction("getUserOpHash", abi.NewTypes(packedUserOperationType), abi.NewTypes(abi.Bytes32))
+	getSenderAddressFn        = abi.NewFunction("getSenderAddress", abi.NewTypes(abi.Bytes), nil)
+	delegateAndRevertFn       = abi.NewFunction("delegateAndRevert", abi.NewTypes(abi.Address, abi.Bytes), nil)
+	senderCreatorFn           = abi.NewFunction("senderCreator", nil, abi.NewTypes(abi.Address))
+	getPackedUserOpTypeHashFn = abi.NewFunction("getPackedUserOpTypeHash", nil, abi.NewTypes(abi.Bytes32))
+	getDomainSeparatorV4Fn    = abi.NewFunction("getDomainSeparatorV4", nil, abi.NewTypes(abi.Bytes32))
+	getDepositInfoFn          = abi.NewFunction("getDepositInfo", abi.NewTypes(abi.Address), abi.NewTypes(depositInfoType))
+	balanceOfFn               = abi.NewFunction("balanceOf", abi.NewTypes(abi.Address), abi.NewTypes(abi.Uint256))
+	depositToFn               = abi.NewFunction("depositTo", abi.NewTypes(abi.Address), nil)
+	addStakeFn                = abi.NewFunction("addStake", abi.NewTypes(abi.Uint32), nil)
+	unlockStakeFn             = abi.NewFunction("unlockStake", nil, nil)
+	withdrawStakeFn           = abi.NewFunction("withdrawStake", abi.NewTypes(abi.Address), nil)
+	withdrawToFn              = abi.NewFunction("withdrawTo", abi.NewTypes(abi.Address, abi.Uint256), nil)
+	getNonceFn                = abi.NewFunction("getNonce", abi.NewTypes(abi.Address, abi.Uint192), abi.NewTypes(abi.Uint256))
+	incrementNonceFn          = abi.NewFunction("incrementNonce", abi.NewTypes(abi.Uint192), nil)
+	nonceSequenceNumberFn     = abi.NewFunction("nonceSequenceNumber", abi.NewTypes(abi.Address, abi.Uint192), abi.NewTypes(abi.Uint256))
+)
+
+// Custom errors EntryPoint reverts with, plus Solidity's Error(string) and OpenZeppelin's ReentrancyGuardTransient error.
+var (
+	errFailedOp                  = abi.NewError("FailedOp", abi.NewTypes(abi.Uint256, abi.String))
+	errFailedOpWithRevert        = abi.NewError("FailedOpWithRevert", abi.NewTypes(abi.Uint256, abi.String, abi.Bytes))
+	errPostOpReverted            = abi.NewError("PostOpReverted", abi.NewTypes(abi.Bytes))
+	errSignatureValidationFailed = abi.NewError("SignatureValidationFailed", abi.NewTypes(abi.Address))
+	errSenderAddressResult       = abi.NewError("SenderAddressResult", abi.NewTypes(abi.Address))
+	errDelegateAndRevert         = abi.NewError("DelegateAndRevert", abi.NewTypes(abi.Bool, abi.Bytes))
+	errReentrantCall             = abi.NewError("ReentrancyGuardReentrantCall", nil)
+	errReason                    = abi.NewError("Error", abi.NewTypes(abi.String))
+)
+
+// ErrSenderAlreadyConstructed, etc. are FailedOp's "AAxx" reasons; ErrFailedOp wraps every one of them.
+var (
+	ErrFailedOp                          = errors.New("failed op")
+	ErrSenderAlreadyConstructed          = errors.New("AA10 sender already constructed")
+	ErrInitCodeFailed                    = errors.New("AA13 init code failed")
+	ErrInitCodeMustReturnSender          = errors.New("AA14 init code must return sender")
+	ErrInitCodeMustCreateSender          = errors.New("AA15 init code must create sender")
+	ErrAccountNotDeployed                = errors.New("AA20 account not deployed")
+	ErrPrefundNotPaid                    = errors.New("AA21 didn't pay prefund")
+	ErrExpiredOrNotDue                   = errors.New("AA22 expired or not due")
+	ErrAccountReverted                   = errors.New("AA23 account reverted")
+	ErrSignatureError                    = errors.New("AA24 signature error")
+	ErrInvalidAccountNonce               = errors.New("AA25 invalid account nonce")
+	ErrOverVerificationGasLimit          = errors.New("AA26 over verification gas limit")
+	ErrPaymasterNotDeployed              = errors.New("AA30 paymaster not deployed")
+	ErrPaymasterDepositTooLow            = errors.New("AA31 paymaster deposit too low")
+	ErrPaymasterExpiredOrNotDue          = errors.New("AA32 paymaster expired or not due")
+	ErrPaymasterReverted                 = errors.New("AA33 paymaster reverted")
+	ErrPaymasterSignatureError           = errors.New("AA34 paymaster signature error")
+	ErrOverPaymasterVerificationGasLimit = errors.New("AA36 over paymaster verification gas limit")
+	ErrInvalidBeneficiary                = errors.New("AA90 invalid beneficiary")
+	ErrFailedSendToBeneficiary           = errors.New("AA91 failed send to beneficiary")
+	ErrInternalCallOnly                  = errors.New("AA92 internal call only")
+	ErrInvalidPaymasterAndData           = errors.New("AA93 invalid paymaster and data")
+	ErrGasValuesOverflow                 = errors.New("AA94 gas values overflow")
+	ErrOutOfGas                          = errors.New("AA95 out of gas")
+	ErrShouldCallFromEntryPoint          = errors.New("AA97 should call from entry point")
+	ErrInvalidPaymaster                  = errors.New("AA98 invalid paymaster")
+	ErrInitCodeTooSmall                  = errors.New("AA99 init code too small")
+)
+
+// ErrPostOpReverted, etc. are EntryPoint's other custom errors and StakeManager's Error(string) reasons.
+var (
+	ErrPostOpReverted            = errors.New("post op reverted")
+	ErrSignatureValidationFailed = errors.New("signature validation failed")
+	ErrReentrantCall             = errors.New("reentrant call")
+	ErrUnstakeDelayRequired      = errors.New("must specify unstake delay")
+	ErrCannotDecreaseUnstakeTime = errors.New("cannot decrease unstake time")
+	ErrNoStakeSpecified          = errors.New("no stake specified")
+	ErrStakeOverflow             = errors.New("stake overflow")
+	ErrNotStaked                 = errors.New("not staked")
+	ErrAlreadyUnstaking          = errors.New("already unstaking")
+	ErrNoStakeToWithdraw         = errors.New("no stake to withdraw")
+	ErrStakeNotUnlocked          = errors.New("must call unlockStake first")
+	ErrStakeWithdrawalNotDue     = errors.New("stake withdrawal is not due")
+	ErrStakeWithdrawFailed       = errors.New("failed to withdraw stake")
+	ErrWithdrawAmountTooLarge    = errors.New("withdraw amount too large")
+	ErrWithdrawFailed            = errors.New("failed to withdraw")
+	ErrNoRevert                  = errors.New("call returned instead of reverting with its result")
+	ErrUnknown                   = errors.New("unknown revert")
+	errFailedOpCodes             = map[string]error{
+		"AA10": ErrSenderAlreadyConstructed,
+		"AA13": ErrInitCodeFailed,
+		"AA14": ErrInitCodeMustReturnSender,
+		"AA15": ErrInitCodeMustCreateSender,
+		"AA20": ErrAccountNotDeployed,
+		"AA21": ErrPrefundNotPaid,
+		"AA22": ErrExpiredOrNotDue,
+		"AA23": ErrAccountReverted,
+		"AA24": ErrSignatureError,
+		"AA25": ErrInvalidAccountNonce,
+		"AA26": ErrOverVerificationGasLimit,
+		"AA30": ErrPaymasterNotDeployed,
+		"AA31": ErrPaymasterDepositTooLow,
+		"AA32": ErrPaymasterExpiredOrNotDue,
+		"AA33": ErrPaymasterReverted,
+		"AA34": ErrPaymasterSignatureError,
+		"AA36": ErrOverPaymasterVerificationGasLimit,
+		"AA90": ErrInvalidBeneficiary,
+		"AA91": ErrFailedSendToBeneficiary,
+		"AA92": ErrInternalCallOnly,
+		"AA93": ErrInvalidPaymasterAndData,
+		"AA94": ErrGasValuesOverflow,
+		"AA95": ErrOutOfGas,
+		"AA97": ErrShouldCallFromEntryPoint,
+		"AA98": ErrInvalidPaymaster,
+		"AA99": ErrInitCodeTooSmall,
+	}
+	errStakeManagerReasons = map[string]error{
+		"must specify unstake delay":    ErrUnstakeDelayRequired,
+		"cannot decrease unstake time":  ErrCannotDecreaseUnstakeTime,
+		"no stake specified":            ErrNoStakeSpecified,
+		"stake overflow":                ErrStakeOverflow,
+		"not staked":                    ErrNotStaked,
+		"already unstaking":             ErrAlreadyUnstaking,
+		"No stake to withdraw":          ErrNoStakeToWithdraw,
+		"must call unlockStake() first": ErrStakeNotUnlocked,
+		"Stake withdrawal is not due":   ErrStakeWithdrawalNotDue,
+		"failed to withdraw stake":      ErrStakeWithdrawFailed,
+		"Withdraw amount too large":     ErrWithdrawAmountTooLarge,
+		"failed to withdraw":            ErrWithdrawFailed,
+	}
+)
+
+// Events from IEntryPoint and IStakeManager.
+var (
+	userOperationEvent              = abi.NewEvent("UserOperationEvent", []abi.EventParam{{Type: abi.Bytes32, Indexed: true}, {Type: abi.Address, Indexed: true}, {Type: abi.Address, Indexed: true}, {Type: abi.Uint256}, {Type: abi.Bool}, {Type: abi.Uint256}, {Type: abi.Uint256}}, false)
+	accountDeployedEvent            = abi.NewEvent("AccountDeployed", []abi.EventParam{{Type: abi.Bytes32, Indexed: true}, {Type: abi.Address, Indexed: true}, {Type: abi.Address}, {Type: abi.Address}}, false)
+	userOperationRevertReasonEvent  = abi.NewEvent("UserOperationRevertReason", []abi.EventParam{{Type: abi.Bytes32, Indexed: true}, {Type: abi.Address, Indexed: true}, {Type: abi.Uint256}, {Type: abi.Bytes}}, false)
+	postOpRevertReasonEvent         = abi.NewEvent("PostOpRevertReason", []abi.EventParam{{Type: abi.Bytes32, Indexed: true}, {Type: abi.Address, Indexed: true}, {Type: abi.Uint256}, {Type: abi.Bytes}}, false)
+	userOperationPrefundTooLowEvent = abi.NewEvent("UserOperationPrefundTooLow", []abi.EventParam{{Type: abi.Bytes32, Indexed: true}, {Type: abi.Address, Indexed: true}, {Type: abi.Uint256}}, false)
+	beforeExecutionEvent            = abi.NewEvent("BeforeExecution", nil, false)
+	signatureAggregatorChangedEvent = abi.NewEvent("SignatureAggregatorChanged", []abi.EventParam{{Type: abi.Address, Indexed: true}}, false)
+	depositedEvent                  = abi.NewEvent("Deposited", []abi.EventParam{{Type: abi.Address, Indexed: true}, {Type: abi.Uint256}}, false)
+	withdrawnEvent                  = abi.NewEvent("Withdrawn", []abi.EventParam{{Type: abi.Address, Indexed: true}, {Type: abi.Address}, {Type: abi.Uint256}}, false)
+	stakeLockedEvent                = abi.NewEvent("StakeLocked", []abi.EventParam{{Type: abi.Address, Indexed: true}, {Type: abi.Uint256}, {Type: abi.Uint256}}, false)
+	stakeUnlockedEvent              = abi.NewEvent("StakeUnlocked", []abi.EventParam{{Type: abi.Address, Indexed: true}, {Type: abi.Uint256}}, false)
+	stakeWithdrawnEvent             = abi.NewEvent("StakeWithdrawn", []abi.EventParam{{Type: abi.Address, Indexed: true}, {Type: abi.Address}, {Type: abi.Uint256}}, false)
+)
+
+// values returns p as the ABI tuple value of PackedUserOperation.
+func (p *PackedUserOperation) values() []any {
+	return []any{p.Sender, p.Nonce, p.InitCode, p.CallData, p.AccountGasLimits[:], p.PreVerificationGas, p.GasFees[:], p.PaymasterAndData, p.Signature}
+}
+
+// EncodeHandleOps returns the calldata for handleOps(ops, beneficiary).
+func EncodeHandleOps(ops []UserOperation, beneficiary *types.Address) ([]byte, error) {
+	packed := make([]any, len(ops))
+	for i := range ops {
+		p, err := ops[i].Pack()
+		if err != nil {
+			return nil, fmt.Errorf("erc4337: encodeHandleOps: ops[%d]: %w", i, err)
+		}
+		packed[i] = p.values()
+	}
+
+	data, err := handleOpsFn.EncodeCall(packed, beneficiary)
+	if err != nil {
+		return nil, fmt.Errorf("erc4337: encodeHandleOps: %w", err)
+	}
+	return data, nil
+}
+
+// DecodeHandleOps decodes handleOps calldata, e.g. a bundle transaction's input, into its packed ops and beneficiary.
+func DecodeHandleOps(calldata []byte) ([]PackedUserOperation, *types.Address, error) {
+	vals, err := handleOpsFn.DecodeCall(calldata)
+	if err != nil {
+		return nil, nil, fmt.Errorf("erc4337: decodeHandleOps: %w", err)
+	}
+
+	items, ok := vals[0].([]any)
+	if !ok {
+		return nil, nil, fmt.Errorf("erc4337: decodeHandleOps: unexpected decoded type for ops: %T", vals[0])
+	}
+	ops := make([]PackedUserOperation, len(items))
+	for i, item := range items {
+		fields, ok := item.([]any)
+		if !ok {
+			return nil, nil, fmt.Errorf("erc4337: decodeHandleOps: ops[%d]: unexpected decoded type: %T", i, item)
+		}
+		sender, ok := fields[0].(*types.Address)
+		if !ok {
+			return nil, nil, fmt.Errorf("erc4337: decodeHandleOps: ops[%d]: unexpected decoded type for sender: %T", i, fields[0])
+		}
+		nonce, ok := fields[1].(*big.Int)
+		if !ok {
+			return nil, nil, fmt.Errorf("erc4337: decodeHandleOps: ops[%d]: unexpected decoded type for nonce: %T", i, fields[1])
+		}
+		initCode, ok := fields[2].([]byte)
+		if !ok {
+			return nil, nil, fmt.Errorf("erc4337: decodeHandleOps: ops[%d]: unexpected decoded type for initCode: %T", i, fields[2])
+		}
+		callData, ok := fields[3].([]byte)
+		if !ok {
+			return nil, nil, fmt.Errorf("erc4337: decodeHandleOps: ops[%d]: unexpected decoded type for callData: %T", i, fields[3])
+		}
+		accountGasLimits, ok := fields[4].([]byte)
+		if !ok {
+			return nil, nil, fmt.Errorf("erc4337: decodeHandleOps: ops[%d]: unexpected decoded type for accountGasLimits: %T", i, fields[4])
+		}
+		preVerificationGas, ok := fields[5].(*big.Int)
+		if !ok {
+			return nil, nil, fmt.Errorf("erc4337: decodeHandleOps: ops[%d]: unexpected decoded type for preVerificationGas: %T", i, fields[5])
+		}
+		gasFees, ok := fields[6].([]byte)
+		if !ok {
+			return nil, nil, fmt.Errorf("erc4337: decodeHandleOps: ops[%d]: unexpected decoded type for gasFees: %T", i, fields[6])
+		}
+		paymasterAndData, ok := fields[7].([]byte)
+		if !ok {
+			return nil, nil, fmt.Errorf("erc4337: decodeHandleOps: ops[%d]: unexpected decoded type for paymasterAndData: %T", i, fields[7])
+		}
+		signature, ok := fields[8].([]byte)
+		if !ok {
+			return nil, nil, fmt.Errorf("erc4337: decodeHandleOps: ops[%d]: unexpected decoded type for signature: %T", i, fields[8])
+		}
+		ops[i] = PackedUserOperation{
+			Sender:             sender,
+			Nonce:              nonce,
+			InitCode:           initCode,
+			CallData:           callData,
+			PreVerificationGas: preVerificationGas,
+			PaymasterAndData:   paymasterAndData,
+			Signature:          signature,
+		}
+		copy(ops[i].AccountGasLimits[:], accountGasLimits)
+		copy(ops[i].GasFees[:], gasFees)
+	}
+
+	beneficiary, ok := vals[1].(*types.Address)
+	if !ok {
+		return nil, nil, fmt.Errorf("erc4337: decodeHandleOps: unexpected decoded type for beneficiary: %T", vals[1])
+	}
+	return ops, beneficiary, nil
+}
+
+// EncodeHandleAggregatedOps returns the calldata for handleAggregatedOps(opsPerAggregator, beneficiary).
+func EncodeHandleAggregatedOps(opsPerAggregator []UserOpsPerAggregator, beneficiary *types.Address) ([]byte, error) {
+	groups := make([]any, len(opsPerAggregator))
+	for i, group := range opsPerAggregator {
+		packed := make([]any, len(group.UserOps))
+		for j := range group.UserOps {
+			p, err := group.UserOps[j].Pack()
+			if err != nil {
+				return nil, fmt.Errorf("erc4337: encodeHandleAggregatedOps: opsPerAggregator[%d].userOps[%d]: %w", i, j, err)
+			}
+			packed[j] = p.values()
+		}
+		groups[i] = []any{packed, group.Aggregator, group.Signature}
+	}
+
+	data, err := handleAggregatedOpsFn.EncodeCall(groups, beneficiary)
+	if err != nil {
+		return nil, fmt.Errorf("erc4337: encodeHandleAggregatedOps: %w", err)
+	}
+	return data, nil
+}
+
+// EncodeGetUserOpHash returns the calldata for getUserOpHash(op).
+func EncodeGetUserOpHash(op *UserOperation) ([]byte, error) {
+	p, err := op.Pack()
+	if err != nil {
+		return nil, fmt.Errorf("erc4337: encodeGetUserOpHash: %w", err)
+	}
+
+	data, err := getUserOpHashFn.EncodeCall(p.values())
+	if err != nil {
+		return nil, fmt.Errorf("erc4337: encodeGetUserOpHash: %w", err)
+	}
+	return data, nil
+}
+
+// DecodeGetUserOpHash decodes the return data of getUserOpHash.
+func DecodeGetUserOpHash(data []byte) (*types.Hash, error) {
+	b, err := getUserOpHashFn.DecodeSingleReturn[[]byte](data)
+	if err != nil {
+		return nil, fmt.Errorf("erc4337: decodeGetUserOpHash: %w", err)
+	}
+	return types.NewHashFromBytes(b), nil
+}
+
+// EncodeGetSenderAddress returns the calldata for getSenderAddress(initCode).
+func EncodeGetSenderAddress(initCode []byte) ([]byte, error) {
+	data, err := getSenderAddressFn.EncodeCall(initCode)
+	if err != nil {
+		return nil, fmt.Errorf("erc4337: encodeGetSenderAddress: %w", err)
+	}
+	return data, nil
+}
+
+// DecodeSenderAddressResult decodes SenderAddressResult(sender) revert data, getSenderAddress's only answer.
+func DecodeSenderAddressResult(data []byte) (*types.Address, error) {
+	vals, err := errSenderAddressResult.Decode(data)
+	if err != nil {
+		return nil, fmt.Errorf("erc4337: decodeSenderAddressResult: %w", err)
+	}
+	sender, ok := vals[0].(*types.Address)
+	if !ok {
+		return nil, fmt.Errorf("erc4337: decodeSenderAddressResult: unexpected decoded type for sender: %T", vals[0])
+	}
+	return sender, nil
+}
+
+// EncodeDelegateAndRevert returns the calldata for delegateAndRevert(target, data).
+func EncodeDelegateAndRevert(target *types.Address, data []byte) ([]byte, error) {
+	calldata, err := delegateAndRevertFn.EncodeCall(target, data)
+	if err != nil {
+		return nil, fmt.Errorf("erc4337: encodeDelegateAndRevert: %w", err)
+	}
+	return calldata, nil
+}
+
+// DecodeDelegateAndRevertResult decodes DelegateAndRevert(success, ret) revert data, delegateAndRevert's only answer.
+func DecodeDelegateAndRevertResult(data []byte) (*DelegateAndRevertResult, error) {
+	vals, err := errDelegateAndRevert.Decode(data)
+	if err != nil {
+		return nil, fmt.Errorf("erc4337: decodeDelegateAndRevertResult: %w", err)
+	}
+	success, ok := vals[0].(bool)
+	if !ok {
+		return nil, fmt.Errorf("erc4337: decodeDelegateAndRevertResult: unexpected decoded type for success: %T", vals[0])
+	}
+	ret, ok := vals[1].([]byte)
+	if !ok {
+		return nil, fmt.Errorf("erc4337: decodeDelegateAndRevertResult: unexpected decoded type for ret: %T", vals[1])
+	}
+	return NewDelegateAndRevertResult(success, ret), nil
+}
+
+// EncodeSenderCreator returns the calldata for senderCreator().
+func EncodeSenderCreator() []byte {
+	return senderCreatorFn.SelectorBytes()
+}
+
+// DecodeSenderCreator decodes the return data of senderCreator.
+func DecodeSenderCreator(data []byte) (*types.Address, error) {
+	addr, err := senderCreatorFn.DecodeSingleReturn[*types.Address](data)
+	if err != nil {
+		return nil, fmt.Errorf("erc4337: decodeSenderCreator: %w", err)
+	}
+	return addr, nil
+}
+
+// EncodeGetPackedUserOpTypeHash returns the calldata for getPackedUserOpTypeHash().
+func EncodeGetPackedUserOpTypeHash() []byte {
+	return getPackedUserOpTypeHashFn.SelectorBytes()
+}
+
+// DecodeGetPackedUserOpTypeHash decodes the return data of getPackedUserOpTypeHash.
+func DecodeGetPackedUserOpTypeHash(data []byte) (*types.Hash, error) {
+	b, err := getPackedUserOpTypeHashFn.DecodeSingleReturn[[]byte](data)
+	if err != nil {
+		return nil, fmt.Errorf("erc4337: decodeGetPackedUserOpTypeHash: %w", err)
+	}
+	return types.NewHashFromBytes(b), nil
+}
+
+// EncodeGetDomainSeparatorV4 returns the calldata for getDomainSeparatorV4().
+func EncodeGetDomainSeparatorV4() []byte {
+	return getDomainSeparatorV4Fn.SelectorBytes()
+}
+
+// DecodeGetDomainSeparatorV4 decodes the return data of getDomainSeparatorV4.
+func DecodeGetDomainSeparatorV4(data []byte) (*types.Hash, error) {
+	b, err := getDomainSeparatorV4Fn.DecodeSingleReturn[[]byte](data)
+	if err != nil {
+		return nil, fmt.Errorf("erc4337: decodeGetDomainSeparatorV4: %w", err)
+	}
+	return types.NewHashFromBytes(b), nil
+}
+
+// EncodeGetDepositInfo returns the calldata for getDepositInfo(account).
+func EncodeGetDepositInfo(account *types.Address) ([]byte, error) {
+	data, err := getDepositInfoFn.EncodeCall(account)
+	if err != nil {
+		return nil, fmt.Errorf("erc4337: encodeGetDepositInfo: %w", err)
+	}
+	return data, nil
+}
+
+// DecodeGetDepositInfo decodes the return data of getDepositInfo.
+func DecodeGetDepositInfo(data []byte) (*DepositInfo, error) {
+	fields, err := getDepositInfoFn.DecodeSingleReturn[[]any](data)
+	if err != nil {
+		return nil, fmt.Errorf("erc4337: decodeGetDepositInfo: %w", err)
+	}
+	deposit, ok := fields[0].(*big.Int)
+	if !ok {
+		return nil, fmt.Errorf("erc4337: decodeGetDepositInfo: unexpected decoded type for deposit: %T", fields[0])
+	}
+	staked, ok := fields[1].(bool)
+	if !ok {
+		return nil, fmt.Errorf("erc4337: decodeGetDepositInfo: unexpected decoded type for staked: %T", fields[1])
+	}
+	stake, ok := fields[2].(*big.Int)
+	if !ok {
+		return nil, fmt.Errorf("erc4337: decodeGetDepositInfo: unexpected decoded type for stake: %T", fields[2])
+	}
+	unstakeDelaySec, ok := fields[3].(uint32)
+	if !ok {
+		return nil, fmt.Errorf("erc4337: decodeGetDepositInfo: unexpected decoded type for unstakeDelaySec: %T", fields[3])
+	}
+	withdrawTime, ok := fields[4].(*big.Int)
+	if !ok {
+		return nil, fmt.Errorf("erc4337: decodeGetDepositInfo: unexpected decoded type for withdrawTime: %T", fields[4])
+	}
+	return NewDepositInfo(deposit, staked, stake, unstakeDelaySec, withdrawTime.Uint64()), nil
+}
+
+// EncodeBalanceOf returns the calldata for balanceOf(account).
+func EncodeBalanceOf(account *types.Address) ([]byte, error) {
+	data, err := balanceOfFn.EncodeCall(account)
+	if err != nil {
+		return nil, fmt.Errorf("erc4337: encodeBalanceOf: %w", err)
+	}
+	return data, nil
+}
+
+// DecodeBalanceOf decodes the return data of balanceOf: account's deposit.
+func DecodeBalanceOf(data []byte) (*big.Int, error) {
+	out, err := balanceOfFn.DecodeSingleReturn[*big.Int](data)
+	if err != nil {
+		return nil, fmt.Errorf("erc4337: decodeBalanceOf: %w", err)
+	}
+	return out, nil
+}
+
+// EncodeDepositTo returns the calldata for depositTo(account); the deposit is the transaction's value.
+func EncodeDepositTo(account *types.Address) ([]byte, error) {
+	data, err := depositToFn.EncodeCall(account)
+	if err != nil {
+		return nil, fmt.Errorf("erc4337: encodeDepositTo: %w", err)
+	}
+	return data, nil
+}
+
+// EncodeAddStake returns the calldata for addStake(unstakeDelaySec); the stake is the transaction's value.
+func EncodeAddStake(unstakeDelaySec uint32) ([]byte, error) {
+	data, err := addStakeFn.EncodeCall(unstakeDelaySec)
+	if err != nil {
+		return nil, fmt.Errorf("erc4337: encodeAddStake: %w", err)
+	}
+	return data, nil
+}
+
+// EncodeUnlockStake returns the calldata for unlockStake().
+func EncodeUnlockStake() []byte {
+	return unlockStakeFn.SelectorBytes()
+}
+
+// EncodeWithdrawStake returns the calldata for withdrawStake(withdrawAddress).
+func EncodeWithdrawStake(withdrawAddress *types.Address) ([]byte, error) {
+	data, err := withdrawStakeFn.EncodeCall(withdrawAddress)
+	if err != nil {
+		return nil, fmt.Errorf("erc4337: encodeWithdrawStake: %w", err)
+	}
+	return data, nil
+}
+
+// EncodeWithdrawTo returns the calldata for withdrawTo(withdrawAddress, withdrawAmount).
+func EncodeWithdrawTo(withdrawAddress *types.Address, withdrawAmount *big.Int) ([]byte, error) {
+	data, err := withdrawToFn.EncodeCall(withdrawAddress, withdrawAmount)
+	if err != nil {
+		return nil, fmt.Errorf("erc4337: encodeWithdrawTo: %w", err)
+	}
+	return data, nil
+}
+
+// EncodeGetNonce returns the calldata for getNonce(sender, key).
+func EncodeGetNonce(sender *types.Address, key *big.Int) ([]byte, error) {
+	data, err := getNonceFn.EncodeCall(sender, key)
+	if err != nil {
+		return nil, fmt.Errorf("erc4337: encodeGetNonce: %w", err)
+	}
+	return data, nil
+}
+
+// DecodeGetNonce decodes the return data of getNonce: key << 64 | sequence.
+func DecodeGetNonce(data []byte) (*big.Int, error) {
+	out, err := getNonceFn.DecodeSingleReturn[*big.Int](data)
+	if err != nil {
+		return nil, fmt.Errorf("erc4337: decodeGetNonce: %w", err)
+	}
+	return out, nil
+}
+
+// EncodeIncrementNonce returns the calldata for incrementNonce(key).
+func EncodeIncrementNonce(key *big.Int) ([]byte, error) {
+	data, err := incrementNonceFn.EncodeCall(key)
+	if err != nil {
+		return nil, fmt.Errorf("erc4337: encodeIncrementNonce: %w", err)
+	}
+	return data, nil
+}
+
+// EncodeNonceSequenceNumber returns the calldata for nonceSequenceNumber(sender, key).
+func EncodeNonceSequenceNumber(sender *types.Address, key *big.Int) ([]byte, error) {
+	data, err := nonceSequenceNumberFn.EncodeCall(sender, key)
+	if err != nil {
+		return nil, fmt.Errorf("erc4337: encodeNonceSequenceNumber: %w", err)
+	}
+	return data, nil
+}
+
+// DecodeNonceSequenceNumber decodes the return data of nonceSequenceNumber.
+func DecodeNonceSequenceNumber(data []byte) (*big.Int, error) {
+	out, err := nonceSequenceNumberFn.DecodeSingleReturn[*big.Int](data)
+	if err != nil {
+		return nil, fmt.Errorf("erc4337: decodeNonceSequenceNumber: %w", err)
+	}
+	return out, nil
+}
+
+// PackNonce returns key << 64 | sequence, the nonce EntryPoint expects for key's next op.
+func PackNonce(key *big.Int, sequence uint64) (*big.Int, error) {
+	if key == nil || key.Sign() < 0 || key.BitLen() > MaxNonceKeyBits {
+		return nil, fmt.Errorf("erc4337: packNonce: key is nil or out of uint192 range")
+	}
+	return new(big.Int).Or(new(big.Int).Lsh(key, 64), new(big.Int).SetUint64(sequence)), nil
+}
+
+// UnpackNonce splits nonce into its key and sequence.
+func UnpackNonce(nonce *big.Int) (*big.Int, uint64, error) {
+	if nonce == nil || nonce.Sign() < 0 || nonce.BitLen() > 256 {
+		return nil, 0, fmt.Errorf("erc4337: unpackNonce: nonce is nil or out of uint256 range")
+	}
+	return new(big.Int).Rsh(nonce, 64), new(big.Int).And(nonce, new(big.Int).SetUint64(^uint64(0))).Uint64(), nil
+}
+
+// DecodeError maps EntryPoint revert data to a sentinel: FailedOp and FailedOpWithRevert by AA code (also wrapping ErrFailedOp), other custom errors, and StakeManager reasons.
+func DecodeError(data []byte) error {
+	if len(data) < 4 {
+		return fmt.Errorf("%w: %s", ErrUnknown, encoding.Hex.EncodePrefixed(data))
+	}
+
+	var sel abi.Selector
+	copy(sel[:], data[:4])
+	switch sel {
+	case errFailedOp.Selector(), errFailedOpWithRevert.Selector():
+		failed, err := DecodeFailedOp(data)
+		if err != nil {
+			return fmt.Errorf("%w: %s", ErrUnknown, encoding.Hex.EncodePrefixed(data))
+		}
+		code, _, _ := strings.Cut(failed.Reason, " ")
+		if sentinel, ok := errFailedOpCodes[code]; ok {
+			return fmt.Errorf("%w: %w: op %s: %q", ErrFailedOp, sentinel, failed.OpIndex, failed.Reason)
+		}
+		return fmt.Errorf("%w: op %s: %q", ErrFailedOp, failed.OpIndex, failed.Reason)
+	case errPostOpReverted.Selector():
+		return fmt.Errorf("%w: %s", ErrPostOpReverted, encoding.Hex.EncodePrefixed(data))
+	case errSignatureValidationFailed.Selector():
+		return fmt.Errorf("%w: %s", ErrSignatureValidationFailed, encoding.Hex.EncodePrefixed(data))
+	case errReentrantCall.Selector():
+		return ErrReentrantCall
+	case errReason.Selector():
+		vals, err := errReason.Decode(data)
+		if err != nil {
+			return fmt.Errorf("%w: %s", ErrUnknown, encoding.Hex.EncodePrefixed(data))
+		}
+		reason, ok := vals[0].(string)
+		if !ok {
+			return fmt.Errorf("%w: %s", ErrUnknown, encoding.Hex.EncodePrefixed(data))
+		}
+		if sentinel, ok := errStakeManagerReasons[reason]; ok {
+			return fmt.Errorf("%w: %q", sentinel, reason)
+		}
+		code, _, _ := strings.Cut(reason, " ")
+		if sentinel, ok := errFailedOpCodes[code]; ok {
+			return fmt.Errorf("%w: %q", sentinel, reason)
+		}
+		return fmt.Errorf("%w: %q", ErrUnknown, reason)
+	}
+	return fmt.Errorf("%w: %s", ErrUnknown, encoding.Hex.EncodePrefixed(data))
+}
+
+// DecodeFailedOp decodes FailedOp or FailedOpWithRevert revert data; Inner is nil for FailedOp.
+func DecodeFailedOp(data []byte) (*FailedOp, error) {
+	if len(data) >= 4 && abi.Selector(data[:4]) == errFailedOpWithRevert.Selector() {
+		vals, err := errFailedOpWithRevert.Decode(data)
+		if err != nil {
+			return nil, fmt.Errorf("erc4337: decodeFailedOp: %w", err)
+		}
+		opIndex, ok := vals[0].(*big.Int)
+		if !ok {
+			return nil, fmt.Errorf("erc4337: decodeFailedOp: unexpected decoded type for opIndex: %T", vals[0])
+		}
+		reason, ok := vals[1].(string)
+		if !ok {
+			return nil, fmt.Errorf("erc4337: decodeFailedOp: unexpected decoded type for reason: %T", vals[1])
+		}
+		inner, ok := vals[2].([]byte)
+		if !ok {
+			return nil, fmt.Errorf("erc4337: decodeFailedOp: unexpected decoded type for inner: %T", vals[2])
+		}
+		return NewFailedOp(opIndex, reason, inner), nil
+	}
+
+	vals, err := errFailedOp.Decode(data)
+	if err != nil {
+		return nil, fmt.Errorf("erc4337: decodeFailedOp: %w", err)
+	}
+	opIndex, ok := vals[0].(*big.Int)
+	if !ok {
+		return nil, fmt.Errorf("erc4337: decodeFailedOp: unexpected decoded type for opIndex: %T", vals[0])
+	}
+	reason, ok := vals[1].(string)
+	if !ok {
+		return nil, fmt.Errorf("erc4337: decodeFailedOp: unexpected decoded type for reason: %T", vals[1])
+	}
+	return NewFailedOp(opIndex, reason, nil), nil
+}
+
+// RevertData returns err's EVM revert data when err wraps an *rpc.ResponseError carrying hex data.
+func RevertData(err error) ([]byte, bool) {
+	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
+	if !ok {
+		return nil, false
+	}
+	if rpcErr == nil || len(rpcErr.Data) == 0 {
+		return nil, false
+	}
+
+	var hexData string
+	if jsonErr := json.Unmarshal(rpcErr.Data, &hexData); jsonErr != nil {
+		return nil, false
+	}
+
+	data, decErr := encoding.Hex.Decode(hexData)
+	if decErr != nil {
+		return nil, false
+	}
+	if len(data) < 4 {
+		return nil, false
+	}
+	return data, true
+}
+
+// MapRevertError wraps err with DecodeError when it carries EntryPoint revert data; node and transport errors are returned unchanged.
+func MapRevertError(err error) error {
+	if rpcErr, ok := errors.AsType[*rpc.ResponseError](err); ok && rpcErr == nil {
+		return nil
+	}
+
+	data, ok := RevertData(err)
+	if !ok {
+		return err
+	}
+	return fmt.Errorf("%w: %w", DecodeError(data), err)
+}

@@ -1,0 +1,562 @@
+package erc4337
+
+import (
+	"math/big"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core"
+	"github.com/ninja-protocol-labs/go-evmkit/core/types"
+	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
+)
+
+func TestConstants(t *testing.T) {
+	require.Equal(t, "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108", DefaultEntryPointV08.String())
+	require.Equal(t, "0x7702000000000000000000000000000000000000", EIP7702Marker.String())
+	require.Equal(t, "0x29a0bca4af4be3421398da00295e58e6d7de38cb492214754cb6a47507dd6f8e", PackedUserOperationTypehash.String())
+	require.Equal(t, PackedUserOperationTypehash, packedUserOperationTypes.TypeHash(primaryType))
+}
+
+func TestValidate(t *testing.T) {
+	tooWide := new(big.Int).Lsh(big.NewInt(1), MaxGasValueBits)
+	tests := []struct {
+		name   string
+		mutate func(u *UserOperation)
+		msg    string
+	}{
+		{"sender nil", func(u *UserOperation) { u.Sender = nil }, "invalid request: sender is nil or zero"},
+		{"sender zero", func(u *UserOperation) { u.Sender = types.ZeroAddress() }, "invalid request: sender is nil or zero"},
+		{"nonce nil", func(u *UserOperation) { u.Nonce = nil }, "invalid request: nonce is nil or out of uint256 range"},
+		{"nonce negative", func(u *UserOperation) { u.Nonce = big.NewInt(-1) }, "invalid request: nonce is nil or out of uint256 range"},
+		{"nonce wide", func(u *UserOperation) { u.Nonce = new(big.Int).Lsh(big.NewInt(1), 256) }, "invalid request: nonce is nil or out of uint256 range"},
+		{"factory zero", func(u *UserOperation) { u.Factory = types.ZeroAddress() }, "invalid request: factory is zero"},
+		{"factory data without factory", func(u *UserOperation) { u.Factory, u.FactoryData = nil, []byte{1} }, "invalid request: factory data is set without a factory"},
+		{"call gas nil", func(u *UserOperation) { u.CallGasLimit = nil }, "invalid request: call gas limit is nil or out of uint120 range"},
+		{"call gas negative", func(u *UserOperation) { u.CallGasLimit = big.NewInt(-1) }, "invalid request: call gas limit is nil or out of uint120 range"},
+		{"call gas wide", func(u *UserOperation) { u.CallGasLimit = tooWide }, "invalid request: call gas limit is nil or out of uint120 range"},
+		{"verification gas nil", func(u *UserOperation) { u.VerificationGasLimit = nil }, "invalid request: verification gas limit is nil or out of uint120 range"},
+		{"verification gas wide", func(u *UserOperation) { u.VerificationGasLimit = tooWide }, "invalid request: verification gas limit is nil or out of uint120 range"},
+		{"pre-verification gas nil", func(u *UserOperation) { u.PreVerificationGas = nil }, "invalid request: pre-verification gas is nil or out of uint120 range"},
+		{"pre-verification gas wide", func(u *UserOperation) { u.PreVerificationGas = tooWide }, "invalid request: pre-verification gas is nil or out of uint120 range"},
+		{"max fee nil", func(u *UserOperation) { u.MaxFeePerGas = nil }, "invalid request: max fee per gas is nil or out of uint120 range"},
+		{"max fee wide", func(u *UserOperation) { u.MaxFeePerGas = tooWide }, "invalid request: max fee per gas is nil or out of uint120 range"},
+		{"priority fee nil", func(u *UserOperation) { u.MaxPriorityFeePerGas = nil }, "invalid request: max priority fee per gas is nil or out of uint120 range"},
+		{"priority fee wide", func(u *UserOperation) { u.MaxPriorityFeePerGas = tooWide }, "invalid request: max priority fee per gas is nil or out of uint120 range"},
+		{"paymaster verification gas without paymaster", func(u *UserOperation) { u.Paymaster = nil; u.PaymasterPostOpGasLimit, u.PaymasterData = nil, nil }, "invalid request: paymaster fields are set without a paymaster"},
+		{"paymaster post-op gas without paymaster", func(u *UserOperation) { u.Paymaster = nil; u.PaymasterVerificationGasLimit, u.PaymasterData = nil, nil }, "invalid request: paymaster fields are set without a paymaster"},
+		{"paymaster data without paymaster", func(u *UserOperation) {
+			u.Paymaster, u.PaymasterVerificationGasLimit, u.PaymasterPostOpGasLimit = nil, nil, nil
+		}, "invalid request: paymaster fields are set without a paymaster"},
+		{"paymaster zero", func(u *UserOperation) { u.Paymaster = types.ZeroAddress() }, "invalid request: paymaster is zero"},
+		{"paymaster verification gas nil", func(u *UserOperation) { u.PaymasterVerificationGasLimit = nil }, "invalid request: paymaster verification gas limit is nil or out of uint120 range"},
+		{"paymaster verification gas wide", func(u *UserOperation) { u.PaymasterVerificationGasLimit = tooWide }, "invalid request: paymaster verification gas limit is nil or out of uint120 range"},
+		{"paymaster post-op gas nil", func(u *UserOperation) { u.PaymasterPostOpGasLimit = nil }, "invalid request: paymaster post-op gas limit is nil or out of uint120 range"},
+		{"paymaster post-op gas negative", func(u *UserOperation) { u.PaymasterPostOpGasLimit = big.NewInt(-1) }, "invalid request: paymaster post-op gas limit is nil or out of uint120 range"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			u := &UserOperation{
+				Sender:                        types.MustNewAddressFromHex("0x70997970C51812dc3A010C7d01b50e0d17dc79C8"),
+				Nonce:                         big.NewInt(0),
+				Factory:                       types.MustNewAddressFromHex("0x13E9ed32155810FDbd067D4522C492D6f68E5944"),
+				FactoryData:                   []byte{1},
+				CallGasLimit:                  big.NewInt(0),
+				VerificationGasLimit:          big.NewInt(0),
+				PreVerificationGas:            big.NewInt(0),
+				MaxFeePerGas:                  big.NewInt(0),
+				MaxPriorityFeePerGas:          big.NewInt(0),
+				Paymaster:                     types.MustNewAddressFromHex("0x90F79bf6EB2c4f870365E785982E1f101E93b906"),
+				PaymasterVerificationGasLimit: big.NewInt(0),
+				PaymasterPostOpGasLimit:       big.NewInt(0),
+				PaymasterData:                 []byte{2},
+			}
+			require.NoError(t, u.Validate())
+			tc.mutate(u)
+			err := u.Validate()
+			require.ErrorIs(t, err, bind.ErrInvalidRequest)
+			require.EqualError(t, err, tc.msg)
+		})
+	}
+
+	err := (*UserOperation)(nil).Validate()
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "invalid request: user operation is nil")
+
+	maxGas := new(big.Int).Sub(tooWide, big.NewInt(1))
+	require.NoError(t, (&UserOperation{
+		Sender:               types.MustNewAddressFromHex("0x70997970C51812dc3A010C7d01b50e0d17dc79C8"),
+		Nonce:                new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1)),
+		CallGasLimit:         maxGas,
+		VerificationGasLimit: maxGas,
+		PreVerificationGas:   maxGas,
+		MaxFeePerGas:         maxGas,
+		MaxPriorityFeePerGas: maxGas,
+	}).Validate())
+}
+
+func TestIsEIP7702(t *testing.T) {
+	require.False(t, (*UserOperation)(nil).IsEIP7702())
+	require.False(t, (&UserOperation{}).IsEIP7702())
+	require.False(t, (&UserOperation{Factory: types.MustNewAddressFromHex("0x13E9ed32155810FDbd067D4522C492D6f68E5944")}).IsEIP7702())
+	require.True(t, (&UserOperation{Factory: types.MustNewAddressFromHex("0x7702000000000000000000000000000000000000")}).IsEIP7702())
+}
+
+func TestPack(t *testing.T) {
+	u := &UserOperation{
+		Sender:                        types.MustNewAddressFromHex("0x70997970C51812dc3A010C7d01b50e0d17dc79C8"),
+		Nonce:                         big.NewInt(7),
+		Factory:                       types.MustNewAddressFromHex("0x13E9ed32155810FDbd067D4522C492D6f68E5944"),
+		FactoryData:                   []byte{0x5f, 0xbf, 0xb9, 0xcf},
+		CallData:                      []byte{0xb6, 0x1d, 0x27, 0xf6},
+		CallGasLimit:                  big.NewInt(80000),
+		VerificationGasLimit:          big.NewInt(150000),
+		PreVerificationGas:            big.NewInt(55000),
+		MaxFeePerGas:                  big.NewInt(30000000000),
+		MaxPriorityFeePerGas:          big.NewInt(1000000000),
+		Paymaster:                     types.MustNewAddressFromHex("0x90F79bf6EB2c4f870365E785982E1f101E93b906"),
+		PaymasterVerificationGasLimit: big.NewInt(100000),
+		PaymasterPostOpGasLimit:       big.NewInt(50000),
+		PaymasterData:                 []byte{0xde, 0xad, 0xbe, 0xef},
+		Signature:                     []byte{0x12, 0x34},
+	}
+
+	p, err := u.Pack()
+	require.NoError(t, err)
+	require.Equal(t, u.Sender.String(), p.Sender.String())
+	require.Equal(t, u.Nonce, p.Nonce)
+	require.Equal(t, "0x13e9ed32155810fdbd067d4522c492d6f68e59445fbfb9cf", encoding.Hex.EncodePrefixed(p.InitCode))
+	require.Equal(t, "0xb61d27f6", encoding.Hex.EncodePrefixed(p.CallData))
+	require.Equal(t, "0x000000000000000000000000000249f000000000000000000000000000013880", encoding.Hex.EncodePrefixed(p.AccountGasLimits[:]))
+	require.Equal(t, big.NewInt(55000), p.PreVerificationGas)
+	require.Equal(t, "0x0000000000000000000000003b9aca00000000000000000000000006fc23ac00", encoding.Hex.EncodePrefixed(p.GasFees[:]))
+	require.Equal(t, "0x90f79bf6eb2c4f870365e785982e1f101e93b906000000000000000000000000000186a00000000000000000000000000000c350deadbeef", encoding.Hex.EncodePrefixed(p.PaymasterAndData))
+	require.Equal(t, []byte{0x12, 0x34}, p.Signature)
+
+	u.FactoryData[0], u.CallData[0], u.PaymasterData[0], u.Signature[0] = 0, 0, 0, 0
+	u.Nonce.SetInt64(9)
+	u.PreVerificationGas.SetInt64(9)
+	require.Equal(t, byte(0x5f), p.InitCode[20])
+	require.Equal(t, byte(0xb6), p.CallData[0])
+	require.Equal(t, byte(0xde), p.PaymasterAndData[PaymasterDataOffset])
+	require.Equal(t, byte(0x12), p.Signature[0])
+	require.NotEqual(t, u.Nonce, p.Nonce)
+	require.Equal(t, big.NewInt(55000), p.PreVerificationGas)
+
+	p, err = (&UserOperation{
+		Sender:               types.MustNewAddressFromHex("0x70997970C51812dc3A010C7d01b50e0d17dc79C8"),
+		Nonce:                big.NewInt(0),
+		CallGasLimit:         big.NewInt(0),
+		VerificationGasLimit: big.NewInt(0),
+		PreVerificationGas:   big.NewInt(0),
+		MaxFeePerGas:         big.NewInt(0),
+		MaxPriorityFeePerGas: big.NewInt(0),
+	}).Pack()
+	require.NoError(t, err)
+	require.Equal(t, []byte{}, p.InitCode)
+	require.Equal(t, []byte{}, p.CallData)
+	require.Equal(t, [32]byte{}, p.AccountGasLimits)
+	require.Equal(t, [32]byte{}, p.GasFees)
+	require.Equal(t, []byte{}, p.PaymasterAndData)
+	require.Equal(t, []byte{}, p.Signature)
+
+	p, err = (&UserOperation{
+		Sender:                        types.MustNewAddressFromHex("0x70997970C51812dc3A010C7d01b50e0d17dc79C8"),
+		Nonce:                         big.NewInt(0),
+		Factory:                       types.MustNewAddressFromHex("0x7702000000000000000000000000000000000000"),
+		CallGasLimit:                  big.NewInt(0),
+		VerificationGasLimit:          big.NewInt(0),
+		PreVerificationGas:            big.NewInt(0),
+		MaxFeePerGas:                  big.NewInt(0),
+		MaxPriorityFeePerGas:          big.NewInt(0),
+		Paymaster:                     types.MustNewAddressFromHex("0x90F79bf6EB2c4f870365E785982E1f101E93b906"),
+		PaymasterVerificationGasLimit: new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), MaxGasValueBits), big.NewInt(1)),
+		PaymasterPostOpGasLimit:       big.NewInt(1),
+	}).Pack()
+	require.NoError(t, err)
+	require.Equal(t, "0x7702000000000000000000000000000000000000", encoding.Hex.EncodePrefixed(p.InitCode))
+	require.Equal(t, "0x90f79bf6eb2c4f870365e785982e1f101e93b90600ffffffffffffffffffffffffffffff00000000000000000000000000000001", encoding.Hex.EncodePrefixed(p.PaymasterAndData))
+
+	p, err = (&UserOperation{}).Pack()
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "erc4337: pack: invalid request: sender is nil or zero")
+	require.Nil(t, p)
+}
+
+func TestUnpack(t *testing.T) {
+	u := &UserOperation{
+		Sender:                        types.MustNewAddressFromHex("0x70997970C51812dc3A010C7d01b50e0d17dc79C8"),
+		Nonce:                         big.NewInt(7),
+		Factory:                       types.MustNewAddressFromHex("0x13E9ed32155810FDbd067D4522C492D6f68E5944"),
+		FactoryData:                   []byte{0x5f, 0xbf, 0xb9, 0xcf},
+		CallData:                      []byte{0xb6, 0x1d, 0x27, 0xf6},
+		CallGasLimit:                  big.NewInt(80000),
+		VerificationGasLimit:          big.NewInt(150000),
+		PreVerificationGas:            big.NewInt(55000),
+		MaxFeePerGas:                  big.NewInt(30000000000),
+		MaxPriorityFeePerGas:          big.NewInt(1000000000),
+		Paymaster:                     types.MustNewAddressFromHex("0x90F79bf6EB2c4f870365E785982E1f101E93b906"),
+		PaymasterVerificationGasLimit: big.NewInt(100000),
+		PaymasterPostOpGasLimit:       big.NewInt(50000),
+		PaymasterData:                 []byte{0xde, 0xad, 0xbe, 0xef},
+		Signature:                     []byte{0x12, 0x34},
+	}
+	p, err := u.Pack()
+	require.NoError(t, err)
+
+	got, err := p.Unpack()
+	require.NoError(t, err)
+	require.Equal(t, u.Sender.String(), got.Sender.String())
+	require.Equal(t, u.Nonce, got.Nonce)
+	require.Equal(t, u.Factory.String(), got.Factory.String())
+	require.Equal(t, u.FactoryData, got.FactoryData)
+	require.Equal(t, u.CallData, got.CallData)
+	require.Equal(t, u.CallGasLimit, got.CallGasLimit)
+	require.Equal(t, u.VerificationGasLimit, got.VerificationGasLimit)
+	require.Equal(t, u.PreVerificationGas, got.PreVerificationGas)
+	require.Equal(t, u.MaxFeePerGas, got.MaxFeePerGas)
+	require.Equal(t, u.MaxPriorityFeePerGas, got.MaxPriorityFeePerGas)
+	require.Equal(t, u.Paymaster.String(), got.Paymaster.String())
+	require.Equal(t, u.PaymasterVerificationGasLimit, got.PaymasterVerificationGasLimit)
+	require.Equal(t, u.PaymasterPostOpGasLimit, got.PaymasterPostOpGasLimit)
+	require.Equal(t, u.PaymasterData, got.PaymasterData)
+	require.Equal(t, u.Signature, got.Signature)
+
+	p.InitCode[20], p.CallData[0], p.PaymasterAndData[PaymasterDataOffset], p.Signature[0] = 0, 0, 0, 0
+	require.Equal(t, byte(0x5f), got.FactoryData[0])
+	require.Equal(t, byte(0xb6), got.CallData[0])
+	require.Equal(t, byte(0xde), got.PaymasterData[0])
+	require.Equal(t, byte(0x12), got.Signature[0])
+
+	for _, initCode := range [][]byte{{0x77, 0x02}, {0x77, 0x02, 0x00}, append([]byte{0x77, 0x02}, make([]byte, 17)...)} {
+		got, err = (&PackedUserOperation{Sender: u.Sender, Nonce: big.NewInt(0), InitCode: initCode, PreVerificationGas: big.NewInt(0)}).Unpack()
+		require.NoError(t, err)
+		require.True(t, got.IsEIP7702())
+		require.Nil(t, got.FactoryData)
+		require.Nil(t, got.Paymaster)
+	}
+
+	got, err = (&PackedUserOperation{Sender: u.Sender, Nonce: big.NewInt(0), InitCode: []byte{}, PaymasterAndData: []byte{}, PreVerificationGas: big.NewInt(0)}).Unpack()
+	require.NoError(t, err)
+	require.Nil(t, got.Factory)
+	require.Nil(t, got.Paymaster)
+	require.Nil(t, got.PaymasterVerificationGasLimit)
+
+	wide := [32]byte{}
+	wide[16] = 0x01
+	tests := []struct {
+		name string
+		p    *PackedUserOperation
+		msg  string
+	}{
+		{"nil", nil, "erc4337: unpack: invalid request: packed user operation is nil"},
+		{"sender nil", &PackedUserOperation{Nonce: big.NewInt(0), PreVerificationGas: big.NewInt(0)}, "erc4337: unpack: invalid request: sender, nonce or pre-verification gas is nil"},
+		{"nonce nil", &PackedUserOperation{Sender: u.Sender, PreVerificationGas: big.NewInt(0)}, "erc4337: unpack: invalid request: sender, nonce or pre-verification gas is nil"},
+		{"pre-verification gas nil", &PackedUserOperation{Sender: u.Sender, Nonce: big.NewInt(0)}, "erc4337: unpack: invalid request: sender, nonce or pre-verification gas is nil"},
+		{"sender zero", &PackedUserOperation{Sender: types.ZeroAddress(), Nonce: big.NewInt(0), PreVerificationGas: big.NewInt(0)}, "erc4337: unpack: invalid request: sender is nil or zero"},
+		{"init code one byte", &PackedUserOperation{Sender: u.Sender, Nonce: big.NewInt(0), InitCode: []byte{0x77}, PreVerificationGas: big.NewInt(0)}, "erc4337: unpack: invalid request: init code is 1 bytes, neither empty, an EIP-7702 marker nor a factory"},
+		{"init code short non-marker", &PackedUserOperation{Sender: u.Sender, Nonce: big.NewInt(0), InitCode: []byte{0x77, 0x02, 0x01}, PreVerificationGas: big.NewInt(0)}, "erc4337: unpack: invalid request: init code is 3 bytes, neither empty, an EIP-7702 marker nor a factory"},
+		{"init code zero factory", &PackedUserOperation{Sender: u.Sender, Nonce: big.NewInt(0), InitCode: make([]byte, 24), PreVerificationGas: big.NewInt(0)}, "erc4337: unpack: invalid request: factory is zero"},
+		{"paymaster and data short", &PackedUserOperation{Sender: u.Sender, Nonce: big.NewInt(0), PaymasterAndData: make([]byte, 51), PreVerificationGas: big.NewInt(0)}, "erc4337: unpack: invalid request: paymaster and data is 51 bytes, shorter than 52 (AA93)"},
+		{"paymaster zero", &PackedUserOperation{Sender: u.Sender, Nonce: big.NewInt(0), PaymasterAndData: make([]byte, 52), PreVerificationGas: big.NewInt(0)}, "erc4337: unpack: invalid request: paymaster is zero"},
+		{"call gas wide", &PackedUserOperation{Sender: u.Sender, Nonce: big.NewInt(0), AccountGasLimits: wide, PreVerificationGas: big.NewInt(0)}, "erc4337: unpack: invalid request: call gas limit is nil or out of uint120 range"},
+		{"max fee wide", &PackedUserOperation{Sender: u.Sender, Nonce: big.NewInt(0), GasFees: wide, PreVerificationGas: big.NewInt(0)}, "erc4337: unpack: invalid request: max fee per gas is nil or out of uint120 range"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := tc.p.Unpack()
+			require.ErrorIs(t, err, bind.ErrInvalidRequest)
+			require.EqualError(t, err, tc.msg)
+			require.Nil(t, got)
+		})
+	}
+}
+
+func TestHashV08(t *testing.T) {
+	sender := types.MustNewAddressFromHex("0x70997970C51812dc3A010C7d01b50e0d17dc79C8")
+	callData, err := encoding.Hex.Decode("0xb61d27f60000000000000000000000003c44cdddb6a900fa2b585dd299e03d12fa4293bc000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000600000000000000000000000000000000000000000000000000000000000000000")
+	require.NoError(t, err)
+	factoryData, err := encoding.Hex.Decode("0x5fbfb9cf0000000000000000000000003c44cdddb6a900fa2b585dd299e03d12fa4293bc000000000000000000000000000000000000000000000000000000000000002a")
+	require.NoError(t, err)
+	nonce, ok := new(big.Int).SetString("50000000000000007", 16)
+	require.True(t, ok)
+
+	tests := []struct {
+		name    string
+		op      *UserOperation
+		sepolia string
+		mainnet string
+	}{
+		{
+			"plain",
+			&UserOperation{
+				Sender: sender, Nonce: nonce, CallData: callData,
+				CallGasLimit: big.NewInt(80000), VerificationGasLimit: big.NewInt(150000), PreVerificationGas: big.NewInt(55000),
+				MaxFeePerGas: big.NewInt(30000000000), MaxPriorityFeePerGas: big.NewInt(1000000000),
+				Signature: []byte{0x12, 0x34},
+			},
+			"0xb3da7018cd8f49e3a7a6aad31952d63b15acb38d63ef3410113df9577228f4d0",
+			"0x33fe1538eee66d2709179ecbce4a5481096399fdb4efe0b7ca15abd766d01a17",
+		},
+		{
+			"factory and paymaster",
+			&UserOperation{
+				Sender: sender, Nonce: nonce,
+				Factory: types.MustNewAddressFromHex("0x13E9ed32155810FDbd067D4522C492D6f68E5944"), FactoryData: factoryData,
+				CallData:     callData,
+				CallGasLimit: big.NewInt(80000), VerificationGasLimit: big.NewInt(150000), PreVerificationGas: big.NewInt(55000),
+				MaxFeePerGas: big.NewInt(30000000000), MaxPriorityFeePerGas: big.NewInt(1000000000),
+				Paymaster:                     types.MustNewAddressFromHex("0x90F79bf6EB2c4f870365E785982E1f101E93b906"),
+				PaymasterVerificationGasLimit: big.NewInt(100000), PaymasterPostOpGasLimit: big.NewInt(50000), PaymasterData: []byte{0xde, 0xad, 0xbe, 0xef},
+				Signature: []byte{0x12, 0x34},
+			},
+			"0x66cdba2ad4baad71ab45e41acbbfbbe2badfae0c599e44688a4c5885fcab5710",
+			"0xa67315ea1ce2722b0d0eec1d7b54e44df2ce27863e225814f095b735a86ead9d",
+		},
+		{
+			"eip7702",
+			&UserOperation{
+				Sender: sender, Nonce: big.NewInt(0),
+				Factory:      types.MustNewAddressFromHex("0x7702000000000000000000000000000000000000"),
+				CallData:     callData,
+				CallGasLimit: big.NewInt(80000), VerificationGasLimit: big.NewInt(150000), PreVerificationGas: big.NewInt(80000),
+				MaxFeePerGas: big.NewInt(30000000000), MaxPriorityFeePerGas: big.NewInt(1000000000),
+			},
+			"0xb28de1455ec51e5aaff7d93c2bc7813430065fa0f7f793dbd6b5647add9d7f4c",
+			"0xeaff012b687da086883bc393ff2ed233255fd738baf64eca4e55dfc6eac4e9a6",
+		},
+		{
+			"eip7702 with init data and paymaster",
+			&UserOperation{
+				Sender: sender, Nonce: big.NewInt(0),
+				Factory: types.MustNewAddressFromHex("0x7702000000000000000000000000000000000000"), FactoryData: []byte{0xc0, 0xff, 0xee},
+				CallData:     callData,
+				CallGasLimit: big.NewInt(80000), VerificationGasLimit: big.NewInt(150000), PreVerificationGas: big.NewInt(80000),
+				MaxFeePerGas: big.NewInt(30000000000), MaxPriorityFeePerGas: big.NewInt(1000000000),
+				Paymaster:                     types.MustNewAddressFromHex("0x90F79bf6EB2c4f870365E785982E1f101E93b906"),
+				PaymasterVerificationGasLimit: big.NewInt(100000), PaymasterPostOpGasLimit: big.NewInt(50000), PaymasterData: []byte{0xde, 0xad, 0xbe, 0xef},
+			},
+			"0xb11e825c77722bfa3a8eca5330a237bd8cf2c48129b16b3e258217d3201d3479",
+			"0xfad16cfa9a54a7f8e33518d473ff9cbe064a02edcfbb86a86a91ab3f57908261",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			delegate := types.MustNewAddressFromHex("0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9")
+			got, err := tc.op.HashV08(DefaultEntryPointV08, big.NewInt(11155111), delegate)
+			require.NoError(t, err)
+			require.Equal(t, tc.sepolia, got.String())
+			got, err = tc.op.HashV08(DefaultEntryPointV08, big.NewInt(1), delegate)
+			require.NoError(t, err)
+			require.Equal(t, tc.mainnet, got.String())
+
+			tc.op.Signature = []byte{0xff}
+			got, err = tc.op.HashV08(DefaultEntryPointV08, big.NewInt(1), delegate)
+			require.NoError(t, err)
+			require.Equal(t, tc.mainnet, got.String())
+
+			other, err := tc.op.HashV08(types.MustNewAddressFromHex("0x433709009B8330FDa32311DF1C2AFA402eD8D009"), big.NewInt(1), delegate)
+			require.NoError(t, err)
+			require.NotEqual(t, tc.mainnet, other.String())
+
+			other, err = tc.op.HashV08(DefaultEntryPointV08, big.NewInt(1), types.MustNewAddressFromHex("0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC"))
+			require.NoError(t, err)
+			require.Equal(t, tc.op.IsEIP7702(), other.String() != tc.mainnet)
+		})
+	}
+
+	op := &UserOperation{
+		Sender: sender, Nonce: big.NewInt(0), Factory: types.MustNewAddressFromHex("0x7702000000000000000000000000000000000000"),
+		CallGasLimit: big.NewInt(0), VerificationGasLimit: big.NewInt(0), PreVerificationGas: big.NewInt(0),
+		MaxFeePerGas: big.NewInt(0), MaxPriorityFeePerGas: big.NewInt(0),
+	}
+	errTests := []struct {
+		name       string
+		op         *UserOperation
+		entryPoint *types.Address
+		chainID    *big.Int
+		delegate   *types.Address
+		msg        string
+	}{
+		{"entry point nil", op, nil, big.NewInt(1), sender, "erc4337: hashV08: invalid request: entry point is nil or zero"},
+		{"entry point zero", op, types.ZeroAddress(), big.NewInt(1), sender, "erc4337: hashV08: invalid request: entry point is nil or zero"},
+		{"chain id nil", op, DefaultEntryPointV08, nil, sender, "erc4337: hashV08: invalid request: chain id is nil or out of range"},
+		{"chain id zero", op, DefaultEntryPointV08, big.NewInt(0), sender, "erc4337: hashV08: invalid request: chain id is nil or out of range"},
+		{"chain id wide", op, DefaultEntryPointV08, new(big.Int).Lsh(big.NewInt(1), 256), sender, "erc4337: hashV08: invalid request: chain id is nil or out of range"},
+		{"delegate nil", op, DefaultEntryPointV08, big.NewInt(1), nil, "erc4337: hashV08: invalid request: delegate is nil or zero for an EIP-7702 account"},
+		{"delegate zero", op, DefaultEntryPointV08, big.NewInt(1), types.ZeroAddress(), "erc4337: hashV08: invalid request: delegate is nil or zero for an EIP-7702 account"},
+		{"invalid op", &UserOperation{Sender: sender}, DefaultEntryPointV08, big.NewInt(1), nil, "erc4337: hashV08: erc4337: pack: invalid request: nonce is nil or out of uint256 range"},
+	}
+	for _, tc := range errTests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := tc.op.HashV08(tc.entryPoint, tc.chainID, tc.delegate)
+			require.ErrorIs(t, err, bind.ErrInvalidRequest)
+			require.EqualError(t, err, tc.msg)
+			require.Nil(t, got)
+		})
+	}
+
+	op.Factory = nil
+	_, err = op.HashV08(DefaultEntryPointV08, big.NewInt(1), nil)
+	require.NoError(t, err)
+}
+
+func TestSignV08(t *testing.T) {
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xa11ce))
+	require.NoError(t, err)
+	owner := core.PubkeyToAddress(key.PublicKey())
+	delegate := types.MustNewAddressFromHex("0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9")
+	op := &UserOperation{
+		Sender: owner, Nonce: big.NewInt(3), Factory: types.MustNewAddressFromHex("0x7702000000000000000000000000000000000000"),
+		CallData:     []byte{0xb6, 0x1d, 0x27, 0xf6},
+		CallGasLimit: big.NewInt(80000), VerificationGasLimit: big.NewInt(150000), PreVerificationGas: big.NewInt(80000),
+		MaxFeePerGas: big.NewInt(30000000000), MaxPriorityFeePerGas: big.NewInt(1000000000),
+	}
+
+	digest, err := op.HashV08(DefaultEntryPointV08, big.NewInt(11155111), delegate)
+	require.NoError(t, err)
+	sig, err := op.SignV08(DefaultEntryPointV08, big.NewInt(11155111), delegate, key)
+	require.NoError(t, err)
+	pub, err := sig.ECRecover(digest)
+	require.NoError(t, err)
+	require.True(t, core.PubkeyToAddress(pub).Equal(owner))
+	require.True(t, sig.IsLowS())
+	require.Len(t, sig.LegacyBytes(), 65)
+
+	op.Signature = sig.LegacyBytes()
+	again, err := op.HashV08(DefaultEntryPointV08, big.NewInt(11155111), delegate)
+	require.NoError(t, err)
+	require.True(t, again.Equal(digest))
+
+	sig, err = op.SignV08(DefaultEntryPointV08, big.NewInt(11155111), nil, key)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "erc4337: hashV08: invalid request: delegate is nil or zero for an EIP-7702 account")
+	require.Nil(t, sig)
+}
+
+func TestRequestConstructors(t *testing.T) {
+	contract := types.MustNewAddressFromHex("0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108")
+	account := types.MustNewAddressFromHex("0x70997970C51812dc3A010C7d01b50e0d17dc79C8")
+	op := UserOperation{Sender: account, Nonce: big.NewInt(1)}
+
+	require.Equal(t, &GetNonceRequest{Contract: contract, Sender: account, Key: big.NewInt(5)}, NewGetNonceRequest(contract, account, big.NewInt(5)))
+	require.Equal(t, &NonceSequenceNumberRequest{Contract: contract, Sender: account, Key: big.NewInt(5)}, NewNonceSequenceNumberRequest(contract, account, big.NewInt(5)))
+	require.Equal(t, &GetUserOpHashRequest{Contract: contract, Op: &op}, NewGetUserOpHashRequest(contract, &op))
+	require.Equal(t, &GetSenderAddressRequest{Contract: contract, InitCode: []byte{1}}, NewGetSenderAddressRequest(contract, []byte{1}))
+	require.Equal(t, &DelegateAndRevertRequest{Contract: contract, Target: account, Data: []byte{2}}, NewDelegateAndRevertRequest(contract, account, []byte{2}))
+	require.Equal(t, &EntryPointRequest{Contract: contract}, NewEntryPointRequest(contract))
+	require.Equal(t, &AccountRequest{Contract: contract, Account: account}, NewAccountRequest(contract, account))
+	require.Equal(t, &HandleOpsRequest{Contract: contract, Ops: []UserOperation{op}, Beneficiary: account}, NewHandleOpsRequest(contract, []UserOperation{op}, account))
+	require.Equal(t, &HandleAggregatedOpsRequest{Contract: contract, OpsPerAggregator: []UserOpsPerAggregator{{UserOps: []UserOperation{op}, Aggregator: account, Signature: []byte{3}}}, Beneficiary: account}, NewHandleAggregatedOpsRequest(contract, []UserOpsPerAggregator{*NewUserOpsPerAggregator([]UserOperation{op}, account, []byte{3})}, account))
+	require.Equal(t, &DepositToRequest{Contract: contract, Account: account}, NewDepositToRequest(contract, account))
+	require.Equal(t, &AddStakeRequest{Contract: contract, UnstakeDelaySec: 60}, NewAddStakeRequest(contract, 60))
+	require.Equal(t, &WithdrawStakeRequest{Contract: contract, WithdrawAddress: account}, NewWithdrawStakeRequest(contract, account))
+	require.Equal(t, &WithdrawToRequest{Contract: contract, WithdrawAddress: account, WithdrawAmount: big.NewInt(9)}, NewWithdrawToRequest(contract, account, big.NewInt(9)))
+	require.Equal(t, &IncrementNonceRequest{Contract: contract, Key: big.NewInt(5)}, NewIncrementNonceRequest(contract, big.NewInt(5)))
+	require.Equal(t, &DepositInfo{Deposit: big.NewInt(1), Staked: true, Stake: big.NewInt(2), UnstakeDelaySec: 3, WithdrawTime: 4}, NewDepositInfo(big.NewInt(1), true, big.NewInt(2), 3, 4))
+	require.Equal(t, &DelegateAndRevertResult{Success: true, Ret: []byte{5}}, NewDelegateAndRevertResult(true, []byte{5}))
+	require.Equal(t, &FailedOp{OpIndex: big.NewInt(1), Reason: "AA24 signature error", Inner: []byte{6}}, NewFailedOp(big.NewInt(1), "AA24 signature error", []byte{6}))
+}
+
+func TestRequestValidate(t *testing.T) {
+	contract := types.MustNewAddressFromHex("0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108")
+	account := types.MustNewAddressFromHex("0x70997970C51812dc3A010C7d01b50e0d17dc79C8")
+	op := UserOperation{
+		Sender:               account,
+		Nonce:                big.NewInt(0),
+		CallGasLimit:         big.NewInt(0),
+		VerificationGasLimit: big.NewInt(0),
+		PreVerificationGas:   big.NewInt(0),
+		MaxFeePerGas:         big.NewInt(0),
+		MaxPriorityFeePerGas: big.NewInt(0),
+	}
+	wideKey := new(big.Int).Lsh(big.NewInt(1), MaxNonceKeyBits)
+
+	tests := []struct {
+		name string
+		req  interface{ Validate() error }
+		msg  string
+	}{
+		{"GetNonceRequest nil", (*GetNonceRequest)(nil), "invalid request: request is nil"},
+		{"GetNonceRequest contract", NewGetNonceRequest(nil, account, big.NewInt(0)), "invalid request: contract is nil"},
+		{"GetNonceRequest sender", NewGetNonceRequest(contract, nil, big.NewInt(0)), "invalid request: sender is nil"},
+		{"GetNonceRequest key nil", NewGetNonceRequest(contract, account, nil), "invalid request: key is nil or out of uint192 range"},
+		{"GetNonceRequest key negative", NewGetNonceRequest(contract, account, big.NewInt(-1)), "invalid request: key is nil or out of uint192 range"},
+		{"GetNonceRequest key wide", NewGetNonceRequest(contract, account, wideKey), "invalid request: key is nil or out of uint192 range"},
+		{"NonceSequenceNumberRequest nil", (*NonceSequenceNumberRequest)(nil), "invalid request: request is nil"},
+		{"NonceSequenceNumberRequest contract", NewNonceSequenceNumberRequest(nil, account, big.NewInt(0)), "invalid request: contract is nil"},
+		{"NonceSequenceNumberRequest sender", NewNonceSequenceNumberRequest(contract, nil, big.NewInt(0)), "invalid request: sender is nil"},
+		{"NonceSequenceNumberRequest key wide", NewNonceSequenceNumberRequest(contract, account, wideKey), "invalid request: key is nil or out of uint192 range"},
+		{"GetUserOpHashRequest nil", (*GetUserOpHashRequest)(nil), "invalid request: request is nil"},
+		{"GetUserOpHashRequest contract", NewGetUserOpHashRequest(nil, &op), "invalid request: contract is nil"},
+		{"GetUserOpHashRequest op nil", NewGetUserOpHashRequest(contract, nil), "op: invalid request: user operation is nil"},
+		{"GetUserOpHashRequest op invalid", NewGetUserOpHashRequest(contract, &UserOperation{Sender: account}), "op: invalid request: nonce is nil or out of uint256 range"},
+		{"GetSenderAddressRequest nil", (*GetSenderAddressRequest)(nil), "invalid request: request is nil"},
+		{"GetSenderAddressRequest contract", NewGetSenderAddressRequest(nil, make([]byte, 20)), "invalid request: contract is nil"},
+		{"GetSenderAddressRequest init code short", NewGetSenderAddressRequest(contract, make([]byte, 19)), "invalid request: init code is shorter than a factory address"},
+		{"DelegateAndRevertRequest nil", (*DelegateAndRevertRequest)(nil), "invalid request: request is nil"},
+		{"DelegateAndRevertRequest contract", NewDelegateAndRevertRequest(nil, account, nil), "invalid request: contract is nil"},
+		{"DelegateAndRevertRequest target", NewDelegateAndRevertRequest(contract, nil, nil), "invalid request: target is nil"},
+		{"EntryPointRequest nil", (*EntryPointRequest)(nil), "invalid request: request is nil"},
+		{"EntryPointRequest contract", NewEntryPointRequest(nil), "invalid request: contract is nil"},
+		{"AccountRequest nil", (*AccountRequest)(nil), "invalid request: request is nil"},
+		{"AccountRequest contract", NewAccountRequest(nil, account), "invalid request: contract is nil"},
+		{"AccountRequest account", NewAccountRequest(contract, nil), "invalid request: account is nil"},
+		{"HandleOpsRequest nil", (*HandleOpsRequest)(nil), "invalid request: request is nil"},
+		{"HandleOpsRequest contract", NewHandleOpsRequest(nil, []UserOperation{op}, account), "invalid request: contract is nil"},
+		{"HandleOpsRequest ops nil", NewHandleOpsRequest(contract, nil, account), "invalid request: ops is empty"},
+		{"HandleOpsRequest ops empty", NewHandleOpsRequest(contract, []UserOperation{}, account), "invalid request: ops is empty"},
+		{"HandleOpsRequest op invalid", NewHandleOpsRequest(contract, []UserOperation{op, {Sender: account}}, account), "ops[1]: invalid request: nonce is nil or out of uint256 range"},
+		{"HandleOpsRequest beneficiary", NewHandleOpsRequest(contract, []UserOperation{op}, nil), "invalid request: beneficiary is nil"},
+		{"HandleAggregatedOpsRequest nil", (*HandleAggregatedOpsRequest)(nil), "invalid request: request is nil"},
+		{"HandleAggregatedOpsRequest contract", NewHandleAggregatedOpsRequest(nil, []UserOpsPerAggregator{{UserOps: []UserOperation{op}, Aggregator: account}}, account), "invalid request: contract is nil"},
+		{"HandleAggregatedOpsRequest empty", NewHandleAggregatedOpsRequest(contract, nil, account), "invalid request: ops per aggregator is empty"},
+		{"HandleAggregatedOpsRequest aggregator", NewHandleAggregatedOpsRequest(contract, []UserOpsPerAggregator{{UserOps: []UserOperation{op}}}, account), "invalid request: ops per aggregator[0].aggregator is nil"},
+		{"HandleAggregatedOpsRequest op invalid", NewHandleAggregatedOpsRequest(contract, []UserOpsPerAggregator{{UserOps: []UserOperation{op}, Aggregator: account}, {UserOps: []UserOperation{{}}, Aggregator: account}}, account), "ops per aggregator[1].userOps[0]: invalid request: sender is nil or zero"},
+		{"HandleAggregatedOpsRequest beneficiary", NewHandleAggregatedOpsRequest(contract, []UserOpsPerAggregator{{UserOps: []UserOperation{op}, Aggregator: account}}, nil), "invalid request: beneficiary is nil"},
+		{"DepositToRequest nil", (*DepositToRequest)(nil), "invalid request: request is nil"},
+		{"DepositToRequest contract", NewDepositToRequest(nil, account), "invalid request: contract is nil"},
+		{"DepositToRequest account", NewDepositToRequest(contract, nil), "invalid request: account is nil"},
+		{"AddStakeRequest nil", (*AddStakeRequest)(nil), "invalid request: request is nil"},
+		{"AddStakeRequest contract", NewAddStakeRequest(nil, 1), "invalid request: contract is nil"},
+		{"WithdrawStakeRequest nil", (*WithdrawStakeRequest)(nil), "invalid request: request is nil"},
+		{"WithdrawStakeRequest contract", NewWithdrawStakeRequest(nil, account), "invalid request: contract is nil"},
+		{"WithdrawStakeRequest withdraw address", NewWithdrawStakeRequest(contract, nil), "invalid request: withdraw address is nil"},
+		{"WithdrawToRequest nil", (*WithdrawToRequest)(nil), "invalid request: request is nil"},
+		{"WithdrawToRequest contract", NewWithdrawToRequest(nil, account, big.NewInt(0)), "invalid request: contract is nil"},
+		{"WithdrawToRequest withdraw address", NewWithdrawToRequest(contract, nil, big.NewInt(0)), "invalid request: withdraw address is nil"},
+		{"WithdrawToRequest amount nil", NewWithdrawToRequest(contract, account, nil), "invalid request: withdraw amount is nil or negative"},
+		{"WithdrawToRequest amount negative", NewWithdrawToRequest(contract, account, big.NewInt(-1)), "invalid request: withdraw amount is nil or negative"},
+		{"IncrementNonceRequest nil", (*IncrementNonceRequest)(nil), "invalid request: request is nil"},
+		{"IncrementNonceRequest contract", NewIncrementNonceRequest(nil, big.NewInt(0)), "invalid request: contract is nil"},
+		{"IncrementNonceRequest key wide", NewIncrementNonceRequest(contract, wideKey), "invalid request: key is nil or out of uint192 range"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			err := tc.req.Validate()
+			require.ErrorIs(t, err, bind.ErrInvalidRequest)
+			require.EqualError(t, err, tc.msg)
+		})
+	}
+
+	maxKey := new(big.Int).Sub(wideKey, big.NewInt(1))
+	for _, ok := range []interface{ Validate() error }{
+		NewGetNonceRequest(contract, account, maxKey),
+		NewNonceSequenceNumberRequest(contract, account, big.NewInt(0)),
+		NewGetUserOpHashRequest(contract, &op),
+		NewGetSenderAddressRequest(contract, make([]byte, 20)),
+		NewDelegateAndRevertRequest(contract, types.ZeroAddress(), nil),
+		NewEntryPointRequest(contract),
+		NewAccountRequest(contract, types.ZeroAddress()),
+		NewHandleOpsRequest(contract, []UserOperation{op}, types.ZeroAddress()),
+		NewHandleAggregatedOpsRequest(contract, []UserOpsPerAggregator{{Aggregator: types.ZeroAddress()}}, types.ZeroAddress()),
+		NewDepositToRequest(contract, types.ZeroAddress()),
+		NewAddStakeRequest(contract, 0),
+		NewWithdrawStakeRequest(contract, types.ZeroAddress()),
+		NewWithdrawToRequest(contract, types.ZeroAddress(), big.NewInt(0)),
+		NewIncrementNonceRequest(contract, maxKey),
+	} {
+		require.NoError(t, ok.Validate())
+	}
+}

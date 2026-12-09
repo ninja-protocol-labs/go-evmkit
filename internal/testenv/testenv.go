@@ -101,10 +101,13 @@ type AddressBook struct {
 }
 
 type StandardAddressBook struct {
-	Multicall    string
-	NicksFactory string
-	WETH         string
-	Permit2      string
+	Multicall               string
+	NicksFactory            string
+	WETH                    string
+	Permit2                 string
+	EntryPointV08           string
+	Simple7702Account       string
+	SimpleAccountFactoryV08 string
 }
 
 type ProtocolAddressBook struct {
