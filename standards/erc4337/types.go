@@ -3,6 +3,7 @@ package erc4337
 import (
 	"bytes"
 	"fmt"
+	"math"
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
@@ -787,4 +788,354 @@ func (r *IncrementNonceRequest) Validate() error {
 	}
 
 	return nil
+}
+
+// MaxValidUntil is the uint48 maximum ParseValidationData reports for a zero (never expiring) validUntil.
+const MaxValidUntil = 1<<48 - 1
+
+// EstimationGasLimit is the verification and call gas ceiling EstimateUserOperationGas simulates with when the op leaves them nil.
+const EstimationGasLimit = 10_000_000
+
+// ReturnInfo is simulateValidation's gas and validation summary; PreOpGas includes the op's preVerificationGas.
+type ReturnInfo struct {
+	PreOpGas                *big.Int
+	Prefund                 *big.Int
+	AccountValidationData   *big.Int
+	PaymasterValidationData *big.Int
+	PaymasterContext        []byte
+}
+
+func NewReturnInfo(preOpGas, prefund, accountValidationData, paymasterValidationData *big.Int, paymasterContext []byte) *ReturnInfo {
+	return &ReturnInfo{
+		PreOpGas:                preOpGas,
+		Prefund:                 prefund,
+		AccountValidationData:   accountValidationData,
+		PaymasterValidationData: paymasterValidationData,
+		PaymasterContext:        paymasterContext,
+	}
+}
+
+// StakeInfo is an entity's stake and unstake delay as simulateValidation reports them.
+type StakeInfo struct {
+	Stake           *big.Int
+	UnstakeDelaySec *big.Int
+}
+
+func NewStakeInfo(stake, unstakeDelaySec *big.Int) *StakeInfo {
+	return &StakeInfo{
+		Stake:           stake,
+		UnstakeDelaySec: unstakeDelaySec,
+	}
+}
+
+// AggregatorStakeInfo is the op's signature aggregator and its stake; Aggregator is zero when the op is not aggregated.
+type AggregatorStakeInfo struct {
+	Aggregator *types.Address
+	StakeInfo  *StakeInfo
+}
+
+func NewAggregatorStakeInfo(aggregator *types.Address, stakeInfo *StakeInfo) *AggregatorStakeInfo {
+	return &AggregatorStakeInfo{
+		Aggregator: aggregator,
+		StakeInfo:  stakeInfo,
+	}
+}
+
+// ValidationResult is simulateValidation's result.
+type ValidationResult struct {
+	ReturnInfo     *ReturnInfo
+	SenderInfo     *StakeInfo
+	FactoryInfo    *StakeInfo
+	PaymasterInfo  *StakeInfo
+	AggregatorInfo *AggregatorStakeInfo
+}
+
+func NewValidationResult(returnInfo *ReturnInfo, senderInfo, factoryInfo, paymasterInfo *StakeInfo, aggregatorInfo *AggregatorStakeInfo) *ValidationResult {
+	return &ValidationResult{
+		ReturnInfo:     returnInfo,
+		SenderInfo:     senderInfo,
+		FactoryInfo:    factoryInfo,
+		PaymasterInfo:  paymasterInfo,
+		AggregatorInfo: aggregatorInfo,
+	}
+}
+
+// ExecutionResult is simulateHandleOp's result; Paid is the simulated actualGasCost and Target* report the optional target call.
+type ExecutionResult struct {
+	PreOpGas                *big.Int
+	Paid                    *big.Int
+	AccountValidationData   *big.Int
+	PaymasterValidationData *big.Int
+	TargetSuccess           bool
+	TargetResult            []byte
+}
+
+func NewExecutionResult(preOpGas, paid, accountValidationData, paymasterValidationData *big.Int, targetSuccess bool, targetResult []byte) *ExecutionResult {
+	return &ExecutionResult{
+		PreOpGas:                preOpGas,
+		Paid:                    paid,
+		AccountValidationData:   accountValidationData,
+		PaymasterValidationData: paymasterValidationData,
+		TargetSuccess:           targetSuccess,
+		TargetResult:            targetResult,
+	}
+}
+
+// ValidationData is a parsed validationData word; Aggregator 0x…01 means the signature check failed.
+type ValidationData struct {
+	Aggregator *types.Address
+	ValidAfter uint64
+	ValidUntil uint64
+}
+
+func NewValidationData(aggregator *types.Address, validAfter, validUntil uint64) *ValidationData {
+	return &ValidationData{
+		Aggregator: aggregator,
+		ValidAfter: validAfter,
+		ValidUntil: validUntil,
+	}
+}
+
+// SigFailed reports whether the aggregator field is SIG_VALIDATION_FAILED (1).
+func (d *ValidationData) SigFailed() bool {
+	return d != nil && d.Aggregator.Equal(types.NewAddressFromBytes([]byte{1}))
+}
+
+// GasEstimate is EstimateUserOperationGas's result, without buffers.
+type GasEstimate struct {
+	PreVerificationGas   *big.Int
+	VerificationGasLimit *big.Int
+	CallGasLimit         *big.Int
+}
+
+func NewGasEstimate(preVerificationGas, verificationGasLimit, callGasLimit *big.Int) *GasEstimate {
+	return &GasEstimate{
+		PreVerificationGas:   preVerificationGas,
+		VerificationGasLimit: verificationGasLimit,
+		CallGasLimit:         callGasLimit,
+	}
+}
+
+// PreVerificationGasConfig is the eth-infinitism bundler's PreVerificationGasCalculatorConfig.
+type PreVerificationGasConfig struct {
+	TransactionGasStipend           uint64
+	FixedGasOverhead                uint64
+	PerUserOpGasOverhead            uint64
+	PerUserOpWordGasOverhead        float64
+	ExecuteUserOpGasOverhead        uint64
+	ExecuteUserOpPerWordGasOverhead float64
+	StandardTokenGasCost            uint64
+	UseEIP7623                      bool
+	FloorPerTokenGasCost            uint64
+	TokensPerNonzeroByte            uint64
+	EIP7702AuthGas                  uint64
+	ExpectedBundleSize              uint64
+}
+
+// DefaultPreVerificationGasConfig is the reference bundler's MainnetConfig; it ignores L2 data fees.
+var DefaultPreVerificationGasConfig = PreVerificationGasConfig{
+	TransactionGasStipend:           21000,
+	FixedGasOverhead:                9830,
+	PerUserOpGasOverhead:            7260,
+	PerUserOpWordGasOverhead:        9.5,
+	ExecuteUserOpGasOverhead:        1610,
+	ExecuteUserOpPerWordGasOverhead: 8.2,
+	StandardTokenGasCost:            4,
+	UseEIP7623:                      true,
+	FloorPerTokenGasCost:            10,
+	TokensPerNonzeroByte:            4,
+	EIP7702AuthGas:                  25000,
+	ExpectedBundleSize:              1,
+}
+
+func (c *PreVerificationGasConfig) Validate() error {
+	if c == nil {
+		return fmt.Errorf("%w: config is nil", bind.ErrInvalidRequest)
+	}
+
+	if c.ExpectedBundleSize == 0 {
+		return fmt.Errorf("%w: expected bundle size is zero", bind.ErrInvalidRequest)
+	}
+
+	return nil
+}
+
+// EstimatePreVerificationGas ports the reference bundler's PreVerificationGasCalculator; authorization adds the outer tx's EIP-7702 authorization cost.
+func EstimatePreVerificationGas(op *UserOperation, cfg *PreVerificationGasConfig, verificationGasUsed uint64, authorization bool) (*big.Int, error) {
+	if err := cfg.Validate(); err != nil {
+		return nil, fmt.Errorf("erc4337: estimatePreVerificationGas: config: %w", err)
+	}
+
+	p, err := op.Pack()
+	if err != nil {
+		return nil, fmt.Errorf("erc4337: estimatePreVerificationGas: %w", err)
+	}
+
+	encoded, err := abi.Pack(abi.NewTypes(abi.Bytes32, abi.Address, abi.Uint256, abi.Bytes, abi.Bytes, abi.Bytes32, abi.Uint256, abi.Bytes32, abi.Bytes, abi.Bytes),
+		PackedUserOperationTypehash.Bytes(), p.Sender, p.Nonce, p.InitCode, p.CallData, p.AccountGasLimits[:], p.PreVerificationGas, p.GasFees[:], p.PaymasterAndData, p.Signature)
+	if err != nil {
+		return nil, fmt.Errorf("erc4337: estimatePreVerificationGas: %w", err)
+	}
+
+	var tokens uint64
+	for _, b := range encoded {
+		if b == 0 {
+			tokens++
+			continue
+		}
+		tokens += cfg.TokensPerNonzeroByte
+	}
+
+	words := float64(len(encoded)+31) / 32
+	perUserOp := float64(cfg.PerUserOpGasOverhead)
+	if authorization {
+		perUserOp += float64(cfg.EIP7702AuthGas)
+	}
+	var callDataOverhead float64
+	if sel := executeUserOpFn.Selector(); bytes.HasPrefix(p.CallData, sel[:]) {
+		perUserOp += float64(cfg.ExecuteUserOpGasOverhead) + cfg.ExecuteUserOpPerWordGasOverhead*words
+	} else {
+		callDataOverhead = float64((len(p.CallData)+31)/32) * cfg.PerUserOpWordGasOverhead
+	}
+
+	bundleSize := float64(cfg.ExpectedBundleSize)
+	overhead := float64(cfg.FixedGasOverhead)/bundleSize + perUserOp + callDataOverhead
+	stipend := float64(cfg.TransactionGasStipend) / bundleSize
+	if !cfg.UseEIP7623 {
+		return new(big.Int).SetUint64(uint64(math.Ceil(float64(cfg.StandardTokenGasCost*tokens) + stipend + overhead))), nil
+	}
+
+	postOpGas := new(big.Int)
+	if op.PaymasterPostOpGasLimit != nil {
+		postOpGas.Set(op.PaymasterPostOpGasLimit)
+	}
+	used := float64(new(big.Int).Div(postOpGas.Add(postOpGas, op.CallGasLimit), big.NewInt(10)).Uint64() + verificationGasUsed)
+	total := math.Round(stipend + max(float64(cfg.StandardTokenGasCost*tokens)+overhead+used, float64(cfg.FloorPerTokenGasCost*tokens)))
+	return new(big.Int).SetUint64(uint64(total - used)), nil
+}
+
+// SimulateValidationRequest is EntryPointSimulations' simulateValidation(op) input, run on Contract's address by state override.
+type SimulateValidationRequest struct {
+	Contract *types.Address
+	Op       *UserOperation
+}
+
+func NewSimulateValidationRequest(contract *types.Address, op *UserOperation) *SimulateValidationRequest {
+	return &SimulateValidationRequest{
+		Contract: contract,
+		Op:       op,
+	}
+}
+
+func (r *SimulateValidationRequest) Validate() error {
+	if r == nil {
+		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract == nil {
+		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	}
+
+	if err := r.Op.Validate(); err != nil {
+		return fmt.Errorf("op: %w", err)
+	}
+
+	return nil
+}
+
+// SimulateHandleOpRequest is simulateHandleOp(op, target, targetCallData)'s input on Contract; a nil Target skips the target call.
+type SimulateHandleOpRequest struct {
+	Contract       *types.Address
+	Op             *UserOperation
+	Target         *types.Address
+	TargetCallData []byte
+}
+
+func NewSimulateHandleOpRequest(contract *types.Address, op *UserOperation, target *types.Address, targetCallData []byte) *SimulateHandleOpRequest {
+	return &SimulateHandleOpRequest{
+		Contract:       contract,
+		Op:             op,
+		Target:         target,
+		TargetCallData: targetCallData,
+	}
+}
+
+func (r *SimulateHandleOpRequest) Validate() error {
+	if r == nil {
+		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract == nil {
+		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	}
+
+	if err := r.Op.Validate(); err != nil {
+		return fmt.Errorf("op: %w", err)
+	}
+
+	if r.Target == nil && len(r.TargetCallData) != 0 {
+		return fmt.Errorf("%w: target call data is set without a target", bind.ErrInvalidRequest)
+	}
+
+	return nil
+}
+
+// EstimateUserOperationGasRequest is EstimateUserOperationGas's input; Op needs its fees and a well-formed stub signature, and nil gas limits are estimated.
+type EstimateUserOperationGasRequest struct {
+	Contract *types.Address
+	Op       *UserOperation
+	// Config prices preVerificationGas; nil uses DefaultPreVerificationGasConfig.
+	Config *PreVerificationGasConfig
+	// Authorization adds the cost of a new EIP-7702 authorization in the bundle transaction.
+	Authorization bool
+}
+
+func NewEstimateUserOperationGasRequest(contract *types.Address, op *UserOperation, config *PreVerificationGasConfig, authorization bool) *EstimateUserOperationGasRequest {
+	return &EstimateUserOperationGasRequest{
+		Contract:      contract,
+		Op:            op,
+		Config:        config,
+		Authorization: authorization,
+	}
+}
+
+func (r *EstimateUserOperationGasRequest) Validate() error {
+	if r == nil {
+		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract == nil {
+		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Op == nil {
+		return fmt.Errorf("op: %w: user operation is nil", bind.ErrInvalidRequest)
+	}
+
+	if err := r.simulationOp().Validate(); err != nil {
+		return fmt.Errorf("op: %w", err)
+	}
+
+	if r.Config != nil {
+		if err := r.Config.Validate(); err != nil {
+			return fmt.Errorf("config: %w", err)
+		}
+	}
+
+	return nil
+}
+
+// simulationOp copies Op with nil gas limits set to EstimationGasLimit and a nil preVerificationGas set to zero.
+func (r *EstimateUserOperationGasRequest) simulationOp() *UserOperation {
+	op := *r.Op
+	if op.VerificationGasLimit == nil {
+		op.VerificationGasLimit = big.NewInt(EstimationGasLimit)
+	}
+	if op.CallGasLimit == nil {
+		op.CallGasLimit = big.NewInt(EstimationGasLimit)
+	}
+	if op.PreVerificationGas == nil {
+		op.PreVerificationGas = new(big.Int)
+	}
+	return &op
 }

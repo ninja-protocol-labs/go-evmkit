@@ -3,6 +3,7 @@ package erc4337
 import (
 	"context"
 	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"math/big"
@@ -804,4 +805,298 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	signedHash, err := signed.Hash()
 	require.NoError(t, err)
 	require.True(t, signedHash.Equal(core.Keccak256(raw)))
+}
+
+func TestSimulateCallsOverrideEntryPointCode(t *testing.T) {
+	account := types.MustNewAddressFromHex("0x70997970C51812dc3A010C7d01b50e0d17dc79C8")
+	delegate := types.MustNewAddressFromHex("0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9")
+	op := UserOperation{
+		Sender:               account,
+		Nonce:                big.NewInt(7),
+		Factory:              EIP7702Marker,
+		CallData:             []byte{0xb6, 0x1d, 0x27, 0xf6},
+		CallGasLimit:         big.NewInt(80000),
+		VerificationGasLimit: big.NewInt(150000),
+		PreVerificationGas:   big.NewInt(55000),
+		MaxFeePerGas:         big.NewInt(30000000000),
+		MaxPriorityFeePerGas: big.NewInt(1000000000),
+		Signature:            []byte{0x12, 0x34},
+	}
+	override := rpc.NewStateOverride().WithCode(account, append([]byte{0xef, 0x01, 0x00}, delegate.Bytes()...))
+	before, err := json.Marshal(override)
+	require.NoError(t, err)
+	validationData, err := EncodeSimulateValidation(&op)
+	require.NoError(t, err)
+	handleOpData, err := EncodeSimulateHandleOp(&op, delegate, []byte{0x01})
+	require.NoError(t, err)
+	wantOverride := `{"0x4337084d9e255ff0702461cf8895ce9e3b5ff108":{"code":"` + encoding.Hex.EncodePrefixed(EntryPointSimulationsCode) + `"},` +
+		`"0x70997970c51812dc3a010c7d01b50e0d17dc79c8":{"code":"0xef01004cd241e8d1510e30b2076397afc7508ae59c66c9"}}`
+
+	c := mocks.NewClient(t)
+	for _, tc := range []struct {
+		calldata []byte
+		result   string
+	}{
+		{validationData, "0x0000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000014000000000000000000000000000000000000000000000000000000000000003e8000000000000000000000000000000000000000000000000000000000001518000000000000000000000000000000000000000000000000000000000000007d0000000000000000000000000000000000000000000000000000000000002a3000000000000000000000000000000000000000000000000000000000000000bb8000000000000000000000000000000000000000000000000000000000003f48000000000000000000000000090f79bf6eb2c4f870365e785982e1f101e93b9060000000000000000000000000000000000000000000000000000000000000fa000000000000000000000000000000000000000000000000000000000000546000000000000000000000000000000000000000000000000000000000000034ea000000000000000000000000000000000000000000000000000020f81c5f840000000000000000000000000000000000000000000000000000000000000000001010000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000a00000000000000000000000000000000000000000000000000000000000000003c0ffee0000000000000000000000000000000000000000000000000000000000"},
+		{handleOpData, "0x000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000330200000000000000000000000000000000000000000000000000000c9140fb4400000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000c000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000001"},
+	} {
+		c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+			require.Equal(t, rpc.MethodETHCall, e.Method)
+			params, ok := e.Params.([]any)
+			require.True(t, ok)
+			require.Len(t, params, 3)
+			call, ok := params[0].(map[string]any)
+			require.True(t, ok)
+			require.Equal(t, DefaultEntryPointV08.String(), call["to"])
+			require.Equal(t, account.String(), call["from"])
+			require.Equal(t, encoding.Hex.EncodePrefixed(tc.calldata), call["data"])
+			require.Equal(t, "0x10", params[1])
+			got, err := json.Marshal(params[2])
+			require.NoError(t, err)
+			require.JSONEq(t, wantOverride, string(got))
+			*e.Result.(*string) = tc.result
+			return nil
+		}).Once()
+	}
+
+	opts := bind.NewCallOptions().WithBlock("0x10").WithFrom(account).WithStateOverride(override)
+	validation, err := New(c).SimulateValidation(t.Context(), opts, NewSimulateValidationRequest(DefaultEntryPointV08, &op))
+	require.NoError(t, err)
+	require.Equal(t, "216736", validation.ReturnInfo.PreOpGas.String())
+	require.Equal(t, "0x90F79bf6EB2c4f870365E785982E1f101E93b906", validation.AggregatorInfo.Aggregator.String())
+
+	execution, err := New(c).SimulateHandleOp(t.Context(), opts, NewSimulateHandleOpRequest(DefaultEntryPointV08, &op, delegate, []byte{0x01}))
+	require.NoError(t, err)
+	require.Equal(t, "208928 221088000000000 true", fmt.Sprint(execution.PreOpGas, execution.Paid, execution.TargetSuccess))
+
+	after, err := json.Marshal(override)
+	require.NoError(t, err)
+	require.Equal(t, string(before), string(after))
+	require.Same(t, override, opts.StateOverride)
+}
+
+func TestSimulateCallsMapRevertsAndRejectInvalid(t *testing.T) {
+	account := types.MustNewAddressFromHex("0x70997970C51812dc3A010C7d01b50e0d17dc79C8")
+	op := UserOperation{
+		Sender:               account,
+		Nonce:                big.NewInt(0),
+		CallGasLimit:         big.NewInt(0),
+		VerificationGasLimit: big.NewInt(0),
+		PreVerificationGas:   big.NewInt(0),
+		MaxFeePerGas:         big.NewInt(0),
+		MaxPriorityFeePerGas: big.NewInt(0),
+	}
+	aa21 := &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x220266b600000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000001741413231206469646e2774207061792070726566756e64000000000000000000"`)}
+
+	c := mocks.NewClient(t)
+	c.EXPECT().Call(mock.Anything, mock.Anything).Return(aa21).Twice()
+	validation, err := New(c).SimulateValidation(t.Context(), nil, NewSimulateValidationRequest(DefaultEntryPointV08, &op))
+	require.ErrorIs(t, err, ErrFailedOp)
+	require.ErrorIs(t, err, ErrPrefundNotPaid)
+	require.ErrorContains(t, err, "erc4337: simulateValidation: ")
+	require.Nil(t, validation)
+	execution, err := New(c).SimulateHandleOp(t.Context(), nil, NewSimulateHandleOpRequest(DefaultEntryPointV08, &op, nil, nil))
+	require.ErrorIs(t, err, ErrPrefundNotPaid)
+	require.ErrorContains(t, err, "erc4337: simulateHandleOp: ")
+	require.Nil(t, execution)
+
+	c = mocks.NewClient(t)
+	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		*e.Result.(*string) = "0x1234"
+		return nil
+	}).Twice()
+	_, err = New(c).SimulateValidation(t.Context(), nil, NewSimulateValidationRequest(DefaultEntryPointV08, &op))
+	require.ErrorContains(t, err, "erc4337: simulateValidation: erc4337: decodeSimulateValidation: ")
+	_, err = New(c).SimulateHandleOp(t.Context(), nil, NewSimulateHandleOpRequest(DefaultEntryPointV08, &op, nil, nil))
+	require.ErrorContains(t, err, "erc4337: simulateHandleOp: erc4337: decodeSimulateHandleOp: ")
+
+	e := New(mocks.NewClient(t))
+	_, err = e.SimulateValidation(t.Context(), nil, NewSimulateValidationRequest(nil, &op))
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "erc4337: simulateValidation: invalid request: contract is nil")
+	_, err = e.SimulateHandleOp(t.Context(), nil, NewSimulateHandleOpRequest(DefaultEntryPointV08, &op, nil, []byte{0x01}))
+	require.EqualError(t, err, "erc4337: simulateHandleOp: invalid request: target call data is set without a target")
+	_, err = e.EstimateUserOperationGas(t.Context(), nil, NewEstimateUserOperationGasRequest(DefaultEntryPointV08, &UserOperation{Sender: account, Nonce: big.NewInt(0)}, nil, false))
+	require.EqualError(t, err, "erc4337: estimateUserOperationGas: op: invalid request: max fee per gas is nil or out of uint120 range")
+	_, err = e.SimulateValidation(t.Context(), bind.NewCallOptions().WithStateOverride(rpc.NewStateOverride().WithBalance(nil, big.NewInt(1))), NewSimulateValidationRequest(DefaultEntryPointV08, &op))
+	require.ErrorIs(t, err, bind.ErrInvalidOptions)
+}
+
+func TestEstimateUserOperationGasFlows(t *testing.T) {
+	sender := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	delegate := types.MustNewAddressFromHex("0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9")
+	factory := types.MustNewAddressFromHex("0x13E9ed32155810FDbd067D4522C492D6f68E5944")
+	signature := make([]byte, 65)
+	signature[31], signature[63], signature[64] = 1, 1, 27
+	callData := []byte{0xb6, 0x1d, 0x27, 0xf6, 0x01}
+	validationResult := "0x0000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000014000000000000000000000000000000000000000000000000000000000000003e8000000000000000000000000000000000000000000000000000000000001518000000000000000000000000000000000000000000000000000000000000007d0000000000000000000000000000000000000000000000000000000000002a3000000000000000000000000000000000000000000000000000000000000000bb8000000000000000000000000000000000000000000000000000000000003f48000000000000000000000000090f79bf6eb2c4f870365e785982e1f101e93b9060000000000000000000000000000000000000000000000000000000000000fa000000000000000000000000000000000000000000000000000000000000546000000000000000000000000000000000000000000000000000000000000034ea000000000000000000000000000000000000000000000000000020f81c5f840000000000000000000000000000000000000000000000000000000000000000001010000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000a00000000000000000000000000000000000000000000000000000000000000003c0ffee0000000000000000000000000000000000000000000000000000000000"
+	executionResult := "0x000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000330200000000000000000000000000000000000000000000000000000c9140fb4400000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000c000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000001"
+	boom := "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000006408c379a000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000004626f6f6d0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+	designator := rpc.NewStateOverride().WithCode(sender, append([]byte{0xef, 0x01, 0x00}, delegate.Bytes()...))
+	callerOverride, err := json.Marshal(designator)
+	require.NoError(t, err)
+	inputTypes := abi.NewTypes(packedUserOperationType, abi.Address, abi.Bytes)
+
+	for _, tc := range []struct {
+		name        string
+		factory     bool
+		estimateGas func() (string, error)
+		threshold   uint64
+		mode        string
+		wantLow     uint64
+		wantHigh    uint64
+		wantCalls   int
+		wantIs      []error
+		wantMsg     string
+	}{
+		{"hint succeeds", false, func() (string, error) { return "0x5ce9", nil }, 2785, "ok", 2785, 2785, 3, nil, ""},
+		{"hint fails then search", false, func() (string, error) { return "0x5ce9", nil }, 4321, "ok", 4321, 4321 + callGasTolerance, 0, nil, ""},
+		{"hint below base gas", false, func() (string, error) { return "0x5208", nil }, 0, "ok", 0, 0, 3, nil, ""},
+		{"factory search", true, nil, 61234, "ok", 61234, 61234 + callGasTolerance, 0, nil, ""},
+		{"factory reverts at ceiling", true, nil, EstimationGasLimit + 1, "ok", 0, 0, 2, []error{ErrUserOperationReverted, ErrUnknown}, "erc4337: estimateUserOperationGas: user operation reverted: "},
+		{"factory no event", true, nil, 0, "noevent", 0, 0, 2, nil, "erc4337: estimateUserOperationGas: simulateHandleOp: no UserOperationEvent for 0x1111111111111111111111111111111111111111"},
+		{"factory outer revert", true, nil, 0, "outer", 0, 0, 2, []error{ErrFailedOp, ErrAccountReverted}, "erc4337: estimateUserOperationGas: simulateHandleOp: "},
+		{"estimateGas revert data", false, func() (string, error) {
+			return "", &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x08c379a000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000004626f6f6d00000000000000000000000000000000000000000000000000000000"`)}
+		}, 0, "ok", 0, 0, 2, []error{ErrUserOperationReverted, ErrUnknown}, "erc4337: estimateUserOperationGas: user operation reverted: "},
+		{"estimateGas revert empty", false, func() (string, error) {
+			return "", &rpc.ResponseError{Code: 3, Message: "execution reverted"}
+		}, 0, "ok", 0, 0, 2, []error{ErrUserOperationReverted}, "erc4337: estimateUserOperationGas: user operation reverted: rpc error 3: execution reverted"},
+		{"estimateGas node error", false, func() (string, error) {
+			return "", &rpc.ResponseError{Code: -32000, Message: "header not found"}
+		}, 0, "ok", 0, 0, 2, nil, "erc4337: estimateUserOperationGas: callGasLimit: rpc error -32000: header not found"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			op := &UserOperation{
+				Sender:               sender,
+				Nonce:                big.NewInt(0),
+				Factory:              EIP7702Marker,
+				CallData:             callData,
+				MaxFeePerGas:         big.NewInt(2000000000),
+				MaxPriorityFeePerGas: big.NewInt(1000000000),
+				Signature:            signature,
+			}
+			if tc.factory {
+				op.Factory = factory
+				op.FactoryData = []byte{0x5f, 0xbf, 0xb9, 0xcf}
+			}
+			calls := 0
+			c := mocks.NewClient(t)
+			c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+				calls++
+				params, ok := e.Params.([]any)
+				require.True(t, ok)
+				switch e.Method {
+				case rpc.MethodETHCall:
+					require.Equal(t, 1, calls)
+					require.Len(t, params, 3)
+					override, err := json.Marshal(params[2])
+					require.NoError(t, err)
+					require.Contains(t, string(override), `"0x4337084d9e255ff0702461cf8895ce9e3b5ff108":{"code":"0x608060405260043610`)
+					require.Contains(t, string(override), `"0x1111111111111111111111111111111111111111":{"balance":"0x100000000000000000000000000000000"`)
+					call, ok := params[0].(map[string]any)
+					require.True(t, ok)
+					data, err := encoding.Hex.Decode(call["data"].(string))
+					require.NoError(t, err)
+					require.Equal(t, "c3bce009", encoding.Hex.Encode(data[:4]))
+					*e.Result.(*string) = validationResult
+					return nil
+				case rpc.MethodETHEstimateGas:
+					require.False(t, tc.factory)
+					require.Equal(t, 2, calls)
+					require.Len(t, params, 3)
+					call, ok := params[0].(map[string]any)
+					require.True(t, ok)
+					require.Equal(t, map[string]any{"from": DefaultEntryPointV08.String(), "to": sender.String(), "data": encoding.Hex.EncodePrefixed(callData)}, call)
+					require.Equal(t, "0x20", params[1])
+					override, err := json.Marshal(params[2])
+					require.NoError(t, err)
+					require.Equal(t, string(callerOverride), string(override))
+					gas, err := tc.estimateGas()
+					if err != nil {
+						return err
+					}
+					*e.Result.(*string) = gas
+					return nil
+				case rpc.MethodETHSimulateV1:
+					require.Equal(t, "0x20", params[1])
+					payload, err := json.Marshal(params[0])
+					require.NoError(t, err)
+					require.Contains(t, string(payload), `"stateOverrides":{"0x1111111111111111111111111111111111111111":{"balance":"0x100000000000000000000000000000000"`)
+					var request struct {
+						BlockStateCalls []struct {
+							Calls []map[string]string `json:"calls"`
+						} `json:"blockStateCalls"`
+					}
+					require.NoError(t, json.Unmarshal(payload, &request))
+					require.Len(t, request.BlockStateCalls, 1)
+					require.Len(t, request.BlockStateCalls[0].Calls, 1)
+					require.Equal(t, DefaultEntryPointV08.String(), request.BlockStateCalls[0].Calls[0]["to"])
+					require.Equal(t, sender.String(), request.BlockStateCalls[0].Calls[0]["from"])
+					data, err := encoding.Hex.Decode(request.BlockStateCalls[0].Calls[0]["data"])
+					require.NoError(t, err)
+					require.Equal(t, "97b2dcb9", encoding.Hex.Encode(data[:4]))
+					fields, err := abi.Unpack(inputTypes, data[4:])
+					require.NoError(t, err)
+					packed, ok := fields[0].([]any)
+					require.True(t, ok)
+					limits, ok := packed[4].([]byte)
+					require.True(t, ok)
+					limit := new(big.Int).SetBytes(limits[16:]).Uint64()
+
+					var response string
+					switch tc.mode {
+					case "outer":
+						response = `[{"calls":[{"status":"0x0","gasUsed":"0x1","returnData":"0x","error":{"code":3,"message":"execution reverted","data":"0x65c8fd4d0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006000000000000000000000000000000000000000000000000000000000000000a0000000000000000000000000000000000000000000000000000000000000000d4141323320726576657274656400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"}}]}]`
+					case "noevent":
+						response = `[{"calls":[{"status":"0x1","gasUsed":"0x1","returnData":"` + executionResult + `","logs":[]}]}]`
+					default:
+						success := "0000000000000000000000000000000000000000000000000000000000000000"
+						logs := ""
+						if limit >= tc.threshold {
+							success = "0000000000000000000000000000000000000000000000000000000000000001"
+						} else {
+							logs = `{"address":"0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108","topics":["0x1c4fada7374c0a9ee8841fc38afe82932dc0f8e69012e927f061a8bae611a201","0x00000000000000000000000000000000000000000000000000000000000000aa","0x0000000000000000000000001111111111111111111111111111111111111111"],"data":"` + boom + `","blockNumber":"0x21","transactionHash":"0x00000000000000000000000000000000000000000000000000000000000000bb","logIndex":"0x0"},`
+						}
+						logs += `{"address":"0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108","topics":["0x49628fd1471006c1482da88028e9ce4dbb080b815c9b0344d39e5a8e6ec1419f","0x00000000000000000000000000000000000000000000000000000000000000aa","0x0000000000000000000000001111111111111111111111111111111111111111","0x0000000000000000000000000000000000000000000000000000000000000000"],"data":"0x0000000000000000000000000000000000000000000000000000000000000000` + success + `00000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000001","blockNumber":"0x21","transactionHash":"0x00000000000000000000000000000000000000000000000000000000000000bb","logIndex":"0x1"}`
+						response = `[{"calls":[{"status":"0x1","gasUsed":"0x1","returnData":"` + executionResult + `","logs":[` + logs + `]}]}]`
+					}
+					return json.Unmarshal([]byte(response), e.Result)
+				}
+				return fmt.Errorf("unexpected method %s", e.Method)
+			})
+
+			opts := bind.NewCallOptions().WithBlock("0x20").WithFrom(sender).WithStateOverride(designator)
+			got, err := New(c).EstimateUserOperationGas(t.Context(), opts, NewEstimateUserOperationGasRequest(DefaultEntryPointV08, op, nil, true))
+			after, marshalErr := json.Marshal(designator)
+			require.NoError(t, marshalErr)
+			require.Equal(t, string(callerOverride), string(after))
+			require.Nil(t, op.CallGasLimit)
+			require.Nil(t, op.VerificationGasLimit)
+			require.Nil(t, op.PreVerificationGas)
+			if tc.wantCalls != 0 {
+				require.Equal(t, tc.wantCalls, calls)
+			}
+			if tc.wantMsg != "" {
+				require.ErrorContains(t, err, tc.wantMsg)
+				for _, target := range tc.wantIs {
+					require.ErrorIs(t, err, target)
+				}
+				require.Nil(t, got)
+				return
+			}
+
+			require.NoError(t, err)
+			require.Equal(t, "216736", got.VerificationGasLimit.String())
+			require.GreaterOrEqual(t, got.CallGasLimit.Uint64(), tc.wantLow)
+			require.LessOrEqual(t, got.CallGasLimit.Uint64(), tc.wantHigh)
+			priced := *op
+			priced.VerificationGasLimit = got.VerificationGasLimit
+			priced.CallGasLimit = got.CallGasLimit
+			priced.PreVerificationGas = big.NewInt(21000)
+			want, err := EstimatePreVerificationGas(&priced, &DefaultPreVerificationGasConfig, 0, true)
+			require.NoError(t, err)
+			require.Equal(t, want.String(), got.PreVerificationGas.String())
+		})
+	}
 }

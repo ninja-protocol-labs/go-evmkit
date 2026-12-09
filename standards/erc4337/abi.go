@@ -7,6 +7,7 @@ import (
 	"math/big"
 	"strings"
 
+	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
@@ -44,6 +45,9 @@ var (
 	packedUserOperationType  = abi.Tuple(abi.Address, abi.Uint256, abi.Bytes, abi.Bytes, abi.Bytes32, abi.Uint256, abi.Bytes32, abi.Bytes, abi.Bytes)
 	userOpsPerAggregatorType = abi.Tuple(abi.Slice(packedUserOperationType), abi.Address, abi.Bytes)
 	depositInfoType          = abi.Tuple(abi.Uint256, abi.Bool, abi.Uint112, abi.Uint32, abi.Uint48)
+	stakeInfoType            = abi.Tuple(abi.Uint256, abi.Uint256)
+	validationResultType     = abi.Tuple(abi.Tuple(abi.Uint256, abi.Uint256, abi.Uint256, abi.Uint256, abi.Bytes), stakeInfoType, stakeInfoType, stakeInfoType, abi.Tuple(abi.Address, stakeInfoType))
+	executionResultType      = abi.Tuple(abi.Uint256, abi.Uint256, abi.Uint256, abi.Uint256, abi.Bool, abi.Bytes)
 )
 
 // Function signatures from IEntryPoint, IStakeManager, INonceManager and EntryPoint, for encoding calls and decoding results.
@@ -66,6 +70,9 @@ var (
 	getNonceFn                = abi.NewFunction("getNonce", abi.NewTypes(abi.Address, abi.Uint192), abi.NewTypes(abi.Uint256))
 	incrementNonceFn          = abi.NewFunction("incrementNonce", abi.NewTypes(abi.Uint192), nil)
 	nonceSequenceNumberFn     = abi.NewFunction("nonceSequenceNumber", abi.NewTypes(abi.Address, abi.Uint192), abi.NewTypes(abi.Uint256))
+	simulateValidationFn      = abi.NewFunction("simulateValidation", abi.NewTypes(packedUserOperationType), abi.NewTypes(validationResultType))
+	simulateHandleOpFn        = abi.NewFunction("simulateHandleOp", abi.NewTypes(packedUserOperationType, abi.Address, abi.Bytes), abi.NewTypes(executionResultType))
+	executeUserOpFn           = abi.NewFunction("executeUserOp", abi.NewTypes(packedUserOperationType, abi.Bytes32), nil)
 )
 
 // Custom errors EntryPoint reverts with, plus Solidity's Error(string) and OpenZeppelin's ReentrancyGuardTransient error.
@@ -129,6 +136,7 @@ var (
 	ErrWithdrawAmountTooLarge    = errors.New("withdraw amount too large")
 	ErrWithdrawFailed            = errors.New("failed to withdraw")
 	ErrNoRevert                  = errors.New("call returned instead of reverting with its result")
+	ErrUserOperationReverted     = errors.New("user operation reverted")
 	ErrUnknown                   = errors.New("unknown revert")
 	errFailedOpCodes             = map[string]error{
 		"AA10": ErrSenderAlreadyConstructed,
@@ -698,4 +706,151 @@ func MapRevertError(err error) error {
 		return err
 	}
 	return fmt.Errorf("%w: %w", DecodeError(data), err)
+}
+
+// EncodeSimulateValidation returns the calldata for EntryPointSimulations' simulateValidation(op).
+func EncodeSimulateValidation(op *UserOperation) ([]byte, error) {
+	p, err := op.Pack()
+	if err != nil {
+		return nil, fmt.Errorf("erc4337: encodeSimulateValidation: %w", err)
+	}
+
+	data, err := simulateValidationFn.EncodeCall(p.values())
+	if err != nil {
+		return nil, fmt.Errorf("erc4337: encodeSimulateValidation: %w", err)
+	}
+	return data, nil
+}
+
+// DecodeSimulateValidation decodes the return data of simulateValidation.
+func DecodeSimulateValidation(data []byte) (*ValidationResult, error) {
+	fields, err := simulateValidationFn.DecodeSingleReturn[[]any](data)
+	if err != nil {
+		return nil, fmt.Errorf("erc4337: decodeSimulateValidation: %w", err)
+	}
+
+	returnInfo, ok := fields[0].([]any)
+	if !ok {
+		return nil, fmt.Errorf("erc4337: decodeSimulateValidation: unexpected decoded type for returnInfo: %T", fields[0])
+	}
+	preOpGas, ok := returnInfo[0].(*big.Int)
+	if !ok {
+		return nil, fmt.Errorf("erc4337: decodeSimulateValidation: unexpected decoded type for preOpGas: %T", returnInfo[0])
+	}
+	prefund, ok := returnInfo[1].(*big.Int)
+	if !ok {
+		return nil, fmt.Errorf("erc4337: decodeSimulateValidation: unexpected decoded type for prefund: %T", returnInfo[1])
+	}
+	accountValidationData, ok := returnInfo[2].(*big.Int)
+	if !ok {
+		return nil, fmt.Errorf("erc4337: decodeSimulateValidation: unexpected decoded type for accountValidationData: %T", returnInfo[2])
+	}
+	paymasterValidationData, ok := returnInfo[3].(*big.Int)
+	if !ok {
+		return nil, fmt.Errorf("erc4337: decodeSimulateValidation: unexpected decoded type for paymasterValidationData: %T", returnInfo[3])
+	}
+	paymasterContext, ok := returnInfo[4].([]byte)
+	if !ok {
+		return nil, fmt.Errorf("erc4337: decodeSimulateValidation: unexpected decoded type for paymasterContext: %T", returnInfo[4])
+	}
+
+	infos := make([]*StakeInfo, 4)
+	names := []string{"senderInfo", "factoryInfo", "paymasterInfo", "aggregatorInfo.stakeInfo"}
+	aggregatorInfo, ok := fields[4].([]any)
+	if !ok {
+		return nil, fmt.Errorf("erc4337: decodeSimulateValidation: unexpected decoded type for aggregatorInfo: %T", fields[4])
+	}
+	aggregator, ok := aggregatorInfo[0].(*types.Address)
+	if !ok {
+		return nil, fmt.Errorf("erc4337: decodeSimulateValidation: unexpected decoded type for aggregator: %T", aggregatorInfo[0])
+	}
+	for i, raw := range []any{fields[1], fields[2], fields[3], aggregatorInfo[1]} {
+		info, ok := raw.([]any)
+		if !ok {
+			return nil, fmt.Errorf("erc4337: decodeSimulateValidation: unexpected decoded type for %s: %T", names[i], raw)
+		}
+		stake, ok := info[0].(*big.Int)
+		if !ok {
+			return nil, fmt.Errorf("erc4337: decodeSimulateValidation: unexpected decoded type for %s.stake: %T", names[i], info[0])
+		}
+		unstakeDelaySec, ok := info[1].(*big.Int)
+		if !ok {
+			return nil, fmt.Errorf("erc4337: decodeSimulateValidation: unexpected decoded type for %s.unstakeDelaySec: %T", names[i], info[1])
+		}
+		infos[i] = NewStakeInfo(stake, unstakeDelaySec)
+	}
+
+	return NewValidationResult(
+		NewReturnInfo(preOpGas, prefund, accountValidationData, paymasterValidationData, paymasterContext),
+		infos[0], infos[1], infos[2],
+		NewAggregatorStakeInfo(aggregator, infos[3]),
+	), nil
+}
+
+// EncodeSimulateHandleOp returns the calldata for EntryPointSimulations' simulateHandleOp(op, target, targetCallData); a nil target skips the target call.
+func EncodeSimulateHandleOp(op *UserOperation, target *types.Address, targetCallData []byte) ([]byte, error) {
+	p, err := op.Pack()
+	if err != nil {
+		return nil, fmt.Errorf("erc4337: encodeSimulateHandleOp: %w", err)
+	}
+	if target == nil {
+		target = new(types.Address)
+	}
+	if targetCallData == nil {
+		targetCallData = []byte{}
+	}
+
+	data, err := simulateHandleOpFn.EncodeCall(p.values(), target, targetCallData)
+	if err != nil {
+		return nil, fmt.Errorf("erc4337: encodeSimulateHandleOp: %w", err)
+	}
+	return data, nil
+}
+
+// DecodeSimulateHandleOp decodes the return data of simulateHandleOp.
+func DecodeSimulateHandleOp(data []byte) (*ExecutionResult, error) {
+	fields, err := simulateHandleOpFn.DecodeSingleReturn[[]any](data)
+	if err != nil {
+		return nil, fmt.Errorf("erc4337: decodeSimulateHandleOp: %w", err)
+	}
+
+	preOpGas, ok := fields[0].(*big.Int)
+	if !ok {
+		return nil, fmt.Errorf("erc4337: decodeSimulateHandleOp: unexpected decoded type for preOpGas: %T", fields[0])
+	}
+	paid, ok := fields[1].(*big.Int)
+	if !ok {
+		return nil, fmt.Errorf("erc4337: decodeSimulateHandleOp: unexpected decoded type for paid: %T", fields[1])
+	}
+	accountValidationData, ok := fields[2].(*big.Int)
+	if !ok {
+		return nil, fmt.Errorf("erc4337: decodeSimulateHandleOp: unexpected decoded type for accountValidationData: %T", fields[2])
+	}
+	paymasterValidationData, ok := fields[3].(*big.Int)
+	if !ok {
+		return nil, fmt.Errorf("erc4337: decodeSimulateHandleOp: unexpected decoded type for paymasterValidationData: %T", fields[3])
+	}
+	targetSuccess, ok := fields[4].(bool)
+	if !ok {
+		return nil, fmt.Errorf("erc4337: decodeSimulateHandleOp: unexpected decoded type for targetSuccess: %T", fields[4])
+	}
+	targetResult, ok := fields[5].([]byte)
+	if !ok {
+		return nil, fmt.Errorf("erc4337: decodeSimulateHandleOp: unexpected decoded type for targetResult: %T", fields[5])
+	}
+	return NewExecutionResult(preOpGas, paid, accountValidationData, paymasterValidationData, targetSuccess, targetResult), nil
+}
+
+// ParseValidationData splits a validationData word like Helpers._parseValidationData: aggregator (1 = signature failure), validAfter, and validUntil with 0 read as no expiry.
+func ParseValidationData(validationData *big.Int) (*ValidationData, error) {
+	if validationData == nil || validationData.Sign() < 0 || validationData.BitLen() > 256 {
+		return nil, fmt.Errorf("erc4337: parseValidationData: %w: validation data is nil or out of uint256 range", bind.ErrInvalidRequest)
+	}
+
+	word := validationData.FillBytes(make([]byte, 32))
+	validUntil := new(big.Int).SetBytes(word[6:12]).Uint64()
+	if validUntil == 0 {
+		validUntil = MaxValidUntil
+	}
+	return NewValidationData(types.NewAddressFromBytes(word[12:]), new(big.Int).SetBytes(word[:6]).Uint64(), validUntil), nil
 }
