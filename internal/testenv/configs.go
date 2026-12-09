@@ -21,10 +21,13 @@ var configs = map[NetworkType]map[Network]Config{
 			},
 			Addresses: AddressBook{
 				Standard: StandardAddressBook{
-					Multicall:    "0xcA11bde05977b3631167028862bE2a173976CA11",
-					NicksFactory: "0x4e59b44847b379578588920cA78FbF26c0B4956C",
-					WETH:         "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
-					Permit2:      "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					Multicall:               "0xcA11bde05977b3631167028862bE2a173976CA11",
+					NicksFactory:            "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+					WETH:                    "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+					Permit2:                 "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
+					Simple7702Account:       "0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9",
+					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -96,10 +99,13 @@ var configs = map[NetworkType]map[Network]Config{
 			},
 			Addresses: AddressBook{
 				Standard: StandardAddressBook{
-					Multicall:    "0xcA11bde05977b3631167028862bE2a173976CA11",
-					NicksFactory: "0x4e59b44847b379578588920cA78FbF26c0B4956C",
-					WETH:         "", // Not supported
-					Permit2:      "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					Multicall:               "0xcA11bde05977b3631167028862bE2a173976CA11",
+					NicksFactory:            "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+					WETH:                    "", // Not supported
+					Permit2:                 "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
+					Simple7702Account:       "0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9",
+					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -171,10 +177,13 @@ var configs = map[NetworkType]map[Network]Config{
 			},
 			Addresses: AddressBook{
 				Standard: StandardAddressBook{
-					Multicall:    "0xcA11bde05977b3631167028862bE2a173976CA11",
-					NicksFactory: "0x4e59b44847b379578588920cA78FbF26c0B4956C",
-					WETH:         "0xB31f66AA3C1e785363F0875A1B74E27b85FD66c7",
-					Permit2:      "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					Multicall:               "0xcA11bde05977b3631167028862bE2a173976CA11",
+					NicksFactory:            "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+					WETH:                    "0xB31f66AA3C1e785363F0875A1B74E27b85FD66c7",
+					Permit2:                 "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
+					Simple7702Account:       "", // Not supported
+					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -246,10 +255,13 @@ var configs = map[NetworkType]map[Network]Config{
 			},
 			Addresses: AddressBook{
 				Standard: StandardAddressBook{
-					Multicall:    "0xcA11bde05977b3631167028862bE2a173976CA11",
-					NicksFactory: "0x4e59b44847b379578588920cA78FbF26c0B4956C",
-					WETH:         "0x4200000000000000000000000000000000000006",
-					Permit2:      "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					Multicall:               "0xcA11bde05977b3631167028862bE2a173976CA11",
+					NicksFactory:            "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+					WETH:                    "0x4200000000000000000000000000000000000006",
+					Permit2:                 "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
+					Simple7702Account:       "0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9",
+					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -321,10 +333,13 @@ var configs = map[NetworkType]map[Network]Config{
 			},
 			Addresses: AddressBook{
 				Standard: StandardAddressBook{
-					Multicall:    "0xcA11bde05977b3631167028862bE2a173976CA11",
-					NicksFactory: "0x4e59b44847b379578588920cA78FbF26c0B4956C",
-					WETH:         "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c",
-					Permit2:      "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					Multicall:               "0xcA11bde05977b3631167028862bE2a173976CA11",
+					NicksFactory:            "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+					WETH:                    "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c",
+					Permit2:                 "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
+					Simple7702Account:       "0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9",
+					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -396,10 +411,13 @@ var configs = map[NetworkType]map[Network]Config{
 			},
 			Addresses: AddressBook{
 				Standard: StandardAddressBook{
-					Multicall:    "0xcA11bde05977b3631167028862bE2a173976CA11",
-					NicksFactory: "0x4e59b44847b379578588920cA78FbF26c0B4956C",
-					WETH:         "", // Not supported
-					Permit2:      "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					Multicall:               "0xcA11bde05977b3631167028862bE2a173976CA11",
+					NicksFactory:            "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+					WETH:                    "", // Not supported
+					Permit2:                 "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
+					Simple7702Account:       "0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9",
+					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -471,10 +489,13 @@ var configs = map[NetworkType]map[Network]Config{
 			},
 			Addresses: AddressBook{
 				Standard: StandardAddressBook{
-					Multicall:    "0xcA11bde05977b3631167028862bE2a173976CA11",
-					NicksFactory: "0x4e59b44847b379578588920cA78FbF26c0B4956C",
-					WETH:         "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
-					Permit2:      "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					Multicall:               "0xcA11bde05977b3631167028862bE2a173976CA11",
+					NicksFactory:            "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+					WETH:                    "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+					Permit2:                 "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
+					Simple7702Account:       "0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9",
+					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -546,10 +567,13 @@ var configs = map[NetworkType]map[Network]Config{
 			},
 			Addresses: AddressBook{
 				Standard: StandardAddressBook{
-					Multicall:    "0xcA11bde05977b3631167028862bE2a173976CA11",
-					NicksFactory: "0x4e59b44847b379578588920cA78FbF26c0B4956C",
-					WETH:         "0x5555555555555555555555555555555555555555",
-					Permit2:      "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					Multicall:               "0xcA11bde05977b3631167028862bE2a173976CA11",
+					NicksFactory:            "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+					WETH:                    "0x5555555555555555555555555555555555555555",
+					Permit2:                 "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
+					Simple7702Account:       "", // Not supported
+					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -621,10 +645,13 @@ var configs = map[NetworkType]map[Network]Config{
 			},
 			Addresses: AddressBook{
 				Standard: StandardAddressBook{
-					Multicall:    "0xcA11bde05977b3631167028862bE2a173976CA11",
-					NicksFactory: "0x4e59b44847b379578588920cA78FbF26c0B4956C",
-					WETH:         "0x3bd359C1119dA7Da1D913D1C4D2B7c461115433A",
-					Permit2:      "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					Multicall:               "0xcA11bde05977b3631167028862bE2a173976CA11",
+					NicksFactory:            "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+					WETH:                    "0x3bd359C1119dA7Da1D913D1C4D2B7c461115433A",
+					Permit2:                 "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
+					Simple7702Account:       "0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9",
+					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -696,10 +723,13 @@ var configs = map[NetworkType]map[Network]Config{
 			},
 			Addresses: AddressBook{
 				Standard: StandardAddressBook{
-					Multicall:    "0xcA11bde05977b3631167028862bE2a173976CA11",
-					NicksFactory: "0x4e59b44847b379578588920cA78FbF26c0B4956C",
-					WETH:         "0x4200000000000000000000000000000000000006",
-					Permit2:      "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					Multicall:               "0xcA11bde05977b3631167028862bE2a173976CA11",
+					NicksFactory:            "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+					WETH:                    "0x4200000000000000000000000000000000000006",
+					Permit2:                 "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
+					Simple7702Account:       "0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9",
+					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -771,10 +801,13 @@ var configs = map[NetworkType]map[Network]Config{
 			},
 			Addresses: AddressBook{
 				Standard: StandardAddressBook{
-					Multicall:    "0xcA11bde05977b3631167028862bE2a173976CA11",
-					NicksFactory: "0x4e59b44847b379578588920cA78FbF26c0B4956C",
-					WETH:         "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270",
-					Permit2:      "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					Multicall:               "0xcA11bde05977b3631167028862bE2a173976CA11",
+					NicksFactory:            "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+					WETH:                    "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270",
+					Permit2:                 "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
+					Simple7702Account:       "0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9",
+					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -846,10 +879,13 @@ var configs = map[NetworkType]map[Network]Config{
 			},
 			Addresses: AddressBook{
 				Standard: StandardAddressBook{
-					Multicall:    "0xcA11bde05977b3631167028862bE2a173976CA11",
-					NicksFactory: "0x4e59b44847b379578588920cA78FbF26c0B4956C",
-					WETH:         "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73",
-					Permit2:      "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					Multicall:               "0xcA11bde05977b3631167028862bE2a173976CA11",
+					NicksFactory:            "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+					WETH:                    "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73",
+					Permit2:                 "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
+					Simple7702Account:       "0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9",
+					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -921,10 +957,13 @@ var configs = map[NetworkType]map[Network]Config{
 			},
 			Addresses: AddressBook{
 				Standard: StandardAddressBook{
-					Multicall:    "0xcA11bde05977b3631167028862bE2a173976CA11",
-					NicksFactory: "0x4e59b44847b379578588920cA78FbF26c0B4956C",
-					WETH:         "0x4200000000000000000000000000000000000006",
-					Permit2:      "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					Multicall:               "0xcA11bde05977b3631167028862bE2a173976CA11",
+					NicksFactory:            "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+					WETH:                    "0x4200000000000000000000000000000000000006",
+					Permit2:                 "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
+					Simple7702Account:       "", // Not supported
+					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -998,10 +1037,13 @@ var configs = map[NetworkType]map[Network]Config{
 			},
 			Addresses: AddressBook{
 				Standard: StandardAddressBook{
-					Multicall:    "0xcA11bde05977b3631167028862bE2a173976CA11",
-					NicksFactory: "0x4e59b44847b379578588920cA78FbF26c0B4956C",
-					WETH:         "0x980B62Da83eFf3D4576C647993b0c1D7faf17c73",
-					Permit2:      "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					Multicall:               "0xcA11bde05977b3631167028862bE2a173976CA11",
+					NicksFactory:            "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+					WETH:                    "0x980B62Da83eFf3D4576C647993b0c1D7faf17c73",
+					Permit2:                 "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
+					Simple7702Account:       "0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9",
+					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -1073,10 +1115,13 @@ var configs = map[NetworkType]map[Network]Config{
 			},
 			Addresses: AddressBook{
 				Standard: StandardAddressBook{
-					Multicall:    "0xcA11bde05977b3631167028862bE2a173976CA11",
-					NicksFactory: "0x4e59b44847b379578588920cA78FbF26c0B4956C",
-					WETH:         "", // Not supported
-					Permit2:      "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					Multicall:               "0xcA11bde05977b3631167028862bE2a173976CA11",
+					NicksFactory:            "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+					WETH:                    "", // Not supported
+					Permit2:                 "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
+					Simple7702Account:       "0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9",
+					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -1148,10 +1193,13 @@ var configs = map[NetworkType]map[Network]Config{
 			},
 			Addresses: AddressBook{
 				Standard: StandardAddressBook{
-					Multicall:    "0xcA11bde05977b3631167028862bE2a173976CA11",
-					NicksFactory: "0x4e59b44847b379578588920cA78FbF26c0B4956C",
-					WETH:         "0xd00ae08403B9bbb9124bB305C09058E32C39A48c",
-					Permit2:      "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					Multicall:               "0xcA11bde05977b3631167028862bE2a173976CA11",
+					NicksFactory:            "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+					WETH:                    "0xd00ae08403B9bbb9124bB305C09058E32C39A48c",
+					Permit2:                 "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
+					Simple7702Account:       "", // Not supported
+					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -1223,10 +1271,13 @@ var configs = map[NetworkType]map[Network]Config{
 			},
 			Addresses: AddressBook{
 				Standard: StandardAddressBook{
-					Multicall:    "0xcA11bde05977b3631167028862bE2a173976CA11",
-					NicksFactory: "0x4e59b44847b379578588920cA78FbF26c0B4956C",
-					WETH:         "0x4200000000000000000000000000000000000006",
-					Permit2:      "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					Multicall:               "0xcA11bde05977b3631167028862bE2a173976CA11",
+					NicksFactory:            "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+					WETH:                    "0x4200000000000000000000000000000000000006",
+					Permit2:                 "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
+					Simple7702Account:       "0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9",
+					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -1298,10 +1349,13 @@ var configs = map[NetworkType]map[Network]Config{
 			},
 			Addresses: AddressBook{
 				Standard: StandardAddressBook{
-					Multicall:    "0xcA11bde05977b3631167028862bE2a173976CA11",
-					NicksFactory: "0x4e59b44847b379578588920cA78FbF26c0B4956C",
-					WETH:         "0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd",
-					Permit2:      "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					Multicall:               "0xcA11bde05977b3631167028862bE2a173976CA11",
+					NicksFactory:            "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+					WETH:                    "0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd",
+					Permit2:                 "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
+					Simple7702Account:       "0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9",
+					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -1373,10 +1427,13 @@ var configs = map[NetworkType]map[Network]Config{
 			},
 			Addresses: AddressBook{
 				Standard: StandardAddressBook{
-					Multicall:    "0xcA11bde05977b3631167028862bE2a173976CA11",
-					NicksFactory: "0x4e59b44847b379578588920cA78FbF26c0B4956C",
-					WETH:         "", // Not supported
-					Permit2:      "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					Multicall:               "0xcA11bde05977b3631167028862bE2a173976CA11",
+					NicksFactory:            "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+					WETH:                    "", // Not supported
+					Permit2:                 "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
+					Simple7702Account:       "", // Not supported
+					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -1448,10 +1505,13 @@ var configs = map[NetworkType]map[Network]Config{
 			},
 			Addresses: AddressBook{
 				Standard: StandardAddressBook{
-					Multicall:    "0xcA11bde05977b3631167028862bE2a173976CA11",
-					NicksFactory: "0x4e59b44847b379578588920cA78FbF26c0B4956C",
-					WETH:         "0xfff9976782d46cc05630d1f6ebab18b2324d6b14",
-					Permit2:      "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					Multicall:               "0xcA11bde05977b3631167028862bE2a173976CA11",
+					NicksFactory:            "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+					WETH:                    "0xfff9976782d46cc05630d1f6ebab18b2324d6b14",
+					Permit2:                 "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
+					Simple7702Account:       "0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9",
+					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -1523,10 +1583,13 @@ var configs = map[NetworkType]map[Network]Config{
 			},
 			Addresses: AddressBook{
 				Standard: StandardAddressBook{
-					Multicall:    "0xcA11bde05977b3631167028862bE2a173976CA11",
-					NicksFactory: "0x4e59b44847b379578588920cA78FbF26c0B4956C",
-					WETH:         "0x5555555555555555555555555555555555555555",
-					Permit2:      "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					Multicall:               "0xcA11bde05977b3631167028862bE2a173976CA11",
+					NicksFactory:            "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+					WETH:                    "0x5555555555555555555555555555555555555555",
+					Permit2:                 "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
+					Simple7702Account:       "", // Not supported
+					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -1598,10 +1661,13 @@ var configs = map[NetworkType]map[Network]Config{
 			},
 			Addresses: AddressBook{
 				Standard: StandardAddressBook{
-					Multicall:    "0xcA11bde05977b3631167028862bE2a173976CA11",
-					NicksFactory: "0x4e59b44847b379578588920cA78FbF26c0B4956C",
-					WETH:         "0xFb8bf4c1CC7a94c73D209a149eA2AbEa852BC541",
-					Permit2:      "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					Multicall:               "0xcA11bde05977b3631167028862bE2a173976CA11",
+					NicksFactory:            "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+					WETH:                    "0xFb8bf4c1CC7a94c73D209a149eA2AbEa852BC541",
+					Permit2:                 "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
+					Simple7702Account:       "", // Not supported
+					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -1673,10 +1739,13 @@ var configs = map[NetworkType]map[Network]Config{
 			},
 			Addresses: AddressBook{
 				Standard: StandardAddressBook{
-					Multicall:    "0xcA11bde05977b3631167028862bE2a173976CA11",
-					NicksFactory: "0x4e59b44847b379578588920cA78FbF26c0B4956C",
-					WETH:         "0x4200000000000000000000000000000000000006",
-					Permit2:      "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					Multicall:               "0xcA11bde05977b3631167028862bE2a173976CA11",
+					NicksFactory:            "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+					WETH:                    "0x4200000000000000000000000000000000000006",
+					Permit2:                 "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
+					Simple7702Account:       "0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9",
+					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -1748,10 +1817,13 @@ var configs = map[NetworkType]map[Network]Config{
 			},
 			Addresses: AddressBook{
 				Standard: StandardAddressBook{
-					Multicall:    "0xcA11bde05977b3631167028862bE2a173976CA11",
-					NicksFactory: "0x4e59b44847b379578588920cA78FbF26c0B4956C",
-					WETH:         "0x360ad4f9a9A8EFe9A8DCB5f461c4Cc1047E1Dcf9",
-					Permit2:      "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					Multicall:               "0xcA11bde05977b3631167028862bE2a173976CA11",
+					NicksFactory:            "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+					WETH:                    "0x360ad4f9a9A8EFe9A8DCB5f461c4Cc1047E1Dcf9",
+					Permit2:                 "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
+					Simple7702Account:       "0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9",
+					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -1823,10 +1895,13 @@ var configs = map[NetworkType]map[Network]Config{
 			},
 			Addresses: AddressBook{
 				Standard: StandardAddressBook{
-					Multicall:    "0xcA11bde05977b3631167028862bE2a173976CA11",
-					NicksFactory: "0x4e59b44847b379578588920cA78FbF26c0B4956C",
-					WETH:         "0x7943e237c7F95DA44E0301572D358911207852Fa",
-					Permit2:      "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					Multicall:               "0xcA11bde05977b3631167028862bE2a173976CA11",
+					NicksFactory:            "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+					WETH:                    "0x7943e237c7F95DA44E0301572D358911207852Fa",
+					Permit2:                 "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
+					Simple7702Account:       "0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9",
+					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -1898,10 +1973,13 @@ var configs = map[NetworkType]map[Network]Config{
 			},
 			Addresses: AddressBook{
 				Standard: StandardAddressBook{
-					Multicall:    "0xcA11bde05977b3631167028862bE2a173976CA11",
-					NicksFactory: "0x4e59b44847b379578588920cA78FbF26c0B4956C",
-					WETH:         "0x4200000000000000000000000000000000000006",
-					Permit2:      "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					Multicall:               "0xcA11bde05977b3631167028862bE2a173976CA11",
+					NicksFactory:            "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+					WETH:                    "0x4200000000000000000000000000000000000006",
+					Permit2:                 "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
+					Simple7702Account:       "", // Not supported
+					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{

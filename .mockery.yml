@@ -29,6 +29,10 @@ packages:
   github.com/ninja-protocol-labs/go-evmkit/standards/erc3009:
     config:
       all: true
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc4337:
+    config:
+      all: true
+      filename: "{{.InterfaceName | lower}}.go"
   github.com/ninja-protocol-labs/go-evmkit/standards/erc4494:
     config:
       all: true
