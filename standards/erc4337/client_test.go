@@ -938,31 +938,33 @@ func TestEstimateUserOperationGasFlows(t *testing.T) {
 	inputTypes := abi.NewTypes(packedUserOperationType, abi.Address, abi.Bytes)
 
 	for _, tc := range []struct {
-		name        string
-		factory     bool
-		estimateGas func() (string, error)
-		threshold   uint64
-		mode        string
-		wantLow     uint64
-		wantHigh    uint64
-		wantCalls   int
-		wantIs      []error
-		wantMsg     string
+		name          string
+		factory       bool
+		executeUserOp bool
+		estimateGas   func() (string, error)
+		threshold     uint64
+		mode          string
+		wantLow       uint64
+		wantHigh      uint64
+		wantCalls     int
+		wantIs        []error
+		wantMsg       string
 	}{
-		{"hint succeeds", false, func() (string, error) { return "0x5ce9", nil }, 2785, "ok", 2785, 2785, 3, nil, ""},
-		{"hint fails then search", false, func() (string, error) { return "0x5ce9", nil }, 4321, "ok", 4321, 4321 + callGasTolerance, 0, nil, ""},
-		{"hint below base gas", false, func() (string, error) { return "0x5208", nil }, 0, "ok", 0, 0, 3, nil, ""},
-		{"factory search", true, nil, 61234, "ok", 61234, 61234 + callGasTolerance, 0, nil, ""},
-		{"factory reverts at ceiling", true, nil, EstimationGasLimit + 1, "ok", 0, 0, 2, []error{ErrUserOperationReverted, ErrUnknown}, "erc4337: estimateUserOperationGas: user operation reverted: "},
-		{"factory no event", true, nil, 0, "noevent", 0, 0, 2, nil, "erc4337: estimateUserOperationGas: simulateHandleOp: no UserOperationEvent for 0x1111111111111111111111111111111111111111"},
-		{"factory outer revert", true, nil, 0, "outer", 0, 0, 2, []error{ErrFailedOp, ErrAccountReverted}, "erc4337: estimateUserOperationGas: simulateHandleOp: "},
-		{"estimateGas revert data", false, func() (string, error) {
+		{"hint succeeds", false, false, func() (string, error) { return "0x5ce9", nil }, 2785, "ok", 2785, 2785, 3, nil, ""},
+		{"hint fails then search", false, false, func() (string, error) { return "0x5ce9", nil }, 4321, "ok", 4321, 4321 + callGasTolerance, 0, nil, ""},
+		{"hint below base gas", false, false, func() (string, error) { return "0x5208", nil }, 0, "ok", 0, 0, 3, nil, ""},
+		{"executeUserOp search", false, true, nil, 4321, "ok", 4321, 4321 + callGasTolerance, 0, nil, ""},
+		{"factory search", true, false, nil, 61234, "ok", 61234, 61234 + callGasTolerance, 0, nil, ""},
+		{"factory reverts at ceiling", true, false, nil, EstimationGasLimit + 1, "ok", 0, 0, 2, []error{ErrUserOperationReverted, ErrUnknown}, "erc4337: estimateUserOperationGas: user operation reverted: "},
+		{"factory no event", true, false, nil, 0, "noevent", 0, 0, 2, nil, "erc4337: estimateUserOperationGas: simulateHandleOp: no UserOperationEvent for 0x1111111111111111111111111111111111111111"},
+		{"factory outer revert", true, false, nil, 0, "outer", 0, 0, 2, []error{ErrFailedOp, ErrAccountReverted}, "erc4337: estimateUserOperationGas: simulateHandleOp: "},
+		{"estimateGas revert data", false, false, func() (string, error) {
 			return "", &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x08c379a000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000004626f6f6d00000000000000000000000000000000000000000000000000000000"`)}
 		}, 0, "ok", 0, 0, 2, []error{ErrUserOperationReverted, ErrUnknown}, "erc4337: estimateUserOperationGas: user operation reverted: "},
-		{"estimateGas revert empty", false, func() (string, error) {
+		{"estimateGas revert empty", false, false, func() (string, error) {
 			return "", &rpc.ResponseError{Code: 3, Message: "execution reverted"}
 		}, 0, "ok", 0, 0, 2, []error{ErrUserOperationReverted}, "erc4337: estimateUserOperationGas: user operation reverted: rpc error 3: execution reverted"},
-		{"estimateGas node error", false, func() (string, error) {
+		{"estimateGas node error", false, false, func() (string, error) {
 			return "", &rpc.ResponseError{Code: -32000, Message: "header not found"}
 		}, 0, "ok", 0, 0, 2, nil, "erc4337: estimateUserOperationGas: callGasLimit: rpc error -32000: header not found"},
 	} {
@@ -975,6 +977,9 @@ func TestEstimateUserOperationGasFlows(t *testing.T) {
 				MaxFeePerGas:         big.NewInt(2000000000),
 				MaxPriorityFeePerGas: big.NewInt(1000000000),
 				Signature:            signature,
+			}
+			if tc.executeUserOp {
+				op.CallData = append([]byte{0x8d, 0xd7, 0x71, 0x2f}, callData...)
 			}
 			if tc.factory {
 				op.Factory = factory
@@ -1003,6 +1008,7 @@ func TestEstimateUserOperationGasFlows(t *testing.T) {
 					return nil
 				case rpc.MethodETHEstimateGas:
 					require.False(t, tc.factory)
+					require.False(t, tc.executeUserOp)
 					require.Equal(t, 2, calls)
 					require.Len(t, params, 3)
 					call, ok := params[0].(map[string]any)

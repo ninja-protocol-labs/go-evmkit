@@ -1,6 +1,7 @@
 package erc4337
 
 import (
+	"bytes"
 	"context"
 	_ "embed"
 	"errors"
@@ -92,7 +93,7 @@ func (e *EntryPoint) SimulateHandleOp(ctx context.Context, opts *bind.CallOption
 	return result, nil
 }
 
-// EstimateUserOperationGas estimates verificationGasLimit from simulateValidation, callGasLimit by eth_simulateV1 checks seeded with eth_estimateGas, and preVerificationGas from req.Config.
+// EstimateUserOperationGas estimates verificationGasLimit from simulateValidation, callGasLimit by eth_simulateV1 checks seeded with eth_estimateGas (skipped for executeUserOp, which EntryPoint re-encodes), and preVerificationGas from req.Config.
 func (e *EntryPoint) EstimateUserOperationGas(ctx context.Context, opts *bind.CallOptions, req *EstimateUserOperationGasRequest) (*GasEstimate, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("erc4337: estimateUserOperationGas: %w", err)
@@ -131,48 +132,12 @@ func (e *EntryPoint) EstimateUserOperationGas(ctx context.Context, opts *bind.Ca
 		from = new(types.Address)
 	}
 	simulate := bind.NewSimulateOptions().WithBlock(block).WithStateOverride(simOpts.StateOverride)
-	execute := func(limit uint64) (bool, []byte, error) {
-		attempt := *op
-		attempt.CallGasLimit = new(big.Int).SetUint64(limit)
-		calldata, err := EncodeSimulateHandleOp(&attempt, nil, nil)
-		if err != nil {
-			return false, nil, err
-		}
-		results, err := bind.Simulate(ctx, e.c, simulate, []bind.SimulateCall{bind.NewSimulateCall(from, req.Contract, nil, calldata)})
-		if err != nil {
-			return false, nil, err
-		}
-		if !results[0].Success {
-			return false, nil, fmt.Errorf("simulateHandleOp: %w", MapRevertError(results[0].Error))
-		}
-		events, err := ExtractUserOperationEvents(results[0].Logs)
-		if err != nil {
-			return false, nil, err
-		}
-		for _, event := range events {
-			if !event.Contract.Equal(req.Contract) || !event.Sender.Equal(op.Sender) {
-				continue
-			}
-			if event.Success {
-				return true, nil, nil
-			}
-			reasons, err := ExtractUserOperationRevertReasons(results[0].Logs)
-			if err != nil {
-				return false, nil, err
-			}
-			for _, reason := range reasons {
-				if reason.Contract.Equal(req.Contract) && reason.Sender.Equal(op.Sender) {
-					return false, reason.RevertReason, nil
-				}
-			}
-			return false, nil, nil
-		}
-		return false, nil, fmt.Errorf("simulateHandleOp: no UserOperationEvent for %s", op.Sender)
-	}
 
 	var lo uint64
 	hi := op.CallGasLimit.Uint64()
-	if op.Factory == nil || (op.IsEIP7702() && len(op.FactoryData) == 0) {
+	limit := hi
+	hinted := false
+	if sel := executeUserOpFn.Selector(); (op.Factory == nil || (op.IsEIP7702() && len(op.FactoryData) == 0)) && !bytes.HasPrefix(op.CallData, sel[:]) {
 		params := map[string]any{
 			"from": req.Contract.String(),
 			"to":   op.Sender.String(),
@@ -192,38 +157,69 @@ func (e *EntryPoint) EstimateUserOperationGas(ctx context.Context, opts *bind.Ca
 		if err != nil {
 			return nil, fmt.Errorf("erc4337: estimateUserOperationGas: callGasLimit: %w", err)
 		}
-		hint := max(gas, transactionGas) - transactionGas
-		ok, _, err := execute(hint)
-		if err != nil {
-			return nil, fmt.Errorf("erc4337: estimateUserOperationGas: %w", err)
-		}
-		if ok {
-			hi = hint
-		} else if hint < hi {
-			lo = hint
-		}
+		limit = max(gas, transactionGas) - transactionGas
+		hinted = true
 	}
 
-	if lo != 0 || hi == op.CallGasLimit.Uint64() {
-		ok, reason, err := execute(hi)
+	for {
+		op.CallGasLimit = new(big.Int).SetUint64(limit)
+		calldata, err := EncodeSimulateHandleOp(op, nil, nil)
 		if err != nil {
 			return nil, fmt.Errorf("erc4337: estimateUserOperationGas: %w", err)
 		}
-		if !ok {
-			return nil, fmt.Errorf("erc4337: estimateUserOperationGas: %w: %w", ErrUserOperationReverted, DecodeError(reason))
+		results, err := bind.Simulate(ctx, e.c, simulate, []bind.SimulateCall{bind.NewSimulateCall(from, req.Contract, nil, calldata)})
+		if err != nil {
+			return nil, fmt.Errorf("erc4337: estimateUserOperationGas: %w", err)
 		}
-		for hi-lo > callGasTolerance {
-			mid := lo + (hi-lo)/2
-			ok, _, err := execute(mid)
+		if !results[0].Success {
+			return nil, fmt.Errorf("erc4337: estimateUserOperationGas: simulateHandleOp: %w", MapRevertError(results[0].Error))
+		}
+		events, err := ExtractUserOperationEvents(results[0].Logs)
+		if err != nil {
+			return nil, fmt.Errorf("erc4337: estimateUserOperationGas: %w", err)
+		}
+		var event *UserOperationEvent
+		for i := range events {
+			if events[i].Contract.Equal(req.Contract) && events[i].Sender.Equal(op.Sender) {
+				event = &events[i]
+				break
+			}
+		}
+		if event == nil {
+			return nil, fmt.Errorf("erc4337: estimateUserOperationGas: simulateHandleOp: no UserOperationEvent for %s", op.Sender)
+		}
+
+		if event.Success {
+			hi = limit
+		} else if limit < hi {
+			lo = limit
+		} else {
+			reasons, err := ExtractUserOperationRevertReasons(results[0].Logs)
 			if err != nil {
 				return nil, fmt.Errorf("erc4337: estimateUserOperationGas: %w", err)
 			}
-			if ok {
-				hi = mid
-				continue
+			var reason []byte
+			for _, r := range reasons {
+				if r.Contract.Equal(req.Contract) && r.Sender.Equal(op.Sender) {
+					reason = r.RevertReason
+					break
+				}
 			}
-			lo = mid
+			return nil, fmt.Errorf("erc4337: estimateUserOperationGas: %w: %w", ErrUserOperationReverted, DecodeError(reason))
 		}
+
+		if hinted {
+			hinted = false
+			if event.Success {
+				break
+			}
+			limit = hi
+			continue
+		}
+		if hi-lo <= callGasTolerance {
+			break
+		}
+		limit = lo + (hi-lo)/2
 	}
 	callGasLimit := new(big.Int).SetUint64(hi)
 
