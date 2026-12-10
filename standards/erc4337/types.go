@@ -522,8 +522,8 @@ func (r *EntryPointRequest) Validate() error {
 		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Contract == nil {
-		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	if r.Contract == nil || r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is nil or zero", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -578,8 +578,8 @@ func (r *HandleOpsRequest) Validate() error {
 		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Contract == nil {
-		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	if r.Contract == nil || r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is nil or zero", bind.ErrInvalidRequest)
 	}
 
 	if len(r.Ops) == 0 {
@@ -618,8 +618,8 @@ func (r *HandleAggregatedOpsRequest) Validate() error {
 		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Contract == nil {
-		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	if r.Contract == nil || r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is nil or zero", bind.ErrInvalidRequest)
 	}
 
 	if len(r.OpsPerAggregator) == 0 {
@@ -661,12 +661,12 @@ func (r *DepositToRequest) Validate() error {
 		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Contract == nil {
-		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	if r.Contract == nil || r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is nil or zero", bind.ErrInvalidRequest)
 	}
 
-	if r.Account == nil {
-		return fmt.Errorf("%w: account is nil", bind.ErrInvalidRequest)
+	if r.Account == nil || r.Account.IsZero() {
+		return fmt.Errorf("%w: account is nil or zero", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -690,8 +690,8 @@ func (r *AddStakeRequest) Validate() error {
 		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Contract == nil {
-		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	if r.Contract == nil || r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is nil or zero", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -715,12 +715,12 @@ func (r *WithdrawStakeRequest) Validate() error {
 		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Contract == nil {
-		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	if r.Contract == nil || r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is nil or zero", bind.ErrInvalidRequest)
 	}
 
-	if r.WithdrawAddress == nil {
-		return fmt.Errorf("%w: withdraw address is nil", bind.ErrInvalidRequest)
+	if r.WithdrawAddress == nil || r.WithdrawAddress.IsZero() {
+		return fmt.Errorf("%w: withdraw address is nil or zero", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -746,12 +746,12 @@ func (r *WithdrawToRequest) Validate() error {
 		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Contract == nil {
-		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	if r.Contract == nil || r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is nil or zero", bind.ErrInvalidRequest)
 	}
 
-	if r.WithdrawAddress == nil {
-		return fmt.Errorf("%w: withdraw address is nil", bind.ErrInvalidRequest)
+	if r.WithdrawAddress == nil || r.WithdrawAddress.IsZero() {
+		return fmt.Errorf("%w: withdraw address is nil or zero", bind.ErrInvalidRequest)
 	}
 
 	if r.WithdrawAmount == nil || r.WithdrawAmount.Sign() < 0 {
@@ -779,8 +779,8 @@ func (r *IncrementNonceRequest) Validate() error {
 		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Contract == nil {
-		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	if r.Contract == nil || r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is nil or zero", bind.ErrInvalidRequest)
 	}
 
 	if r.Key == nil || r.Key.Sign() < 0 || r.Key.BitLen() > MaxNonceKeyBits {
