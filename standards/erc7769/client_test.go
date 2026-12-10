@@ -322,6 +322,15 @@ func TestGetUserOperationReceipt(t *testing.T) {
 	pending, err := New(c).GetUserOperationReceipt(t.Context(), NewUserOperationHashRequest(hash))
 	require.NoError(t, err)
 	require.Nil(t, pending)
+
+	c = mocks.NewClient(t)
+	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		return json.Unmarshal([]byte(`{"userOpHash":"0x1111111111111111111111111111111111111111111111111111111111111111","entryPoint":"0x4337084d9e255ff0702461cf8895ce9e3b5ff108","sender":"0x70997970c51812dc3a010c7d01b50e0d17dc79c8","nonce":"0x1","paymaster":"0x0000000000000000000000000000000000000000","actualGasCost":"0x349a9e8f98","actualGasUsed":"0x650a8","success":true,"reason":"0x","logs":[],"receipt":`+receiptJSON+`}`), e.Result)
+	}).Once()
+	other, err := New(c).GetUserOperationReceipt(t.Context(), NewUserOperationHashRequest(hash))
+	require.ErrorIs(t, err, ErrReceiptHashMismatch)
+	require.EqualError(t, err, "erc7769: getUserOperationReceipt: receipt is for a different user operation: got 0x1111111111111111111111111111111111111111111111111111111111111111, want 0x52ea405e2c022cf590b47bf11ddd3b25c330f452142e17e9a5d3505f76fb9de9")
+	require.Nil(t, other)
 }
 
 func TestSupportedEntryPointsAndChainID(t *testing.T) {
@@ -560,6 +569,8 @@ func TestBundlerRejectsMalformedFields(t *testing.T) {
 		{MethodGetUserOperationReceipt, strings.Replace(receipt, `"paymaster":"0x888888888888ec68a58ab8094cc1ad20ba3d2402"`, `"paymaster":"0x88"`, 1), "erc7769: getUserOperationReceipt: paymaster:"},
 		{MethodGetUserOperationReceipt, strings.Replace(receipt, `"actualGasCost":"0x1"`, `"actualGasCost":"0xzz"`, 1), "erc7769: getUserOperationReceipt: actualGasCost:"},
 		{MethodGetUserOperationReceipt, strings.Replace(receipt, `"actualGasUsed":"0x1"`, `"actualGasUsed":"0xzz"`, 1), "erc7769: getUserOperationReceipt: actualGasUsed:"},
+		{MethodGetUserOperationReceipt, strings.Replace(receipt, `"success":true,`, ``, 1), "erc7769: getUserOperationReceipt: success is missing"},
+		{MethodGetUserOperationReceipt, strings.Replace(receipt, `"success":true,`, `"success":null,`, 1), "erc7769: getUserOperationReceipt: success is missing"},
 		{MethodGetUserOperationReceipt, strings.Replace(receipt, `"reason":"0x"`, `"reason":"0xz"`, 1), "erc7769: getUserOperationReceipt: reason:"},
 		{MethodGetUserOperationReceipt, strings.Replace(receipt, `"logs":[{"address":"0x4337084d9e255ff0702461cf8895ce9e3b5ff108"`, `"logs":[{"address":"0x43"`, 1), "erc7769: getUserOperationReceipt: logs[0]:"},
 		{MethodGetUserOperationReceipt, strings.Replace(receipt, `"status":"0x1"`, `"status":"0x2"`, 1), "erc7769: getUserOperationReceipt: receipt:"},

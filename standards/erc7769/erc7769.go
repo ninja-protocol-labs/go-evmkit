@@ -61,6 +61,9 @@ var (
 	}
 )
 
+// ErrReceiptHashMismatch is returned when a bundler answers eth_getUserOperationReceipt with another op's receipt.
+var ErrReceiptHashMismatch = errors.New("receipt is for a different user operation")
+
 // MapError wraps a bundler *rpc.ResponseError with its code's sentinel, plus erc4337's AA sentinel for -32500; other errors are returned unchanged.
 func MapError(err error) error {
 	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
@@ -244,6 +247,9 @@ func (b *Bundler) GetUserOperationReceipt(ctx context.Context, req *UserOperatio
 	receipt, err := out.userOperationReceipt()
 	if err != nil {
 		return nil, fmt.Errorf("erc7769: getUserOperationReceipt: %w", err)
+	}
+	if !receipt.UserOpHash.Equal(req.Hash) {
+		return nil, fmt.Errorf("erc7769: getUserOperationReceipt: %w: got %s, want %s", ErrReceiptHashMismatch, receipt.UserOpHash, req.Hash)
 	}
 	return receipt, nil
 }
