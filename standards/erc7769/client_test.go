@@ -185,9 +185,16 @@ func TestGetUserOperationByHash(t *testing.T) {
 		PaymasterData:                 []byte{0x01},
 		Signature:                     []byte{0xde, 0xad},
 	}
+	marked := *op
+	marked.Factory = erc4337.EIP7702Marker.Copy()
+	marked.FactoryData = []byte{0xc4, 0xd6, 0x6d, 0xe8}
+	factored := *op
+	factored.Factory = types.MustNewAddressFromHex("0x13E9ed32155810FDbd067D4522C492D6f68E5944")
+	factored.FactoryData = []byte{0x5f, 0xbf, 0xb9, 0xcf}
 	entryPoint := types.MustNewAddressFromHex("0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108")
 	blockHash := types.MustNewHashFromHex("0x4d7b6e388fd8f308af00129bbf24b290504b1497ea8ea3983bd9c64b20d18f70")
 	txHash := types.MustNewHashFromHex("0xff36dc7282af0aa1e52acac363f989fb1492726cf678f717d5cc191d095fbf11")
+	included := `,"entryPoint":"0x4337084d9e255ff0702461cf8895ce9e3b5ff108","blockNumber":"0xbbb9ae","blockHash":"0x4d7b6e388fd8f308af00129bbf24b290504b1497ea8ea3983bd9c64b20d18f70","transactionHash":"0xff36dc7282af0aa1e52acac363f989fb1492726cf678f717d5cc191d095fbf11"}`
 
 	for _, tc := range []struct {
 		name   string
@@ -203,6 +210,21 @@ func TestGetUserOperationByHash(t *testing.T) {
 			"inlined and pending",
 			opJSON[:len(opJSON)-1] + `,"entryPoint":"0x4337084d9e255ff0702461cf8895ce9e3b5ff108","blockNumber":null,"blockHash":null,"transactionHash":null}`,
 			NewUserOperationByHash(op, auth, entryPoint, 0, nil, nil),
+		},
+		{
+			"short 7702 marker",
+			`{"userOperation":` + strings.Replace(opJSON, `"factory":null,"factoryData":null`, `"factory":"0x7702","factoryData":"0xc4d66de8"`, 1) + included,
+			NewUserOperationByHash(&marked, auth, entryPoint, 12302766, blockHash, txHash),
+		},
+		{
+			"long 7702 marker",
+			`{"userOperation":` + strings.Replace(opJSON, `"factory":null,"factoryData":null`, `"factory":"0x7702000000000000000000000000000000000000","factoryData":"0xc4d66de8"`, 1) + included,
+			NewUserOperationByHash(&marked, auth, entryPoint, 12302766, blockHash, txHash),
+		},
+		{
+			"factory",
+			`{"userOperation":` + strings.Replace(opJSON, `"factory":null,"factoryData":null`, `"factory":"0x13e9ed32155810fdbd067d4522c492d6f68e5944","factoryData":"0x5fbfb9cf"`, 1) + included,
+			NewUserOperationByHash(&factored, auth, entryPoint, 12302766, blockHash, txHash),
 		},
 		{
 			"unknown",
@@ -393,9 +415,9 @@ func TestBundlerErrorsAreMapped(t *testing.T) {
 
 func TestBundlerRejectsInvalidRequestsAndResponses(t *testing.T) {
 	b := New(mocks.NewClient(t))
-	hash, err := b.SendUserOperation(t.Context(), nil)
+	hash, err := b.SendUserOperation(t.Context(), NewSendUserOperationRequest(nil, nil, nil))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
-	require.EqualError(t, err, "erc7769: sendUserOperation: invalid request: request is nil")
+	require.EqualError(t, err, "erc7769: sendUserOperation: invalid request: entry point is nil or zero")
 	require.Nil(t, hash)
 	estimate, err := b.EstimateUserOperationGas(t.Context(), NewEstimateUserOperationGasRequest(nil, nil, nil, nil))
 	require.EqualError(t, err, "erc7769: estimateUserOperationGas: invalid request: entry point is nil or zero")
@@ -403,8 +425,8 @@ func TestBundlerRejectsInvalidRequestsAndResponses(t *testing.T) {
 	byHash, err := b.GetUserOperationByHash(t.Context(), NewUserOperationHashRequest(nil))
 	require.EqualError(t, err, "erc7769: getUserOperationByHash: invalid request: hash is nil")
 	require.Nil(t, byHash)
-	receipt, err := b.GetUserOperationReceipt(t.Context(), nil)
-	require.EqualError(t, err, "erc7769: getUserOperationReceipt: invalid request: request is nil")
+	receipt, err := b.GetUserOperationReceipt(t.Context(), NewUserOperationHashRequest(nil))
+	require.EqualError(t, err, "erc7769: getUserOperationReceipt: invalid request: hash is nil")
 	require.Nil(t, receipt)
 
 	hashReq := NewUserOperationHashRequest(types.MustNewHashFromHex("0x52ea405e2c022cf590b47bf11ddd3b25c330f452142e17e9a5d3505f76fb9de9"))
@@ -514,7 +536,7 @@ func TestBundlerRejectsMalformedFields(t *testing.T) {
 		{MethodGetUserOperationByHash, strings.Replace(byHash, `"nonce":"0x0","factory"`, `"nonce":"0xzz","factory"`, 1), "erc7769: getUserOperationByHash: nonce:"},
 		{MethodGetUserOperationByHash, strings.Replace(byHash, `"callData":"0x"`, `"callData":"0xz"`, 1), "erc7769: getUserOperationByHash: callData:"},
 		{MethodGetUserOperationByHash, strings.Replace(byHash, `"signature":"0x"`, `"signature":"0xz"`, 1), "erc7769: getUserOperationByHash: signature:"},
-		{MethodGetUserOperationByHash, strings.Replace(byHash, `"factory":"0x7702000000000000000000000000000000000000"`, `"factory":"0x7702"`, 1), "erc7769: getUserOperationByHash: factory:"},
+		{MethodGetUserOperationByHash, strings.Replace(byHash, `"factory":"0x7702000000000000000000000000000000000000"`, `"factory":"0x77"`, 1), "erc7769: getUserOperationByHash: factory:"},
 		{MethodGetUserOperationByHash, strings.Replace(byHash, `"factoryData":"0x"`, `"factoryData":"0xz"`, 1), "erc7769: getUserOperationByHash: factoryData:"},
 		{MethodGetUserOperationByHash, strings.Replace(byHash, `"paymaster":"0x888888888888ec68a58ab8094cc1ad20ba3d2402"`, `"paymaster":"0x88"`, 1), "erc7769: getUserOperationByHash: paymaster:"},
 		{MethodGetUserOperationByHash, strings.Replace(byHash, `"paymasterData":"0x"`, `"paymasterData":"0xz"`, 1), "erc7769: getUserOperationByHash: paymasterData:"},

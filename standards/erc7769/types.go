@@ -322,7 +322,7 @@ func newUserOperationJSON(op *erc4337.UserOperation, auth *core.Authorization) (
 	return out, nil
 }
 
-// userOperation decodes j; absent factory, paymaster and their gas fields stay nil.
+// userOperation decodes j; absent factory, paymaster and their gas fields stay nil, and a "0x7702" factory becomes erc4337.EIP7702Marker.
 func (j *userOperationJSON) userOperation() (*erc4337.UserOperation, *core.Authorization, error) {
 	sender, err := types.NewAddressFromHex(j.Sender)
 	if err != nil {
@@ -347,10 +347,14 @@ func (j *userOperationJSON) userOperation() (*erc4337.UserOperation, *core.Autho
 		Signature: signature,
 	}
 
-	if j.Factory != "" {
+	if j.Factory == "0x7702" {
+		op.Factory = erc4337.EIP7702Marker.Copy()
+	} else if j.Factory != "" {
 		if op.Factory, err = types.NewAddressFromHex(j.Factory); err != nil {
 			return nil, nil, fmt.Errorf("factory: %w", err)
 		}
+	}
+	if op.Factory != nil {
 		if op.FactoryData, err = encoding.Hex.Decode(j.FactoryData); err != nil {
 			return nil, nil, fmt.Errorf("factoryData: %w", err)
 		}
