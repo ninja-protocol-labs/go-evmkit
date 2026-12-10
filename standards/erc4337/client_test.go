@@ -208,13 +208,13 @@ func TestReadsRejectInvalidRequest(t *testing.T) {
 	require.EqualError(t, err, "erc4337: delegateAndRevert: invalid request: target is nil")
 	require.Nil(t, result)
 	creator, err := e.SenderCreator(t.Context(), nil, NewEntryPointRequest(nil))
-	require.EqualError(t, err, "erc4337: senderCreator: invalid request: contract is nil")
+	require.EqualError(t, err, "erc4337: senderCreator: invalid request: contract is nil or zero")
 	require.Nil(t, creator)
 	typehash, err := e.GetPackedUserOpTypeHash(t.Context(), nil, NewEntryPointRequest(nil))
-	require.EqualError(t, err, "erc4337: getPackedUserOpTypeHash: invalid request: contract is nil")
+	require.EqualError(t, err, "erc4337: getPackedUserOpTypeHash: invalid request: contract is nil or zero")
 	require.Nil(t, typehash)
 	separator, err := e.GetDomainSeparatorV4(t.Context(), nil, NewEntryPointRequest(nil))
-	require.EqualError(t, err, "erc4337: getDomainSeparatorV4: invalid request: contract is nil")
+	require.EqualError(t, err, "erc4337: getDomainSeparatorV4: invalid request: contract is nil or zero")
 	require.Nil(t, separator)
 	info, err := e.GetDepositInfo(t.Context(), nil, NewAccountRequest(DefaultEntryPointV08, nil))
 	require.EqualError(t, err, "erc4337: getDepositInfo: invalid request: account is nil")
@@ -699,16 +699,16 @@ func TestWritesRejectInvalidRequestAndOptions(t *testing.T) {
 		{"handleAggregatedOps", "erc4337: handleAggregatedOps: invalid request: ops per aggregator[0].aggregator is nil", func() (core.Transaction, *types.Hash, error) {
 			return e.HandleAggregatedOps(t.Context(), nil, NewHandleAggregatedOpsRequest(DefaultEntryPointV08, []UserOpsPerAggregator{{}}, account))
 		}},
-		{"depositTo", "erc4337: depositTo: invalid request: account is nil", func() (core.Transaction, *types.Hash, error) {
+		{"depositTo", "erc4337: depositTo: invalid request: account is nil or zero", func() (core.Transaction, *types.Hash, error) {
 			return e.DepositTo(t.Context(), nil, NewDepositToRequest(DefaultEntryPointV08, nil))
 		}},
-		{"addStake", "erc4337: addStake: invalid request: contract is nil", func() (core.Transaction, *types.Hash, error) {
+		{"addStake", "erc4337: addStake: invalid request: contract is nil or zero", func() (core.Transaction, *types.Hash, error) {
 			return e.AddStake(t.Context(), nil, NewAddStakeRequest(nil, 1))
 		}},
-		{"unlockStake", "erc4337: unlockStake: invalid request: contract is nil", func() (core.Transaction, *types.Hash, error) {
+		{"unlockStake", "erc4337: unlockStake: invalid request: contract is nil or zero", func() (core.Transaction, *types.Hash, error) {
 			return e.UnlockStake(t.Context(), nil, NewEntryPointRequest(nil))
 		}},
-		{"withdrawStake", "erc4337: withdrawStake: invalid request: withdraw address is nil", func() (core.Transaction, *types.Hash, error) {
+		{"withdrawStake", "erc4337: withdrawStake: invalid request: withdraw address is nil or zero", func() (core.Transaction, *types.Hash, error) {
 			return e.WithdrawStake(t.Context(), nil, NewWithdrawStakeRequest(DefaultEntryPointV08, nil))
 		}},
 		{"withdrawTo", "erc4337: withdrawTo: invalid request: withdraw amount is nil or negative", func() (core.Transaction, *types.Hash, error) {
