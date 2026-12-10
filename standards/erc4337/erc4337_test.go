@@ -35,6 +35,7 @@ type ERC4337Suite struct {
 	ChainID               *big.Int
 	EntryPointHex         string
 	Simple7702Hex         string
+	CaliburHex            string
 	FactoryHex            string
 	MulticallHex          string
 	NodeInterfaceHex      string
@@ -56,6 +57,7 @@ type ERC4337Suite struct {
 	from          *types.Address
 	entryPoint    *types.Address
 	delegate      *types.Address
+	calibur       *types.Address
 	factory       *types.Address
 	multicall     *types.Address
 	nodeInterface *types.Address
@@ -83,6 +85,7 @@ func TestERC4337Suite(t *testing.T) {
 		ChainID:               big.NewInt(int64(c.Constant.ChainID)),
 		EntryPointHex:         c.Addresses.Standard.EntryPointV08,
 		Simple7702Hex:         c.Addresses.Standard.Simple7702Account,
+		CaliburHex:            c.Addresses.Protocol.Uniswap.Calibur,
 		FactoryHex:            c.Addresses.Standard.SimpleAccountFactoryV08,
 		MulticallHex:          c.Addresses.Standard.Multicall,
 		NodeInterfaceHex:      c.Addresses.Protocol.Arbitrum.NodeInterface,
@@ -116,6 +119,10 @@ func (s *ERC4337Suite) SetupSuite() {
 		s.delegate, err = types.NewAddressFromHex(s.Simple7702Hex)
 		s.Require().NoError(err)
 	}
+	if s.CaliburHex != "" {
+		s.calibur, err = types.NewAddressFromHex(s.CaliburHex)
+		s.Require().NoError(err)
+	}
 	if s.FactoryHex != "" {
 		s.factory, err = types.NewAddressFromHex(s.FactoryHex)
 		s.Require().NoError(err)
@@ -138,7 +145,7 @@ func (s *ERC4337Suite) SetupSuite() {
 	info, err := New(s.client).GetDepositInfo(s.T().Context(), nil, NewAccountRequest(s.entryPoint, s.from))
 	s.Require().NoError(err)
 	s.T().Logf("SetupSuite: chain %s, actor/bundler %s holds %s wei", s.ChainID, s.from, nativeHex)
-	s.T().Logf("SetupSuite: EntryPoint %s, Simple7702Account %s, SimpleAccountFactory %s, Multicall3 %s, NodeInterface %s", s.entryPoint, s.delegate, s.factory, s.multicall, s.nodeInterface)
+	s.T().Logf("SetupSuite: EntryPoint %s, Simple7702Account %s, Calibur %s, SimpleAccountFactory %s, Multicall3 %s, NodeInterface %s", s.entryPoint, s.delegate, s.calibur, s.factory, s.multicall, s.nodeInterface)
 	s.T().Logf("SetupSuite: actor deposit %s, staked %t, stake %s, unstakeDelaySec %d, withdrawTime %d", info.Deposit, info.Staked, info.Stake, info.UnstakeDelaySec, info.WithdrawTime)
 	s.T().Logf("SetupSuite: recipient %s, factory salt %s", s.recipient, s.salt)
 	s.T().Logf("SetupSuite: gas per op: verification %s (deploy %s), call %s, preVerification %s; LimitBuffer %d%%", s.VerificationGas, s.DeployVerificationGas, s.CallGas, s.PreVerificationGas, s.LimitBuffer)
@@ -1941,4 +1948,115 @@ func (s *ERC4337Suite) Test23EstimateRejectsFailingOps() {
 	_, searched := client.EstimateUserOperationGas(s.T().Context(), bind.NewCallOptions().WithFrom(s.from), NewEstimateUserOperationGasRequest(s.entryPoint, &counterfactual, nil, false))
 	s.Require().ErrorIs(searched, ErrUserOperationReverted)
 	s.T().Logf("\tcounterfactual %s with reverting call (eth_simulateV1): %v", sender, searched)
+}
+
+func (s *ERC4337Suite) Test24EstimateCaliburExecuteUserOp() {
+	if s.calibur == nil {
+		s.T().Skip("testenv: no Calibur configured for this network")
+	}
+	client := New(s.client)
+	accountKey, err := types.GeneratePrivateKey()
+	s.Require().NoError(err)
+	account := core.PubkeyToAddress(accountKey.PublicKey())
+	designator, err := eip7702.EncodeDelegation(s.calibur)
+	s.Require().NoError(err)
+	override := rpc.NewStateOverride().WithCode(account, designator)
+
+	var gasPriceHex string
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGasPrice("gasPrice", &gasPriceHex)))
+	gasPrice, err := encoding.Hex.DecodeBig(gasPriceHex)
+	s.Require().NoError(err)
+	priority := big.NewInt(1_000_000)
+	batch, err := abi.Pack(abi.NewTypes(abi.Tuple(abi.Slice(abi.Tuple(abi.Address, abi.Uint256, abi.Bytes)), abi.Bool)), []any{[][]any{{s.recipient, big.NewInt(0), []byte{}}, {s.recipient, big.NewInt(0), []byte{0x01}}}, true})
+	s.Require().NoError(err)
+	callData := append([]byte{0x8d, 0xd7, 0x71, 0x2f}, batch...)
+
+	var directHex string
+	direct := s.client.Call(s.T().Context(), rpc.ETHEstimateGas("direct", map[string]any{"from": s.entryPoint.String(), "to": account.String(), "data": encoding.Hex.EncodePrefixed(callData)}, rpc.BlockTagLatest, override, &directHex))
+	s.Require().Error(direct, "raw executeUserOp calldata should not decode as executeUserOp(op, hash)")
+
+	stub, err := accountKey.Sign(PackedUserOperationTypehash)
+	s.Require().NoError(err)
+	op := UserOperation{
+		Sender:               account,
+		Nonce:                big.NewInt(0),
+		Factory:              EIP7702Marker.Copy(),
+		CallData:             callData,
+		MaxFeePerGas:         new(big.Int).Add(new(big.Int).Mul(gasPrice, big.NewInt(2)), priority),
+		MaxPriorityFeePerGas: priority,
+		Signature:            stub.LegacyBytes(),
+	}
+	estimate, err := client.EstimateUserOperationGas(s.T().Context(), bind.NewCallOptions().WithStateOverride(override), NewEstimateUserOperationGasRequest(s.entryPoint, &op, nil, true))
+	s.Require().NoError(err)
+	s.Require().Positive(estimate.CallGasLimit.Sign())
+	s.Require().Less(estimate.CallGasLimit.Int64(), int64(EstimationGasLimit))
+
+	op.VerificationGasLimit = estimate.VerificationGasLimit
+	op.CallGasLimit = estimate.CallGasLimit
+	op.PreVerificationGas = estimate.PreVerificationGas
+	signature, err := op.SignV08(s.entryPoint, s.ChainID, s.calibur, accountKey)
+	s.Require().NoError(err)
+	op.Signature = signature.LegacyBytes()
+	userOpHash, err := op.HashV08(s.entryPoint, s.ChainID, s.calibur)
+	s.Require().NoError(err)
+	limit := new(big.Int).Add(new(big.Int).Add(estimate.VerificationGasLimit, estimate.CallGasLimit), estimate.PreVerificationGas)
+	deposit := new(big.Int).Mul(new(big.Int).Mul(limit, op.MaxFeePerGas), big.NewInt(2))
+
+	depositBuilder := tx.NewDynamicFeeBuilder()
+	depositBuilder.ChainID(s.ChainID)
+	depositBuilder.LimitBuffer(s.LimitBuffer)
+	_, depositHash, err := client.DepositTo(s.T().Context(), bind.NewTransactOptions(s.key, depositBuilder).WithValue(deposit), NewDepositToRequest(s.entryPoint, account))
+	s.Require().NoError(err)
+	depositReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, depositHash, s.ReceiptPollInterval, s.ReceiptTimeout)
+	s.Require().NoError(err)
+	s.Require().True(depositReceipt.Status, "depositTo reverted")
+	s.mu.Lock()
+	s.totalFee.Add(s.totalFee, new(big.Int).Mul(depositReceipt.EffectiveGasPrice, new(big.Int).SetUint64(depositReceipt.GasUsed)))
+	s.totalFee.Add(s.totalFee, deposit)
+	s.mu.Unlock()
+
+	auth, err := eip7702.NewAuthorization(s.ChainID, s.calibur, 0)
+	s.Require().NoError(err)
+	s.Require().NoError(auth.Sign(accountKey))
+	var builder tx.Builder = tx.NewSetCodeBuilder([]core.Authorization{*auth})
+	if s.nodeInterface != nil {
+		builder = nodeinterface.NewSetCodeBuilder(s.nodeInterface, []core.Authorization{*auth})
+	}
+	builder.ChainID(s.ChainID)
+	builder.LimitBuffer(s.LimitBuffer)
+	var hash *types.Hash
+	deadline := time.Now().Add(20 * time.Second)
+	for {
+		_, hash, err = client.HandleOps(s.T().Context(), bind.NewTransactOptions(s.key, builder), NewHandleOpsRequest(s.entryPoint, []UserOperation{op}, s.from))
+		if err == nil || time.Now().After(deadline) {
+			break
+		}
+		time.Sleep(s.ReceiptPollInterval)
+	}
+	s.Require().NoError(err, "estimated Calibur bundle not accepted")
+	receipt, err := tx.WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
+	s.Require().NoError(err)
+	s.Require().True(receipt.Status, "handleOps reverted")
+	s.mu.Lock()
+	s.totalFee.Add(s.totalFee, new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed)))
+	s.authorities = append(s.authorities, accountKey)
+	s.mu.Unlock()
+
+	events, err := ExtractUserOperationEvents(receipt.Logs)
+	s.Require().NoError(err)
+	s.Require().Len(events, 1)
+	s.Require().True(events[0].UserOpHash.Equal(userOpHash))
+	s.Require().True(events[0].Success, "Calibur op failed at estimated limits")
+	reasons, err := ExtractUserOperationRevertReasons(receipt.Logs)
+	s.Require().NoError(err)
+	s.Require().Empty(reasons)
+	s.Require().LessOrEqual(events[0].ActualGasUsed.Cmp(limit), 0)
+
+	s.T().Logf("ERC4337 Test24EstimateCaliburExecuteUserOp Result")
+	s.T().Logf("\taccount %s (fresh key), first delegation to Calibur %s, executeUserOp batch of 2 calls to %s", account, s.calibur, s.recipient)
+	s.T().Logf("\tdirect eth_estimateGas of the raw callData from EntryPoint: %v", direct)
+	s.T().Logf("\testimate (designator override, authorization): preVerification %s, verification %s, call %s", estimate.PreVerificationGas, estimate.VerificationGasLimit, estimate.CallGasLimit)
+	s.T().Logf("\tdepositTo %s = 2 x %s gas x maxFee %s (tx %s)", deposit, limit, op.MaxFeePerGas, depositHash)
+	s.T().Logf("\top %s: UserOperationEvent{success %t, actualGasCost %s, actualGasUsed %s of %s}", userOpHash, events[0].Success, events[0].ActualGasCost, events[0].ActualGasUsed, limit)
+	s.T().Logf("\ttype-4 bundle tx %s (block %d, gas %d, price %s)", hash, receipt.BlockNumber, receipt.GasUsed, receipt.EffectiveGasPrice)
 }
