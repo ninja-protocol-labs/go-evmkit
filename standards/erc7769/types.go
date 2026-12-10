@@ -464,13 +464,13 @@ type userOperationReceiptJSON struct {
 	Paymaster     string           `json:"paymaster"`
 	ActualGasCost string           `json:"actualGasCost"`
 	ActualGasUsed string           `json:"actualGasUsed"`
-	Success       bool             `json:"success"`
+	Success       *bool            `json:"success"`
 	Reason        string           `json:"reason"`
 	Logs          []map[string]any `json:"logs"`
 	Receipt       map[string]any   `json:"receipt"`
 }
 
-// userOperationReceipt decodes j; an empty or zero paymaster becomes nil.
+// userOperationReceipt decodes j; an empty or zero paymaster becomes nil, and a missing success or receipt is an error.
 func (j *userOperationReceiptJSON) userOperationReceipt() (*UserOperationReceipt, error) {
 	userOpHash, err := types.NewHashFromHex(j.UserOpHash)
 	if err != nil {
@@ -495,6 +495,9 @@ func (j *userOperationReceiptJSON) userOperationReceipt() (*UserOperationReceipt
 	actualGasUsed, err := encoding.Hex.DecodeBig(j.ActualGasUsed)
 	if err != nil {
 		return nil, fmt.Errorf("actualGasUsed: %w", err)
+	}
+	if j.Success == nil {
+		return nil, fmt.Errorf("success is missing")
 	}
 
 	var paymaster *types.Address
@@ -529,5 +532,5 @@ func (j *userOperationReceiptJSON) userOperationReceipt() (*UserOperationReceipt
 		return nil, fmt.Errorf("receipt: %w", err)
 	}
 
-	return NewUserOperationReceipt(userOpHash, entryPoint, sender, nonce, paymaster, actualGasCost, actualGasUsed, j.Success, reason, logs, receipt), nil
+	return NewUserOperationReceipt(userOpHash, entryPoint, sender, nonce, paymaster, actualGasCost, actualGasUsed, *j.Success, reason, logs, receipt), nil
 }
