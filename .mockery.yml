@@ -19,6 +19,12 @@ packages:
   github.com/ninja-protocol-labs/go-evmkit/rpc:
     config:
       all: true
+  github.com/ninja-protocol-labs/go-evmkit/core:
+    config:
+      all: true
+  github.com/ninja-protocol-labs/go-evmkit/tx:
+    config:
+      all: true
   github.com/ninja-protocol-labs/go-evmkit/standards/erc2612:
     config:
       all: true
