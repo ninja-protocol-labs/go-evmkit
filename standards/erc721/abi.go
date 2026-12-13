@@ -73,6 +73,18 @@ var (
 	ErrUnknown              = errors.New("unknown revert")
 )
 
+// revertErrors maps each custom error selector to its sentinel.
+var revertErrors = map[abi.Selector]error{
+	errInvalidOwner.Selector():         ErrInvalidOwner,
+	errNonexistentToken.Selector():     ErrNonexistentToken,
+	errIncorrectOwner.Selector():       ErrIncorrectOwner,
+	errInvalidSender.Selector():        ErrInvalidSender,
+	errInvalidReceiver.Selector():      ErrInvalidReceiver,
+	errInsufficientApproval.Selector(): ErrInsufficientApproval,
+	errInvalidApprover.Selector():      ErrInvalidApprover,
+	errInvalidOperator.Selector():      ErrInvalidOperator,
+}
+
 // EncodeName returns the calldata for name().
 func EncodeName() []byte {
 	return nameFn.SelectorBytes()
@@ -481,11 +493,11 @@ func DecodeTokenOwners(contract *types.Address, tokenIds []*big.Int, data []byte
 	owners := make([]TokenOwner, len(tokenIds))
 	for i, tokenId := range tokenIds {
 		owners[i].TokenId = tokenId
-		if results[i].Success {
-			if owners[i].Owner, err = DecodeOwnerOf(results[i].ReturnData); err != nil {
-				return nil, fmt.Errorf("erc721: decodeTokenOwners: tokenIds[%d] (%s): %w", i, tokenId, err)
-			}
+		if !results[i].Success {
+			owners[i].Err = DecodeError(results[i].ReturnData)
+			continue
 		}
+		owners[i].Owner, owners[i].Err = DecodeOwnerOf(results[i].ReturnData)
 	}
 
 	return NewTokenOwners(contract, owners), nil
@@ -522,11 +534,11 @@ func DecodeTokenOperators(contract *types.Address, tokenIds []*big.Int, data []b
 	operators := make([]TokenOperator, len(tokenIds))
 	for i, tokenId := range tokenIds {
 		operators[i].TokenId = tokenId
-		if results[i].Success {
-			if operators[i].Operator, err = DecodeGetApproved(results[i].ReturnData); err != nil {
-				return nil, fmt.Errorf("erc721: decodeTokenOperators: tokenIds[%d] (%s): %w", i, tokenId, err)
-			}
+		if !results[i].Success {
+			operators[i].Err = DecodeError(results[i].ReturnData)
+			continue
 		}
+		operators[i].Operator, operators[i].Err = DecodeGetApproved(results[i].ReturnData)
 	}
 
 	return NewTokenOperators(contract, operators), nil
@@ -564,11 +576,11 @@ func DecodeAddressBalances(address *types.Address, contracts []*types.Address, d
 	balances := make([]TokenBalance, len(contracts))
 	for i, contract := range contracts {
 		balances[i].Token = contract
-		if results[i].Success {
-			if balances[i].Amount, err = DecodeBalanceOf(results[i].ReturnData); err != nil {
-				return nil, fmt.Errorf("erc721: decodeAddressBalances: standards[%d] (%s): %w", i, contract, err)
-			}
+		if !results[i].Success {
+			balances[i].Err = DecodeError(results[i].ReturnData)
+			continue
 		}
+		balances[i].Amount, balances[i].Err = DecodeBalanceOf(results[i].ReturnData)
 	}
 
 	return NewAddressBalances(address, balances), nil
@@ -605,11 +617,11 @@ func DecodeTokenBalances(contract *types.Address, addresses []*types.Address, da
 	balances := make([]AddressBalance, len(addresses))
 	for i, addr := range addresses {
 		balances[i].Address = addr
-		if results[i].Success {
-			if balances[i].Amount, err = DecodeBalanceOf(results[i].ReturnData); err != nil {
-				return nil, fmt.Errorf("erc721: decodeTokenBalances: addresses[%d] (%s): %w", i, addr, err)
-			}
+		if !results[i].Success {
+			balances[i].Err = DecodeError(results[i].ReturnData)
+			continue
 		}
+		balances[i].Amount, balances[i].Err = DecodeBalanceOf(results[i].ReturnData)
 	}
 
 	return NewTokenBalances(contract, balances), nil
@@ -654,11 +666,11 @@ func DecodeOwnerPairs(contracts []*types.Address, tokenIds []*big.Int, data []by
 	owners := make([]TokenOwnerPair, len(contracts))
 	for i := range contracts {
 		owners[i] = *NewTokenOwnerPair(contracts[i], nil, tokenIds[i])
-		if results[i].Success {
-			if owners[i].Owner, err = DecodeOwnerOf(results[i].ReturnData); err != nil {
-				return nil, fmt.Errorf("erc721: decodeOwnerPairs: pairs[%d] (contract %s, tokenId %s): %w", i, contracts[i], tokenIds[i], err)
-			}
+		if !results[i].Success {
+			owners[i].Err = DecodeError(results[i].ReturnData)
+			continue
 		}
+		owners[i].Owner, owners[i].Err = DecodeOwnerOf(results[i].ReturnData)
 	}
 
 	return owners, nil
@@ -685,27 +697,21 @@ func MapRevertError(err error) error {
 		return err
 	}
 
-	var sel abi.Selector
-	copy(sel[:], data[:4])
-
-	switch sel {
-	case errInvalidOwner.Selector():
-		return fmt.Errorf("%w: %w", ErrInvalidOwner, err)
-	case errNonexistentToken.Selector():
-		return fmt.Errorf("%w: %w", ErrNonexistentToken, err)
-	case errIncorrectOwner.Selector():
-		return fmt.Errorf("%w: %w", ErrIncorrectOwner, err)
-	case errInvalidSender.Selector():
-		return fmt.Errorf("%w: %w", ErrInvalidSender, err)
-	case errInvalidReceiver.Selector():
-		return fmt.Errorf("%w: %w", ErrInvalidReceiver, err)
-	case errInsufficientApproval.Selector():
-		return fmt.Errorf("%w: %w", ErrInsufficientApproval, err)
-	case errInvalidApprover.Selector():
-		return fmt.Errorf("%w: %w", ErrInvalidApprover, err)
-	case errInvalidOperator.Selector():
-		return fmt.Errorf("%w: %w", ErrInvalidOperator, err)
-	default:
-		return fmt.Errorf("%w: %w", ErrUnknown, err)
+	if sentinel, ok := revertErrors[abi.Selector(data[:4])]; ok {
+		return fmt.Errorf("%w: %w", sentinel, err)
 	}
+	return fmt.Errorf("%w: %w", ErrUnknown, err)
+}
+
+// DecodeError maps revert data, such as a failed batch entry's return data, to its sentinel; other data is ErrUnknown with its revert reason or hex.
+func DecodeError(data []byte) error {
+	if len(data) >= 4 {
+		if sentinel, ok := revertErrors[abi.Selector(data[:4])]; ok {
+			return fmt.Errorf("%w: %s", sentinel, encoding.Hex.EncodePrefixed(data))
+		}
+	}
+	if reason, err := abi.DecodeRevert(data); err == nil {
+		return fmt.Errorf("%w: %q", ErrUnknown, reason)
+	}
+	return fmt.Errorf("%w: %s", ErrUnknown, encoding.Hex.EncodePrefixed(data))
 }

@@ -878,10 +878,11 @@ func NewApprovalForAllWithBalance(owner, operator *types.Address, approved bool,
 	}
 }
 
-// TokenOwner is one tokenId's owner, one entry in a TokenOwners batch; Owner is nil on a failed call (e.g. a nonexistent token).
+// TokenOwner is one tokenId's owner, one entry in a TokenOwners batch; Err is the decoded revert (DecodeError) or a decode error, with Owner nil.
 type TokenOwner struct {
 	TokenId *big.Int
 	Owner   *types.Address
+	Err     error
 }
 
 func NewTokenOwner(tokenId *big.Int, owner *types.Address) *TokenOwner {
@@ -904,10 +905,11 @@ func NewTokenOwners(contract *types.Address, tokens []TokenOwner) *TokenOwners {
 	}
 }
 
-// TokenOperator is one tokenId's approved operator, one entry in a TokenOperators batch; Operator is nil on a failed call.
+// TokenOperator is one tokenId's approved operator, one entry in a TokenOperators batch; Err is the decoded revert (DecodeError) or a decode error, with Operator nil.
 type TokenOperator struct {
 	TokenId  *big.Int
 	Operator *types.Address
+	Err      error
 }
 
 func NewTokenOperator(tokenId *big.Int, operator *types.Address) *TokenOperator {
@@ -930,10 +932,11 @@ func NewTokenOperators(contract *types.Address, tokens []TokenOperator) *TokenOp
 	}
 }
 
-// TokenBalance is one contract's balanceOf result for an address, one entry in an AddressBalances batch; Amount is nil on a failed call.
+// TokenBalance is one contract's balanceOf result for an address, one entry in an AddressBalances batch; Err is the decoded revert (DecodeError) or a decode error, with Amount nil.
 type TokenBalance struct {
 	Token  *types.Address
 	Amount *big.Int
+	Err    error
 }
 
 func NewTokenBalance(token *types.Address, amount *big.Int) *TokenBalance {
@@ -956,11 +959,12 @@ func NewAddressBalances(address *types.Address, tokens []TokenBalance) *AddressB
 	}
 }
 
-// TokenOwnerPair is one (contract, tokenId) pair's owner, one entry in a TokenOwnerPairs batch; Owner is nil on a failed call.
+// TokenOwnerPair is one (contract, tokenId) pair's owner, one entry in a TokenOwnerPairs batch; Err is the decoded revert (DecodeError) or a decode error, with Owner nil.
 type TokenOwnerPair struct {
 	Contract *types.Address
 	TokenId  *big.Int
 	Owner    *types.Address
+	Err      error
 }
 
 func NewTokenOwnerPair(contract, owner *types.Address, tokenId *big.Int) *TokenOwnerPair {
@@ -971,10 +975,11 @@ func NewTokenOwnerPair(contract, owner *types.Address, tokenId *big.Int) *TokenO
 	}
 }
 
-// AddressBalance is one address's balanceOf result for the contract, one entry in a TokenBalances batch; Amount is nil on a failed call.
+// AddressBalance is one address's balanceOf result for the contract, one entry in a TokenBalances batch; Err is the decoded revert (DecodeError) or a decode error, with Amount nil.
 type AddressBalance struct {
 	Address *types.Address
 	Amount  *big.Int
+	Err     error
 }
 
 func NewAddressBalance(address *types.Address, amount *big.Int) *AddressBalance {

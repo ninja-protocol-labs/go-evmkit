@@ -908,3 +908,25 @@ func (s *ERC721Suite) Test23TransferFromInvalidReceiver() {
 		s.T().Logf("\tRevertData: %s", rpcErr.Data)
 	}
 }
+
+func (s *ERC721Suite) Test24TokenOwnersAllowFailure() {
+	tokenIds := []*big.Int{big.NewInt(0), big.NewInt(999_999)}
+
+	for _, contract := range s.contracts {
+		tos, err := s.erc721.TokenOwners(s.ctx, nil, NewTokenOwnersRequest(s.multicall, contract, tokenIds, true))
+		s.Require().NoError(err)
+		s.Require().Len(tos.Tokens, 2)
+
+		owner, err := s.erc721.OwnerOf(s.ctx, nil, NewOwnerOfRequest(contract, tokenIds[0]))
+		s.Require().NoError(err)
+		s.Require().True(tos.Tokens[0].Owner.Equal(owner))
+		s.Require().NoError(tos.Tokens[0].Err)
+
+		s.Require().Nil(tos.Tokens[1].Owner)
+		s.Require().ErrorIs(tos.Tokens[1].Err, ErrNonexistentToken)
+
+		s.T().Logf("ERC721 %s Test24TokenOwnersAllowFailure Result", contract)
+		s.T().Logf("\t%s: %s", tokenIds[0], tos.Tokens[0].Owner)
+		s.T().Logf("\t%s: %v", tokenIds[1], tos.Tokens[1].Err)
+	}
+}
