@@ -110,10 +110,9 @@ func (s *PermissionedRegistrySuite) SetupSuite() {
 	s.recipient = types.NewAddressFromBytes(core.Keccak256([]byte(s.prefix + "/recipient")).Bytes()[12:])
 	s.delegate = types.NewAddressFromBytes(core.Keccak256([]byte(s.prefix + "/delegate")).Bytes()[12:])
 
-	var latest map[string]any
+	var latest core.Block
 	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetBlockByNumber("block", rpc.BlockTagLatest, false, &latest)))
-	now, err := encoding.Hex.DecodeUint64(latest["timestamp"].(string))
-	s.Require().NoError(err)
+	now := latest.Timestamp
 	s.expiry = now + 365*24*60*60
 
 	code, err := encoding.Hex.Decode(s.RegistryByteCode)

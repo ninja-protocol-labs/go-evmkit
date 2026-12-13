@@ -189,10 +189,9 @@ func (s *ERC6372Suite) Test03ClockBeforeDeploymentHasNoCode() {
 }
 
 func (s *ERC6372Suite) Test04TimestampClockIsTheBlockTimestamp() {
-	block := map[string]any{}
+	var block core.Block
 	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetBlockByNumber("block", encoding.Hex.EncodeUint64(s.deployedAt[1]), false, &block)))
-	timestamp, err := encoding.Hex.DecodeUint64(block["timestamp"].(string))
-	s.Require().NoError(err)
+	timestamp := block.Timestamp
 
 	atDeploy := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(s.deployedAt[1]))
 	clock, err := s.erc6372.Clock(s.ctx, atDeploy, NewClockRequest(s.clocks[1]))
@@ -218,12 +217,10 @@ func (s *ERC6372Suite) Test05TimestampClockIsNonDecreasing() {
 	atDeployClock, err := s.erc6372.Clock(s.ctx, atDeploy, NewClockRequest(s.clocks[1]))
 	s.Require().NoError(err)
 
-	block := map[string]any{}
+	var block core.Block
 	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetBlockByNumber("block", rpc.BlockTagLatest, false, &block)))
-	number, err := encoding.Hex.DecodeUint64(block["number"].(string))
-	s.Require().NoError(err)
-	timestamp, err := encoding.Hex.DecodeUint64(block["timestamp"].(string))
-	s.Require().NoError(err)
+	number := block.Number
+	timestamp := block.Timestamp
 
 	latestClock, err := s.erc6372.Clock(s.ctx, bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(number)), NewClockRequest(s.clocks[1]))
 	s.Require().NoError(err)

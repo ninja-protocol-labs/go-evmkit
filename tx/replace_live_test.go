@@ -129,13 +129,11 @@ func (s *ReplaceSuite) TearDownSuite() {
 }
 
 func (s *ReplaceSuite) Test01SpeedUpByHash() {
-	var block map[string]any
+	var block core.Block
 	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetBlockByNumber("block", rpc.BlockTagLatest, false, &block)))
 	baseFee := new(big.Int)
-	if hex, ok := block["baseFeePerGas"].(string); ok {
-		var err error
-		baseFee, err = encoding.Hex.DecodeBig(hex)
-		s.Require().NoError(err)
+	if block.BaseFeePerGas != nil {
+		baseFee = block.BaseFeePerGas
 	}
 	stuckFeeCap := new(big.Int).Div(baseFee, big.NewInt(2))
 	if stuckFeeCap.Cmp(s.StuckTip) < 0 {
@@ -199,13 +197,11 @@ func (s *ReplaceSuite) Test01SpeedUpByHash() {
 }
 
 func (s *ReplaceSuite) Test02CancelFromRawTransaction() {
-	var block map[string]any
+	var block core.Block
 	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetBlockByNumber("block", rpc.BlockTagLatest, false, &block)))
 	baseFee := new(big.Int)
-	if hex, ok := block["baseFeePerGas"].(string); ok {
-		var err error
-		baseFee, err = encoding.Hex.DecodeBig(hex)
-		s.Require().NoError(err)
+	if block.BaseFeePerGas != nil {
+		baseFee = block.BaseFeePerGas
 	}
 	stuckFeeCap := new(big.Int).Div(baseFee, big.NewInt(2))
 	if stuckFeeCap.Cmp(s.StuckTip) < 0 {
@@ -260,13 +256,11 @@ func (s *ReplaceSuite) Test02CancelFromRawTransaction() {
 }
 
 func (s *ReplaceSuite) Test03CancelByNonce() {
-	var block map[string]any
+	var block core.Block
 	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetBlockByNumber("block", rpc.BlockTagLatest, false, &block)))
 	baseFee := new(big.Int)
-	if hex, ok := block["baseFeePerGas"].(string); ok {
-		var err error
-		baseFee, err = encoding.Hex.DecodeBig(hex)
-		s.Require().NoError(err)
+	if block.BaseFeePerGas != nil {
+		baseFee = block.BaseFeePerGas
 	}
 	stuckFeeCap := new(big.Int).Div(baseFee, big.NewInt(2))
 	if stuckFeeCap.Cmp(s.StuckTip) < 0 {
@@ -316,13 +310,11 @@ func (s *ReplaceSuite) Test03CancelByNonce() {
 }
 
 func (s *ReplaceSuite) Test04UnderpricedReplacementIsCaughtBeforeBroadcast() {
-	var block map[string]any
+	var block core.Block
 	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetBlockByNumber("block", rpc.BlockTagLatest, false, &block)))
 	baseFee := new(big.Int)
-	if hex, ok := block["baseFeePerGas"].(string); ok {
-		var err error
-		baseFee, err = encoding.Hex.DecodeBig(hex)
-		s.Require().NoError(err)
+	if block.BaseFeePerGas != nil {
+		baseFee = block.BaseFeePerGas
 	}
 	stuckFeeCap := new(big.Int).Div(baseFee, big.NewInt(2))
 	if stuckFeeCap.Cmp(s.StuckTip) < 0 {

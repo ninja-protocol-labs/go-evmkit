@@ -170,8 +170,7 @@ func TestQuoteTxPinsLatestBlockAndPricesSigningPayload(t *testing.T) {
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 		require.Equal(t, rpc.MethodETHGetBlockByNumber, e.Method)
 		require.Equal(t, []any{rpc.BlockTagLatest, false}, e.Params)
-		*e.Result.(*map[string]any) = map[string]any{"number": "0x3fced32"}
-		return nil
+		return json.Unmarshal([]byte(`{"number":"0x3fced32","parentHash":"0x0000000000000000000000000000000000000000000000000000000000000000","timestamp":"0x1","gasLimit":"0x1c9c380","gasUsed":"0x0","transactions":[]}`), e.Result)
 	}).Once()
 	c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
 		require.Equal(t, 3, elems.Len())
@@ -239,8 +238,7 @@ func TestQuoteTxResolvesBlockTagsToOneNumber(t *testing.T) {
 		c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 			require.Equal(t, rpc.MethodETHGetBlockByNumber, e.Method)
 			require.Equal(t, []any{tag, false}, e.Params)
-			*e.Result.(*map[string]any) = map[string]any{"number": "0x77"}
-			return nil
+			return json.Unmarshal([]byte(`{"number":"0x77","parentHash":"0x0000000000000000000000000000000000000000000000000000000000000000","timestamp":"0x1","gasLimit":"0x1c9c380","gasUsed":"0x0","transactions":[]}`), e.Result)
 		}).Once()
 		c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
 			for i := range elems.Len() {
@@ -271,19 +269,26 @@ func TestQuoteTxAndSendMaxRejectPending(t *testing.T) {
 	require.Nil(t, value)
 }
 
-func TestQuoteTxAndSendMaxRejectBlockWithoutNumber(t *testing.T) {
+func TestQuoteTxAndSendMaxRejectMissingOrMalformedBlock(t *testing.T) {
 	txn := &core.DynamicFeeTx{GasFeeCap: big.NewInt(1), GasLimit: 21_000, Value: big.NewInt(1_000_000)}
-	for _, header := range []map[string]any{nil, {}, {"number": 5}} {
+	for _, tc := range []struct {
+		header  string
+		quote   string
+		sendMax string
+	}{
+		{`null`, "gaspriceoracle: quoteTx: block latest not found", "gaspriceoracle: sendMaxValue: block safe not found"},
+		{`{}`, "gaspriceoracle: quoteTx: core: block: missing number", "gaspriceoracle: sendMaxValue: core: block: missing number"},
+		{`{"number":5}`, "gaspriceoracle: quoteTx: core: block: ", "gaspriceoracle: sendMaxValue: core: block: "},
+	} {
 		c := mocks.NewClient(t)
 		c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-			*e.Result.(*map[string]any) = header
-			return nil
+			return json.Unmarshal([]byte(tc.header), e.Result)
 		}).Twice()
 
 		_, err := New(c).QuoteTx(t.Context(), nil, NewQuoteTxRequest(DefaultGasPriceOracleAddress, txn, 0))
-		require.ErrorContains(t, err, "gaspriceoracle: quoteTx: block latest has no number")
+		require.ErrorContains(t, err, tc.quote, tc.header)
 		_, err = New(c).SendMaxValue(t.Context(), bind.NewCallOptions().WithBlock(rpc.BlockTagSafe), NewSendMaxValueRequest(DefaultGasPriceOracleAddress, txn, big.NewInt(1_000_000), 0))
-		require.ErrorContains(t, err, "gaspriceoracle: sendMaxValue: block safe has no number")
+		require.ErrorContains(t, err, tc.sendMax, tc.header)
 	}
 }
 
@@ -372,8 +377,7 @@ func TestSendMaxValueSubtractsEveryBudget(t *testing.T) {
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 		require.Equal(t, rpc.MethodETHGetBlockByNumber, e.Method)
 		require.Equal(t, []any{rpc.BlockTagLatest, false}, e.Params)
-		*e.Result.(*map[string]any) = map[string]any{"number": "0x20"}
-		return nil
+		return json.Unmarshal([]byte(`{"number":"0x20","parentHash":"0x0000000000000000000000000000000000000000000000000000000000000000","timestamp":"0x1","gasLimit":"0x1c9c380","gasUsed":"0x0","transactions":[]}`), e.Result)
 	}).Once()
 	c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
 		require.Equal(t, 2, elems.Len())

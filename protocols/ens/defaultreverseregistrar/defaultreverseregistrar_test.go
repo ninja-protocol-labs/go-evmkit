@@ -293,10 +293,9 @@ func (s *DefaultReverseRegistrarSuite) Test06SetNameForAddrWithSignatureRelaysAn
 	s.Require().NoError(err)
 	signer := core.PubkeyToAddress(signerKey.PublicKey())
 	name := s.prefix + "-signed.eth"
-	var latest map[string]any
+	var latest core.Block
 	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetBlockByNumber("block", rpc.BlockTagLatest, false, &latest)))
-	now, err := encoding.Hex.DecodeUint64(latest["timestamp"].(string))
-	s.Require().NoError(err)
+	now := latest.Timestamp
 	expiry := now + 600
 
 	digest, err := SetNameForAddrHash(s.contract, signer, expiry, name)
@@ -335,10 +334,9 @@ func (s *DefaultReverseRegistrarSuite) Test07NetworkRegistrarAcceptsTheDigest() 
 	s.Require().NoError(err)
 	signer := core.PubkeyToAddress(signerKey.PublicKey())
 	name := s.prefix + "-network.eth"
-	var latest map[string]any
+	var latest core.Block
 	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetBlockByNumber("block", rpc.BlockTagLatest, false, &latest)))
-	now, err := encoding.Hex.DecodeUint64(latest["timestamp"].(string))
-	s.Require().NoError(err)
+	now := latest.Timestamp
 
 	digest, err := SetNameForAddrHash(s.network, signer, now+600, name)
 	s.Require().NoError(err)
@@ -364,10 +362,9 @@ func (s *DefaultReverseRegistrarSuite) Test08SignatureFailuresMapToSentinels() {
 	otherKey, err := types.GeneratePrivateKey()
 	s.Require().NoError(err)
 	name := s.prefix + "-fail.eth"
-	var latest map[string]any
+	var latest core.Block
 	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetBlockByNumber("block", rpc.BlockTagLatest, false, &latest)))
-	now, err := encoding.Hex.DecodeUint64(latest["timestamp"].(string))
-	s.Require().NoError(err)
+	now := latest.Timestamp
 
 	digest, err := SetNameForAddrHash(s.contract, signer, now+600, name)
 	s.Require().NoError(err)
@@ -420,10 +417,9 @@ func (s *DefaultReverseRegistrarSuite) Test09ERC1271AccountSignsThroughItsOwner(
 	copy(ownerSlot[12:], owner.Bytes())
 	opts := bind.NewCallOptions().WithStateOverride(rpc.NewStateOverride().WithCode(account, runtime).WithState(account, [32]byte{}, ownerSlot))
 	name := s.prefix + "-wallet.eth"
-	var latest map[string]any
+	var latest core.Block
 	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetBlockByNumber("block", rpc.BlockTagLatest, false, &latest)))
-	now, err := encoding.Hex.DecodeUint64(latest["timestamp"].(string))
-	s.Require().NoError(err)
+	now := latest.Timestamp
 
 	digest, err := SetNameForAddrHash(s.network, account, now+600, name)
 	s.Require().NoError(err)
@@ -453,10 +449,9 @@ func (s *DefaultReverseRegistrarSuite) Test10ERC6492CounterfactualAccountSigns()
 	copy(salt[:], core.Keccak256(owner.Bytes()).Bytes())
 	account := eip1014.Address(s.nicks, salt, initCode)
 	name := s.prefix + "-counterfactual.eth"
-	var latest map[string]any
+	var latest core.Block
 	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetBlockByNumber("block", rpc.BlockTagLatest, false, &latest)))
-	now, err := encoding.Hex.DecodeUint64(latest["timestamp"].(string))
-	s.Require().NoError(err)
+	now := latest.Timestamp
 	var before string
 	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetCode("code", account.String(), rpc.BlockTagLatest, &before)))
 	s.Require().Equal("0x", before, "the counterfactual account must not exist yet")
