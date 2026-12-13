@@ -333,7 +333,7 @@ func (b *SetCodeTxBuilder) Build(ctx context.Context, cfg Configurator, cli rpc.
 		}
 	}
 
-	chainID := sc.chainID
+	chainID := sc.ChainID()
 	if chainID == nil {
 		chainID, err = encoding.Hex.DecodeBig(chainIDHex)
 		if err != nil {
@@ -374,7 +374,7 @@ func (b *SetCodeTxBuilder) Build(ctx context.Context, cfg Configurator, cli rpc.
 		selfNonce++
 	}
 
-	gasTipCap, gasFeeCap := sc.gasTipCap, sc.gasFeeCap
+	gasTipCap, gasFeeCap := sc.GasTipCap(), sc.GasFeeCap()
 	if needsFeeHistory {
 		historyTip, nextBaseFee, err := parseFeeHistory(feeHistory)
 		if err != nil {
@@ -438,10 +438,10 @@ func (b *SetCodeTxBuilder) Build(ctx context.Context, cfg Configurator, cli rpc.
 		GasTipCap:  gasTipCap,
 		GasFeeCap:  gasFeeCap,
 		GasLimit:   *gasLimit,
-		To:         sc.to,
-		Value:      sc.value,
-		Data:       sc.data,
-		AccessList: sc.accessList,
-		AuthList:   sc.authorizationList,
+		To:         sc.To(),
+		Value:      sc.Value(),
+		Data:       sc.Data(),
+		AccessList: sc.AccessList(),
+		AuthList:   sc.AuthorizationList(),
 	}, nil
 }

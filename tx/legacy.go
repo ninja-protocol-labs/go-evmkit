@@ -241,7 +241,7 @@ func (b *LegacyTxBuilder) Build(ctx context.Context, cfg Configurator, cli rpc.C
 		}
 	}
 
-	chainID := lc.chainID
+	chainID := lc.ChainID()
 	if chainID == nil {
 		chainID, err = encoding.Hex.DecodeBig(chainIDHex)
 		if err != nil {
@@ -258,7 +258,7 @@ func (b *LegacyTxBuilder) Build(ctx context.Context, cfg Configurator, cli rpc.C
 		nonce = &v
 	}
 
-	gasPrice := lc.gasPrice
+	gasPrice := lc.GasPrice()
 	if gasPrice == nil {
 		gasPrice, err = encoding.Hex.DecodeBig(gasPriceHex)
 		if err != nil {
@@ -298,8 +298,8 @@ func (b *LegacyTxBuilder) Build(ctx context.Context, cfg Configurator, cli rpc.C
 		Nonce:    *nonce,
 		GasPrice: gasPrice,
 		GasLimit: *gasLimit,
-		To:       lc.to,
-		Value:    lc.value,
-		Data:     lc.data,
+		To:       lc.To(),
+		Value:    lc.Value(),
+		Data:     lc.Data(),
 	}, nil
 }
