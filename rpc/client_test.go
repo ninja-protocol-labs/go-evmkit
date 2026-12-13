@@ -343,6 +343,7 @@ func TestClientErrorsHideURLPathAndQuery(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 	err = NewClient("http://"+host+"/v2/FAKE_KEY?token=FAKE_TOKEN").Call(ctx, ETHChainID("x", &result))
+	require.Error(t, err)
 	require.ErrorIs(t, err, context.Canceled)
 	require.NotContains(t, err.Error(), "FAKE_KEY")
 	require.NotContains(t, err.Error(), "FAKE_TOKEN")
@@ -394,4 +395,49 @@ func TestWithTimeoutLeavesASuppliedHTTPClientAlone(t *testing.T) {
 	c = NewClient("http://localhost", WithTimeout(time.Second))
 	require.Equal(t, time.Second, c.cli.Timeout)
 	require.Equal(t, 15*time.Second, NewClient("http://localhost").cli.Timeout)
+}
+
+func TestClientTruncatesLongResultsAndErrorData(t *testing.T) {
+	long := strings.Repeat("a", 4096) + "_END"
+	for _, tc := range []struct {
+		name   string
+		status int
+		body   string
+		batch  bool
+		prefix string
+		data   bool
+	}{
+		{"result of another type", http.StatusOK, `{"jsonrpc":"2.0","id":"x","result":{"v":"` + long + `"}}`, false, "rpc: decode result for eth_chainId: ", false},
+		{"batch result of another type", http.StatusOK, `[{"jsonrpc":"2.0","id":"x","result":{"v":"` + long + `"}}]`, true, "rpc: decode result for eth_chainId: ", false},
+		{"error data with 200", http.StatusOK, `{"jsonrpc":"2.0","id":"x","error":{"code":3,"message":"execution reverted","data":"` + long + `"}}`, false, "rpc error 3: execution reverted: ", true},
+		{"error data with 429", http.StatusTooManyRequests, `{"jsonrpc":"2.0","id":"x","error":{"code":-32005,"message":"limit","data":"` + long + `"}}`, false, "rpc: http status 429: rpc error -32005: limit: ", true},
+		{"long error message", http.StatusOK, `{"jsonrpc":"2.0","id":"x","error":{"code":-32000,"message":"` + long + `"}}`, false, "rpc error -32000: ", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.WriteHeader(tc.status)
+				_, _ = w.Write([]byte(tc.body))
+			}))
+			defer srv.Close()
+
+			var result string
+			var err error
+			if tc.batch {
+				elems := NewElements()
+				elems.With(ETHChainID("x", &result))
+				err = NewClient(srv.URL, WithRetry(0, nil)).Batch(t.Context(), elems)
+			} else {
+				err = NewClient(srv.URL, WithRetry(0, nil)).Call(t.Context(), ETHChainID("x", &result))
+			}
+			require.ErrorContains(t, err, tc.prefix)
+			require.NotContains(t, err.Error(), "_END")
+			require.Less(t, len(err.Error()), 2*maxErrorBody+300)
+			require.Contains(t, err.Error(), "... (")
+			if tc.data {
+				rpcErr, ok := errors.AsType[*ResponseError](err)
+				require.True(t, ok)
+				require.Equal(t, `"`+long+`"`, string(rpcErr.Data))
+			}
+		})
+	}
 }

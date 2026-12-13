@@ -1,9 +1,11 @@
 package rpc
 
 import (
+	"bytes"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync/atomic"
 	"testing"
 )
@@ -127,6 +129,29 @@ func FuzzBatchAcceptsOnlyMatchingResponses(f *testing.F) {
 			if want == nil && got != "" || want != nil && got != *want {
 				t.Fatalf("result %s = %q, reply %q", id, got, reply)
 			}
+		}
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzResponseErrorTextIsBounded$' -fuzztime=10s ./rpc
+func FuzzResponseErrorTextIsBounded(f *testing.F) {
+	f.Add(3, "execution reverted", []byte(`"0x08c379a0"`))
+	f.Add(-32000, strings.Repeat("m", 1000), []byte(nil))
+	f.Add(-32005, "limit", []byte(`"`+strings.Repeat("a", 4096)+`"`))
+	f.Fuzz(func(t *testing.T, code int, message string, data []byte) {
+		e := &ResponseError{Code: code, Message: message, Data: data}
+		text := e.Error()
+		if len(text) > 2*maxErrorBody+100 {
+			t.Fatalf("error text is %d bytes for message %d and data %d bytes", len(text), len(message), len(data))
+		}
+		if len(message) <= maxErrorBody && !strings.Contains(text, message) {
+			t.Fatalf("short message %q missing from %q", message, text)
+		}
+		if len(data) > 0 && len(data) <= maxErrorBody && !strings.Contains(text, string(data)) {
+			t.Fatalf("short data %q missing from %q", data, text)
+		}
+		if !bytes.Equal(e.Data, data) {
+			t.Fatal("Error changed Data")
 		}
 	})
 }

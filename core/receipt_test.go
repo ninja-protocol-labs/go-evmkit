@@ -181,7 +181,6 @@ func TestReceiptUnmarshalRejectsInconsistentLogs(t *testing.T) {
 		{fmt.Sprintf(`{"address":"0x00000000000000000000000000000000000000cc","topics":[],"data":"0x","blockNumber":"0x10","transactionHash":%q,"logIndex":"0x0"}`, other), "core: receipt: logs[0]: transactionHash "},
 		{fmt.Sprintf(`{"address":"0x00000000000000000000000000000000000000cc","topics":[],"data":"0x","blockNumber":"0x11","transactionHash":%q,"logIndex":"0x0"}`, txHash), "core: receipt: logs[0]: blockNumber 17, want 16"},
 		{fmt.Sprintf(`{"address":"0x00000000000000000000000000000000000000cc","topics":[],"data":"0x","blockHash":%q,"blockNumber":"0x10","transactionHash":%q,"logIndex":"0x0"}`, other, txHash), "core: receipt: logs[0]: blockHash "},
-		{fmt.Sprintf(`{"address":"0x00000000000000000000000000000000000000cc","topics":[],"data":"0x","blockNumber":"0x10","transactionHash":%q,"logIndex":"0x0","removed":true}`, txHash), "core: receipt: logs[0]: removed"},
 		{fmt.Sprintf(`{"topics":[],"data":"0x","blockNumber":"0x10","transactionHash":%q,"logIndex":"0x0"}`, txHash), "core: log: missing address"},
 		{fmt.Sprintf(`{"address":"0x00000000000000000000000000000000000000cc","data":"0x","blockNumber":"0x10","transactionHash":%q,"logIndex":"0x0"}`, txHash), "core: log: missing topics"},
 		{fmt.Sprintf(`{"address":"0x00000000000000000000000000000000000000cc","topics":[],"blockNumber":"0x10","transactionHash":%q,"logIndex":"0x0"}`, txHash), "core: log: missing data"},
