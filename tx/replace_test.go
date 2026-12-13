@@ -386,3 +386,118 @@ func TestWaitForReplacementDetectsAForeignTransaction(t *testing.T) {
 		require.Nil(t, receipt, tc.name)
 	}
 }
+
+func TestSpeedUpIgnoresChangesToTheOriginalAfterConfiguring(t *testing.T) {
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xa11ce))
+	require.NoError(t, err)
+	other, err := types.NewPrivateKeyFromBig(big.NewInt(0xb0b))
+	require.NoError(t, err)
+	to := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	otherTo := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+	storage := types.MustNewHashFromHex("0x0000000000000000000000000000000000000000000000000000000000000001")
+	original := &core.DynamicFeeTx{ChainID: big.NewInt(1), Nonce: 7, GasTipCap: big.NewInt(100), GasFeeCap: big.NewInt(1_000), GasLimit: 50_000, To: to, Value: big.NewInt(1), Data: []byte{0x01}, AccessList: core.AccessList{{Address: to, StorageKeys: []types.Hash{*storage}}}}
+	require.NoError(t, original.Sign(key))
+	replaced := &core.DynamicFeeTx{ChainID: big.NewInt(1), Nonce: 9, GasTipCap: big.NewInt(100), GasFeeCap: big.NewInt(1_000), GasLimit: 50_000, To: otherTo, Value: big.NewInt(99), Data: []byte{0x02}}
+	require.NoError(t, replaced.Sign(other))
+
+	cfg := NewSpeedUpTxConfigurator(original).WithGasTipCap(big.NewInt(200)).WithGasFeeCap(big.NewInt(2_000))
+	original.Value.SetInt64(99)
+	original.ChainID.SetInt64(5)
+	original.Data[0] = 0xff
+	original.AccessList[0].StorageKeys[0] = *types.MustNewHashFromHex("0x00000000000000000000000000000000000000000000000000000000000000ff")
+	*original = *replaced
+
+	require.Equal(t, uint64(7), *cfg.Nonce())
+	require.True(t, cfg.To().Equal(to))
+	require.Equal(t, "1", cfg.Value().String())
+	require.Equal(t, []byte{0x01}, cfg.Data())
+	require.True(t, cfg.From().Equal(core.PubkeyToAddress(key.PublicKey())))
+
+	packed, err := NewSpeedUpTxBuilder().Build(t.Context(), cfg, mocks.NewClient(t))
+	require.NoError(t, err)
+	speedUp := packed.(*core.DynamicFeeTx)
+	require.Equal(t, uint64(7), speedUp.Nonce)
+	require.Equal(t, "1", speedUp.ChainID.String())
+	require.True(t, speedUp.To.Equal(to))
+	require.Equal(t, "1", speedUp.Value.String())
+	require.Equal(t, []byte{0x01}, speedUp.Data)
+	require.True(t, speedUp.AccessList[0].StorageKeys[0].Equal(storage))
+}
+
+func TestSpeedUpSetCodeIgnoresChangesToTheOriginalAuthorizations(t *testing.T) {
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xa11ce))
+	require.NoError(t, err)
+	other, err := types.NewPrivateKeyFromBig(big.NewInt(0xb0b))
+	require.NoError(t, err)
+	to := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	delegate := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+	auth := core.Authorization{ChainID: big.NewInt(1), Address: delegate, Nonce: 8}
+	require.NoError(t, auth.Sign(key))
+	original := &core.SetCodeTx{ChainID: big.NewInt(1), Nonce: 7, GasTipCap: big.NewInt(100), GasFeeCap: big.NewInt(1_000), GasLimit: 80_000, To: to, Value: big.NewInt(0), AuthList: core.AuthorizationList{auth}}
+	require.NoError(t, original.Sign(key))
+	otherAuth := core.Authorization{ChainID: big.NewInt(1), Address: delegate, Nonce: 3}
+	require.NoError(t, otherAuth.Sign(other))
+
+	cfg := NewSpeedUpTxConfigurator(original).WithGasTipCap(big.NewInt(200)).WithGasFeeCap(big.NewInt(2_000))
+	original.AuthList[0].Nonce = 3
+	*original.AuthList[0].Signature = *otherAuth.Signature
+
+	packed, err := NewSpeedUpTxBuilder().Build(t.Context(), cfg, mocks.NewClient(t))
+	require.NoError(t, err)
+	speedUp := packed.(*core.SetCodeTx)
+	require.Equal(t, uint64(8), speedUp.AuthList[0].Nonce)
+	authority, err := speedUp.AuthList[0].Authority()
+	require.NoError(t, err)
+	require.True(t, authority.Equal(core.PubkeyToAddress(key.PublicKey())))
+}
+
+func TestCancelIgnoresChangesToTheOriginalAfterConfiguring(t *testing.T) {
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xa11ce))
+	require.NoError(t, err)
+	other, err := types.NewPrivateKeyFromBig(big.NewInt(0xb0b))
+	require.NoError(t, err)
+	sender := core.PubkeyToAddress(key.PublicKey())
+	to := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	original := &core.DynamicFeeTx{ChainID: big.NewInt(1), Nonce: 7, GasTipCap: big.NewInt(100), GasFeeCap: big.NewInt(1_000), GasLimit: 50_000, To: to, Value: big.NewInt(1)}
+	require.NoError(t, original.Sign(key))
+	replaced := &core.DynamicFeeTx{ChainID: big.NewInt(1), Nonce: 9, GasTipCap: big.NewInt(100), GasFeeCap: big.NewInt(1_000), GasLimit: 50_000, To: to, Value: big.NewInt(99)}
+	require.NoError(t, replaced.Sign(other))
+
+	cfg := NewCancelTxConfigurator(original).WithGasTipCap(big.NewInt(200)).WithGasFeeCap(big.NewInt(2_000))
+	*original = *replaced
+
+	c := mocks.NewClient(t)
+	c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
+		require.Equal(t, 1, elems.Len())
+		require.Equal(t, sender.String(), elems.GetParams(0).([]any)[0])
+		*elems.GetResult(0).(*string) = "0x"
+		return nil
+	}).Once()
+	packed, err := NewCancelTxBuilder().Build(t.Context(), cfg, c)
+	require.NoError(t, err)
+	cancel := packed.(*core.DynamicFeeTx)
+	require.Equal(t, uint64(7), cancel.Nonce)
+	require.True(t, cancel.To.Equal(sender))
+	require.True(t, cfg.From().Equal(sender))
+}
+
+func TestReplacementRejectsTypedNilOriginals(t *testing.T) {
+	for _, original := range []core.Transaction{nil, (*core.LegacyTx)(nil), (*core.DynamicFeeTx)(nil), (*core.SetCodeTx)(nil)} {
+		speedUp, err := NewSpeedUpTxBuilder().Build(t.Context(), NewSpeedUpTxConfigurator(original), mocks.NewClient(t))
+		require.EqualError(t, err, "tx: speed up: original transaction is nil", "%T", original)
+		require.Nil(t, speedUp)
+
+		cfg := NewCancelTxConfigurator(original)
+		require.Nil(t, cfg.From(), "%T", original)
+		cancel, err := NewCancelTxBuilder().Build(t.Context(), cfg, mocks.NewClient(t))
+		require.EqualError(t, err, "tx: cancel: neither original nor nonce is set", "%T", original)
+		require.Nil(t, cancel)
+	}
+}
+
+func TestNonceCancelIgnoresChangesToFrom(t *testing.T) {
+	from := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	cfg := NewNonceCancelTxConfigurator(from, 4)
+	from.SetBytes(types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222").Bytes())
+	require.True(t, cfg.From().Equal(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")))
+}

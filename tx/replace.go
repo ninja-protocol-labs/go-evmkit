@@ -48,26 +48,32 @@ type SpeedUpTxConfigurator struct {
 	tipBlocks            uint64
 }
 
-// NewSpeedUpTxConfigurator returns a SpeedUpTxConfigurator replacing original, which may come from core.DecodeTransaction or GetTransaction.
+// NewSpeedUpTxConfigurator returns a SpeedUpTxConfigurator replacing a copy of original taken now, so later changes to original are ignored;
+// original may come from core.DecodeTransaction or GetTransaction, and a typed nil counts as nil.
 func NewSpeedUpTxConfigurator(original core.Transaction) *SpeedUpTxConfigurator {
-	c := &SpeedUpTxConfigurator{original: original}
+	c := &SpeedUpTxConfigurator{}
 	switch t := original.(type) {
 	case *core.LegacyTx:
 		if t != nil {
-			c.to, c.data, c.chainID, c.nonce, c.gasLimit = t.To, t.Data, t.ChainID, new(t.Nonce), new(t.GasLimit)
+			cp := t.Copy()
+			c.original, c.to, c.data, c.chainID, c.nonce, c.gasLimit = cp, cp.To, cp.Data, cp.ChainID, new(cp.Nonce), new(cp.GasLimit)
 		}
 	case *core.DynamicFeeTx:
 		if t != nil {
-			c.to, c.data, c.chainID, c.nonce, c.gasLimit = t.To, t.Data, t.ChainID, new(t.Nonce), new(t.GasLimit)
+			cp := t.Copy()
+			c.original, c.to, c.data, c.chainID, c.nonce, c.gasLimit = cp, cp.To, cp.Data, cp.ChainID, new(cp.Nonce), new(cp.GasLimit)
 		}
 	case *core.SetCodeTx:
 		if t != nil {
-			c.to, c.data, c.chainID, c.nonce, c.gasLimit = t.To, t.Data, t.ChainID, new(t.Nonce), new(t.GasLimit)
+			cp := t.Copy()
+			c.original, c.to, c.data, c.chainID, c.nonce, c.gasLimit = cp, cp.To, cp.Data, cp.ChainID, new(cp.Nonce), new(cp.GasLimit)
 		}
+	default:
+		c.original = original
 	}
 	if c.nonce != nil {
-		c.value = original.Amount()
-		if sender, err := original.Sender(); err == nil {
+		c.value = c.original.Amount()
+		if sender, err := c.original.Sender(); err == nil {
 			c.from = sender
 		}
 	}
@@ -358,22 +364,27 @@ type CancelTxConfigurator struct {
 	speedUp *SpeedUpTxConfigurator
 }
 
-// NewCancelTxConfigurator cancels original: same sender and nonce, fees raised over original's.
+// NewCancelTxConfigurator cancels a copy of original taken now: same sender and nonce, fees raised over original's; a typed nil counts as nil.
 func NewCancelTxConfigurator(original core.Transaction) *CancelTxConfigurator {
-	c := &CancelTxConfigurator{
-		original: original,
+	su := NewSpeedUpTxConfigurator(original)
+	return &CancelTxConfigurator{
+		original: su.original,
+		from:     su.from,
+		chainID:  su.chainID,
+		nonce:    su.nonce,
 		speedUp:  NewSpeedUpTxConfigurator(nil),
 	}
-	su := NewSpeedUpTxConfigurator(original)
-	c.from, c.chainID, c.nonce = su.from, su.chainID, su.nonce
-	return c
 }
 
 // NewNonceCancelTxConfigurator cancels whatever from sent at nonce without knowing its fees: the market fees are used, so a stuck
 // transaction that paid more than the market makes the pool reject the cancel as underpriced; raise it with WithGasFeeCap/WithGasTipCap.
 func NewNonceCancelTxConfigurator(from *types.Address, nonce uint64) *CancelTxConfigurator {
+	var sender *types.Address
+	if from != nil {
+		sender = from.Copy()
+	}
 	return &CancelTxConfigurator{
-		from:    from,
+		from:    sender,
 		nonce:   &nonce,
 		speedUp: NewSpeedUpTxConfigurator(nil),
 	}

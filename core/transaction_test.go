@@ -4364,3 +4364,83 @@ func TestMaxFeeTreatsNilPriceAsZero(t *testing.T) {
 		require.Zero(t, c.want.Cmp(got), "%s: %s", c.name, got)
 	}
 }
+
+func TestTransactionCopyIsIndependent(t *testing.T) {
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xa11ce))
+	require.NoError(t, err)
+	other, err := types.NewPrivateKeyFromBig(big.NewInt(0xb0b))
+	require.NoError(t, err)
+	to := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	storage := types.MustNewHashFromHex("0x0000000000000000000000000000000000000000000000000000000000000001")
+	auth := Authorization{ChainID: big.NewInt(1), Address: to, Nonce: 8}
+	require.NoError(t, auth.Sign(key))
+
+	legacy := &LegacyTx{ChainID: big.NewInt(1), Nonce: 7, GasPrice: big.NewInt(10), GasLimit: 21_000, To: to.Copy(), Value: big.NewInt(1), Data: []byte{0x01}}
+	require.NoError(t, legacy.Sign(key))
+	legacyHash, err := legacy.Hash()
+	require.NoError(t, err)
+	legacyCopy := legacy.Copy()
+	legacy.ChainID.SetInt64(5)
+	legacy.GasPrice.SetInt64(99)
+	legacy.To.SetBytes(storage.Bytes()[12:])
+	legacy.Value.SetInt64(99)
+	legacy.Data[0] = 0xff
+	require.NoError(t, legacy.Sign(other))
+	got, err := legacyCopy.Hash()
+	require.NoError(t, err)
+	require.True(t, got.Equal(legacyHash))
+
+	dynamic := &DynamicFeeTx{ChainID: big.NewInt(1), Nonce: 7, GasTipCap: big.NewInt(1), GasFeeCap: big.NewInt(10), GasLimit: 21_000, To: to.Copy(), Value: big.NewInt(1), Data: []byte{0x01}, AccessList: AccessList{{Address: to.Copy(), StorageKeys: []types.Hash{*storage}}}}
+	require.NoError(t, dynamic.Sign(key))
+	dynamicHash, err := dynamic.Hash()
+	require.NoError(t, err)
+	dynamicCopy := dynamic.Copy()
+	dynamic.GasTipCap.SetInt64(5)
+	dynamic.GasFeeCap.SetInt64(99)
+	dynamic.AccessList[0].StorageKeys[0] = *types.MustNewHashFromHex("0x00000000000000000000000000000000000000000000000000000000000000ff")
+	dynamic.AccessList[0].Address.SetBytes(storage.Bytes()[12:])
+	otherSig, err := other.Sign(storage)
+	require.NoError(t, err)
+	*dynamic.Signature = *otherSig
+	got, err = dynamicCopy.Hash()
+	require.NoError(t, err)
+	require.True(t, got.Equal(dynamicHash))
+
+	setCode := &SetCodeTx{ChainID: big.NewInt(1), Nonce: 7, GasTipCap: big.NewInt(1), GasFeeCap: big.NewInt(10), GasLimit: 80_000, To: to.Copy(), Value: big.NewInt(0), AuthList: AuthorizationList{auth}}
+	require.NoError(t, setCode.Sign(key))
+	setCodeHash, err := setCode.Hash()
+	require.NoError(t, err)
+	setCodeCopy := setCode.Copy()
+	setCode.AuthList[0].Nonce = 3
+	*setCode.AuthList[0].Signature = *otherSig
+	got, err = setCodeCopy.Hash()
+	require.NoError(t, err)
+	require.True(t, got.Equal(setCodeHash))
+
+	require.Nil(t, (*LegacyTx)(nil).Copy())
+	require.Nil(t, (*DynamicFeeTx)(nil).Copy())
+	require.Nil(t, (*SetCodeTx)(nil).Copy())
+	unsigned := (&DynamicFeeTx{ChainID: big.NewInt(1)}).Copy()
+	require.Nil(t, unsigned.Signature)
+	require.Nil(t, unsigned.To)
+	require.Nil(t, unsigned.Data)
+	require.Nil(t, unsigned.AccessList)
+}
+
+func TestAuthorizationListCopyOwnsSignatures(t *testing.T) {
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xa11ce))
+	require.NoError(t, err)
+	other, err := types.NewPrivateKeyFromBig(big.NewInt(0xb0b))
+	require.NoError(t, err)
+	auth := Authorization{ChainID: big.NewInt(1), Address: types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), Nonce: 8}
+	require.NoError(t, auth.Sign(key))
+	otherAuth := Authorization{ChainID: big.NewInt(1), Address: auth.Address, Nonce: 8}
+	require.NoError(t, otherAuth.Sign(other))
+
+	list := AuthorizationList{auth}
+	cp := list.Copy()
+	*list[0].Signature = *otherAuth.Signature
+	authority, err := cp[0].Authority()
+	require.NoError(t, err)
+	require.True(t, authority.Equal(PubkeyToAddress(key.PublicKey())))
+}

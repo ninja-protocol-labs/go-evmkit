@@ -407,3 +407,36 @@ func TestSignatureCompactBytesDoesNotAliasCaller(t *testing.T) {
 		t.Error("mutating a returned compact encoding affected a later call")
 	}
 }
+
+func TestSignatureCopyIsIndependent(t *testing.T) {
+	key, err := NewPrivateKeyFromBig(big.NewInt(0xa11ce))
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, err := NewPrivateKeyFromBig(big.NewInt(0xb0b))
+	if err != nil {
+		t.Fatal(err)
+	}
+	digest := MustNewHashFromHex("0x0000000000000000000000000000000000000000000000000000000000000001")
+	sig, err := key.Sign(digest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	otherSig, err := other.Sign(digest)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := sig.Bytes()
+	cp := sig.Copy()
+	*sig = *otherSig
+	if !bytes.Equal(cp.Bytes(), want) {
+		t.Fatalf("copy changed with the original: %x, want %x", cp.Bytes(), want)
+	}
+	if (*Signature)(nil).Copy() != nil {
+		t.Fatal("nil signature copy is not nil")
+	}
+	if !(&Signature{}).Copy().IsZero() {
+		t.Fatal("zero signature copy is not zero")
+	}
+}
