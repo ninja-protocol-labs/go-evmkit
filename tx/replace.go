@@ -197,7 +197,10 @@ func (b *SpeedUpTxBuilder) Build(ctx context.Context, cfg Configurator, client r
 			}
 		}
 
-		gasPrice := sc.gasPrice
+		var gasPrice *big.Int
+		if sc.gasPrice != nil {
+			gasPrice = new(big.Int).Set(sc.gasPrice)
+		}
 		if gasPrice != nil && gasPrice.Cmp(minPrice) < 0 {
 			return nil, fmt.Errorf("%w: gasPrice %s, need at least %s", ErrBumpTooSmall, gasPrice, minPrice)
 		}
@@ -213,12 +216,16 @@ func (b *SpeedUpTxBuilder) Build(ctx context.Context, cfg Configurator, client r
 			}
 		}
 
+		var to *types.Address
+		if orig.To != nil {
+			to = orig.To.Copy()
+		}
 		return &core.LegacyTx{
 			ChainID:  new(big.Int).Set(rlp.BigOrZero(orig.ChainID)),
 			Nonce:    orig.Nonce,
 			GasPrice: gasPrice,
 			GasLimit: orig.GasLimit,
-			To:       orig.To,
+			To:       to,
 			Value:    orig.Amount(),
 			Data:     append([]byte(nil), orig.Data...),
 		}, nil
@@ -242,6 +249,9 @@ func (b *SpeedUpTxBuilder) Build(ctx context.Context, cfg Configurator, client r
 		if chainID == nil {
 			return nil, fmt.Errorf("tx: speed up: original chainId is nil")
 		}
+		if to != nil {
+			to = to.Copy()
+		}
 		minTip := new(big.Int)
 		if origTip != nil {
 			minTip.Div(new(big.Int).Mul(origTip, raise), big.NewInt(100))
@@ -257,7 +267,13 @@ func (b *SpeedUpTxBuilder) Build(ctx context.Context, cfg Configurator, client r
 			}
 		}
 
-		tip, feeCap := sc.gasTipCap, sc.gasFeeCap
+		var tip, feeCap *big.Int
+		if sc.gasTipCap != nil {
+			tip = new(big.Int).Set(sc.gasTipCap)
+		}
+		if sc.gasFeeCap != nil {
+			feeCap = new(big.Int).Set(sc.gasFeeCap)
+		}
 		if tip != nil && tip.Cmp(minTip) < 0 {
 			return nil, fmt.Errorf("%w: maxPriorityFeePerGas %s, need at least %s", ErrBumpTooSmall, tip, minTip)
 		}

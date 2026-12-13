@@ -282,7 +282,7 @@ func (b *DynamicFeeTxBuilder) Build(ctx context.Context, cfg Configurator, cli r
 		}
 	}
 
-	chainID := dc.chainID
+	chainID := dc.ChainID()
 	if chainID == nil {
 		chainID, err = encoding.Hex.DecodeBig(chainIDHex)
 		if err != nil {
@@ -299,7 +299,7 @@ func (b *DynamicFeeTxBuilder) Build(ctx context.Context, cfg Configurator, cli r
 		nonce = &v
 	}
 
-	gasTipCap, gasFeeCap := dc.gasTipCap, dc.gasFeeCap
+	gasTipCap, gasFeeCap := dc.GasTipCap(), dc.GasFeeCap()
 	if needsFeeHistory {
 		historyTip, nextBaseFee, err := parseFeeHistory(feeHistory)
 		if err != nil {
@@ -359,9 +359,9 @@ func (b *DynamicFeeTxBuilder) Build(ctx context.Context, cfg Configurator, cli r
 		GasTipCap:  gasTipCap,
 		GasFeeCap:  gasFeeCap,
 		GasLimit:   *gasLimit,
-		To:         dc.to,
-		Value:      dc.value,
-		Data:       dc.data,
-		AccessList: dc.accessList,
+		To:         dc.To(),
+		Value:      dc.Value(),
+		Data:       dc.Data(),
+		AccessList: dc.AccessList(),
 	}, nil
 }
