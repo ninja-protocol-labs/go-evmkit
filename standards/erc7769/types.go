@@ -128,8 +128,15 @@ func (r *SendUserOperationRequest) Validate() error {
 		if r.Authorization.Address == nil {
 			return fmt.Errorf("authorization: %w: address is nil", bind.ErrInvalidRequest)
 		}
-		if r.Authorization.Signature == nil {
+		if r.Authorization.Signature.IsZero() {
 			return fmt.Errorf("authorization: %w: authorization is unsigned", bind.ErrInvalidRequest)
+		}
+		authority, err := r.Authorization.Authority()
+		if err != nil {
+			return fmt.Errorf("authorization: %w: %w", bind.ErrInvalidRequest, err)
+		}
+		if !authority.Equal(r.Op.Sender) {
+			return fmt.Errorf("authorization: %w: signed by %s, not the sender %s", bind.ErrInvalidRequest, authority, r.Op.Sender)
 		}
 	}
 
@@ -310,7 +317,7 @@ func newUserOperationJSON(op *erc4337.UserOperation, auth *core.Authorization) (
 	if out.EIP7702Auth.ChainID, err = encoding.Hex.EncodeBig(auth.ChainID); err != nil {
 		return nil, fmt.Errorf("eip7702Auth: chainId: %w", err)
 	}
-	if auth.Signature != nil {
+	if !auth.Signature.IsZero() {
 		out.EIP7702Auth.YParity = encoding.Hex.EncodeUint64(auth.Signature.V().Uint64())
 		if out.EIP7702Auth.R, err = encoding.Hex.EncodeBig(auth.Signature.R()); err != nil {
 			return nil, fmt.Errorf("eip7702Auth: r: %w", err)

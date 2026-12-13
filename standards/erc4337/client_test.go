@@ -601,7 +601,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 			return e.HandleOps(t.Context(), opts, NewHandleOpsRequest(DefaultEntryPointV08, []UserOperation{op, op}, account))
 		}},
 		{"handleOps AA90", errFailedOp, []any{big.NewInt(0), "AA90 invalid beneficiary"}, []error{ErrFailedOp, ErrInvalidBeneficiary}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
-			return e.HandleOps(t.Context(), opts, NewHandleOpsRequest(DefaultEntryPointV08, []UserOperation{op}, types.ZeroAddress()))
+			return e.HandleOps(t.Context(), opts, NewHandleOpsRequest(DefaultEntryPointV08, []UserOperation{op}, account))
 		}},
 		{"handleOps reentrancy", errReentrantCall, nil, []error{ErrReentrantCall}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
 			return e.HandleOps(t.Context(), opts, NewHandleOpsRequest(DefaultEntryPointV08, []UserOperation{op}, account))
@@ -958,6 +958,8 @@ func TestEstimateUserOperationGasFlows(t *testing.T) {
 		{"hint succeeds", false, false, func() (string, error) { return "0x5ce9", nil }, 2785, "ok", 2785, 2785, 3, nil, ""},
 		{"hint fails then search", false, false, func() (string, error) { return "0x5ce9", nil }, 4321, "ok", 4321, 4321 + callGasTolerance, 0, nil, ""},
 		{"hint below base gas", false, false, func() (string, error) { return "0x5208", nil }, 0, "ok", 0, 0, 3, nil, ""},
+		{"hint above ceiling", false, false, func() (string, error) { return "0xa82ac8", nil }, 10_000, "ok", EstimationGasLimit, EstimationGasLimit, 3, nil, ""},
+		{"hint above ceiling reverts", false, false, func() (string, error) { return "0xa82ac8", nil }, EstimationGasLimit + 1, "ok", 0, 0, 3, []error{ErrUserOperationReverted, ErrUnknown}, "erc4337: estimateUserOperationGas: user operation reverted: at call gas limit 10000000: "},
 		{"executeUserOp search", false, true, nil, 4321, "ok", 4321, 4321 + callGasTolerance, 0, nil, ""},
 		{"factory search", true, false, nil, 61234, "ok", 61234, 61234 + callGasTolerance, 0, nil, ""},
 		{"factory reverts at ceiling", true, false, nil, EstimationGasLimit + 1, "ok", 0, 0, 2, []error{ErrUserOperationReverted, ErrUnknown}, "erc4337: estimateUserOperationGas: user operation reverted: "},
