@@ -61,6 +61,9 @@ var (
 	ErrUnknown               = errors.New("unknown revert")
 )
 
+// ErrBalanceCallFailed is a batched balance entry's Err when its balanceOf call reverted under AllowFailure.
+var ErrBalanceCallFailed = errors.New("balanceOf call failed")
+
 // EncodeName returns the calldata for name().
 func EncodeName() []byte {
 	return nameFn.SelectorBytes()
@@ -376,11 +379,11 @@ func DecodeTokenBalances(token *types.Address, addresses []*types.Address, data 
 	balances := make([]AddressBalance, len(addresses))
 	for i, addr := range addresses {
 		balances[i].Address = addr
-		if results[i].Success {
-			if balances[i].Amount, err = DecodeBalanceOf(results[i].ReturnData); err != nil {
-				return nil, fmt.Errorf("erc20: decodeTokenBalances: addresses[%d] (%s): %w", i, addr, err)
-			}
+		if !results[i].Success {
+			balances[i].Err = ErrBalanceCallFailed
+			continue
 		}
+		balances[i].Amount, balances[i].Err = DecodeBalanceOf(results[i].ReturnData)
 	}
 
 	return NewTokenBalances(token, balances), nil
@@ -418,11 +421,11 @@ func DecodeAddressBalances(address *types.Address, tokens []*types.Address, data
 	balances := make([]TokenBalance, len(tokens))
 	for i, token := range tokens {
 		balances[i].Token = token
-		if results[i].Success {
-			if balances[i].Amount, err = DecodeBalanceOf(results[i].ReturnData); err != nil {
-				return nil, fmt.Errorf("erc20: decodeAddressBalances: tokens[%d] (%s): %w", i, token, err)
-			}
+		if !results[i].Success {
+			balances[i].Err = ErrBalanceCallFailed
+			continue
 		}
+		balances[i].Amount, balances[i].Err = DecodeBalanceOf(results[i].ReturnData)
 	}
 
 	return NewAddressBalances(address, balances), nil
@@ -495,13 +498,12 @@ func DecodeBalancePairs(tokens, addresses []*types.Address, data []byte) ([]Toke
 
 	balances := make([]TokenAddressBalance, len(tokens))
 	for i := range tokens {
-		tab := *NewTokenAddressBalance(tokens[i], addresses[i], nil)
-		if results[i].Success {
-			if tab.Amount, err = DecodeBalanceOf(results[i].ReturnData); err != nil {
-				return nil, fmt.Errorf("erc20: decodeBalancePairs: pairs[%d] (token %s, address %s): %w", i, tokens[i], addresses[i], err)
-			}
+		balances[i] = *NewTokenAddressBalance(tokens[i], addresses[i], nil)
+		if !results[i].Success {
+			balances[i].Err = ErrBalanceCallFailed
+			continue
 		}
-		balances[i] = tab
+		balances[i].Amount, balances[i].Err = DecodeBalanceOf(results[i].ReturnData)
 	}
 	return balances, nil
 }
