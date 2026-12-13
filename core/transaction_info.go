@@ -68,32 +68,29 @@ func (t *TransactionInfo) UnmarshalJSON(data []byte) error {
 		S       *string `json:"s"`
 	}
 	var j struct {
-		Type                 *string  `json:"type"`
-		Hash                 *string  `json:"hash"`
-		From                 *string  `json:"from"`
-		To                   *string  `json:"to"`
-		Nonce                *string  `json:"nonce"`
-		Gas                  *string  `json:"gas"`
-		Value                *string  `json:"value"`
-		Input                *string  `json:"input"`
-		ChainID              *string  `json:"chainId"`
-		GasPrice             *string  `json:"gasPrice"`
-		MaxFeePerGas         *string  `json:"maxFeePerGas"`
-		MaxPriorityFeePerGas *string  `json:"maxPriorityFeePerGas"`
-		MaxFeePerBlobGas     *string  `json:"maxFeePerBlobGas"`
-		BlobVersionedHashes  []string `json:"blobVersionedHashes"`
-		AccessList           []struct {
-			Address     *string  `json:"address"`
-			StorageKeys []string `json:"storageKeys"`
-		} `json:"accessList"`
-		AuthorizationList *[]authJSON `json:"authorizationList"`
-		BlockHash         *string     `json:"blockHash"`
-		BlockNumber       *string     `json:"blockNumber"`
-		TransactionIndex  *string     `json:"transactionIndex"`
-		YParity           *string     `json:"yParity"`
-		V                 *string     `json:"v"`
-		R                 *string     `json:"r"`
-		S                 *string     `json:"s"`
+		Type                 *string         `json:"type"`
+		Hash                 *string         `json:"hash"`
+		From                 *string         `json:"from"`
+		To                   *string         `json:"to"`
+		Nonce                *string         `json:"nonce"`
+		Gas                  *string         `json:"gas"`
+		Value                *string         `json:"value"`
+		Input                *string         `json:"input"`
+		ChainID              *string         `json:"chainId"`
+		GasPrice             *string         `json:"gasPrice"`
+		MaxFeePerGas         *string         `json:"maxFeePerGas"`
+		MaxPriorityFeePerGas *string         `json:"maxPriorityFeePerGas"`
+		MaxFeePerBlobGas     *string         `json:"maxFeePerBlobGas"`
+		BlobVersionedHashes  []string        `json:"blobVersionedHashes"`
+		AccessList           *jsontext.Value `json:"accessList"`
+		AuthorizationList    *[]authJSON     `json:"authorizationList"`
+		BlockHash            *string         `json:"blockHash"`
+		BlockNumber          *string         `json:"blockNumber"`
+		TransactionIndex     *string         `json:"transactionIndex"`
+		YParity              *string         `json:"yParity"`
+		V                    *string         `json:"v"`
+		R                    *string         `json:"r"`
+		S                    *string         `json:"s"`
 	}
 	if err := json.Unmarshal(data, &j); err != nil {
 		return fmt.Errorf("core: transaction: %w", err)
@@ -193,23 +190,10 @@ func (t *TransactionInfo) UnmarshalJSON(data []byte) error {
 		}
 		out.BlobVersionedHashes = append(out.BlobVersionedHashes, *hash)
 	}
-	for i, e := range j.AccessList {
-		if e.Address == nil {
-			return fmt.Errorf("core: transaction: accessList[%d]: missing address", i)
+	if j.AccessList != nil {
+		if err := out.AccessList.UnmarshalJSON(*j.AccessList); err != nil {
+			return fmt.Errorf("core: transaction: %w", err)
 		}
-		address, err := types.NewAddressFromHex(*e.Address)
-		if err != nil {
-			return fmt.Errorf("core: transaction: accessList[%d]: address: %w", i, err)
-		}
-		tuple := AccessTuple{Address: address}
-		for k, keyHex := range e.StorageKeys {
-			key, err := types.NewHashFromHex(keyHex)
-			if err != nil {
-				return fmt.Errorf("core: transaction: accessList[%d].storageKeys[%d]: %w", i, k, err)
-			}
-			tuple.StorageKeys = append(tuple.StorageKeys, *key)
-		}
-		out.AccessList = append(out.AccessList, tuple)
 	}
 	if j.AuthorizationList != nil {
 		out.AuthorizationList = make(AuthorizationList, len(*j.AuthorizationList))

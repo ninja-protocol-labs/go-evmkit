@@ -45,7 +45,7 @@ func TestSpeedUpTakesTheLargerOfBumpAndMarket(t *testing.T) {
 				for i := range elems.Len() {
 					switch elems.GetMethod(i) {
 					case rpc.MethodETHFeeHistory:
-						*elems.GetResult(i).(*map[string]any) = map[string]any{"baseFeePerGas": []any{tc.marketBase, tc.marketBase}, "reward": []any{[]any{"0x0"}}}
+						require.NoError(t, json.Unmarshal([]byte(`{"oldestBlock":"0x1","baseFeePerGas":["`+tc.marketBase+`","`+tc.marketBase+`"],"gasUsedRatio":[0.5],"reward":[["0x0"]]}`), elems.GetResult(i)))
 					case rpc.MethodETHMaxPriorityFeePerGas:
 						*elems.GetResult(i).(*string) = tc.marketTip
 					default:
@@ -101,7 +101,7 @@ func TestSpeedUpExplicitFeesSkipTheMarketAndMustClearTheBump(t *testing.T) {
 	tipOnly.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
 		require.Equal(t, 1, elems.Len())
 		require.Equal(t, rpc.MethodETHFeeHistory, elems.GetMethod(0))
-		*elems.GetResult(0).(*map[string]any) = map[string]any{"baseFeePerGas": []any{"0x1f4", "0x1f4"}, "reward": []any{[]any{"0x0"}}}
+		require.NoError(t, json.Unmarshal([]byte(`{"oldestBlock":"0x1","baseFeePerGas":["0x1f4","0x1f4"],"gasUsedRatio":[0.5],"reward":[["0x0"]]}`), elems.GetResult(0)))
 		return nil
 	}).Once()
 	packed, err = NewSpeedUpTxBuilder().Build(t.Context(), NewSpeedUpTxConfigurator(original).WithGasTipCap(big.NewInt(300)), tipOnly)
@@ -114,7 +114,7 @@ func TestSpeedUpExplicitFeesSkipTheMarketAndMustClearTheBump(t *testing.T) {
 		for i := range elems.Len() {
 			switch elems.GetMethod(i) {
 			case rpc.MethodETHFeeHistory:
-				*elems.GetResult(i).(*map[string]any) = map[string]any{"baseFeePerGas": []any{"0x1", "0x1"}, "reward": []any{[]any{"0x0"}}}
+				require.NoError(t, json.Unmarshal([]byte(`{"oldestBlock":"0x1","baseFeePerGas":["0x1","0x1"],"gasUsedRatio":[0.5],"reward":[["0x0"]]}`), elems.GetResult(i)))
 			case rpc.MethodETHMaxPriorityFeePerGas:
 				*elems.GetResult(i).(*string) = "0x7d0"
 			}
@@ -285,7 +285,7 @@ func TestCancelLegacyAndByNonce(t *testing.T) {
 		for i := range elems.Len() {
 			switch elems.GetMethod(i) {
 			case rpc.MethodETHFeeHistory:
-				*elems.GetResult(i).(*map[string]any) = map[string]any{"baseFeePerGas": []any{"0x64", "0x64"}, "reward": []any{[]any{"0x0"}}}
+				require.NoError(t, json.Unmarshal([]byte(`{"oldestBlock":"0x1","baseFeePerGas":["0x64","0x64"],"gasUsedRatio":[0.5],"reward":[["0x0"]]}`), elems.GetResult(i)))
 			case rpc.MethodETHMaxPriorityFeePerGas:
 				*elems.GetResult(i).(*string) = "0xa"
 			}

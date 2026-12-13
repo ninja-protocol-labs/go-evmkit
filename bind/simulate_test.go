@@ -429,7 +429,7 @@ func TestSimulateElementInBatchWithFeeHistoryAndNonce(t *testing.T) {
 		NewSimulateCall(from, to, nil, []byte{0x35, 0x93, 0x56, 0x4c}),
 	}, &results)
 	require.NoError(t, err)
-	var fee map[string]any
+	var fee rpc.FeeHistory
 	var nonce string
 	require.NoError(t, rpc.NewClient(srv.URL).Batch(t.Context(), rpc.Elements{
 		sim,
@@ -442,7 +442,7 @@ func TestSimulateElementInBatchWithFeeHistoryAndNonce(t *testing.T) {
 	require.Equal(t, uint64(0xb4a8), results.Calls[0].GasUsed)
 	require.Equal(t, uint64(0x1d4c0), results.Calls[1].GasUsed)
 	require.True(t, results.Calls[1].Success)
-	require.Equal(t, []any{"0x3b9aca00", "0x3b9aca07"}, fee["baseFeePerGas"])
+	require.Equal(t, []*big.Int{big.NewInt(0x3b9aca00), big.NewInt(0x3b9aca07)}, fee.BaseFeePerGas)
 	require.Equal(t, "0x7", nonce)
 }
 

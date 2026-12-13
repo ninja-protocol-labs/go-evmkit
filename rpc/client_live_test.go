@@ -228,21 +228,30 @@ func (s *ClientSuite) Test04MaxPriorityFeePerGasIsQuantity() {
 }
 
 func (s *ClientSuite) Test05FeeHistoryCoversRequestedBlocks() {
-	var result map[string]any
+	var result FeeHistory
 	blockCount := encoding.Hex.EncodeUint64(s.FeeHistoryBlocks)
 	e := ETHFeeHistory(uuid.New().String(), blockCount, BlockTagLatest, []float64{25, 50, 75}, &result)
 	s.Require().NoError(s.client.Call(s.T().Context(), e))
-	baseFees, ok := result["baseFeePerGas"].([]any)
-	s.Require().True(ok, "%v", result)
-	s.Require().Len(baseFees, int(s.FeeHistoryBlocks)+1)
-	rewards, ok := result["reward"].([]any)
-	s.Require().True(ok, "%v", result)
-	s.Require().Len(rewards, int(s.FeeHistoryBlocks))
+	s.Require().Len(result.GasUsedRatio, int(s.FeeHistoryBlocks))
+	s.Require().Len(result.BaseFeePerGas, int(s.FeeHistoryBlocks)+1)
+	s.Require().NotNil(result.NextBaseFee())
+	s.Require().Len(result.Reward, int(s.FeeHistoryBlocks))
+	for i := range result.Reward {
+		s.Require().Len(result.Reward[i], 3, i)
+		s.Require().LessOrEqual(result.Reward[i][0].Cmp(result.Reward[i][1]), 0, i)
+		s.Require().LessOrEqual(result.Reward[i][1].Cmp(result.Reward[i][2]), 0, i)
+	}
+	var head string
+	s.Require().NoError(s.client.Call(s.T().Context(), ETHBlockNumber(uuid.New().String(), &head)))
+	headNumber, err := encoding.Hex.DecodeUint64(head)
+	s.Require().NoError(err)
+	s.Require().LessOrEqual(result.OldestBlock+s.FeeHistoryBlocks-1, headNumber)
 	s.T().Logf("Client chain %d Test05FeeHistoryCoversRequestedBlocks Result", s.ChainID)
-	s.T().Logf("\toldestBlock: %v", result["oldestBlock"])
-	s.T().Logf("\tbaseFeePerGas: %v", baseFees)
-	s.T().Logf("\tgasUsedRatio: %v", result["gasUsedRatio"])
-	s.T().Logf("\treward [25 50 75]: %v", rewards)
+	s.T().Logf("\toldestBlock %d, next base fee %s", result.OldestBlock, result.NextBaseFee())
+	s.T().Logf("\tbaseFeePerGas: %v", result.BaseFeePerGas)
+	s.T().Logf("\tgasUsedRatio: %v", result.GasUsedRatio)
+	s.T().Logf("\tbaseFeePerBlobGas: %v, blobGasUsedRatio: %v", result.BaseFeePerBlobGas, result.BlobGasUsedRatio)
+	s.T().Logf("\treward [25 50 75]: %v", result.Reward)
 }
 
 func (s *ClientSuite) Test06BalanceOfFixtureSenderIsQuantity() {
@@ -818,4 +827,49 @@ func (s *ClientSuite) Test37InvalidLogFilterFailsBeforeSending() {
 	s.Require().False(isResponse)
 	s.T().Logf("Client chain %d Test37InvalidLogFilterFailsBeforeSending Result", s.ChainID)
 	s.T().Logf("\tblockHash + fromBlock: %v", err)
+}
+
+func (s *ClientSuite) Test38CreateAccessListRecordsTouchedAccount() {
+	target := types.NewAddressFromBytes(core.Keccak256([]byte("rpc access list target")).Bytes()[12:])
+	word := make([]byte, 32)
+	copy(word[12:], target.Bytes())
+	data := encoding.Hex.EncodePrefixed(append([]byte{0x4d, 0x23, 0x01, 0xcc}, word...))
+	var result AccessListResult
+	e := ETHCreateAccessList(uuid.New().String(), NewCallArgs(s.userFrom, "", data).WithTo(s.MulticallHex).WithGas("0x30d40"), BlockTagLatest, &result)
+	s.Require().NoError(s.client.Call(s.T().Context(), e))
+	s.Require().Empty(result.Error)
+	s.Require().NotZero(result.GasUsed)
+	found := false
+	for i := range result.AccessList {
+		if result.AccessList[i].Address.Equal(target) {
+			found = true
+			s.Require().Empty(result.AccessList[i].StorageKeys)
+		}
+		s.Require().False(result.AccessList[i].Address.Equal(types.MustNewAddressFromHex(s.userFrom)), "sender must not be listed")
+	}
+	s.Require().True(found, "getEthBalance(%s) did not list the balance read: %v", target, result.AccessList)
+
+	var estimate string
+	s.Require().NoError(s.client.Call(s.T().Context(), ETHEstimateGas(uuid.New().String(), NewCallArgs(s.userFrom, "", data).WithTo(s.MulticallHex).WithAccessList(result.AccessList), BlockTagLatest, nil, &estimate)))
+	gas, err := encoding.Hex.DecodeUint64(estimate)
+	s.Require().NoError(err)
+	s.Require().GreaterOrEqual(gas, result.GasUsed)
+
+	s.T().Logf("Client chain %d Test38CreateAccessListRecordsTouchedAccount Result", s.ChainID)
+	s.T().Logf("\tgetEthBalance(%s) on %s: %d entries, gasUsed %d, estimate with list %d", target, s.MulticallHex, len(result.AccessList), result.GasUsed, gas)
+}
+
+func (s *ClientSuite) Test39CreateAccessListOfRevertingCall() {
+	var result AccessListResult
+	e := ETHCreateAccessList(uuid.New().String(), NewCallArgs(s.userFrom, "", "0xdeadbeef").WithTo(s.MulticallHex).WithGas("0x30d40"), BlockTagLatest, &result)
+	err := s.client.Call(s.T().Context(), e)
+	s.T().Logf("Client chain %d Test39CreateAccessListOfRevertingCall Result", s.ChainID)
+	if err != nil {
+		re, ok := errors.AsType[*ResponseError](err)
+		s.Require().True(ok, "%v", err)
+		s.T().Logf("\tnode answered with an RPC error: code %d, message %q", re.Code, re.Message)
+		return
+	}
+	s.Require().NotEmpty(result.Error)
+	s.T().Logf("\tnode answered with error %q, gasUsed %d, %d entries", result.Error, result.GasUsed, len(result.AccessList))
 }

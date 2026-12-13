@@ -144,7 +144,7 @@ func TestBuildSkipsFeeLookupsForExplicitPrice(t *testing.T) {
 			case rpc.MethodETHGetTransactionCount:
 				result = "0x5"
 			case rpc.MethodETHFeeHistory:
-				result = map[string]any{"baseFeePerGas": []any{"0x64", "0x82"}, "reward": []any{[]any{"0x9"}}}
+				result = map[string]any{"oldestBlock": "0x1", "baseFeePerGas": []any{"0x64", "0x82"}, "gasUsedRatio": []any{0.5}, "reward": []any{[]any{"0x9"}}}
 			case rpc.MethodETHMaxPriorityFeePerGas:
 				result = "0x1"
 			case rpc.MethodETHEstimateGas:
@@ -243,51 +243,54 @@ func TestResolveTipPercentile(t *testing.T) {
 	}
 }
 
-func TestParseFeeHistory(t *testing.T) {
+func TestFeeHistoryTips(t *testing.T) {
 	medians := []struct {
 		name    string
-		rewards []any
+		rewards [][]*big.Int
 		want    int64
 	}{
-		{"single", []any{[]any{"0x7"}}, 7},
-		{"odd", []any{[]any{"0x1"}, []any{"0x9"}, []any{"0x5"}}, 5},
-		{"even", []any{[]any{"0x9"}, []any{"0x1"}, []any{"0x6"}, []any{"0x4"}}, 5},
-		{"spike ignored", []any{[]any{"0x2"}, []any{"0x3"}, []any{"0x3e8"}, []any{"0x2"}, []any{"0x3"}}, 3},
+		{"single", [][]*big.Int{{big.NewInt(7)}}, 7},
+		{"odd", [][]*big.Int{{big.NewInt(1)}, {big.NewInt(9)}, {big.NewInt(5)}}, 5},
+		{"even", [][]*big.Int{{big.NewInt(9)}, {big.NewInt(1)}, {big.NewInt(6)}, {big.NewInt(4)}}, 5},
+		{"spike ignored", [][]*big.Int{{big.NewInt(2)}, {big.NewInt(3)}, {big.NewInt(1000)}, {big.NewInt(2)}, {big.NewInt(3)}}, 3},
 	}
 	for _, tc := range medians {
 		t.Run(tc.name, func(t *testing.T) {
-			tip, nextBaseFee, err := parseFeeHistory(map[string]any{"baseFeePerGas": []any{"0x1", "0x2a"}, "reward": tc.rewards})
+			tip, nextBaseFee, err := feeHistoryTips(&rpc.FeeHistory{BaseFeePerGas: []*big.Int{big.NewInt(1), big.NewInt(42)}, Reward: tc.rewards})
 			require.NoError(t, err)
 			require.Zero(t, big.NewInt(tc.want).Cmp(tip), "tip %s", tip)
 			require.Zero(t, big.NewInt(42).Cmp(nextBaseFee))
 		})
 	}
 
-	tip, nextBaseFee, err := parseFeeHistory(map[string]any{"baseFeePerGas": []any{"0x2a"}})
+	history := &rpc.FeeHistory{BaseFeePerGas: []*big.Int{big.NewInt(42)}, Reward: [][]*big.Int{{big.NewInt(3)}, {big.NewInt(1)}}}
+	tip, nextBaseFee, err := feeHistoryTips(history)
+	require.NoError(t, err)
+	require.Zero(t, big.NewInt(2).Cmp(tip))
+	require.Zero(t, big.NewInt(3).Cmp(history.Reward[0][0]), "the median must not modify the reported tips")
+	require.Zero(t, big.NewInt(1).Cmp(history.Reward[1][0]))
+
+	tip, nextBaseFee, err = feeHistoryTips(&rpc.FeeHistory{BaseFeePerGas: []*big.Int{big.NewInt(42)}})
 	require.NoError(t, err)
 	require.Nil(t, tip)
 	require.Zero(t, big.NewInt(42).Cmp(nextBaseFee))
 
 	malformed := []struct {
 		name    string
-		history map[string]any
+		history *rpc.FeeHistory
 		wantErr string
 	}{
 		{"nil", nil, "tx: feeHistory: chain does not report baseFeePerGas"},
-		{"no base fees", map[string]any{"reward": []any{[]any{"0x1"}}}, "tx: feeHistory: chain does not report baseFeePerGas"},
-		{"empty base fees", map[string]any{"baseFeePerGas": []any{}}, "tx: feeHistory: chain does not report baseFeePerGas"},
-		{"non-string base fee", map[string]any{"baseFeePerGas": []any{1}}, "tx: feeHistory: baseFeePerGas[0]: unexpected type int"},
-		{"bad next base fee", map[string]any{"baseFeePerGas": []any{"0x1", "0xzz"}}, "tx: feeHistory: baseFeePerGas[1]:"},
-		{"two percentiles", map[string]any{"baseFeePerGas": []any{"0x1"}, "reward": []any{[]any{"0x1", "0x2"}}}, "tx: feeHistory: reward[0]: expected one percentile"},
-		{"non-string tip", map[string]any{"baseFeePerGas": []any{"0x1"}, "reward": []any{[]any{1}}}, "tx: feeHistory: reward[0][0]: unexpected type int"},
-		{"bad tip", map[string]any{"baseFeePerGas": []any{"0x1"}, "reward": []any{[]any{"0x1"}, []any{"nope"}}}, "tx: feeHistory: reward[1][0]:"},
+		{"no base fees", &rpc.FeeHistory{Reward: [][]*big.Int{{big.NewInt(1)}}}, "tx: feeHistory: chain does not report baseFeePerGas"},
+		{"two percentiles", &rpc.FeeHistory{BaseFeePerGas: []*big.Int{big.NewInt(1)}, Reward: [][]*big.Int{{big.NewInt(1), big.NewInt(2)}}}, "tx: feeHistory: reward[0]: expected one percentile, got 2"},
+		{"no percentile", &rpc.FeeHistory{BaseFeePerGas: []*big.Int{big.NewInt(1)}, Reward: [][]*big.Int{{big.NewInt(1)}, {}}}, "tx: feeHistory: reward[1]: expected one percentile, got 0"},
 	}
 	for _, tc := range malformed {
 		t.Run(tc.name, func(t *testing.T) {
-			tip, nextBaseFee, err := parseFeeHistory(tc.history)
+			tip, nextBaseFee, err := feeHistoryTips(tc.history)
 			require.Nil(t, tip)
 			require.Nil(t, nextBaseFee)
-			require.ErrorContains(t, err, tc.wantErr)
+			require.EqualError(t, err, tc.wantErr)
 		})
 	}
 }

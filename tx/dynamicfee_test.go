@@ -494,7 +494,7 @@ func (s *DynamicFeeTxSuite) Test06AccessListIsMined() {
 }
 
 func (s *DynamicFeeTxSuite) Test07TipPercentileReadsFeeHistory() {
-	var before map[string]any
+	var before rpc.FeeHistory
 	var minTipBefore string
 	s.Require().NoError(s.client.Batch(s.T().Context(), rpc.Elements{
 		rpc.ETHFeeHistory("before", "0xa", rpc.BlockTagLatest, []float64{50}, &before),
@@ -507,24 +507,20 @@ func (s *DynamicFeeTxSuite) Test07TipPercentileReadsFeeHistory() {
 	txn, err := NewDynamicFeeTxBuilder().Build(s.T().Context(), cfg, s.client)
 	s.Require().NoError(err)
 
-	var after map[string]any
+	var after rpc.FeeHistory
 	var minTipAfter string
 	s.Require().NoError(s.client.Batch(s.T().Context(), rpc.Elements{
 		rpc.ETHFeeHistory("after", "0xa", rpc.BlockTagLatest, []float64{50}, &after),
 		rpc.ETHMaxPriorityFeePerGas("minTipAfter", &minTipAfter),
 	}))
 
-	var tips []*big.Int
-	var baseFees []string
-	for _, history := range []map[string]any{before, after} {
-		for _, reward := range history["reward"].([]any) {
-			tip, err := encoding.Hex.DecodeBig(reward.([]any)[0].(string))
-			s.Require().NoError(err)
-			tips = append(tips, tip)
+	var tips, baseFees []*big.Int
+	for _, history := range []*rpc.FeeHistory{&before, &after} {
+		for i := range history.Reward {
+			s.Require().Len(history.Reward[i], 1)
+			tips = append(tips, history.Reward[i][0])
 		}
-		for _, baseFee := range history["baseFeePerGas"].([]any) {
-			baseFees = append(baseFees, baseFee.(string))
-		}
+		baseFees = append(baseFees, history.BaseFeePerGas...)
 	}
 	s.Require().NotEmpty(tips, "eth_feeHistory reported no rewards")
 	slices.SortFunc(tips, func(a, b *big.Int) int { return a.Cmp(b) })
@@ -541,9 +537,7 @@ func (s *DynamicFeeTxSuite) Test07TipPercentileReadsFeeHistory() {
 	scaled := new(big.Int).Sub(packed.GasFeeCap, packed.GasTipCap)
 	s.Require().Zero(new(big.Int).Mod(scaled, big.NewInt(2)).Sign(), "fee cap minus tip must be a 2x base fee")
 	impliedBase := new(big.Int).Div(scaled, big.NewInt(2))
-	impliedBaseHex, err := encoding.Hex.EncodeBig(impliedBase)
-	s.Require().NoError(err)
-	s.Require().Contains(baseFees, impliedBaseHex, "implied base fee %s is not a base fee feeHistory reported", impliedBase)
+	s.Require().True(slices.ContainsFunc(baseFees, func(b *big.Int) bool { return b.Cmp(impliedBase) == 0 }), "implied base fee %s is not a base fee feeHistory reported", impliedBase)
 
 	s.Require().NoError(txn.Sign(s.key))
 	raw, err := txn.EncodeRLP()

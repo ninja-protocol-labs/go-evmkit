@@ -34,7 +34,7 @@ func FuzzSpeedUpClearsBumpAndMarket(f *testing.F) {
 			for i := range elems.Len() {
 				switch elems.GetMethod(i) {
 				case rpc.MethodETHFeeHistory:
-					*elems.GetResult(i).(*map[string]any) = map[string]any{"baseFeePerGas": []any{encoding.Hex.EncodeUint64(marketBase), encoding.Hex.EncodeUint64(marketBase)}, "reward": []any{[]any{"0x0"}}}
+					require.NoError(t, json.Unmarshal([]byte(`{"oldestBlock":"0x1","baseFeePerGas":["`+encoding.Hex.EncodeUint64(marketBase)+`","`+encoding.Hex.EncodeUint64(marketBase)+`"],"gasUsedRatio":[0.5],"reward":[["0x0"]]}`), elems.GetResult(i)))
 				case rpc.MethodETHMaxPriorityFeePerGas:
 					*elems.GetResult(i).(*string) = encoding.Hex.EncodeUint64(marketTip)
 				}

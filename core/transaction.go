@@ -146,6 +146,38 @@ func (al AccessList) MarshalJSON() ([]byte, error) {
 	return json.Marshal(out)
 }
 
+// UnmarshalJSON decodes the JSON-RPC shape [{"address", "storageKeys"}, ...]; null and [] leave al nil.
+func (al *AccessList) UnmarshalJSON(data []byte) error {
+	var j []struct {
+		Address     *string  `json:"address"`
+		StorageKeys []string `json:"storageKeys"`
+	}
+	if err := json.Unmarshal(data, &j); err != nil {
+		return fmt.Errorf("core: accessList: %w", err)
+	}
+	var out AccessList
+	for i := range j {
+		if j[i].Address == nil {
+			return fmt.Errorf("core: accessList[%d]: missing address", i)
+		}
+		address, err := types.NewAddressFromHex(*j[i].Address)
+		if err != nil {
+			return fmt.Errorf("core: accessList[%d]: address: %w", i, err)
+		}
+		tuple := AccessTuple{Address: address}
+		for k, keyHex := range j[i].StorageKeys {
+			key, err := types.NewHashFromHex(keyHex)
+			if err != nil {
+				return fmt.Errorf("core: accessList[%d].storageKeys[%d]: %w", i, k, err)
+			}
+			tuple.StorageKeys = append(tuple.StorageKeys, *key)
+		}
+		out = append(out, tuple)
+	}
+	*al = out
+	return nil
+}
+
 // Copy returns a deep copy of al, or nil.
 func (al AccessList) Copy() AccessList {
 	if al == nil {

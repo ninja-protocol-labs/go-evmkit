@@ -286,7 +286,7 @@ func FuzzSetCodeBuilderGas(f *testing.F) {
 				case rpc.MethodETHMaxPriorityFeePerGas:
 					result = `"0x1"`
 				case rpc.MethodETHFeeHistory:
-					result = `{"baseFeePerGas":["0x7","0x7"],"reward":[["0x1"]]}`
+					result = `{"oldestBlock":"0x1","baseFeePerGas":["0x7","0x7"],"gasUsedRatio":[0.5],"reward":[["0x1"]]}`
 				case rpc.MethodETHEstimateGas:
 					result = `"` + encoding.Hex.EncodeUint64(estimate) + `"`
 				case rpc.MethodETHCall:
