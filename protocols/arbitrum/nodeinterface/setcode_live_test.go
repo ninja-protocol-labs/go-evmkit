@@ -776,9 +776,12 @@ func (s *SetCodeSuite) Test10ExplicitLimitSkipsNodeInterface() {
 	s.authorities = append(s.authorities, authorityKey)
 	s.mu.Unlock()
 
-	var signed map[string]any
+	var signed core.TransactionInfo
 	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetTransactionByHash("tx", hash.String(), &signed)))
-	s.Require().Equal(encoding.Hex.EncodeUint64(limit), signed["gas"])
+	s.Require().True(signed.Found())
+	s.Require().Equal(limit, signed.Gas)
+	s.Require().Equal(uint8(4), signed.Type)
+	s.Require().IsType(&core.SetCodeTx{}, signed.Tx)
 
 	s.T().Logf("SetCode Test10ExplicitLimitSkipsNodeInterface Result")
 	s.T().Logf("\tExplicit limit %d sent as-is with a wrong NodeInterface and 1M extra gas ignored; used %d (tx %s)", limit, receipt.GasUsed, hash)

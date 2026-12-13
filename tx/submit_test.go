@@ -26,7 +26,7 @@ func TestBroadcastConfirmsByHashAfterSendError(t *testing.T) {
 		wantMethods []string
 	}{
 		{"sent", `"result":"` + wantHash.String() + `"`, "", "", []string{rpc.MethodETHSendRawTransaction}},
-		{"send error but node knows the tx", `"error":{"code":-32000,"message":"nonce too low"}`, `"result":{"hash":"` + wantHash.String() + `","nonce":"0x11"}`, "", []string{rpc.MethodETHSendRawTransaction, rpc.MethodETHGetTransactionByHash}},
+		{"send error but node knows the tx", `"error":{"code":-32000,"message":"nonce too low"}`, `"result":{"type":"0x2","chainId":"0x1","nonce":"0x11","gas":"0x5208","maxFeePerGas":"0x2","maxPriorityFeePerGas":"0x1","value":"0x0","input":"0x","r":"0x1","s":"0x1","yParity":"0x0","hash":"` + wantHash.String() + `"}`, "", []string{rpc.MethodETHSendRawTransaction, rpc.MethodETHGetTransactionByHash}},
 		{"send error and tx unknown", `"error":{"code":-32000,"message":"nonce too low"}`, `"result":null`, "tx: broadcast: rpc error -32000: nonce too low", []string{rpc.MethodETHSendRawTransaction, rpc.MethodETHGetTransactionByHash}},
 		{"send error and lookup error", `"error":{"code":-32000,"message":"insufficient funds"}`, `"error":{"code":-32601,"message":"method not found"}`, "tx: broadcast: rpc error -32000: insufficient funds", []string{rpc.MethodETHSendRawTransaction, rpc.MethodETHGetTransactionByHash}},
 	}
@@ -125,10 +125,10 @@ func TestBroadcastFallbackRequiresTheSameHash(t *testing.T) {
 		lookup string
 		known  bool
 	}{
-		{"same hash", `"result":{"hash":"` + wantHash.String() + `"}`, true},
-		{"same hash uppercase", `"result":{"hash":"0x` + strings.ToUpper(wantHash.String()[2:]) + `"}`, true},
-		{"different hash", `"result":{"hash":"` + otherHash.String() + `","nonce":"0x11"}`, false},
-		{"no hash field", `"result":{"nonce":"0x11"}`, false},
+		{"same hash", `"result":{"type":"0x2","chainId":"0x1","nonce":"0x11","gas":"0x5208","maxFeePerGas":"0x2","maxPriorityFeePerGas":"0x1","value":"0x0","input":"0x","r":"0x1","s":"0x1","yParity":"0x0","hash":"` + wantHash.String() + `"}`, true},
+		{"same hash uppercase", `"result":{"type":"0x2","chainId":"0x1","nonce":"0x11","gas":"0x5208","maxFeePerGas":"0x2","maxPriorityFeePerGas":"0x1","value":"0x0","input":"0x","r":"0x1","s":"0x1","yParity":"0x0","hash":"0x` + strings.ToUpper(wantHash.String()[2:]) + `"}`, true},
+		{"different hash", `"result":{"type":"0x2","chainId":"0x1","nonce":"0x11","gas":"0x5208","maxFeePerGas":"0x2","maxPriorityFeePerGas":"0x1","value":"0x0","input":"0x","r":"0x1","s":"0x1","yParity":"0x0","hash":"` + otherHash.String() + `"}`, false},
+		{"no hash field", `"result":{"type":"0x2","chainId":"0x1","nonce":"0x11","gas":"0x5208","maxFeePerGas":"0x2","maxPriorityFeePerGas":"0x1","value":"0x0","input":"0x","r":"0x1","s":"0x1","yParity":"0x0"}`, false},
 		{"hash not a string", `"result":{"hash":17}`, false},
 		{"hash not hex", `"result":{"hash":"0xnothex"}`, false},
 		{"empty object", `"result":{}`, false},

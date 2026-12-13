@@ -337,22 +337,24 @@ func (s *DynamicFeeTxSuite) Test03ExplicitFieldsAreMinedAsSet() {
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(price, new(big.Int).SetUint64(receipt.GasUsed)))
 	s.mu.Unlock()
 
-	var mined map[string]any
+	var mined core.TransactionInfo
 	s.Require().Eventually(func() bool {
-		return s.client.Call(s.T().Context(), rpc.ETHGetTransactionByHash("tx", hash.String(), &mined)) == nil && mined != nil
+		return s.client.Call(s.T().Context(), rpc.ETHGetTransactionByHash("tx", hash.String(), &mined)) == nil && mined.Mined()
 	}, 20*time.Second, s.ReceiptPollInterval, "mined transaction not readable")
-	s.Require().Equal("0x2", mined["type"])
-	chainIDHex, err := encoding.Hex.EncodeBig(s.ChainID)
+	s.Require().Equal(uint8(2), mined.Type)
+	s.Require().Zero(s.ChainID.Cmp(mined.ChainID))
+	s.Require().Equal(nonce.Uint64(), mined.Nonce)
+	s.Require().Equal(gasLimit, mined.Gas)
+	s.Require().Zero(feeCap.Cmp(mined.MaxFeePerGas))
+	s.Require().Zero(tip.Cmp(mined.MaxPriorityFeePerGas))
+	s.Require().True(mined.Hash.Equal(hash))
+	s.Require().True(mined.BlockHash.Equal(receipt.BlockHash))
+	s.Require().Equal(receipt.BlockNumber, mined.BlockNumber)
+	s.Require().Equal(receipt.TransactionIndex, mined.TransactionIndex)
+	s.Require().IsType(&core.DynamicFeeTx{}, mined.Tx)
+	minedHash, err := mined.Tx.Hash()
 	s.Require().NoError(err)
-	s.Require().Equal(chainIDHex, mined["chainId"])
-	s.Require().Equal(encoding.Hex.EncodeUint64(nonce.Uint64()), mined["nonce"])
-	s.Require().Equal(encoding.Hex.EncodeUint64(gasLimit), mined["gas"])
-	feeCapHex, err := encoding.Hex.EncodeBig(feeCap)
-	s.Require().NoError(err)
-	s.Require().Equal(feeCapHex, mined["maxFeePerGas"])
-	minedTipHex, err := encoding.Hex.EncodeBig(tip)
-	s.Require().NoError(err)
-	s.Require().Equal(minedTipHex, mined["maxPriorityFeePerGas"])
+	s.Require().True(minedHash.Equal(hash))
 
 	s.T().Logf("DynamicFee Test03ExplicitFieldsAreMinedAsSet Result")
 	s.T().Logf("\tNonce %d, gas %d, maxFee %s, tip %s, effective %s", nonce.Uint64(), gasLimit, feeCap, tip, price)
@@ -480,20 +482,14 @@ func (s *DynamicFeeTxSuite) Test06AccessListIsMined() {
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(price, new(big.Int).SetUint64(receipt.GasUsed)))
 	s.mu.Unlock()
 
-	var mined map[string]any
+	var mined core.TransactionInfo
 	s.Require().Eventually(func() bool {
-		return s.client.Call(s.T().Context(), rpc.ETHGetTransactionByHash("tx", hash.String(), &mined)) == nil && mined != nil
+		return s.client.Call(s.T().Context(), rpc.ETHGetTransactionByHash("tx", hash.String(), &mined)) == nil && mined.Mined()
 	}, 20*time.Second, s.ReceiptPollInterval, "mined transaction not readable")
-	minedList, ok := mined["accessList"].([]any)
-	s.Require().True(ok)
-	s.Require().Len(minedList, 1)
-	tuple, ok := minedList[0].(map[string]any)
-	s.Require().True(ok)
-	s.Require().Equal(strings.ToLower(s.token.String()), strings.ToLower(tuple["address"].(string)))
-	keys, ok := tuple["storageKeys"].([]any)
-	s.Require().True(ok)
-	s.Require().Len(keys, 1)
-	s.Require().Equal(strings.ToLower(storageKey.String()), strings.ToLower(keys[0].(string)))
+	s.Require().Len(mined.AccessList, 1)
+	s.Require().True(mined.AccessList[0].Address.Equal(s.token))
+	s.Require().Len(mined.AccessList[0].StorageKeys, 1)
+	s.Require().True(mined.AccessList[0].StorageKeys[0].Equal(storageKey))
 
 	s.T().Logf("DynamicFee Test06AccessListIsMined Result")
 	s.T().Logf("\tAccess list %s [%s]", s.token, storageKey)
@@ -540,8 +536,6 @@ func (s *DynamicFeeTxSuite) Test07TipPercentileReadsFeeHistory() {
 	packed := txn.(*core.DynamicFeeTx)
 	tipHex, err := encoding.Hex.EncodeBig(packed.GasTipCap)
 	s.Require().NoError(err)
-	feeCapHex, err := encoding.Hex.EncodeBig(packed.GasFeeCap)
-	s.Require().NoError(err)
 	raisedToNodeMinimum := tipHex == minTipBefore || tipHex == minTipAfter
 	if !raisedToNodeMinimum {
 		s.Require().GreaterOrEqual(packed.GasTipCap.Cmp(low), 0, "tip %s below the window's lowest %s", packed.GasTipCap, low)
@@ -570,12 +564,12 @@ func (s *DynamicFeeTxSuite) Test07TipPercentileReadsFeeHistory() {
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(price, new(big.Int).SetUint64(receipt.GasUsed)))
 	s.mu.Unlock()
 
-	var mined map[string]any
+	var mined core.TransactionInfo
 	s.Require().Eventually(func() bool {
-		return s.client.Call(s.T().Context(), rpc.ETHGetTransactionByHash("tx", hash.String(), &mined)) == nil && mined != nil
+		return s.client.Call(s.T().Context(), rpc.ETHGetTransactionByHash("tx", hash.String(), &mined)) == nil && mined.Mined()
 	}, 20*time.Second, s.ReceiptPollInterval, "mined transaction not readable")
-	s.Require().Equal(tipHex, mined["maxPriorityFeePerGas"])
-	s.Require().Equal(feeCapHex, mined["maxFeePerGas"])
+	s.Require().Zero(packed.GasTipCap.Cmp(mined.MaxPriorityFeePerGas))
+	s.Require().Zero(packed.GasFeeCap.Cmp(mined.MaxFeePerGas))
 
 	s.T().Logf("DynamicFee Test07TipPercentileReadsFeeHistory Result")
 	s.T().Logf("\t50th percentile tips over 10 blocks: %s..%s, node minimum %s..%s", low, high, minTipBefore, minTipAfter)

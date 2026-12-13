@@ -294,7 +294,7 @@ func ETHGetBlockByHash(id string, blockHash string, fullTx bool, result *map[str
 }
 
 // ETHGetTransactionByHash builds the eth_getTransactionByHash element.
-func ETHGetTransactionByHash(id string, txHash string, result *map[string]any) Element {
+func ETHGetTransactionByHash(id string, txHash string, result *core.TransactionInfo) Element {
 	return Element{
 		ID:     id,
 		Method: MethodETHGetTransactionByHash,
@@ -304,7 +304,7 @@ func ETHGetTransactionByHash(id string, txHash string, result *map[string]any) E
 }
 
 // ETHGetTransactionByBlockHashAndIndex builds the eth_getTransactionByBlockHashAndIndex element.
-func ETHGetTransactionByBlockHashAndIndex(id string, blockHash, index string, result *map[string]any) Element {
+func ETHGetTransactionByBlockHashAndIndex(id string, blockHash, index string, result *core.TransactionInfo) Element {
 	return Element{
 		ID:     id,
 		Method: MethodETHGetTransactionByBlockHashAndIndex,
@@ -314,7 +314,7 @@ func ETHGetTransactionByBlockHashAndIndex(id string, blockHash, index string, re
 }
 
 // ETHGetTransactionByBlockNumberAndIndex builds the eth_getTransactionByBlockNumberAndIndex element.
-func ETHGetTransactionByBlockNumberAndIndex(id string, block, index string, result *map[string]any) Element {
+func ETHGetTransactionByBlockNumberAndIndex(id string, block, index string, result *core.TransactionInfo) Element {
 	return Element{
 		ID:     id,
 		Method: MethodETHGetTransactionByBlockNumberAndIndex,

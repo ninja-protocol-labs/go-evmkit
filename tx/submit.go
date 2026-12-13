@@ -76,13 +76,9 @@ func Broadcast(ctx context.Context, c rpc.Client, raw []byte) (*types.Hash, erro
 		return hash, nil
 	}
 
-	var known map[string]any
-	if err := c.Call(ctx, rpc.ETHGetTransactionByHash("known", hash.String(), &known)); err == nil && known != nil {
-		if knownHex, ok := known["hash"].(string); ok {
-			if knownHash, err := types.NewHashFromHex(knownHex); err == nil && knownHash.Equal(hash) {
-				return hash, nil
-			}
-		}
+	var known core.TransactionInfo
+	if err := c.Call(ctx, rpc.ETHGetTransactionByHash("known", hash.String(), &known)); err == nil && known.Found() && known.Hash.Equal(hash) {
+		return hash, nil
 	}
 	return nil, fmt.Errorf("tx: broadcast: %w", sendErr)
 }

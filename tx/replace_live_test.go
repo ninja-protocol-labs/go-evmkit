@@ -156,7 +156,7 @@ func (s *ReplaceSuite) Test01SpeedUpByHash() {
 	time.Sleep(s.StuckWindow)
 	fetched, err := GetTransaction(s.ctx, s.client, stuckHash)
 	s.Require().NoError(err)
-	if !fetched.Pending {
+	if fetched.Mined() {
 		s.T().Skipf("this chain mined the low-fee tx in block %d; nothing to speed up", fetched.BlockNumber)
 	}
 	original := fetched.Tx.(*core.DynamicFeeTx)
@@ -224,7 +224,7 @@ func (s *ReplaceSuite) Test02CancelFromRawTransaction() {
 	time.Sleep(s.StuckWindow)
 	fetched, err := GetTransaction(s.ctx, s.client, stuckHash)
 	s.Require().NoError(err)
-	if !fetched.Pending {
+	if fetched.Mined() {
 		s.T().Skipf("this chain mined the low-fee tx in block %d; nothing to cancel", fetched.BlockNumber)
 	}
 	s.T().Logf("Test02CancelFromRawTransaction: low-fee tx %s still pending at nonce %d", stuckHash, stuck.AddressNonce())

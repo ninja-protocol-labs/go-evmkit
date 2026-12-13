@@ -496,36 +496,39 @@ func (s *ClientSuite) Test17BlockByHashMatchesFixture() {
 }
 
 func (s *ClientSuite) Test18TransactionByHashMatchesFixture() {
-	var result map[string]any
+	var result core.TransactionInfo
 	e := ETHGetTransactionByHash(uuid.New().String(), s.txHash, &result)
 	s.Require().NoError(s.client.Call(s.T().Context(), e))
-	s.Require().Equal(s.txHash, result["hash"])
-	s.Require().Equal(s.blockHash, result["blockHash"])
-	s.Require().Equal(s.blockNumber, result["blockNumber"])
-	s.Require().Equal(s.txFrom, result["from"])
+	s.Require().True(result.Mined())
+	s.Require().Equal(s.txHash, result.Hash.String())
+	s.Require().Equal(s.blockHash, result.BlockHash.String())
+	s.Require().Equal(s.blockNumber, encoding.Hex.EncodeUint64(result.BlockNumber))
+	s.Require().True(result.From.Equal(types.MustNewAddressFromHex(s.txFrom)))
+	s.Require().Zero(result.TransactionIndex)
+	s.Require().NotEmpty(result.Raw)
 	s.T().Logf("Client chain %d Test18TransactionByHashMatchesFixture Result", s.ChainID)
-	s.T().Logf("\ttx %s: type %v, nonce %v", result["hash"], result["type"], result["nonce"])
-	s.T().Logf("\tfrom %v, to %v", result["from"], result["to"])
-	s.T().Logf("\tblock %v (%v), index %v", result["blockNumber"], result["blockHash"], result["transactionIndex"])
-	s.T().Logf("\tvalue %v, gas %v", result["value"], result["gas"])
+	s.T().Logf("\ttx %s: type 0x%x, nonce %d, rebuilt %T", result.Hash, result.Type, result.Nonce, result.Tx)
+	s.T().Logf("\tfrom %s, to %s", result.From, result.To)
+	s.T().Logf("\tblock %d (%s), index %d", result.BlockNumber, result.BlockHash, result.TransactionIndex)
+	s.T().Logf("\tvalue %s, gas %d, gasPrice %s", result.Value, result.Gas, result.GasPrice)
 }
 
 func (s *ClientSuite) Test19TransactionByBlockHashAndIndexMatchesFixture() {
-	var result map[string]any
+	var result core.TransactionInfo
 	e := ETHGetTransactionByBlockHashAndIndex(uuid.New().String(), s.blockHash, "0x0", &result)
 	s.Require().NoError(s.client.Call(s.T().Context(), e))
-	s.Require().Equal(s.txHash, result["hash"])
+	s.Require().Equal(s.txHash, result.Hash.String())
 	s.T().Logf("Client chain %d Test19TransactionByBlockHashAndIndexMatchesFixture Result", s.ChainID)
-	s.T().Logf("\t(%s, 0x0): %v", s.blockHash, result["hash"])
+	s.T().Logf("\t(%s, 0x0): %s", s.blockHash, result.Hash)
 }
 
 func (s *ClientSuite) Test20TransactionByBlockNumberAndIndexMatchesFixture() {
-	var result map[string]any
+	var result core.TransactionInfo
 	e := ETHGetTransactionByBlockNumberAndIndex(uuid.New().String(), s.blockNumber, "0x0", &result)
 	s.Require().NoError(s.client.Call(s.T().Context(), e))
-	s.Require().Equal(s.txHash, result["hash"])
+	s.Require().Equal(s.txHash, result.Hash.String())
 	s.T().Logf("Client chain %d Test20TransactionByBlockNumberAndIndexMatchesFixture Result", s.ChainID)
-	s.T().Logf("\t(%s, 0x0): %v", s.blockNumber, result["hash"])
+	s.T().Logf("\t(%s, 0x0): %s", s.blockNumber, result.Hash)
 }
 
 func (s *ClientSuite) Test21ReceiptMatchesFixture() {
