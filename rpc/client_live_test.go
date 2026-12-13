@@ -578,10 +578,7 @@ func (s *ClientSuite) Test23LogsByBlockHashMatchReceipts() {
 	}
 
 	var result []core.Log
-	filter := map[string]any{
-		"blockHash": s.blockHash,
-	}
-	e = ETHGetLogs(uuid.New().String(), filter, &result)
+	e = ETHGetLogs(uuid.New().String(), NewLogFilter().WithBlockHash(types.MustNewHashFromHex(s.blockHash)), &result)
 	s.Require().NoError(s.client.Call(s.T().Context(), e))
 	s.Require().Len(result, want)
 	for i := range result {
@@ -755,4 +752,70 @@ func (s *ClientSuite) Test35UnknownBlockIsNotFound() {
 	s.Require().False(byHash.Found())
 	s.T().Logf("Client chain %d Test35UnknownBlockIsNotFound Result", s.ChainID)
 	s.T().Logf("\tblock 0xffffffffff and hash 0xabab… decode to the zero Block")
+}
+
+func (s *ClientSuite) Test36LogsByRangeAddressAndTopicMatchReceipts() {
+	var receipts []core.Receipt
+	s.Require().NoError(s.client.Call(s.T().Context(), ETHGetBlockReceipts(uuid.New().String(), s.blockNumber, &receipts)))
+	var logs []core.Log
+	for i := range receipts {
+		logs = append(logs, receipts[i].Logs...)
+	}
+	pick := -1
+	for i := range logs {
+		if len(logs[i].Topics) >= 2 {
+			pick = i
+			break
+		}
+	}
+	if pick < 0 {
+		s.T().Skipf("fixture block %s has no log with two topics", s.blockNumber)
+	}
+	want := 0
+	for i := range logs {
+		if logs[i].Address.Equal(logs[pick].Address) && len(logs[i].Topics) >= 2 && logs[i].Topics[0].Equal(logs[pick].Topics[0]) && logs[i].Topics[1].Equal(logs[pick].Topics[1]) {
+			want++
+		}
+	}
+
+	var byRange []core.Log
+	filter := NewLogFilter().
+		WithFromBlock(s.blockNumber).
+		WithToBlock(s.blockNumber).
+		WithAddresses(logs[pick].Address).
+		WithTopic(0, logs[pick].Topics[0], types.NewHashFromBytes([]byte("no such event"))).
+		WithTopic(1, logs[pick].Topics[1])
+	s.Require().NoError(s.client.Call(s.T().Context(), ETHGetLogs(uuid.New().String(), filter, &byRange)))
+	s.Require().Len(byRange, want)
+	for i := range byRange {
+		s.Require().True(byRange[i].Address.Equal(logs[pick].Address), i)
+		s.Require().True(byRange[i].Topics[0].Equal(logs[pick].Topics[0]), i)
+		s.Require().True(byRange[i].Topics[1].Equal(logs[pick].Topics[1]), i)
+		s.Require().Equal(s.blockHash, byRange[i].BlockHash.String(), i)
+	}
+
+	var anyFirst []core.Log
+	skipFirst := NewLogFilter().WithBlockHash(types.MustNewHashFromHex(s.blockHash)).WithAddresses(logs[pick].Address).WithTopic(1, logs[pick].Topics[1])
+	s.Require().NoError(s.client.Call(s.T().Context(), ETHGetLogs(uuid.New().String(), skipFirst, &anyFirst)))
+	s.Require().GreaterOrEqual(len(anyFirst), want)
+
+	var none []core.Log
+	nothing := NewLogFilter().WithBlockHash(types.MustNewHashFromHex(s.blockHash)).WithTopic(0, types.NewHashFromBytes([]byte("no such event")))
+	s.Require().NoError(s.client.Call(s.T().Context(), ETHGetLogs(uuid.New().String(), nothing, &none)))
+	s.Require().Empty(none)
+
+	s.T().Logf("Client chain %d Test36LogsByRangeAddressAndTopicMatchReceipts Result", s.ChainID)
+	s.T().Logf("\tblock %s: %d logs; %s topic0 %s topic1 %s", s.blockNumber, len(logs), logs[pick].Address, logs[pick].Topics[0], logs[pick].Topics[1])
+	s.T().Logf("\trange + address + topic0 (or unknown) + topic1: %d (receipts %d); any topic0: %d; unknown topic0: %d", len(byRange), want, len(anyFirst), len(none))
+}
+
+func (s *ClientSuite) Test37InvalidLogFilterFailsBeforeSending() {
+	var result []core.Log
+	filter := NewLogFilter().WithBlockHash(types.MustNewHashFromHex(s.blockHash)).WithFromBlock(s.blockNumber)
+	err := s.client.Call(s.T().Context(), ETHGetLogs(uuid.New().String(), filter, &result))
+	s.Require().ErrorIs(err, ErrInvalidLogFilter)
+	_, isResponse := errors.AsType[*ResponseError](err)
+	s.Require().False(isResponse)
+	s.T().Logf("Client chain %d Test37InvalidLogFilterFailsBeforeSending Result", s.ChainID)
+	s.T().Logf("\tblockHash + fromBlock: %v", err)
 }

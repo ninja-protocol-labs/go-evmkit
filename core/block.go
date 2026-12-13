@@ -293,7 +293,7 @@ func (b *Block) UnmarshalJSON(data []byte) error {
 		if raw.Kind() != '{' {
 			return fmt.Errorf("core: block: transactions[%d]: want a transaction object like transactions[0], got %s", i, raw.Kind())
 		}
-		if err := json.Unmarshal(raw, &out.Transactions[i]); err != nil {
+		if err := out.Transactions[i].UnmarshalJSON(raw); err != nil {
 			return fmt.Errorf("core: block: transactions[%d]: %w", i, err)
 		}
 		if out.Transactions[i].Hash == nil {
