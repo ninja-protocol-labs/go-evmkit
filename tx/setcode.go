@@ -130,7 +130,7 @@ func (c *SetCodeTxConfigurator) WithExtraGas(gas uint64) *SetCodeTxConfigurator 
 }
 
 func (c *SetCodeTxConfigurator) From() *types.Address {
-	if c.from == nil {
+	if c == nil || c.from == nil {
 		return nil
 	}
 	return c.from.Copy()
@@ -350,7 +350,6 @@ func (b *SetCodeTxBuilder) Build(ctx context.Context, cfg Configurator, cli rpc.
 		nonce = &v
 	}
 
-	selfNonce := *nonce + 1
 	for i, auth := range sc.authorizationList {
 		if auth.ChainID == nil {
 			return nil, fmt.Errorf("tx: build set code tx: authorization %d: %w: chainId is required", i, ErrAuthorizationChainID)
@@ -358,20 +357,11 @@ func (b *SetCodeTxBuilder) Build(ctx context.Context, cfg Configurator, cli rpc.
 		if auth.ChainID.Sign() != 0 && auth.ChainID.Cmp(chainID) != 0 {
 			return nil, fmt.Errorf("tx: build set code tx: authorization %d: %w: %s, tx %s", i, ErrAuthorizationChainID, auth.ChainID, chainID)
 		}
-		if auth.Signature.IsZero() {
-			continue
+	}
+	if sc.from != nil {
+		if err := checkSelfAuthorizations(sc.authorizationList, sc.from, *nonce); err != nil {
+			return nil, fmt.Errorf("tx: build set code tx: %w", err)
 		}
-		authority, err := auth.Authority()
-		if err != nil {
-			return nil, fmt.Errorf("tx: build set code tx: authorization %d: %w", i, err)
-		}
-		if !authority.Equal(sc.from) {
-			continue
-		}
-		if auth.Nonce != selfNonce {
-			return nil, fmt.Errorf("tx: build set code tx: authorization %d: %w: nonce %d, want %d (tx nonce %d)", i, ErrAuthorizationNonce, auth.Nonce, selfNonce, *nonce)
-		}
-		selfNonce++
 	}
 
 	gasTipCap, gasFeeCap := sc.GasTipCap(), sc.GasFeeCap()
@@ -444,4 +434,26 @@ func (b *SetCodeTxBuilder) Build(ctx context.Context, cfg Configurator, cli rpc.
 		AccessList: sc.AccessList(),
 		AuthList:   sc.AuthorizationList(),
 	}, nil
+}
+
+// checkSelfAuthorizations fails with ErrAuthorizationNonce unless sender's own signed authorizations carry nonce+1, nonce+2, … in list order (EIP-7702 bumps the sender nonce first).
+func checkSelfAuthorizations(list core.AuthorizationList, sender *types.Address, nonce uint64) error {
+	selfNonce := nonce + 1
+	for i := range list {
+		if list[i].Signature.IsZero() {
+			continue
+		}
+		authority, err := list[i].Authority()
+		if err != nil {
+			return fmt.Errorf("authorization %d: %w", i, err)
+		}
+		if !authority.Equal(sender) {
+			continue
+		}
+		if list[i].Nonce != selfNonce {
+			return fmt.Errorf("authorization %d: %w: nonce %d, want %d (tx nonce %d)", i, ErrAuthorizationNonce, list[i].Nonce, selfNonce, nonce)
+		}
+		selfNonce++
+	}
+	return nil
 }

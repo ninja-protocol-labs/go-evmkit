@@ -9,10 +9,12 @@ import (
 	"testing"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core"
+	coremocks "github.com/ninja-protocol-labs/go-evmkit/core/mocks"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 )
 
@@ -383,4 +385,41 @@ func TestNewTransactOptions(t *testing.T) {
 	require.ErrorContains(t, err, "template is nil")
 	require.Nil(t, signed)
 	require.Nil(t, hash)
+}
+
+func TestTransactRejectsSignatureFromAnotherKey(t *testing.T) {
+	claimed, err := types.NewPrivateKeyFromBig(big.NewInt(0xa11ce))
+	require.NoError(t, err)
+	actual, err := types.NewPrivateKeyFromBig(big.NewInt(0xb0b))
+	require.NoError(t, err)
+	s := coremocks.NewSigner(t)
+	s.EXPECT().PublicKey().Return(claimed.PublicKey())
+	s.EXPECT().Sign(mock.Anything).RunAndReturn(actual.Sign)
+	to, err := types.NewAddressFromHex("0x1111111111111111111111111111111111111111")
+	require.NoError(t, err)
+
+	var methods []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			ID     string `json:"id"`
+			Method string `json:"method"`
+		}
+		require.NoError(t, json.NewDecoder(r.Body).Decode(&req))
+		methods = append(methods, req.Method)
+		_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":"` + req.ID + `","result":"0x0"}`))
+	}))
+	defer srv.Close()
+
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(1)).
+		WithNonce(7).
+		WithGasLimit(21_000).
+		WithGasFeeCap(big.NewInt(2)).
+		WithGasTipCap(big.NewInt(1))
+	signed, hash, err := Transact(t.Context(), rpc.NewClient(srv.URL), NewTransactOptions(s, tmpl), to, nil)
+	require.ErrorIs(t, err, tx.ErrSignerMismatch)
+	require.EqualError(t, err, "bind: transact: tx: signer does not match sender: signer "+core.PubkeyToAddress(claimed.PublicKey()).String()+", signature recovers to "+core.PubkeyToAddress(actual.PublicKey()).String())
+	require.Nil(t, signed)
+	require.Nil(t, hash)
+	require.Empty(t, methods)
 }

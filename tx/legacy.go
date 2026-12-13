@@ -96,7 +96,7 @@ func (c *LegacyTxConfigurator) WithStateOverride(override *rpc.StateOverride) *L
 }
 
 func (c *LegacyTxConfigurator) From() *types.Address {
-	if c.from == nil {
+	if c == nil || c.from == nil {
 		return nil
 	}
 	return c.from.Copy()

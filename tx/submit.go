@@ -22,22 +22,27 @@ var (
 	ErrSignerMismatch = errors.New("tx: signer does not match sender")
 )
 
-// Submit builds cfg with b, signs it with s and broadcasts it, failing with ErrSignerMismatch before broadcast when s is not cfg's From;
-// call Build, Sign, EncodeRLP and Broadcast individually to stop partway.
-func Submit(ctx context.Context, c rpc.Client, b Builder, cfg Configurator, s core.Signer) (*types.Hash, error) {
+// Sign builds cfg with b and signs it with s, failing with ErrSignerMismatch before building when s is not cfg's From
+// or after signing when the signature recovers to another address, and with ErrAuthorizationNonce when a type-4 tx carries a misnumbered self authorization.
+func Sign(ctx context.Context, c rpc.Client, b Builder, cfg Configurator, s core.Signer) (core.Transaction, error) {
 	if s == nil {
 		return nil, fmt.Errorf("tx: sign: signer is nil")
 	}
+	if b == nil {
+		return nil, fmt.Errorf("tx: sign: builder is nil")
+	}
+	if cfg == nil {
+		return nil, fmt.Errorf("tx: sign: configurator is nil")
+	}
 	signer := core.PubkeyToAddress(s.PublicKey())
+	if from := cfg.From(); from != nil && !from.Equal(signer) {
+		return nil, fmt.Errorf("%w: signer %s, sender %s", ErrSignerMismatch, signer, from)
+	}
 
 	txn, err := b.Build(ctx, cfg, c)
 	if err != nil {
 		return nil, err
 	}
-	if from := cfg.From(); from != nil && !from.Equal(signer) {
-		return nil, fmt.Errorf("%w: signer %s, sender %s", ErrSignerMismatch, signer, from)
-	}
-
 	if err = txn.Sign(s); err != nil {
 		return nil, fmt.Errorf("tx: sign: %w", err)
 	}
@@ -48,6 +53,20 @@ func Submit(ctx context.Context, c rpc.Client, b Builder, cfg Configurator, s co
 	}
 	if !sender.Equal(signer) {
 		return nil, fmt.Errorf("%w: signer %s, signature recovers to %s", ErrSignerMismatch, signer, sender)
+	}
+	if sc, ok := txn.(*core.SetCodeTx); ok {
+		if err = checkSelfAuthorizations(sc.AuthList, sender, sc.Nonce); err != nil {
+			return nil, fmt.Errorf("tx: sign: %w", err)
+		}
+	}
+	return txn, nil
+}
+
+// Submit signs cfg through Sign and broadcasts it; call Build, Sign, EncodeRLP and Broadcast individually to stop partway.
+func Submit(ctx context.Context, c rpc.Client, b Builder, cfg Configurator, s core.Signer) (*types.Hash, error) {
+	txn, err := Sign(ctx, c, b, cfg, s)
+	if err != nil {
+		return nil, err
 	}
 
 	raw, err := txn.EncodeRLP()
