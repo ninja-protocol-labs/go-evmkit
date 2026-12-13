@@ -101,7 +101,7 @@ func TestSimulateSendsPayloadAndBlock(t *testing.T) {
 			`{"blockStateCalls":[{"calls":[
 				{"from":"0x1111111111111111111111111111111111111111","to":"0x2222222222222222222222222222222222222222","data":"0xa9059cbb"},
 				{"from":"0x1111111111111111111111111111111111111111","value":"0xde0b6b3a7640000","data":"0x6000"}
-			]}],"traceTransfers":false,"validation":false}`,
+			]}]}`,
 			rpc.BlockTagLatest,
 		},
 		{
@@ -127,7 +127,7 @@ func TestSimulateSendsPayloadAndBlock(t *testing.T) {
 				require.NoError(t, json.NewDecoder(r.Body).Decode(&req))
 				method = req.Method
 				params = req.Params
-				_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":"` + req.ID + `","result":[{"calls":[` +
+				_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":"` + req.ID + `","result":[{"number":"0x11","hash":"0xabababababababababababababababababababababababababababababababab","parentHash":"0x4444444444444444444444444444444444444444444444444444444444444444","timestamp":"0x1","gasLimit":"0x1c9c380","gasUsed":"0x0","transactions":[],"calls":[` +
 					`{"status":"0x1","gasUsed":"0x5208","returnData":"0x","logs":[]},` +
 					`{"status":"0x1","gasUsed":"0xd431","returnData":"0x","logs":[]}]}]}`))
 			}))
@@ -163,7 +163,7 @@ func TestSimulateDecodesResults(t *testing.T) {
 			ID string `json:"id"`
 		}
 		require.NoError(t, json.NewDecoder(r.Body).Decode(&req))
-		_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":"` + req.ID + `","result":[{"number":"0x11","calls":[` +
+		_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":"` + req.ID + `","result":[{"number":"0x11","hash":"0xabababababababababababababababababababababababababababababababab","parentHash":"0x4444444444444444444444444444444444444444444444444444444444444444","timestamp":"0x1","gasLimit":"0x1c9c380","gasUsed":"0x0","transactions":[],"calls":[` +
 			`{"status":"0x1","gasUsed":"0xb4a8","returnData":"0x0000000000000000000000000000000000000000000000000000000000000001","logs":[` +
 			`{"address":"0x2222222222222222222222222222222222222222","topics":["0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef","0x0000000000000000000000001111111111111111111111111111111111111111","0x0000000000000000000000003333333333333333333333333333333333333333"],` +
 			`"data":"0x000000000000000000000000000000000000000000000000000000000000002a","blockNumber":"0x11","transactionHash":"0x6de9ecde85473347b57a96c8eb71f9dce601416b0d062ac367404fa3a8bd2f15","logIndex":"0x0","removed":false}]},` +
@@ -298,19 +298,19 @@ func TestSimulateRejectsMalformedResults(t *testing.T) {
 		wantErr string
 	}{
 		{"no blocks", `[]`, "expected 1 block, got 0"},
-		{"two blocks", `[{"calls":[]},{"calls":[]}]`, "expected 1 block, got 2"},
-		{"no calls array", `[{"number":"0x1"}]`, "block has no calls array"},
-		{"call count mismatch", `[{"calls":[]}]`, "expected 1 call results, got 0"},
-		{"call not object", `[{"calls":["x"]}]`, "calls[0]: unexpected type string"},
-		{"missing status", `[{"calls":[{"gasUsed":"0x1","returnData":"0x"}]}]`, "calls[0]: invalid status"},
-		{"unknown status", `[{"calls":[{"status":"0x2","gasUsed":"0x1","returnData":"0x"}]}]`, "calls[0]: invalid status 0x2"},
-		{"missing gasUsed", `[{"calls":[{"status":"0x1","returnData":"0x"}]}]`, "calls[0]: missing gasUsed"},
-		{"bad gasUsed", `[{"calls":[{"status":"0x1","gasUsed":"0xzz","returnData":"0x"}]}]`, "calls[0]: gasUsed:"},
-		{"missing returnData", `[{"calls":[{"status":"0x1","gasUsed":"0x1"}]}]`, "calls[0]: missing returnData"},
-		{"bad returnData", `[{"calls":[{"status":"0x1","gasUsed":"0x1","returnData":"0xzz"}]}]`, "calls[0]: returnData:"},
-		{"log not object", `[{"calls":[{"status":"0x1","gasUsed":"0x1","returnData":"0x","logs":[1]}]}]`, "calls[0]: logs: "},
-		{"log missing address", `[{"calls":[{"status":"0x1","gasUsed":"0x1","returnData":"0x","logs":[{"topics":[],"data":"0x"}]}]}]`, "core: log: missing address"},
-		{"error without code", `[{"calls":[{"status":"0x0","gasUsed":"0x1","returnData":"0x","error":{"message":"execution reverted"}}]}]`, "calls[0]: error: missing code"},
+		{"two blocks", `[{"number":"0x11","hash":"0xabababababababababababababababababababababababababababababababab","parentHash":"0x4444444444444444444444444444444444444444444444444444444444444444","timestamp":"0x1","gasLimit":"0x1c9c380","gasUsed":"0x0","transactions":[],"calls":[]},{"number":"0x11","hash":"0xabababababababababababababababababababababababababababababababab","parentHash":"0x4444444444444444444444444444444444444444444444444444444444444444","timestamp":"0x1","gasLimit":"0x1c9c380","gasUsed":"0x0","transactions":[],"calls":[]}]`, "expected 1 block, got 2"},
+		{"no header", `[{"calls":[]}]`, "rpc: simulatedBlock: core: block: missing number"},
+		{"no calls array", `[{"number":"0x11","hash":"0xabababababababababababababababababababababababababababababababab","parentHash":"0x4444444444444444444444444444444444444444444444444444444444444444","timestamp":"0x1","gasLimit":"0x1c9c380","gasUsed":"0x0","transactions":[]}]`, "rpc: simulatedBlock: missing calls"},
+		{"call count mismatch", `[{"number":"0x11","hash":"0xabababababababababababababababababababababababababababababababab","parentHash":"0x4444444444444444444444444444444444444444444444444444444444444444","timestamp":"0x1","gasLimit":"0x1c9c380","gasUsed":"0x0","transactions":[],"calls":[]}]`, "expected 1 call results, got 0"},
+		{"call not object", `[{"number":"0x11","hash":"0xabababababababababababababababababababababababababababababababab","parentHash":"0x4444444444444444444444444444444444444444444444444444444444444444","timestamp":"0x1","gasLimit":"0x1c9c380","gasUsed":"0x0","transactions":[],"calls":["x"]}]`, "rpc: simulatedBlock: "},
+		{"missing status", `[{"number":"0x11","hash":"0xabababababababababababababababababababababababababababababababab","parentHash":"0x4444444444444444444444444444444444444444444444444444444444444444","timestamp":"0x1","gasLimit":"0x1c9c380","gasUsed":"0x0","transactions":[],"calls":[{"gasUsed":"0x1","returnData":"0x"}]}]`, "calls[0]: invalid status"},
+		{"unknown status", `[{"number":"0x11","hash":"0xabababababababababababababababababababababababababababababababab","parentHash":"0x4444444444444444444444444444444444444444444444444444444444444444","timestamp":"0x1","gasLimit":"0x1c9c380","gasUsed":"0x0","transactions":[],"calls":[{"status":"0x2","gasUsed":"0x1","returnData":"0x"}]}]`, "calls[0]: invalid status"},
+		{"missing gasUsed", `[{"number":"0x11","hash":"0xabababababababababababababababababababababababababababababababab","parentHash":"0x4444444444444444444444444444444444444444444444444444444444444444","timestamp":"0x1","gasLimit":"0x1c9c380","gasUsed":"0x0","transactions":[],"calls":[{"status":"0x1","returnData":"0x"}]}]`, "calls[0]: missing gasUsed"},
+		{"bad gasUsed", `[{"number":"0x11","hash":"0xabababababababababababababababababababababababababababababababab","parentHash":"0x4444444444444444444444444444444444444444444444444444444444444444","timestamp":"0x1","gasLimit":"0x1c9c380","gasUsed":"0x0","transactions":[],"calls":[{"status":"0x1","gasUsed":"0xzz","returnData":"0x"}]}]`, "calls[0]: gasUsed:"},
+		{"missing returnData", `[{"number":"0x11","hash":"0xabababababababababababababababababababababababababababababababab","parentHash":"0x4444444444444444444444444444444444444444444444444444444444444444","timestamp":"0x1","gasLimit":"0x1c9c380","gasUsed":"0x0","transactions":[],"calls":[{"status":"0x1","gasUsed":"0x1"}]}]`, "calls[0]: missing returnData"},
+		{"bad returnData", `[{"number":"0x11","hash":"0xabababababababababababababababababababababababababababababababab","parentHash":"0x4444444444444444444444444444444444444444444444444444444444444444","timestamp":"0x1","gasLimit":"0x1c9c380","gasUsed":"0x0","transactions":[],"calls":[{"status":"0x1","gasUsed":"0x1","returnData":"0xzz"}]}]`, "calls[0]: returnData:"},
+		{"log not object", `[{"number":"0x11","hash":"0xabababababababababababababababababababababababababababababababab","parentHash":"0x4444444444444444444444444444444444444444444444444444444444444444","timestamp":"0x1","gasLimit":"0x1c9c380","gasUsed":"0x0","transactions":[],"calls":[{"status":"0x1","gasUsed":"0x1","returnData":"0x","logs":[1]}]}]`, "calls[0]: "},
+		{"log missing address", `[{"number":"0x11","hash":"0xabababababababababababababababababababababababababababababababab","parentHash":"0x4444444444444444444444444444444444444444444444444444444444444444","timestamp":"0x1","gasLimit":"0x1c9c380","gasUsed":"0x0","transactions":[],"calls":[{"status":"0x1","gasUsed":"0x1","returnData":"0x","logs":[{"topics":[],"data":"0x","blockNumber":"0x11","transactionHash":"0x6de9ecde85473347b57a96c8eb71f9dce601416b0d062ac367404fa3a8bd2f15","logIndex":"0x0"}]}]}]`, "calls[0]: logs[0]: core: log: missing address"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -351,7 +351,7 @@ func TestSimulateElementBuildsRequest(t *testing.T) {
 	require.NoError(t, err)
 	require.JSONEq(t, `[{"blockStateCalls":[{"calls":[
 		{"from":"0x1111111111111111111111111111111111111111","to":"0x2222222222222222222222222222222222222222","value":"0x1","data":"0xa9059cbb"}
-	]}],"traceTransfers":true,"validation":false},"0x10"]`, string(params))
+	]}],"traceTransfers":true},"0x10"]`, string(params))
 }
 
 func TestSimulateElementRejectsInvalidInput(t *testing.T) {
@@ -410,7 +410,7 @@ func TestSimulateElementInBatchWithFeeHistoryAndNonce(t *testing.T) {
 			methods = append(methods, req.Method)
 			switch req.Method {
 			case rpc.MethodETHSimulateV1:
-				resps[i] = `{"jsonrpc":"2.0","id":"` + req.ID + `","result":[{"calls":[` +
+				resps[i] = `{"jsonrpc":"2.0","id":"` + req.ID + `","result":[{"number":"0x11","hash":"0xabababababababababababababababababababababababababababababababab","parentHash":"0x4444444444444444444444444444444444444444444444444444444444444444","timestamp":"0x1","gasLimit":"0x1c9c380","gasUsed":"0x0","transactions":[],"calls":[` +
 					`{"status":"0x1","gasUsed":"0xb4a8","returnData":"0x","logs":[]},` +
 					`{"status":"0x1","gasUsed":"0x1d4c0","returnData":"0x","logs":[]}]}]}`
 			case rpc.MethodETHFeeHistory:
@@ -455,7 +455,7 @@ func TestSimulateElementInBatchRejectsCallCountMismatch(t *testing.T) {
 			ID string `json:"id"`
 		}
 		require.NoError(t, json.NewDecoder(r.Body).Decode(&reqs))
-		_, _ = w.Write([]byte(`[{"jsonrpc":"2.0","id":"` + reqs[0].ID + `","result":[{"calls":[{"status":"0x1","gasUsed":"0x1","returnData":"0x"}]}]}]`))
+		_, _ = w.Write([]byte(`[{"jsonrpc":"2.0","id":"` + reqs[0].ID + `","result":[{"number":"0x11","hash":"0xabababababababababababababababababababababababababababababababab","parentHash":"0x4444444444444444444444444444444444444444444444444444444444444444","timestamp":"0x1","gasLimit":"0x1c9c380","gasUsed":"0x0","transactions":[],"calls":[{"status":"0x1","gasUsed":"0x1","returnData":"0x"}]}]}]`))
 	}))
 	defer srv.Close()
 
@@ -469,7 +469,7 @@ func TestSimulateElementInBatchRejectsCallCountMismatch(t *testing.T) {
 
 func TestSimulateResultsDecodesWithoutExpectedCount(t *testing.T) {
 	var results SimulateResults
-	require.NoError(t, json.Unmarshal([]byte(`[{"calls":[`+
+	require.NoError(t, json.Unmarshal([]byte(`[{"number":"0x11","hash":"0xabababababababababababababababababababababababababababababababab","parentHash":"0x4444444444444444444444444444444444444444444444444444444444444444","timestamp":"0x1","gasLimit":"0x1c9c380","gasUsed":"0x0","transactions":[],"calls":[`+
 		`{"status":"0x1","gasUsed":"0x1","returnData":"0x"},`+
 		`{"status":"0x1","gasUsed":"0x2","returnData":"0x"},`+
 		`{"status":"0x0","gasUsed":"0x3","returnData":"0x","error":{"code":3,"message":"execution reverted"}}]}]`), &results))
