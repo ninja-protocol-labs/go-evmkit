@@ -38,7 +38,7 @@ func (r *AccessListResult) UnmarshalJSON(data []byte) error {
 	if j.AccessList == nil {
 		return fmt.Errorf("rpc: accessList: missing accessList")
 	}
-	if err := out.AccessList.UnmarshalJSON(*j.AccessList); err != nil {
+	if out.AccessList, err = core.DecodeAccessList(*j.AccessList); err != nil {
 		return fmt.Errorf("rpc: accessList: %w", err)
 	}
 	if j.GasUsed == nil {

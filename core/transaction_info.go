@@ -191,7 +191,7 @@ func (t *TransactionInfo) UnmarshalJSON(data []byte) error {
 		out.BlobVersionedHashes = append(out.BlobVersionedHashes, *hash)
 	}
 	if j.AccessList != nil {
-		if err := out.AccessList.UnmarshalJSON(*j.AccessList); err != nil {
+		if out.AccessList, err = DecodeAccessList(*j.AccessList); err != nil {
 			return fmt.Errorf("core: transaction: %w", err)
 		}
 	}

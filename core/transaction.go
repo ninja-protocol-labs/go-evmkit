@@ -146,36 +146,35 @@ func (al AccessList) MarshalJSON() ([]byte, error) {
 	return json.Marshal(out)
 }
 
-// UnmarshalJSON decodes the JSON-RPC shape [{"address", "storageKeys"}, ...]; null and [] leave al nil.
-func (al *AccessList) UnmarshalJSON(data []byte) error {
+// DecodeAccessList decodes the JSON-RPC shape [{"address", "storageKeys"}, ...]; null and [] give nil.
+func DecodeAccessList(data []byte) (AccessList, error) {
 	var j []struct {
 		Address     *string  `json:"address"`
 		StorageKeys []string `json:"storageKeys"`
 	}
 	if err := json.Unmarshal(data, &j); err != nil {
-		return fmt.Errorf("core: accessList: %w", err)
+		return nil, fmt.Errorf("core: accessList: %w", err)
 	}
 	var out AccessList
 	for i := range j {
 		if j[i].Address == nil {
-			return fmt.Errorf("core: accessList[%d]: missing address", i)
+			return nil, fmt.Errorf("core: accessList[%d]: missing address", i)
 		}
 		address, err := types.NewAddressFromHex(*j[i].Address)
 		if err != nil {
-			return fmt.Errorf("core: accessList[%d]: address: %w", i, err)
+			return nil, fmt.Errorf("core: accessList[%d]: address: %w", i, err)
 		}
 		tuple := AccessTuple{Address: address}
 		for k, keyHex := range j[i].StorageKeys {
 			key, err := types.NewHashFromHex(keyHex)
 			if err != nil {
-				return fmt.Errorf("core: accessList[%d].storageKeys[%d]: %w", i, k, err)
+				return nil, fmt.Errorf("core: accessList[%d].storageKeys[%d]: %w", i, k, err)
 			}
 			tuple.StorageKeys = append(tuple.StorageKeys, *key)
 		}
 		out = append(out, tuple)
 	}
-	*al = out
-	return nil
+	return out, nil
 }
 
 // Copy returns a deep copy of al, or nil.
@@ -326,7 +325,7 @@ func (al AuthorizationList) MarshalJSON() ([]byte, error) {
 	return json.Marshal(out)
 }
 
-// Copy returns a copy of al with independent chain ids and addresses, or nil; signatures are shared as they are never mutated.
+// Copy returns a copy of al with independent chain ids, addresses and signatures, or nil.
 func (al AuthorizationList) Copy() AuthorizationList {
 	if al == nil {
 		return nil
@@ -334,7 +333,7 @@ func (al AuthorizationList) Copy() AuthorizationList {
 	out := make(AuthorizationList, len(al))
 	for i, a := range al {
 		out[i] = *NewAuthorization(a.ChainID, a.Address, a.Nonce)
-		out[i].SetSignature(a.Signature)
+		out[i].SetSignature(a.Signature.Copy())
 	}
 	return out
 }
@@ -354,6 +353,34 @@ type LegacyTx struct {
 
 func (*LegacyTx) Type() TxType {
 	return LegacyTxType
+}
+
+// Copy returns an independent copy of tx, signature included, or nil when tx is nil.
+func (tx *LegacyTx) Copy() *LegacyTx {
+	if tx == nil {
+		return nil
+	}
+
+	cp := &LegacyTx{
+		Nonce:     tx.Nonce,
+		GasLimit:  tx.GasLimit,
+		Data:      slices.Clone(tx.Data),
+		Signature: tx.Signature.Copy(),
+	}
+
+	if tx.ChainID != nil {
+		cp.ChainID = new(big.Int).Set(tx.ChainID)
+	}
+	if tx.To != nil {
+		cp.To = tx.To.Copy()
+	}
+	if tx.Value != nil {
+		cp.Value = new(big.Int).Set(tx.Value)
+	}
+	if tx.GasPrice != nil {
+		cp.GasPrice = new(big.Int).Set(tx.GasPrice)
+	}
+	return cp
 }
 
 func (tx *LegacyTx) validate() error {
@@ -563,6 +590,38 @@ func (*DynamicFeeTx) Type() TxType {
 	return DynamicFeeTxType
 }
 
+// Copy returns an independent copy of tx, signature included, or nil when tx is nil.
+func (tx *DynamicFeeTx) Copy() *DynamicFeeTx {
+	if tx == nil {
+		return nil
+	}
+
+	cp := &DynamicFeeTx{
+		Nonce:      tx.Nonce,
+		GasLimit:   tx.GasLimit,
+		Data:       slices.Clone(tx.Data),
+		AccessList: tx.AccessList.Copy(),
+		Signature:  tx.Signature.Copy(),
+	}
+
+	if tx.ChainID != nil {
+		cp.ChainID = new(big.Int).Set(tx.ChainID)
+	}
+	if tx.To != nil {
+		cp.To = tx.To.Copy()
+	}
+	if tx.Value != nil {
+		cp.Value = new(big.Int).Set(tx.Value)
+	}
+	if tx.GasTipCap != nil {
+		cp.GasTipCap = new(big.Int).Set(tx.GasTipCap)
+	}
+	if tx.GasFeeCap != nil {
+		cp.GasFeeCap = new(big.Int).Set(tx.GasFeeCap)
+	}
+	return cp
+}
+
 func (tx *DynamicFeeTx) validate() error {
 	if err := checkUint256(tx.ChainID); err != nil {
 		return fmt.Errorf("chainId: %w", err)
@@ -762,6 +821,39 @@ type SetCodeTx struct {
 
 func (*SetCodeTx) Type() TxType {
 	return SetCodeTxType
+}
+
+// Copy returns an independent copy of tx, signatures included, or nil when tx is nil.
+func (tx *SetCodeTx) Copy() *SetCodeTx {
+	if tx == nil {
+		return nil
+	}
+
+	cp := &SetCodeTx{
+		Nonce:      tx.Nonce,
+		GasLimit:   tx.GasLimit,
+		Data:       slices.Clone(tx.Data),
+		AccessList: tx.AccessList.Copy(),
+		AuthList:   tx.AuthList.Copy(),
+		Signature:  tx.Signature.Copy(),
+	}
+
+	if tx.ChainID != nil {
+		cp.ChainID = new(big.Int).Set(tx.ChainID)
+	}
+	if tx.To != nil {
+		cp.To = tx.To.Copy()
+	}
+	if tx.Value != nil {
+		cp.Value = new(big.Int).Set(tx.Value)
+	}
+	if tx.GasTipCap != nil {
+		cp.GasTipCap = new(big.Int).Set(tx.GasTipCap)
+	}
+	if tx.GasFeeCap != nil {
+		cp.GasFeeCap = new(big.Int).Set(tx.GasFeeCap)
+	}
+	return cp
 }
 
 func (tx *SetCodeTx) validate() error {

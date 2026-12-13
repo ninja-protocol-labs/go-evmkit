@@ -167,6 +167,19 @@ func (s *Signature) IsZero() bool {
 	return s == nil || s.sig.IsZero()
 }
 
+// Copy returns an independent copy of s, or nil when s is nil.
+func (s *Signature) Copy() *Signature {
+	if s == nil {
+		return nil
+	}
+	cp := &Signature{v: s.v}
+	if s.sig != nil {
+		sig := *s.sig
+		cp.sig = &sig
+	}
+	return cp
+}
+
 // IsLowS reports whether s is at most n/2, the form EIP-2 and secp256k1 recovery require.
 func (s *Signature) IsLowS() bool {
 	return s.sig.IsLowS()
