@@ -308,8 +308,8 @@ func TestSimulateRejectsMalformedResults(t *testing.T) {
 		{"bad gasUsed", `[{"calls":[{"status":"0x1","gasUsed":"0xzz","returnData":"0x"}]}]`, "calls[0]: gasUsed:"},
 		{"missing returnData", `[{"calls":[{"status":"0x1","gasUsed":"0x1"}]}]`, "calls[0]: missing returnData"},
 		{"bad returnData", `[{"calls":[{"status":"0x1","gasUsed":"0x1","returnData":"0xzz"}]}]`, "calls[0]: returnData:"},
-		{"log not object", `[{"calls":[{"status":"0x1","gasUsed":"0x1","returnData":"0x","logs":[1]}]}]`, "calls[0]: logs[0]: unexpected type float64"},
-		{"log missing address", `[{"calls":[{"status":"0x1","gasUsed":"0x1","returnData":"0x","logs":[{"topics":[],"data":"0x"}]}]}]`, "calls[0]: logs[0]: missing address"},
+		{"log not object", `[{"calls":[{"status":"0x1","gasUsed":"0x1","returnData":"0x","logs":[1]}]}]`, "calls[0]: logs: "},
+		{"log missing address", `[{"calls":[{"status":"0x1","gasUsed":"0x1","returnData":"0x","logs":[{"topics":[],"data":"0x"}]}]}]`, "core: log: missing address"},
 		{"error without code", `[{"calls":[{"status":"0x0","gasUsed":"0x1","returnData":"0x","error":{"message":"execution reverted"}}]}]`, "calls[0]: error: missing code"},
 	}
 	for _, tc := range cases {

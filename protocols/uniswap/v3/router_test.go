@@ -18,6 +18,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/internal/testenv"
+	"github.com/ninja-protocol-labs/go-evmkit/protocols/optimism/gaspriceoracle"
 	"github.com/ninja-protocol-labs/go-evmkit/protocols/weth"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/deploy"
@@ -2330,10 +2331,10 @@ func (s *RouterLifeCycleSuite) Test22UnwrapWETH9() {
 	effectiveGasPrice := receipt.EffectiveGasPrice
 	s.Require().NotNil(effectiveGasPrice)
 	gasCost := new(big.Int).Mul(new(big.Int).SetUint64(receipt.GasUsed), effectiveGasPrice)
-	if l1FeeHex, ok := receipt.Raw["l1Fee"].(string); ok {
-		l1Fee, err := encoding.Hex.DecodeBig(l1FeeHex)
-		s.Require().NoError(err)
-		gasCost.Add(gasCost, l1Fee)
+	opFields, err := gaspriceoracle.DecodeReceiptFields(receipt)
+	s.Require().NoError(err)
+	if opFields.L1Fee != nil {
+		gasCost.Add(gasCost, opFields.L1Fee)
 	}
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, gasCost)
@@ -2424,10 +2425,10 @@ func (s *RouterLifeCycleSuite) Test23UnwrapWETH9WithFee() {
 	effectiveGasPrice := receipt.EffectiveGasPrice
 	s.Require().NotNil(effectiveGasPrice)
 	gasCost := new(big.Int).Mul(new(big.Int).SetUint64(receipt.GasUsed), effectiveGasPrice)
-	if l1FeeHex, ok := receipt.Raw["l1Fee"].(string); ok {
-		l1Fee, err := encoding.Hex.DecodeBig(l1FeeHex)
-		s.Require().NoError(err)
-		gasCost.Add(gasCost, l1Fee)
+	opFields, err := gaspriceoracle.DecodeReceiptFields(receipt)
+	s.Require().NoError(err)
+	if opFields.L1Fee != nil {
+		gasCost.Add(gasCost, opFields.L1Fee)
 	}
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, gasCost)
@@ -2518,10 +2519,10 @@ func (s *RouterLifeCycleSuite) Test24RefundETH() {
 	effectiveGasPrice := refundReceipt.EffectiveGasPrice
 	s.Require().NotNil(effectiveGasPrice)
 	gasCost := new(big.Int).Mul(new(big.Int).SetUint64(refundReceipt.GasUsed), effectiveGasPrice)
-	if l1FeeHex, ok := refundReceipt.Raw["l1Fee"].(string); ok {
-		l1Fee, err := encoding.Hex.DecodeBig(l1FeeHex)
-		s.Require().NoError(err)
-		gasCost.Add(gasCost, l1Fee)
+	opFields, err := gaspriceoracle.DecodeReceiptFields(refundReceipt)
+	s.Require().NoError(err)
+	if opFields.L1Fee != nil {
+		gasCost.Add(gasCost, opFields.L1Fee)
 	}
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, gasCost)
@@ -2866,10 +2867,10 @@ func (s *RouterLifeCycleSuite) Test29Multicall() {
 	effectiveGasPrice := receipt.EffectiveGasPrice
 	s.Require().NotNil(effectiveGasPrice)
 	gasCost := new(big.Int).Mul(new(big.Int).SetUint64(receipt.GasUsed), effectiveGasPrice)
-	if l1FeeHex, ok := receipt.Raw["l1Fee"].(string); ok {
-		l1Fee, err := encoding.Hex.DecodeBig(l1FeeHex)
-		s.Require().NoError(err)
-		gasCost.Add(gasCost, l1Fee)
+	opFields, err := gaspriceoracle.DecodeReceiptFields(receipt)
+	s.Require().NoError(err)
+	if opFields.L1Fee != nil {
+		gasCost.Add(gasCost, opFields.L1Fee)
 	}
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, gasCost)

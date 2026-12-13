@@ -581,8 +581,8 @@ func TestBundlerRejectsMalformedFields(t *testing.T) {
 		{MethodGetUserOperationReceipt, strings.Replace(receipt, `"success":true,`, ``, 1), "erc7769: getUserOperationReceipt: success is missing"},
 		{MethodGetUserOperationReceipt, strings.Replace(receipt, `"success":true,`, `"success":null,`, 1), "erc7769: getUserOperationReceipt: success is missing"},
 		{MethodGetUserOperationReceipt, strings.Replace(receipt, `"reason":"0x"`, `"reason":"0xz"`, 1), "erc7769: getUserOperationReceipt: reason:"},
-		{MethodGetUserOperationReceipt, strings.Replace(receipt, `"logs":[{"address":"0x4337084d9e255ff0702461cf8895ce9e3b5ff108"`, `"logs":[{"address":"0x43"`, 1), "erc7769: getUserOperationReceipt: logs[0]:"},
-		{MethodGetUserOperationReceipt, strings.Replace(receipt, `"status":"0x1"`, `"status":"0x2"`, 1), "erc7769: getUserOperationReceipt: receipt:"},
+		{MethodGetUserOperationReceipt, strings.Replace(receipt, `"logs":[{"address":"0x4337084d9e255ff0702461cf8895ce9e3b5ff108"`, `"logs":[{"address":"0x43"`, 1), "core: log: address: "},
+		{MethodGetUserOperationReceipt, strings.Replace(receipt, `"status":"0x1"`, `"status":"0x2"`, 1), "core: receipt: status 0x2 is neither 0x0 nor 0x1"},
 		{rpc.MethodETHChainID, `"0xzz"`, "erc7769: chainId:"},
 	} {
 		t.Run(tc.method+" "+tc.want, func(t *testing.T) {

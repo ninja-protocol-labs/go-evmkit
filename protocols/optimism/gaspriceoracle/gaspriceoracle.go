@@ -357,24 +357,23 @@ func (g *GasPriceOracle) ReceiptFee(ctx context.Context, req *ReceiptFeeRequest)
 	}
 	receipt := req.Receipt
 
-	if typ, ok := receipt.Raw["type"].(string); ok && typ == "0x7e" {
+	if receipt.Type == 0x7e {
 		return nil, fmt.Errorf("gaspriceoracle: receiptFee: %w: %s", ErrDepositTx, receipt.TxHash)
 	}
 	if receipt.EffectiveGasPrice == nil {
 		return nil, fmt.Errorf("gaspriceoracle: receiptFee: %w: receipt has no effectiveGasPrice", bind.ErrInvalidRequest)
 	}
 
-	l1Hex, ok := receipt.Raw["l1Fee"].(string)
-	if !ok {
-		return nil, fmt.Errorf("gaspriceoracle: receiptFee: %w: %s", ErrMissingL1Fee, receipt.TxHash)
-	}
-	l1Fee, err := encoding.Hex.DecodeBig(l1Hex)
+	fields, err := DecodeReceiptFields(receipt)
 	if err != nil {
-		return nil, fmt.Errorf("gaspriceoracle: receiptFee: l1Fee: %w", err)
+		return nil, fmt.Errorf("gaspriceoracle: receiptFee: %w", err)
+	}
+	if fields.L1Fee == nil {
+		return nil, fmt.Errorf("gaspriceoracle: receiptFee: %w: %s", ErrMissingL1Fee, receipt.TxHash)
 	}
 
 	operatorFee := new(big.Int)
-	if receipt.Raw["operatorFeeScalar"] != nil || receipt.Raw["operatorFeeConstant"] != nil {
+	if fields.OperatorFeeScalar != nil || fields.OperatorFeeConstant != nil {
 		operatorFee, err = g.GetOperatorFee(ctx, bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber)), NewGetOperatorFeeRequest(req.Contract, receipt.GasUsed))
 		if err != nil {
 			return nil, fmt.Errorf("gaspriceoracle: receiptFee: %w", err)
@@ -382,5 +381,5 @@ func (g *GasPriceOracle) ReceiptFee(ctx context.Context, req *ReceiptFeeRequest)
 	}
 
 	execution := new(big.Int).Mul(new(big.Int).SetUint64(receipt.GasUsed), receipt.EffectiveGasPrice)
-	return NewReceiptFee(execution, l1Fee, operatorFee), nil
+	return NewReceiptFee(execution, fields.L1Fee, operatorFee), nil
 }

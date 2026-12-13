@@ -463,17 +463,17 @@ type userOperationByHashJSON struct {
 
 // userOperationReceiptJSON is eth_getUserOperationReceipt's result object.
 type userOperationReceiptJSON struct {
-	UserOpHash    string           `json:"userOpHash"`
-	EntryPoint    string           `json:"entryPoint"`
-	Sender        string           `json:"sender"`
-	Nonce         string           `json:"nonce"`
-	Paymaster     string           `json:"paymaster"`
-	ActualGasCost string           `json:"actualGasCost"`
-	ActualGasUsed string           `json:"actualGasUsed"`
-	Success       *bool            `json:"success"`
-	Reason        string           `json:"reason"`
-	Logs          []map[string]any `json:"logs"`
-	Receipt       map[string]any   `json:"receipt"`
+	UserOpHash    string        `json:"userOpHash"`
+	EntryPoint    string        `json:"entryPoint"`
+	Sender        string        `json:"sender"`
+	Nonce         string        `json:"nonce"`
+	Paymaster     string        `json:"paymaster"`
+	ActualGasCost string        `json:"actualGasCost"`
+	ActualGasUsed string        `json:"actualGasUsed"`
+	Success       *bool         `json:"success"`
+	Reason        string        `json:"reason"`
+	Logs          []core.Log    `json:"logs"`
+	Receipt       *core.Receipt `json:"receipt"`
 }
 
 // userOperationReceipt decodes j; an empty or zero paymaster becomes nil, and a missing success or receipt is an error.
@@ -523,20 +523,9 @@ func (j *userOperationReceiptJSON) userOperationReceipt() (*UserOperationReceipt
 		}
 	}
 
-	logs := make([]core.Log, len(j.Logs))
-	for i, raw := range j.Logs {
-		if logs[i], err = core.ParseLog(raw); err != nil {
-			return nil, fmt.Errorf("logs[%d]: %w", i, err)
-		}
-	}
-
 	if j.Receipt == nil {
 		return nil, fmt.Errorf("receipt is missing")
 	}
-	receipt, err := core.ParseReceipt(j.Receipt)
-	if err != nil {
-		return nil, fmt.Errorf("receipt: %w", err)
-	}
 
-	return NewUserOperationReceipt(userOpHash, entryPoint, sender, nonce, paymaster, actualGasCost, actualGasUsed, *j.Success, reason, logs, receipt), nil
+	return NewUserOperationReceipt(userOpHash, entryPoint, sender, nonce, paymaster, actualGasCost, actualGasUsed, *j.Success, reason, j.Logs, j.Receipt), nil
 }

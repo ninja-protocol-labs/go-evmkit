@@ -18,7 +18,7 @@ var ErrReceiptHashMismatch = errors.New("tx: receipt is for a different transact
 const defaultReceiptPollInterval = 2 * time.Second
 
 // WaitForReceipt polls eth_getTransactionReceipt for hash until a receipt appears, ctx is done, or a non-zero timeout elapses.
-func WaitForReceipt(ctx context.Context, client rpc.Client, hash *types.Hash, pollInterval, timeout time.Duration) (*core.Receipt, error) {
+func WaitForReceipt(ctx context.Context, c rpc.Client, hash *types.Hash, pollInterval, timeout time.Duration) (*core.Receipt, error) {
 	if hash == nil {
 		return nil, fmt.Errorf("tx: wait for receipt: hash is nil")
 	}
@@ -32,19 +32,15 @@ func WaitForReceipt(ctx context.Context, client rpc.Client, hash *types.Hash, po
 	}
 
 	for {
-		var raw map[string]any
-		if err := client.Call(ctx, rpc.ETHGetTransactionReceipt("receipt", hash.String(), &raw)); err != nil {
+		var receipt core.Receipt
+		if err := c.Call(ctx, rpc.ETHGetTransactionReceipt("receipt", hash.String(), &receipt)); err != nil {
 			return nil, fmt.Errorf("tx: wait for receipt: %w", err)
 		}
-		if raw != nil {
-			receipt, err := core.ParseReceipt(raw)
-			if err != nil {
-				return nil, err
-			}
+		if receipt.Mined() {
 			if !receipt.TxHash.Equal(hash) {
 				return nil, fmt.Errorf("%w: got %s, want %s", ErrReceiptHashMismatch, receipt.TxHash, hash)
 			}
-			return receipt, nil
+			return &receipt, nil
 		}
 
 		select {

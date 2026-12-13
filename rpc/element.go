@@ -1,5 +1,7 @@
 package rpc
 
+import "github.com/ninja-protocol-labs/go-evmkit/core"
+
 // Standard JSON-RPC method names for the ETHXxx/NetVersion/Web3ClientVersion
 // helpers below. Any other method (engine_*, erigon_*, debug_*, ...) has no
 // constant here — pass its name directly to NewElement.
@@ -321,8 +323,8 @@ func ETHGetTransactionByBlockNumberAndIndex(id string, block, index string, resu
 	}
 }
 
-// ETHGetTransactionReceipt builds the eth_getTransactionReceipt element.
-func ETHGetTransactionReceipt(id string, txHash string, result *map[string]any) Element {
+// ETHGetTransactionReceipt builds the eth_getTransactionReceipt element; result is not Mined while the transaction is pending.
+func ETHGetTransactionReceipt(id string, txHash string, result *core.Receipt) Element {
 	return Element{
 		ID:     id,
 		Method: MethodETHGetTransactionReceipt,
@@ -332,7 +334,7 @@ func ETHGetTransactionReceipt(id string, txHash string, result *map[string]any) 
 }
 
 // ETHGetBlockReceipts builds the eth_getBlockReceipts element.
-func ETHGetBlockReceipts(id string, block string, result *[]map[string]any) Element {
+func ETHGetBlockReceipts(id string, block string, result *[]core.Receipt) Element {
 	return Element{
 		ID:     id,
 		Method: MethodETHGetBlockReceipts,
@@ -372,7 +374,7 @@ func ETHGetStorageAt(id string, address, slot, block string, result *string) Ele
 }
 
 // ETHGetLogs builds the eth_getLogs element. filter is the JSON-RPC filter object.
-func ETHGetLogs(id string, filter any, result *[]map[string]any) Element {
+func ETHGetLogs(id string, filter any, result *[]core.Log) Element {
 	return Element{
 		ID:     id,
 		Method: MethodETHGetLogs,

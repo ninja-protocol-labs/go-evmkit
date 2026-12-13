@@ -2,6 +2,8 @@ package tx
 
 import (
 	"context"
+	"encoding/json/v2"
+	"fmt"
 	"math/big"
 	"testing"
 	"time"
@@ -319,14 +321,8 @@ func TestWaitForReplacementReturnsWhicheverIsMined(t *testing.T) {
 		require.Equal(t, rpc.MethodETHGetTransactionCount, elems.GetMethod(2))
 		*elems.GetResult(2).(*string) = "0x9"
 		if polls == 2 {
-			*elems.GetResult(1).(*map[string]any) = map[string]any{
-				"transactionHash": replacement.String(),
-				"blockHash":       core.Keccak256([]byte("block")).String(),
-				"blockNumber":     "0x10",
-				"status":          "0x1",
-				"gasUsed":         "0x5208",
-				"logs":            []any{},
-			}
+			data := fmt.Sprintf(`{"transactionHash":%q,"blockHash":%q,"blockNumber":"0x10","status":"0x1","gasUsed":"0x5208","logs":[]}`, replacement, core.Keccak256([]byte("block")))
+			require.NoError(t, json.Unmarshal([]byte(data), elems.GetResult(1)))
 		}
 		return nil
 	}).Twice()
@@ -366,14 +362,8 @@ func TestWaitForReplacementDetectsAForeignTransaction(t *testing.T) {
 
 	mismatched := mocks.NewClient(t)
 	mismatched.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
-		*elems.GetResult(0).(*map[string]any) = map[string]any{
-			"transactionHash": core.Keccak256([]byte("other")).String(),
-			"blockHash":       core.Keccak256([]byte("block")).String(),
-			"blockNumber":     "0x10",
-			"status":          "0x1",
-			"gasUsed":         "0x5208",
-			"logs":            []any{},
-		}
+		data := fmt.Sprintf(`{"transactionHash":%q,"blockHash":%q,"blockNumber":"0x10","status":"0x1","gasUsed":"0x5208","logs":[]}`, core.Keccak256([]byte("other")), core.Keccak256([]byte("block")))
+		require.NoError(t, json.Unmarshal([]byte(data), elems.GetResult(0)))
 		*elems.GetResult(1).(*string) = "0x9"
 		return nil
 	}).Once()

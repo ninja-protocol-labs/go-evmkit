@@ -74,7 +74,8 @@ func TestWaitForReceiptRejectsInvalidStatus(t *testing.T) {
 
 	receipt, err := WaitForReceipt(t.Context(), rpc.NewClient(srv.URL), want, time.Millisecond, time.Second)
 	require.Nil(t, receipt)
-	require.EqualError(t, err, "core: receipt: status 0x2 is neither 0x0 nor 0x1")
+	require.ErrorContains(t, err, "tx: wait for receipt: ")
+	require.ErrorContains(t, err, "core: receipt: status 0x2 is neither 0x0 nor 0x1")
 }
 
 func TestWaitForReceiptRejectsNilHash(t *testing.T) {

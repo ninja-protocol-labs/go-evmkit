@@ -529,54 +529,59 @@ func (s *ClientSuite) Test20TransactionByBlockNumberAndIndexMatchesFixture() {
 }
 
 func (s *ClientSuite) Test21ReceiptMatchesFixture() {
-	var result map[string]any
+	var result core.Receipt
 	e := ETHGetTransactionReceipt(uuid.New().String(), s.txHash, &result)
 	s.Require().NoError(s.client.Call(s.T().Context(), e))
-	s.Require().Equal(s.txHash, result["transactionHash"])
-	s.Require().Equal(s.blockHash, result["blockHash"])
-	s.Require().Equal(s.blockNumber, result["blockNumber"])
-	s.Require().Equal("0x0", result["transactionIndex"])
+	s.Require().True(result.Mined())
+	s.Require().Equal(s.txHash, result.TxHash.String())
+	s.Require().Equal(s.blockHash, result.BlockHash.String())
+	s.Require().Equal(s.blockNumber, encoding.Hex.EncodeUint64(result.BlockNumber))
+	s.Require().Zero(result.TransactionIndex)
+	s.Require().NotNil(result.From)
+	s.Require().GreaterOrEqual(result.CumulativeGasUsed, result.GasUsed)
+	s.Require().Len(result.LogsBloom, 256)
+	s.Require().NotEmpty(result.Raw)
 	s.T().Logf("Client chain %d Test21ReceiptMatchesFixture Result", s.ChainID)
-	s.T().Logf("\treceipt %v: status %v", result["transactionHash"], result["status"])
-	s.T().Logf("\tgasUsed %v, effectiveGasPrice %v", result["gasUsed"], result["effectiveGasPrice"])
-	s.T().Logf("\tblock %v (%v), index %v", result["blockNumber"], result["blockHash"], result["transactionIndex"])
-	s.T().Logf("\tlogs: %d", len(result["logs"].([]any)))
+	s.T().Logf("\treceipt %s: type %d, status %v", result.TxHash, result.Type, result.Status)
+	s.T().Logf("\tfrom %s, to %s", result.From, result.To)
+	s.T().Logf("\tgasUsed %d, cumulativeGasUsed %d, effectiveGasPrice %s", result.GasUsed, result.CumulativeGasUsed, result.EffectiveGasPrice)
+	s.T().Logf("\tblock %d (%s), index %d", result.BlockNumber, result.BlockHash, result.TransactionIndex)
+	s.T().Logf("\tlogs: %d", len(result.Logs))
 }
 
 func (s *ClientSuite) Test22BlockReceiptsMatchFixture() {
-	var result []map[string]any
+	var result []core.Receipt
 	e := ETHGetBlockReceipts(uuid.New().String(), s.blockNumber, &result)
 	s.Require().NoError(s.client.Call(s.T().Context(), e))
 	s.Require().Len(result, s.txCount)
-	s.Require().Equal(s.txHash, result[0]["transactionHash"])
-	for i, receipt := range result {
-		s.Require().Equal(s.blockHash, receipt["blockHash"], i)
+	s.Require().Equal(s.txHash, result[0].TxHash.String())
+	for i := range result {
+		s.Require().Equal(s.blockHash, result[i].BlockHash.String(), i)
+		s.Require().Equal(uint64(i), result[i].TransactionIndex, i)
 	}
 	s.T().Logf("Client chain %d Test22BlockReceiptsMatchFixture Result", s.ChainID)
 	s.T().Logf("\teth_getBlockReceipts(%s): %d receipts", s.blockNumber, len(result))
-	s.T().Logf("\tfirst receipt: %v", result[0]["transactionHash"])
+	s.T().Logf("\tfirst receipt: %s", result[0].TxHash)
 }
 
 func (s *ClientSuite) Test23LogsByBlockHashMatchReceipts() {
-	var receipts []map[string]any
+	var receipts []core.Receipt
 	e := ETHGetBlockReceipts(uuid.New().String(), s.blockNumber, &receipts)
 	s.Require().NoError(s.client.Call(s.T().Context(), e))
 	want := 0
-	for _, receipt := range receipts {
-		logs, ok := receipt["logs"].([]any)
-		s.Require().True(ok)
-		want += len(logs)
+	for i := range receipts {
+		want += len(receipts[i].Logs)
 	}
 
-	var result []map[string]any
+	var result []core.Log
 	filter := map[string]any{
 		"blockHash": s.blockHash,
 	}
 	e = ETHGetLogs(uuid.New().String(), filter, &result)
 	s.Require().NoError(s.client.Call(s.T().Context(), e))
 	s.Require().Len(result, want)
-	for i, log := range result {
-		s.Require().Equal(s.blockHash, log["blockHash"], i)
+	for i := range result {
+		s.Require().Equal(s.blockHash, result[i].BlockHash.String(), i)
 	}
 	s.T().Logf("Client chain %d Test23LogsByBlockHashMatchReceipts Result", s.ChainID)
 	s.T().Logf("\treceipts in %s carry %d logs", s.blockHash, want)

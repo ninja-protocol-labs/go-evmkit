@@ -2,6 +2,7 @@ package tx
 
 import (
 	"context"
+	"encoding/json/v2"
 	"errors"
 	"testing"
 	"time"
@@ -27,15 +28,18 @@ func FuzzWaitForReceiptAcceptsOnlyTheRequestedHash(f *testing.F) {
 			if e.Method != rpc.MethodETHGetTransactionReceipt || e.Params.([]any)[0] != want.String() {
 				t.Fatalf("unexpected %s %v", e.Method, e.Params)
 			}
-			*e.Result.(*map[string]any) = map[string]any{
+			data, err := json.Marshal(map[string]any{
 				"transactionHash": receiptHash,
 				"blockHash":       core.Keccak256([]byte("block")).String(),
 				"blockNumber":     "0x10",
 				"status":          "0x1",
 				"gasUsed":         "0x5208",
 				"logs":            []any{},
+			})
+			if err != nil {
+				return err
 			}
-			return nil
+			return json.Unmarshal(data, e.Result)
 		}).Once()
 
 		receipt, err := WaitForReceipt(t.Context(), c, want, time.Millisecond, time.Second)
