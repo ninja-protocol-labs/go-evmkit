@@ -223,7 +223,7 @@ func (s *LegacyTxSuite) Test01SubmitETHTransfer() {
 	receipt, err := WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "legacy transfer reverted")
-	s.Require().Equal("0x0", receipt.Raw["type"])
+	s.Require().Equal(uint8(0), receipt.Type)
 	price := receipt.EffectiveGasPrice
 	s.Require().NotNil(price)
 	s.mu.Lock()

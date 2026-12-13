@@ -341,8 +341,8 @@ func (s *BindSuite) Test05TransactRevertsOnChain() {
 
 	receipt, err := tx.WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
-	s.Require().False(receipt.Status, "oversized transfer must revert on chain")
-	s.Require().Equal("0x0", receipt.Raw["status"])
+	s.Require().True(receipt.Mined())
+	s.Require().False(receipt.Success(), "oversized transfer must revert on chain")
 	s.Require().Empty(receipt.Logs)
 	price := receipt.EffectiveGasPrice
 	s.Require().NotNil(price)
@@ -352,7 +352,7 @@ func (s *BindSuite) Test05TransactRevertsOnChain() {
 	s.mu.Unlock()
 
 	s.T().Logf("Bind %s Test05TransactRevertsOnChain Result", s.token)
-	s.T().Logf("\tTransfer %s (minted %s) reverted with status %s", huge, s.MintValue, receipt.Raw["status"])
+	s.T().Logf("\tTransfer %s (minted %s) reverted with status %v", huge, s.MintValue, receipt.Status)
 	s.T().Logf("\tNonce %d, gas %d / limit %d", signed.AddressNonce(), receipt.GasUsed, signed.Gas())
 	s.T().Logf("\tTx: %s (block %d)", hash, receipt.BlockNumber)
 }

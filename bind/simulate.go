@@ -162,16 +162,12 @@ func (r *SimulateResults) UnmarshalJSON(data []byte) error {
 
 		var logs []core.Log
 		if rawLogs, ok := raw["logs"].([]any); ok {
-			logs = make([]core.Log, len(rawLogs))
-			for j, rawLog := range rawLogs {
-				logMap, ok := rawLog.(map[string]any)
-				if !ok {
-					return fmt.Errorf("bind: simulate: calls[%d]: logs[%d]: unexpected type %T", i, j, rawLog)
-				}
-				logs[j], err = core.ParseLog(logMap)
-				if err != nil {
-					return fmt.Errorf("bind: simulate: calls[%d]: logs[%d]: %w", i, j, err)
-				}
+			encoded, err := json.Marshal(rawLogs)
+			if err != nil {
+				return fmt.Errorf("bind: simulate: calls[%d]: logs: %w", i, err)
+			}
+			if err = json.Unmarshal(encoded, &logs); err != nil {
+				return fmt.Errorf("bind: simulate: calls[%d]: logs: %w", i, err)
 			}
 		}
 

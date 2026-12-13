@@ -403,11 +403,28 @@ func (s *GasPriceOracleSuite) Test04ReceiptFeeMatchesBalanceDelta() {
 	spent.Sub(spent, s.TransferValue)
 	s.Require().Zero(spent.Cmp(fee.Total), "balance dropped by %s besides the value, ReceiptFee says %s (execution %s + L1 %s + operator %s)", spent, fee.Total, fee.Execution, fee.L1, fee.Operator)
 
+	s.Require().Equal(uint8(2), receipt.Type)
+	s.Require().True(receipt.From.Equal(sender))
+	s.Require().True(receipt.To.Equal(s.recipient))
+	s.Require().GreaterOrEqual(receipt.CumulativeGasUsed, receipt.GasUsed)
+	fields, err := DecodeReceiptFields(receipt)
+	s.Require().NoError(err)
+	s.Require().Zero(fields.L1Fee.Cmp(fee.L1))
+	s.Require().NotNil(fields.L1GasPrice)
+	s.Require().NotNil(fields.L1GasUsed)
+	s.Require().NotNil(fields.L1BlobBaseFee)
+	s.Require().NotNil(fields.L1BaseFeeScalar)
+	s.Require().NotNil(fields.L1BlobBaseFeeScalar)
+	s.Require().Nil(fields.DepositNonce)
+	s.Require().Nil(fields.DepositReceiptVersion)
+
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, fundFee.Total)
 	s.totalFee.Add(s.totalFee, fee.Total)
 	s.mu.Unlock()
 	s.T().Logf("Test04ReceiptFeeMatchesBalanceDelta: tx %s: balance %s -> %s, value %s, fee %s = execution %s + L1 %s + operator %s", hash, before, after, s.TransferValue, fee.Total, fee.Execution, fee.L1, fee.Operator)
+	s.T().Logf("\tl1GasPrice %s, l1GasUsed %s, l1BlobBaseFee %s, l1BaseFeeScalar %s, l1BlobBaseFeeScalar %s", fields.L1GasPrice, fields.L1GasUsed, fields.L1BlobBaseFee, fields.L1BaseFeeScalar, fields.L1BlobBaseFeeScalar)
+	s.T().Logf("\toperatorFeeScalar %v, operatorFeeConstant %v, daFootprintGasScalar %v", fields.OperatorFeeScalar, fields.OperatorFeeConstant, fields.DAFootprintGasScalar)
 }
 
 func (s *GasPriceOracleSuite) Test05SendMaxRoundTrip() {
@@ -710,4 +727,27 @@ func (s *GasPriceOracleSuite) Test07SponsoredSetCode() {
 	s.totalFee.Add(s.totalFee, fee.Total)
 	s.mu.Unlock()
 	s.T().Logf("Test07SponsoredSetCode: %s sponsored %s's delegation (tx %s, block %d): fee %s = execution %s + L1 %s + operator %s", s.from, authority, hash, receipt.BlockNumber, fee.Total, fee.Execution, fee.L1, fee.Operator)
+}
+
+func (s *GasPriceOracleSuite) Test08DepositReceipt() {
+	var blockHex string
+	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHBlockNumber("block", &blockHex)))
+
+	var receipts []core.Receipt
+	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetBlockReceipts("receipts", blockHex, &receipts)))
+	s.Require().NotEmpty(receipts)
+
+	s.Require().True(receipts[0].Mined())
+	s.Require().Equal(uint8(0x7e), receipts[0].Type, "an OP Stack block starts with the L1 attributes deposit")
+	fields, err := DecodeReceiptFields(&receipts[0])
+	s.Require().NoError(err)
+	s.Require().NotNil(fields.DepositNonce)
+	s.Require().NotNil(fields.DepositReceiptVersion)
+
+	fee, err := s.oracle.ReceiptFee(s.ctx, NewReceiptFeeRequest(s.contract, &receipts[0]))
+	s.Require().ErrorIs(err, ErrDepositTx)
+	s.Require().Nil(fee)
+
+	s.T().Logf("Test08DepositReceipt: block %s, deposit tx %s", blockHex, receipts[0].TxHash)
+	s.T().Logf("\tdepositNonce %s, depositReceiptVersion %s, receipts in block %d", fields.DepositNonce, fields.DepositReceiptVersion, len(receipts))
 }

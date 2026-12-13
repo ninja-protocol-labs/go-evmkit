@@ -222,7 +222,7 @@ func (s *DynamicFeeTxSuite) Test01SubmitETHTransfer() {
 	receipt, err := WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "dynamic fee transfer reverted")
-	s.Require().Equal("0x2", receipt.Raw["type"])
+	s.Require().Equal(uint8(2), receipt.Type)
 	price := receipt.EffectiveGasPrice
 	s.Require().NotNil(price)
 	s.mu.Lock()

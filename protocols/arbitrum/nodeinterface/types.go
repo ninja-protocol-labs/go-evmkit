@@ -468,3 +468,40 @@ func (r *L2BlockRangeForL1Request) Validate() error {
 
 	return nil
 }
+
+// ReceiptFields holds the Arbitrum fields of a receipt; GasUsedForL1 and L1BlockNumber are nil when the receipt omits them.
+type ReceiptFields struct {
+	GasUsedForL1  *big.Int // part of GasUsed paying for L1 posting
+	L1BlockNumber *big.Int // L1 block number the L2 block was produced against
+	Timeboosted   bool     // sequenced through the Timeboost express lane
+}
+
+// DecodeReceiptFields decodes the Arbitrum fields from receipt.Raw.
+func DecodeReceiptFields(receipt *core.Receipt) (*ReceiptFields, error) {
+	if receipt == nil {
+		return nil, fmt.Errorf("nodeinterface: decodeReceiptFields: receipt is nil")
+	}
+
+	var j struct {
+		GasUsedForL1  *string `json:"gasUsedForL1"`
+		L1BlockNumber *string `json:"l1BlockNumber"`
+		Timeboosted   bool    `json:"timeboosted"`
+	}
+	if err := json.Unmarshal(receipt.Raw, &j); err != nil {
+		return nil, fmt.Errorf("nodeinterface: decodeReceiptFields: %w", err)
+	}
+
+	out := ReceiptFields{Timeboosted: j.Timeboosted}
+	var err error
+	if j.GasUsedForL1 != nil {
+		if out.GasUsedForL1, err = encoding.Hex.DecodeBig(*j.GasUsedForL1); err != nil {
+			return nil, fmt.Errorf("nodeinterface: decodeReceiptFields: gasUsedForL1: %w", err)
+		}
+	}
+	if j.L1BlockNumber != nil {
+		if out.L1BlockNumber, err = encoding.Hex.DecodeBig(*j.L1BlockNumber); err != nil {
+			return nil, fmt.Errorf("nodeinterface: decodeReceiptFields: l1BlockNumber: %w", err)
+		}
+	}
+	return &out, nil
+}

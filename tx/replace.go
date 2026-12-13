@@ -585,9 +585,9 @@ func WaitForReplacement(ctx context.Context, client rpc.Client, from *types.Addr
 
 	passed := 0
 	for {
-		receipts := make([]map[string]any, len(hashes))
+		receipts := make([]core.Receipt, len(hashes))
 		var nonceHex string
-		elems := rpc.Elements{}
+		elems := rpc.NewElements()
 		for i, h := range hashes {
 			elems.With(rpc.ETHGetTransactionReceipt(fmt.Sprintf("receipt%d", i), h.String(), &receipts[i]))
 		}
@@ -596,18 +596,14 @@ func WaitForReplacement(ctx context.Context, client rpc.Client, from *types.Addr
 			return nil, fmt.Errorf("tx: wait for replacement: %w", err)
 		}
 
-		for i, raw := range receipts {
-			if raw == nil {
+		for i := range receipts {
+			if !receipts[i].Mined() {
 				continue
 			}
-			receipt, err := core.ParseReceipt(raw)
-			if err != nil {
-				return nil, err
+			if !receipts[i].TxHash.Equal(hashes[i]) {
+				return nil, fmt.Errorf("%w: got %s, want %s", ErrReceiptHashMismatch, receipts[i].TxHash, hashes[i])
 			}
-			if !receipt.TxHash.Equal(hashes[i]) {
-				return nil, fmt.Errorf("%w: got %s, want %s", ErrReceiptHashMismatch, receipt.TxHash, hashes[i])
-			}
-			return receipt, nil
+			return &receipts[i], nil
 		}
 
 		mined, err := encoding.Hex.DecodeUint64(nonceHex)

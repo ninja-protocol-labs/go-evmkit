@@ -2,6 +2,7 @@ package gaspriceoracle
 
 import (
 	"context"
+	"encoding/json/v2"
 	"math/big"
 	"testing"
 
@@ -213,10 +214,10 @@ func FuzzQuoteTxPricesSigningPayload(f *testing.F) {
 
 // go test -run '^$' -fuzz '^FuzzReceiptFeeTotalsItsParts$' -fuzztime=10s ./protocols/optimism/gaspriceoracle
 func FuzzReceiptFeeTotalsItsParts(f *testing.F) {
-	f.Add(uint64(0xb361), []byte{0x5b, 0x8d, 0x80}, []byte{0x01, 0x8a, 0x1c, 0x12, 0x8e, 0x6b}, "0x2")
-	f.Add(^uint64(0), make([]byte, 32), make([]byte, 32), "0x4")
-	f.Add(uint64(0), []byte{}, []byte{}, "0x7e")
-	f.Fuzz(func(t *testing.T, gasUsed uint64, price, l1Fee []byte, txType string) {
+	f.Add(uint64(0xb361), []byte{0x5b, 0x8d, 0x80}, []byte{0x01, 0x8a, 0x1c, 0x12, 0x8e, 0x6b}, uint8(2))
+	f.Add(^uint64(0), make([]byte, 32), make([]byte, 32), uint8(4))
+	f.Add(uint64(0), []byte{}, []byte{}, uint8(0x7e))
+	f.Fuzz(func(t *testing.T, gasUsed uint64, price, l1Fee []byte, txType uint8) {
 		if len(price) > 32 || len(l1Fee) > 32 {
 			t.Skip()
 		}
@@ -225,17 +226,20 @@ func FuzzReceiptFeeTotalsItsParts(f *testing.F) {
 			"blockHash":         core.Keccak256([]byte("block")).String(),
 			"blockNumber":       "0x10",
 			"status":            "0x1",
-			"type":              txType,
+			"type":              encoding.Hex.EncodeUint64(uint64(txType)),
 			"gasUsed":           encoding.Hex.EncodeUint64(gasUsed),
 			"effectiveGasPrice": encoding.Hex.EncodePrefixed(append([]byte{0x00}, price...)),
 			"l1Fee":             encoding.Hex.EncodePrefixed(append([]byte{0x00}, l1Fee...)),
 			"logs":              []any{},
 		}
-		receipt, err := core.ParseReceipt(raw)
+		receiptJSON, err := json.Marshal(raw)
+		require.NoError(t, err)
+		receipt := new(core.Receipt)
+		err = json.Unmarshal(receiptJSON, receipt)
 		require.NoError(t, err)
 
 		got, err := New(mocks.NewClient(t)).ReceiptFee(t.Context(), NewReceiptFeeRequest(DefaultGasPriceOracleAddress, receipt))
-		if txType == "0x7e" {
+		if txType == 0x7e {
 			require.ErrorIs(t, err, ErrDepositTx)
 			require.Nil(t, got)
 			return

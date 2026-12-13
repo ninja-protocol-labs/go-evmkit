@@ -145,7 +145,9 @@ func (s *SetCodeSuite) SetupSuite() {
 		code, err := encoding.Hex.Decode(codeHex)
 		return err == nil && len(code) > 0
 	}, 20*time.Second, s.ReceiptPollInterval, "no code visible at deployed token %s", s.token)
-	s.T().Logf("SetupSuite: deployed token %s (tx %s, block %d, gas %d, gasUsedForL1 %v)", s.token, deployHash, deployReceipt.BlockNumber, deployReceipt.GasUsed, deployReceipt.Raw["gasUsedForL1"])
+	deployFields, err := DecodeReceiptFields(deployReceipt)
+	s.Require().NoError(err)
+	s.T().Logf("SetupSuite: deployed token %s (tx %s, block %d, gas %d, gasUsedForL1 %v)", s.token, deployHash, deployReceipt.BlockNumber, deployReceipt.GasUsed, deployFields.GasUsedForL1)
 
 	mintData, err := abi.NewFunction("mint", abi.NewTypes(abi.Address, abi.Uint256), nil).EncodeCall(s.from, s.MintValue)
 	s.Require().NoError(err)
@@ -199,7 +201,9 @@ func (s *SetCodeSuite) TearDownSuite() {
 			}, 20*time.Second, s.ReceiptPollInterval, "authority code not readable at the revocation block")
 			s.Require().Equal("0x", codeHex, "authority %s still delegated after teardown", authority)
 		}
-		s.T().Logf("TearDownSuite: revoked %d delegations in one type-4 tx (tx %s, block %d, gas %d, gasUsedForL1 %v)", len(authorities), revokeHash, revokeReceipt.BlockNumber, revokeReceipt.GasUsed, revokeReceipt.Raw["gasUsedForL1"])
+		revokeFields, err := DecodeReceiptFields(revokeReceipt)
+		s.Require().NoError(err)
+		s.T().Logf("TearDownSuite: revoked %d delegations in one type-4 tx (tx %s, block %d, gas %d, gasUsedForL1 %v)", len(authorities), revokeHash, revokeReceipt.BlockNumber, revokeReceipt.GasUsed, revokeFields.GasUsedForL1)
 	}
 
 	if s.token != nil {
@@ -285,7 +289,9 @@ func (s *SetCodeSuite) Test01SubmitETHTransferDelegatesAuthority() {
 
 	s.T().Logf("SetCode Test01SubmitETHTransferDelegatesAuthority Result")
 	s.T().Logf("\tAuthority %s code %s nonce %s; recipient +%s wei", authority, codeHex, nonceHex, new(big.Int).Sub(after, before))
-	s.T().Logf("\tTx %s (block %d, gas %d, gasUsedForL1 %v)", hash, receipt.BlockNumber, receipt.GasUsed, receipt.Raw["gasUsedForL1"])
+	fields, err := DecodeReceiptFields(receipt)
+	s.Require().NoError(err)
+	s.T().Logf("\tTx %s (block %d, gas %d, gasUsedForL1 %v)", hash, receipt.BlockNumber, receipt.GasUsed, fields.GasUsedForL1)
 }
 
 func (s *SetCodeSuite) Test02PackSignBroadcastTokenTransfer() {
@@ -332,7 +338,9 @@ func (s *SetCodeSuite) Test02PackSignBroadcastTokenTransfer() {
 
 	s.T().Logf("SetCode Test02PackSignBroadcastTokenTransfer Result")
 	s.T().Logf("\tTransferred %s of %s to %s alongside one authorization", s.TransferValue, s.token, s.recipient)
-	s.T().Logf("\tTx %s (%d signed bytes, block %d, gas %d / limit %d, gasUsedForL1 %v)", hash, len(raw), receipt.BlockNumber, receipt.GasUsed, packed.Gas(), receipt.Raw["gasUsedForL1"])
+	fields, err := DecodeReceiptFields(receipt)
+	s.Require().NoError(err)
+	s.T().Logf("\tTx %s (%d signed bytes, block %d, gas %d / limit %d, gasUsedForL1 %v)", hash, len(raw), receipt.BlockNumber, receipt.GasUsed, packed.Gas(), fields.GasUsedForL1)
 }
 
 func (s *SetCodeSuite) Test03EstimateIncludesAuthorizationAndPosterGas() {
@@ -387,7 +395,9 @@ func (s *SetCodeSuite) Test03EstimateIncludesAuthorizationAndPosterGas() {
 
 	s.T().Logf("SetCode Test03EstimateIncludesAuthorizationAndPosterGas Result")
 	s.T().Logf("\tEstimate without list %d, tx config %d, nodeinterface config %d (poster gas %d), sent limit %d, used %d", plain, txOnly.Gas(), corrected.Gas(), posterGas, sent.Gas(), receipt.GasUsed)
-	s.T().Logf("\tTx %s (block %d, gasUsedForL1 %v)", hash, receipt.BlockNumber, receipt.Raw["gasUsedForL1"])
+	fields, err := DecodeReceiptFields(receipt)
+	s.Require().NoError(err)
+	s.T().Logf("\tTx %s (block %d, gasUsedForL1 %v)", hash, receipt.BlockNumber, fields.GasUsedForL1)
 }
 
 func (s *SetCodeSuite) Test04RevokeDelegation() {
@@ -445,7 +455,9 @@ func (s *SetCodeSuite) Test04RevokeDelegation() {
 
 	s.T().Logf("SetCode Test04RevokeDelegation Result")
 	s.T().Logf("\tAuthority %s code %s -> %s, nonce %s", authority, delegatedHex, revokedHex, nonceHex)
-	s.T().Logf("\tDelegate tx %s (gas %d), revoke tx %s (gas %d, gasUsedForL1 %v)", delegateHash, delegateReceipt.GasUsed, revokeHash, revokeReceipt.GasUsed, revokeReceipt.Raw["gasUsedForL1"])
+	revokeFields, err := DecodeReceiptFields(revokeReceipt)
+	s.Require().NoError(err)
+	s.T().Logf("\tDelegate tx %s (gas %d), revoke tx %s (gas %d, gasUsedForL1 %v)", delegateHash, delegateReceipt.GasUsed, revokeHash, revokeReceipt.GasUsed, revokeFields.GasUsedForL1)
 }
 
 func (s *SetCodeSuite) Test05AuthorizationForOtherChainIsSkipped() {
@@ -555,7 +567,9 @@ func (s *SetCodeSuite) Test06SelfSponsoredDelegation() {
 
 	s.T().Logf("SetCode Test06SelfSponsoredDelegation Result")
 	s.T().Logf("\tAuthority %s funded %s wei (2x MaxFee, tx %s), self-delegated in %s; code %s, nonce %s", authority, funding, fundHash, hash, codeHex, nonceHex)
-	s.T().Logf("\tGas limit %d, used %d, gasUsedForL1 %v", selfTx.Gas(), receipt.GasUsed, receipt.Raw["gasUsedForL1"])
+	fields, err := DecodeReceiptFields(receipt)
+	s.Require().NoError(err)
+	s.T().Logf("\tGas limit %d, used %d, gasUsedForL1 %v", selfTx.Gas(), receipt.GasUsed, fields.GasUsedForL1)
 }
 
 func (s *SetCodeSuite) Test07BuilderDelegatesSeveralAuthoritiesWithCalldata() {
@@ -595,8 +609,9 @@ func (s *SetCodeSuite) Test07BuilderDelegatesSeveralAuthoritiesWithCalldata() {
 	s.Require().Equal(data, setCode.Data)
 	s.Require().Len(setCode.AuthList, s.AuthorityCount)
 	s.Require().LessOrEqual(receipt.GasUsed, sent.Gas())
-	usedForL1, err := encoding.Hex.DecodeUint64(receipt.Raw["gasUsedForL1"].(string))
+	fields, err := DecodeReceiptFields(receipt)
 	s.Require().NoError(err)
+	usedForL1 := fields.GasUsedForL1.Uint64()
 	if withoutAuth.L1BaseFeeEstimate.Sign() > 0 {
 		s.Require().Greater(usedForL1, withoutAuth.GasEstimateForL1, "the plain estimate misses the authorization bytes")
 		s.Require().LessOrEqual(usedForL1, withoutAuth.GasEstimateForL1+posterGas, "the poster gas covers them")
@@ -661,8 +676,9 @@ func (s *SetCodeSuite) Test08ConfigRevokesSeveralAuthorities() {
 	s.authorities = nil
 	s.mu.Unlock()
 
-	usedForL1, err := encoding.Hex.DecodeUint64(receipt.Raw["gasUsedForL1"].(string))
+	fields, err := DecodeReceiptFields(receipt)
 	s.Require().NoError(err)
+	usedForL1 := fields.GasUsedForL1.Uint64()
 	if withoutAuth.L1BaseFeeEstimate.Sign() > 0 {
 		s.Require().Greater(usedForL1, withoutAuth.GasEstimateForL1, "the plain estimate misses the authorization bytes")
 		s.Require().LessOrEqual(usedForL1, withoutAuth.GasEstimateForL1+posterGas, "the poster gas covers them")

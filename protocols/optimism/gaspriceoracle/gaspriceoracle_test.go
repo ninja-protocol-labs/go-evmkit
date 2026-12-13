@@ -2,6 +2,7 @@ package gaspriceoracle
 
 import (
 	"context"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"math/big"
@@ -450,7 +451,7 @@ func TestSendMaxValuePropagatesErrors(t *testing.T) {
 }
 
 func TestReceiptFeeWithoutOperatorFieldsMakesNoRPC(t *testing.T) {
-	receipt, err := core.ParseReceipt(map[string]any{
+	receiptJSON, err := json.Marshal(map[string]any{
 		"transactionHash":     core.Keccak256([]byte("tx")).String(),
 		"blockHash":           core.Keccak256([]byte("block")).String(),
 		"blockNumber":         "0x3fced32",
@@ -465,6 +466,9 @@ func TestReceiptFeeWithoutOperatorFieldsMakesNoRPC(t *testing.T) {
 		"l1BlobBaseFeeScalar": "0xa118b",
 		"logs":                []any{},
 	})
+	require.NoError(t, err)
+	receipt := new(core.Receipt)
+	err = json.Unmarshal(receiptJSON, receipt)
 	require.NoError(t, err)
 
 	got, err := New(mocks.NewClient(t)).ReceiptFee(t.Context(), NewReceiptFeeRequest(DefaultGasPriceOracleAddress, receipt))
@@ -494,7 +498,10 @@ func TestReceiptFeeReadsOperatorFeeAtReceiptBlock(t *testing.T) {
 		for k, v := range fields {
 			raw[k] = v
 		}
-		receipt, err := core.ParseReceipt(raw)
+		receiptJSON, err := json.Marshal(raw)
+		require.NoError(t, err)
+		receipt := new(core.Receipt)
+		err = json.Unmarshal(receiptJSON, receipt)
 		require.NoError(t, err)
 		operatorWord, err := abi.Pack(getOperatorFeeFn.Outputs, big.NewInt(2_100_005))
 		require.NoError(t, err)
@@ -532,8 +539,8 @@ func TestReceiptFeeRejectsUnusableReceipts(t *testing.T) {
 		{"deposit", func(raw map[string]any) { raw["type"] = "0x7e"; raw["l1Fee"] = "0x0" }, ErrDepositTx, "gaspriceoracle: receiptFee: gaspriceoracle: deposit transactions pay no fees"},
 		{"missing l1Fee", func(raw map[string]any) { delete(raw, "l1Fee") }, ErrMissingL1Fee, "gaspriceoracle: receiptFee: gaspriceoracle: receipt has no l1Fee"},
 		{"null l1Fee", func(raw map[string]any) { raw["l1Fee"] = nil }, ErrMissingL1Fee, ""},
-		{"non-string l1Fee", func(raw map[string]any) { raw["l1Fee"] = 100 }, ErrMissingL1Fee, ""},
-		{"bad l1Fee hex", func(raw map[string]any) { raw["l1Fee"] = "0xzz" }, nil, "gaspriceoracle: receiptFee: l1Fee: "},
+		{"non-string l1Fee", func(raw map[string]any) { raw["l1Fee"] = 100 }, nil, "gaspriceoracle: receiptFee: gaspriceoracle: decodeReceiptFields: "},
+		{"bad l1Fee hex", func(raw map[string]any) { raw["l1Fee"] = "0xzz" }, nil, "gaspriceoracle: receiptFee: gaspriceoracle: decodeReceiptFields: l1Fee: "},
 		{"missing effectiveGasPrice", func(raw map[string]any) { delete(raw, "effectiveGasPrice") }, bind.ErrInvalidRequest, "receipt has no effectiveGasPrice"},
 	} {
 		raw := map[string]any{
@@ -548,7 +555,10 @@ func TestReceiptFeeRejectsUnusableReceipts(t *testing.T) {
 			"logs":              []any{},
 		}
 		tc.mutate(raw)
-		receipt, err := core.ParseReceipt(raw)
+		receiptJSON, err := json.Marshal(raw)
+		require.NoError(t, err)
+		receipt := new(core.Receipt)
+		err = json.Unmarshal(receiptJSON, receipt)
 		require.NoError(t, err, tc.name)
 
 		got, err := New(mocks.NewClient(t)).ReceiptFee(t.Context(), NewReceiptFeeRequest(DefaultGasPriceOracleAddress, receipt))
@@ -561,7 +571,7 @@ func TestReceiptFeeRejectsUnusableReceipts(t *testing.T) {
 }
 
 func TestReceiptFeePropagatesOperatorFeeError(t *testing.T) {
-	receipt, err := core.ParseReceipt(map[string]any{
+	receiptJSON, err := json.Marshal(map[string]any{
 		"transactionHash":     core.Keccak256([]byte("tx")).String(),
 		"blockHash":           core.Keccak256([]byte("block")).String(),
 		"blockNumber":         "0x10",
@@ -573,6 +583,9 @@ func TestReceiptFeePropagatesOperatorFeeError(t *testing.T) {
 		"operatorFeeConstant": "0x0",
 		"logs":                []any{},
 	})
+	require.NoError(t, err)
+	receipt := new(core.Receipt)
+	err = json.Unmarshal(receiptJSON, receipt)
 	require.NoError(t, err)
 
 	c := mocks.NewClient(t)

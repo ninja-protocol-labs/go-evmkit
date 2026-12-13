@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 )
 
 func TestClientSurfacesResponseErrorFromNon2xxBody(t *testing.T) {
@@ -248,12 +250,12 @@ func TestBatchAcceptsResponsesInAnyOrder(t *testing.T) {
 	defer srv.Close()
 
 	var a, b string
-	receipt := map[string]any{"stale": true}
+	receipt := core.Receipt{TxHash: core.Keccak256([]byte("stale"))}
 	err := NewClient(srv.URL).Batch(t.Context(), Elements{ETHChainID("a", &a), ETHBlockNumber("b", &b), ETHGetTransactionReceipt("c", "0x01", &receipt)})
 	require.NoError(t, err)
 	require.Equal(t, "0x1", a)
 	require.Equal(t, "0x2", b)
-	require.Nil(t, receipt)
+	require.False(t, receipt.Mined())
 }
 
 func TestBatchValidatesResponses(t *testing.T) {
