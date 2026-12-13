@@ -96,6 +96,12 @@ func TestNewPrivateKeyFromBig(t *testing.T) {
 	if _, err := NewPrivateKeyFromBig(tooLarge); err == nil {
 		t.Error("expected error for oversized big.Int, got nil")
 	}
+
+	for _, n := range []*big.Int{nil, big.NewInt(0), big.NewInt(-1)} {
+		if _, err := NewPrivateKeyFromBig(n); err == nil {
+			t.Errorf("expected error for scalar %v, got nil", n)
+		}
+	}
 }
 
 func TestPrivateKeyPublicKey(t *testing.T) {

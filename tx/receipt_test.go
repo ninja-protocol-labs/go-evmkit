@@ -12,6 +12,7 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
+	"github.com/ninja-protocol-labs/go-evmkit/rpc/mocks"
 )
 
 func TestParseReceiptStatus(t *testing.T) {
@@ -160,4 +161,10 @@ func TestWaitForReceiptRejectsInvalidStatus(t *testing.T) {
 	receipt, err := WaitForReceipt(t.Context(), rpc.NewClient(srv.URL), want, time.Millisecond, time.Second)
 	require.Nil(t, receipt)
 	require.EqualError(t, err, "tx: receipt: status 0x2 is neither 0x0 nor 0x1")
+}
+
+func TestWaitForReceiptRejectsNilHash(t *testing.T) {
+	receipt, err := WaitForReceipt(t.Context(), mocks.NewClient(t), nil, time.Millisecond, time.Second)
+	require.Nil(t, receipt)
+	require.EqualError(t, err, "tx: wait for receipt: hash is nil")
 }
