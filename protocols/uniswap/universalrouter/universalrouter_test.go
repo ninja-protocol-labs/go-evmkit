@@ -884,13 +884,11 @@ func (s *UniversalRouterSuite) Test03Permit2PermitAndV4SwapExactInSingle() {
 	s.Require().Zero(expiration.Cmp(allowanceAfter.Expiration))
 	s.Require().Zero(new(big.Int).Add(allowance.Nonce, big.NewInt(1)).Cmp(allowanceAfter.Nonce))
 
-	var minedTx map[string]any
+	var minedTx core.TransactionInfo
 	s.Require().Eventually(func() bool {
-		return s.client.Call(s.T().Context(), rpc.ETHGetTransactionByHash("tx", hash.String(), &minedTx)) == nil && minedTx != nil
+		return s.client.Call(s.T().Context(), rpc.ETHGetTransactionByHash("tx", hash.String(), &minedTx)) == nil && minedTx.Mined()
 	}, 20*time.Second, s.ReceiptPollInterval, "mined transaction not readable")
-	minedInput, err := encoding.Hex.Decode(minedTx["input"].(string))
-	s.Require().NoError(err)
-	decoded, err := DecodeExecuteCall(minedInput)
+	decoded, err := DecodeExecuteCall(minedTx.Input)
 	s.Require().NoError(err)
 	s.Require().Nil(decoded.Signed)
 	s.Require().NotNil(decoded.Deadline)
@@ -1173,16 +1171,12 @@ func (s *UniversalRouterSuite) Test09ExecuteSignedConsumesNonce() {
 	s.Require().Equal([32]byte{}, routeCtx.Intent)
 	s.Require().Equal([32]byte{}, routeCtx.Data)
 
-	var minedTx map[string]any
+	var minedTx core.TransactionInfo
 	s.Require().Eventually(func() bool {
-		return s.client.Call(s.T().Context(), rpc.ETHGetTransactionByHash("tx", hash.String(), &minedTx)) == nil && minedTx != nil
+		return s.client.Call(s.T().Context(), rpc.ETHGetTransactionByHash("tx", hash.String(), &minedTx)) == nil && minedTx.Mined()
 	}, 20*time.Second, s.ReceiptPollInterval, "mined transaction not readable")
-	minedInput, err := encoding.Hex.Decode(minedTx["input"].(string))
-	s.Require().NoError(err)
-	minedValue, err := encoding.Hex.DecodeBig(minedTx["value"].(string))
-	s.Require().NoError(err)
-	s.Require().Zero(s.WrapAmount.Cmp(minedValue))
-	decoded, err := DecodeExecuteCall(minedInput)
+	s.Require().Zero(s.WrapAmount.Cmp(minedTx.Value))
+	decoded, err := DecodeExecuteCall(minedTx.Input)
 	s.Require().NoError(err)
 	s.Require().NotNil(decoded.Signed)
 	s.Require().Zero(deadline.Cmp(decoded.Deadline))

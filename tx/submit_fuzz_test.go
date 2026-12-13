@@ -2,6 +2,7 @@ package tx
 
 import (
 	"context"
+	"encoding/json/v2"
 	"errors"
 	"testing"
 
@@ -67,10 +68,17 @@ func FuzzBroadcastFallbackAcceptsOnlyTheRawHash(f *testing.F) {
 				if e.Params.([]any)[0] != want.String() {
 					t.Fatalf("looked up %v, want %s", e.Params, want)
 				}
-				if found {
-					*e.Result.(*map[string]any) = map[string]any{"hash": knownHash}
+				if !found {
+					return nil
 				}
-				return nil
+				data, err := json.Marshal(map[string]any{
+					"type": "0x2", "chainId": "0x1", "nonce": "0x11", "gas": "0x5208", "maxFeePerGas": "0x2", "maxPriorityFeePerGas": "0x1",
+					"value": "0x0", "input": "0x", "r": "0x1", "s": "0x1", "yParity": "0x0", "hash": knownHash,
+				})
+				if err != nil {
+					return err
+				}
+				return json.Unmarshal(data, e.Result)
 			}
 			t.Fatalf("unexpected %s", e.Method)
 			return nil
