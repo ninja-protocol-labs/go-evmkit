@@ -276,9 +276,9 @@ func TestQuoteTxAndSendMaxRejectMissingOrMalformedBlock(t *testing.T) {
 		quote   string
 		sendMax string
 	}{
-		{`null`, "gaspriceoracle: quoteTx: block latest not found", "gaspriceoracle: sendMaxValue: block safe not found"},
-		{`{}`, "gaspriceoracle: quoteTx: core: block: missing number", "gaspriceoracle: sendMaxValue: core: block: missing number"},
-		{`{"number":5}`, "gaspriceoracle: quoteTx: core: block: ", "gaspriceoracle: sendMaxValue: core: block: "},
+		{`null`, "block latest not found", "block safe not found"},
+		{`{}`, "core: block: missing number", "core: block: missing number"},
+		{`{"number":5}`, "core: block: ", "core: block: "},
 	} {
 		c := mocks.NewClient(t)
 		c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
@@ -286,8 +286,10 @@ func TestQuoteTxAndSendMaxRejectMissingOrMalformedBlock(t *testing.T) {
 		}).Twice()
 
 		_, err := New(c).QuoteTx(t.Context(), nil, NewQuoteTxRequest(DefaultGasPriceOracleAddress, txn, 0))
+		require.ErrorContains(t, err, "gaspriceoracle: quoteTx: ", tc.header)
 		require.ErrorContains(t, err, tc.quote, tc.header)
 		_, err = New(c).SendMaxValue(t.Context(), bind.NewCallOptions().WithBlock(rpc.BlockTagSafe), NewSendMaxValueRequest(DefaultGasPriceOracleAddress, txn, big.NewInt(1_000_000), 0))
+		require.ErrorContains(t, err, "gaspriceoracle: sendMaxValue: ", tc.header)
 		require.ErrorContains(t, err, tc.sendMax, tc.header)
 	}
 }

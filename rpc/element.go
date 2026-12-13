@@ -373,8 +373,8 @@ func ETHGetStorageAt(id string, address, slot, block string, result *string) Ele
 	}
 }
 
-// ETHGetLogs builds the eth_getLogs element. filter is the JSON-RPC filter object.
-func ETHGetLogs(id string, filter any, result *[]core.Log) Element {
+// ETHGetLogs builds the eth_getLogs element; filter is validated when the request is encoded.
+func ETHGetLogs(id string, filter *LogFilter, result *[]core.Log) Element {
 	return Element{
 		ID:     id,
 		Method: MethodETHGetLogs,
