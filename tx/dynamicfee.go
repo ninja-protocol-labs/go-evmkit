@@ -116,7 +116,7 @@ func (c *DynamicFeeTxConfigurator) WithStateOverride(override *rpc.StateOverride
 }
 
 func (c *DynamicFeeTxConfigurator) From() *types.Address {
-	if c.from == nil {
+	if c == nil || c.from == nil {
 		return nil
 	}
 	return c.from.Copy()

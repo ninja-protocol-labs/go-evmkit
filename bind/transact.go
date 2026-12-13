@@ -45,8 +45,8 @@ func (o *TransactOptions) From() (*types.Address, error) {
 	return core.PubkeyToAddress(o.Signer.PublicKey()), nil
 }
 
-// Transact builds, signs and broadcasts calldata to "to" (nil deploys a contract),
-// returning the signed transaction and its hash.
+// Transact builds and signs calldata to "to" (nil deploys a contract) through tx.Sign, then broadcasts it,
+// returning the signed transaction and its hash; a failed broadcast still returns the signed transaction.
 func Transact(ctx context.Context, c rpc.Client, opts *TransactOptions, to *types.Address, calldata []byte) (core.Transaction, *types.Hash, error) {
 	if opts == nil {
 		return nil, nil, fmt.Errorf("bind: transact: %w: options is nil", ErrInvalidOptions)
@@ -69,13 +69,9 @@ func Transact(ctx context.Context, c rpc.Client, opts *TransactOptions, to *type
 		return nil, nil, fmt.Errorf("bind: transact: %w: %w", ErrInvalidOptions, err)
 	}
 
-	signed, err := opts.Template.Builder().Build(ctx, cfg, c)
+	signed, err := tx.Sign(ctx, c, opts.Template.Builder(), cfg, opts.Signer)
 	if err != nil {
 		return nil, nil, fmt.Errorf("bind: transact: %w", err)
-	}
-
-	if err = signed.Sign(opts.Signer); err != nil {
-		return nil, nil, fmt.Errorf("bind: transact: sign: %w", err)
 	}
 
 	raw, err := signed.EncodeRLP()

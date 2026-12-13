@@ -113,7 +113,7 @@ func (c *SpeedUpTxConfigurator) WithTipPercentile(percentile float64, blocks uin
 
 // From returns the original's recovered sender, or nil when it is unsigned.
 func (c *SpeedUpTxConfigurator) From() *types.Address {
-	if c.from == nil {
+	if c == nil || c.from == nil {
 		return nil
 	}
 	return c.from.Copy()
@@ -422,7 +422,7 @@ func (c *CancelTxConfigurator) WithGasLimit(gasLimit uint64) *CancelTxConfigurat
 }
 
 func (c *CancelTxConfigurator) From() *types.Address {
-	if c.from == nil {
+	if c == nil || c.from == nil {
 		return nil
 	}
 	return c.from.Copy()
