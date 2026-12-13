@@ -3,13 +3,13 @@ package erc3009
 import (
 	"fmt"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 // ExtractAuthorizationUsed pulls every AuthorizationUsed log out of logs; filter by Contract afterward.
-func ExtractAuthorizationUsed(logs []tx.Log) ([]AuthorizationUsedEvent, error) {
+func ExtractAuthorizationUsed(logs []core.Log) ([]AuthorizationUsedEvent, error) {
 	var events []AuthorizationUsedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -43,7 +43,7 @@ func ExtractAuthorizationUsed(logs []tx.Log) ([]AuthorizationUsedEvent, error) {
 }
 
 // ExtractAuthorizationCanceled pulls every AuthorizationCanceled log out of logs; see ExtractAuthorizationUsed.
-func ExtractAuthorizationCanceled(logs []tx.Log) ([]AuthorizationCanceledEvent, error) {
+func ExtractAuthorizationCanceled(logs []core.Log) ([]AuthorizationCanceledEvent, error) {
 	var events []AuthorizationCanceledEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {

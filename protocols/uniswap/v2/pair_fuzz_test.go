@@ -176,7 +176,7 @@ func FuzzExtractEventsDoNotPanic(f *testing.F) {
 			end := min(start+32, len(topicsRaw))
 			topics[i] = types.NewHashFromBytes(topicsRaw[start:end])
 		}
-		logs := []tx.Log{{Address: testPair, Topics: topics, Data: data}}
+		logs := []core.Log{{Address: testPair, Topics: topics, Data: data}}
 
 		_, _ = ExtractPairCreated(logs)
 		_, _ = ExtractMint(logs)

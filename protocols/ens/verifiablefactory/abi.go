@@ -11,7 +11,6 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc1967"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
@@ -208,7 +207,7 @@ func DecodeCanUpgradeFrom(data []byte) (bool, error) {
 }
 
 // ExtractProxyDeployed pulls every ProxyDeployed log out of logs; filter by Contract afterward.
-func ExtractProxyDeployed(logs []tx.Log) ([]ProxyDeployedEvent, error) {
+func ExtractProxyDeployed(logs []core.Log) ([]ProxyDeployedEvent, error) {
 	var events []ProxyDeployedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {

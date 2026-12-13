@@ -4,13 +4,13 @@ import (
 	"fmt"
 	"math/big"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 // ExtractModifyPosition pulls every ModifyPosition-shaped log out of logs, from any contract; filter by Contract afterward.
-func ExtractModifyPosition(logs []tx.Log) ([]ModifyPositionEvent, error) {
+func ExtractModifyPosition(logs []core.Log) ([]ModifyPositionEvent, error) {
 	var mods []ModifyPositionEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -64,7 +64,7 @@ func ExtractModifyPosition(logs []tx.Log) ([]ModifyPositionEvent, error) {
 }
 
 // ExtractSubscription pulls every Subscription-shaped log out of logs; see ExtractModifyPosition.
-func ExtractSubscription(logs []tx.Log) ([]SubscriptionEvent, error) {
+func ExtractSubscription(logs []core.Log) ([]SubscriptionEvent, error) {
 	var subs []SubscriptionEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -98,7 +98,7 @@ func ExtractSubscription(logs []tx.Log) ([]SubscriptionEvent, error) {
 }
 
 // ExtractUnsubscription pulls every Unsubscription-shaped log out of logs; see ExtractModifyPosition.
-func ExtractUnsubscription(logs []tx.Log) ([]UnsubscriptionEvent, error) {
+func ExtractUnsubscription(logs []core.Log) ([]UnsubscriptionEvent, error) {
 	var unsubs []UnsubscriptionEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {

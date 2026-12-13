@@ -9,11 +9,11 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc1967"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
@@ -162,7 +162,7 @@ func TestExtractProxyDeployed(t *testing.T) {
 	proxy := types.MustNewAddressFromHex("0x7da65fc052d0a53a8f80ec19f006989371c4d204")
 	deployedData, err := encoding.Hex.Decode("0x6c89a48996a88483e6c71c89eb38556822d41302b9f3cfcc1bf72e7174c0203e000000000000000000000000115eb53f0c60696633855f90b138178fb40b2b2c")
 	require.NoError(t, err)
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: proxy,
 			Topics: []*types.Hash{

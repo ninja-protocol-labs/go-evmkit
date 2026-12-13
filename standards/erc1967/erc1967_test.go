@@ -54,7 +54,7 @@ type ERC1967Suite struct {
 	beacon           *types.Address
 	beaconProxy      *types.Address
 	transparentProxy *types.Address
-	receipts         map[string]*tx.Receipt
+	receipts         map[string]*core.Receipt
 
 	mu       *sync.Mutex
 	totalFee *big.Int
@@ -85,7 +85,7 @@ func (s *ERC1967Suite) SetupSuite() {
 	s.client = rpc.NewClient(s.RPCURL, rpc.WithRetry(5, rpc.ExponentialBackoff(500*time.Millisecond, 10*time.Second)))
 	s.erc1967 = New(s.client)
 	s.deployer = deploy.NewCreateDeployer(s.client)
-	s.receipts = make(map[string]*tx.Receipt)
+	s.receipts = make(map[string]*core.Receipt)
 	s.mu = &sync.Mutex{}
 	s.totalFee = big.NewInt(0)
 

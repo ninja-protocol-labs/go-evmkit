@@ -431,7 +431,7 @@ func (s *NFPMSuite) Test04Mint() {
 	s.Require().Zero(predictedLiquidity.Cmp(increased[0].Liquidity))
 	s.T().Logf("Test04Mint: IncreaseLiquidity tokenId=%s liquidity=%s amount0=%s amount1=%s", increased[0].TokenId, increased[0].Liquidity, increased[0].Amount0, increased[0].Amount1)
 
-	var nfpmLogs []tx.Log
+	var nfpmLogs []core.Log
 	for _, log := range receipt.Logs {
 		if log.Address.Equal(s.nfpm) {
 			nfpmLogs = append(nfpmLogs, log)
@@ -547,7 +547,7 @@ func (s *NFPMSuite) Test06IncreaseLiquidity() {
 	s.Require().True(receipt.Status, "increaseLiquidity transaction reverted")
 	s.T().Logf("Test06IncreaseLiquidity: increaseLiquidity confirmed in block %d", receipt.BlockNumber)
 
-	var nfpmLogs []tx.Log
+	var nfpmLogs []core.Log
 	for _, log := range receipt.Logs {
 		if log.Address.Equal(s.nfpm) {
 			nfpmLogs = append(nfpmLogs, log)
@@ -687,7 +687,7 @@ func (s *NFPMSuite) Test09Burn() {
 	s.Require().True(receipt.Status, "burn transaction reverted")
 	s.T().Logf("Test09Burn: burn confirmed in block %d", receipt.BlockNumber)
 
-	var nfpmLogs []tx.Log
+	var nfpmLogs []core.Log
 	for _, log := range receipt.Logs {
 		if log.Address.Equal(s.nfpm) {
 			nfpmLogs = append(nfpmLogs, log)

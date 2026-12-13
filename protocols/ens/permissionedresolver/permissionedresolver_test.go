@@ -53,8 +53,8 @@ type PermissionedResolverSuite struct {
 	from           *types.Address
 	implementation *types.Address
 	contract       *types.Address
-	deployReceipt  *tx.Receipt
-	initReceipt    *tx.Receipt
+	deployReceipt  *core.Receipt
+	initReceipt    *core.Receipt
 	rootRoles      *big.Int
 	delegate       *types.Address
 	stranger       *types.Address

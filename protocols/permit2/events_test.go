@@ -7,9 +7,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 var testPermit2 = DefaultPermit2Address
@@ -21,7 +21,7 @@ func TestExtractNonceInvalidationsSampleLog(t *testing.T) {
 	data, err := abi.Pack(abi.NewTypes(abi.Uint48, abi.Uint48), big.NewInt(2), big.NewInt(1))
 	require.NoError(t, err)
 
-	log := tx.Log{
+	log := core.Log{
 		Address: testPermit2,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(topic0[:]),
@@ -32,7 +32,7 @@ func TestExtractNonceInvalidationsSampleLog(t *testing.T) {
 		Data: data,
 	}
 
-	got, err := ExtractNonceInvalidations([]tx.Log{log})
+	got, err := ExtractNonceInvalidations([]core.Log{log})
 	require.NoError(t, err)
 	require.Len(t, got, 1)
 	require.True(t, got[0].Contract.Equal(testPermit2))
@@ -50,7 +50,7 @@ func TestExtractApprovalsSampleLog(t *testing.T) {
 	data, err := abi.Pack(abi.NewTypes(abi.Uint160, abi.Uint48), big.NewInt(100), big.NewInt(200))
 	require.NoError(t, err)
 
-	log := tx.Log{
+	log := core.Log{
 		Address: testPermit2,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(topic0[:]),
@@ -61,7 +61,7 @@ func TestExtractApprovalsSampleLog(t *testing.T) {
 		Data: data,
 	}
 
-	got, err := ExtractApprovals([]tx.Log{log})
+	got, err := ExtractApprovals([]core.Log{log})
 	require.NoError(t, err)
 	require.Len(t, got, 1)
 	require.True(t, got[0].Contract.Equal(testPermit2))
@@ -79,7 +79,7 @@ func TestExtractPermitsSampleLog(t *testing.T) {
 	data, err := abi.Pack(abi.NewTypes(abi.Uint160, abi.Uint48, abi.Uint48), big.NewInt(100), big.NewInt(200), big.NewInt(1))
 	require.NoError(t, err)
 
-	log := tx.Log{
+	log := core.Log{
 		Address: testPermit2,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(topic0[:]),
@@ -90,7 +90,7 @@ func TestExtractPermitsSampleLog(t *testing.T) {
 		Data: data,
 	}
 
-	got, err := ExtractPermits([]tx.Log{log})
+	got, err := ExtractPermits([]core.Log{log})
 	require.NoError(t, err)
 	require.Len(t, got, 1)
 	require.True(t, got[0].Contract.Equal(testPermit2))
@@ -109,7 +109,7 @@ func TestExtractLockdownsSampleLog(t *testing.T) {
 	data, err := abi.Pack(abi.NewTypes(abi.Address, abi.Address), testToken, testSpender)
 	require.NoError(t, err)
 
-	log := tx.Log{
+	log := core.Log{
 		Address: testPermit2,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(topic0[:]),
@@ -118,7 +118,7 @@ func TestExtractLockdownsSampleLog(t *testing.T) {
 		Data: data,
 	}
 
-	got, err := ExtractLockdowns([]tx.Log{log})
+	got, err := ExtractLockdowns([]core.Log{log})
 	require.NoError(t, err)
 	require.Len(t, got, 1)
 	require.True(t, got[0].Contract.Equal(testPermit2))
@@ -135,7 +135,7 @@ func TestExtractNonceInvalidationsEmptyLogs(t *testing.T) {
 
 func TestExtractApprovalsUnrelatedEventSkipped(t *testing.T) {
 	unrelated := types.NewHashFromBytes([]byte(strings.Repeat("\x11", 32)))
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testPermit2,
 		Topics:  []*types.Hash{unrelated},
 		Data:    []byte{0xde, 0xad},
@@ -146,7 +146,7 @@ func TestExtractApprovalsUnrelatedEventSkipped(t *testing.T) {
 }
 
 func TestExtractPermitsRejectsNilTopic(t *testing.T) {
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testPermit2,
 		Topics:  []*types.Hash{nil},
 		Data:    nil,
@@ -157,7 +157,7 @@ func TestExtractPermitsRejectsNilTopic(t *testing.T) {
 
 	topic0, ok := permitEvent.Topic0()
 	require.True(t, ok)
-	logs = []tx.Log{{
+	logs = []core.Log{{
 		Address: testPermit2,
 		Topics:  []*types.Hash{types.NewHashFromBytes(topic0[:]), nil, nil, nil},
 		Data:    nil,
@@ -169,7 +169,7 @@ func TestExtractPermitsRejectsNilTopic(t *testing.T) {
 func TestExtractLockdownsRejectsMalformedData(t *testing.T) {
 	topic0, ok := lockdownEvent.Topic0()
 	require.True(t, ok)
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testPermit2,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(topic0[:]),
@@ -184,7 +184,7 @@ func TestExtractLockdownsRejectsMalformedData(t *testing.T) {
 func TestExtractNonceInvalidationsSkipsOtherTopicCount(t *testing.T) {
 	topic0, ok := nonceInvalidationEvent.Topic0()
 	require.True(t, ok)
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testPermit2,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(topic0[:]),
@@ -204,7 +204,7 @@ func TestExtractUnorderedNonceInvalidationsSampleLog(t *testing.T) {
 	data, err := abi.Pack(abi.NewTypes(abi.Uint256, abi.Uint256), big.NewInt(1), big.NewInt(2))
 	require.NoError(t, err)
 
-	log := tx.Log{
+	log := core.Log{
 		Address: testPermit2,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(topic0[:]),
@@ -213,7 +213,7 @@ func TestExtractUnorderedNonceInvalidationsSampleLog(t *testing.T) {
 		Data: data,
 	}
 
-	got, err := ExtractUnorderedNonceInvalidations([]tx.Log{log})
+	got, err := ExtractUnorderedNonceInvalidations([]core.Log{log})
 	require.NoError(t, err)
 	require.Len(t, got, 1)
 	require.True(t, got[0].Contract.Equal(testPermit2))
@@ -231,7 +231,7 @@ func TestExtractUnorderedNonceInvalidationsEmptyLogs(t *testing.T) {
 func TestExtractUnorderedNonceInvalidationsRejectsMalformedData(t *testing.T) {
 	topic0, ok := unorderedNonceInvalidationEvent.Topic0()
 	require.True(t, ok)
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testPermit2,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(topic0[:]),

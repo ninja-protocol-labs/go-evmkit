@@ -53,7 +53,7 @@ type DefaultReverseRegistrarSuite struct {
 	network       *types.Address
 	contract      *types.Address
 	nicks         *types.Address
-	deployReceipt *tx.Receipt
+	deployReceipt *core.Receipt
 	prefix        string
 	totalFee      *big.Int
 }

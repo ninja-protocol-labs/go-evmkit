@@ -7,9 +7,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 var (
@@ -24,7 +24,7 @@ func TestExtractOperatorSetsSampleReceipt(t *testing.T) {
 	operatorSetData, err := abi.Pack(abi.NewTypes(abi.Bool), true)
 	require.NoError(t, err)
 
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: testTokens,
 			Topics: []*types.Hash{
@@ -51,7 +51,7 @@ func TestExtractApprovalsSampleReceipt(t *testing.T) {
 	approvalData, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(100))
 	require.NoError(t, err)
 
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: testTokens,
 			Topics: []*types.Hash{
@@ -80,7 +80,7 @@ func TestExtractTransfersSampleReceipt(t *testing.T) {
 	transferData, err := abi.Pack(abi.NewTypes(abi.Address, abi.Uint256), testAddr1, big.NewInt(7))
 	require.NoError(t, err)
 
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: testTokens,
 			Topics: []*types.Hash{
@@ -110,7 +110,7 @@ func TestExtractNameUpdatedSampleReceipt(t *testing.T) {
 	nameUpdatedData, err := abi.Pack(abi.NewTypes(abi.String), "evmkit test token")
 	require.NoError(t, err)
 
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: testTokens,
 			Topics: []*types.Hash{
@@ -135,7 +135,7 @@ func TestExtractSymbolUpdatedSampleReceipt(t *testing.T) {
 	symbolUpdatedData, err := abi.Pack(abi.NewTypes(abi.String), "EVK6909")
 	require.NoError(t, err)
 
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: testTokens,
 			Topics: []*types.Hash{
@@ -160,7 +160,7 @@ func TestExtractDecimalsUpdatedSampleReceipt(t *testing.T) {
 	decimalsUpdatedData, err := abi.Pack(abi.NewTypes(abi.Uint8), uint8(18))
 	require.NoError(t, err)
 
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: testTokens,
 			Topics: []*types.Hash{
@@ -186,7 +186,7 @@ func TestExtractTransfersEmptyLogs(t *testing.T) {
 }
 
 func TestExtractTransfersNoTopics(t *testing.T) {
-	logs := []tx.Log{{Address: testTokens, Topics: nil, Data: nil}}
+	logs := []core.Log{{Address: testTokens, Topics: nil, Data: nil}}
 	transfers, err := ExtractTransfers(logs)
 	require.NoError(t, err)
 	require.Empty(t, transfers)
@@ -194,7 +194,7 @@ func TestExtractTransfersNoTopics(t *testing.T) {
 
 func TestExtractTransfersUnrelatedEventSkipped(t *testing.T) {
 	unrelated := types.NewHashFromBytes([]byte(strings.Repeat("\x11", 32)))
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testTokens,
 		Topics:  []*types.Hash{unrelated},
 		Data:    []byte{0xde, 0xad},
@@ -205,7 +205,7 @@ func TestExtractTransfersUnrelatedEventSkipped(t *testing.T) {
 }
 
 func TestExtractTransfersRejectsNilTopic(t *testing.T) {
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testTokens,
 		Topics:  []*types.Hash{nil},
 		Data:    nil,
@@ -216,7 +216,7 @@ func TestExtractTransfersRejectsNilTopic(t *testing.T) {
 
 	t0, ok := transferEvent.Topic0()
 	require.True(t, ok)
-	logs = []tx.Log{{
+	logs = []core.Log{{
 		Address: testTokens,
 		Topics:  []*types.Hash{types.NewHashFromBytes(t0[:]), nil, nil, nil},
 		Data:    nil,
@@ -228,7 +228,7 @@ func TestExtractTransfersRejectsNilTopic(t *testing.T) {
 func TestExtractTransfersSkipsOtherTopicCount(t *testing.T) {
 	t0, ok := transferEvent.Topic0()
 	require.True(t, ok)
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testTokens,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(t0[:]),
@@ -245,7 +245,7 @@ func TestExtractTransfersSkipsOtherTopicCount(t *testing.T) {
 func TestExtractOperatorSetsRejectsMalformedData(t *testing.T) {
 	t0, ok := operatorSetEvent.Topic0()
 	require.True(t, ok)
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testTokens,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(t0[:]),
@@ -261,7 +261,7 @@ func TestExtractOperatorSetsRejectsMalformedData(t *testing.T) {
 func TestExtractOperatorSetsRejectsHandCraftedShortData(t *testing.T) {
 	t0, ok := operatorSetEvent.Topic0()
 	require.True(t, ok)
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testTokens,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(t0[:]),
@@ -280,7 +280,7 @@ func TestExtractOperatorSetsRejectsHandCraftedShortData(t *testing.T) {
 func TestExtractApprovalsRejectsMalformedData(t *testing.T) {
 	t0, ok := approvalEvent.Topic0()
 	require.True(t, ok)
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testTokens,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(t0[:]),
@@ -297,7 +297,7 @@ func TestExtractApprovalsRejectsMalformedData(t *testing.T) {
 func TestExtractNameUpdatedRejectsMalformedData(t *testing.T) {
 	t0, ok := nameUpdatedEvent.Topic0()
 	require.True(t, ok)
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testTokens,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(t0[:]),
@@ -312,7 +312,7 @@ func TestExtractNameUpdatedRejectsMalformedData(t *testing.T) {
 func TestExtractSymbolUpdatedRejectsMalformedData(t *testing.T) {
 	t0, ok := symbolUpdatedEvent.Topic0()
 	require.True(t, ok)
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testTokens,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(t0[:]),
@@ -327,7 +327,7 @@ func TestExtractSymbolUpdatedRejectsMalformedData(t *testing.T) {
 func TestExtractDecimalsUpdatedRejectsMalformedData(t *testing.T) {
 	t0, ok := decimalsUpdatedEvent.Topic0()
 	require.True(t, ok)
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testTokens,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(t0[:]),

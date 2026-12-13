@@ -4,13 +4,13 @@ import (
 	"fmt"
 	"math/big"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 // ExtractTransfers pulls every Transfer-shaped log out of logs, from any contract; filter by Contract afterward.
-func ExtractTransfers(logs []tx.Log) ([]TransferEvent, error) {
+func ExtractTransfers(logs []core.Log) ([]TransferEvent, error) {
 	var transfers []TransferEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -48,7 +48,7 @@ func ExtractTransfers(logs []tx.Log) ([]TransferEvent, error) {
 }
 
 // ExtractApprovals pulls every Approval-shaped log out of logs; see ExtractTransfers.
-func ExtractApprovals(logs []tx.Log) ([]ApprovalEvent, error) {
+func ExtractApprovals(logs []core.Log) ([]ApprovalEvent, error) {
 	var approvals []ApprovalEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -86,7 +86,7 @@ func ExtractApprovals(logs []tx.Log) ([]ApprovalEvent, error) {
 }
 
 // ExtractApprovalForAll pulls every ApprovalForAll-shaped log out of logs; see ExtractTransfers.
-func ExtractApprovalForAll(logs []tx.Log) ([]ApprovalForAllEvent, error) {
+func ExtractApprovalForAll(logs []core.Log) ([]ApprovalForAllEvent, error) {
 	var approvals []ApprovalForAllEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {

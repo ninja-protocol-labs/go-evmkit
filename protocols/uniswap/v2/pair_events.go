@@ -4,13 +4,13 @@ import (
 	"fmt"
 	"math/big"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 // ExtractMint pulls every Mint-shaped log out of logs, from any pair; filter by Contract afterward.
-func ExtractMint(logs []tx.Log) ([]MintEvent, error) {
+func ExtractMint(logs []core.Log) ([]MintEvent, error) {
 	var mints []MintEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -48,7 +48,7 @@ func ExtractMint(logs []tx.Log) ([]MintEvent, error) {
 }
 
 // ExtractBurn pulls every Burn-shaped log out of logs, from any pair; filter by Contract afterward.
-func ExtractBurn(logs []tx.Log) ([]BurnEvent, error) {
+func ExtractBurn(logs []core.Log) ([]BurnEvent, error) {
 	var burns []BurnEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -90,7 +90,7 @@ func ExtractBurn(logs []tx.Log) ([]BurnEvent, error) {
 }
 
 // ExtractSwap pulls every Swap-shaped log out of logs, from any pair; filter by Contract afterward.
-func ExtractSwap(logs []tx.Log) ([]SwapEvent, error) {
+func ExtractSwap(logs []core.Log) ([]SwapEvent, error) {
 	var swaps []SwapEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -140,7 +140,7 @@ func ExtractSwap(logs []tx.Log) ([]SwapEvent, error) {
 }
 
 // ExtractSync pulls every Sync-shaped log out of logs, from any pair; filter by Contract afterward.
-func ExtractSync(logs []tx.Log) ([]SyncEvent, error) {
+func ExtractSync(logs []core.Log) ([]SyncEvent, error) {
 	var syncs []SyncEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {

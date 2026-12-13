@@ -3,13 +3,13 @@ package erc173
 import (
 	"fmt"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 // ExtractOwnershipTransfers pulls every OwnershipTransferred-shaped log out of logs, from any contract; filter by Contract afterward.
-func ExtractOwnershipTransfers(logs []tx.Log) ([]OwnershipTransferredEvent, error) {
+func ExtractOwnershipTransfers(logs []core.Log) ([]OwnershipTransferredEvent, error) {
 	var transfers []OwnershipTransferredEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {

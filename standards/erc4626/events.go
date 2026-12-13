@@ -4,13 +4,13 @@ import (
 	"fmt"
 	"math/big"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 // ExtractDeposits pulls every ERC-4626 Deposit log out of logs, skipping logs whose topic count differs; filter by Contract afterward.
-func ExtractDeposits(logs []tx.Log) ([]DepositEvent, error) {
+func ExtractDeposits(logs []core.Log) ([]DepositEvent, error) {
 	var deposits []DepositEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -52,7 +52,7 @@ func ExtractDeposits(logs []tx.Log) ([]DepositEvent, error) {
 }
 
 // ExtractWithdrawals pulls every ERC-4626 Withdraw log out of logs; see ExtractDeposits.
-func ExtractWithdrawals(logs []tx.Log) ([]WithdrawEvent, error) {
+func ExtractWithdrawals(logs []core.Log) ([]WithdrawEvent, error) {
 	var withdrawals []WithdrawEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {

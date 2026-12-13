@@ -11,7 +11,6 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip191"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc173"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 // go test -run '^$' -fuzz '^FuzzCalldataRoundTrips$' -fuzztime=10s ./protocols/ens/defaultreverseregistrar
@@ -110,12 +109,12 @@ func FuzzExtractNeverPanics(f *testing.F) {
 			controllerTopics = append(controllerTopics, topic)
 		}
 
-		names, err := ExtractNamesForAddrChanged([]tx.Log{{Address: registrar, Topics: nameTopics, Data: data}})
+		names, err := ExtractNamesForAddrChanged([]core.Log{{Address: registrar, Topics: nameTopics, Data: data}})
 		if err == nil && len(names) == 1 {
 			require.Len(t, nameTopics, 2)
 			require.Equal(t, nameTopics[1].Bytes()[12:], names[0].Addr.Bytes())
 		}
-		controllers, err := ExtractControllersChanged([]tx.Log{{Address: registrar, Topics: controllerTopics, Data: data}})
+		controllers, err := ExtractControllersChanged([]core.Log{{Address: registrar, Topics: controllerTopics, Data: data}})
 		if err == nil && len(controllers) == 1 {
 			require.Len(t, controllerTopics, 2)
 			require.Equal(t, controllers[0].Enabled, data[31] == 1)

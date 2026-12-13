@@ -5,13 +5,13 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
 func TestExtractSepoliaRegisterReceipt(t *testing.T) {
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: types.MustNewAddressFromHex("0xeeef3e194152b4ae160c3bde7eede0be2d69c40a"),
 			Topics: []*types.Hash{
@@ -158,7 +158,7 @@ func TestExtractSepoliaRegisterReceipt(t *testing.T) {
 
 func TestExtractRecordUpdates(t *testing.T) {
 	resolver := types.MustNewAddressFromHex("0xeEef3e194152b4AE160c3bdE7eEdE0be2D69c40a")
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: resolver,
 			Topics: []*types.Hash{
@@ -298,23 +298,23 @@ func TestExtractRejectsOrSkipsMalformedLogs(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, texts)
 
-	texts, err = ExtractTextsUpdated([]tx.Log{{Address: resolver}, {Address: resolver, Topics: []*types.Hash{nil}}})
+	texts, err = ExtractTextsUpdated([]core.Log{{Address: resolver}, {Address: resolver, Topics: []*types.Hash{nil}}})
 	require.NoError(t, err)
 	require.Empty(t, texts)
 
-	texts, err = ExtractTextsUpdated([]tx.Log{{Address: resolver, Topics: []*types.Hash{textUpdated, word}, Data: make([]byte, 128)}})
+	texts, err = ExtractTextsUpdated([]core.Log{{Address: resolver, Topics: []*types.Hash{textUpdated, word}, Data: make([]byte, 128)}})
 	require.NoError(t, err)
 	require.Empty(t, texts)
 
-	_, err = ExtractTextsUpdated([]tx.Log{{Address: resolver, Topics: []*types.Hash{textUpdated, word, word}, Data: make([]byte, 63)}})
+	_, err = ExtractTextsUpdated([]core.Log{{Address: resolver, Topics: []*types.Hash{textUpdated, word, word}, Data: make([]byte, 63)}})
 	require.ErrorContains(t, err, "permissionedresolver: extractTextsUpdated: logs[0]")
 
-	_, err = ExtractTextsUpdated([]tx.Log{{Address: resolver, Topics: []*types.Hash{textUpdated, nil, word}, Data: make([]byte, 128)}})
+	_, err = ExtractTextsUpdated([]core.Log{{Address: resolver, Topics: []*types.Hash{textUpdated, nil, word}, Data: make([]byte, 128)}})
 	require.ErrorContains(t, err, "permissionedresolver: extractTextsUpdated: logs[0]")
 
-	_, err = ExtractInterfacesUpdated([]tx.Log{{Address: resolver, Topics: []*types.Hash{interfaceUpdated, word, word}, Data: make([]byte, 31)}})
+	_, err = ExtractInterfacesUpdated([]core.Log{{Address: resolver, Topics: []*types.Hash{interfaceUpdated, word, word}, Data: make([]byte, 31)}})
 	require.ErrorContains(t, err, "permissionedresolver: extractInterfacesUpdated: logs[0]")
 
-	_, err = ExtractLinks([]tx.Log{{Address: resolver, Topics: []*types.Hash{linked, word, word}, Data: make([]byte, 31)}})
+	_, err = ExtractLinks([]core.Log{{Address: resolver, Topics: []*types.Hash{linked, word, word}, Data: make([]byte, 31)}})
 	require.ErrorContains(t, err, "permissionedresolver: extractLinks: logs[0]")
 }

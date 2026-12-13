@@ -10,7 +10,6 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 // go test -run '^$' -fuzz '^FuzzEncodeDeployProxyRoundTrips$' -fuzztime=10s ./protocols/ens/verifiablefactory
@@ -104,7 +103,7 @@ func FuzzExtractProxyDeployedNeverPanics(f *testing.F) {
 		topic0, ok := proxyDeployedEvent.Topic0()
 		require.True(t, ok)
 		topics := []*types.Hash{types.NewHashFromBytes(topic0[:]), core.Keccak256(senderWord), core.Keccak256(proxyWord)}
-		logs := []tx.Log{{Address: types.MustNewAddressFromHex("0xda70306c98e97ece36f997a21368e53298572991"), Topics: topics, Data: data}}
+		logs := []core.Log{{Address: types.MustNewAddressFromHex("0xda70306c98e97ece36f997a21368e53298572991"), Topics: topics, Data: data}}
 
 		events, err := ExtractProxyDeployed(logs)
 		if err == nil && len(events) == 1 {

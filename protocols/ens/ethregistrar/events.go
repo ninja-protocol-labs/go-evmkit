@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"math/big"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 // Events from IETHRegistrar, IETHRenewer and AbstractETHRegistrar, for decoding logs via Event.Decode.
@@ -41,7 +41,7 @@ var (
 )
 
 // ExtractCommitmentsMade pulls every CommitmentMade log out of logs; filter by Contract afterward.
-func ExtractCommitmentsMade(logs []tx.Log) ([]CommitmentMadeEvent, error) {
+func ExtractCommitmentsMade(logs []core.Log) ([]CommitmentMadeEvent, error) {
 	var events []CommitmentMadeEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -71,7 +71,7 @@ func ExtractCommitmentsMade(logs []tx.Log) ([]CommitmentMadeEvent, error) {
 }
 
 // ExtractNamesRegistered pulls every NameRegistered log out of logs; filter by Contract afterward.
-func ExtractNamesRegistered(logs []tx.Log) ([]NameRegisteredEvent, error) {
+func ExtractNamesRegistered(logs []core.Log) ([]NameRegisteredEvent, error) {
 	var events []NameRegisteredEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -137,7 +137,7 @@ func ExtractNamesRegistered(logs []tx.Log) ([]NameRegisteredEvent, error) {
 }
 
 // ExtractNamesRenewed pulls every NameRenewed log out of logs; filter by Contract afterward.
-func ExtractNamesRenewed(logs []tx.Log) ([]NameRenewedEvent, error) {
+func ExtractNamesRenewed(logs []core.Log) ([]NameRenewedEvent, error) {
 	var events []NameRenewedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -191,7 +191,7 @@ func ExtractNamesRenewed(logs []tx.Log) ([]NameRenewedEvent, error) {
 }
 
 // ExtractRentPriceOracleUpdates pulls every RentPriceOracleUpdated log out of logs; filter by Contract afterward.
-func ExtractRentPriceOracleUpdates(logs []tx.Log) ([]RentPriceOracleUpdatedEvent, error) {
+func ExtractRentPriceOracleUpdates(logs []core.Log) ([]RentPriceOracleUpdatedEvent, error) {
 	var events []RentPriceOracleUpdatedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {

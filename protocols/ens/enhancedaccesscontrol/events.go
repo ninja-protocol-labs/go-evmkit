@@ -4,13 +4,13 @@ import (
 	"fmt"
 	"math/big"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 // ExtractRolesChanged pulls every EACRolesChanged log out of logs; filter by Contract afterward.
-func ExtractRolesChanged(logs []tx.Log) ([]RolesChangedEvent, error) {
+func ExtractRolesChanged(logs []core.Log) ([]RolesChangedEvent, error) {
 	var events []RolesChangedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {

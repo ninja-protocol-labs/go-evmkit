@@ -6,9 +6,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip712"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 // go test -run '^$' -fuzz '^FuzzDecodersDoNotPanic$' -fuzztime=10s ./standards/erc5805
@@ -40,7 +40,7 @@ func FuzzDecodersDoNotPanic(f *testing.F) {
 			require.Nil(t, delegate)
 		}
 
-		changes, err := ExtractDelegateChanges([]tx.Log{{
+		changes, err := ExtractDelegateChanges([]core.Log{{
 			Topics: []*types.Hash{types.NewHashFromBytes(changedTopic[:]), types.NewHashFromBytes(topic1), types.NewHashFromBytes(topic2), types.NewHashFromBytes(topic1)},
 			Data:   data,
 		}})
@@ -49,7 +49,7 @@ func FuzzDecodersDoNotPanic(f *testing.F) {
 		} else {
 			require.Len(t, changes, 1)
 		}
-		votes, err := ExtractDelegateVotesChanges([]tx.Log{{
+		votes, err := ExtractDelegateVotesChanges([]core.Log{{
 			Topics: []*types.Hash{types.NewHashFromBytes(votesTopic[:]), types.NewHashFromBytes(topic1)},
 			Data:   data,
 		}})

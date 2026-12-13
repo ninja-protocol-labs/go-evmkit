@@ -320,7 +320,7 @@ func FuzzExtractRoundTrip(f *testing.F) {
 		if canceled {
 			topic0 = types.MustNewHashFromHex("0x1cdd46ff242716cdaa72d159d339a485b3438398348d68f09d7c8c0a59353d81")
 		}
-		logs := []tx.Log{{
+		logs := []core.Log{{
 			Address: contract,
 			Topics:  []*types.Hash{topic0, types.NewHashFromBytes(append(make([]byte, 12), authorizer.Bytes()...)), nonce},
 		}}
@@ -364,7 +364,7 @@ func FuzzExtractCrashSafety(f *testing.F) {
 		if matchTopic0 && count > 0 {
 			topics[0] = types.MustNewHashFromHex("0x98de503528ee59b575ef0c0a2576a82497bfc029a5685b209e9ec333479b10a5")
 		}
-		logs := []tx.Log{{Address: types.NewAddressFromBytes(topicsRaw), Topics: topics, Data: data}}
+		logs := []core.Log{{Address: types.NewAddressFromBytes(topicsRaw), Topics: topics, Data: data}}
 
 		used, err := ExtractAuthorizationUsed(logs)
 		if err != nil {

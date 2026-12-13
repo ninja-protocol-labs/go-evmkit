@@ -50,7 +50,7 @@ type PermissionedRegistrySuite struct {
 	ethRegistry   *types.Address
 	labelStore    *types.Address
 	contract      *types.Address
-	deployReceipt *tx.Receipt
+	deployReceipt *core.Receipt
 	rootRoles     *big.Int
 	registration  *big.Int
 	resolver      *types.Address

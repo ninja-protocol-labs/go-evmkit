@@ -7,9 +7,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 var (
@@ -26,7 +26,7 @@ func TestExtractModifyPositionSampleReceipt(t *testing.T) {
 		big.NewInt(-200), big.NewInt(200), big.NewInt(500), salt)
 	require.NoError(t, err)
 
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: testPositionManager,
 			Topics: []*types.Hash{
@@ -53,7 +53,7 @@ func TestExtractSubscriptionSampleReceipt(t *testing.T) {
 	topic0, ok := subscriptionEvent.Topic0()
 	require.True(t, ok)
 
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: testPositionManager,
 			Topics: []*types.Hash{
@@ -76,7 +76,7 @@ func TestExtractUnsubscriptionSampleReceipt(t *testing.T) {
 	topic0, ok := unsubscriptionEvent.Topic0()
 	require.True(t, ok)
 
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: testPositionManager,
 			Topics: []*types.Hash{
@@ -102,7 +102,7 @@ func TestExtractModifyPositionEmptyLogs(t *testing.T) {
 }
 
 func TestExtractModifyPositionNoTopics(t *testing.T) {
-	logs := []tx.Log{{Address: testPositionManager, Topics: nil, Data: nil}}
+	logs := []core.Log{{Address: testPositionManager, Topics: nil, Data: nil}}
 	mods, err := ExtractModifyPosition(logs)
 	require.NoError(t, err)
 	require.Empty(t, mods)
@@ -110,7 +110,7 @@ func TestExtractModifyPositionNoTopics(t *testing.T) {
 
 func TestExtractModifyPositionUnrelatedEventSkipped(t *testing.T) {
 	unrelated := types.NewHashFromBytes([]byte(strings.Repeat("\x11", 32)))
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testPositionManager,
 		Topics:  []*types.Hash{unrelated},
 		Data:    []byte{0xde, 0xad},
@@ -121,7 +121,7 @@ func TestExtractModifyPositionUnrelatedEventSkipped(t *testing.T) {
 }
 
 func TestExtractModifyPositionRejectsNilTopic(t *testing.T) {
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testPositionManager,
 		Topics:  []*types.Hash{nil},
 		Data:    nil,
@@ -132,7 +132,7 @@ func TestExtractModifyPositionRejectsNilTopic(t *testing.T) {
 
 	t0, ok := modifyPositionEvent.Topic0()
 	require.True(t, ok)
-	logs = []tx.Log{{
+	logs = []core.Log{{
 		Address: testPositionManager,
 		Topics:  []*types.Hash{types.NewHashFromBytes(t0[:]), nil, nil},
 		Data:    nil,
@@ -144,7 +144,7 @@ func TestExtractModifyPositionRejectsNilTopic(t *testing.T) {
 func TestExtractModifyPositionSkipsOtherTopicCount(t *testing.T) {
 	t0, ok := modifyPositionEvent.Topic0()
 	require.True(t, ok)
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testPositionManager,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(t0[:]),
@@ -160,7 +160,7 @@ func TestExtractModifyPositionSkipsOtherTopicCount(t *testing.T) {
 func TestExtractModifyPositionRejectsMalformedData(t *testing.T) {
 	t0, ok := modifyPositionEvent.Topic0()
 	require.True(t, ok)
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testPositionManager,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(t0[:]),
@@ -180,7 +180,7 @@ func TestExtractSubscriptionEmptyLogs(t *testing.T) {
 }
 
 func TestExtractSubscriptionNoTopics(t *testing.T) {
-	logs := []tx.Log{{Address: testPositionManager, Topics: nil, Data: nil}}
+	logs := []core.Log{{Address: testPositionManager, Topics: nil, Data: nil}}
 	subs, err := ExtractSubscription(logs)
 	require.NoError(t, err)
 	require.Empty(t, subs)
@@ -188,7 +188,7 @@ func TestExtractSubscriptionNoTopics(t *testing.T) {
 
 func TestExtractSubscriptionUnrelatedEventSkipped(t *testing.T) {
 	unrelated := types.NewHashFromBytes([]byte(strings.Repeat("\x22", 32)))
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testPositionManager,
 		Topics:  []*types.Hash{unrelated},
 		Data:    []byte{0xbe, 0xef},
@@ -199,7 +199,7 @@ func TestExtractSubscriptionUnrelatedEventSkipped(t *testing.T) {
 }
 
 func TestExtractSubscriptionRejectsNilTopic(t *testing.T) {
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testPositionManager,
 		Topics:  []*types.Hash{nil},
 		Data:    nil,
@@ -210,7 +210,7 @@ func TestExtractSubscriptionRejectsNilTopic(t *testing.T) {
 
 	t0, ok := subscriptionEvent.Topic0()
 	require.True(t, ok)
-	logs = []tx.Log{{
+	logs = []core.Log{{
 		Address: testPositionManager,
 		Topics:  []*types.Hash{types.NewHashFromBytes(t0[:]), nil, nil},
 		Data:    nil,
@@ -222,7 +222,7 @@ func TestExtractSubscriptionRejectsNilTopic(t *testing.T) {
 func TestExtractSubscriptionSkipsOtherTopicCount(t *testing.T) {
 	t0, ok := subscriptionEvent.Topic0()
 	require.True(t, ok)
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testPositionManager,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(t0[:]),
@@ -242,7 +242,7 @@ func TestExtractUnsubscriptionEmptyLogs(t *testing.T) {
 }
 
 func TestExtractUnsubscriptionNoTopics(t *testing.T) {
-	logs := []tx.Log{{Address: testPositionManager, Topics: nil, Data: nil}}
+	logs := []core.Log{{Address: testPositionManager, Topics: nil, Data: nil}}
 	unsubs, err := ExtractUnsubscription(logs)
 	require.NoError(t, err)
 	require.Empty(t, unsubs)
@@ -250,7 +250,7 @@ func TestExtractUnsubscriptionNoTopics(t *testing.T) {
 
 func TestExtractUnsubscriptionUnrelatedEventSkipped(t *testing.T) {
 	unrelated := types.NewHashFromBytes([]byte(strings.Repeat("\x33", 32)))
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testPositionManager,
 		Topics:  []*types.Hash{unrelated},
 		Data:    []byte{0xca, 0xfe},
@@ -261,7 +261,7 @@ func TestExtractUnsubscriptionUnrelatedEventSkipped(t *testing.T) {
 }
 
 func TestExtractUnsubscriptionRejectsNilTopic(t *testing.T) {
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testPositionManager,
 		Topics:  []*types.Hash{nil},
 		Data:    nil,
@@ -272,7 +272,7 @@ func TestExtractUnsubscriptionRejectsNilTopic(t *testing.T) {
 
 	t0, ok := unsubscriptionEvent.Topic0()
 	require.True(t, ok)
-	logs = []tx.Log{{
+	logs = []core.Log{{
 		Address: testPositionManager,
 		Topics:  []*types.Hash{types.NewHashFromBytes(t0[:]), nil, nil},
 		Data:    nil,
@@ -284,7 +284,7 @@ func TestExtractUnsubscriptionRejectsNilTopic(t *testing.T) {
 func TestExtractUnsubscriptionSkipsOtherTopicCount(t *testing.T) {
 	t0, ok := unsubscriptionEvent.Topic0()
 	require.True(t, ok)
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testPositionManager,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(t0[:]),

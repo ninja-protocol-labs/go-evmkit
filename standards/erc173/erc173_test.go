@@ -52,7 +52,7 @@ type ERC173Suite struct {
 	factory       *types.Address
 	token         *types.Address
 	erc173        *ERC173
-	deployReceipt *tx.Receipt
+	deployReceipt *core.Receipt
 	totalFee      *big.Int
 }
 

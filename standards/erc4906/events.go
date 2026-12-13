@@ -4,12 +4,12 @@ import (
 	"fmt"
 	"math/big"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 // ExtractMetadataUpdates pulls every MetadataUpdate-shaped log out of logs, from any contract; filter by Contract afterward.
-func ExtractMetadataUpdates(logs []tx.Log) ([]MetadataUpdateEvent, error) {
+func ExtractMetadataUpdates(logs []core.Log) ([]MetadataUpdateEvent, error) {
 	var updates []MetadataUpdateEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -39,7 +39,7 @@ func ExtractMetadataUpdates(logs []tx.Log) ([]MetadataUpdateEvent, error) {
 }
 
 // ExtractBatchMetadataUpdates pulls every BatchMetadataUpdate-shaped log out of logs; see ExtractMetadataUpdates.
-func ExtractBatchMetadataUpdates(logs []tx.Log) ([]BatchMetadataUpdateEvent, error) {
+func ExtractBatchMetadataUpdates(logs []core.Log) ([]BatchMetadataUpdateEvent, error) {
 	var updates []BatchMetadataUpdateEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {

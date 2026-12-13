@@ -4,14 +4,14 @@ import (
 	"fmt"
 	"math/big"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 // ExtractPairCreated pulls every PairCreated-shaped log out of logs, from any factory;
 // filter by Contract afterward.
-func ExtractPairCreated(logs []tx.Log) ([]PairCreatedEvent, error) {
+func ExtractPairCreated(logs []core.Log) ([]PairCreatedEvent, error) {
 	var created []PairCreatedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {

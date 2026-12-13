@@ -14,7 +14,6 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip712"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
@@ -227,7 +226,7 @@ func TestExtractExecutedForwardRequests(t *testing.T) {
 	require.NoError(t, err)
 	other := types.MustNewHashFromHex("0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef")
 
-	events, err := ExtractExecutedForwardRequests([]tx.Log{
+	events, err := ExtractExecutedForwardRequests([]core.Log{
 		{Address: forwarder, Topics: []*types.Hash{topic0, signerTopic}, Data: succeeded},
 		{Address: forwarder, Topics: []*types.Hash{other, signerTopic}, Data: succeeded},
 		{Address: forwarder, Topics: []*types.Hash{topic0}, Data: succeeded},
@@ -245,7 +244,7 @@ func TestExtractExecutedForwardRequests(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, events)
 
-	_, err = ExtractExecutedForwardRequests([]tx.Log{{Address: forwarder, Topics: []*types.Hash{topic0, signerTopic}, Data: succeeded[:32]}})
+	_, err = ExtractExecutedForwardRequests([]core.Log{{Address: forwarder, Topics: []*types.Hash{topic0, signerTopic}, Data: succeeded[:32]}})
 	require.ErrorContains(t, err, "erc2771: extractExecutedForwardRequests: logs[0]: ")
 }
 

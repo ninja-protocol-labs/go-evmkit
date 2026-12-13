@@ -51,7 +51,7 @@ type ERC2309Suite struct {
 	holder        *types.Address
 	token         *types.Address
 	erc2309       *ERC2309
-	deployReceipt *tx.Receipt
+	deployReceipt *core.Receipt
 	totalFee      *big.Int
 }
 

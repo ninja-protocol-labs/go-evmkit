@@ -7,7 +7,6 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 // GetL1FeeRequest is getL1Fee(UnsignedTx)'s input on Contract; UnsignedTx is a transaction's SigningPayload.
@@ -276,10 +275,10 @@ func (r *SendMaxValueRequest) Validate() error {
 // ReceiptFeeRequest asks for the fees Receipt's sender paid, using the oracle at Contract for the operator fee.
 type ReceiptFeeRequest struct {
 	Contract *types.Address
-	Receipt  *tx.Receipt
+	Receipt  *core.Receipt
 }
 
-func NewReceiptFeeRequest(contract *types.Address, receipt *tx.Receipt) *ReceiptFeeRequest {
+func NewReceiptFeeRequest(contract *types.Address, receipt *core.Receipt) *ReceiptFeeRequest {
 	return &ReceiptFeeRequest{
 		Contract: contract,
 		Receipt:  receipt,

@@ -56,7 +56,7 @@ type ETHRegistrarSuite struct {
 	first        *Registration
 	second       *Registration
 	third        *Registration
-	firstCommit  *tx.Receipt
+	firstCommit  *core.Receipt
 	firstAt      uint64
 	tokenID      *big.Int
 	expiry       uint64

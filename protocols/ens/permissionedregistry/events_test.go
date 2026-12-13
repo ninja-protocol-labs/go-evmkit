@@ -6,13 +6,13 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
 func TestExtractRegistriesCreatedSepoliaDeployReceipt(t *testing.T) {
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: types.MustNewAddressFromHex("0xd4ebcbbdf463c9c45784603db0ddd499bc44a8b4"),
 			Topics: []*types.Hash{
@@ -49,7 +49,7 @@ func TestExtractRegistriesCreatedSepoliaDeployReceipt(t *testing.T) {
 }
 
 func TestExtractParentAndURISepoliaSetupReceipts(t *testing.T) {
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: types.MustNewAddressFromHex("0xd4ebcbbdf463c9c45784603db0ddd499bc44a8b4"),
 			Topics: []*types.Hash{
@@ -95,7 +95,7 @@ func TestExtractParentAndURISepoliaSetupReceipts(t *testing.T) {
 }
 
 func TestExtractLabelsReservedSepoliaPremigrationReceipt(t *testing.T) {
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: types.MustNewAddressFromHex("0xed8246ff02203a4d4cb262bd78beaa7408a57cae"),
 			Topics: []*types.Hash{
@@ -190,7 +190,7 @@ func TestExtractLabelsReservedSepoliaPremigrationReceipt(t *testing.T) {
 }
 
 func TestExtractLabelsRegisteredSepoliaRegisterReceipt(t *testing.T) {
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: types.MustNewAddressFromHex("0x240b0316df57887dbbe58b586508b19e633a14aa"),
 			Topics: []*types.Hash{
@@ -288,7 +288,7 @@ func TestExtractLabelsRegisteredSepoliaRegisterReceipt(t *testing.T) {
 }
 
 func TestExtractExpiriesUpdatedSepoliaRenewReceipt(t *testing.T) {
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: types.MustNewAddressFromHex("0xd4ebcbbdf463c9c45784603db0ddd499bc44a8b4"),
 			Topics: []*types.Hash{
@@ -358,7 +358,7 @@ func TestExtractExpiriesUpdatedSepoliaRenewReceipt(t *testing.T) {
 }
 
 func TestExtractSubregistriesUpdatedSepoliaReceipt(t *testing.T) {
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: types.MustNewAddressFromHex("0xd4ebcbbdf463c9c45784603db0ddd499bc44a8b4"),
 			Topics: []*types.Hash{
@@ -386,7 +386,7 @@ func TestExtractSubregistriesUpdatedSepoliaReceipt(t *testing.T) {
 }
 
 func TestExtractTokensRegeneratedSepoliaRevokeReceipt(t *testing.T) {
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: types.MustNewAddressFromHex("0xd4ebcbbdf463c9c45784603db0ddd499bc44a8b4"),
 			Topics: []*types.Hash{
@@ -445,7 +445,7 @@ func TestExtractTokensRegeneratedSepoliaRevokeReceipt(t *testing.T) {
 
 func TestExtractLabelsUnregistered(t *testing.T) {
 	registry := types.MustNewAddressFromHex("0xD4eBcbBdF463C9c45784603Db0dDD499BC44A8B4")
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: registry,
 			Topics: []*types.Hash{
@@ -477,26 +477,26 @@ func TestExtractRejectsOrSkipsMalformedLogs(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, registered)
 
-	registered, err = ExtractLabelsRegistered([]tx.Log{{Address: registry}, {Address: registry, Topics: []*types.Hash{nil}}})
+	registered, err = ExtractLabelsRegistered([]core.Log{{Address: registry}, {Address: registry, Topics: []*types.Hash{nil}}})
 	require.NoError(t, err)
 	require.Empty(t, registered)
 
-	registered, err = ExtractLabelsRegistered([]tx.Log{{Address: registry, Topics: []*types.Hash{labelRegistered, word, word}, Data: make([]byte, 160)}})
+	registered, err = ExtractLabelsRegistered([]core.Log{{Address: registry, Topics: []*types.Hash{labelRegistered, word, word}, Data: make([]byte, 160)}})
 	require.NoError(t, err)
 	require.Empty(t, registered)
 
-	_, err = ExtractLabelsRegistered([]tx.Log{{Address: registry, Topics: []*types.Hash{labelRegistered, word, word, word}, Data: make([]byte, 95)}})
+	_, err = ExtractLabelsRegistered([]core.Log{{Address: registry, Topics: []*types.Hash{labelRegistered, word, word, word}, Data: make([]byte, 95)}})
 	require.ErrorContains(t, err, "permissionedregistry: extractLabelsRegistered: logs[0]")
 
-	_, err = ExtractLabelsRegistered([]tx.Log{{Address: registry, Topics: []*types.Hash{labelRegistered, word, word, dirtyAddress}, Data: make([]byte, 160)}})
+	_, err = ExtractLabelsRegistered([]core.Log{{Address: registry, Topics: []*types.Hash{labelRegistered, word, word, dirtyAddress}, Data: make([]byte, 160)}})
 	require.ErrorContains(t, err, "permissionedregistry: extractLabelsRegistered: logs[0]")
 
-	_, err = ExtractExpiriesUpdated([]tx.Log{{Address: registry, Topics: []*types.Hash{expiryUpdated, word, dirtyUint64, word}}})
+	_, err = ExtractExpiriesUpdated([]core.Log{{Address: registry, Topics: []*types.Hash{expiryUpdated, word, dirtyUint64, word}}})
 	require.ErrorContains(t, err, "permissionedregistry: extractExpiriesUpdated: logs[0]")
 
-	_, err = ExtractExpiriesUpdated([]tx.Log{{Address: registry, Topics: []*types.Hash{expiryUpdated, word, nil, word}}})
+	_, err = ExtractExpiriesUpdated([]core.Log{{Address: registry, Topics: []*types.Hash{expiryUpdated, word, nil, word}}})
 	require.ErrorContains(t, err, "permissionedregistry: extractExpiriesUpdated: logs[0]")
 
-	_, err = ExtractURIsUpdated([]tx.Log{{Address: registry, Topics: []*types.Hash{uriUpdated, word}, Data: make([]byte, 63)}})
+	_, err = ExtractURIsUpdated([]core.Log{{Address: registry, Topics: []*types.Hash{uriUpdated, word}, Data: make([]byte, 63)}})
 	require.ErrorContains(t, err, "permissionedregistry: extractURIsUpdated: logs[0]")
 }

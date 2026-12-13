@@ -54,7 +54,7 @@ type EnhancedAccessControlSuite struct {
 	label           string
 	tokenID         *big.Int
 	resource        *big.Int
-	registerReceipt *tx.Receipt
+	registerReceipt *core.Receipt
 	roleSetResolver *big.Int
 	roleRenew       *big.Int
 	registration    *big.Int

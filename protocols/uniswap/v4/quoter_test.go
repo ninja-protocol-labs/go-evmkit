@@ -295,7 +295,7 @@ func (s *QuoterSuite) SetupSuite() {
 		s.Require().NoError(err)
 		s.Require().True(mintReceipt.Status, "modifyLiquidities (mint) transaction reverted")
 
-		var positionManagerLogs []tx.Log
+		var positionManagerLogs []core.Log
 		for _, log := range mintReceipt.Logs {
 			if log.Address.Equal(s.positionManagerContract) {
 				positionManagerLogs = append(positionManagerLogs, log)
@@ -435,7 +435,7 @@ func (s *QuoterSuite) Test02QuoteExactInputSingleMatchesSwap() {
 	s.Require().True(receipt.Status, "swap transaction reverted")
 	s.stateBlock = encoding.Hex.EncodeUint64(receipt.BlockNumber)
 
-	var poolManagerLogs []tx.Log
+	var poolManagerLogs []core.Log
 	for _, log := range receipt.Logs {
 		if log.Address.Equal(s.poolManagerContract) {
 			poolManagerLogs = append(poolManagerLogs, log)
@@ -490,7 +490,7 @@ func (s *QuoterSuite) Test03QuoteExactInputSingleOneForZeroMatchesSwap() {
 	s.Require().True(receipt.Status, "swap transaction reverted")
 	s.stateBlock = encoding.Hex.EncodeUint64(receipt.BlockNumber)
 
-	var poolManagerLogs []tx.Log
+	var poolManagerLogs []core.Log
 	for _, log := range receipt.Logs {
 		if log.Address.Equal(s.poolManagerContract) {
 			poolManagerLogs = append(poolManagerLogs, log)
@@ -542,7 +542,7 @@ func (s *QuoterSuite) Test04QuoteExactOutputSingleMatchesSwap() {
 	s.Require().True(receipt.Status, "swap transaction reverted")
 	s.stateBlock = encoding.Hex.EncodeUint64(receipt.BlockNumber)
 
-	var poolManagerLogs []tx.Log
+	var poolManagerLogs []core.Log
 	for _, log := range receipt.Logs {
 		if log.Address.Equal(s.poolManagerContract) {
 			poolManagerLogs = append(poolManagerLogs, log)

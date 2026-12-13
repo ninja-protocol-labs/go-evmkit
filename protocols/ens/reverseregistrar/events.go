@@ -3,13 +3,13 @@ package reverseregistrar
 import (
 	"fmt"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 // ExtractReverseClaims pulls every ReverseClaimed log out of logs; filter by Contract afterward.
-func ExtractReverseClaims(logs []tx.Log) ([]ReverseClaimedEvent, error) {
+func ExtractReverseClaims(logs []core.Log) ([]ReverseClaimedEvent, error) {
 	var events []ReverseClaimedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -43,7 +43,7 @@ func ExtractReverseClaims(logs []tx.Log) ([]ReverseClaimedEvent, error) {
 }
 
 // ExtractDefaultResolversChanged pulls every DefaultResolverChanged log out of logs; filter by Contract afterward.
-func ExtractDefaultResolversChanged(logs []tx.Log) ([]DefaultResolverChangedEvent, error) {
+func ExtractDefaultResolversChanged(logs []core.Log) ([]DefaultResolverChangedEvent, error) {
 	var events []DefaultResolverChangedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -73,7 +73,7 @@ func ExtractDefaultResolversChanged(logs []tx.Log) ([]DefaultResolverChangedEven
 }
 
 // ExtractControllersChanged pulls every ControllerChanged log out of logs; filter by Contract afterward.
-func ExtractControllersChanged(logs []tx.Log) ([]ControllerChangedEvent, error) {
+func ExtractControllersChanged(logs []core.Log) ([]ControllerChangedEvent, error) {
 	var events []ControllerChangedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {

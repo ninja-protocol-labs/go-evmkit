@@ -5,8 +5,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
@@ -22,7 +22,7 @@ func TestExtractRequests(t *testing.T) {
 			types.MustNewHashFromHex("0x0000000000000000000000000000000000000000000000000000000000000007"),
 		}
 	}
-	logs := []tx.Log{
+	logs := []core.Log{
 		{Address: vault, Topics: topics("0xbb58420bb8ce44e11b84e214cc0de10ce5e7c24d0355b2815c3d758b514cae72"), Data: data},
 		{Address: vault, Topics: topics("0x1fdc681a13d8c5da54e301c7ce6542dcde4581e4725043fdab2db12ddc574506"), Data: data},
 	}
@@ -60,7 +60,7 @@ func TestExtractOperatorSets(t *testing.T) {
 	} {
 		data, err := encoding.Hex.Decode(tc.data)
 		require.NoError(t, err)
-		sets, err := ExtractOperatorSets([]tx.Log{{
+		sets, err := ExtractOperatorSets([]core.Log{{
 			Address: vault,
 			Topics: []*types.Hash{
 				types.MustNewHashFromHex("0xceb576d9f15e4e200fdb5096d64d5dfd667e16def20c1eefd14256d8e3faa267"),
@@ -82,7 +82,7 @@ func TestExtractSkipsMisshapenAndRejectsMalformed(t *testing.T) {
 	topic0 := types.MustNewHashFromHex("0xbb58420bb8ce44e11b84e214cc0de10ce5e7c24d0355b2815c3d758b514cae72")
 	addr := types.MustNewHashFromHex("0x0000000000000000000000002222222222222222222222222222222222222222")
 
-	skipped, err := ExtractDepositRequests([]tx.Log{
+	skipped, err := ExtractDepositRequests([]core.Log{
 		{Topics: nil},
 		{Topics: []*types.Hash{nil}},
 		{Topics: []*types.Hash{topic0, addr, addr}},
@@ -90,7 +90,7 @@ func TestExtractSkipsMisshapenAndRejectsMalformed(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, skipped)
 
-	malformed, err := ExtractDepositRequests([]tx.Log{{Topics: []*types.Hash{topic0, addr, addr, addr}, Data: []byte{0x01}}})
+	malformed, err := ExtractDepositRequests([]core.Log{{Topics: []*types.Hash{topic0, addr, addr, addr}, Data: []byte{0x01}}})
 	require.ErrorContains(t, err, "erc7540: extractDepositRequests: logs[0]: ")
 	require.Nil(t, malformed)
 }

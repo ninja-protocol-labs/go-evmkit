@@ -9,13 +9,12 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 func TestConstructors(t *testing.T) {
 	txn := &core.DynamicFeeTx{GasLimit: 21_000, Value: big.NewInt(5)}
 	balance := big.NewInt(9)
-	receipt := &tx.Receipt{GasUsed: 1}
+	receipt := &core.Receipt{GasUsed: 1}
 	l1Fee := big.NewInt(3)
 	limit := big.NewInt(4)
 	estimate := big.NewInt(2)
@@ -104,9 +103,9 @@ func TestRequestsValidate(t *testing.T) {
 		{"sendMax negative balance", NewSendMaxValueRequest(DefaultGasPriceOracleAddress, txn, big.NewInt(-1), 0), "balance is nil or negative"},
 		{"sendMax value below balance", NewSendMaxValueRequest(DefaultGasPriceOracleAddress, txn, big.NewInt(6), 0), "tx value 5 is not the balance 6"},
 		{"sendMax value above balance", NewSendMaxValueRequest(DefaultGasPriceOracleAddress, txn, big.NewInt(4), 0), "tx value 5 is not the balance 4"},
-		{"receiptFee ok", NewReceiptFeeRequest(DefaultGasPriceOracleAddress, &tx.Receipt{}), ""},
+		{"receiptFee ok", NewReceiptFeeRequest(DefaultGasPriceOracleAddress, &core.Receipt{}), ""},
 		{"receiptFee nil", (*ReceiptFeeRequest)(nil), "request is nil"},
-		{"receiptFee no contract", NewReceiptFeeRequest(nil, &tx.Receipt{}), "contract is nil"},
+		{"receiptFee no contract", NewReceiptFeeRequest(nil, &core.Receipt{}), "contract is nil"},
 		{"receiptFee no receipt", NewReceiptFeeRequest(DefaultGasPriceOracleAddress, nil), "receipt is nil"},
 	} {
 		err := tc.req.Validate()

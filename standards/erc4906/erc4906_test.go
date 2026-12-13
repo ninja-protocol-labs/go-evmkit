@@ -187,7 +187,7 @@ func (s *ERC4906Suite) Test01ReportsERC4906ThroughERC165() {
 
 func (s *ERC4906Suite) Test02MintEmitsNoMetadataUpdate() {
 	mintFn := abi.NewFunction("mint", abi.NewTypes(abi.Address, abi.Uint256), nil)
-	var receipts []*tx.Receipt
+	var receipts []*core.Receipt
 	for _, tokenID := range []*big.Int{big.NewInt(1), big.NewInt(2)} {
 		mintData, err := mintFn.EncodeCall(s.from, tokenID)
 		s.Require().NoError(err)

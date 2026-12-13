@@ -6,8 +6,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
@@ -22,7 +22,7 @@ func TestExtractConsecutiveTransfers(t *testing.T) {
 	toID, err := encoding.Hex.Decode("0x0000000000000000000000000000000000000000000000000000000000000068")
 	require.NoError(t, err)
 
-	transfers, err := ExtractConsecutiveTransfers([]tx.Log{
+	transfers, err := ExtractConsecutiveTransfers([]core.Log{
 		{Address: token, Topics: []*types.Hash{transferTopic, zeroWord, holderWord, fromID}},
 		{Address: token, Topics: []*types.Hash{consecutiveTopic, fromID, zeroWord, holderWord}, Data: toID},
 		{Address: token, Topics: []*types.Hash{consecutiveTopic, fromID, zeroWord}, Data: toID},
@@ -45,7 +45,7 @@ func TestExtractConsecutiveTransfers(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, none)
 
-	_, err = ExtractConsecutiveTransfers([]tx.Log{{Address: token, Topics: []*types.Hash{consecutiveTopic, fromID, zeroWord, holderWord}, Data: toID[:31]}})
+	_, err = ExtractConsecutiveTransfers([]core.Log{{Address: token, Topics: []*types.Hash{consecutiveTopic, fromID, zeroWord, holderWord}, Data: toID[:31]}})
 	require.ErrorContains(t, err, "erc2309: extractConsecutiveTransfers: logs[0]: ")
 }
 
@@ -65,7 +65,7 @@ func TestExtractConsecutiveTransfersFromRealMainnetMint(t *testing.T) {
 	data, err := encoding.Hex.Decode("0x00000000000000000000000000000000000000000000000000000000000003e8")
 	require.NoError(t, err)
 
-	transfers, err := ExtractConsecutiveTransfers([]tx.Log{
+	transfers, err := ExtractConsecutiveTransfers([]core.Log{
 		{Address: token, Topics: ownershipTopics},
 		{Address: token, Topics: consecutiveTopics, Data: data},
 	})

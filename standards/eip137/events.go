@@ -3,13 +3,13 @@ package eip137
 import (
 	"fmt"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 // ExtractNewOwners pulls every NewOwner-shaped log out of logs, from any contract; filter by Contract afterward.
-func ExtractNewOwners(logs []tx.Log) ([]NewOwnerEvent, error) {
+func ExtractNewOwners(logs []core.Log) ([]NewOwnerEvent, error) {
 	var events []NewOwnerEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -47,7 +47,7 @@ func ExtractNewOwners(logs []tx.Log) ([]NewOwnerEvent, error) {
 }
 
 // ExtractTransfers pulls every Transfer(bytes32,address)-shaped log out of logs, from any contract; filter by Contract afterward.
-func ExtractTransfers(logs []tx.Log) ([]TransferEvent, error) {
+func ExtractTransfers(logs []core.Log) ([]TransferEvent, error) {
 	var events []TransferEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -81,7 +81,7 @@ func ExtractTransfers(logs []tx.Log) ([]TransferEvent, error) {
 }
 
 // ExtractNewResolvers pulls every NewResolver-shaped log out of logs, from any contract; filter by Contract afterward.
-func ExtractNewResolvers(logs []tx.Log) ([]NewResolverEvent, error) {
+func ExtractNewResolvers(logs []core.Log) ([]NewResolverEvent, error) {
 	var events []NewResolverEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -115,7 +115,7 @@ func ExtractNewResolvers(logs []tx.Log) ([]NewResolverEvent, error) {
 }
 
 // ExtractNewTTLs pulls every NewTTL-shaped log out of logs, from any contract; filter by Contract afterward.
-func ExtractNewTTLs(logs []tx.Log) ([]NewTTLEvent, error) {
+func ExtractNewTTLs(logs []core.Log) ([]NewTTLEvent, error) {
 	var events []NewTTLEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -149,7 +149,7 @@ func ExtractNewTTLs(logs []tx.Log) ([]NewTTLEvent, error) {
 }
 
 // ExtractAddrChanges pulls every AddrChanged-shaped log out of logs, from any contract; filter by Contract afterward.
-func ExtractAddrChanges(logs []tx.Log) ([]AddrChangedEvent, error) {
+func ExtractAddrChanges(logs []core.Log) ([]AddrChangedEvent, error) {
 	var events []AddrChangedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {

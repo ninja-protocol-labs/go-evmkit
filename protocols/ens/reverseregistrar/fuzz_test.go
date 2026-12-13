@@ -9,7 +9,6 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc173"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 // go test -run '^$' -fuzz '^FuzzCalldataRoundTrips$' -fuzztime=10s ./protocols/ens/reverseregistrar
@@ -101,17 +100,17 @@ func FuzzExtractNeverPanics(f *testing.F) {
 		resolverTopics := append([]*types.Hash{types.MustNewHashFromHex("0xeae17a84d9eb83d8c8eb317f9e7d64857bc363fa51674d996c023f4340c577cf")}, extra...)
 		controllerTopics := append([]*types.Hash{types.MustNewHashFromHex("0x4c97694570a07277810af7e5669ffd5f6a2d6b74b6e9a274b8b870fd5114cf87")}, extra...)
 
-		claims, err := ExtractReverseClaims([]tx.Log{{Address: registrar, Topics: claimTopics, Data: data}})
+		claims, err := ExtractReverseClaims([]core.Log{{Address: registrar, Topics: claimTopics, Data: data}})
 		if err == nil && len(claims) == 1 {
 			require.Len(t, claimTopics, 3)
 			require.True(t, claimTopics[2].Equal(claims[0].Node))
 		}
-		resolvers, err := ExtractDefaultResolversChanged([]tx.Log{{Address: registrar, Topics: resolverTopics, Data: data}})
+		resolvers, err := ExtractDefaultResolversChanged([]core.Log{{Address: registrar, Topics: resolverTopics, Data: data}})
 		if err == nil && len(resolvers) == 1 {
 			require.Len(t, resolverTopics, 2)
 			require.Equal(t, resolverTopics[1].Bytes()[12:], resolvers[0].Resolver.Bytes())
 		}
-		controllers, err := ExtractControllersChanged([]tx.Log{{Address: registrar, Topics: controllerTopics, Data: data}})
+		controllers, err := ExtractControllersChanged([]core.Log{{Address: registrar, Topics: controllerTopics, Data: data}})
 		if err == nil && len(controllers) == 1 {
 			require.Len(t, controllerTopics, 2)
 			require.Equal(t, controllers[0].Enabled, data[31] == 1)

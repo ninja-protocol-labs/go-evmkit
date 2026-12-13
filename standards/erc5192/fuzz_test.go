@@ -6,8 +6,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 // go test -run '^$' -fuzz '^FuzzDecodersDoNotPanic$' -fuzztime=10s ./standards/erc5192
@@ -32,7 +32,7 @@ func FuzzDecodersDoNotPanic(f *testing.F) {
 			require.False(t, locked)
 		}
 
-		locks, err := ExtractLocks([]tx.Log{{Address: contract, Topics: []*types.Hash{types.NewHashFromBytes(lockedTopic[:])}, Data: data}})
+		locks, err := ExtractLocks([]core.Log{{Address: contract, Topics: []*types.Hash{types.NewHashFromBytes(lockedTopic[:])}, Data: data}})
 		if err != nil {
 			require.Nil(t, locks)
 		} else {
@@ -40,14 +40,14 @@ func FuzzDecodersDoNotPanic(f *testing.F) {
 			require.Zero(t, new(big.Int).SetBytes(data[:32]).Cmp(locks[0].TokenID))
 		}
 
-		unlocks, err := ExtractUnlocks([]tx.Log{{Address: contract, Topics: []*types.Hash{types.NewHashFromBytes(unlockedTopic[:])}, Data: data}})
+		unlocks, err := ExtractUnlocks([]core.Log{{Address: contract, Topics: []*types.Hash{types.NewHashFromBytes(unlockedTopic[:])}, Data: data}})
 		if err != nil {
 			require.Nil(t, unlocks)
 		} else {
 			require.Len(t, unlocks, 1)
 		}
 
-		skipped, err := ExtractLocks([]tx.Log{{Address: contract, Topics: []*types.Hash{types.NewHashFromBytes(unlockedTopic[:]), types.NewHashFromBytes(extraTopic)}, Data: data}})
+		skipped, err := ExtractLocks([]core.Log{{Address: contract, Topics: []*types.Hash{types.NewHashFromBytes(unlockedTopic[:]), types.NewHashFromBytes(extraTopic)}, Data: data}})
 		require.NoError(t, err)
 		require.Empty(t, skipped)
 	})

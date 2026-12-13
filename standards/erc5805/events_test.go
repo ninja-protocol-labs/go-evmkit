@@ -5,8 +5,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
@@ -14,7 +14,7 @@ func TestExtractDelegateChanges(t *testing.T) {
 	token := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
 	votesData, err := encoding.Hex.Decode("0x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003e8")
 	require.NoError(t, err)
-	logs := []tx.Log{
+	logs := []core.Log{
 		{Address: token, Topics: []*types.Hash{
 			types.MustNewHashFromHex("0x3134e8a2e6d97e929a7e54011ea5485d7d196dd5f0ba4d4ef95803e8e3fc257f"),
 			types.MustNewHashFromHex("0x0000000000000000000000002222222222222222222222222222222222222222"),
@@ -55,7 +55,7 @@ func TestExtractSkipsMisshapenAndRejectsMalformed(t *testing.T) {
 	addr := types.MustNewHashFromHex("0x0000000000000000000000002222222222222222222222222222222222222222")
 	dirty := types.MustNewHashFromHex("0x0000000000000000000000012222222222222222222222222222222222222222")
 
-	skipped, err := ExtractDelegateChanges([]tx.Log{
+	skipped, err := ExtractDelegateChanges([]core.Log{
 		{Topics: nil},
 		{Topics: []*types.Hash{nil}},
 		{Topics: []*types.Hash{changed, addr, addr}},
@@ -64,18 +64,18 @@ func TestExtractSkipsMisshapenAndRejectsMalformed(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, skipped)
 
-	skippedVotes, err := ExtractDelegateVotesChanges([]tx.Log{
+	skippedVotes, err := ExtractDelegateVotesChanges([]core.Log{
 		{Topics: []*types.Hash{votesChanged, addr, addr}, Data: make([]byte, 64)},
 		{Topics: []*types.Hash{changed, addr, addr, addr}},
 	})
 	require.NoError(t, err)
 	require.Empty(t, skippedVotes)
 
-	malformed, err := ExtractDelegateChanges([]tx.Log{{Topics: []*types.Hash{changed, addr, dirty, addr}}})
+	malformed, err := ExtractDelegateChanges([]core.Log{{Topics: []*types.Hash{changed, addr, dirty, addr}}})
 	require.ErrorContains(t, err, "erc5805: extractDelegateChanges: logs[0]: ")
 	require.Nil(t, malformed)
 
-	malformedVotes, err := ExtractDelegateVotesChanges([]tx.Log{{Topics: []*types.Hash{votesChanged, addr}, Data: make([]byte, 63)}})
+	malformedVotes, err := ExtractDelegateVotesChanges([]core.Log{{Topics: []*types.Hash{votesChanged, addr}, Data: make([]byte, 63)}})
 	require.ErrorContains(t, err, "erc5805: extractDelegateVotesChanges: logs[0]: ")
 	require.Nil(t, malformedVotes)
 }

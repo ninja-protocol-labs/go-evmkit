@@ -4,13 +4,13 @@ import (
 	"fmt"
 	"math/big"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 // ExtractTransfers pulls every TransferSingle-shaped log out of logs, from any contract; filter by Contract afterward.
-func ExtractTransfers(logs []tx.Log) ([]TransferSingleEvent, error) {
+func ExtractTransfers(logs []core.Log) ([]TransferSingleEvent, error) {
 	var transfers []TransferSingleEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -56,7 +56,7 @@ func ExtractTransfers(logs []tx.Log) ([]TransferSingleEvent, error) {
 }
 
 // ExtractTransferBatches pulls every TransferBatch-shaped log out of logs; see ExtractTransfers.
-func ExtractTransferBatches(logs []tx.Log) ([]TransferBatchEvent, error) {
+func ExtractTransferBatches(logs []core.Log) ([]TransferBatchEvent, error) {
 	var batches []TransferBatchEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -118,7 +118,7 @@ func ExtractTransferBatches(logs []tx.Log) ([]TransferBatchEvent, error) {
 }
 
 // ExtractApprovalForAll pulls every ApprovalForAll-shaped log out of logs; see ExtractTransfers.
-func ExtractApprovalForAll(logs []tx.Log) ([]ApprovalForAllEvent, error) {
+func ExtractApprovalForAll(logs []core.Log) ([]ApprovalForAllEvent, error) {
 	var approvals []ApprovalForAllEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -157,7 +157,7 @@ func ExtractApprovalForAll(logs []tx.Log) ([]ApprovalForAllEvent, error) {
 
 // ExtractURI pulls every URI-shaped log out of logs; see ExtractTransfers. Implementations aren't
 // required to emit this event, so its absence doesn't mean the uri() function's result is stale.
-func ExtractURI(logs []tx.Log) ([]URIEvent, error) {
+func ExtractURI(logs []core.Log) ([]URIEvent, error) {
 	var uris []URIEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {

@@ -4,13 +4,13 @@ import (
 	"fmt"
 	"math/big"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 // ExtractConsecutiveTransfers pulls every ConsecutiveTransfer-shaped log out of logs, from any contract; filter by Contract afterward.
-func ExtractConsecutiveTransfers(logs []tx.Log) ([]ConsecutiveTransferEvent, error) {
+func ExtractConsecutiveTransfers(logs []core.Log) ([]ConsecutiveTransferEvent, error) {
 	var transfers []ConsecutiveTransferEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {

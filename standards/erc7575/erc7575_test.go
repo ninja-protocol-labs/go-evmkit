@@ -63,7 +63,7 @@ type ERC7575Suite struct {
 	share    *types.Address
 	vaultA   *types.Address
 	vaultB   *types.Address
-	links    []tx.Log
+	links    []core.Log
 	erc7575  *ERC7575
 	totalFee *big.Int
 }

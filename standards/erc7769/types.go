@@ -9,7 +9,6 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc4337"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
@@ -69,11 +68,11 @@ type UserOperationReceipt struct {
 	ActualGasUsed *big.Int
 	Success       bool
 	Reason        []byte
-	Logs          []tx.Log
-	Receipt       *tx.Receipt
+	Logs          []core.Log
+	Receipt       *core.Receipt
 }
 
-func NewUserOperationReceipt(userOpHash *types.Hash, entryPoint, sender *types.Address, nonce *big.Int, paymaster *types.Address, actualGasCost, actualGasUsed *big.Int, success bool, reason []byte, logs []tx.Log, receipt *tx.Receipt) *UserOperationReceipt {
+func NewUserOperationReceipt(userOpHash *types.Hash, entryPoint, sender *types.Address, nonce *big.Int, paymaster *types.Address, actualGasCost, actualGasUsed *big.Int, success bool, reason []byte, logs []core.Log, receipt *core.Receipt) *UserOperationReceipt {
 	return &UserOperationReceipt{
 		UserOpHash:    userOpHash,
 		EntryPoint:    entryPoint,
@@ -524,9 +523,9 @@ func (j *userOperationReceiptJSON) userOperationReceipt() (*UserOperationReceipt
 		}
 	}
 
-	logs := make([]tx.Log, len(j.Logs))
+	logs := make([]core.Log, len(j.Logs))
 	for i, raw := range j.Logs {
-		if logs[i], err = tx.ParseLog(raw); err != nil {
+		if logs[i], err = core.ParseLog(raw); err != nil {
 			return nil, fmt.Errorf("logs[%d]: %w", i, err)
 		}
 	}
@@ -534,7 +533,7 @@ func (j *userOperationReceiptJSON) userOperationReceipt() (*UserOperationReceipt
 	if j.Receipt == nil {
 		return nil, fmt.Errorf("receipt is missing")
 	}
-	receipt, err := tx.ParseReceipt(j.Receipt)
+	receipt, err := core.ParseReceipt(j.Receipt)
 	if err != nil {
 		return nil, fmt.Errorf("receipt: %w", err)
 	}

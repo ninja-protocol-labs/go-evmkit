@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"math/big"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
@@ -100,7 +100,7 @@ type SimulateResult struct {
 	GasUsed    uint64
 	ReturnData []byte
 	// Logs are decoded like receipt logs, so event extractors accept them directly.
-	Logs []tx.Log
+	Logs []core.Log
 	// Error is the call's revert as an *rpc.ResponseError, ready for the protocol MapRevertError functions; nil on success.
 	Error error
 }
@@ -160,15 +160,15 @@ func (r *SimulateResults) UnmarshalJSON(data []byte) error {
 			return fmt.Errorf("bind: simulate: calls[%d]: returnData: %w", i, err)
 		}
 
-		var logs []tx.Log
+		var logs []core.Log
 		if rawLogs, ok := raw["logs"].([]any); ok {
-			logs = make([]tx.Log, len(rawLogs))
+			logs = make([]core.Log, len(rawLogs))
 			for j, rawLog := range rawLogs {
 				logMap, ok := rawLog.(map[string]any)
 				if !ok {
 					return fmt.Errorf("bind: simulate: calls[%d]: logs[%d]: unexpected type %T", i, j, rawLog)
 				}
-				logs[j], err = tx.ParseLog(logMap)
+				logs[j], err = core.ParseLog(logMap)
 				if err != nil {
 					return fmt.Errorf("bind: simulate: calls[%d]: logs[%d]: %w", i, j, err)
 				}

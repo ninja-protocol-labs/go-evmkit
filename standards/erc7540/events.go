@@ -4,13 +4,13 @@ import (
 	"fmt"
 	"math/big"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 // ExtractDepositRequests pulls every ERC-7540 DepositRequest log out of logs, skipping logs whose topic count differs; filter by Contract afterward.
-func ExtractDepositRequests(logs []tx.Log) ([]DepositRequestEvent, error) {
+func ExtractDepositRequests(logs []core.Log) ([]DepositRequestEvent, error) {
 	var out []DepositRequestEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -56,7 +56,7 @@ func ExtractDepositRequests(logs []tx.Log) ([]DepositRequestEvent, error) {
 }
 
 // ExtractRedeemRequests pulls every ERC-7540 RedeemRequest log out of logs; see ExtractDepositRequests.
-func ExtractRedeemRequests(logs []tx.Log) ([]RedeemRequestEvent, error) {
+func ExtractRedeemRequests(logs []core.Log) ([]RedeemRequestEvent, error) {
 	var out []RedeemRequestEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -102,7 +102,7 @@ func ExtractRedeemRequests(logs []tx.Log) ([]RedeemRequestEvent, error) {
 }
 
 // ExtractOperatorSets pulls every ERC-7540 OperatorSet log out of logs; see ExtractDepositRequests.
-func ExtractOperatorSets(logs []tx.Log) ([]OperatorSetEvent, error) {
+func ExtractOperatorSets(logs []core.Log) ([]OperatorSetEvent, error) {
 	var out []OperatorSetEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
