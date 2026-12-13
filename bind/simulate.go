@@ -2,6 +2,7 @@ package bind
 
 import (
 	"context"
+	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"fmt"
 	"math/big"
@@ -114,91 +115,33 @@ type SimulateResults struct {
 
 // UnmarshalJSON decodes the single simulated block, failing if its call count differs from the one SimulateElement recorded.
 func (r *SimulateResults) UnmarshalJSON(data []byte) error {
-	var blocks []map[string]any
+	var blocks []jsontext.Value
 	if err := json.Unmarshal(data, &blocks); err != nil {
 		return fmt.Errorf("bind: simulate: %w", err)
 	}
-
 	if len(blocks) != 1 {
 		return fmt.Errorf("bind: simulate: expected 1 block, got %d", len(blocks))
 	}
-	rawCalls, ok := blocks[0]["calls"].([]any)
-	if !ok {
-		return fmt.Errorf("bind: simulate: block has no calls array")
+	var block rpc.SimulatedBlock
+	if err := block.UnmarshalJSON(blocks[0]); err != nil {
+		return fmt.Errorf("bind: simulate: %w", err)
 	}
-	if r.expected > 0 && len(rawCalls) != r.expected {
-		return fmt.Errorf("bind: simulate: expected %d call results, got %d", r.expected, len(rawCalls))
+	if r.expected > 0 && len(block.Calls) != r.expected {
+		return fmt.Errorf("bind: simulate: expected %d call results, got %d", r.expected, len(block.Calls))
 	}
 
-	results := make([]SimulateResult, len(rawCalls))
-	for i, rawCall := range rawCalls {
-		raw, ok := rawCall.(map[string]any)
-		if !ok {
-			return fmt.Errorf("bind: simulate: calls[%d]: unexpected type %T", i, rawCall)
-		}
-
-		status, ok := raw["status"].(string)
-		if !ok || (status != "0x0" && status != "0x1") {
-			return fmt.Errorf("bind: simulate: calls[%d]: invalid status %v", i, raw["status"])
-		}
-
-		gasUsedHex, ok := raw["gasUsed"].(string)
-		if !ok {
-			return fmt.Errorf("bind: simulate: calls[%d]: missing gasUsed", i)
-		}
-		gasUsed, err := encoding.Hex.DecodeUint64(gasUsedHex)
-		if err != nil {
-			return fmt.Errorf("bind: simulate: calls[%d]: gasUsed: %w", i, err)
-		}
-
-		returnDataHex, ok := raw["returnData"].(string)
-		if !ok {
-			return fmt.Errorf("bind: simulate: calls[%d]: missing returnData", i)
-		}
-		returnData, err := encoding.Hex.Decode(returnDataHex)
-		if err != nil {
-			return fmt.Errorf("bind: simulate: calls[%d]: returnData: %w", i, err)
-		}
-
-		var logs []core.Log
-		if rawLogs, ok := raw["logs"].([]any); ok {
-			encoded, err := json.Marshal(rawLogs)
-			if err != nil {
-				return fmt.Errorf("bind: simulate: calls[%d]: logs: %w", i, err)
-			}
-			if err = json.Unmarshal(encoded, &logs); err != nil {
-				return fmt.Errorf("bind: simulate: calls[%d]: logs: %w", i, err)
-			}
-		}
-
-		var callErr *rpc.ResponseError
-		if rawErr, ok := raw["error"].(map[string]any); ok {
-			code, ok := rawErr["code"].(float64)
-			if !ok {
-				return fmt.Errorf("bind: simulate: calls[%d]: error: missing code", i)
-			}
-			message, _ := rawErr["message"].(string)
-			callErr = &rpc.ResponseError{Code: int(code), Message: message}
-			if data, ok := rawErr["data"]; ok {
-				encoded, err := json.Marshal(data)
-				if err != nil {
-					return fmt.Errorf("bind: simulate: calls[%d]: error data: %w", i, err)
-				}
-				callErr.Data = encoded
-			}
-		}
-
+	results := make([]SimulateResult, len(block.Calls))
+	for i := range block.Calls {
 		results[i] = SimulateResult{
-			Success:    status == "0x1",
-			GasUsed:    gasUsed,
-			ReturnData: returnData,
-			Logs:       logs,
+			Success:    block.Calls[i].Status,
+			GasUsed:    block.Calls[i].GasUsed,
+			ReturnData: block.Calls[i].ReturnData,
+			Logs:       block.Calls[i].Logs,
 		}
-		if callErr != nil {
-			results[i].Error = callErr
+		if block.Calls[i].Error != nil {
+			results[i].Error = block.Calls[i].Error
 		}
 	}
-
 	r.Calls = results
 	return nil
 }
@@ -220,7 +163,7 @@ func SimulateElement(id string, opts *SimulateOptions, calls []SimulateCall, res
 		return rpc.Element{}, fmt.Errorf("bind: simulate: %w: calls is empty", ErrInvalidRequest)
 	}
 
-	params := make([]*rpc.CallArgs, len(calls))
+	params := make([]rpc.CallArgs, len(calls))
 	for i, call := range calls {
 		if err := call.Validate(); err != nil {
 			return rpc.Element{}, fmt.Errorf("bind: simulate: calls[%d]: %w", i, err)
@@ -234,20 +177,16 @@ func SimulateElement(id string, opts *SimulateOptions, calls []SimulateCall, res
 			}
 			value = v
 		}
-		params[i] = rpc.NewCallArgs(call.From.String(), value, encoding.Hex.EncodePrefixed(call.Data))
+		params[i] = *rpc.NewCallArgs(call.From.String(), value, encoding.Hex.EncodePrefixed(call.Data))
 		if call.To != nil {
 			params[i].WithTo(call.To.String())
 		}
 	}
 
-	blockStateCall := map[string]any{"calls": params}
-	if opts.StateOverride != nil {
-		blockStateCall["stateOverrides"] = opts.StateOverride
-	}
-	payload := map[string]any{
-		"blockStateCalls": []any{blockStateCall},
-		"traceTransfers":  opts.TraceTransfers,
-		"validation":      opts.Validation,
+	payload := &rpc.SimulateRequest{
+		BlockStateCalls: []rpc.SimulateBlock{{StateOverrides: opts.StateOverride, Calls: params}},
+		TraceTransfers:  opts.TraceTransfers,
+		Validation:      opts.Validation,
 	}
 
 	block := opts.Block

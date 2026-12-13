@@ -403,8 +403,8 @@ func ETHCreateAccessList(id string, args *CallArgs, block string, result *Access
 	}
 }
 
-// ETHSimulateV1 builds the eth_simulateV1 element; result holds one object per simulated block.
-func ETHSimulateV1(id string, payload any, block string, result *[]map[string]any) Element {
+// ETHSimulateV1 builds the eth_simulateV1 element; result holds one SimulatedBlock per requested block.
+func ETHSimulateV1(id string, payload *SimulateRequest, block string, result *[]SimulatedBlock) Element {
 	return Element{
 		ID:     id,
 		Method: MethodETHSimulateV1,

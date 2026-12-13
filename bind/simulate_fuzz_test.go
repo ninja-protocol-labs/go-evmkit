@@ -38,7 +38,7 @@ func FuzzSimulateParams(f *testing.F) {
 		payload = nil
 		_ = json.Unmarshal(req.Params[0], &payload)
 		_ = json.Unmarshal(req.Params[1], &gotBlock)
-		_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":"` + req.ID + `","result":[{"calls":[` +
+		_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":"` + req.ID + `","result":[{"number":"0x11","hash":"0xabababababababababababababababababababababababababababababababab","parentHash":"0x4444444444444444444444444444444444444444444444444444444444444444","timestamp":"0x1","gasLimit":"0x1c9c380","gasUsed":"0x0","transactions":[],"calls":[` +
 			`{"status":"0x1","gasUsed":"0x5208","returnData":"0x","logs":[]},` +
 			`{"status":"0x0","gasUsed":"0x1","returnData":"0x","logs":[],"error":{"code":3,"message":"execution reverted"}}]}]}`))
 	}))
@@ -81,8 +81,10 @@ func FuzzSimulateParams(f *testing.F) {
 		require.True(t, ok)
 		require.Equal(t, 3, callErr.Code)
 
-		require.Equal(t, traceTransfers, payload["traceTransfers"])
-		require.Equal(t, validation, payload["validation"])
+		require.Equal(t, traceTransfers, payload["traceTransfers"] == true)
+		require.Equal(t, validation, payload["validation"] == true)
+		require.Equal(t, traceTransfers, payload["traceTransfers"] != nil)
+		require.Equal(t, validation, payload["validation"] != nil)
 		blockStateCalls, ok := payload["blockStateCalls"].([]any)
 		require.True(t, ok)
 		require.Len(t, blockStateCalls, 1)
@@ -125,11 +127,11 @@ func FuzzSimulateParams(f *testing.F) {
 func FuzzSimulateArbitraryResult(f *testing.F) {
 	f.Add(`[]`)
 	f.Add(`null`)
-	f.Add(`[{"calls":[{"status":"0x1","gasUsed":"0x5208","returnData":"0x","logs":[]}]}]`)
-	f.Add(`[{"calls":[{"status":"0x0","gasUsed":"0x1","returnData":"0x","error":{"code":3,"message":"m","data":"0xfb8f41b2"}}]}]`)
-	f.Add(`[{"calls":[{"status":"0x1","gasUsed":"0x1","returnData":"0x","logs":[{"address":"0x2222222222222222222222222222222222222222","topics":["0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"],"data":"0x","blockNumber":"0x1","transactionHash":"0x6de9ecde85473347b57a96c8eb71f9dce601416b0d062ac367404fa3a8bd2f15","logIndex":"0x0"}]}]}]`)
-	f.Add(`[{"calls":[{"status":"0x1","gasUsed":"0xffffffffffffffffff","returnData":"0x1","logs":[null],"error":{"code":"x"}}]}]`)
-	f.Add(`[{"calls":"x"},{"calls":[]}]`)
+	f.Add(`[{"number":"0x11","hash":"0xabababababababababababababababababababababababababababababababab","parentHash":"0x4444444444444444444444444444444444444444444444444444444444444444","timestamp":"0x1","gasLimit":"0x1c9c380","gasUsed":"0x0","transactions":[],"calls":[{"status":"0x1","gasUsed":"0x5208","returnData":"0x","logs":[]}]}]`)
+	f.Add(`[{"number":"0x11","hash":"0xabababababababababababababababababababababababababababababababab","parentHash":"0x4444444444444444444444444444444444444444444444444444444444444444","timestamp":"0x1","gasLimit":"0x1c9c380","gasUsed":"0x0","transactions":[],"calls":[{"status":"0x0","gasUsed":"0x1","returnData":"0x","error":{"code":3,"message":"m","data":"0xfb8f41b2"}}]}]`)
+	f.Add(`[{"number":"0x11","hash":"0xabababababababababababababababababababababababababababababababab","parentHash":"0x4444444444444444444444444444444444444444444444444444444444444444","timestamp":"0x1","gasLimit":"0x1c9c380","gasUsed":"0x0","transactions":[],"calls":[{"status":"0x1","gasUsed":"0x1","returnData":"0x","logs":[{"address":"0x2222222222222222222222222222222222222222","topics":["0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"],"data":"0x","blockNumber":"0x1","transactionHash":"0x6de9ecde85473347b57a96c8eb71f9dce601416b0d062ac367404fa3a8bd2f15","logIndex":"0x0"}]}]}]`)
+	f.Add(`[{"number":"0x11","hash":"0xabababababababababababababababababababababababababababababababab","parentHash":"0x4444444444444444444444444444444444444444444444444444444444444444","timestamp":"0x1","gasLimit":"0x1c9c380","gasUsed":"0x0","transactions":[],"calls":[{"status":"0x1","gasUsed":"0xffffffffffffffffff","returnData":"0x1","logs":[null],"error":{"code":"x"}}]}]`)
+	f.Add(`[{"number":"0x11","hash":"0xabababababababababababababababababababababababababababababababab","parentHash":"0x4444444444444444444444444444444444444444444444444444444444444444","timestamp":"0x1","gasLimit":"0x1c9c380","gasUsed":"0x0","transactions":[],"calls":"x"},{"number":"0x11","hash":"0xabababababababababababababababababababababababababababababababab","parentHash":"0x4444444444444444444444444444444444444444444444444444444444444444","timestamp":"0x1","gasLimit":"0x1c9c380","gasUsed":"0x0","transactions":[],"calls":[]}]`)
 	f.Add(`{"calls":[]}`)
 
 	from, err := types.NewAddressFromHex("0x1111111111111111111111111111111111111111")

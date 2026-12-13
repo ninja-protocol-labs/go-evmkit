@@ -1,6 +1,7 @@
 package rpc
 
 import (
+	"encoding/json/v2"
 	"math/big"
 	"strings"
 	"testing"
@@ -80,11 +81,9 @@ func (s *SimulateV1Suite) SetupSuite() {
 	s.spender = types.NewAddressFromBytes(core.Keccak256([]byte(s.SpenderSeed)).Bytes())
 	s.recipient = types.NewAddressFromBytes(core.Keccak256([]byte(s.RecipientSeed)).Bytes())
 
-	var probe []map[string]any
-	probeErr := s.client.Call(s.T().Context(), ETHSimulateV1(uuid.New().String(), map[string]any{
-		"blockStateCalls": []any{
-			map[string]any{"calls": []any{NewCallArgs(s.owner.String(), "", "").WithTo(s.recipient.String())}},
-		},
+	var probe []SimulatedBlock
+	probeErr := s.client.Call(s.T().Context(), ETHSimulateV1(uuid.New().String(), &SimulateRequest{
+		BlockStateCalls: []SimulateBlock{{Calls: []CallArgs{*NewCallArgs(s.owner.String(), "", "").WithTo(s.recipient.String())}}},
 	}, BlockTagLatest, &probe))
 	if probeErr != nil {
 		s.T().Skipf("eth_simulateV1 unavailable on chain %d: %v", s.ChainID, probeErr)
@@ -135,117 +134,89 @@ func (s *SimulateV1Suite) Test01ApproveThenTransferFromRunInOrder() {
 	override := NewStateOverride().
 		WithCode(s.token, s.tokenCode).
 		WithStateDiff(s.token, s.balanceSlot, s.amountWord)
-	payload := map[string]any{
-		"blockStateCalls": []any{
-			map[string]any{
-				"stateOverrides": override,
-				"calls": []any{
-					NewCallArgs(s.owner.String(), "", s.approveData).WithTo(s.token.String()),
-					NewCallArgs(s.spender.String(), "", s.transferData).WithTo(s.token.String()),
-					NewCallArgs("", "", s.recipOfData).WithTo(s.token.String()),
-					NewCallArgs("", "", s.ownerOfData).WithTo(s.token.String()),
-				},
+	payload := &SimulateRequest{
+		BlockStateCalls: []SimulateBlock{{
+			StateOverrides: override,
+			Calls: []CallArgs{
+				*NewCallArgs(s.owner.String(), "", s.approveData).WithTo(s.token.String()),
+				*NewCallArgs(s.spender.String(), "", s.transferData).WithTo(s.token.String()),
+				*NewCallArgs("", "", s.recipOfData).WithTo(s.token.String()),
+				*NewCallArgs("", "", s.ownerOfData).WithTo(s.token.String()),
 			},
-		},
+		}},
 	}
 
-	var blocks []map[string]any
+	var blocks []SimulatedBlock
 	s.Require().NoError(s.client.Call(s.T().Context(), ETHSimulateV1(uuid.New().String(), payload, BlockTagLatest, &blocks)))
 	s.Require().Len(blocks, 1)
-	calls, ok := blocks[0]["calls"].([]any)
-	s.Require().True(ok)
-	s.Require().Len(calls, 4)
+	s.Require().True(blocks[0].Found())
+	s.Require().NotNil(blocks[0].Hash)
+	s.Require().Len(blocks[0].Calls, 4)
 
-	approve, ok := calls[0].(map[string]any)
-	s.Require().True(ok)
-	s.Require().Equal("0x1", approve["status"], "%v", approve["error"])
-	approveLogs, ok := approve["logs"].([]any)
-	s.Require().True(ok)
-	s.Require().Len(approveLogs, 1)
-	approveLog, ok := approveLogs[0].(map[string]any)
-	s.Require().True(ok)
-	s.Require().True(strings.EqualFold(s.token.String(), approveLog["address"].(string)))
-	s.Require().Equal(s.approvalTopic, approveLog["topics"].([]any)[0])
+	s.Require().True(blocks[0].Calls[0].Status, "%v", blocks[0].Calls[0].Error)
+	s.Require().Nil(blocks[0].Calls[0].Error)
+	s.Require().Len(blocks[0].Calls[0].Logs, 1)
+	s.Require().True(blocks[0].Calls[0].Logs[0].Address.Equal(s.token))
+	s.Require().Equal(s.approvalTopic, blocks[0].Calls[0].Logs[0].Topics[0].String())
+	s.Require().Equal(blocks[0].Number, blocks[0].Calls[0].Logs[0].BlockNumber)
 
-	transfer, ok := calls[1].(map[string]any)
-	s.Require().True(ok)
-	s.Require().Equal("0x1", transfer["status"], "%v", transfer["error"])
-	s.Require().Equal("0x"+strings.Repeat("00", 31)+"01", transfer["returnData"])
-	transferLogs, ok := transfer["logs"].([]any)
-	s.Require().True(ok)
-	s.Require().Len(transferLogs, 1)
-	transferLog, ok := transferLogs[0].(map[string]any)
-	s.Require().True(ok)
-	s.Require().Equal(s.transferTopic, transferLog["topics"].([]any)[0])
-	s.Require().Equal(encoding.Hex.EncodePrefixed(s.amountWord[:]), transferLog["data"])
+	s.Require().True(blocks[0].Calls[1].Status, "%v", blocks[0].Calls[1].Error)
+	s.Require().Equal(append(make([]byte, 31), 1), blocks[0].Calls[1].ReturnData)
+	s.Require().Len(blocks[0].Calls[1].Logs, 1)
+	s.Require().Equal(s.transferTopic, blocks[0].Calls[1].Logs[0].Topics[0].String())
+	s.Require().Equal(s.amountWord[:], blocks[0].Calls[1].Logs[0].Data)
 
-	recipientBalance, ok := calls[2].(map[string]any)
-	s.Require().True(ok)
-	s.Require().Equal(encoding.Hex.EncodePrefixed(s.amountWord[:]), recipientBalance["returnData"])
-	ownerBalance, ok := calls[3].(map[string]any)
-	s.Require().True(ok)
-	s.Require().Equal("0x"+strings.Repeat("00", 32), ownerBalance["returnData"])
-
-	approveGas, err := encoding.Hex.DecodeUint64(approve["gasUsed"].(string))
-	s.Require().NoError(err)
-	s.Require().Positive(approveGas)
-	transferGas, err := encoding.Hex.DecodeUint64(transfer["gasUsed"].(string))
-	s.Require().NoError(err)
-	s.Require().Positive(transferGas)
+	s.Require().Equal(s.amountWord[:], blocks[0].Calls[2].ReturnData)
+	s.Require().Equal(make([]byte, 32), blocks[0].Calls[3].ReturnData)
+	s.Require().Positive(blocks[0].Calls[0].GasUsed)
+	s.Require().Positive(blocks[0].Calls[1].GasUsed)
 
 	s.T().Logf("SimulateV1 chain %d Test01ApproveThenTransferFromRunInOrder Result", s.ChainID)
-	s.T().Logf("\tblock %v", blocks[0]["number"])
+	s.T().Logf("\tblock %d (%s), parent %s, timestamp %d, baseFee %s, %d tx hashes", blocks[0].Number, blocks[0].Hash, blocks[0].ParentHash, blocks[0].Timestamp, blocks[0].BaseFeePerGas, len(blocks[0].TxHashes))
 	s.T().Logf("\toverride: code %d bytes on %s, balance[%x] = %s", len(s.tokenCode), s.token, s.balanceSlot, s.TokenAmount)
-	s.T().Logf("\tapprove(%s, %s) from owner: gasUsed %d", s.spender, s.TokenAmount, approveGas)
-	s.T().Logf("\ttransferFrom(owner, %s, %s) from spender: gasUsed %d, returnData %v", s.recipient, s.TokenAmount, transferGas, transfer["returnData"])
-	s.T().Logf("\tbalanceOf(recipient): %v", recipientBalance["returnData"])
-	s.T().Logf("\tbalanceOf(owner): %v", ownerBalance["returnData"])
+	s.T().Logf("\tapprove(%s, %s) from owner: gasUsed %d", s.spender, s.TokenAmount, blocks[0].Calls[0].GasUsed)
+	s.T().Logf("\ttransferFrom(owner, %s, %s) from spender: gasUsed %d, returnData %x", s.recipient, s.TokenAmount, blocks[0].Calls[1].GasUsed, blocks[0].Calls[1].ReturnData)
+	s.T().Logf("\tbalanceOf(recipient): %x", blocks[0].Calls[2].ReturnData)
+	s.T().Logf("\tbalanceOf(owner): %x", blocks[0].Calls[3].ReturnData)
 }
 
 func (s *SimulateV1Suite) Test02RevertedCallReportsErrorAndLaterCallsRun() {
 	override := NewStateOverride().
 		WithCode(s.token, s.tokenCode).
 		WithStateDiff(s.token, s.balanceSlot, s.amountWord)
-	payload := map[string]any{
-		"blockStateCalls": []any{
-			map[string]any{
-				"stateOverrides": override,
-				"calls": []any{
-					NewCallArgs(s.spender.String(), "", s.transferData).WithTo(s.token.String()),
-					NewCallArgs("", "", s.ownerOfData).WithTo(s.token.String()),
-				},
+	payload := &SimulateRequest{
+		BlockStateCalls: []SimulateBlock{{
+			StateOverrides: override,
+			Calls: []CallArgs{
+				*NewCallArgs(s.spender.String(), "", s.transferData).WithTo(s.token.String()),
+				*NewCallArgs("", "", s.ownerOfData).WithTo(s.token.String()),
 			},
-		},
+		}},
 	}
 
-	var blocks []map[string]any
+	var blocks []SimulatedBlock
 	s.Require().NoError(s.client.Call(s.T().Context(), ETHSimulateV1(uuid.New().String(), payload, BlockTagLatest, &blocks)))
 	s.Require().Len(blocks, 1)
-	calls, ok := blocks[0]["calls"].([]any)
-	s.Require().True(ok)
-	s.Require().Len(calls, 2)
+	s.Require().Len(blocks[0].Calls, 2)
 
-	failed, ok := calls[0].(map[string]any)
-	s.Require().True(ok)
-	s.Require().Equal("0x0", failed["status"])
-	callErr, ok := failed["error"].(map[string]any)
-	s.Require().True(ok, "%v", failed)
-	s.Require().NotZero(callErr["code"])
-	s.Require().NotEmpty(callErr["message"])
+	s.Require().False(blocks[0].Calls[0].Status)
+	s.Require().NotNil(blocks[0].Calls[0].Error)
+	s.Require().NotEmpty(blocks[0].Calls[0].Error.Message)
+	s.Require().True(blocks[0].Calls[0].Error.Reverted(), "%v", blocks[0].Calls[0].Error)
 	insufficientAllowance := abi.NewError("ERC20InsufficientAllowance", abi.NewTypes(abi.Address, abi.Uint256, abi.Uint256)).Selector()
-	revertData, ok := callErr["data"].(string)
-	s.Require().True(ok, "%v", callErr)
+	revertData := encoding.Hex.EncodePrefixed(blocks[0].Calls[0].ReturnData)
+	if len(blocks[0].Calls[0].Error.Data) > 0 {
+		s.Require().NoError(json.Unmarshal(blocks[0].Calls[0].Error.Data, &revertData))
+	}
 	s.Require().True(strings.HasPrefix(strings.ToLower(revertData), encoding.Hex.EncodePrefixed(insufficientAllowance[:])), revertData)
 
-	ownerBalance, ok := calls[1].(map[string]any)
-	s.Require().True(ok)
-	s.Require().Equal("0x1", ownerBalance["status"])
-	s.Require().Equal(encoding.Hex.EncodePrefixed(s.amountWord[:]), ownerBalance["returnData"])
+	s.Require().True(blocks[0].Calls[1].Status)
+	s.Require().Equal(s.amountWord[:], blocks[0].Calls[1].ReturnData)
 
 	s.T().Logf("SimulateV1 chain %d Test02RevertedCallReportsErrorAndLaterCallsRun Result", s.ChainID)
-	s.T().Logf("\ttransferFrom without approve: status %v, gasUsed %v", failed["status"], failed["gasUsed"])
-	s.T().Logf("\terror: code %v, message %v, data %v", callErr["code"], callErr["message"], callErr["data"])
-	s.T().Logf("\tbalanceOf(owner) after the revert: %v", ownerBalance["returnData"])
+	s.T().Logf("\ttransferFrom without approve: status %v, gasUsed %d", blocks[0].Calls[0].Status, blocks[0].Calls[0].GasUsed)
+	s.T().Logf("\terror: %v", blocks[0].Calls[0].Error)
+	s.T().Logf("\tbalanceOf(owner) after the revert: %x", blocks[0].Calls[1].ReturnData)
 }
 
 func (s *SimulateV1Suite) Test03TraceTransfersAddsNativeTransferLog() {
@@ -254,96 +225,97 @@ func (s *SimulateV1Suite) Test03TraceTransfersAddsNativeTransferLog() {
 	s.Require().NoError(err)
 	call := NewCallArgs(s.owner.String(), value, "").WithTo(s.recipient.String())
 
-	var traced, plain []map[string]any
+	var traced, plain []SimulatedBlock
 	s.Require().NoError(s.client.Batch(s.T().Context(), Elements{
-		ETHSimulateV1(uuid.New().String(), map[string]any{
-			"blockStateCalls": []any{map[string]any{"stateOverrides": override, "calls": []any{call}}},
-			"traceTransfers":  true,
+		ETHSimulateV1(uuid.New().String(), &SimulateRequest{
+			BlockStateCalls: []SimulateBlock{{StateOverrides: override, Calls: []CallArgs{*call}}},
+			TraceTransfers:  true,
 		}, BlockTagLatest, &traced),
-		ETHSimulateV1(uuid.New().String(), map[string]any{
-			"blockStateCalls": []any{map[string]any{"stateOverrides": override, "calls": []any{call}}},
+		ETHSimulateV1(uuid.New().String(), &SimulateRequest{
+			BlockStateCalls: []SimulateBlock{{StateOverrides: override, Calls: []CallArgs{*call}}},
 		}, BlockTagLatest, &plain),
 	}))
 
 	s.Require().Len(traced, 1)
-	tracedCalls, ok := traced[0]["calls"].([]any)
-	s.Require().True(ok)
-	s.Require().Len(tracedCalls, 1)
-	tracedCall, ok := tracedCalls[0].(map[string]any)
-	s.Require().True(ok)
-	s.Require().Equal("0x1", tracedCall["status"], "%v", tracedCall["error"])
-	tracedLogs, ok := tracedCall["logs"].([]any)
-	s.Require().True(ok)
-	s.Require().Len(tracedLogs, 1)
-	nativeLog, ok := tracedLogs[0].(map[string]any)
-	s.Require().True(ok)
-	topics, ok := nativeLog["topics"].([]any)
-	s.Require().True(ok)
-	s.Require().Len(topics, 3)
-	s.Require().Equal(s.transferTopic, topics[0])
-	s.Require().True(strings.EqualFold("0x"+strings.Repeat("00", 12)+strings.TrimPrefix(s.owner.String(), "0x"), topics[1].(string)))
-	s.Require().True(strings.EqualFold("0x"+strings.Repeat("00", 12)+strings.TrimPrefix(s.recipient.String(), "0x"), topics[2].(string)))
+	s.Require().Len(traced[0].Calls, 1)
+	s.Require().True(traced[0].Calls[0].Status, "%v", traced[0].Calls[0].Error)
+	s.Require().Len(traced[0].Calls[0].Logs, 1)
+	s.Require().Len(traced[0].Calls[0].Logs[0].Topics, 3)
+	s.Require().Equal(s.transferTopic, traced[0].Calls[0].Logs[0].Topics[0].String())
+	s.Require().True(types.NewHashFromBytes(s.owner.Bytes()).Equal(traced[0].Calls[0].Logs[0].Topics[1]))
+	s.Require().True(types.NewHashFromBytes(s.recipient.Bytes()).Equal(traced[0].Calls[0].Logs[0].Topics[2]))
 	var valueWord [32]byte
 	s.TransferValue.FillBytes(valueWord[:])
-	s.Require().Equal(encoding.Hex.EncodePrefixed(valueWord[:]), nativeLog["data"])
+	s.Require().Equal(valueWord[:], traced[0].Calls[0].Logs[0].Data)
 
 	s.Require().Len(plain, 1)
-	plainCalls, ok := plain[0]["calls"].([]any)
-	s.Require().True(ok)
-	s.Require().Len(plainCalls, 1)
-	plainCall, ok := plainCalls[0].(map[string]any)
-	s.Require().True(ok)
-	s.Require().Equal("0x1", plainCall["status"], "%v", plainCall["error"])
+	s.Require().Len(plain[0].Calls, 1)
+	s.Require().True(plain[0].Calls[0].Status, "%v", plain[0].Calls[0].Error)
+	s.Require().Empty(plain[0].Calls[0].Logs)
 
 	s.T().Logf("SimulateV1 chain %d Test03TraceTransfersAddsNativeTransferLog Result", s.ChainID)
 	s.T().Logf("\toverride: balance %s on %s", s.OverrideBalance, s.owner)
 	s.T().Logf("\tsend %s wei to %s", s.TransferValue, s.recipient)
-	s.T().Logf("\ttraceTransfers=true log: address %v, topics %v, data %v", nativeLog["address"], topics, nativeLog["data"])
-	s.T().Logf("\ttraceTransfers=false logs: %v", plainCall["logs"])
+	s.T().Logf("\ttraceTransfers=true log: address %s, topics %v, data %x", traced[0].Calls[0].Logs[0].Address, traced[0].Calls[0].Logs[0].Topics, traced[0].Calls[0].Logs[0].Data)
+	s.T().Logf("\ttraceTransfers=false logs: %d", len(plain[0].Calls[0].Logs))
 }
 
 func (s *SimulateV1Suite) Test04StateCarriesAcrossBlockStateCalls() {
 	override := NewStateOverride().
 		WithCode(s.token, s.tokenCode).
 		WithStateDiff(s.token, s.balanceSlot, s.amountWord)
-	payload := map[string]any{
-		"blockStateCalls": []any{
-			map[string]any{
-				"stateOverrides": override,
-				"calls":          []any{NewCallArgs(s.owner.String(), "", s.approveData).WithTo(s.token.String())},
-			},
-			map[string]any{
-				"calls": []any{NewCallArgs(s.spender.String(), "", s.transferData).WithTo(s.token.String())},
-			},
+	payload := &SimulateRequest{
+		BlockStateCalls: []SimulateBlock{
+			{StateOverrides: override, Calls: []CallArgs{*NewCallArgs(s.owner.String(), "", s.approveData).WithTo(s.token.String())}},
+			{Calls: []CallArgs{*NewCallArgs(s.spender.String(), "", s.transferData).WithTo(s.token.String())}},
 		},
 	}
 
-	var blocks []map[string]any
+	var blocks []SimulatedBlock
 	s.Require().NoError(s.client.Call(s.T().Context(), ETHSimulateV1(uuid.New().String(), payload, BlockTagLatest, &blocks)))
 	s.Require().Len(blocks, 2)
+	s.Require().Equal(blocks[0].Number+1, blocks[1].Number)
+	s.Require().True(blocks[1].ParentHash.Equal(blocks[0].Hash))
 
-	first, err := encoding.Hex.DecodeUint64(blocks[0]["number"].(string))
-	s.Require().NoError(err)
-	second, err := encoding.Hex.DecodeUint64(blocks[1]["number"].(string))
-	s.Require().NoError(err)
-	s.Require().Equal(first+1, second)
-
-	approveCalls, ok := blocks[0]["calls"].([]any)
-	s.Require().True(ok)
-	s.Require().Len(approveCalls, 1)
-	approve, ok := approveCalls[0].(map[string]any)
-	s.Require().True(ok)
-	s.Require().Equal("0x1", approve["status"], "%v", approve["error"])
-
-	transferCalls, ok := blocks[1]["calls"].([]any)
-	s.Require().True(ok)
-	s.Require().Len(transferCalls, 1)
-	transfer, ok := transferCalls[0].(map[string]any)
-	s.Require().True(ok)
-	s.Require().Equal("0x1", transfer["status"], "%v", transfer["error"])
-	s.Require().Equal("0x"+strings.Repeat("00", 31)+"01", transfer["returnData"])
+	s.Require().Len(blocks[0].Calls, 1)
+	s.Require().True(blocks[0].Calls[0].Status, "%v", blocks[0].Calls[0].Error)
+	s.Require().Len(blocks[1].Calls, 1)
+	s.Require().True(blocks[1].Calls[0].Status, "%v", blocks[1].Calls[0].Error)
+	s.Require().Equal(append(make([]byte, 31), 1), blocks[1].Calls[0].ReturnData)
 
 	s.T().Logf("SimulateV1 chain %d Test04StateCarriesAcrossBlockStateCalls Result", s.ChainID)
-	s.T().Logf("\tblock %d: approve status %v, gasUsed %v", first, approve["status"], approve["gasUsed"])
-	s.T().Logf("\tblock %d: transferFrom status %v, gasUsed %v, returnData %v", second, transfer["status"], transfer["gasUsed"], transfer["returnData"])
+	s.T().Logf("\tblock %d (%s): approve status %v, gasUsed %d", blocks[0].Number, blocks[0].Hash, blocks[0].Calls[0].Status, blocks[0].Calls[0].GasUsed)
+	s.T().Logf("\tblock %d (parent %s): transferFrom status %v, gasUsed %d, returnData %x", blocks[1].Number, blocks[1].ParentHash, blocks[1].Calls[0].Status, blocks[1].Calls[0].GasUsed, blocks[1].Calls[0].ReturnData)
+}
+
+func (s *SimulateV1Suite) Test05BlockOverridesSetHeaderFields() {
+	var latest core.Block
+	s.Require().NoError(s.client.Call(s.T().Context(), ETHGetBlockByNumber(uuid.New().String(), BlockTagLatest, false, &latest)))
+	number := latest.Number + 1
+	timestamp := latest.Timestamp + 3600
+	gasLimit := uint64(25_000_000)
+	recipient := types.NewAddressFromBytes(core.Keccak256([]byte("rpc simulate fee recipient")).Bytes()[12:])
+	baseFee := big.NewInt(0)
+	payload := &SimulateRequest{
+		BlockStateCalls: []SimulateBlock{{
+			BlockOverrides: &BlockOverrides{Number: &number, Time: &timestamp, GasLimit: &gasLimit, FeeRecipient: recipient, BaseFeePerGas: baseFee},
+			Calls:          []CallArgs{*NewCallArgs(s.owner.String(), "", "").WithTo(s.recipient.String())},
+		}},
+	}
+
+	var blocks []SimulatedBlock
+	s.Require().NoError(s.client.Call(s.T().Context(), ETHSimulateV1(uuid.New().String(), payload, encoding.Hex.EncodeUint64(latest.Number), &blocks)))
+	s.Require().Len(blocks, 1)
+	s.Require().Equal(number, blocks[0].Number)
+	s.Require().True(blocks[0].ParentHash.Equal(latest.Hash))
+	s.Require().Equal(timestamp, blocks[0].Timestamp)
+	s.Require().Equal(gasLimit, blocks[0].GasLimit)
+	s.Require().True(blocks[0].Miner.Equal(recipient), "miner %s", blocks[0].Miner)
+	s.Require().Zero(baseFee.Cmp(blocks[0].BaseFeePerGas), "baseFee %s", blocks[0].BaseFeePerGas)
+	s.Require().Len(blocks[0].Calls, 1)
+	s.Require().True(blocks[0].Calls[0].Status, "%v", blocks[0].Calls[0].Error)
+
+	s.T().Logf("SimulateV1 chain %d Test05BlockOverridesSetHeaderFields Result", s.ChainID)
+	s.T().Logf("\tlatest %d at %d -> simulated %d at %d", latest.Number, latest.Timestamp, blocks[0].Number, blocks[0].Timestamp)
+	s.T().Logf("\tgasLimit %d, miner %s, baseFee %s", blocks[0].GasLimit, blocks[0].Miner, blocks[0].BaseFeePerGas)
 }
