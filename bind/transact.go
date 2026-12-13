@@ -11,22 +11,20 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
-// TransactOptions configures a signed, broadcast transaction. Signer and
-// Builder are required; Signer also determines the sender address.
+// TransactOptions configures a signed, broadcast transaction; Signer and Template are required, and Signer determines the sender.
 type TransactOptions struct {
 	Signer core.Signer
-	// Builder picks the transaction type and gas/nonce overrides, which
-	// apply to every call it serves.
-	Builder tx.Builder
+	// Template picks the transaction type and the chain id, nonce, gas and fee settings copied onto every call it serves.
+	Template tx.Template
 	// Value is msg.value in wei; nil means zero.
 	Value *big.Int
 }
 
-// NewTransactOptions returns TransactOptions with its required Signer and Builder.
-func NewTransactOptions(s core.Signer, b tx.Builder) *TransactOptions {
+// NewTransactOptions returns TransactOptions with its required Signer and Template.
+func NewTransactOptions(s core.Signer, t tx.Template) *TransactOptions {
 	return &TransactOptions{
-		Signer:  s,
-		Builder: b,
+		Signer:   s,
+		Template: t,
 	}
 }
 
@@ -56,17 +54,22 @@ func Transact(ctx context.Context, c rpc.Client, opts *TransactOptions, to *type
 	if opts.Signer == nil {
 		return nil, nil, fmt.Errorf("bind: transact: %w: signer is nil", ErrInvalidOptions)
 	}
-	if opts.Builder == nil {
-		return nil, nil, fmt.Errorf("bind: transact: %w: builder is nil", ErrInvalidOptions)
+	if opts.Template == nil {
+		return nil, nil, fmt.Errorf("bind: transact: %w: template is nil", ErrInvalidOptions)
 	}
-	from := core.PubkeyToAddress(opts.Signer.PublicKey())
 
+	from := core.PubkeyToAddress(opts.Signer.PublicKey())
 	value := opts.Value
 	if value == nil {
 		value = big.NewInt(0)
 	}
 
-	signed, err := opts.Builder.Build(from, to, value, calldata).Pack(ctx, c)
+	cfg, err := opts.Template.Configure(from, to, value, calldata)
+	if err != nil {
+		return nil, nil, fmt.Errorf("bind: transact: %w: %w", ErrInvalidOptions, err)
+	}
+
+	signed, err := opts.Template.Builder().Build(ctx, cfg, c)
 	if err != nil {
 		return nil, nil, fmt.Errorf("bind: transact: %w", err)
 	}

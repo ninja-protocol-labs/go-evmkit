@@ -93,11 +93,11 @@ func TestSupportsInterfaceSendsCallAndDecodesResult(t *testing.T) {
 				params, ok := e.Params.([]any)
 				require.True(t, ok)
 				require.Len(t, params, 2)
-				call, ok := params[0].(map[string]any)
+				call, ok := params[0].(*rpc.CallArgs)
 				require.True(t, ok)
-				require.Equal(t, contract.String(), call["to"])
-				require.Equal(t, encoding.Hex.EncodePrefixed(calldata), call["data"])
-				require.NotContains(t, call, "from")
+				require.Equal(t, contract.String(), call.To)
+				require.Equal(t, encoding.Hex.EncodePrefixed(calldata), call.Data)
+				require.Empty(t, call.From)
 				require.Equal(t, rpc.BlockTagLatest, params[1])
 
 				result, ok := e.Result.(*string)
@@ -120,8 +120,8 @@ func TestSupportsInterfaceForwardsCallOptions(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 		params := e.Params.([]any)
-		call := params[0].(map[string]any)
-		require.Equal(t, from.String(), call["from"])
+		call := params[0].(*rpc.CallArgs)
+		require.Equal(t, from.String(), call.From)
 		require.Equal(t, "0x1b4", params[1])
 		*e.Result.(*string) = "0x0000000000000000000000000000000000000000000000000000000000000001"
 		return nil

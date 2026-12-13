@@ -119,7 +119,9 @@ func (s *ERC7821Suite) SetupSuite() {
 	existing, err := eip7702.NewEIP7702(s.client).GetDelegation(s.T().Context(), nil, eip7702.NewGetDelegationRequest(s.executor))
 	s.Require().NoError(err)
 	if existing.Kind != eip7702.ContractCode {
-		deployHash, err := tx.Submit(s.T().Context(), s.client, tx.NewDynamicFeeTxConfig(s.from, s.nicks, big.NewInt(0), append(append([]byte{}, executorSalt[:]...), executorCode...)).WithGasLimitBuffer(s.LimitBuffer), s.key)
+		deployCfg := tx.NewDynamicFeeTxConfigurator(s.from, s.nicks, big.NewInt(0), append(append([]byte{}, executorSalt[:]...), executorCode...)).
+			WithGasLimitBuffer(s.LimitBuffer)
+		deployHash, err := tx.Submit(s.T().Context(), s.client, tx.NewDynamicFeeTxBuilder(), deployCfg, s.key)
 		s.Require().NoError(err)
 		deployReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, deployHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 		s.Require().NoError(err)
@@ -143,7 +145,9 @@ func (s *ERC7821Suite) SetupSuite() {
 	initCode := append(append([]byte{}, tokenCode...), args...)
 	var tokenSalt [32]byte
 	copy(tokenSalt[:], core.Keccak256(runtime).Bytes())
-	tokenHash, err := tx.Submit(s.T().Context(), s.client, tx.NewDynamicFeeTxConfig(s.from, s.nicks, big.NewInt(0), append(append([]byte{}, tokenSalt[:]...), initCode...)).WithGasLimitBuffer(s.LimitBuffer), s.key)
+	tokenCfg := tx.NewDynamicFeeTxConfigurator(s.from, s.nicks, big.NewInt(0), append(append([]byte{}, tokenSalt[:]...), initCode...)).
+		WithGasLimitBuffer(s.LimitBuffer)
+	tokenHash, err := tx.Submit(s.T().Context(), s.client, tx.NewDynamicFeeTxBuilder(), tokenCfg, s.key)
 	s.Require().NoError(err)
 	tokenReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, tokenHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -178,11 +182,12 @@ func (s *ERC7821Suite) TearDownSuite() {
 			revocations[i] = *revocation
 		}
 
-		var revokeConfig tx.Packer = tx.NewSetCodeTxConfig(s.from, s.recipient, big.NewInt(0), nil, revocations).WithGasLimitBuffer(s.LimitBuffer)
+		revokeCfg := tx.NewSetCodeTxConfigurator(s.from, s.recipient, big.NewInt(0), nil, revocations).WithGasLimitBuffer(s.LimitBuffer)
+		var revokeBuilder tx.Builder = tx.NewSetCodeTxBuilder()
 		if s.nodeInterface != nil {
-			revokeConfig = nodeinterface.NewSetCodeTxConfig(s.nodeInterface, s.from, s.recipient, big.NewInt(0), nil, revocations).WithGasLimitBuffer(s.LimitBuffer)
+			revokeBuilder = nodeinterface.NewSetCodeTxBuilder(s.nodeInterface)
 		}
-		revokeHash, err := tx.Submit(ctx, s.client, revokeConfig, s.key)
+		revokeHash, err := tx.Submit(ctx, s.client, revokeBuilder, revokeCfg, s.key)
 		s.Require().NoError(err)
 		revokeReceipt, err := tx.WaitForReceipt(ctx, s.client, revokeHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 		s.Require().NoError(err)
@@ -209,7 +214,8 @@ func (s *ERC7821Suite) TearDownSuite() {
 			}
 			burnData, err := burnFn.EncodeCall(holder, balance)
 			s.Require().NoError(err)
-			burnHash, err := tx.Submit(ctx, s.client, tx.NewDynamicFeeTxConfig(s.from, s.token, big.NewInt(0), burnData).WithGasLimitBuffer(s.LimitBuffer), s.key)
+			burnCfg := tx.NewDynamicFeeTxConfigurator(s.from, s.token, big.NewInt(0), burnData).WithGasLimitBuffer(s.LimitBuffer)
+			burnHash, err := tx.Submit(ctx, s.client, tx.NewDynamicFeeTxBuilder(), burnCfg, s.key)
 			s.Require().NoError(err)
 			burnReceipt, err := tx.WaitForReceipt(ctx, s.client, burnHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 			s.Require().NoError(err)
@@ -334,7 +340,8 @@ func (s *ERC7821Suite) Test05SelfSponsoredDelegateAndExecute() {
 
 	mintData, err := abi.NewFunction("mint", abi.NewTypes(abi.Address, abi.Uint256), nil).EncodeCall(authority, s.MintValue)
 	s.Require().NoError(err)
-	mintHash, err := tx.Submit(s.T().Context(), s.client, tx.NewDynamicFeeTxConfig(s.from, s.token, big.NewInt(0), mintData).WithGasLimitBuffer(s.LimitBuffer), s.key)
+	mintCfg := tx.NewDynamicFeeTxConfigurator(s.from, s.token, big.NewInt(0), mintData).WithGasLimitBuffer(s.LimitBuffer)
+	mintHash, err := tx.Submit(s.T().Context(), s.client, tx.NewDynamicFeeTxBuilder(), mintCfg, s.key)
 	s.Require().NoError(err)
 	mintReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, mintHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -363,18 +370,20 @@ func (s *ERC7821Suite) Test05SelfSponsoredDelegateAndExecute() {
 	calldata, err := EncodeExecute(ModeBatch, executionData)
 	s.Require().NoError(err)
 
-	var builder tx.Builder = tx.NewSetCodeBuilder([]core.Authorization{*auth})
+	cfg := tx.NewSetCodeTxConfigurator(authority, authority, big.NewInt(0), calldata, []core.Authorization{*auth}).
+		WithChainID(s.ChainID).
+		WithNonce(0).
+		WithGasLimitBuffer(s.LimitBuffer)
+	var tmpl tx.Template = cfg
 	if s.nodeInterface != nil {
-		builder = nodeinterface.NewSetCodeBuilder(s.nodeInterface, []core.Authorization{*auth})
+		tmpl = nodeinterface.NewSetCodeTemplate(s.nodeInterface, cfg)
 	}
-	builder.ChainID(s.ChainID)
-	builder.Nonce(0)
-	builder.LimitBuffer(s.LimitBuffer)
-	preview, err := builder.Build(authority, authority, big.NewInt(0), calldata).Pack(s.T().Context(), s.client)
+	preview, err := tmpl.Builder().Build(s.T().Context(), cfg, s.client)
 	s.Require().NoError(err)
 
 	funding := new(big.Int).Mul(preview.MaxFee(), big.NewInt(2))
-	fundHash, err := tx.Submit(s.T().Context(), s.client, tx.NewDynamicFeeTxConfig(s.from, authority, funding, nil).WithGasLimitBuffer(s.LimitBuffer), s.key)
+	fundCfg := tx.NewDynamicFeeTxConfigurator(s.from, authority, funding, nil).WithGasLimitBuffer(s.LimitBuffer)
+	fundHash, err := tx.Submit(s.T().Context(), s.client, tx.NewDynamicFeeTxBuilder(), fundCfg, s.key)
 	s.Require().NoError(err)
 	fundReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, fundHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -389,7 +398,7 @@ func (s *ERC7821Suite) Test05SelfSponsoredDelegateAndExecute() {
 	var hash *types.Hash
 	deadline := time.Now().Add(20 * time.Second)
 	for {
-		_, hash, err = New(s.client).Execute(s.T().Context(), bind.NewTransactOptions(authorityKey, builder), NewExecuteRequest(authority, ModeBatch, executionData))
+		_, hash, err = New(s.client).Execute(s.T().Context(), bind.NewTransactOptions(authorityKey, tmpl), NewExecuteRequest(authority, ModeBatch, executionData))
 		if err == nil || time.Now().After(deadline) {
 			break
 		}
@@ -440,11 +449,12 @@ func (s *ERC7821Suite) Test06DelegatedBatchOfBatches() {
 	auth, err := eip7702.NewAuthorization(s.ChainID, s.executor, 0)
 	s.Require().NoError(err)
 	s.Require().NoError(auth.Sign(authorityKey))
-	var delegateConfig tx.Packer = tx.NewSetCodeTxConfig(s.from, s.recipient, big.NewInt(0), nil, []core.Authorization{*auth}).WithGasLimitBuffer(s.LimitBuffer)
+	delegateCfg := tx.NewSetCodeTxConfigurator(s.from, s.recipient, big.NewInt(0), nil, []core.Authorization{*auth}).WithGasLimitBuffer(s.LimitBuffer)
+	var delegateBuilder tx.Builder = tx.NewSetCodeTxBuilder()
 	if s.nodeInterface != nil {
-		delegateConfig = nodeinterface.NewSetCodeTxConfig(s.nodeInterface, s.from, s.recipient, big.NewInt(0), nil, []core.Authorization{*auth}).WithGasLimitBuffer(s.LimitBuffer)
+		delegateBuilder = nodeinterface.NewSetCodeTxBuilder(s.nodeInterface)
 	}
-	delegateHash, err := tx.Submit(s.T().Context(), s.client, delegateConfig, s.key)
+	delegateHash, err := tx.Submit(s.T().Context(), s.client, delegateBuilder, delegateCfg, s.key)
 	s.Require().NoError(err)
 	delegateReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, delegateHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -469,17 +479,18 @@ func (s *ERC7821Suite) Test06DelegatedBatchOfBatches() {
 	calldata, err := EncodeExecute(ModeBatchOfBatches, executionData)
 	s.Require().NoError(err)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(s.ChainID)
-	builder.LimitBuffer(s.LimitBuffer)
+	cfg := tx.NewDynamicFeeTxConfigurator(authority, authority, big.NewInt(0), calldata).
+		WithChainID(s.ChainID).
+		WithGasLimitBuffer(s.LimitBuffer)
 	var preview core.Transaction
 	s.Require().Eventually(func() bool {
-		preview, err = builder.Build(authority, authority, big.NewInt(0), calldata).Pack(s.T().Context(), s.client)
+		preview, err = tx.NewDynamicFeeTxBuilder().Build(s.T().Context(), cfg, s.client)
 		return err == nil
 	}, 20*time.Second, s.ReceiptPollInterval, "batch of batches not estimable after delegation")
 
 	funding := new(big.Int).Mul(preview.MaxFee(), big.NewInt(2))
-	fundHash, err := tx.Submit(s.T().Context(), s.client, tx.NewDynamicFeeTxConfig(s.from, authority, funding, nil).WithGasLimitBuffer(s.LimitBuffer), s.key)
+	fundCfg := tx.NewDynamicFeeTxConfigurator(s.from, authority, funding, nil).WithGasLimitBuffer(s.LimitBuffer)
+	fundHash, err := tx.Submit(s.T().Context(), s.client, tx.NewDynamicFeeTxBuilder(), fundCfg, s.key)
 	s.Require().NoError(err)
 	fundReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, fundHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -494,7 +505,7 @@ func (s *ERC7821Suite) Test06DelegatedBatchOfBatches() {
 	var hash *types.Hash
 	deadline := time.Now().Add(20 * time.Second)
 	for {
-		_, hash, err = New(s.client).Execute(s.T().Context(), bind.NewTransactOptions(authorityKey, builder), NewExecuteRequest(authority, ModeBatchOfBatches, executionData))
+		_, hash, err = New(s.client).Execute(s.T().Context(), bind.NewTransactOptions(authorityKey, cfg), NewExecuteRequest(authority, ModeBatchOfBatches, executionData))
 		if err == nil || time.Now().After(deadline) {
 			break
 		}

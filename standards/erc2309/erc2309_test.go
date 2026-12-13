@@ -105,7 +105,7 @@ func (s *ERC2309Suite) SetupSuite() {
 	deployer := deploy.NewNicksDeployer(s.client)
 	salt := [32]byte(core.Keccak256(fmt.Appendf(nil, "%s-%d", s.Salt, time.Now().UnixNano())).Bytes())
 	deployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(code, s.Constructor.Inputs, []any{"evmkit 2309", "EV2309", new(big.Int).SetUint64(s.Offset), receivers, amounts}), salt)
-	_, hash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), deploy.NewCreate2Request(factory, deployment))
+	_, hash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(factory, deployment))
 	s.Require().NoError(err)
 	s.deployReceipt, err = tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -140,7 +140,8 @@ func (s *ERC2309Suite) TearDownSuite() {
 		if !s.Assert().NoError(err) {
 			continue
 		}
-		burnHash, err := tx.Submit(ctx, s.client, tx.NewDynamicFeeTxConfig(s.from, s.token, big.NewInt(0), burnData).WithGasLimitBuffer(s.LimitBuffer), s.key)
+		burnCfg := tx.NewDynamicFeeTxConfigurator(s.from, s.token, big.NewInt(0), burnData).WithGasLimitBuffer(s.LimitBuffer)
+		burnHash, err := tx.Submit(ctx, s.client, tx.NewDynamicFeeTxBuilder(), burnCfg, s.key)
 		if !s.Assert().NoError(err) {
 			continue
 		}
@@ -256,7 +257,7 @@ func (s *ERC2309Suite) Test03BalancesCountBatchSizes() {
 
 func (s *ERC2309Suite) Test04TransferOutOfABatchEmitsPlainTransfer() {
 	tokenID := big.NewInt(101)
-	_, hash, err := s.erc2309.TransferFrom(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), erc721.NewTransferFromRequest(s.token, s.from, s.holder, tokenID))
+	_, hash, err := s.erc2309.TransferFrom(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc721.NewTransferFromRequest(s.token, s.from, s.holder, tokenID))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -291,7 +292,8 @@ func (s *ERC2309Suite) Test05BurnInsideABatchLeavesNeighbours() {
 	tokenID := big.NewInt(109)
 	burnData, err := abi.NewFunction("burn", abi.NewTypes(abi.Uint256), nil).EncodeCall(tokenID)
 	s.Require().NoError(err)
-	hash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxConfig(s.from, s.token, big.NewInt(0), burnData).WithGasLimitBuffer(s.LimitBuffer), s.key)
+	cfg := tx.NewDynamicFeeTxConfigurator(s.from, s.token, big.NewInt(0), burnData).WithGasLimitBuffer(s.LimitBuffer)
+	hash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxBuilder(), cfg, s.key)
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -325,7 +327,8 @@ func (s *ERC2309Suite) Test06BurnedBatchTokenCanBeMintedAgain() {
 	tokenID := big.NewInt(109)
 	mintData, err := abi.NewFunction("mint", abi.NewTypes(abi.Address, abi.Uint256), nil).EncodeCall(s.holder, tokenID)
 	s.Require().NoError(err)
-	hash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxConfig(s.from, s.token, big.NewInt(0), mintData).WithGasLimitBuffer(s.LimitBuffer), s.key)
+	cfg := tx.NewDynamicFeeTxConfigurator(s.from, s.token, big.NewInt(0), mintData).WithGasLimitBuffer(s.LimitBuffer)
+	hash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxBuilder(), cfg, s.key)
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -349,7 +352,7 @@ func (s *ERC2309Suite) Test07MintingALiveBatchTokenReverts() {
 	mintData, err := abi.NewFunction("mint", abi.NewTypes(abi.Address, abi.Uint256), nil).EncodeCall(s.from, big.NewInt(104))
 	s.Require().NoError(err)
 
-	_, err = tx.NewDynamicFeeBuilder().Build(s.from, s.token, big.NewInt(0), mintData).Pack(s.ctx, s.client)
+	_, err = tx.NewDynamicFeeTxBuilder().Build(s.ctx, tx.NewDynamicFeeTxConfigurator(s.from, s.token, big.NewInt(0), mintData), s.client)
 	s.Require().Error(err)
 	mapped := erc721.MapRevertError(err)
 	s.Require().ErrorIs(mapped, erc721.ErrInvalidSender)
@@ -362,7 +365,8 @@ func (s *ERC2309Suite) Test08MintAfterConstructionUsesTransfer() {
 	tokenID := big.NewInt(112)
 	mintData, err := abi.NewFunction("mint", abi.NewTypes(abi.Address, abi.Uint256), nil).EncodeCall(s.from, tokenID)
 	s.Require().NoError(err)
-	hash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxConfig(s.from, s.token, big.NewInt(0), mintData).WithGasLimitBuffer(s.LimitBuffer), s.key)
+	cfg := tx.NewDynamicFeeTxConfigurator(s.from, s.token, big.NewInt(0), mintData).WithGasLimitBuffer(s.LimitBuffer)
+	hash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxBuilder(), cfg, s.key)
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -389,7 +393,7 @@ func (s *ERC2309Suite) Test09BatchAboveTheMaximumCannotDeploy() {
 	s.Require().NoError(err)
 
 	var out string
-	err = s.client.Call(s.ctx, rpc.ETHCall("create", map[string]any{"from": s.from.String(), "data": encoding.Hex.EncodePrefixed(append(append([]byte{}, code...), args...))}, rpc.BlockTagLatest, nil, &out))
+	err = s.client.Call(s.ctx, rpc.ETHCall("create", rpc.NewCallArgs(s.from.String(), "", encoding.Hex.EncodePrefixed(append(append([]byte{}, code...), args...))), rpc.BlockTagLatest, nil, &out))
 	s.Require().Error(err)
 	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
 	s.Require().True(ok)

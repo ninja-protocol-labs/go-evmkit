@@ -9,9 +9,9 @@ import (
 )
 
 const (
-	// defaultTipPercentile is the per-block tip percentile Pack reads when none is set.
+	// defaultTipPercentile is the per-block tip percentile Build reads when none is set.
 	defaultTipPercentile = 50
-	// defaultTipBlocks is how many recent blocks Pack reads tips from when none is set.
+	// defaultTipBlocks is how many recent blocks Build reads tips from when none is set.
 	defaultTipBlocks = 10
 	// maxTipBlocks is the most blocks geth serves in one eth_feeHistory call.
 	maxTipBlocks = 1024

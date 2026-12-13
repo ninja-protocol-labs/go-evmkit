@@ -73,26 +73,36 @@ func TestBuildersPassStateOverrideToEstimateGas(t *testing.T) {
 
 	for kind := range 3 {
 		for scenario := range 3 {
+			var so *rpc.StateOverride
+			if scenario != 1 {
+				so = override
+			}
 			var b Builder
+			var cfg Configurator
 			switch kind {
 			case 0:
-				b = NewLegacyBuilder()
+				lc := NewLegacyTxConfigurator(from, to, big.NewInt(0), []byte{0x01}).WithStateOverride(so)
+				if scenario == 2 {
+					lc.WithGasLimit(90_000)
+				}
+				b, cfg = NewLegacyTxBuilder(), lc
 			case 1:
-				b = NewDynamicFeeBuilder()
+				dc := NewDynamicFeeTxConfigurator(from, to, big.NewInt(0), []byte{0x01}).WithStateOverride(so)
+				if scenario == 2 {
+					dc.WithGasLimit(90_000)
+				}
+				b, cfg = NewDynamicFeeTxBuilder(), dc
 			case 2:
-				b = NewSetCodeBuilder(authorizations)
-			}
-			switch scenario {
-			case 0:
-				b.StateOverride(override)
-			case 2:
-				b.StateOverride(override)
-				b.Limit(90_000)
+				sc := NewSetCodeTxConfigurator(from, to, big.NewInt(0), []byte{0x01}, authorizations).WithStateOverride(so)
+				if scenario == 2 {
+					sc.WithGasLimit(90_000)
+				}
+				b, cfg = NewSetCodeTxBuilder(), sc
 			}
 
 			estimateSeen = false
 			estimateParams = nil
-			packed, err := b.Build(from, to, big.NewInt(0), []byte{0x01}).Pack(t.Context(), cli)
+			packed, err := b.Build(t.Context(), cfg, cli)
 			require.NoError(t, err, "kind %d scenario %d", kind, scenario)
 
 			switch scenario {
@@ -137,18 +147,18 @@ func TestBuildersRejectInvalidStateOverrideWithoutRPC(t *testing.T) {
 	for kind := range 3 {
 		for i, override := range invalid {
 			var b Builder
+			var cfg Configurator
 			switch kind {
 			case 0:
-				b = NewLegacyBuilder()
+				b, cfg = NewLegacyTxBuilder(), NewLegacyTxConfigurator(from, to, big.NewInt(0), nil).WithStateOverride(override)
 			case 1:
-				b = NewDynamicFeeBuilder()
+				b, cfg = NewDynamicFeeTxBuilder(), NewDynamicFeeTxConfigurator(from, to, big.NewInt(0), nil).WithStateOverride(override)
 			case 2:
-				b = NewSetCodeBuilder(authorizations)
+				b, cfg = NewSetCodeTxBuilder(), NewSetCodeTxConfigurator(from, to, big.NewInt(0), nil, authorizations).WithStateOverride(override)
 			}
-			b.StateOverride(override)
-			_, err := b.Build(from, to, big.NewInt(0), nil).Pack(t.Context(), cli)
+			_, err := b.Build(t.Context(), cfg, cli)
 			require.ErrorIs(t, err, rpc.ErrInvalidStateOverride, "kind %d case %d", kind, i)
-			require.ErrorContains(t, err, "tx: gasLimit:", "kind %d case %d", kind, i)
+			require.ErrorContains(t, err, "builder:", "kind %d case %d", kind, i)
 		}
 	}
 	require.Zero(t, hits.Load())

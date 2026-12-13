@@ -40,9 +40,9 @@ func TestERC4361EmbedsERC1271(t *testing.T) {
 	require.NoError(t, err)
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-		call := e.Params.([]any)[0].(map[string]any)
-		require.Equal(t, account.String(), call["to"])
-		require.Equal(t, encoding.Hex.EncodePrefixed(wantCall), call["data"])
+		call := e.Params.([]any)[0].(*rpc.CallArgs)
+		require.Equal(t, account.String(), call.To)
+		require.Equal(t, encoding.Hex.EncodePrefixed(wantCall), call.Data)
 		*e.Result.(*string) = "0x1626ba7e00000000000000000000000000000000000000000000000000000000"
 		return nil
 	}).Once()
@@ -85,9 +85,9 @@ func TestVerifyAsksTheAccountThroughERC1271(t *testing.T) {
 			c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 				require.Equal(t, rpc.MethodETHCall, e.Method)
 				params := e.Params.([]any)
-				call := params[0].(map[string]any)
-				require.Equal(t, wallet.String(), call["to"])
-				require.Equal(t, encoding.Hex.EncodePrefixed(wantCall), call["data"])
+				call := params[0].(*rpc.CallArgs)
+				require.Equal(t, wallet.String(), call.To)
+				require.Equal(t, encoding.Hex.EncodePrefixed(wantCall), call.Data)
 				require.Equal(t, "0x1b4", params[1])
 				*e.Result.(*string) = tc.result
 				return nil
@@ -185,9 +185,9 @@ func TestVerifyAsksTheAccountForSignaturesOfAnyLength(t *testing.T) {
 			c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 				require.Equal(t, rpc.MethodETHCall, e.Method)
 				params := e.Params.([]any)
-				call := params[0].(map[string]any)
-				require.Equal(t, wallet.String(), call["to"])
-				require.Equal(t, encoding.Hex.EncodePrefixed(wantCall), call["data"])
+				call := params[0].(*rpc.CallArgs)
+				require.Equal(t, wallet.String(), call.To)
+				require.Equal(t, encoding.Hex.EncodePrefixed(wantCall), call.Data)
 				require.Equal(t, "0x1b4", params[1])
 				if tc.answerErr != nil {
 					return tc.answerErr

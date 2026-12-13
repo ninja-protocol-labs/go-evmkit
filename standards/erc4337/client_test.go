@@ -171,10 +171,10 @@ func TestReadsSendCallAndDecode(t *testing.T) {
 				params, ok := e.Params.([]any)
 				require.True(t, ok)
 				require.Len(t, params, 2)
-				call, ok := params[0].(map[string]any)
+				call, ok := params[0].(*rpc.CallArgs)
 				require.True(t, ok)
-				require.Equal(t, entryPoint.String(), call["to"])
-				require.Equal(t, encoding.Hex.EncodePrefixed(tc.calldata), call["data"])
+				require.Equal(t, entryPoint.String(), call.To)
+				require.Equal(t, encoding.Hex.EncodePrefixed(tc.calldata), call.Data)
 				require.Equal(t, "0x10", params[1])
 				*e.Result.(*string) = tc.result
 				return nil
@@ -283,10 +283,10 @@ func TestGetSenderAddressDecodesRevert(t *testing.T) {
 		require.Equal(t, rpc.MethodETHCall, e.Method)
 		params, ok := e.Params.([]any)
 		require.True(t, ok)
-		call, ok := params[0].(map[string]any)
+		call, ok := params[0].(*rpc.CallArgs)
 		require.True(t, ok)
-		require.Equal(t, DefaultEntryPointV08.String(), call["to"])
-		require.Equal(t, encoding.Hex.EncodePrefixed(calldata), call["data"])
+		require.Equal(t, DefaultEntryPointV08.String(), call.To)
+		require.Equal(t, encoding.Hex.EncodePrefixed(calldata), call.Data)
 		return fmt.Errorf("rpc: eth_call: %w", &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x6ca7b80600000000000000000000000090f79bf6eb2c4f870365e785982e1f101e93b906"`)})
 	}).Once()
 
@@ -346,10 +346,10 @@ func TestDelegateAndRevertDecodesRevert(t *testing.T) {
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 		params, ok := e.Params.([]any)
 		require.True(t, ok)
-		call, ok := params[0].(map[string]any)
+		call, ok := params[0].(*rpc.CallArgs)
 		require.True(t, ok)
-		require.Equal(t, DefaultEntryPointV08.String(), call["to"])
-		require.Equal(t, encoding.Hex.EncodePrefixed(calldata), call["data"])
+		require.Equal(t, DefaultEntryPointV08.String(), call.To)
+		require.Equal(t, encoding.Hex.EncodePrefixed(calldata), call.Data)
 		return &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x994105540000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000063"`)}
 	}).Once()
 
@@ -446,11 +446,12 @@ func TestWritesSignAndSend(t *testing.T) {
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			builder := tx.NewDynamicFeeBuilder()
-			builder.ChainID(big.NewInt(11155111))
-			builder.Nonce(7)
-			builder.Limit(500_000)
-			builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+			tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(11155111)).
+				WithNonce(7).
+				WithGasLimit(500_000).
+				WithGasFeeCap(big.NewInt(30_000_000_000)).
+				WithGasTipCap(big.NewInt(1_000_000_000))
 
 			var raw []byte
 			c := mocks.NewClient(t)
@@ -467,7 +468,7 @@ func TestWritesSignAndSend(t *testing.T) {
 				return nil
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, builder))
+			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
 			require.NoError(t, err)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
 			require.Equal(t, uint64(7), signed.AddressNonce())
@@ -522,11 +523,12 @@ func TestHandleOpsCalldataDecodesBack(t *testing.T) {
 		},
 	}
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(11155111))
-	builder.Nonce(1)
-	builder.Limit(1_000_000)
-	builder.Price(big.NewInt(2), big.NewInt(1))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(11155111)).
+		WithNonce(1).
+		WithGasLimit(1_000_000).
+		WithGasFeeCap(big.NewInt(2)).
+		WithGasTipCap(big.NewInt(1))
 
 	var raw []byte
 	c := mocks.NewClient(t)
@@ -537,7 +539,7 @@ func TestHandleOpsCalldataDecodesBack(t *testing.T) {
 		return nil
 	}).Once()
 
-	_, _, err = New(c).HandleOps(t.Context(), bind.NewTransactOptions(key, builder), NewHandleOpsRequest(DefaultEntryPointV08, ops, beneficiary))
+	_, _, err = New(c).HandleOps(t.Context(), bind.NewTransactOptions(key, tmpl), NewHandleOpsRequest(DefaultEntryPointV08, ops, beneficiary))
 	require.NoError(t, err)
 
 	decoded, err := core.DecodeTransaction(raw)
@@ -656,10 +658,11 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 				revert = append(revert, args...)
 			}
 
-			builder := tx.NewDynamicFeeBuilder()
-			builder.ChainID(big.NewInt(11155111))
-			builder.Nonce(7)
-			builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+			tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(11155111)).
+				WithNonce(7).
+				WithGasFeeCap(big.NewInt(30_000_000_000)).
+				WithGasTipCap(big.NewInt(1_000_000_000))
 
 			c := mocks.NewClient(t)
 			c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
@@ -668,7 +671,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 				return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revert) + `"`)})
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, builder))
+			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
 			for _, want := range tc.want {
 				require.ErrorIs(t, err, want)
 			}
@@ -755,12 +758,13 @@ func TestCallsPropagateContext(t *testing.T) {
 	_, err = New(c).GetSenderAddress(ctx, nil, NewGetSenderAddressRequest(DefaultEntryPointV08, make([]byte, 20)))
 	require.NoError(t, err)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(11155111))
-	builder.Nonce(1)
-	builder.Limit(100_000)
-	builder.Price(big.NewInt(2), big.NewInt(1))
-	_, _, err = New(c).IncrementNonce(ctx, bind.NewTransactOptions(key, builder), NewIncrementNonceRequest(DefaultEntryPointV08, big.NewInt(1)))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(11155111)).
+		WithNonce(1).
+		WithGasLimit(100_000).
+		WithGasFeeCap(big.NewInt(2)).
+		WithGasTipCap(big.NewInt(1))
+	_, _, err = New(c).IncrementNonce(ctx, bind.NewTransactOptions(key, tmpl), NewIncrementNonceRequest(DefaultEntryPointV08, big.NewInt(1)))
 	require.NoError(t, err)
 }
 
@@ -769,11 +773,12 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	require.NoError(t, err)
 	account := types.MustNewAddressFromHex("0x70997970C51812dc3A010C7d01b50e0d17dc79C8")
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(11155111))
-	builder.Nonce(9)
-	builder.Limit(300_000)
-	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(11155111)).
+		WithNonce(9).
+		WithGasLimit(300_000).
+		WithGasFeeCap(big.NewInt(30_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000_000))
 
 	var raw []byte
 	c := mocks.NewClient(t)
@@ -786,7 +791,7 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 		return &rpc.ResponseError{Code: -32000, Message: "nonce too low"}
 	}).Twice()
 
-	signed, hash, err := New(c).HandleOps(t.Context(), bind.NewTransactOptions(key, builder), NewHandleOpsRequest(DefaultEntryPointV08, []UserOperation{{
+	signed, hash, err := New(c).HandleOps(t.Context(), bind.NewTransactOptions(key, tmpl), NewHandleOpsRequest(DefaultEntryPointV08, []UserOperation{{
 		Sender:               account,
 		Nonce:                big.NewInt(0),
 		CallGasLimit:         big.NewInt(0),
@@ -845,11 +850,11 @@ func TestSimulateCallsOverrideEntryPointCode(t *testing.T) {
 			params, ok := e.Params.([]any)
 			require.True(t, ok)
 			require.Len(t, params, 3)
-			call, ok := params[0].(map[string]any)
+			call, ok := params[0].(*rpc.CallArgs)
 			require.True(t, ok)
-			require.Equal(t, DefaultEntryPointV08.String(), call["to"])
-			require.Equal(t, account.String(), call["from"])
-			require.Equal(t, encoding.Hex.EncodePrefixed(tc.calldata), call["data"])
+			require.Equal(t, DefaultEntryPointV08.String(), call.To)
+			require.Equal(t, account.String(), call.From)
+			require.Equal(t, encoding.Hex.EncodePrefixed(tc.calldata), call.Data)
 			require.Equal(t, "0x10", params[1])
 			got, err := json.Marshal(params[2])
 			require.NoError(t, err)
@@ -999,9 +1004,9 @@ func TestEstimateUserOperationGasFlows(t *testing.T) {
 					require.NoError(t, err)
 					require.Contains(t, string(override), `"0x4337084d9e255ff0702461cf8895ce9e3b5ff108":{"code":"0x608060405260043610`)
 					require.Contains(t, string(override), `"0x1111111111111111111111111111111111111111":{"balance":"0x100000000000000000000000000000000"`)
-					call, ok := params[0].(map[string]any)
+					call, ok := params[0].(*rpc.CallArgs)
 					require.True(t, ok)
-					data, err := encoding.Hex.Decode(call["data"].(string))
+					data, err := encoding.Hex.Decode(call.Data)
 					require.NoError(t, err)
 					require.Equal(t, "c3bce009", encoding.Hex.Encode(data[:4]))
 					*e.Result.(*string) = validationResult
@@ -1011,9 +1016,8 @@ func TestEstimateUserOperationGasFlows(t *testing.T) {
 					require.False(t, tc.executeUserOp)
 					require.Equal(t, 2, calls)
 					require.Len(t, params, 3)
-					call, ok := params[0].(map[string]any)
-					require.True(t, ok)
-					require.Equal(t, map[string]any{"from": DefaultEntryPointV08.String(), "to": sender.String(), "data": encoding.Hex.EncodePrefixed(callData)}, call)
+					want := rpc.NewCallArgs(DefaultEntryPointV08.String(), "", encoding.Hex.EncodePrefixed(callData)).WithTo(sender.String())
+					require.Equal(t, want, params[0])
 					require.Equal(t, "0x20", params[1])
 					override, err := json.Marshal(params[2])
 					require.NoError(t, err)

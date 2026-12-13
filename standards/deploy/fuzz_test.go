@@ -86,16 +86,21 @@ func FuzzNicksDeployThroughClient(f *testing.F) {
 		factory := types.NewAddressFromBytes(factoryRaw)
 		req := NewCreate2Request(factory, NewDeterministicContractDeployment(NewContractDeployment(bytecode, nil, nil), salt))
 
-		var builder tx.Builder
+		var tmpl tx.Template
 		if dynamic {
-			builder = tx.NewDynamicFeeBuilder()
+			tmpl = tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(1)).
+				WithNonce(nonce).
+				WithGasLimit(3_000_000).
+				WithGasFeeCap(big.NewInt(30_000_000_000)).
+				WithGasTipCap(big.NewInt(1_000_000_000))
 		} else {
-			builder = tx.NewLegacyBuilder()
+			tmpl = tx.NewLegacyTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(1)).
+				WithNonce(nonce).
+				WithGasLimit(3_000_000).
+				WithGasPrice(big.NewInt(30_000_000_000))
 		}
-		builder.ChainID(big.NewInt(1))
-		builder.Nonce(nonce)
-		builder.Limit(3_000_000)
-		builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
 
 		var raw []byte
 		c := mocks.NewClient(t)
@@ -107,7 +112,7 @@ func FuzzNicksDeployThroughClient(f *testing.F) {
 		}).Once()
 
 		d := NewNicksDeployer(c)
-		signed, hash, err := d.Deploy(t.Context(), bind.NewTransactOptions(key, builder), req)
+		signed, hash, err := d.Deploy(t.Context(), bind.NewTransactOptions(key, tmpl), req)
 		require.NoError(t, err)
 		require.True(t, hash.Equal(core.Keccak256(raw)))
 		require.Equal(t, nonce, signed.AddressNonce())
@@ -157,11 +162,11 @@ func FuzzCreateDeployAddress(f *testing.F) {
 		require.NoError(t, err)
 		sender := core.PubkeyToAddress(key.PublicKey())
 
-		builder := tx.NewLegacyBuilder()
-		builder.ChainID(big.NewInt(1))
-		builder.Nonce(nonce)
-		builder.Limit(3_000_000)
-		builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+		tmpl := tx.NewLegacyTxConfigurator(nil, nil, nil, nil).
+			WithChainID(big.NewInt(1)).
+			WithNonce(nonce).
+			WithGasLimit(3_000_000).
+			WithGasPrice(big.NewInt(30_000_000_000))
 
 		c := mocks.NewClient(t)
 		c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
@@ -172,7 +177,7 @@ func FuzzCreateDeployAddress(f *testing.F) {
 		}).Once()
 
 		d := NewCreateDeployer(c)
-		signed, _, err := d.Deploy(t.Context(), bind.NewTransactOptions(key, builder), NewCreateRequest(NewContractDeployment(bytecode, nil, nil)))
+		signed, _, err := d.Deploy(t.Context(), bind.NewTransactOptions(key, tmpl), NewCreateRequest(NewContractDeployment(bytecode, nil, nil)))
 		require.NoError(t, err)
 
 		addr, err := d.DeployAddress(signed)

@@ -148,12 +148,12 @@ func TestPositionManagerReadsSendCallAndDecode(t *testing.T) {
 				params, ok := e.Params.([]any)
 				require.True(t, ok)
 				require.Len(t, params, 2)
-				call, ok := params[0].(map[string]any)
+				call, ok := params[0].(*rpc.CallArgs)
 				require.True(t, ok)
-				require.Equal(t, pm.String(), call["to"])
-				require.Equal(t, from.String(), call["from"])
-				require.Equal(t, encoding.Hex.EncodePrefixed(tc.calldata), call["data"])
-				require.NotContains(t, call, "value")
+				require.Equal(t, pm.String(), call.To)
+				require.Equal(t, from.String(), call.From)
+				require.Equal(t, encoding.Hex.EncodePrefixed(tc.calldata), call.Data)
+				require.Empty(t, call.Value)
 				require.Equal(t, "0x1b4", params[1])
 				*e.Result.(*string) = encoding.Hex.EncodePrefixed(tc.result)
 				return nil
@@ -173,9 +173,9 @@ func TestPositionManagerReadsDefaultToLatestWithoutFrom(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 		params := e.Params.([]any)
-		call := params[0].(map[string]any)
-		require.NotContains(t, call, "from")
-		require.NotContains(t, call, "value")
+		call := params[0].(*rpc.CallArgs)
+		require.Empty(t, call.From)
+		require.Empty(t, call.Value)
 		require.Equal(t, rpc.BlockTagLatest, params[1])
 		*e.Result.(*string) = encoding.Hex.EncodePrefixed(word)
 		return nil
@@ -206,18 +206,18 @@ func TestPositionManagerCallMulticallSendsNativeAmountAsValue(t *testing.T) {
 			for _, opts := range []*bind.CallOptions{nil, bind.NewCallOptions().WithFrom(testSender).WithBlock("0x10")} {
 				c := mocks.NewClient(t)
 				c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-					call := e.Params.([]any)[0].(map[string]any)
-					require.Equal(t, encoding.Hex.EncodePrefixed(calldata), call["data"])
+					call := e.Params.([]any)[0].(*rpc.CallArgs)
+					require.Equal(t, encoding.Hex.EncodePrefixed(calldata), call.Data)
 					if tc.value == "" {
-						require.NotContains(t, call, "value")
+						require.Empty(t, call.Value)
 					} else {
-						require.Equal(t, tc.value, call["value"])
+						require.Equal(t, tc.value, call.Value)
 					}
 					if opts == nil {
-						require.NotContains(t, call, "from")
+						require.Empty(t, call.From)
 						require.Equal(t, rpc.BlockTagLatest, e.Params.([]any)[1])
 					} else {
-						require.Equal(t, testSender.String(), call["from"])
+						require.Equal(t, testSender.String(), call.From)
 						require.Equal(t, "0x10", e.Params.([]any)[1])
 					}
 					*e.Result.(*string) = encoding.Hex.EncodePrefixed(resultWord)
@@ -457,7 +457,7 @@ func TestPositionManagerMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	key := NewPoolKey(testCurrency0, testCurrency1, big.NewInt(3000), big.NewInt(60), testHooks)
 	key.Hooks = nil
 	call := bind.NewCallOptions()
-	opts := bind.NewTransactOptions(nil, tx.NewDynamicFeeBuilder())
+	opts := bind.NewTransactOptions(nil, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil))
 
 	_, err := p.PoolManager(ctx, call, &PoolManagerRequest{})
 	require.EqualError(t, err, "uniswapv4: poolManager: "+(&PoolManagerRequest{}).Validate().Error())
@@ -514,12 +514,12 @@ func TestPositionManagerMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	require.EqualError(t, err, "uniswapv4: permit2PermitBatch: invalid request: owner is nil")
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 
-	_, _, err = p.ModifyLiquidities(ctx, bind.NewTransactOptions(nil, tx.NewDynamicFeeBuilder()).WithValue(big.NewInt(1)), NewModifyLiquiditiesRequest(pm, []byte{ActionSettlePair}, [][]byte{{0x01}}, big.NewInt(1), nil))
+	_, _, err = p.ModifyLiquidities(ctx, bind.NewTransactOptions(nil, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewModifyLiquiditiesRequest(pm, []byte{ActionSettlePair}, [][]byte{{0x01}}, big.NewInt(1), nil))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv4: modifyLiquidities: invalid options: value must be nil")
-	_, _, err = p.ModifyLiquiditiesWithoutUnlock(ctx, bind.NewTransactOptions(nil, tx.NewDynamicFeeBuilder()).WithValue(big.NewInt(0)), NewModifyLiquiditiesWithoutUnlockRequest(pm, []byte{ActionSettlePair}, [][]byte{{0x01}}, nil))
+	_, _, err = p.ModifyLiquiditiesWithoutUnlock(ctx, bind.NewTransactOptions(nil, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(0)), NewModifyLiquiditiesWithoutUnlockRequest(pm, []byte{ActionSettlePair}, [][]byte{{0x01}}, nil))
 	require.EqualError(t, err, "uniswapv4: modifyLiquiditiesWithoutUnlock: invalid options: value must be nil")
-	_, _, err = p.Multicall(ctx, bind.NewTransactOptions(nil, tx.NewDynamicFeeBuilder()).WithValue(big.NewInt(1)), NewMulticallRequest(pm, [][]byte{{0x01}}, big.NewInt(1)))
+	_, _, err = p.Multicall(ctx, bind.NewTransactOptions(nil, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewMulticallRequest(pm, [][]byte{{0x01}}, big.NewInt(1)))
 	require.EqualError(t, err, "uniswapv4: multicall: invalid options: value must be nil")
 
 	_, _, err = p.ModifyLiquidities(ctx, nil, NewModifyLiquiditiesRequest(pm, []byte{ActionSettlePair}, [][]byte{{0x01}}, big.NewInt(1), big.NewInt(1)))
@@ -622,11 +622,12 @@ func TestPositionManagerWritesSignAndSend(t *testing.T) {
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			builder := tx.NewDynamicFeeBuilder()
-			builder.ChainID(big.NewInt(1))
-			builder.Nonce(7)
-			builder.Limit(6_000_000)
-			builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+			tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(1)).
+				WithNonce(7).
+				WithGasLimit(6_000_000).
+				WithGasFeeCap(big.NewInt(30_000_000_000)).
+				WithGasTipCap(big.NewInt(1_000_000_000))
 
 			var raw []byte
 			c := mocks.NewClient(t)
@@ -639,7 +640,7 @@ func TestPositionManagerWritesSignAndSend(t *testing.T) {
 				return nil
 			}).Once()
 
-			opts := bind.NewTransactOptions(key, builder)
+			opts := bind.NewTransactOptions(key, tmpl)
 			signed, hash, err := tc.send(NewPositionManager(c), opts)
 			require.NoError(t, err)
 			require.Nil(t, opts.Value)
@@ -718,10 +719,11 @@ func TestPositionManagerWritesMapEstimateRevertToSentinel(t *testing.T) {
 				data = jsontext.Value(`"` + encoding.Hex.EncodePrefixed(append(sel[:], packed...)) + `"`)
 			}
 
-			builder := tx.NewDynamicFeeBuilder()
-			builder.ChainID(big.NewInt(1))
-			builder.Nonce(7)
-			builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+			tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(1)).
+				WithNonce(7).
+				WithGasFeeCap(big.NewInt(30_000_000_000)).
+				WithGasTipCap(big.NewInt(1_000_000_000))
 
 			c := mocks.NewClient(t)
 			c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
@@ -730,7 +732,7 @@ func TestPositionManagerWritesMapEstimateRevertToSentinel(t *testing.T) {
 				return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: data})
 			}).Once()
 
-			signed, hash, err := tc.send(NewPositionManager(c), bind.NewTransactOptions(key, builder))
+			signed, hash, err := tc.send(NewPositionManager(c), bind.NewTransactOptions(key, tmpl))
 			require.ErrorIs(t, err, tc.want)
 			require.ErrorContains(t, err, "uniswapv4: ")
 			require.Nil(t, signed)
@@ -743,16 +745,17 @@ func TestPositionManagerWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
 	require.NoError(t, err)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(1))
-	builder.Nonce(9)
-	builder.Limit(6_000_000)
-	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(1)).
+		WithNonce(9).
+		WithGasLimit(6_000_000).
+		WithGasFeeCap(big.NewInt(30_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000_000))
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("dial tcp: connection refused")).Twice()
 
-	signed, hash, err := NewPositionManager(c).ModifyLiquidities(t.Context(), bind.NewTransactOptions(key, builder), NewModifyLiquiditiesRequest(testPositionManager, []byte{ActionSettlePair}, [][]byte{{0x01}}, big.NewInt(1), big.NewInt(5)))
+	signed, hash, err := NewPositionManager(c).ModifyLiquidities(t.Context(), bind.NewTransactOptions(key, tmpl), NewModifyLiquiditiesRequest(testPositionManager, []byte{ActionSettlePair}, [][]byte{{0x01}}, big.NewInt(1), big.NewInt(5)))
 	require.ErrorContains(t, err, "uniswapv4: modifyLiquidities: ")
 	require.ErrorContains(t, err, "connection refused")
 	require.NotErrorIs(t, err, ErrUnknown)
@@ -798,12 +801,13 @@ func TestPositionManagerCallsPropagateContext(t *testing.T) {
 	_, err = NewPositionManager(c).Subscriber(ctx, nil, NewSubscriberRequest(testPositionManager, big.NewInt(1)))
 	require.NoError(t, err)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(1))
-	builder.Nonce(1)
-	builder.Limit(3_000_000)
-	builder.Price(big.NewInt(2), big.NewInt(1))
-	_, _, err = NewPositionManager(c).RevokeNonce(ctx, bind.NewTransactOptions(key, builder), NewRevokeNonceRequest(testPositionManager, big.NewInt(3)))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(1)).
+		WithNonce(1).
+		WithGasLimit(3_000_000).
+		WithGasFeeCap(big.NewInt(2)).
+		WithGasTipCap(big.NewInt(1))
+	_, _, err = NewPositionManager(c).RevokeNonce(ctx, bind.NewTransactOptions(key, tmpl), NewRevokeNonceRequest(testPositionManager, big.NewInt(3)))
 	require.NoError(t, err)
 }
 
@@ -820,9 +824,9 @@ func TestPositionManagerPromotesERC721(t *testing.T) {
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 		switch e.Method {
 		case rpc.MethodETHCall:
-			call := e.Params.([]any)[0].(map[string]any)
-			require.Equal(t, testPositionManager.String(), call["to"])
-			data, err := encoding.Hex.Decode(call["data"].(string))
+			call := e.Params.([]any)[0].(*rpc.CallArgs)
+			require.Equal(t, testPositionManager.String(), call.To)
+			data, err := encoding.Hex.Decode(call.Data)
 			require.NoError(t, err)
 			nameSel := abi.NewFunction("name", nil, nil).Selector()
 			if [4]byte(data[:4]) == nameSel {
@@ -854,13 +858,14 @@ func TestPositionManagerPromotesERC721(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "Uniswap v4 Positions NFT", name)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(1))
-	builder.Nonce(1)
-	builder.Limit(100_000)
-	builder.Price(big.NewInt(2), big.NewInt(1))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(1)).
+		WithNonce(1).
+		WithGasLimit(100_000).
+		WithGasFeeCap(big.NewInt(2)).
+		WithGasTipCap(big.NewInt(1))
 
-	_, hash, err := p.Approve(ctx, bind.NewTransactOptions(key, builder), erc721.NewApproveRequest(testPositionManager, testHooks, tokenID))
+	_, hash, err := p.Approve(ctx, bind.NewTransactOptions(key, tmpl), erc721.NewApproveRequest(testPositionManager, testHooks, tokenID))
 	require.NoError(t, err)
 	require.NotNil(t, hash)
 }

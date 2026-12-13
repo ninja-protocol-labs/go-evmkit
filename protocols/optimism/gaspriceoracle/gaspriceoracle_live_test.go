@@ -137,7 +137,8 @@ func (s *GasPriceOracleSuite) TearDownSuite() {
 			}
 			revocations = append(revocations, revocation)
 		}
-		revokeHash, err := tx.Submit(ctx, s.client, tx.NewSetCodeTxConfig(s.from, s.recipient, big.NewInt(0), nil, revocations).WithGasLimitBuffer(s.LimitBuffer), s.key)
+		revokeCfg := tx.NewSetCodeTxConfigurator(s.from, s.recipient, big.NewInt(0), nil, revocations).WithGasLimitBuffer(s.LimitBuffer)
+		revokeHash, err := tx.Submit(ctx, s.client, tx.NewSetCodeTxBuilder(), revokeCfg, s.key)
 		if s.Assert().NoError(err, "revocation not sent; authorities stay delegated") {
 			revokeReceipt, err := tx.WaitForReceipt(ctx, s.client, revokeHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 			if s.Assert().NoError(err, "revocation %s not mined", revokeHash) {
@@ -180,7 +181,8 @@ func (s *GasPriceOracleSuite) TearDownSuite() {
 			continue
 		}
 
-		envelope, err := tx.NewDynamicFeeTxConfig(wallet, s.from, balance, nil).WithChainID(s.ChainID).WithGasLimit(21_000).Pack(ctx, s.client)
+		envelopeCfg := tx.NewDynamicFeeTxConfigurator(wallet, s.from, balance, nil).WithChainID(s.ChainID).WithGasLimit(21_000)
+		envelope, err := tx.NewDynamicFeeTxBuilder().Build(ctx, envelopeCfg, s.client)
 		if !s.Assert().NoError(err, "sweep of %s (%s wei) not packed", wallet, balance) {
 			continue
 		}
@@ -194,7 +196,13 @@ func (s *GasPriceOracleSuite) TearDownSuite() {
 			continue
 		}
 		packed := envelope.(*core.DynamicFeeTx)
-		sweep, err := tx.NewDynamicFeeTxConfig(wallet, s.from, value, nil).WithChainID(s.ChainID).WithNonce(packed.Nonce).WithGasLimit(packed.GasLimit).WithGasFeeCap(packed.GasFeeCap).WithGasTipCap(packed.GasTipCap).Pack(ctx, s.client)
+		sweepCfg := tx.NewDynamicFeeTxConfigurator(wallet, s.from, value, nil).
+			WithChainID(s.ChainID).
+			WithNonce(packed.Nonce).
+			WithGasLimit(packed.GasLimit).
+			WithGasFeeCap(packed.GasFeeCap).
+			WithGasTipCap(packed.GasTipCap)
+		sweep, err := tx.NewDynamicFeeTxBuilder().Build(ctx, sweepCfg, s.client)
 		if !s.Assert().NoError(err, "sweep of %s (%s wei) not packed", wallet, balance) {
 			continue
 		}
@@ -255,7 +263,8 @@ func (s *GasPriceOracleSuite) Test01ForkFlags() {
 }
 
 func (s *GasPriceOracleSuite) Test02L1FeeWithinUpperBound() {
-	txn, err := tx.NewDynamicFeeTxConfig(s.from, s.recipient, s.TransferValue, nil).WithChainID(s.ChainID).WithGasLimit(21_000).Pack(s.ctx, s.client)
+	cfg := tx.NewDynamicFeeTxConfigurator(s.from, s.recipient, s.TransferValue, nil).WithChainID(s.ChainID).WithGasLimit(21_000)
+	txn, err := tx.NewDynamicFeeTxBuilder().Build(s.ctx, cfg, s.client)
 	s.Require().NoError(err)
 	unsigned, err := txn.SigningPayload()
 	s.Require().NoError(err)
@@ -285,7 +294,8 @@ func (s *GasPriceOracleSuite) Test03QuoteBudgetFundsTransfer() {
 	s.wallets = append(s.wallets, senderKey)
 	s.mu.Unlock()
 
-	txn, err := tx.NewDynamicFeeTxConfig(sender, s.recipient, s.TransferValue, nil).WithChainID(s.ChainID).WithNonce(0).WithGasLimit(21_000).Pack(s.ctx, s.client)
+	cfg := tx.NewDynamicFeeTxConfigurator(sender, s.recipient, s.TransferValue, nil).WithChainID(s.ChainID).WithNonce(0).WithGasLimit(21_000)
+	txn, err := tx.NewDynamicFeeTxBuilder().Build(s.ctx, cfg, s.client)
 	s.Require().NoError(err)
 	quote, err := s.oracle.QuoteTx(s.ctx, nil, NewQuoteTxRequest(s.contract, txn, 21_000))
 	s.Require().NoError(err)
@@ -293,7 +303,8 @@ func (s *GasPriceOracleSuite) Test03QuoteBudgetFundsTransfer() {
 	s.Require().NoError(err)
 	s.T().Logf("Test03QuoteBudgetFundsTransfer: quote at block %s: L1 fee %s, operator fee limit %s / estimate %s, max L2 fee %s, budget %s", quote.Block, quote.L1Fee, quote.OperatorFeeLimit, quote.OperatorFeeEstimate, txn.MaxFee(), budget)
 
-	fundHash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxConfig(s.from, sender, budget, nil).WithGasLimitBuffer(s.LimitBuffer), s.key)
+	fundCfg := tx.NewDynamicFeeTxConfigurator(s.from, sender, budget, nil).WithGasLimitBuffer(s.LimitBuffer)
+	fundHash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxBuilder(), fundCfg, s.key)
 	s.Require().NoError(err)
 	fundReceipt, err := tx.WaitForReceipt(s.ctx, s.client, fundHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -346,7 +357,8 @@ func (s *GasPriceOracleSuite) Test04ReceiptFeeMatchesBalanceDelta() {
 	s.wallets = append(s.wallets, senderKey)
 	s.mu.Unlock()
 
-	sizing, err := tx.NewDynamicFeeTxConfig(sender, s.recipient, s.TransferValue, nil).WithChainID(s.ChainID).WithNonce(0).WithGasLimit(21_000).Pack(s.ctx, s.client)
+	sizingCfg := tx.NewDynamicFeeTxConfigurator(sender, s.recipient, s.TransferValue, nil).WithChainID(s.ChainID).WithNonce(0).WithGasLimit(21_000)
+	sizing, err := tx.NewDynamicFeeTxBuilder().Build(s.ctx, sizingCfg, s.client)
 	s.Require().NoError(err)
 	quote, err := s.oracle.QuoteTx(s.ctx, nil, NewQuoteTxRequest(s.contract, sizing, 0))
 	s.Require().NoError(err)
@@ -354,7 +366,8 @@ func (s *GasPriceOracleSuite) Test04ReceiptFeeMatchesBalanceDelta() {
 	s.Require().NoError(err)
 	funding := new(big.Int).Mul(budget, big.NewInt(2))
 
-	fundHash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxConfig(s.from, sender, funding, nil).WithGasLimitBuffer(s.LimitBuffer), s.key)
+	fundCfg := tx.NewDynamicFeeTxConfigurator(s.from, sender, funding, nil).WithGasLimitBuffer(s.LimitBuffer)
+	fundHash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxBuilder(), fundCfg, s.key)
 	s.Require().NoError(err)
 	fundReceipt, err := tx.WaitForReceipt(s.ctx, s.client, fundHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -370,7 +383,8 @@ func (s *GasPriceOracleSuite) Test04ReceiptFeeMatchesBalanceDelta() {
 	s.Require().NoError(err)
 	s.Require().Zero(funding.Cmp(before), "fresh sender holds %s, funded %s", before, funding)
 
-	hash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxConfig(sender, s.recipient, s.TransferValue, nil).WithChainID(s.ChainID).WithNonce(0).WithGasLimit(21_000), senderKey)
+	cfg := tx.NewDynamicFeeTxConfigurator(sender, s.recipient, s.TransferValue, nil).WithChainID(s.ChainID).WithNonce(0).WithGasLimit(21_000)
+	hash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxBuilder(), cfg, senderKey)
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -415,7 +429,8 @@ func (s *GasPriceOracleSuite) Test05SendMaxRoundTrip() {
 	s.mu.Unlock()
 	s.T().Logf("Test05SendMaxRoundTrip: start: actor %s holds %s wei, counterparty %s holds %s wei", s.from, actorStart, counterparty, counterpartyStart)
 
-	firstEnvelope, err := tx.NewDynamicFeeTxConfig(s.from, counterparty, actorStart, nil).WithChainID(s.ChainID).WithGasLimit(21_000).Pack(s.ctx, s.client)
+	firstEnvelopeCfg := tx.NewDynamicFeeTxConfigurator(s.from, counterparty, actorStart, nil).WithChainID(s.ChainID).WithGasLimit(21_000)
+	firstEnvelope, err := tx.NewDynamicFeeTxBuilder().Build(s.ctx, firstEnvelopeCfg, s.client)
 	s.Require().NoError(err)
 	firstPacked := firstEnvelope.(*core.DynamicFeeTx)
 	firstUnsigned, err := firstEnvelope.SigningPayload()
@@ -423,7 +438,13 @@ func (s *GasPriceOracleSuite) Test05SendMaxRoundTrip() {
 	s.T().Logf("Test05SendMaxRoundTrip: hop 1 envelope: nonce %d, gas %d, feeCap %s, tip %s, max L2 fee %s, unsigned %d bytes", firstPacked.Nonce, firstPacked.GasLimit, firstPacked.GasFeeCap, firstPacked.GasTipCap, firstEnvelope.MaxFee(), len(firstUnsigned))
 	firstValue, err := s.oracle.SendMaxValue(s.ctx, nil, NewSendMaxValueRequest(s.contract, firstEnvelope, actorStart, s.L1BufferPct))
 	s.Require().NoError(err)
-	firstTx, err := tx.NewDynamicFeeTxConfig(s.from, counterparty, firstValue, nil).WithChainID(s.ChainID).WithNonce(firstPacked.Nonce).WithGasLimit(firstPacked.GasLimit).WithGasFeeCap(firstPacked.GasFeeCap).WithGasTipCap(firstPacked.GasTipCap).Pack(s.ctx, s.client)
+	firstCfg := tx.NewDynamicFeeTxConfigurator(s.from, counterparty, firstValue, nil).
+		WithChainID(s.ChainID).
+		WithNonce(firstPacked.Nonce).
+		WithGasLimit(firstPacked.GasLimit).
+		WithGasFeeCap(firstPacked.GasFeeCap).
+		WithGasTipCap(firstPacked.GasTipCap)
+	firstTx, err := tx.NewDynamicFeeTxBuilder().Build(s.ctx, firstCfg, s.client)
 	s.Require().NoError(err)
 	firstQuote, err := s.oracle.QuoteTx(s.ctx, nil, NewQuoteTxRequest(s.contract, firstTx, 21_000))
 	s.Require().NoError(err)
@@ -474,7 +495,8 @@ func (s *GasPriceOracleSuite) Test05SendMaxRoundTrip() {
 	s.Require().Zero(firstSpent.Cmp(firstFee.Total), "actor paid %s besides the value, ReceiptFee says %s", firstSpent, firstFee.Total)
 	s.T().Logf("Test05SendMaxRoundTrip: hop 1 left %s wei in the actor (%s of the value)", actorAfterFirst, new(big.Rat).SetFrac(actorAfterFirst, firstValue).FloatString(6))
 
-	secondEnvelope, err := tx.NewDynamicFeeTxConfig(counterparty, s.from, counterpartyAfterFirst, nil).WithChainID(s.ChainID).WithGasLimit(21_000).Pack(s.ctx, s.client)
+	secondEnvelopeCfg := tx.NewDynamicFeeTxConfigurator(counterparty, s.from, counterpartyAfterFirst, nil).WithChainID(s.ChainID).WithGasLimit(21_000)
+	secondEnvelope, err := tx.NewDynamicFeeTxBuilder().Build(s.ctx, secondEnvelopeCfg, s.client)
 	s.Require().NoError(err)
 	secondPacked := secondEnvelope.(*core.DynamicFeeTx)
 	secondUnsigned, err := secondEnvelope.SigningPayload()
@@ -482,7 +504,13 @@ func (s *GasPriceOracleSuite) Test05SendMaxRoundTrip() {
 	s.T().Logf("Test05SendMaxRoundTrip: hop 2 envelope: nonce %d, gas %d, feeCap %s, tip %s, max L2 fee %s, unsigned %d bytes", secondPacked.Nonce, secondPacked.GasLimit, secondPacked.GasFeeCap, secondPacked.GasTipCap, secondEnvelope.MaxFee(), len(secondUnsigned))
 	secondValue, err := s.oracle.SendMaxValue(s.ctx, nil, NewSendMaxValueRequest(s.contract, secondEnvelope, counterpartyAfterFirst, s.L1BufferPct))
 	s.Require().NoError(err)
-	secondTx, err := tx.NewDynamicFeeTxConfig(counterparty, s.from, secondValue, nil).WithChainID(s.ChainID).WithNonce(secondPacked.Nonce).WithGasLimit(secondPacked.GasLimit).WithGasFeeCap(secondPacked.GasFeeCap).WithGasTipCap(secondPacked.GasTipCap).Pack(s.ctx, s.client)
+	secondCfg := tx.NewDynamicFeeTxConfigurator(counterparty, s.from, secondValue, nil).
+		WithChainID(s.ChainID).
+		WithNonce(secondPacked.Nonce).
+		WithGasLimit(secondPacked.GasLimit).
+		WithGasFeeCap(secondPacked.GasFeeCap).
+		WithGasTipCap(secondPacked.GasTipCap)
+	secondTx, err := tx.NewDynamicFeeTxBuilder().Build(s.ctx, secondCfg, s.client)
 	s.Require().NoError(err)
 	secondQuote, err := s.oracle.QuoteTx(s.ctx, nil, NewQuoteTxRequest(s.contract, secondTx, 21_000))
 	s.Require().NoError(err)
@@ -555,7 +583,11 @@ func (s *GasPriceOracleSuite) Test06SelfSponsoredSetCode() {
 	s.Require().NoError(auth.Sign(authorityKey))
 	data, err := abi.NewFunction("getBlockNumber", nil, abi.NewTypes(abi.Uint256)).EncodeCall()
 	s.Require().NoError(err)
-	txn, err := tx.NewSetCodeTxConfig(authority, authority, big.NewInt(0), data, []core.Authorization{auth}).WithChainID(s.ChainID).WithNonce(0).WithGasLimitBuffer(s.LimitBuffer).Pack(s.ctx, s.client)
+	cfg := tx.NewSetCodeTxConfigurator(authority, authority, big.NewInt(0), data, []core.Authorization{auth}).
+		WithChainID(s.ChainID).
+		WithNonce(0).
+		WithGasLimitBuffer(s.LimitBuffer)
+	txn, err := tx.NewSetCodeTxBuilder().Build(s.ctx, cfg, s.client)
 	s.Require().NoError(err)
 	unsigned, err := txn.SigningPayload()
 	s.Require().NoError(err)
@@ -568,7 +600,8 @@ func (s *GasPriceOracleSuite) Test06SelfSponsoredSetCode() {
 	budget, err := quote.BalanceBudget(txn, s.L1BufferPct)
 	s.Require().NoError(err)
 
-	fundHash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxConfig(s.from, authority, budget, nil).WithGasLimitBuffer(s.LimitBuffer), s.key)
+	fundCfg := tx.NewDynamicFeeTxConfigurator(s.from, authority, budget, nil).WithGasLimitBuffer(s.LimitBuffer)
+	fundHash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxBuilder(), fundCfg, s.key)
 	s.Require().NoError(err)
 	fundReceipt, err := tx.WaitForReceipt(s.ctx, s.client, fundHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -641,7 +674,8 @@ func (s *GasPriceOracleSuite) Test07SponsoredSetCode() {
 	data, err := abi.NewFunction("getBlockNumber", nil, abi.NewTypes(abi.Uint256)).EncodeCall()
 	s.Require().NoError(err)
 
-	hash, err := tx.Submit(s.ctx, s.client, tx.NewSetCodeTxConfig(s.from, authority, big.NewInt(0), data, []core.Authorization{auth}).WithGasLimitBuffer(s.LimitBuffer), s.key)
+	cfg := tx.NewSetCodeTxConfigurator(s.from, authority, big.NewInt(0), data, []core.Authorization{auth}).WithGasLimitBuffer(s.LimitBuffer)
+	hash, err := tx.Submit(s.ctx, s.client, tx.NewSetCodeTxBuilder(), cfg, s.key)
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)

@@ -1,6 +1,7 @@
 package tx
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -20,134 +21,20 @@ var (
 	ErrAuthorizationNonce   = errors.New("self-sponsored authorization nonce must follow the tx nonce and earlier self authorizations")
 )
 
-type SetCodeBuilder struct {
-	authorizationList    []core.Authorization
-	chainid              *big.Int
-	accessList           core.AccessList
-	nonce                *uint64
-	nonceBlockTag        string
-	gasLimit             *uint64
-	gasFeeCap            *big.Int
-	gasTipCap            *big.Int
-	gasLimitBufferPct    uint64
-	stateOverride        *rpc.StateOverride
-	baseFeeMultiplierPct uint64
-	tipPercentile        float64
-	tipBlocks            uint64
-	extraGas             uint64
-}
-
-// NewSetCodeBuilder returns a Builder producing a SetCodeTxConfig with the given authorization list.
-func NewSetCodeBuilder(authorizationList []core.Authorization) *SetCodeBuilder {
-	return &SetCodeBuilder{
-		authorizationList: authorizationList,
-	}
-}
-
-// AccessList carries list onto every SetCodeTxConfig produced by Build (not part of the Builder interface).
-func (b *SetCodeBuilder) AccessList(list core.AccessList) {
-	b.accessList = list
-}
-
-// ChainID carries id onto every SetCodeTxConfig produced by Build.
-func (b *SetCodeBuilder) ChainID(id *big.Int) {
-	b.chainid = id
-}
-
-// Nonce carries nonce onto every SetCodeTxConfig produced by Build.
-func (b *SetCodeBuilder) Nonce(nonce uint64) {
-	b.nonce = &nonce
-}
-
-// NonceBlockTag carries tag onto every SetCodeTxConfig produced by Build.
-func (b *SetCodeBuilder) NonceBlockTag(tag string) {
-	b.nonceBlockTag = tag
-}
-
-// Limit carries limit onto every SetCodeTxConfig produced by Build.
-func (b *SetCodeBuilder) Limit(limit uint64) {
-	b.gasLimit = &limit
-}
-
-// Price carries feeCap and tipCap onto every SetCodeTxConfig produced by Build as GasFeeCap and GasTipCap.
-func (b *SetCodeBuilder) Price(feeCap, tipCap *big.Int) {
-	b.gasFeeCap = feeCap
-	b.gasTipCap = tipCap
-}
-
-// LimitBuffer carries percent onto every SetCodeTxConfig produced by Build as its gas limit buffer.
-func (b *SetCodeBuilder) LimitBuffer(percent uint64) {
-	b.gasLimitBufferPct = percent
-}
-
-// StateOverride carries override onto every SetCodeTxConfig produced by Build as the eth_estimateGas state override.
-func (b *SetCodeBuilder) StateOverride(override *rpc.StateOverride) {
-	b.stateOverride = override
-}
-
-// PriceBuffer carries percent onto every SetCodeTxConfig produced by Build as its base fee multiplier.
-func (b *SetCodeBuilder) PriceBuffer(percent uint64) {
-	b.baseFeeMultiplierPct = percent
-}
-
-// TipPercentile sets the eth_feeHistory window Pack reads GasTipCap from: the median of the last blocks' tips at percentile (0 means 50 and 10).
-func (b *SetCodeBuilder) TipPercentile(percentile float64, blocks uint64) {
-	b.tipPercentile = percentile
-	b.tipBlocks = blocks
-}
-
-// ExtraGas carries gas onto every SetCodeTxConfig produced by Build; see WithExtraGas.
-func (b *SetCodeBuilder) ExtraGas(gas uint64) {
-	b.extraGas = gas
-}
-
-func (b *SetCodeBuilder) Build(from, to *types.Address, value *big.Int, data []byte) Packer {
-	c := NewSetCodeTxConfig(from, to, value, data, b.authorizationList).
-		WithChainID(b.chainid).
-		WithAccessList(b.accessList).
-		WithGasLimitBuffer(b.gasLimitBufferPct).
-		WithStateOverride(b.stateOverride).
-		WithBaseFeeMultiplier(b.baseFeeMultiplierPct).
-		WithTipPercentile(b.tipPercentile, b.tipBlocks).
-		WithExtraGas(b.extraGas)
-
-	if b.nonce != nil {
-		c = c.WithNonce(*b.nonce)
-	}
-
-	if b.nonceBlockTag != "" {
-		c = c.WithNonceBlockTag(b.nonceBlockTag)
-	}
-
-	if b.gasLimit != nil {
-		c = c.WithGasLimit(*b.gasLimit)
-	}
-
-	if b.gasFeeCap != nil {
-		c = c.WithGasFeeCap(b.gasFeeCap)
-	}
-
-	if b.gasTipCap != nil {
-		c = c.WithGasTipCap(b.gasTipCap)
-	}
-
-	return c
-}
-
-// SetCodeTxConfig builds a type-4 (EIP-7702) transaction; fields not set via With* are resolved by Pack.
-type SetCodeTxConfig struct {
-	from          *types.Address
-	to            *types.Address
-	value         *big.Int
-	data          []byte
-	accessList    core.AccessList
-	authorization []core.Authorization
+// SetCodeTxConfigurator carries one type-4 (EIP-7702) call; to and a non-empty authorization list are required, and fields left nil are resolved by the Builder.
+type SetCodeTxConfigurator struct {
+	from              *types.Address
+	to                *types.Address
+	value             *big.Int
+	data              []byte
+	accessList        core.AccessList
+	authorizationList core.AuthorizationList
 
 	chainID   *big.Int
 	nonce     *uint64
+	gasLimit  *uint64
 	gasTipCap *big.Int
 	gasFeeCap *big.Int
-	gasLimit  *uint64
 
 	nonceBlockTag        string
 	baseFeeMultiplierPct uint64
@@ -158,153 +45,252 @@ type SetCodeTxConfig struct {
 	extraGas             uint64
 }
 
-// NewSetCodeTxConfig returns a SetCodeTxConfig from from to to; to and a non-empty authorizationList are required.
-func NewSetCodeTxConfig(from, to *types.Address, value *big.Int, data []byte, authorizationList []core.Authorization) *SetCodeTxConfig {
-	return &SetCodeTxConfig{
-		from:          from,
-		to:            to,
-		value:         value,
-		data:          data,
-		authorization: authorizationList,
+// NewSetCodeTxConfigurator returns a SetCodeTxConfigurator sending value and data from from to to with authorizationList.
+func NewSetCodeTxConfigurator(from, to *types.Address, value *big.Int, data []byte, az core.AuthorizationList) *SetCodeTxConfigurator {
+	return &SetCodeTxConfigurator{
+		from:              from,
+		to:                to,
+		value:             value,
+		data:              data,
+		authorizationList: az,
 	}
 }
 
-// WithAccessList sets AccessList. The default is nil (empty).
-func (c *SetCodeTxConfig) WithAccessList(accessList core.AccessList) *SetCodeTxConfig {
-	c.accessList = accessList
-	return c
-}
-
-// WithChainID sets ChainID explicitly, skipping eth_chainId in Pack.
-func (c *SetCodeTxConfig) WithChainID(chainID *big.Int) *SetCodeTxConfig {
+// WithChainID sets ChainID explicitly, skipping eth_chainId.
+func (c *SetCodeTxConfigurator) WithChainID(chainID *big.Int) *SetCodeTxConfigurator {
 	c.chainID = chainID
 	return c
 }
 
-// WithNonce sets Nonce explicitly, skipping eth_getTransactionCount in Pack.
-func (c *SetCodeTxConfig) WithNonce(nonce uint64) *SetCodeTxConfig {
+// WithNonce sets Nonce explicitly, skipping eth_getTransactionCount.
+func (c *SetCodeTxConfigurator) WithNonce(nonce uint64) *SetCodeTxConfigurator {
 	c.nonce = &nonce
 	return c
 }
 
-// WithNonceBlockTag sets the eth_getTransactionCount block tag used when Nonce is unset (default pending).
-func (c *SetCodeTxConfig) WithNonceBlockTag(tag string) *SetCodeTxConfig {
-	c.nonceBlockTag = tag
+// WithGasLimit sets GasLimit explicitly, skipping eth_estimateGas.
+func (c *SetCodeTxConfigurator) WithGasLimit(gasLimit uint64) *SetCodeTxConfigurator {
+	c.gasLimit = &gasLimit
 	return c
 }
 
-// WithGasTipCap sets GasTipCap explicitly, skipping eth_maxPriorityFeePerGas in Pack.
-func (c *SetCodeTxConfig) WithGasTipCap(gasTipCap *big.Int) *SetCodeTxConfig {
+// WithGasTipCap sets GasTipCap explicitly, skipping eth_maxPriorityFeePerGas.
+func (c *SetCodeTxConfigurator) WithGasTipCap(gasTipCap *big.Int) *SetCodeTxConfigurator {
 	c.gasTipCap = gasTipCap
 	return c
 }
 
-// WithGasFeeCap sets GasFeeCap explicitly, skipping the base fee lookup in Pack.
-func (c *SetCodeTxConfig) WithGasFeeCap(gasFeeCap *big.Int) *SetCodeTxConfig {
+// WithGasFeeCap sets GasFeeCap explicitly, skipping the base fee lookup.
+func (c *SetCodeTxConfigurator) WithGasFeeCap(gasFeeCap *big.Int) *SetCodeTxConfigurator {
 	c.gasFeeCap = gasFeeCap
 	return c
 }
 
-// WithBaseFeeMultiplier sets a fetched GasFeeCap to nextBaseFee*percent/100 + GasTipCap (default 200); no effect with WithGasFeeCap.
-func (c *SetCodeTxConfig) WithBaseFeeMultiplier(percent uint64) *SetCodeTxConfig {
+// WithAccessList sets AccessList (default empty).
+func (c *SetCodeTxConfigurator) WithAccessList(accessList core.AccessList) *SetCodeTxConfigurator {
+	c.accessList = accessList
+	return c
+}
+
+// WithNonceBlockTag sets the block eth_getTransactionCount reads when Nonce is nil (default rpc.BlockTagPending).
+func (c *SetCodeTxConfigurator) WithNonceBlockTag(tag string) *SetCodeTxConfigurator {
+	c.nonceBlockTag = tag
+	return c
+}
+
+// WithBaseFeeMultiplier sets a fetched GasFeeCap to nextBaseFee*percent/100 + GasTipCap (default 200); an explicit GasFeeCap is kept.
+func (c *SetCodeTxConfigurator) WithBaseFeeMultiplier(percent uint64) *SetCodeTxConfigurator {
 	c.baseFeeMultiplierPct = percent
 	return c
 }
 
 // WithTipPercentile sets the eth_feeHistory window: GasTipCap is the median of the last blocks' tips at percentile, at least eth_maxPriorityFeePerGas; zero values default to 50 and 10.
-func (c *SetCodeTxConfig) WithTipPercentile(percentile float64, blocks uint64) *SetCodeTxConfig {
+func (c *SetCodeTxConfigurator) WithTipPercentile(percentile float64, blocks uint64) *SetCodeTxConfigurator {
 	c.tipPercentile = percentile
 	c.tipBlocks = blocks
 	return c
 }
 
-// WithGasLimit sets GasLimit explicitly, skipping eth_estimateGas in Pack.
-func (c *SetCodeTxConfig) WithGasLimit(gasLimit uint64) *SetCodeTxConfig {
-	c.gasLimit = &gasLimit
-	return c
-}
-
-// WithGasLimitBuffer scales an estimated GasLimit by percent/100 (0 = no buffer), capped at MaxTxGas.
-func (c *SetCodeTxConfig) WithGasLimitBuffer(percent uint64) *SetCodeTxConfig {
+// WithGasLimitBuffer scales an estimated GasLimit by percent/100 (0 = no buffer), capped at MaxTxGas; an explicit GasLimit is not scaled.
+func (c *SetCodeTxConfigurator) WithGasLimitBuffer(percent uint64) *SetCodeTxConfigurator {
 	c.gasLimitBufferPct = percent
 	return c
 }
 
-// WithStateOverride passes override to eth_estimateGas when GasLimit isn't set explicitly.
-func (c *SetCodeTxConfig) WithStateOverride(override *rpc.StateOverride) *SetCodeTxConfig {
+// WithStateOverride passes override to eth_estimateGas when GasLimit is nil.
+func (c *SetCodeTxConfigurator) WithStateOverride(override *rpc.StateOverride) *SetCodeTxConfigurator {
 	c.stateOverride = override
 	return c
 }
 
 // WithExtraGas adds gas to the eth_estimateGas result before the buffer, for costs the node's estimate misses; no effect with WithGasLimit.
-func (c *SetCodeTxConfig) WithExtraGas(gas uint64) *SetCodeTxConfig {
+func (c *SetCodeTxConfigurator) WithExtraGas(gas uint64) *SetCodeTxConfigurator {
 	c.extraGas = gas
 	return c
 }
 
-// Pack resolves unset fields in one batch, estimating gas with the signed authorizationList, and returns the unsigned tx.
-func (c *SetCodeTxConfig) Pack(ctx context.Context, client rpc.Client) (core.Transaction, error) {
-	var authorizationList []map[string]any
+func (c *SetCodeTxConfigurator) From() *types.Address {
+	if c.from == nil {
+		return nil
+	}
+	return c.from.Copy()
+}
+
+func (c *SetCodeTxConfigurator) To() *types.Address {
+	if c.to == nil {
+		return nil
+	}
+	return c.to.Copy()
+}
+
+func (c *SetCodeTxConfigurator) Value() *big.Int {
+	if c.value == nil {
+		return nil
+	}
+	return new(big.Int).Set(c.value)
+}
+
+func (c *SetCodeTxConfigurator) Data() []byte {
+	return bytes.Clone(c.data)
+}
+
+func (c *SetCodeTxConfigurator) ChainID() *big.Int {
+	if c.chainID == nil {
+		return nil
+	}
+	return new(big.Int).Set(c.chainID)
+}
+
+func (c *SetCodeTxConfigurator) Nonce() *uint64 {
+	if c.nonce == nil {
+		return nil
+	}
+	return new(*c.nonce)
+}
+
+func (c *SetCodeTxConfigurator) GasLimit() *uint64 {
 	if c.gasLimit == nil {
-		if err := c.stateOverride.Validate(); err != nil {
-			return nil, fmt.Errorf("tx: gasLimit: %w", err)
+		return nil
+	}
+	return new(*c.gasLimit)
+}
+
+// GasTipCap is nil when the Builder should fetch it.
+func (c *SetCodeTxConfigurator) GasTipCap() *big.Int {
+	if c.gasTipCap == nil {
+		return nil
+	}
+	return new(big.Int).Set(c.gasTipCap)
+}
+
+// GasFeeCap is nil when the Builder should derive it from the next base fee.
+func (c *SetCodeTxConfigurator) GasFeeCap() *big.Int {
+	if c.gasFeeCap == nil {
+		return nil
+	}
+	return new(big.Int).Set(c.gasFeeCap)
+}
+
+func (c *SetCodeTxConfigurator) AccessList() core.AccessList {
+	return c.accessList.Copy()
+}
+
+func (c *SetCodeTxConfigurator) AuthorizationList() core.AuthorizationList {
+	return c.authorizationList.Copy()
+}
+
+func (c *SetCodeTxConfigurator) StateOverride() *rpc.StateOverride {
+	if c.stateOverride == nil {
+		return nil
+	}
+	return c.stateOverride.Clone()
+}
+
+func (c *SetCodeTxConfigurator) ExtraGas() uint64 {
+	return c.extraGas
+}
+
+// Configure returns a copy of c carrying one call's from, to, value and data; from is required and the authorization list is kept.
+func (c *SetCodeTxConfigurator) Configure(from, to *types.Address, value *big.Int, data []byte) (Configurator, error) {
+	if c == nil {
+		return nil, fmt.Errorf("set code tx configurator: template is nil")
+	}
+	if from == nil {
+		return nil, fmt.Errorf("set code tx configurator: from is nil")
+	}
+
+	cp := *c
+	cp.from = from
+	cp.to = to
+	cp.value = value
+	cp.data = data
+
+	return &cp, nil
+}
+
+// Builder returns a SetCodeTxBuilder.
+func (c *SetCodeTxConfigurator) Builder() Builder {
+	return NewSetCodeTxBuilder()
+}
+
+// SetCodeTxBuilder packs a SetCodeTxConfigurator into a type-4 transaction.
+type SetCodeTxBuilder struct{}
+
+func NewSetCodeTxBuilder() *SetCodeTxBuilder {
+	return new(SetCodeTxBuilder)
+}
+
+// Build resolves every field cfg leaves nil in one batch, estimating gas with the signed authorization list, and returns the unsigned transaction.
+func (b *SetCodeTxBuilder) Build(ctx context.Context, cfg Configurator, cli rpc.Client) (core.Transaction, error) {
+	sc, ok := cfg.(*SetCodeTxConfigurator)
+	if !ok {
+		return nil, fmt.Errorf("tx: set code builder: %w: %T", ErrConfiguratorMismatch, cfg)
+	}
+	if sc == nil {
+		return nil, fmt.Errorf("tx: set code builder: configurator is nil")
+	}
+
+	if sc.to == nil {
+		return nil, fmt.Errorf("tx: set code builder: to is required")
+	}
+	if len(sc.authorizationList) == 0 {
+		return nil, fmt.Errorf("tx: set code builder: authorizationList is required")
+	}
+	if sc.from == nil && (sc.nonce == nil || sc.gasLimit == nil) {
+		return nil, fmt.Errorf("tx: set code builder: from is nil but nonce or gasLimit must be fetched")
+	}
+
+	if sc.gasLimit == nil {
+		if err := sc.stateOverride.Validate(); err != nil {
+			return nil, fmt.Errorf("tx: set code builder: %w", err)
 		}
-		authorizationList = make([]map[string]any, len(c.authorization))
-		for i, auth := range c.authorization {
+		for i, auth := range sc.authorizationList {
 			if auth.Address == nil {
 				return nil, fmt.Errorf("tx: gasLimit: authorization %d: address is required", i)
-			}
-			if auth.Signature.IsZero() {
-				return nil, fmt.Errorf("tx: gasLimit: authorization %d: %w", i, core.ErrUnsigned)
-			}
-			yParity, err := rlp.RecoveryID(auth.Signature)
-			if err != nil {
-				return nil, fmt.Errorf("tx: gasLimit: authorization %d: %w", i, err)
 			}
 			if auth.ChainID == nil {
 				return nil, fmt.Errorf("tx: gasLimit: authorization %d: %w: chainId is required", i, ErrAuthorizationChainID)
 			}
-			chainID, err := encoding.Hex.EncodeBig(auth.ChainID)
-			if err != nil {
-				return nil, fmt.Errorf("tx: gasLimit: authorization %d: chainId: %w", i, err)
+			if auth.Signature.IsZero() {
+				return nil, fmt.Errorf("tx: gasLimit: authorization %d: %w", i, core.ErrUnsigned)
 			}
-			r, err := encoding.Hex.EncodeBig(auth.Signature.R())
-			if err != nil {
-				return nil, fmt.Errorf("tx: gasLimit: authorization %d: r: %w", i, err)
-			}
-			sv, err := encoding.Hex.EncodeBig(auth.Signature.S())
-			if err != nil {
-				return nil, fmt.Errorf("tx: gasLimit: authorization %d: s: %w", i, err)
-			}
-			authorizationList[i] = map[string]any{
-				"chainId": chainID,
-				"address": auth.Address.String(),
-				"nonce":   encoding.Hex.EncodeUint64(auth.Nonce),
-				"yParity": encoding.Hex.EncodeUint64(uint64(yParity)),
-				"r":       r,
-				"s":       sv,
+			if _, err := rlp.RecoveryID(auth.Signature); err != nil {
+				return nil, fmt.Errorf("tx: gasLimit: authorization %d: %w", i, err)
 			}
 		}
 	}
 
-	if c.to == nil {
-		return nil, fmt.Errorf("tx: pack set code tx: to is required")
-	}
-	if len(c.authorization) == 0 {
-		return nil, fmt.Errorf("tx: pack set code tx: authorizationList is required")
-	}
-
-	nonceBlockTag := c.nonceBlockTag
+	nonceBlockTag := sc.nonceBlockTag
 	if nonceBlockTag == "" {
 		nonceBlockTag = rpc.BlockTagPending
 	}
 
-	percentile, blocks, err := resolveTipPercentile(c.tipPercentile, c.tipBlocks)
+	percentile, blocks, err := resolveTipPercentile(sc.tipPercentile, sc.tipBlocks)
 	if err != nil {
 		return nil, err
 	}
 
-	needsFeeHistory := c.gasTipCap == nil || c.gasFeeCap == nil
+	needsFeeHistory := sc.gasTipCap == nil || sc.gasFeeCap == nil
 
 	var (
 		chainIDHex  string
@@ -313,48 +299,41 @@ func (c *SetCodeTxConfig) Pack(ctx context.Context, client rpc.Client) (core.Tra
 		feeHistory  map[string]any
 		gasLimitHex string
 	)
-
-	elems := rpc.Elements{}
-	if c.chainID == nil {
+	elems := rpc.NewElements()
+	if sc.chainID == nil {
 		elems.With(rpc.ETHChainID("chainId", &chainIDHex))
 	}
-	if c.nonce == nil {
-		elems.With(rpc.ETHGetTransactionCount("nonce", c.from.String(), nonceBlockTag, &nonceHex))
+	if sc.nonce == nil {
+		elems.With(rpc.ETHGetTransactionCount("nonce", sc.from.String(), nonceBlockTag, &nonceHex))
 	}
 	if needsFeeHistory {
 		elems.With(rpc.ETHFeeHistory("feeHistory", encoding.Hex.EncodeUint64(blocks), rpc.BlockTagLatest, []float64{percentile}, &feeHistory))
 	}
-	if c.gasTipCap == nil {
+	if sc.gasTipCap == nil {
 		elems.With(rpc.ETHMaxPriorityFeePerGas("gasTipCap", &tipHex))
 	}
-	if c.gasLimit == nil {
+	if sc.gasLimit == nil {
 		valueHex := encoding.Hex.EncodeUint64(0)
-		if c.value != nil {
-			valueHex, err = encoding.Hex.EncodeBig(c.value)
+		if sc.value != nil {
+			valueHex, err = encoding.Hex.EncodeBig(sc.value)
 			if err != nil {
 				return nil, fmt.Errorf("tx: value: %w", err)
 			}
 		}
-		callParams := map[string]any{
-			"from":  c.from.String(),
-			"value": valueHex,
-			"to":    c.to.String(),
-			"data":  encoding.Hex.EncodePrefixed(c.data),
-		}
-		if len(c.accessList) > 0 {
-			callParams["accessList"] = accessListToRPC(c.accessList)
-		}
-		callParams["authorizationList"] = authorizationList
-		elems.With(rpc.ETHEstimateGas("gasLimit", callParams, rpc.BlockTagLatest, c.stateOverride, &gasLimitHex))
+		args := rpc.NewCallArgs(sc.from.String(), valueHex, encoding.Hex.EncodePrefixed(sc.data)).
+			WithTo(sc.to.String()).
+			WithAccessList(sc.accessList).
+			WithAuthorizationList(sc.authorizationList)
+		elems.With(rpc.ETHEstimateGas("gasLimit", args, rpc.BlockTagLatest, sc.stateOverride, &gasLimitHex))
 	}
 
 	if elems.Len() > 0 {
-		if err := client.Batch(ctx, elems); err != nil {
-			return nil, fmt.Errorf("tx: pack set code tx: %w", err)
+		if err := cli.Batch(ctx, elems); err != nil {
+			return nil, fmt.Errorf("tx: build set code tx: %w", err)
 		}
 	}
 
-	chainID := c.chainID
+	chainID := sc.chainID
 	if chainID == nil {
 		chainID, err = encoding.Hex.DecodeBig(chainIDHex)
 		if err != nil {
@@ -362,7 +341,7 @@ func (c *SetCodeTxConfig) Pack(ctx context.Context, client rpc.Client) (core.Tra
 		}
 	}
 
-	nonce := c.nonce
+	nonce := sc.nonce
 	if nonce == nil {
 		v, err := encoding.Hex.DecodeUint64(nonceHex)
 		if err != nil {
@@ -372,30 +351,30 @@ func (c *SetCodeTxConfig) Pack(ctx context.Context, client rpc.Client) (core.Tra
 	}
 
 	selfNonce := *nonce + 1
-	for i, auth := range c.authorization {
+	for i, auth := range sc.authorizationList {
 		if auth.ChainID == nil {
-			return nil, fmt.Errorf("tx: pack set code tx: authorization %d: %w: chainId is required", i, ErrAuthorizationChainID)
+			return nil, fmt.Errorf("tx: build set code tx: authorization %d: %w: chainId is required", i, ErrAuthorizationChainID)
 		}
 		if auth.ChainID.Sign() != 0 && auth.ChainID.Cmp(chainID) != 0 {
-			return nil, fmt.Errorf("tx: pack set code tx: authorization %d: %w: %s, tx %s", i, ErrAuthorizationChainID, auth.ChainID, chainID)
+			return nil, fmt.Errorf("tx: build set code tx: authorization %d: %w: %s, tx %s", i, ErrAuthorizationChainID, auth.ChainID, chainID)
 		}
 		if auth.Signature.IsZero() {
 			continue
 		}
 		authority, err := auth.Authority()
 		if err != nil {
-			return nil, fmt.Errorf("tx: pack set code tx: authorization %d: %w", i, err)
+			return nil, fmt.Errorf("tx: build set code tx: authorization %d: %w", i, err)
 		}
-		if !authority.Equal(c.from) {
+		if !authority.Equal(sc.from) {
 			continue
 		}
 		if auth.Nonce != selfNonce {
-			return nil, fmt.Errorf("tx: pack set code tx: authorization %d: %w: nonce %d, want %d (tx nonce %d)", i, ErrAuthorizationNonce, auth.Nonce, selfNonce, *nonce)
+			return nil, fmt.Errorf("tx: build set code tx: authorization %d: %w: nonce %d, want %d (tx nonce %d)", i, ErrAuthorizationNonce, auth.Nonce, selfNonce, *nonce)
 		}
 		selfNonce++
 	}
 
-	gasTipCap, gasFeeCap := c.gasTipCap, c.gasFeeCap
+	gasTipCap, gasFeeCap := sc.gasTipCap, sc.gasFeeCap
 	if needsFeeHistory {
 		historyTip, nextBaseFee, err := parseFeeHistory(feeHistory)
 		if err != nil {
@@ -413,7 +392,7 @@ func (c *SetCodeTxConfig) Pack(ctx context.Context, client rpc.Client) (core.Tra
 		}
 
 		if gasFeeCap == nil {
-			mult := c.baseFeeMultiplierPct
+			mult := sc.baseFeeMultiplierPct
 			if mult == 0 {
 				mult = defaultBaseFeeMultiplierPct
 			}
@@ -425,18 +404,18 @@ func (c *SetCodeTxConfig) Pack(ctx context.Context, client rpc.Client) (core.Tra
 		}
 	}
 
-	gasLimit := c.gasLimit
+	gasLimit := sc.gasLimit
 	if gasLimit == nil {
 		n, err := encoding.Hex.DecodeUint64(gasLimitHex)
 		if err != nil {
 			return nil, fmt.Errorf("tx: gasLimit: %w", err)
 		}
-		if n > math.MaxUint64-c.extraGas {
-			return nil, fmt.Errorf("tx: gasLimit: estimate %d plus extra gas %d overflows uint64", n, c.extraGas)
+		if n > math.MaxUint64-sc.extraGas {
+			return nil, fmt.Errorf("tx: gasLimit: estimate %d plus extra gas %d overflows uint64", n, sc.extraGas)
 		}
-		n += c.extraGas
+		n += sc.extraGas
 		v := n
-		if pct := c.gasLimitBufferPct; pct != 0 && pct != 100 {
+		if pct := sc.gasLimitBufferPct; pct != 0 && pct != 100 {
 			hi, lo := bits.Mul64(n, pct)
 			switch {
 			case hi >= 100 && n <= MaxTxGas:
@@ -459,10 +438,10 @@ func (c *SetCodeTxConfig) Pack(ctx context.Context, client rpc.Client) (core.Tra
 		GasTipCap:  gasTipCap,
 		GasFeeCap:  gasFeeCap,
 		GasLimit:   *gasLimit,
-		To:         c.to,
-		Value:      c.value,
-		Data:       c.data,
-		AccessList: c.accessList,
-		AuthList:   c.authorization,
+		To:         sc.to,
+		Value:      sc.value,
+		Data:       sc.data,
+		AccessList: sc.accessList,
+		AuthList:   sc.authorizationList,
 	}, nil
 }

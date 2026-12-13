@@ -138,13 +138,9 @@ func (e *EntryPoint) EstimateUserOperationGas(ctx context.Context, opts *bind.Ca
 	limit := hi
 	hinted := false
 	if sel := executeUserOpFn.Selector(); (op.Factory == nil || (op.IsEIP7702() && len(op.FactoryData) == 0)) && !bytes.HasPrefix(op.CallData, sel[:]) {
-		params := map[string]any{
-			"from": req.Contract.String(),
-			"to":   op.Sender.String(),
-			"data": encoding.Hex.EncodePrefixed(op.CallData),
-		}
+		args := rpc.NewCallArgs(req.Contract.String(), "", encoding.Hex.EncodePrefixed(op.CallData)).WithTo(op.Sender.String())
 		var gasHex string
-		if err := e.c.Call(ctx, rpc.ETHEstimateGas("callGasLimit", params, block, opts.StateOverride, &gasHex)); err != nil {
+		if err := e.c.Call(ctx, rpc.ETHEstimateGas("callGasLimit", args, block, opts.StateOverride, &gasHex)); err != nil {
 			if reason, ok := RevertData(err); ok {
 				return nil, fmt.Errorf("erc4337: estimateUserOperationGas: %w: %w", ErrUserOperationReverted, DecodeError(reason))
 			}

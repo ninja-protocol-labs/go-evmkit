@@ -465,11 +465,12 @@ func FuzzRouterExecuteActionsThroughClient(f *testing.F) {
 			native = new(big.Int).SetUint64(nativeRaw)
 		}
 
-		builder := tx.NewDynamicFeeBuilder()
-		builder.ChainID(big.NewInt(1))
-		builder.Nonce(3)
-		builder.Limit(6_000_000)
-		builder.Price(big.NewInt(2), big.NewInt(1))
+		tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+			WithChainID(big.NewInt(1)).
+			WithNonce(3).
+			WithGasLimit(6_000_000).
+			WithGasFeeCap(big.NewInt(2)).
+			WithGasTipCap(big.NewInt(1))
 
 		var raw []byte
 		c := mocks.NewClient(t)
@@ -481,7 +482,7 @@ func FuzzRouterExecuteActionsThroughClient(f *testing.F) {
 			return nil
 		}).Once()
 
-		_, hash, err := NewRouter(c).ExecuteActions(t.Context(), bind.NewTransactOptions(key, builder), NewExecuteActionsRequest(testHooks, actions, params, native))
+		_, hash, err := NewRouter(c).ExecuteActions(t.Context(), bind.NewTransactOptions(key, tmpl), NewExecuteActionsRequest(testHooks, actions, params, native))
 		require.NoError(t, err)
 		require.True(t, hash.Equal(core.Keccak256(raw)))
 

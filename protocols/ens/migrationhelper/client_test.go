@@ -60,11 +60,11 @@ func TestReadsSendCallAndDecode(t *testing.T) {
 				params, ok := e.Params.([]any)
 				require.True(t, ok)
 				require.Len(t, params, 2)
-				call, ok := params[0].(map[string]any)
+				call, ok := params[0].(*rpc.CallArgs)
 				require.True(t, ok)
-				require.Equal(t, contract.String(), call["to"])
-				require.Equal(t, from.String(), call["from"])
-				require.Equal(t, tc.calldata, call["data"])
+				require.Equal(t, contract.String(), call.To)
+				require.Equal(t, from.String(), call.From)
+				require.Equal(t, tc.calldata, call.Data)
 				require.Equal(t, "0x1b4", params[1])
 				*e.Result.(*string) = tc.result
 				return nil
@@ -88,10 +88,10 @@ func TestCallMigrateSendsCalldataToTheHelper(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 		require.Equal(t, rpc.MethodETHCall, e.Method)
-		call := e.Params.([]any)[0].(map[string]any)
-		require.Equal(t, contract.String(), call["to"])
-		require.Equal(t, holder.String(), call["from"])
-		require.Equal(t, "0x476e8b710000000000000000000000000000000000000000000000000000000000000080000000000000000000000000000000000000000000000000000000000000018000000000000000000000000000000000000000000000000000000000000001a000000000000000000000000000000000000000000000000000000000000001c000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000008000000000000000000000000033333333333333333333333333333333333333330000000000000000000000000000000000000000000000000000000000000000000000000000000000000000444444444444444444444444444444444444444400000000000000000000000000000000000000000000000000000000000000036162630000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", call["data"])
+		call := e.Params.([]any)[0].(*rpc.CallArgs)
+		require.Equal(t, contract.String(), call.To)
+		require.Equal(t, holder.String(), call.From)
+		require.Equal(t, "0x476e8b710000000000000000000000000000000000000000000000000000000000000080000000000000000000000000000000000000000000000000000000000000018000000000000000000000000000000000000000000000000000000000000001a000000000000000000000000000000000000000000000000000000000000001c000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000008000000000000000000000000033333333333333333333333333333333333333330000000000000000000000000000000000000000000000000000000000000000000000000000000000000000444444444444444444444444444444444444444400000000000000000000000000000000000000000000000000000000000000036162630000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", call.Data)
 		*e.Result.(*string) = "0x"
 		return nil
 	}).Once()
@@ -106,9 +106,9 @@ func TestEmbeddedERC165SharesTheRPCClient(t *testing.T) {
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-		call := e.Params.([]any)[0].(map[string]any)
-		require.Equal(t, contract.String(), call["to"])
-		require.Equal(t, encoding.Hex.EncodePrefixed(supportsData), call["data"])
+		call := e.Params.([]any)[0].(*rpc.CallArgs)
+		require.Equal(t, contract.String(), call.To)
+		require.Equal(t, encoding.Hex.EncodePrefixed(supportsData), call.Data)
 		*e.Result.(*string) = "0x0000000000000000000000000000000000000000000000000000000000000001"
 		return nil
 	}).Once()
@@ -164,7 +164,7 @@ func TestMethodsRejectInvalidRequestsWithoutRPC(t *testing.T) {
 	require.NoError(t, err)
 	contract := types.MustNewAddressFromHex("0xa8f86ee5cdd28703bd876f3a8c10b1de70f36899")
 	h := New(mocks.NewClient(t))
-	topts := bind.NewTransactOptions(key, tx.NewDynamicFeeBuilder())
+	topts := bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil))
 
 	for _, tc := range []struct {
 		name string
@@ -223,11 +223,12 @@ func TestMigrateSignsAndSendsToTheHelper(t *testing.T) {
 	resolver := types.MustNewAddressFromHex("0x4444444444444444444444444444444444444444")
 	abc := unlockedmigrationcontroller.NewMigrationData("abc", owner, zero, resolver)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(11155111))
-	builder.Nonce(7)
-	builder.Limit(900_000)
-	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(11155111)).
+		WithNonce(7).
+		WithGasLimit(900_000).
+		WithGasFeeCap(big.NewInt(30_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000_000))
 
 	var raw []byte
 	c := mocks.NewClient(t)
@@ -239,7 +240,7 @@ func TestMigrateSignsAndSendsToTheHelper(t *testing.T) {
 		return nil
 	}).Once()
 
-	signed, hash, err := New(c).Migrate(t.Context(), bind.NewTransactOptions(key, builder), NewMigrateRequest(contract, []*unlockedmigrationcontroller.MigrationData{abc}, nil, nil, nil))
+	signed, hash, err := New(c).Migrate(t.Context(), bind.NewTransactOptions(key, tmpl), NewMigrateRequest(contract, []*unlockedmigrationcontroller.MigrationData{abc}, nil, nil, nil))
 	require.NoError(t, err)
 	require.True(t, hash.Equal(core.Keccak256(raw)))
 	require.Equal(t, uint64(7), signed.AddressNonce())
@@ -262,10 +263,11 @@ func TestMigrateMapsEstimateRevertToTypedErrors(t *testing.T) {
 	contract := types.MustNewAddressFromHex("0xa8f86ee5cdd28703bd876f3a8c10b1de70f36899")
 	owner := types.MustNewAddressFromHex("0x3333333333333333333333333333333333333333")
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(11155111))
-	builder.Nonce(7)
-	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(11155111)).
+		WithNonce(7).
+		WithGasFeeCap(big.NewInt(30_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000_000))
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
@@ -274,7 +276,7 @@ func TestMigrateMapsEstimateRevertToTypedErrors(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0xd04374c0881871fc093eb89c3fdef658714f9e7d93a85830b400b4a0b6d61f70ef2849fc"`)})
 	}).Once()
 
-	signed, hash, err := New(c).Migrate(t.Context(), bind.NewTransactOptions(key, builder), NewMigrateRequest(contract, nil, [][]*unlockedmigrationcontroller.MigrationData{{unlockedmigrationcontroller.NewMigrationData("widget", owner, owner, owner)}}, nil, nil))
+	signed, hash, err := New(c).Migrate(t.Context(), bind.NewTransactOptions(key, tmpl), NewMigrateRequest(contract, nil, [][]*unlockedmigrationcontroller.MigrationData{{unlockedmigrationcontroller.NewMigrationData("widget", owner, owner, owner)}}, nil, nil))
 	require.ErrorIs(t, err, ErrWrappedOwnerMismatch)
 	require.ErrorContains(t, err, "migrationhelper: migrate: ")
 	require.Nil(t, signed)

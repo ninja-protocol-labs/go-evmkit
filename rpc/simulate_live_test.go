@@ -83,7 +83,7 @@ func (s *SimulateV1Suite) SetupSuite() {
 	var probe []map[string]any
 	probeErr := s.client.Call(s.T().Context(), ETHSimulateV1(uuid.New().String(), map[string]any{
 		"blockStateCalls": []any{
-			map[string]any{"calls": []any{map[string]any{"from": s.owner.String(), "to": s.recipient.String()}}},
+			map[string]any{"calls": []any{NewCallArgs(s.owner.String(), "", "").WithTo(s.recipient.String())}},
 		},
 	}, BlockTagLatest, &probe))
 	if probeErr != nil {
@@ -95,7 +95,7 @@ func (s *SimulateV1Suite) SetupSuite() {
 	args, err := abi.Pack(abi.NewTypes(abi.String, abi.String, abi.Uint8), s.TokenName, s.TokenSymbol, s.TokenDecimals)
 	s.Require().NoError(err)
 	var runtime string
-	e := ETHCall(uuid.New().String(), map[string]any{"data": encoding.Hex.EncodePrefixed(append(bytecode, args...))}, BlockTagLatest, nil, &runtime)
+	e := ETHCall(uuid.New().String(), NewCallArgs("", "", encoding.Hex.EncodePrefixed(append(bytecode, args...))), BlockTagLatest, nil, &runtime)
 	s.Require().NoError(s.client.Call(s.T().Context(), e))
 	s.tokenCode, err = encoding.Hex.Decode(runtime)
 	s.Require().NoError(err)
@@ -140,10 +140,10 @@ func (s *SimulateV1Suite) Test01ApproveThenTransferFromRunInOrder() {
 			map[string]any{
 				"stateOverrides": override,
 				"calls": []any{
-					map[string]any{"from": s.owner.String(), "to": s.token.String(), "data": s.approveData},
-					map[string]any{"from": s.spender.String(), "to": s.token.String(), "data": s.transferData},
-					map[string]any{"to": s.token.String(), "data": s.recipOfData},
-					map[string]any{"to": s.token.String(), "data": s.ownerOfData},
+					NewCallArgs(s.owner.String(), "", s.approveData).WithTo(s.token.String()),
+					NewCallArgs(s.spender.String(), "", s.transferData).WithTo(s.token.String()),
+					NewCallArgs("", "", s.recipOfData).WithTo(s.token.String()),
+					NewCallArgs("", "", s.ownerOfData).WithTo(s.token.String()),
 				},
 			},
 		},
@@ -211,8 +211,8 @@ func (s *SimulateV1Suite) Test02RevertedCallReportsErrorAndLaterCallsRun() {
 			map[string]any{
 				"stateOverrides": override,
 				"calls": []any{
-					map[string]any{"from": s.spender.String(), "to": s.token.String(), "data": s.transferData},
-					map[string]any{"to": s.token.String(), "data": s.ownerOfData},
+					NewCallArgs(s.spender.String(), "", s.transferData).WithTo(s.token.String()),
+					NewCallArgs("", "", s.ownerOfData).WithTo(s.token.String()),
 				},
 			},
 		},
@@ -252,7 +252,7 @@ func (s *SimulateV1Suite) Test03TraceTransfersAddsNativeTransferLog() {
 	override := NewStateOverride().WithBalance(s.owner, s.OverrideBalance)
 	value, err := encoding.Hex.EncodeBig(s.TransferValue)
 	s.Require().NoError(err)
-	call := map[string]any{"from": s.owner.String(), "to": s.recipient.String(), "value": value}
+	call := NewCallArgs(s.owner.String(), value, "").WithTo(s.recipient.String())
 
 	var traced, plain []map[string]any
 	s.Require().NoError(s.client.Batch(s.T().Context(), Elements{
@@ -310,10 +310,10 @@ func (s *SimulateV1Suite) Test04StateCarriesAcrossBlockStateCalls() {
 		"blockStateCalls": []any{
 			map[string]any{
 				"stateOverrides": override,
-				"calls":          []any{map[string]any{"from": s.owner.String(), "to": s.token.String(), "data": s.approveData}},
+				"calls":          []any{NewCallArgs(s.owner.String(), "", s.approveData).WithTo(s.token.String())},
 			},
 			map[string]any{
-				"calls": []any{map[string]any{"from": s.spender.String(), "to": s.token.String(), "data": s.transferData}},
+				"calls": []any{NewCallArgs(s.spender.String(), "", s.transferData).WithTo(s.token.String())},
 			},
 		},
 	}

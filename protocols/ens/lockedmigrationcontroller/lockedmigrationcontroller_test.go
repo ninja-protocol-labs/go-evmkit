@@ -461,7 +461,7 @@ func (s *LockedMigrationControllerSuite) Test08ZeroOwnerIsRejected() {
 func (s *LockedMigrationControllerSuite) Test09OnlyTheHolderCanMigrate() {
 	holder, err := s.nft.OwnerOf(s.ctx, nil, erc721.NewOwnerOfRequest(s.nameWrapper, unlockedmigrationcontroller.WrappedTokenID("widget")))
 	s.Require().NoError(err)
-	signed, hash, err := s.controller.Migrate(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), unlockedmigrationcontroller.NewMigrateRequest(s.nameWrapper, s.contract, holder, unlockedmigrationcontroller.NewMigrationData("widget", s.from, s.zero, s.zero)))
+	signed, hash, err := s.controller.Migrate(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), unlockedmigrationcontroller.NewMigrateRequest(s.nameWrapper, s.contract, holder, unlockedmigrationcontroller.NewMigrationData("widget", s.from, s.zero, s.zero)))
 	s.Require().ErrorIs(err, unlockedmigrationcontroller.ErrUnknown)
 	s.Require().ErrorContains(err, "caller is not owner nor approved")
 	s.Require().Nil(signed)

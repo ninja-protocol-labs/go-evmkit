@@ -289,7 +289,7 @@ func ParseTransaction(raw map[string]any) (core.Transaction, error) {
 					if err != nil {
 						return nil, fmt.Errorf("tx: transaction: accessList[%d].storageKeys[%d]: %w", i, j, err)
 					}
-					tuple.StorageKeys = append(tuple.StorageKeys, key)
+					tuple.StorageKeys = append(tuple.StorageKeys, *key)
 				}
 			}
 			accessList = append(accessList, tuple)
@@ -315,7 +315,7 @@ func ParseTransaction(raw map[string]any) (core.Transaction, error) {
 	if !ok {
 		return nil, fmt.Errorf("tx: transaction: missing authorizationList")
 	}
-	authList := make([]core.Authorization, len(rawAuths))
+	authList := make(core.AuthorizationList, len(rawAuths))
 	for i, a := range rawAuths {
 		entry, ok := a.(map[string]any)
 		if !ok {

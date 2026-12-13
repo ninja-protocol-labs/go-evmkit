@@ -437,11 +437,12 @@ func FuzzTransferWithAuthorizationThroughClient(f *testing.F) {
 		sig, err := authorization.Sign(eip712.NewDomain("Token", "1", big.NewInt(1), contract, nil), authorizerKey)
 		require.NoError(t, err)
 
-		builder := tx.NewDynamicFeeBuilder()
-		builder.ChainID(big.NewInt(1))
-		builder.Nonce(txNonce)
-		builder.Limit(90_000)
-		builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+		tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+			WithChainID(big.NewInt(1)).
+			WithNonce(txNonce).
+			WithGasLimit(90_000).
+			WithGasFeeCap(big.NewInt(30_000_000_000)).
+			WithGasTipCap(big.NewInt(1_000_000_000))
 
 		var raw []byte
 		c := mocks.NewClient(t)
@@ -452,7 +453,7 @@ func FuzzTransferWithAuthorizationThroughClient(f *testing.F) {
 			return nil
 		}).Once()
 
-		signed, hash, err := New(c).TransferWithAuthorization(t.Context(), bind.NewTransactOptions(relayerKey, builder), NewTransferWithAuthorizationRequest(contract, authorization, sig))
+		signed, hash, err := New(c).TransferWithAuthorization(t.Context(), bind.NewTransactOptions(relayerKey, tmpl), NewTransferWithAuthorizationRequest(contract, authorization, sig))
 		require.NoError(t, err)
 		require.True(t, hash.Equal(core.Keccak256(raw)))
 		require.Equal(t, txNonce, signed.AddressNonce())

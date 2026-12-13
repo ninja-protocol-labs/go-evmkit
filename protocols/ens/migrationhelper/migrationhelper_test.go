@@ -319,7 +319,7 @@ func (s *MigrationHelperSuite) Test06StrangersAreNotOperators() {
 	s.Require().True(typed.NFT.Equal(s.baseRegistrar))
 	s.Require().True(typed.Owner.Equal(holder))
 
-	signed, hash, sent := s.helper.Migrate(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), req)
+	signed, hash, sent := s.helper.Migrate(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), req)
 	s.Require().ErrorIs(sent, ErrNotApprovedOperator)
 	s.Require().Nil(signed)
 	s.Require().Nil(hash)

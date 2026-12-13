@@ -316,10 +316,10 @@ func FuzzBalanceOfThroughClient(f *testing.F) {
 		c := mocks.NewClient(t)
 		c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 			params := e.Params.([]any)
-			call := params[0].(map[string]any)
-			require.Equal(t, token.String(), call["to"])
-			require.Equal(t, encoding.Hex.EncodePrefixed(calldata), call["data"])
-			require.NotContains(t, call, "from")
+			call := params[0].(*rpc.CallArgs)
+			require.Equal(t, token.String(), call.To)
+			require.Equal(t, encoding.Hex.EncodePrefixed(calldata), call.Data)
+			require.Empty(t, call.From)
 			require.Equal(t, blockHex, params[1])
 			*e.Result.(*string) = encoding.Hex.EncodePrefixed(result)
 			return nil
@@ -352,16 +352,21 @@ func FuzzTransferFromThroughClient(f *testing.F) {
 		calldata, err := EncodeTransferFrom(from, to, amount)
 		require.NoError(t, err)
 
-		var builder tx.Builder
+		var tmpl tx.Template
 		if dynamic {
-			builder = tx.NewDynamicFeeBuilder()
+			tmpl = tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(1)).
+				WithNonce(nonce).
+				WithGasLimit(gasLimit).
+				WithGasFeeCap(big.NewInt(30_000_000_000)).
+				WithGasTipCap(big.NewInt(1_000_000_000))
 		} else {
-			builder = tx.NewLegacyBuilder()
+			tmpl = tx.NewLegacyTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(1)).
+				WithNonce(nonce).
+				WithGasLimit(gasLimit).
+				WithGasPrice(big.NewInt(30_000_000_000))
 		}
-		builder.ChainID(big.NewInt(1))
-		builder.Nonce(nonce)
-		builder.Limit(gasLimit)
-		builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
 
 		var raw []byte
 		c := mocks.NewClient(t)
@@ -373,7 +378,7 @@ func FuzzTransferFromThroughClient(f *testing.F) {
 			return nil
 		}).Once()
 
-		signed, hash, err := New(c).TransferFrom(t.Context(), bind.NewTransactOptions(key, builder), NewTransferFromRequest(fuzzToken1, from, to, amount))
+		signed, hash, err := New(c).TransferFrom(t.Context(), bind.NewTransactOptions(key, tmpl), NewTransferFromRequest(fuzzToken1, from, to, amount))
 		require.NoError(t, err)
 		require.True(t, hash.Equal(core.Keccak256(raw)))
 		require.Equal(t, nonce, signed.AddressNonce())

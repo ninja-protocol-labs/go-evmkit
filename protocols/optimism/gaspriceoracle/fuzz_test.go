@@ -117,7 +117,7 @@ func FuzzSendMaxValueLeavesExactlyTheBudget(f *testing.F) {
 		c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
 			boundCalldata, err := EncodeGetL1FeeUpperBound(uint64(len(unsigned)))
 			require.NoError(t, err)
-			require.Equal(t, encoding.Hex.EncodePrefixed(boundCalldata), elems.GetParams(0).([]any)[0].(map[string]any)["data"])
+			require.Equal(t, encoding.Hex.EncodePrefixed(boundCalldata), elems.GetParams(0).([]any)[0].(*rpc.CallArgs).Data)
 			*elems.GetResult(0).(*string) = encoding.Hex.EncodePrefixed(boundWord)
 			*elems.GetResult(1).(*string) = encoding.Hex.EncodePrefixed(operatorWord)
 			return nil
@@ -180,18 +180,18 @@ func FuzzQuoteTxPricesSigningPayload(f *testing.F) {
 		c := mocks.NewClient(t)
 		c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
 			require.Equal(t, wantElems, elems.Len())
-			l1Calldata, err := encoding.Hex.Decode(elems.GetParams(0).([]any)[0].(map[string]any)["data"].(string))
+			l1Calldata, err := encoding.Hex.Decode(elems.GetParams(0).([]any)[0].(*rpc.CallArgs).Data)
 			require.NoError(t, err)
 			vals, err := getL1FeeFn.DecodeCall(l1Calldata)
 			require.NoError(t, err)
 			require.Equal(t, unsigned, vals[0])
 			limitCalldata, err := EncodeGetOperatorFee(gasLimit)
 			require.NoError(t, err)
-			require.Equal(t, encoding.Hex.EncodePrefixed(limitCalldata), elems.GetParams(1).([]any)[0].(map[string]any)["data"])
+			require.Equal(t, encoding.Hex.EncodePrefixed(limitCalldata), elems.GetParams(1).([]any)[0].(*rpc.CallArgs).Data)
 			if gasEstimate > 0 {
 				estimateCalldata, err := EncodeGetOperatorFee(gasEstimate)
 				require.NoError(t, err)
-				require.Equal(t, encoding.Hex.EncodePrefixed(estimateCalldata), elems.GetParams(2).([]any)[0].(map[string]any)["data"])
+				require.Equal(t, encoding.Hex.EncodePrefixed(estimateCalldata), elems.GetParams(2).([]any)[0].(*rpc.CallArgs).Data)
 			}
 			for i := range elems.Len() {
 				require.Equal(t, "0x1", elems.GetParams(i).([]any)[1])

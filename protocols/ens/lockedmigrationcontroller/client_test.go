@@ -76,11 +76,11 @@ func TestReadsSendCallAndDecode(t *testing.T) {
 				params, ok := e.Params.([]any)
 				require.True(t, ok)
 				require.Len(t, params, 2)
-				call, ok := params[0].(map[string]any)
+				call, ok := params[0].(*rpc.CallArgs)
 				require.True(t, ok)
-				require.Equal(t, contract.String(), call["to"])
-				require.Equal(t, from.String(), call["from"])
-				require.Equal(t, tc.calldata, call["data"])
+				require.Equal(t, contract.String(), call.To)
+				require.Equal(t, from.String(), call.From)
+				require.Equal(t, tc.calldata, call.Data)
 				require.Equal(t, "0x1b4", params[1])
 				*e.Result.(*string) = tc.result
 				return nil
@@ -120,10 +120,10 @@ func TestSimulationsCallTheNameWrapper(t *testing.T) {
 			c := mocks.NewClient(t)
 			c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 				require.Equal(t, rpc.MethodETHCall, e.Method)
-				call := e.Params.([]any)[0].(map[string]any)
-				require.Equal(t, nameWrapper.String(), call["to"])
-				require.Equal(t, holder.String(), call["from"])
-				require.Equal(t, tc.calldata, call["data"])
+				call := e.Params.([]any)[0].(*rpc.CallArgs)
+				require.Equal(t, nameWrapper.String(), call.To)
+				require.Equal(t, holder.String(), call.From)
+				require.Equal(t, tc.calldata, call.Data)
 				*e.Result.(*string) = "0x"
 				return nil
 			}).Once()
@@ -140,9 +140,9 @@ func TestEmbeddedERC165SharesTheRPCClient(t *testing.T) {
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-		call := e.Params.([]any)[0].(map[string]any)
-		require.Equal(t, contract.String(), call["to"])
-		require.Equal(t, encoding.Hex.EncodePrefixed(supportsData), call["data"])
+		call := e.Params.([]any)[0].(*rpc.CallArgs)
+		require.Equal(t, contract.String(), call.To)
+		require.Equal(t, encoding.Hex.EncodePrefixed(supportsData), call.Data)
 		*e.Result.(*string) = "0x0000000000000000000000000000000000000000000000000000000000000001"
 		return nil
 	}).Once()
@@ -203,7 +203,7 @@ func TestMethodsRejectInvalidRequestsWithoutRPC(t *testing.T) {
 	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
 	require.NoError(t, err)
 	m := New(mocks.NewClient(t))
-	topts := bind.NewTransactOptions(key, tx.NewDynamicFeeBuilder())
+	topts := bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil))
 
 	for _, tc := range []struct {
 		name string
@@ -305,11 +305,12 @@ func TestWritesSignAndSendToTheNameWrapper(t *testing.T) {
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			builder := tx.NewDynamicFeeBuilder()
-			builder.ChainID(big.NewInt(11155111))
-			builder.Nonce(7)
-			builder.Limit(900_000)
-			builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+			tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(11155111)).
+				WithNonce(7).
+				WithGasLimit(900_000).
+				WithGasFeeCap(big.NewInt(30_000_000_000)).
+				WithGasTipCap(big.NewInt(1_000_000_000))
 
 			var raw []byte
 			c := mocks.NewClient(t)
@@ -321,7 +322,7 @@ func TestWritesSignAndSendToTheNameWrapper(t *testing.T) {
 				return nil
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, builder))
+			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
 			require.NoError(t, err)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
 			require.Equal(t, uint64(7), signed.AddressNonce())
@@ -347,10 +348,11 @@ func TestWritesMapEstimateRevertToTypedErrors(t *testing.T) {
 	controller := types.MustNewAddressFromHex("0x6029a063d69b09d23c52a754a90e4fe43adac3a8")
 	holder := types.MustNewAddressFromHex("0xAF01A75196273a7eEd5C74445Ab53f3A0a775F99")
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(11155111))
-	builder.Nonce(7)
-	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(11155111)).
+		WithNonce(7).
+		WithGasFeeCap(big.NewInt(30_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000_000))
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
@@ -359,7 +361,7 @@ func TestWritesMapEstimateRevertToTypedErrors(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x08c379a000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000058577261707065644572726f723a3a30786134663037373133383831383731666330393365623839633366646566363538373134663965376439336138353833306234303062346130623664363166373065663238343966630000000000000000"`)})
 	}).Once()
 
-	signed, hash, err := New(c).Migrate(t.Context(), bind.NewTransactOptions(key, builder), unlockedmigrationcontroller.NewMigrateRequest(nameWrapper, controller, holder, unlockedmigrationcontroller.NewMigrationData("widget", holder, holder, holder)))
+	signed, hash, err := New(c).Migrate(t.Context(), bind.NewTransactOptions(key, tmpl), unlockedmigrationcontroller.NewMigrateRequest(nameWrapper, controller, holder, unlockedmigrationcontroller.NewMigrationData("widget", holder, holder, holder)))
 	require.ErrorIs(t, err, ErrFrozenTokenApproval)
 	require.ErrorContains(t, err, "lockedmigrationcontroller: migrate: ")
 	require.Nil(t, signed)

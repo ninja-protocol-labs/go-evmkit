@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
@@ -12,69 +11,43 @@ import (
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
-// MaxTxGas is EIP-7825's per-transaction gas cap (Fusaka); Pack never buffers an estimate past it.
+// MaxTxGas is EIP-7825's per-transaction gas cap (Fusaka); Build never buffers an estimate past it.
 const MaxTxGas uint64 = 1 << 24
 
-// Builder builds a Packer for a call to "to" with data, letting callers
-// (e.g. contract packages) pick a transaction type without hardcoding one.
-type Builder interface {
-	// ChainID sets ChainID explicitly on every Packer Build produces, skipping eth_chainId in Pack.
-	ChainID(id *big.Int)
-	// Nonce sets Nonce explicitly on every Packer Build produces, skipping eth_getTransactionCount in Pack.
-	Nonce(nonce uint64)
-	// NonceBlockTag sets the block parameter Pack passes to eth_getTransactionCount when Nonce isn't set explicitly.
-	NonceBlockTag(tag string)
-	// Limit sets GasLimit explicitly on every Packer Build produces, skipping eth_estimateGas in Pack.
-	Limit(limit uint64)
-	// Price sets feeCap (Legacy GasPrice or 1559 GasFeeCap) and tipCap (ignored for Legacy), skipping Pack's fee lookups.
-	Price(feeCap, tipCap *big.Int)
-	// LimitBuffer scales an estimated GasLimit by percent/100, capped at MaxTxGas; it has no effect on an explicit Limit.
-	LimitBuffer(percent uint64)
-	// PriceBuffer scales a fetched gas price by percent/100 on every Packer
-	// Build produces: GasPrice (Legacy), or the base fee multiplier used to
-	// compute GasFeeCap (DynamicFee/SetCode). It has no effect on an
-	// explicit Price.
-	PriceBuffer(percent uint64)
-	// StateOverride sets the state override Pack passes to eth_estimateGas; it has no effect on an explicit Limit.
-	StateOverride(override *rpc.StateOverride)
-
-	// Build returns a Packer for a call to "to" with data.
-	Build(from, to *types.Address, value *big.Int, data []byte) Packer
-}
-
 var (
-	_ Builder = (*LegacyBuilder)(nil)
-	_ Builder = (*DynamicFeeBuilder)(nil)
-	_ Builder = (*SetCodeBuilder)(nil)
+	// ErrBroadcastHashMismatch the node accepted raw but reported a hash other than keccak256(raw); look the tx up by keccak256(raw) before resending.
+	ErrBroadcastHashMismatch = errors.New("tx: broadcast: node returned a different tx hash")
+
+	// ErrSignerMismatch is returned when the signer is not the configurator's From, or the signature recovers to another address.
+	ErrSignerMismatch = errors.New("tx: signer does not match sender")
 )
 
-// Packer is implemented by *LegacyTxConfig, *DynamicFeeTxConfig and
-// *SetCodeTxConfig.
-type Packer interface {
-	Pack(context.Context, rpc.Client) (core.Transaction, error)
-}
+// Submit builds cfg with b, signs it with s and broadcasts it, failing with ErrSignerMismatch before broadcast when s is not cfg's From;
+// call Build, Sign, EncodeRLP and Broadcast individually to stop partway.
+func Submit(ctx context.Context, c rpc.Client, b Builder, cfg Configurator, s core.Signer) (*types.Hash, error) {
+	if s == nil {
+		return nil, fmt.Errorf("tx: sign: signer is nil")
+	}
+	signer := core.PubkeyToAddress(s.PublicKey())
 
-var (
-	_ Packer = (*LegacyTxConfig)(nil)
-	_ Packer = (*DynamicFeeTxConfig)(nil)
-	_ Packer = (*SetCodeTxConfig)(nil)
-)
-
-// ErrBroadcastHashMismatch the node accepted raw but reported a hash other than keccak256(raw); look the tx up by keccak256(raw) before resending.
-var ErrBroadcastHashMismatch = errors.New("tx: broadcast: node returned a different tx hash")
-
-// Submit packs cfg, signs the result with signer, and broadcasts it,
-// returning its hash. Callers who need to stop partway through (sign now,
-// broadcast later; inspect the raw bytes first) should call Pack, Sign,
-// EncodeRLP and Broadcast individually instead.
-func Submit(ctx context.Context, c rpc.Client, p Packer, s core.Signer) (*types.Hash, error) {
-	txn, err := p.Pack(ctx, c)
+	txn, err := b.Build(ctx, cfg, c)
 	if err != nil {
 		return nil, err
+	}
+	if from := cfg.From(); from != nil && !from.Equal(signer) {
+		return nil, fmt.Errorf("%w: signer %s, sender %s", ErrSignerMismatch, signer, from)
 	}
 
 	if err = txn.Sign(s); err != nil {
 		return nil, fmt.Errorf("tx: sign: %w", err)
+	}
+
+	sender, err := txn.Sender()
+	if err != nil {
+		return nil, fmt.Errorf("tx: sign: %w", err)
+	}
+	if !sender.Equal(signer) {
+		return nil, fmt.Errorf("%w: signer %s, signature recovers to %s", ErrSignerMismatch, signer, sender)
 	}
 
 	raw, err := txn.EncodeRLP()

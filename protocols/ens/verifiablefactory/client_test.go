@@ -72,11 +72,11 @@ func TestReadsSendCallAndDecode(t *testing.T) {
 				params, ok := e.Params.([]any)
 				require.True(t, ok)
 				require.Len(t, params, 2)
-				call, ok := params[0].(map[string]any)
+				call, ok := params[0].(*rpc.CallArgs)
 				require.True(t, ok)
-				require.Equal(t, tc.to.String(), call["to"])
-				require.Equal(t, from.String(), call["from"])
-				require.Equal(t, tc.calldata, call["data"])
+				require.Equal(t, tc.to.String(), call.To)
+				require.Equal(t, from.String(), call.From)
+				require.Equal(t, tc.calldata, call.Data)
 				require.Equal(t, "0x1b4", params[1])
 				*e.Result.(*string) = tc.result
 				return nil
@@ -159,7 +159,7 @@ func TestMethodsRejectInvalidRequestsWithoutRPC(t *testing.T) {
 	require.NoError(t, err)
 	factory := types.MustNewAddressFromHex("0xda70306c98e97ece36f997a21368e53298572991")
 	f := New(mocks.NewClient(t))
-	topts := bind.NewTransactOptions(key, tx.NewDynamicFeeBuilder())
+	topts := bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil))
 
 	for _, tc := range []struct {
 		name string
@@ -228,7 +228,7 @@ func TestMethodsRejectOutOfRangeSaltWithoutRPC(t *testing.T) {
 	require.ErrorContains(t, err, "verifiablefactory: predictProxyAddress: verifiablefactory: encodePredictProxyAddress: ")
 	_, err = f.CallDeployProxy(t.Context(), nil, NewDeployProxyRequest(factory, factory, new(big.Int).Lsh(big.NewInt(1), 256), nil))
 	require.ErrorContains(t, err, "verifiablefactory: callDeployProxy: verifiablefactory: encodeDeployProxy: ")
-	signed, hash, err := f.DeployProxy(t.Context(), bind.NewTransactOptions(key, tx.NewDynamicFeeBuilder()), NewDeployProxyRequest(factory, factory, big.NewInt(-1), nil))
+	signed, hash, err := f.DeployProxy(t.Context(), bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewDeployProxyRequest(factory, factory, big.NewInt(-1), nil))
 	require.ErrorContains(t, err, "verifiablefactory: deployProxy: verifiablefactory: encodeDeployProxy: ")
 	require.Nil(t, signed)
 	require.Nil(t, hash)
@@ -241,11 +241,12 @@ func TestDeployProxySignsAndSendsToTheFactory(t *testing.T) {
 	factory := types.MustNewAddressFromHex("0xda70306c98e97ece36f997a21368e53298572991")
 	impl := types.MustNewAddressFromHex("0x115eb53f0c60696633855f90b138178fb40b2b2c")
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(11155111))
-	builder.Nonce(3)
-	builder.Limit(300_000)
-	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(11155111)).
+		WithNonce(3).
+		WithGasLimit(300_000).
+		WithGasFeeCap(big.NewInt(30_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000_000))
 
 	var raw []byte
 	c := mocks.NewClient(t)
@@ -257,7 +258,7 @@ func TestDeployProxySignsAndSendsToTheFactory(t *testing.T) {
 		return nil
 	}).Once()
 
-	signed, hash, err := New(c).DeployProxy(t.Context(), bind.NewTransactOptions(key, builder), NewDeployProxyRequest(factory, impl, big.NewInt(777), []byte{0xde, 0xad, 0xbe, 0xef}))
+	signed, hash, err := New(c).DeployProxy(t.Context(), bind.NewTransactOptions(key, tmpl), NewDeployProxyRequest(factory, impl, big.NewInt(777), []byte{0xde, 0xad, 0xbe, 0xef}))
 	require.NoError(t, err)
 	require.True(t, hash.Equal(core.Keccak256(raw)))
 	require.Equal(t, uint64(3), signed.AddressNonce())
@@ -280,11 +281,12 @@ func TestUpgradeToAndCallSignsAndSendsToTheProxy(t *testing.T) {
 	proxy := types.MustNewAddressFromHex("0x7da65fc052d0a53a8f80ec19f006989371c4d204")
 	impl := types.MustNewAddressFromHex("0x115eb53f0c60696633855f90b138178fb40b2b2c")
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(11155111))
-	builder.Nonce(4)
-	builder.Limit(200_000)
-	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(11155111)).
+		WithNonce(4).
+		WithGasLimit(200_000).
+		WithGasFeeCap(big.NewInt(30_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000_000))
 
 	var raw []byte
 	c := mocks.NewClient(t)
@@ -296,7 +298,7 @@ func TestUpgradeToAndCallSignsAndSendsToTheProxy(t *testing.T) {
 		return nil
 	}).Once()
 
-	_, hash, err := New(c).UpgradeToAndCall(t.Context(), bind.NewTransactOptions(key, builder), NewUpgradeToAndCallRequest(proxy, impl, []byte{0x12, 0x34}))
+	_, hash, err := New(c).UpgradeToAndCall(t.Context(), bind.NewTransactOptions(key, tmpl), NewUpgradeToAndCallRequest(proxy, impl, []byte{0x12, 0x34}))
 	require.NoError(t, err)
 	require.True(t, hash.Equal(core.Keccak256(raw)))
 
@@ -315,10 +317,11 @@ func TestTransactionsMapEstimateRevertToTypedErrors(t *testing.T) {
 	proxy := types.MustNewAddressFromHex("0x7da65fc052d0a53a8f80ec19f006989371c4d204")
 	impl := types.MustNewAddressFromHex("0x115eb53f0c60696633855f90b138178fb40b2b2c")
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(11155111))
-	builder.Nonce(5)
-	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(11155111)).
+		WithNonce(5).
+		WithGasFeeCap(big.NewInt(30_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000_000))
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
@@ -332,13 +335,13 @@ func TestTransactionsMapEstimateRevertToTypedErrors(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x40dde935"`)})
 	}).Once()
 
-	signed, hash, err := New(c).DeployProxy(t.Context(), bind.NewTransactOptions(key, builder), NewDeployProxyRequest(factory, impl, big.NewInt(1), nil))
+	signed, hash, err := New(c).DeployProxy(t.Context(), bind.NewTransactOptions(key, tmpl), NewDeployProxyRequest(factory, impl, big.NewInt(1), nil))
 	require.ErrorIs(t, err, ErrImplementationCannotBeZeroAddress)
 	require.ErrorContains(t, err, "verifiablefactory: deployProxy: ")
 	require.Nil(t, signed)
 	require.Nil(t, hash)
 
-	signed, hash, err = New(c).UpgradeToAndCall(t.Context(), bind.NewTransactOptions(key, builder), NewUpgradeToAndCallRequest(proxy, impl, nil))
+	signed, hash, err = New(c).UpgradeToAndCall(t.Context(), bind.NewTransactOptions(key, tmpl), NewUpgradeToAndCallRequest(proxy, impl, nil))
 	require.ErrorIs(t, err, ErrImplementationNotSet)
 	require.ErrorContains(t, err, "verifiablefactory: upgradeToAndCall: ")
 	require.Nil(t, signed)

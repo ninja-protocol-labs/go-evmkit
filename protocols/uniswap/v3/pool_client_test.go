@@ -314,12 +314,12 @@ func TestPoolReadsSendCallAndDecode(t *testing.T) {
 				params, ok := e.Params.([]any)
 				require.True(t, ok)
 				require.Len(t, params, 2)
-				call, ok := params[0].(map[string]any)
+				call, ok := params[0].(*rpc.CallArgs)
 				require.True(t, ok)
-				require.Equal(t, pool.String(), call["to"])
-				require.Equal(t, a.String(), call["from"])
-				require.Equal(t, encoding.Hex.EncodePrefixed(tc.calldata), call["data"])
-				require.NotContains(t, call, "value")
+				require.Equal(t, pool.String(), call.To)
+				require.Equal(t, a.String(), call.From)
+				require.Equal(t, encoding.Hex.EncodePrefixed(tc.calldata), call.Data)
+				require.Empty(t, call.Value)
 				require.Equal(t, "0x1b4", params[1])
 				*e.Result.(*string) = encoding.Hex.EncodePrefixed(tc.result)
 				return nil
@@ -457,7 +457,7 @@ func TestPoolMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	a := types.MustNewAddressFromHex("0x6667c8dc9fbfec411e7c1ee2b24de960149f930f")
 	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
 	require.NoError(t, err)
-	opts := bind.NewTransactOptions(key, tx.NewDynamicFeeBuilder())
+	opts := bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil))
 	p := NewPool(mocks.NewClient(t))
 	ctx := t.Context()
 
@@ -636,11 +636,12 @@ func TestPoolWritesSignAndSend(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			builder := tx.NewDynamicFeeBuilder()
-			builder.ChainID(big.NewInt(1))
-			builder.Nonce(7)
-			builder.Limit(3_000_000)
-			builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+			tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(1)).
+				WithNonce(7).
+				WithGasLimit(3_000_000).
+				WithGasFeeCap(big.NewInt(30_000_000_000)).
+				WithGasTipCap(big.NewInt(1_000_000_000))
 
 			var raw []byte
 			c := mocks.NewClient(t)
@@ -652,7 +653,7 @@ func TestPoolWritesSignAndSend(t *testing.T) {
 				return nil
 			}).Once()
 
-			signed, hash, err := tc.send(NewPool(c), bind.NewTransactOptions(key, builder))
+			signed, hash, err := tc.send(NewPool(c), bind.NewTransactOptions(key, tmpl))
 			require.NoError(t, err)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
 			require.Equal(t, uint64(7), signed.AddressNonce())
@@ -680,10 +681,11 @@ func TestPoolWritesMapEstimateRevertToSentinel(t *testing.T) {
 	require.NoError(t, err)
 	revert := append([]byte{0x08, 0xc3, 0x79, 0xa0}, packed...)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(1))
-	builder.Nonce(7)
-	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(1)).
+		WithNonce(7).
+		WithGasFeeCap(big.NewInt(30_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000_000))
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
@@ -692,7 +694,7 @@ func TestPoolWritesMapEstimateRevertToSentinel(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revert) + `"`)})
 	}).Once()
 
-	signed, hash, err := NewPool(c).Initialize(t.Context(), bind.NewTransactOptions(key, builder), NewInitializeRequest(pool, new(big.Int).Lsh(big.NewInt(1), 96)))
+	signed, hash, err := NewPool(c).Initialize(t.Context(), bind.NewTransactOptions(key, tmpl), NewInitializeRequest(pool, new(big.Int).Lsh(big.NewInt(1), 96)))
 	require.ErrorIs(t, err, ErrAlreadyInitialized)
 	require.NotErrorIs(t, err, ErrReverted)
 	require.ErrorContains(t, err, "uniswapv3: initialize: ")
@@ -706,16 +708,17 @@ func TestPoolWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
 	require.NoError(t, err)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(1))
-	builder.Nonce(9)
-	builder.Limit(3_000_000)
-	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(1)).
+		WithNonce(9).
+		WithGasLimit(3_000_000).
+		WithGasFeeCap(big.NewInt(30_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000_000))
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("dial tcp: connection refused")).Twice()
 
-	signed, hash, err := NewPool(c).Collect(t.Context(), bind.NewTransactOptions(key, builder), NewPoolCollectRequest(pool, b, big.NewInt(-60), big.NewInt(60), big.NewInt(1), big.NewInt(1)))
+	signed, hash, err := NewPool(c).Collect(t.Context(), bind.NewTransactOptions(key, tmpl), NewPoolCollectRequest(pool, b, big.NewInt(-60), big.NewInt(60), big.NewInt(1), big.NewInt(1)))
 	require.ErrorContains(t, err, "uniswapv3: collect: ")
 	require.ErrorContains(t, err, "connection refused")
 	require.NotErrorIs(t, err, ErrReverted)
@@ -751,11 +754,12 @@ func TestPoolCallsPropagateContext(t *testing.T) {
 	_, err = NewPool(c).Liquidity(ctx, nil, NewLiquidityRequest(pool))
 	require.NoError(t, err)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(1))
-	builder.Nonce(1)
-	builder.Limit(3_000_000)
-	builder.Price(big.NewInt(2), big.NewInt(1))
-	_, _, err = NewPool(c).IncreaseObservationCardinalityNext(ctx, bind.NewTransactOptions(key, builder), NewIncreaseObservationCardinalityNextRequest(pool, 2))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(1)).
+		WithNonce(1).
+		WithGasLimit(3_000_000).
+		WithGasFeeCap(big.NewInt(2)).
+		WithGasTipCap(big.NewInt(1))
+	_, _, err = NewPool(c).IncreaseObservationCardinalityNext(ctx, bind.NewTransactOptions(key, tmpl), NewIncreaseObservationCardinalityNextRequest(pool, 2))
 	require.NoError(t, err)
 }

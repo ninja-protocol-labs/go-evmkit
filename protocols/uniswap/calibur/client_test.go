@@ -30,11 +30,12 @@ func TestExecuteSignedSendsFromFeePayer(t *testing.T) {
 	calldata, err := EncodeExecuteSigned(call, wrapped)
 	require.NoError(t, err)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(84532))
-	builder.Nonce(3)
-	builder.Limit(200_000)
-	builder.Price(big.NewInt(2_000_000_000), big.NewInt(1_000_000))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(84532)).
+		WithNonce(3).
+		WithGasLimit(200_000).
+		WithGasFeeCap(big.NewInt(2_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000))
 
 	var raw []byte
 	c := mocks.NewClient(t)
@@ -46,7 +47,7 @@ func TestExecuteSignedSendsFromFeePayer(t *testing.T) {
 		return nil
 	}).Once()
 
-	_, hash, err := New(c).ExecuteSigned(t.Context(), bind.NewTransactOptions(feePayer, builder), NewExecuteSignedRequest(account, call, wrapped))
+	_, hash, err := New(c).ExecuteSigned(t.Context(), bind.NewTransactOptions(feePayer, tmpl), NewExecuteSignedRequest(account, call, wrapped))
 	require.NoError(t, err)
 	require.True(t, hash.Equal(core.Keccak256(raw)))
 
@@ -69,9 +70,9 @@ func TestCallExecuteSignedMapsRevert(t *testing.T) {
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-		call := e.Params.([]any)[0].(map[string]any)
-		require.Equal(t, account.String(), call["to"])
-		require.Equal(t, relayer.String(), call["from"])
+		call := e.Params.([]any)[0].(*rpc.CallArgs)
+		require.Equal(t, account.String(), call.To)
+		require.Equal(t, relayer.String(), call.From)
 		return &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: raw}
 	}).Once()
 
@@ -84,14 +85,14 @@ func TestGetSeqAndDomainSeparatorClient(t *testing.T) {
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-		call := e.Params.([]any)[0].(map[string]any)
-		require.Equal(t, account.String(), call["to"])
-		require.Equal(t, "0x6a1ea88d0000000000000000000000000000000000000000000000000000000000000000", call["data"])
+		call := e.Params.([]any)[0].(*rpc.CallArgs)
+		require.Equal(t, account.String(), call.To)
+		require.Equal(t, "0x6a1ea88d0000000000000000000000000000000000000000000000000000000000000000", call.Data)
 		*e.Result.(*string) = "0x0000000000000000000000000000000000000000000000000000000000000002"
 		return nil
 	}).Once()
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-		require.Equal(t, "0xf698da25", e.Params.([]any)[0].(map[string]any)["data"])
+		require.Equal(t, "0xf698da25", e.Params.([]any)[0].(*rpc.CallArgs).Data)
 		*e.Result.(*string) = "0xd69a84545ea383e9646b5fbb6b7dcbe405fd04e5af5f8516a9c125d7be34d052"
 		return nil
 	}).Once()
@@ -122,9 +123,9 @@ func TestIsValidSignatureIsPromotedFromERC1271(t *testing.T) {
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-		call := e.Params.([]any)[0].(map[string]any)
-		require.Equal(t, account.String(), call["to"])
-		require.Equal(t, "0x1626ba7e", call["data"].(string)[:10])
+		call := e.Params.([]any)[0].(*rpc.CallArgs)
+		require.Equal(t, account.String(), call.To)
+		require.Equal(t, "0x1626ba7e", call.Data[:10])
 		*e.Result.(*string) = "0x1626ba7e00000000000000000000000000000000000000000000000000000000"
 		return nil
 	}).Once()
@@ -142,9 +143,9 @@ func TestSupportsExecutionModeIsPromotedFromERC7821(t *testing.T) {
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-		call := e.Params.([]any)[0].(map[string]any)
-		require.Equal(t, account.String(), call["to"])
-		require.Equal(t, encoding.Hex.EncodePrefixed(supportsData), call["data"])
+		call := e.Params.([]any)[0].(*rpc.CallArgs)
+		require.Equal(t, account.String(), call.To)
+		require.Equal(t, encoding.Hex.EncodePrefixed(supportsData), call.Data)
 		*e.Result.(*string) = "0x0000000000000000000000000000000000000000000000000000000000000001"
 		return nil
 	}).Once()

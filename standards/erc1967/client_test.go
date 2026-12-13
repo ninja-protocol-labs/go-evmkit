@@ -117,9 +117,9 @@ func TestBeaconImplementation(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 		require.Equal(t, rpc.MethodETHCall, e.Method)
-		call := e.Params.([]any)[0].(map[string]any)
-		require.Equal(t, beacon.String(), call["to"])
-		require.Equal(t, "0x5c60da1b", call["data"])
+		call := e.Params.([]any)[0].(*rpc.CallArgs)
+		require.Equal(t, beacon.String(), call.To)
+		require.Equal(t, "0x5c60da1b", call.Data)
 		*e.Result.(*string) = encoding.Hex.EncodePrefixed(result)
 		return nil
 	}).Once()
@@ -159,8 +159,8 @@ func TestProxiableUUID(t *testing.T) {
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-		call := e.Params.([]any)[0].(map[string]any)
-		require.Equal(t, "0x52d1902d", call["data"])
+		call := e.Params.([]any)[0].(*rpc.CallArgs)
+		require.Equal(t, "0x52d1902d", call.Data)
 		*e.Result.(*string) = encoding.Hex.EncodePrefixed(result)
 		return nil
 	}).Once()
@@ -191,9 +191,9 @@ func TestUpgradeInterfaceVersion(t *testing.T) {
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-		call := e.Params.([]any)[0].(map[string]any)
-		require.Equal(t, contract.String(), call["to"])
-		require.Equal(t, "0xad3cb1cc", call["data"])
+		call := e.Params.([]any)[0].(*rpc.CallArgs)
+		require.Equal(t, contract.String(), call.To)
+		require.Equal(t, "0xad3cb1cc", call.Data)
 		*e.Result.(*string) = encoding.Hex.EncodePrefixed(result)
 		return nil
 	}).Once()
@@ -235,10 +235,10 @@ func TestCallUpgradesSendCalldataToTarget(t *testing.T) {
 			c := mocks.NewClient(t)
 			c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 				require.Equal(t, rpc.MethodETHCall, e.Method)
-				call := e.Params.([]any)[0].(map[string]any)
-				require.Equal(t, tc.to.String(), call["to"])
-				require.Equal(t, owner.String(), call["from"])
-				require.Equal(t, encoding.Hex.EncodePrefixed(tc.data), call["data"])
+				call := e.Params.([]any)[0].(*rpc.CallArgs)
+				require.Equal(t, tc.to.String(), call.To)
+				require.Equal(t, owner.String(), call.From)
+				require.Equal(t, encoding.Hex.EncodePrefixed(tc.data), call.Data)
 				*e.Result.(*string) = "0x"
 				return nil
 			}).Once()
@@ -294,11 +294,12 @@ func TestProxyAdminUpgradeAndCallBuildsTransaction(t *testing.T) {
 	calldata, err := EncodeProxyAdminUpgradeAndCall(proxy, implementation, []byte{0x01})
 	require.NoError(t, err)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(84532))
-	builder.Nonce(3)
-	builder.Limit(200_000)
-	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(84532)).
+		WithNonce(3).
+		WithGasLimit(200_000).
+		WithGasFeeCap(big.NewInt(30_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000_000))
 
 	var raw []byte
 	c := mocks.NewClient(t)
@@ -310,7 +311,7 @@ func TestProxyAdminUpgradeAndCallBuildsTransaction(t *testing.T) {
 		return nil
 	}).Once()
 
-	signed, hash, err := New(c).ProxyAdminUpgradeAndCall(t.Context(), bind.NewTransactOptions(key, builder).WithValue(big.NewInt(5)), NewProxyAdminUpgradeAndCallRequest(admin, proxy, implementation, []byte{0x01}))
+	signed, hash, err := New(c).ProxyAdminUpgradeAndCall(t.Context(), bind.NewTransactOptions(key, tmpl).WithValue(big.NewInt(5)), NewProxyAdminUpgradeAndCallRequest(admin, proxy, implementation, []byte{0x01}))
 	require.NoError(t, err)
 	require.True(t, hash.Equal(core.Keccak256(raw)))
 
@@ -350,11 +351,12 @@ func TestUpgradeToAndCallAndUpgradeBeaconBuildTransactions(t *testing.T) {
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			builder := tx.NewDynamicFeeBuilder()
-			builder.ChainID(big.NewInt(84532))
-			builder.Nonce(11)
-			builder.Limit(150_000)
-			builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+			tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(84532)).
+				WithNonce(11).
+				WithGasLimit(150_000).
+				WithGasFeeCap(big.NewInt(30_000_000_000)).
+				WithGasTipCap(big.NewInt(1_000_000_000))
 
 			var raw []byte
 			c := mocks.NewClient(t)
@@ -366,7 +368,7 @@ func TestUpgradeToAndCallAndUpgradeBeaconBuildTransactions(t *testing.T) {
 				return nil
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, builder))
+			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
 			require.NoError(t, err)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
 			require.Equal(t, uint64(11), signed.AddressNonce())
@@ -390,15 +392,16 @@ func TestUpgradeTransactionMapsBroadcastRevert(t *testing.T) {
 	raw, err := json.Marshal(encoding.Hex.EncodePrefixed(append(sel[:], args...)))
 	require.NoError(t, err)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(84532))
-	builder.Nonce(1)
-	builder.Limit(100_000)
-	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(84532)).
+		WithNonce(1).
+		WithGasLimit(100_000).
+		WithGasFeeCap(big.NewInt(30_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000_000))
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: raw}).Times(2)
 
-	signed, hash, err := New(c).UpgradeToAndCall(t.Context(), bind.NewTransactOptions(key, builder), NewUpgradeToAndCallRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), types.MustNewAddressFromHex("0x3333333333333333333333333333333333333333"), nil))
+	signed, hash, err := New(c).UpgradeToAndCall(t.Context(), bind.NewTransactOptions(key, tmpl), NewUpgradeToAndCallRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), types.MustNewAddressFromHex("0x3333333333333333333333333333333333333333"), nil))
 	require.ErrorIs(t, err, ErrInvalidImplementation)
 	require.ErrorContains(t, err, "erc1967: upgradeToAndCall: ")
 	require.NotNil(t, signed, "the signed tx is returned even when broadcasting fails")

@@ -127,27 +127,24 @@ func GasEstimateL1ComponentElement(id string, opts *bind.CallOptions, req *GasEs
 		return rpc.Element{}, fmt.Errorf("nodeinterface: gasEstimateL1Component: %w", err)
 	}
 
-	params := map[string]any{
-		"to":   req.Contract.String(),
-		"data": encoding.Hex.EncodePrefixed(calldata),
-	}
+	var from, value string
 	if opts.From != nil {
-		params["from"] = opts.From.String()
+		from = opts.From.String()
 	}
 	if opts.Value != nil {
-		value, err := encoding.Hex.EncodeBig(opts.Value)
+		value, err = encoding.Hex.EncodeBig(opts.Value)
 		if err != nil {
 			return rpc.Element{}, fmt.Errorf("nodeinterface: gasEstimateL1Component: %w: value: %w", bind.ErrInvalidOptions, err)
 		}
-		params["value"] = value
 	}
+	args := rpc.NewCallArgs(from, value, encoding.Hex.EncodePrefixed(calldata)).WithTo(req.Contract.String())
 	block := opts.Block
 	if block == "" {
 		block = rpc.BlockTagLatest
 	}
 
 	*result = GasEstimateL1Component{}
-	e := rpc.ETHCall(id, params, block, opts.StateOverride, nil)
+	e := rpc.ETHCall(id, args, block, opts.StateOverride, nil)
 	e.Result = result
 	return e, nil
 }
@@ -219,24 +216,21 @@ func (n *NodeInterface) EstimateRetryableTicket(ctx context.Context, opts *bind.
 		return 0, fmt.Errorf("nodeinterface: estimateRetryableTicket: %w", err)
 	}
 
-	params := map[string]any{
-		"to":   req.Contract.String(),
-		"data": encoding.Hex.EncodePrefixed(calldata),
-	}
+	var value string
 	if opts.Value != nil {
-		value, err := encoding.Hex.EncodeBig(opts.Value)
+		value, err = encoding.Hex.EncodeBig(opts.Value)
 		if err != nil {
 			return 0, fmt.Errorf("nodeinterface: estimateRetryableTicket: %w: value: %w", bind.ErrInvalidOptions, err)
 		}
-		params["value"] = value
 	}
+	args := rpc.NewCallArgs("", value, encoding.Hex.EncodePrefixed(calldata)).WithTo(req.Contract.String())
 	block := opts.Block
 	if block == "" {
 		block = rpc.BlockTagLatest
 	}
 
 	var gasHex string
-	if err := n.c.Call(ctx, rpc.ETHEstimateGas("estimateRetryableTicket", params, block, opts.StateOverride, &gasHex)); err != nil {
+	if err := n.c.Call(ctx, rpc.ETHEstimateGas("estimateRetryableTicket", args, block, opts.StateOverride, &gasHex)); err != nil {
 		return 0, fmt.Errorf("nodeinterface: estimateRetryableTicket: %w", err)
 	}
 

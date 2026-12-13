@@ -67,11 +67,11 @@ func TestReadsSendCallAndDecode(t *testing.T) {
 				params, ok := e.Params.([]any)
 				require.True(t, ok)
 				require.Len(t, params, 2)
-				call, ok := params[0].(map[string]any)
+				call, ok := params[0].(*rpc.CallArgs)
 				require.True(t, ok)
-				require.Equal(t, tc.to.String(), call["to"])
-				require.Equal(t, from.String(), call["from"])
-				require.Equal(t, tc.calldata, call["data"])
+				require.Equal(t, tc.to.String(), call.To)
+				require.Equal(t, from.String(), call.From)
+				require.Equal(t, tc.calldata, call.Data)
 				require.Equal(t, "0x1b4", params[1])
 				*e.Result.(*string) = tc.result
 				return nil
@@ -89,9 +89,9 @@ func TestEmbeddedRegistrySharesTheRPCClient(t *testing.T) {
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-		call := e.Params.([]any)[0].(map[string]any)
-		require.Equal(t, proxy.String(), call["to"])
-		require.Equal(t, encoding.Hex.EncodePrefixed(permissionedregistry.EncodeIsEmancipated()), call["data"])
+		call := e.Params.([]any)[0].(*rpc.CallArgs)
+		require.Equal(t, proxy.String(), call.To)
+		require.Equal(t, encoding.Hex.EncodePrefixed(permissionedregistry.EncodeIsEmancipated()), call.Data)
 		*e.Result.(*string) = "0x0000000000000000000000000000000000000000000000000000000000000001"
 		return nil
 	}).Once()
@@ -167,7 +167,7 @@ func TestMethodsRejectInvalidRequestsWithoutRPC(t *testing.T) {
 	require.NoError(t, err)
 	proxy := types.MustNewAddressFromHex("0x9005b27eea42c0fe651f00f0915f50bc463c1aed")
 	u := New(mocks.NewClient(t))
-	topts := bind.NewTransactOptions(key, tx.NewDynamicFeeBuilder())
+	topts := bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil))
 
 	for _, tc := range []struct {
 		name string
@@ -231,11 +231,12 @@ func TestInitializeSignsAndSendsToTheProxy(t *testing.T) {
 	roles, ok := new(big.Int).SetString("10000000000000000000000000000011", 16)
 	require.True(t, ok)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(11155111))
-	builder.Nonce(2)
-	builder.Limit(400_000)
-	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(11155111)).
+		WithNonce(2).
+		WithGasLimit(400_000).
+		WithGasFeeCap(big.NewInt(30_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000_000))
 
 	var raw []byte
 	c := mocks.NewClient(t)
@@ -247,7 +248,7 @@ func TestInitializeSignsAndSendsToTheProxy(t *testing.T) {
 		return nil
 	}).Once()
 
-	signed, hash, err := New(c).Initialize(t.Context(), bind.NewTransactOptions(key, builder), NewInitializeRequest(proxy, []permissionedresolver.Grant{*permissionedresolver.NewGrant(first, roles), *permissionedresolver.NewGrant(second, big.NewInt(1))}))
+	signed, hash, err := New(c).Initialize(t.Context(), bind.NewTransactOptions(key, tmpl), NewInitializeRequest(proxy, []permissionedresolver.Grant{*permissionedresolver.NewGrant(first, roles), *permissionedresolver.NewGrant(second, big.NewInt(1))}))
 	require.NoError(t, err)
 	require.True(t, hash.Equal(core.Keccak256(raw)))
 	require.Equal(t, uint64(2), signed.AddressNonce())
@@ -269,11 +270,12 @@ func TestUpgradeToAndCallSignsAndSendsToTheProxy(t *testing.T) {
 	proxy := types.MustNewAddressFromHex("0x9005b27eea42c0fe651f00f0915f50bc463c1aed")
 	impl := types.MustNewAddressFromHex("0x0822d199699f0a9d378617817a1439663234a126")
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(11155111))
-	builder.Nonce(3)
-	builder.Limit(200_000)
-	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(11155111)).
+		WithNonce(3).
+		WithGasLimit(200_000).
+		WithGasFeeCap(big.NewInt(30_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000_000))
 
 	var raw []byte
 	c := mocks.NewClient(t)
@@ -285,7 +287,7 @@ func TestUpgradeToAndCallSignsAndSendsToTheProxy(t *testing.T) {
 		return nil
 	}).Once()
 
-	_, hash, err := New(c).UpgradeToAndCall(t.Context(), bind.NewTransactOptions(key, builder), erc1967.NewUpgradeToAndCallRequest(proxy, impl, nil))
+	_, hash, err := New(c).UpgradeToAndCall(t.Context(), bind.NewTransactOptions(key, tmpl), erc1967.NewUpgradeToAndCallRequest(proxy, impl, nil))
 	require.NoError(t, err)
 	require.True(t, hash.Equal(core.Keccak256(raw)))
 
@@ -304,10 +306,11 @@ func TestTransactionsMapEstimateRevertToTypedErrors(t *testing.T) {
 	impl := types.MustNewAddressFromHex("0x0822d199699f0a9d378617817a1439663234a126")
 	actor := types.MustNewAddressFromHex("0x3333333333333333333333333333333333333333")
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(11155111))
-	builder.Nonce(4)
-	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(11155111)).
+		WithNonce(4).
+		WithGasFeeCap(big.NewInt(30_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000_000))
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
@@ -319,13 +322,13 @@ func TestTransactionsMapEstimateRevertToTypedErrors(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0xf74d7dd00000000000000000000000000822d199699f0a9d378617817a1439663234a126"`)})
 	}).Once()
 
-	signed, hash, err := New(c).Initialize(t.Context(), bind.NewTransactOptions(key, builder), NewInitializeRequest(proxy, []permissionedresolver.Grant{*permissionedresolver.NewGrant(actor, big.NewInt(1))}))
+	signed, hash, err := New(c).Initialize(t.Context(), bind.NewTransactOptions(key, tmpl), NewInitializeRequest(proxy, []permissionedresolver.Grant{*permissionedresolver.NewGrant(actor, big.NewInt(1))}))
 	require.ErrorIs(t, err, ErrInvalidInitialization)
 	require.ErrorContains(t, err, "userregistry: initialize: ")
 	require.Nil(t, signed)
 	require.Nil(t, hash)
 
-	signed, hash, err = New(c).UpgradeToAndCall(t.Context(), bind.NewTransactOptions(key, builder), erc1967.NewUpgradeToAndCallRequest(proxy, impl, nil))
+	signed, hash, err = New(c).UpgradeToAndCall(t.Context(), bind.NewTransactOptions(key, tmpl), erc1967.NewUpgradeToAndCallRequest(proxy, impl, nil))
 	require.ErrorIs(t, err, ErrUpgradeTargetNotApproved)
 	require.ErrorContains(t, err, "userregistry: upgradeToAndCall: ")
 	require.Nil(t, signed)

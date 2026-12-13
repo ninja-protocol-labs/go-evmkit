@@ -99,7 +99,7 @@ func (s *ERC5313Suite) SetupSuite() {
 	deployer := deploy.NewNicksDeployer(s.client)
 	salt := [32]byte(core.Keccak256(fmt.Appendf(nil, "%s-%d", s.Salt, time.Now().UnixNano())).Bytes())
 	deployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(code, s.Constructor.Inputs, []any{s.from}), salt)
-	_, hash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), deploy.NewCreate2Request(factory, deployment))
+	_, hash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(factory, deployment))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -202,7 +202,8 @@ func (s *ERC5313Suite) Test05OwnerReadsOverriddenStorage() {
 func (s *ERC5313Suite) Test06RenounceOwnershipZeroesOwnerAtPinnedBlocks() {
 	renounceData, err := abi.NewFunction("renounceOwnership", nil, nil).EncodeCall()
 	s.Require().NoError(err)
-	hash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxConfig(s.from, s.token, big.NewInt(0), renounceData).WithGasLimitBuffer(s.LimitBuffer), s.key)
+	cfg := tx.NewDynamicFeeTxConfigurator(s.from, s.token, big.NewInt(0), renounceData).WithGasLimitBuffer(s.LimitBuffer)
+	hash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxBuilder(), cfg, s.key)
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)

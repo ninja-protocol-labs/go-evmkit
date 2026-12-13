@@ -110,7 +110,7 @@ func (s *ERC7739Suite) SetupSuite() {
 		{"ERC7739AppMock", deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(appCode, appInputs, []any{"evmkit 7739 app", "1"}), [32]byte(core.Keccak256(fmt.Appendf(nil, "%s-app-%d", s.Salt, time.Now().UnixNano())).Bytes())), &s.app},
 	}
 	for _, d := range deployments {
-		_, hash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), deploy.NewCreate2Request(factory, d.deployment))
+		_, hash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(factory, d.deployment))
 		s.Require().NoError(err)
 		receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 		s.Require().NoError(err)

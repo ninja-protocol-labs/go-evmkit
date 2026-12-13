@@ -141,11 +141,12 @@ func (s *ERC7769Suite) TearDownSuite() {
 			revocations[i] = *revocation
 		}
 
-		var revokeConfig tx.Packer = tx.NewSetCodeTxConfig(s.from, s.recipient, big.NewInt(0), nil, revocations).WithGasLimitBuffer(s.LimitBuffer)
+		revokeCfg := tx.NewSetCodeTxConfigurator(s.from, s.recipient, big.NewInt(0), nil, revocations).WithGasLimitBuffer(s.LimitBuffer)
+		var revokeBuilder tx.Builder = tx.NewSetCodeTxBuilder()
 		if s.nodeInterface != nil {
-			revokeConfig = nodeinterface.NewSetCodeTxConfig(s.nodeInterface, s.from, s.recipient, big.NewInt(0), nil, revocations).WithGasLimitBuffer(s.LimitBuffer)
+			revokeBuilder = nodeinterface.NewSetCodeTxBuilder(s.nodeInterface)
 		}
-		revokeHash, err := tx.Submit(ctx, s.client, revokeConfig, s.key)
+		revokeHash, err := tx.Submit(ctx, s.client, revokeBuilder, revokeCfg, s.key)
 		s.Require().NoError(err)
 		revokeReceipt, err := tx.WaitForReceipt(ctx, s.client, revokeHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 		s.Require().NoError(err)
@@ -260,7 +261,8 @@ func (s *ERC7769Suite) Test03FirstDelegationLifecycle() {
 
 	limit := new(big.Int).Add(new(big.Int).Add(op.PreVerificationGas, op.VerificationGasLimit), op.CallGasLimit)
 	funding := new(big.Int).Mul(new(big.Int).Mul(limit, op.MaxFeePerGas), big.NewInt(2))
-	fundHash, err := tx.Submit(s.T().Context(), s.client, tx.NewDynamicFeeTxConfig(s.from, account, funding, nil).WithGasLimitBuffer(s.LimitBuffer), s.key)
+	fundCfg := tx.NewDynamicFeeTxConfigurator(s.from, account, funding, nil).WithGasLimitBuffer(s.LimitBuffer)
+	fundHash, err := tx.Submit(s.T().Context(), s.client, tx.NewDynamicFeeTxBuilder(), fundCfg, s.key)
 	s.Require().NoError(err)
 	fundReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, fundHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -546,7 +548,8 @@ func (s *ERC7769Suite) Test06RejectedOperations() {
 
 	limit := new(big.Int).Add(new(big.Int).Add(op.PreVerificationGas, op.VerificationGasLimit), op.CallGasLimit)
 	funding := new(big.Int).Mul(new(big.Int).Mul(limit, op.MaxFeePerGas), big.NewInt(2))
-	fundHash, err := tx.Submit(s.T().Context(), s.client, tx.NewDynamicFeeTxConfig(s.from, account, funding, nil).WithGasLimitBuffer(s.LimitBuffer), s.key)
+	fundCfg := tx.NewDynamicFeeTxConfigurator(s.from, account, funding, nil).WithGasLimitBuffer(s.LimitBuffer)
+	fundHash, err := tx.Submit(s.T().Context(), s.client, tx.NewDynamicFeeTxBuilder(), fundCfg, s.key)
 	s.Require().NoError(err)
 	fundReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, fundHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -634,7 +637,8 @@ func (s *ERC7769Suite) Test07CounterfactualAccount() {
 
 	limit := new(big.Int).Add(new(big.Int).Add(op.PreVerificationGas, op.VerificationGasLimit), op.CallGasLimit)
 	funding := new(big.Int).Mul(new(big.Int).Mul(limit, op.MaxFeePerGas), big.NewInt(2))
-	fundHash, err := tx.Submit(s.T().Context(), s.client, tx.NewDynamicFeeTxConfig(s.from, sender, funding, nil).WithGasLimitBuffer(s.LimitBuffer), s.key)
+	fundCfg := tx.NewDynamicFeeTxConfigurator(s.from, sender, funding, nil).WithGasLimitBuffer(s.LimitBuffer)
+	fundHash, err := tx.Submit(s.T().Context(), s.client, tx.NewDynamicFeeTxBuilder(), fundCfg, s.key)
 	s.Require().NoError(err)
 	fundReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, fundHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)

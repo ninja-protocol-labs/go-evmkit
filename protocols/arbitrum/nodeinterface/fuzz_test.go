@@ -229,7 +229,7 @@ func FuzzAuthorizationPosterGasThroughClient(f *testing.F) {
 		c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
 			require.Equal(t, 2, elems.Len())
 			for i, want := range [][]byte{data, append(append([]byte{}, data...), authBytes...)} {
-				raw, err := encoding.Hex.Decode(elems.GetParams(i).([]any)[0].(map[string]any)["data"].(string))
+				raw, err := encoding.Hex.Decode(elems.GetParams(i).([]any)[0].(*rpc.CallArgs).Data)
 				require.NoError(t, err)
 				vals, err := gasEstimateL1ComponentFn.DecodeCall(raw)
 				require.NoError(t, err)
@@ -304,11 +304,11 @@ func FuzzSetCodeBuilderGas(f *testing.F) {
 			return nil
 		}).Twice()
 
-		b := NewSetCodeBuilder(DefaultNodeInterfaceAddress, []core.Authorization{auth})
-		b.LimitBuffer(buffer)
-		b.ExtraGas(extra)
-		var builder tx.Builder = b
-		packed, err := builder.Build(from, to, nil, nil).Pack(t.Context(), c)
+		cfg := tx.NewSetCodeTxConfigurator(from, to, nil, nil, []core.Authorization{auth}).
+			WithGasLimitBuffer(buffer).
+			WithExtraGas(extra)
+		var builder tx.Builder = NewSetCodeTxBuilder(DefaultNodeInterfaceAddress)
+		packed, err := builder.Build(t.Context(), cfg, c)
 		require.NoError(t, err)
 
 		posterGas, err := PosterGasDifference(base, withAuth)

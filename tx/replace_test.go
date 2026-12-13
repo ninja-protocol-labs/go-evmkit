@@ -53,11 +53,11 @@ func TestSpeedUpTakesTheLargerOfBumpAndMarket(t *testing.T) {
 				return nil
 			}).Once()
 
-			cfg := NewSpeedUpConfig(original)
+			cfg := NewSpeedUpTxConfigurator(original)
 			if tc.bump != 0 {
 				cfg.WithBumpPercent(tc.bump)
 			}
-			packed, err := cfg.Pack(t.Context(), c)
+			packed, err := NewSpeedUpTxBuilder().Build(t.Context(), cfg, c)
 			require.NoError(t, err)
 			got := packed.(*core.DynamicFeeTx)
 			require.Equal(t, tc.wantTip, got.GasTipCap.String())
@@ -83,13 +83,15 @@ func TestSpeedUpExplicitFeesSkipTheMarketAndMustClearTheBump(t *testing.T) {
 	to := types.MustNewAddressFromHex("0x000000000000000000000000000000000000dEaD")
 	original := &core.DynamicFeeTx{ChainID: big.NewInt(10), Nonce: 7, GasTipCap: big.NewInt(100), GasFeeCap: big.NewInt(1_000), GasLimit: 21_000, To: to}
 
-	packed, err := NewSpeedUpConfig(original).WithGasTipCap(big.NewInt(110)).WithGasFeeCap(big.NewInt(1_100)).Pack(t.Context(), mocks.NewClient(t))
+	cfg := NewSpeedUpTxConfigurator(original).WithGasTipCap(big.NewInt(110)).WithGasFeeCap(big.NewInt(1_100))
+	packed, err := NewSpeedUpTxBuilder().Build(t.Context(), cfg, mocks.NewClient(t))
 	require.NoError(t, err)
 	require.Equal(t, "110", packed.(*core.DynamicFeeTx).GasTipCap.String())
 	require.Equal(t, "1100", packed.(*core.DynamicFeeTx).GasFeeCap.String())
 
 	odd := &core.DynamicFeeTx{ChainID: big.NewInt(10), Nonce: 7, GasTipCap: big.NewInt(101), GasFeeCap: big.NewInt(1_001), GasLimit: 21_000, To: to}
-	packed, err = NewSpeedUpConfig(odd).WithGasTipCap(big.NewInt(111)).WithGasFeeCap(big.NewInt(1_101)).Pack(t.Context(), mocks.NewClient(t))
+	oddCfg := NewSpeedUpTxConfigurator(odd).WithGasTipCap(big.NewInt(111)).WithGasFeeCap(big.NewInt(1_101))
+	packed, err = NewSpeedUpTxBuilder().Build(t.Context(), oddCfg, mocks.NewClient(t))
 	require.NoError(t, err, "geth floors old*110/100, so 101 -> 111 is a valid replacement")
 	require.Equal(t, "111", packed.(*core.DynamicFeeTx).GasTipCap.String())
 
@@ -100,7 +102,7 @@ func TestSpeedUpExplicitFeesSkipTheMarketAndMustClearTheBump(t *testing.T) {
 		*elems.GetResult(0).(*map[string]any) = map[string]any{"baseFeePerGas": []any{"0x1f4", "0x1f4"}, "reward": []any{[]any{"0x0"}}}
 		return nil
 	}).Once()
-	packed, err = NewSpeedUpConfig(original).WithGasTipCap(big.NewInt(300)).Pack(t.Context(), tipOnly)
+	packed, err = NewSpeedUpTxBuilder().Build(t.Context(), NewSpeedUpTxConfigurator(original).WithGasTipCap(big.NewInt(300)), tipOnly)
 	require.NoError(t, err)
 	require.Equal(t, "300", packed.(*core.DynamicFeeTx).GasTipCap.String())
 	require.Equal(t, "1300", packed.(*core.DynamicFeeTx).GasFeeCap.String(), "the fee cap is built on the chosen tip, keeping the base fee headroom")
@@ -117,28 +119,29 @@ func TestSpeedUpExplicitFeesSkipTheMarketAndMustClearTheBump(t *testing.T) {
 		}
 		return nil
 	}).Once()
-	packed, err = NewSpeedUpConfig(original).WithGasFeeCap(big.NewInt(1_500)).Pack(t.Context(), capOnly)
+	packed, err = NewSpeedUpTxBuilder().Build(t.Context(), NewSpeedUpTxConfigurator(original).WithGasFeeCap(big.NewInt(1_500)), capOnly)
 	require.NoError(t, err)
 	require.Equal(t, "1500", packed.(*core.DynamicFeeTx).GasTipCap.String(), "a market tip above the explicit cap is lowered to it")
 	require.Equal(t, "1500", packed.(*core.DynamicFeeTx).GasFeeCap.String())
 
 	for _, tc := range []struct {
 		name string
-		cfg  *SpeedUpConfig
+		cfg  *SpeedUpTxConfigurator
 		want string
 	}{
-		{"tip one wei short", NewSpeedUpConfig(original).WithGasTipCap(big.NewInt(109)).WithGasFeeCap(big.NewInt(2_000)), "maxPriorityFeePerGas 109, need at least 110"},
-		{"fee cap one wei short", NewSpeedUpConfig(original).WithGasTipCap(big.NewInt(200)).WithGasFeeCap(big.NewInt(1_099)), "maxFeePerGas 1099, need at least 1100"},
-		{"higher bump raises the floor", NewSpeedUpConfig(original).WithBumpPercent(20).WithGasTipCap(big.NewInt(110)).WithGasFeeCap(big.NewInt(5_000)), "need at least 120"},
-		{"bump below the pool minimum", NewSpeedUpConfig(original).WithBumpPercent(9), "bump 9% is below 10%"},
+		{"tip one wei short", NewSpeedUpTxConfigurator(original).WithGasTipCap(big.NewInt(109)).WithGasFeeCap(big.NewInt(2_000)), "maxPriorityFeePerGas 109, need at least 110"},
+		{"fee cap one wei short", NewSpeedUpTxConfigurator(original).WithGasTipCap(big.NewInt(200)).WithGasFeeCap(big.NewInt(1_099)), "maxFeePerGas 1099, need at least 1100"},
+		{"higher bump raises the floor", NewSpeedUpTxConfigurator(original).WithBumpPercent(20).WithGasTipCap(big.NewInt(110)).WithGasFeeCap(big.NewInt(5_000)), "need at least 120"},
+		{"bump below the pool minimum", NewSpeedUpTxConfigurator(original).WithBumpPercent(9), "bump 9% is below 10%"},
 	} {
-		got, err := tc.cfg.Pack(t.Context(), mocks.NewClient(t))
+		got, err := NewSpeedUpTxBuilder().Build(t.Context(), tc.cfg, mocks.NewClient(t))
 		require.ErrorIs(t, err, ErrBumpTooSmall, tc.name)
 		require.ErrorContains(t, err, tc.want, tc.name)
 		require.Nil(t, got, tc.name)
 	}
 
-	got, err := NewSpeedUpConfig(original).WithGasTipCap(big.NewInt(5_000)).WithGasFeeCap(big.NewInt(1_100)).Pack(t.Context(), mocks.NewClient(t))
+	tipAboveCapCfg := NewSpeedUpTxConfigurator(original).WithGasTipCap(big.NewInt(5_000)).WithGasFeeCap(big.NewInt(1_100))
+	got, err := NewSpeedUpTxBuilder().Build(t.Context(), tipAboveCapCfg, mocks.NewClient(t))
 	require.ErrorIs(t, err, core.ErrTipAboveFeeCap)
 	require.Nil(t, got)
 }
@@ -154,17 +157,17 @@ func TestSpeedUpLegacyAndSetCode(t *testing.T) {
 		*elems.GetResult(0).(*string) = "0x3b9aca00"
 		return nil
 	}).Once()
-	packed, err := NewSpeedUpConfig(legacy).Pack(t.Context(), c)
+	packed, err := NewSpeedUpTxBuilder().Build(t.Context(), NewSpeedUpTxConfigurator(legacy), c)
 	require.NoError(t, err)
 	gotLegacy := packed.(*core.LegacyTx)
 	require.Equal(t, "1000000000", gotLegacy.GasPrice.String())
 	require.Equal(t, "56", gotLegacy.ChainID.String())
 	require.Equal(t, uint64(3), gotLegacy.Nonce)
 
-	explicit, err := NewSpeedUpConfig(legacy).WithGasPrice(big.NewInt(55_000_000)).Pack(t.Context(), mocks.NewClient(t))
+	explicit, err := NewSpeedUpTxBuilder().Build(t.Context(), NewSpeedUpTxConfigurator(legacy).WithGasPrice(big.NewInt(55_000_000)), mocks.NewClient(t))
 	require.NoError(t, err)
 	require.Equal(t, "55000000", explicit.(*core.LegacyTx).GasPrice.String())
-	short, err := NewSpeedUpConfig(legacy).WithGasPrice(big.NewInt(54_999_999)).Pack(t.Context(), mocks.NewClient(t))
+	short, err := NewSpeedUpTxBuilder().Build(t.Context(), NewSpeedUpTxConfigurator(legacy).WithGasPrice(big.NewInt(54_999_999)), mocks.NewClient(t))
 	require.ErrorIs(t, err, ErrBumpTooSmall)
 	require.Nil(t, short)
 
@@ -173,7 +176,8 @@ func TestSpeedUpLegacyAndSetCode(t *testing.T) {
 	auth := core.Authorization{ChainID: big.NewInt(10), Address: to, Nonce: 4}
 	require.NoError(t, auth.Sign(key))
 	setCode := &core.SetCodeTx{ChainID: big.NewInt(10), Nonce: 3, GasTipCap: big.NewInt(10), GasFeeCap: big.NewInt(20), GasLimit: 80_000, To: to, Data: []byte{0x01}, AuthList: []core.Authorization{auth}}
-	packed, err = NewSpeedUpConfig(setCode).WithGasTipCap(big.NewInt(11)).WithGasFeeCap(big.NewInt(22)).Pack(t.Context(), mocks.NewClient(t))
+	cfg := NewSpeedUpTxConfigurator(setCode).WithGasTipCap(big.NewInt(11)).WithGasFeeCap(big.NewInt(22))
+	packed, err = NewSpeedUpTxBuilder().Build(t.Context(), cfg, mocks.NewClient(t))
 	require.NoError(t, err)
 	gotSetCode := packed.(*core.SetCodeTx)
 	require.Len(t, gotSetCode.AuthList, 1)
@@ -182,7 +186,7 @@ func TestSpeedUpLegacyAndSetCode(t *testing.T) {
 	require.Equal(t, []byte{0x01}, gotSetCode.Data)
 	require.NoError(t, gotSetCode.Sign(key))
 
-	none, err := NewSpeedUpConfig(nil).Pack(t.Context(), mocks.NewClient(t))
+	none, err := NewSpeedUpTxBuilder().Build(t.Context(), NewSpeedUpTxConfigurator(nil), mocks.NewClient(t))
 	require.ErrorContains(t, err, "original transaction is nil")
 	require.Nil(t, none)
 }
@@ -213,7 +217,8 @@ func TestCancelReplacesWithASelfTransfer(t *testing.T) {
 				return nil
 			}).Once()
 
-			packed, err := NewCancelConfig(original).WithGasTipCap(big.NewInt(110)).WithGasFeeCap(big.NewInt(1_100)).Pack(t.Context(), c)
+			cfg := NewCancelTxConfigurator(original).WithGasTipCap(big.NewInt(110)).WithGasFeeCap(big.NewInt(1_100))
+			packed, err := NewCancelTxBuilder().Build(t.Context(), cfg, c)
 			require.NoError(t, err)
 			cancel := packed.(*core.DynamicFeeTx)
 			require.Equal(t, uint64(9), cancel.Nonce)
@@ -230,12 +235,13 @@ func TestCancelReplacesWithASelfTransfer(t *testing.T) {
 		*elems.GetResult(0).(*string) = "0x"
 		return nil
 	}).Once()
-	short, err := NewCancelConfig(original).WithGasLimit(30_000).WithGasTipCap(big.NewInt(109)).WithGasFeeCap(big.NewInt(1_100)).Pack(t.Context(), plain)
+	shortCfg := NewCancelTxConfigurator(original).WithGasLimit(30_000).WithGasTipCap(big.NewInt(109)).WithGasFeeCap(big.NewInt(1_100))
+	short, err := NewCancelTxBuilder().Build(t.Context(), shortCfg, plain)
 	require.ErrorIs(t, err, ErrBumpTooSmall)
 	require.Nil(t, short)
 
 	unsigned := &core.DynamicFeeTx{ChainID: big.NewInt(10), Nonce: 1, GasLimit: 21_000, To: to}
-	none, err := NewCancelConfig(unsigned).Pack(t.Context(), mocks.NewClient(t))
+	none, err := NewCancelTxBuilder().Build(t.Context(), NewCancelTxConfigurator(unsigned), mocks.NewClient(t))
 	require.ErrorContains(t, err, "original sender")
 	require.Nil(t, none)
 }
@@ -254,7 +260,8 @@ func TestCancelLegacyAndByNonce(t *testing.T) {
 		*elems.GetResult(0).(*string) = "0x"
 		return nil
 	}).Once()
-	packed, err := NewCancelConfig(legacy).WithGasLimit(25_000).WithGasPrice(big.NewInt(55_000_000)).Pack(t.Context(), codeless)
+	cfg := NewCancelTxConfigurator(legacy).WithGasLimit(25_000).WithGasPrice(big.NewInt(55_000_000))
+	packed, err := NewCancelTxBuilder().Build(t.Context(), cfg, codeless)
 	require.NoError(t, err)
 	cancel := packed.(*core.LegacyTx)
 	require.True(t, cancel.To.Equal(sender))
@@ -283,7 +290,7 @@ func TestCancelLegacyAndByNonce(t *testing.T) {
 		}
 		return nil
 	}).Once()
-	packed, err = NewNonceCancelConfig(sender, 12).Pack(t.Context(), c)
+	packed, err = NewCancelTxBuilder().Build(t.Context(), NewNonceCancelTxConfigurator(sender, 12), c)
 	require.NoError(t, err)
 	byNonce := packed.(*core.DynamicFeeTx)
 	require.Equal(t, "8453", byNonce.ChainID.String())
@@ -292,7 +299,7 @@ func TestCancelLegacyAndByNonce(t *testing.T) {
 	require.Equal(t, "10", byNonce.GasTipCap.String())
 	require.Equal(t, "210", byNonce.GasFeeCap.String())
 
-	none, err := NewNonceCancelConfig(nil, 1).Pack(t.Context(), mocks.NewClient(t))
+	none, err := NewCancelTxBuilder().Build(t.Context(), NewNonceCancelTxConfigurator(nil, 1), mocks.NewClient(t))
 	require.ErrorContains(t, err, "from is nil")
 	require.Nil(t, none)
 }

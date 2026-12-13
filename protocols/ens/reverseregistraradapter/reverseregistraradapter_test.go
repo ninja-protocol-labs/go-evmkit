@@ -102,7 +102,7 @@ func (s *ReverseRegistrarAdapterSuite) SetupSuite() {
 
 	code, err := encoding.Hex.Decode(s.WalletCode)
 	s.Require().NoError(err)
-	_, hash, err := deploy.NewCreateDeployer(s.client).Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), deploy.NewCreateRequest(deploy.NewContractDeployment(code, abi.NewTypes(abi.Address), []any{s.from})))
+	_, hash, err := deploy.NewCreateDeployer(s.client).Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreateRequest(deploy.NewContractDeployment(code, abi.NewTypes(abi.Address), []any{s.from})))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -173,7 +173,7 @@ func (s *ReverseRegistrarAdapterSuite) Test02ClaimForAnOwnedContract() {
 	s.Require().NoError(err)
 	s.Require().Equal(eip181.ReverseNode(s.wallet).String(), simulated.String())
 
-	_, hash, err := s.adapter.Claim(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), req)
+	_, hash, err := s.adapter.Claim(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), req)
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -222,7 +222,7 @@ func (s *ReverseRegistrarAdapterSuite) Test04ForeignAccountsAreUnauthorizedNamer
 	_, unowned := s.adapter.CallClaim(s.ctx, bind.NewCallOptions().WithFrom(s.from), NewClaimRequest(s.contract, s.registry, s.resolver))
 	s.Require().ErrorIs(unowned, ErrUnauthorizedNamer)
 
-	signed, hash, sent := s.adapter.Claim(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), NewClaimRequest(s.contract, s.reverse, s.resolver))
+	signed, hash, sent := s.adapter.Claim(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewClaimRequest(s.contract, s.reverse, s.resolver))
 	s.Require().ErrorIs(sent, ErrUnauthorizedNamer, "the registrar is Ownable but not owned by the actor")
 	s.Require().Nil(signed)
 	s.Require().Nil(hash)
@@ -260,7 +260,7 @@ func (s *ReverseRegistrarAdapterSuite) Test06ClaimWithHCARejectsAnUncertifiedCal
 	s.Require().True(ok)
 	s.Require().True(typed.Address.Equal(s.from))
 
-	signed, hash, sent := s.adapter.ClaimWithHCA(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), NewClaimRequest(s.contract, s.from, s.resolver))
+	signed, hash, sent := s.adapter.ClaimWithHCA(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewClaimRequest(s.contract, s.from, s.resolver))
 	s.Require().ErrorIs(sent, ErrHCADeploymentNotTrusted)
 	s.Require().Nil(signed)
 	s.Require().Nil(hash)

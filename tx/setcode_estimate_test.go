@@ -91,9 +91,8 @@ func TestSetCodeBuilderSendsAuthorizationListToEstimateGas(t *testing.T) {
 		{130, 130_000},
 	} {
 		estimateParams = nil
-		b := NewSetCodeBuilder(authorizations)
-		b.LimitBuffer(c.buffer)
-		packed, err := b.Build(from, to, big.NewInt(0), []byte{0x42, 0xcb, 0xb1, 0x5c}).Pack(t.Context(), cli)
+		cfg := NewSetCodeTxConfigurator(from, to, big.NewInt(0), []byte{0x42, 0xcb, 0xb1, 0x5c}, authorizations).WithGasLimitBuffer(c.buffer)
+		packed, err := NewSetCodeTxBuilder().Build(t.Context(), cfg, cli)
 		require.NoError(t, err, c.buffer)
 		require.Equal(t, c.wantGas, packed.Gas(), c.buffer)
 
@@ -131,7 +130,8 @@ func TestSetCodeBuilderRejectsUnusableAuthorizationsBeforeEstimate(t *testing.T)
 		{[]core.Authorization{signed, {ChainID: big.NewInt(1), Address: to, Nonce: 4}}, core.ErrUnsigned, "tx: gasLimit: authorization 1:"},
 		{[]core.Authorization{{ChainID: big.NewInt(1), Nonce: 3, Signature: signed.Signature}}, nil, "tx: gasLimit: authorization 0: address is required"},
 	} {
-		_, err := NewSetCodeBuilder(c.authorizations).Build(from, to, big.NewInt(0), nil).Pack(t.Context(), cli)
+		cfg := NewSetCodeTxConfigurator(from, to, big.NewInt(0), nil, c.authorizations)
+		_, err := NewSetCodeTxBuilder().Build(t.Context(), cfg, cli)
 		require.Error(t, err, i)
 		if c.wantIs != nil {
 			require.ErrorIs(t, err, c.wantIs, i)
@@ -195,23 +195,20 @@ func TestSetCodeExtraGasIsAddedBeforeTheBuffer(t *testing.T) {
 	} {
 		methods = nil
 		estimate = tc.estimate
-		b := NewSetCodeBuilder([]core.Authorization{authorization})
-		b.LimitBuffer(tc.buffer)
-		b.ExtraGas(tc.extra)
-		packed, err := b.Build(from, to, big.NewInt(0), nil).Pack(t.Context(), cli)
+		cfg := NewSetCodeTxConfigurator(from, to, big.NewInt(0), nil, []core.Authorization{authorization}).
+			WithGasLimitBuffer(tc.buffer).
+			WithExtraGas(tc.extra)
+		packed, err := NewSetCodeTxBuilder().Build(t.Context(), cfg, cli)
 		require.NoError(t, err, tc.name)
 		require.Equal(t, tc.want, packed.Gas(), tc.name)
 		require.Len(t, methods, 5, tc.name)
 		require.NotContains(t, methods, rpc.MethodETHCall, tc.name)
 
-		methods = nil
-		viaConfig, err := NewSetCodeTxConfig(from, to, big.NewInt(0), nil, []core.Authorization{authorization}).WithGasLimitBuffer(tc.buffer).WithExtraGas(tc.extra).Pack(t.Context(), cli)
-		require.NoError(t, err, tc.name)
-		require.Equal(t, tc.want, viaConfig.Gas(), tc.name)
 	}
 
 	estimate = "0xffffffffffffffff"
-	_, err = NewSetCodeTxConfig(from, to, big.NewInt(0), nil, []core.Authorization{authorization}).WithExtraGas(1).Pack(t.Context(), cli)
+	cfg := NewSetCodeTxConfigurator(from, to, big.NewInt(0), nil, []core.Authorization{authorization}).WithExtraGas(1)
+	_, err = NewSetCodeTxBuilder().Build(t.Context(), cfg, cli)
 	require.EqualError(t, err, "tx: gasLimit: estimate 18446744073709551615 plus extra gas 1 overflows uint64")
 }
 
@@ -229,13 +226,14 @@ func TestSetCodeExtraGasIgnoredWithExplicitLimit(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	b := NewSetCodeBuilder([]core.Authorization{authorization})
-	b.ChainID(big.NewInt(1))
-	b.Nonce(1)
-	b.Price(big.NewInt(2), big.NewInt(1))
-	b.Limit(77_000)
-	b.ExtraGas(50_000)
-	packed, err := b.Build(from, to, big.NewInt(0), nil).Pack(t.Context(), rpc.NewClient(srv.URL))
+	cfg := NewSetCodeTxConfigurator(from, to, big.NewInt(0), nil, []core.Authorization{authorization}).
+		WithChainID(big.NewInt(1)).
+		WithNonce(1).
+		WithGasFeeCap(big.NewInt(2)).
+		WithGasTipCap(big.NewInt(1)).
+		WithGasLimit(77_000).
+		WithExtraGas(50_000)
+	packed, err := NewSetCodeTxBuilder().Build(t.Context(), cfg, rpc.NewClient(srv.URL))
 	require.NoError(t, err)
 	require.Equal(t, uint64(77_000), packed.Gas())
 	require.Zero(t, hits.Load())

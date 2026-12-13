@@ -68,11 +68,11 @@ func TestReadsSendCallAndDecode(t *testing.T) {
 				params, ok := e.Params.([]any)
 				require.True(t, ok)
 				require.Len(t, params, 2)
-				call, ok := params[0].(map[string]any)
+				call, ok := params[0].(*rpc.CallArgs)
 				require.True(t, ok)
-				require.Equal(t, contract.String(), call["to"])
-				require.Equal(t, owner.String(), call["from"])
-				require.Equal(t, encoding.Hex.EncodePrefixed(tc.calldata), call["data"])
+				require.Equal(t, contract.String(), call.To)
+				require.Equal(t, owner.String(), call.From)
+				require.Equal(t, encoding.Hex.EncodePrefixed(tc.calldata), call.Data)
 				require.Equal(t, "0x1b4", params[1])
 				*e.Result.(*string) = encoding.Hex.EncodePrefixed(tc.result)
 				return nil
@@ -147,11 +147,12 @@ func TestPermitRelaysSignedPermit(t *testing.T) {
 	sig, err := NewPermit(owner, spender, amount, big.NewInt(0), deadline).Sign(eip712.NewDomain("Token", DefaultVersion, big.NewInt(1), contract, nil), ownerKey)
 	require.NoError(t, err)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(1))
-	builder.Nonce(4)
-	builder.Limit(90_000)
-	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(1)).
+		WithNonce(4).
+		WithGasLimit(90_000).
+		WithGasFeeCap(big.NewInt(30_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000_000))
 
 	var raw []byte
 	c := mocks.NewClient(t)
@@ -163,7 +164,7 @@ func TestPermitRelaysSignedPermit(t *testing.T) {
 		return nil
 	}).Once()
 
-	signed, hash, err := New(c).Permit(t.Context(), bind.NewTransactOptions(relayerKey, builder), NewPermitRequest(contract, owner, spender, amount, deadline, sig))
+	signed, hash, err := New(c).Permit(t.Context(), bind.NewTransactOptions(relayerKey, tmpl), NewPermitRequest(contract, owner, spender, amount, deadline, sig))
 	require.NoError(t, err)
 	require.True(t, hash.Equal(core.Keccak256(raw)))
 	require.Equal(t, uint64(4), signed.AddressNonce())
@@ -218,10 +219,11 @@ func TestPermitMapsEstimateRevertToSentinel(t *testing.T) {
 		{"unknown selector", []byte{0xde, 0xad, 0xbe, 0xef}, ErrUnknown, ErrInvalidSigner},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			builder := tx.NewDynamicFeeBuilder()
-			builder.ChainID(big.NewInt(1))
-			builder.Nonce(4)
-			builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+			tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(1)).
+				WithNonce(4).
+				WithGasFeeCap(big.NewInt(30_000_000_000)).
+				WithGasTipCap(big.NewInt(1_000_000_000))
 
 			c := mocks.NewClient(t)
 			c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
@@ -230,7 +232,7 @@ func TestPermitMapsEstimateRevertToSentinel(t *testing.T) {
 				return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(tc.revert) + `"`)})
 			}).Once()
 
-			signed, hash, err := New(c).Permit(t.Context(), bind.NewTransactOptions(ownerKey, builder), NewPermitRequest(contract, owner, spender, big.NewInt(1), big.NewInt(1), sig))
+			signed, hash, err := New(c).Permit(t.Context(), bind.NewTransactOptions(ownerKey, tmpl), NewPermitRequest(contract, owner, spender, big.NewInt(1), big.NewInt(1), sig))
 			require.ErrorIs(t, err, tc.want)
 			require.NotErrorIs(t, err, tc.wantNo)
 			var rpcErr *rpc.ResponseError
@@ -250,16 +252,17 @@ func TestPermitReturnsSignedTxOnBroadcastFailure(t *testing.T) {
 	sig, err := NewPermit(owner, spender, big.NewInt(1), big.NewInt(0), big.NewInt(1)).Sign(eip712.NewDomain("Token", DefaultVersion, big.NewInt(1), contract, nil), ownerKey)
 	require.NoError(t, err)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(1))
-	builder.Nonce(11)
-	builder.Limit(90_000)
-	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(1)).
+		WithNonce(11).
+		WithGasLimit(90_000).
+		WithGasFeeCap(big.NewInt(30_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000_000))
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32000, Message: "nonce too low"}).Twice()
 
-	signed, hash, err := New(c).Permit(t.Context(), bind.NewTransactOptions(ownerKey, builder), NewPermitRequest(contract, owner, spender, big.NewInt(1), big.NewInt(1), sig))
+	signed, hash, err := New(c).Permit(t.Context(), bind.NewTransactOptions(ownerKey, tmpl), NewPermitRequest(contract, owner, spender, big.NewInt(1), big.NewInt(1), sig))
 	require.ErrorContains(t, err, "erc2612: permit: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotErrorIs(t, err, ErrUnknown)
@@ -308,9 +311,9 @@ func TestERC20MethodsArePromoted(t *testing.T) {
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-		call := e.Params.([]any)[0].(map[string]any)
-		require.Equal(t, contract.String(), call["to"])
-		require.Equal(t, encoding.Hex.EncodePrefixed(balanceOfData), call["data"])
+		call := e.Params.([]any)[0].(*rpc.CallArgs)
+		require.Equal(t, contract.String(), call.To)
+		require.Equal(t, encoding.Hex.EncodePrefixed(balanceOfData), call.Data)
 		*e.Result.(*string) = encoding.Hex.EncodePrefixed(word)
 		return nil
 	}).Once()

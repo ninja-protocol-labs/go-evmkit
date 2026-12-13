@@ -31,9 +31,9 @@ func TestGetL1FeeSendsCallAndDecodes(t *testing.T) {
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 		require.Equal(t, rpc.MethodETHCall, e.Method)
 		params := e.Params.([]any)
-		call := params[0].(map[string]any)
-		require.Equal(t, DefaultGasPriceOracleAddress.String(), call["to"])
-		require.Equal(t, encoding.Hex.EncodePrefixed(calldata), call["data"])
+		call := params[0].(*rpc.CallArgs)
+		require.Equal(t, DefaultGasPriceOracleAddress.String(), call.To)
+		require.Equal(t, encoding.Hex.EncodePrefixed(calldata), call.Data)
 		require.Equal(t, "0x10", params[1])
 		*e.Result.(*string) = encoding.Hex.EncodePrefixed(result)
 		return nil
@@ -51,9 +51,9 @@ func TestGetL1FeeUpperBoundSendsCallAndDecodes(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 		params := e.Params.([]any)
-		call := params[0].(map[string]any)
-		require.Equal(t, DefaultGasPriceOracleAddress.String(), call["to"])
-		require.Equal(t, "0xf1c7a58b00000000000000000000000000000000000000000000000000000000000000c8", call["data"])
+		call := params[0].(*rpc.CallArgs)
+		require.Equal(t, DefaultGasPriceOracleAddress.String(), call.To)
+		require.Equal(t, "0xf1c7a58b00000000000000000000000000000000000000000000000000000000000000c8", call.Data)
 		require.Equal(t, rpc.BlockTagLatest, params[1])
 		*e.Result.(*string) = encoding.Hex.EncodePrefixed(result)
 		return nil
@@ -70,8 +70,8 @@ func TestGetOperatorFeeSendsCallAndDecodes(t *testing.T) {
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-		call := e.Params.([]any)[0].(map[string]any)
-		require.Equal(t, "0x275aedd200000000000000000000000000000000000000000000000000000000000186a0", call["data"])
+		call := e.Params.([]any)[0].(*rpc.CallArgs)
+		require.Equal(t, "0x275aedd200000000000000000000000000000000000000000000000000000000000186a0", call.Data)
 		*e.Result.(*string) = encoding.Hex.EncodePrefixed(result)
 		return nil
 	}).Once()
@@ -102,8 +102,8 @@ func TestForkFlagsSendCallAndDecode(t *testing.T) {
 	} {
 		c := mocks.NewClient(t)
 		c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-			call := e.Params.([]any)[0].(map[string]any)
-			require.Equal(t, tc.selector, call["data"], tc.name)
+			call := e.Params.([]any)[0].(*rpc.CallArgs)
+			require.Equal(t, tc.selector, call.Data, tc.name)
 			*e.Result.(*string) = encoding.Hex.EncodePrefixed(trueWord)
 			return nil
 		}).Once()
@@ -180,19 +180,19 @@ func TestQuoteTxPinsLatestBlockAndPricesSigningPayload(t *testing.T) {
 			params := elems.GetParams(i).([]any)
 			require.Len(t, params, 2)
 			require.Equal(t, "0x3fced32", params[1])
-			require.Equal(t, DefaultGasPriceOracleAddress.String(), params[0].(map[string]any)["to"])
+			require.Equal(t, DefaultGasPriceOracleAddress.String(), params[0].(*rpc.CallArgs).To)
 		}
-		l1Calldata, err := encoding.Hex.Decode(elems.GetParams(0).([]any)[0].(map[string]any)["data"].(string))
+		l1Calldata, err := encoding.Hex.Decode(elems.GetParams(0).([]any)[0].(*rpc.CallArgs).Data)
 		require.NoError(t, err)
 		vals, err := getL1FeeFn.DecodeCall(l1Calldata)
 		require.NoError(t, err)
 		require.Equal(t, unsigned, vals[0])
 		limitCalldata, err := EncodeGetOperatorFee(30_000)
 		require.NoError(t, err)
-		require.Equal(t, encoding.Hex.EncodePrefixed(limitCalldata), elems.GetParams(1).([]any)[0].(map[string]any)["data"])
+		require.Equal(t, encoding.Hex.EncodePrefixed(limitCalldata), elems.GetParams(1).([]any)[0].(*rpc.CallArgs).Data)
 		estimateCalldata, err := EncodeGetOperatorFee(21_000)
 		require.NoError(t, err)
-		require.Equal(t, encoding.Hex.EncodePrefixed(estimateCalldata), elems.GetParams(2).([]any)[0].(map[string]any)["data"])
+		require.Equal(t, encoding.Hex.EncodePrefixed(estimateCalldata), elems.GetParams(2).([]any)[0].(*rpc.CallArgs).Data)
 
 		*elems.GetResult(0).(*string) = encoding.Hex.EncodePrefixed(l1Word)
 		*elems.GetResult(1).(*string) = encoding.Hex.EncodePrefixed(limitWord)
@@ -300,7 +300,7 @@ func TestQuoteTxSetCodeKeepsAuthorizationSignatures(t *testing.T) {
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
-		l1Calldata, err := encoding.Hex.Decode(elems.GetParams(0).([]any)[0].(map[string]any)["data"].(string))
+		l1Calldata, err := encoding.Hex.Decode(elems.GetParams(0).([]any)[0].(*rpc.CallArgs).Data)
 		require.NoError(t, err)
 		vals, err := getL1FeeFn.DecodeCall(l1Calldata)
 		require.NoError(t, err)
@@ -379,10 +379,10 @@ func TestSendMaxValueSubtractsEveryBudget(t *testing.T) {
 		require.Equal(t, 2, elems.Len())
 		boundCalldata, err := EncodeGetL1FeeUpperBound(uint64(len(unsigned)))
 		require.NoError(t, err)
-		require.Equal(t, encoding.Hex.EncodePrefixed(boundCalldata), elems.GetParams(0).([]any)[0].(map[string]any)["data"])
+		require.Equal(t, encoding.Hex.EncodePrefixed(boundCalldata), elems.GetParams(0).([]any)[0].(*rpc.CallArgs).Data)
 		limitCalldata, err := EncodeGetOperatorFee(21_000)
 		require.NoError(t, err)
-		require.Equal(t, encoding.Hex.EncodePrefixed(limitCalldata), elems.GetParams(1).([]any)[0].(map[string]any)["data"])
+		require.Equal(t, encoding.Hex.EncodePrefixed(limitCalldata), elems.GetParams(1).([]any)[0].(*rpc.CallArgs).Data)
 		for i := range 2 {
 			require.Equal(t, "0x20", elems.GetParams(i).([]any)[1])
 		}
@@ -505,11 +505,11 @@ func TestReceiptFeeReadsOperatorFeeAtReceiptBlock(t *testing.T) {
 			require.Equal(t, rpc.MethodETHCall, e.Method)
 			params := e.Params.([]any)
 			require.Equal(t, "0x10", params[1])
-			call := params[0].(map[string]any)
-			require.Equal(t, DefaultGasPriceOracleAddress.String(), call["to"])
+			call := params[0].(*rpc.CallArgs)
+			require.Equal(t, DefaultGasPriceOracleAddress.String(), call.To)
 			calldata, err := EncodeGetOperatorFee(21_000)
 			require.NoError(t, err)
-			require.Equal(t, encoding.Hex.EncodePrefixed(calldata), call["data"])
+			require.Equal(t, encoding.Hex.EncodePrefixed(calldata), call.Data)
 			*e.Result.(*string) = encoding.Hex.EncodePrefixed(operatorWord)
 			return nil
 		}).Once()

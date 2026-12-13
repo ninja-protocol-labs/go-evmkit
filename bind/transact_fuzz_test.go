@@ -59,19 +59,24 @@ func FuzzTransactRoundTrip(f *testing.F) {
 			to = types.NewAddressFromBytes(toBytes)
 		}
 
-		var builder tx.Builder
+		var tmpl tx.Template
 		if dynamic {
-			builder = tx.NewDynamicFeeBuilder()
+			tmpl = tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(1)).
+				WithNonce(nonce).
+				WithGasLimit(gasLimit).
+				WithGasFeeCap(big.NewInt(30_000_000_000)).
+				WithGasTipCap(big.NewInt(1_000_000_000))
 		} else {
-			builder = tx.NewLegacyBuilder()
+			tmpl = tx.NewLegacyTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(1)).
+				WithNonce(nonce).
+				WithGasLimit(gasLimit).
+				WithGasPrice(big.NewInt(30_000_000_000))
 		}
-		builder.ChainID(big.NewInt(1))
-		builder.Nonce(nonce)
-		builder.Limit(gasLimit)
-		builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
 
 		raw = nil
-		signed, hash, err := Transact(t.Context(), client, &TransactOptions{Signer: key, Builder: builder, Value: value}, to, calldata)
+		signed, hash, err := Transact(t.Context(), client, &TransactOptions{Signer: key, Template: tmpl, Value: value}, to, calldata)
 		require.NoError(t, err)
 		require.True(t, hash.Equal(core.Keccak256(raw)))
 		require.Equal(t, nonce, signed.AddressNonce())

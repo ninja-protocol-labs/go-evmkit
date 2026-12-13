@@ -23,9 +23,9 @@ func TestLockedSendsCallAndDecodes(t *testing.T) {
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 		require.Equal(t, rpc.MethodETHCall, e.Method)
 		params := e.Params.([]any)
-		call := params[0].(map[string]any)
-		require.Equal(t, token.String(), call["to"])
-		require.Equal(t, "0xb45a3c0e0000000000000000000000000000000000000000000000000000000000000001", call["data"])
+		call := params[0].(*rpc.CallArgs)
+		require.Equal(t, token.String(), call.To)
+		require.Equal(t, "0xb45a3c0e0000000000000000000000000000000000000000000000000000000000000001", call.Data)
 		require.Equal(t, "0x1b4", params[1])
 		*e.Result.(*string) = "0x0000000000000000000000000000000000000000000000000000000000000001"
 		return nil
@@ -72,14 +72,14 @@ func TestEmbeddedERC721AndERC165ArePromoted(t *testing.T) {
 	token := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-		call := e.Params.([]any)[0].(map[string]any)
-		switch call["data"] {
+		call := e.Params.([]any)[0].(*rpc.CallArgs)
+		switch call.Data {
 		case "0x01ffc9a7b45a3c0e00000000000000000000000000000000000000000000000000000000":
 			*e.Result.(*string) = "0x0000000000000000000000000000000000000000000000000000000000000001"
 		case "0x6352211e0000000000000000000000000000000000000000000000000000000000000001":
 			*e.Result.(*string) = "0x000000000000000000000000000000000000000000000000000000000000beef"
 		default:
-			t.Fatalf("unexpected calldata %v", call["data"])
+			t.Fatalf("unexpected calldata %v", call.Data)
 		}
 		return nil
 	}).Twice()

@@ -34,18 +34,32 @@ func FuzzGasLimitBufferMatchesBigMath(f *testing.F) {
 		require.NoError(t, auth.Sign(key))
 
 		var b Builder
+		var cfg Configurator
 		switch kind % 3 {
 		case 0:
-			b = NewLegacyBuilder()
+			b = NewLegacyTxBuilder()
+			cfg = NewLegacyTxConfigurator(from, to, big.NewInt(0), nil).
+				WithChainID(big.NewInt(1)).
+				WithNonce(5).
+				WithGasPrice(big.NewInt(2)).
+				WithGasLimitBuffer(pct)
 		case 1:
-			b = NewDynamicFeeBuilder()
+			b = NewDynamicFeeTxBuilder()
+			cfg = NewDynamicFeeTxConfigurator(from, to, big.NewInt(0), nil).
+				WithChainID(big.NewInt(1)).
+				WithNonce(5).
+				WithGasFeeCap(big.NewInt(2)).
+				WithGasTipCap(big.NewInt(1)).
+				WithGasLimitBuffer(pct)
 		default:
-			b = NewSetCodeBuilder([]core.Authorization{auth})
+			b = NewSetCodeTxBuilder()
+			cfg = NewSetCodeTxConfigurator(from, to, big.NewInt(0), nil, []core.Authorization{auth}).
+				WithChainID(big.NewInt(1)).
+				WithNonce(5).
+				WithGasFeeCap(big.NewInt(2)).
+				WithGasTipCap(big.NewInt(1)).
+				WithGasLimitBuffer(pct)
 		}
-		b.ChainID(big.NewInt(1))
-		b.Nonce(5)
-		b.Price(big.NewInt(2), big.NewInt(1))
-		b.LimitBuffer(pct)
 
 		c := mocks.NewClient(t)
 		c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
@@ -55,7 +69,7 @@ func FuzzGasLimitBufferMatchesBigMath(f *testing.F) {
 			return nil
 		}).Once()
 
-		packed, err := b.Build(from, to, big.NewInt(0), nil).Pack(t.Context(), c)
+		packed, err := b.Build(t.Context(), cfg, c)
 
 		want := new(big.Int).SetUint64(estimate)
 		if pct != 0 && pct != 100 {

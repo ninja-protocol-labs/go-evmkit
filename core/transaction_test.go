@@ -26,25 +26,15 @@ type legacyVector struct {
 	recID   byte
 }
 
-func legacyTestAddress(t *testing.T) *types.Address {
-	t.Helper()
-	a, err := types.NewAddressFromHex("0x3535353535353535353535353535353535353535")
-	require.NoError(t, err)
-	return a
-}
-
-func mustDecodeHex(t *testing.T, s string) []byte {
-	t.Helper()
-	b, err := encoding.Hex.Decode(s)
-	require.NoError(t, err)
-	return b
-}
-
 func legacyVectors(t *testing.T) []legacyVector {
-	to := legacyTestAddress(t)
+	to := types.MustNewAddressFromHex("0x3535353535353535353535353535353535353535")
 	oneEther, ok := new(big.Int).SetString("1000000000000000000", 10)
 	require.True(t, ok)
 
+	b, err := encoding.Hex.Decode("6080604052")
+	require.NoError(t, err)
+	b2, err := encoding.Hex.Decode("a9059cbb00000000000000000000000035353535353535353535353535353535353535350000000000000000000000000000000000000000000000000000000000000001")
+	require.NoError(t, err)
 	return []legacyVector{
 		{
 			name: "mainnet transfer",
@@ -70,7 +60,7 @@ func legacyVectors(t *testing.T) []legacyVector {
 				GasPrice: big.NewInt(1_000_000_000),
 				GasLimit: 100000,
 				Value:    big.NewInt(0),
-				Data:     mustDecodeHex(t, "6080604052"),
+				Data:     b,
 			},
 			sigHash: "557f33e863ebd94b5e59649fdd39bc5659ccf082f4f031d61445d0bdb60a6d57",
 			raw:     "f85580843b9aca00830186a0808085608060405225a09a1f8df4775546749d19062cd1c0e55d4fa788f2a27d79ab7e45163005362b7aa031b0293821cba07de3ea55ffcdbc9a0756609f7c3663b128bf86d1d2c52c58af",
@@ -87,7 +77,7 @@ func legacyVectors(t *testing.T) []legacyVector {
 				GasLimit: 60000,
 				To:       to,
 				Value:    big.NewInt(0),
-				Data:     mustDecodeHex(t, "a9059cbb00000000000000000000000035353535353535353535353535353535353535350000000000000000000000000000000000000000000000000000000000000001"),
+				Data:     b2,
 			},
 			sigHash: "b36666c54a2d3914c950fcae09258a452b004363e74b8158ca00cb863086b517",
 			raw:     "f8aa82012c0782ea6094353535353535353535353535353535353535353580b844a9059cbb000000000000000000000000353535353535353535353535353535353535353500000000000000000000000000000000000000000000000000000000000000018401546d71a0f736fb6ebcf91458e07bafae401adb0257620f50a187e3846f610cc1560f468ea0214547ed38701be171d965c8cbca2e12b849c30ec5400fa46da7050425bb0218",
@@ -162,13 +152,6 @@ func legacyVectors(t *testing.T) []legacyVector {
 	}
 }
 
-func signatureWithRecoveryID(t *testing.T, rs string, recID byte) *types.Signature {
-	t.Helper()
-	sig, err := types.NewSignatureFromBytes(append(mustDecodeHex(t, rs), recID))
-	require.NoError(t, err)
-	return sig
-}
-
 func TestLegacyTxType(t *testing.T) {
 	require.Equal(t, LegacyTxType, (&LegacyTx{}).Type())
 }
@@ -179,7 +162,7 @@ func TestLegacyTxSigningHashMatchesGeth(t *testing.T) {
 			tx := v.tx
 			got, err := tx.SigningHash()
 			require.NoError(t, err)
-			require.Equal(t, mustDecodeHex(t, v.sigHash), got.Bytes())
+			require.Equal(t, types.MustNewHashFromHex(v.sigHash).Bytes(), got.Bytes())
 		})
 	}
 }
@@ -188,7 +171,11 @@ func TestLegacyTxSigningHashIgnoresSignature(t *testing.T) {
 	v := legacyVectors(t)[0]
 	unsigned := v.tx
 	signed := v.tx
-	signed.Signature = signatureWithRecoveryID(t, v.sig, v.recID)
+	rs, err := encoding.Hex.Decode(v.sig)
+	require.NoError(t, err)
+	sig, err := types.NewSignatureFromBytes(append(rs, v.recID))
+	require.NoError(t, err)
+	signed.Signature = sig
 
 	a, err := unsigned.SigningHash()
 	require.NoError(t, err)
@@ -201,10 +188,16 @@ func TestLegacyTxEncodeRLPMatchesGeth(t *testing.T) {
 	for _, v := range legacyVectors(t) {
 		t.Run(v.name, func(t *testing.T) {
 			tx := v.tx
-			tx.Signature = signatureWithRecoveryID(t, v.sig, v.recID)
+			rs, err := encoding.Hex.Decode(v.sig)
+			require.NoError(t, err)
+			sig, err := types.NewSignatureFromBytes(append(rs, v.recID))
+			require.NoError(t, err)
+			tx.Signature = sig
 			got, err := tx.EncodeRLP()
 			require.NoError(t, err)
-			require.Equal(t, mustDecodeHex(t, v.raw), got)
+			raw, err := encoding.Hex.Decode(v.raw)
+			require.NoError(t, err)
+			require.Equal(t, raw, got)
 		})
 	}
 }
@@ -213,10 +206,14 @@ func TestLegacyTxHashMatchesGeth(t *testing.T) {
 	for _, v := range legacyVectors(t) {
 		t.Run(v.name, func(t *testing.T) {
 			tx := v.tx
-			tx.Signature = signatureWithRecoveryID(t, v.sig, v.recID)
+			rs, err := encoding.Hex.Decode(v.sig)
+			require.NoError(t, err)
+			sig, err := types.NewSignatureFromBytes(append(rs, v.recID))
+			require.NoError(t, err)
+			tx.Signature = sig
 			got, err := tx.Hash()
 			require.NoError(t, err)
-			require.Equal(t, mustDecodeHex(t, v.hash), got.Bytes())
+			require.Equal(t, types.MustNewHashFromHex(v.hash).Bytes(), got.Bytes())
 		})
 	}
 }
@@ -225,7 +222,9 @@ func TestLegacyTxDecodeRLPMatchesGeth(t *testing.T) {
 	for _, v := range legacyVectors(t) {
 		t.Run(v.name, func(t *testing.T) {
 			var got LegacyTx
-			require.NoError(t, got.DecodeRLP(mustDecodeHex(t, v.raw)))
+			raw, err := encoding.Hex.Decode(v.raw)
+			require.NoError(t, err)
+			require.NoError(t, got.DecodeRLP(raw))
 
 			require.Equal(t, 0, v.tx.ChainID.Cmp(got.ChainID))
 			require.Equal(t, v.tx.Nonce, got.Nonce)
@@ -235,7 +234,11 @@ func TestLegacyTxDecodeRLPMatchesGeth(t *testing.T) {
 			require.Equal(t, 0, v.tx.Value.Cmp(got.Value))
 			require.Equal(t, len(v.tx.Data), len(got.Data))
 			require.Equal(t, string(v.tx.Data), string(got.Data))
-			require.True(t, signatureWithRecoveryID(t, v.sig, v.recID).Equal(got.Signature))
+			rs, err := encoding.Hex.Decode(v.sig)
+			require.NoError(t, err)
+			sig, err := types.NewSignatureFromBytes(append(rs, v.recID))
+			require.NoError(t, err)
+			require.True(t, sig.Equal(got.Signature))
 		})
 	}
 }
@@ -243,7 +246,8 @@ func TestLegacyTxDecodeRLPMatchesGeth(t *testing.T) {
 func TestLegacyTxDecodeThenEncodeIsIdentity(t *testing.T) {
 	for _, v := range legacyVectors(t) {
 		t.Run(v.name, func(t *testing.T) {
-			raw := mustDecodeHex(t, v.raw)
+			raw, err := encoding.Hex.Decode(v.raw)
+			require.NoError(t, err)
 			var tx LegacyTx
 			require.NoError(t, tx.DecodeRLP(raw))
 			got, err := tx.EncodeRLP()
@@ -289,9 +293,13 @@ func TestLegacyTxSigningPayloadHashesToSigningHash(t *testing.T) {
 			tx := v.tx
 			payload, err := tx.SigningPayload()
 			require.NoError(t, err)
-			require.Equal(t, mustDecodeHex(t, v.sigHash), Keccak256(payload).Bytes())
+			require.Equal(t, types.MustNewHashFromHex(v.sigHash).Bytes(), Keccak256(payload).Bytes())
 
-			tx.Signature = signatureWithRecoveryID(t, v.sig, v.recID)
+			rs, err := encoding.Hex.Decode(v.sig)
+			require.NoError(t, err)
+			sig, err := types.NewSignatureFromBytes(append(rs, v.recID))
+			require.NoError(t, err)
+			tx.Signature = sig
 			signedPayload, err := tx.SigningPayload()
 			require.NoError(t, err)
 			require.Equal(t, payload, signedPayload)
@@ -300,18 +308,18 @@ func TestLegacyTxSigningPayloadHashesToSigningHash(t *testing.T) {
 }
 
 func TestLegacyTxSigningPayloadEncodesEIP155Fields(t *testing.T) {
-	to := legacyTestAddress(t)
+	to := types.MustNewAddressFromHex("0x3535353535353535353535353535353535353535")
 	protected := LegacyTx{ChainID: big.NewInt(1), Nonce: 9, GasPrice: big.NewInt(20_000_000_000), GasLimit: 21000, To: to, Value: big.NewInt(1)}
 	payload, err := protected.SigningPayload()
 	require.NoError(t, err)
-	want, err := rlpEncodeForTest(&rlp.LegacyProtectedRLP{Nonce: 9, GasPrice: big.NewInt(20_000_000_000), GasLimit: 21000, To: rlp.FromAddress(to), Value: big.NewInt(1), ChainID: big.NewInt(1)})
+	want, err := rlp.Encode(&rlp.LegacyProtectedRLP{Nonce: 9, GasPrice: big.NewInt(20_000_000_000), GasLimit: 21000, To: rlp.FromAddress(to), Value: big.NewInt(1), ChainID: big.NewInt(1)})
 	require.NoError(t, err)
 	require.Equal(t, want, payload)
 
 	unprotected := LegacyTx{Nonce: 9, GasPrice: big.NewInt(20_000_000_000), GasLimit: 21000, To: to, Value: big.NewInt(1)}
 	payload, err = unprotected.SigningPayload()
 	require.NoError(t, err)
-	want, err = rlpEncodeForTest(&rlp.LegacyUnprotectedRLP{Nonce: 9, GasPrice: big.NewInt(20_000_000_000), GasLimit: 21000, To: rlp.FromAddress(to), Value: big.NewInt(1)})
+	want, err = rlp.Encode(&rlp.LegacyUnprotectedRLP{Nonce: 9, GasPrice: big.NewInt(20_000_000_000), GasLimit: 21000, To: rlp.FromAddress(to), Value: big.NewInt(1)})
 	require.NoError(t, err)
 	require.Equal(t, want, payload)
 }
@@ -379,7 +387,8 @@ func TestLegacyTxNegativeValueRejected(t *testing.T) {
 }
 
 func TestLegacyTxDecodeRLPInvalid(t *testing.T) {
-	valid := mustDecodeHex(t, legacyVectors(t)[0].raw)
+	valid, err := encoding.Hex.Decode(legacyVectors(t)[0].raw)
+	require.NoError(t, err)
 
 	tests := []struct {
 		name string
@@ -401,11 +410,22 @@ func TestLegacyTxDecodeRLPInvalid(t *testing.T) {
 
 func TestLegacyTxDecodeRLPInvalidV(t *testing.T) {
 	v := legacyVectors(t)[0]
-	sigRS := mustDecodeHex(t, v.sig)
+	sigRS, err := encoding.Hex.Decode(v.sig)
+	require.NoError(t, err)
 
 	for _, vv := range []int64{0, 1, 26, 29, 34} {
 		t.Run(big.NewInt(vv).String(), func(t *testing.T) {
-			enc, err := rlpEncodeLegacySigned(v.tx, big.NewInt(vv), sigRS)
+			enc, err := rlp.Encode(&rlp.LegacySignedRLP{
+				Nonce:    v.tx.Nonce,
+				GasPrice: v.tx.GasPrice,
+				GasLimit: v.tx.GasLimit,
+				To:       rlp.FromAddress(v.tx.To),
+				Value:    v.tx.Value,
+				Data:     v.tx.Data,
+				V:        big.NewInt(vv),
+				R:        new(big.Int).SetBytes(sigRS[:32]),
+				S:        new(big.Int).SetBytes(sigRS[32:]),
+			})
 			require.NoError(t, err)
 			var tx LegacyTx
 			require.Error(t, tx.DecodeRLP(enc))
@@ -413,37 +433,13 @@ func TestLegacyTxDecodeRLPInvalidV(t *testing.T) {
 	}
 }
 
-func rlpEncodeLegacySigned(tx LegacyTx, v *big.Int, rs []byte) ([]byte, error) {
-	return rlpEncodeForTest(&rlp.LegacySignedRLP{
-		Nonce:    tx.Nonce,
-		GasPrice: tx.GasPrice,
-		GasLimit: tx.GasLimit,
-		To:       rlp.FromAddress(tx.To),
-		Value:    tx.Value,
-		Data:     tx.Data,
-		V:        v,
-		R:        new(big.Int).SetBytes(rs[:32]),
-		S:        new(big.Int).SetBytes(rs[32:]),
-	})
-}
-
 func TestLegacyTxDecodeRLPResetsReceiver(t *testing.T) {
-	tx := LegacyTx{Nonce: 99, Data: []byte{1}, To: legacyTestAddress(t)}
-	require.NoError(t, tx.DecodeRLP(mustDecodeHex(t, legacyVectors(t)[1].raw)))
+	tx := LegacyTx{Nonce: 99, Data: []byte{1}, To: types.MustNewAddressFromHex("0x3535353535353535353535353535353535353535")}
+	b, err := encoding.Hex.Decode(legacyVectors(t)[1].raw)
+	require.NoError(t, err)
+	require.NoError(t, tx.DecodeRLP(b))
 	require.Nil(t, tx.To)
 	require.Equal(t, uint64(0), tx.Nonce)
-}
-
-func rlpEncodeForTest(v any) ([]byte, error) {
-	return rlp.Encode(v)
-}
-
-func mustDecodeHexF(s string) []byte {
-	b, err := encoding.Hex.Decode(s)
-	if err != nil {
-		panic(err)
-	}
-	return b
 }
 
 type failingSigner struct {
@@ -458,13 +454,6 @@ func (f failingSigner) PublicKey() *types.PublicKey {
 	return nil
 }
 
-func legacyTestPrivateKey(t *testing.T) *types.PrivateKey {
-	t.Helper()
-	key, err := types.NewPrivateKeyFromHex(legacyTestKey)
-	require.NoError(t, err)
-	return key
-}
-
 func TestLegacyTxSignPropagatesSignerError(t *testing.T) {
 	boom := errors.New("boom")
 	tx := legacyVectors(t)[0].tx
@@ -476,27 +465,37 @@ func TestLegacyTxSignPropagatesSignerError(t *testing.T) {
 
 func TestLegacyTxSignRejectsInvalidPayload(t *testing.T) {
 	tx := LegacyTx{ChainID: big.NewInt(1), Value: big.NewInt(-1)}
-	require.ErrorIs(t, tx.Sign(legacyTestPrivateKey(t)), ErrInvalidInteger)
+	key, err := types.NewPrivateKeyFromHex(legacyTestKey)
+	require.NoError(t, err)
+	require.ErrorIs(t, tx.Sign(key), ErrInvalidInteger)
 	require.Nil(t, tx.Signature)
 }
 
 func TestLegacyTxSignMatchesGethSignature(t *testing.T) {
-	key := legacyTestPrivateKey(t)
+	key, err := types.NewPrivateKeyFromHex(legacyTestKey)
+	require.NoError(t, err)
 	for _, v := range legacyVectors(t) {
 		t.Run(v.name, func(t *testing.T) {
 			tx := v.tx
 			require.NoError(t, tx.Sign(key))
-			require.True(t, signatureWithRecoveryID(t, v.sig, v.recID).Equal(tx.Signature))
+			rs, err := encoding.Hex.Decode(v.sig)
+			require.NoError(t, err)
+			sig, err := types.NewSignatureFromBytes(append(rs, v.recID))
+			require.NoError(t, err)
+			require.True(t, sig.Equal(tx.Signature))
 
 			raw, err := tx.EncodeRLP()
 			require.NoError(t, err)
-			require.Equal(t, mustDecodeHex(t, v.raw), raw)
+			raw2, err := encoding.Hex.Decode(v.raw)
+			require.NoError(t, err)
+			require.Equal(t, raw2, raw)
 		})
 	}
 }
 
 func TestLegacyTxSignOverwritesSignature(t *testing.T) {
-	key := legacyTestPrivateKey(t)
+	key, err := types.NewPrivateKeyFromHex(legacyTestKey)
+	require.NoError(t, err)
 	tx := legacyVectors(t)[0].tx
 
 	require.NoError(t, tx.Sign(key))
@@ -551,7 +550,8 @@ func TestLegacyTxSigningHashDependsOnEveryField(t *testing.T) {
 }
 
 func TestLegacyTxNilToDiffersFromZeroAddress(t *testing.T) {
-	key := legacyTestPrivateKey(t)
+	key, err := types.NewPrivateKeyFromHex(legacyTestKey)
+	require.NoError(t, err)
 	zero, err := types.NewAddressFromHex("0x0000000000000000000000000000000000000000")
 	require.NoError(t, err)
 
@@ -581,7 +581,8 @@ func TestLegacyTxNilToDiffersFromZeroAddress(t *testing.T) {
 }
 
 func TestLegacyTxNilDataEqualsEmptyData(t *testing.T) {
-	key := legacyTestPrivateKey(t)
+	key, err := types.NewPrivateKeyFromHex(legacyTestKey)
+	require.NoError(t, err)
 	nilData := legacyVectors(t)[0].tx
 	emptyData := nilData
 	emptyData.Data = []byte{}
@@ -597,7 +598,8 @@ func TestLegacyTxNilDataEqualsEmptyData(t *testing.T) {
 }
 
 func TestLegacyTxExtremeValuesRoundTrip(t *testing.T) {
-	key := legacyTestPrivateKey(t)
+	key, err := types.NewPrivateKeyFromHex(legacyTestKey)
+	require.NoError(t, err)
 	maxU256 := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1))
 	hugeChainID := new(big.Int).Lsh(big.NewInt(1), 70)
 
@@ -606,7 +608,7 @@ func TestLegacyTxExtremeValuesRoundTrip(t *testing.T) {
 		Nonce:    math.MaxUint64,
 		GasPrice: maxU256,
 		GasLimit: math.MaxUint64,
-		To:       legacyTestAddress(t),
+		To:       types.MustNewAddressFromHex("0x3535353535353535353535353535353535353535"),
 		Value:    maxU256,
 		Data:     make([]byte, 4096),
 	}
@@ -635,7 +637,11 @@ func TestLegacyTxHashIsKeccakOfEncoding(t *testing.T) {
 	for _, v := range legacyVectors(t) {
 		t.Run(v.name, func(t *testing.T) {
 			tx := v.tx
-			tx.Signature = signatureWithRecoveryID(t, v.sig, v.recID)
+			rs, err := encoding.Hex.Decode(v.sig)
+			require.NoError(t, err)
+			sig, err := types.NewSignatureFromBytes(append(rs, v.recID))
+			require.NoError(t, err)
+			tx.Signature = sig
 			raw, err := tx.EncodeRLP()
 			require.NoError(t, err)
 			h, err := tx.Hash()
@@ -647,11 +653,22 @@ func TestLegacyTxHashIsKeccakOfEncoding(t *testing.T) {
 
 func TestLegacyTxDecodeRLPRejectsProtectedVWithZeroChainID(t *testing.T) {
 	v := legacyVectors(t)[0]
-	rs := mustDecodeHex(t, v.sig)
+	rs, err := encoding.Hex.Decode(v.sig)
+	require.NoError(t, err)
 
 	for _, vv := range []int64{35, 36} {
 		t.Run(big.NewInt(vv).String(), func(t *testing.T) {
-			enc, err := rlpEncodeLegacySigned(v.tx, big.NewInt(vv), rs)
+			enc, err := rlp.Encode(&rlp.LegacySignedRLP{
+				Nonce:    v.tx.Nonce,
+				GasPrice: v.tx.GasPrice,
+				GasLimit: v.tx.GasLimit,
+				To:       rlp.FromAddress(v.tx.To),
+				Value:    v.tx.Value,
+				Data:     v.tx.Data,
+				V:        big.NewInt(vv),
+				R:        new(big.Int).SetBytes(rs[:32]),
+				S:        new(big.Int).SetBytes(rs[32:]),
+			})
 			require.NoError(t, err)
 			var tx LegacyTx
 			require.Error(t, tx.DecodeRLP(enc))
@@ -661,11 +678,22 @@ func TestLegacyTxDecodeRLPRejectsProtectedVWithZeroChainID(t *testing.T) {
 
 func TestLegacyTxDecodeRLPAcceptsBothLegacyVValues(t *testing.T) {
 	v := legacyVectors(t)[3]
-	rs := mustDecodeHex(t, v.sig)
+	rs, err := encoding.Hex.Decode(v.sig)
+	require.NoError(t, err)
 
 	for _, vv := range []int64{27, 28} {
 		t.Run(big.NewInt(vv).String(), func(t *testing.T) {
-			enc, err := rlpEncodeLegacySigned(v.tx, big.NewInt(vv), rs)
+			enc, err := rlp.Encode(&rlp.LegacySignedRLP{
+				Nonce:    v.tx.Nonce,
+				GasPrice: v.tx.GasPrice,
+				GasLimit: v.tx.GasLimit,
+				To:       rlp.FromAddress(v.tx.To),
+				Value:    v.tx.Value,
+				Data:     v.tx.Data,
+				V:        big.NewInt(vv),
+				R:        new(big.Int).SetBytes(rs[:32]),
+				S:        new(big.Int).SetBytes(rs[32:]),
+			})
 			require.NoError(t, err)
 			var tx LegacyTx
 			require.NoError(t, tx.DecodeRLP(enc))
@@ -677,7 +705,8 @@ func TestLegacyTxDecodeRLPAcceptsBothLegacyVValues(t *testing.T) {
 
 func TestLegacyTxDecodeRLPInvalidSignatureValues(t *testing.T) {
 	v := legacyVectors(t)[0]
-	rs := mustDecodeHex(t, v.sig)
+	rs, err := encoding.Hex.Decode(v.sig)
+	require.NoError(t, err)
 	r := new(big.Int).SetBytes(rs[:32])
 	s := new(big.Int).SetBytes(rs[32:])
 	tooBig := new(big.Int).Lsh(big.NewInt(1), 256)
@@ -735,7 +764,8 @@ func TestLegacyTxDecodeRLPInvalidShape(t *testing.T) {
 		})
 	}
 
-	valid := mustDecodeHex(t, v.raw)
+	valid, err := encoding.Hex.Decode(v.raw)
+	require.NoError(t, err)
 	var tx LegacyTx
 	require.NoError(t, tx.DecodeRLP(valid))
 }
@@ -750,17 +780,22 @@ func TestLegacyTxDecodeRLPFailureLeavesReceiverUntouched(t *testing.T) {
 func TestLegacyTxEncodeRLPRejectsNegativeValue(t *testing.T) {
 	v := legacyVectors(t)[0]
 	tx := v.tx
-	tx.Signature = signatureWithRecoveryID(t, v.sig, v.recID)
+	rs, err := encoding.Hex.Decode(v.sig)
+	require.NoError(t, err)
+	sig, err := types.NewSignatureFromBytes(append(rs, v.recID))
+	require.NoError(t, err)
+	tx.Signature = sig
 	tx.Value = big.NewInt(-1)
 
-	_, err := tx.EncodeRLP()
+	_, err = tx.EncodeRLP()
 	require.ErrorIs(t, err, ErrInvalidInteger)
 	_, err = tx.Hash()
 	require.ErrorIs(t, err, ErrInvalidInteger)
 }
 
 func TestLegacyTxIntegerFieldBounds(t *testing.T) {
-	key := legacyTestPrivateKey(t)
+	key, err := types.NewPrivateKeyFromHex(legacyTestKey)
+	require.NoError(t, err)
 	maxU256 := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1))
 	overflow := new(big.Int).Lsh(big.NewInt(1), 256)
 
@@ -794,7 +829,11 @@ func TestLegacyTxIntegerFieldBounds(t *testing.T) {
 					require.ErrorContains(t, err, field)
 					require.ErrorIs(t, tx.Sign(key), tt.want)
 
-					tx.Signature = signatureWithRecoveryID(t, legacyVectors(t)[0].sig, 0)
+					rs, err := encoding.Hex.Decode(legacyVectors(t)[0].sig)
+					require.NoError(t, err)
+					sig, err := types.NewSignatureFromBytes(append(rs, 0))
+					require.NoError(t, err)
+					tx.Signature = sig
 					_, err = tx.EncodeRLP()
 					require.ErrorIs(t, err, tt.want)
 					_, err = tx.Hash()
@@ -812,11 +851,22 @@ func TestLegacyTxIntegerFieldBounds(t *testing.T) {
 
 func TestLegacyTxDecodeRLPRejectsOversizedIntegers(t *testing.T) {
 	v := legacyVectors(t)[0]
-	rs := mustDecodeHex(t, v.sig)
+	rs, err := encoding.Hex.Decode(v.sig)
+	require.NoError(t, err)
 	overflow := new(big.Int).Lsh(big.NewInt(1), 256)
 
 	encode := func(tx LegacyTx, vv *big.Int) []byte {
-		enc, err := rlpEncodeLegacySigned(tx, vv, rs)
+		enc, err := rlp.Encode(&rlp.LegacySignedRLP{
+			Nonce:    tx.Nonce,
+			GasPrice: tx.GasPrice,
+			GasLimit: tx.GasLimit,
+			To:       rlp.FromAddress(tx.To),
+			Value:    tx.Value,
+			Data:     tx.Data,
+			V:        vv,
+			R:        new(big.Int).SetBytes(rs[:32]),
+			S:        new(big.Int).SetBytes(rs[32:]),
+		})
 		require.NoError(t, err)
 		return enc
 	}
@@ -857,39 +907,22 @@ type dynamicFeeVector struct {
 	recID   byte
 }
 
-func mustBigDecimal(t *testing.T, s string) *big.Int {
-	t.Helper()
-	n, ok := new(big.Int).SetString(s, 10)
-	require.True(t, ok)
-	return n
-}
-
-func testAddress(t *testing.T, s string) *types.Address {
-	t.Helper()
-	a, err := types.NewAddressFromHex(s)
-	require.NoError(t, err)
-	return a
-}
-
-func testHash(t *testing.T, s string) *types.Hash {
-	t.Helper()
-	h, err := types.NewHashFromHex(s)
-	require.NoError(t, err)
-	return h
-}
-
 func dynamicFeeVectors(t *testing.T) []dynamicFeeVector {
+	b, err := encoding.Hex.Decode("6080604052")
+	require.NoError(t, err)
+	b2, err := encoding.Hex.Decode("a9059cbb00000000000000000000000035353535353535353535353535353535353535350000000000000000000000000000000000000000000000000000000000000001")
+	require.NoError(t, err)
 	return []dynamicFeeVector{
 		{
 			name: "simple transfer",
 			tx: DynamicFeeTx{
-				ChainID:    mustBigDecimal(t, "1"),
+				ChainID:    big.NewInt(1),
 				Nonce:      9,
-				GasTipCap:  mustBigDecimal(t, "1500000000"),
-				GasFeeCap:  mustBigDecimal(t, "30000000000"),
+				GasTipCap:  big.NewInt(1500000000),
+				GasFeeCap:  big.NewInt(30000000000),
 				GasLimit:   21000,
-				To:         testAddress(t, "0x3535353535353535353535353535353535353535"),
-				Value:      mustBigDecimal(t, "1000000000000000000"),
+				To:         types.MustNewAddressFromHex("0x3535353535353535353535353535353535353535"),
+				Value:      big.NewInt(1000000000000000000),
 				Data:       nil,
 				AccessList: nil,
 			},
@@ -902,14 +935,14 @@ func dynamicFeeVectors(t *testing.T) []dynamicFeeVector {
 		{
 			name: "contract creation",
 			tx: DynamicFeeTx{
-				ChainID:    mustBigDecimal(t, "1"),
+				ChainID:    big.NewInt(1),
 				Nonce:      0,
-				GasTipCap:  mustBigDecimal(t, "1000000000"),
-				GasFeeCap:  mustBigDecimal(t, "2000000000"),
+				GasTipCap:  big.NewInt(1000000000),
+				GasFeeCap:  big.NewInt(2000000000),
 				GasLimit:   300000,
 				To:         nil,
-				Value:      mustBigDecimal(t, "0"),
-				Data:       mustDecodeHex(t, "6080604052"),
+				Value:      big.NewInt(0),
+				Data:       b,
 				AccessList: nil,
 			},
 			sigHash: "ef12c6909a4ea58ea70c5d2ca274fef4173281a4725eb9b40fa40289b0fc51c7",
@@ -921,17 +954,17 @@ func dynamicFeeVectors(t *testing.T) []dynamicFeeVector {
 		{
 			name: "erc20 call with access list",
 			tx: DynamicFeeTx{
-				ChainID:   mustBigDecimal(t, "11155111"),
+				ChainID:   big.NewInt(11155111),
 				Nonce:     300,
-				GasTipCap: mustBigDecimal(t, "2"),
-				GasFeeCap: mustBigDecimal(t, "7"),
+				GasTipCap: big.NewInt(2),
+				GasFeeCap: big.NewInt(7),
 				GasLimit:  60000,
-				To:        testAddress(t, "0x3535353535353535353535353535353535353535"),
-				Value:     mustBigDecimal(t, "0"),
-				Data:      mustDecodeHex(t, "a9059cbb00000000000000000000000035353535353535353535353535353535353535350000000000000000000000000000000000000000000000000000000000000001"),
+				To:        types.MustNewAddressFromHex("0x3535353535353535353535353535353535353535"),
+				Value:     big.NewInt(0),
+				Data:      b2,
 				AccessList: AccessList{
-					{Address: testAddress(t, "0x3535353535353535353535353535353535353535"), StorageKeys: []*types.Hash{testHash(t, "0x0000000000000000000000000000000000000000000000000000000000000000"), testHash(t, "0x0000000000000000000000000000000000000000000000000000000000000001")}},
-					{Address: testAddress(t, "0x0000000000000000000000000000000000000001"), StorageKeys: []*types.Hash{}},
+					{Address: types.MustNewAddressFromHex("0x3535353535353535353535353535353535353535"), StorageKeys: []types.Hash{*types.MustNewHashFromHex("0x0000000000000000000000000000000000000000000000000000000000000000"), *types.MustNewHashFromHex("0x0000000000000000000000000000000000000000000000000000000000000001")}},
+					{Address: types.MustNewAddressFromHex("0x0000000000000000000000000000000000000001"), StorageKeys: []types.Hash{}},
 				},
 			},
 			sigHash: "65058d1adb3c4661a716d8b03ff85267df9ea98206ff96c6e864c8d32cd62e01",
@@ -943,16 +976,16 @@ func dynamicFeeVectors(t *testing.T) []dynamicFeeVector {
 		{
 			name: "access list entry without keys",
 			tx: DynamicFeeTx{
-				ChainID:   mustBigDecimal(t, "1"),
+				ChainID:   big.NewInt(1),
 				Nonce:     4,
-				GasTipCap: mustBigDecimal(t, "1"),
-				GasFeeCap: mustBigDecimal(t, "1"),
+				GasTipCap: big.NewInt(1),
+				GasFeeCap: big.NewInt(1),
 				GasLimit:  25000,
-				To:        testAddress(t, "0x3535353535353535353535353535353535353535"),
-				Value:     mustBigDecimal(t, "5"),
+				To:        types.MustNewAddressFromHex("0x3535353535353535353535353535353535353535"),
+				Value:     big.NewInt(5),
 				Data:      nil,
 				AccessList: AccessList{
-					{Address: testAddress(t, "0x0000000000000000000000000000000000000002"), StorageKeys: []*types.Hash{}},
+					{Address: types.MustNewAddressFromHex("0x0000000000000000000000000000000000000002"), StorageKeys: []types.Hash{}},
 				},
 			},
 			sigHash: "44807ee475e4c4c768f87e0ce69515103de18bf749e26849d555a4db08485c55",
@@ -964,13 +997,13 @@ func dynamicFeeVectors(t *testing.T) []dynamicFeeVector {
 		{
 			name: "zero fees and value",
 			tx: DynamicFeeTx{
-				ChainID:    mustBigDecimal(t, "1"),
+				ChainID:    big.NewInt(1),
 				Nonce:      0,
-				GasTipCap:  mustBigDecimal(t, "0"),
-				GasFeeCap:  mustBigDecimal(t, "0"),
+				GasTipCap:  big.NewInt(0),
+				GasFeeCap:  big.NewInt(0),
 				GasLimit:   21000,
-				To:         testAddress(t, "0x3535353535353535353535353535353535353535"),
-				Value:      mustBigDecimal(t, "0"),
+				To:         types.MustNewAddressFromHex("0x3535353535353535353535353535353535353535"),
+				Value:      big.NewInt(0),
 				Data:       nil,
 				AccessList: nil,
 			},
@@ -983,13 +1016,13 @@ func dynamicFeeVectors(t *testing.T) []dynamicFeeVector {
 		{
 			name: "large chain id",
 			tx: DynamicFeeTx{
-				ChainID:    mustBigDecimal(t, "1380012617"),
+				ChainID:    big.NewInt(1380012617),
 				Nonce:      2,
-				GasTipCap:  mustBigDecimal(t, "100"),
-				GasFeeCap:  mustBigDecimal(t, "200"),
+				GasTipCap:  big.NewInt(100),
+				GasFeeCap:  big.NewInt(200),
 				GasLimit:   21000,
-				To:         testAddress(t, "0x3535353535353535353535353535353535353535"),
-				Value:      mustBigDecimal(t, "1"),
+				To:         types.MustNewAddressFromHex("0x3535353535353535353535353535353535353535"),
+				Value:      big.NewInt(1),
 				Data:       nil,
 				AccessList: nil,
 			},
@@ -1002,13 +1035,13 @@ func dynamicFeeVectors(t *testing.T) []dynamicFeeVector {
 		{
 			name: "recovery id 1",
 			tx: DynamicFeeTx{
-				ChainID:    mustBigDecimal(t, "1"),
+				ChainID:    big.NewInt(1),
 				Nonce:      2,
-				GasTipCap:  mustBigDecimal(t, "3"),
-				GasFeeCap:  mustBigDecimal(t, "9"),
+				GasTipCap:  big.NewInt(3),
+				GasFeeCap:  big.NewInt(9),
 				GasLimit:   21000,
-				To:         testAddress(t, "0x3535353535353535353535353535353535353535"),
-				Value:      mustBigDecimal(t, "777"),
+				To:         types.MustNewAddressFromHex("0x3535353535353535353535353535353535353535"),
+				Value:      big.NewInt(777),
 				Data:       nil,
 				AccessList: nil,
 			},
@@ -1021,13 +1054,13 @@ func dynamicFeeVectors(t *testing.T) []dynamicFeeVector {
 		{
 			name: "max fee values",
 			tx: DynamicFeeTx{
-				ChainID:    mustBigDecimal(t, "1"),
+				ChainID:    big.NewInt(1),
 				Nonce:      18446744073709551615,
-				GasTipCap:  mustBigDecimal(t, "115792089237316195423570985008687907853269984665640564039457584007913129639935"),
-				GasFeeCap:  mustBigDecimal(t, "115792089237316195423570985008687907853269984665640564039457584007913129639935"),
+				GasTipCap:  new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1)),
+				GasFeeCap:  new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1)),
 				GasLimit:   18446744073709551615,
-				To:         testAddress(t, "0x3535353535353535353535353535353535353535"),
-				Value:      mustBigDecimal(t, "115792089237316195423570985008687907853269984665640564039457584007913129639935"),
+				To:         types.MustNewAddressFromHex("0x3535353535353535353535353535353535353535"),
+				Value:      new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1)),
 				Data:       nil,
 				AccessList: nil,
 			},
@@ -1037,61 +1070,6 @@ func dynamicFeeVectors(t *testing.T) []dynamicFeeVector {
 			sig:     "e8b5b5f7bea01a1b9a82b1a990a3fc4ba36507fd072aa5d5fe83cd93684b28af24c16419d9fc14cd1aadf758bd9468739fc8e2aa4daee328936e5d1516e0eba6",
 			recID:   1,
 		},
-	}
-}
-
-func withSignature(t *testing.T, v dynamicFeeVector) DynamicFeeTx {
-	t.Helper()
-	tx := v.tx
-	tx.Signature = signatureWithRecoveryID(t, v.sig, v.recID)
-	return tx
-}
-
-func encodeDynamicFeeSigned(t *testing.T, tx DynamicFeeTx, yParity, r, s *big.Int) []byte {
-	t.Helper()
-	accessList, err := accessListToRLP(tx.AccessList)
-	require.NoError(t, err)
-	enc, err := rlp.Encode(&rlp.DynamicFeeSignedRLP{
-		ChainID:    tx.ChainID,
-		Nonce:      tx.Nonce,
-		GasTipCap:  tx.GasTipCap,
-		GasFeeCap:  tx.GasFeeCap,
-		GasLimit:   tx.GasLimit,
-		To:         rlp.FromAddress(tx.To),
-		Value:      tx.Value,
-		Data:       tx.Data,
-		AccessList: accessList,
-		V:          yParity,
-		R:          r,
-		S:          s,
-	})
-	require.NoError(t, err)
-	return append([]byte{0x02}, enc...)
-}
-
-func sigRS(t *testing.T, v dynamicFeeVector) (*big.Int, *big.Int) {
-	t.Helper()
-	b := mustDecodeHex(t, v.sig)
-	return new(big.Int).SetBytes(b[:32]), new(big.Int).SetBytes(b[32:])
-}
-
-func requireSameDynamicFee(t *testing.T, want, got DynamicFeeTx) {
-	t.Helper()
-	require.Equal(t, 0, want.ChainID.Cmp(got.ChainID))
-	require.Equal(t, want.Nonce, got.Nonce)
-	require.Equal(t, 0, want.GasTipCap.Cmp(got.GasTipCap))
-	require.Equal(t, 0, want.GasFeeCap.Cmp(got.GasFeeCap))
-	require.Equal(t, want.GasLimit, got.GasLimit)
-	require.True(t, want.To.Equal(got.To))
-	require.Equal(t, 0, want.Value.Cmp(got.Value))
-	require.Equal(t, string(want.Data), string(got.Data))
-	require.Equal(t, len(want.AccessList), len(got.AccessList))
-	for i := range want.AccessList {
-		require.True(t, want.AccessList[i].Address.Equal(got.AccessList[i].Address))
-		require.Equal(t, len(want.AccessList[i].StorageKeys), len(got.AccessList[i].StorageKeys))
-		for j := range want.AccessList[i].StorageKeys {
-			require.True(t, want.AccessList[i].StorageKeys[j].Equal(got.AccessList[i].StorageKeys[j]))
-		}
 	}
 }
 
@@ -1105,7 +1083,7 @@ func TestDynamicFeeTxSigningHashMatchesGeth(t *testing.T) {
 			tx := v.tx
 			got, err := tx.SigningHash()
 			require.NoError(t, err)
-			require.Equal(t, mustDecodeHex(t, v.sigHash), got.Bytes())
+			require.Equal(t, types.MustNewHashFromHex(v.sigHash).Bytes(), got.Bytes())
 		})
 	}
 }
@@ -1113,7 +1091,12 @@ func TestDynamicFeeTxSigningHashMatchesGeth(t *testing.T) {
 func TestDynamicFeeTxSigningHashIgnoresSignature(t *testing.T) {
 	v := dynamicFeeVectors(t)[0]
 	unsigned := v.tx
-	signed := withSignature(t, v)
+	signed := v.tx
+	rs, err := encoding.Hex.Decode(v.sig)
+	require.NoError(t, err)
+	sig, err := types.NewSignatureFromBytes(append(rs, v.recID))
+	require.NoError(t, err)
+	signed.Signature = sig
 
 	a, err := unsigned.SigningHash()
 	require.NoError(t, err)
@@ -1125,10 +1108,17 @@ func TestDynamicFeeTxSigningHashIgnoresSignature(t *testing.T) {
 func TestDynamicFeeTxEncodeRLPMatchesGeth(t *testing.T) {
 	for _, v := range dynamicFeeVectors(t) {
 		t.Run(v.name, func(t *testing.T) {
-			tx := withSignature(t, v)
+			tx := v.tx
+			rs, err := encoding.Hex.Decode(v.sig)
+			require.NoError(t, err)
+			sig, err := types.NewSignatureFromBytes(append(rs, v.recID))
+			require.NoError(t, err)
+			tx.Signature = sig
 			got, err := tx.EncodeRLP()
 			require.NoError(t, err)
-			require.Equal(t, mustDecodeHex(t, v.raw), got)
+			raw, err := encoding.Hex.Decode(v.raw)
+			require.NoError(t, err)
+			require.Equal(t, raw, got)
 		})
 	}
 }
@@ -1136,10 +1126,15 @@ func TestDynamicFeeTxEncodeRLPMatchesGeth(t *testing.T) {
 func TestDynamicFeeTxHashMatchesGeth(t *testing.T) {
 	for _, v := range dynamicFeeVectors(t) {
 		t.Run(v.name, func(t *testing.T) {
-			tx := withSignature(t, v)
+			tx := v.tx
+			rs, err := encoding.Hex.Decode(v.sig)
+			require.NoError(t, err)
+			sig, err := types.NewSignatureFromBytes(append(rs, v.recID))
+			require.NoError(t, err)
+			tx.Signature = sig
 			got, err := tx.Hash()
 			require.NoError(t, err)
-			require.Equal(t, mustDecodeHex(t, v.hash), got.Bytes())
+			require.Equal(t, types.MustNewHashFromHex(v.hash).Bytes(), got.Bytes())
 			raw, err := tx.EncodeRLP()
 			require.NoError(t, err)
 			require.True(t, Keccak256(raw).Equal(got))
@@ -1151,9 +1146,30 @@ func TestDynamicFeeTxDecodeRLPMatchesGeth(t *testing.T) {
 	for _, v := range dynamicFeeVectors(t) {
 		t.Run(v.name, func(t *testing.T) {
 			var got DynamicFeeTx
-			require.NoError(t, got.DecodeRLP(mustDecodeHex(t, v.raw)))
-			requireSameDynamicFee(t, v.tx, got)
-			require.True(t, signatureWithRecoveryID(t, v.sig, v.recID).Equal(got.Signature))
+			raw, err := encoding.Hex.Decode(v.raw)
+			require.NoError(t, err)
+			require.NoError(t, got.DecodeRLP(raw))
+			require.Equal(t, 0, v.tx.ChainID.Cmp(got.ChainID))
+			require.Equal(t, v.tx.Nonce, got.Nonce)
+			require.Equal(t, 0, v.tx.GasTipCap.Cmp(got.GasTipCap))
+			require.Equal(t, 0, v.tx.GasFeeCap.Cmp(got.GasFeeCap))
+			require.Equal(t, v.tx.GasLimit, got.GasLimit)
+			require.True(t, v.tx.To.Equal(got.To))
+			require.Equal(t, 0, v.tx.Value.Cmp(got.Value))
+			require.Equal(t, string(v.tx.Data), string(got.Data))
+			require.Equal(t, len(v.tx.AccessList), len(got.AccessList))
+			for i := range v.tx.AccessList {
+				require.True(t, v.tx.AccessList[i].Address.Equal(got.AccessList[i].Address))
+				require.Equal(t, len(v.tx.AccessList[i].StorageKeys), len(got.AccessList[i].StorageKeys))
+				for j := range v.tx.AccessList[i].StorageKeys {
+					require.True(t, v.tx.AccessList[i].StorageKeys[j].Equal(&got.AccessList[i].StorageKeys[j]))
+				}
+			}
+			rs, err := encoding.Hex.Decode(v.sig)
+			require.NoError(t, err)
+			sig, err := types.NewSignatureFromBytes(append(rs, v.recID))
+			require.NoError(t, err)
+			require.True(t, sig.Equal(got.Signature))
 		})
 	}
 }
@@ -1161,7 +1177,8 @@ func TestDynamicFeeTxDecodeRLPMatchesGeth(t *testing.T) {
 func TestDynamicFeeTxDecodeThenEncodeIsIdentity(t *testing.T) {
 	for _, v := range dynamicFeeVectors(t) {
 		t.Run(v.name, func(t *testing.T) {
-			raw := mustDecodeHex(t, v.raw)
+			raw, err := encoding.Hex.Decode(v.raw)
+			require.NoError(t, err)
 			var tx DynamicFeeTx
 			require.NoError(t, tx.DecodeRLP(raw))
 			got, err := tx.EncodeRLP()
@@ -1172,22 +1189,30 @@ func TestDynamicFeeTxDecodeThenEncodeIsIdentity(t *testing.T) {
 }
 
 func TestDynamicFeeTxSignMatchesGeth(t *testing.T) {
-	key := legacyTestPrivateKey(t)
+	key, err := types.NewPrivateKeyFromHex(legacyTestKey)
+	require.NoError(t, err)
 	for _, v := range dynamicFeeVectors(t) {
 		t.Run(v.name, func(t *testing.T) {
 			tx := v.tx
 			require.NoError(t, tx.Sign(key))
-			require.True(t, signatureWithRecoveryID(t, v.sig, v.recID).Equal(tx.Signature))
+			rs, err := encoding.Hex.Decode(v.sig)
+			require.NoError(t, err)
+			sig, err := types.NewSignatureFromBytes(append(rs, v.recID))
+			require.NoError(t, err)
+			require.True(t, sig.Equal(tx.Signature))
 
 			raw, err := tx.EncodeRLP()
 			require.NoError(t, err)
-			require.Equal(t, mustDecodeHex(t, v.raw), raw)
+			raw2, err := encoding.Hex.Decode(v.raw)
+			require.NoError(t, err)
+			require.Equal(t, raw2, raw)
 		})
 	}
 }
 
 func TestDynamicFeeTxSignRecoversSender(t *testing.T) {
-	key := legacyTestPrivateKey(t)
+	key, err := types.NewPrivateKeyFromHex(legacyTestKey)
+	require.NoError(t, err)
 	want := PubkeyToAddress(key.PublicKey())
 
 	for _, v := range dynamicFeeVectors(t) {
@@ -1221,9 +1246,14 @@ func TestDynamicFeeTxSigningPayloadHashesToSigningHash(t *testing.T) {
 			payload, err := tx.SigningPayload()
 			require.NoError(t, err)
 			require.Equal(t, byte(DynamicFeeTxType), payload[0])
-			require.Equal(t, mustDecodeHex(t, v.sigHash), Keccak256(payload).Bytes())
+			require.Equal(t, types.MustNewHashFromHex(v.sigHash).Bytes(), Keccak256(payload).Bytes())
 
-			signed := withSignature(t, v)
+			signed := v.tx
+			rs, err := encoding.Hex.Decode(v.sig)
+			require.NoError(t, err)
+			sig, err := types.NewSignatureFromBytes(append(rs, v.recID))
+			require.NoError(t, err)
+			signed.Signature = sig
 			signedPayload, err := signed.SigningPayload()
 			require.NoError(t, err)
 			require.Equal(t, payload, signedPayload)
@@ -1266,7 +1296,8 @@ func TestDynamicFeeTxSignPropagatesSignerError(t *testing.T) {
 }
 
 func TestDynamicFeeTxSignOverwritesSignature(t *testing.T) {
-	key := legacyTestPrivateKey(t)
+	key, err := types.NewPrivateKeyFromHex(legacyTestKey)
+	require.NoError(t, err)
 	tx := dynamicFeeVectors(t)[0].tx
 
 	require.NoError(t, tx.Sign(key))
@@ -1290,7 +1321,7 @@ func TestDynamicFeeTxSigningHashDependsOnEveryField(t *testing.T) {
 	baseHash, err := base.SigningHash()
 	require.NoError(t, err)
 
-	otherTo := testAddress(t, "0x0000000000000000000000000000000000000001")
+	otherTo := types.MustNewAddressFromHex("0x0000000000000000000000000000000000000001")
 	mutations := map[string]func(tx *DynamicFeeTx){
 		"chainID":   func(tx *DynamicFeeTx) { tx.ChainID = big.NewInt(2) },
 		"nonce":     func(tx *DynamicFeeTx) { tx.Nonce++ },
@@ -1304,12 +1335,12 @@ func TestDynamicFeeTxSigningHashDependsOnEveryField(t *testing.T) {
 			tx.AccessList = AccessList{{Address: otherTo, StorageKeys: tx.AccessList[0].StorageKeys}}
 		},
 		"access list key": func(tx *DynamicFeeTx) {
-			tx.AccessList = AccessList{{Address: tx.AccessList[0].Address, StorageKeys: []*types.Hash{testHash(t, "0x00000000000000000000000000000000000000000000000000000000000000ff")}}}
+			tx.AccessList = AccessList{{Address: tx.AccessList[0].Address, StorageKeys: []types.Hash{*types.MustNewHashFromHex("0x00000000000000000000000000000000000000000000000000000000000000ff")}}}
 		},
 		"access list removed": func(tx *DynamicFeeTx) { tx.AccessList = nil },
 		"access list key order": func(tx *DynamicFeeTx) {
 			keys := tx.AccessList[0].StorageKeys
-			tx.AccessList = AccessList{{Address: tx.AccessList[0].Address, StorageKeys: []*types.Hash{keys[1], keys[0]}}, tx.AccessList[1]}
+			tx.AccessList = AccessList{{Address: tx.AccessList[0].Address, StorageKeys: []types.Hash{keys[1], keys[0]}}, tx.AccessList[1]}
 		},
 	}
 	for name, mutate := range mutations {
@@ -1335,8 +1366,9 @@ func TestDynamicFeeTxSigningHashDiffersFromLegacy(t *testing.T) {
 }
 
 func TestDynamicFeeTxNilToDiffersFromZeroAddress(t *testing.T) {
-	key := legacyTestPrivateKey(t)
-	zero := testAddress(t, "0x0000000000000000000000000000000000000000")
+	key, err := types.NewPrivateKeyFromHex(legacyTestKey)
+	require.NoError(t, err)
+	zero := types.MustNewAddressFromHex("0x0000000000000000000000000000000000000000")
 
 	creation := DynamicFeeTx{ChainID: big.NewInt(1), GasLimit: 21000}
 	toZero := creation
@@ -1364,7 +1396,8 @@ func TestDynamicFeeTxNilToDiffersFromZeroAddress(t *testing.T) {
 }
 
 func TestDynamicFeeTxNilEqualsEmptyDataAndAccessList(t *testing.T) {
-	key := legacyTestPrivateKey(t)
+	key, err := types.NewPrivateKeyFromHex(legacyTestKey)
+	require.NoError(t, err)
 	nilFields := dynamicFeeVectors(t)[0].tx
 	emptyFields := nilFields
 	emptyFields.Data = []byte{}
@@ -1392,7 +1425,8 @@ func TestDynamicFeeTxNilIntegersEncodeAsZero(t *testing.T) {
 }
 
 func TestDynamicFeeTxIntegerFieldBounds(t *testing.T) {
-	key := legacyTestPrivateKey(t)
+	key, err := types.NewPrivateKeyFromHex(legacyTestKey)
+	require.NoError(t, err)
 	maxU256 := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1))
 	overflow := new(big.Int).Lsh(big.NewInt(1), 256)
 
@@ -1428,7 +1462,11 @@ func TestDynamicFeeTxIntegerFieldBounds(t *testing.T) {
 					require.ErrorContains(t, err, field)
 					require.ErrorIs(t, tx.Sign(key), tt.want)
 
-					tx.Signature = signatureWithRecoveryID(t, v.sig, v.recID)
+					rs, err := encoding.Hex.Decode(v.sig)
+					require.NoError(t, err)
+					sig, err := types.NewSignatureFromBytes(append(rs, v.recID))
+					require.NoError(t, err)
+					tx.Signature = sig
 					_, err = tx.EncodeRLP()
 					require.ErrorIs(t, err, tt.want)
 					_, err = tx.Hash()
@@ -1445,16 +1483,16 @@ func TestDynamicFeeTxIntegerFieldBounds(t *testing.T) {
 }
 
 func TestDynamicFeeTxInvalidAccessList(t *testing.T) {
-	key := legacyTestPrivateKey(t)
+	key, err := types.NewPrivateKeyFromHex(legacyTestKey)
+	require.NoError(t, err)
 	v := dynamicFeeVectors(t)[0]
-	address := testAddress(t, "0x0000000000000000000000000000000000000001")
+	address := types.MustNewAddressFromHex("0x0000000000000000000000000000000000000001")
 
 	tests := map[string]AccessList{
-		"nil address":     {{Address: nil}},
-		"nil storage key": {{Address: address, StorageKeys: []*types.Hash{nil}}},
-		"nil key after valid entry": {
-			{Address: address, StorageKeys: []*types.Hash{testHash(t, "0x0000000000000000000000000000000000000000000000000000000000000001")}},
-			{Address: address, StorageKeys: []*types.Hash{nil}},
+		"nil address": {{Address: nil}},
+		"nil address after valid entry": {
+			{Address: address, StorageKeys: []types.Hash{*types.MustNewHashFromHex("0x0000000000000000000000000000000000000000000000000000000000000001")}},
+			{Address: nil},
 		},
 	}
 	for name, al := range tests {
@@ -1467,7 +1505,11 @@ func TestDynamicFeeTxInvalidAccessList(t *testing.T) {
 			require.ErrorContains(t, err, "access list")
 			require.ErrorIs(t, tx.Sign(key), ErrInvalidTransaction)
 
-			tx.Signature = signatureWithRecoveryID(t, v.sig, v.recID)
+			rs, err := encoding.Hex.Decode(v.sig)
+			require.NoError(t, err)
+			sig, err := types.NewSignatureFromBytes(append(rs, v.recID))
+			require.NoError(t, err)
+			tx.Signature = sig
 			_, err = tx.EncodeRLP()
 			require.ErrorIs(t, err, ErrInvalidTransaction)
 		})
@@ -1475,12 +1517,13 @@ func TestDynamicFeeTxInvalidAccessList(t *testing.T) {
 }
 
 func TestDynamicFeeTxExtremeAccessListRoundTrip(t *testing.T) {
-	key := legacyTestPrivateKey(t)
+	key, err := types.NewPrivateKeyFromHex(legacyTestKey)
+	require.NoError(t, err)
 	tx := dynamicFeeVectors(t)[0].tx
 	for i := 0; i < 50; i++ {
 		entry := AccessTuple{Address: types.NewAddressFromBytes([]byte{byte(i + 1)})}
 		for j := 0; j < 20; j++ {
-			entry.StorageKeys = append(entry.StorageKeys, types.NewHashFromBytes([]byte{byte(i), byte(j)}))
+			entry.StorageKeys = append(entry.StorageKeys, *types.NewHashFromBytes([]byte{byte(i), byte(j)}))
 		}
 		tx.AccessList = append(tx.AccessList, entry)
 	}
@@ -1491,19 +1534,38 @@ func TestDynamicFeeTxExtremeAccessListRoundTrip(t *testing.T) {
 
 	var got DynamicFeeTx
 	require.NoError(t, got.DecodeRLP(raw))
-	requireSameDynamicFee(t, tx, got)
+	require.Equal(t, 0, tx.ChainID.Cmp(got.ChainID))
+	require.Equal(t, tx.Nonce, got.Nonce)
+	require.Equal(t, 0, tx.GasTipCap.Cmp(got.GasTipCap))
+	require.Equal(t, 0, tx.GasFeeCap.Cmp(got.GasFeeCap))
+	require.Equal(t, tx.GasLimit, got.GasLimit)
+	require.True(t, tx.To.Equal(got.To))
+	require.Equal(t, 0, tx.Value.Cmp(got.Value))
+	require.Equal(t, string(tx.Data), string(got.Data))
+	require.Equal(t, len(tx.AccessList), len(got.AccessList))
+	for i := range tx.AccessList {
+		require.True(t, tx.AccessList[i].Address.Equal(got.AccessList[i].Address))
+		require.Equal(t, len(tx.AccessList[i].StorageKeys), len(got.AccessList[i].StorageKeys))
+		for j := range tx.AccessList[i].StorageKeys {
+			require.True(t, tx.AccessList[i].StorageKeys[j].Equal(&got.AccessList[i].StorageKeys[j]))
+		}
+	}
 	require.True(t, tx.Signature.Equal(got.Signature))
 }
 
 func TestDynamicFeeTxDecodeRLPEmptyAccessListIsNil(t *testing.T) {
 	var tx DynamicFeeTx
-	require.NoError(t, tx.DecodeRLP(mustDecodeHex(t, dynamicFeeVectors(t)[0].raw)))
+	b, err := encoding.Hex.Decode(dynamicFeeVectors(t)[0].raw)
+	require.NoError(t, err)
+	require.NoError(t, tx.DecodeRLP(b))
 	require.Nil(t, tx.AccessList)
 }
 
 func TestDynamicFeeTxDecodeRLPTypeMismatch(t *testing.T) {
-	valid := mustDecodeHex(t, dynamicFeeVectors(t)[0].raw)
-	legacy := mustDecodeHex(t, legacyVectors(t)[0].raw)
+	valid, err := encoding.Hex.Decode(dynamicFeeVectors(t)[0].raw)
+	require.NoError(t, err)
+	legacy, err := encoding.Hex.Decode(legacyVectors(t)[0].raw)
+	require.NoError(t, err)
 
 	tests := map[string][]byte{
 		"empty":         nil,
@@ -1527,7 +1589,8 @@ func TestDynamicFeeTxDecodeRLPTypeMismatch(t *testing.T) {
 }
 
 func TestDynamicFeeTxDecodeRLPInvalidEncoding(t *testing.T) {
-	valid := mustDecodeHex(t, dynamicFeeVectors(t)[0].raw)
+	valid, err := encoding.Hex.Decode(dynamicFeeVectors(t)[0].raw)
+	require.NoError(t, err)
 	one := big.NewInt(1)
 
 	list := func(items ...any) []byte {
@@ -1573,11 +1636,30 @@ func TestDynamicFeeTxDecodeRLPInvalidEncoding(t *testing.T) {
 
 func TestDynamicFeeTxDecodeRLPInvalidYParity(t *testing.T) {
 	v := dynamicFeeVectors(t)[0]
-	r, s := sigRS(t, v)
+	rs, err := encoding.Hex.Decode(v.sig)
+	require.NoError(t, err)
+	r, s := new(big.Int).SetBytes(rs[:32]), new(big.Int).SetBytes(rs[32:])
 
 	for _, yParity := range []int64{2, 3, 27, 28, 37} {
 		t.Run(big.NewInt(yParity).String(), func(t *testing.T) {
-			raw := encodeDynamicFeeSigned(t, v.tx, big.NewInt(yParity), r, s)
+			accessList, err := accessListToRLP(v.tx.AccessList)
+			require.NoError(t, err)
+			enc, err := rlp.Encode(&rlp.DynamicFeeSignedRLP{
+				ChainID:    v.tx.ChainID,
+				Nonce:      v.tx.Nonce,
+				GasTipCap:  v.tx.GasTipCap,
+				GasFeeCap:  v.tx.GasFeeCap,
+				GasLimit:   v.tx.GasLimit,
+				To:         rlp.FromAddress(v.tx.To),
+				Value:      v.tx.Value,
+				Data:       v.tx.Data,
+				AccessList: accessList,
+				V:          big.NewInt(yParity),
+				R:          r,
+				S:          s,
+			})
+			require.NoError(t, err)
+			raw := append([]byte{0x02}, enc...)
 			var tx DynamicFeeTx
 			require.Error(t, tx.DecodeRLP(raw))
 		})
@@ -1585,10 +1667,44 @@ func TestDynamicFeeTxDecodeRLPInvalidYParity(t *testing.T) {
 
 	huge := new(big.Int).Lsh(big.NewInt(1), 70)
 	var tx DynamicFeeTx
-	require.Error(t, tx.DecodeRLP(encodeDynamicFeeSigned(t, v.tx, huge, r, s)))
+	accessList2, err := accessListToRLP(v.tx.AccessList)
+	require.NoError(t, err)
+	enc2, err := rlp.Encode(&rlp.DynamicFeeSignedRLP{
+		ChainID:    v.tx.ChainID,
+		Nonce:      v.tx.Nonce,
+		GasTipCap:  v.tx.GasTipCap,
+		GasFeeCap:  v.tx.GasFeeCap,
+		GasLimit:   v.tx.GasLimit,
+		To:         rlp.FromAddress(v.tx.To),
+		Value:      v.tx.Value,
+		Data:       v.tx.Data,
+		AccessList: accessList2,
+		V:          huge,
+		R:          r,
+		S:          s,
+	})
+	require.NoError(t, err)
+	require.Error(t, tx.DecodeRLP(append([]byte{0x02}, enc2...)))
 
 	for _, yParity := range []int64{0, 1} {
-		raw := encodeDynamicFeeSigned(t, v.tx, big.NewInt(yParity), r, s)
+		accessList3, err := accessListToRLP(v.tx.AccessList)
+		require.NoError(t, err)
+		enc3, err := rlp.Encode(&rlp.DynamicFeeSignedRLP{
+			ChainID:    v.tx.ChainID,
+			Nonce:      v.tx.Nonce,
+			GasTipCap:  v.tx.GasTipCap,
+			GasFeeCap:  v.tx.GasFeeCap,
+			GasLimit:   v.tx.GasLimit,
+			To:         rlp.FromAddress(v.tx.To),
+			Value:      v.tx.Value,
+			Data:       v.tx.Data,
+			AccessList: accessList3,
+			V:          big.NewInt(yParity),
+			R:          r,
+			S:          s,
+		})
+		require.NoError(t, err)
+		raw := append([]byte{0x02}, enc3...)
 		require.NoError(t, tx.DecodeRLP(raw))
 		require.Equal(t, yParity, tx.Signature.V().Int64())
 	}
@@ -1596,7 +1712,9 @@ func TestDynamicFeeTxDecodeRLPInvalidYParity(t *testing.T) {
 
 func TestDynamicFeeTxDecodeRLPInvalidSignatureValues(t *testing.T) {
 	v := dynamicFeeVectors(t)[0]
-	r, s := sigRS(t, v)
+	rs, err := encoding.Hex.Decode(v.sig)
+	require.NoError(t, err)
+	r, s := new(big.Int).SetBytes(rs[:32]), new(big.Int).SetBytes(rs[32:])
 	tooBig := new(big.Int).Lsh(big.NewInt(1), 256)
 
 	tests := []struct {
@@ -1610,7 +1728,24 @@ func TestDynamicFeeTxDecodeRLPInvalidSignatureValues(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			raw := encodeDynamicFeeSigned(t, v.tx, big.NewInt(0), tt.r, tt.s)
+			accessList, err := accessListToRLP(v.tx.AccessList)
+			require.NoError(t, err)
+			enc, err := rlp.Encode(&rlp.DynamicFeeSignedRLP{
+				ChainID:    v.tx.ChainID,
+				Nonce:      v.tx.Nonce,
+				GasTipCap:  v.tx.GasTipCap,
+				GasFeeCap:  v.tx.GasFeeCap,
+				GasLimit:   v.tx.GasLimit,
+				To:         rlp.FromAddress(v.tx.To),
+				Value:      v.tx.Value,
+				Data:       v.tx.Data,
+				AccessList: accessList,
+				V:          big.NewInt(0),
+				R:          tt.r,
+				S:          tt.s,
+			})
+			require.NoError(t, err)
+			raw := append([]byte{0x02}, enc...)
 			var tx DynamicFeeTx
 			require.Error(t, tx.DecodeRLP(raw))
 		})
@@ -1619,7 +1754,9 @@ func TestDynamicFeeTxDecodeRLPInvalidSignatureValues(t *testing.T) {
 
 func TestDynamicFeeTxDecodeRLPRejectsOversizedIntegers(t *testing.T) {
 	v := dynamicFeeVectors(t)[0]
-	r, s := sigRS(t, v)
+	rs, err := encoding.Hex.Decode(v.sig)
+	require.NoError(t, err)
+	r, s := new(big.Int).SetBytes(rs[:32]), new(big.Int).SetBytes(rs[32:])
 	overflow := new(big.Int).Lsh(big.NewInt(1), 256)
 
 	mutations := map[string]func(tx *DynamicFeeTx){
@@ -1633,7 +1770,24 @@ func TestDynamicFeeTxDecodeRLPRejectsOversizedIntegers(t *testing.T) {
 			tx := v.tx
 			mutate(&tx)
 			var got DynamicFeeTx
-			err := got.DecodeRLP(encodeDynamicFeeSigned(t, tx, big.NewInt(0), r, s))
+			accessList, err := accessListToRLP(tx.AccessList)
+			require.NoError(t, err)
+			enc, err := rlp.Encode(&rlp.DynamicFeeSignedRLP{
+				ChainID:    tx.ChainID,
+				Nonce:      tx.Nonce,
+				GasTipCap:  tx.GasTipCap,
+				GasFeeCap:  tx.GasFeeCap,
+				GasLimit:   tx.GasLimit,
+				To:         rlp.FromAddress(tx.To),
+				Value:      tx.Value,
+				Data:       tx.Data,
+				AccessList: accessList,
+				V:          big.NewInt(0),
+				R:          r,
+				S:          s,
+			})
+			require.NoError(t, err)
+			err = got.DecodeRLP(append([]byte{0x02}, enc...))
 			require.ErrorIs(t, err, ErrInvalidInteger)
 		})
 	}
@@ -1646,26 +1800,68 @@ func TestDynamicFeeTxDecodeRLPFailureLeavesReceiverUntouched(t *testing.T) {
 	require.Equal(t, int64(7), tx.ChainID.Int64())
 
 	v := dynamicFeeVectors(t)[0]
-	r, s := sigRS(t, v)
+	rs, err := encoding.Hex.Decode(v.sig)
+	require.NoError(t, err)
+	r, s := new(big.Int).SetBytes(rs[:32]), new(big.Int).SetBytes(rs[32:])
 	bad := v.tx
 	bad.Value = new(big.Int).Lsh(big.NewInt(1), 256)
-	require.Error(t, tx.DecodeRLP(encodeDynamicFeeSigned(t, bad, big.NewInt(0), r, s)))
+	accessList, err := accessListToRLP(bad.AccessList)
+	require.NoError(t, err)
+	enc, err := rlp.Encode(&rlp.DynamicFeeSignedRLP{
+		ChainID:    bad.ChainID,
+		Nonce:      bad.Nonce,
+		GasTipCap:  bad.GasTipCap,
+		GasFeeCap:  bad.GasFeeCap,
+		GasLimit:   bad.GasLimit,
+		To:         rlp.FromAddress(bad.To),
+		Value:      bad.Value,
+		Data:       bad.Data,
+		AccessList: accessList,
+		V:          big.NewInt(0),
+		R:          r,
+		S:          s,
+	})
+	require.NoError(t, err)
+	require.Error(t, tx.DecodeRLP(append([]byte{0x02}, enc...)))
 	require.Equal(t, uint64(42), tx.Nonce)
 }
 
 func TestDynamicFeeTxDecodeRLPResetsReceiver(t *testing.T) {
 	vectors := dynamicFeeVectors(t)
-	tx := withSignature(t, vectors[2])
+	tx := vectors[2].tx
+	rs, err := encoding.Hex.Decode(vectors[2].sig)
+	require.NoError(t, err)
+	sig, err := types.NewSignatureFromBytes(append(rs, vectors[2].recID))
+	require.NoError(t, err)
+	tx.Signature = sig
 
-	require.NoError(t, tx.DecodeRLP(mustDecodeHex(t, vectors[1].raw)))
+	raw, err := encoding.Hex.Decode(vectors[1].raw)
+	require.NoError(t, err)
+	require.NoError(t, tx.DecodeRLP(raw))
 	require.Nil(t, tx.To)
 	require.Nil(t, tx.AccessList)
 	require.Equal(t, uint64(0), tx.Nonce)
-	requireSameDynamicFee(t, vectors[1].tx, tx)
+	require.Equal(t, 0, vectors[1].tx.ChainID.Cmp(tx.ChainID))
+	require.Equal(t, vectors[1].tx.Nonce, tx.Nonce)
+	require.Equal(t, 0, vectors[1].tx.GasTipCap.Cmp(tx.GasTipCap))
+	require.Equal(t, 0, vectors[1].tx.GasFeeCap.Cmp(tx.GasFeeCap))
+	require.Equal(t, vectors[1].tx.GasLimit, tx.GasLimit)
+	require.True(t, vectors[1].tx.To.Equal(tx.To))
+	require.Equal(t, 0, vectors[1].tx.Value.Cmp(tx.Value))
+	require.Equal(t, string(vectors[1].tx.Data), string(tx.Data))
+	require.Equal(t, len(vectors[1].tx.AccessList), len(tx.AccessList))
+	for i := range vectors[1].tx.AccessList {
+		require.True(t, vectors[1].tx.AccessList[i].Address.Equal(tx.AccessList[i].Address))
+		require.Equal(t, len(vectors[1].tx.AccessList[i].StorageKeys), len(tx.AccessList[i].StorageKeys))
+		for j := range vectors[1].tx.AccessList[i].StorageKeys {
+			require.True(t, vectors[1].tx.AccessList[i].StorageKeys[j].Equal(&tx.AccessList[i].StorageKeys[j]))
+		}
+	}
 }
 
 func TestDynamicFeeTxDecodeRLPDoesNotAliasInput(t *testing.T) {
-	raw := mustDecodeHex(t, dynamicFeeVectors(t)[2].raw)
+	raw, err := encoding.Hex.Decode(dynamicFeeVectors(t)[2].raw)
+	require.NoError(t, err)
 	var tx DynamicFeeTx
 	require.NoError(t, tx.DecodeRLP(raw))
 
@@ -1677,7 +1873,8 @@ func TestDynamicFeeTxDecodeRLPDoesNotAliasInput(t *testing.T) {
 }
 
 func TestDynamicFeeTxSignThenRoundTrip(t *testing.T) {
-	key := legacyTestPrivateKey(t)
+	key, err := types.NewPrivateKeyFromHex(legacyTestKey)
+	require.NoError(t, err)
 	for _, v := range dynamicFeeVectors(t) {
 		t.Run(v.name, func(t *testing.T) {
 			tx := v.tx
@@ -1687,7 +1884,22 @@ func TestDynamicFeeTxSignThenRoundTrip(t *testing.T) {
 
 			var decoded DynamicFeeTx
 			require.NoError(t, decoded.DecodeRLP(raw))
-			requireSameDynamicFee(t, tx, decoded)
+			require.Equal(t, 0, tx.ChainID.Cmp(decoded.ChainID))
+			require.Equal(t, tx.Nonce, decoded.Nonce)
+			require.Equal(t, 0, tx.GasTipCap.Cmp(decoded.GasTipCap))
+			require.Equal(t, 0, tx.GasFeeCap.Cmp(decoded.GasFeeCap))
+			require.Equal(t, tx.GasLimit, decoded.GasLimit)
+			require.True(t, tx.To.Equal(decoded.To))
+			require.Equal(t, 0, tx.Value.Cmp(decoded.Value))
+			require.Equal(t, string(tx.Data), string(decoded.Data))
+			require.Equal(t, len(tx.AccessList), len(decoded.AccessList))
+			for i := range tx.AccessList {
+				require.True(t, tx.AccessList[i].Address.Equal(decoded.AccessList[i].Address))
+				require.Equal(t, len(tx.AccessList[i].StorageKeys), len(decoded.AccessList[i].StorageKeys))
+				for j := range tx.AccessList[i].StorageKeys {
+					require.True(t, tx.AccessList[i].StorageKeys[j].Equal(&decoded.AccessList[i].StorageKeys[j]))
+				}
+			}
 			require.True(t, tx.Signature.Equal(decoded.Signature))
 		})
 	}
@@ -1715,25 +1927,59 @@ type setCodeVector struct {
 }
 
 func setCodeVectors(t *testing.T) []setCodeVector {
+	rs, err := encoding.Hex.Decode("042b827292e0c095b5b0e5a9f9253145fc04ee3c68b2236bda2ad646a963b5ae64a02c24a0fd6805523ff5487f38f172ac68865c4ffcd526906a477d7bca6f01")
+	require.NoError(t, err)
+	sig, err := types.NewSignatureFromBytes(append(rs, 0))
+	require.NoError(t, err)
+	b, err := encoding.Hex.Decode("deadbeef")
+	require.NoError(t, err)
+	rs2, err := encoding.Hex.Decode("1fcc43d62d241a9d1f7613a6df05c297d181e2e892cea3f24aaecc17b954ac2c33741c06a948496d549a8a92e4146270d29df0f9324710adfb1f8e3fb138ecb2")
+	require.NoError(t, err)
+	sig2, err := types.NewSignatureFromBytes(append(rs2, 1))
+	require.NoError(t, err)
+	rs3, err := encoding.Hex.Decode("feff899cb9e37f4c02d812efbdd18e73e526e15d54bf44f3271044ff57ac478e78cdfd8952054fe026820a1b17285659e4e29b7d3a50ea1c9370ba63ded74fa9")
+	require.NoError(t, err)
+	sig3, err := types.NewSignatureFromBytes(append(rs3, 0))
+	require.NoError(t, err)
+	rs4, err := encoding.Hex.Decode("16bf793051be0e6d2b11af7f9f7d290c655f41f258161bdce78f67b26883d6841c23983457a5e6e01d20a298f7e993b5b45a93e1cfc3915657aef546489408c5")
+	require.NoError(t, err)
+	sig4, err := types.NewSignatureFromBytes(append(rs4, 1))
+	require.NoError(t, err)
+	rs5, err := encoding.Hex.Decode("fbe14001c569b08593aa80ddae05b1d1c29188b5757c66d55dbf675b672d39f5792ca337f636c63db2bb66c6147d1da2736ff1f8e4139f15b456429c17e3224e")
+	require.NoError(t, err)
+	sig5, err := types.NewSignatureFromBytes(append(rs5, 1))
+	require.NoError(t, err)
+	rs6, err := encoding.Hex.Decode("a7a0d06fb9d8472d6b98bd6c8f94b4d67c98b02656a079cc4744386ef77df2417a156d58a695e131f725e38af9193d8657dde498ec180518b0beb7cd3d2bda0d")
+	require.NoError(t, err)
+	sig6, err := types.NewSignatureFromBytes(append(rs6, 0))
+	require.NoError(t, err)
+	rs7, err := encoding.Hex.Decode("721d2f1765e93b285ba7be1561ab7ee7e961e88a2550471f21ce9e258dee60005a36ad287d5c120d86730e94bf34c55f6d3743be1c6b41d450fb3fc2b350b158")
+	require.NoError(t, err)
+	sig7, err := types.NewSignatureFromBytes(append(rs7, 1))
+	require.NoError(t, err)
+	rs8, err := encoding.Hex.Decode("b9ab36e114f12bb453a2772044bd7fb29210909d6d5386d1e91cbb4ac3bc509409d341c4fbcb28f544e5b5d5242225355c5338cfec776cd2d3b6c90c9bfdd649")
+	require.NoError(t, err)
+	sig8, err := types.NewSignatureFromBytes(append(rs8, 0))
+	require.NoError(t, err)
 	return []setCodeVector{
 		{
 			name: "single authorization",
 			tx: SetCodeTx{
-				ChainID:    mustBigDecimal(t, "1"),
+				ChainID:    big.NewInt(1),
 				Nonce:      9,
-				GasTipCap:  mustBigDecimal(t, "1500000000"),
-				GasFeeCap:  mustBigDecimal(t, "30000000000"),
+				GasTipCap:  big.NewInt(1500000000),
+				GasFeeCap:  big.NewInt(30000000000),
 				GasLimit:   100000,
-				To:         testAddress(t, "0x3535353535353535353535353535353535353535"),
-				Value:      mustBigDecimal(t, "0"),
+				To:         types.MustNewAddressFromHex("0x3535353535353535353535353535353535353535"),
+				Value:      big.NewInt(0),
 				Data:       nil,
 				AccessList: nil,
 				AuthList: []Authorization{
 					{
-						ChainID:   mustBigDecimal(t, "1"),
-						Address:   testAddress(t, "0x00000000000000000000000000000000000000aa"),
+						ChainID:   big.NewInt(1),
+						Address:   types.MustNewAddressFromHex("0x00000000000000000000000000000000000000aa"),
 						Nonce:     0,
-						Signature: signatureWithRecoveryID(t, "042b827292e0c095b5b0e5a9f9253145fc04ee3c68b2236bda2ad646a963b5ae64a02c24a0fd6805523ff5487f38f172ac68865c4ffcd526906a477d7bca6f01", 0),
+						Signature: sig,
 					},
 				},
 			},
@@ -1749,29 +1995,29 @@ func setCodeVectors(t *testing.T) []setCodeVector {
 		{
 			name: "two authorizations any chain with access list",
 			tx: SetCodeTx{
-				ChainID:   mustBigDecimal(t, "1"),
+				ChainID:   big.NewInt(1),
 				Nonce:     3,
-				GasTipCap: mustBigDecimal(t, "2"),
-				GasFeeCap: mustBigDecimal(t, "7"),
+				GasTipCap: big.NewInt(2),
+				GasFeeCap: big.NewInt(7),
 				GasLimit:  200000,
-				To:        testAddress(t, "0x3535353535353535353535353535353535353535"),
-				Value:     mustBigDecimal(t, "1000"),
-				Data:      mustDecodeHex(t, "deadbeef"),
+				To:        types.MustNewAddressFromHex("0x3535353535353535353535353535353535353535"),
+				Value:     big.NewInt(1000),
+				Data:      b,
 				AccessList: AccessList{
-					{Address: testAddress(t, "0x3535353535353535353535353535353535353535"), StorageKeys: []*types.Hash{testHash(t, "0x0000000000000000000000000000000000000000000000000000000000000001")}},
+					{Address: types.MustNewAddressFromHex("0x3535353535353535353535353535353535353535"), StorageKeys: []types.Hash{*types.MustNewHashFromHex("0x0000000000000000000000000000000000000000000000000000000000000001")}},
 				},
 				AuthList: []Authorization{
 					{
-						ChainID:   mustBigDecimal(t, "0"),
-						Address:   testAddress(t, "0x00000000000000000000000000000000000000bb"),
+						ChainID:   big.NewInt(0),
+						Address:   types.MustNewAddressFromHex("0x00000000000000000000000000000000000000bb"),
 						Nonce:     5,
-						Signature: signatureWithRecoveryID(t, "1fcc43d62d241a9d1f7613a6df05c297d181e2e892cea3f24aaecc17b954ac2c33741c06a948496d549a8a92e4146270d29df0f9324710adfb1f8e3fb138ecb2", 1),
+						Signature: sig2,
 					},
 					{
-						ChainID:   mustBigDecimal(t, "0"),
-						Address:   testAddress(t, "0x00000000000000000000000000000000000000cc"),
+						ChainID:   big.NewInt(0),
+						Address:   types.MustNewAddressFromHex("0x00000000000000000000000000000000000000cc"),
 						Nonce:     6,
-						Signature: signatureWithRecoveryID(t, "feff899cb9e37f4c02d812efbdd18e73e526e15d54bf44f3271044ff57ac478e78cdfd8952054fe026820a1b17285659e4e29b7d3a50ea1c9370ba63ded74fa9", 0),
+						Signature: sig3,
 					},
 				},
 			},
@@ -1788,21 +2034,21 @@ func setCodeVectors(t *testing.T) []setCodeVector {
 		{
 			name: "delegation reset to zero address",
 			tx: SetCodeTx{
-				ChainID:    mustBigDecimal(t, "11155111"),
+				ChainID:    big.NewInt(11155111),
 				Nonce:      1,
-				GasTipCap:  mustBigDecimal(t, "1"),
-				GasFeeCap:  mustBigDecimal(t, "1"),
+				GasTipCap:  big.NewInt(1),
+				GasFeeCap:  big.NewInt(1),
 				GasLimit:   60000,
-				To:         testAddress(t, "0x3535353535353535353535353535353535353535"),
-				Value:      mustBigDecimal(t, "0"),
+				To:         types.MustNewAddressFromHex("0x3535353535353535353535353535353535353535"),
+				Value:      big.NewInt(0),
 				Data:       nil,
 				AccessList: nil,
 				AuthList: []Authorization{
 					{
-						ChainID:   mustBigDecimal(t, "11155111"),
-						Address:   testAddress(t, "0x0000000000000000000000000000000000000000"),
+						ChainID:   big.NewInt(11155111),
+						Address:   types.MustNewAddressFromHex("0x0000000000000000000000000000000000000000"),
 						Nonce:     18446744073709551614,
-						Signature: signatureWithRecoveryID(t, "16bf793051be0e6d2b11af7f9f7d290c655f41f258161bdce78f67b26883d6841c23983457a5e6e01d20a298f7e993b5b45a93e1cfc3915657aef546489408c5", 1),
+						Signature: sig4,
 					},
 				},
 			},
@@ -1818,21 +2064,21 @@ func setCodeVectors(t *testing.T) []setCodeVector {
 		{
 			name: "authorization with recovery id 1",
 			tx: SetCodeTx{
-				ChainID:    mustBigDecimal(t, "1"),
+				ChainID:    big.NewInt(1),
 				Nonce:      2,
-				GasTipCap:  mustBigDecimal(t, "3"),
-				GasFeeCap:  mustBigDecimal(t, "9"),
+				GasTipCap:  big.NewInt(3),
+				GasFeeCap:  big.NewInt(9),
 				GasLimit:   90000,
-				To:         testAddress(t, "0x3535353535353535353535353535353535353535"),
-				Value:      mustBigDecimal(t, "7"),
+				To:         types.MustNewAddressFromHex("0x3535353535353535353535353535353535353535"),
+				Value:      big.NewInt(7),
 				Data:       nil,
 				AccessList: nil,
 				AuthList: []Authorization{
 					{
-						ChainID:   mustBigDecimal(t, "1"),
-						Address:   testAddress(t, "0x00000000000000000000000000000000000000dd"),
+						ChainID:   big.NewInt(1),
+						Address:   types.MustNewAddressFromHex("0x00000000000000000000000000000000000000dd"),
 						Nonce:     0,
-						Signature: signatureWithRecoveryID(t, "fbe14001c569b08593aa80ddae05b1d1c29188b5757c66d55dbf675b672d39f5792ca337f636c63db2bb66c6147d1da2736ff1f8e4139f15b456429c17e3224e", 1),
+						Signature: sig5,
 					},
 				},
 			},
@@ -1848,21 +2094,21 @@ func setCodeVectors(t *testing.T) []setCodeVector {
 		{
 			name: "transaction recovery id 1",
 			tx: SetCodeTx{
-				ChainID:    mustBigDecimal(t, "1"),
+				ChainID:    big.NewInt(1),
 				Nonce:      0,
-				GasTipCap:  mustBigDecimal(t, "3"),
-				GasFeeCap:  mustBigDecimal(t, "9"),
+				GasTipCap:  big.NewInt(3),
+				GasFeeCap:  big.NewInt(9),
 				GasLimit:   90000,
-				To:         testAddress(t, "0x3535353535353535353535353535353535353535"),
-				Value:      mustBigDecimal(t, "7"),
+				To:         types.MustNewAddressFromHex("0x3535353535353535353535353535353535353535"),
+				Value:      big.NewInt(7),
 				Data:       nil,
 				AccessList: nil,
 				AuthList: []Authorization{
 					{
-						ChainID:   mustBigDecimal(t, "1"),
-						Address:   testAddress(t, "0x00000000000000000000000000000000000000ee"),
+						ChainID:   big.NewInt(1),
+						Address:   types.MustNewAddressFromHex("0x00000000000000000000000000000000000000ee"),
 						Nonce:     1,
-						Signature: signatureWithRecoveryID(t, "a7a0d06fb9d8472d6b98bd6c8f94b4d67c98b02656a079cc4744386ef77df2417a156d58a695e131f725e38af9193d8657dde498ec180518b0beb7cd3d2bda0d", 0),
+						Signature: sig6,
 					},
 				},
 			},
@@ -1878,21 +2124,21 @@ func setCodeVectors(t *testing.T) []setCodeVector {
 		{
 			name: "large chain id and zero fees",
 			tx: SetCodeTx{
-				ChainID:    mustBigDecimal(t, "1380012617"),
+				ChainID:    big.NewInt(1380012617),
 				Nonce:      2,
-				GasTipCap:  mustBigDecimal(t, "0"),
-				GasFeeCap:  mustBigDecimal(t, "0"),
+				GasTipCap:  big.NewInt(0),
+				GasFeeCap:  big.NewInt(0),
 				GasLimit:   21000,
-				To:         testAddress(t, "0x3535353535353535353535353535353535353535"),
-				Value:      mustBigDecimal(t, "0"),
+				To:         types.MustNewAddressFromHex("0x3535353535353535353535353535353535353535"),
+				Value:      big.NewInt(0),
 				Data:       nil,
 				AccessList: nil,
 				AuthList: []Authorization{
 					{
-						ChainID:   mustBigDecimal(t, "1380012617"),
-						Address:   testAddress(t, "0x00000000000000000000000000000000000000ff"),
+						ChainID:   big.NewInt(1380012617),
+						Address:   types.MustNewAddressFromHex("0x00000000000000000000000000000000000000ff"),
 						Nonce:     0,
-						Signature: signatureWithRecoveryID(t, "721d2f1765e93b285ba7be1561ab7ee7e961e88a2550471f21ce9e258dee60005a36ad287d5c120d86730e94bf34c55f6d3743be1c6b41d450fb3fc2b350b158", 1),
+						Signature: sig7,
 					},
 				},
 			},
@@ -1908,21 +2154,21 @@ func setCodeVectors(t *testing.T) []setCodeVector {
 		{
 			name: "max values",
 			tx: SetCodeTx{
-				ChainID:    mustBigDecimal(t, "1"),
+				ChainID:    big.NewInt(1),
 				Nonce:      18446744073709551615,
-				GasTipCap:  mustBigDecimal(t, "115792089237316195423570985008687907853269984665640564039457584007913129639935"),
-				GasFeeCap:  mustBigDecimal(t, "115792089237316195423570985008687907853269984665640564039457584007913129639935"),
+				GasTipCap:  new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1)),
+				GasFeeCap:  new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1)),
 				GasLimit:   18446744073709551615,
-				To:         testAddress(t, "0x3535353535353535353535353535353535353535"),
-				Value:      mustBigDecimal(t, "115792089237316195423570985008687907853269984665640564039457584007913129639935"),
+				To:         types.MustNewAddressFromHex("0x3535353535353535353535353535353535353535"),
+				Value:      new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1)),
 				Data:       nil,
 				AccessList: nil,
 				AuthList: []Authorization{
 					{
-						ChainID:   mustBigDecimal(t, "115792089237316195423570985008687907853269984665640564039457584007913129639935"),
-						Address:   testAddress(t, "0x3535353535353535353535353535353535353535"),
+						ChainID:   new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1)),
+						Address:   types.MustNewAddressFromHex("0x3535353535353535353535353535353535353535"),
 						Nonce:     18446744073709551615,
-						Signature: signatureWithRecoveryID(t, "b9ab36e114f12bb453a2772044bd7fb29210909d6d5386d1e91cbb4ac3bc509409d341c4fbcb28f544e5b5d5242225355c5338cfec776cd2d3b6c90c9bfdd649", 0),
+						Signature: sig8,
 					},
 				},
 			},
@@ -1938,98 +2184,6 @@ func setCodeVectors(t *testing.T) []setCodeVector {
 	}
 }
 
-func setCodeTestKey(t *testing.T, index int) *types.PrivateKey {
-	t.Helper()
-	hexKey := legacyTestKey
-	if index == 1 {
-		hexKey = secondTestKey
-	}
-	key, err := types.NewPrivateKeyFromHex(hexKey)
-	require.NoError(t, err)
-	return key
-}
-
-func setCodeWithSignature(t *testing.T, v setCodeVector) SetCodeTx {
-	t.Helper()
-	tx := v.tx
-	tx.Signature = signatureWithRecoveryID(t, v.sig, v.recID)
-	return tx
-}
-
-func setCodeSigRS(t *testing.T, v setCodeVector) (*big.Int, *big.Int) {
-	t.Helper()
-	b := mustDecodeHex(t, v.sig)
-	return new(big.Int).SetBytes(b[:32]), new(big.Int).SetBytes(b[32:])
-}
-
-func authListRLPForTest(t *testing.T, list []Authorization) []rlp.AuthorizationRLP {
-	t.Helper()
-	out := make([]rlp.AuthorizationRLP, len(list))
-	for i, auth := range list {
-		yParity, err := rlp.RecoveryID(auth.Signature)
-		require.NoError(t, err)
-		out[i] = rlp.AuthorizationRLP{
-			ChainID: auth.ChainID,
-			Address: *rlp.FromAddress(auth.Address),
-			Nonce:   auth.Nonce,
-			V:       yParity,
-			R:       auth.Signature.R(),
-			S:       auth.Signature.S(),
-		}
-	}
-	return out
-}
-
-func encodeSetCodeSigned(t *testing.T, tx SetCodeTx, authList []rlp.AuthorizationRLP, yParity, r, s *big.Int) []byte {
-	t.Helper()
-	accessList, err := accessListToRLP(tx.AccessList)
-	require.NoError(t, err)
-	enc, err := rlp.Encode(&rlp.SetCodeSignedRLP{
-		ChainID:    tx.ChainID,
-		Nonce:      tx.Nonce,
-		GasTipCap:  tx.GasTipCap,
-		GasFeeCap:  tx.GasFeeCap,
-		GasLimit:   tx.GasLimit,
-		To:         *rlp.FromAddress(tx.To),
-		Value:      tx.Value,
-		Data:       tx.Data,
-		AccessList: accessList,
-		AuthList:   authList,
-		V:          yParity,
-		R:          r,
-		S:          s,
-	})
-	require.NoError(t, err)
-	return append([]byte{0x04}, enc...)
-}
-
-func requireSameSetCode(t *testing.T, want, got SetCodeTx) {
-	t.Helper()
-	require.Equal(t, 0, want.ChainID.Cmp(got.ChainID))
-	require.Equal(t, want.Nonce, got.Nonce)
-	require.Equal(t, 0, want.GasTipCap.Cmp(got.GasTipCap))
-	require.Equal(t, 0, want.GasFeeCap.Cmp(got.GasFeeCap))
-	require.Equal(t, want.GasLimit, got.GasLimit)
-	require.True(t, want.To.Equal(got.To))
-	require.Equal(t, 0, want.Value.Cmp(got.Value))
-	require.Equal(t, string(want.Data), string(got.Data))
-	require.Equal(t, len(want.AccessList), len(got.AccessList))
-	for i := range want.AccessList {
-		require.True(t, want.AccessList[i].Address.Equal(got.AccessList[i].Address))
-		require.Equal(t, len(want.AccessList[i].StorageKeys), len(got.AccessList[i].StorageKeys))
-		for j := range want.AccessList[i].StorageKeys {
-			require.True(t, want.AccessList[i].StorageKeys[j].Equal(got.AccessList[i].StorageKeys[j]))
-		}
-	}
-	require.Equal(t, len(want.AuthList), len(got.AuthList))
-	for i := range want.AuthList {
-		require.Equal(t, 0, want.AuthList[i].ChainID.Cmp(got.AuthList[i].ChainID))
-		require.True(t, want.AuthList[i].Address.Equal(got.AuthList[i].Address))
-		require.Equal(t, want.AuthList[i].Nonce, got.AuthList[i].Nonce)
-		require.True(t, want.AuthList[i].Signature.Equal(got.AuthList[i].Signature))
-	}
-}
-
 func TestAuthorizationSigningHashMatchesGeth(t *testing.T) {
 	for _, v := range setCodeVectors(t) {
 		for i, av := range v.auths {
@@ -2037,7 +2191,7 @@ func TestAuthorizationSigningHashMatchesGeth(t *testing.T) {
 				auth := v.tx.AuthList[i]
 				got, err := auth.SigningHash()
 				require.NoError(t, err)
-				require.Equal(t, mustDecodeHex(t, av.sigHash), got.Bytes())
+				require.Equal(t, types.MustNewHashFromHex(av.sigHash).Bytes(), got.Bytes())
 			})
 		}
 	}
@@ -2049,8 +2203,18 @@ func TestAuthorizationSignMatchesGeth(t *testing.T) {
 			t.Run(v.name+"/"+big.NewInt(int64(i)).String(), func(t *testing.T) {
 				auth := v.tx.AuthList[i]
 				auth.Signature = nil
-				require.NoError(t, auth.Sign(setCodeTestKey(t, av.key)))
-				require.True(t, signatureWithRecoveryID(t, av.sig, av.recID).Equal(auth.Signature))
+				hexKey := legacyTestKey
+				if av.key == 1 {
+					hexKey = secondTestKey
+				}
+				key, err := types.NewPrivateKeyFromHex(hexKey)
+				require.NoError(t, err)
+				require.NoError(t, auth.Sign(key))
+				rs, err := encoding.Hex.Decode(av.sig)
+				require.NoError(t, err)
+				sig, err := types.NewSignatureFromBytes(append(rs, av.recID))
+				require.NoError(t, err)
+				require.True(t, sig.Equal(auth.Signature))
 			})
 		}
 	}
@@ -2063,9 +2227,15 @@ func TestAuthorizationAuthorityMatchesGeth(t *testing.T) {
 				auth := v.tx.AuthList[i]
 				got, err := auth.Authority()
 				require.NoError(t, err)
-				require.True(t, testAddress(t, av.authority).Equal(got))
+				require.True(t, types.MustNewAddressFromHex(av.authority).Equal(got))
 
-				signer := PubkeyToAddress(setCodeTestKey(t, av.key).PublicKey())
+				hexKey := legacyTestKey
+				if av.key == 1 {
+					hexKey = secondTestKey
+				}
+				key, err := types.NewPrivateKeyFromHex(hexKey)
+				require.NoError(t, err)
+				signer := PubkeyToAddress(key.PublicKey())
 				require.True(t, signer.Equal(got))
 			})
 		}
@@ -2091,8 +2261,10 @@ func TestAuthorizationSigningHashDependsOnEveryField(t *testing.T) {
 
 	mutations := map[string]func(a *Authorization){
 		"chainID": func(a *Authorization) { a.ChainID = big.NewInt(2) },
-		"address": func(a *Authorization) { a.Address = testAddress(t, "0x0000000000000000000000000000000000000001") },
-		"nonce":   func(a *Authorization) { a.Nonce++ },
+		"address": func(a *Authorization) {
+			a.Address = types.MustNewAddressFromHex("0x0000000000000000000000000000000000000001")
+		},
+		"nonce": func(a *Authorization) { a.Nonce++ },
 	}
 	for name, mutate := range mutations {
 		t.Run(name, func(t *testing.T) {
@@ -2113,7 +2285,9 @@ func TestAuthorizationRejectsMissingChainID(t *testing.T) {
 	_, err := missing.SigningHash()
 	require.ErrorIs(t, err, ErrInvalidTransaction)
 	require.EqualError(t, err, "core: invalid transaction: authorization has no chainId; use 0 to allow every chain")
-	require.ErrorIs(t, missing.Sign(setCodeTestKey(t, 0)), ErrInvalidTransaction)
+	key, err := types.NewPrivateKeyFromHex(legacyTestKey)
+	require.NoError(t, err)
+	require.ErrorIs(t, missing.Sign(key), ErrInvalidTransaction)
 
 	anyChain := base
 	anyChain.ChainID = big.NewInt(0)
@@ -2129,7 +2303,9 @@ func TestAuthorizationRejectsMissingChainID(t *testing.T) {
 	tx.AuthList = []Authorization{missing}
 	_, err = tx.SigningHash()
 	require.ErrorIs(t, err, ErrInvalidTransaction)
-	require.ErrorIs(t, tx.Sign(legacyTestPrivateKey(t)), ErrInvalidTransaction)
+	key2, err := types.NewPrivateKeyFromHex(legacyTestKey)
+	require.NoError(t, err)
+	require.ErrorIs(t, tx.Sign(key2), ErrInvalidTransaction)
 }
 
 func TestAuthorizationSigningHashUsesMagicPrefix(t *testing.T) {
@@ -2171,7 +2347,9 @@ func TestAuthorizationChainIDBounds(t *testing.T) {
 				return
 			}
 			require.ErrorIs(t, err, tt.want)
-			require.ErrorIs(t, a.Sign(legacyTestPrivateKey(t)), tt.want)
+			key, err := types.NewPrivateKeyFromHex(legacyTestKey)
+			require.NoError(t, err)
+			require.ErrorIs(t, a.Sign(key), tt.want)
 		})
 	}
 }
@@ -2183,7 +2361,9 @@ func TestAuthorizationNilAddress(t *testing.T) {
 	_, err := auth.SigningHash()
 	require.ErrorIs(t, err, ErrInvalidTransaction)
 	require.ErrorContains(t, err, "address")
-	require.ErrorIs(t, auth.Sign(legacyTestPrivateKey(t)), ErrInvalidTransaction)
+	key, err := types.NewPrivateKeyFromHex(legacyTestKey)
+	require.NoError(t, err)
+	require.ErrorIs(t, auth.Sign(key), ErrInvalidTransaction)
 	_, err = auth.Authority()
 	require.ErrorIs(t, err, ErrInvalidTransaction)
 }
@@ -2210,7 +2390,8 @@ func TestAuthorizationAuthorityRejectsHighS(t *testing.T) {
 	r := auth.Signature.R()
 	s := auth.Signature.S()
 
-	high, err := rlp.SignatureFromRS(r, new(big.Int).Sub(secp256k1Order(t), s), byte(auth.Signature.V().Uint64())^1)
+	order := secp256k1.Order()
+	high, err := rlp.SignatureFromRS(r, new(big.Int).Sub(new(big.Int).SetBytes(order[:]), s), byte(auth.Signature.V().Uint64())^1)
 	require.NoError(t, err)
 	auth.Signature = high
 
@@ -2240,7 +2421,7 @@ func TestSetCodeTxSigningHashMatchesGeth(t *testing.T) {
 			tx := v.tx
 			got, err := tx.SigningHash()
 			require.NoError(t, err)
-			require.Equal(t, mustDecodeHex(t, v.sigHash), got.Bytes())
+			require.Equal(t, types.MustNewHashFromHex(v.sigHash).Bytes(), got.Bytes())
 		})
 	}
 }
@@ -2248,7 +2429,12 @@ func TestSetCodeTxSigningHashMatchesGeth(t *testing.T) {
 func TestSetCodeTxSigningHashIgnoresSignature(t *testing.T) {
 	v := setCodeVectors(t)[0]
 	unsigned := v.tx
-	signed := setCodeWithSignature(t, v)
+	signed := v.tx
+	rs, err := encoding.Hex.Decode(v.sig)
+	require.NoError(t, err)
+	sig, err := types.NewSignatureFromBytes(append(rs, v.recID))
+	require.NoError(t, err)
+	signed.Signature = sig
 
 	a, err := unsigned.SigningHash()
 	require.NoError(t, err)
@@ -2260,10 +2446,17 @@ func TestSetCodeTxSigningHashIgnoresSignature(t *testing.T) {
 func TestSetCodeTxEncodeRLPMatchesGeth(t *testing.T) {
 	for _, v := range setCodeVectors(t) {
 		t.Run(v.name, func(t *testing.T) {
-			tx := setCodeWithSignature(t, v)
+			tx := v.tx
+			rs, err := encoding.Hex.Decode(v.sig)
+			require.NoError(t, err)
+			sig, err := types.NewSignatureFromBytes(append(rs, v.recID))
+			require.NoError(t, err)
+			tx.Signature = sig
 			got, err := tx.EncodeRLP()
 			require.NoError(t, err)
-			require.Equal(t, mustDecodeHex(t, v.raw), got)
+			raw, err := encoding.Hex.Decode(v.raw)
+			require.NoError(t, err)
+			require.Equal(t, raw, got)
 		})
 	}
 }
@@ -2271,10 +2464,15 @@ func TestSetCodeTxEncodeRLPMatchesGeth(t *testing.T) {
 func TestSetCodeTxHashMatchesGeth(t *testing.T) {
 	for _, v := range setCodeVectors(t) {
 		t.Run(v.name, func(t *testing.T) {
-			tx := setCodeWithSignature(t, v)
+			tx := v.tx
+			rs, err := encoding.Hex.Decode(v.sig)
+			require.NoError(t, err)
+			sig, err := types.NewSignatureFromBytes(append(rs, v.recID))
+			require.NoError(t, err)
+			tx.Signature = sig
 			got, err := tx.Hash()
 			require.NoError(t, err)
-			require.Equal(t, mustDecodeHex(t, v.hash), got.Bytes())
+			require.Equal(t, types.MustNewHashFromHex(v.hash).Bytes(), got.Bytes())
 			raw, err := tx.EncodeRLP()
 			require.NoError(t, err)
 			require.True(t, Keccak256(raw).Equal(got))
@@ -2286,9 +2484,37 @@ func TestSetCodeTxDecodeRLPMatchesGeth(t *testing.T) {
 	for _, v := range setCodeVectors(t) {
 		t.Run(v.name, func(t *testing.T) {
 			var got SetCodeTx
-			require.NoError(t, got.DecodeRLP(mustDecodeHex(t, v.raw)))
-			requireSameSetCode(t, v.tx, got)
-			require.True(t, signatureWithRecoveryID(t, v.sig, v.recID).Equal(got.Signature))
+			raw, err := encoding.Hex.Decode(v.raw)
+			require.NoError(t, err)
+			require.NoError(t, got.DecodeRLP(raw))
+			require.Equal(t, 0, v.tx.ChainID.Cmp(got.ChainID))
+			require.Equal(t, v.tx.Nonce, got.Nonce)
+			require.Equal(t, 0, v.tx.GasTipCap.Cmp(got.GasTipCap))
+			require.Equal(t, 0, v.tx.GasFeeCap.Cmp(got.GasFeeCap))
+			require.Equal(t, v.tx.GasLimit, got.GasLimit)
+			require.True(t, v.tx.To.Equal(got.To))
+			require.Equal(t, 0, v.tx.Value.Cmp(got.Value))
+			require.Equal(t, string(v.tx.Data), string(got.Data))
+			require.Equal(t, len(v.tx.AccessList), len(got.AccessList))
+			for i := range v.tx.AccessList {
+				require.True(t, v.tx.AccessList[i].Address.Equal(got.AccessList[i].Address))
+				require.Equal(t, len(v.tx.AccessList[i].StorageKeys), len(got.AccessList[i].StorageKeys))
+				for j := range v.tx.AccessList[i].StorageKeys {
+					require.True(t, v.tx.AccessList[i].StorageKeys[j].Equal(&got.AccessList[i].StorageKeys[j]))
+				}
+			}
+			require.Equal(t, len(v.tx.AuthList), len(got.AuthList))
+			for i := range v.tx.AuthList {
+				require.Equal(t, 0, v.tx.AuthList[i].ChainID.Cmp(got.AuthList[i].ChainID))
+				require.True(t, v.tx.AuthList[i].Address.Equal(got.AuthList[i].Address))
+				require.Equal(t, v.tx.AuthList[i].Nonce, got.AuthList[i].Nonce)
+				require.True(t, v.tx.AuthList[i].Signature.Equal(got.AuthList[i].Signature))
+			}
+			rs, err := encoding.Hex.Decode(v.sig)
+			require.NoError(t, err)
+			sig, err := types.NewSignatureFromBytes(append(rs, v.recID))
+			require.NoError(t, err)
+			require.True(t, sig.Equal(got.Signature))
 		})
 	}
 }
@@ -2296,7 +2522,8 @@ func TestSetCodeTxDecodeRLPMatchesGeth(t *testing.T) {
 func TestSetCodeTxDecodeThenEncodeIsIdentity(t *testing.T) {
 	for _, v := range setCodeVectors(t) {
 		t.Run(v.name, func(t *testing.T) {
-			raw := mustDecodeHex(t, v.raw)
+			raw, err := encoding.Hex.Decode(v.raw)
+			require.NoError(t, err)
 			var tx SetCodeTx
 			require.NoError(t, tx.DecodeRLP(raw))
 			got, err := tx.EncodeRLP()
@@ -2310,33 +2537,43 @@ func TestSetCodeTxDecodedAuthoritiesMatchGeth(t *testing.T) {
 	for _, v := range setCodeVectors(t) {
 		t.Run(v.name, func(t *testing.T) {
 			var tx SetCodeTx
-			require.NoError(t, tx.DecodeRLP(mustDecodeHex(t, v.raw)))
+			raw, err := encoding.Hex.Decode(v.raw)
+			require.NoError(t, err)
+			require.NoError(t, tx.DecodeRLP(raw))
 			for i, av := range v.auths {
 				got, err := tx.AuthList[i].Authority()
 				require.NoError(t, err)
-				require.True(t, testAddress(t, av.authority).Equal(got))
+				require.True(t, types.MustNewAddressFromHex(av.authority).Equal(got))
 			}
 		})
 	}
 }
 
 func TestSetCodeTxSignMatchesGeth(t *testing.T) {
-	key := legacyTestPrivateKey(t)
+	key, err := types.NewPrivateKeyFromHex(legacyTestKey)
+	require.NoError(t, err)
 	for _, v := range setCodeVectors(t) {
 		t.Run(v.name, func(t *testing.T) {
 			tx := v.tx
 			require.NoError(t, tx.Sign(key))
-			require.True(t, signatureWithRecoveryID(t, v.sig, v.recID).Equal(tx.Signature))
+			rs, err := encoding.Hex.Decode(v.sig)
+			require.NoError(t, err)
+			sig, err := types.NewSignatureFromBytes(append(rs, v.recID))
+			require.NoError(t, err)
+			require.True(t, sig.Equal(tx.Signature))
 
 			raw, err := tx.EncodeRLP()
 			require.NoError(t, err)
-			require.Equal(t, mustDecodeHex(t, v.raw), raw)
+			raw2, err := encoding.Hex.Decode(v.raw)
+			require.NoError(t, err)
+			require.Equal(t, raw2, raw)
 		})
 	}
 }
 
 func TestSetCodeTxSignRecoversSender(t *testing.T) {
-	key := legacyTestPrivateKey(t)
+	key, err := types.NewPrivateKeyFromHex(legacyTestKey)
+	require.NoError(t, err)
 	want := PubkeyToAddress(key.PublicKey())
 
 	for _, v := range setCodeVectors(t) {
@@ -2370,9 +2607,14 @@ func TestSetCodeTxSigningPayloadHashesToSigningHash(t *testing.T) {
 			payload, err := tx.SigningPayload()
 			require.NoError(t, err)
 			require.Equal(t, byte(SetCodeTxType), payload[0])
-			require.Equal(t, mustDecodeHex(t, v.sigHash), Keccak256(payload).Bytes())
+			require.Equal(t, types.MustNewHashFromHex(v.sigHash).Bytes(), Keccak256(payload).Bytes())
 
-			signed := setCodeWithSignature(t, v)
+			signed := v.tx
+			rs, err := encoding.Hex.Decode(v.sig)
+			require.NoError(t, err)
+			sig, err := types.NewSignatureFromBytes(append(rs, v.recID))
+			require.NoError(t, err)
+			signed.Signature = sig
 			signedPayload, err := signed.SigningPayload()
 			require.NoError(t, err)
 			require.Equal(t, payload, signedPayload)
@@ -2435,7 +2677,8 @@ func TestSetCodeTxSignPropagatesSignerError(t *testing.T) {
 }
 
 func TestSetCodeTxSignOverwritesSignature(t *testing.T) {
-	key := legacyTestPrivateKey(t)
+	key, err := types.NewPrivateKeyFromHex(legacyTestKey)
+	require.NoError(t, err)
 	tx := setCodeVectors(t)[0].tx
 
 	require.NoError(t, tx.Sign(key))
@@ -2447,7 +2690,8 @@ func TestSetCodeTxSignOverwritesSignature(t *testing.T) {
 }
 
 func TestSetCodeTxSignThenRoundTrip(t *testing.T) {
-	key := legacyTestPrivateKey(t)
+	key, err := types.NewPrivateKeyFromHex(legacyTestKey)
+	require.NoError(t, err)
 	for _, v := range setCodeVectors(t) {
 		t.Run(v.name, func(t *testing.T) {
 			tx := v.tx
@@ -2457,28 +2701,57 @@ func TestSetCodeTxSignThenRoundTrip(t *testing.T) {
 
 			var decoded SetCodeTx
 			require.NoError(t, decoded.DecodeRLP(raw))
-			requireSameSetCode(t, tx, decoded)
+			require.Equal(t, 0, tx.ChainID.Cmp(decoded.ChainID))
+			require.Equal(t, tx.Nonce, decoded.Nonce)
+			require.Equal(t, 0, tx.GasTipCap.Cmp(decoded.GasTipCap))
+			require.Equal(t, 0, tx.GasFeeCap.Cmp(decoded.GasFeeCap))
+			require.Equal(t, tx.GasLimit, decoded.GasLimit)
+			require.True(t, tx.To.Equal(decoded.To))
+			require.Equal(t, 0, tx.Value.Cmp(decoded.Value))
+			require.Equal(t, string(tx.Data), string(decoded.Data))
+			require.Equal(t, len(tx.AccessList), len(decoded.AccessList))
+			for i := range tx.AccessList {
+				require.True(t, tx.AccessList[i].Address.Equal(decoded.AccessList[i].Address))
+				require.Equal(t, len(tx.AccessList[i].StorageKeys), len(decoded.AccessList[i].StorageKeys))
+				for j := range tx.AccessList[i].StorageKeys {
+					require.True(t, tx.AccessList[i].StorageKeys[j].Equal(&decoded.AccessList[i].StorageKeys[j]))
+				}
+			}
+			require.Equal(t, len(tx.AuthList), len(decoded.AuthList))
+			for i := range tx.AuthList {
+				require.Equal(t, 0, tx.AuthList[i].ChainID.Cmp(decoded.AuthList[i].ChainID))
+				require.True(t, tx.AuthList[i].Address.Equal(decoded.AuthList[i].Address))
+				require.Equal(t, tx.AuthList[i].Nonce, decoded.AuthList[i].Nonce)
+				require.True(t, tx.AuthList[i].Signature.Equal(decoded.AuthList[i].Signature))
+			}
 			require.True(t, tx.Signature.Equal(decoded.Signature))
 		})
 	}
 }
 
 func TestSetCodeTxSignedAuthorizationsThenSign(t *testing.T) {
-	key := legacyTestPrivateKey(t)
+	key, err := types.NewPrivateKeyFromHex(legacyTestKey)
+	require.NoError(t, err)
 	tx := SetCodeTx{
 		ChainID:   big.NewInt(1),
 		GasTipCap: big.NewInt(1),
 		GasFeeCap: big.NewInt(2),
 		GasLimit:  100000,
-		To:        legacyTestAddress(t),
+		To:        types.MustNewAddressFromHex("0x3535353535353535353535353535353535353535"),
 		Value:     big.NewInt(0),
 		AuthList: []Authorization{
-			{ChainID: big.NewInt(1), Address: legacyTestAddress(t), Nonce: 1},
-			{ChainID: big.NewInt(0), Address: legacyTestAddress(t), Nonce: 2},
+			{ChainID: big.NewInt(1), Address: types.MustNewAddressFromHex("0x3535353535353535353535353535353535353535"), Nonce: 1},
+			{ChainID: big.NewInt(0), Address: types.MustNewAddressFromHex("0x3535353535353535353535353535353535353535"), Nonce: 2},
 		},
 	}
 	for i := range tx.AuthList {
-		require.NoError(t, tx.AuthList[i].Sign(setCodeTestKey(t, i)))
+		hexKey := legacyTestKey
+		if i == 1 {
+			hexKey = secondTestKey
+		}
+		key2, err := types.NewPrivateKeyFromHex(hexKey)
+		require.NoError(t, err)
+		require.NoError(t, tx.AuthList[i].Sign(key2))
 	}
 	require.NoError(t, tx.Sign(key))
 
@@ -2490,7 +2763,13 @@ func TestSetCodeTxSignedAuthorizationsThenSign(t *testing.T) {
 	for i := range got.AuthList {
 		authority, err := got.AuthList[i].Authority()
 		require.NoError(t, err)
-		require.True(t, PubkeyToAddress(setCodeTestKey(t, i).PublicKey()).Equal(authority))
+		hexKey2 := legacyTestKey
+		if i == 1 {
+			hexKey2 = secondTestKey
+		}
+		key3, err := types.NewPrivateKeyFromHex(hexKey2)
+		require.NoError(t, err)
+		require.True(t, PubkeyToAddress(key3.PublicKey()).Equal(authority))
 	}
 }
 
@@ -2507,7 +2786,7 @@ func TestSetCodeTxSigningHashDependsOnEveryField(t *testing.T) {
 	baseHash, err := base.SigningHash()
 	require.NoError(t, err)
 
-	otherAddress := testAddress(t, "0x0000000000000000000000000000000000000001")
+	otherAddress := types.MustNewAddressFromHex("0x0000000000000000000000000000000000000001")
 	cloneAuths := func(tx *SetCodeTx) []Authorization {
 		return append([]Authorization{}, tx.AuthList...)
 	}
@@ -2595,7 +2874,8 @@ func TestSetCodeTxNilIntegersEncodeAsZero(t *testing.T) {
 }
 
 func TestSetCodeTxNilEqualsEmptyDataAndAccessList(t *testing.T) {
-	key := legacyTestPrivateKey(t)
+	key, err := types.NewPrivateKeyFromHex(legacyTestKey)
+	require.NoError(t, err)
 	nilFields := setCodeVectors(t)[0].tx
 	emptyFields := nilFields
 	emptyFields.Data = []byte{}
@@ -2612,12 +2892,18 @@ func TestSetCodeTxNilEqualsEmptyDataAndAccessList(t *testing.T) {
 }
 
 func TestSetCodeTxRequiresDestination(t *testing.T) {
-	key := legacyTestPrivateKey(t)
+	key, err := types.NewPrivateKeyFromHex(legacyTestKey)
+	require.NoError(t, err)
 	v := setCodeVectors(t)[0]
-	tx := setCodeWithSignature(t, v)
+	tx := v.tx
+	rs, err := encoding.Hex.Decode(v.sig)
+	require.NoError(t, err)
+	sig, err := types.NewSignatureFromBytes(append(rs, v.recID))
+	require.NoError(t, err)
+	tx.Signature = sig
 	tx.To = nil
 
-	_, err := tx.SigningHash()
+	_, err = tx.SigningHash()
 	require.ErrorIs(t, err, ErrInvalidTransaction)
 	require.ErrorContains(t, err, "destination")
 	require.ErrorIs(t, tx.Sign(key), ErrInvalidTransaction)
@@ -2628,15 +2914,21 @@ func TestSetCodeTxRequiresDestination(t *testing.T) {
 }
 
 func TestSetCodeTxRequiresAuthorizations(t *testing.T) {
-	key := legacyTestPrivateKey(t)
+	key, err := types.NewPrivateKeyFromHex(legacyTestKey)
+	require.NoError(t, err)
 	v := setCodeVectors(t)[0]
 
 	for name, list := range map[string][]Authorization{"nil": nil, "empty": {}} {
 		t.Run(name, func(t *testing.T) {
-			tx := setCodeWithSignature(t, v)
+			tx := v.tx
+			rs, err := encoding.Hex.Decode(v.sig)
+			require.NoError(t, err)
+			sig, err := types.NewSignatureFromBytes(append(rs, v.recID))
+			require.NoError(t, err)
+			tx.Signature = sig
 			tx.AuthList = list
 
-			_, err := tx.SigningHash()
+			_, err = tx.SigningHash()
 			require.ErrorIs(t, err, ErrInvalidTransaction)
 			require.ErrorContains(t, err, "authorization")
 			require.ErrorIs(t, tx.Sign(key), ErrInvalidTransaction)
@@ -2647,7 +2939,8 @@ func TestSetCodeTxRequiresAuthorizations(t *testing.T) {
 }
 
 func TestSetCodeTxInvalidAuthorizations(t *testing.T) {
-	key := legacyTestPrivateKey(t)
+	key, err := types.NewPrivateKeyFromHex(legacyTestKey)
+	require.NoError(t, err)
 	v := setCodeVectors(t)[1]
 	overflow := new(big.Int).Lsh(big.NewInt(1), 256)
 
@@ -2664,11 +2957,16 @@ func TestSetCodeTxInvalidAuthorizations(t *testing.T) {
 	for _, tt := range tests {
 		for index := 0; index < 2; index++ {
 			t.Run(tt.name+"/"+big.NewInt(int64(index)).String(), func(t *testing.T) {
-				tx := setCodeWithSignature(t, v)
+				tx := v.tx
+				rs, err := encoding.Hex.Decode(v.sig)
+				require.NoError(t, err)
+				sig, err := types.NewSignatureFromBytes(append(rs, v.recID))
+				require.NoError(t, err)
+				tx.Signature = sig
 				tx.AuthList = append([]Authorization{}, tx.AuthList...)
 				tt.mutate(&tx.AuthList[index])
 
-				_, err := tx.SigningHash()
+				_, err = tx.SigningHash()
 				require.Error(t, err)
 				require.ErrorContains(t, err, "authorization "+big.NewInt(int64(index)).String())
 				if tt.want != nil {
@@ -2683,7 +2981,8 @@ func TestSetCodeTxInvalidAuthorizations(t *testing.T) {
 }
 
 func TestSetCodeTxIntegerFieldBounds(t *testing.T) {
-	key := legacyTestPrivateKey(t)
+	key, err := types.NewPrivateKeyFromHex(legacyTestKey)
+	require.NoError(t, err)
 	maxU256 := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1))
 	overflow := new(big.Int).Lsh(big.NewInt(1), 256)
 
@@ -2719,7 +3018,11 @@ func TestSetCodeTxIntegerFieldBounds(t *testing.T) {
 					require.ErrorContains(t, err, field)
 					require.ErrorIs(t, tx.Sign(key), tt.want)
 
-					tx.Signature = signatureWithRecoveryID(t, v.sig, v.recID)
+					rs, err := encoding.Hex.Decode(v.sig)
+					require.NoError(t, err)
+					sig, err := types.NewSignatureFromBytes(append(rs, v.recID))
+					require.NoError(t, err)
+					tx.Signature = sig
 					_, err = tx.EncodeRLP()
 					require.ErrorIs(t, err, tt.want)
 					_, err = tx.Hash()
@@ -2736,20 +3039,29 @@ func TestSetCodeTxIntegerFieldBounds(t *testing.T) {
 }
 
 func TestSetCodeTxInvalidAccessList(t *testing.T) {
-	key := legacyTestPrivateKey(t)
+	key, err := types.NewPrivateKeyFromHex(legacyTestKey)
+	require.NoError(t, err)
 	v := setCodeVectors(t)[0]
-	address := testAddress(t, "0x0000000000000000000000000000000000000001")
+	address := types.MustNewAddressFromHex("0x0000000000000000000000000000000000000001")
 
 	tests := map[string]AccessList{
-		"nil address":     {{Address: nil}},
-		"nil storage key": {{Address: address, StorageKeys: []*types.Hash{nil}}},
+		"nil address": {{Address: nil}},
+		"nil address after valid entry": {
+			{Address: address, StorageKeys: []types.Hash{*types.MustNewHashFromHex("0x0000000000000000000000000000000000000000000000000000000000000001")}},
+			{Address: nil},
+		},
 	}
 	for name, al := range tests {
 		t.Run(name, func(t *testing.T) {
-			tx := setCodeWithSignature(t, v)
+			tx := v.tx
+			rs, err := encoding.Hex.Decode(v.sig)
+			require.NoError(t, err)
+			sig, err := types.NewSignatureFromBytes(append(rs, v.recID))
+			require.NoError(t, err)
+			tx.Signature = sig
 			tx.AccessList = al
 
-			_, err := tx.SigningHash()
+			_, err = tx.SigningHash()
 			require.ErrorIs(t, err, ErrInvalidTransaction)
 			require.ErrorContains(t, err, "access list")
 			require.ErrorIs(t, tx.Sign(key), ErrInvalidTransaction)
@@ -2760,7 +3072,8 @@ func TestSetCodeTxInvalidAccessList(t *testing.T) {
 }
 
 func TestSetCodeTxManyAuthorizationsRoundTrip(t *testing.T) {
-	key := legacyTestPrivateKey(t)
+	key, err := types.NewPrivateKeyFromHex(legacyTestKey)
+	require.NoError(t, err)
 	tx := setCodeVectors(t)[0].tx
 	tx.AuthList = nil
 	for i := 0; i < 40; i++ {
@@ -2769,7 +3082,13 @@ func TestSetCodeTxManyAuthorizationsRoundTrip(t *testing.T) {
 			Address: types.NewAddressFromBytes([]byte{byte(i + 1)}),
 			Nonce:   uint64(i),
 		}
-		require.NoError(t, auth.Sign(setCodeTestKey(t, i%2)))
+		hexKey := legacyTestKey
+		if i%2 == 1 {
+			hexKey = secondTestKey
+		}
+		key2, err := types.NewPrivateKeyFromHex(hexKey)
+		require.NoError(t, err)
+		require.NoError(t, auth.Sign(key2))
 		tx.AuthList = append(tx.AuthList, auth)
 	}
 	require.NoError(t, tx.Sign(key))
@@ -2779,20 +3098,47 @@ func TestSetCodeTxManyAuthorizationsRoundTrip(t *testing.T) {
 
 	var got SetCodeTx
 	require.NoError(t, got.DecodeRLP(raw))
-	requireSameSetCode(t, tx, got)
+	require.Equal(t, 0, tx.ChainID.Cmp(got.ChainID))
+	require.Equal(t, tx.Nonce, got.Nonce)
+	require.Equal(t, 0, tx.GasTipCap.Cmp(got.GasTipCap))
+	require.Equal(t, 0, tx.GasFeeCap.Cmp(got.GasFeeCap))
+	require.Equal(t, tx.GasLimit, got.GasLimit)
+	require.True(t, tx.To.Equal(got.To))
+	require.Equal(t, 0, tx.Value.Cmp(got.Value))
+	require.Equal(t, string(tx.Data), string(got.Data))
+	require.Equal(t, len(tx.AccessList), len(got.AccessList))
+	for i := range tx.AccessList {
+		require.True(t, tx.AccessList[i].Address.Equal(got.AccessList[i].Address))
+		require.Equal(t, len(tx.AccessList[i].StorageKeys), len(got.AccessList[i].StorageKeys))
+		for j := range tx.AccessList[i].StorageKeys {
+			require.True(t, tx.AccessList[i].StorageKeys[j].Equal(&got.AccessList[i].StorageKeys[j]))
+		}
+	}
+	require.Equal(t, len(tx.AuthList), len(got.AuthList))
+	for i := range tx.AuthList {
+		require.Equal(t, 0, tx.AuthList[i].ChainID.Cmp(got.AuthList[i].ChainID))
+		require.True(t, tx.AuthList[i].Address.Equal(got.AuthList[i].Address))
+		require.Equal(t, tx.AuthList[i].Nonce, got.AuthList[i].Nonce)
+		require.True(t, tx.AuthList[i].Signature.Equal(got.AuthList[i].Signature))
+	}
 	require.True(t, tx.Signature.Equal(got.Signature))
 }
 
 func TestSetCodeTxDecodeRLPEmptyAccessListIsNil(t *testing.T) {
 	var tx SetCodeTx
-	require.NoError(t, tx.DecodeRLP(mustDecodeHex(t, setCodeVectors(t)[0].raw)))
+	b, err := encoding.Hex.Decode(setCodeVectors(t)[0].raw)
+	require.NoError(t, err)
+	require.NoError(t, tx.DecodeRLP(b))
 	require.Nil(t, tx.AccessList)
 }
 
 func TestSetCodeTxDecodeRLPTypeMismatch(t *testing.T) {
-	valid := mustDecodeHex(t, setCodeVectors(t)[0].raw)
-	dynamic := mustDecodeHex(t, dynamicFeeVectors(t)[0].raw)
-	legacy := mustDecodeHex(t, legacyVectors(t)[0].raw)
+	valid, err := encoding.Hex.Decode(setCodeVectors(t)[0].raw)
+	require.NoError(t, err)
+	dynamic, err := encoding.Hex.Decode(dynamicFeeVectors(t)[0].raw)
+	require.NoError(t, err)
+	legacy, err := encoding.Hex.Decode(legacyVectors(t)[0].raw)
+	require.NoError(t, err)
 
 	tests := map[string][]byte{
 		"empty":        nil,
@@ -2815,7 +3161,8 @@ func TestSetCodeTxDecodeRLPTypeMismatch(t *testing.T) {
 }
 
 func TestOtherTypesRejectSetCodeEncoding(t *testing.T) {
-	raw := mustDecodeHex(t, setCodeVectors(t)[0].raw)
+	raw, err := encoding.Hex.Decode(setCodeVectors(t)[0].raw)
+	require.NoError(t, err)
 
 	var dynamic DynamicFeeTx
 	require.ErrorIs(t, dynamic.DecodeRLP(raw), ErrInvalidTxType)
@@ -2826,7 +3173,8 @@ func TestOtherTypesRejectSetCodeEncoding(t *testing.T) {
 
 func TestSetCodeTxDecodeRLPInvalidEncoding(t *testing.T) {
 	v := setCodeVectors(t)[0]
-	valid := mustDecodeHex(t, v.raw)
+	valid, err := encoding.Hex.Decode(v.raw)
+	require.NoError(t, err)
 	one := big.NewInt(1)
 	address := make([]byte, 20)
 	auth := []any{one, address, uint64(0), uint8(0), one, one}
@@ -2879,24 +3227,76 @@ func TestSetCodeTxDecodeRLPInvalidEncoding(t *testing.T) {
 
 func TestSetCodeTxDecodeRLPEmptyAuthorizationList(t *testing.T) {
 	v := setCodeVectors(t)[0]
-	r, s := setCodeSigRS(t, v)
-	raw := encodeSetCodeSigned(t, v.tx, []rlp.AuthorizationRLP{}, big.NewInt(0), r, s)
+	rs, err := encoding.Hex.Decode(v.sig)
+	require.NoError(t, err)
+	r, s := new(big.Int).SetBytes(rs[:32]), new(big.Int).SetBytes(rs[32:])
+	accessList, err := accessListToRLP(v.tx.AccessList)
+	require.NoError(t, err)
+	enc, err := rlp.Encode(&rlp.SetCodeSignedRLP{
+		ChainID:    v.tx.ChainID,
+		Nonce:      v.tx.Nonce,
+		GasTipCap:  v.tx.GasTipCap,
+		GasFeeCap:  v.tx.GasFeeCap,
+		GasLimit:   v.tx.GasLimit,
+		To:         *rlp.FromAddress(v.tx.To),
+		Value:      v.tx.Value,
+		Data:       v.tx.Data,
+		AccessList: accessList,
+		AuthList:   []rlp.AuthorizationRLP{},
+		V:          big.NewInt(0),
+		R:          r,
+		S:          s,
+	})
+	require.NoError(t, err)
+	raw := append([]byte{0x04}, enc...)
 
 	var tx SetCodeTx
-	err := tx.DecodeRLP(raw)
+	err = tx.DecodeRLP(raw)
 	require.ErrorIs(t, err, ErrInvalidTransaction)
 	require.ErrorContains(t, err, "authorization")
 }
 
 func TestSetCodeTxDecodeRLPInvalidAuthorizationYParity(t *testing.T) {
 	v := setCodeVectors(t)[0]
-	r, s := setCodeSigRS(t, v)
+	rs, err := encoding.Hex.Decode(v.sig)
+	require.NoError(t, err)
+	r, s := new(big.Int).SetBytes(rs[:32]), new(big.Int).SetBytes(rs[32:])
 
 	for _, yParity := range []uint8{2, 3, 27, 28, 255} {
 		t.Run(big.NewInt(int64(yParity)).String(), func(t *testing.T) {
-			authList := authListRLPForTest(t, v.tx.AuthList)
+			authList := make([]rlp.AuthorizationRLP, len(v.tx.AuthList))
+			for i, a := range v.tx.AuthList {
+				yParity, err := rlp.RecoveryID(a.Signature)
+				require.NoError(t, err)
+				authList[i] = rlp.AuthorizationRLP{
+					ChainID: a.ChainID,
+					Address: *rlp.FromAddress(a.Address),
+					Nonce:   a.Nonce,
+					V:       yParity,
+					R:       a.Signature.R(),
+					S:       a.Signature.S(),
+				}
+			}
 			authList[0].V = yParity
-			raw := encodeSetCodeSigned(t, v.tx, authList, big.NewInt(0), r, s)
+			accessList, err := accessListToRLP(v.tx.AccessList)
+			require.NoError(t, err)
+			enc, err := rlp.Encode(&rlp.SetCodeSignedRLP{
+				ChainID:    v.tx.ChainID,
+				Nonce:      v.tx.Nonce,
+				GasTipCap:  v.tx.GasTipCap,
+				GasFeeCap:  v.tx.GasFeeCap,
+				GasLimit:   v.tx.GasLimit,
+				To:         *rlp.FromAddress(v.tx.To),
+				Value:      v.tx.Value,
+				Data:       v.tx.Data,
+				AccessList: accessList,
+				AuthList:   authList,
+				V:          big.NewInt(0),
+				R:          r,
+				S:          s,
+			})
+			require.NoError(t, err)
+			raw := append([]byte{0x04}, enc...)
 
 			var tx SetCodeTx
 			require.Error(t, tx.DecodeRLP(raw))
@@ -2904,9 +3304,39 @@ func TestSetCodeTxDecodeRLPInvalidAuthorizationYParity(t *testing.T) {
 	}
 
 	for _, yParity := range []uint8{0, 1} {
-		authList := authListRLPForTest(t, v.tx.AuthList)
+		authList := make([]rlp.AuthorizationRLP, len(v.tx.AuthList))
+		for i, a := range v.tx.AuthList {
+			yParity, err := rlp.RecoveryID(a.Signature)
+			require.NoError(t, err)
+			authList[i] = rlp.AuthorizationRLP{
+				ChainID: a.ChainID,
+				Address: *rlp.FromAddress(a.Address),
+				Nonce:   a.Nonce,
+				V:       yParity,
+				R:       a.Signature.R(),
+				S:       a.Signature.S(),
+			}
+		}
 		authList[0].V = yParity
-		raw := encodeSetCodeSigned(t, v.tx, authList, big.NewInt(0), r, s)
+		accessList2, err := accessListToRLP(v.tx.AccessList)
+		require.NoError(t, err)
+		enc2, err := rlp.Encode(&rlp.SetCodeSignedRLP{
+			ChainID:    v.tx.ChainID,
+			Nonce:      v.tx.Nonce,
+			GasTipCap:  v.tx.GasTipCap,
+			GasFeeCap:  v.tx.GasFeeCap,
+			GasLimit:   v.tx.GasLimit,
+			To:         *rlp.FromAddress(v.tx.To),
+			Value:      v.tx.Value,
+			Data:       v.tx.Data,
+			AccessList: accessList2,
+			AuthList:   authList,
+			V:          big.NewInt(0),
+			R:          r,
+			S:          s,
+		})
+		require.NoError(t, err)
+		raw := append([]byte{0x04}, enc2...)
 
 		var tx SetCodeTx
 		require.NoError(t, tx.DecodeRLP(raw))
@@ -2916,7 +3346,9 @@ func TestSetCodeTxDecodeRLPInvalidAuthorizationYParity(t *testing.T) {
 
 func TestSetCodeTxDecodeRLPInvalidAuthorizationSignature(t *testing.T) {
 	v := setCodeVectors(t)[0]
-	r, s := setCodeSigRS(t, v)
+	rs, err := encoding.Hex.Decode(v.sig)
+	require.NoError(t, err)
+	r, s := new(big.Int).SetBytes(rs[:32]), new(big.Int).SetBytes(rs[32:])
 	tooBig := new(big.Int).Lsh(big.NewInt(1), 256)
 
 	tests := map[string]func(a *rlp.AuthorizationRLP){
@@ -2927,9 +3359,39 @@ func TestSetCodeTxDecodeRLPInvalidAuthorizationSignature(t *testing.T) {
 	}
 	for name, mutate := range tests {
 		t.Run(name, func(t *testing.T) {
-			authList := authListRLPForTest(t, v.tx.AuthList)
+			authList := make([]rlp.AuthorizationRLP, len(v.tx.AuthList))
+			for i, a := range v.tx.AuthList {
+				yParity, err := rlp.RecoveryID(a.Signature)
+				require.NoError(t, err)
+				authList[i] = rlp.AuthorizationRLP{
+					ChainID: a.ChainID,
+					Address: *rlp.FromAddress(a.Address),
+					Nonce:   a.Nonce,
+					V:       yParity,
+					R:       a.Signature.R(),
+					S:       a.Signature.S(),
+				}
+			}
 			mutate(&authList[0])
-			raw := encodeSetCodeSigned(t, v.tx, authList, big.NewInt(0), r, s)
+			accessList, err := accessListToRLP(v.tx.AccessList)
+			require.NoError(t, err)
+			enc, err := rlp.Encode(&rlp.SetCodeSignedRLP{
+				ChainID:    v.tx.ChainID,
+				Nonce:      v.tx.Nonce,
+				GasTipCap:  v.tx.GasTipCap,
+				GasFeeCap:  v.tx.GasFeeCap,
+				GasLimit:   v.tx.GasLimit,
+				To:         *rlp.FromAddress(v.tx.To),
+				Value:      v.tx.Value,
+				Data:       v.tx.Data,
+				AccessList: accessList,
+				AuthList:   authList,
+				V:          big.NewInt(0),
+				R:          r,
+				S:          s,
+			})
+			require.NoError(t, err)
+			raw := append([]byte{0x04}, enc...)
 
 			var tx SetCodeTx
 			require.Error(t, tx.DecodeRLP(raw))
@@ -2939,11 +3401,43 @@ func TestSetCodeTxDecodeRLPInvalidAuthorizationSignature(t *testing.T) {
 
 func TestSetCodeTxDecodeRLPAuthorizationChainIDOverflow(t *testing.T) {
 	v := setCodeVectors(t)[0]
-	r, s := setCodeSigRS(t, v)
+	rs, err := encoding.Hex.Decode(v.sig)
+	require.NoError(t, err)
+	r, s := new(big.Int).SetBytes(rs[:32]), new(big.Int).SetBytes(rs[32:])
 
-	authList := authListRLPForTest(t, v.tx.AuthList)
+	authList := make([]rlp.AuthorizationRLP, len(v.tx.AuthList))
+	for i, a := range v.tx.AuthList {
+		yParity, err := rlp.RecoveryID(a.Signature)
+		require.NoError(t, err)
+		authList[i] = rlp.AuthorizationRLP{
+			ChainID: a.ChainID,
+			Address: *rlp.FromAddress(a.Address),
+			Nonce:   a.Nonce,
+			V:       yParity,
+			R:       a.Signature.R(),
+			S:       a.Signature.S(),
+		}
+	}
 	authList[0].ChainID = new(big.Int).Lsh(big.NewInt(1), 256)
-	raw := encodeSetCodeSigned(t, v.tx, authList, big.NewInt(0), r, s)
+	accessList, err := accessListToRLP(v.tx.AccessList)
+	require.NoError(t, err)
+	enc, err := rlp.Encode(&rlp.SetCodeSignedRLP{
+		ChainID:    v.tx.ChainID,
+		Nonce:      v.tx.Nonce,
+		GasTipCap:  v.tx.GasTipCap,
+		GasFeeCap:  v.tx.GasFeeCap,
+		GasLimit:   v.tx.GasLimit,
+		To:         *rlp.FromAddress(v.tx.To),
+		Value:      v.tx.Value,
+		Data:       v.tx.Data,
+		AccessList: accessList,
+		AuthList:   authList,
+		V:          big.NewInt(0),
+		R:          r,
+		S:          s,
+	})
+	require.NoError(t, err)
+	raw := append([]byte{0x04}, enc...)
 
 	var tx SetCodeTx
 	require.ErrorIs(t, tx.DecodeRLP(raw), ErrInvalidInteger)
@@ -2951,12 +3445,44 @@ func TestSetCodeTxDecodeRLPAuthorizationChainIDOverflow(t *testing.T) {
 
 func TestSetCodeTxDecodeRLPInvalidYParity(t *testing.T) {
 	v := setCodeVectors(t)[0]
-	r, s := setCodeSigRS(t, v)
-	authList := authListRLPForTest(t, v.tx.AuthList)
+	rs, err := encoding.Hex.Decode(v.sig)
+	require.NoError(t, err)
+	r, s := new(big.Int).SetBytes(rs[:32]), new(big.Int).SetBytes(rs[32:])
+	authList := make([]rlp.AuthorizationRLP, len(v.tx.AuthList))
+	for i, a := range v.tx.AuthList {
+		yParity, err := rlp.RecoveryID(a.Signature)
+		require.NoError(t, err)
+		authList[i] = rlp.AuthorizationRLP{
+			ChainID: a.ChainID,
+			Address: *rlp.FromAddress(a.Address),
+			Nonce:   a.Nonce,
+			V:       yParity,
+			R:       a.Signature.R(),
+			S:       a.Signature.S(),
+		}
+	}
 
 	for _, yParity := range []int64{2, 3, 27, 28, 37} {
 		t.Run(big.NewInt(yParity).String(), func(t *testing.T) {
-			raw := encodeSetCodeSigned(t, v.tx, authList, big.NewInt(yParity), r, s)
+			accessList, err := accessListToRLP(v.tx.AccessList)
+			require.NoError(t, err)
+			enc, err := rlp.Encode(&rlp.SetCodeSignedRLP{
+				ChainID:    v.tx.ChainID,
+				Nonce:      v.tx.Nonce,
+				GasTipCap:  v.tx.GasTipCap,
+				GasFeeCap:  v.tx.GasFeeCap,
+				GasLimit:   v.tx.GasLimit,
+				To:         *rlp.FromAddress(v.tx.To),
+				Value:      v.tx.Value,
+				Data:       v.tx.Data,
+				AccessList: accessList,
+				AuthList:   authList,
+				V:          big.NewInt(yParity),
+				R:          r,
+				S:          s,
+			})
+			require.NoError(t, err)
+			raw := append([]byte{0x04}, enc...)
 			var tx SetCodeTx
 			require.Error(t, tx.DecodeRLP(raw))
 		})
@@ -2964,10 +3490,46 @@ func TestSetCodeTxDecodeRLPInvalidYParity(t *testing.T) {
 
 	var tx SetCodeTx
 	huge := new(big.Int).Lsh(big.NewInt(1), 70)
-	require.Error(t, tx.DecodeRLP(encodeSetCodeSigned(t, v.tx, authList, huge, r, s)))
+	accessList2, err := accessListToRLP(v.tx.AccessList)
+	require.NoError(t, err)
+	enc2, err := rlp.Encode(&rlp.SetCodeSignedRLP{
+		ChainID:    v.tx.ChainID,
+		Nonce:      v.tx.Nonce,
+		GasTipCap:  v.tx.GasTipCap,
+		GasFeeCap:  v.tx.GasFeeCap,
+		GasLimit:   v.tx.GasLimit,
+		To:         *rlp.FromAddress(v.tx.To),
+		Value:      v.tx.Value,
+		Data:       v.tx.Data,
+		AccessList: accessList2,
+		AuthList:   authList,
+		V:          huge,
+		R:          r,
+		S:          s,
+	})
+	require.NoError(t, err)
+	require.Error(t, tx.DecodeRLP(append([]byte{0x04}, enc2...)))
 
 	for _, yParity := range []int64{0, 1} {
-		raw := encodeSetCodeSigned(t, v.tx, authList, big.NewInt(yParity), r, s)
+		accessList3, err := accessListToRLP(v.tx.AccessList)
+		require.NoError(t, err)
+		enc3, err := rlp.Encode(&rlp.SetCodeSignedRLP{
+			ChainID:    v.tx.ChainID,
+			Nonce:      v.tx.Nonce,
+			GasTipCap:  v.tx.GasTipCap,
+			GasFeeCap:  v.tx.GasFeeCap,
+			GasLimit:   v.tx.GasLimit,
+			To:         *rlp.FromAddress(v.tx.To),
+			Value:      v.tx.Value,
+			Data:       v.tx.Data,
+			AccessList: accessList3,
+			AuthList:   authList,
+			V:          big.NewInt(yParity),
+			R:          r,
+			S:          s,
+		})
+		require.NoError(t, err)
+		raw := append([]byte{0x04}, enc3...)
 		require.NoError(t, tx.DecodeRLP(raw))
 		require.Equal(t, yParity, tx.Signature.V().Int64())
 	}
@@ -2975,8 +3537,22 @@ func TestSetCodeTxDecodeRLPInvalidYParity(t *testing.T) {
 
 func TestSetCodeTxDecodeRLPInvalidSignatureValues(t *testing.T) {
 	v := setCodeVectors(t)[0]
-	r, s := setCodeSigRS(t, v)
-	authList := authListRLPForTest(t, v.tx.AuthList)
+	rs, err := encoding.Hex.Decode(v.sig)
+	require.NoError(t, err)
+	r, s := new(big.Int).SetBytes(rs[:32]), new(big.Int).SetBytes(rs[32:])
+	authList := make([]rlp.AuthorizationRLP, len(v.tx.AuthList))
+	for i, a := range v.tx.AuthList {
+		yParity, err := rlp.RecoveryID(a.Signature)
+		require.NoError(t, err)
+		authList[i] = rlp.AuthorizationRLP{
+			ChainID: a.ChainID,
+			Address: *rlp.FromAddress(a.Address),
+			Nonce:   a.Nonce,
+			V:       yParity,
+			R:       a.Signature.R(),
+			S:       a.Signature.S(),
+		}
+	}
 	tooBig := new(big.Int).Lsh(big.NewInt(1), 256)
 
 	tests := []struct {
@@ -2990,7 +3566,25 @@ func TestSetCodeTxDecodeRLPInvalidSignatureValues(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			raw := encodeSetCodeSigned(t, v.tx, authList, big.NewInt(0), tt.r, tt.s)
+			accessList, err := accessListToRLP(v.tx.AccessList)
+			require.NoError(t, err)
+			enc, err := rlp.Encode(&rlp.SetCodeSignedRLP{
+				ChainID:    v.tx.ChainID,
+				Nonce:      v.tx.Nonce,
+				GasTipCap:  v.tx.GasTipCap,
+				GasFeeCap:  v.tx.GasFeeCap,
+				GasLimit:   v.tx.GasLimit,
+				To:         *rlp.FromAddress(v.tx.To),
+				Value:      v.tx.Value,
+				Data:       v.tx.Data,
+				AccessList: accessList,
+				AuthList:   authList,
+				V:          big.NewInt(0),
+				R:          tt.r,
+				S:          tt.s,
+			})
+			require.NoError(t, err)
+			raw := append([]byte{0x04}, enc...)
 			var tx SetCodeTx
 			require.Error(t, tx.DecodeRLP(raw))
 		})
@@ -2999,8 +3593,22 @@ func TestSetCodeTxDecodeRLPInvalidSignatureValues(t *testing.T) {
 
 func TestSetCodeTxDecodeRLPRejectsOversizedIntegers(t *testing.T) {
 	v := setCodeVectors(t)[0]
-	r, s := setCodeSigRS(t, v)
-	authList := authListRLPForTest(t, v.tx.AuthList)
+	rs, err := encoding.Hex.Decode(v.sig)
+	require.NoError(t, err)
+	r, s := new(big.Int).SetBytes(rs[:32]), new(big.Int).SetBytes(rs[32:])
+	authList := make([]rlp.AuthorizationRLP, len(v.tx.AuthList))
+	for i, a := range v.tx.AuthList {
+		yParity, err := rlp.RecoveryID(a.Signature)
+		require.NoError(t, err)
+		authList[i] = rlp.AuthorizationRLP{
+			ChainID: a.ChainID,
+			Address: *rlp.FromAddress(a.Address),
+			Nonce:   a.Nonce,
+			V:       yParity,
+			R:       a.Signature.R(),
+			S:       a.Signature.S(),
+		}
+	}
 	overflow := new(big.Int).Lsh(big.NewInt(1), 256)
 
 	mutations := map[string]func(tx *SetCodeTx){
@@ -3014,7 +3622,25 @@ func TestSetCodeTxDecodeRLPRejectsOversizedIntegers(t *testing.T) {
 			tx := v.tx
 			mutate(&tx)
 			var got SetCodeTx
-			err := got.DecodeRLP(encodeSetCodeSigned(t, tx, authList, big.NewInt(0), r, s))
+			accessList, err := accessListToRLP(tx.AccessList)
+			require.NoError(t, err)
+			enc, err := rlp.Encode(&rlp.SetCodeSignedRLP{
+				ChainID:    tx.ChainID,
+				Nonce:      tx.Nonce,
+				GasTipCap:  tx.GasTipCap,
+				GasFeeCap:  tx.GasFeeCap,
+				GasLimit:   tx.GasLimit,
+				To:         *rlp.FromAddress(tx.To),
+				Value:      tx.Value,
+				Data:       tx.Data,
+				AccessList: accessList,
+				AuthList:   authList,
+				V:          big.NewInt(0),
+				R:          r,
+				S:          s,
+			})
+			require.NoError(t, err)
+			err = got.DecodeRLP(append([]byte{0x04}, enc...))
 			require.ErrorIs(t, err, ErrInvalidInteger)
 		})
 	}
@@ -3027,10 +3653,43 @@ func TestSetCodeTxDecodeRLPFailureLeavesReceiverUntouched(t *testing.T) {
 	require.Equal(t, int64(7), tx.ChainID.Int64())
 
 	v := setCodeVectors(t)[0]
-	r, s := setCodeSigRS(t, v)
+	rs, err := encoding.Hex.Decode(v.sig)
+	require.NoError(t, err)
+	r, s := new(big.Int).SetBytes(rs[:32]), new(big.Int).SetBytes(rs[32:])
 	bad := v.tx
 	bad.Value = new(big.Int).Lsh(big.NewInt(1), 256)
-	raw := encodeSetCodeSigned(t, bad, authListRLPForTest(t, v.tx.AuthList), big.NewInt(0), r, s)
+	authList := make([]rlp.AuthorizationRLP, len(v.tx.AuthList))
+	for i, a := range v.tx.AuthList {
+		yParity, err := rlp.RecoveryID(a.Signature)
+		require.NoError(t, err)
+		authList[i] = rlp.AuthorizationRLP{
+			ChainID: a.ChainID,
+			Address: *rlp.FromAddress(a.Address),
+			Nonce:   a.Nonce,
+			V:       yParity,
+			R:       a.Signature.R(),
+			S:       a.Signature.S(),
+		}
+	}
+	accessList, err := accessListToRLP(bad.AccessList)
+	require.NoError(t, err)
+	enc, err := rlp.Encode(&rlp.SetCodeSignedRLP{
+		ChainID:    bad.ChainID,
+		Nonce:      bad.Nonce,
+		GasTipCap:  bad.GasTipCap,
+		GasFeeCap:  bad.GasFeeCap,
+		GasLimit:   bad.GasLimit,
+		To:         *rlp.FromAddress(bad.To),
+		Value:      bad.Value,
+		Data:       bad.Data,
+		AccessList: accessList,
+		AuthList:   authList,
+		V:          big.NewInt(0),
+		R:          r,
+		S:          s,
+	})
+	require.NoError(t, err)
+	raw := append([]byte{0x04}, enc...)
 	require.Error(t, tx.DecodeRLP(raw))
 	require.Equal(t, uint64(42), tx.Nonce)
 	require.Len(t, tx.AuthList, 0)
@@ -3038,18 +3697,48 @@ func TestSetCodeTxDecodeRLPFailureLeavesReceiverUntouched(t *testing.T) {
 
 func TestSetCodeTxDecodeRLPResetsReceiver(t *testing.T) {
 	vectors := setCodeVectors(t)
-	tx := setCodeWithSignature(t, vectors[1])
+	tx := vectors[1].tx
+	rs, err := encoding.Hex.Decode(vectors[1].sig)
+	require.NoError(t, err)
+	sig, err := types.NewSignatureFromBytes(append(rs, vectors[1].recID))
+	require.NoError(t, err)
+	tx.Signature = sig
 	require.NotNil(t, tx.AccessList)
 
-	require.NoError(t, tx.DecodeRLP(mustDecodeHex(t, vectors[0].raw)))
+	raw, err := encoding.Hex.Decode(vectors[0].raw)
+	require.NoError(t, err)
+	require.NoError(t, tx.DecodeRLP(raw))
 	require.Nil(t, tx.AccessList)
 	require.Empty(t, tx.Data)
 	require.Len(t, tx.AuthList, 1)
-	requireSameSetCode(t, vectors[0].tx, tx)
+	require.Equal(t, 0, vectors[0].tx.ChainID.Cmp(tx.ChainID))
+	require.Equal(t, vectors[0].tx.Nonce, tx.Nonce)
+	require.Equal(t, 0, vectors[0].tx.GasTipCap.Cmp(tx.GasTipCap))
+	require.Equal(t, 0, vectors[0].tx.GasFeeCap.Cmp(tx.GasFeeCap))
+	require.Equal(t, vectors[0].tx.GasLimit, tx.GasLimit)
+	require.True(t, vectors[0].tx.To.Equal(tx.To))
+	require.Equal(t, 0, vectors[0].tx.Value.Cmp(tx.Value))
+	require.Equal(t, string(vectors[0].tx.Data), string(tx.Data))
+	require.Equal(t, len(vectors[0].tx.AccessList), len(tx.AccessList))
+	for i := range vectors[0].tx.AccessList {
+		require.True(t, vectors[0].tx.AccessList[i].Address.Equal(tx.AccessList[i].Address))
+		require.Equal(t, len(vectors[0].tx.AccessList[i].StorageKeys), len(tx.AccessList[i].StorageKeys))
+		for j := range vectors[0].tx.AccessList[i].StorageKeys {
+			require.True(t, vectors[0].tx.AccessList[i].StorageKeys[j].Equal(&tx.AccessList[i].StorageKeys[j]))
+		}
+	}
+	require.Equal(t, len(vectors[0].tx.AuthList), len(tx.AuthList))
+	for i := range vectors[0].tx.AuthList {
+		require.Equal(t, 0, vectors[0].tx.AuthList[i].ChainID.Cmp(tx.AuthList[i].ChainID))
+		require.True(t, vectors[0].tx.AuthList[i].Address.Equal(tx.AuthList[i].Address))
+		require.Equal(t, vectors[0].tx.AuthList[i].Nonce, tx.AuthList[i].Nonce)
+		require.True(t, vectors[0].tx.AuthList[i].Signature.Equal(tx.AuthList[i].Signature))
+	}
 }
 
 func TestSetCodeTxDecodeRLPDoesNotAliasInput(t *testing.T) {
-	raw := mustDecodeHex(t, setCodeVectors(t)[1].raw)
+	raw, err := encoding.Hex.Decode(setCodeVectors(t)[1].raw)
+	require.NoError(t, err)
 	var tx SetCodeTx
 	require.NoError(t, tx.DecodeRLP(raw))
 
@@ -3068,29 +3757,76 @@ func TestDecodeTransactionDispatchesByType(t *testing.T) {
 
 	t.Run("legacy", func(t *testing.T) {
 		for _, v := range legacy {
-			tx, err := DecodeTransaction(mustDecodeHex(t, v.raw))
+			raw, err := encoding.Hex.Decode(v.raw)
+			require.NoError(t, err)
+			tx, err := DecodeTransaction(raw)
 			require.NoError(t, err)
 			require.IsType(t, &LegacyTx{}, tx)
 			require.Equal(t, LegacyTxType, tx.Type())
-			require.True(t, signatureWithRecoveryID(t, v.sig, v.recID).Equal(tx.(*LegacyTx).Signature))
+			rs, err := encoding.Hex.Decode(v.sig)
+			require.NoError(t, err)
+			sig, err := types.NewSignatureFromBytes(append(rs, v.recID))
+			require.NoError(t, err)
+			require.True(t, sig.Equal(tx.(*LegacyTx).Signature))
 		}
 	})
 	t.Run("dynamic fee", func(t *testing.T) {
 		for _, v := range dynamic {
-			tx, err := DecodeTransaction(mustDecodeHex(t, v.raw))
+			raw2, err := encoding.Hex.Decode(v.raw)
+			require.NoError(t, err)
+			tx, err := DecodeTransaction(raw2)
 			require.NoError(t, err)
 			require.IsType(t, &DynamicFeeTx{}, tx)
 			require.Equal(t, DynamicFeeTxType, tx.Type())
-			requireSameDynamicFee(t, v.tx, *tx.(*DynamicFeeTx))
+			require.Equal(t, 0, v.tx.ChainID.Cmp((*tx.(*DynamicFeeTx)).ChainID))
+			require.Equal(t, v.tx.Nonce, (*tx.(*DynamicFeeTx)).Nonce)
+			require.Equal(t, 0, v.tx.GasTipCap.Cmp((*tx.(*DynamicFeeTx)).GasTipCap))
+			require.Equal(t, 0, v.tx.GasFeeCap.Cmp((*tx.(*DynamicFeeTx)).GasFeeCap))
+			require.Equal(t, v.tx.GasLimit, (*tx.(*DynamicFeeTx)).GasLimit)
+			require.True(t, v.tx.To.Equal((*tx.(*DynamicFeeTx)).To))
+			require.Equal(t, 0, v.tx.Value.Cmp((*tx.(*DynamicFeeTx)).Value))
+			require.Equal(t, string(v.tx.Data), string((*tx.(*DynamicFeeTx)).Data))
+			require.Equal(t, len(v.tx.AccessList), len((*tx.(*DynamicFeeTx)).AccessList))
+			for i := range v.tx.AccessList {
+				require.True(t, v.tx.AccessList[i].Address.Equal((*tx.(*DynamicFeeTx)).AccessList[i].Address))
+				require.Equal(t, len(v.tx.AccessList[i].StorageKeys), len((*tx.(*DynamicFeeTx)).AccessList[i].StorageKeys))
+				for j := range v.tx.AccessList[i].StorageKeys {
+					require.True(t, v.tx.AccessList[i].StorageKeys[j].Equal(&(*tx.(*DynamicFeeTx)).AccessList[i].StorageKeys[j]))
+				}
+			}
 		}
 	})
 	t.Run("set code", func(t *testing.T) {
 		for _, v := range setCode {
-			tx, err := DecodeTransaction(mustDecodeHex(t, v.raw))
+			raw3, err := encoding.Hex.Decode(v.raw)
+			require.NoError(t, err)
+			tx, err := DecodeTransaction(raw3)
 			require.NoError(t, err)
 			require.IsType(t, &SetCodeTx{}, tx)
 			require.Equal(t, SetCodeTxType, tx.Type())
-			requireSameSetCode(t, v.tx, *tx.(*SetCodeTx))
+			require.Equal(t, 0, v.tx.ChainID.Cmp((*tx.(*SetCodeTx)).ChainID))
+			require.Equal(t, v.tx.Nonce, (*tx.(*SetCodeTx)).Nonce)
+			require.Equal(t, 0, v.tx.GasTipCap.Cmp((*tx.(*SetCodeTx)).GasTipCap))
+			require.Equal(t, 0, v.tx.GasFeeCap.Cmp((*tx.(*SetCodeTx)).GasFeeCap))
+			require.Equal(t, v.tx.GasLimit, (*tx.(*SetCodeTx)).GasLimit)
+			require.True(t, v.tx.To.Equal((*tx.(*SetCodeTx)).To))
+			require.Equal(t, 0, v.tx.Value.Cmp((*tx.(*SetCodeTx)).Value))
+			require.Equal(t, string(v.tx.Data), string((*tx.(*SetCodeTx)).Data))
+			require.Equal(t, len(v.tx.AccessList), len((*tx.(*SetCodeTx)).AccessList))
+			for i := range v.tx.AccessList {
+				require.True(t, v.tx.AccessList[i].Address.Equal((*tx.(*SetCodeTx)).AccessList[i].Address))
+				require.Equal(t, len(v.tx.AccessList[i].StorageKeys), len((*tx.(*SetCodeTx)).AccessList[i].StorageKeys))
+				for j := range v.tx.AccessList[i].StorageKeys {
+					require.True(t, v.tx.AccessList[i].StorageKeys[j].Equal(&(*tx.(*SetCodeTx)).AccessList[i].StorageKeys[j]))
+				}
+			}
+			require.Equal(t, len(v.tx.AuthList), len((*tx.(*SetCodeTx)).AuthList))
+			for i := range v.tx.AuthList {
+				require.Equal(t, 0, v.tx.AuthList[i].ChainID.Cmp((*tx.(*SetCodeTx)).AuthList[i].ChainID))
+				require.True(t, v.tx.AuthList[i].Address.Equal((*tx.(*SetCodeTx)).AuthList[i].Address))
+				require.Equal(t, v.tx.AuthList[i].Nonce, (*tx.(*SetCodeTx)).AuthList[i].Nonce)
+				require.True(t, v.tx.AuthList[i].Signature.Equal((*tx.(*SetCodeTx)).AuthList[i].Signature))
+			}
 		}
 	})
 }
@@ -3110,7 +3846,8 @@ func TestDecodeTransactionHashAndEncodingMatchGeth(t *testing.T) {
 
 	for _, v := range vectors {
 		t.Run(v.name, func(t *testing.T) {
-			raw := mustDecodeHex(t, v.raw)
+			raw, err := encoding.Hex.Decode(v.raw)
+			require.NoError(t, err)
 			tx, err := DecodeTransaction(raw)
 			require.NoError(t, err)
 
@@ -3120,7 +3857,7 @@ func TestDecodeTransactionHashAndEncodingMatchGeth(t *testing.T) {
 
 			hash, err := tx.Hash()
 			require.NoError(t, err)
-			require.Equal(t, mustDecodeHex(t, v.hash), hash.Bytes())
+			require.Equal(t, types.MustNewHashFromHex(v.hash).Bytes(), hash.Bytes())
 		})
 	}
 }
@@ -3135,7 +3872,9 @@ func TestDecodeTransactionEmpty(t *testing.T) {
 }
 
 func TestDecodeTransactionUnsupportedTypes(t *testing.T) {
-	body := mustDecodeHex(t, dynamicFeeVectors(t)[0].raw)[1:]
+	b, err := encoding.Hex.Decode(dynamicFeeVectors(t)[0].raw)
+	require.NoError(t, err)
+	body := b[1:]
 
 	for _, first := range []byte{0x00, 0x01, 0x03, 0x05, 0x06, 0x10, 0x7f, 0x80, 0x81, 0xb7, 0xbf} {
 		t.Run(encoding.Hex.Encode([]byte{first}), func(t *testing.T) {
@@ -3148,9 +3887,12 @@ func TestDecodeTransactionUnsupportedTypes(t *testing.T) {
 }
 
 func TestDecodeTransactionPropagatesDecodeErrors(t *testing.T) {
-	legacy := mustDecodeHex(t, legacyVectors(t)[0].raw)
-	dynamic := mustDecodeHex(t, dynamicFeeVectors(t)[0].raw)
-	setCode := mustDecodeHex(t, setCodeVectors(t)[0].raw)
+	legacy, err := encoding.Hex.Decode(legacyVectors(t)[0].raw)
+	require.NoError(t, err)
+	dynamic, err := encoding.Hex.Decode(dynamicFeeVectors(t)[0].raw)
+	require.NoError(t, err)
+	setCode, err := encoding.Hex.Decode(setCodeVectors(t)[0].raw)
+	require.NoError(t, err)
 
 	tests := map[string][]byte{
 		"legacy truncated":      legacy[:len(legacy)-1],
@@ -3174,22 +3916,74 @@ func TestDecodeTransactionPropagatesDecodeErrors(t *testing.T) {
 
 func TestDecodeTransactionValidationErrors(t *testing.T) {
 	v := setCodeVectors(t)[0]
-	r, s := setCodeSigRS(t, v)
+	rs, err := encoding.Hex.Decode(v.sig)
+	require.NoError(t, err)
+	r, s := new(big.Int).SetBytes(rs[:32]), new(big.Int).SetBytes(rs[32:])
 
-	raw := encodeSetCodeSigned(t, v.tx, []rlp.AuthorizationRLP{}, big.NewInt(0), r, s)
-	_, err := DecodeTransaction(raw)
+	accessList, err := accessListToRLP(v.tx.AccessList)
+	require.NoError(t, err)
+	enc, err := rlp.Encode(&rlp.SetCodeSignedRLP{
+		ChainID:    v.tx.ChainID,
+		Nonce:      v.tx.Nonce,
+		GasTipCap:  v.tx.GasTipCap,
+		GasFeeCap:  v.tx.GasFeeCap,
+		GasLimit:   v.tx.GasLimit,
+		To:         *rlp.FromAddress(v.tx.To),
+		Value:      v.tx.Value,
+		Data:       v.tx.Data,
+		AccessList: accessList,
+		AuthList:   []rlp.AuthorizationRLP{},
+		V:          big.NewInt(0),
+		R:          r,
+		S:          s,
+	})
+	require.NoError(t, err)
+	raw := append([]byte{0x04}, enc...)
+	_, err = DecodeTransaction(raw)
 	require.ErrorIs(t, err, ErrInvalidTransaction)
 	require.ErrorContains(t, err, "authorization")
 
 	overflow := v.tx
 	overflow.Value = new(big.Int).Lsh(big.NewInt(1), 256)
-	raw = encodeSetCodeSigned(t, overflow, authListRLPForTest(t, v.tx.AuthList), big.NewInt(0), r, s)
+	authList := make([]rlp.AuthorizationRLP, len(v.tx.AuthList))
+	for i, a := range v.tx.AuthList {
+		yParity, err := rlp.RecoveryID(a.Signature)
+		require.NoError(t, err)
+		authList[i] = rlp.AuthorizationRLP{
+			ChainID: a.ChainID,
+			Address: *rlp.FromAddress(a.Address),
+			Nonce:   a.Nonce,
+			V:       yParity,
+			R:       a.Signature.R(),
+			S:       a.Signature.S(),
+		}
+	}
+	accessList2, err := accessListToRLP(overflow.AccessList)
+	require.NoError(t, err)
+	enc2, err := rlp.Encode(&rlp.SetCodeSignedRLP{
+		ChainID:    overflow.ChainID,
+		Nonce:      overflow.Nonce,
+		GasTipCap:  overflow.GasTipCap,
+		GasFeeCap:  overflow.GasFeeCap,
+		GasLimit:   overflow.GasLimit,
+		To:         *rlp.FromAddress(overflow.To),
+		Value:      overflow.Value,
+		Data:       overflow.Data,
+		AccessList: accessList2,
+		AuthList:   authList,
+		V:          big.NewInt(0),
+		R:          r,
+		S:          s,
+	})
+	require.NoError(t, err)
+	raw = append([]byte{0x04}, enc2...)
 	_, err = DecodeTransaction(raw)
 	require.ErrorIs(t, err, ErrInvalidInteger)
 }
 
 func TestDecodeTransactionReturnsIndependentValues(t *testing.T) {
-	raw := mustDecodeHex(t, legacyVectors(t)[0].raw)
+	raw, err := encoding.Hex.Decode(legacyVectors(t)[0].raw)
+	require.NoError(t, err)
 
 	a, err := DecodeTransaction(raw)
 	require.NoError(t, err)
@@ -3202,7 +3996,8 @@ func TestDecodeTransactionReturnsIndependentValues(t *testing.T) {
 }
 
 func TestDecodeTransactionSignThenRoundTrip(t *testing.T) {
-	key := legacyTestPrivateKey(t)
+	key, err := types.NewPrivateKeyFromHex(legacyTestKey)
+	require.NoError(t, err)
 
 	txs := []Transaction{
 		func() Transaction { tx := legacyVectors(t)[0].tx; return &tx }(),
@@ -3255,36 +4050,22 @@ func senderCases(t *testing.T) []senderCase {
 	return cases
 }
 
-func setTransactionSignature(tx Transaction, sig *types.Signature) {
-	switch tx := tx.(type) {
-	case *LegacyTx:
-		tx.Signature = sig
-	case *DynamicFeeTx:
-		tx.Signature = sig
-	case *SetCodeTx:
-		tx.Signature = sig
-	}
-}
-
-func secp256k1Order(t *testing.T) *big.Int {
-	t.Helper()
-	order := secp256k1.Order()
-	return new(big.Int).SetBytes(order[:])
-}
-
-func highSSignature(t *testing.T, rs string, recID byte) *types.Signature {
-	t.Helper()
-	b := mustDecodeHex(t, rs)
-	sig, err := rlp.SignatureFromRS(new(big.Int).SetBytes(b[:32]), new(big.Int).Sub(secp256k1Order(t), new(big.Int).SetBytes(b[32:])), recID^1)
-	require.NoError(t, err)
-	return sig
-}
-
 func TestSenderMatchesGeth(t *testing.T) {
-	want := testAddress(t, senderTestAddress)
+	want := types.MustNewAddressFromHex(senderTestAddress)
 	for _, c := range senderCases(t) {
 		t.Run(c.name, func(t *testing.T) {
-			setTransactionSignature(c.tx, signatureWithRecoveryID(t, c.sig, c.rec))
+			rs, err := encoding.Hex.Decode(c.sig)
+			require.NoError(t, err)
+			sig, err := types.NewSignatureFromBytes(append(rs, c.rec))
+			require.NoError(t, err)
+			switch x := c.tx.(type) {
+			case *LegacyTx:
+				x.Signature = sig
+			case *DynamicFeeTx:
+				x.Signature = sig
+			case *SetCodeTx:
+				x.Signature = sig
+			}
 			got, err := c.tx.Sender()
 			require.NoError(t, err)
 			require.True(t, want.Equal(got))
@@ -3293,7 +4074,7 @@ func TestSenderMatchesGeth(t *testing.T) {
 }
 
 func TestSenderAfterDecodeTransaction(t *testing.T) {
-	want := testAddress(t, senderTestAddress)
+	want := types.MustNewAddressFromHex(senderTestAddress)
 	var raws []string
 	for _, v := range legacyVectors(t) {
 		raws = append(raws, v.raw)
@@ -3306,7 +4087,9 @@ func TestSenderAfterDecodeTransaction(t *testing.T) {
 	}
 
 	for _, raw := range raws {
-		tx, err := DecodeTransaction(mustDecodeHex(t, raw))
+		b, err := encoding.Hex.Decode(raw)
+		require.NoError(t, err)
+		tx, err := DecodeTransaction(b)
 		require.NoError(t, err)
 		got, err := tx.Sender()
 		require.NoError(t, err)
@@ -3316,7 +4099,12 @@ func TestSenderAfterDecodeTransaction(t *testing.T) {
 
 func TestSenderMatchesSigningKey(t *testing.T) {
 	for index := 0; index < 2; index++ {
-		key := setCodeTestKey(t, index)
+		hexKey := legacyTestKey
+		if index == 1 {
+			hexKey = secondTestKey
+		}
+		key, err := types.NewPrivateKeyFromHex(hexKey)
+		require.NoError(t, err)
 		want := PubkeyToAddress(key.PublicKey())
 		for _, c := range senderCases(t) {
 			t.Run(c.name+"/"+big.NewInt(int64(index)).String(), func(t *testing.T) {
@@ -3342,7 +4130,19 @@ func TestSenderUnsigned(t *testing.T) {
 func TestSenderRejectsHighS(t *testing.T) {
 	for _, c := range senderCases(t) {
 		t.Run(c.name, func(t *testing.T) {
-			setTransactionSignature(c.tx, highSSignature(t, c.sig, c.rec))
+			rs, err := encoding.Hex.Decode(c.sig)
+			require.NoError(t, err)
+			order := secp256k1.Order()
+			sig, err := rlp.SignatureFromRS(new(big.Int).SetBytes(rs[:32]), new(big.Int).Sub(new(big.Int).SetBytes(order[:]), new(big.Int).SetBytes(rs[32:])), c.rec^1)
+			require.NoError(t, err)
+			switch x := c.tx.(type) {
+			case *LegacyTx:
+				x.Signature = sig
+			case *DynamicFeeTx:
+				x.Signature = sig
+			case *SetCodeTx:
+				x.Signature = sig
+			}
 			got, err := c.tx.Sender()
 			require.Error(t, err)
 			require.Nil(t, got)
@@ -3351,10 +4151,21 @@ func TestSenderRejectsHighS(t *testing.T) {
 }
 
 func TestSenderChangesWhenTransactionIsTampered(t *testing.T) {
-	want := testAddress(t, senderTestAddress)
+	want := types.MustNewAddressFromHex(senderTestAddress)
 	for _, c := range senderCases(t) {
 		t.Run(c.name, func(t *testing.T) {
-			setTransactionSignature(c.tx, signatureWithRecoveryID(t, c.sig, c.rec))
+			rs, err := encoding.Hex.Decode(c.sig)
+			require.NoError(t, err)
+			sig, err := types.NewSignatureFromBytes(append(rs, c.rec))
+			require.NoError(t, err)
+			switch x := c.tx.(type) {
+			case *LegacyTx:
+				x.Signature = sig
+			case *DynamicFeeTx:
+				x.Signature = sig
+			case *SetCodeTx:
+				x.Signature = sig
+			}
 			switch tx := c.tx.(type) {
 			case *LegacyTx:
 				tx.Nonce++
@@ -3375,24 +4186,43 @@ func TestSenderChangesWhenTransactionIsTampered(t *testing.T) {
 func TestSenderPropagatesInvalidFieldErrors(t *testing.T) {
 	legacy := legacyVectors(t)[0]
 	legacyTx := legacy.tx
-	legacyTx.Signature = signatureWithRecoveryID(t, legacy.sig, legacy.recID)
+	rs, err := encoding.Hex.Decode(legacy.sig)
+	require.NoError(t, err)
+	sig, err := types.NewSignatureFromBytes(append(rs, legacy.recID))
+	require.NoError(t, err)
+	legacyTx.Signature = sig
 	legacyTx.Value = big.NewInt(-1)
-	_, err := legacyTx.Sender()
+	_, err = legacyTx.Sender()
 	require.ErrorIs(t, err, ErrInvalidInteger)
 
 	dynamic := dynamicFeeVectors(t)[0]
-	dynamicTx := withSignature(t, dynamic)
+	dynamicTx := dynamic.tx
+	rs2, err := encoding.Hex.Decode(dynamic.sig)
+	require.NoError(t, err)
+	sig2, err := types.NewSignatureFromBytes(append(rs2, dynamic.recID))
+	require.NoError(t, err)
+	dynamicTx.Signature = sig2
 	dynamicTx.GasFeeCap = new(big.Int).Lsh(big.NewInt(1), 256)
 	_, err = dynamicTx.Sender()
 	require.ErrorIs(t, err, ErrInvalidInteger)
 
 	setCode := setCodeVectors(t)[0]
-	setCodeTx := setCodeWithSignature(t, setCode)
+	setCodeTx := setCode.tx
+	rs3, err := encoding.Hex.Decode(setCode.sig)
+	require.NoError(t, err)
+	sig3, err := types.NewSignatureFromBytes(append(rs3, setCode.recID))
+	require.NoError(t, err)
+	setCodeTx.Signature = sig3
 	setCodeTx.To = nil
 	_, err = setCodeTx.Sender()
 	require.ErrorIs(t, err, ErrInvalidTransaction)
 
-	setCodeTx = setCodeWithSignature(t, setCode)
+	setCodeTx = setCode.tx
+	rs4, err := encoding.Hex.Decode(setCode.sig)
+	require.NoError(t, err)
+	sig4, err := types.NewSignatureFromBytes(append(rs4, setCode.recID))
+	require.NoError(t, err)
+	setCodeTx.Signature = sig4
 	setCodeTx.AuthList = append([]Authorization{}, setCodeTx.AuthList...)
 	setCodeTx.AuthList[0].Signature = nil
 	_, err = setCodeTx.Sender()

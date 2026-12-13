@@ -216,12 +216,12 @@ func TestReadsSendCallAndDecode(t *testing.T) {
 				params, ok := e.Params.([]any)
 				require.True(t, ok)
 				require.Len(t, params, 2)
-				call, ok := params[0].(map[string]any)
+				call, ok := params[0].(*rpc.CallArgs)
 				require.True(t, ok)
-				require.Equal(t, contract.String(), call["to"])
-				require.Equal(t, from.String(), call["from"])
-				require.Equal(t, encoding.Hex.EncodePrefixed(tc.calldata), call["data"])
-				require.NotContains(t, call, "value")
+				require.Equal(t, contract.String(), call.To)
+				require.Equal(t, from.String(), call.From)
+				require.Equal(t, encoding.Hex.EncodePrefixed(tc.calldata), call.Data)
+				require.Empty(t, call.Value)
 				require.Equal(t, "0x1b4", params[1])
 				*e.Result.(*string) = encoding.Hex.EncodePrefixed(tc.result)
 				return nil
@@ -248,7 +248,7 @@ func TestCallAggregate3ValueSendsTotalValue(t *testing.T) {
 		opts      *bind.CallOptions
 		calls     []Call3Value
 		wantValue string
-		wantFrom  any
+		wantFrom  string
 		wantBlock string
 	}{
 		{
@@ -256,7 +256,7 @@ func TestCallAggregate3ValueSendsTotalValue(t *testing.T) {
 			nil,
 			[]Call3Value{NewCall3Value(target, true, big.NewInt(1_000_000_000_000_000_000), nil), NewCall3Value(target, false, big.NewInt(255), []byte{1})},
 			"0xde0b6b3a76400ff",
-			nil,
+			"",
 			rpc.BlockTagLatest,
 		},
 		{
@@ -272,7 +272,7 @@ func TestCallAggregate3ValueSendsTotalValue(t *testing.T) {
 			bind.NewCallOptions(),
 			[]Call3Value{NewCall3Value(target, true, big.NewInt(0), nil), NewCall3Value(target, true, big.NewInt(0), nil)},
 			"0x0",
-			nil,
+			"",
 			rpc.BlockTagLatest,
 		},
 	} {
@@ -283,11 +283,11 @@ func TestCallAggregate3ValueSendsTotalValue(t *testing.T) {
 			c := mocks.NewClient(t)
 			c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 				params := e.Params.([]any)
-				call := params[0].(map[string]any)
-				require.Equal(t, contract.String(), call["to"])
-				require.Equal(t, encoding.Hex.EncodePrefixed(calldata), call["data"])
-				require.Equal(t, tc.wantValue, call["value"])
-				require.Equal(t, tc.wantFrom, call["from"])
+				call := params[0].(*rpc.CallArgs)
+				require.Equal(t, contract.String(), call.To)
+				require.Equal(t, encoding.Hex.EncodePrefixed(calldata), call.Data)
+				require.Equal(t, tc.wantValue, call.Value)
+				require.Equal(t, tc.wantFrom, call.From)
 				require.Equal(t, tc.wantBlock, params[1])
 				*e.Result.(*string) = encoding.Hex.EncodePrefixed(resultsRet)
 				return nil
@@ -320,7 +320,7 @@ func TestAggregate3ValueRejectsOptionsValue(t *testing.T) {
 	require.Nil(t, results)
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 
-	signed, hash, err := m.Aggregate3Value(t.Context(), bind.NewTransactOptions(key, tx.NewDynamicFeeBuilder()).WithValue(big.NewInt(1)), req)
+	signed, hash, err := m.Aggregate3Value(t.Context(), bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), req)
 	require.Nil(t, signed)
 	require.Nil(t, hash)
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
@@ -624,11 +624,12 @@ func TestWritesSignAndSend(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			builder := tx.NewDynamicFeeBuilder()
-			builder.ChainID(big.NewInt(1))
-			builder.Nonce(7)
-			builder.Limit(200_000)
-			builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+			tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(1)).
+				WithNonce(7).
+				WithGasLimit(200_000).
+				WithGasFeeCap(big.NewInt(30_000_000_000)).
+				WithGasTipCap(big.NewInt(1_000_000_000))
 
 			var raw []byte
 			c := mocks.NewClient(t)
@@ -640,7 +641,7 @@ func TestWritesSignAndSend(t *testing.T) {
 				return nil
 			}).Once()
 
-			opts := bind.NewTransactOptions(key, builder)
+			opts := bind.NewTransactOptions(key, tmpl)
 			opts.Value = tc.optsValue
 
 			signed, hash, err := tc.send(New(c), opts)
@@ -673,10 +674,11 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 	require.NoError(t, err)
 	revert := append([]byte{0x08, 0xc3, 0x79, 0xa0}, reason...)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(1))
-	builder.Nonce(7)
-	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(1)).
+		WithNonce(7).
+		WithGasFeeCap(big.NewInt(30_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000_000))
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
@@ -685,7 +687,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revert) + `"`)})
 	}).Once()
 
-	signed, hash, err := New(c).Aggregate3(t.Context(), bind.NewTransactOptions(key, builder), NewAggregate3Request(contract, []Call3{NewCall3(target, false, []byte{0xde, 0xad})}))
+	signed, hash, err := New(c).Aggregate3(t.Context(), bind.NewTransactOptions(key, tmpl), NewAggregate3Request(contract, []Call3{NewCall3(target, false, []byte{0xde, 0xad})}))
 	require.ErrorIs(t, err, ErrCallFailed)
 	require.NotErrorIs(t, err, ErrUnknown)
 	require.Nil(t, signed)
@@ -698,16 +700,17 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	contract := types.MustNewAddressFromHex("0xcA11bde05977b3631167028862bE2a173976CA11")
 	target := types.MustNewAddressFromHex("0xba12222222228d8ba445958a75a0704d566bf2c8")
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(1))
-	builder.Nonce(9)
-	builder.Limit(200_000)
-	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(1)).
+		WithNonce(9).
+		WithGasLimit(200_000).
+		WithGasFeeCap(big.NewInt(30_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000_000))
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32000, Message: "insufficient funds for gas * price + value"}).Twice()
 
-	signed, hash, err := New(c).Aggregate3Value(t.Context(), bind.NewTransactOptions(key, builder), NewAggregate3ValueRequest(contract, []Call3Value{NewCall3Value(target, true, big.NewInt(77), nil)}))
+	signed, hash, err := New(c).Aggregate3Value(t.Context(), bind.NewTransactOptions(key, tmpl), NewAggregate3ValueRequest(contract, []Call3Value{NewCall3Value(target, true, big.NewInt(77), nil)}))
 	require.ErrorContains(t, err, "multicall3: aggregate3Value: ")
 	require.ErrorContains(t, err, "insufficient funds")
 	require.NotErrorIs(t, err, ErrUnknown)
@@ -747,12 +750,13 @@ func TestCallsPropagateContext(t *testing.T) {
 	_, err = New(c).GetBlockNumber(ctx, nil, NewGetBlockNumberRequest(contract))
 	require.NoError(t, err)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(1))
-	builder.Nonce(1)
-	builder.Limit(200_000)
-	builder.Price(big.NewInt(2), big.NewInt(1))
-	_, _, err = New(c).Aggregate3(ctx, bind.NewTransactOptions(key, builder), NewAggregate3Request(contract, []Call3{NewCall3(target, true, nil)}))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(1)).
+		WithNonce(1).
+		WithGasLimit(200_000).
+		WithGasFeeCap(big.NewInt(2)).
+		WithGasTipCap(big.NewInt(1))
+	_, _, err = New(c).Aggregate3(ctx, bind.NewTransactOptions(key, tmpl), NewAggregate3Request(contract, []Call3{NewCall3(target, true, nil)}))
 	require.NoError(t, err)
 }
 

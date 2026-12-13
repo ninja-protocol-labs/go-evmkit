@@ -48,8 +48,8 @@ func TestTransactRejectsIncompleteOptions(t *testing.T) {
 		want string
 	}{
 		{"nil options", nil, "options is nil"},
-		{"nil signer", &TransactOptions{Builder: tx.NewDynamicFeeBuilder()}, "signer is nil"},
-		{"nil builder", &TransactOptions{Signer: key}, "builder is nil"},
+		{"nil signer", &TransactOptions{Template: tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)}, "signer is nil"},
+		{"nil template", &TransactOptions{Signer: key}, "template is nil"},
 		{"nil signer and builder", &TransactOptions{}, "signer is nil"},
 	}
 
@@ -78,11 +78,12 @@ func TestTransactDynamicFee(t *testing.T) {
 	require.NoError(t, err)
 	calldata := []byte{0xa9, 0x05, 0x9c, 0xbb, 0x00, 0x01}
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(1))
-	builder.Nonce(42)
-	builder.Limit(100_000)
-	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(1)).
+		WithNonce(42).
+		WithGasLimit(100_000).
+		WithGasFeeCap(big.NewInt(30_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000_000))
 
 	var methods []string
 	var raw []byte
@@ -102,7 +103,7 @@ func TestTransactDynamicFee(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	signed, hash, err := Transact(t.Context(), rpc.NewClient(srv.URL), &TransactOptions{Signer: key, Builder: builder, Value: big.NewInt(12345)}, to, calldata)
+	signed, hash, err := Transact(t.Context(), rpc.NewClient(srv.URL), &TransactOptions{Signer: key, Template: tmpl, Value: big.NewInt(12345)}, to, calldata)
 	require.NoError(t, err)
 	require.NotNil(t, signed)
 	require.Equal(t, []string{rpc.MethodETHSendRawTransaction}, methods)
@@ -138,11 +139,11 @@ func TestTransactLegacy(t *testing.T) {
 	require.NoError(t, err)
 	calldata := []byte{0x09, 0x5e, 0xa7, 0xb3}
 
-	builder := tx.NewLegacyBuilder()
-	builder.ChainID(big.NewInt(56))
-	builder.Nonce(7)
-	builder.Limit(60_000)
-	builder.Price(big.NewInt(3_000_000_000), nil)
+	tmpl := tx.NewLegacyTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(56)).
+		WithNonce(7).
+		WithGasLimit(60_000).
+		WithGasPrice(big.NewInt(3_000_000_000))
 
 	var raw []byte
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -158,7 +159,7 @@ func TestTransactLegacy(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	signed, hash, err := Transact(t.Context(), rpc.NewClient(srv.URL), &TransactOptions{Signer: key, Builder: builder}, to, calldata)
+	signed, hash, err := Transact(t.Context(), rpc.NewClient(srv.URL), &TransactOptions{Signer: key, Template: tmpl}, to, calldata)
 	require.NoError(t, err)
 	require.True(t, hash.Equal(core.Keccak256(raw)))
 	require.Equal(t, uint64(7), signed.AddressNonce())
@@ -185,11 +186,12 @@ func TestTransactContractCreation(t *testing.T) {
 	require.NoError(t, err)
 	initCode := []byte{0x60, 0x80, 0x60, 0x40, 0x52, 0x34, 0x80, 0x15}
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(1))
-	builder.Nonce(3)
-	builder.Limit(500_000)
-	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(1)).
+		WithNonce(3).
+		WithGasLimit(500_000).
+		WithGasFeeCap(big.NewInt(30_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000_000))
 
 	var raw []byte
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -205,7 +207,7 @@ func TestTransactContractCreation(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	signed, hash, err := Transact(t.Context(), rpc.NewClient(srv.URL), &TransactOptions{Signer: key, Builder: builder}, nil, initCode)
+	signed, hash, err := Transact(t.Context(), rpc.NewClient(srv.URL), &TransactOptions{Signer: key, Template: tmpl}, nil, initCode)
 	require.NoError(t, err)
 	require.True(t, hash.Equal(core.Keccak256(raw)))
 
@@ -231,10 +233,11 @@ func TestTransactBuilderReusedAcrossCalls(t *testing.T) {
 	to, err := types.NewAddressFromHex("0x1111111111111111111111111111111111111111")
 	require.NoError(t, err)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(1))
-	builder.Limit(21_000)
-	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(1)).
+		WithGasLimit(21_000).
+		WithGasFeeCap(big.NewInt(30_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000_000))
 
 	nonce := uint64(10)
 	var seen []uint64
@@ -267,7 +270,7 @@ func TestTransactBuilderReusedAcrossCalls(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	opts := &TransactOptions{Signer: key, Builder: builder}
+	opts := &TransactOptions{Signer: key, Template: tmpl}
 	for range 3 {
 		_, _, err := Transact(t.Context(), rpc.NewClient(srv.URL), opts, to, nil)
 		require.NoError(t, err)
@@ -293,7 +296,7 @@ func TestTransactPackError(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	signed, hash, err := Transact(t.Context(), rpc.NewClient(srv.URL), &TransactOptions{Signer: key, Builder: tx.NewDynamicFeeBuilder()}, to, []byte{0x01})
+	signed, hash, err := Transact(t.Context(), rpc.NewClient(srv.URL), &TransactOptions{Signer: key, Template: tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)}, to, []byte{0x01})
 	require.Error(t, err)
 	require.ErrorContains(t, err, "bind: transact:")
 	require.ErrorContains(t, err, "http status 400")
@@ -308,11 +311,12 @@ func TestTransactBroadcastErrorReturnsSignedTx(t *testing.T) {
 	to, err := types.NewAddressFromHex("0x1111111111111111111111111111111111111111")
 	require.NoError(t, err)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(1))
-	builder.Nonce(9)
-	builder.Limit(21_000)
-	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(1)).
+		WithNonce(9).
+		WithGasLimit(21_000).
+		WithGasFeeCap(big.NewInt(30_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000_000))
 
 	var raw []byte
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -333,7 +337,7 @@ func TestTransactBroadcastErrorReturnsSignedTx(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	signed, hash, err := Transact(t.Context(), rpc.NewClient(srv.URL), &TransactOptions{Signer: key, Builder: builder}, to, nil)
+	signed, hash, err := Transact(t.Context(), rpc.NewClient(srv.URL), &TransactOptions{Signer: key, Template: tmpl}, to, nil)
 	require.Error(t, err)
 	require.ErrorContains(t, err, "bind: transact:")
 	require.Nil(t, hash)
@@ -353,11 +357,11 @@ func TestTransactBroadcastErrorReturnsSignedTx(t *testing.T) {
 func TestNewTransactOptions(t *testing.T) {
 	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
 	require.NoError(t, err)
-	builder := tx.NewDynamicFeeBuilder()
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)
 
-	opts := NewTransactOptions(key, builder)
+	opts := NewTransactOptions(key, tmpl)
 	require.Equal(t, core.Signer(key), opts.Signer)
-	require.Equal(t, tx.Builder(builder), opts.Builder)
+	require.Equal(t, tx.Template(tmpl), opts.Template)
 	require.Nil(t, opts.Value)
 
 	same := opts.WithValue(big.NewInt(42))
@@ -368,7 +372,7 @@ func TestNewTransactOptions(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, from.Equal(core.PubkeyToAddress(key.PublicKey())))
 
-	signed, hash, err := Transact(t.Context(), rpc.NewClient("http://127.0.0.1:0"), NewTransactOptions(nil, builder), nil, nil)
+	signed, hash, err := Transact(t.Context(), rpc.NewClient("http://127.0.0.1:0"), NewTransactOptions(nil, tmpl), nil, nil)
 	require.ErrorIs(t, err, ErrInvalidOptions)
 	require.ErrorContains(t, err, "signer is nil")
 	require.Nil(t, signed)
@@ -376,7 +380,7 @@ func TestNewTransactOptions(t *testing.T) {
 
 	signed, hash, err = Transact(t.Context(), rpc.NewClient("http://127.0.0.1:0"), NewTransactOptions(key, nil), nil, nil)
 	require.ErrorIs(t, err, ErrInvalidOptions)
-	require.ErrorContains(t, err, "builder is nil")
+	require.ErrorContains(t, err, "template is nil")
 	require.Nil(t, signed)
 	require.Nil(t, hash)
 }

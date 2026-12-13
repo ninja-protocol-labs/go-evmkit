@@ -1645,16 +1645,21 @@ func FuzzPoolManagerInitializeThroughClient(f *testing.F) {
 		sqrtPriceX96 := new(big.Int).Mod(new(big.Int).SetBytes(sqrtRaw), new(big.Int).Lsh(big.NewInt(1), 160))
 		poolKey := NewPoolKey(types.NewAddressFromBytes(c0Raw), types.NewAddressFromBytes(c1Raw), fee, tickSpacing, testHooks)
 
-		var builder tx.Builder
+		var tmpl tx.Template
 		if dynamic {
-			builder = tx.NewDynamicFeeBuilder()
+			tmpl = tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(1)).
+				WithNonce(nonce).
+				WithGasLimit(6_000_000).
+				WithGasFeeCap(big.NewInt(30_000_000_000)).
+				WithGasTipCap(big.NewInt(1_000_000_000))
 		} else {
-			builder = tx.NewLegacyBuilder()
+			tmpl = tx.NewLegacyTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(1)).
+				WithNonce(nonce).
+				WithGasLimit(6_000_000).
+				WithGasPrice(big.NewInt(30_000_000_000))
 		}
-		builder.ChainID(big.NewInt(1))
-		builder.Nonce(nonce)
-		builder.Limit(6_000_000)
-		builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
 
 		var raw []byte
 		c := mocks.NewClient(t)
@@ -1666,7 +1671,7 @@ func FuzzPoolManagerInitializeThroughClient(f *testing.F) {
 			return nil
 		}).Once()
 
-		signed, hash, err := New(c).Initialize(t.Context(), bind.NewTransactOptions(key, builder), NewInitializeRequest(testPoolManager, poolKey, sqrtPriceX96))
+		signed, hash, err := New(c).Initialize(t.Context(), bind.NewTransactOptions(key, tmpl), NewInitializeRequest(testPoolManager, poolKey, sqrtPriceX96))
 		require.NoError(t, err)
 		require.True(t, hash.Equal(core.Keccak256(raw)))
 		require.Equal(t, nonce, signed.AddressNonce())
@@ -1719,11 +1724,12 @@ func FuzzPoolManagerSettleCarriesNativeAmount(f *testing.F) {
 			native = new(big.Int).Mod(new(big.Int).SetBytes(amountRaw), new(big.Int).Lsh(big.NewInt(1), 256))
 		}
 
-		builder := tx.NewDynamicFeeBuilder()
-		builder.ChainID(big.NewInt(1))
-		builder.Nonce(3)
-		builder.Limit(100_000)
-		builder.Price(big.NewInt(2), big.NewInt(1))
+		tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+			WithChainID(big.NewInt(1)).
+			WithNonce(3).
+			WithGasLimit(100_000).
+			WithGasFeeCap(big.NewInt(2)).
+			WithGasTipCap(big.NewInt(1))
 
 		var raw []byte
 		c := mocks.NewClient(t)
@@ -1735,7 +1741,7 @@ func FuzzPoolManagerSettleCarriesNativeAmount(f *testing.F) {
 			return nil
 		}).Once()
 
-		opts := bind.NewTransactOptions(key, builder)
+		opts := bind.NewTransactOptions(key, tmpl)
 		var want []byte
 		if forRecipient {
 			want, err = EncodeSettleFor(testSender)

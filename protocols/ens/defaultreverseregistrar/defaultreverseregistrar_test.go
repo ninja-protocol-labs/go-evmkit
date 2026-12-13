@@ -100,7 +100,7 @@ func (s *DefaultReverseRegistrarSuite) SetupSuite() {
 
 	code, err := encoding.Hex.Decode(s.ByteCode)
 	s.Require().NoError(err)
-	_, hash, err := deploy.NewCreateDeployer(s.client).Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), deploy.NewCreateRequest(deploy.NewContractDeployment(code, nil, nil)))
+	_, hash, err := deploy.NewCreateDeployer(s.client).Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreateRequest(deploy.NewContractDeployment(code, nil, nil)))
 	s.Require().NoError(err)
 	s.deployReceipt, err = tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -174,7 +174,7 @@ func (s *DefaultReverseRegistrarSuite) Test01RegistrarsReportTheirSurface() {
 
 func (s *DefaultReverseRegistrarSuite) Test02SetNameNamesTheSender() {
 	name := s.prefix + ".eth"
-	_, hash, err := s.registrar.SetName(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), NewSetNameRequest(s.contract, name))
+	_, hash, err := s.registrar.SetName(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetNameRequest(s.contract, name))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -197,7 +197,7 @@ func (s *DefaultReverseRegistrarSuite) Test02SetNameNamesTheSender() {
 }
 
 func (s *DefaultReverseRegistrarSuite) Test03SetNameEmptyClearsTheRecord() {
-	_, hash, err := s.registrar.SetName(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), NewSetNameRequest(s.contract, ""))
+	_, hash, err := s.registrar.SetName(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetNameRequest(s.contract, ""))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -220,12 +220,12 @@ func (s *DefaultReverseRegistrarSuite) Test03SetNameEmptyClearsTheRecord() {
 
 func (s *DefaultReverseRegistrarSuite) Test04SetNameForAddrRejectsANonController() {
 	target := types.NewAddressFromBytes(core.Keccak256([]byte(s.prefix + "/non-controller")).Bytes()[12:])
-	signed, hash, err := s.registrar.SetNameForAddr(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), NewSetNameForAddrRequest(s.contract, target, s.prefix+".eth"))
+	signed, hash, err := s.registrar.SetNameForAddr(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetNameForAddrRequest(s.contract, target, s.prefix+".eth"))
 	s.Require().ErrorIs(err, ErrNotController)
 	s.Require().Nil(signed)
 	s.Require().Nil(hash)
 
-	signed, hash, err = s.registrar.SetNameForAddr(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), NewSetNameForAddrRequest(s.network, target, s.prefix+".eth"))
+	signed, hash, err = s.registrar.SetNameForAddr(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetNameForAddrRequest(s.network, target, s.prefix+".eth"))
 	s.Require().ErrorIs(err, ErrNotController)
 	s.Require().Nil(signed)
 	s.Require().Nil(hash)
@@ -238,7 +238,7 @@ func (s *DefaultReverseRegistrarSuite) Test05SetControllerGatesSetNameForAddr() 
 	target := types.NewAddressFromBytes(core.Keccak256([]byte(s.prefix + "/controlled")).Bytes()[12:])
 	name := s.prefix + "-controlled.eth"
 
-	_, enableHash, err := s.registrar.SetController(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), NewSetControllerRequest(s.contract, s.from, true))
+	_, enableHash, err := s.registrar.SetController(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetControllerRequest(s.contract, s.from, true))
 	s.Require().NoError(err)
 	enable, err := tx.WaitForReceipt(s.ctx, s.client, enableHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -254,7 +254,7 @@ func (s *DefaultReverseRegistrarSuite) Test05SetControllerGatesSetNameForAddr() 
 	s.Require().NoError(err)
 	s.Require().True(enabled)
 
-	_, setHash, err := s.registrar.SetNameForAddr(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), NewSetNameForAddrRequest(s.contract, target, name))
+	_, setHash, err := s.registrar.SetNameForAddr(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetNameForAddrRequest(s.contract, target, name))
 	s.Require().NoError(err)
 	set, err := tx.WaitForReceipt(s.ctx, s.client, setHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -269,7 +269,7 @@ func (s *DefaultReverseRegistrarSuite) Test05SetControllerGatesSetNameForAddr() 
 	s.Require().NoError(err)
 	s.Require().Equal(name, got)
 
-	_, disableHash, err := s.registrar.SetController(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), NewSetControllerRequest(s.contract, s.from, false))
+	_, disableHash, err := s.registrar.SetController(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetControllerRequest(s.contract, s.from, false))
 	s.Require().NoError(err)
 	disable, err := tx.WaitForReceipt(s.ctx, s.client, disableHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -306,7 +306,7 @@ func (s *DefaultReverseRegistrarSuite) Test06SetNameForAddrWithSignatureRelaysAn
 	req := NewSetNameForAddrWithSignatureRequest(s.contract, signer, expiry, name, sig.LegacyBytes())
 	s.Require().NoError(s.registrar.CallSetNameForAddrWithSignature(s.ctx, nil, req))
 
-	_, hash, err := s.registrar.SetNameForAddrWithSignature(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), req)
+	_, hash, err := s.registrar.SetNameForAddrWithSignature(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), req)
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -397,7 +397,7 @@ func (s *DefaultReverseRegistrarSuite) Test08SignatureFailuresMapToSentinels() {
 	tooHigh := s.registrar.CallSetNameForAddrWithSignature(s.ctx, nil, NewSetNameForAddrWithSignatureRequest(s.contract, signer, now+MaxSignatureExpiry+600, name, farSig.LegacyBytes()))
 	s.Require().ErrorIs(tooHigh, ErrSignatureExpiryTooHigh)
 
-	signed, hash, err := s.registrar.SetNameForAddrWithSignature(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), NewSetNameForAddrWithSignatureRequest(s.contract, signer, now-1, name, expiredSig.LegacyBytes()))
+	signed, hash, err := s.registrar.SetNameForAddrWithSignature(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetNameForAddrWithSignatureRequest(s.contract, signer, now-1, name, expiredSig.LegacyBytes()))
 	s.Require().ErrorIs(err, ErrSignatureExpired)
 	s.Require().Nil(signed)
 	s.Require().Nil(hash)
@@ -485,12 +485,12 @@ func (s *DefaultReverseRegistrarSuite) Test10ERC6492CounterfactualAccountSigns()
 }
 
 func (s *DefaultReverseRegistrarSuite) Test11TransferOwnershipToZeroIsRejected() {
-	signed, hash, zeroOwner := s.registrar.TransferOwnership(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), erc173.NewTransferOwnershipRequest(s.contract, types.NewAddressFromBytes(make([]byte, 20))))
+	signed, hash, zeroOwner := s.registrar.TransferOwnership(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc173.NewTransferOwnershipRequest(s.contract, types.NewAddressFromBytes(make([]byte, 20))))
 	s.Require().ErrorIs(zeroOwner, erc173.ErrInvalidOwner)
 	s.Require().Nil(signed)
 	s.Require().Nil(hash)
 
-	signed, hash, err := s.registrar.SetController(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), NewSetControllerRequest(s.network, s.from, true))
+	signed, hash, err := s.registrar.SetController(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetControllerRequest(s.network, s.from, true))
 	s.Require().ErrorIs(err, erc173.ErrUnauthorizedAccount)
 	s.Require().Nil(signed)
 	s.Require().Nil(hash)
@@ -501,7 +501,7 @@ func (s *DefaultReverseRegistrarSuite) Test11TransferOwnershipToZeroIsRejected()
 }
 
 func (s *DefaultReverseRegistrarSuite) Test12RenounceOwnershipFreezesControllers() {
-	_, hash, err := s.registrar.RenounceOwnership(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), NewContractRequest(s.contract))
+	_, hash, err := s.registrar.RenounceOwnership(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewContractRequest(s.contract))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -517,7 +517,7 @@ func (s *DefaultReverseRegistrarSuite) Test12RenounceOwnershipFreezesControllers
 	s.Require().NoError(err)
 	s.Require().True(owner.Equal(types.NewAddressFromBytes(make([]byte, 20))))
 
-	signed, sent, err := s.registrar.SetController(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), NewSetControllerRequest(s.contract, s.from, true))
+	signed, sent, err := s.registrar.SetController(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetControllerRequest(s.contract, s.from, true))
 	s.Require().ErrorIs(err, erc173.ErrUnauthorizedAccount)
 	s.Require().Nil(signed)
 	s.Require().Nil(sent)

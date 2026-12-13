@@ -120,7 +120,7 @@ func (s *ERC7575Suite) SetupSuite() {
 	var assetSalt [32]byte
 	copy(assetSalt[:], core.Keccak256(fmt.Appendf(nil, "%s-asset", runtime)).Bytes())
 	assetDeployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(assetCode, s.AssetConstructor.Inputs, []any{"evmkit 7575 asset", "EV75A", uint8(6)}), assetSalt)
-	_, assetHash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), deploy.NewCreate2Request(factory, assetDeployment))
+	_, assetHash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(factory, assetDeployment))
 	s.Require().NoError(err)
 	assetReceipt, err := tx.WaitForReceipt(s.ctx, s.client, assetHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -143,7 +143,7 @@ func (s *ERC7575Suite) SetupSuite() {
 	var vaultSalt [32]byte
 	copy(vaultSalt[:], core.Keccak256(fmt.Appendf(nil, "%s-vault", runtime)).Bytes())
 	vaultDeployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(vaultCode, s.VaultConstructor.Inputs, []any{s.asset}), vaultSalt)
-	_, vaultHash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), deploy.NewCreate2Request(factory, vaultDeployment))
+	_, vaultHash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(factory, vaultDeployment))
 	s.Require().NoError(err)
 	vaultReceipt, err := tx.WaitForReceipt(s.ctx, s.client, vaultHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -163,7 +163,7 @@ func (s *ERC7575Suite) SetupSuite() {
 
 	s.assetA = s.asset
 	assetBDeployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(assetCode, s.AssetConstructor.Inputs, []any{"evmkit 7575 asset B", "EV75B", uint8(18)}), [32]byte(core.Keccak256(fmt.Appendf(nil, "%s-asset-b", runtime)).Bytes()))
-	_, assetBHash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), deploy.NewCreate2Request(factory, assetBDeployment))
+	_, assetBHash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(factory, assetBDeployment))
 	s.Require().NoError(err)
 	assetBReceipt, err := tx.WaitForReceipt(s.ctx, s.client, assetBHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -177,7 +177,7 @@ func (s *ERC7575Suite) SetupSuite() {
 	shareCode, err := encoding.Hex.Decode(s.ShareByteCode)
 	s.Require().NoError(err)
 	shareDeployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(shareCode, s.ShareConstructor.Inputs, []any{"evmkit 7575 share", "EV75S"}), [32]byte(core.Keccak256(fmt.Appendf(nil, "%s-share", runtime)).Bytes()))
-	_, shareHash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), deploy.NewCreate2Request(factory, shareDeployment))
+	_, shareHash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(factory, shareDeployment))
 	s.Require().NoError(err)
 	shareReceipt, err := tx.WaitForReceipt(s.ctx, s.client, shareHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -209,7 +209,7 @@ func (s *ERC7575Suite) SetupSuite() {
 		{"b", s.assetB, s.MintB, &s.vaultB},
 	} {
 		entryDeployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(entryCode, s.EntryConstructor.Inputs, []any{entry.asset, s.share}), [32]byte(core.Keccak256(fmt.Appendf(nil, "%s-entry-%s", runtime, entry.label)).Bytes()))
-		_, entryHash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), deploy.NewCreate2Request(factory, entryDeployment))
+		_, entryHash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(factory, entryDeployment))
 		s.Require().NoError(err)
 		entryReceipt, err := tx.WaitForReceipt(s.ctx, s.client, entryHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 		s.Require().NoError(err)
@@ -222,7 +222,8 @@ func (s *ERC7575Suite) SetupSuite() {
 
 		updateData, err := updateVaultFn.EncodeCall(entry.asset, entryAddress)
 		s.Require().NoError(err)
-		updateHash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxConfig(s.from, s.share, big.NewInt(0), updateData).WithGasLimitBuffer(s.LimitBuffer), s.key)
+		updateCfg := tx.NewDynamicFeeTxConfigurator(s.from, s.share, big.NewInt(0), updateData).WithGasLimitBuffer(s.LimitBuffer)
+		updateHash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxBuilder(), updateCfg, s.key)
 		s.Require().NoError(err)
 		updateReceipt, err := tx.WaitForReceipt(s.ctx, s.client, updateHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 		s.Require().NoError(err)
@@ -233,7 +234,8 @@ func (s *ERC7575Suite) SetupSuite() {
 
 		mintData, err := mintFn.EncodeCall(s.from, entry.mint)
 		s.Require().NoError(err)
-		mintHash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxConfig(s.from, entry.asset, big.NewInt(0), mintData).WithGasLimitBuffer(s.LimitBuffer), s.key)
+		mintCfg := tx.NewDynamicFeeTxConfigurator(s.from, entry.asset, big.NewInt(0), mintData).WithGasLimitBuffer(s.LimitBuffer)
+		mintHash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxBuilder(), mintCfg, s.key)
 		s.Require().NoError(err)
 		mintReceipt, err := tx.WaitForReceipt(s.ctx, s.client, mintHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 		s.Require().NoError(err)
@@ -269,7 +271,8 @@ func (s *ERC7575Suite) TearDownSuite() {
 		if !s.Assert().NoError(err) {
 			continue
 		}
-		burnHash, err := tx.Submit(ctx, s.client, tx.NewDynamicFeeTxConfig(s.from, holding.token, big.NewInt(0), burnData).WithGasLimitBuffer(s.LimitBuffer), s.key)
+		burnCfg := tx.NewDynamicFeeTxConfigurator(s.from, holding.token, big.NewInt(0), burnData).WithGasLimitBuffer(s.LimitBuffer)
+		burnHash, err := tx.Submit(ctx, s.client, tx.NewDynamicFeeTxBuilder(), burnCfg, s.key)
 		if !s.Assert().NoError(err) {
 			continue
 		}
@@ -464,9 +467,8 @@ func (s *ERC7575Suite) Test09EntryPointIsNotAnERC20() {
 }
 
 func (s *ERC7575Suite) Test10DepositThroughAssetAMintsExternalShares() {
-	approveBuilder := tx.NewDynamicFeeBuilder()
-	approveBuilder.LimitBuffer(s.LimitBuffer)
-	_, approveHash, err := s.erc7575.Approve(s.ctx, bind.NewTransactOptions(s.key, approveBuilder), erc20.NewApproveRequest(s.assetA, s.vaultA, s.DepositA))
+	approveTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
+	_, approveHash, err := s.erc7575.Approve(s.ctx, bind.NewTransactOptions(s.key, approveTmpl), erc20.NewApproveRequest(s.assetA, s.vaultA, s.DepositA))
 	s.Require().NoError(err)
 	approveReceipt, err := tx.WaitForReceipt(s.ctx, s.client, approveHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -486,9 +488,8 @@ func (s *ERC7575Suite) Test10DepositThroughAssetAMintsExternalShares() {
 	supplyBefore, err := s.erc7575.TotalSupply(s.ctx, atApprove, erc20.NewTotalSupplyRequest(s.share))
 	s.Require().NoError(err)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.LimitBuffer(s.LimitBuffer)
-	_, hash, err := s.erc7575.Deposit(s.ctx, bind.NewTransactOptions(s.key, builder), erc4626.NewDepositRequest(s.vaultA, s.DepositA, s.from))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
+	_, hash, err := s.erc7575.Deposit(s.ctx, bind.NewTransactOptions(s.key, tmpl), erc4626.NewDepositRequest(s.vaultA, s.DepositA, s.from))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -520,9 +521,8 @@ func (s *ERC7575Suite) Test10DepositThroughAssetAMintsExternalShares() {
 }
 
 func (s *ERC7575Suite) Test11DepositThroughAssetBAddsToTheSameShareBalance() {
-	approveBuilder := tx.NewDynamicFeeBuilder()
-	approveBuilder.LimitBuffer(s.LimitBuffer)
-	_, approveHash, err := s.erc7575.Approve(s.ctx, bind.NewTransactOptions(s.key, approveBuilder), erc20.NewApproveRequest(s.assetB, s.vaultB, s.DepositB))
+	approveTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
+	_, approveHash, err := s.erc7575.Approve(s.ctx, bind.NewTransactOptions(s.key, approveTmpl), erc20.NewApproveRequest(s.assetB, s.vaultB, s.DepositB))
 	s.Require().NoError(err)
 	approveReceipt, err := tx.WaitForReceipt(s.ctx, s.client, approveHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -537,9 +537,8 @@ func (s *ERC7575Suite) Test11DepositThroughAssetBAddsToTheSameShareBalance() {
 	s.Require().NoError(err)
 	s.Require().Zero(s.DepositB.Cmp(preview), "18-decimal asset B converts one to one")
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.LimitBuffer(s.LimitBuffer)
-	_, hash, err := s.erc7575.Deposit(s.ctx, bind.NewTransactOptions(s.key, builder), erc4626.NewDepositRequest(s.vaultB, s.DepositB, s.from))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
+	_, hash, err := s.erc7575.Deposit(s.ctx, bind.NewTransactOptions(s.key, tmpl), erc4626.NewDepositRequest(s.vaultB, s.DepositB, s.from))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -583,9 +582,8 @@ func (s *ERC7575Suite) Test13RedeemThroughAssetBBurnsPooledShares() {
 	assetBefore, err := s.erc7575.BalanceOf(s.ctx, opts, erc20.NewBalanceOfRequest(s.assetB, s.from))
 	s.Require().NoError(err)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.LimitBuffer(s.LimitBuffer)
-	_, hash, err := s.erc7575.Redeem(s.ctx, bind.NewTransactOptions(s.key, builder), erc4626.NewRedeemRequest(s.vaultB, maxRedeem, s.from, s.from))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
+	_, hash, err := s.erc7575.Redeem(s.ctx, bind.NewTransactOptions(s.key, tmpl), erc4626.NewRedeemRequest(s.vaultB, maxRedeem, s.from, s.from))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -624,9 +622,8 @@ func (s *ERC7575Suite) Test14WithdrawThroughAssetAEmptiesTheShare() {
 	s.Require().NoError(err)
 	s.Require().Zero(preview.Cmp(simulated))
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.LimitBuffer(s.LimitBuffer)
-	_, hash, err := s.erc7575.Withdraw(s.ctx, bind.NewTransactOptions(s.key, builder), erc4626.NewWithdrawRequest(s.vaultA, maxWithdraw, s.from, s.from))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
+	_, hash, err := s.erc7575.Withdraw(s.ctx, bind.NewTransactOptions(s.key, tmpl), erc4626.NewWithdrawRequest(s.vaultA, maxWithdraw, s.from, s.from))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)

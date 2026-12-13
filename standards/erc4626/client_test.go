@@ -224,10 +224,10 @@ func TestReadsSendCallAndDecode(t *testing.T) {
 				require.Equal(t, rpc.MethodETHCall, e.Method)
 				params := e.Params.([]any)
 				require.Len(t, params, 2)
-				call := params[0].(map[string]any)
-				require.Equal(t, vault.String(), call["to"])
-				require.Equal(t, from.String(), call["from"])
-				require.Equal(t, encoding.Hex.EncodePrefixed(tc.calldata), call["data"])
+				call := params[0].(*rpc.CallArgs)
+				require.Equal(t, vault.String(), call.To)
+				require.Equal(t, from.String(), call.From)
+				require.Equal(t, encoding.Hex.EncodePrefixed(tc.calldata), call.Data)
 				require.Equal(t, "0x1953059", params[1])
 				*e.Result.(*string) = encoding.Hex.EncodePrefixed(tc.word)
 				return nil
@@ -407,11 +407,12 @@ func TestWritesSignAndSend(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			builder := tx.NewDynamicFeeBuilder()
-			builder.ChainID(big.NewInt(1))
-			builder.Nonce(7)
-			builder.Limit(120_000)
-			builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+			tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(1)).
+				WithNonce(7).
+				WithGasLimit(120_000).
+				WithGasFeeCap(big.NewInt(30_000_000_000)).
+				WithGasTipCap(big.NewInt(1_000_000_000))
 
 			var raw []byte
 			c := mocks.NewClient(t)
@@ -428,7 +429,7 @@ func TestWritesSignAndSend(t *testing.T) {
 				return nil
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, builder))
+			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
 			require.NoError(t, err)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
 			require.Equal(t, uint64(7), signed.AddressNonce())
@@ -513,10 +514,11 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 			sel := tc.e.Selector()
 			revert := append(append([]byte{}, sel[:]...), args...)
 
-			builder := tx.NewDynamicFeeBuilder()
-			builder.ChainID(big.NewInt(1))
-			builder.Nonce(7)
-			builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+			tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(1)).
+				WithNonce(7).
+				WithGasFeeCap(big.NewInt(30_000_000_000)).
+				WithGasTipCap(big.NewInt(1_000_000_000))
 
 			c := mocks.NewClient(t)
 			c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
@@ -525,7 +527,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 				return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revert) + `"`)})
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, builder))
+			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
 			require.ErrorIs(t, err, tc.want)
 			require.Nil(t, signed)
 			require.Nil(t, hash)
@@ -559,12 +561,13 @@ func TestCallsPropagateContext(t *testing.T) {
 	_, err = New(c).PreviewDeposit(ctx, nil, NewPreviewDepositRequest(vault, big.NewInt(1)))
 	require.NoError(t, err)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(1))
-	builder.Nonce(1)
-	builder.Limit(120_000)
-	builder.Price(big.NewInt(2), big.NewInt(1))
-	_, _, err = New(c).Deposit(ctx, bind.NewTransactOptions(key, builder), NewDepositRequest(vault, big.NewInt(1), receiver))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(1)).
+		WithNonce(1).
+		WithGasLimit(120_000).
+		WithGasFeeCap(big.NewInt(2)).
+		WithGasTipCap(big.NewInt(1))
+	_, _, err = New(c).Deposit(ctx, bind.NewTransactOptions(key, tmpl), NewDepositRequest(vault, big.NewInt(1), receiver))
 	require.NoError(t, err)
 }
 
@@ -574,11 +577,12 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	vault := types.MustNewAddressFromHex("0x83f20f44975d03b1b09e64809b757c47f942beea")
 	receiver := types.MustNewAddressFromHex("0xba12222222228d8ba445958a75a0704d566bf2c8")
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(1))
-	builder.Nonce(9)
-	builder.Limit(120_000)
-	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(1)).
+		WithNonce(9).
+		WithGasLimit(120_000).
+		WithGasFeeCap(big.NewInt(30_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000_000))
 
 	var raw []byte
 	c := mocks.NewClient(t)
@@ -591,7 +595,7 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 		return &rpc.ResponseError{Code: -32000, Message: "nonce too low"}
 	}).Twice()
 
-	signed, hash, err := New(c).Redeem(t.Context(), bind.NewTransactOptions(key, builder), NewRedeemRequest(vault, big.NewInt(5), receiver, receiver))
+	signed, hash, err := New(c).Redeem(t.Context(), bind.NewTransactOptions(key, tmpl), NewRedeemRequest(vault, big.NewInt(5), receiver, receiver))
 	require.ErrorContains(t, err, "erc4626: redeem: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotErrorIs(t, err, ErrUnknown)
@@ -613,9 +617,9 @@ func TestPromotedERC20MethodsUseShareToken(t *testing.T) {
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-		call := e.Params.([]any)[0].(map[string]any)
-		require.Equal(t, vault.String(), call["to"])
-		require.Equal(t, encoding.Hex.EncodePrefixed(calldata), call["data"])
+		call := e.Params.([]any)[0].(*rpc.CallArgs)
+		require.Equal(t, vault.String(), call.To)
+		require.Equal(t, encoding.Hex.EncodePrefixed(calldata), call.Data)
 		*e.Result.(*string) = encoding.Hex.EncodePrefixed(word)
 		return nil
 	}).Once()

@@ -37,9 +37,9 @@ func TestSupportsExecutionModeSendsCall(t *testing.T) {
 			c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 				require.Equal(t, rpc.MethodETHCall, e.Method)
 				params := e.Params.([]any)
-				call := params[0].(map[string]any)
-				require.Equal(t, contract.String(), call["to"])
-				require.Equal(t, encoding.Hex.EncodePrefixed(calldata), call["data"])
+				call := params[0].(*rpc.CallArgs)
+				require.Equal(t, contract.String(), call.To)
+				require.Equal(t, encoding.Hex.EncodePrefixed(calldata), call.Data)
 				require.Equal(t, "0x10", params[1])
 				*e.Result.(*string) = tc.result
 				return nil
@@ -81,11 +81,11 @@ func TestCallExecuteSendsCalldataFromExecutor(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 		params := e.Params.([]any)
-		call := params[0].(map[string]any)
-		require.Equal(t, executor.String(), call["to"])
-		require.Equal(t, executor.String(), call["from"])
-		require.Equal(t, "0x5", call["value"])
-		require.Equal(t, encoding.Hex.EncodePrefixed(calldata), call["data"])
+		call := params[0].(*rpc.CallArgs)
+		require.Equal(t, executor.String(), call.To)
+		require.Equal(t, executor.String(), call.From)
+		require.Equal(t, "0x5", call.Value)
+		require.Equal(t, encoding.Hex.EncodePrefixed(calldata), call.Data)
 		*e.Result.(*string) = "0x"
 		return nil
 	}).Once()
@@ -151,11 +151,12 @@ func TestExecuteBuildsSelfCallTransaction(t *testing.T) {
 	calldata, err := EncodeExecute(ModeBatch, executionData)
 	require.NoError(t, err)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(84532))
-	builder.Nonce(7)
-	builder.Limit(100_000)
-	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(84532)).
+		WithNonce(7).
+		WithGasLimit(100_000).
+		WithGasFeeCap(big.NewInt(30_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000_000))
 
 	var raw []byte
 	c := mocks.NewClient(t)
@@ -167,7 +168,7 @@ func TestExecuteBuildsSelfCallTransaction(t *testing.T) {
 		return nil
 	}).Once()
 
-	signed, hash, err := New(c).Execute(t.Context(), bind.NewTransactOptions(key, builder).WithValue(big.NewInt(9)), NewExecuteRequest(executor, ModeBatch, executionData))
+	signed, hash, err := New(c).Execute(t.Context(), bind.NewTransactOptions(key, tmpl).WithValue(big.NewInt(9)), NewExecuteRequest(executor, ModeBatch, executionData))
 	require.NoError(t, err)
 	require.True(t, hash.Equal(core.Keccak256(raw)))
 	require.Equal(t, uint64(7), signed.AddressNonce())

@@ -107,10 +107,10 @@ func TestReadsSendCallAndDecode(t *testing.T) {
 			c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 				require.Equal(t, rpc.MethodETHCall, e.Method)
 				params := e.Params.([]any)
-				call := params[0].(map[string]any)
-				require.Equal(t, token.String(), call["to"])
-				require.Equal(t, account.String(), call["from"])
-				require.Equal(t, encoding.Hex.EncodePrefixed(tc.calldata), call["data"])
+				call := params[0].(*rpc.CallArgs)
+				require.Equal(t, token.String(), call.To)
+				require.Equal(t, account.String(), call.From)
+				require.Equal(t, encoding.Hex.EncodePrefixed(tc.calldata), call.Data)
 				require.Equal(t, "0x1b4", params[1])
 				*e.Result.(*string) = tc.result
 				return nil
@@ -150,11 +150,12 @@ func TestWritesSignAndSend(t *testing.T) {
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			builder := tx.NewDynamicFeeBuilder()
-			builder.ChainID(big.NewInt(1))
-			builder.Nonce(7)
-			builder.Limit(200_000)
-			builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+			tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(1)).
+				WithNonce(7).
+				WithGasLimit(200_000).
+				WithGasFeeCap(big.NewInt(30_000_000_000)).
+				WithGasTipCap(big.NewInt(1_000_000_000))
 
 			var raw []byte
 			c := mocks.NewClient(t)
@@ -167,7 +168,7 @@ func TestWritesSignAndSend(t *testing.T) {
 				return nil
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, builder))
+			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
 			require.NoError(t, err)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
 			require.Equal(t, uint64(7), signed.AddressNonce())
@@ -256,12 +257,12 @@ func TestReadsAndWritesRejectInvalidRequest(t *testing.T) {
 	require.ErrorIs(t, e.CallDelegate(t.Context(), nil, NewDelegateRequest(token, nil)), bind.ErrInvalidRequest)
 	require.ErrorIs(t, e.CallDelegateBySig(t.Context(), nil, NewDelegateBySigRequest(token, account, big.NewInt(0), big.NewInt(1), nil)), bind.ErrInvalidRequest)
 
-	signed, hash, err := e.Delegate(t.Context(), bind.NewTransactOptions(key, tx.NewDynamicFeeBuilder()), NewDelegateRequest(nil, account))
+	signed, hash, err := e.Delegate(t.Context(), bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewDelegateRequest(nil, account))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.Nil(t, signed)
 	require.Nil(t, hash)
 
-	signed, hash, err = e.DelegateBySig(t.Context(), bind.NewTransactOptions(key, tx.NewDynamicFeeBuilder()), NewDelegateBySigRequest(token, account, nil, big.NewInt(1), nil))
+	signed, hash, err = e.DelegateBySig(t.Context(), bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewDelegateBySigRequest(token, account, nil, big.NewInt(1), nil))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.Nil(t, signed)
 	require.Nil(t, hash)

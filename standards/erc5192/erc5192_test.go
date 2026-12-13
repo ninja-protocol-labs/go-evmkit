@@ -94,7 +94,7 @@ func (s *ERC5192Suite) SetupSuite() {
 	deployer := deploy.NewNicksDeployer(s.client)
 	salt := [32]byte(core.Keccak256(fmt.Appendf(nil, "%s-%d", s.Salt, time.Now().UnixNano())).Bytes())
 	deployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(code, s.Constructor.Inputs, []any{"evmkit 5192", "SBT5192"}), salt)
-	_, hash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), deploy.NewCreate2Request(factory, deployment))
+	_, hash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(factory, deployment))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -130,7 +130,8 @@ func (s *ERC5192Suite) TearDownSuite() {
 		if !s.Assert().NoError(err) {
 			continue
 		}
-		burnHash, err := tx.Submit(ctx, s.client, tx.NewDynamicFeeTxConfig(s.from, s.token, big.NewInt(0), burnData).WithGasLimitBuffer(s.LimitBuffer), s.key)
+		burnCfg := tx.NewDynamicFeeTxConfigurator(s.from, s.token, big.NewInt(0), burnData).WithGasLimitBuffer(s.LimitBuffer)
+		burnHash, err := tx.Submit(ctx, s.client, tx.NewDynamicFeeTxBuilder(), burnCfg, s.key)
 		if !s.Assert().NoError(err) {
 			continue
 		}
@@ -182,7 +183,8 @@ func (s *ERC5192Suite) Test01ReportsERC5192ThroughERC165() {
 func (s *ERC5192Suite) Test02LockedMintEmitsLocked() {
 	mintData, err := abi.NewFunction("mint", abi.NewTypes(abi.Address, abi.Uint256, abi.Bool), nil).EncodeCall(s.from, big.NewInt(1), true)
 	s.Require().NoError(err)
-	hash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxConfig(s.from, s.token, big.NewInt(0), mintData).WithGasLimitBuffer(s.LimitBuffer), s.key)
+	cfg := tx.NewDynamicFeeTxConfigurator(s.from, s.token, big.NewInt(0), mintData).WithGasLimitBuffer(s.LimitBuffer)
+	hash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxBuilder(), cfg, s.key)
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -214,7 +216,8 @@ func (s *ERC5192Suite) Test02LockedMintEmitsLocked() {
 func (s *ERC5192Suite) Test03UnlockedMintEmitsUnlockedAndTransfers() {
 	mintData, err := abi.NewFunction("mint", abi.NewTypes(abi.Address, abi.Uint256, abi.Bool), nil).EncodeCall(s.from, big.NewInt(2), false)
 	s.Require().NoError(err)
-	mintHash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxConfig(s.from, s.token, big.NewInt(0), mintData).WithGasLimitBuffer(s.LimitBuffer), s.key)
+	mintCfg := tx.NewDynamicFeeTxConfigurator(s.from, s.token, big.NewInt(0), mintData).WithGasLimitBuffer(s.LimitBuffer)
+	mintHash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxBuilder(), mintCfg, s.key)
 	s.Require().NoError(err)
 	mintReceipt, err := tx.WaitForReceipt(s.ctx, s.client, mintHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -230,9 +233,8 @@ func (s *ERC5192Suite) Test03UnlockedMintEmitsUnlockedAndTransfers() {
 	s.Require().NoError(err)
 	s.Require().Empty(locks)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.LimitBuffer(s.LimitBuffer)
-	_, hash, err := s.erc5192.TransferFrom(s.ctx, bind.NewTransactOptions(s.key, builder), erc721.NewTransferFromRequest(s.token, s.from, s.holder, big.NewInt(2)))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
+	_, hash, err := s.erc5192.TransferFrom(s.ctx, bind.NewTransactOptions(s.key, tmpl), erc721.NewTransferFromRequest(s.token, s.from, s.holder, big.NewInt(2)))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -253,9 +255,8 @@ func (s *ERC5192Suite) Test03UnlockedMintEmitsUnlockedAndTransfers() {
 }
 
 func (s *ERC5192Suite) Test04EveryTransferOfALockedTokenReverts() {
-	builder := tx.NewDynamicFeeBuilder()
-	builder.LimitBuffer(s.LimitBuffer)
-	opts := bind.NewTransactOptions(s.key, builder)
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
+	opts := bind.NewTransactOptions(s.key, tmpl)
 
 	signed, hash, err := s.erc5192.TransferFrom(s.ctx, opts, erc721.NewTransferFromRequest(s.token, s.from, s.holder, big.NewInt(1)))
 	s.Require().ErrorIs(err, erc721.ErrUnknown, "the lock error is the implementation's own")
@@ -287,9 +288,8 @@ func (s *ERC5192Suite) Test04EveryTransferOfALockedTokenReverts() {
 }
 
 func (s *ERC5192Suite) Test05ApprovalDoesNotBypassTheLock() {
-	builder := tx.NewDynamicFeeBuilder()
-	builder.LimitBuffer(s.LimitBuffer)
-	_, hash, err := s.erc5192.Approve(s.ctx, bind.NewTransactOptions(s.key, builder), erc721.NewApproveRequest(s.token, s.holder, big.NewInt(1)))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
+	_, hash, err := s.erc5192.Approve(s.ctx, bind.NewTransactOptions(s.key, tmpl), erc721.NewApproveRequest(s.token, s.holder, big.NewInt(1)))
 	s.Require().NoError(err, "approving a locked token is not a transfer")
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -318,7 +318,8 @@ func (s *ERC5192Suite) Test05ApprovalDoesNotBypassTheLock() {
 func (s *ERC5192Suite) Test06UnlockEmitsUnlockedAndFreesTransfers() {
 	unlockData, err := abi.NewFunction("unlock", abi.NewTypes(abi.Uint256), nil).EncodeCall(big.NewInt(1))
 	s.Require().NoError(err)
-	hash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxConfig(s.from, s.token, big.NewInt(0), unlockData).WithGasLimitBuffer(s.LimitBuffer), s.key)
+	cfg := tx.NewDynamicFeeTxConfigurator(s.from, s.token, big.NewInt(0), unlockData).WithGasLimitBuffer(s.LimitBuffer)
+	hash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxBuilder(), cfg, s.key)
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -355,7 +356,8 @@ func (s *ERC5192Suite) Test07LockBindsATokenHeldElsewhere() {
 	for _, tokenID := range []*big.Int{big.NewInt(1), big.NewInt(2)} {
 		lockData, err := lockFn.EncodeCall(tokenID)
 		s.Require().NoError(err)
-		hash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxConfig(s.from, s.token, big.NewInt(0), lockData).WithGasLimitBuffer(s.LimitBuffer), s.key)
+		cfg := tx.NewDynamicFeeTxConfigurator(s.from, s.token, big.NewInt(0), lockData).WithGasLimitBuffer(s.LimitBuffer)
+		hash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxBuilder(), cfg, s.key)
 		s.Require().NoError(err)
 		receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 		s.Require().NoError(err)
@@ -404,7 +406,8 @@ func (s *ERC5192Suite) Test08LockedOnAnUnmintedTokenReverts() {
 func (s *ERC5192Suite) Test09LockedTokenCanStillBeBurned() {
 	burnData, err := abi.NewFunction("burn", abi.NewTypes(abi.Uint256), nil).EncodeCall(big.NewInt(1))
 	s.Require().NoError(err)
-	hash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxConfig(s.from, s.token, big.NewInt(0), burnData).WithGasLimitBuffer(s.LimitBuffer), s.key)
+	cfg := tx.NewDynamicFeeTxConfigurator(s.from, s.token, big.NewInt(0), burnData).WithGasLimitBuffer(s.LimitBuffer)
+	hash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxBuilder(), cfg, s.key)
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)

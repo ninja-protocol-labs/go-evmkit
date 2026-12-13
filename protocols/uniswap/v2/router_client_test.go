@@ -340,15 +340,15 @@ func TestRouterReadsSendCallAndDecode(t *testing.T) {
 				params, ok := e.Params.([]any)
 				require.True(t, ok)
 				require.Len(t, params, 2)
-				call, ok := params[0].(map[string]any)
+				call, ok := params[0].(*rpc.CallArgs)
 				require.True(t, ok)
-				require.Equal(t, router.String(), call["to"])
-				require.Equal(t, a.String(), call["from"])
-				require.Equal(t, encoding.Hex.EncodePrefixed(tc.calldata), call["data"])
+				require.Equal(t, router.String(), call.To)
+				require.Equal(t, a.String(), call.From)
+				require.Equal(t, encoding.Hex.EncodePrefixed(tc.calldata), call.Data)
 				if tc.wantValue == "" {
-					require.NotContains(t, call, "value")
+					require.Empty(t, call.Value)
 				} else {
-					require.Equal(t, tc.wantValue, call["value"])
+					require.Equal(t, tc.wantValue, call.Value)
 				}
 				require.Equal(t, "0x1b4", params[1])
 				*e.Result.(*string) = encoding.Hex.EncodePrefixed(tc.result)
@@ -487,7 +487,7 @@ func TestRouterMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	path := []*types.Address{a, b}
 	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
 	require.NoError(t, err)
-	opts := bind.NewTransactOptions(key, tx.NewDynamicFeeBuilder())
+	opts := bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil))
 	r := NewRouter(mocks.NewClient(t))
 	ctx := t.Context()
 
@@ -586,22 +586,22 @@ func TestRouterMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	_, err = r.CallAddLiquidityETH(ctx, bind.NewCallOptions().WithValue(big.NewInt(1)), NewAddLiquidityETHRequest(router, a, big.NewInt(1007), big.NewInt(2007), big.NewInt(3007), to, big.NewInt(1_700_000_000), big.NewInt(4007)))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv2: callAddLiquidityETH: invalid options: value must be nil")
-	_, _, err = r.AddLiquidityETH(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeBuilder()).WithValue(big.NewInt(1)), NewAddLiquidityETHRequest(router, a, big.NewInt(1007), big.NewInt(2007), big.NewInt(3007), to, big.NewInt(1_700_000_000), big.NewInt(4007)))
+	_, _, err = r.AddLiquidityETH(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewAddLiquidityETHRequest(router, a, big.NewInt(1007), big.NewInt(2007), big.NewInt(3007), to, big.NewInt(1_700_000_000), big.NewInt(4007)))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv2: addLiquidityETH: invalid options: value must be nil")
 	_, err = r.CallSwapExactETHForTokens(ctx, bind.NewCallOptions().WithValue(big.NewInt(1)), NewSwapExactETHForTokensRequest(router, big.NewInt(1007), path, to, big.NewInt(1_700_000_000), big.NewInt(2007)))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv2: callSwapExactETHForTokens: invalid options: value must be nil")
-	_, _, err = r.SwapExactETHForTokens(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeBuilder()).WithValue(big.NewInt(1)), NewSwapExactETHForTokensRequest(router, big.NewInt(1007), path, to, big.NewInt(1_700_000_000), big.NewInt(2007)))
+	_, _, err = r.SwapExactETHForTokens(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewSwapExactETHForTokensRequest(router, big.NewInt(1007), path, to, big.NewInt(1_700_000_000), big.NewInt(2007)))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv2: swapExactETHForTokens: invalid options: value must be nil")
 	_, err = r.CallSwapETHForExactTokens(ctx, bind.NewCallOptions().WithValue(big.NewInt(1)), NewSwapETHForExactTokensRequest(router, big.NewInt(1007), path, to, big.NewInt(1_700_000_000), big.NewInt(2007)))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv2: callSwapETHForExactTokens: invalid options: value must be nil")
-	_, _, err = r.SwapETHForExactTokens(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeBuilder()).WithValue(big.NewInt(1)), NewSwapETHForExactTokensRequest(router, big.NewInt(1007), path, to, big.NewInt(1_700_000_000), big.NewInt(2007)))
+	_, _, err = r.SwapETHForExactTokens(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewSwapETHForExactTokensRequest(router, big.NewInt(1007), path, to, big.NewInt(1_700_000_000), big.NewInt(2007)))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv2: swapETHForExactTokens: invalid options: value must be nil")
-	_, _, err = r.SwapExactETHForTokensSupportingFeeOnTransferTokens(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeBuilder()).WithValue(big.NewInt(1)), NewSwapExactETHForTokensSupportingFeeOnTransferTokensRequest(router, big.NewInt(1007), path, to, big.NewInt(1_700_000_000), big.NewInt(2007)))
+	_, _, err = r.SwapExactETHForTokensSupportingFeeOnTransferTokens(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewSwapExactETHForTokensSupportingFeeOnTransferTokensRequest(router, big.NewInt(1007), path, to, big.NewInt(1_700_000_000), big.NewInt(2007)))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv2: swapExactETHForTokensSupportingFeeOnTransferTokens: invalid options: value must be nil")
 }
@@ -797,11 +797,12 @@ func TestRouterWritesSignAndSend(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			builder := tx.NewDynamicFeeBuilder()
-			builder.ChainID(big.NewInt(1))
-			builder.Nonce(7)
-			builder.Limit(3_000_000)
-			builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+			tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(1)).
+				WithNonce(7).
+				WithGasLimit(3_000_000).
+				WithGasFeeCap(big.NewInt(30_000_000_000)).
+				WithGasTipCap(big.NewInt(1_000_000_000))
 
 			var raw []byte
 			c := mocks.NewClient(t)
@@ -813,7 +814,7 @@ func TestRouterWritesSignAndSend(t *testing.T) {
 				return nil
 			}).Once()
 
-			opts := bind.NewTransactOptions(key, builder)
+			opts := bind.NewTransactOptions(key, tmpl)
 			signed, hash, err := tc.send(NewRouter(c), opts)
 			require.NoError(t, err)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
@@ -851,10 +852,11 @@ func TestRouterWritesMapEstimateRevertToSentinel(t *testing.T) {
 	require.NoError(t, err)
 	revert := append([]byte{0x08, 0xc3, 0x79, 0xa0}, packed...)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(1))
-	builder.Nonce(7)
-	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(1)).
+		WithNonce(7).
+		WithGasFeeCap(big.NewInt(30_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000_000))
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
@@ -863,7 +865,7 @@ func TestRouterWritesMapEstimateRevertToSentinel(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revert) + `"`)})
 	}).Once()
 
-	signed, hash, err := NewRouter(c).SwapETHForExactTokens(t.Context(), bind.NewTransactOptions(key, builder), NewSwapETHForExactTokensRequest(router, big.NewInt(1), path, to, big.NewInt(1), big.NewInt(5)))
+	signed, hash, err := NewRouter(c).SwapETHForExactTokens(t.Context(), bind.NewTransactOptions(key, tmpl), NewSwapETHForExactTokensRequest(router, big.NewInt(1), path, to, big.NewInt(1), big.NewInt(5)))
 	require.ErrorIs(t, err, ErrExpired)
 	require.NotErrorIs(t, err, ErrUnknown)
 	require.ErrorContains(t, err, "uniswapv2: swapETHForExactTokens: ")
@@ -878,16 +880,17 @@ func TestRouterWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
 	require.NoError(t, err)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(1))
-	builder.Nonce(9)
-	builder.Limit(3_000_000)
-	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(1)).
+		WithNonce(9).
+		WithGasLimit(3_000_000).
+		WithGasFeeCap(big.NewInt(30_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000_000))
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32000, Message: "nonce too low"}).Twice()
 
-	signed, hash, err := NewRouter(c).AddLiquidityETH(t.Context(), bind.NewTransactOptions(key, builder), NewAddLiquidityETHRequest(router, a, big.NewInt(1000), big.NewInt(0), big.NewInt(0), to, big.NewInt(1), big.NewInt(777)))
+	signed, hash, err := NewRouter(c).AddLiquidityETH(t.Context(), bind.NewTransactOptions(key, tmpl), NewAddLiquidityETHRequest(router, a, big.NewInt(1000), big.NewInt(0), big.NewInt(0), to, big.NewInt(1), big.NewInt(777)))
 	require.ErrorContains(t, err, "uniswapv2: addLiquidityETH: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotErrorIs(t, err, ErrUnknown)
@@ -930,12 +933,13 @@ func TestRouterCallsPropagateContext(t *testing.T) {
 	_, err = NewRouter(cli).Quote(ctx, nil, NewQuoteRequest(router, big.NewInt(1), big.NewInt(1), big.NewInt(1)))
 	require.NoError(t, err)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(1))
-	builder.Nonce(1)
-	builder.Limit(3_000_000)
-	builder.Price(big.NewInt(2), big.NewInt(1))
-	_, _, err = NewRouter(cli).SwapExactETHForTokens(ctx, bind.NewTransactOptions(key, builder), NewSwapExactETHForTokensRequest(router, big.NewInt(0), path, to, big.NewInt(1), big.NewInt(1)))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(1)).
+		WithNonce(1).
+		WithGasLimit(3_000_000).
+		WithGasFeeCap(big.NewInt(2)).
+		WithGasTipCap(big.NewInt(1))
+	_, _, err = NewRouter(cli).SwapExactETHForTokens(ctx, bind.NewTransactOptions(key, tmpl), NewSwapExactETHForTokensRequest(router, big.NewInt(0), path, to, big.NewInt(1), big.NewInt(1)))
 	require.NoError(t, err)
 }
 

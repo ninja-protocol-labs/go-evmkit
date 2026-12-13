@@ -300,11 +300,12 @@ func FuzzPermitThroughClient(f *testing.F) {
 		calldata, err := EncodePermit(owner, spender, amount, deadline, sig)
 		require.NoError(t, err)
 
-		builder := tx.NewDynamicFeeBuilder()
-		builder.ChainID(big.NewInt(1))
-		builder.Nonce(nonce)
-		builder.Limit(100_000)
-		builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+		tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+			WithChainID(big.NewInt(1)).
+			WithNonce(nonce).
+			WithGasLimit(100_000).
+			WithGasFeeCap(big.NewInt(30_000_000_000)).
+			WithGasTipCap(big.NewInt(1_000_000_000))
 
 		var raw []byte
 		c := mocks.NewClient(t)
@@ -315,7 +316,7 @@ func FuzzPermitThroughClient(f *testing.F) {
 			return nil
 		}).Once()
 
-		signed, hash, err := New(c).Permit(t.Context(), bind.NewTransactOptions(relayerKey, builder), NewPermitRequest(contract, owner, spender, amount, deadline, sig))
+		signed, hash, err := New(c).Permit(t.Context(), bind.NewTransactOptions(relayerKey, tmpl), NewPermitRequest(contract, owner, spender, amount, deadline, sig))
 		require.NoError(t, err)
 		require.True(t, hash.Equal(core.Keccak256(raw)))
 		require.Equal(t, nonce, signed.AddressNonce())

@@ -1316,11 +1316,12 @@ func FuzzPositionManagerModifyLiquiditiesThroughClient(f *testing.F) {
 			native = new(big.Int).SetUint64(nativeRaw)
 		}
 
-		builder := tx.NewDynamicFeeBuilder()
-		builder.ChainID(big.NewInt(1))
-		builder.Nonce(3)
-		builder.Limit(6_000_000)
-		builder.Price(big.NewInt(2), big.NewInt(1))
+		tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+			WithChainID(big.NewInt(1)).
+			WithNonce(3).
+			WithGasLimit(6_000_000).
+			WithGasFeeCap(big.NewInt(2)).
+			WithGasTipCap(big.NewInt(1))
 
 		var raw []byte
 		c := mocks.NewClient(t)
@@ -1332,7 +1333,7 @@ func FuzzPositionManagerModifyLiquiditiesThroughClient(f *testing.F) {
 			return nil
 		}).Once()
 
-		_, hash, err := NewPositionManager(c).ModifyLiquidities(t.Context(), bind.NewTransactOptions(key, builder), NewModifyLiquiditiesRequest(testPositionManager, actions, params, deadline, native))
+		_, hash, err := NewPositionManager(c).ModifyLiquidities(t.Context(), bind.NewTransactOptions(key, tmpl), NewModifyLiquiditiesRequest(testPositionManager, actions, params, deadline, native))
 		require.NoError(t, err)
 		require.True(t, hash.Equal(core.Keccak256(raw)))
 

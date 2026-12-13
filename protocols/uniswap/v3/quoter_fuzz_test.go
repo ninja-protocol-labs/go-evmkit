@@ -166,10 +166,10 @@ func FuzzQuoterQuoteExactInputThroughClient(f *testing.F) {
 
 		cli := mocks.NewClient(t)
 		cli.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-			call := e.Params.([]any)[0].(map[string]any)
-			require.Equal(t, quoter.String(), call["to"])
-			require.Equal(t, from.String(), call["from"])
-			calldata, err := encoding.Hex.Decode(call["data"].(string))
+			call := e.Params.([]any)[0].(*rpc.CallArgs)
+			require.Equal(t, quoter.String(), call.To)
+			require.Equal(t, from.String(), call.From)
+			calldata, err := encoding.Hex.Decode(call.Data)
 			require.NoError(t, err)
 			vals, err := quoteExactInputFn.DecodeCall(calldata)
 			require.NoError(t, err)

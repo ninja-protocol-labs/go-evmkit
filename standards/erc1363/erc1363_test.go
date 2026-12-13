@@ -121,7 +121,7 @@ func (s *ERC1363Suite) SetupSuite() {
 		code, err := encoding.Hex.Decode(contract.byteCode)
 		s.Require().NoError(err)
 		deployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(code, contract.inputs, contract.args), [32]byte(core.Keccak256(fmt.Appendf(nil, "%s-%s", runtime, contract.name)).Bytes()))
-		_, hash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), deploy.NewCreate2Request(factory, deployment))
+		_, hash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(factory, deployment))
 		s.Require().NoError(err)
 		receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 		s.Require().NoError(err)
@@ -143,7 +143,8 @@ func (s *ERC1363Suite) SetupSuite() {
 
 	mintData, err := abi.NewFunction("mint", abi.NewTypes(abi.Address, abi.Uint256), nil).EncodeCall(s.from, s.MintValue)
 	s.Require().NoError(err)
-	mintHash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxConfig(s.from, s.token, big.NewInt(0), mintData).WithGasLimitBuffer(s.LimitBuffer), s.key)
+	mintCfg := tx.NewDynamicFeeTxConfigurator(s.from, s.token, big.NewInt(0), mintData).WithGasLimitBuffer(s.LimitBuffer)
+	mintHash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxBuilder(), mintCfg, s.key)
 	s.Require().NoError(err)
 	mintReceipt, err := tx.WaitForReceipt(s.ctx, s.client, mintHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -170,7 +171,8 @@ func (s *ERC1363Suite) TearDownSuite() {
 		if !s.Assert().NoError(err) {
 			continue
 		}
-		burnHash, err := tx.Submit(ctx, s.client, tx.NewDynamicFeeTxConfig(s.from, s.token, big.NewInt(0), burnData).WithGasLimitBuffer(s.LimitBuffer), s.key)
+		burnCfg := tx.NewDynamicFeeTxConfigurator(s.from, s.token, big.NewInt(0), burnData).WithGasLimitBuffer(s.LimitBuffer)
+		burnHash, err := tx.Submit(ctx, s.client, tx.NewDynamicFeeTxBuilder(), burnCfg, s.key)
 		if !s.Assert().NoError(err) {
 			continue
 		}
@@ -227,9 +229,8 @@ func (s *ERC1363Suite) Test02TransferAndCallInvokesTheReceiver() {
 	s.Require().NoError(err)
 	s.Require().True(simulated)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.LimitBuffer(s.LimitBuffer)
-	_, hash, err := s.erc1363.TransferAndCall(s.ctx, bind.NewTransactOptions(s.key, builder), NewTransferAndCallRequest(s.token, s.receiver, s.Value))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
+	_, hash, err := s.erc1363.TransferAndCall(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewTransferAndCallRequest(s.token, s.receiver, s.Value))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -271,9 +272,8 @@ func (s *ERC1363Suite) Test02TransferAndCallInvokesTheReceiver() {
 }
 
 func (s *ERC1363Suite) Test03TransferAndCallWithDataForwardsTheData() {
-	builder := tx.NewDynamicFeeBuilder()
-	builder.LimitBuffer(s.LimitBuffer)
-	_, hash, err := s.erc1363.TransferAndCallWithData(s.ctx, bind.NewTransactOptions(s.key, builder), NewTransferAndCallWithDataRequest(s.token, s.receiver, s.Value, s.Data))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
+	_, hash, err := s.erc1363.TransferAndCallWithData(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewTransferAndCallWithDataRequest(s.token, s.receiver, s.Value, s.Data))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -305,9 +305,8 @@ func (s *ERC1363Suite) Test03TransferAndCallWithDataForwardsTheData() {
 }
 
 func (s *ERC1363Suite) Test04ApproveAndCallInvokesTheSpender() {
-	builder := tx.NewDynamicFeeBuilder()
-	builder.LimitBuffer(s.LimitBuffer)
-	_, hash, err := s.erc1363.ApproveAndCall(s.ctx, bind.NewTransactOptions(s.key, builder), NewApproveAndCallRequest(s.token, s.spender, s.Value))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
+	_, hash, err := s.erc1363.ApproveAndCall(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewApproveAndCallRequest(s.token, s.spender, s.Value))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -349,9 +348,8 @@ func (s *ERC1363Suite) Test04ApproveAndCallInvokesTheSpender() {
 
 func (s *ERC1363Suite) Test05ApproveAndCallWithDataOverwritesTheAllowance() {
 	doubled := new(big.Int).Mul(s.Value, big.NewInt(2))
-	builder := tx.NewDynamicFeeBuilder()
-	builder.LimitBuffer(s.LimitBuffer)
-	_, hash, err := s.erc1363.ApproveAndCallWithData(s.ctx, bind.NewTransactOptions(s.key, builder), NewApproveAndCallWithDataRequest(s.token, s.spender, doubled, s.Data))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
+	_, hash, err := s.erc1363.ApproveAndCallWithData(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewApproveAndCallWithDataRequest(s.token, s.spender, doubled, s.Data))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -383,9 +381,8 @@ func (s *ERC1363Suite) Test05ApproveAndCallWithDataOverwritesTheAllowance() {
 }
 
 func (s *ERC1363Suite) Test06TransferFromAndCallSpendsTheAllowance() {
-	approveBuilder := tx.NewDynamicFeeBuilder()
-	approveBuilder.LimitBuffer(s.LimitBuffer)
-	_, approveHash, err := s.erc1363.Approve(s.ctx, bind.NewTransactOptions(s.key, approveBuilder), erc20.NewApproveRequest(s.token, s.from, s.Value))
+	approveTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
+	_, approveHash, err := s.erc1363.Approve(s.ctx, bind.NewTransactOptions(s.key, approveTmpl), erc20.NewApproveRequest(s.token, s.from, s.Value))
 	s.Require().NoError(err)
 	approveReceipt, err := tx.WaitForReceipt(s.ctx, s.client, approveHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -393,9 +390,8 @@ func (s *ERC1363Suite) Test06TransferFromAndCallSpendsTheAllowance() {
 	s.Require().NotNil(approveReceipt.EffectiveGasPrice)
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(approveReceipt.EffectiveGasPrice, new(big.Int).SetUint64(approveReceipt.GasUsed)))
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.LimitBuffer(s.LimitBuffer)
-	_, hash, err := s.erc1363.TransferFromAndCallWithData(s.ctx, bind.NewTransactOptions(s.key, builder), NewTransferFromAndCallWithDataRequest(s.token, s.from, s.receiver, s.Value, s.Data))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
+	_, hash, err := s.erc1363.TransferFromAndCallWithData(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewTransferFromAndCallWithDataRequest(s.token, s.from, s.receiver, s.Value, s.Data))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -609,7 +605,8 @@ func (s *ERC1363Suite) Test16RejectedTransferIsCaughtBeforeSending() {
 	setUpFn := abi.NewFunction("setUp", abi.NewTypes(abi.Bytes4, abi.Uint8), nil)
 	rejectData, err := setUpFn.EncodeCall([]byte{0xde, 0xad, 0xbe, 0xef}, uint8(0))
 	s.Require().NoError(err)
-	rejectHash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxConfig(s.from, s.receiver, big.NewInt(0), rejectData).WithGasLimitBuffer(s.LimitBuffer), s.key)
+	rejectCfg := tx.NewDynamicFeeTxConfigurator(s.from, s.receiver, big.NewInt(0), rejectData).WithGasLimitBuffer(s.LimitBuffer)
+	rejectHash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxBuilder(), rejectCfg, s.key)
 	s.Require().NoError(err)
 	rejectReceipt, err := tx.WaitForReceipt(s.ctx, s.client, rejectHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -619,9 +616,8 @@ func (s *ERC1363Suite) Test16RejectedTransferIsCaughtBeforeSending() {
 
 	before, err := s.erc1363.BalanceOf(s.ctx, nil, erc20.NewBalanceOfRequest(s.token, s.receiver))
 	s.Require().NoError(err)
-	builder := tx.NewDynamicFeeBuilder()
-	builder.LimitBuffer(s.LimitBuffer)
-	signed, hash, err := s.erc1363.TransferAndCall(s.ctx, bind.NewTransactOptions(s.key, builder), NewTransferAndCallRequest(s.token, s.receiver, s.Value))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
+	signed, hash, err := s.erc1363.TransferAndCall(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewTransferAndCallRequest(s.token, s.receiver, s.Value))
 	s.Require().ErrorIs(err, ErrInvalidReceiver, "gas estimation surfaces the mapped revert")
 	s.Require().Nil(hash, "nothing was broadcast")
 	s.Require().Nil(signed)
@@ -632,7 +628,8 @@ func (s *ERC1363Suite) Test16RejectedTransferIsCaughtBeforeSending() {
 
 	restoreData, err := setUpFn.EncodeCall(ReceiverInterfaceID[:], uint8(0))
 	s.Require().NoError(err)
-	restoreHash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxConfig(s.from, s.receiver, big.NewInt(0), restoreData).WithGasLimitBuffer(s.LimitBuffer), s.key)
+	restoreCfg := tx.NewDynamicFeeTxConfigurator(s.from, s.receiver, big.NewInt(0), restoreData).WithGasLimitBuffer(s.LimitBuffer)
+	restoreHash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxBuilder(), restoreCfg, s.key)
 	s.Require().NoError(err)
 	restoreReceipt, err := tx.WaitForReceipt(s.ctx, s.client, restoreHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)

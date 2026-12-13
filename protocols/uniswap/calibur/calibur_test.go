@@ -125,7 +125,9 @@ func (s *CaliburSuite) SetupSuite() {
 	initCode := append(append([]byte{}, tokenCode...), args...)
 	var salt [32]byte
 	copy(salt[:], core.Keccak256(fmt.Appendf(nil, "%s-setup-token", s.runtime)).Bytes())
-	deployHash, err := tx.Submit(s.T().Context(), s.client, tx.NewDynamicFeeTxConfig(s.from, s.nicks, big.NewInt(0), append(append([]byte{}, salt[:]...), initCode...)).WithGasLimitBuffer(s.LimitBuffer), s.feePayer)
+	deployCfg := tx.NewDynamicFeeTxConfigurator(s.from, s.nicks, big.NewInt(0), append(append([]byte{}, salt[:]...), initCode...)).
+		WithGasLimitBuffer(s.LimitBuffer)
+	deployHash, err := tx.Submit(s.T().Context(), s.client, tx.NewDynamicFeeTxBuilder(), deployCfg, s.feePayer)
 	s.Require().NoError(err)
 	deployReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, deployHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -158,11 +160,12 @@ func (s *CaliburSuite) TearDownSuite() {
 			s.Require().NoError(revocation.Sign(authorityKey))
 			revocations[i] = *revocation
 		}
-		var revokeConfig tx.Packer = tx.NewSetCodeTxConfig(s.from, s.recipient, big.NewInt(0), nil, revocations).WithGasLimitBuffer(s.LimitBuffer)
+		revokeCfg := tx.NewSetCodeTxConfigurator(s.from, s.recipient, big.NewInt(0), nil, revocations).WithGasLimitBuffer(s.LimitBuffer)
+		var revokeBuilder tx.Builder = tx.NewSetCodeTxBuilder()
 		if s.nodeInterface != nil {
-			revokeConfig = nodeinterface.NewSetCodeTxConfig(s.nodeInterface, s.from, s.recipient, big.NewInt(0), nil, revocations).WithGasLimitBuffer(s.LimitBuffer)
+			revokeBuilder = nodeinterface.NewSetCodeTxBuilder(s.nodeInterface)
 		}
-		revokeHash, err := tx.Submit(ctx, s.client, revokeConfig, s.feePayer)
+		revokeHash, err := tx.Submit(ctx, s.client, revokeBuilder, revokeCfg, s.feePayer)
 		s.Require().NoError(err)
 		revokeReceipt, err := tx.WaitForReceipt(ctx, s.client, revokeHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 		s.Require().NoError(err)
@@ -189,7 +192,8 @@ func (s *CaliburSuite) TearDownSuite() {
 			}
 			burnData, err := burnFn.EncodeCall(holder, balance)
 			s.Require().NoError(err)
-			burnHash, err := tx.Submit(ctx, s.client, tx.NewDynamicFeeTxConfig(s.from, s.token, big.NewInt(0), burnData).WithGasLimitBuffer(s.LimitBuffer), s.feePayer)
+			burnCfg := tx.NewDynamicFeeTxConfigurator(s.from, s.token, big.NewInt(0), burnData).WithGasLimitBuffer(s.LimitBuffer)
+			burnHash, err := tx.Submit(ctx, s.client, tx.NewDynamicFeeTxBuilder(), burnCfg, s.feePayer)
 			s.Require().NoError(err)
 			burnReceipt, err := tx.WaitForReceipt(ctx, s.client, burnHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 			s.Require().NoError(err)
@@ -284,12 +288,13 @@ func (s *CaliburSuite) Test02FeePayerRunsTokenLifecycle() {
 	wrapped, err := WrapSignature(sig.LegacyBytes(), nil)
 	s.Require().NoError(err)
 
-	var builder tx.Builder = tx.NewSetCodeBuilder([]core.Authorization{*auth})
+	cfg := tx.NewSetCodeTxConfigurator(nil, nil, nil, nil, []core.Authorization{*auth}).
+		WithGasLimitBuffer(s.LimitBuffer)
+	var tmpl tx.Template = cfg
 	if s.nodeInterface != nil {
-		builder = nodeinterface.NewSetCodeBuilder(s.nodeInterface, []core.Authorization{*auth})
+		tmpl = nodeinterface.NewSetCodeTemplate(s.nodeInterface, cfg)
 	}
-	builder.LimitBuffer(s.LimitBuffer)
-	_, hash, err := New(s.client).ExecuteSigned(s.T().Context(), bind.NewTransactOptions(s.feePayer, builder), NewExecuteSignedRequest(authority, signedCall, wrapped))
+	_, hash, err := New(s.client).ExecuteSigned(s.T().Context(), bind.NewTransactOptions(s.feePayer, tmpl), NewExecuteSignedRequest(authority, signedCall, wrapped))
 	s.Require().NoError(err)
 	s.T().Logf("Test02FeePayerRunsTokenLifecycle: fee payer sent delegate+signed batch for %s, tx %s", authority, hash)
 
@@ -357,11 +362,12 @@ func (s *CaliburSuite) Test03SignedBatchCannotBeReplayed() {
 	auth, err := eip7702.NewAuthorization(s.ChainID, s.calibur, 0)
 	s.Require().NoError(err)
 	s.Require().NoError(auth.Sign(authorityKey))
-	var delegateConfig tx.Packer = tx.NewSetCodeTxConfig(s.from, s.recipient, big.NewInt(0), nil, []core.Authorization{*auth}).WithGasLimitBuffer(s.LimitBuffer)
+	delegateCfg := tx.NewSetCodeTxConfigurator(s.from, s.recipient, big.NewInt(0), nil, []core.Authorization{*auth}).WithGasLimitBuffer(s.LimitBuffer)
+	var delegateBuilder tx.Builder = tx.NewSetCodeTxBuilder()
 	if s.nodeInterface != nil {
-		delegateConfig = nodeinterface.NewSetCodeTxConfig(s.nodeInterface, s.from, s.recipient, big.NewInt(0), nil, []core.Authorization{*auth}).WithGasLimitBuffer(s.LimitBuffer)
+		delegateBuilder = nodeinterface.NewSetCodeTxBuilder(s.nodeInterface)
 	}
-	delegateHash, err := tx.Submit(s.T().Context(), s.client, delegateConfig, s.feePayer)
+	delegateHash, err := tx.Submit(s.T().Context(), s.client, delegateBuilder, delegateCfg, s.feePayer)
 	s.Require().NoError(err)
 	delegateReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, delegateHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -384,11 +390,10 @@ func (s *CaliburSuite) Test03SignedBatchCannotBeReplayed() {
 	s.Require().NoError(err)
 	req := NewExecuteSignedRequest(authority, signedCall, wrapped)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.LimitBuffer(s.LimitBuffer)
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
 	var hash *types.Hash
 	s.Require().Eventually(func() bool {
-		_, hash, err = New(s.client).ExecuteSigned(s.T().Context(), bind.NewTransactOptions(s.feePayer, builder), req)
+		_, hash, err = New(s.client).ExecuteSigned(s.T().Context(), bind.NewTransactOptions(s.feePayer, tmpl), req)
 		return err == nil
 	}, 20*time.Second, s.ReceiptPollInterval, "signed batch not accepted after delegation")
 	receipt, err := tx.WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)

@@ -41,8 +41,7 @@ func TestValidateSigOffchainSendsDeploylessCall(t *testing.T) {
 				require.Equal(t, rpc.MethodETHCall, e.Method)
 				params := e.Params.([]any)
 				require.Len(t, params, 2)
-				call := params[0].(map[string]any)
-				require.Equal(t, map[string]any{"data": encoding.Hex.EncodePrefixed(code)}, call)
+				require.Equal(t, rpc.NewCallArgs("", "", encoding.Hex.EncodePrefixed(code)), params[0])
 				require.Equal(t, rpc.BlockTagLatest, params[1])
 				*e.Result.(*string) = tc.result
 				return nil
@@ -64,10 +63,10 @@ func TestValidateSigOffchainForwardsBlockAndOverrideOnly(t *testing.T) {
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 		params := e.Params.([]any)
 		require.Len(t, params, 3)
-		call := params[0].(map[string]any)
-		require.NotContains(t, call, "to")
-		require.NotContains(t, call, "from")
-		require.NotContains(t, call, "value")
+		call := params[0].(*rpc.CallArgs)
+		require.Empty(t, call.To)
+		require.Empty(t, call.From)
+		require.Empty(t, call.Value)
 		require.Equal(t, "0x1b4", params[1])
 		require.Same(t, override, params[2])
 		*e.Result.(*string) = "0x01"
@@ -154,8 +153,8 @@ func TestEmbeddedERC1271IsPromoted(t *testing.T) {
 	account := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-		call := e.Params.([]any)[0].(map[string]any)
-		require.Equal(t, account.String(), call["to"])
+		call := e.Params.([]any)[0].(*rpc.CallArgs)
+		require.Equal(t, account.String(), call.To)
 		*e.Result.(*string) = "0x1626ba7e00000000000000000000000000000000000000000000000000000000"
 		return nil
 	}).Once()
@@ -196,9 +195,9 @@ func TestSingletonCallsSendCallToContract(t *testing.T) {
 			c := mocks.NewClient(t)
 			c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 				require.Equal(t, rpc.MethodETHCall, e.Method)
-				call := e.Params.([]any)[0].(map[string]any)
-				require.Equal(t, contract.String(), call["to"])
-				require.Equal(t, encoding.Hex.EncodePrefixed(tc.calldata), call["data"])
+				call := e.Params.([]any)[0].(*rpc.CallArgs)
+				require.Equal(t, contract.String(), call.To)
+				require.Equal(t, encoding.Hex.EncodePrefixed(tc.calldata), call.Data)
 				*e.Result.(*string) = "0x0000000000000000000000000000000000000000000000000000000000000001"
 				return nil
 			}).Once()
@@ -329,11 +328,12 @@ func TestSingletonWritesSignAndSend(t *testing.T) {
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			builder := tx.NewDynamicFeeBuilder()
-			builder.ChainID(big.NewInt(1))
-			builder.Nonce(7)
-			builder.Limit(200_000)
-			builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+			tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(1)).
+				WithNonce(7).
+				WithGasLimit(200_000).
+				WithGasFeeCap(big.NewInt(30_000_000_000)).
+				WithGasTipCap(big.NewInt(1_000_000_000))
 
 			var raw []byte
 			c := mocks.NewClient(t)
@@ -347,7 +347,7 @@ func TestSingletonWritesSignAndSend(t *testing.T) {
 				return nil
 			}).Once()
 
-			signed, sent, err := tc.send(New(c), bind.NewTransactOptions(key, builder))
+			signed, sent, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
 			require.NoError(t, err)
 			require.True(t, sent.Equal(core.Keccak256(raw)))
 			require.Equal(t, uint64(7), signed.AddressNonce())
@@ -370,7 +370,7 @@ func TestSingletonWritesRejectInvalidRequest(t *testing.T) {
 	require.NoError(t, err)
 	signer := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
 	e := New(mocks.NewClient(t))
-	opts := bind.NewTransactOptions(key, tx.NewDynamicFeeBuilder())
+	opts := bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil))
 
 	signed, sent, err := e.IsValidSig(t.Context(), opts, NewIsValidSigRequest(nil, signer, [32]byte{}, make([]byte, 65)))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)

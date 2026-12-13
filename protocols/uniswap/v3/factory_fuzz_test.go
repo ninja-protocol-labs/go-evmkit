@@ -198,16 +198,21 @@ func FuzzFactoryCreatePoolThroughClient(f *testing.F) {
 		tokenB := types.NewAddressFromBytes(tokenBRaw)
 		fee := big.NewInt(int64(feeRaw % (1 << 24)))
 
-		var builder tx.Builder
+		var tmpl tx.Template
 		if dynamic {
-			builder = tx.NewDynamicFeeBuilder()
+			tmpl = tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(1)).
+				WithNonce(nonce).
+				WithGasLimit(6_000_000).
+				WithGasFeeCap(big.NewInt(30_000_000_000)).
+				WithGasTipCap(big.NewInt(1_000_000_000))
 		} else {
-			builder = tx.NewLegacyBuilder()
+			tmpl = tx.NewLegacyTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(1)).
+				WithNonce(nonce).
+				WithGasLimit(6_000_000).
+				WithGasPrice(big.NewInt(30_000_000_000))
 		}
-		builder.ChainID(big.NewInt(1))
-		builder.Nonce(nonce)
-		builder.Limit(6_000_000)
-		builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
 
 		var raw []byte
 		c := mocks.NewClient(t)
@@ -218,7 +223,7 @@ func FuzzFactoryCreatePoolThroughClient(f *testing.F) {
 			return nil
 		}).Once()
 
-		signed, hash, err := NewFactory(c).CreatePool(t.Context(), bind.NewTransactOptions(key, builder), NewCreatePoolRequest(factory, tokenA, tokenB, fee))
+		signed, hash, err := NewFactory(c).CreatePool(t.Context(), bind.NewTransactOptions(key, tmpl), NewCreatePoolRequest(factory, tokenA, tokenB, fee))
 		require.NoError(t, err)
 		require.True(t, hash.Equal(core.Keccak256(raw)))
 		require.Equal(t, nonce, signed.AddressNonce())

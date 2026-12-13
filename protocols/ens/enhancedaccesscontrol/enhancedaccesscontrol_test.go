@@ -108,7 +108,7 @@ func (s *EnhancedAccessControlSuite) SetupSuite() {
 
 	mintData, err := abi.NewFunction("mint", abi.NewTypes(abi.Address, abi.Uint256), nil).EncodeCall(s.from, big.NewInt(1_000_000_000))
 	s.Require().NoError(err)
-	_, hash, err := bind.Transact(s.ctx, s.client, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), s.paymentToken, mintData)
+	_, hash, err := bind.Transact(s.ctx, s.client, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), s.paymentToken, mintData)
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -126,7 +126,7 @@ func (s *EnhancedAccessControlSuite) SetupSuite() {
 	registration := ethregistrar.NewRegistration(s.label, s.from, secret, zero, zero, duration, [32]byte{})
 	commitment, err := ethregistrar.ComputeCommitment(registration)
 	s.Require().NoError(err)
-	_, hash, err = registrar.Commit(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), ethregistrar.NewCommitmentRequest(s.registrar, [32]byte(commitment.Bytes())))
+	_, hash, err = registrar.Commit(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), ethregistrar.NewCommitmentRequest(s.registrar, [32]byte(commitment.Bytes())))
 	s.Require().NoError(err)
 	receipt, err = tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -139,7 +139,7 @@ func (s *EnhancedAccessControlSuite) SetupSuite() {
 
 	price, err := registrar.GetRegisterPrice(s.ctx, nil, ethregistrar.NewPriceRequest(s.registrar, s.label, duration, s.paymentToken))
 	s.Require().NoError(err)
-	_, hash, err = token.Approve(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), erc20.NewApproveRequest(s.paymentToken, s.registrar, price.Total()))
+	_, hash, err = token.Approve(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc20.NewApproveRequest(s.paymentToken, s.registrar, price.Total()))
 	s.Require().NoError(err)
 	receipt, err = tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -155,7 +155,7 @@ func (s *EnhancedAccessControlSuite) SetupSuite() {
 		return err == nil && now >= committedAt+minAge
 	}, 3*time.Minute, 2*time.Second, "commitment never reached MIN_COMMITMENT_AGE")
 
-	_, hash, err = registrar.Register(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), ethregistrar.NewRegisterRequest(s.registrar, registration, s.paymentToken))
+	_, hash, err = registrar.Register(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), ethregistrar.NewRegisterRequest(s.registrar, registration, s.paymentToken))
 	s.Require().NoError(err)
 	s.registerReceipt, err = tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -183,7 +183,7 @@ func (s *EnhancedAccessControlSuite) TearDownSuite() {
 		defer cancel()
 		nukeData, err := s.nukeFn.EncodeCall(s.from)
 		if err == nil {
-			_, hash, err := bind.Transact(ctx, s.client, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), s.paymentToken, nukeData)
+			_, hash, err := bind.Transact(ctx, s.client, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), s.paymentToken, nukeData)
 			if err == nil {
 				if receipt, err := tx.WaitForReceipt(ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout); err == nil && receipt.EffectiveGasPrice != nil {
 					s.totalFee.Add(s.totalFee, new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed)))
@@ -298,7 +298,7 @@ func (s *EnhancedAccessControlSuite) Test04OwnerGrantsATokenRoleToADelegate() {
 	s.Require().NoError(err)
 	s.Require().True(added)
 
-	_, hash, err := s.eac.GrantRoles(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), NewRolesRequest(s.registry, s.tokenID, s.roleSetResolver, s.delegate))
+	_, hash, err := s.eac.GrantRoles(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRolesRequest(s.registry, s.tokenID, s.roleSetResolver, s.delegate))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -336,7 +336,7 @@ func (s *EnhancedAccessControlSuite) Test05RegrantingAHeldRoleChangesNothing() {
 	s.Require().NoError(err)
 	s.Require().False(added)
 
-	_, hash, err := s.eac.GrantRoles(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), NewRolesRequest(s.registry, s.resource, s.roleSetResolver, s.delegate))
+	_, hash, err := s.eac.GrantRoles(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRolesRequest(s.registry, s.resource, s.roleSetResolver, s.delegate))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -355,7 +355,7 @@ func (s *EnhancedAccessControlSuite) Test05RegrantingAHeldRoleChangesNothing() {
 
 func (s *EnhancedAccessControlSuite) Test06GrantsBeyondTheSenderAdminRolesAreRefused() {
 	adminRole := new(big.Int).Lsh(s.roleSetResolver, 128)
-	signed, hash, err := s.eac.GrantRoles(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), NewRolesRequest(s.registry, s.resource, adminRole, s.delegate))
+	signed, hash, err := s.eac.GrantRoles(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRolesRequest(s.registry, s.resource, adminRole, s.delegate))
 	cannot, ok := errors.AsType[*AccountRolesError](err)
 	s.Require().True(ok, "%v", err)
 	s.Require().ErrorIs(err, ErrCannotGrantRoles)
@@ -379,7 +379,7 @@ func (s *EnhancedAccessControlSuite) Test06GrantsBeyondTheSenderAdminRolesAreRef
 
 func (s *EnhancedAccessControlSuite) Test07GrantingToTheZeroAccountIsInvalid() {
 	zero := types.MustNewAddressFromHex("0x0000000000000000000000000000000000000000")
-	signed, hash, err := s.eac.GrantRoles(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), NewRolesRequest(s.registry, s.resource, s.roleSetResolver, zero))
+	signed, hash, err := s.eac.GrantRoles(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRolesRequest(s.registry, s.resource, s.roleSetResolver, zero))
 	s.Require().ErrorIs(err, ErrInvalidAccount)
 	s.Require().Nil(signed)
 	s.Require().Nil(hash)
@@ -389,7 +389,7 @@ func (s *EnhancedAccessControlSuite) Test07GrantingToTheZeroAccountIsInvalid() {
 }
 
 func (s *EnhancedAccessControlSuite) Test08RootRolesNeedRootAdminRoles() {
-	signed, hash, err := s.eac.GrantRootRoles(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), NewRootRolesRequest(s.registry, s.roleSetResolver, s.delegate))
+	signed, hash, err := s.eac.GrantRootRoles(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRootRolesRequest(s.registry, s.roleSetResolver, s.delegate))
 	grant, ok := errors.AsType[*AccountRolesError](err)
 	s.Require().True(ok, "%v", err)
 	s.Require().ErrorIs(err, ErrCannotGrantRoles)
@@ -495,7 +495,7 @@ func (s *EnhancedAccessControlSuite) Test12OwnerRevokesTheDelegate() {
 	s.Require().NoError(err)
 	s.Require().True(removed)
 
-	_, hash, err := s.eac.RevokeRoles(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), NewRolesRequest(s.registry, s.resource, s.roleSetResolver, s.delegate))
+	_, hash, err := s.eac.RevokeRoles(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRolesRequest(s.registry, s.resource, s.roleSetResolver, s.delegate))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)

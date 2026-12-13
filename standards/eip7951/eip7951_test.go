@@ -372,7 +372,8 @@ func (s *EIP7951Suite) Test09TransactionToThePrecompileSucceeds() {
 	in, err := NewInput(hash, sig, s.p256.PublicKey())
 	s.Require().NoError(err)
 
-	txHash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxConfig(s.from, Address, big.NewInt(0), in.Encode()).WithGasLimitBuffer(s.LimitBuffer), s.key)
+	txCfg := tx.NewDynamicFeeTxConfigurator(s.from, Address, big.NewInt(0), in.Encode()).WithGasLimitBuffer(s.LimitBuffer)
+	txHash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxBuilder(), txCfg, s.key)
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, txHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)

@@ -93,9 +93,8 @@ func (s *BindSuite) SetupSuite() {
 	s.Require().NoError(err)
 	args, err := abi.Pack(abi.NewTypes(abi.String, abi.String, abi.Uint8), s.Name, s.Symbol, s.Decimals)
 	s.Require().NoError(err)
-	builder := tx.NewDynamicFeeBuilder()
-	builder.LimitBuffer(s.LimitBuffer)
-	deployTx, deployHash, err := Transact(s.T().Context(), s.client, NewTransactOptions(s.signer, builder), nil, append(append([]byte{}, bytecode...), args...))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
+	deployTx, deployHash, err := Transact(s.T().Context(), s.client, NewTransactOptions(s.signer, tmpl), nil, append(append([]byte{}, bytecode...), args...))
 	s.Require().NoError(err)
 	deployReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, deployHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -123,7 +122,7 @@ func (s *BindSuite) SetupSuite() {
 
 	mintData, err := abi.NewFunction("mint", abi.NewTypes(abi.Address, abi.Uint256), nil).EncodeCall(s.from, s.MintValue)
 	s.Require().NoError(err)
-	_, mintHash, err := Transact(s.T().Context(), s.client, NewTransactOptions(s.signer, builder), s.token, mintData)
+	_, mintHash, err := Transact(s.T().Context(), s.client, NewTransactOptions(s.signer, tmpl), s.token, mintData)
 	s.Require().NoError(err)
 	mintReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, mintHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -144,8 +143,7 @@ func (s *BindSuite) TearDownSuite() {
 	if s.token != nil {
 		balanceOfFn := abi.NewFunction("balanceOf", abi.NewTypes(abi.Address), abi.NewTypes(abi.Uint256))
 		burnFn := abi.NewFunction("burn", abi.NewTypes(abi.Address, abi.Uint256), nil)
-		builder := tx.NewDynamicFeeBuilder()
-		builder.LimitBuffer(s.LimitBuffer)
+		tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
 
 		for _, holder := range []*types.Address{s.from, s.recipient} {
 			balanceData, err := balanceOfFn.EncodeCall(holder)
@@ -160,7 +158,7 @@ func (s *BindSuite) TearDownSuite() {
 
 			burnData, err := burnFn.EncodeCall(holder, balance)
 			s.Require().NoError(err)
-			_, burnHash, err := Transact(ctx, s.client, NewTransactOptions(s.signer, builder), s.token, burnData)
+			_, burnHash, err := Transact(ctx, s.client, NewTransactOptions(s.signer, tmpl), s.token, burnData)
 			s.Require().NoError(err)
 			burnReceipt, err := tx.WaitForReceipt(ctx, s.client, burnHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 			s.Require().NoError(err)
@@ -265,9 +263,8 @@ func (s *BindSuite) Test03TransactTransfer() {
 
 	data, err := transferFn.EncodeCall(s.recipient, s.TransferValue)
 	s.Require().NoError(err)
-	builder := tx.NewDynamicFeeBuilder()
-	builder.LimitBuffer(s.LimitBuffer)
-	signed, hash, err := Transact(s.T().Context(), s.client, NewTransactOptions(s.signer, builder), s.token, data)
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
+	signed, hash, err := Transact(s.T().Context(), s.client, NewTransactOptions(s.signer, tmpl), s.token, data)
 	s.Require().NoError(err)
 	s.T().Logf("Test03TransactTransfer: sent transfer, tx %s", hash)
 
@@ -336,9 +333,8 @@ func (s *BindSuite) Test05TransactRevertsOnChain() {
 	data, err := transferFn.EncodeCall(s.recipient, huge)
 	s.Require().NoError(err)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.Limit(s.RevertGasLimit)
-	signed, hash, err := Transact(s.T().Context(), s.client, NewTransactOptions(s.signer, builder), s.token, data)
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimit(s.RevertGasLimit)
+	signed, hash, err := Transact(s.T().Context(), s.client, NewTransactOptions(s.signer, tmpl), s.token, data)
 	s.Require().NoError(err)
 	s.Require().Equal(s.RevertGasLimit, signed.Gas())
 	s.T().Logf("Test05TransactRevertsOnChain: sent oversized transfer with an explicit limit, tx %s", hash)

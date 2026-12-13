@@ -43,11 +43,11 @@ func TestReadsSendCallAndDecode(t *testing.T) {
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 		require.Equal(t, rpc.MethodETHCall, e.Method)
 		params := e.Params.([]any)
-		call := params[0].(map[string]any)
-		require.Equal(t, recipient.String(), call["to"])
-		require.Equal(t, owner.String(), call["from"])
-		require.Equal(t, encoding.Hex.EncodePrefixed(isTrustedCall), call["data"])
-		require.NotContains(t, call, "value")
+		call := params[0].(*rpc.CallArgs)
+		require.Equal(t, recipient.String(), call.To)
+		require.Equal(t, owner.String(), call.From)
+		require.Equal(t, encoding.Hex.EncodePrefixed(isTrustedCall), call.Data)
+		require.Empty(t, call.Value)
 		require.Equal(t, "0x1b4", params[1])
 		*e.Result.(*string) = "0x0000000000000000000000000000000000000000000000000000000000000001"
 		return nil
@@ -55,11 +55,11 @@ func TestReadsSendCallAndDecode(t *testing.T) {
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 		require.Equal(t, rpc.MethodETHCall, e.Method)
 		params := e.Params.([]any)
-		call := params[0].(map[string]any)
-		require.Equal(t, recipient.String(), call["to"])
-		require.Equal(t, owner.String(), call["from"])
-		require.Equal(t, encoding.Hex.EncodePrefixed(EncodeTrustedForwarder()), call["data"])
-		require.NotContains(t, call, "value")
+		call := params[0].(*rpc.CallArgs)
+		require.Equal(t, recipient.String(), call.To)
+		require.Equal(t, owner.String(), call.From)
+		require.Equal(t, encoding.Hex.EncodePrefixed(EncodeTrustedForwarder()), call.Data)
+		require.Empty(t, call.Value)
 		require.Equal(t, "0x1b4", params[1])
 		*e.Result.(*string) = "0x0000000000000000000000005555555555555555555555555555555555555555"
 		return nil
@@ -67,11 +67,11 @@ func TestReadsSendCallAndDecode(t *testing.T) {
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 		require.Equal(t, rpc.MethodETHCall, e.Method)
 		params := e.Params.([]any)
-		call := params[0].(map[string]any)
-		require.Equal(t, forwarder.String(), call["to"])
-		require.Equal(t, owner.String(), call["from"])
-		require.Equal(t, encoding.Hex.EncodePrefixed(noncesCall), call["data"])
-		require.NotContains(t, call, "value")
+		call := params[0].(*rpc.CallArgs)
+		require.Equal(t, forwarder.String(), call.To)
+		require.Equal(t, owner.String(), call.From)
+		require.Equal(t, encoding.Hex.EncodePrefixed(noncesCall), call.Data)
+		require.Empty(t, call.Value)
 		require.Equal(t, "0x1b4", params[1])
 		*e.Result.(*string) = "0x0000000000000000000000000000000000000000000000000000000000000007"
 		return nil
@@ -79,11 +79,11 @@ func TestReadsSendCallAndDecode(t *testing.T) {
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 		require.Equal(t, rpc.MethodETHCall, e.Method)
 		params := e.Params.([]any)
-		call := params[0].(map[string]any)
-		require.Equal(t, forwarder.String(), call["to"])
-		require.Equal(t, owner.String(), call["from"])
-		require.Equal(t, encoding.Hex.EncodePrefixed(verifyCall), call["data"])
-		require.NotContains(t, call, "value")
+		call := params[0].(*rpc.CallArgs)
+		require.Equal(t, forwarder.String(), call.To)
+		require.Equal(t, owner.String(), call.From)
+		require.Equal(t, encoding.Hex.EncodePrefixed(verifyCall), call.Data)
+		require.Empty(t, call.Value)
 		require.Equal(t, "0x1b4", params[1])
 		*e.Result.(*string) = "0x0000000000000000000000000000000000000000000000000000000000000000"
 		return nil
@@ -176,11 +176,11 @@ func TestCallExecuteSetsValueAndMapsRevert(t *testing.T) {
 		value string
 	}{{executeCall, "0xb"}, {batchCall, "0x2a"}} {
 		c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-			call := e.Params.([]any)[0].(map[string]any)
-			require.Equal(t, forwarder.String(), call["to"])
-			require.Equal(t, relayer.String(), call["from"])
-			require.Equal(t, want.value, call["value"])
-			require.Equal(t, encoding.Hex.EncodePrefixed(want.data), call["data"])
+			call := e.Params.([]any)[0].(*rpc.CallArgs)
+			require.Equal(t, forwarder.String(), call.To)
+			require.Equal(t, relayer.String(), call.From)
+			require.Equal(t, want.value, call.Value)
+			require.Equal(t, encoding.Hex.EncodePrefixed(want.data), call.Data)
 			*e.Result.(*string) = "0x"
 			return nil
 		}).Once()
@@ -224,11 +224,12 @@ func TestExecuteRelaysWithRequestValue(t *testing.T) {
 	firstSig, err := first.Sign(domain, userKey)
 	require.NoError(t, err)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(1))
-	builder.Nonce(4)
-	builder.Limit(150_000)
-	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(1)).
+		WithNonce(4).
+		WithGasLimit(150_000).
+		WithGasFeeCap(big.NewInt(30_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000_000))
 
 	var raw []byte
 	c := mocks.NewClient(t)
@@ -240,7 +241,7 @@ func TestExecuteRelaysWithRequestValue(t *testing.T) {
 		return nil
 	}).Once()
 
-	opts := bind.NewTransactOptions(relayerKey, builder)
+	opts := bind.NewTransactOptions(relayerKey, tmpl)
 	signed, hash, err := New(c).Execute(t.Context(), opts, NewExecuteRequest(forwarder, NewForwardRequestData(first, firstSig)))
 	require.NoError(t, err)
 	require.Nil(t, opts.Value)
@@ -262,12 +263,12 @@ func TestExecuteRelaysWithRequestValue(t *testing.T) {
 	require.Equal(t, want, dyn.Data)
 
 	none := New(mocks.NewClient(t))
-	signed, hash, err = none.Execute(t.Context(), bind.NewTransactOptions(relayerKey, tx.NewDynamicFeeBuilder()).WithValue(big.NewInt(11)), NewExecuteRequest(forwarder, NewForwardRequestData(first, firstSig)))
+	signed, hash, err = none.Execute(t.Context(), bind.NewTransactOptions(relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(11)), NewExecuteRequest(forwarder, NewForwardRequestData(first, firstSig)))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "erc2771: execute: invalid options: value must be nil")
 	require.Nil(t, signed)
 	require.Nil(t, hash)
-	signed, hash, err = none.ExecuteBatch(t.Context(), bind.NewTransactOptions(relayerKey, tx.NewDynamicFeeBuilder()).WithValue(big.NewInt(42)), NewExecuteBatchRequest(forwarder, nil, nil))
+	signed, hash, err = none.ExecuteBatch(t.Context(), bind.NewTransactOptions(relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(42)), NewExecuteBatchRequest(forwarder, nil, nil))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "erc2771: executeBatch: invalid options: value must be nil")
 	require.Nil(t, signed)
@@ -291,11 +292,12 @@ func TestExecuteBatchRelaysWithTotalValue(t *testing.T) {
 	secondSig, err := second.Sign(domain, userKey)
 	require.NoError(t, err)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(1))
-	builder.Nonce(4)
-	builder.Limit(150_000)
-	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(1)).
+		WithNonce(4).
+		WithGasLimit(150_000).
+		WithGasFeeCap(big.NewInt(30_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000_000))
 
 	var raw []byte
 	c := mocks.NewClient(t)
@@ -307,7 +309,7 @@ func TestExecuteBatchRelaysWithTotalValue(t *testing.T) {
 		return nil
 	}).Once()
 
-	opts := bind.NewTransactOptions(relayerKey, builder)
+	opts := bind.NewTransactOptions(relayerKey, tmpl)
 	signed, hash, err := New(c).ExecuteBatch(t.Context(), opts, NewExecuteBatchRequest(forwarder, []*ForwardRequestData{NewForwardRequestData(first, firstSig), NewForwardRequestData(second, secondSig)}, nil))
 	require.NoError(t, err)
 	require.Nil(t, opts.Value)
@@ -349,10 +351,11 @@ func TestWritesMapEstimateRevert(t *testing.T) {
 		{"unknown", `"0xdeadbeef"`, ErrUnknown},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			builder := tx.NewDynamicFeeBuilder()
-			builder.ChainID(big.NewInt(1))
-			builder.Nonce(1)
-			builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+			tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(1)).
+				WithNonce(1).
+				WithGasFeeCap(big.NewInt(30_000_000_000)).
+				WithGasTipCap(big.NewInt(1_000_000_000))
 
 			c := mocks.NewClient(t)
 			c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
@@ -362,14 +365,14 @@ func TestWritesMapEstimateRevert(t *testing.T) {
 			}).Twice()
 
 			client := New(c)
-			signed, hash, err := client.Execute(t.Context(), bind.NewTransactOptions(key, builder), NewExecuteRequest(forwarder, NewForwardRequestData(request, sig)))
+			signed, hash, err := client.Execute(t.Context(), bind.NewTransactOptions(key, tmpl), NewExecuteRequest(forwarder, NewForwardRequestData(request, sig)))
 			require.ErrorIs(t, err, tc.want)
 			require.ErrorContains(t, err, "erc2771: execute: ")
 			var rpcErr *rpc.ResponseError
 			require.ErrorAs(t, err, &rpcErr)
 			require.Nil(t, signed)
 			require.Nil(t, hash)
-			signed, hash, err = client.ExecuteBatch(t.Context(), bind.NewTransactOptions(key, builder), NewExecuteBatchRequest(forwarder, []*ForwardRequestData{NewForwardRequestData(request, sig)}, nil))
+			signed, hash, err = client.ExecuteBatch(t.Context(), bind.NewTransactOptions(key, tmpl), NewExecuteBatchRequest(forwarder, []*ForwardRequestData{NewForwardRequestData(request, sig)}, nil))
 			require.ErrorIs(t, err, tc.want)
 			require.ErrorContains(t, err, "erc2771: executeBatch: ")
 			require.Nil(t, signed)
@@ -414,9 +417,9 @@ func TestEIP712DomainIsPromoted(t *testing.T) {
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-		call := e.Params.([]any)[0].(map[string]any)
-		require.Equal(t, forwarder.String(), call["to"])
-		require.Equal(t, "0x84b0196e", call["data"])
+		call := e.Params.([]any)[0].(*rpc.CallArgs)
+		require.Equal(t, forwarder.String(), call.To)
+		require.Equal(t, "0x84b0196e", call.Data)
 		*e.Result.(*string) = "0x0f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e000000000000000000000000000000000000000000000000000000000000001200000000000000000000000000000000000000000000000000000000000aa36a7000000000000000000000000555555555555555555555555555555555555555500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000160000000000000000000000000000000000000000000000000000000000000001065766d6b697420666f7277617264657200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000131000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
 		return nil
 	}).Once()

@@ -27,14 +27,14 @@ func TestVerifySendsInputToThePrecompile(t *testing.T) {
 		c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 			require.Equal(t, rpc.MethodETHCall, e.Method)
 			params := e.Params.([]any)
-			call := params[0].(map[string]any)
-			require.Equal(t, "0x0000000000000000000000000000000000000100", call["to"])
+			call := params[0].(*rpc.CallArgs)
+			require.Equal(t, "0x0000000000000000000000000000000000000100", call.To)
 			require.Equal(t, "0x"+
 				"0100000000000000000000000000000000000000000000000000000000000000"+
 				"0200000000000000000000000000000000000000000000000000000000000000"+
 				"0300000000000000000000000000000000000000000000000000000000000000"+
 				"0400000000000000000000000000000000000000000000000000000000000000"+
-				"0500000000000000000000000000000000000000000000000000000000000000", call["data"])
+				"0500000000000000000000000000000000000000000000000000000000000000", call.Data)
 			require.Equal(t, "0x1b4", params[1])
 			*e.Result.(*string) = tc.result
 			return nil
@@ -81,9 +81,9 @@ func TestSupported(t *testing.T) {
 	} {
 		c := mocks.NewClient(t)
 		c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-			call := e.Params.([]any)[0].(map[string]any)
-			require.Equal(t, "0x0000000000000000000000000000000000000100", call["to"])
-			require.Equal(t, supportInput, call["data"])
+			call := e.Params.([]any)[0].(*rpc.CallArgs)
+			require.Equal(t, "0x0000000000000000000000000000000000000100", call.To)
+			require.Equal(t, supportInput, call.Data)
 			*e.Result.(*string) = tc.result
 			return nil
 		}).Once()

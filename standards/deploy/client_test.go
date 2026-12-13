@@ -90,11 +90,12 @@ func TestDeploysSignAndSend(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			builder := tx.NewDynamicFeeBuilder()
-			builder.ChainID(big.NewInt(1))
-			builder.Nonce(7)
-			builder.Limit(3_000_000)
-			builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+			tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(1)).
+				WithNonce(7).
+				WithGasLimit(3_000_000).
+				WithGasFeeCap(big.NewInt(30_000_000_000)).
+				WithGasTipCap(big.NewInt(1_000_000_000))
 
 			var raw []byte
 			c := mocks.NewClient(t)
@@ -106,7 +107,7 @@ func TestDeploysSignAndSend(t *testing.T) {
 				return nil
 			}).Once()
 
-			opts := bind.NewTransactOptions(key, builder).WithValue(tc.value)
+			opts := bind.NewTransactOptions(key, tmpl).WithValue(tc.value)
 			signed, hash, err := tc.send(c, opts)
 			require.NoError(t, err)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
@@ -156,12 +157,13 @@ func TestDeployAddress(t *testing.T) {
 	require.NoError(t, err)
 	require.False(t, other.Equal(want))
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(1))
-	builder.Nonce(12)
-	builder.Limit(100_000)
-	builder.Price(big.NewInt(2), big.NewInt(1))
-	signed, err := builder.Build(sender, nil, big.NewInt(0), initCode).Pack(t.Context(), mocks.NewClient(t))
+	cfg := tx.NewDynamicFeeTxConfigurator(sender, nil, big.NewInt(0), initCode).
+		WithChainID(big.NewInt(1)).
+		WithNonce(12).
+		WithGasLimit(100_000).
+		WithGasFeeCap(big.NewInt(2)).
+		WithGasTipCap(big.NewInt(1))
+	signed, err := tx.NewDynamicFeeTxBuilder().Build(t.Context(), cfg, mocks.NewClient(t))
 	require.NoError(t, err)
 	require.NoError(t, signed.Sign(key))
 
@@ -175,7 +177,7 @@ func TestDeployAddress(t *testing.T) {
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.EqualError(t, err, "deploy: deployAddress: invalid request: transaction is nil")
 
-	unsigned, err := builder.Build(sender, nil, big.NewInt(0), initCode).Pack(t.Context(), mocks.NewClient(t))
+	unsigned, err := tx.NewDynamicFeeTxBuilder().Build(t.Context(), cfg, mocks.NewClient(t))
 	require.NoError(t, err)
 	_, err = NewCreateDeployer(nil).DeployAddress(unsigned)
 	require.ErrorContains(t, err, "deploy: deployAddress: ")
@@ -204,10 +206,10 @@ func TestCallDeployReturnsSimulatedAddress(t *testing.T) {
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 		require.Equal(t, rpc.MethodETHCall, e.Method)
 		params := e.Params.([]any)
-		call := params[0].(map[string]any)
-		require.Equal(t, factory.String(), call["to"])
-		require.Equal(t, from.String(), call["from"])
-		require.Equal(t, encoding.Hex.EncodePrefixed(calldata), call["data"])
+		call := params[0].(*rpc.CallArgs)
+		require.Equal(t, factory.String(), call.To)
+		require.Equal(t, from.String(), call.From)
+		require.Equal(t, encoding.Hex.EncodePrefixed(calldata), call.Data)
 		require.Equal(t, "0x1b4", params[1])
 		*e.Result.(*string) = encoding.Hex.EncodePrefixed(deployedWord)
 		return nil
@@ -260,7 +262,7 @@ func TestDeployersRejectInvalidRequestWithoutRPC(t *testing.T) {
 	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
 	require.NoError(t, err)
 	factory := types.MustNewAddressFromHex("0x4e59b44847b379578588920cA78FbF26c0B4956C")
-	opts := bind.NewTransactOptions(key, tx.NewDynamicFeeBuilder())
+	opts := bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil))
 	badArgs := NewContractDeployment([]byte{0x60}, abi.NewTypes(abi.Uint256), nil)
 	ctx := t.Context()
 	c := mocks.NewClient(t)
@@ -290,7 +292,7 @@ func TestDeployersRejectInvalidRequestWithoutRPC(t *testing.T) {
 	_, _, err = NewNicksDeployer(c).Deploy(ctx, nil, NewCreate2Request(factory, deployment))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "deploy: nicks: bind: transact: invalid options: options is nil")
-	_, _, err = NewCreateDeployer(c).Deploy(ctx, &bind.TransactOptions{Builder: tx.NewDynamicFeeBuilder()}, NewCreateRequest(deployment.ContractDeployment))
+	_, _, err = NewCreateDeployer(c).Deploy(ctx, &bind.TransactOptions{Template: tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)}, NewCreateRequest(deployment.ContractDeployment))
 	require.EqualError(t, err, "deploy: create: bind: transact: invalid options: signer is nil")
 }
 
@@ -300,10 +302,11 @@ func TestDeployMapsEstimateRevert(t *testing.T) {
 	factory := types.MustNewAddressFromHex("0x4e59b44847b379578588920cA78FbF26c0B4956C")
 	deployment := NewDeterministicContractDeployment(NewContractDeployment([]byte{0x60, 0x80}, nil, nil), [32]byte{0x01})
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(1))
-	builder.Nonce(7)
-	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(1)).
+		WithNonce(7).
+		WithGasFeeCap(big.NewInt(30_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000_000))
 
 	revert := &rpc.ResponseError{Code: 3, Message: "execution reverted"}
 	c := mocks.NewClient(t)
@@ -313,7 +316,7 @@ func TestDeployMapsEstimateRevert(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, revert)
 	}).Once()
 
-	signed, hash, err := NewNicksDeployer(c).Deploy(t.Context(), bind.NewTransactOptions(key, builder), NewCreate2Request(factory, deployment))
+	signed, hash, err := NewNicksDeployer(c).Deploy(t.Context(), bind.NewTransactOptions(key, tmpl), NewCreate2Request(factory, deployment))
 	require.ErrorIs(t, err, revert)
 	require.ErrorContains(t, err, "deploy: nicks: ")
 	require.Nil(t, signed)
@@ -325,18 +328,19 @@ func TestDeployReturnsSignedTxOnBroadcastFailure(t *testing.T) {
 	require.NoError(t, err)
 	sender := core.PubkeyToAddress(key.PublicKey())
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(1))
-	builder.Nonce(9)
-	builder.Limit(500_000)
-	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(1)).
+		WithNonce(9).
+		WithGasLimit(500_000).
+		WithGasFeeCap(big.NewInt(30_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000_000))
 
 	broadcast := errors.New("connection reset")
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(broadcast).Twice()
 
 	d := NewCreateDeployer(c)
-	signed, hash, err := d.Deploy(t.Context(), bind.NewTransactOptions(key, builder), NewCreateRequest(NewContractDeployment([]byte{0x60, 0x80}, nil, nil)))
+	signed, hash, err := d.Deploy(t.Context(), bind.NewTransactOptions(key, tmpl), NewCreateRequest(NewContractDeployment([]byte{0x60, 0x80}, nil, nil)))
 	require.ErrorIs(t, err, broadcast)
 	require.ErrorContains(t, err, "deploy: create: ")
 	require.Nil(t, hash)
@@ -392,11 +396,12 @@ func TestCallsPropagateContext(t *testing.T) {
 			return err
 		},
 	} {
-		builder := tx.NewDynamicFeeBuilder()
-		builder.ChainID(big.NewInt(1))
-		builder.Nonce(uint64(i))
-		builder.Limit(500_000)
-		builder.Price(big.NewInt(2), big.NewInt(1))
-		require.NoError(t, send(bind.NewTransactOptions(key, builder)))
+		tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+			WithChainID(big.NewInt(1)).
+			WithNonce(uint64(i)).
+			WithGasLimit(500_000).
+			WithGasFeeCap(big.NewInt(2)).
+			WithGasTipCap(big.NewInt(1))
+		require.NoError(t, send(bind.NewTransactOptions(key, tmpl)))
 	}
 }

@@ -22,9 +22,9 @@ func TestRoyaltyInfoSendsCallAndDecodes(t *testing.T) {
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 		require.Equal(t, rpc.MethodETHCall, e.Method)
 		params := e.Params.([]any)
-		call := params[0].(map[string]any)
-		require.Equal(t, contract.String(), call["to"])
-		require.Equal(t, "0x2a55205a00000000000000000000000000000000000000000000000000000000000000070000000000000000000000000000000000000000000000000de0b6b3a7640000", call["data"])
+		call := params[0].(*rpc.CallArgs)
+		require.Equal(t, contract.String(), call.To)
+		require.Equal(t, "0x2a55205a00000000000000000000000000000000000000000000000000000000000000070000000000000000000000000000000000000000000000000de0b6b3a7640000", call.Data)
 		require.Equal(t, "0x1b4", params[1])
 		*e.Result.(*string) = "0x000000000000000000000000222222222222222222222222222222222222222200000000000000000000000000000000000000000000000000b1a2bc2ec50000"
 		return nil
@@ -82,8 +82,8 @@ func TestEmbeddedERC165IsPromoted(t *testing.T) {
 	contract := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-		call := e.Params.([]any)[0].(map[string]any)
-		require.Equal(t, "0x01ffc9a72a55205a00000000000000000000000000000000000000000000000000000000", call["data"])
+		call := e.Params.([]any)[0].(*rpc.CallArgs)
+		require.Equal(t, "0x01ffc9a72a55205a00000000000000000000000000000000000000000000000000000000", call.Data)
 		*e.Result.(*string) = "0x0000000000000000000000000000000000000000000000000000000000000001"
 		return nil
 	}).Once()

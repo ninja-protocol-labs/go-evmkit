@@ -102,9 +102,9 @@ func (s *DynamicFeeTxSuite) SetupSuite() {
 	var salt [32]byte
 	copy(salt[:], core.Keccak256(runtime).Bytes())
 
-	deployTx, err := NewDynamicFeeTxConfig(s.from, s.nicks, big.NewInt(0), append(append([]byte{}, salt[:]...), initCode...)).
-		WithGasLimitBuffer(s.LimitBuffer).
-		Pack(s.T().Context(), s.client)
+	deployCfg := NewDynamicFeeTxConfigurator(s.from, s.nicks, big.NewInt(0), append(append([]byte{}, salt[:]...), initCode...)).
+		WithGasLimitBuffer(s.LimitBuffer)
+	deployTx, err := NewDynamicFeeTxBuilder().Build(s.T().Context(), deployCfg, s.client)
 	s.Require().NoError(err)
 	s.Require().NoError(deployTx.Sign(s.key))
 	deployRaw, err := deployTx.EncodeRLP()
@@ -135,9 +135,9 @@ func (s *DynamicFeeTxSuite) SetupSuite() {
 	s.Require().NoError(err)
 	var mintTx core.Transaction
 	s.Require().Eventually(func() bool {
-		mintTx, err = NewDynamicFeeTxConfig(s.from, s.token, big.NewInt(0), mintData).
-			WithGasLimitBuffer(s.LimitBuffer).
-			Pack(s.T().Context(), s.client)
+		mintCfg := NewDynamicFeeTxConfigurator(s.from, s.token, big.NewInt(0), mintData).
+			WithGasLimitBuffer(s.LimitBuffer)
+		mintTx, err = NewDynamicFeeTxBuilder().Build(s.T().Context(), mintCfg, s.client)
 		return err == nil
 	}, 20*time.Second, s.ReceiptPollInterval, "token not callable on the estimating node")
 	s.Require().NoError(mintTx.Sign(s.key))
@@ -168,7 +168,8 @@ func (s *DynamicFeeTxSuite) TearDownSuite() {
 			callData, err := balanceOfFn.EncodeCall(holder)
 			s.Require().NoError(err)
 			var balanceHex string
-			s.Require().NoError(s.client.Call(ctx, rpc.ETHCall("balance", map[string]any{"to": s.token.String(), "data": encoding.Hex.EncodePrefixed(callData)}, rpc.BlockTagLatest, nil, &balanceHex)))
+			args := rpc.NewCallArgs("", "", encoding.Hex.EncodePrefixed(callData)).WithTo(s.token.String())
+			s.Require().NoError(s.client.Call(ctx, rpc.ETHCall("balance", args, rpc.BlockTagLatest, nil, &balanceHex)))
 			balanceRaw, err := encoding.Hex.Decode(balanceHex)
 			s.Require().NoError(err)
 			balance := new(big.Int).SetBytes(balanceRaw)
@@ -178,9 +179,9 @@ func (s *DynamicFeeTxSuite) TearDownSuite() {
 
 			burnData, err := burnFn.EncodeCall(holder, balance)
 			s.Require().NoError(err)
-			burnTx, err := NewDynamicFeeTxConfig(s.from, s.token, big.NewInt(0), burnData).
-				WithGasLimitBuffer(s.LimitBuffer).
-				Pack(ctx, s.client)
+			burnCfg := NewDynamicFeeTxConfigurator(s.from, s.token, big.NewInt(0), burnData).
+				WithGasLimitBuffer(s.LimitBuffer)
+			burnTx, err := NewDynamicFeeTxBuilder().Build(ctx, burnCfg, s.client)
 			s.Require().NoError(err)
 			s.Require().NoError(burnTx.Sign(s.key))
 			burnRaw, err := burnTx.EncodeRLP()
@@ -213,7 +214,8 @@ func (s *DynamicFeeTxSuite) TearDownSuite() {
 }
 
 func (s *DynamicFeeTxSuite) Test01SubmitETHTransfer() {
-	hash, err := Submit(s.T().Context(), s.client, NewDynamicFeeTxConfig(s.from, s.recipient, s.NativeValue, nil).WithGasLimitBuffer(s.LimitBuffer), s.key)
+	cfg := NewDynamicFeeTxConfigurator(s.from, s.recipient, s.NativeValue, nil).WithGasLimitBuffer(s.LimitBuffer)
+	hash, err := Submit(s.T().Context(), s.client, NewDynamicFeeTxBuilder(), cfg, s.key)
 	s.Require().NoError(err)
 	s.T().Logf("Test01SubmitETHTransfer: sent dynamic fee transfer, tx %s", hash)
 
@@ -243,13 +245,13 @@ func (s *DynamicFeeTxSuite) Test01SubmitETHTransfer() {
 	s.T().Logf("\tTx: %s (block %d, gas %d)", hash, receipt.BlockNumber, receipt.GasUsed)
 }
 
-func (s *DynamicFeeTxSuite) Test02PackSignBroadcastTokenTransfer() {
+func (s *DynamicFeeTxSuite) Test02BuildSignBroadcastTokenTransfer() {
 	data, err := abi.NewFunction("transfer", abi.NewTypes(abi.Address, abi.Uint256), abi.NewTypes(abi.Bool)).EncodeCall(s.recipient, s.TransferValue)
 	s.Require().NoError(err)
 
-	txn, err := NewDynamicFeeTxConfig(s.from, s.token, big.NewInt(0), data).
-		WithGasLimitBuffer(s.LimitBuffer).
-		Pack(s.T().Context(), s.client)
+	cfg := NewDynamicFeeTxConfigurator(s.from, s.token, big.NewInt(0), data).
+		WithGasLimitBuffer(s.LimitBuffer)
+	txn, err := NewDynamicFeeTxBuilder().Build(s.T().Context(), cfg, s.client)
 	s.Require().NoError(err)
 	s.Require().Equal(core.DynamicFeeTxType, txn.Type())
 	s.Require().NoError(txn.Sign(s.key))
@@ -257,7 +259,7 @@ func (s *DynamicFeeTxSuite) Test02PackSignBroadcastTokenTransfer() {
 	s.Require().NoError(err)
 	hash, err := Broadcast(s.T().Context(), s.client, raw)
 	s.Require().NoError(err)
-	s.T().Logf("Test02PackSignBroadcastTokenTransfer: sent dynamic fee token transfer (gas limit %d), tx %s", txn.Gas(), hash)
+	s.T().Logf("Test02BuildSignBroadcastTokenTransfer: sent dynamic fee token transfer (gas limit %d), tx %s", txn.Gas(), hash)
 
 	receipt, err := WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -281,7 +283,7 @@ func (s *DynamicFeeTxSuite) Test02PackSignBroadcastTokenTransfer() {
 	s.TransferValue.FillBytes(wantData)
 	s.Require().Equal(wantData, log.Data)
 
-	s.T().Logf("DynamicFee Test02PackSignBroadcastTokenTransfer Result")
+	s.T().Logf("DynamicFee Test02BuildSignBroadcastTokenTransfer Result")
 	s.T().Logf("\tTransferred %s of %s to %s", s.TransferValue, s.token, s.recipient)
 	s.T().Logf("\tTx: %s (block %d, gas %d / limit %d)", hash, receipt.BlockNumber, receipt.GasUsed, txn.Gas())
 }
@@ -304,13 +306,13 @@ func (s *DynamicFeeTxSuite) Test03ExplicitFieldsAreMinedAsSet() {
 	feeCap := new(big.Int).Add(new(big.Int).Mul(baseFee, big.NewInt(3)), tip)
 	gasLimit := uint64(150_000)
 
-	txn, err := NewDynamicFeeTxConfig(s.from, s.recipient, big.NewInt(1), nil).
+	cfg := NewDynamicFeeTxConfigurator(s.from, s.recipient, big.NewInt(1), nil).
 		WithChainID(s.ChainID).
 		WithNonce(nonce.Uint64()).
 		WithGasTipCap(tip).
 		WithGasFeeCap(feeCap).
-		WithGasLimit(gasLimit).
-		Pack(s.T().Context(), s.client)
+		WithGasLimit(gasLimit)
+	txn, err := NewDynamicFeeTxBuilder().Build(s.T().Context(), cfg, s.client)
 	s.Require().NoError(err)
 	s.Require().Equal(nonce.Uint64(), txn.AddressNonce())
 	s.Require().Equal(gasLimit, txn.Gas())
@@ -368,11 +370,11 @@ func (s *DynamicFeeTxSuite) Test04BaseFeeMultiplierSetsFeeCap() {
 	s.Require().NoError(err)
 	tip.Add(tip, big.NewInt(1))
 
-	txn, err := NewDynamicFeeTxConfig(s.from, s.recipient, big.NewInt(1), nil).
+	cfg := NewDynamicFeeTxConfigurator(s.from, s.recipient, big.NewInt(1), nil).
 		WithGasTipCap(tip).
 		WithBaseFeeMultiplier(300).
-		WithGasLimitBuffer(s.LimitBuffer).
-		Pack(s.T().Context(), s.client)
+		WithGasLimitBuffer(s.LimitBuffer)
+	txn, err := NewDynamicFeeTxBuilder().Build(s.T().Context(), cfg, s.client)
 	s.Require().NoError(err)
 
 	var after map[string]any
@@ -419,9 +421,11 @@ func (s *DynamicFeeTxSuite) Test05GasLimitBufferScalesEstimate() {
 	data, err := abi.NewFunction("transfer", abi.NewTypes(abi.Address, abi.Uint256), abi.NewTypes(abi.Bool)).EncodeCall(s.recipient, big.NewInt(1))
 	s.Require().NoError(err)
 
-	plain, err := NewDynamicFeeTxConfig(s.from, s.token, big.NewInt(0), data).Pack(s.T().Context(), s.client)
+	plainCfg := NewDynamicFeeTxConfigurator(s.from, s.token, big.NewInt(0), data)
+	plain, err := NewDynamicFeeTxBuilder().Build(s.T().Context(), plainCfg, s.client)
 	s.Require().NoError(err)
-	buffered, err := NewDynamicFeeTxConfig(s.from, s.token, big.NewInt(0), data).WithGasLimitBuffer(200).Pack(s.T().Context(), s.client)
+	bufferedCfg := NewDynamicFeeTxConfigurator(s.from, s.token, big.NewInt(0), data).WithGasLimitBuffer(200)
+	buffered, err := NewDynamicFeeTxBuilder().Build(s.T().Context(), bufferedCfg, s.client)
 	s.Require().NoError(err)
 	s.Require().GreaterOrEqual(buffered.Gas(), plain.Gas()*19/10)
 	s.Require().LessOrEqual(buffered.Gas(), plain.Gas()*21/10)
@@ -452,12 +456,12 @@ func (s *DynamicFeeTxSuite) Test06AccessListIsMined() {
 	data, err := abi.NewFunction("transfer", abi.NewTypes(abi.Address, abi.Uint256), abi.NewTypes(abi.Bool)).EncodeCall(s.recipient, big.NewInt(1))
 	s.Require().NoError(err)
 	storageKey := core.Keccak256([]byte("go-evmkit-access-list-key"))
-	accessList := core.AccessList{{Address: s.token, StorageKeys: []*types.Hash{storageKey}}}
+	accessList := core.NewAccessList().With(s.token, *storageKey)
 
-	txn, err := NewDynamicFeeTxConfig(s.from, s.token, big.NewInt(0), data).
+	cfg := NewDynamicFeeTxConfigurator(s.from, s.token, big.NewInt(0), data).
 		WithAccessList(accessList).
-		WithGasLimitBuffer(s.LimitBuffer).
-		Pack(s.T().Context(), s.client)
+		WithGasLimitBuffer(s.LimitBuffer)
+	txn, err := NewDynamicFeeTxBuilder().Build(s.T().Context(), cfg, s.client)
 	s.Require().NoError(err)
 	s.Require().NoError(txn.Sign(s.key))
 	raw, err := txn.EncodeRLP()
@@ -504,10 +508,10 @@ func (s *DynamicFeeTxSuite) Test07TipPercentileReadsFeeHistory() {
 		rpc.ETHMaxPriorityFeePerGas("minTipBefore", &minTipBefore),
 	}))
 
-	builder := NewDynamicFeeBuilder()
-	builder.TipPercentile(50, 10)
-	builder.LimitBuffer(s.LimitBuffer)
-	txn, err := builder.Build(s.from, s.recipient, big.NewInt(1), nil).Pack(s.T().Context(), s.client)
+	cfg := NewDynamicFeeTxConfigurator(s.from, s.recipient, big.NewInt(1), nil).
+		WithTipPercentile(50, 10).
+		WithGasLimitBuffer(s.LimitBuffer)
+	txn, err := NewDynamicFeeTxBuilder().Build(s.T().Context(), cfg, s.client)
 	s.Require().NoError(err)
 
 	var after map[string]any

@@ -22,16 +22,16 @@ func TestABISendsCalldataAndDecodes(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 		require.Equal(t, rpc.MethodETHCall, e.Method)
-		call := e.Params.([]any)[0].(map[string]any)
-		require.Equal(t, resolver.String(), call["to"])
-		switch call["data"] {
+		call := e.Params.([]any)[0].(*rpc.CallArgs)
+		require.Equal(t, resolver.String(), call.To)
+		switch call.Data {
 		case "0x2203ab56ee6c4522aab0003e8d14cd40a6af439055fd2577951148c14b6cea9a53475835000000000000000000000000000000000000000000000000000000000000000f":
 			require.Equal(t, block, e.Params.([]any)[1])
 			*e.Result.(*string) = "0x00000000000000000000000000000000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000002cd9010082a2646e616d656341424964747970656866756e6374696f6ea2d81900d81901d81902656576656e740000000000000000000000000000000000000000"
 		case "0x01ffc9a72203ab5600000000000000000000000000000000000000000000000000000000":
 			*e.Result.(*string) = "0x0000000000000000000000000000000000000000000000000000000000000001"
 		default:
-			t.Fatalf("unexpected calldata %v", call["data"])
+			t.Fatalf("unexpected calldata %v", call.Data)
 		}
 		return nil
 	}).Twice()
