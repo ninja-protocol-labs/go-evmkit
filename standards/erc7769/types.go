@@ -526,6 +526,11 @@ func (j *userOperationReceiptJSON) userOperationReceipt() (*UserOperationReceipt
 	if j.Receipt == nil {
 		return nil, fmt.Errorf("receipt is missing")
 	}
+	for i := range j.Logs {
+		if err := j.Receipt.CheckLog(&j.Logs[i]); err != nil {
+			return nil, fmt.Errorf("logs[%d]: %w", i, err)
+		}
+	}
 
 	return NewUserOperationReceipt(userOpHash, entryPoint, sender, nonce, paymaster, actualGasCost, actualGasUsed, *j.Success, reason, j.Logs, j.Receipt), nil
 }

@@ -191,18 +191,9 @@ func (r *Receipt) UnmarshalJSON(data []byte) error {
 		}
 	}
 
-	for i, l := range j.Logs {
-		if !l.TxHash.Equal(out.TxHash) {
-			return fmt.Errorf("core: receipt: logs[%d]: transactionHash %s, want %s", i, l.TxHash, out.TxHash)
-		}
-		if l.BlockNumber != out.BlockNumber {
-			return fmt.Errorf("core: receipt: logs[%d]: blockNumber %d, want %d", i, l.BlockNumber, out.BlockNumber)
-		}
-		if l.BlockHash != nil && !l.BlockHash.Equal(out.BlockHash) {
-			return fmt.Errorf("core: receipt: logs[%d]: blockHash %s, want %s", i, l.BlockHash, out.BlockHash)
-		}
-		if l.Removed {
-			return fmt.Errorf("core: receipt: logs[%d]: removed", i)
+	for i := range j.Logs {
+		if err := out.CheckLog(&j.Logs[i]); err != nil {
+			return fmt.Errorf("core: receipt: logs[%d]: %w", i, err)
 		}
 	}
 	out.Logs = j.Logs
@@ -299,5 +290,19 @@ func (l *Log) UnmarshalJSON(data []byte) error {
 	out.Raw = bytes.Clone(data)
 
 	*l = out
+	return nil
+}
+
+// CheckLog fails unless l belongs to r's transaction: same transactionHash and blockNumber, and the same blockHash when l has one; Removed is left to the caller.
+func (r *Receipt) CheckLog(l *Log) error {
+	if !l.TxHash.Equal(r.TxHash) {
+		return fmt.Errorf("transactionHash %s, want %s", l.TxHash, r.TxHash)
+	}
+	if l.BlockNumber != r.BlockNumber {
+		return fmt.Errorf("blockNumber %d, want %d", l.BlockNumber, r.BlockNumber)
+	}
+	if l.BlockHash != nil && !l.BlockHash.Equal(r.BlockHash) {
+		return fmt.Errorf("blockHash %s, want %s", l.BlockHash, r.BlockHash)
+	}
 	return nil
 }

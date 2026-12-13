@@ -583,6 +583,9 @@ func TestBundlerRejectsMalformedFields(t *testing.T) {
 		{MethodGetUserOperationReceipt, strings.Replace(receipt, `"reason":"0x"`, `"reason":"0xz"`, 1), "erc7769: getUserOperationReceipt: reason:"},
 		{MethodGetUserOperationReceipt, strings.Replace(receipt, `"logs":[{"address":"0x4337084d9e255ff0702461cf8895ce9e3b5ff108"`, `"logs":[{"address":"0x43"`, 1), "core: log: address: "},
 		{MethodGetUserOperationReceipt, strings.Replace(receipt, `"status":"0x1"`, `"status":"0x2"`, 1), "core: receipt: status 0x2 is neither 0x0 nor 0x1"},
+		{MethodGetUserOperationReceipt, strings.Replace(receipt, `"transactionHash":"0xff36dc7282af0aa1e52acac363f989fb1492726cf678f717d5cc191d095fbf11","logIndex"`, `"transactionHash":"0x1111111111111111111111111111111111111111111111111111111111111111","logIndex"`, 1), "erc7769: getUserOperationReceipt: logs[0]: transactionHash 0x1111111111111111111111111111111111111111111111111111111111111111, want 0xff36dc7282af0aa1e52acac363f989fb1492726cf678f717d5cc191d095fbf11"},
+		{MethodGetUserOperationReceipt, strings.Replace(receipt, `"blockNumber":"0x1","transactionHash"`, `"blockNumber":"0x2","transactionHash"`, 1), "erc7769: getUserOperationReceipt: logs[0]: blockNumber 2, want 1"},
+		{MethodGetUserOperationReceipt, strings.Replace(receipt, `"logIndex":"0x0"}`, `"logIndex":"0x0","blockHash":"0x1111111111111111111111111111111111111111111111111111111111111111"}`, 1), "erc7769: getUserOperationReceipt: logs[0]: blockHash 0x1111111111111111111111111111111111111111111111111111111111111111, want 0x4d7b6e388fd8f308af00129bbf24b290504b1497ea8ea3983bd9c64b20d18f70"},
 		{rpc.MethodETHChainID, `"0xzz"`, "erc7769: chainId:"},
 	} {
 		t.Run(tc.method+" "+tc.want, func(t *testing.T) {

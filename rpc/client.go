@@ -139,12 +139,20 @@ type ResponseError struct {
 	Data    jsontext.Value `json:"data,omitempty"`
 }
 
-// Error implements the error interface.
+// Error implements the error interface, quoting at most maxErrorBody bytes of Message and of Data; Data itself stays whole.
 func (e *ResponseError) Error() string {
-	if len(e.Data) == 0 {
-		return fmt.Sprintf("rpc error %d: %s", e.Code, e.Message)
+	msg := e.Message
+	if len(msg) > maxErrorBody {
+		msg = fmt.Sprintf("%s... (%d bytes)", msg[:maxErrorBody], len(e.Message))
 	}
-	return fmt.Sprintf("rpc error %d: %s: %s", e.Code, e.Message, string(e.Data))
+	if len(e.Data) == 0 {
+		return fmt.Sprintf("rpc error %d: %s", e.Code, msg)
+	}
+	data := string(e.Data)
+	if len(data) > maxErrorBody {
+		data = fmt.Sprintf("%s... (%d bytes)", data[:maxErrorBody], len(e.Data))
+	}
+	return fmt.Sprintf("rpc error %d: %s: %s", e.Code, msg, data)
 }
 
 // Reverted reports whether e is an EVM execution revert: geth's code 3, or a message containing "revert" (data-less -32000 "execution reverted", -32015 "Reverted").
@@ -249,7 +257,11 @@ func (c *DefaultClient) Call(ctx context.Context, e Element) error {
 		return nil
 	}
 	if err = json.Unmarshal(resp.Result, e.Result); err != nil {
-		return fmt.Errorf("rpc: decode result for %s: %w: %s", e.Method, err, string(resp.Result))
+		msg := string(resp.Result)
+		if len(msg) > maxErrorBody {
+			msg = fmt.Sprintf("%s... (%d bytes)", msg[:maxErrorBody], len(resp.Result))
+		}
+		return fmt.Errorf("rpc: decode result for %s: %w: %s", e.Method, err, msg)
 	}
 	return nil
 }
@@ -334,7 +346,11 @@ func (c *DefaultClient) Batch(ctx context.Context, elems Elements) error {
 			continue
 		}
 		if err = json.Unmarshal(resp.Result, elems.GetResult(i)); err != nil {
-			return fmt.Errorf("rpc: decode result for %s: %w: %s", elems.GetMethod(i), err, string(resp.Result))
+			msg := string(resp.Result)
+			if len(msg) > maxErrorBody {
+				msg = fmt.Sprintf("%s... (%d bytes)", msg[:maxErrorBody], len(resp.Result))
+			}
+			return fmt.Errorf("rpc: decode result for %s: %w: %s", elems.GetMethod(i), err, msg)
 		}
 	}
 	return nil
