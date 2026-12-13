@@ -2,6 +2,7 @@ package tx
 
 import (
 	"context"
+	"encoding/json/v2"
 	"math/big"
 	"testing"
 
@@ -76,8 +77,8 @@ func FuzzSpeedUpClearsBumpAndMarket(f *testing.F) {
 	})
 }
 
-// go test -run '^$' -fuzz '^FuzzParseTransactionRoundTrip$' -fuzztime=10s ./tx
-func FuzzParseTransactionRoundTrip(f *testing.F) {
+// go test -run '^$' -fuzz '^FuzzTransactionInfoRoundTrip$' -fuzztime=10s ./tx
+func FuzzTransactionInfoRoundTrip(f *testing.F) {
 	f.Add(uint8(2), uint64(0), uint64(21_000), []byte{0x01}, []byte{}, uint64(10), true)
 	f.Add(uint8(0), uint64(7), uint64(60_000), []byte{0xff, 0xee}, []byte{0xde, 0xad}, uint64(56), false)
 	f.Add(uint8(4), ^uint64(0), ^uint64(0), make([]byte, 32), make([]byte, 100), uint64(11155420), true)
@@ -183,9 +184,12 @@ func FuzzParseTransactionRoundTrip(f *testing.F) {
 			answer["accessList"] = entries
 		}
 
-		parsed, err := ParseTransaction(answer)
+		encoded, err := json.Marshal(answer)
 		require.NoError(t, err)
-		got, err := parsed.Hash()
+		var info core.TransactionInfo
+		require.NoError(t, json.Unmarshal(encoded, &info))
+		require.NotNil(t, info.Tx)
+		got, err := info.Tx.Hash()
 		require.NoError(t, err)
 		require.True(t, got.Equal(want), "parsed %s, signed %s", got, want)
 	})

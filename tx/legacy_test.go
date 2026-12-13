@@ -332,23 +332,23 @@ func (s *LegacyTxSuite) Test03ExplicitFieldsAreMinedAsSet() {
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(price, new(big.Int).SetUint64(receipt.GasUsed)))
 	s.mu.Unlock()
 
-	var mined map[string]any
+	var mined core.TransactionInfo
 	s.Require().Eventually(func() bool {
-		return s.client.Call(s.T().Context(), rpc.ETHGetTransactionByHash("tx", hash.String(), &mined)) == nil && mined != nil
+		return s.client.Call(s.T().Context(), rpc.ETHGetTransactionByHash("tx", hash.String(), &mined)) == nil && mined.Mined()
 	}, 20*time.Second, s.ReceiptPollInterval, "mined transaction not readable")
-	s.Require().Equal("0x0", mined["type"])
-	s.Require().Equal(encoding.Hex.EncodeUint64(nonce.Uint64()), mined["nonce"])
-	s.Require().Equal(encoding.Hex.EncodeUint64(gasLimit), mined["gas"])
-	minedGasPriceHex, err := encoding.Hex.EncodeBig(gasPrice)
+	s.Require().Equal(uint8(0), mined.Type)
+	s.Require().Equal(nonce.Uint64(), mined.Nonce)
+	s.Require().Equal(gasLimit, mined.Gas)
+	s.Require().Zero(gasPrice.Cmp(mined.GasPrice))
+	legacy, ok := mined.Tx.(*core.LegacyTx)
+	s.Require().True(ok)
+	s.Require().Zero(s.ChainID.Cmp(legacy.ChainID), "v is not EIP-155 for chain %s", s.ChainID)
+	minedHash, err := mined.Tx.Hash()
 	s.Require().NoError(err)
-	s.Require().Equal(minedGasPriceHex, mined["gasPrice"])
-	v, err := encoding.Hex.DecodeBig(mined["v"].(string))
-	s.Require().NoError(err)
-	eip155 := new(big.Int).Add(new(big.Int).Mul(s.ChainID, big.NewInt(2)), big.NewInt(35))
-	s.Require().True(v.Cmp(eip155) == 0 || v.Cmp(new(big.Int).Add(eip155, big.NewInt(1))) == 0, "v %s is not EIP-155 for chain %s", v, s.ChainID)
+	s.Require().True(minedHash.Equal(hash))
 
 	s.T().Logf("Legacy Test03ExplicitFieldsAreMinedAsSet Result")
-	s.T().Logf("\tNonce %d, gas %d, gasPrice %s, v %s", nonce.Uint64(), gasLimit, gasPrice, v)
+	s.T().Logf("\tNonce %d, gas %d, gasPrice %s, chainId from v %s", nonce.Uint64(), gasLimit, gasPrice, legacy.ChainID)
 	s.T().Logf("\tTx: %s (block %d, gas used %d)", hash, receipt.BlockNumber, receipt.GasUsed)
 }
 
