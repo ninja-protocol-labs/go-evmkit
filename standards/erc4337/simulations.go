@@ -153,7 +153,7 @@ func (e *EntryPoint) EstimateUserOperationGas(ctx context.Context, opts *bind.Ca
 		if err != nil {
 			return nil, fmt.Errorf("erc4337: estimateUserOperationGas: callGasLimit: %w", err)
 		}
-		limit = max(gas, transactionGas) - transactionGas
+		limit = min(max(gas, transactionGas)-transactionGas, hi)
 		hinted = true
 	}
 
@@ -201,7 +201,7 @@ func (e *EntryPoint) EstimateUserOperationGas(ctx context.Context, opts *bind.Ca
 					break
 				}
 			}
-			return nil, fmt.Errorf("erc4337: estimateUserOperationGas: %w: %w", ErrUserOperationReverted, DecodeError(reason))
+			return nil, fmt.Errorf("erc4337: estimateUserOperationGas: %w: at call gas limit %d: %w", ErrUserOperationReverted, limit, DecodeError(reason))
 		}
 
 		if hinted {

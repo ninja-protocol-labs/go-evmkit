@@ -25,12 +25,10 @@ func TestSendUserOperationWireFormat(t *testing.T) {
 	factory := types.MustNewAddressFromHex("0x13E9ed32155810FDbd067D4522C492D6f68E5944")
 	paymaster := types.MustNewAddressFromHex("0x888888888888Ec68A58AB8094Cc1AD20Ba3D2402")
 	delegate := types.MustNewAddressFromHex("0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9")
-	sigBytes := make([]byte, types.SignatureLength)
-	sigBytes[31], sigBytes[63], sigBytes[64] = 1, 2, 1
-	authSig, err := types.NewSignatureFromBytes(sigBytes)
+	senderKey, err := types.NewPrivateKeyFromHex("0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d")
 	require.NoError(t, err)
 	auth := core.NewAuthorization(big.NewInt(11155111), delegate, 7)
-	auth.Signature = authSig
+	require.NoError(t, auth.Sign(senderKey))
 
 	plain := erc4337.UserOperation{
 		Sender:               sender,
@@ -75,7 +73,7 @@ func TestSendUserOperationWireFormat(t *testing.T) {
 			"first delegation",
 			delegation,
 			auth,
-			`[{"sender":"0x70997970C51812dc3A010C7d01b50e0d17dc79C8","nonce":"0x1","factory":"0x7702000000000000000000000000000000000000","factoryData":"0xc4d66de8",` + gasFields + `,"signature":"0xdead","eip7702Auth":{"chainId":"0xaa36a7","address":"0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9","nonce":"0x7","yParity":"0x1","r":"0x1","s":"0x2"}},"0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108"]`,
+			`[{"sender":"0x70997970C51812dc3A010C7d01b50e0d17dc79C8","nonce":"0x1","factory":"0x7702000000000000000000000000000000000000","factoryData":"0xc4d66de8",` + gasFields + `,"signature":"0xdead","eip7702Auth":{"chainId":"0xaa36a7","address":"0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9","nonce":"0x7","yParity":"0x0","r":"0x5a5810aefa224992265cf69a284012db26ed26a003ba43b1c39e9f4dff5c8854","s":"0xf91e85c9d89b3143d8cbfd0db1af4b461a82898537f6d949b5c8f7d47c6fdd4"}},"0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108"]`,
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -101,6 +99,8 @@ func TestEstimateUserOperationGasWireFormat(t *testing.T) {
 	paymaster := types.MustNewAddressFromHex("0x888888888888Ec68A58AB8094Cc1AD20Ba3D2402")
 	delegate := types.MustNewAddressFromHex("0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9")
 	unsigned := core.NewAuthorization(big.NewInt(11155111), delegate, 0)
+	emptySig := core.NewAuthorization(big.NewInt(11155111), delegate, 0)
+	emptySig.Signature = new(types.Signature)
 	override := rpc.NewStateOverride().WithBalance(types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222"), big.NewInt(1))
 
 	bare := erc4337.UserOperation{
@@ -129,6 +129,15 @@ func TestEstimateUserOperationGasWireFormat(t *testing.T) {
 			"nil gas fields, unsigned authorization and override",
 			bare,
 			unsigned,
+			override,
+			`[{"sender":"0x70997970C51812dc3A010C7d01b50e0d17dc79C8","nonce":"0x0","factory":"0x7702000000000000000000000000000000000000","factoryData":"0x","callData":"0x01","signature":"0x","eip7702Auth":{"chainId":"0xaa36a7","address":"0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9","nonce":"0x0","yParity":"0x0","r":"0x0","s":"0x0"}},"0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",{"0x2222222222222222222222222222222222222222":{"balance":"0x1"}}]`,
+			`{"preVerificationGas":"0x1070e","verificationGasLimit":"0x24793","callGasLimit":"0xfa5","paymasterVerificationGasLimit":null}`,
+			NewGasEstimate(big.NewInt(67342), big.NewInt(149395), big.NewInt(4005), nil, nil),
+		},
+		{
+			"empty signature object sent as unsigned",
+			bare,
+			emptySig,
 			override,
 			`[{"sender":"0x70997970C51812dc3A010C7d01b50e0d17dc79C8","nonce":"0x0","factory":"0x7702000000000000000000000000000000000000","factoryData":"0x","callData":"0x01","signature":"0x","eip7702Auth":{"chainId":"0xaa36a7","address":"0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9","nonce":"0x0","yParity":"0x0","r":"0x0","s":"0x0"}},"0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",{"0x2222222222222222222222222222222222222222":{"balance":"0x1"}}]`,
 			`{"preVerificationGas":"0x1070e","verificationGasLimit":"0x24793","callGasLimit":"0xfa5","paymasterVerificationGasLimit":null}`,

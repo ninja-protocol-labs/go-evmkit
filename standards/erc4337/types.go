@@ -591,8 +591,8 @@ func (r *HandleOpsRequest) Validate() error {
 		}
 	}
 
-	if r.Beneficiary == nil {
-		return fmt.Errorf("%w: beneficiary is nil", bind.ErrInvalidRequest)
+	if r.Beneficiary == nil || r.Beneficiary.IsZero() {
+		return fmt.Errorf("%w: beneficiary is nil or zero", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -636,8 +636,8 @@ func (r *HandleAggregatedOpsRequest) Validate() error {
 		}
 	}
 
-	if r.Beneficiary == nil {
-		return fmt.Errorf("%w: beneficiary is nil", bind.ErrInvalidRequest)
+	if r.Beneficiary == nil || r.Beneficiary.IsZero() {
+		return fmt.Errorf("%w: beneficiary is nil or zero", bind.ErrInvalidRequest)
 	}
 
 	return nil

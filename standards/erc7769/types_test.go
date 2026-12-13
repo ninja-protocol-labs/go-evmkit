@@ -15,7 +15,11 @@ import (
 
 func TestRequestValidate(t *testing.T) {
 	entryPoint := types.MustNewAddressFromHex("0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108")
-	sender := types.MustNewAddressFromHex("0x70997970C51812dc3A010C7d01b50e0d17dc79C8")
+	senderKey, err := types.NewPrivateKeyFromHex("0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d")
+	require.NoError(t, err)
+	otherKey, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
+	require.NoError(t, err)
+	sender := core.PubkeyToAddress(senderKey.PublicKey())
 	delegate := types.MustNewAddressFromHex("0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9")
 	paymaster := types.MustNewAddressFromHex("0x888888888888Ec68A58AB8094Cc1AD20Ba3D2402")
 	signed := erc4337.UserOperation{
@@ -37,13 +41,13 @@ func TestRequestValidate(t *testing.T) {
 	overflowing.CallGasLimit = new(big.Int).Lsh(big.NewInt(1), 120)
 	orphanData := noGas
 	orphanData.FactoryData = []byte{0x01}
-	sigBytes := make([]byte, types.SignatureLength)
-	sigBytes[31], sigBytes[63] = 1, 1
-	sig, err := types.NewSignatureFromBytes(sigBytes)
-	require.NoError(t, err)
 	signedAuth := core.NewAuthorization(big.NewInt(1), delegate, 0)
-	signedAuth.Signature = sig
+	require.NoError(t, signedAuth.Sign(senderKey))
+	foreignAuth := core.NewAuthorization(big.NewInt(1), delegate, 0)
+	require.NoError(t, foreignAuth.Sign(otherKey))
 	unsignedAuth := core.NewAuthorization(big.NewInt(1), delegate, 0)
+	emptySigAuth := core.NewAuthorization(big.NewInt(1), delegate, 0)
+	emptySigAuth.Signature = new(types.Signature)
 	noChainAuth := core.NewAuthorization(nil, delegate, 0)
 	noAddressAuth := core.NewAuthorization(big.NewInt(1), nil, 0)
 	negativeChainAuth := core.NewAuthorization(big.NewInt(-1), delegate, 0)
@@ -62,11 +66,14 @@ func TestRequestValidate(t *testing.T) {
 		{"send missing gas", NewSendUserOperationRequest(entryPoint, &noGas, nil), "op: invalid request: call gas limit is nil or out of uint120 range"},
 		{"send empty signature", NewSendUserOperationRequest(entryPoint, &unsignedOp, nil), "op: invalid request: signature is empty"},
 		{"send unsigned authorization", NewSendUserOperationRequest(entryPoint, &signed, unsignedAuth), "authorization: invalid request: authorization is unsigned"},
+		{"send empty authorization signature", NewSendUserOperationRequest(entryPoint, &signed, emptySigAuth), "authorization: invalid request: authorization is unsigned"},
+		{"send authorization signed by another account", NewSendUserOperationRequest(entryPoint, &signed, foreignAuth), "authorization: invalid request: signed by " + core.PubkeyToAddress(otherKey.PublicKey()).String() + ", not the sender " + sender.String()},
 		{"send authorization without chain", NewSendUserOperationRequest(entryPoint, &signed, noChainAuth), "authorization: invalid request: chain id is nil or out of uint256 range"},
 		{"send authorization with negative chain", NewSendUserOperationRequest(entryPoint, &signed, negativeChainAuth), "authorization: invalid request: chain id is nil or out of uint256 range"},
 		{"send authorization without address", NewSendUserOperationRequest(entryPoint, &signed, noAddressAuth), "authorization: invalid request: address is nil"},
 		{"estimate ok without gas", NewEstimateUserOperationGasRequest(entryPoint, &noGas, nil, nil), ""},
 		{"estimate ok with paymaster and unsigned authorization", NewEstimateUserOperationGasRequest(entryPoint, &sponsored, unsignedAuth, rpc.NewStateOverride()), ""},
+		{"estimate ok with empty authorization signature", NewEstimateUserOperationGasRequest(entryPoint, &noGas, emptySigAuth, nil), ""},
 		{"estimate nil", (*EstimateUserOperationGasRequest)(nil), "invalid request: request is nil"},
 		{"estimate nil entry point", NewEstimateUserOperationGasRequest(nil, &noGas, nil, nil), "invalid request: entry point is nil or zero"},
 		{"estimate nil op", NewEstimateUserOperationGasRequest(entryPoint, nil, nil, nil), "op: invalid request: user operation is nil"},
