@@ -296,7 +296,7 @@ func (b *SetCodeTxBuilder) Build(ctx context.Context, cfg Configurator, cli rpc.
 		chainIDHex  string
 		nonceHex    string
 		tipHex      string
-		feeHistory  map[string]any
+		feeHistory  rpc.FeeHistory
 		gasLimitHex string
 	)
 	elems := rpc.NewElements()
@@ -376,7 +376,7 @@ func (b *SetCodeTxBuilder) Build(ctx context.Context, cfg Configurator, cli rpc.
 
 	gasTipCap, gasFeeCap := sc.GasTipCap(), sc.GasFeeCap()
 	if needsFeeHistory {
-		historyTip, nextBaseFee, err := parseFeeHistory(feeHistory)
+		historyTip, nextBaseFee, err := feeHistoryTips(&feeHistory)
 		if err != nil {
 			return nil, err
 		}

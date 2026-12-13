@@ -5,7 +5,7 @@ import (
 	"math/big"
 	"slices"
 
-	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
+	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 )
 
 const (
@@ -35,39 +35,21 @@ func resolveTipPercentile(percentile float64, blocks uint64) (float64, uint64, e
 	return percentile, blocks, nil
 }
 
-// parseFeeHistory returns the median of the reported per-block tips (nil when the node reports none) and the next block's base fee.
-func parseFeeHistory(raw map[string]any) (*big.Int, *big.Int, error) {
-	baseFees, ok := raw["baseFeePerGas"].([]any)
-	if !ok || len(baseFees) == 0 {
+// feeHistoryTips returns the median of the per-block tips at the single requested percentile (nil when the node reports none) and the next block's base fee.
+func feeHistoryTips(h *rpc.FeeHistory) (*big.Int, *big.Int, error) {
+	nextBaseFee := h.NextBaseFee()
+	if nextBaseFee == nil {
 		return nil, nil, fmt.Errorf("tx: feeHistory: chain does not report baseFeePerGas")
 	}
-	nextBaseFeeHex, ok := baseFees[len(baseFees)-1].(string)
-	if !ok {
-		return nil, nil, fmt.Errorf("tx: feeHistory: baseFeePerGas[%d]: unexpected type %T", len(baseFees)-1, baseFees[len(baseFees)-1])
-	}
-	nextBaseFee, err := encoding.Hex.DecodeBig(nextBaseFeeHex)
-	if err != nil {
-		return nil, nil, fmt.Errorf("tx: feeHistory: baseFeePerGas[%d]: %w", len(baseFees)-1, err)
-	}
-
-	rewards, _ := raw["reward"].([]any)
-	if len(rewards) == 0 {
+	if len(h.Reward) == 0 {
 		return nil, nextBaseFee, nil
 	}
-	tips := make([]*big.Int, len(rewards))
-	for i, reward := range rewards {
-		percentiles, ok := reward.([]any)
-		if !ok || len(percentiles) != 1 {
-			return nil, nil, fmt.Errorf("tx: feeHistory: reward[%d]: expected one percentile, got %v", i, reward)
+	tips := make([]*big.Int, len(h.Reward))
+	for i := range h.Reward {
+		if len(h.Reward[i]) != 1 {
+			return nil, nil, fmt.Errorf("tx: feeHistory: reward[%d]: expected one percentile, got %d", i, len(h.Reward[i]))
 		}
-		tipHex, ok := percentiles[0].(string)
-		if !ok {
-			return nil, nil, fmt.Errorf("tx: feeHistory: reward[%d][0]: unexpected type %T", i, percentiles[0])
-		}
-		tips[i], err = encoding.Hex.DecodeBig(tipHex)
-		if err != nil {
-			return nil, nil, fmt.Errorf("tx: feeHistory: reward[%d][0]: %w", i, err)
-		}
+		tips[i] = h.Reward[i][0]
 	}
 
 	slices.SortFunc(tips, func(a, b *big.Int) int { return a.Cmp(b) })

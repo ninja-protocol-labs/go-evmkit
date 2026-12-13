@@ -384,7 +384,7 @@ func ETHGetLogs(id string, filter *LogFilter, result *[]core.Log) Element {
 }
 
 // ETHFeeHistory builds the eth_feeHistory element.
-func ETHFeeHistory(id string, blockCount string, newestBlock string, rewardPercentiles []float64, result *map[string]any) Element {
+func ETHFeeHistory(id string, blockCount string, newestBlock string, rewardPercentiles []float64, result *FeeHistory) Element {
 	return Element{
 		ID:     id,
 		Method: MethodETHFeeHistory,
@@ -394,7 +394,7 @@ func ETHFeeHistory(id string, blockCount string, newestBlock string, rewardPerce
 }
 
 // ETHCreateAccessList builds the eth_createAccessList element.
-func ETHCreateAccessList(id string, args *CallArgs, block string, result *map[string]any) Element {
+func ETHCreateAccessList(id string, args *CallArgs, block string, result *AccessListResult) Element {
 	return Element{
 		ID:     id,
 		Method: MethodETHCreateAccessList,

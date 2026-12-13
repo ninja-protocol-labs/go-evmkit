@@ -148,7 +148,7 @@ func TestTransactionInfoRejectsMalformed(t *testing.T) {
 		{"parity 2", func(raw map[string]any) { raw["yParity"] = "0x2" }, "core: transaction: yParity 2 is neither 0 nor 1"},
 		{"falls back to v", func(raw map[string]any) { delete(raw, "yParity"); raw["v"] = "0x5" }, "core: transaction: v 5 is neither 0 nor 1"},
 		{"access list wrong type", func(raw map[string]any) { raw["accessList"] = "x" }, "core: transaction: "},
-		{"access list missing address", func(raw map[string]any) { raw["accessList"] = []any{map[string]any{}} }, "core: transaction: accessList[0]: missing address"},
+		{"access list missing address", func(raw map[string]any) { raw["accessList"] = []any{map[string]any{}} }, "core: transaction: core: accessList[0]: missing address"},
 		{"type-4 without authorization list", func(raw map[string]any) { raw["type"] = "0x4" }, "core: transaction: missing authorizationList"},
 		{"legacy invalid v", func(raw map[string]any) { raw["type"] = "0x0"; raw["gasPrice"] = "0x1"; raw["v"] = "0x1" }, "core: transaction: invalid v 1"},
 		{"type over a byte", func(raw map[string]any) { raw["type"] = "0x100" }, "core: transaction: type 0x100 exceeds 0xff"},

@@ -71,7 +71,7 @@ func TestSetCodeBuilderSendsAuthorizationListToEstimateGas(t *testing.T) {
 			case rpc.MethodETHMaxPriorityFeePerGas:
 				result = "0x1"
 			case rpc.MethodETHFeeHistory:
-				result = map[string]any{"baseFeePerGas": []any{"0x7", "0x7"}, "reward": []any{[]any{"0x1"}}}
+				result = map[string]any{"oldestBlock": "0x1", "baseFeePerGas": []any{"0x7", "0x7"}, "gasUsedRatio": []any{0.5}, "reward": []any{[]any{"0x1"}}}
 			case rpc.MethodETHEstimateGas:
 				estimateParams = req.Params
 				result = "0x186a0"
@@ -170,7 +170,7 @@ func TestSetCodeExtraGasIsAddedBeforeTheBuffer(t *testing.T) {
 			case rpc.MethodETHMaxPriorityFeePerGas:
 				result = "0x1"
 			case rpc.MethodETHFeeHistory:
-				result = map[string]any{"baseFeePerGas": []any{"0x7", "0x7"}, "reward": []any{[]any{"0x1"}}}
+				result = map[string]any{"oldestBlock": "0x1", "baseFeePerGas": []any{"0x7", "0x7"}, "gasUsedRatio": []any{0.5}, "reward": []any{[]any{"0x1"}}}
 			case rpc.MethodETHEstimateGas:
 				result = estimate
 			}

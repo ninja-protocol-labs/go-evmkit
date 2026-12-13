@@ -244,7 +244,7 @@ func (b *DynamicFeeTxBuilder) Build(ctx context.Context, cfg Configurator, cli r
 		chainIDHex  string
 		nonceHex    string
 		tipHex      string
-		feeHistory  map[string]any
+		feeHistory  rpc.FeeHistory
 		gasLimitHex string
 	)
 	needsFeeHistory := dc.gasTipCap == nil || dc.gasFeeCap == nil
@@ -301,7 +301,7 @@ func (b *DynamicFeeTxBuilder) Build(ctx context.Context, cfg Configurator, cli r
 
 	gasTipCap, gasFeeCap := dc.GasTipCap(), dc.GasFeeCap()
 	if needsFeeHistory {
-		historyTip, nextBaseFee, err := parseFeeHistory(feeHistory)
+		historyTip, nextBaseFee, err := feeHistoryTips(&feeHistory)
 		if err != nil {
 			return nil, err
 		}

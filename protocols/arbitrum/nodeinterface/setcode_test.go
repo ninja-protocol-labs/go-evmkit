@@ -73,7 +73,7 @@ func TestSetCodeBuilderAddsAuthorizationPosterGas(t *testing.T) {
 					case rpc.MethodETHMaxPriorityFeePerGas:
 						result = "0x0"
 					case rpc.MethodETHFeeHistory:
-						result = map[string]any{"baseFeePerGas": []any{"0x989680", "0x989680"}, "reward": []any{[]any{"0x0"}}}
+						result = map[string]any{"oldestBlock": "0x1", "baseFeePerGas": []any{"0x989680", "0x989680"}, "gasUsedRatio": []any{0.5}, "reward": []any{[]any{"0x0"}}}
 					case rpc.MethodETHEstimateGas:
 						estimateCalls++
 						result = tc.estimate
@@ -277,7 +277,7 @@ func TestSetCodeBuilderWorksThroughBindTransact(t *testing.T) {
 			case rpc.MethodETHMaxPriorityFeePerGas:
 				result = "0x0"
 			case rpc.MethodETHFeeHistory:
-				result = map[string]any{"baseFeePerGas": []any{"0x989680", "0x989680"}, "reward": []any{[]any{"0x0"}}}
+				result = map[string]any{"oldestBlock": "0x1", "baseFeePerGas": []any{"0x989680", "0x989680"}, "gasUsedRatio": []any{0.5}, "reward": []any{[]any{"0x0"}}}
 			case rpc.MethodETHEstimateGas:
 				result = "0x1af2e"
 			case rpc.MethodETHCall:
