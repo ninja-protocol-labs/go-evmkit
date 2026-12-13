@@ -13,7 +13,7 @@ import (
 	v4 "github.com/ninja-protocol-labs/go-evmkit/protocols/uniswap/v4"
 )
 
-// Step is one command of a plan; AllowRevert lets the plan continue when the command fails.
+// Step is one command of a plan; AllowRevert lets the plan continue only past commands the router reports as failed (see AppendAllowRevert).
 type Step struct {
 	Input       Input
 	AllowRevert bool
@@ -41,7 +41,7 @@ func (p *Planner) Append(input Input) *Planner {
 	return p
 }
 
-// AppendAllowRevert appends input as a step whose failure is tolerated.
+// AppendAllowRevert appends input with the allow-revert flag, honoured only by Permit2 permits, BALANCE_CHECK_ERC20, position manager calls, V4_INITIALIZE_POOL and EXECUTE_SUB_PLAN; wrap any other command in AppendSubPlan(sub, true).
 func (p *Planner) AppendAllowRevert(input Input) *Planner {
 	p.Steps = append(p.Steps, *NewStep(input, true))
 	return p
@@ -53,7 +53,7 @@ func (p *Planner) Prepend(input Input) *Planner {
 	return p
 }
 
-// PrependAllowRevert inserts input as the first step whose failure is tolerated, e.g. a PERMIT2_PERMIT that may already be used.
+// PrependAllowRevert inserts input as the first step with the allow-revert flag, e.g. a PERMIT2_PERMIT that may already be used; the flag works only for the commands AppendAllowRevert lists.
 func (p *Planner) PrependAllowRevert(input Input) *Planner {
 	p.Steps = append([]Step{*NewStep(input, true)}, p.Steps...)
 	return p
@@ -68,7 +68,7 @@ func (p *Planner) AppendPlanner(other *Planner) *Planner {
 	return p
 }
 
-// AppendSubPlan appends sub as one EXECUTE_SUB_PLAN step; with allowRevert the outer plan continues when sub fails.
+// AppendSubPlan appends sub as one EXECUTE_SUB_PLAN step; with allowRevert the outer plan continues when any command in sub fails, rolling back all of sub.
 func (p *Planner) AppendSubPlan(sub *Planner, allowRevert bool) *Planner {
 	p.Steps = append(p.Steps, *NewStep(NewExecuteSubPlanInput(sub), allowRevert))
 	return p
