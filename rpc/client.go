@@ -9,9 +9,13 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 )
+
+// maxErrorBody caps how much of a response body an error message quotes.
+const maxErrorBody = 256
 
 var (
 	// ErrInvalidResponse wraps a response that breaks JSON-RPC 2.0: wrong version or id, or not exactly one of result and error.
@@ -33,6 +37,7 @@ var _ Client = (*DefaultClient)(nil)
 type DefaultClient struct {
 	url        string
 	cli        *http.Client
+	timeout    time.Duration
 	headers    http.Header
 	maxRetries int
 	backoff    func(attempt int) time.Duration
@@ -41,17 +46,17 @@ type DefaultClient struct {
 // Option configures a DefaultClient.
 type Option func(*DefaultClient)
 
-// WithHTTPClient overrides the default http.Client.
+// WithHTTPClient uses hc as is instead of the default http.Client; WithTimeout does not touch it.
 func WithHTTPClient(hc *http.Client) Option {
 	return func(c *DefaultClient) {
 		c.cli = hc
 	}
 }
 
-// WithTimeout sets the default http.Client's timeout; WithHTTPClient overrides it.
+// WithTimeout sets the default http.Client's timeout; it is ignored when WithHTTPClient supplies the client.
 func WithTimeout(d time.Duration) Option {
 	return func(c *DefaultClient) {
-		c.cli.Timeout = d
+		c.timeout = d
 	}
 }
 
@@ -87,16 +92,17 @@ func ExponentialBackoff(base, max time.Duration) func(attempt int) time.Duration
 // NewClient returns a DefaultClient that sends requests to url.
 func NewClient(url string, opts ...Option) *DefaultClient {
 	c := &DefaultClient{
-		url: url,
-		cli: &http.Client{
-			Timeout: 15 * time.Second,
-		},
+		url:     url,
+		timeout: 15 * time.Second,
 		headers: make(http.Header),
 	}
 	c.headers.Set("Content-Type", "application/json")
 
 	for _, opt := range opts {
 		opt(c)
+	}
+	if c.cli == nil {
+		c.cli = &http.Client{Timeout: c.timeout}
 	}
 	return c
 }
@@ -171,16 +177,22 @@ func (c *DefaultClient) do(ctx context.Context, body []byte) ([]byte, error) {
 	}
 }
 
-// doOnce sends body once and reports whether a failure is retryable (network errors, HTTP 429/5xx).
+// doOnce sends body once and reports whether a failure is retryable (network errors, HTTP 429/5xx); errors name only the URL's host, never its path or query.
 func (c *DefaultClient) doOnce(ctx context.Context, body []byte) ([]byte, bool, error) {
 	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, c.url, bytes.NewReader(body))
 	if err != nil {
+		if ue, ok := errors.AsType[*url.Error](err); ok {
+			err = ue.Err
+		}
 		return nil, false, fmt.Errorf("rpc: create http request: %w", err)
 	}
 	httpReq.Header = c.headers.Clone()
 
 	httpResp, err := c.cli.Do(httpReq)
 	if err != nil {
+		if ue, ok := errors.AsType[*url.Error](err); ok {
+			return nil, true, fmt.Errorf("rpc: send http request: %s %s: %w", ue.Op, httpReq.URL.Host, ue.Err)
+		}
 		return nil, true, fmt.Errorf("rpc: send http request: %w", err)
 	}
 	defer func() {
@@ -198,7 +210,11 @@ func (c *DefaultClient) doOnce(ctx context.Context, body []byte) ([]byte, bool, 
 			return nil, retryable, fmt.Errorf("rpc: http status %d: %w", httpResp.StatusCode, resp.Error)
 		}
 
-		return nil, retryable, fmt.Errorf("rpc: http status %d: %s", httpResp.StatusCode, string(respBytes))
+		msg := string(respBytes)
+		if len(msg) > maxErrorBody {
+			msg = fmt.Sprintf("%s... (%d bytes)", msg[:maxErrorBody], len(respBytes))
+		}
+		return nil, retryable, fmt.Errorf("rpc: http status %d: %s", httpResp.StatusCode, msg)
 	}
 	return respBytes, false, nil
 }
@@ -217,7 +233,11 @@ func (c *DefaultClient) Call(ctx context.Context, e Element) error {
 
 	var resp response
 	if err = json.Unmarshal(b, &resp); err != nil {
-		return fmt.Errorf("rpc: decode response: %w: %s", err, string(b))
+		msg := string(b)
+		if len(msg) > maxErrorBody {
+			msg = fmt.Sprintf("%s... (%d bytes)", msg[:maxErrorBody], len(b))
+		}
+		return fmt.Errorf("rpc: decode response: %w: %s", err, msg)
 	}
 	if err = resp.check(e.Method, e.ID); err != nil {
 		return err
@@ -268,7 +288,11 @@ func (c *DefaultClient) Batch(ctx context.Context, elems Elements) error {
 		if json.Unmarshal(respBytes, &single) == nil && single.Error != nil {
 			return fmt.Errorf("rpc: batch: %w", single.Error)
 		}
-		return fmt.Errorf("rpc: decode batch response: %w: %s", err, string(respBytes))
+		msg := string(respBytes)
+		if len(msg) > maxErrorBody {
+			msg = fmt.Sprintf("%s... (%d bytes)", msg[:maxErrorBody], len(respBytes))
+		}
+		return fmt.Errorf("rpc: decode batch response: %w: %s", err, msg)
 	}
 
 	methods := make(map[string]string, n)

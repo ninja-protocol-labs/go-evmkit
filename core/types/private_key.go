@@ -47,8 +47,11 @@ func NewPrivateKeyFromHex(s string) (*PrivateKey, error) {
 	return NewPrivateKeyFromBytes(b)
 }
 
-// NewPrivateKeyFromBig builds a PrivateKey from a big-endian integer scalar.
+// NewPrivateKeyFromBig builds a PrivateKey from a positive integer scalar.
 func NewPrivateKeyFromBig(n *big.Int) (*PrivateKey, error) {
+	if n == nil || n.Sign() <= 0 {
+		return nil, fmt.Errorf("types: invalid private key: nil, zero or negative")
+	}
 	b := n.Bytes()
 	if len(b) > PrivateKeyLength {
 		return nil, fmt.Errorf("types: invalid private key: too large")

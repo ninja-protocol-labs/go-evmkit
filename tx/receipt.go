@@ -55,6 +55,9 @@ type Log struct {
 // receipt appears, ctx is done, or timeout elapses. A timeout of 0 applies
 // none, leaving ctx's own deadline (if any) as the only bound.
 func WaitForReceipt(ctx context.Context, client rpc.Client, hash *types.Hash, pollInterval, timeout time.Duration) (*Receipt, error) {
+	if hash == nil {
+		return nil, fmt.Errorf("tx: wait for receipt: hash is nil")
+	}
 	if pollInterval <= 0 {
 		pollInterval = defaultReceiptPollInterval
 	}

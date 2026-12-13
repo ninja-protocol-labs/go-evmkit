@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -324,4 +325,71 @@ func TestResponseErrorReverted(t *testing.T) {
 			require.Equal(t, tc.want, tc.err.Reverted())
 		})
 	}
+}
+
+func TestClientErrorsHideURLPathAndQuery(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
+	host := strings.TrimPrefix(srv.URL, "http://")
+	srv.Close()
+
+	var result string
+	err := NewClient(srv.URL+"/v2/FAKE_KEY?token=FAKE_TOKEN").Call(t.Context(), ETHChainID("x", &result))
+	require.ErrorContains(t, err, "rpc: send http request: Post "+host+": ")
+	require.NotContains(t, err.Error(), "FAKE_KEY")
+	require.NotContains(t, err.Error(), "FAKE_TOKEN")
+
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	err = NewClient("http://"+host+"/v2/FAKE_KEY?token=FAKE_TOKEN").Call(ctx, ETHChainID("x", &result))
+	require.ErrorIs(t, err, context.Canceled)
+	require.NotContains(t, err.Error(), "FAKE_KEY")
+	require.NotContains(t, err.Error(), "FAKE_TOKEN")
+
+	err = NewClient("http://"+host+"/v2/FAKE_KEY?token=FAKE_TOKEN\x7f").Call(t.Context(), ETHChainID("x", &result))
+	require.ErrorContains(t, err, "rpc: create http request: ")
+	require.NotContains(t, err.Error(), "FAKE_KEY")
+	require.NotContains(t, err.Error(), "FAKE_TOKEN")
+}
+
+func TestClientTruncatesLongErrorBodies(t *testing.T) {
+	body := strings.Repeat("x", 1000)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusBadGateway)
+		_, _ = w.Write([]byte(body))
+	}))
+	defer srv.Close()
+
+	var result string
+	err := NewClient(srv.URL).Call(t.Context(), ETHChainID("x", &result))
+	require.EqualError(t, err, "rpc: http status 502: "+body[:maxErrorBody]+"... (1000 bytes)")
+
+	ok := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(body))
+	}))
+	defer ok.Close()
+
+	err = NewClient(ok.URL).Call(t.Context(), ETHChainID("x", &result))
+	require.ErrorContains(t, err, "rpc: decode response: ")
+	require.True(t, strings.HasSuffix(err.Error(), body[:maxErrorBody]+"... (1000 bytes)"))
+	elems := NewElements()
+	elems.With(ETHChainID("x", &result))
+	err = NewClient(ok.URL).Batch(t.Context(), elems)
+	require.ErrorContains(t, err, "rpc: decode batch response: ")
+	require.True(t, strings.HasSuffix(err.Error(), body[:maxErrorBody]+"... (1000 bytes)"))
+}
+
+func TestWithTimeoutLeavesASuppliedHTTPClientAlone(t *testing.T) {
+	hc := &http.Client{Timeout: 30 * time.Second}
+
+	c := NewClient("http://localhost", WithHTTPClient(hc), WithTimeout(time.Second))
+	require.Same(t, hc, c.cli)
+	require.Equal(t, 30*time.Second, hc.Timeout)
+
+	c = NewClient("http://localhost", WithTimeout(time.Second), WithHTTPClient(hc))
+	require.Same(t, hc, c.cli)
+	require.Equal(t, 30*time.Second, hc.Timeout)
+
+	c = NewClient("http://localhost", WithTimeout(time.Second))
+	require.Equal(t, time.Second, c.cli.Timeout)
+	require.Equal(t, 15*time.Second, NewClient("http://localhost").cli.Timeout)
 }
