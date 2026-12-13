@@ -4,12 +4,12 @@ import (
 	"fmt"
 	"math/big"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 // ExtractLocks pulls every Locked-shaped log out of logs, from any contract; filter by Contract afterward.
-func ExtractLocks(logs []tx.Log) ([]LockedEvent, error) {
+func ExtractLocks(logs []core.Log) ([]LockedEvent, error) {
 	var locks []LockedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -39,7 +39,7 @@ func ExtractLocks(logs []tx.Log) ([]LockedEvent, error) {
 }
 
 // ExtractUnlocks pulls every Unlocked-shaped log out of logs; see ExtractLocks.
-func ExtractUnlocks(logs []tx.Log) ([]UnlockedEvent, error) {
+func ExtractUnlocks(logs []core.Log) ([]UnlockedEvent, error) {
 	var unlocks []UnlockedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {

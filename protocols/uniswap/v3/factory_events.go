@@ -4,14 +4,14 @@ import (
 	"fmt"
 	"math/big"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 // ExtractOwnerChanged pulls every OwnerChanged-shaped log out of logs, from any factory;
 // filter by Contract afterward.
-func ExtractOwnerChanged(logs []tx.Log) ([]OwnerChangedEvent, error) {
+func ExtractOwnerChanged(logs []core.Log) ([]OwnerChangedEvent, error) {
 	var changed []OwnerChangedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -46,7 +46,7 @@ func ExtractOwnerChanged(logs []tx.Log) ([]OwnerChangedEvent, error) {
 
 // ExtractPoolCreated pulls every PoolCreated-shaped log out of logs, from any factory;
 // filter by Contract afterward.
-func ExtractPoolCreated(logs []tx.Log) ([]PoolCreatedEvent, error) {
+func ExtractPoolCreated(logs []core.Log) ([]PoolCreatedEvent, error) {
 	var created []PoolCreatedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -93,7 +93,7 @@ func ExtractPoolCreated(logs []tx.Log) ([]PoolCreatedEvent, error) {
 
 // ExtractFeeAmountEnabled pulls every FeeAmountEnabled-shaped log out of logs, from any
 // factory; filter by Contract afterward.
-func ExtractFeeAmountEnabled(logs []tx.Log) ([]FeeAmountEnabledEvent, error) {
+func ExtractFeeAmountEnabled(logs []core.Log) ([]FeeAmountEnabledEvent, error) {
 	var enabled []FeeAmountEnabledEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {

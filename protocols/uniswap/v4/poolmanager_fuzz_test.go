@@ -39,7 +39,7 @@ func FuzzExtractInitializeDoesNotPanic(f *testing.F) {
 				}
 				topics = append(topics, types.NewHashFromBytes(raw))
 			}
-			logs := []tx.Log{{Address: testPoolManager, Topics: topics, Data: data}}
+			logs := []core.Log{{Address: testPoolManager, Topics: topics, Data: data}}
 			_, _ = ExtractInitialize(logs)
 		})
 	})
@@ -64,7 +64,7 @@ func FuzzExtractModifyLiquidityDoesNotPanic(f *testing.F) {
 				}
 				topics = append(topics, types.NewHashFromBytes(raw))
 			}
-			logs := []tx.Log{{Address: testPoolManager, Topics: topics, Data: data}}
+			logs := []core.Log{{Address: testPoolManager, Topics: topics, Data: data}}
 			_, _ = ExtractModifyLiquidity(logs)
 		})
 	})
@@ -89,7 +89,7 @@ func FuzzExtractSwapDoesNotPanic(f *testing.F) {
 				}
 				topics = append(topics, types.NewHashFromBytes(raw))
 			}
-			logs := []tx.Log{{Address: testPoolManager, Topics: topics, Data: data}}
+			logs := []core.Log{{Address: testPoolManager, Topics: topics, Data: data}}
 			_, _ = ExtractSwap(logs)
 		})
 	})
@@ -114,7 +114,7 @@ func FuzzExtractDonateDoesNotPanic(f *testing.F) {
 				}
 				topics = append(topics, types.NewHashFromBytes(raw))
 			}
-			logs := []tx.Log{{Address: testPoolManager, Topics: topics, Data: data}}
+			logs := []core.Log{{Address: testPoolManager, Topics: topics, Data: data}}
 			_, _ = ExtractDonate(logs)
 		})
 	})
@@ -168,7 +168,7 @@ func FuzzExtractInitializeRoundTrip(f *testing.F) {
 		id := make([]byte, 32)
 		copy(id[32-len(idClamped):], idClamped)
 
-		logs := []tx.Log{{
+		logs := []core.Log{{
 			Address: testPoolManager,
 			Topics: []*types.Hash{
 				types.NewHashFromBytes(t0[:]),
@@ -239,7 +239,7 @@ func FuzzExtractModifyLiquidityRoundTrip(f *testing.F) {
 		id := make([]byte, 32)
 		copy(id[32-len(idClamped):], idClamped)
 
-		logs := []tx.Log{{
+		logs := []core.Log{{
 			Address: testPoolManager,
 			Topics: []*types.Hash{
 				types.NewHashFromBytes(t0[:]),
@@ -320,7 +320,7 @@ func FuzzExtractSwapRoundTrip(f *testing.F) {
 		id := make([]byte, 32)
 		copy(id[32-len(idClamped):], idClamped)
 
-		logs := []tx.Log{{
+		logs := []core.Log{{
 			Address: testPoolManager,
 			Topics: []*types.Hash{
 				types.NewHashFromBytes(t0[:]),
@@ -369,7 +369,7 @@ func FuzzExtractDonateRoundTrip(f *testing.F) {
 		data, err := abi.Pack(abi.NewTypes(abi.Uint256, abi.Uint256), amount0, amount1)
 		require.NoError(t, err)
 
-		logs := []tx.Log{{
+		logs := []core.Log{{
 			Address: testPoolManager,
 			Topics: []*types.Hash{
 				types.NewHashFromBytes(t0[:]),
@@ -1085,7 +1085,7 @@ func FuzzExtractProtocolFeeControllerUpdatedDoesNotPanic(f *testing.F) {
 				}
 				topics = append(topics, types.NewHashFromBytes(raw))
 			}
-			logs := []tx.Log{{Address: testPoolManager, Topics: topics, Data: data}}
+			logs := []core.Log{{Address: testPoolManager, Topics: topics, Data: data}}
 			_, _ = ExtractProtocolFeeControllerUpdated(logs)
 		})
 	})
@@ -1102,7 +1102,7 @@ func FuzzExtractProtocolFeeControllerUpdatedRoundTrip(f *testing.F) {
 		t0, ok := protocolFeeControllerUpdatedEvent.Topic0()
 		require.True(t, ok)
 
-		logs := []tx.Log{{
+		logs := []core.Log{{
 			Address: testPoolManager,
 			Topics: []*types.Hash{
 				types.NewHashFromBytes(t0[:]),
@@ -1136,7 +1136,7 @@ func FuzzExtractProtocolFeeUpdatedDoesNotPanic(f *testing.F) {
 				}
 				topics = append(topics, types.NewHashFromBytes(raw))
 			}
-			logs := []tx.Log{{Address: testPoolManager, Topics: topics, Data: data}}
+			logs := []core.Log{{Address: testPoolManager, Topics: topics, Data: data}}
 			_, _ = ExtractProtocolFeeUpdated(logs)
 		})
 	})
@@ -1167,7 +1167,7 @@ func FuzzExtractProtocolFeeUpdatedRoundTrip(f *testing.F) {
 		data, err := abi.Pack(abi.NewTypes(abi.Uint24), protocolFee)
 		require.NoError(t, err)
 
-		logs := []tx.Log{{
+		logs := []core.Log{{
 			Address: testPoolManager,
 			Topics: []*types.Hash{
 				types.NewHashFromBytes(t0[:]),

@@ -326,7 +326,7 @@ func FuzzExtractEventsDoNotPanic(f *testing.F) {
 			end := min(start+32, len(topicsRaw))
 			topics[i] = types.NewHashFromBytes(topicsRaw[start:end])
 		}
-		logs := []tx.Log{{Address: testPermit2, Topics: topics, Data: data}}
+		logs := []core.Log{{Address: testPermit2, Topics: topics, Data: data}}
 
 		_, _ = ExtractNonceInvalidations(logs)
 		_, _ = ExtractApprovals(logs)

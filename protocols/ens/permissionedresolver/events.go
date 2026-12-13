@@ -4,13 +4,13 @@ import (
 	"fmt"
 	"math/big"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 // ExtractResolversCreated pulls every ResolverCreated log out of logs; filter by Contract afterward.
-func ExtractResolversCreated(logs []tx.Log) ([]ResolverCreatedEvent, error) {
+func ExtractResolversCreated(logs []core.Log) ([]ResolverCreatedEvent, error) {
 	var events []ResolverCreatedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -35,7 +35,7 @@ func ExtractResolversCreated(logs []tx.Log) ([]ResolverCreatedEvent, error) {
 }
 
 // ExtractLinks pulls every Linked log out of logs; filter by Contract afterward.
-func ExtractLinks(logs []tx.Log) ([]LinkedEvent, error) {
+func ExtractLinks(logs []core.Log) ([]LinkedEvent, error) {
 	var events []LinkedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -73,7 +73,7 @@ func ExtractLinks(logs []tx.Log) ([]LinkedEvent, error) {
 }
 
 // ExtractClears pulls every Cleared log out of logs; filter by Contract afterward.
-func ExtractClears(logs []tx.Log) ([]ClearedEvent, error) {
+func ExtractClears(logs []core.Log) ([]ClearedEvent, error) {
 	var events []ClearedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -103,7 +103,7 @@ func ExtractClears(logs []tx.Log) ([]ClearedEvent, error) {
 }
 
 // ExtractResourceArguments pulls every ResourceArgument log out of logs; filter by Contract afterward.
-func ExtractResourceArguments(logs []tx.Log) ([]ResourceArgumentEvent, error) {
+func ExtractResourceArguments(logs []core.Log) ([]ResourceArgumentEvent, error) {
 	var events []ResourceArgumentEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -137,7 +137,7 @@ func ExtractResourceArguments(logs []tx.Log) ([]ResourceArgumentEvent, error) {
 }
 
 // ExtractABIsUpdated pulls every ABIUpdated log out of logs; filter by Contract afterward.
-func ExtractABIsUpdated(logs []tx.Log) ([]ABIUpdatedEvent, error) {
+func ExtractABIsUpdated(logs []core.Log) ([]ABIUpdatedEvent, error) {
 	var events []ABIUpdatedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -171,7 +171,7 @@ func ExtractABIsUpdated(logs []tx.Log) ([]ABIUpdatedEvent, error) {
 }
 
 // ExtractAddressesUpdated pulls every AddressUpdated log out of logs; filter by Contract afterward.
-func ExtractAddressesUpdated(logs []tx.Log) ([]AddressUpdatedEvent, error) {
+func ExtractAddressesUpdated(logs []core.Log) ([]AddressUpdatedEvent, error) {
 	var events []AddressUpdatedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -209,7 +209,7 @@ func ExtractAddressesUpdated(logs []tx.Log) ([]AddressUpdatedEvent, error) {
 }
 
 // ExtractContenthashesUpdated pulls every ContenthashUpdated log out of logs; filter by Contract afterward.
-func ExtractContenthashesUpdated(logs []tx.Log) ([]ContenthashUpdatedEvent, error) {
+func ExtractContenthashesUpdated(logs []core.Log) ([]ContenthashUpdatedEvent, error) {
 	var events []ContenthashUpdatedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -243,7 +243,7 @@ func ExtractContenthashesUpdated(logs []tx.Log) ([]ContenthashUpdatedEvent, erro
 }
 
 // ExtractDataUpdated pulls every DataUpdated log out of logs; filter by Contract afterward.
-func ExtractDataUpdated(logs []tx.Log) ([]DataUpdatedEvent, error) {
+func ExtractDataUpdated(logs []core.Log) ([]DataUpdatedEvent, error) {
 	var events []DataUpdatedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -285,7 +285,7 @@ func ExtractDataUpdated(logs []tx.Log) ([]DataUpdatedEvent, error) {
 }
 
 // ExtractInterfacesUpdated pulls every InterfaceUpdated log out of logs; filter by Contract afterward.
-func ExtractInterfacesUpdated(logs []tx.Log) ([]InterfaceUpdatedEvent, error) {
+func ExtractInterfacesUpdated(logs []core.Log) ([]InterfaceUpdatedEvent, error) {
 	var events []InterfaceUpdatedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -323,7 +323,7 @@ func ExtractInterfacesUpdated(logs []tx.Log) ([]InterfaceUpdatedEvent, error) {
 }
 
 // ExtractNamesUpdated pulls every NameUpdated log out of logs; filter by Contract afterward.
-func ExtractNamesUpdated(logs []tx.Log) ([]NameUpdatedEvent, error) {
+func ExtractNamesUpdated(logs []core.Log) ([]NameUpdatedEvent, error) {
 	var events []NameUpdatedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -357,7 +357,7 @@ func ExtractNamesUpdated(logs []tx.Log) ([]NameUpdatedEvent, error) {
 }
 
 // ExtractTextsUpdated pulls every TextUpdated log out of logs; filter by Contract afterward.
-func ExtractTextsUpdated(logs []tx.Log) ([]TextUpdatedEvent, error) {
+func ExtractTextsUpdated(logs []core.Log) ([]TextUpdatedEvent, error) {
 	var events []TextUpdatedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {

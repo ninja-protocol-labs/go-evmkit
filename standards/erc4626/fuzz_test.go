@@ -8,10 +8,10 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
@@ -112,7 +112,7 @@ func FuzzExtractRoundTrip(f *testing.F) {
 		withdrawTopic, ok := withdrawEvent.Topic0()
 		require.True(t, ok)
 
-		logs := []tx.Log{
+		logs := []core.Log{
 			{
 				Address: vault,
 				Topics: []*types.Hash{
@@ -180,7 +180,7 @@ func FuzzExtractCrashSafety(f *testing.F) {
 			}
 			topics[i] = types.NewHashFromBytes(word)
 		}
-		logs := []tx.Log{{Address: types.ZeroAddress(), Topics: topics, Data: data}}
+		logs := []core.Log{{Address: types.ZeroAddress(), Topics: topics, Data: data}}
 
 		deposits, err := ExtractDeposits(logs)
 		if err == nil {

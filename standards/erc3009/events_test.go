@@ -5,8 +5,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
@@ -15,7 +15,7 @@ func TestExtractAuthorizationUsedAndCanceled(t *testing.T) {
 	other := types.MustNewAddressFromHex("0x4200000000000000000000000000000000000006")
 	transferData, err := encoding.Hex.Decode("0x00000000000000000000000000000000000000000000000000000000000f4240")
 	require.NoError(t, err)
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: usdc,
 			Topics: []*types.Hash{
@@ -75,11 +75,11 @@ func TestExtractEmptyAndUnrelatedLogs(t *testing.T) {
 	used, err := ExtractAuthorizationUsed(nil)
 	require.NoError(t, err)
 	require.Empty(t, used)
-	canceled, err := ExtractAuthorizationCanceled([]tx.Log{})
+	canceled, err := ExtractAuthorizationCanceled([]core.Log{})
 	require.NoError(t, err)
 	require.Empty(t, canceled)
 
-	unrelated := []tx.Log{{
+	unrelated := []core.Log{{
 		Address: types.MustNewAddressFromHex("0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"),
 		Topics: []*types.Hash{
 			types.MustNewHashFromHex("0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925"),
@@ -97,7 +97,7 @@ func TestExtractEmptyAndUnrelatedLogs(t *testing.T) {
 
 func TestExtractSkipsOtherTopicCount(t *testing.T) {
 	usdc := types.MustNewAddressFromHex("0x833589fcd6edb6e08f4c7c32d4f71b54bda02913")
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: usdc,
 			Topics: []*types.Hash{
@@ -135,19 +135,19 @@ func TestExtractRejectsDirtyAuthorizerTopic(t *testing.T) {
 	dirty := types.MustNewHashFromHex("0xff00000000000000000000006667c8dc9fbfec411e7c1ee2b24de960149f930f")
 	nonce := types.MustNewHashFromHex("0x0102030405060708091011121314151617181920212223242526272829303132")
 
-	_, err := ExtractAuthorizationUsed([]tx.Log{{}, {
+	_, err := ExtractAuthorizationUsed([]core.Log{{}, {
 		Address: usdc,
 		Topics:  []*types.Hash{types.MustNewHashFromHex("0x98de503528ee59b575ef0c0a2576a82497bfc029a5685b209e9ec333479b10a5"), dirty, nonce},
 	}})
 	require.ErrorContains(t, err, "erc3009: extractAuthorizationUsed: logs[1]: ")
 
-	_, err = ExtractAuthorizationCanceled([]tx.Log{{
+	_, err = ExtractAuthorizationCanceled([]core.Log{{
 		Address: usdc,
 		Topics:  []*types.Hash{types.MustNewHashFromHex("0x1cdd46ff242716cdaa72d159d339a485b3438398348d68f09d7c8c0a59353d81"), dirty, nonce},
 	}})
 	require.ErrorContains(t, err, "erc3009: extractAuthorizationCanceled: logs[0]: ")
 
-	_, err = ExtractAuthorizationUsed([]tx.Log{{
+	_, err = ExtractAuthorizationUsed([]core.Log{{
 		Address: usdc,
 		Topics:  []*types.Hash{types.MustNewHashFromHex("0x98de503528ee59b575ef0c0a2576a82497bfc029a5685b209e9ec333479b10a5"), types.MustNewHashFromHex("0x0000000000000000000000006667c8dc9fbfec411e7c1ee2b24de960149f930f"), nil},
 	}})
@@ -158,7 +158,7 @@ func TestExtractAuthorizationUsedRealBaseUSDCReceipt(t *testing.T) {
 	usdc := types.MustNewAddressFromHex("0x833589fcd6edb6e08f4c7c32d4f71b54bda02913")
 	transferData, err := encoding.Hex.Decode("0x00000000000000000000000000000000000000000000000000000000000003e8")
 	require.NoError(t, err)
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: usdc,
 			Topics: []*types.Hash{

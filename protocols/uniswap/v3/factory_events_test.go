@@ -7,9 +7,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 var testFactory = types.MustNewAddressFromHex("0x5c69bee701ef814a2b6a3edd4b1652cb9cc5aa6f")
@@ -18,7 +18,7 @@ func TestExtractOwnerChangedSampleLog(t *testing.T) {
 	topic0, ok := ownerChangedEvent.Topic0()
 	require.True(t, ok)
 
-	log := tx.Log{
+	log := core.Log{
 		Address: testFactory,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(topic0[:]),
@@ -28,7 +28,7 @@ func TestExtractOwnerChangedSampleLog(t *testing.T) {
 		Data: nil,
 	}
 
-	changed, err := ExtractOwnerChanged([]tx.Log{log})
+	changed, err := ExtractOwnerChanged([]core.Log{log})
 	require.NoError(t, err)
 	require.Len(t, changed, 1)
 	require.True(t, changed[0].Contract.Equal(testFactory))
@@ -44,7 +44,7 @@ func TestExtractOwnerChangedEmptyLogs(t *testing.T) {
 
 func TestExtractOwnerChangedUnrelatedEventSkipped(t *testing.T) {
 	unrelated := types.NewHashFromBytes([]byte(strings.Repeat("\x11", 32)))
-	logs := []tx.Log{{Address: testFactory, Topics: []*types.Hash{unrelated}, Data: []byte{0xde, 0xad}}}
+	logs := []core.Log{{Address: testFactory, Topics: []*types.Hash{unrelated}, Data: []byte{0xde, 0xad}}}
 	changed, err := ExtractOwnerChanged(logs)
 	require.NoError(t, err)
 	require.Empty(t, changed)
@@ -53,7 +53,7 @@ func TestExtractOwnerChangedUnrelatedEventSkipped(t *testing.T) {
 func TestExtractOwnerChangedSkipsOtherTopicCount(t *testing.T) {
 	topic0, ok := ownerChangedEvent.Topic0()
 	require.True(t, ok)
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testFactory,
 		Topics:  []*types.Hash{types.NewHashFromBytes(topic0[:]), types.NewHashFromBytes(testOwner.Bytes())},
 		Data:    nil,
@@ -72,7 +72,7 @@ func TestExtractPoolCreatedSampleLog(t *testing.T) {
 	data, err := abi.Pack(abi.NewTypes(abi.Int24, abi.Address), tickSpacing, testPool)
 	require.NoError(t, err)
 
-	log := tx.Log{
+	log := core.Log{
 		Address: testFactory,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(topic0[:]),
@@ -83,7 +83,7 @@ func TestExtractPoolCreatedSampleLog(t *testing.T) {
 		Data: data,
 	}
 
-	created, err := ExtractPoolCreated([]tx.Log{log})
+	created, err := ExtractPoolCreated([]core.Log{log})
 	require.NoError(t, err)
 	require.Len(t, created, 1)
 	require.True(t, created[0].Contract.Equal(testFactory))
@@ -101,28 +101,28 @@ func TestExtractPoolCreatedEmptyLogs(t *testing.T) {
 }
 
 func TestExtractPoolCreatedNoTopics(t *testing.T) {
-	created, err := ExtractPoolCreated([]tx.Log{{Address: testFactory, Topics: nil, Data: nil}})
+	created, err := ExtractPoolCreated([]core.Log{{Address: testFactory, Topics: nil, Data: nil}})
 	require.NoError(t, err)
 	require.Empty(t, created)
 }
 
 func TestExtractPoolCreatedUnrelatedEventSkipped(t *testing.T) {
 	unrelated := types.NewHashFromBytes([]byte(strings.Repeat("\x11", 32)))
-	logs := []tx.Log{{Address: testFactory, Topics: []*types.Hash{unrelated}, Data: []byte{0xde, 0xad}}}
+	logs := []core.Log{{Address: testFactory, Topics: []*types.Hash{unrelated}, Data: []byte{0xde, 0xad}}}
 	created, err := ExtractPoolCreated(logs)
 	require.NoError(t, err)
 	require.Empty(t, created)
 }
 
 func TestExtractPoolCreatedRejectsNilTopic(t *testing.T) {
-	logs := []tx.Log{{Address: testFactory, Topics: []*types.Hash{nil}, Data: nil}}
+	logs := []core.Log{{Address: testFactory, Topics: []*types.Hash{nil}, Data: nil}}
 	created, err := ExtractPoolCreated(logs)
 	require.NoError(t, err)
 	require.Empty(t, created)
 
 	topic0, ok := poolCreatedEvent.Topic0()
 	require.True(t, ok)
-	logs = []tx.Log{{
+	logs = []core.Log{{
 		Address: testFactory,
 		Topics:  []*types.Hash{types.NewHashFromBytes(topic0[:]), nil, nil, nil},
 		Data:    nil,
@@ -134,7 +134,7 @@ func TestExtractPoolCreatedRejectsNilTopic(t *testing.T) {
 func TestExtractPoolCreatedSkipsOtherTopicCount(t *testing.T) {
 	topic0, ok := poolCreatedEvent.Topic0()
 	require.True(t, ok)
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testFactory,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(topic0[:]),
@@ -150,7 +150,7 @@ func TestExtractPoolCreatedSkipsOtherTopicCount(t *testing.T) {
 func TestExtractPoolCreatedRejectsMalformedData(t *testing.T) {
 	topic0, ok := poolCreatedEvent.Topic0()
 	require.True(t, ok)
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testFactory,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(topic0[:]),
@@ -170,7 +170,7 @@ func TestExtractFeeAmountEnabledSampleLog(t *testing.T) {
 
 	fee := big.NewInt(500)
 	tickSpacing := big.NewInt(10)
-	log := tx.Log{
+	log := core.Log{
 		Address: testFactory,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(topic0[:]),
@@ -180,7 +180,7 @@ func TestExtractFeeAmountEnabledSampleLog(t *testing.T) {
 		Data: nil,
 	}
 
-	enabled, err := ExtractFeeAmountEnabled([]tx.Log{log})
+	enabled, err := ExtractFeeAmountEnabled([]core.Log{log})
 	require.NoError(t, err)
 	require.Len(t, enabled, 1)
 	require.True(t, enabled[0].Contract.Equal(testFactory))
@@ -196,7 +196,7 @@ func TestExtractFeeAmountEnabledEmptyLogs(t *testing.T) {
 
 func TestExtractFeeAmountEnabledUnrelatedEventSkipped(t *testing.T) {
 	unrelated := types.NewHashFromBytes([]byte(strings.Repeat("\x11", 32)))
-	logs := []tx.Log{{Address: testFactory, Topics: []*types.Hash{unrelated}, Data: []byte{0xde, 0xad}}}
+	logs := []core.Log{{Address: testFactory, Topics: []*types.Hash{unrelated}, Data: []byte{0xde, 0xad}}}
 	enabled, err := ExtractFeeAmountEnabled(logs)
 	require.NoError(t, err)
 	require.Empty(t, enabled)
@@ -205,7 +205,7 @@ func TestExtractFeeAmountEnabledUnrelatedEventSkipped(t *testing.T) {
 func TestExtractFeeAmountEnabledSkipsOtherTopicCount(t *testing.T) {
 	topic0, ok := feeAmountEnabledEvent.Topic0()
 	require.True(t, ok)
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testFactory,
 		Topics:  []*types.Hash{types.NewHashFromBytes(topic0[:]), types.NewHashFromBytes(big.NewInt(500).Bytes())},
 		Data:    nil,

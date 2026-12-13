@@ -5,8 +5,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
@@ -20,7 +20,7 @@ func TestExtractSepoliaLogs(t *testing.T) {
 	enabledData, err := encoding.Hex.Decode("0x0000000000000000000000000000000000000000000000000000000000000001")
 	require.NoError(t, err)
 
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: resolver,
 			Topics: []*types.Hash{
@@ -73,36 +73,36 @@ func TestExtractRejectsOrSkipsMalformedLogs(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, names)
 
-	names, err = ExtractNamesForAddrChanged([]tx.Log{{Address: registrar}, {Address: registrar, Topics: []*types.Hash{nil}}})
+	names, err = ExtractNamesForAddrChanged([]core.Log{{Address: registrar}, {Address: registrar, Topics: []*types.Hash{nil}}})
 	require.NoError(t, err)
 	require.Empty(t, names)
 
-	names, err = ExtractNamesForAddrChanged([]tx.Log{{Address: registrar, Topics: []*types.Hash{nameChanged}, Data: make([]byte, 64)}})
+	names, err = ExtractNamesForAddrChanged([]core.Log{{Address: registrar, Topics: []*types.Hash{nameChanged}, Data: make([]byte, 64)}})
 	require.NoError(t, err)
 	require.Empty(t, names)
 
-	names, err = ExtractNamesForAddrChanged([]tx.Log{{Address: registrar, Topics: []*types.Hash{nameChanged, word, word}, Data: make([]byte, 64)}})
+	names, err = ExtractNamesForAddrChanged([]core.Log{{Address: registrar, Topics: []*types.Hash{nameChanged, word, word}, Data: make([]byte, 64)}})
 	require.NoError(t, err)
 	require.Empty(t, names)
 
-	_, err = ExtractNamesForAddrChanged([]tx.Log{{Address: registrar, Topics: []*types.Hash{nameChanged, word}, Data: make([]byte, 31)}})
+	_, err = ExtractNamesForAddrChanged([]core.Log{{Address: registrar, Topics: []*types.Hash{nameChanged, word}, Data: make([]byte, 31)}})
 	require.ErrorContains(t, err, "defaultreverseregistrar: extractNamesForAddrChanged: logs[0]")
 
-	_, err = ExtractNamesForAddrChanged([]tx.Log{{Address: registrar, Topics: []*types.Hash{nameChanged, nil}, Data: make([]byte, 64)}})
+	_, err = ExtractNamesForAddrChanged([]core.Log{{Address: registrar, Topics: []*types.Hash{nameChanged, nil}, Data: make([]byte, 64)}})
 	require.ErrorContains(t, err, "defaultreverseregistrar: extractNamesForAddrChanged: logs[0]")
 
-	_, err = ExtractNamesForAddrChanged([]tx.Log{{Address: registrar, Topics: []*types.Hash{nameChanged, dirty}, Data: make([]byte, 64)}})
+	_, err = ExtractNamesForAddrChanged([]core.Log{{Address: registrar, Topics: []*types.Hash{nameChanged, dirty}, Data: make([]byte, 64)}})
 	require.ErrorContains(t, err, "defaultreverseregistrar: extractNamesForAddrChanged: logs[0]")
 
-	controllers, err := ExtractControllersChanged([]tx.Log{{Address: registrar, Topics: []*types.Hash{controllerChanged}, Data: make([]byte, 32)}})
+	controllers, err := ExtractControllersChanged([]core.Log{{Address: registrar, Topics: []*types.Hash{controllerChanged}, Data: make([]byte, 32)}})
 	require.NoError(t, err)
 	require.Empty(t, controllers)
 
-	_, err = ExtractControllersChanged([]tx.Log{{Address: registrar, Topics: []*types.Hash{controllerChanged, word}, Data: make([]byte, 31)}})
+	_, err = ExtractControllersChanged([]core.Log{{Address: registrar, Topics: []*types.Hash{controllerChanged, word}, Data: make([]byte, 31)}})
 	require.ErrorContains(t, err, "defaultreverseregistrar: extractControllersChanged: logs[0]")
 
 	two := make([]byte, 32)
 	two[31] = 2
-	_, err = ExtractControllersChanged([]tx.Log{{Address: registrar, Topics: []*types.Hash{controllerChanged, word}, Data: two}})
+	_, err = ExtractControllersChanged([]core.Log{{Address: registrar, Topics: []*types.Hash{controllerChanged, word}, Data: two}})
 	require.ErrorContains(t, err, "defaultreverseregistrar: extractControllersChanged: logs[0]")
 }

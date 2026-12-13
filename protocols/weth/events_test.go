@@ -10,7 +10,6 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 var (
@@ -25,7 +24,7 @@ func TestExtractDepositsSampleLog(t *testing.T) {
 	data, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(1000))
 	require.NoError(t, err)
 
-	log := tx.Log{
+	log := core.Log{
 		Address: testWETH,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(topic0[:]),
@@ -34,7 +33,7 @@ func TestExtractDepositsSampleLog(t *testing.T) {
 		Data: data,
 	}
 
-	deposits, err := ExtractDeposits([]tx.Log{log})
+	deposits, err := ExtractDeposits([]core.Log{log})
 	require.NoError(t, err)
 	require.Len(t, deposits, 1)
 	require.True(t, deposits[0].Contract.Equal(testWETH))
@@ -49,7 +48,7 @@ func TestExtractWithdrawalsSampleLog(t *testing.T) {
 	data, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(2000))
 	require.NoError(t, err)
 
-	log := tx.Log{
+	log := core.Log{
 		Address: testWETH,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(topic0[:]),
@@ -58,7 +57,7 @@ func TestExtractWithdrawalsSampleLog(t *testing.T) {
 		Data: data,
 	}
 
-	withdrawals, err := ExtractWithdrawals([]tx.Log{log})
+	withdrawals, err := ExtractWithdrawals([]core.Log{log})
 	require.NoError(t, err)
 	require.Len(t, withdrawals, 1)
 	require.True(t, withdrawals[0].Contract.Equal(testWETH))
@@ -74,7 +73,7 @@ func TestExtractDepositsEmptyLogs(t *testing.T) {
 
 func TestExtractDepositsUnrelatedEventSkipped(t *testing.T) {
 	unrelated := types.NewHashFromBytes([]byte(strings.Repeat("\x11", 32)))
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testWETH,
 		Topics:  []*types.Hash{unrelated},
 		Data:    []byte{0xde, 0xad},
@@ -85,7 +84,7 @@ func TestExtractDepositsUnrelatedEventSkipped(t *testing.T) {
 }
 
 func TestExtractDepositsRejectsNilTopic(t *testing.T) {
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testWETH,
 		Topics:  []*types.Hash{nil},
 		Data:    nil,
@@ -96,7 +95,7 @@ func TestExtractDepositsRejectsNilTopic(t *testing.T) {
 
 	topic0, ok := depositEvent.Topic0()
 	require.True(t, ok)
-	logs = []tx.Log{{
+	logs = []core.Log{{
 		Address: testWETH,
 		Topics:  []*types.Hash{types.NewHashFromBytes(topic0[:]), nil},
 		Data:    nil,
@@ -108,7 +107,7 @@ func TestExtractDepositsRejectsNilTopic(t *testing.T) {
 func TestExtractWithdrawalsRejectsMalformedData(t *testing.T) {
 	topic0, ok := withdrawalEvent.Topic0()
 	require.True(t, ok)
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testWETH,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(topic0[:]),
@@ -131,7 +130,7 @@ func TestExtractTransfersMintAndBurn(t *testing.T) {
 	depositTopic, ok := depositEvent.Topic0()
 	require.True(t, ok)
 
-	logs := []tx.Log{
+	logs := []core.Log{
 		{Address: testWETH, Topics: []*types.Hash{topic0, zero, user}, Data: minted},
 		{Address: testWETH, Topics: []*types.Hash{types.NewHashFromBytes(depositTopic[:]), user}, Data: minted},
 		{Address: testWETH, Topics: []*types.Hash{topic0, user, zero}, Data: burned},
@@ -152,10 +151,10 @@ func TestExtractTransfersMintAndBurn(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, empty)
 
-	skipped, err := ExtractTransfers([]tx.Log{{Address: testWETH, Topics: []*types.Hash{topic0, zero}, Data: minted}})
+	skipped, err := ExtractTransfers([]core.Log{{Address: testWETH, Topics: []*types.Hash{topic0, zero}, Data: minted}})
 	require.NoError(t, err)
 	require.Empty(t, skipped, "a Transfer with two topics is not an ERC-20 transfer")
 
-	_, err = ExtractTransfers([]tx.Log{{Address: testWETH, Topics: []*types.Hash{topic0, zero, user}, Data: []byte{0x01}}})
+	_, err = ExtractTransfers([]core.Log{{Address: testWETH, Topics: []*types.Hash{topic0, zero, user}, Data: []byte{0x01}}})
 	require.ErrorContains(t, err, "weth: extractTransfers: ")
 }

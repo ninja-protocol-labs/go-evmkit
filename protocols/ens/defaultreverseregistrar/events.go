@@ -3,13 +3,13 @@ package defaultreverseregistrar
 import (
 	"fmt"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 // ExtractNamesForAddrChanged pulls every NameForAddrChanged log out of logs; filter by Contract afterward.
-func ExtractNamesForAddrChanged(logs []tx.Log) ([]NameForAddrChangedEvent, error) {
+func ExtractNamesForAddrChanged(logs []core.Log) ([]NameForAddrChangedEvent, error) {
 	var events []NameForAddrChangedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -43,7 +43,7 @@ func ExtractNamesForAddrChanged(logs []tx.Log) ([]NameForAddrChangedEvent, error
 }
 
 // ExtractControllersChanged pulls every ControllerChanged log out of logs; filter by Contract afterward.
-func ExtractControllersChanged(logs []tx.Log) ([]ControllerChangedEvent, error) {
+func ExtractControllersChanged(logs []core.Log) ([]ControllerChangedEvent, error) {
 	var events []ControllerChangedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {

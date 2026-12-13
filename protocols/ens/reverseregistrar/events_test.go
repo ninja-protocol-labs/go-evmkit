@@ -5,8 +5,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
@@ -15,7 +15,7 @@ func TestExtractSepoliaLogs(t *testing.T) {
 	enabled, err := encoding.Hex.Decode("0x0000000000000000000000000000000000000000000000000000000000000001")
 	require.NoError(t, err)
 
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: registrar,
 			Topics: []*types.Hash{
@@ -80,25 +80,25 @@ func TestExtractRejectsOrSkipsMalformedLogs(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, claims)
 
-	claims, err = ExtractReverseClaims([]tx.Log{{Address: registrar}, {Address: registrar, Topics: []*types.Hash{nil}}, {Address: registrar, Topics: []*types.Hash{claimed, word}}})
+	claims, err = ExtractReverseClaims([]core.Log{{Address: registrar}, {Address: registrar, Topics: []*types.Hash{nil}}, {Address: registrar, Topics: []*types.Hash{claimed, word}}})
 	require.NoError(t, err)
 	require.Empty(t, claims)
 
-	_, err = ExtractReverseClaims([]tx.Log{{Address: registrar, Topics: []*types.Hash{claimed, dirty, word}}})
+	_, err = ExtractReverseClaims([]core.Log{{Address: registrar, Topics: []*types.Hash{claimed, dirty, word}}})
 	require.ErrorContains(t, err, "reverseregistrar: extractReverseClaims: logs[0]")
-	_, err = ExtractReverseClaims([]tx.Log{{Address: registrar, Topics: []*types.Hash{claimed, word, nil}}})
+	_, err = ExtractReverseClaims([]core.Log{{Address: registrar, Topics: []*types.Hash{claimed, word, nil}}})
 	require.ErrorContains(t, err, "reverseregistrar: extractReverseClaims: logs[0]")
 
-	resolvers, err := ExtractDefaultResolversChanged([]tx.Log{{Address: registrar, Topics: []*types.Hash{resolverChanged}}})
+	resolvers, err := ExtractDefaultResolversChanged([]core.Log{{Address: registrar, Topics: []*types.Hash{resolverChanged}}})
 	require.NoError(t, err)
 	require.Empty(t, resolvers)
-	_, err = ExtractDefaultResolversChanged([]tx.Log{{Address: registrar, Topics: []*types.Hash{resolverChanged, dirty}}})
+	_, err = ExtractDefaultResolversChanged([]core.Log{{Address: registrar, Topics: []*types.Hash{resolverChanged, dirty}}})
 	require.ErrorContains(t, err, "reverseregistrar: extractDefaultResolversChanged: logs[0]")
 
-	_, err = ExtractControllersChanged([]tx.Log{{Address: registrar, Topics: []*types.Hash{controllerChanged, word}, Data: make([]byte, 31)}})
+	_, err = ExtractControllersChanged([]core.Log{{Address: registrar, Topics: []*types.Hash{controllerChanged, word}, Data: make([]byte, 31)}})
 	require.ErrorContains(t, err, "reverseregistrar: extractControllersChanged: logs[0]")
 	two := make([]byte, 32)
 	two[31] = 2
-	_, err = ExtractControllersChanged([]tx.Log{{Address: registrar, Topics: []*types.Hash{controllerChanged, word}, Data: two}})
+	_, err = ExtractControllersChanged([]core.Log{{Address: registrar, Topics: []*types.Hash{controllerChanged, word}, Data: two}})
 	require.ErrorContains(t, err, "reverseregistrar: extractControllersChanged: logs[0]")
 }

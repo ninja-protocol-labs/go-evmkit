@@ -658,7 +658,7 @@ func (s *ERC3009Suite) Test13AuthorizationsSettleInAnyOrder() {
 	s.Require().NoError(err)
 	s.Require().True(firstReceipt.Status, "first authorization reverted")
 	s.T().Logf("Test13: first settled second: tx %s, block %d, gas used %d", firstHash, firstReceipt.BlockNumber, firstReceipt.GasUsed)
-	for _, receipt := range []*tx.Receipt{secondReceipt, firstReceipt} {
+	for _, receipt := range []*core.Receipt{secondReceipt, firstReceipt} {
 		price := receipt.EffectiveGasPrice
 		s.Require().NotNil(price)
 		s.mu.Lock()

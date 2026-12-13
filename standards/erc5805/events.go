@@ -4,13 +4,13 @@ import (
 	"fmt"
 	"math/big"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 // ExtractDelegateChanges pulls every ERC-5805 DelegateChanged log out of logs, skipping logs whose topic count differs; filter by Contract afterward.
-func ExtractDelegateChanges(logs []tx.Log) ([]DelegateChangedEvent, error) {
+func ExtractDelegateChanges(logs []core.Log) ([]DelegateChangedEvent, error) {
 	var out []DelegateChangedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -48,7 +48,7 @@ func ExtractDelegateChanges(logs []tx.Log) ([]DelegateChangedEvent, error) {
 }
 
 // ExtractDelegateVotesChanges pulls every ERC-5805 DelegateVotesChanged log out of logs; see ExtractDelegateChanges.
-func ExtractDelegateVotesChanges(logs []tx.Log) ([]DelegateVotesChangedEvent, error) {
+func ExtractDelegateVotesChanges(logs []core.Log) ([]DelegateVotesChangedEvent, error) {
 	var out []DelegateVotesChangedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {

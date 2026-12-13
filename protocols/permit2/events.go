@@ -4,14 +4,14 @@ import (
 	"fmt"
 	"math/big"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 // ExtractNonceInvalidations pulls every NonceInvalidation-shaped log out of logs, from any
 // Permit2-shaped contract; filter by Contract afterward.
-func ExtractNonceInvalidations(logs []tx.Log) ([]NonceInvalidationEvent, error) {
+func ExtractNonceInvalidations(logs []core.Log) ([]NonceInvalidationEvent, error) {
 	var out []NonceInvalidationEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -58,7 +58,7 @@ func ExtractNonceInvalidations(logs []tx.Log) ([]NonceInvalidationEvent, error) 
 
 // ExtractApprovals pulls every Approval-shaped log out of logs, from any Permit2-shaped contract;
 // filter by Contract afterward.
-func ExtractApprovals(logs []tx.Log) ([]ApprovalEvent, error) {
+func ExtractApprovals(logs []core.Log) ([]ApprovalEvent, error) {
 	var out []ApprovalEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -105,7 +105,7 @@ func ExtractApprovals(logs []tx.Log) ([]ApprovalEvent, error) {
 
 // ExtractPermits pulls every Permit-shaped log out of logs, from any Permit2-shaped contract;
 // filter by Contract afterward.
-func ExtractPermits(logs []tx.Log) ([]PermitEvent, error) {
+func ExtractPermits(logs []core.Log) ([]PermitEvent, error) {
 	var out []PermitEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -156,7 +156,7 @@ func ExtractPermits(logs []tx.Log) ([]PermitEvent, error) {
 
 // ExtractLockdowns pulls every Lockdown-shaped log out of logs, from any Permit2-shaped contract;
 // filter by Contract afterward.
-func ExtractLockdowns(logs []tx.Log) ([]LockdownEvent, error) {
+func ExtractLockdowns(logs []core.Log) ([]LockdownEvent, error) {
 	var out []LockdownEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -195,7 +195,7 @@ func ExtractLockdowns(logs []tx.Log) ([]LockdownEvent, error) {
 
 // ExtractUnorderedNonceInvalidations pulls every UnorderedNonceInvalidation-shaped log out of
 // logs, from any Permit2-shaped contract; filter by Contract afterward.
-func ExtractUnorderedNonceInvalidations(logs []tx.Log) ([]UnorderedNonceInvalidationEvent, error) {
+func ExtractUnorderedNonceInvalidations(logs []core.Log) ([]UnorderedNonceInvalidationEvent, error) {
 	var out []UnorderedNonceInvalidationEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {

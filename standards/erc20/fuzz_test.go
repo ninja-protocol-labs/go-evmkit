@@ -128,7 +128,7 @@ func FuzzExtractTransfersCrashSafety(f *testing.F) {
 			{h0, h1, h2},
 		}
 		for _, topics := range variants {
-			logs := []tx.Log{{Address: fuzzToken1, Topics: topics, Data: data}}
+			logs := []core.Log{{Address: fuzzToken1, Topics: topics, Data: data}}
 			_, _ = ExtractTransfers(logs)
 			_, _ = ExtractApprovals(logs)
 		}
@@ -154,7 +154,7 @@ func FuzzExtractTransfersRoundTrip(f *testing.F) {
 		t0, ok := transferEvent.Topic0()
 		require.True(t, ok)
 
-		logs := []tx.Log{
+		logs := []core.Log{
 			{
 				Address: fuzzToken1,
 				Topics: []*types.Hash{

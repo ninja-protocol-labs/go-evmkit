@@ -4,13 +4,13 @@ import (
 	"fmt"
 	"math/big"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 // ExtractInitialize pulls every Initialize-shaped log out of logs, from any contract; filter by Contract afterward.
-func ExtractInitialize(logs []tx.Log) ([]InitializeEvent, error) {
+func ExtractInitialize(logs []core.Log) ([]InitializeEvent, error) {
 	var inits []InitializeEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -70,7 +70,7 @@ func ExtractInitialize(logs []tx.Log) ([]InitializeEvent, error) {
 }
 
 // ExtractModifyLiquidity pulls every ModifyLiquidity-shaped log out of logs; see ExtractInitialize.
-func ExtractModifyLiquidity(logs []tx.Log) ([]ModifyLiquidityEvent, error) {
+func ExtractModifyLiquidity(logs []core.Log) ([]ModifyLiquidityEvent, error) {
 	var mods []ModifyLiquidityEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -124,7 +124,7 @@ func ExtractModifyLiquidity(logs []tx.Log) ([]ModifyLiquidityEvent, error) {
 }
 
 // ExtractSwap pulls every Swap-shaped log out of logs; see ExtractInitialize.
-func ExtractSwap(logs []tx.Log) ([]SwapEvent, error) {
+func ExtractSwap(logs []core.Log) ([]SwapEvent, error) {
 	var swaps []SwapEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -184,7 +184,7 @@ func ExtractSwap(logs []tx.Log) ([]SwapEvent, error) {
 }
 
 // ExtractDonate pulls every Donate-shaped log out of logs; see ExtractInitialize.
-func ExtractDonate(logs []tx.Log) ([]DonateEvent, error) {
+func ExtractDonate(logs []core.Log) ([]DonateEvent, error) {
 	var donates []DonateEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -228,7 +228,7 @@ func ExtractDonate(logs []tx.Log) ([]DonateEvent, error) {
 }
 
 // ExtractProtocolFeeControllerUpdated pulls every ProtocolFeeControllerUpdated-shaped log out of logs; see ExtractInitialize.
-func ExtractProtocolFeeControllerUpdated(logs []tx.Log) ([]ProtocolFeeControllerUpdatedEvent, error) {
+func ExtractProtocolFeeControllerUpdated(logs []core.Log) ([]ProtocolFeeControllerUpdatedEvent, error) {
 	var updates []ProtocolFeeControllerUpdatedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -258,7 +258,7 @@ func ExtractProtocolFeeControllerUpdated(logs []tx.Log) ([]ProtocolFeeController
 }
 
 // ExtractProtocolFeeUpdated pulls every ProtocolFeeUpdated-shaped log out of logs; see ExtractInitialize.
-func ExtractProtocolFeeUpdated(logs []tx.Log) ([]ProtocolFeeUpdatedEvent, error) {
+func ExtractProtocolFeeUpdated(logs []core.Log) ([]ProtocolFeeUpdatedEvent, error) {
 	var updates []ProtocolFeeUpdatedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {

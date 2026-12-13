@@ -16,7 +16,6 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc/mocks"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
@@ -451,7 +450,7 @@ func TestSendMaxValuePropagatesErrors(t *testing.T) {
 }
 
 func TestReceiptFeeWithoutOperatorFieldsMakesNoRPC(t *testing.T) {
-	receipt, err := tx.ParseReceipt(map[string]any{
+	receipt, err := core.ParseReceipt(map[string]any{
 		"transactionHash":     core.Keccak256([]byte("tx")).String(),
 		"blockHash":           core.Keccak256([]byte("block")).String(),
 		"blockNumber":         "0x3fced32",
@@ -495,7 +494,7 @@ func TestReceiptFeeReadsOperatorFeeAtReceiptBlock(t *testing.T) {
 		for k, v := range fields {
 			raw[k] = v
 		}
-		receipt, err := tx.ParseReceipt(raw)
+		receipt, err := core.ParseReceipt(raw)
 		require.NoError(t, err)
 		operatorWord, err := abi.Pack(getOperatorFeeFn.Outputs, big.NewInt(2_100_005))
 		require.NoError(t, err)
@@ -549,7 +548,7 @@ func TestReceiptFeeRejectsUnusableReceipts(t *testing.T) {
 			"logs":              []any{},
 		}
 		tc.mutate(raw)
-		receipt, err := tx.ParseReceipt(raw)
+		receipt, err := core.ParseReceipt(raw)
 		require.NoError(t, err, tc.name)
 
 		got, err := New(mocks.NewClient(t)).ReceiptFee(t.Context(), NewReceiptFeeRequest(DefaultGasPriceOracleAddress, receipt))
@@ -562,7 +561,7 @@ func TestReceiptFeeRejectsUnusableReceipts(t *testing.T) {
 }
 
 func TestReceiptFeePropagatesOperatorFeeError(t *testing.T) {
-	receipt, err := tx.ParseReceipt(map[string]any{
+	receipt, err := core.ParseReceipt(map[string]any{
 		"transactionHash":     core.Keccak256([]byte("tx")).String(),
 		"blockHash":           core.Keccak256([]byte("block")).String(),
 		"blockNumber":         "0x10",

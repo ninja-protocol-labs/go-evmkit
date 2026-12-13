@@ -6,8 +6,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 // go test -run '^$' -fuzz '^FuzzDecodersDoNotPanic$' -fuzztime=10s ./standards/erc7540
@@ -44,14 +44,14 @@ func FuzzDecodersDoNotPanic(f *testing.F) {
 			}
 		}
 
-		requests, err := ExtractDepositRequests([]tx.Log{{
+		requests, err := ExtractDepositRequests([]core.Log{{
 			Topics: []*types.Hash{types.NewHashFromBytes(depositTopic[:]), types.NewHashFromBytes(topic1), types.NewHashFromBytes(topic2), types.NewHashFromBytes(topic1)},
 			Data:   data,
 		}})
 		if err != nil {
 			require.Nil(t, requests)
 		}
-		sets, err := ExtractOperatorSets([]tx.Log{{
+		sets, err := ExtractOperatorSets([]core.Log{{
 			Topics: []*types.Hash{types.NewHashFromBytes(operatorTopic[:]), types.NewHashFromBytes(topic1), types.NewHashFromBytes(topic2)},
 			Data:   data,
 		}})

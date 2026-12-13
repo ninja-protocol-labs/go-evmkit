@@ -38,7 +38,7 @@ func FuzzExtractOperatorSetsDoesNotPanic(f *testing.F) {
 				}
 				topics = append(topics, types.NewHashFromBytes(raw))
 			}
-			logs := []tx.Log{{Address: testTokens, Topics: topics, Data: data}}
+			logs := []core.Log{{Address: testTokens, Topics: topics, Data: data}}
 			_, _ = ExtractOperatorSets(logs)
 		})
 	})
@@ -64,7 +64,7 @@ func FuzzExtractApprovalsDoesNotPanic(f *testing.F) {
 				}
 				topics = append(topics, types.NewHashFromBytes(raw))
 			}
-			logs := []tx.Log{{Address: testTokens, Topics: topics, Data: data}}
+			logs := []core.Log{{Address: testTokens, Topics: topics, Data: data}}
 			_, _ = ExtractApprovals(logs)
 		})
 	})
@@ -90,7 +90,7 @@ func FuzzExtractTransfersDoesNotPanic(f *testing.F) {
 				}
 				topics = append(topics, types.NewHashFromBytes(raw))
 			}
-			logs := []tx.Log{{Address: testTokens, Topics: topics, Data: data}}
+			logs := []core.Log{{Address: testTokens, Topics: topics, Data: data}}
 			_, _ = ExtractTransfers(logs)
 		})
 	})
@@ -116,7 +116,7 @@ func FuzzExtractNameUpdatedDoesNotPanic(f *testing.F) {
 				}
 				topics = append(topics, types.NewHashFromBytes(raw))
 			}
-			logs := []tx.Log{{Address: testTokens, Topics: topics, Data: data}}
+			logs := []core.Log{{Address: testTokens, Topics: topics, Data: data}}
 			_, _ = ExtractNameUpdated(logs)
 		})
 	})
@@ -142,7 +142,7 @@ func FuzzExtractSymbolUpdatedDoesNotPanic(f *testing.F) {
 				}
 				topics = append(topics, types.NewHashFromBytes(raw))
 			}
-			logs := []tx.Log{{Address: testTokens, Topics: topics, Data: data}}
+			logs := []core.Log{{Address: testTokens, Topics: topics, Data: data}}
 			_, _ = ExtractSymbolUpdated(logs)
 		})
 	})
@@ -168,7 +168,7 @@ func FuzzExtractDecimalsUpdatedDoesNotPanic(f *testing.F) {
 				}
 				topics = append(topics, types.NewHashFromBytes(raw))
 			}
-			logs := []tx.Log{{Address: testTokens, Topics: topics, Data: data}}
+			logs := []core.Log{{Address: testTokens, Topics: topics, Data: data}}
 			_, _ = ExtractDecimalsUpdated(logs)
 		})
 	})
@@ -208,7 +208,7 @@ func FuzzExtractTransfersRoundTrip(f *testing.F) {
 		data, err := abi.Pack(abi.NewTypes(abi.Address, abi.Uint256), caller, amount)
 		require.NoError(t, err)
 
-		logs := []tx.Log{{
+		logs := []core.Log{{
 			Address: testTokens,
 			Topics: []*types.Hash{
 				types.NewHashFromBytes(t0[:]),
@@ -258,7 +258,7 @@ func FuzzExtractApprovalsRoundTrip(f *testing.F) {
 		data, err := abi.Pack(abi.NewTypes(abi.Uint256), amount)
 		require.NoError(t, err)
 
-		logs := []tx.Log{{
+		logs := []core.Log{{
 			Address: testTokens,
 			Topics: []*types.Hash{
 				types.NewHashFromBytes(t0[:]),
@@ -298,7 +298,7 @@ func FuzzExtractDecimalsUpdatedRoundTrip(f *testing.F) {
 		data, err := abi.Pack(abi.NewTypes(abi.Uint8), decimals)
 		require.NoError(t, err)
 
-		logs := []tx.Log{{
+		logs := []core.Log{{
 			Address: testTokens,
 			Topics: []*types.Hash{
 				types.NewHashFromBytes(t0[:]),
@@ -334,7 +334,7 @@ func FuzzExtractNameUpdatedRoundTrip(f *testing.F) {
 		data, err := abi.Pack(abi.NewTypes(abi.String), name)
 		require.NoError(t, err)
 
-		logs := []tx.Log{{
+		logs := []core.Log{{
 			Address: testTokens,
 			Topics: []*types.Hash{
 				types.NewHashFromBytes(t0[:]),

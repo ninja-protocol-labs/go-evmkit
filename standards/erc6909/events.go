@@ -4,13 +4,13 @@ import (
 	"fmt"
 	"math/big"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 // ExtractOperatorSets pulls every OperatorSet-shaped log out of logs, from any contract; filter by Contract afterward.
-func ExtractOperatorSets(logs []tx.Log) ([]OperatorSetEvent, error) {
+func ExtractOperatorSets(logs []core.Log) ([]OperatorSetEvent, error) {
 	var operatorSets []OperatorSetEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -48,7 +48,7 @@ func ExtractOperatorSets(logs []tx.Log) ([]OperatorSetEvent, error) {
 }
 
 // ExtractApprovals pulls every Approval-shaped log out of logs; see ExtractOperatorSets.
-func ExtractApprovals(logs []tx.Log) ([]ApprovalEvent, error) {
+func ExtractApprovals(logs []core.Log) ([]ApprovalEvent, error) {
 	var approvals []ApprovalEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -90,7 +90,7 @@ func ExtractApprovals(logs []tx.Log) ([]ApprovalEvent, error) {
 }
 
 // ExtractTransfers pulls every Transfer-shaped log out of logs; see ExtractOperatorSets.
-func ExtractTransfers(logs []tx.Log) ([]TransferEvent, error) {
+func ExtractTransfers(logs []core.Log) ([]TransferEvent, error) {
 	var transfers []TransferEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -136,7 +136,7 @@ func ExtractTransfers(logs []tx.Log) ([]TransferEvent, error) {
 }
 
 // ExtractNameUpdated pulls every ERC6909NameUpdated-shaped log out of logs; see ExtractOperatorSets.
-func ExtractNameUpdated(logs []tx.Log) ([]NameUpdatedEvent, error) {
+func ExtractNameUpdated(logs []core.Log) ([]NameUpdatedEvent, error) {
 	var updates []NameUpdatedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -170,7 +170,7 @@ func ExtractNameUpdated(logs []tx.Log) ([]NameUpdatedEvent, error) {
 }
 
 // ExtractSymbolUpdated pulls every ERC6909SymbolUpdated-shaped log out of logs; see ExtractOperatorSets.
-func ExtractSymbolUpdated(logs []tx.Log) ([]SymbolUpdatedEvent, error) {
+func ExtractSymbolUpdated(logs []core.Log) ([]SymbolUpdatedEvent, error) {
 	var updates []SymbolUpdatedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -204,7 +204,7 @@ func ExtractSymbolUpdated(logs []tx.Log) ([]SymbolUpdatedEvent, error) {
 }
 
 // ExtractDecimalsUpdated pulls every ERC6909DecimalsUpdated-shaped log out of logs; see ExtractOperatorSets.
-func ExtractDecimalsUpdated(logs []tx.Log) ([]DecimalsUpdatedEvent, error) {
+func ExtractDecimalsUpdated(logs []core.Log) ([]DecimalsUpdatedEvent, error) {
 	var updates []DecimalsUpdatedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {

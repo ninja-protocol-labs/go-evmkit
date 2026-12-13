@@ -14,7 +14,6 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc/mocks"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
@@ -232,7 +231,7 @@ func FuzzReceiptFeeTotalsItsParts(f *testing.F) {
 			"l1Fee":             encoding.Hex.EncodePrefixed(append([]byte{0x00}, l1Fee...)),
 			"logs":              []any{},
 		}
-		receipt, err := tx.ParseReceipt(raw)
+		receipt, err := core.ParseReceipt(raw)
 		require.NoError(t, err)
 
 		got, err := New(mocks.NewClient(t)).ReceiptFee(t.Context(), NewReceiptFeeRequest(DefaultGasPriceOracleAddress, receipt))

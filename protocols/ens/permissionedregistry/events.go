@@ -4,13 +4,13 @@ import (
 	"fmt"
 	"math/big"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 // ExtractRegistriesCreated pulls every RegistryCreated log out of logs; filter by Contract afterward.
-func ExtractRegistriesCreated(logs []tx.Log) ([]RegistryCreatedEvent, error) {
+func ExtractRegistriesCreated(logs []core.Log) ([]RegistryCreatedEvent, error) {
 	var events []RegistryCreatedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -35,7 +35,7 @@ func ExtractRegistriesCreated(logs []tx.Log) ([]RegistryCreatedEvent, error) {
 }
 
 // ExtractLabelsRegistered pulls every LabelRegistered log out of logs; filter by Contract afterward.
-func ExtractLabelsRegistered(logs []tx.Log) ([]LabelRegisteredEvent, error) {
+func ExtractLabelsRegistered(logs []core.Log) ([]LabelRegisteredEvent, error) {
 	var events []LabelRegisteredEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -85,7 +85,7 @@ func ExtractLabelsRegistered(logs []tx.Log) ([]LabelRegisteredEvent, error) {
 }
 
 // ExtractLabelsReserved pulls every LabelReserved log out of logs; filter by Contract afterward.
-func ExtractLabelsReserved(logs []tx.Log) ([]LabelReservedEvent, error) {
+func ExtractLabelsReserved(logs []core.Log) ([]LabelReservedEvent, error) {
 	var events []LabelReservedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -131,7 +131,7 @@ func ExtractLabelsReserved(logs []tx.Log) ([]LabelReservedEvent, error) {
 }
 
 // ExtractLabelsUnregistered pulls every LabelUnregistered log out of logs; filter by Contract afterward.
-func ExtractLabelsUnregistered(logs []tx.Log) ([]LabelUnregisteredEvent, error) {
+func ExtractLabelsUnregistered(logs []core.Log) ([]LabelUnregisteredEvent, error) {
 	var events []LabelUnregisteredEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -165,7 +165,7 @@ func ExtractLabelsUnregistered(logs []tx.Log) ([]LabelUnregisteredEvent, error) 
 }
 
 // ExtractExpiriesUpdated pulls every ExpiryUpdated log out of logs; filter by Contract afterward.
-func ExtractExpiriesUpdated(logs []tx.Log) ([]ExpiryUpdatedEvent, error) {
+func ExtractExpiriesUpdated(logs []core.Log) ([]ExpiryUpdatedEvent, error) {
 	var events []ExpiryUpdatedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -203,7 +203,7 @@ func ExtractExpiriesUpdated(logs []tx.Log) ([]ExpiryUpdatedEvent, error) {
 }
 
 // ExtractSubregistriesUpdated pulls every SubregistryUpdated log out of logs; filter by Contract afterward.
-func ExtractSubregistriesUpdated(logs []tx.Log) ([]SubregistryUpdatedEvent, error) {
+func ExtractSubregistriesUpdated(logs []core.Log) ([]SubregistryUpdatedEvent, error) {
 	var events []SubregistryUpdatedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -241,7 +241,7 @@ func ExtractSubregistriesUpdated(logs []tx.Log) ([]SubregistryUpdatedEvent, erro
 }
 
 // ExtractResolversUpdated pulls every ResolverUpdated log out of logs; filter by Contract afterward.
-func ExtractResolversUpdated(logs []tx.Log) ([]ResolverUpdatedEvent, error) {
+func ExtractResolversUpdated(logs []core.Log) ([]ResolverUpdatedEvent, error) {
 	var events []ResolverUpdatedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -279,7 +279,7 @@ func ExtractResolversUpdated(logs []tx.Log) ([]ResolverUpdatedEvent, error) {
 }
 
 // ExtractURIsUpdated pulls every URIUpdated log out of logs; filter by Contract afterward.
-func ExtractURIsUpdated(logs []tx.Log) ([]URIUpdatedEvent, error) {
+func ExtractURIsUpdated(logs []core.Log) ([]URIUpdatedEvent, error) {
 	var events []URIUpdatedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -317,7 +317,7 @@ func ExtractURIsUpdated(logs []tx.Log) ([]URIUpdatedEvent, error) {
 }
 
 // ExtractTokensRegenerated pulls every TokenRegenerated log out of logs; filter by Contract afterward.
-func ExtractTokensRegenerated(logs []tx.Log) ([]TokenRegeneratedEvent, error) {
+func ExtractTokensRegenerated(logs []core.Log) ([]TokenRegeneratedEvent, error) {
 	var events []TokenRegeneratedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -351,7 +351,7 @@ func ExtractTokensRegenerated(logs []tx.Log) ([]TokenRegeneratedEvent, error) {
 }
 
 // ExtractParentsUpdated pulls every ParentUpdated log out of logs; filter by Contract afterward.
-func ExtractParentsUpdated(logs []tx.Log) ([]ParentUpdatedEvent, error) {
+func ExtractParentsUpdated(logs []core.Log) ([]ParentUpdatedEvent, error) {
 	var events []ParentUpdatedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -389,7 +389,7 @@ func ExtractParentsUpdated(logs []tx.Log) ([]ParentUpdatedEvent, error) {
 }
 
 // ExtractTokenResources pulls every TokenResource log out of logs; filter by Contract afterward.
-func ExtractTokenResources(logs []tx.Log) ([]TokenResourceEvent, error) {
+func ExtractTokenResources(logs []core.Log) ([]TokenResourceEvent, error) {
 	var events []TokenResourceEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {

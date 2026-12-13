@@ -5,13 +5,13 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
 func TestExtractNamesRegisteredSepoliaReceipt(t *testing.T) {
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: types.MustNewAddressFromHex("0x240b0316df57887dbbe58b586508b19e633a14aa"),
 			Topics: []*types.Hash{
@@ -229,7 +229,7 @@ func TestExtractNamesRegisteredSepoliaReceipt(t *testing.T) {
 }
 
 func TestExtractNamesRenewedSepoliaReceipt(t *testing.T) {
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: types.MustNewAddressFromHex("0xd4ebcbbdf463c9c45784603db0ddd499bc44a8b4"),
 			Topics: []*types.Hash{
@@ -293,7 +293,7 @@ func TestExtractNamesRenewedSepoliaReceipt(t *testing.T) {
 }
 
 func TestExtractCommitmentsMadeSepoliaReceipt(t *testing.T) {
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: types.MustNewAddressFromHex("0x4dd1545252ef7e3da09ad52d697595e40911a555"),
 			Topics: []*types.Hash{
@@ -391,7 +391,7 @@ func TestExtractCommitmentsMadeSepoliaReceipt(t *testing.T) {
 }
 
 func TestExtractRentPriceOracleUpdatesSepoliaDeployReceipt(t *testing.T) {
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: types.MustNewAddressFromHex("0xf633e7fc17e2bbe0d0965d18ec1821dcb754a3d3"),
 			Topics: []*types.Hash{
@@ -435,21 +435,21 @@ func TestExtractorsRejectOrSkipMalformedLogs(t *testing.T) {
 		name    string
 		topic0  string
 		topics  int
-		extract func([]tx.Log) (int, error)
+		extract func([]core.Log) (int, error)
 	}{
-		{"CommitmentMade", "0x561eb038a114723afa3c72b445add7b8602de546264da1e7e826af628316dbcb", 1, func(logs []tx.Log) (int, error) {
+		{"CommitmentMade", "0x561eb038a114723afa3c72b445add7b8602de546264da1e7e826af628316dbcb", 1, func(logs []core.Log) (int, error) {
 			got, err := ExtractCommitmentsMade(logs)
 			return len(got), err
 		}},
-		{"NameRegistered", "0xebd3982eafd13b820e3edb2a4abd57a82ce3b8802e0cd45637a5de51383f9fac", 3, func(logs []tx.Log) (int, error) {
+		{"NameRegistered", "0xebd3982eafd13b820e3edb2a4abd57a82ce3b8802e0cd45637a5de51383f9fac", 3, func(logs []core.Log) (int, error) {
 			got, err := ExtractNamesRegistered(logs)
 			return len(got), err
 		}},
-		{"NameRenewed", "0xbd0c01e5bf66003280556423db4a8bf79043c146ac57f657c30049dd43316649", 3, func(logs []tx.Log) (int, error) {
+		{"NameRenewed", "0xbd0c01e5bf66003280556423db4a8bf79043c146ac57f657c30049dd43316649", 3, func(logs []core.Log) (int, error) {
 			got, err := ExtractNamesRenewed(logs)
 			return len(got), err
 		}},
-		{"RentPriceOracleUpdated", "0x1c7fc0b502196498c71ac9519a0d4b981ad9332bb9f67a3688f7beda68fb7ac9", 1, func(logs []tx.Log) (int, error) {
+		{"RentPriceOracleUpdated", "0x1c7fc0b502196498c71ac9519a0d4b981ad9332bb9f67a3688f7beda68fb7ac9", 1, func(logs []core.Log) (int, error) {
 			got, err := ExtractRentPriceOracleUpdates(logs)
 			return len(got), err
 		}},
@@ -462,7 +462,7 @@ func TestExtractorsRejectOrSkipMalformedLogs(t *testing.T) {
 			require.NoError(t, err)
 			require.Zero(t, n)
 
-			n, err = tc.extract([]tx.Log{{Address: contract}, {Address: contract, Topics: []*types.Hash{nil}}})
+			n, err = tc.extract([]core.Log{{Address: contract}, {Address: contract, Topics: []*types.Hash{nil}}})
 			require.NoError(t, err)
 			require.Zero(t, n)
 
@@ -470,7 +470,7 @@ func TestExtractorsRejectOrSkipMalformedLogs(t *testing.T) {
 			for range tc.topics {
 				wrongCount = append(wrongCount, word)
 			}
-			n, err = tc.extract([]tx.Log{{Address: contract, Topics: wrongCount, Data: make([]byte, 1024)}})
+			n, err = tc.extract([]core.Log{{Address: contract, Topics: wrongCount, Data: make([]byte, 1024)}})
 			require.NoError(t, err)
 			require.Zero(t, n)
 
@@ -478,7 +478,7 @@ func TestExtractorsRejectOrSkipMalformedLogs(t *testing.T) {
 			for range tc.topics - 1 {
 				truncated = append(truncated, word)
 			}
-			_, err = tc.extract([]tx.Log{{Address: contract, Topics: truncated, Data: []byte{0x01}}})
+			_, err = tc.extract([]core.Log{{Address: contract, Topics: truncated, Data: []byte{0x01}}})
 			require.ErrorContains(t, err, "ethregistrar: extract")
 			require.ErrorContains(t, err, "logs[0]")
 
@@ -487,7 +487,7 @@ func TestExtractorsRejectOrSkipMalformedLogs(t *testing.T) {
 				for range tc.topics - 1 {
 					nilIndexed = append(nilIndexed, nil)
 				}
-				_, err = tc.extract([]tx.Log{{Address: contract, Topics: nilIndexed, Data: make([]byte, 1024)}})
+				_, err = tc.extract([]core.Log{{Address: contract, Topics: nilIndexed, Data: make([]byte, 1024)}})
 				require.Error(t, err)
 			}
 		})

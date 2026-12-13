@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"math/big"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
@@ -174,7 +174,7 @@ func DecodeNonces(data []byte) (*big.Int, error) {
 }
 
 // ExtractExecutedForwardRequests pulls every ExecutedForwardRequest log out of logs; filter by Contract afterward.
-func ExtractExecutedForwardRequests(logs []tx.Log) ([]ExecutedForwardRequestEvent, error) {
+func ExtractExecutedForwardRequests(logs []core.Log) ([]ExecutedForwardRequestEvent, error) {
 	var events []ExecutedForwardRequestEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {

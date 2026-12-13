@@ -7,9 +7,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 func TestExtractMintSampleLog(t *testing.T) {
@@ -19,7 +19,7 @@ func TestExtractMintSampleLog(t *testing.T) {
 	data, err := abi.Pack(abi.NewTypes(abi.Uint256, abi.Uint256), big.NewInt(100), big.NewInt(200))
 	require.NoError(t, err)
 
-	log := tx.Log{
+	log := core.Log{
 		Address: testPair,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(topic0[:]),
@@ -28,7 +28,7 @@ func TestExtractMintSampleLog(t *testing.T) {
 		Data: data,
 	}
 
-	mints, err := ExtractMint([]tx.Log{log})
+	mints, err := ExtractMint([]core.Log{log})
 	require.NoError(t, err)
 	require.Len(t, mints, 1)
 	require.True(t, mints[0].Contract.Equal(testPair))
@@ -44,7 +44,7 @@ func TestExtractBurnSampleLog(t *testing.T) {
 	data, err := abi.Pack(abi.NewTypes(abi.Uint256, abi.Uint256), big.NewInt(100), big.NewInt(200))
 	require.NoError(t, err)
 
-	log := tx.Log{
+	log := core.Log{
 		Address: testPair,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(topic0[:]),
@@ -54,7 +54,7 @@ func TestExtractBurnSampleLog(t *testing.T) {
 		Data: data,
 	}
 
-	burns, err := ExtractBurn([]tx.Log{log})
+	burns, err := ExtractBurn([]core.Log{log})
 	require.NoError(t, err)
 	require.Len(t, burns, 1)
 	require.True(t, burns[0].Contract.Equal(testPair))
@@ -72,7 +72,7 @@ func TestExtractSwapSampleLog(t *testing.T) {
 		big.NewInt(100), big.NewInt(0), big.NewInt(0), big.NewInt(95))
 	require.NoError(t, err)
 
-	log := tx.Log{
+	log := core.Log{
 		Address: testPair,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(topic0[:]),
@@ -82,7 +82,7 @@ func TestExtractSwapSampleLog(t *testing.T) {
 		Data: data,
 	}
 
-	swaps, err := ExtractSwap([]tx.Log{log})
+	swaps, err := ExtractSwap([]core.Log{log})
 	require.NoError(t, err)
 	require.Len(t, swaps, 1)
 	require.True(t, swaps[0].Contract.Equal(testPair))
@@ -101,13 +101,13 @@ func TestExtractSyncSampleLog(t *testing.T) {
 	data, err := abi.Pack(abi.NewTypes(abi.Uint112, abi.Uint112), big.NewInt(1000), big.NewInt(2000))
 	require.NoError(t, err)
 
-	log := tx.Log{
+	log := core.Log{
 		Address: testPair,
 		Topics:  []*types.Hash{types.NewHashFromBytes(topic0[:])},
 		Data:    data,
 	}
 
-	syncs, err := ExtractSync([]tx.Log{log})
+	syncs, err := ExtractSync([]core.Log{log})
 	require.NoError(t, err)
 	require.Len(t, syncs, 1)
 	require.True(t, syncs[0].Contract.Equal(testPair))
@@ -123,7 +123,7 @@ func TestExtractMintEmptyLogs(t *testing.T) {
 
 func TestExtractMintUnrelatedEventSkipped(t *testing.T) {
 	unrelated := types.NewHashFromBytes([]byte(strings.Repeat("\x11", 32)))
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testPair,
 		Topics:  []*types.Hash{unrelated},
 		Data:    []byte{0xde, 0xad},
@@ -134,7 +134,7 @@ func TestExtractMintUnrelatedEventSkipped(t *testing.T) {
 }
 
 func TestExtractMintRejectsNilTopic(t *testing.T) {
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testPair,
 		Topics:  []*types.Hash{nil},
 		Data:    nil,
@@ -145,7 +145,7 @@ func TestExtractMintRejectsNilTopic(t *testing.T) {
 
 	topic0, ok := mintEvent.Topic0()
 	require.True(t, ok)
-	logs = []tx.Log{{
+	logs = []core.Log{{
 		Address: testPair,
 		Topics:  []*types.Hash{types.NewHashFromBytes(topic0[:]), nil},
 		Data:    nil,
@@ -157,7 +157,7 @@ func TestExtractMintRejectsNilTopic(t *testing.T) {
 func TestExtractBurnRejectsMalformedData(t *testing.T) {
 	topic0, ok := burnEvent.Topic0()
 	require.True(t, ok)
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testPair,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(topic0[:]),
@@ -173,7 +173,7 @@ func TestExtractBurnRejectsMalformedData(t *testing.T) {
 func TestExtractSwapSkipsOtherTopicCount(t *testing.T) {
 	topic0, ok := swapEvent.Topic0()
 	require.True(t, ok)
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testPair,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(topic0[:]),
@@ -189,7 +189,7 @@ func TestExtractSwapSkipsOtherTopicCount(t *testing.T) {
 func TestExtractSyncRejectsMalformedData(t *testing.T) {
 	topic0, ok := syncEvent.Topic0()
 	require.True(t, ok)
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testPair,
 		Topics:  []*types.Hash{types.NewHashFromBytes(topic0[:])},
 		Data:    []byte{0xde, 0xad},

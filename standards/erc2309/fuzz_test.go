@@ -6,8 +6,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 // go test -run '^$' -fuzz '^FuzzExtractConsecutiveTransfersDoesNotPanic$' -fuzztime=10s ./standards/erc2309
@@ -22,7 +22,7 @@ func FuzzExtractConsecutiveTransfersDoesNotPanic(f *testing.F) {
 		contract := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
 		topics := []*types.Hash{types.NewHashFromBytes(topic0[:]), types.NewHashFromBytes(fromID), types.NewHashFromBytes(fromWord), types.NewHashFromBytes(toWord)}
 
-		transfers, err := ExtractConsecutiveTransfers([]tx.Log{{Address: contract, Topics: topics, Data: data}})
+		transfers, err := ExtractConsecutiveTransfers([]core.Log{{Address: contract, Topics: topics, Data: data}})
 		if err != nil {
 			require.Nil(t, transfers)
 		} else {
@@ -33,7 +33,7 @@ func FuzzExtractConsecutiveTransfersDoesNotPanic(f *testing.F) {
 			require.Equal(t, topics[3].Bytes()[12:], transfers[0].To.Bytes())
 		}
 
-		skipped, err := ExtractConsecutiveTransfers([]tx.Log{{Address: contract, Topics: append(append([]*types.Hash{}, topics...), types.NewHashFromBytes(extraTopic)), Data: data}})
+		skipped, err := ExtractConsecutiveTransfers([]core.Log{{Address: contract, Topics: append(append([]*types.Hash{}, topics...), types.NewHashFromBytes(extraTopic)), Data: data}})
 		require.NoError(t, err)
 		require.Empty(t, skipped)
 	})

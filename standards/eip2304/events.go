@@ -4,13 +4,13 @@ import (
 	"fmt"
 	"math/big"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 // ExtractAddressChanges pulls every AddressChanged-shaped log out of logs, from any contract; filter by Contract afterward.
-func ExtractAddressChanges(logs []tx.Log) ([]AddressChangedEvent, error) {
+func ExtractAddressChanges(logs []core.Log) ([]AddressChangedEvent, error) {
 	var events []AddressChangedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {

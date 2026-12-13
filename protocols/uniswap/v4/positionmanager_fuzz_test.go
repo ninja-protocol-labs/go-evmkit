@@ -40,7 +40,7 @@ func FuzzExtractModifyPositionDoesNotPanic(f *testing.F) {
 				}
 				topics = append(topics, types.NewHashFromBytes(raw))
 			}
-			logs := []tx.Log{{Address: testPositionManager, Topics: topics, Data: data}}
+			logs := []core.Log{{Address: testPositionManager, Topics: topics, Data: data}}
 			_, _ = ExtractModifyPosition(logs)
 		})
 	})
@@ -64,7 +64,7 @@ func FuzzExtractSubscriptionDoesNotPanic(f *testing.F) {
 				}
 				topics = append(topics, types.NewHashFromBytes(raw))
 			}
-			logs := []tx.Log{{Address: testPositionManager, Topics: topics, Data: data}}
+			logs := []core.Log{{Address: testPositionManager, Topics: topics, Data: data}}
 			_, _ = ExtractSubscription(logs)
 		})
 	})
@@ -88,7 +88,7 @@ func FuzzExtractUnsubscriptionDoesNotPanic(f *testing.F) {
 				}
 				topics = append(topics, types.NewHashFromBytes(raw))
 			}
-			logs := []tx.Log{{Address: testPositionManager, Topics: topics, Data: data}}
+			logs := []core.Log{{Address: testPositionManager, Topics: topics, Data: data}}
 			_, _ = ExtractUnsubscription(logs)
 		})
 	})
@@ -141,7 +141,7 @@ func FuzzExtractModifyPositionRoundTrip(f *testing.F) {
 		id := make([]byte, 32)
 		copy(id[32-len(idClamped):], idClamped)
 
-		logs := []tx.Log{{
+		logs := []core.Log{{
 			Address: testPositionManager,
 			Topics: []*types.Hash{
 				types.NewHashFromBytes(t0[:]),
@@ -183,7 +183,7 @@ func FuzzExtractSubscriptionRoundTrip(f *testing.F) {
 		copy(id[32-len(idClamped):], idClamped)
 		tokenID := new(big.Int).SetBytes(idClamped)
 
-		logs := []tx.Log{{
+		logs := []core.Log{{
 			Address: testPositionManager,
 			Topics: []*types.Hash{
 				types.NewHashFromBytes(t0[:]),
@@ -219,7 +219,7 @@ func FuzzExtractUnsubscriptionRoundTrip(f *testing.F) {
 		copy(id[32-len(idClamped):], idClamped)
 		tokenID := new(big.Int).SetBytes(idClamped)
 
-		logs := []tx.Log{{
+		logs := []core.Log{{
 			Address: testPositionManager,
 			Topics: []*types.Hash{
 				types.NewHashFromBytes(t0[:]),

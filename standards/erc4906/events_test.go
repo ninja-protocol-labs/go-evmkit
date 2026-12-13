@@ -6,8 +6,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
@@ -23,7 +23,7 @@ func TestExtractMetadataUpdates(t *testing.T) {
 	big7, err := encoding.Hex.Decode("0x0000000000000000000000000000000000000000000000000000000000000007")
 	require.NoError(t, err)
 
-	updates, err := ExtractMetadataUpdates([]tx.Log{
+	updates, err := ExtractMetadataUpdates([]core.Log{
 		{Address: token, Topics: []*types.Hash{transferTopic, metadataTopic, metadataTopic, metadataTopic}},
 		{Address: token, Topics: []*types.Hash{metadataTopic}, Data: one},
 		{Address: token},
@@ -42,7 +42,7 @@ func TestExtractMetadataUpdates(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, none)
 
-	_, err = ExtractMetadataUpdates([]tx.Log{{Address: token, Topics: []*types.Hash{metadataTopic}, Data: one[:31]}})
+	_, err = ExtractMetadataUpdates([]core.Log{{Address: token, Topics: []*types.Hash{metadataTopic}, Data: one[:31]}})
 	require.ErrorContains(t, err, "erc4906: extractMetadataUpdates: logs[0]: ")
 }
 
@@ -61,7 +61,7 @@ func TestExtractBatchMetadataUpdates(t *testing.T) {
 		"0000000000000000000000000000000000000000000000000000000000000014")
 	require.NoError(t, err)
 
-	updates, err := ExtractBatchMetadataUpdates([]tx.Log{
+	updates, err := ExtractBatchMetadataUpdates([]core.Log{
 		{Address: token, Topics: []*types.Hash{batchTopic}, Data: everything},
 		{Address: token, Topics: []*types.Hash{metadataTopic}, Data: ranged[:32]},
 		{Address: token, Topics: []*types.Hash{batchTopic}, Data: ranged},
@@ -76,10 +76,10 @@ func TestExtractBatchMetadataUpdates(t *testing.T) {
 	require.Equal(t, int64(20), updates[1].ToTokenID.Int64())
 	require.True(t, updates[1].Contract.Equal(token))
 
-	metadataOnly, err := ExtractMetadataUpdates([]tx.Log{{Address: token, Topics: []*types.Hash{batchTopic}, Data: ranged}})
+	metadataOnly, err := ExtractMetadataUpdates([]core.Log{{Address: token, Topics: []*types.Hash{batchTopic}, Data: ranged}})
 	require.NoError(t, err)
 	require.Empty(t, metadataOnly, "the two extractors never pick up each other's logs")
 
-	_, err = ExtractBatchMetadataUpdates([]tx.Log{{Address: token, Topics: []*types.Hash{batchTopic}, Data: ranged[:63]}})
+	_, err = ExtractBatchMetadataUpdates([]core.Log{{Address: token, Topics: []*types.Hash{batchTopic}, Data: ranged[:63]}})
 	require.ErrorContains(t, err, "erc4906: extractBatchMetadataUpdates: logs[0]: ")
 }

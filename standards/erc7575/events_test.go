@@ -5,15 +5,15 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
 func TestExtractVaultUpdates(t *testing.T) {
 	data, err := encoding.Hex.Decode("0x0000000000000000000000003333333333333333333333333333333333333333")
 	require.NoError(t, err)
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"),
 		Topics: []*types.Hash{
 			types.MustNewHashFromHex("0xd8c6b8f6ca4977137bd0c05f8e49099e0bbbefe5ed3010bf828a76dbab958313"),
@@ -36,7 +36,7 @@ func TestExtractVaultUpdatesSkipsUnrelatedAndMisshapenLogs(t *testing.T) {
 	topic0 := types.MustNewHashFromHex("0xd8c6b8f6ca4977137bd0c05f8e49099e0bbbefe5ed3010bf828a76dbab958313")
 	asset := types.MustNewHashFromHex("0x0000000000000000000000002222222222222222222222222222222222222222")
 
-	updates, err := ExtractVaultUpdates([]tx.Log{
+	updates, err := ExtractVaultUpdates([]core.Log{
 		{Topics: nil},
 		{Topics: []*types.Hash{nil}},
 		{Topics: []*types.Hash{types.MustNewHashFromHex("0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"), asset}, Data: data},
@@ -48,7 +48,7 @@ func TestExtractVaultUpdatesSkipsUnrelatedAndMisshapenLogs(t *testing.T) {
 }
 
 func TestExtractVaultUpdatesRejectsMalformedData(t *testing.T) {
-	updates, err := ExtractVaultUpdates([]tx.Log{{
+	updates, err := ExtractVaultUpdates([]core.Log{{
 		Topics: []*types.Hash{
 			types.MustNewHashFromHex("0xd8c6b8f6ca4977137bd0c05f8e49099e0bbbefe5ed3010bf828a76dbab958313"),
 			types.MustNewHashFromHex("0x0000000000000000000000002222222222222222222222222222222222222222"),

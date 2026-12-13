@@ -10,7 +10,6 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 // go test -run '^$' -fuzz '^FuzzCalldataRoundTrips$' -fuzztime=10s ./protocols/ens/permissionedresolver
@@ -139,7 +138,7 @@ func FuzzExtractTextsUpdatedNeverPanics(f *testing.F) {
 		for i := range int(topicCount % 4) {
 			topics = append(topics, core.Keccak256(append([]byte{byte(i)}, seed...)))
 		}
-		logs := []tx.Log{{Address: types.MustNewAddressFromHex("0xeEef3e194152b4AE160c3bdE7eEdE0be2D69c40a"), Topics: topics, Data: data}}
+		logs := []core.Log{{Address: types.MustNewAddressFromHex("0xeEef3e194152b4AE160c3bdE7eEdE0be2D69c40a"), Topics: topics, Data: data}}
 
 		events, err := ExtractTextsUpdated(logs)
 		if err == nil && len(events) == 1 {

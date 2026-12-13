@@ -352,7 +352,7 @@ func (s *ERC5192Suite) Test06UnlockEmitsUnlockedAndFreesTransfers() {
 
 func (s *ERC5192Suite) Test07LockBindsATokenHeldElsewhere() {
 	lockFn := abi.NewFunction("lock", abi.NewTypes(abi.Uint256), nil)
-	var receipts []*tx.Receipt
+	var receipts []*core.Receipt
 	for _, tokenID := range []*big.Int{big.NewInt(1), big.NewInt(2)} {
 		lockData, err := lockFn.EncodeCall(tokenID)
 		s.Require().NoError(err)

@@ -5,13 +5,13 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
 func TestExtractRolesChangedSepoliaRegisterReceipt(t *testing.T) {
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: types.MustNewAddressFromHex("0x240b0316df57887dbbe58b586508b19e633a14aa"),
 			Topics: []*types.Hash{
@@ -227,7 +227,7 @@ func TestExtractRolesChangedSepoliaRegisterReceipt(t *testing.T) {
 }
 
 func TestExtractRolesChangedSepoliaPartialRevokeReceipt(t *testing.T) {
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: types.MustNewAddressFromHex("0xd4ebcbbdf463c9c45784603db0ddd499bc44a8b4"),
 			Topics: []*types.Hash{
@@ -294,24 +294,24 @@ func TestExtractRolesChangedRejectsOrSkipsMalformedLogs(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, events)
 
-	events, err = ExtractRolesChanged([]tx.Log{{Address: contract}, {Address: contract, Topics: []*types.Hash{nil}}})
+	events, err = ExtractRolesChanged([]core.Log{{Address: contract}, {Address: contract, Topics: []*types.Hash{nil}}})
 	require.NoError(t, err)
 	require.Empty(t, events)
 
-	events, err = ExtractRolesChanged([]tx.Log{{Address: contract, Topics: []*types.Hash{topic0, word, word, word}, Data: make([]byte, 64)}})
+	events, err = ExtractRolesChanged([]core.Log{{Address: contract, Topics: []*types.Hash{topic0, word, word, word}, Data: make([]byte, 64)}})
 	require.NoError(t, err)
 	require.Empty(t, events)
 
-	events, err = ExtractRolesChanged([]tx.Log{{Address: contract, Topics: []*types.Hash{topic0, word}, Data: make([]byte, 64)}})
+	events, err = ExtractRolesChanged([]core.Log{{Address: contract, Topics: []*types.Hash{topic0, word}, Data: make([]byte, 64)}})
 	require.NoError(t, err)
 	require.Empty(t, events)
 
-	_, err = ExtractRolesChanged([]tx.Log{{Address: contract, Topics: []*types.Hash{topic0, word, word}, Data: make([]byte, 63)}})
+	_, err = ExtractRolesChanged([]core.Log{{Address: contract, Topics: []*types.Hash{topic0, word, word}, Data: make([]byte, 63)}})
 	require.ErrorContains(t, err, "enhancedaccesscontrol: extractRolesChanged: logs[0]")
 
-	_, err = ExtractRolesChanged([]tx.Log{{Address: contract, Topics: []*types.Hash{topic0, word, nil}, Data: make([]byte, 64)}})
+	_, err = ExtractRolesChanged([]core.Log{{Address: contract, Topics: []*types.Hash{topic0, word, nil}, Data: make([]byte, 64)}})
 	require.ErrorContains(t, err, "enhancedaccesscontrol: extractRolesChanged: logs[0]")
 
-	_, err = ExtractRolesChanged([]tx.Log{{Address: contract, Topics: []*types.Hash{topic0, word, dirtyAccount}, Data: make([]byte, 64)}})
+	_, err = ExtractRolesChanged([]core.Log{{Address: contract, Topics: []*types.Hash{topic0, word, dirtyAccount}, Data: make([]byte, 64)}})
 	require.ErrorContains(t, err, "enhancedaccesscontrol: extractRolesChanged: logs[0]")
 }

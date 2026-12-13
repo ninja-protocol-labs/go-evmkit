@@ -5,8 +5,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 // go test -run '^$' -fuzz '^FuzzExtractOwnershipTransfers$' -fuzztime=10s ./standards/erc173
@@ -21,7 +21,7 @@ func FuzzExtractOwnershipTransfers(f *testing.F) {
 		contract := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
 		topics := []*types.Hash{types.NewHashFromBytes(topic0[:]), types.NewHashFromBytes(previousWord), types.NewHashFromBytes(newWord)}
 
-		transfers, err := ExtractOwnershipTransfers([]tx.Log{{Address: contract, Topics: topics, Data: data}})
+		transfers, err := ExtractOwnershipTransfers([]core.Log{{Address: contract, Topics: topics, Data: data}})
 		if err != nil {
 			require.Nil(t, transfers)
 		} else {
@@ -32,7 +32,7 @@ func FuzzExtractOwnershipTransfers(f *testing.F) {
 			require.Equal(t, transfers[0].NewOwner.IsZero(), transfers[0].IsRenounce())
 		}
 
-		skipped, err := ExtractOwnershipTransfers([]tx.Log{{Address: contract, Topics: append(append([]*types.Hash{}, topics...), types.NewHashFromBytes(extraTopic)), Data: data}})
+		skipped, err := ExtractOwnershipTransfers([]core.Log{{Address: contract, Topics: append(append([]*types.Hash{}, topics...), types.NewHashFromBytes(extraTopic)), Data: data}})
 		require.NoError(t, err)
 		require.Empty(t, skipped)
 	})

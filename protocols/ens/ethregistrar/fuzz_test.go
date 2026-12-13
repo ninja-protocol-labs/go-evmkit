@@ -11,7 +11,6 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 // go test -run '^$' -fuzz '^FuzzComputeCommitmentMatchesMakeCommitmentCalldata$' -fuzztime=10s ./protocols/ens/ethregistrar
@@ -197,7 +196,7 @@ func FuzzExtractorsNeverPanic(f *testing.F) {
 		for i := range int(topicCount % 5) {
 			topics = append(topics, core.Keccak256(append([]byte{byte(i)}, seed...)))
 		}
-		logs := []tx.Log{{Address: types.MustNewAddressFromHex("0xf633e7FC17e2bbE0D0965D18ec1821dcB754a3d3"), Topics: topics, Data: data}}
+		logs := []core.Log{{Address: types.MustNewAddressFromHex("0xf633e7FC17e2bbE0D0965D18ec1821dcB754a3d3"), Topics: topics, Data: data}}
 
 		_, _ = ExtractCommitmentsMade(logs)
 		_, _ = ExtractNamesRegistered(logs)

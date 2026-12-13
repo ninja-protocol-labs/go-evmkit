@@ -5,8 +5,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 // go test -run '^$' -fuzz '^FuzzDecodeSlotAddress$' -fuzztime=10s ./standards/erc1967
@@ -44,7 +44,7 @@ func FuzzExtractEventsDoNotPanic(f *testing.F) {
 		if len(topic1) > 0 {
 			topics = append(topics, types.NewHashFromBytes(topic1))
 		}
-		logs := []tx.Log{{Address: types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), Topics: topics, Data: data}}
+		logs := []core.Log{{Address: types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), Topics: topics, Data: data}}
 		_, _ = ExtractUpgraded(logs)
 		_, _ = ExtractAdminChanged(logs)
 		_, _ = ExtractBeaconUpgraded(logs)

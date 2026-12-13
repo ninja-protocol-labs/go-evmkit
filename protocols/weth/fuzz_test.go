@@ -69,7 +69,7 @@ func FuzzExtractEventsDoNotPanic(f *testing.F) {
 			end := min(start+32, len(topicsRaw))
 			topics[i] = types.NewHashFromBytes(topicsRaw[start:end])
 		}
-		logs := []tx.Log{{Address: testWETH, Topics: topics, Data: data}}
+		logs := []core.Log{{Address: testWETH, Topics: topics, Data: data}}
 
 		_, _ = ExtractDeposits(logs)
 		_, _ = ExtractWithdrawals(logs)

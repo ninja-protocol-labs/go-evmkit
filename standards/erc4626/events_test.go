@@ -6,15 +6,15 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
 func TestExtractDepositsRealSDAILog(t *testing.T) {
 	data, err := encoding.Hex.Decode("0x00000000000000000000000000000000000000000000038273ba47fc43ad30000000000000000000000000000000000000000000000002f6fab721b3a4979476")
 	require.NoError(t, err)
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: types.MustNewAddressFromHex("0x83f20f44975d03b1b09e64809b757c47f942beea"),
 		Topics: []*types.Hash{
 			types.MustNewHashFromHex("0xdcbc1c05240f31ff3ad067ef1ee35ce4997762752e3a095284754544f4c709d7"),
@@ -44,7 +44,7 @@ func TestExtractDepositsRealSDAILog(t *testing.T) {
 func TestExtractWithdrawalsRealSDAILog(t *testing.T) {
 	data, err := encoding.Hex.Decode("0x0000000000000000000000000000000000000000000000402c0ae34cecd348a400000000000000000000000000000000000000000000003635c9adc5dea00000")
 	require.NoError(t, err)
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: types.MustNewAddressFromHex("0x83f20f44975d03b1b09e64809b757c47f942beea"),
 		Topics: []*types.Hash{
 			types.MustNewHashFromHex("0xfbde797d201c681b91056529119e0b02407c7bb96a4a2c75c01fc9667232c8db"),
@@ -75,7 +75,7 @@ func TestExtractWithdrawalsRealSDAILog(t *testing.T) {
 
 func TestExtractSkipsUnrelatedAndMisshapenLogs(t *testing.T) {
 	word := make([]byte, 64)
-	logs := []tx.Log{
+	logs := []core.Log{
 		{Address: types.ZeroAddress()},
 		{Address: types.ZeroAddress(), Topics: []*types.Hash{nil}},
 		{
@@ -118,7 +118,7 @@ func TestExtractSkipsUnrelatedAndMisshapenLogs(t *testing.T) {
 }
 
 func TestExtractRejectsMalformedData(t *testing.T) {
-	short := []tx.Log{{
+	short := []core.Log{{
 		Address: types.ZeroAddress(),
 		Topics: []*types.Hash{
 			types.MustNewHashFromHex("0xdcbc1c05240f31ff3ad067ef1ee35ce4997762752e3a095284754544f4c709d7"),
@@ -130,7 +130,7 @@ func TestExtractRejectsMalformedData(t *testing.T) {
 	_, err := ExtractDeposits(short)
 	require.ErrorContains(t, err, "erc4626: extractDeposits: logs[0]: ")
 
-	dirtyTopic := []tx.Log{{
+	dirtyTopic := []core.Log{{
 		Address: types.ZeroAddress(),
 		Topics: []*types.Hash{
 			types.MustNewHashFromHex("0xfbde797d201c681b91056529119e0b02407c7bb96a4a2c75c01fc9667232c8db"),
@@ -156,7 +156,7 @@ func TestExtractKeepsOrderAndContracts(t *testing.T) {
 		types.MustNewHashFromHex("0x0000000000000000000000004200000000000000000000000000000000000006"),
 	}
 
-	deposits, err := ExtractDeposits([]tx.Log{{Address: vaultA, Topics: topics, Data: data}, {Address: vaultB, Topics: topics, Data: data}})
+	deposits, err := ExtractDeposits([]core.Log{{Address: vaultA, Topics: topics, Data: data}, {Address: vaultB, Topics: topics, Data: data}})
 	require.NoError(t, err)
 	require.Len(t, deposits, 2)
 	require.True(t, deposits[0].Contract.Equal(vaultA))

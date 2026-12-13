@@ -4,13 +4,13 @@ import (
 	"fmt"
 	"math/big"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 // ExtractInitialize pulls every Initialize-shaped log out of logs, from any pool.
-func ExtractInitialize(logs []tx.Log) ([]InitializeEvent, error) {
+func ExtractInitialize(logs []core.Log) ([]InitializeEvent, error) {
 	var initialized []InitializeEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -44,7 +44,7 @@ func ExtractInitialize(logs []tx.Log) ([]InitializeEvent, error) {
 }
 
 // ExtractMint pulls every Mint-shaped log out of logs, from any pool.
-func ExtractMint(logs []tx.Log) ([]MintEvent, error) {
+func ExtractMint(logs []core.Log) ([]MintEvent, error) {
 	var minted []MintEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -98,7 +98,7 @@ func ExtractMint(logs []tx.Log) ([]MintEvent, error) {
 }
 
 // ExtractCollect pulls every Collect-shaped log out of logs, from any pool.
-func ExtractCollect(logs []tx.Log) ([]CollectEvent, error) {
+func ExtractCollect(logs []core.Log) ([]CollectEvent, error) {
 	var collected []CollectEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -148,7 +148,7 @@ func ExtractCollect(logs []tx.Log) ([]CollectEvent, error) {
 }
 
 // ExtractBurn pulls every Burn-shaped log out of logs, from any pool.
-func ExtractBurn(logs []tx.Log) ([]BurnEvent, error) {
+func ExtractBurn(logs []core.Log) ([]BurnEvent, error) {
 	var burned []BurnEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -198,7 +198,7 @@ func ExtractBurn(logs []tx.Log) ([]BurnEvent, error) {
 }
 
 // ExtractSwap pulls every Swap-shaped log out of logs, from any pool.
-func ExtractSwap(logs []tx.Log) ([]SwapEvent, error) {
+func ExtractSwap(logs []core.Log) ([]SwapEvent, error) {
 	var swapped []SwapEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -252,7 +252,7 @@ func ExtractSwap(logs []tx.Log) ([]SwapEvent, error) {
 }
 
 // ExtractFlash pulls every Flash-shaped log out of logs, from any pool.
-func ExtractFlash(logs []tx.Log) ([]FlashEvent, error) {
+func ExtractFlash(logs []core.Log) ([]FlashEvent, error) {
 	var flashed []FlashEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -303,7 +303,7 @@ func ExtractFlash(logs []tx.Log) ([]FlashEvent, error) {
 
 // ExtractIncreaseObservationCardinalityNext pulls every IncreaseObservationCardinalityNext-shaped
 // log out of logs, from any pool.
-func ExtractIncreaseObservationCardinalityNext(logs []tx.Log) ([]IncreaseObservationCardinalityNextEvent, error) {
+func ExtractIncreaseObservationCardinalityNext(logs []core.Log) ([]IncreaseObservationCardinalityNextEvent, error) {
 	var increased []IncreaseObservationCardinalityNextEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -337,7 +337,7 @@ func ExtractIncreaseObservationCardinalityNext(logs []tx.Log) ([]IncreaseObserva
 }
 
 // ExtractSetFeeProtocol pulls every SetFeeProtocol-shaped log out of logs, from any pool.
-func ExtractSetFeeProtocol(logs []tx.Log) ([]SetFeeProtocolEvent, error) {
+func ExtractSetFeeProtocol(logs []core.Log) ([]SetFeeProtocolEvent, error) {
 	var set []SetFeeProtocolEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -379,7 +379,7 @@ func ExtractSetFeeProtocol(logs []tx.Log) ([]SetFeeProtocolEvent, error) {
 }
 
 // ExtractCollectProtocol pulls every CollectProtocol-shaped log out of logs, from any pool.
-func ExtractCollectProtocol(logs []tx.Log) ([]CollectProtocolEvent, error) {
+func ExtractCollectProtocol(logs []core.Log) ([]CollectProtocolEvent, error) {
 	var collected []CollectProtocolEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {

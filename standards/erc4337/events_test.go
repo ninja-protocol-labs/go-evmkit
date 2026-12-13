@@ -6,9 +6,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
@@ -19,7 +19,7 @@ func TestExtractRealSepoliaDeploymentBundle(t *testing.T) {
 	require.NoError(t, err)
 	entryPoint := types.MustNewAddressFromHex("0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108")
 	txHash := types.MustNewHashFromHex("0x6fc2813f05b37000f568fcd7c3d2b49c726fcd17cf82e15d61a5d3748d276ce4")
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: entryPoint,
 			Topics: []*types.Hash{
@@ -81,16 +81,25 @@ func TestExtractRealSepoliaDeploymentBundle(t *testing.T) {
 	require.Equal(t, "166709154634438", events[0].ActualGasCost.String())
 	require.Equal(t, "1665634", events[0].ActualGasUsed.String())
 
-	for _, extract := range []func([]tx.Log) (int, error){
-		func(l []tx.Log) (int, error) { got, err := ExtractUserOperationRevertReasons(l); return len(got), err },
-		func(l []tx.Log) (int, error) { got, err := ExtractPostOpRevertReasons(l); return len(got), err },
-		func(l []tx.Log) (int, error) { got, err := ExtractUserOperationPrefundTooLows(l); return len(got), err },
-		func(l []tx.Log) (int, error) { got, err := ExtractSignatureAggregatorChanges(l); return len(got), err },
-		func(l []tx.Log) (int, error) { got, err := ExtractDeposits(l); return len(got), err },
-		func(l []tx.Log) (int, error) { got, err := ExtractWithdrawals(l); return len(got), err },
-		func(l []tx.Log) (int, error) { got, err := ExtractStakeLocks(l); return len(got), err },
-		func(l []tx.Log) (int, error) { got, err := ExtractStakeUnlocks(l); return len(got), err },
-		func(l []tx.Log) (int, error) { got, err := ExtractStakeWithdrawals(l); return len(got), err },
+	for _, extract := range []func([]core.Log) (int, error){
+		func(l []core.Log) (int, error) {
+			got, err := ExtractUserOperationRevertReasons(l)
+			return len(got), err
+		},
+		func(l []core.Log) (int, error) { got, err := ExtractPostOpRevertReasons(l); return len(got), err },
+		func(l []core.Log) (int, error) {
+			got, err := ExtractUserOperationPrefundTooLows(l)
+			return len(got), err
+		},
+		func(l []core.Log) (int, error) {
+			got, err := ExtractSignatureAggregatorChanges(l)
+			return len(got), err
+		},
+		func(l []core.Log) (int, error) { got, err := ExtractDeposits(l); return len(got), err },
+		func(l []core.Log) (int, error) { got, err := ExtractWithdrawals(l); return len(got), err },
+		func(l []core.Log) (int, error) { got, err := ExtractStakeLocks(l); return len(got), err },
+		func(l []core.Log) (int, error) { got, err := ExtractStakeUnlocks(l); return len(got), err },
+		func(l []core.Log) (int, error) { got, err := ExtractStakeWithdrawals(l); return len(got), err },
 	} {
 		n, err := extract(logs)
 		require.NoError(t, err)
@@ -106,7 +115,7 @@ func TestExtractRealSepoliaRevertReasons(t *testing.T) {
 	postOpData, err := encoding.Hex.Decode("0x000000000000000000000000000000000000000000000000000000000000001b00000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000064ad7954bc000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000047939f4240000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000")
 	require.NoError(t, err)
 	entryPoint := types.MustNewAddressFromHex("0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108")
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: entryPoint,
 			Topics: []*types.Hash{
@@ -181,7 +190,7 @@ func TestExtractRealSepoliaStakeManagerLogs(t *testing.T) {
 	depositedData, err := encoding.Hex.Decode("0x00000000000000000000000000000000000000000000000025539773f0495bb8")
 	require.NoError(t, err)
 	entryPoint := types.MustNewAddressFromHex("0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108")
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address:     entryPoint,
 			Topics:      []*types.Hash{types.MustNewHashFromHex("0xd1c19fbcd4551a5edfb66d43d2e337c04837afda3482b42bdf569a8fccdae5fb"), types.MustNewHashFromHex("0x000000000000000000000000cb40972a8c75ffd2cb9baff60acb21427de66162")},
@@ -246,7 +255,7 @@ func TestExtractEncodedLogs(t *testing.T) {
 	require.NoError(t, err)
 	stakeWithdrawnData, err := abi.Pack(abi.NewTypes(abi.Address, abi.Uint256), other, big.NewInt(500))
 	require.NoError(t, err)
-	logs := []tx.Log{
+	logs := []core.Log{
 		{Address: entryPoint, Topics: []*types.Hash{types.MustNewHashFromHex("0x67b4fa9642f42120bf031f3051d1824b0fe25627945b27b8a6a65d5761d5482e"), userOpHash, accountTopic}, Data: prefundData},
 		{Address: entryPoint, Topics: []*types.Hash{types.MustNewHashFromHex("0x575ff3acadd5ab348fe1855e217e0f3678f8d767d7494c9f9fefbee2e17cca4d"), accountTopic}, Data: []byte{}},
 		{Address: entryPoint, Topics: []*types.Hash{types.MustNewHashFromHex("0xfa9b3c14cc825c412c9ed81b3ba365a5b459439403f18829e572ed53a4180f0a"), accountTopic}, Data: unlockData},
@@ -285,7 +294,7 @@ func TestExtractSkipsAndRejects(t *testing.T) {
 	depositedTopic := types.MustNewHashFromHex("0x2da466a7b24304f47e87fa2e1e5a81b9831ce54fec19055ce277ca2f39ba42c4")
 	word := types.MustNewHashFromHex("0x000000000000000000000000b93f01d3e3dd2ad02655d7daa212901b784d7410")
 
-	skipped := []tx.Log{
+	skipped := []core.Log{
 		{Address: entryPoint},
 		{Address: entryPoint, Topics: []*types.Hash{nil}},
 		{Address: entryPoint, Topics: []*types.Hash{depositedTopic}, Data: make([]byte, 32)},
@@ -300,16 +309,16 @@ func TestExtractSkipsAndRejects(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, events)
 
-	deposits, err = ExtractDeposits([]tx.Log{{Address: entryPoint, Topics: []*types.Hash{depositedTopic, word}, Data: make([]byte, 31)}})
+	deposits, err = ExtractDeposits([]core.Log{{Address: entryPoint, Topics: []*types.Hash{depositedTopic, word}, Data: make([]byte, 31)}})
 	require.ErrorContains(t, err, "erc4337: extractDeposits: logs[0]: ")
 	require.Nil(t, deposits)
 	badBool := make([]byte, 128)
 	badBool[63] = 2
-	events, err = ExtractUserOperationEvents([]tx.Log{{Address: entryPoint, Topics: []*types.Hash{userOperationTopic, word, word, word}, Data: badBool}})
+	events, err = ExtractUserOperationEvents([]core.Log{{Address: entryPoint, Topics: []*types.Hash{userOperationTopic, word, word, word}, Data: badBool}})
 	require.ErrorContains(t, err, "erc4337: extractUserOperationEvents: logs[0]: ")
 	require.Nil(t, events)
 	dirtyAddress := types.MustNewHashFromHex("0x010000000000000000000000b93f01d3e3dd2ad02655d7daa212901b784d7410")
-	deposits, err = ExtractDeposits([]tx.Log{{Address: entryPoint, Topics: []*types.Hash{depositedTopic, dirtyAddress}, Data: make([]byte, 32)}})
+	deposits, err = ExtractDeposits([]core.Log{{Address: entryPoint, Topics: []*types.Hash{depositedTopic, dirtyAddress}, Data: make([]byte, 32)}})
 	require.ErrorContains(t, err, "erc4337: extractDeposits: logs[0]: ")
 	require.Nil(t, deposits)
 }

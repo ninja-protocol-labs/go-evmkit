@@ -7,9 +7,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 func TestExtractTransfersSampleReceipt(t *testing.T) {
@@ -32,7 +32,7 @@ func TestExtractTransfersSampleReceipt(t *testing.T) {
 	uriData, err := abi.Pack(abi.NewTypes(abi.String), "ipfs://1234")
 	require.NoError(t, err)
 
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: testTokens,
 			Topics: []*types.Hash{
@@ -103,7 +103,7 @@ func TestExtractTransferBatchesSampleReceipt(t *testing.T) {
 	uriData, err := abi.Pack(abi.NewTypes(abi.String), "ipfs://1234")
 	require.NoError(t, err)
 
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: testTokens,
 			Topics: []*types.Hash{
@@ -178,7 +178,7 @@ func TestExtractApprovalForAllSampleReceipt(t *testing.T) {
 	uriData, err := abi.Pack(abi.NewTypes(abi.String), "ipfs://1234")
 	require.NoError(t, err)
 
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: testTokens,
 			Topics: []*types.Hash{
@@ -247,7 +247,7 @@ func TestExtractURISampleReceipt(t *testing.T) {
 	uriData, err := abi.Pack(abi.NewTypes(abi.String), "ipfs://1234")
 	require.NoError(t, err)
 
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: testTokens,
 			Topics: []*types.Hash{
@@ -302,7 +302,7 @@ func TestExtractTransfersEmptyLogs(t *testing.T) {
 }
 
 func TestExtractTransfersNoTopics(t *testing.T) {
-	logs := []tx.Log{{Address: testTokens, Topics: nil, Data: nil}}
+	logs := []core.Log{{Address: testTokens, Topics: nil, Data: nil}}
 	transfers, err := ExtractTransfers(logs)
 	require.NoError(t, err)
 	require.Empty(t, transfers)
@@ -310,7 +310,7 @@ func TestExtractTransfersNoTopics(t *testing.T) {
 
 func TestExtractTransfersUnrelatedEventSkipped(t *testing.T) {
 	unrelated := types.NewHashFromBytes([]byte(strings.Repeat("\x11", 32)))
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testTokens,
 		Topics:  []*types.Hash{unrelated},
 		Data:    []byte{0xde, 0xad},
@@ -321,7 +321,7 @@ func TestExtractTransfersUnrelatedEventSkipped(t *testing.T) {
 }
 
 func TestExtractTransfersRejectsNilTopic(t *testing.T) {
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testTokens,
 		Topics:  []*types.Hash{nil},
 		Data:    nil,
@@ -332,7 +332,7 @@ func TestExtractTransfersRejectsNilTopic(t *testing.T) {
 
 	t0, ok := transferSingleEvent.Topic0()
 	require.True(t, ok)
-	logs = []tx.Log{{
+	logs = []core.Log{{
 		Address: testTokens,
 		Topics:  []*types.Hash{types.NewHashFromBytes(t0[:]), nil, nil, nil},
 		Data:    nil,
@@ -344,7 +344,7 @@ func TestExtractTransfersRejectsNilTopic(t *testing.T) {
 func TestExtractTransfersSkipsOtherTopicCount(t *testing.T) {
 	t0, ok := transferSingleEvent.Topic0()
 	require.True(t, ok)
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testTokens,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(t0[:]),
@@ -361,7 +361,7 @@ func TestExtractTransfersSkipsOtherTopicCount(t *testing.T) {
 func TestExtractTransferBatchesRejectsMalformedData(t *testing.T) {
 	t0, ok := transferBatchEvent.Topic0()
 	require.True(t, ok)
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testTokens,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(t0[:]),
@@ -378,7 +378,7 @@ func TestExtractTransferBatchesRejectsMalformedData(t *testing.T) {
 func TestExtractApprovalForAllRejectsMalformedData(t *testing.T) {
 	t0, ok := approvalForAllEvent.Topic0()
 	require.True(t, ok)
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testTokens,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(t0[:]),
@@ -394,7 +394,7 @@ func TestExtractApprovalForAllRejectsMalformedData(t *testing.T) {
 func TestExtractApprovalForAllRejectsHandCraftedShortData(t *testing.T) {
 	t0, ok := approvalForAllEvent.Topic0()
 	require.True(t, ok)
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testTokens,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(t0[:]),
@@ -413,7 +413,7 @@ func TestExtractApprovalForAllRejectsHandCraftedShortData(t *testing.T) {
 func TestExtractURIRejectsMalformedData(t *testing.T) {
 	t0, ok := uriEvent.Topic0()
 	require.True(t, ok)
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testTokens,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(t0[:]),

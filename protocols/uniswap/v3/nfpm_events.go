@@ -4,13 +4,13 @@ import (
 	"fmt"
 	"math/big"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 // ExtractIncreaseLiquidity pulls every IncreaseLiquidity-shaped log out of logs, from any NFPM.
-func ExtractIncreaseLiquidity(logs []tx.Log) ([]IncreaseLiquidityEvent, error) {
+func ExtractIncreaseLiquidity(logs []core.Log) ([]IncreaseLiquidityEvent, error) {
 	var increased []IncreaseLiquidityEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -52,7 +52,7 @@ func ExtractIncreaseLiquidity(logs []tx.Log) ([]IncreaseLiquidityEvent, error) {
 }
 
 // ExtractDecreaseLiquidity pulls every DecreaseLiquidity-shaped log out of logs, from any NFPM.
-func ExtractDecreaseLiquidity(logs []tx.Log) ([]DecreaseLiquidityEvent, error) {
+func ExtractDecreaseLiquidity(logs []core.Log) ([]DecreaseLiquidityEvent, error) {
 	var decreased []DecreaseLiquidityEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -94,7 +94,7 @@ func ExtractDecreaseLiquidity(logs []tx.Log) ([]DecreaseLiquidityEvent, error) {
 }
 
 // ExtractPositionCollect pulls every Collect-shaped log out of logs, from any NFPM.
-func ExtractPositionCollect(logs []tx.Log) ([]PositionCollectEvent, error) {
+func ExtractPositionCollect(logs []core.Log) ([]PositionCollectEvent, error) {
 	var collected []PositionCollectEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {

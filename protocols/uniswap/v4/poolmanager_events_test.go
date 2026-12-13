@@ -7,9 +7,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 var (
@@ -27,7 +27,7 @@ func TestExtractInitializeSampleReceipt(t *testing.T) {
 		big.NewInt(3000), big.NewInt(60), testHooks, big.NewInt(792281625142643375), big.NewInt(0))
 	require.NoError(t, err)
 
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: testPoolManager,
 			Topics: []*types.Hash{
@@ -62,7 +62,7 @@ func TestExtractModifyLiquiditySampleReceipt(t *testing.T) {
 		big.NewInt(-100), big.NewInt(100), big.NewInt(1000), salt)
 	require.NoError(t, err)
 
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: testPoolManager,
 			Topics: []*types.Hash{
@@ -92,7 +92,7 @@ func TestExtractSwapSampleReceipt(t *testing.T) {
 		big.NewInt(100), big.NewInt(-50), big.NewInt(792281625142643375), big.NewInt(1000), big.NewInt(42), big.NewInt(3000))
 	require.NoError(t, err)
 
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: testPoolManager,
 			Topics: []*types.Hash{
@@ -123,7 +123,7 @@ func TestExtractDonateSampleReceipt(t *testing.T) {
 	data, err := abi.Pack(abi.NewTypes(abi.Uint256, abi.Uint256), big.NewInt(100), big.NewInt(200))
 	require.NoError(t, err)
 
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: testPoolManager,
 			Topics: []*types.Hash{
@@ -151,7 +151,7 @@ func TestExtractInitializeEmptyLogs(t *testing.T) {
 }
 
 func TestExtractInitializeNoTopics(t *testing.T) {
-	logs := []tx.Log{{Address: testPoolManager, Topics: nil, Data: nil}}
+	logs := []core.Log{{Address: testPoolManager, Topics: nil, Data: nil}}
 	inits, err := ExtractInitialize(logs)
 	require.NoError(t, err)
 	require.Empty(t, inits)
@@ -159,7 +159,7 @@ func TestExtractInitializeNoTopics(t *testing.T) {
 
 func TestExtractInitializeUnrelatedEventSkipped(t *testing.T) {
 	unrelated := types.NewHashFromBytes([]byte(strings.Repeat("\x11", 32)))
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testPoolManager,
 		Topics:  []*types.Hash{unrelated},
 		Data:    []byte{0xde, 0xad},
@@ -170,7 +170,7 @@ func TestExtractInitializeUnrelatedEventSkipped(t *testing.T) {
 }
 
 func TestExtractInitializeRejectsNilTopic(t *testing.T) {
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testPoolManager,
 		Topics:  []*types.Hash{nil},
 		Data:    nil,
@@ -181,7 +181,7 @@ func TestExtractInitializeRejectsNilTopic(t *testing.T) {
 
 	t0, ok := initializeEvent.Topic0()
 	require.True(t, ok)
-	logs = []tx.Log{{
+	logs = []core.Log{{
 		Address: testPoolManager,
 		Topics:  []*types.Hash{types.NewHashFromBytes(t0[:]), nil, nil, nil},
 		Data:    nil,
@@ -193,7 +193,7 @@ func TestExtractInitializeRejectsNilTopic(t *testing.T) {
 func TestExtractInitializeSkipsOtherTopicCount(t *testing.T) {
 	t0, ok := initializeEvent.Topic0()
 	require.True(t, ok)
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testPoolManager,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(t0[:]),
@@ -210,7 +210,7 @@ func TestExtractInitializeSkipsOtherTopicCount(t *testing.T) {
 func TestExtractModifyLiquidityRejectsMalformedData(t *testing.T) {
 	t0, ok := modifyLiquidityEvent.Topic0()
 	require.True(t, ok)
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testPoolManager,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(t0[:]),
@@ -226,7 +226,7 @@ func TestExtractModifyLiquidityRejectsMalformedData(t *testing.T) {
 func TestExtractSwapRejectsMalformedData(t *testing.T) {
 	t0, ok := swapEvent.Topic0()
 	require.True(t, ok)
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testPoolManager,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(t0[:]),
@@ -245,7 +245,7 @@ func TestExtractSwapRejectsMalformedData(t *testing.T) {
 func TestExtractDonateRejectsMalformedData(t *testing.T) {
 	t0, ok := donateEvent.Topic0()
 	require.True(t, ok)
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testPoolManager,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(t0[:]),
@@ -262,7 +262,7 @@ func TestExtractProtocolFeeControllerUpdatedSampleReceipt(t *testing.T) {
 	topic0, ok := protocolFeeControllerUpdatedEvent.Topic0()
 	require.True(t, ok)
 
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: testPoolManager,
 			Topics: []*types.Hash{
@@ -288,7 +288,7 @@ func TestExtractProtocolFeeControllerUpdatedEmptyLogs(t *testing.T) {
 
 func TestExtractProtocolFeeControllerUpdatedUnrelatedEventSkipped(t *testing.T) {
 	unrelated := types.NewHashFromBytes([]byte(strings.Repeat("\x11", 32)))
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testPoolManager,
 		Topics:  []*types.Hash{unrelated},
 		Data:    []byte{0xde, 0xad},
@@ -301,7 +301,7 @@ func TestExtractProtocolFeeControllerUpdatedUnrelatedEventSkipped(t *testing.T) 
 func TestExtractProtocolFeeControllerUpdatedSkipsOtherTopicCount(t *testing.T) {
 	t0, ok := protocolFeeControllerUpdatedEvent.Topic0()
 	require.True(t, ok)
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testPoolManager,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(t0[:]),
@@ -321,7 +321,7 @@ func TestExtractProtocolFeeUpdatedSampleReceipt(t *testing.T) {
 	data, err := abi.Pack(abi.NewTypes(abi.Uint24), big.NewInt(500))
 	require.NoError(t, err)
 
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: testPoolManager,
 			Topics: []*types.Hash{
@@ -342,7 +342,7 @@ func TestExtractProtocolFeeUpdatedSampleReceipt(t *testing.T) {
 func TestExtractProtocolFeeUpdatedRejectsMalformedData(t *testing.T) {
 	t0, ok := protocolFeeUpdatedEvent.Topic0()
 	require.True(t, ok)
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testPoolManager,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(t0[:]),
@@ -355,7 +355,7 @@ func TestExtractProtocolFeeUpdatedRejectsMalformedData(t *testing.T) {
 }
 
 func TestExtractProtocolFeeUpdatedRejectsNilTopic(t *testing.T) {
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: testPoolManager,
 		Topics:  []*types.Hash{nil},
 		Data:    nil,
@@ -366,7 +366,7 @@ func TestExtractProtocolFeeUpdatedRejectsNilTopic(t *testing.T) {
 
 	t0, ok := protocolFeeUpdatedEvent.Topic0()
 	require.True(t, ok)
-	logs = []tx.Log{{
+	logs = []core.Log{{
 		Address: testPoolManager,
 		Topics:  []*types.Hash{types.NewHashFromBytes(t0[:]), nil},
 		Data:    nil,

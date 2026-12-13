@@ -5,8 +5,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
@@ -24,7 +24,7 @@ func TestExtractLocksAndUnlocks(t *testing.T) {
 	two, err := encoding.Hex.Decode("0x0000000000000000000000000000000000000000000000000000000000000002")
 	require.NoError(t, err)
 
-	logs := []tx.Log{
+	logs := []core.Log{
 		{Address: token, Topics: []*types.Hash{transferTopic, transferTopic, transferTopic, transferTopic}},
 		{Address: token, Topics: []*types.Hash{lockedTopic}, Data: one},
 		{Address: token, Topics: []*types.Hash{unlockedTopic}, Data: two},
@@ -52,8 +52,8 @@ func TestExtractLocksAndUnlocks(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, none)
 
-	_, err = ExtractLocks([]tx.Log{{Address: token, Topics: []*types.Hash{lockedTopic}, Data: one[:31]}})
+	_, err = ExtractLocks([]core.Log{{Address: token, Topics: []*types.Hash{lockedTopic}, Data: one[:31]}})
 	require.ErrorContains(t, err, "erc5192: extractLocks: logs[0]: ")
-	_, err = ExtractUnlocks([]tx.Log{{Address: token, Topics: []*types.Hash{unlockedTopic}}})
+	_, err = ExtractUnlocks([]core.Log{{Address: token, Topics: []*types.Hash{unlockedTopic}}})
 	require.ErrorContains(t, err, "erc5192: extractUnlocks: logs[0]: ")
 }

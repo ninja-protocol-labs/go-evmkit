@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"math/big"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 // UserOperationEvent is EntryPoint's UserOperationEvent(bytes32 indexed userOpHash, address indexed sender, address indexed paymaster, uint256 nonce, bool success, uint256 actualGasCost, uint256 actualGasUsed), emitted per op after execution.
@@ -35,7 +35,7 @@ func NewUserOperationEvent(contract *types.Address, userOpHash *types.Hash, send
 }
 
 // ExtractUserOperationEvents pulls every UserOperationEvent log out of logs, skipping logs whose topic count differs; filter by Contract afterward.
-func ExtractUserOperationEvents(logs []tx.Log) ([]UserOperationEvent, error) {
+func ExtractUserOperationEvents(logs []core.Log) ([]UserOperationEvent, error) {
 	var events []UserOperationEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -109,7 +109,7 @@ func NewAccountDeployedEvent(contract *types.Address, userOpHash *types.Hash, se
 }
 
 // ExtractAccountDeployments pulls every AccountDeployed log out of logs, skipping logs whose topic count differs; filter by Contract afterward.
-func ExtractAccountDeployments(logs []tx.Log) ([]AccountDeployedEvent, error) {
+func ExtractAccountDeployments(logs []core.Log) ([]AccountDeployedEvent, error) {
 	var events []AccountDeployedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -171,7 +171,7 @@ func NewUserOperationRevertReasonEvent(contract *types.Address, userOpHash *type
 }
 
 // ExtractUserOperationRevertReasons pulls every UserOperationRevertReason log out of logs, skipping logs whose topic count differs; filter by Contract afterward.
-func ExtractUserOperationRevertReasons(logs []tx.Log) ([]UserOperationRevertReasonEvent, error) {
+func ExtractUserOperationRevertReasons(logs []core.Log) ([]UserOperationRevertReasonEvent, error) {
 	var events []UserOperationRevertReasonEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -233,7 +233,7 @@ func NewPostOpRevertReasonEvent(contract *types.Address, userOpHash *types.Hash,
 }
 
 // ExtractPostOpRevertReasons pulls every PostOpRevertReason log out of logs, skipping logs whose topic count differs; filter by Contract afterward.
-func ExtractPostOpRevertReasons(logs []tx.Log) ([]PostOpRevertReasonEvent, error) {
+func ExtractPostOpRevertReasons(logs []core.Log) ([]PostOpRevertReasonEvent, error) {
 	var events []PostOpRevertReasonEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -293,7 +293,7 @@ func NewUserOperationPrefundTooLowEvent(contract *types.Address, userOpHash *typ
 }
 
 // ExtractUserOperationPrefundTooLows pulls every UserOperationPrefundTooLow log out of logs, skipping logs whose topic count differs; filter by Contract afterward.
-func ExtractUserOperationPrefundTooLows(logs []tx.Log) ([]UserOperationPrefundTooLowEvent, error) {
+func ExtractUserOperationPrefundTooLows(logs []core.Log) ([]UserOperationPrefundTooLowEvent, error) {
 	var events []UserOperationPrefundTooLowEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -343,7 +343,7 @@ func NewBeforeExecutionEvent(contract *types.Address) *BeforeExecutionEvent {
 }
 
 // ExtractBeforeExecutions pulls every BeforeExecution log out of logs, skipping logs whose topic count differs; filter by Contract afterward.
-func ExtractBeforeExecutions(logs []tx.Log) ([]BeforeExecutionEvent, error) {
+func ExtractBeforeExecutions(logs []core.Log) ([]BeforeExecutionEvent, error) {
 	var events []BeforeExecutionEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -381,7 +381,7 @@ func NewSignatureAggregatorChangedEvent(contract *types.Address, aggregator *typ
 }
 
 // ExtractSignatureAggregatorChanges pulls every SignatureAggregatorChanged log out of logs, skipping logs whose topic count differs; filter by Contract afterward.
-func ExtractSignatureAggregatorChanges(logs []tx.Log) ([]SignatureAggregatorChangedEvent, error) {
+func ExtractSignatureAggregatorChanges(logs []core.Log) ([]SignatureAggregatorChangedEvent, error) {
 	var events []SignatureAggregatorChangedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -426,7 +426,7 @@ func NewDepositedEvent(contract *types.Address, account *types.Address, totalDep
 }
 
 // ExtractDeposits pulls every Deposited log out of logs, skipping logs whose topic count differs; filter by Contract afterward.
-func ExtractDeposits(logs []tx.Log) ([]DepositedEvent, error) {
+func ExtractDeposits(logs []core.Log) ([]DepositedEvent, error) {
 	var events []DepositedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -477,7 +477,7 @@ func NewWithdrawnEvent(contract *types.Address, account *types.Address, withdraw
 }
 
 // ExtractWithdrawals pulls every Withdrawn log out of logs, skipping logs whose topic count differs; filter by Contract afterward.
-func ExtractWithdrawals(logs []tx.Log) ([]WithdrawnEvent, error) {
+func ExtractWithdrawals(logs []core.Log) ([]WithdrawnEvent, error) {
 	var events []WithdrawnEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -532,7 +532,7 @@ func NewStakeLockedEvent(contract *types.Address, account *types.Address, totalS
 }
 
 // ExtractStakeLocks pulls every StakeLocked log out of logs, skipping logs whose topic count differs; filter by Contract afterward.
-func ExtractStakeLocks(logs []tx.Log) ([]StakeLockedEvent, error) {
+func ExtractStakeLocks(logs []core.Log) ([]StakeLockedEvent, error) {
 	var events []StakeLockedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -585,7 +585,7 @@ func NewStakeUnlockedEvent(contract *types.Address, account *types.Address, with
 }
 
 // ExtractStakeUnlocks pulls every StakeUnlocked log out of logs, skipping logs whose topic count differs; filter by Contract afterward.
-func ExtractStakeUnlocks(logs []tx.Log) ([]StakeUnlockedEvent, error) {
+func ExtractStakeUnlocks(logs []core.Log) ([]StakeUnlockedEvent, error) {
 	var events []StakeUnlockedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -636,7 +636,7 @@ func NewStakeWithdrawnEvent(contract *types.Address, account *types.Address, wit
 }
 
 // ExtractStakeWithdrawals pulls every StakeWithdrawn log out of logs, skipping logs whose topic count differs; filter by Contract afterward.
-func ExtractStakeWithdrawals(logs []tx.Log) ([]StakeWithdrawnEvent, error) {
+func ExtractStakeWithdrawals(logs []core.Log) ([]StakeWithdrawnEvent, error) {
 	var events []StakeWithdrawnEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {

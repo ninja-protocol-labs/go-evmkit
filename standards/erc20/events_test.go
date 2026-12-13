@@ -7,8 +7,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
@@ -18,7 +18,7 @@ var (
 )
 
 func TestExtractTransfersRealReceipt(t *testing.T) {
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: types.MustNewAddressFromHex("0x675d5cebae87ecb8acc7f057e95156f7be9697d1"),
 			Topics: []*types.Hash{
@@ -107,7 +107,7 @@ func TestExtractTransfersRealReceipt(t *testing.T) {
 }
 
 func TestExtractApprovalsRealReceipt(t *testing.T) {
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: types.MustNewAddressFromHex("0x675d5cebae87ecb8acc7f057e95156f7be9697d1"),
 			Topics: []*types.Hash{
@@ -191,7 +191,7 @@ func TestExtractTransfersEmptyLogs(t *testing.T) {
 }
 
 func TestExtractTransfersNoTopics(t *testing.T) {
-	logs := []tx.Log{{Address: weth, Topics: nil, Data: nil}}
+	logs := []core.Log{{Address: weth, Topics: nil, Data: nil}}
 	transfers, err := ExtractTransfers(logs)
 	require.NoError(t, err)
 	require.Empty(t, transfers)
@@ -199,7 +199,7 @@ func TestExtractTransfersNoTopics(t *testing.T) {
 
 func TestExtractTransfersUnrelatedEventSkipped(t *testing.T) {
 	unrelated := types.NewHashFromBytes([]byte(strings.Repeat("\x11", 32)))
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: weth,
 		Topics:  []*types.Hash{unrelated},
 		Data:    []byte{0xde, 0xad},
@@ -210,7 +210,7 @@ func TestExtractTransfersUnrelatedEventSkipped(t *testing.T) {
 }
 
 func TestExtractTransfersRejectsNilTopic(t *testing.T) {
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: weth,
 		Topics:  []*types.Hash{nil},
 		Data:    nil,
@@ -221,7 +221,7 @@ func TestExtractTransfersRejectsNilTopic(t *testing.T) {
 
 	t0, ok := transferEvent.Topic0()
 	require.True(t, ok)
-	logs = []tx.Log{{
+	logs = []core.Log{{
 		Address: weth,
 		Topics:  []*types.Hash{types.NewHashFromBytes(t0[:]), nil, nil},
 		Data:    nil,
@@ -233,7 +233,7 @@ func TestExtractTransfersRejectsNilTopic(t *testing.T) {
 func TestExtractTransfersRejectsMalformedData(t *testing.T) {
 	t0, ok := transferEvent.Topic0()
 	require.True(t, ok)
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: weth,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(t0[:]),
@@ -249,7 +249,7 @@ func TestExtractTransfersRejectsMalformedData(t *testing.T) {
 func TestExtractTransfersRejectsHandCraftedShortData(t *testing.T) {
 	t0, ok := transferEvent.Topic0()
 	require.True(t, ok)
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: weth,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(t0[:]),
@@ -277,7 +277,7 @@ func TestExtractSkipsERC721LogsSharingTopic0(t *testing.T) {
 	tokenID := types.NewHashFromBytes(big.NewInt(7).FillBytes(make([]byte, 32)))
 	value := big.NewInt(1234).FillBytes(make([]byte, 32))
 
-	logs := []tx.Log{
+	logs := []core.Log{
 		{Address: nft, Topics: []*types.Hash{types.NewHashFromBytes(transferTopic[:]), types.NewHashFromBytes(make([]byte, 32)), to, tokenID}},
 		{Address: token, Topics: []*types.Hash{types.NewHashFromBytes(transferTopic[:]), from, to}, Data: value},
 		{Address: nft, Topics: []*types.Hash{types.NewHashFromBytes(approvalTopic[:]), from, to, tokenID}},

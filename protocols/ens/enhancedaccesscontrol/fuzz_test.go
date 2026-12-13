@@ -11,7 +11,6 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 // go test -run '^$' -fuzz '^FuzzRoleCalldataRoundTrips$' -fuzztime=10s ./protocols/ens/enhancedaccesscontrol
@@ -144,7 +143,7 @@ func FuzzExtractRolesChangedNeverPanics(f *testing.F) {
 		for i := range int(topicCount % 5) {
 			topics = append(topics, core.Keccak256(append([]byte{byte(i)}, seed...)))
 		}
-		logs := []tx.Log{{Address: types.MustNewAddressFromHex("0xD4eBcbBdF463C9c45784603Db0dDD499BC44A8B4"), Topics: topics, Data: data}}
+		logs := []core.Log{{Address: types.MustNewAddressFromHex("0xD4eBcbBdF463C9c45784603Db0dDD499BC44A8B4"), Topics: topics, Data: data}}
 
 		events, err := ExtractRolesChanged(logs)
 		if err == nil && len(events) == 1 {

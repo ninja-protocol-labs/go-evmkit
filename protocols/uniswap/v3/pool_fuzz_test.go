@@ -470,7 +470,7 @@ func FuzzExtractMintRoundTrip(f *testing.F) {
 		data, err := abi.Pack(abi.NewTypes(abi.Address, abi.Uint128, abi.Uint256, abi.Uint256), sender, amount, big.NewInt(1), big.NewInt(2))
 		require.NoError(t, err)
 
-		log := tx.Log{
+		log := core.Log{
 			Address: testPool,
 			Topics: []*types.Hash{
 				types.NewHashFromBytes(topic0[:]),
@@ -481,7 +481,7 @@ func FuzzExtractMintRoundTrip(f *testing.F) {
 			Data: data,
 		}
 
-		minted, err := ExtractMint([]tx.Log{log})
+		minted, err := ExtractMint([]core.Log{log})
 		require.NoError(t, err)
 		require.Len(t, minted, 1)
 		require.True(t, minted[0].Sender.Equal(sender))
@@ -520,7 +520,7 @@ func FuzzExtractSwapRoundTrip(f *testing.F) {
 		data, err := abi.Pack(abi.NewTypes(abi.Int256, abi.Int256, abi.Uint160, abi.Uint128, abi.Int24), amount0, amount1, big.NewInt(1), big.NewInt(0), big.NewInt(0))
 		require.NoError(t, err)
 
-		log := tx.Log{
+		log := core.Log{
 			Address: testPool,
 			Topics: []*types.Hash{
 				types.NewHashFromBytes(topic0[:]),
@@ -530,7 +530,7 @@ func FuzzExtractSwapRoundTrip(f *testing.F) {
 			Data: data,
 		}
 
-		swapped, err := ExtractSwap([]tx.Log{log})
+		swapped, err := ExtractSwap([]core.Log{log})
 		require.NoError(t, err)
 		require.Len(t, swapped, 1)
 		require.True(t, swapped[0].Sender.Equal(sender))
@@ -546,7 +546,7 @@ func FuzzExtractEventsDoNotPanic(f *testing.F) {
 	f.Add(make([]byte, 32), make([]byte, 128))
 
 	f.Fuzz(func(t *testing.T, topicRaw, data []byte) {
-		logs := []tx.Log{{Address: testPool, Topics: []*types.Hash{types.NewHashFromBytes(topicRaw)}, Data: data}}
+		logs := []core.Log{{Address: testPool, Topics: []*types.Hash{types.NewHashFromBytes(topicRaw)}, Data: data}}
 		_, _ = ExtractInitialize(logs)
 		_, _ = ExtractMint(logs)
 		_, _ = ExtractCollect(logs)

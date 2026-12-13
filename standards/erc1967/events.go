@@ -3,13 +3,13 @@ package erc1967
 import (
 	"fmt"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 // ExtractUpgraded pulls every Upgraded log out of logs, from proxies and UpgradeableBeacon alike; filter by Contract afterward.
-func ExtractUpgraded(logs []tx.Log) ([]UpgradedEvent, error) {
+func ExtractUpgraded(logs []core.Log) ([]UpgradedEvent, error) {
 	var events []UpgradedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -39,7 +39,7 @@ func ExtractUpgraded(logs []tx.Log) ([]UpgradedEvent, error) {
 }
 
 // ExtractAdminChanged pulls every AdminChanged log out of logs; see ExtractUpgraded.
-func ExtractAdminChanged(logs []tx.Log) ([]AdminChangedEvent, error) {
+func ExtractAdminChanged(logs []core.Log) ([]AdminChangedEvent, error) {
 	var events []AdminChangedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
@@ -73,7 +73,7 @@ func ExtractAdminChanged(logs []tx.Log) ([]AdminChangedEvent, error) {
 }
 
 // ExtractBeaconUpgraded pulls every BeaconUpgraded log out of logs; see ExtractUpgraded.
-func ExtractBeaconUpgraded(logs []tx.Log) ([]BeaconUpgradedEvent, error) {
+func ExtractBeaconUpgraded(logs []core.Log) ([]BeaconUpgradedEvent, error) {
 	var events []BeaconUpgradedEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {

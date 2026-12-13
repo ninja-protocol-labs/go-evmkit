@@ -5,9 +5,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
@@ -20,7 +20,7 @@ func TestExtractOwnershipTransfers(t *testing.T) {
 	holderWord := types.MustNewHashFromHex("0x000000000000000000000000000000000000000000000000000000000000b0b0")
 	beefWord := types.MustNewHashFromHex("0x000000000000000000000000000000000000000000000000000000000000beef")
 
-	transfers, err := ExtractOwnershipTransfers([]tx.Log{
+	transfers, err := ExtractOwnershipTransfers([]core.Log{
 		{Address: contract, Topics: []*types.Hash{transferTopic, zeroWord, holderWord}},
 		{Address: contract, Topics: []*types.Hash{ownershipTopic, zeroWord, holderWord}},
 		{Address: contract, Topics: []*types.Hash{ownershipTopic, holderWord}},
@@ -43,7 +43,7 @@ func TestExtractOwnershipTransfers(t *testing.T) {
 	require.Empty(t, none)
 
 	dirty := types.MustNewHashFromHex("0x000000000000000000000001000000000000000000000000000000000000b0b0")
-	_, err = ExtractOwnershipTransfers([]tx.Log{{Address: contract, Topics: []*types.Hash{ownershipTopic, dirty, zeroWord}}})
+	_, err = ExtractOwnershipTransfers([]core.Log{{Address: contract, Topics: []*types.Hash{ownershipTopic, dirty, zeroWord}}})
 	require.ErrorIs(t, err, abi.ErrDirtyPadding)
 	require.ErrorContains(t, err, "erc173: extractOwnershipTransfers: logs[0]: ")
 }
@@ -64,7 +64,7 @@ func TestExtractOwnershipTransfersFromRealMainnetDeploy(t *testing.T) {
 	consecutiveData, err := encoding.Hex.Decode("0x00000000000000000000000000000000000000000000000000000000000003e8")
 	require.NoError(t, err)
 
-	transfers, err := ExtractOwnershipTransfers([]tx.Log{
+	transfers, err := ExtractOwnershipTransfers([]core.Log{
 		{Address: contract, Topics: ownershipTopics},
 		{Address: contract, Topics: consecutiveTopics, Data: consecutiveData},
 	})

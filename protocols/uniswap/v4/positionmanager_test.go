@@ -418,7 +418,7 @@ func (s *PositionManagerSuite) Test04MintPosition() {
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "modifyLiquidities (mint) transaction reverted")
 
-	var positionManagerLogs, poolManagerLogs []tx.Log
+	var positionManagerLogs, poolManagerLogs []core.Log
 	for _, log := range receipt.Logs {
 		if log.Address.Equal(s.contract) {
 			positionManagerLogs = append(positionManagerLogs, log)
@@ -487,7 +487,7 @@ func (s *PositionManagerSuite) Test05IncreaseLiquidity() {
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "modifyLiquidities (increase) transaction reverted")
 
-	var poolManagerLogs []tx.Log
+	var poolManagerLogs []core.Log
 	for _, log := range receipt.Logs {
 		if log.Address.Equal(s.poolManager) {
 			poolManagerLogs = append(poolManagerLogs, log)
@@ -535,7 +535,7 @@ func (s *PositionManagerSuite) Test06DecreaseLiquidity() {
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "modifyLiquidities (decrease) transaction reverted")
 
-	var poolManagerLogs []tx.Log
+	var poolManagerLogs []core.Log
 	for _, log := range receipt.Logs {
 		if log.Address.Equal(s.poolManager) {
 			poolManagerLogs = append(poolManagerLogs, log)
@@ -969,7 +969,7 @@ func (s *PositionManagerSuite) Test17BurnPosition() {
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "modifyLiquidities (burn) transaction reverted")
 
-	var positionManagerLogs, poolManagerLogs []tx.Log
+	var positionManagerLogs, poolManagerLogs []core.Log
 	for _, log := range receipt.Logs {
 		if log.Address.Equal(s.contract) {
 			positionManagerLogs = append(positionManagerLogs, log)
@@ -1052,7 +1052,7 @@ func (s *PositionManagerSuite) Test18NativePosition() {
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "modifyLiquidities (native mint) transaction reverted")
 
-	var positionManagerLogs, poolManagerLogs []tx.Log
+	var positionManagerLogs, poolManagerLogs []core.Log
 	for _, log := range receipt.Logs {
 		if log.Address.Equal(s.contract) {
 			positionManagerLogs = append(positionManagerLogs, log)
@@ -1102,7 +1102,7 @@ func (s *PositionManagerSuite) Test18NativePosition() {
 	s.Require().NoError(err)
 	s.Require().True(burnReceipt.Status, "modifyLiquidities (native burn) transaction reverted")
 
-	var burnPoolManagerLogs []tx.Log
+	var burnPoolManagerLogs []core.Log
 	for _, log := range burnReceipt.Logs {
 		if log.Address.Equal(s.poolManager) {
 			burnPoolManagerLogs = append(burnPoolManagerLogs, log)

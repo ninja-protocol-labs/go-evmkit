@@ -7,9 +7,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 var bayc = types.MustNewAddressFromHex("0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d")
@@ -25,7 +25,7 @@ func TestExtractTransfersSampleReceipt(t *testing.T) {
 	approvedData, err := abi.Pack(abi.NewTypes(abi.Bool), true)
 	require.NoError(t, err)
 
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: bayc,
 			Topics: []*types.Hash{
@@ -75,7 +75,7 @@ func TestExtractApprovalsSampleReceipt(t *testing.T) {
 	approvedData, err := abi.Pack(abi.NewTypes(abi.Bool), true)
 	require.NoError(t, err)
 
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: bayc,
 			Topics: []*types.Hash{
@@ -125,7 +125,7 @@ func TestExtractApprovalForAllSampleReceipt(t *testing.T) {
 	approvedData, err := abi.Pack(abi.NewTypes(abi.Bool), true)
 	require.NoError(t, err)
 
-	logs := []tx.Log{
+	logs := []core.Log{
 		{
 			Address: bayc,
 			Topics: []*types.Hash{
@@ -171,7 +171,7 @@ func TestExtractTransfersEmptyLogs(t *testing.T) {
 }
 
 func TestExtractTransfersNoTopics(t *testing.T) {
-	logs := []tx.Log{{Address: bayc, Topics: nil, Data: nil}}
+	logs := []core.Log{{Address: bayc, Topics: nil, Data: nil}}
 	transfers, err := ExtractTransfers(logs)
 	require.NoError(t, err)
 	require.Empty(t, transfers)
@@ -179,7 +179,7 @@ func TestExtractTransfersNoTopics(t *testing.T) {
 
 func TestExtractTransfersUnrelatedEventSkipped(t *testing.T) {
 	unrelated := types.NewHashFromBytes([]byte(strings.Repeat("\x11", 32)))
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: bayc,
 		Topics:  []*types.Hash{unrelated},
 		Data:    []byte{0xde, 0xad},
@@ -190,7 +190,7 @@ func TestExtractTransfersUnrelatedEventSkipped(t *testing.T) {
 }
 
 func TestExtractTransfersRejectsNilTopic(t *testing.T) {
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: bayc,
 		Topics:  []*types.Hash{nil},
 		Data:    nil,
@@ -201,7 +201,7 @@ func TestExtractTransfersRejectsNilTopic(t *testing.T) {
 
 	t0, ok := transferEvent.Topic0()
 	require.True(t, ok)
-	logs = []tx.Log{{
+	logs = []core.Log{{
 		Address: bayc,
 		Topics:  []*types.Hash{types.NewHashFromBytes(t0[:]), nil, nil, nil},
 		Data:    nil,
@@ -213,7 +213,7 @@ func TestExtractTransfersRejectsNilTopic(t *testing.T) {
 func TestExtractTransfersSkipsOtherTopicCount(t *testing.T) {
 	t0, ok := transferEvent.Topic0()
 	require.True(t, ok)
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: bayc,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(t0[:]),
@@ -230,7 +230,7 @@ func TestExtractTransfersSkipsOtherTopicCount(t *testing.T) {
 func TestExtractApprovalForAllRejectsMalformedData(t *testing.T) {
 	t0, ok := approvalForAllEvent.Topic0()
 	require.True(t, ok)
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: bayc,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(t0[:]),
@@ -246,7 +246,7 @@ func TestExtractApprovalForAllRejectsMalformedData(t *testing.T) {
 func TestExtractApprovalForAllRejectsHandCraftedShortData(t *testing.T) {
 	t0, ok := approvalForAllEvent.Topic0()
 	require.True(t, ok)
-	logs := []tx.Log{{
+	logs := []core.Log{{
 		Address: bayc,
 		Topics: []*types.Hash{
 			types.NewHashFromBytes(t0[:]),
@@ -270,7 +270,7 @@ func TestExtractSkipsERC20LogsSharingTopic0(t *testing.T) {
 	token := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
 	value := big.NewInt(1234).FillBytes(make([]byte, 32))
 
-	logs := []tx.Log{
+	logs := []core.Log{
 		{Address: token, Topics: []*types.Hash{types.NewHashFromBytes(transferTopic[:]), types.NewHashFromBytes(testAddr1.Bytes()), types.NewHashFromBytes(testAddr2.Bytes())}, Data: value},
 		{Address: bayc, Topics: []*types.Hash{types.NewHashFromBytes(transferTopic[:]), types.NewHashFromBytes(make([]byte, 32)), types.NewHashFromBytes(testAddr2.Bytes()), types.NewHashFromBytes(big.NewInt(7).FillBytes(make([]byte, 32)))}},
 		{Address: token, Topics: []*types.Hash{types.NewHashFromBytes(approvalTopic[:]), types.NewHashFromBytes(testAddr1.Bytes()), types.NewHashFromBytes(testAddr2.Bytes())}, Data: value},

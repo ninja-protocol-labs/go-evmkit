@@ -10,7 +10,6 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip712"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 // go test -run '^$' -fuzz '^FuzzEncodeExecuteRoundTrips$' -fuzztime=10s ./standards/erc2771
@@ -135,7 +134,7 @@ func FuzzExtractNeverPanics(f *testing.F) {
 	f.Fuzz(func(t *testing.T, topic0, topic1, data []byte, topicCount uint8) {
 		topics := []*types.Hash{types.MustNewHashFromHex("0x842fb24a83793558587a3dab2be7674da4a51d09c5542d6dd354e5d0ea70813c"), types.NewHashFromBytes(topic1), types.NewHashFromBytes(topic0)}[:topicCount%4]
 		forwarder := types.MustNewAddressFromHex("0x5555555555555555555555555555555555555555")
-		events, err := ExtractExecutedForwardRequests([]tx.Log{{Address: forwarder, Topics: topics, Data: data}, {Address: forwarder, Topics: []*types.Hash{types.NewHashFromBytes(topic0)}, Data: data}})
+		events, err := ExtractExecutedForwardRequests([]core.Log{{Address: forwarder, Topics: topics, Data: data}, {Address: forwarder, Topics: []*types.Hash{types.NewHashFromBytes(topic0)}, Data: data}})
 		if err != nil {
 			require.Nil(t, events)
 			return

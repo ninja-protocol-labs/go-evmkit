@@ -3,13 +3,13 @@ package erc7575
 import (
 	"fmt"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
 // ExtractVaultUpdates pulls every ERC-7575 VaultUpdate log out of logs, skipping logs whose topic count differs; filter by Contract afterward.
-func ExtractVaultUpdates(logs []tx.Log) ([]VaultUpdateEvent, error) {
+func ExtractVaultUpdates(logs []core.Log) ([]VaultUpdateEvent, error) {
 	var updates []VaultUpdateEvent
 	for i, log := range logs {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
