@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
@@ -58,21 +59,28 @@ func (b *SetCodeTxBuilder) Build(ctx context.Context, cfg tx.Configurator, cli r
 	return tx.NewSetCodeTxBuilder().Build(ctx, &cp, cli)
 }
 
-// SetCodeTemplate is a tx.SetCodeTxConfigurator whose Builder is SetCodeTxBuilder, for bind.TransactOptions on Nitro chains.
+// SetCodeTemplate serves a finished tx.SetCodeTxConfigurator to bind.TransactOptions on Nitro chains, building every call with SetCodeTxBuilder.
 type SetCodeTemplate struct {
-	*tx.SetCodeTxConfigurator
-
+	cfg           *tx.SetCodeTxConfigurator
 	nodeInterface *types.Address
 }
 
 var _ tx.Template = (*SetCodeTemplate)(nil)
 
-// NewSetCodeTemplate wraps cfg so bind builds its calls with NewSetCodeTxBuilder(nodeInterface).
+// NewSetCodeTemplate wraps cfg, set up beforehand with its With methods, so bind builds its calls with NewSetCodeTxBuilder(nodeInterface); later changes to cfg still apply.
 func NewSetCodeTemplate(nodeInterface *types.Address, cfg *tx.SetCodeTxConfigurator) *SetCodeTemplate {
 	return &SetCodeTemplate{
-		SetCodeTxConfigurator: cfg,
-		nodeInterface:         nodeInterface,
+		cfg:           cfg,
+		nodeInterface: nodeInterface,
 	}
+}
+
+// Configure returns the wrapped configurator's copy for one call, see tx.SetCodeTxConfigurator.Configure.
+func (t *SetCodeTemplate) Configure(from, to *types.Address, value *big.Int, data []byte) (tx.Configurator, error) {
+	if t == nil {
+		return nil, fmt.Errorf("nodeinterface: set code template is nil")
+	}
+	return t.cfg.Configure(from, to, value, data)
 }
 
 // Builder returns a SetCodeTxBuilder for the template's NodeInterface.
