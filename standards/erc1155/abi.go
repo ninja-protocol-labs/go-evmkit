@@ -74,6 +74,17 @@ var (
 	ErrUnknown               = errors.New("unknown revert")
 )
 
+// revertErrors maps each custom error selector to its sentinel.
+var revertErrors = map[abi.Selector]error{
+	errInsufficientBalance.Selector():   ErrInsufficientBalance,
+	errInvalidSender.Selector():         ErrInvalidSender,
+	errInvalidReceiver.Selector():       ErrInvalidReceiver,
+	errMissingApprovalForAll.Selector(): ErrMissingApprovalForAll,
+	errInvalidApprover.Selector():       ErrInvalidApprover,
+	errInvalidOperator.Selector():       ErrInvalidOperator,
+	errInvalidArrayLength.Selector():    ErrInvalidArrayLength,
+}
+
 // EncodeBalanceOf returns the calldata for balanceOf(account, id).
 func EncodeBalanceOf(account *types.Address, id *big.Int) ([]byte, error) {
 	data, err := balanceOfFn.EncodeCall(account, id)
@@ -331,11 +342,11 @@ func DecodeAccountIdBalances(account *types.Address, id *big.Int, contracts []*t
 	balances := make([]ContractBalance, len(contracts))
 	for i, contract := range contracts {
 		balances[i].Contract = contract
-		if results[i].Success {
-			if balances[i].Amount, err = DecodeBalanceOf(results[i].ReturnData); err != nil {
-				return nil, fmt.Errorf("erc1155: decodeAccountIdBalances: standards[%d] (%s): %w", i, contract, err)
-			}
+		if !results[i].Success {
+			balances[i].Err = DecodeError(results[i].ReturnData)
+			continue
 		}
+		balances[i].Amount, balances[i].Err = DecodeBalanceOf(results[i].ReturnData)
 	}
 
 	return NewAccountIdBalances(account, id, balances), nil
@@ -362,25 +373,21 @@ func MapRevertError(err error) error {
 		return err
 	}
 
-	var sel abi.Selector
-	copy(sel[:], data[:4])
-
-	switch sel {
-	case errInsufficientBalance.Selector():
-		return fmt.Errorf("%w: %w", ErrInsufficientBalance, err)
-	case errInvalidSender.Selector():
-		return fmt.Errorf("%w: %w", ErrInvalidSender, err)
-	case errInvalidReceiver.Selector():
-		return fmt.Errorf("%w: %w", ErrInvalidReceiver, err)
-	case errMissingApprovalForAll.Selector():
-		return fmt.Errorf("%w: %w", ErrMissingApprovalForAll, err)
-	case errInvalidApprover.Selector():
-		return fmt.Errorf("%w: %w", ErrInvalidApprover, err)
-	case errInvalidOperator.Selector():
-		return fmt.Errorf("%w: %w", ErrInvalidOperator, err)
-	case errInvalidArrayLength.Selector():
-		return fmt.Errorf("%w: %w", ErrInvalidArrayLength, err)
-	default:
-		return fmt.Errorf("%w: %w", ErrUnknown, err)
+	if sentinel, ok := revertErrors[abi.Selector(data[:4])]; ok {
+		return fmt.Errorf("%w: %w", sentinel, err)
 	}
+	return fmt.Errorf("%w: %w", ErrUnknown, err)
+}
+
+// DecodeError maps revert data, such as a failed batch entry's return data, to its sentinel; other data is ErrUnknown with its revert reason or hex.
+func DecodeError(data []byte) error {
+	if len(data) >= 4 {
+		if sentinel, ok := revertErrors[abi.Selector(data[:4])]; ok {
+			return fmt.Errorf("%w: %s", sentinel, encoding.Hex.EncodePrefixed(data))
+		}
+	}
+	if reason, err := abi.DecodeRevert(data); err == nil {
+		return fmt.Errorf("%w: %q", ErrUnknown, reason)
+	}
+	return fmt.Errorf("%w: %s", ErrUnknown, encoding.Hex.EncodePrefixed(data))
 }

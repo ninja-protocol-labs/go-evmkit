@@ -350,6 +350,7 @@ func TestTokenOwnersBatchesThroughMulticall(t *testing.T) {
 	require.True(t, owners.Tokens[0].Owner.Equal(owner))
 	require.Zero(t, big.NewInt(2).Cmp(owners.Tokens[1].TokenId))
 	require.Nil(t, owners.Tokens[1].Owner)
+	require.ErrorIs(t, owners.Tokens[1].Err, ErrUnknown)
 }
 
 func TestReadsRejectMalformedResult(t *testing.T) {

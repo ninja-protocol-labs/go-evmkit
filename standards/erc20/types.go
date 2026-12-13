@@ -599,7 +599,7 @@ func NewAllowanceWithBalance(value *big.Int, ownerBalance, spenderBalance *big.I
 	}
 }
 
-// AddressBalance is one address's balance, one entry in a TokenBalances batch; Err is ErrBalanceCallFailed or a decode error, with Amount nil.
+// AddressBalance is one address's balance, one entry in a TokenBalances batch; Err is the decoded revert (DecodeError) or a decode error, with Amount nil.
 type AddressBalance struct {
 	Address *types.Address
 	Amount  *big.Int
@@ -613,7 +613,7 @@ func NewAddressBalance(address *types.Address, amount *big.Int) *AddressBalance 
 	}
 }
 
-// TokenBalance is one token's balance, one entry in an AddressBalances batch; Err is ErrBalanceCallFailed or a decode error, with Amount nil.
+// TokenBalance is one token's balance, one entry in an AddressBalances batch; Err is the decoded revert (DecodeError) or a decode error, with Amount nil.
 type TokenBalance struct {
 	Token  *types.Address
 	Amount *big.Int
@@ -627,7 +627,7 @@ func NewTokenBalance(token *types.Address, amount *big.Int) *TokenBalance {
 	}
 }
 
-// TokenAddressBalance is one (token, address) pair's balance, one entry in a BalancePairs batch; Err is ErrBalanceCallFailed or a decode error, with Amount nil.
+// TokenAddressBalance is one (token, address) pair's balance, one entry in a BalancePairs batch; Err is the decoded revert (DecodeError) or a decode error, with Amount nil.
 type TokenAddressBalance struct {
 	Token   *types.Address
 	Address *types.Address

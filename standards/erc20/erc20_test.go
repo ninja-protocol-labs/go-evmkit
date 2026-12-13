@@ -762,3 +762,24 @@ func (s *ERC20Suite) Test16ApproveInvalidSpender() {
 		s.T().Logf("\tRevertData: %s", rpcErr.Data)
 	}
 }
+
+func (s *ERC20Suite) Test17AddressBalancesAllowFailure() {
+	tokens := []*types.Address{s.tokens[0], s.multicall}
+
+	ab, err := s.erc20.AddressBalances(s.ctx, nil, NewAddressBalancesRequest(s.multicall, s.from, tokens, true))
+	s.Require().NoError(err)
+	s.Require().Len(ab.Tokens, 2)
+
+	balance, err := s.erc20.BalanceOf(s.ctx, nil, NewBalanceOfRequest(tokens[0], s.from))
+	s.Require().NoError(err)
+	s.Require().Zero(balance.Cmp(ab.Tokens[0].Amount))
+	s.Require().NoError(ab.Tokens[0].Err)
+
+	s.Require().True(ab.Tokens[1].Token.Equal(s.multicall))
+	s.Require().Nil(ab.Tokens[1].Amount)
+	s.Require().ErrorIs(ab.Tokens[1].Err, ErrUnknown)
+
+	s.T().Logf("ERC20 Test17AddressBalancesAllowFailure Result")
+	s.T().Logf("\t%s: %s", tokens[0], ab.Tokens[0].Amount)
+	s.T().Logf("\t%s: %v", tokens[1], ab.Tokens[1].Err)
+}

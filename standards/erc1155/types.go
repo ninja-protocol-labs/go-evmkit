@@ -591,10 +591,11 @@ func NewIdBalancePair(account *types.Address, id, amount *big.Int) *IdBalancePai
 	}
 }
 
-// ContractBalance is one contract's balanceOf result for a fixed account and id, one entry in an AccountIdBalances batch; Amount is nil on a failed call.
+// ContractBalance is one contract's balanceOf result for a fixed account and id, one entry in an AccountIdBalances batch; Err is the decoded revert (DecodeError) or a decode error, with Amount nil.
 type ContractBalance struct {
 	Contract *types.Address
 	Amount   *big.Int
+	Err      error
 }
 
 func NewContractBalance(contract *types.Address, amount *big.Int) *ContractBalance {

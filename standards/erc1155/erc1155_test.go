@@ -290,9 +290,10 @@ func (s *ERC1155Suite) Test02AccountIdBalancesAllowFailure() {
 	s.Require().NoError(err)
 	s.Require().Len(aib.Contracts, 1)
 	s.Require().Nil(aib.Contracts[0].Amount)
+	s.Require().ErrorIs(aib.Contracts[0].Err, ErrUnknown)
 
 	s.T().Logf("ERC1155 Test02AccountIdBalancesAllowFailure Result")
-	s.T().Logf("\tAmount: %v", aib.Contracts[0].Amount)
+	s.T().Logf("\tErr: %v", aib.Contracts[0].Err)
 }
 
 func (s *ERC1155Suite) Test03ApprovalForAllWithBalance() {

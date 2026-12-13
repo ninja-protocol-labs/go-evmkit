@@ -576,11 +576,13 @@ func TestEncodeApprovalForAllWithBalanceMatchesManualAggregate3(t *testing.T) {
 func TestDecodeTokenOwners(t *testing.T) {
 	tokenIds := []*big.Int{big.NewInt(1), big.NewInt(2)}
 	owner1, _ := abi.Pack(abi.NewTypes(abi.Address), testAddr1)
-	owner2, _ := abi.Pack(abi.NewTypes(abi.Address), testAddr2)
+	tokenArg, _ := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(2))
+	nonexistentSel := errNonexistentToken.Selector()
+	nonexistent := append(nonexistentSel[:], tokenArg...)
 
 	data, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Tuple(abi.Bool, abi.Bytes))), []any{
 		[]any{true, owner1},
-		[]any{false, owner2},
+		[]any{false, nonexistent},
 	})
 	require.NoError(t, err)
 
@@ -592,6 +594,8 @@ func TestDecodeTokenOwners(t *testing.T) {
 	require.True(t, tos.Tokens[0].Owner.Equal(testAddr1))
 	require.Same(t, tokenIds[1], tos.Tokens[1].TokenId)
 	require.Nil(t, tos.Tokens[1].Owner)
+	require.ErrorIs(t, tos.Tokens[1].Err, ErrNonexistentToken)
+	require.NoError(t, tos.Tokens[0].Err)
 }
 
 func TestDecodeTokenOwnersRejectsLengthMismatch(t *testing.T) {
@@ -640,6 +644,8 @@ func TestDecodeTokenOperators(t *testing.T) {
 	require.True(t, tops.Tokens[0].Operator.Equal(testAddr1))
 	require.Same(t, tokenIds[1], tops.Tokens[1].TokenId)
 	require.Nil(t, tops.Tokens[1].Operator)
+	require.ErrorIs(t, tops.Tokens[1].Err, ErrUnknown)
+	require.NoError(t, tops.Tokens[0].Err)
 }
 
 func TestDecodeTokenOperatorsRejectsLengthMismatch(t *testing.T) {
@@ -734,6 +740,42 @@ func TestDecodeTokenBalances(t *testing.T) {
 	require.Zero(t, big.NewInt(1).Cmp(tb.Addresses[0].Amount))
 	require.True(t, tb.Addresses[1].Address.Equal(testAddr2))
 	require.Nil(t, tb.Addresses[1].Amount)
+	require.ErrorIs(t, tb.Addresses[1].Err, ErrUnknown)
+	require.NoError(t, tb.Addresses[0].Err)
+}
+
+func TestBatchDecodersKeepOtherEntriesOnMalformedData(t *testing.T) {
+	owner, _ := abi.Pack(abi.NewTypes(abi.Address), testAddr1)
+	bal, _ := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(0))
+
+	ownerData, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Tuple(abi.Bool, abi.Bytes))), []any{
+		[]any{true, []byte{}},
+		[]any{true, owner},
+	})
+	require.NoError(t, err)
+	pairs, err := DecodeOwnerPairs([]*types.Address{bayc, bayc}, []*big.Int{big.NewInt(1), big.NewInt(2)}, ownerData)
+	require.NoError(t, err)
+	require.Nil(t, pairs[0].Owner)
+	require.Error(t, pairs[0].Err)
+	require.NotErrorIs(t, pairs[0].Err, ErrUnknown)
+	require.True(t, pairs[1].Owner.Equal(testAddr1))
+	require.NoError(t, pairs[1].Err)
+
+	balData, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Tuple(abi.Bool, abi.Bytes))), []any{
+		[]any{true, []byte{0x01}},
+		[]any{true, bal},
+		[]any{false, []byte{}},
+	})
+	require.NoError(t, err)
+	ab, err := DecodeAddressBalances(testAddr1, []*types.Address{bayc, bayc, bayc}, balData)
+	require.NoError(t, err)
+	require.Nil(t, ab.Tokens[0].Amount)
+	require.Error(t, ab.Tokens[0].Err)
+	require.NotErrorIs(t, ab.Tokens[0].Err, ErrUnknown)
+	require.Zero(t, ab.Tokens[1].Amount.Sign())
+	require.NoError(t, ab.Tokens[1].Err)
+	require.Nil(t, ab.Tokens[2].Amount)
+	require.ErrorIs(t, ab.Tokens[2].Err, ErrUnknown)
 }
 
 func TestDecodeTokenBalancesRejectsLengthMismatch(t *testing.T) {

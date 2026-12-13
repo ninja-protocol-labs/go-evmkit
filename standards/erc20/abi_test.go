@@ -288,7 +288,7 @@ func TestDecodeTokenBalances(t *testing.T) {
 	require.NoError(t, tb.Addresses[0].Err)
 	require.True(t, tb.Addresses[1].Address.Equal(testAddr2))
 	require.Nil(t, tb.Addresses[1].Amount)
-	require.ErrorIs(t, tb.Addresses[1].Err, ErrBalanceCallFailed)
+	require.ErrorIs(t, tb.Addresses[1].Err, ErrUnknown)
 }
 
 func TestDecodeTokenBalancesRejectsLengthMismatch(t *testing.T) {
@@ -306,13 +306,16 @@ func TestDecodeAddressBalances(t *testing.T) {
 	bal2, _ := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(4))
 
 	zero, _ := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(0))
+	insufficientArgs, _ := abi.Pack(abi.NewTypes(abi.Address, abi.Uint256, abi.Uint256), testAddr1, big.NewInt(0), big.NewInt(1))
+	insufficientSel := errInsufficientBalance.Selector()
+	insufficient := append(insufficientSel[:], insufficientArgs...)
 
 	toks = append(toks, testAddr1, testAddr2, testToken)
 	data, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Tuple(abi.Bool, abi.Bytes))), []any{
 		[]any{true, bal1},
 		[]any{true, bal2},
 		[]any{true, []byte{}},
-		[]any{false, []byte{}},
+		[]any{false, insufficient},
 		[]any{true, zero},
 	})
 	require.NoError(t, err)
@@ -330,10 +333,10 @@ func TestDecodeAddressBalances(t *testing.T) {
 	require.True(t, ab.Tokens[2].Token.Equal(testAddr1))
 	require.Nil(t, ab.Tokens[2].Amount)
 	require.Error(t, ab.Tokens[2].Err)
-	require.NotErrorIs(t, ab.Tokens[2].Err, ErrBalanceCallFailed)
+	require.NotErrorIs(t, ab.Tokens[2].Err, ErrUnknown)
 	require.True(t, ab.Tokens[3].Token.Equal(testAddr2))
 	require.Nil(t, ab.Tokens[3].Amount)
-	require.ErrorIs(t, ab.Tokens[3].Err, ErrBalanceCallFailed)
+	require.ErrorIs(t, ab.Tokens[3].Err, ErrInsufficientBalance)
 	require.True(t, ab.Tokens[4].Token.Equal(testToken))
 	require.Zero(t, ab.Tokens[4].Amount.Sign())
 	require.NoError(t, ab.Tokens[4].Err)

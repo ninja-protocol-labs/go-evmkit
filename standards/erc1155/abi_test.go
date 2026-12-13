@@ -473,17 +473,26 @@ func TestDecodeAccountIdBalances(t *testing.T) {
 
 func TestDecodeAccountIdBalancesPartialFailure(t *testing.T) {
 	bal1, _ := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(3))
+	reason, _ := abi.Pack(abi.NewTypes(abi.String), "boom")
+	boom := append([]byte{0x08, 0xc3, 0x79, 0xa0}, reason...)
 
 	data, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Tuple(abi.Bool, abi.Bytes))), []any{
 		[]any{true, bal1},
-		[]any{false, []byte{}},
+		[]any{false, boom},
+		[]any{true, []byte{}},
 	})
 	require.NoError(t, err)
 
-	aib, err := DecodeAccountIdBalances(testAddr1, big.NewInt(9), []*types.Address{testTokens, testAddr3}, data)
+	aib, err := DecodeAccountIdBalances(testAddr1, big.NewInt(9), []*types.Address{testTokens, testAddr3, testAddr3}, data)
 	require.NoError(t, err)
 	require.Zero(t, big.NewInt(3).Cmp(aib.Contracts[0].Amount))
+	require.NoError(t, aib.Contracts[0].Err)
 	require.Nil(t, aib.Contracts[1].Amount)
+	require.ErrorIs(t, aib.Contracts[1].Err, ErrUnknown)
+	require.ErrorContains(t, aib.Contracts[1].Err, `"boom"`)
+	require.Nil(t, aib.Contracts[2].Amount)
+	require.Error(t, aib.Contracts[2].Err)
+	require.NotErrorIs(t, aib.Contracts[2].Err, ErrUnknown)
 }
 
 func TestDecodeAccountIdBalancesRejectsLengthMismatch(t *testing.T) {
