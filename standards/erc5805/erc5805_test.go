@@ -601,10 +601,9 @@ func (s *ERC5805Suite) Test14TimestampTokenCheckpointsBySeconds() {
 	s.Require().NotNil(receipt.EffectiveGasPrice)
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed)))
 
-	block := map[string]any{}
+	var block core.Block
 	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetBlockByNumber("block", encoding.Hex.EncodeUint64(receipt.BlockNumber), false, &block)))
-	delegatedAt, err := encoding.Hex.DecodeUint64(block["timestamp"].(string))
-	s.Require().NoError(err)
+	delegatedAt := block.Timestamp
 
 	atReceipt := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
 	clock, err := s.erc5805.Clock(s.ctx, atReceipt, erc6372.NewClockRequest(s.timestampToken))
@@ -614,7 +613,7 @@ func (s *ERC5805Suite) Test14TimestampTokenCheckpointsBySeconds() {
 	s.Require().ErrorIs(err, ErrFutureLookup)
 	s.Require().Nil(current)
 
-	next := map[string]any{}
+	var next core.Block
 	s.Require().Eventually(func() bool {
 		var latestHex string
 		if err := s.client.Call(s.ctx, rpc.ETHBlockNumber("latest", &latestHex)); err != nil {
@@ -627,10 +626,9 @@ func (s *ERC5805Suite) Test14TimestampTokenCheckpointsBySeconds() {
 		if err := s.client.Call(s.ctx, rpc.ETHGetBlockByNumber("block", latestHex, false, &next)); err != nil {
 			return false
 		}
-		timestamp, err := encoding.Hex.DecodeUint64(next["timestamp"].(string))
-		return err == nil && timestamp > delegatedAt
+		return next.Timestamp > delegatedAt
 	}, 2*time.Minute, s.ReceiptPollInterval, "no block later than timestamp %d", delegatedAt)
-	atNext := bind.NewCallOptions().WithBlock(next["number"].(string))
+	atNext := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(next.Number))
 
 	atDelegation, err := s.erc5805.GetPastVotes(s.ctx, atNext, NewGetPastVotesRequest(s.timestampToken, s.from, new(big.Int).SetUint64(delegatedAt)))
 	s.Require().NoError(err)

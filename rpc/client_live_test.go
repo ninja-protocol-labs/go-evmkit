@@ -101,33 +101,28 @@ func (s *ClientSuite) SetupSuite() {
 	s.Require().Greater(headNumber, s.FixtureDepth+s.FixtureSearchLimit)
 
 	for number := headNumber - s.FixtureDepth; number > headNumber-s.FixtureDepth-s.FixtureSearchLimit; number-- {
-		var block map[string]any
+		var block core.Block
 		tag := encoding.Hex.EncodeUint64(number)
 		e = ETHGetBlockByNumber(uuid.New().String(), tag, true, &block)
 		s.Require().NoError(s.client.Call(s.T().Context(), e))
-		txs, ok := block["transactions"].([]any)
-		s.Require().True(ok, "block %s has no transactions array", tag)
-		var user map[string]any
-		for _, raw := range txs {
-			candidate, ok := raw.(map[string]any)
-			s.Require().True(ok, "block %s returned transaction hashes for fullTx=true", tag)
-			txType, err := encoding.Hex.DecodeUint64(candidate["type"].(string))
-			s.Require().NoError(err)
-			if txType <= 4 {
-				user = candidate
+		s.Require().True(block.Found(), "block %s not found", tag)
+		s.Require().Len(block.Transactions, len(block.TxHashes), "block %s returned transaction hashes for fullTx=true", tag)
+		user := -1
+		for i := range block.Transactions {
+			if block.Transactions[i].Type <= 4 {
+				user = i
 				break
 			}
 		}
-		if user == nil {
+		if user < 0 {
 			continue
 		}
-		first := txs[0].(map[string]any)
 		s.blockNumber = tag
-		s.blockHash = block["hash"].(string)
-		s.txCount = len(txs)
-		s.txHash = first["hash"].(string)
-		s.txFrom = first["from"].(string)
-		s.userFrom = user["from"].(string)
+		s.blockHash = block.Hash.String()
+		s.txCount = len(block.Transactions)
+		s.txHash = block.TxHashes[0].String()
+		s.txFrom = block.Transactions[0].From.String()
+		s.userFrom = block.Transactions[user].From.String()
 		break
 	}
 	s.Require().NotEmpty(s.txHash, "no block with transactions in the last %d blocks", s.FixtureSearchLimit)
@@ -465,34 +460,40 @@ func (s *ClientSuite) Test15ApproveAndTransferFromEstimateGasWithStateOverride()
 }
 
 func (s *ClientSuite) Test16BlockByNumberMatchesFixture() {
-	var result map[string]any
+	var result core.Block
 	e := ETHGetBlockByNumber(uuid.New().String(), s.blockNumber, false, &result)
 	s.Require().NoError(s.client.Call(s.T().Context(), e))
-	s.Require().Equal(s.blockHash, result["hash"])
-	s.Require().Equal(s.blockNumber, result["number"])
-	txs, ok := result["transactions"].([]any)
-	s.Require().True(ok)
-	s.Require().Len(txs, s.txCount)
-	s.Require().Equal(s.txHash, txs[0])
+	s.Require().True(result.Found())
+	s.Require().Equal(s.blockHash, result.Hash.String())
+	s.Require().Equal(s.blockNumber, encoding.Hex.EncodeUint64(result.Number))
+	s.Require().Len(result.TxHashes, s.txCount)
+	s.Require().Nil(result.Transactions)
+	s.Require().Equal(s.txHash, result.TxHashes[0].String())
+	s.Require().NotNil(result.ParentHash)
+	s.Require().NotZero(result.Timestamp)
+	s.Require().NotZero(result.GasLimit)
+	s.Require().LessOrEqual(result.GasUsed, result.GasLimit)
 	s.T().Logf("Client chain %d Test16BlockByNumberMatchesFixture Result", s.ChainID)
-	s.T().Logf("\tblock %s: hash %s, %d txs, first %s", result["number"], result["hash"], len(txs), txs[0])
-	s.T().Logf("\tparentHash: %v", result["parentHash"])
-	s.T().Logf("\ttimestamp: %v, gasUsed: %v", result["timestamp"], result["gasUsed"])
-	s.T().Logf("\tbaseFeePerGas: %v", result["baseFeePerGas"])
+	s.T().Logf("\tblock %d: hash %s, %d txs, first %s", result.Number, result.Hash, len(result.TxHashes), &result.TxHashes[0])
+	s.T().Logf("\tparentHash %s, miner %s", result.ParentHash, result.Miner)
+	s.T().Logf("\ttimestamp %d, gasUsed %d / %d, baseFeePerGas %s", result.Timestamp, result.GasUsed, result.GasLimit, result.BaseFeePerGas)
+	s.T().Logf("\twithdrawals %d, blobGasUsed %d, excessBlobGas %d, parentBeaconBlockRoot %s, requestsHash %s", len(result.Withdrawals), result.BlobGasUsed, result.ExcessBlobGas, result.ParentBeaconBlockRoot, result.RequestsHash)
 }
 
 func (s *ClientSuite) Test17BlockByHashMatchesFixture() {
-	var result map[string]any
+	var result core.Block
 	e := ETHGetBlockByHash(uuid.New().String(), s.blockHash, true, &result)
 	s.Require().NoError(s.client.Call(s.T().Context(), e))
-	s.Require().Equal(s.blockNumber, result["number"])
-	txs, ok := result["transactions"].([]any)
-	s.Require().True(ok)
-	s.Require().Len(txs, s.txCount)
-	s.Require().Equal(s.txHash, txs[0].(map[string]any)["hash"])
+	s.Require().True(result.Found())
+	s.Require().Equal(s.blockNumber, encoding.Hex.EncodeUint64(result.Number))
+	s.Require().Len(result.Transactions, s.txCount)
+	s.Require().Len(result.TxHashes, s.txCount)
+	s.Require().Equal(s.txHash, result.TxHashes[0].String())
+	s.Require().True(result.Transactions[0].Mined())
+	s.Require().True(result.Transactions[0].BlockHash.Equal(result.Hash))
 	s.T().Logf("Client chain %d Test17BlockByHashMatchesFixture Result", s.ChainID)
-	s.T().Logf("\tblock %s: number %s, %d full txs", s.blockHash, result["number"], len(txs))
-	s.T().Logf("\tfirst tx: %v", txs[0].(map[string]any)["hash"])
+	s.T().Logf("\tblock %s: number %d, %d full txs", s.blockHash, result.Number, len(result.Transactions))
+	s.T().Logf("\tfirst tx %s: type 0x%x, rebuilt %T", result.Transactions[0].Hash, result.Transactions[0].Type, result.Transactions[0].Tx)
 }
 
 func (s *ClientSuite) Test18TransactionByHashMatchesFixture() {
@@ -706,4 +707,52 @@ func (s *ClientSuite) Test33CallAtUnknownBlockIsNotReverted() {
 	s.Require().False(re.Reverted(), "code %d, message %q", re.Code, re.Message)
 	s.T().Logf("Client chain %d Test33CallAtUnknownBlockIsNotReverted Result", s.ChainID)
 	s.T().Logf("\tallowance on %s at block 0xffffffffff: code %d, message %q", s.token, re.Code, re.Message)
+}
+
+func (s *ClientSuite) Test34LatestFullBlockDecodesEveryTransaction() {
+	var block core.Block
+	s.Require().NoError(s.client.Call(s.T().Context(), ETHGetBlockByNumber(uuid.New().String(), BlockTagLatest, true, &block)))
+	s.Require().True(block.Found())
+	s.Require().NotNil(block.Hash)
+	s.Require().Len(block.Transactions, len(block.TxHashes))
+	rebuilt := 0
+	byType := map[uint8]int{}
+	for i := range block.Transactions {
+		byType[block.Transactions[i].Type]++
+		s.Require().True(block.Transactions[i].Mined(), "transactions[%d]", i)
+		s.Require().True(block.Transactions[i].BlockHash.Equal(block.Hash), "transactions[%d]", i)
+		s.Require().Equal(block.Number, block.Transactions[i].BlockNumber, "transactions[%d]", i)
+		s.Require().Equal(uint64(i), block.Transactions[i].TransactionIndex, "transactions[%d]", i)
+		if block.Transactions[i].Tx == nil {
+			continue
+		}
+		hash, err := block.Transactions[i].Tx.Hash()
+		s.Require().NoError(err)
+		s.Require().True(hash.Equal(&block.TxHashes[i]), "transactions[%d] rebuilt %s, reported %s", i, hash, &block.TxHashes[i])
+		rebuilt++
+	}
+
+	var hashes core.Block
+	s.Require().NoError(s.client.Call(s.T().Context(), ETHGetBlockByHash(uuid.New().String(), block.Hash.String(), false, &hashes)))
+	s.Require().Equal(block.TxHashes, hashes.TxHashes)
+	s.Require().Nil(hashes.Transactions)
+	s.Require().Equal(block.Number, hashes.Number)
+	s.Require().Equal(block.Timestamp, hashes.Timestamp)
+	s.Require().Equal(block.GasUsed, hashes.GasUsed)
+
+	s.T().Logf("Client chain %d Test34LatestFullBlockDecodesEveryTransaction Result", s.ChainID)
+	s.T().Logf("\tblock %d (%s): %d txs by type %v, %d rebuilt and hash-checked", block.Number, block.Hash, len(block.Transactions), byType, rebuilt)
+	s.T().Logf("\tbaseFeePerGas %s, gasUsed %d / %d, withdrawals %d, blobGasUsed %d, parentBeaconBlockRoot %s, requestsHash %s", block.BaseFeePerGas, block.GasUsed, block.GasLimit, len(block.Withdrawals), block.BlobGasUsed, block.ParentBeaconBlockRoot, block.RequestsHash)
+}
+
+func (s *ClientSuite) Test35UnknownBlockIsNotFound() {
+	var byNumber core.Block
+	s.Require().NoError(s.client.Call(s.T().Context(), ETHGetBlockByNumber(uuid.New().String(), "0xffffffffff", false, &byNumber)))
+	s.Require().False(byNumber.Found())
+
+	var byHash core.Block
+	s.Require().NoError(s.client.Call(s.T().Context(), ETHGetBlockByHash(uuid.New().String(), "0x"+strings.Repeat("ab", 32), true, &byHash)))
+	s.Require().False(byHash.Found())
+	s.T().Logf("Client chain %d Test35UnknownBlockIsNotFound Result", s.ChainID)
+	s.T().Logf("\tblock 0xffffffffff and hash 0xabab… decode to the zero Block")
 }

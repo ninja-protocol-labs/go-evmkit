@@ -274,7 +274,7 @@ func ETHSendRawTransaction(id string, rawTx string, result *string) Element {
 }
 
 // ETHGetBlockByNumber builds the eth_getBlockByNumber element.
-func ETHGetBlockByNumber(id string, block string, fullTx bool, result *map[string]any) Element {
+func ETHGetBlockByNumber(id string, block string, fullTx bool, result *core.Block) Element {
 	return Element{
 		ID:     id,
 		Method: MethodETHGetBlockByNumber,
@@ -284,7 +284,7 @@ func ETHGetBlockByNumber(id string, block string, fullTx bool, result *map[strin
 }
 
 // ETHGetBlockByHash builds the eth_getBlockByHash element.
-func ETHGetBlockByHash(id string, blockHash string, fullTx bool, result *map[string]any) Element {
+func ETHGetBlockByHash(id string, blockHash string, fullTx bool, result *core.Block) Element {
 	return Element{
 		ID:     id,
 		Method: MethodETHGetBlockByHash,

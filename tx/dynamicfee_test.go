@@ -290,7 +290,7 @@ func (s *DynamicFeeTxSuite) Test02BuildSignBroadcastTokenTransfer() {
 
 func (s *DynamicFeeTxSuite) Test03ExplicitFieldsAreMinedAsSet() {
 	var nonceHex, tipHex string
-	var block map[string]any
+	var block core.Block
 	s.Require().NoError(s.client.Batch(s.T().Context(), rpc.Elements{
 		rpc.ETHGetTransactionCount("nonce", s.from.String(), rpc.BlockTagPending, &nonceHex),
 		rpc.ETHMaxPriorityFeePerGas("tip", &tipHex),
@@ -301,9 +301,8 @@ func (s *DynamicFeeTxSuite) Test03ExplicitFieldsAreMinedAsSet() {
 	tip, err := encoding.Hex.DecodeBig(tipHex)
 	s.Require().NoError(err)
 	tip.Add(tip, big.NewInt(1))
-	baseFee, err := encoding.Hex.DecodeBig(block["baseFeePerGas"].(string))
-	s.Require().NoError(err)
-	feeCap := new(big.Int).Add(new(big.Int).Mul(baseFee, big.NewInt(3)), tip)
+	s.Require().NotNil(block.BaseFeePerGas)
+	feeCap := new(big.Int).Add(new(big.Int).Mul(block.BaseFeePerGas, big.NewInt(3)), tip)
 	gasLimit := uint64(150_000)
 
 	cfg := NewDynamicFeeTxConfigurator(s.from, s.recipient, big.NewInt(1), nil).
@@ -362,7 +361,7 @@ func (s *DynamicFeeTxSuite) Test03ExplicitFieldsAreMinedAsSet() {
 }
 
 func (s *DynamicFeeTxSuite) Test04BaseFeeMultiplierSetsFeeCap() {
-	var before map[string]any
+	var before core.Block
 	var tipHex string
 	s.Require().NoError(s.client.Batch(s.T().Context(), rpc.Elements{
 		rpc.ETHGetBlockByNumber("block", rpc.BlockTagLatest, false, &before),
@@ -379,13 +378,11 @@ func (s *DynamicFeeTxSuite) Test04BaseFeeMultiplierSetsFeeCap() {
 	txn, err := NewDynamicFeeTxBuilder().Build(s.T().Context(), cfg, s.client)
 	s.Require().NoError(err)
 
-	var after map[string]any
+	var after core.Block
 	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBlockByNumber("block", rpc.BlockTagLatest, false, &after)))
-	baseBefore, err := encoding.Hex.DecodeBig(before["baseFeePerGas"].(string))
-	s.Require().NoError(err)
-	baseAfter, err := encoding.Hex.DecodeBig(after["baseFeePerGas"].(string))
-	s.Require().NoError(err)
-	low, high := baseBefore, baseAfter
+	s.Require().NotNil(before.BaseFeePerGas)
+	s.Require().NotNil(after.BaseFeePerGas)
+	low, high := before.BaseFeePerGas, after.BaseFeePerGas
 	if low.Cmp(high) > 0 {
 		low, high = high, low
 	}

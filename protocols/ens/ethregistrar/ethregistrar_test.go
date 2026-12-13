@@ -137,22 +137,20 @@ func (s *ETHRegistrarSuite) SetupSuite() {
 		s.Require().NoError(err)
 		s.Require().True(receipt.Status, "commit %d reverted", i)
 		s.totalFee.Add(s.totalFee, new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed)))
-		var block map[string]any
+		var block core.Block
 		s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetBlockByNumber("block", encoding.Hex.EncodeUint64(receipt.BlockNumber), false, &block)))
-		lastAt, err = encoding.Hex.DecodeUint64(block["timestamp"].(string))
-		s.Require().NoError(err)
+		lastAt = block.Timestamp
 		if i == 0 {
 			s.firstCommit, s.firstAt = receipt, lastAt
 		}
 	}
 
 	s.Require().Eventually(func() bool {
-		var block map[string]any
+		var block core.Block
 		if err := s.client.Call(s.ctx, rpc.ETHGetBlockByNumber("block", rpc.BlockTagLatest, false, &block)); err != nil {
 			return false
 		}
-		now, err := encoding.Hex.DecodeUint64(block["timestamp"].(string))
-		return err == nil && now >= lastAt+s.minAge
+		return block.Timestamp >= lastAt+s.minAge
 	}, 3*time.Minute, 2*time.Second, "commitments never reached MIN_COMMITMENT_AGE")
 
 	s.T().Logf("SetupSuite: registrar %s, payment token %s, actor %s, labels %q, first commit block %d at %d", s.contract, s.paymentToken, s.from, labels, s.firstCommit.BlockNumber, s.firstAt)
@@ -476,10 +474,9 @@ func (s *ETHRegistrarSuite) Test12RegisterConsumesTheCommitmentAndPays() {
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "register reverted")
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed)))
-	var block map[string]any
+	var block core.Block
 	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetBlockByNumber("block", encoding.Hex.EncodeUint64(receipt.BlockNumber), false, &block)))
-	registeredAt, err := encoding.Hex.DecodeUint64(block["timestamp"].(string))
-	s.Require().NoError(err)
+	registeredAt := block.Timestamp
 
 	events, err := ExtractNamesRegistered(receipt.Logs)
 	s.Require().NoError(err)

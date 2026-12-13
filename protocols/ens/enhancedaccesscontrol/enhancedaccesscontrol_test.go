@@ -132,10 +132,9 @@ func (s *EnhancedAccessControlSuite) SetupSuite() {
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "commit reverted")
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed)))
-	var block map[string]any
+	var block core.Block
 	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetBlockByNumber("block", encoding.Hex.EncodeUint64(receipt.BlockNumber), false, &block)))
-	committedAt, err := encoding.Hex.DecodeUint64(block["timestamp"].(string))
-	s.Require().NoError(err)
+	committedAt := block.Timestamp
 
 	price, err := registrar.GetRegisterPrice(s.ctx, nil, ethregistrar.NewPriceRequest(s.registrar, s.label, duration, s.paymentToken))
 	s.Require().NoError(err)
@@ -147,12 +146,11 @@ func (s *EnhancedAccessControlSuite) SetupSuite() {
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed)))
 
 	s.Require().Eventually(func() bool {
-		var latest map[string]any
+		var latest core.Block
 		if err := s.client.Call(s.ctx, rpc.ETHGetBlockByNumber("block", rpc.BlockTagLatest, false, &latest)); err != nil {
 			return false
 		}
-		now, err := encoding.Hex.DecodeUint64(latest["timestamp"].(string))
-		return err == nil && now >= committedAt+minAge
+		return latest.Timestamp >= committedAt+minAge
 	}, 3*time.Minute, 2*time.Second, "commitment never reached MIN_COMMITMENT_AGE")
 
 	_, hash, err = registrar.Register(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), ethregistrar.NewRegisterRequest(s.registrar, registration, s.paymentToken))

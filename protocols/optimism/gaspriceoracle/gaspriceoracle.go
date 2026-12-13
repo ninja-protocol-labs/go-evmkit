@@ -9,6 +9,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
@@ -210,15 +211,14 @@ func (g *GasPriceOracle) QuoteTx(ctx context.Context, opts *bind.CallOptions, re
 		if block == "" {
 			block = rpc.BlockTagLatest
 		}
-		var header map[string]any
+		var header core.Block
 		if err := g.c.Call(ctx, rpc.ETHGetBlockByNumber("block", block, false, &header)); err != nil {
 			return nil, fmt.Errorf("gaspriceoracle: quoteTx: %w", err)
 		}
-		number, ok := header["number"].(string)
-		if !ok {
-			return nil, fmt.Errorf("gaspriceoracle: quoteTx: block %s has no number", block)
+		if !header.Found() {
+			return nil, fmt.Errorf("gaspriceoracle: quoteTx: block %s not found", block)
 		}
-		block = number
+		block = encoding.Hex.EncodeUint64(header.Number)
 	}
 
 	var l1Hex, limitHex, estimateHex string
@@ -299,15 +299,14 @@ func (g *GasPriceOracle) SendMaxValue(ctx context.Context, opts *bind.CallOption
 		if block == "" {
 			block = rpc.BlockTagLatest
 		}
-		var header map[string]any
+		var header core.Block
 		if err := g.c.Call(ctx, rpc.ETHGetBlockByNumber("block", block, false, &header)); err != nil {
 			return nil, fmt.Errorf("gaspriceoracle: sendMaxValue: %w", err)
 		}
-		number, ok := header["number"].(string)
-		if !ok {
-			return nil, fmt.Errorf("gaspriceoracle: sendMaxValue: block %s has no number", block)
+		if !header.Found() {
+			return nil, fmt.Errorf("gaspriceoracle: sendMaxValue: block %s not found", block)
 		}
-		block = number
+		block = encoding.Hex.EncodeUint64(header.Number)
 	}
 
 	var boundHex, limitHex string

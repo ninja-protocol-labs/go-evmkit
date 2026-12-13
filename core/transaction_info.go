@@ -27,7 +27,7 @@ type TransactionInfo struct {
 	MaxFeePerGas         *big.Int // nil unless a fee-market tx
 	MaxPriorityFeePerGas *big.Int // nil unless a fee-market tx
 	MaxFeePerBlobGas     *big.Int // nil unless a blob tx
-	BlobVersionedHashes  []*types.Hash
+	BlobVersionedHashes  []types.Hash
 	AccessList           AccessList
 	AuthorizationList    AuthorizationList
 	BlockHash            *types.Hash // nil while pending
@@ -191,7 +191,7 @@ func (t *TransactionInfo) UnmarshalJSON(data []byte) error {
 		if err != nil {
 			return fmt.Errorf("core: transaction: blobVersionedHashes[%d]: %w", i, err)
 		}
-		out.BlobVersionedHashes = append(out.BlobVersionedHashes, hash)
+		out.BlobVersionedHashes = append(out.BlobVersionedHashes, *hash)
 	}
 	for i, e := range j.AccessList {
 		if e.Address == nil {
