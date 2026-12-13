@@ -317,7 +317,7 @@ func TestETHCallAndEstimateGasParams(t *testing.T) {
 	account, err := types.NewAddressFromHex("0x5555555555555555555555555555555555555555")
 	require.NoError(t, err)
 	override := NewStateOverride().WithNonce(account, 1)
-	params := map[string]any{"to": account.String()}
+	params := NewCallArgs("", "", "").WithTo(account.String())
 	var result string
 
 	cases := []struct {
@@ -378,7 +378,7 @@ func TestClientSendsStateOverrideAsThirdParam(t *testing.T) {
 	}))
 	defer srv.Close()
 	cli := NewClient(srv.URL)
-	params := map[string]any{"to": account.String()}
+	params := NewCallArgs("", "", "").WithTo(account.String())
 
 	var results [4]string
 	cases := []struct {
@@ -417,9 +417,9 @@ func TestClientSendsStateOverrideAsThirdParam(t *testing.T) {
 		require.Equal(t, "0x2a", results[i], i)
 		require.Equal(t, c.method, gotMethod, i)
 
-		var gotCall map[string]any
+		var gotCall CallArgs
 		require.NoError(t, json.Unmarshal(gotParams[0], &gotCall), i)
-		require.Equal(t, params, gotCall, i)
+		require.Equal(t, *params, gotCall, i)
 		var gotBlock string
 		require.NoError(t, json.Unmarshal(gotParams[1], &gotBlock), i)
 		require.Equal(t, c.block, gotBlock, i)
@@ -443,7 +443,7 @@ func TestClientRejectsInvalidStateOverrideWithoutRPC(t *testing.T) {
 	}))
 	defer srv.Close()
 	cli := NewClient(srv.URL)
-	params := map[string]any{"to": account.String()}
+	params := NewCallArgs("", "", "").WithTo(account.String())
 	var slot, value [32]byte
 
 	invalid := []*StateOverride{

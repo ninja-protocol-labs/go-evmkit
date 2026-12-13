@@ -26,25 +26,25 @@ func TestReadsSendCalldataAndDecode(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 		require.Equal(t, rpc.MethodETHCall, e.Method)
-		call := e.Params.([]any)[0].(map[string]any)
-		switch call["data"] {
+		call := e.Params.([]any)[0].(*rpc.CallArgs)
+		switch call.Data {
 		case "0x02571be3ee6c4522aab0003e8d14cd40a6af439055fd2577951148c14b6cea9a53475835":
-			require.Equal(t, registry.String(), call["to"])
+			require.Equal(t, registry.String(), call.To)
 			*e.Result.(*string) = "0x000000000000000000000000d8da6bf26964af9d7eed9e03e53415d37aa96045"
 		case "0x0178b8bfee6c4522aab0003e8d14cd40a6af439055fd2577951148c14b6cea9a53475835":
-			require.Equal(t, registry.String(), call["to"])
+			require.Equal(t, registry.String(), call.To)
 			*e.Result.(*string) = "0x000000000000000000000000231b0ee14048e9dccd1d247744d114a4eb5e8e63"
 		case "0x16a25cbdee6c4522aab0003e8d14cd40a6af439055fd2577951148c14b6cea9a53475835":
-			require.Equal(t, registry.String(), call["to"])
+			require.Equal(t, registry.String(), call.To)
 			*e.Result.(*string) = "0x0000000000000000000000000000000000000000000000000000000000000e10"
 		case "0x3b3b57deee6c4522aab0003e8d14cd40a6af439055fd2577951148c14b6cea9a53475835":
-			require.Equal(t, resolver.String(), call["to"])
+			require.Equal(t, resolver.String(), call.To)
 			*e.Result.(*string) = "0x000000000000000000000000d8da6bf26964af9d7eed9e03e53415d37aa96045"
 		case "0x01ffc9a73b3b57de00000000000000000000000000000000000000000000000000000000":
-			require.Equal(t, resolver.String(), call["to"])
+			require.Equal(t, resolver.String(), call.To)
 			*e.Result.(*string) = "0x0000000000000000000000000000000000000000000000000000000000000001"
 		default:
-			t.Fatalf("unexpected calldata %v", call["data"])
+			t.Fatalf("unexpected calldata %v", call.Data)
 		}
 		return nil
 	}).Times(5)
@@ -117,12 +117,13 @@ func TestWritesSendCalldata(t *testing.T) {
 	require.NoError(t, err)
 	registry := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
 	beef := types.MustNewAddressFromHex("0x000000000000000000000000000000000000beef")
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(1))
-	builder.Nonce(7)
-	builder.Limit(60_000)
-	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
-	opts := bind.NewTransactOptions(key, builder)
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(1)).
+		WithNonce(7).
+		WithGasLimit(60_000).
+		WithGasFeeCap(big.NewInt(30_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000_000))
+	opts := bind.NewTransactOptions(key, tmpl)
 
 	var raws [][]byte
 	c := mocks.NewClient(t)
@@ -170,16 +171,17 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xa11ce))
 	require.NoError(t, err)
 	registry := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(1))
-	builder.Nonce(11)
-	builder.Limit(60_000)
-	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(1)).
+		WithNonce(11).
+		WithGasLimit(60_000).
+		WithGasFeeCap(big.NewInt(30_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000_000))
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32000, Message: "nonce too low"}).Twice()
 
-	signed, hash, err := New(c).SetTTL(t.Context(), bind.NewTransactOptions(key, builder), NewSetTTLRequest(registry, Namehash("eth"), 60))
+	signed, hash, err := New(c).SetTTL(t.Context(), bind.NewTransactOptions(key, tmpl), NewSetTTLRequest(registry, Namehash("eth"), 60))
 	require.ErrorContains(t, err, "eip137: setTTL: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.Nil(t, hash)
@@ -191,7 +193,7 @@ func TestInvalidRequestsDoNotCallRPC(t *testing.T) {
 	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xa11ce))
 	require.NoError(t, err)
 	client := New(mocks.NewClient(t))
-	opts := bind.NewTransactOptions(key, tx.NewDynamicFeeBuilder())
+	opts := bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil))
 	registry := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
 
 	for _, req := range []*NodeRequest{nil, NewNodeRequest(nil, Namehash("eth")), NewNodeRequest(registry, nil)} {

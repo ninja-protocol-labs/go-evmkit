@@ -1,6 +1,7 @@
 package tx
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -24,15 +25,19 @@ var (
 	ErrNonceUsedElsewhere = errors.New("tx: nonce used by another transaction")
 )
 
-var _ Packer = (*SpeedUpConfig)(nil)
-var _ Packer = (*CancelConfig)(nil)
-
-// SpeedUpConfig rebuilds original with the same type, nonce, to, value, data, gas, access and authorization lists and higher fees.
+// SpeedUpTxConfigurator rebuilds original with the same type, nonce, to, value, data, gas, access and authorization lists and higher fees.
 // Each fee is the larger of geth's replacement floor, max(original+1, original*(100+bump)/100) with bump defaulting to MinBumpPercent,
 // and the current market fee (a fee cap built on the chosen tip); an original fee left nil is unknown and has no floor.
 // A fee set explicitly must still clear the floor.
-type SpeedUpConfig struct {
+type SpeedUpTxConfigurator struct {
 	original core.Transaction
+	from     *types.Address
+	to       *types.Address
+	value    *big.Int
+	data     []byte
+	chainID  *big.Int
+	nonce    *uint64
+	gasLimit *uint64
 
 	bumpPct              uint64
 	gasPrice             *big.Int
@@ -43,56 +48,134 @@ type SpeedUpConfig struct {
 	tipBlocks            uint64
 }
 
-// NewSpeedUpConfig returns a SpeedUpConfig replacing original, which may come from core.DecodeTransaction or GetTransaction.
-func NewSpeedUpConfig(original core.Transaction) *SpeedUpConfig {
-	return &SpeedUpConfig{
-		original: original,
+// NewSpeedUpTxConfigurator returns a SpeedUpTxConfigurator replacing original, which may come from core.DecodeTransaction or GetTransaction.
+func NewSpeedUpTxConfigurator(original core.Transaction) *SpeedUpTxConfigurator {
+	c := &SpeedUpTxConfigurator{original: original}
+	switch t := original.(type) {
+	case *core.LegacyTx:
+		if t != nil {
+			c.to, c.data, c.chainID, c.nonce, c.gasLimit = t.To, t.Data, t.ChainID, new(t.Nonce), new(t.GasLimit)
+		}
+	case *core.DynamicFeeTx:
+		if t != nil {
+			c.to, c.data, c.chainID, c.nonce, c.gasLimit = t.To, t.Data, t.ChainID, new(t.Nonce), new(t.GasLimit)
+		}
+	case *core.SetCodeTx:
+		if t != nil {
+			c.to, c.data, c.chainID, c.nonce, c.gasLimit = t.To, t.Data, t.ChainID, new(t.Nonce), new(t.GasLimit)
+		}
 	}
+	if c.nonce != nil {
+		c.value = original.Amount()
+		if sender, err := original.Sender(); err == nil {
+			c.from = sender
+		}
+	}
+	return c
 }
 
-// WithBumpPercent sets how far each fee rises over the original (default MinBumpPercent); below MinBumpPercent Pack fails.
-func (c *SpeedUpConfig) WithBumpPercent(percent uint64) *SpeedUpConfig {
+// WithBumpPercent sets how far each fee rises over the original (default MinBumpPercent); below MinBumpPercent Build fails.
+func (c *SpeedUpTxConfigurator) WithBumpPercent(percent uint64) *SpeedUpTxConfigurator {
 	c.bumpPct = percent
 	return c
 }
 
 // WithGasPrice sets a legacy replacement's gasPrice explicitly, skipping the market lookup.
-func (c *SpeedUpConfig) WithGasPrice(gasPrice *big.Int) *SpeedUpConfig {
+func (c *SpeedUpTxConfigurator) WithGasPrice(gasPrice *big.Int) *SpeedUpTxConfigurator {
 	c.gasPrice = gasPrice
 	return c
 }
 
 // WithGasTipCap sets a type-2 or type-4 replacement's maxPriorityFeePerGas explicitly.
-func (c *SpeedUpConfig) WithGasTipCap(gasTipCap *big.Int) *SpeedUpConfig {
+func (c *SpeedUpTxConfigurator) WithGasTipCap(gasTipCap *big.Int) *SpeedUpTxConfigurator {
 	c.gasTipCap = gasTipCap
 	return c
 }
 
 // WithGasFeeCap sets a type-2 or type-4 replacement's maxFeePerGas explicitly.
-func (c *SpeedUpConfig) WithGasFeeCap(gasFeeCap *big.Int) *SpeedUpConfig {
+func (c *SpeedUpTxConfigurator) WithGasFeeCap(gasFeeCap *big.Int) *SpeedUpTxConfigurator {
 	c.gasFeeCap = gasFeeCap
 	return c
 }
 
-// WithBaseFeeMultiplier sets the market fee cap to nextBaseFee*percent/100 + tip, as in DynamicFeeTxConfig (default 200).
-func (c *SpeedUpConfig) WithBaseFeeMultiplier(percent uint64) *SpeedUpConfig {
+// WithBaseFeeMultiplier sets the market fee cap to nextBaseFee*percent/100 + tip, as in DynamicFeeTxConfigurator (default 200).
+func (c *SpeedUpTxConfigurator) WithBaseFeeMultiplier(percent uint64) *SpeedUpTxConfigurator {
 	c.baseFeeMultiplierPct = percent
 	return c
 }
 
-// WithTipPercentile sets the eth_feeHistory window for the market tip, as in DynamicFeeTxConfig.
-func (c *SpeedUpConfig) WithTipPercentile(percentile float64, blocks uint64) *SpeedUpConfig {
+// WithTipPercentile sets the eth_feeHistory window for the market tip, as in DynamicFeeTxConfigurator.
+func (c *SpeedUpTxConfigurator) WithTipPercentile(percentile float64, blocks uint64) *SpeedUpTxConfigurator {
 	c.tipPercentile = percentile
 	c.tipBlocks = blocks
 	return c
 }
 
-// Pack returns the unsigned replacement; only the market fees are read from client, and only for fees not set explicitly.
-func (c *SpeedUpConfig) Pack(ctx context.Context, client rpc.Client) (core.Transaction, error) {
-	if c.original == nil {
+// From returns the original's recovered sender, or nil when it is unsigned.
+func (c *SpeedUpTxConfigurator) From() *types.Address {
+	if c.from == nil {
+		return nil
+	}
+	return c.from.Copy()
+}
+
+func (c *SpeedUpTxConfigurator) To() *types.Address {
+	if c.to == nil {
+		return nil
+	}
+	return c.to.Copy()
+}
+
+func (c *SpeedUpTxConfigurator) Value() *big.Int {
+	if c.value == nil {
+		return nil
+	}
+	return new(big.Int).Set(c.value)
+}
+
+func (c *SpeedUpTxConfigurator) Data() []byte {
+	return bytes.Clone(c.data)
+}
+
+func (c *SpeedUpTxConfigurator) ChainID() *big.Int {
+	if c.chainID == nil {
+		return nil
+	}
+	return new(big.Int).Set(c.chainID)
+}
+
+func (c *SpeedUpTxConfigurator) Nonce() *uint64 {
+	if c.nonce == nil {
+		return nil
+	}
+	return new(*c.nonce)
+}
+
+func (c *SpeedUpTxConfigurator) GasLimit() *uint64 {
+	if c.gasLimit == nil {
+		return nil
+	}
+	return new(*c.gasLimit)
+}
+
+// SpeedUpTxBuilder packs a SpeedUpTxConfigurator; only the market fees are read from cli, and only for fees not set explicitly.
+type SpeedUpTxBuilder struct{}
+
+// NewSpeedUpTxBuilder returns a SpeedUpTxBuilder.
+func NewSpeedUpTxBuilder() *SpeedUpTxBuilder {
+	return &SpeedUpTxBuilder{}
+}
+
+// Build returns the unsigned replacement, of the original's type.
+func (b *SpeedUpTxBuilder) Build(ctx context.Context, cfg Configurator, client rpc.Client) (core.Transaction, error) {
+	sc, ok := cfg.(*SpeedUpTxConfigurator)
+	if !ok {
+		return nil, fmt.Errorf("tx: speed up builder: %w: %T", ErrConfiguratorMismatch, cfg)
+	}
+	if sc == nil || sc.original == nil {
 		return nil, fmt.Errorf("tx: speed up: original transaction is nil")
 	}
-	bump := c.bumpPct
+	bump := sc.bumpPct
 	if bump == 0 {
 		bump = MinBumpPercent
 	}
@@ -101,7 +184,7 @@ func (c *SpeedUpConfig) Pack(ctx context.Context, client rpc.Client) (core.Trans
 	}
 	raise := new(big.Int).Add(big.NewInt(100), new(big.Int).SetUint64(bump))
 
-	switch orig := c.original.(type) {
+	switch orig := sc.original.(type) {
 	case *core.LegacyTx:
 		if orig == nil {
 			return nil, fmt.Errorf("tx: speed up: original transaction is nil")
@@ -114,12 +197,13 @@ func (c *SpeedUpConfig) Pack(ctx context.Context, client rpc.Client) (core.Trans
 			}
 		}
 
-		gasPrice := c.gasPrice
+		gasPrice := sc.gasPrice
 		if gasPrice != nil && gasPrice.Cmp(minPrice) < 0 {
 			return nil, fmt.Errorf("%w: gasPrice %s, need at least %s", ErrBumpTooSmall, gasPrice, minPrice)
 		}
 		if gasPrice == nil {
-			market, err := NewLegacyTxConfig(nil, orig.To, nil, nil).WithChainID(new(big.Int).Set(rlp.BigOrZero(orig.ChainID))).WithNonce(orig.Nonce).WithGasLimit(orig.GasLimit).Pack(ctx, client)
+			cfg := NewLegacyTxConfigurator(nil, orig.To, nil, nil).WithChainID(new(big.Int).Set(rlp.BigOrZero(orig.ChainID))).WithNonce(orig.Nonce).WithGasLimit(orig.GasLimit)
+			market, err := NewLegacyTxBuilder().Build(ctx, cfg, client)
 			if err != nil {
 				return nil, fmt.Errorf("tx: speed up: market price: %w", err)
 			}
@@ -173,7 +257,7 @@ func (c *SpeedUpConfig) Pack(ctx context.Context, client rpc.Client) (core.Trans
 			}
 		}
 
-		tip, feeCap := c.gasTipCap, c.gasFeeCap
+		tip, feeCap := sc.gasTipCap, sc.gasFeeCap
 		if tip != nil && tip.Cmp(minTip) < 0 {
 			return nil, fmt.Errorf("%w: maxPriorityFeePerGas %s, need at least %s", ErrBumpTooSmall, tip, minTip)
 		}
@@ -181,16 +265,16 @@ func (c *SpeedUpConfig) Pack(ctx context.Context, client rpc.Client) (core.Trans
 			return nil, fmt.Errorf("%w: maxFeePerGas %s, need at least %s", ErrBumpTooSmall, feeCap, minFeeCap)
 		}
 		if tip == nil || feeCap == nil {
-			marketConfig := NewDynamicFeeTxConfig(nil, to, nil, nil).
+			cfg := NewDynamicFeeTxConfigurator(nil, to, nil, nil).
 				WithChainID(new(big.Int).Set(chainID)).
 				WithNonce(nonce).
 				WithGasLimit(gasLimit).
-				WithBaseFeeMultiplier(c.baseFeeMultiplierPct).
-				WithTipPercentile(c.tipPercentile, c.tipBlocks)
+				WithBaseFeeMultiplier(sc.baseFeeMultiplierPct).
+				WithTipPercentile(sc.tipPercentile, sc.tipBlocks)
 			if tip != nil {
-				marketConfig = marketConfig.WithGasTipCap(tip)
+				cfg.WithGasTipCap(tip)
 			}
-			market, err := marketConfig.Pack(ctx, client)
+			market, err := NewDynamicFeeTxBuilder().Build(ctx, cfg, client)
 			if err != nil {
 				return nil, fmt.Errorf("tx: speed up: market fees: %w", err)
 			}
@@ -225,8 +309,8 @@ func (c *SpeedUpConfig) Pack(ctx context.Context, client rpc.Client) (core.Trans
 				To:         to,
 				Value:      t.Amount(),
 				Data:       append([]byte(nil), t.Data...),
-				AccessList: append(core.AccessList(nil), t.AccessList...),
-				AuthList:   append([]core.Authorization(nil), t.AuthList...),
+				AccessList: t.AccessList.Copy(),
+				AuthList:   t.AuthList.Copy(),
 			}, nil
 		}
 		t := orig.(*core.DynamicFeeTx)
@@ -239,97 +323,155 @@ func (c *SpeedUpConfig) Pack(ctx context.Context, client rpc.Client) (core.Trans
 			To:         to,
 			Value:      t.Amount(),
 			Data:       append([]byte(nil), t.Data...),
-			AccessList: append(core.AccessList(nil), t.AccessList...),
+			AccessList: t.AccessList.Copy(),
 		}, nil
 
 	default:
-		return nil, fmt.Errorf("%w: %T", ErrUnsupportedTxType, c.original)
+		return nil, fmt.Errorf("%w: %T", ErrUnsupportedTxType, sc.original)
 	}
 }
 
-// CancelConfig replaces the transaction at a nonce with a zero-value self-transfer under the same fee rules as SpeedUpConfig.
-type CancelConfig struct {
+// CancelTxConfigurator replaces the transaction at a nonce with a zero-value self-transfer under the same fee rules as SpeedUpTxConfigurator.
+type CancelTxConfigurator struct {
 	original core.Transaction
 	from     *types.Address
-	nonce    uint64
-
-	speedUp  *SpeedUpConfig
+	chainID  *big.Int
+	nonce    *uint64
 	gasLimit *uint64
+
+	speedUp *SpeedUpTxConfigurator
 }
 
-// NewCancelConfig cancels original: same sender and nonce, fees raised over original's.
-func NewCancelConfig(original core.Transaction) *CancelConfig {
-	return &CancelConfig{
+// NewCancelTxConfigurator cancels original: same sender and nonce, fees raised over original's.
+func NewCancelTxConfigurator(original core.Transaction) *CancelTxConfigurator {
+	c := &CancelTxConfigurator{
 		original: original,
-		speedUp:  NewSpeedUpConfig(nil),
+		speedUp:  NewSpeedUpTxConfigurator(nil),
 	}
+	su := NewSpeedUpTxConfigurator(original)
+	c.from, c.chainID, c.nonce = su.from, su.chainID, su.nonce
+	return c
 }
 
-// NewNonceCancelConfig cancels whatever from sent at nonce without knowing its fees: the market fees are used, so a stuck
+// NewNonceCancelTxConfigurator cancels whatever from sent at nonce without knowing its fees: the market fees are used, so a stuck
 // transaction that paid more than the market makes the pool reject the cancel as underpriced; raise it with WithGasFeeCap/WithGasTipCap.
-func NewNonceCancelConfig(from *types.Address, nonce uint64) *CancelConfig {
-	return &CancelConfig{
+func NewNonceCancelTxConfigurator(from *types.Address, nonce uint64) *CancelTxConfigurator {
+	return &CancelTxConfigurator{
 		from:    from,
-		nonce:   nonce,
-		speedUp: NewSpeedUpConfig(nil),
+		nonce:   &nonce,
+		speedUp: NewSpeedUpTxConfigurator(nil),
 	}
 }
 
-// WithBumpPercent see SpeedUpConfig.WithBumpPercent.
-func (c *CancelConfig) WithBumpPercent(percent uint64) *CancelConfig {
+// WithBumpPercent see SpeedUpTxConfigurator.WithBumpPercent.
+func (c *CancelTxConfigurator) WithBumpPercent(percent uint64) *CancelTxConfigurator {
 	c.speedUp.WithBumpPercent(percent)
 	return c
 }
 
-// WithGasPric: see SpeedUpConfig.WithGasPrice; only for cancelling a legacy original.
-func (c *CancelConfig) WithGasPrice(gasPrice *big.Int) *CancelConfig {
+// WithGasPrice see SpeedUpTxConfigurator.WithGasPrice; only for cancelling a legacy original.
+func (c *CancelTxConfigurator) WithGasPrice(gasPrice *big.Int) *CancelTxConfigurator {
 	c.speedUp.WithGasPrice(gasPrice)
 	return c
 }
 
-// WithGasTipCap see SpeedUpConfig.WithGasTipCap.
-func (c *CancelConfig) WithGasTipCap(gasTipCap *big.Int) *CancelConfig {
+// WithGasTipCap see SpeedUpTxConfigurator.WithGasTipCap.
+func (c *CancelTxConfigurator) WithGasTipCap(gasTipCap *big.Int) *CancelTxConfigurator {
 	c.speedUp.WithGasTipCap(gasTipCap)
 	return c
 }
 
-// WithGasFeeCap see SpeedUpConfig.WithGasFeeCap.
-func (c *CancelConfig) WithGasFeeCap(gasFeeCap *big.Int) *CancelConfig {
+// WithGasFeeCap see SpeedUpTxConfigurator.WithGasFeeCap.
+func (c *CancelTxConfigurator) WithGasFeeCap(gasFeeCap *big.Int) *CancelTxConfigurator {
 	c.speedUp.WithGasFeeCap(gasFeeCap)
 	return c
 }
 
-// WithBaseFeeMultiplier see SpeedUpConfig.WithBaseFeeMultiplier.
-func (c *CancelConfig) WithBaseFeeMultiplier(percent uint64) *CancelConfig {
+// WithBaseFeeMultiplier see SpeedUpTxConfigurator.WithBaseFeeMultiplier.
+func (c *CancelTxConfigurator) WithBaseFeeMultiplier(percent uint64) *CancelTxConfigurator {
 	c.speedUp.WithBaseFeeMultiplier(percent)
 	return c
 }
 
-// WithTipPercentile see SpeedUpConfig.WithTipPercentile.
-func (c *CancelConfig) WithTipPercentile(percentile float64, blocks uint64) *CancelConfig {
+// WithTipPercentile see SpeedUpTxConfigurator.WithTipPercentile.
+func (c *CancelTxConfigurator) WithTipPercentile(percentile float64, blocks uint64) *CancelTxConfigurator {
 	c.speedUp.WithTipPercentile(percentile, blocks)
 	return c
 }
 
 // WithGasLimit sets the cancel's gas (default 21,000), e.g. for chains whose transfers cost more.
-func (c *CancelConfig) WithGasLimit(gasLimit uint64) *CancelConfig {
+func (c *CancelTxConfigurator) WithGasLimit(gasLimit uint64) *CancelTxConfigurator {
 	c.gasLimit = &gasLimit
 	return c
 }
 
-// Pack returns the unsigned cancel: a 21,000-gas, zero-value transfer to the sender itself, or to the zero address when the sender has code
+func (c *CancelTxConfigurator) From() *types.Address {
+	if c.from == nil {
+		return nil
+	}
+	return c.from.Copy()
+}
+
+// To returns nil: the cancel goes to the sender or the zero address, decided at Build from the sender's code.
+func (c *CancelTxConfigurator) To() *types.Address {
+	return nil
+}
+
+func (c *CancelTxConfigurator) Value() *big.Int {
+	return new(big.Int)
+}
+
+func (c *CancelTxConfigurator) Data() []byte {
+	return nil
+}
+
+func (c *CancelTxConfigurator) ChainID() *big.Int {
+	if c.chainID == nil {
+		return nil
+	}
+	return new(big.Int).Set(c.chainID)
+}
+
+func (c *CancelTxConfigurator) Nonce() *uint64 {
+	if c.nonce == nil {
+		return nil
+	}
+	return new(*c.nonce)
+}
+
+func (c *CancelTxConfigurator) GasLimit() *uint64 {
+	if c.gasLimit == nil {
+		return nil
+	}
+	return new(*c.gasLimit)
+}
+
+// CancelTxBuilder packs a CancelTxConfigurator.
+type CancelTxBuilder struct{}
+
+// NewCancelTxBuilder returns a CancelTxBuilder.
+func NewCancelTxBuilder() *CancelTxBuilder {
+	return &CancelTxBuilder{}
+}
+
+// Build returns the unsigned cancel: a 21,000-gas, zero-value transfer to the sender itself, or to the zero address when the sender has code
 // (an EIP-7702 delegated account would run its delegate on a self-transfer). A legacy original is cancelled with a legacy transaction, any other with type 2.
-func (c *CancelConfig) Pack(ctx context.Context, client rpc.Client) (core.Transaction, error) {
-	from, nonce := c.from, c.nonce
+func (b *CancelTxBuilder) Build(ctx context.Context, cfg Configurator, client rpc.Client) (core.Transaction, error) {
+	cc, ok := cfg.(*CancelTxConfigurator)
+	if !ok {
+		return nil, fmt.Errorf("tx: cancel builder: %w: %T", ErrConfiguratorMismatch, cfg)
+	}
+	if cc == nil || (cc.original == nil && cc.nonce == nil) {
+		return nil, fmt.Errorf("tx: cancel: neither original nor nonce is set")
+	}
+	var from *types.Address
+	var nonce uint64
 	var chainID *big.Int
 	legacy := false
-	if c.original != nil {
-		sender, err := c.original.Sender()
-		if err != nil {
-			return nil, fmt.Errorf("tx: cancel: original sender: %w", err)
-		}
-		from, nonce = sender, c.original.AddressNonce()
-		switch t := c.original.(type) {
+	if cc.original == nil {
+		from, nonce = cc.from, *cc.nonce
+	} else {
+		switch t := cc.original.(type) {
 		case *core.LegacyTx:
 			chainID, legacy = t.ChainID, true
 		case *core.DynamicFeeTx:
@@ -337,8 +479,13 @@ func (c *CancelConfig) Pack(ctx context.Context, client rpc.Client) (core.Transa
 		case *core.SetCodeTx:
 			chainID = t.ChainID
 		default:
-			return nil, fmt.Errorf("%w: %T", ErrUnsupportedTxType, c.original)
+			return nil, fmt.Errorf("%w: %T", ErrUnsupportedTxType, cc.original)
 		}
+		sender, err := cc.original.Sender()
+		if err != nil {
+			return nil, fmt.Errorf("tx: cancel: original sender: %w", err)
+		}
+		from, nonce = sender, cc.original.AddressNonce()
 	}
 	if from == nil {
 		return nil, fmt.Errorf("tx: cancel: from is nil")
@@ -366,17 +513,17 @@ func (c *CancelConfig) Pack(ctx context.Context, client rpc.Client) (core.Transa
 		to = types.ZeroAddress()
 	}
 	gasLimit := uint64(21_000)
-	if c.gasLimit != nil {
-		gasLimit = *c.gasLimit
+	if cc.gasLimit != nil {
+		gasLimit = *cc.gasLimit
 	}
 
 	var base core.Transaction
 	switch {
 	case legacy:
-		base = &core.LegacyTx{ChainID: chainID, Nonce: nonce, GasPrice: c.original.(*core.LegacyTx).GasPrice, GasLimit: gasLimit, To: to}
-	case c.original != nil:
+		base = &core.LegacyTx{ChainID: chainID, Nonce: nonce, GasPrice: cc.original.(*core.LegacyTx).GasPrice, GasLimit: gasLimit, To: to}
+	case cc.original != nil:
 		var tip, feeCap *big.Int
-		switch t := c.original.(type) {
+		switch t := cc.original.(type) {
 		case *core.DynamicFeeTx:
 			tip, feeCap = t.GasTipCap, t.GasFeeCap
 		case *core.SetCodeTx:
@@ -387,9 +534,9 @@ func (c *CancelConfig) Pack(ctx context.Context, client rpc.Client) (core.Transa
 		base = &core.DynamicFeeTx{ChainID: chainID, Nonce: nonce, GasLimit: gasLimit, To: to}
 	}
 
-	speedUp := *c.speedUp
+	speedUp := *cc.speedUp
 	speedUp.original = base
-	cancel, err := speedUp.Pack(ctx, client)
+	cancel, err := NewSpeedUpTxBuilder().Build(ctx, &speedUp, client)
 	if err != nil {
 		return nil, fmt.Errorf("tx: cancel: %w", err)
 	}

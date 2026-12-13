@@ -132,6 +132,10 @@ func (e Element) toRequest() request {
 // Elements is a batch of Element, sent together as one JSON-RPC batch request.
 type Elements []Element
 
+func NewElements() Elements {
+	return Elements{}
+}
+
 // With appends elem and returns the receiver, for chaining.
 func (e *Elements) With(elem Element) *Elements {
 	*e = append(*e, elem)
@@ -211,29 +215,29 @@ func ETHGetCode(id string, address, block string, result *string) Element {
 }
 
 // ETHCall builds the eth_call element; a nil override omits the third argument.
-func ETHCall(id string, params any, block string, override *StateOverride, result *string) Element {
-	args := []any{params, block}
+func ETHCall(id string, args *CallArgs, block string, override *StateOverride, result *string) Element {
+	params := []any{args, block}
 	if override != nil {
-		args = append(args, override)
+		params = append(params, override)
 	}
 	return Element{
 		ID:     id,
 		Method: MethodETHCall,
-		Params: args,
+		Params: params,
 		Result: result,
 	}
 }
 
 // ETHEstimateGas builds the eth_estimateGas element; a nil override omits the third argument.
-func ETHEstimateGas(id string, params any, block string, override *StateOverride, result *string) Element {
-	args := []any{params, block}
+func ETHEstimateGas(id string, args *CallArgs, block string, override *StateOverride, result *string) Element {
+	params := []any{args, block}
 	if override != nil {
-		args = append(args, override)
+		params = append(params, override)
 	}
 	return Element{
 		ID:     id,
 		Method: MethodETHEstimateGas,
-		Params: args,
+		Params: params,
 		Result: result,
 	}
 }
@@ -388,11 +392,11 @@ func ETHFeeHistory(id string, blockCount string, newestBlock string, rewardPerce
 }
 
 // ETHCreateAccessList builds the eth_createAccessList element.
-func ETHCreateAccessList(id string, params any, block string, result *map[string]any) Element {
+func ETHCreateAccessList(id string, args *CallArgs, block string, result *map[string]any) Element {
 	return Element{
 		ID:     id,
 		Method: MethodETHCreateAccessList,
-		Params: []any{params, block},
+		Params: []any{args, block},
 		Result: result,
 	}
 }

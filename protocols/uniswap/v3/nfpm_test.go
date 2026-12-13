@@ -160,11 +160,11 @@ func (s *NFPMSuite) SetupSuite() {
 		s.Require().NoError(err)
 		s.T().Logf("SetupSuite: deploying token %s %s, predicted address %s", names[i], symbols[i], predicted)
 
-		builder := tx.NewDynamicFeeBuilder()
-		builder.PriceBuffer(150)
-		builder.LimitBuffer(300)
+		tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+			WithBaseFeeMultiplier(150).
+			WithGasLimitBuffer(300)
 
-		deployTx, hash, err := s.deployer.Deploy(s.ctx, bind.NewTransactOptions(s.signer, builder), deploy.NewCreate2Request(s.nicks, deployment))
+		deployTx, hash, err := s.deployer.Deploy(s.ctx, bind.NewTransactOptions(s.signer, tmpl), deploy.NewCreate2Request(s.nicks, deployment))
 		s.Require().NoError(err)
 
 		s.mu.Lock()
@@ -198,10 +198,10 @@ func (s *NFPMSuite) SetupSuite() {
 		calldata, err := tokenMintFn.EncodeCall(s.from, s.mintValue)
 		s.Require().NoError(err)
 
-		mintBuilder := tx.NewDynamicFeeBuilder()
-		mintBuilder.PriceBuffer(150)
-		mintBuilder.LimitBuffer(300)
-		unsignedMint, err := mintBuilder.Build(s.from, token, big.NewInt(0), calldata).Pack(s.ctx, s.client)
+		mintCfg := tx.NewDynamicFeeTxConfigurator(s.from, token, big.NewInt(0), calldata).
+			WithBaseFeeMultiplier(150).
+			WithGasLimitBuffer(300)
+		unsignedMint, err := tx.NewDynamicFeeTxBuilder().Build(s.ctx, mintCfg, s.client)
 		s.Require().NoError(err)
 		s.Require().NoError(unsignedMint.Sign(s.signer))
 		s.mu.Lock()
@@ -245,7 +245,8 @@ func (s *NFPMSuite) TearDownSuite() {
 
 			s.T().Logf("TearDownSuite: leftover balance of %s is %s, burning it", tb.Token, tb.Amount)
 
-			unsignedBurn, err := tx.NewDynamicFeeBuilder().Build(s.from, tb.Token, big.NewInt(0), calldata).Pack(s.ctx, s.client)
+			unsignedBurnCfg := tx.NewDynamicFeeTxConfigurator(s.from, tb.Token, big.NewInt(0), calldata)
+			unsignedBurn, err := tx.NewDynamicFeeTxBuilder().Build(s.ctx, unsignedBurnCfg, s.client)
 			s.Require().NoError(err)
 			s.Require().NoError(unsignedBurn.Sign(s.signer))
 			s.mu.Lock()
@@ -309,10 +310,10 @@ func (s *NFPMSuite) Test02CreateAndInitializePoolIfNecessary() {
 	s.Require().False(predicted.IsZero())
 	s.T().Logf("Test02CreateAndInitializePoolIfNecessary: CallCreateAndInitializePoolIfNecessary predicted pool=%s", predicted)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.PriceBuffer(150)
-	builder.LimitBuffer(300)
-	sentTx, hash, err := s.v3Nfpm.CreateAndInitializePoolIfNecessary(s.ctx, bind.NewTransactOptions(s.signer, builder), NewCreateAndInitializePoolIfNecessaryRequest(s.nfpm, s.tokenA, s.tokenB, s.Fee, sqrtPriceX96))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithBaseFeeMultiplier(150).
+		WithGasLimitBuffer(300)
+	sentTx, hash, err := s.v3Nfpm.CreateAndInitializePoolIfNecessary(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewCreateAndInitializePoolIfNecessaryRequest(s.nfpm, s.tokenA, s.tokenB, s.Fee, sqrtPriceX96))
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -345,10 +346,10 @@ func (s *NFPMSuite) Test03CreateAndInitializePoolIfNecessaryAlreadyInitialized()
 	s.Require().True(predicted.Equal(s.pool))
 	s.T().Logf("Test03CreateAndInitializePoolIfNecessaryAlreadyInitialized: CallCreateAndInitializePoolIfNecessary predicted pool=%s", predicted)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.PriceBuffer(150)
-	builder.LimitBuffer(300)
-	sentTx, hash, err := s.v3Nfpm.CreateAndInitializePoolIfNecessary(s.ctx, bind.NewTransactOptions(s.signer, builder), NewCreateAndInitializePoolIfNecessaryRequest(s.nfpm, s.tokenA, s.tokenB, s.Fee, sqrtPriceX96))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithBaseFeeMultiplier(150).
+		WithGasLimitBuffer(300)
+	sentTx, hash, err := s.v3Nfpm.CreateAndInitializePoolIfNecessary(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewCreateAndInitializePoolIfNecessaryRequest(s.nfpm, s.tokenA, s.tokenB, s.Fee, sqrtPriceX96))
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -374,10 +375,10 @@ func (s *NFPMSuite) Test04Mint() {
 	s.T().Logf("Test04Mint: token0=%s token1=%s amount0Desired=%s amount1Desired=%s deadline=%s", s.tokenA, s.tokenB, amount, amount, deadline)
 
 	for _, token := range []*types.Address{s.tokenA, s.tokenB} {
-		builder := tx.NewDynamicFeeBuilder()
-		builder.PriceBuffer(150)
-		builder.LimitBuffer(300)
-		approveTx, approveHash, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, builder), erc20.NewApproveRequest(token, s.nfpm, amount))
+		tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+			WithBaseFeeMultiplier(150).
+			WithGasLimitBuffer(300)
+		approveTx, approveHash, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), erc20.NewApproveRequest(token, s.nfpm, amount))
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, approveTx.MaxFee())
@@ -405,10 +406,10 @@ func (s *NFPMSuite) Test04Mint() {
 	s.Require().True(predictedLiquidity.Sign() > 0)
 	s.T().Logf("Test04Mint: CallMint predicted tokenId=%s liquidity=%s amount0=%s amount1=%s", predictedTokenId, predictedLiquidity, predictedAmount0, predictedAmount1)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.PriceBuffer(150)
-	builder.LimitBuffer(300)
-	sentTx, hash, err := s.v3Nfpm.Mint(s.ctx, bind.NewTransactOptions(s.signer, builder), NewNFPMMintRequest(s.nfpm, params, nil))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)
+	tmpl.WithBaseFeeMultiplier(150)
+	tmpl.WithGasLimitBuffer(300)
+	sentTx, hash, err := s.v3Nfpm.Mint(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewNFPMMintRequest(s.nfpm, params, nil))
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -499,10 +500,10 @@ func (s *NFPMSuite) Test06IncreaseLiquidity() {
 	s.T().Logf("Test06IncreaseLiquidity: tokenId=%s amount0Desired=%s amount1Desired=%s deadline=%s", s.tokenId, amount, amount, deadline)
 
 	for _, token := range []*types.Address{s.tokenA, s.tokenB} {
-		builder := tx.NewDynamicFeeBuilder()
-		builder.PriceBuffer(150)
-		builder.LimitBuffer(300)
-		approveTx, approveHash, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, builder), erc20.NewApproveRequest(token, s.nfpm, amount))
+		tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+			WithBaseFeeMultiplier(150).
+			WithGasLimitBuffer(300)
+		approveTx, approveHash, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), erc20.NewApproveRequest(token, s.nfpm, amount))
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, approveTx.MaxFee())
@@ -529,10 +530,10 @@ func (s *NFPMSuite) Test06IncreaseLiquidity() {
 	s.Require().True(predictedLiquidity.Sign() > 0)
 	s.T().Logf("Test06IncreaseLiquidity: CallIncreaseLiquidity predicted liquidity=%s amount0=%s amount1=%s", predictedLiquidity, predictedAmount0, predictedAmount1)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.PriceBuffer(150)
-	builder.LimitBuffer(300)
-	sentTx, hash, err := s.v3Nfpm.IncreaseLiquidity(s.ctx, bind.NewTransactOptions(s.signer, builder), NewIncreaseLiquidityRequest(s.nfpm, params, nil))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)
+	tmpl.WithBaseFeeMultiplier(150)
+	tmpl.WithGasLimitBuffer(300)
+	sentTx, hash, err := s.v3Nfpm.IncreaseLiquidity(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewIncreaseLiquidityRequest(s.nfpm, params, nil))
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -581,10 +582,10 @@ func (s *NFPMSuite) Test07DecreaseLiquidity() {
 	s.Require().True(predictedAmount1.Sign() > 0)
 	s.T().Logf("Test07DecreaseLiquidity: CallDecreaseLiquidity predicted amount0=%s amount1=%s", predictedAmount0, predictedAmount1)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.PriceBuffer(150)
-	builder.LimitBuffer(300)
-	sentTx, hash, err := s.v3Nfpm.DecreaseLiquidity(s.ctx, bind.NewTransactOptions(s.signer, builder), NewDecreaseLiquidityRequest(s.nfpm, params))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithBaseFeeMultiplier(150).
+		WithGasLimitBuffer(300)
+	sentTx, hash, err := s.v3Nfpm.DecreaseLiquidity(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewDecreaseLiquidityRequest(s.nfpm, params))
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -630,10 +631,10 @@ func (s *NFPMSuite) Test08Collect() {
 	s.Require().True(predictedAmount1.Sign() > 0)
 	s.T().Logf("Test08Collect: CallCollect predicted amount0=%s amount1=%s", predictedAmount0, predictedAmount1)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.PriceBuffer(150)
-	builder.LimitBuffer(300)
-	sentTx, hash, err := s.v3Nfpm.Collect(s.ctx, bind.NewTransactOptions(s.signer, builder), NewNFPMCollectRequest(s.nfpm, params))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithBaseFeeMultiplier(150).
+		WithGasLimitBuffer(300)
+	sentTx, hash, err := s.v3Nfpm.Collect(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewNFPMCollectRequest(s.nfpm, params))
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -669,10 +670,10 @@ func (s *NFPMSuite) Test08Collect() {
 func (s *NFPMSuite) Test09Burn() {
 	s.T().Logf("Test09Burn: tokenId=%s", s.tokenId)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.PriceBuffer(150)
-	builder.LimitBuffer(300)
-	sentTx, hash, err := s.v3Nfpm.Burn(s.ctx, bind.NewTransactOptions(s.signer, builder), NewNFPMBurnRequest(s.nfpm, s.tokenId))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithBaseFeeMultiplier(150).
+		WithGasLimitBuffer(300)
+	sentTx, hash, err := s.v3Nfpm.Burn(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewNFPMBurnRequest(s.nfpm, s.tokenId))
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -723,10 +724,10 @@ func (s *NFPMSuite) Test10Multicall() {
 	s.Require().Len(results, 1)
 	s.T().Logf("Test10Multicall: CallMulticall results=%v", results)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.PriceBuffer(150)
-	builder.LimitBuffer(300)
-	sentTx, hash, err := s.v3Nfpm.Multicall(s.ctx, bind.NewTransactOptions(s.signer, builder), NewNFPMMulticallRequest(s.nfpm, calls, nil))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithBaseFeeMultiplier(150).
+		WithGasLimitBuffer(300)
+	sentTx, hash, err := s.v3Nfpm.Multicall(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewNFPMMulticallRequest(s.nfpm, calls, nil))
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -747,10 +748,10 @@ func (s *NFPMSuite) Test11Permit() {
 	s.T().Logf("Test11Permit: minting a fresh position to permit over, amount0Desired=%s amount1Desired=%s", amount, amount)
 
 	for _, token := range []*types.Address{s.tokenA, s.tokenB} {
-		builder := tx.NewDynamicFeeBuilder()
-		builder.PriceBuffer(150)
-		builder.LimitBuffer(300)
-		approveTx, approveHash, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, builder), erc20.NewApproveRequest(token, s.nfpm, amount))
+		tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+			WithBaseFeeMultiplier(150).
+			WithGasLimitBuffer(300)
+		approveTx, approveHash, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), erc20.NewApproveRequest(token, s.nfpm, amount))
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, approveTx.MaxFee())
@@ -772,10 +773,10 @@ func (s *NFPMSuite) Test11Permit() {
 
 	mintParams := NewMintParams(s.tokenA, s.tokenB, s.Fee, big.NewInt(-600), big.NewInt(600), amount, amount, big.NewInt(0), big.NewInt(0), s.from, mintDeadline)
 
-	mintBuilder := tx.NewDynamicFeeBuilder()
-	mintBuilder.PriceBuffer(150)
-	mintBuilder.LimitBuffer(300)
-	mintTx, mintHash, err := s.v3Nfpm.Mint(s.ctx, bind.NewTransactOptions(s.signer, mintBuilder), NewNFPMMintRequest(s.nfpm, mintParams, nil))
+	mintTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithBaseFeeMultiplier(150).
+		WithGasLimitBuffer(300)
+	mintTx, mintHash, err := s.v3Nfpm.Mint(s.ctx, bind.NewTransactOptions(s.signer, mintTmpl), NewNFPMMintRequest(s.nfpm, mintParams, nil))
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, mintTx.MaxFee())
@@ -831,10 +832,10 @@ func (s *NFPMSuite) Test11Permit() {
 	s.Require().NoError(err)
 	s.T().Logf("Test11Permit: tokenId=%s spender=%s nonce=%s deadline=%s signature=%s", permitTokenId, spender, nonce, permitDeadline, sig)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.PriceBuffer(150)
-	builder.LimitBuffer(300)
-	permitTx, hash, err := s.v3Nfpm.Permit(s.ctx, bind.NewTransactOptions(s.signer, builder), NewPermitRequest(s.nfpm, spender, permitTokenId, permitDeadline, sig))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)
+	tmpl.WithBaseFeeMultiplier(150)
+	tmpl.WithGasLimitBuffer(300)
+	permitTx, hash, err := s.v3Nfpm.Permit(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewPermitRequest(s.nfpm, spender, permitTokenId, permitDeadline, sig))
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, permitTx.MaxFee())
@@ -895,10 +896,10 @@ func (s *NFPMSuite) Test13PermitExpired() {
 	sig, err := permit.Sign(domain, s.signer)
 	s.Require().NoError(err)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.PriceBuffer(150)
-	builder.LimitBuffer(300)
-	revertTx, revertHash, err := s.v3Nfpm.Permit(s.ctx, bind.NewTransactOptions(s.signer, builder), NewPermitRequest(s.nfpm, spender, s.permitTokenId, expiredDeadline, sig))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithBaseFeeMultiplier(150).
+		WithGasLimitBuffer(300)
+	revertTx, revertHash, err := s.v3Nfpm.Permit(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewPermitRequest(s.nfpm, spender, s.permitTokenId, expiredDeadline, sig))
 	s.Require().ErrorIs(err, ErrPermitExpired)
 	s.Require().Nil(revertTx)
 	s.Require().Nil(revertHash)
@@ -911,10 +912,10 @@ func (s *NFPMSuite) Test14BurnNotCleared() {
 	s.Require().True(position.Liquidity.Sign() > 0)
 	s.T().Logf("Test14BurnNotCleared: tokenId=%s still has liquidity=%s", s.permitTokenId, position.Liquidity)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.PriceBuffer(150)
-	builder.LimitBuffer(300)
-	revertTx, revertHash, err := s.v3Nfpm.Burn(s.ctx, bind.NewTransactOptions(s.signer, builder), NewNFPMBurnRequest(s.nfpm, s.permitTokenId))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithBaseFeeMultiplier(150).
+		WithGasLimitBuffer(300)
+	revertTx, revertHash, err := s.v3Nfpm.Burn(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewNFPMBurnRequest(s.nfpm, s.permitTokenId))
 	s.Require().ErrorIs(err, ErrNotCleared)
 	s.Require().Nil(revertTx)
 	s.Require().Nil(revertHash)
@@ -925,10 +926,10 @@ func (s *NFPMSuite) Test15SweepTokenInsufficientToken() {
 	amountMinimum := big.NewInt(1)
 	s.T().Logf("Test15SweepTokenInsufficientToken: token=%s amountMinimum=%s (NFPM holds none of it)", s.tokenA, amountMinimum)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.PriceBuffer(150)
-	builder.LimitBuffer(300)
-	revertTx, revertHash, err := s.v3Nfpm.SweepToken(s.ctx, bind.NewTransactOptions(s.signer, builder), NewNFPMSweepTokenRequest(s.nfpm, s.tokenA, amountMinimum, s.from))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithBaseFeeMultiplier(150).
+		WithGasLimitBuffer(300)
+	revertTx, revertHash, err := s.v3Nfpm.SweepToken(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewNFPMSweepTokenRequest(s.nfpm, s.tokenA, amountMinimum, s.from))
 	s.Require().ErrorIs(err, ErrInsufficientToken)
 	s.Require().Nil(revertTx)
 	s.Require().Nil(revertHash)
@@ -942,10 +943,10 @@ func (s *NFPMSuite) Test16MintDeadlineExpired() {
 
 	params := NewMintParams(s.tokenA, s.tokenB, s.Fee, big.NewInt(-600), big.NewInt(600), amount, amount, big.NewInt(0), big.NewInt(0), s.from, expiredDeadline)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.PriceBuffer(150)
-	builder.LimitBuffer(300)
-	revertTx, revertHash, err := s.v3Nfpm.Mint(s.ctx, bind.NewTransactOptions(s.signer, builder), NewNFPMMintRequest(s.nfpm, params, nil))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithBaseFeeMultiplier(150).
+		WithGasLimitBuffer(300)
+	revertTx, revertHash, err := s.v3Nfpm.Mint(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewNFPMMintRequest(s.nfpm, params, nil))
 	s.Require().ErrorIs(err, ErrTransactionTooOld)
 	s.Require().Nil(revertTx)
 	s.Require().Nil(revertHash)

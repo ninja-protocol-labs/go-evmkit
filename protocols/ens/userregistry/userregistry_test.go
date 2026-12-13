@@ -189,7 +189,7 @@ func (s *UserRegistrySuite) Test02DeployNeedsAtLeastOneRoleHolder() {
 func (s *UserRegistrySuite) Test03DeployCreatesAnEmancipatedRegistry() {
 	data, err := EncodeInitialize([]permissionedresolver.Grant{*permissionedresolver.NewGrant(s.from, s.roles)})
 	s.Require().NoError(err)
-	_, hash, err := s.factory.DeployProxy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), verifiablefactory.NewDeployProxyRequest(s.factoryAddr, s.implementation, s.salt, data))
+	_, hash, err := s.factory.DeployProxy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), verifiablefactory.NewDeployProxyRequest(s.factoryAddr, s.implementation, s.salt, data))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -239,7 +239,7 @@ func (s *UserRegistrySuite) Test04RegistryInitializesOnlyOnce() {
 
 	err := s.registry.CallInitialize(s.ctx, bind.NewCallOptions().WithFrom(s.stranger), NewInitializeRequest(s.proxy, []permissionedresolver.Grant{*permissionedresolver.NewGrant(s.stranger, s.roles)}))
 	s.Require().ErrorIs(err, ErrInvalidInitialization)
-	signed, hash, sent := s.registry.Initialize(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), NewInitializeRequest(s.proxy, []permissionedresolver.Grant{*permissionedresolver.NewGrant(s.from, s.roles)}))
+	signed, hash, sent := s.registry.Initialize(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewInitializeRequest(s.proxy, []permissionedresolver.Grant{*permissionedresolver.NewGrant(s.from, s.roles)}))
 	s.Require().ErrorIs(sent, ErrInvalidInitialization)
 	s.Require().Nil(signed)
 	s.Require().Nil(hash)
@@ -257,7 +257,7 @@ func (s *UserRegistrySuite) Test05RegistrarRegistersASubname() {
 
 	_, err := s.registry.CallRegister(s.ctx, bind.NewCallOptions().WithFrom(s.stranger), req)
 	s.Require().ErrorIs(err, enhancedaccesscontrol.ErrUnauthorizedAccountRoles)
-	_, hash, err := s.registry.Register(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), req)
+	_, hash, err := s.registry.Register(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), req)
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -301,7 +301,7 @@ func (s *UserRegistrySuite) Test06EmancipatedRegistryUpgradesOnlyIntoTheSet() {
 	stranger := s.registry.CallUpgradeToAndCall(s.ctx, bind.NewCallOptions().WithFrom(s.stranger), erc1967.NewUpgradeToAndCallRequest(s.proxy, s.foreign, nil))
 	s.Require().ErrorIs(stranger, enhancedaccesscontrol.ErrUnauthorizedAccountRoles)
 
-	signed, hash, sent := s.registry.UpgradeToAndCall(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), erc1967.NewUpgradeToAndCallRequest(s.proxy, s.foreign, nil))
+	signed, hash, sent := s.registry.UpgradeToAndCall(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc1967.NewUpgradeToAndCallRequest(s.proxy, s.foreign, nil))
 	s.Require().ErrorIs(sent, ErrUpgradeTargetNotApproved)
 	s.Require().Nil(signed)
 	s.Require().Nil(hash)

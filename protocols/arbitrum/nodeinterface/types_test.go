@@ -48,7 +48,7 @@ func TestConstructors(t *testing.T) {
 	require.Same(t, DefaultNodeInterfaceAddress, posterReq.Contract)
 	require.Same(t, to, posterReq.To)
 	require.Equal(t, data, posterReq.Data)
-	require.Equal(t, auths, posterReq.AuthorizationList)
+	require.Equal(t, core.AuthorizationList(auths), posterReq.AuthorizationList)
 }
 
 func TestRequestsValidate(t *testing.T) {

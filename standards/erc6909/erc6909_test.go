@@ -132,7 +132,7 @@ func (s *ERC6909Suite) SetupSuite() {
 		salt,
 	)
 
-	deployTx, hash, err := s.deployer.Deploy(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeBuilder()), deploy.NewCreate2Request(s.factory, deployment))
+	deployTx, hash, err := s.deployer.Deploy(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(s.factory, deployment))
 	s.Require().NoError(err)
 
 	s.mu.Lock()
@@ -164,7 +164,7 @@ func (s *ERC6909Suite) SetupSuite() {
 
 	var unsignedMint core.Transaction
 	s.Require().Eventually(func() bool {
-		u, err := tx.NewDynamicFeeBuilder().Build(s.from, contract, big.NewInt(0), calldata).Pack(s.ctx, s.client)
+		u, err := tx.NewDynamicFeeTxBuilder().Build(s.ctx, tx.NewDynamicFeeTxConfigurator(s.from, contract, big.NewInt(0), calldata), s.client)
 		if err != nil || u.Gas() < 40000 {
 			return false
 		}
@@ -205,7 +205,8 @@ func (s *ERC6909Suite) TearDownSuite() {
 			calldata, err := burnFn.EncodeCall(holder, s.id, balance)
 			s.Require().NoError(err)
 
-			unsignedBurn, err := tx.NewDynamicFeeBuilder().Build(s.from, s.contract, big.NewInt(0), calldata).Pack(ctx, s.client)
+			unsignedBurnCfg := tx.NewDynamicFeeTxConfigurator(s.from, s.contract, big.NewInt(0), calldata)
+			unsignedBurn, err := tx.NewDynamicFeeTxBuilder().Build(ctx, unsignedBurnCfg, s.client)
 			s.Require().NoError(err)
 			s.Require().NoError(unsignedBurn.Sign(s.signer))
 			s.mu.Lock()
@@ -290,7 +291,7 @@ func (s *ERC6909Suite) Test01ReadMethods() {
 }
 
 func (s *ERC6909Suite) Test02SetOperator() {
-	sentTx, hash, err := s.erc6909.SetOperator(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeBuilder()), NewSetOperatorRequest(s.contract, s.to, true))
+	sentTx, hash, err := s.erc6909.SetOperator(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetOperatorRequest(s.contract, s.to, true))
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -324,7 +325,7 @@ func (s *ERC6909Suite) Test02SetOperator() {
 	s.T().Logf("\tIsOperator")
 	s.T().Logf("\t\tAfter: %v", after)
 
-	revertTx, revertHash, err := s.erc6909.SetOperator(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeBuilder()), NewSetOperatorRequest(s.contract, s.to, false))
+	revertTx, revertHash, err := s.erc6909.SetOperator(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetOperatorRequest(s.contract, s.to, false))
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, revertTx.MaxFee())
@@ -354,7 +355,7 @@ func (s *ERC6909Suite) Test02SetOperator() {
 func (s *ERC6909Suite) Test03Transfer() {
 	half := new(big.Int).Div(s.amount, big.NewInt(2))
 
-	sentTx, hash, err := s.erc6909.Transfer(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeBuilder()), NewTransferRequest(s.contract, s.to, s.id, half))
+	sentTx, hash, err := s.erc6909.Transfer(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferRequest(s.contract, s.to, s.id, half))
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -400,7 +401,7 @@ func (s *ERC6909Suite) Test03Transfer() {
 func (s *ERC6909Suite) Test04Approve() {
 	half := new(big.Int).Div(s.amount, big.NewInt(2))
 
-	sentTx, hash, err := s.erc6909.Approve(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeBuilder()), NewApproveRequest(s.contract, s.spender, s.id, half))
+	sentTx, hash, err := s.erc6909.Approve(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewApproveRequest(s.contract, s.spender, s.id, half))
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -440,7 +441,7 @@ func (s *ERC6909Suite) Test04Approve() {
 func (s *ERC6909Suite) Test05TransferFrom() {
 	half := new(big.Int).Div(s.amount, big.NewInt(2))
 
-	sentTx, hash, err := s.erc6909.TransferFrom(s.ctx, bind.NewTransactOptions(s.spenderSigner, tx.NewDynamicFeeBuilder()), NewTransferFromRequest(s.contract, s.from, s.to, s.id, half))
+	sentTx, hash, err := s.erc6909.TransferFrom(s.ctx, bind.NewTransactOptions(s.spenderSigner, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferFromRequest(s.contract, s.from, s.to, s.id, half))
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -491,7 +492,7 @@ func (s *ERC6909Suite) Test05TransferFrom() {
 }
 
 func (s *ERC6909Suite) Test06TransferInvalidReceiver() {
-	signed, hash, err := s.erc6909.Transfer(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeBuilder()), NewTransferRequest(s.contract, types.ZeroAddress(), s.id, big.NewInt(1)))
+	signed, hash, err := s.erc6909.Transfer(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferRequest(s.contract, types.ZeroAddress(), s.id, big.NewInt(1)))
 	s.Require().Nil(signed)
 	s.Require().Nil(hash)
 	s.Require().Error(err)
@@ -507,7 +508,7 @@ func (s *ERC6909Suite) Test06TransferInvalidReceiver() {
 }
 
 func (s *ERC6909Suite) Test07ApproveInvalidSpender() {
-	signed, hash, err := s.erc6909.Approve(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeBuilder()), NewApproveRequest(s.contract, types.ZeroAddress(), s.id, s.amount))
+	signed, hash, err := s.erc6909.Approve(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewApproveRequest(s.contract, types.ZeroAddress(), s.id, s.amount))
 	s.Require().Nil(signed)
 	s.Require().Nil(hash)
 	s.Require().Error(err)
@@ -523,7 +524,7 @@ func (s *ERC6909Suite) Test07ApproveInvalidSpender() {
 }
 
 func (s *ERC6909Suite) Test08TransferInsufficientBalance() {
-	signed, hash, err := s.erc6909.Transfer(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeBuilder()), NewTransferRequest(s.contract, s.to, s.id, big.NewInt(1)))
+	signed, hash, err := s.erc6909.Transfer(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferRequest(s.contract, s.to, s.id, big.NewInt(1)))
 	s.Require().Nil(signed)
 	s.Require().Nil(hash)
 	s.Require().Error(err)
@@ -539,7 +540,7 @@ func (s *ERC6909Suite) Test08TransferInsufficientBalance() {
 }
 
 func (s *ERC6909Suite) Test09TransferFromInsufficientAllowance() {
-	signed, hash, err := s.erc6909.TransferFrom(s.ctx, bind.NewTransactOptions(s.spenderSigner, tx.NewDynamicFeeBuilder()), NewTransferFromRequest(s.contract, s.from, s.to, s.id, big.NewInt(1)))
+	signed, hash, err := s.erc6909.TransferFrom(s.ctx, bind.NewTransactOptions(s.spenderSigner, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferFromRequest(s.contract, s.from, s.to, s.id, big.NewInt(1)))
 	s.Require().Nil(signed)
 	s.Require().Nil(hash)
 	s.Require().Error(err)

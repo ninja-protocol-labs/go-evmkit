@@ -65,20 +65,18 @@ func Call(ctx context.Context, c rpc.Client, opts *CallOptions, to *types.Addres
 		return nil, fmt.Errorf("bind: call: %w: %w", ErrInvalidOptions, err)
 	}
 
-	params := map[string]any{
-		"to":   to.String(),
-		"data": encoding.Hex.EncodePrefixed(calldata),
-	}
+	var from, value string
 	if opts.From != nil {
-		params["from"] = opts.From.String()
+		from = opts.From.String()
 	}
 	if opts.Value != nil {
-		value, err := encoding.Hex.EncodeBig(opts.Value)
+		v, err := encoding.Hex.EncodeBig(opts.Value)
 		if err != nil {
 			return nil, fmt.Errorf("bind: call: %w: value: %w", ErrInvalidOptions, err)
 		}
-		params["value"] = value
+		value = v
 	}
+	args := rpc.NewCallArgs(from, value, encoding.Hex.EncodePrefixed(calldata)).WithTo(to.String())
 
 	block := opts.Block
 	if block == "" {
@@ -86,7 +84,7 @@ func Call(ctx context.Context, c rpc.Client, opts *CallOptions, to *types.Addres
 	}
 
 	var raw string
-	if err := c.Call(ctx, rpc.ETHCall("call", params, block, opts.StateOverride, &raw)); err != nil {
+	if err := c.Call(ctx, rpc.ETHCall("call", args, block, opts.StateOverride, &raw)); err != nil {
 		return nil, err
 	}
 	data, err := encoding.Hex.Decode(raw)

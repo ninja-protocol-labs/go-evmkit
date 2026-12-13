@@ -100,7 +100,7 @@ func (s *ERC6372Suite) SetupSuite() {
 	runtime := fmt.Appendf(nil, "%s-%d", s.Salt, time.Now().UnixNano())
 	for mode := range s.clocks {
 		deployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(code, s.ClockConstructor.Inputs, []any{uint8(mode), s.caip2}), [32]byte(core.Keccak256(fmt.Appendf(nil, "%s-%d", runtime, mode)).Bytes()))
-		_, hash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), deploy.NewCreate2Request(factory, deployment))
+		_, hash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(factory, deployment))
 		s.Require().NoError(err)
 		receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 		s.Require().NoError(err)

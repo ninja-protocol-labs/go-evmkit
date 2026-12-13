@@ -78,7 +78,7 @@ func (s *NodeInterfaceSuite) SetupSuite() {
 
 	var arbOSHex string
 	arbOSData := abi.NewFunction("arbOSVersion", nil, abi.NewTypes(abi.Uint256)).SelectorBytes()
-	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHCall("arbOS", map[string]any{"to": "0x0000000000000000000000000000000000000064", "data": encoding.Hex.EncodePrefixed(arbOSData)}, rpc.BlockTagLatest, nil, &arbOSHex)))
+	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHCall("arbOS", rpc.NewCallArgs("", "", encoding.Hex.EncodePrefixed(arbOSData)).WithTo("0x0000000000000000000000000000000000000064"), rpc.BlockTagLatest, nil, &arbOSHex)))
 	arbOS, err := encoding.Hex.DecodeBig(arbOSHex)
 	s.Require().NoError(err)
 
@@ -185,7 +185,7 @@ func (s *NodeInterfaceSuite) Test04GasEstimateComponentsMatchesEstimateGas() {
 	components, err := s.ni.GasEstimateComponents(s.ctx, pinned, NewGasEstimateComponentsRequest(s.nodeInterface, s.recipient, false, nil))
 	s.Require().NoError(err)
 	var estimateHex string
-	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHEstimateGas("estimate", map[string]any{"from": s.from.String(), "to": s.recipient.String(), "value": "0x1"}, latestHex, nil, &estimateHex)))
+	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHEstimateGas("estimate", rpc.NewCallArgs(s.from.String(), "0x1", "").WithTo(s.recipient.String()), latestHex, nil, &estimateHex)))
 	estimate, err := encoding.Hex.DecodeUint64(estimateHex)
 	s.Require().NoError(err)
 	l1, err := s.ni.GasEstimateL1Component(s.ctx, pinned, NewGasEstimateL1ComponentRequest(s.nodeInterface, s.recipient, false, nil))

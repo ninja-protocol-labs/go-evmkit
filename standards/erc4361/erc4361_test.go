@@ -122,7 +122,7 @@ func (s *ERC4361Suite) SetupSuite() {
 	args, err := abi.Pack(abi.NewTypes(abi.Address), s.from)
 	s.Require().NoError(err)
 	s.walletSalt, s.walletInit = salt, append(append([]byte{}, code...), args...)
-	_, hash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), deploy.NewCreate2Request(s.nicks, deployment))
+	_, hash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(s.nicks, deployment))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)

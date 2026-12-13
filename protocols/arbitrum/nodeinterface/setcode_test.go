@@ -97,12 +97,12 @@ func TestSetCodeBuilderAddsAuthorizationPosterGas(t *testing.T) {
 			}))
 			defer srv.Close()
 
-			b := NewSetCodeBuilder(DefaultNodeInterfaceAddress, []core.Authorization{authA, authB})
-			b.LimitBuffer(tc.buffer)
-			b.StateOverride(override)
-			b.ExtraGas(tc.extra)
-			var builder tx.Builder = b
-			packed, err := builder.Build(from, to, big.NewInt(3), data).Pack(t.Context(), rpc.NewClient(srv.URL))
+			cfg := tx.NewSetCodeTxConfigurator(from, to, big.NewInt(3), data, []core.Authorization{authA, authB}).
+				WithGasLimitBuffer(tc.buffer).
+				WithStateOverride(override).
+				WithExtraGas(tc.extra)
+			var builder tx.Builder = NewSetCodeTxBuilder(DefaultNodeInterfaceAddress)
+			packed, err := builder.Build(t.Context(), cfg, rpc.NewClient(srv.URL))
 			require.NoError(t, err)
 			require.Equal(t, tc.want, packed.Gas())
 			require.Equal(t, 1, estimateCalls)
@@ -156,13 +156,14 @@ func TestSetCodeBuilderExplicitLimitSkipsNodeInterface(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	b := NewSetCodeBuilder(DefaultNodeInterfaceAddress, []core.Authorization{auth})
-	b.ChainID(big.NewInt(1))
-	b.Nonce(1)
-	b.Price(big.NewInt(2), big.NewInt(1))
-	b.Limit(77_000)
-	b.ExtraGas(10_000)
-	packed, err := b.Build(from, to, nil, nil).Pack(t.Context(), rpc.NewClient(srv.URL))
+	cfg := tx.NewSetCodeTxConfigurator(from, to, nil, nil, []core.Authorization{auth}).
+		WithChainID(big.NewInt(1)).
+		WithNonce(1).
+		WithGasFeeCap(big.NewInt(2)).
+		WithGasTipCap(big.NewInt(1)).
+		WithGasLimit(77_000).
+		WithExtraGas(10_000)
+	packed, err := NewSetCodeTxBuilder(DefaultNodeInterfaceAddress).Build(t.Context(), cfg, rpc.NewClient(srv.URL))
 	require.NoError(t, err)
 	require.Equal(t, uint64(77_000), packed.Gas())
 	require.Zero(t, hits.Load())
@@ -181,9 +182,9 @@ func TestSetCodeBuilderFailsWhenNodeInterfaceFails(t *testing.T) {
 		response string
 		contains string
 	}{
-		{"not a nitro chain", `"error":{"code":3,"message":"execution reverted"}`, "nodeinterface: pack set code tx: nodeinterface: authorizationPosterGas: rpc: eth_call: "},
-		{"short result", `"result":"0x01"`, "nodeinterface: pack set code tx: nodeinterface: authorizationPosterGas: "},
-		{"not hex", `"result":"0xzz"`, "nodeinterface: pack set code tx: nodeinterface: authorizationPosterGas: "},
+		{"not a nitro chain", `"error":{"code":3,"message":"execution reverted"}`, "nodeinterface: set code builder: nodeinterface: authorizationPosterGas: rpc: eth_call: "},
+		{"short result", `"result":"0x01"`, "nodeinterface: set code builder: nodeinterface: authorizationPosterGas: "},
+		{"not hex", `"result":"0xzz"`, "nodeinterface: set code builder: nodeinterface: authorizationPosterGas: "},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var sawEstimate atomic.Bool
@@ -204,7 +205,8 @@ func TestSetCodeBuilderFailsWhenNodeInterfaceFails(t *testing.T) {
 			}))
 			defer srv.Close()
 
-			packed, err := NewSetCodeBuilder(DefaultNodeInterfaceAddress, []core.Authorization{auth}).Build(from, to, nil, nil).Pack(t.Context(), rpc.NewClient(srv.URL))
+			cfg := tx.NewSetCodeTxConfigurator(from, to, nil, nil, []core.Authorization{auth})
+			packed, err := NewSetCodeTxBuilder(DefaultNodeInterfaceAddress).Build(t.Context(), cfg, rpc.NewClient(srv.URL))
 			require.ErrorContains(t, err, tc.contains)
 			require.Nil(t, packed)
 			require.False(t, sawEstimate.Load())
@@ -222,7 +224,8 @@ func TestSetCodeBuilderRejectsUnsignedAuthorizationBeforeRPC(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	packed, err := NewSetCodeBuilder(DefaultNodeInterfaceAddress, []core.Authorization{{ChainID: big.NewInt(1), Address: to}}).Build(from, to, nil, nil).Pack(t.Context(), rpc.NewClient(srv.URL))
+	cfg := tx.NewSetCodeTxConfigurator(from, to, nil, nil, []core.Authorization{{ChainID: big.NewInt(1), Address: to}})
+	packed, err := NewSetCodeTxBuilder(DefaultNodeInterfaceAddress).Build(t.Context(), cfg, rpc.NewClient(srv.URL))
 	require.ErrorIs(t, err, core.ErrUnsigned)
 	require.Nil(t, packed)
 	require.Zero(t, hits.Load())
@@ -293,7 +296,8 @@ func TestSetCodeBuilderWorksThroughBindTransact(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	signed, hash, err := bind.Transact(t.Context(), rpc.NewClient(srv.URL), bind.NewTransactOptions(relayerKey, NewSetCodeBuilder(DefaultNodeInterfaceAddress, []core.Authorization{auth})), to, nil)
+	tmpl := NewSetCodeTemplate(DefaultNodeInterfaceAddress, tx.NewSetCodeTxConfigurator(nil, nil, nil, nil, []core.Authorization{auth}))
+	signed, hash, err := bind.Transact(t.Context(), rpc.NewClient(srv.URL), bind.NewTransactOptions(relayerKey, tmpl), to, nil)
 	require.NoError(t, err)
 	require.True(t, hash.Equal(core.Keccak256(raw)))
 	require.Equal(t, uint64(110_382+41_143), signed.Gas())
@@ -348,7 +352,7 @@ func TestSetCodeTxConfigChainsAndAddsPosterGas(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	var config *SetCodeTxConfig = NewSetCodeTxConfig(custom, from, to, nil, nil, []core.Authorization{auth}).
+	cfg := tx.NewSetCodeTxConfigurator(from, to, nil, nil, []core.Authorization{auth}).
 		WithChainID(big.NewInt(1)).
 		WithNonce(3).
 		WithNonceBlockTag(rpc.BlockTagLatest).
@@ -359,7 +363,7 @@ func TestSetCodeTxConfigChainsAndAddsPosterGas(t *testing.T) {
 		WithAccessList(nil).
 		WithGasLimitBuffer(130).
 		WithExtraGas(2_000)
-	packed, err := config.Pack(t.Context(), rpc.NewClient(srv.URL))
+	packed, err := NewSetCodeTxBuilder(custom).Build(t.Context(), cfg, rpc.NewClient(srv.URL))
 	require.NoError(t, err)
 	require.Equal(t, uint64((100_000+8_000+2_000)*130/100), packed.Gas())
 	require.Equal(t, uint64(3), packed.AddressNonce())
@@ -367,7 +371,14 @@ func TestSetCodeTxConfigChainsAndAddsPosterGas(t *testing.T) {
 	require.ElementsMatch(t, []string{rpc.MethodETHCall, rpc.MethodETHCall, rpc.MethodETHEstimateGas}, methods)
 
 	methods = nil
-	limited, err := NewSetCodeTxConfig(custom, from, to, nil, nil, []core.Authorization{auth}).WithChainID(big.NewInt(1)).WithNonce(3).WithGasTipCap(big.NewInt(1)).WithGasFeeCap(big.NewInt(2)).WithGasLimit(60_000).WithExtraGas(9_999).Pack(t.Context(), rpc.NewClient(srv.URL))
+	limitedCfg := tx.NewSetCodeTxConfigurator(from, to, nil, nil, []core.Authorization{auth}).
+		WithChainID(big.NewInt(1)).
+		WithNonce(3).
+		WithGasTipCap(big.NewInt(1)).
+		WithGasFeeCap(big.NewInt(2)).
+		WithGasLimit(60_000).
+		WithExtraGas(9_999)
+	limited, err := NewSetCodeTxBuilder(custom).Build(t.Context(), limitedCfg, rpc.NewClient(srv.URL))
 	require.NoError(t, err)
 	require.Equal(t, uint64(60_000), limited.Gas())
 	require.Empty(t, methods)

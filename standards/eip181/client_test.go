@@ -26,19 +26,19 @@ func TestReadsSendCalldataAndDecode(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 		require.Equal(t, rpc.MethodETHCall, e.Method)
-		call := e.Params.([]any)[0].(map[string]any)
-		switch call["data"] {
+		call := e.Params.([]any)[0].(*rpc.CallArgs)
+		switch call.Data {
 		case "0xbffbe61c000000000000000000000000d8da6bf26964af9d7eed9e03e53415d37aa96045":
-			require.Equal(t, registrar.String(), call["to"])
+			require.Equal(t, registrar.String(), call.To)
 			*e.Result.(*string) = "0x7aef81fbd30c83431369026d62ee533af8b69f246b63d75b40fe223346e6fa9a"
 		case "0x691f34317aef81fbd30c83431369026d62ee533af8b69f246b63d75b40fe223346e6fa9a":
-			require.Equal(t, resolver.String(), call["to"])
+			require.Equal(t, resolver.String(), call.To)
 			*e.Result.(*string) = "0x0000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000b766974616c696b2e657468000000000000000000000000000000000000000000"
 		case "0x01ffc9a7691f343100000000000000000000000000000000000000000000000000000000":
-			require.Equal(t, resolver.String(), call["to"])
+			require.Equal(t, resolver.String(), call.To)
 			*e.Result.(*string) = "0x0000000000000000000000000000000000000000000000000000000000000001"
 		default:
-			t.Fatalf("unexpected calldata %v", call["data"])
+			t.Fatalf("unexpected calldata %v", call.Data)
 		}
 		return nil
 	}).Times(3)
@@ -95,12 +95,13 @@ func TestWritesSendCalldata(t *testing.T) {
 	registrar := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
 	beef := types.MustNewAddressFromHex("0x000000000000000000000000000000000000beef")
 	zero := types.MustNewAddressFromHex("0x0000000000000000000000000000000000000000")
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(1))
-	builder.Nonce(7)
-	builder.Limit(120_000)
-	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
-	opts := bind.NewTransactOptions(key, builder)
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(1)).
+		WithNonce(7).
+		WithGasLimit(120_000).
+		WithGasFeeCap(big.NewInt(30_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000_000))
+	opts := bind.NewTransactOptions(key, tmpl)
 
 	var raws [][]byte
 	c := mocks.NewClient(t)
@@ -143,16 +144,17 @@ func TestWritesSendCalldata(t *testing.T) {
 func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xa11ce))
 	require.NoError(t, err)
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(1))
-	builder.Nonce(11)
-	builder.Limit(120_000)
-	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(1)).
+		WithNonce(11).
+		WithGasLimit(120_000).
+		WithGasFeeCap(big.NewInt(30_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000_000))
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32000, Message: "nonce too low"}).Twice()
 
-	signed, hash, err := New(c).SetName(t.Context(), bind.NewTransactOptions(key, builder), NewSetNameRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), "vitalik.eth"))
+	signed, hash, err := New(c).SetName(t.Context(), bind.NewTransactOptions(key, tmpl), NewSetNameRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), "vitalik.eth"))
 	require.ErrorContains(t, err, "eip181: setName: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.Nil(t, hash)
@@ -164,7 +166,7 @@ func TestInvalidRequestsDoNotCallRPC(t *testing.T) {
 	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xa11ce))
 	require.NoError(t, err)
 	client := New(mocks.NewClient(t))
-	opts := bind.NewTransactOptions(key, tx.NewDynamicFeeBuilder())
+	opts := bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil))
 	registrar := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
 
 	for _, req := range []*NodeRequest{nil, NewNodeRequest(nil, registrar), NewNodeRequest(registrar, nil)} {

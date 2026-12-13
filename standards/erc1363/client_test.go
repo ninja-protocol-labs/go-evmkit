@@ -70,10 +70,10 @@ func TestCallsSendCallAndDecode(t *testing.T) {
 			c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 				require.Equal(t, rpc.MethodETHCall, e.Method)
 				params := e.Params.([]any)
-				call := params[0].(map[string]any)
-				require.Equal(t, token.String(), call["to"])
-				require.Equal(t, sender.String(), call["from"])
-				require.Equal(t, encoding.Hex.EncodePrefixed(tc.calldata), call["data"])
+				call := params[0].(*rpc.CallArgs)
+				require.Equal(t, token.String(), call.To)
+				require.Equal(t, sender.String(), call.From)
+				require.Equal(t, encoding.Hex.EncodePrefixed(tc.calldata), call.Data)
 				require.Equal(t, "0x1b4", params[1])
 				*e.Result.(*string) = "0x0000000000000000000000000000000000000000000000000000000000000001"
 				return nil
@@ -133,11 +133,12 @@ func TestWritesSignAndSend(t *testing.T) {
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			builder := tx.NewDynamicFeeBuilder()
-			builder.ChainID(big.NewInt(1))
-			builder.Nonce(7)
-			builder.Limit(200_000)
-			builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+			tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(1)).
+				WithNonce(7).
+				WithGasLimit(200_000).
+				WithGasFeeCap(big.NewInt(30_000_000_000)).
+				WithGasTipCap(big.NewInt(1_000_000_000))
 
 			var raw []byte
 			c := mocks.NewClient(t)
@@ -150,7 +151,7 @@ func TestWritesSignAndSend(t *testing.T) {
 				return nil
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, builder))
+			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
 			require.NoError(t, err)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
 			require.Equal(t, uint64(7), signed.AddressNonce())
@@ -217,12 +218,12 @@ func TestCallsAndWritesRejectInvalidRequest(t *testing.T) {
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.False(t, ok)
 
-	signed, hash, err := e.TransferAndCallWithData(t.Context(), bind.NewTransactOptions(key, tx.NewDynamicFeeBuilder()), NewTransferAndCallWithDataRequest(token, to, big.NewInt(-1), []byte{}))
+	signed, hash, err := e.TransferAndCallWithData(t.Context(), bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferAndCallWithDataRequest(token, to, big.NewInt(-1), []byte{}))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.Nil(t, signed)
 	require.Nil(t, hash)
 
-	signed, hash, err = e.ApproveAndCallWithData(t.Context(), bind.NewTransactOptions(key, tx.NewDynamicFeeBuilder()), NewApproveAndCallWithDataRequest(nil, to, big.NewInt(1), []byte{}))
+	signed, hash, err = e.ApproveAndCallWithData(t.Context(), bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewApproveAndCallWithDataRequest(nil, to, big.NewInt(1), []byte{}))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.Nil(t, signed)
 	require.Nil(t, hash)
@@ -257,9 +258,9 @@ func TestEmbeddedERC20AndERC165ArePromoted(t *testing.T) {
 	holder := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-		call := e.Params.([]any)[0].(map[string]any)
-		require.Equal(t, token.String(), call["to"])
-		if call["data"] == "0x01ffc9a7b0202a1100000000000000000000000000000000000000000000000000000000" {
+		call := e.Params.([]any)[0].(*rpc.CallArgs)
+		require.Equal(t, token.String(), call.To)
+		if call.Data == "0x01ffc9a7b0202a1100000000000000000000000000000000000000000000000000000000" {
 			*e.Result.(*string) = "0x0000000000000000000000000000000000000000000000000000000000000001"
 			return nil
 		}

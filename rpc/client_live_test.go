@@ -142,9 +142,7 @@ func (s *ClientSuite) SetupSuite() {
 	args, err := abi.Pack(abi.NewTypes(abi.String, abi.String, abi.Uint8), s.TokenName, s.TokenSymbol, s.TokenDecimals)
 	s.Require().NoError(err)
 	var runtime string
-	params := map[string]any{
-		"data": encoding.Hex.EncodePrefixed(append(bytecode, args...)),
-	}
+	params := NewCallArgs("", "", encoding.Hex.EncodePrefixed(append(bytecode, args...)))
 	e = ETHCall(uuid.New().String(), params, BlockTagLatest, nil, &runtime)
 	s.Require().NoError(s.client.Call(s.T().Context(), e))
 	s.tokenCode, err = encoding.Hex.Decode(runtime)
@@ -291,10 +289,7 @@ func (s *ClientSuite) Test09StorageAtReturnsWord() {
 
 func (s *ClientSuite) Test10CallMulticallGetChainID() {
 	var result string
-	params := map[string]any{
-		"to":   s.MulticallHex,
-		"data": "0x3408e470",
-	}
+	params := NewCallArgs("", "", "0x3408e470").WithTo(s.MulticallHex)
 	e := ETHCall(uuid.New().String(), params, BlockTagLatest, nil, &result)
 	s.Require().NoError(s.client.Call(s.T().Context(), e))
 	s.Require().Len(result, 66)
@@ -308,10 +303,7 @@ func (s *ClientSuite) Test10CallMulticallGetChainID() {
 func (s *ClientSuite) Test11CallWithStateOverrideSeesOverriddenBalance() {
 	data, err := abi.NewFunction("getEthBalance", abi.NewTypes(abi.Address), abi.NewTypes(abi.Uint256)).EncodeCall(s.funded)
 	s.Require().NoError(err)
-	params := map[string]any{
-		"to":   s.MulticallHex,
-		"data": encoding.Hex.EncodePrefixed(data),
-	}
+	params := NewCallArgs("", "", encoding.Hex.EncodePrefixed(data)).WithTo(s.MulticallHex)
 
 	var plain string
 	e := ETHCall(uuid.New().String(), params, BlockTagLatest, nil, &plain)
@@ -336,11 +328,7 @@ func (s *ClientSuite) Test11CallWithStateOverrideSeesOverriddenBalance() {
 
 func (s *ClientSuite) Test12EstimateGasForSelfTransfer() {
 	var result string
-	params := map[string]any{
-		"from":  s.userFrom,
-		"to":    s.userFrom,
-		"value": "0x0",
-	}
+	params := NewCallArgs(s.userFrom, "0x0", "").WithTo(s.userFrom)
 	e := ETHEstimateGas(uuid.New().String(), params, BlockTagLatest, nil, &result)
 	s.Require().NoError(s.client.Call(s.T().Context(), e))
 	gas, err := encoding.Hex.DecodeUint64(result)
@@ -353,11 +341,7 @@ func (s *ClientSuite) Test12EstimateGasForSelfTransfer() {
 func (s *ClientSuite) Test13EstimateGasWithStateOverrideFundsSender() {
 	value, err := encoding.Hex.EncodeBig(s.TransferValue)
 	s.Require().NoError(err)
-	params := map[string]any{
-		"from":  s.funded.String(),
-		"to":    s.userFrom,
-		"value": value,
-	}
+	params := NewCallArgs(s.funded.String(), value, "").WithTo(s.userFrom)
 
 	var unfunded string
 	e := ETHEstimateGas(uuid.New().String(), params, BlockTagLatest, nil, &unfunded)
@@ -381,21 +365,14 @@ func (s *ClientSuite) Test13EstimateGasWithStateOverrideFundsSender() {
 }
 
 func (s *ClientSuite) Test14ApproveAndTransferFromCallWithStateOverride() {
-	approveParams := map[string]any{
-		"from": s.owner.String(),
-		"to":   s.token.String(),
-		"data": s.approveData,
-	}
+	approveParams := NewCallArgs(s.owner.String(), "", s.approveData).WithTo(s.token.String())
 	var approved string
 	override := NewStateOverride().WithCode(s.token, s.tokenCode)
 	e := ETHCall(uuid.New().String(), approveParams, BlockTagLatest, override, &approved)
 	s.Require().NoError(s.client.Call(s.T().Context(), e))
 	s.Require().Equal("0x"+strings.Repeat("00", 31)+"01", approved)
 
-	allowanceParams := map[string]any{
-		"to":   s.token.String(),
-		"data": s.allowanceData,
-	}
+	allowanceParams := NewCallArgs("", "", s.allowanceData).WithTo(s.token.String())
 	var allowance string
 	override = NewStateOverride().
 		WithCode(s.token, s.tokenCode).
@@ -404,11 +381,7 @@ func (s *ClientSuite) Test14ApproveAndTransferFromCallWithStateOverride() {
 	s.Require().NoError(s.client.Call(s.T().Context(), e))
 	s.Require().Equal(encoding.Hex.EncodePrefixed(s.amountWord[:]), allowance)
 
-	transferFromParams := map[string]any{
-		"from": s.spender.String(),
-		"to":   s.token.String(),
-		"data": s.transferFromData,
-	}
+	transferFromParams := NewCallArgs(s.spender.String(), "", s.transferFromData).WithTo(s.token.String())
 	var unapproved string
 	override = NewStateOverride().
 		WithCode(s.token, s.tokenCode).
@@ -438,11 +411,7 @@ func (s *ClientSuite) Test14ApproveAndTransferFromCallWithStateOverride() {
 }
 
 func (s *ClientSuite) Test15ApproveAndTransferFromEstimateGasWithStateOverride() {
-	approveParams := map[string]any{
-		"from": s.owner.String(),
-		"to":   s.token.String(),
-		"data": s.approveData,
-	}
+	approveParams := NewCallArgs(s.owner.String(), "", s.approveData).WithTo(s.token.String())
 	var approveGas string
 	override := NewStateOverride().WithCode(s.token, s.tokenCode)
 	e := ETHEstimateGas(uuid.New().String(), approveParams, BlockTagLatest, override, &approveGas)
@@ -451,11 +420,7 @@ func (s *ClientSuite) Test15ApproveAndTransferFromEstimateGasWithStateOverride()
 	s.Require().NoError(err)
 	s.Require().Positive(approve)
 
-	transferFromParams := map[string]any{
-		"from": s.spender.String(),
-		"to":   s.token.String(),
-		"data": s.transferFromData,
-	}
+	transferFromParams := NewCallArgs(s.spender.String(), "", s.transferFromData).WithTo(s.token.String())
 	var unapproved string
 	override = NewStateOverride().
 		WithCode(s.token, s.tokenCode).
@@ -697,11 +662,7 @@ func (s *ClientSuite) Test30UnknownMethodReturnsResponseError() {
 }
 
 func (s *ClientSuite) Test31CallRevertWithDataIsReverted() {
-	params := map[string]any{
-		"from": s.spender.String(),
-		"to":   s.token.String(),
-		"data": s.transferFromData,
-	}
+	params := NewCallArgs(s.spender.String(), "", s.transferFromData).WithTo(s.token.String())
 	var result string
 	override := NewStateOverride().
 		WithCode(s.token, s.tokenCode).
@@ -716,10 +677,7 @@ func (s *ClientSuite) Test31CallRevertWithDataIsReverted() {
 }
 
 func (s *ClientSuite) Test32CallRevertWithoutDataIsReverted() {
-	params := map[string]any{
-		"to":   s.token.String(),
-		"data": "0xdeadbeef",
-	}
+	params := NewCallArgs("", "", "0xdeadbeef").WithTo(s.token.String())
 	var result string
 	override := NewStateOverride().WithCode(s.token, s.tokenCode)
 	err := s.client.Call(s.T().Context(), ETHCall(uuid.New().String(), params, BlockTagLatest, override, &result))
@@ -731,10 +689,7 @@ func (s *ClientSuite) Test32CallRevertWithoutDataIsReverted() {
 }
 
 func (s *ClientSuite) Test33CallAtUnknownBlockIsNotReverted() {
-	params := map[string]any{
-		"to":   s.token.String(),
-		"data": s.allowanceData,
-	}
+	params := NewCallArgs("", "", s.allowanceData).WithTo(s.token.String())
 	var result string
 	override := NewStateOverride().WithCode(s.token, s.tokenCode)
 	err := s.client.Call(s.T().Context(), ETHCall(uuid.New().String(), params, "0xffffffffff", override, &result))

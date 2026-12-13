@@ -31,18 +31,18 @@ func TestReadsSendCallAndDecode(t *testing.T) {
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 		require.Equal(t, rpc.MethodETHCall, e.Method)
 		params := e.Params.([]any)
-		call := params[0].(map[string]any)
-		require.Equal(t, contract.String(), call["to"])
-		require.Equal(t, caller.String(), call["from"])
-		require.Equal(t, "0x141a468c000000000000000000000000000000000000000000000000000000000000002a", call["data"])
+		call := params[0].(*rpc.CallArgs)
+		require.Equal(t, contract.String(), call.To)
+		require.Equal(t, caller.String(), call.From)
+		require.Equal(t, "0x141a468c000000000000000000000000000000000000000000000000000000000000002a", call.Data)
 		require.Equal(t, "0x1b4", params[1])
 		*e.Result.(*string) = "0x0000000000000000000000000000000000000000000000000000000000000003"
 		return nil
 	}).Once()
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-		call := e.Params.([]any)[0].(map[string]any)
-		require.Equal(t, contract.String(), call["to"])
-		require.Equal(t, "0x3644e515", call["data"])
+		call := e.Params.([]any)[0].(*rpc.CallArgs)
+		require.Equal(t, contract.String(), call.To)
+		require.Equal(t, "0x3644e515", call.Data)
 		*e.Result.(*string) = "0xbac18d7bd9d4ca7792453f50d2f61665d1679e3a0ca311eb17ed233cf50f83e9"
 		return nil
 	}).Once()
@@ -124,11 +124,12 @@ func TestPermitRelaysSignedPermit(t *testing.T) {
 	compact, err := sig.CompactBytes()
 	require.NoError(t, err)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(1))
-	builder.Nonce(4)
-	builder.Limit(90_000)
-	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(1)).
+		WithNonce(4).
+		WithGasLimit(90_000).
+		WithGasFeeCap(big.NewInt(30_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000_000))
 
 	var raw []byte
 	c := mocks.NewClient(t)
@@ -140,7 +141,7 @@ func TestPermitRelaysSignedPermit(t *testing.T) {
 		return nil
 	}).Once()
 
-	signed, hash, err := New(c).Permit(t.Context(), bind.NewTransactOptions(relayerKey, builder), NewPermitRequest(contract, spender, big.NewInt(42), deadline, compact))
+	signed, hash, err := New(c).Permit(t.Context(), bind.NewTransactOptions(relayerKey, tmpl), NewPermitRequest(contract, spender, big.NewInt(42), deadline, compact))
 	require.NoError(t, err)
 	require.True(t, hash.Equal(core.Keccak256(raw)))
 	require.Equal(t, uint64(4), signed.AddressNonce())
@@ -182,10 +183,11 @@ func TestPermitMapsEstimateRevert(t *testing.T) {
 		{"unknown selector", "0xdeadbeef", erc721.ErrUnknown, ErrExpiredPermit},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			builder := tx.NewDynamicFeeBuilder()
-			builder.ChainID(big.NewInt(1))
-			builder.Nonce(4)
-			builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+			tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(1)).
+				WithNonce(4).
+				WithGasFeeCap(big.NewInt(30_000_000_000)).
+				WithGasTipCap(big.NewInt(1_000_000_000))
 
 			c := mocks.NewClient(t)
 			c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
@@ -194,7 +196,7 @@ func TestPermitMapsEstimateRevert(t *testing.T) {
 				return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + tc.revert + `"`)})
 			}).Once()
 
-			signed, hash, err := New(c).Permit(t.Context(), bind.NewTransactOptions(ownerKey, builder), NewPermitRequest(contract, spender, big.NewInt(42), big.NewInt(1), []byte{1}))
+			signed, hash, err := New(c).Permit(t.Context(), bind.NewTransactOptions(ownerKey, tmpl), NewPermitRequest(contract, spender, big.NewInt(42), big.NewInt(1), []byte{1}))
 			require.ErrorIs(t, err, tc.want)
 			require.NotErrorIs(t, err, tc.wantNo)
 			require.ErrorContains(t, err, "erc4494: permit: ")
@@ -212,16 +214,17 @@ func TestPermitReturnsSignedTxOnBroadcastFailure(t *testing.T) {
 	contract := types.MustNewAddressFromHex("0x5555555555555555555555555555555555555555")
 	spender := types.MustNewAddressFromHex("0x7777777777777777777777777777777777777777")
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(1))
-	builder.Nonce(11)
-	builder.Limit(90_000)
-	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(1)).
+		WithNonce(11).
+		WithGasLimit(90_000).
+		WithGasFeeCap(big.NewInt(30_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000_000))
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32000, Message: "nonce too low"}).Twice()
 
-	signed, hash, err := New(c).Permit(t.Context(), bind.NewTransactOptions(ownerKey, builder), NewPermitRequest(contract, spender, big.NewInt(1), big.NewInt(1), []byte{1}))
+	signed, hash, err := New(c).Permit(t.Context(), bind.NewTransactOptions(ownerKey, tmpl), NewPermitRequest(contract, spender, big.NewInt(1), big.NewInt(1), []byte{1}))
 	require.ErrorContains(t, err, "erc4494: permit: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotErrorIs(t, err, ErrUnknown)
@@ -237,14 +240,14 @@ func TestERC721AndERC165ArePromoted(t *testing.T) {
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-		call := e.Params.([]any)[0].(map[string]any)
-		require.Equal(t, encoding.Hex.EncodePrefixed(supportsCall), call["data"])
+		call := e.Params.([]any)[0].(*rpc.CallArgs)
+		require.Equal(t, encoding.Hex.EncodePrefixed(supportsCall), call.Data)
 		*e.Result.(*string) = "0x0000000000000000000000000000000000000000000000000000000000000001"
 		return nil
 	}).Once()
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-		call := e.Params.([]any)[0].(map[string]any)
-		require.Equal(t, "0x6352211e000000000000000000000000000000000000000000000000000000000000002a", call["data"])
+		call := e.Params.([]any)[0].(*rpc.CallArgs)
+		require.Equal(t, "0x6352211e000000000000000000000000000000000000000000000000000000000000002a", call.Data)
 		*e.Result.(*string) = "0x0000000000000000000000007777777777777777777777777777777777777777"
 		return nil
 	}).Once()

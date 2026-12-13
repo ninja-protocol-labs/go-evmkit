@@ -302,9 +302,9 @@ func FuzzStateViewTickInfoThroughClient(f *testing.F) {
 		c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 			params := e.Params.([]any)
 			require.Equal(t, blockTag, params[1])
-			call := params[0].(map[string]any)
-			require.Equal(t, testPoolManager.String(), call["to"])
-			calldata, err := encoding.Hex.Decode(call["data"].(string))
+			call := params[0].(*rpc.CallArgs)
+			require.Equal(t, testPoolManager.String(), call.To)
+			calldata, err := encoding.Hex.Decode(call.Data)
 			require.NoError(t, err)
 			vals, err := getTickInfoFn.DecodeCall(calldata)
 			require.NoError(t, err)

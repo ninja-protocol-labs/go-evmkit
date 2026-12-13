@@ -126,7 +126,9 @@ func (s *SetCodeSuite) SetupSuite() {
 	var salt [32]byte
 	copy(salt[:], core.Keccak256(runtime).Bytes())
 
-	deployHash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxConfig(s.from, s.nicks, big.NewInt(0), append(append([]byte{}, salt[:]...), initCode...)).WithGasLimitBuffer(s.LimitBuffer), s.key)
+	deployCfg := tx.NewDynamicFeeTxConfigurator(s.from, s.nicks, big.NewInt(0), append(append([]byte{}, salt[:]...), initCode...)).
+		WithGasLimitBuffer(s.LimitBuffer)
+	deployHash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxBuilder(), deployCfg, s.key)
 	s.Require().NoError(err)
 	deployReceipt, err := tx.WaitForReceipt(s.ctx, s.client, deployHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -149,7 +151,8 @@ func (s *SetCodeSuite) SetupSuite() {
 	s.Require().NoError(err)
 	var mintHash *types.Hash
 	s.Require().Eventually(func() bool {
-		mintHash, err = tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxConfig(s.from, s.token, big.NewInt(0), mintData).WithGasLimitBuffer(s.LimitBuffer), s.key)
+		mintCfg := tx.NewDynamicFeeTxConfigurator(s.from, s.token, big.NewInt(0), mintData).WithGasLimitBuffer(s.LimitBuffer)
+		mintHash, err = tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxBuilder(), mintCfg, s.key)
 		return err == nil
 	}, 20*time.Second, s.ReceiptPollInterval, "mint not accepted")
 	mintReceipt, err := tx.WaitForReceipt(s.ctx, s.client, mintHash, s.ReceiptPollInterval, s.ReceiptTimeout)
@@ -178,8 +181,8 @@ func (s *SetCodeSuite) TearDownSuite() {
 			s.Require().NoError(revocations[i].Sign(authorityKey))
 		}
 
-		config := NewSetCodeTxConfig(s.nodeInterface, s.from, s.recipient, big.NewInt(0), nil, revocations).WithGasLimitBuffer(s.LimitBuffer)
-		revokeHash, err := tx.Submit(ctx, s.client, config, s.key)
+		config := tx.NewSetCodeTxConfigurator(s.from, s.recipient, big.NewInt(0), nil, revocations).WithGasLimitBuffer(s.LimitBuffer)
+		revokeHash, err := tx.Submit(ctx, s.client, NewSetCodeTxBuilder(s.nodeInterface), config, s.key)
 		s.Require().NoError(err)
 		revokeReceipt, err := tx.WaitForReceipt(ctx, s.client, revokeHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 		s.Require().NoError(err)
@@ -213,7 +216,8 @@ func (s *SetCodeSuite) TearDownSuite() {
 			}
 			burnData, err := burnFn.EncodeCall(holder, balance)
 			s.Require().NoError(err)
-			burnHash, err := tx.Submit(ctx, s.client, tx.NewDynamicFeeTxConfig(s.from, s.token, big.NewInt(0), burnData).WithGasLimitBuffer(s.LimitBuffer), s.key)
+			burnCfg := tx.NewDynamicFeeTxConfigurator(s.from, s.token, big.NewInt(0), burnData).WithGasLimitBuffer(s.LimitBuffer)
+			burnHash, err := tx.Submit(ctx, s.client, tx.NewDynamicFeeTxBuilder(), burnCfg, s.key)
 			s.Require().NoError(err)
 			burnReceipt, err := tx.WaitForReceipt(ctx, s.client, burnHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 			s.Require().NoError(err)
@@ -249,8 +253,8 @@ func (s *SetCodeSuite) Test01SubmitETHTransferDelegatesAuthority() {
 	auth := core.Authorization{ChainID: s.ChainID, Address: s.multicall, Nonce: 0}
 	s.Require().NoError(auth.Sign(authorityKey))
 
-	config := NewSetCodeTxConfig(s.nodeInterface, s.from, s.recipient, s.NativeValue, nil, []core.Authorization{auth}).WithGasLimitBuffer(s.LimitBuffer)
-	hash, err := tx.Submit(s.ctx, s.client, config, s.key)
+	config := tx.NewSetCodeTxConfigurator(s.from, s.recipient, s.NativeValue, nil, []core.Authorization{auth}).WithGasLimitBuffer(s.LimitBuffer)
+	hash, err := tx.Submit(s.ctx, s.client, NewSetCodeTxBuilder(s.nodeInterface), config, s.key)
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -292,7 +296,8 @@ func (s *SetCodeSuite) Test02PackSignBroadcastTokenTransfer() {
 	data, err := abi.NewFunction("transfer", abi.NewTypes(abi.Address, abi.Uint256), abi.NewTypes(abi.Bool)).EncodeCall(s.recipient, s.TransferValue)
 	s.Require().NoError(err)
 
-	packed, err := NewSetCodeTxConfig(s.nodeInterface, s.from, s.token, big.NewInt(0), data, []core.Authorization{auth}).WithGasLimitBuffer(s.LimitBuffer).Pack(s.ctx, s.client)
+	cfg := tx.NewSetCodeTxConfigurator(s.from, s.token, big.NewInt(0), data, []core.Authorization{auth}).WithGasLimitBuffer(s.LimitBuffer)
+	packed, err := NewSetCodeTxBuilder(s.nodeInterface).Build(s.ctx, cfg, s.client)
 	s.Require().NoError(err)
 	s.Require().Equal(core.SetCodeTxType, packed.Type())
 	setCode, ok := packed.(*core.SetCodeTx)
@@ -340,19 +345,22 @@ func (s *SetCodeSuite) Test03EstimateIncludesAuthorizationAndPosterGas() {
 	s.Require().NoError(err)
 
 	var plainHex string
-	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHEstimateGas("plain", map[string]any{"from": s.from.String(), "to": authority.String(), "data": encoding.Hex.EncodePrefixed(data)}, rpc.BlockTagLatest, nil, &plainHex)))
+	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHEstimateGas("plain", rpc.NewCallArgs(s.from.String(), "", encoding.Hex.EncodePrefixed(data)).WithTo(authority.String()), rpc.BlockTagLatest, nil, &plainHex)))
 	plain, err := encoding.Hex.DecodeUint64(plainHex)
 	s.Require().NoError(err)
 	posterGas, err := s.ni.AuthorizationPosterGas(s.ctx, bind.NewCallOptions().WithFrom(s.from), NewAuthorizationPosterGasRequest(s.nodeInterface, authority, data, []core.Authorization{auth}))
 	s.Require().NoError(err)
-	txOnly, err := tx.NewSetCodeTxConfig(s.from, authority, big.NewInt(0), data, []core.Authorization{auth}).Pack(s.ctx, s.client)
+	txOnlyCfg := tx.NewSetCodeTxConfigurator(s.from, authority, big.NewInt(0), data, []core.Authorization{auth})
+	txOnly, err := tx.NewSetCodeTxBuilder().Build(s.ctx, txOnlyCfg, s.client)
 	s.Require().NoError(err)
-	corrected, err := NewSetCodeTxConfig(s.nodeInterface, s.from, authority, big.NewInt(0), data, []core.Authorization{auth}).Pack(s.ctx, s.client)
+	correctedCfg := tx.NewSetCodeTxConfigurator(s.from, authority, big.NewInt(0), data, []core.Authorization{auth})
+	corrected, err := NewSetCodeTxBuilder(s.nodeInterface).Build(s.ctx, correctedCfg, s.client)
 	s.Require().NoError(err)
 	s.Require().Greater(txOnly.Gas(), plain, "the tx estimate includes the authorization cost")
 	s.Require().GreaterOrEqual(corrected.Gas(), plain+25_000)
 
-	sent, err := NewSetCodeTxConfig(s.nodeInterface, s.from, authority, big.NewInt(0), data, []core.Authorization{auth}).WithGasLimitBuffer(s.LimitBuffer).Pack(s.ctx, s.client)
+	sentCfg := tx.NewSetCodeTxConfigurator(s.from, authority, big.NewInt(0), data, []core.Authorization{auth}).WithGasLimitBuffer(s.LimitBuffer)
+	sent, err := NewSetCodeTxBuilder(s.nodeInterface).Build(s.ctx, sentCfg, s.client)
 	s.Require().NoError(err)
 	s.Require().NoError(sent.Sign(s.key))
 	raw, err := sent.EncodeRLP()
@@ -389,7 +397,9 @@ func (s *SetCodeSuite) Test04RevokeDelegation() {
 
 	delegate := core.Authorization{ChainID: s.ChainID, Address: s.multicall, Nonce: 0}
 	s.Require().NoError(delegate.Sign(authorityKey))
-	delegateHash, err := tx.Submit(s.ctx, s.client, NewSetCodeTxConfig(s.nodeInterface, s.from, s.recipient, big.NewInt(0), nil, []core.Authorization{delegate}).WithGasLimitBuffer(s.LimitBuffer), s.key)
+	delegateCfg := tx.NewSetCodeTxConfigurator(s.from, s.recipient, big.NewInt(0), nil, []core.Authorization{delegate}).
+		WithGasLimitBuffer(s.LimitBuffer)
+	delegateHash, err := tx.Submit(s.ctx, s.client, NewSetCodeTxBuilder(s.nodeInterface), delegateCfg, s.key)
 	s.Require().NoError(err)
 	delegateReceipt, err := tx.WaitForReceipt(s.ctx, s.client, delegateHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -410,7 +420,9 @@ func (s *SetCodeSuite) Test04RevokeDelegation() {
 	s.Require().NoError(revoke.Sign(authorityKey))
 	var revokeHash *types.Hash
 	s.Require().Eventually(func() bool {
-		revokeHash, err = tx.Submit(s.ctx, s.client, NewSetCodeTxConfig(s.nodeInterface, s.from, s.recipient, big.NewInt(0), nil, []core.Authorization{revoke}).WithGasLimitBuffer(s.LimitBuffer), s.key)
+		revokeCfg := tx.NewSetCodeTxConfigurator(s.from, s.recipient, big.NewInt(0), nil, []core.Authorization{revoke}).
+			WithGasLimitBuffer(s.LimitBuffer)
+		revokeHash, err = tx.Submit(s.ctx, s.client, NewSetCodeTxBuilder(s.nodeInterface), revokeCfg, s.key)
 		return err == nil
 	}, 20*time.Second, s.ReceiptPollInterval, "revocation not accepted by the estimating node")
 	revokeReceipt, err := tx.WaitForReceipt(s.ctx, s.client, revokeHash, s.ReceiptPollInterval, s.ReceiptTimeout)
@@ -443,12 +455,15 @@ func (s *SetCodeSuite) Test05AuthorizationForOtherChainIsSkipped() {
 	foreign := core.Authorization{ChainID: new(big.Int).Add(s.ChainID, big.NewInt(1)), Address: s.multicall, Nonce: 0}
 	s.Require().NoError(foreign.Sign(authorityKey))
 
-	_, err = NewSetCodeTxConfig(s.nodeInterface, s.from, s.recipient, big.NewInt(0), nil, []core.Authorization{foreign}).WithGasLimitBuffer(s.LimitBuffer).Pack(s.ctx, s.client)
+	foreignCfg := tx.NewSetCodeTxConfigurator(s.from, s.recipient, big.NewInt(0), nil, []core.Authorization{foreign}).WithGasLimitBuffer(s.LimitBuffer)
+	_, err = NewSetCodeTxBuilder(s.nodeInterface).Build(s.ctx, foreignCfg, s.client)
 	s.Require().ErrorIs(err, tx.ErrAuthorizationChainID)
 
 	placeholder := core.Authorization{ChainID: s.ChainID, Address: s.multicall, Nonce: 0}
 	s.Require().NoError(placeholder.Sign(authorityKey))
-	packed, err := NewSetCodeTxConfig(s.nodeInterface, s.from, s.recipient, big.NewInt(0), nil, []core.Authorization{placeholder}).WithGasLimitBuffer(s.LimitBuffer).Pack(s.ctx, s.client)
+	cfg := tx.NewSetCodeTxConfigurator(s.from, s.recipient, big.NewInt(0), nil, []core.Authorization{placeholder}).
+		WithGasLimitBuffer(s.LimitBuffer)
+	packed, err := NewSetCodeTxBuilder(s.nodeInterface).Build(s.ctx, cfg, s.client)
 	s.Require().NoError(err)
 	setCode, ok := packed.(*core.SetCodeTx)
 	s.Require().True(ok)
@@ -489,14 +504,14 @@ func (s *SetCodeSuite) Test06SelfSponsoredDelegation() {
 	data, err := abi.NewFunction("getBlockNumber", nil, abi.NewTypes(abi.Uint256)).EncodeCall()
 	s.Require().NoError(err)
 
-	selfTx, err := NewSetCodeTxConfig(s.nodeInterface, authority, authority, big.NewInt(0), data, []core.Authorization{auth}).
+	selfTx, err := NewSetCodeTxBuilder(s.nodeInterface).Build(s.ctx, tx.NewSetCodeTxConfigurator(authority, authority, big.NewInt(0), data, []core.Authorization{auth}).
 		WithChainID(s.ChainID).
 		WithNonce(0).
-		WithGasLimitBuffer(s.LimitBuffer).
-		Pack(s.ctx, s.client)
+		WithGasLimitBuffer(s.LimitBuffer), s.client)
 	s.Require().NoError(err)
 	funding := new(big.Int).Mul(selfTx.MaxFee(), big.NewInt(2))
-	fundHash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxConfig(s.from, authority, funding, nil).WithGasLimitBuffer(s.LimitBuffer), s.key)
+	fundCfg := tx.NewDynamicFeeTxConfigurator(s.from, authority, funding, nil).WithGasLimitBuffer(s.LimitBuffer)
+	fundHash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxBuilder(), fundCfg, s.key)
 	s.Require().NoError(err)
 	fundReceipt, err := tx.WaitForReceipt(s.ctx, s.client, fundHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -562,10 +577,8 @@ func (s *SetCodeSuite) Test07BuilderDelegatesSeveralAuthoritiesWithCalldata() {
 	s.Require().NoError(err)
 	posterGas, err := s.ni.AuthorizationPosterGas(s.ctx, bind.NewCallOptions().WithFrom(s.from), NewAuthorizationPosterGasRequest(s.nodeInterface, s.recipient, data, auths))
 	s.Require().NoError(err)
-	b := NewSetCodeBuilder(s.nodeInterface, auths)
-	b.LimitBuffer(s.LimitBuffer)
-	var builder tx.Builder = b
-	sent, hash, err := bind.Transact(s.ctx, s.client, bind.NewTransactOptions(s.key, builder), s.recipient, data)
+	var tmpl tx.Template = NewSetCodeTemplate(s.nodeInterface, tx.NewSetCodeTxConfigurator(nil, nil, nil, nil, auths).WithGasLimitBuffer(s.LimitBuffer))
+	sent, hash, err := bind.Transact(s.ctx, s.client, bind.NewTransactOptions(s.key, tmpl), s.recipient, data)
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -627,9 +640,11 @@ func (s *SetCodeSuite) Test08ConfigRevokesSeveralAuthorities() {
 	s.Require().NoError(err)
 	posterGas, err := s.ni.AuthorizationPosterGas(s.ctx, bind.NewCallOptions().WithFrom(s.from), NewAuthorizationPosterGasRequest(s.nodeInterface, s.recipient, nil, revocations))
 	s.Require().NoError(err)
-	plain, err := tx.NewSetCodeTxConfig(s.from, s.recipient, big.NewInt(0), nil, revocations).WithGasLimitBuffer(s.LimitBuffer).Pack(s.ctx, s.client)
+	plainCfg := tx.NewSetCodeTxConfigurator(s.from, s.recipient, big.NewInt(0), nil, revocations).WithGasLimitBuffer(s.LimitBuffer)
+	plain, err := tx.NewSetCodeTxBuilder().Build(s.ctx, plainCfg, s.client)
 	s.Require().NoError(err)
-	packed, err := NewSetCodeTxConfig(s.nodeInterface, s.from, s.recipient, big.NewInt(0), nil, revocations).WithGasLimitBuffer(s.LimitBuffer).Pack(s.ctx, s.client)
+	cfg := tx.NewSetCodeTxConfigurator(s.from, s.recipient, big.NewInt(0), nil, revocations).WithGasLimitBuffer(s.LimitBuffer)
+	packed, err := NewSetCodeTxBuilder(s.nodeInterface).Build(s.ctx, cfg, s.client)
 	s.Require().NoError(err)
 	s.Require().NoError(packed.Sign(s.key))
 	raw, err := packed.EncodeRLP()
@@ -680,11 +695,11 @@ func (s *SetCodeSuite) Test09ExtraGasStacksOnPosterGas() {
 	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHBlockNumber("block", &latestHex)))
 	extra := uint64(40_000)
 
-	without, err := NewSetCodeTxConfig(s.nodeInterface, s.from, s.recipient, big.NewInt(0), nil, []core.Authorization{auth}).Pack(s.ctx, s.client)
+	withoutCfg := tx.NewSetCodeTxConfigurator(s.from, s.recipient, big.NewInt(0), nil, []core.Authorization{auth})
+	without, err := NewSetCodeTxBuilder(s.nodeInterface).Build(s.ctx, withoutCfg, s.client)
 	s.Require().NoError(err)
-	b := NewSetCodeBuilder(s.nodeInterface, []core.Authorization{auth})
-	b.ExtraGas(extra)
-	with, err := b.Build(s.from, s.recipient, big.NewInt(0), nil).Pack(s.ctx, s.client)
+	withCfg := tx.NewSetCodeTxConfigurator(s.from, s.recipient, big.NewInt(0), nil, []core.Authorization{auth}).WithExtraGas(extra)
+	with, err := NewSetCodeTxBuilder(s.nodeInterface).Build(s.ctx, withCfg, s.client)
 	s.Require().NoError(err)
 	s.Require().InDelta(float64(without.Gas()+extra), float64(with.Gas()), float64(without.Gas())/5)
 	s.Require().Greater(with.Gas(), without.Gas()+extra/2)
@@ -715,17 +730,19 @@ func (s *SetCodeSuite) Test10ExplicitLimitSkipsNodeInterface() {
 	auth := core.Authorization{ChainID: s.ChainID, Address: s.multicall, Nonce: 0}
 	s.Require().NoError(auth.Sign(authorityKey))
 
-	estimated, err := NewSetCodeTxConfig(s.nodeInterface, s.from, s.recipient, big.NewInt(0), nil, []core.Authorization{auth}).WithGasLimitBuffer(s.LimitBuffer).Pack(s.ctx, s.client)
+	estimatedCfg := tx.NewSetCodeTxConfigurator(s.from, s.recipient, big.NewInt(0), nil, []core.Authorization{auth}).WithGasLimitBuffer(s.LimitBuffer)
+	estimated, err := NewSetCodeTxBuilder(s.nodeInterface).Build(s.ctx, estimatedCfg, s.client)
 	s.Require().NoError(err)
 	limit := estimated.Gas() + 7
 	wrong := types.MustNewAddressFromHex("0x00000000000000000000000000000000000000C9")
-	b := NewSetCodeBuilder(wrong, []core.Authorization{auth})
-	b.Limit(limit)
-	b.ExtraGas(1_000_000)
-	packed, err := b.Build(s.from, s.recipient, big.NewInt(0), nil).Pack(s.ctx, s.client)
+	cfg := tx.NewSetCodeTxConfigurator(s.from, s.recipient, big.NewInt(0), nil, []core.Authorization{auth}).
+		WithGasLimit(limit).
+		WithExtraGas(1_000_000)
+	packed, err := NewSetCodeTxBuilder(wrong).Build(s.ctx, cfg, s.client)
 	s.Require().NoError(err, "an explicit limit must not touch the (wrong) NodeInterface")
 	s.Require().Equal(limit, packed.Gas())
-	_, err = NewSetCodeTxConfig(wrong, s.from, s.recipient, big.NewInt(0), nil, []core.Authorization{auth}).Pack(s.ctx, s.client)
+	unlimitedCfg := tx.NewSetCodeTxConfigurator(s.from, s.recipient, big.NewInt(0), nil, []core.Authorization{auth})
+	_, err = NewSetCodeTxBuilder(wrong).Build(s.ctx, unlimitedCfg, s.client)
 	s.Require().Error(err, "without a limit the wrong NodeInterface is called and fails")
 
 	s.Require().NoError(packed.Sign(s.key))

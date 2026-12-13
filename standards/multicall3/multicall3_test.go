@@ -118,7 +118,7 @@ func (s *Multicall3Suite) SetupSuite() {
 		salt,
 	)
 
-	deployTx, hash, err := s.deployer.Deploy(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeBuilder()), deploy.NewCreate2Request(s.factory, deployment))
+	deployTx, hash, err := s.deployer.Deploy(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(s.factory, deployment))
 	s.Require().NoError(err)
 
 	s.mu.Lock()
@@ -178,7 +178,7 @@ func (s *Multicall3Suite) TearDownSuite() {
 		}
 
 		if len(burns) > 0 {
-			sentTx, hash, err := s.multicall3.Aggregate3(ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeBuilder()), NewAggregate3Request(s.multicall, burns))
+			sentTx, hash, err := s.multicall3.Aggregate3(ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewAggregate3Request(s.multicall, burns))
 			s.Require().NoError(err)
 			s.mu.Lock()
 			s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -221,7 +221,7 @@ func (s *Multicall3Suite) Test01Aggregate3MintsInOneTransaction() {
 	mintFrom, err := mintFn.EncodeCall(s.from, big.NewInt(2))
 	s.Require().NoError(err)
 
-	sentTx, hash, err := s.multicall3.Aggregate3(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeBuilder()), NewAggregate3Request(s.multicall, []Call3{
+	sentTx, hash, err := s.multicall3.Aggregate3(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewAggregate3Request(s.multicall, []Call3{
 		NewCall3(s.token, false, mintTo),
 		NewCall3(s.token, false, mintFrom),
 	}))
@@ -291,7 +291,7 @@ func (s *Multicall3Suite) Test02Aggregate3RevertsWithCallFailed() {
 	mintTo, err := mintFn.EncodeCall(s.to, big.NewInt(1))
 	s.Require().NoError(err)
 
-	sentTx, hash, err := s.multicall3.Aggregate3(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeBuilder()), NewAggregate3Request(s.multicall, []Call3{
+	sentTx, hash, err := s.multicall3.Aggregate3(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewAggregate3Request(s.multicall, []Call3{
 		NewCall3(s.token, false, mintTo),
 		NewCall3(s.token, false, []byte{0xde, 0xad, 0xbe, 0xef}),
 	}))
@@ -310,7 +310,7 @@ func (s *Multicall3Suite) Test03Aggregate3ToleratesAllowedFailure() {
 	mintTo, err := mintFn.EncodeCall(s.to, big.NewInt(3))
 	s.Require().NoError(err)
 
-	sentTx, hash, err := s.multicall3.Aggregate3(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeBuilder()), NewAggregate3Request(s.multicall, []Call3{
+	sentTx, hash, err := s.multicall3.Aggregate3(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewAggregate3Request(s.multicall, []Call3{
 		NewCall3(s.token, true, []byte{0xde, 0xad, 0xbe, 0xef}),
 		NewCall3(s.token, false, mintTo),
 	}))
@@ -342,7 +342,7 @@ func (s *Multicall3Suite) Test03Aggregate3ToleratesAllowedFailure() {
 }
 
 func (s *Multicall3Suite) Test04Aggregate3ValueSendsValue() {
-	sentTx, hash, err := s.multicall3.Aggregate3Value(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeBuilder()), NewAggregate3ValueRequest(s.multicall, []Call3Value{
+	sentTx, hash, err := s.multicall3.Aggregate3Value(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewAggregate3ValueRequest(s.multicall, []Call3Value{
 		NewCall3Value(s.to, false, s.Value, nil),
 		NewCall3Value(s.multicall, false, big.NewInt(0), EncodeGetBlockNumber()),
 	}))

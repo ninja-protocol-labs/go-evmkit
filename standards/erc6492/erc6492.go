@@ -65,7 +65,7 @@ func (e *ERC6492) ValidateSigOffchain(ctx context.Context, opts *bind.CallOption
 	}
 
 	var raw string
-	if err := e.c.Call(ctx, rpc.ETHCall("validateSigOffchain", map[string]any{"data": encoding.Hex.EncodePrefixed(code)}, block, opts.StateOverride, &raw)); err != nil {
+	if err := e.c.Call(ctx, rpc.ETHCall("validateSigOffchain", rpc.NewCallArgs("", "", encoding.Hex.EncodePrefixed(code)), block, opts.StateOverride, &raw)); err != nil {
 		return false, fmt.Errorf("erc6492: validateSigOffchain: %w", MapRevertError(err))
 	}
 

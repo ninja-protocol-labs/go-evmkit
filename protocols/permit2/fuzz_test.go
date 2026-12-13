@@ -651,16 +651,21 @@ func FuzzApproveThroughClient(f *testing.F) {
 		amount := new(big.Int).SetBytes(amountRaw)
 		expiration := new(big.Int).SetBytes(expirationRaw)
 
-		var builder tx.Builder
+		var tmpl tx.Template
 		if dynamic {
-			builder = tx.NewDynamicFeeBuilder()
+			tmpl = tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(1)).
+				WithNonce(nonce).
+				WithGasLimit(100_000).
+				WithGasFeeCap(big.NewInt(30_000_000_000)).
+				WithGasTipCap(big.NewInt(1_000_000_000))
 		} else {
-			builder = tx.NewLegacyBuilder()
+			tmpl = tx.NewLegacyTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(1)).
+				WithNonce(nonce).
+				WithGasLimit(100_000).
+				WithGasPrice(big.NewInt(30_000_000_000))
 		}
-		builder.ChainID(big.NewInt(1))
-		builder.Nonce(nonce)
-		builder.Limit(100_000)
-		builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
 
 		var raw []byte
 		c := mocks.NewClient(t)
@@ -671,7 +676,7 @@ func FuzzApproveThroughClient(f *testing.F) {
 			return nil
 		}).Once()
 
-		signed, hash, err := New(c).Approve(t.Context(), bind.NewTransactOptions(key, builder), NewApproveRequest(contract, token, spender, amount, expiration))
+		signed, hash, err := New(c).Approve(t.Context(), bind.NewTransactOptions(key, tmpl), NewApproveRequest(contract, token, spender, amount, expiration))
 		require.NoError(t, err)
 		require.True(t, hash.Equal(core.Keccak256(raw)))
 		require.Equal(t, nonce, signed.AddressNonce())

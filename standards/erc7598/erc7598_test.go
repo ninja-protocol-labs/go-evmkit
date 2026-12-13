@@ -178,7 +178,7 @@ func (s *ERC7598Suite) SetupSuite() {
 		{"FiatTokenV2_2", tokenRequest, s.token},
 		{"ERC1271WalletMock", walletRequest, s.wallet},
 	} {
-		_, hash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeBuilder()), d.request)
+		_, hash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), d.request)
 		s.Require().NoError(err, d.name)
 		receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 		s.Require().NoError(err, d.name)
@@ -226,7 +226,8 @@ func (s *ERC7598Suite) SetupSuite() {
 		{"mint to authorizer", mintAuthorizerData},
 		{"mint to wallet", mintWalletData},
 	} {
-		hash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxConfig(s.relayer, s.token, big.NewInt(0), step.data).WithGasLimitBuffer(s.LimitBuffer), s.relayerKey)
+		cfg := tx.NewDynamicFeeTxConfigurator(s.relayer, s.token, big.NewInt(0), step.data).WithGasLimitBuffer(s.LimitBuffer)
+		hash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxBuilder(), cfg, s.relayerKey)
 		s.Require().NoError(err, step.name)
 		receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 		s.Require().NoError(err, step.name)
@@ -278,7 +279,7 @@ func (s *ERC7598Suite) TearDownSuite() {
 			s.Require().NoError(err)
 			sig, err := holder.key.Sign(digest)
 			s.Require().NoError(err)
-			_, hash, err := s.erc7598.TransferWithSignature(ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeBuilder()), NewTransferWithSignatureRequest(s.token, authorization, sig.LegacyBytes()))
+			_, hash, err := s.erc7598.TransferWithSignature(ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferWithSignatureRequest(s.token, authorization, sig.LegacyBytes()))
 			s.Require().NoError(err)
 			receipt, err := tx.WaitForReceipt(ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 			s.Require().NoError(err)
@@ -296,7 +297,8 @@ func (s *ERC7598Suite) TearDownSuite() {
 		if balance.Sign() > 0 {
 			burnData, err := abi.NewFunction("burn", abi.NewTypes(abi.Uint256), nil).EncodeCall(balance)
 			s.Require().NoError(err)
-			burnHash, err := tx.Submit(ctx, s.client, tx.NewDynamicFeeTxConfig(s.relayer, s.token, big.NewInt(0), burnData).WithGasLimitBuffer(s.LimitBuffer), s.relayerKey)
+			burnCfg := tx.NewDynamicFeeTxConfigurator(s.relayer, s.token, big.NewInt(0), burnData).WithGasLimitBuffer(s.LimitBuffer)
+			burnHash, err := tx.Submit(ctx, s.client, tx.NewDynamicFeeTxBuilder(), burnCfg, s.relayerKey)
 			s.Require().NoError(err)
 			burnReceipt, err := tx.WaitForReceipt(ctx, s.client, burnHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 			s.Require().NoError(err)
@@ -379,7 +381,7 @@ func (s *ERC7598Suite) Test02RelayerSubmitsEOATransferWithSignature() {
 	s.T().Logf("Test02: authorization from %s to %s value %s validBefore %s nonce %s, digest %s", authorization.From, authorization.To, authorization.Value, authorization.ValidBefore, nonce, digest)
 	s.T().Logf("Test02: packed signature %s (v %d), balances before: authorizer %s, recipient %s", encoding.Hex.EncodePrefixed(signature), signature[64], fromBefore, toBefore)
 
-	signed, hash, err := s.erc7598.TransferWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeBuilder()), NewTransferWithSignatureRequest(s.token, authorization, signature))
+	signed, hash, err := s.erc7598.TransferWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferWithSignatureRequest(s.token, authorization, signature))
 	s.Require().NoError(err)
 	s.Require().Equal("0xcf092995", encoding.Hex.EncodePrefixed(signed.(*core.DynamicFeeTx).Data[:4]))
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
@@ -431,7 +433,7 @@ func (s *ERC7598Suite) Test03BothOverloadsShareTheNonce() {
 	sig, err := authorization.Sign(s.domain, s.authorizerKey)
 	s.Require().NoError(err)
 
-	_, hash, err := s.erc7598.TransferWithAuthorization(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeBuilder()), erc3009.NewTransferWithAuthorizationRequest(s.token, authorization, sig))
+	_, hash, err := s.erc7598.TransferWithAuthorization(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc3009.NewTransferWithAuthorizationRequest(s.token, authorization, sig))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -445,11 +447,11 @@ func (s *ERC7598Suite) Test03BothOverloadsShareTheNonce() {
 
 	var replayErr error
 	s.Require().Eventually(func() bool {
-		_, _, replayErr = s.erc7598.TransferWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeBuilder()), NewTransferWithSignatureRequest(s.token, authorization, sig.LegacyBytes()))
+		_, _, replayErr = s.erc7598.TransferWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferWithSignatureRequest(s.token, authorization, sig.LegacyBytes()))
 		return replayErr != nil
 	}, 20*time.Second, s.ReceiptPollInterval)
 	s.Require().ErrorIs(replayErr, erc3009.ErrUsedAuthorization)
-	_, _, vrsReplayErr := s.erc7598.TransferWithAuthorization(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeBuilder()), erc3009.NewTransferWithAuthorizationRequest(s.token, authorization, sig))
+	_, _, vrsReplayErr := s.erc7598.TransferWithAuthorization(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc3009.NewTransferWithAuthorizationRequest(s.token, authorization, sig))
 	s.Require().ErrorIs(vrsReplayErr, erc3009.ErrUsedAuthorization)
 
 	s.T().Logf("ERC7598 Test03BothOverloadsShareTheNonce Result")
@@ -466,7 +468,7 @@ func (s *ERC7598Suite) Test04PayeeSubmitsReceiveWithSignature() {
 	payeeBefore, err := s.erc7598.BalanceOf(s.ctx, nil, erc20.NewBalanceOfRequest(s.token, s.relayer))
 	s.Require().NoError(err)
 
-	signed, hash, err := s.erc7598.ReceiveWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeBuilder()), NewReceiveWithSignatureRequest(s.token, authorization, sig.LegacyBytes()))
+	signed, hash, err := s.erc7598.ReceiveWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewReceiveWithSignatureRequest(s.token, authorization, sig.LegacyBytes()))
 	s.Require().NoError(err)
 	s.Require().Equal("0x88b7ab63", encoding.Hex.EncodePrefixed(signed.(*core.DynamicFeeTx).Data[:4]))
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
@@ -501,7 +503,7 @@ func (s *ERC7598Suite) Test05ReceiveRejectsCallerOtherThanPayee() {
 	sig, err := authorization.Sign(s.domain, s.authorizerKey)
 	s.Require().NoError(err)
 
-	failedTx, failedHash, err := s.erc7598.ReceiveWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeBuilder()), NewReceiveWithSignatureRequest(s.token, authorization, sig.LegacyBytes()))
+	failedTx, failedHash, err := s.erc7598.ReceiveWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewReceiveWithSignatureRequest(s.token, authorization, sig.LegacyBytes()))
 	s.Require().ErrorIs(err, erc20.ErrInvalidReceiver)
 	s.Require().ErrorContains(err, "FiatTokenV2: caller must be the payee")
 	s.Require().Nil(failedTx)
@@ -531,7 +533,7 @@ func (s *ERC7598Suite) Test06ContractWalletTransfersWithERC1271Signature() {
 	s.Require().NoError(err)
 	s.T().Logf("Test06: wallet %s owned by %s, digest %s, isValidSignature -> %s", s.wallet, s.walletOwner, digest, encoding.Hex.EncodePrefixed(magic[:4]))
 
-	_, hash, err := s.erc7598.TransferWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeBuilder()), NewTransferWithSignatureRequest(s.token, authorization, ownerSig.LegacyBytes()))
+	_, hash, err := s.erc7598.TransferWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferWithSignatureRequest(s.token, authorization, ownerSig.LegacyBytes()))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -569,7 +571,7 @@ func (s *ERC7598Suite) Test07ContractWalletRejectsSignatureFromNonOwner() {
 	strangerSig, err := s.authorizerKey.Sign(digest)
 	s.Require().NoError(err)
 
-	failedTx, failedHash, err := s.erc7598.TransferWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeBuilder()), NewTransferWithSignatureRequest(s.token, authorization, strangerSig.LegacyBytes()))
+	failedTx, failedHash, err := s.erc7598.TransferWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferWithSignatureRequest(s.token, authorization, strangerSig.LegacyBytes()))
 	s.Require().ErrorIs(err, erc3009.ErrInvalidSignature)
 	s.Require().ErrorContains(err, "FiatTokenV2: invalid signature")
 	s.Require().Nil(failedTx)
@@ -591,7 +593,7 @@ func (s *ERC7598Suite) Test08ContractWalletAlsoSettlesThroughTheVRSOverload() {
 	s.Require().NoError(err)
 	s.Require().False(core.PubkeyToAddress(pub).Equal(s.wallet))
 
-	signed, hash, err := s.erc7598.TransferWithAuthorization(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeBuilder()), erc3009.NewTransferWithAuthorizationRequest(s.token, authorization, ownerSig))
+	signed, hash, err := s.erc7598.TransferWithAuthorization(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc3009.NewTransferWithAuthorizationRequest(s.token, authorization, ownerSig))
 	s.Require().NoError(err)
 	s.Require().Equal("0xe3ee160e", encoding.Hex.EncodePrefixed(signed.(*core.DynamicFeeTx).Data[:4]))
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
@@ -623,7 +625,7 @@ func (s *ERC7598Suite) Test09ContractWalletCancelsWithSignature() {
 	cancelSig, err := s.walletOwnerKey.Sign(cancelDigest)
 	s.Require().NoError(err)
 
-	signed, hash, err := s.erc7598.CancelWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeBuilder()), NewCancelWithSignatureRequest(s.token, cancel, cancelSig.LegacyBytes()))
+	signed, hash, err := s.erc7598.CancelWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewCancelWithSignatureRequest(s.token, cancel, cancelSig.LegacyBytes()))
 	s.Require().NoError(err)
 	s.Require().Equal("0xb7b72899", encoding.Hex.EncodePrefixed(signed.(*core.DynamicFeeTx).Data[:4]))
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
@@ -654,7 +656,7 @@ func (s *ERC7598Suite) Test09ContractWalletCancelsWithSignature() {
 	s.Require().NoError(err)
 	var transferErr error
 	s.Require().Eventually(func() bool {
-		_, _, transferErr = s.erc7598.TransferWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeBuilder()), NewTransferWithSignatureRequest(s.token, authorization, transferSig.LegacyBytes()))
+		_, _, transferErr = s.erc7598.TransferWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferWithSignatureRequest(s.token, authorization, transferSig.LegacyBytes()))
 		return transferErr != nil
 	}, 20*time.Second, s.ReceiptPollInterval)
 	s.Require().ErrorIs(transferErr, erc3009.ErrUsedAuthorization)
@@ -671,7 +673,7 @@ func (s *ERC7598Suite) Test10EOACancelsWithSignature() {
 	cancelSig, err := cancel.Sign(s.domain, s.authorizerKey)
 	s.Require().NoError(err)
 
-	_, hash, err := s.erc7598.CancelWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeBuilder()), NewCancelWithSignatureRequest(s.token, cancel, cancelSig.LegacyBytes()))
+	_, hash, err := s.erc7598.CancelWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewCancelWithSignatureRequest(s.token, cancel, cancelSig.LegacyBytes()))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -688,14 +690,14 @@ func (s *ERC7598Suite) Test10EOACancelsWithSignature() {
 
 	var againErr error
 	s.Require().Eventually(func() bool {
-		_, _, againErr = s.erc7598.CancelWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeBuilder()), NewCancelWithSignatureRequest(s.token, cancel, cancelSig.LegacyBytes()))
+		_, _, againErr = s.erc7598.CancelWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewCancelWithSignatureRequest(s.token, cancel, cancelSig.LegacyBytes()))
 		return againErr != nil
 	}, 20*time.Second, s.ReceiptPollInterval)
 	s.Require().ErrorIs(againErr, erc3009.ErrUsedAuthorization)
 	receive := erc3009.NewReceiveWithAuthorization(s.authorizer, s.relayer, big.NewInt(1), big.NewInt(0), big.NewInt(time.Now().Add(time.Hour).Unix()), nonce)
 	receiveSig, err := receive.Sign(s.domain, s.authorizerKey)
 	s.Require().NoError(err)
-	_, _, receiveErr := s.erc7598.ReceiveWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeBuilder()), NewReceiveWithSignatureRequest(s.token, receive, receiveSig.LegacyBytes()))
+	_, _, receiveErr := s.erc7598.ReceiveWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewReceiveWithSignatureRequest(s.token, receive, receiveSig.LegacyBytes()))
 	s.Require().ErrorIs(receiveErr, erc3009.ErrUsedAuthorization)
 
 	s.T().Logf("ERC7598 Test10EOACancelsWithSignature Result")
@@ -714,7 +716,7 @@ func (s *ERC7598Suite) Test11RejectsEIP2098CompactSignature() {
 	s.Require().NoError(err)
 	s.Require().Len(compact, 64)
 
-	_, _, err = s.erc7598.TransferWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeBuilder()), NewTransferWithSignatureRequest(s.token, authorization, compact))
+	_, _, err = s.erc7598.TransferWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferWithSignatureRequest(s.token, authorization, compact))
 	s.Require().ErrorIs(err, erc3009.ErrInvalidSignature)
 	s.Require().ErrorContains(err, "ECRecover: invalid signature length")
 
@@ -731,7 +733,7 @@ func (s *ERC7598Suite) Test12RejectsRawRecoveryID() {
 	raw := sig.Bytes()
 	s.Require().Contains([]byte{0, 1}, raw[64])
 
-	_, _, err = s.erc7598.TransferWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeBuilder()), NewTransferWithSignatureRequest(s.token, authorization, raw))
+	_, _, err = s.erc7598.TransferWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferWithSignatureRequest(s.token, authorization, raw))
 	s.Require().ErrorIs(err, erc3009.ErrInvalidSignature)
 	s.Require().ErrorContains(err, "ECRecover: invalid signature 'v' value")
 
@@ -750,7 +752,7 @@ func (s *ERC7598Suite) Test13RejectsHighS() {
 	new(big.Int).Sub(new(big.Int).SetBytes(order[:]), sig.S()).FillBytes(malleated[32:64])
 	malleated[64] = 55 - malleated[64]
 
-	_, _, err = s.erc7598.TransferWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeBuilder()), NewTransferWithSignatureRequest(s.token, authorization, malleated))
+	_, _, err = s.erc7598.TransferWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferWithSignatureRequest(s.token, authorization, malleated))
 	s.Require().ErrorIs(err, erc3009.ErrInvalidSignature)
 	s.Require().ErrorContains(err, "ECRecover: invalid signature 's' value")
 
@@ -765,7 +767,7 @@ func (s *ERC7598Suite) Test14RejectsExpiredAuthorization() {
 	sig, err := authorization.Sign(s.domain, s.authorizerKey)
 	s.Require().NoError(err)
 
-	_, _, err = s.erc7598.TransferWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeBuilder()), NewTransferWithSignatureRequest(s.token, authorization, sig.LegacyBytes()))
+	_, _, err = s.erc7598.TransferWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferWithSignatureRequest(s.token, authorization, sig.LegacyBytes()))
 	s.Require().ErrorIs(err, erc3009.ErrInvalidAuthorizationTime)
 	s.Require().ErrorContains(err, "FiatTokenV2: authorization is expired")
 
@@ -780,7 +782,7 @@ func (s *ERC7598Suite) Test15RejectsNotYetValidAuthorization() {
 	sig, err := authorization.Sign(s.domain, s.authorizerKey)
 	s.Require().NoError(err)
 
-	_, _, err = s.erc7598.TransferWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeBuilder()), NewTransferWithSignatureRequest(s.token, authorization, sig.LegacyBytes()))
+	_, _, err = s.erc7598.TransferWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferWithSignatureRequest(s.token, authorization, sig.LegacyBytes()))
 	s.Require().ErrorIs(err, erc3009.ErrInvalidAuthorizationTime)
 	s.Require().ErrorContains(err, "FiatTokenV2: authorization is not yet valid")
 
@@ -795,7 +797,7 @@ func (s *ERC7598Suite) Test16RejectsSignatureUnderAnotherDomain() {
 	sig, err := authorization.Sign(eip712.NewDomain(s.Name, "1", s.ChainID, s.token, nil), s.authorizerKey)
 	s.Require().NoError(err)
 
-	_, _, err = s.erc7598.TransferWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeBuilder()), NewTransferWithSignatureRequest(s.token, authorization, sig.LegacyBytes()))
+	_, _, err = s.erc7598.TransferWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferWithSignatureRequest(s.token, authorization, sig.LegacyBytes()))
 	s.Require().ErrorIs(err, erc3009.ErrInvalidSignature)
 	s.Require().ErrorContains(err, "FiatTokenV2: invalid signature")
 
@@ -812,7 +814,7 @@ func (s *ERC7598Suite) Test17RejectsAmountAboveBalance() {
 	sig, err := authorization.Sign(s.domain, s.authorizerKey)
 	s.Require().NoError(err)
 
-	_, _, err = s.erc7598.TransferWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeBuilder()), NewTransferWithSignatureRequest(s.token, authorization, sig.LegacyBytes()))
+	_, _, err = s.erc7598.TransferWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferWithSignatureRequest(s.token, authorization, sig.LegacyBytes()))
 	s.Require().ErrorIs(err, erc20.ErrInsufficientBalance)
 	s.Require().ErrorContains(err, "ERC20: transfer amount exceeds balance")
 
@@ -827,18 +829,22 @@ func (s *ERC7598Suite) Test18PausedTokenRejectsSignedTransfers() {
 	sig, err := authorization.Sign(s.domain, s.authorizerKey)
 	s.Require().NoError(err)
 
-	pauseHash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxConfig(s.relayer, s.token, big.NewInt(0), abi.NewFunction("pause", nil, nil).SelectorBytes()).WithGasLimitBuffer(s.LimitBuffer), s.relayerKey)
+	pauseCfg := tx.NewDynamicFeeTxConfigurator(s.relayer, s.token, big.NewInt(0), abi.NewFunction("pause", nil, nil).SelectorBytes()).
+		WithGasLimitBuffer(s.LimitBuffer)
+	pauseHash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxBuilder(), pauseCfg, s.relayerKey)
 	s.Require().NoError(err)
 	pauseReceipt, err := tx.WaitForReceipt(s.ctx, s.client, pauseHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(pauseReceipt.Status, "pause reverted")
 	var pausedErr error
 	s.Require().Eventually(func() bool {
-		_, _, pausedErr = s.erc7598.TransferWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeBuilder()), NewTransferWithSignatureRequest(s.token, authorization, sig.LegacyBytes()))
+		_, _, pausedErr = s.erc7598.TransferWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferWithSignatureRequest(s.token, authorization, sig.LegacyBytes()))
 		return pausedErr != nil
 	}, 20*time.Second, s.ReceiptPollInterval)
 
-	unpauseHash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxConfig(s.relayer, s.token, big.NewInt(0), abi.NewFunction("unpause", nil, nil).SelectorBytes()).WithGasLimitBuffer(s.LimitBuffer), s.relayerKey)
+	unpauseCfg := tx.NewDynamicFeeTxConfigurator(s.relayer, s.token, big.NewInt(0), abi.NewFunction("unpause", nil, nil).SelectorBytes()).
+		WithGasLimitBuffer(s.LimitBuffer)
+	unpauseHash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxBuilder(), unpauseCfg, s.relayerKey)
 	s.Require().NoError(err)
 	unpauseReceipt, err := tx.WaitForReceipt(s.ctx, s.client, unpauseHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -850,7 +856,7 @@ func (s *ERC7598Suite) Test18PausedTokenRejectsSignedTransfers() {
 	s.Require().ErrorIs(pausedErr, ErrPaused)
 	s.Require().ErrorContains(pausedErr, "Pausable: paused")
 
-	_, hash, err := s.erc7598.TransferWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeBuilder()), NewTransferWithSignatureRequest(s.token, authorization, sig.LegacyBytes()))
+	_, hash, err := s.erc7598.TransferWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferWithSignatureRequest(s.token, authorization, sig.LegacyBytes()))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -870,7 +876,8 @@ func (s *ERC7598Suite) Test19BlacklistedPayeeIsRejected() {
 	blocked := core.PubkeyToAddress(blockedKey.PublicKey())
 	blacklistData, err := abi.NewFunction("blacklist", abi.NewTypes(abi.Address), nil).EncodeCall(blocked)
 	s.Require().NoError(err)
-	blacklistHash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxConfig(s.relayer, s.token, big.NewInt(0), blacklistData).WithGasLimitBuffer(s.LimitBuffer), s.relayerKey)
+	blacklistCfg := tx.NewDynamicFeeTxConfigurator(s.relayer, s.token, big.NewInt(0), blacklistData).WithGasLimitBuffer(s.LimitBuffer)
+	blacklistHash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxBuilder(), blacklistCfg, s.relayerKey)
 	s.Require().NoError(err)
 	blacklistReceipt, err := tx.WaitForReceipt(s.ctx, s.client, blacklistHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -886,7 +893,7 @@ func (s *ERC7598Suite) Test19BlacklistedPayeeIsRejected() {
 	s.Require().NoError(err)
 	var blockedErr error
 	s.Require().Eventually(func() bool {
-		_, _, blockedErr = s.erc7598.TransferWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeBuilder()), NewTransferWithSignatureRequest(s.token, authorization, sig.LegacyBytes()))
+		_, _, blockedErr = s.erc7598.TransferWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferWithSignatureRequest(s.token, authorization, sig.LegacyBytes()))
 		return blockedErr != nil
 	}, 20*time.Second, s.ReceiptPollInterval)
 	s.Require().ErrorIs(blockedErr, ErrBlacklisted)
@@ -909,7 +916,7 @@ func (s *ERC7598Suite) Test20DelegatedEOALosesTheEOASignaturePath() {
 	before := erc3009.NewTransferWithAuthorization(authority, s.recipient, big.NewInt(0), big.NewInt(0), big.NewInt(time.Now().Add(time.Hour).Unix()), beforeNonce)
 	beforeSig, err := before.Sign(s.domain, authorityKey)
 	s.Require().NoError(err)
-	_, beforeHash, err := s.erc7598.TransferWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeBuilder()), NewTransferWithSignatureRequest(s.token, before, beforeSig.LegacyBytes()))
+	_, beforeHash, err := s.erc7598.TransferWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferWithSignatureRequest(s.token, before, beforeSig.LegacyBytes()))
 	s.Require().NoError(err)
 	beforeReceipt, err := tx.WaitForReceipt(s.ctx, s.client, beforeHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -921,11 +928,12 @@ func (s *ERC7598Suite) Test20DelegatedEOALosesTheEOASignaturePath() {
 	auth, err := eip7702.NewAuthorization(s.ChainID, s.wallet, 0)
 	s.Require().NoError(err)
 	s.Require().NoError(auth.Sign(authorityKey))
-	var delegateConfig tx.Packer = tx.NewSetCodeTxConfig(s.relayer, s.recipient, big.NewInt(0), nil, []core.Authorization{*auth}).WithGasLimitBuffer(s.LimitBuffer)
+	delegateCfg := tx.NewSetCodeTxConfigurator(s.relayer, s.recipient, big.NewInt(0), nil, []core.Authorization{*auth}).WithGasLimitBuffer(s.LimitBuffer)
+	var delegateBuilder tx.Builder = tx.NewSetCodeTxBuilder()
 	if s.nodeInterface != nil {
-		delegateConfig = nodeinterface.NewSetCodeTxConfig(s.nodeInterface, s.relayer, s.recipient, big.NewInt(0), nil, []core.Authorization{*auth}).WithGasLimitBuffer(s.LimitBuffer)
+		delegateBuilder = nodeinterface.NewSetCodeTxBuilder(s.nodeInterface)
 	}
-	delegateHash, err := tx.Submit(s.ctx, s.client, delegateConfig, s.relayerKey)
+	delegateHash, err := tx.Submit(s.ctx, s.client, delegateBuilder, delegateCfg, s.relayerKey)
 	s.Require().NoError(err)
 	delegateReceipt, err := tx.WaitForReceipt(s.ctx, s.client, delegateHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -943,7 +951,7 @@ func (s *ERC7598Suite) Test20DelegatedEOALosesTheEOASignaturePath() {
 	after := erc3009.NewTransferWithAuthorization(authority, s.recipient, big.NewInt(0), big.NewInt(0), big.NewInt(time.Now().Add(time.Hour).Unix()), afterNonce)
 	afterSig, err := after.Sign(s.domain, authorityKey)
 	s.Require().NoError(err)
-	_, _, afterErr := s.erc7598.TransferWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeBuilder()), NewTransferWithSignatureRequest(s.token, after, afterSig.LegacyBytes()))
+	_, _, afterErr := s.erc7598.TransferWithSignature(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferWithSignatureRequest(s.token, after, afterSig.LegacyBytes()))
 	s.Require().ErrorIs(afterErr, erc3009.ErrInvalidSignature)
 	s.Require().ErrorContains(afterErr, "FiatTokenV2: invalid signature")
 	afterDigest, err := after.Hash(s.domain)

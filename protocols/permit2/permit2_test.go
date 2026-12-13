@@ -154,10 +154,10 @@ func (s *Permit2Suite) SetupSuite() {
 		salt,
 	)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.PriceBuffer(s.PriceBuffer)
-	builder.LimitBuffer(s.LimitBuffer)
-	deployTx, hash, err := s.deployer.Deploy(s.ctx, bind.NewTransactOptions(s.signer, builder), deploy.NewCreate2Request(s.factory, deployment))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithBaseFeeMultiplier(s.PriceBuffer).
+		WithGasLimitBuffer(s.LimitBuffer)
+	deployTx, hash, err := s.deployer.Deploy(s.ctx, bind.NewTransactOptions(s.signer, tmpl), deploy.NewCreate2Request(s.factory, deployment))
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, deployTx.MaxFee())
@@ -188,10 +188,10 @@ func (s *Permit2Suite) SetupSuite() {
 	calldata, err := mintFn.EncodeCall(s.from, s.mintValue)
 	s.Require().NoError(err)
 
-	mintBuilder := tx.NewDynamicFeeBuilder()
-	mintBuilder.PriceBuffer(s.PriceBuffer)
-	mintBuilder.LimitBuffer(s.LimitBuffer)
-	unsignedMint, err := mintBuilder.Build(s.from, s.token, big.NewInt(0), calldata).Pack(s.ctx, s.client)
+	mintCfg := tx.NewDynamicFeeTxConfigurator(s.from, s.token, big.NewInt(0), calldata).
+		WithBaseFeeMultiplier(s.PriceBuffer).
+		WithGasLimitBuffer(s.LimitBuffer)
+	unsignedMint, err := tx.NewDynamicFeeTxBuilder().Build(s.ctx, mintCfg, s.client)
 	s.Require().NoError(err)
 	s.Require().NoError(unsignedMint.Sign(s.signer))
 	s.mu.Lock()
@@ -213,10 +213,10 @@ func (s *Permit2Suite) SetupSuite() {
 	s.T().Logf("\tamount = %s", s.mintValue.String())
 	s.T().Logf("\ttx = %s", mintHash.String())
 
-	approveBuilder := tx.NewDynamicFeeBuilder()
-	approveBuilder.PriceBuffer(s.PriceBuffer)
-	approveBuilder.LimitBuffer(s.LimitBuffer)
-	approveTx, approveHash, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, approveBuilder), erc20.NewApproveRequest(s.token, s.contract, s.mintValue))
+	approveTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithBaseFeeMultiplier(s.PriceBuffer).
+		WithGasLimitBuffer(s.LimitBuffer)
+	approveTx, approveHash, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, approveTmpl), erc20.NewApproveRequest(s.token, s.contract, s.mintValue))
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, approveTx.MaxFee())
@@ -252,10 +252,10 @@ func (s *Permit2Suite) TearDownSuite() {
 			calldata, err := burnFn.EncodeCall(s.from, balance)
 			s.Require().NoError(err)
 
-			builder := tx.NewDynamicFeeBuilder()
-			builder.PriceBuffer(s.PriceBuffer)
-			builder.LimitBuffer(s.LimitBuffer)
-			unsignedBurn, err := builder.Build(s.from, s.token, big.NewInt(0), calldata).Pack(s.ctx, s.client)
+			cfg := tx.NewDynamicFeeTxConfigurator(s.from, s.token, big.NewInt(0), calldata).
+				WithBaseFeeMultiplier(s.PriceBuffer).
+				WithGasLimitBuffer(s.LimitBuffer)
+			unsignedBurn, err := tx.NewDynamicFeeTxBuilder().Build(s.ctx, cfg, s.client)
 			s.Require().NoError(err)
 			s.Require().NoError(unsignedBurn.Sign(s.signer))
 			s.mu.Lock()
@@ -338,10 +338,10 @@ func (s *Permit2Suite) Test01ReadMethods() {
 func (s *Permit2Suite) Test02Approve() {
 	expiration := big.NewInt(time.Now().Add(1 * time.Hour).Unix())
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.PriceBuffer(s.PriceBuffer)
-	builder.LimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.p.Approve(s.ctx, bind.NewTransactOptions(s.signer, builder), NewApproveRequest(s.contract, s.token, s.spender, s.approveAmount, expiration))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithBaseFeeMultiplier(s.PriceBuffer).
+		WithGasLimitBuffer(s.LimitBuffer)
+	sentTx, hash, err := s.p.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewApproveRequest(s.contract, s.token, s.spender, s.approveAmount, expiration))
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -412,10 +412,10 @@ func (s *Permit2Suite) Test03PermitSingle() {
 	s.T().Logf("\tnonce = %s", before.Nonce.String())
 	s.T().Logf("\tsigDeadline = %s", sigDeadline.String())
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.PriceBuffer(s.PriceBuffer)
-	builder.LimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.p.PermitSingle(s.ctx, bind.NewTransactOptions(s.spenderSigner, builder), NewPermitSingleRequest(s.contract, s.from, permitSingle, sig))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithBaseFeeMultiplier(s.PriceBuffer).
+		WithGasLimitBuffer(s.LimitBuffer)
+	sentTx, hash, err := s.p.PermitSingle(s.ctx, bind.NewTransactOptions(s.spenderSigner, tmpl), NewPermitSingleRequest(s.contract, s.from, permitSingle, sig))
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -474,10 +474,10 @@ func (s *Permit2Suite) Test04TransferFrom() {
 	fromBalanceBefore := balancesBefore.Addresses[0].Amount
 	toBalanceBefore := balancesBefore.Addresses[1].Amount
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.PriceBuffer(s.PriceBuffer)
-	builder.LimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.p.TransferFrom(s.ctx, bind.NewTransactOptions(s.spenderSigner, builder), NewTransferFromRequest(s.contract, s.from, s.spender, amount, s.token))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithBaseFeeMultiplier(s.PriceBuffer).
+		WithGasLimitBuffer(s.LimitBuffer)
+	sentTx, hash, err := s.p.TransferFrom(s.ctx, bind.NewTransactOptions(s.spenderSigner, tmpl), NewTransferFromRequest(s.contract, s.from, s.spender, amount, s.token))
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -559,10 +559,10 @@ func (s *Permit2Suite) Test05PermitBatch() {
 	s.T().Logf("\tnonce = %s", before.Nonce.String())
 	s.T().Logf("\tsigDeadline = %s", sigDeadline.String())
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.PriceBuffer(s.PriceBuffer)
-	builder.LimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.p.PermitBatch(s.ctx, bind.NewTransactOptions(s.spenderSigner, builder), NewPermitBatchRequest(s.contract, s.from, permitBatch, sig))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithBaseFeeMultiplier(s.PriceBuffer).
+		WithGasLimitBuffer(s.LimitBuffer)
+	sentTx, hash, err := s.p.PermitBatch(s.ctx, bind.NewTransactOptions(s.spenderSigner, tmpl), NewPermitBatchRequest(s.contract, s.from, permitBatch, sig))
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -622,10 +622,10 @@ func (s *Permit2Suite) Test06TransferFromBatch() {
 	fromBalanceBefore := balancesBefore.Addresses[0].Amount
 	toBalanceBefore := balancesBefore.Addresses[1].Amount
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.PriceBuffer(s.PriceBuffer)
-	builder.LimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.p.TransferFromBatch(s.ctx, bind.NewTransactOptions(s.spenderSigner, builder), NewTransferFromBatchRequest(s.contract, transferDetails))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithBaseFeeMultiplier(s.PriceBuffer).
+		WithGasLimitBuffer(s.LimitBuffer)
+	sentTx, hash, err := s.p.TransferFromBatch(s.ctx, bind.NewTransactOptions(s.spenderSigner, tmpl), NewTransferFromBatchRequest(s.contract, transferDetails))
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -693,10 +693,10 @@ func (s *Permit2Suite) Test07Lockdown() {
 
 	approvals := []TokenSpenderPair{*NewTokenSpenderPair(s.token, s.spender)}
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.PriceBuffer(s.PriceBuffer)
-	builder.LimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.p.Lockdown(s.ctx, bind.NewTransactOptions(s.signer, builder), NewLockdownRequest(s.contract, approvals))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithBaseFeeMultiplier(s.PriceBuffer).
+		WithGasLimitBuffer(s.LimitBuffer)
+	sentTx, hash, err := s.p.Lockdown(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewLockdownRequest(s.contract, approvals))
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -747,10 +747,10 @@ func (s *Permit2Suite) Test08InvalidateNonces() {
 
 	newNonce := new(big.Int).Add(before.Nonce, big.NewInt(5))
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.PriceBuffer(s.PriceBuffer)
-	builder.LimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.p.InvalidateNonces(s.ctx, bind.NewTransactOptions(s.signer, builder), NewInvalidateNoncesRequest(s.contract, s.token, s.spender, newNonce))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithBaseFeeMultiplier(s.PriceBuffer).
+		WithGasLimitBuffer(s.LimitBuffer)
+	sentTx, hash, err := s.p.InvalidateNonces(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewInvalidateNoncesRequest(s.contract, s.token, s.spender, newNonce))
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -809,10 +809,10 @@ func (s *Permit2Suite) Test08InvalidateNonces() {
 	staleSig, err := stalePermitSingle.Sign(domain, s.signer)
 	s.Require().NoError(err)
 
-	staleBuilder := tx.NewDynamicFeeBuilder()
-	staleBuilder.PriceBuffer(s.PriceBuffer)
-	staleBuilder.LimitBuffer(s.LimitBuffer)
-	revertTx, revertHash, err := s.p.PermitSingle(s.ctx, bind.NewTransactOptions(s.spenderSigner, staleBuilder), NewPermitSingleRequest(s.contract, s.from, stalePermitSingle, staleSig))
+	staleTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithBaseFeeMultiplier(s.PriceBuffer).
+		WithGasLimitBuffer(s.LimitBuffer)
+	revertTx, revertHash, err := s.p.PermitSingle(s.ctx, bind.NewTransactOptions(s.spenderSigner, staleTmpl), NewPermitSingleRequest(s.contract, s.from, stalePermitSingle, staleSig))
 	s.Require().Error(err)
 	s.Require().Nil(revertTx)
 	s.Require().Nil(revertHash)
@@ -845,10 +845,10 @@ func (s *Permit2Suite) Test09PermitTransferFrom() {
 	fromBalanceBefore := balancesBefore.Addresses[0].Amount
 	toBalanceBefore := balancesBefore.Addresses[1].Amount
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.PriceBuffer(s.PriceBuffer)
-	builder.LimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.p.PermitTransferFrom(s.ctx, bind.NewTransactOptions(s.spenderSigner, builder), NewPermitTransferFromRequest(s.contract, permit, transferDetails, s.from, sig))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithBaseFeeMultiplier(s.PriceBuffer).
+		WithGasLimitBuffer(s.LimitBuffer)
+	sentTx, hash, err := s.p.PermitTransferFrom(s.ctx, bind.NewTransactOptions(s.spenderSigner, tmpl), NewPermitTransferFromRequest(s.contract, permit, transferDetails, s.from, sig))
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -919,10 +919,10 @@ func (s *Permit2Suite) Test10PermitWitnessTransferFrom() {
 	fromBalanceBefore := balancesBefore.Addresses[0].Amount
 	toBalanceBefore := balancesBefore.Addresses[1].Amount
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.PriceBuffer(s.PriceBuffer)
-	builder.LimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.p.PermitWitnessTransferFrom(s.ctx, bind.NewTransactOptions(s.spenderSigner, builder), NewPermitWitnessTransferFromRequest(s.contract, permit, transferDetails, s.from, witness, witnessTypeString, sig))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithBaseFeeMultiplier(s.PriceBuffer).
+		WithGasLimitBuffer(s.LimitBuffer)
+	sentTx, hash, err := s.p.PermitWitnessTransferFrom(s.ctx, bind.NewTransactOptions(s.spenderSigner, tmpl), NewPermitWitnessTransferFromRequest(s.contract, permit, transferDetails, s.from, witness, witnessTypeString, sig))
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -989,10 +989,10 @@ func (s *Permit2Suite) Test11PermitTransferFromBatch() {
 	fromBalanceBefore := balancesBefore.Addresses[0].Amount
 	toBalanceBefore := balancesBefore.Addresses[1].Amount
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.PriceBuffer(s.PriceBuffer)
-	builder.LimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.p.PermitTransferFromBatch(s.ctx, bind.NewTransactOptions(s.spenderSigner, builder), NewPermitTransferFromBatchRequest(s.contract, permit, transferDetails, s.from, sig))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithBaseFeeMultiplier(s.PriceBuffer).
+		WithGasLimitBuffer(s.LimitBuffer)
+	sentTx, hash, err := s.p.PermitTransferFromBatch(s.ctx, bind.NewTransactOptions(s.spenderSigner, tmpl), NewPermitTransferFromBatchRequest(s.contract, permit, transferDetails, s.from, sig))
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -1063,10 +1063,10 @@ func (s *Permit2Suite) Test12PermitWitnessTransferFromBatch() {
 	fromBalanceBefore := balancesBefore.Addresses[0].Amount
 	toBalanceBefore := balancesBefore.Addresses[1].Amount
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.PriceBuffer(s.PriceBuffer)
-	builder.LimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.p.PermitWitnessTransferFromBatch(s.ctx, bind.NewTransactOptions(s.spenderSigner, builder), NewPermitWitnessTransferFromBatchRequest(s.contract, permit, transferDetails, s.from, witness, witnessTypeString, sig))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithBaseFeeMultiplier(s.PriceBuffer).
+		WithGasLimitBuffer(s.LimitBuffer)
+	sentTx, hash, err := s.p.PermitWitnessTransferFromBatch(s.ctx, bind.NewTransactOptions(s.spenderSigner, tmpl), NewPermitWitnessTransferFromBatchRequest(s.contract, permit, transferDetails, s.from, witness, witnessTypeString, sig))
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -1115,10 +1115,10 @@ func (s *Permit2Suite) Test13InvalidateUnorderedNonces() {
 	before, err := s.p.NonceBitmap(s.ctx, nil, NewNonceBitmapRequest(s.contract, s.from, wordPos))
 	s.Require().NoError(err)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.PriceBuffer(s.PriceBuffer)
-	builder.LimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.p.InvalidateUnorderedNonces(s.ctx, bind.NewTransactOptions(s.signer, builder), NewInvalidateUnorderedNoncesRequest(s.contract, wordPos, mask))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithBaseFeeMultiplier(s.PriceBuffer).
+		WithGasLimitBuffer(s.LimitBuffer)
+	sentTx, hash, err := s.p.InvalidateUnorderedNonces(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewInvalidateUnorderedNoncesRequest(s.contract, wordPos, mask))
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -1171,10 +1171,10 @@ func (s *Permit2Suite) Test13InvalidateUnorderedNonces() {
 	staleSig, err := permit.Sign(domain, s.spender, s.signer)
 	s.Require().NoError(err)
 
-	staleBuilder := tx.NewDynamicFeeBuilder()
-	staleBuilder.PriceBuffer(s.PriceBuffer)
-	staleBuilder.LimitBuffer(s.LimitBuffer)
-	revertTx, revertHash, err := s.p.PermitTransferFrom(s.ctx, bind.NewTransactOptions(s.spenderSigner, staleBuilder), NewPermitTransferFromRequest(s.contract, permit, transferDetails, s.from, staleSig))
+	staleTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithBaseFeeMultiplier(s.PriceBuffer).
+		WithGasLimitBuffer(s.LimitBuffer)
+	revertTx, revertHash, err := s.p.PermitTransferFrom(s.ctx, bind.NewTransactOptions(s.spenderSigner, staleTmpl), NewPermitTransferFromRequest(s.contract, permit, transferDetails, s.from, staleSig))
 	s.Require().Error(err)
 	s.Require().Nil(revertTx)
 	s.Require().Nil(revertHash)
@@ -1186,10 +1186,10 @@ func (s *Permit2Suite) Test14AllowanceExpired() {
 	amount := big.NewInt(1)
 	expiration := big.NewInt(time.Now().Add(5 * time.Second).Unix())
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.PriceBuffer(s.PriceBuffer)
-	builder.LimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.p.Approve(s.ctx, bind.NewTransactOptions(s.signer, builder), NewApproveRequest(s.contract, s.token, s.spender, amount, expiration))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithBaseFeeMultiplier(s.PriceBuffer).
+		WithGasLimitBuffer(s.LimitBuffer)
+	sentTx, hash, err := s.p.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewApproveRequest(s.contract, s.token, s.spender, amount, expiration))
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -1224,10 +1224,10 @@ func (s *Permit2Suite) Test14AllowanceExpired() {
 	s.T().Logf("Test14AllowanceExpired: waiting for allowance to expire")
 	time.Sleep(10 * time.Second)
 
-	expiredBuilder := tx.NewDynamicFeeBuilder()
-	expiredBuilder.PriceBuffer(s.PriceBuffer)
-	expiredBuilder.LimitBuffer(s.LimitBuffer)
-	revertTx, revertHash, err := s.p.TransferFrom(s.ctx, bind.NewTransactOptions(s.spenderSigner, expiredBuilder), NewTransferFromRequest(s.contract, s.from, s.spender, amount, s.token))
+	expiredTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithBaseFeeMultiplier(s.PriceBuffer).
+		WithGasLimitBuffer(s.LimitBuffer)
+	revertTx, revertHash, err := s.p.TransferFrom(s.ctx, bind.NewTransactOptions(s.spenderSigner, expiredTmpl), NewTransferFromRequest(s.contract, s.from, s.spender, amount, s.token))
 	s.Require().Error(err)
 	s.Require().Nil(revertTx)
 	s.Require().Nil(revertHash)
@@ -1248,10 +1248,10 @@ func (s *Permit2Suite) Test15SignatureExpired() {
 	sig, err := permitSingle.Sign(domain, s.signer)
 	s.Require().NoError(err)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.PriceBuffer(s.PriceBuffer)
-	builder.LimitBuffer(s.LimitBuffer)
-	revertTx, revertHash, err := s.p.PermitSingle(s.ctx, bind.NewTransactOptions(s.spenderSigner, builder), NewPermitSingleRequest(s.contract, s.from, permitSingle, sig))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithBaseFeeMultiplier(s.PriceBuffer).
+		WithGasLimitBuffer(s.LimitBuffer)
+	revertTx, revertHash, err := s.p.PermitSingle(s.ctx, bind.NewTransactOptions(s.spenderSigner, tmpl), NewPermitSingleRequest(s.contract, s.from, permitSingle, sig))
 	s.Require().Error(err)
 	s.Require().Nil(revertTx)
 	s.Require().Nil(revertHash)
@@ -1265,10 +1265,10 @@ func (s *Permit2Suite) Test16ExcessiveInvalidation() {
 
 	newNonce := new(big.Int).Add(before.Nonce, big.NewInt(70000))
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.PriceBuffer(s.PriceBuffer)
-	builder.LimitBuffer(s.LimitBuffer)
-	revertTx, revertHash, err := s.p.InvalidateNonces(s.ctx, bind.NewTransactOptions(s.signer, builder), NewInvalidateNoncesRequest(s.contract, s.token, s.spender, newNonce))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithBaseFeeMultiplier(s.PriceBuffer).
+		WithGasLimitBuffer(s.LimitBuffer)
+	revertTx, revertHash, err := s.p.InvalidateNonces(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewInvalidateNoncesRequest(s.contract, s.token, s.spender, newNonce))
 	s.Require().Error(err)
 	s.Require().Nil(revertTx)
 	s.Require().Nil(revertHash)
@@ -1289,10 +1289,10 @@ func (s *Permit2Suite) Test17InvalidSignatureLength() {
 	calldata, err := permitSingleFn.EncodeCall(s.from, permitSingle.tuple(), shortSig)
 	s.Require().NoError(err)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.PriceBuffer(s.PriceBuffer)
-	builder.LimitBuffer(s.LimitBuffer)
-	revertTx, revertHash, err := bind.Transact(s.ctx, s.client, bind.NewTransactOptions(s.spenderSigner, builder), s.contract, calldata)
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithBaseFeeMultiplier(s.PriceBuffer).
+		WithGasLimitBuffer(s.LimitBuffer)
+	revertTx, revertHash, err := bind.Transact(s.ctx, s.client, bind.NewTransactOptions(s.spenderSigner, tmpl), s.contract, calldata)
 	s.Require().Error(err)
 	s.Require().Nil(revertTx)
 	s.Require().Nil(revertHash)
@@ -1321,10 +1321,10 @@ func (s *Permit2Suite) Test18InvalidSignature() {
 	calldata, err := permitSingleFn.EncodeCall(s.from, permitSingle.tuple(), badSig)
 	s.Require().NoError(err)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.PriceBuffer(s.PriceBuffer)
-	builder.LimitBuffer(s.LimitBuffer)
-	revertTx, revertHash, err := bind.Transact(s.ctx, s.client, bind.NewTransactOptions(s.spenderSigner, builder), s.contract, calldata)
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithBaseFeeMultiplier(s.PriceBuffer).
+		WithGasLimitBuffer(s.LimitBuffer)
+	revertTx, revertHash, err := bind.Transact(s.ctx, s.client, bind.NewTransactOptions(s.spenderSigner, tmpl), s.contract, calldata)
 	s.Require().Error(err)
 	s.Require().Nil(revertTx)
 	s.Require().Nil(revertHash)
@@ -1347,10 +1347,10 @@ func (s *Permit2Suite) Test19InvalidSigner() {
 	wrongSig, err := permitSingle.Sign(domain, s.spenderSigner)
 	s.Require().NoError(err)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.PriceBuffer(s.PriceBuffer)
-	builder.LimitBuffer(s.LimitBuffer)
-	revertTx, revertHash, err := s.p.PermitSingle(s.ctx, bind.NewTransactOptions(s.spenderSigner, builder), NewPermitSingleRequest(s.contract, s.from, permitSingle, wrongSig))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithBaseFeeMultiplier(s.PriceBuffer).
+		WithGasLimitBuffer(s.LimitBuffer)
+	revertTx, revertHash, err := s.p.PermitSingle(s.ctx, bind.NewTransactOptions(s.spenderSigner, tmpl), NewPermitSingleRequest(s.contract, s.from, permitSingle, wrongSig))
 	s.Require().Error(err)
 	s.Require().Nil(revertTx)
 	s.Require().Nil(revertHash)
@@ -1372,10 +1372,10 @@ func (s *Permit2Suite) Test20InvalidAmount() {
 	sig, err := permit.Sign(domain, s.spender, s.signer)
 	s.Require().NoError(err)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.PriceBuffer(s.PriceBuffer)
-	builder.LimitBuffer(s.LimitBuffer)
-	revertTx, revertHash, err := s.p.PermitTransferFrom(s.ctx, bind.NewTransactOptions(s.spenderSigner, builder), NewPermitTransferFromRequest(s.contract, permit, transferDetails, s.from, sig))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithBaseFeeMultiplier(s.PriceBuffer).
+		WithGasLimitBuffer(s.LimitBuffer)
+	revertTx, revertHash, err := s.p.PermitTransferFrom(s.ctx, bind.NewTransactOptions(s.spenderSigner, tmpl), NewPermitTransferFromRequest(s.contract, permit, transferDetails, s.from, sig))
 	s.Require().Error(err)
 	s.Require().Nil(revertTx)
 	s.Require().Nil(revertHash)
@@ -1398,10 +1398,10 @@ func (s *Permit2Suite) Test21LengthMismatch() {
 	sig, err := permit.Sign(domain, s.spender, s.signer)
 	s.Require().NoError(err)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.PriceBuffer(s.PriceBuffer)
-	builder.LimitBuffer(s.LimitBuffer)
-	revertTx, revertHash, err := s.p.PermitTransferFromBatch(s.ctx, bind.NewTransactOptions(s.spenderSigner, builder), NewPermitTransferFromBatchRequest(s.contract, permit, transferDetails, s.from, sig))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithBaseFeeMultiplier(s.PriceBuffer).
+		WithGasLimitBuffer(s.LimitBuffer)
+	revertTx, revertHash, err := s.p.PermitTransferFromBatch(s.ctx, bind.NewTransactOptions(s.spenderSigner, tmpl), NewPermitTransferFromBatchRequest(s.contract, permit, transferDetails, s.from, sig))
 	s.Require().ErrorIs(err, bind.ErrInvalidRequest)
 	s.Require().Nil(revertTx)
 	s.Require().Nil(revertHash)
@@ -1409,7 +1409,7 @@ func (s *Permit2Suite) Test21LengthMismatch() {
 	calldata, err := EncodePermitTransferFromBatch(permit, transferDetails, s.from, sig)
 	s.Require().NoError(err)
 
-	revertTx, revertHash, err = bind.Transact(s.ctx, s.client, bind.NewTransactOptions(s.spenderSigner, builder), s.contract, calldata)
+	revertTx, revertHash, err = bind.Transact(s.ctx, s.client, bind.NewTransactOptions(s.spenderSigner, tmpl), s.contract, calldata)
 	s.Require().Error(err)
 	s.Require().Nil(revertTx)
 	s.Require().Nil(revertHash)
@@ -1421,10 +1421,10 @@ func (s *Permit2Suite) Test22InsufficientAllowance() {
 	amount := big.NewInt(1)
 	expiration := big.NewInt(time.Now().Add(1 * time.Hour).Unix())
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.PriceBuffer(s.PriceBuffer)
-	builder.LimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.p.Approve(s.ctx, bind.NewTransactOptions(s.signer, builder), NewApproveRequest(s.contract, s.token, s.spender, amount, expiration))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithBaseFeeMultiplier(s.PriceBuffer).
+		WithGasLimitBuffer(s.LimitBuffer)
+	sentTx, hash, err := s.p.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewApproveRequest(s.contract, s.token, s.spender, amount, expiration))
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -1446,10 +1446,10 @@ func (s *Permit2Suite) Test22InsufficientAllowance() {
 	s.T().Logf("\texpiration = %s", expiration.String())
 
 	overAmount := new(big.Int).Add(amount, big.NewInt(1))
-	overBuilder := tx.NewDynamicFeeBuilder()
-	overBuilder.PriceBuffer(s.PriceBuffer)
-	overBuilder.LimitBuffer(s.LimitBuffer)
-	revertTx, revertHash, err := s.p.TransferFrom(s.ctx, bind.NewTransactOptions(s.spenderSigner, overBuilder), NewTransferFromRequest(s.contract, s.from, s.spender, overAmount, s.token))
+	overTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithBaseFeeMultiplier(s.PriceBuffer).
+		WithGasLimitBuffer(s.LimitBuffer)
+	revertTx, revertHash, err := s.p.TransferFrom(s.ctx, bind.NewTransactOptions(s.spenderSigner, overTmpl), NewTransferFromRequest(s.contract, s.from, s.spender, overAmount, s.token))
 	s.Require().Error(err)
 	s.Require().Nil(revertTx)
 	s.Require().Nil(revertHash)
@@ -1540,13 +1540,10 @@ func (s *Permit2Suite) Test23TransferFromFromEmptyAccountNeedsOverrides() {
 	s.Require().Zero(expiration.Cmp(allowance.Expiration))
 	s.Require().Zero(allowance.Nonce.Sign())
 
-	_, packErr := tx.NewDynamicFeeBuilder().
-		Build(spender, s.contract, big.NewInt(0), calldata).
-		Pack(s.T().Context(), s.client)
+	_, packErr := tx.NewDynamicFeeTxBuilder().Build(s.T().Context(), tx.NewDynamicFeeTxConfigurator(spender, s.contract, big.NewInt(0), calldata), s.client)
 	s.Require().Error(packErr)
-	builder := tx.NewDynamicFeeBuilder()
-	builder.StateOverride(full)
-	packed, err := builder.Build(spender, s.contract, big.NewInt(0), calldata).Pack(s.T().Context(), s.client)
+	cfg := tx.NewDynamicFeeTxConfigurator(spender, s.contract, big.NewInt(0), calldata).WithStateOverride(full)
+	packed, err := tx.NewDynamicFeeTxBuilder().Build(s.T().Context(), cfg, s.client)
 	s.Require().NoError(err)
 	s.Require().Greater(packed.Gas(), uint64(21_000))
 

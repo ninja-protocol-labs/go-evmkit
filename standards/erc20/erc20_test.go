@@ -135,7 +135,7 @@ func (s *ERC20Suite) SetupSuite() {
 			salt,
 		)
 
-		deployTx, hash, err := s.deployer.Deploy(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeBuilder()), deploy.NewCreate2Request(s.factory, deployment))
+		deployTx, hash, err := s.deployer.Deploy(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(s.factory, deployment))
 		s.Require().NoError(err)
 
 		s.mu.Lock()
@@ -167,7 +167,7 @@ func (s *ERC20Suite) SetupSuite() {
 
 			var unsignedMint core.Transaction
 			s.Require().Eventually(func() bool {
-				u, err := tx.NewDynamicFeeBuilder().Build(s.from, token, big.NewInt(0), calldata).Pack(s.ctx, s.client)
+				u, err := tx.NewDynamicFeeTxBuilder().Build(s.ctx, tx.NewDynamicFeeTxConfigurator(s.from, token, big.NewInt(0), calldata), s.client)
 				if err != nil || u.Gas() < 40000 {
 					return false
 				}
@@ -211,7 +211,8 @@ func (s *ERC20Suite) TearDownSuite() {
 				calldata, err := burnFn.EncodeCall(holder, balance)
 				s.Require().NoError(err)
 
-				unsignedBurn, err := tx.NewDynamicFeeBuilder().Build(s.from, token, big.NewInt(0), calldata).Pack(ctx, s.client)
+				unsignedBurnCfg := tx.NewDynamicFeeTxConfigurator(s.from, token, big.NewInt(0), calldata)
+				unsignedBurn, err := tx.NewDynamicFeeTxBuilder().Build(ctx, unsignedBurnCfg, s.client)
 				s.Require().NoError(err)
 				s.Require().NoError(unsignedBurn.Sign(s.signer))
 				s.mu.Lock()
@@ -495,12 +496,12 @@ func (s *ERC20Suite) Test11Transfer() {
 	txs := make([]core.Transaction, len(s.tokens))
 	hashes := make([]*types.Hash, len(s.tokens))
 	for i, token := range s.tokens {
-		builder := tx.NewDynamicFeeBuilder()
+		tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)
 		if i > 0 {
-			builder.Nonce(txs[0].AddressNonce() + uint64(i))
+			tmpl.WithNonce(txs[0].AddressNonce() + uint64(i))
 		}
 
-		signed, hash, err := s.erc20.Transfer(s.ctx, bind.NewTransactOptions(s.signer, builder), NewTransferRequest(token, s.to, s.value))
+		signed, hash, err := s.erc20.Transfer(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewTransferRequest(token, s.to, s.value))
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, signed.MaxFee())
@@ -580,12 +581,12 @@ func (s *ERC20Suite) Test13Approve() {
 	txs := make([]core.Transaction, len(s.tokens))
 	hashes := make([]*types.Hash, len(s.tokens))
 	for i, token := range s.tokens {
-		builder := tx.NewDynamicFeeBuilder()
+		tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)
 		if i > 0 {
-			builder.Nonce(txs[0].AddressNonce() + uint64(i))
+			tmpl.WithNonce(txs[0].AddressNonce() + uint64(i))
 		}
 
-		signed, hash, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, builder), NewApproveRequest(token, s.to, s.value))
+		signed, hash, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewApproveRequest(token, s.to, s.value))
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, signed.MaxFee())
@@ -630,12 +631,12 @@ func (s *ERC20Suite) Test14TransferFrom() {
 	approveTxs := make([]core.Transaction, len(s.tokens))
 	approveHashes := make([]*types.Hash, len(s.tokens))
 	for i, token := range s.tokens {
-		builder := tx.NewDynamicFeeBuilder()
+		tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)
 		if i > 0 {
-			builder.Nonce(approveTxs[0].AddressNonce() + uint64(i))
+			tmpl.WithNonce(approveTxs[0].AddressNonce() + uint64(i))
 		}
 
-		signed, hash, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, builder), NewApproveRequest(token, s.from, s.value))
+		signed, hash, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewApproveRequest(token, s.from, s.value))
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, signed.MaxFee())
@@ -665,12 +666,12 @@ func (s *ERC20Suite) Test14TransferFrom() {
 	transferTxs := make([]core.Transaction, len(s.tokens))
 	transferHashes := make([]*types.Hash, len(s.tokens))
 	for i, token := range s.tokens {
-		builder := tx.NewDynamicFeeBuilder()
+		tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)
 		if i > 0 {
-			builder.Nonce(transferTxs[0].AddressNonce() + uint64(i))
+			tmpl.WithNonce(transferTxs[0].AddressNonce() + uint64(i))
 		}
 
-		signed, hash, err := s.erc20.TransferFrom(s.ctx, bind.NewTransactOptions(s.signer, builder), NewTransferFromRequest(token, s.from, s.to, s.value))
+		signed, hash, err := s.erc20.TransferFrom(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewTransferFromRequest(token, s.from, s.to, s.value))
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, signed.MaxFee())

@@ -232,16 +232,21 @@ func FuzzAggregate3ValueThroughClient(f *testing.F) {
 		calldata, err := EncodeAggregate3Value(calls)
 		require.NoError(t, err)
 
-		var builder tx.Builder
+		var tmpl tx.Template
 		if dynamic {
-			builder = tx.NewDynamicFeeBuilder()
+			tmpl = tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(1)).
+				WithNonce(nonce).
+				WithGasLimit(300_000).
+				WithGasFeeCap(big.NewInt(30_000_000_000)).
+				WithGasTipCap(big.NewInt(1_000_000_000))
 		} else {
-			builder = tx.NewLegacyBuilder()
+			tmpl = tx.NewLegacyTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(1)).
+				WithNonce(nonce).
+				WithGasLimit(300_000).
+				WithGasPrice(big.NewInt(30_000_000_000))
 		}
-		builder.ChainID(big.NewInt(1))
-		builder.Nonce(nonce)
-		builder.Limit(300_000)
-		builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
 
 		var raw []byte
 		c := mocks.NewClient(t)
@@ -252,7 +257,7 @@ func FuzzAggregate3ValueThroughClient(f *testing.F) {
 			return nil
 		}).Once()
 
-		opts := bind.NewTransactOptions(key, builder)
+		opts := bind.NewTransactOptions(key, tmpl)
 		signed, hash, err := New(c).Aggregate3Value(t.Context(), opts, NewAggregate3ValueRequest(contract, calls))
 		require.NoError(t, err)
 		require.True(t, hash.Equal(core.Keccak256(raw)))

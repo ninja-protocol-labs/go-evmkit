@@ -110,11 +110,11 @@ func TestFactoryReadsSendCallAndDecode(t *testing.T) {
 				params, ok := e.Params.([]any)
 				require.True(t, ok)
 				require.Len(t, params, 2)
-				call, ok := params[0].(map[string]any)
+				call, ok := params[0].(*rpc.CallArgs)
 				require.True(t, ok)
-				require.Equal(t, factory.String(), call["to"])
-				require.Equal(t, a.String(), call["from"])
-				require.Equal(t, encoding.Hex.EncodePrefixed(tc.calldata), call["data"])
+				require.Equal(t, factory.String(), call.To)
+				require.Equal(t, a.String(), call.From)
+				require.Equal(t, encoding.Hex.EncodePrefixed(tc.calldata), call.Data)
 				require.Equal(t, "0x1b4", params[1])
 				*e.Result.(*string) = encoding.Hex.EncodePrefixed(tc.result)
 				return nil
@@ -208,7 +208,7 @@ func TestFactoryMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	require.NoError(t, err)
 	factory := types.MustNewAddressFromHex("0x5C69bEe701ef814a2B6a3EDD4B1652CB9cc5aA6f")
 	a := types.MustNewAddressFromHex("0x6667c8dc9fbfec411e7c1ee2b24de960149f930f")
-	opts := bind.NewTransactOptions(key, tx.NewDynamicFeeBuilder())
+	opts := bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil))
 	f := NewFactory(mocks.NewClient(t))
 	ctx := t.Context()
 
@@ -284,11 +284,12 @@ func TestFactoryWritesSignAndSend(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			builder := tx.NewDynamicFeeBuilder()
-			builder.ChainID(big.NewInt(1))
-			builder.Nonce(7)
-			builder.Limit(3_000_000)
-			builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+			tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(1)).
+				WithNonce(7).
+				WithGasLimit(3_000_000).
+				WithGasFeeCap(big.NewInt(30_000_000_000)).
+				WithGasTipCap(big.NewInt(1_000_000_000))
 
 			var raw []byte
 			c := mocks.NewClient(t)
@@ -300,7 +301,7 @@ func TestFactoryWritesSignAndSend(t *testing.T) {
 				return nil
 			}).Once()
 
-			signed, hash, err := tc.send(NewFactory(c), bind.NewTransactOptions(key, builder))
+			signed, hash, err := tc.send(NewFactory(c), bind.NewTransactOptions(key, tmpl))
 			require.NoError(t, err)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
 			require.Equal(t, uint64(7), signed.AddressNonce())
@@ -329,10 +330,11 @@ func TestFactoryWritesMapEstimateRevertToSentinel(t *testing.T) {
 	require.NoError(t, err)
 	revert := append([]byte{0x08, 0xc3, 0x79, 0xa0}, packed...)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(1))
-	builder.Nonce(7)
-	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(1)).
+		WithNonce(7).
+		WithGasFeeCap(big.NewInt(30_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000_000))
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
@@ -341,7 +343,7 @@ func TestFactoryWritesMapEstimateRevertToSentinel(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revert) + `"`)})
 	}).Once()
 
-	signed, hash, err := NewFactory(c).SetFeeTo(t.Context(), bind.NewTransactOptions(key, builder), NewSetFeeToRequest(factory, a))
+	signed, hash, err := NewFactory(c).SetFeeTo(t.Context(), bind.NewTransactOptions(key, tmpl), NewSetFeeToRequest(factory, a))
 	require.ErrorIs(t, err, ErrForbidden)
 	require.NotErrorIs(t, err, ErrUnknown)
 	require.Nil(t, signed)
@@ -355,16 +357,17 @@ func TestFactoryWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	a := types.MustNewAddressFromHex("0x6667c8dc9fbfec411e7c1ee2b24de960149f930f")
 	b := types.MustNewAddressFromHex("0xba12222222228d8ba445958a75a0704d566bf2c8")
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(1))
-	builder.Nonce(9)
-	builder.Limit(3_000_000)
-	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(1)).
+		WithNonce(9).
+		WithGasLimit(3_000_000).
+		WithGasFeeCap(big.NewInt(30_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000_000))
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32000, Message: "nonce too low"}).Twice()
 
-	signed, hash, err := NewFactory(c).CreatePair(t.Context(), bind.NewTransactOptions(key, builder), NewCreatePairRequest(factory, a, b))
+	signed, hash, err := NewFactory(c).CreatePair(t.Context(), bind.NewTransactOptions(key, tmpl), NewCreatePairRequest(factory, a, b))
 	require.ErrorContains(t, err, "uniswapv2: createPair: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotErrorIs(t, err, ErrUnknown)
@@ -401,11 +404,12 @@ func TestFactoryCallsPropagateContext(t *testing.T) {
 	_, err = NewFactory(c).AllPairsLength(ctx, nil, NewAllPairsLengthRequest(factory))
 	require.NoError(t, err)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(1))
-	builder.Nonce(1)
-	builder.Limit(3_000_000)
-	builder.Price(big.NewInt(2), big.NewInt(1))
-	_, _, err = NewFactory(c).SetFeeTo(ctx, bind.NewTransactOptions(key, builder), NewSetFeeToRequest(factory, a))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(1)).
+		WithNonce(1).
+		WithGasLimit(3_000_000).
+		WithGasFeeCap(big.NewInt(2)).
+		WithGasTipCap(big.NewInt(1))
+	_, _, err = NewFactory(c).SetFeeTo(ctx, bind.NewTransactOptions(key, tmpl), NewSetFeeToRequest(factory, a))
 	require.NoError(t, err)
 }

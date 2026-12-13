@@ -22,7 +22,7 @@ func TestCallWithoutLookupIsAPlainCall(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 		require.Equal(t, rpc.MethodETHCall, e.Method)
-		require.Equal(t, "0x3b3b57de", e.Params.([]any)[0].(map[string]any)["data"])
+		require.Equal(t, "0x3b3b57de", e.Params.([]any)[0].(*rpc.CallArgs).Data)
 		*e.Result.(*string) = "0x01"
 		return nil
 	}).Once()
@@ -60,10 +60,10 @@ func TestCallFollowsLookupsThroughTheGateway(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 		require.Equal(t, block, e.Params.([]any)[1])
-		call := e.Params.([]any)[0].(map[string]any)
-		require.Equal(t, contract.String(), call["to"])
-		calls = append(calls, call["data"].(string))
-		switch call["data"] {
+		call := e.Params.([]any)[0].(*rpc.CallArgs)
+		require.Equal(t, contract.String(), call.To)
+		calls = append(calls, call.Data)
+		switch call.Data {
 		case "0x9061b923":
 			return &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: []byte(`"` + encoding.Hex.EncodePrefixed(first) + `"`)}
 		case encoding.Hex.EncodePrefixed(firstCallback):
@@ -72,7 +72,7 @@ func TestCallFollowsLookupsThroughTheGateway(t *testing.T) {
 			*e.Result.(*string) = "0xfeed"
 			return nil
 		}
-		t.Fatalf("unexpected calldata %v", call["data"])
+		t.Fatalf("unexpected calldata %v", call.Data)
 		return nil
 	}).Times(3)
 

@@ -96,7 +96,8 @@ func (s *ReplaceSuite) TearDownSuite() {
 		if !s.Assert().NoError(err) {
 			break
 		}
-		cancelHash, err := Submit(ctx, s.client, NewNonceCancelConfig(s.from, latest).WithBumpPercent(100), s.key)
+		cfg := NewNonceCancelTxConfigurator(s.from, latest).WithBumpPercent(100)
+		cancelHash, err := Submit(ctx, s.client, NewCancelTxBuilder(), cfg, s.key)
 		if !s.Assert().NoError(err, "teardown cancel of nonce %d", latest) {
 			break
 		}
@@ -140,7 +141,8 @@ func (s *ReplaceSuite) Test01SpeedUpByHash() {
 	if stuckFeeCap.Cmp(s.StuckTip) < 0 {
 		stuckFeeCap = new(big.Int).Set(s.StuckTip)
 	}
-	stuck, err := NewDynamicFeeTxConfig(s.from, s.recipient, s.TransferValue, nil).WithGasLimit(21_000).WithGasTipCap(s.StuckTip).WithGasFeeCap(stuckFeeCap).Pack(s.ctx, s.client)
+	stuckCfg := NewDynamicFeeTxConfigurator(s.from, s.recipient, s.TransferValue, nil).WithGasLimit(21_000).WithGasTipCap(s.StuckTip).WithGasFeeCap(stuckFeeCap)
+	stuck, err := NewDynamicFeeTxBuilder().Build(s.ctx, stuckCfg, s.client)
 	s.Require().NoError(err)
 	s.Require().NoError(stuck.Sign(s.key))
 	stuckRaw, err := stuck.EncodeRLP()
@@ -161,7 +163,7 @@ func (s *ReplaceSuite) Test01SpeedUpByHash() {
 	s.Require().Zero(s.StuckTip.Cmp(original.GasTipCap))
 	s.T().Logf("Test01SpeedUpByHash: still pending after %s; fetched it back by hash", s.StuckWindow)
 
-	replacement, err := NewSpeedUpConfig(fetched.Tx).Pack(s.ctx, s.client)
+	replacement, err := NewSpeedUpTxBuilder().Build(s.ctx, NewSpeedUpTxConfigurator(fetched.Tx), s.client)
 	s.Require().NoError(err)
 	bumped := replacement.(*core.DynamicFeeTx)
 	s.Require().Equal(original.Nonce, bumped.Nonce)
@@ -209,7 +211,8 @@ func (s *ReplaceSuite) Test02CancelFromRawTransaction() {
 	if stuckFeeCap.Cmp(s.StuckTip) < 0 {
 		stuckFeeCap = new(big.Int).Set(s.StuckTip)
 	}
-	stuck, err := NewDynamicFeeTxConfig(s.from, s.recipient, s.TransferValue, nil).WithGasLimit(21_000).WithGasTipCap(s.StuckTip).WithGasFeeCap(stuckFeeCap).Pack(s.ctx, s.client)
+	stuckCfg := NewDynamicFeeTxConfigurator(s.from, s.recipient, s.TransferValue, nil).WithGasLimit(21_000).WithGasTipCap(s.StuckTip).WithGasFeeCap(stuckFeeCap)
+	stuck, err := NewDynamicFeeTxBuilder().Build(s.ctx, stuckCfg, s.client)
 	s.Require().NoError(err)
 	s.Require().NoError(stuck.Sign(s.key))
 	stuckRaw, err := stuck.EncodeRLP()
@@ -228,7 +231,7 @@ func (s *ReplaceSuite) Test02CancelFromRawTransaction() {
 
 	original, err := core.DecodeTransaction(stuckRaw)
 	s.Require().NoError(err)
-	cancelTx, err := NewCancelConfig(original).Pack(s.ctx, s.client)
+	cancelTx, err := NewCancelTxBuilder().Build(s.ctx, NewCancelTxConfigurator(original), s.client)
 	s.Require().NoError(err)
 	cancelDyn := cancelTx.(*core.DynamicFeeTx)
 	s.Require().True(cancelDyn.To.Equal(s.from), "an account without code cancels with a self-transfer")
@@ -269,7 +272,8 @@ func (s *ReplaceSuite) Test03CancelByNonce() {
 	if stuckFeeCap.Cmp(s.StuckTip) < 0 {
 		stuckFeeCap = new(big.Int).Set(s.StuckTip)
 	}
-	stuck, err := NewDynamicFeeTxConfig(s.from, s.recipient, s.TransferValue, nil).WithGasLimit(21_000).WithGasTipCap(s.StuckTip).WithGasFeeCap(stuckFeeCap).Pack(s.ctx, s.client)
+	stuckCfg := NewDynamicFeeTxConfigurator(s.from, s.recipient, s.TransferValue, nil).WithGasLimit(21_000).WithGasTipCap(s.StuckTip).WithGasFeeCap(stuckFeeCap)
+	stuck, err := NewDynamicFeeTxBuilder().Build(s.ctx, stuckCfg, s.client)
 	s.Require().NoError(err)
 	s.Require().NoError(stuck.Sign(s.key))
 	stuckRaw, err := stuck.EncodeRLP()
@@ -295,7 +299,7 @@ func (s *ReplaceSuite) Test03CancelByNonce() {
 	s.Require().Greater(pending, latest, "a stuck tx shows up as latest < pending")
 	s.T().Logf("Test03CancelByNonce: detected the stuck nonce %d from latest %s < pending %s, without its hash or fees", latest, latestHex, pendingHex)
 
-	cancelTx, err := NewNonceCancelConfig(s.from, latest).Pack(s.ctx, s.client)
+	cancelTx, err := NewCancelTxBuilder().Build(s.ctx, NewNonceCancelTxConfigurator(s.from, latest), s.client)
 	s.Require().NoError(err)
 	s.Require().NoError(cancelTx.Sign(s.key))
 	cancelRaw, err := cancelTx.EncodeRLP()
@@ -324,7 +328,8 @@ func (s *ReplaceSuite) Test04UnderpricedReplacementIsCaughtBeforeBroadcast() {
 	if stuckFeeCap.Cmp(s.StuckTip) < 0 {
 		stuckFeeCap = new(big.Int).Set(s.StuckTip)
 	}
-	stuck, err := NewDynamicFeeTxConfig(s.from, s.recipient, s.TransferValue, nil).WithGasLimit(21_000).WithGasTipCap(s.StuckTip).WithGasFeeCap(stuckFeeCap).Pack(s.ctx, s.client)
+	stuckCfg := NewDynamicFeeTxConfigurator(s.from, s.recipient, s.TransferValue, nil).WithGasLimit(21_000).WithGasTipCap(s.StuckTip).WithGasFeeCap(stuckFeeCap)
+	stuck, err := NewDynamicFeeTxBuilder().Build(s.ctx, stuckCfg, s.client)
 	s.Require().NoError(err)
 	s.Require().NoError(stuck.Sign(s.key))
 	stuckRaw, err := stuck.EncodeRLP()
@@ -334,11 +339,11 @@ func (s *ReplaceSuite) Test04UnderpricedReplacementIsCaughtBeforeBroadcast() {
 		s.T().Skipf("the node rejects a transaction priced below the market: %v", err)
 	}
 
-	same, err := NewSpeedUpConfig(stuck).WithGasTipCap(s.StuckTip).WithGasFeeCap(stuckFeeCap).Pack(s.ctx, s.client)
+	same, err := NewSpeedUpTxBuilder().Build(s.ctx, NewSpeedUpTxConfigurator(stuck).WithGasTipCap(s.StuckTip).WithGasFeeCap(stuckFeeCap), s.client)
 	s.Require().ErrorIs(err, ErrBumpTooSmall, "re-sending the same fees is refused before it reaches the pool")
 	s.Require().Nil(same)
 
-	replacement, err := NewSpeedUpConfig(stuck).WithBumpPercent(50).Pack(s.ctx, s.client)
+	replacement, err := NewSpeedUpTxBuilder().Build(s.ctx, NewSpeedUpTxConfigurator(stuck).WithBumpPercent(50), s.client)
 	s.Require().NoError(err)
 	s.Require().NoError(replacement.Sign(s.key))
 	replacementRaw, err := replacement.EncodeRLP()

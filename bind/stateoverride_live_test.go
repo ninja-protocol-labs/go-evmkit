@@ -97,12 +97,11 @@ func (s *StateOverrideSuite) SetupSuite() {
 	s.Require().NoError(err)
 	args, err := abi.Pack(abi.NewTypes(abi.String, abi.String, abi.Uint8), s.Name, s.Symbol, s.Decimals)
 	s.Require().NoError(err)
-	builder := tx.NewDynamicFeeBuilder()
-	builder.LimitBuffer(s.LimitBufferPct)
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBufferPct)
 	deployTx, deployHash, err := Transact(
 		s.T().Context(),
 		s.client,
-		NewTransactOptions(s.signer, builder),
+		NewTransactOptions(s.signer, tmpl),
 		nil,
 		append(bytecode, args...),
 	)
@@ -127,7 +126,7 @@ func (s *StateOverrideSuite) SetupSuite() {
 
 	mintData, err := abi.NewFunction("mint", abi.NewTypes(abi.Address, abi.Uint256), nil).EncodeCall(s.from, s.MintValue)
 	s.Require().NoError(err)
-	_, mintHash, err := Transact(s.T().Context(), s.client, NewTransactOptions(s.signer, builder), s.token, mintData)
+	_, mintHash, err := Transact(s.T().Context(), s.client, NewTransactOptions(s.signer, tmpl), s.token, mintData)
 	s.Require().NoError(err)
 	mintReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, mintHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -197,9 +196,8 @@ func (s *StateOverrideSuite) TearDownSuite() {
 
 			burnData, err := burnFn.EncodeCall(holder, balance)
 			s.Require().NoError(err)
-			builder := tx.NewDynamicFeeBuilder()
-			builder.LimitBuffer(s.LimitBufferPct)
-			_, burnHash, err := Transact(ctx, s.client, NewTransactOptions(s.signer, builder), s.token, burnData)
+			tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBufferPct)
+			_, burnHash, err := Transact(ctx, s.client, NewTransactOptions(s.signer, tmpl), s.token, burnData)
 			s.Require().NoError(err)
 			burnReceipt, err := tx.WaitForReceipt(ctx, s.client, burnHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 			s.Require().NoError(err)
@@ -274,8 +272,8 @@ func (s *StateOverrideSuite) Test02CallTransferFromNeedsAllowanceOverride() {
 }
 
 func (s *StateOverrideSuite) Test03PackTransferFromFailsWithoutOverride() {
-	builder := tx.NewDynamicFeeBuilder()
-	_, err := builder.Build(s.from, s.token, big.NewInt(0), s.transferFromData).Pack(s.T().Context(), s.client)
+	cfg := tx.NewDynamicFeeTxConfigurator(s.from, s.token, big.NewInt(0), s.transferFromData)
+	_, err := tx.NewDynamicFeeTxBuilder().Build(s.T().Context(), cfg, s.client)
 	s.Require().Error(err)
 
 	s.T().Logf("Bind token %s Test03PackTransferFromFailsWithoutOverride Result", s.token)
@@ -284,18 +282,15 @@ func (s *StateOverrideSuite) Test03PackTransferFromFailsWithoutOverride() {
 
 func (s *StateOverrideSuite) Test04PackTransferFromEstimatesWithOverride() {
 	override := rpc.NewStateOverride().WithStateDiff(s.token, s.allowanceSlot, s.amountWord)
-	builder := tx.NewDynamicFeeBuilder()
-	builder.StateOverride(override)
-	packed, err := builder.Build(s.from, s.token, big.NewInt(0), s.transferFromData).Pack(s.T().Context(), s.client)
+	cfg := tx.NewDynamicFeeTxConfigurator(s.from, s.token, big.NewInt(0), s.transferFromData).WithStateOverride(override)
+	packed, err := tx.NewDynamicFeeTxBuilder().Build(s.T().Context(), cfg, s.client)
 	s.Require().NoError(err)
 	s.Require().Greater(packed.Gas(), uint64(21_000))
 
-	buffered := tx.NewDynamicFeeBuilder()
-	buffered.StateOverride(override)
-	buffered.LimitBuffer(s.LimitBufferPct)
-	bufferedTx, err := buffered.
-		Build(s.from, s.token, big.NewInt(0), s.transferFromData).
-		Pack(s.T().Context(), s.client)
+	buffered := tx.NewDynamicFeeTxConfigurator(s.from, s.token, big.NewInt(0), s.transferFromData).
+		WithStateOverride(override).
+		WithGasLimitBuffer(s.LimitBufferPct)
+	bufferedTx, err := tx.NewDynamicFeeTxBuilder().Build(s.T().Context(), buffered, s.client)
 	s.Require().NoError(err)
 	s.Require().Equal(packed.Gas()*s.LimitBufferPct/100, bufferedTx.Gas())
 
@@ -318,25 +313,24 @@ func (s *StateOverrideSuite) Test05ApproveThenTransferFromBackToBack() {
 	recipientBefore, err := Call(s.T().Context(), s.client, nil, s.token, s.recipientBalance)
 	s.Require().NoError(err)
 
-	approveBuilder := tx.NewDynamicFeeBuilder()
-	approveBuilder.Nonce(nonce)
+	approveTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithNonce(nonce)
 	approveTx, approveHash, err := Transact(
 		s.T().Context(),
 		s.client,
-		NewTransactOptions(s.signer, approveBuilder),
+		NewTransactOptions(s.signer, approveTmpl),
 		s.token,
 		s.approveData,
 	)
 	s.Require().NoError(err)
 
 	override := rpc.NewStateOverride().WithStateDiff(s.token, s.allowanceSlot, s.amountWord)
-	transferBuilder := tx.NewDynamicFeeBuilder()
-	transferBuilder.Nonce(nonce + 1)
-	transferBuilder.StateOverride(override)
+	transferTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithNonce(nonce + 1).
+		WithStateOverride(override)
 	transferTx, transferHash, err := Transact(
 		s.T().Context(),
 		s.client,
-		NewTransactOptions(s.signer, transferBuilder),
+		NewTransactOptions(s.signer, transferTmpl),
 		s.token,
 		s.transferFromData,
 	)

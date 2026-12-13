@@ -135,10 +135,9 @@ func (s *FactorySuite) SetupSuite() {
 		s.Require().NoError(err)
 		s.T().Logf("SetupSuite: deploying token %s %s, predicted address %s", names[i], symbols[i], predicted)
 
-		builder := tx.NewDynamicFeeBuilder()
-		builder.PriceBuffer(150)
+		tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithBaseFeeMultiplier(150)
 
-		deployTx, hash, err := s.deployer.Deploy(s.ctx, bind.NewTransactOptions(s.signer, builder), deploy.NewCreate2Request(s.nicks, deployment))
+		deployTx, hash, err := s.deployer.Deploy(s.ctx, bind.NewTransactOptions(s.signer, tmpl), deploy.NewCreate2Request(s.nicks, deployment))
 		s.Require().NoError(err)
 
 		s.mu.Lock()
@@ -191,7 +190,8 @@ func (s *FactorySuite) TearDownSuite() {
 			calldata, err := tokenBurnFn.EncodeCall(s.from, tb.Amount)
 			s.Require().NoError(err)
 
-			unsignedBurn, err := tx.NewDynamicFeeBuilder().Build(s.from, tb.Token, big.NewInt(0), calldata).Pack(s.ctx, s.client)
+			unsignedBurnCfg := tx.NewDynamicFeeTxConfigurator(s.from, tb.Token, big.NewInt(0), calldata)
+			unsignedBurn, err := tx.NewDynamicFeeTxBuilder().Build(s.ctx, unsignedBurnCfg, s.client)
 			s.Require().NoError(err)
 			s.Require().NoError(unsignedBurn.Sign(s.signer))
 			s.mu.Lock()
@@ -267,9 +267,8 @@ func (s *FactorySuite) Test02CreatePool() {
 	s.Require().NoError(err)
 	s.T().Logf("Test02CreatePool: CallCreatePool predicted pool %s", predicted)
 
-	createBuilder := tx.NewDynamicFeeBuilder()
-	createBuilder.PriceBuffer(150)
-	sentTx, hash, err := s.v3Factory.CreatePool(s.ctx, bind.NewTransactOptions(s.signer, createBuilder), NewCreatePoolRequest(s.factory, s.tokenA, s.tokenB, s.Fee))
+	createTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithBaseFeeMultiplier(150)
+	sentTx, hash, err := s.v3Factory.CreatePool(s.ctx, bind.NewTransactOptions(s.signer, createTmpl), NewCreatePoolRequest(s.factory, s.tokenA, s.tokenB, s.Fee))
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -320,7 +319,7 @@ func (s *FactorySuite) Test02CreatePool() {
 }
 
 func (s *FactorySuite) Test03CreatePoolAlreadyExists() {
-	revertTx, revertHash, err := s.v3Factory.CreatePool(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeBuilder()), NewCreatePoolRequest(s.factory, s.tokenA, s.tokenB, s.Fee))
+	revertTx, revertHash, err := s.v3Factory.CreatePool(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewCreatePoolRequest(s.factory, s.tokenA, s.tokenB, s.Fee))
 	s.Require().ErrorIs(err, ErrReverted)
 	s.Require().Nil(revertTx)
 	s.Require().Nil(revertHash)
@@ -336,7 +335,7 @@ func (s *FactorySuite) Test03CreatePoolAlreadyExists() {
 }
 
 func (s *FactorySuite) Test04CreatePoolIdenticalTokens() {
-	revertTx, revertHash, err := s.v3Factory.CreatePool(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeBuilder()), NewCreatePoolRequest(s.factory, s.tokenA, s.tokenA, s.Fee))
+	revertTx, revertHash, err := s.v3Factory.CreatePool(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewCreatePoolRequest(s.factory, s.tokenA, s.tokenA, s.Fee))
 	s.Require().ErrorIs(err, ErrReverted)
 	s.Require().Nil(revertTx)
 	s.Require().Nil(revertHash)
@@ -347,7 +346,7 @@ func (s *FactorySuite) Test04CreatePoolIdenticalTokens() {
 }
 
 func (s *FactorySuite) Test05CreatePoolZeroAddress() {
-	revertTx, revertHash, err := s.v3Factory.CreatePool(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeBuilder()), NewCreatePoolRequest(s.factory, s.tokenA, types.ZeroAddress(), s.Fee))
+	revertTx, revertHash, err := s.v3Factory.CreatePool(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewCreatePoolRequest(s.factory, s.tokenA, types.ZeroAddress(), s.Fee))
 	s.Require().ErrorIs(err, ErrReverted)
 	s.Require().Nil(revertTx)
 	s.Require().Nil(revertHash)
@@ -364,7 +363,7 @@ func (s *FactorySuite) Test06CreatePoolUnsupportedFee() {
 	s.Require().NoError(err)
 	s.Require().Zero(tickSpacing.Sign(), "fee %s shouldn't be an enabled tier", unsupportedFee)
 
-	revertTx, revertHash, err := s.v3Factory.CreatePool(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeBuilder()), NewCreatePoolRequest(s.factory, s.tokenA, s.tokenB, unsupportedFee))
+	revertTx, revertHash, err := s.v3Factory.CreatePool(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewCreatePoolRequest(s.factory, s.tokenA, s.tokenB, unsupportedFee))
 	s.Require().ErrorIs(err, ErrReverted)
 	s.Require().Nil(revertTx)
 	s.Require().Nil(revertHash)
@@ -380,7 +379,7 @@ func (s *FactorySuite) Test07SetOwnerForbidden() {
 	s.Require().NoError(err)
 	s.Require().False(owner.Equal(s.from), "s.from shouldn't already be the factory owner")
 
-	revertTx, revertHash, err := s.v3Factory.SetOwner(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeBuilder()), NewSetOwnerRequest(s.factory, s.from))
+	revertTx, revertHash, err := s.v3Factory.SetOwner(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetOwnerRequest(s.factory, s.from))
 	s.Require().ErrorIs(err, ErrReverted)
 	s.Require().Nil(revertTx)
 	s.Require().Nil(revertHash)
@@ -397,7 +396,7 @@ func (s *FactorySuite) Test08EnableFeeAmountForbidden() {
 	s.Require().False(owner.Equal(s.from), "s.from shouldn't already be the factory owner")
 
 	newFee, newTickSpacing := big.NewInt(1234), big.NewInt(1)
-	revertTx, revertHash, err := s.v3Factory.EnableFeeAmount(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeBuilder()), NewEnableFeeAmountRequest(s.factory, newFee, newTickSpacing))
+	revertTx, revertHash, err := s.v3Factory.EnableFeeAmount(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewEnableFeeAmountRequest(s.factory, newFee, newTickSpacing))
 	s.Require().ErrorIs(err, ErrReverted)
 	s.Require().Nil(revertTx)
 	s.Require().Nil(revertHash)

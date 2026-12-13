@@ -163,10 +163,9 @@ func (s *StateViewSuite) SetupSuite() {
 			salt,
 		)
 
-		builder := tx.NewDynamicFeeBuilder()
-		builder.PriceBuffer(150)
+		tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithBaseFeeMultiplier(150)
 
-		deployTx, hash, err := s.deployer.Deploy(s.T().Context(), bind.NewTransactOptions(s.signer, builder), deploy.NewCreate2Request(s.nicks, deployment))
+		deployTx, hash, err := s.deployer.Deploy(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), deploy.NewCreate2Request(s.nicks, deployment))
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, deployTx.MaxFee())
@@ -193,9 +192,8 @@ func (s *StateViewSuite) SetupSuite() {
 		calldata, err := tokenMintFn.EncodeCall(s.from, s.MintValue)
 		s.Require().NoError(err)
 
-		mintBuilder := tx.NewDynamicFeeBuilder()
-		mintBuilder.PriceBuffer(150)
-		mintTx, mintHash, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, mintBuilder), token, calldata)
+		mintTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithBaseFeeMultiplier(150)
+		mintTx, mintHash, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, mintTmpl), token, calldata)
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, mintTx.MaxFee())
@@ -207,7 +205,7 @@ func (s *StateViewSuite) SetupSuite() {
 		s.T().Logf("SetupSuite: minted %s %s to %s (tx %s)", s.MintValue, symbols[i], s.from, mintHash)
 
 		for _, spender := range []*types.Address{s.poolModifyLiquidityTest, s.poolSwapTest} {
-			approveTx, approveHash, err := s.erc20.Approve(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeBuilder()), erc20.NewApproveRequest(token, spender, s.MintValue))
+			approveTx, approveHash, err := s.erc20.Approve(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc20.NewApproveRequest(token, spender, s.MintValue))
 			s.Require().NoError(err)
 			s.mu.Lock()
 			s.totalFee.Add(s.totalFee, approveTx.MaxFee())
@@ -236,7 +234,7 @@ func (s *StateViewSuite) SetupSuite() {
 	new(big.Int).Add(new(big.Int).SetBytes(s.stateSlot[:]), big.NewInt(3)).FillBytes(s.liquiditySlot[:])
 	s.T().Logf("SetupSuite: currency0=%s currency1=%s poolId=%x", s.currency0, s.currency1, s.poolID)
 
-	initTx, initHash, err := s.poolManager.Initialize(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeBuilder()), NewInitializeRequest(s.poolManagerContract, s.key, new(big.Int).Lsh(big.NewInt(1), 96)))
+	initTx, initHash, err := s.poolManager.Initialize(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewInitializeRequest(s.poolManagerContract, s.key, new(big.Int).Lsh(big.NewInt(1), 96)))
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, initTx.MaxFee())
@@ -275,9 +273,9 @@ func (s *StateViewSuite) SetupSuite() {
 		)
 		s.Require().NoError(err)
 
-		builder := tx.NewDynamicFeeBuilder()
-		builder.PriceBuffer(150)
-		modifyTx, modifyHash, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, builder), s.poolModifyLiquidityTest, calldata)
+		tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)
+		tmpl.WithBaseFeeMultiplier(150)
+		modifyTx, modifyHash, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, tmpl), s.poolModifyLiquidityTest, calldata)
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, modifyTx.MaxFee())
@@ -308,7 +306,8 @@ func (s *StateViewSuite) TearDownSuite() {
 			calldata, err := tokenBurnFn.EncodeCall(s.from, tb.Amount)
 			s.Require().NoError(err)
 
-			unsignedBurn, err := tx.NewDynamicFeeBuilder().Build(s.from, tb.Token, big.NewInt(0), calldata).Pack(ctx, s.client)
+			unsignedBurnCfg := tx.NewDynamicFeeTxConfigurator(s.from, tb.Token, big.NewInt(0), calldata)
+			unsignedBurn, err := tx.NewDynamicFeeTxBuilder().Build(ctx, unsignedBurnCfg, s.client)
 			s.Require().NoError(err)
 			s.Require().NoError(unsignedBurn.Sign(s.signer))
 			s.mu.Lock()
@@ -583,9 +582,8 @@ func (s *StateViewSuite) Test14SwapUpdatesSlot0LiquidityAndFeeGrowth() {
 	)
 	s.Require().NoError(err)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.PriceBuffer(150)
-	sentTx, hash, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, builder), s.poolSwapTest, calldata)
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithBaseFeeMultiplier(150)
+	sentTx, hash, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, tmpl), s.poolSwapTest, calldata)
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())

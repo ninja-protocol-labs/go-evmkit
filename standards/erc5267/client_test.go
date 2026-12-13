@@ -25,9 +25,9 @@ func TestEIP712DomainSendsCallAndDecodes(t *testing.T) {
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 		require.Equal(t, rpc.MethodETHCall, e.Method)
 		params := e.Params.([]any)
-		call := params[0].(map[string]any)
-		require.Equal(t, contract.String(), call["to"])
-		require.Equal(t, "0x84b0196e", call["data"])
+		call := params[0].(*rpc.CallArgs)
+		require.Equal(t, contract.String(), call.To)
+		require.Equal(t, "0x84b0196e", call.Data)
 		require.Equal(t, rpc.BlockTagLatest, params[1])
 		*e.Result.(*string) = encoding.Hex.EncodePrefixed(result)
 		return nil

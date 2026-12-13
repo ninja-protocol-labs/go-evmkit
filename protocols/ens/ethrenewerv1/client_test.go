@@ -143,11 +143,11 @@ func TestReadsSendCallAndDecode(t *testing.T) {
 				params, ok := e.Params.([]any)
 				require.True(t, ok)
 				require.Len(t, params, 2)
-				call, ok := params[0].(map[string]any)
+				call, ok := params[0].(*rpc.CallArgs)
 				require.True(t, ok)
-				require.Equal(t, contract.String(), call["to"])
-				require.Equal(t, from.String(), call["from"])
-				require.Equal(t, tc.calldata, call["data"])
+				require.Equal(t, contract.String(), call.To)
+				require.Equal(t, from.String(), call.From)
+				require.Equal(t, tc.calldata, call.Data)
 				require.Equal(t, "0x1b4", params[1])
 
 				result, ok := e.Result.(*string)
@@ -200,10 +200,10 @@ func TestSimulationsSendCallAndReturnNil(t *testing.T) {
 			c := mocks.NewClient(t)
 			c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 				require.Equal(t, rpc.MethodETHCall, e.Method)
-				call := e.Params.([]any)[0].(map[string]any)
-				require.Equal(t, contract.String(), call["to"])
-				require.Equal(t, from.String(), call["from"])
-				require.Equal(t, tc.calldata, call["data"])
+				call := e.Params.([]any)[0].(*rpc.CallArgs)
+				require.Equal(t, contract.String(), call.To)
+				require.Equal(t, from.String(), call.From)
+				require.Equal(t, tc.calldata, call.Data)
 				*e.Result.(*string) = "0x"
 				return nil
 			}).Once()
@@ -218,9 +218,9 @@ func TestEmbeddedERC173SharesTheRPCClient(t *testing.T) {
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-		call := e.Params.([]any)[0].(map[string]any)
-		require.Equal(t, contract.String(), call["to"])
-		require.Equal(t, "0x8da5cb5b", call["data"])
+		call := e.Params.([]any)[0].(*rpc.CallArgs)
+		require.Equal(t, contract.String(), call.To)
+		require.Equal(t, "0x8da5cb5b", call.Data)
 		*e.Result.(*string) = "0x00000000000000000000000084d3a426d4e12e955d1df95db0b24fe26afe39d3"
 		return nil
 	}).Once()
@@ -299,7 +299,7 @@ func TestMethodsRejectInvalidRequestsWithoutRPC(t *testing.T) {
 	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
 	require.NoError(t, err)
 	r := New(mocks.NewClient(t))
-	topts := bind.NewTransactOptions(key, tx.NewDynamicFeeBuilder())
+	topts := bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil))
 
 	for _, tc := range []struct {
 		name string
@@ -462,11 +462,12 @@ func TestWritesSignAndSend(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			builder := tx.NewDynamicFeeBuilder()
-			builder.ChainID(big.NewInt(11155111))
-			builder.Nonce(7)
-			builder.Limit(300_000)
-			builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+			tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(11155111)).
+				WithNonce(7).
+				WithGasLimit(300_000).
+				WithGasFeeCap(big.NewInt(30_000_000_000)).
+				WithGasTipCap(big.NewInt(1_000_000_000))
 
 			var raw []byte
 			c := mocks.NewClient(t)
@@ -478,7 +479,7 @@ func TestWritesSignAndSend(t *testing.T) {
 				return nil
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, builder))
+			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
 			require.NoError(t, err)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
 			require.Equal(t, uint64(7), signed.AddressNonce())
@@ -535,10 +536,11 @@ func TestWritesMapEstimateRevertToTypedErrors(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			builder := tx.NewDynamicFeeBuilder()
-			builder.ChainID(big.NewInt(11155111))
-			builder.Nonce(7)
-			builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+			tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(11155111)).
+				WithNonce(7).
+				WithGasFeeCap(big.NewInt(30_000_000_000)).
+				WithGasTipCap(big.NewInt(1_000_000_000))
 
 			c := mocks.NewClient(t)
 			c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
@@ -547,7 +549,7 @@ func TestWritesMapEstimateRevertToTypedErrors(t *testing.T) {
 				return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + tc.data + `"`)})
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, builder))
+			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
 			require.ErrorIs(t, err, tc.want)
 			require.Nil(t, signed)
 			require.Nil(t, hash)

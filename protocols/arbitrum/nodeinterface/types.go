@@ -136,10 +136,10 @@ type AuthorizationPosterGasRequest struct {
 	Contract          *types.Address
 	To                *types.Address
 	Data              []byte
-	AuthorizationList []core.Authorization
+	AuthorizationList core.AuthorizationList
 }
 
-func NewAuthorizationPosterGasRequest(contract, to *types.Address, data []byte, authorizationList []core.Authorization) *AuthorizationPosterGasRequest {
+func NewAuthorizationPosterGasRequest(contract, to *types.Address, data []byte, authorizationList core.AuthorizationList) *AuthorizationPosterGasRequest {
 	return &AuthorizationPosterGasRequest{
 		Contract:          contract,
 		To:                to,

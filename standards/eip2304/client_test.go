@@ -26,16 +26,16 @@ func TestAddrSendsCalldataAndDecodes(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 		require.Equal(t, rpc.MethodETHCall, e.Method)
-		call := e.Params.([]any)[0].(map[string]any)
-		require.Equal(t, resolver.String(), call["to"])
-		switch call["data"] {
+		call := e.Params.([]any)[0].(*rpc.CallArgs)
+		require.Equal(t, resolver.String(), call.To)
+		switch call.Data {
 		case "0xf1cb7e0643fcd34d8589090581e1d2bdcf5dc17feb05b2006401fb1c3fdded335a465b510000000000000000000000000000000000000000000000000000000000000000":
 			require.Equal(t, block, e.Params.([]any)[1])
 			*e.Result.(*string) = "0x0000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000001600149010587f8364b964fcaa70687216b53bd2cbd79800000000000000000000"
 		case "0x01ffc9a7f1cb7e0600000000000000000000000000000000000000000000000000000000":
 			*e.Result.(*string) = "0x0000000000000000000000000000000000000000000000000000000000000001"
 		default:
-			t.Fatalf("unexpected calldata %v", call["data"])
+			t.Fatalf("unexpected calldata %v", call.Data)
 		}
 		return nil
 	}).Twice()
@@ -85,12 +85,13 @@ func TestSetAddrSendsCalldata(t *testing.T) {
 	require.NoError(t, err)
 	resolver := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
 	eth := types.MustNewHashFromHex("0x93cdeb708b7545dc668eb9280176169d1c33cfd8ed6f04690a0bcc88a93fc4ae")
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(1))
-	builder.Nonce(7)
-	builder.Limit(80_000)
-	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
-	opts := bind.NewTransactOptions(key, builder)
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(1)).
+		WithNonce(7).
+		WithGasLimit(80_000).
+		WithGasFeeCap(big.NewInt(30_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000_000))
+	opts := bind.NewTransactOptions(key, tmpl)
 
 	var raws [][]byte
 	c := mocks.NewClient(t)
@@ -132,16 +133,17 @@ func TestSetAddrReturnsSignedTxOnBroadcastFailure(t *testing.T) {
 	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xa11ce))
 	require.NoError(t, err)
 	resolver := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(1))
-	builder.Nonce(11)
-	builder.Limit(80_000)
-	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(1)).
+		WithNonce(11).
+		WithGasLimit(80_000).
+		WithGasFeeCap(big.NewInt(30_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000_000))
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32000, Message: "nonce too low"}).Twice()
 
-	signed, hash, err := New(c).SetAddr(t.Context(), bind.NewTransactOptions(key, builder), NewSetAddrRequest(resolver, types.MustNewHashFromHex("0x93cdeb708b7545dc668eb9280176169d1c33cfd8ed6f04690a0bcc88a93fc4ae"), CoinTypeDogecoin, []byte{0x76}))
+	signed, hash, err := New(c).SetAddr(t.Context(), bind.NewTransactOptions(key, tmpl), NewSetAddrRequest(resolver, types.MustNewHashFromHex("0x93cdeb708b7545dc668eb9280176169d1c33cfd8ed6f04690a0bcc88a93fc4ae"), CoinTypeDogecoin, []byte{0x76}))
 	require.ErrorContains(t, err, "eip2304: setAddr: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.Nil(t, hash)
@@ -162,7 +164,7 @@ func TestInvalidRequestsDoNotCallRPC(t *testing.T) {
 		require.ErrorContains(t, err, "eip2304: addr: ")
 	}
 	for _, req := range []*SetAddrRequest{nil, NewSetAddrRequest(nil, node, 0, nil), NewSetAddrRequest(resolver, nil, 0, nil)} {
-		signed, hash, err := client.SetAddr(t.Context(), bind.NewTransactOptions(key, tx.NewDynamicFeeBuilder()), req)
+		signed, hash, err := client.SetAddr(t.Context(), bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), req)
 		require.ErrorIs(t, err, bind.ErrInvalidRequest)
 		require.ErrorContains(t, err, "eip2304: setAddr: ")
 		require.Nil(t, signed)

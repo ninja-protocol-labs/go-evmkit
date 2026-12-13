@@ -1,12 +1,15 @@
 package core
 
 import (
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"math/big"
+	"slices"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/rlp"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
+	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
 var (
@@ -107,11 +110,56 @@ func DecodeTransaction(raw []byte) (Transaction, error) {
 // AccessTuple is an EIP-2930 access list entry.
 type AccessTuple struct {
 	Address     *types.Address
-	StorageKeys []*types.Hash
+	StorageKeys []types.Hash
 }
 
 // AccessList is an EIP-2930 access list.
 type AccessList []AccessTuple
+
+// NewAccessList returns an access list holding tuples.
+func NewAccessList(tuples ...AccessTuple) AccessList {
+	return tuples
+}
+
+// With appends an entry for address with keys and returns the list.
+func (al AccessList) With(address *types.Address, keys ...types.Hash) AccessList {
+	return append(al, AccessTuple{Address: address, StorageKeys: keys})
+}
+
+// MarshalJSON encodes al in the JSON-RPC shape [{"address", "storageKeys"}, ...].
+func (al AccessList) MarshalJSON() ([]byte, error) {
+	type tuple struct {
+		Address     string   `json:"address"`
+		StorageKeys []string `json:"storageKeys"`
+	}
+	out := make([]tuple, len(al))
+	for i, t := range al {
+		if t.Address == nil {
+			return nil, fmt.Errorf("%w: access list entry %d has no address", ErrInvalidTransaction, i)
+		}
+		keys := make([]string, len(t.StorageKeys))
+		for j := range t.StorageKeys {
+			keys[j] = t.StorageKeys[j].String()
+		}
+		out[i] = tuple{Address: t.Address.String(), StorageKeys: keys}
+	}
+	return json.Marshal(out)
+}
+
+// Copy returns a deep copy of al, or nil.
+func (al AccessList) Copy() AccessList {
+	if al == nil {
+		return nil
+	}
+	out := make(AccessList, len(al))
+	for i, tuple := range al {
+		out[i].StorageKeys = slices.Clone(tuple.StorageKeys)
+		if tuple.Address != nil {
+			out[i].Address = tuple.Address.Copy()
+		}
+	}
+	return out
+}
 
 // Authorization is an EIP-7702 authorization. A ChainID of 0 is valid on every chain; a nil ChainID is rejected, never read as 0.
 type Authorization struct {
@@ -173,13 +221,90 @@ func (a *Authorization) Sign(s Signer) error {
 	if err != nil {
 		return fmt.Errorf("core: sign authorization: %w", err)
 	}
-	a.Signature = sig
+	a.SetSignature(sig)
 	return nil
 }
 
 // Authority recovers the address that signed the authorization.
 func (a *Authorization) Authority() (*types.Address, error) {
 	return recoverSigner(a.Signature, a.SigningHash)
+}
+
+// SetSignature attaches sig, e.g. one produced by an external signer over SigningHash.
+func (a *Authorization) SetSignature(sig *types.Signature) {
+	a.Signature = sig
+}
+
+// AuthorizationList is an EIP-7702 authorization list.
+type AuthorizationList []Authorization
+
+// NewAuthorizationList returns an authorization list holding auths.
+func NewAuthorizationList(auths ...Authorization) AuthorizationList {
+	return auths
+}
+
+// With appends auth and returns the list.
+func (al AuthorizationList) With(auth Authorization) AuthorizationList {
+	return append(al, auth)
+}
+
+// MarshalJSON encodes al in the JSON-RPC shape [{"chainId", "address", "nonce", "yParity", "r", "s"}, ...]; every entry must be signed.
+func (al AuthorizationList) MarshalJSON() ([]byte, error) {
+	type auth struct {
+		ChainID string `json:"chainId"`
+		Address string `json:"address"`
+		Nonce   string `json:"nonce"`
+		YParity string `json:"yParity"`
+		R       string `json:"r"`
+		S       string `json:"s"`
+	}
+	out := make([]auth, len(al))
+	for i, a := range al {
+		if err := a.validate(); err != nil {
+			return nil, fmt.Errorf("authorization %d: %w", i, err)
+		}
+		if a.Signature.IsZero() {
+			return nil, fmt.Errorf("authorization %d: %w", i, ErrUnsigned)
+		}
+		yParity, err := rlp.RecoveryID(a.Signature)
+		if err != nil {
+			return nil, fmt.Errorf("authorization %d: %w", i, err)
+		}
+		chainID, err := encoding.Hex.EncodeBig(a.ChainID)
+		if err != nil {
+			return nil, fmt.Errorf("authorization %d: chainId: %w", i, err)
+		}
+		r, err := encoding.Hex.EncodeBig(a.Signature.R())
+		if err != nil {
+			return nil, fmt.Errorf("authorization %d: r: %w", i, err)
+		}
+		sv, err := encoding.Hex.EncodeBig(a.Signature.S())
+		if err != nil {
+			return nil, fmt.Errorf("authorization %d: s: %w", i, err)
+		}
+		out[i] = auth{
+			ChainID: chainID,
+			Address: a.Address.String(),
+			Nonce:   encoding.Hex.EncodeUint64(a.Nonce),
+			YParity: encoding.Hex.EncodeUint64(uint64(yParity)),
+			R:       r,
+			S:       sv,
+		}
+	}
+	return json.Marshal(out)
+}
+
+// Copy returns a copy of al with independent chain ids and addresses, or nil; signatures are shared as they are never mutated.
+func (al AuthorizationList) Copy() AuthorizationList {
+	if al == nil {
+		return nil
+	}
+	out := make(AuthorizationList, len(al))
+	for i, a := range al {
+		out[i] = *NewAuthorization(a.ChainID, a.Address, a.Nonce)
+		out[i].SetSignature(a.Signature)
+	}
+	return out
 }
 
 // LegacyTx is a type 0 transaction. A ChainID of 0 means no EIP-155 replay protection.
@@ -598,7 +723,7 @@ type SetCodeTx struct {
 	Value      *big.Int
 	Data       []byte
 	AccessList AccessList
-	AuthList   []Authorization
+	AuthList   AuthorizationList
 
 	Signature *types.Signature // nil until signed
 }
@@ -759,7 +884,7 @@ func (tx *SetCodeTx) DecodeRLP(data []byte) error {
 		return fmt.Errorf("core: decode set code tx: %w", err)
 	}
 
-	authList := make([]Authorization, len(dec.AuthList))
+	authList := make(AuthorizationList, len(dec.AuthList))
 	for i, auth := range dec.AuthList {
 		authSig, err := rlp.SignatureFromRS(auth.R, auth.S, auth.V)
 		if err != nil {
@@ -819,7 +944,7 @@ func (tx *SetCodeTx) MaxFee() *big.Int {
 }
 
 // EncodeAuthorizationList returns the RLP of list exactly as it appears inside a signed type-4 tx; it applies the same checks a type-4 tx does.
-func EncodeAuthorizationList(list []Authorization) ([]byte, error) {
+func EncodeAuthorizationList(list AuthorizationList) ([]byte, error) {
 	if err := validateSignedAuthorizations(list); err != nil {
 		return nil, fmt.Errorf("core: encode authorization list: %w", err)
 	}
@@ -845,7 +970,7 @@ func checkUint256(n *big.Int) error {
 }
 
 // validateSignedAuthorizations checks what a signed type-4 tx needs of each authorization: chain id range, address, signature and a 0/1 parity.
-func validateSignedAuthorizations(list []Authorization) error {
+func validateSignedAuthorizations(list AuthorizationList) error {
 	for i := range list {
 		auth := &list[i]
 		if err := auth.validate(); err != nil {
@@ -862,7 +987,7 @@ func validateSignedAuthorizations(list []Authorization) error {
 }
 
 // authorizationListToRLP converts list after validateSignedAuthorizations has accepted it.
-func authorizationListToRLP(list []Authorization) []rlp.AuthorizationRLP {
+func authorizationListToRLP(list AuthorizationList) []rlp.AuthorizationRLP {
 	authList := make([]rlp.AuthorizationRLP, len(list))
 	for i, auth := range list {
 		yParity, _ := rlp.RecoveryID(auth.Signature)
@@ -888,9 +1013,6 @@ func accessListToRLP(al AccessList) ([]rlp.AccessTupleRLP, error) {
 
 		out[i].StorageKeys = make([][types.HashLength]byte, len(entry.StorageKeys))
 		for j, key := range entry.StorageKeys {
-			if key == nil {
-				return nil, fmt.Errorf("%w: access list entry %d has a nil storage key", ErrInvalidTransaction, i)
-			}
 			copy(out[i].StorageKeys[j][:], key.Bytes())
 		}
 	}
@@ -904,9 +1026,9 @@ func accessListFromRLP(in []rlp.AccessTupleRLP) AccessList {
 	out := make(AccessList, len(in))
 	for i, entry := range in {
 		out[i].Address = types.NewAddressFromBytes(entry.Address[:])
-		out[i].StorageKeys = make([]*types.Hash, len(entry.StorageKeys))
+		out[i].StorageKeys = make([]types.Hash, len(entry.StorageKeys))
 		for j, key := range entry.StorageKeys {
-			out[i].StorageKeys[j] = types.NewHashFromBytes(key[:])
+			out[i].StorageKeys[j] = *types.NewHashFromBytes(key[:])
 		}
 	}
 	return out

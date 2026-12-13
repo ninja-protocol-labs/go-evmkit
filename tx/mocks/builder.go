@@ -5,9 +5,9 @@
 package mocks
 
 import (
-	"math/big"
+	"context"
 
-	"github.com/ninja-protocol-labs/go-evmkit/core/types"
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	mock "github.com/stretchr/testify/mock"
@@ -50,22 +50,31 @@ func (_m *Builder) EXPECT() *Builder_Expecter {
 }
 
 // Build provides a mock function for the type Builder
-func (_mock *Builder) Build(from *types.Address, to *types.Address, value *big.Int, data []byte) tx.Packer {
-	ret := _mock.Called(from, to, value, data)
+func (_mock *Builder) Build(ctx context.Context, cfg tx.Configurator, cli rpc.Client) (core.Transaction, error) {
+	ret := _mock.Called(ctx, cfg, cli)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Build")
 	}
 
-	var r0 tx.Packer
-	if returnFunc, ok := ret.Get(0).(func(*types.Address, *types.Address, *big.Int, []byte) tx.Packer); ok {
-		r0 = returnFunc(from, to, value, data)
+	var r0 core.Transaction
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, tx.Configurator, rpc.Client) (core.Transaction, error)); ok {
+		return returnFunc(ctx, cfg, cli)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, tx.Configurator, rpc.Client) core.Transaction); ok {
+		r0 = returnFunc(ctx, cfg, cli)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(tx.Packer)
+			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	return r0
+	if returnFunc, ok := ret.Get(1).(func(context.Context, tx.Configurator, rpc.Client) error); ok {
+		r1 = returnFunc(ctx, cfg, cli)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
 }
 
 // Builder_Build_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Build'
@@ -74,374 +83,42 @@ type Builder_Build_Call struct {
 }
 
 // Build is a helper method to define mock.On call
-//   - from *types.Address
-//   - to *types.Address
-//   - value *big.Int
-//   - data []byte
-func (_e *Builder_Expecter) Build(from any, to any, value any, data any) *Builder_Build_Call {
-	return &Builder_Build_Call{Call: _e.mock.On("Build", from, to, value, data)}
+//   - ctx context.Context
+//   - cfg tx.Configurator
+//   - cli rpc.Client
+func (_e *Builder_Expecter) Build(ctx any, cfg any, cli any) *Builder_Build_Call {
+	return &Builder_Build_Call{Call: _e.mock.On("Build", ctx, cfg, cli)}
 }
 
-func (_c *Builder_Build_Call) Run(run func(from *types.Address, to *types.Address, value *big.Int, data []byte)) *Builder_Build_Call {
+func (_c *Builder_Build_Call) Run(run func(ctx context.Context, cfg tx.Configurator, cli rpc.Client)) *Builder_Build_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *types.Address
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(*types.Address)
+			arg0 = args[0].(context.Context)
 		}
-		var arg1 *types.Address
+		var arg1 tx.Configurator
 		if args[1] != nil {
-			arg1 = args[1].(*types.Address)
+			arg1 = args[1].(tx.Configurator)
 		}
-		var arg2 *big.Int
+		var arg2 rpc.Client
 		if args[2] != nil {
-			arg2 = args[2].(*big.Int)
-		}
-		var arg3 []byte
-		if args[3] != nil {
-			arg3 = args[3].([]byte)
+			arg2 = args[2].(rpc.Client)
 		}
 		run(
 			arg0,
 			arg1,
 			arg2,
-			arg3,
 		)
 	})
 	return _c
 }
 
-func (_c *Builder_Build_Call) Return(packer tx.Packer) *Builder_Build_Call {
-	_c.Call.Return(packer)
+func (_c *Builder_Build_Call) Return(transaction core.Transaction, err error) *Builder_Build_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *Builder_Build_Call) RunAndReturn(run func(from *types.Address, to *types.Address, value *big.Int, data []byte) tx.Packer) *Builder_Build_Call {
+func (_c *Builder_Build_Call) RunAndReturn(run func(ctx context.Context, cfg tx.Configurator, cli rpc.Client) (core.Transaction, error)) *Builder_Build_Call {
 	_c.Call.Return(run)
-	return _c
-}
-
-// ChainID provides a mock function for the type Builder
-func (_mock *Builder) ChainID(id *big.Int) {
-	_mock.Called(id)
-	return
-}
-
-// Builder_ChainID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ChainID'
-type Builder_ChainID_Call struct {
-	*mock.Call
-}
-
-// ChainID is a helper method to define mock.On call
-//   - id *big.Int
-func (_e *Builder_Expecter) ChainID(id any) *Builder_ChainID_Call {
-	return &Builder_ChainID_Call{Call: _e.mock.On("ChainID", id)}
-}
-
-func (_c *Builder_ChainID_Call) Run(run func(id *big.Int)) *Builder_ChainID_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *big.Int
-		if args[0] != nil {
-			arg0 = args[0].(*big.Int)
-		}
-		run(
-			arg0,
-		)
-	})
-	return _c
-}
-
-func (_c *Builder_ChainID_Call) Return() *Builder_ChainID_Call {
-	_c.Call.Return()
-	return _c
-}
-
-func (_c *Builder_ChainID_Call) RunAndReturn(run func(id *big.Int)) *Builder_ChainID_Call {
-	_c.Run(run)
-	return _c
-}
-
-// Limit provides a mock function for the type Builder
-func (_mock *Builder) Limit(limit uint64) {
-	_mock.Called(limit)
-	return
-}
-
-// Builder_Limit_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Limit'
-type Builder_Limit_Call struct {
-	*mock.Call
-}
-
-// Limit is a helper method to define mock.On call
-//   - limit uint64
-func (_e *Builder_Expecter) Limit(limit any) *Builder_Limit_Call {
-	return &Builder_Limit_Call{Call: _e.mock.On("Limit", limit)}
-}
-
-func (_c *Builder_Limit_Call) Run(run func(limit uint64)) *Builder_Limit_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 uint64
-		if args[0] != nil {
-			arg0 = args[0].(uint64)
-		}
-		run(
-			arg0,
-		)
-	})
-	return _c
-}
-
-func (_c *Builder_Limit_Call) Return() *Builder_Limit_Call {
-	_c.Call.Return()
-	return _c
-}
-
-func (_c *Builder_Limit_Call) RunAndReturn(run func(limit uint64)) *Builder_Limit_Call {
-	_c.Run(run)
-	return _c
-}
-
-// LimitBuffer provides a mock function for the type Builder
-func (_mock *Builder) LimitBuffer(percent uint64) {
-	_mock.Called(percent)
-	return
-}
-
-// Builder_LimitBuffer_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'LimitBuffer'
-type Builder_LimitBuffer_Call struct {
-	*mock.Call
-}
-
-// LimitBuffer is a helper method to define mock.On call
-//   - percent uint64
-func (_e *Builder_Expecter) LimitBuffer(percent any) *Builder_LimitBuffer_Call {
-	return &Builder_LimitBuffer_Call{Call: _e.mock.On("LimitBuffer", percent)}
-}
-
-func (_c *Builder_LimitBuffer_Call) Run(run func(percent uint64)) *Builder_LimitBuffer_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 uint64
-		if args[0] != nil {
-			arg0 = args[0].(uint64)
-		}
-		run(
-			arg0,
-		)
-	})
-	return _c
-}
-
-func (_c *Builder_LimitBuffer_Call) Return() *Builder_LimitBuffer_Call {
-	_c.Call.Return()
-	return _c
-}
-
-func (_c *Builder_LimitBuffer_Call) RunAndReturn(run func(percent uint64)) *Builder_LimitBuffer_Call {
-	_c.Run(run)
-	return _c
-}
-
-// Nonce provides a mock function for the type Builder
-func (_mock *Builder) Nonce(nonce uint64) {
-	_mock.Called(nonce)
-	return
-}
-
-// Builder_Nonce_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Nonce'
-type Builder_Nonce_Call struct {
-	*mock.Call
-}
-
-// Nonce is a helper method to define mock.On call
-//   - nonce uint64
-func (_e *Builder_Expecter) Nonce(nonce any) *Builder_Nonce_Call {
-	return &Builder_Nonce_Call{Call: _e.mock.On("Nonce", nonce)}
-}
-
-func (_c *Builder_Nonce_Call) Run(run func(nonce uint64)) *Builder_Nonce_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 uint64
-		if args[0] != nil {
-			arg0 = args[0].(uint64)
-		}
-		run(
-			arg0,
-		)
-	})
-	return _c
-}
-
-func (_c *Builder_Nonce_Call) Return() *Builder_Nonce_Call {
-	_c.Call.Return()
-	return _c
-}
-
-func (_c *Builder_Nonce_Call) RunAndReturn(run func(nonce uint64)) *Builder_Nonce_Call {
-	_c.Run(run)
-	return _c
-}
-
-// NonceBlockTag provides a mock function for the type Builder
-func (_mock *Builder) NonceBlockTag(tag string) {
-	_mock.Called(tag)
-	return
-}
-
-// Builder_NonceBlockTag_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'NonceBlockTag'
-type Builder_NonceBlockTag_Call struct {
-	*mock.Call
-}
-
-// NonceBlockTag is a helper method to define mock.On call
-//   - tag string
-func (_e *Builder_Expecter) NonceBlockTag(tag any) *Builder_NonceBlockTag_Call {
-	return &Builder_NonceBlockTag_Call{Call: _e.mock.On("NonceBlockTag", tag)}
-}
-
-func (_c *Builder_NonceBlockTag_Call) Run(run func(tag string)) *Builder_NonceBlockTag_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 string
-		if args[0] != nil {
-			arg0 = args[0].(string)
-		}
-		run(
-			arg0,
-		)
-	})
-	return _c
-}
-
-func (_c *Builder_NonceBlockTag_Call) Return() *Builder_NonceBlockTag_Call {
-	_c.Call.Return()
-	return _c
-}
-
-func (_c *Builder_NonceBlockTag_Call) RunAndReturn(run func(tag string)) *Builder_NonceBlockTag_Call {
-	_c.Run(run)
-	return _c
-}
-
-// Price provides a mock function for the type Builder
-func (_mock *Builder) Price(feeCap *big.Int, tipCap *big.Int) {
-	_mock.Called(feeCap, tipCap)
-	return
-}
-
-// Builder_Price_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Price'
-type Builder_Price_Call struct {
-	*mock.Call
-}
-
-// Price is a helper method to define mock.On call
-//   - feeCap *big.Int
-//   - tipCap *big.Int
-func (_e *Builder_Expecter) Price(feeCap any, tipCap any) *Builder_Price_Call {
-	return &Builder_Price_Call{Call: _e.mock.On("Price", feeCap, tipCap)}
-}
-
-func (_c *Builder_Price_Call) Run(run func(feeCap *big.Int, tipCap *big.Int)) *Builder_Price_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *big.Int
-		if args[0] != nil {
-			arg0 = args[0].(*big.Int)
-		}
-		var arg1 *big.Int
-		if args[1] != nil {
-			arg1 = args[1].(*big.Int)
-		}
-		run(
-			arg0,
-			arg1,
-		)
-	})
-	return _c
-}
-
-func (_c *Builder_Price_Call) Return() *Builder_Price_Call {
-	_c.Call.Return()
-	return _c
-}
-
-func (_c *Builder_Price_Call) RunAndReturn(run func(feeCap *big.Int, tipCap *big.Int)) *Builder_Price_Call {
-	_c.Run(run)
-	return _c
-}
-
-// PriceBuffer provides a mock function for the type Builder
-func (_mock *Builder) PriceBuffer(percent uint64) {
-	_mock.Called(percent)
-	return
-}
-
-// Builder_PriceBuffer_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'PriceBuffer'
-type Builder_PriceBuffer_Call struct {
-	*mock.Call
-}
-
-// PriceBuffer is a helper method to define mock.On call
-//   - percent uint64
-func (_e *Builder_Expecter) PriceBuffer(percent any) *Builder_PriceBuffer_Call {
-	return &Builder_PriceBuffer_Call{Call: _e.mock.On("PriceBuffer", percent)}
-}
-
-func (_c *Builder_PriceBuffer_Call) Run(run func(percent uint64)) *Builder_PriceBuffer_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 uint64
-		if args[0] != nil {
-			arg0 = args[0].(uint64)
-		}
-		run(
-			arg0,
-		)
-	})
-	return _c
-}
-
-func (_c *Builder_PriceBuffer_Call) Return() *Builder_PriceBuffer_Call {
-	_c.Call.Return()
-	return _c
-}
-
-func (_c *Builder_PriceBuffer_Call) RunAndReturn(run func(percent uint64)) *Builder_PriceBuffer_Call {
-	_c.Run(run)
-	return _c
-}
-
-// StateOverride provides a mock function for the type Builder
-func (_mock *Builder) StateOverride(override *rpc.StateOverride) {
-	_mock.Called(override)
-	return
-}
-
-// Builder_StateOverride_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'StateOverride'
-type Builder_StateOverride_Call struct {
-	*mock.Call
-}
-
-// StateOverride is a helper method to define mock.On call
-//   - override *rpc.StateOverride
-func (_e *Builder_Expecter) StateOverride(override any) *Builder_StateOverride_Call {
-	return &Builder_StateOverride_Call{Call: _e.mock.On("StateOverride", override)}
-}
-
-func (_c *Builder_StateOverride_Call) Run(run func(override *rpc.StateOverride)) *Builder_StateOverride_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *rpc.StateOverride
-		if args[0] != nil {
-			arg0 = args[0].(*rpc.StateOverride)
-		}
-		run(
-			arg0,
-		)
-	})
-	return _c
-}
-
-func (_c *Builder_StateOverride_Call) Return() *Builder_StateOverride_Call {
-	_c.Call.Return()
-	return _c
-}
-
-func (_c *Builder_StateOverride_Call) RunAndReturn(run func(override *rpc.StateOverride)) *Builder_StateOverride_Call {
-	_c.Run(run)
 	return _c
 }

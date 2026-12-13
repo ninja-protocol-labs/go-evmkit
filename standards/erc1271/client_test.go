@@ -36,9 +36,9 @@ func TestIsValidSignatureSendsCallAndComparesMagic(t *testing.T) {
 			c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 				require.Equal(t, rpc.MethodETHCall, e.Method)
 				params := e.Params.([]any)
-				call := params[0].(map[string]any)
-				require.Equal(t, account.String(), call["to"])
-				require.Equal(t, encoding.Hex.EncodePrefixed(calldata), call["data"])
+				call := params[0].(*rpc.CallArgs)
+				require.Equal(t, account.String(), call.To)
+				require.Equal(t, encoding.Hex.EncodePrefixed(calldata), call.Data)
 				require.Equal(t, rpc.BlockTagLatest, params[1])
 				*e.Result.(*string) = tc.result
 				return nil

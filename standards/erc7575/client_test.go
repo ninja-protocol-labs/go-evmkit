@@ -46,9 +46,9 @@ func TestShareAndVaultSendCallAndDecode(t *testing.T) {
 			c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 				require.Equal(t, rpc.MethodETHCall, e.Method)
 				params := e.Params.([]any)
-				call := params[0].(map[string]any)
-				require.Equal(t, tc.to.String(), call["to"])
-				require.Equal(t, encoding.Hex.EncodePrefixed(tc.calldata), call["data"])
+				call := params[0].(*rpc.CallArgs)
+				require.Equal(t, tc.to.String(), call.To)
+				require.Equal(t, encoding.Hex.EncodePrefixed(tc.calldata), call.Data)
 				require.Equal(t, "0x1b4", params[1])
 				*e.Result.(*string) = tc.result
 				return nil
@@ -110,9 +110,9 @@ func TestEmbeddedSurfacesArePromoted(t *testing.T) {
 	vault := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-		call := e.Params.([]any)[0].(map[string]any)
-		require.Equal(t, vault.String(), call["to"])
-		switch call["data"] {
+		call := e.Params.([]any)[0].(*rpc.CallArgs)
+		require.Equal(t, vault.String(), call.To)
+		switch call.Data {
 		case encoding.Hex.EncodePrefixed(erc4626.EncodeAsset()):
 			*e.Result.(*string) = "0x0000000000000000000000003333333333333333333333333333333333333333"
 		case encoding.Hex.EncodePrefixed(erc20.EncodeTotalSupply()):

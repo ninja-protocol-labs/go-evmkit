@@ -34,12 +34,12 @@ func TestSupportsERC7739(t *testing.T) {
 			c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 				require.Equal(t, rpc.MethodETHCall, e.Method)
 				params := e.Params.([]any)
-				call := params[0].(map[string]any)
-				require.Equal(t, account.String(), call["to"])
+				call := params[0].(*rpc.CallArgs)
+				require.Equal(t, account.String(), call.To)
 				require.Equal(t, "0x1626ba7e"+
 					"7739773977397739773977397739773977397739773977397739773977397739"+
 					"0000000000000000000000000000000000000000000000000000000000000040"+
-					"0000000000000000000000000000000000000000000000000000000000000000", call["data"])
+					"0000000000000000000000000000000000000000000000000000000000000000", call.Data)
 				require.Equal(t, "0x1b4", params[1])
 				*e.Result.(*string) = tc.result
 				return nil
@@ -108,9 +108,9 @@ func TestIsValidTypedDataSignatureSendsAppHashAndEncoding(t *testing.T) {
 	} {
 		c := mocks.NewClient(t)
 		c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-			call := e.Params.([]any)[0].(map[string]any)
-			require.Equal(t, account.String(), call["to"])
-			require.Equal(t, encoding.Hex.EncodePrefixed(want), call["data"])
+			call := e.Params.([]any)[0].(*rpc.CallArgs)
+			require.Equal(t, account.String(), call.To)
+			require.Equal(t, encoding.Hex.EncodePrefixed(want), call.Data)
 			*e.Result.(*string) = tc.result
 			return nil
 		}).Once()
@@ -139,8 +139,8 @@ func TestEmbeddedERC5267IsPromoted(t *testing.T) {
 	account := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-		call := e.Params.([]any)[0].(map[string]any)
-		require.Equal(t, "0x84b0196e", call["data"])
+		call := e.Params.([]any)[0].(*rpc.CallArgs)
+		require.Equal(t, "0x84b0196e", call.Data)
 		*e.Result.(*string) = "0x" +
 			"0f00000000000000000000000000000000000000000000000000000000000000" +
 			"00000000000000000000000000000000000000000000000000000000000000e0" +

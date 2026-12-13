@@ -122,9 +122,7 @@ func (s *StateOverrideSuite) SetupSuite() {
 
 func (s *StateOverrideSuite) Test01CallWithoutOverrideSeesEmptyAccount() {
 	var result string
-	params := map[string]any{
-		"to": s.target.String(),
-	}
+	params := NewCallArgs("", "", "").WithTo(s.target.String())
 	e := ETHCall("call", params, BlockTagLatest, nil, &result)
 	s.Require().NoError(s.client.Call(s.T().Context(), e))
 	s.Require().Equal("0x", result)
@@ -144,9 +142,7 @@ func (s *StateOverrideSuite) Test02CallReadsStateDiffSlot() {
 		WithStateDiff(s.target, s.slot0, s.value)
 
 	var result string
-	params := map[string]any{
-		"to": s.target.String(),
-	}
+	params := NewCallArgs("", "", "").WithTo(s.target.String())
 	e := ETHCall("call", params, BlockTagLatest, override, &result)
 	s.Require().NoError(s.client.Call(s.T().Context(), e))
 	s.Require().Equal(encoding.Hex.EncodePrefixed(s.value[:]), result)
@@ -163,9 +159,7 @@ func (s *StateOverrideSuite) Test03CallReadsStateSlot() {
 		WithState(s.target, s.slot0, s.value)
 
 	var result string
-	params := map[string]any{
-		"to": s.target.String(),
-	}
+	params := NewCallArgs("", "", "").WithTo(s.target.String())
 	e := ETHCall("call", params, BlockTagLatest, override, &result)
 	s.Require().NoError(s.client.Call(s.T().Context(), e))
 	s.Require().Equal(encoding.Hex.EncodePrefixed(s.value[:]), result)
@@ -182,9 +176,7 @@ func (s *StateOverrideSuite) Test04CallReadsOverriddenBalance() {
 		WithBalance(s.target, s.OverrideBalance)
 
 	var result string
-	params := map[string]any{
-		"to": s.target.String(),
-	}
+	params := NewCallArgs("", "", "").WithTo(s.target.String())
 	e := ETHCall("call", params, BlockTagLatest, override, &result)
 	s.Require().NoError(s.client.Call(s.T().Context(), e))
 	out, err := encoding.Hex.Decode(result)
@@ -203,9 +195,7 @@ func (s *StateOverrideSuite) Test05CreateUsesOverriddenNonce() {
 		WithNonce(s.target, s.OverrideNonce)
 
 	var result string
-	params := map[string]any{
-		"to": s.target.String(),
-	}
+	params := NewCallArgs("", "", "").WithTo(s.target.String())
 	e := ETHCall("call", params, BlockTagLatest, override, &result)
 	s.Require().NoError(s.client.Call(s.T().Context(), e))
 	out, err := encoding.Hex.Decode(result)
@@ -231,10 +221,7 @@ func (s *StateOverrideSuite) Test06EmptyCodeClearsDeployedContract() {
 	if s.permit2 == nil {
 		s.T().Skip("testenv: no Permit2 configured for this network")
 	}
-	params := map[string]any{
-		"to":   s.permit2.String(),
-		"data": "0x3644e515",
-	}
+	params := NewCallArgs("", "", "0x3644e515").WithTo(s.permit2.String())
 
 	var plain string
 	e := ETHCall("call", params, BlockTagLatest, nil, &plain)
@@ -266,9 +253,7 @@ func (s *StateOverrideSuite) Test07StateDiffKeepsAndStateZeroesUntouchedSlots() 
 	if new(big.Int).SetBytes(storedBytes).Sign() == 0 {
 		s.T().Skip("WETH slot 0 is empty on this network")
 	}
-	params := map[string]any{
-		"to": s.weth.String(),
-	}
+	params := NewCallArgs("", "", "").WithTo(s.weth.String())
 
 	var kept string
 	diff := NewStateOverride().
@@ -301,10 +286,7 @@ func (s *StateOverrideSuite) Test07StateDiffKeepsAndStateZeroesUntouchedSlots() 
 
 func (s *StateOverrideSuite) Test08EstimateGasFailsWhenGuardIsUnset() {
 	var result string
-	params := map[string]any{
-		"from": s.sender.String(),
-		"to":   s.target.String(),
-	}
+	params := NewCallArgs(s.sender.String(), "", "").WithTo(s.target.String())
 	override := NewStateOverride().WithCode(s.target, s.guard)
 	e := ETHEstimateGas("gas", params, BlockTagLatest, override, &result)
 	err := s.client.Call(s.T().Context(), e)
@@ -322,10 +304,7 @@ func (s *StateOverrideSuite) Test09EstimateGasPassesGuardWithStateDiff() {
 		WithStateDiff(s.target, s.slot0, s.one)
 
 	var result string
-	params := map[string]any{
-		"from": s.sender.String(),
-		"to":   s.target.String(),
-	}
+	params := NewCallArgs(s.sender.String(), "", "").WithTo(s.target.String())
 	e := ETHEstimateGas("gas", params, BlockTagLatest, override, &result)
 	s.Require().NoError(s.client.Call(s.T().Context(), e))
 	gas, err := encoding.Hex.DecodeUint64(result)
@@ -341,11 +320,7 @@ func (s *StateOverrideSuite) Test09EstimateGasPassesGuardWithStateDiff() {
 func (s *StateOverrideSuite) Test10EstimateGasFundsSenderWithBalanceOverride() {
 	value, err := encoding.Hex.EncodeBig(s.TransferValue)
 	s.Require().NoError(err)
-	params := map[string]any{
-		"from":  s.sender.String(),
-		"to":    s.recipient.String(),
-		"value": value,
-	}
+	params := NewCallArgs(s.sender.String(), value, "").WithTo(s.recipient.String())
 
 	var unfunded string
 	e := ETHEstimateGas("gas", params, BlockTagLatest, nil, &unfunded)
@@ -372,9 +347,7 @@ func (s *StateOverrideSuite) Test11BatchAppliesOverridePerElement() {
 	override := NewStateOverride().
 		WithCode(s.target, s.slotReader).
 		WithStateDiff(s.target, s.slot0, s.value)
-	params := map[string]any{
-		"to": s.target.String(),
-	}
+	params := NewCallArgs("", "", "").WithTo(s.target.String())
 
 	var overridden, plain string
 	s.Require().NoError(s.client.Batch(s.T().Context(), Elements{
@@ -404,9 +377,7 @@ func (s *StateOverrideSuite) Test12OverrideAppliesAtHistoricalBlock() {
 		WithCode(s.target, s.slotReader).
 		WithStateDiff(s.target, s.slot0, s.value)
 	var result string
-	params := map[string]any{
-		"to": s.target.String(),
-	}
+	params := NewCallArgs("", "", "").WithTo(s.target.String())
 	e = ETHCall("call", params, block, override, &result)
 	s.Require().NoError(s.client.Call(s.T().Context(), e))
 	s.Require().Equal(encoding.Hex.EncodePrefixed(s.value[:]), result)

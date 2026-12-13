@@ -15,7 +15,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 )
 
-func TestPackReadsFeesFromFeeHistoryAndMaxPriorityFee(t *testing.T) {
+func TestBuildReadsFeesFromFeeHistoryAndMaxPriorityFee(t *testing.T) {
 	from, err := types.NewAddressFromHex("0x1111111111111111111111111111111111111111")
 	require.NoError(t, err)
 	to, err := types.NewAddressFromHex("0x2222222222222222222222222222222222222222")
@@ -84,15 +84,15 @@ func TestPackReadsFeesFromFeeHistoryAndMaxPriorityFee(t *testing.T) {
 				var packed core.Transaction
 				switch kind {
 				case 0:
-					b := NewDynamicFeeBuilder()
-					b.TipPercentile(tc.percentile, tc.blocks)
-					b.PriceBuffer(tc.multiplier)
-					packed, err = b.Build(from, to, big.NewInt(0), nil).Pack(t.Context(), cli)
+					cfg := NewDynamicFeeTxConfigurator(from, to, big.NewInt(0), nil).
+						WithTipPercentile(tc.percentile, tc.blocks).
+						WithBaseFeeMultiplier(tc.multiplier)
+					packed, err = NewDynamicFeeTxBuilder().Build(t.Context(), cfg, cli)
 				case 1:
-					b := NewSetCodeBuilder([]core.Authorization{authorization})
-					b.TipPercentile(tc.percentile, tc.blocks)
-					b.PriceBuffer(tc.multiplier)
-					packed, err = b.Build(from, to, big.NewInt(0), nil).Pack(t.Context(), cli)
+					cfg := NewSetCodeTxConfigurator(from, to, big.NewInt(0), nil, []core.Authorization{authorization}).
+						WithTipPercentile(tc.percentile, tc.blocks).
+						WithBaseFeeMultiplier(tc.multiplier)
+					packed, err = NewSetCodeTxBuilder().Build(t.Context(), cfg, cli)
 				}
 				require.NoError(t, err, kind)
 
@@ -120,7 +120,7 @@ func TestPackReadsFeesFromFeeHistoryAndMaxPriorityFee(t *testing.T) {
 	}
 }
 
-func TestPackSkipsFeeLookupsForExplicitPrice(t *testing.T) {
+func TestBuildSkipsFeeLookupsForExplicitPrice(t *testing.T) {
 	from, err := types.NewAddressFromHex("0x1111111111111111111111111111111111111111")
 	require.NoError(t, err)
 	to, err := types.NewAddressFromHex("0x2222222222222222222222222222222222222222")
@@ -157,23 +157,26 @@ func TestPackSkipsFeeLookupsForExplicitPrice(t *testing.T) {
 	defer srv.Close()
 	cli := rpc.NewClient(srv.URL)
 
-	both := NewDynamicFeeBuilder()
-	both.Price(big.NewInt(1000), big.NewInt(7))
-	packed, err := both.Build(from, to, big.NewInt(0), nil).Pack(t.Context(), cli)
+	bothCfg := NewDynamicFeeTxConfigurator(from, to, big.NewInt(0), nil).
+		WithGasFeeCap(big.NewInt(1000)).
+		WithGasTipCap(big.NewInt(7))
+	packed, err := NewDynamicFeeTxBuilder().Build(t.Context(), bothCfg, cli)
 	require.NoError(t, err)
 	require.NotContains(t, methods, rpc.MethodETHFeeHistory)
 	require.NotContains(t, methods, rpc.MethodETHMaxPriorityFeePerGas)
 	require.Zero(t, big.NewInt(7).Cmp(packed.(*core.DynamicFeeTx).GasTipCap))
 	require.Zero(t, big.NewInt(1000).Cmp(packed.(*core.DynamicFeeTx).GasFeeCap))
 
-	packed, err = NewDynamicFeeTxConfig(from, to, big.NewInt(0), nil).WithGasTipCap(big.NewInt(7)).Pack(t.Context(), cli)
+	tipCfg := NewDynamicFeeTxConfigurator(from, to, big.NewInt(0), nil).WithGasTipCap(big.NewInt(7))
+	packed, err = NewDynamicFeeTxBuilder().Build(t.Context(), tipCfg, cli)
 	require.NoError(t, err)
 	require.Contains(t, methods, rpc.MethodETHFeeHistory)
 	require.NotContains(t, methods, rpc.MethodETHMaxPriorityFeePerGas)
 	require.Zero(t, big.NewInt(7).Cmp(packed.(*core.DynamicFeeTx).GasTipCap))
 	require.Zero(t, big.NewInt(130*2+7).Cmp(packed.(*core.DynamicFeeTx).GasFeeCap))
 
-	packed, err = NewDynamicFeeTxConfig(from, to, big.NewInt(0), nil).WithGasFeeCap(big.NewInt(1000)).Pack(t.Context(), cli)
+	feeCapCfg := NewDynamicFeeTxConfigurator(from, to, big.NewInt(0), nil).WithGasFeeCap(big.NewInt(1000))
+	packed, err = NewDynamicFeeTxBuilder().Build(t.Context(), feeCapCfg, cli)
 	require.NoError(t, err)
 	require.Contains(t, methods, rpc.MethodETHFeeHistory)
 	require.Contains(t, methods, rpc.MethodETHMaxPriorityFeePerGas)
@@ -181,7 +184,7 @@ func TestPackSkipsFeeLookupsForExplicitPrice(t *testing.T) {
 	require.Zero(t, big.NewInt(1000).Cmp(packed.(*core.DynamicFeeTx).GasFeeCap))
 }
 
-func TestPackRejectsInvalidTipPercentileWithoutRPC(t *testing.T) {
+func TestBuildRejectsInvalidTipPercentileWithoutRPC(t *testing.T) {
 	from, err := types.NewAddressFromHex("0x1111111111111111111111111111111111111111")
 	require.NoError(t, err)
 	to, err := types.NewAddressFromHex("0x2222222222222222222222222222222222222222")
@@ -204,16 +207,15 @@ func TestPackRejectsInvalidTipPercentileWithoutRPC(t *testing.T) {
 		{50, 1025, "tx: tipPercentile: blocks 1025 exceeds 1024"},
 	}
 	for _, tc := range cases {
-		b := NewDynamicFeeBuilder()
-		b.TipPercentile(tc.percentile, tc.blocks)
-		packed, err := b.Build(from, to, big.NewInt(0), nil).Pack(t.Context(), cli)
+		dc := NewDynamicFeeTxConfigurator(from, to, big.NewInt(0), nil).WithTipPercentile(tc.percentile, tc.blocks)
+		packed, err := NewDynamicFeeTxBuilder().Build(t.Context(), dc, cli)
 		require.Nil(t, packed)
 		require.EqualError(t, err, tc.wantErr)
 
-		s := NewSetCodeBuilder([]core.Authorization{{ChainID: big.NewInt(1), Address: to}})
-		s.TipPercentile(tc.percentile, tc.blocks)
-		s.Limit(100_000)
-		packed, err = s.Build(from, to, big.NewInt(0), nil).Pack(t.Context(), cli)
+		sc := NewSetCodeTxConfigurator(from, to, big.NewInt(0), nil, []core.Authorization{{ChainID: big.NewInt(1), Address: to}}).
+			WithTipPercentile(tc.percentile, tc.blocks).
+			WithGasLimit(100_000)
+		packed, err = NewSetCodeTxBuilder().Build(t.Context(), sc, cli)
 		require.Nil(t, packed)
 		require.EqualError(t, err, tc.wantErr)
 	}

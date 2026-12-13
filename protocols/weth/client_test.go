@@ -63,11 +63,12 @@ func TestWritesSignAndSend(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			builder := tx.NewDynamicFeeBuilder()
-			builder.ChainID(big.NewInt(1))
-			builder.Nonce(7)
-			builder.Limit(60_000)
-			builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+			tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(1)).
+				WithNonce(7).
+				WithGasLimit(60_000).
+				WithGasFeeCap(big.NewInt(30_000_000_000)).
+				WithGasTipCap(big.NewInt(1_000_000_000))
 
 			var raw []byte
 			c := mocks.NewClient(t)
@@ -79,7 +80,7 @@ func TestWritesSignAndSend(t *testing.T) {
 				return nil
 			}).Once()
 
-			opts := bind.NewTransactOptions(key, builder)
+			opts := bind.NewTransactOptions(key, tmpl)
 			signed, hash, err := tc.send(New(c), opts)
 			require.NoError(t, err)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
@@ -105,11 +106,12 @@ func TestWithdrawPassesOptionsValue(t *testing.T) {
 	require.NoError(t, err)
 	contract := types.MustNewAddressFromHex("0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2")
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(1))
-	builder.Nonce(1)
-	builder.Limit(60_000)
-	builder.Price(big.NewInt(2), big.NewInt(1))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(1)).
+		WithNonce(1).
+		WithGasLimit(60_000).
+		WithGasFeeCap(big.NewInt(2)).
+		WithGasTipCap(big.NewInt(1))
 
 	var raw []byte
 	c := mocks.NewClient(t)
@@ -120,7 +122,7 @@ func TestWithdrawPassesOptionsValue(t *testing.T) {
 		return nil
 	}).Once()
 
-	_, _, err = New(c).Withdraw(t.Context(), bind.NewTransactOptions(key, builder).WithValue(big.NewInt(3)), NewWithdrawRequest(contract, big.NewInt(1)))
+	_, _, err = New(c).Withdraw(t.Context(), bind.NewTransactOptions(key, tmpl).WithValue(big.NewInt(3)), NewWithdrawRequest(contract, big.NewInt(1)))
 	require.NoError(t, err)
 
 	decoded, err := core.DecodeTransaction(raw)
@@ -135,7 +137,7 @@ func TestDepositRejectsOptionsValue(t *testing.T) {
 	w := New(mocks.NewClient(t))
 
 	for _, value := range []*big.Int{big.NewInt(1), big.NewInt(0)} {
-		signed, hash, err := w.Deposit(t.Context(), bind.NewTransactOptions(key, tx.NewDynamicFeeBuilder()).WithValue(value), NewDepositRequest(contract, big.NewInt(1)))
+		signed, hash, err := w.Deposit(t.Context(), bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(value), NewDepositRequest(contract, big.NewInt(1)))
 		require.Nil(t, signed)
 		require.Nil(t, hash)
 		require.ErrorIs(t, err, bind.ErrInvalidOptions)
@@ -152,7 +154,7 @@ func TestClientMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
 	require.NoError(t, err)
 	contract := types.MustNewAddressFromHex("0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2")
-	opts := bind.NewTransactOptions(key, tx.NewDynamicFeeBuilder())
+	opts := bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil))
 	w := New(mocks.NewClient(t))
 	ctx := t.Context()
 
@@ -162,7 +164,7 @@ func TestClientMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	require.EqualError(t, err, "weth: deposit: "+NewDepositRequest(contract, nil).Validate().Error())
 	_, _, err = w.Deposit(ctx, opts, NewDepositRequest(contract, big.NewInt(-5)))
 	require.EqualError(t, err, "weth: deposit: "+NewDepositRequest(contract, big.NewInt(-5)).Validate().Error())
-	_, _, err = w.Deposit(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeBuilder()).WithValue(big.NewInt(1)), NewDepositRequest(nil, big.NewInt(1)))
+	_, _, err = w.Deposit(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewDepositRequest(nil, big.NewInt(1)))
 	require.EqualError(t, err, "weth: deposit: "+NewDepositRequest(nil, big.NewInt(1)).Validate().Error())
 
 	_, _, err = w.Withdraw(ctx, opts, &WithdrawRequest{})
@@ -183,10 +185,11 @@ func TestWithdrawSurfacesEstimateRevert(t *testing.T) {
 	require.NoError(t, err)
 	contract := types.MustNewAddressFromHex("0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2")
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(1))
-	builder.Nonce(7)
-	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(1)).
+		WithNonce(7).
+		WithGasFeeCap(big.NewInt(30_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000_000))
 
 	revert := &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x"`)}
 	c := mocks.NewClient(t)
@@ -196,7 +199,7 @@ func TestWithdrawSurfacesEstimateRevert(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, revert)
 	}).Once()
 
-	signed, hash, err := New(c).Withdraw(t.Context(), bind.NewTransactOptions(key, builder), NewWithdrawRequest(contract, big.NewInt(1)))
+	signed, hash, err := New(c).Withdraw(t.Context(), bind.NewTransactOptions(key, tmpl), NewWithdrawRequest(contract, big.NewInt(1)))
 	require.ErrorIs(t, err, revert)
 	require.ErrorContains(t, err, "weth: withdraw: ")
 	require.Nil(t, signed)
@@ -208,16 +211,17 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	require.NoError(t, err)
 	contract := types.MustNewAddressFromHex("0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2")
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(1))
-	builder.Nonce(9)
-	builder.Limit(60_000)
-	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(1)).
+		WithNonce(9).
+		WithGasLimit(60_000).
+		WithGasFeeCap(big.NewInt(30_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000_000))
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32000, Message: "insufficient funds for gas * price + value"}).Twice()
 
-	signed, hash, err := New(c).Deposit(t.Context(), bind.NewTransactOptions(key, builder), NewDepositRequest(contract, big.NewInt(77)))
+	signed, hash, err := New(c).Deposit(t.Context(), bind.NewTransactOptions(key, tmpl), NewDepositRequest(contract, big.NewInt(77)))
 	require.ErrorContains(t, err, "weth: deposit: ")
 	require.ErrorContains(t, err, "insufficient funds")
 	require.Nil(t, hash)
@@ -236,9 +240,9 @@ func TestERC20MethodsArePromoted(t *testing.T) {
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-		call := e.Params.([]any)[0].(map[string]any)
-		require.Equal(t, contract.String(), call["to"])
-		require.Equal(t, encoding.Hex.EncodePrefixed(balanceOfData), call["data"])
+		call := e.Params.([]any)[0].(*rpc.CallArgs)
+		require.Equal(t, contract.String(), call.To)
+		require.Equal(t, encoding.Hex.EncodePrefixed(balanceOfData), call.Data)
 		*e.Result.(*string) = encoding.Hex.EncodePrefixed(word)
 		return nil
 	}).Once()
@@ -277,11 +281,12 @@ func TestCallsPropagateContext(t *testing.T) {
 			return err
 		},
 	} {
-		builder := tx.NewDynamicFeeBuilder()
-		builder.ChainID(big.NewInt(1))
-		builder.Nonce(uint64(i))
-		builder.Limit(60_000)
-		builder.Price(big.NewInt(2), big.NewInt(1))
-		require.NoError(t, send(bind.NewTransactOptions(key, builder)))
+		tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+			WithChainID(big.NewInt(1)).
+			WithNonce(uint64(i)).
+			WithGasLimit(60_000).
+			WithGasFeeCap(big.NewInt(2)).
+			WithGasTipCap(big.NewInt(1))
+		require.NoError(t, send(bind.NewTransactOptions(key, tmpl)))
 	}
 }

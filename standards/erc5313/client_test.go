@@ -24,10 +24,10 @@ func TestOwnerSendsCallAndDecodes(t *testing.T) {
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 		require.Equal(t, rpc.MethodETHCall, e.Method)
 		params := e.Params.([]any)
-		call := params[0].(map[string]any)
-		require.Equal(t, contract.String(), call["to"])
-		require.Equal(t, caller.String(), call["from"])
-		require.Equal(t, "0x8da5cb5b", call["data"])
+		call := params[0].(*rpc.CallArgs)
+		require.Equal(t, contract.String(), call.To)
+		require.Equal(t, caller.String(), call.From)
+		require.Equal(t, "0x8da5cb5b", call.Data)
 		require.Equal(t, "0xf20c7c", params[1])
 		*e.Result.(*string) = "0x000000000000000000000000538c4f2afa012911851dadf0655cb61377e7a8eb"
 		return nil

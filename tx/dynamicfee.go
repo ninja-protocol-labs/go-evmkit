@@ -1,6 +1,7 @@
 package tx
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"math/big"
@@ -12,125 +13,11 @@ import (
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
-type DynamicFeeBuilder struct {
-	chainid              *big.Int
-	accessList           core.AccessList
-	nonce                *uint64
-	nonceBlockTag        string
-	gasLimit             *uint64
-	gasFeeCap            *big.Int
-	gasTipCap            *big.Int
-	gasLimitBufferPct    uint64
-	stateOverride        *rpc.StateOverride
-	baseFeeMultiplierPct uint64
-	tipPercentile        float64
-	tipBlocks            uint64
-}
-
-// NewDynamicFeeBuilder returns a Builder producing a DynamicFeeTxConfig.
-func NewDynamicFeeBuilder() *DynamicFeeBuilder {
-	return &DynamicFeeBuilder{}
-}
-
-// AccessList carries list onto every DynamicFeeTxConfig produced by Build.
-// Not part of the Builder interface: LegacyTxConfig has no equivalent, so
-// this is only reachable while holding a *DynamicFeeBuilder directly.
-func (b *DynamicFeeBuilder) AccessList(list core.AccessList) {
-	b.accessList = list
-}
-
-// ChainID carries id onto every DynamicFeeTxConfig produced by Build.
-func (b *DynamicFeeBuilder) ChainID(id *big.Int) {
-	b.chainid = id
-}
-
-// Nonce carries nonce onto every DynamicFeeTxConfig produced by Build.
-func (b *DynamicFeeBuilder) Nonce(nonce uint64) {
-	b.nonce = &nonce
-}
-
-// NonceBlockTag carries tag onto every DynamicFeeTxConfig produced by Build.
-func (b *DynamicFeeBuilder) NonceBlockTag(tag string) {
-	b.nonceBlockTag = tag
-}
-
-// Limit carries limit onto every DynamicFeeTxConfig produced by Build.
-func (b *DynamicFeeBuilder) Limit(limit uint64) {
-	b.gasLimit = &limit
-}
-
-// Price carries feeCap and tipCap onto every DynamicFeeTxConfig produced by
-// Build as GasFeeCap and GasTipCap.
-func (b *DynamicFeeBuilder) Price(feeCap, tipCap *big.Int) {
-	b.gasFeeCap = feeCap
-	b.gasTipCap = tipCap
-}
-
-// LimitBuffer carries percent onto every DynamicFeeTxConfig produced by
-// Build as its gas limit buffer (see DynamicFeeTxConfig.WithGasLimitBuffer).
-func (b *DynamicFeeBuilder) LimitBuffer(percent uint64) {
-	b.gasLimitBufferPct = percent
-}
-
-// StateOverride carries override onto every DynamicFeeTxConfig produced by Build as the eth_estimateGas state override.
-func (b *DynamicFeeBuilder) StateOverride(override *rpc.StateOverride) {
-	b.stateOverride = override
-}
-
-// PriceBuffer carries percent onto every DynamicFeeTxConfig produced by
-// Build as its base fee multiplier (see DynamicFeeTxConfig.WithBaseFeeMultiplier).
-func (b *DynamicFeeBuilder) PriceBuffer(percent uint64) {
-	b.baseFeeMultiplierPct = percent
-}
-
-// TipPercentile sets the eth_feeHistory window Pack reads GasTipCap from: the median of the last blocks' tips at percentile (0 means 50 and 10).
-func (b *DynamicFeeBuilder) TipPercentile(percentile float64, blocks uint64) {
-	b.tipPercentile = percentile
-	b.tipBlocks = blocks
-}
-
-func (b *DynamicFeeBuilder) Build(from, to *types.Address, value *big.Int, data []byte) Packer {
-	c := NewDynamicFeeTxConfig(from, to, value, data).
-		WithChainID(b.chainid).
-		WithAccessList(b.accessList).
-		WithGasLimitBuffer(b.gasLimitBufferPct).
-		WithStateOverride(b.stateOverride).
-		WithBaseFeeMultiplier(b.baseFeeMultiplierPct).
-		WithTipPercentile(b.tipPercentile, b.tipBlocks)
-
-	if b.nonce != nil {
-		c = c.WithNonce(*b.nonce)
-	}
-
-	if b.nonceBlockTag != "" {
-		c = c.WithNonceBlockTag(b.nonceBlockTag)
-	}
-
-	if b.gasLimit != nil {
-		c = c.WithGasLimit(*b.gasLimit)
-	}
-
-	if b.gasFeeCap != nil {
-		c = c.WithGasFeeCap(b.gasFeeCap)
-	}
-
-	if b.gasTipCap != nil {
-		c = c.WithGasTipCap(b.gasTipCap)
-	}
-
-	return c
-}
-
-// defaultBaseFeeMultiplierPct is applied to a fetched base fee when
-// computing GasFeeCap, so the cap stays valid as the base fee rises across
-// several blocks before inclusion.
+// defaultBaseFeeMultiplierPct scales a fetched base fee when computing GasFeeCap, so the cap survives base fee rises before inclusion.
 const defaultBaseFeeMultiplierPct = 200
 
-// DynamicFeeTxConfig builds a type-2 (EIP-1559) transaction. From, To,
-// Value and Data are fixed at construction; AccessList, ChainID, Nonce,
-// GasTipCap, GasFeeCap and GasLimit are resolved by Pack unless set
-// explicitly via the With* methods.
-type DynamicFeeTxConfig struct {
+// DynamicFeeTxConfigurator carries one type-2 (EIP-1559) call; ChainID, Nonce, GasLimit, GasTipCap and GasFeeCap left nil are resolved by the Builder.
+type DynamicFeeTxConfigurator struct {
 	from       *types.Address
 	to         *types.Address
 	value      *big.Int
@@ -139,9 +26,9 @@ type DynamicFeeTxConfig struct {
 
 	chainID   *big.Int
 	nonce     *uint64
+	gasLimit  *uint64
 	gasTipCap *big.Int
 	gasFeeCap *big.Int
-	gasLimit  *uint64
 
 	nonceBlockTag        string
 	baseFeeMultiplierPct uint64
@@ -151,10 +38,9 @@ type DynamicFeeTxConfig struct {
 	stateOverride        *rpc.StateOverride
 }
 
-// NewDynamicFeeTxConfig returns a DynamicFeeTxConfig sending value and data
-// from from to to. to may be nil for a contract creation.
-func NewDynamicFeeTxConfig(from, to *types.Address, value *big.Int, data []byte) *DynamicFeeTxConfig {
-	return &DynamicFeeTxConfig{
+// NewDynamicFeeTxConfigurator returns a DynamicFeeTxConfigurator sending value and data from from to to; a nil to deploys a contract.
+func NewDynamicFeeTxConfigurator(from, to *types.Address, value *big.Int, data []byte) *DynamicFeeTxConfigurator {
+	return &DynamicFeeTxConfigurator{
 		from:  from,
 		to:    to,
 		value: value,
@@ -162,97 +48,197 @@ func NewDynamicFeeTxConfig(from, to *types.Address, value *big.Int, data []byte)
 	}
 }
 
-// WithAccessList sets AccessList. The default is nil (empty).
-func (c *DynamicFeeTxConfig) WithAccessList(accessList core.AccessList) *DynamicFeeTxConfig {
-	c.accessList = accessList
-	return c
-}
-
-// WithChainID sets ChainID explicitly, skipping eth_chainId in Pack.
-func (c *DynamicFeeTxConfig) WithChainID(chainID *big.Int) *DynamicFeeTxConfig {
+// WithChainID sets ChainID explicitly, skipping eth_chainId.
+func (c *DynamicFeeTxConfigurator) WithChainID(chainID *big.Int) *DynamicFeeTxConfigurator {
 	c.chainID = chainID
 	return c
 }
 
-// WithNonce sets Nonce explicitly, skipping eth_getTransactionCount in Pack.
-func (c *DynamicFeeTxConfig) WithNonce(nonce uint64) *DynamicFeeTxConfig {
+// WithNonce sets Nonce explicitly, skipping eth_getTransactionCount.
+func (c *DynamicFeeTxConfigurator) WithNonce(nonce uint64) *DynamicFeeTxConfigurator {
 	c.nonce = &nonce
 	return c
 }
 
-// WithNonceBlockTag sets the block parameter Pack passes to
-// eth_getTransactionCount when Nonce is not set explicitly (default
-// rpc.BlockTagPending).
-func (c *DynamicFeeTxConfig) WithNonceBlockTag(tag string) *DynamicFeeTxConfig {
-	c.nonceBlockTag = tag
+// WithGasLimit sets GasLimit explicitly, skipping eth_estimateGas.
+func (c *DynamicFeeTxConfigurator) WithGasLimit(gasLimit uint64) *DynamicFeeTxConfigurator {
+	c.gasLimit = &gasLimit
 	return c
 }
 
-// WithGasTipCap sets GasTipCap (maxPriorityFeePerGas) explicitly, skipping
-// eth_maxPriorityFeePerGas in Pack.
-func (c *DynamicFeeTxConfig) WithGasTipCap(gasTipCap *big.Int) *DynamicFeeTxConfig {
+// WithGasTipCap sets GasTipCap (maxPriorityFeePerGas) explicitly, skipping eth_maxPriorityFeePerGas.
+func (c *DynamicFeeTxConfigurator) WithGasTipCap(gasTipCap *big.Int) *DynamicFeeTxConfigurator {
 	c.gasTipCap = gasTipCap
 	return c
 }
 
-// WithGasFeeCap sets GasFeeCap (maxFeePerGas) explicitly, skipping the base
-// fee lookup in Pack.
-func (c *DynamicFeeTxConfig) WithGasFeeCap(gasFeeCap *big.Int) *DynamicFeeTxConfig {
+// WithGasFeeCap sets GasFeeCap (maxFeePerGas) explicitly, skipping the base fee lookup.
+func (c *DynamicFeeTxConfigurator) WithGasFeeCap(gasFeeCap *big.Int) *DynamicFeeTxConfigurator {
 	c.gasFeeCap = gasFeeCap
 	return c
 }
 
-// WithBaseFeeMultiplier sets a fetched GasFeeCap to nextBaseFee*percent/100 + GasTipCap (default 200); no effect with WithGasFeeCap.
-func (c *DynamicFeeTxConfig) WithBaseFeeMultiplier(percent uint64) *DynamicFeeTxConfig {
+// WithAccessList sets AccessList (default empty).
+func (c *DynamicFeeTxConfigurator) WithAccessList(accessList core.AccessList) *DynamicFeeTxConfigurator {
+	c.accessList = accessList
+	return c
+}
+
+// WithNonceBlockTag sets the block eth_getTransactionCount reads when Nonce is nil (default rpc.BlockTagPending).
+func (c *DynamicFeeTxConfigurator) WithNonceBlockTag(tag string) *DynamicFeeTxConfigurator {
+	c.nonceBlockTag = tag
+	return c
+}
+
+// WithBaseFeeMultiplier sets a fetched GasFeeCap to nextBaseFee*percent/100 + GasTipCap (default 200); an explicit GasFeeCap is kept.
+func (c *DynamicFeeTxConfigurator) WithBaseFeeMultiplier(percent uint64) *DynamicFeeTxConfigurator {
 	c.baseFeeMultiplierPct = percent
 	return c
 }
 
 // WithTipPercentile sets the eth_feeHistory window: GasTipCap is the median of the last blocks' tips at percentile, at least eth_maxPriorityFeePerGas; zero values default to 50 and 10.
-func (c *DynamicFeeTxConfig) WithTipPercentile(percentile float64, blocks uint64) *DynamicFeeTxConfig {
+func (c *DynamicFeeTxConfigurator) WithTipPercentile(percentile float64, blocks uint64) *DynamicFeeTxConfigurator {
 	c.tipPercentile = percentile
 	c.tipBlocks = blocks
 	return c
 }
 
-// WithGasLimit sets GasLimit explicitly, skipping eth_estimateGas in Pack.
-func (c *DynamicFeeTxConfig) WithGasLimit(gasLimit uint64) *DynamicFeeTxConfig {
-	c.gasLimit = &gasLimit
-	return c
-}
-
-// WithGasLimitBuffer scales an estimated GasLimit by percent/100 (0 = no buffer), capped at MaxTxGas; WithGasLimit is not scaled.
-func (c *DynamicFeeTxConfig) WithGasLimitBuffer(percent uint64) *DynamicFeeTxConfig {
+// WithGasLimitBuffer scales an estimated GasLimit by percent/100 (0 = no buffer), capped at MaxTxGas; an explicit GasLimit is not scaled.
+func (c *DynamicFeeTxConfigurator) WithGasLimitBuffer(percent uint64) *DynamicFeeTxConfigurator {
 	c.gasLimitBufferPct = percent
 	return c
 }
 
-// WithStateOverride passes override to eth_estimateGas when GasLimit isn't set explicitly.
-func (c *DynamicFeeTxConfig) WithStateOverride(override *rpc.StateOverride) *DynamicFeeTxConfig {
+// WithStateOverride passes override to eth_estimateGas when GasLimit is nil.
+func (c *DynamicFeeTxConfigurator) WithStateOverride(override *rpc.StateOverride) *DynamicFeeTxConfigurator {
 	c.stateOverride = override
 	return c
 }
 
-// Pack resolves every field not already set via a With* method against
-// client, in a single batch, and returns the unsigned transaction.
-func (c *DynamicFeeTxConfig) Pack(ctx context.Context, client rpc.Client) (core.Transaction, error) {
+func (c *DynamicFeeTxConfigurator) From() *types.Address {
+	if c.from == nil {
+		return nil
+	}
+	return c.from.Copy()
+}
+
+func (c *DynamicFeeTxConfigurator) To() *types.Address {
+	if c.to == nil {
+		return nil
+	}
+	return c.to.Copy()
+}
+
+func (c *DynamicFeeTxConfigurator) Value() *big.Int {
+	if c.value == nil {
+		return nil
+	}
+	return new(big.Int).Set(c.value)
+}
+
+func (c *DynamicFeeTxConfigurator) Data() []byte {
+	return bytes.Clone(c.data)
+}
+
+func (c *DynamicFeeTxConfigurator) ChainID() *big.Int {
+	if c.chainID == nil {
+		return nil
+	}
+	return new(big.Int).Set(c.chainID)
+}
+
+func (c *DynamicFeeTxConfigurator) Nonce() *uint64 {
+	if c.nonce == nil {
+		return nil
+	}
+	return new(*c.nonce)
+}
+
+func (c *DynamicFeeTxConfigurator) GasLimit() *uint64 {
 	if c.gasLimit == nil {
-		if err := c.stateOverride.Validate(); err != nil {
-			return nil, fmt.Errorf("tx: gasLimit: %w", err)
+		return nil
+	}
+	return new(*c.gasLimit)
+}
+
+// GasTipCap is nil when the Builder should fetch it.
+func (c *DynamicFeeTxConfigurator) GasTipCap() *big.Int {
+	if c.gasTipCap == nil {
+		return nil
+	}
+	return new(big.Int).Set(c.gasTipCap)
+}
+
+// GasFeeCap is nil when the Builder should derive it from the next base fee.
+func (c *DynamicFeeTxConfigurator) GasFeeCap() *big.Int {
+	if c.gasFeeCap == nil {
+		return nil
+	}
+	return new(big.Int).Set(c.gasFeeCap)
+}
+
+func (c *DynamicFeeTxConfigurator) AccessList() core.AccessList {
+	return c.accessList.Copy()
+}
+
+// Configure returns a copy of c carrying one call's from, to, value and data; from is required.
+func (c *DynamicFeeTxConfigurator) Configure(from, to *types.Address, value *big.Int, data []byte) (Configurator, error) {
+	if c == nil {
+		return nil, fmt.Errorf("dynamic fee tx configurator: template is nil")
+	}
+	if from == nil {
+		return nil, fmt.Errorf("dynamic fee tx configurator: from is nil")
+	}
+
+	cp := *c
+	cp.from = from
+	cp.to = to
+	cp.value = value
+	cp.data = data
+
+	return &cp, nil
+}
+
+// Builder returns a DynamicFeeTxBuilder.
+func (c *DynamicFeeTxConfigurator) Builder() Builder {
+	return NewDynamicFeeTxBuilder()
+}
+
+// DynamicFeeTxBuilder packs a DynamicFeeTxConfigurator into a type-2 transaction.
+type DynamicFeeTxBuilder struct{}
+
+func NewDynamicFeeTxBuilder() *DynamicFeeTxBuilder {
+	return new(DynamicFeeTxBuilder)
+}
+
+// Build resolves every field cfg leaves nil in one batch and returns the unsigned transaction.
+func (b *DynamicFeeTxBuilder) Build(ctx context.Context, cfg Configurator, cli rpc.Client) (core.Transaction, error) {
+	dc, ok := cfg.(*DynamicFeeTxConfigurator)
+	if !ok {
+		return nil, fmt.Errorf("tx: dynamic fee builder: %w: %T", ErrConfiguratorMismatch, cfg)
+	}
+	if dc == nil {
+		return nil, fmt.Errorf("tx: dynamic fee builder: configurator is nil")
+	}
+
+	if dc.from == nil && (dc.nonce == nil || dc.gasLimit == nil) {
+		return nil, fmt.Errorf("tx: dynamic fee builder: from is nil but nonce or gasLimit must be fetched")
+	}
+	if dc.gasLimit == nil {
+		if err := dc.stateOverride.Validate(); err != nil {
+			return nil, fmt.Errorf("tx: dynamic fee builder: %w", err)
 		}
 	}
 
-	nonceBlockTag := c.nonceBlockTag
+	nonceBlockTag := dc.nonceBlockTag
 	if nonceBlockTag == "" {
 		nonceBlockTag = rpc.BlockTagPending
 	}
 
-	percentile, blocks, err := resolveTipPercentile(c.tipPercentile, c.tipBlocks)
+	percentile, blocks, err := resolveTipPercentile(dc.tipPercentile, dc.tipBlocks)
 	if err != nil {
 		return nil, err
 	}
-
-	needsFeeHistory := c.gasTipCap == nil || c.gasFeeCap == nil
 
 	var (
 		chainIDHex  string
@@ -261,49 +247,42 @@ func (c *DynamicFeeTxConfig) Pack(ctx context.Context, client rpc.Client) (core.
 		feeHistory  map[string]any
 		gasLimitHex string
 	)
-
-	elems := rpc.Elements{}
-	if c.chainID == nil {
+	needsFeeHistory := dc.gasTipCap == nil || dc.gasFeeCap == nil
+	elems := rpc.NewElements()
+	if dc.chainID == nil {
 		elems.With(rpc.ETHChainID("chainId", &chainIDHex))
 	}
-	if c.nonce == nil {
-		elems.With(rpc.ETHGetTransactionCount("nonce", c.from.String(), nonceBlockTag, &nonceHex))
+	if dc.nonce == nil {
+		elems.With(rpc.ETHGetTransactionCount("nonce", dc.from.String(), nonceBlockTag, &nonceHex))
 	}
 	if needsFeeHistory {
 		elems.With(rpc.ETHFeeHistory("feeHistory", encoding.Hex.EncodeUint64(blocks), rpc.BlockTagLatest, []float64{percentile}, &feeHistory))
 	}
-	if c.gasTipCap == nil {
+	if dc.gasTipCap == nil {
 		elems.With(rpc.ETHMaxPriorityFeePerGas("gasTipCap", &tipHex))
 	}
-	if c.gasLimit == nil {
+	if dc.gasLimit == nil {
 		valueHex := encoding.Hex.EncodeUint64(0)
-		if c.value != nil {
-			valueHex, err = encoding.Hex.EncodeBig(c.value)
+		if dc.value != nil {
+			valueHex, err = encoding.Hex.EncodeBig(dc.value)
 			if err != nil {
 				return nil, fmt.Errorf("tx: value: %w", err)
 			}
 		}
-		callParams := map[string]any{
-			"from":  c.from.String(),
-			"value": valueHex,
-			"data":  encoding.Hex.EncodePrefixed(c.data),
+		args := rpc.NewCallArgs(dc.from.String(), valueHex, encoding.Hex.EncodePrefixed(dc.data)).WithAccessList(dc.accessList)
+		if dc.to != nil {
+			args.WithTo(dc.to.String())
 		}
-		if c.to != nil {
-			callParams["to"] = c.to.String()
-		}
-		if len(c.accessList) > 0 {
-			callParams["accessList"] = accessListToRPC(c.accessList)
-		}
-		elems.With(rpc.ETHEstimateGas("gasLimit", callParams, rpc.BlockTagLatest, c.stateOverride, &gasLimitHex))
+		elems.With(rpc.ETHEstimateGas("gasLimit", args, rpc.BlockTagLatest, dc.stateOverride, &gasLimitHex))
 	}
 
 	if elems.Len() > 0 {
-		if err := client.Batch(ctx, elems); err != nil {
-			return nil, fmt.Errorf("tx: pack dynamic fee tx: %w", err)
+		if err := cli.Batch(ctx, elems); err != nil {
+			return nil, fmt.Errorf("tx: build dynamic fee tx: %w", err)
 		}
 	}
 
-	chainID := c.chainID
+	chainID := dc.chainID
 	if chainID == nil {
 		chainID, err = encoding.Hex.DecodeBig(chainIDHex)
 		if err != nil {
@@ -311,7 +290,7 @@ func (c *DynamicFeeTxConfig) Pack(ctx context.Context, client rpc.Client) (core.
 		}
 	}
 
-	nonce := c.nonce
+	nonce := dc.nonce
 	if nonce == nil {
 		v, err := encoding.Hex.DecodeUint64(nonceHex)
 		if err != nil {
@@ -320,7 +299,7 @@ func (c *DynamicFeeTxConfig) Pack(ctx context.Context, client rpc.Client) (core.
 		nonce = &v
 	}
 
-	gasTipCap, gasFeeCap := c.gasTipCap, c.gasFeeCap
+	gasTipCap, gasFeeCap := dc.gasTipCap, dc.gasFeeCap
 	if needsFeeHistory {
 		historyTip, nextBaseFee, err := parseFeeHistory(feeHistory)
 		if err != nil {
@@ -338,7 +317,7 @@ func (c *DynamicFeeTxConfig) Pack(ctx context.Context, client rpc.Client) (core.
 		}
 
 		if gasFeeCap == nil {
-			mult := c.baseFeeMultiplierPct
+			mult := dc.baseFeeMultiplierPct
 			if mult == 0 {
 				mult = defaultBaseFeeMultiplierPct
 			}
@@ -350,14 +329,14 @@ func (c *DynamicFeeTxConfig) Pack(ctx context.Context, client rpc.Client) (core.
 		}
 	}
 
-	gasLimit := c.gasLimit
+	gasLimit := dc.gasLimit
 	if gasLimit == nil {
 		n, err := encoding.Hex.DecodeUint64(gasLimitHex)
 		if err != nil {
 			return nil, fmt.Errorf("tx: gasLimit: %w", err)
 		}
 		v := n
-		if pct := c.gasLimitBufferPct; pct != 0 && pct != 100 {
+		if pct := dc.gasLimitBufferPct; pct != 0 && pct != 100 {
 			hi, lo := bits.Mul64(n, pct)
 			switch {
 			case hi >= 100 && n <= MaxTxGas:
@@ -380,26 +359,9 @@ func (c *DynamicFeeTxConfig) Pack(ctx context.Context, client rpc.Client) (core.
 		GasTipCap:  gasTipCap,
 		GasFeeCap:  gasFeeCap,
 		GasLimit:   *gasLimit,
-		To:         c.to,
-		Value:      c.value,
-		Data:       c.data,
-		AccessList: c.accessList,
+		To:         dc.to,
+		Value:      dc.value,
+		Data:       dc.data,
+		AccessList: dc.accessList,
 	}, nil
-}
-
-// accessListToRPC converts al to the JSON-RPC accessList shape:
-// [{"address": "0x...", "storageKeys": ["0x...", ...]}, ...].
-func accessListToRPC(al core.AccessList) []map[string]any {
-	out := make([]map[string]any, len(al))
-	for i, tuple := range al {
-		keys := make([]string, len(tuple.StorageKeys))
-		for j, k := range tuple.StorageKeys {
-			keys[j] = k.String()
-		}
-		out[i] = map[string]any{
-			"address":     tuple.Address.String(),
-			"storageKeys": keys,
-		}
-	}
-	return out
 }

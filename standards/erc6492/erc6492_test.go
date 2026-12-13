@@ -108,9 +108,8 @@ func (s *ERC6492Suite) SetupSuite() {
 		return
 	}
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.LimitBuffer(s.LimitBuffer)
-	_, deployHash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, builder), request)
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
+	_, deployHash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tmpl), request)
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, deployHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -525,9 +524,8 @@ func (s *ERC6492Suite) Test14IsValidSigTransactionLeavesAccountUndeployed() {
 	wrapped, err := EncodeWrappedSignature(NewWrappedSignature(s.nicks, append(append([]byte{}, salt[:]...), initCode...), sig.LegacyBytes()))
 	s.Require().NoError(err)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.LimitBuffer(s.LimitBuffer)
-	_, sent, err := s.erc6492.IsValidSig(s.ctx, bind.NewTransactOptions(s.key, builder), NewIsValidSigRequest(s.validator, account, hash, wrapped))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
+	_, sent, err := s.erc6492.IsValidSig(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewIsValidSigRequest(s.validator, account, hash, wrapped))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, sent, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -564,9 +562,8 @@ func (s *ERC6492Suite) Test15IsValidSigWithSideEffectsTransactionDeploysAccount(
 	wrapped, err := EncodeWrappedSignature(NewWrappedSignature(s.nicks, append(append([]byte{}, salt[:]...), initCode...), sig.LegacyBytes()))
 	s.Require().NoError(err)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.LimitBuffer(s.LimitBuffer)
-	_, sent, err := s.erc6492.IsValidSigWithSideEffects(s.ctx, bind.NewTransactOptions(s.key, builder), NewIsValidSigWithSideEffectsRequest(s.validator, account, hash, wrapped))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
+	_, sent, err := s.erc6492.IsValidSigWithSideEffects(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewIsValidSigWithSideEffectsRequest(s.validator, account, hash, wrapped))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, sent, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -609,9 +606,8 @@ func (s *ERC6492Suite) Test16IsValidSigImplTransactionWithSideEffectsDeploysAcco
 	wrapped, err := EncodeWrappedSignature(NewWrappedSignature(s.nicks, append(append([]byte{}, salt[:]...), initCode...), sig.LegacyBytes()))
 	s.Require().NoError(err)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.LimitBuffer(s.LimitBuffer)
-	_, sent, err := s.erc6492.IsValidSigImpl(s.ctx, bind.NewTransactOptions(s.key, builder), NewIsValidSigImplRequest(s.validator, account, hash, wrapped, true, false))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
+	_, sent, err := s.erc6492.IsValidSigImpl(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewIsValidSigImplRequest(s.validator, account, hash, wrapped, true, false))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, sent, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -643,7 +639,7 @@ func (s *ERC6492Suite) Test17DeploylessZeroSignerIsRejectedBeforeTheCall() {
 	s.Require().NoError(err)
 
 	var raw string
-	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHCall("validateSigOffchain", map[string]any{"data": encoding.Hex.EncodePrefixed(append(code, args...))}, rpc.BlockTagLatest, nil, &raw)))
+	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHCall("validateSigOffchain", rpc.NewCallArgs("", "", encoding.Hex.EncodePrefixed(append(code, args...))), rpc.BlockTagLatest, nil, &raw)))
 	data, err := encoding.Hex.Decode(raw)
 	s.Require().NoError(err)
 	onChain, err := DecodeValidateSigOffchain(data)

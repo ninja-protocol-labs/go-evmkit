@@ -23,17 +23,17 @@ func TestReadsSendCallAndDecode(t *testing.T) {
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 		require.Equal(t, rpc.MethodETHCall, e.Method)
 		params := e.Params.([]any)
-		call := params[0].(map[string]any)
-		require.Equal(t, contract.String(), call["to"])
-		require.Equal(t, caller.String(), call["from"])
+		call := params[0].(*rpc.CallArgs)
+		require.Equal(t, contract.String(), call.To)
+		require.Equal(t, caller.String(), call.From)
 		require.Equal(t, "0x1b4", params[1])
-		switch call["data"] {
+		switch call.Data {
 		case "0x91ddadf4":
 			*e.Result.(*string) = "0x00000000000000000000000000000000000000000000000000000000000001b4"
 		case "0x4bf5d7e9":
 			*e.Result.(*string) = "0x0000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000001d6d6f64653d626c6f636b6e756d6265722666726f6d3d64656661756c74000000"
 		default:
-			t.Fatalf("unexpected calldata %v", call["data"])
+			t.Fatalf("unexpected calldata %v", call.Data)
 		}
 		return nil
 	}).Twice()

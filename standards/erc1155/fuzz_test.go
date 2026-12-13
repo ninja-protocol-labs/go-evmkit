@@ -409,9 +409,9 @@ func FuzzBalanceOfBatchThroughClient(f *testing.F) {
 
 		c := mocks.NewClient(t)
 		c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-			call := e.Params.([]any)[0].(map[string]any)
-			require.Equal(t, fuzzContract1.String(), call["to"])
-			require.Equal(t, encoding.Hex.EncodePrefixed(calldata), call["data"])
+			call := e.Params.([]any)[0].(*rpc.CallArgs)
+			require.Equal(t, fuzzContract1.String(), call.To)
+			require.Equal(t, encoding.Hex.EncodePrefixed(calldata), call.Data)
 			*e.Result.(*string) = encoding.Hex.EncodePrefixed(result)
 			return nil
 		}).Once()
@@ -455,11 +455,12 @@ func FuzzSafeBatchTransferFromThroughClient(f *testing.F) {
 		calldata, err := EncodeSafeBatchTransferFrom(fuzzAddr1, fuzzAddr2, ids, amounts, data)
 		require.NoError(t, err)
 
-		builder := tx.NewDynamicFeeBuilder()
-		builder.ChainID(big.NewInt(1))
-		builder.Nonce(nonce)
-		builder.Limit(500_000)
-		builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+		tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+			WithChainID(big.NewInt(1)).
+			WithNonce(nonce).
+			WithGasLimit(500_000).
+			WithGasFeeCap(big.NewInt(30_000_000_000)).
+			WithGasTipCap(big.NewInt(1_000_000_000))
 
 		var raw []byte
 		c := mocks.NewClient(t)
@@ -470,7 +471,7 @@ func FuzzSafeBatchTransferFromThroughClient(f *testing.F) {
 			return nil
 		}).Once()
 
-		signed, hash, err := New(c).SafeBatchTransferFrom(t.Context(), bind.NewTransactOptions(key, builder), NewSafeBatchTransferFromRequest(fuzzContract1, fuzzAddr1, fuzzAddr2, ids, amounts, data))
+		signed, hash, err := New(c).SafeBatchTransferFrom(t.Context(), bind.NewTransactOptions(key, tmpl), NewSafeBatchTransferFromRequest(fuzzContract1, fuzzAddr1, fuzzAddr2, ids, amounts, data))
 		require.NoError(t, err)
 		require.True(t, hash.Equal(core.Keccak256(raw)))
 		require.Equal(t, nonce, signed.AddressNonce())

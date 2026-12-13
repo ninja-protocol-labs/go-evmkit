@@ -18,6 +18,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc/mocks"
+	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
@@ -33,11 +34,11 @@ func TestGasEstimateComponentsSendsCallAndDecodes(t *testing.T) {
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 		require.Equal(t, rpc.MethodETHCall, e.Method)
 		params := e.Params.([]any)
-		call := params[0].(map[string]any)
-		require.Equal(t, DefaultNodeInterfaceAddress.String(), call["to"])
-		require.Equal(t, from.String(), call["from"])
-		require.Equal(t, "0x2a", call["value"])
-		require.Equal(t, encoding.Hex.EncodePrefixed(calldata), call["data"])
+		call := params[0].(*rpc.CallArgs)
+		require.Equal(t, DefaultNodeInterfaceAddress.String(), call.To)
+		require.Equal(t, from.String(), call.From)
+		require.Equal(t, "0x2a", call.Value)
+		require.Equal(t, encoding.Hex.EncodePrefixed(calldata), call.Data)
 		require.Equal(t, "0x10", params[1])
 		*e.Result.(*string) = encoding.Hex.EncodePrefixed(result)
 		return nil
@@ -60,11 +61,11 @@ func TestGasEstimateL1ComponentSendsCallAndDecodes(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 		params := e.Params.([]any)
-		call := params[0].(map[string]any)
-		require.Equal(t, DefaultNodeInterfaceAddress.String(), call["to"])
-		require.NotContains(t, call, "from")
-		require.NotContains(t, call, "value")
-		require.Equal(t, encoding.Hex.EncodePrefixed(calldata), call["data"])
+		call := params[0].(*rpc.CallArgs)
+		require.Equal(t, DefaultNodeInterfaceAddress.String(), call.To)
+		require.Empty(t, call.From)
+		require.Empty(t, call.Value)
+		require.Equal(t, encoding.Hex.EncodePrefixed(calldata), call.Data)
 		require.Equal(t, rpc.BlockTagLatest, params[1])
 		*e.Result.(*string) = encoding.Hex.EncodePrefixed(result)
 		return nil
@@ -140,10 +141,10 @@ func TestGasEstimateL1ComponentElement(t *testing.T) {
 	require.Len(t, params, 3)
 	require.Same(t, override, params[2])
 	require.Equal(t, "0x20", params[1])
-	call := params[0].(map[string]any)
-	require.Equal(t, DefaultNodeInterfaceAddress.String(), call["to"])
-	require.Equal(t, from.String(), call["from"])
-	require.Equal(t, "0x1", call["value"])
+	call := params[0].(*rpc.CallArgs)
+	require.Equal(t, DefaultNodeInterfaceAddress.String(), call.To)
+	require.Equal(t, from.String(), call.From)
+	require.Equal(t, "0x1", call.Value)
 	require.Same(t, result, e.Result)
 	require.Equal(t, GasEstimateL1Component{}, *result)
 
@@ -208,11 +209,11 @@ func TestAuthorizationPosterGasBatchesBothCallsAtOneBlock(t *testing.T) {
 					params := elems.GetParams(i).([]any)
 					require.Equal(t, "0x5", params[1])
 					require.Same(t, override, params[2])
-					call := params[0].(map[string]any)
-					require.Equal(t, DefaultNodeInterfaceAddress.String(), call["to"])
-					require.Equal(t, from.String(), call["from"])
-					require.Equal(t, "0x7", call["value"])
-					raw, err := encoding.Hex.Decode(call["data"].(string))
+					call := params[0].(*rpc.CallArgs)
+					require.Equal(t, DefaultNodeInterfaceAddress.String(), call.To)
+					require.Equal(t, from.String(), call.From)
+					require.Equal(t, "0x7", call.Value)
+					raw, err := encoding.Hex.Decode(call.Data)
 					require.NoError(t, err)
 					vals, err := gasEstimateL1ComponentFn.DecodeCall(raw)
 					require.NoError(t, err)
@@ -321,8 +322,9 @@ func TestAuthorizationPosterGasRejectsBadAuthorizationsWithoutRPC(t *testing.T) 
 		require.ErrorContains(t, err, tc.wantErr, tc.name)
 		require.Zero(t, got, tc.name)
 
-		_, err = NewSetCodeTxConfig(DefaultNodeInterfaceAddress, to, to, nil, nil, tc.auths).Pack(t.Context(), c)
-		require.ErrorContains(t, err, "nodeinterface: pack set code tx: ", tc.name)
+		cfg := tx.NewSetCodeTxConfigurator(to, to, nil, nil, tc.auths)
+		_, err = NewSetCodeTxBuilder(DefaultNodeInterfaceAddress).Build(t.Context(), cfg, c)
+		require.ErrorContains(t, err, "nodeinterface: set code builder: ", tc.name)
 	}
 }
 
@@ -354,18 +356,18 @@ func TestCallsGoToTheGivenNodeInterface(t *testing.T) {
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-		require.Equal(t, custom.String(), e.Params.([]any)[0].(map[string]any)["to"])
+		require.Equal(t, custom.String(), e.Params.([]any)[0].(*rpc.CallArgs).To)
 		*e.Result.(*string) = encoding.Hex.EncodePrefixed(componentsWord)
 		return nil
 	}).Once()
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-		require.Equal(t, custom.String(), e.Params.([]any)[0].(map[string]any)["to"])
+		require.Equal(t, custom.String(), e.Params.([]any)[0].(*rpc.CallArgs).To)
 		*e.Result.(*string) = encoding.Hex.EncodePrefixed(l1Word)
 		return nil
 	}).Once()
 	c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
 		for i := range elems.Len() {
-			require.Equal(t, custom.String(), elems.GetParams(i).([]any)[0].(map[string]any)["to"])
+			require.Equal(t, custom.String(), elems.GetParams(i).([]any)[0].(*rpc.CallArgs).To)
 			require.NoError(t, json.Unmarshal([]byte(`"`+encoding.Hex.EncodePrefixed(l1Word)+`"`), elems.GetResult(i)))
 		}
 		return nil
@@ -497,10 +499,10 @@ func TestRestOfNodeInterfaceReadsSendCallAndDecode(t *testing.T) {
 			c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 				require.Equal(t, rpc.MethodETHCall, e.Method)
 				params := e.Params.([]any)
-				call := params[0].(map[string]any)
-				require.Equal(t, contract.String(), call["to"])
-				require.Equal(t, from.String(), call["from"])
-				require.Equal(t, encoding.Hex.EncodePrefixed(tc.calldata), call["data"])
+				call := params[0].(*rpc.CallArgs)
+				require.Equal(t, contract.String(), call.To)
+				require.Equal(t, from.String(), call.From)
+				require.Equal(t, encoding.Hex.EncodePrefixed(tc.calldata), call.Data)
 				require.Equal(t, "0x1b4", params[1])
 				*e.Result.(*string) = encoding.Hex.EncodePrefixed(tc.result)
 				return nil
@@ -594,11 +596,11 @@ func TestEstimateRetryableTicketUsesEstimateGas(t *testing.T) {
 		require.Equal(t, rpc.MethodETHEstimateGas, e.Method)
 		params := e.Params.([]any)
 		require.Len(t, params, 3)
-		call := params[0].(map[string]any)
-		require.Equal(t, contract.String(), call["to"])
-		require.NotContains(t, call, "from")
-		require.Equal(t, "0x5", call["value"])
-		require.Equal(t, encoding.Hex.EncodePrefixed(creation), call["data"])
+		call := params[0].(*rpc.CallArgs)
+		require.Equal(t, contract.String(), call.To)
+		require.Empty(t, call.From)
+		require.Equal(t, "0x5", call.Value)
+		require.Equal(t, encoding.Hex.EncodePrefixed(creation), call.Data)
 		require.Equal(t, "0x20", params[1])
 		require.Same(t, override, params[2])
 		*e.Result.(*string) = "0x1d4c0"

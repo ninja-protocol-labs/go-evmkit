@@ -281,11 +281,12 @@ func FuzzWritesSendExactCalldata(f *testing.F) {
 		want, err := EncodeTransferWithSignature(transfer, signature)
 		require.NoError(t, err)
 
-		builder := tx.NewDynamicFeeBuilder()
-		builder.ChainID(big.NewInt(1))
-		builder.Nonce(txNonce)
-		builder.Limit(1_000_000)
-		builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+		tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+			WithChainID(big.NewInt(1)).
+			WithNonce(txNonce).
+			WithGasLimit(1_000_000).
+			WithGasFeeCap(big.NewInt(30_000_000_000)).
+			WithGasTipCap(big.NewInt(1_000_000_000))
 
 		var raw []byte
 		c := mocks.NewClient(t)
@@ -296,7 +297,7 @@ func FuzzWritesSendExactCalldata(f *testing.F) {
 			return nil
 		}).Once()
 
-		signed, hash, err := New(c).TransferWithSignature(t.Context(), bind.NewTransactOptions(key, builder), NewTransferWithSignatureRequest(contract, transfer, signature))
+		signed, hash, err := New(c).TransferWithSignature(t.Context(), bind.NewTransactOptions(key, tmpl), NewTransferWithSignatureRequest(contract, transfer, signature))
 		require.NoError(t, err)
 		require.True(t, hash.Equal(core.Keccak256(raw)))
 		require.Equal(t, txNonce, signed.AddressNonce())

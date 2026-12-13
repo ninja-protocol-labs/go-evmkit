@@ -41,11 +41,11 @@ func FuzzSpeedUpClearsBumpAndMarket(f *testing.F) {
 			return nil
 		}).Once()
 
-		cfg := NewSpeedUpConfig(original)
+		cfg := NewSpeedUpTxConfigurator(original)
 		if bump != 0 {
 			cfg.WithBumpPercent(bump)
 		}
-		packed, err := cfg.Pack(t.Context(), c)
+		packed, err := NewSpeedUpTxBuilder().Build(t.Context(), cfg, c)
 		require.NoError(t, err)
 		got := packed.(*core.DynamicFeeTx)
 
@@ -97,7 +97,7 @@ func FuzzParseTransactionRoundTrip(f *testing.F) {
 		value := new(big.Int).SetBytes(valueBytes)
 		var accessList core.AccessList
 		if withAccessList {
-			accessList = core.AccessList{{Address: to, StorageKeys: []*types.Hash{types.NewHashFromBytes(valueBytes)}}}
+			accessList = core.NewAccessList().With(to, *types.NewHashFromBytes(valueBytes))
 		}
 
 		var txn core.Transaction

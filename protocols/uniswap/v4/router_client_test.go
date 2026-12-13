@@ -48,19 +48,19 @@ func TestRouterCallExecuteActionsSendsCallAndNativeAmount(t *testing.T) {
 				c := mocks.NewClient(t)
 				c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 					require.Equal(t, rpc.MethodETHCall, e.Method)
-					call := e.Params.([]any)[0].(map[string]any)
-					require.Equal(t, router.String(), call["to"])
-					require.Equal(t, encoding.Hex.EncodePrefixed(calldata), call["data"])
+					call := e.Params.([]any)[0].(*rpc.CallArgs)
+					require.Equal(t, router.String(), call.To)
+					require.Equal(t, encoding.Hex.EncodePrefixed(calldata), call.Data)
 					if tc.value == "" {
-						require.NotContains(t, call, "value")
+						require.Empty(t, call.Value)
 					} else {
-						require.Equal(t, tc.value, call["value"])
+						require.Equal(t, tc.value, call.Value)
 					}
 					if opts == nil {
-						require.NotContains(t, call, "from")
+						require.Empty(t, call.From)
 						require.Equal(t, rpc.BlockTagLatest, e.Params.([]any)[1])
 					} else {
-						require.Equal(t, testSender.String(), call["from"])
+						require.Equal(t, testSender.String(), call.From)
 						require.Equal(t, "0x10", e.Params.([]any)[1])
 					}
 					*e.Result.(*string) = "0x"
@@ -192,7 +192,7 @@ func TestRouterMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	router := testHooks
 	r := NewRouter(mocks.NewClient(t))
 	ctx := t.Context()
-	opts := bind.NewTransactOptions(nil, tx.NewDynamicFeeBuilder())
+	opts := bind.NewTransactOptions(nil, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil))
 
 	err := r.CallExecuteActions(ctx, nil, &ExecuteActionsRequest{})
 	require.EqualError(t, err, "uniswapv4: callExecuteActions: invalid request: contract is nil")
@@ -209,7 +209,7 @@ func TestRouterMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	_, _, err = r.ExecuteActions(ctx, opts, &ExecuteActionsRequest{})
 	require.EqualError(t, err, "uniswapv4: executeActions: invalid request: contract is nil")
 
-	_, _, err = r.ExecuteActions(ctx, bind.NewTransactOptions(nil, tx.NewDynamicFeeBuilder()).WithValue(big.NewInt(1)), NewExecuteActionsRequest(router, []byte{ActionSettleAll}, [][]byte{{0x01}}, big.NewInt(1)))
+	_, _, err = r.ExecuteActions(ctx, bind.NewTransactOptions(nil, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewExecuteActionsRequest(router, []byte{ActionSettleAll}, [][]byte{{0x01}}, big.NewInt(1)))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv4: executeActions: invalid options: value must be nil")
 
@@ -243,11 +243,12 @@ func TestRouterExecuteActionsSignsAndSends(t *testing.T) {
 		{"without native", nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			builder := tx.NewDynamicFeeBuilder()
-			builder.ChainID(big.NewInt(1))
-			builder.Nonce(7)
-			builder.Limit(6_000_000)
-			builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+			tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(1)).
+				WithNonce(7).
+				WithGasLimit(6_000_000).
+				WithGasFeeCap(big.NewInt(30_000_000_000)).
+				WithGasTipCap(big.NewInt(1_000_000_000))
 
 			var raw []byte
 			c := mocks.NewClient(t)
@@ -260,7 +261,7 @@ func TestRouterExecuteActionsSignsAndSends(t *testing.T) {
 				return nil
 			}).Once()
 
-			opts := bind.NewTransactOptions(key, builder)
+			opts := bind.NewTransactOptions(key, tmpl)
 			signed, hash, err := NewRouter(c).ExecuteActions(t.Context(), opts, NewExecuteActionsRequest(router, actions, params, tc.native))
 			require.NoError(t, err)
 			require.Nil(t, opts.Value)
@@ -305,10 +306,11 @@ func TestRouterExecuteActionsMapsEstimateRevertToSentinel(t *testing.T) {
 			require.NoError(t, err)
 			data := jsontext.Value(`"` + encoding.Hex.EncodePrefixed(append(sel[:], packed...)) + `"`)
 
-			builder := tx.NewDynamicFeeBuilder()
-			builder.ChainID(big.NewInt(1))
-			builder.Nonce(7)
-			builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+			tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(1)).
+				WithNonce(7).
+				WithGasFeeCap(big.NewInt(30_000_000_000)).
+				WithGasTipCap(big.NewInt(1_000_000_000))
 
 			c := mocks.NewClient(t)
 			c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
@@ -317,7 +319,7 @@ func TestRouterExecuteActionsMapsEstimateRevertToSentinel(t *testing.T) {
 				return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: data})
 			}).Once()
 
-			signed, hash, err := NewRouter(c).ExecuteActions(t.Context(), bind.NewTransactOptions(key, builder), NewExecuteActionsRequest(testHooks, []byte{ActionSettleAll}, [][]byte{{0x01}}, nil))
+			signed, hash, err := NewRouter(c).ExecuteActions(t.Context(), bind.NewTransactOptions(key, tmpl), NewExecuteActionsRequest(testHooks, []byte{ActionSettleAll}, [][]byte{{0x01}}, nil))
 			require.ErrorIs(t, err, tc.want)
 			require.ErrorContains(t, err, "uniswapv4: executeActions: ")
 			require.NotErrorIs(t, err, ErrUnknown)
@@ -331,16 +333,17 @@ func TestRouterExecuteActionsReturnsSignedTxOnBroadcastFailure(t *testing.T) {
 	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
 	require.NoError(t, err)
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(1))
-	builder.Nonce(9)
-	builder.Limit(6_000_000)
-	builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(1)).
+		WithNonce(9).
+		WithGasLimit(6_000_000).
+		WithGasFeeCap(big.NewInt(30_000_000_000)).
+		WithGasTipCap(big.NewInt(1_000_000_000))
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("dial tcp: connection refused")).Twice()
 
-	signed, hash, err := NewRouter(c).ExecuteActions(t.Context(), bind.NewTransactOptions(key, builder), NewExecuteActionsRequest(testHooks, []byte{ActionSettleAll}, [][]byte{{0x01}}, big.NewInt(5)))
+	signed, hash, err := NewRouter(c).ExecuteActions(t.Context(), bind.NewTransactOptions(key, tmpl), NewExecuteActionsRequest(testHooks, []byte{ActionSettleAll}, [][]byte{{0x01}}, big.NewInt(5)))
 	require.ErrorContains(t, err, "uniswapv4: executeActions: ")
 	require.ErrorContains(t, err, "connection refused")
 	require.NotErrorIs(t, err, ErrUnknown)
@@ -381,12 +384,13 @@ func TestRouterCallsPropagateContext(t *testing.T) {
 	var r IRouter = NewRouter(c)
 	require.NoError(t, r.CallExecuteActions(ctx, nil, NewExecuteActionsRequest(testHooks, []byte{ActionSettleAll}, [][]byte{{0x01}}, nil)))
 
-	builder := tx.NewDynamicFeeBuilder()
-	builder.ChainID(big.NewInt(1))
-	builder.Nonce(1)
-	builder.Limit(3_000_000)
-	builder.Price(big.NewInt(2), big.NewInt(1))
-	_, _, err = r.ExecuteActions(ctx, bind.NewTransactOptions(key, builder), NewExecuteActionsRequest(testHooks, []byte{ActionSettleAll}, [][]byte{{0x01}}, nil))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(big.NewInt(1)).
+		WithNonce(1).
+		WithGasLimit(3_000_000).
+		WithGasFeeCap(big.NewInt(2)).
+		WithGasTipCap(big.NewInt(1))
+	_, _, err = r.ExecuteActions(ctx, bind.NewTransactOptions(key, tmpl), NewExecuteActionsRequest(testHooks, []byte{ActionSettleAll}, [][]byte{{0x01}}, nil))
 	require.NoError(t, err)
 }
 

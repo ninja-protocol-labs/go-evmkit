@@ -139,7 +139,7 @@ func (s *ERC4494Suite) SetupSuite() {
 		{"ERC4494Mock", tokenRequest, s.token},
 		{"ERC1271WalletMock", walletRequest, s.wallet},
 	} {
-		_, hash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeBuilder()), item.request)
+		_, hash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), item.request)
 		s.Require().NoError(err)
 		receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 		s.Require().NoError(err)
@@ -168,7 +168,8 @@ func (s *ERC4494Suite) SetupSuite() {
 	for id, to := range mints {
 		mintData, err := mintFn.EncodeCall(to, big.NewInt(id))
 		s.Require().NoError(err)
-		hash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxConfig(s.relayer, s.token, big.NewInt(0), mintData), s.relayerKey)
+		cfg := tx.NewDynamicFeeTxConfigurator(s.relayer, s.token, big.NewInt(0), mintData)
+		hash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxBuilder(), cfg, s.relayerKey)
 		s.Require().NoError(err)
 		receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 		s.Require().NoError(err)
@@ -251,7 +252,7 @@ func (s *ERC4494Suite) Test02PermitThenSpenderTransfers() {
 	s.Require().NoError(err)
 	s.T().Logf("Test02: permit spender %s token %s nonce %s deadline %s, digest %s", permit.Spender, permit.TokenID, permit.Nonce, permit.Deadline, digest)
 
-	_, hash, err := s.erc4494.Permit(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeBuilder()), NewPermitRequest(s.token, s.relayer, tokenID, deadline, sig.LegacyBytes()))
+	_, hash, err := s.erc4494.Permit(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewPermitRequest(s.token, s.relayer, tokenID, deadline, sig.LegacyBytes()))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -282,7 +283,7 @@ func (s *ERC4494Suite) Test02PermitThenSpenderTransfers() {
 	s.Require().Equal("0x0", ownerNativeHex)
 	s.Require().Equal("0x0", ownerTxCountHex)
 
-	_, transferHash, err := s.erc4494.TransferFrom(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeBuilder()), erc721.NewTransferFromRequest(s.token, s.owner, recipient, tokenID))
+	_, transferHash, err := s.erc4494.TransferFrom(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc721.NewTransferFromRequest(s.token, s.owner, recipient, tokenID))
 	s.Require().NoError(err)
 	transferReceipt, err := tx.WaitForReceipt(s.ctx, s.client, transferHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -327,7 +328,7 @@ func (s *ERC4494Suite) Test03CompactSignature() {
 	s.Require().NoError(err)
 	s.Require().Len(compact, 64)
 
-	_, hash, err := s.erc4494.Permit(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeBuilder()), NewPermitRequest(s.token, spender, tokenID, deadline, compact))
+	_, hash, err := s.erc4494.Permit(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewPermitRequest(s.token, spender, tokenID, deadline, compact))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -353,7 +354,7 @@ func (s *ERC4494Suite) Test04ExpiredPermitIsRejected() {
 	sig, err := NewPermit(s.relayer, tokenID, nonce, deadline).Sign(s.domain, s.ownerKey)
 	s.Require().NoError(err)
 
-	signed, hash, permitErr := s.erc4494.Permit(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeBuilder()), NewPermitRequest(s.token, s.relayer, tokenID, deadline, sig.LegacyBytes()))
+	signed, hash, permitErr := s.erc4494.Permit(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewPermitRequest(s.token, s.relayer, tokenID, deadline, sig.LegacyBytes()))
 	s.Require().ErrorIs(permitErr, ErrExpiredPermit)
 	s.Require().Nil(signed)
 	s.Require().Nil(hash)
@@ -392,7 +393,7 @@ func (s *ERC4494Suite) Test05BadSignaturesAreRejected() {
 		{"different spender", s.owner, ownerSig.LegacyBytes()},
 		{"junk bytes", s.relayer, []byte{0x12, 0x34}},
 	} {
-		signed, hash, permitErr := s.erc4494.Permit(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeBuilder()), NewPermitRequest(s.token, tc.spender, tokenID, deadline, tc.sig))
+		signed, hash, permitErr := s.erc4494.Permit(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewPermitRequest(s.token, tc.spender, tokenID, deadline, tc.sig))
 		s.Require().ErrorIs(permitErr, ErrInvalidPermitSignature, tc.name)
 		s.Require().Nil(signed, tc.name)
 		s.Require().Nil(hash, tc.name)
@@ -401,7 +402,7 @@ func (s *ERC4494Suite) Test05BadSignaturesAreRejected() {
 
 	missingSig, err := NewPermit(s.relayer, big.NewInt(999_999), big.NewInt(0), deadline).Sign(s.domain, s.ownerKey)
 	s.Require().NoError(err)
-	_, _, missingErr := s.erc4494.Permit(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeBuilder()), NewPermitRequest(s.token, s.relayer, big.NewInt(999_999), deadline, missingSig.LegacyBytes()))
+	_, _, missingErr := s.erc4494.Permit(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewPermitRequest(s.token, s.relayer, big.NewInt(999_999), deadline, missingSig.LegacyBytes()))
 	s.Require().ErrorIs(missingErr, erc721.ErrNonexistentToken)
 
 	s.T().Logf("ERC4494 Test05BadSignaturesAreRejected Result")
@@ -424,7 +425,7 @@ func (s *ERC4494Suite) Test06PermitIsReusableUntilTransfer() {
 	var hashes []*types.Hash
 	var lastBlock uint64
 	for range 2 {
-		_, hash, err := s.erc4494.Permit(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeBuilder()), request)
+		_, hash, err := s.erc4494.Permit(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), request)
 		s.Require().NoError(err)
 		receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 		s.Require().NoError(err)
@@ -440,7 +441,7 @@ func (s *ERC4494Suite) Test06PermitIsReusableUntilTransfer() {
 	s.Require().NoError(err)
 	s.Require().Zero(nonce.Cmp(nonceAfterPermits))
 
-	_, transferHash, err := s.erc4494.TransferFrom(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeBuilder()), erc721.NewTransferFromRequest(s.token, s.owner, recipient, tokenID))
+	_, transferHash, err := s.erc4494.TransferFrom(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc721.NewTransferFromRequest(s.token, s.owner, recipient, tokenID))
 	s.Require().NoError(err)
 	transferReceipt, err := tx.WaitForReceipt(s.ctx, s.client, transferHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -450,13 +451,13 @@ func (s *ERC4494Suite) Test06PermitIsReusableUntilTransfer() {
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(transferReceipt.EffectiveGasPrice, new(big.Int).SetUint64(transferReceipt.GasUsed)))
 	s.mu.Unlock()
 
-	_, _, replayErr := s.erc4494.Permit(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeBuilder()), request)
+	_, _, replayErr := s.erc4494.Permit(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), request)
 	s.Require().ErrorIs(replayErr, ErrInvalidPermitSignature)
 	nonceAfterTransfer, err := s.erc4494.Nonces(s.ctx, nil, NewNoncesRequest(s.token, tokenID))
 	s.Require().NoError(err)
 	freshSig, err := NewPermit(s.relayer, tokenID, nonceAfterTransfer, deadline).Sign(s.domain, s.ownerKey)
 	s.Require().NoError(err)
-	_, _, formerOwnerErr := s.erc4494.Permit(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeBuilder()), NewPermitRequest(s.token, s.relayer, tokenID, deadline, freshSig.LegacyBytes()))
+	_, _, formerOwnerErr := s.erc4494.Permit(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewPermitRequest(s.token, s.relayer, tokenID, deadline, freshSig.LegacyBytes()))
 	s.Require().ErrorIs(formerOwnerErr, ErrInvalidPermitSignature)
 
 	s.T().Logf("ERC4494 Test06PermitIsReusableUntilTransfer Result")
@@ -483,9 +484,9 @@ func (s *ERC4494Suite) Test07ContractOwnerSignsVia1271() {
 	strangerSig, err := NewPermit(spender, tokenID, nonce, deadline).Sign(s.domain, strangerKey)
 	s.Require().NoError(err)
 
-	_, _, strangerErr := s.erc4494.Permit(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeBuilder()), NewPermitRequest(s.token, spender, tokenID, deadline, strangerSig.LegacyBytes()))
+	_, _, strangerErr := s.erc4494.Permit(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewPermitRequest(s.token, spender, tokenID, deadline, strangerSig.LegacyBytes()))
 	s.Require().ErrorIs(strangerErr, ErrInvalidPermitSignature)
-	_, hash, err := s.erc4494.Permit(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeBuilder()), NewPermitRequest(s.token, spender, tokenID, deadline, sig.LegacyBytes()))
+	_, hash, err := s.erc4494.Permit(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewPermitRequest(s.token, spender, tokenID, deadline, sig.LegacyBytes()))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -520,7 +521,7 @@ func (s *ERC4494Suite) Test08ApprovedAccountCanSignPermit() {
 
 	early, err := NewPermit(spender, tokenID, nonce, deadline).Sign(s.domain, operatorKey)
 	s.Require().NoError(err)
-	_, _, earlyErr := s.erc4494.Permit(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeBuilder()), NewPermitRequest(s.token, spender, tokenID, deadline, early.LegacyBytes()))
+	_, _, earlyErr := s.erc4494.Permit(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewPermitRequest(s.token, spender, tokenID, deadline, early.LegacyBytes()))
 	s.Require().ErrorIs(earlyErr, ErrInvalidPermitSignature)
 
 	var blocks []uint64
@@ -533,7 +534,7 @@ func (s *ERC4494Suite) Test08ApprovedAccountCanSignPermit() {
 	} {
 		sig, err := NewPermit(step.spender, tokenID, nonce, deadline).Sign(s.domain, step.key)
 		s.Require().NoError(err)
-		signed, hash, err := s.erc4494.Permit(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeBuilder()), NewPermitRequest(s.token, step.spender, tokenID, deadline, sig.LegacyBytes()))
+		signed, hash, err := s.erc4494.Permit(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewPermitRequest(s.token, step.spender, tokenID, deadline, sig.LegacyBytes()))
 		s.Require().NoError(err)
 		receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 		s.Require().NoError(err)

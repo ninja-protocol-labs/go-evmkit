@@ -22,16 +22,16 @@ func TestContenthashSendsCalldataAndDecodes(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 		require.Equal(t, rpc.MethodETHCall, e.Method)
-		call := e.Params.([]any)[0].(map[string]any)
-		require.Equal(t, resolver.String(), call["to"])
-		switch call["data"] {
+		call := e.Params.([]any)[0].(*rpc.CallArgs)
+		require.Equal(t, resolver.String(), call.To)
+		switch call.Data {
 		case "0xbc1c58d1ee6c4522aab0003e8d14cd40a6af439055fd2577951148c14b6cea9a53475835":
 			require.Equal(t, block, e.Params.([]any)[1])
 			*e.Result.(*string) = "0x00000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000026e301017012207fabe64745b67ef4ac6c186489bbece85baa91c991ec2bb4ebf41b8adaafcdd20000000000000000000000000000000000000000000000000000"
 		case "0x01ffc9a7bc1c58d100000000000000000000000000000000000000000000000000000000":
 			*e.Result.(*string) = "0x0000000000000000000000000000000000000000000000000000000000000001"
 		default:
-			t.Fatalf("unexpected calldata %v", call["data"])
+			t.Fatalf("unexpected calldata %v", call.Data)
 		}
 		return nil
 	}).Twice()

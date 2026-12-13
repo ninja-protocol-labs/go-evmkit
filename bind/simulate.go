@@ -224,27 +224,24 @@ func SimulateElement(id string, opts *SimulateOptions, calls []SimulateCall, res
 		return rpc.Element{}, fmt.Errorf("bind: simulate: %w: calls is empty", ErrInvalidRequest)
 	}
 
-	params := make([]map[string]any, len(calls))
+	params := make([]*rpc.CallArgs, len(calls))
 	for i, call := range calls {
 		if err := call.Validate(); err != nil {
 			return rpc.Element{}, fmt.Errorf("bind: simulate: calls[%d]: %w", i, err)
 		}
 
-		param := map[string]any{
-			"from": call.From.String(),
-			"data": encoding.Hex.EncodePrefixed(call.Data),
-		}
-		if call.To != nil {
-			param["to"] = call.To.String()
-		}
+		var value string
 		if call.Value != nil {
-			value, err := encoding.Hex.EncodeBig(call.Value)
+			v, err := encoding.Hex.EncodeBig(call.Value)
 			if err != nil {
 				return rpc.Element{}, fmt.Errorf("bind: simulate: calls[%d]: value: %w", i, err)
 			}
-			param["value"] = value
+			value = v
 		}
-		params[i] = param
+		params[i] = rpc.NewCallArgs(call.From.String(), value, encoding.Hex.EncodePrefixed(call.Data))
+		if call.To != nil {
+			params[i].WithTo(call.To.String())
+		}
 	}
 
 	blockStateCall := map[string]any{"calls": params}

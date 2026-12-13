@@ -121,7 +121,7 @@ func (s *EIP181Suite) SetupSuite() {
 	registryCode, err := encoding.Hex.Decode(s.RegistryCode)
 	s.Require().NoError(err)
 	registryDeployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(registryCode, abi.NewTypes(abi.Address), []any{s.from}), [32]byte(core.Keccak256(fmt.Appendf(nil, "%s-registry-%d", s.Salt, run)).Bytes()))
-	_, registryHash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), deploy.NewCreate2Request(factory, registryDeployment))
+	_, registryHash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(factory, registryDeployment))
 	s.Require().NoError(err)
 	registryReceipt, err := tx.WaitForReceipt(s.ctx, s.client, registryHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -133,7 +133,7 @@ func (s *EIP181Suite) SetupSuite() {
 	resolverCode, err := encoding.Hex.Decode(s.ResolverCode)
 	s.Require().NoError(err)
 	resolverDeployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(resolverCode, abi.NewTypes(abi.Address), []any{s.registry}), [32]byte(core.Keccak256(fmt.Appendf(nil, "%s-resolver-%d", s.Salt, run)).Bytes()))
-	_, resolverHash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), deploy.NewCreate2Request(factory, resolverDeployment))
+	_, resolverHash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(factory, resolverDeployment))
 	s.Require().NoError(err)
 	resolverReceipt, err := tx.WaitForReceipt(s.ctx, s.client, resolverHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -145,7 +145,7 @@ func (s *EIP181Suite) SetupSuite() {
 	registrarCode, err := encoding.Hex.Decode(s.RegistrarCode)
 	s.Require().NoError(err)
 	registrarDeployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(registrarCode, abi.NewTypes(abi.Address, abi.Address), []any{s.registry, s.resolver}), [32]byte(core.Keccak256(fmt.Appendf(nil, "%s-registrar-%d", s.Salt, run)).Bytes()))
-	_, registrarHash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), deploy.NewCreate2Request(factory, registrarDeployment))
+	_, registrarHash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(factory, registrarDeployment))
 	s.Require().NoError(err)
 	registrarReceipt, err := tx.WaitForReceipt(s.ctx, s.client, registrarHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -168,9 +168,8 @@ func (s *EIP181Suite) SetupSuite() {
 		eip137.NewSetSubnodeOwnerRequest(s.registry, eip137.Namehash(""), eip137.Labelhash("reverse"), s.from),
 		eip137.NewSetSubnodeOwnerRequest(s.registry, eip137.Namehash("reverse"), eip137.Labelhash("addr"), s.registrar),
 	} {
-		builder := tx.NewDynamicFeeBuilder()
-		builder.LimitBuffer(s.LimitBuffer)
-		_, hash, err := s.eip137.SetSubnodeOwner(s.ctx, bind.NewTransactOptions(s.key, builder), req)
+		tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
+		_, hash, err := s.eip137.SetSubnodeOwner(s.ctx, bind.NewTransactOptions(s.key, tmpl), req)
 		s.Require().NoError(err)
 		receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 		s.Require().NoError(err)
@@ -217,9 +216,8 @@ func (s *EIP181Suite) Test01RegistrarOwnsAddrReverseAndComputesNodes() {
 }
 
 func (s *EIP181Suite) Test02ClaimGivesTheCallerItsReverseRecord() {
-	builder := tx.NewDynamicFeeBuilder()
-	builder.LimitBuffer(s.LimitBuffer)
-	_, hash, err := s.eip181.Claim(s.ctx, bind.NewTransactOptions(s.key, builder), NewClaimRequest(s.registrar, s.from))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
+	_, hash, err := s.eip181.Claim(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewClaimRequest(s.registrar, s.from))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -248,9 +246,8 @@ func (s *EIP181Suite) Test02ClaimGivesTheCallerItsReverseRecord() {
 }
 
 func (s *EIP181Suite) Test03ClaimWithResolverSetsTheResolverThenTheOwner() {
-	builder := tx.NewDynamicFeeBuilder()
-	builder.LimitBuffer(s.LimitBuffer)
-	_, hash, err := s.eip181.ClaimWithResolver(s.ctx, bind.NewTransactOptions(s.key, builder), NewClaimWithResolverRequest(s.registrar, s.from, s.resolver))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
+	_, hash, err := s.eip181.ClaimWithResolver(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewClaimWithResolverRequest(s.registrar, s.from, s.resolver))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -280,9 +277,8 @@ func (s *EIP181Suite) Test03ClaimWithResolverSetsTheResolverThenTheOwner() {
 }
 
 func (s *EIP181Suite) Test04SetNamePublishesTheReverseName() {
-	builder := tx.NewDynamicFeeBuilder()
-	builder.LimitBuffer(s.LimitBuffer)
-	_, hash, err := s.eip181.SetName(s.ctx, bind.NewTransactOptions(s.key, builder), NewSetNameRequest(s.registrar, "foo.eth"))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
+	_, hash, err := s.eip181.SetName(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewSetNameRequest(s.registrar, "foo.eth"))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -347,9 +343,8 @@ func (s *EIP181Suite) Test06DefaultResolverHasNoERC165() {
 }
 
 func (s *EIP181Suite) Test07SetNameEmptyClearsIt() {
-	builder := tx.NewDynamicFeeBuilder()
-	builder.LimitBuffer(s.LimitBuffer)
-	_, hash, err := s.eip181.SetName(s.ctx, bind.NewTransactOptions(s.key, builder), NewSetNameRequest(s.registrar, ""))
+	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
+	_, hash, err := s.eip181.SetName(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewSetNameRequest(s.registrar, ""))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)

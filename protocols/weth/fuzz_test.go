@@ -136,16 +136,21 @@ func FuzzDepositThroughClient(f *testing.F) {
 		contract := types.NewAddressFromBytes(contractRaw)
 		amount := new(big.Int).SetBytes(amountRaw)
 
-		var builder tx.Builder
+		var tmpl tx.Template
 		if dynamic {
-			builder = tx.NewDynamicFeeBuilder()
+			tmpl = tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(1)).
+				WithNonce(nonce).
+				WithGasLimit(60_000).
+				WithGasFeeCap(big.NewInt(30_000_000_000)).
+				WithGasTipCap(big.NewInt(1_000_000_000))
 		} else {
-			builder = tx.NewLegacyBuilder()
+			tmpl = tx.NewLegacyTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(1)).
+				WithNonce(nonce).
+				WithGasLimit(60_000).
+				WithGasPrice(big.NewInt(30_000_000_000))
 		}
-		builder.ChainID(big.NewInt(1))
-		builder.Nonce(nonce)
-		builder.Limit(60_000)
-		builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
 
 		var raw []byte
 		c := mocks.NewClient(t)
@@ -156,7 +161,7 @@ func FuzzDepositThroughClient(f *testing.F) {
 			return nil
 		}).Once()
 
-		opts := bind.NewTransactOptions(key, builder)
+		opts := bind.NewTransactOptions(key, tmpl)
 		signed, hash, err := New(c).Deposit(t.Context(), opts, NewDepositRequest(contract, amount))
 		require.NoError(t, err)
 		require.True(t, hash.Equal(core.Keccak256(raw)))

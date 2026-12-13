@@ -187,16 +187,21 @@ func FuzzFactoryCreatePairThroughClient(f *testing.F) {
 		tokenA := types.NewAddressFromBytes(tokenARaw)
 		tokenB := types.NewAddressFromBytes(tokenBRaw)
 
-		var builder tx.Builder
+		var tmpl tx.Template
 		if dynamic {
-			builder = tx.NewDynamicFeeBuilder()
+			tmpl = tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(1)).
+				WithNonce(nonce).
+				WithGasLimit(3_000_000).
+				WithGasFeeCap(big.NewInt(30_000_000_000)).
+				WithGasTipCap(big.NewInt(1_000_000_000))
 		} else {
-			builder = tx.NewLegacyBuilder()
+			tmpl = tx.NewLegacyTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(1)).
+				WithNonce(nonce).
+				WithGasLimit(3_000_000).
+				WithGasPrice(big.NewInt(30_000_000_000))
 		}
-		builder.ChainID(big.NewInt(1))
-		builder.Nonce(nonce)
-		builder.Limit(3_000_000)
-		builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
 
 		var raw []byte
 		c := mocks.NewClient(t)
@@ -207,7 +212,7 @@ func FuzzFactoryCreatePairThroughClient(f *testing.F) {
 			return nil
 		}).Once()
 
-		signed, hash, err := NewFactory(c).CreatePair(t.Context(), bind.NewTransactOptions(key, builder), NewCreatePairRequest(factory, tokenA, tokenB))
+		signed, hash, err := NewFactory(c).CreatePair(t.Context(), bind.NewTransactOptions(key, tmpl), NewCreatePairRequest(factory, tokenA, tokenB))
 		require.NoError(t, err)
 		require.True(t, hash.Equal(core.Keccak256(raw)))
 		require.Equal(t, nonce, signed.AddressNonce())

@@ -208,16 +208,21 @@ func FuzzPairSwapThroughClient(f *testing.F) {
 		amount1Out := new(big.Int).SetBytes(amount1Raw)
 		to := types.NewAddressFromBytes(toRaw)
 
-		var builder tx.Builder
+		var tmpl tx.Template
 		if dynamic {
-			builder = tx.NewDynamicFeeBuilder()
+			tmpl = tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(1)).
+				WithNonce(nonce).
+				WithGasLimit(3_000_000).
+				WithGasFeeCap(big.NewInt(30_000_000_000)).
+				WithGasTipCap(big.NewInt(1_000_000_000))
 		} else {
-			builder = tx.NewLegacyBuilder()
+			tmpl = tx.NewLegacyTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(1)).
+				WithNonce(nonce).
+				WithGasLimit(3_000_000).
+				WithGasPrice(big.NewInt(30_000_000_000))
 		}
-		builder.ChainID(big.NewInt(1))
-		builder.Nonce(nonce)
-		builder.Limit(3_000_000)
-		builder.Price(big.NewInt(30_000_000_000), big.NewInt(1_000_000_000))
 
 		var raw []byte
 		c := mocks.NewClient(t)
@@ -228,7 +233,7 @@ func FuzzPairSwapThroughClient(f *testing.F) {
 			return nil
 		}).Once()
 
-		signed, hash, err := NewPair(c).Swap(t.Context(), bind.NewTransactOptions(key, builder), NewSwapRequest(pair, amount0Out, amount1Out, to, swapData))
+		signed, hash, err := NewPair(c).Swap(t.Context(), bind.NewTransactOptions(key, tmpl), NewSwapRequest(pair, amount0Out, amount1Out, to, swapData))
 		require.NoError(t, err)
 		require.True(t, hash.Equal(core.Keccak256(raw)))
 		require.Equal(t, nonce, signed.AddressNonce())

@@ -223,14 +223,14 @@ func (g *GasPriceOracle) QuoteTx(ctx context.Context, opts *bind.CallOptions, re
 
 	var l1Hex, limitHex, estimateHex string
 	elems := rpc.Elements{}
-	elems.With(rpc.ETHCall("l1Fee", map[string]any{"to": req.Contract.String(), "data": encoding.Hex.EncodePrefixed(l1Calldata)}, block, nil, &l1Hex))
-	elems.With(rpc.ETHCall("operatorFeeLimit", map[string]any{"to": req.Contract.String(), "data": encoding.Hex.EncodePrefixed(limitCalldata)}, block, nil, &limitHex))
+	elems.With(rpc.ETHCall("l1Fee", rpc.NewCallArgs("", "", encoding.Hex.EncodePrefixed(l1Calldata)).WithTo(req.Contract.String()), block, nil, &l1Hex))
+	elems.With(rpc.ETHCall("operatorFeeLimit", rpc.NewCallArgs("", "", encoding.Hex.EncodePrefixed(limitCalldata)).WithTo(req.Contract.String()), block, nil, &limitHex))
 	if req.GasEstimate > 0 {
 		estimateCalldata, err := EncodeGetOperatorFee(req.GasEstimate)
 		if err != nil {
 			return nil, fmt.Errorf("gaspriceoracle: quoteTx: %w", err)
 		}
-		elems.With(rpc.ETHCall("operatorFeeEstimate", map[string]any{"to": req.Contract.String(), "data": encoding.Hex.EncodePrefixed(estimateCalldata)}, block, nil, &estimateHex))
+		elems.With(rpc.ETHCall("operatorFeeEstimate", rpc.NewCallArgs("", "", encoding.Hex.EncodePrefixed(estimateCalldata)).WithTo(req.Contract.String()), block, nil, &estimateHex))
 	}
 	if err := g.c.Batch(ctx, elems); err != nil {
 		return nil, fmt.Errorf("gaspriceoracle: quoteTx: %w", err)
@@ -312,8 +312,8 @@ func (g *GasPriceOracle) SendMaxValue(ctx context.Context, opts *bind.CallOption
 
 	var boundHex, limitHex string
 	elems := rpc.Elements{}
-	elems.With(rpc.ETHCall("l1FeeUpperBound", map[string]any{"to": req.Contract.String(), "data": encoding.Hex.EncodePrefixed(boundCalldata)}, block, nil, &boundHex))
-	elems.With(rpc.ETHCall("operatorFeeLimit", map[string]any{"to": req.Contract.String(), "data": encoding.Hex.EncodePrefixed(limitCalldata)}, block, nil, &limitHex))
+	elems.With(rpc.ETHCall("l1FeeUpperBound", rpc.NewCallArgs("", "", encoding.Hex.EncodePrefixed(boundCalldata)).WithTo(req.Contract.String()), block, nil, &boundHex))
+	elems.With(rpc.ETHCall("operatorFeeLimit", rpc.NewCallArgs("", "", encoding.Hex.EncodePrefixed(limitCalldata)).WithTo(req.Contract.String()), block, nil, &limitHex))
 	if err := g.c.Batch(ctx, elems); err != nil {
 		return nil, fmt.Errorf("gaspriceoracle: sendMaxValue: %w", err)
 	}

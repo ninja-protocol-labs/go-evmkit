@@ -103,9 +103,9 @@ func (s *LegacyTxSuite) SetupSuite() {
 	var salt [32]byte
 	copy(salt[:], core.Keccak256(runtime).Bytes())
 
-	deployTx, err := NewLegacyTxConfig(s.from, s.nicks, big.NewInt(0), append(append([]byte{}, salt[:]...), initCode...)).
-		WithGasLimitBuffer(s.LimitBuffer).WithGasPriceBuffer(s.PriceBuffer).
-		Pack(s.T().Context(), s.client)
+	deployCfg := NewLegacyTxConfigurator(s.from, s.nicks, big.NewInt(0), append(append([]byte{}, salt[:]...), initCode...)).
+		WithGasLimitBuffer(s.LimitBuffer).WithGasPriceBuffer(s.PriceBuffer)
+	deployTx, err := NewLegacyTxBuilder().Build(s.T().Context(), deployCfg, s.client)
 	s.Require().NoError(err)
 	s.Require().NoError(deployTx.Sign(s.key))
 	deployRaw, err := deployTx.EncodeRLP()
@@ -136,9 +136,9 @@ func (s *LegacyTxSuite) SetupSuite() {
 	s.Require().NoError(err)
 	var mintTx core.Transaction
 	s.Require().Eventually(func() bool {
-		mintTx, err = NewLegacyTxConfig(s.from, s.token, big.NewInt(0), mintData).
-			WithGasLimitBuffer(s.LimitBuffer).WithGasPriceBuffer(s.PriceBuffer).
-			Pack(s.T().Context(), s.client)
+		mintCfg := NewLegacyTxConfigurator(s.from, s.token, big.NewInt(0), mintData).
+			WithGasLimitBuffer(s.LimitBuffer).WithGasPriceBuffer(s.PriceBuffer)
+		mintTx, err = NewLegacyTxBuilder().Build(s.T().Context(), mintCfg, s.client)
 		return err == nil
 	}, 20*time.Second, s.ReceiptPollInterval, "token not callable on the estimating node")
 	s.Require().NoError(mintTx.Sign(s.key))
@@ -169,7 +169,8 @@ func (s *LegacyTxSuite) TearDownSuite() {
 			callData, err := balanceOfFn.EncodeCall(holder)
 			s.Require().NoError(err)
 			var balanceHex string
-			s.Require().NoError(s.client.Call(ctx, rpc.ETHCall("balance", map[string]any{"to": s.token.String(), "data": encoding.Hex.EncodePrefixed(callData)}, rpc.BlockTagLatest, nil, &balanceHex)))
+			args := rpc.NewCallArgs("", "", encoding.Hex.EncodePrefixed(callData)).WithTo(s.token.String())
+			s.Require().NoError(s.client.Call(ctx, rpc.ETHCall("balance", args, rpc.BlockTagLatest, nil, &balanceHex)))
 			balanceRaw, err := encoding.Hex.Decode(balanceHex)
 			s.Require().NoError(err)
 			balance := new(big.Int).SetBytes(balanceRaw)
@@ -179,9 +180,9 @@ func (s *LegacyTxSuite) TearDownSuite() {
 
 			burnData, err := burnFn.EncodeCall(holder, balance)
 			s.Require().NoError(err)
-			burnTx, err := NewLegacyTxConfig(s.from, s.token, big.NewInt(0), burnData).
-				WithGasLimitBuffer(s.LimitBuffer).WithGasPriceBuffer(s.PriceBuffer).
-				Pack(ctx, s.client)
+			burnCfg := NewLegacyTxConfigurator(s.from, s.token, big.NewInt(0), burnData).
+				WithGasLimitBuffer(s.LimitBuffer).WithGasPriceBuffer(s.PriceBuffer)
+			burnTx, err := NewLegacyTxBuilder().Build(ctx, burnCfg, s.client)
 			s.Require().NoError(err)
 			s.Require().NoError(burnTx.Sign(s.key))
 			burnRaw, err := burnTx.EncodeRLP()
@@ -214,7 +215,8 @@ func (s *LegacyTxSuite) TearDownSuite() {
 }
 
 func (s *LegacyTxSuite) Test01SubmitETHTransfer() {
-	hash, err := Submit(s.T().Context(), s.client, NewLegacyTxConfig(s.from, s.recipient, s.NativeValue, nil).WithGasLimitBuffer(s.LimitBuffer).WithGasPriceBuffer(s.PriceBuffer), s.key)
+	cfg := NewLegacyTxConfigurator(s.from, s.recipient, s.NativeValue, nil).WithGasLimitBuffer(s.LimitBuffer).WithGasPriceBuffer(s.PriceBuffer)
+	hash, err := Submit(s.T().Context(), s.client, NewLegacyTxBuilder(), cfg, s.key)
 	s.Require().NoError(err)
 	s.T().Logf("Test01SubmitETHTransfer: sent legacy transfer, tx %s", hash)
 
@@ -244,13 +246,13 @@ func (s *LegacyTxSuite) Test01SubmitETHTransfer() {
 	s.T().Logf("\tTx: %s (block %d, gas %d)", hash, receipt.BlockNumber, receipt.GasUsed)
 }
 
-func (s *LegacyTxSuite) Test02PackSignBroadcastTokenTransfer() {
+func (s *LegacyTxSuite) Test02BuildSignBroadcastTokenTransfer() {
 	data, err := abi.NewFunction("transfer", abi.NewTypes(abi.Address, abi.Uint256), abi.NewTypes(abi.Bool)).EncodeCall(s.recipient, s.TransferValue)
 	s.Require().NoError(err)
 
-	txn, err := NewLegacyTxConfig(s.from, s.token, big.NewInt(0), data).
-		WithGasLimitBuffer(s.LimitBuffer).WithGasPriceBuffer(s.PriceBuffer).
-		Pack(s.T().Context(), s.client)
+	cfg := NewLegacyTxConfigurator(s.from, s.token, big.NewInt(0), data).
+		WithGasLimitBuffer(s.LimitBuffer).WithGasPriceBuffer(s.PriceBuffer)
+	txn, err := NewLegacyTxBuilder().Build(s.T().Context(), cfg, s.client)
 	s.Require().NoError(err)
 	s.Require().Equal(core.LegacyTxType, txn.Type())
 	s.Require().NoError(txn.Sign(s.key))
@@ -258,7 +260,7 @@ func (s *LegacyTxSuite) Test02PackSignBroadcastTokenTransfer() {
 	s.Require().NoError(err)
 	hash, err := Broadcast(s.T().Context(), s.client, raw)
 	s.Require().NoError(err)
-	s.T().Logf("Test02PackSignBroadcastTokenTransfer: sent legacy token transfer (gas limit %d), tx %s", txn.Gas(), hash)
+	s.T().Logf("Test02BuildSignBroadcastTokenTransfer: sent legacy token transfer (gas limit %d), tx %s", txn.Gas(), hash)
 
 	receipt, err := WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -282,7 +284,7 @@ func (s *LegacyTxSuite) Test02PackSignBroadcastTokenTransfer() {
 	s.TransferValue.FillBytes(wantData)
 	s.Require().Equal(wantData, log.Data)
 
-	s.T().Logf("Legacy Test02PackSignBroadcastTokenTransfer Result")
+	s.T().Logf("Legacy Test02BuildSignBroadcastTokenTransfer Result")
 	s.T().Logf("\tTransferred %s of %s to %s", s.TransferValue, s.token, s.recipient)
 	s.T().Logf("\tTx: %s (block %d, gas %d / limit %d)", hash, receipt.BlockNumber, receipt.GasUsed, txn.Gas())
 }
@@ -300,12 +302,12 @@ func (s *LegacyTxSuite) Test03ExplicitFieldsAreMinedAsSet() {
 	gasPrice.Mul(gasPrice, big.NewInt(2))
 	gasLimit := uint64(150_000)
 
-	txn, err := NewLegacyTxConfig(s.from, s.recipient, big.NewInt(1), nil).
+	cfg := NewLegacyTxConfigurator(s.from, s.recipient, big.NewInt(1), nil).
 		WithChainID(s.ChainID).
 		WithNonce(nonce.Uint64()).
 		WithGasPrice(gasPrice).
-		WithGasLimit(gasLimit).
-		Pack(s.T().Context(), s.client)
+		WithGasLimit(gasLimit)
+	txn, err := NewLegacyTxBuilder().Build(s.T().Context(), cfg, s.client)
 	s.Require().NoError(err)
 	s.Require().Equal(nonce.Uint64(), txn.AddressNonce())
 	s.Require().Equal(gasLimit, txn.Gas())
@@ -354,9 +356,11 @@ func (s *LegacyTxSuite) Test04GasLimitBufferScalesEstimate() {
 	data, err := abi.NewFunction("transfer", abi.NewTypes(abi.Address, abi.Uint256), abi.NewTypes(abi.Bool)).EncodeCall(s.recipient, big.NewInt(1))
 	s.Require().NoError(err)
 
-	plain, err := NewLegacyTxConfig(s.from, s.token, big.NewInt(0), data).Pack(s.T().Context(), s.client)
+	plainCfg := NewLegacyTxConfigurator(s.from, s.token, big.NewInt(0), data)
+	plain, err := NewLegacyTxBuilder().Build(s.T().Context(), plainCfg, s.client)
 	s.Require().NoError(err)
-	buffered, err := NewLegacyTxConfig(s.from, s.token, big.NewInt(0), data).WithGasLimitBuffer(200).WithGasPriceBuffer(s.PriceBuffer).Pack(s.T().Context(), s.client)
+	bufferedCfg := NewLegacyTxConfigurator(s.from, s.token, big.NewInt(0), data).WithGasLimitBuffer(200).WithGasPriceBuffer(s.PriceBuffer)
+	buffered, err := NewLegacyTxBuilder().Build(s.T().Context(), bufferedCfg, s.client)
 	s.Require().NoError(err)
 	s.Require().GreaterOrEqual(buffered.Gas(), plain.Gas()*19/10)
 	s.Require().LessOrEqual(buffered.Gas(), plain.Gas()*21/10)

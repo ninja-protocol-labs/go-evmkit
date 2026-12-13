@@ -102,7 +102,7 @@ func (s *ETHRenewerV1Suite) SetupSuite() {
 	mintFn := abi.NewFunction("mint", abi.NewTypes(abi.Address, abi.Uint256), nil)
 	mintData, err := mintFn.EncodeCall(s.from, big.NewInt(1_000_000_000))
 	s.Require().NoError(err)
-	_, hash, err := bind.Transact(s.ctx, s.client, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), s.paymentToken, mintData)
+	_, hash, err := bind.Transact(s.ctx, s.client, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), s.paymentToken, mintData)
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -232,7 +232,7 @@ func (s *ETHRenewerV1Suite) Test05RenewExtendsV2AndV1() {
 	rd := ethregistrar.NewRenewData("test", 1, [32]byte(core.Keccak256([]byte("go-evmkit")).Bytes()))
 	price, err := s.renewer.GetRenewPrice(s.ctx, nil, ethregistrar.NewPriceRequest(s.contract, rd.Label, rd.Duration, s.paymentToken))
 	s.Require().NoError(err)
-	_, hash, err := s.token.Approve(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), erc20.NewApproveRequest(s.paymentToken, s.contract, price))
+	_, hash, err := s.token.Approve(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc20.NewApproveRequest(s.paymentToken, s.contract, price))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -240,7 +240,7 @@ func (s *ETHRenewerV1Suite) Test05RenewExtendsV2AndV1() {
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed)))
 
 	s.Require().NoError(s.renewer.CallRenew(s.ctx, bind.NewCallOptions().WithFrom(s.from), ethregistrar.NewRenewRequest(s.contract, rd, s.paymentToken)))
-	_, hash, err = s.renewer.Renew(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), ethregistrar.NewRenewRequest(s.contract, rd, s.paymentToken))
+	_, hash, err = s.renewer.Renew(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), ethregistrar.NewRenewRequest(s.contract, rd, s.paymentToken))
 	s.Require().NoError(err)
 	receipt, err = tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -287,14 +287,14 @@ func (s *ETHRenewerV1Suite) Test06RenewBatchPaysOnceForEveryEntry() {
 		s.Require().NoError(err)
 		total.Add(total, price)
 	}
-	_, hash, err := s.token.Approve(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), erc20.NewApproveRequest(s.paymentToken, s.contract, total))
+	_, hash, err := s.token.Approve(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc20.NewApproveRequest(s.paymentToken, s.contract, total))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "approve reverted")
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed)))
 
-	_, hash, err = s.renewer.RenewBatch(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), ethregistrar.NewRenewBatchRequest(s.contract, rds, s.paymentToken))
+	_, hash, err = s.renewer.RenewBatch(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), ethregistrar.NewRenewBatchRequest(s.contract, rds, s.paymentToken))
 	s.Require().NoError(err)
 	receipt, err = tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -327,7 +327,7 @@ func (s *ETHRenewerV1Suite) Test07SyncWrapperIsOpenToAnyone() {
 	s.Require().Error(unregistered)
 	s.Require().NotErrorIs(unregistered, ethregistrar.ErrUnknown, "the v1 controller reverts with empty data")
 
-	_, hash, err := s.renewer.SyncWrapper(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), NewSyncWrapperRequest(s.contract, []string{"test"}))
+	_, hash, err := s.renewer.SyncWrapper(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSyncWrapperRequest(s.contract, []string{"test"}))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -351,7 +351,7 @@ func (s *ETHRenewerV1Suite) Test07SyncWrapperIsOpenToAnyone() {
 }
 
 func (s *ETHRenewerV1Suite) Test08AdminWritesNeedTheOwner() {
-	opts := bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder())
+	opts := bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil))
 	_, _, oracle := s.renewer.SetRentPriceOracle(s.ctx, opts, NewSetRentPriceOracleRequest(s.contract, s.from))
 	s.Require().ErrorIs(oracle, erc173.ErrUnauthorizedAccount)
 	_, _, resolver := s.renewer.SetRegistrarResolver(s.ctx, opts, NewSetRegistrarResolverRequest(s.contract, s.from))

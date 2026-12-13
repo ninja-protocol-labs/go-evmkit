@@ -147,10 +147,9 @@ func (s *RouterSuite) SetupSuite() {
 			salt,
 		)
 
-		builder := tx.NewDynamicFeeBuilder()
-		builder.PriceBuffer(150)
+		tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithBaseFeeMultiplier(150)
 
-		deployTx, hash, err := s.deployer.Deploy(s.T().Context(), bind.NewTransactOptions(s.signer, builder), deploy.NewCreate2Request(s.nicks, deployment))
+		deployTx, hash, err := s.deployer.Deploy(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), deploy.NewCreate2Request(s.nicks, deployment))
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, deployTx.MaxFee())
@@ -177,9 +176,8 @@ func (s *RouterSuite) SetupSuite() {
 		calldata, err := tokenMintFn.EncodeCall(s.from, s.MintValue)
 		s.Require().NoError(err)
 
-		mintBuilder := tx.NewDynamicFeeBuilder()
-		mintBuilder.PriceBuffer(150)
-		mintTx, mintHash, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, mintBuilder), token, calldata)
+		mintTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithBaseFeeMultiplier(150)
+		mintTx, mintHash, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, mintTmpl), token, calldata)
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, mintTx.MaxFee())
@@ -191,7 +189,7 @@ func (s *RouterSuite) SetupSuite() {
 		s.T().Logf("SetupSuite: minted %s %s to %s (tx %s)", s.MintValue, symbols[i], s.from, mintHash)
 
 		for _, spender := range []*types.Address{s.poolModifyLiquidityTest, s.poolSwapTest} {
-			approveTx, approveHash, err := s.erc20.Approve(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeBuilder()), erc20.NewApproveRequest(token, spender, s.MintValue))
+			approveTx, approveHash, err := s.erc20.Approve(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc20.NewApproveRequest(token, spender, s.MintValue))
 			s.Require().NoError(err)
 			s.mu.Lock()
 			s.totalFee.Add(s.totalFee, approveTx.MaxFee())
@@ -212,7 +210,7 @@ func (s *RouterSuite) SetupSuite() {
 
 	s.key = NewPoolKey(s.currency0, s.currency1, big.NewInt(3000), big.NewInt(60), types.ZeroAddress())
 
-	initTx, initHash, err := s.poolManager.Initialize(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeBuilder()), NewInitializeRequest(s.poolManagerContract, s.key, new(big.Int).Lsh(big.NewInt(1), 96)))
+	initTx, initHash, err := s.poolManager.Initialize(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewInitializeRequest(s.poolManagerContract, s.key, new(big.Int).Lsh(big.NewInt(1), 96)))
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, initTx.MaxFee())
@@ -242,7 +240,7 @@ func (s *RouterSuite) TearDownSuite() {
 			calldata, err := tokenBurnFn.EncodeCall(s.from, tb.Amount)
 			s.Require().NoError(err)
 
-			burnTx, burnHash, err := bind.Transact(ctx, s.client, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeBuilder()), tb.Token, calldata)
+			burnTx, burnHash, err := bind.Transact(ctx, s.client, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), tb.Token, calldata)
 			s.Require().NoError(err)
 			s.mu.Lock()
 			s.totalFee.Add(s.totalFee, burnTx.MaxFee())
@@ -285,7 +283,7 @@ func (s *RouterSuite) Test01ModifyLiquidity() {
 	var sentTx core.Transaction
 	var hash *types.Hash
 	s.Require().Eventually(func() bool {
-		sentTx, hash, err = bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeBuilder()), s.poolModifyLiquidityTest, calldata)
+		sentTx, hash, err = bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), s.poolModifyLiquidityTest, calldata)
 		return err == nil || sentTx != nil
 	}, 20*time.Second, s.ReceiptPollInterval, "pool still not initialized on the estimating node")
 	s.Require().NoError(err)
@@ -322,7 +320,7 @@ func (s *RouterSuite) Test02Swap() {
 	)
 	s.Require().NoError(err)
 
-	sentTx, hash, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeBuilder()), s.poolSwapTest, calldata)
+	sentTx, hash, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), s.poolSwapTest, calldata)
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -361,7 +359,7 @@ func (s *RouterSuite) Test03SwapOneForZero() {
 	)
 	s.Require().NoError(err)
 
-	sentTx, hash, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeBuilder()), s.poolSwapTest, calldata)
+	sentTx, hash, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), s.poolSwapTest, calldata)
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -397,7 +395,7 @@ func (s *RouterSuite) Test04SwapExactOutput() {
 	)
 	s.Require().NoError(err)
 
-	sentTx, hash, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeBuilder()), s.poolSwapTest, calldata)
+	sentTx, hash, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), s.poolSwapTest, calldata)
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -433,7 +431,7 @@ func (s *RouterSuite) Test05DecreaseLiquidity() {
 	)
 	s.Require().NoError(err)
 
-	sentTx, hash, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeBuilder()), s.poolModifyLiquidityTest, calldata)
+	sentTx, hash, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), s.poolModifyLiquidityTest, calldata)
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -465,7 +463,7 @@ func (s *RouterSuite) Test06SwapAmountCannotBeZeroMapsThroughRouter() {
 	)
 	s.Require().NoError(err)
 
-	sentTx, hash, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeBuilder()), s.poolSwapTest, calldata)
+	sentTx, hash, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), s.poolSwapTest, calldata)
 	s.Require().Error(err)
 	s.Require().Nil(sentTx)
 	s.Require().Nil(hash)
@@ -490,7 +488,7 @@ func (s *RouterSuite) Test07PoolNotInitializedMapsThroughRouter() {
 	)
 	s.Require().NoError(err)
 
-	sentTx, hash, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeBuilder()), s.poolSwapTest, calldata)
+	sentTx, hash, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), s.poolSwapTest, calldata)
 	s.Require().Error(err)
 	s.Require().Nil(sentTx)
 	s.Require().Nil(hash)
@@ -517,7 +515,7 @@ func (s *RouterSuite) Test08SwapUpdatesBalances() {
 	)
 	s.Require().NoError(err)
 
-	sentTx, hash, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeBuilder()), s.poolSwapTest, calldata)
+	sentTx, hash, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), s.poolSwapTest, calldata)
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -637,13 +635,10 @@ func (s *RouterSuite) Test09SwapFromEmptyAccountNeedsOverrides() {
 	s.Require().NoError(err)
 	s.Require().Zero(s.SwapAmountIn.Cmp(allowance))
 
-	_, packErr := tx.NewDynamicFeeBuilder().
-		Build(ghost, s.poolSwapTest, big.NewInt(0), calldata).
-		Pack(s.T().Context(), s.client)
+	_, packErr := tx.NewDynamicFeeTxBuilder().Build(s.T().Context(), tx.NewDynamicFeeTxConfigurator(ghost, s.poolSwapTest, big.NewInt(0), calldata), s.client)
 	s.Require().Error(packErr)
-	builder := tx.NewDynamicFeeBuilder()
-	builder.StateOverride(override)
-	packed, err := builder.Build(ghost, s.poolSwapTest, big.NewInt(0), calldata).Pack(s.T().Context(), s.client)
+	cfg := tx.NewDynamicFeeTxConfigurator(ghost, s.poolSwapTest, big.NewInt(0), calldata).WithStateOverride(override)
+	packed, err := tx.NewDynamicFeeTxBuilder().Build(s.T().Context(), cfg, s.client)
 	s.Require().NoError(err)
 	s.Require().Greater(packed.Gas(), uint64(21_000))
 

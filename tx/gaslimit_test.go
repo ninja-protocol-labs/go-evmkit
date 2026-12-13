@@ -18,7 +18,7 @@ func TestMaxTxGasIsEIP7825Cap(t *testing.T) {
 	require.Equal(t, uint64(16_777_216), MaxTxGas)
 }
 
-func TestPackCapsBufferedGasLimit(t *testing.T) {
+func TestBuildCapsBufferedGasLimit(t *testing.T) {
 	from, err := types.NewAddressFromHex("0x1111111111111111111111111111111111111111")
 	require.NoError(t, err)
 	to, err := types.NewAddressFromHex("0x2222222222222222222222222222222222222222")
@@ -88,21 +88,30 @@ func TestPackCapsBufferedGasLimit(t *testing.T) {
 			{"explicit limit ignores an overflowing buffer", "0xffffffffffffffff", 130, 21_000, 21_000, ""},
 		} {
 			var b Builder
+			var cfg Configurator
 			switch kind {
 			case 0:
-				b = NewLegacyBuilder()
+				lc := NewLegacyTxConfigurator(from, to, big.NewInt(0), []byte{0x01}).WithGasLimitBuffer(tc.buffer)
+				if tc.limit != 0 {
+					lc.WithGasLimit(tc.limit)
+				}
+				b, cfg = NewLegacyTxBuilder(), lc
 			case 1:
-				b = NewDynamicFeeBuilder()
+				dc := NewDynamicFeeTxConfigurator(from, to, big.NewInt(0), []byte{0x01}).WithGasLimitBuffer(tc.buffer)
+				if tc.limit != 0 {
+					dc.WithGasLimit(tc.limit)
+				}
+				b, cfg = NewDynamicFeeTxBuilder(), dc
 			case 2:
-				b = NewSetCodeBuilder([]core.Authorization{authorization})
-			}
-			b.LimitBuffer(tc.buffer)
-			if tc.limit != 0 {
-				b.Limit(tc.limit)
+				sc := NewSetCodeTxConfigurator(from, to, big.NewInt(0), []byte{0x01}, []core.Authorization{authorization}).WithGasLimitBuffer(tc.buffer)
+				if tc.limit != 0 {
+					sc.WithGasLimit(tc.limit)
+				}
+				b, cfg = NewSetCodeTxBuilder(), sc
 			}
 
 			estimate = tc.estimate
-			packed, err := b.Build(from, to, big.NewInt(0), []byte{0x01}).Pack(t.Context(), cli)
+			packed, err := b.Build(t.Context(), cfg, cli)
 			if tc.wantErr != "" {
 				require.EqualError(t, err, tc.wantErr, "kind %d %s", kind, tc.name)
 				continue

@@ -107,7 +107,7 @@ func (s *ETHRegistrarSuite) SetupSuite() {
 
 	mintData, err := s.mintFn.EncodeCall(s.from, big.NewInt(1_000_000_000))
 	s.Require().NoError(err)
-	_, hash, err := bind.Transact(s.ctx, s.client, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), s.paymentToken, mintData)
+	_, hash, err := bind.Transact(s.ctx, s.client, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), s.paymentToken, mintData)
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -131,7 +131,7 @@ func (s *ETHRegistrarSuite) SetupSuite() {
 	for i, r := range registrations {
 		commitment, err := ComputeCommitment(r)
 		s.Require().NoError(err)
-		_, hash, err := s.registrar.Commit(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), NewCommitmentRequest(s.contract, [32]byte(commitment.Bytes())))
+		_, hash, err := s.registrar.Commit(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewCommitmentRequest(s.contract, [32]byte(commitment.Bytes())))
 		s.Require().NoError(err)
 		receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 		s.Require().NoError(err)
@@ -164,7 +164,7 @@ func (s *ETHRegistrarSuite) TearDownSuite() {
 		defer cancel()
 		nukeData, err := s.nukeFn.EncodeCall(s.from)
 		if err == nil {
-			_, hash, err := bind.Transact(ctx, s.client, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), s.paymentToken, nukeData)
+			_, hash, err := bind.Transact(ctx, s.client, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), s.paymentToken, nukeData)
 			if err == nil {
 				if receipt, err := tx.WaitForReceipt(ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout); err == nil && receipt.EffectiveGasPrice != nil {
 					s.totalFee.Add(s.totalFee, new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed)))
@@ -290,7 +290,7 @@ func (s *ETHRegistrarSuite) Test04RecommittingAnUnexpiredCommitmentReverts() {
 	commitment, err := ComputeCommitment(s.first)
 	s.Require().NoError(err)
 
-	signed, hash, err := s.registrar.Commit(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), NewCommitmentRequest(s.contract, [32]byte(commitment.Bytes())))
+	signed, hash, err := s.registrar.Commit(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewCommitmentRequest(s.contract, [32]byte(commitment.Bytes())))
 	s.Require().ErrorIs(err, ErrUnexpiredCommitmentExists)
 	s.Require().Nil(signed)
 	s.Require().Nil(hash)
@@ -305,7 +305,7 @@ func (s *ETHRegistrarSuite) Test05RegisterBeforeMinCommitmentAgeIsTooNew() {
 	r := NewRegistration(s.third.Label+"-new", s.from, secret, s.zero, s.zero, s.minDuration, [32]byte{})
 	commitment, err := ComputeCommitment(r)
 	s.Require().NoError(err)
-	_, hash, err := s.registrar.Commit(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), NewCommitmentRequest(s.contract, [32]byte(commitment.Bytes())))
+	_, hash, err := s.registrar.Commit(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewCommitmentRequest(s.contract, [32]byte(commitment.Bytes())))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -334,7 +334,7 @@ func (s *ETHRegistrarSuite) Test06RegisterWithoutCommitmentIsTooOld() {
 	tooOld, ok := errors.AsType[*CommitmentTooOldError](err)
 	s.Require().True(ok, "%v", err)
 	s.Require().Equal(s.maxAge, tooOld.ValidTo, "an unknown commitment counts as made at time 0")
-	signed, hash, err := s.registrar.Register(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), NewRegisterRequest(s.contract, r, s.paymentToken))
+	signed, hash, err := s.registrar.Register(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRegisterRequest(s.contract, r, s.paymentToken))
 	s.Require().ErrorIs(err, ErrCommitmentTooOld)
 	s.Require().Nil(signed)
 	s.Require().Nil(hash)
@@ -459,7 +459,7 @@ func (s *ETHRegistrarSuite) Test12RegisterConsumesTheCommitmentAndPays() {
 	s.Require().NoError(err)
 	beneficiary, err := s.registrar.Beneficiary(s.ctx, nil, NewContractRequest(s.contract))
 	s.Require().NoError(err)
-	_, hash, err := s.token.Approve(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), erc20.NewApproveRequest(s.paymentToken, s.contract, price.Total()))
+	_, hash, err := s.token.Approve(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc20.NewApproveRequest(s.paymentToken, s.contract, price.Total()))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -470,7 +470,7 @@ func (s *ETHRegistrarSuite) Test12RegisterConsumesTheCommitmentAndPays() {
 
 	simulated, err := s.registrar.CallRegister(s.ctx, bind.NewCallOptions().WithFrom(s.from), NewRegisterRequest(s.contract, s.first, s.paymentToken))
 	s.Require().NoError(err)
-	_, hash, err = s.registrar.Register(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), NewRegisterRequest(s.contract, s.first, s.paymentToken))
+	_, hash, err = s.registrar.Register(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRegisterRequest(s.contract, s.first, s.paymentToken))
 	s.Require().NoError(err)
 	receipt, err = tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -548,14 +548,14 @@ func (s *ETHRegistrarSuite) Test14RenewExtendsTheExpiry() {
 	price, err := s.registrar.GetRenewPrice(s.ctx, nil, NewPriceRequest(s.contract, rd.Label, rd.Duration, s.paymentToken))
 	s.Require().NoError(err)
 	s.Require().Positive(price.Sign())
-	_, hash, err := s.token.Approve(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), erc20.NewApproveRequest(s.paymentToken, s.contract, price))
+	_, hash, err := s.token.Approve(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc20.NewApproveRequest(s.paymentToken, s.contract, price))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status)
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed)))
 
-	_, hash, err = s.registrar.Renew(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), NewRenewRequest(s.contract, rd, s.paymentToken))
+	_, hash, err = s.registrar.Renew(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRenewRequest(s.contract, rd, s.paymentToken))
 	s.Require().NoError(err)
 	receipt, err = tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -592,14 +592,14 @@ func (s *ETHRegistrarSuite) Test15RenewBatchPaysOnceForEveryEntry() {
 		s.Require().NoError(err)
 		total.Add(total, price)
 	}
-	_, hash, err := s.token.Approve(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), erc20.NewApproveRequest(s.paymentToken, s.contract, total))
+	_, hash, err := s.token.Approve(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc20.NewApproveRequest(s.paymentToken, s.contract, total))
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status)
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed)))
 
-	_, hash, err = s.registrar.RenewBatch(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), NewRenewBatchRequest(s.contract, rds, s.paymentToken))
+	_, hash, err = s.registrar.RenewBatch(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRenewBatchRequest(s.contract, rds, s.paymentToken))
 	s.Require().NoError(err)
 	receipt, err = tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -623,19 +623,19 @@ func (s *ETHRegistrarSuite) Test15RenewBatchPaysOnceForEveryEntry() {
 }
 
 func (s *ETHRegistrarSuite) Test16RenewFailuresMapToSentinels() {
-	signed, hash, err := s.registrar.Renew(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), NewRenewRequest(s.contract, NewRenewData(s.first.Label, 0, [32]byte{}), s.paymentToken))
+	signed, hash, err := s.registrar.Renew(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRenewRequest(s.contract, NewRenewData(s.first.Label, 0, [32]byte{}), s.paymentToken))
 	s.Require().ErrorIs(err, ErrDurationTooShort)
 	s.Require().Nil(signed)
 	s.Require().Nil(hash)
 	zero := err
 
-	signed, hash, err = s.registrar.Renew(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), NewRenewRequest(s.contract, NewRenewData(s.third.Label, 86400, [32]byte{}), s.paymentToken))
+	signed, hash, err = s.registrar.Renew(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRenewRequest(s.contract, NewRenewData(s.third.Label, 86400, [32]byte{}), s.paymentToken))
 	s.Require().ErrorIs(err, ErrNameNotRenewable)
 	s.Require().Nil(signed)
 	s.Require().Nil(hash)
 	unregistered := err
 
-	signed, hash, err = s.registrar.RenewBatch(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeBuilder()), NewRenewBatchRequest(s.contract, []*RenewData{NewRenewData(s.first.Label, 86400, [32]byte{})}, s.paymentToken))
+	signed, hash, err = s.registrar.RenewBatch(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRenewBatchRequest(s.contract, []*RenewData{NewRenewData(s.first.Label, 86400, [32]byte{})}, s.paymentToken))
 	s.Require().ErrorIs(err, erc20.ErrInsufficientAllowance)
 	s.Require().Nil(signed)
 	s.Require().Nil(hash)

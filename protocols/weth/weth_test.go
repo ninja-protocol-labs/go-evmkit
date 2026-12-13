@@ -148,7 +148,7 @@ func (s *WETHSuite) Test01ReadMethods() {
 }
 
 func (s *WETHSuite) Test02Deposit() {
-	depositTx, hash, err := s.w.Deposit(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeBuilder()), NewDepositRequest(s.contract, s.Amount))
+	depositTx, hash, err := s.w.Deposit(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewDepositRequest(s.contract, s.Amount))
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, depositTx.MaxFee())
@@ -177,7 +177,7 @@ func (s *WETHSuite) Test02Deposit() {
 }
 
 func (s *WETHSuite) Test03Approve() {
-	approveTx, hash, err := s.w.Approve(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeBuilder()), erc20.NewApproveRequest(s.contract, s.spender, s.Amount))
+	approveTx, hash, err := s.w.Approve(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc20.NewApproveRequest(s.contract, s.spender, s.Amount))
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, approveTx.MaxFee())
@@ -197,7 +197,7 @@ func (s *WETHSuite) Test03Approve() {
 }
 
 func (s *WETHSuite) Test04TransferFrom() {
-	transferFromTx, hash, err := s.w.TransferFrom(s.ctx, bind.NewTransactOptions(s.spenderSigner, tx.NewDynamicFeeBuilder()), erc20.NewTransferFromRequest(s.contract, s.from, s.spender, s.Amount))
+	transferFromTx, hash, err := s.w.TransferFrom(s.ctx, bind.NewTransactOptions(s.spenderSigner, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc20.NewTransferFromRequest(s.contract, s.from, s.spender, s.Amount))
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, transferFromTx.MaxFee())
@@ -232,7 +232,7 @@ func (s *WETHSuite) Test04TransferFrom() {
 }
 
 func (s *WETHSuite) Test05Transfer() {
-	transferTx, hash, err := s.w.Transfer(s.ctx, bind.NewTransactOptions(s.spenderSigner, tx.NewDynamicFeeBuilder()), erc20.NewTransferRequest(s.contract, s.from, s.Amount))
+	transferTx, hash, err := s.w.Transfer(s.ctx, bind.NewTransactOptions(s.spenderSigner, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc20.NewTransferRequest(s.contract, s.from, s.Amount))
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, transferTx.MaxFee())
@@ -264,7 +264,7 @@ func (s *WETHSuite) Test05Transfer() {
 }
 
 func (s *WETHSuite) Test06Withdraw() {
-	withdrawTx, hash, err := s.w.Withdraw(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeBuilder()), NewWithdrawRequest(s.contract, s.Amount))
+	withdrawTx, hash, err := s.w.Withdraw(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewWithdrawRequest(s.contract, s.Amount))
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, withdrawTx.MaxFee())
@@ -296,7 +296,7 @@ func (s *WETHSuite) Test07WithdrawInsufficientBalance() {
 	balance, err := s.w.BalanceOf(s.ctx, nil, erc20.NewBalanceOfRequest(s.contract, s.spender))
 	s.Require().NoError(err)
 
-	withdrawTx, hash, err := s.w.Withdraw(s.ctx, bind.NewTransactOptions(s.spenderSigner, tx.NewDynamicFeeBuilder()), NewWithdrawRequest(s.contract, new(big.Int).Add(balance, big.NewInt(1))))
+	withdrawTx, hash, err := s.w.Withdraw(s.ctx, bind.NewTransactOptions(s.spenderSigner, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewWithdrawRequest(s.contract, new(big.Int).Add(balance, big.NewInt(1))))
 	s.Require().Error(err)
 	s.Require().Nil(withdrawTx)
 	s.Require().Nil(hash)
