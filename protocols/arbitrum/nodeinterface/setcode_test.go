@@ -17,6 +17,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
+	"github.com/ninja-protocol-labs/go-evmkit/rpc/mocks"
 	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
@@ -307,6 +308,45 @@ func TestSetCodeBuilderWorksThroughBindTransact(t *testing.T) {
 	require.True(t, ok)
 	require.Equal(t, uint64(151_525), setCode.GasLimit)
 	require.Len(t, setCode.AuthList, 1)
+
+	buffered := NewSetCodeTemplate(DefaultNodeInterfaceAddress, tx.NewSetCodeTxConfigurator(nil, nil, nil, nil, []core.Authorization{auth}).WithGasLimitBuffer(100))
+	signed, hash, err = bind.Transact(t.Context(), rpc.NewClient(srv.URL), bind.NewTransactOptions(relayerKey, buffered), to, nil)
+	require.NoError(t, err)
+	require.True(t, hash.Equal(core.Keccak256(raw)))
+	require.Equal(t, uint64(151_525), signed.Gas())
+}
+
+func TestSetCodeTemplateSeesLaterConfiguratorChanges(t *testing.T) {
+	authorityKey, err := types.NewPrivateKeyFromBig(big.NewInt(0xa11ce))
+	require.NoError(t, err)
+	from := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	to := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+	auth := core.Authorization{ChainID: big.NewInt(46630), Address: types.NewAddressFromBytes(nil), Nonce: 1}
+	require.NoError(t, auth.Sign(authorityKey))
+
+	cfg := tx.NewSetCodeTxConfigurator(nil, nil, nil, nil, []core.Authorization{auth})
+	tmpl := NewSetCodeTemplate(DefaultNodeInterfaceAddress, cfg)
+	cfg.WithChainID(big.NewInt(46630)).WithNonce(3).WithGasLimit(90_000).WithGasTipCap(big.NewInt(1)).WithGasFeeCap(big.NewInt(2))
+
+	call, err := tmpl.Configure(from, to, big.NewInt(0), nil)
+	require.NoError(t, err)
+	require.IsType(t, &SetCodeTxBuilder{}, tmpl.Builder())
+	built, err := tmpl.Builder().Build(t.Context(), call, mocks.NewClient(t))
+	require.NoError(t, err)
+	require.Equal(t, uint64(90_000), built.Gas())
+	require.Equal(t, uint64(3), built.AddressNonce())
+}
+
+func TestSetCodeTemplateRejectsNil(t *testing.T) {
+	from := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+
+	call, err := (*SetCodeTemplate)(nil).Configure(from, nil, nil, nil)
+	require.EqualError(t, err, "nodeinterface: set code template is nil")
+	require.Nil(t, call)
+
+	call, err = NewSetCodeTemplate(DefaultNodeInterfaceAddress, nil).Configure(from, nil, nil, nil)
+	require.EqualError(t, err, "set code tx configurator: template is nil")
+	require.Nil(t, call)
 }
 
 func TestSetCodeTxConfigChainsAndAddsPosterGas(t *testing.T) {
