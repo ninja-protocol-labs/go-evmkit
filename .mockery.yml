@@ -270,6 +270,11 @@ packages:
       IERC6551Registry:
       IERC6551Account:
       IERC6551Executable:
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc7674:
+    config:
+      filename: "{{.InterfaceName | lower}}.go"
+    interfaces:
+      IERC7674:
   github.com/ninja-protocol-labs/go-evmkit/protocols/uniswap/calibur:
     config:
       filename: "{{.InterfaceName | lower}}.go"
