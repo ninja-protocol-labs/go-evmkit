@@ -76,6 +76,7 @@ var configs = map[NetworkType]map[Network]Config{
 						DefaultReverseRegistrar:        "", // Not supported
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
+						L2ReverseRegistrar:             "0x0000000000D8e504002cC26E3Ec46D81971C1664",
 						ETHRenewerV1:                   "", // Not supported
 						UnlockedMigrationController:    "", // Not supported
 						LockedMigrationController:      "", // Not supported
@@ -154,6 +155,7 @@ var configs = map[NetworkType]map[Network]Config{
 						DefaultReverseRegistrar:        "", // Not supported
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
+						L2ReverseRegistrar:             "", // Not supported
 						ETHRenewerV1:                   "", // Not supported
 						UnlockedMigrationController:    "", // Not supported
 						LockedMigrationController:      "", // Not supported
@@ -232,6 +234,7 @@ var configs = map[NetworkType]map[Network]Config{
 						DefaultReverseRegistrar:        "", // Not supported
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
+						L2ReverseRegistrar:             "", // Not supported
 						ETHRenewerV1:                   "", // Not supported
 						UnlockedMigrationController:    "", // Not supported
 						LockedMigrationController:      "", // Not supported
@@ -310,6 +313,7 @@ var configs = map[NetworkType]map[Network]Config{
 						DefaultReverseRegistrar:        "", // Not supported
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
+						L2ReverseRegistrar:             "0x0000000000D8e504002cC26E3Ec46D81971C1664",
 						ETHRenewerV1:                   "", // Not supported
 						UnlockedMigrationController:    "", // Not supported
 						LockedMigrationController:      "", // Not supported
@@ -388,6 +392,7 @@ var configs = map[NetworkType]map[Network]Config{
 						DefaultReverseRegistrar:        "", // Not supported
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
+						L2ReverseRegistrar:             "", // Not supported
 						ETHRenewerV1:                   "", // Not supported
 						UnlockedMigrationController:    "", // Not supported
 						LockedMigrationController:      "", // Not supported
@@ -466,6 +471,7 @@ var configs = map[NetworkType]map[Network]Config{
 						DefaultReverseRegistrar:        "", // Not supported
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
+						L2ReverseRegistrar:             "", // Not supported
 						ETHRenewerV1:                   "", // Not supported
 						UnlockedMigrationController:    "", // Not supported
 						LockedMigrationController:      "", // Not supported
@@ -544,6 +550,7 @@ var configs = map[NetworkType]map[Network]Config{
 						DefaultReverseRegistrar:        "0x283F227c4Bd38ecE252C4Ae7ECE650B0e913f1f9",
 						ReverseRegistrarAdapter:        "0x349151735790269a9C14668B58D7C83b5ecb9607",
 						DefaultReverseRegistrarAdapter: "0xd86E32499eCAFe9c181dd7410f93A1a9bB61ef0d",
+						L2ReverseRegistrar:             "", // Not supported
 						ETHRenewerV1:                   "0x56c447F308F463A01121C41E72b0E7e7557fCb68",
 						UnlockedMigrationController:    "0xaB821Ca676CF2e0790Fa273526a165CFa86aEB64",
 						LockedMigrationController:      "0x3ceA18620883a69ED349B23328A3B6302598e51A",
@@ -622,6 +629,7 @@ var configs = map[NetworkType]map[Network]Config{
 						DefaultReverseRegistrar:        "", // Not supported
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
+						L2ReverseRegistrar:             "", // Not supported
 						ETHRenewerV1:                   "", // Not supported
 						UnlockedMigrationController:    "", // Not supported
 						LockedMigrationController:      "", // Not supported
@@ -700,6 +708,7 @@ var configs = map[NetworkType]map[Network]Config{
 						DefaultReverseRegistrar:        "", // Not supported
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
+						L2ReverseRegistrar:             "", // Not supported
 						ETHRenewerV1:                   "", // Not supported
 						UnlockedMigrationController:    "", // Not supported
 						LockedMigrationController:      "", // Not supported
@@ -778,6 +787,7 @@ var configs = map[NetworkType]map[Network]Config{
 						DefaultReverseRegistrar:        "", // Not supported
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
+						L2ReverseRegistrar:             "0x0000000000D8e504002cC26E3Ec46D81971C1664",
 						ETHRenewerV1:                   "", // Not supported
 						UnlockedMigrationController:    "", // Not supported
 						LockedMigrationController:      "", // Not supported
@@ -856,6 +866,7 @@ var configs = map[NetworkType]map[Network]Config{
 						DefaultReverseRegistrar:        "", // Not supported
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
+						L2ReverseRegistrar:             "", // Not supported
 						ETHRenewerV1:                   "", // Not supported
 						UnlockedMigrationController:    "", // Not supported
 						LockedMigrationController:      "", // Not supported
@@ -934,6 +945,7 @@ var configs = map[NetworkType]map[Network]Config{
 						DefaultReverseRegistrar:        "", // Not supported
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
+						L2ReverseRegistrar:             "", // Not supported
 						ETHRenewerV1:                   "", // Not supported
 						UnlockedMigrationController:    "", // Not supported
 						LockedMigrationController:      "", // Not supported
@@ -1012,6 +1024,7 @@ var configs = map[NetworkType]map[Network]Config{
 						DefaultReverseRegistrar:        "", // Not supported
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
+						L2ReverseRegistrar:             "", // Not supported
 						ETHRenewerV1:                   "", // Not supported
 						UnlockedMigrationController:    "", // Not supported
 						LockedMigrationController:      "", // Not supported
@@ -1092,6 +1105,7 @@ var configs = map[NetworkType]map[Network]Config{
 						DefaultReverseRegistrar:        "", // Not supported
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
+						L2ReverseRegistrar:             "0x00000BeEF055f7934784D6d81b6BC86665630dbA",
 						ETHRenewerV1:                   "", // Not supported
 						UnlockedMigrationController:    "", // Not supported
 						LockedMigrationController:      "", // Not supported
@@ -1170,6 +1184,7 @@ var configs = map[NetworkType]map[Network]Config{
 						DefaultReverseRegistrar:        "", // Not supported
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
+						L2ReverseRegistrar:             "", // Not supported
 						ETHRenewerV1:                   "", // Not supported
 						UnlockedMigrationController:    "", // Not supported
 						LockedMigrationController:      "", // Not supported
@@ -1248,6 +1263,7 @@ var configs = map[NetworkType]map[Network]Config{
 						DefaultReverseRegistrar:        "", // Not supported
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
+						L2ReverseRegistrar:             "", // Not supported
 						ETHRenewerV1:                   "", // Not supported
 						UnlockedMigrationController:    "", // Not supported
 						LockedMigrationController:      "", // Not supported
@@ -1326,6 +1342,7 @@ var configs = map[NetworkType]map[Network]Config{
 						DefaultReverseRegistrar:        "", // Not supported
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
+						L2ReverseRegistrar:             "0x00000BeEF055f7934784D6d81b6BC86665630dbA",
 						ETHRenewerV1:                   "", // Not supported
 						UnlockedMigrationController:    "", // Not supported
 						LockedMigrationController:      "", // Not supported
@@ -1404,6 +1421,7 @@ var configs = map[NetworkType]map[Network]Config{
 						DefaultReverseRegistrar:        "", // Not supported
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
+						L2ReverseRegistrar:             "", // Not supported
 						ETHRenewerV1:                   "", // Not supported
 						UnlockedMigrationController:    "", // Not supported
 						LockedMigrationController:      "", // Not supported
@@ -1482,6 +1500,7 @@ var configs = map[NetworkType]map[Network]Config{
 						DefaultReverseRegistrar:        "", // Not supported
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
+						L2ReverseRegistrar:             "", // Not supported
 						ETHRenewerV1:                   "", // Not supported
 						UnlockedMigrationController:    "", // Not supported
 						LockedMigrationController:      "", // Not supported
@@ -1560,6 +1579,7 @@ var configs = map[NetworkType]map[Network]Config{
 						DefaultReverseRegistrar:        "0x4F382928805ba0e23B30cFB75fC9E848e82DFD47",
 						ReverseRegistrarAdapter:        "0xd882ee8e4fae38eb6ba86dfb7c858c57a7548550",
 						DefaultReverseRegistrarAdapter: "0x5acba9ec61155bb73399fd10db66dd480419b9fa",
+						L2ReverseRegistrar:             "", // Not supported
 						ETHRenewerV1:                   "0x1deb5c9fbaeeaf507a812c955c62f456f439561c",
 						UnlockedMigrationController:    "0x2ef97622168416501795149d14ca7c7ae9f5bd47",
 						LockedMigrationController:      "0x9d922711a70a824c56aeebf23cee08b016779d7f",
@@ -1638,6 +1658,7 @@ var configs = map[NetworkType]map[Network]Config{
 						DefaultReverseRegistrar:        "", // Not supported
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
+						L2ReverseRegistrar:             "", // Not supported
 						ETHRenewerV1:                   "", // Not supported
 						UnlockedMigrationController:    "", // Not supported
 						LockedMigrationController:      "", // Not supported
@@ -1716,6 +1737,7 @@ var configs = map[NetworkType]map[Network]Config{
 						DefaultReverseRegistrar:        "", // Not supported
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
+						L2ReverseRegistrar:             "", // Not supported
 						ETHRenewerV1:                   "", // Not supported
 						UnlockedMigrationController:    "", // Not supported
 						LockedMigrationController:      "", // Not supported
@@ -1794,6 +1816,7 @@ var configs = map[NetworkType]map[Network]Config{
 						DefaultReverseRegistrar:        "", // Not supported
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
+						L2ReverseRegistrar:             "0x00000BeEF055f7934784D6d81b6BC86665630dbA",
 						ETHRenewerV1:                   "", // Not supported
 						UnlockedMigrationController:    "", // Not supported
 						LockedMigrationController:      "", // Not supported
@@ -1872,6 +1895,7 @@ var configs = map[NetworkType]map[Network]Config{
 						DefaultReverseRegistrar:        "", // Not supported
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
+						L2ReverseRegistrar:             "", // Not supported
 						ETHRenewerV1:                   "", // Not supported
 						UnlockedMigrationController:    "", // Not supported
 						LockedMigrationController:      "", // Not supported
@@ -1950,6 +1974,7 @@ var configs = map[NetworkType]map[Network]Config{
 						DefaultReverseRegistrar:        "", // Not supported
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
+						L2ReverseRegistrar:             "", // Not supported
 						ETHRenewerV1:                   "", // Not supported
 						UnlockedMigrationController:    "", // Not supported
 						LockedMigrationController:      "", // Not supported
@@ -2028,6 +2053,7 @@ var configs = map[NetworkType]map[Network]Config{
 						DefaultReverseRegistrar:        "", // Not supported
 						ReverseRegistrarAdapter:        "", // Not supported
 						DefaultReverseRegistrarAdapter: "", // Not supported
+						L2ReverseRegistrar:             "", // Not supported
 						ETHRenewerV1:                   "", // Not supported
 						UnlockedMigrationController:    "", // Not supported
 						LockedMigrationController:      "", // Not supported
