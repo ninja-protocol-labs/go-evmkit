@@ -12,6 +12,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc/mocks"
+	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
 // go test -run '^$' -fuzz '^FuzzBroadcastAcceptsOnlyTheRawHash$' -fuzztime=10s ./tx
@@ -50,14 +51,25 @@ func FuzzBroadcastAcceptsOnlyTheRawHash(f *testing.F) {
 	})
 }
 
-// go test -run '^$' -fuzz '^FuzzBroadcastFallbackAcceptsOnlyTheRawHash$' -fuzztime=10s ./tx
-func FuzzBroadcastFallbackAcceptsOnlyTheRawHash(f *testing.F) {
-	f.Add([]byte{0x02, 0xf8, 0x6b}, core.Keccak256([]byte{0x02, 0xf8, 0x6b}).String(), true)
-	f.Add([]byte{0x02, 0xf8, 0x6b}, core.Keccak256([]byte{0x02}).String(), true)
-	f.Add([]byte{0x02}, core.Keccak256([]byte{0x02}).String(), false)
-	f.Add([]byte{0x01}, "", true)
-	f.Fuzz(func(t *testing.T, raw []byte, knownHash string, found bool) {
-		want := core.Keccak256(raw)
+// go test -run '^$' -fuzz '^FuzzBroadcastFallbackAcceptsOnlyTheSentTx$' -fuzztime=10s ./tx
+func FuzzBroadcastFallbackAcceptsOnlyTheSentTx(f *testing.F) {
+	pendingJSON := `{"accessList":[],"blockNumber":null,"blockHash":null,"chainId":"0xaa37dc","gas":"0x5208","input":"0x","maxFeePerGas":"0xf4434","maxPriorityFeePerGas":"0xf4240","nonce":"0x0","r":"0xe91ef180de596ed9fcc2a8a85c93f8cc5ad2f4c3d202d5516c10c5f3bc89af8b","s":"0x49d12b570594b02dc72c494480fa23f1c0e205afafde1adfbfbb276aa56cb1fd","to":"0xdc18dc84d6414bfb712a631798c5cf014dab9afd","type":"0x2","v":"0x1","value":"0x3e8","yParity":"0x1"}`
+	var sent core.TransactionInfo
+	if err := json.Unmarshal([]byte(pendingJSON), &sent); err != nil {
+		f.Fatal(err)
+	}
+	raw, err := sent.Tx.EncodeRLP()
+	if err != nil {
+		f.Fatal(err)
+	}
+	want := core.Keccak256(raw)
+	f.Add("", uint64(1000), true)
+	f.Add(want.String(), uint64(1000), true)
+	f.Add(want.String()[2:], uint64(1000), true)
+	f.Add(want.String(), uint64(1001), true)
+	f.Add(core.Keccak256([]byte{0x02}).String(), uint64(1000), true)
+	f.Add(want.String(), uint64(1000), false)
+	f.Fuzz(func(t *testing.T, knownHash string, value uint64, found bool) {
 		sendErr := &rpc.ResponseError{Code: -32000, Message: "already known"}
 		c := mocks.NewClient(t)
 		c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
@@ -71,10 +83,15 @@ func FuzzBroadcastFallbackAcceptsOnlyTheRawHash(f *testing.F) {
 				if !found {
 					return nil
 				}
-				data, err := json.Marshal(map[string]any{
-					"type": "0x2", "chainId": "0x1", "nonce": "0x11", "gas": "0x5208", "maxFeePerGas": "0x2", "maxPriorityFeePerGas": "0x1",
-					"value": "0x0", "input": "0x", "r": "0x1", "s": "0x1", "yParity": "0x0", "hash": knownHash,
-				})
+				var fields map[string]any
+				if err := json.Unmarshal([]byte(pendingJSON), &fields); err != nil {
+					return err
+				}
+				fields["value"] = encoding.Hex.EncodeUint64(value)
+				if knownHash != "" {
+					fields["hash"] = knownHash
+				}
+				data, err := json.Marshal(fields)
 				if err != nil {
 					return err
 				}
@@ -86,9 +103,9 @@ func FuzzBroadcastFallbackAcceptsOnlyTheRawHash(f *testing.F) {
 
 		hash, err := Broadcast(t.Context(), c, raw)
 		parsed, parseErr := types.NewHashFromHex(knownHash)
-		matches := found && parseErr == nil && parsed.Equal(want)
+		matches := found && value == 1000 && (knownHash == "" || parseErr == nil && parsed.Equal(want))
 		if matches != (err == nil) {
-			t.Fatalf("known %q (found %v) for %s: matches %v, err %v", knownHash, found, want, matches, err)
+			t.Fatalf("known %q value %d (found %v): matches %v, err %v", knownHash, value, found, matches, err)
 		}
 		if err != nil {
 			if hash != nil || !errors.Is(err, sendErr) || errors.Is(err, ErrBroadcastHashMismatch) {

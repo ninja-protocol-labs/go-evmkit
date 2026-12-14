@@ -15,8 +15,13 @@ import (
 )
 
 func TestBroadcastConfirmsByHashAfterSendError(t *testing.T) {
-	raw := []byte{0x02, 0xf8, 0x6b, 0x01, 0x09}
+	pendingJSON := `{"accessList":[],"blockNumber":null,"blockHash":null,"chainId":"0xaa37dc","gas":"0x5208","input":"0x","maxFeePerGas":"0xf4434","maxPriorityFeePerGas":"0xf4240","nonce":"0x0","r":"0xe91ef180de596ed9fcc2a8a85c93f8cc5ad2f4c3d202d5516c10c5f3bc89af8b","s":"0x49d12b570594b02dc72c494480fa23f1c0e205afafde1adfbfbb276aa56cb1fd","to":"0xdc18dc84d6414bfb712a631798c5cf014dab9afd","type":"0x2","v":"0x1","value":"0x3e8","yParity":"0x1"}`
+	var sent core.TransactionInfo
+	require.NoError(t, json.Unmarshal([]byte(pendingJSON), &sent))
+	raw, err := sent.Tx.EncodeRLP()
+	require.NoError(t, err)
 	wantHash := core.Keccak256(raw)
+	require.Equal(t, "0x1ebfb8e6f81a2919793072fc5edd7905f5e3eb9d8224623024b0ef8a1e9dc687", wantHash.String())
 
 	cases := []struct {
 		name        string
@@ -26,7 +31,7 @@ func TestBroadcastConfirmsByHashAfterSendError(t *testing.T) {
 		wantMethods []string
 	}{
 		{"sent", `"result":"` + wantHash.String() + `"`, "", "", []string{rpc.MethodETHSendRawTransaction}},
-		{"send error but node knows the tx", `"error":{"code":-32000,"message":"nonce too low"}`, `"result":{"type":"0x2","chainId":"0x1","nonce":"0x11","gas":"0x5208","maxFeePerGas":"0x2","maxPriorityFeePerGas":"0x1","value":"0x0","input":"0x","r":"0x1","s":"0x1","yParity":"0x0","hash":"` + wantHash.String() + `"}`, "", []string{rpc.MethodETHSendRawTransaction, rpc.MethodETHGetTransactionByHash}},
+		{"send error but node knows the tx", `"error":{"code":-32000,"message":"nonce too low"}`, `"result":` + pendingJSON, "", []string{rpc.MethodETHSendRawTransaction, rpc.MethodETHGetTransactionByHash}},
 		{"send error and tx unknown", `"error":{"code":-32000,"message":"nonce too low"}`, `"result":null`, "tx: broadcast: rpc error -32000: nonce too low", []string{rpc.MethodETHSendRawTransaction, rpc.MethodETHGetTransactionByHash}},
 		{"send error and lookup error", `"error":{"code":-32000,"message":"insufficient funds"}`, `"error":{"code":-32601,"message":"method not found"}`, "tx: broadcast: rpc error -32000: insufficient funds", []string{rpc.MethodETHSendRawTransaction, rpc.MethodETHGetTransactionByHash}},
 	}
@@ -115,20 +120,31 @@ func TestBroadcastRejectsHashTheNodeDidNotComputeFromRaw(t *testing.T) {
 	}
 }
 
-func TestBroadcastFallbackRequiresTheSameHash(t *testing.T) {
-	raw := []byte{0x02, 0xf8, 0x6b, 0x01, 0x09}
+func TestBroadcastFallbackRequiresTheSentTransaction(t *testing.T) {
+	pendingJSON := `{"accessList":[],"blockNumber":null,"blockHash":null,"chainId":"0xaa37dc","gas":"0x5208","input":"0x","maxFeePerGas":"0xf4434","maxPriorityFeePerGas":"0xf4240","nonce":"0x0","r":"0xe91ef180de596ed9fcc2a8a85c93f8cc5ad2f4c3d202d5516c10c5f3bc89af8b","s":"0x49d12b570594b02dc72c494480fa23f1c0e205afafde1adfbfbb276aa56cb1fd","to":"0xdc18dc84d6414bfb712a631798c5cf014dab9afd","type":"0x2","v":"0x1","value":"0x3e8","yParity":"0x1"}`
+	var sent core.TransactionInfo
+	require.NoError(t, json.Unmarshal([]byte(pendingJSON), &sent))
+	raw, err := sent.Tx.EncodeRLP()
+	require.NoError(t, err)
 	wantHash := core.Keccak256(raw)
 	otherHash := core.Keccak256([]byte("other tx"))
+	sender, err := sent.Tx.Sender()
+	require.NoError(t, err)
+	withFields := strings.TrimSuffix(pendingJSON, "}")
 
 	cases := []struct {
 		name   string
 		lookup string
 		known  bool
 	}{
-		{"same hash", `"result":{"type":"0x2","chainId":"0x1","nonce":"0x11","gas":"0x5208","maxFeePerGas":"0x2","maxPriorityFeePerGas":"0x1","value":"0x0","input":"0x","r":"0x1","s":"0x1","yParity":"0x0","hash":"` + wantHash.String() + `"}`, true},
-		{"same hash uppercase", `"result":{"type":"0x2","chainId":"0x1","nonce":"0x11","gas":"0x5208","maxFeePerGas":"0x2","maxPriorityFeePerGas":"0x1","value":"0x0","input":"0x","r":"0x1","s":"0x1","yParity":"0x0","hash":"0x` + strings.ToUpper(wantHash.String()[2:]) + `"}`, true},
-		{"different hash", `"result":{"type":"0x2","chainId":"0x1","nonce":"0x11","gas":"0x5208","maxFeePerGas":"0x2","maxPriorityFeePerGas":"0x1","value":"0x0","input":"0x","r":"0x1","s":"0x1","yParity":"0x0","hash":"` + otherHash.String() + `"}`, false},
-		{"no hash field", `"result":{"type":"0x2","chainId":"0x1","nonce":"0x11","gas":"0x5208","maxFeePerGas":"0x2","maxPriorityFeePerGas":"0x1","value":"0x0","input":"0x","r":"0x1","s":"0x1","yParity":"0x0"}`, false},
+		{"same tx without hash or from", `"result":` + pendingJSON, true},
+		{"same tx with its hash", `"result":` + withFields + `,"hash":"` + wantHash.String() + `"}`, true},
+		{"same tx with uppercase hash", `"result":` + withFields + `,"hash":"0x` + strings.ToUpper(wantHash.String()[2:]) + `"}`, true},
+		{"same tx with its sender", `"result":` + withFields + `,"from":"` + sender.String() + `"}`, true},
+		{"same tx with another hash field", `"result":` + withFields + `,"hash":"` + otherHash.String() + `"}`, false},
+		{"same tx with another from", `"result":` + withFields + `,"from":"0x00000000000000000000000000000000000000aa"}`, false},
+		{"other value under the same hash", `"result":` + strings.Replace(withFields, `"value":"0x3e8"`, `"value":"0x3e9"`, 1) + `,"hash":"` + wantHash.String() + `"}`, false},
+		{"unsupported type under the same hash", `"result":` + strings.Replace(withFields, `"type":"0x2"`, `"type":"0x3"`, 1) + `,"hash":"` + wantHash.String() + `"}`, false},
 		{"hash not a string", `"result":{"hash":17}`, false},
 		{"hash not hex", `"result":{"hash":"0xnothex"}`, false},
 		{"empty object", `"result":{}`, false},

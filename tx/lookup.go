@@ -15,11 +15,13 @@ var (
 	ErrTransactionNotFound = errors.New("tx: transaction not found")
 	// ErrUnsupportedTxType the transaction type is not one core can rebuild (legacy, type 2 or type 4).
 	ErrUnsupportedTxType = errors.New("tx: unsupported transaction type")
-	// ErrTransactionHashMismatch the fields the node returned do not hash to the hash that was asked for.
+	// ErrTransactionHashMismatch the fields the node returned, or its hash field, do not match the hash that was asked for.
 	ErrTransactionHashMismatch = errors.New("tx: transaction fields do not match the requested hash")
+	// ErrTransactionSenderMismatch the node's from field is not the address that signed the transaction.
+	ErrTransactionSenderMismatch = errors.New("tx: transaction from does not match its signer")
 )
 
-// GetTransaction reads hash with eth_getTransactionByHash and requires a signed legacy, type-2 or type-4 transaction that hashes back to hash.
+// GetTransaction reads hash with eth_getTransactionByHash and requires a signed legacy, type-2 or type-4 transaction that hashes back to hash, with hash and from fields, when present, matching it.
 func GetTransaction(ctx context.Context, client rpc.Client, hash *types.Hash) (*core.TransactionInfo, error) {
 	if hash == nil {
 		return nil, fmt.Errorf("tx: get transaction: hash is nil")
@@ -42,6 +44,18 @@ func GetTransaction(ctx context.Context, client rpc.Client, hash *types.Hash) (*
 	}
 	if !got.Equal(hash) {
 		return nil, fmt.Errorf("%w: rebuilt %s, asked for %s", ErrTransactionHashMismatch, got, hash)
+	}
+	if info.Hash != nil && !info.Hash.Equal(hash) {
+		return nil, fmt.Errorf("%w: hash field %s, asked for %s", ErrTransactionHashMismatch, info.Hash, hash)
+	}
+	if info.From != nil {
+		sender, err := info.Tx.Sender()
+		if err != nil {
+			return nil, fmt.Errorf("tx: get transaction: %w", err)
+		}
+		if !info.From.Equal(sender) {
+			return nil, fmt.Errorf("%w: from %s, signed by %s", ErrTransactionSenderMismatch, info.From, sender)
+		}
 	}
 	return &info, nil
 }

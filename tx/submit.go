@@ -78,7 +78,7 @@ func Submit(ctx context.Context, c rpc.Client, b Builder, cfg Configurator, s co
 }
 
 // Broadcast sends raw via eth_sendRawTransaction and returns keccak256(raw), which the node's reply must match;
-// a failed send still succeeds if the node returns a tx with that hash.
+// a failed send still succeeds if GetTransaction finds and verifies a tx with that hash, otherwise the send error is returned.
 func Broadcast(ctx context.Context, c rpc.Client, raw []byte) (*types.Hash, error) {
 	hash := core.Keccak256(raw)
 
@@ -95,8 +95,7 @@ func Broadcast(ctx context.Context, c rpc.Client, raw []byte) (*types.Hash, erro
 		return hash, nil
 	}
 
-	var known core.TransactionInfo
-	if err := c.Call(ctx, rpc.ETHGetTransactionByHash("known", hash.String(), &known)); err == nil && known.Found() && known.Hash.Equal(hash) {
+	if _, err := GetTransaction(ctx, c, hash); err == nil {
 		return hash, nil
 	}
 	return nil, fmt.Errorf("tx: broadcast: %w", sendErr)
