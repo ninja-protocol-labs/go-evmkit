@@ -275,6 +275,11 @@ packages:
       filename: "{{.InterfaceName | lower}}.go"
     interfaces:
       IERC7674:
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc3448:
+    config:
+      filename: "{{.InterfaceName | lower}}.go"
+    interfaces:
+      IERC3448:
   github.com/ninja-protocol-labs/go-evmkit/protocols/uniswap/calibur:
     config:
       filename: "{{.InterfaceName | lower}}.go"
