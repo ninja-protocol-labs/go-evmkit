@@ -1,6 +1,13 @@
 package core
 
-import "github.com/ninja-protocol-labs/go-evmkit/core/types"
+import (
+	"errors"
+
+	"github.com/ninja-protocol-labs/go-evmkit/core/types"
+)
+
+// ErrSignerUnset is returned for a nil signer or one without a public key.
+var ErrSignerUnset = errors.New("signer is nil or unset")
 
 // Signer produces signatures over a digest. *types.PrivateKey satisfies
 // it directly; other implementations (hardware wallets, KMS) sign the
@@ -8,6 +15,18 @@ import "github.com/ninja-protocol-labs/go-evmkit/core/types"
 type Signer interface {
 	Sign(digest *types.Hash) (*types.Signature, error)
 	PublicKey() *types.PublicKey
+}
+
+// SignerAddress returns the address s signs for, failing with ErrSignerUnset when s is nil or has no public key.
+func SignerAddress(s Signer) (*types.Address, error) {
+	if s == nil {
+		return nil, ErrSignerUnset
+	}
+	pub := s.PublicKey()
+	if pub.IsZero() {
+		return nil, ErrSignerUnset
+	}
+	return PubkeyToAddress(pub), nil
 }
 
 // PubkeyToAddress returns the Ethereum address derived from pub: the last

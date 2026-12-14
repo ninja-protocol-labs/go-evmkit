@@ -39,10 +39,11 @@ func (o *TransactOptions) From() (*types.Address, error) {
 	if o == nil {
 		return nil, fmt.Errorf("bind: from: %w: options is nil", ErrInvalidOptions)
 	}
-	if o.Signer == nil {
-		return nil, fmt.Errorf("bind: from: %w: signer is nil", ErrInvalidOptions)
+	from, err := core.SignerAddress(o.Signer)
+	if err != nil {
+		return nil, fmt.Errorf("bind: from: %w: %w", ErrInvalidOptions, err)
 	}
-	return core.PubkeyToAddress(o.Signer.PublicKey()), nil
+	return from, nil
 }
 
 // Transact builds and signs calldata to "to" (nil deploys a contract) through tx.Sign, then broadcasts it,
@@ -51,14 +52,14 @@ func Transact(ctx context.Context, c rpc.Client, opts *TransactOptions, to *type
 	if opts == nil {
 		return nil, nil, fmt.Errorf("bind: transact: %w: options is nil", ErrInvalidOptions)
 	}
-	if opts.Signer == nil {
-		return nil, nil, fmt.Errorf("bind: transact: %w: signer is nil", ErrInvalidOptions)
+	from, err := core.SignerAddress(opts.Signer)
+	if err != nil {
+		return nil, nil, fmt.Errorf("bind: transact: %w: %w", ErrInvalidOptions, err)
 	}
 	if opts.Template == nil {
 		return nil, nil, fmt.Errorf("bind: transact: %w: template is nil", ErrInvalidOptions)
 	}
 
-	from := core.PubkeyToAddress(opts.Signer.PublicKey())
 	value := opts.Value
 	if value == nil {
 		value = big.NewInt(0)

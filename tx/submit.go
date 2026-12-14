@@ -25,8 +25,9 @@ var (
 // Sign builds cfg with b and signs it with s, failing with ErrSignerMismatch before building when s is not cfg's From
 // or after signing when the signature recovers to another address, and with ErrAuthorizationNonce when a type-4 tx carries a misnumbered self authorization.
 func Sign(ctx context.Context, c rpc.Client, b Builder, cfg Configurator, s core.Signer) (core.Transaction, error) {
-	if s == nil {
-		return nil, fmt.Errorf("tx: sign: signer is nil")
+	signer, err := core.SignerAddress(s)
+	if err != nil {
+		return nil, fmt.Errorf("tx: sign: %w", err)
 	}
 	if b == nil {
 		return nil, fmt.Errorf("tx: sign: builder is nil")
@@ -34,7 +35,6 @@ func Sign(ctx context.Context, c rpc.Client, b Builder, cfg Configurator, s core
 	if cfg == nil {
 		return nil, fmt.Errorf("tx: sign: configurator is nil")
 	}
-	signer := core.PubkeyToAddress(s.PublicKey())
 	if from := cfg.From(); from != nil && !from.Equal(signer) {
 		return nil, fmt.Errorf("%w: signer %s, sender %s", ErrSignerMismatch, signer, from)
 	}

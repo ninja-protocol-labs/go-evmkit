@@ -173,6 +173,25 @@ func TestPrivateKeyIsZero(t *testing.T) {
 	}
 }
 
+func TestPrivateKeyUnsetHasNoPublicKeyAndCannotSign(t *testing.T) {
+	digest := NewHashFromBytes([]byte("some 32 byte digest padded out!"))
+	for _, k := range []*PrivateKey{nil, new(PrivateKey)} {
+		if !k.IsZero() {
+			t.Error("unset key should be zero")
+		}
+		if k.PublicKey() != nil {
+			t.Error("unset key should have no public key")
+		}
+		sig, err := k.Sign(digest)
+		if err == nil || err.Error() != "types: sign: private key is unset" {
+			t.Errorf("unset key sign error = %v", err)
+		}
+		if sig != nil {
+			t.Error("unset key should not produce a signature")
+		}
+	}
+}
+
 func TestPrivateKeySign(t *testing.T) {
 	k, err := GeneratePrivateKey()
 	if err != nil {
