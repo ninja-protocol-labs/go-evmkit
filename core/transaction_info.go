@@ -34,7 +34,7 @@ type TransactionInfo struct {
 	BlockNumber          uint64
 	TransactionIndex     uint64
 
-	// Tx is the signed legacy, type-2 or type-4 transaction; nil for any other type (2930, blob, OP deposit, ...).
+	// Tx is the signed legacy, type-2 or type-4 transaction, sharing no memory with the fields above; nil for any other type (2930, blob, OP deposit, ...).
 	Tx Transaction
 
 	// Raw is the transaction object as received.
@@ -309,14 +309,15 @@ func (t *TransactionInfo) UnmarshalJSON(data []byte) error {
 			if err != nil {
 				return fmt.Errorf("core: transaction: %w", err)
 			}
+
 			out.Tx = &LegacyTx{
 				ChainID:   chainID,
 				Nonce:     out.Nonce,
-				GasPrice:  out.GasPrice,
+				GasPrice:  new(big.Int).Set(out.GasPrice),
 				GasLimit:  out.Gas,
 				To:        out.To,
-				Value:     out.Value,
-				Data:      out.Input,
+				Value:     new(big.Int).Set(out.Value),
+				Data:      bytes.Clone(out.Input),
 				Signature: sig,
 			}
 
@@ -351,15 +352,15 @@ func (t *TransactionInfo) UnmarshalJSON(data []byte) error {
 
 			if TxType(out.Type) == DynamicFeeTxType {
 				out.Tx = &DynamicFeeTx{
-					ChainID:    out.ChainID,
+					ChainID:    new(big.Int).Set(out.ChainID),
 					Nonce:      out.Nonce,
-					GasTipCap:  out.MaxPriorityFeePerGas,
-					GasFeeCap:  out.MaxFeePerGas,
+					GasTipCap:  new(big.Int).Set(out.MaxPriorityFeePerGas),
+					GasFeeCap:  new(big.Int).Set(out.MaxFeePerGas),
 					GasLimit:   out.Gas,
 					To:         out.To,
-					Value:      out.Value,
-					Data:       out.Input,
-					AccessList: out.AccessList,
+					Value:      new(big.Int).Set(out.Value),
+					Data:       bytes.Clone(out.Input),
+					AccessList: out.AccessList.Copy(),
 					Signature:  sig,
 				}
 				break
@@ -368,16 +369,16 @@ func (t *TransactionInfo) UnmarshalJSON(data []byte) error {
 				return fmt.Errorf("core: transaction: missing authorizationList")
 			}
 			out.Tx = &SetCodeTx{
-				ChainID:    out.ChainID,
+				ChainID:    new(big.Int).Set(out.ChainID),
 				Nonce:      out.Nonce,
-				GasTipCap:  out.MaxPriorityFeePerGas,
-				GasFeeCap:  out.MaxFeePerGas,
+				GasTipCap:  new(big.Int).Set(out.MaxPriorityFeePerGas),
+				GasFeeCap:  new(big.Int).Set(out.MaxFeePerGas),
 				GasLimit:   out.Gas,
 				To:         out.To,
-				Value:      out.Value,
-				Data:       out.Input,
-				AccessList: out.AccessList,
-				AuthList:   out.AuthorizationList,
+				Value:      new(big.Int).Set(out.Value),
+				Data:       bytes.Clone(out.Input),
+				AccessList: out.AccessList.Copy(),
+				AuthList:   out.AuthorizationList.Copy(),
 				Signature:  sig,
 			}
 		}

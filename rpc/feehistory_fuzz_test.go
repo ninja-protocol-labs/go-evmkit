@@ -9,14 +9,26 @@ import (
 func FuzzFeeHistoryUnmarshalDoesNotPanic(f *testing.F) {
 	f.Add([]byte(`{"oldestBlock":"0x10","baseFeePerGas":["0x64","0x6e"],"gasUsedRatio":[0.5],"reward":[["0x9"]]}`))
 	f.Add([]byte(`{"oldestBlock":"0x0","gasUsedRatio":[]}`))
+	f.Add([]byte(`{"oldestBlock":"0x10","baseFeePerGas":["0xa","0xb"],"gasUsedRatio":[0.9,0.9],"reward":[["0x1"],["0x1"]]}`))
+	f.Add([]byte(`{"oldestBlock":"0x10","baseFeePerGas":["0xa","0xb"],"gasUsedRatio":[0.5],"baseFeePerBlobGas":["0x1","0x1"],"blobGasUsedRatio":[0.1],"reward":[["0x1"]]}`))
 	f.Add([]byte(`null`))
 	f.Fuzz(func(t *testing.T, data []byte) {
 		var h FeeHistory
 		if err := json.Unmarshal(data, &h); err != nil {
 			return
 		}
-		if h.Raw != nil && len(h.BaseFeePerGas) > 0 && h.NextBaseFee() != h.BaseFeePerGas[len(h.BaseFeePerGas)-1] {
-			t.Fatalf("NextBaseFee is not the last base fee: %s", data)
+		if h.Raw == nil {
+			return
+		}
+		n := len(h.GasUsedRatio)
+		if len(h.BaseFeePerGas) > 0 && len(h.BaseFeePerGas) != n+1 || len(h.BaseFeePerBlobGas) > 0 && len(h.BaseFeePerBlobGas) != n+1 {
+			t.Fatalf("base fees do not cover %d blocks plus the next: %s", n, data)
+		}
+		if len(h.BlobGasUsedRatio) > 0 && len(h.BlobGasUsedRatio) != n || len(h.Reward) > 0 && len(h.Reward) != n {
+			t.Fatalf("per-block arrays do not cover %d blocks: %s", n, data)
+		}
+		if len(h.BaseFeePerGas) > 0 && h.NextBaseFee() != h.BaseFeePerGas[n] {
+			t.Fatalf("NextBaseFee is not the next block's base fee: %s", data)
 		}
 	})
 }

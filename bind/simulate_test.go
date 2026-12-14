@@ -414,7 +414,7 @@ func TestSimulateElementInBatchWithFeeHistoryAndNonce(t *testing.T) {
 					`{"status":"0x1","gasUsed":"0xb4a8","returnData":"0x","logs":[]},` +
 					`{"status":"0x1","gasUsed":"0x1d4c0","returnData":"0x","logs":[]}]}]}`
 			case rpc.MethodETHFeeHistory:
-				resps[i] = `{"jsonrpc":"2.0","id":"` + req.ID + `","result":{"oldestBlock":"0x10","baseFeePerGas":["0x3b9aca00","0x3b9aca07"],"reward":[["0x5f5e100"]]}}`
+				resps[i] = `{"jsonrpc":"2.0","id":"` + req.ID + `","result":{"oldestBlock":"0x10","baseFeePerGas":["0x3b9aca00","0x3b9aca07"],"gasUsedRatio":[0.5],"reward":[["0x5f5e100"]]}}`
 			case rpc.MethodETHGetTransactionCount:
 				resps[i] = `{"jsonrpc":"2.0","id":"` + req.ID + `","result":"0x7"}`
 			}

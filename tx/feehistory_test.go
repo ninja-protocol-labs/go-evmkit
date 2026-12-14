@@ -67,7 +67,15 @@ func TestBuildReadsFeesFromFeeHistoryAndMaxPriorityFee(t *testing.T) {
 						result = "0x5"
 					case rpc.MethodETHFeeHistory:
 						feeHistoryParams = req.Params
-						result = map[string]any{"oldestBlock": "0x10", "baseFeePerGas": []any{"0x64", "0x6e", "0x82"}, "gasUsedRatio": []any{0.5}, "reward": tc.rewards}
+						n := max(len(tc.rewards), 1)
+						ratios := make([]any, n)
+						fees := make([]any, n+1)
+						for i := range n {
+							ratios[i] = 0.5
+							fees[i] = "0x64"
+						}
+						fees[n] = "0x82"
+						result = map[string]any{"oldestBlock": "0x10", "baseFeePerGas": fees, "gasUsedRatio": ratios, "reward": tc.rewards}
 					case rpc.MethodETHMaxPriorityFeePerGas:
 						result = tc.minTip
 					case rpc.MethodETHEstimateGas:

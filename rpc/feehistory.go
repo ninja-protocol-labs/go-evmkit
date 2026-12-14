@@ -31,7 +31,7 @@ func (h *FeeHistory) NextBaseFee() *big.Int {
 	return h.BaseFeePerGas[len(h.BaseFeePerGas)-1]
 }
 
-// UnmarshalJSON decodes an eth_feeHistory result as reported; oldestBlock is required.
+// UnmarshalJSON decodes an eth_feeHistory result; oldestBlock is required and every array present must fit the gasUsedRatio window.
 func (h *FeeHistory) UnmarshalJSON(data []byte) error {
 	var j struct {
 		OldestBlock       *string    `json:"oldestBlock"`
@@ -80,6 +80,20 @@ func (h *FeeHistory) UnmarshalJSON(data []byte) error {
 	}
 	out.GasUsedRatio = j.GasUsedRatio
 	out.BlobGasUsedRatio = j.BlobGasUsedRatio
+
+	n := len(out.GasUsedRatio)
+	if len(out.BaseFeePerGas) > 0 && len(out.BaseFeePerGas) != n+1 {
+		return fmt.Errorf("rpc: feeHistory: %d baseFeePerGas for %d blocks, want %d", len(out.BaseFeePerGas), n, n+1)
+	}
+	if len(out.BaseFeePerBlobGas) > 0 && len(out.BaseFeePerBlobGas) != n+1 {
+		return fmt.Errorf("rpc: feeHistory: %d baseFeePerBlobGas for %d blocks, want %d", len(out.BaseFeePerBlobGas), n, n+1)
+	}
+	if len(out.BlobGasUsedRatio) > 0 && len(out.BlobGasUsedRatio) != n {
+		return fmt.Errorf("rpc: feeHistory: %d blobGasUsedRatio for %d blocks", len(out.BlobGasUsedRatio), n)
+	}
+	if len(out.Reward) > 0 && len(out.Reward) != n {
+		return fmt.Errorf("rpc: feeHistory: %d reward rows for %d blocks", len(out.Reward), n)
+	}
 
 	out.Raw = bytes.Clone(data)
 	*h = out

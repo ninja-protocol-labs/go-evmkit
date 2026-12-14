@@ -48,6 +48,12 @@ func TestFeeHistoryRejectsMalformed(t *testing.T) {
 		{"bad tip", strings.Replace(base, `[["0x9"]]`, `[["0x9","0xq"]]`, 1), "rpc: feeHistory: reward[0][1]: "},
 		{"base fee not a string", strings.Replace(base, `"0x6e"`, `110`, 1), "rpc: feeHistory: "},
 		{"ratio not a number", strings.Replace(base, `[0.5]`, `["half"]`, 1), "rpc: feeHistory: "},
+		{"no next base fee", strings.Replace(base, `"baseFeePerGas":["0x64","0x6e"]`, `"baseFeePerGas":["0x64"]`, 1), "rpc: feeHistory: 1 baseFeePerGas for 1 blocks, want 2"},
+		{"extra base fee", strings.Replace(base, `"baseFeePerGas":["0x64","0x6e"]`, `"baseFeePerGas":["0x64","0x6e","0x78"]`, 1), "rpc: feeHistory: 3 baseFeePerGas for 1 blocks, want 2"},
+		{"two blocks with one next base fee", strings.Replace(strings.Replace(base, `[0.5]`, `[0.9,0.9]`, 1), `[["0x9"]]`, `[["0x9"],["0x9"]]`, 1), "rpc: feeHistory: 2 baseFeePerGas for 2 blocks, want 3"},
+		{"no next blob base fee", strings.Replace(base, `"baseFeePerBlobGas":["0x1","0x1"]`, `"baseFeePerBlobGas":["0x1"]`, 1), "rpc: feeHistory: 1 baseFeePerBlobGas for 1 blocks, want 2"},
+		{"blob ratio for another window", strings.Replace(base, `"reward"`, `"blobGasUsedRatio":[0.1,0.2],"reward"`, 1), "rpc: feeHistory: 2 blobGasUsedRatio for 1 blocks"},
+		{"reward for another window", strings.Replace(base, `[["0x9"]]`, `[["0x9"],["0x9"]]`, 1), "rpc: feeHistory: 2 reward rows for 1 blocks"},
 	} {
 		var h FeeHistory
 		require.ErrorContains(t, json.Unmarshal([]byte(tc.raw), &h), tc.wantErr, tc.name)
