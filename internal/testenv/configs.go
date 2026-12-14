@@ -28,6 +28,7 @@ var configs = map[NetworkType]map[Network]Config{
 					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
 					Simple7702Account:       "0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9",
 					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
+					ERC5564Announcer:        "0x55649E01B5Df198D18D95b5cc5051630cfD45564",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -107,6 +108,7 @@ var configs = map[NetworkType]map[Network]Config{
 					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
 					Simple7702Account:       "0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9",
 					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
+					ERC5564Announcer:        "0x55649E01B5Df198D18D95b5cc5051630cfD45564",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -186,6 +188,7 @@ var configs = map[NetworkType]map[Network]Config{
 					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
 					Simple7702Account:       "", // Not supported
 					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
+					ERC5564Announcer:        "0x55649E01B5Df198D18D95b5cc5051630cfD45564",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -265,6 +268,7 @@ var configs = map[NetworkType]map[Network]Config{
 					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
 					Simple7702Account:       "0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9",
 					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
+					ERC5564Announcer:        "0x55649E01B5Df198D18D95b5cc5051630cfD45564",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -344,6 +348,7 @@ var configs = map[NetworkType]map[Network]Config{
 					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
 					Simple7702Account:       "0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9",
 					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
+					ERC5564Announcer:        "0x55649E01B5Df198D18D95b5cc5051630cfD45564",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -423,6 +428,7 @@ var configs = map[NetworkType]map[Network]Config{
 					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
 					Simple7702Account:       "0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9",
 					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
+					ERC5564Announcer:        "0x55649E01B5Df198D18D95b5cc5051630cfD45564",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -502,6 +508,7 @@ var configs = map[NetworkType]map[Network]Config{
 					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
 					Simple7702Account:       "0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9",
 					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
+					ERC5564Announcer:        "0x55649E01B5Df198D18D95b5cc5051630cfD45564",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -581,6 +588,7 @@ var configs = map[NetworkType]map[Network]Config{
 					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
 					Simple7702Account:       "", // Not supported
 					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
+					ERC5564Announcer:        "0x55649E01B5Df198D18D95b5cc5051630cfD45564",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -660,6 +668,7 @@ var configs = map[NetworkType]map[Network]Config{
 					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
 					Simple7702Account:       "0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9",
 					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
+					ERC5564Announcer:        "0x55649E01B5Df198D18D95b5cc5051630cfD45564",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -739,6 +748,7 @@ var configs = map[NetworkType]map[Network]Config{
 					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
 					Simple7702Account:       "0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9",
 					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
+					ERC5564Announcer:        "0x55649E01B5Df198D18D95b5cc5051630cfD45564",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -818,6 +828,7 @@ var configs = map[NetworkType]map[Network]Config{
 					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
 					Simple7702Account:       "0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9",
 					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
+					ERC5564Announcer:        "0x55649E01B5Df198D18D95b5cc5051630cfD45564",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -897,6 +908,7 @@ var configs = map[NetworkType]map[Network]Config{
 					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
 					Simple7702Account:       "0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9",
 					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
+					ERC5564Announcer:        "0x55649E01B5Df198D18D95b5cc5051630cfD45564",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -976,6 +988,7 @@ var configs = map[NetworkType]map[Network]Config{
 					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
 					Simple7702Account:       "", // Not supported
 					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
+					ERC5564Announcer:        "0x55649E01B5Df198D18D95b5cc5051630cfD45564",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -1057,6 +1070,7 @@ var configs = map[NetworkType]map[Network]Config{
 					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
 					Simple7702Account:       "0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9",
 					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
+					ERC5564Announcer:        "0x55649E01B5Df198D18D95b5cc5051630cfD45564",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -1136,6 +1150,7 @@ var configs = map[NetworkType]map[Network]Config{
 					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
 					Simple7702Account:       "0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9",
 					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
+					ERC5564Announcer:        "0x55649E01B5Df198D18D95b5cc5051630cfD45564",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -1215,6 +1230,7 @@ var configs = map[NetworkType]map[Network]Config{
 					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
 					Simple7702Account:       "", // Not supported
 					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
+					ERC5564Announcer:        "", // Not supported
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -1294,6 +1310,7 @@ var configs = map[NetworkType]map[Network]Config{
 					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
 					Simple7702Account:       "0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9",
 					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
+					ERC5564Announcer:        "0x55649E01B5Df198D18D95b5cc5051630cfD45564",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -1373,6 +1390,7 @@ var configs = map[NetworkType]map[Network]Config{
 					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
 					Simple7702Account:       "0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9",
 					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
+					ERC5564Announcer:        "", // Not supported
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -1452,6 +1470,7 @@ var configs = map[NetworkType]map[Network]Config{
 					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
 					Simple7702Account:       "", // Not supported
 					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
+					ERC5564Announcer:        "", // Not supported
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -1531,6 +1550,7 @@ var configs = map[NetworkType]map[Network]Config{
 					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
 					Simple7702Account:       "0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9",
 					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
+					ERC5564Announcer:        "0x55649E01B5Df198D18D95b5cc5051630cfD45564",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -1610,6 +1630,7 @@ var configs = map[NetworkType]map[Network]Config{
 					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
 					Simple7702Account:       "", // Not supported
 					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
+					ERC5564Announcer:        "", // Not supported
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -1689,6 +1710,7 @@ var configs = map[NetworkType]map[Network]Config{
 					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
 					Simple7702Account:       "", // Not supported
 					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
+					ERC5564Announcer:        "0x55649E01B5Df198D18D95b5cc5051630cfD45564",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -1768,6 +1790,7 @@ var configs = map[NetworkType]map[Network]Config{
 					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
 					Simple7702Account:       "0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9",
 					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
+					ERC5564Announcer:        "0x55649E01B5Df198D18D95b5cc5051630cfD45564",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -1847,6 +1870,7 @@ var configs = map[NetworkType]map[Network]Config{
 					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
 					Simple7702Account:       "0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9",
 					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
+					ERC5564Announcer:        "", // Not supported
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -1926,6 +1950,7 @@ var configs = map[NetworkType]map[Network]Config{
 					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
 					Simple7702Account:       "0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9",
 					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
+					ERC5564Announcer:        "0x55649E01B5Df198D18D95b5cc5051630cfD45564",
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{
@@ -2005,6 +2030,7 @@ var configs = map[NetworkType]map[Network]Config{
 					EntryPointV08:           "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
 					Simple7702Account:       "", // Not supported
 					SimpleAccountFactoryV08: "0x13E9ed32155810FDbd067D4522C492D6f68E5944",
+					ERC5564Announcer:        "", // Not supported
 				},
 				Protocol: ProtocolAddressBook{
 					Uniswap: UniswapAddressBook{

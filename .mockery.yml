@@ -253,6 +253,11 @@ packages:
     interfaces:
       IERC7579Account:
       IERC7579Module:
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc5564:
+    config:
+      filename: "{{.InterfaceName | lower}}.go"
+    interfaces:
+      IERC5564Announcer:
   github.com/ninja-protocol-labs/go-evmkit/protocols/uniswap/calibur:
     config:
       filename: "{{.InterfaceName | lower}}.go"

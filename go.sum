@@ -8,8 +8,8 @@ github.com/fxamacker/cbor/v2 v2.10.0 h1:HVF3T5vYwLqO81ebPirWEPNv2SMrUMD3HLnKgEr6
 github.com/fxamacker/cbor/v2 v2.10.0/go.mod h1:uSwlToFuT9BZAKRxxVm3qQC8DR4tlWl7D6pf20iRYH4=
 github.com/holiman/uint256 v1.3.2 h1:a9EgMPSC1AAaj1SZL5zIQD3WbwTuHrMGOerLjGmM/TA=
 github.com/holiman/uint256 v1.3.2/go.mod h1:EOMSn4q6Nyt9P6efbI3bueV4e1b3dGlUCXeiRV4ng7E=
-github.com/ninja-protocol-labs/go-lib-cryptography v0.2.1 h1:uAONxSmOHYANrm7EVSAhV3HkcFtlB86GpgY5kjmLeHA=
-github.com/ninja-protocol-labs/go-lib-cryptography v0.2.1/go.mod h1:Xu59mI0mt2WGA5HatcGDYIIJXQR4AiFjlTkpC00loUU=
+github.com/ninja-protocol-labs/go-lib-cryptography v0.3.0 h1:XsQCTFY8cMwXxxj2/wBaDrDoxl9vcj0WryfnPxod+UQ=
+github.com/ninja-protocol-labs/go-lib-cryptography v0.3.0/go.mod h1:Xu59mI0mt2WGA5HatcGDYIIJXQR4AiFjlTkpC00loUU=
 github.com/stretchr/objx v0.8.0 h1:rm9oMkeprG/wHifkZP4EuDww9S0mvEaQ/p9cXTNT4cw=
 github.com/stretchr/objx v0.8.0/go.mod h1:xSzHnPHkdEv7vtgdQej8atlCuU1mdX+ELge8bn0hCsE=
 github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWDWE=
