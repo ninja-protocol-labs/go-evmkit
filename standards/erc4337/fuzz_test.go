@@ -342,3 +342,99 @@ func FuzzEstimatePreVerificationGasBounds(f *testing.F) {
 		require.Zero(t, without.Cmp(again))
 	})
 }
+
+// go test -run '^$' -fuzz '^FuzzWrappedRevertsRoundTrip$' -fuzztime=10s ./standards/erc4337
+func FuzzWrappedRevertsRoundTrip(f *testing.F) {
+	f.Add(uint64(1), []byte{0x08, 0xc3, 0x79, 0xa0}, []byte{})
+	f.Add(uint64(0), []byte{}, []byte{0xad, 0x79, 0x54, 0xbc, 0x00})
+	f.Add(uint64(1)<<63, bytes.Repeat([]byte{0xff}, 300), bytes.Repeat([]byte{0x00}, 64))
+	f.Fuzz(func(t *testing.T, index uint64, reason, junk []byte) {
+		executeArgs, err := abi.Pack(abi.NewTypes(abi.Uint256, abi.Bytes), new(big.Int).SetUint64(index), reason)
+		require.NoError(t, err)
+		executeSelector := errExecuteError.Selector()
+		executeError := append(executeSelector[:], executeArgs...)
+		gotIndex, gotReason, ok := DecodeExecuteError(executeError)
+		require.True(t, ok)
+		require.Equal(t, index, gotIndex.Uint64())
+		require.True(t, bytes.Equal(reason, gotReason))
+
+		packed, err := abi.Pack(abi.NewTypes(abi.Bytes), reason)
+		require.NoError(t, err)
+		postOpSelector := errPostOpReverted.Selector()
+		postOp := append(postOpSelector[:], packed...)
+		inner, ok := DecodePostOpReverted(postOp)
+		require.True(t, ok)
+		require.True(t, bytes.Equal(reason, inner))
+
+		single, err := DecodeValidateUserOpSignature(packed)
+		require.NoError(t, err)
+		require.True(t, bytes.Equal(reason, single))
+		aggregated, err := DecodeAggregateSignatures(packed)
+		require.NoError(t, err)
+		require.True(t, bytes.Equal(reason, aggregated))
+
+		DecodeExecuteError(junk)
+		DecodePostOpReverted(junk)
+		_, _ = DecodeValidateUserOpSignature(junk)
+		_, _ = DecodeAggregateSignatures(junk)
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzPaymasterSignatureRoundTrips$' -fuzztime=10s ./standards/erc4337
+func FuzzPaymasterSignatureRoundTrips(f *testing.F) {
+	f.Add([]byte{0xab, 0xcd}, []byte{0x11, 0x22, 0x33, 0x44, 0x55})
+	f.Add([]byte{}, []byte{})
+	f.Add([]byte{0xab, 0xcd, 0x00, 0x00, 0x22, 0xe3, 0x25, 0xa2, 0x97, 0x43, 0x96, 0x56}, []byte{})
+	f.Add([]byte{0xab, 0xcd, 0x00, 0x05, 0x22, 0xe3, 0x25, 0xa2, 0x97, 0x43, 0x96, 0x56}, []byte{})
+	f.Add([]byte{0x22, 0xe3, 0x25, 0xa2, 0x97, 0x43, 0x96, 0x56}, bytes.Repeat([]byte{0xaa}, 65))
+	f.Fuzz(func(t *testing.T, data, sig []byte) {
+		if len(sig) > 1024 {
+			sig = sig[:1024]
+		}
+		u := &UserOperation{
+			Sender:                        types.MustNewAddressFromHex("0x70997970C51812dc3A010C7d01b50e0d17dc79C8"),
+			Nonce:                         big.NewInt(7),
+			CallGasLimit:                  big.NewInt(80000),
+			VerificationGasLimit:          big.NewInt(150000),
+			PreVerificationGas:            big.NewInt(55000),
+			MaxFeePerGas:                  big.NewInt(30000000000),
+			MaxPriorityFeePerGas:          big.NewInt(1000000000),
+			Paymaster:                     types.MustNewAddressFromHex("0x4444444444444444444444444444444444444444"),
+			PaymasterVerificationGasLimit: big.NewInt(50000),
+			PaymasterPostOpGasLimit:       big.NewInt(30000),
+			PaymasterData:                 data,
+			PaymasterSignature:            sig,
+		}
+		require.NoError(t, u.Validate())
+		p, err := u.Pack()
+		require.NoError(t, err)
+		want := PaymasterDataOffset + len(data)
+		if len(sig) > 0 {
+			want += len(sig) + PaymasterSuffixLength
+		}
+		require.Len(t, p.PaymasterAndData, want)
+
+		got, err := p.Unpack()
+		require.NoError(t, err)
+		again, err := got.Pack()
+		require.NoError(t, err)
+		require.Equal(t, p.PaymasterAndData, again.PaymasterAndData)
+
+		hash, err := u.HashV09(DefaultEntryPointV09, big.NewInt(84532), nil)
+		gotHash, gotErr := got.HashV09(DefaultEntryPointV09, big.NewInt(84532), nil)
+		require.Equal(t, err == nil, gotErr == nil)
+		if len(sig) > 0 {
+			require.NoError(t, err)
+			u.PaymasterSignature = []byte{0x01}
+			other, err := u.HashV09(DefaultEntryPointV09, big.NewInt(84532), nil)
+			require.NoError(t, err)
+			require.True(t, hash.Equal(other))
+		}
+		if err == nil {
+			require.True(t, hash.Equal(gotHash))
+		}
+		if err != nil {
+			require.ErrorIs(t, err, ErrInvalidPaymasterSignatureLength)
+		}
+	})
+}

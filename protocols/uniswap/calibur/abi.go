@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math/big"
 
+	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
@@ -18,6 +19,7 @@ var (
 	signedBatchedCallT = abi.Tuple(batchedCallT, abi.Uint256, abi.Bytes32, abi.Address, abi.Uint256)
 
 	executeSignedFn   = abi.NewFunction("execute", abi.NewTypes(signedBatchedCallT, abi.Bytes), nil)
+	executeUserOpFn   = abi.NewFunction("executeUserOp", abi.NewTypes(abi.Tuple(abi.Address, abi.Uint256, abi.Bytes, abi.Bytes, abi.Bytes32, abi.Uint256, abi.Bytes32, abi.Bytes, abi.Bytes), abi.Bytes32), nil)
 	getSeqFn          = abi.NewFunction("getSeq", abi.NewTypes(abi.Uint256), abi.NewTypes(abi.Uint256))
 	domainSeparatorFn = abi.NewFunction("domainSeparator", nil, abi.NewTypes(abi.Bytes32))
 
@@ -103,6 +105,34 @@ func EncodeExecuteSigned(c *SignedBatchedCall, wrappedSignature []byte) ([]byte,
 		return nil, fmt.Errorf("calibur: encodeExecuteSigned: %w", err)
 	}
 	return data, nil
+}
+
+// EncodeExecuteUserOp returns the UserOperation callData Calibur's executeUserOp decodes: the executeUserOp selector followed by abi.encode(batchedCall).
+func EncodeExecuteUserOp(batchedCall *BatchedCall) ([]byte, error) {
+	if batchedCall == nil {
+		return nil, fmt.Errorf("calibur: encodeExecuteUserOp: %w: batched call is nil", bind.ErrInvalidRequest)
+	}
+
+	calls := make([][]any, len(batchedCall.Calls))
+	for i := range batchedCall.Calls {
+		to, value, data := (&batchedCall.Calls[i]).To, (&batchedCall.Calls[i]).Value, (&batchedCall.Calls[i]).Data
+		if to == nil {
+			to = types.ZeroAddress()
+		}
+		if value == nil {
+			value = new(big.Int)
+		}
+		if data == nil {
+			data = []byte{}
+		}
+		calls[i] = []any{to, value, data}
+	}
+	packed, err := abi.Pack(abi.NewTypes(batchedCallT), []any{calls, batchedCall.RevertOnFailure})
+	if err != nil {
+		return nil, fmt.Errorf("calibur: encodeExecuteUserOp: %w", err)
+	}
+	sel := executeUserOpFn.Selector()
+	return append(sel[:], packed...), nil
 }
 
 // EncodeGetSeq returns the calldata for getSeq(key).

@@ -1112,3 +1112,178 @@ func TestEstimateUserOperationGasFlows(t *testing.T) {
 		})
 	}
 }
+
+func TestAggregatorCallsSendAndDecode(t *testing.T) {
+	aggregator := types.MustNewAddressFromHex("0x5FbDB2315678afecb367f032d93F642f64180aa3")
+	op := UserOperation{
+		Sender:               types.MustNewAddressFromHex("0x70997970C51812dc3A010C7d01b50e0d17dc79C8"),
+		Nonce:                big.NewInt(7),
+		CallGasLimit:         big.NewInt(80000),
+		VerificationGasLimit: big.NewInt(150000),
+		PreVerificationGas:   big.NewInt(55000),
+		MaxFeePerGas:         big.NewInt(30000000000),
+		MaxPriorityFeePerGas: big.NewInt(1000000000),
+	}
+	validate, err := EncodeValidateSignatures([]UserOperation{op}, []byte{0xab, 0xcd})
+	require.NoError(t, err)
+	single, err := EncodeValidateUserOpSignature(&op)
+	require.NoError(t, err)
+	aggregate, err := EncodeAggregateSignatures([]UserOperation{op})
+	require.NoError(t, err)
+
+	c := mocks.NewClient(t)
+	for _, want := range []struct {
+		calldata []byte
+		result   string
+	}{{validate, "0x"}, {single, "0x00000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000002abcd000000000000000000000000000000000000000000000000000000000000"}, {aggregate, "0x00000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000002abcd000000000000000000000000000000000000000000000000000000000000"}} {
+		c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+			require.Equal(t, rpc.MethodETHCall, e.Method)
+			params, ok := e.Params.([]any)
+			require.True(t, ok)
+			call, ok := params[0].(*rpc.CallArgs)
+			require.True(t, ok)
+			require.Equal(t, aggregator.String(), call.To)
+			require.Equal(t, encoding.Hex.EncodePrefixed(want.calldata), call.Data)
+			*e.Result.(*string) = want.result
+			return nil
+		}).Once()
+	}
+	e := New(c)
+
+	require.NoError(t, e.ValidateSignatures(t.Context(), nil, NewValidateSignaturesRequest(aggregator, []UserOperation{op}, []byte{0xab, 0xcd})))
+	sig, err := e.ValidateUserOpSignature(t.Context(), nil, NewValidateUserOpSignatureRequest(aggregator, &op))
+	require.NoError(t, err)
+	require.Equal(t, []byte{0xab, 0xcd}, sig)
+	sig, err = e.AggregateSignatures(t.Context(), nil, NewAggregateSignaturesRequest(aggregator, []UserOperation{op}))
+	require.NoError(t, err)
+	require.Equal(t, []byte{0xab, 0xcd}, sig)
+}
+
+func TestAggregatorCallsRejectAndMapReverts(t *testing.T) {
+	aggregator := types.MustNewAddressFromHex("0x5FbDB2315678afecb367f032d93F642f64180aa3")
+	op := UserOperation{
+		Sender:               types.MustNewAddressFromHex("0x70997970C51812dc3A010C7d01b50e0d17dc79C8"),
+		Nonce:                big.NewInt(0),
+		CallGasLimit:         big.NewInt(0),
+		VerificationGasLimit: big.NewInt(0),
+		PreVerificationGas:   big.NewInt(0),
+		MaxFeePerGas:         big.NewInt(0),
+		MaxPriorityFeePerGas: big.NewInt(0),
+	}
+	e := New(mocks.NewClient(t))
+
+	err := e.ValidateSignatures(t.Context(), nil, NewValidateSignaturesRequest(types.ZeroAddress(), nil, nil))
+	require.EqualError(t, err, "erc4337: validateSignatures: invalid request: contract is nil or zero")
+	err = e.ValidateSignatures(t.Context(), nil, NewValidateSignaturesRequest(aggregator, []UserOperation{{}}, nil))
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.ErrorContains(t, err, "erc4337: validateSignatures: userOps[0]: ")
+	sig, err := e.ValidateUserOpSignature(t.Context(), nil, NewValidateUserOpSignatureRequest(aggregator, &UserOperation{}))
+	require.EqualError(t, err, "erc4337: validateUserOpSignature: userOp: invalid request: sender is nil or zero")
+	require.Nil(t, sig)
+	sig, err = e.AggregateSignatures(t.Context(), nil, NewAggregateSignaturesRequest(nil, nil))
+	require.EqualError(t, err, "erc4337: aggregateSignatures: invalid request: contract is nil or zero")
+	require.Nil(t, sig)
+	var nilReq *AggregateSignaturesRequest
+	require.EqualError(t, nilReq.Validate(), "invalid request: request is nil")
+
+	c := mocks.NewClient(t)
+	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x3ee5aeb5"`)}).Times(2)
+	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		*e.Result.(*string) = "0x01"
+		return nil
+	}).Times(2)
+	e = New(c)
+	err = e.ValidateSignatures(t.Context(), nil, NewValidateSignaturesRequest(aggregator, []UserOperation{op}, nil))
+	require.ErrorIs(t, err, ErrReentrantCall)
+	sig, err = e.AggregateSignatures(t.Context(), nil, NewAggregateSignaturesRequest(aggregator, []UserOperation{op}))
+	require.ErrorIs(t, err, ErrReentrantCall)
+	require.Nil(t, sig)
+	sig, err = e.ValidateUserOpSignature(t.Context(), nil, NewValidateUserOpSignatureRequest(aggregator, &op))
+	require.ErrorContains(t, err, "erc4337: validateUserOpSignature: erc4337: decodeValidateUserOpSignature: ")
+	require.Nil(t, sig)
+	sig, err = e.AggregateSignatures(t.Context(), nil, NewAggregateSignaturesRequest(aggregator, []UserOperation{op}))
+	require.ErrorContains(t, err, "erc4337: aggregateSignatures: erc4337: decodeAggregateSignatures: ")
+	require.Nil(t, sig)
+}
+
+func TestSimulateCallsV09OverrideCode(t *testing.T) {
+	account := types.MustNewAddressFromHex("0x70997970C51812dc3A010C7d01b50e0d17dc79C8")
+	op := UserOperation{
+		Sender:               account,
+		Nonce:                big.NewInt(7),
+		CallGasLimit:         big.NewInt(80000),
+		VerificationGasLimit: big.NewInt(150000),
+		PreVerificationGas:   big.NewInt(55000),
+		MaxFeePerGas:         big.NewInt(30000000000),
+		MaxPriorityFeePerGas: big.NewInt(1000000000),
+	}
+	c := mocks.NewClient(t)
+	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		params, ok := e.Params.([]any)
+		require.True(t, ok)
+		require.Len(t, params, 3)
+		call, ok := params[0].(*rpc.CallArgs)
+		require.True(t, ok)
+		require.Equal(t, DefaultEntryPointV09.String(), call.To)
+		got, err := json.Marshal(params[2])
+		require.NoError(t, err)
+		require.JSONEq(t, `{"0x433709009b8330fda32311df1c2afa402ed8d009":{"code":"`+encoding.Hex.EncodePrefixed(EntryPointSimulationsV09Code)+`"}}`, string(got))
+		return &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x1187da2c0000000000000000000000004444444444444444444444444444444444444444"`)}
+	}).Twice()
+	e := New(c)
+
+	validate := NewSimulateValidationRequest(DefaultEntryPointV09, &op)
+	validate.Version = V09
+	result, err := e.SimulateValidation(t.Context(), nil, validate)
+	require.ErrorIs(t, err, ErrPaymasterNotDeployed)
+	require.Nil(t, result)
+	handle := NewSimulateHandleOpRequest(DefaultEntryPointV09, &op, nil, nil)
+	handle.Version = V09
+	execution, err := e.SimulateHandleOp(t.Context(), nil, handle)
+	require.ErrorIs(t, err, ErrPaymasterNotDeployed)
+	require.Nil(t, execution)
+
+	validate.Version = V09 + 1
+	_, err = e.SimulateValidation(t.Context(), nil, validate)
+	require.EqualError(t, err, "erc4337: simulateValidation: invalid request: unknown entry point version 2")
+	handle.Version = V09 + 1
+	_, err = e.SimulateHandleOp(t.Context(), nil, handle)
+	require.EqualError(t, err, "erc4337: simulateHandleOp: invalid request: unknown entry point version 2")
+	estimate := NewEstimateUserOperationGasRequest(DefaultEntryPointV09, &op, nil, false)
+	estimate.Version = V09 + 1
+	_, err = e.EstimateUserOperationGas(t.Context(), nil, estimate)
+	require.EqualError(t, err, "erc4337: estimateUserOperationGas: invalid request: unknown entry point version 2")
+}
+
+func TestGetCurrentUserOpHash(t *testing.T) {
+	c := mocks.NewClient(t)
+	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		params, ok := e.Params.([]any)
+		require.True(t, ok)
+		call, ok := params[0].(*rpc.CallArgs)
+		require.True(t, ok)
+		require.Equal(t, DefaultEntryPointV09.String(), call.To)
+		require.Equal(t, "0xb0a398d1", call.Data)
+		*e.Result.(*string) = "0x57faa2ddca2e32f5bccf5e00a97fb9a3e6613796016438dd87aebe5321ab3ed2"
+		return nil
+	}).Once()
+	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x"`)}).Once()
+	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		*e.Result.(*string) = "0x01"
+		return nil
+	}).Once()
+	e := New(c)
+
+	hash, err := e.GetCurrentUserOpHash(t.Context(), nil, NewEntryPointRequest(DefaultEntryPointV09))
+	require.NoError(t, err)
+	require.Equal(t, "0x57faa2ddca2e32f5bccf5e00a97fb9a3e6613796016438dd87aebe5321ab3ed2", hash.String())
+	hash, err = e.GetCurrentUserOpHash(t.Context(), nil, NewEntryPointRequest(DefaultEntryPointV08))
+	require.EqualError(t, err, `erc4337: getCurrentUserOpHash: rpc error 3: execution reverted: "0x"`)
+	require.Nil(t, hash)
+	hash, err = e.GetCurrentUserOpHash(t.Context(), nil, NewEntryPointRequest(DefaultEntryPointV09))
+	require.ErrorContains(t, err, "erc4337: getCurrentUserOpHash: erc4337: decodeGetCurrentUserOpHash: ")
+	require.Nil(t, hash)
+	hash, err = e.GetCurrentUserOpHash(t.Context(), nil, NewEntryPointRequest(nil))
+	require.EqualError(t, err, "erc4337: getCurrentUserOpHash: invalid request: contract is nil or zero")
+	require.Nil(t, hash)
+}
