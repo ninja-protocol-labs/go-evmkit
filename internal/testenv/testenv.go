@@ -135,6 +135,7 @@ type ENSAddressBook struct {
 	DefaultReverseRegistrar        string
 	ReverseRegistrarAdapter        string
 	DefaultReverseRegistrarAdapter string
+	L2ReverseRegistrar             string
 	ETHRenewerV1                   string
 	UnlockedMigrationController    string
 	LockedMigrationController      string
