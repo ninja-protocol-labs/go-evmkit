@@ -62,8 +62,11 @@ func NewPrivateKeyFromBig(n *big.Int) (*PrivateKey, error) {
 	return NewPrivateKeyFromBytes(buf)
 }
 
-// PublicKey returns the public key this private key derives to.
+// PublicKey returns the public key this private key derives to, or nil when the key is nil or unset.
 func (k *PrivateKey) PublicKey() *PublicKey {
+	if k.IsZero() {
+		return nil
+	}
 	return &PublicKey{
 		key: k.key.PublicKey(),
 	}
@@ -95,6 +98,9 @@ func (k *PrivateKey) IsZero() bool {
 
 // Sign returns a recoverable, deterministic signature over digest, with s normalized low.
 func (k *PrivateKey) Sign(digest *Hash) (*Signature, error) {
+	if k.IsZero() {
+		return nil, fmt.Errorf("types: sign: private key is unset")
+	}
 	sig, v, err := secp256k1.SignRecoverable(k.key, digest.Bytes())
 	if err != nil {
 		return nil, fmt.Errorf("types: sign: %w", err)

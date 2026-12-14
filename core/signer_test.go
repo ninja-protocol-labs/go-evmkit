@@ -108,3 +108,34 @@ func TestVerifyAddressRejectsWrongDigest(t *testing.T) {
 	require.NoError(t, err)
 	require.False(t, ok)
 }
+
+func TestSignerAddress(t *testing.T) {
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xa11ce))
+	require.NoError(t, err)
+	var typedNil *types.PrivateKey
+
+	for _, tc := range []struct {
+		name   string
+		signer Signer
+	}{
+		{"nil", nil},
+		{"typed nil private key", typedNil},
+		{"unset private key", new(types.PrivateKey)},
+		{"blob signer without key", &keyBlobSigner{blob: []byte("opaque-hsm-key-handle")}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := SignerAddress(tc.signer)
+			require.ErrorIs(t, err, ErrSignerUnset)
+			require.EqualError(t, err, "signer is nil or unset")
+			require.Nil(t, got)
+		})
+	}
+
+	got, err := SignerAddress(key)
+	require.NoError(t, err)
+	require.True(t, got.Equal(PubkeyToAddress(key.PublicKey())))
+
+	got, err = SignerAddress(&keyBlobSigner{blob: []byte("opaque-hsm-key-handle"), key: key})
+	require.NoError(t, err)
+	require.True(t, got.Equal(PubkeyToAddress(key.PublicKey())))
+}

@@ -293,7 +293,7 @@ func TestDeployersRejectInvalidRequestWithoutRPC(t *testing.T) {
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "deploy: nicks: bind: transact: invalid options: options is nil")
 	_, _, err = NewCreateDeployer(c).Deploy(ctx, &bind.TransactOptions{Template: tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)}, NewCreateRequest(deployment.ContractDeployment))
-	require.EqualError(t, err, "deploy: create: bind: transact: invalid options: signer is nil")
+	require.EqualError(t, err, "deploy: create: bind: transact: invalid options: signer is nil or unset")
 }
 
 func TestDeployMapsEstimateRevert(t *testing.T) {

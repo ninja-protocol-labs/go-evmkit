@@ -12,6 +12,7 @@ import (
 	coremocks "github.com/ninja-protocol-labs/go-evmkit/core/mocks"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
+	rpcmocks "github.com/ninja-protocol-labs/go-evmkit/rpc/mocks"
 	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 	"github.com/stretchr/testify/mock"
@@ -36,6 +37,36 @@ func TestTransactOptionsFrom(t *testing.T) {
 	from, err = (&TransactOptions{Signer: key}).From()
 	require.NoError(t, err)
 	require.True(t, from.Equal(core.PubkeyToAddress(key.PublicKey())))
+}
+
+func TestTransactRejectsUnsetSignersWithoutRPC(t *testing.T) {
+	to := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	var typedNil *types.PrivateKey
+
+	for _, tc := range []struct {
+		name   string
+		signer core.Signer
+	}{
+		{"typed nil private key", typedNil},
+		{"unset private key", new(types.PrivateKey)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			opts := NewTransactOptions(tc.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil))
+
+			from, err := opts.From()
+			require.ErrorIs(t, err, ErrInvalidOptions)
+			require.ErrorIs(t, err, core.ErrSignerUnset)
+			require.EqualError(t, err, "bind: from: invalid options: signer is nil or unset")
+			require.Nil(t, from)
+
+			signed, hash, err := Transact(t.Context(), rpcmocks.NewClient(t), opts, to, nil)
+			require.ErrorIs(t, err, ErrInvalidOptions)
+			require.ErrorIs(t, err, core.ErrSignerUnset)
+			require.EqualError(t, err, "bind: transact: invalid options: signer is nil or unset")
+			require.Nil(t, signed)
+			require.Nil(t, hash)
+		})
+	}
 }
 
 func TestTransactRejectsIncompleteOptions(t *testing.T) {

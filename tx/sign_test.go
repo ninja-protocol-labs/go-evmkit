@@ -55,13 +55,41 @@ func TestSignRejectsMissingInputs(t *testing.T) {
 	var typedNil *DynamicFeeTxConfigurator
 
 	_, err = Sign(t.Context(), mocks.NewClient(t), cfg.Builder(), cfg, nil)
-	require.EqualError(t, err, "tx: sign: signer is nil")
+	require.EqualError(t, err, "tx: sign: signer is nil or unset")
 	_, err = Sign(t.Context(), mocks.NewClient(t), nil, cfg, key)
 	require.EqualError(t, err, "tx: sign: builder is nil")
 	_, err = Sign(t.Context(), mocks.NewClient(t), cfg.Builder(), nil, key)
 	require.EqualError(t, err, "tx: sign: configurator is nil")
 	_, err = Sign(t.Context(), mocks.NewClient(t), cfg.Builder(), typedNil, key)
 	require.EqualError(t, err, "tx: dynamic fee builder: configurator is nil")
+}
+
+func TestSignAndSubmitRejectUnsetSignersWithoutRPC(t *testing.T) {
+	cfg := NewDynamicFeeTxConfigurator(nil, nil, nil, nil)
+	var typedNil *types.PrivateKey
+	noPublicKey := coremocks.NewSigner(t)
+	noPublicKey.EXPECT().PublicKey().Return(nil).Times(2)
+
+	for _, tc := range []struct {
+		name   string
+		signer core.Signer
+	}{
+		{"typed nil private key", typedNil},
+		{"unset private key", new(types.PrivateKey)},
+		{"signer without public key", noPublicKey},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			signed, err := Sign(t.Context(), mocks.NewClient(t), cfg.Builder(), cfg, tc.signer)
+			require.ErrorIs(t, err, core.ErrSignerUnset)
+			require.EqualError(t, err, "tx: sign: signer is nil or unset")
+			require.Nil(t, signed)
+
+			hash, err := Submit(t.Context(), mocks.NewClient(t), cfg.Builder(), cfg, tc.signer)
+			require.ErrorIs(t, err, core.ErrSignerUnset)
+			require.EqualError(t, err, "tx: sign: signer is nil or unset")
+			require.Nil(t, hash)
+		})
+	}
 }
 
 func TestSignChecksSelfAuthorizationNonceWithoutFrom(t *testing.T) {
