@@ -109,6 +109,7 @@ type StandardAddressBook struct {
 	Simple7702Account       string
 	SimpleAccountFactoryV08 string
 	ERC5564Announcer        string
+	ERC6538Registry         string
 }
 
 type ProtocolAddressBook struct {

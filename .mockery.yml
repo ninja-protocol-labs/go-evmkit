@@ -258,6 +258,11 @@ packages:
       filename: "{{.InterfaceName | lower}}.go"
     interfaces:
       IERC5564Announcer:
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc6538:
+    config:
+      filename: "{{.InterfaceName | lower}}.go"
+    interfaces:
+      IERC6538Registry:
   github.com/ninja-protocol-labs/go-evmkit/protocols/uniswap/calibur:
     config:
       filename: "{{.InterfaceName | lower}}.go"
