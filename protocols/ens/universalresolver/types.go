@@ -596,6 +596,27 @@ func (e *ResolverRevertError) Unwrap() error {
 	return ErrResolverError
 }
 
+// ResolutionError is ResolutionError(registry, errorData): Registry reverted with ErrorData while the name was walked.
+type ResolutionError struct {
+	Registry  *types.Address
+	ErrorData []byte
+}
+
+func NewResolutionError(registry *types.Address, errorData []byte) *ResolutionError {
+	return &ResolutionError{
+		Registry:  registry,
+		ErrorData: errorData,
+	}
+}
+
+func (e *ResolutionError) Error() string {
+	return fmt.Sprintf("%s: %s: 0x%x", ErrResolutionError, e.Registry, e.ErrorData)
+}
+
+func (e *ResolutionError) Unwrap() error {
+	return ErrResolutionError
+}
+
 // ReverseAddressMismatchError is ReverseAddressMismatch(primary, primaryAddress): the claimed primary name resolves elsewhere.
 type ReverseAddressMismatchError struct {
 	Primary        string

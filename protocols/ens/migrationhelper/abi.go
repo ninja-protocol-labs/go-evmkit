@@ -34,6 +34,7 @@ var (
 	errWrappedOwnerMismatch = abi.NewError("WrappedOwnerMismatch", abi.NewTypes(abi.Uint256))
 	errParentNotMigrated    = abi.NewError("ParentNotMigrated", abi.NewTypes(abi.Bytes))
 	errNotApprovedOperator  = abi.NewError("NotApprovedOperator", abi.NewTypes(abi.Address, abi.Address))
+	errResolutionError      = abi.NewError("ResolutionError", abi.NewTypes(abi.Address, abi.Bytes))
 )
 
 var (
@@ -148,7 +149,7 @@ func DecodeIsContractNamer(data []byte) (bool, error) {
 	return v, nil
 }
 
-// DecodeError maps the helper's own errors to typed errors and leaves the controllers' and registries' reverts to lockedmigrationcontroller.DecodeError.
+// DecodeError maps the helper's own errors (ResolutionError as universalresolver's) to typed errors and leaves the controllers' and registries' reverts to lockedmigrationcontroller.DecodeError.
 func DecodeError(data []byte) error {
 	if len(data) < 4 {
 		return lockedmigrationcontroller.DecodeError(data)
@@ -192,6 +193,8 @@ func DecodeError(data []byte) error {
 			return ErrNotApprovedOperator
 		}
 		return NewNotApprovedOperatorError(nft, owner)
+	case errResolutionError.Selector():
+		return universalresolver.DecodeError(data)
 	}
 
 	return lockedmigrationcontroller.DecodeError(data)

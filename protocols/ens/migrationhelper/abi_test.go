@@ -35,6 +35,7 @@ func TestSelectors(t *testing.T) {
 		"0xd04374c0": errWrappedOwnerMismatch,
 		"0x83d435f1": errParentNotMigrated,
 		"0x1cf8fdfe": errNotApprovedOperator,
+		"0x4e8547e9": errResolutionError,
 	} {
 		sel := e.Selector()
 		require.Equal(t, want, encoding.Hex.EncodePrefixed(sel[:]))
@@ -141,6 +142,8 @@ func TestDecodeError(t *testing.T) {
 		{"WrappedOwnerMismatch truncated", "0xd04374c0", ErrWrappedOwnerMismatch, "wrapped owner mismatch"},
 		{"ParentNotMigrated truncated", "0x83d435f1", ErrParentNotMigrated, "parent not migrated"},
 		{"NotApprovedOperator truncated", "0x1cf8fdfe00", ErrNotApprovedOperator, "not approved operator"},
+		{"ResolutionError", "0x4e8547e90000000000000000000000008883ad83d864b980e4e59616064435a3e4e13da0000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000041a53b64c00000000000000000000000000000000000000000000000000000000", universalresolver.ErrResolutionError, "registry reverted: 0x8883AD83d864B980E4E59616064435a3E4e13Da0: 0x1a53b64c"},
+		{"ResolutionError truncated", "0x4e8547e9", universalresolver.ErrResolutionError, "registry reverted"},
 		{"raw InvalidOwner", "0x49e27cff", unlockedmigrationcontroller.ErrInvalidOwner, "invalid owner"},
 		{"wrapped NameNotLocked", "0x08c379a000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000058577261707065644572726f723a3a30783162666538663061383831383731666330393365623839633366646566363538373134663965376439336138353833306234303062346130623664363166373065663238343966630000000000000000", lockedmigrationcontroller.ErrNameNotLocked, "name is not locked: token 0x881871fc093eb89c3fdef658714f9e7d93a85830b400b4a0b6d61f70ef2849fc"},
 		{"registry LabelAlreadyRegistered", "0xdef545a40000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000568656c6c6f000000000000000000000000000000000000000000000000000000", permissionedregistry.ErrLabelAlreadyRegistered, ""},

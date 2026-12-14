@@ -356,11 +356,18 @@ func (s *ETHRegistrarSuite) Test07ZeroOwnerIsRejectedBeforeTheCall() {
 }
 
 func (s *ETHRegistrarSuite) Test08RegisterWithoutAllowanceSurfacesTheTokenError() {
-	allowance, err := s.token.Allowance(s.ctx, nil, erc20.NewAllowanceRequest(s.paymentToken, s.from, s.contract))
+	innerKey := make([]byte, 64)
+	copy(innerKey[12:32], s.from.Bytes())
+	innerKey[63] = 1
+	allowanceKey := make([]byte, 32, 64)
+	copy(allowanceKey[12:], s.contract.Bytes())
+	allowanceKey = append(allowanceKey, core.Keccak256(innerKey).Bytes()...)
+	override := rpc.NewStateOverride().WithStateDiff(s.paymentToken, [32]byte(core.Keccak256(allowanceKey).Bytes()), [32]byte{})
+	allowance, err := s.token.Allowance(s.ctx, bind.NewCallOptions().WithStateOverride(override), erc20.NewAllowanceRequest(s.paymentToken, s.from, s.contract))
 	s.Require().NoError(err)
 	s.Require().Zero(allowance.Sign())
 
-	_, err = s.registrar.CallRegister(s.ctx, bind.NewCallOptions().WithFrom(s.from), NewRegisterRequest(s.contract, s.third, s.paymentToken))
+	_, err = s.registrar.CallRegister(s.ctx, bind.NewCallOptions().WithFrom(s.from).WithStateOverride(override), NewRegisterRequest(s.contract, s.third, s.paymentToken))
 	s.Require().ErrorIs(err, erc20.ErrInsufficientAllowance)
 	s.Require().NotErrorIs(err, ErrUnknown)
 
