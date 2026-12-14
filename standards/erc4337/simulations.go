@@ -1,22 +1,20 @@
 package erc4337
 
 import (
-	"bytes"
-	"context"
 	_ "embed"
-	"errors"
-	"fmt"
 	"math/big"
 	"strings"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
 //go:embed data/EntryPointSimulations.hex
 var entryPointSimulationsHex string
+
+//go:embed data/EntryPointSimulationsV09.hex
+var entryPointSimulationsV09Hex string
 
 // EntryPointSimulationsCode is EntryPointSimulations' runtime code from @account-abstraction/contracts@0.8.0, run by state override at the EntryPoint address.
 var EntryPointSimulationsCode = func() []byte {
@@ -27,14 +25,14 @@ var EntryPointSimulationsCode = func() []byte {
 	return code
 }()
 
-// IEntryPointSimulator runs EntryPointSimulations by state override at the EntryPoint address and estimates op gas; it mirrors no deployed contract.
-type IEntryPointSimulator interface {
-	SimulateValidation(ctx context.Context, opts *bind.CallOptions, req *SimulateValidationRequest) (*ValidationResult, error)
-	SimulateHandleOp(ctx context.Context, opts *bind.CallOptions, req *SimulateHandleOpRequest) (*ExecutionResult, error)
-	EstimateUserOperationGas(ctx context.Context, opts *bind.CallOptions, req *EstimateUserOperationGasRequest) (*GasEstimate, error)
-}
-
-var _ IEntryPointSimulator = (*EntryPoint)(nil)
+// EntryPointSimulationsV09Code is EntryPointSimulations' runtime code built from solidity/v09 (account-abstraction v0.9.0, solc 0.8.28, cancun, via-IR, 1,000,000 runs, no metadata).
+var EntryPointSimulationsV09Code = func() []byte {
+	code, err := encoding.Hex.Decode(strings.TrimSpace(entryPointSimulationsV09Hex))
+	if err != nil {
+		panic("erc4337: embedded EntryPointSimulations v0.9 code: " + err.Error())
+	}
+	return code
+}()
 
 // transactionGas is the 21,000 base cost eth_estimateGas includes and callGasLimit does not.
 const transactionGas = 21_000
@@ -45,204 +43,16 @@ const callGasTolerance = 1000
 // estimationBalance is the sender balance EstimateUserOperationGas sets so any prefund at the estimation ceilings is payable.
 var estimationBalance = new(big.Int).Lsh(big.NewInt(1), 128)
 
-// SimulateValidation runs simulateValidation(op) with EntryPointSimulations code at req.Contract layered over opts.StateOverride; signature failures come back in ValidationData, not as errors.
-func (e *EntryPoint) SimulateValidation(ctx context.Context, opts *bind.CallOptions, req *SimulateValidationRequest) (*ValidationResult, error) {
-	if err := req.Validate(); err != nil {
-		return nil, fmt.Errorf("erc4337: simulateValidation: %w", err)
-	}
-
-	calldata, err := EncodeSimulateValidation(req.Op)
-	if err != nil {
-		return nil, fmt.Errorf("erc4337: simulateValidation: %w", err)
-	}
-
-	data, err := bind.Call(ctx, e.c, simulationCallOptions(opts, req.Contract), req.Contract, calldata)
-	if err != nil {
-		return nil, fmt.Errorf("erc4337: simulateValidation: %w", MapRevertError(err))
-	}
-
-	result, err := DecodeSimulateValidation(data)
-	if err != nil {
-		return nil, fmt.Errorf("erc4337: simulateValidation: %w", err)
-	}
-
-	return result, nil
-}
-
-// SimulateHandleOp runs simulateHandleOp(op, target, targetCallData) like SimulateValidation; the op's own execution failure does not revert it.
-func (e *EntryPoint) SimulateHandleOp(ctx context.Context, opts *bind.CallOptions, req *SimulateHandleOpRequest) (*ExecutionResult, error) {
-	if err := req.Validate(); err != nil {
-		return nil, fmt.Errorf("erc4337: simulateHandleOp: %w", err)
-	}
-
-	calldata, err := EncodeSimulateHandleOp(req.Op, req.Target, req.TargetCallData)
-	if err != nil {
-		return nil, fmt.Errorf("erc4337: simulateHandleOp: %w", err)
-	}
-
-	data, err := bind.Call(ctx, e.c, simulationCallOptions(opts, req.Contract), req.Contract, calldata)
-	if err != nil {
-		return nil, fmt.Errorf("erc4337: simulateHandleOp: %w", MapRevertError(err))
-	}
-
-	result, err := DecodeSimulateHandleOp(data)
-	if err != nil {
-		return nil, fmt.Errorf("erc4337: simulateHandleOp: %w", err)
-	}
-
-	return result, nil
-}
-
-// EstimateUserOperationGas estimates verificationGasLimit from simulateValidation, callGasLimit by eth_simulateV1 checks seeded with eth_estimateGas (skipped for executeUserOp, which EntryPoint re-encodes), and preVerificationGas from req.Config.
-func (e *EntryPoint) EstimateUserOperationGas(ctx context.Context, opts *bind.CallOptions, req *EstimateUserOperationGasRequest) (*GasEstimate, error) {
-	if err := req.Validate(); err != nil {
-		return nil, fmt.Errorf("erc4337: estimateUserOperationGas: %w", err)
-	}
-	if opts == nil {
-		opts = bind.NewCallOptions()
-	}
-	block := opts.Block
-	if block == "" {
-		block = rpc.BlockTagLatest
-	}
-
-	op := req.simulationOp()
-	simOpts := simulationCallOptions(opts, req.Contract)
-	simOpts.StateOverride.WithBalance(op.Sender, estimationBalance)
-
-	calldata, err := EncodeSimulateValidation(op)
-	if err != nil {
-		return nil, fmt.Errorf("erc4337: estimateUserOperationGas: %w", err)
-	}
-	data, err := bind.Call(ctx, e.c, simOpts, req.Contract, calldata)
-	if err != nil {
-		return nil, fmt.Errorf("erc4337: estimateUserOperationGas: simulateValidation: %w", MapRevertError(err))
-	}
-	validation, err := DecodeSimulateValidation(data)
-	if err != nil {
-		return nil, fmt.Errorf("erc4337: estimateUserOperationGas: %w", err)
-	}
-	verificationGasLimit := new(big.Int).Sub(validation.ReturnInfo.PreOpGas, op.PreVerificationGas)
-
-	if !op.CallGasLimit.IsUint64() {
-		return nil, fmt.Errorf("erc4337: estimateUserOperationGas: %w: call gas limit exceeds uint64", bind.ErrInvalidRequest)
-	}
-	from := opts.From
-	if from == nil {
-		from = new(types.Address)
-	}
-	simulate := bind.NewSimulateOptions().WithBlock(block).WithStateOverride(simOpts.StateOverride)
-
-	var lo uint64
-	hi := op.CallGasLimit.Uint64()
-	limit := hi
-	hinted := false
-	if sel := executeUserOpFn.Selector(); (op.Factory == nil || (op.IsEIP7702() && len(op.FactoryData) == 0)) && !bytes.HasPrefix(op.CallData, sel[:]) {
-		args := rpc.NewCallArgs(req.Contract.String(), "", encoding.Hex.EncodePrefixed(op.CallData)).WithTo(op.Sender.String())
-		var gasHex string
-		if err := e.c.Call(ctx, rpc.ETHEstimateGas("callGasLimit", args, block, opts.StateOverride, &gasHex)); err != nil {
-			if reason, ok := RevertData(err); ok {
-				return nil, fmt.Errorf("erc4337: estimateUserOperationGas: %w: %w", ErrUserOperationReverted, DecodeError(reason))
-			}
-			if rpcErr, ok := errors.AsType[*rpc.ResponseError](err); ok && rpcErr.Reverted() {
-				return nil, fmt.Errorf("erc4337: estimateUserOperationGas: %w: %w", ErrUserOperationReverted, err)
-			}
-			return nil, fmt.Errorf("erc4337: estimateUserOperationGas: callGasLimit: %w", err)
-		}
-		gas, err := encoding.Hex.DecodeUint64(gasHex)
-		if err != nil {
-			return nil, fmt.Errorf("erc4337: estimateUserOperationGas: callGasLimit: %w", err)
-		}
-		limit = min(max(gas, transactionGas)-transactionGas, hi)
-		hinted = true
-	}
-
-	for {
-		op.CallGasLimit = new(big.Int).SetUint64(limit)
-		calldata, err := EncodeSimulateHandleOp(op, nil, nil)
-		if err != nil {
-			return nil, fmt.Errorf("erc4337: estimateUserOperationGas: %w", err)
-		}
-		results, err := bind.Simulate(ctx, e.c, simulate, []bind.SimulateCall{bind.NewSimulateCall(from, req.Contract, nil, calldata)})
-		if err != nil {
-			return nil, fmt.Errorf("erc4337: estimateUserOperationGas: %w", err)
-		}
-		if !results[0].Success {
-			return nil, fmt.Errorf("erc4337: estimateUserOperationGas: simulateHandleOp: %w", MapRevertError(results[0].Error))
-		}
-		events, err := ExtractUserOperationEvents(results[0].Logs)
-		if err != nil {
-			return nil, fmt.Errorf("erc4337: estimateUserOperationGas: %w", err)
-		}
-		var event *UserOperationEvent
-		for i := range events {
-			if events[i].Contract.Equal(req.Contract) && events[i].Sender.Equal(op.Sender) {
-				event = &events[i]
-				break
-			}
-		}
-		if event == nil {
-			return nil, fmt.Errorf("erc4337: estimateUserOperationGas: simulateHandleOp: no UserOperationEvent for %s", op.Sender)
-		}
-
-		if event.Success {
-			hi = limit
-		} else if limit < hi {
-			lo = limit
-		} else {
-			reasons, err := ExtractUserOperationRevertReasons(results[0].Logs)
-			if err != nil {
-				return nil, fmt.Errorf("erc4337: estimateUserOperationGas: %w", err)
-			}
-			var reason []byte
-			for _, r := range reasons {
-				if r.Contract.Equal(req.Contract) && r.Sender.Equal(op.Sender) {
-					reason = r.RevertReason
-					break
-				}
-			}
-			return nil, fmt.Errorf("erc4337: estimateUserOperationGas: %w: at call gas limit %d: %w", ErrUserOperationReverted, limit, DecodeError(reason))
-		}
-
-		if hinted {
-			hinted = false
-			if event.Success {
-				break
-			}
-			limit = hi
-			continue
-		}
-		if hi-lo <= callGasTolerance {
-			break
-		}
-		limit = lo + (hi-lo)/2
-	}
-	callGasLimit := new(big.Int).SetUint64(hi)
-
-	priced := *req.Op
-	priced.VerificationGasLimit = verificationGasLimit
-	priced.CallGasLimit = callGasLimit
-	if priced.PreVerificationGas == nil {
-		priced.PreVerificationGas = big.NewInt(transactionGas)
-	}
-	config := req.Config
-	if config == nil {
-		config = &DefaultPreVerificationGasConfig
-	}
-	preVerificationGas, err := EstimatePreVerificationGas(&priced, config, 0, req.Authorization)
-	if err != nil {
-		return nil, fmt.Errorf("erc4337: estimateUserOperationGas: %w", err)
-	}
-
-	return NewGasEstimate(preVerificationGas, verificationGasLimit, callGasLimit), nil
-}
-
-// simulationCallOptions copies opts with a cloned StateOverride that also puts EntryPointSimulationsCode at contract.
-func simulationCallOptions(opts *bind.CallOptions, contract *types.Address) *bind.CallOptions {
+// simulationCallOptions copies opts with a cloned StateOverride that also puts version's EntryPointSimulations code at contract.
+func simulationCallOptions(opts *bind.CallOptions, contract *types.Address, version Version) *bind.CallOptions {
 	out := bind.NewCallOptions()
 	if opts != nil {
 		*out = *opts
 	}
-	out.StateOverride = out.StateOverride.Clone().WithCode(contract, EntryPointSimulationsCode)
+	code := EntryPointSimulationsCode
+	if version == V09 {
+		code = EntryPointSimulationsV09Code
+	}
+	out.StateOverride = out.StateOverride.Clone().WithCode(contract, code)
 	return out
 }

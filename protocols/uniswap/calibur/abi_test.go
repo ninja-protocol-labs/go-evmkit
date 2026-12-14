@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
@@ -18,6 +19,7 @@ import (
 func TestSelectors(t *testing.T) {
 	require.Equal(t, "0xc3c16ee4", executeSignedFn.Selector().String())
 	require.Equal(t, "0x6a1ea88d", getSeqFn.Selector().String())
+	require.Equal(t, "0x8dd7712f", executeUserOpFn.Selector().String())
 	require.Equal(t, "0xf698da25", domainSeparatorFn.Selector().String())
 	require.Equal(t, "0x82b42900", errUnauthorized.Selector().String())
 	require.Equal(t, "0x8baa579f", errInvalidSignature.Selector().String())
@@ -177,4 +179,18 @@ func TestCallFailedReason(t *testing.T) {
 	require.False(t, ok)
 	_, ok = CallFailedReason(nil)
 	require.False(t, ok)
+}
+
+func TestEncodeExecuteUserOp(t *testing.T) {
+	data, err := EncodeExecuteUserOp(NewBatchedCall([]erc7821.Call{
+		*erc7821.NewCall(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), big.NewInt(1), []byte{0xab, 0xcd}),
+		*erc7821.NewCall(types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222"), nil, nil),
+	}, true))
+	require.NoError(t, err)
+	require.Equal(t, "0x8dd7712f0000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000e00000000000000000000000001111111111111111111111111111111111111111000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000600000000000000000000000000000000000000000000000000000000000000002abcd0000000000000000000000000000000000000000000000000000000000000000000000000000000000002222222222222222222222222222222222222222000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000600000000000000000000000000000000000000000000000000000000000000000", encoding.Hex.EncodePrefixed(data))
+
+	_, err = EncodeExecuteUserOp(nil)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	_, err = EncodeExecuteUserOp(NewBatchedCall([]erc7821.Call{*erc7821.NewCall(nil, big.NewInt(-1), nil)}, false))
+	require.ErrorContains(t, err, "calibur: encodeExecuteUserOp: ")
 }

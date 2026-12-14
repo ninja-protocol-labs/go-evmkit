@@ -42,6 +42,7 @@ var packedUserOperationTypes = eip712.NewTypes(primaryType,
 )
 
 // UserOperation is ERC-4337's unpacked user operation in ERC-7769 field order; nil Factory and Paymaster leave initCode and paymasterAndData empty.
+// PaymasterSignature is v0.9 only: Pack appends it with a PaymasterSuffixLength suffix; HashV09 signs only that one is present, so sign with a placeholder of any non-zero length.
 type UserOperation struct {
 	Sender                        *types.Address
 	Nonce                         *big.Int
@@ -57,6 +58,7 @@ type UserOperation struct {
 	PaymasterVerificationGasLimit *big.Int
 	PaymasterPostOpGasLimit       *big.Int
 	PaymasterData                 []byte
+	PaymasterSignature            []byte
 	Signature                     []byte
 }
 
@@ -102,7 +104,7 @@ func (u *UserOperation) Validate() error {
 		return fmt.Errorf("%w: max priority fee per gas is nil or out of uint120 range", bind.ErrInvalidRequest)
 	}
 
-	if u.Paymaster == nil && (u.PaymasterVerificationGasLimit != nil || u.PaymasterPostOpGasLimit != nil || len(u.PaymasterData) != 0) {
+	if u.Paymaster == nil && (u.PaymasterVerificationGasLimit != nil || u.PaymasterPostOpGasLimit != nil || len(u.PaymasterData) != 0 || len(u.PaymasterSignature) != 0) {
 		return fmt.Errorf("%w: paymaster fields are set without a paymaster", bind.ErrInvalidRequest)
 	}
 
@@ -116,6 +118,10 @@ func (u *UserOperation) Validate() error {
 
 	if u.Paymaster != nil && (u.PaymasterPostOpGasLimit == nil || u.PaymasterPostOpGasLimit.Sign() < 0 || u.PaymasterPostOpGasLimit.BitLen() > MaxGasValueBits) {
 		return fmt.Errorf("%w: paymaster post-op gas limit is nil or out of uint120 range", bind.ErrInvalidRequest)
+	}
+
+	if len(u.PaymasterSignature) > math.MaxUint16 {
+		return fmt.Errorf("%w: paymaster signature is longer than %d bytes", bind.ErrInvalidRequest, math.MaxUint16)
 	}
 
 	return nil
@@ -163,6 +169,9 @@ func (u *UserOperation) Pack() (*PackedUserOperation, error) {
 		u.PaymasterVerificationGasLimit.FillBytes(p.PaymasterAndData[20:36])
 		u.PaymasterPostOpGasLimit.FillBytes(p.PaymasterAndData[36:PaymasterDataOffset])
 		p.PaymasterAndData = append(p.PaymasterAndData, u.PaymasterData...)
+		if n := len(u.PaymasterSignature); n > 0 {
+			p.PaymasterAndData = append(append(append(p.PaymasterAndData, u.PaymasterSignature...), byte(n>>8), byte(n)), PaymasterSignatureMagic[:]...)
+		}
 	}
 
 	return p, nil
@@ -170,26 +179,47 @@ func (u *UserOperation) Pack() (*PackedUserOperation, error) {
 
 // HashV08 returns EntryPoint v0.8's getUserOpHash for u; delegate is the sender's EIP-7702 delegate and is used only when IsEIP7702.
 func (u *UserOperation) HashV08(entryPoint *types.Address, chainID *big.Int, delegate *types.Address) (*types.Hash, error) {
+	return u.hash("hashV08", false, entryPoint, chainID, delegate)
+}
+
+// HashV09 returns EntryPoint v0.9's getUserOpHash for u: HashV08 except that a paymaster signature suffix is hashed as PaymasterSignatureMagic alone.
+func (u *UserOperation) HashV09(entryPoint *types.Address, chainID *big.Int, delegate *types.Address) (*types.Hash, error) {
+	return u.hash("hashV09", true, entryPoint, chainID, delegate)
+}
+
+// hash computes getUserOpHash for HashV08 and HashV09; v09 drops a paymaster signature suffix from paymasterAndData.
+func (u *UserOperation) hash(name string, v09 bool, entryPoint *types.Address, chainID *big.Int, delegate *types.Address) (*types.Hash, error) {
 	if entryPoint == nil || entryPoint.IsZero() {
-		return nil, fmt.Errorf("erc4337: hashV08: %w: entry point is nil or zero", bind.ErrInvalidRequest)
+		return nil, fmt.Errorf("erc4337: %s: %w: entry point is nil or zero", name, bind.ErrInvalidRequest)
 	}
 
 	if chainID == nil || chainID.Sign() <= 0 || chainID.BitLen() > 256 {
-		return nil, fmt.Errorf("erc4337: hashV08: %w: chain id is nil or out of range", bind.ErrInvalidRequest)
+		return nil, fmt.Errorf("erc4337: %s: %w: chain id is nil or out of range", name, bind.ErrInvalidRequest)
 	}
 
 	if u.IsEIP7702() && (delegate == nil || delegate.IsZero()) {
-		return nil, fmt.Errorf("erc4337: hashV08: %w: delegate is nil or zero for an EIP-7702 account", bind.ErrInvalidRequest)
+		return nil, fmt.Errorf("erc4337: %s: %w: delegate is nil or zero for an EIP-7702 account", name, bind.ErrInvalidRequest)
 	}
 
 	p, err := u.Pack()
 	if err != nil {
-		return nil, fmt.Errorf("erc4337: hashV08: %w", err)
+		return nil, fmt.Errorf("erc4337: %s: %w", name, err)
 	}
 
 	initCode := p.InitCode
 	if u.IsEIP7702() {
 		initCode = append(delegate.Bytes(), p.InitCode[20:]...)
+	}
+
+	paymasterAndData := p.PaymasterAndData
+	if n := len(paymasterAndData); v09 && n >= PaymasterDataOffset+PaymasterSuffixLength && bytes.Equal(paymasterAndData[n-8:], PaymasterSignatureMagic[:]) {
+		sigLen := int(paymasterAndData[n-10])<<8 | int(paymasterAndData[n-9])
+		if sigLen > n-PaymasterDataOffset-PaymasterSuffixLength {
+			return nil, fmt.Errorf("erc4337: %s: %w: paymaster signature length %d overruns %d-byte paymasterAndData", name, ErrInvalidPaymasterSignatureLength, sigLen, n)
+		}
+		if sigLen > 0 {
+			paymasterAndData = append(bytes.Clone(paymasterAndData[:n-PaymasterSuffixLength-sigLen]), PaymasterSignatureMagic[:]...)
+		}
 	}
 
 	message := eip712.Message{
@@ -200,12 +230,12 @@ func (u *UserOperation) HashV08(entryPoint *types.Address, chainID *big.Int, del
 		accountGasLimitsName:   p.AccountGasLimits[:],
 		preVerificationGasName: p.PreVerificationGas,
 		gasFeesName:            p.GasFees[:],
-		paymasterAndDataName:   p.PaymasterAndData,
+		paymasterAndDataName:   paymasterAndData,
 	}
 
 	h, err := eip712.Hash(eip712.NewDomain(domainName, domainVersion, chainID, entryPoint, nil), primaryType, packedUserOperationTypes, message)
 	if err != nil {
-		return nil, fmt.Errorf("erc4337: hashV08: %w", err)
+		return nil, fmt.Errorf("erc4337: %s: %w", name, err)
 	}
 	return h, nil
 }
@@ -224,6 +254,20 @@ func (u *UserOperation) SignV08(entryPoint *types.Address, chainID *big.Int, del
 	return sig, nil
 }
 
+// SignV09 returns signer's signature over HashV09; with a placeholder PaymasterSignature set, the paymaster can sign the same digest and replace it.
+func (u *UserOperation) SignV09(entryPoint *types.Address, chainID *big.Int, delegate *types.Address, signer core.Signer) (*types.Signature, error) {
+	digest, err := u.HashV09(entryPoint, chainID, delegate)
+	if err != nil {
+		return nil, err
+	}
+
+	sig, err := signer.Sign(digest)
+	if err != nil {
+		return nil, fmt.Errorf("erc4337: signV09: %w", err)
+	}
+	return sig, nil
+}
+
 // PackedUserOperation is EntryPoint's PackedUserOperation struct in Solidity field order.
 type PackedUserOperation struct {
 	Sender             *types.Address
@@ -237,7 +281,7 @@ type PackedUserOperation struct {
 	Signature          []byte
 }
 
-// Unpack splits p's packed fields into a UserOperation; a 2-to-19-byte EIP-7702 initCode unpacks to EIP7702Marker.
+// Unpack splits p's packed fields into a UserOperation; a 2-to-19-byte EIP-7702 initCode unpacks to EIP7702Marker, a valid v0.9 suffix to PaymasterSignature.
 func (p *PackedUserOperation) Unpack() (*UserOperation, error) {
 	if p == nil {
 		return nil, fmt.Errorf("erc4337: unpack: %w: packed user operation is nil", bind.ErrInvalidRequest)
@@ -275,6 +319,12 @@ func (p *PackedUserOperation) Unpack() (*UserOperation, error) {
 		u.PaymasterVerificationGasLimit = new(big.Int).SetBytes(p.PaymasterAndData[20:36])
 		u.PaymasterPostOpGasLimit = new(big.Int).SetBytes(p.PaymasterAndData[36:PaymasterDataOffset])
 		u.PaymasterData = bytes.Clone(p.PaymasterAndData[PaymasterDataOffset:])
+		if n := len(p.PaymasterAndData); n >= PaymasterDataOffset+PaymasterSuffixLength && bytes.Equal(p.PaymasterAndData[n-8:], PaymasterSignatureMagic[:]) {
+			if sigLen := int(p.PaymasterAndData[n-10])<<8 | int(p.PaymasterAndData[n-9]); sigLen > 0 && sigLen <= n-PaymasterDataOffset-PaymasterSuffixLength {
+				u.PaymasterData = bytes.Clone(p.PaymasterAndData[PaymasterDataOffset : n-PaymasterSuffixLength-sigLen])
+				u.PaymasterSignature = bytes.Clone(p.PaymasterAndData[n-PaymasterSuffixLength-sigLen : n-PaymasterSuffixLength])
+			}
+		}
 	case len(p.PaymasterAndData) != 0:
 		return nil, fmt.Errorf("erc4337: unpack: %w: paymaster and data is %d bytes, shorter than %d (AA93)", bind.ErrInvalidRequest, len(p.PaymasterAndData), PaymasterDataOffset)
 	}
@@ -896,6 +946,11 @@ func NewValidationData(aggregator *types.Address, validAfter, validUntil uint64)
 	}
 }
 
+// IsBlockRange reports whether v0.9 reads d's validity window as block numbers: ValidityBlockRangeFlag set on both ends, masked off by the EntryPoint.
+func (d *ValidationData) IsBlockRange() bool {
+	return d != nil && d.ValidAfter >= ValidityBlockRangeFlag && d.ValidUntil >= ValidityBlockRangeFlag
+}
+
 // SigFailed reports whether the aggregator field is SIG_VALIDATION_FAILED (1).
 func (d *ValidationData) SigFailed() bool {
 	return d != nil && d.Aggregator.Equal(types.NewAddressFromBytes([]byte{1}))
@@ -1014,10 +1069,19 @@ func EstimatePreVerificationGas(op *UserOperation, cfg *PreVerificationGasConfig
 	return new(big.Int).SetUint64(uint64(total - used)), nil
 }
 
-// SimulateValidationRequest is EntryPointSimulations' simulateValidation(op) input, run on Contract's address by state override.
+// Version is the EntryPoint release a simulation emulates; the zero value is V08.
+type Version uint8
+
+const (
+	V08 Version = iota
+	V09
+)
+
+// SimulateValidationRequest is EntryPointSimulations' simulateValidation(op) input, run on Contract's address by state override with Version's code.
 type SimulateValidationRequest struct {
 	Contract *types.Address
 	Op       *UserOperation
+	Version  Version
 }
 
 func NewSimulateValidationRequest(contract *types.Address, op *UserOperation) *SimulateValidationRequest {
@@ -1036,6 +1100,10 @@ func (r *SimulateValidationRequest) Validate() error {
 		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
 	}
 
+	if r.Version > V09 {
+		return fmt.Errorf("%w: unknown entry point version %d", bind.ErrInvalidRequest, r.Version)
+	}
+
 	if err := r.Op.Validate(); err != nil {
 		return fmt.Errorf("op: %w", err)
 	}
@@ -1049,6 +1117,7 @@ type SimulateHandleOpRequest struct {
 	Op             *UserOperation
 	Target         *types.Address
 	TargetCallData []byte
+	Version        Version
 }
 
 func NewSimulateHandleOpRequest(contract *types.Address, op *UserOperation, target *types.Address, targetCallData []byte) *SimulateHandleOpRequest {
@@ -1067,6 +1136,10 @@ func (r *SimulateHandleOpRequest) Validate() error {
 
 	if r.Contract == nil {
 		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Version > V09 {
+		return fmt.Errorf("%w: unknown entry point version %d", bind.ErrInvalidRequest, r.Version)
 	}
 
 	if err := r.Op.Validate(); err != nil {
@@ -1088,6 +1161,8 @@ type EstimateUserOperationGasRequest struct {
 	Config *PreVerificationGasConfig
 	// Authorization adds the cost of a new EIP-7702 authorization in the bundle transaction.
 	Authorization bool
+	// Version picks the EntryPointSimulations code; zero is V08.
+	Version Version
 }
 
 func NewEstimateUserOperationGasRequest(contract *types.Address, op *UserOperation, config *PreVerificationGasConfig, authorization bool) *EstimateUserOperationGasRequest {
@@ -1106,6 +1181,10 @@ func (r *EstimateUserOperationGasRequest) Validate() error {
 
 	if r.Contract == nil {
 		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Version > V09 {
+		return fmt.Errorf("%w: unknown entry point version %d", bind.ErrInvalidRequest, r.Version)
 	}
 
 	if r.Op == nil {
@@ -1138,4 +1217,97 @@ func (r *EstimateUserOperationGasRequest) simulationOp() *UserOperation {
 		op.PreVerificationGas = new(big.Int)
 	}
 	return &op
+}
+
+// ValidateSignaturesRequest is validateSignatures(userOps, signature)'s input on the aggregator Contract.
+type ValidateSignaturesRequest struct {
+	Contract  *types.Address
+	UserOps   []UserOperation
+	Signature []byte
+}
+
+func NewValidateSignaturesRequest(contract *types.Address, userOps []UserOperation, signature []byte) *ValidateSignaturesRequest {
+	return &ValidateSignaturesRequest{
+		Contract:  contract,
+		UserOps:   userOps,
+		Signature: signature,
+	}
+}
+
+func (r *ValidateSignaturesRequest) Validate() error {
+	if r == nil {
+		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract == nil || r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is nil or zero", bind.ErrInvalidRequest)
+	}
+
+	for i := range r.UserOps {
+		if err := (&r.UserOps[i]).Validate(); err != nil {
+			return fmt.Errorf("userOps[%d]: %w", i, err)
+		}
+	}
+
+	return nil
+}
+
+// ValidateUserOpSignatureRequest is validateUserOpSignature(userOp)'s input on the aggregator Contract.
+type ValidateUserOpSignatureRequest struct {
+	Contract *types.Address
+	UserOp   *UserOperation
+}
+
+func NewValidateUserOpSignatureRequest(contract *types.Address, userOp *UserOperation) *ValidateUserOpSignatureRequest {
+	return &ValidateUserOpSignatureRequest{
+		Contract: contract,
+		UserOp:   userOp,
+	}
+}
+
+func (r *ValidateUserOpSignatureRequest) Validate() error {
+	if r == nil {
+		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract == nil || r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is nil or zero", bind.ErrInvalidRequest)
+	}
+
+	if err := r.UserOp.Validate(); err != nil {
+		return fmt.Errorf("userOp: %w", err)
+	}
+
+	return nil
+}
+
+// AggregateSignaturesRequest is aggregateSignatures(userOps)'s input on the aggregator Contract.
+type AggregateSignaturesRequest struct {
+	Contract *types.Address
+	UserOps  []UserOperation
+}
+
+func NewAggregateSignaturesRequest(contract *types.Address, userOps []UserOperation) *AggregateSignaturesRequest {
+	return &AggregateSignaturesRequest{
+		Contract: contract,
+		UserOps:  userOps,
+	}
+}
+
+func (r *AggregateSignaturesRequest) Validate() error {
+	if r == nil {
+		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract == nil || r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is nil or zero", bind.ErrInvalidRequest)
+	}
+
+	for i := range r.UserOps {
+		if err := (&r.UserOps[i]).Validate(); err != nil {
+			return fmt.Errorf("userOps[%d]: %w", i, err)
+		}
+	}
+
+	return nil
 }

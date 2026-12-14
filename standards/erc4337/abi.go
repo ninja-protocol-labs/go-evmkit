@@ -18,6 +18,18 @@ import (
 // DefaultEntryPointV08 is EntryPoint v0.8.0's address, the same on every chain.
 var DefaultEntryPointV08 = types.MustNewAddressFromHex("0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108")
 
+// DefaultEntryPointV09 is EntryPoint v0.9.0's address, the same on every chain.
+var DefaultEntryPointV09 = types.MustNewAddressFromHex("0x433709009B8330FDa32311DF1C2AFA402eD8D009")
+
+// PaymasterSignatureMagic ends a v0.9 paymasterAndData carrying a paymaster signature: keccak256("PaymasterSignature")[:8].
+var PaymasterSignatureMagic = [8]byte{0x22, 0xe3, 0x25, 0xa2, 0x97, 0x43, 0x96, 0x56}
+
+// PaymasterSuffixLength is the v0.9 suffix after a paymaster signature: uint16(signature length) ‖ PaymasterSignatureMagic.
+const PaymasterSuffixLength = 10
+
+// ValidityBlockRangeFlag set on both validAfter and validUntil makes v0.9 read them as block numbers (AA27, AA37).
+const ValidityBlockRangeFlag = 1 << 47
+
 // EIP7702Marker is the Factory value of an EIP-7702 account; Pack writes it as initCode's first 20 bytes.
 var EIP7702Marker = types.MustNewAddressFromHex("0x7702000000000000000000000000000000000000")
 
@@ -33,12 +45,15 @@ const PaymasterDataOffset = 52
 // MaxNonceKeyBits is the width of a nonce key; the low 64 bits of a nonce are the key's sequence.
 const MaxNonceKeyBits = 192
 
-// InterfaceIDIEntryPoint, etc. are the ERC-165 ids EntryPoint v0.8 reports; InterfaceIDEntryPoint is the XOR of the three.
+// InterfaceIDIEntryPoint, etc. are the ERC-165 ids EntryPoint v0.8 reports; InterfaceIDEntryPoint is the XOR of the three. v0.9 adds getCurrentUserOpHash to IEntryPoint.
 var (
 	InterfaceIDIEntryPoint   = [4]byte{0x98, 0x9c, 0xcc, 0x58}
 	InterfaceIDIStakeManager = [4]byte{0xcf, 0x28, 0xef, 0x97}
 	InterfaceIDINonceManager = [4]byte{0x3e, 0x84, 0xf0, 0x21}
 	InterfaceIDEntryPoint    = [4]byte{0x69, 0x30, 0xd3, 0xee}
+
+	InterfaceIDIEntryPointV09 = [4]byte{0x28, 0x3f, 0x54, 0x89}
+	InterfaceIDEntryPointV09  = [4]byte{0xd9, 0x93, 0x4b, 0x3f}
 )
 
 var (
@@ -60,6 +75,7 @@ var (
 	senderCreatorFn           = abi.NewFunction("senderCreator", nil, abi.NewTypes(abi.Address))
 	getPackedUserOpTypeHashFn = abi.NewFunction("getPackedUserOpTypeHash", nil, abi.NewTypes(abi.Bytes32))
 	getDomainSeparatorV4Fn    = abi.NewFunction("getDomainSeparatorV4", nil, abi.NewTypes(abi.Bytes32))
+	getCurrentUserOpHashFn    = abi.NewFunction("getCurrentUserOpHash", nil, abi.NewTypes(abi.Bytes32))
 	getDepositInfoFn          = abi.NewFunction("getDepositInfo", abi.NewTypes(abi.Address), abi.NewTypes(depositInfoType))
 	balanceOfFn               = abi.NewFunction("balanceOf", abi.NewTypes(abi.Address), abi.NewTypes(abi.Uint256))
 	depositToFn               = abi.NewFunction("depositTo", abi.NewTypes(abi.Address), nil)
@@ -73,6 +89,9 @@ var (
 	simulateValidationFn      = abi.NewFunction("simulateValidation", abi.NewTypes(packedUserOperationType), abi.NewTypes(validationResultType))
 	simulateHandleOpFn        = abi.NewFunction("simulateHandleOp", abi.NewTypes(packedUserOperationType, abi.Address, abi.Bytes), abi.NewTypes(executionResultType))
 	executeUserOpFn           = abi.NewFunction("executeUserOp", abi.NewTypes(packedUserOperationType, abi.Bytes32), nil)
+	validateSignaturesFn      = abi.NewFunction("validateSignatures", abi.NewTypes(abi.Slice(packedUserOperationType), abi.Bytes), nil)
+	validateUserOpSignatureFn = abi.NewFunction("validateUserOpSignature", abi.NewTypes(packedUserOperationType), abi.NewTypes(abi.Bytes))
+	aggregateSignaturesFn     = abi.NewFunction("aggregateSignatures", abi.NewTypes(abi.Slice(packedUserOperationType)), abi.NewTypes(abi.Bytes))
 )
 
 // Custom errors EntryPoint reverts with, plus Solidity's Error(string) and OpenZeppelin's ReentrancyGuardTransient error.
@@ -86,6 +105,30 @@ var (
 	errReentrantCall             = abi.NewError("ReentrancyGuardReentrantCall", nil)
 	errReason                    = abi.NewError("Error", abi.NewTypes(abi.String))
 )
+
+// v0.9 custom errors that replace v0.8's string reasons, keyed to the same sentinels where the meaning is unchanged.
+var errV09Sentinels = map[abi.Selector]error{
+	abi.NewError("InvalidBeneficiary", abi.NewTypes(abi.Address)).Selector():                                           ErrInvalidBeneficiary,
+	abi.NewError("FailedSendToBeneficiary", abi.NewTypes(abi.Address, abi.Uint256, abi.Bytes)).Selector():              ErrFailedSendToBeneficiary,
+	abi.NewError("InternalFunction", nil).Selector():                                                                   ErrInternalCallOnly,
+	abi.NewError("InvalidPaymasterData", abi.NewTypes(abi.Uint256)).Selector():                                         ErrInvalidPaymasterAndData,
+	abi.NewError("InvalidPaymaster", abi.NewTypes(abi.Address)).Selector():                                             ErrInvalidPaymaster,
+	abi.NewError("Reentrancy", nil).Selector():                                                                         ErrReentrantCall,
+	abi.NewError("InvalidPaymasterSignatureLength", abi.NewTypes(abi.Uint256, abi.Uint256)).Selector():                 ErrInvalidPaymasterSignatureLength,
+	abi.NewError("Eip7702SenderWithoutCode", abi.NewTypes(abi.Address)).Selector():                                     ErrEIP7702SenderWithoutCode,
+	abi.NewError("Eip7702SenderNotDelegate", abi.NewTypes(abi.Address)).Selector():                                     ErrEIP7702SenderNotDelegate,
+	abi.NewError("NotFromEntryPoint", abi.NewTypes(abi.Address, abi.Address, abi.Address)).Selector():                  ErrShouldCallFromEntryPoint,
+	abi.NewError("InvalidUnstakeDelay", abi.NewTypes(abi.Uint256, abi.Uint256)).Selector():                             ErrInvalidUnstakeDelay,
+	abi.NewError("InvalidStake", abi.NewTypes(abi.Uint256, abi.Uint256)).Selector():                                    ErrInvalidStake,
+	abi.NewError("NotStaked", abi.NewTypes(abi.Uint256, abi.Uint256, abi.Bool)).Selector():                             ErrNotStaked,
+	abi.NewError("InsufficientDeposit", abi.NewTypes(abi.Uint256, abi.Uint256)).Selector():                             ErrWithdrawAmountTooLarge,
+	abi.NewError("StakeNotUnlocked", abi.NewTypes(abi.Uint256, abi.Uint256)).Selector():                                ErrStakeNotUnlocked,
+	abi.NewError("WithdrawalNotDue", abi.NewTypes(abi.Uint256, abi.Uint256)).Selector():                                ErrStakeWithdrawalNotDue,
+	abi.NewError("StakeWithdrawalFailed", abi.NewTypes(abi.Address, abi.Address, abi.Uint256, abi.Bytes)).Selector():   ErrStakeWithdrawFailed,
+	abi.NewError("DepositWithdrawalFailed", abi.NewTypes(abi.Address, abi.Address, abi.Uint256, abi.Bytes)).Selector(): ErrWithdrawFailed,
+	abi.NewError("PaymasterNotDeployed", abi.NewTypes(abi.Address)).Selector():                                         ErrPaymasterNotDeployed,
+	abi.NewError("NotImplemented", nil).Selector():                                                                     ErrNotImplemented,
+}
 
 // ErrSenderAlreadyConstructed, etc. are FailedOp's "AAxx" reasons; ErrFailedOp wraps every one of them.
 var (
@@ -101,12 +144,15 @@ var (
 	ErrSignatureError                    = errors.New("AA24 signature error")
 	ErrInvalidAccountNonce               = errors.New("AA25 invalid account nonce")
 	ErrOverVerificationGasLimit          = errors.New("AA26 over verification gas limit")
+	ErrOutsideValidBlockRange            = errors.New("AA27 outside valid block range")
 	ErrPaymasterNotDeployed              = errors.New("AA30 paymaster not deployed")
 	ErrPaymasterDepositTooLow            = errors.New("AA31 paymaster deposit too low")
 	ErrPaymasterExpiredOrNotDue          = errors.New("AA32 paymaster expired or not due")
 	ErrPaymasterReverted                 = errors.New("AA33 paymaster reverted")
 	ErrPaymasterSignatureError           = errors.New("AA34 paymaster signature error")
+	ErrMalformedPaymasterData            = errors.New("AA35 malformed paymaster data")
 	ErrOverPaymasterVerificationGasLimit = errors.New("AA36 over paymaster verification gas limit")
+	ErrPaymasterOutsideValidBlockRange   = errors.New("AA37 paymaster outside valid block range")
 	ErrInvalidBeneficiary                = errors.New("AA90 invalid beneficiary")
 	ErrFailedSendToBeneficiary           = errors.New("AA91 failed send to beneficiary")
 	ErrInternalCallOnly                  = errors.New("AA92 internal call only")
@@ -118,27 +164,33 @@ var (
 	ErrInitCodeTooSmall                  = errors.New("AA99 init code too small")
 )
 
-// ErrPostOpReverted, etc. are EntryPoint's other custom errors and StakeManager's Error(string) reasons.
+// ErrPostOpReverted, etc. are EntryPoint's other custom errors and StakeManager's Error(string) reasons; v0.9 adds the custom-error-only ones.
 var (
-	ErrPostOpReverted            = errors.New("post op reverted")
-	ErrSignatureValidationFailed = errors.New("signature validation failed")
-	ErrReentrantCall             = errors.New("reentrant call")
-	ErrUnstakeDelayRequired      = errors.New("must specify unstake delay")
-	ErrCannotDecreaseUnstakeTime = errors.New("cannot decrease unstake time")
-	ErrNoStakeSpecified          = errors.New("no stake specified")
-	ErrStakeOverflow             = errors.New("stake overflow")
-	ErrNotStaked                 = errors.New("not staked")
-	ErrAlreadyUnstaking          = errors.New("already unstaking")
-	ErrNoStakeToWithdraw         = errors.New("no stake to withdraw")
-	ErrStakeNotUnlocked          = errors.New("must call unlockStake first")
-	ErrStakeWithdrawalNotDue     = errors.New("stake withdrawal is not due")
-	ErrStakeWithdrawFailed       = errors.New("failed to withdraw stake")
-	ErrWithdrawAmountTooLarge    = errors.New("withdraw amount too large")
-	ErrWithdrawFailed            = errors.New("failed to withdraw")
-	ErrNoRevert                  = errors.New("call returned instead of reverting with its result")
-	ErrUserOperationReverted     = errors.New("user operation reverted")
-	ErrUnknown                   = errors.New("unknown revert")
-	errFailedOpCodes             = map[string]error{
+	ErrPostOpReverted                  = errors.New("post op reverted")
+	ErrSignatureValidationFailed       = errors.New("signature validation failed")
+	ErrReentrantCall                   = errors.New("reentrant call")
+	ErrUnstakeDelayRequired            = errors.New("must specify unstake delay")
+	ErrCannotDecreaseUnstakeTime       = errors.New("cannot decrease unstake time")
+	ErrNoStakeSpecified                = errors.New("no stake specified")
+	ErrStakeOverflow                   = errors.New("stake overflow")
+	ErrNotStaked                       = errors.New("not staked")
+	ErrAlreadyUnstaking                = errors.New("already unstaking")
+	ErrNoStakeToWithdraw               = errors.New("no stake to withdraw")
+	ErrStakeNotUnlocked                = errors.New("must call unlockStake first")
+	ErrStakeWithdrawalNotDue           = errors.New("stake withdrawal is not due")
+	ErrStakeWithdrawFailed             = errors.New("failed to withdraw stake")
+	ErrWithdrawAmountTooLarge          = errors.New("withdraw amount too large")
+	ErrWithdrawFailed                  = errors.New("failed to withdraw")
+	ErrInvalidUnstakeDelay             = errors.New("invalid unstake delay")
+	ErrInvalidStake                    = errors.New("invalid stake")
+	ErrInvalidPaymasterSignatureLength = errors.New("invalid paymaster signature length")
+	ErrEIP7702SenderWithoutCode        = errors.New("EIP-7702 sender has no code")
+	ErrEIP7702SenderNotDelegate        = errors.New("EIP-7702 sender is not a delegate")
+	ErrNotImplemented                  = errors.New("not implemented")
+	ErrNoRevert                        = errors.New("call returned instead of reverting with its result")
+	ErrUserOperationReverted           = errors.New("user operation reverted")
+	ErrUnknown                         = errors.New("unknown revert")
+	errFailedOpCodes                   = map[string]error{
 		"AA10": ErrSenderAlreadyConstructed,
 		"AA13": ErrInitCodeFailed,
 		"AA14": ErrInitCodeMustReturnSender,
@@ -150,12 +202,15 @@ var (
 		"AA24": ErrSignatureError,
 		"AA25": ErrInvalidAccountNonce,
 		"AA26": ErrOverVerificationGasLimit,
+		"AA27": ErrOutsideValidBlockRange,
 		"AA30": ErrPaymasterNotDeployed,
 		"AA31": ErrPaymasterDepositTooLow,
 		"AA32": ErrPaymasterExpiredOrNotDue,
 		"AA33": ErrPaymasterReverted,
 		"AA34": ErrPaymasterSignatureError,
+		"AA35": ErrMalformedPaymasterData,
 		"AA36": ErrOverPaymasterVerificationGasLimit,
+		"AA37": ErrPaymasterOutsideValidBlockRange,
 		"AA90": ErrInvalidBeneficiary,
 		"AA91": ErrFailedSendToBeneficiary,
 		"AA92": ErrInternalCallOnly,
@@ -182,7 +237,7 @@ var (
 	}
 )
 
-// Events from IEntryPoint and IStakeManager.
+// Events from IEntryPoint and IStakeManager; IgnoredInitCode and EIP7702AccountInitialized are v0.9 only.
 var (
 	userOperationEvent              = abi.NewEvent("UserOperationEvent", []abi.EventParam{{Type: abi.Bytes32, Indexed: true}, {Type: abi.Address, Indexed: true}, {Type: abi.Address, Indexed: true}, {Type: abi.Uint256}, {Type: abi.Bool}, {Type: abi.Uint256}, {Type: abi.Uint256}}, false)
 	accountDeployedEvent            = abi.NewEvent("AccountDeployed", []abi.EventParam{{Type: abi.Bytes32, Indexed: true}, {Type: abi.Address, Indexed: true}, {Type: abi.Address}, {Type: abi.Address}}, false)
@@ -196,6 +251,8 @@ var (
 	stakeLockedEvent                = abi.NewEvent("StakeLocked", []abi.EventParam{{Type: abi.Address, Indexed: true}, {Type: abi.Uint256}, {Type: abi.Uint256}}, false)
 	stakeUnlockedEvent              = abi.NewEvent("StakeUnlocked", []abi.EventParam{{Type: abi.Address, Indexed: true}, {Type: abi.Uint256}}, false)
 	stakeWithdrawnEvent             = abi.NewEvent("StakeWithdrawn", []abi.EventParam{{Type: abi.Address, Indexed: true}, {Type: abi.Address}, {Type: abi.Uint256}}, false)
+	ignoredInitCodeEvent            = abi.NewEvent("IgnoredInitCode", []abi.EventParam{{Type: abi.Bytes32, Indexed: true}, {Type: abi.Address, Indexed: true}, {Type: abi.Address}}, false)
+	eip7702AccountInitializedEvent  = abi.NewEvent("EIP7702AccountInitialized", []abi.EventParam{{Type: abi.Bytes32, Indexed: true}, {Type: abi.Address, Indexed: true}, {Type: abi.Address, Indexed: true}}, false)
 )
 
 // values returns p as the ABI tuple value of PackedUserOperation.
@@ -429,6 +486,20 @@ func DecodeGetDomainSeparatorV4(data []byte) (*types.Hash, error) {
 	return types.NewHashFromBytes(b), nil
 }
 
+// EncodeGetCurrentUserOpHash returns the calldata for v0.9's getCurrentUserOpHash().
+func EncodeGetCurrentUserOpHash() []byte {
+	return getCurrentUserOpHashFn.SelectorBytes()
+}
+
+// DecodeGetCurrentUserOpHash decodes the return data of getCurrentUserOpHash.
+func DecodeGetCurrentUserOpHash(data []byte) (*types.Hash, error) {
+	b, err := getCurrentUserOpHashFn.DecodeSingleReturn[[]byte](data)
+	if err != nil {
+		return nil, fmt.Errorf("erc4337: decodeGetCurrentUserOpHash: %w", err)
+	}
+	return types.NewHashFromBytes(b), nil
+}
+
 // EncodeGetDepositInfo returns the calldata for getDepositInfo(account).
 func EncodeGetDepositInfo(account *types.Address) ([]byte, error) {
 	data, err := getDepositInfoFn.EncodeCall(account)
@@ -640,7 +711,23 @@ func DecodeError(data []byte) error {
 		}
 		return fmt.Errorf("%w: %q", ErrUnknown, reason)
 	}
+	if sentinel, ok := errV09Sentinels[sel]; ok {
+		return fmt.Errorf("%w: %s", sentinel, encoding.Hex.EncodePrefixed(data))
+	}
 	return fmt.Errorf("%w: %s", ErrUnknown, encoding.Hex.EncodePrefixed(data))
+}
+
+// DecodePostOpReverted returns the paymaster's own revert data wrapped by PostOpReverted(bytes), e.g. a PostOpRevertReason event's RevertReason.
+func DecodePostOpReverted(data []byte) ([]byte, bool) {
+	vals, err := errPostOpReverted.Decode(data)
+	if err != nil {
+		return nil, false
+	}
+	reason, ok := vals[0].([]byte)
+	if !ok {
+		return nil, false
+	}
+	return reason, true
 }
 
 // DecodeFailedOp decodes FailedOp or FailedOpWithRevert revert data; Inner is nil for FailedOp.
@@ -863,4 +950,75 @@ func ParseValidationData(validationData *big.Int) (*ValidationData, error) {
 		validUntil = MaxValidUntil
 	}
 	return NewValidationData(types.NewAddressFromBytes(word[12:]), new(big.Int).SetBytes(word[:6]).Uint64(), validUntil), nil
+}
+
+// EncodeValidateSignatures returns the calldata for validateSignatures(userOps, signature).
+func EncodeValidateSignatures(userOps []UserOperation, signature []byte) ([]byte, error) {
+	packed := make([]any, len(userOps))
+	for i := range userOps {
+		p, err := (&userOps[i]).Pack()
+		if err != nil {
+			return nil, fmt.Errorf("erc4337: encodeValidateSignatures: userOps[%d]: %w", i, err)
+		}
+		packed[i] = p.values()
+	}
+	if signature == nil {
+		signature = []byte{}
+	}
+
+	data, err := validateSignaturesFn.EncodeCall(packed, signature)
+	if err != nil {
+		return nil, fmt.Errorf("erc4337: encodeValidateSignatures: %w", err)
+	}
+	return data, nil
+}
+
+// EncodeValidateUserOpSignature returns the calldata for validateUserOpSignature(userOp).
+func EncodeValidateUserOpSignature(userOp *UserOperation) ([]byte, error) {
+	p, err := userOp.Pack()
+	if err != nil {
+		return nil, fmt.Errorf("erc4337: encodeValidateUserOpSignature: %w", err)
+	}
+
+	data, err := validateUserOpSignatureFn.EncodeCall(p.values())
+	if err != nil {
+		return nil, fmt.Errorf("erc4337: encodeValidateUserOpSignature: %w", err)
+	}
+	return data, nil
+}
+
+// DecodeValidateUserOpSignature decodes the return data of validateUserOpSignature.
+func DecodeValidateUserOpSignature(data []byte) ([]byte, error) {
+	sig, err := validateUserOpSignatureFn.DecodeSingleReturn[[]byte](data)
+	if err != nil {
+		return nil, fmt.Errorf("erc4337: decodeValidateUserOpSignature: %w", err)
+	}
+	return sig, nil
+}
+
+// EncodeAggregateSignatures returns the calldata for aggregateSignatures(userOps).
+func EncodeAggregateSignatures(userOps []UserOperation) ([]byte, error) {
+	packed := make([]any, len(userOps))
+	for i := range userOps {
+		p, err := (&userOps[i]).Pack()
+		if err != nil {
+			return nil, fmt.Errorf("erc4337: encodeAggregateSignatures: userOps[%d]: %w", i, err)
+		}
+		packed[i] = p.values()
+	}
+
+	data, err := aggregateSignaturesFn.EncodeCall(packed)
+	if err != nil {
+		return nil, fmt.Errorf("erc4337: encodeAggregateSignatures: %w", err)
+	}
+	return data, nil
+}
+
+// DecodeAggregateSignatures decodes the return data of aggregateSignatures.
+func DecodeAggregateSignatures(data []byte) ([]byte, error) {
+	sig, err := aggregateSignaturesFn.DecodeSingleReturn[[]byte](data)
+	if err != nil {
+		return nil, fmt.Errorf("erc4337: decodeAggregateSignatures: %w", err)
+	}
+	return sig, nil
 }

@@ -1,6 +1,7 @@
 package erc4337
 
 import (
+	"bytes"
 	"context"
 	"encoding/json/v2"
 	"errors"
@@ -19,10 +20,13 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/internal/testenv"
 	"github.com/ninja-protocol-labs/go-evmkit/protocols/arbitrum/nodeinterface"
+	"github.com/ninja-protocol-labs/go-evmkit/protocols/uniswap/calibur"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/deploy"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip712"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip7702"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc7821"
 	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
@@ -34,11 +38,17 @@ type ERC4337Suite struct {
 	RPCURL                string
 	ChainID               *big.Int
 	EntryPointHex         string
+	EntryPointV09Hex      string
+	Simple7702V09Hex      string
 	Simple7702Hex         string
 	CaliburHex            string
 	FactoryHex            string
 	MulticallHex          string
 	NodeInterfaceHex      string
+	NicksFactoryHex       string
+	PaymasterByteCode     string
+	AggregatorByteCode    string
+	AggregatedAccountCode string
 	NativeSymbol          string
 	NativeDecimals        int
 	Timeout               time.Duration
@@ -51,6 +61,8 @@ type ERC4337Suite struct {
 	PreVerificationGas    *big.Int
 	DepositValue          *big.Int
 	StakeValue            *big.Int
+	PaymasterGas          *big.Int
+	PostOpGas             *big.Int
 
 	client        rpc.Client
 	key           *types.PrivateKey
@@ -61,6 +73,11 @@ type ERC4337Suite struct {
 	factory       *types.Address
 	multicall     *types.Address
 	nodeInterface *types.Address
+	paymaster     *types.Address
+	entryPointV09 *types.Address
+	delegateV09   *types.Address
+	paymasterV09  *types.Address
+	v09Key        *types.PrivateKey
 	recipient     *types.Address
 	accountKey    *types.PrivateKey
 	account       *types.Address
@@ -84,11 +101,17 @@ func TestERC4337Suite(t *testing.T) {
 		RPCURL:                c.RPCURL,
 		ChainID:               big.NewInt(int64(c.Constant.ChainID)),
 		EntryPointHex:         c.Addresses.Standard.EntryPointV08,
+		EntryPointV09Hex:      c.Addresses.Standard.EntryPointV09,
+		Simple7702V09Hex:      c.Addresses.Standard.Simple7702AccountV09,
 		Simple7702Hex:         c.Addresses.Standard.Simple7702Account,
 		CaliburHex:            c.Addresses.Protocol.Uniswap.Calibur,
 		FactoryHex:            c.Addresses.Standard.SimpleAccountFactoryV08,
 		MulticallHex:          c.Addresses.Standard.Multicall,
 		NodeInterfaceHex:      c.Addresses.Protocol.Arbitrum.NodeInterface,
+		NicksFactoryHex:       c.Addresses.Standard.NicksFactory,
+		PaymasterByteCode:     testenv.ERC4337PaymasterMockByteCodeHex,
+		AggregatorByteCode:    testenv.ERC4337AggregatorMockByteCodeHex,
+		AggregatedAccountCode: testenv.ERC4337AggregatedAccountMockByteCodeHex,
 		NativeSymbol:          c.Constant.NativeSymbol,
 		NativeDecimals:        c.Constant.NativeDecimals,
 		Timeout:               10 * time.Minute,
@@ -101,6 +124,8 @@ func TestERC4337Suite(t *testing.T) {
 		PreVerificationGas:    big.NewInt(60_000),
 		DepositValue:          big.NewInt(1_000_000_000_000),
 		StakeValue:            big.NewInt(1_000_000_000_000),
+		PaymasterGas:          big.NewInt(100_000),
+		PostOpGas:             big.NewInt(50_000),
 	})
 }
 
@@ -117,6 +142,14 @@ func (s *ERC4337Suite) SetupSuite() {
 	s.Require().NoError(err)
 	if s.Simple7702Hex != "" {
 		s.delegate, err = types.NewAddressFromHex(s.Simple7702Hex)
+		s.Require().NoError(err)
+	}
+	if s.EntryPointV09Hex != "" {
+		s.entryPointV09, err = types.NewAddressFromHex(s.EntryPointV09Hex)
+		s.Require().NoError(err)
+	}
+	if s.Simple7702V09Hex != "" {
+		s.delegateV09, err = types.NewAddressFromHex(s.Simple7702V09Hex)
 		s.Require().NoError(err)
 	}
 	if s.CaliburHex != "" {
@@ -140,12 +173,51 @@ func (s *ERC4337Suite) SetupSuite() {
 	s.recipient = types.NewAddressFromBytes(core.Keccak256(fmt.Appendf(nil, "%s-recipient", runtime)).Bytes()[12:])
 	s.salt = new(big.Int).SetBytes(core.Keccak256(fmt.Appendf(nil, "%s-salt", runtime)).Bytes())
 
+	if s.NicksFactoryHex != "" {
+		paymasterCode, err := encoding.Hex.Decode(s.PaymasterByteCode)
+		s.Require().NoError(err)
+		var priceHex string
+		s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGasPrice("gasPrice", &priceHex)))
+		price, err := encoding.Hex.DecodeBig(priceHex)
+		s.Require().NoError(err)
+		perOp := new(big.Int).Add(new(big.Int).Add(new(big.Int).Add(s.DeployVerificationGas, s.CallGas), new(big.Int).Add(s.PreVerificationGas, s.PaymasterGas)), s.PostOpGas)
+		paymasterDeposit := new(big.Int).Mul(new(big.Int).Mul(perOp, new(big.Int).Add(new(big.Int).Mul(price, big.NewInt(2)), big.NewInt(1_000_000))), big.NewInt(4))
+		deployer := deploy.NewNicksDeployer(s.client)
+		entryPoints := []*types.Address{s.entryPoint, s.entryPointV09}
+		paymasters := make([]*types.Address, len(entryPoints))
+		for i, entryPoint := range entryPoints {
+			if entryPoint == nil {
+				continue
+			}
+			paymasterReq := deploy.NewCreate2Request(types.MustNewAddressFromHex(s.NicksFactoryHex), deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(paymasterCode, abi.NewTypes(abi.Address), []any{entryPoint}), [32]byte(core.Keccak256(fmt.Appendf(nil, "%s-paymaster-%d", runtime, i)).Bytes())))
+			_, deployHash, err := deployer.Deploy(s.T().Context(), bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithChainID(s.ChainID).WithGasLimitBuffer(s.LimitBuffer)), paymasterReq)
+			s.Require().NoError(err)
+			deployReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, deployHash, s.ReceiptPollInterval, s.ReceiptTimeout)
+			s.Require().NoError(err)
+			s.Require().True(deployReceipt.Status, "paymaster deploy reverted")
+			paymasters[i], err = deployer.DeployAddress(paymasterReq)
+			s.Require().NoError(err)
+
+			_, fundHash, err := New(s.client).DepositTo(s.T().Context(), bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithChainID(s.ChainID).WithGasLimitBuffer(s.LimitBuffer)).WithValue(paymasterDeposit), NewDepositToRequest(entryPoint, paymasters[i]))
+			s.Require().NoError(err)
+			fundReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, fundHash, s.ReceiptPollInterval, s.ReceiptTimeout)
+			s.Require().NoError(err)
+			s.Require().True(fundReceipt.Status, "paymaster depositTo reverted")
+			s.totalFee.Add(s.totalFee, new(big.Int).Mul(deployReceipt.EffectiveGasPrice, new(big.Int).SetUint64(deployReceipt.GasUsed)))
+			s.totalFee.Add(s.totalFee, new(big.Int).Mul(fundReceipt.EffectiveGasPrice, new(big.Int).SetUint64(fundReceipt.GasUsed)))
+			s.totalFee.Add(s.totalFee, paymasterDeposit)
+			s.T().Logf("SetupSuite: ERC4337PaymasterMock %s for EntryPoint %s (tx %s), deposit %s (tx %s)", paymasters[i], entryPoint, deployHash, paymasterDeposit, fundHash)
+		}
+		s.paymaster, s.paymasterV09 = paymasters[0], paymasters[1]
+	}
+
 	var nativeHex string
 	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBalance("balance", s.from.String(), rpc.BlockTagLatest, &nativeHex)))
 	info, err := New(s.client).GetDepositInfo(s.T().Context(), nil, NewAccountRequest(s.entryPoint, s.from))
 	s.Require().NoError(err)
 	s.T().Logf("SetupSuite: chain %s, actor/bundler %s holds %s wei", s.ChainID, s.from, nativeHex)
 	s.T().Logf("SetupSuite: EntryPoint %s, Simple7702Account %s, Calibur %s, SimpleAccountFactory %s, Multicall3 %s, NodeInterface %s", s.entryPoint, s.delegate, s.calibur, s.factory, s.multicall, s.nodeInterface)
+	s.T().Logf("SetupSuite: EntryPoint v0.9 %s, Simple7702Account v0.9 %s", s.entryPointV09, s.delegateV09)
 	s.T().Logf("SetupSuite: actor deposit %s, staked %t, stake %s, unstakeDelaySec %d, withdrawTime %d", info.Deposit, info.Staked, info.Stake, info.UnstakeDelaySec, info.WithdrawTime)
 	s.T().Logf("SetupSuite: recipient %s, factory salt %s", s.recipient, s.salt)
 	s.T().Logf("SetupSuite: gas per op: verification %s (deploy %s), call %s, preVerification %s; LimitBuffer %d%%", s.VerificationGas, s.DeployVerificationGas, s.CallGas, s.PreVerificationGas, s.LimitBuffer)
@@ -602,7 +674,7 @@ func (s *ERC4337Suite) Test07FirstDelegationBundle() {
 		priority, err = encoding.Hex.DecodeBig(priorityHex)
 		s.Require().NoError(err)
 	}
-	executeData, err := abi.NewFunction("execute", abi.NewTypes(abi.Address, abi.Uint256, abi.Bytes), nil).EncodeCall(s.recipient, big.NewInt(1), []byte{})
+	executeData, err := EncodeAccountExecute(s.recipient, big.NewInt(1), []byte{})
 	s.Require().NoError(err)
 	nonce, err := client.GetNonce(s.T().Context(), nil, NewGetNonceRequest(s.entryPoint, account, big.NewInt(0)))
 	s.Require().NoError(err)
@@ -726,14 +798,13 @@ func (s *ERC4337Suite) Test08ReuseBundleWithInnerRevert() {
 		priority, err = encoding.Hex.DecodeBig(priorityHex)
 		s.Require().NoError(err)
 	}
-	execute := abi.NewFunction("execute", abi.NewTypes(abi.Address, abi.Uint256, abi.Bytes), nil)
-	transferData, err := execute.EncodeCall(s.recipient, big.NewInt(1), []byte{})
+	transferData, err := EncodeAccountExecute(s.recipient, big.NewInt(1), []byte{})
 	s.Require().NoError(err)
 	createSenderData, err := abi.NewFunction("createSender", abi.NewTypes(abi.Bytes), abi.NewTypes(abi.Address)).EncodeCall([]byte{})
 	s.Require().NoError(err)
 	creator, err := client.SenderCreator(s.T().Context(), nil, NewEntryPointRequest(s.entryPoint))
 	s.Require().NoError(err)
-	revertData, err := execute.EncodeCall(creator, big.NewInt(0), createSenderData)
+	revertData, err := EncodeAccountExecute(creator, big.NewInt(0), createSenderData)
 	s.Require().NoError(err)
 
 	nonce, err := client.GetNonce(s.T().Context(), nil, NewGetNonceRequest(s.entryPoint, s.account, big.NewInt(0)))
@@ -831,7 +902,7 @@ func (s *ERC4337Suite) Test09CounterfactualAccount() {
 	gasPrice, err := encoding.Hex.DecodeBig(gasPriceHex)
 	s.Require().NoError(err)
 	priority := big.NewInt(1_000_000)
-	executeData, err := abi.NewFunction("execute", abi.NewTypes(abi.Address, abi.Uint256, abi.Bytes), nil).EncodeCall(s.recipient, big.NewInt(1), []byte{})
+	executeData, err := EncodeAccountExecute(s.recipient, big.NewInt(1), []byte{})
 	s.Require().NoError(err)
 	op := UserOperation{
 		Sender:               sender,
@@ -1127,7 +1198,7 @@ func (s *ERC4337Suite) Test14DepositPaysPrefund() {
 	gasPrice, err := encoding.Hex.DecodeBig(gasPriceHex)
 	s.Require().NoError(err)
 	priority := big.NewInt(1_000_000)
-	executeData, err := abi.NewFunction("execute", abi.NewTypes(abi.Address, abi.Uint256, abi.Bytes), nil).EncodeCall(s.recipient, big.NewInt(0), []byte{})
+	executeData, err := EncodeAccountExecute(s.recipient, big.NewInt(0), []byte{})
 	s.Require().NoError(err)
 	op := UserOperation{
 		Sender:               account,
@@ -1237,7 +1308,7 @@ func (s *ERC4337Suite) Test15ParallelNonceKey() {
 	gasPrice, err := encoding.Hex.DecodeBig(gasPriceHex)
 	s.Require().NoError(err)
 	priority := big.NewInt(1_000_000)
-	executeData, err := abi.NewFunction("execute", abi.NewTypes(abi.Address, abi.Uint256, abi.Bytes), nil).EncodeCall(s.recipient, big.NewInt(0), []byte{})
+	executeData, err := EncodeAccountExecute(s.recipient, big.NewInt(0), []byte{})
 	s.Require().NoError(err)
 	op := UserOperation{
 		Sender:               s.account,
@@ -1319,14 +1390,13 @@ func (s *ERC4337Suite) Test16ExecuteBatchInsideOps() {
 		s.T().Skip("Test07 did not delegate an account")
 	}
 	client := New(s.client)
-	executeBatch := abi.NewFunction("executeBatch", abi.NewTypes(abi.Slice(abi.Tuple(abi.Address, abi.Uint256, abi.Bytes))), nil)
 	createSenderData, err := abi.NewFunction("createSender", abi.NewTypes(abi.Bytes), abi.NewTypes(abi.Address)).EncodeCall([]byte{})
 	s.Require().NoError(err)
 	creator, err := client.SenderCreator(s.T().Context(), nil, NewEntryPointRequest(s.entryPoint))
 	s.Require().NoError(err)
-	okBatch, err := executeBatch.EncodeCall([]any{[]any{s.recipient, big.NewInt(0), []byte{}}, []any{s.recipient, big.NewInt(0), []byte{}}})
+	okBatch, err := EncodeAccountExecuteBatch([]erc7821.Call{*erc7821.NewCall(s.recipient, big.NewInt(0), nil), *erc7821.NewCall(s.recipient, big.NewInt(0), nil)})
 	s.Require().NoError(err)
-	failingBatch, err := executeBatch.EncodeCall([]any{[]any{s.recipient, big.NewInt(0), []byte{}}, []any{creator, big.NewInt(0), createSenderData}})
+	failingBatch, err := EncodeAccountExecuteBatch([]erc7821.Call{*erc7821.NewCall(s.recipient, big.NewInt(0), nil), *erc7821.NewCall(creator, big.NewInt(0), createSenderData)})
 	s.Require().NoError(err)
 
 	var gasPriceHex string
@@ -1499,7 +1569,7 @@ func (s *ERC4337Suite) Test18EIP7702InitDataFails() {
 	designator, err := eip7702.EncodeDelegation(s.delegate)
 	s.Require().NoError(err)
 	opts := bind.NewCallOptions().WithFrom(s.from).WithStateOverride(rpc.NewStateOverride().WithCode(account, designator).WithBalance(account, new(big.Int).Exp(big.NewInt(10), big.NewInt(18), nil)))
-	initData, err := abi.NewFunction("execute", abi.NewTypes(abi.Address, abi.Uint256, abi.Bytes), nil).EncodeCall(s.recipient, big.NewInt(0), []byte{})
+	initData, err := EncodeAccountExecute(s.recipient, big.NewInt(0), []byte{})
 	s.Require().NoError(err)
 	op := UserOperation{
 		Sender:               account,
@@ -1553,7 +1623,7 @@ func (s *ERC4337Suite) Test19SimulateValidation() {
 	s.Require().NoError(err)
 	override := rpc.NewStateOverride().WithCode(account, designator).WithBalance(account, new(big.Int).Exp(big.NewInt(10), big.NewInt(18), nil))
 	opts := bind.NewCallOptions().WithFrom(s.from).WithStateOverride(override)
-	executeData, err := abi.NewFunction("execute", abi.NewTypes(abi.Address, abi.Uint256, abi.Bytes), nil).EncodeCall(s.recipient, big.NewInt(0), []byte{})
+	executeData, err := EncodeAccountExecute(s.recipient, big.NewInt(0), []byte{})
 	s.Require().NoError(err)
 	op := UserOperation{
 		Sender:               account,
@@ -1632,7 +1702,7 @@ func (s *ERC4337Suite) Test20SimulateHandleOp() {
 	designator, err := eip7702.EncodeDelegation(s.delegate)
 	s.Require().NoError(err)
 	opts := bind.NewCallOptions().WithFrom(s.from).WithStateOverride(rpc.NewStateOverride().WithCode(account, designator).WithBalance(account, new(big.Int).Exp(big.NewInt(10), big.NewInt(18), nil)))
-	executeData, err := abi.NewFunction("execute", abi.NewTypes(abi.Address, abi.Uint256, abi.Bytes), nil).EncodeCall(s.recipient, big.NewInt(0), []byte{})
+	executeData, err := EncodeAccountExecute(s.recipient, big.NewInt(0), []byte{})
 	s.Require().NoError(err)
 	op := UserOperation{
 		Sender:               account,
@@ -1703,7 +1773,7 @@ func (s *ERC4337Suite) Test21EstimateFirstDelegationBundle() {
 	gasPrice, err := encoding.Hex.DecodeBig(gasPriceHex)
 	s.Require().NoError(err)
 	priority := big.NewInt(1_000_000)
-	executeData, err := abi.NewFunction("execute", abi.NewTypes(abi.Address, abi.Uint256, abi.Bytes), nil).EncodeCall(s.recipient, big.NewInt(0), []byte{})
+	executeData, err := EncodeAccountExecute(s.recipient, big.NewInt(0), []byte{})
 	s.Require().NoError(err)
 	stub, err := accountKey.Sign(PackedUserOperationTypehash)
 	s.Require().NoError(err)
@@ -1811,7 +1881,7 @@ func (s *ERC4337Suite) Test22EstimateCounterfactualBundle() {
 	gasPrice, err := encoding.Hex.DecodeBig(gasPriceHex)
 	s.Require().NoError(err)
 	priority := big.NewInt(1_000_000)
-	executeData, err := abi.NewFunction("execute", abi.NewTypes(abi.Address, abi.Uint256, abi.Bytes), nil).EncodeCall(s.recipient, big.NewInt(0), []byte{})
+	executeData, err := EncodeAccountExecute(s.recipient, big.NewInt(0), []byte{})
 	s.Require().NoError(err)
 	stub, err := ownerKey.Sign(PackedUserOperationTypehash)
 	s.Require().NoError(err)
@@ -1905,7 +1975,7 @@ func (s *ERC4337Suite) Test23EstimateRejectsFailingOps() {
 	designator, err := eip7702.EncodeDelegation(s.delegate)
 	s.Require().NoError(err)
 	opts := bind.NewCallOptions().WithStateOverride(rpc.NewStateOverride().WithCode(account, designator))
-	revertingCall, err := abi.NewFunction("execute", abi.NewTypes(abi.Address, abi.Uint256, abi.Bytes), nil).EncodeCall(s.entryPoint, big.NewInt(0), []byte{0xde, 0xad, 0xbe, 0xef})
+	revertingCall, err := EncodeAccountExecute(s.entryPoint, big.NewInt(0), []byte{0xde, 0xad, 0xbe, 0xef})
 	s.Require().NoError(err)
 	stub, err := accountKey.Sign(PackedUserOperationTypehash)
 	s.Require().NoError(err)
@@ -1973,9 +2043,8 @@ func (s *ERC4337Suite) Test24EstimateCaliburExecuteUserOp() {
 	gasPrice, err := encoding.Hex.DecodeBig(gasPriceHex)
 	s.Require().NoError(err)
 	priority := big.NewInt(1_000_000)
-	batch, err := abi.Pack(abi.NewTypes(abi.Tuple(abi.Slice(abi.Tuple(abi.Address, abi.Uint256, abi.Bytes)), abi.Bool)), []any{[][]any{{s.recipient, big.NewInt(0), []byte{}}, {s.recipient, big.NewInt(0), []byte{0x01}}}, true})
+	callData, err := calibur.EncodeExecuteUserOp(calibur.NewBatchedCall([]erc7821.Call{*erc7821.NewCall(s.recipient, big.NewInt(0), nil), *erc7821.NewCall(s.recipient, big.NewInt(0), []byte{0x01})}, true))
 	s.Require().NoError(err)
-	callData := append([]byte{0x8d, 0xd7, 0x71, 0x2f}, batch...)
 
 	var directHex string
 	direct := s.client.Call(s.T().Context(), rpc.ETHEstimateGas("direct", rpc.NewCallArgs(s.entryPoint.String(), "", encoding.Hex.EncodePrefixed(callData)).WithTo(account.String()), rpc.BlockTagLatest, override, &directHex))
@@ -2066,4 +2135,924 @@ func (s *ERC4337Suite) Test24EstimateCaliburExecuteUserOp() {
 	s.T().Logf("\tdepositTo %s = 2 x %s gas x maxFee %s (tx %s)", deposit, limit, op.MaxFeePerGas, depositHash)
 	s.T().Logf("\top %s: UserOperationEvent{success %t, actualGasCost %s, actualGasUsed %s of %s}", userOpHash, events[0].Success, events[0].ActualGasCost, events[0].ActualGasUsed, limit)
 	s.T().Logf("\ttype-4 bundle tx %s (block %d, gas %d, price %s)", hash, receipt.BlockNumber, receipt.GasUsed, receipt.EffectiveGasPrice)
+}
+
+func (s *ERC4337Suite) Test25PaymasterSponsorsFreshAccount() {
+	if s.delegate == nil || s.paymaster == nil {
+		s.T().Skip("testenv: no Simple7702Account or Nick's factory configured for this network")
+	}
+	client := New(s.client)
+	accountKey, err := types.GeneratePrivateKey()
+	s.Require().NoError(err)
+	account := core.PubkeyToAddress(accountKey.PublicKey())
+
+	var gasPriceHex string
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGasPrice("gasPrice", &gasPriceHex)))
+	gasPrice, err := encoding.Hex.DecodeBig(gasPriceHex)
+	s.Require().NoError(err)
+	priority := big.NewInt(1_000_000)
+	executeData, err := EncodeAccountExecute(s.recipient, big.NewInt(0), nil)
+	s.Require().NoError(err)
+	op := UserOperation{
+		Sender:                        account,
+		Nonce:                         big.NewInt(0),
+		Factory:                       EIP7702Marker.Copy(),
+		CallData:                      executeData,
+		CallGasLimit:                  s.CallGas,
+		VerificationGasLimit:          s.VerificationGas,
+		PreVerificationGas:            s.PreVerificationGas,
+		MaxFeePerGas:                  new(big.Int).Add(new(big.Int).Mul(gasPrice, big.NewInt(2)), priority),
+		MaxPriorityFeePerGas:          priority,
+		Paymaster:                     s.paymaster,
+		PaymasterVerificationGasLimit: s.PaymasterGas,
+		PaymasterPostOpGasLimit:       big.NewInt(0),
+	}
+	signature, err := op.SignV08(s.entryPoint, s.ChainID, s.delegate, accountKey)
+	s.Require().NoError(err)
+	op.Signature = signature.LegacyBytes()
+	userOpHash, err := op.HashV08(s.entryPoint, s.ChainID, s.delegate)
+	s.Require().NoError(err)
+
+	auth, err := eip7702.NewAuthorization(s.ChainID, s.delegate, 0)
+	s.Require().NoError(err)
+	s.Require().NoError(auth.Sign(accountKey))
+	cfg := tx.NewSetCodeTxConfigurator(nil, nil, nil, nil, []core.Authorization{*auth}).
+		WithChainID(s.ChainID).
+		WithGasLimitBuffer(s.LimitBuffer)
+	var tmpl tx.Template = cfg
+	if s.nodeInterface != nil {
+		tmpl = nodeinterface.NewSetCodeTemplate(s.nodeInterface, cfg)
+	}
+
+	var hash *types.Hash
+	deadline := time.Now().Add(20 * time.Second)
+	for {
+		_, hash, err = client.HandleOps(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewHandleOpsRequest(s.entryPoint, []UserOperation{op}, s.from))
+		if err == nil || time.Now().After(deadline) {
+			break
+		}
+		time.Sleep(s.ReceiptPollInterval)
+	}
+	s.Require().NoError(err, "sponsored bundle not accepted")
+	receipt, err := tx.WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
+	s.Require().NoError(err)
+	s.Require().True(receipt.Status, "handleOps reverted")
+	s.mu.Lock()
+	s.totalFee.Add(s.totalFee, new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed)))
+	s.authorities = append(s.authorities, accountKey)
+	s.mu.Unlock()
+
+	events, err := ExtractUserOperationEvents(receipt.Logs)
+	s.Require().NoError(err)
+	s.Require().Len(events, 1)
+	s.Require().True(events[0].UserOpHash.Equal(userOpHash))
+	s.Require().True(events[0].Success)
+	s.Require().True(events[0].Paymaster.Equal(s.paymaster))
+	before, err := client.BalanceOf(s.T().Context(), bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber-1)), NewAccountRequest(s.entryPoint, s.paymaster))
+	s.Require().NoError(err)
+	at := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
+	after, err := client.BalanceOf(s.T().Context(), at, NewAccountRequest(s.entryPoint, s.paymaster))
+	s.Require().NoError(err)
+	s.Require().Zero(new(big.Int).Sub(before, events[0].ActualGasCost).Cmp(after))
+	accountDeposit, err := client.BalanceOf(s.T().Context(), at, NewAccountRequest(s.entryPoint, account))
+	s.Require().NoError(err)
+	s.Require().Zero(accountDeposit.Sign())
+	var nativeHex string
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBalance("balance", account.String(), encoding.Hex.EncodeUint64(receipt.BlockNumber), &nativeHex)))
+	s.Require().Equal("0x0", nativeHex)
+
+	s.T().Logf("ERC4337 Test25PaymasterSponsorsFreshAccount Result")
+	s.T().Logf("\taccount %s (fresh key, no ETH, no deposit), paymaster %s", account, s.paymaster)
+	s.T().Logf("\top %s: first delegation, execute(%s, 0, 0x), paymaster gas %s, postOp 0", userOpHash, s.recipient, s.PaymasterGas)
+	s.T().Logf("\tUserOperationEvent{success %t, paymaster %s, actualGasCost %s, actualGasUsed %s}", events[0].Success, events[0].Paymaster, events[0].ActualGasCost, events[0].ActualGasUsed)
+	s.T().Logf("\tpaymaster deposit %s -> %s, account deposit %s, account ETH %s", before, after, accountDeposit, nativeHex)
+	s.T().Logf("\ttype-4 bundle tx %s (block %d, gas %d, price %s)", hash, receipt.BlockNumber, receipt.GasUsed, receipt.EffectiveGasPrice)
+}
+
+func (s *ERC4337Suite) Test26PaymasterValidationFailuresOnCall() {
+	if s.delegate == nil || s.paymaster == nil {
+		s.T().Skip("testenv: no Simple7702Account or Nick's factory configured for this network")
+	}
+	client := New(s.client)
+	accountKey, err := types.GeneratePrivateKey()
+	s.Require().NoError(err)
+	account := core.PubkeyToAddress(accountKey.PublicKey())
+	designator, err := eip7702.EncodeDelegation(s.delegate)
+	s.Require().NoError(err)
+	opts := bind.NewCallOptions().WithFrom(s.from).WithStateOverride(rpc.NewStateOverride().WithCode(account, designator))
+	deposit, err := client.BalanceOf(s.T().Context(), nil, NewAccountRequest(s.entryPoint, s.paymaster))
+	s.Require().NoError(err)
+
+	var gasPriceHex string
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGasPrice("gasPrice", &gasPriceHex)))
+	gasPrice, err := encoding.Hex.DecodeBig(gasPriceHex)
+	s.Require().NoError(err)
+	priority := big.NewInt(1_000_000)
+	base := UserOperation{
+		Sender:                        account,
+		Nonce:                         big.NewInt(0),
+		CallGasLimit:                  s.CallGas,
+		VerificationGasLimit:          s.VerificationGas,
+		PreVerificationGas:            s.PreVerificationGas,
+		MaxFeePerGas:                  new(big.Int).Add(new(big.Int).Mul(gasPrice, big.NewInt(2)), priority),
+		MaxPriorityFeePerGas:          priority,
+		Paymaster:                     s.paymaster,
+		PaymasterVerificationGasLimit: s.PaymasterGas,
+		PaymasterPostOpGasLimit:       big.NewInt(0),
+	}
+
+	good := base
+	signature, err := good.SignV08(s.entryPoint, s.ChainID, nil, accountKey)
+	s.Require().NoError(err)
+	good.Signature = signature.LegacyBytes()
+	calldata, err := EncodeHandleOps([]UserOperation{good}, s.from)
+	s.Require().NoError(err)
+	_, err = bind.Call(s.T().Context(), s.client, opts, s.entryPoint, calldata)
+	s.Require().NoError(err, "a sponsored op must pass under the override")
+
+	badSignature := base
+	badSignature.PaymasterData = []byte{0x01}
+	signature, err = badSignature.SignV08(s.entryPoint, s.ChainID, nil, accountKey)
+	s.Require().NoError(err)
+	badSignature.Signature = signature.LegacyBytes()
+	calldata, err = EncodeHandleOps([]UserOperation{badSignature}, s.from)
+	s.Require().NoError(err)
+	_, err = bind.Call(s.T().Context(), s.client, opts, s.entryPoint, calldata)
+	aa34 := MapRevertError(err)
+	s.Require().ErrorIs(aa34, ErrPaymasterSignatureError)
+
+	tooExpensive := base
+	tooExpensive.MaxFeePerGas = new(big.Int).Add(deposit, big.NewInt(1))
+	tooExpensive.MaxPriorityFeePerGas = new(big.Int).Add(deposit, big.NewInt(1))
+	signature, err = tooExpensive.SignV08(s.entryPoint, s.ChainID, nil, accountKey)
+	s.Require().NoError(err)
+	tooExpensive.Signature = signature.LegacyBytes()
+	calldata, err = EncodeHandleOps([]UserOperation{tooExpensive}, s.from)
+	s.Require().NoError(err)
+	_, err = bind.Call(s.T().Context(), s.client, opts, s.entryPoint, calldata)
+	aa31 := MapRevertError(err)
+	s.Require().ErrorIs(aa31, ErrPaymasterDepositTooLow)
+
+	noCode := base
+	noCode.Paymaster = s.recipient
+	signature, err = noCode.SignV08(s.entryPoint, s.ChainID, nil, accountKey)
+	s.Require().NoError(err)
+	noCode.Signature = signature.LegacyBytes()
+	simulated, aa30 := client.SimulateValidation(s.T().Context(), opts, NewSimulateValidationRequest(s.entryPoint, &noCode))
+	s.Require().ErrorIs(aa30, ErrPaymasterNotDeployed)
+	s.Require().Nil(simulated)
+
+	s.T().Logf("ERC4337 Test26PaymasterValidationFailuresOnCall Result")
+	s.T().Logf("\taccount %s (designator override), paymaster %s with deposit %s", account, s.paymaster, deposit)
+	s.T().Logf("\tpaymasterData 0x01: %v", aa34)
+	s.T().Logf("\tmaxFee %s (prefund > deposit): %v", tooExpensive.MaxFeePerGas, aa31)
+	s.T().Logf("\tsimulateValidation with paymaster %s (no code): %v", s.recipient, aa30)
+}
+
+func (s *ERC4337Suite) Test27PostOpRevertReason() {
+	if s.delegate == nil || s.paymaster == nil {
+		s.T().Skip("testenv: no Simple7702Account or Nick's factory configured for this network")
+	}
+	client := New(s.client)
+	accountKey, err := types.GeneratePrivateKey()
+	s.Require().NoError(err)
+	account := core.PubkeyToAddress(accountKey.PublicKey())
+
+	var gasPriceHex string
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGasPrice("gasPrice", &gasPriceHex)))
+	gasPrice, err := encoding.Hex.DecodeBig(gasPriceHex)
+	s.Require().NoError(err)
+	priority := big.NewInt(1_000_000)
+	executeData, err := EncodeAccountExecute(s.recipient, big.NewInt(0), nil)
+	s.Require().NoError(err)
+	op := UserOperation{
+		Sender:                        account,
+		Nonce:                         big.NewInt(0),
+		Factory:                       EIP7702Marker.Copy(),
+		CallData:                      executeData,
+		CallGasLimit:                  s.CallGas,
+		VerificationGasLimit:          s.VerificationGas,
+		PreVerificationGas:            s.PreVerificationGas,
+		MaxFeePerGas:                  new(big.Int).Add(new(big.Int).Mul(gasPrice, big.NewInt(2)), priority),
+		MaxPriorityFeePerGas:          priority,
+		Paymaster:                     s.paymaster,
+		PaymasterVerificationGasLimit: s.PaymasterGas,
+		PaymasterPostOpGasLimit:       s.PostOpGas,
+		PaymasterData:                 []byte{0x02},
+	}
+	signature, err := op.SignV08(s.entryPoint, s.ChainID, s.delegate, accountKey)
+	s.Require().NoError(err)
+	op.Signature = signature.LegacyBytes()
+	userOpHash, err := op.HashV08(s.entryPoint, s.ChainID, s.delegate)
+	s.Require().NoError(err)
+
+	auth, err := eip7702.NewAuthorization(s.ChainID, s.delegate, 0)
+	s.Require().NoError(err)
+	s.Require().NoError(auth.Sign(accountKey))
+	cfg := tx.NewSetCodeTxConfigurator(nil, nil, nil, nil, []core.Authorization{*auth}).
+		WithChainID(s.ChainID).
+		WithGasLimitBuffer(s.LimitBuffer)
+	var tmpl tx.Template = cfg
+	if s.nodeInterface != nil {
+		tmpl = nodeinterface.NewSetCodeTemplate(s.nodeInterface, cfg)
+	}
+
+	var hash *types.Hash
+	deadline := time.Now().Add(20 * time.Second)
+	for {
+		_, hash, err = client.HandleOps(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewHandleOpsRequest(s.entryPoint, []UserOperation{op}, s.from))
+		if err == nil || time.Now().After(deadline) {
+			break
+		}
+		time.Sleep(s.ReceiptPollInterval)
+	}
+	s.Require().NoError(err, "postOp-reverting bundle not accepted")
+	receipt, err := tx.WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
+	s.Require().NoError(err)
+	s.Require().True(receipt.Status, "handleOps reverted")
+	s.mu.Lock()
+	s.totalFee.Add(s.totalFee, new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed)))
+	s.authorities = append(s.authorities, accountKey)
+	s.mu.Unlock()
+
+	events, err := ExtractUserOperationEvents(receipt.Logs)
+	s.Require().NoError(err)
+	s.Require().Len(events, 1)
+	s.Require().True(events[0].UserOpHash.Equal(userOpHash))
+	s.Require().False(events[0].Success)
+	s.Require().True(events[0].Paymaster.Equal(s.paymaster))
+	reverts, err := ExtractPostOpRevertReasons(receipt.Logs)
+	s.Require().NoError(err)
+	s.Require().Len(reverts, 1)
+	s.Require().True(reverts[0].UserOpHash.Equal(userOpHash))
+	s.Require().True(reverts[0].Sender.Equal(account))
+	s.Require().Zero(reverts[0].Nonce.Sign())
+	s.Require().ErrorIs(DecodeError(reverts[0].RevertReason), ErrPostOpReverted)
+	inner, ok := DecodePostOpReverted(reverts[0].RevertReason)
+	s.Require().True(ok)
+	vals, err := abi.NewError("PostOpFailed", abi.NewTypes(abi.Address, abi.Uint256)).Decode(inner)
+	s.Require().NoError(err)
+	sender, ok := vals[0].(*types.Address)
+	s.Require().True(ok)
+	s.Require().True(sender.Equal(account))
+	cost, ok := vals[1].(*big.Int)
+	s.Require().True(ok)
+	s.Require().Positive(cost.Sign())
+
+	s.T().Logf("ERC4337 Test27PostOpRevertReason Result")
+	s.T().Logf("\taccount %s (fresh key), paymaster %s, paymasterData 0x02, postOp gas %s", account, s.paymaster, s.PostOpGas)
+	s.T().Logf("\tPostOpRevertReason{userOpHash %s, sender %s, nonce %s, revertReason %s}", reverts[0].UserOpHash, reverts[0].Sender, reverts[0].Nonce, encoding.Hex.EncodePrefixed(reverts[0].RevertReason))
+	s.T().Logf("\tinner PostOpFailed(sender %s, actualGasCost %s)", sender, cost)
+	s.T().Logf("\tUserOperationEvent{success %t, actualGasCost %s, actualGasUsed %s}", events[0].Success, events[0].ActualGasCost, events[0].ActualGasUsed)
+	s.T().Logf("\ttype-4 bundle tx %s (block %d, gas %d, price %s)", hash, receipt.BlockNumber, receipt.GasUsed, receipt.EffectiveGasPrice)
+}
+
+func (s *ERC4337Suite) Test28HandleAggregatedOps() {
+	if s.NicksFactoryHex == "" {
+		s.T().Skip("testenv: no Nick's factory configured for this network")
+	}
+	client := New(s.client)
+	deployer := deploy.NewNicksDeployer(s.client)
+	salt := [32]byte(core.Keccak256(fmt.Appendf(nil, "go-evmkit-erc4337-aggregator-%d", time.Now().UnixNano())).Bytes())
+
+	aggregatorCode, err := encoding.Hex.Decode(s.AggregatorByteCode)
+	s.Require().NoError(err)
+	aggregatorReq := deploy.NewCreate2Request(types.MustNewAddressFromHex(s.NicksFactoryHex), deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(aggregatorCode, abi.NewTypes(abi.Address), []any{s.entryPoint}), salt))
+	_, aggregatorHash, err := deployer.Deploy(s.T().Context(), bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithChainID(s.ChainID).WithGasLimitBuffer(s.LimitBuffer)), aggregatorReq)
+	s.Require().NoError(err)
+	aggregatorReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, aggregatorHash, s.ReceiptPollInterval, s.ReceiptTimeout)
+	s.Require().NoError(err)
+	s.Require().True(aggregatorReceipt.Status, "aggregator deploy reverted")
+	aggregator, err := deployer.DeployAddress(aggregatorReq)
+	s.Require().NoError(err)
+
+	accountCode, err := encoding.Hex.Decode(s.AggregatedAccountCode)
+	s.Require().NoError(err)
+	accountReq := deploy.NewCreate2Request(types.MustNewAddressFromHex(s.NicksFactoryHex), deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(accountCode, abi.NewTypes(abi.Address, abi.Address), []any{s.entryPoint, aggregator}), salt))
+	_, accountHash, err := deployer.Deploy(s.T().Context(), bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithChainID(s.ChainID).WithGasLimitBuffer(s.LimitBuffer)), accountReq)
+	s.Require().NoError(err)
+	accountReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, accountHash, s.ReceiptPollInterval, s.ReceiptTimeout)
+	s.Require().NoError(err)
+	s.Require().True(accountReceipt.Status, "aggregated account deploy reverted")
+	account, err := deployer.DeployAddress(accountReq)
+	s.Require().NoError(err)
+
+	var gasPriceHex string
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGasPrice("gasPrice", &gasPriceHex)))
+	gasPrice, err := encoding.Hex.DecodeBig(gasPriceHex)
+	s.Require().NoError(err)
+	priority := big.NewInt(1_000_000)
+	maxFee := new(big.Int).Add(new(big.Int).Mul(gasPrice, big.NewInt(2)), priority)
+	executeData, err := EncodeAccountExecute(s.recipient, big.NewInt(0), nil)
+	s.Require().NoError(err)
+	ops := []UserOperation{
+		{Sender: account, Nonce: big.NewInt(0), CallData: executeData, CallGasLimit: s.CallGas, VerificationGasLimit: s.VerificationGas, PreVerificationGas: s.PreVerificationGas, MaxFeePerGas: maxFee, MaxPriorityFeePerGas: priority},
+		{Sender: account, Nonce: big.NewInt(1), CallData: executeData, CallGasLimit: s.CallGas, VerificationGasLimit: s.VerificationGas, PreVerificationGas: s.PreVerificationGas, MaxFeePerGas: maxFee, MaxPriorityFeePerGas: priority},
+	}
+	for i := range ops {
+		sig, err := client.ValidateUserOpSignature(s.T().Context(), nil, NewValidateUserOpSignatureRequest(aggregator, &ops[i]))
+		s.Require().NoError(err)
+		s.Require().Empty(sig)
+		(&ops[i]).Signature = sig
+	}
+	hash0, err := (&ops[0]).HashV08(s.entryPoint, s.ChainID, nil)
+	s.Require().NoError(err)
+	hash1, err := (&ops[1]).HashV08(s.entryPoint, s.ChainID, nil)
+	s.Require().NoError(err)
+	aggregated, err := client.AggregateSignatures(s.T().Context(), nil, NewAggregateSignaturesRequest(aggregator, ops))
+	s.Require().NoError(err)
+	s.Require().Equal(append(hash0.Bytes(), hash1.Bytes()...), aggregated)
+	s.Require().NoError(client.ValidateSignatures(s.T().Context(), nil, NewValidateSignaturesRequest(aggregator, ops, aggregated)))
+	swapped := append(hash1.Bytes(), hash0.Bytes()...)
+	mismatch := client.ValidateSignatures(s.T().Context(), nil, NewValidateSignaturesRequest(aggregator, ops, swapped))
+	s.Require().ErrorIs(mismatch, ErrUnknown)
+	s.Require().ErrorContains(mismatch, "ERC4337AggregatorMock: signature mismatch")
+
+	deposit := new(big.Int).Mul(new(big.Int).Mul(new(big.Int).Add(new(big.Int).Add(s.VerificationGas, s.CallGas), s.PreVerificationGas), maxFee), big.NewInt(4))
+	_, depositHash, err := client.DepositTo(s.T().Context(), bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithChainID(s.ChainID).WithGasLimitBuffer(s.LimitBuffer)).WithValue(deposit), NewDepositToRequest(s.entryPoint, account))
+	s.Require().NoError(err)
+	depositReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, depositHash, s.ReceiptPollInterval, s.ReceiptTimeout)
+	s.Require().NoError(err)
+	s.Require().True(depositReceipt.Status, "depositTo reverted")
+
+	plain, err := EncodeHandleOps(ops, s.from)
+	s.Require().NoError(err)
+	_, err = bind.Call(s.T().Context(), s.client, bind.NewCallOptions().WithFrom(s.from), s.entryPoint, plain)
+	aa24 := MapRevertError(err)
+	s.Require().ErrorIs(aa24, ErrSignatureError)
+	wrong, err := EncodeHandleAggregatedOps([]UserOpsPerAggregator{*NewUserOpsPerAggregator(ops, aggregator, swapped)}, s.from)
+	s.Require().NoError(err)
+	_, err = bind.Call(s.T().Context(), s.client, bind.NewCallOptions().WithFrom(s.from), s.entryPoint, wrong)
+	rejected := MapRevertError(err)
+	s.Require().ErrorIs(rejected, ErrSignatureValidationFailed)
+
+	_, hash, err := client.HandleAggregatedOps(s.T().Context(), bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithChainID(s.ChainID).WithGasLimitBuffer(s.LimitBuffer)), NewHandleAggregatedOpsRequest(s.entryPoint, []UserOpsPerAggregator{*NewUserOpsPerAggregator(ops, aggregator, aggregated)}, s.from))
+	s.Require().NoError(err)
+	receipt, err := tx.WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
+	s.Require().NoError(err)
+	s.Require().True(receipt.Status, "handleAggregatedOps reverted")
+	s.mu.Lock()
+	for _, r := range []*core.Receipt{aggregatorReceipt, accountReceipt, depositReceipt, receipt} {
+		s.totalFee.Add(s.totalFee, new(big.Int).Mul(r.EffectiveGasPrice, new(big.Int).SetUint64(r.GasUsed)))
+	}
+	s.totalFee.Add(s.totalFee, deposit)
+	s.mu.Unlock()
+
+	changes, err := ExtractSignatureAggregatorChanges(receipt.Logs)
+	s.Require().NoError(err)
+	s.Require().Len(changes, 1)
+	s.Require().True(changes[0].Aggregator.Equal(aggregator))
+	events, err := ExtractUserOperationEvents(receipt.Logs)
+	s.Require().NoError(err)
+	s.Require().Len(events, 2)
+	s.Require().True(events[0].UserOpHash.Equal(hash0))
+	s.Require().True(events[1].UserOpHash.Equal(hash1))
+	s.Require().True(events[0].Success)
+	s.Require().True(events[1].Success)
+	nonce, err := client.GetNonce(s.T().Context(), bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber)), NewGetNonceRequest(s.entryPoint, account, big.NewInt(0)))
+	s.Require().NoError(err)
+	s.Require().Equal(int64(2), nonce.Int64())
+
+	s.T().Logf("ERC4337 Test28HandleAggregatedOps Result")
+	s.T().Logf("\tERC4337AggregatorMock %s (tx %s), ERC4337AggregatedAccountMock %s (tx %s), deposit %s (tx %s)", aggregator, aggregatorHash, account, accountHash, deposit, depositHash)
+	s.T().Logf("\taggregateSignatures = userOpHash[0] ‖ userOpHash[1] = %s", encoding.Hex.EncodePrefixed(aggregated))
+	s.T().Logf("\tswapped signature: validateSignatures %v", mismatch)
+	s.T().Logf("\tplain handleOps: %v", aa24)
+	s.T().Logf("\thandleAggregatedOps with swapped signature: %v", rejected)
+	s.T().Logf("\tSignatureAggregatorChanged{aggregator %s}; op[0] %s success %t gasCost %s; op[1] %s success %t gasCost %s", changes[0].Aggregator, events[0].UserOpHash, events[0].Success, events[0].ActualGasCost, events[1].UserOpHash, events[1].Success, events[1].ActualGasCost)
+	s.T().Logf("\thandleAggregatedOps tx %s (block %d, gas %d, price %s), nonce now %s", hash, receipt.BlockNumber, receipt.GasUsed, receipt.EffectiveGasPrice, nonce)
+}
+
+func (s *ERC4337Suite) Test29V09Surface() {
+	if s.entryPointV09 == nil {
+		s.T().Skip("testenv: no EntryPoint v0.9 configured for this network")
+	}
+	client := New(s.client)
+
+	typehash, err := client.GetPackedUserOpTypeHash(s.T().Context(), nil, NewEntryPointRequest(s.entryPointV09))
+	s.Require().NoError(err)
+	s.Require().True(typehash.Equal(PackedUserOperationTypehash))
+	separator, err := client.GetDomainSeparatorV4(s.T().Context(), nil, NewEntryPointRequest(s.entryPointV09))
+	s.Require().NoError(err)
+	want, err := eip712.DomainSeparator(eip712.NewDomain("ERC4337", "1", s.ChainID, s.entryPointV09, nil))
+	s.Require().NoError(err)
+	s.Require().True(separator.Equal(want))
+	creator, err := client.SenderCreator(s.T().Context(), nil, NewEntryPointRequest(s.entryPointV09))
+	s.Require().NoError(err)
+	s.Require().False(creator.IsZero())
+	s.Require().False(creator.Equal(types.MustNewAddressFromHex("0x449ED7C3e6Fee6a97311d4b55475DF59C44AdD33")))
+
+	current, err := client.GetCurrentUserOpHash(s.T().Context(), nil, NewEntryPointRequest(s.entryPointV09))
+	s.Require().NoError(err)
+	s.Require().True(current.IsZero())
+	_, missing := client.GetCurrentUserOpHash(s.T().Context(), nil, NewEntryPointRequest(s.entryPoint))
+	s.Require().Error(missing)
+
+	for _, id := range [][4]byte{InterfaceIDIEntryPointV09, InterfaceIDIStakeManager, InterfaceIDINonceManager, InterfaceIDEntryPointV09, {0x01, 0xff, 0xc9, 0xa7}} {
+		ok, err := erc165.New(s.client).SupportsInterface(s.T().Context(), nil, erc165.NewSupportsInterfaceRequest(s.entryPointV09, id))
+		s.Require().NoError(err)
+		s.Require().True(ok, "interface %x", id)
+	}
+	for _, id := range [][4]byte{InterfaceIDIEntryPoint, InterfaceIDEntryPoint} {
+		ok, err := erc165.New(s.client).SupportsInterface(s.T().Context(), nil, erc165.NewSupportsInterfaceRequest(s.entryPointV09, id))
+		s.Require().NoError(err)
+		s.Require().False(ok, "v0.8 interface %x", id)
+	}
+
+	s.T().Logf("ERC4337 Test29V09Surface Result")
+	s.T().Logf("\tEntryPoint v0.9 %s: typehash %s, domain separator %s, senderCreator %s", s.entryPointV09, typehash, separator, creator)
+	s.T().Logf("\tgetCurrentUserOpHash outside handleOps: %s; on v0.8: %v", current, missing)
+	s.T().Logf("\tsupportsInterface: IEntryPoint v0.9 %x, EntryPoint v0.9 %x true; v0.8 ids false", InterfaceIDIEntryPointV09, InterfaceIDEntryPointV09)
+}
+
+func (s *ERC4337Suite) Test30V09HashMatchesOnChain() {
+	if s.entryPointV09 == nil {
+		s.T().Skip("testenv: no EntryPoint v0.9 configured for this network")
+	}
+	client := New(s.client)
+	senderKey, err := types.GeneratePrivateKey()
+	s.Require().NoError(err)
+	sender := core.PubkeyToAddress(senderKey.PublicKey())
+	op := UserOperation{
+		Sender:                        sender,
+		Nonce:                         big.NewInt(42),
+		CallData:                      []byte{0xb6, 0x1d, 0x27, 0xf6},
+		CallGasLimit:                  s.CallGas,
+		VerificationGasLimit:          s.VerificationGas,
+		PreVerificationGas:            s.PreVerificationGas,
+		MaxFeePerGas:                  big.NewInt(3_000_000_000),
+		MaxPriorityFeePerGas:          big.NewInt(1_000_000_000),
+		Paymaster:                     types.MustNewAddressFromHex("0x888888888888Ec68A58AB8094Cc1AD20Ba3D2402"),
+		PaymasterVerificationGasLimit: big.NewInt(70_000),
+		PaymasterPostOpGasLimit:       big.NewInt(30_000),
+		PaymasterData:                 []byte{0x01, 0x02},
+		PaymasterSignature:            bytes.Repeat([]byte{0xaa}, 65),
+		Signature:                     []byte{0xff},
+	}
+
+	onchain, err := client.GetUserOpHash(s.T().Context(), nil, NewGetUserOpHashRequest(s.entryPointV09, &op))
+	s.Require().NoError(err)
+	local, err := op.HashV09(s.entryPointV09, s.ChainID, nil)
+	s.Require().NoError(err)
+	s.Require().True(onchain.Equal(local))
+
+	resigned := op
+	resigned.PaymasterSignature = []byte{0x01, 0x02, 0x03}
+	onchainResigned, err := client.GetUserOpHash(s.T().Context(), nil, NewGetUserOpHashRequest(s.entryPointV09, &resigned))
+	s.Require().NoError(err)
+	s.Require().True(onchainResigned.Equal(onchain), "the paymaster signature is not covered by the v0.9 hash")
+
+	unsuffixed := op
+	unsuffixed.PaymasterSignature = nil
+	onchainUnsuffixed, err := client.GetUserOpHash(s.T().Context(), nil, NewGetUserOpHashRequest(s.entryPointV09, &unsuffixed))
+	s.Require().NoError(err)
+	localUnsuffixed, err := unsuffixed.HashV09(s.entryPointV09, s.ChainID, nil)
+	s.Require().NoError(err)
+	s.Require().True(onchainUnsuffixed.Equal(localUnsuffixed))
+	s.Require().False(onchainUnsuffixed.Equal(onchain))
+
+	onchainV08, err := client.GetUserOpHash(s.T().Context(), nil, NewGetUserOpHashRequest(s.entryPoint, &op))
+	s.Require().NoError(err)
+	localV08, err := op.HashV08(s.entryPoint, s.ChainID, nil)
+	s.Require().NoError(err)
+	s.Require().True(onchainV08.Equal(localV08))
+	onchainV08Resigned, err := client.GetUserOpHash(s.T().Context(), nil, NewGetUserOpHashRequest(s.entryPoint, &resigned))
+	s.Require().NoError(err)
+	s.Require().False(onchainV08Resigned.Equal(onchainV08), "v0.8 hashes the whole paymasterAndData")
+
+	var onchain7702, local7702 *types.Hash
+	if s.delegateV09 != nil {
+		designator, err := eip7702.EncodeDelegation(s.delegateV09)
+		s.Require().NoError(err)
+		eip7702Op := op
+		eip7702Op.Factory = EIP7702Marker.Copy()
+		onchain7702, err = client.GetUserOpHash(s.T().Context(), bind.NewCallOptions().WithStateOverride(rpc.NewStateOverride().WithCode(sender, designator)), NewGetUserOpHashRequest(s.entryPointV09, &eip7702Op))
+		s.Require().NoError(err)
+		local7702, err = eip7702Op.HashV09(s.entryPointV09, s.ChainID, s.delegateV09)
+		s.Require().NoError(err)
+		s.Require().True(onchain7702.Equal(local7702))
+	}
+
+	s.T().Logf("ERC4337 Test30V09HashMatchesOnChain Result")
+	s.T().Logf("\tsender %s, paymaster %s, paymasterData 0x0102", sender, op.Paymaster)
+	s.T().Logf("\tv0.9 with 65-byte paymaster signature: onchain %s == local %s; 3-byte signature: %s", onchain, local, onchainResigned)
+	s.T().Logf("\tv0.9 without suffix: onchain %s == local %s", onchainUnsuffixed, localUnsuffixed)
+	s.T().Logf("\tv0.8 same bytes: %s, other signature %s", onchainV08, onchainV08Resigned)
+	s.T().Logf("\tv0.9 7702 (override to %s): onchain %s == local %s", s.delegateV09, onchain7702, local7702)
+}
+
+func (s *ERC4337Suite) Test31V09SponsoredFirstDelegation() {
+	if s.delegateV09 == nil || s.paymasterV09 == nil {
+		s.T().Skip("testenv: no Simple7702Account v0.9 or Nick's factory configured for this network")
+	}
+	client := New(s.client)
+	accountKey, err := types.GeneratePrivateKey()
+	s.Require().NoError(err)
+	account := core.PubkeyToAddress(accountKey.PublicKey())
+	signerKey, err := types.GeneratePrivateKey()
+	s.Require().NoError(err)
+	signer := core.PubkeyToAddress(signerKey.PublicKey())
+
+	var gasPriceHex string
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGasPrice("gasPrice", &gasPriceHex)))
+	gasPrice, err := encoding.Hex.DecodeBig(gasPriceHex)
+	s.Require().NoError(err)
+	priority := big.NewInt(1_000_000)
+	executeData, err := EncodeAccountExecute(s.recipient, big.NewInt(0), nil)
+	s.Require().NoError(err)
+	op := UserOperation{
+		Sender:                        account,
+		Nonce:                         big.NewInt(0),
+		Factory:                       EIP7702Marker.Copy(),
+		FactoryData:                   []byte{0xb0, 0xd6, 0x91, 0xfe},
+		CallData:                      executeData,
+		CallGasLimit:                  s.CallGas,
+		VerificationGasLimit:          s.VerificationGas,
+		PreVerificationGas:            s.PreVerificationGas,
+		MaxFeePerGas:                  new(big.Int).Add(new(big.Int).Mul(gasPrice, big.NewInt(2)), priority),
+		MaxPriorityFeePerGas:          priority,
+		Paymaster:                     s.paymasterV09,
+		PaymasterVerificationGasLimit: s.PaymasterGas,
+		PaymasterPostOpGasLimit:       big.NewInt(0),
+		PaymasterData:                 append([]byte{0x03}, signer.Bytes()...),
+		PaymasterSignature:            make([]byte, 65),
+	}
+	signature, err := op.SignV09(s.entryPointV09, s.ChainID, s.delegateV09, accountKey)
+	s.Require().NoError(err)
+	op.Signature = signature.LegacyBytes()
+	userOpHash, err := op.HashV09(s.entryPointV09, s.ChainID, s.delegateV09)
+	s.Require().NoError(err)
+	paymasterSignature, err := signerKey.Sign(userOpHash)
+	s.Require().NoError(err)
+	op.PaymasterSignature = paymasterSignature.LegacyBytes()
+	signedHash, err := op.HashV09(s.entryPointV09, s.ChainID, s.delegateV09)
+	s.Require().NoError(err)
+	s.Require().True(signedHash.Equal(userOpHash))
+
+	auth, err := eip7702.NewAuthorization(s.ChainID, s.delegateV09, 0)
+	s.Require().NoError(err)
+	s.Require().NoError(auth.Sign(accountKey))
+	cfg := tx.NewSetCodeTxConfigurator(nil, nil, nil, nil, []core.Authorization{*auth}).
+		WithChainID(s.ChainID).
+		WithGasLimitBuffer(s.LimitBuffer)
+	var tmpl tx.Template = cfg
+	if s.nodeInterface != nil {
+		tmpl = nodeinterface.NewSetCodeTemplate(s.nodeInterface, cfg)
+	}
+
+	var hash *types.Hash
+	deadline := time.Now().Add(20 * time.Second)
+	for {
+		_, hash, err = client.HandleOps(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewHandleOpsRequest(s.entryPointV09, []UserOperation{op}, s.from))
+		if err == nil || time.Now().After(deadline) {
+			break
+		}
+		time.Sleep(s.ReceiptPollInterval)
+	}
+	s.Require().NoError(err, "v0.9 sponsored bundle not accepted")
+	receipt, err := tx.WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
+	s.Require().NoError(err)
+	s.Require().True(receipt.Status, "v0.9 handleOps reverted")
+	s.mu.Lock()
+	s.totalFee.Add(s.totalFee, new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed)))
+	s.authorities = append(s.authorities, accountKey)
+	s.v09Key = accountKey
+	s.mu.Unlock()
+
+	events, err := ExtractUserOperationEvents(receipt.Logs)
+	s.Require().NoError(err)
+	s.Require().Len(events, 1)
+	s.Require().True(events[0].Contract.Equal(s.entryPointV09))
+	s.Require().True(events[0].UserOpHash.Equal(userOpHash))
+	s.Require().True(events[0].Success)
+	s.Require().True(events[0].Paymaster.Equal(s.paymasterV09))
+	initialized, err := ExtractEIP7702AccountInitializations(receipt.Logs)
+	s.Require().NoError(err)
+	s.Require().Len(initialized, 1)
+	s.Require().True(initialized[0].UserOpHash.Equal(userOpHash))
+	s.Require().True(initialized[0].Sender.Equal(account))
+	s.Require().True(initialized[0].Delegate.Equal(s.delegateV09))
+	var nativeHex string
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBalance("balance", account.String(), encoding.Hex.EncodeUint64(receipt.BlockNumber), &nativeHex)))
+	s.Require().Equal("0x0", nativeHex)
+
+	s.T().Logf("ERC4337 Test31V09SponsoredFirstDelegation Result")
+	s.T().Logf("\taccount %s (fresh key, no ETH), delegate %s, initData entryPoint() %s, paymaster %s, paymaster signer %s", account, s.delegateV09, encoding.Hex.EncodePrefixed(op.FactoryData), s.paymasterV09, signer)
+	s.T().Logf("\tuserOpHash %s signed with a placeholder suffix; paymaster signature %s appended after", userOpHash, encoding.Hex.EncodePrefixed(op.PaymasterSignature))
+	s.T().Logf("\tEIP7702AccountInitialized{sender %s, delegate %s}; UserOperationEvent{success %t, actualGasCost %s}", initialized[0].Sender, initialized[0].Delegate, events[0].Success, events[0].ActualGasCost)
+	s.T().Logf("\ttype-4 bundle tx %s (block %d, gas %d, price %s)", hash, receipt.BlockNumber, receipt.GasUsed, receipt.EffectiveGasPrice)
+}
+
+func (s *ERC4337Suite) Test32V09IgnoredInitCode() {
+	if s.v09Key == nil {
+		s.T().Skip("Test31 did not delegate a v0.9 account")
+	}
+	client := New(s.client)
+	account := core.PubkeyToAddress(s.v09Key.PublicKey())
+	factory := types.MustNewAddressFromHex(s.NicksFactoryHex)
+	nonce, err := client.GetNonce(s.T().Context(), nil, NewGetNonceRequest(s.entryPointV09, account, big.NewInt(0)))
+	s.Require().NoError(err)
+	s.Require().Equal(int64(1), nonce.Int64())
+
+	var gasPriceHex string
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGasPrice("gasPrice", &gasPriceHex)))
+	gasPrice, err := encoding.Hex.DecodeBig(gasPriceHex)
+	s.Require().NoError(err)
+	priority := big.NewInt(1_000_000)
+	executeData, err := EncodeAccountExecute(s.recipient, big.NewInt(0), nil)
+	s.Require().NoError(err)
+	op := UserOperation{
+		Sender:                        account,
+		Nonce:                         nonce,
+		Factory:                       factory,
+		FactoryData:                   []byte{0x01},
+		CallData:                      executeData,
+		CallGasLimit:                  s.CallGas,
+		VerificationGasLimit:          s.VerificationGas,
+		PreVerificationGas:            s.PreVerificationGas,
+		MaxFeePerGas:                  new(big.Int).Add(new(big.Int).Mul(gasPrice, big.NewInt(2)), priority),
+		MaxPriorityFeePerGas:          priority,
+		Paymaster:                     s.paymasterV09,
+		PaymasterVerificationGasLimit: s.PaymasterGas,
+		PaymasterPostOpGasLimit:       big.NewInt(0),
+	}
+	signature, err := op.SignV09(s.entryPointV09, s.ChainID, nil, s.v09Key)
+	s.Require().NoError(err)
+	op.Signature = signature.LegacyBytes()
+	userOpHash, err := op.HashV09(s.entryPointV09, s.ChainID, nil)
+	s.Require().NoError(err)
+
+	_, hash, err := client.HandleOps(s.T().Context(), bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithChainID(s.ChainID).WithGasLimitBuffer(s.LimitBuffer)), NewHandleOpsRequest(s.entryPointV09, []UserOperation{op}, s.from))
+	s.Require().NoError(err)
+	receipt, err := tx.WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
+	s.Require().NoError(err)
+	s.Require().True(receipt.Status, "v0.9 handleOps reverted")
+	s.mu.Lock()
+	s.totalFee.Add(s.totalFee, new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed)))
+	s.mu.Unlock()
+
+	ignored, err := ExtractIgnoredInitCodes(receipt.Logs)
+	s.Require().NoError(err)
+	s.Require().Len(ignored, 1)
+	s.Require().True(ignored[0].Contract.Equal(s.entryPointV09))
+	s.Require().True(ignored[0].UserOpHash.Equal(userOpHash))
+	s.Require().True(ignored[0].Sender.Equal(account))
+	s.Require().True(ignored[0].UnusedFactory.Equal(factory))
+	deployed, err := ExtractAccountDeployments(receipt.Logs)
+	s.Require().NoError(err)
+	s.Require().Empty(deployed)
+	events, err := ExtractUserOperationEvents(receipt.Logs)
+	s.Require().NoError(err)
+	s.Require().Len(events, 1)
+	s.Require().True(events[0].Success)
+
+	s.T().Logf("ERC4337 Test32V09IgnoredInitCode Result")
+	s.T().Logf("\taccount %s (already delegated), nonce %s, initCode %s ‖ 0x01", account, nonce, factory)
+	s.T().Logf("\tIgnoredInitCode{userOpHash %s, sender %s, unusedFactory %s} instead of AA10", ignored[0].UserOpHash, ignored[0].Sender, ignored[0].UnusedFactory)
+	s.T().Logf("\tUserOperationEvent{success %t, paymaster %s, actualGasCost %s}", events[0].Success, events[0].Paymaster, events[0].ActualGasCost)
+	s.T().Logf("\ttx %s (block %d, gas %d, price %s)", hash, receipt.BlockNumber, receipt.GasUsed, receipt.EffectiveGasPrice)
+}
+
+func (s *ERC4337Suite) Test33V09ValidationFailuresOnCall() {
+	if s.delegate == nil || s.delegateV09 == nil || s.paymaster == nil || s.paymasterV09 == nil {
+		s.T().Skip("testenv: no Simple7702Account v0.8/v0.9 or Nick's factory configured for this network")
+	}
+	accountKey, err := types.GeneratePrivateKey()
+	s.Require().NoError(err)
+	account := core.PubkeyToAddress(accountKey.PublicKey())
+	signerKey, err := types.GeneratePrivateKey()
+	s.Require().NoError(err)
+	signer := core.PubkeyToAddress(signerKey.PublicKey())
+	otherKey, err := types.GeneratePrivateKey()
+	s.Require().NoError(err)
+	designatorV09, err := eip7702.EncodeDelegation(s.delegateV09)
+	s.Require().NoError(err)
+	designatorV08, err := eip7702.EncodeDelegation(s.delegate)
+	s.Require().NoError(err)
+	optsV09 := bind.NewCallOptions().WithFrom(s.from).WithStateOverride(rpc.NewStateOverride().WithCode(account, designatorV09))
+	optsV08 := bind.NewCallOptions().WithFrom(s.from).WithStateOverride(rpc.NewStateOverride().WithCode(account, designatorV08))
+
+	var gasPriceHex string
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGasPrice("gasPrice", &gasPriceHex)))
+	gasPrice, err := encoding.Hex.DecodeBig(gasPriceHex)
+	s.Require().NoError(err)
+	priority := big.NewInt(1_000_000)
+	base := UserOperation{
+		Sender:                        account,
+		Nonce:                         big.NewInt(0),
+		CallGasLimit:                  s.CallGas,
+		VerificationGasLimit:          s.VerificationGas,
+		PreVerificationGas:            s.PreVerificationGas,
+		MaxFeePerGas:                  new(big.Int).Add(new(big.Int).Mul(gasPrice, big.NewInt(2)), priority),
+		MaxPriorityFeePerGas:          priority,
+		Paymaster:                     s.paymasterV09,
+		PaymasterVerificationGasLimit: s.PaymasterGas,
+		PaymasterPostOpGasLimit:       big.NewInt(0),
+		PaymasterData:                 append([]byte{0x03}, signer.Bytes()...),
+		PaymasterSignature:            make([]byte, 65),
+	}
+
+	good := base
+	signature, err := good.SignV09(s.entryPointV09, s.ChainID, nil, accountKey)
+	s.Require().NoError(err)
+	good.Signature = signature.LegacyBytes()
+	userOpHash, err := good.HashV09(s.entryPointV09, s.ChainID, nil)
+	s.Require().NoError(err)
+	paymasterSignature, err := signerKey.Sign(userOpHash)
+	s.Require().NoError(err)
+	good.PaymasterSignature = paymasterSignature.LegacyBytes()
+	goodCalldata, err := EncodeHandleOps([]UserOperation{good}, s.from)
+	s.Require().NoError(err)
+	_, err = bind.Call(s.T().Context(), s.client, optsV09, s.entryPointV09, goodCalldata)
+	s.Require().NoError(err, "a paymaster-signed op must pass under the override")
+
+	wrongSigner := good
+	otherSignature, err := otherKey.Sign(userOpHash)
+	s.Require().NoError(err)
+	wrongSigner.PaymasterSignature = otherSignature.LegacyBytes()
+	calldata, err := EncodeHandleOps([]UserOperation{wrongSigner}, s.from)
+	s.Require().NoError(err)
+	_, err = bind.Call(s.T().Context(), s.client, optsV09, s.entryPointV09, calldata)
+	aa34 := MapRevertError(err)
+	s.Require().ErrorIs(aa34, ErrPaymasterSignatureError)
+
+	_, err = bind.Call(s.T().Context(), s.client, bind.NewCallOptions().WithFrom(s.paymasterV09).WithStateOverride(rpc.NewStateOverride().WithCode(account, designatorV09)), s.entryPointV09, goodCalldata)
+	reentrancy := MapRevertError(err)
+	s.Require().ErrorIs(reentrancy, ErrReentrantCall)
+
+	blockRange := base
+	blockRange.PaymasterData = []byte{0x04}
+	blockRange.PaymasterSignature = nil
+	signature, err = blockRange.SignV09(s.entryPointV09, s.ChainID, nil, accountKey)
+	s.Require().NoError(err)
+	blockRange.Signature = signature.LegacyBytes()
+	calldata, err = EncodeHandleOps([]UserOperation{blockRange}, s.from)
+	s.Require().NoError(err)
+	_, err = bind.Call(s.T().Context(), s.client, optsV09, s.entryPointV09, calldata)
+	aa37 := MapRevertError(err)
+	s.Require().ErrorIs(aa37, ErrPaymasterOutsideValidBlockRange)
+
+	timeRange := blockRange
+	timeRange.Paymaster = s.paymaster
+	signature, err = timeRange.SignV08(s.entryPoint, s.ChainID, nil, accountKey)
+	s.Require().NoError(err)
+	timeRange.Signature = signature.LegacyBytes()
+	calldata, err = EncodeHandleOps([]UserOperation{timeRange}, s.from)
+	s.Require().NoError(err)
+	_, err = bind.Call(s.T().Context(), s.client, optsV08, s.entryPoint, calldata)
+	aa32 := MapRevertError(err)
+	s.Require().ErrorIs(aa32, ErrPaymasterExpiredOrNotDue)
+
+	overrun := base
+	overrun.PaymasterData = []byte{0x00, 0x00, 0xc8, 0x22, 0xe3, 0x25, 0xa2, 0x97, 0x43, 0x96, 0x56}
+	overrun.PaymasterSignature = nil
+	overrun.Signature = make([]byte, 65)
+	_, localErr := overrun.HashV09(s.entryPointV09, s.ChainID, nil)
+	s.Require().ErrorIs(localErr, ErrInvalidPaymasterSignatureLength)
+	calldata, err = EncodeHandleOps([]UserOperation{overrun}, s.from)
+	s.Require().NoError(err)
+	_, err = bind.Call(s.T().Context(), s.client, optsV09, s.entryPointV09, calldata)
+	invalidLength := MapRevertError(err)
+	s.Require().ErrorIs(invalidLength, ErrInvalidPaymasterSignatureLength)
+
+	s.T().Logf("ERC4337 Test33V09ValidationFailuresOnCall Result")
+	s.T().Logf("\taccount %s (designator override), paymaster v0.9 %s, signer %s", account, s.paymasterV09, signer)
+	s.T().Logf("\tpaymaster signature by another key: %v", aa34)
+	s.T().Logf("\thandleOps from the paymaster contract: %v", reentrancy)
+	s.T().Logf("\tfuture block range on v0.9: %v", aa37)
+	s.T().Logf("\tsame validationData on v0.8 (read as timestamps): %v", aa32)
+	s.T().Logf("\tsuffix claiming 200 signature bytes: local %v; on chain %v", localErr, invalidLength)
+}
+
+func (s *ERC4337Suite) Test34V09SimulateEstimateAndStakeErrors() {
+	if s.delegateV09 == nil || s.paymasterV09 == nil {
+		s.T().Skip("testenv: no Simple7702Account v0.9 or Nick's factory configured for this network")
+	}
+	client := New(s.client)
+	accountKey, err := types.GeneratePrivateKey()
+	s.Require().NoError(err)
+	account := core.PubkeyToAddress(accountKey.PublicKey())
+	signerKey, err := types.GeneratePrivateKey()
+	s.Require().NoError(err)
+	signer := core.PubkeyToAddress(signerKey.PublicKey())
+	designator, err := eip7702.EncodeDelegation(s.delegateV09)
+	s.Require().NoError(err)
+	opts := bind.NewCallOptions().WithFrom(s.from).WithStateOverride(rpc.NewStateOverride().WithCode(account, designator))
+	var gasPriceHex string
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGasPrice("gasPrice", &gasPriceHex)))
+	gasPrice, err := encoding.Hex.DecodeBig(gasPriceHex)
+	s.Require().NoError(err)
+	priority := big.NewInt(1_000_000)
+	maxFee := new(big.Int).Add(new(big.Int).Mul(gasPrice, big.NewInt(2)), priority)
+	executeData, err := EncodeAccountExecute(s.recipient, big.NewInt(0), []byte{})
+	s.Require().NoError(err)
+	base := UserOperation{
+		Sender:                        account,
+		Nonce:                         big.NewInt(0),
+		CallData:                      executeData,
+		CallGasLimit:                  s.CallGas,
+		VerificationGasLimit:          s.VerificationGas,
+		PreVerificationGas:            s.PreVerificationGas,
+		MaxFeePerGas:                  maxFee,
+		MaxPriorityFeePerGas:          priority,
+		Paymaster:                     s.paymasterV09,
+		PaymasterVerificationGasLimit: s.PaymasterGas,
+		PaymasterPostOpGasLimit:       big.NewInt(0),
+		PaymasterData:                 []byte{0x04},
+	}
+
+	blockRange := base
+	signature, err := blockRange.SignV09(s.entryPointV09, s.ChainID, nil, accountKey)
+	s.Require().NoError(err)
+	blockRange.Signature = signature.LegacyBytes()
+	validateReq := NewSimulateValidationRequest(s.entryPointV09, &blockRange)
+	validateReq.Version = V09
+	validation, err := client.SimulateValidation(s.T().Context(), opts, validateReq)
+	s.Require().NoError(err)
+	accountData, err := ParseValidationData(validation.ReturnInfo.AccountValidationData)
+	s.Require().NoError(err)
+	s.Require().False(accountData.SigFailed())
+	s.Require().False(accountData.IsBlockRange())
+	paymasterData, err := ParseValidationData(validation.ReturnInfo.PaymasterValidationData)
+	s.Require().NoError(err)
+	s.Require().False(paymasterData.SigFailed())
+	s.Require().True(paymasterData.IsBlockRange())
+	s.Require().Greater(paymasterData.ValidUntil, paymasterData.ValidAfter)
+	s.Require().Zero(validation.ReturnInfo.Prefund.Cmp(new(big.Int).Mul(new(big.Int).Add(new(big.Int).Add(new(big.Int).Add(s.VerificationGas, s.CallGas), s.PreVerificationGas), s.PaymasterGas), blockRange.MaxFeePerGas)))
+
+	noCode := blockRange
+	noCode.Paymaster = types.MustNewAddressFromHex("0x000000000000000000000000000000000000dEaD")
+	noCodeReq := NewSimulateValidationRequest(s.entryPointV09, &noCode)
+	noCodeReq.Version = V09
+	_, notDeployed := client.SimulateValidation(s.T().Context(), opts, noCodeReq)
+	s.Require().ErrorIs(notDeployed, ErrPaymasterNotDeployed)
+
+	signed := base
+	signed.PaymasterData = append([]byte{0x03}, signer.Bytes()...)
+	signed.PaymasterSignature = make([]byte, 65)
+	signature, err = signed.SignV09(s.entryPointV09, s.ChainID, nil, accountKey)
+	s.Require().NoError(err)
+	signed.Signature = signature.LegacyBytes()
+	userOpHash, err := signed.HashV09(s.entryPointV09, s.ChainID, nil)
+	s.Require().NoError(err)
+	paymasterSignature, err := signerKey.Sign(userOpHash)
+	s.Require().NoError(err)
+	signed.PaymasterSignature = paymasterSignature.LegacyBytes()
+	handleReq := NewSimulateHandleOpRequest(s.entryPointV09, &signed, nil, nil)
+	handleReq.Version = V09
+	execution, err := client.SimulateHandleOp(s.T().Context(), opts, handleReq)
+	s.Require().NoError(err)
+	s.Require().Positive(execution.Paid.Sign())
+	s.Require().Zero(execution.AccountValidationData.Sign())
+	s.Require().Zero(execution.PaymasterValidationData.Sign())
+
+	estimateKey, err := types.GeneratePrivateKey()
+	s.Require().NoError(err)
+	estimateAccount := core.PubkeyToAddress(estimateKey.PublicKey())
+	estimateDesignator, err := eip7702.EncodeDelegation(s.delegateV09)
+	s.Require().NoError(err)
+	stub, err := estimateKey.Sign(PackedUserOperationTypehash)
+	s.Require().NoError(err)
+	firstDelegation := UserOperation{
+		Sender:               estimateAccount,
+		Nonce:                big.NewInt(0),
+		Factory:              EIP7702Marker.Copy(),
+		CallData:             executeData,
+		MaxFeePerGas:         maxFee,
+		MaxPriorityFeePerGas: priority,
+		Signature:            stub.LegacyBytes(),
+	}
+	estimateReq := NewEstimateUserOperationGasRequest(s.entryPointV09, &firstDelegation, nil, true)
+	estimateReq.Version = V09
+	estimate, err := client.EstimateUserOperationGas(s.T().Context(), bind.NewCallOptions().WithStateOverride(rpc.NewStateOverride().WithCode(estimateAccount, estimateDesignator)), estimateReq)
+	s.Require().NoError(err)
+	s.Require().Positive(estimate.VerificationGasLimit.Sign())
+	s.Require().Positive(estimate.CallGasLimit.Sign())
+	s.Require().Less(estimate.CallGasLimit.Int64(), int64(EstimationGasLimit))
+	s.Require().GreaterOrEqual(estimate.PreVerificationGas.Int64(), int64(DefaultPreVerificationGasConfig.TransactionGasStipend+DefaultPreVerificationGasConfig.EIP7702AuthGas))
+
+	info, err := client.GetDepositInfo(s.T().Context(), nil, NewAccountRequest(s.entryPointV09, s.from))
+	s.Require().NoError(err)
+	if info.Staked || info.UnstakeDelaySec != 0 {
+		s.T().Skipf("actor %s holds v0.9 stake from an earlier run: %+v", s.from, info)
+	}
+	stakeOpts := bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithChainID(s.ChainID).WithGasLimitBuffer(s.LimitBuffer))
+	_, _, noDelay := client.AddStake(s.T().Context(), stakeOpts.WithValue(s.StakeValue), NewAddStakeRequest(s.entryPointV09, 0))
+	s.Require().ErrorIs(noDelay, ErrInvalidUnstakeDelay)
+	_, _, noValue := client.AddStake(s.T().Context(), bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithChainID(s.ChainID).WithGasLimitBuffer(s.LimitBuffer)), NewAddStakeRequest(s.entryPointV09, 2))
+	s.Require().ErrorIs(noValue, ErrInvalidStake)
+	_, _, notStaked := client.UnlockStake(s.T().Context(), bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithChainID(s.ChainID).WithGasLimitBuffer(s.LimitBuffer)), NewEntryPointRequest(s.entryPointV09))
+	s.Require().ErrorIs(notStaked, ErrNotStaked)
+	_, _, tooLarge := client.WithdrawTo(s.T().Context(), bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithChainID(s.ChainID).WithGasLimitBuffer(s.LimitBuffer)), NewWithdrawToRequest(s.entryPointV09, s.from, new(big.Int).Add(info.Deposit, big.NewInt(1))))
+	s.Require().ErrorIs(tooLarge, ErrWithdrawAmountTooLarge)
+
+	s.T().Logf("ERC4337 Test34V09SimulateEstimateAndStakeErrors Result")
+	s.T().Logf("\tsimulateValidation v0.9 (paymaster %s mode 0x04): paymaster validAfter %#x, validUntil %#x, block range %t; prefund %s", s.paymasterV09, paymasterData.ValidAfter, paymasterData.ValidUntil, paymasterData.IsBlockRange(), validation.ReturnInfo.Prefund)
+	s.T().Logf("\tsimulateValidation v0.9 with no-code paymaster: %v", notDeployed)
+	s.T().Logf("\tsimulateHandleOp v0.9 with paymaster signature by %s: preOpGas %s, paid %s", signer, execution.PreOpGas, execution.Paid)
+	s.T().Logf("\testimate v0.9 first delegation to %s: preVerification %s, verification %s, call %s", s.delegateV09, estimate.PreVerificationGas, estimate.VerificationGasLimit, estimate.CallGasLimit)
+	s.T().Logf("\tstake errors: addStake(0) %v", noDelay)
+	s.T().Logf("\t              addStake(2) without value %v", noValue)
+	s.T().Logf("\t              unlockStake %v", notStaked)
+	s.T().Logf("\t              withdrawTo deposit+1 %v", tooLarge)
 }

@@ -672,3 +672,113 @@ func ExtractStakeWithdrawals(logs []core.Log) ([]StakeWithdrawnEvent, error) {
 	}
 	return events, nil
 }
+
+// IgnoredInitCodeEvent is v0.9's IgnoredInitCode(bytes32 indexed userOpHash, address indexed sender, address unusedFactory), emitted instead of AA10 when the sender already has code.
+type IgnoredInitCodeEvent struct {
+	Contract      *types.Address
+	UserOpHash    *types.Hash
+	Sender        *types.Address
+	UnusedFactory *types.Address
+}
+
+func NewIgnoredInitCodeEvent(contract *types.Address, userOpHash *types.Hash, sender *types.Address, unusedFactory *types.Address) *IgnoredInitCodeEvent {
+	return &IgnoredInitCodeEvent{
+		Contract:      contract,
+		UserOpHash:    userOpHash,
+		Sender:        sender,
+		UnusedFactory: unusedFactory,
+	}
+}
+
+// ExtractIgnoredInitCodes pulls every IgnoredInitCode log out of logs, skipping logs whose topic count differs; filter by Contract afterward.
+func ExtractIgnoredInitCodes(logs []core.Log) ([]IgnoredInitCodeEvent, error) {
+	var events []IgnoredInitCodeEvent
+	for i, log := range logs {
+		if len(log.Topics) == 0 || log.Topics[0] == nil {
+			continue
+		}
+		var topic0 abi.Topic
+		copy(topic0[:], log.Topics[0].Bytes())
+		if !ignoredInitCodeEvent.Matches(topic0) || len(log.Topics) != ignoredInitCodeEvent.TopicCount() {
+			continue
+		}
+
+		topics, err := abi.TopicsFromHashes(log.Topics)
+		if err != nil {
+			return nil, fmt.Errorf("erc4337: extractIgnoredInitCodes: logs[%d]: %w", i, err)
+		}
+		vals, err := ignoredInitCodeEvent.Decode(topics, log.Data)
+		if err != nil {
+			return nil, fmt.Errorf("erc4337: extractIgnoredInitCodes: logs[%d]: %w", i, err)
+		}
+		userOpHashBytes, ok := vals[0].([]byte)
+		if !ok {
+			return nil, fmt.Errorf("erc4337: extractIgnoredInitCodes: logs[%d]: unexpected decoded type for userOpHash: %T", i, vals[0])
+		}
+		sender, ok := vals[1].(*types.Address)
+		if !ok {
+			return nil, fmt.Errorf("erc4337: extractIgnoredInitCodes: logs[%d]: unexpected decoded type for sender: %T", i, vals[1])
+		}
+		unusedFactory, ok := vals[2].(*types.Address)
+		if !ok {
+			return nil, fmt.Errorf("erc4337: extractIgnoredInitCodes: logs[%d]: unexpected decoded type for unusedFactory: %T", i, vals[2])
+		}
+		events = append(events, *NewIgnoredInitCodeEvent(log.Address, types.NewHashFromBytes(userOpHashBytes), sender, unusedFactory))
+	}
+	return events, nil
+}
+
+// EIP7702AccountInitializedEvent is v0.9's EIP7702AccountInitialized(bytes32 indexed userOpHash, address indexed sender, address indexed delegate), emitted when an op's EIP-7702 initCode runs.
+type EIP7702AccountInitializedEvent struct {
+	Contract   *types.Address
+	UserOpHash *types.Hash
+	Sender     *types.Address
+	Delegate   *types.Address
+}
+
+func NewEIP7702AccountInitializedEvent(contract *types.Address, userOpHash *types.Hash, sender *types.Address, delegate *types.Address) *EIP7702AccountInitializedEvent {
+	return &EIP7702AccountInitializedEvent{
+		Contract:   contract,
+		UserOpHash: userOpHash,
+		Sender:     sender,
+		Delegate:   delegate,
+	}
+}
+
+// ExtractEIP7702AccountInitializations pulls every EIP7702AccountInitialized log out of logs, skipping logs whose topic count differs; filter by Contract afterward.
+func ExtractEIP7702AccountInitializations(logs []core.Log) ([]EIP7702AccountInitializedEvent, error) {
+	var events []EIP7702AccountInitializedEvent
+	for i, log := range logs {
+		if len(log.Topics) == 0 || log.Topics[0] == nil {
+			continue
+		}
+		var topic0 abi.Topic
+		copy(topic0[:], log.Topics[0].Bytes())
+		if !eip7702AccountInitializedEvent.Matches(topic0) || len(log.Topics) != eip7702AccountInitializedEvent.TopicCount() {
+			continue
+		}
+
+		topics, err := abi.TopicsFromHashes(log.Topics)
+		if err != nil {
+			return nil, fmt.Errorf("erc4337: extractEIP7702AccountInitializations: logs[%d]: %w", i, err)
+		}
+		vals, err := eip7702AccountInitializedEvent.Decode(topics, log.Data)
+		if err != nil {
+			return nil, fmt.Errorf("erc4337: extractEIP7702AccountInitializations: logs[%d]: %w", i, err)
+		}
+		userOpHashBytes, ok := vals[0].([]byte)
+		if !ok {
+			return nil, fmt.Errorf("erc4337: extractEIP7702AccountInitializations: logs[%d]: unexpected decoded type for userOpHash: %T", i, vals[0])
+		}
+		sender, ok := vals[1].(*types.Address)
+		if !ok {
+			return nil, fmt.Errorf("erc4337: extractEIP7702AccountInitializations: logs[%d]: unexpected decoded type for sender: %T", i, vals[1])
+		}
+		delegate, ok := vals[2].(*types.Address)
+		if !ok {
+			return nil, fmt.Errorf("erc4337: extractEIP7702AccountInitializations: logs[%d]: unexpected decoded type for delegate: %T", i, vals[2])
+		}
+		events = append(events, *NewEIP7702AccountInitializedEvent(log.Address, types.NewHashFromBytes(userOpHashBytes), sender, delegate))
+	}
+	return events, nil
+}

@@ -226,7 +226,7 @@ func (s *ERC7769Suite) Test03FirstDelegationLifecycle() {
 	if suggested.Cmp(priority) > 0 {
 		priority = new(big.Int).Div(new(big.Int).Mul(suggested, big.NewInt(5)), big.NewInt(4))
 	}
-	executeData, err := abi.NewFunction("execute", abi.NewTypes(abi.Address, abi.Uint256, abi.Bytes), nil).EncodeCall(s.recipient, big.NewInt(0), []byte{})
+	executeData, err := erc4337.EncodeAccountExecute(s.recipient, big.NewInt(0), []byte{})
 	s.Require().NoError(err)
 	stub, err := accountKey.Sign(erc4337.PackedUserOperationTypehash)
 	s.Require().NoError(err)
@@ -371,7 +371,7 @@ func (s *ERC7769Suite) Test04DelegatedMarkerRejected() {
 	if suggested.Cmp(priority) > 0 {
 		priority = new(big.Int).Div(new(big.Int).Mul(suggested, big.NewInt(5)), big.NewInt(4))
 	}
-	executeData, err := abi.NewFunction("execute", abi.NewTypes(abi.Address, abi.Uint256, abi.Bytes), nil).EncodeCall(s.recipient, big.NewInt(0), []byte{})
+	executeData, err := erc4337.EncodeAccountExecute(s.recipient, big.NewInt(0), []byte{})
 	s.Require().NoError(err)
 	stub, err := s.accountKey.Sign(erc4337.PackedUserOperationTypehash)
 	s.Require().NoError(err)
@@ -436,7 +436,7 @@ func (s *ERC7769Suite) Test05DelegatedPlainOp() {
 	}
 	nonce, err := erc4337.New(s.client).GetNonce(s.T().Context(), nil, erc4337.NewGetNonceRequest(s.entryPoint, s.account, big.NewInt(0)))
 	s.Require().NoError(err)
-	executeData, err := abi.NewFunction("execute", abi.NewTypes(abi.Address, abi.Uint256, abi.Bytes), nil).EncodeCall(s.recipient, big.NewInt(0), []byte{})
+	executeData, err := erc4337.EncodeAccountExecute(s.recipient, big.NewInt(0), []byte{})
 	s.Require().NoError(err)
 	stub, err := s.accountKey.Sign(erc4337.PackedUserOperationTypehash)
 	s.Require().NoError(err)
@@ -505,10 +505,9 @@ func (s *ERC7769Suite) Test06RejectedOperations() {
 	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGasPrice("gasPrice", &gasPriceHex)))
 	gasPrice, err := encoding.Hex.DecodeBig(gasPriceHex)
 	s.Require().NoError(err)
-	execute := abi.NewFunction("execute", abi.NewTypes(abi.Address, abi.Uint256, abi.Bytes), nil)
-	okData, err := execute.EncodeCall(s.recipient, big.NewInt(0), []byte{})
+	okData, err := erc4337.EncodeAccountExecute(s.recipient, big.NewInt(0), []byte{})
 	s.Require().NoError(err)
-	revertData, err := execute.EncodeCall(s.entryPoint, big.NewInt(0), []byte{0xde, 0xad, 0xbe, 0xef})
+	revertData, err := erc4337.EncodeAccountExecute(s.entryPoint, big.NewInt(0), []byte{0xde, 0xad, 0xbe, 0xef})
 	s.Require().NoError(err)
 	op := erc4337.UserOperation{
 		Sender:               account,
@@ -610,7 +609,7 @@ func (s *ERC7769Suite) Test07CounterfactualAccount() {
 	if suggested.Cmp(priority) > 0 {
 		priority = new(big.Int).Div(new(big.Int).Mul(suggested, big.NewInt(5)), big.NewInt(4))
 	}
-	executeData, err := abi.NewFunction("execute", abi.NewTypes(abi.Address, abi.Uint256, abi.Bytes), nil).EncodeCall(s.recipient, big.NewInt(0), []byte{})
+	executeData, err := erc4337.EncodeAccountExecute(s.recipient, big.NewInt(0), []byte{})
 	s.Require().NoError(err)
 	stub, err := ownerKey.Sign(erc4337.PackedUserOperationTypehash)
 	s.Require().NoError(err)
@@ -709,15 +708,14 @@ func (s *ERC7769Suite) Test08RevertedCallIncluded() {
 	}
 	nonce, err := erc4337.New(s.client).GetNonce(s.T().Context(), nil, erc4337.NewGetNonceRequest(s.entryPoint, s.account, big.NewInt(0)))
 	s.Require().NoError(err)
-	execute := abi.NewFunction("execute", abi.NewTypes(abi.Address, abi.Uint256, abi.Bytes), nil)
 	withdrawNothing, err := erc4337.EncodeWithdrawTo(s.recipient, big.NewInt(0))
 	s.Require().NoError(err)
 	tooMuch := new(big.Int).Lsh(big.NewInt(1), 200)
 	withdrawTooMuch, err := erc4337.EncodeWithdrawTo(s.recipient, tooMuch)
 	s.Require().NoError(err)
-	okData, err := execute.EncodeCall(s.entryPoint, big.NewInt(0), withdrawNothing)
+	okData, err := erc4337.EncodeAccountExecute(s.entryPoint, big.NewInt(0), withdrawNothing)
 	s.Require().NoError(err)
-	revertData, err := execute.EncodeCall(s.entryPoint, big.NewInt(0), withdrawTooMuch)
+	revertData, err := erc4337.EncodeAccountExecute(s.entryPoint, big.NewInt(0), withdrawTooMuch)
 	s.Require().NoError(err)
 	stub, err := s.accountKey.Sign(erc4337.PackedUserOperationTypehash)
 	s.Require().NoError(err)
@@ -798,7 +796,7 @@ func (s *ERC7769Suite) Test09EstimateWithStateOverride() {
 	account := core.PubkeyToAddress(accountKey.PublicKey())
 	designator, err := eip7702.EncodeDelegation(s.delegate)
 	s.Require().NoError(err)
-	executeData, err := abi.NewFunction("execute", abi.NewTypes(abi.Address, abi.Uint256, abi.Bytes), nil).EncodeCall(s.recipient, big.NewInt(0), []byte{})
+	executeData, err := erc4337.EncodeAccountExecute(s.recipient, big.NewInt(0), []byte{})
 	s.Require().NoError(err)
 	stub, err := accountKey.Sign(erc4337.PackedUserOperationTypehash)
 	s.Require().NoError(err)

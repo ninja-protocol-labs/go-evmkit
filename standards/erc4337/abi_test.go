@@ -45,6 +45,7 @@ func TestSelectorsAndTopics(t *testing.T) {
 		{simulateValidationFn, "c3bce009"},
 		{simulateHandleOpFn, "97b2dcb9"},
 		{executeUserOpFn, "8dd7712f"},
+		{getCurrentUserOpHashFn, "b0a398d1"},
 	} {
 		require.Equal(t, tc.want, encoding.Hex.Encode(tc.fn.SelectorBytes()), tc.fn.Signature())
 	}
@@ -83,6 +84,8 @@ func TestSelectorsAndTopics(t *testing.T) {
 		{stakeLockedEvent, "0xa5ae833d0bb1dcd632d98a8b70973e8516812898e19bf27b70071ebc8dc52c01", 2},
 		{stakeUnlockedEvent, "0xfa9b3c14cc825c412c9ed81b3ba365a5b459439403f18829e572ed53a4180f0a", 2},
 		{stakeWithdrawnEvent, "0xb7c918e0e249f999e965cafeb6c664271b3f4317d296461500e71da39f0cbda3", 2},
+		{ignoredInitCodeEvent, "0xa39bcda08ffd11bafb11c4f170ef24fc6dc1a9d1b0394d90dbd19e0b919050e9", 3},
+		{eip7702AccountInitializedEvent, "0x7c9f9ade6a03a0bba484e52df872467a270e798ffc1adab9dfaa8d0e627f0544", 4},
 	} {
 		topic0, ok := tc.event.Topic0()
 		require.True(t, ok)
@@ -116,6 +119,10 @@ func TestInterfaceIDs(t *testing.T) {
 	require.Equal(t, InterfaceIDIStakeManager, stakeManager)
 	require.Equal(t, InterfaceIDINonceManager, nonceManager)
 	require.Equal(t, InterfaceIDEntryPoint, [4]byte{entryPoint[0] ^ stakeManager[0] ^ nonceManager[0], entryPoint[1] ^ stakeManager[1] ^ nonceManager[1], entryPoint[2] ^ stakeManager[2] ^ nonceManager[2], entryPoint[3] ^ stakeManager[3] ^ nonceManager[3]})
+
+	current := getCurrentUserOpHashFn.Selector()
+	require.Equal(t, InterfaceIDIEntryPointV09, [4]byte{entryPoint[0] ^ current[0], entryPoint[1] ^ current[1], entryPoint[2] ^ current[2], entryPoint[3] ^ current[3]})
+	require.Equal(t, InterfaceIDEntryPointV09, [4]byte{InterfaceIDEntryPoint[0] ^ current[0], InterfaceIDEntryPoint[1] ^ current[1], InterfaceIDEntryPoint[2] ^ current[2], InterfaceIDEntryPoint[3] ^ current[3]})
 }
 
 func TestDomainSeparatorMatchesSepolia(t *testing.T) {
@@ -391,6 +398,10 @@ func TestDecodeError(t *testing.T) {
 		{"malformed Error(string)", "0x08c379a0", []error{ErrUnknown}, ErrFailedOp, "unknown revert: 0x08c379a0"},
 		{"short", "0x0102", []error{ErrUnknown}, ErrFailedOp, "unknown revert: 0x0102"},
 		{"unknown selector", "0xdeadbeef", []error{ErrUnknown}, ErrFailedOp, "unknown revert: 0xdeadbeef"},
+		{"FailedOp AA27", "0x220266b600000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000001e41413237206f7574736964652076616c696420626c6f636b2072616e67650000", []error{ErrFailedOp, ErrOutsideValidBlockRange}, ErrExpiredOrNotDue, `failed op: AA27 outside valid block range: op 0: "AA27 outside valid block range"`},
+		{"FailedOp AA35", "0x220266b600000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000001d41413335206d616c666f726d6564207061796d61737465722064617461000000", []error{ErrFailedOp, ErrMalformedPaymasterData}, ErrPaymasterReverted, `failed op: AA35 malformed paymaster data: op 0: "AA35 malformed paymaster data"`},
+		{"FailedOp AA37", "0x220266b600000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000002041413337207061796d617374657220696e76616c20626c6f636b2072616e6765", []error{ErrFailedOp, ErrPaymasterOutsideValidBlockRange}, ErrPaymasterExpiredOrNotDue, `failed op: AA37 paymaster outside valid block range: op 0: "AA37 paymaster inval block range"`},
+		{"v0.9 InvalidPaymasterSignatureLength", "0x07b9a19100000000000000000000000000000000000000000000000000000000000000420000000000000000000000000000000000000000000000000000000000000005", []error{ErrInvalidPaymasterSignatureLength}, ErrUnknown, "invalid paymaster signature length: 0x07b9a19100000000000000000000000000000000000000000000000000000000000000420000000000000000000000000000000000000000000000000000000000000005"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			data, err := encoding.Hex.Decode(tc.data)
@@ -403,6 +414,44 @@ func TestDecodeError(t *testing.T) {
 			require.EqualError(t, got, tc.msg)
 		})
 	}
+}
+
+func TestDecodeErrorV09CustomErrors(t *testing.T) {
+	for _, tc := range []struct {
+		signature string
+		selector  string
+		want      error
+	}{
+		{"InvalidBeneficiary(address)", "0x1a3b45fd", ErrInvalidBeneficiary},
+		{"FailedSendToBeneficiary(address,uint256,bytes)", "0x40848e61", ErrFailedSendToBeneficiary},
+		{"InternalFunction()", "0x9fbdaa09", ErrInternalCallOnly},
+		{"InvalidPaymasterData(uint256)", "0x120aaab5", ErrInvalidPaymasterAndData},
+		{"InvalidPaymaster(address)", "0xd8ccb292", ErrInvalidPaymaster},
+		{"Reentrancy()", "0xab143c06", ErrReentrantCall},
+		{"InvalidPaymasterSignatureLength(uint256,uint256)", "0x07b9a191", ErrInvalidPaymasterSignatureLength},
+		{"Eip7702SenderWithoutCode(address)", "0xe5819b95", ErrEIP7702SenderWithoutCode},
+		{"Eip7702SenderNotDelegate(address)", "0x9f4e4cc9", ErrEIP7702SenderNotDelegate},
+		{"NotFromEntryPoint(address,address,address)", "0xfe34a6d3", ErrShouldCallFromEntryPoint},
+		{"InvalidUnstakeDelay(uint256,uint256)", "0xe1823bce", ErrInvalidUnstakeDelay},
+		{"InvalidStake(uint256,uint256)", "0x0e10009c", ErrInvalidStake},
+		{"NotStaked(uint256,uint256,bool)", "0x8421e8e5", ErrNotStaked},
+		{"InsufficientDeposit(uint256,uint256)", "0x25c3f46e", ErrWithdrawAmountTooLarge},
+		{"StakeNotUnlocked(uint256,uint256)", "0xfbd021d6", ErrStakeNotUnlocked},
+		{"WithdrawalNotDue(uint256,uint256)", "0x561d3312", ErrStakeWithdrawalNotDue},
+		{"StakeWithdrawalFailed(address,address,uint256,bytes)", "0x0dcf087c", ErrStakeWithdrawFailed},
+		{"DepositWithdrawalFailed(address,address,uint256,bytes)", "0x9f3d6933", ErrWithdrawFailed},
+		{"PaymasterNotDeployed(address)", "0x1187da2c", ErrPaymasterNotDeployed},
+		{"NotImplemented()", "0xd6234725", ErrNotImplemented},
+	} {
+		t.Run(tc.signature, func(t *testing.T) {
+			sel, err := encoding.Hex.Decode(tc.selector)
+			require.NoError(t, err)
+			got := DecodeError(append(sel, make([]byte, 32)...))
+			require.ErrorIs(t, got, tc.want)
+			require.NotErrorIs(t, got, ErrUnknown)
+		})
+	}
+	require.Len(t, errV09Sentinels, 20)
 }
 
 func TestMapRevertError(t *testing.T) {
@@ -481,6 +530,13 @@ func TestEntryPointSimulationsCode(t *testing.T) {
 	require.Len(t, EntryPointSimulationsCode, 23785)
 	require.Equal(t, "0x360d9189b21a7343220dedd8c7e62a014362af30d1f666da1466cf743eeff60a", core.Keccak256(EntryPointSimulationsCode).String())
 	require.Equal(t, "608060405260043610", encoding.Hex.Encode(EntryPointSimulationsCode[:9]))
+}
+
+func TestEntryPointSimulationsV09Code(t *testing.T) {
+	require.Len(t, EntryPointSimulationsV09Code, 23627)
+	require.Equal(t, "0x3711b5e05b97cb10a97aebbd82d878d076674b749f12cf2b8066e6bfa7e447b1", core.Keccak256(EntryPointSimulationsV09Code).String())
+	require.Equal(t, "60e06040526004361015", encoding.Hex.Encode(EntryPointSimulationsV09Code[:10]))
+	require.NotEqual(t, EntryPointSimulationsCode, EntryPointSimulationsV09Code)
 }
 
 func TestEncodeSimulateCalls(t *testing.T) {
@@ -614,5 +670,78 @@ func TestFailedOpReasonError(t *testing.T) {
 			require.ErrorIs(t, err, tc.sentinel)
 		}
 		require.EqualError(t, err, tc.message)
+	}
+}
+
+func TestAggregatorSelectors(t *testing.T) {
+	require.Equal(t, "0x2dd81133", validateSignaturesFn.Selector().String())
+	require.Equal(t, "0x062a422b", validateUserOpSignatureFn.Selector().String())
+	require.Equal(t, "0xae574a43", aggregateSignaturesFn.Selector().String())
+}
+
+func TestAggregatorCalldataGoldens(t *testing.T) {
+	op := UserOperation{
+		Sender:               types.MustNewAddressFromHex("0x70997970C51812dc3A010C7d01b50e0d17dc79C8"),
+		Nonce:                big.NewInt(7),
+		CallData:             []byte{0xb6, 0x1d, 0x27, 0xf6},
+		CallGasLimit:         big.NewInt(80000),
+		VerificationGasLimit: big.NewInt(150000),
+		PreVerificationGas:   big.NewInt(55000),
+		MaxFeePerGas:         big.NewInt(30000000000),
+		MaxPriorityFeePerGas: big.NewInt(1000000000),
+		Signature:            []byte{0x12, 0x34},
+	}
+
+	validate, err := EncodeValidateSignatures([]UserOperation{op}, []byte{0xab, 0xcd})
+	require.NoError(t, err)
+	require.Equal(t, "0x2dd81133000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000002600000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000002000000000000000000000000070997970c51812dc3a010c7d01b50e0d17dc79c8000000000000000000000000000000000000000000000000000000000000000700000000000000000000000000000000000000000000000000000000000001200000000000000000000000000000000000000000000000000000000000000140000000000000000000000000000249f000000000000000000000000000013880000000000000000000000000000000000000000000000000000000000000d6d80000000000000000000000003b9aca00000000000000000000000006fc23ac00000000000000000000000000000000000000000000000000000000000000018000000000000000000000000000000000000000000000000000000000000001a000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004b61d27f6000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000212340000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002abcd000000000000000000000000000000000000000000000000000000000000", encoding.Hex.EncodePrefixed(validate))
+	single, err := EncodeValidateUserOpSignature(&op)
+	require.NoError(t, err)
+	require.Equal(t, "0x062a422b000000000000000000000000000000000000000000000000000000000000002000000000000000000000000070997970c51812dc3a010c7d01b50e0d17dc79c8000000000000000000000000000000000000000000000000000000000000000700000000000000000000000000000000000000000000000000000000000001200000000000000000000000000000000000000000000000000000000000000140000000000000000000000000000249f000000000000000000000000000013880000000000000000000000000000000000000000000000000000000000000d6d80000000000000000000000003b9aca00000000000000000000000006fc23ac00000000000000000000000000000000000000000000000000000000000000018000000000000000000000000000000000000000000000000000000000000001a000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004b61d27f600000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000021234000000000000000000000000000000000000000000000000000000000000", encoding.Hex.EncodePrefixed(single))
+	aggregate, err := EncodeAggregateSignatures([]UserOperation{op})
+	require.NoError(t, err)
+	require.Equal(t, "0xae574a4300000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000002000000000000000000000000070997970c51812dc3a010c7d01b50e0d17dc79c8000000000000000000000000000000000000000000000000000000000000000700000000000000000000000000000000000000000000000000000000000001200000000000000000000000000000000000000000000000000000000000000140000000000000000000000000000249f000000000000000000000000000013880000000000000000000000000000000000000000000000000000000000000d6d80000000000000000000000003b9aca00000000000000000000000006fc23ac00000000000000000000000000000000000000000000000000000000000000018000000000000000000000000000000000000000000000000000000000000001a000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004b61d27f600000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000021234000000000000000000000000000000000000000000000000000000000000", encoding.Hex.EncodePrefixed(aggregate))
+
+	empty, err := EncodeValidateSignatures(nil, nil)
+	require.NoError(t, err)
+	explicit, err := EncodeValidateSignatures([]UserOperation{}, []byte{})
+	require.NoError(t, err)
+	require.Equal(t, explicit, empty)
+
+	_, err = EncodeValidateSignatures([]UserOperation{{}}, nil)
+	require.ErrorContains(t, err, "erc4337: encodeValidateSignatures: userOps[0]: ")
+	_, err = EncodeValidateUserOpSignature(&UserOperation{})
+	require.ErrorContains(t, err, "erc4337: encodeValidateUserOpSignature: ")
+	_, err = EncodeAggregateSignatures([]UserOperation{{}})
+	require.ErrorContains(t, err, "erc4337: encodeAggregateSignatures: userOps[0]: ")
+}
+
+func TestAggregatorDecoders(t *testing.T) {
+	data, err := encoding.Hex.Decode("0x00000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000002abcd000000000000000000000000000000000000000000000000000000000000")
+	require.NoError(t, err)
+	sig, err := DecodeValidateUserOpSignature(data)
+	require.NoError(t, err)
+	require.Equal(t, []byte{0xab, 0xcd}, sig)
+	sig, err = DecodeAggregateSignatures(data)
+	require.NoError(t, err)
+	require.Equal(t, []byte{0xab, 0xcd}, sig)
+
+	_, err = DecodeValidateUserOpSignature([]byte{0x01})
+	require.ErrorContains(t, err, "erc4337: decodeValidateUserOpSignature: ")
+	_, err = DecodeAggregateSignatures([]byte{0x01})
+	require.ErrorContains(t, err, "erc4337: decodeAggregateSignatures: ")
+}
+
+func TestDecodePostOpReverted(t *testing.T) {
+	data, err := encoding.Hex.Decode("0xad7954bc00000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000004deadbeef00000000000000000000000000000000000000000000000000000000")
+	require.NoError(t, err)
+	reason, ok := DecodePostOpReverted(data)
+	require.True(t, ok)
+	require.Equal(t, []byte{0xde, 0xad, 0xbe, 0xef}, reason)
+
+	for _, bad := range [][]byte{nil, data[:4], data[:40], {0xde, 0xad, 0xbe, 0xef}} {
+		reason, ok := DecodePostOpReverted(bad)
+		require.False(t, ok)
+		require.Nil(t, reason)
 	}
 }

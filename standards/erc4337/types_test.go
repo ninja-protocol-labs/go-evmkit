@@ -688,3 +688,195 @@ func TestEstimatePreVerificationGas(t *testing.T) {
 	require.EqualError(t, err, "erc4337: estimatePreVerificationGas: erc4337: pack: invalid request: sender is nil or zero")
 	require.Nil(t, got)
 }
+
+func TestHashV09(t *testing.T) {
+	chainID := big.NewInt(84532)
+	op := UserOperation{
+		Sender:                        types.MustNewAddressFromHex("0x70997970C51812dc3A010C7d01b50e0d17dc79C8"),
+		Nonce:                         big.NewInt(7),
+		CallData:                      []byte{0xb6, 0x1d, 0x27, 0xf6},
+		CallGasLimit:                  big.NewInt(80000),
+		VerificationGasLimit:          big.NewInt(150000),
+		PreVerificationGas:            big.NewInt(55000),
+		MaxFeePerGas:                  big.NewInt(30000000000),
+		MaxPriorityFeePerGas:          big.NewInt(1000000000),
+		Paymaster:                     types.MustNewAddressFromHex("0x4444444444444444444444444444444444444444"),
+		PaymasterVerificationGasLimit: big.NewInt(50000),
+		PaymasterPostOpGasLimit:       big.NewInt(30000),
+		PaymasterData:                 []byte{0xab, 0xcd},
+		Signature:                     []byte{0x12, 0x34},
+	}
+	signed := op
+	signed.PaymasterSignature = []byte{0x11, 0x22, 0x33, 0x44, 0x55}
+	resigned := op
+	resigned.PaymasterSignature = []byte{0xff, 0xee, 0xdd, 0xcc, 0xbb, 0xaa}
+
+	tests := []struct {
+		name string
+		op   *UserOperation
+		v09  string
+		v08  string
+	}{
+		{"no paymaster signature", &op, "0x716c68623ee59a22d8daf4dd93450b4fb807d8a39c344516e6332a55603b40f0", "0xe4db5b723e7c8a42beac56c94343872dfe66f6d373c29f87276a58371230a4c4"},
+		{"paymaster signature", &signed, "0x57faa2ddca2e32f5bccf5e00a97fb9a3e6613796016438dd87aebe5321ab3ed2", "0x2587e453bb6f50b547f9d19bc760a2ca41c16733f2cf9af348ae30916daa62be"},
+		{"other paymaster signature", &resigned, "0x57faa2ddca2e32f5bccf5e00a97fb9a3e6613796016438dd87aebe5321ab3ed2", "0x3dbe073d49e4f902affe0f039ac5ef4c42708d34af7352d97598a31a69ab2aa0"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			v09, err := tc.op.HashV09(DefaultEntryPointV09, chainID, nil)
+			require.NoError(t, err)
+			require.Equal(t, tc.v09, v09.String())
+			v08, err := tc.op.HashV08(DefaultEntryPointV08, chainID, nil)
+			require.NoError(t, err)
+			require.Equal(t, tc.v08, v08.String())
+		})
+	}
+
+	zeroLength := op
+	zeroLength.PaymasterData = []byte{0xab, 0xcd, 0x00, 0x00, 0x22, 0xe3, 0x25, 0xa2, 0x97, 0x43, 0x96, 0x56}
+	hash, err := zeroLength.HashV09(DefaultEntryPointV09, chainID, nil)
+	require.NoError(t, err)
+	require.Equal(t, "0x08e7d76db4672d73bbf71491098a348a9cd74c972916f32b66bf654ea60056b2", hash.String())
+
+	overrun := op
+	overrun.PaymasterData = []byte{0xab, 0xcd, 0x00, 0x05, 0x22, 0xe3, 0x25, 0xa2, 0x97, 0x43, 0x96, 0x56}
+	hash, err = overrun.HashV09(DefaultEntryPointV09, chainID, nil)
+	require.ErrorIs(t, err, ErrInvalidPaymasterSignatureLength)
+	require.ErrorContains(t, err, "erc4337: hashV09: invalid paymaster signature length: paymaster signature length 5 overruns 64-byte paymasterAndData")
+	require.Nil(t, hash)
+	_, err = overrun.HashV08(DefaultEntryPointV08, chainID, nil)
+	require.NoError(t, err)
+
+	_, err = op.HashV09(nil, chainID, nil)
+	require.EqualError(t, err, "erc4337: hashV09: invalid request: entry point is nil or zero")
+	_, err = op.HashV09(DefaultEntryPointV09, big.NewInt(0), nil)
+	require.EqualError(t, err, "erc4337: hashV09: invalid request: chain id is nil or out of range")
+	marker := op
+	marker.Factory = EIP7702Marker.Copy()
+	_, err = marker.HashV09(DefaultEntryPointV09, chainID, nil)
+	require.EqualError(t, err, "erc4337: hashV09: invalid request: delegate is nil or zero for an EIP-7702 account")
+}
+
+func TestSignV09(t *testing.T) {
+	key, err := types.NewPrivateKeyFromHex("0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d")
+	require.NoError(t, err)
+	op := UserOperation{
+		Sender:                        core.PubkeyToAddress(key.PublicKey()),
+		Nonce:                         big.NewInt(0),
+		CallGasLimit:                  big.NewInt(1),
+		VerificationGasLimit:          big.NewInt(1),
+		PreVerificationGas:            big.NewInt(1),
+		MaxFeePerGas:                  big.NewInt(1),
+		MaxPriorityFeePerGas:          big.NewInt(1),
+		Paymaster:                     types.MustNewAddressFromHex("0x4444444444444444444444444444444444444444"),
+		PaymasterVerificationGasLimit: big.NewInt(1),
+		PaymasterPostOpGasLimit:       big.NewInt(0),
+		PaymasterSignature:            make([]byte, 65),
+	}
+	sig, err := op.SignV09(DefaultEntryPointV09, big.NewInt(84532), nil, key)
+	require.NoError(t, err)
+	digest, err := op.HashV09(DefaultEntryPointV09, big.NewInt(84532), nil)
+	require.NoError(t, err)
+	paymasterSig, err := key.Sign(digest)
+	require.NoError(t, err)
+	op.PaymasterSignature = paymasterSig.LegacyBytes()
+	again, err := op.SignV09(DefaultEntryPointV09, big.NewInt(84532), nil, key)
+	require.NoError(t, err)
+	require.Equal(t, sig.LegacyBytes(), again.LegacyBytes())
+
+	op.PaymasterSignature = nil
+	unsuffixed, err := op.SignV09(DefaultEntryPointV09, big.NewInt(84532), nil, key)
+	require.NoError(t, err)
+	require.NotEqual(t, sig.LegacyBytes(), unsuffixed.LegacyBytes())
+
+	_, err = op.SignV09(nil, big.NewInt(84532), nil, key)
+	require.EqualError(t, err, "erc4337: hashV09: invalid request: entry point is nil or zero")
+}
+
+func TestPaymasterSignaturePackAndUnpack(t *testing.T) {
+	op := UserOperation{
+		Sender:                        types.MustNewAddressFromHex("0x70997970C51812dc3A010C7d01b50e0d17dc79C8"),
+		Nonce:                         big.NewInt(7),
+		CallGasLimit:                  big.NewInt(80000),
+		VerificationGasLimit:          big.NewInt(150000),
+		PreVerificationGas:            big.NewInt(55000),
+		MaxFeePerGas:                  big.NewInt(30000000000),
+		MaxPriorityFeePerGas:          big.NewInt(1000000000),
+		Paymaster:                     types.MustNewAddressFromHex("0x4444444444444444444444444444444444444444"),
+		PaymasterVerificationGasLimit: big.NewInt(50000),
+		PaymasterPostOpGasLimit:       big.NewInt(30000),
+		PaymasterData:                 []byte{0xab, 0xcd},
+		PaymasterSignature:            []byte{0x11, 0x22, 0x33, 0x44, 0x55},
+	}
+	p, err := op.Pack()
+	require.NoError(t, err)
+	require.Equal(t, "0x44444444444444444444444444444444444444440000000000000000000000000000c35000000000000000000000000000007530abcd1122334455000522e325a297439656", encoding.Hex.EncodePrefixed(p.PaymasterAndData))
+	u, err := p.Unpack()
+	require.NoError(t, err)
+	require.Equal(t, []byte{0xab, 0xcd}, u.PaymasterData)
+	require.Equal(t, []byte{0x11, 0x22, 0x33, 0x44, 0x55}, u.PaymasterSignature)
+	again, err := u.Pack()
+	require.NoError(t, err)
+	require.Equal(t, p.PaymasterAndData, again.PaymasterAndData)
+
+	for _, data := range [][]byte{
+		{0xab, 0xcd, 0x00, 0x00, 0x22, 0xe3, 0x25, 0xa2, 0x97, 0x43, 0x96, 0x56},
+		{0xab, 0xcd, 0x00, 0x05, 0x22, 0xe3, 0x25, 0xa2, 0x97, 0x43, 0x96, 0x56},
+		{0x00, 0x01, 0x22, 0xe3, 0x25, 0xa2, 0x97, 0x43, 0x96, 0x56},
+		{0xab, 0x00, 0x01, 0x22, 0xe3, 0x25, 0xa2, 0x97, 0x43, 0x96, 0x57},
+	} {
+		raw := op
+		raw.PaymasterData = data
+		raw.PaymasterSignature = nil
+		p, err := raw.Pack()
+		require.NoError(t, err)
+		u, err := p.Unpack()
+		require.NoError(t, err)
+		require.Equal(t, data, u.PaymasterData)
+		require.Nil(t, u.PaymasterSignature)
+	}
+
+	empty := op
+	empty.PaymasterSignature = []byte{}
+	p, err = empty.Pack()
+	require.NoError(t, err)
+	require.Equal(t, PaymasterDataOffset+2, len(p.PaymasterAndData))
+
+	orphan := op
+	orphan.Paymaster, orphan.PaymasterVerificationGasLimit, orphan.PaymasterPostOpGasLimit, orphan.PaymasterData = nil, nil, nil, nil
+	require.EqualError(t, orphan.Validate(), "invalid request: paymaster fields are set without a paymaster")
+	long := op
+	long.PaymasterSignature = make([]byte, 1<<16)
+	require.EqualError(t, long.Validate(), "invalid request: paymaster signature is longer than 65535 bytes")
+	long.PaymasterSignature = make([]byte, 1<<16-1)
+	require.NoError(t, long.Validate())
+}
+
+func TestValidationDataIsBlockRange(t *testing.T) {
+	cases := []struct {
+		name       string
+		validAfter uint64
+		validUntil uint64
+		want       bool
+	}{
+		{"timestamps", 1767225600, 1767312000, false},
+		{"blocks", ValidityBlockRangeFlag | 100, ValidityBlockRangeFlag | 200, true},
+		{"only after flagged", ValidityBlockRangeFlag | 100, 200, false},
+		{"only until flagged", 100, ValidityBlockRangeFlag | 200, false},
+		{"zero until after flagged after", ValidityBlockRangeFlag, MaxValidUntil, true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			require.Equal(t, tc.want, NewValidationData(types.ZeroAddress(), tc.validAfter, tc.validUntil).IsBlockRange())
+		})
+	}
+	var nilData *ValidationData
+	require.False(t, nilData.IsBlockRange())
+
+	word := new(big.Int).Lsh(new(big.Int).SetUint64(ValidityBlockRangeFlag|100), 208)
+	parsed, err := ParseValidationData(word)
+	require.NoError(t, err)
+	require.True(t, parsed.IsBlockRange())
+	require.Equal(t, uint64(ValidityBlockRangeFlag|100), parsed.ValidAfter)
+	require.Equal(t, uint64(MaxValidUntil), parsed.ValidUntil)
+}

@@ -363,6 +363,80 @@ func (_c *IEntryPoint_DepositTo_Call) RunAndReturn(run func(ctx context.Context,
 	return _c
 }
 
+// GetCurrentUserOpHash provides a mock function for the type IEntryPoint
+func (_mock *IEntryPoint) GetCurrentUserOpHash(ctx context.Context, opts *bind.CallOptions, req *erc4337.EntryPointRequest) (*types.Hash, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetCurrentUserOpHash")
+	}
+
+	var r0 *types.Hash
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc4337.EntryPointRequest) (*types.Hash, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc4337.EntryPointRequest) *types.Hash); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*types.Hash)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *erc4337.EntryPointRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IEntryPoint_GetCurrentUserOpHash_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetCurrentUserOpHash'
+type IEntryPoint_GetCurrentUserOpHash_Call struct {
+	*mock.Call
+}
+
+// GetCurrentUserOpHash is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *erc4337.EntryPointRequest
+func (_e *IEntryPoint_Expecter) GetCurrentUserOpHash(ctx any, opts any, req any) *IEntryPoint_GetCurrentUserOpHash_Call {
+	return &IEntryPoint_GetCurrentUserOpHash_Call{Call: _e.mock.On("GetCurrentUserOpHash", ctx, opts, req)}
+}
+
+func (_c *IEntryPoint_GetCurrentUserOpHash_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *erc4337.EntryPointRequest)) *IEntryPoint_GetCurrentUserOpHash_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *erc4337.EntryPointRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc4337.EntryPointRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IEntryPoint_GetCurrentUserOpHash_Call) Return(hash *types.Hash, err error) *IEntryPoint_GetCurrentUserOpHash_Call {
+	_c.Call.Return(hash, err)
+	return _c
+}
+
+func (_c *IEntryPoint_GetCurrentUserOpHash_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *erc4337.EntryPointRequest) (*types.Hash, error)) *IEntryPoint_GetCurrentUserOpHash_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // GetDepositInfo provides a mock function for the type IEntryPoint
 func (_mock *IEntryPoint) GetDepositInfo(ctx context.Context, opts *bind.CallOptions, req *erc4337.AccountRequest) (*erc4337.DepositInfo, error) {
 	ret := _mock.Called(ctx, opts, req)

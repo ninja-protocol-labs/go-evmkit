@@ -106,7 +106,9 @@ type StandardAddressBook struct {
 	WETH                    string
 	Permit2                 string
 	EntryPointV08           string
+	EntryPointV09           string
 	Simple7702Account       string
+	Simple7702AccountV09    string
 	SimpleAccountFactoryV08 string
 	ERC5564Announcer        string
 	ERC6538Registry         string
