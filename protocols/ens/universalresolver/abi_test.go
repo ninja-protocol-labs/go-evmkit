@@ -81,6 +81,8 @@ func TestErrorSelectors(t *testing.T) {
 		{"LabelIsEmpty", errLabelIsEmpty.Selector(), "0xbf9a2740"},
 		{"LabelIsTooLong", errLabelIsTooLong.Selector(), "0xdab6c73c"},
 		{"EmptyAddress", errEmptyAddress.Selector(), "0x7138356f"},
+		{"ResolutionError", errResolutionError.Selector(), "0x4e8547e9"},
+		{"InvalidOffchainLookup", errInvalidOffchainLookup.Selector(), "0x8f2df4ed"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -440,6 +442,8 @@ func TestDecodeError(t *testing.T) {
 		{"LabelIsEmpty", "0xbf9a2740", ErrLabelIsEmpty, "label is empty"},
 		{"LabelIsTooLong", "0xdab6c73c", ErrLabelIsTooLong, "label is too long"},
 		{"EmptyAddress", "0x7138356f", ErrEmptyAddress, "empty address"},
+		{"ResolutionError", "0x4e8547e90000000000000000000000008883ad83d864b980e4e59616064435a3e4e13da0000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000041a53b64c00000000000000000000000000000000000000000000000000000000", ErrResolutionError, "registry reverted: 0x8883AD83d864B980E4E59616064435a3E4e13Da0: 0x1a53b64c"},
+		{"InvalidOffchainLookup", "0x8f2df4ed", ErrInvalidOffchainLookup, "invalid offchain lookup"},
 		{"Error(string)", "0x08c379a000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000004626f6f6d00000000000000000000000000000000000000000000000000000000", ErrUnknown, "unknown revert: boom"},
 		{"unknown selector", "0xdeadbeef", ErrUnknown, "unknown revert: 0xdeadbeef"},
 		{"short", "0x0102", ErrUnknown, "unknown revert: 0x0102"},
@@ -448,6 +452,7 @@ func TestDecodeError(t *testing.T) {
 		{"truncated UnsupportedResolverProfile", "0x7b1c461b", ErrUnsupportedResolverProfile, "unsupported resolver profile"},
 		{"truncated ReverseAddressMismatch", "0xef9c03ce", ErrReverseAddressMismatch, "reverse address mismatch"},
 		{"truncated NormalizationChangedName", "0x2dba1353", ErrNormalizationChangedName, "normalization changed name"},
+		{"truncated ResolutionError", "0x4e8547e9", ErrResolutionError, "registry reverted"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -516,6 +521,13 @@ func TestDecodeErrorTypedFields(t *testing.T) {
 
 	httpData, err := encoding.Hex.Decode("0x0180015200000000000000000000000000000000000000000000000000000000000001940000000000000000000000000000000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000000e6e6f2073756368207265636f7264000000000000000000000000000000000000")
 	require.NoError(t, err)
+	resolutionData, err := encoding.Hex.Decode("0x4e8547e90000000000000000000000008883ad83d864b980e4e59616064435a3e4e13da0000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000041a53b64c00000000000000000000000000000000000000000000000000000000")
+	require.NoError(t, err)
+	resolution, ok := errors.AsType[*ResolutionError](DecodeError(resolutionData))
+	require.True(t, ok)
+	require.Equal(t, "0x8883AD83d864B980E4E59616064435a3E4e13Da0", resolution.Registry.String())
+	require.Equal(t, []byte{0x1a, 0x53, 0xb6, 0x4c}, resolution.ErrorData)
+
 	httpErr, ok := errors.AsType[*HTTPError](DecodeError(httpData))
 	require.True(t, ok)
 	require.Equal(t, uint16(404), httpErr.Status)

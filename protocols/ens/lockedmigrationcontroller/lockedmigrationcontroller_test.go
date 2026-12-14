@@ -443,7 +443,7 @@ func (s *LockedMigrationControllerSuite) Test07CannotTransferNamesStayInV1() {
 	s.T().Skip("no CANNOT_TRANSFER name left among the candidates")
 }
 
-func (s *LockedMigrationControllerSuite) Test08ZeroOwnerIsRejected() {
+func (s *LockedMigrationControllerSuite) Test08ZeroOwnerIsRejectedBeforeTheCall() {
 	holder, err := s.nft.OwnerOf(s.ctx, nil, erc721.NewOwnerOfRequest(s.nameWrapper, unlockedmigrationcontroller.WrappedTokenID("widget")))
 	s.Require().NoError(err)
 	if holder.Equal(s.zero) {
@@ -451,10 +451,10 @@ func (s *LockedMigrationControllerSuite) Test08ZeroOwnerIsRejected() {
 	}
 
 	err = s.controller.CallMigrate(s.ctx, bind.NewCallOptions().WithFrom(holder), unlockedmigrationcontroller.NewMigrateRequest(s.nameWrapper, s.contract, holder, unlockedmigrationcontroller.NewMigrationData("widget", s.zero, s.zero, s.zero)))
-	s.Require().ErrorIs(err, unlockedmigrationcontroller.ErrInvalidOwner)
-	s.Require().NotErrorIs(err, unlockedmigrationcontroller.ErrUnknown)
+	s.Require().ErrorIs(err, bind.ErrInvalidRequest)
+	s.Require().NotErrorIs(err, unlockedmigrationcontroller.ErrInvalidOwner)
 
-	s.T().Logf("LockedMigrationController Test08ZeroOwnerIsRejected Result")
+	s.T().Logf("LockedMigrationController Test08ZeroOwnerIsRejectedBeforeTheCall Result")
 	s.T().Logf("\twidget.eth held by %s, v2 owner zero -> %v", holder, err)
 }
 

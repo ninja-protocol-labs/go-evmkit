@@ -372,11 +372,22 @@ func (s *MigrationHelperSuite) Test08OwnersMustApproveTheHelper() {
 }
 
 func (s *MigrationHelperSuite) Test09ControllerErrorsSurfaceThroughTheHelper() {
-	holder, err := s.nft.OwnerOf(s.ctx, nil, erc721.NewOwnerOfRequest(s.baseRegistrar, unlockedmigrationcontroller.UnwrappedTokenID("abc")))
-	s.Require().NoError(err)
+	var label string
+	var holder *types.Address
+	for _, candidate := range []string{"namechain", "agent", "integration-tests"} {
+		owner, err := s.nft.OwnerOf(s.ctx, nil, erc721.NewOwnerOfRequest(s.baseRegistrar, unlockedmigrationcontroller.UnwrappedTokenID(candidate)))
+		if err != nil || owner.Equal(s.nameWrapper) {
+			continue
+		}
+		label, holder = candidate, owner
+		break
+	}
+	if label == "" {
+		s.T().Skip("no unwrapped v1 name already registered in v2 among the candidates")
+	}
 	approve, err := erc721.EncodeSetApprovalForAll(s.contract, true)
 	s.Require().NoError(err)
-	migrate, err := EncodeMigrate([]*unlockedmigrationcontroller.MigrationData{unlockedmigrationcontroller.NewMigrationData("abc", s.zero, s.zero, s.zero)}, nil, nil, nil)
+	migrate, err := EncodeMigrate([]*unlockedmigrationcontroller.MigrationData{unlockedmigrationcontroller.NewMigrationData(label, holder, s.zero, s.zero)}, nil, nil, nil)
 	s.Require().NoError(err)
 	results, err := bind.Simulate(s.ctx, s.client, nil, []bind.SimulateCall{
 		bind.NewSimulateCall(holder, s.baseRegistrar, nil, approve),
@@ -384,9 +395,9 @@ func (s *MigrationHelperSuite) Test09ControllerErrorsSurfaceThroughTheHelper() {
 	})
 	s.Require().NoError(err)
 	s.Require().False(results[1].Success)
-	zeroOwner := MapRevertError(results[1].Error)
-	s.Require().ErrorIs(zeroOwner, unlockedmigrationcontroller.ErrInvalidOwner)
+	registered := MapRevertError(results[1].Error)
+	s.Require().ErrorIs(registered, permissionedregistry.ErrLabelAlreadyRegistered)
 
 	s.T().Logf("MigrationHelper Test09ControllerErrorsSurfaceThroughTheHelper Result")
-	s.T().Logf("\tabc.eth of %s with a zero v2 owner -> %v", holder, zeroOwner)
+	s.T().Logf("\t%s.eth of %s, already registered in v2 -> %v", label, holder, registered)
 }

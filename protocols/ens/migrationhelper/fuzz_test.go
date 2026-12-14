@@ -9,6 +9,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/protocols/ens/lockedmigrationcontroller"
+	"github.com/ninja-protocol-labs/go-evmkit/protocols/ens/universalresolver"
 	"github.com/ninja-protocol-labs/go-evmkit/protocols/ens/unlockedmigrationcontroller"
 )
 
@@ -51,13 +52,14 @@ func FuzzDecodeErrorNeverPanics(f *testing.F) {
 	f.Add([]byte{0xd0, 0x43, 0x74, 0xc0})
 	f.Add([]byte{0x83, 0xd4, 0x35, 0xf1, 0x00})
 	f.Add([]byte{0x1c, 0xf8, 0xfd, 0xfe})
+	f.Add([]byte{0x4e, 0x85, 0x47, 0xe9})
 	f.Add([]byte{0x08, 0xc3, 0x79, 0xa0})
 	f.Add([]byte{})
 	f.Fuzz(func(t *testing.T, data []byte) {
 		err := DecodeError(data)
 		require.Error(t, err)
 		own := 0
-		for _, sentinel := range []error{ErrWrappedOwnerMismatch, ErrParentNotMigrated, ErrNotApprovedOperator} {
+		for _, sentinel := range []error{ErrWrappedOwnerMismatch, ErrParentNotMigrated, ErrNotApprovedOperator, universalresolver.ErrResolutionError} {
 			if errors.Is(err, sentinel) {
 				own++
 			}

@@ -70,6 +70,8 @@ var (
 	errLabelIsEmpty               = abi.NewError("LabelIsEmpty", nil)
 	errLabelIsTooLong             = abi.NewError("LabelIsTooLong", abi.NewTypes(abi.String))
 	errEmptyAddress               = abi.NewError("EmptyAddress", nil)
+	errResolutionError            = abi.NewError("ResolutionError", abi.NewTypes(abi.Address, abi.Bytes))
+	errInvalidOffchainLookup      = abi.NewError("InvalidOffchainLookup", nil)
 	errReason                     = abi.NewError("Error", abi.NewTypes(abi.String))
 )
 
@@ -88,6 +90,8 @@ var (
 	ErrLabelIsEmpty               = errors.New("label is empty")
 	ErrLabelIsTooLong             = errors.New("label is too long")
 	ErrEmptyAddress               = errors.New("empty address")
+	ErrResolutionError            = errors.New("registry reverted")
+	ErrInvalidOffchainLookup      = errors.New("invalid offchain lookup")
 	ErrUnknown                    = errors.New("unknown revert")
 )
 
@@ -534,6 +538,22 @@ func DecodeError(data []byte) error {
 		return ErrLabelIsTooLong
 	case errEmptyAddress.Selector():
 		return ErrEmptyAddress
+	case errInvalidOffchainLookup.Selector():
+		return ErrInvalidOffchainLookup
+	case errResolutionError.Selector():
+		vals, err := errResolutionError.Decode(data)
+		if err != nil {
+			return ErrResolutionError
+		}
+		registry, ok := vals[0].(*types.Address)
+		if !ok {
+			return ErrResolutionError
+		}
+		errorData, ok := vals[1].([]byte)
+		if !ok {
+			return ErrResolutionError
+		}
+		return NewResolutionError(registry, errorData)
 	case errUnsupportedResolverProfile.Selector():
 		vals, err := errUnsupportedResolverProfile.Decode(data)
 		if err != nil {

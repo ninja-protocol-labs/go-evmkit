@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity >=0.8.13;
+pragma solidity 0.8.25;
 
 import {NameCoder} from "../deps/ens-contracts/utils/NameCoder.sol";
 import {INameWrapper} from "../deps/ens-contracts/wrapper/INameWrapper.sol";

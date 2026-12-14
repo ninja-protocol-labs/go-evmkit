@@ -485,6 +485,7 @@ func TestTypedErrors(t *testing.T) {
 		{"resolver revert without data", NewResolverRevertError(nil), ErrResolverError, "resolver reverted: 0x"},
 		{"reverse mismatch", NewReverseAddressMismatchError("vitalik.eth", []byte{0x01, 0x02}), ErrReverseAddressMismatch, `reverse address mismatch: "vitalik.eth" resolves to 0x0102`},
 		{"http error", NewHTTPError(503, "busy"), ErrHTTPError, "gateway http error: 503 busy"},
+		{"resolution error", NewResolutionError(resolver, []byte{0xde, 0xad}), ErrResolutionError, "registry reverted: 0x394D8EB4a4fDF599384DeAb25F31d111d755c398: 0xdead"},
 		{"normalization changed", NewNormalizationChangedNameError([]byte{0x00}, []byte{0x01}, resolver), ErrNormalizationChangedName, "normalization changed name: resolved 0x00 via 0x394D8EB4a4fDF599384DeAb25F31d111d755c398"},
 	}
 	for _, tc := range tests {

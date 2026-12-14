@@ -279,7 +279,7 @@ func (s *UnlockedMigrationControllerSuite) Test05ZeroOwnerIsRejectedBeforeTheCal
 func (s *UnlockedMigrationControllerSuite) Test06AlreadyRegisteredNamesHitTheV2Registry() {
 	var label string
 	var holder *types.Address
-	for _, candidate := range []string{"hello", "moon"} {
+	for _, candidate := range []string{"namechain", "agent", "integration-tests", "hello", "moon"} {
 		owner, err := s.nft.OwnerOf(s.ctx, nil, erc721.NewOwnerOfRequest(s.baseRegistrar, UnwrappedTokenID(candidate)))
 		if err != nil || owner.Equal(s.nameWrapper) {
 			continue
