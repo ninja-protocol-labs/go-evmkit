@@ -79,3 +79,40 @@ func TestGetTransactionPendingNotFoundTamperedAndUnsupported(t *testing.T) {
 	require.ErrorContains(t, err, "hash is nil")
 	require.Nil(t, info)
 }
+
+func TestGetTransactionRejectsHashAndFromThatContradictTheSignedTx(t *testing.T) {
+	pendingJSON := `{"accessList":[],"blockNumber":null,"blockHash":null,"chainId":"0xaa37dc","gas":"0x5208","input":"0x","maxFeePerGas":"0xf4434","maxPriorityFeePerGas":"0xf4240","nonce":"0x0","r":"0xe91ef180de596ed9fcc2a8a85c93f8cc5ad2f4c3d202d5516c10c5f3bc89af8b","s":"0x49d12b570594b02dc72c494480fa23f1c0e205afafde1adfbfbb276aa56cb1fd","to":"0xdc18dc84d6414bfb712a631798c5cf014dab9afd","type":"0x2","v":"0x1","value":"0x3e8","yParity":"0x1"}`
+	hash := types.MustNewHashFromHex("0x1ebfb8e6f81a2919793072fc5edd7905f5e3eb9d8224623024b0ef8a1e9dc687")
+	var sent core.TransactionInfo
+	require.NoError(t, json.Unmarshal([]byte(pendingJSON), &sent))
+	sender, err := sent.Tx.Sender()
+	require.NoError(t, err)
+	withFields := strings.TrimSuffix(pendingJSON, "}")
+
+	both := mocks.NewClient(t)
+	both.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		return json.Unmarshal([]byte(withFields+`,"hash":"`+hash.String()+`","from":"`+sender.String()+`"}`), e.Result)
+	}).Once()
+	info, err := GetTransaction(t.Context(), both, hash)
+	require.NoError(t, err)
+	require.True(t, info.Hash.Equal(hash))
+	require.True(t, info.From.Equal(sender))
+
+	otherHash := mocks.NewClient(t)
+	otherHash.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		return json.Unmarshal([]byte(withFields+`,"hash":"0x1111111111111111111111111111111111111111111111111111111111111111"}`), e.Result)
+	}).Once()
+	info, err = GetTransaction(t.Context(), otherHash, hash)
+	require.ErrorIs(t, err, ErrTransactionHashMismatch)
+	require.ErrorContains(t, err, "hash field 0x1111111111111111111111111111111111111111111111111111111111111111")
+	require.Nil(t, info)
+
+	otherFrom := mocks.NewClient(t)
+	otherFrom.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		return json.Unmarshal([]byte(withFields+`,"from":"0x00000000000000000000000000000000000000aa"}`), e.Result)
+	}).Once()
+	info, err = GetTransaction(t.Context(), otherFrom, hash)
+	require.ErrorIs(t, err, ErrTransactionSenderMismatch)
+	require.ErrorContains(t, err, "signed by "+sender.String())
+	require.Nil(t, info)
+}
