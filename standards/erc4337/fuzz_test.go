@@ -3,6 +3,7 @@ package erc4337
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"math/big"
 	"testing"
 
@@ -11,6 +12,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc7821"
 )
 
 // go test -run '^$' -fuzz '^FuzzPackUnpackRoundTrips$' -fuzztime=10s ./standards/erc4337
@@ -441,5 +443,47 @@ func FuzzPaymasterSignatureRoundTrips(f *testing.F) {
 		if err != nil {
 			require.ErrorIs(t, err, ErrInvalidPaymasterSignatureLength)
 		}
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzEncodeAccountExecuteBatchRejectsMissingTargets$' -fuzztime=10s ./standards/erc4337
+func FuzzEncodeAccountExecuteBatchRejectsMissingTargets(f *testing.F) {
+	f.Add([]byte{0x01, 0x00, 0x01}, []byte{0x01, 0x02}, false)
+	f.Add([]byte{}, []byte{}, false)
+	f.Add([]byte{0x00}, []byte{0x00}, true)
+	f.Add(bytes.Repeat([]byte{0x01}, 8), bytes.Repeat([]byte{0xff}, 40), true)
+	f.Fuzz(func(t *testing.T, present, valueBytes []byte, negative bool) {
+		if len(present) > 16 {
+			present = present[:16]
+		}
+		if len(valueBytes) > 40 {
+			valueBytes = valueBytes[:40]
+		}
+		calls := make([]erc7821.Call, len(present))
+		want := -1
+		for i := range present {
+			value := new(big.Int).SetBytes(valueBytes)
+			if negative && i == len(present)-1 {
+				value.Neg(value)
+			}
+			if present[i]&1 == 1 {
+				calls[i] = *erc7821.NewCall(types.NewAddressFromBytes([]byte{byte(i + 1)}), value, []byte{byte(i)})
+			} else {
+				calls[i] = *erc7821.NewCall(nil, value, nil)
+			}
+			if want < 0 && (calls[i].To == nil || value.Sign() < 0 || value.BitLen() > 256) {
+				want = i
+			}
+		}
+
+		data, err := EncodeAccountExecuteBatch(calls)
+		if want >= 0 {
+			require.ErrorIs(t, err, bind.ErrInvalidRequest)
+			require.ErrorContains(t, err, fmt.Sprintf("calls[%d]: ", want))
+			require.Nil(t, data)
+			return
+		}
+		require.NoError(t, err)
+		require.Equal(t, accountExecuteBatchFn.SelectorBytes(), data[:4])
 	})
 }

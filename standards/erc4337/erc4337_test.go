@@ -27,6 +27,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip7702"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc7821"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/multicall3"
 	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
@@ -3055,4 +3056,82 @@ func (s *ERC4337Suite) Test34V09SimulateEstimateAndStakeErrors() {
 	s.T().Logf("\t              addStake(2) without value %v", noValue)
 	s.T().Logf("\t              unlockStake %v", notStaked)
 	s.T().Logf("\t              withdrawTo deposit+1 %v", tooLarge)
+}
+
+func (s *ERC4337Suite) Test35AccountSelfCallNeedsExplicitTarget() {
+	if s.delegate == nil || s.multicall == nil {
+		s.T().Skip("testenv: no Simple7702Account or Multicall3 configured for this network")
+	}
+	client := New(s.client)
+	accountKey, err := types.GeneratePrivateKey()
+	s.Require().NoError(err)
+	account := core.PubkeyToAddress(accountKey.PublicKey())
+	recipientKey, err := types.GeneratePrivateKey()
+	s.Require().NoError(err)
+	recipient := core.PubkeyToAddress(recipientKey.PublicKey())
+	designator, err := eip7702.EncodeDelegation(s.delegate)
+	s.Require().NoError(err)
+
+	var blockHex, zeroHex string
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHBlockNumber("block", &blockHex)))
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBalance("balance", types.ZeroAddress().String(), blockHex, &zeroHex)))
+	zeroBefore, err := encoding.Hex.DecodeBig(zeroHex)
+	s.Require().NoError(err)
+	opts := bind.NewCallOptions().WithBlock(blockHex).WithFrom(s.from).WithStateOverride(rpc.NewStateOverride().WithCode(account, designator).WithBalance(account, new(big.Int).Exp(big.NewInt(10), big.NewInt(18), nil)))
+	recipientBalance, err := multicall3.EncodeGetEthBalance(recipient)
+	s.Require().NoError(err)
+	zeroBalance, err := multicall3.EncodeGetEthBalance(types.ZeroAddress())
+	s.Require().NoError(err)
+
+	_, missing := EncodeAccountExecuteBatch([]erc7821.Call{*erc7821.NewCall(nil, big.NewInt(7), nil)})
+	s.Require().ErrorIs(missing, bind.ErrInvalidRequest)
+
+	inner, err := EncodeAccountExecute(recipient, big.NewInt(7), nil)
+	s.Require().NoError(err)
+	selfCall, err := EncodeAccountExecuteBatch([]erc7821.Call{*erc7821.NewCall(account, big.NewInt(0), inner)})
+	s.Require().NoError(err)
+	op := UserOperation{
+		Sender:               account,
+		Nonce:                big.NewInt(0),
+		CallData:             selfCall,
+		CallGasLimit:         s.CallGas,
+		VerificationGasLimit: s.VerificationGas,
+		PreVerificationGas:   s.PreVerificationGas,
+		MaxFeePerGas:         big.NewInt(2_000_000_000),
+		MaxPriorityFeePerGas: big.NewInt(1_000_000),
+	}
+	signature, err := op.SignV08(s.entryPoint, s.ChainID, nil, accountKey)
+	s.Require().NoError(err)
+	op.Signature = signature.LegacyBytes()
+	self, err := client.SimulateHandleOp(s.T().Context(), opts, NewSimulateHandleOpRequest(s.entryPoint, &op, s.multicall, recipientBalance))
+	s.Require().NoError(err)
+	s.Require().True(self.TargetSuccess)
+	selfReceived, err := multicall3.DecodeGetEthBalance(self.TargetResult)
+	s.Require().NoError(err)
+	s.Require().Zero(selfReceived.Cmp(big.NewInt(7)), "self-call through the account address must pay the recipient")
+
+	zeroCall, err := EncodeAccountExecuteBatch([]erc7821.Call{*erc7821.NewCall(types.ZeroAddress(), big.NewInt(7), nil)})
+	s.Require().NoError(err)
+	zeroOp := op
+	zeroOp.CallData = zeroCall
+	signature, err = zeroOp.SignV08(s.entryPoint, s.ChainID, nil, accountKey)
+	s.Require().NoError(err)
+	zeroOp.Signature = signature.LegacyBytes()
+	burned, err := client.SimulateHandleOp(s.T().Context(), opts, NewSimulateHandleOpRequest(s.entryPoint, &zeroOp, s.multicall, zeroBalance))
+	s.Require().NoError(err)
+	s.Require().True(burned.TargetSuccess)
+	zeroAfter, err := multicall3.DecodeGetEthBalance(burned.TargetResult)
+	s.Require().NoError(err)
+	s.Require().Zero(new(big.Int).Sub(zeroAfter, zeroBefore).Cmp(big.NewInt(7)), "BaseAccount sends to the zero address as given")
+	untouched, err := client.SimulateHandleOp(s.T().Context(), opts, NewSimulateHandleOpRequest(s.entryPoint, &zeroOp, s.multicall, recipientBalance))
+	s.Require().NoError(err)
+	recipientAfterZero, err := multicall3.DecodeGetEthBalance(untouched.TargetResult)
+	s.Require().NoError(err)
+	s.Require().Zero(recipientAfterZero.Sign())
+
+	s.T().Logf("ERC4337 Test35AccountSelfCallNeedsExplicitTarget Result")
+	s.T().Logf("\taccount %s (designator override to %s, 1 ether), recipient %s, block %s", account, s.delegate, recipient, blockHex)
+	s.T().Logf("\tnil target: %v", missing)
+	s.T().Logf("\texecuteBatch[{to: account, execute(recipient, 7)}]: recipient balance %s", selfReceived)
+	s.T().Logf("\texecuteBatch[{to: 0x0, value 7}]: zero address %s -> %s, recipient %s", zeroBefore, zeroAfter, recipientAfterZero)
 }
