@@ -121,11 +121,11 @@ func (e *ERC6551) CreateAccount(ctx context.Context, opts *bind.TransactOptions,
 		return nil, nil, fmt.Errorf("erc6551: createAccount: %w", err)
 	}
 
-	t, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc6551: createAccount: %w", MapRevertError(err))
+		return signed, nil, fmt.Errorf("erc6551: createAccount: %w", MapRevertError(err))
 	}
-	return t, hash, nil
+	return signed, hash, nil
 }
 
 // Token returns the token that owns the account req.Contract.
@@ -221,9 +221,9 @@ func (e *ERC6551) Execute(ctx context.Context, opts *bind.TransactOptions, req *
 		return nil, nil, fmt.Errorf("erc6551: execute: %w", err)
 	}
 
-	t, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc6551: execute: %w", MapRevertError(err))
+		return signed, nil, fmt.Errorf("erc6551: execute: %w", MapRevertError(err))
 	}
-	return t, hash, nil
+	return signed, hash, nil
 }
