@@ -9,6 +9,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
@@ -109,6 +110,9 @@ func TestDelegationSignsTheCastDigest(t *testing.T) {
 
 	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
 	require.NoError(t, err)
+	nilSig, err := delegation.Sign(domain, nil)
+	require.ErrorIs(t, err, core.ErrSignerUnset)
+	require.Nil(t, nilSig)
 	sig, err := delegation.Sign(domain, key)
 	require.NoError(t, err)
 	require.Equal(t, "0xb57889195496a8c54d5db15d4865c1a5313c2a3a3ab4a673df8040a5f2f1e6503e610e37357457b6926f8361c20f4aaac705682278d433d221f315d22daf79091b", encoding.Hex.EncodePrefixed(sig.LegacyBytes()))

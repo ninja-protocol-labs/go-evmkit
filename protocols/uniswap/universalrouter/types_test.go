@@ -79,6 +79,9 @@ func TestExecuteSignedMessageSignRecoversSigner(t *testing.T) {
 	domain := NewUniversalRouterDomain(big.NewInt(11_155_111), testRouter)
 	msg := NewExecuteSignedMessage(NewPlanner().Append(NewSweepInput(testTokenA, MsgSender(), big.NewInt(0))), [32]byte{0x0a}, [32]byte{}, types.ZeroAddress(), UncheckedNonce(), big.NewInt(1_800_000_000))
 
+	nilSig, err := msg.Sign(domain, nil)
+	require.ErrorIs(t, err, core.ErrSignerUnset)
+	require.Nil(t, nilSig)
 	sig, err := msg.Sign(domain, key)
 	require.NoError(t, err)
 	require.Len(t, sig.LegacyBytes(), 65)

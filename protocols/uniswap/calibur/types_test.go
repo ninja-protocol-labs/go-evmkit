@@ -93,6 +93,9 @@ func TestSignedBatchedCallSignRecoversSigner(t *testing.T) {
 	domain := NewCaliburDomain(big.NewInt(84532), account, impl, 0)
 	call := NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{{To: impl}}, true), big.NewInt(0), RootKeyHash, nil, nil)
 
+	nilSig, err := call.Sign(domain, nil)
+	require.ErrorIs(t, err, core.ErrSignerUnset)
+	require.Nil(t, nilSig)
 	sig, err := call.Sign(domain, key)
 	require.NoError(t, err)
 	digest, err := call.Hash(domain)

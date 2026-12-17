@@ -201,6 +201,9 @@ func (p *PermitSingle) Sign(domain *eip712.Domain, signer core.Signer) (*types.S
 		return nil, err
 	}
 
+	if signer == nil {
+		return nil, fmt.Errorf("permit2: sign: %w", core.ErrSignerUnset)
+	}
 	sig, err := signer.Sign(digest)
 	if err != nil {
 		return nil, fmt.Errorf("permit2: sign: %w", err)
@@ -254,6 +257,9 @@ func (p *PermitBatch) Sign(domain *eip712.Domain, signer core.Signer) (*types.Si
 		return nil, err
 	}
 
+	if signer == nil {
+		return nil, fmt.Errorf("permit2: sign: %w", core.ErrSignerUnset)
+	}
 	sig, err := signer.Sign(digest)
 	if err != nil {
 		return nil, fmt.Errorf("permit2: sign: %w", err)
@@ -389,6 +395,9 @@ func (p *PermitTransferFrom) Sign(domain *eip712.Domain, spender *types.Address,
 		return nil, err
 	}
 
+	if signer == nil {
+		return nil, fmt.Errorf("permit2: sign: %w", core.ErrSignerUnset)
+	}
 	sig, err := signer.Sign(digest)
 	if err != nil {
 		return nil, fmt.Errorf("permit2: sign: %w", err)
@@ -427,6 +436,9 @@ func (p *PermitTransferFrom) SignWithWitness(domain *eip712.Domain, spender *typ
 		return nil, err
 	}
 
+	if signer == nil {
+		return nil, fmt.Errorf("permit2: signWithWitness: %w", core.ErrSignerUnset)
+	}
 	sig, err := signer.Sign(digest)
 	if err != nil {
 		return nil, fmt.Errorf("permit2: signWithWitness: %w", err)
@@ -501,6 +513,9 @@ func (p *PermitBatchTransferFrom) Sign(domain *eip712.Domain, spender *types.Add
 		return nil, err
 	}
 
+	if signer == nil {
+		return nil, fmt.Errorf("permit2: sign: %w", core.ErrSignerUnset)
+	}
 	sig, err := signer.Sign(digest)
 	if err != nil {
 		return nil, fmt.Errorf("permit2: sign: %w", err)
@@ -544,6 +559,9 @@ func (p *PermitBatchTransferFrom) SignWithWitness(domain *eip712.Domain, spender
 		return nil, err
 	}
 
+	if signer == nil {
+		return nil, fmt.Errorf("permit2: signWithWitness: %w", core.ErrSignerUnset)
+	}
 	sig, err := signer.Sign(digest)
 	if err != nil {
 		return nil, fmt.Errorf("permit2: signWithWitness: %w", err)

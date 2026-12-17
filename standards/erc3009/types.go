@@ -143,6 +143,9 @@ func (a *TransferWithAuthorization) Sign(domain *eip712.Domain, signer core.Sign
 		return nil, err
 	}
 
+	if signer == nil {
+		return nil, fmt.Errorf("erc3009: sign: %w", core.ErrSignerUnset)
+	}
 	sig, err := signer.Sign(digest)
 	if err != nil {
 		return nil, fmt.Errorf("erc3009: sign: %w", err)
@@ -234,6 +237,9 @@ func (a *ReceiveWithAuthorization) Sign(domain *eip712.Domain, signer core.Signe
 		return nil, err
 	}
 
+	if signer == nil {
+		return nil, fmt.Errorf("erc3009: sign: %w", core.ErrSignerUnset)
+	}
 	sig, err := signer.Sign(digest)
 	if err != nil {
 		return nil, fmt.Errorf("erc3009: sign: %w", err)
@@ -293,6 +299,9 @@ func (a *CancelAuthorization) Sign(domain *eip712.Domain, signer core.Signer) (*
 		return nil, err
 	}
 
+	if signer == nil {
+		return nil, fmt.Errorf("erc3009: sign: %w", core.ErrSignerUnset)
+	}
 	sig, err := signer.Sign(digest)
 	if err != nil {
 		return nil, fmt.Errorf("erc3009: sign: %w", err)

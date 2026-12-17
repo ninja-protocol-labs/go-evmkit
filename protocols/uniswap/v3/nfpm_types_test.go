@@ -261,6 +261,9 @@ func TestNFTPermitSign(t *testing.T) {
 	domain := NewNFTPermitDomain(big.NewInt(1), verifyingContract)
 	p := NewNFTPermit(spender, big.NewInt(1), big.NewInt(0), big.NewInt(9999999999))
 
+	nilSig, err := p.Sign(domain, nil)
+	require.ErrorIs(t, err, core.ErrSignerUnset)
+	require.Nil(t, nilSig)
 	sig, err := p.Sign(domain, key)
 	require.NoError(t, err)
 

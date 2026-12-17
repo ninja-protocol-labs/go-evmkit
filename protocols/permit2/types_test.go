@@ -313,6 +313,9 @@ func TestPermitSingleSign(t *testing.T) {
 	p := NewPermitSingle(NewPermitDetails(testToken, big.NewInt(100), big.NewInt(200), big.NewInt(1)), testSpender, big.NewInt(9999999999))
 	domain := NewDomain(big.NewInt(1), testToken)
 
+	nilSig, err := p.Sign(domain, nil)
+	require.ErrorIs(t, err, core.ErrSignerUnset)
+	require.Nil(t, nilSig)
 	sig, err := p.Sign(domain, key)
 	require.NoError(t, err)
 
@@ -401,6 +404,9 @@ func TestPermitBatchSign(t *testing.T) {
 	p := NewPermitBatch(details, testSpender, big.NewInt(9999999999))
 	domain := NewDomain(big.NewInt(1), testToken)
 
+	nilSig, err := p.Sign(domain, nil)
+	require.ErrorIs(t, err, core.ErrSignerUnset)
+	require.Nil(t, nilSig)
 	sig, err := p.Sign(domain, key)
 	require.NoError(t, err)
 
@@ -517,6 +523,9 @@ func TestPermitTransferFromSign(t *testing.T) {
 	p := NewPermitTransferFrom(NewTokenPermissions(testToken, big.NewInt(100)), big.NewInt(1), big.NewInt(9999999999))
 	domain := NewDomain(big.NewInt(1), testToken)
 
+	nilSig, err := p.Sign(domain, testSpender, nil)
+	require.ErrorIs(t, err, core.ErrSignerUnset)
+	require.Nil(t, nilSig)
 	sig, err := p.Sign(domain, testSpender, key)
 	require.NoError(t, err)
 
@@ -590,6 +599,9 @@ func TestPermitTransferFromSignWithWitness(t *testing.T) {
 	witness := types.NewHashFromBytes([]byte("some witness data, 32 bytes!!!!"))
 	typeString := "Witness witness)Witness(uint256 x)"
 
+	nilSig, err := p.SignWithWitness(domain, testSpender, witness, typeString, nil)
+	require.ErrorIs(t, err, core.ErrSignerUnset)
+	require.Nil(t, nilSig)
 	sig, err := p.SignWithWitness(domain, testSpender, witness, typeString, key)
 	require.NoError(t, err)
 
@@ -679,6 +691,9 @@ func TestPermitBatchTransferFromSign(t *testing.T) {
 	p := NewPermitBatchTransferFrom(permitted, big.NewInt(1), big.NewInt(9999999999))
 	domain := NewDomain(big.NewInt(1), testToken)
 
+	nilSig, err := p.Sign(domain, testSpender, nil)
+	require.ErrorIs(t, err, core.ErrSignerUnset)
+	require.Nil(t, nilSig)
 	sig, err := p.Sign(domain, testSpender, key)
 	require.NoError(t, err)
 
@@ -720,6 +735,9 @@ func TestPermitBatchTransferFromSignWithWitness(t *testing.T) {
 	witness := types.NewHashFromBytes([]byte("some witness data, 32 bytes!!!!"))
 	typeString := "Witness witness)Witness(uint256 x)"
 
+	nilSig, err := p.SignWithWitness(domain, testSpender, witness, typeString, nil)
+	require.ErrorIs(t, err, core.ErrSignerUnset)
+	require.Nil(t, nilSig)
 	sig, err := p.SignWithWitness(domain, testSpender, witness, typeString, key)
 	require.NoError(t, err)
 

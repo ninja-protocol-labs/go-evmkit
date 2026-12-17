@@ -267,6 +267,9 @@ func (u *UserOperation) SignV08(entryPoint *types.Address, chainID *big.Int, del
 		return nil, err
 	}
 
+	if signer == nil {
+		return nil, fmt.Errorf("erc4337: signV08: %w", core.ErrSignerUnset)
+	}
 	sig, err := signer.Sign(digest)
 	if err != nil {
 		return nil, fmt.Errorf("erc4337: signV08: %w", err)
@@ -281,6 +284,9 @@ func (u *UserOperation) SignV09(entryPoint *types.Address, chainID *big.Int, del
 		return nil, err
 	}
 
+	if signer == nil {
+		return nil, fmt.Errorf("erc4337: signV09: %w", core.ErrSignerUnset)
+	}
 	sig, err := signer.Sign(digest)
 	if err != nil {
 		return nil, fmt.Errorf("erc4337: signV09: %w", err)

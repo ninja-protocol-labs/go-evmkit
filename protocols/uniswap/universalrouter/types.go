@@ -110,6 +110,9 @@ func (m *ExecuteSignedMessage) Sign(domain *eip712.Domain, signer core.Signer) (
 		return nil, err
 	}
 
+	if signer == nil {
+		return nil, fmt.Errorf("universalrouter: executeSignedMessage: sign: %w", core.ErrSignerUnset)
+	}
 	sig, err := signer.Sign(digest)
 	if err != nil {
 		return nil, fmt.Errorf("universalrouter: executeSignedMessage: sign: %w", err)
