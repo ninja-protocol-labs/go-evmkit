@@ -71,9 +71,9 @@ func (e *ERC7674) TemporaryApprove(ctx context.Context, opts *bind.TransactOptio
 		return nil, nil, fmt.Errorf("erc7674: temporaryApprove: %w", err)
 	}
 
-	t, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc7674: temporaryApprove: %w", erc20.MapRevertError(err))
+		return signed, nil, fmt.Errorf("erc7674: temporaryApprove: %w", erc20.MapRevertError(err))
 	}
-	return t, hash, nil
+	return signed, hash, nil
 }

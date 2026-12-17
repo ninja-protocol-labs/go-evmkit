@@ -3,6 +3,7 @@ package erc7674
 import (
 	"context"
 	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"fmt"
 	"math/big"
 	"testing"
@@ -93,6 +94,60 @@ func TestTemporaryApproveBuildsTransaction(t *testing.T) {
 	require.True(t, ok)
 	require.True(t, dyn.To.Equal(token))
 	require.Equal(t, calldata, dyn.Data)
+}
+
+func TestTemporaryApproveReturnsSignedTxOnSendError(t *testing.T) {
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0x7674))
+	require.NoError(t, err)
+	token := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	spender := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+
+	for _, found := range []bool{false, true} {
+		t.Run(fmt.Sprintf("found by hash %t", found), func(t *testing.T) {
+			tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(11155111)).
+				WithNonce(9).
+				WithGasLimit(60_000).
+				WithGasFeeCap(big.NewInt(30_000_000_000)).
+				WithGasTipCap(big.NewInt(1_000_000_000))
+
+			var raw []byte
+			c := mocks.NewClient(t)
+			c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+				if e.Method == rpc.MethodETHGetTransactionByHash {
+					if !found {
+						return json.Unmarshal([]byte(`null`), e.Result)
+					}
+					decoded, err := core.DecodeTransaction(raw)
+					require.NoError(t, err)
+					dyn := decoded.(*core.DynamicFeeTx)
+					return json.Unmarshal(fmt.Appendf(nil, `{"type":"0x2","chainId":"0x%x","nonce":"0x%x","gas":"0x%x","maxFeePerGas":"0x%x","maxPriorityFeePerGas":"0x%x","to":"%s","value":"0x%x","input":"%s","accessList":[],"r":"0x%x","s":"0x%x","yParity":"0x%x"}`, dyn.ChainID, dyn.Nonce, dyn.GasLimit, dyn.GasFeeCap, dyn.GasTipCap, dyn.To, dyn.Value, encoding.Hex.EncodePrefixed(dyn.Data), dyn.Signature.R(), dyn.Signature.S(), dyn.Signature.V()), e.Result)
+				}
+				require.Equal(t, rpc.MethodETHSendRawTransaction, e.Method)
+				var err error
+				raw, err = encoding.Hex.Decode(e.Params.([]any)[0].(string))
+				require.NoError(t, err)
+				return &rpc.ResponseError{Code: -32000, Message: "connection reset"}
+			}).Twice()
+
+			signed, hash, err := New(c).TemporaryApprove(t.Context(), bind.NewTransactOptions(key, tmpl), NewTemporaryApproveRequest(token, spender, big.NewInt(5)))
+			require.NotNil(t, signed)
+			require.Equal(t, uint64(9), signed.AddressNonce())
+			signedHash, herr := signed.Hash()
+			require.NoError(t, herr)
+			require.True(t, signedHash.Equal(core.Keccak256(raw)))
+			if found {
+				require.NoError(t, err)
+				require.True(t, hash.Equal(signedHash))
+				return
+			}
+			var rpcErr *rpc.ResponseError
+			require.ErrorAs(t, err, &rpcErr)
+			require.Equal(t, "connection reset", rpcErr.Message)
+			require.ErrorContains(t, err, "erc7674: temporaryApprove: ")
+			require.Nil(t, hash)
+		})
+	}
 }
 
 func TestTemporaryApproveMapsEstimateReverts(t *testing.T) {

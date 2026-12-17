@@ -3,6 +3,7 @@ package erc6551
 import (
 	"context"
 	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"fmt"
 	"math/big"
 	"testing"
@@ -272,6 +273,78 @@ func TestWritesBuildTransactions(t *testing.T) {
 			require.True(t, dyn.To.Equal(tc.to))
 			require.Zero(t, dyn.Value.Cmp(tc.value))
 			require.Equal(t, tc.calldata, dyn.Data)
+		})
+	}
+}
+
+func TestWritesReturnSignedTxOnSendError(t *testing.T) {
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0x6551))
+	require.NoError(t, err)
+	account := types.MustNewAddressFromHex("0x3B81C21f0be3B5380b62d6DDB02246dfF803dF5A")
+	b := NewBinding(types.MustNewAddressFromHex("0xbebebebebebebebebebebebebebebebebebebebe"), [32]byte{}, big.NewInt(1), types.MustNewAddressFromHex("0xcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcf"), big.NewInt(123))
+
+	cases := []struct {
+		name  string
+		found bool
+		send  func(r *ERC6551, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+	}{
+		{"createAccount, lost", false, func(r *ERC6551, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			return r.CreateAccount(t.Context(), opts, NewAccountRequest(RegistryAddress, b))
+		}},
+		{"createAccount, found by hash", true, func(r *ERC6551, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			return r.CreateAccount(t.Context(), opts, NewAccountRequest(RegistryAddress, b))
+		}},
+		{"execute, lost", false, func(r *ERC6551, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			return r.Execute(t.Context(), opts, NewExecuteRequest(account, account, big.NewInt(0), nil, OperationCall))
+		}},
+		{"execute, found by hash", true, func(r *ERC6551, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			return r.Execute(t.Context(), opts, NewExecuteRequest(account, account, big.NewInt(0), nil, OperationCall))
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(11155111)).
+				WithNonce(9).
+				WithGasLimit(200_000).
+				WithGasFeeCap(big.NewInt(30_000_000_000)).
+				WithGasTipCap(big.NewInt(1_000_000_000))
+
+			var raw []byte
+			c := mocks.NewClient(t)
+			c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+				if e.Method == rpc.MethodETHGetTransactionByHash {
+					if !tc.found {
+						return json.Unmarshal([]byte(`null`), e.Result)
+					}
+					decoded, err := core.DecodeTransaction(raw)
+					require.NoError(t, err)
+					dyn := decoded.(*core.DynamicFeeTx)
+					return json.Unmarshal(fmt.Appendf(nil, `{"type":"0x2","chainId":"0x%x","nonce":"0x%x","gas":"0x%x","maxFeePerGas":"0x%x","maxPriorityFeePerGas":"0x%x","to":"%s","value":"0x%x","input":"%s","accessList":[],"r":"0x%x","s":"0x%x","yParity":"0x%x"}`, dyn.ChainID, dyn.Nonce, dyn.GasLimit, dyn.GasFeeCap, dyn.GasTipCap, dyn.To, dyn.Value, encoding.Hex.EncodePrefixed(dyn.Data), dyn.Signature.R(), dyn.Signature.S(), dyn.Signature.V()), e.Result)
+				}
+				require.Equal(t, rpc.MethodETHSendRawTransaction, e.Method)
+				var err error
+				raw, err = encoding.Hex.Decode(e.Params.([]any)[0].(string))
+				require.NoError(t, err)
+				return &rpc.ResponseError{Code: -32000, Message: "connection reset"}
+			}).Twice()
+
+			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			require.NotNil(t, signed)
+			require.Equal(t, uint64(9), signed.AddressNonce())
+			signedHash, herr := signed.Hash()
+			require.NoError(t, herr)
+			require.True(t, signedHash.Equal(core.Keccak256(raw)))
+			if tc.found {
+				require.NoError(t, err)
+				require.True(t, hash.Equal(signedHash))
+				return
+			}
+			var rpcErr *rpc.ResponseError
+			require.ErrorAs(t, err, &rpcErr)
+			require.Equal(t, "connection reset", rpcErr.Message)
+			require.ErrorContains(t, err, "erc6551: ")
+			require.Nil(t, hash)
 		})
 	}
 }
