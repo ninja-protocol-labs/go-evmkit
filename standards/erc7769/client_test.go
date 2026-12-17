@@ -1,6 +1,7 @@
 package erc7769
 
 import (
+	"bytes"
 	"context"
 	"encoding/json/v2"
 	"errors"
@@ -49,6 +50,10 @@ func TestSendUserOperationWireFormat(t *testing.T) {
 	delegation := plain
 	delegation.Factory = erc4337.EIP7702Marker.Copy()
 	delegation.FactoryData = []byte{0xc4, 0xd6, 0x6d, 0xe8}
+	paymasterSigned := withFactoryAndPaymaster
+	paymasterSigned.Factory = nil
+	paymasterSigned.PaymasterData = []byte{0x11, 0x22}
+	paymasterSigned.PaymasterSignature = bytes.Repeat([]byte{0x55}, 65)
 
 	gasFields := `"callData":"0xb61d27f6","callGasLimit":"0x186a0","verificationGasLimit":"0x249f0","preVerificationGas":"0xea60","maxFeePerGas":"0x77359400","maxPriorityFeePerGas":"0x3b9aca00"`
 	for _, tc := range []struct {
@@ -68,6 +73,12 @@ func TestSendUserOperationWireFormat(t *testing.T) {
 			withFactoryAndPaymaster,
 			nil,
 			`[{"sender":"0x70997970C51812dc3A010C7d01b50e0d17dc79C8","nonce":"0x1","factory":"0x13E9ed32155810FDbd067D4522C492D6f68E5944","factoryData":"0x",` + gasFields + `,"paymaster":"0x888888888888Ec68A58AB8094Cc1AD20Ba3D2402","paymasterVerificationGasLimit":"0x0","paymasterPostOpGasLimit":"0x10","paymasterData":"0x","signature":"0xdead"},"0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108"]`,
+		},
+		{
+			"v0.9 paymaster signature",
+			paymasterSigned,
+			nil,
+			`[{"sender":"0x70997970C51812dc3A010C7d01b50e0d17dc79C8","nonce":"0x1",` + gasFields + `,"paymaster":"0x888888888888Ec68A58AB8094Cc1AD20Ba3D2402","paymasterVerificationGasLimit":"0x0","paymasterPostOpGasLimit":"0x10","paymasterData":"0x11225555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555004122e325a297439656","signature":"0xdead"},"0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108"]`,
 		},
 		{
 			"first delegation",
@@ -116,6 +127,9 @@ func TestEstimateUserOperationGasWireFormat(t *testing.T) {
 		MaxFeePerGas: big.NewInt(3),
 		Paymaster:    paymaster,
 	}
+	sponsoredSigned := sponsored
+	sponsoredSigned.PaymasterData = []byte{0x11, 0x22}
+	sponsoredSigned.PaymasterSignature = []byte{0x55}
 	for _, tc := range []struct {
 		name     string
 		op       erc4337.UserOperation
@@ -150,6 +164,15 @@ func TestEstimateUserOperationGasWireFormat(t *testing.T) {
 			nil,
 			`[{"sender":"0x70997970C51812dc3A010C7d01b50e0d17dc79C8","nonce":"0x2","callData":"0x","maxFeePerGas":"0x3","paymaster":"0x888888888888Ec68A58AB8094Cc1AD20Ba3D2402","paymasterData":"0x","signature":"0x"},"0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108"]`,
 			`{"preVerificationGas":"0xa","verificationGasLimit":"0xb","callGasLimit":"0xc","paymasterVerificationGasLimit":"0xd","paymasterPostOpGasLimit":"0xe","extra":"0x1"}`,
+			NewGasEstimate(big.NewInt(10), big.NewInt(11), big.NewInt(12), big.NewInt(13), big.NewInt(14)),
+		},
+		{
+			"paymaster signature placeholder without paymaster gas fields",
+			sponsoredSigned,
+			nil,
+			nil,
+			`[{"sender":"0x70997970C51812dc3A010C7d01b50e0d17dc79C8","nonce":"0x2","callData":"0x","maxFeePerGas":"0x3","paymaster":"0x888888888888Ec68A58AB8094Cc1AD20Ba3D2402","paymasterData":"0x112255000122e325a297439656","signature":"0x"},"0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108"]`,
+			`{"preVerificationGas":"0xa","verificationGasLimit":"0xb","callGasLimit":"0xc","paymasterVerificationGasLimit":"0xd","paymasterPostOpGasLimit":"0xe"}`,
 			NewGasEstimate(big.NewInt(10), big.NewInt(11), big.NewInt(12), big.NewInt(13), big.NewInt(14)),
 		},
 	} {
@@ -268,6 +291,41 @@ func TestGetUserOperationByHash(t *testing.T) {
 			require.Equal(t, tc.want.TransactionHash == nil, got.Pending())
 		})
 	}
+}
+
+func TestPaymasterSignatureSurvivesLookupAndResend(t *testing.T) {
+	entryPoint := types.MustNewAddressFromHex("0x433709009B8330FDa32311DF1C2AFA402eD8D009")
+	paymasterData := "0x11225555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555004122e325a297439656"
+	byHash := `{"sender":"0x70997970c51812dc3a010c7d01b50e0d17dc79c8","nonce":"0x1","callData":"0xb61d27f6","callGasLimit":"0x186a0","verificationGasLimit":"0x249f0","preVerificationGas":"0xea60","maxFeePerGas":"0x77359400","maxPriorityFeePerGas":"0x3b9aca00","paymaster":"0x888888888888ec68a58ab8094cc1ad20ba3d2402","paymasterVerificationGasLimit":"0x0","paymasterPostOpGasLimit":"0x10","paymasterData":"` + paymasterData + `","signature":"0xdead","entryPoint":"0x433709009b8330fda32311df1c2afa402ed8d009","blockNumber":"0x1","blockHash":"0x4d7b6e388fd8f308af00129bbf24b290504b1497ea8ea3983bd9c64b20d18f70","transactionHash":"0xff36dc7282af0aa1e52acac363f989fb1492726cf678f717d5cc191d095fbf11"}`
+	c := mocks.NewClient(t)
+	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		require.Equal(t, MethodGetUserOperationByHash, e.Method)
+		return json.Unmarshal([]byte(byHash), e.Result)
+	}).Once()
+	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		require.Equal(t, MethodSendUserOperation, e.Method)
+		got, err := json.Marshal(e.Params)
+		require.NoError(t, err)
+		require.Contains(t, string(got), `"paymasterData":"`+paymasterData+`"`)
+		require.Equal(t, 1, strings.Count(string(got), "22e325a297439656"))
+		return json.Unmarshal([]byte(`"0x52ea405e2c022cf590b47bf11ddd3b25c330f452142e17e9a5d3505f76fb9de9"`), e.Result)
+	}).Once()
+	b := New(c)
+
+	found, err := b.GetUserOperationByHash(t.Context(), NewUserOperationHashRequest(types.MustNewHashFromHex("0x52ea405e2c022cf590b47bf11ddd3b25c330f452142e17e9a5d3505f76fb9de9")))
+	require.NoError(t, err)
+	require.Equal(t, []byte{0x11, 0x22}, found.Op.PaymasterData)
+	require.Equal(t, bytes.Repeat([]byte{0x55}, 65), found.Op.PaymasterSignature)
+	hash, err := found.Op.HashV09(entryPoint, big.NewInt(84532), nil)
+	require.NoError(t, err)
+	resigned := *found.Op
+	resigned.PaymasterSignature = bytes.Repeat([]byte{0x66}, 65)
+	again, err := resigned.HashV09(entryPoint, big.NewInt(84532), nil)
+	require.NoError(t, err)
+	require.True(t, hash.Equal(again))
+
+	_, err = b.SendUserOperation(t.Context(), NewSendUserOperationRequest(entryPoint, found.Op, nil))
+	require.NoError(t, err)
 }
 
 func TestGetUserOperationReceipt(t *testing.T) {

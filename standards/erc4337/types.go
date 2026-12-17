@@ -42,7 +42,7 @@ var packedUserOperationTypes = eip712.NewTypes(primaryType,
 )
 
 // UserOperation is ERC-4337's unpacked user operation in ERC-7769 field order; nil Factory and Paymaster leave initCode and paymasterAndData empty.
-// PaymasterSignature is v0.9 only: Pack appends it with a PaymasterSuffixLength suffix; HashV09 signs only that one is present, so sign with a placeholder of any non-zero length.
+// PaymasterSignature is v0.9 only: Pack and erc7769 append it with a PaymasterSuffixLength suffix; HashV09 signs only that one is present, so sign and estimate with a placeholder of the final length.
 type UserOperation struct {
 	Sender                        *types.Address
 	Nonce                         *big.Int
@@ -124,6 +124,10 @@ func (u *UserOperation) Validate() error {
 		return fmt.Errorf("%w: paymaster signature is longer than %d bytes", bind.ErrInvalidRequest, math.MaxUint16)
 	}
 
+	if _, sig := DecodePaymasterData(u.PaymasterData); len(u.PaymasterSignature) != 0 && sig != nil {
+		return fmt.Errorf("%w: paymaster data already ends with a paymaster signature suffix", bind.ErrInvalidRequest)
+	}
+
 	return nil
 }
 
@@ -168,13 +172,29 @@ func (u *UserOperation) Pack() (*PackedUserOperation, error) {
 		copy(p.PaymasterAndData, u.Paymaster.Bytes())
 		u.PaymasterVerificationGasLimit.FillBytes(p.PaymasterAndData[20:36])
 		u.PaymasterPostOpGasLimit.FillBytes(p.PaymasterAndData[36:PaymasterDataOffset])
-		p.PaymasterAndData = append(p.PaymasterAndData, u.PaymasterData...)
-		if n := len(u.PaymasterSignature); n > 0 {
-			p.PaymasterAndData = append(append(append(p.PaymasterAndData, u.PaymasterSignature...), byte(n>>8), byte(n)), PaymasterSignatureMagic[:]...)
-		}
+		p.PaymasterAndData = append(p.PaymasterAndData, u.EncodePaymasterData()...)
 	}
 
 	return p, nil
+}
+
+// EncodePaymasterData returns the bytes after paymasterAndData's gas fields: PaymasterData, then PaymasterSignature's v0.9 suffix when set.
+func (u *UserOperation) EncodePaymasterData() []byte {
+	data := bytes.Clone(u.PaymasterData)
+	if n := len(u.PaymasterSignature); n > 0 {
+		data = append(append(append(data, u.PaymasterSignature...), byte(n>>8), byte(n)), PaymasterSignatureMagic[:]...)
+	}
+	return data
+}
+
+// DecodePaymasterData splits EncodePaymasterData's output; data without a valid v0.9 suffix comes back whole with a nil signature.
+func DecodePaymasterData(data []byte) ([]byte, []byte) {
+	if n := len(data); n >= PaymasterSuffixLength && bytes.Equal(data[n-8:], PaymasterSignatureMagic[:]) {
+		if sigLen := int(data[n-10])<<8 | int(data[n-9]); sigLen > 0 && sigLen <= n-PaymasterSuffixLength {
+			return bytes.Clone(data[:n-PaymasterSuffixLength-sigLen]), bytes.Clone(data[n-PaymasterSuffixLength-sigLen : n-PaymasterSuffixLength])
+		}
+	}
+	return bytes.Clone(data), nil
 }
 
 // HashV08 returns EntryPoint v0.8's getUserOpHash for u; delegate is the sender's EIP-7702 delegate and is used only when IsEIP7702.
@@ -318,13 +338,7 @@ func (p *PackedUserOperation) Unpack() (*UserOperation, error) {
 		u.Paymaster = types.NewAddressFromBytes(p.PaymasterAndData[:20])
 		u.PaymasterVerificationGasLimit = new(big.Int).SetBytes(p.PaymasterAndData[20:36])
 		u.PaymasterPostOpGasLimit = new(big.Int).SetBytes(p.PaymasterAndData[36:PaymasterDataOffset])
-		u.PaymasterData = bytes.Clone(p.PaymasterAndData[PaymasterDataOffset:])
-		if n := len(p.PaymasterAndData); n >= PaymasterDataOffset+PaymasterSuffixLength && bytes.Equal(p.PaymasterAndData[n-8:], PaymasterSignatureMagic[:]) {
-			if sigLen := int(p.PaymasterAndData[n-10])<<8 | int(p.PaymasterAndData[n-9]); sigLen > 0 && sigLen <= n-PaymasterDataOffset-PaymasterSuffixLength {
-				u.PaymasterData = bytes.Clone(p.PaymasterAndData[PaymasterDataOffset : n-PaymasterSuffixLength-sigLen])
-				u.PaymasterSignature = bytes.Clone(p.PaymasterAndData[n-PaymasterSuffixLength-sigLen : n-PaymasterSuffixLength])
-			}
-		}
+		u.PaymasterData, u.PaymasterSignature = DecodePaymasterData(p.PaymasterAndData[PaymasterDataOffset:])
 	case len(p.PaymasterAndData) != 0:
 		return nil, fmt.Errorf("erc4337: unpack: %w: paymaster and data is %d bytes, shorter than %d (AA93)", bind.ErrInvalidRequest, len(p.PaymasterAndData), PaymasterDataOffset)
 	}

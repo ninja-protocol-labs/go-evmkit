@@ -11,6 +11,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc4337"
+	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
 // go test -run '^$' -fuzz '^FuzzUserOperationJSONRoundTrip$' -fuzztime=10s ./standards/erc7769
@@ -123,5 +124,50 @@ func FuzzBundlerResponsesNeverPanic(f *testing.F) {
 		}
 		var estimate gasEstimateJSON
 		_ = json.Unmarshal(data, &estimate)
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzPaymasterDataJSONRoundTrip$' -fuzztime=10s ./standards/erc7769
+func FuzzPaymasterDataJSONRoundTrip(f *testing.F) {
+	f.Add([]byte{0x11, 0x22}, bytes.Repeat([]byte{0x55}, 65), true)
+	f.Add([]byte{}, []byte{}, false)
+	f.Add([]byte{0x11, 0x00, 0x00, 0x22, 0xe3, 0x25, 0xa2, 0x97, 0x43, 0x96, 0x56}, []byte{}, true)
+	f.Add([]byte{0x11, 0x55, 0x00, 0x01, 0x22, 0xe3, 0x25, 0xa2, 0x97, 0x43, 0x96, 0x56}, []byte{0x66}, true)
+	f.Fuzz(func(t *testing.T, data, sig []byte, withGas bool) {
+		if len(sig) > 1024 {
+			sig = sig[:1024]
+		}
+		op := &erc4337.UserOperation{
+			Sender:               types.MustNewAddressFromHex("0x70997970C51812dc3A010C7d01b50e0d17dc79C8"),
+			Nonce:                big.NewInt(1),
+			CallGasLimit:         big.NewInt(1),
+			VerificationGasLimit: big.NewInt(1),
+			PreVerificationGas:   big.NewInt(1),
+			MaxFeePerGas:         big.NewInt(1),
+			MaxPriorityFeePerGas: big.NewInt(1),
+			Paymaster:            types.MustNewAddressFromHex("0x4444444444444444444444444444444444444444"),
+			PaymasterData:        data,
+			PaymasterSignature:   sig,
+		}
+		if withGas {
+			op.PaymasterVerificationGasLimit, op.PaymasterPostOpGasLimit = big.NewInt(2), big.NewInt(3)
+		}
+		encoded, err := newUserOperationJSON(op, nil)
+		require.NoError(t, err)
+		require.Equal(t, withGas, encoded.PaymasterVerificationGasLimit != "")
+		wire, err := encoding.Hex.Decode(encoded.PaymasterData)
+		require.NoError(t, err)
+		require.Equal(t, op.EncodePaymasterData(), wire)
+
+		got, _, err := encoded.userOperation()
+		require.NoError(t, err)
+		reencoded, err := newUserOperationJSON(got, nil)
+		require.NoError(t, err)
+		require.Equal(t, encoded.PaymasterData, reencoded.PaymasterData)
+		if withGas && op.Validate() == nil {
+			packed, err := op.Pack()
+			require.NoError(t, err)
+			require.Equal(t, packed.PaymasterAndData[erc4337.PaymasterDataOffset:], wire)
+		}
 	})
 }

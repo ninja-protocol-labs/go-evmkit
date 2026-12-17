@@ -173,10 +173,20 @@ func (r *EstimateUserOperationGasRequest) Validate() error {
 	}
 
 	op := *r.Op
-	for _, field := range []**big.Int{&op.CallGasLimit, &op.VerificationGasLimit, &op.PreVerificationGas, &op.MaxFeePerGas, &op.MaxPriorityFeePerGas} {
-		if *field == nil {
-			*field = new(big.Int)
-		}
+	if op.CallGasLimit == nil {
+		op.CallGasLimit = new(big.Int)
+	}
+	if op.VerificationGasLimit == nil {
+		op.VerificationGasLimit = new(big.Int)
+	}
+	if op.PreVerificationGas == nil {
+		op.PreVerificationGas = new(big.Int)
+	}
+	if op.MaxFeePerGas == nil {
+		op.MaxFeePerGas = new(big.Int)
+	}
+	if op.MaxPriorityFeePerGas == nil {
+		op.MaxPriorityFeePerGas = new(big.Int)
 	}
 	if op.Paymaster != nil && op.PaymasterVerificationGasLimit == nil {
 		op.PaymasterVerificationGasLimit = new(big.Int)
@@ -258,7 +268,7 @@ type userOperationJSON struct {
 	EIP7702Auth                   *authorizationJSON `json:"eip7702Auth,omitzero"`
 }
 
-// newUserOperationJSON encodes op and auth; nil gas fields are left out, and factory and paymaster data default to 0x when their address is set.
+// newUserOperationJSON encodes op and auth; nil gas fields are left out, factory and paymaster data default to 0x when their address is set, and paymasterData carries the v0.9 signature suffix.
 func newUserOperationJSON(op *erc4337.UserOperation, auth *core.Authorization) (*userOperationJSON, error) {
 	out := &userOperationJSON{
 		Sender:    op.Sender.String(),
@@ -278,27 +288,42 @@ func newUserOperationJSON(op *erc4337.UserOperation, auth *core.Authorization) (
 
 	if op.Paymaster != nil {
 		out.Paymaster = op.Paymaster.String()
-		out.PaymasterData = encoding.Hex.EncodePrefixed(op.PaymasterData)
+		out.PaymasterData = encoding.Hex.EncodePrefixed(op.EncodePaymasterData())
 	}
 
-	for _, field := range []struct {
-		name  string
-		value *big.Int
-		out   *string
-	}{
-		{"callGasLimit", op.CallGasLimit, &out.CallGasLimit},
-		{"verificationGasLimit", op.VerificationGasLimit, &out.VerificationGasLimit},
-		{"preVerificationGas", op.PreVerificationGas, &out.PreVerificationGas},
-		{"maxFeePerGas", op.MaxFeePerGas, &out.MaxFeePerGas},
-		{"maxPriorityFeePerGas", op.MaxPriorityFeePerGas, &out.MaxPriorityFeePerGas},
-		{"paymasterVerificationGasLimit", op.PaymasterVerificationGasLimit, &out.PaymasterVerificationGasLimit},
-		{"paymasterPostOpGasLimit", op.PaymasterPostOpGasLimit, &out.PaymasterPostOpGasLimit},
-	} {
-		if field.value == nil {
-			continue
+	if op.CallGasLimit != nil {
+		if out.CallGasLimit, err = encoding.Hex.EncodeBig(op.CallGasLimit); err != nil {
+			return nil, fmt.Errorf("callGasLimit: %w", err)
 		}
-		if *field.out, err = encoding.Hex.EncodeBig(field.value); err != nil {
-			return nil, fmt.Errorf("%s: %w", field.name, err)
+	}
+	if op.VerificationGasLimit != nil {
+		if out.VerificationGasLimit, err = encoding.Hex.EncodeBig(op.VerificationGasLimit); err != nil {
+			return nil, fmt.Errorf("verificationGasLimit: %w", err)
+		}
+	}
+	if op.PreVerificationGas != nil {
+		if out.PreVerificationGas, err = encoding.Hex.EncodeBig(op.PreVerificationGas); err != nil {
+			return nil, fmt.Errorf("preVerificationGas: %w", err)
+		}
+	}
+	if op.MaxFeePerGas != nil {
+		if out.MaxFeePerGas, err = encoding.Hex.EncodeBig(op.MaxFeePerGas); err != nil {
+			return nil, fmt.Errorf("maxFeePerGas: %w", err)
+		}
+	}
+	if op.MaxPriorityFeePerGas != nil {
+		if out.MaxPriorityFeePerGas, err = encoding.Hex.EncodeBig(op.MaxPriorityFeePerGas); err != nil {
+			return nil, fmt.Errorf("maxPriorityFeePerGas: %w", err)
+		}
+	}
+	if op.PaymasterVerificationGasLimit != nil {
+		if out.PaymasterVerificationGasLimit, err = encoding.Hex.EncodeBig(op.PaymasterVerificationGasLimit); err != nil {
+			return nil, fmt.Errorf("paymasterVerificationGasLimit: %w", err)
+		}
+	}
+	if op.PaymasterPostOpGasLimit != nil {
+		if out.PaymasterPostOpGasLimit, err = encoding.Hex.EncodeBig(op.PaymasterPostOpGasLimit); err != nil {
+			return nil, fmt.Errorf("paymasterPostOpGasLimit: %w", err)
 		}
 	}
 
@@ -328,7 +353,7 @@ func newUserOperationJSON(op *erc4337.UserOperation, auth *core.Authorization) (
 	return out, nil
 }
 
-// userOperation decodes j; absent factory, paymaster and their gas fields stay nil, and a "0x7702" factory becomes erc4337.EIP7702Marker.
+// userOperation decodes j; absent factory, paymaster and their gas fields stay nil, a "0x7702" factory becomes erc4337.EIP7702Marker, and a v0.9 suffix becomes PaymasterSignature.
 func (j *userOperationJSON) userOperation() (*erc4337.UserOperation, *core.Authorization, error) {
 	sender, err := types.NewAddressFromHex(j.Sender)
 	if err != nil {
@@ -370,29 +395,46 @@ func (j *userOperationJSON) userOperation() (*erc4337.UserOperation, *core.Autho
 		if op.Paymaster, err = types.NewAddressFromHex(j.Paymaster); err != nil {
 			return nil, nil, fmt.Errorf("paymaster: %w", err)
 		}
-		if op.PaymasterData, err = encoding.Hex.Decode(j.PaymasterData); err != nil {
+		var data []byte
+		if data, err = encoding.Hex.Decode(j.PaymasterData); err != nil {
 			return nil, nil, fmt.Errorf("paymasterData: %w", err)
 		}
+		op.PaymasterData, op.PaymasterSignature = erc4337.DecodePaymasterData(data)
 	}
 
-	for _, field := range []struct {
-		name  string
-		value string
-		out   **big.Int
-	}{
-		{"callGasLimit", j.CallGasLimit, &op.CallGasLimit},
-		{"verificationGasLimit", j.VerificationGasLimit, &op.VerificationGasLimit},
-		{"preVerificationGas", j.PreVerificationGas, &op.PreVerificationGas},
-		{"maxFeePerGas", j.MaxFeePerGas, &op.MaxFeePerGas},
-		{"maxPriorityFeePerGas", j.MaxPriorityFeePerGas, &op.MaxPriorityFeePerGas},
-		{"paymasterVerificationGasLimit", j.PaymasterVerificationGasLimit, &op.PaymasterVerificationGasLimit},
-		{"paymasterPostOpGasLimit", j.PaymasterPostOpGasLimit, &op.PaymasterPostOpGasLimit},
-	} {
-		if field.value == "" {
-			continue
+	if j.CallGasLimit != "" {
+		if op.CallGasLimit, err = encoding.Hex.DecodeBig(j.CallGasLimit); err != nil {
+			return nil, nil, fmt.Errorf("callGasLimit: %w", err)
 		}
-		if *field.out, err = encoding.Hex.DecodeBig(field.value); err != nil {
-			return nil, nil, fmt.Errorf("%s: %w", field.name, err)
+	}
+	if j.VerificationGasLimit != "" {
+		if op.VerificationGasLimit, err = encoding.Hex.DecodeBig(j.VerificationGasLimit); err != nil {
+			return nil, nil, fmt.Errorf("verificationGasLimit: %w", err)
+		}
+	}
+	if j.PreVerificationGas != "" {
+		if op.PreVerificationGas, err = encoding.Hex.DecodeBig(j.PreVerificationGas); err != nil {
+			return nil, nil, fmt.Errorf("preVerificationGas: %w", err)
+		}
+	}
+	if j.MaxFeePerGas != "" {
+		if op.MaxFeePerGas, err = encoding.Hex.DecodeBig(j.MaxFeePerGas); err != nil {
+			return nil, nil, fmt.Errorf("maxFeePerGas: %w", err)
+		}
+	}
+	if j.MaxPriorityFeePerGas != "" {
+		if op.MaxPriorityFeePerGas, err = encoding.Hex.DecodeBig(j.MaxPriorityFeePerGas); err != nil {
+			return nil, nil, fmt.Errorf("maxPriorityFeePerGas: %w", err)
+		}
+	}
+	if j.PaymasterVerificationGasLimit != "" {
+		if op.PaymasterVerificationGasLimit, err = encoding.Hex.DecodeBig(j.PaymasterVerificationGasLimit); err != nil {
+			return nil, nil, fmt.Errorf("paymasterVerificationGasLimit: %w", err)
+		}
+	}
+	if j.PaymasterPostOpGasLimit != "" {
+		if op.PaymasterPostOpGasLimit, err = encoding.Hex.DecodeBig(j.PaymasterPostOpGasLimit); err != nil {
+			return nil, nil, fmt.Errorf("paymasterPostOpGasLimit: %w", err)
 		}
 	}
 
