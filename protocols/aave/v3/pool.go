@@ -1,0 +1,274 @@
+// Package v3 is a client for Aave V3's Pool, built against aave-v3-origin V3.8 and decoding v3.6 errors too.
+package v3
+
+import (
+	"context"
+	"fmt"
+	"math/big"
+
+	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core"
+	"github.com/ninja-protocol-labs/go-evmkit/core/types"
+	"github.com/ninja-protocol-labs/go-evmkit/rpc"
+)
+
+// IPool mirrors IPool's lending and position surface.
+type IPool interface {
+	Supply(ctx context.Context, opts *bind.TransactOptions, req *SupplyRequest) (core.Transaction, error)
+	Withdraw(ctx context.Context, opts *bind.TransactOptions, req *WithdrawRequest) (core.Transaction, error)
+	CallWithdraw(ctx context.Context, opts *bind.CallOptions, req *WithdrawRequest) (*big.Int, error)
+	Borrow(ctx context.Context, opts *bind.TransactOptions, req *BorrowRequest) (core.Transaction, error)
+	Repay(ctx context.Context, opts *bind.TransactOptions, req *RepayRequest) (core.Transaction, error)
+	CallRepay(ctx context.Context, opts *bind.CallOptions, req *RepayRequest) (*big.Int, error)
+	SetUserUseReserveAsCollateral(ctx context.Context, opts *bind.TransactOptions, req *SetUserUseReserveAsCollateralRequest) (core.Transaction, error)
+	GetUserAccountData(ctx context.Context, opts *bind.CallOptions, req *GetUserAccountDataRequest) (*UserAccountData, error)
+	GetReserveData(ctx context.Context, opts *bind.CallOptions, req *GetReserveDataRequest) (*ReserveDataLegacy, error)
+	GetReservesList(ctx context.Context, opts *bind.CallOptions, req *GetReservesListRequest) ([]*types.Address, error)
+	GetReserveAddressByID(ctx context.Context, opts *bind.CallOptions, req *GetReserveAddressByIDRequest) (*types.Address, error)
+}
+
+var _ IPool = (*Pool)(nil)
+
+// Pool calls any Aave V3 Pool proxy over a Client.
+type Pool struct {
+	c rpc.Client
+}
+
+// NewPool returns a Pool calling contracts via cli.
+func NewPool(cli rpc.Client) *Pool {
+	return &Pool{c: cli}
+}
+
+// Supply sends supply on req.Contract, pulling req.Amount of req.Asset from opts.Signer, which must have approved the Pool.
+func (p *Pool) Supply(ctx context.Context, opts *bind.TransactOptions, req *SupplyRequest) (core.Transaction, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev3: supply: %w", err)
+	}
+
+	calldata, err := EncodeSupply(req.Asset, req.Amount, req.OnBehalfOf, req.ReferralCode)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: supply: %w", err)
+	}
+
+	signed, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
+	if err != nil {
+		return signed, fmt.Errorf("aavev3: supply: %w", MapRevertError(err))
+	}
+
+	return signed, nil
+}
+
+// Withdraw sends withdraw on req.Contract, burning opts.Signer's aTokens and paying req.To.
+func (p *Pool) Withdraw(ctx context.Context, opts *bind.TransactOptions, req *WithdrawRequest) (core.Transaction, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev3: withdraw: %w", err)
+	}
+
+	calldata, err := EncodeWithdraw(req.Asset, req.Amount, req.To)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: withdraw: %w", err)
+	}
+
+	signed, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
+	if err != nil {
+		return signed, fmt.Errorf("aavev3: withdraw: %w", MapRevertError(err))
+	}
+
+	return signed, nil
+}
+
+// CallWithdraw simulates withdraw on req.Contract, returning the amount it would pay out.
+func (p *Pool) CallWithdraw(ctx context.Context, opts *bind.CallOptions, req *WithdrawRequest) (*big.Int, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev3: callWithdraw: %w", err)
+	}
+
+	calldata, err := EncodeWithdraw(req.Asset, req.Amount, req.To)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: callWithdraw: %w", err)
+	}
+
+	data, err := bind.Call(ctx, p.c, opts, req.Contract, calldata)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: callWithdraw: %w", MapRevertError(err))
+	}
+
+	out, err := DecodeWithdraw(data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: callWithdraw: %w", err)
+	}
+
+	return out, nil
+}
+
+// Borrow sends borrow on req.Contract, charging the debt to req.OnBehalfOf and paying opts.Signer.
+func (p *Pool) Borrow(ctx context.Context, opts *bind.TransactOptions, req *BorrowRequest) (core.Transaction, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev3: borrow: %w", err)
+	}
+
+	calldata, err := EncodeBorrow(req.Asset, req.Amount, req.InterestRateMode, req.ReferralCode, req.OnBehalfOf)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: borrow: %w", err)
+	}
+
+	signed, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
+	if err != nil {
+		return signed, fmt.Errorf("aavev3: borrow: %w", MapRevertError(err))
+	}
+
+	return signed, nil
+}
+
+// Repay sends repay on req.Contract, pulling req.Asset from opts.Signer, which must have approved the Pool.
+func (p *Pool) Repay(ctx context.Context, opts *bind.TransactOptions, req *RepayRequest) (core.Transaction, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev3: repay: %w", err)
+	}
+
+	calldata, err := EncodeRepay(req.Asset, req.Amount, req.InterestRateMode, req.OnBehalfOf)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: repay: %w", err)
+	}
+
+	signed, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
+	if err != nil {
+		return signed, fmt.Errorf("aavev3: repay: %w", MapRevertError(err))
+	}
+
+	return signed, nil
+}
+
+// CallRepay simulates repay on req.Contract, returning the amount it would repay.
+func (p *Pool) CallRepay(ctx context.Context, opts *bind.CallOptions, req *RepayRequest) (*big.Int, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev3: callRepay: %w", err)
+	}
+
+	calldata, err := EncodeRepay(req.Asset, req.Amount, req.InterestRateMode, req.OnBehalfOf)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: callRepay: %w", err)
+	}
+
+	data, err := bind.Call(ctx, p.c, opts, req.Contract, calldata)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: callRepay: %w", MapRevertError(err))
+	}
+
+	out, err := DecodeRepay(data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: callRepay: %w", err)
+	}
+
+	return out, nil
+}
+
+// SetUserUseReserveAsCollateral sends setUserUseReserveAsCollateral on req.Contract for opts.Signer's supply of req.Asset.
+func (p *Pool) SetUserUseReserveAsCollateral(ctx context.Context, opts *bind.TransactOptions, req *SetUserUseReserveAsCollateralRequest) (core.Transaction, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev3: setUserUseReserveAsCollateral: %w", err)
+	}
+
+	calldata, err := EncodeSetUserUseReserveAsCollateral(req.Asset, req.UseAsCollateral)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: setUserUseReserveAsCollateral: %w", err)
+	}
+
+	signed, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
+	if err != nil {
+		return signed, fmt.Errorf("aavev3: setUserUseReserveAsCollateral: %w", MapRevertError(err))
+	}
+
+	return signed, nil
+}
+
+// GetUserAccountData returns req.User's totals across all reserves of req.Contract.
+func (p *Pool) GetUserAccountData(ctx context.Context, opts *bind.CallOptions, req *GetUserAccountDataRequest) (*UserAccountData, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev3: getUserAccountData: %w", err)
+	}
+
+	calldata, err := EncodeGetUserAccountData(req.User)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: getUserAccountData: %w", err)
+	}
+
+	data, err := bind.Call(ctx, p.c, opts, req.Contract, calldata)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: getUserAccountData: %w", MapRevertError(err))
+	}
+
+	out, err := DecodeGetUserAccountData(data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: getUserAccountData: %w", err)
+	}
+
+	return out, nil
+}
+
+// GetReserveData returns req.Asset's reserve state on req.Contract.
+func (p *Pool) GetReserveData(ctx context.Context, opts *bind.CallOptions, req *GetReserveDataRequest) (*ReserveDataLegacy, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev3: getReserveData: %w", err)
+	}
+
+	calldata, err := EncodeGetReserveData(req.Asset)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: getReserveData: %w", err)
+	}
+
+	data, err := bind.Call(ctx, p.c, opts, req.Contract, calldata)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: getReserveData: %w", MapRevertError(err))
+	}
+
+	out, err := DecodeGetReserveData(data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: getReserveData: %w", err)
+	}
+
+	return out, nil
+}
+
+// GetReservesList returns req.Contract's listed underlying assets; an index is not a reserve ID.
+func (p *Pool) GetReservesList(ctx context.Context, opts *bind.CallOptions, req *GetReservesListRequest) ([]*types.Address, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev3: getReservesList: %w", err)
+	}
+
+	data, err := bind.Call(ctx, p.c, opts, req.Contract, EncodeGetReservesList())
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: getReservesList: %w", MapRevertError(err))
+	}
+
+	out, err := DecodeGetReservesList(data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: getReservesList: %w", err)
+	}
+
+	return out, nil
+}
+
+// GetReserveAddressByID returns the underlying asset of reserve req.ID on req.Contract.
+func (p *Pool) GetReserveAddressByID(ctx context.Context, opts *bind.CallOptions, req *GetReserveAddressByIDRequest) (*types.Address, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev3: getReserveAddressByID: %w", err)
+	}
+
+	calldata, err := EncodeGetReserveAddressByID(req.ID)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: getReserveAddressByID: %w", err)
+	}
+
+	data, err := bind.Call(ctx, p.c, opts, req.Contract, calldata)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: getReserveAddressByID: %w", MapRevertError(err))
+	}
+
+	out, err := DecodeGetReserveAddressByID(data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: getReserveAddressByID: %w", err)
+	}
+
+	return out, nil
+}

@@ -118,9 +118,22 @@ type StandardAddressBook struct {
 type ProtocolAddressBook struct {
 	Uniswap   UniswapAddressBook
 	Chainlink ChainlinkAddressBook
+	Aave      AaveAddressBook
 	Arbitrum  ArbitrumAddressBook
 	Optimism  OptimismAddressBook
 	ENS       ENSAddressBook
+}
+
+type AaveAddressBook struct {
+	V3 AaveV3AddressBook
+}
+
+type AaveV3AddressBook struct {
+	PoolAddressesProvider string
+	Pool                  string
+	Faucet                string
+	WrappedNative         string
+	DebtAsset             string
 }
 
 type ArbitrumAddressBook struct {

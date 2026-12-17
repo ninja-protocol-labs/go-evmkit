@@ -66,6 +66,15 @@ var configs = map[NetworkType]map[Network]Config{
 							LINKETH: "0xb7c8Fb1dB45007F98A68Da0588e1AA524C317f27",
 						},
 					},
+					Aave: AaveAddressBook{
+						V3: AaveV3AddressBook{
+							PoolAddressesProvider: "0xa97684ead0e402dC232d5A977953DF7ECBaB3CDb",
+							Pool:                  "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
+							Faucet:                "", // Not supported
+							WrappedNative:         "", // Not supported
+							DebtAsset:             "", // Not supported
+						},
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -148,6 +157,15 @@ var configs = map[NetworkType]map[Network]Config{
 							USDCUSD: "0x84EA90AC252Dc437031461836DB5164219147905",
 							LINKUSD: "0xD37600AB06758356F0f5eE607299204785bF8c3a",
 							LINKETH: "", // Not supported
+						},
+					},
+					Aave: AaveAddressBook{
+						V3: AaveV3AddressBook{
+							PoolAddressesProvider: "", // Not supported
+							Pool:                  "", // Not supported
+							Faucet:                "", // Not supported
+							WrappedNative:         "", // Not supported
+							DebtAsset:             "", // Not supported
 						},
 					},
 					Arbitrum: ArbitrumAddressBook{
@@ -234,6 +252,15 @@ var configs = map[NetworkType]map[Network]Config{
 							LINKETH: "", // Not supported
 						},
 					},
+					Aave: AaveAddressBook{
+						V3: AaveV3AddressBook{
+							PoolAddressesProvider: "0xa97684ead0e402dC232d5A977953DF7ECBaB3CDb",
+							Pool:                  "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
+							Faucet:                "", // Not supported
+							WrappedNative:         "", // Not supported
+							DebtAsset:             "", // Not supported
+						},
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -316,6 +343,15 @@ var configs = map[NetworkType]map[Network]Config{
 							USDCUSD: "0x7e860098F58bBFC8648a4311b374B1D669a2bc6B",
 							LINKUSD: "0x17CAb8FE31E32f08326e5E27412894e49B0f9D65",
 							LINKETH: "0xc5E65227fe3385B88468F9A01600017cDC9F3A12",
+						},
+					},
+					Aave: AaveAddressBook{
+						V3: AaveV3AddressBook{
+							PoolAddressesProvider: "0xe20fCBdBfFC4Dd138cE8b2E6FBb6CB49777ad64D",
+							Pool:                  "0xA238Dd80C259a72e81d7e4664a9801593F98d1c5",
+							Faucet:                "", // Not supported
+							WrappedNative:         "", // Not supported
+							DebtAsset:             "", // Not supported
 						},
 					},
 					Arbitrum: ArbitrumAddressBook{
@@ -402,6 +438,15 @@ var configs = map[NetworkType]map[Network]Config{
 							LINKETH: "", // Not supported
 						},
 					},
+					Aave: AaveAddressBook{
+						V3: AaveV3AddressBook{
+							PoolAddressesProvider: "0xff75B6da14FfbbfD355Daf7a2731456b3562Ba6D",
+							Pool:                  "0x6807dc923806fE8Fd134338EABCA509979a7e0cB",
+							Faucet:                "", // Not supported
+							WrappedNative:         "", // Not supported
+							DebtAsset:             "", // Not supported
+						},
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -484,6 +529,15 @@ var configs = map[NetworkType]map[Network]Config{
 							USDCUSD: "0xc7A353BaE210aed958a1A2928b654938EC59DaB2",
 							LINKUSD: "0x6b6a4c71ec3858A024f3f0Ee44bb0AdcBEd3DcC2",
 							LINKETH: "", // Not supported
+						},
+					},
+					Aave: AaveAddressBook{
+						V3: AaveV3AddressBook{
+							PoolAddressesProvider: "0x9F7Cf9417D5251C59fE94fB9147feEe1aAd9Cea5",
+							Pool:                  "0x3E59A31363E2ad014dcbc521c4a0d5757d9f3402",
+							Faucet:                "", // Not supported
+							WrappedNative:         "", // Not supported
+							DebtAsset:             "", // Not supported
 						},
 					},
 					Arbitrum: ArbitrumAddressBook{
@@ -570,6 +624,15 @@ var configs = map[NetworkType]map[Network]Config{
 							LINKETH: "0xDC530D9457755926550b59e8ECcdaE7624181557",
 						},
 					},
+					Aave: AaveAddressBook{
+						V3: AaveV3AddressBook{
+							PoolAddressesProvider: "0x2f39d218133AFaB8F2B819B1066c7E434Ad94E9e",
+							Pool:                  "0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2",
+							Faucet:                "", // Not supported
+							WrappedNative:         "", // Not supported
+							DebtAsset:             "", // Not supported
+						},
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -652,6 +715,15 @@ var configs = map[NetworkType]map[Network]Config{
 							USDCUSD: "0xA0Adc43ce7AfE3EE7d7eac3C994E178D0620223B",
 							LINKUSD: "", // Not supported
 							LINKETH: "", // Not supported
+						},
+					},
+					Aave: AaveAddressBook{
+						V3: AaveV3AddressBook{
+							PoolAddressesProvider: "", // Not supported
+							Pool:                  "", // Not supported
+							Faucet:                "", // Not supported
+							WrappedNative:         "", // Not supported
+							DebtAsset:             "", // Not supported
 						},
 					},
 					Arbitrum: ArbitrumAddressBook{
@@ -738,6 +810,15 @@ var configs = map[NetworkType]map[Network]Config{
 							LINKETH: "", // Not supported
 						},
 					},
+					Aave: AaveAddressBook{
+						V3: AaveV3AddressBook{
+							PoolAddressesProvider: "0x34793Fb9935F7bB5E5aE920fb963F39063E7A615",
+							Pool:                  "0x69a5F9AD4f96ebf0a0C792dD42a01cC5C0102fef",
+							Faucet:                "", // Not supported
+							WrappedNative:         "", // Not supported
+							DebtAsset:             "", // Not supported
+						},
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -820,6 +901,15 @@ var configs = map[NetworkType]map[Network]Config{
 							USDCUSD: "0x16a9FA2FDa030272Ce99B29CF780dFA30361E0f3",
 							LINKUSD: "0xCc232dcFAAE6354cE191Bd574108c1aD03f86450",
 							LINKETH: "0x464A1515ADc20de946f8d0DEB99cead8CEAE310d",
+						},
+					},
+					Aave: AaveAddressBook{
+						V3: AaveV3AddressBook{
+							PoolAddressesProvider: "0xa97684ead0e402dC232d5A977953DF7ECBaB3CDb",
+							Pool:                  "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
+							Faucet:                "", // Not supported
+							WrappedNative:         "", // Not supported
+							DebtAsset:             "", // Not supported
 						},
 					},
 					Arbitrum: ArbitrumAddressBook{
@@ -906,6 +996,15 @@ var configs = map[NetworkType]map[Network]Config{
 							LINKETH: "0xb77fa460604b9C6435A235D057F7D319AC83cb53",
 						},
 					},
+					Aave: AaveAddressBook{
+						V3: AaveV3AddressBook{
+							PoolAddressesProvider: "0xa97684ead0e402dC232d5A977953DF7ECBaB3CDb",
+							Pool:                  "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
+							Faucet:                "", // Not supported
+							WrappedNative:         "", // Not supported
+							DebtAsset:             "", // Not supported
+						},
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -990,6 +1089,15 @@ var configs = map[NetworkType]map[Network]Config{
 							LINKETH: "", // Not supported
 						},
 					},
+					Aave: AaveAddressBook{
+						V3: AaveV3AddressBook{
+							PoolAddressesProvider: "", // Not supported
+							Pool:                  "", // Not supported
+							Faucet:                "", // Not supported
+							WrappedNative:         "", // Not supported
+							DebtAsset:             "", // Not supported
+						},
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -1072,6 +1180,15 @@ var configs = map[NetworkType]map[Network]Config{
 							USDCUSD: "0xbd1cD1518eFB92a92100da62D4C488c810dFd75b",
 							LINKUSD: "0x04343180ABa8543a850A87d594644D84fE38a919",
 							LINKETH: "", // Not supported
+						},
+					},
+					Aave: AaveAddressBook{
+						V3: AaveV3AddressBook{
+							PoolAddressesProvider: "", // Not supported
+							Pool:                  "", // Not supported
+							Faucet:                "", // Not supported
+							WrappedNative:         "", // Not supported
+							DebtAsset:             "", // Not supported
 						},
 					},
 					Arbitrum: ArbitrumAddressBook{
@@ -1160,6 +1277,15 @@ var configs = map[NetworkType]map[Network]Config{
 							LINKETH: "0x3ec8593F930EA45ea58c968260e6e9FF53FC934f",
 						},
 					},
+					Aave: AaveAddressBook{
+						V3: AaveV3AddressBook{
+							PoolAddressesProvider: "0xB25a5D144626a0D488e52AE717A051a2E9997076",
+							Pool:                  "0xBfC91D59fdAA134A4ED45f7B584cAf96D7792Eff",
+							Faucet:                "", // Not supported
+							WrappedNative:         "0x1dF462e2712496373A347f8ad10802a5E95f053D",
+							DebtAsset:             "0x1dF462e2712496373A347f8ad10802a5E95f053D",
+						},
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -1242,6 +1368,15 @@ var configs = map[NetworkType]map[Network]Config{
 							USDCUSD: "", // Not supported
 							LINKUSD: "", // Not supported
 							LINKETH: "", // Not supported
+						},
+					},
+					Aave: AaveAddressBook{
+						V3: AaveV3AddressBook{
+							PoolAddressesProvider: "", // Not supported
+							Pool:                  "", // Not supported
+							Faucet:                "", // Not supported
+							WrappedNative:         "", // Not supported
+							DebtAsset:             "", // Not supported
 						},
 					},
 					Arbitrum: ArbitrumAddressBook{
@@ -1328,6 +1463,15 @@ var configs = map[NetworkType]map[Network]Config{
 							LINKETH: "0xf4060f80f295b34e0C2471461ba43745Aeb186d6",
 						},
 					},
+					Aave: AaveAddressBook{
+						V3: AaveV3AddressBook{
+							PoolAddressesProvider: "0x07D04EfAAA0Ac69D19d107795aF247C42Eb50F1C",
+							Pool:                  "0x8B9b2AF4afB389b4a70A474dfD4AdCD4a302bb40",
+							Faucet:                "", // Not supported
+							WrappedNative:         "0xd00ae08403B9bbb9124bB305C09058E32C39A48c",
+							DebtAsset:             "0x5425890298aed601595a70AB815c96711a31Bc65",
+						},
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -1410,6 +1554,15 @@ var configs = map[NetworkType]map[Network]Config{
 							USDCUSD: "0xd30e2101a97dcbAeBCBC04F14C3f624E67A35165",
 							LINKUSD: "0xb113F5A928BCfF189C998ab20d753a47F9dE5A61",
 							LINKETH: "0x56a43EB56Da12C0dc1D972ACb089c06a5dEF8e69",
+						},
+					},
+					Aave: AaveAddressBook{
+						V3: AaveV3AddressBook{
+							PoolAddressesProvider: "0xE4C23309117Aa30342BFaae6c95c6478e0A4Ad00",
+							Pool:                  "0x8bAB6d1b75f19e9eD9fCe8b9BD338844fF79aE27",
+							Faucet:                "0xD9145b5F45Ad4519c7ACcD6E0A4A82e83bB8A6Dc",
+							WrappedNative:         "0x4200000000000000000000000000000000000006",
+							DebtAsset:             "0xba50Cd2A20f6DA35D788639E581bca8d0B5d4D5f",
 						},
 					},
 					Arbitrum: ArbitrumAddressBook{
@@ -1496,6 +1649,15 @@ var configs = map[NetworkType]map[Network]Config{
 							LINKETH: "", // Not supported
 						},
 					},
+					Aave: AaveAddressBook{
+						V3: AaveV3AddressBook{
+							PoolAddressesProvider: "", // Not supported
+							Pool:                  "", // Not supported
+							Faucet:                "", // Not supported
+							WrappedNative:         "", // Not supported
+							DebtAsset:             "", // Not supported
+						},
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -1578,6 +1740,15 @@ var configs = map[NetworkType]map[Network]Config{
 							USDCUSD: "", // Not supported
 							LINKUSD: "", // Not supported
 							LINKETH: "", // Not supported
+						},
+					},
+					Aave: AaveAddressBook{
+						V3: AaveV3AddressBook{
+							PoolAddressesProvider: "", // Not supported
+							Pool:                  "", // Not supported
+							Faucet:                "", // Not supported
+							WrappedNative:         "", // Not supported
+							DebtAsset:             "", // Not supported
 						},
 					},
 					Arbitrum: ArbitrumAddressBook{
@@ -1664,6 +1835,15 @@ var configs = map[NetworkType]map[Network]Config{
 							LINKETH: "0x42585eD362B3f1BCa95c640FdFf35Ef899212734",
 						},
 					},
+					Aave: AaveAddressBook{
+						V3: AaveV3AddressBook{
+							PoolAddressesProvider: "0x012bAC54348C0E635dCAc9D5FB99f06F24136C9A",
+							Pool:                  "0x6Ae43d3271ff6888e7Fc43Fd7321a503ff738951",
+							Faucet:                "0xC959483DBa39aa9E78757139af0e9a2EDEb3f42D",
+							WrappedNative:         "0xC558DBdd856501FCd9aaF1E62eae57A9F0629a3c",
+							DebtAsset:             "0xFF34B3d4Aee8ddCd6F9AFFFB6Fe49bD371b8a357",
+						},
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -1746,6 +1926,15 @@ var configs = map[NetworkType]map[Network]Config{
 							USDCUSD: "", // Not supported
 							LINKUSD: "", // Not supported
 							LINKETH: "", // Not supported
+						},
+					},
+					Aave: AaveAddressBook{
+						V3: AaveV3AddressBook{
+							PoolAddressesProvider: "", // Not supported
+							Pool:                  "", // Not supported
+							Faucet:                "", // Not supported
+							WrappedNative:         "", // Not supported
+							DebtAsset:             "", // Not supported
 						},
 					},
 					Arbitrum: ArbitrumAddressBook{
@@ -1832,6 +2021,15 @@ var configs = map[NetworkType]map[Network]Config{
 							LINKETH: "", // Not supported
 						},
 					},
+					Aave: AaveAddressBook{
+						V3: AaveV3AddressBook{
+							PoolAddressesProvider: "", // Not supported
+							Pool:                  "", // Not supported
+							Faucet:                "", // Not supported
+							WrappedNative:         "", // Not supported
+							DebtAsset:             "", // Not supported
+						},
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -1914,6 +2112,15 @@ var configs = map[NetworkType]map[Network]Config{
 							USDCUSD: "0x6e44e50E3cc14DD16e01C590DC1d7020cb36eD4C",
 							LINKUSD: "0x53f91dA33120F44893CB896b12a83551DEDb31c6",
 							LINKETH: "0x98EeB02BC20c5e7079983e8F0D0D839dFc8F74fA",
+						},
+					},
+					Aave: AaveAddressBook{
+						V3: AaveV3AddressBook{
+							PoolAddressesProvider: "0x36616cf17557639614c1cdDb356b1B83fc0B2132",
+							Pool:                  "0xb50201558B00496A145fE76f7424749556E326D8",
+							Faucet:                "", // Not supported
+							WrappedNative:         "0x4200000000000000000000000000000000000006",
+							DebtAsset:             "0x4200000000000000000000000000000000000006",
 						},
 					},
 					Arbitrum: ArbitrumAddressBook{
@@ -2000,6 +2207,15 @@ var configs = map[NetworkType]map[Network]Config{
 							LINKETH: "", // Not supported
 						},
 					},
+					Aave: AaveAddressBook{
+						V3: AaveV3AddressBook{
+							PoolAddressesProvider: "", // Not supported
+							Pool:                  "", // Not supported
+							Faucet:                "", // Not supported
+							WrappedNative:         "", // Not supported
+							DebtAsset:             "", // Not supported
+						},
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -2084,6 +2300,15 @@ var configs = map[NetworkType]map[Network]Config{
 							LINKETH: "", // Not supported
 						},
 					},
+					Aave: AaveAddressBook{
+						V3: AaveV3AddressBook{
+							PoolAddressesProvider: "", // Not supported
+							Pool:                  "", // Not supported
+							Faucet:                "", // Not supported
+							WrappedNative:         "", // Not supported
+							DebtAsset:             "", // Not supported
+						},
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -2166,6 +2391,15 @@ var configs = map[NetworkType]map[Network]Config{
 							USDCUSD: "0x25DdD2fEd0d51fe79d292Da47dd9f10AbdB4b3EC",
 							LINKUSD: "0x331b7521a8985dbDdA5CF4FCDB57EC25465C55cB",
 							LINKETH: "", // Not supported
+						},
+					},
+					Aave: AaveAddressBook{
+						V3: AaveV3AddressBook{
+							PoolAddressesProvider: "", // Not supported
+							Pool:                  "", // Not supported
+							Faucet:                "", // Not supported
+							WrappedNative:         "", // Not supported
+							DebtAsset:             "", // Not supported
 						},
 					},
 					Arbitrum: ArbitrumAddressBook{
