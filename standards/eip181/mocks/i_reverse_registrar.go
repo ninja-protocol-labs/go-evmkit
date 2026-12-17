@@ -51,7 +51,7 @@ func (_m *IReverseRegistrar) EXPECT() *IReverseRegistrar_Expecter {
 }
 
 // Claim provides a mock function for the type IReverseRegistrar
-func (_mock *IReverseRegistrar) Claim(ctx context.Context, opts *bind.TransactOptions, req *eip181.ClaimRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IReverseRegistrar) Claim(ctx context.Context, opts *bind.TransactOptions, req *eip181.ClaimRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -59,9 +59,8 @@ func (_mock *IReverseRegistrar) Claim(ctx context.Context, opts *bind.TransactOp
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *eip181.ClaimRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *eip181.ClaimRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *eip181.ClaimRequest) core.Transaction); ok {
@@ -71,19 +70,12 @@ func (_mock *IReverseRegistrar) Claim(ctx context.Context, opts *bind.TransactOp
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *eip181.ClaimRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *eip181.ClaimRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *eip181.ClaimRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IReverseRegistrar_Claim_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Claim'
@@ -122,18 +114,18 @@ func (_c *IReverseRegistrar_Claim_Call) Run(run func(ctx context.Context, opts *
 	return _c
 }
 
-func (_c *IReverseRegistrar_Claim_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IReverseRegistrar_Claim_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IReverseRegistrar_Claim_Call) Return(transaction core.Transaction, err error) *IReverseRegistrar_Claim_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IReverseRegistrar_Claim_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *eip181.ClaimRequest) (core.Transaction, *types.Hash, error)) *IReverseRegistrar_Claim_Call {
+func (_c *IReverseRegistrar_Claim_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *eip181.ClaimRequest) (core.Transaction, error)) *IReverseRegistrar_Claim_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ClaimWithResolver provides a mock function for the type IReverseRegistrar
-func (_mock *IReverseRegistrar) ClaimWithResolver(ctx context.Context, opts *bind.TransactOptions, req *eip181.ClaimWithResolverRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IReverseRegistrar) ClaimWithResolver(ctx context.Context, opts *bind.TransactOptions, req *eip181.ClaimWithResolverRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -141,9 +133,8 @@ func (_mock *IReverseRegistrar) ClaimWithResolver(ctx context.Context, opts *bin
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *eip181.ClaimWithResolverRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *eip181.ClaimWithResolverRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *eip181.ClaimWithResolverRequest) core.Transaction); ok {
@@ -153,19 +144,12 @@ func (_mock *IReverseRegistrar) ClaimWithResolver(ctx context.Context, opts *bin
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *eip181.ClaimWithResolverRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *eip181.ClaimWithResolverRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *eip181.ClaimWithResolverRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IReverseRegistrar_ClaimWithResolver_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ClaimWithResolver'
@@ -204,12 +188,12 @@ func (_c *IReverseRegistrar_ClaimWithResolver_Call) Run(run func(ctx context.Con
 	return _c
 }
 
-func (_c *IReverseRegistrar_ClaimWithResolver_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IReverseRegistrar_ClaimWithResolver_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IReverseRegistrar_ClaimWithResolver_Call) Return(transaction core.Transaction, err error) *IReverseRegistrar_ClaimWithResolver_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IReverseRegistrar_ClaimWithResolver_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *eip181.ClaimWithResolverRequest) (core.Transaction, *types.Hash, error)) *IReverseRegistrar_ClaimWithResolver_Call {
+func (_c *IReverseRegistrar_ClaimWithResolver_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *eip181.ClaimWithResolverRequest) (core.Transaction, error)) *IReverseRegistrar_ClaimWithResolver_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -289,7 +273,7 @@ func (_c *IReverseRegistrar_Node_Call) RunAndReturn(run func(ctx context.Context
 }
 
 // SetName provides a mock function for the type IReverseRegistrar
-func (_mock *IReverseRegistrar) SetName(ctx context.Context, opts *bind.TransactOptions, req *eip181.SetNameRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IReverseRegistrar) SetName(ctx context.Context, opts *bind.TransactOptions, req *eip181.SetNameRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -297,9 +281,8 @@ func (_mock *IReverseRegistrar) SetName(ctx context.Context, opts *bind.Transact
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *eip181.SetNameRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *eip181.SetNameRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *eip181.SetNameRequest) core.Transaction); ok {
@@ -309,19 +292,12 @@ func (_mock *IReverseRegistrar) SetName(ctx context.Context, opts *bind.Transact
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *eip181.SetNameRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *eip181.SetNameRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *eip181.SetNameRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IReverseRegistrar_SetName_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetName'
@@ -360,12 +336,12 @@ func (_c *IReverseRegistrar_SetName_Call) Run(run func(ctx context.Context, opts
 	return _c
 }
 
-func (_c *IReverseRegistrar_SetName_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IReverseRegistrar_SetName_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IReverseRegistrar_SetName_Call) Return(transaction core.Transaction, err error) *IReverseRegistrar_SetName_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IReverseRegistrar_SetName_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *eip181.SetNameRequest) (core.Transaction, *types.Hash, error)) *IReverseRegistrar_SetName_Call {
+func (_c *IReverseRegistrar_SetName_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *eip181.SetNameRequest) (core.Transaction, error)) *IReverseRegistrar_SetName_Call {
 	_c.Call.Return(run)
 	return _c
 }

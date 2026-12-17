@@ -178,7 +178,9 @@ func (s *QuoterSuite) SetupSuite() {
 
 		tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithBaseFeeMultiplier(150)
 
-		deployTx, hash, err := s.deployer.Deploy(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), deploy.NewCreate2Request(s.nicks, deployment))
+		deployTx, err := s.deployer.Deploy(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), deploy.NewCreate2Request(s.nicks, deployment))
+		s.Require().NoError(err)
+		hash, err := deployTx.Hash()
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, deployTx.MaxFee())
@@ -206,7 +208,9 @@ func (s *QuoterSuite) SetupSuite() {
 		s.Require().NoError(err)
 
 		mintTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithBaseFeeMultiplier(150)
-		mintTx, mintHash, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, mintTmpl), token, calldata)
+		mintTx, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, mintTmpl), token, calldata)
+		s.Require().NoError(err)
+		mintHash, err := mintTx.Hash()
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, mintTx.MaxFee())
@@ -218,7 +222,9 @@ func (s *QuoterSuite) SetupSuite() {
 		s.T().Logf("SetupSuite: minted %s %s to %s (tx %s)", s.MintValue, symbols[i], s.from, mintHash)
 
 		for _, spender := range []*types.Address{s.permit2Contract, s.poolSwapTest} {
-			approveTx, approveHash, err := s.erc20.Approve(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc20.NewApproveRequest(token, spender, s.MintValue))
+			approveTx, err := s.erc20.Approve(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc20.NewApproveRequest(token, spender, s.MintValue))
+			s.Require().NoError(err)
+			approveHash, err := approveTx.Hash()
 			s.Require().NoError(err)
 			s.mu.Lock()
 			s.totalFee.Add(s.totalFee, approveTx.MaxFee())
@@ -230,7 +236,9 @@ func (s *QuoterSuite) SetupSuite() {
 			s.T().Logf("SetupSuite: approved %s for %s (tx %s)", spender, symbols[i], approveHash)
 		}
 
-		permit2ApproveTx, permit2ApproveHash, err := s.permit2.Approve(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), permit2.NewApproveRequest(s.permit2Contract, token, s.positionManagerContract, s.Permit2ApproveAmount, expiration))
+		permit2ApproveTx, err := s.permit2.Approve(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), permit2.NewApproveRequest(s.permit2Contract, token, s.positionManagerContract, s.Permit2ApproveAmount, expiration))
+		s.Require().NoError(err)
+		permit2ApproveHash, err := permit2ApproveTx.Hash()
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, permit2ApproveTx.MaxFee())
@@ -265,7 +273,9 @@ func (s *QuoterSuite) SetupSuite() {
 		{s.keyAC, big.NewInt(-60), big.NewInt(60)},
 	} {
 		key := pool.key
-		initTx, initHash, err := s.positionManager.InitializePool(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewInitializePoolRequest(s.positionManagerContract, key, new(big.Int).Lsh(big.NewInt(1), 96)))
+		initTx, err := s.positionManager.InitializePool(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewInitializePoolRequest(s.positionManagerContract, key, new(big.Int).Lsh(big.NewInt(1), 96)))
+		s.Require().NoError(err)
+		initHash, err := initTx.Hash()
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, initTx.MaxFee())
@@ -283,7 +293,10 @@ func (s *QuoterSuite) SetupSuite() {
 		var mintTx core.Transaction
 		var mintHash *types.Hash
 		s.Require().Eventually(func() bool {
-			mintTx, mintHash, err = s.positionManager.ModifyLiquidities(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewModifyLiquiditiesRequest(s.positionManagerContract, planner.Actions(), planner.Params(), deadline, nil))
+			mintTx, err = s.positionManager.ModifyLiquidities(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewModifyLiquiditiesRequest(s.positionManagerContract, planner.Actions(), planner.Params(), deadline, nil))
+			if err == nil {
+				mintHash, err = mintTx.Hash()
+			}
 			return !errors.Is(err, ErrPoolNotInitialized)
 		}, 20*time.Second, s.ReceiptPollInterval, "pool still not initialized on the estimating node")
 		s.Require().NoError(err)
@@ -325,7 +338,9 @@ func (s *QuoterSuite) TearDownSuite() {
 		s.Require().NoError(planner.AppendTakePair(key.Currency0, key.Currency1, s.from))
 		deadline := big.NewInt(time.Now().Add(time.Hour).Unix())
 
-		burnTx, burnHash, err := s.positionManager.ModifyLiquidities(ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewModifyLiquiditiesRequest(s.positionManagerContract, planner.Actions(), planner.Params(), deadline, nil))
+		burnTx, err := s.positionManager.ModifyLiquidities(ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewModifyLiquiditiesRequest(s.positionManagerContract, planner.Actions(), planner.Params(), deadline, nil))
+		s.Require().NoError(err)
+		burnHash, err := burnTx.Hash()
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, burnTx.MaxFee())
@@ -352,7 +367,9 @@ func (s *QuoterSuite) TearDownSuite() {
 			calldata, err := tokenBurnFn.EncodeCall(s.from, tb.Amount)
 			s.Require().NoError(err)
 
-			burnTx, burnHash, err := bind.Transact(ctx, s.client, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), tb.Token, calldata)
+			burnTx, err := bind.Transact(ctx, s.client, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), tb.Token, calldata)
+			s.Require().NoError(err)
+			burnHash, err := burnTx.Hash()
 			s.Require().NoError(err)
 			s.mu.Lock()
 			s.totalFee.Add(s.totalFee, burnTx.MaxFee())
@@ -423,7 +440,9 @@ func (s *QuoterSuite) Test02QuoteExactInputSingleMatchesSwap() {
 	)
 	s.Require().NoError(err)
 
-	sentTx, hash, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), s.poolSwapTest, calldata)
+	sentTx, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), s.poolSwapTest, calldata)
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -478,7 +497,9 @@ func (s *QuoterSuite) Test03QuoteExactInputSingleOneForZeroMatchesSwap() {
 	)
 	s.Require().NoError(err)
 
-	sentTx, hash, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), s.poolSwapTest, calldata)
+	sentTx, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), s.poolSwapTest, calldata)
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -530,7 +551,9 @@ func (s *QuoterSuite) Test04QuoteExactOutputSingleMatchesSwap() {
 	)
 	s.Require().NoError(err)
 
-	sentTx, hash, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), s.poolSwapTest, calldata)
+	sentTx, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), s.poolSwapTest, calldata)
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())

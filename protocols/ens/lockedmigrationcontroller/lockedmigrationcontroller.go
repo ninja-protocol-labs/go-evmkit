@@ -31,8 +31,8 @@ type ILockedMigrationController interface {
 	CallMigrate(ctx context.Context, opts *bind.CallOptions, req *unlockedmigrationcontroller.MigrateRequest) error
 	CallMigrateBatch(ctx context.Context, opts *bind.CallOptions, req *unlockedmigrationcontroller.MigrateBatchRequest) error
 
-	Migrate(ctx context.Context, opts *bind.TransactOptions, req *unlockedmigrationcontroller.MigrateRequest) (core.Transaction, *types.Hash, error)
-	MigrateBatch(ctx context.Context, opts *bind.TransactOptions, req *unlockedmigrationcontroller.MigrateBatchRequest) (core.Transaction, *types.Hash, error)
+	Migrate(ctx context.Context, opts *bind.TransactOptions, req *unlockedmigrationcontroller.MigrateRequest) (core.Transaction, error)
+	MigrateBatch(ctx context.Context, opts *bind.TransactOptions, req *unlockedmigrationcontroller.MigrateBatchRequest) (core.Transaction, error)
 }
 
 var _ ILockedMigrationController = (*LockedMigrationController)(nil)
@@ -246,39 +246,39 @@ func (m *LockedMigrationController) CallMigrateBatch(ctx context.Context, opts *
 }
 
 // Migrate sends the locked name's NameWrapper token to req.Controller; Data.Subregistry is ignored and Data.Resolver too once CANNOT_SET_RESOLVER is burned.
-func (m *LockedMigrationController) Migrate(ctx context.Context, opts *bind.TransactOptions, req *unlockedmigrationcontroller.MigrateRequest) (core.Transaction, *types.Hash, error) {
+func (m *LockedMigrationController) Migrate(ctx context.Context, opts *bind.TransactOptions, req *unlockedmigrationcontroller.MigrateRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("lockedmigrationcontroller: migrate: %w", err)
+		return nil, fmt.Errorf("lockedmigrationcontroller: migrate: %w", err)
 	}
 
 	calldata, err := unlockedmigrationcontroller.EncodeMigrateWrapped(req.From, req.Controller, req.Data)
 	if err != nil {
-		return nil, nil, fmt.Errorf("lockedmigrationcontroller: migrate: %w", err)
+		return nil, fmt.Errorf("lockedmigrationcontroller: migrate: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, m.c, opts, req.Token, calldata)
+	signed, err := bind.Transact(ctx, m.c, opts, req.Token, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("lockedmigrationcontroller: migrate: %w", MapRevertError(err))
+		return signed, fmt.Errorf("lockedmigrationcontroller: migrate: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // MigrateBatch sends every locked name's NameWrapper token to req.Controller in one safeBatchTransferFrom.
-func (m *LockedMigrationController) MigrateBatch(ctx context.Context, opts *bind.TransactOptions, req *unlockedmigrationcontroller.MigrateBatchRequest) (core.Transaction, *types.Hash, error) {
+func (m *LockedMigrationController) MigrateBatch(ctx context.Context, opts *bind.TransactOptions, req *unlockedmigrationcontroller.MigrateBatchRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("lockedmigrationcontroller: migrateBatch: %w", err)
+		return nil, fmt.Errorf("lockedmigrationcontroller: migrateBatch: %w", err)
 	}
 
 	calldata, err := unlockedmigrationcontroller.EncodeMigrateWrappedBatch(req.From, req.Controller, req.Data)
 	if err != nil {
-		return nil, nil, fmt.Errorf("lockedmigrationcontroller: migrateBatch: %w", err)
+		return nil, fmt.Errorf("lockedmigrationcontroller: migrateBatch: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, m.c, opts, req.Token, calldata)
+	signed, err := bind.Transact(ctx, m.c, opts, req.Token, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("lockedmigrationcontroller: migrateBatch: %w", MapRevertError(err))
+		return signed, fmt.Errorf("lockedmigrationcontroller: migrateBatch: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }

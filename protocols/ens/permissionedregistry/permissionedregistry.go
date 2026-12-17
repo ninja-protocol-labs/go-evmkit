@@ -40,17 +40,17 @@ type IPermissionedRegistry interface {
 	LabelStore(ctx context.Context, opts *bind.CallOptions, req *ContractRequest) (*types.Address, error)
 	CallRegister(ctx context.Context, opts *bind.CallOptions, req *RegisterRequest) (*big.Int, error)
 
-	Register(ctx context.Context, opts *bind.TransactOptions, req *RegisterRequest) (core.Transaction, *types.Hash, error)
-	Renew(ctx context.Context, opts *bind.TransactOptions, req *RenewRequest) (core.Transaction, *types.Hash, error)
-	Unregister(ctx context.Context, opts *bind.TransactOptions, req *IDRequest) (core.Transaction, *types.Hash, error)
-	SetSubregistry(ctx context.Context, opts *bind.TransactOptions, req *SetSubregistryRequest) (core.Transaction, *types.Hash, error)
-	SetResolver(ctx context.Context, opts *bind.TransactOptions, req *SetResolverRequest) (core.Transaction, *types.Hash, error)
-	SetParent(ctx context.Context, opts *bind.TransactOptions, req *SetParentRequest) (core.Transaction, *types.Hash, error)
-	SetURI(ctx context.Context, opts *bind.TransactOptions, req *SetURIRequest) (core.Transaction, *types.Hash, error)
-	UnsafeTransfer(ctx context.Context, opts *bind.TransactOptions, req *UnsafeTransferRequest) (core.Transaction, *types.Hash, error)
-	UnsafeBatchTransfer(ctx context.Context, opts *bind.TransactOptions, req *UnsafeBatchTransferRequest) (core.Transaction, *types.Hash, error)
-	SafeTransferFrom(ctx context.Context, opts *bind.TransactOptions, req *erc1155.SafeTransferFromRequest) (core.Transaction, *types.Hash, error)
-	SafeBatchTransferFrom(ctx context.Context, opts *bind.TransactOptions, req *erc1155.SafeBatchTransferFromRequest) (core.Transaction, *types.Hash, error)
+	Register(ctx context.Context, opts *bind.TransactOptions, req *RegisterRequest) (core.Transaction, error)
+	Renew(ctx context.Context, opts *bind.TransactOptions, req *RenewRequest) (core.Transaction, error)
+	Unregister(ctx context.Context, opts *bind.TransactOptions, req *IDRequest) (core.Transaction, error)
+	SetSubregistry(ctx context.Context, opts *bind.TransactOptions, req *SetSubregistryRequest) (core.Transaction, error)
+	SetResolver(ctx context.Context, opts *bind.TransactOptions, req *SetResolverRequest) (core.Transaction, error)
+	SetParent(ctx context.Context, opts *bind.TransactOptions, req *SetParentRequest) (core.Transaction, error)
+	SetURI(ctx context.Context, opts *bind.TransactOptions, req *SetURIRequest) (core.Transaction, error)
+	UnsafeTransfer(ctx context.Context, opts *bind.TransactOptions, req *UnsafeTransferRequest) (core.Transaction, error)
+	UnsafeBatchTransfer(ctx context.Context, opts *bind.TransactOptions, req *UnsafeBatchTransferRequest) (core.Transaction, error)
+	SafeTransferFrom(ctx context.Context, opts *bind.TransactOptions, req *erc1155.SafeTransferFromRequest) (core.Transaction, error)
+	SafeBatchTransferFrom(ctx context.Context, opts *bind.TransactOptions, req *erc1155.SafeBatchTransferFromRequest) (core.Transaction, error)
 }
 
 var _ IPermissionedRegistry = (*PermissionedRegistry)(nil)
@@ -424,210 +424,210 @@ func (p *PermissionedRegistry) CallRegister(ctx context.Context, opts *bind.Call
 }
 
 // Register registers req.Label to req.Owner with req.RoleBitmap on its token, or reserves it when req.Owner is the zero address; the sender needs the root ROLE_REGISTRAR.
-func (p *PermissionedRegistry) Register(ctx context.Context, opts *bind.TransactOptions, req *RegisterRequest) (core.Transaction, *types.Hash, error) {
+func (p *PermissionedRegistry) Register(ctx context.Context, opts *bind.TransactOptions, req *RegisterRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("permissionedregistry: register: %w", err)
+		return nil, fmt.Errorf("permissionedregistry: register: %w", err)
 	}
 
 	calldata, err := EncodeRegister(req.Label, req.Owner, req.Registry, req.Resolver, req.RoleBitmap, req.Expiry)
 	if err != nil {
-		return nil, nil, fmt.Errorf("permissionedregistry: register: %w", err)
+		return nil, fmt.Errorf("permissionedregistry: register: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("permissionedregistry: register: %w", MapRevertError(err))
+		return signed, fmt.Errorf("permissionedregistry: register: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Renew moves req.ID's expiry to req.NewExpiry; the sender needs ROLE_RENEW.
-func (p *PermissionedRegistry) Renew(ctx context.Context, opts *bind.TransactOptions, req *RenewRequest) (core.Transaction, *types.Hash, error) {
+func (p *PermissionedRegistry) Renew(ctx context.Context, opts *bind.TransactOptions, req *RenewRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("permissionedregistry: renew: %w", err)
+		return nil, fmt.Errorf("permissionedregistry: renew: %w", err)
 	}
 
 	calldata, err := EncodeRenew(req.ID, req.NewExpiry)
 	if err != nil {
-		return nil, nil, fmt.Errorf("permissionedregistry: renew: %w", err)
+		return nil, fmt.Errorf("permissionedregistry: renew: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("permissionedregistry: renew: %w", MapRevertError(err))
+		return signed, fmt.Errorf("permissionedregistry: renew: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Unregister burns req.ID's token and expires the name now; the sender needs ROLE_UNREGISTER.
-func (p *PermissionedRegistry) Unregister(ctx context.Context, opts *bind.TransactOptions, req *IDRequest) (core.Transaction, *types.Hash, error) {
+func (p *PermissionedRegistry) Unregister(ctx context.Context, opts *bind.TransactOptions, req *IDRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("permissionedregistry: unregister: %w", err)
+		return nil, fmt.Errorf("permissionedregistry: unregister: %w", err)
 	}
 
 	calldata, err := EncodeUnregister(req.ID)
 	if err != nil {
-		return nil, nil, fmt.Errorf("permissionedregistry: unregister: %w", err)
+		return nil, fmt.Errorf("permissionedregistry: unregister: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("permissionedregistry: unregister: %w", MapRevertError(err))
+		return signed, fmt.Errorf("permissionedregistry: unregister: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // SetSubregistry points req.ID at child registry req.Registry; the sender needs ROLE_SET_SUBREGISTRY.
-func (p *PermissionedRegistry) SetSubregistry(ctx context.Context, opts *bind.TransactOptions, req *SetSubregistryRequest) (core.Transaction, *types.Hash, error) {
+func (p *PermissionedRegistry) SetSubregistry(ctx context.Context, opts *bind.TransactOptions, req *SetSubregistryRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("permissionedregistry: setSubregistry: %w", err)
+		return nil, fmt.Errorf("permissionedregistry: setSubregistry: %w", err)
 	}
 
 	calldata, err := EncodeSetSubregistry(req.ID, req.Registry)
 	if err != nil {
-		return nil, nil, fmt.Errorf("permissionedregistry: setSubregistry: %w", err)
+		return nil, fmt.Errorf("permissionedregistry: setSubregistry: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("permissionedregistry: setSubregistry: %w", MapRevertError(err))
+		return signed, fmt.Errorf("permissionedregistry: setSubregistry: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // SetResolver points req.ID at req.Resolver; the sender needs ROLE_SET_RESOLVER.
-func (p *PermissionedRegistry) SetResolver(ctx context.Context, opts *bind.TransactOptions, req *SetResolverRequest) (core.Transaction, *types.Hash, error) {
+func (p *PermissionedRegistry) SetResolver(ctx context.Context, opts *bind.TransactOptions, req *SetResolverRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("permissionedregistry: setResolver: %w", err)
+		return nil, fmt.Errorf("permissionedregistry: setResolver: %w", err)
 	}
 
 	calldata, err := EncodeSetResolver(req.ID, req.Resolver)
 	if err != nil {
-		return nil, nil, fmt.Errorf("permissionedregistry: setResolver: %w", err)
+		return nil, fmt.Errorf("permissionedregistry: setResolver: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("permissionedregistry: setResolver: %w", MapRevertError(err))
+		return signed, fmt.Errorf("permissionedregistry: setResolver: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // SetParent records the parent registry and this registry's label in it; the sender needs the root ROLE_SET_PARENT.
-func (p *PermissionedRegistry) SetParent(ctx context.Context, opts *bind.TransactOptions, req *SetParentRequest) (core.Transaction, *types.Hash, error) {
+func (p *PermissionedRegistry) SetParent(ctx context.Context, opts *bind.TransactOptions, req *SetParentRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("permissionedregistry: setParent: %w", err)
+		return nil, fmt.Errorf("permissionedregistry: setParent: %w", err)
 	}
 
 	calldata, err := EncodeSetParent(req.Parent, req.Label)
 	if err != nil {
-		return nil, nil, fmt.Errorf("permissionedregistry: setParent: %w", err)
+		return nil, fmt.Errorf("permissionedregistry: setParent: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("permissionedregistry: setParent: %w", MapRevertError(err))
+		return signed, fmt.Errorf("permissionedregistry: setParent: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // SetURI sets the token metadata URI and renderer; the sender needs the root ROLE_SET_URI.
-func (p *PermissionedRegistry) SetURI(ctx context.Context, opts *bind.TransactOptions, req *SetURIRequest) (core.Transaction, *types.Hash, error) {
+func (p *PermissionedRegistry) SetURI(ctx context.Context, opts *bind.TransactOptions, req *SetURIRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("permissionedregistry: setURI: %w", err)
+		return nil, fmt.Errorf("permissionedregistry: setURI: %w", err)
 	}
 
 	calldata, err := EncodeSetURI(req.URI, req.Renderer)
 	if err != nil {
-		return nil, nil, fmt.Errorf("permissionedregistry: setURI: %w", err)
+		return nil, fmt.Errorf("permissionedregistry: setURI: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("permissionedregistry: setURI: %w", MapRevertError(err))
+		return signed, fmt.Errorf("permissionedregistry: setURI: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // UnsafeTransfer moves token req.TokenID and its owner roles to req.To, skipping the emancipation and single-assignee checks of a safe transfer.
-func (p *PermissionedRegistry) UnsafeTransfer(ctx context.Context, opts *bind.TransactOptions, req *UnsafeTransferRequest) (core.Transaction, *types.Hash, error) {
+func (p *PermissionedRegistry) UnsafeTransfer(ctx context.Context, opts *bind.TransactOptions, req *UnsafeTransferRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("permissionedregistry: unsafeTransfer: %w", err)
+		return nil, fmt.Errorf("permissionedregistry: unsafeTransfer: %w", err)
 	}
 
 	calldata, err := EncodeUnsafeTransfer(req.To, req.TokenID, req.Data)
 	if err != nil {
-		return nil, nil, fmt.Errorf("permissionedregistry: unsafeTransfer: %w", err)
+		return nil, fmt.Errorf("permissionedregistry: unsafeTransfer: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("permissionedregistry: unsafeTransfer: %w", MapRevertError(err))
+		return signed, fmt.Errorf("permissionedregistry: unsafeTransfer: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // UnsafeBatchTransfer moves tokens req.TokenIDs of one owner and their roles to req.To, as UnsafeTransfer does.
-func (p *PermissionedRegistry) UnsafeBatchTransfer(ctx context.Context, opts *bind.TransactOptions, req *UnsafeBatchTransferRequest) (core.Transaction, *types.Hash, error) {
+func (p *PermissionedRegistry) UnsafeBatchTransfer(ctx context.Context, opts *bind.TransactOptions, req *UnsafeBatchTransferRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("permissionedregistry: unsafeBatchTransfer: %w", err)
+		return nil, fmt.Errorf("permissionedregistry: unsafeBatchTransfer: %w", err)
 	}
 
 	calldata, err := EncodeUnsafeBatchTransfer(req.To, req.TokenIDs, req.Data)
 	if err != nil {
-		return nil, nil, fmt.Errorf("permissionedregistry: unsafeBatchTransfer: %w", err)
+		return nil, fmt.Errorf("permissionedregistry: unsafeBatchTransfer: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("permissionedregistry: unsafeBatchTransfer: %w", MapRevertError(err))
+		return signed, fmt.Errorf("permissionedregistry: unsafeBatchTransfer: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // SafeTransferFrom sends safeTransferFrom; it overrides the embedded ERC1155's to map the registry's transfer reverts.
-func (p *PermissionedRegistry) SafeTransferFrom(ctx context.Context, opts *bind.TransactOptions, req *erc1155.SafeTransferFromRequest) (core.Transaction, *types.Hash, error) {
+func (p *PermissionedRegistry) SafeTransferFrom(ctx context.Context, opts *bind.TransactOptions, req *erc1155.SafeTransferFromRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("permissionedregistry: safeTransferFrom: %w", err)
+		return nil, fmt.Errorf("permissionedregistry: safeTransferFrom: %w", err)
 	}
 
 	calldata, err := erc1155.EncodeSafeTransferFrom(req.From, req.To, req.ID, req.Amount, req.Data)
 	if err != nil {
-		return nil, nil, fmt.Errorf("permissionedregistry: safeTransferFrom: %w", err)
+		return nil, fmt.Errorf("permissionedregistry: safeTransferFrom: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("permissionedregistry: safeTransferFrom: %w", MapRevertError(err))
+		return signed, fmt.Errorf("permissionedregistry: safeTransferFrom: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // SafeBatchTransferFrom sends safeBatchTransferFrom; it overrides the embedded ERC1155's to map the registry's transfer reverts.
-func (p *PermissionedRegistry) SafeBatchTransferFrom(ctx context.Context, opts *bind.TransactOptions, req *erc1155.SafeBatchTransferFromRequest) (core.Transaction, *types.Hash, error) {
+func (p *PermissionedRegistry) SafeBatchTransferFrom(ctx context.Context, opts *bind.TransactOptions, req *erc1155.SafeBatchTransferFromRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("permissionedregistry: safeBatchTransferFrom: %w", err)
+		return nil, fmt.Errorf("permissionedregistry: safeBatchTransferFrom: %w", err)
 	}
 
 	calldata, err := erc1155.EncodeSafeBatchTransferFrom(req.From, req.To, req.IDs, req.Amounts, req.Data)
 	if err != nil {
-		return nil, nil, fmt.Errorf("permissionedregistry: safeBatchTransferFrom: %w", err)
+		return nil, fmt.Errorf("permissionedregistry: safeBatchTransferFrom: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("permissionedregistry: safeBatchTransferFrom: %w", MapRevertError(err))
+		return signed, fmt.Errorf("permissionedregistry: safeBatchTransferFrom: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }

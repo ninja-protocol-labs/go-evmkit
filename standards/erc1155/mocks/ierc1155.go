@@ -10,7 +10,6 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
-	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc1155"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	mock "github.com/stretchr/testify/mock"
@@ -273,7 +272,7 @@ func (_c *IERC1155_IsApprovedForAll_Call) RunAndReturn(run func(ctx context.Cont
 }
 
 // SafeBatchTransferFrom provides a mock function for the type IERC1155
-func (_mock *IERC1155) SafeBatchTransferFrom(ctx context.Context, opts *bind.TransactOptions, req *erc1155.SafeBatchTransferFromRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IERC1155) SafeBatchTransferFrom(ctx context.Context, opts *bind.TransactOptions, req *erc1155.SafeBatchTransferFromRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -281,9 +280,8 @@ func (_mock *IERC1155) SafeBatchTransferFrom(ctx context.Context, opts *bind.Tra
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc1155.SafeBatchTransferFromRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc1155.SafeBatchTransferFromRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc1155.SafeBatchTransferFromRequest) core.Transaction); ok {
@@ -293,19 +291,12 @@ func (_mock *IERC1155) SafeBatchTransferFrom(ctx context.Context, opts *bind.Tra
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc1155.SafeBatchTransferFromRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc1155.SafeBatchTransferFromRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc1155.SafeBatchTransferFromRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IERC1155_SafeBatchTransferFrom_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SafeBatchTransferFrom'
@@ -344,18 +335,18 @@ func (_c *IERC1155_SafeBatchTransferFrom_Call) Run(run func(ctx context.Context,
 	return _c
 }
 
-func (_c *IERC1155_SafeBatchTransferFrom_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IERC1155_SafeBatchTransferFrom_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IERC1155_SafeBatchTransferFrom_Call) Return(transaction core.Transaction, err error) *IERC1155_SafeBatchTransferFrom_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IERC1155_SafeBatchTransferFrom_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc1155.SafeBatchTransferFromRequest) (core.Transaction, *types.Hash, error)) *IERC1155_SafeBatchTransferFrom_Call {
+func (_c *IERC1155_SafeBatchTransferFrom_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc1155.SafeBatchTransferFromRequest) (core.Transaction, error)) *IERC1155_SafeBatchTransferFrom_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SafeTransferFrom provides a mock function for the type IERC1155
-func (_mock *IERC1155) SafeTransferFrom(ctx context.Context, opts *bind.TransactOptions, req *erc1155.SafeTransferFromRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IERC1155) SafeTransferFrom(ctx context.Context, opts *bind.TransactOptions, req *erc1155.SafeTransferFromRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -363,9 +354,8 @@ func (_mock *IERC1155) SafeTransferFrom(ctx context.Context, opts *bind.Transact
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc1155.SafeTransferFromRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc1155.SafeTransferFromRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc1155.SafeTransferFromRequest) core.Transaction); ok {
@@ -375,19 +365,12 @@ func (_mock *IERC1155) SafeTransferFrom(ctx context.Context, opts *bind.Transact
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc1155.SafeTransferFromRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc1155.SafeTransferFromRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc1155.SafeTransferFromRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IERC1155_SafeTransferFrom_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SafeTransferFrom'
@@ -426,18 +409,18 @@ func (_c *IERC1155_SafeTransferFrom_Call) Run(run func(ctx context.Context, opts
 	return _c
 }
 
-func (_c *IERC1155_SafeTransferFrom_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IERC1155_SafeTransferFrom_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IERC1155_SafeTransferFrom_Call) Return(transaction core.Transaction, err error) *IERC1155_SafeTransferFrom_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IERC1155_SafeTransferFrom_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc1155.SafeTransferFromRequest) (core.Transaction, *types.Hash, error)) *IERC1155_SafeTransferFrom_Call {
+func (_c *IERC1155_SafeTransferFrom_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc1155.SafeTransferFromRequest) (core.Transaction, error)) *IERC1155_SafeTransferFrom_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SetApprovalForAll provides a mock function for the type IERC1155
-func (_mock *IERC1155) SetApprovalForAll(ctx context.Context, opts *bind.TransactOptions, req *erc1155.SetApprovalForAllRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IERC1155) SetApprovalForAll(ctx context.Context, opts *bind.TransactOptions, req *erc1155.SetApprovalForAllRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -445,9 +428,8 @@ func (_mock *IERC1155) SetApprovalForAll(ctx context.Context, opts *bind.Transac
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc1155.SetApprovalForAllRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc1155.SetApprovalForAllRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc1155.SetApprovalForAllRequest) core.Transaction); ok {
@@ -457,19 +439,12 @@ func (_mock *IERC1155) SetApprovalForAll(ctx context.Context, opts *bind.Transac
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc1155.SetApprovalForAllRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc1155.SetApprovalForAllRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc1155.SetApprovalForAllRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IERC1155_SetApprovalForAll_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetApprovalForAll'
@@ -508,12 +483,12 @@ func (_c *IERC1155_SetApprovalForAll_Call) Run(run func(ctx context.Context, opt
 	return _c
 }
 
-func (_c *IERC1155_SetApprovalForAll_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IERC1155_SetApprovalForAll_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IERC1155_SetApprovalForAll_Call) Return(transaction core.Transaction, err error) *IERC1155_SetApprovalForAll_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IERC1155_SetApprovalForAll_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc1155.SetApprovalForAllRequest) (core.Transaction, *types.Hash, error)) *IERC1155_SetApprovalForAll_Call {
+func (_c *IERC1155_SetApprovalForAll_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc1155.SetApprovalForAllRequest) (core.Transaction, error)) *IERC1155_SetApprovalForAll_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -6,7 +6,6 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
-	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 )
 
@@ -14,7 +13,7 @@ import (
 type IRouter interface {
 	CallExecuteActions(ctx context.Context, opts *bind.CallOptions, req *ExecuteActionsRequest) error
 
-	ExecuteActions(ctx context.Context, opts *bind.TransactOptions, req *ExecuteActionsRequest) (core.Transaction, *types.Hash, error)
+	ExecuteActions(ctx context.Context, opts *bind.TransactOptions, req *ExecuteActionsRequest) (core.Transaction, error)
 }
 
 var _ IRouter = (*Router)(nil)
@@ -60,18 +59,18 @@ func (r *Router) CallExecuteActions(ctx context.Context, opts *bind.CallOptions,
 }
 
 // ExecuteActions sends executeActions(abi.encode(actions, params)) on req.Contract, signed by opts.Signer with req.NativeAmount (nil sends none) as msg.value; opts.Value must be nil.
-func (r *Router) ExecuteActions(ctx context.Context, opts *bind.TransactOptions, req *ExecuteActionsRequest) (core.Transaction, *types.Hash, error) {
+func (r *Router) ExecuteActions(ctx context.Context, opts *bind.TransactOptions, req *ExecuteActionsRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: executeActions: %w", err)
+		return nil, fmt.Errorf("uniswapv4: executeActions: %w", err)
 	}
 
 	if opts != nil && opts.Value != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: executeActions: %w: value must be nil", bind.ErrInvalidOptions)
+		return nil, fmt.Errorf("uniswapv4: executeActions: %w: value must be nil", bind.ErrInvalidOptions)
 	}
 
 	calldata, err := EncodeExecuteActions(req.Actions, req.Params)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: executeActions: %w", err)
+		return nil, fmt.Errorf("uniswapv4: executeActions: %w", err)
 	}
 
 	var txOpts *bind.TransactOptions
@@ -81,10 +80,10 @@ func (r *Router) ExecuteActions(ctx context.Context, opts *bind.TransactOptions,
 		txOpts = &o
 	}
 
-	signed, hash, err := bind.Transact(ctx, r.c, txOpts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, r.c, txOpts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv4: executeActions: %w", mapRouterRevertError(err))
+		return signed, fmt.Errorf("uniswapv4: executeActions: %w", mapRouterRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }

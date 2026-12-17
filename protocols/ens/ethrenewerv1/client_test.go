@@ -360,33 +360,32 @@ func TestMethodsRejectInvalidRequestsWithoutRPC(t *testing.T) {
 			return r.CallSyncWrapper(t.Context(), nil, &SyncWrapperRequest{})
 		}, "ethrenewerv1: callSyncWrapper: invalid request: contract is nil"},
 		{"renew", func() error {
-			signed, hash, err := r.Renew(t.Context(), topts, nil)
+			signed, err := r.Renew(t.Context(), topts, nil)
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "ethrenewerv1: renew: invalid request: request is nil"},
 		{"renewBatch", func() error {
-			_, _, err := r.RenewBatch(t.Context(), topts, &ethregistrar.RenewBatchRequest{})
+			_, err := r.RenewBatch(t.Context(), topts, &ethregistrar.RenewBatchRequest{})
 			return err
 		}, "ethrenewerv1: renewBatch: invalid request: contract is nil"},
 		{"syncWrapper", func() error {
-			_, _, err := r.SyncWrapper(t.Context(), topts, nil)
+			_, err := r.SyncWrapper(t.Context(), topts, nil)
 			return err
 		}, "ethrenewerv1: syncWrapper: invalid request: request is nil"},
 		{"setRentPriceOracle", func() error {
-			_, _, err := r.SetRentPriceOracle(t.Context(), topts, &SetRentPriceOracleRequest{})
+			_, err := r.SetRentPriceOracle(t.Context(), topts, &SetRentPriceOracleRequest{})
 			return err
 		}, "ethrenewerv1: setRentPriceOracle: invalid request: contract is nil"},
 		{"setRegistrarResolver", func() error {
-			_, _, err := r.SetRegistrarResolver(t.Context(), topts, &SetRegistrarResolverRequest{})
+			_, err := r.SetRegistrarResolver(t.Context(), topts, &SetRegistrarResolverRequest{})
 			return err
 		}, "ethrenewerv1: setRegistrarResolver: invalid request: contract is nil"},
 		{"transferRegistrarOwnership", func() error {
-			_, _, err := r.TransferRegistrarOwnership(t.Context(), topts, &TransferRegistrarOwnershipRequest{})
+			_, err := r.TransferRegistrarOwnership(t.Context(), topts, &TransferRegistrarOwnershipRequest{})
 			return err
 		}, "ethrenewerv1: transferRegistrarOwnership: invalid request: contract is nil"},
 		{"renounceOwnership", func() error {
-			_, _, err := r.RenounceOwnership(t.Context(), topts, nil)
+			_, err := r.RenounceOwnership(t.Context(), topts, nil)
 			return err
 		}, "ethrenewerv1: renounceOwnership: invalid request: request is nil"},
 	} {
@@ -409,54 +408,54 @@ func TestWritesSignAndSend(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
 		calldata string
-		send     func(r *ETHRenewerV1, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send     func(r *ETHRenewerV1, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
 		{
 			"renew",
 			"0x2d06649b0000000000000000000000000000000000000000000000000000000000000040000000000000000000000000240b0316df57887dbbe58b586508b19e633a14aa00000000000000000000000000000000000000000000000000000000000000600000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000047465737400000000000000000000000000000000000000000000000000000000",
-			func(r *ETHRenewerV1, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(r *ETHRenewerV1, opts *bind.TransactOptions) (core.Transaction, error) {
 				return r.Renew(t.Context(), opts, ethregistrar.NewRenewRequest(contract, ethregistrar.NewRenewData("test", 1, [32]byte{}), token))
 			},
 		},
 		{
 			"renewBatch",
 			"0x959d530d0000000000000000000000000000000000000000000000000000000000000040000000000000000000000000240b0316df57887dbbe58b586508b19e633a14aa0000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000e0000000000000000000000000000000000000000000000000000000000000006000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000474657374000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000060000000000000000000000000000000000000000000000000000000000001518000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000005616c696365000000000000000000000000000000000000000000000000000000",
-			func(r *ETHRenewerV1, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(r *ETHRenewerV1, opts *bind.TransactOptions) (core.Transaction, error) {
 				return r.RenewBatch(t.Context(), opts, ethregistrar.NewRenewBatchRequest(contract, []*ethregistrar.RenewData{ethregistrar.NewRenewData("test", 1, [32]byte{}), ethregistrar.NewRenewData("alice", 86400, [32]byte{31: 1})}, token))
 			},
 		},
 		{
 			"syncWrapper",
 			"0xa259670200000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000",
-			func(r *ETHRenewerV1, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(r *ETHRenewerV1, opts *bind.TransactOptions) (core.Transaction, error) {
 				return r.SyncWrapper(t.Context(), opts, NewSyncWrapperRequest(contract, nil))
 			},
 		},
 		{
 			"setRentPriceOracle",
 			"0xa2a11fbe0000000000000000000000002222222222222222222222222222222222222222",
-			func(r *ETHRenewerV1, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(r *ETHRenewerV1, opts *bind.TransactOptions) (core.Transaction, error) {
 				return r.SetRentPriceOracle(t.Context(), opts, NewSetRentPriceOracleRequest(contract, addr))
 			},
 		},
 		{
 			"setRegistrarResolver",
 			"0x198e42360000000000000000000000002222222222222222222222222222222222222222",
-			func(r *ETHRenewerV1, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(r *ETHRenewerV1, opts *bind.TransactOptions) (core.Transaction, error) {
 				return r.SetRegistrarResolver(t.Context(), opts, NewSetRegistrarResolverRequest(contract, addr))
 			},
 		},
 		{
 			"transferRegistrarOwnership",
 			"0x154fbf150000000000000000000000002222222222222222222222222222222222222222",
-			func(r *ETHRenewerV1, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(r *ETHRenewerV1, opts *bind.TransactOptions) (core.Transaction, error) {
 				return r.TransferRegistrarOwnership(t.Context(), opts, NewTransferRegistrarOwnershipRequest(contract, addr))
 			},
 		},
 		{
 			"renounceOwnership",
 			"0x715018a6",
-			func(r *ETHRenewerV1, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(r *ETHRenewerV1, opts *bind.TransactOptions) (core.Transaction, error) {
 				return r.RenounceOwnership(t.Context(), opts, ethregistrar.NewContractRequest(contract))
 			},
 		},
@@ -479,7 +478,9 @@ func TestWritesSignAndSend(t *testing.T) {
 				return nil
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			signed, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			require.NoError(t, err)
+			hash, err := signed.Hash()
 			require.NoError(t, err)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
 			require.Equal(t, uint64(7), signed.AddressNonce())
@@ -507,13 +508,13 @@ func TestWritesMapEstimateRevertToTypedErrors(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		data string
-		send func(r *ETHRenewerV1, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send func(r *ETHRenewerV1, opts *bind.TransactOptions) (core.Transaction, error)
 		want error
 	}{
 		{
 			"setRentPriceOracle by a stranger",
 			"0x118cdaa70000000000000000000000002222222222222222222222222222222222222222",
-			func(r *ETHRenewerV1, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(r *ETHRenewerV1, opts *bind.TransactOptions) (core.Transaction, error) {
 				return r.SetRentPriceOracle(t.Context(), opts, NewSetRentPriceOracleRequest(contract, addr))
 			},
 			erc173.ErrUnauthorizedAccount,
@@ -521,7 +522,7 @@ func TestWritesMapEstimateRevertToTypedErrors(t *testing.T) {
 		{
 			"transferOwnership to zero",
 			"0x1e4fbdf70000000000000000000000000000000000000000000000000000000000000000",
-			func(r *ETHRenewerV1, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(r *ETHRenewerV1, opts *bind.TransactOptions) (core.Transaction, error) {
 				return r.TransferOwnership(t.Context(), opts, erc173.NewTransferOwnershipRequest(contract, types.MustNewAddressFromHex("0x0000000000000000000000000000000000000000")))
 			},
 			erc173.ErrInvalidOwner,
@@ -529,7 +530,7 @@ func TestWritesMapEstimateRevertToTypedErrors(t *testing.T) {
 		{
 			"transferRegistrarOwnership to zero",
 			"0x08c379a0000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000264f776e61626c653a206e6577206f776e657220697320746865207a65726f20616464726573730000000000000000000000000000000000000000000000000000",
-			func(r *ETHRenewerV1, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(r *ETHRenewerV1, opts *bind.TransactOptions) (core.Transaction, error) {
 				return r.TransferRegistrarOwnership(t.Context(), opts, NewTransferRegistrarOwnershipRequest(contract, types.MustNewAddressFromHex("0x0000000000000000000000000000000000000000")))
 			},
 			erc173.ErrInvalidOwner,
@@ -549,10 +550,9 @@ func TestWritesMapEstimateRevertToTypedErrors(t *testing.T) {
 				return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + tc.data + `"`)})
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			signed, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
 			require.ErrorIs(t, err, tc.want)
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 		})
 	}
 }

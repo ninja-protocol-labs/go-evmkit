@@ -505,36 +505,36 @@ func TestPoolMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	require.EqualError(t, err, "uniswapv3: callSwap: "+(&SwapRequest{}).Validate().Error())
 	_, _, err = p.CallCollectProtocol(ctx, nil, &CollectProtocolRequest{})
 	require.EqualError(t, err, "uniswapv3: callCollectProtocol: "+(&CollectProtocolRequest{}).Validate().Error())
-	_, _, err = p.Initialize(ctx, opts, &InitializeRequest{})
+	_, err = p.Initialize(ctx, opts, &InitializeRequest{})
 	require.EqualError(t, err, "uniswapv3: initialize: "+(&InitializeRequest{}).Validate().Error())
-	_, _, err = p.Mint(ctx, opts, &PoolMintRequest{})
+	_, err = p.Mint(ctx, opts, &PoolMintRequest{})
 	require.EqualError(t, err, "uniswapv3: mint: "+(&PoolMintRequest{}).Validate().Error())
-	_, _, err = p.Collect(ctx, opts, &PoolCollectRequest{})
+	_, err = p.Collect(ctx, opts, &PoolCollectRequest{})
 	require.EqualError(t, err, "uniswapv3: collect: "+(&PoolCollectRequest{}).Validate().Error())
-	_, _, err = p.Burn(ctx, opts, &BurnRequest{})
+	_, err = p.Burn(ctx, opts, &BurnRequest{})
 	require.EqualError(t, err, "uniswapv3: burn: "+(&BurnRequest{}).Validate().Error())
-	_, _, err = p.Swap(ctx, opts, &SwapRequest{})
+	_, err = p.Swap(ctx, opts, &SwapRequest{})
 	require.EqualError(t, err, "uniswapv3: swap: "+(&SwapRequest{}).Validate().Error())
-	_, _, err = p.Flash(ctx, opts, &FlashRequest{})
+	_, err = p.Flash(ctx, opts, &FlashRequest{})
 	require.EqualError(t, err, "uniswapv3: flash: "+(&FlashRequest{}).Validate().Error())
-	_, _, err = p.IncreaseObservationCardinalityNext(ctx, opts, &IncreaseObservationCardinalityNextRequest{})
+	_, err = p.IncreaseObservationCardinalityNext(ctx, opts, &IncreaseObservationCardinalityNextRequest{})
 	require.EqualError(t, err, "uniswapv3: increaseObservationCardinalityNext: "+(&IncreaseObservationCardinalityNextRequest{}).Validate().Error())
-	_, _, err = p.SetFeeProtocol(ctx, opts, &SetFeeProtocolRequest{})
+	_, err = p.SetFeeProtocol(ctx, opts, &SetFeeProtocolRequest{})
 	require.EqualError(t, err, "uniswapv3: setFeeProtocol: "+(&SetFeeProtocolRequest{}).Validate().Error())
-	_, _, err = p.CollectProtocol(ctx, opts, &CollectProtocolRequest{})
+	_, err = p.CollectProtocol(ctx, opts, &CollectProtocolRequest{})
 	require.EqualError(t, err, "uniswapv3: collectProtocol: "+(&CollectProtocolRequest{}).Validate().Error())
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 
 	_, err = p.Ticks(ctx, nil, NewTicksRequest(pool, big.NewInt(1<<23)))
 	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
 
-	_, _, err = p.Burn(ctx, opts, NewBurnRequest(pool, big.NewInt(-60), big.NewInt(60), new(big.Int).Lsh(big.NewInt(1), 128)))
+	_, err = p.Burn(ctx, opts, NewBurnRequest(pool, big.NewInt(-60), big.NewInt(60), new(big.Int).Lsh(big.NewInt(1), 128)))
 	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
 
-	_, _, err = p.Initialize(ctx, opts, NewInitializeRequest(pool, new(big.Int).Lsh(big.NewInt(1), 160)))
+	_, err = p.Initialize(ctx, opts, NewInitializeRequest(pool, new(big.Int).Lsh(big.NewInt(1), 160)))
 	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
 
-	_, _, err = p.CollectProtocol(ctx, nil, NewCollectProtocolRequest(pool, a, big.NewInt(0), big.NewInt(0)))
+	_, err = p.CollectProtocol(ctx, nil, NewCollectProtocolRequest(pool, a, big.NewInt(0), big.NewInt(0)))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv3: collectProtocol: bind: transact: invalid options: options is nil")
 
@@ -569,68 +569,68 @@ func TestPoolWritesSignAndSend(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
 		calldata []byte
-		send     func(p *Pool, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send     func(p *Pool, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
 		{
 			"initialize",
 			initializeData,
-			func(p *Pool, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *Pool, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.Initialize(t.Context(), opts, NewInitializeRequest(pool, new(big.Int).Lsh(big.NewInt(1), 96)))
 			},
 		},
 		{
 			"mint",
 			mintData,
-			func(p *Pool, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *Pool, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.Mint(t.Context(), opts, NewPoolMintRequest(pool, b, big.NewInt(-60), big.NewInt(60), big.NewInt(1000), []byte{0xca, 0xfe}))
 			},
 		},
 		{
 			"collect",
 			collectData,
-			func(p *Pool, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *Pool, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.Collect(t.Context(), opts, NewPoolCollectRequest(pool, b, big.NewInt(-60), big.NewInt(60), big.NewInt(5), big.NewInt(6)))
 			},
 		},
 		{
 			"burn",
 			burnData,
-			func(p *Pool, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *Pool, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.Burn(t.Context(), opts, NewBurnRequest(pool, big.NewInt(-60), big.NewInt(60), big.NewInt(1000)))
 			},
 		},
 		{
 			"swap",
 			swapData,
-			func(p *Pool, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *Pool, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.Swap(t.Context(), opts, NewSwapRequest(pool, b, false, big.NewInt(500), big.NewInt(1), []byte{0x01}))
 			},
 		},
 		{
 			"flash",
 			flashData,
-			func(p *Pool, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *Pool, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.Flash(t.Context(), opts, NewFlashRequest(pool, b, big.NewInt(9), big.NewInt(10), []byte{0x02}))
 			},
 		},
 		{
 			"increaseObservationCardinalityNext",
 			increaseObservationCardinalityNextData,
-			func(p *Pool, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *Pool, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.IncreaseObservationCardinalityNext(t.Context(), opts, NewIncreaseObservationCardinalityNextRequest(pool, 25))
 			},
 		},
 		{
 			"setFeeProtocol",
 			setFeeProtocolData,
-			func(p *Pool, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *Pool, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.SetFeeProtocol(t.Context(), opts, NewSetFeeProtocolRequest(pool, 4, 10))
 			},
 		},
 		{
 			"collectProtocol",
 			collectProtocolData,
-			func(p *Pool, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *Pool, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.CollectProtocol(t.Context(), opts, NewCollectProtocolRequest(pool, b, big.NewInt(7), big.NewInt(8)))
 			},
 		},
@@ -653,7 +653,9 @@ func TestPoolWritesSignAndSend(t *testing.T) {
 				return nil
 			}).Once()
 
-			signed, hash, err := tc.send(NewPool(c), bind.NewTransactOptions(key, tmpl))
+			signed, err := tc.send(NewPool(c), bind.NewTransactOptions(key, tmpl))
+			require.NoError(t, err)
+			hash, err := signed.Hash()
 			require.NoError(t, err)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
 			require.Equal(t, uint64(7), signed.AddressNonce())
@@ -694,12 +696,11 @@ func TestPoolWritesMapEstimateRevertToSentinel(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revert) + `"`)})
 	}).Once()
 
-	signed, hash, err := NewPool(c).Initialize(t.Context(), bind.NewTransactOptions(key, tmpl), NewInitializeRequest(pool, new(big.Int).Lsh(big.NewInt(1), 96)))
+	signed, err := NewPool(c).Initialize(t.Context(), bind.NewTransactOptions(key, tmpl), NewInitializeRequest(pool, new(big.Int).Lsh(big.NewInt(1), 96)))
 	require.ErrorIs(t, err, ErrAlreadyInitialized)
 	require.NotErrorIs(t, err, ErrReverted)
 	require.ErrorContains(t, err, "uniswapv3: initialize: ")
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 }
 
 func TestPoolWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
@@ -718,11 +719,10 @@ func TestPoolWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("dial tcp: connection refused")).Twice()
 
-	signed, hash, err := NewPool(c).Collect(t.Context(), bind.NewTransactOptions(key, tmpl), NewPoolCollectRequest(pool, b, big.NewInt(-60), big.NewInt(60), big.NewInt(1), big.NewInt(1)))
+	signed, err := NewPool(c).Collect(t.Context(), bind.NewTransactOptions(key, tmpl), NewPoolCollectRequest(pool, b, big.NewInt(-60), big.NewInt(60), big.NewInt(1), big.NewInt(1)))
 	require.ErrorContains(t, err, "uniswapv3: collect: ")
 	require.ErrorContains(t, err, "connection refused")
 	require.NotErrorIs(t, err, ErrReverted)
-	require.Nil(t, hash)
 	require.NotNil(t, signed)
 	require.Equal(t, uint64(9), signed.AddressNonce())
 }
@@ -760,6 +760,6 @@ func TestPoolCallsPropagateContext(t *testing.T) {
 		WithGasLimit(3_000_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, _, err = NewPool(c).IncreaseObservationCardinalityNext(ctx, bind.NewTransactOptions(key, tmpl), NewIncreaseObservationCardinalityNextRequest(pool, 2))
+	_, err = NewPool(c).IncreaseObservationCardinalityNext(ctx, bind.NewTransactOptions(key, tmpl), NewIncreaseObservationCardinalityNextRequest(pool, 2))
 	require.NoError(t, err)
 }

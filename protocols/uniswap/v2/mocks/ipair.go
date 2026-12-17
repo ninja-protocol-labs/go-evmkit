@@ -128,7 +128,7 @@ func (_c *IPair_Allowance_Call) RunAndReturn(run func(ctx context.Context, opts 
 }
 
 // Approve provides a mock function for the type IPair
-func (_mock *IPair) Approve(ctx context.Context, opts *bind.TransactOptions, req *erc20.ApproveRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPair) Approve(ctx context.Context, opts *bind.TransactOptions, req *erc20.ApproveRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -136,9 +136,8 @@ func (_mock *IPair) Approve(ctx context.Context, opts *bind.TransactOptions, req
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc20.ApproveRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc20.ApproveRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc20.ApproveRequest) core.Transaction); ok {
@@ -148,19 +147,12 @@ func (_mock *IPair) Approve(ctx context.Context, opts *bind.TransactOptions, req
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc20.ApproveRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc20.ApproveRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc20.ApproveRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPair_Approve_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Approve'
@@ -199,12 +191,12 @@ func (_c *IPair_Approve_Call) Run(run func(ctx context.Context, opts *bind.Trans
 	return _c
 }
 
-func (_c *IPair_Approve_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPair_Approve_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPair_Approve_Call) Return(transaction core.Transaction, err error) *IPair_Approve_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPair_Approve_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc20.ApproveRequest) (core.Transaction, *types.Hash, error)) *IPair_Approve_Call {
+func (_c *IPair_Approve_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc20.ApproveRequest) (core.Transaction, error)) *IPair_Approve_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -284,7 +276,7 @@ func (_c *IPair_BalanceOf_Call) RunAndReturn(run func(ctx context.Context, opts 
 }
 
 // Burn provides a mock function for the type IPair
-func (_mock *IPair) Burn(ctx context.Context, opts *bind.TransactOptions, req *v2.BurnRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPair) Burn(ctx context.Context, opts *bind.TransactOptions, req *v2.BurnRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -292,9 +284,8 @@ func (_mock *IPair) Burn(ctx context.Context, opts *bind.TransactOptions, req *v
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.BurnRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.BurnRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.BurnRequest) core.Transaction); ok {
@@ -304,19 +295,12 @@ func (_mock *IPair) Burn(ctx context.Context, opts *bind.TransactOptions, req *v
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.BurnRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.BurnRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v2.BurnRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPair_Burn_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Burn'
@@ -355,12 +339,12 @@ func (_c *IPair_Burn_Call) Run(run func(ctx context.Context, opts *bind.Transact
 	return _c
 }
 
-func (_c *IPair_Burn_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPair_Burn_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPair_Burn_Call) Return(transaction core.Transaction, err error) *IPair_Burn_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPair_Burn_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.BurnRequest) (core.Transaction, *types.Hash, error)) *IPair_Burn_Call {
+func (_c *IPair_Burn_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.BurnRequest) (core.Transaction, error)) *IPair_Burn_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1032,7 +1016,7 @@ func (_c *IPair_GetReserves_Call) RunAndReturn(run func(ctx context.Context, opt
 }
 
 // Initialize provides a mock function for the type IPair
-func (_mock *IPair) Initialize(ctx context.Context, opts *bind.TransactOptions, req *v2.InitializeRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPair) Initialize(ctx context.Context, opts *bind.TransactOptions, req *v2.InitializeRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1040,9 +1024,8 @@ func (_mock *IPair) Initialize(ctx context.Context, opts *bind.TransactOptions, 
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.InitializeRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.InitializeRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.InitializeRequest) core.Transaction); ok {
@@ -1052,19 +1035,12 @@ func (_mock *IPair) Initialize(ctx context.Context, opts *bind.TransactOptions, 
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.InitializeRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.InitializeRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v2.InitializeRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPair_Initialize_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Initialize'
@@ -1103,12 +1079,12 @@ func (_c *IPair_Initialize_Call) Run(run func(ctx context.Context, opts *bind.Tr
 	return _c
 }
 
-func (_c *IPair_Initialize_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPair_Initialize_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPair_Initialize_Call) Return(transaction core.Transaction, err error) *IPair_Initialize_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPair_Initialize_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.InitializeRequest) (core.Transaction, *types.Hash, error)) *IPair_Initialize_Call {
+func (_c *IPair_Initialize_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.InitializeRequest) (core.Transaction, error)) *IPair_Initialize_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1262,7 +1238,7 @@ func (_c *IPair_MinimumLiquidity_Call) RunAndReturn(run func(ctx context.Context
 }
 
 // Mint provides a mock function for the type IPair
-func (_mock *IPair) Mint(ctx context.Context, opts *bind.TransactOptions, req *v2.MintRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPair) Mint(ctx context.Context, opts *bind.TransactOptions, req *v2.MintRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1270,9 +1246,8 @@ func (_mock *IPair) Mint(ctx context.Context, opts *bind.TransactOptions, req *v
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.MintRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.MintRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.MintRequest) core.Transaction); ok {
@@ -1282,19 +1257,12 @@ func (_mock *IPair) Mint(ctx context.Context, opts *bind.TransactOptions, req *v
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.MintRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.MintRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v2.MintRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPair_Mint_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Mint'
@@ -1333,12 +1301,12 @@ func (_c *IPair_Mint_Call) Run(run func(ctx context.Context, opts *bind.Transact
 	return _c
 }
 
-func (_c *IPair_Mint_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPair_Mint_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPair_Mint_Call) Return(transaction core.Transaction, err error) *IPair_Mint_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPair_Mint_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.MintRequest) (core.Transaction, *types.Hash, error)) *IPair_Mint_Call {
+func (_c *IPair_Mint_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.MintRequest) (core.Transaction, error)) *IPair_Mint_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1490,7 +1458,7 @@ func (_c *IPair_Nonces_Call) RunAndReturn(run func(ctx context.Context, opts *bi
 }
 
 // Permit provides a mock function for the type IPair
-func (_mock *IPair) Permit(ctx context.Context, opts *bind.TransactOptions, req *erc2612.PermitRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPair) Permit(ctx context.Context, opts *bind.TransactOptions, req *erc2612.PermitRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1498,9 +1466,8 @@ func (_mock *IPair) Permit(ctx context.Context, opts *bind.TransactOptions, req 
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc2612.PermitRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc2612.PermitRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc2612.PermitRequest) core.Transaction); ok {
@@ -1510,19 +1477,12 @@ func (_mock *IPair) Permit(ctx context.Context, opts *bind.TransactOptions, req 
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc2612.PermitRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc2612.PermitRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc2612.PermitRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPair_Permit_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Permit'
@@ -1561,12 +1521,12 @@ func (_c *IPair_Permit_Call) Run(run func(ctx context.Context, opts *bind.Transa
 	return _c
 }
 
-func (_c *IPair_Permit_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPair_Permit_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPair_Permit_Call) Return(transaction core.Transaction, err error) *IPair_Permit_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPair_Permit_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc2612.PermitRequest) (core.Transaction, *types.Hash, error)) *IPair_Permit_Call {
+func (_c *IPair_Permit_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc2612.PermitRequest) (core.Transaction, error)) *IPair_Permit_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1794,7 +1754,7 @@ func (_c *IPair_Price1CumulativeLast_Call) RunAndReturn(run func(ctx context.Con
 }
 
 // Skim provides a mock function for the type IPair
-func (_mock *IPair) Skim(ctx context.Context, opts *bind.TransactOptions, req *v2.SkimRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPair) Skim(ctx context.Context, opts *bind.TransactOptions, req *v2.SkimRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1802,9 +1762,8 @@ func (_mock *IPair) Skim(ctx context.Context, opts *bind.TransactOptions, req *v
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.SkimRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.SkimRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.SkimRequest) core.Transaction); ok {
@@ -1814,19 +1773,12 @@ func (_mock *IPair) Skim(ctx context.Context, opts *bind.TransactOptions, req *v
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.SkimRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.SkimRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v2.SkimRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPair_Skim_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Skim'
@@ -1865,18 +1817,18 @@ func (_c *IPair_Skim_Call) Run(run func(ctx context.Context, opts *bind.Transact
 	return _c
 }
 
-func (_c *IPair_Skim_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPair_Skim_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPair_Skim_Call) Return(transaction core.Transaction, err error) *IPair_Skim_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPair_Skim_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.SkimRequest) (core.Transaction, *types.Hash, error)) *IPair_Skim_Call {
+func (_c *IPair_Skim_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.SkimRequest) (core.Transaction, error)) *IPair_Skim_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Swap provides a mock function for the type IPair
-func (_mock *IPair) Swap(ctx context.Context, opts *bind.TransactOptions, req *v2.SwapRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPair) Swap(ctx context.Context, opts *bind.TransactOptions, req *v2.SwapRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1884,9 +1836,8 @@ func (_mock *IPair) Swap(ctx context.Context, opts *bind.TransactOptions, req *v
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.SwapRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.SwapRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.SwapRequest) core.Transaction); ok {
@@ -1896,19 +1847,12 @@ func (_mock *IPair) Swap(ctx context.Context, opts *bind.TransactOptions, req *v
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.SwapRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.SwapRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v2.SwapRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPair_Swap_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Swap'
@@ -1947,12 +1891,12 @@ func (_c *IPair_Swap_Call) Run(run func(ctx context.Context, opts *bind.Transact
 	return _c
 }
 
-func (_c *IPair_Swap_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPair_Swap_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPair_Swap_Call) Return(transaction core.Transaction, err error) *IPair_Swap_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPair_Swap_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.SwapRequest) (core.Transaction, *types.Hash, error)) *IPair_Swap_Call {
+func (_c *IPair_Swap_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.SwapRequest) (core.Transaction, error)) *IPair_Swap_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -2030,7 +1974,7 @@ func (_c *IPair_Symbol_Call) RunAndReturn(run func(ctx context.Context, opts *bi
 }
 
 // Sync provides a mock function for the type IPair
-func (_mock *IPair) Sync(ctx context.Context, opts *bind.TransactOptions, req *v2.SyncRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPair) Sync(ctx context.Context, opts *bind.TransactOptions, req *v2.SyncRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2038,9 +1982,8 @@ func (_mock *IPair) Sync(ctx context.Context, opts *bind.TransactOptions, req *v
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.SyncRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.SyncRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.SyncRequest) core.Transaction); ok {
@@ -2050,19 +1993,12 @@ func (_mock *IPair) Sync(ctx context.Context, opts *bind.TransactOptions, req *v
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.SyncRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.SyncRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v2.SyncRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPair_Sync_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Sync'
@@ -2101,12 +2037,12 @@ func (_c *IPair_Sync_Call) Run(run func(ctx context.Context, opts *bind.Transact
 	return _c
 }
 
-func (_c *IPair_Sync_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPair_Sync_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPair_Sync_Call) Return(transaction core.Transaction, err error) *IPair_Sync_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPair_Sync_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.SyncRequest) (core.Transaction, *types.Hash, error)) *IPair_Sync_Call {
+func (_c *IPair_Sync_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.SyncRequest) (core.Transaction, error)) *IPair_Sync_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -2334,7 +2270,7 @@ func (_c *IPair_TotalSupply_Call) RunAndReturn(run func(ctx context.Context, opt
 }
 
 // Transfer provides a mock function for the type IPair
-func (_mock *IPair) Transfer(ctx context.Context, opts *bind.TransactOptions, req *erc20.TransferRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPair) Transfer(ctx context.Context, opts *bind.TransactOptions, req *erc20.TransferRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2342,9 +2278,8 @@ func (_mock *IPair) Transfer(ctx context.Context, opts *bind.TransactOptions, re
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc20.TransferRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc20.TransferRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc20.TransferRequest) core.Transaction); ok {
@@ -2354,19 +2289,12 @@ func (_mock *IPair) Transfer(ctx context.Context, opts *bind.TransactOptions, re
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc20.TransferRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc20.TransferRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc20.TransferRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPair_Transfer_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Transfer'
@@ -2405,18 +2333,18 @@ func (_c *IPair_Transfer_Call) Run(run func(ctx context.Context, opts *bind.Tran
 	return _c
 }
 
-func (_c *IPair_Transfer_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPair_Transfer_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPair_Transfer_Call) Return(transaction core.Transaction, err error) *IPair_Transfer_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPair_Transfer_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc20.TransferRequest) (core.Transaction, *types.Hash, error)) *IPair_Transfer_Call {
+func (_c *IPair_Transfer_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc20.TransferRequest) (core.Transaction, error)) *IPair_Transfer_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // TransferFrom provides a mock function for the type IPair
-func (_mock *IPair) TransferFrom(ctx context.Context, opts *bind.TransactOptions, req *erc20.TransferFromRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPair) TransferFrom(ctx context.Context, opts *bind.TransactOptions, req *erc20.TransferFromRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2424,9 +2352,8 @@ func (_mock *IPair) TransferFrom(ctx context.Context, opts *bind.TransactOptions
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc20.TransferFromRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc20.TransferFromRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc20.TransferFromRequest) core.Transaction); ok {
@@ -2436,19 +2363,12 @@ func (_mock *IPair) TransferFrom(ctx context.Context, opts *bind.TransactOptions
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc20.TransferFromRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc20.TransferFromRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc20.TransferFromRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPair_TransferFrom_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'TransferFrom'
@@ -2487,12 +2407,12 @@ func (_c *IPair_TransferFrom_Call) Run(run func(ctx context.Context, opts *bind.
 	return _c
 }
 
-func (_c *IPair_TransferFrom_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPair_TransferFrom_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPair_TransferFrom_Call) Return(transaction core.Transaction, err error) *IPair_TransferFrom_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPair_TransferFrom_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc20.TransferFromRequest) (core.Transaction, *types.Hash, error)) *IPair_TransferFrom_Call {
+func (_c *IPair_TransferFrom_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc20.TransferFromRequest) (core.Transaction, error)) *IPair_TransferFrom_Call {
 	_c.Call.Return(run)
 	return _c
 }

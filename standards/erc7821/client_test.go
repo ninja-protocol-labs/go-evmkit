@@ -128,18 +128,16 @@ func TestCallExecuteRejectsInvalidRequest(t *testing.T) {
 }
 
 func TestExecuteRejectsInvalidRequest(t *testing.T) {
-	signed, hash, err := New(mocks.NewClient(t)).Execute(t.Context(), nil, nil)
+	signed, err := New(mocks.NewClient(t)).Execute(t.Context(), nil, nil)
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.EqualError(t, err, "erc7821: execute: invalid request: request is nil")
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 }
 
 func TestExecuteRejectsMissingOptions(t *testing.T) {
-	signed, hash, err := New(mocks.NewClient(t)).Execute(t.Context(), nil, NewExecuteRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), ModeBatch, []byte{0x01}))
+	signed, err := New(mocks.NewClient(t)).Execute(t.Context(), nil, NewExecuteRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), ModeBatch, []byte{0x01}))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 }
 
 func TestExecuteBuildsSelfCallTransaction(t *testing.T) {
@@ -168,7 +166,9 @@ func TestExecuteBuildsSelfCallTransaction(t *testing.T) {
 		return nil
 	}).Once()
 
-	signed, hash, err := New(c).Execute(t.Context(), bind.NewTransactOptions(key, tmpl).WithValue(big.NewInt(9)), NewExecuteRequest(executor, ModeBatch, executionData))
+	signed, err := New(c).Execute(t.Context(), bind.NewTransactOptions(key, tmpl).WithValue(big.NewInt(9)), NewExecuteRequest(executor, ModeBatch, executionData))
+	require.NoError(t, err)
+	hash, err := signed.Hash()
 	require.NoError(t, err)
 	require.True(t, hash.Equal(core.Keccak256(raw)))
 	require.Equal(t, uint64(7), signed.AddressNonce())

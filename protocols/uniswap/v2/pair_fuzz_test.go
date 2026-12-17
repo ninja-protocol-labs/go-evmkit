@@ -233,7 +233,9 @@ func FuzzPairSwapThroughClient(f *testing.F) {
 			return nil
 		}).Once()
 
-		signed, hash, err := NewPair(c).Swap(t.Context(), bind.NewTransactOptions(key, tmpl), NewSwapRequest(pair, amount0Out, amount1Out, to, swapData))
+		signed, err := NewPair(c).Swap(t.Context(), bind.NewTransactOptions(key, tmpl), NewSwapRequest(pair, amount0Out, amount1Out, to, swapData))
+		require.NoError(t, err)
+		hash, err := signed.Hash()
 		require.NoError(t, err)
 		require.True(t, hash.Equal(core.Keccak256(raw)))
 		require.Equal(t, nonce, signed.AddressNonce())

@@ -101,7 +101,9 @@ func (s *ReverseRegistrarSuite) SetupSuite() {
 
 	code, err := encoding.Hex.Decode(s.WalletCode)
 	s.Require().NoError(err)
-	_, hash, err := deploy.NewCreateDeployer(s.client).Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreateRequest(deploy.NewContractDeployment(code, abi.NewTypes(abi.Address), []any{s.from})))
+	signed, err := deploy.NewCreateDeployer(s.client).Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreateRequest(deploy.NewContractDeployment(code, abi.NewTypes(abi.Address), []any{s.from})))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -167,7 +169,9 @@ func (s *ReverseRegistrarSuite) Test02ClaimForAddrOfAnOwnedContract() {
 	s.Require().NoError(err)
 	s.Require().Equal(eip181.ReverseNode(s.wallet).String(), simulated.String())
 
-	_, hash, err := s.registrar.ClaimForAddr(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), req)
+	signed, err := s.registrar.ClaimForAddr(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), req)
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -199,7 +203,9 @@ func (s *ReverseRegistrarSuite) Test03SetNameForAddrNamesTheContract() {
 	simulated, err := s.registrar.CallSetNameForAddr(s.ctx, bind.NewCallOptions().WithFrom(s.from), req)
 	s.Require().NoError(err)
 
-	_, hash, err := s.registrar.SetNameForAddr(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), req)
+	signed, err := s.registrar.SetNameForAddr(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), req)
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -227,10 +233,9 @@ func (s *ReverseRegistrarSuite) Test04ContractOwnedBySomeoneElseIsUnauthorised()
 	_, err := s.registrar.CallClaimForAddr(s.ctx, bind.NewCallOptions().WithFrom(s.from), NewClaimForAddrRequest(s.contract, s.contract, s.from, s.resolver))
 	s.Require().ErrorIs(err, ErrUnauthorised)
 
-	signed, hash, sent := s.registrar.ClaimForAddr(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewClaimForAddrRequest(s.contract, s.registry, s.from, s.resolver))
+	signed, sent := s.registrar.ClaimForAddr(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewClaimForAddrRequest(s.contract, s.registry, s.from, s.resolver))
 	s.Require().ErrorIs(sent, ErrUnauthorised, "a contract without owner() is rejected too")
 	s.Require().Nil(signed)
-	s.Require().Nil(hash)
 
 	s.T().Logf("ReverseRegistrar Test04ContractOwnedBySomeoneElseIsUnauthorised Result")
 	s.T().Logf("\tclaimForAddr(registrar %s) -> %v", s.contract, err)
@@ -295,13 +300,13 @@ func (s *ReverseRegistrarSuite) Test07ControllerMayNameAnyAddress() {
 }
 
 func (s *ReverseRegistrarSuite) Test08OwnerOnlyWritesRejectTheActor() {
-	_, _, setDefault := s.registrar.SetDefaultResolver(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetDefaultResolverRequest(s.contract, s.resolver))
+	_, setDefault := s.registrar.SetDefaultResolver(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetDefaultResolverRequest(s.contract, s.resolver))
 	s.Require().ErrorIs(setDefault, erc173.ErrUnauthorizedAccount)
-	_, _, setController := s.registrar.SetController(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetControllerRequest(s.contract, s.from, true))
+	_, setController := s.registrar.SetController(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetControllerRequest(s.contract, s.from, true))
 	s.Require().ErrorIs(setController, erc173.ErrUnauthorizedAccount)
-	_, _, transfer := s.registrar.TransferOwnership(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc173.NewTransferOwnershipRequest(s.contract, s.from))
+	_, transfer := s.registrar.TransferOwnership(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc173.NewTransferOwnershipRequest(s.contract, s.from))
 	s.Require().ErrorIs(transfer, erc173.ErrUnauthorizedAccount)
-	_, _, renounce := s.registrar.RenounceOwnership(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewContractRequest(s.contract))
+	_, renounce := s.registrar.RenounceOwnership(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewContractRequest(s.contract))
 	s.Require().ErrorIs(renounce, erc173.ErrUnauthorizedAccount)
 
 	s.T().Logf("ReverseRegistrar Test08OwnerOnlyWritesRejectTheActor Result")

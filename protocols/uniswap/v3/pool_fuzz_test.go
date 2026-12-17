@@ -603,7 +603,9 @@ func FuzzPoolSwapThroughClient(f *testing.F) {
 			return nil
 		}).Once()
 
-		signed, hash, err := NewPool(c).Swap(t.Context(), bind.NewTransactOptions(key, tmpl), NewSwapRequest(pool, recipient, zeroForOne, amountSpecified, sqrtPriceLimitX96, callbackData))
+		signed, err := NewPool(c).Swap(t.Context(), bind.NewTransactOptions(key, tmpl), NewSwapRequest(pool, recipient, zeroForOne, amountSpecified, sqrtPriceLimitX96, callbackData))
+		require.NoError(t, err)
+		hash, err := signed.Hash()
 		require.NoError(t, err)
 		require.True(t, hash.Equal(core.Keccak256(raw)))
 		require.Equal(t, nonce, signed.AddressNonce())

@@ -471,7 +471,9 @@ func FuzzSafeBatchTransferFromThroughClient(f *testing.F) {
 			return nil
 		}).Once()
 
-		signed, hash, err := New(c).SafeBatchTransferFrom(t.Context(), bind.NewTransactOptions(key, tmpl), NewSafeBatchTransferFromRequest(fuzzContract1, fuzzAddr1, fuzzAddr2, ids, amounts, data))
+		signed, err := New(c).SafeBatchTransferFrom(t.Context(), bind.NewTransactOptions(key, tmpl), NewSafeBatchTransferFromRequest(fuzzContract1, fuzzAddr1, fuzzAddr2, ids, amounts, data))
+		require.NoError(t, err)
+		hash, err := signed.Hash()
 		require.NoError(t, err)
 		require.True(t, hash.Equal(core.Keccak256(raw)))
 		require.Equal(t, nonce, signed.AddressNonce())

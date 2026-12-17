@@ -24,34 +24,34 @@ type IRouterSwap interface {
 	CallExactOutputSingle(ctx context.Context, opts *bind.CallOptions, req *ExactOutputSingleRequest) (*big.Int, error)
 	CallExactOutput(ctx context.Context, opts *bind.CallOptions, req *ExactOutputRequest) (*big.Int, error)
 
-	ExactInputSingle(ctx context.Context, opts *bind.TransactOptions, req *ExactInputSingleRequest) (core.Transaction, *types.Hash, error)
-	ExactInput(ctx context.Context, opts *bind.TransactOptions, req *ExactInputRequest) (core.Transaction, *types.Hash, error)
-	ExactOutputSingle(ctx context.Context, opts *bind.TransactOptions, req *ExactOutputSingleRequest) (core.Transaction, *types.Hash, error)
-	ExactOutput(ctx context.Context, opts *bind.TransactOptions, req *ExactOutputRequest) (core.Transaction, *types.Hash, error)
+	ExactInputSingle(ctx context.Context, opts *bind.TransactOptions, req *ExactInputSingleRequest) (core.Transaction, error)
+	ExactInput(ctx context.Context, opts *bind.TransactOptions, req *ExactInputRequest) (core.Transaction, error)
+	ExactOutputSingle(ctx context.Context, opts *bind.TransactOptions, req *ExactOutputSingleRequest) (core.Transaction, error)
+	ExactOutput(ctx context.Context, opts *bind.TransactOptions, req *ExactOutputRequest) (core.Transaction, error)
 }
 
 // IRouterPayments mirrors IPeripheryPaymentsWithFee.
 type IRouterPayments interface {
-	UnwrapWETH9(ctx context.Context, opts *bind.TransactOptions, req *RouterUnwrapWETH9Request) (core.Transaction, *types.Hash, error)
-	UnwrapWETH9WithFee(ctx context.Context, opts *bind.TransactOptions, req *RouterUnwrapWETH9WithFeeRequest) (core.Transaction, *types.Hash, error)
-	SweepToken(ctx context.Context, opts *bind.TransactOptions, req *RouterSweepTokenRequest) (core.Transaction, *types.Hash, error)
-	SweepTokenWithFee(ctx context.Context, opts *bind.TransactOptions, req *RouterSweepTokenWithFeeRequest) (core.Transaction, *types.Hash, error)
-	RefundETH(ctx context.Context, opts *bind.TransactOptions, req *RouterRefundETHRequest) (core.Transaction, *types.Hash, error)
+	UnwrapWETH9(ctx context.Context, opts *bind.TransactOptions, req *RouterUnwrapWETH9Request) (core.Transaction, error)
+	UnwrapWETH9WithFee(ctx context.Context, opts *bind.TransactOptions, req *RouterUnwrapWETH9WithFeeRequest) (core.Transaction, error)
+	SweepToken(ctx context.Context, opts *bind.TransactOptions, req *RouterSweepTokenRequest) (core.Transaction, error)
+	SweepTokenWithFee(ctx context.Context, opts *bind.TransactOptions, req *RouterSweepTokenWithFeeRequest) (core.Transaction, error)
+	RefundETH(ctx context.Context, opts *bind.TransactOptions, req *RouterRefundETHRequest) (core.Transaction, error)
 }
 
 // IRouterMulticall mirrors MulticallExtended.
 type IRouterMulticall interface {
 	CallMulticall(ctx context.Context, opts *bind.CallOptions, req *RouterMulticallRequest) ([][]byte, error)
 
-	Multicall(ctx context.Context, opts *bind.TransactOptions, req *RouterMulticallRequest) (core.Transaction, *types.Hash, error)
+	Multicall(ctx context.Context, opts *bind.TransactOptions, req *RouterMulticallRequest) (core.Transaction, error)
 }
 
 // IRouterSelfPermit mirrors ISelfPermit.
 type IRouterSelfPermit interface {
-	SelfPermit(ctx context.Context, opts *bind.TransactOptions, req *SelfPermitRequest) (core.Transaction, *types.Hash, error)
-	SelfPermitIfNecessary(ctx context.Context, opts *bind.TransactOptions, req *SelfPermitIfNecessaryRequest) (core.Transaction, *types.Hash, error)
-	SelfPermitAllowed(ctx context.Context, opts *bind.TransactOptions, req *SelfPermitAllowedRequest) (core.Transaction, *types.Hash, error)
-	SelfPermitAllowedIfNecessary(ctx context.Context, opts *bind.TransactOptions, req *SelfPermitAllowedIfNecessaryRequest) (core.Transaction, *types.Hash, error)
+	SelfPermit(ctx context.Context, opts *bind.TransactOptions, req *SelfPermitRequest) (core.Transaction, error)
+	SelfPermitIfNecessary(ctx context.Context, opts *bind.TransactOptions, req *SelfPermitIfNecessaryRequest) (core.Transaction, error)
+	SelfPermitAllowed(ctx context.Context, opts *bind.TransactOptions, req *SelfPermitAllowedRequest) (core.Transaction, error)
+	SelfPermitAllowedIfNecessary(ctx context.Context, opts *bind.TransactOptions, req *SelfPermitAllowedIfNecessaryRequest) (core.Transaction, error)
 }
 
 // IRouter mirrors SwapRouter02's V3 surface.
@@ -292,18 +292,18 @@ func (r *Router) CallMulticall(ctx context.Context, opts *bind.CallOptions, req 
 }
 
 // ExactInputSingle swaps exactly Params.AmountIn of TokenIn for as much TokenOut as possible in one pool, signed by opts.Signer with req.NativeAmount (nil sends none) as msg.value.
-func (r *Router) ExactInputSingle(ctx context.Context, opts *bind.TransactOptions, req *ExactInputSingleRequest) (core.Transaction, *types.Hash, error) {
+func (r *Router) ExactInputSingle(ctx context.Context, opts *bind.TransactOptions, req *ExactInputSingleRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: exactInputSingle: %w", err)
+		return nil, fmt.Errorf("uniswapv3: exactInputSingle: %w", err)
 	}
 
 	if opts != nil && opts.Value != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: exactInputSingle: %w: value must be nil", bind.ErrInvalidOptions)
+		return nil, fmt.Errorf("uniswapv3: exactInputSingle: %w: value must be nil", bind.ErrInvalidOptions)
 	}
 
 	calldata, err := EncodeExactInputSingle(req.Params.TokenIn, req.Params.TokenOut, req.Params.Fee, req.Params.Recipient, req.Params.AmountIn, req.Params.AmountOutMinimum, req.Params.SqrtPriceLimitX96)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: exactInputSingle: %w", err)
+		return nil, fmt.Errorf("uniswapv3: exactInputSingle: %w", err)
 	}
 
 	var txOpts *bind.TransactOptions
@@ -313,27 +313,27 @@ func (r *Router) ExactInputSingle(ctx context.Context, opts *bind.TransactOption
 		txOpts = &o
 	}
 
-	signed, hash, err := bind.Transact(ctx, r.c, txOpts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, r.c, txOpts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv3: exactInputSingle: %w", mapRouterRevertError(err))
+		return signed, fmt.Errorf("uniswapv3: exactInputSingle: %w", mapRouterRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // ExactInput swaps exactly Params.AmountIn along Params.Path (see EncodePath), signed by opts.Signer with req.NativeAmount (nil sends none) as msg.value.
-func (r *Router) ExactInput(ctx context.Context, opts *bind.TransactOptions, req *ExactInputRequest) (core.Transaction, *types.Hash, error) {
+func (r *Router) ExactInput(ctx context.Context, opts *bind.TransactOptions, req *ExactInputRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: exactInput: %w", err)
+		return nil, fmt.Errorf("uniswapv3: exactInput: %w", err)
 	}
 
 	if opts != nil && opts.Value != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: exactInput: %w: value must be nil", bind.ErrInvalidOptions)
+		return nil, fmt.Errorf("uniswapv3: exactInput: %w: value must be nil", bind.ErrInvalidOptions)
 	}
 
 	calldata, err := EncodeExactInput(req.Params.Path, req.Params.Recipient, req.Params.AmountIn, req.Params.AmountOutMinimum)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: exactInput: %w", err)
+		return nil, fmt.Errorf("uniswapv3: exactInput: %w", err)
 	}
 
 	var txOpts *bind.TransactOptions
@@ -343,27 +343,27 @@ func (r *Router) ExactInput(ctx context.Context, opts *bind.TransactOptions, req
 		txOpts = &o
 	}
 
-	signed, hash, err := bind.Transact(ctx, r.c, txOpts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, r.c, txOpts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv3: exactInput: %w", mapRouterRevertError(err))
+		return signed, fmt.Errorf("uniswapv3: exactInput: %w", mapRouterRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // ExactOutputSingle swaps as little TokenIn as possible for exactly Params.AmountOut in one pool, signed by opts.Signer with req.NativeAmount (nil sends none) as msg.value.
-func (r *Router) ExactOutputSingle(ctx context.Context, opts *bind.TransactOptions, req *ExactOutputSingleRequest) (core.Transaction, *types.Hash, error) {
+func (r *Router) ExactOutputSingle(ctx context.Context, opts *bind.TransactOptions, req *ExactOutputSingleRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: exactOutputSingle: %w", err)
+		return nil, fmt.Errorf("uniswapv3: exactOutputSingle: %w", err)
 	}
 
 	if opts != nil && opts.Value != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: exactOutputSingle: %w: value must be nil", bind.ErrInvalidOptions)
+		return nil, fmt.Errorf("uniswapv3: exactOutputSingle: %w: value must be nil", bind.ErrInvalidOptions)
 	}
 
 	calldata, err := EncodeExactOutputSingle(req.Params.TokenIn, req.Params.TokenOut, req.Params.Fee, req.Params.Recipient, req.Params.AmountOut, req.Params.AmountInMaximum, req.Params.SqrtPriceLimitX96)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: exactOutputSingle: %w", err)
+		return nil, fmt.Errorf("uniswapv3: exactOutputSingle: %w", err)
 	}
 
 	var txOpts *bind.TransactOptions
@@ -373,27 +373,27 @@ func (r *Router) ExactOutputSingle(ctx context.Context, opts *bind.TransactOptio
 		txOpts = &o
 	}
 
-	signed, hash, err := bind.Transact(ctx, r.c, txOpts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, r.c, txOpts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv3: exactOutputSingle: %w", mapRouterRevertError(err))
+		return signed, fmt.Errorf("uniswapv3: exactOutputSingle: %w", mapRouterRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // ExactOutput swaps for exactly Params.AmountOut along Params.Path, which runs tokenOut to tokenIn, signed by opts.Signer with req.NativeAmount (nil sends none) as msg.value.
-func (r *Router) ExactOutput(ctx context.Context, opts *bind.TransactOptions, req *ExactOutputRequest) (core.Transaction, *types.Hash, error) {
+func (r *Router) ExactOutput(ctx context.Context, opts *bind.TransactOptions, req *ExactOutputRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: exactOutput: %w", err)
+		return nil, fmt.Errorf("uniswapv3: exactOutput: %w", err)
 	}
 
 	if opts != nil && opts.Value != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: exactOutput: %w: value must be nil", bind.ErrInvalidOptions)
+		return nil, fmt.Errorf("uniswapv3: exactOutput: %w: value must be nil", bind.ErrInvalidOptions)
 	}
 
 	calldata, err := EncodeExactOutput(req.Params.Path, req.Params.Recipient, req.Params.AmountOut, req.Params.AmountInMaximum)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: exactOutput: %w", err)
+		return nil, fmt.Errorf("uniswapv3: exactOutput: %w", err)
 	}
 
 	var txOpts *bind.TransactOptions
@@ -403,134 +403,134 @@ func (r *Router) ExactOutput(ctx context.Context, opts *bind.TransactOptions, re
 		txOpts = &o
 	}
 
-	signed, hash, err := bind.Transact(ctx, r.c, txOpts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, r.c, txOpts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv3: exactOutput: %w", mapRouterRevertError(err))
+		return signed, fmt.Errorf("uniswapv3: exactOutput: %w", mapRouterRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // UnwrapWETH9 unwraps req.Contract's whole WETH9 balance to req.Recipient as native currency, signed by opts.Signer.
-func (r *Router) UnwrapWETH9(ctx context.Context, opts *bind.TransactOptions, req *RouterUnwrapWETH9Request) (core.Transaction, *types.Hash, error) {
+func (r *Router) UnwrapWETH9(ctx context.Context, opts *bind.TransactOptions, req *RouterUnwrapWETH9Request) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: unwrapWETH9: %w", err)
+		return nil, fmt.Errorf("uniswapv3: unwrapWETH9: %w", err)
 	}
 
 	if opts != nil && opts.Value != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: unwrapWETH9: %w: value must be nil", bind.ErrInvalidOptions)
+		return nil, fmt.Errorf("uniswapv3: unwrapWETH9: %w: value must be nil", bind.ErrInvalidOptions)
 	}
 
 	calldata, err := EncodeRouterUnwrapWETH9(req.AmountMinimum, req.Recipient)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: unwrapWETH9: %w", err)
+		return nil, fmt.Errorf("uniswapv3: unwrapWETH9: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, r.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, r.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv3: unwrapWETH9: %w", mapRouterRevertError(err))
+		return signed, fmt.Errorf("uniswapv3: unwrapWETH9: %w", mapRouterRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // UnwrapWETH9WithFee is UnwrapWETH9 with req.FeeBips of the amount sent to req.FeeRecipient, signed by opts.Signer.
-func (r *Router) UnwrapWETH9WithFee(ctx context.Context, opts *bind.TransactOptions, req *RouterUnwrapWETH9WithFeeRequest) (core.Transaction, *types.Hash, error) {
+func (r *Router) UnwrapWETH9WithFee(ctx context.Context, opts *bind.TransactOptions, req *RouterUnwrapWETH9WithFeeRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: unwrapWETH9WithFee: %w", err)
+		return nil, fmt.Errorf("uniswapv3: unwrapWETH9WithFee: %w", err)
 	}
 
 	if opts != nil && opts.Value != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: unwrapWETH9WithFee: %w: value must be nil", bind.ErrInvalidOptions)
+		return nil, fmt.Errorf("uniswapv3: unwrapWETH9WithFee: %w: value must be nil", bind.ErrInvalidOptions)
 	}
 
 	calldata, err := EncodeUnwrapWETH9WithFee(req.AmountMinimum, req.Recipient, req.FeeBips, req.FeeRecipient)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: unwrapWETH9WithFee: %w", err)
+		return nil, fmt.Errorf("uniswapv3: unwrapWETH9WithFee: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, r.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, r.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv3: unwrapWETH9WithFee: %w", mapRouterRevertError(err))
+		return signed, fmt.Errorf("uniswapv3: unwrapWETH9WithFee: %w", mapRouterRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // SweepToken sends req.Contract's whole req.Token balance to req.Recipient, signed by opts.Signer.
-func (r *Router) SweepToken(ctx context.Context, opts *bind.TransactOptions, req *RouterSweepTokenRequest) (core.Transaction, *types.Hash, error) {
+func (r *Router) SweepToken(ctx context.Context, opts *bind.TransactOptions, req *RouterSweepTokenRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: sweepToken: %w", err)
+		return nil, fmt.Errorf("uniswapv3: sweepToken: %w", err)
 	}
 
 	if opts != nil && opts.Value != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: sweepToken: %w: value must be nil", bind.ErrInvalidOptions)
+		return nil, fmt.Errorf("uniswapv3: sweepToken: %w: value must be nil", bind.ErrInvalidOptions)
 	}
 
 	calldata, err := EncodeRouterSweepToken(req.Token, req.AmountMinimum, req.Recipient)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: sweepToken: %w", err)
+		return nil, fmt.Errorf("uniswapv3: sweepToken: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, r.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, r.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv3: sweepToken: %w", mapRouterRevertError(err))
+		return signed, fmt.Errorf("uniswapv3: sweepToken: %w", mapRouterRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // SweepTokenWithFee is SweepToken with req.FeeBips of the amount sent to req.FeeRecipient, signed by opts.Signer.
-func (r *Router) SweepTokenWithFee(ctx context.Context, opts *bind.TransactOptions, req *RouterSweepTokenWithFeeRequest) (core.Transaction, *types.Hash, error) {
+func (r *Router) SweepTokenWithFee(ctx context.Context, opts *bind.TransactOptions, req *RouterSweepTokenWithFeeRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: sweepTokenWithFee: %w", err)
+		return nil, fmt.Errorf("uniswapv3: sweepTokenWithFee: %w", err)
 	}
 
 	if opts != nil && opts.Value != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: sweepTokenWithFee: %w: value must be nil", bind.ErrInvalidOptions)
+		return nil, fmt.Errorf("uniswapv3: sweepTokenWithFee: %w: value must be nil", bind.ErrInvalidOptions)
 	}
 
 	calldata, err := EncodeSweepTokenWithFee(req.Token, req.AmountMinimum, req.Recipient, req.FeeBips, req.FeeRecipient)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: sweepTokenWithFee: %w", err)
+		return nil, fmt.Errorf("uniswapv3: sweepTokenWithFee: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, r.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, r.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv3: sweepTokenWithFee: %w", mapRouterRevertError(err))
+		return signed, fmt.Errorf("uniswapv3: sweepTokenWithFee: %w", mapRouterRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // RefundETH returns req.Contract's native balance to the sender, signed by opts.Signer.
-func (r *Router) RefundETH(ctx context.Context, opts *bind.TransactOptions, req *RouterRefundETHRequest) (core.Transaction, *types.Hash, error) {
+func (r *Router) RefundETH(ctx context.Context, opts *bind.TransactOptions, req *RouterRefundETHRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: refundETH: %w", err)
+		return nil, fmt.Errorf("uniswapv3: refundETH: %w", err)
 	}
 
 	if opts != nil && opts.Value != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: refundETH: %w: value must be nil", bind.ErrInvalidOptions)
+		return nil, fmt.Errorf("uniswapv3: refundETH: %w: value must be nil", bind.ErrInvalidOptions)
 	}
 
 	calldata := EncodeRouterRefundETH()
 
-	signed, hash, err := bind.Transact(ctx, r.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, r.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv3: refundETH: %w", mapRouterRevertError(err))
+		return signed, fmt.Errorf("uniswapv3: refundETH: %w", mapRouterRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Multicall runs req.Data as one transaction on req.Contract; a non-nil req.Deadline uses the multicall(deadline, data) overload, signed by opts.Signer with req.NativeAmount (nil sends none) as msg.value.
-func (r *Router) Multicall(ctx context.Context, opts *bind.TransactOptions, req *RouterMulticallRequest) (core.Transaction, *types.Hash, error) {
+func (r *Router) Multicall(ctx context.Context, opts *bind.TransactOptions, req *RouterMulticallRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: multicall: %w", err)
+		return nil, fmt.Errorf("uniswapv3: multicall: %w", err)
 	}
 
 	if opts != nil && opts.Value != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: multicall: %w: value must be nil", bind.ErrInvalidOptions)
+		return nil, fmt.Errorf("uniswapv3: multicall: %w: value must be nil", bind.ErrInvalidOptions)
 	}
 
 	var calldata []byte
@@ -541,7 +541,7 @@ func (r *Router) Multicall(ctx context.Context, opts *bind.TransactOptions, req 
 		calldata, err = EncodeRouterMulticall(req.Data)
 	}
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: multicall: %w", err)
+		return nil, fmt.Errorf("uniswapv3: multicall: %w", err)
 	}
 
 	var txOpts *bind.TransactOptions
@@ -551,102 +551,102 @@ func (r *Router) Multicall(ctx context.Context, opts *bind.TransactOptions, req 
 		txOpts = &o
 	}
 
-	signed, hash, err := bind.Transact(ctx, r.c, txOpts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, r.c, txOpts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv3: multicall: %w", mapRouterRevertError(err))
+		return signed, fmt.Errorf("uniswapv3: multicall: %w", mapRouterRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // SelfPermit approves req.Contract for req.Amount of req.Token with an EIP-2612 signature, signed by opts.Signer.
-func (r *Router) SelfPermit(ctx context.Context, opts *bind.TransactOptions, req *SelfPermitRequest) (core.Transaction, *types.Hash, error) {
+func (r *Router) SelfPermit(ctx context.Context, opts *bind.TransactOptions, req *SelfPermitRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: selfPermit: %w", err)
+		return nil, fmt.Errorf("uniswapv3: selfPermit: %w", err)
 	}
 
 	if opts != nil && opts.Value != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: selfPermit: %w: value must be nil", bind.ErrInvalidOptions)
+		return nil, fmt.Errorf("uniswapv3: selfPermit: %w: value must be nil", bind.ErrInvalidOptions)
 	}
 
 	calldata, err := EncodeSelfPermit(req.Token, req.Amount, req.Deadline, req.Sig)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: selfPermit: %w", err)
+		return nil, fmt.Errorf("uniswapv3: selfPermit: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, r.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, r.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv3: selfPermit: %w", mapRouterRevertError(err))
+		return signed, fmt.Errorf("uniswapv3: selfPermit: %w", mapRouterRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // SelfPermitIfNecessary is SelfPermit, skipped when the allowance already covers req.Amount, signed by opts.Signer.
-func (r *Router) SelfPermitIfNecessary(ctx context.Context, opts *bind.TransactOptions, req *SelfPermitIfNecessaryRequest) (core.Transaction, *types.Hash, error) {
+func (r *Router) SelfPermitIfNecessary(ctx context.Context, opts *bind.TransactOptions, req *SelfPermitIfNecessaryRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: selfPermitIfNecessary: %w", err)
+		return nil, fmt.Errorf("uniswapv3: selfPermitIfNecessary: %w", err)
 	}
 
 	if opts != nil && opts.Value != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: selfPermitIfNecessary: %w: value must be nil", bind.ErrInvalidOptions)
+		return nil, fmt.Errorf("uniswapv3: selfPermitIfNecessary: %w: value must be nil", bind.ErrInvalidOptions)
 	}
 
 	calldata, err := EncodeSelfPermitIfNecessary(req.Token, req.Amount, req.Deadline, req.Sig)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: selfPermitIfNecessary: %w", err)
+		return nil, fmt.Errorf("uniswapv3: selfPermitIfNecessary: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, r.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, r.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv3: selfPermitIfNecessary: %w", mapRouterRevertError(err))
+		return signed, fmt.Errorf("uniswapv3: selfPermitIfNecessary: %w", mapRouterRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // SelfPermitAllowed approves req.Contract for all of req.Token with a DAI-style permit signature, signed by opts.Signer.
-func (r *Router) SelfPermitAllowed(ctx context.Context, opts *bind.TransactOptions, req *SelfPermitAllowedRequest) (core.Transaction, *types.Hash, error) {
+func (r *Router) SelfPermitAllowed(ctx context.Context, opts *bind.TransactOptions, req *SelfPermitAllowedRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: selfPermitAllowed: %w", err)
+		return nil, fmt.Errorf("uniswapv3: selfPermitAllowed: %w", err)
 	}
 
 	if opts != nil && opts.Value != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: selfPermitAllowed: %w: value must be nil", bind.ErrInvalidOptions)
+		return nil, fmt.Errorf("uniswapv3: selfPermitAllowed: %w: value must be nil", bind.ErrInvalidOptions)
 	}
 
 	calldata, err := EncodeSelfPermitAllowed(req.Token, req.Nonce, req.Expiry, req.Sig)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: selfPermitAllowed: %w", err)
+		return nil, fmt.Errorf("uniswapv3: selfPermitAllowed: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, r.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, r.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv3: selfPermitAllowed: %w", mapRouterRevertError(err))
+		return signed, fmt.Errorf("uniswapv3: selfPermitAllowed: %w", mapRouterRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // SelfPermitAllowedIfNecessary is SelfPermitAllowed, skipped when the allowance is already unlimited, signed by opts.Signer.
-func (r *Router) SelfPermitAllowedIfNecessary(ctx context.Context, opts *bind.TransactOptions, req *SelfPermitAllowedIfNecessaryRequest) (core.Transaction, *types.Hash, error) {
+func (r *Router) SelfPermitAllowedIfNecessary(ctx context.Context, opts *bind.TransactOptions, req *SelfPermitAllowedIfNecessaryRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: selfPermitAllowedIfNecessary: %w", err)
+		return nil, fmt.Errorf("uniswapv3: selfPermitAllowedIfNecessary: %w", err)
 	}
 
 	if opts != nil && opts.Value != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: selfPermitAllowedIfNecessary: %w: value must be nil", bind.ErrInvalidOptions)
+		return nil, fmt.Errorf("uniswapv3: selfPermitAllowedIfNecessary: %w: value must be nil", bind.ErrInvalidOptions)
 	}
 
 	calldata, err := EncodeSelfPermitAllowedIfNecessary(req.Token, req.Nonce, req.Expiry, req.Sig)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: selfPermitAllowedIfNecessary: %w", err)
+		return nil, fmt.Errorf("uniswapv3: selfPermitAllowedIfNecessary: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, r.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, r.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv3: selfPermitAllowedIfNecessary: %w", mapRouterRevertError(err))
+		return signed, fmt.Errorf("uniswapv3: selfPermitAllowedIfNecessary: %w", mapRouterRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }

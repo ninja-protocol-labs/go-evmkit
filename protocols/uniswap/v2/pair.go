@@ -28,12 +28,12 @@ type IPair interface {
 	CallMint(ctx context.Context, opts *bind.CallOptions, req *MintRequest) (*big.Int, error)
 	CallBurn(ctx context.Context, opts *bind.CallOptions, req *BurnRequest) (*big.Int, *big.Int, error)
 
-	Initialize(ctx context.Context, opts *bind.TransactOptions, req *InitializeRequest) (core.Transaction, *types.Hash, error)
-	Mint(ctx context.Context, opts *bind.TransactOptions, req *MintRequest) (core.Transaction, *types.Hash, error)
-	Burn(ctx context.Context, opts *bind.TransactOptions, req *BurnRequest) (core.Transaction, *types.Hash, error)
-	Swap(ctx context.Context, opts *bind.TransactOptions, req *SwapRequest) (core.Transaction, *types.Hash, error)
-	Skim(ctx context.Context, opts *bind.TransactOptions, req *SkimRequest) (core.Transaction, *types.Hash, error)
-	Sync(ctx context.Context, opts *bind.TransactOptions, req *SyncRequest) (core.Transaction, *types.Hash, error)
+	Initialize(ctx context.Context, opts *bind.TransactOptions, req *InitializeRequest) (core.Transaction, error)
+	Mint(ctx context.Context, opts *bind.TransactOptions, req *MintRequest) (core.Transaction, error)
+	Burn(ctx context.Context, opts *bind.TransactOptions, req *BurnRequest) (core.Transaction, error)
+	Swap(ctx context.Context, opts *bind.TransactOptions, req *SwapRequest) (core.Transaction, error)
+	Skim(ctx context.Context, opts *bind.TransactOptions, req *SkimRequest) (core.Transaction, error)
+	Sync(ctx context.Context, opts *bind.TransactOptions, req *SyncRequest) (core.Transaction, error)
 }
 
 var _ IPair = (*Pair)(nil)
@@ -273,110 +273,110 @@ func (pr *Pair) CallBurn(ctx context.Context, opts *bind.CallOptions, req *BurnR
 }
 
 // Initialize sends initialize(token0, token1) on req.Contract, signed by opts.Signer, which must be the pair's factory or it reverts with ErrForbidden.
-func (pr *Pair) Initialize(ctx context.Context, opts *bind.TransactOptions, req *InitializeRequest) (core.Transaction, *types.Hash, error) {
+func (pr *Pair) Initialize(ctx context.Context, opts *bind.TransactOptions, req *InitializeRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv2: initialize: %w", err)
+		return nil, fmt.Errorf("uniswapv2: initialize: %w", err)
 	}
 
 	calldata, err := EncodeInitialize(req.Token0, req.Token1)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv2: initialize: %w", err)
+		return nil, fmt.Errorf("uniswapv2: initialize: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, pr.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, pr.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv2: initialize: %w", mapPairRevertError(err))
+		return signed, fmt.Errorf("uniswapv2: initialize: %w", mapPairRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Mint sends mint(to) on req.Contract, signed by opts.Signer; the tokens must already be transferred to the pair.
-func (pr *Pair) Mint(ctx context.Context, opts *bind.TransactOptions, req *MintRequest) (core.Transaction, *types.Hash, error) {
+func (pr *Pair) Mint(ctx context.Context, opts *bind.TransactOptions, req *MintRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv2: mint: %w", err)
+		return nil, fmt.Errorf("uniswapv2: mint: %w", err)
 	}
 
 	calldata, err := EncodeMint(req.To)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv2: mint: %w", err)
+		return nil, fmt.Errorf("uniswapv2: mint: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, pr.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, pr.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv2: mint: %w", mapPairRevertError(err))
+		return signed, fmt.Errorf("uniswapv2: mint: %w", mapPairRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Burn sends burn(to) on req.Contract, signed by opts.Signer; the LP tokens must already be transferred to the pair.
-func (pr *Pair) Burn(ctx context.Context, opts *bind.TransactOptions, req *BurnRequest) (core.Transaction, *types.Hash, error) {
+func (pr *Pair) Burn(ctx context.Context, opts *bind.TransactOptions, req *BurnRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv2: burn: %w", err)
+		return nil, fmt.Errorf("uniswapv2: burn: %w", err)
 	}
 
 	calldata, err := EncodeBurn(req.To)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv2: burn: %w", err)
+		return nil, fmt.Errorf("uniswapv2: burn: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, pr.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, pr.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv2: burn: %w", mapPairRevertError(err))
+		return signed, fmt.Errorf("uniswapv2: burn: %w", mapPairRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Swap sends swap(amount0Out, amount1Out, to, data) on req.Contract, signed by opts.Signer; a non-empty Data makes it a flash swap.
-func (pr *Pair) Swap(ctx context.Context, opts *bind.TransactOptions, req *SwapRequest) (core.Transaction, *types.Hash, error) {
+func (pr *Pair) Swap(ctx context.Context, opts *bind.TransactOptions, req *SwapRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv2: swap: %w", err)
+		return nil, fmt.Errorf("uniswapv2: swap: %w", err)
 	}
 
 	calldata, err := EncodeSwap(req.Amount0Out, req.Amount1Out, req.To, req.Data)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv2: swap: %w", err)
+		return nil, fmt.Errorf("uniswapv2: swap: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, pr.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, pr.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv2: swap: %w", mapPairRevertError(err))
+		return signed, fmt.Errorf("uniswapv2: swap: %w", mapPairRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Skim sends skim(to) on req.Contract, signed by opts.Signer, sending any balance above the reserves to req.To.
-func (pr *Pair) Skim(ctx context.Context, opts *bind.TransactOptions, req *SkimRequest) (core.Transaction, *types.Hash, error) {
+func (pr *Pair) Skim(ctx context.Context, opts *bind.TransactOptions, req *SkimRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv2: skim: %w", err)
+		return nil, fmt.Errorf("uniswapv2: skim: %w", err)
 	}
 
 	calldata, err := EncodeSkim(req.To)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv2: skim: %w", err)
+		return nil, fmt.Errorf("uniswapv2: skim: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, pr.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, pr.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv2: skim: %w", mapPairRevertError(err))
+		return signed, fmt.Errorf("uniswapv2: skim: %w", mapPairRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Sync sends sync() on req.Contract, signed by opts.Signer, forcing the reserves to match the pair's balances.
-func (pr *Pair) Sync(ctx context.Context, opts *bind.TransactOptions, req *SyncRequest) (core.Transaction, *types.Hash, error) {
+func (pr *Pair) Sync(ctx context.Context, opts *bind.TransactOptions, req *SyncRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv2: sync: %w", err)
+		return nil, fmt.Errorf("uniswapv2: sync: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, pr.c, opts, req.Contract, EncodeSync())
+	signed, err := bind.Transact(ctx, pr.c, opts, req.Contract, EncodeSync())
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv2: sync: %w", mapPairRevertError(err))
+		return signed, fmt.Errorf("uniswapv2: sync: %w", mapPairRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }

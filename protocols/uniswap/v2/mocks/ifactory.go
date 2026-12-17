@@ -274,7 +274,7 @@ func (_c *IFactory_CallCreatePair_Call) RunAndReturn(run func(ctx context.Contex
 }
 
 // CreatePair provides a mock function for the type IFactory
-func (_mock *IFactory) CreatePair(ctx context.Context, opts *bind.TransactOptions, req *v2.CreatePairRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IFactory) CreatePair(ctx context.Context, opts *bind.TransactOptions, req *v2.CreatePairRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -282,9 +282,8 @@ func (_mock *IFactory) CreatePair(ctx context.Context, opts *bind.TransactOption
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.CreatePairRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.CreatePairRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.CreatePairRequest) core.Transaction); ok {
@@ -294,19 +293,12 @@ func (_mock *IFactory) CreatePair(ctx context.Context, opts *bind.TransactOption
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.CreatePairRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.CreatePairRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v2.CreatePairRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IFactory_CreatePair_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CreatePair'
@@ -345,12 +337,12 @@ func (_c *IFactory_CreatePair_Call) Run(run func(ctx context.Context, opts *bind
 	return _c
 }
 
-func (_c *IFactory_CreatePair_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IFactory_CreatePair_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IFactory_CreatePair_Call) Return(transaction core.Transaction, err error) *IFactory_CreatePair_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IFactory_CreatePair_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.CreatePairRequest) (core.Transaction, *types.Hash, error)) *IFactory_CreatePair_Call {
+func (_c *IFactory_CreatePair_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.CreatePairRequest) (core.Transaction, error)) *IFactory_CreatePair_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -578,7 +570,7 @@ func (_c *IFactory_GetPair_Call) RunAndReturn(run func(ctx context.Context, opts
 }
 
 // SetFeeTo provides a mock function for the type IFactory
-func (_mock *IFactory) SetFeeTo(ctx context.Context, opts *bind.TransactOptions, req *v2.SetFeeToRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IFactory) SetFeeTo(ctx context.Context, opts *bind.TransactOptions, req *v2.SetFeeToRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -586,9 +578,8 @@ func (_mock *IFactory) SetFeeTo(ctx context.Context, opts *bind.TransactOptions,
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.SetFeeToRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.SetFeeToRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.SetFeeToRequest) core.Transaction); ok {
@@ -598,19 +589,12 @@ func (_mock *IFactory) SetFeeTo(ctx context.Context, opts *bind.TransactOptions,
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.SetFeeToRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.SetFeeToRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v2.SetFeeToRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IFactory_SetFeeTo_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetFeeTo'
@@ -649,18 +633,18 @@ func (_c *IFactory_SetFeeTo_Call) Run(run func(ctx context.Context, opts *bind.T
 	return _c
 }
 
-func (_c *IFactory_SetFeeTo_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IFactory_SetFeeTo_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IFactory_SetFeeTo_Call) Return(transaction core.Transaction, err error) *IFactory_SetFeeTo_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IFactory_SetFeeTo_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.SetFeeToRequest) (core.Transaction, *types.Hash, error)) *IFactory_SetFeeTo_Call {
+func (_c *IFactory_SetFeeTo_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.SetFeeToRequest) (core.Transaction, error)) *IFactory_SetFeeTo_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SetFeeToSetter provides a mock function for the type IFactory
-func (_mock *IFactory) SetFeeToSetter(ctx context.Context, opts *bind.TransactOptions, req *v2.SetFeeToSetterRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IFactory) SetFeeToSetter(ctx context.Context, opts *bind.TransactOptions, req *v2.SetFeeToSetterRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -668,9 +652,8 @@ func (_mock *IFactory) SetFeeToSetter(ctx context.Context, opts *bind.TransactOp
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.SetFeeToSetterRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.SetFeeToSetterRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.SetFeeToSetterRequest) core.Transaction); ok {
@@ -680,19 +663,12 @@ func (_mock *IFactory) SetFeeToSetter(ctx context.Context, opts *bind.TransactOp
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.SetFeeToSetterRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.SetFeeToSetterRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v2.SetFeeToSetterRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IFactory_SetFeeToSetter_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetFeeToSetter'
@@ -731,12 +707,12 @@ func (_c *IFactory_SetFeeToSetter_Call) Run(run func(ctx context.Context, opts *
 	return _c
 }
 
-func (_c *IFactory_SetFeeToSetter_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IFactory_SetFeeToSetter_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IFactory_SetFeeToSetter_Call) Return(transaction core.Transaction, err error) *IFactory_SetFeeToSetter_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IFactory_SetFeeToSetter_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.SetFeeToSetterRequest) (core.Transaction, *types.Hash, error)) *IFactory_SetFeeToSetter_Call {
+func (_c *IFactory_SetFeeToSetter_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.SetFeeToSetterRequest) (core.Transaction, error)) *IFactory_SetFeeToSetter_Call {
 	_c.Call.Return(run)
 	return _c
 }

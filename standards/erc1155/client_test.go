@@ -168,26 +168,26 @@ func TestWritesSignAndSend(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
 		calldata []byte
-		send     func(e *ERC1155, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send     func(e *ERC1155, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
 		{
 			"setApprovalForAll",
 			setApprovalForAllData,
-			func(e *ERC1155, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(e *ERC1155, opts *bind.TransactOptions) (core.Transaction, error) {
 				return e.SetApprovalForAll(t.Context(), opts, NewSetApprovalForAllRequest(contract, to, true))
 			},
 		},
 		{
 			"safeTransferFrom",
 			safeTransferFromData,
-			func(e *ERC1155, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(e *ERC1155, opts *bind.TransactOptions) (core.Transaction, error) {
 				return e.SafeTransferFrom(t.Context(), opts, NewSafeTransferFromRequest(contract, from, to, ids[0], amounts[0], []byte{0xca, 0xfe}))
 			},
 		},
 		{
 			"safeBatchTransferFrom",
 			safeBatchTransferFromData,
-			func(e *ERC1155, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(e *ERC1155, opts *bind.TransactOptions) (core.Transaction, error) {
 				return e.SafeBatchTransferFrom(t.Context(), opts, NewSafeBatchTransferFromRequest(contract, from, to, ids, amounts, nil))
 			},
 		},
@@ -215,7 +215,9 @@ func TestWritesSignAndSend(t *testing.T) {
 				return nil
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			signed, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			require.NoError(t, err)
+			hash, err := signed.Hash()
 			require.NoError(t, err)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
 			require.Equal(t, uint64(7), signed.AddressNonce())
@@ -259,10 +261,9 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revert) + `"`)})
 	}).Once()
 
-	signed, hash, err := New(c).SafeTransferFrom(t.Context(), bind.NewTransactOptions(key, tmpl), NewSafeTransferFromRequest(contract, from, to, big.NewInt(1), big.NewInt(10), nil))
+	signed, err := New(c).SafeTransferFrom(t.Context(), bind.NewTransactOptions(key, tmpl), NewSafeTransferFromRequest(contract, from, to, big.NewInt(1), big.NewInt(10), nil))
 	require.ErrorIs(t, err, ErrInsufficientBalance)
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 }
 
 func TestIdBalancesRepeatsAccountPerID(t *testing.T) {
@@ -377,7 +378,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		WithGasLimit(90_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, _, err = New(c).SetApprovalForAll(ctx, bind.NewTransactOptions(key, tmpl), NewSetApprovalForAllRequest(contract, account, true))
+	_, err = New(c).SetApprovalForAll(ctx, bind.NewTransactOptions(key, tmpl), NewSetApprovalForAllRequest(contract, account, true))
 	require.NoError(t, err)
 }
 
@@ -406,12 +407,11 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 		return &rpc.ResponseError{Code: -32000, Message: "nonce too low"}
 	}).Twice()
 
-	signed, hash, err := New(c).SafeBatchTransferFrom(t.Context(), bind.NewTransactOptions(key, tmpl), NewSafeBatchTransferFromRequest(contract, from, to, []*big.Int{big.NewInt(1)}, []*big.Int{big.NewInt(2)}, nil))
+	signed, err := New(c).SafeBatchTransferFrom(t.Context(), bind.NewTransactOptions(key, tmpl), NewSafeBatchTransferFromRequest(contract, from, to, []*big.Int{big.NewInt(1)}, []*big.Int{big.NewInt(2)}, nil))
 	require.Error(t, err)
 	require.ErrorContains(t, err, "erc1155: safeBatchTransferFrom: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotErrorIs(t, err, ErrUnknown)
-	require.Nil(t, hash)
 	require.NotNil(t, signed)
 	require.Equal(t, uint64(9), signed.AddressNonce())
 	signedHash, err := signed.Hash()

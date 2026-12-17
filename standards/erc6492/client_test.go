@@ -315,15 +315,15 @@ func TestSingletonWritesSignAndSend(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
 		calldata []byte
-		send     func(e *ERC6492, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send     func(e *ERC6492, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
-		{"isValidSig", isValidSigData, func(e *ERC6492, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"isValidSig", isValidSigData, func(e *ERC6492, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.IsValidSig(t.Context(), opts, NewIsValidSigRequest(contract, signer, hash, signature))
 		}},
-		{"isValidSigWithSideEffects", withSideEffectsData, func(e *ERC6492, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"isValidSigWithSideEffects", withSideEffectsData, func(e *ERC6492, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.IsValidSigWithSideEffects(t.Context(), opts, NewIsValidSigWithSideEffectsRequest(contract, signer, hash, signature))
 		}},
-		{"isValidSigImpl", implData, func(e *ERC6492, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"isValidSigImpl", implData, func(e *ERC6492, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.IsValidSigImpl(t.Context(), opts, NewIsValidSigImplRequest(contract, signer, hash, signature, true, false))
 		}},
 	} {
@@ -347,7 +347,9 @@ func TestSingletonWritesSignAndSend(t *testing.T) {
 				return nil
 			}).Once()
 
-			signed, sent, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			signed, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			require.NoError(t, err)
+			sent, err := signed.Hash()
 			require.NoError(t, err)
 			require.True(t, sent.Equal(core.Keccak256(raw)))
 			require.Equal(t, uint64(7), signed.AddressNonce())
@@ -372,16 +374,13 @@ func TestSingletonWritesRejectInvalidRequest(t *testing.T) {
 	e := New(mocks.NewClient(t))
 	opts := bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil))
 
-	signed, sent, err := e.IsValidSig(t.Context(), opts, NewIsValidSigRequest(nil, signer, [32]byte{}, make([]byte, 65)))
+	signed, err := e.IsValidSig(t.Context(), opts, NewIsValidSigRequest(nil, signer, [32]byte{}, make([]byte, 65)))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.Nil(t, signed)
-	require.Nil(t, sent)
-	signed, sent, err = e.IsValidSigWithSideEffects(t.Context(), opts, NewIsValidSigWithSideEffectsRequest(nil, signer, [32]byte{}, make([]byte, 65)))
+	signed, err = e.IsValidSigWithSideEffects(t.Context(), opts, NewIsValidSigWithSideEffectsRequest(nil, signer, [32]byte{}, make([]byte, 65)))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.Nil(t, signed)
-	require.Nil(t, sent)
-	signed, sent, err = e.IsValidSigImpl(t.Context(), opts, NewIsValidSigImplRequest(nil, signer, [32]byte{}, make([]byte, 65), false, false))
+	signed, err = e.IsValidSigImpl(t.Context(), opts, NewIsValidSigImplRequest(nil, signer, [32]byte{}, make([]byte, 65), false, false))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.Nil(t, signed)
-	require.Nil(t, sent)
 }

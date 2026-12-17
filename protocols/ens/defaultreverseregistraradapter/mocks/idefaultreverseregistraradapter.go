@@ -398,7 +398,7 @@ func (_c *IDefaultReverseRegistrarAdapter_IsContractNamer_Call) RunAndReturn(run
 }
 
 // SetName provides a mock function for the type IDefaultReverseRegistrarAdapter
-func (_mock *IDefaultReverseRegistrarAdapter) SetName(ctx context.Context, opts *bind.TransactOptions, req *defaultreverseregistraradapter.SetNameRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IDefaultReverseRegistrarAdapter) SetName(ctx context.Context, opts *bind.TransactOptions, req *defaultreverseregistraradapter.SetNameRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -406,9 +406,8 @@ func (_mock *IDefaultReverseRegistrarAdapter) SetName(ctx context.Context, opts 
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *defaultreverseregistraradapter.SetNameRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *defaultreverseregistraradapter.SetNameRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *defaultreverseregistraradapter.SetNameRequest) core.Transaction); ok {
@@ -418,19 +417,12 @@ func (_mock *IDefaultReverseRegistrarAdapter) SetName(ctx context.Context, opts 
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *defaultreverseregistraradapter.SetNameRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *defaultreverseregistraradapter.SetNameRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *defaultreverseregistraradapter.SetNameRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IDefaultReverseRegistrarAdapter_SetName_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetName'
@@ -469,18 +461,18 @@ func (_c *IDefaultReverseRegistrarAdapter_SetName_Call) Run(run func(ctx context
 	return _c
 }
 
-func (_c *IDefaultReverseRegistrarAdapter_SetName_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IDefaultReverseRegistrarAdapter_SetName_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IDefaultReverseRegistrarAdapter_SetName_Call) Return(transaction core.Transaction, err error) *IDefaultReverseRegistrarAdapter_SetName_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IDefaultReverseRegistrarAdapter_SetName_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *defaultreverseregistraradapter.SetNameRequest) (core.Transaction, *types.Hash, error)) *IDefaultReverseRegistrarAdapter_SetName_Call {
+func (_c *IDefaultReverseRegistrarAdapter_SetName_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *defaultreverseregistraradapter.SetNameRequest) (core.Transaction, error)) *IDefaultReverseRegistrarAdapter_SetName_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SetNameWithHCA provides a mock function for the type IDefaultReverseRegistrarAdapter
-func (_mock *IDefaultReverseRegistrarAdapter) SetNameWithHCA(ctx context.Context, opts *bind.TransactOptions, req *defaultreverseregistraradapter.SetNameRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IDefaultReverseRegistrarAdapter) SetNameWithHCA(ctx context.Context, opts *bind.TransactOptions, req *defaultreverseregistraradapter.SetNameRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -488,9 +480,8 @@ func (_mock *IDefaultReverseRegistrarAdapter) SetNameWithHCA(ctx context.Context
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *defaultreverseregistraradapter.SetNameRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *defaultreverseregistraradapter.SetNameRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *defaultreverseregistraradapter.SetNameRequest) core.Transaction); ok {
@@ -500,19 +491,12 @@ func (_mock *IDefaultReverseRegistrarAdapter) SetNameWithHCA(ctx context.Context
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *defaultreverseregistraradapter.SetNameRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *defaultreverseregistraradapter.SetNameRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *defaultreverseregistraradapter.SetNameRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IDefaultReverseRegistrarAdapter_SetNameWithHCA_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetNameWithHCA'
@@ -551,12 +535,12 @@ func (_c *IDefaultReverseRegistrarAdapter_SetNameWithHCA_Call) Run(run func(ctx 
 	return _c
 }
 
-func (_c *IDefaultReverseRegistrarAdapter_SetNameWithHCA_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IDefaultReverseRegistrarAdapter_SetNameWithHCA_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IDefaultReverseRegistrarAdapter_SetNameWithHCA_Call) Return(transaction core.Transaction, err error) *IDefaultReverseRegistrarAdapter_SetNameWithHCA_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IDefaultReverseRegistrarAdapter_SetNameWithHCA_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *defaultreverseregistraradapter.SetNameRequest) (core.Transaction, *types.Hash, error)) *IDefaultReverseRegistrarAdapter_SetNameWithHCA_Call {
+func (_c *IDefaultReverseRegistrarAdapter_SetNameWithHCA_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *defaultreverseregistraradapter.SetNameRequest) (core.Transaction, error)) *IDefaultReverseRegistrarAdapter_SetNameWithHCA_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -121,7 +121,9 @@ func (s *ERC3009Suite) SetupSuite() {
 	copy(salt[:], core.Keccak256(fmt.Appendf(nil, "%s-%d", s.Salt, time.Now().UnixNano())).Bytes())
 	deployer := deploy.NewNicksDeployer(s.client)
 	deployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(bytecode, s.Constructor.Inputs, s.Args), salt)
-	_, deployHash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(factory, deployment))
+	deployTx, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(factory, deployment))
+	s.Require().NoError(err)
+	deployHash, err := deployTx.Hash()
 	s.Require().NoError(err)
 	deployReceipt, err := tx.WaitForReceipt(s.ctx, s.client, deployHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -280,7 +282,9 @@ func (s *ERC3009Suite) Test02RelayerSubmitsTransferWithAuthorization() {
 	s.T().Logf("Test02: digest %s, signature v %d r 0x%064x s 0x%064x, state before %t", digest, sig.LegacyV(), sig.R(), sig.S(), used)
 	s.T().Logf("Test02: balances before: authorizer %s, recipient %s", fromBefore, toBefore)
 
-	_, hash, err := s.erc3009.TransferWithAuthorization(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferWithAuthorizationRequest(s.token, authorization, sig))
+	signed, err := s.erc3009.TransferWithAuthorization(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferWithAuthorizationRequest(s.token, authorization, sig))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -341,7 +345,9 @@ func (s *ERC3009Suite) Test03ReplayIsRejected() {
 	s.Require().NoError(err)
 	s.T().Logf("Test03: authorization from %s to %s value %s nonce %s, digest %s", authorization.From, authorization.To, authorization.Value, nonce, digest)
 
-	_, hash, err := s.erc3009.TransferWithAuthorization(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferWithAuthorizationRequest(s.token, authorization, sig))
+	signed, err := s.erc3009.TransferWithAuthorization(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferWithAuthorizationRequest(s.token, authorization, sig))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -358,10 +364,9 @@ func (s *ERC3009Suite) Test03ReplayIsRejected() {
 		return err == nil && used
 	}, 10*time.Second, s.ReceiptPollInterval, "authorization not visible as used")
 
-	failedTx, failedHash, err := s.erc3009.TransferWithAuthorization(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferWithAuthorizationRequest(s.token, authorization, sig))
+	failedTx, err := s.erc3009.TransferWithAuthorization(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferWithAuthorizationRequest(s.token, authorization, sig))
 	s.Require().ErrorIs(err, ErrUsedAuthorization)
 	s.Require().Nil(failedTx)
-	s.Require().Nil(failedHash)
 
 	s.T().Logf("ERC3009 Test03ReplayIsRejected Result")
 	s.T().Logf("\tNonce %s used once (tx %s); replay: %v", nonce, hash, err)
@@ -380,7 +385,9 @@ func (s *ERC3009Suite) Test04PayeeSubmitsReceiveWithAuthorization() {
 	s.T().Logf("Test04: receive authorization from %s to payee %s value %s validBefore %s nonce %s", authorization.From, authorization.To, authorization.Value, authorization.ValidBefore, nonce)
 	s.T().Logf("Test04: digest %s, signature v %d r 0x%064x s 0x%064x, payee balance before %s", digest, sig.LegacyV(), sig.R(), sig.S(), payeeBefore)
 
-	_, hash, err := s.erc3009.ReceiveWithAuthorization(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewReceiveWithAuthorizationRequest(s.token, authorization, sig))
+	signed, err := s.erc3009.ReceiveWithAuthorization(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewReceiveWithAuthorizationRequest(s.token, authorization, sig))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -423,10 +430,9 @@ func (s *ERC3009Suite) Test05ReceiveRejectsCallerOtherThanPayee() {
 	sig, err := authorization.Sign(s.domain, s.authorizerKey)
 	s.Require().NoError(err)
 
-	failedTx, failedHash, err := s.erc3009.ReceiveWithAuthorization(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewReceiveWithAuthorizationRequest(s.token, authorization, sig))
+	failedTx, err := s.erc3009.ReceiveWithAuthorization(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewReceiveWithAuthorizationRequest(s.token, authorization, sig))
 	s.Require().ErrorIs(err, erc20.ErrInvalidReceiver)
 	s.Require().Nil(failedTx)
-	s.Require().Nil(failedHash)
 	s.T().Logf("Test05: signature v %d r 0x%064x s 0x%064x, submitted by %s, error: %v", sig.LegacyV(), sig.R(), sig.S(), s.relayer, err)
 
 	used, err := s.erc3009.AuthorizationState(s.ctx, nil, NewAuthorizationStateRequest(s.token, s.authorizer, nonce))
@@ -449,10 +455,9 @@ func (s *ERC3009Suite) Test06TransferSignatureIsNotAReceiveSignature() {
 	receiveDigest, err := NewReceiveWithAuthorization(s.authorizer, s.relayer, big.NewInt(1), big.NewInt(0), validBefore, nonce).Hash(s.domain)
 	s.Require().NoError(err)
 	s.T().Logf("Test06: same fields, nonce %s; transfer digest %s, receive digest %s", nonce, transferDigest, receiveDigest)
-	failedTx, failedHash, err := s.erc3009.ReceiveWithAuthorization(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewReceiveWithAuthorizationRequest(s.token, NewReceiveWithAuthorization(s.authorizer, s.relayer, big.NewInt(1), big.NewInt(0), validBefore, nonce), transferSig))
+	failedTx, err := s.erc3009.ReceiveWithAuthorization(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewReceiveWithAuthorizationRequest(s.token, NewReceiveWithAuthorization(s.authorizer, s.relayer, big.NewInt(1), big.NewInt(0), validBefore, nonce), transferSig))
 	s.Require().ErrorIs(err, ErrInvalidSignature)
 	s.Require().Nil(failedTx)
-	s.Require().Nil(failedHash)
 	s.T().Logf("Test06: transfer signature v %d r 0x%064x s 0x%064x sent to receiveWithAuthorization by payee %s, error: %v", transferSig.LegacyV(), transferSig.R(), transferSig.S(), s.relayer, err)
 
 	s.T().Logf("ERC3009 Test06TransferSignatureIsNotAReceiveSignature Result")
@@ -469,10 +474,9 @@ func (s *ERC3009Suite) Test07RejectsExpiredAuthorization() {
 	sig, err := authorization.Sign(s.domain, s.authorizerKey)
 	s.Require().NoError(err)
 
-	failedTx, failedHash, err := s.erc3009.TransferWithAuthorization(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferWithAuthorizationRequest(s.token, authorization, sig))
+	failedTx, err := s.erc3009.TransferWithAuthorization(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferWithAuthorizationRequest(s.token, authorization, sig))
 	s.Require().ErrorIs(err, ErrInvalidAuthorizationTime)
 	s.Require().Nil(failedTx)
-	s.Require().Nil(failedHash)
 	s.T().Logf("Test07: signature v %d r 0x%064x s 0x%064x, submitted by %s, error: %v", sig.LegacyV(), sig.R(), sig.S(), s.relayer, err)
 
 	var latestHex string
@@ -493,10 +497,9 @@ func (s *ERC3009Suite) Test08RejectsNotYetValidAuthorization() {
 	sig, err := authorization.Sign(s.domain, s.authorizerKey)
 	s.Require().NoError(err)
 
-	failedTx, failedHash, err := s.erc3009.TransferWithAuthorization(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferWithAuthorizationRequest(s.token, authorization, sig))
+	failedTx, err := s.erc3009.TransferWithAuthorization(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferWithAuthorizationRequest(s.token, authorization, sig))
 	s.Require().ErrorIs(err, ErrInvalidAuthorizationTime)
 	s.Require().Nil(failedTx)
-	s.Require().Nil(failedHash)
 	s.T().Logf("Test08: signature v %d r 0x%064x s 0x%064x, submitted by %s, error: %v", sig.LegacyV(), sig.R(), sig.S(), s.relayer, err)
 
 	s.T().Logf("ERC3009 Test08RejectsNotYetValidAuthorization Result")
@@ -513,10 +516,9 @@ func (s *ERC3009Suite) Test09RejectsSignatureFromAnotherKey() {
 	sig, err := authorization.Sign(s.domain, s.relayerKey)
 	s.Require().NoError(err)
 
-	failedTx, failedHash, err := s.erc3009.TransferWithAuthorization(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferWithAuthorizationRequest(s.token, authorization, sig))
+	failedTx, err := s.erc3009.TransferWithAuthorization(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferWithAuthorizationRequest(s.token, authorization, sig))
 	s.Require().ErrorIs(err, ErrInvalidSignature)
 	s.Require().Nil(failedTx)
-	s.Require().Nil(failedHash)
 	s.T().Logf("Test09: signature v %d r 0x%064x s 0x%064x, submitted by %s, error: %v", sig.LegacyV(), sig.R(), sig.S(), s.relayer, err)
 
 	pub, err := sig.ECRecover(digest)
@@ -539,10 +541,9 @@ func (s *ERC3009Suite) Test10RejectsSignatureUnderAnotherDomain() {
 	wrongSeparator, err := eip712.DomainSeparator(eip712.NewDomain(s.domain.Name, "2", s.domain.ChainID, s.token, nil))
 	s.Require().NoError(err)
 	s.T().Logf("Test10: token separator %s (version %q), signed under %s (version \"2\"), nonce %s", rightSeparator, s.domain.Version, wrongSeparator, nonce)
-	failedTx, failedHash, err := s.erc3009.TransferWithAuthorization(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferWithAuthorizationRequest(s.token, authorization, sig))
+	failedTx, err := s.erc3009.TransferWithAuthorization(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferWithAuthorizationRequest(s.token, authorization, sig))
 	s.Require().ErrorIs(err, ErrInvalidSignature)
 	s.Require().Nil(failedTx)
-	s.Require().Nil(failedHash)
 	s.T().Logf("Test10: error: %v", err)
 
 	s.T().Logf("ERC3009 Test10RejectsSignatureUnderAnotherDomain Result")
@@ -561,10 +562,9 @@ func (s *ERC3009Suite) Test11RejectsAmountAboveBalance() {
 	sig, err := authorization.Sign(s.domain, s.authorizerKey)
 	s.Require().NoError(err)
 
-	failedTx, failedHash, err := s.erc3009.TransferWithAuthorization(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferWithAuthorizationRequest(s.token, authorization, sig))
+	failedTx, err := s.erc3009.TransferWithAuthorization(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferWithAuthorizationRequest(s.token, authorization, sig))
 	s.Require().ErrorIs(err, erc20.ErrInsufficientBalance)
 	s.Require().Nil(failedTx)
-	s.Require().Nil(failedHash)
 	s.T().Logf("Test11: signature v %d r 0x%064x s 0x%064x, submitted by %s, error: %v", sig.LegacyV(), sig.R(), sig.S(), s.relayer, err)
 
 	s.T().Logf("ERC3009 Test11RejectsAmountAboveBalance Result")
@@ -584,7 +584,9 @@ func (s *ERC3009Suite) Test12CancelAuthorizationBurnsTheNonce() {
 	s.Require().False(usedBefore)
 	s.T().Logf("Test12: cancel authorizer %s nonce %s, digest %s, signature v %d r 0x%064x s 0x%064x, state before %t", s.authorizer, nonce, cancelDigest, cancelSig.LegacyV(), cancelSig.R(), cancelSig.S(), usedBefore)
 
-	_, hash, err := s.erc3009.CancelAuthorization(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewCancelAuthorizationRequest(s.token, cancel, cancelSig))
+	signed, err := s.erc3009.CancelAuthorization(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewCancelAuthorizationRequest(s.token, cancel, cancelSig))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -618,15 +620,13 @@ func (s *ERC3009Suite) Test12CancelAuthorizationBurnsTheNonce() {
 	transfer := NewTransferWithAuthorization(s.authorizer, s.recipient, big.NewInt(1), big.NewInt(0), big.NewInt(time.Now().Add(time.Hour).Unix()), nonce)
 	transferSig, err := transfer.Sign(s.domain, s.authorizerKey)
 	s.Require().NoError(err)
-	failedTx, failedHash, err := s.erc3009.TransferWithAuthorization(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferWithAuthorizationRequest(s.token, transfer, transferSig))
+	failedTx, err := s.erc3009.TransferWithAuthorization(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferWithAuthorizationRequest(s.token, transfer, transferSig))
 	s.Require().ErrorIs(err, ErrUsedAuthorization)
 	s.Require().Nil(failedTx)
-	s.Require().Nil(failedHash)
 
-	againTx, againHash, againErr := s.erc3009.CancelAuthorization(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewCancelAuthorizationRequest(s.token, cancel, cancelSig))
+	againTx, againErr := s.erc3009.CancelAuthorization(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewCancelAuthorizationRequest(s.token, cancel, cancelSig))
 	s.Require().ErrorIs(againErr, ErrUsedAuthorization)
 	s.Require().Nil(againTx)
-	s.Require().Nil(againHash)
 
 	s.T().Logf("ERC3009 Test12CancelAuthorizationBurnsTheNonce Result")
 	s.T().Logf("\tCanceled nonce %s (tx %s); transfer with it: %v; cancel again: %v", nonce, hash, err, againErr)
@@ -646,13 +646,17 @@ func (s *ERC3009Suite) Test13AuthorizationsSettleInAnyOrder() {
 	s.Require().NoError(err)
 
 	s.T().Logf("Test13: signed first (value 11, nonce %s) then second (value 22, nonce %s), both valid before %s", firstNonce, secondNonce, validBefore)
-	_, secondHash, err := s.erc3009.TransferWithAuthorization(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferWithAuthorizationRequest(s.token, second, secondSig))
+	secondTx, err := s.erc3009.TransferWithAuthorization(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferWithAuthorizationRequest(s.token, second, secondSig))
+	s.Require().NoError(err)
+	secondHash, err := secondTx.Hash()
 	s.Require().NoError(err)
 	secondReceipt, err := tx.WaitForReceipt(s.ctx, s.client, secondHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(secondReceipt.Status, "second authorization reverted")
 	s.T().Logf("Test13: second settled first: tx %s, block %d, gas used %d", secondHash, secondReceipt.BlockNumber, secondReceipt.GasUsed)
-	_, firstHash, err := s.erc3009.TransferWithAuthorization(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferWithAuthorizationRequest(s.token, first, firstSig))
+	firstTx, err := s.erc3009.TransferWithAuthorization(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferWithAuthorizationRequest(s.token, first, firstSig))
+	s.Require().NoError(err)
+	firstHash, err := firstTx.Hash()
 	s.Require().NoError(err)
 	firstReceipt, err := tx.WaitForReceipt(s.ctx, s.client, firstHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)

@@ -46,18 +46,17 @@ func (o *TransactOptions) From() (*types.Address, error) {
 	return from, nil
 }
 
-// Transact builds and signs calldata to "to" (nil deploys a contract) through tx.Sign, then broadcasts it,
-// returning the signed transaction and its hash; a failed broadcast still returns the signed transaction.
-func Transact(ctx context.Context, c rpc.Client, opts *TransactOptions, to *types.Address, calldata []byte) (core.Transaction, *types.Hash, error) {
+// Transact signs calldata to "to" (nil deploys a contract) through tx.Sign and broadcasts it; a failed broadcast still returns the signed transaction, whose Hash tracks it.
+func Transact(ctx context.Context, c rpc.Client, opts *TransactOptions, to *types.Address, calldata []byte) (core.Transaction, error) {
 	if opts == nil {
-		return nil, nil, fmt.Errorf("bind: transact: %w: options is nil", ErrInvalidOptions)
+		return nil, fmt.Errorf("bind: transact: %w: options is nil", ErrInvalidOptions)
 	}
 	from, err := core.SignerAddress(opts.Signer)
 	if err != nil {
-		return nil, nil, fmt.Errorf("bind: transact: %w: %w", ErrInvalidOptions, err)
+		return nil, fmt.Errorf("bind: transact: %w: %w", ErrInvalidOptions, err)
 	}
 	if opts.Template == nil {
-		return nil, nil, fmt.Errorf("bind: transact: %w: template is nil", ErrInvalidOptions)
+		return nil, fmt.Errorf("bind: transact: %w: template is nil", ErrInvalidOptions)
 	}
 
 	value := opts.Value
@@ -67,22 +66,21 @@ func Transact(ctx context.Context, c rpc.Client, opts *TransactOptions, to *type
 
 	cfg, err := opts.Template.Configure(from, to, value, calldata)
 	if err != nil {
-		return nil, nil, fmt.Errorf("bind: transact: %w: %w", ErrInvalidOptions, err)
+		return nil, fmt.Errorf("bind: transact: %w: %w", ErrInvalidOptions, err)
 	}
 
 	signed, err := tx.Sign(ctx, c, opts.Template.Builder(), cfg, opts.Signer)
 	if err != nil {
-		return nil, nil, fmt.Errorf("bind: transact: %w", err)
+		return nil, fmt.Errorf("bind: transact: %w", err)
 	}
 
 	raw, err := signed.EncodeRLP()
 	if err != nil {
-		return nil, nil, fmt.Errorf("bind: transact: encode: %w", err)
+		return nil, fmt.Errorf("bind: transact: encode: %w", err)
 	}
 
-	hash, err := tx.Broadcast(ctx, c, raw)
-	if err != nil {
-		return signed, nil, fmt.Errorf("bind: transact: %w", err)
+	if _, err := tx.Broadcast(ctx, c, raw); err != nil {
+		return signed, fmt.Errorf("bind: transact: %w", err)
 	}
-	return signed, hash, nil
+	return signed, nil
 }

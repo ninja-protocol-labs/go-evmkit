@@ -831,7 +831,9 @@ func FuzzTransferFromThroughClient(f *testing.F) {
 			return nil
 		}).Once()
 
-		signed, hash, err := New(c).TransferFrom(t.Context(), bind.NewTransactOptions(key, tmpl), NewTransferFromRequest(contract, sender, receiver, id, amount))
+		signed, err := New(c).TransferFrom(t.Context(), bind.NewTransactOptions(key, tmpl), NewTransferFromRequest(contract, sender, receiver, id, amount))
+		require.NoError(t, err)
+		hash, err := signed.Hash()
 		require.NoError(t, err)
 		require.True(t, hash.Equal(core.Keccak256(raw)))
 		require.Equal(t, nonce, signed.AddressNonce())

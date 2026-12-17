@@ -191,7 +191,9 @@ func (s *PositionManagerSuite) SetupSuite() {
 
 		tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithBaseFeeMultiplier(150)
 
-		deployTx, hash, err := s.deployer.Deploy(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), deploy.NewCreate2Request(s.nicks, deployment))
+		deployTx, err := s.deployer.Deploy(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), deploy.NewCreate2Request(s.nicks, deployment))
+		s.Require().NoError(err)
+		hash, err := deployTx.Hash()
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, deployTx.MaxFee())
@@ -221,7 +223,9 @@ func (s *PositionManagerSuite) SetupSuite() {
 		s.Require().NoError(err)
 
 		mintTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithBaseFeeMultiplier(150)
-		mintTx, mintHash, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, mintTmpl), token, calldata)
+		mintTx, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, mintTmpl), token, calldata)
+		s.Require().NoError(err)
+		mintHash, err := mintTx.Hash()
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, mintTx.MaxFee())
@@ -232,7 +236,9 @@ func (s *PositionManagerSuite) SetupSuite() {
 		s.Require().True(mintReceipt.Status, "mint transaction reverted")
 		s.T().Logf("SetupSuite: minted %s %s to %s (tx %s)", s.MintValue, symbols[i], s.from, mintHash)
 
-		approveTx, approveHash, err := s.erc20.Approve(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc20.NewApproveRequest(token, s.permit2Contract, s.MintValue))
+		approveTx, err := s.erc20.Approve(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc20.NewApproveRequest(token, s.permit2Contract, s.MintValue))
+		s.Require().NoError(err)
+		approveHash, err := approveTx.Hash()
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, approveTx.MaxFee())
@@ -243,7 +249,9 @@ func (s *PositionManagerSuite) SetupSuite() {
 		s.Require().True(approveReceipt.Status, "erc20 approve transaction reverted")
 		s.T().Logf("SetupSuite: approved Permit2 for %s %s (tx %s)", s.MintValue, symbols[i], approveHash)
 
-		permit2ApproveTx, permit2ApproveHash, err := s.permit2.Approve(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), permit2.NewApproveRequest(s.permit2Contract, token, s.contract, s.Permit2ApproveAmount, expiration))
+		permit2ApproveTx, err := s.permit2.Approve(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), permit2.NewApproveRequest(s.permit2Contract, token, s.contract, s.Permit2ApproveAmount, expiration))
+		s.Require().NoError(err)
+		permit2ApproveHash, err := permit2ApproveTx.Hash()
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, permit2ApproveTx.MaxFee())
@@ -288,7 +296,9 @@ func (s *PositionManagerSuite) TearDownSuite() {
 			calldata, err := tokenBurnFn.EncodeCall(s.from, tb.Amount)
 			s.Require().NoError(err)
 
-			burnTx, burnHash, err := bind.Transact(ctx, s.client, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), tb.Token, calldata)
+			burnTx, err := bind.Transact(ctx, s.client, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), tb.Token, calldata)
+			s.Require().NoError(err)
+			burnHash, err := burnTx.Hash()
 			s.Require().NoError(err)
 			s.mu.Lock()
 			s.totalFee.Add(s.totalFee, burnTx.MaxFee())
@@ -361,7 +371,9 @@ func (s *PositionManagerSuite) Test02CallInitializePoolPredictsTick() {
 }
 
 func (s *PositionManagerSuite) Test03InitializePool() {
-	sentTx, hash, err := s.positionManager.InitializePool(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewInitializePoolRequest(s.contract, s.key, s.sqrtPriceX96))
+	sentTx, err := s.positionManager.InitializePool(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewInitializePoolRequest(s.contract, s.key, s.sqrtPriceX96))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -405,7 +417,10 @@ func (s *PositionManagerSuite) Test04MintPosition() {
 	var sentTx core.Transaction
 	var hash *types.Hash
 	s.Require().Eventually(func() bool {
-		sentTx, hash, err = s.positionManager.ModifyLiquidities(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewModifyLiquiditiesRequest(s.contract, planner.Actions(), planner.Params(), deadline, nil))
+		sentTx, err = s.positionManager.ModifyLiquidities(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewModifyLiquiditiesRequest(s.contract, planner.Actions(), planner.Params(), deadline, nil))
+		if err == nil {
+			hash, err = sentTx.Hash()
+		}
 		return !errors.Is(err, ErrPoolNotInitialized)
 	}, 20*time.Second, s.ReceiptPollInterval, "pool still not initialized on the estimating node")
 	s.Require().NoError(err)
@@ -476,7 +491,9 @@ func (s *PositionManagerSuite) Test05IncreaseLiquidity() {
 	s.Require().NoError(planner.AppendSettlePair(s.key.Currency0, s.key.Currency1))
 	deadline := big.NewInt(time.Now().Add(time.Hour).Unix())
 
-	sentTx, hash, err := s.positionManager.ModifyLiquidities(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewModifyLiquiditiesRequest(s.contract, planner.Actions(), planner.Params(), deadline, nil))
+	sentTx, err := s.positionManager.ModifyLiquidities(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewModifyLiquiditiesRequest(s.contract, planner.Actions(), planner.Params(), deadline, nil))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -524,7 +541,9 @@ func (s *PositionManagerSuite) Test06DecreaseLiquidity() {
 	before, err := s.erc20.AddressBalances(s.T().Context(), nil, erc20.NewAddressBalancesRequest(s.multicall, s.from, []*types.Address{s.currency0, s.currency1}, false))
 	s.Require().NoError(err)
 
-	sentTx, hash, err := s.positionManager.ModifyLiquidities(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewModifyLiquiditiesRequest(s.contract, planner.Actions(), planner.Params(), deadline, nil))
+	sentTx, err := s.positionManager.ModifyLiquidities(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewModifyLiquiditiesRequest(s.contract, planner.Actions(), planner.Params(), deadline, nil))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -622,11 +641,10 @@ func (s *PositionManagerSuite) Test08ModifyLiquiditiesRejectsPastDeadline() {
 	s.Require().NoError(planner.AppendSettlePair(s.key.Currency0, s.key.Currency1))
 	pastDeadline := big.NewInt(time.Now().Add(-time.Hour).Unix())
 
-	sentTx, hash, err := s.positionManager.ModifyLiquidities(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewModifyLiquiditiesRequest(s.contract, planner.Actions(), planner.Params(), pastDeadline, nil))
+	sentTx, err := s.positionManager.ModifyLiquidities(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewModifyLiquiditiesRequest(s.contract, planner.Actions(), planner.Params(), pastDeadline, nil))
 	s.Require().ErrorIs(err, ErrDeadlinePassed)
 	s.Require().ErrorContains(err, "uniswapv4: modifyLiquidities: ")
 	s.Require().Nil(sentTx)
-	s.Require().Nil(hash)
 
 	s.T().Logf("PositionManager %s Test08ModifyLiquiditiesRejectsPastDeadline Result", s.contract)
 	s.T().Logf("\tDeadline: %s", pastDeadline)
@@ -638,28 +656,25 @@ func (s *PositionManagerSuite) Test09UnsettledMintMapsPoolManagerRevert() {
 	s.Require().NoError(planner.AppendMintPosition(NewMintPositionParams(s.key, s.tickLower, s.tickUpper, s.MintLiquidity, s.MintAmount0Max, s.MintAmount1Max, s.from, nil)))
 	deadline := big.NewInt(time.Now().Add(time.Hour).Unix())
 
-	sentTx, hash, err := s.positionManager.ModifyLiquidities(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewModifyLiquiditiesRequest(s.contract, planner.Actions(), planner.Params(), deadline, nil))
+	sentTx, err := s.positionManager.ModifyLiquidities(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewModifyLiquiditiesRequest(s.contract, planner.Actions(), planner.Params(), deadline, nil))
 	s.Require().ErrorIs(err, ErrCurrencyNotSettled)
 	s.Require().NotErrorIs(err, ErrUnknown)
 	s.Require().Nil(sentTx)
-	s.Require().Nil(hash)
 
 	s.T().Logf("PositionManager %s Test09UnsettledMintMapsPoolManagerRevert Result", s.contract)
 	s.T().Logf("\tError: %s", err)
 }
 
 func (s *PositionManagerSuite) Test10SubscribeAndUnsubscribeRevertsMapToSentinels() {
-	subscribeTx, subscribeHash, err := s.positionManager.Subscribe(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSubscribeRequest(s.contract, s.tokenID, s.spender, nil))
+	subscribeTx, err := s.positionManager.Subscribe(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSubscribeRequest(s.contract, s.tokenID, s.spender, nil))
 	s.Require().ErrorIs(err, ErrNoCodeSubscriber)
 	s.Require().ErrorContains(err, "uniswapv4: subscribe: ")
 	s.Require().Nil(subscribeTx)
-	s.Require().Nil(subscribeHash)
 
-	unsubscribeTx, unsubscribeHash, err2 := s.positionManager.Unsubscribe(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewUnsubscribeRequest(s.contract, s.tokenID))
+	unsubscribeTx, err2 := s.positionManager.Unsubscribe(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewUnsubscribeRequest(s.contract, s.tokenID))
 	s.Require().ErrorIs(err2, ErrNotSubscribed)
 	s.Require().ErrorContains(err2, "uniswapv4: unsubscribe: ")
 	s.Require().Nil(unsubscribeTx)
-	s.Require().Nil(unsubscribeHash)
 
 	s.T().Logf("PositionManager %s Test10SubscribeAndUnsubscribeRevertsMapToSentinels Result", s.contract)
 	s.T().Logf("\tSubscribe(codeless %s): %s", s.spender, err)
@@ -673,7 +688,9 @@ func (s *PositionManagerSuite) Test11ERC721Permit() {
 	sig, err := NewERC721Permit(s.spender, s.tokenID, nonce, deadline).Sign(NewPositionManagerDomain(s.chainID, s.contract), s.signer)
 	s.Require().NoError(err)
 
-	sentTx, hash, err := s.positionManager.ERC721Permit(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewERC721PermitRequest(s.contract, s.spender, s.tokenID, deadline, nonce, sig.LegacyBytes()))
+	sentTx, err := s.positionManager.ERC721Permit(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewERC721PermitRequest(s.contract, s.spender, s.tokenID, deadline, nonce, sig.LegacyBytes()))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -704,10 +721,9 @@ func (s *PositionManagerSuite) Test11ERC721Permit() {
 	s.Require().NoError(err)
 	s.Require().Equal(uint(1), bitmap.Bit(0))
 
-	replayTx, replayHash, err := s.positionManager.ERC721Permit(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewERC721PermitRequest(s.contract, s.spender, s.tokenID, deadline, nonce, sig.LegacyBytes()))
+	replayTx, err := s.positionManager.ERC721Permit(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewERC721PermitRequest(s.contract, s.spender, s.tokenID, deadline, nonce, sig.LegacyBytes()))
 	s.Require().ErrorIs(err, ErrNonceAlreadyUsed)
 	s.Require().Nil(replayTx)
-	s.Require().Nil(replayHash)
 
 	s.T().Logf("PositionManager %s Test11ERC721Permit Result", s.contract)
 	s.T().Logf("\tApproval event: owner=%s approved=%s tokenId=%s", approvals[0].Owner, approvals[0].Approved, approvals[0].TokenId)
@@ -724,7 +740,9 @@ func (s *PositionManagerSuite) Test12ERC721PermitForAll() {
 	sig, err := NewERC721PermitForAll(s.operator, true, nonce, deadline).Sign(NewPositionManagerDomain(s.chainID, s.contract), s.signer)
 	s.Require().NoError(err)
 
-	sentTx, hash, err := s.positionManager.ERC721PermitForAll(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewERC721PermitForAllRequest(s.contract, s.from, s.operator, true, deadline, nonce, sig.LegacyBytes()))
+	sentTx, err := s.positionManager.ERC721PermitForAll(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewERC721PermitForAllRequest(s.contract, s.from, s.operator, true, deadline, nonce, sig.LegacyBytes()))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -755,10 +773,9 @@ func (s *PositionManagerSuite) Test12ERC721PermitForAll() {
 	expiredNonce := new(big.Int).Add(nonce, big.NewInt(1))
 	expiredSig, err := NewERC721PermitForAll(s.operator, false, expiredNonce, expiredDeadline).Sign(NewPositionManagerDomain(s.chainID, s.contract), s.signer)
 	s.Require().NoError(err)
-	expiredTx, expiredHash, err := s.positionManager.ERC721PermitForAll(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewERC721PermitForAllRequest(s.contract, s.from, s.operator, false, expiredDeadline, expiredNonce, expiredSig.LegacyBytes()))
+	expiredTx, err := s.positionManager.ERC721PermitForAll(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewERC721PermitForAllRequest(s.contract, s.from, s.operator, false, expiredDeadline, expiredNonce, expiredSig.LegacyBytes()))
 	s.Require().ErrorIs(err, ErrSignatureDeadlineExpired)
 	s.Require().Nil(expiredTx)
-	s.Require().Nil(expiredHash)
 
 	s.T().Logf("PositionManager %s Test12ERC721PermitForAll Result", s.contract)
 	s.T().Logf("\tApprovalForAll event: owner=%s operator=%s approved=%v", approvals[0].Owner, approvals[0].Operator, approvals[0].Approved)
@@ -774,7 +791,9 @@ func (s *PositionManagerSuite) Test13RevokeNonce() {
 	s.Require().NoError(err)
 	s.Require().Zero(before.Bit(5))
 
-	sentTx, hash, err := s.positionManager.RevokeNonce(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRevokeNonceRequest(s.contract, nonce))
+	sentTx, err := s.positionManager.RevokeNonce(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRevokeNonceRequest(s.contract, nonce))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -794,10 +813,9 @@ func (s *PositionManagerSuite) Test13RevokeNonce() {
 	}, 20*time.Second, s.ReceiptPollInterval, "nonces not readable at the receipt block")
 	s.Require().Equal(uint(1), after.Bit(5))
 
-	replayTx, replayHash, err := s.positionManager.RevokeNonce(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRevokeNonceRequest(s.contract, nonce))
+	replayTx, err := s.positionManager.RevokeNonce(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRevokeNonceRequest(s.contract, nonce))
 	s.Require().ErrorIs(err, ErrNonceAlreadyUsed)
 	s.Require().Nil(replayTx)
-	s.Require().Nil(replayHash)
 
 	s.T().Logf("PositionManager %s Test13RevokeNonce Result", s.contract)
 	s.T().Logf("\tNonce word %s bitmap: %s -> %s", s.nonceWord, before, after)
@@ -826,7 +844,9 @@ func (s *PositionManagerSuite) Test14Multicall() {
 	revoke8, err := EncodeRevokeNonce(new(big.Int).Add(new(big.Int).Lsh(s.nonceWord, 8), big.NewInt(8)))
 	s.Require().NoError(err)
 
-	sentTx, hash, err := s.positionManager.Multicall(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewMulticallRequest(s.contract, [][]byte{revoke7, revoke8}, nil))
+	sentTx, err := s.positionManager.Multicall(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewMulticallRequest(s.contract, [][]byte{revoke7, revoke8}, nil))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -868,7 +888,9 @@ func (s *PositionManagerSuite) Test15Permit2Permit() {
 	s.Require().NoError(err)
 	s.Require().Empty(errData)
 
-	sentTx, hash, err := s.positionManager.Permit2Permit(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewPermit2PermitRequest(s.contract, s.from, permitSingle, sig.LegacyBytes()))
+	sentTx, err := s.positionManager.Permit2Permit(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewPermit2PermitRequest(s.contract, s.from, permitSingle, sig.LegacyBytes()))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -921,7 +943,9 @@ func (s *PositionManagerSuite) Test16Permit2PermitBatch() {
 	s.Require().NoError(err)
 	s.Require().Empty(errData)
 
-	sentTx, hash, err := s.positionManager.Permit2PermitBatch(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewPermit2PermitBatchRequest(s.contract, s.from, permitBatch, sig.LegacyBytes()))
+	sentTx, err := s.positionManager.Permit2PermitBatch(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewPermit2PermitBatchRequest(s.contract, s.from, permitBatch, sig.LegacyBytes()))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -958,7 +982,9 @@ func (s *PositionManagerSuite) Test17BurnPosition() {
 	s.Require().NoError(planner.AppendTakePair(s.key.Currency0, s.key.Currency1, s.from))
 	deadline := big.NewInt(time.Now().Add(time.Hour).Unix())
 
-	sentTx, hash, err := s.positionManager.ModifyLiquidities(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewModifyLiquiditiesRequest(s.contract, planner.Actions(), planner.Params(), deadline, nil))
+	sentTx, err := s.positionManager.ModifyLiquidities(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewModifyLiquiditiesRequest(s.contract, planner.Actions(), planner.Params(), deadline, nil))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -1013,7 +1039,9 @@ func (s *PositionManagerSuite) Test17BurnPosition() {
 }
 
 func (s *PositionManagerSuite) Test18NativePosition() {
-	initTx, initHash, err := s.positionManager.InitializePool(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewInitializePoolRequest(s.contract, s.nativeKey, s.sqrtPriceX96))
+	initTx, err := s.positionManager.InitializePool(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewInitializePoolRequest(s.contract, s.nativeKey, s.sqrtPriceX96))
+	s.Require().NoError(err)
+	initHash, err := initTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, initTx.MaxFee())
@@ -1030,15 +1058,17 @@ func (s *PositionManagerSuite) Test18NativePosition() {
 	s.Require().NoError(planner.AppendSweep(s.nativeKey.Currency0, s.from))
 	deadline := big.NewInt(time.Now().Add(time.Hour).Unix())
 
-	rejectedTx, rejectedHash, rejectedErr := s.positionManager.ModifyLiquidities(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(s.NativeAmount), NewModifyLiquiditiesRequest(s.contract, planner.Actions(), planner.Params(), deadline, s.NativeAmount))
+	rejectedTx, rejectedErr := s.positionManager.ModifyLiquidities(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(s.NativeAmount), NewModifyLiquiditiesRequest(s.contract, planner.Actions(), planner.Params(), deadline, s.NativeAmount))
 	s.Require().ErrorIs(rejectedErr, bind.ErrInvalidOptions)
 	s.Require().Nil(rejectedTx)
-	s.Require().Nil(rejectedHash)
 
 	var sentTx core.Transaction
 	var hash *types.Hash
 	s.Require().Eventually(func() bool {
-		sentTx, hash, err = s.positionManager.ModifyLiquidities(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewModifyLiquiditiesRequest(s.contract, planner.Actions(), planner.Params(), deadline, s.NativeAmount))
+		sentTx, err = s.positionManager.ModifyLiquidities(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewModifyLiquiditiesRequest(s.contract, planner.Actions(), planner.Params(), deadline, s.NativeAmount))
+		if err == nil {
+			hash, err = sentTx.Hash()
+		}
 		return !errors.Is(err, ErrPoolNotInitialized)
 	}, 20*time.Second, s.ReceiptPollInterval, "native pool still not initialized on the estimating node")
 	s.Require().NoError(err)
@@ -1089,7 +1119,10 @@ func (s *PositionManagerSuite) Test18NativePosition() {
 	var burnTx core.Transaction
 	var burnHash *types.Hash
 	s.Require().Eventually(func() bool {
-		burnTx, burnHash, err = s.positionManager.ModifyLiquidities(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewModifyLiquiditiesRequest(s.contract, burnPlanner.Actions(), burnPlanner.Params(), deadline, nil))
+		burnTx, err = s.positionManager.ModifyLiquidities(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewModifyLiquiditiesRequest(s.contract, burnPlanner.Actions(), burnPlanner.Params(), deadline, nil))
+		if err == nil {
+			burnHash, err = burnTx.Hash()
+		}
 		return err == nil || burnTx != nil
 	}, 20*time.Second, s.ReceiptPollInterval, "native position still not visible on the estimating node")
 	s.Require().NoError(err)

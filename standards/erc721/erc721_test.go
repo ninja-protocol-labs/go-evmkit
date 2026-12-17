@@ -124,7 +124,9 @@ func (s *ERC721Suite) SetupSuite() {
 			salt,
 		)
 
-		deployTx, hash, err := s.deployer.Deploy(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(s.factory, deployment))
+		deployTx, err := s.deployer.Deploy(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(s.factory, deployment))
+		s.Require().NoError(err)
+		hash, err := deployTx.Hash()
 		s.Require().NoError(err)
 
 		s.mu.Lock()
@@ -341,7 +343,9 @@ func (s *ERC721Suite) Test06Approve() {
 			tmpl.WithNonce(txs[0].AddressNonce() + uint64(i))
 		}
 
-		signed, hash, err := s.erc721.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewApproveRequest(contract, s.to, tokenId))
+		signed, err := s.erc721.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewApproveRequest(contract, s.to, tokenId))
+		s.Require().NoError(err)
+		hash, err := signed.Hash()
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, signed.MaxFee())
@@ -391,11 +395,10 @@ func (s *ERC721Suite) Test07ApproveInvalidApprover() {
 	strangerAddr := core.PubkeyToAddress(stranger.PublicKey())
 
 	for _, contract := range s.contracts {
-		signed, hash, err := s.erc721.Approve(s.ctx, bind.NewTransactOptions(stranger, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewApproveRequest(contract, s.from, tokenId))
+		signed, err := s.erc721.Approve(s.ctx, bind.NewTransactOptions(stranger, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewApproveRequest(contract, s.from, tokenId))
 		s.Require().Error(err)
 		s.Require().ErrorIs(err, ErrInvalidApprover)
 		s.Require().Nil(signed)
-		s.Require().Nil(hash)
 
 		var rpcErr *rpc.ResponseError
 		s.Require().ErrorAs(err, &rpcErr)
@@ -568,7 +571,9 @@ func (s *ERC721Suite) Test14SafeTransferFrom() {
 			tmpl.WithNonce(txs[0].AddressNonce() + uint64(i))
 		}
 
-		signed, hash, err := s.erc721.SafeTransferFrom(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewSafeTransferFromRequest(contract, s.from, s.to, tokenId))
+		signed, err := s.erc721.SafeTransferFrom(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewSafeTransferFromRequest(contract, s.from, s.to, tokenId))
+		s.Require().NoError(err)
+		hash, err := signed.Hash()
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, signed.MaxFee())
@@ -613,11 +618,10 @@ func (s *ERC721Suite) Test15SafeTransferFromInvalidReceiver() {
 	zero := types.ZeroAddress()
 
 	for _, contract := range s.contracts {
-		signed, hash, err := s.erc721.SafeTransferFrom(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSafeTransferFromRequest(contract, s.from, zero, tokenId))
+		signed, err := s.erc721.SafeTransferFrom(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSafeTransferFromRequest(contract, s.from, zero, tokenId))
 		s.Require().Error(err)
 		s.Require().ErrorIs(err, ErrInvalidReceiver)
 		s.Require().Nil(signed)
-		s.Require().Nil(hash)
 
 		var rpcErr *rpc.ResponseError
 		s.Require().ErrorAs(err, &rpcErr)
@@ -642,7 +646,9 @@ func (s *ERC721Suite) Test16SafeTransferFromWithData() {
 			tmpl.WithNonce(txs[0].AddressNonce() + uint64(i))
 		}
 
-		signed, hash, err := s.erc721.SafeTransferFromWithData(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewSafeTransferFromWithDataRequest(contract, s.from, s.to, tokenId, callData))
+		signed, err := s.erc721.SafeTransferFromWithData(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewSafeTransferFromWithDataRequest(contract, s.from, s.to, tokenId, callData))
+		s.Require().NoError(err)
+		hash, err := signed.Hash()
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, signed.MaxFee())
@@ -682,7 +688,9 @@ func (s *ERC721Suite) Test17SetApprovalForAll() {
 			tmpl.WithNonce(txs[0].AddressNonce() + uint64(i))
 		}
 
-		signed, hash, err := s.erc721.SetApprovalForAll(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewSetApprovalForAllRequest(contract, s.to, true))
+		signed, err := s.erc721.SetApprovalForAll(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewSetApprovalForAllRequest(contract, s.to, true))
+		s.Require().NoError(err)
+		hash, err := signed.Hash()
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, signed.MaxFee())
@@ -714,7 +722,9 @@ func (s *ERC721Suite) Test17SetApprovalForAll() {
 			tmpl.WithNonce(revertTxs[0].AddressNonce() + uint64(i))
 		}
 
-		signed, hash, err := s.erc721.SetApprovalForAll(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewSetApprovalForAllRequest(contract, s.to, false))
+		signed, err := s.erc721.SetApprovalForAll(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewSetApprovalForAllRequest(contract, s.to, false))
+		s.Require().NoError(err)
+		hash, err := signed.Hash()
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, signed.MaxFee())
@@ -756,11 +766,10 @@ func (s *ERC721Suite) Test18SetApprovalForAllInvalidOperator() {
 	zero := types.ZeroAddress()
 
 	for _, contract := range s.contracts {
-		signed, hash, err := s.erc721.SetApprovalForAll(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetApprovalForAllRequest(contract, zero, true))
+		signed, err := s.erc721.SetApprovalForAll(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetApprovalForAllRequest(contract, zero, true))
 		s.Require().Error(err)
 		s.Require().ErrorIs(err, ErrInvalidOperator)
 		s.Require().Nil(signed)
-		s.Require().Nil(hash)
 
 		var rpcErr *rpc.ResponseError
 		s.Require().ErrorAs(err, &rpcErr)
@@ -847,7 +856,9 @@ func (s *ERC721Suite) Test22TransferFrom() {
 			tmpl.WithNonce(txs[0].AddressNonce() + uint64(i))
 		}
 
-		signed, hash, err := s.erc721.TransferFrom(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewTransferFromRequest(contract, s.from, s.to, tokenId))
+		signed, err := s.erc721.TransferFrom(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewTransferFromRequest(contract, s.from, s.to, tokenId))
+		s.Require().NoError(err)
+		hash, err := signed.Hash()
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, signed.MaxFee())
@@ -892,11 +903,10 @@ func (s *ERC721Suite) Test23TransferFromInvalidReceiver() {
 	zero := types.ZeroAddress()
 
 	for _, contract := range s.contracts {
-		signed, hash, err := s.erc721.TransferFrom(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferFromRequest(contract, s.from, zero, tokenId))
+		signed, err := s.erc721.TransferFrom(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferFromRequest(contract, s.from, zero, tokenId))
 		s.Require().Error(err)
 		s.Require().ErrorIs(err, ErrInvalidReceiver)
 		s.Require().Nil(signed)
-		s.Require().Nil(hash)
 
 		var rpcErr *rpc.ResponseError
 		s.Require().ErrorAs(err, &rpcErr)

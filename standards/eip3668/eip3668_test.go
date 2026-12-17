@@ -127,7 +127,9 @@ func (s *EIP3668Suite) SetupSuite() {
 	var deployed []*types.Address
 	for _, role := range []string{"outer", "inner"} {
 		deployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(code, abi.NewTypes(abi.Address), []any{signer}), [32]byte(core.Keccak256(fmt.Appendf(nil, "%s-%s-%d", s.Salt, role, run)).Bytes()))
-		_, hash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(factory, deployment))
+		signed, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(factory, deployment))
+		s.Require().NoError(err)
+		hash, err := signed.Hash()
 		s.Require().NoError(err)
 		receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 		s.Require().NoError(err)

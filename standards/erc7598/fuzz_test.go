@@ -297,7 +297,9 @@ func FuzzWritesSendExactCalldata(f *testing.F) {
 			return nil
 		}).Once()
 
-		signed, hash, err := New(c).TransferWithSignature(t.Context(), bind.NewTransactOptions(key, tmpl), NewTransferWithSignatureRequest(contract, transfer, signature))
+		signed, err := New(c).TransferWithSignature(t.Context(), bind.NewTransactOptions(key, tmpl), NewTransferWithSignatureRequest(contract, transfer, signature))
+		require.NoError(t, err)
+		hash, err := signed.Hash()
 		require.NoError(t, err)
 		require.True(t, hash.Equal(core.Keccak256(raw)))
 		require.Equal(t, txNonce, signed.AddressNonce())

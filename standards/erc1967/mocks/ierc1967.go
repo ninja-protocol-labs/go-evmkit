@@ -610,7 +610,7 @@ func (_c *IERC1967_ProxiableUUID_Call) RunAndReturn(run func(ctx context.Context
 }
 
 // ProxyAdminUpgradeAndCall provides a mock function for the type IERC1967
-func (_mock *IERC1967) ProxyAdminUpgradeAndCall(ctx context.Context, opts *bind.TransactOptions, req *erc1967.ProxyAdminUpgradeAndCallRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IERC1967) ProxyAdminUpgradeAndCall(ctx context.Context, opts *bind.TransactOptions, req *erc1967.ProxyAdminUpgradeAndCallRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -618,9 +618,8 @@ func (_mock *IERC1967) ProxyAdminUpgradeAndCall(ctx context.Context, opts *bind.
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc1967.ProxyAdminUpgradeAndCallRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc1967.ProxyAdminUpgradeAndCallRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc1967.ProxyAdminUpgradeAndCallRequest) core.Transaction); ok {
@@ -630,19 +629,12 @@ func (_mock *IERC1967) ProxyAdminUpgradeAndCall(ctx context.Context, opts *bind.
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc1967.ProxyAdminUpgradeAndCallRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc1967.ProxyAdminUpgradeAndCallRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc1967.ProxyAdminUpgradeAndCallRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IERC1967_ProxyAdminUpgradeAndCall_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ProxyAdminUpgradeAndCall'
@@ -681,18 +673,18 @@ func (_c *IERC1967_ProxyAdminUpgradeAndCall_Call) Run(run func(ctx context.Conte
 	return _c
 }
 
-func (_c *IERC1967_ProxyAdminUpgradeAndCall_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IERC1967_ProxyAdminUpgradeAndCall_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IERC1967_ProxyAdminUpgradeAndCall_Call) Return(transaction core.Transaction, err error) *IERC1967_ProxyAdminUpgradeAndCall_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IERC1967_ProxyAdminUpgradeAndCall_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc1967.ProxyAdminUpgradeAndCallRequest) (core.Transaction, *types.Hash, error)) *IERC1967_ProxyAdminUpgradeAndCall_Call {
+func (_c *IERC1967_ProxyAdminUpgradeAndCall_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc1967.ProxyAdminUpgradeAndCallRequest) (core.Transaction, error)) *IERC1967_ProxyAdminUpgradeAndCall_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // UpgradeBeacon provides a mock function for the type IERC1967
-func (_mock *IERC1967) UpgradeBeacon(ctx context.Context, opts *bind.TransactOptions, req *erc1967.UpgradeBeaconRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IERC1967) UpgradeBeacon(ctx context.Context, opts *bind.TransactOptions, req *erc1967.UpgradeBeaconRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -700,9 +692,8 @@ func (_mock *IERC1967) UpgradeBeacon(ctx context.Context, opts *bind.TransactOpt
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc1967.UpgradeBeaconRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc1967.UpgradeBeaconRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc1967.UpgradeBeaconRequest) core.Transaction); ok {
@@ -712,19 +703,12 @@ func (_mock *IERC1967) UpgradeBeacon(ctx context.Context, opts *bind.TransactOpt
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc1967.UpgradeBeaconRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc1967.UpgradeBeaconRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc1967.UpgradeBeaconRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IERC1967_UpgradeBeacon_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpgradeBeacon'
@@ -763,12 +747,12 @@ func (_c *IERC1967_UpgradeBeacon_Call) Run(run func(ctx context.Context, opts *b
 	return _c
 }
 
-func (_c *IERC1967_UpgradeBeacon_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IERC1967_UpgradeBeacon_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IERC1967_UpgradeBeacon_Call) Return(transaction core.Transaction, err error) *IERC1967_UpgradeBeacon_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IERC1967_UpgradeBeacon_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc1967.UpgradeBeaconRequest) (core.Transaction, *types.Hash, error)) *IERC1967_UpgradeBeacon_Call {
+func (_c *IERC1967_UpgradeBeacon_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc1967.UpgradeBeaconRequest) (core.Transaction, error)) *IERC1967_UpgradeBeacon_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -846,7 +830,7 @@ func (_c *IERC1967_UpgradeInterfaceVersion_Call) RunAndReturn(run func(ctx conte
 }
 
 // UpgradeToAndCall provides a mock function for the type IERC1967
-func (_mock *IERC1967) UpgradeToAndCall(ctx context.Context, opts *bind.TransactOptions, req *erc1967.UpgradeToAndCallRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IERC1967) UpgradeToAndCall(ctx context.Context, opts *bind.TransactOptions, req *erc1967.UpgradeToAndCallRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -854,9 +838,8 @@ func (_mock *IERC1967) UpgradeToAndCall(ctx context.Context, opts *bind.Transact
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc1967.UpgradeToAndCallRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc1967.UpgradeToAndCallRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc1967.UpgradeToAndCallRequest) core.Transaction); ok {
@@ -866,19 +849,12 @@ func (_mock *IERC1967) UpgradeToAndCall(ctx context.Context, opts *bind.Transact
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc1967.UpgradeToAndCallRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc1967.UpgradeToAndCallRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc1967.UpgradeToAndCallRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IERC1967_UpgradeToAndCall_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpgradeToAndCall'
@@ -917,12 +893,12 @@ func (_c *IERC1967_UpgradeToAndCall_Call) Run(run func(ctx context.Context, opts
 	return _c
 }
 
-func (_c *IERC1967_UpgradeToAndCall_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IERC1967_UpgradeToAndCall_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IERC1967_UpgradeToAndCall_Call) Return(transaction core.Transaction, err error) *IERC1967_UpgradeToAndCall_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IERC1967_UpgradeToAndCall_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc1967.UpgradeToAndCallRequest) (core.Transaction, *types.Hash, error)) *IERC1967_UpgradeToAndCall_Call {
+func (_c *IERC1967_UpgradeToAndCall_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc1967.UpgradeToAndCallRequest) (core.Transaction, error)) *IERC1967_UpgradeToAndCall_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -162,7 +162,9 @@ func (s *PoolManagerSuite) SetupSuite() {
 
 		tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithBaseFeeMultiplier(150)
 
-		deployTx, hash, err := s.deployer.Deploy(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), deploy.NewCreate2Request(s.nicks, deployment))
+		deployTx, err := s.deployer.Deploy(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), deploy.NewCreate2Request(s.nicks, deployment))
+		s.Require().NoError(err)
+		hash, err := deployTx.Hash()
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, deployTx.MaxFee())
@@ -196,7 +198,9 @@ func (s *PoolManagerSuite) SetupSuite() {
 		s.Require().NoError(err)
 
 		mintTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithBaseFeeMultiplier(150)
-		mintTx, mintHash, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, mintTmpl), token, calldata)
+		mintTx, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, mintTmpl), token, calldata)
+		s.Require().NoError(err)
+		mintHash, err := mintTx.Hash()
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, mintTx.MaxFee())
@@ -208,7 +212,9 @@ func (s *PoolManagerSuite) SetupSuite() {
 		s.T().Logf("SetupSuite: minted %s %s to %s (tx %s)", s.MintValue, symbols[i], s.from, mintHash)
 
 		for _, spender := range []*types.Address{s.poolModifyLiquidityTest, s.poolSwapTest} {
-			approveTx, approveHash, err := s.erc20.Approve(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc20.NewApproveRequest(token, spender, s.MintValue))
+			approveTx, err := s.erc20.Approve(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc20.NewApproveRequest(token, spender, s.MintValue))
+			s.Require().NoError(err)
+			approveHash, err := approveTx.Hash()
 			s.Require().NoError(err)
 			s.mu.Lock()
 			s.totalFee.Add(s.totalFee, approveTx.MaxFee())
@@ -360,7 +366,9 @@ func (s *PoolManagerSuite) Test02CallInitializePredictsTick() {
 }
 
 func (s *PoolManagerSuite) Test03Initialize() {
-	sentTx, hash, err := s.poolManager.Initialize(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewInitializeRequest(s.contract, s.key, s.sqrtPriceX96))
+	sentTx, err := s.poolManager.Initialize(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewInitializeRequest(s.contract, s.key, s.sqrtPriceX96))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -416,10 +424,9 @@ func (s *PoolManagerSuite) Test03Initialize() {
 }
 
 func (s *PoolManagerSuite) Test04InitializeAlreadyInitialized() {
-	revertTx, revertHash, err := s.poolManager.Initialize(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewInitializeRequest(s.contract, s.key, s.sqrtPriceX96))
+	revertTx, err := s.poolManager.Initialize(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewInitializeRequest(s.contract, s.key, s.sqrtPriceX96))
 	s.Require().ErrorIs(err, ErrPoolAlreadyInitialized)
 	s.Require().Nil(revertTx)
-	s.Require().Nil(revertHash)
 
 	tick, callErr := s.poolManager.CallInitialize(s.T().Context(), bind.NewCallOptions().WithFrom(s.from), NewInitializeRequest(s.contract, s.key, s.sqrtPriceX96))
 	s.Require().ErrorIs(callErr, ErrPoolAlreadyInitialized)
@@ -437,10 +444,9 @@ func (s *PoolManagerSuite) Test05InitializeCurrenciesReversed() {
 	s.Require().ErrorIs(callErr, ErrCurrenciesOutOfOrderOrEqual)
 	s.Require().Nil(tick)
 
-	revertTx, revertHash, err := s.poolManager.Initialize(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewInitializeRequest(s.contract, key, s.sqrtPriceX96))
+	revertTx, err := s.poolManager.Initialize(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewInitializeRequest(s.contract, key, s.sqrtPriceX96))
 	s.Require().ErrorIs(err, ErrCurrenciesOutOfOrderOrEqual)
 	s.Require().Nil(revertTx)
-	s.Require().Nil(revertHash)
 
 	s.T().Logf("PoolManager %s Test05InitializeCurrenciesReversed Result", s.contract)
 	s.T().Logf("\tKey: currency0=%s currency1=%s", key.Currency0, key.Currency1)
@@ -592,90 +598,81 @@ func (s *PoolManagerSuite) Test18CallSettleForLocked() {
 }
 
 func (s *PoolManagerSuite) Test19ModifyLiquidityLocked() {
-	revertTx, revertHash, err := s.poolManager.ModifyLiquidity(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewModifyLiquidityRequest(s.contract, s.key, NewLiquidityParams(big.NewInt(-60), big.NewInt(60), big.NewInt(1), [32]byte{}), nil))
+	revertTx, err := s.poolManager.ModifyLiquidity(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewModifyLiquidityRequest(s.contract, s.key, NewLiquidityParams(big.NewInt(-60), big.NewInt(60), big.NewInt(1), [32]byte{}), nil))
 	s.Require().ErrorIs(err, ErrManagerLocked)
 	s.Require().Nil(revertTx)
-	s.Require().Nil(revertHash)
 
 	s.T().Logf("PoolManager %s Test19ModifyLiquidityLocked Result", s.contract)
 	s.T().Logf("\tError: %v", err)
 }
 
 func (s *PoolManagerSuite) Test20SwapLocked() {
-	revertTx, revertHash, err := s.poolManager.Swap(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSwapRequest(s.contract, s.key, NewSwapAmountParams(true, big.NewInt(-1), big.NewInt(4295128740)), nil))
+	revertTx, err := s.poolManager.Swap(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSwapRequest(s.contract, s.key, NewSwapAmountParams(true, big.NewInt(-1), big.NewInt(4295128740)), nil))
 	s.Require().ErrorIs(err, ErrManagerLocked)
 	s.Require().Nil(revertTx)
-	s.Require().Nil(revertHash)
 
 	s.T().Logf("PoolManager %s Test20SwapLocked Result", s.contract)
 	s.T().Logf("\tError: %v", err)
 }
 
 func (s *PoolManagerSuite) Test21DonateLocked() {
-	revertTx, revertHash, err := s.poolManager.Donate(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewDonateRequest(s.contract, s.key, big.NewInt(1), big.NewInt(1), nil))
+	revertTx, err := s.poolManager.Donate(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewDonateRequest(s.contract, s.key, big.NewInt(1), big.NewInt(1), nil))
 	s.Require().ErrorIs(err, ErrManagerLocked)
 	s.Require().Nil(revertTx)
-	s.Require().Nil(revertHash)
 
 	s.T().Logf("PoolManager %s Test21DonateLocked Result", s.contract)
 	s.T().Logf("\tError: %v", err)
 }
 
 func (s *PoolManagerSuite) Test22TakeLocked() {
-	revertTx, revertHash, err := s.poolManager.Take(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTakeRequest(s.contract, s.currency0, s.from, big.NewInt(1)))
+	revertTx, err := s.poolManager.Take(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTakeRequest(s.contract, s.currency0, s.from, big.NewInt(1)))
 	s.Require().ErrorIs(err, ErrManagerLocked)
 	s.Require().Nil(revertTx)
-	s.Require().Nil(revertHash)
 
 	s.T().Logf("PoolManager %s Test22TakeLocked Result", s.contract)
 	s.T().Logf("\tError: %v", err)
 }
 
 func (s *PoolManagerSuite) Test23SettleLocked() {
-	revertTx, revertHash, err := s.poolManager.Settle(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSettleRequest(s.contract, nil))
+	revertTx, err := s.poolManager.Settle(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSettleRequest(s.contract, nil))
 	s.Require().ErrorIs(err, ErrManagerLocked)
 	s.Require().Nil(revertTx)
-	s.Require().Nil(revertHash)
 
 	s.T().Logf("PoolManager %s Test23SettleLocked Result", s.contract)
 	s.T().Logf("\tError: %v", err)
 }
 
 func (s *PoolManagerSuite) Test24SettleForLocked() {
-	revertTx, revertHash, err := s.poolManager.SettleFor(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSettleForRequest(s.contract, s.from, nil))
+	revertTx, err := s.poolManager.SettleFor(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSettleForRequest(s.contract, s.from, nil))
 	s.Require().ErrorIs(err, ErrManagerLocked)
 	s.Require().Nil(revertTx)
-	s.Require().Nil(revertHash)
 
 	s.T().Logf("PoolManager %s Test24SettleForLocked Result", s.contract)
 	s.T().Logf("\tError: %v", err)
 }
 
 func (s *PoolManagerSuite) Test25ClearLocked() {
-	revertTx, revertHash, err := s.poolManager.Clear(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewClearRequest(s.contract, s.currency0, big.NewInt(0)))
+	revertTx, err := s.poolManager.Clear(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewClearRequest(s.contract, s.currency0, big.NewInt(0)))
 	s.Require().ErrorIs(err, ErrManagerLocked)
 	s.Require().Nil(revertTx)
-	s.Require().Nil(revertHash)
 
 	s.T().Logf("PoolManager %s Test25ClearLocked Result", s.contract)
 	s.T().Logf("\tError: %v", err)
 }
 
 func (s *PoolManagerSuite) Test26MintLocked() {
-	revertTx, revertHash, err := s.poolManager.Mint(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewMintRequest(s.contract, s.from, s.currency0.Big(), big.NewInt(1)))
+	revertTx, err := s.poolManager.Mint(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewMintRequest(s.contract, s.from, s.currency0.Big(), big.NewInt(1)))
 	s.Require().ErrorIs(err, ErrManagerLocked)
 	s.Require().Nil(revertTx)
-	s.Require().Nil(revertHash)
 
 	s.T().Logf("PoolManager %s Test26MintLocked Result", s.contract)
 	s.T().Logf("\tError: %v", err)
 }
 
 func (s *PoolManagerSuite) Test27BurnLocked() {
-	revertTx, revertHash, err := s.poolManager.Burn(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewBurnRequest(s.contract, s.from, s.currency0.Big(), big.NewInt(1)))
+	revertTx, err := s.poolManager.Burn(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewBurnRequest(s.contract, s.from, s.currency0.Big(), big.NewInt(1)))
 	s.Require().ErrorIs(err, ErrManagerLocked)
 	s.Require().Nil(revertTx)
-	s.Require().Nil(revertHash)
 
 	s.T().Logf("PoolManager %s Test27BurnLocked Result", s.contract)
 	s.T().Logf("\tError: %v", err)
@@ -689,10 +686,9 @@ func (s *PoolManagerSuite) Test28UnlockFromEOAReverts() {
 	_, isRPC := errors.AsType[*rpc.ResponseError](callErr)
 	s.Require().True(isRPC)
 
-	sent, hash, err := s.poolManager.Unlock(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewUnlockRequest(s.contract, nil))
+	sent, err := s.poolManager.Unlock(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewUnlockRequest(s.contract, nil))
 	s.Require().Error(err)
 	s.Require().Nil(sent)
-	s.Require().Nil(hash)
 
 	s.T().Logf("PoolManager %s Test28UnlockFromEOAReverts Result", s.contract)
 	s.T().Logf("\tCallUnlock error: %v", callErr)
@@ -700,7 +696,9 @@ func (s *PoolManagerSuite) Test28UnlockFromEOAReverts() {
 }
 
 func (s *PoolManagerSuite) Test29Sync() {
-	sentTx, hash, err := s.poolManager.Sync(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSyncRequest(s.contract, s.currency0))
+	sentTx, err := s.poolManager.Sync(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSyncRequest(s.contract, s.currency0))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -721,10 +719,9 @@ func (s *PoolManagerSuite) Test30SetProtocolFeeInvalidCaller() {
 	s.Require().NoError(err)
 	s.Require().False(controller.Equal(s.from), "s.from shouldn't be the protocol fee controller")
 
-	revertTx, revertHash, err := s.poolManager.SetProtocolFee(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetProtocolFeeRequest(s.contract, s.key, big.NewInt(0)))
+	revertTx, err := s.poolManager.SetProtocolFee(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetProtocolFeeRequest(s.contract, s.key, big.NewInt(0)))
 	s.Require().ErrorIs(err, ErrInvalidCaller)
 	s.Require().Nil(revertTx)
-	s.Require().Nil(revertHash)
 
 	s.T().Logf("PoolManager %s Test30SetProtocolFeeInvalidCaller Result", s.contract)
 	s.T().Logf("\tCaller: %s (controller is %s)", s.from, controller)
@@ -736,10 +733,9 @@ func (s *PoolManagerSuite) Test31CollectProtocolFeesInvalidCaller() {
 	s.Require().ErrorIs(callErr, ErrInvalidCaller)
 	s.Require().Nil(collected)
 
-	revertTx, revertHash, err := s.poolManager.CollectProtocolFees(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewCollectProtocolFeesRequest(s.contract, s.from, s.currency0, big.NewInt(0)))
+	revertTx, err := s.poolManager.CollectProtocolFees(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewCollectProtocolFeesRequest(s.contract, s.from, s.currency0, big.NewInt(0)))
 	s.Require().ErrorIs(err, ErrInvalidCaller)
 	s.Require().Nil(revertTx)
-	s.Require().Nil(revertHash)
 
 	s.T().Logf("PoolManager %s Test31CollectProtocolFeesInvalidCaller Result", s.contract)
 	s.T().Logf("\tCallCollectProtocolFees error: %v", callErr)
@@ -747,10 +743,9 @@ func (s *PoolManagerSuite) Test31CollectProtocolFeesInvalidCaller() {
 }
 
 func (s *PoolManagerSuite) Test32SetProtocolFeeControllerNotOwner() {
-	revertTx, revertHash, err := s.poolManager.SetProtocolFeeController(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetProtocolFeeControllerRequest(s.contract, s.from))
+	revertTx, err := s.poolManager.SetProtocolFeeController(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetProtocolFeeControllerRequest(s.contract, s.from))
 	s.Require().ErrorIs(err, ErrUnknown)
 	s.Require().Nil(revertTx)
-	s.Require().Nil(revertHash)
 
 	s.T().Logf("PoolManager %s Test32SetProtocolFeeControllerNotOwner Result", s.contract)
 	s.T().Logf("\tRequest: controller=%s", s.from)
@@ -758,10 +753,9 @@ func (s *PoolManagerSuite) Test32SetProtocolFeeControllerNotOwner() {
 }
 
 func (s *PoolManagerSuite) Test33UpdateDynamicLPFeeUnauthorized() {
-	revertTx, revertHash, err := s.poolManager.UpdateDynamicLPFee(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewUpdateDynamicLPFeeRequest(s.contract, s.key, big.NewInt(500)))
+	revertTx, err := s.poolManager.UpdateDynamicLPFee(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewUpdateDynamicLPFeeRequest(s.contract, s.key, big.NewInt(500)))
 	s.Require().ErrorIs(err, ErrUnauthorizedDynamicLPFeeUpdate)
 	s.Require().Nil(revertTx)
-	s.Require().Nil(revertHash)
 
 	s.T().Logf("PoolManager %s Test33UpdateDynamicLPFeeUnauthorized Result", s.contract)
 	s.T().Logf("\tKey: fee=%s hooks=%s", s.key.Fee, s.key.Hooks)
@@ -789,7 +783,9 @@ func (s *PoolManagerSuite) Test34ModifyLiquidityThroughTestRouter() {
 	s.Require().NoError(err)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithBaseFeeMultiplier(150)
-	sentTx, hash, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, tmpl), s.poolModifyLiquidityTest, calldata)
+	sentTx, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, tmpl), s.poolModifyLiquidityTest, calldata)
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -871,7 +867,9 @@ func (s *PoolManagerSuite) Test35SwapThroughTestRouter() {
 	s.Require().NoError(err)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithBaseFeeMultiplier(150)
-	sentTx, hash, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, tmpl), s.poolSwapTest, calldata)
+	sentTx, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, tmpl), s.poolSwapTest, calldata)
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -962,7 +960,9 @@ func (s *PoolManagerSuite) Test36SwapRejectsBadPriceLimit() {
 }
 
 func (s *PoolManagerSuite) Test37SetOperator() {
-	sentTx, hash, err := s.poolManager.SetOperator(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc6909.NewSetOperatorRequest(s.contract, s.spender, true))
+	sentTx, err := s.poolManager.SetOperator(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc6909.NewSetOperatorRequest(s.contract, s.spender, true))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -988,7 +988,9 @@ func (s *PoolManagerSuite) Test37SetOperator() {
 		return err == nil && after
 	}, 20*time.Second, s.ReceiptPollInterval, "operator not visible at the receipt block")
 
-	revokeTx, revokeHash, err := s.poolManager.SetOperator(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc6909.NewSetOperatorRequest(s.contract, s.spender, false))
+	revokeTx, err := s.poolManager.SetOperator(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc6909.NewSetOperatorRequest(s.contract, s.spender, false))
+	s.Require().NoError(err)
+	revokeHash, err := revokeTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, revokeTx.MaxFee())
@@ -1016,7 +1018,9 @@ func (s *PoolManagerSuite) Test38ApproveAndTransferZero() {
 	id := s.currency0.Big()
 	amount := big.NewInt(100)
 
-	sentTx, hash, err := s.poolManager.Approve(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc6909.NewApproveRequest(s.contract, s.spender, id, amount))
+	sentTx, err := s.poolManager.Approve(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc6909.NewApproveRequest(s.contract, s.spender, id, amount))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -1043,7 +1047,9 @@ func (s *PoolManagerSuite) Test38ApproveAndTransferZero() {
 		return err == nil && amount.Cmp(allowance) == 0
 	}, 20*time.Second, s.ReceiptPollInterval, "allowance not visible at the receipt block")
 
-	transferTx, transferHash, err := s.poolManager.Transfer(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc6909.NewTransferRequest(s.contract, s.spender, id, big.NewInt(0)))
+	transferTx, err := s.poolManager.Transfer(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc6909.NewTransferRequest(s.contract, s.spender, id, big.NewInt(0)))
+	s.Require().NoError(err)
+	transferHash, err := transferTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, transferTx.MaxFee())
@@ -1063,10 +1069,9 @@ func (s *PoolManagerSuite) Test38ApproveAndTransferZero() {
 	s.Require().Zero(id.Cmp(transfers[0].Id))
 	s.Require().Zero(transfers[0].Amount.Sign())
 
-	overTx, overHash, overErr := s.poolManager.Transfer(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc6909.NewTransferRequest(s.contract, s.spender, id, big.NewInt(1)))
+	overTx, overErr := s.poolManager.Transfer(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc6909.NewTransferRequest(s.contract, s.spender, id, big.NewInt(1)))
 	s.Require().Error(overErr)
 	s.Require().Nil(overTx)
-	s.Require().Nil(overHash)
 
 	s.T().Logf("PoolManager %s Test38ApproveAndTransferZero Result", s.contract)
 	s.T().Logf("\tApprove tx: %s, Allowance(from, spender, %s): %s", hash, id, allowance)
@@ -1140,7 +1145,9 @@ func (s *PoolManagerSuite) Test40ClaimCallSimulations() {
 func (s *PoolManagerSuite) Test41TransferFromSelfZero() {
 	id := s.currency1.Big()
 
-	sentTx, hash, err := s.poolManager.TransferFrom(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc6909.NewTransferFromRequest(s.contract, s.from, s.spender, id, big.NewInt(0)))
+	sentTx, err := s.poolManager.TransferFrom(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc6909.NewTransferFromRequest(s.contract, s.from, s.spender, id, big.NewInt(0)))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -1160,10 +1167,9 @@ func (s *PoolManagerSuite) Test41TransferFromSelfZero() {
 	s.Require().Zero(id.Cmp(transfers[0].Id))
 	s.Require().Zero(transfers[0].Amount.Sign())
 
-	revertTx, revertHash, revertErr := s.poolManager.TransferFrom(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc6909.NewTransferFromRequest(s.contract, s.from, s.spender, id, big.NewInt(1)))
+	revertTx, revertErr := s.poolManager.TransferFrom(s.T().Context(), bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc6909.NewTransferFromRequest(s.contract, s.from, s.spender, id, big.NewInt(1)))
 	s.Require().Error(revertErr)
 	s.Require().Nil(revertTx)
-	s.Require().Nil(revertHash)
 
 	s.T().Logf("PoolManager %s Test41TransferFromSelfZero Result", s.contract)
 	s.T().Logf("\tTransferFrom(self, spender, %s, 0) tx: %s (block %d, gas %d)", id, hash, receipt.BlockNumber, receipt.GasUsed)

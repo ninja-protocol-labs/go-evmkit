@@ -115,11 +115,17 @@ func TestWritesSendCalldata(t *testing.T) {
 	}).Times(3)
 	client := New(c)
 
-	_, claimHash, err := client.Claim(t.Context(), opts, NewClaimRequest(registrar, beef))
+	claimTx, err := client.Claim(t.Context(), opts, NewClaimRequest(registrar, beef))
 	require.NoError(t, err)
-	_, claimWithResolverHash, err := client.ClaimWithResolver(t.Context(), opts, NewClaimWithResolverRequest(registrar, beef, zero))
+	claimHash, err := claimTx.Hash()
 	require.NoError(t, err)
-	signed, setNameHash, err := client.SetName(t.Context(), opts, NewSetNameRequest(registrar, "vitalik.eth"))
+	claimWithResolverTx, err := client.ClaimWithResolver(t.Context(), opts, NewClaimWithResolverRequest(registrar, beef, zero))
+	require.NoError(t, err)
+	claimWithResolverHash, err := claimWithResolverTx.Hash()
+	require.NoError(t, err)
+	signed, err := client.SetName(t.Context(), opts, NewSetNameRequest(registrar, "vitalik.eth"))
+	require.NoError(t, err)
+	setNameHash, err := signed.Hash()
 	require.NoError(t, err)
 	require.Equal(t, uint64(7), signed.AddressNonce())
 
@@ -154,10 +160,9 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32000, Message: "nonce too low"}).Twice()
 
-	signed, hash, err := New(c).SetName(t.Context(), bind.NewTransactOptions(key, tmpl), NewSetNameRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), "vitalik.eth"))
+	signed, err := New(c).SetName(t.Context(), bind.NewTransactOptions(key, tmpl), NewSetNameRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), "vitalik.eth"))
 	require.ErrorContains(t, err, "eip181: setName: ")
 	require.ErrorContains(t, err, "nonce too low")
-	require.Nil(t, hash)
 	require.NotNil(t, signed)
 	require.Equal(t, uint64(11), signed.AddressNonce())
 }
@@ -180,24 +185,21 @@ func TestInvalidRequestsDoNotCallRPC(t *testing.T) {
 		require.ErrorContains(t, err, "eip181: name: ")
 	}
 	for _, req := range []*ClaimRequest{nil, NewClaimRequest(nil, registrar), NewClaimRequest(registrar, nil)} {
-		signed, hash, err := client.Claim(t.Context(), opts, req)
+		signed, err := client.Claim(t.Context(), opts, req)
 		require.ErrorIs(t, err, bind.ErrInvalidRequest)
 		require.ErrorContains(t, err, "eip181: claim: ")
 		require.Nil(t, signed)
-		require.Nil(t, hash)
 	}
 	for _, req := range []*ClaimWithResolverRequest{nil, NewClaimWithResolverRequest(registrar, registrar, nil)} {
-		signed, hash, err := client.ClaimWithResolver(t.Context(), opts, req)
+		signed, err := client.ClaimWithResolver(t.Context(), opts, req)
 		require.ErrorIs(t, err, bind.ErrInvalidRequest)
 		require.ErrorContains(t, err, "eip181: claimWithResolver: ")
 		require.Nil(t, signed)
-		require.Nil(t, hash)
 	}
 	for _, req := range []*SetNameRequest{nil, NewSetNameRequest(nil, "vitalik.eth")} {
-		signed, hash, err := client.SetName(t.Context(), opts, req)
+		signed, err := client.SetName(t.Context(), opts, req)
 		require.ErrorIs(t, err, bind.ErrInvalidRequest)
 		require.ErrorContains(t, err, "eip181: setName: ")
 		require.Nil(t, signed)
-		require.Nil(t, hash)
 	}
 }

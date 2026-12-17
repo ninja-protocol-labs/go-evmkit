@@ -217,15 +217,15 @@ func TestMethodsRejectInvalidRequestAndOptionsWithoutRPC(t *testing.T) {
 	_, err = u.SignedRouteContext(ctx, nil, &SignedRouteContextRequest{})
 	require.EqualError(t, err, "universalrouter: signedRouteContext: invalid request: contract is nil")
 
-	_, _, err = u.Execute(ctx, txOpts, NewExecuteRequest(testRouter, NewPlanner(), nil, nil))
+	_, err = u.Execute(ctx, txOpts, NewExecuteRequest(testRouter, NewPlanner(), nil, nil))
 	require.EqualError(t, err, "universalrouter: execute: plan: invalid request: plan has no steps")
-	_, _, err = u.Execute(ctx, bind.NewTransactOptions(nil, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewExecuteRequest(testRouter, plan, nil, big.NewInt(1)))
+	_, err = u.Execute(ctx, bind.NewTransactOptions(nil, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewExecuteRequest(testRouter, plan, nil, big.NewInt(1)))
 	require.EqualError(t, err, "universalrouter: execute: invalid options: value must be nil")
-	_, _, err = u.Execute(ctx, nil, NewExecuteRequest(testRouter, plan, nil, nil))
+	_, err = u.Execute(ctx, nil, NewExecuteRequest(testRouter, plan, nil, nil))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.ErrorContains(t, err, "universalrouter: execute: ")
 
-	_, _, err = u.ExecuteSigned(ctx, txOpts, NewExecuteSignedRequest(testRouter, plan, [32]byte{}, [32]byte{}, false, [32]byte{}, []byte{0x01}, big.NewInt(1), new(big.Int).Lsh(big.NewInt(1), 256)))
+	_, err = u.ExecuteSigned(ctx, txOpts, NewExecuteSignedRequest(testRouter, plan, [32]byte{}, [32]byte{}, false, [32]byte{}, []byte{0x01}, big.NewInt(1), new(big.Int).Lsh(big.NewInt(1), 256)))
 	require.EqualError(t, err, "universalrouter: executeSigned: invalid request: nativeAmount exceeds uint256")
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 }
@@ -249,21 +249,21 @@ func TestWritesSignAndSend(t *testing.T) {
 		name     string
 		calldata []byte
 		value    *big.Int
-		send     func(u *UniversalRouter, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send     func(u *UniversalRouter, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
-		{"execute", withoutDeadline, nil, func(u *UniversalRouter, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"execute", withoutDeadline, nil, func(u *UniversalRouter, opts *bind.TransactOptions) (core.Transaction, error) {
 			return u.Execute(t.Context(), opts, NewExecuteRequest(testRouter, plan, nil, nil))
 		}},
-		{"execute native", withoutDeadline, native, func(u *UniversalRouter, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"execute native", withoutDeadline, native, func(u *UniversalRouter, opts *bind.TransactOptions) (core.Transaction, error) {
 			return u.Execute(t.Context(), opts, NewExecuteRequest(testRouter, plan, nil, native))
 		}},
-		{"execute deadline native", withDeadline, native, func(u *UniversalRouter, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"execute deadline native", withDeadline, native, func(u *UniversalRouter, opts *bind.TransactOptions) (core.Transaction, error) {
 			return u.Execute(t.Context(), opts, NewExecuteRequest(testRouter, plan, big.NewInt(1_700_000_000), native))
 		}},
-		{"executeSigned", signedCalldata, nil, func(u *UniversalRouter, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"executeSigned", signedCalldata, nil, func(u *UniversalRouter, opts *bind.TransactOptions) (core.Transaction, error) {
 			return u.ExecuteSigned(t.Context(), opts, NewExecuteSignedRequest(testRouter, plan, [32]byte{0x01}, [32]byte{0x02}, false, UncheckedNonce(), []byte{0x05}, big.NewInt(1_700_000_000), nil))
 		}},
-		{"executeSigned native", signedCalldata, native, func(u *UniversalRouter, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"executeSigned native", signedCalldata, native, func(u *UniversalRouter, opts *bind.TransactOptions) (core.Transaction, error) {
 			return u.ExecuteSigned(t.Context(), opts, NewExecuteSignedRequest(testRouter, plan, [32]byte{0x01}, [32]byte{0x02}, false, UncheckedNonce(), []byte{0x05}, big.NewInt(1_700_000_000), native))
 		}},
 	} {
@@ -287,7 +287,9 @@ func TestWritesSignAndSend(t *testing.T) {
 			}).Once()
 
 			opts := bind.NewTransactOptions(key, tmpl)
-			signed, hash, err := tc.send(New(c), opts)
+			signed, err := tc.send(New(c), opts)
+			require.NoError(t, err)
+			hash, err := signed.Hash()
 			require.NoError(t, err)
 			require.Nil(t, opts.Value)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
@@ -639,16 +641,16 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		data []byte
-		send func(u *UniversalRouter, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send func(u *UniversalRouter, opts *bind.TransactOptions) (core.Transaction, error)
 		want error
 	}{
-		{"execute deadline", deadlineSel[:], func(u *UniversalRouter, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"execute deadline", deadlineSel[:], func(u *UniversalRouter, opts *bind.TransactOptions) (core.Transaction, error) {
 			return u.Execute(t.Context(), opts, NewExecuteRequest(testRouter, plan, big.NewInt(1), nil))
 		}, ErrTransactionDeadlinePassed},
-		{"execute command failed", append(failedSel[:], failedArgs...), func(u *UniversalRouter, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"execute command failed", append(failedSel[:], failedArgs...), func(u *UniversalRouter, opts *bind.TransactOptions) (core.Transaction, error) {
 			return u.Execute(t.Context(), opts, NewExecuteRequest(testRouter, plan, nil, big.NewInt(1)))
 		}, ErrBalanceTooLow},
-		{"executeSigned nonce used", nonceSel[:], func(u *UniversalRouter, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"executeSigned nonce used", nonceSel[:], func(u *UniversalRouter, opts *bind.TransactOptions) (core.Transaction, error) {
 			return u.ExecuteSigned(t.Context(), opts, NewExecuteSignedRequest(testRouter, plan, [32]byte{}, [32]byte{}, true, [32]byte{0x01}, []byte{0x01}, big.NewInt(1), nil))
 		}, ErrNonceAlreadyUsed},
 	} {
@@ -666,11 +668,10 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 				return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(tc.data) + `"`)})
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			signed, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
 			require.ErrorIs(t, err, tc.want)
 			require.NotErrorIs(t, err, ErrUnknown)
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 		})
 	}
 }
@@ -689,11 +690,10 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("dial tcp: connection refused")).Twice()
 
-	signed, hash, err := New(c).Execute(t.Context(), bind.NewTransactOptions(key, tmpl), NewExecuteRequest(testRouter, NewPlanner().Append(NewWrapETHInput(AddressThis(), ContractBalance())), big.NewInt(1), big.NewInt(5)))
+	signed, err := New(c).Execute(t.Context(), bind.NewTransactOptions(key, tmpl), NewExecuteRequest(testRouter, NewPlanner().Append(NewWrapETHInput(AddressThis(), ContractBalance())), big.NewInt(1), big.NewInt(5)))
 	require.ErrorContains(t, err, "universalrouter: execute: ")
 	require.ErrorContains(t, err, "connection refused")
 	require.NotErrorIs(t, err, ErrUnknown)
-	require.Nil(t, hash)
 	require.NotNil(t, signed)
 	require.Equal(t, uint64(9), signed.AddressNonce())
 	require.Zero(t, big.NewInt(5).Cmp(signed.(*core.DynamicFeeTx).Value))
@@ -738,6 +738,6 @@ func TestCallsPropagateContext(t *testing.T) {
 		WithGasLimit(3_000_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, _, err = u.Execute(ctx, bind.NewTransactOptions(key, tmpl), NewExecuteRequest(testRouter, plan, big.NewInt(1), nil))
+	_, err = u.Execute(ctx, bind.NewTransactOptions(key, tmpl), NewExecuteRequest(testRouter, plan, big.NewInt(1), nil))
 	require.NoError(t, err)
 }

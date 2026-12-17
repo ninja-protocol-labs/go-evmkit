@@ -1227,7 +1227,7 @@ func (_c *IPermissionedResolver_GetRecordID_Call) RunAndReturn(run func(ctx cont
 }
 
 // GrantRoles provides a mock function for the type IPermissionedResolver
-func (_mock *IPermissionedResolver) GrantRoles(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RolesRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPermissionedResolver) GrantRoles(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RolesRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1235,9 +1235,8 @@ func (_mock *IPermissionedResolver) GrantRoles(ctx context.Context, opts *bind.T
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RolesRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RolesRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RolesRequest) core.Transaction); ok {
@@ -1247,19 +1246,12 @@ func (_mock *IPermissionedResolver) GrantRoles(ctx context.Context, opts *bind.T
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RolesRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RolesRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RolesRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPermissionedResolver_GrantRoles_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GrantRoles'
@@ -1298,18 +1290,18 @@ func (_c *IPermissionedResolver_GrantRoles_Call) Run(run func(ctx context.Contex
 	return _c
 }
 
-func (_c *IPermissionedResolver_GrantRoles_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPermissionedResolver_GrantRoles_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPermissionedResolver_GrantRoles_Call) Return(transaction core.Transaction, err error) *IPermissionedResolver_GrantRoles_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPermissionedResolver_GrantRoles_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RolesRequest) (core.Transaction, *types.Hash, error)) *IPermissionedResolver_GrantRoles_Call {
+func (_c *IPermissionedResolver_GrantRoles_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RolesRequest) (core.Transaction, error)) *IPermissionedResolver_GrantRoles_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // GrantRootRoles provides a mock function for the type IPermissionedResolver
-func (_mock *IPermissionedResolver) GrantRootRoles(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RootRolesRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPermissionedResolver) GrantRootRoles(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RootRolesRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1317,9 +1309,8 @@ func (_mock *IPermissionedResolver) GrantRootRoles(ctx context.Context, opts *bi
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RootRolesRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RootRolesRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RootRolesRequest) core.Transaction); ok {
@@ -1329,19 +1320,12 @@ func (_mock *IPermissionedResolver) GrantRootRoles(ctx context.Context, opts *bi
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RootRolesRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RootRolesRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RootRolesRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPermissionedResolver_GrantRootRoles_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GrantRootRoles'
@@ -1380,18 +1364,18 @@ func (_c *IPermissionedResolver_GrantRootRoles_Call) Run(run func(ctx context.Co
 	return _c
 }
 
-func (_c *IPermissionedResolver_GrantRootRoles_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPermissionedResolver_GrantRootRoles_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPermissionedResolver_GrantRootRoles_Call) Return(transaction core.Transaction, err error) *IPermissionedResolver_GrantRootRoles_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPermissionedResolver_GrantRootRoles_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RootRolesRequest) (core.Transaction, *types.Hash, error)) *IPermissionedResolver_GrantRootRoles_Call {
+func (_c *IPermissionedResolver_GrantRootRoles_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RootRolesRequest) (core.Transaction, error)) *IPermissionedResolver_GrantRootRoles_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // GrantSetterRoles provides a mock function for the type IPermissionedResolver
-func (_mock *IPermissionedResolver) GrantSetterRoles(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.GrantSetterRolesRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPermissionedResolver) GrantSetterRoles(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.GrantSetterRolesRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1399,9 +1383,8 @@ func (_mock *IPermissionedResolver) GrantSetterRoles(ctx context.Context, opts *
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedresolver.GrantSetterRolesRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedresolver.GrantSetterRolesRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedresolver.GrantSetterRolesRequest) core.Transaction); ok {
@@ -1411,19 +1394,12 @@ func (_mock *IPermissionedResolver) GrantSetterRoles(ctx context.Context, opts *
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permissionedresolver.GrantSetterRolesRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permissionedresolver.GrantSetterRolesRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *permissionedresolver.GrantSetterRolesRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPermissionedResolver_GrantSetterRoles_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GrantSetterRoles'
@@ -1462,12 +1438,12 @@ func (_c *IPermissionedResolver_GrantSetterRoles_Call) Run(run func(ctx context.
 	return _c
 }
 
-func (_c *IPermissionedResolver_GrantSetterRoles_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPermissionedResolver_GrantSetterRoles_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPermissionedResolver_GrantSetterRoles_Call) Return(transaction core.Transaction, err error) *IPermissionedResolver_GrantSetterRoles_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPermissionedResolver_GrantSetterRoles_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.GrantSetterRolesRequest) (core.Transaction, *types.Hash, error)) *IPermissionedResolver_GrantSetterRoles_Call {
+func (_c *IPermissionedResolver_GrantSetterRoles_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.GrantSetterRolesRequest) (core.Transaction, error)) *IPermissionedResolver_GrantSetterRoles_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1761,7 +1737,7 @@ func (_c *IPermissionedResolver_HasRootRoles_Call) RunAndReturn(run func(ctx con
 }
 
 // Initialize provides a mock function for the type IPermissionedResolver
-func (_mock *IPermissionedResolver) Initialize(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.InitializeRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPermissionedResolver) Initialize(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.InitializeRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1769,9 +1745,8 @@ func (_mock *IPermissionedResolver) Initialize(ctx context.Context, opts *bind.T
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedresolver.InitializeRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedresolver.InitializeRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedresolver.InitializeRequest) core.Transaction); ok {
@@ -1781,19 +1756,12 @@ func (_mock *IPermissionedResolver) Initialize(ctx context.Context, opts *bind.T
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permissionedresolver.InitializeRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permissionedresolver.InitializeRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *permissionedresolver.InitializeRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPermissionedResolver_Initialize_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Initialize'
@@ -1832,12 +1800,12 @@ func (_c *IPermissionedResolver_Initialize_Call) Run(run func(ctx context.Contex
 	return _c
 }
 
-func (_c *IPermissionedResolver_Initialize_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPermissionedResolver_Initialize_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPermissionedResolver_Initialize_Call) Return(transaction core.Transaction, err error) *IPermissionedResolver_Initialize_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPermissionedResolver_Initialize_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.InitializeRequest) (core.Transaction, *types.Hash, error)) *IPermissionedResolver_Initialize_Call {
+func (_c *IPermissionedResolver_Initialize_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.InitializeRequest) (core.Transaction, error)) *IPermissionedResolver_Initialize_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -2061,7 +2029,7 @@ func (_c *IPermissionedResolver_IsOnlyAssignee_Call) RunAndReturn(run func(ctx c
 }
 
 // LinkToNode provides a mock function for the type IPermissionedResolver
-func (_mock *IPermissionedResolver) LinkToNode(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.LinkToNodeRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPermissionedResolver) LinkToNode(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.LinkToNodeRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2069,9 +2037,8 @@ func (_mock *IPermissionedResolver) LinkToNode(ctx context.Context, opts *bind.T
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedresolver.LinkToNodeRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedresolver.LinkToNodeRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedresolver.LinkToNodeRequest) core.Transaction); ok {
@@ -2081,19 +2048,12 @@ func (_mock *IPermissionedResolver) LinkToNode(ctx context.Context, opts *bind.T
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permissionedresolver.LinkToNodeRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permissionedresolver.LinkToNodeRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *permissionedresolver.LinkToNodeRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPermissionedResolver_LinkToNode_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'LinkToNode'
@@ -2132,18 +2092,18 @@ func (_c *IPermissionedResolver_LinkToNode_Call) Run(run func(ctx context.Contex
 	return _c
 }
 
-func (_c *IPermissionedResolver_LinkToNode_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPermissionedResolver_LinkToNode_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPermissionedResolver_LinkToNode_Call) Return(transaction core.Transaction, err error) *IPermissionedResolver_LinkToNode_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPermissionedResolver_LinkToNode_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.LinkToNodeRequest) (core.Transaction, *types.Hash, error)) *IPermissionedResolver_LinkToNode_Call {
+func (_c *IPermissionedResolver_LinkToNode_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.LinkToNodeRequest) (core.Transaction, error)) *IPermissionedResolver_LinkToNode_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // LinkToRecord provides a mock function for the type IPermissionedResolver
-func (_mock *IPermissionedResolver) LinkToRecord(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.LinkToRecordRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPermissionedResolver) LinkToRecord(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.LinkToRecordRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2151,9 +2111,8 @@ func (_mock *IPermissionedResolver) LinkToRecord(ctx context.Context, opts *bind
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedresolver.LinkToRecordRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedresolver.LinkToRecordRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedresolver.LinkToRecordRequest) core.Transaction); ok {
@@ -2163,19 +2122,12 @@ func (_mock *IPermissionedResolver) LinkToRecord(ctx context.Context, opts *bind
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permissionedresolver.LinkToRecordRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permissionedresolver.LinkToRecordRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *permissionedresolver.LinkToRecordRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPermissionedResolver_LinkToRecord_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'LinkToRecord'
@@ -2214,18 +2166,18 @@ func (_c *IPermissionedResolver_LinkToRecord_Call) Run(run func(ctx context.Cont
 	return _c
 }
 
-func (_c *IPermissionedResolver_LinkToRecord_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPermissionedResolver_LinkToRecord_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPermissionedResolver_LinkToRecord_Call) Return(transaction core.Transaction, err error) *IPermissionedResolver_LinkToRecord_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPermissionedResolver_LinkToRecord_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.LinkToRecordRequest) (core.Transaction, *types.Hash, error)) *IPermissionedResolver_LinkToRecord_Call {
+func (_c *IPermissionedResolver_LinkToRecord_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.LinkToRecordRequest) (core.Transaction, error)) *IPermissionedResolver_LinkToRecord_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Multicall provides a mock function for the type IPermissionedResolver
-func (_mock *IPermissionedResolver) Multicall(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.MulticallRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPermissionedResolver) Multicall(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.MulticallRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2233,9 +2185,8 @@ func (_mock *IPermissionedResolver) Multicall(ctx context.Context, opts *bind.Tr
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedresolver.MulticallRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedresolver.MulticallRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedresolver.MulticallRequest) core.Transaction); ok {
@@ -2245,19 +2196,12 @@ func (_mock *IPermissionedResolver) Multicall(ctx context.Context, opts *bind.Tr
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permissionedresolver.MulticallRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permissionedresolver.MulticallRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *permissionedresolver.MulticallRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPermissionedResolver_Multicall_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Multicall'
@@ -2296,18 +2240,18 @@ func (_c *IPermissionedResolver_Multicall_Call) Run(run func(ctx context.Context
 	return _c
 }
 
-func (_c *IPermissionedResolver_Multicall_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPermissionedResolver_Multicall_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPermissionedResolver_Multicall_Call) Return(transaction core.Transaction, err error) *IPermissionedResolver_Multicall_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPermissionedResolver_Multicall_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.MulticallRequest) (core.Transaction, *types.Hash, error)) *IPermissionedResolver_Multicall_Call {
+func (_c *IPermissionedResolver_Multicall_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.MulticallRequest) (core.Transaction, error)) *IPermissionedResolver_Multicall_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // MulticallWithNodeCheck provides a mock function for the type IPermissionedResolver
-func (_mock *IPermissionedResolver) MulticallWithNodeCheck(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.MulticallWithNodeCheckRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPermissionedResolver) MulticallWithNodeCheck(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.MulticallWithNodeCheckRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2315,9 +2259,8 @@ func (_mock *IPermissionedResolver) MulticallWithNodeCheck(ctx context.Context, 
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedresolver.MulticallWithNodeCheckRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedresolver.MulticallWithNodeCheckRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedresolver.MulticallWithNodeCheckRequest) core.Transaction); ok {
@@ -2327,19 +2270,12 @@ func (_mock *IPermissionedResolver) MulticallWithNodeCheck(ctx context.Context, 
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permissionedresolver.MulticallWithNodeCheckRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permissionedresolver.MulticallWithNodeCheckRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *permissionedresolver.MulticallWithNodeCheckRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPermissionedResolver_MulticallWithNodeCheck_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'MulticallWithNodeCheck'
@@ -2378,12 +2314,12 @@ func (_c *IPermissionedResolver_MulticallWithNodeCheck_Call) Run(run func(ctx co
 	return _c
 }
 
-func (_c *IPermissionedResolver_MulticallWithNodeCheck_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPermissionedResolver_MulticallWithNodeCheck_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPermissionedResolver_MulticallWithNodeCheck_Call) Return(transaction core.Transaction, err error) *IPermissionedResolver_MulticallWithNodeCheck_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPermissionedResolver_MulticallWithNodeCheck_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.MulticallWithNodeCheckRequest) (core.Transaction, *types.Hash, error)) *IPermissionedResolver_MulticallWithNodeCheck_Call {
+func (_c *IPermissionedResolver_MulticallWithNodeCheck_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.MulticallWithNodeCheckRequest) (core.Transaction, error)) *IPermissionedResolver_MulticallWithNodeCheck_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -2683,7 +2619,7 @@ func (_c *IPermissionedResolver_ResolveMulticall_Call) RunAndReturn(run func(ctx
 }
 
 // RevokeRoles provides a mock function for the type IPermissionedResolver
-func (_mock *IPermissionedResolver) RevokeRoles(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RolesRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPermissionedResolver) RevokeRoles(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RolesRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2691,9 +2627,8 @@ func (_mock *IPermissionedResolver) RevokeRoles(ctx context.Context, opts *bind.
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RolesRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RolesRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RolesRequest) core.Transaction); ok {
@@ -2703,19 +2638,12 @@ func (_mock *IPermissionedResolver) RevokeRoles(ctx context.Context, opts *bind.
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RolesRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RolesRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RolesRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPermissionedResolver_RevokeRoles_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RevokeRoles'
@@ -2754,18 +2682,18 @@ func (_c *IPermissionedResolver_RevokeRoles_Call) Run(run func(ctx context.Conte
 	return _c
 }
 
-func (_c *IPermissionedResolver_RevokeRoles_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPermissionedResolver_RevokeRoles_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPermissionedResolver_RevokeRoles_Call) Return(transaction core.Transaction, err error) *IPermissionedResolver_RevokeRoles_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPermissionedResolver_RevokeRoles_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RolesRequest) (core.Transaction, *types.Hash, error)) *IPermissionedResolver_RevokeRoles_Call {
+func (_c *IPermissionedResolver_RevokeRoles_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RolesRequest) (core.Transaction, error)) *IPermissionedResolver_RevokeRoles_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // RevokeRootRoles provides a mock function for the type IPermissionedResolver
-func (_mock *IPermissionedResolver) RevokeRootRoles(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RootRolesRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPermissionedResolver) RevokeRootRoles(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RootRolesRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2773,9 +2701,8 @@ func (_mock *IPermissionedResolver) RevokeRootRoles(ctx context.Context, opts *b
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RootRolesRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RootRolesRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RootRolesRequest) core.Transaction); ok {
@@ -2785,19 +2712,12 @@ func (_mock *IPermissionedResolver) RevokeRootRoles(ctx context.Context, opts *b
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RootRolesRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RootRolesRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RootRolesRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPermissionedResolver_RevokeRootRoles_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RevokeRootRoles'
@@ -2836,12 +2756,12 @@ func (_c *IPermissionedResolver_RevokeRootRoles_Call) Run(run func(ctx context.C
 	return _c
 }
 
-func (_c *IPermissionedResolver_RevokeRootRoles_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPermissionedResolver_RevokeRootRoles_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPermissionedResolver_RevokeRootRoles_Call) Return(transaction core.Transaction, err error) *IPermissionedResolver_RevokeRootRoles_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPermissionedResolver_RevokeRootRoles_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RootRolesRequest) (core.Transaction, *types.Hash, error)) *IPermissionedResolver_RevokeRootRoles_Call {
+func (_c *IPermissionedResolver_RevokeRootRoles_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RootRolesRequest) (core.Transaction, error)) *IPermissionedResolver_RevokeRootRoles_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -3069,7 +2989,7 @@ func (_c *IPermissionedResolver_RootResource_Call) RunAndReturn(run func(ctx con
 }
 
 // SetABI provides a mock function for the type IPermissionedResolver
-func (_mock *IPermissionedResolver) SetABI(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.SetABIRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPermissionedResolver) SetABI(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.SetABIRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -3077,9 +2997,8 @@ func (_mock *IPermissionedResolver) SetABI(ctx context.Context, opts *bind.Trans
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedresolver.SetABIRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedresolver.SetABIRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedresolver.SetABIRequest) core.Transaction); ok {
@@ -3089,19 +3008,12 @@ func (_mock *IPermissionedResolver) SetABI(ctx context.Context, opts *bind.Trans
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permissionedresolver.SetABIRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permissionedresolver.SetABIRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *permissionedresolver.SetABIRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPermissionedResolver_SetABI_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetABI'
@@ -3140,18 +3052,18 @@ func (_c *IPermissionedResolver_SetABI_Call) Run(run func(ctx context.Context, o
 	return _c
 }
 
-func (_c *IPermissionedResolver_SetABI_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPermissionedResolver_SetABI_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPermissionedResolver_SetABI_Call) Return(transaction core.Transaction, err error) *IPermissionedResolver_SetABI_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPermissionedResolver_SetABI_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.SetABIRequest) (core.Transaction, *types.Hash, error)) *IPermissionedResolver_SetABI_Call {
+func (_c *IPermissionedResolver_SetABI_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.SetABIRequest) (core.Transaction, error)) *IPermissionedResolver_SetABI_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SetAddress provides a mock function for the type IPermissionedResolver
-func (_mock *IPermissionedResolver) SetAddress(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.SetAddressRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPermissionedResolver) SetAddress(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.SetAddressRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -3159,9 +3071,8 @@ func (_mock *IPermissionedResolver) SetAddress(ctx context.Context, opts *bind.T
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedresolver.SetAddressRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedresolver.SetAddressRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedresolver.SetAddressRequest) core.Transaction); ok {
@@ -3171,19 +3082,12 @@ func (_mock *IPermissionedResolver) SetAddress(ctx context.Context, opts *bind.T
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permissionedresolver.SetAddressRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permissionedresolver.SetAddressRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *permissionedresolver.SetAddressRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPermissionedResolver_SetAddress_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetAddress'
@@ -3222,18 +3126,18 @@ func (_c *IPermissionedResolver_SetAddress_Call) Run(run func(ctx context.Contex
 	return _c
 }
 
-func (_c *IPermissionedResolver_SetAddress_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPermissionedResolver_SetAddress_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPermissionedResolver_SetAddress_Call) Return(transaction core.Transaction, err error) *IPermissionedResolver_SetAddress_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPermissionedResolver_SetAddress_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.SetAddressRequest) (core.Transaction, *types.Hash, error)) *IPermissionedResolver_SetAddress_Call {
+func (_c *IPermissionedResolver_SetAddress_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.SetAddressRequest) (core.Transaction, error)) *IPermissionedResolver_SetAddress_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SetContenthash provides a mock function for the type IPermissionedResolver
-func (_mock *IPermissionedResolver) SetContenthash(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.SetContenthashRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPermissionedResolver) SetContenthash(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.SetContenthashRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -3241,9 +3145,8 @@ func (_mock *IPermissionedResolver) SetContenthash(ctx context.Context, opts *bi
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedresolver.SetContenthashRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedresolver.SetContenthashRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedresolver.SetContenthashRequest) core.Transaction); ok {
@@ -3253,19 +3156,12 @@ func (_mock *IPermissionedResolver) SetContenthash(ctx context.Context, opts *bi
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permissionedresolver.SetContenthashRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permissionedresolver.SetContenthashRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *permissionedresolver.SetContenthashRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPermissionedResolver_SetContenthash_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetContenthash'
@@ -3304,18 +3200,18 @@ func (_c *IPermissionedResolver_SetContenthash_Call) Run(run func(ctx context.Co
 	return _c
 }
 
-func (_c *IPermissionedResolver_SetContenthash_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPermissionedResolver_SetContenthash_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPermissionedResolver_SetContenthash_Call) Return(transaction core.Transaction, err error) *IPermissionedResolver_SetContenthash_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPermissionedResolver_SetContenthash_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.SetContenthashRequest) (core.Transaction, *types.Hash, error)) *IPermissionedResolver_SetContenthash_Call {
+func (_c *IPermissionedResolver_SetContenthash_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.SetContenthashRequest) (core.Transaction, error)) *IPermissionedResolver_SetContenthash_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SetData provides a mock function for the type IPermissionedResolver
-func (_mock *IPermissionedResolver) SetData(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.SetDataRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPermissionedResolver) SetData(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.SetDataRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -3323,9 +3219,8 @@ func (_mock *IPermissionedResolver) SetData(ctx context.Context, opts *bind.Tran
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedresolver.SetDataRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedresolver.SetDataRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedresolver.SetDataRequest) core.Transaction); ok {
@@ -3335,19 +3230,12 @@ func (_mock *IPermissionedResolver) SetData(ctx context.Context, opts *bind.Tran
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permissionedresolver.SetDataRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permissionedresolver.SetDataRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *permissionedresolver.SetDataRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPermissionedResolver_SetData_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetData'
@@ -3386,18 +3274,18 @@ func (_c *IPermissionedResolver_SetData_Call) Run(run func(ctx context.Context, 
 	return _c
 }
 
-func (_c *IPermissionedResolver_SetData_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPermissionedResolver_SetData_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPermissionedResolver_SetData_Call) Return(transaction core.Transaction, err error) *IPermissionedResolver_SetData_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPermissionedResolver_SetData_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.SetDataRequest) (core.Transaction, *types.Hash, error)) *IPermissionedResolver_SetData_Call {
+func (_c *IPermissionedResolver_SetData_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.SetDataRequest) (core.Transaction, error)) *IPermissionedResolver_SetData_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SetInterface provides a mock function for the type IPermissionedResolver
-func (_mock *IPermissionedResolver) SetInterface(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.SetInterfaceRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPermissionedResolver) SetInterface(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.SetInterfaceRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -3405,9 +3293,8 @@ func (_mock *IPermissionedResolver) SetInterface(ctx context.Context, opts *bind
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedresolver.SetInterfaceRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedresolver.SetInterfaceRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedresolver.SetInterfaceRequest) core.Transaction); ok {
@@ -3417,19 +3304,12 @@ func (_mock *IPermissionedResolver) SetInterface(ctx context.Context, opts *bind
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permissionedresolver.SetInterfaceRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permissionedresolver.SetInterfaceRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *permissionedresolver.SetInterfaceRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPermissionedResolver_SetInterface_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetInterface'
@@ -3468,18 +3348,18 @@ func (_c *IPermissionedResolver_SetInterface_Call) Run(run func(ctx context.Cont
 	return _c
 }
 
-func (_c *IPermissionedResolver_SetInterface_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPermissionedResolver_SetInterface_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPermissionedResolver_SetInterface_Call) Return(transaction core.Transaction, err error) *IPermissionedResolver_SetInterface_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPermissionedResolver_SetInterface_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.SetInterfaceRequest) (core.Transaction, *types.Hash, error)) *IPermissionedResolver_SetInterface_Call {
+func (_c *IPermissionedResolver_SetInterface_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.SetInterfaceRequest) (core.Transaction, error)) *IPermissionedResolver_SetInterface_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SetName provides a mock function for the type IPermissionedResolver
-func (_mock *IPermissionedResolver) SetName(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.SetNameRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPermissionedResolver) SetName(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.SetNameRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -3487,9 +3367,8 @@ func (_mock *IPermissionedResolver) SetName(ctx context.Context, opts *bind.Tran
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedresolver.SetNameRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedresolver.SetNameRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedresolver.SetNameRequest) core.Transaction); ok {
@@ -3499,19 +3378,12 @@ func (_mock *IPermissionedResolver) SetName(ctx context.Context, opts *bind.Tran
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permissionedresolver.SetNameRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permissionedresolver.SetNameRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *permissionedresolver.SetNameRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPermissionedResolver_SetName_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetName'
@@ -3550,18 +3422,18 @@ func (_c *IPermissionedResolver_SetName_Call) Run(run func(ctx context.Context, 
 	return _c
 }
 
-func (_c *IPermissionedResolver_SetName_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPermissionedResolver_SetName_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPermissionedResolver_SetName_Call) Return(transaction core.Transaction, err error) *IPermissionedResolver_SetName_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPermissionedResolver_SetName_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.SetNameRequest) (core.Transaction, *types.Hash, error)) *IPermissionedResolver_SetName_Call {
+func (_c *IPermissionedResolver_SetName_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.SetNameRequest) (core.Transaction, error)) *IPermissionedResolver_SetName_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SetText provides a mock function for the type IPermissionedResolver
-func (_mock *IPermissionedResolver) SetText(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.SetTextRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPermissionedResolver) SetText(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.SetTextRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -3569,9 +3441,8 @@ func (_mock *IPermissionedResolver) SetText(ctx context.Context, opts *bind.Tran
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedresolver.SetTextRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedresolver.SetTextRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedresolver.SetTextRequest) core.Transaction); ok {
@@ -3581,19 +3452,12 @@ func (_mock *IPermissionedResolver) SetText(ctx context.Context, opts *bind.Tran
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permissionedresolver.SetTextRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permissionedresolver.SetTextRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *permissionedresolver.SetTextRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPermissionedResolver_SetText_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetText'
@@ -3632,12 +3496,12 @@ func (_c *IPermissionedResolver_SetText_Call) Run(run func(ctx context.Context, 
 	return _c
 }
 
-func (_c *IPermissionedResolver_SetText_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPermissionedResolver_SetText_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPermissionedResolver_SetText_Call) Return(transaction core.Transaction, err error) *IPermissionedResolver_SetText_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPermissionedResolver_SetText_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.SetTextRequest) (core.Transaction, *types.Hash, error)) *IPermissionedResolver_SetText_Call {
+func (_c *IPermissionedResolver_SetText_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permissionedresolver.SetTextRequest) (core.Transaction, error)) *IPermissionedResolver_SetText_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -3931,7 +3795,7 @@ func (_c *IPermissionedResolver_UpgradeInterfaceVersion_Call) RunAndReturn(run f
 }
 
 // UpgradeToAndCall provides a mock function for the type IPermissionedResolver
-func (_mock *IPermissionedResolver) UpgradeToAndCall(ctx context.Context, opts *bind.TransactOptions, req *erc1967.UpgradeToAndCallRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPermissionedResolver) UpgradeToAndCall(ctx context.Context, opts *bind.TransactOptions, req *erc1967.UpgradeToAndCallRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -3939,9 +3803,8 @@ func (_mock *IPermissionedResolver) UpgradeToAndCall(ctx context.Context, opts *
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc1967.UpgradeToAndCallRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc1967.UpgradeToAndCallRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc1967.UpgradeToAndCallRequest) core.Transaction); ok {
@@ -3951,19 +3814,12 @@ func (_mock *IPermissionedResolver) UpgradeToAndCall(ctx context.Context, opts *
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc1967.UpgradeToAndCallRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc1967.UpgradeToAndCallRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc1967.UpgradeToAndCallRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPermissionedResolver_UpgradeToAndCall_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpgradeToAndCall'
@@ -4002,12 +3858,12 @@ func (_c *IPermissionedResolver_UpgradeToAndCall_Call) Run(run func(ctx context.
 	return _c
 }
 
-func (_c *IPermissionedResolver_UpgradeToAndCall_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPermissionedResolver_UpgradeToAndCall_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPermissionedResolver_UpgradeToAndCall_Call) Return(transaction core.Transaction, err error) *IPermissionedResolver_UpgradeToAndCall_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPermissionedResolver_UpgradeToAndCall_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc1967.UpgradeToAndCallRequest) (core.Transaction, *types.Hash, error)) *IPermissionedResolver_UpgradeToAndCall_Call {
+func (_c *IPermissionedResolver_UpgradeToAndCall_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc1967.UpgradeToAndCallRequest) (core.Transaction, error)) *IPermissionedResolver_UpgradeToAndCall_Call {
 	_c.Call.Return(run)
 	return _c
 }

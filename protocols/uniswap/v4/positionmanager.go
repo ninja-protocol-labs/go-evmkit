@@ -27,8 +27,8 @@ type IPositionManagerActions interface {
 	PositionInfo(ctx context.Context, opts *bind.CallOptions, req *PositionInfoRequest) (*PositionInfo, error)
 	PoolKeys(ctx context.Context, opts *bind.CallOptions, req *PoolKeysRequest) (*PoolKey, error)
 
-	ModifyLiquidities(ctx context.Context, opts *bind.TransactOptions, req *ModifyLiquiditiesRequest) (core.Transaction, *types.Hash, error)
-	ModifyLiquiditiesWithoutUnlock(ctx context.Context, opts *bind.TransactOptions, req *ModifyLiquiditiesWithoutUnlockRequest) (core.Transaction, *types.Hash, error)
+	ModifyLiquidities(ctx context.Context, opts *bind.TransactOptions, req *ModifyLiquiditiesRequest) (core.Transaction, error)
+	ModifyLiquiditiesWithoutUnlock(ctx context.Context, opts *bind.TransactOptions, req *ModifyLiquiditiesWithoutUnlockRequest) (core.Transaction, error)
 }
 
 // IPositionManagerNotifier mirrors INotifier.
@@ -36,29 +36,29 @@ type IPositionManagerNotifier interface {
 	Subscriber(ctx context.Context, opts *bind.CallOptions, req *SubscriberRequest) (*types.Address, error)
 	UnsubscribeGasLimit(ctx context.Context, opts *bind.CallOptions, req *UnsubscribeGasLimitRequest) (*big.Int, error)
 
-	Subscribe(ctx context.Context, opts *bind.TransactOptions, req *SubscribeRequest) (core.Transaction, *types.Hash, error)
-	Unsubscribe(ctx context.Context, opts *bind.TransactOptions, req *UnsubscribeRequest) (core.Transaction, *types.Hash, error)
+	Subscribe(ctx context.Context, opts *bind.TransactOptions, req *SubscribeRequest) (core.Transaction, error)
+	Unsubscribe(ctx context.Context, opts *bind.TransactOptions, req *UnsubscribeRequest) (core.Transaction, error)
 }
 
 // IPositionManagerPoolInitializer mirrors IPoolInitializer_v4.
 type IPositionManagerPoolInitializer interface {
 	CallInitializePool(ctx context.Context, opts *bind.CallOptions, req *InitializePoolRequest) (*big.Int, error)
 
-	InitializePool(ctx context.Context, opts *bind.TransactOptions, req *InitializePoolRequest) (core.Transaction, *types.Hash, error)
+	InitializePool(ctx context.Context, opts *bind.TransactOptions, req *InitializePoolRequest) (core.Transaction, error)
 }
 
 // IPositionManagerMulticall mirrors IMulticall_v4.
 type IPositionManagerMulticall interface {
 	CallMulticall(ctx context.Context, opts *bind.CallOptions, req *MulticallRequest) ([][]byte, error)
 
-	Multicall(ctx context.Context, opts *bind.TransactOptions, req *MulticallRequest) (core.Transaction, *types.Hash, error)
+	Multicall(ctx context.Context, opts *bind.TransactOptions, req *MulticallRequest) (core.Transaction, error)
 }
 
 // IPositionManagerUnorderedNonce mirrors IUnorderedNonce.
 type IPositionManagerUnorderedNonce interface {
 	Nonces(ctx context.Context, opts *bind.CallOptions, req *NoncesRequest) (*big.Int, error)
 
-	RevokeNonce(ctx context.Context, opts *bind.TransactOptions, req *RevokeNonceRequest) (core.Transaction, *types.Hash, error)
+	RevokeNonce(ctx context.Context, opts *bind.TransactOptions, req *RevokeNonceRequest) (core.Transaction, error)
 }
 
 // IPositionManagerPermit mirrors IERC721Permit_v4 plus IPermit2Forwarder.
@@ -66,10 +66,10 @@ type IPositionManagerPermit interface {
 	CallPermit2Permit(ctx context.Context, opts *bind.CallOptions, req *Permit2PermitRequest) ([]byte, error)
 	CallPermit2PermitBatch(ctx context.Context, opts *bind.CallOptions, req *Permit2PermitBatchRequest) ([]byte, error)
 
-	ERC721Permit(ctx context.Context, opts *bind.TransactOptions, req *ERC721PermitRequest) (core.Transaction, *types.Hash, error)
-	ERC721PermitForAll(ctx context.Context, opts *bind.TransactOptions, req *ERC721PermitForAllRequest) (core.Transaction, *types.Hash, error)
-	Permit2Permit(ctx context.Context, opts *bind.TransactOptions, req *Permit2PermitRequest) (core.Transaction, *types.Hash, error)
-	Permit2PermitBatch(ctx context.Context, opts *bind.TransactOptions, req *Permit2PermitBatchRequest) (core.Transaction, *types.Hash, error)
+	ERC721Permit(ctx context.Context, opts *bind.TransactOptions, req *ERC721PermitRequest) (core.Transaction, error)
+	ERC721PermitForAll(ctx context.Context, opts *bind.TransactOptions, req *ERC721PermitForAllRequest) (core.Transaction, error)
+	Permit2Permit(ctx context.Context, opts *bind.TransactOptions, req *Permit2PermitRequest) (core.Transaction, error)
+	Permit2PermitBatch(ctx context.Context, opts *bind.TransactOptions, req *Permit2PermitBatchRequest) (core.Transaction, error)
 }
 
 // IPositionManager mirrors PositionManager: one interface per Solidity base contract plus the ERC721 surface of its position NFTs.
@@ -472,18 +472,18 @@ func (p *PositionManager) CallPermit2PermitBatch(ctx context.Context, opts *bind
 }
 
 // ModifyLiquidities sends modifyLiquidities(abi.encode(actions, params), deadline) on req.Contract, signed by opts.Signer with req.NativeAmount (nil sends none) as msg.value; opts.Value must be nil.
-func (p *PositionManager) ModifyLiquidities(ctx context.Context, opts *bind.TransactOptions, req *ModifyLiquiditiesRequest) (core.Transaction, *types.Hash, error) {
+func (p *PositionManager) ModifyLiquidities(ctx context.Context, opts *bind.TransactOptions, req *ModifyLiquiditiesRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: modifyLiquidities: %w", err)
+		return nil, fmt.Errorf("uniswapv4: modifyLiquidities: %w", err)
 	}
 
 	if opts != nil && opts.Value != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: modifyLiquidities: %w: value must be nil", bind.ErrInvalidOptions)
+		return nil, fmt.Errorf("uniswapv4: modifyLiquidities: %w: value must be nil", bind.ErrInvalidOptions)
 	}
 
 	calldata, err := EncodeModifyLiquidities(req.Actions, req.Params, req.Deadline)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: modifyLiquidities: %w", err)
+		return nil, fmt.Errorf("uniswapv4: modifyLiquidities: %w", err)
 	}
 
 	var txOpts *bind.TransactOptions
@@ -493,27 +493,27 @@ func (p *PositionManager) ModifyLiquidities(ctx context.Context, opts *bind.Tran
 		txOpts = &o
 	}
 
-	signed, hash, err := bind.Transact(ctx, p.c, txOpts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, p.c, txOpts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv4: modifyLiquidities: %w", mapPositionManagerRevertError(err))
+		return signed, fmt.Errorf("uniswapv4: modifyLiquidities: %w", mapPositionManagerRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // ModifyLiquiditiesWithoutUnlock sends modifyLiquiditiesWithoutUnlock(actions, params) on req.Contract, signed by opts.Signer with req.NativeAmount (nil sends none) as msg.value; opts.Value must be nil.
-func (p *PositionManager) ModifyLiquiditiesWithoutUnlock(ctx context.Context, opts *bind.TransactOptions, req *ModifyLiquiditiesWithoutUnlockRequest) (core.Transaction, *types.Hash, error) {
+func (p *PositionManager) ModifyLiquiditiesWithoutUnlock(ctx context.Context, opts *bind.TransactOptions, req *ModifyLiquiditiesWithoutUnlockRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: modifyLiquiditiesWithoutUnlock: %w", err)
+		return nil, fmt.Errorf("uniswapv4: modifyLiquiditiesWithoutUnlock: %w", err)
 	}
 
 	if opts != nil && opts.Value != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: modifyLiquiditiesWithoutUnlock: %w: value must be nil", bind.ErrInvalidOptions)
+		return nil, fmt.Errorf("uniswapv4: modifyLiquiditiesWithoutUnlock: %w: value must be nil", bind.ErrInvalidOptions)
 	}
 
 	calldata, err := EncodeModifyLiquiditiesWithoutUnlock(req.Actions, req.Params)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: modifyLiquiditiesWithoutUnlock: %w", err)
+		return nil, fmt.Errorf("uniswapv4: modifyLiquiditiesWithoutUnlock: %w", err)
 	}
 
 	var txOpts *bind.TransactOptions
@@ -523,46 +523,46 @@ func (p *PositionManager) ModifyLiquiditiesWithoutUnlock(ctx context.Context, op
 		txOpts = &o
 	}
 
-	signed, hash, err := bind.Transact(ctx, p.c, txOpts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, p.c, txOpts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv4: modifyLiquiditiesWithoutUnlock: %w", mapPositionManagerRevertError(err))
+		return signed, fmt.Errorf("uniswapv4: modifyLiquiditiesWithoutUnlock: %w", mapPositionManagerRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // InitializePool sends initializePool(key, sqrtPriceX96) on req.Contract, signed by opts.Signer.
-func (p *PositionManager) InitializePool(ctx context.Context, opts *bind.TransactOptions, req *InitializePoolRequest) (core.Transaction, *types.Hash, error) {
+func (p *PositionManager) InitializePool(ctx context.Context, opts *bind.TransactOptions, req *InitializePoolRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: initializePool: %w", err)
+		return nil, fmt.Errorf("uniswapv4: initializePool: %w", err)
 	}
 
 	calldata, err := EncodeInitializePool(req.Key, req.SqrtPriceX96)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: initializePool: %w", err)
+		return nil, fmt.Errorf("uniswapv4: initializePool: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv4: initializePool: %w", mapPositionManagerRevertError(err))
+		return signed, fmt.Errorf("uniswapv4: initializePool: %w", mapPositionManagerRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Multicall sends multicall(data) on req.Contract, signed by opts.Signer with req.NativeAmount (nil sends none) as msg.value; opts.Value must be nil.
-func (p *PositionManager) Multicall(ctx context.Context, opts *bind.TransactOptions, req *MulticallRequest) (core.Transaction, *types.Hash, error) {
+func (p *PositionManager) Multicall(ctx context.Context, opts *bind.TransactOptions, req *MulticallRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: multicall: %w", err)
+		return nil, fmt.Errorf("uniswapv4: multicall: %w", err)
 	}
 
 	if opts != nil && opts.Value != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: multicall: %w: value must be nil", bind.ErrInvalidOptions)
+		return nil, fmt.Errorf("uniswapv4: multicall: %w: value must be nil", bind.ErrInvalidOptions)
 	}
 
 	calldata, err := EncodeMulticall(req.Data)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: multicall: %w", err)
+		return nil, fmt.Errorf("uniswapv4: multicall: %w", err)
 	}
 
 	var txOpts *bind.TransactOptions
@@ -572,143 +572,143 @@ func (p *PositionManager) Multicall(ctx context.Context, opts *bind.TransactOpti
 		txOpts = &o
 	}
 
-	signed, hash, err := bind.Transact(ctx, p.c, txOpts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, p.c, txOpts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv4: multicall: %w", mapPositionManagerRevertError(err))
+		return signed, fmt.Errorf("uniswapv4: multicall: %w", mapPositionManagerRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Subscribe sends subscribe(tokenId, newSubscriber, data) on req.Contract, signed by opts.Signer.
-func (p *PositionManager) Subscribe(ctx context.Context, opts *bind.TransactOptions, req *SubscribeRequest) (core.Transaction, *types.Hash, error) {
+func (p *PositionManager) Subscribe(ctx context.Context, opts *bind.TransactOptions, req *SubscribeRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: subscribe: %w", err)
+		return nil, fmt.Errorf("uniswapv4: subscribe: %w", err)
 	}
 
 	calldata, err := EncodeSubscribe(req.TokenID, req.Subscriber, req.Data)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: subscribe: %w", err)
+		return nil, fmt.Errorf("uniswapv4: subscribe: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv4: subscribe: %w", mapPositionManagerRevertError(err))
+		return signed, fmt.Errorf("uniswapv4: subscribe: %w", mapPositionManagerRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Unsubscribe sends unsubscribe(tokenId) on req.Contract, signed by opts.Signer.
-func (p *PositionManager) Unsubscribe(ctx context.Context, opts *bind.TransactOptions, req *UnsubscribeRequest) (core.Transaction, *types.Hash, error) {
+func (p *PositionManager) Unsubscribe(ctx context.Context, opts *bind.TransactOptions, req *UnsubscribeRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: unsubscribe: %w", err)
+		return nil, fmt.Errorf("uniswapv4: unsubscribe: %w", err)
 	}
 
 	calldata, err := EncodeUnsubscribe(req.TokenID)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: unsubscribe: %w", err)
+		return nil, fmt.Errorf("uniswapv4: unsubscribe: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv4: unsubscribe: %w", mapPositionManagerRevertError(err))
+		return signed, fmt.Errorf("uniswapv4: unsubscribe: %w", mapPositionManagerRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // RevokeNonce sends revokeNonce(nonce) on req.Contract, signed by opts.Signer.
-func (p *PositionManager) RevokeNonce(ctx context.Context, opts *bind.TransactOptions, req *RevokeNonceRequest) (core.Transaction, *types.Hash, error) {
+func (p *PositionManager) RevokeNonce(ctx context.Context, opts *bind.TransactOptions, req *RevokeNonceRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: revokeNonce: %w", err)
+		return nil, fmt.Errorf("uniswapv4: revokeNonce: %w", err)
 	}
 
 	calldata, err := EncodeRevokeNonce(req.Nonce)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: revokeNonce: %w", err)
+		return nil, fmt.Errorf("uniswapv4: revokeNonce: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv4: revokeNonce: %w", mapPositionManagerRevertError(err))
+		return signed, fmt.Errorf("uniswapv4: revokeNonce: %w", mapPositionManagerRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // ERC721Permit sends permit(spender, tokenId, deadline, nonce, signature) on req.Contract, signed by opts.Signer.
-func (p *PositionManager) ERC721Permit(ctx context.Context, opts *bind.TransactOptions, req *ERC721PermitRequest) (core.Transaction, *types.Hash, error) {
+func (p *PositionManager) ERC721Permit(ctx context.Context, opts *bind.TransactOptions, req *ERC721PermitRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: erc721Permit: %w", err)
+		return nil, fmt.Errorf("uniswapv4: erc721Permit: %w", err)
 	}
 
 	calldata, err := EncodeERC721Permit(req.Spender, req.TokenID, req.Deadline, req.Nonce, req.Signature)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: erc721Permit: %w", err)
+		return nil, fmt.Errorf("uniswapv4: erc721Permit: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv4: erc721Permit: %w", mapPositionManagerRevertError(err))
+		return signed, fmt.Errorf("uniswapv4: erc721Permit: %w", mapPositionManagerRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // ERC721PermitForAll sends permitForAll(owner, operator, approved, deadline, nonce, signature) on req.Contract, signed by opts.Signer.
-func (p *PositionManager) ERC721PermitForAll(ctx context.Context, opts *bind.TransactOptions, req *ERC721PermitForAllRequest) (core.Transaction, *types.Hash, error) {
+func (p *PositionManager) ERC721PermitForAll(ctx context.Context, opts *bind.TransactOptions, req *ERC721PermitForAllRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: erc721PermitForAll: %w", err)
+		return nil, fmt.Errorf("uniswapv4: erc721PermitForAll: %w", err)
 	}
 
 	calldata, err := EncodeERC721PermitForAll(req.Owner, req.Operator, req.Approved, req.Deadline, req.Nonce, req.Signature)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: erc721PermitForAll: %w", err)
+		return nil, fmt.Errorf("uniswapv4: erc721PermitForAll: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv4: erc721PermitForAll: %w", mapPositionManagerRevertError(err))
+		return signed, fmt.Errorf("uniswapv4: erc721PermitForAll: %w", mapPositionManagerRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Permit2Permit sends Permit2Forwarder.permit(owner, permitSingle, signature) on req.Contract, signed by opts.Signer.
-func (p *PositionManager) Permit2Permit(ctx context.Context, opts *bind.TransactOptions, req *Permit2PermitRequest) (core.Transaction, *types.Hash, error) {
+func (p *PositionManager) Permit2Permit(ctx context.Context, opts *bind.TransactOptions, req *Permit2PermitRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: permit2Permit: %w", err)
+		return nil, fmt.Errorf("uniswapv4: permit2Permit: %w", err)
 	}
 
 	calldata, err := EncodePermit2Permit(req.Owner, req.PermitSingle, req.Signature)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: permit2Permit: %w", err)
+		return nil, fmt.Errorf("uniswapv4: permit2Permit: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv4: permit2Permit: %w", mapPositionManagerRevertError(err))
+		return signed, fmt.Errorf("uniswapv4: permit2Permit: %w", mapPositionManagerRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Permit2PermitBatch sends Permit2Forwarder.permitBatch(owner, permitBatch, signature) on req.Contract, signed by opts.Signer.
-func (p *PositionManager) Permit2PermitBatch(ctx context.Context, opts *bind.TransactOptions, req *Permit2PermitBatchRequest) (core.Transaction, *types.Hash, error) {
+func (p *PositionManager) Permit2PermitBatch(ctx context.Context, opts *bind.TransactOptions, req *Permit2PermitBatchRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: permit2PermitBatch: %w", err)
+		return nil, fmt.Errorf("uniswapv4: permit2PermitBatch: %w", err)
 	}
 
 	calldata, err := EncodePermit2PermitBatch(req.Owner, req.PermitBatch, req.Signature)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: permit2PermitBatch: %w", err)
+		return nil, fmt.Errorf("uniswapv4: permit2PermitBatch: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv4: permit2PermitBatch: %w", mapPositionManagerRevertError(err))
+		return signed, fmt.Errorf("uniswapv4: permit2PermitBatch: %w", mapPositionManagerRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }

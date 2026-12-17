@@ -237,89 +237,89 @@ func TestWritesSignAndSend(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
 		calldata []byte
-		send     func(p *Permit2, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send     func(p *Permit2, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
 		{
 			"approve",
 			approveData,
-			func(p *Permit2, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *Permit2, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.Approve(t.Context(), opts, NewApproveRequest(contract, token, spender, big.NewInt(1000), big.NewInt(1_700_000_000)))
 			},
 		},
 		{
 			"permitSingle",
 			permitSingleData,
-			func(p *Permit2, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *Permit2, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.PermitSingle(t.Context(), opts, NewPermitSingleRequest(contract, owner, permitSingle, singleSig))
 			},
 		},
 		{
 			"permitBatch",
 			permitBatchData,
-			func(p *Permit2, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *Permit2, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.PermitBatch(t.Context(), opts, NewPermitBatchRequest(contract, owner, permitBatch, batchSig))
 			},
 		},
 		{
 			"transferFrom",
 			transferFromData,
-			func(p *Permit2, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *Permit2, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.TransferFrom(t.Context(), opts, NewTransferFromRequest(contract, owner, spender, big.NewInt(7), token))
 			},
 		},
 		{
 			"transferFromBatch",
 			transferFromBatchData,
-			func(p *Permit2, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *Permit2, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.TransferFromBatch(t.Context(), opts, NewTransferFromBatchRequest(contract, transferDetails))
 			},
 		},
 		{
 			"lockdown",
 			lockdownData,
-			func(p *Permit2, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *Permit2, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.Lockdown(t.Context(), opts, NewLockdownRequest(contract, approvals))
 			},
 		},
 		{
 			"invalidateNonces",
 			invalidateNoncesData,
-			func(p *Permit2, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *Permit2, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.InvalidateNonces(t.Context(), opts, NewInvalidateNoncesRequest(contract, token, spender, big.NewInt(9)))
 			},
 		},
 		{
 			"permitTransferFrom",
 			permitTransferFromData,
-			func(p *Permit2, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *Permit2, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.PermitTransferFrom(t.Context(), opts, NewPermitTransferFromRequest(contract, permit, single, owner, permitSig))
 			},
 		},
 		{
 			"permitWitnessTransferFrom",
 			permitWitnessTransferFromData,
-			func(p *Permit2, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *Permit2, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.PermitWitnessTransferFrom(t.Context(), opts, NewPermitWitnessTransferFromRequest(contract, permit, single, owner, witness, witnessTypeString, permitSig))
 			},
 		},
 		{
 			"permitTransferFromBatch",
 			permitTransferFromBatchData,
-			func(p *Permit2, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *Permit2, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.PermitTransferFromBatch(t.Context(), opts, NewPermitTransferFromBatchRequest(contract, batchPermit, batch, owner, batchPermitSig))
 			},
 		},
 		{
 			"permitWitnessTransferFromBatch",
 			permitWitnessTransferFromBatchData,
-			func(p *Permit2, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *Permit2, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.PermitWitnessTransferFromBatch(t.Context(), opts, NewPermitWitnessTransferFromBatchRequest(contract, batchPermit, batch, owner, witness, witnessTypeString, batchPermitSig))
 			},
 		},
 		{
 			"invalidateUnorderedNonces",
 			invalidateUnorderedNoncesData,
-			func(p *Permit2, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *Permit2, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.InvalidateUnorderedNonces(t.Context(), opts, NewInvalidateUnorderedNoncesRequest(contract, big.NewInt(2), big.NewInt(0xff)))
 			},
 		},
@@ -342,7 +342,9 @@ func TestWritesSignAndSend(t *testing.T) {
 				return nil
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			signed, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			require.NoError(t, err)
+			hash, err := signed.Hash()
 			require.NoError(t, err)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
 			require.Equal(t, uint64(7), signed.AddressNonce())
@@ -380,37 +382,37 @@ func TestClientMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	_, err = p.NonceBitmap(ctx, nil, NewNonceBitmapRequest(contract, owner, nil))
 	require.EqualError(t, err, "permit2: nonceBitmap: "+NewNonceBitmapRequest(contract, owner, nil).Validate().Error())
 
-	_, _, err = p.Approve(ctx, opts, NewApproveRequest(contract, token, owner, big.NewInt(1), nil))
+	_, err = p.Approve(ctx, opts, NewApproveRequest(contract, token, owner, big.NewInt(1), nil))
 	require.EqualError(t, err, "permit2: approve: "+NewApproveRequest(contract, token, owner, big.NewInt(1), nil).Validate().Error())
-	_, _, err = p.PermitSingle(ctx, opts, NewPermitSingleRequest(contract, owner, NewPermitSingle(nil, owner, big.NewInt(1)), sig))
+	_, err = p.PermitSingle(ctx, opts, NewPermitSingleRequest(contract, owner, NewPermitSingle(nil, owner, big.NewInt(1)), sig))
 	require.EqualError(t, err, "permit2: permitSingle: invalid request: permitSingle.details is nil")
-	_, _, err = p.PermitBatch(ctx, opts, NewPermitBatchRequest(contract, owner, NewPermitBatch(nil, owner, big.NewInt(1)), sig))
+	_, err = p.PermitBatch(ctx, opts, NewPermitBatchRequest(contract, owner, NewPermitBatch(nil, owner, big.NewInt(1)), sig))
 	require.EqualError(t, err, "permit2: permitBatch: invalid request: permitBatch.details is empty")
-	_, _, err = p.TransferFrom(ctx, opts, NewTransferFromRequest(contract, owner, nil, big.NewInt(1), token))
+	_, err = p.TransferFrom(ctx, opts, NewTransferFromRequest(contract, owner, nil, big.NewInt(1), token))
 	require.EqualError(t, err, "permit2: transferFrom: invalid request: to is nil")
-	_, _, err = p.TransferFromBatch(ctx, opts, NewTransferFromBatchRequest(contract, nil))
+	_, err = p.TransferFromBatch(ctx, opts, NewTransferFromBatchRequest(contract, nil))
 	require.EqualError(t, err, "permit2: transferFromBatch: invalid request: transferDetails is empty")
-	_, _, err = p.Lockdown(ctx, opts, NewLockdownRequest(contract, []TokenSpenderPair{*NewTokenSpenderPair(token, nil)}))
+	_, err = p.Lockdown(ctx, opts, NewLockdownRequest(contract, []TokenSpenderPair{*NewTokenSpenderPair(token, nil)}))
 	require.EqualError(t, err, "permit2: lockdown: invalid request: approvals[0].spender is nil")
-	_, _, err = p.InvalidateNonces(ctx, opts, &InvalidateNoncesRequest{})
+	_, err = p.InvalidateNonces(ctx, opts, &InvalidateNoncesRequest{})
 	require.EqualError(t, err, "permit2: invalidateNonces: invalid request: contract is nil")
-	_, _, err = p.PermitTransferFrom(ctx, opts, NewPermitTransferFromRequest(contract, NewPermitTransferFrom(nil, big.NewInt(1), big.NewInt(1)), NewSignatureTransferDetails(owner, big.NewInt(1)), owner, sig))
+	_, err = p.PermitTransferFrom(ctx, opts, NewPermitTransferFromRequest(contract, NewPermitTransferFrom(nil, big.NewInt(1), big.NewInt(1)), NewSignatureTransferDetails(owner, big.NewInt(1)), owner, sig))
 	require.EqualError(t, err, "permit2: permitTransferFrom: invalid request: permit.permitted is nil")
-	_, _, err = p.PermitWitnessTransferFrom(ctx, opts, NewPermitWitnessTransferFromRequest(contract, NewPermitTransferFrom(NewTokenPermissions(token, big.NewInt(1)), big.NewInt(1), big.NewInt(1)), NewSignatureTransferDetails(owner, big.NewInt(1)), owner, core.Keccak256([]byte("w")), "", sig))
+	_, err = p.PermitWitnessTransferFrom(ctx, opts, NewPermitWitnessTransferFromRequest(contract, NewPermitTransferFrom(NewTokenPermissions(token, big.NewInt(1)), big.NewInt(1), big.NewInt(1)), NewSignatureTransferDetails(owner, big.NewInt(1)), owner, core.Keccak256([]byte("w")), "", sig))
 	require.EqualError(t, err, "permit2: permitWitnessTransferFrom: invalid request: witnessTypeString is empty")
-	_, _, err = p.PermitTransferFromBatch(ctx, opts, NewPermitTransferFromBatchRequest(contract, NewPermitBatchTransferFrom([]TokenPermissions{*NewTokenPermissions(token, big.NewInt(1))}, big.NewInt(1), big.NewInt(1)), nil, owner, sig))
+	_, err = p.PermitTransferFromBatch(ctx, opts, NewPermitTransferFromBatchRequest(contract, NewPermitBatchTransferFrom([]TokenPermissions{*NewTokenPermissions(token, big.NewInt(1))}, big.NewInt(1), big.NewInt(1)), nil, owner, sig))
 	require.EqualError(t, err, "permit2: permitTransferFromBatch: invalid request: transferDetails length 0 does not match permit.permitted length 1")
-	_, _, err = p.PermitWitnessTransferFromBatch(ctx, opts, nil)
+	_, err = p.PermitWitnessTransferFromBatch(ctx, opts, nil)
 	require.EqualError(t, err, "permit2: permitWitnessTransferFromBatch: invalid request: request is nil")
-	_, _, err = p.InvalidateUnorderedNonces(ctx, opts, NewInvalidateUnorderedNoncesRequest(contract, big.NewInt(0), nil))
+	_, err = p.InvalidateUnorderedNonces(ctx, opts, NewInvalidateUnorderedNoncesRequest(contract, big.NewInt(0), nil))
 	require.EqualError(t, err, "permit2: invalidateUnorderedNonces: invalid request: mask is nil")
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 
-	_, _, err = p.Approve(ctx, opts, NewApproveRequest(contract, token, owner, new(big.Int).Lsh(big.NewInt(1), 160), big.NewInt(0)))
+	_, err = p.Approve(ctx, opts, NewApproveRequest(contract, token, owner, new(big.Int).Lsh(big.NewInt(1), 160), big.NewInt(0)))
 	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
 	require.ErrorContains(t, err, "permit2: approve: permit2: encodeApprove: ")
 
-	_, _, err = p.Lockdown(ctx, nil, NewLockdownRequest(contract, []TokenSpenderPair{*NewTokenSpenderPair(token, owner)}))
+	_, err = p.Lockdown(ctx, nil, NewLockdownRequest(contract, []TokenSpenderPair{*NewTokenSpenderPair(token, owner)}))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "permit2: lockdown: bind: transact: invalid options: options is nil")
 }
@@ -440,11 +442,10 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revert) + `"`)})
 	}).Once()
 
-	signed, hash, err := New(c).TransferFrom(t.Context(), bind.NewTransactOptions(key, tmpl), NewTransferFromRequest(contract, owner, owner, big.NewInt(1), token))
+	signed, err := New(c).TransferFrom(t.Context(), bind.NewTransactOptions(key, tmpl), NewTransferFromRequest(contract, owner, owner, big.NewInt(1), token))
 	require.ErrorIs(t, err, ErrInsufficientAllowance)
 	require.NotErrorIs(t, err, ErrUnknown)
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 }
 
 func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
@@ -462,11 +463,10 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32000, Message: "nonce too low"}).Twice()
 
-	signed, hash, err := New(c).InvalidateUnorderedNonces(t.Context(), bind.NewTransactOptions(key, tmpl), NewInvalidateUnorderedNoncesRequest(contract, big.NewInt(0), big.NewInt(1)))
+	signed, err := New(c).InvalidateUnorderedNonces(t.Context(), bind.NewTransactOptions(key, tmpl), NewInvalidateUnorderedNoncesRequest(contract, big.NewInt(0), big.NewInt(1)))
 	require.ErrorContains(t, err, "permit2: invalidateUnorderedNonces: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotErrorIs(t, err, ErrUnknown)
-	require.Nil(t, hash)
 	require.NotNil(t, signed)
 	require.Equal(t, uint64(9), signed.AddressNonce())
 }
@@ -505,7 +505,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		WithGasLimit(100_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, _, err = New(c).InvalidateUnorderedNonces(ctx, bind.NewTransactOptions(key, tmpl), NewInvalidateUnorderedNoncesRequest(contract, big.NewInt(0), big.NewInt(1)))
+	_, err = New(c).InvalidateUnorderedNonces(ctx, bind.NewTransactOptions(key, tmpl), NewInvalidateUnorderedNoncesRequest(contract, big.NewInt(0), big.NewInt(1)))
 	require.NoError(t, err)
 }
 

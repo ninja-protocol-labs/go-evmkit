@@ -23,8 +23,8 @@ type IDefaultReverseRegistrarAdapter interface {
 	CallSetName(ctx context.Context, opts *bind.CallOptions, req *SetNameRequest) error
 	CallSetNameWithHCA(ctx context.Context, opts *bind.CallOptions, req *SetNameRequest) error
 
-	SetName(ctx context.Context, opts *bind.TransactOptions, req *SetNameRequest) (core.Transaction, *types.Hash, error)
-	SetNameWithHCA(ctx context.Context, opts *bind.TransactOptions, req *SetNameRequest) (core.Transaction, *types.Hash, error)
+	SetName(ctx context.Context, opts *bind.TransactOptions, req *SetNameRequest) (core.Transaction, error)
+	SetNameWithHCA(ctx context.Context, opts *bind.TransactOptions, req *SetNameRequest) (core.Transaction, error)
 }
 
 var _ IDefaultReverseRegistrarAdapter = (*DefaultReverseRegistrarAdapter)(nil)
@@ -140,39 +140,39 @@ func (a *DefaultReverseRegistrarAdapter) CallSetNameWithHCA(ctx context.Context,
 }
 
 // SetName sets req.Account's default.reverse name; the sender must be the account, its Ownable owner or an approved contract namer.
-func (a *DefaultReverseRegistrarAdapter) SetName(ctx context.Context, opts *bind.TransactOptions, req *SetNameRequest) (core.Transaction, *types.Hash, error) {
+func (a *DefaultReverseRegistrarAdapter) SetName(ctx context.Context, opts *bind.TransactOptions, req *SetNameRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("defaultreverseregistraradapter: setName: %w", err)
+		return nil, fmt.Errorf("defaultreverseregistraradapter: setName: %w", err)
 	}
 
 	calldata, err := EncodeSetName(req.Account, req.Name)
 	if err != nil {
-		return nil, nil, fmt.Errorf("defaultreverseregistraradapter: setName: %w", err)
+		return nil, fmt.Errorf("defaultreverseregistraradapter: setName: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, a.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, a.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("defaultreverseregistraradapter: setName: %w", MapRevertError(err))
+		return signed, fmt.Errorf("defaultreverseregistraradapter: setName: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // SetNameWithHCA sets req.Account's default.reverse name; the sender must be an HCA the factory certified for req.Account.
-func (a *DefaultReverseRegistrarAdapter) SetNameWithHCA(ctx context.Context, opts *bind.TransactOptions, req *SetNameRequest) (core.Transaction, *types.Hash, error) {
+func (a *DefaultReverseRegistrarAdapter) SetNameWithHCA(ctx context.Context, opts *bind.TransactOptions, req *SetNameRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("defaultreverseregistraradapter: setNameWithHCA: %w", err)
+		return nil, fmt.Errorf("defaultreverseregistraradapter: setNameWithHCA: %w", err)
 	}
 
 	calldata, err := EncodeSetNameWithHCA(req.Account, req.Name)
 	if err != nil {
-		return nil, nil, fmt.Errorf("defaultreverseregistraradapter: setNameWithHCA: %w", err)
+		return nil, fmt.Errorf("defaultreverseregistraradapter: setNameWithHCA: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, a.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, a.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("defaultreverseregistraradapter: setNameWithHCA: %w", MapRevertError(err))
+		return signed, fmt.Errorf("defaultreverseregistraradapter: setNameWithHCA: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }

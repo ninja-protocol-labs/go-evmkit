@@ -23,11 +23,11 @@ type IERC721 interface {
 	GetApproved(ctx context.Context, opts *bind.CallOptions, req *GetApprovedRequest) (*types.Address, error)
 	IsApprovedForAll(ctx context.Context, opts *bind.CallOptions, req *IsApprovedForAllRequest) (bool, error)
 
-	Approve(ctx context.Context, opts *bind.TransactOptions, req *ApproveRequest) (core.Transaction, *types.Hash, error)
-	SetApprovalForAll(ctx context.Context, opts *bind.TransactOptions, req *SetApprovalForAllRequest) (core.Transaction, *types.Hash, error)
-	TransferFrom(ctx context.Context, opts *bind.TransactOptions, req *TransferFromRequest) (core.Transaction, *types.Hash, error)
-	SafeTransferFrom(ctx context.Context, opts *bind.TransactOptions, req *SafeTransferFromRequest) (core.Transaction, *types.Hash, error)
-	SafeTransferFromWithData(ctx context.Context, opts *bind.TransactOptions, req *SafeTransferFromWithDataRequest) (core.Transaction, *types.Hash, error)
+	Approve(ctx context.Context, opts *bind.TransactOptions, req *ApproveRequest) (core.Transaction, error)
+	SetApprovalForAll(ctx context.Context, opts *bind.TransactOptions, req *SetApprovalForAllRequest) (core.Transaction, error)
+	TransferFrom(ctx context.Context, opts *bind.TransactOptions, req *TransferFromRequest) (core.Transaction, error)
+	SafeTransferFrom(ctx context.Context, opts *bind.TransactOptions, req *SafeTransferFromRequest) (core.Transaction, error)
+	SafeTransferFromWithData(ctx context.Context, opts *bind.TransactOptions, req *SafeTransferFromWithDataRequest) (core.Transaction, error)
 }
 
 // IERC721Metadata mirrors IERC721Metadata.sol, including its IERC721 embedding.
@@ -234,98 +234,98 @@ func (e *ERC721) IsApprovedForAll(ctx context.Context, opts *bind.CallOptions, r
 }
 
 // Approve sends approve(to, tokenId) on req.Contract, signed by opts.Signer.
-func (e *ERC721) Approve(ctx context.Context, opts *bind.TransactOptions, req *ApproveRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC721) Approve(ctx context.Context, opts *bind.TransactOptions, req *ApproveRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc721: approve: %w", err)
+		return nil, fmt.Errorf("erc721: approve: %w", err)
 	}
 
 	calldata, err := EncodeApprove(req.To, req.TokenID)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc721: approve: %w", err)
+		return nil, fmt.Errorf("erc721: approve: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc721: approve: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc721: approve: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // SetApprovalForAll sends setApprovalForAll(operator, approved) on req.Contract, signed by opts.Signer.
-func (e *ERC721) SetApprovalForAll(ctx context.Context, opts *bind.TransactOptions, req *SetApprovalForAllRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC721) SetApprovalForAll(ctx context.Context, opts *bind.TransactOptions, req *SetApprovalForAllRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc721: setApprovalForAll: %w", err)
+		return nil, fmt.Errorf("erc721: setApprovalForAll: %w", err)
 	}
 
 	calldata, err := EncodeSetApprovalForAll(req.Operator, req.Approved)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc721: setApprovalForAll: %w", err)
+		return nil, fmt.Errorf("erc721: setApprovalForAll: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc721: setApprovalForAll: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc721: setApprovalForAll: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // TransferFrom sends transferFrom(from, to, tokenId) on req.Contract, signed by opts.Signer.
-func (e *ERC721) TransferFrom(ctx context.Context, opts *bind.TransactOptions, req *TransferFromRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC721) TransferFrom(ctx context.Context, opts *bind.TransactOptions, req *TransferFromRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc721: transferFrom: %w", err)
+		return nil, fmt.Errorf("erc721: transferFrom: %w", err)
 	}
 
 	calldata, err := EncodeTransferFrom(req.From, req.To, req.TokenID)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc721: transferFrom: %w", err)
+		return nil, fmt.Errorf("erc721: transferFrom: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc721: transferFrom: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc721: transferFrom: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // SafeTransferFrom sends safeTransferFrom(from, to, tokenId) on req.Contract, signed by opts.Signer.
-func (e *ERC721) SafeTransferFrom(ctx context.Context, opts *bind.TransactOptions, req *SafeTransferFromRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC721) SafeTransferFrom(ctx context.Context, opts *bind.TransactOptions, req *SafeTransferFromRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc721: safeTransferFrom: %w", err)
+		return nil, fmt.Errorf("erc721: safeTransferFrom: %w", err)
 	}
 
 	calldata, err := EncodeSafeTransferFrom(req.From, req.To, req.TokenID)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc721: safeTransferFrom: %w", err)
+		return nil, fmt.Errorf("erc721: safeTransferFrom: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc721: safeTransferFrom: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc721: safeTransferFrom: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // SafeTransferFromWithData sends safeTransferFrom(from, to, tokenId, data) on req.Contract, signed by opts.Signer.
-func (e *ERC721) SafeTransferFromWithData(ctx context.Context, opts *bind.TransactOptions, req *SafeTransferFromWithDataRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC721) SafeTransferFromWithData(ctx context.Context, opts *bind.TransactOptions, req *SafeTransferFromWithDataRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc721: safeTransferFromWithData: %w", err)
+		return nil, fmt.Errorf("erc721: safeTransferFromWithData: %w", err)
 	}
 
 	calldata, err := EncodeSafeTransferFromWithData(req.From, req.To, req.TokenID, req.Data)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc721: safeTransferFromWithData: %w", err)
+		return nil, fmt.Errorf("erc721: safeTransferFromWithData: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc721: safeTransferFromWithData: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc721: safeTransferFromWithData: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Metadata batches name/symbol on req.Contract via Multicall3 at req.Multicall.

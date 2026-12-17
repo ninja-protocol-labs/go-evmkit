@@ -94,7 +94,9 @@ func (s *ERC5192Suite) SetupSuite() {
 	deployer := deploy.NewNicksDeployer(s.client)
 	salt := [32]byte(core.Keccak256(fmt.Appendf(nil, "%s-%d", s.Salt, time.Now().UnixNano())).Bytes())
 	deployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(code, s.Constructor.Inputs, []any{"evmkit 5192", "SBT5192"}), salt)
-	_, hash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(factory, deployment))
+	signed, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(factory, deployment))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -234,7 +236,9 @@ func (s *ERC5192Suite) Test03UnlockedMintEmitsUnlockedAndTransfers() {
 	s.Require().Empty(locks)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	_, hash, err := s.erc5192.TransferFrom(s.ctx, bind.NewTransactOptions(s.key, tmpl), erc721.NewTransferFromRequest(s.token, s.from, s.holder, big.NewInt(2)))
+	signed, err := s.erc5192.TransferFrom(s.ctx, bind.NewTransactOptions(s.key, tmpl), erc721.NewTransferFromRequest(s.token, s.from, s.holder, big.NewInt(2)))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -258,25 +262,22 @@ func (s *ERC5192Suite) Test04EveryTransferOfALockedTokenReverts() {
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
 	opts := bind.NewTransactOptions(s.key, tmpl)
 
-	signed, hash, err := s.erc5192.TransferFrom(s.ctx, opts, erc721.NewTransferFromRequest(s.token, s.from, s.holder, big.NewInt(1)))
+	signed, err := s.erc5192.TransferFrom(s.ctx, opts, erc721.NewTransferFromRequest(s.token, s.from, s.holder, big.NewInt(1)))
 	s.Require().ErrorIs(err, erc721.ErrUnknown, "the lock error is the implementation's own")
 	s.Require().ErrorIs(MapRevertError(err), ErrUnknown)
 	var rpcErr *rpc.ResponseError
 	s.Require().ErrorAs(err, &rpcErr)
 	s.Require().Contains(string(rpcErr.Data), "1d8fc136")
 	s.Require().Nil(signed)
-	s.Require().Nil(hash, "nothing was broadcast")
 	transferErr := err
 
-	signed, hash, err = s.erc5192.SafeTransferFrom(s.ctx, opts, erc721.NewSafeTransferFromRequest(s.token, s.from, s.holder, big.NewInt(1)))
+	signed, err = s.erc5192.SafeTransferFrom(s.ctx, opts, erc721.NewSafeTransferFromRequest(s.token, s.from, s.holder, big.NewInt(1)))
 	s.Require().ErrorIs(err, erc721.ErrUnknown)
 	s.Require().Nil(signed)
-	s.Require().Nil(hash)
 
-	signed, hash, err = s.erc5192.SafeTransferFromWithData(s.ctx, opts, erc721.NewSafeTransferFromWithDataRequest(s.token, s.from, s.holder, big.NewInt(1), []byte("soulbound")))
+	signed, err = s.erc5192.SafeTransferFromWithData(s.ctx, opts, erc721.NewSafeTransferFromWithDataRequest(s.token, s.from, s.holder, big.NewInt(1), []byte("soulbound")))
 	s.Require().ErrorIs(err, erc721.ErrUnknown)
 	s.Require().Nil(signed)
-	s.Require().Nil(hash)
 
 	owner, err := s.erc5192.OwnerOf(s.ctx, nil, erc721.NewOwnerOfRequest(s.token, big.NewInt(1)))
 	s.Require().NoError(err)
@@ -289,7 +290,9 @@ func (s *ERC5192Suite) Test04EveryTransferOfALockedTokenReverts() {
 
 func (s *ERC5192Suite) Test05ApprovalDoesNotBypassTheLock() {
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	_, hash, err := s.erc5192.Approve(s.ctx, bind.NewTransactOptions(s.key, tmpl), erc721.NewApproveRequest(s.token, s.holder, big.NewInt(1)))
+	signed, err := s.erc5192.Approve(s.ctx, bind.NewTransactOptions(s.key, tmpl), erc721.NewApproveRequest(s.token, s.holder, big.NewInt(1)))
+	s.Require().NoError(err, "approving a locked token is not a transfer")
+	hash, err := signed.Hash()
 	s.Require().NoError(err, "approving a locked token is not a transfer")
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)

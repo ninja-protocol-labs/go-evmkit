@@ -363,27 +363,23 @@ func TestMethodsRejectInvalidRequestsWithoutRPC(t *testing.T) {
 			return err
 		}, "enhancedaccesscontrol: callRevokeRootRoles: invalid request: contract is nil"},
 		{"grantRoles", func() error {
-			signed, hash, err := e.GrantRoles(t.Context(), topts, &RolesRequest{})
+			signed, err := e.GrantRoles(t.Context(), topts, &RolesRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "enhancedaccesscontrol: grantRoles: invalid request: contract is nil"},
 		{"grantRootRoles", func() error {
-			signed, hash, err := e.GrantRootRoles(t.Context(), topts, &RootRolesRequest{})
+			signed, err := e.GrantRootRoles(t.Context(), topts, &RootRolesRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "enhancedaccesscontrol: grantRootRoles: invalid request: contract is nil"},
 		{"revokeRoles", func() error {
-			signed, hash, err := e.RevokeRoles(t.Context(), topts, &RolesRequest{})
+			signed, err := e.RevokeRoles(t.Context(), topts, &RolesRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "enhancedaccesscontrol: revokeRoles: invalid request: contract is nil"},
 		{"revokeRootRoles", func() error {
-			signed, hash, err := e.RevokeRootRoles(t.Context(), topts, &RootRolesRequest{})
+			signed, err := e.RevokeRootRoles(t.Context(), topts, &RootRolesRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "enhancedaccesscontrol: revokeRootRoles: invalid request: contract is nil"},
 	} {
@@ -417,33 +413,33 @@ func TestWritesSignAndSend(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
 		calldata []byte
-		send     func(e *EnhancedAccessControl, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send     func(e *EnhancedAccessControl, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
 		{
 			"grantRoles",
 			grantData,
-			func(e *EnhancedAccessControl, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(e *EnhancedAccessControl, opts *bind.TransactOptions) (core.Transaction, error) {
 				return e.GrantRoles(t.Context(), opts, NewRolesRequest(contract, resource, role, account))
 			},
 		},
 		{
 			"grantRootRoles",
 			grantRootData,
-			func(e *EnhancedAccessControl, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(e *EnhancedAccessControl, opts *bind.TransactOptions) (core.Transaction, error) {
 				return e.GrantRootRoles(t.Context(), opts, NewRootRolesRequest(contract, adminRole, account))
 			},
 		},
 		{
 			"revokeRoles",
 			revokeData,
-			func(e *EnhancedAccessControl, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(e *EnhancedAccessControl, opts *bind.TransactOptions) (core.Transaction, error) {
 				return e.RevokeRoles(t.Context(), opts, NewRolesRequest(contract, resource, role, account))
 			},
 		},
 		{
 			"revokeRootRoles",
 			revokeRootData,
-			func(e *EnhancedAccessControl, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(e *EnhancedAccessControl, opts *bind.TransactOptions) (core.Transaction, error) {
 				return e.RevokeRootRoles(t.Context(), opts, NewRootRolesRequest(contract, adminRole, account))
 			},
 		},
@@ -471,7 +467,9 @@ func TestWritesSignAndSend(t *testing.T) {
 				return nil
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			signed, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			require.NoError(t, err)
+			hash, err := signed.Hash()
 			require.NoError(t, err)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
 			require.Equal(t, uint64(7), signed.AddressNonce())
@@ -501,13 +499,13 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		data string
-		send func(e *EnhancedAccessControl, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send func(e *EnhancedAccessControl, opts *bind.TransactOptions) (core.Transaction, error)
 		want error
 	}{
 		{
 			"grantRoles without admin role",
 			"0xd1a3b3553ab909183ce5dbec00bfe031c131ebe211dacb2b275c99d96167415d0000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000001111111111111111111111111111111111111111",
-			func(e *EnhancedAccessControl, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(e *EnhancedAccessControl, opts *bind.TransactOptions) (core.Transaction, error) {
 				return e.GrantRoles(t.Context(), opts, NewRolesRequest(contract, big.NewInt(7), role, account))
 			},
 			ErrCannotGrantRoles,
@@ -515,7 +513,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 		{
 			"grantRoles to the zero account",
 			"0xec3fc592",
-			func(e *EnhancedAccessControl, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(e *EnhancedAccessControl, opts *bind.TransactOptions) (core.Transaction, error) {
 				return e.GrantRoles(t.Context(), opts, NewRolesRequest(contract, big.NewInt(7), role, types.MustNewAddressFromHex("0x0000000000000000000000000000000000000000")))
 			},
 			ErrInvalidAccount,
@@ -523,7 +521,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 		{
 			"grantRoles past fifteen assignees",
 			"0xf916534800000000000000000000000000000000000000000000000000000000000000070000000000000000000000000000000000000000000000000000000001000000",
-			func(e *EnhancedAccessControl, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(e *EnhancedAccessControl, opts *bind.TransactOptions) (core.Transaction, error) {
 				return e.GrantRoles(t.Context(), opts, NewRolesRequest(contract, big.NewInt(7), role, account))
 			},
 			ErrMaxAssignees,
@@ -531,7 +529,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 		{
 			"grantRootRoles without root admin",
 			"0xd1a3b355000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000001111111111111111111111111111111111111111",
-			func(e *EnhancedAccessControl, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(e *EnhancedAccessControl, opts *bind.TransactOptions) (core.Transaction, error) {
 				return e.GrantRootRoles(t.Context(), opts, NewRootRolesRequest(contract, role, account))
 			},
 			ErrCannotGrantRoles,
@@ -539,7 +537,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 		{
 			"revokeRoles on the root resource",
 			"0xc2842458",
-			func(e *EnhancedAccessControl, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(e *EnhancedAccessControl, opts *bind.TransactOptions) (core.Transaction, error) {
 				return e.RevokeRoles(t.Context(), opts, NewRolesRequest(contract, big.NewInt(0), role, account))
 			},
 			ErrRootResourceNotAllowed,
@@ -547,7 +545,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 		{
 			"revokeRootRoles with an invalid bitmap",
 			"0x2a7b2d200000000000000000000000000000000000000000000000000000000000000002",
-			func(e *EnhancedAccessControl, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(e *EnhancedAccessControl, opts *bind.TransactOptions) (core.Transaction, error) {
 				return e.RevokeRootRoles(t.Context(), opts, NewRootRolesRequest(contract, big.NewInt(2), account))
 			},
 			ErrInvalidRoleBitmap,
@@ -567,10 +565,9 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 				return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + tc.data + `"`)})
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			signed, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
 			require.ErrorIs(t, err, tc.want)
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 		})
 	}
 }
@@ -606,7 +603,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		WithGasLimit(60_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, _, err = New(c).GrantRoles(ctx, bind.NewTransactOptions(key, tmpl), NewRolesRequest(contract, big.NewInt(7), big.NewInt(1), account))
+	_, err = New(c).GrantRoles(ctx, bind.NewTransactOptions(key, tmpl), NewRolesRequest(contract, big.NewInt(7), big.NewInt(1), account))
 	require.NoError(t, err)
 }
 
@@ -634,12 +631,11 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 		return &rpc.ResponseError{Code: -32000, Message: "nonce too low"}
 	}).Twice()
 
-	signed, hash, err := New(c).RevokeRoles(t.Context(), bind.NewTransactOptions(key, tmpl), NewRolesRequest(contract, big.NewInt(7), big.NewInt(1), account))
+	signed, err := New(c).RevokeRoles(t.Context(), bind.NewTransactOptions(key, tmpl), NewRolesRequest(contract, big.NewInt(7), big.NewInt(1), account))
 	require.ErrorContains(t, err, "enhancedaccesscontrol: revokeRoles: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotErrorIs(t, err, ErrUnknown)
 	require.NotErrorIs(t, err, bind.ErrInvalidRequest)
-	require.Nil(t, hash)
 	require.NotNil(t, signed)
 	require.Equal(t, uint64(9), signed.AddressNonce())
 	signedHash, err := signed.Hash()

@@ -7,7 +7,6 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
-	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 )
 
@@ -15,7 +14,7 @@ import (
 type IERC7821 interface {
 	SupportsExecutionMode(ctx context.Context, opts *bind.CallOptions, req *SupportsExecutionModeRequest) (bool, error)
 	CallExecute(ctx context.Context, opts *bind.CallOptions, req *ExecuteRequest) error
-	Execute(ctx context.Context, opts *bind.TransactOptions, req *ExecuteRequest) (core.Transaction, *types.Hash, error)
+	Execute(ctx context.Context, opts *bind.TransactOptions, req *ExecuteRequest) (core.Transaction, error)
 }
 
 var _ IERC7821 = (*ERC7821)(nil)
@@ -73,19 +72,19 @@ func (e *ERC7821) CallExecute(ctx context.Context, opts *bind.CallOptions, req *
 }
 
 // Execute sends execute(mode, executionData) to req.Contract; opts.Value is forwarded as msg.value.
-func (e *ERC7821) Execute(ctx context.Context, opts *bind.TransactOptions, req *ExecuteRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC7821) Execute(ctx context.Context, opts *bind.TransactOptions, req *ExecuteRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc7821: execute: %w", err)
+		return nil, fmt.Errorf("erc7821: execute: %w", err)
 	}
 
 	calldata, err := EncodeExecute(req.Mode, req.ExecutionData)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc7821: execute: %w", err)
+		return nil, fmt.Errorf("erc7821: execute: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc7821: execute: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc7821: execute: %w", MapRevertError(err))
 	}
-	return signed, hash, nil
+	return signed, nil
 }

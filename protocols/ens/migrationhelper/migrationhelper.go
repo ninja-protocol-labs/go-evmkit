@@ -25,7 +25,7 @@ type IMigrationHelper interface {
 	IsContractNamer(ctx context.Context, opts *bind.CallOptions, req *unlockedmigrationcontroller.NamerRequest) (bool, error)
 	CallMigrate(ctx context.Context, opts *bind.CallOptions, req *MigrateRequest) error
 
-	Migrate(ctx context.Context, opts *bind.TransactOptions, req *MigrateRequest) (core.Transaction, *types.Hash, error)
+	Migrate(ctx context.Context, opts *bind.TransactOptions, req *MigrateRequest) (core.Transaction, error)
 }
 
 var _ IMigrationHelper = (*MigrationHelper)(nil)
@@ -152,20 +152,20 @@ func (h *MigrationHelper) CallMigrate(ctx context.Context, opts *bind.CallOption
 }
 
 // Migrate moves every listed name to its controller or parent registry; locked children follow their parent, which must already be in v2 or earlier in the same call.
-func (h *MigrationHelper) Migrate(ctx context.Context, opts *bind.TransactOptions, req *MigrateRequest) (core.Transaction, *types.Hash, error) {
+func (h *MigrationHelper) Migrate(ctx context.Context, opts *bind.TransactOptions, req *MigrateRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("migrationhelper: migrate: %w", err)
+		return nil, fmt.Errorf("migrationhelper: migrate: %w", err)
 	}
 
 	calldata, err := EncodeMigrate(req.Unwrapped, req.UnlockedGroups, req.LockedGroups, req.LockedChildren)
 	if err != nil {
-		return nil, nil, fmt.Errorf("migrationhelper: migrate: %w", err)
+		return nil, fmt.Errorf("migrationhelper: migrate: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, h.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, h.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("migrationhelper: migrate: %w", MapRevertError(err))
+		return signed, fmt.Errorf("migrationhelper: migrate: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }

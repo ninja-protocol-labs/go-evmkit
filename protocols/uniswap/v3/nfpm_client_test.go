@@ -412,55 +412,55 @@ func TestNFPMMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	require.EqualError(t, err, "uniswapv3: callDecreaseLiquidity: "+(&DecreaseLiquidityRequest{}).Validate().Error())
 	_, _, err = n.CallCollect(ctx, nil, &NFPMCollectRequest{})
 	require.EqualError(t, err, "uniswapv3: callCollect: "+(&NFPMCollectRequest{}).Validate().Error())
-	_, _, err = n.Permit(ctx, opts, &PermitRequest{})
+	_, err = n.Permit(ctx, opts, &PermitRequest{})
 	require.EqualError(t, err, "uniswapv3: permit: "+(&PermitRequest{}).Validate().Error())
-	_, _, err = n.CreateAndInitializePoolIfNecessary(ctx, opts, &CreateAndInitializePoolIfNecessaryRequest{})
+	_, err = n.CreateAndInitializePoolIfNecessary(ctx, opts, &CreateAndInitializePoolIfNecessaryRequest{})
 	require.EqualError(t, err, "uniswapv3: createAndInitializePoolIfNecessary: "+(&CreateAndInitializePoolIfNecessaryRequest{}).Validate().Error())
-	_, _, err = n.UnwrapWETH9(ctx, opts, &NFPMUnwrapWETH9Request{})
+	_, err = n.UnwrapWETH9(ctx, opts, &NFPMUnwrapWETH9Request{})
 	require.EqualError(t, err, "uniswapv3: unwrapWETH9: "+(&NFPMUnwrapWETH9Request{}).Validate().Error())
-	_, _, err = n.SweepToken(ctx, opts, &NFPMSweepTokenRequest{})
+	_, err = n.SweepToken(ctx, opts, &NFPMSweepTokenRequest{})
 	require.EqualError(t, err, "uniswapv3: sweepToken: "+(&NFPMSweepTokenRequest{}).Validate().Error())
-	_, _, err = n.RefundETH(ctx, opts, &NFPMRefundETHRequest{})
+	_, err = n.RefundETH(ctx, opts, &NFPMRefundETHRequest{})
 	require.EqualError(t, err, "uniswapv3: refundETH: "+(&NFPMRefundETHRequest{}).Validate().Error())
-	_, _, err = n.Multicall(ctx, opts, &NFPMMulticallRequest{})
+	_, err = n.Multicall(ctx, opts, &NFPMMulticallRequest{})
 	require.EqualError(t, err, "uniswapv3: multicall: "+(&NFPMMulticallRequest{}).Validate().Error())
-	_, _, err = n.Mint(ctx, opts, &NFPMMintRequest{})
+	_, err = n.Mint(ctx, opts, &NFPMMintRequest{})
 	require.EqualError(t, err, "uniswapv3: mint: "+(&NFPMMintRequest{}).Validate().Error())
-	_, _, err = n.IncreaseLiquidity(ctx, opts, &IncreaseLiquidityRequest{})
+	_, err = n.IncreaseLiquidity(ctx, opts, &IncreaseLiquidityRequest{})
 	require.EqualError(t, err, "uniswapv3: increaseLiquidity: "+(&IncreaseLiquidityRequest{}).Validate().Error())
-	_, _, err = n.DecreaseLiquidity(ctx, opts, &DecreaseLiquidityRequest{})
+	_, err = n.DecreaseLiquidity(ctx, opts, &DecreaseLiquidityRequest{})
 	require.EqualError(t, err, "uniswapv3: decreaseLiquidity: "+(&DecreaseLiquidityRequest{}).Validate().Error())
-	_, _, err = n.Collect(ctx, opts, &NFPMCollectRequest{})
+	_, err = n.Collect(ctx, opts, &NFPMCollectRequest{})
 	require.EqualError(t, err, "uniswapv3: collect: "+(&NFPMCollectRequest{}).Validate().Error())
-	_, _, err = n.Burn(ctx, opts, &NFPMBurnRequest{})
+	_, err = n.Burn(ctx, opts, &NFPMBurnRequest{})
 	require.EqualError(t, err, "uniswapv3: burn: "+(&NFPMBurnRequest{}).Validate().Error())
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 
-	_, _, err = n.Mint(ctx, opts, NewNFPMMintRequest(nfpm, &MintParams{Token0: a}, nil))
+	_, err = n.Mint(ctx, opts, NewNFPMMintRequest(nfpm, &MintParams{Token0: a}, nil))
 	require.EqualError(t, err, "uniswapv3: mint: invalid request: params.token1 is nil")
 
-	_, _, err = n.Collect(ctx, opts, NewNFPMCollectRequest(nfpm, NewCollectParams(big.NewInt(7), b, new(big.Int).Lsh(big.NewInt(1), 128), big.NewInt(0))))
+	_, err = n.Collect(ctx, opts, NewNFPMCollectRequest(nfpm, NewCollectParams(big.NewInt(7), b, new(big.Int).Lsh(big.NewInt(1), 128), big.NewInt(0))))
 	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
 
-	_, _, err = n.CreateAndInitializePoolIfNecessary(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewCreateAndInitializePoolIfNecessaryRequest(nfpm, a, b, big.NewInt(3000), big.NewInt(1)))
+	_, err = n.CreateAndInitializePoolIfNecessary(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewCreateAndInitializePoolIfNecessaryRequest(nfpm, a, b, big.NewInt(3000), big.NewInt(1)))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv3: createAndInitializePoolIfNecessary: invalid options: value must be nil")
-	_, _, err = n.UnwrapWETH9(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewNFPMUnwrapWETH9Request(nfpm, big.NewInt(0), b))
+	_, err = n.UnwrapWETH9(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewNFPMUnwrapWETH9Request(nfpm, big.NewInt(0), b))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv3: unwrapWETH9: invalid options: value must be nil")
-	_, _, err = n.SweepToken(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewNFPMSweepTokenRequest(nfpm, a, big.NewInt(0), b))
+	_, err = n.SweepToken(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewNFPMSweepTokenRequest(nfpm, a, big.NewInt(0), b))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv3: sweepToken: invalid options: value must be nil")
-	_, _, err = n.RefundETH(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewNFPMRefundETHRequest(nfpm))
+	_, err = n.RefundETH(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewNFPMRefundETHRequest(nfpm))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv3: refundETH: invalid options: value must be nil")
-	_, _, err = n.Multicall(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewNFPMMulticallRequest(nfpm, [][]byte{{0x01}}, nil))
+	_, err = n.Multicall(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewNFPMMulticallRequest(nfpm, [][]byte{{0x01}}, nil))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv3: multicall: invalid options: value must be nil")
-	_, _, err = n.Mint(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewNFPMMintRequest(nfpm, NewMintParams(a, b, big.NewInt(3000), big.NewInt(-60), big.NewInt(60), big.NewInt(1000), big.NewInt(2000), big.NewInt(0), big.NewInt(0), b, big.NewInt(1_700_000_000)), nil))
+	_, err = n.Mint(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewNFPMMintRequest(nfpm, NewMintParams(a, b, big.NewInt(3000), big.NewInt(-60), big.NewInt(60), big.NewInt(1000), big.NewInt(2000), big.NewInt(0), big.NewInt(0), b, big.NewInt(1_700_000_000)), nil))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv3: mint: invalid options: value must be nil")
-	_, _, err = n.IncreaseLiquidity(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewIncreaseLiquidityRequest(nfpm, NewIncreaseLiquidityParams(big.NewInt(7), big.NewInt(1), big.NewInt(1), big.NewInt(0), big.NewInt(0), big.NewInt(1)), nil))
+	_, err = n.IncreaseLiquidity(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewIncreaseLiquidityRequest(nfpm, NewIncreaseLiquidityParams(big.NewInt(7), big.NewInt(1), big.NewInt(1), big.NewInt(0), big.NewInt(0), big.NewInt(1)), nil))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv3: increaseLiquidity: invalid options: value must be nil")
 	_, err = n.CallCreateAndInitializePoolIfNecessary(ctx, bind.NewCallOptions().WithValue(big.NewInt(1)), NewCreateAndInitializePoolIfNecessaryRequest(nfpm, a, b, big.NewInt(3000), big.NewInt(1)))
@@ -476,7 +476,7 @@ func TestNFPMMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv3: callIncreaseLiquidity: invalid options: value must be nil")
 
-	_, _, err = n.Burn(ctx, nil, NewNFPMBurnRequest(nfpm, big.NewInt(7)))
+	_, err = n.Burn(ctx, nil, NewNFPMBurnRequest(nfpm, big.NewInt(7)))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv3: burn: bind: transact: invalid options: options is nil")
 }
@@ -517,13 +517,13 @@ func TestNFPMWritesSignAndSend(t *testing.T) {
 		name      string
 		calldata  []byte
 		wantValue *big.Int
-		send      func(n *NFPM, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send      func(n *NFPM, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
 		{
 			"permit",
 			w0,
 			nil,
-			func(n *NFPM, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(n *NFPM, opts *bind.TransactOptions) (core.Transaction, error) {
 				return n.Permit(t.Context(), opts, NewPermitRequest(nfpm, b, big.NewInt(7), big.NewInt(1_700_000_000), sig))
 			},
 		},
@@ -531,7 +531,7 @@ func TestNFPMWritesSignAndSend(t *testing.T) {
 			"createAndInitializePoolIfNecessary",
 			w1,
 			nil,
-			func(n *NFPM, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(n *NFPM, opts *bind.TransactOptions) (core.Transaction, error) {
 				return n.CreateAndInitializePoolIfNecessary(t.Context(), opts, NewCreateAndInitializePoolIfNecessaryRequest(nfpm, a, b, big.NewInt(3000), new(big.Int).Lsh(big.NewInt(1), 96)))
 			},
 		},
@@ -539,7 +539,7 @@ func TestNFPMWritesSignAndSend(t *testing.T) {
 			"unwrapWETH9",
 			w2,
 			nil,
-			func(n *NFPM, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(n *NFPM, opts *bind.TransactOptions) (core.Transaction, error) {
 				return n.UnwrapWETH9(t.Context(), opts, NewNFPMUnwrapWETH9Request(nfpm, big.NewInt(5), b))
 			},
 		},
@@ -547,7 +547,7 @@ func TestNFPMWritesSignAndSend(t *testing.T) {
 			"sweepToken",
 			w3,
 			nil,
-			func(n *NFPM, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(n *NFPM, opts *bind.TransactOptions) (core.Transaction, error) {
 				return n.SweepToken(t.Context(), opts, NewNFPMSweepTokenRequest(nfpm, a, big.NewInt(5), b))
 			},
 		},
@@ -555,7 +555,7 @@ func TestNFPMWritesSignAndSend(t *testing.T) {
 			"refundETH",
 			w4,
 			nil,
-			func(n *NFPM, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(n *NFPM, opts *bind.TransactOptions) (core.Transaction, error) {
 				return n.RefundETH(t.Context(), opts, NewNFPMRefundETHRequest(nfpm))
 			},
 		},
@@ -563,7 +563,7 @@ func TestNFPMWritesSignAndSend(t *testing.T) {
 			"multicall",
 			w5,
 			big.NewInt(42),
-			func(n *NFPM, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(n *NFPM, opts *bind.TransactOptions) (core.Transaction, error) {
 				return n.Multicall(t.Context(), opts, NewNFPMMulticallRequest(nfpm, [][]byte{{0xaa}, {0xbb}}, big.NewInt(42)))
 			},
 		},
@@ -571,7 +571,7 @@ func TestNFPMWritesSignAndSend(t *testing.T) {
 			"mint",
 			w6,
 			big.NewInt(1000),
-			func(n *NFPM, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(n *NFPM, opts *bind.TransactOptions) (core.Transaction, error) {
 				return n.Mint(t.Context(), opts, NewNFPMMintRequest(nfpm, NewMintParams(a, b, big.NewInt(3000), big.NewInt(-60), big.NewInt(60), big.NewInt(1000), big.NewInt(2000), big.NewInt(0), big.NewInt(0), b, big.NewInt(1_700_000_000)), big.NewInt(1000)))
 			},
 		},
@@ -579,7 +579,7 @@ func TestNFPMWritesSignAndSend(t *testing.T) {
 			"mint without native",
 			w6,
 			nil,
-			func(n *NFPM, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(n *NFPM, opts *bind.TransactOptions) (core.Transaction, error) {
 				return n.Mint(t.Context(), opts, NewNFPMMintRequest(nfpm, NewMintParams(a, b, big.NewInt(3000), big.NewInt(-60), big.NewInt(60), big.NewInt(1000), big.NewInt(2000), big.NewInt(0), big.NewInt(0), b, big.NewInt(1_700_000_000)), nil))
 			},
 		},
@@ -587,7 +587,7 @@ func TestNFPMWritesSignAndSend(t *testing.T) {
 			"increaseLiquidity",
 			w8,
 			big.NewInt(2000),
-			func(n *NFPM, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(n *NFPM, opts *bind.TransactOptions) (core.Transaction, error) {
 				return n.IncreaseLiquidity(t.Context(), opts, NewIncreaseLiquidityRequest(nfpm, NewIncreaseLiquidityParams(big.NewInt(7), big.NewInt(1000), big.NewInt(2000), big.NewInt(0), big.NewInt(0), big.NewInt(1_700_000_000)), big.NewInt(2000)))
 			},
 		},
@@ -595,7 +595,7 @@ func TestNFPMWritesSignAndSend(t *testing.T) {
 			"decreaseLiquidity",
 			w9,
 			nil,
-			func(n *NFPM, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(n *NFPM, opts *bind.TransactOptions) (core.Transaction, error) {
 				return n.DecreaseLiquidity(t.Context(), opts, NewDecreaseLiquidityRequest(nfpm, NewDecreaseLiquidityParams(big.NewInt(7), big.NewInt(100), big.NewInt(0), big.NewInt(0), big.NewInt(1_700_000_000))))
 			},
 		},
@@ -603,7 +603,7 @@ func TestNFPMWritesSignAndSend(t *testing.T) {
 			"collect",
 			w10,
 			nil,
-			func(n *NFPM, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(n *NFPM, opts *bind.TransactOptions) (core.Transaction, error) {
 				return n.Collect(t.Context(), opts, NewNFPMCollectRequest(nfpm, NewCollectParams(big.NewInt(7), b, big.NewInt(5), big.NewInt(6))))
 			},
 		},
@@ -611,7 +611,7 @@ func TestNFPMWritesSignAndSend(t *testing.T) {
 			"burn",
 			w11,
 			nil,
-			func(n *NFPM, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(n *NFPM, opts *bind.TransactOptions) (core.Transaction, error) {
 				return n.Burn(t.Context(), opts, NewNFPMBurnRequest(nfpm, big.NewInt(7)))
 			},
 		},
@@ -635,7 +635,9 @@ func TestNFPMWritesSignAndSend(t *testing.T) {
 			}).Once()
 
 			opts := bind.NewTransactOptions(key, tmpl)
-			signed, hash, err := tc.send(NewNFPM(c), opts)
+			signed, err := tc.send(NewNFPM(c), opts)
+			require.NoError(t, err)
+			hash, err := signed.Hash()
 			require.NoError(t, err)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
 			require.Equal(t, uint64(7), signed.AddressNonce())
@@ -681,12 +683,11 @@ func TestNFPMWritesMapEstimateRevertToSentinel(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revert) + `"`)})
 	}).Once()
 
-	signed, hash, err := NewNFPM(c).Burn(t.Context(), bind.NewTransactOptions(key, tmpl), NewNFPMBurnRequest(nfpm, big.NewInt(7)))
+	signed, err := NewNFPM(c).Burn(t.Context(), bind.NewTransactOptions(key, tmpl), NewNFPMBurnRequest(nfpm, big.NewInt(7)))
 	require.ErrorIs(t, err, ErrNotCleared)
 	require.NotErrorIs(t, err, ErrReverted)
 	require.ErrorContains(t, err, "uniswapv3: burn: ")
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 }
 
 func TestNFPMWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
@@ -706,11 +707,10 @@ func TestNFPMWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("dial tcp: connection refused")).Twice()
 
-	signed, hash, err := NewNFPM(c).Mint(t.Context(), bind.NewTransactOptions(key, tmpl), NewNFPMMintRequest(nfpm, NewMintParams(a, b, big.NewInt(3000), big.NewInt(-60), big.NewInt(60), big.NewInt(1), big.NewInt(1), big.NewInt(0), big.NewInt(0), b, big.NewInt(1)), big.NewInt(777)))
+	signed, err := NewNFPM(c).Mint(t.Context(), bind.NewTransactOptions(key, tmpl), NewNFPMMintRequest(nfpm, NewMintParams(a, b, big.NewInt(3000), big.NewInt(-60), big.NewInt(60), big.NewInt(1), big.NewInt(1), big.NewInt(0), big.NewInt(0), b, big.NewInt(1)), big.NewInt(777)))
 	require.ErrorContains(t, err, "uniswapv3: mint: ")
 	require.ErrorContains(t, err, "connection refused")
 	require.NotErrorIs(t, err, ErrReverted)
-	require.Nil(t, hash)
 	require.NotNil(t, signed)
 	require.Equal(t, uint64(9), signed.AddressNonce())
 	dyn, ok := signed.(*core.DynamicFeeTx)
@@ -751,6 +751,6 @@ func TestNFPMCallsPropagateContext(t *testing.T) {
 		WithGasLimit(3_000_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, _, err = NewNFPM(c).Burn(ctx, bind.NewTransactOptions(key, tmpl), NewNFPMBurnRequest(nfpm, big.NewInt(7)))
+	_, err = NewNFPM(c).Burn(ctx, bind.NewTransactOptions(key, tmpl), NewNFPMBurnRequest(nfpm, big.NewInt(7)))
 	require.NoError(t, err)
 }

@@ -225,18 +225,18 @@ func TestFactoryMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	_, err = f.CallCreatePair(ctx, nil, NewCreatePairRequest(factory, nil, a))
 	require.EqualError(t, err, "uniswapv2: callCreatePair: "+NewCreatePairRequest(factory, nil, a).Validate().Error())
 
-	_, _, err = f.CreatePair(ctx, opts, NewCreatePairRequest(nil, a, a))
+	_, err = f.CreatePair(ctx, opts, NewCreatePairRequest(nil, a, a))
 	require.EqualError(t, err, "uniswapv2: createPair: "+NewCreatePairRequest(nil, a, a).Validate().Error())
-	_, _, err = f.SetFeeTo(ctx, opts, NewSetFeeToRequest(factory, nil))
+	_, err = f.SetFeeTo(ctx, opts, NewSetFeeToRequest(factory, nil))
 	require.EqualError(t, err, "uniswapv2: setFeeTo: "+NewSetFeeToRequest(factory, nil).Validate().Error())
-	_, _, err = f.SetFeeToSetter(ctx, opts, &SetFeeToSetterRequest{})
+	_, err = f.SetFeeToSetter(ctx, opts, &SetFeeToSetterRequest{})
 	require.EqualError(t, err, "uniswapv2: setFeeToSetter: "+(&SetFeeToSetterRequest{}).Validate().Error())
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 
 	_, err = f.AllPairs(ctx, nil, NewAllPairsRequest(factory, big.NewInt(-1)))
 	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
 
-	_, _, err = f.CreatePair(ctx, nil, NewCreatePairRequest(factory, a, a))
+	_, err = f.CreatePair(ctx, nil, NewCreatePairRequest(factory, a, a))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv2: createPair: bind: transact: invalid options: options is nil")
 }
@@ -259,26 +259,26 @@ func TestFactoryWritesSignAndSend(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
 		calldata []byte
-		send     func(f *Factory, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send     func(f *Factory, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
 		{
 			"createPair",
 			createPairData,
-			func(f *Factory, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(f *Factory, opts *bind.TransactOptions) (core.Transaction, error) {
 				return f.CreatePair(t.Context(), opts, NewCreatePairRequest(factory, a, b))
 			},
 		},
 		{
 			"setFeeTo",
 			setFeeToData,
-			func(f *Factory, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(f *Factory, opts *bind.TransactOptions) (core.Transaction, error) {
 				return f.SetFeeTo(t.Context(), opts, NewSetFeeToRequest(factory, a))
 			},
 		},
 		{
 			"setFeeToSetter",
 			setFeeToSetterData,
-			func(f *Factory, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(f *Factory, opts *bind.TransactOptions) (core.Transaction, error) {
 				return f.SetFeeToSetter(t.Context(), opts, NewSetFeeToSetterRequest(factory, b))
 			},
 		},
@@ -301,7 +301,9 @@ func TestFactoryWritesSignAndSend(t *testing.T) {
 				return nil
 			}).Once()
 
-			signed, hash, err := tc.send(NewFactory(c), bind.NewTransactOptions(key, tmpl))
+			signed, err := tc.send(NewFactory(c), bind.NewTransactOptions(key, tmpl))
+			require.NoError(t, err)
+			hash, err := signed.Hash()
 			require.NoError(t, err)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
 			require.Equal(t, uint64(7), signed.AddressNonce())
@@ -343,11 +345,10 @@ func TestFactoryWritesMapEstimateRevertToSentinel(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revert) + `"`)})
 	}).Once()
 
-	signed, hash, err := NewFactory(c).SetFeeTo(t.Context(), bind.NewTransactOptions(key, tmpl), NewSetFeeToRequest(factory, a))
+	signed, err := NewFactory(c).SetFeeTo(t.Context(), bind.NewTransactOptions(key, tmpl), NewSetFeeToRequest(factory, a))
 	require.ErrorIs(t, err, ErrForbidden)
 	require.NotErrorIs(t, err, ErrUnknown)
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 }
 
 func TestFactoryWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
@@ -367,11 +368,10 @@ func TestFactoryWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32000, Message: "nonce too low"}).Twice()
 
-	signed, hash, err := NewFactory(c).CreatePair(t.Context(), bind.NewTransactOptions(key, tmpl), NewCreatePairRequest(factory, a, b))
+	signed, err := NewFactory(c).CreatePair(t.Context(), bind.NewTransactOptions(key, tmpl), NewCreatePairRequest(factory, a, b))
 	require.ErrorContains(t, err, "uniswapv2: createPair: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotErrorIs(t, err, ErrUnknown)
-	require.Nil(t, hash)
 	require.NotNil(t, signed)
 	require.Equal(t, uint64(9), signed.AddressNonce())
 }
@@ -410,6 +410,6 @@ func TestFactoryCallsPropagateContext(t *testing.T) {
 		WithGasLimit(3_000_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, _, err = NewFactory(c).SetFeeTo(ctx, bind.NewTransactOptions(key, tmpl), NewSetFeeToRequest(factory, a))
+	_, err = NewFactory(c).SetFeeTo(ctx, bind.NewTransactOptions(key, tmpl), NewSetFeeToRequest(factory, a))
 	require.NoError(t, err)
 }

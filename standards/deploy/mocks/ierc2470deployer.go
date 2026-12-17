@@ -125,7 +125,7 @@ func (_c *IERC2470Deployer_CallDeploy_Call) RunAndReturn(run func(ctx context.Co
 }
 
 // Deploy provides a mock function for the type IERC2470Deployer
-func (_mock *IERC2470Deployer) Deploy(ctx context.Context, opts *bind.TransactOptions, req *deploy.Create2Request) (core.Transaction, *types.Hash, error) {
+func (_mock *IERC2470Deployer) Deploy(ctx context.Context, opts *bind.TransactOptions, req *deploy.Create2Request) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -133,9 +133,8 @@ func (_mock *IERC2470Deployer) Deploy(ctx context.Context, opts *bind.TransactOp
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *deploy.Create2Request) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *deploy.Create2Request) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *deploy.Create2Request) core.Transaction); ok {
@@ -145,19 +144,12 @@ func (_mock *IERC2470Deployer) Deploy(ctx context.Context, opts *bind.TransactOp
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *deploy.Create2Request) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *deploy.Create2Request) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *deploy.Create2Request) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IERC2470Deployer_Deploy_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Deploy'
@@ -196,12 +188,12 @@ func (_c *IERC2470Deployer_Deploy_Call) Run(run func(ctx context.Context, opts *
 	return _c
 }
 
-func (_c *IERC2470Deployer_Deploy_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IERC2470Deployer_Deploy_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IERC2470Deployer_Deploy_Call) Return(transaction core.Transaction, err error) *IERC2470Deployer_Deploy_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IERC2470Deployer_Deploy_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *deploy.Create2Request) (core.Transaction, *types.Hash, error)) *IERC2470Deployer_Deploy_Call {
+func (_c *IERC2470Deployer_Deploy_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *deploy.Create2Request) (core.Transaction, error)) *IERC2470Deployer_Deploy_Call {
 	_c.Call.Return(run)
 	return _c
 }

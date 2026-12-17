@@ -98,13 +98,15 @@ func (s *StateOverrideSuite) SetupSuite() {
 	args, err := abi.Pack(abi.NewTypes(abi.String, abi.String, abi.Uint8), s.Name, s.Symbol, s.Decimals)
 	s.Require().NoError(err)
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBufferPct)
-	deployTx, deployHash, err := Transact(
+	deployTx, err := Transact(
 		s.T().Context(),
 		s.client,
 		NewTransactOptions(s.signer, tmpl),
 		nil,
 		append(bytecode, args...),
 	)
+	s.Require().NoError(err)
+	deployHash, err := deployTx.Hash()
 	s.Require().NoError(err)
 	deployReceipt, err := tx.WaitForReceipt(
 		s.T().Context(),
@@ -126,7 +128,9 @@ func (s *StateOverrideSuite) SetupSuite() {
 
 	mintData, err := abi.NewFunction("mint", abi.NewTypes(abi.Address, abi.Uint256), nil).EncodeCall(s.from, s.MintValue)
 	s.Require().NoError(err)
-	_, mintHash, err := Transact(s.T().Context(), s.client, NewTransactOptions(s.signer, tmpl), s.token, mintData)
+	mintTx, err := Transact(s.T().Context(), s.client, NewTransactOptions(s.signer, tmpl), s.token, mintData)
+	s.Require().NoError(err)
+	mintHash, err := mintTx.Hash()
 	s.Require().NoError(err)
 	mintReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, mintHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -197,7 +201,9 @@ func (s *StateOverrideSuite) TearDownSuite() {
 			burnData, err := burnFn.EncodeCall(holder, balance)
 			s.Require().NoError(err)
 			tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBufferPct)
-			_, burnHash, err := Transact(ctx, s.client, NewTransactOptions(s.signer, tmpl), s.token, burnData)
+			burnTx, err := Transact(ctx, s.client, NewTransactOptions(s.signer, tmpl), s.token, burnData)
+			s.Require().NoError(err)
+			burnHash, err := burnTx.Hash()
 			s.Require().NoError(err)
 			burnReceipt, err := tx.WaitForReceipt(ctx, s.client, burnHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 			s.Require().NoError(err)
@@ -314,7 +320,7 @@ func (s *StateOverrideSuite) Test05ApproveThenTransferFromBackToBack() {
 	s.Require().NoError(err)
 
 	approveTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithNonce(nonce)
-	approveTx, approveHash, err := Transact(
+	approveTx, err := Transact(
 		s.T().Context(),
 		s.client,
 		NewTransactOptions(s.signer, approveTmpl),
@@ -322,18 +328,22 @@ func (s *StateOverrideSuite) Test05ApproveThenTransferFromBackToBack() {
 		s.approveData,
 	)
 	s.Require().NoError(err)
+	approveHash, err := approveTx.Hash()
+	s.Require().NoError(err)
 
 	override := rpc.NewStateOverride().WithStateDiff(s.token, s.allowanceSlot, s.amountWord)
 	transferTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithNonce(nonce + 1).
 		WithStateOverride(override)
-	transferTx, transferHash, err := Transact(
+	transferTx, err := Transact(
 		s.T().Context(),
 		s.client,
 		NewTransactOptions(s.signer, transferTmpl),
 		s.token,
 		s.transferFromData,
 	)
+	s.Require().NoError(err)
+	transferHash, err := transferTx.Hash()
 	s.Require().NoError(err)
 
 	approveReceipt, err := tx.WaitForReceipt(

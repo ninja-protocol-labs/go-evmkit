@@ -139,7 +139,9 @@ func (s *PoolSuite) SetupSuite() {
 
 		tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithBaseFeeMultiplier(150)
 
-		deployTx, hash, err := s.deployer.Deploy(s.ctx, bind.NewTransactOptions(s.signer, tmpl), deploy.NewCreate2Request(s.nicks, deployment))
+		deployTx, err := s.deployer.Deploy(s.ctx, bind.NewTransactOptions(s.signer, tmpl), deploy.NewCreate2Request(s.nicks, deployment))
+		s.Require().NoError(err)
+		hash, err := deployTx.Hash()
 		s.Require().NoError(err)
 
 		s.mu.Lock()
@@ -177,7 +179,9 @@ func (s *PoolSuite) SetupSuite() {
 	s.T().Logf("SetupSuite: sorted token0=%s token1=%s", s.tokenA, s.tokenB)
 
 	createTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithBaseFeeMultiplier(150)
-	createTx, createHash, err := s.v3Factory.CreatePool(s.ctx, bind.NewTransactOptions(s.signer, createTmpl), NewCreatePoolRequest(s.factory, s.tokenA, s.tokenB, s.Fee))
+	createTx, err := s.v3Factory.CreatePool(s.ctx, bind.NewTransactOptions(s.signer, createTmpl), NewCreatePoolRequest(s.factory, s.tokenA, s.tokenB, s.Fee))
+	s.Require().NoError(err)
+	createHash, err := createTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, createTx.MaxFee())
@@ -258,7 +262,9 @@ func (s *PoolSuite) Test01Initialize() {
 	sqrtPriceX96 := new(big.Int).Lsh(big.NewInt(1), 96)
 
 	initTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithBaseFeeMultiplier(150)
-	sentTx, hash, err := s.v3Pool.Initialize(s.ctx, bind.NewTransactOptions(s.signer, initTmpl), NewInitializeRequest(s.pool, sqrtPriceX96))
+	sentTx, err := s.v3Pool.Initialize(s.ctx, bind.NewTransactOptions(s.signer, initTmpl), NewInitializeRequest(s.pool, sqrtPriceX96))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -295,10 +301,9 @@ func (s *PoolSuite) Test01Initialize() {
 func (s *PoolSuite) Test02InitializeAlreadyInitialized() {
 	sqrtPriceX96 := new(big.Int).Lsh(big.NewInt(1), 96)
 
-	revertTx, revertHash, err := s.v3Pool.Initialize(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewInitializeRequest(s.pool, sqrtPriceX96))
+	revertTx, err := s.v3Pool.Initialize(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewInitializeRequest(s.pool, sqrtPriceX96))
 	s.Require().ErrorIs(err, ErrAlreadyInitialized)
 	s.Require().Nil(revertTx)
-	s.Require().Nil(revertHash)
 
 	s.T().Logf("UniswapV3Pool %s Test02InitializeAlreadyInitialized Result", s.pool)
 	s.T().Logf("\tRequest: sqrtPriceX96=%s", sqrtPriceX96)
@@ -408,10 +413,9 @@ func (s *PoolSuite) Test04BurnNoPosition() {
 	s.T().Logf("UniswapV3Pool %s Test04BurnNoPosition Result", s.pool)
 	s.T().Logf("\tCallBurn(%s, %s, 0) error: %v", tickLower, tickUpper, err)
 
-	revertTx, revertHash, err := s.v3Pool.Burn(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewBurnRequest(s.pool, tickLower, tickUpper, big.NewInt(0)))
+	revertTx, err := s.v3Pool.Burn(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewBurnRequest(s.pool, tickLower, tickUpper, big.NewInt(0)))
 	s.Require().ErrorIs(err, ErrNoPosition)
 	s.Require().Nil(revertTx)
-	s.Require().Nil(revertHash)
 
 	s.T().Logf("\tBurn(%s, %s, 0) error: %v", tickLower, tickUpper, err)
 }
@@ -425,7 +429,9 @@ func (s *PoolSuite) Test05CollectZeroLiquidity() {
 	s.Require().Zero(predictedAmount1.Sign())
 
 	collectTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithBaseFeeMultiplier(150)
-	sentTx, hash, err := s.v3Pool.Collect(s.ctx, bind.NewTransactOptions(s.signer, collectTmpl), NewPoolCollectRequest(s.pool, s.from, tickLower, tickUpper, big.NewInt(0), big.NewInt(0)))
+	sentTx, err := s.v3Pool.Collect(s.ctx, bind.NewTransactOptions(s.signer, collectTmpl), NewPoolCollectRequest(s.pool, s.from, tickLower, tickUpper, big.NewInt(0), big.NewInt(0)))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -459,7 +465,9 @@ func (s *PoolSuite) Test06IncreaseObservationCardinalityNext() {
 	next := uint16(before.ObservationCardinalityNext.Uint64() + 5)
 
 	increaseTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithBaseFeeMultiplier(150)
-	sentTx, hash, err := s.v3Pool.IncreaseObservationCardinalityNext(s.ctx, bind.NewTransactOptions(s.signer, increaseTmpl), NewIncreaseObservationCardinalityNextRequest(s.pool, next))
+	sentTx, err := s.v3Pool.IncreaseObservationCardinalityNext(s.ctx, bind.NewTransactOptions(s.signer, increaseTmpl), NewIncreaseObservationCardinalityNextRequest(s.pool, next))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -492,10 +500,9 @@ func (s *PoolSuite) Test06IncreaseObservationCardinalityNext() {
 }
 
 func (s *PoolSuite) Test07BurnTickLowerGreaterThanOrEqualUpper() {
-	revertTx, revertHash, err := s.v3Pool.Burn(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewBurnRequest(s.pool, big.NewInt(60), big.NewInt(-60), big.NewInt(0)))
+	revertTx, err := s.v3Pool.Burn(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewBurnRequest(s.pool, big.NewInt(60), big.NewInt(-60), big.NewInt(0)))
 	s.Require().ErrorIs(err, ErrTickLowerGreaterThanOrEqual)
 	s.Require().Nil(revertTx)
-	s.Require().Nil(revertHash)
 
 	s.T().Logf("UniswapV3Pool %s Test07BurnTickLowerGreaterThanOrEqualUpper Result", s.pool)
 	s.T().Logf("\tRequest: tickLower=60 tickUpper=-60 amount=0")
@@ -505,10 +512,9 @@ func (s *PoolSuite) Test07BurnTickLowerGreaterThanOrEqualUpper() {
 func (s *PoolSuite) Test08BurnTickLowerTooLow() {
 	tooLow := big.NewInt(-887273)
 
-	revertTx, revertHash, err := s.v3Pool.Burn(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewBurnRequest(s.pool, tooLow, big.NewInt(60), big.NewInt(0)))
+	revertTx, err := s.v3Pool.Burn(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewBurnRequest(s.pool, tooLow, big.NewInt(60), big.NewInt(0)))
 	s.Require().ErrorIs(err, ErrTickLowerTooLow)
 	s.Require().Nil(revertTx)
-	s.Require().Nil(revertHash)
 
 	s.T().Logf("UniswapV3Pool %s Test08BurnTickLowerTooLow Result", s.pool)
 	s.T().Logf("\tRequest: tickLower=%s (MIN_TICK-1) tickUpper=60 amount=0", tooLow)
@@ -518,10 +524,9 @@ func (s *PoolSuite) Test08BurnTickLowerTooLow() {
 func (s *PoolSuite) Test09BurnTickUpperTooHigh() {
 	tooHigh := big.NewInt(887273)
 
-	revertTx, revertHash, err := s.v3Pool.Burn(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewBurnRequest(s.pool, big.NewInt(-60), tooHigh, big.NewInt(0)))
+	revertTx, err := s.v3Pool.Burn(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewBurnRequest(s.pool, big.NewInt(-60), tooHigh, big.NewInt(0)))
 	s.Require().ErrorIs(err, ErrTickUpperTooHigh)
 	s.Require().Nil(revertTx)
-	s.Require().Nil(revertHash)
 
 	s.T().Logf("UniswapV3Pool %s Test09BurnTickUpperTooHigh Result", s.pool)
 	s.T().Logf("\tRequest: tickLower=-60 tickUpper=%s (MAX_TICK+1) amount=0", tooHigh)
@@ -533,10 +538,9 @@ func (s *PoolSuite) Test10SetFeeProtocolForbidden() {
 	s.Require().NoError(err)
 	s.Require().False(owner.Equal(s.from), "s.from shouldn't be the factory owner")
 
-	revertTx, revertHash, err := s.v3Pool.SetFeeProtocol(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetFeeProtocolRequest(s.pool, 4, 10))
+	revertTx, err := s.v3Pool.SetFeeProtocol(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetFeeProtocolRequest(s.pool, 4, 10))
 	s.Require().ErrorIs(err, ErrReverted)
 	s.Require().Nil(revertTx)
-	s.Require().Nil(revertHash)
 
 	s.T().Logf("UniswapV3Pool %s Test10SetFeeProtocolForbidden Result", s.pool)
 	s.T().Logf("\tCaller: %s (factory owner is %s)", s.from, owner)
@@ -557,10 +561,9 @@ func (s *PoolSuite) Test11CollectProtocolForbidden() {
 	s.T().Logf("\tCaller: %s (factory owner is %s)", s.from, owner)
 	s.T().Logf("\tCallCollectProtocol error: %v", err)
 
-	revertTx, revertHash, err := s.v3Pool.CollectProtocol(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewCollectProtocolRequest(s.pool, s.from, big.NewInt(0), big.NewInt(0)))
+	revertTx, err := s.v3Pool.CollectProtocol(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewCollectProtocolRequest(s.pool, s.from, big.NewInt(0), big.NewInt(0)))
 	s.Require().ErrorIs(err, ErrReverted)
 	s.Require().Nil(revertTx)
-	s.Require().Nil(revertHash)
 
 	s.T().Logf("\tCollectProtocol error: %v", err)
 }
@@ -574,10 +577,9 @@ func (s *PoolSuite) Test12MintZeroAmount() {
 	s.T().Logf("UniswapV3Pool %s Test12MintZeroAmount Result", s.pool)
 	s.T().Logf("\tCallMint(-60, 60, 0) error: %v", err)
 
-	revertTx, revertHash, err := s.v3Pool.Mint(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewPoolMintRequest(s.pool, s.from, big.NewInt(-60), big.NewInt(60), big.NewInt(0), nil))
+	revertTx, err := s.v3Pool.Mint(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewPoolMintRequest(s.pool, s.from, big.NewInt(-60), big.NewInt(60), big.NewInt(0), nil))
 	s.Require().ErrorIs(err, ErrReverted)
 	s.Require().Nil(revertTx)
-	s.Require().Nil(revertHash)
 
 	s.T().Logf("\tMint(-60, 60, 0) error: %v", err)
 }
@@ -602,10 +604,9 @@ func (s *PoolSuite) Test14SwapAmountSpecifiedZero() {
 	s.T().Logf("UniswapV3Pool %s Test14SwapAmountSpecifiedZero Result", s.pool)
 	s.T().Logf("\tCallSwap(zeroForOne=true, amountSpecified=0) error: %v", err)
 
-	revertTx, revertHash, err := s.v3Pool.Swap(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSwapRequest(s.pool, s.from, true, big.NewInt(0), big.NewInt(4295128740), nil))
+	revertTx, err := s.v3Pool.Swap(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSwapRequest(s.pool, s.from, true, big.NewInt(0), big.NewInt(4295128740), nil))
 	s.Require().ErrorIs(err, ErrAmountSpecifiedZero)
 	s.Require().Nil(revertTx)
-	s.Require().Nil(revertHash)
 
 	s.T().Logf("\tSwap(zeroForOne=true, amountSpecified=0) error: %v", err)
 }
@@ -632,10 +633,9 @@ func (s *PoolSuite) Test16FlashNoLiquidity() {
 	s.Require().NoError(err)
 	s.Require().Zero(liquidity.Sign())
 
-	revertTx, revertHash, err := s.v3Pool.Flash(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewFlashRequest(s.pool, s.from, big.NewInt(1), big.NewInt(0), nil))
+	revertTx, err := s.v3Pool.Flash(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewFlashRequest(s.pool, s.from, big.NewInt(1), big.NewInt(0), nil))
 	s.Require().ErrorIs(err, ErrNoLiquidity)
 	s.Require().Nil(revertTx)
-	s.Require().Nil(revertHash)
 
 	s.T().Logf("UniswapV3Pool %s Test16FlashNoLiquidity Result", s.pool)
 	s.T().Logf("\tLiquidity: %s", liquidity)

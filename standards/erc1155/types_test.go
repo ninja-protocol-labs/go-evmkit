@@ -332,11 +332,11 @@ func TestClientMethodsWrapValidateError(t *testing.T) {
 	require.EqualError(t, err, "erc1155: balanceOfBatch: "+NewBalanceOfBatchRequest(contract, nil, nil).Validate().Error())
 	_, err = e.IsApprovedForAll(ctx, nil, NewIsApprovedForAllRequest(nil, contract, contract))
 	require.EqualError(t, err, "erc1155: isApprovedForAll: "+NewIsApprovedForAllRequest(nil, contract, contract).Validate().Error())
-	_, _, err = e.SetApprovalForAll(ctx, nil, NewSetApprovalForAllRequest(contract, nil, true))
+	_, err = e.SetApprovalForAll(ctx, nil, NewSetApprovalForAllRequest(contract, nil, true))
 	require.EqualError(t, err, "erc1155: setApprovalForAll: "+NewSetApprovalForAllRequest(contract, nil, true).Validate().Error())
-	_, _, err = e.SafeTransferFrom(ctx, nil, NewSafeTransferFromRequest(contract, contract, contract, big.NewInt(1), nil, nil))
+	_, err = e.SafeTransferFrom(ctx, nil, NewSafeTransferFromRequest(contract, contract, contract, big.NewInt(1), nil, nil))
 	require.EqualError(t, err, "erc1155: safeTransferFrom: "+NewSafeTransferFromRequest(contract, contract, contract, big.NewInt(1), nil, nil).Validate().Error())
-	_, _, err = e.SafeBatchTransferFrom(ctx, nil, NewSafeBatchTransferFromRequest(contract, contract, contract, []*big.Int{big.NewInt(1)}, nil, nil))
+	_, err = e.SafeBatchTransferFrom(ctx, nil, NewSafeBatchTransferFromRequest(contract, contract, contract, []*big.Int{big.NewInt(1)}, nil, nil))
 	require.EqualError(t, err, "erc1155: safeBatchTransferFrom: "+NewSafeBatchTransferFromRequest(contract, contract, contract, []*big.Int{big.NewInt(1)}, nil, nil).Validate().Error())
 	_, err = e.IdBalances(ctx, nil, NewIdBalancesRequest(contract, contract, []*big.Int{nil}))
 	require.EqualError(t, err, "erc1155: idBalances: "+NewIdBalancesRequest(contract, contract, []*big.Int{nil}).Validate().Error())
@@ -348,7 +348,7 @@ func TestClientMethodsWrapValidateError(t *testing.T) {
 	require.EqualError(t, err, "erc1155: approvalForAllWithBalance: "+NewApprovalForAllWithBalanceRequest(nil, contract, contract, contract, big.NewInt(1), false).Validate().Error())
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 
-	_, _, err = e.SetApprovalForAll(ctx, nil, NewSetApprovalForAllRequest(contract, contract, true))
+	_, err = e.SetApprovalForAll(ctx, nil, NewSetApprovalForAllRequest(contract, contract, true))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "erc1155: setApprovalForAll: bind: transact: invalid options: options is nil")
 }

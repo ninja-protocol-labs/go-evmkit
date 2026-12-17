@@ -9,7 +9,6 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
-	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 )
@@ -26,10 +25,10 @@ type IERC6909 interface {
 	CallTransfer(ctx context.Context, opts *bind.CallOptions, req *TransferRequest) (bool, error)
 	CallTransferFrom(ctx context.Context, opts *bind.CallOptions, req *TransferFromRequest) (bool, error)
 
-	Approve(ctx context.Context, opts *bind.TransactOptions, req *ApproveRequest) (core.Transaction, *types.Hash, error)
-	SetOperator(ctx context.Context, opts *bind.TransactOptions, req *SetOperatorRequest) (core.Transaction, *types.Hash, error)
-	Transfer(ctx context.Context, opts *bind.TransactOptions, req *TransferRequest) (core.Transaction, *types.Hash, error)
-	TransferFrom(ctx context.Context, opts *bind.TransactOptions, req *TransferFromRequest) (core.Transaction, *types.Hash, error)
+	Approve(ctx context.Context, opts *bind.TransactOptions, req *ApproveRequest) (core.Transaction, error)
+	SetOperator(ctx context.Context, opts *bind.TransactOptions, req *SetOperatorRequest) (core.Transaction, error)
+	Transfer(ctx context.Context, opts *bind.TransactOptions, req *TransferRequest) (core.Transaction, error)
+	TransferFrom(ctx context.Context, opts *bind.TransactOptions, req *TransferFromRequest) (core.Transaction, error)
 }
 
 // IERC6909Metadata mirrors IERC6909Metadata.sol, including its IERC6909 embedding.
@@ -231,79 +230,79 @@ func (e *ERC6909) CallTransferFrom(ctx context.Context, opts *bind.CallOptions, 
 }
 
 // Approve sends approve(spender, id, amount) on req.Contract, signed by opts.Signer.
-func (e *ERC6909) Approve(ctx context.Context, opts *bind.TransactOptions, req *ApproveRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC6909) Approve(ctx context.Context, opts *bind.TransactOptions, req *ApproveRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc6909: approve: %w", err)
+		return nil, fmt.Errorf("erc6909: approve: %w", err)
 	}
 
 	calldata, err := EncodeApprove(req.Spender, req.ID, req.Amount)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc6909: approve: %w", err)
+		return nil, fmt.Errorf("erc6909: approve: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc6909: approve: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc6909: approve: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // SetOperator sends setOperator(spender, approved) on req.Contract, signed by opts.Signer.
-func (e *ERC6909) SetOperator(ctx context.Context, opts *bind.TransactOptions, req *SetOperatorRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC6909) SetOperator(ctx context.Context, opts *bind.TransactOptions, req *SetOperatorRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc6909: setOperator: %w", err)
+		return nil, fmt.Errorf("erc6909: setOperator: %w", err)
 	}
 
 	calldata, err := EncodeSetOperator(req.Spender, req.Approved)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc6909: setOperator: %w", err)
+		return nil, fmt.Errorf("erc6909: setOperator: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc6909: setOperator: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc6909: setOperator: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Transfer sends transfer(receiver, id, amount) on req.Contract, signed by opts.Signer.
-func (e *ERC6909) Transfer(ctx context.Context, opts *bind.TransactOptions, req *TransferRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC6909) Transfer(ctx context.Context, opts *bind.TransactOptions, req *TransferRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc6909: transfer: %w", err)
+		return nil, fmt.Errorf("erc6909: transfer: %w", err)
 	}
 
 	calldata, err := EncodeTransfer(req.Receiver, req.ID, req.Amount)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc6909: transfer: %w", err)
+		return nil, fmt.Errorf("erc6909: transfer: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc6909: transfer: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc6909: transfer: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // TransferFrom sends transferFrom(sender, receiver, id, amount) on req.Contract, signed by opts.Signer as the spender.
-func (e *ERC6909) TransferFrom(ctx context.Context, opts *bind.TransactOptions, req *TransferFromRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC6909) TransferFrom(ctx context.Context, opts *bind.TransactOptions, req *TransferFromRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc6909: transferFrom: %w", err)
+		return nil, fmt.Errorf("erc6909: transferFrom: %w", err)
 	}
 
 	calldata, err := EncodeTransferFrom(req.Sender, req.Receiver, req.ID, req.Amount)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc6909: transferFrom: %w", err)
+		return nil, fmt.Errorf("erc6909: transferFrom: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc6909: transferFrom: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc6909: transferFrom: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Name returns req.ID's name on req.Contract.

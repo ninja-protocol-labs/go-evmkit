@@ -14,9 +14,9 @@ import (
 
 // IReverseRegistrar mirrors the EIP-181 registrar: every write acts on the caller's own reverse record.
 type IReverseRegistrar interface {
-	Claim(ctx context.Context, opts *bind.TransactOptions, req *ClaimRequest) (core.Transaction, *types.Hash, error)
-	ClaimWithResolver(ctx context.Context, opts *bind.TransactOptions, req *ClaimWithResolverRequest) (core.Transaction, *types.Hash, error)
-	SetName(ctx context.Context, opts *bind.TransactOptions, req *SetNameRequest) (core.Transaction, *types.Hash, error)
+	Claim(ctx context.Context, opts *bind.TransactOptions, req *ClaimRequest) (core.Transaction, error)
+	ClaimWithResolver(ctx context.Context, opts *bind.TransactOptions, req *ClaimWithResolverRequest) (core.Transaction, error)
+	SetName(ctx context.Context, opts *bind.TransactOptions, req *SetNameRequest) (core.Transaction, error)
 	Node(ctx context.Context, opts *bind.CallOptions, req *NodeRequest) (*types.Hash, error)
 }
 
@@ -51,60 +51,60 @@ func New(cli rpc.Client) *EIP181 {
 }
 
 // Claim sends claim(owner), giving the caller's reverse record to owner; the registry emits NewOwner when the owner changes.
-func (e *EIP181) Claim(ctx context.Context, opts *bind.TransactOptions, req *ClaimRequest) (core.Transaction, *types.Hash, error) {
+func (e *EIP181) Claim(ctx context.Context, opts *bind.TransactOptions, req *ClaimRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("eip181: claim: %w", err)
+		return nil, fmt.Errorf("eip181: claim: %w", err)
 	}
 
 	calldata, err := EncodeClaim(req.Owner)
 	if err != nil {
-		return nil, nil, fmt.Errorf("eip181: claim: %w", err)
+		return nil, fmt.Errorf("eip181: claim: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("eip181: claim: %w", err)
+		return signed, fmt.Errorf("eip181: claim: %w", err)
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // ClaimWithResolver sends claimWithResolver(owner, resolver), setting the caller's reverse resolver first unless it is zero.
-func (e *EIP181) ClaimWithResolver(ctx context.Context, opts *bind.TransactOptions, req *ClaimWithResolverRequest) (core.Transaction, *types.Hash, error) {
+func (e *EIP181) ClaimWithResolver(ctx context.Context, opts *bind.TransactOptions, req *ClaimWithResolverRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("eip181: claimWithResolver: %w", err)
+		return nil, fmt.Errorf("eip181: claimWithResolver: %w", err)
 	}
 
 	calldata, err := EncodeClaimWithResolver(req.Owner, req.Resolver)
 	if err != nil {
-		return nil, nil, fmt.Errorf("eip181: claimWithResolver: %w", err)
+		return nil, fmt.Errorf("eip181: claimWithResolver: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("eip181: claimWithResolver: %w", err)
+		return signed, fmt.Errorf("eip181: claimWithResolver: %w", err)
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // SetName sends setName(name), pointing the caller's reverse record at the default resolver and storing name there.
-func (e *EIP181) SetName(ctx context.Context, opts *bind.TransactOptions, req *SetNameRequest) (core.Transaction, *types.Hash, error) {
+func (e *EIP181) SetName(ctx context.Context, opts *bind.TransactOptions, req *SetNameRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("eip181: setName: %w", err)
+		return nil, fmt.Errorf("eip181: setName: %w", err)
 	}
 
 	calldata, err := EncodeSetName(req.Name)
 	if err != nil {
-		return nil, nil, fmt.Errorf("eip181: setName: %w", err)
+		return nil, fmt.Errorf("eip181: setName: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("eip181: setName: %w", err)
+		return signed, fmt.Errorf("eip181: setName: %w", err)
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Node returns the registrar's node(addr), which must equal ReverseNode(addr).

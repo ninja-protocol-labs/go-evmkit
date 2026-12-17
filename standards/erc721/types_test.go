@@ -462,15 +462,15 @@ func TestClientMethodsWrapValidateError(t *testing.T) {
 	_, err = e.IsApprovedForAll(ctx, nil, NewIsApprovedForAllRequest(contract, contract, nil))
 	require.EqualError(t, err, "erc721: isApprovedForAll: "+NewIsApprovedForAllRequest(contract, contract, nil).Validate().Error())
 
-	_, _, err = e.Approve(ctx, nil, NewApproveRequest(contract, nil, big.NewInt(1)))
+	_, err = e.Approve(ctx, nil, NewApproveRequest(contract, nil, big.NewInt(1)))
 	require.EqualError(t, err, "erc721: approve: "+NewApproveRequest(contract, nil, big.NewInt(1)).Validate().Error())
-	_, _, err = e.SetApprovalForAll(ctx, nil, NewSetApprovalForAllRequest(contract, nil, true))
+	_, err = e.SetApprovalForAll(ctx, nil, NewSetApprovalForAllRequest(contract, nil, true))
 	require.EqualError(t, err, "erc721: setApprovalForAll: "+NewSetApprovalForAllRequest(contract, nil, true).Validate().Error())
-	_, _, err = e.TransferFrom(ctx, nil, NewTransferFromRequest(contract, contract, contract, nil))
+	_, err = e.TransferFrom(ctx, nil, NewTransferFromRequest(contract, contract, contract, nil))
 	require.EqualError(t, err, "erc721: transferFrom: "+NewTransferFromRequest(contract, contract, contract, nil).Validate().Error())
-	_, _, err = e.SafeTransferFrom(ctx, nil, NewSafeTransferFromRequest(contract, nil, contract, big.NewInt(1)))
+	_, err = e.SafeTransferFrom(ctx, nil, NewSafeTransferFromRequest(contract, nil, contract, big.NewInt(1)))
 	require.EqualError(t, err, "erc721: safeTransferFrom: "+NewSafeTransferFromRequest(contract, nil, contract, big.NewInt(1)).Validate().Error())
-	_, _, err = e.SafeTransferFromWithData(ctx, nil, NewSafeTransferFromWithDataRequest(contract, contract, nil, big.NewInt(1), nil))
+	_, err = e.SafeTransferFromWithData(ctx, nil, NewSafeTransferFromWithDataRequest(contract, contract, nil, big.NewInt(1), nil))
 	require.EqualError(t, err, "erc721: safeTransferFromWithData: "+NewSafeTransferFromWithDataRequest(contract, contract, nil, big.NewInt(1), nil).Validate().Error())
 
 	_, err = e.Metadata(ctx, nil, NewMetadataRequest(nil, contract, false))
@@ -493,7 +493,7 @@ func TestClientMethodsWrapValidateError(t *testing.T) {
 	require.EqualError(t, err, "erc721: ownerPairs: "+NewOwnerPairsRequest(multicall, []*types.Address{contract}, nil, false).Validate().Error())
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 
-	_, _, err = e.Approve(ctx, nil, NewApproveRequest(contract, contract, big.NewInt(1)))
+	_, err = e.Approve(ctx, nil, NewApproveRequest(contract, contract, big.NewInt(1)))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "erc721: approve: bind: transact: invalid options: options is nil")
 }

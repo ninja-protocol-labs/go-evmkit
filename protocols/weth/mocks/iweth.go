@@ -10,7 +10,6 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
-	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/protocols/weth"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc20"
 	mock "github.com/stretchr/testify/mock"
@@ -127,7 +126,7 @@ func (_c *IWETH_Allowance_Call) RunAndReturn(run func(ctx context.Context, opts 
 }
 
 // Approve provides a mock function for the type IWETH
-func (_mock *IWETH) Approve(ctx context.Context, opts *bind.TransactOptions, req *erc20.ApproveRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IWETH) Approve(ctx context.Context, opts *bind.TransactOptions, req *erc20.ApproveRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -135,9 +134,8 @@ func (_mock *IWETH) Approve(ctx context.Context, opts *bind.TransactOptions, req
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc20.ApproveRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc20.ApproveRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc20.ApproveRequest) core.Transaction); ok {
@@ -147,19 +145,12 @@ func (_mock *IWETH) Approve(ctx context.Context, opts *bind.TransactOptions, req
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc20.ApproveRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc20.ApproveRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc20.ApproveRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IWETH_Approve_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Approve'
@@ -198,12 +189,12 @@ func (_c *IWETH_Approve_Call) Run(run func(ctx context.Context, opts *bind.Trans
 	return _c
 }
 
-func (_c *IWETH_Approve_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IWETH_Approve_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IWETH_Approve_Call) Return(transaction core.Transaction, err error) *IWETH_Approve_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IWETH_Approve_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc20.ApproveRequest) (core.Transaction, *types.Hash, error)) *IWETH_Approve_Call {
+func (_c *IWETH_Approve_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc20.ApproveRequest) (core.Transaction, error)) *IWETH_Approve_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -571,7 +562,7 @@ func (_c *IWETH_Decimals_Call) RunAndReturn(run func(ctx context.Context, opts *
 }
 
 // Deposit provides a mock function for the type IWETH
-func (_mock *IWETH) Deposit(ctx context.Context, opts *bind.TransactOptions, req *weth.DepositRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IWETH) Deposit(ctx context.Context, opts *bind.TransactOptions, req *weth.DepositRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -579,9 +570,8 @@ func (_mock *IWETH) Deposit(ctx context.Context, opts *bind.TransactOptions, req
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *weth.DepositRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *weth.DepositRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *weth.DepositRequest) core.Transaction); ok {
@@ -591,19 +581,12 @@ func (_mock *IWETH) Deposit(ctx context.Context, opts *bind.TransactOptions, req
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *weth.DepositRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *weth.DepositRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *weth.DepositRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IWETH_Deposit_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Deposit'
@@ -642,12 +625,12 @@ func (_c *IWETH_Deposit_Call) Run(run func(ctx context.Context, opts *bind.Trans
 	return _c
 }
 
-func (_c *IWETH_Deposit_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IWETH_Deposit_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IWETH_Deposit_Call) Return(transaction core.Transaction, err error) *IWETH_Deposit_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IWETH_Deposit_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *weth.DepositRequest) (core.Transaction, *types.Hash, error)) *IWETH_Deposit_Call {
+func (_c *IWETH_Deposit_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *weth.DepositRequest) (core.Transaction, error)) *IWETH_Deposit_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -871,7 +854,7 @@ func (_c *IWETH_TotalSupply_Call) RunAndReturn(run func(ctx context.Context, opt
 }
 
 // Transfer provides a mock function for the type IWETH
-func (_mock *IWETH) Transfer(ctx context.Context, opts *bind.TransactOptions, req *erc20.TransferRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IWETH) Transfer(ctx context.Context, opts *bind.TransactOptions, req *erc20.TransferRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -879,9 +862,8 @@ func (_mock *IWETH) Transfer(ctx context.Context, opts *bind.TransactOptions, re
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc20.TransferRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc20.TransferRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc20.TransferRequest) core.Transaction); ok {
@@ -891,19 +873,12 @@ func (_mock *IWETH) Transfer(ctx context.Context, opts *bind.TransactOptions, re
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc20.TransferRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc20.TransferRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc20.TransferRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IWETH_Transfer_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Transfer'
@@ -942,18 +917,18 @@ func (_c *IWETH_Transfer_Call) Run(run func(ctx context.Context, opts *bind.Tran
 	return _c
 }
 
-func (_c *IWETH_Transfer_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IWETH_Transfer_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IWETH_Transfer_Call) Return(transaction core.Transaction, err error) *IWETH_Transfer_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IWETH_Transfer_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc20.TransferRequest) (core.Transaction, *types.Hash, error)) *IWETH_Transfer_Call {
+func (_c *IWETH_Transfer_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc20.TransferRequest) (core.Transaction, error)) *IWETH_Transfer_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // TransferFrom provides a mock function for the type IWETH
-func (_mock *IWETH) TransferFrom(ctx context.Context, opts *bind.TransactOptions, req *erc20.TransferFromRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IWETH) TransferFrom(ctx context.Context, opts *bind.TransactOptions, req *erc20.TransferFromRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -961,9 +936,8 @@ func (_mock *IWETH) TransferFrom(ctx context.Context, opts *bind.TransactOptions
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc20.TransferFromRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc20.TransferFromRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc20.TransferFromRequest) core.Transaction); ok {
@@ -973,19 +947,12 @@ func (_mock *IWETH) TransferFrom(ctx context.Context, opts *bind.TransactOptions
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc20.TransferFromRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc20.TransferFromRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc20.TransferFromRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IWETH_TransferFrom_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'TransferFrom'
@@ -1024,18 +991,18 @@ func (_c *IWETH_TransferFrom_Call) Run(run func(ctx context.Context, opts *bind.
 	return _c
 }
 
-func (_c *IWETH_TransferFrom_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IWETH_TransferFrom_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IWETH_TransferFrom_Call) Return(transaction core.Transaction, err error) *IWETH_TransferFrom_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IWETH_TransferFrom_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc20.TransferFromRequest) (core.Transaction, *types.Hash, error)) *IWETH_TransferFrom_Call {
+func (_c *IWETH_TransferFrom_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc20.TransferFromRequest) (core.Transaction, error)) *IWETH_TransferFrom_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Withdraw provides a mock function for the type IWETH
-func (_mock *IWETH) Withdraw(ctx context.Context, opts *bind.TransactOptions, req *weth.WithdrawRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IWETH) Withdraw(ctx context.Context, opts *bind.TransactOptions, req *weth.WithdrawRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1043,9 +1010,8 @@ func (_mock *IWETH) Withdraw(ctx context.Context, opts *bind.TransactOptions, re
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *weth.WithdrawRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *weth.WithdrawRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *weth.WithdrawRequest) core.Transaction); ok {
@@ -1055,19 +1021,12 @@ func (_mock *IWETH) Withdraw(ctx context.Context, opts *bind.TransactOptions, re
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *weth.WithdrawRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *weth.WithdrawRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *weth.WithdrawRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IWETH_Withdraw_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Withdraw'
@@ -1106,12 +1065,12 @@ func (_c *IWETH_Withdraw_Call) Run(run func(ctx context.Context, opts *bind.Tran
 	return _c
 }
 
-func (_c *IWETH_Withdraw_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IWETH_Withdraw_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IWETH_Withdraw_Call) Return(transaction core.Transaction, err error) *IWETH_Withdraw_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IWETH_Withdraw_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *weth.WithdrawRequest) (core.Transaction, *types.Hash, error)) *IWETH_Withdraw_Call {
+func (_c *IWETH_Withdraw_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *weth.WithdrawRequest) (core.Transaction, error)) *IWETH_Withdraw_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -254,33 +254,33 @@ func TestWritesSignAndSend(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
 		calldata []byte
-		send     func(e *ERC7540, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send     func(e *ERC7540, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
-		{"requestDeposit", requestDeposit, func(e *ERC7540, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"requestDeposit", requestDeposit, func(e *ERC7540, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.RequestDeposit(t.Context(), opts, NewRequestDepositRequest(vault, amount, sender, sender))
 		}},
-		{"requestRedeem", requestRedeem, func(e *ERC7540, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"requestRedeem", requestRedeem, func(e *ERC7540, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.RequestRedeem(t.Context(), opts, NewRequestRedeemRequest(vault, amount, sender, sender))
 		}},
-		{"setOperator", setOperator, func(e *ERC7540, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"setOperator", setOperator, func(e *ERC7540, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.SetOperator(t.Context(), opts, NewSetOperatorRequest(vault, operator, true))
 		}},
-		{"depositWithController", depositWithController, func(e *ERC7540, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"depositWithController", depositWithController, func(e *ERC7540, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.DepositWithController(t.Context(), opts, NewDepositWithControllerRequest(vault, amount, operator, sender))
 		}},
-		{"mintWithController", mintWithController, func(e *ERC7540, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"mintWithController", mintWithController, func(e *ERC7540, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.MintWithController(t.Context(), opts, NewMintWithControllerRequest(vault, amount, operator, sender))
 		}},
-		{"deposit", deposit, func(e *ERC7540, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"deposit", deposit, func(e *ERC7540, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.Deposit(t.Context(), opts, erc4626.NewDepositRequest(vault, amount, operator))
 		}},
-		{"mint", mint, func(e *ERC7540, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"mint", mint, func(e *ERC7540, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.Mint(t.Context(), opts, erc4626.NewMintRequest(vault, amount, operator))
 		}},
-		{"withdraw", withdraw, func(e *ERC7540, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"withdraw", withdraw, func(e *ERC7540, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.Withdraw(t.Context(), opts, erc4626.NewWithdrawRequest(vault, amount, operator, sender))
 		}},
-		{"redeem", redeem, func(e *ERC7540, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"redeem", redeem, func(e *ERC7540, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.Redeem(t.Context(), opts, erc4626.NewRedeemRequest(vault, amount, operator, sender))
 		}},
 	} {
@@ -303,7 +303,9 @@ func TestWritesSignAndSend(t *testing.T) {
 				return nil
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			signed, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			require.NoError(t, err)
+			hash, err := signed.Hash()
 			require.NoError(t, err)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
 			require.Equal(t, uint64(7), signed.AddressNonce())
@@ -416,11 +418,10 @@ func TestERC4626MethodsMapERC7540Reverts(t *testing.T) {
 		}
 		return invalidOperator
 	}).Twice()
-	signed, hash, err := New(c).Withdraw(t.Context(), bind.NewTransactOptions(key, tmpl), erc4626.NewWithdrawRequest(vault, big.NewInt(1), controller, controller))
+	signed, err := New(c).Withdraw(t.Context(), bind.NewTransactOptions(key, tmpl), erc4626.NewWithdrawRequest(vault, big.NewInt(1), controller, controller))
 	require.ErrorIs(t, err, ErrInvalidOperator)
 	require.NotErrorIs(t, err, erc4626.ErrUnknown)
 	require.NotNil(t, signed)
-	require.Nil(t, hash)
 
 	c = mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
@@ -429,10 +430,9 @@ func TestERC4626MethodsMapERC7540Reverts(t *testing.T) {
 		}
 		return invalidOperator
 	}).Twice()
-	signed, hash, err = New(c).Redeem(t.Context(), bind.NewTransactOptions(key, tmpl), erc4626.NewRedeemRequest(vault, big.NewInt(1), controller, controller))
+	signed, err = New(c).Redeem(t.Context(), bind.NewTransactOptions(key, tmpl), erc4626.NewRedeemRequest(vault, big.NewInt(1), controller, controller))
 	require.ErrorIs(t, err, ErrInvalidOperator)
 	require.NotNil(t, signed)
-	require.Nil(t, hash)
 }
 
 func TestReadsAndWritesRejectInvalidRequest(t *testing.T) {
@@ -453,10 +453,9 @@ func TestReadsAndWritesRejectInvalidRequest(t *testing.T) {
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.Nil(t, id)
 
-	signed, hash, err := e.RequestDeposit(t.Context(), bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRequestDepositRequest(nil, big.NewInt(1), controller, controller))
+	signed, err := e.RequestDeposit(t.Context(), bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRequestDepositRequest(nil, big.NewInt(1), controller, controller))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 }
 
 func TestReadsRejectMalformedResult(t *testing.T) {

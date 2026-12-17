@@ -22,11 +22,11 @@ type IERC1967 interface {
 	ProxiableUUID(ctx context.Context, opts *bind.CallOptions, req *ProxiableUUIDRequest) (*types.Hash, error)
 	UpgradeInterfaceVersion(ctx context.Context, opts *bind.CallOptions, req *UpgradeInterfaceVersionRequest) (string, error)
 
-	UpgradeToAndCall(ctx context.Context, opts *bind.TransactOptions, req *UpgradeToAndCallRequest) (core.Transaction, *types.Hash, error)
+	UpgradeToAndCall(ctx context.Context, opts *bind.TransactOptions, req *UpgradeToAndCallRequest) (core.Transaction, error)
 	CallUpgradeToAndCall(ctx context.Context, opts *bind.CallOptions, req *UpgradeToAndCallRequest) error
-	UpgradeBeacon(ctx context.Context, opts *bind.TransactOptions, req *UpgradeBeaconRequest) (core.Transaction, *types.Hash, error)
+	UpgradeBeacon(ctx context.Context, opts *bind.TransactOptions, req *UpgradeBeaconRequest) (core.Transaction, error)
 	CallUpgradeBeacon(ctx context.Context, opts *bind.CallOptions, req *UpgradeBeaconRequest) error
-	ProxyAdminUpgradeAndCall(ctx context.Context, opts *bind.TransactOptions, req *ProxyAdminUpgradeAndCallRequest) (core.Transaction, *types.Hash, error)
+	ProxyAdminUpgradeAndCall(ctx context.Context, opts *bind.TransactOptions, req *ProxyAdminUpgradeAndCallRequest) (core.Transaction, error)
 	CallProxyAdminUpgradeAndCall(ctx context.Context, opts *bind.CallOptions, req *ProxyAdminUpgradeAndCallRequest) error
 }
 
@@ -141,21 +141,21 @@ func (e *ERC1967) UpgradeInterfaceVersion(ctx context.Context, opts *bind.CallOp
 }
 
 // UpgradeToAndCall sends upgradeToAndCall(implementation, data) to req.Proxy, a UUPS proxy; opts.Value is forwarded (needed only when data is payable).
-func (e *ERC1967) UpgradeToAndCall(ctx context.Context, opts *bind.TransactOptions, req *UpgradeToAndCallRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC1967) UpgradeToAndCall(ctx context.Context, opts *bind.TransactOptions, req *UpgradeToAndCallRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc1967: upgradeToAndCall: %w", err)
+		return nil, fmt.Errorf("erc1967: upgradeToAndCall: %w", err)
 	}
 
 	calldata, err := EncodeUpgradeToAndCall(req.Implementation, req.Data)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc1967: upgradeToAndCall: %w", err)
+		return nil, fmt.Errorf("erc1967: upgradeToAndCall: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Proxy, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Proxy, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc1967: upgradeToAndCall: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc1967: upgradeToAndCall: %w", MapRevertError(err))
 	}
-	return signed, hash, nil
+	return signed, nil
 }
 
 // CallUpgradeToAndCall runs upgradeToAndCall via eth_call; set opts.From to the account _authorizeUpgrade allows.
@@ -176,21 +176,21 @@ func (e *ERC1967) CallUpgradeToAndCall(ctx context.Context, opts *bind.CallOptio
 }
 
 // UpgradeBeacon sends upgradeTo(implementation) to req.Beacon; only the beacon's owner may.
-func (e *ERC1967) UpgradeBeacon(ctx context.Context, opts *bind.TransactOptions, req *UpgradeBeaconRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC1967) UpgradeBeacon(ctx context.Context, opts *bind.TransactOptions, req *UpgradeBeaconRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc1967: upgradeBeacon: %w", err)
+		return nil, fmt.Errorf("erc1967: upgradeBeacon: %w", err)
 	}
 
 	calldata, err := EncodeBeaconUpgradeTo(req.Implementation)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc1967: upgradeBeacon: %w", err)
+		return nil, fmt.Errorf("erc1967: upgradeBeacon: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Beacon, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Beacon, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc1967: upgradeBeacon: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc1967: upgradeBeacon: %w", MapRevertError(err))
 	}
-	return signed, hash, nil
+	return signed, nil
 }
 
 // CallUpgradeBeacon runs upgradeTo via eth_call; set opts.From to the beacon's owner.
@@ -211,21 +211,21 @@ func (e *ERC1967) CallUpgradeBeacon(ctx context.Context, opts *bind.CallOptions,
 }
 
 // ProxyAdminUpgradeAndCall sends upgradeAndCall(proxy, implementation, data) to req.ProxyAdmin (read it with GetAdmin); only its owner may, and opts.Value is forwarded.
-func (e *ERC1967) ProxyAdminUpgradeAndCall(ctx context.Context, opts *bind.TransactOptions, req *ProxyAdminUpgradeAndCallRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC1967) ProxyAdminUpgradeAndCall(ctx context.Context, opts *bind.TransactOptions, req *ProxyAdminUpgradeAndCallRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc1967: proxyAdminUpgradeAndCall: %w", err)
+		return nil, fmt.Errorf("erc1967: proxyAdminUpgradeAndCall: %w", err)
 	}
 
 	calldata, err := EncodeProxyAdminUpgradeAndCall(req.Proxy, req.Implementation, req.Data)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc1967: proxyAdminUpgradeAndCall: %w", err)
+		return nil, fmt.Errorf("erc1967: proxyAdminUpgradeAndCall: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.ProxyAdmin, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.ProxyAdmin, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc1967: proxyAdminUpgradeAndCall: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc1967: proxyAdminUpgradeAndCall: %w", MapRevertError(err))
 	}
-	return signed, hash, nil
+	return signed, nil
 }
 
 // CallProxyAdminUpgradeAndCall runs upgradeAndCall via eth_call; set opts.From to the ProxyAdmin's owner.

@@ -7,7 +7,6 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
-	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc20"
 )
@@ -18,7 +17,7 @@ type IERC7674 interface {
 
 	CallTemporaryApprove(ctx context.Context, opts *bind.CallOptions, req *TemporaryApproveRequest) (bool, error)
 
-	TemporaryApprove(ctx context.Context, opts *bind.TransactOptions, req *TemporaryApproveRequest) (core.Transaction, *types.Hash, error)
+	TemporaryApprove(ctx context.Context, opts *bind.TransactOptions, req *TemporaryApproveRequest) (core.Transaction, error)
 }
 
 var _ IERC7674 = (*ERC7674)(nil)
@@ -61,19 +60,19 @@ func (e *ERC7674) CallTemporaryApprove(ctx context.Context, opts *bind.CallOptio
 }
 
 // TemporaryApprove sends temporaryApprove on its own; only a contract or EIP-7702 batch that spends in the same transaction makes it useful.
-func (e *ERC7674) TemporaryApprove(ctx context.Context, opts *bind.TransactOptions, req *TemporaryApproveRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC7674) TemporaryApprove(ctx context.Context, opts *bind.TransactOptions, req *TemporaryApproveRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc7674: temporaryApprove: %w", err)
+		return nil, fmt.Errorf("erc7674: temporaryApprove: %w", err)
 	}
 
 	calldata, err := EncodeTemporaryApprove(req.Spender, req.Amount)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc7674: temporaryApprove: %w", err)
+		return nil, fmt.Errorf("erc7674: temporaryApprove: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc7674: temporaryApprove: %w", erc20.MapRevertError(err))
+		return signed, fmt.Errorf("erc7674: temporaryApprove: %w", erc20.MapRevertError(err))
 	}
-	return signed, hash, nil
+	return signed, nil
 }

@@ -258,7 +258,9 @@ func FuzzAggregate3ValueThroughClient(f *testing.F) {
 		}).Once()
 
 		opts := bind.NewTransactOptions(key, tmpl)
-		signed, hash, err := New(c).Aggregate3Value(t.Context(), opts, NewAggregate3ValueRequest(contract, calls))
+		signed, err := New(c).Aggregate3Value(t.Context(), opts, NewAggregate3ValueRequest(contract, calls))
+		require.NoError(t, err)
+		hash, err := signed.Hash()
 		require.NoError(t, err)
 		require.True(t, hash.Equal(core.Keccak256(raw)))
 		require.Equal(t, nonce, signed.AddressNonce())

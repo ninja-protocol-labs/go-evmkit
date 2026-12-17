@@ -478,7 +478,9 @@ func FuzzNFPMMintThroughClient(f *testing.F) {
 
 		opts := bind.NewTransactOptions(key, tmpl)
 		params := NewMintParams(token0, token1, fee, tickLower, tickUpper, amount0, amount1, big.NewInt(0), big.NewInt(0), token0, big.NewInt(1_700_000_000))
-		signed, hash, err := NewNFPM(c).Mint(t.Context(), opts, NewNFPMMintRequest(nfpm, params, native))
+		signed, err := NewNFPM(c).Mint(t.Context(), opts, NewNFPMMintRequest(nfpm, params, native))
+		require.NoError(t, err)
+		hash, err := signed.Hash()
 		require.NoError(t, err)
 		require.True(t, hash.Equal(core.Keccak256(raw)))
 		require.Equal(t, nonce, signed.AddressNonce())

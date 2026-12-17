@@ -22,8 +22,8 @@ type IVerifiableFactory interface {
 	CanUpgradeFrom(ctx context.Context, opts *bind.CallOptions, req *CanUpgradeFromRequest) (bool, error)
 	CallUpgradeToAndCall(ctx context.Context, opts *bind.CallOptions, req *UpgradeToAndCallRequest) error
 
-	DeployProxy(ctx context.Context, opts *bind.TransactOptions, req *DeployProxyRequest) (core.Transaction, *types.Hash, error)
-	UpgradeToAndCall(ctx context.Context, opts *bind.TransactOptions, req *UpgradeToAndCallRequest) (core.Transaction, *types.Hash, error)
+	DeployProxy(ctx context.Context, opts *bind.TransactOptions, req *DeployProxyRequest) (core.Transaction, error)
+	UpgradeToAndCall(ctx context.Context, opts *bind.TransactOptions, req *UpgradeToAndCallRequest) (core.Transaction, error)
 }
 
 var _ IVerifiableFactory = (*VerifiableFactory)(nil)
@@ -176,39 +176,39 @@ func (f *VerifiableFactory) CallUpgradeToAndCall(ctx context.Context, opts *bind
 }
 
 // DeployProxy deploys a clone proxy at PredictProxyAddress(sender, req.Salt) and initializes it on req.Implementation with req.Data.
-func (f *VerifiableFactory) DeployProxy(ctx context.Context, opts *bind.TransactOptions, req *DeployProxyRequest) (core.Transaction, *types.Hash, error) {
+func (f *VerifiableFactory) DeployProxy(ctx context.Context, opts *bind.TransactOptions, req *DeployProxyRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("verifiablefactory: deployProxy: %w", err)
+		return nil, fmt.Errorf("verifiablefactory: deployProxy: %w", err)
 	}
 
 	calldata, err := EncodeDeployProxy(req.Implementation, req.Salt, req.Data)
 	if err != nil {
-		return nil, nil, fmt.Errorf("verifiablefactory: deployProxy: %w", err)
+		return nil, fmt.Errorf("verifiablefactory: deployProxy: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, f.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, f.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("verifiablefactory: deployProxy: %w", MapRevertError(err))
+		return signed, fmt.Errorf("verifiablefactory: deployProxy: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // UpgradeToAndCall moves the proxy req.Contract to req.NewImplementation once it accepts the current one; the implementation authorizes the sender.
-func (f *VerifiableFactory) UpgradeToAndCall(ctx context.Context, opts *bind.TransactOptions, req *UpgradeToAndCallRequest) (core.Transaction, *types.Hash, error) {
+func (f *VerifiableFactory) UpgradeToAndCall(ctx context.Context, opts *bind.TransactOptions, req *UpgradeToAndCallRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("verifiablefactory: upgradeToAndCall: %w", err)
+		return nil, fmt.Errorf("verifiablefactory: upgradeToAndCall: %w", err)
 	}
 
 	calldata, err := EncodeUpgradeToAndCall(req.NewImplementation, req.Data)
 	if err != nil {
-		return nil, nil, fmt.Errorf("verifiablefactory: upgradeToAndCall: %w", err)
+		return nil, fmt.Errorf("verifiablefactory: upgradeToAndCall: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, f.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, f.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("verifiablefactory: upgradeToAndCall: %w", MapRevertError(err))
+		return signed, fmt.Errorf("verifiablefactory: upgradeToAndCall: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }

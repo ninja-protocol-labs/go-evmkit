@@ -125,7 +125,7 @@ func (_c *IAllowanceTransfer_Allowance_Call) RunAndReturn(run func(ctx context.C
 }
 
 // Approve provides a mock function for the type IAllowanceTransfer
-func (_mock *IAllowanceTransfer) Approve(ctx context.Context, opts *bind.TransactOptions, req *permit2.ApproveRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IAllowanceTransfer) Approve(ctx context.Context, opts *bind.TransactOptions, req *permit2.ApproveRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -133,9 +133,8 @@ func (_mock *IAllowanceTransfer) Approve(ctx context.Context, opts *bind.Transac
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permit2.ApproveRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permit2.ApproveRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permit2.ApproveRequest) core.Transaction); ok {
@@ -145,19 +144,12 @@ func (_mock *IAllowanceTransfer) Approve(ctx context.Context, opts *bind.Transac
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permit2.ApproveRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permit2.ApproveRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *permit2.ApproveRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IAllowanceTransfer_Approve_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Approve'
@@ -196,12 +188,12 @@ func (_c *IAllowanceTransfer_Approve_Call) Run(run func(ctx context.Context, opt
 	return _c
 }
 
-func (_c *IAllowanceTransfer_Approve_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IAllowanceTransfer_Approve_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IAllowanceTransfer_Approve_Call) Return(transaction core.Transaction, err error) *IAllowanceTransfer_Approve_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IAllowanceTransfer_Approve_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permit2.ApproveRequest) (core.Transaction, *types.Hash, error)) *IAllowanceTransfer_Approve_Call {
+func (_c *IAllowanceTransfer_Approve_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permit2.ApproveRequest) (core.Transaction, error)) *IAllowanceTransfer_Approve_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -281,7 +273,7 @@ func (_c *IAllowanceTransfer_DomainSeparator_Call) RunAndReturn(run func(ctx con
 }
 
 // InvalidateNonces provides a mock function for the type IAllowanceTransfer
-func (_mock *IAllowanceTransfer) InvalidateNonces(ctx context.Context, opts *bind.TransactOptions, req *permit2.InvalidateNoncesRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IAllowanceTransfer) InvalidateNonces(ctx context.Context, opts *bind.TransactOptions, req *permit2.InvalidateNoncesRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -289,9 +281,8 @@ func (_mock *IAllowanceTransfer) InvalidateNonces(ctx context.Context, opts *bin
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permit2.InvalidateNoncesRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permit2.InvalidateNoncesRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permit2.InvalidateNoncesRequest) core.Transaction); ok {
@@ -301,19 +292,12 @@ func (_mock *IAllowanceTransfer) InvalidateNonces(ctx context.Context, opts *bin
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permit2.InvalidateNoncesRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permit2.InvalidateNoncesRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *permit2.InvalidateNoncesRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IAllowanceTransfer_InvalidateNonces_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'InvalidateNonces'
@@ -352,18 +336,18 @@ func (_c *IAllowanceTransfer_InvalidateNonces_Call) Run(run func(ctx context.Con
 	return _c
 }
 
-func (_c *IAllowanceTransfer_InvalidateNonces_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IAllowanceTransfer_InvalidateNonces_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IAllowanceTransfer_InvalidateNonces_Call) Return(transaction core.Transaction, err error) *IAllowanceTransfer_InvalidateNonces_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IAllowanceTransfer_InvalidateNonces_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permit2.InvalidateNoncesRequest) (core.Transaction, *types.Hash, error)) *IAllowanceTransfer_InvalidateNonces_Call {
+func (_c *IAllowanceTransfer_InvalidateNonces_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permit2.InvalidateNoncesRequest) (core.Transaction, error)) *IAllowanceTransfer_InvalidateNonces_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Lockdown provides a mock function for the type IAllowanceTransfer
-func (_mock *IAllowanceTransfer) Lockdown(ctx context.Context, opts *bind.TransactOptions, req *permit2.LockdownRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IAllowanceTransfer) Lockdown(ctx context.Context, opts *bind.TransactOptions, req *permit2.LockdownRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -371,9 +355,8 @@ func (_mock *IAllowanceTransfer) Lockdown(ctx context.Context, opts *bind.Transa
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permit2.LockdownRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permit2.LockdownRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permit2.LockdownRequest) core.Transaction); ok {
@@ -383,19 +366,12 @@ func (_mock *IAllowanceTransfer) Lockdown(ctx context.Context, opts *bind.Transa
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permit2.LockdownRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permit2.LockdownRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *permit2.LockdownRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IAllowanceTransfer_Lockdown_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Lockdown'
@@ -434,18 +410,18 @@ func (_c *IAllowanceTransfer_Lockdown_Call) Run(run func(ctx context.Context, op
 	return _c
 }
 
-func (_c *IAllowanceTransfer_Lockdown_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IAllowanceTransfer_Lockdown_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IAllowanceTransfer_Lockdown_Call) Return(transaction core.Transaction, err error) *IAllowanceTransfer_Lockdown_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IAllowanceTransfer_Lockdown_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permit2.LockdownRequest) (core.Transaction, *types.Hash, error)) *IAllowanceTransfer_Lockdown_Call {
+func (_c *IAllowanceTransfer_Lockdown_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permit2.LockdownRequest) (core.Transaction, error)) *IAllowanceTransfer_Lockdown_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // PermitBatch provides a mock function for the type IAllowanceTransfer
-func (_mock *IAllowanceTransfer) PermitBatch(ctx context.Context, opts *bind.TransactOptions, req *permit2.PermitBatchRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IAllowanceTransfer) PermitBatch(ctx context.Context, opts *bind.TransactOptions, req *permit2.PermitBatchRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -453,9 +429,8 @@ func (_mock *IAllowanceTransfer) PermitBatch(ctx context.Context, opts *bind.Tra
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permit2.PermitBatchRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permit2.PermitBatchRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permit2.PermitBatchRequest) core.Transaction); ok {
@@ -465,19 +440,12 @@ func (_mock *IAllowanceTransfer) PermitBatch(ctx context.Context, opts *bind.Tra
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permit2.PermitBatchRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permit2.PermitBatchRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *permit2.PermitBatchRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IAllowanceTransfer_PermitBatch_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'PermitBatch'
@@ -516,18 +484,18 @@ func (_c *IAllowanceTransfer_PermitBatch_Call) Run(run func(ctx context.Context,
 	return _c
 }
 
-func (_c *IAllowanceTransfer_PermitBatch_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IAllowanceTransfer_PermitBatch_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IAllowanceTransfer_PermitBatch_Call) Return(transaction core.Transaction, err error) *IAllowanceTransfer_PermitBatch_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IAllowanceTransfer_PermitBatch_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permit2.PermitBatchRequest) (core.Transaction, *types.Hash, error)) *IAllowanceTransfer_PermitBatch_Call {
+func (_c *IAllowanceTransfer_PermitBatch_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permit2.PermitBatchRequest) (core.Transaction, error)) *IAllowanceTransfer_PermitBatch_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // PermitSingle provides a mock function for the type IAllowanceTransfer
-func (_mock *IAllowanceTransfer) PermitSingle(ctx context.Context, opts *bind.TransactOptions, req *permit2.PermitSingleRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IAllowanceTransfer) PermitSingle(ctx context.Context, opts *bind.TransactOptions, req *permit2.PermitSingleRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -535,9 +503,8 @@ func (_mock *IAllowanceTransfer) PermitSingle(ctx context.Context, opts *bind.Tr
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permit2.PermitSingleRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permit2.PermitSingleRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permit2.PermitSingleRequest) core.Transaction); ok {
@@ -547,19 +514,12 @@ func (_mock *IAllowanceTransfer) PermitSingle(ctx context.Context, opts *bind.Tr
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permit2.PermitSingleRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permit2.PermitSingleRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *permit2.PermitSingleRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IAllowanceTransfer_PermitSingle_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'PermitSingle'
@@ -598,18 +558,18 @@ func (_c *IAllowanceTransfer_PermitSingle_Call) Run(run func(ctx context.Context
 	return _c
 }
 
-func (_c *IAllowanceTransfer_PermitSingle_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IAllowanceTransfer_PermitSingle_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IAllowanceTransfer_PermitSingle_Call) Return(transaction core.Transaction, err error) *IAllowanceTransfer_PermitSingle_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IAllowanceTransfer_PermitSingle_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permit2.PermitSingleRequest) (core.Transaction, *types.Hash, error)) *IAllowanceTransfer_PermitSingle_Call {
+func (_c *IAllowanceTransfer_PermitSingle_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permit2.PermitSingleRequest) (core.Transaction, error)) *IAllowanceTransfer_PermitSingle_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // TransferFrom provides a mock function for the type IAllowanceTransfer
-func (_mock *IAllowanceTransfer) TransferFrom(ctx context.Context, opts *bind.TransactOptions, req *permit2.TransferFromRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IAllowanceTransfer) TransferFrom(ctx context.Context, opts *bind.TransactOptions, req *permit2.TransferFromRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -617,9 +577,8 @@ func (_mock *IAllowanceTransfer) TransferFrom(ctx context.Context, opts *bind.Tr
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permit2.TransferFromRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permit2.TransferFromRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permit2.TransferFromRequest) core.Transaction); ok {
@@ -629,19 +588,12 @@ func (_mock *IAllowanceTransfer) TransferFrom(ctx context.Context, opts *bind.Tr
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permit2.TransferFromRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permit2.TransferFromRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *permit2.TransferFromRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IAllowanceTransfer_TransferFrom_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'TransferFrom'
@@ -680,18 +632,18 @@ func (_c *IAllowanceTransfer_TransferFrom_Call) Run(run func(ctx context.Context
 	return _c
 }
 
-func (_c *IAllowanceTransfer_TransferFrom_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IAllowanceTransfer_TransferFrom_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IAllowanceTransfer_TransferFrom_Call) Return(transaction core.Transaction, err error) *IAllowanceTransfer_TransferFrom_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IAllowanceTransfer_TransferFrom_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permit2.TransferFromRequest) (core.Transaction, *types.Hash, error)) *IAllowanceTransfer_TransferFrom_Call {
+func (_c *IAllowanceTransfer_TransferFrom_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permit2.TransferFromRequest) (core.Transaction, error)) *IAllowanceTransfer_TransferFrom_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // TransferFromBatch provides a mock function for the type IAllowanceTransfer
-func (_mock *IAllowanceTransfer) TransferFromBatch(ctx context.Context, opts *bind.TransactOptions, req *permit2.TransferFromBatchRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IAllowanceTransfer) TransferFromBatch(ctx context.Context, opts *bind.TransactOptions, req *permit2.TransferFromBatchRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -699,9 +651,8 @@ func (_mock *IAllowanceTransfer) TransferFromBatch(ctx context.Context, opts *bi
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permit2.TransferFromBatchRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permit2.TransferFromBatchRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permit2.TransferFromBatchRequest) core.Transaction); ok {
@@ -711,19 +662,12 @@ func (_mock *IAllowanceTransfer) TransferFromBatch(ctx context.Context, opts *bi
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permit2.TransferFromBatchRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permit2.TransferFromBatchRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *permit2.TransferFromBatchRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IAllowanceTransfer_TransferFromBatch_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'TransferFromBatch'
@@ -762,12 +706,12 @@ func (_c *IAllowanceTransfer_TransferFromBatch_Call) Run(run func(ctx context.Co
 	return _c
 }
 
-func (_c *IAllowanceTransfer_TransferFromBatch_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IAllowanceTransfer_TransferFromBatch_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IAllowanceTransfer_TransferFromBatch_Call) Return(transaction core.Transaction, err error) *IAllowanceTransfer_TransferFromBatch_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IAllowanceTransfer_TransferFromBatch_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permit2.TransferFromBatchRequest) (core.Transaction, *types.Hash, error)) *IAllowanceTransfer_TransferFromBatch_Call {
+func (_c *IAllowanceTransfer_TransferFromBatch_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permit2.TransferFromBatchRequest) (core.Transaction, error)) *IAllowanceTransfer_TransferFromBatch_Call {
 	_c.Call.Return(run)
 	return _c
 }

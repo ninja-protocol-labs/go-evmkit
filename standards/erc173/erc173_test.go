@@ -102,7 +102,9 @@ func (s *ERC173Suite) SetupSuite() {
 	deployer := deploy.NewNicksDeployer(s.client)
 	salt := [32]byte(core.Keccak256(fmt.Appendf(nil, "%s-%d", s.Salt, time.Now().UnixNano())).Bytes())
 	deployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(code, s.Constructor.Inputs, []any{s.from}), salt)
-	_, hash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(s.factory, deployment))
+	signed, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(s.factory, deployment))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	s.deployReceipt, err = tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -210,7 +212,9 @@ func (s *ERC173Suite) Test04ZeroInitialOwnerCannotDeploy() {
 }
 
 func (s *ERC173Suite) Test05TransferOwnershipMovesOwnerAndEmits() {
-	_, hash, err := s.erc173.TransferOwnership(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferOwnershipRequest(s.token, s.successor))
+	signed, err := s.erc173.TransferOwnership(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferOwnershipRequest(s.token, s.successor))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -259,7 +263,9 @@ func (s *ERC173Suite) Test07TransferToZeroRenounces() {
 	deployer := deploy.NewNicksDeployer(s.client)
 	salt := [32]byte(core.Keccak256(fmt.Appendf(nil, "%s-renounce-%d", s.Salt, time.Now().UnixNano())).Bytes())
 	deployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(code, s.Constructor.Inputs, []any{s.from}), salt)
-	_, deployHash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(s.factory, deployment))
+	deployTx, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(s.factory, deployment))
+	s.Require().NoError(err)
+	deployHash, err := deployTx.Hash()
 	s.Require().NoError(err)
 	deployReceipt, err := tx.WaitForReceipt(s.ctx, s.client, deployHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -276,7 +282,9 @@ func (s *ERC173Suite) Test07TransferToZeroRenounces() {
 	}, 20*time.Second, s.ReceiptPollInterval, "no code visible at deployed mock %s", renounced)
 
 	zero := types.MustNewAddressFromHex("0x0000000000000000000000000000000000000000")
-	_, hash, err := s.erc173.TransferOwnership(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferOwnershipRequest(renounced, zero))
+	signed, err := s.erc173.TransferOwnership(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferOwnershipRequest(renounced, zero))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)

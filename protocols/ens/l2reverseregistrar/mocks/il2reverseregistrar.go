@@ -10,7 +10,6 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
-	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/protocols/ens/l2reverseregistrar"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	mock "github.com/stretchr/testify/mock"
@@ -325,7 +324,7 @@ func (_c *IL2ReverseRegistrar_NameForAddr_Call) RunAndReturn(run func(ctx contex
 }
 
 // SetName provides a mock function for the type IL2ReverseRegistrar
-func (_mock *IL2ReverseRegistrar) SetName(ctx context.Context, opts *bind.TransactOptions, req *l2reverseregistrar.SetNameRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IL2ReverseRegistrar) SetName(ctx context.Context, opts *bind.TransactOptions, req *l2reverseregistrar.SetNameRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -333,9 +332,8 @@ func (_mock *IL2ReverseRegistrar) SetName(ctx context.Context, opts *bind.Transa
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *l2reverseregistrar.SetNameRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *l2reverseregistrar.SetNameRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *l2reverseregistrar.SetNameRequest) core.Transaction); ok {
@@ -345,19 +343,12 @@ func (_mock *IL2ReverseRegistrar) SetName(ctx context.Context, opts *bind.Transa
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *l2reverseregistrar.SetNameRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *l2reverseregistrar.SetNameRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *l2reverseregistrar.SetNameRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IL2ReverseRegistrar_SetName_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetName'
@@ -396,18 +387,18 @@ func (_c *IL2ReverseRegistrar_SetName_Call) Run(run func(ctx context.Context, op
 	return _c
 }
 
-func (_c *IL2ReverseRegistrar_SetName_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IL2ReverseRegistrar_SetName_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IL2ReverseRegistrar_SetName_Call) Return(transaction core.Transaction, err error) *IL2ReverseRegistrar_SetName_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IL2ReverseRegistrar_SetName_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *l2reverseregistrar.SetNameRequest) (core.Transaction, *types.Hash, error)) *IL2ReverseRegistrar_SetName_Call {
+func (_c *IL2ReverseRegistrar_SetName_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *l2reverseregistrar.SetNameRequest) (core.Transaction, error)) *IL2ReverseRegistrar_SetName_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SetNameForAddr provides a mock function for the type IL2ReverseRegistrar
-func (_mock *IL2ReverseRegistrar) SetNameForAddr(ctx context.Context, opts *bind.TransactOptions, req *l2reverseregistrar.SetNameForAddrRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IL2ReverseRegistrar) SetNameForAddr(ctx context.Context, opts *bind.TransactOptions, req *l2reverseregistrar.SetNameForAddrRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -415,9 +406,8 @@ func (_mock *IL2ReverseRegistrar) SetNameForAddr(ctx context.Context, opts *bind
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *l2reverseregistrar.SetNameForAddrRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *l2reverseregistrar.SetNameForAddrRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *l2reverseregistrar.SetNameForAddrRequest) core.Transaction); ok {
@@ -427,19 +417,12 @@ func (_mock *IL2ReverseRegistrar) SetNameForAddr(ctx context.Context, opts *bind
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *l2reverseregistrar.SetNameForAddrRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *l2reverseregistrar.SetNameForAddrRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *l2reverseregistrar.SetNameForAddrRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IL2ReverseRegistrar_SetNameForAddr_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetNameForAddr'
@@ -478,18 +461,18 @@ func (_c *IL2ReverseRegistrar_SetNameForAddr_Call) Run(run func(ctx context.Cont
 	return _c
 }
 
-func (_c *IL2ReverseRegistrar_SetNameForAddr_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IL2ReverseRegistrar_SetNameForAddr_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IL2ReverseRegistrar_SetNameForAddr_Call) Return(transaction core.Transaction, err error) *IL2ReverseRegistrar_SetNameForAddr_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IL2ReverseRegistrar_SetNameForAddr_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *l2reverseregistrar.SetNameForAddrRequest) (core.Transaction, *types.Hash, error)) *IL2ReverseRegistrar_SetNameForAddr_Call {
+func (_c *IL2ReverseRegistrar_SetNameForAddr_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *l2reverseregistrar.SetNameForAddrRequest) (core.Transaction, error)) *IL2ReverseRegistrar_SetNameForAddr_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SetNameForAddrWithSignature provides a mock function for the type IL2ReverseRegistrar
-func (_mock *IL2ReverseRegistrar) SetNameForAddrWithSignature(ctx context.Context, opts *bind.TransactOptions, req *l2reverseregistrar.SetNameForAddrWithSignatureRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IL2ReverseRegistrar) SetNameForAddrWithSignature(ctx context.Context, opts *bind.TransactOptions, req *l2reverseregistrar.SetNameForAddrWithSignatureRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -497,9 +480,8 @@ func (_mock *IL2ReverseRegistrar) SetNameForAddrWithSignature(ctx context.Contex
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *l2reverseregistrar.SetNameForAddrWithSignatureRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *l2reverseregistrar.SetNameForAddrWithSignatureRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *l2reverseregistrar.SetNameForAddrWithSignatureRequest) core.Transaction); ok {
@@ -509,19 +491,12 @@ func (_mock *IL2ReverseRegistrar) SetNameForAddrWithSignature(ctx context.Contex
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *l2reverseregistrar.SetNameForAddrWithSignatureRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *l2reverseregistrar.SetNameForAddrWithSignatureRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *l2reverseregistrar.SetNameForAddrWithSignatureRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IL2ReverseRegistrar_SetNameForAddrWithSignature_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetNameForAddrWithSignature'
@@ -560,18 +535,18 @@ func (_c *IL2ReverseRegistrar_SetNameForAddrWithSignature_Call) Run(run func(ctx
 	return _c
 }
 
-func (_c *IL2ReverseRegistrar_SetNameForAddrWithSignature_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IL2ReverseRegistrar_SetNameForAddrWithSignature_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IL2ReverseRegistrar_SetNameForAddrWithSignature_Call) Return(transaction core.Transaction, err error) *IL2ReverseRegistrar_SetNameForAddrWithSignature_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IL2ReverseRegistrar_SetNameForAddrWithSignature_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *l2reverseregistrar.SetNameForAddrWithSignatureRequest) (core.Transaction, *types.Hash, error)) *IL2ReverseRegistrar_SetNameForAddrWithSignature_Call {
+func (_c *IL2ReverseRegistrar_SetNameForAddrWithSignature_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *l2reverseregistrar.SetNameForAddrWithSignatureRequest) (core.Transaction, error)) *IL2ReverseRegistrar_SetNameForAddrWithSignature_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SetNameForOwnableWithSignature provides a mock function for the type IL2ReverseRegistrar
-func (_mock *IL2ReverseRegistrar) SetNameForOwnableWithSignature(ctx context.Context, opts *bind.TransactOptions, req *l2reverseregistrar.SetNameForOwnableWithSignatureRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IL2ReverseRegistrar) SetNameForOwnableWithSignature(ctx context.Context, opts *bind.TransactOptions, req *l2reverseregistrar.SetNameForOwnableWithSignatureRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -579,9 +554,8 @@ func (_mock *IL2ReverseRegistrar) SetNameForOwnableWithSignature(ctx context.Con
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *l2reverseregistrar.SetNameForOwnableWithSignatureRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *l2reverseregistrar.SetNameForOwnableWithSignatureRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *l2reverseregistrar.SetNameForOwnableWithSignatureRequest) core.Transaction); ok {
@@ -591,19 +565,12 @@ func (_mock *IL2ReverseRegistrar) SetNameForOwnableWithSignature(ctx context.Con
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *l2reverseregistrar.SetNameForOwnableWithSignatureRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *l2reverseregistrar.SetNameForOwnableWithSignatureRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *l2reverseregistrar.SetNameForOwnableWithSignatureRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IL2ReverseRegistrar_SetNameForOwnableWithSignature_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetNameForOwnableWithSignature'
@@ -642,12 +609,12 @@ func (_c *IL2ReverseRegistrar_SetNameForOwnableWithSignature_Call) Run(run func(
 	return _c
 }
 
-func (_c *IL2ReverseRegistrar_SetNameForOwnableWithSignature_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IL2ReverseRegistrar_SetNameForOwnableWithSignature_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IL2ReverseRegistrar_SetNameForOwnableWithSignature_Call) Return(transaction core.Transaction, err error) *IL2ReverseRegistrar_SetNameForOwnableWithSignature_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IL2ReverseRegistrar_SetNameForOwnableWithSignature_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *l2reverseregistrar.SetNameForOwnableWithSignatureRequest) (core.Transaction, *types.Hash, error)) *IL2ReverseRegistrar_SetNameForOwnableWithSignature_Call {
+func (_c *IL2ReverseRegistrar_SetNameForOwnableWithSignature_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *l2reverseregistrar.SetNameForOwnableWithSignatureRequest) (core.Transaction, error)) *IL2ReverseRegistrar_SetNameForOwnableWithSignature_Call {
 	_c.Call.Return(run)
 	return _c
 }

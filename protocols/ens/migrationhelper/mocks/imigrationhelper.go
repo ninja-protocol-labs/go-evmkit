@@ -336,7 +336,7 @@ func (_c *IMigrationHelper_LockedController_Call) RunAndReturn(run func(ctx cont
 }
 
 // Migrate provides a mock function for the type IMigrationHelper
-func (_mock *IMigrationHelper) Migrate(ctx context.Context, opts *bind.TransactOptions, req *migrationhelper.MigrateRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IMigrationHelper) Migrate(ctx context.Context, opts *bind.TransactOptions, req *migrationhelper.MigrateRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -344,9 +344,8 @@ func (_mock *IMigrationHelper) Migrate(ctx context.Context, opts *bind.TransactO
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *migrationhelper.MigrateRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *migrationhelper.MigrateRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *migrationhelper.MigrateRequest) core.Transaction); ok {
@@ -356,19 +355,12 @@ func (_mock *IMigrationHelper) Migrate(ctx context.Context, opts *bind.TransactO
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *migrationhelper.MigrateRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *migrationhelper.MigrateRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *migrationhelper.MigrateRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IMigrationHelper_Migrate_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Migrate'
@@ -407,12 +399,12 @@ func (_c *IMigrationHelper_Migrate_Call) Run(run func(ctx context.Context, opts 
 	return _c
 }
 
-func (_c *IMigrationHelper_Migrate_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IMigrationHelper_Migrate_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IMigrationHelper_Migrate_Call) Return(transaction core.Transaction, err error) *IMigrationHelper_Migrate_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IMigrationHelper_Migrate_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *migrationhelper.MigrateRequest) (core.Transaction, *types.Hash, error)) *IMigrationHelper_Migrate_Call {
+func (_c *IMigrationHelper_Migrate_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *migrationhelper.MigrateRequest) (core.Transaction, error)) *IMigrationHelper_Migrate_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -18,10 +18,10 @@ type IRegistry interface {
 	Owner(ctx context.Context, opts *bind.CallOptions, req *NodeRequest) (*types.Address, error)
 	Resolver(ctx context.Context, opts *bind.CallOptions, req *NodeRequest) (*types.Address, error)
 	TTL(ctx context.Context, opts *bind.CallOptions, req *NodeRequest) (uint64, error)
-	SetOwner(ctx context.Context, opts *bind.TransactOptions, req *SetOwnerRequest) (core.Transaction, *types.Hash, error)
-	SetSubnodeOwner(ctx context.Context, opts *bind.TransactOptions, req *SetSubnodeOwnerRequest) (core.Transaction, *types.Hash, error)
-	SetResolver(ctx context.Context, opts *bind.TransactOptions, req *SetResolverRequest) (core.Transaction, *types.Hash, error)
-	SetTTL(ctx context.Context, opts *bind.TransactOptions, req *SetTTLRequest) (core.Transaction, *types.Hash, error)
+	SetOwner(ctx context.Context, opts *bind.TransactOptions, req *SetOwnerRequest) (core.Transaction, error)
+	SetSubnodeOwner(ctx context.Context, opts *bind.TransactOptions, req *SetSubnodeOwnerRequest) (core.Transaction, error)
+	SetResolver(ctx context.Context, opts *bind.TransactOptions, req *SetResolverRequest) (core.Transaction, error)
+	SetTTL(ctx context.Context, opts *bind.TransactOptions, req *SetTTLRequest) (core.Transaction, error)
 }
 
 // IAddrResolver mirrors the EIP-137 resolver specification: the mandatory supportsInterface and the addr profile.
@@ -147,77 +147,77 @@ func (e *EIP137) Addr(ctx context.Context, opts *bind.CallOptions, req *NodeRequ
 }
 
 // SetOwner sends setOwner(node, owner); only the current owner of node may call it, and it emits Transfer.
-func (e *EIP137) SetOwner(ctx context.Context, opts *bind.TransactOptions, req *SetOwnerRequest) (core.Transaction, *types.Hash, error) {
+func (e *EIP137) SetOwner(ctx context.Context, opts *bind.TransactOptions, req *SetOwnerRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("eip137: setOwner: %w", err)
+		return nil, fmt.Errorf("eip137: setOwner: %w", err)
 	}
 
 	calldata, err := EncodeSetOwner(req.Node, req.Owner)
 	if err != nil {
-		return nil, nil, fmt.Errorf("eip137: setOwner: %w", err)
+		return nil, fmt.Errorf("eip137: setOwner: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("eip137: setOwner: %w", err)
+		return signed, fmt.Errorf("eip137: setOwner: %w", err)
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // SetSubnodeOwner sends setSubnodeOwner(node, label, owner), creating or reassigning Subnode(node, label); only node's owner may call it, and it emits NewOwner.
-func (e *EIP137) SetSubnodeOwner(ctx context.Context, opts *bind.TransactOptions, req *SetSubnodeOwnerRequest) (core.Transaction, *types.Hash, error) {
+func (e *EIP137) SetSubnodeOwner(ctx context.Context, opts *bind.TransactOptions, req *SetSubnodeOwnerRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("eip137: setSubnodeOwner: %w", err)
+		return nil, fmt.Errorf("eip137: setSubnodeOwner: %w", err)
 	}
 
 	calldata, err := EncodeSetSubnodeOwner(req.Node, req.Label, req.Owner)
 	if err != nil {
-		return nil, nil, fmt.Errorf("eip137: setSubnodeOwner: %w", err)
+		return nil, fmt.Errorf("eip137: setSubnodeOwner: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("eip137: setSubnodeOwner: %w", err)
+		return signed, fmt.Errorf("eip137: setSubnodeOwner: %w", err)
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // SetResolver sends setResolver(node, resolver); only node's owner may call it, and it emits NewResolver.
-func (e *EIP137) SetResolver(ctx context.Context, opts *bind.TransactOptions, req *SetResolverRequest) (core.Transaction, *types.Hash, error) {
+func (e *EIP137) SetResolver(ctx context.Context, opts *bind.TransactOptions, req *SetResolverRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("eip137: setResolver: %w", err)
+		return nil, fmt.Errorf("eip137: setResolver: %w", err)
 	}
 
 	calldata, err := EncodeSetResolver(req.Node, req.Resolver)
 	if err != nil {
-		return nil, nil, fmt.Errorf("eip137: setResolver: %w", err)
+		return nil, fmt.Errorf("eip137: setResolver: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("eip137: setResolver: %w", err)
+		return signed, fmt.Errorf("eip137: setResolver: %w", err)
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // SetTTL sends setTTL(node, ttl); only node's owner may call it, and it emits NewTTL.
-func (e *EIP137) SetTTL(ctx context.Context, opts *bind.TransactOptions, req *SetTTLRequest) (core.Transaction, *types.Hash, error) {
+func (e *EIP137) SetTTL(ctx context.Context, opts *bind.TransactOptions, req *SetTTLRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("eip137: setTTL: %w", err)
+		return nil, fmt.Errorf("eip137: setTTL: %w", err)
 	}
 
 	calldata, err := EncodeSetTTL(req.Node, req.TTL)
 	if err != nil {
-		return nil, nil, fmt.Errorf("eip137: setTTL: %w", err)
+		return nil, fmt.Errorf("eip137: setTTL: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("eip137: setTTL: %w", err)
+		return signed, fmt.Errorf("eip137: setTTL: %w", err)
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }

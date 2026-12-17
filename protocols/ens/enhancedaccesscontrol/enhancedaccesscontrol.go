@@ -8,7 +8,6 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
-	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 )
@@ -30,10 +29,10 @@ type IEnhancedAccessControl interface {
 	CallRevokeRoles(ctx context.Context, opts *bind.CallOptions, req *RolesRequest) (bool, error)
 	CallRevokeRootRoles(ctx context.Context, opts *bind.CallOptions, req *RootRolesRequest) (bool, error)
 
-	GrantRoles(ctx context.Context, opts *bind.TransactOptions, req *RolesRequest) (core.Transaction, *types.Hash, error)
-	GrantRootRoles(ctx context.Context, opts *bind.TransactOptions, req *RootRolesRequest) (core.Transaction, *types.Hash, error)
-	RevokeRoles(ctx context.Context, opts *bind.TransactOptions, req *RolesRequest) (core.Transaction, *types.Hash, error)
-	RevokeRootRoles(ctx context.Context, opts *bind.TransactOptions, req *RootRolesRequest) (core.Transaction, *types.Hash, error)
+	GrantRoles(ctx context.Context, opts *bind.TransactOptions, req *RolesRequest) (core.Transaction, error)
+	GrantRootRoles(ctx context.Context, opts *bind.TransactOptions, req *RootRolesRequest) (core.Transaction, error)
+	RevokeRoles(ctx context.Context, opts *bind.TransactOptions, req *RolesRequest) (core.Transaction, error)
+	RevokeRootRoles(ctx context.Context, opts *bind.TransactOptions, req *RootRolesRequest) (core.Transaction, error)
 }
 
 var _ IEnhancedAccessControl = (*EnhancedAccessControl)(nil)
@@ -279,77 +278,77 @@ func (e *EnhancedAccessControl) CallRevokeRootRoles(ctx context.Context, opts *b
 }
 
 // GrantRoles grants req.RoleBitmap in req.Resource to req.Account; the sender needs the matching admin roles, and ROOT_RESOURCE is refused.
-func (e *EnhancedAccessControl) GrantRoles(ctx context.Context, opts *bind.TransactOptions, req *RolesRequest) (core.Transaction, *types.Hash, error) {
+func (e *EnhancedAccessControl) GrantRoles(ctx context.Context, opts *bind.TransactOptions, req *RolesRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("enhancedaccesscontrol: grantRoles: %w", err)
+		return nil, fmt.Errorf("enhancedaccesscontrol: grantRoles: %w", err)
 	}
 
 	calldata, err := EncodeGrantRoles(req.Resource, req.RoleBitmap, req.Account)
 	if err != nil {
-		return nil, nil, fmt.Errorf("enhancedaccesscontrol: grantRoles: %w", err)
+		return nil, fmt.Errorf("enhancedaccesscontrol: grantRoles: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("enhancedaccesscontrol: grantRoles: %w", MapRevertError(err))
+		return signed, fmt.Errorf("enhancedaccesscontrol: grantRoles: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // GrantRootRoles grants req.RoleBitmap in ROOT_RESOURCE to req.Account; the sender needs the matching root admin roles.
-func (e *EnhancedAccessControl) GrantRootRoles(ctx context.Context, opts *bind.TransactOptions, req *RootRolesRequest) (core.Transaction, *types.Hash, error) {
+func (e *EnhancedAccessControl) GrantRootRoles(ctx context.Context, opts *bind.TransactOptions, req *RootRolesRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("enhancedaccesscontrol: grantRootRoles: %w", err)
+		return nil, fmt.Errorf("enhancedaccesscontrol: grantRootRoles: %w", err)
 	}
 
 	calldata, err := EncodeGrantRootRoles(req.RoleBitmap, req.Account)
 	if err != nil {
-		return nil, nil, fmt.Errorf("enhancedaccesscontrol: grantRootRoles: %w", err)
+		return nil, fmt.Errorf("enhancedaccesscontrol: grantRootRoles: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("enhancedaccesscontrol: grantRootRoles: %w", MapRevertError(err))
+		return signed, fmt.Errorf("enhancedaccesscontrol: grantRootRoles: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // RevokeRoles revokes req.RoleBitmap in req.Resource from req.Account; the sender needs the matching admin roles, and ROOT_RESOURCE is refused.
-func (e *EnhancedAccessControl) RevokeRoles(ctx context.Context, opts *bind.TransactOptions, req *RolesRequest) (core.Transaction, *types.Hash, error) {
+func (e *EnhancedAccessControl) RevokeRoles(ctx context.Context, opts *bind.TransactOptions, req *RolesRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("enhancedaccesscontrol: revokeRoles: %w", err)
+		return nil, fmt.Errorf("enhancedaccesscontrol: revokeRoles: %w", err)
 	}
 
 	calldata, err := EncodeRevokeRoles(req.Resource, req.RoleBitmap, req.Account)
 	if err != nil {
-		return nil, nil, fmt.Errorf("enhancedaccesscontrol: revokeRoles: %w", err)
+		return nil, fmt.Errorf("enhancedaccesscontrol: revokeRoles: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("enhancedaccesscontrol: revokeRoles: %w", MapRevertError(err))
+		return signed, fmt.Errorf("enhancedaccesscontrol: revokeRoles: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // RevokeRootRoles revokes req.RoleBitmap in ROOT_RESOURCE from req.Account; the sender needs the matching root admin roles.
-func (e *EnhancedAccessControl) RevokeRootRoles(ctx context.Context, opts *bind.TransactOptions, req *RootRolesRequest) (core.Transaction, *types.Hash, error) {
+func (e *EnhancedAccessControl) RevokeRootRoles(ctx context.Context, opts *bind.TransactOptions, req *RootRolesRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("enhancedaccesscontrol: revokeRootRoles: %w", err)
+		return nil, fmt.Errorf("enhancedaccesscontrol: revokeRootRoles: %w", err)
 	}
 
 	calldata, err := EncodeRevokeRootRoles(req.RoleBitmap, req.Account)
 	if err != nil {
-		return nil, nil, fmt.Errorf("enhancedaccesscontrol: revokeRootRoles: %w", err)
+		return nil, fmt.Errorf("enhancedaccesscontrol: revokeRootRoles: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("enhancedaccesscontrol: revokeRootRoles: %w", MapRevertError(err))
+		return signed, fmt.Errorf("enhancedaccesscontrol: revokeRootRoles: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }

@@ -7,7 +7,6 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
-	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc1271"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
@@ -20,9 +19,9 @@ type IERC6492 interface {
 	CallIsValidSig(ctx context.Context, opts *bind.CallOptions, req *IsValidSigRequest) (bool, error)
 	CallIsValidSigWithSideEffects(ctx context.Context, opts *bind.CallOptions, req *IsValidSigWithSideEffectsRequest) (bool, error)
 	CallIsValidSigImpl(ctx context.Context, opts *bind.CallOptions, req *IsValidSigImplRequest) (bool, error)
-	IsValidSig(ctx context.Context, opts *bind.TransactOptions, req *IsValidSigRequest) (core.Transaction, *types.Hash, error)
-	IsValidSigWithSideEffects(ctx context.Context, opts *bind.TransactOptions, req *IsValidSigWithSideEffectsRequest) (core.Transaction, *types.Hash, error)
-	IsValidSigImpl(ctx context.Context, opts *bind.TransactOptions, req *IsValidSigImplRequest) (core.Transaction, *types.Hash, error)
+	IsValidSig(ctx context.Context, opts *bind.TransactOptions, req *IsValidSigRequest) (core.Transaction, error)
+	IsValidSigWithSideEffects(ctx context.Context, opts *bind.TransactOptions, req *IsValidSigWithSideEffectsRequest) (core.Transaction, error)
+	IsValidSigImpl(ctx context.Context, opts *bind.TransactOptions, req *IsValidSigImplRequest) (core.Transaction, error)
 }
 
 var _ IERC6492 = (*ERC6492)(nil)
@@ -158,58 +157,58 @@ func (e *ERC6492) CallIsValidSigImpl(ctx context.Context, opts *bind.CallOptions
 }
 
 // IsValidSig sends isValidSig on the singleton at req.Contract, signed by opts.Signer; a counterfactual deploy is undone inside the call.
-func (e *ERC6492) IsValidSig(ctx context.Context, opts *bind.TransactOptions, req *IsValidSigRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC6492) IsValidSig(ctx context.Context, opts *bind.TransactOptions, req *IsValidSigRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc6492: isValidSig: %w", err)
+		return nil, fmt.Errorf("erc6492: isValidSig: %w", err)
 	}
 
 	calldata, err := EncodeIsValidSig(req.Signer, req.Hash, req.Signature)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc6492: isValidSig: %w", err)
+		return nil, fmt.Errorf("erc6492: isValidSig: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc6492: isValidSig: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc6492: isValidSig: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // IsValidSigWithSideEffects sends isValidSigWithSideEffects on the singleton at req.Contract, signed by opts.Signer; a wrapped signature's factory call stays, so it deploys the account.
-func (e *ERC6492) IsValidSigWithSideEffects(ctx context.Context, opts *bind.TransactOptions, req *IsValidSigWithSideEffectsRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC6492) IsValidSigWithSideEffects(ctx context.Context, opts *bind.TransactOptions, req *IsValidSigWithSideEffectsRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc6492: isValidSigWithSideEffects: %w", err)
+		return nil, fmt.Errorf("erc6492: isValidSigWithSideEffects: %w", err)
 	}
 
 	calldata, err := EncodeIsValidSigWithSideEffects(req.Signer, req.Hash, req.Signature)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc6492: isValidSigWithSideEffects: %w", err)
+		return nil, fmt.Errorf("erc6492: isValidSigWithSideEffects: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc6492: isValidSigWithSideEffects: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc6492: isValidSigWithSideEffects: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // IsValidSigImpl sends isValidSigImpl on the singleton at req.Contract, signed by opts.Signer.
-func (e *ERC6492) IsValidSigImpl(ctx context.Context, opts *bind.TransactOptions, req *IsValidSigImplRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC6492) IsValidSigImpl(ctx context.Context, opts *bind.TransactOptions, req *IsValidSigImplRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc6492: isValidSigImpl: %w", err)
+		return nil, fmt.Errorf("erc6492: isValidSigImpl: %w", err)
 	}
 
 	calldata, err := EncodeIsValidSigImpl(req.Signer, req.Hash, req.Signature, req.AllowSideEffects, req.TryPrepare)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc6492: isValidSigImpl: %w", err)
+		return nil, fmt.Errorf("erc6492: isValidSigImpl: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc6492: isValidSigImpl: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc6492: isValidSigImpl: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }

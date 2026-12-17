@@ -95,7 +95,9 @@ func (s *DefaultReverseRegistrarAdapterSuite) SetupSuite() {
 
 	code, err := encoding.Hex.Decode(s.WalletCode)
 	s.Require().NoError(err)
-	_, hash, err := deploy.NewCreateDeployer(s.client).Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreateRequest(deploy.NewContractDeployment(code, abi.NewTypes(abi.Address), []any{s.from})))
+	signed, err := deploy.NewCreateDeployer(s.client).Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreateRequest(deploy.NewContractDeployment(code, abi.NewTypes(abi.Address), []any{s.from})))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -165,7 +167,9 @@ func (s *DefaultReverseRegistrarAdapterSuite) Test02SetNameForAnOwnedContract() 
 	req := NewSetNameRequest(s.contract, s.wallet, name)
 	s.Require().NoError(s.adapter.CallSetName(s.ctx, bind.NewCallOptions().WithFrom(s.from), req))
 
-	_, hash, err := s.adapter.SetName(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), req)
+	signed, err := s.adapter.SetName(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), req)
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -188,7 +192,9 @@ func (s *DefaultReverseRegistrarAdapterSuite) Test02SetNameForAnOwnedContract() 
 }
 
 func (s *DefaultReverseRegistrarAdapterSuite) Test03EmptyNameClearsTheRecord() {
-	_, hash, err := s.adapter.SetName(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetNameRequest(s.contract, s.wallet, ""))
+	signed, err := s.adapter.SetName(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetNameRequest(s.contract, s.wallet, ""))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -230,10 +236,9 @@ func (s *DefaultReverseRegistrarAdapterSuite) Test05ForeignAccountsAreUnauthoriz
 	unowned := s.adapter.CallSetName(s.ctx, bind.NewCallOptions().WithFrom(s.from), NewSetNameRequest(s.contract, s.registry, "registry.eth"))
 	s.Require().ErrorIs(unowned, ErrUnauthorizedNamer)
 
-	signed, hash, sent := s.adapter.SetName(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetNameRequest(s.contract, s.reverse, "registrar.eth"))
+	signed, sent := s.adapter.SetName(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetNameRequest(s.contract, s.reverse, "registrar.eth"))
 	s.Require().ErrorIs(sent, ErrUnauthorizedNamer, "the default registrar is Ownable but not owned by the actor")
 	s.Require().Nil(signed)
-	s.Require().Nil(hash)
 
 	s.T().Logf("DefaultReverseRegistrarAdapter Test05ForeignAccountsAreUnauthorizedNamers Result")
 	s.T().Logf("\tEOA %s -> %v", stranger, eoa)
@@ -267,10 +272,9 @@ func (s *DefaultReverseRegistrarAdapterSuite) Test07SetNameWithHCARejectsAnUncer
 	s.Require().True(ok)
 	s.Require().True(typed.Address.Equal(s.from))
 
-	signed, hash, sent := s.adapter.SetNameWithHCA(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetNameRequest(s.contract, s.from, "hca.eth"))
+	signed, sent := s.adapter.SetNameWithHCA(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetNameRequest(s.contract, s.from, "hca.eth"))
 	s.Require().ErrorIs(sent, ErrHCADeploymentNotTrusted)
 	s.Require().Nil(signed)
-	s.Require().Nil(hash)
 
 	s.T().Logf("DefaultReverseRegistrarAdapter Test07SetNameWithHCARejectsAnUncertifiedCaller Result")
 	s.T().Logf("\tsetNameWithHCA from %s -> %v", s.from, called)

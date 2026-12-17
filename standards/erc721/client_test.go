@@ -205,40 +205,40 @@ func TestWritesSignAndSend(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
 		calldata []byte
-		send     func(e *ERC721, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send     func(e *ERC721, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
 		{
 			"approve",
 			approveData,
-			func(e *ERC721, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(e *ERC721, opts *bind.TransactOptions) (core.Transaction, error) {
 				return e.Approve(t.Context(), opts, NewApproveRequest(contract, to, tokenID))
 			},
 		},
 		{
 			"setApprovalForAll",
 			setApprovalForAllData,
-			func(e *ERC721, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(e *ERC721, opts *bind.TransactOptions) (core.Transaction, error) {
 				return e.SetApprovalForAll(t.Context(), opts, NewSetApprovalForAllRequest(contract, to, true))
 			},
 		},
 		{
 			"transferFrom",
 			transferFromData,
-			func(e *ERC721, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(e *ERC721, opts *bind.TransactOptions) (core.Transaction, error) {
 				return e.TransferFrom(t.Context(), opts, NewTransferFromRequest(contract, from, to, tokenID))
 			},
 		},
 		{
 			"safeTransferFrom",
 			safeTransferFromData,
-			func(e *ERC721, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(e *ERC721, opts *bind.TransactOptions) (core.Transaction, error) {
 				return e.SafeTransferFrom(t.Context(), opts, NewSafeTransferFromRequest(contract, from, to, tokenID))
 			},
 		},
 		{
 			"safeTransferFromWithData",
 			safeTransferFromWithData,
-			func(e *ERC721, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(e *ERC721, opts *bind.TransactOptions) (core.Transaction, error) {
 				return e.SafeTransferFromWithData(t.Context(), opts, NewSafeTransferFromWithDataRequest(contract, from, to, tokenID, []byte{0xca, 0xfe}))
 			},
 		},
@@ -266,7 +266,9 @@ func TestWritesSignAndSend(t *testing.T) {
 				return nil
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			signed, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			require.NoError(t, err)
+			hash, err := signed.Hash()
 			require.NoError(t, err)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
 			require.Equal(t, uint64(7), signed.AddressNonce())
@@ -311,10 +313,9 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revert) + `"`)})
 	}).Once()
 
-	signed, hash, err := New(c).TransferFrom(t.Context(), bind.NewTransactOptions(key, tmpl), NewTransferFromRequest(contract, to, to, big.NewInt(42)))
+	signed, err := New(c).TransferFrom(t.Context(), bind.NewTransactOptions(key, tmpl), NewTransferFromRequest(contract, to, to, big.NewInt(42)))
 	require.ErrorIs(t, err, ErrInsufficientApproval)
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 }
 
 func TestTokenOwnersBatchesThroughMulticall(t *testing.T) {
@@ -420,7 +421,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		WithGasLimit(90_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, _, err = New(c).SafeTransferFrom(ctx, bind.NewTransactOptions(key, tmpl), NewSafeTransferFromRequest(contract, owner, owner, big.NewInt(1)))
+	_, err = New(c).SafeTransferFrom(ctx, bind.NewTransactOptions(key, tmpl), NewSafeTransferFromRequest(contract, owner, owner, big.NewInt(1)))
 	require.NoError(t, err)
 }
 
@@ -448,12 +449,11 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 		return &rpc.ResponseError{Code: -32000, Message: "already known"}
 	}).Twice()
 
-	signed, hash, err := New(c).Approve(t.Context(), bind.NewTransactOptions(key, tmpl), NewApproveRequest(contract, to, big.NewInt(3)))
+	signed, err := New(c).Approve(t.Context(), bind.NewTransactOptions(key, tmpl), NewApproveRequest(contract, to, big.NewInt(3)))
 	require.Error(t, err)
 	require.ErrorContains(t, err, "erc721: approve: ")
 	require.ErrorContains(t, err, "already known")
 	require.NotErrorIs(t, err, ErrUnknown)
-	require.Nil(t, hash)
 	require.NotNil(t, signed)
 	require.Equal(t, uint64(9), signed.AddressNonce())
 	signedHash, err := signed.Hash()

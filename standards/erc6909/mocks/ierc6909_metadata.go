@@ -10,7 +10,6 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
-	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc6909"
 	mock "github.com/stretchr/testify/mock"
@@ -127,7 +126,7 @@ func (_c *IERC6909Metadata_Allowance_Call) RunAndReturn(run func(ctx context.Con
 }
 
 // Approve provides a mock function for the type IERC6909Metadata
-func (_mock *IERC6909Metadata) Approve(ctx context.Context, opts *bind.TransactOptions, req *erc6909.ApproveRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IERC6909Metadata) Approve(ctx context.Context, opts *bind.TransactOptions, req *erc6909.ApproveRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -135,9 +134,8 @@ func (_mock *IERC6909Metadata) Approve(ctx context.Context, opts *bind.TransactO
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc6909.ApproveRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc6909.ApproveRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc6909.ApproveRequest) core.Transaction); ok {
@@ -147,19 +145,12 @@ func (_mock *IERC6909Metadata) Approve(ctx context.Context, opts *bind.TransactO
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc6909.ApproveRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc6909.ApproveRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc6909.ApproveRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IERC6909Metadata_Approve_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Approve'
@@ -198,12 +189,12 @@ func (_c *IERC6909Metadata_Approve_Call) Run(run func(ctx context.Context, opts 
 	return _c
 }
 
-func (_c *IERC6909Metadata_Approve_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IERC6909Metadata_Approve_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IERC6909Metadata_Approve_Call) Return(transaction core.Transaction, err error) *IERC6909Metadata_Approve_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IERC6909Metadata_Approve_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc6909.ApproveRequest) (core.Transaction, *types.Hash, error)) *IERC6909Metadata_Approve_Call {
+func (_c *IERC6909Metadata_Approve_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc6909.ApproveRequest) (core.Transaction, error)) *IERC6909Metadata_Approve_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -787,7 +778,7 @@ func (_c *IERC6909Metadata_Name_Call) RunAndReturn(run func(ctx context.Context,
 }
 
 // SetOperator provides a mock function for the type IERC6909Metadata
-func (_mock *IERC6909Metadata) SetOperator(ctx context.Context, opts *bind.TransactOptions, req *erc6909.SetOperatorRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IERC6909Metadata) SetOperator(ctx context.Context, opts *bind.TransactOptions, req *erc6909.SetOperatorRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -795,9 +786,8 @@ func (_mock *IERC6909Metadata) SetOperator(ctx context.Context, opts *bind.Trans
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc6909.SetOperatorRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc6909.SetOperatorRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc6909.SetOperatorRequest) core.Transaction); ok {
@@ -807,19 +797,12 @@ func (_mock *IERC6909Metadata) SetOperator(ctx context.Context, opts *bind.Trans
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc6909.SetOperatorRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc6909.SetOperatorRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc6909.SetOperatorRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IERC6909Metadata_SetOperator_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetOperator'
@@ -858,12 +841,12 @@ func (_c *IERC6909Metadata_SetOperator_Call) Run(run func(ctx context.Context, o
 	return _c
 }
 
-func (_c *IERC6909Metadata_SetOperator_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IERC6909Metadata_SetOperator_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IERC6909Metadata_SetOperator_Call) Return(transaction core.Transaction, err error) *IERC6909Metadata_SetOperator_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IERC6909Metadata_SetOperator_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc6909.SetOperatorRequest) (core.Transaction, *types.Hash, error)) *IERC6909Metadata_SetOperator_Call {
+func (_c *IERC6909Metadata_SetOperator_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc6909.SetOperatorRequest) (core.Transaction, error)) *IERC6909Metadata_SetOperator_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1013,7 +996,7 @@ func (_c *IERC6909Metadata_Symbol_Call) RunAndReturn(run func(ctx context.Contex
 }
 
 // Transfer provides a mock function for the type IERC6909Metadata
-func (_mock *IERC6909Metadata) Transfer(ctx context.Context, opts *bind.TransactOptions, req *erc6909.TransferRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IERC6909Metadata) Transfer(ctx context.Context, opts *bind.TransactOptions, req *erc6909.TransferRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1021,9 +1004,8 @@ func (_mock *IERC6909Metadata) Transfer(ctx context.Context, opts *bind.Transact
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc6909.TransferRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc6909.TransferRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc6909.TransferRequest) core.Transaction); ok {
@@ -1033,19 +1015,12 @@ func (_mock *IERC6909Metadata) Transfer(ctx context.Context, opts *bind.Transact
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc6909.TransferRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc6909.TransferRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc6909.TransferRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IERC6909Metadata_Transfer_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Transfer'
@@ -1084,18 +1059,18 @@ func (_c *IERC6909Metadata_Transfer_Call) Run(run func(ctx context.Context, opts
 	return _c
 }
 
-func (_c *IERC6909Metadata_Transfer_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IERC6909Metadata_Transfer_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IERC6909Metadata_Transfer_Call) Return(transaction core.Transaction, err error) *IERC6909Metadata_Transfer_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IERC6909Metadata_Transfer_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc6909.TransferRequest) (core.Transaction, *types.Hash, error)) *IERC6909Metadata_Transfer_Call {
+func (_c *IERC6909Metadata_Transfer_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc6909.TransferRequest) (core.Transaction, error)) *IERC6909Metadata_Transfer_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // TransferFrom provides a mock function for the type IERC6909Metadata
-func (_mock *IERC6909Metadata) TransferFrom(ctx context.Context, opts *bind.TransactOptions, req *erc6909.TransferFromRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IERC6909Metadata) TransferFrom(ctx context.Context, opts *bind.TransactOptions, req *erc6909.TransferFromRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1103,9 +1078,8 @@ func (_mock *IERC6909Metadata) TransferFrom(ctx context.Context, opts *bind.Tran
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc6909.TransferFromRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc6909.TransferFromRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc6909.TransferFromRequest) core.Transaction); ok {
@@ -1115,19 +1089,12 @@ func (_mock *IERC6909Metadata) TransferFrom(ctx context.Context, opts *bind.Tran
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc6909.TransferFromRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc6909.TransferFromRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc6909.TransferFromRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IERC6909Metadata_TransferFrom_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'TransferFrom'
@@ -1166,12 +1133,12 @@ func (_c *IERC6909Metadata_TransferFrom_Call) Run(run func(ctx context.Context, 
 	return _c
 }
 
-func (_c *IERC6909Metadata_TransferFrom_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IERC6909Metadata_TransferFrom_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IERC6909Metadata_TransferFrom_Call) Return(transaction core.Transaction, err error) *IERC6909Metadata_TransferFrom_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IERC6909Metadata_TransferFrom_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc6909.TransferFromRequest) (core.Transaction, *types.Hash, error)) *IERC6909Metadata_TransferFrom_Call {
+func (_c *IERC6909Metadata_TransferFrom_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc6909.TransferFromRequest) (core.Transaction, error)) *IERC6909Metadata_TransferFrom_Call {
 	_c.Call.Return(run)
 	return _c
 }

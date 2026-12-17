@@ -367,19 +367,19 @@ func TestRequestsAreValidatedBeforeAnyCall(t *testing.T) {
 			return a.CallUninstallModule(t.Context(), nil, NewModuleRequest(nil, big.NewInt(1), account, nil))
 		}, "erc7579: callUninstallModule: invalid request: contract is nil"},
 		{"execute", func() error {
-			_, _, err := a.Execute(t.Context(), nil, nil)
+			_, err := a.Execute(t.Context(), nil, nil)
 			return err
 		}, "erc7579: execute: invalid request: request is nil"},
 		{"executeFromExecutor", func() error {
-			_, _, err := a.ExecuteFromExecutor(t.Context(), nil, NewExecuteRequest(account, ModeSingle, nil))
+			_, err := a.ExecuteFromExecutor(t.Context(), nil, NewExecuteRequest(account, ModeSingle, nil))
 			return err
 		}, "erc7579: executeFromExecutor: invalid request: executionCalldata is empty"},
 		{"installModule", func() error {
-			_, _, err := a.InstallModule(t.Context(), nil, NewModuleRequest(account, big.NewInt(1), nil, nil))
+			_, err := a.InstallModule(t.Context(), nil, NewModuleRequest(account, big.NewInt(1), nil, nil))
 			return err
 		}, "erc7579: installModule: invalid request: module is nil"},
 		{"uninstallModule", func() error {
-			_, _, err := a.UninstallModule(t.Context(), nil, nil)
+			_, err := a.UninstallModule(t.Context(), nil, nil)
 			return err
 		}, "erc7579: uninstallModule: invalid request: request is nil"},
 		{"isModuleType", func() error {
@@ -441,18 +441,18 @@ func TestWritesBuildTransactions(t *testing.T) {
 	cases := []struct {
 		name     string
 		calldata []byte
-		send     func(a *ERC7579, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send     func(a *ERC7579, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
-		{"execute", execute, func(a *ERC7579, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"execute", execute, func(a *ERC7579, opts *bind.TransactOptions) (core.Transaction, error) {
 			return a.Execute(t.Context(), opts, NewExecuteRequest(account, ModeSingle, []byte{0x01}))
 		}},
-		{"executeFromExecutor", fromExecutor, func(a *ERC7579, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"executeFromExecutor", fromExecutor, func(a *ERC7579, opts *bind.TransactOptions) (core.Transaction, error) {
 			return a.ExecuteFromExecutor(t.Context(), opts, NewExecuteRequest(account, ModeBatch, []byte{0x02}))
 		}},
-		{"installModule", install, func(a *ERC7579, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"installModule", install, func(a *ERC7579, opts *bind.TransactOptions) (core.Transaction, error) {
 			return a.InstallModule(t.Context(), opts, NewModuleRequest(account, big.NewInt(ModuleTypeHook), module, nil))
 		}},
-		{"uninstallModule", uninstall, func(a *ERC7579, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"uninstallModule", uninstall, func(a *ERC7579, opts *bind.TransactOptions) (core.Transaction, error) {
 			return a.UninstallModule(t.Context(), opts, NewModuleRequest(account, big.NewInt(ModuleTypeHook), module, []byte{0x03}))
 		}},
 	}
@@ -476,7 +476,9 @@ func TestWritesBuildTransactions(t *testing.T) {
 				return nil
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			signed, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			require.NoError(t, err)
+			hash, err := signed.Hash()
 			require.NoError(t, err)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
 			require.Equal(t, uint64(3), signed.AddressNonce())
@@ -508,16 +510,14 @@ func TestWritesMapEstimateReverts(t *testing.T) {
 		WithNonce(3).
 		WithGasFeeCap(big.NewInt(30_000_000_000)).
 		WithGasTipCap(big.NewInt(1_000_000_000))
-	signed, hash, err := New(c).Execute(t.Context(), bind.NewTransactOptions(key, tmpl), NewExecuteRequest(account, ModeSingle, []byte{0x01}))
+	signed, err := New(c).Execute(t.Context(), bind.NewTransactOptions(key, tmpl), NewExecuteRequest(account, ModeSingle, []byte{0x01}))
 	require.ErrorIs(t, err, ErrUnauthorized)
 	require.ErrorContains(t, err, "erc7579: execute: ")
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 }
 
 func TestExecuteRejectsMissingOptions(t *testing.T) {
-	signed, hash, err := New(mocks.NewClient(t)).Execute(t.Context(), nil, NewExecuteRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), ModeSingle, []byte{0x01}))
+	signed, err := New(mocks.NewClient(t)).Execute(t.Context(), nil, NewExecuteRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), ModeSingle, []byte{0x01}))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 }

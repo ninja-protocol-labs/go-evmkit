@@ -119,7 +119,9 @@ func (s *FactorySuite) SetupSuite() {
 
 		tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithBaseFeeMultiplier(150)
 
-		deployTx, hash, err := s.deployer.Deploy(s.ctx, bind.NewTransactOptions(s.signer, tmpl), deploy.NewCreate2Request(s.nicks, deployment))
+		deployTx, err := s.deployer.Deploy(s.ctx, bind.NewTransactOptions(s.signer, tmpl), deploy.NewCreate2Request(s.nicks, deployment))
+		s.Require().NoError(err)
+		hash, err := deployTx.Hash()
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, deployTx.MaxFee())
@@ -184,7 +186,9 @@ func (s *FactorySuite) Test01CreatePair() {
 	predicted, err := s.v2Factory.CallCreatePair(s.ctx, bind.NewCallOptions().WithFrom(s.from), NewCreatePairRequest(s.factory, s.tokenA, s.tokenB))
 	s.Require().NoError(err)
 
-	sentTx, hash, err := s.v2Factory.CreatePair(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewCreatePairRequest(s.factory, s.tokenA, s.tokenB))
+	sentTx, err := s.v2Factory.CreatePair(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewCreatePairRequest(s.factory, s.tokenA, s.tokenB))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -250,10 +254,9 @@ func (s *FactorySuite) Test01CreatePair() {
 }
 
 func (s *FactorySuite) Test02CreatePairExists() {
-	revertTx, revertHash, err := s.v2Factory.CreatePair(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewCreatePairRequest(s.factory, s.tokenA, s.tokenB))
+	revertTx, err := s.v2Factory.CreatePair(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewCreatePairRequest(s.factory, s.tokenA, s.tokenB))
 	s.Require().ErrorIs(err, ErrPairExists)
 	s.Require().Nil(revertTx)
-	s.Require().Nil(revertHash)
 
 	s.T().Logf("UniswapV2Factory %s Test02CreatePairExists Result", s.factory)
 	s.T().Logf("\tCreatePair(%s, %s) error: %v", s.tokenA, s.tokenB, err)
@@ -266,10 +269,9 @@ func (s *FactorySuite) Test02CreatePairExists() {
 }
 
 func (s *FactorySuite) Test03CreatePairIdenticalAddresses() {
-	revertTx, revertHash, err := s.v2Factory.CreatePair(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewCreatePairRequest(s.factory, s.tokenA, s.tokenA))
+	revertTx, err := s.v2Factory.CreatePair(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewCreatePairRequest(s.factory, s.tokenA, s.tokenA))
 	s.Require().ErrorIs(err, ErrIdenticalAddresses)
 	s.Require().Nil(revertTx)
-	s.Require().Nil(revertHash)
 
 	s.T().Logf("UniswapV2Factory %s Test03CreatePairIdenticalAddresses Result", s.factory)
 	s.T().Logf("\tRequest: tokenA=%s tokenB=%s", s.tokenA, s.tokenA)
@@ -277,10 +279,9 @@ func (s *FactorySuite) Test03CreatePairIdenticalAddresses() {
 }
 
 func (s *FactorySuite) Test04CreatePairZeroAddress() {
-	revertTx, revertHash, err := s.v2Factory.CreatePair(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewCreatePairRequest(s.factory, s.tokenA, types.ZeroAddress()))
+	revertTx, err := s.v2Factory.CreatePair(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewCreatePairRequest(s.factory, s.tokenA, types.ZeroAddress()))
 	s.Require().ErrorIs(err, ErrZeroAddress)
 	s.Require().Nil(revertTx)
-	s.Require().Nil(revertHash)
 
 	s.T().Logf("UniswapV2Factory %s Test04CreatePairZeroAddress Result", s.factory)
 	s.T().Logf("\tRequest: tokenA=%s tokenB=%s", s.tokenA, types.ZeroAddress())
@@ -318,10 +319,9 @@ func (s *FactorySuite) Test06SetFeeToForbidden() {
 	feeToSetter, err := s.v2Factory.FeeToSetter(s.ctx, nil, NewFeeToSetterRequest(s.factory))
 	s.Require().NoError(err)
 
-	revertTx, revertHash, err := s.v2Factory.SetFeeTo(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetFeeToRequest(s.factory, s.from))
+	revertTx, err := s.v2Factory.SetFeeTo(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetFeeToRequest(s.factory, s.from))
 	s.Require().ErrorIs(err, ErrForbidden)
 	s.Require().Nil(revertTx)
-	s.Require().Nil(revertHash)
 
 	s.T().Logf("UniswapV2Factory %s Test06SetFeeToForbidden Result", s.factory)
 	s.T().Logf("\tCaller: %s (feeToSetter is %s)", s.from, feeToSetter)
@@ -333,10 +333,9 @@ func (s *FactorySuite) Test07SetFeeToSetterForbidden() {
 	feeToSetter, err := s.v2Factory.FeeToSetter(s.ctx, nil, NewFeeToSetterRequest(s.factory))
 	s.Require().NoError(err)
 
-	revertTx, revertHash, err := s.v2Factory.SetFeeToSetter(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetFeeToSetterRequest(s.factory, s.from))
+	revertTx, err := s.v2Factory.SetFeeToSetter(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetFeeToSetterRequest(s.factory, s.from))
 	s.Require().ErrorIs(err, ErrForbidden)
 	s.Require().Nil(revertTx)
-	s.Require().Nil(revertHash)
 
 	s.T().Logf("UniswapV2Factory %s Test07SetFeeToSetterForbidden Result", s.factory)
 	s.T().Logf("\tCaller: %s (feeToSetter is %s)", s.from, feeToSetter)

@@ -137,7 +137,9 @@ func (s *FactorySuite) SetupSuite() {
 
 		tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithBaseFeeMultiplier(150)
 
-		deployTx, hash, err := s.deployer.Deploy(s.ctx, bind.NewTransactOptions(s.signer, tmpl), deploy.NewCreate2Request(s.nicks, deployment))
+		deployTx, err := s.deployer.Deploy(s.ctx, bind.NewTransactOptions(s.signer, tmpl), deploy.NewCreate2Request(s.nicks, deployment))
+		s.Require().NoError(err)
+		hash, err := deployTx.Hash()
 		s.Require().NoError(err)
 
 		s.mu.Lock()
@@ -268,7 +270,9 @@ func (s *FactorySuite) Test02CreatePool() {
 	s.T().Logf("Test02CreatePool: CallCreatePool predicted pool %s", predicted)
 
 	createTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithBaseFeeMultiplier(150)
-	sentTx, hash, err := s.v3Factory.CreatePool(s.ctx, bind.NewTransactOptions(s.signer, createTmpl), NewCreatePoolRequest(s.factory, s.tokenA, s.tokenB, s.Fee))
+	sentTx, err := s.v3Factory.CreatePool(s.ctx, bind.NewTransactOptions(s.signer, createTmpl), NewCreatePoolRequest(s.factory, s.tokenA, s.tokenB, s.Fee))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -319,10 +323,9 @@ func (s *FactorySuite) Test02CreatePool() {
 }
 
 func (s *FactorySuite) Test03CreatePoolAlreadyExists() {
-	revertTx, revertHash, err := s.v3Factory.CreatePool(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewCreatePoolRequest(s.factory, s.tokenA, s.tokenB, s.Fee))
+	revertTx, err := s.v3Factory.CreatePool(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewCreatePoolRequest(s.factory, s.tokenA, s.tokenB, s.Fee))
 	s.Require().ErrorIs(err, ErrReverted)
 	s.Require().Nil(revertTx)
-	s.Require().Nil(revertHash)
 
 	s.T().Logf("UniswapV3Factory %s Test03CreatePoolAlreadyExists Result", s.factory)
 	s.T().Logf("\tCreatePool(%s, %s, %s) error: %v", s.tokenA, s.tokenB, s.Fee, err)
@@ -335,10 +338,9 @@ func (s *FactorySuite) Test03CreatePoolAlreadyExists() {
 }
 
 func (s *FactorySuite) Test04CreatePoolIdenticalTokens() {
-	revertTx, revertHash, err := s.v3Factory.CreatePool(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewCreatePoolRequest(s.factory, s.tokenA, s.tokenA, s.Fee))
+	revertTx, err := s.v3Factory.CreatePool(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewCreatePoolRequest(s.factory, s.tokenA, s.tokenA, s.Fee))
 	s.Require().ErrorIs(err, ErrReverted)
 	s.Require().Nil(revertTx)
-	s.Require().Nil(revertHash)
 
 	s.T().Logf("UniswapV3Factory %s Test04CreatePoolIdenticalTokens Result", s.factory)
 	s.T().Logf("\tRequest: tokenA=%s tokenB=%s fee=%s", s.tokenA, s.tokenA, s.Fee)
@@ -346,10 +348,9 @@ func (s *FactorySuite) Test04CreatePoolIdenticalTokens() {
 }
 
 func (s *FactorySuite) Test05CreatePoolZeroAddress() {
-	revertTx, revertHash, err := s.v3Factory.CreatePool(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewCreatePoolRequest(s.factory, s.tokenA, types.ZeroAddress(), s.Fee))
+	revertTx, err := s.v3Factory.CreatePool(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewCreatePoolRequest(s.factory, s.tokenA, types.ZeroAddress(), s.Fee))
 	s.Require().ErrorIs(err, ErrReverted)
 	s.Require().Nil(revertTx)
-	s.Require().Nil(revertHash)
 
 	s.T().Logf("UniswapV3Factory %s Test05CreatePoolZeroAddress Result", s.factory)
 	s.T().Logf("\tRequest: tokenA=%s tokenB=%s fee=%s", s.tokenA, types.ZeroAddress(), s.Fee)
@@ -363,10 +364,9 @@ func (s *FactorySuite) Test06CreatePoolUnsupportedFee() {
 	s.Require().NoError(err)
 	s.Require().Zero(tickSpacing.Sign(), "fee %s shouldn't be an enabled tier", unsupportedFee)
 
-	revertTx, revertHash, err := s.v3Factory.CreatePool(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewCreatePoolRequest(s.factory, s.tokenA, s.tokenB, unsupportedFee))
+	revertTx, err := s.v3Factory.CreatePool(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewCreatePoolRequest(s.factory, s.tokenA, s.tokenB, unsupportedFee))
 	s.Require().ErrorIs(err, ErrReverted)
 	s.Require().Nil(revertTx)
-	s.Require().Nil(revertHash)
 
 	s.T().Logf("UniswapV3Factory %s Test06CreatePoolUnsupportedFee Result", s.factory)
 	s.T().Logf("\tFeeAmountTickSpacing(%s): %s (disabled)", unsupportedFee, tickSpacing)
@@ -379,10 +379,9 @@ func (s *FactorySuite) Test07SetOwnerForbidden() {
 	s.Require().NoError(err)
 	s.Require().False(owner.Equal(s.from), "s.from shouldn't already be the factory owner")
 
-	revertTx, revertHash, err := s.v3Factory.SetOwner(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetOwnerRequest(s.factory, s.from))
+	revertTx, err := s.v3Factory.SetOwner(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetOwnerRequest(s.factory, s.from))
 	s.Require().ErrorIs(err, ErrReverted)
 	s.Require().Nil(revertTx)
-	s.Require().Nil(revertHash)
 
 	s.T().Logf("UniswapV3Factory %s Test07SetOwnerForbidden Result", s.factory)
 	s.T().Logf("\tCaller: %s (owner is %s)", s.from, owner)
@@ -396,10 +395,9 @@ func (s *FactorySuite) Test08EnableFeeAmountForbidden() {
 	s.Require().False(owner.Equal(s.from), "s.from shouldn't already be the factory owner")
 
 	newFee, newTickSpacing := big.NewInt(1234), big.NewInt(1)
-	revertTx, revertHash, err := s.v3Factory.EnableFeeAmount(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewEnableFeeAmountRequest(s.factory, newFee, newTickSpacing))
+	revertTx, err := s.v3Factory.EnableFeeAmount(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewEnableFeeAmountRequest(s.factory, newFee, newTickSpacing))
 	s.Require().ErrorIs(err, ErrReverted)
 	s.Require().Nil(revertTx)
-	s.Require().Nil(revertHash)
 
 	s.T().Logf("UniswapV3Factory %s Test08EnableFeeAmountForbidden Result", s.factory)
 	s.T().Logf("\tCaller: %s (owner is %s)", s.from, owner)

@@ -9,7 +9,6 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
-	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip2304"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	mock "github.com/stretchr/testify/mock"
@@ -126,7 +125,7 @@ func (_c *IEIP2304_Addr_Call) RunAndReturn(run func(ctx context.Context, opts *b
 }
 
 // SetAddr provides a mock function for the type IEIP2304
-func (_mock *IEIP2304) SetAddr(ctx context.Context, opts *bind.TransactOptions, req *eip2304.SetAddrRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IEIP2304) SetAddr(ctx context.Context, opts *bind.TransactOptions, req *eip2304.SetAddrRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -134,9 +133,8 @@ func (_mock *IEIP2304) SetAddr(ctx context.Context, opts *bind.TransactOptions, 
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *eip2304.SetAddrRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *eip2304.SetAddrRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *eip2304.SetAddrRequest) core.Transaction); ok {
@@ -146,19 +144,12 @@ func (_mock *IEIP2304) SetAddr(ctx context.Context, opts *bind.TransactOptions, 
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *eip2304.SetAddrRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *eip2304.SetAddrRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *eip2304.SetAddrRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IEIP2304_SetAddr_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetAddr'
@@ -197,12 +188,12 @@ func (_c *IEIP2304_SetAddr_Call) Run(run func(ctx context.Context, opts *bind.Tr
 	return _c
 }
 
-func (_c *IEIP2304_SetAddr_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IEIP2304_SetAddr_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IEIP2304_SetAddr_Call) Return(transaction core.Transaction, err error) *IEIP2304_SetAddr_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IEIP2304_SetAddr_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *eip2304.SetAddrRequest) (core.Transaction, *types.Hash, error)) *IEIP2304_SetAddr_Call {
+func (_c *IEIP2304_SetAddr_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *eip2304.SetAddrRequest) (core.Transaction, error)) *IEIP2304_SetAddr_Call {
 	_c.Call.Return(run)
 	return _c
 }

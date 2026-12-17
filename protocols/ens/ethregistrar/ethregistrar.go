@@ -35,10 +35,10 @@ type IETHRegistrar interface {
 	Owner(ctx context.Context, opts *bind.CallOptions, req *ContractRequest) (*types.Address, error)
 	CallRegister(ctx context.Context, opts *bind.CallOptions, req *RegisterRequest) (*big.Int, error)
 
-	Commit(ctx context.Context, opts *bind.TransactOptions, req *CommitmentRequest) (core.Transaction, *types.Hash, error)
-	Register(ctx context.Context, opts *bind.TransactOptions, req *RegisterRequest) (core.Transaction, *types.Hash, error)
-	Renew(ctx context.Context, opts *bind.TransactOptions, req *RenewRequest) (core.Transaction, *types.Hash, error)
-	RenewBatch(ctx context.Context, opts *bind.TransactOptions, req *RenewBatchRequest) (core.Transaction, *types.Hash, error)
+	Commit(ctx context.Context, opts *bind.TransactOptions, req *CommitmentRequest) (core.Transaction, error)
+	Register(ctx context.Context, opts *bind.TransactOptions, req *RegisterRequest) (core.Transaction, error)
+	Renew(ctx context.Context, opts *bind.TransactOptions, req *RenewRequest) (core.Transaction, error)
+	RenewBatch(ctx context.Context, opts *bind.TransactOptions, req *RenewBatchRequest) (core.Transaction, error)
 }
 
 var _ IETHRegistrar = (*ETHRegistrar)(nil)
@@ -355,77 +355,77 @@ func (e *ETHRegistrar) CallRegister(ctx context.Context, opts *bind.CallOptions,
 }
 
 // Commit records req.Commitment; register may consume it after MIN_COMMITMENT_AGE and before MAX_COMMITMENT_AGE.
-func (e *ETHRegistrar) Commit(ctx context.Context, opts *bind.TransactOptions, req *CommitmentRequest) (core.Transaction, *types.Hash, error) {
+func (e *ETHRegistrar) Commit(ctx context.Context, opts *bind.TransactOptions, req *CommitmentRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("ethregistrar: commit: %w", err)
+		return nil, fmt.Errorf("ethregistrar: commit: %w", err)
 	}
 
 	calldata, err := EncodeCommit(req.Commitment)
 	if err != nil {
-		return nil, nil, fmt.Errorf("ethregistrar: commit: %w", err)
+		return nil, fmt.Errorf("ethregistrar: commit: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("ethregistrar: commit: %w", MapRevertError(err))
+		return signed, fmt.Errorf("ethregistrar: commit: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Register consumes the commitment of req.Registration and registers the name, pulling base + premium of req.PaymentToken from the sender.
-func (e *ETHRegistrar) Register(ctx context.Context, opts *bind.TransactOptions, req *RegisterRequest) (core.Transaction, *types.Hash, error) {
+func (e *ETHRegistrar) Register(ctx context.Context, opts *bind.TransactOptions, req *RegisterRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("ethregistrar: register: %w", err)
+		return nil, fmt.Errorf("ethregistrar: register: %w", err)
 	}
 
 	calldata, err := EncodeRegister(req.Registration, req.PaymentToken)
 	if err != nil {
-		return nil, nil, fmt.Errorf("ethregistrar: register: %w", err)
+		return nil, fmt.Errorf("ethregistrar: register: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("ethregistrar: register: %w", MapRevertError(err))
+		return signed, fmt.Errorf("ethregistrar: register: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Renew extends req.RenewData.Label by its duration, pulling the renew price of req.PaymentToken from the sender.
-func (e *ETHRegistrar) Renew(ctx context.Context, opts *bind.TransactOptions, req *RenewRequest) (core.Transaction, *types.Hash, error) {
+func (e *ETHRegistrar) Renew(ctx context.Context, opts *bind.TransactOptions, req *RenewRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("ethregistrar: renew: %w", err)
+		return nil, fmt.Errorf("ethregistrar: renew: %w", err)
 	}
 
 	calldata, err := EncodeRenew(req.RenewData, req.PaymentToken)
 	if err != nil {
-		return nil, nil, fmt.Errorf("ethregistrar: renew: %w", err)
+		return nil, fmt.Errorf("ethregistrar: renew: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("ethregistrar: renew: %w", MapRevertError(err))
+		return signed, fmt.Errorf("ethregistrar: renew: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // RenewBatch renews every entry of req.RenewData, pulling their summed price of req.PaymentToken in one transfer.
-func (e *ETHRegistrar) RenewBatch(ctx context.Context, opts *bind.TransactOptions, req *RenewBatchRequest) (core.Transaction, *types.Hash, error) {
+func (e *ETHRegistrar) RenewBatch(ctx context.Context, opts *bind.TransactOptions, req *RenewBatchRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("ethregistrar: renewBatch: %w", err)
+		return nil, fmt.Errorf("ethregistrar: renewBatch: %w", err)
 	}
 
 	calldata, err := EncodeRenewBatch(req.RenewData, req.PaymentToken)
 	if err != nil {
-		return nil, nil, fmt.Errorf("ethregistrar: renewBatch: %w", err)
+		return nil, fmt.Errorf("ethregistrar: renewBatch: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("ethregistrar: renewBatch: %w", MapRevertError(err))
+		return signed, fmt.Errorf("ethregistrar: renewBatch: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }

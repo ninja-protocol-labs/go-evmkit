@@ -22,9 +22,9 @@ type IProtocolFees interface {
 	ProtocolFeeController(ctx context.Context, opts *bind.CallOptions, req *ProtocolFeeControllerRequest) (*types.Address, error)
 	CallCollectProtocolFees(ctx context.Context, opts *bind.CallOptions, req *CollectProtocolFeesRequest) (*big.Int, error)
 
-	SetProtocolFee(ctx context.Context, opts *bind.TransactOptions, req *SetProtocolFeeRequest) (core.Transaction, *types.Hash, error)
-	SetProtocolFeeController(ctx context.Context, opts *bind.TransactOptions, req *SetProtocolFeeControllerRequest) (core.Transaction, *types.Hash, error)
-	CollectProtocolFees(ctx context.Context, opts *bind.TransactOptions, req *CollectProtocolFeesRequest) (core.Transaction, *types.Hash, error)
+	SetProtocolFee(ctx context.Context, opts *bind.TransactOptions, req *SetProtocolFeeRequest) (core.Transaction, error)
+	SetProtocolFeeController(ctx context.Context, opts *bind.TransactOptions, req *SetProtocolFeeControllerRequest) (core.Transaction, error)
+	CollectProtocolFees(ctx context.Context, opts *bind.TransactOptions, req *CollectProtocolFeesRequest) (core.Transaction, error)
 }
 
 // IExtsload mirrors IExtsload.sol; its 3 overloaded extsload(...) become distinctly-named methods.
@@ -55,19 +55,19 @@ type IPoolManager interface {
 	CallSettle(ctx context.Context, opts *bind.CallOptions, req *SettleRequest) (*big.Int, error)
 	CallSettleFor(ctx context.Context, opts *bind.CallOptions, req *SettleForRequest) (*big.Int, error)
 
-	Initialize(ctx context.Context, opts *bind.TransactOptions, req *InitializeRequest) (core.Transaction, *types.Hash, error)
-	ModifyLiquidity(ctx context.Context, opts *bind.TransactOptions, req *ModifyLiquidityRequest) (core.Transaction, *types.Hash, error)
-	Swap(ctx context.Context, opts *bind.TransactOptions, req *SwapRequest) (core.Transaction, *types.Hash, error)
-	Donate(ctx context.Context, opts *bind.TransactOptions, req *DonateRequest) (core.Transaction, *types.Hash, error)
-	Unlock(ctx context.Context, opts *bind.TransactOptions, req *UnlockRequest) (core.Transaction, *types.Hash, error)
-	Sync(ctx context.Context, opts *bind.TransactOptions, req *SyncRequest) (core.Transaction, *types.Hash, error)
-	Take(ctx context.Context, opts *bind.TransactOptions, req *TakeRequest) (core.Transaction, *types.Hash, error)
-	Settle(ctx context.Context, opts *bind.TransactOptions, req *SettleRequest) (core.Transaction, *types.Hash, error)
-	SettleFor(ctx context.Context, opts *bind.TransactOptions, req *SettleForRequest) (core.Transaction, *types.Hash, error)
-	Clear(ctx context.Context, opts *bind.TransactOptions, req *ClearRequest) (core.Transaction, *types.Hash, error)
-	Mint(ctx context.Context, opts *bind.TransactOptions, req *MintRequest) (core.Transaction, *types.Hash, error)
-	Burn(ctx context.Context, opts *bind.TransactOptions, req *BurnRequest) (core.Transaction, *types.Hash, error)
-	UpdateDynamicLPFee(ctx context.Context, opts *bind.TransactOptions, req *UpdateDynamicLPFeeRequest) (core.Transaction, *types.Hash, error)
+	Initialize(ctx context.Context, opts *bind.TransactOptions, req *InitializeRequest) (core.Transaction, error)
+	ModifyLiquidity(ctx context.Context, opts *bind.TransactOptions, req *ModifyLiquidityRequest) (core.Transaction, error)
+	Swap(ctx context.Context, opts *bind.TransactOptions, req *SwapRequest) (core.Transaction, error)
+	Donate(ctx context.Context, opts *bind.TransactOptions, req *DonateRequest) (core.Transaction, error)
+	Unlock(ctx context.Context, opts *bind.TransactOptions, req *UnlockRequest) (core.Transaction, error)
+	Sync(ctx context.Context, opts *bind.TransactOptions, req *SyncRequest) (core.Transaction, error)
+	Take(ctx context.Context, opts *bind.TransactOptions, req *TakeRequest) (core.Transaction, error)
+	Settle(ctx context.Context, opts *bind.TransactOptions, req *SettleRequest) (core.Transaction, error)
+	SettleFor(ctx context.Context, opts *bind.TransactOptions, req *SettleForRequest) (core.Transaction, error)
+	Clear(ctx context.Context, opts *bind.TransactOptions, req *ClearRequest) (core.Transaction, error)
+	Mint(ctx context.Context, opts *bind.TransactOptions, req *MintRequest) (core.Transaction, error)
+	Burn(ctx context.Context, opts *bind.TransactOptions, req *BurnRequest) (core.Transaction, error)
+	UpdateDynamicLPFee(ctx context.Context, opts *bind.TransactOptions, req *UpdateDynamicLPFeeRequest) (core.Transaction, error)
 }
 
 var _ IPoolManager = (*PoolManager)(nil)
@@ -468,151 +468,151 @@ func (m *PoolManager) CallCollectProtocolFees(ctx context.Context, opts *bind.Ca
 }
 
 // Initialize sends initialize(key, sqrtPriceX96) on req.Contract, signed by opts.Signer; the new pool comes back via ExtractInitialize.
-func (m *PoolManager) Initialize(ctx context.Context, opts *bind.TransactOptions, req *InitializeRequest) (core.Transaction, *types.Hash, error) {
+func (m *PoolManager) Initialize(ctx context.Context, opts *bind.TransactOptions, req *InitializeRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: initialize: %w", err)
+		return nil, fmt.Errorf("uniswapv4: initialize: %w", err)
 	}
 
 	calldata, err := EncodeInitialize(req.Key, req.SqrtPriceX96)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: initialize: %w", err)
+		return nil, fmt.Errorf("uniswapv4: initialize: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, m.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, m.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv4: initialize: %w", mapPoolManagerRevertError(err))
+		return signed, fmt.Errorf("uniswapv4: initialize: %w", mapPoolManagerRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // ModifyLiquidity sends modifyLiquidity(key, params, hookData) on req.Contract, signed by opts.Signer; from an EOA it reverts with ErrManagerLocked.
-func (m *PoolManager) ModifyLiquidity(ctx context.Context, opts *bind.TransactOptions, req *ModifyLiquidityRequest) (core.Transaction, *types.Hash, error) {
+func (m *PoolManager) ModifyLiquidity(ctx context.Context, opts *bind.TransactOptions, req *ModifyLiquidityRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: modifyLiquidity: %w", err)
+		return nil, fmt.Errorf("uniswapv4: modifyLiquidity: %w", err)
 	}
 
 	calldata, err := EncodeModifyLiquidity(req.Key, req.Params, req.HookData)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: modifyLiquidity: %w", err)
+		return nil, fmt.Errorf("uniswapv4: modifyLiquidity: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, m.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, m.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv4: modifyLiquidity: %w", mapPoolManagerRevertError(err))
+		return signed, fmt.Errorf("uniswapv4: modifyLiquidity: %w", mapPoolManagerRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Swap sends swap(key, params, hookData) on req.Contract, signed by opts.Signer; from an EOA it reverts with ErrManagerLocked.
-func (m *PoolManager) Swap(ctx context.Context, opts *bind.TransactOptions, req *SwapRequest) (core.Transaction, *types.Hash, error) {
+func (m *PoolManager) Swap(ctx context.Context, opts *bind.TransactOptions, req *SwapRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: swap: %w", err)
+		return nil, fmt.Errorf("uniswapv4: swap: %w", err)
 	}
 
 	calldata, err := EncodeSwap(req.Key, req.Params, req.HookData)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: swap: %w", err)
+		return nil, fmt.Errorf("uniswapv4: swap: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, m.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, m.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv4: swap: %w", mapPoolManagerRevertError(err))
+		return signed, fmt.Errorf("uniswapv4: swap: %w", mapPoolManagerRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Donate sends donate(key, amount0, amount1, hookData) on req.Contract, signed by opts.Signer; from an EOA it reverts with ErrManagerLocked.
-func (m *PoolManager) Donate(ctx context.Context, opts *bind.TransactOptions, req *DonateRequest) (core.Transaction, *types.Hash, error) {
+func (m *PoolManager) Donate(ctx context.Context, opts *bind.TransactOptions, req *DonateRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: donate: %w", err)
+		return nil, fmt.Errorf("uniswapv4: donate: %w", err)
 	}
 
 	calldata, err := EncodeDonate(req.Key, req.Amount0, req.Amount1, req.HookData)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: donate: %w", err)
+		return nil, fmt.Errorf("uniswapv4: donate: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, m.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, m.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv4: donate: %w", mapPoolManagerRevertError(err))
+		return signed, fmt.Errorf("uniswapv4: donate: %w", mapPoolManagerRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Unlock sends unlock(data) on req.Contract, signed by opts.Signer; PoolManager calls back into the sender, so an EOA sender reverts.
-func (m *PoolManager) Unlock(ctx context.Context, opts *bind.TransactOptions, req *UnlockRequest) (core.Transaction, *types.Hash, error) {
+func (m *PoolManager) Unlock(ctx context.Context, opts *bind.TransactOptions, req *UnlockRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: unlock: %w", err)
+		return nil, fmt.Errorf("uniswapv4: unlock: %w", err)
 	}
 
 	calldata, err := EncodeUnlock(req.Data)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: unlock: %w", err)
+		return nil, fmt.Errorf("uniswapv4: unlock: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, m.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, m.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv4: unlock: %w", mapPoolManagerRevertError(err))
+		return signed, fmt.Errorf("uniswapv4: unlock: %w", mapPoolManagerRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Sync sends sync(currency) on req.Contract, signed by opts.Signer, checkpointing its reserves of req.Currency before a settle.
-func (m *PoolManager) Sync(ctx context.Context, opts *bind.TransactOptions, req *SyncRequest) (core.Transaction, *types.Hash, error) {
+func (m *PoolManager) Sync(ctx context.Context, opts *bind.TransactOptions, req *SyncRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: sync: %w", err)
+		return nil, fmt.Errorf("uniswapv4: sync: %w", err)
 	}
 
 	calldata, err := EncodeSync(req.Currency)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: sync: %w", err)
+		return nil, fmt.Errorf("uniswapv4: sync: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, m.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, m.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv4: sync: %w", mapPoolManagerRevertError(err))
+		return signed, fmt.Errorf("uniswapv4: sync: %w", mapPoolManagerRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Take sends take(currency, to, amount) on req.Contract, signed by opts.Signer; from an EOA it reverts with ErrManagerLocked.
-func (m *PoolManager) Take(ctx context.Context, opts *bind.TransactOptions, req *TakeRequest) (core.Transaction, *types.Hash, error) {
+func (m *PoolManager) Take(ctx context.Context, opts *bind.TransactOptions, req *TakeRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: take: %w", err)
+		return nil, fmt.Errorf("uniswapv4: take: %w", err)
 	}
 
 	calldata, err := EncodeTake(req.Currency, req.To, req.Amount)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: take: %w", err)
+		return nil, fmt.Errorf("uniswapv4: take: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, m.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, m.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv4: take: %w", mapPoolManagerRevertError(err))
+		return signed, fmt.Errorf("uniswapv4: take: %w", mapPoolManagerRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Settle sends settle() on req.Contract, signed by opts.Signer with req.NativeAmount (nil sends none) as msg.value; opts.Value must be nil.
-func (m *PoolManager) Settle(ctx context.Context, opts *bind.TransactOptions, req *SettleRequest) (core.Transaction, *types.Hash, error) {
+func (m *PoolManager) Settle(ctx context.Context, opts *bind.TransactOptions, req *SettleRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: settle: %w", err)
+		return nil, fmt.Errorf("uniswapv4: settle: %w", err)
 	}
 
 	if opts != nil && opts.Value != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: settle: %w: value must be nil", bind.ErrInvalidOptions)
+		return nil, fmt.Errorf("uniswapv4: settle: %w: value must be nil", bind.ErrInvalidOptions)
 	}
 
 	calldata, err := EncodeSettle()
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: settle: %w", err)
+		return nil, fmt.Errorf("uniswapv4: settle: %w", err)
 	}
 
 	var txOpts *bind.TransactOptions
@@ -622,27 +622,27 @@ func (m *PoolManager) Settle(ctx context.Context, opts *bind.TransactOptions, re
 		txOpts = &o
 	}
 
-	signed, hash, err := bind.Transact(ctx, m.c, txOpts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, m.c, txOpts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv4: settle: %w", mapPoolManagerRevertError(err))
+		return signed, fmt.Errorf("uniswapv4: settle: %w", mapPoolManagerRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // SettleFor sends settleFor(recipient) on req.Contract, signed by opts.Signer with req.NativeAmount (nil sends none) as msg.value; opts.Value must be nil.
-func (m *PoolManager) SettleFor(ctx context.Context, opts *bind.TransactOptions, req *SettleForRequest) (core.Transaction, *types.Hash, error) {
+func (m *PoolManager) SettleFor(ctx context.Context, opts *bind.TransactOptions, req *SettleForRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: settleFor: %w", err)
+		return nil, fmt.Errorf("uniswapv4: settleFor: %w", err)
 	}
 
 	if opts != nil && opts.Value != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: settleFor: %w: value must be nil", bind.ErrInvalidOptions)
+		return nil, fmt.Errorf("uniswapv4: settleFor: %w: value must be nil", bind.ErrInvalidOptions)
 	}
 
 	calldata, err := EncodeSettleFor(req.Recipient)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: settleFor: %w", err)
+		return nil, fmt.Errorf("uniswapv4: settleFor: %w", err)
 	}
 
 	var txOpts *bind.TransactOptions
@@ -652,143 +652,143 @@ func (m *PoolManager) SettleFor(ctx context.Context, opts *bind.TransactOptions,
 		txOpts = &o
 	}
 
-	signed, hash, err := bind.Transact(ctx, m.c, txOpts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, m.c, txOpts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv4: settleFor: %w", mapPoolManagerRevertError(err))
+		return signed, fmt.Errorf("uniswapv4: settleFor: %w", mapPoolManagerRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Clear sends clear(currency, amount) on req.Contract, signed by opts.Signer; from an EOA it reverts with ErrManagerLocked.
-func (m *PoolManager) Clear(ctx context.Context, opts *bind.TransactOptions, req *ClearRequest) (core.Transaction, *types.Hash, error) {
+func (m *PoolManager) Clear(ctx context.Context, opts *bind.TransactOptions, req *ClearRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: clear: %w", err)
+		return nil, fmt.Errorf("uniswapv4: clear: %w", err)
 	}
 
 	calldata, err := EncodeClear(req.Currency, req.Amount)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: clear: %w", err)
+		return nil, fmt.Errorf("uniswapv4: clear: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, m.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, m.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv4: clear: %w", mapPoolManagerRevertError(err))
+		return signed, fmt.Errorf("uniswapv4: clear: %w", mapPoolManagerRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Mint sends mint(to, id, amount) on req.Contract, signed by opts.Signer -- the ERC6909 claim-token mint; from an EOA it reverts with ErrManagerLocked.
-func (m *PoolManager) Mint(ctx context.Context, opts *bind.TransactOptions, req *MintRequest) (core.Transaction, *types.Hash, error) {
+func (m *PoolManager) Mint(ctx context.Context, opts *bind.TransactOptions, req *MintRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: mint: %w", err)
+		return nil, fmt.Errorf("uniswapv4: mint: %w", err)
 	}
 
 	calldata, err := EncodeMint(req.To, req.ID, req.Amount)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: mint: %w", err)
+		return nil, fmt.Errorf("uniswapv4: mint: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, m.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, m.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv4: mint: %w", mapPoolManagerRevertError(err))
+		return signed, fmt.Errorf("uniswapv4: mint: %w", mapPoolManagerRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Burn sends burn(from, id, amount) on req.Contract, signed by opts.Signer -- the ERC6909 claim-token burn; from an EOA it reverts with ErrManagerLocked.
-func (m *PoolManager) Burn(ctx context.Context, opts *bind.TransactOptions, req *BurnRequest) (core.Transaction, *types.Hash, error) {
+func (m *PoolManager) Burn(ctx context.Context, opts *bind.TransactOptions, req *BurnRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: burn: %w", err)
+		return nil, fmt.Errorf("uniswapv4: burn: %w", err)
 	}
 
 	calldata, err := EncodeBurn(req.From, req.ID, req.Amount)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: burn: %w", err)
+		return nil, fmt.Errorf("uniswapv4: burn: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, m.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, m.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv4: burn: %w", mapPoolManagerRevertError(err))
+		return signed, fmt.Errorf("uniswapv4: burn: %w", mapPoolManagerRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // UpdateDynamicLPFee sends updateDynamicLPFee(key, newDynamicLPFee) on req.Contract, signed by opts.Signer, which must be key.Hooks or it reverts with ErrUnauthorizedDynamicLPFeeUpdate.
-func (m *PoolManager) UpdateDynamicLPFee(ctx context.Context, opts *bind.TransactOptions, req *UpdateDynamicLPFeeRequest) (core.Transaction, *types.Hash, error) {
+func (m *PoolManager) UpdateDynamicLPFee(ctx context.Context, opts *bind.TransactOptions, req *UpdateDynamicLPFeeRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: updateDynamicLPFee: %w", err)
+		return nil, fmt.Errorf("uniswapv4: updateDynamicLPFee: %w", err)
 	}
 
 	calldata, err := EncodeUpdateDynamicLPFee(req.Key, req.NewDynamicLPFee)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: updateDynamicLPFee: %w", err)
+		return nil, fmt.Errorf("uniswapv4: updateDynamicLPFee: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, m.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, m.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv4: updateDynamicLPFee: %w", mapPoolManagerRevertError(err))
+		return signed, fmt.Errorf("uniswapv4: updateDynamicLPFee: %w", mapPoolManagerRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // SetProtocolFee sends setProtocolFee(key, newProtocolFee) on req.Contract, signed by opts.Signer, which must be the protocol fee controller or it reverts with ErrInvalidCaller.
-func (m *PoolManager) SetProtocolFee(ctx context.Context, opts *bind.TransactOptions, req *SetProtocolFeeRequest) (core.Transaction, *types.Hash, error) {
+func (m *PoolManager) SetProtocolFee(ctx context.Context, opts *bind.TransactOptions, req *SetProtocolFeeRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: setProtocolFee: %w", err)
+		return nil, fmt.Errorf("uniswapv4: setProtocolFee: %w", err)
 	}
 
 	calldata, err := EncodeSetProtocolFee(req.Key, req.NewProtocolFee)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: setProtocolFee: %w", err)
+		return nil, fmt.Errorf("uniswapv4: setProtocolFee: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, m.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, m.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv4: setProtocolFee: %w", mapPoolManagerRevertError(err))
+		return signed, fmt.Errorf("uniswapv4: setProtocolFee: %w", mapPoolManagerRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // SetProtocolFeeController sends setProtocolFeeController(controller) on req.Contract, signed by opts.Signer, which must be the owner or it reverts.
-func (m *PoolManager) SetProtocolFeeController(ctx context.Context, opts *bind.TransactOptions, req *SetProtocolFeeControllerRequest) (core.Transaction, *types.Hash, error) {
+func (m *PoolManager) SetProtocolFeeController(ctx context.Context, opts *bind.TransactOptions, req *SetProtocolFeeControllerRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: setProtocolFeeController: %w", err)
+		return nil, fmt.Errorf("uniswapv4: setProtocolFeeController: %w", err)
 	}
 
 	calldata, err := EncodeSetProtocolFeeController(req.Controller)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: setProtocolFeeController: %w", err)
+		return nil, fmt.Errorf("uniswapv4: setProtocolFeeController: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, m.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, m.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv4: setProtocolFeeController: %w", mapPoolManagerRevertError(err))
+		return signed, fmt.Errorf("uniswapv4: setProtocolFeeController: %w", mapPoolManagerRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // CollectProtocolFees sends collectProtocolFees(recipient, currency, amount) on req.Contract, signed by opts.Signer, which must be the protocol fee controller or it reverts with ErrInvalidCaller.
-func (m *PoolManager) CollectProtocolFees(ctx context.Context, opts *bind.TransactOptions, req *CollectProtocolFeesRequest) (core.Transaction, *types.Hash, error) {
+func (m *PoolManager) CollectProtocolFees(ctx context.Context, opts *bind.TransactOptions, req *CollectProtocolFeesRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: collectProtocolFees: %w", err)
+		return nil, fmt.Errorf("uniswapv4: collectProtocolFees: %w", err)
 	}
 
 	calldata, err := EncodeCollectProtocolFees(req.Recipient, req.Currency, req.Amount)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv4: collectProtocolFees: %w", err)
+		return nil, fmt.Errorf("uniswapv4: collectProtocolFees: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, m.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, m.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv4: collectProtocolFees: %w", mapPoolManagerRevertError(err))
+		return signed, fmt.Errorf("uniswapv4: collectProtocolFees: %w", mapPoolManagerRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }

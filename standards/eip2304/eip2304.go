@@ -7,7 +7,6 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
-	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 )
@@ -17,7 +16,7 @@ type IEIP2304 interface {
 	erc165.IERC165
 
 	Addr(ctx context.Context, opts *bind.CallOptions, req *AddrRequest) ([]byte, error)
-	SetAddr(ctx context.Context, opts *bind.TransactOptions, req *SetAddrRequest) (core.Transaction, *types.Hash, error)
+	SetAddr(ctx context.Context, opts *bind.TransactOptions, req *SetAddrRequest) (core.Transaction, error)
 }
 
 var _ IEIP2304 = (*EIP2304)(nil)
@@ -61,20 +60,20 @@ func (e *EIP2304) Addr(ctx context.Context, opts *bind.CallOptions, req *AddrReq
 }
 
 // SetAddr sends setAddr(req.Node, req.CoinType, req.Addr); the resolver decides who may call it, and it emits AddressChanged.
-func (e *EIP2304) SetAddr(ctx context.Context, opts *bind.TransactOptions, req *SetAddrRequest) (core.Transaction, *types.Hash, error) {
+func (e *EIP2304) SetAddr(ctx context.Context, opts *bind.TransactOptions, req *SetAddrRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("eip2304: setAddr: %w", err)
+		return nil, fmt.Errorf("eip2304: setAddr: %w", err)
 	}
 
 	calldata, err := EncodeSetAddr(req.Node, req.CoinType, req.Addr)
 	if err != nil {
-		return nil, nil, fmt.Errorf("eip2304: setAddr: %w", err)
+		return nil, fmt.Errorf("eip2304: setAddr: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("eip2304: setAddr: %w", err)
+		return signed, fmt.Errorf("eip2304: setAddr: %w", err)
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }

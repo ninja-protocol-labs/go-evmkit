@@ -155,7 +155,9 @@ func (s *ERC2612Suite) SetupSuite() {
 			salt,
 		)
 
-		deployTx, hash, err := s.deployer.Deploy(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(s.factory, deployment))
+		deployTx, err := s.deployer.Deploy(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(s.factory, deployment))
+		s.Require().NoError(err)
+		hash, err := deployTx.Hash()
 		s.Require().NoError(err)
 
 		s.mu.Lock()
@@ -305,7 +307,9 @@ func (s *ERC2612Suite) Test02Permit() {
 		sig, err := permit.Sign(domain, s.signer)
 		s.Require().NoError(err)
 
-		permitTx, permitHash, err := s.erc2612.Permit(s.ctx, bind.NewTransactOptions(s.spenderSigner, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewPermitRequest(token, s.from, s.spender, s.value, deadline, sig))
+		permitTx, err := s.erc2612.Permit(s.ctx, bind.NewTransactOptions(s.spenderSigner, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewPermitRequest(token, s.from, s.spender, s.value, deadline, sig))
+		s.Require().NoError(err)
+		permitHash, err := permitTx.Hash()
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, permitTx.MaxFee())
@@ -343,7 +347,9 @@ func (s *ERC2612Suite) Test02Permit() {
 		s.T().Logf("\tNonce: %s -> %s", nonceBefore, nonceAfter)
 		s.T().Logf("\tTx: %s", permitHash)
 
-		transferFromTx, transferHash, err := s.erc20.TransferFrom(s.ctx, bind.NewTransactOptions(s.spenderSigner, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc20.NewTransferFromRequest(token, s.from, s.to, s.value))
+		transferFromTx, err := s.erc20.TransferFrom(s.ctx, bind.NewTransactOptions(s.spenderSigner, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc20.NewTransferFromRequest(token, s.from, s.to, s.value))
+		s.Require().NoError(err)
+		transferHash, err := transferFromTx.Hash()
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, transferFromTx.MaxFee())
@@ -397,9 +403,8 @@ func (s *ERC2612Suite) Test03PermitExpiredDeadline() {
 		sig, err := permit.Sign(domain, s.signer)
 		s.Require().NoError(err)
 
-		failedTx, failedHash, err := s.erc2612.Permit(s.ctx, bind.NewTransactOptions(s.spenderSigner, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewPermitRequest(token, s.from, s.spender, s.value, deadline, sig))
+		failedTx, err := s.erc2612.Permit(s.ctx, bind.NewTransactOptions(s.spenderSigner, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewPermitRequest(token, s.from, s.spender, s.value, deadline, sig))
 		s.Require().Nil(failedTx)
-		s.Require().Nil(failedHash)
 		s.Require().Error(err)
 		s.Require().ErrorIs(err, ErrExpiredSignature)
 
@@ -423,7 +428,9 @@ func (s *ERC2612Suite) Test04PermitOverwritesAllowance() {
 		s.Require().NoError(err)
 		firstSig, err := NewPermit(s.from, s.spender, s.value, firstNonce, deadline).Sign(domain, s.signer)
 		s.Require().NoError(err)
-		firstTx, firstHash, err := s.erc2612.Permit(s.ctx, bind.NewTransactOptions(s.spenderSigner, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewPermitRequest(token, s.from, s.spender, s.value, deadline, firstSig))
+		firstTx, err := s.erc2612.Permit(s.ctx, bind.NewTransactOptions(s.spenderSigner, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewPermitRequest(token, s.from, s.spender, s.value, deadline, firstSig))
+		s.Require().NoError(err)
+		firstHash, err := firstTx.Hash()
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, firstTx.MaxFee())
@@ -441,7 +448,9 @@ func (s *ERC2612Suite) Test04PermitOverwritesAllowance() {
 		s.Require().NoError(err)
 		secondSig, err := NewPermit(s.from, s.spender, secondValue, secondNonce, deadline).Sign(domain, s.signer)
 		s.Require().NoError(err)
-		secondTx, secondHash, err := s.erc2612.Permit(s.ctx, bind.NewTransactOptions(s.spenderSigner, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewPermitRequest(token, s.from, s.spender, secondValue, deadline, secondSig))
+		secondTx, err := s.erc2612.Permit(s.ctx, bind.NewTransactOptions(s.spenderSigner, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewPermitRequest(token, s.from, s.spender, secondValue, deadline, secondSig))
+		s.Require().NoError(err)
+		secondHash, err := secondTx.Hash()
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, secondTx.MaxFee())
@@ -475,7 +484,9 @@ func (s *ERC2612Suite) Test05PermitReplayRejected() {
 		sig, err := permit.Sign(domain, s.signer)
 		s.Require().NoError(err)
 
-		permitTx, permitHash, err := s.erc2612.Permit(s.ctx, bind.NewTransactOptions(s.spenderSigner, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewPermitRequest(token, s.from, s.spender, s.value, deadline, sig))
+		permitTx, err := s.erc2612.Permit(s.ctx, bind.NewTransactOptions(s.spenderSigner, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewPermitRequest(token, s.from, s.spender, s.value, deadline, sig))
+		s.Require().NoError(err)
+		permitHash, err := permitTx.Hash()
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, permitTx.MaxFee())
@@ -492,9 +503,8 @@ func (s *ERC2612Suite) Test05PermitReplayRejected() {
 			return err == nil && wantNonceAfter.Cmp(nonceAfter) == 0
 		}, 10*time.Second, s.ReceiptPollInterval, "nonce not visible after permit")
 
-		failedTx, failedHash, err := s.erc2612.Permit(s.ctx, bind.NewTransactOptions(s.spenderSigner, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewPermitRequest(token, s.from, s.spender, s.value, deadline, sig))
+		failedTx, err := s.erc2612.Permit(s.ctx, bind.NewTransactOptions(s.spenderSigner, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewPermitRequest(token, s.from, s.spender, s.value, deadline, sig))
 		s.Require().Nil(failedTx)
-		s.Require().Nil(failedHash)
 		s.Require().Error(err)
 		s.Require().ErrorIs(err, ErrInvalidSigner)
 
@@ -518,9 +528,8 @@ func (s *ERC2612Suite) Test06PermitWrongSigner() {
 		sig, err := permit.Sign(domain, s.spenderSigner)
 		s.Require().NoError(err)
 
-		failedTx, failedHash, err := s.erc2612.Permit(s.ctx, bind.NewTransactOptions(s.spenderSigner, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewPermitRequest(token, s.from, s.spender, s.value, deadline, sig))
+		failedTx, err := s.erc2612.Permit(s.ctx, bind.NewTransactOptions(s.spenderSigner, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewPermitRequest(token, s.from, s.spender, s.value, deadline, sig))
 		s.Require().Nil(failedTx)
-		s.Require().Nil(failedHash)
 		s.Require().Error(err)
 		s.Require().ErrorIs(err, ErrInvalidSigner)
 

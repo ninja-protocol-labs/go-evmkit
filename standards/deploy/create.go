@@ -24,22 +24,22 @@ func NewCreateDeployer(cli rpc.Client) *CreateDeployer {
 
 // Deploy sends a contract-creation transaction for req.Deployment, signed by opts.Signer;
 // opts.Value is passed to the constructor.
-func (d *CreateDeployer) Deploy(ctx context.Context, opts *bind.TransactOptions, req *CreateRequest) (core.Transaction, *types.Hash, error) {
+func (d *CreateDeployer) Deploy(ctx context.Context, opts *bind.TransactOptions, req *CreateRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("deploy: create: %w", err)
+		return nil, fmt.Errorf("deploy: create: %w", err)
 	}
 
 	initCode, err := req.Deployment.InitCode()
 	if err != nil {
-		return nil, nil, fmt.Errorf("deploy: create: %w", err)
+		return nil, fmt.Errorf("deploy: create: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, d.c, opts, nil, initCode)
+	signed, err := bind.Transact(ctx, d.c, opts, nil, initCode)
 	if err != nil {
-		return signed, nil, fmt.Errorf("deploy: create: %w", err)
+		return signed, fmt.Errorf("deploy: create: %w", err)
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // DeployAddress returns the address signed deploys to, from its sender and nonce.

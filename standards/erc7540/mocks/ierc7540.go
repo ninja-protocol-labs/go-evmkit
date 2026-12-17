@@ -130,7 +130,7 @@ func (_c *IERC7540_Allowance_Call) RunAndReturn(run func(ctx context.Context, op
 }
 
 // Approve provides a mock function for the type IERC7540
-func (_mock *IERC7540) Approve(ctx context.Context, opts *bind.TransactOptions, req *erc20.ApproveRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IERC7540) Approve(ctx context.Context, opts *bind.TransactOptions, req *erc20.ApproveRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -138,9 +138,8 @@ func (_mock *IERC7540) Approve(ctx context.Context, opts *bind.TransactOptions, 
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc20.ApproveRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc20.ApproveRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc20.ApproveRequest) core.Transaction); ok {
@@ -150,19 +149,12 @@ func (_mock *IERC7540) Approve(ctx context.Context, opts *bind.TransactOptions, 
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc20.ApproveRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc20.ApproveRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc20.ApproveRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IERC7540_Approve_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Approve'
@@ -201,12 +193,12 @@ func (_c *IERC7540_Approve_Call) Run(run func(ctx context.Context, opts *bind.Tr
 	return _c
 }
 
-func (_c *IERC7540_Approve_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IERC7540_Approve_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IERC7540_Approve_Call) Return(transaction core.Transaction, err error) *IERC7540_Approve_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IERC7540_Approve_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc20.ApproveRequest) (core.Transaction, *types.Hash, error)) *IERC7540_Approve_Call {
+func (_c *IERC7540_Approve_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc20.ApproveRequest) (core.Transaction, error)) *IERC7540_Approve_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1608,7 +1600,7 @@ func (_c *IERC7540_Decimals_Call) RunAndReturn(run func(ctx context.Context, opt
 }
 
 // Deposit provides a mock function for the type IERC7540
-func (_mock *IERC7540) Deposit(ctx context.Context, opts *bind.TransactOptions, req *erc4626.DepositRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IERC7540) Deposit(ctx context.Context, opts *bind.TransactOptions, req *erc4626.DepositRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1616,9 +1608,8 @@ func (_mock *IERC7540) Deposit(ctx context.Context, opts *bind.TransactOptions, 
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4626.DepositRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4626.DepositRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4626.DepositRequest) core.Transaction); ok {
@@ -1628,19 +1619,12 @@ func (_mock *IERC7540) Deposit(ctx context.Context, opts *bind.TransactOptions, 
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc4626.DepositRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc4626.DepositRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc4626.DepositRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IERC7540_Deposit_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Deposit'
@@ -1679,18 +1663,18 @@ func (_c *IERC7540_Deposit_Call) Run(run func(ctx context.Context, opts *bind.Tr
 	return _c
 }
 
-func (_c *IERC7540_Deposit_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IERC7540_Deposit_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IERC7540_Deposit_Call) Return(transaction core.Transaction, err error) *IERC7540_Deposit_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IERC7540_Deposit_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc4626.DepositRequest) (core.Transaction, *types.Hash, error)) *IERC7540_Deposit_Call {
+func (_c *IERC7540_Deposit_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc4626.DepositRequest) (core.Transaction, error)) *IERC7540_Deposit_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // DepositWithController provides a mock function for the type IERC7540
-func (_mock *IERC7540) DepositWithController(ctx context.Context, opts *bind.TransactOptions, req *erc7540.DepositWithControllerRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IERC7540) DepositWithController(ctx context.Context, opts *bind.TransactOptions, req *erc7540.DepositWithControllerRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1698,9 +1682,8 @@ func (_mock *IERC7540) DepositWithController(ctx context.Context, opts *bind.Tra
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc7540.DepositWithControllerRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc7540.DepositWithControllerRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc7540.DepositWithControllerRequest) core.Transaction); ok {
@@ -1710,19 +1693,12 @@ func (_mock *IERC7540) DepositWithController(ctx context.Context, opts *bind.Tra
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc7540.DepositWithControllerRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc7540.DepositWithControllerRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc7540.DepositWithControllerRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IERC7540_DepositWithController_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DepositWithController'
@@ -1761,12 +1737,12 @@ func (_c *IERC7540_DepositWithController_Call) Run(run func(ctx context.Context,
 	return _c
 }
 
-func (_c *IERC7540_DepositWithController_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IERC7540_DepositWithController_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IERC7540_DepositWithController_Call) Return(transaction core.Transaction, err error) *IERC7540_DepositWithController_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IERC7540_DepositWithController_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc7540.DepositWithControllerRequest) (core.Transaction, *types.Hash, error)) *IERC7540_DepositWithController_Call {
+func (_c *IERC7540_DepositWithController_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc7540.DepositWithControllerRequest) (core.Transaction, error)) *IERC7540_DepositWithController_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -2140,7 +2116,7 @@ func (_c *IERC7540_MaxWithdraw_Call) RunAndReturn(run func(ctx context.Context, 
 }
 
 // Mint provides a mock function for the type IERC7540
-func (_mock *IERC7540) Mint(ctx context.Context, opts *bind.TransactOptions, req *erc4626.MintRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IERC7540) Mint(ctx context.Context, opts *bind.TransactOptions, req *erc4626.MintRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2148,9 +2124,8 @@ func (_mock *IERC7540) Mint(ctx context.Context, opts *bind.TransactOptions, req
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4626.MintRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4626.MintRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4626.MintRequest) core.Transaction); ok {
@@ -2160,19 +2135,12 @@ func (_mock *IERC7540) Mint(ctx context.Context, opts *bind.TransactOptions, req
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc4626.MintRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc4626.MintRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc4626.MintRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IERC7540_Mint_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Mint'
@@ -2211,18 +2179,18 @@ func (_c *IERC7540_Mint_Call) Run(run func(ctx context.Context, opts *bind.Trans
 	return _c
 }
 
-func (_c *IERC7540_Mint_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IERC7540_Mint_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IERC7540_Mint_Call) Return(transaction core.Transaction, err error) *IERC7540_Mint_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IERC7540_Mint_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc4626.MintRequest) (core.Transaction, *types.Hash, error)) *IERC7540_Mint_Call {
+func (_c *IERC7540_Mint_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc4626.MintRequest) (core.Transaction, error)) *IERC7540_Mint_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // MintWithController provides a mock function for the type IERC7540
-func (_mock *IERC7540) MintWithController(ctx context.Context, opts *bind.TransactOptions, req *erc7540.MintWithControllerRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IERC7540) MintWithController(ctx context.Context, opts *bind.TransactOptions, req *erc7540.MintWithControllerRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2230,9 +2198,8 @@ func (_mock *IERC7540) MintWithController(ctx context.Context, opts *bind.Transa
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc7540.MintWithControllerRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc7540.MintWithControllerRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc7540.MintWithControllerRequest) core.Transaction); ok {
@@ -2242,19 +2209,12 @@ func (_mock *IERC7540) MintWithController(ctx context.Context, opts *bind.Transa
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc7540.MintWithControllerRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc7540.MintWithControllerRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc7540.MintWithControllerRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IERC7540_MintWithController_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'MintWithController'
@@ -2293,12 +2253,12 @@ func (_c *IERC7540_MintWithController_Call) Run(run func(ctx context.Context, op
 	return _c
 }
 
-func (_c *IERC7540_MintWithController_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IERC7540_MintWithController_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IERC7540_MintWithController_Call) Return(transaction core.Transaction, err error) *IERC7540_MintWithController_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IERC7540_MintWithController_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc7540.MintWithControllerRequest) (core.Transaction, *types.Hash, error)) *IERC7540_MintWithController_Call {
+func (_c *IERC7540_MintWithController_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc7540.MintWithControllerRequest) (core.Transaction, error)) *IERC7540_MintWithController_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -2820,7 +2780,7 @@ func (_c *IERC7540_PreviewWithdraw_Call) RunAndReturn(run func(ctx context.Conte
 }
 
 // Redeem provides a mock function for the type IERC7540
-func (_mock *IERC7540) Redeem(ctx context.Context, opts *bind.TransactOptions, req *erc4626.RedeemRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IERC7540) Redeem(ctx context.Context, opts *bind.TransactOptions, req *erc4626.RedeemRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2828,9 +2788,8 @@ func (_mock *IERC7540) Redeem(ctx context.Context, opts *bind.TransactOptions, r
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4626.RedeemRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4626.RedeemRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4626.RedeemRequest) core.Transaction); ok {
@@ -2840,19 +2799,12 @@ func (_mock *IERC7540) Redeem(ctx context.Context, opts *bind.TransactOptions, r
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc4626.RedeemRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc4626.RedeemRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc4626.RedeemRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IERC7540_Redeem_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Redeem'
@@ -2891,18 +2843,18 @@ func (_c *IERC7540_Redeem_Call) Run(run func(ctx context.Context, opts *bind.Tra
 	return _c
 }
 
-func (_c *IERC7540_Redeem_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IERC7540_Redeem_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IERC7540_Redeem_Call) Return(transaction core.Transaction, err error) *IERC7540_Redeem_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IERC7540_Redeem_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc4626.RedeemRequest) (core.Transaction, *types.Hash, error)) *IERC7540_Redeem_Call {
+func (_c *IERC7540_Redeem_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc4626.RedeemRequest) (core.Transaction, error)) *IERC7540_Redeem_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // RequestDeposit provides a mock function for the type IERC7540
-func (_mock *IERC7540) RequestDeposit(ctx context.Context, opts *bind.TransactOptions, req *erc7540.RequestDepositRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IERC7540) RequestDeposit(ctx context.Context, opts *bind.TransactOptions, req *erc7540.RequestDepositRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2910,9 +2862,8 @@ func (_mock *IERC7540) RequestDeposit(ctx context.Context, opts *bind.TransactOp
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc7540.RequestDepositRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc7540.RequestDepositRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc7540.RequestDepositRequest) core.Transaction); ok {
@@ -2922,19 +2873,12 @@ func (_mock *IERC7540) RequestDeposit(ctx context.Context, opts *bind.TransactOp
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc7540.RequestDepositRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc7540.RequestDepositRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc7540.RequestDepositRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IERC7540_RequestDeposit_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RequestDeposit'
@@ -2973,18 +2917,18 @@ func (_c *IERC7540_RequestDeposit_Call) Run(run func(ctx context.Context, opts *
 	return _c
 }
 
-func (_c *IERC7540_RequestDeposit_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IERC7540_RequestDeposit_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IERC7540_RequestDeposit_Call) Return(transaction core.Transaction, err error) *IERC7540_RequestDeposit_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IERC7540_RequestDeposit_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc7540.RequestDepositRequest) (core.Transaction, *types.Hash, error)) *IERC7540_RequestDeposit_Call {
+func (_c *IERC7540_RequestDeposit_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc7540.RequestDepositRequest) (core.Transaction, error)) *IERC7540_RequestDeposit_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // RequestRedeem provides a mock function for the type IERC7540
-func (_mock *IERC7540) RequestRedeem(ctx context.Context, opts *bind.TransactOptions, req *erc7540.RequestRedeemRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IERC7540) RequestRedeem(ctx context.Context, opts *bind.TransactOptions, req *erc7540.RequestRedeemRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2992,9 +2936,8 @@ func (_mock *IERC7540) RequestRedeem(ctx context.Context, opts *bind.TransactOpt
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc7540.RequestRedeemRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc7540.RequestRedeemRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc7540.RequestRedeemRequest) core.Transaction); ok {
@@ -3004,19 +2947,12 @@ func (_mock *IERC7540) RequestRedeem(ctx context.Context, opts *bind.TransactOpt
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc7540.RequestRedeemRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc7540.RequestRedeemRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc7540.RequestRedeemRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IERC7540_RequestRedeem_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RequestRedeem'
@@ -3055,18 +2991,18 @@ func (_c *IERC7540_RequestRedeem_Call) Run(run func(ctx context.Context, opts *b
 	return _c
 }
 
-func (_c *IERC7540_RequestRedeem_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IERC7540_RequestRedeem_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IERC7540_RequestRedeem_Call) Return(transaction core.Transaction, err error) *IERC7540_RequestRedeem_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IERC7540_RequestRedeem_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc7540.RequestRedeemRequest) (core.Transaction, *types.Hash, error)) *IERC7540_RequestRedeem_Call {
+func (_c *IERC7540_RequestRedeem_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc7540.RequestRedeemRequest) (core.Transaction, error)) *IERC7540_RequestRedeem_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SetOperator provides a mock function for the type IERC7540
-func (_mock *IERC7540) SetOperator(ctx context.Context, opts *bind.TransactOptions, req *erc7540.SetOperatorRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IERC7540) SetOperator(ctx context.Context, opts *bind.TransactOptions, req *erc7540.SetOperatorRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -3074,9 +3010,8 @@ func (_mock *IERC7540) SetOperator(ctx context.Context, opts *bind.TransactOptio
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc7540.SetOperatorRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc7540.SetOperatorRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc7540.SetOperatorRequest) core.Transaction); ok {
@@ -3086,19 +3021,12 @@ func (_mock *IERC7540) SetOperator(ctx context.Context, opts *bind.TransactOptio
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc7540.SetOperatorRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc7540.SetOperatorRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc7540.SetOperatorRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IERC7540_SetOperator_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetOperator'
@@ -3137,12 +3065,12 @@ func (_c *IERC7540_SetOperator_Call) Run(run func(ctx context.Context, opts *bin
 	return _c
 }
 
-func (_c *IERC7540_SetOperator_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IERC7540_SetOperator_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IERC7540_SetOperator_Call) Return(transaction core.Transaction, err error) *IERC7540_SetOperator_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IERC7540_SetOperator_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc7540.SetOperatorRequest) (core.Transaction, *types.Hash, error)) *IERC7540_SetOperator_Call {
+func (_c *IERC7540_SetOperator_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc7540.SetOperatorRequest) (core.Transaction, error)) *IERC7540_SetOperator_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -3514,7 +3442,7 @@ func (_c *IERC7540_TotalSupply_Call) RunAndReturn(run func(ctx context.Context, 
 }
 
 // Transfer provides a mock function for the type IERC7540
-func (_mock *IERC7540) Transfer(ctx context.Context, opts *bind.TransactOptions, req *erc20.TransferRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IERC7540) Transfer(ctx context.Context, opts *bind.TransactOptions, req *erc20.TransferRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -3522,9 +3450,8 @@ func (_mock *IERC7540) Transfer(ctx context.Context, opts *bind.TransactOptions,
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc20.TransferRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc20.TransferRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc20.TransferRequest) core.Transaction); ok {
@@ -3534,19 +3461,12 @@ func (_mock *IERC7540) Transfer(ctx context.Context, opts *bind.TransactOptions,
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc20.TransferRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc20.TransferRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc20.TransferRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IERC7540_Transfer_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Transfer'
@@ -3585,18 +3505,18 @@ func (_c *IERC7540_Transfer_Call) Run(run func(ctx context.Context, opts *bind.T
 	return _c
 }
 
-func (_c *IERC7540_Transfer_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IERC7540_Transfer_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IERC7540_Transfer_Call) Return(transaction core.Transaction, err error) *IERC7540_Transfer_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IERC7540_Transfer_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc20.TransferRequest) (core.Transaction, *types.Hash, error)) *IERC7540_Transfer_Call {
+func (_c *IERC7540_Transfer_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc20.TransferRequest) (core.Transaction, error)) *IERC7540_Transfer_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // TransferFrom provides a mock function for the type IERC7540
-func (_mock *IERC7540) TransferFrom(ctx context.Context, opts *bind.TransactOptions, req *erc20.TransferFromRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IERC7540) TransferFrom(ctx context.Context, opts *bind.TransactOptions, req *erc20.TransferFromRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -3604,9 +3524,8 @@ func (_mock *IERC7540) TransferFrom(ctx context.Context, opts *bind.TransactOpti
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc20.TransferFromRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc20.TransferFromRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc20.TransferFromRequest) core.Transaction); ok {
@@ -3616,19 +3535,12 @@ func (_mock *IERC7540) TransferFrom(ctx context.Context, opts *bind.TransactOpti
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc20.TransferFromRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc20.TransferFromRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc20.TransferFromRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IERC7540_TransferFrom_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'TransferFrom'
@@ -3667,12 +3579,12 @@ func (_c *IERC7540_TransferFrom_Call) Run(run func(ctx context.Context, opts *bi
 	return _c
 }
 
-func (_c *IERC7540_TransferFrom_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IERC7540_TransferFrom_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IERC7540_TransferFrom_Call) Return(transaction core.Transaction, err error) *IERC7540_TransferFrom_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IERC7540_TransferFrom_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc20.TransferFromRequest) (core.Transaction, *types.Hash, error)) *IERC7540_TransferFrom_Call {
+func (_c *IERC7540_TransferFrom_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc20.TransferFromRequest) (core.Transaction, error)) *IERC7540_TransferFrom_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -3752,7 +3664,7 @@ func (_c *IERC7540_Vault_Call) RunAndReturn(run func(ctx context.Context, opts *
 }
 
 // Withdraw provides a mock function for the type IERC7540
-func (_mock *IERC7540) Withdraw(ctx context.Context, opts *bind.TransactOptions, req *erc4626.WithdrawRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IERC7540) Withdraw(ctx context.Context, opts *bind.TransactOptions, req *erc4626.WithdrawRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -3760,9 +3672,8 @@ func (_mock *IERC7540) Withdraw(ctx context.Context, opts *bind.TransactOptions,
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4626.WithdrawRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4626.WithdrawRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4626.WithdrawRequest) core.Transaction); ok {
@@ -3772,19 +3683,12 @@ func (_mock *IERC7540) Withdraw(ctx context.Context, opts *bind.TransactOptions,
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc4626.WithdrawRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc4626.WithdrawRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc4626.WithdrawRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IERC7540_Withdraw_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Withdraw'
@@ -3823,12 +3727,12 @@ func (_c *IERC7540_Withdraw_Call) Run(run func(ctx context.Context, opts *bind.T
 	return _c
 }
 
-func (_c *IERC7540_Withdraw_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IERC7540_Withdraw_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IERC7540_Withdraw_Call) Return(transaction core.Transaction, err error) *IERC7540_Withdraw_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IERC7540_Withdraw_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc4626.WithdrawRequest) (core.Transaction, *types.Hash, error)) *IERC7540_Withdraw_Call {
+func (_c *IERC7540_Withdraw_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc4626.WithdrawRequest) (core.Transaction, error)) *IERC7540_Withdraw_Call {
 	_c.Call.Return(run)
 	return _c
 }

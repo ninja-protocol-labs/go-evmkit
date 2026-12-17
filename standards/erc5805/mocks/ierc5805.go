@@ -323,7 +323,7 @@ func (_c *IERC5805_ClockMode_Call) RunAndReturn(run func(ctx context.Context, op
 }
 
 // Delegate provides a mock function for the type IERC5805
-func (_mock *IERC5805) Delegate(ctx context.Context, opts *bind.TransactOptions, req *erc5805.DelegateRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IERC5805) Delegate(ctx context.Context, opts *bind.TransactOptions, req *erc5805.DelegateRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -331,9 +331,8 @@ func (_mock *IERC5805) Delegate(ctx context.Context, opts *bind.TransactOptions,
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc5805.DelegateRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc5805.DelegateRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc5805.DelegateRequest) core.Transaction); ok {
@@ -343,19 +342,12 @@ func (_mock *IERC5805) Delegate(ctx context.Context, opts *bind.TransactOptions,
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc5805.DelegateRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc5805.DelegateRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc5805.DelegateRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IERC5805_Delegate_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Delegate'
@@ -394,18 +386,18 @@ func (_c *IERC5805_Delegate_Call) Run(run func(ctx context.Context, opts *bind.T
 	return _c
 }
 
-func (_c *IERC5805_Delegate_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IERC5805_Delegate_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IERC5805_Delegate_Call) Return(transaction core.Transaction, err error) *IERC5805_Delegate_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IERC5805_Delegate_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc5805.DelegateRequest) (core.Transaction, *types.Hash, error)) *IERC5805_Delegate_Call {
+func (_c *IERC5805_Delegate_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc5805.DelegateRequest) (core.Transaction, error)) *IERC5805_Delegate_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // DelegateBySig provides a mock function for the type IERC5805
-func (_mock *IERC5805) DelegateBySig(ctx context.Context, opts *bind.TransactOptions, req *erc5805.DelegateBySigRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IERC5805) DelegateBySig(ctx context.Context, opts *bind.TransactOptions, req *erc5805.DelegateBySigRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -413,9 +405,8 @@ func (_mock *IERC5805) DelegateBySig(ctx context.Context, opts *bind.TransactOpt
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc5805.DelegateBySigRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc5805.DelegateBySigRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc5805.DelegateBySigRequest) core.Transaction); ok {
@@ -425,19 +416,12 @@ func (_mock *IERC5805) DelegateBySig(ctx context.Context, opts *bind.TransactOpt
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc5805.DelegateBySigRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc5805.DelegateBySigRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc5805.DelegateBySigRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IERC5805_DelegateBySig_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DelegateBySig'
@@ -476,12 +460,12 @@ func (_c *IERC5805_DelegateBySig_Call) Run(run func(ctx context.Context, opts *b
 	return _c
 }
 
-func (_c *IERC5805_DelegateBySig_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IERC5805_DelegateBySig_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IERC5805_DelegateBySig_Call) Return(transaction core.Transaction, err error) *IERC5805_DelegateBySig_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IERC5805_DelegateBySig_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc5805.DelegateBySigRequest) (core.Transaction, *types.Hash, error)) *IERC5805_DelegateBySig_Call {
+func (_c *IERC5805_DelegateBySig_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc5805.DelegateBySigRequest) (core.Transaction, error)) *IERC5805_DelegateBySig_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -78,7 +78,9 @@ func TestTransferOwnershipSendsCalldata(t *testing.T) {
 				return nil
 			}).Once()
 
-			signed, hash, err := New(c).TransferOwnership(t.Context(), bind.NewTransactOptions(key, tmpl), NewTransferOwnershipRequest(contract, tc.newOwner))
+			signed, err := New(c).TransferOwnership(t.Context(), bind.NewTransactOptions(key, tmpl), NewTransferOwnershipRequest(contract, tc.newOwner))
+			require.NoError(t, err)
+			hash, err := signed.Hash()
 			require.NoError(t, err)
 			require.Equal(t, uint64(7), signed.AddressNonce())
 			require.Equal(t, core.Keccak256(raw).String(), hash.String())
@@ -119,13 +121,12 @@ func TestTransferOwnershipMapsOwnableReverts(t *testing.T) {
 				return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + tc.revert + `"`)})
 			}).Once()
 
-			signed, hash, err := New(c).TransferOwnership(t.Context(), bind.NewTransactOptions(key, tmpl), NewTransferOwnershipRequest(contract, zero))
+			signed, err := New(c).TransferOwnership(t.Context(), bind.NewTransactOptions(key, tmpl), NewTransferOwnershipRequest(contract, zero))
 			require.ErrorIs(t, err, tc.want)
 			require.ErrorContains(t, err, "erc173: transferOwnership: ")
 			var rpcErr *rpc.ResponseError
 			require.ErrorAs(t, err, &rpcErr)
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 		})
 	}
 }
@@ -144,11 +145,10 @@ func TestTransferOwnershipReturnsSignedTxOnBroadcastFailure(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32000, Message: "nonce too low"}).Twice()
 
-	signed, hash, err := New(c).TransferOwnership(t.Context(), bind.NewTransactOptions(key, tmpl), NewTransferOwnershipRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), types.MustNewAddressFromHex("0x000000000000000000000000000000000000beef")))
+	signed, err := New(c).TransferOwnership(t.Context(), bind.NewTransactOptions(key, tmpl), NewTransferOwnershipRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), types.MustNewAddressFromHex("0x000000000000000000000000000000000000beef")))
 	require.ErrorContains(t, err, "erc173: transferOwnership: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotErrorIs(t, err, ErrUnknown)
-	require.Nil(t, hash)
 	require.NotNil(t, signed)
 	require.Equal(t, uint64(11), signed.AddressNonce())
 }
@@ -160,10 +160,9 @@ func TestTransferOwnershipRejectsInvalidRequestWithoutRPC(t *testing.T) {
 	opts := bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil))
 
 	for _, req := range []*TransferOwnershipRequest{nil, NewTransferOwnershipRequest(nil, types.MustNewAddressFromHex("0x000000000000000000000000000000000000beef")), NewTransferOwnershipRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), nil)} {
-		signed, hash, err := client.TransferOwnership(t.Context(), opts, req)
+		signed, err := client.TransferOwnership(t.Context(), opts, req)
 		require.ErrorIs(t, err, bind.ErrInvalidRequest)
 		require.ErrorContains(t, err, "erc173: transferOwnership: ")
 		require.Nil(t, signed)
-		require.Nil(t, hash)
 	}
 }

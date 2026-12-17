@@ -9,7 +9,6 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
-	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc1271"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc7579"
@@ -388,7 +387,7 @@ func (_c *IERC7579Account_CallUninstallModule_Call) RunAndReturn(run func(ctx co
 }
 
 // Execute provides a mock function for the type IERC7579Account
-func (_mock *IERC7579Account) Execute(ctx context.Context, opts *bind.TransactOptions, req *erc7579.ExecuteRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IERC7579Account) Execute(ctx context.Context, opts *bind.TransactOptions, req *erc7579.ExecuteRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -396,9 +395,8 @@ func (_mock *IERC7579Account) Execute(ctx context.Context, opts *bind.TransactOp
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc7579.ExecuteRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc7579.ExecuteRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc7579.ExecuteRequest) core.Transaction); ok {
@@ -408,19 +406,12 @@ func (_mock *IERC7579Account) Execute(ctx context.Context, opts *bind.TransactOp
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc7579.ExecuteRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc7579.ExecuteRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc7579.ExecuteRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IERC7579Account_Execute_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Execute'
@@ -459,18 +450,18 @@ func (_c *IERC7579Account_Execute_Call) Run(run func(ctx context.Context, opts *
 	return _c
 }
 
-func (_c *IERC7579Account_Execute_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IERC7579Account_Execute_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IERC7579Account_Execute_Call) Return(transaction core.Transaction, err error) *IERC7579Account_Execute_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IERC7579Account_Execute_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc7579.ExecuteRequest) (core.Transaction, *types.Hash, error)) *IERC7579Account_Execute_Call {
+func (_c *IERC7579Account_Execute_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc7579.ExecuteRequest) (core.Transaction, error)) *IERC7579Account_Execute_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ExecuteFromExecutor provides a mock function for the type IERC7579Account
-func (_mock *IERC7579Account) ExecuteFromExecutor(ctx context.Context, opts *bind.TransactOptions, req *erc7579.ExecuteRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IERC7579Account) ExecuteFromExecutor(ctx context.Context, opts *bind.TransactOptions, req *erc7579.ExecuteRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -478,9 +469,8 @@ func (_mock *IERC7579Account) ExecuteFromExecutor(ctx context.Context, opts *bin
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc7579.ExecuteRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc7579.ExecuteRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc7579.ExecuteRequest) core.Transaction); ok {
@@ -490,19 +480,12 @@ func (_mock *IERC7579Account) ExecuteFromExecutor(ctx context.Context, opts *bin
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc7579.ExecuteRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc7579.ExecuteRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc7579.ExecuteRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IERC7579Account_ExecuteFromExecutor_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ExecuteFromExecutor'
@@ -541,18 +524,18 @@ func (_c *IERC7579Account_ExecuteFromExecutor_Call) Run(run func(ctx context.Con
 	return _c
 }
 
-func (_c *IERC7579Account_ExecuteFromExecutor_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IERC7579Account_ExecuteFromExecutor_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IERC7579Account_ExecuteFromExecutor_Call) Return(transaction core.Transaction, err error) *IERC7579Account_ExecuteFromExecutor_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IERC7579Account_ExecuteFromExecutor_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc7579.ExecuteRequest) (core.Transaction, *types.Hash, error)) *IERC7579Account_ExecuteFromExecutor_Call {
+func (_c *IERC7579Account_ExecuteFromExecutor_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc7579.ExecuteRequest) (core.Transaction, error)) *IERC7579Account_ExecuteFromExecutor_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // InstallModule provides a mock function for the type IERC7579Account
-func (_mock *IERC7579Account) InstallModule(ctx context.Context, opts *bind.TransactOptions, req *erc7579.ModuleRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IERC7579Account) InstallModule(ctx context.Context, opts *bind.TransactOptions, req *erc7579.ModuleRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -560,9 +543,8 @@ func (_mock *IERC7579Account) InstallModule(ctx context.Context, opts *bind.Tran
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc7579.ModuleRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc7579.ModuleRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc7579.ModuleRequest) core.Transaction); ok {
@@ -572,19 +554,12 @@ func (_mock *IERC7579Account) InstallModule(ctx context.Context, opts *bind.Tran
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc7579.ModuleRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc7579.ModuleRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc7579.ModuleRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IERC7579Account_InstallModule_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'InstallModule'
@@ -623,12 +598,12 @@ func (_c *IERC7579Account_InstallModule_Call) Run(run func(ctx context.Context, 
 	return _c
 }
 
-func (_c *IERC7579Account_InstallModule_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IERC7579Account_InstallModule_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IERC7579Account_InstallModule_Call) Return(transaction core.Transaction, err error) *IERC7579Account_InstallModule_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IERC7579Account_InstallModule_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc7579.ModuleRequest) (core.Transaction, *types.Hash, error)) *IERC7579Account_InstallModule_Call {
+func (_c *IERC7579Account_InstallModule_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc7579.ModuleRequest) (core.Transaction, error)) *IERC7579Account_InstallModule_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -994,7 +969,7 @@ func (_c *IERC7579Account_SupportsModule_Call) RunAndReturn(run func(ctx context
 }
 
 // UninstallModule provides a mock function for the type IERC7579Account
-func (_mock *IERC7579Account) UninstallModule(ctx context.Context, opts *bind.TransactOptions, req *erc7579.ModuleRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IERC7579Account) UninstallModule(ctx context.Context, opts *bind.TransactOptions, req *erc7579.ModuleRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1002,9 +977,8 @@ func (_mock *IERC7579Account) UninstallModule(ctx context.Context, opts *bind.Tr
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc7579.ModuleRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc7579.ModuleRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc7579.ModuleRequest) core.Transaction); ok {
@@ -1014,19 +988,12 @@ func (_mock *IERC7579Account) UninstallModule(ctx context.Context, opts *bind.Tr
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc7579.ModuleRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc7579.ModuleRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc7579.ModuleRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IERC7579Account_UninstallModule_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UninstallModule'
@@ -1065,12 +1032,12 @@ func (_c *IERC7579Account_UninstallModule_Call) Run(run func(ctx context.Context
 	return _c
 }
 
-func (_c *IERC7579Account_UninstallModule_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IERC7579Account_UninstallModule_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IERC7579Account_UninstallModule_Call) Return(transaction core.Transaction, err error) *IERC7579Account_UninstallModule_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IERC7579Account_UninstallModule_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc7579.ModuleRequest) (core.Transaction, *types.Hash, error)) *IERC7579Account_UninstallModule_Call {
+func (_c *IERC7579Account_UninstallModule_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc7579.ModuleRequest) (core.Transaction, error)) *IERC7579Account_UninstallModule_Call {
 	_c.Call.Return(run)
 	return _c
 }

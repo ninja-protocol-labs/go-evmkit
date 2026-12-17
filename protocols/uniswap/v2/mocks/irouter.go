@@ -52,7 +52,7 @@ func (_m *IRouter) EXPECT() *IRouter_Expecter {
 }
 
 // AddLiquidity provides a mock function for the type IRouter
-func (_mock *IRouter) AddLiquidity(ctx context.Context, opts *bind.TransactOptions, req *v2.AddLiquidityRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IRouter) AddLiquidity(ctx context.Context, opts *bind.TransactOptions, req *v2.AddLiquidityRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -60,9 +60,8 @@ func (_mock *IRouter) AddLiquidity(ctx context.Context, opts *bind.TransactOptio
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.AddLiquidityRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.AddLiquidityRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.AddLiquidityRequest) core.Transaction); ok {
@@ -72,19 +71,12 @@ func (_mock *IRouter) AddLiquidity(ctx context.Context, opts *bind.TransactOptio
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.AddLiquidityRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.AddLiquidityRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v2.AddLiquidityRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IRouter_AddLiquidity_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'AddLiquidity'
@@ -123,18 +115,18 @@ func (_c *IRouter_AddLiquidity_Call) Run(run func(ctx context.Context, opts *bin
 	return _c
 }
 
-func (_c *IRouter_AddLiquidity_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IRouter_AddLiquidity_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IRouter_AddLiquidity_Call) Return(transaction core.Transaction, err error) *IRouter_AddLiquidity_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IRouter_AddLiquidity_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.AddLiquidityRequest) (core.Transaction, *types.Hash, error)) *IRouter_AddLiquidity_Call {
+func (_c *IRouter_AddLiquidity_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.AddLiquidityRequest) (core.Transaction, error)) *IRouter_AddLiquidity_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // AddLiquidityETH provides a mock function for the type IRouter
-func (_mock *IRouter) AddLiquidityETH(ctx context.Context, opts *bind.TransactOptions, req *v2.AddLiquidityETHRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IRouter) AddLiquidityETH(ctx context.Context, opts *bind.TransactOptions, req *v2.AddLiquidityETHRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -142,9 +134,8 @@ func (_mock *IRouter) AddLiquidityETH(ctx context.Context, opts *bind.TransactOp
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.AddLiquidityETHRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.AddLiquidityETHRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.AddLiquidityETHRequest) core.Transaction); ok {
@@ -154,19 +145,12 @@ func (_mock *IRouter) AddLiquidityETH(ctx context.Context, opts *bind.TransactOp
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.AddLiquidityETHRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.AddLiquidityETHRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v2.AddLiquidityETHRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IRouter_AddLiquidityETH_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'AddLiquidityETH'
@@ -205,12 +189,12 @@ func (_c *IRouter_AddLiquidityETH_Call) Run(run func(ctx context.Context, opts *
 	return _c
 }
 
-func (_c *IRouter_AddLiquidityETH_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IRouter_AddLiquidityETH_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IRouter_AddLiquidityETH_Call) Return(transaction core.Transaction, err error) *IRouter_AddLiquidityETH_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IRouter_AddLiquidityETH_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.AddLiquidityETHRequest) (core.Transaction, *types.Hash, error)) *IRouter_AddLiquidityETH_Call {
+func (_c *IRouter_AddLiquidityETH_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.AddLiquidityETHRequest) (core.Transaction, error)) *IRouter_AddLiquidityETH_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1696,7 +1680,7 @@ func (_c *IRouter_Quote_Call) RunAndReturn(run func(ctx context.Context, opts *b
 }
 
 // RemoveLiquidity provides a mock function for the type IRouter
-func (_mock *IRouter) RemoveLiquidity(ctx context.Context, opts *bind.TransactOptions, req *v2.RemoveLiquidityRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IRouter) RemoveLiquidity(ctx context.Context, opts *bind.TransactOptions, req *v2.RemoveLiquidityRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1704,9 +1688,8 @@ func (_mock *IRouter) RemoveLiquidity(ctx context.Context, opts *bind.TransactOp
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.RemoveLiquidityRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.RemoveLiquidityRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.RemoveLiquidityRequest) core.Transaction); ok {
@@ -1716,19 +1699,12 @@ func (_mock *IRouter) RemoveLiquidity(ctx context.Context, opts *bind.TransactOp
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.RemoveLiquidityRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.RemoveLiquidityRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v2.RemoveLiquidityRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IRouter_RemoveLiquidity_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RemoveLiquidity'
@@ -1767,18 +1743,18 @@ func (_c *IRouter_RemoveLiquidity_Call) Run(run func(ctx context.Context, opts *
 	return _c
 }
 
-func (_c *IRouter_RemoveLiquidity_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IRouter_RemoveLiquidity_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IRouter_RemoveLiquidity_Call) Return(transaction core.Transaction, err error) *IRouter_RemoveLiquidity_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IRouter_RemoveLiquidity_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.RemoveLiquidityRequest) (core.Transaction, *types.Hash, error)) *IRouter_RemoveLiquidity_Call {
+func (_c *IRouter_RemoveLiquidity_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.RemoveLiquidityRequest) (core.Transaction, error)) *IRouter_RemoveLiquidity_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // RemoveLiquidityETH provides a mock function for the type IRouter
-func (_mock *IRouter) RemoveLiquidityETH(ctx context.Context, opts *bind.TransactOptions, req *v2.RemoveLiquidityETHRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IRouter) RemoveLiquidityETH(ctx context.Context, opts *bind.TransactOptions, req *v2.RemoveLiquidityETHRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1786,9 +1762,8 @@ func (_mock *IRouter) RemoveLiquidityETH(ctx context.Context, opts *bind.Transac
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.RemoveLiquidityETHRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.RemoveLiquidityETHRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.RemoveLiquidityETHRequest) core.Transaction); ok {
@@ -1798,19 +1773,12 @@ func (_mock *IRouter) RemoveLiquidityETH(ctx context.Context, opts *bind.Transac
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.RemoveLiquidityETHRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.RemoveLiquidityETHRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v2.RemoveLiquidityETHRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IRouter_RemoveLiquidityETH_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RemoveLiquidityETH'
@@ -1849,18 +1817,18 @@ func (_c *IRouter_RemoveLiquidityETH_Call) Run(run func(ctx context.Context, opt
 	return _c
 }
 
-func (_c *IRouter_RemoveLiquidityETH_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IRouter_RemoveLiquidityETH_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IRouter_RemoveLiquidityETH_Call) Return(transaction core.Transaction, err error) *IRouter_RemoveLiquidityETH_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IRouter_RemoveLiquidityETH_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.RemoveLiquidityETHRequest) (core.Transaction, *types.Hash, error)) *IRouter_RemoveLiquidityETH_Call {
+func (_c *IRouter_RemoveLiquidityETH_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.RemoveLiquidityETHRequest) (core.Transaction, error)) *IRouter_RemoveLiquidityETH_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // RemoveLiquidityETHSupportingFeeOnTransferTokens provides a mock function for the type IRouter
-func (_mock *IRouter) RemoveLiquidityETHSupportingFeeOnTransferTokens(ctx context.Context, opts *bind.TransactOptions, req *v2.RemoveLiquidityETHSupportingFeeOnTransferTokensRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IRouter) RemoveLiquidityETHSupportingFeeOnTransferTokens(ctx context.Context, opts *bind.TransactOptions, req *v2.RemoveLiquidityETHSupportingFeeOnTransferTokensRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1868,9 +1836,8 @@ func (_mock *IRouter) RemoveLiquidityETHSupportingFeeOnTransferTokens(ctx contex
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.RemoveLiquidityETHSupportingFeeOnTransferTokensRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.RemoveLiquidityETHSupportingFeeOnTransferTokensRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.RemoveLiquidityETHSupportingFeeOnTransferTokensRequest) core.Transaction); ok {
@@ -1880,19 +1847,12 @@ func (_mock *IRouter) RemoveLiquidityETHSupportingFeeOnTransferTokens(ctx contex
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.RemoveLiquidityETHSupportingFeeOnTransferTokensRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.RemoveLiquidityETHSupportingFeeOnTransferTokensRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v2.RemoveLiquidityETHSupportingFeeOnTransferTokensRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IRouter_RemoveLiquidityETHSupportingFeeOnTransferTokens_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RemoveLiquidityETHSupportingFeeOnTransferTokens'
@@ -1931,18 +1891,18 @@ func (_c *IRouter_RemoveLiquidityETHSupportingFeeOnTransferTokens_Call) Run(run 
 	return _c
 }
 
-func (_c *IRouter_RemoveLiquidityETHSupportingFeeOnTransferTokens_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IRouter_RemoveLiquidityETHSupportingFeeOnTransferTokens_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IRouter_RemoveLiquidityETHSupportingFeeOnTransferTokens_Call) Return(transaction core.Transaction, err error) *IRouter_RemoveLiquidityETHSupportingFeeOnTransferTokens_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IRouter_RemoveLiquidityETHSupportingFeeOnTransferTokens_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.RemoveLiquidityETHSupportingFeeOnTransferTokensRequest) (core.Transaction, *types.Hash, error)) *IRouter_RemoveLiquidityETHSupportingFeeOnTransferTokens_Call {
+func (_c *IRouter_RemoveLiquidityETHSupportingFeeOnTransferTokens_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.RemoveLiquidityETHSupportingFeeOnTransferTokensRequest) (core.Transaction, error)) *IRouter_RemoveLiquidityETHSupportingFeeOnTransferTokens_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // RemoveLiquidityETHWithPermit provides a mock function for the type IRouter
-func (_mock *IRouter) RemoveLiquidityETHWithPermit(ctx context.Context, opts *bind.TransactOptions, req *v2.RemoveLiquidityETHWithPermitRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IRouter) RemoveLiquidityETHWithPermit(ctx context.Context, opts *bind.TransactOptions, req *v2.RemoveLiquidityETHWithPermitRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1950,9 +1910,8 @@ func (_mock *IRouter) RemoveLiquidityETHWithPermit(ctx context.Context, opts *bi
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.RemoveLiquidityETHWithPermitRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.RemoveLiquidityETHWithPermitRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.RemoveLiquidityETHWithPermitRequest) core.Transaction); ok {
@@ -1962,19 +1921,12 @@ func (_mock *IRouter) RemoveLiquidityETHWithPermit(ctx context.Context, opts *bi
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.RemoveLiquidityETHWithPermitRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.RemoveLiquidityETHWithPermitRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v2.RemoveLiquidityETHWithPermitRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IRouter_RemoveLiquidityETHWithPermit_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RemoveLiquidityETHWithPermit'
@@ -2013,18 +1965,18 @@ func (_c *IRouter_RemoveLiquidityETHWithPermit_Call) Run(run func(ctx context.Co
 	return _c
 }
 
-func (_c *IRouter_RemoveLiquidityETHWithPermit_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IRouter_RemoveLiquidityETHWithPermit_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IRouter_RemoveLiquidityETHWithPermit_Call) Return(transaction core.Transaction, err error) *IRouter_RemoveLiquidityETHWithPermit_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IRouter_RemoveLiquidityETHWithPermit_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.RemoveLiquidityETHWithPermitRequest) (core.Transaction, *types.Hash, error)) *IRouter_RemoveLiquidityETHWithPermit_Call {
+func (_c *IRouter_RemoveLiquidityETHWithPermit_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.RemoveLiquidityETHWithPermitRequest) (core.Transaction, error)) *IRouter_RemoveLiquidityETHWithPermit_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // RemoveLiquidityETHWithPermitSupportingFeeOnTransferTokens provides a mock function for the type IRouter
-func (_mock *IRouter) RemoveLiquidityETHWithPermitSupportingFeeOnTransferTokens(ctx context.Context, opts *bind.TransactOptions, req *v2.RemoveLiquidityETHWithPermitSupportingFeeOnTransferTokensRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IRouter) RemoveLiquidityETHWithPermitSupportingFeeOnTransferTokens(ctx context.Context, opts *bind.TransactOptions, req *v2.RemoveLiquidityETHWithPermitSupportingFeeOnTransferTokensRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2032,9 +1984,8 @@ func (_mock *IRouter) RemoveLiquidityETHWithPermitSupportingFeeOnTransferTokens(
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.RemoveLiquidityETHWithPermitSupportingFeeOnTransferTokensRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.RemoveLiquidityETHWithPermitSupportingFeeOnTransferTokensRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.RemoveLiquidityETHWithPermitSupportingFeeOnTransferTokensRequest) core.Transaction); ok {
@@ -2044,19 +1995,12 @@ func (_mock *IRouter) RemoveLiquidityETHWithPermitSupportingFeeOnTransferTokens(
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.RemoveLiquidityETHWithPermitSupportingFeeOnTransferTokensRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.RemoveLiquidityETHWithPermitSupportingFeeOnTransferTokensRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v2.RemoveLiquidityETHWithPermitSupportingFeeOnTransferTokensRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IRouter_RemoveLiquidityETHWithPermitSupportingFeeOnTransferTokens_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RemoveLiquidityETHWithPermitSupportingFeeOnTransferTokens'
@@ -2095,18 +2039,18 @@ func (_c *IRouter_RemoveLiquidityETHWithPermitSupportingFeeOnTransferTokens_Call
 	return _c
 }
 
-func (_c *IRouter_RemoveLiquidityETHWithPermitSupportingFeeOnTransferTokens_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IRouter_RemoveLiquidityETHWithPermitSupportingFeeOnTransferTokens_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IRouter_RemoveLiquidityETHWithPermitSupportingFeeOnTransferTokens_Call) Return(transaction core.Transaction, err error) *IRouter_RemoveLiquidityETHWithPermitSupportingFeeOnTransferTokens_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IRouter_RemoveLiquidityETHWithPermitSupportingFeeOnTransferTokens_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.RemoveLiquidityETHWithPermitSupportingFeeOnTransferTokensRequest) (core.Transaction, *types.Hash, error)) *IRouter_RemoveLiquidityETHWithPermitSupportingFeeOnTransferTokens_Call {
+func (_c *IRouter_RemoveLiquidityETHWithPermitSupportingFeeOnTransferTokens_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.RemoveLiquidityETHWithPermitSupportingFeeOnTransferTokensRequest) (core.Transaction, error)) *IRouter_RemoveLiquidityETHWithPermitSupportingFeeOnTransferTokens_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // RemoveLiquidityWithPermit provides a mock function for the type IRouter
-func (_mock *IRouter) RemoveLiquidityWithPermit(ctx context.Context, opts *bind.TransactOptions, req *v2.RemoveLiquidityWithPermitRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IRouter) RemoveLiquidityWithPermit(ctx context.Context, opts *bind.TransactOptions, req *v2.RemoveLiquidityWithPermitRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2114,9 +2058,8 @@ func (_mock *IRouter) RemoveLiquidityWithPermit(ctx context.Context, opts *bind.
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.RemoveLiquidityWithPermitRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.RemoveLiquidityWithPermitRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.RemoveLiquidityWithPermitRequest) core.Transaction); ok {
@@ -2126,19 +2069,12 @@ func (_mock *IRouter) RemoveLiquidityWithPermit(ctx context.Context, opts *bind.
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.RemoveLiquidityWithPermitRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.RemoveLiquidityWithPermitRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v2.RemoveLiquidityWithPermitRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IRouter_RemoveLiquidityWithPermit_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RemoveLiquidityWithPermit'
@@ -2177,18 +2113,18 @@ func (_c *IRouter_RemoveLiquidityWithPermit_Call) Run(run func(ctx context.Conte
 	return _c
 }
 
-func (_c *IRouter_RemoveLiquidityWithPermit_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IRouter_RemoveLiquidityWithPermit_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IRouter_RemoveLiquidityWithPermit_Call) Return(transaction core.Transaction, err error) *IRouter_RemoveLiquidityWithPermit_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IRouter_RemoveLiquidityWithPermit_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.RemoveLiquidityWithPermitRequest) (core.Transaction, *types.Hash, error)) *IRouter_RemoveLiquidityWithPermit_Call {
+func (_c *IRouter_RemoveLiquidityWithPermit_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.RemoveLiquidityWithPermitRequest) (core.Transaction, error)) *IRouter_RemoveLiquidityWithPermit_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SwapETHForExactTokens provides a mock function for the type IRouter
-func (_mock *IRouter) SwapETHForExactTokens(ctx context.Context, opts *bind.TransactOptions, req *v2.SwapETHForExactTokensRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IRouter) SwapETHForExactTokens(ctx context.Context, opts *bind.TransactOptions, req *v2.SwapETHForExactTokensRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2196,9 +2132,8 @@ func (_mock *IRouter) SwapETHForExactTokens(ctx context.Context, opts *bind.Tran
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.SwapETHForExactTokensRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.SwapETHForExactTokensRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.SwapETHForExactTokensRequest) core.Transaction); ok {
@@ -2208,19 +2143,12 @@ func (_mock *IRouter) SwapETHForExactTokens(ctx context.Context, opts *bind.Tran
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.SwapETHForExactTokensRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.SwapETHForExactTokensRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v2.SwapETHForExactTokensRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IRouter_SwapETHForExactTokens_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SwapETHForExactTokens'
@@ -2259,18 +2187,18 @@ func (_c *IRouter_SwapETHForExactTokens_Call) Run(run func(ctx context.Context, 
 	return _c
 }
 
-func (_c *IRouter_SwapETHForExactTokens_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IRouter_SwapETHForExactTokens_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IRouter_SwapETHForExactTokens_Call) Return(transaction core.Transaction, err error) *IRouter_SwapETHForExactTokens_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IRouter_SwapETHForExactTokens_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.SwapETHForExactTokensRequest) (core.Transaction, *types.Hash, error)) *IRouter_SwapETHForExactTokens_Call {
+func (_c *IRouter_SwapETHForExactTokens_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.SwapETHForExactTokensRequest) (core.Transaction, error)) *IRouter_SwapETHForExactTokens_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SwapExactETHForTokens provides a mock function for the type IRouter
-func (_mock *IRouter) SwapExactETHForTokens(ctx context.Context, opts *bind.TransactOptions, req *v2.SwapExactETHForTokensRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IRouter) SwapExactETHForTokens(ctx context.Context, opts *bind.TransactOptions, req *v2.SwapExactETHForTokensRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2278,9 +2206,8 @@ func (_mock *IRouter) SwapExactETHForTokens(ctx context.Context, opts *bind.Tran
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.SwapExactETHForTokensRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.SwapExactETHForTokensRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.SwapExactETHForTokensRequest) core.Transaction); ok {
@@ -2290,19 +2217,12 @@ func (_mock *IRouter) SwapExactETHForTokens(ctx context.Context, opts *bind.Tran
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.SwapExactETHForTokensRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.SwapExactETHForTokensRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v2.SwapExactETHForTokensRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IRouter_SwapExactETHForTokens_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SwapExactETHForTokens'
@@ -2341,18 +2261,18 @@ func (_c *IRouter_SwapExactETHForTokens_Call) Run(run func(ctx context.Context, 
 	return _c
 }
 
-func (_c *IRouter_SwapExactETHForTokens_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IRouter_SwapExactETHForTokens_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IRouter_SwapExactETHForTokens_Call) Return(transaction core.Transaction, err error) *IRouter_SwapExactETHForTokens_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IRouter_SwapExactETHForTokens_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.SwapExactETHForTokensRequest) (core.Transaction, *types.Hash, error)) *IRouter_SwapExactETHForTokens_Call {
+func (_c *IRouter_SwapExactETHForTokens_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.SwapExactETHForTokensRequest) (core.Transaction, error)) *IRouter_SwapExactETHForTokens_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SwapExactETHForTokensSupportingFeeOnTransferTokens provides a mock function for the type IRouter
-func (_mock *IRouter) SwapExactETHForTokensSupportingFeeOnTransferTokens(ctx context.Context, opts *bind.TransactOptions, req *v2.SwapExactETHForTokensSupportingFeeOnTransferTokensRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IRouter) SwapExactETHForTokensSupportingFeeOnTransferTokens(ctx context.Context, opts *bind.TransactOptions, req *v2.SwapExactETHForTokensSupportingFeeOnTransferTokensRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2360,9 +2280,8 @@ func (_mock *IRouter) SwapExactETHForTokensSupportingFeeOnTransferTokens(ctx con
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.SwapExactETHForTokensSupportingFeeOnTransferTokensRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.SwapExactETHForTokensSupportingFeeOnTransferTokensRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.SwapExactETHForTokensSupportingFeeOnTransferTokensRequest) core.Transaction); ok {
@@ -2372,19 +2291,12 @@ func (_mock *IRouter) SwapExactETHForTokensSupportingFeeOnTransferTokens(ctx con
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.SwapExactETHForTokensSupportingFeeOnTransferTokensRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.SwapExactETHForTokensSupportingFeeOnTransferTokensRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v2.SwapExactETHForTokensSupportingFeeOnTransferTokensRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IRouter_SwapExactETHForTokensSupportingFeeOnTransferTokens_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SwapExactETHForTokensSupportingFeeOnTransferTokens'
@@ -2423,18 +2335,18 @@ func (_c *IRouter_SwapExactETHForTokensSupportingFeeOnTransferTokens_Call) Run(r
 	return _c
 }
 
-func (_c *IRouter_SwapExactETHForTokensSupportingFeeOnTransferTokens_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IRouter_SwapExactETHForTokensSupportingFeeOnTransferTokens_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IRouter_SwapExactETHForTokensSupportingFeeOnTransferTokens_Call) Return(transaction core.Transaction, err error) *IRouter_SwapExactETHForTokensSupportingFeeOnTransferTokens_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IRouter_SwapExactETHForTokensSupportingFeeOnTransferTokens_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.SwapExactETHForTokensSupportingFeeOnTransferTokensRequest) (core.Transaction, *types.Hash, error)) *IRouter_SwapExactETHForTokensSupportingFeeOnTransferTokens_Call {
+func (_c *IRouter_SwapExactETHForTokensSupportingFeeOnTransferTokens_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.SwapExactETHForTokensSupportingFeeOnTransferTokensRequest) (core.Transaction, error)) *IRouter_SwapExactETHForTokensSupportingFeeOnTransferTokens_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SwapExactTokensForETH provides a mock function for the type IRouter
-func (_mock *IRouter) SwapExactTokensForETH(ctx context.Context, opts *bind.TransactOptions, req *v2.SwapExactTokensForETHRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IRouter) SwapExactTokensForETH(ctx context.Context, opts *bind.TransactOptions, req *v2.SwapExactTokensForETHRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2442,9 +2354,8 @@ func (_mock *IRouter) SwapExactTokensForETH(ctx context.Context, opts *bind.Tran
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.SwapExactTokensForETHRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.SwapExactTokensForETHRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.SwapExactTokensForETHRequest) core.Transaction); ok {
@@ -2454,19 +2365,12 @@ func (_mock *IRouter) SwapExactTokensForETH(ctx context.Context, opts *bind.Tran
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.SwapExactTokensForETHRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.SwapExactTokensForETHRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v2.SwapExactTokensForETHRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IRouter_SwapExactTokensForETH_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SwapExactTokensForETH'
@@ -2505,18 +2409,18 @@ func (_c *IRouter_SwapExactTokensForETH_Call) Run(run func(ctx context.Context, 
 	return _c
 }
 
-func (_c *IRouter_SwapExactTokensForETH_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IRouter_SwapExactTokensForETH_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IRouter_SwapExactTokensForETH_Call) Return(transaction core.Transaction, err error) *IRouter_SwapExactTokensForETH_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IRouter_SwapExactTokensForETH_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.SwapExactTokensForETHRequest) (core.Transaction, *types.Hash, error)) *IRouter_SwapExactTokensForETH_Call {
+func (_c *IRouter_SwapExactTokensForETH_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.SwapExactTokensForETHRequest) (core.Transaction, error)) *IRouter_SwapExactTokensForETH_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SwapExactTokensForETHSupportingFeeOnTransferTokens provides a mock function for the type IRouter
-func (_mock *IRouter) SwapExactTokensForETHSupportingFeeOnTransferTokens(ctx context.Context, opts *bind.TransactOptions, req *v2.SwapExactTokensForETHSupportingFeeOnTransferTokensRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IRouter) SwapExactTokensForETHSupportingFeeOnTransferTokens(ctx context.Context, opts *bind.TransactOptions, req *v2.SwapExactTokensForETHSupportingFeeOnTransferTokensRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2524,9 +2428,8 @@ func (_mock *IRouter) SwapExactTokensForETHSupportingFeeOnTransferTokens(ctx con
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.SwapExactTokensForETHSupportingFeeOnTransferTokensRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.SwapExactTokensForETHSupportingFeeOnTransferTokensRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.SwapExactTokensForETHSupportingFeeOnTransferTokensRequest) core.Transaction); ok {
@@ -2536,19 +2439,12 @@ func (_mock *IRouter) SwapExactTokensForETHSupportingFeeOnTransferTokens(ctx con
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.SwapExactTokensForETHSupportingFeeOnTransferTokensRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.SwapExactTokensForETHSupportingFeeOnTransferTokensRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v2.SwapExactTokensForETHSupportingFeeOnTransferTokensRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IRouter_SwapExactTokensForETHSupportingFeeOnTransferTokens_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SwapExactTokensForETHSupportingFeeOnTransferTokens'
@@ -2587,18 +2483,18 @@ func (_c *IRouter_SwapExactTokensForETHSupportingFeeOnTransferTokens_Call) Run(r
 	return _c
 }
 
-func (_c *IRouter_SwapExactTokensForETHSupportingFeeOnTransferTokens_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IRouter_SwapExactTokensForETHSupportingFeeOnTransferTokens_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IRouter_SwapExactTokensForETHSupportingFeeOnTransferTokens_Call) Return(transaction core.Transaction, err error) *IRouter_SwapExactTokensForETHSupportingFeeOnTransferTokens_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IRouter_SwapExactTokensForETHSupportingFeeOnTransferTokens_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.SwapExactTokensForETHSupportingFeeOnTransferTokensRequest) (core.Transaction, *types.Hash, error)) *IRouter_SwapExactTokensForETHSupportingFeeOnTransferTokens_Call {
+func (_c *IRouter_SwapExactTokensForETHSupportingFeeOnTransferTokens_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.SwapExactTokensForETHSupportingFeeOnTransferTokensRequest) (core.Transaction, error)) *IRouter_SwapExactTokensForETHSupportingFeeOnTransferTokens_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SwapExactTokensForTokens provides a mock function for the type IRouter
-func (_mock *IRouter) SwapExactTokensForTokens(ctx context.Context, opts *bind.TransactOptions, req *v2.SwapExactTokensForTokensRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IRouter) SwapExactTokensForTokens(ctx context.Context, opts *bind.TransactOptions, req *v2.SwapExactTokensForTokensRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2606,9 +2502,8 @@ func (_mock *IRouter) SwapExactTokensForTokens(ctx context.Context, opts *bind.T
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.SwapExactTokensForTokensRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.SwapExactTokensForTokensRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.SwapExactTokensForTokensRequest) core.Transaction); ok {
@@ -2618,19 +2513,12 @@ func (_mock *IRouter) SwapExactTokensForTokens(ctx context.Context, opts *bind.T
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.SwapExactTokensForTokensRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.SwapExactTokensForTokensRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v2.SwapExactTokensForTokensRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IRouter_SwapExactTokensForTokens_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SwapExactTokensForTokens'
@@ -2669,18 +2557,18 @@ func (_c *IRouter_SwapExactTokensForTokens_Call) Run(run func(ctx context.Contex
 	return _c
 }
 
-func (_c *IRouter_SwapExactTokensForTokens_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IRouter_SwapExactTokensForTokens_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IRouter_SwapExactTokensForTokens_Call) Return(transaction core.Transaction, err error) *IRouter_SwapExactTokensForTokens_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IRouter_SwapExactTokensForTokens_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.SwapExactTokensForTokensRequest) (core.Transaction, *types.Hash, error)) *IRouter_SwapExactTokensForTokens_Call {
+func (_c *IRouter_SwapExactTokensForTokens_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.SwapExactTokensForTokensRequest) (core.Transaction, error)) *IRouter_SwapExactTokensForTokens_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SwapExactTokensForTokensSupportingFeeOnTransferTokens provides a mock function for the type IRouter
-func (_mock *IRouter) SwapExactTokensForTokensSupportingFeeOnTransferTokens(ctx context.Context, opts *bind.TransactOptions, req *v2.SwapExactTokensForTokensSupportingFeeOnTransferTokensRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IRouter) SwapExactTokensForTokensSupportingFeeOnTransferTokens(ctx context.Context, opts *bind.TransactOptions, req *v2.SwapExactTokensForTokensSupportingFeeOnTransferTokensRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2688,9 +2576,8 @@ func (_mock *IRouter) SwapExactTokensForTokensSupportingFeeOnTransferTokens(ctx 
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.SwapExactTokensForTokensSupportingFeeOnTransferTokensRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.SwapExactTokensForTokensSupportingFeeOnTransferTokensRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.SwapExactTokensForTokensSupportingFeeOnTransferTokensRequest) core.Transaction); ok {
@@ -2700,19 +2587,12 @@ func (_mock *IRouter) SwapExactTokensForTokensSupportingFeeOnTransferTokens(ctx 
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.SwapExactTokensForTokensSupportingFeeOnTransferTokensRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.SwapExactTokensForTokensSupportingFeeOnTransferTokensRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v2.SwapExactTokensForTokensSupportingFeeOnTransferTokensRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IRouter_SwapExactTokensForTokensSupportingFeeOnTransferTokens_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SwapExactTokensForTokensSupportingFeeOnTransferTokens'
@@ -2751,18 +2631,18 @@ func (_c *IRouter_SwapExactTokensForTokensSupportingFeeOnTransferTokens_Call) Ru
 	return _c
 }
 
-func (_c *IRouter_SwapExactTokensForTokensSupportingFeeOnTransferTokens_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IRouter_SwapExactTokensForTokensSupportingFeeOnTransferTokens_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IRouter_SwapExactTokensForTokensSupportingFeeOnTransferTokens_Call) Return(transaction core.Transaction, err error) *IRouter_SwapExactTokensForTokensSupportingFeeOnTransferTokens_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IRouter_SwapExactTokensForTokensSupportingFeeOnTransferTokens_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.SwapExactTokensForTokensSupportingFeeOnTransferTokensRequest) (core.Transaction, *types.Hash, error)) *IRouter_SwapExactTokensForTokensSupportingFeeOnTransferTokens_Call {
+func (_c *IRouter_SwapExactTokensForTokensSupportingFeeOnTransferTokens_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.SwapExactTokensForTokensSupportingFeeOnTransferTokensRequest) (core.Transaction, error)) *IRouter_SwapExactTokensForTokensSupportingFeeOnTransferTokens_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SwapTokensForExactETH provides a mock function for the type IRouter
-func (_mock *IRouter) SwapTokensForExactETH(ctx context.Context, opts *bind.TransactOptions, req *v2.SwapTokensForExactETHRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IRouter) SwapTokensForExactETH(ctx context.Context, opts *bind.TransactOptions, req *v2.SwapTokensForExactETHRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2770,9 +2650,8 @@ func (_mock *IRouter) SwapTokensForExactETH(ctx context.Context, opts *bind.Tran
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.SwapTokensForExactETHRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.SwapTokensForExactETHRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.SwapTokensForExactETHRequest) core.Transaction); ok {
@@ -2782,19 +2661,12 @@ func (_mock *IRouter) SwapTokensForExactETH(ctx context.Context, opts *bind.Tran
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.SwapTokensForExactETHRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.SwapTokensForExactETHRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v2.SwapTokensForExactETHRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IRouter_SwapTokensForExactETH_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SwapTokensForExactETH'
@@ -2833,18 +2705,18 @@ func (_c *IRouter_SwapTokensForExactETH_Call) Run(run func(ctx context.Context, 
 	return _c
 }
 
-func (_c *IRouter_SwapTokensForExactETH_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IRouter_SwapTokensForExactETH_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IRouter_SwapTokensForExactETH_Call) Return(transaction core.Transaction, err error) *IRouter_SwapTokensForExactETH_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IRouter_SwapTokensForExactETH_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.SwapTokensForExactETHRequest) (core.Transaction, *types.Hash, error)) *IRouter_SwapTokensForExactETH_Call {
+func (_c *IRouter_SwapTokensForExactETH_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.SwapTokensForExactETHRequest) (core.Transaction, error)) *IRouter_SwapTokensForExactETH_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SwapTokensForExactTokens provides a mock function for the type IRouter
-func (_mock *IRouter) SwapTokensForExactTokens(ctx context.Context, opts *bind.TransactOptions, req *v2.SwapTokensForExactTokensRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IRouter) SwapTokensForExactTokens(ctx context.Context, opts *bind.TransactOptions, req *v2.SwapTokensForExactTokensRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2852,9 +2724,8 @@ func (_mock *IRouter) SwapTokensForExactTokens(ctx context.Context, opts *bind.T
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.SwapTokensForExactTokensRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.SwapTokensForExactTokensRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v2.SwapTokensForExactTokensRequest) core.Transaction); ok {
@@ -2864,19 +2735,12 @@ func (_mock *IRouter) SwapTokensForExactTokens(ctx context.Context, opts *bind.T
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.SwapTokensForExactTokensRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v2.SwapTokensForExactTokensRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v2.SwapTokensForExactTokensRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IRouter_SwapTokensForExactTokens_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SwapTokensForExactTokens'
@@ -2915,12 +2779,12 @@ func (_c *IRouter_SwapTokensForExactTokens_Call) Run(run func(ctx context.Contex
 	return _c
 }
 
-func (_c *IRouter_SwapTokensForExactTokens_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IRouter_SwapTokensForExactTokens_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IRouter_SwapTokensForExactTokens_Call) Return(transaction core.Transaction, err error) *IRouter_SwapTokensForExactTokens_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IRouter_SwapTokensForExactTokens_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.SwapTokensForExactTokensRequest) (core.Transaction, *types.Hash, error)) *IRouter_SwapTokensForExactTokens_Call {
+func (_c *IRouter_SwapTokensForExactTokens_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v2.SwapTokensForExactTokensRequest) (core.Transaction, error)) *IRouter_SwapTokensForExactTokens_Call {
 	_c.Call.Return(run)
 	return _c
 }

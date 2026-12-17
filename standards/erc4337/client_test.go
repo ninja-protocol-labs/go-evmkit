@@ -418,30 +418,30 @@ func TestWritesSignAndSend(t *testing.T) {
 		name     string
 		calldata []byte
 		value    int64
-		send     func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send     func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
-		{"handleOps", handleOpsData, 0, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"handleOps", handleOpsData, 0, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.HandleOps(t.Context(), opts, NewHandleOpsRequest(DefaultEntryPointV08, []UserOperation{op, op}, beneficiary))
 		}},
-		{"handleAggregatedOps", handleAggregatedOpsData, 0, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"handleAggregatedOps", handleAggregatedOpsData, 0, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.HandleAggregatedOps(t.Context(), opts, NewHandleAggregatedOpsRequest(DefaultEntryPointV08, []UserOpsPerAggregator{*NewUserOpsPerAggregator([]UserOperation{op}, aggregator, []byte{0xab})}, beneficiary))
 		}},
-		{"depositTo", depositToData, 9, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"depositTo", depositToData, 9, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.DepositTo(t.Context(), opts.WithValue(big.NewInt(9)), NewDepositToRequest(DefaultEntryPointV08, account))
 		}},
-		{"addStake", addStakeData, 9, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"addStake", addStakeData, 9, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.AddStake(t.Context(), opts.WithValue(big.NewInt(9)), NewAddStakeRequest(DefaultEntryPointV08, 86400))
 		}},
-		{"unlockStake", EncodeUnlockStake(), 0, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"unlockStake", EncodeUnlockStake(), 0, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.UnlockStake(t.Context(), opts, NewEntryPointRequest(DefaultEntryPointV08))
 		}},
-		{"withdrawStake", withdrawStakeData, 0, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"withdrawStake", withdrawStakeData, 0, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.WithdrawStake(t.Context(), opts, NewWithdrawStakeRequest(DefaultEntryPointV08, beneficiary))
 		}},
-		{"withdrawTo", withdrawToData, 0, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"withdrawTo", withdrawToData, 0, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.WithdrawTo(t.Context(), opts, NewWithdrawToRequest(DefaultEntryPointV08, beneficiary, big.NewInt(1000)))
 		}},
-		{"incrementNonce", incrementNonceData, 0, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"incrementNonce", incrementNonceData, 0, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.IncrementNonce(t.Context(), opts, NewIncrementNonceRequest(DefaultEntryPointV08, big.NewInt(5)))
 		}},
 	} {
@@ -468,7 +468,9 @@ func TestWritesSignAndSend(t *testing.T) {
 				return nil
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			signed, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			require.NoError(t, err)
+			hash, err := signed.Hash()
 			require.NoError(t, err)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
 			require.Equal(t, uint64(7), signed.AddressNonce())
@@ -539,7 +541,7 @@ func TestHandleOpsCalldataDecodesBack(t *testing.T) {
 		return nil
 	}).Once()
 
-	_, _, err = New(c).HandleOps(t.Context(), bind.NewTransactOptions(key, tmpl), NewHandleOpsRequest(DefaultEntryPointV08, ops, beneficiary))
+	_, err = New(c).HandleOps(t.Context(), bind.NewTransactOptions(key, tmpl), NewHandleOpsRequest(DefaultEntryPointV08, ops, beneficiary))
 	require.NoError(t, err)
 
 	decoded, err := core.DecodeTransaction(raw)
@@ -592,60 +594,60 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 		e    *abi.Error
 		args []any
 		want []error
-		send func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
-		{"handleOps AA25", errFailedOp, []any{big.NewInt(0), "AA25 invalid account nonce"}, []error{ErrFailedOp, ErrInvalidAccountNonce}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"handleOps AA25", errFailedOp, []any{big.NewInt(0), "AA25 invalid account nonce"}, []error{ErrFailedOp, ErrInvalidAccountNonce}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.HandleOps(t.Context(), opts, NewHandleOpsRequest(DefaultEntryPointV08, []UserOperation{op}, account))
 		}},
-		{"handleOps AA23 with revert", errFailedOpWithRevert, []any{big.NewInt(1), "AA23 reverted", []byte{0xde, 0xad}}, []error{ErrFailedOp, ErrAccountReverted}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"handleOps AA23 with revert", errFailedOpWithRevert, []any{big.NewInt(1), "AA23 reverted", []byte{0xde, 0xad}}, []error{ErrFailedOp, ErrAccountReverted}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.HandleOps(t.Context(), opts, NewHandleOpsRequest(DefaultEntryPointV08, []UserOperation{op, op}, account))
 		}},
-		{"handleOps AA90", errFailedOp, []any{big.NewInt(0), "AA90 invalid beneficiary"}, []error{ErrFailedOp, ErrInvalidBeneficiary}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"handleOps AA90", errFailedOp, []any{big.NewInt(0), "AA90 invalid beneficiary"}, []error{ErrFailedOp, ErrInvalidBeneficiary}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.HandleOps(t.Context(), opts, NewHandleOpsRequest(DefaultEntryPointV08, []UserOperation{op}, account))
 		}},
-		{"handleOps reentrancy", errReentrantCall, nil, []error{ErrReentrantCall}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"handleOps reentrancy", errReentrantCall, nil, []error{ErrReentrantCall}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.HandleOps(t.Context(), opts, NewHandleOpsRequest(DefaultEntryPointV08, []UserOperation{op}, account))
 		}},
-		{"handleAggregatedOps signature", errSignatureValidationFailed, []any{account}, []error{ErrSignatureValidationFailed}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"handleAggregatedOps signature", errSignatureValidationFailed, []any{account}, []error{ErrSignatureValidationFailed}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.HandleAggregatedOps(t.Context(), opts, NewHandleAggregatedOpsRequest(DefaultEntryPointV08, []UserOpsPerAggregator{{UserOps: []UserOperation{op}, Aggregator: account}}, account))
 		}},
-		{"addStake no delay", errReason, []any{"must specify unstake delay"}, []error{ErrUnstakeDelayRequired}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"addStake no delay", errReason, []any{"must specify unstake delay"}, []error{ErrUnstakeDelayRequired}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.AddStake(t.Context(), opts, NewAddStakeRequest(DefaultEntryPointV08, 0))
 		}},
-		{"addStake decrease", errReason, []any{"cannot decrease unstake time"}, []error{ErrCannotDecreaseUnstakeTime}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"addStake decrease", errReason, []any{"cannot decrease unstake time"}, []error{ErrCannotDecreaseUnstakeTime}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.AddStake(t.Context(), opts, NewAddStakeRequest(DefaultEntryPointV08, 1))
 		}},
-		{"addStake zero", errReason, []any{"no stake specified"}, []error{ErrNoStakeSpecified}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"addStake zero", errReason, []any{"no stake specified"}, []error{ErrNoStakeSpecified}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.AddStake(t.Context(), opts, NewAddStakeRequest(DefaultEntryPointV08, 60))
 		}},
-		{"unlockStake not staked", errReason, []any{"not staked"}, []error{ErrNotStaked}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"unlockStake not staked", errReason, []any{"not staked"}, []error{ErrNotStaked}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.UnlockStake(t.Context(), opts, NewEntryPointRequest(DefaultEntryPointV08))
 		}},
-		{"unlockStake twice", errReason, []any{"already unstaking"}, []error{ErrAlreadyUnstaking}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"unlockStake twice", errReason, []any{"already unstaking"}, []error{ErrAlreadyUnstaking}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.UnlockStake(t.Context(), opts, NewEntryPointRequest(DefaultEntryPointV08))
 		}},
-		{"withdrawStake empty", errReason, []any{"No stake to withdraw"}, []error{ErrNoStakeToWithdraw}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"withdrawStake empty", errReason, []any{"No stake to withdraw"}, []error{ErrNoStakeToWithdraw}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.WithdrawStake(t.Context(), opts, NewWithdrawStakeRequest(DefaultEntryPointV08, account))
 		}},
-		{"withdrawStake locked", errReason, []any{"must call unlockStake() first"}, []error{ErrStakeNotUnlocked}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"withdrawStake locked", errReason, []any{"must call unlockStake() first"}, []error{ErrStakeNotUnlocked}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.WithdrawStake(t.Context(), opts, NewWithdrawStakeRequest(DefaultEntryPointV08, account))
 		}},
-		{"withdrawStake early", errReason, []any{"Stake withdrawal is not due"}, []error{ErrStakeWithdrawalNotDue}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"withdrawStake early", errReason, []any{"Stake withdrawal is not due"}, []error{ErrStakeWithdrawalNotDue}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.WithdrawStake(t.Context(), opts, NewWithdrawStakeRequest(DefaultEntryPointV08, account))
 		}},
-		{"withdrawStake send failed", errReason, []any{"failed to withdraw stake"}, []error{ErrStakeWithdrawFailed}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"withdrawStake send failed", errReason, []any{"failed to withdraw stake"}, []error{ErrStakeWithdrawFailed}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.WithdrawStake(t.Context(), opts, NewWithdrawStakeRequest(DefaultEntryPointV08, account))
 		}},
-		{"withdrawTo too large", errReason, []any{"Withdraw amount too large"}, []error{ErrWithdrawAmountTooLarge}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"withdrawTo too large", errReason, []any{"Withdraw amount too large"}, []error{ErrWithdrawAmountTooLarge}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.WithdrawTo(t.Context(), opts, NewWithdrawToRequest(DefaultEntryPointV08, account, big.NewInt(1)))
 		}},
-		{"withdrawTo send failed", errReason, []any{"failed to withdraw"}, []error{ErrWithdrawFailed}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"withdrawTo send failed", errReason, []any{"failed to withdraw"}, []error{ErrWithdrawFailed}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.WithdrawTo(t.Context(), opts, NewWithdrawToRequest(DefaultEntryPointV08, account, big.NewInt(1)))
 		}},
-		{"depositTo overflow", errReason, []any{"stake overflow"}, []error{ErrStakeOverflow}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"depositTo overflow", errReason, []any{"stake overflow"}, []error{ErrStakeOverflow}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.DepositTo(t.Context(), opts, NewDepositToRequest(DefaultEntryPointV08, account))
 		}},
-		{"incrementNonce unknown", errReason, []any{"nope"}, []error{ErrUnknown}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"incrementNonce unknown", errReason, []any{"nope"}, []error{ErrUnknown}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.IncrementNonce(t.Context(), opts, NewIncrementNonceRequest(DefaultEntryPointV08, big.NewInt(0)))
 		}},
 	} {
@@ -671,7 +673,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 				return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revert) + `"`)})
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			signed, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
 			for _, want := range tc.want {
 				require.ErrorIs(t, err, want)
 			}
@@ -679,7 +681,6 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 			require.True(t, ok)
 			require.Equal(t, 3, rpcErr.Code)
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 		})
 	}
 }
@@ -691,50 +692,48 @@ func TestWritesRejectInvalidRequestAndOptions(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		msg  string
-		send func() (core.Transaction, *types.Hash, error)
+		send func() (core.Transaction, error)
 	}{
-		{"handleOps", "erc4337: handleOps: invalid request: ops is empty", func() (core.Transaction, *types.Hash, error) {
+		{"handleOps", "erc4337: handleOps: invalid request: ops is empty", func() (core.Transaction, error) {
 			return e.HandleOps(t.Context(), nil, NewHandleOpsRequest(DefaultEntryPointV08, nil, account))
 		}},
-		{"handleOps op", "erc4337: handleOps: ops[0]: invalid request: sender is nil or zero", func() (core.Transaction, *types.Hash, error) {
+		{"handleOps op", "erc4337: handleOps: ops[0]: invalid request: sender is nil or zero", func() (core.Transaction, error) {
 			return e.HandleOps(t.Context(), nil, NewHandleOpsRequest(DefaultEntryPointV08, []UserOperation{{}}, account))
 		}},
-		{"handleAggregatedOps", "erc4337: handleAggregatedOps: invalid request: ops per aggregator[0].aggregator is nil", func() (core.Transaction, *types.Hash, error) {
+		{"handleAggregatedOps", "erc4337: handleAggregatedOps: invalid request: ops per aggregator[0].aggregator is nil", func() (core.Transaction, error) {
 			return e.HandleAggregatedOps(t.Context(), nil, NewHandleAggregatedOpsRequest(DefaultEntryPointV08, []UserOpsPerAggregator{{}}, account))
 		}},
-		{"depositTo", "erc4337: depositTo: invalid request: account is nil or zero", func() (core.Transaction, *types.Hash, error) {
+		{"depositTo", "erc4337: depositTo: invalid request: account is nil or zero", func() (core.Transaction, error) {
 			return e.DepositTo(t.Context(), nil, NewDepositToRequest(DefaultEntryPointV08, nil))
 		}},
-		{"addStake", "erc4337: addStake: invalid request: contract is nil or zero", func() (core.Transaction, *types.Hash, error) {
+		{"addStake", "erc4337: addStake: invalid request: contract is nil or zero", func() (core.Transaction, error) {
 			return e.AddStake(t.Context(), nil, NewAddStakeRequest(nil, 1))
 		}},
-		{"unlockStake", "erc4337: unlockStake: invalid request: contract is nil or zero", func() (core.Transaction, *types.Hash, error) {
+		{"unlockStake", "erc4337: unlockStake: invalid request: contract is nil or zero", func() (core.Transaction, error) {
 			return e.UnlockStake(t.Context(), nil, NewEntryPointRequest(nil))
 		}},
-		{"withdrawStake", "erc4337: withdrawStake: invalid request: withdraw address is nil or zero", func() (core.Transaction, *types.Hash, error) {
+		{"withdrawStake", "erc4337: withdrawStake: invalid request: withdraw address is nil or zero", func() (core.Transaction, error) {
 			return e.WithdrawStake(t.Context(), nil, NewWithdrawStakeRequest(DefaultEntryPointV08, nil))
 		}},
-		{"withdrawTo", "erc4337: withdrawTo: invalid request: withdraw amount is nil or negative", func() (core.Transaction, *types.Hash, error) {
+		{"withdrawTo", "erc4337: withdrawTo: invalid request: withdraw amount is nil or negative", func() (core.Transaction, error) {
 			return e.WithdrawTo(t.Context(), nil, NewWithdrawToRequest(DefaultEntryPointV08, account, big.NewInt(-1)))
 		}},
-		{"incrementNonce", "erc4337: incrementNonce: invalid request: key is nil or out of uint192 range", func() (core.Transaction, *types.Hash, error) {
+		{"incrementNonce", "erc4337: incrementNonce: invalid request: key is nil or out of uint192 range", func() (core.Transaction, error) {
 			return e.IncrementNonce(t.Context(), nil, NewIncrementNonceRequest(DefaultEntryPointV08, nil))
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			signed, hash, err := tc.send()
+			signed, err := tc.send()
 			require.ErrorIs(t, err, bind.ErrInvalidRequest)
 			require.EqualError(t, err, tc.msg)
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 		})
 	}
 
-	signed, hash, err := e.UnlockStake(t.Context(), nil, NewEntryPointRequest(DefaultEntryPointV08))
+	signed, err := e.UnlockStake(t.Context(), nil, NewEntryPointRequest(DefaultEntryPointV08))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.ErrorContains(t, err, "erc4337: unlockStake: ")
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 }
 
 func TestCallsPropagateContext(t *testing.T) {
@@ -764,7 +763,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		WithGasLimit(100_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, _, err = New(c).IncrementNonce(ctx, bind.NewTransactOptions(key, tmpl), NewIncrementNonceRequest(DefaultEntryPointV08, big.NewInt(1)))
+	_, err = New(c).IncrementNonce(ctx, bind.NewTransactOptions(key, tmpl), NewIncrementNonceRequest(DefaultEntryPointV08, big.NewInt(1)))
 	require.NoError(t, err)
 }
 
@@ -791,7 +790,7 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 		return &rpc.ResponseError{Code: -32000, Message: "nonce too low"}
 	}).Twice()
 
-	signed, hash, err := New(c).HandleOps(t.Context(), bind.NewTransactOptions(key, tmpl), NewHandleOpsRequest(DefaultEntryPointV08, []UserOperation{{
+	signed, err := New(c).HandleOps(t.Context(), bind.NewTransactOptions(key, tmpl), NewHandleOpsRequest(DefaultEntryPointV08, []UserOperation{{
 		Sender:               account,
 		Nonce:                big.NewInt(0),
 		CallGasLimit:         big.NewInt(0),
@@ -804,7 +803,6 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotErrorIs(t, err, ErrUnknown)
 	require.NotErrorIs(t, err, ErrFailedOp)
-	require.Nil(t, hash)
 	require.NotNil(t, signed)
 	require.Equal(t, uint64(9), signed.AddressNonce())
 	signedHash, err := signed.Hash()

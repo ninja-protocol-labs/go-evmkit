@@ -520,87 +520,73 @@ func TestMethodsRejectInvalidRequestsWithoutRPC(t *testing.T) {
 			return err
 		}, "permissionedresolver: callMulticall: invalid request: contract is nil"},
 		{"initialize", func() error {
-			signed, hash, err := p.Initialize(t.Context(), topts, &InitializeRequest{})
+			signed, err := p.Initialize(t.Context(), topts, &InitializeRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "permissionedresolver: initialize: invalid request: contract is nil"},
 		{"setABI", func() error {
-			signed, hash, err := p.SetABI(t.Context(), topts, &SetABIRequest{})
+			signed, err := p.SetABI(t.Context(), topts, &SetABIRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "permissionedresolver: setABI: invalid request: contract is nil"},
 		{"setAddress", func() error {
-			signed, hash, err := p.SetAddress(t.Context(), topts, &SetAddressRequest{})
+			signed, err := p.SetAddress(t.Context(), topts, &SetAddressRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "permissionedresolver: setAddress: invalid request: contract is nil"},
 		{"setContenthash", func() error {
-			signed, hash, err := p.SetContenthash(t.Context(), topts, &SetContenthashRequest{})
+			signed, err := p.SetContenthash(t.Context(), topts, &SetContenthashRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "permissionedresolver: setContenthash: invalid request: contract is nil"},
 		{"setData", func() error {
-			signed, hash, err := p.SetData(t.Context(), topts, &SetDataRequest{})
+			signed, err := p.SetData(t.Context(), topts, &SetDataRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "permissionedresolver: setData: invalid request: contract is nil"},
 		{"setInterface", func() error {
-			signed, hash, err := p.SetInterface(t.Context(), topts, &SetInterfaceRequest{})
+			signed, err := p.SetInterface(t.Context(), topts, &SetInterfaceRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "permissionedresolver: setInterface: invalid request: contract is nil"},
 		{"setName", func() error {
-			signed, hash, err := p.SetName(t.Context(), topts, &SetNameRequest{})
+			signed, err := p.SetName(t.Context(), topts, &SetNameRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "permissionedresolver: setName: invalid request: contract is nil"},
 		{"setText", func() error {
-			signed, hash, err := p.SetText(t.Context(), topts, &SetTextRequest{})
+			signed, err := p.SetText(t.Context(), topts, &SetTextRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "permissionedresolver: setText: invalid request: contract is nil"},
 		{"linkToNode", func() error {
-			signed, hash, err := p.LinkToNode(t.Context(), topts, &LinkToNodeRequest{})
+			signed, err := p.LinkToNode(t.Context(), topts, &LinkToNodeRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "permissionedresolver: linkToNode: invalid request: contract is nil"},
 		{"linkToRecord", func() error {
-			signed, hash, err := p.LinkToRecord(t.Context(), topts, &LinkToRecordRequest{})
+			signed, err := p.LinkToRecord(t.Context(), topts, &LinkToRecordRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "permissionedresolver: linkToRecord: invalid request: contract is nil"},
 		{"grantSetterRoles", func() error {
-			signed, hash, err := p.GrantSetterRoles(t.Context(), topts, &GrantSetterRolesRequest{})
+			signed, err := p.GrantSetterRoles(t.Context(), topts, &GrantSetterRolesRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "permissionedresolver: grantSetterRoles: invalid request: contract is nil"},
 		{"multicall", func() error {
-			signed, hash, err := p.Multicall(t.Context(), topts, &MulticallRequest{})
+			signed, err := p.Multicall(t.Context(), topts, &MulticallRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "permissionedresolver: multicall: invalid request: contract is nil"},
 		{"multicallWithNodeCheck", func() error {
-			signed, hash, err := p.MulticallWithNodeCheck(t.Context(), topts, &MulticallWithNodeCheckRequest{})
+			signed, err := p.MulticallWithNodeCheck(t.Context(), topts, &MulticallWithNodeCheckRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "permissionedresolver: multicallWithNodeCheck: invalid request: contract is nil"},
 		{"upgradeToAndCall", func() error {
-			signed, hash, err := p.UpgradeToAndCall(t.Context(), topts, &erc1967.UpgradeToAndCallRequest{})
+			signed, err := p.UpgradeToAndCall(t.Context(), topts, &erc1967.UpgradeToAndCallRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "permissionedresolver: upgradeToAndCall: invalid request: proxy is nil"},
 	} {
@@ -628,103 +614,103 @@ func TestWritesSignAndSend(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
 		calldata string
-		send     func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send     func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
 		{
 			"initialize",
 			"0x33cc44a0000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000a0000000000000000000000000000000000000000000000000000000000000000100000000000000000000000011111111111111111111111111111111111111110000000000000000000000000000000000000000000000000000000000001111000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000124c7279f88000000000000000000000000000000000000000000000000000000000000006000000000000000000000000000000000000000000000000000000000000000a000000000000000000000000000000000000000000000000000000000000000e0000000000000000000000000000000000000000000000000000000000000000c0665766d6b697403657468000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000375726c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001268747470733a2f2f65766d6b69742e646576000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
-			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.Initialize(t.Context(), opts, NewInitializeRequest(contract, []Grant{*NewGrant(account, big.NewInt(0x1111))}, [][]byte{setText}))
 			},
 		},
 		{
 			"setABI",
 			"0xd26f550e0000000000000000000000000000000000000000000000000000000000000060000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000a0000000000000000000000000000000000000000000000000000000000000000c0665766d6b69740365746800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000027b7d000000000000000000000000000000000000000000000000000000000000",
-			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.SetABI(t.Context(), opts, NewSetABIRequest(contract, name, 1, []byte("{}")))
 			},
 		},
 		{
 			"setAddress",
 			"0xb4436dde0000000000000000000000000000000000000000000000000000000000000060000000000000000000000000000000000000000000000000000000000000003c00000000000000000000000000000000000000000000000000000000000000a0000000000000000000000000000000000000000000000000000000000000000c0665766d6b69740365746800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000141111111111111111111111111111111111111111000000000000000000000000",
-			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.SetAddress(t.Context(), opts, NewSetAddressRequest(contract, name, 60, account.Bytes()))
 			},
 		},
 		{
 			"setContenthash",
 			"0xc5d7badd00000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000080000000000000000000000000000000000000000000000000000000000000000c0665766d6b6974036574680000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004e301017000000000000000000000000000000000000000000000000000000000",
-			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.SetContenthash(t.Context(), opts, NewSetContenthashRequest(contract, name, []byte{0xe3, 0x01, 0x01, 0x70}))
 			},
 		},
 		{
 			"setData",
 			"0xeb4b73bb000000000000000000000000000000000000000000000000000000000000006000000000000000000000000000000000000000000000000000000000000000a000000000000000000000000000000000000000000000000000000000000000e0000000000000000000000000000000000000000000000000000000000000000c0665766d6b697403657468000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000661766174617200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002cafe000000000000000000000000000000000000000000000000000000000000",
-			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.SetData(t.Context(), opts, NewSetDataRequest(contract, name, "avatar", []byte{0xca, 0xfe}))
 			},
 		},
 		{
 			"setInterface",
 			"0x9ce8c375000000000000000000000000000000000000000000000000000000000000006001ffc9a7000000000000000000000000000000000000000000000000000000000000000000000000000000003333333333333333333333333333333333333333000000000000000000000000000000000000000000000000000000000000000c0665766d6b697403657468000000000000000000000000000000000000000000",
-			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.SetInterface(t.Context(), opts, NewSetInterfaceRequest(contract, name, [4]byte{0x01, 0xff, 0xc9, 0xa7}, implementer))
 			},
 		},
 		{
 			"setName",
 			"0x0ce0112a00000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000080000000000000000000000000000000000000000000000000000000000000000c0665766d6b697403657468000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000a65766d6b69742e65746800000000000000000000000000000000000000000000",
-			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.SetName(t.Context(), opts, NewSetNameRequest(contract, name, "evmkit.eth"))
 			},
 		},
 		{
 			"setText",
 			"0xc7279f88000000000000000000000000000000000000000000000000000000000000006000000000000000000000000000000000000000000000000000000000000000a000000000000000000000000000000000000000000000000000000000000000e0000000000000000000000000000000000000000000000000000000000000000c0665766d6b697403657468000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000375726c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001268747470733a2f2f65766d6b69742e6465760000000000000000000000000000",
-			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.SetText(t.Context(), opts, NewSetTextRequest(contract, name, "url", "https://evmkit.dev"))
 			},
 		},
 		{
 			"linkToNode",
 			"0x5d27b8e500000000000000000000000000000000000000000000000000000000000000408c32e785106ec66bca540065ce798347d1402b5aeb720902bbfa78c84f002c21000000000000000000000000000000000000000000000000000000000000000c0665766d6b697403657468000000000000000000000000000000000000000000",
-			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.LinkToNode(t.Context(), opts, NewLinkToNodeRequest(contract, name, node))
 			},
 		},
 		{
 			"linkToRecord",
 			"0x3537809700000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000c0665766d6b697403657468000000000000000000000000000000000000000000",
-			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.LinkToRecord(t.Context(), opts, NewLinkToRecordRequest(contract, name, big.NewInt(2)))
 			},
 		},
 		{
 			"grantSetterRoles",
 			"0xccd3eaff000000000000000000000000000000000000000000000000000000000000004000000000000000000000000011111111111111111111111111111111111111110000000000000000000000000000000000000000000000000000000000000124c7279f88000000000000000000000000000000000000000000000000000000000000006000000000000000000000000000000000000000000000000000000000000000a000000000000000000000000000000000000000000000000000000000000000e0000000000000000000000000000000000000000000000000000000000000000c0665766d6b697403657468000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000375726c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001268747470733a2f2f65766d6b69742e646576000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
-			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.GrantSetterRoles(t.Context(), opts, NewGrantSetterRolesRequest(contract, setText, account))
 			},
 		},
 		{
 			"multicall",
 			"0xac9650d800000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000001a00000000000000000000000000000000000000000000000000000000000000124c7279f88000000000000000000000000000000000000000000000000000000000000006000000000000000000000000000000000000000000000000000000000000000a000000000000000000000000000000000000000000000000000000000000000e0000000000000000000000000000000000000000000000000000000000000000c0665766d6b697403657468000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000375726c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001268747470733a2f2f65766d6b69742e64657600000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010100000000000000000000000000000000000000000000000000000000000000",
-			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.Multicall(t.Context(), opts, NewMulticallRequest(contract, [][]byte{setText, {0x01}}))
 			},
 		},
 		{
 			"multicallWithNodeCheck",
 			"0xe32954eb8c32e785106ec66bca540065ce798347d1402b5aeb720902bbfa78c84f002c210000000000000000000000000000000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000124c7279f88000000000000000000000000000000000000000000000000000000000000006000000000000000000000000000000000000000000000000000000000000000a000000000000000000000000000000000000000000000000000000000000000e0000000000000000000000000000000000000000000000000000000000000000c0665766d6b697403657468000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000375726c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001268747470733a2f2f65766d6b69742e646576000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
-			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.MulticallWithNodeCheck(t.Context(), opts, NewMulticallWithNodeCheckRequest(contract, node, [][]byte{setText}))
 			},
 		},
 		{
 			"upgradeToAndCall",
 			"0x4f1ef286000000000000000000000000115eb53f0c60696633855f90b138178fb40b2b2c00000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000000",
-			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.UpgradeToAndCall(t.Context(), opts, erc1967.NewUpgradeToAndCallRequest(contract, implementation, nil))
 			},
 		},
@@ -752,7 +738,9 @@ func TestWritesSignAndSend(t *testing.T) {
 				return nil
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			signed, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			require.NoError(t, err)
+			hash, err := signed.Hash()
 			require.NoError(t, err)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
 			require.Equal(t, uint64(7), signed.AddressNonce())
@@ -785,13 +773,13 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		data string
-		send func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, error)
 		want error
 	}{
 		{
 			"initialize twice",
 			"0xf92ee8a9",
-			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.Initialize(t.Context(), opts, NewInitializeRequest(contract, nil, nil))
 			},
 			ErrInvalidInitialization,
@@ -799,7 +787,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 		{
 			"setABI with two content types",
 			"0x5742bb260000000000000000000000000000000000000000000000000000000000000003",
-			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.SetABI(t.Context(), opts, NewSetABIRequest(contract, name, 3, nil))
 			},
 			ErrInvalidContentType,
@@ -807,7 +795,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 		{
 			"setAddress with a short evm address",
 			"0x8d666f60000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000011100000000000000000000000000000000000000000000000000000000000000",
-			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.SetAddress(t.Context(), opts, NewSetAddressRequest(contract, name, 60, []byte{0x11}))
 			},
 			ErrInvalidEVMAddress,
@@ -815,7 +803,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 		{
 			"linkToRecord past the count",
 			"0xf2a3e8db",
-			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.LinkToRecord(t.Context(), opts, NewLinkToRecordRequest(contract, name, big.NewInt(99)))
 			},
 			ErrInvalidRecord,
@@ -823,7 +811,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 		{
 			"setText without the role",
 			"0x4b27a133b68b5f5089998f2978a1dcc681e8ef27962b90d5c26c4c0b9c1945814ffa5ef000000000000000000000000000000000000000000000000000000000000000100000000000000000000000001111111111111111111111111111111111111111",
-			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.SetText(t.Context(), opts, NewSetTextRequest(contract, name, "url", "x"))
 			},
 			enhancedaccesscontrol.ErrUnauthorizedAccountRoles,
@@ -831,7 +819,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 		{
 			"grantSetterRoles of an unsupported setter",
 			"0x7b1c461b0ce0112a00000000000000000000000000000000000000000000000000000000",
-			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.GrantSetterRoles(t.Context(), opts, NewGrantSetterRolesRequest(contract, setText, account))
 			},
 			ErrUnsupportedResolverProfile,
@@ -839,7 +827,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 		{
 			"upgradeToAndCall to a non-UUPS implementation",
 			"0x4c9c8ce30000000000000000000000003333333333333333333333333333333333333333",
-			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *PermissionedResolver, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.UpgradeToAndCall(t.Context(), opts, erc1967.NewUpgradeToAndCallRequest(contract, implementer, nil))
 			},
 			erc1967.ErrInvalidImplementation,
@@ -859,10 +847,9 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 				return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + tc.data + `"`)})
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			signed, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
 			require.ErrorIs(t, err, tc.want)
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 		})
 	}
 }
@@ -898,7 +885,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		WithGasLimit(90_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, _, err = New(c).SetText(ctx, bind.NewTransactOptions(key, tmpl), NewSetTextRequest(contract, name, "url", "https://evmkit.dev"))
+	_, err = New(c).SetText(ctx, bind.NewTransactOptions(key, tmpl), NewSetTextRequest(contract, name, "url", "https://evmkit.dev"))
 	require.NoError(t, err)
 }
 
@@ -926,12 +913,11 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 		return &rpc.ResponseError{Code: -32000, Message: "nonce too low"}
 	}).Twice()
 
-	signed, hash, err := New(c).SetName(t.Context(), bind.NewTransactOptions(key, tmpl), NewSetNameRequest(contract, name, "evmkit.eth"))
+	signed, err := New(c).SetName(t.Context(), bind.NewTransactOptions(key, tmpl), NewSetNameRequest(contract, name, "evmkit.eth"))
 	require.ErrorContains(t, err, "permissionedresolver: setName: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotErrorIs(t, err, ErrUnknown)
 	require.NotErrorIs(t, err, bind.ErrInvalidRequest)
-	require.Nil(t, hash)
 	require.NotNil(t, signed)
 	require.Equal(t, uint64(9), signed.AddressNonce())
 	signedHash, err := signed.Hash()

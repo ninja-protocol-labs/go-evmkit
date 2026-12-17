@@ -26,8 +26,8 @@ type IUserRegistry interface {
 	CallInitialize(ctx context.Context, opts *bind.CallOptions, req *InitializeRequest) error
 	CallUpgradeToAndCall(ctx context.Context, opts *bind.CallOptions, req *erc1967.UpgradeToAndCallRequest) error
 
-	Initialize(ctx context.Context, opts *bind.TransactOptions, req *InitializeRequest) (core.Transaction, *types.Hash, error)
-	UpgradeToAndCall(ctx context.Context, opts *bind.TransactOptions, req *erc1967.UpgradeToAndCallRequest) (core.Transaction, *types.Hash, error)
+	Initialize(ctx context.Context, opts *bind.TransactOptions, req *InitializeRequest) (core.Transaction, error)
+	UpgradeToAndCall(ctx context.Context, opts *bind.TransactOptions, req *erc1967.UpgradeToAndCallRequest) (core.Transaction, error)
 }
 
 var _ IUserRegistry = (*UserRegistry)(nil)
@@ -157,39 +157,39 @@ func (u *UserRegistry) CallUpgradeToAndCall(ctx context.Context, opts *bind.Call
 }
 
 // Initialize grants the root roles of a proxy deployed without initializer data; anyone can call it first, so deploy with EncodeInitialize instead.
-func (u *UserRegistry) Initialize(ctx context.Context, opts *bind.TransactOptions, req *InitializeRequest) (core.Transaction, *types.Hash, error) {
+func (u *UserRegistry) Initialize(ctx context.Context, opts *bind.TransactOptions, req *InitializeRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("userregistry: initialize: %w", err)
+		return nil, fmt.Errorf("userregistry: initialize: %w", err)
 	}
 
 	calldata, err := EncodeInitialize(req.Grants)
 	if err != nil {
-		return nil, nil, fmt.Errorf("userregistry: initialize: %w", err)
+		return nil, fmt.Errorf("userregistry: initialize: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, u.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, u.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("userregistry: initialize: %w", MapRevertError(err))
+		return signed, fmt.Errorf("userregistry: initialize: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // UpgradeToAndCall moves the req.Proxy registry to req.Implementation; the sender needs root ROLE_UPGRADE, and an emancipated registry only accepts UPGRADE_SET members.
-func (u *UserRegistry) UpgradeToAndCall(ctx context.Context, opts *bind.TransactOptions, req *erc1967.UpgradeToAndCallRequest) (core.Transaction, *types.Hash, error) {
+func (u *UserRegistry) UpgradeToAndCall(ctx context.Context, opts *bind.TransactOptions, req *erc1967.UpgradeToAndCallRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("userregistry: upgradeToAndCall: %w", err)
+		return nil, fmt.Errorf("userregistry: upgradeToAndCall: %w", err)
 	}
 
 	calldata, err := erc1967.EncodeUpgradeToAndCall(req.Implementation, req.Data)
 	if err != nil {
-		return nil, nil, fmt.Errorf("userregistry: upgradeToAndCall: %w", err)
+		return nil, fmt.Errorf("userregistry: upgradeToAndCall: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, u.c, opts, req.Proxy, calldata)
+	signed, err := bind.Transact(ctx, u.c, opts, req.Proxy, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("userregistry: upgradeToAndCall: %w", MapRevertError(err))
+		return signed, fmt.Errorf("userregistry: upgradeToAndCall: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }

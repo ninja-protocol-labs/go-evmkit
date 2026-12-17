@@ -134,7 +134,9 @@ func (s *ERC1155Suite) SetupSuite() {
 			salt,
 		)
 
-		deployTx, hash, err := s.deployer.Deploy(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(s.factory, deployment))
+		deployTx, err := s.deployer.Deploy(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(s.factory, deployment))
+		s.Require().NoError(err)
+		hash, err := deployTx.Hash()
 		s.Require().NoError(err)
 
 		s.mu.Lock()
@@ -454,7 +456,9 @@ func (s *ERC1155Suite) Test08SafeBatchTransferFrom() {
 			tmpl.WithNonce(txs[0].AddressNonce() + uint64(i))
 		}
 
-		signed, hash, err := s.erc1155.SafeBatchTransferFrom(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewSafeBatchTransferFromRequest(contract, s.from, s.to, ids, amounts, nil))
+		signed, err := s.erc1155.SafeBatchTransferFrom(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewSafeBatchTransferFromRequest(contract, s.from, s.to, ids, amounts, nil))
+		s.Require().NoError(err)
+		hash, err := signed.Hash()
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, signed.MaxFee())
@@ -532,11 +536,10 @@ func (s *ERC1155Suite) Test09SafeBatchTransferFromInvalidReceiver() {
 	zero := types.ZeroAddress()
 
 	for _, contract := range s.contracts {
-		signed, hash, err := s.erc1155.SafeBatchTransferFrom(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSafeBatchTransferFromRequest(contract, s.from, zero, ids, amounts, nil))
+		signed, err := s.erc1155.SafeBatchTransferFrom(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSafeBatchTransferFromRequest(contract, s.from, zero, ids, amounts, nil))
 		s.Require().Error(err)
 		s.Require().ErrorIs(err, ErrInvalidReceiver)
 		s.Require().Nil(signed)
-		s.Require().Nil(hash)
 
 		var rpcErr *rpc.ResponseError
 		s.Require().ErrorAs(err, &rpcErr)
@@ -559,7 +562,9 @@ func (s *ERC1155Suite) Test10SafeTransferFrom() {
 				tmpl.WithNonce(txs[0].AddressNonce() + uint64(i))
 			}
 
-			signed, hash, err := s.erc1155.SafeTransferFrom(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewSafeTransferFromRequest(contract, s.from, s.to, id, s.amount, nil))
+			signed, err := s.erc1155.SafeTransferFrom(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewSafeTransferFromRequest(contract, s.from, s.to, id, s.amount, nil))
+			s.Require().NoError(err)
+			hash, err := signed.Hash()
 			s.Require().NoError(err)
 			s.mu.Lock()
 			s.totalFee.Add(s.totalFee, signed.MaxFee())
@@ -613,11 +618,10 @@ func (s *ERC1155Suite) Test11SafeTransferFromInvalidReceiver() {
 	zero := types.ZeroAddress()
 
 	for _, contract := range s.contracts {
-		signed, hash, err := s.erc1155.SafeTransferFrom(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSafeTransferFromRequest(contract, s.from, zero, id, s.amount, nil))
+		signed, err := s.erc1155.SafeTransferFrom(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSafeTransferFromRequest(contract, s.from, zero, id, s.amount, nil))
 		s.Require().Error(err)
 		s.Require().ErrorIs(err, ErrInvalidReceiver)
 		s.Require().Nil(signed)
-		s.Require().Nil(hash)
 
 		var rpcErr *rpc.ResponseError
 		s.Require().ErrorAs(err, &rpcErr)
@@ -639,7 +643,9 @@ func (s *ERC1155Suite) Test12SetApprovalForAll() {
 			tmpl.WithNonce(txs[0].AddressNonce() + uint64(i))
 		}
 
-		signed, hash, err := s.erc1155.SetApprovalForAll(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewSetApprovalForAllRequest(contract, s.to, true))
+		signed, err := s.erc1155.SetApprovalForAll(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewSetApprovalForAllRequest(contract, s.to, true))
+		s.Require().NoError(err)
+		hash, err := signed.Hash()
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, signed.MaxFee())
@@ -687,7 +693,9 @@ func (s *ERC1155Suite) Test12SetApprovalForAll() {
 			tmpl.WithNonce(revertTxs[0].AddressNonce() + uint64(i))
 		}
 
-		signed, hash, err := s.erc1155.SetApprovalForAll(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewSetApprovalForAllRequest(contract, s.to, false))
+		signed, err := s.erc1155.SetApprovalForAll(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewSetApprovalForAllRequest(contract, s.to, false))
+		s.Require().NoError(err)
+		hash, err := signed.Hash()
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, signed.MaxFee())
@@ -724,11 +732,10 @@ func (s *ERC1155Suite) Test13SetApprovalForAllInvalidOperator() {
 	zero := types.ZeroAddress()
 
 	for _, contract := range s.contracts {
-		signed, hash, err := s.erc1155.SetApprovalForAll(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetApprovalForAllRequest(contract, zero, true))
+		signed, err := s.erc1155.SetApprovalForAll(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetApprovalForAllRequest(contract, zero, true))
 		s.Require().Error(err)
 		s.Require().ErrorIs(err, ErrInvalidOperator)
 		s.Require().Nil(signed)
-		s.Require().Nil(hash)
 
 		var rpcErr *rpc.ResponseError
 		s.Require().ErrorAs(err, &rpcErr)

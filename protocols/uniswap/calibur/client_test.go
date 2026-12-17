@@ -47,7 +47,9 @@ func TestExecuteSignedSendsFromFeePayer(t *testing.T) {
 		return nil
 	}).Once()
 
-	_, hash, err := New(c).ExecuteSigned(t.Context(), bind.NewTransactOptions(feePayer, tmpl), NewExecuteSignedRequest(account, call, wrapped))
+	signed, err := New(c).ExecuteSigned(t.Context(), bind.NewTransactOptions(feePayer, tmpl), NewExecuteSignedRequest(account, call, wrapped))
+	require.NoError(t, err)
+	hash, err := signed.Hash()
 	require.NoError(t, err)
 	require.True(t, hash.Equal(core.Keccak256(raw)))
 
@@ -109,7 +111,7 @@ func TestGetSeqAndDomainSeparatorClient(t *testing.T) {
 func TestClientRejectsInvalidRequests(t *testing.T) {
 	client := New(mocks.NewClient(t))
 
-	_, _, err := client.ExecuteSigned(t.Context(), nil, nil)
+	_, err := client.ExecuteSigned(t.Context(), nil, nil)
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.ErrorIs(t, client.CallExecuteSigned(t.Context(), nil, nil), bind.ErrInvalidRequest)
 	_, err = client.GetSeq(t.Context(), nil, NewGetSeqRequest(nil, big.NewInt(0)))

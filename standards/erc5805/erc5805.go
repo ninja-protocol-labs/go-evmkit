@@ -26,8 +26,8 @@ type IERC5805 interface {
 	CallDelegate(ctx context.Context, opts *bind.CallOptions, req *DelegateRequest) error
 	CallDelegateBySig(ctx context.Context, opts *bind.CallOptions, req *DelegateBySigRequest) error
 
-	Delegate(ctx context.Context, opts *bind.TransactOptions, req *DelegateRequest) (core.Transaction, *types.Hash, error)
-	DelegateBySig(ctx context.Context, opts *bind.TransactOptions, req *DelegateBySigRequest) (core.Transaction, *types.Hash, error)
+	Delegate(ctx context.Context, opts *bind.TransactOptions, req *DelegateRequest) (core.Transaction, error)
+	DelegateBySig(ctx context.Context, opts *bind.TransactOptions, req *DelegateBySigRequest) (core.Transaction, error)
 }
 
 var _ IERC5805 = (*ERC5805)(nil)
@@ -202,39 +202,39 @@ func (e *ERC5805) CallDelegateBySig(ctx context.Context, opts *bind.CallOptions,
 }
 
 // Delegate delegates the sender's votes to req.Delegatee on req.Contract.
-func (e *ERC5805) Delegate(ctx context.Context, opts *bind.TransactOptions, req *DelegateRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC5805) Delegate(ctx context.Context, opts *bind.TransactOptions, req *DelegateRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc5805: delegate: %w", err)
+		return nil, fmt.Errorf("erc5805: delegate: %w", err)
 	}
 
 	calldata, err := EncodeDelegate(req.Delegatee)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc5805: delegate: %w", err)
+		return nil, fmt.Errorf("erc5805: delegate: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc5805: delegate: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc5805: delegate: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // DelegateBySig delegates the signer's votes to req.Delegatee with the signer's Delegation signature; anyone may relay it.
-func (e *ERC5805) DelegateBySig(ctx context.Context, opts *bind.TransactOptions, req *DelegateBySigRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC5805) DelegateBySig(ctx context.Context, opts *bind.TransactOptions, req *DelegateBySigRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc5805: delegateBySig: %w", err)
+		return nil, fmt.Errorf("erc5805: delegateBySig: %w", err)
 	}
 
 	calldata, err := EncodeDelegateBySig(req.Delegatee, req.Nonce, req.Expiry, req.Signature)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc5805: delegateBySig: %w", err)
+		return nil, fmt.Errorf("erc5805: delegateBySig: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc5805: delegateBySig: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc5805: delegateBySig: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }

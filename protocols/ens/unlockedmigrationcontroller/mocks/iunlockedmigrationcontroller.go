@@ -535,7 +535,7 @@ func (_c *IUnlockedMigrationController_IsContractNamer_Call) RunAndReturn(run fu
 }
 
 // MigrateUnwrapped provides a mock function for the type IUnlockedMigrationController
-func (_mock *IUnlockedMigrationController) MigrateUnwrapped(ctx context.Context, opts *bind.TransactOptions, req *unlockedmigrationcontroller.MigrateRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IUnlockedMigrationController) MigrateUnwrapped(ctx context.Context, opts *bind.TransactOptions, req *unlockedmigrationcontroller.MigrateRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -543,9 +543,8 @@ func (_mock *IUnlockedMigrationController) MigrateUnwrapped(ctx context.Context,
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *unlockedmigrationcontroller.MigrateRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *unlockedmigrationcontroller.MigrateRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *unlockedmigrationcontroller.MigrateRequest) core.Transaction); ok {
@@ -555,19 +554,12 @@ func (_mock *IUnlockedMigrationController) MigrateUnwrapped(ctx context.Context,
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *unlockedmigrationcontroller.MigrateRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *unlockedmigrationcontroller.MigrateRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *unlockedmigrationcontroller.MigrateRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IUnlockedMigrationController_MigrateUnwrapped_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'MigrateUnwrapped'
@@ -606,18 +598,18 @@ func (_c *IUnlockedMigrationController_MigrateUnwrapped_Call) Run(run func(ctx c
 	return _c
 }
 
-func (_c *IUnlockedMigrationController_MigrateUnwrapped_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IUnlockedMigrationController_MigrateUnwrapped_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IUnlockedMigrationController_MigrateUnwrapped_Call) Return(transaction core.Transaction, err error) *IUnlockedMigrationController_MigrateUnwrapped_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IUnlockedMigrationController_MigrateUnwrapped_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *unlockedmigrationcontroller.MigrateRequest) (core.Transaction, *types.Hash, error)) *IUnlockedMigrationController_MigrateUnwrapped_Call {
+func (_c *IUnlockedMigrationController_MigrateUnwrapped_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *unlockedmigrationcontroller.MigrateRequest) (core.Transaction, error)) *IUnlockedMigrationController_MigrateUnwrapped_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // MigrateWrapped provides a mock function for the type IUnlockedMigrationController
-func (_mock *IUnlockedMigrationController) MigrateWrapped(ctx context.Context, opts *bind.TransactOptions, req *unlockedmigrationcontroller.MigrateRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IUnlockedMigrationController) MigrateWrapped(ctx context.Context, opts *bind.TransactOptions, req *unlockedmigrationcontroller.MigrateRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -625,9 +617,8 @@ func (_mock *IUnlockedMigrationController) MigrateWrapped(ctx context.Context, o
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *unlockedmigrationcontroller.MigrateRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *unlockedmigrationcontroller.MigrateRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *unlockedmigrationcontroller.MigrateRequest) core.Transaction); ok {
@@ -637,19 +628,12 @@ func (_mock *IUnlockedMigrationController) MigrateWrapped(ctx context.Context, o
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *unlockedmigrationcontroller.MigrateRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *unlockedmigrationcontroller.MigrateRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *unlockedmigrationcontroller.MigrateRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IUnlockedMigrationController_MigrateWrapped_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'MigrateWrapped'
@@ -688,18 +672,18 @@ func (_c *IUnlockedMigrationController_MigrateWrapped_Call) Run(run func(ctx con
 	return _c
 }
 
-func (_c *IUnlockedMigrationController_MigrateWrapped_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IUnlockedMigrationController_MigrateWrapped_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IUnlockedMigrationController_MigrateWrapped_Call) Return(transaction core.Transaction, err error) *IUnlockedMigrationController_MigrateWrapped_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IUnlockedMigrationController_MigrateWrapped_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *unlockedmigrationcontroller.MigrateRequest) (core.Transaction, *types.Hash, error)) *IUnlockedMigrationController_MigrateWrapped_Call {
+func (_c *IUnlockedMigrationController_MigrateWrapped_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *unlockedmigrationcontroller.MigrateRequest) (core.Transaction, error)) *IUnlockedMigrationController_MigrateWrapped_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // MigrateWrappedBatch provides a mock function for the type IUnlockedMigrationController
-func (_mock *IUnlockedMigrationController) MigrateWrappedBatch(ctx context.Context, opts *bind.TransactOptions, req *unlockedmigrationcontroller.MigrateBatchRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IUnlockedMigrationController) MigrateWrappedBatch(ctx context.Context, opts *bind.TransactOptions, req *unlockedmigrationcontroller.MigrateBatchRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -707,9 +691,8 @@ func (_mock *IUnlockedMigrationController) MigrateWrappedBatch(ctx context.Conte
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *unlockedmigrationcontroller.MigrateBatchRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *unlockedmigrationcontroller.MigrateBatchRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *unlockedmigrationcontroller.MigrateBatchRequest) core.Transaction); ok {
@@ -719,19 +702,12 @@ func (_mock *IUnlockedMigrationController) MigrateWrappedBatch(ctx context.Conte
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *unlockedmigrationcontroller.MigrateBatchRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *unlockedmigrationcontroller.MigrateBatchRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *unlockedmigrationcontroller.MigrateBatchRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IUnlockedMigrationController_MigrateWrappedBatch_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'MigrateWrappedBatch'
@@ -770,12 +746,12 @@ func (_c *IUnlockedMigrationController_MigrateWrappedBatch_Call) Run(run func(ct
 	return _c
 }
 
-func (_c *IUnlockedMigrationController_MigrateWrappedBatch_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IUnlockedMigrationController_MigrateWrappedBatch_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IUnlockedMigrationController_MigrateWrappedBatch_Call) Return(transaction core.Transaction, err error) *IUnlockedMigrationController_MigrateWrappedBatch_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IUnlockedMigrationController_MigrateWrappedBatch_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *unlockedmigrationcontroller.MigrateBatchRequest) (core.Transaction, *types.Hash, error)) *IUnlockedMigrationController_MigrateWrappedBatch_Call {
+func (_c *IUnlockedMigrationController_MigrateWrappedBatch_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *unlockedmigrationcontroller.MigrateBatchRequest) (core.Transaction, error)) *IUnlockedMigrationController_MigrateWrappedBatch_Call {
 	_c.Call.Return(run)
 	return _c
 }

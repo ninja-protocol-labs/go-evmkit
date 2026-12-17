@@ -25,9 +25,9 @@ type IUnlockedMigrationController interface {
 	CallMigrateWrapped(ctx context.Context, opts *bind.CallOptions, req *MigrateRequest) error
 	CallMigrateWrappedBatch(ctx context.Context, opts *bind.CallOptions, req *MigrateBatchRequest) error
 
-	MigrateUnwrapped(ctx context.Context, opts *bind.TransactOptions, req *MigrateRequest) (core.Transaction, *types.Hash, error)
-	MigrateWrapped(ctx context.Context, opts *bind.TransactOptions, req *MigrateRequest) (core.Transaction, *types.Hash, error)
-	MigrateWrappedBatch(ctx context.Context, opts *bind.TransactOptions, req *MigrateBatchRequest) (core.Transaction, *types.Hash, error)
+	MigrateUnwrapped(ctx context.Context, opts *bind.TransactOptions, req *MigrateRequest) (core.Transaction, error)
+	MigrateWrapped(ctx context.Context, opts *bind.TransactOptions, req *MigrateRequest) (core.Transaction, error)
+	MigrateWrappedBatch(ctx context.Context, opts *bind.TransactOptions, req *MigrateBatchRequest) (core.Transaction, error)
 }
 
 var _ IUnlockedMigrationController = (*UnlockedMigrationController)(nil)
@@ -174,58 +174,58 @@ func (m *UnlockedMigrationController) CallMigrateWrappedBatch(ctx context.Contex
 }
 
 // MigrateUnwrapped sends the unwrapped v1 token of req.Data.Label from the BaseRegistrar req.Token to the controller, registering it in v2 per req.Data.
-func (m *UnlockedMigrationController) MigrateUnwrapped(ctx context.Context, opts *bind.TransactOptions, req *MigrateRequest) (core.Transaction, *types.Hash, error) {
+func (m *UnlockedMigrationController) MigrateUnwrapped(ctx context.Context, opts *bind.TransactOptions, req *MigrateRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("unlockedmigrationcontroller: migrateUnwrapped: %w", err)
+		return nil, fmt.Errorf("unlockedmigrationcontroller: migrateUnwrapped: %w", err)
 	}
 
 	calldata, err := EncodeMigrateUnwrapped(req.From, req.Controller, req.Data)
 	if err != nil {
-		return nil, nil, fmt.Errorf("unlockedmigrationcontroller: migrateUnwrapped: %w", err)
+		return nil, fmt.Errorf("unlockedmigrationcontroller: migrateUnwrapped: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, m.c, opts, req.Token, calldata)
+	signed, err := bind.Transact(ctx, m.c, opts, req.Token, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("unlockedmigrationcontroller: migrateUnwrapped: %w", MapRevertError(err))
+		return signed, fmt.Errorf("unlockedmigrationcontroller: migrateUnwrapped: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // MigrateWrapped sends the wrapped, unlocked v1 token of req.Data.Label from the NameWrapper req.Token to the controller, registering it in v2 per req.Data.
-func (m *UnlockedMigrationController) MigrateWrapped(ctx context.Context, opts *bind.TransactOptions, req *MigrateRequest) (core.Transaction, *types.Hash, error) {
+func (m *UnlockedMigrationController) MigrateWrapped(ctx context.Context, opts *bind.TransactOptions, req *MigrateRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("unlockedmigrationcontroller: migrateWrapped: %w", err)
+		return nil, fmt.Errorf("unlockedmigrationcontroller: migrateWrapped: %w", err)
 	}
 
 	calldata, err := EncodeMigrateWrapped(req.From, req.Controller, req.Data)
 	if err != nil {
-		return nil, nil, fmt.Errorf("unlockedmigrationcontroller: migrateWrapped: %w", err)
+		return nil, fmt.Errorf("unlockedmigrationcontroller: migrateWrapped: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, m.c, opts, req.Token, calldata)
+	signed, err := bind.Transact(ctx, m.c, opts, req.Token, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("unlockedmigrationcontroller: migrateWrapped: %w", MapRevertError(err))
+		return signed, fmt.Errorf("unlockedmigrationcontroller: migrateWrapped: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // MigrateWrappedBatch migrates several wrapped, unlocked names in one NameWrapper batch transfer.
-func (m *UnlockedMigrationController) MigrateWrappedBatch(ctx context.Context, opts *bind.TransactOptions, req *MigrateBatchRequest) (core.Transaction, *types.Hash, error) {
+func (m *UnlockedMigrationController) MigrateWrappedBatch(ctx context.Context, opts *bind.TransactOptions, req *MigrateBatchRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("unlockedmigrationcontroller: migrateWrappedBatch: %w", err)
+		return nil, fmt.Errorf("unlockedmigrationcontroller: migrateWrappedBatch: %w", err)
 	}
 
 	calldata, err := EncodeMigrateWrappedBatch(req.From, req.Controller, req.Data)
 	if err != nil {
-		return nil, nil, fmt.Errorf("unlockedmigrationcontroller: migrateWrappedBatch: %w", err)
+		return nil, fmt.Errorf("unlockedmigrationcontroller: migrateWrappedBatch: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, m.c, opts, req.Token, calldata)
+	signed, err := bind.Transact(ctx, m.c, opts, req.Token, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("unlockedmigrationcontroller: migrateWrappedBatch: %w", MapRevertError(err))
+		return signed, fmt.Errorf("unlockedmigrationcontroller: migrateWrappedBatch: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }

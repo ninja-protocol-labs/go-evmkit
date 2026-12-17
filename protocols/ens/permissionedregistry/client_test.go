@@ -482,69 +482,58 @@ func TestMethodsRejectInvalidRequestsWithoutRPC(t *testing.T) {
 			return err
 		}, "permissionedregistry: callRegister: invalid request: contract is nil"},
 		{"register", func() error {
-			signed, hash, err := p.Register(t.Context(), topts, &RegisterRequest{})
+			signed, err := p.Register(t.Context(), topts, &RegisterRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "permissionedregistry: register: invalid request: contract is nil"},
 		{"renew", func() error {
-			signed, hash, err := p.Renew(t.Context(), topts, &RenewRequest{})
+			signed, err := p.Renew(t.Context(), topts, &RenewRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "permissionedregistry: renew: invalid request: contract is nil"},
 		{"unregister", func() error {
-			signed, hash, err := p.Unregister(t.Context(), topts, &IDRequest{})
+			signed, err := p.Unregister(t.Context(), topts, &IDRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "permissionedregistry: unregister: invalid request: contract is nil"},
 		{"setSubregistry", func() error {
-			signed, hash, err := p.SetSubregistry(t.Context(), topts, &SetSubregistryRequest{})
+			signed, err := p.SetSubregistry(t.Context(), topts, &SetSubregistryRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "permissionedregistry: setSubregistry: invalid request: contract is nil"},
 		{"setResolver", func() error {
-			signed, hash, err := p.SetResolver(t.Context(), topts, &SetResolverRequest{})
+			signed, err := p.SetResolver(t.Context(), topts, &SetResolverRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "permissionedregistry: setResolver: invalid request: contract is nil"},
 		{"setParent", func() error {
-			signed, hash, err := p.SetParent(t.Context(), topts, &SetParentRequest{})
+			signed, err := p.SetParent(t.Context(), topts, &SetParentRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "permissionedregistry: setParent: invalid request: contract is nil"},
 		{"setURI", func() error {
-			signed, hash, err := p.SetURI(t.Context(), topts, &SetURIRequest{})
+			signed, err := p.SetURI(t.Context(), topts, &SetURIRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "permissionedregistry: setURI: invalid request: contract is nil"},
 		{"unsafeTransfer", func() error {
-			signed, hash, err := p.UnsafeTransfer(t.Context(), topts, &UnsafeTransferRequest{})
+			signed, err := p.UnsafeTransfer(t.Context(), topts, &UnsafeTransferRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "permissionedregistry: unsafeTransfer: invalid request: contract is nil"},
 		{"unsafeBatchTransfer", func() error {
-			signed, hash, err := p.UnsafeBatchTransfer(t.Context(), topts, &UnsafeBatchTransferRequest{})
+			signed, err := p.UnsafeBatchTransfer(t.Context(), topts, &UnsafeBatchTransferRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "permissionedregistry: unsafeBatchTransfer: invalid request: contract is nil"},
 		{"safeTransferFrom", func() error {
-			signed, hash, err := p.SafeTransferFrom(t.Context(), topts, &erc1155.SafeTransferFromRequest{})
+			signed, err := p.SafeTransferFrom(t.Context(), topts, &erc1155.SafeTransferFromRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "permissionedregistry: safeTransferFrom: invalid request: contract is nil"},
 		{"safeBatchTransferFrom", func() error {
-			signed, hash, err := p.SafeBatchTransferFrom(t.Context(), topts, &erc1155.SafeBatchTransferFromRequest{})
+			signed, err := p.SafeBatchTransferFrom(t.Context(), topts, &erc1155.SafeBatchTransferFromRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "permissionedregistry: safeBatchTransferFrom: invalid request: contract is nil"},
 	} {
@@ -574,89 +563,89 @@ func TestWritesSignAndSend(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
 		calldata string
-		send     func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send     func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
 		{
 			"register",
 			"0x85f3e64300000000000000000000000000000000000000000000000000000000000000c00000000000000000000000001111111111111111111111111111111111111111000000000000000000000000222222222222222222222222222222222222222200000000000000000000000033333333333333333333333333333333333333330000000000000000000000001110000000000000000000000000000001100000000000000000000000000000000000000000000000000000000000006b3a2718000000000000000000000000000000000000000000000000000000000000000665766d6b69740000000000000000000000000000000000000000000000000000",
-			func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.Register(t.Context(), opts, NewRegisterRequest(contract, "evmkit", owner, registry, resolver, roleBitmap, 1798973208))
 			},
 		},
 		{
 			"reserve",
 			"0x85f3e64300000000000000000000000000000000000000000000000000000000000000c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000222222222222222222222222222222222222222200000000000000000000000033333333333333333333333333333333333333330000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006b3a2718000000000000000000000000000000000000000000000000000000000000000665766d6b69740000000000000000000000000000000000000000000000000000",
-			func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.Register(t.Context(), opts, NewRegisterRequest(contract, "evmkit", types.ZeroAddress(), registry, resolver, big.NewInt(0), 1798973208))
 			},
 		},
 		{
 			"renew",
 			"0x5569f33d3ab909183ce5dbec00bfe031c131ebe211dacb2b275c99d96167415d00000000000000000000000000000000000000000000000000000000000000006b3b7898",
-			func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.Renew(t.Context(), opts, NewRenewRequest(contract, id, 1799059608))
 			},
 		},
 		{
 			"unregister",
 			"0xa02b161e3ab909183ce5dbec00bfe031c131ebe211dacb2b275c99d96167415d00000000",
-			func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.Unregister(t.Context(), opts, NewIDRequest(contract, id))
 			},
 		},
 		{
 			"setSubregistry",
 			"0x341ec5593ab909183ce5dbec00bfe031c131ebe211dacb2b275c99d96167415d000000000000000000000000000000002222222222222222222222222222222222222222",
-			func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.SetSubregistry(t.Context(), opts, NewSetSubregistryRequest(contract, id, registry))
 			},
 		},
 		{
 			"setResolver",
 			"0xbc7b6d623ab909183ce5dbec00bfe031c131ebe211dacb2b275c99d96167415d000000000000000000000000000000003333333333333333333333333333333333333333",
-			func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.SetResolver(t.Context(), opts, NewSetResolverRequest(contract, id, resolver))
 			},
 		},
 		{
 			"setParent",
 			"0x5357263f000000000000000000000000b458d6a3a77919449d03e7a6903c26827c1ec43f000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000036574680000000000000000000000000000000000000000000000000000000000",
-			func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.SetParent(t.Context(), opts, NewSetParentRequest(contract, parent, "eth"))
 			},
 		},
 		{
 			"setURI",
 			"0x48688f9500000000000000000000000000000000000000000000000000000000000000400000000000000000000000004d7f0349dffb8e7bed9ffba1b9e45f7ecbd4f0f8000000000000000000000000000000000000000000000000000000000000001868747470733a2f2f656e732e646f6d61696e732f7b69647d0000000000000000",
-			func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.SetURI(t.Context(), opts, NewSetURIRequest(contract, "https://ens.domains/{id}", renderer))
 			},
 		},
 		{
 			"unsafeTransfer",
 			"0x087b079000000000000000000000000011111111111111111111111111111111111111113ab909183ce5dbec00bfe031c131ebe211dacb2b275c99d96167415d0000000000000000000000000000000000000000000000000000000000000000000000600000000000000000000000000000000000000000000000000000000000000004deadbeef00000000000000000000000000000000000000000000000000000000",
-			func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.UnsafeTransfer(t.Context(), opts, NewUnsafeTransferRequest(contract, owner, id, []byte{0xde, 0xad, 0xbe, 0xef}))
 			},
 		},
 		{
 			"unsafeBatchTransfer",
 			"0x3dd5ee860000000000000000000000001111111111111111111111111111111111111111000000000000000000000000000000000000000000000000000000000000006000000000000000000000000000000000000000000000000000000000000000c000000000000000000000000000000000000000000000000000000000000000023ab909183ce5dbec00bfe031c131ebe211dacb2b275c99d96167415d0000000000000000000000000000000000000000000000000000000000000000000000070000000000000000000000000000000000000000000000000000000000000000",
-			func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.UnsafeBatchTransfer(t.Context(), opts, NewUnsafeBatchTransferRequest(contract, owner, []*big.Int{id, big.NewInt(7)}, nil))
 			},
 		},
 		{
 			"safeTransferFrom",
 			"0xf242432a000000000000000000000000111111111111111111111111111111111111111100000000000000000000000022222222222222222222222222222222222222223ab909183ce5dbec00bfe031c131ebe211dacb2b275c99d96167415d00000000000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000a00000000000000000000000000000000000000000000000000000000000000000",
-			func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.SafeTransferFrom(t.Context(), opts, erc1155.NewSafeTransferFromRequest(contract, owner, registry, id, big.NewInt(1), nil))
 			},
 		},
 		{
 			"safeBatchTransferFrom",
 			"0x2eb2c2d60000000000000000000000001111111111111111111111111111111111111111000000000000000000000000222222222222222222222222222222222222222200000000000000000000000000000000000000000000000000000000000000a000000000000000000000000000000000000000000000000000000000000000e0000000000000000000000000000000000000000000000000000000000000012000000000000000000000000000000000000000000000000000000000000000013ab909183ce5dbec00bfe031c131ebe211dacb2b275c99d96167415d00000000000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000",
-			func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.SafeBatchTransferFrom(t.Context(), opts, erc1155.NewSafeBatchTransferFromRequest(contract, owner, registry, []*big.Int{id}, []*big.Int{big.NewInt(1)}, nil))
 			},
 		},
@@ -684,7 +673,9 @@ func TestWritesSignAndSend(t *testing.T) {
 				return nil
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			signed, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			require.NoError(t, err)
+			hash, err := signed.Hash()
 			require.NoError(t, err)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
 			require.Equal(t, uint64(7), signed.AddressNonce())
@@ -715,13 +706,13 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		data string
-		send func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, error)
 		want error
 	}{
 		{
 			"renew backwards",
 			"0x68c1425a000000000000000000000000000000000000000000000000000000006b3b7898000000000000000000000000000000000000000000000000000000006b3a2718",
-			func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.Renew(t.Context(), opts, NewRenewRequest(contract, id, 1798973208))
 			},
 			ErrCannotReduceExpiry,
@@ -729,7 +720,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 		{
 			"renew an expired name",
 			"0xc44e23743ab909183ce5dbec00bfe031c131ebe211dacb2b275c99d96167415d00000000",
-			func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.Renew(t.Context(), opts, NewRenewRequest(contract, id, 1798973208))
 			},
 			ErrLabelExpired,
@@ -737,7 +728,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 		{
 			"setResolver without the role",
 			"0x4b27a1333ab909183ce5dbec00bfe031c131ebe211dacb2b275c99d96167415d0000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000002222222222222222222222222222222222222222",
-			func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.SetResolver(t.Context(), opts, NewSetResolverRequest(contract, id, owner))
 			},
 			enhancedaccesscontrol.ErrUnauthorizedAccountRoles,
@@ -745,7 +736,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 		{
 			"register an empty label",
 			"0xbf9a2740",
-			func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.Register(t.Context(), opts, NewRegisterRequest(contract, "x", owner, owner, owner, big.NewInt(0), 1))
 			},
 			ErrLabelIsEmpty,
@@ -753,7 +744,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 		{
 			"unsafeTransfer without transfer admin",
 			"0xe58f6d5a3ab909183ce5dbec00bfe031c131ebe211dacb2b275c99d96167415d000000000000000000000000000000001111111111111111111111111111111111111111",
-			func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.UnsafeTransfer(t.Context(), opts, NewUnsafeTransferRequest(contract, owner, id, nil))
 			},
 			ErrTransferDisallowed,
@@ -761,7 +752,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 		{
 			"unsafeBatchTransfer of nothing",
 			"0x01a835140000000000000000000000000000000000000000000000000000000000000000",
-			func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.UnsafeBatchTransfer(t.Context(), opts, NewUnsafeBatchTransferRequest(contract, owner, []*big.Int{id}, nil))
 			},
 			erc1155.ErrInvalidSender,
@@ -769,7 +760,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 		{
 			"safeTransferFrom before emancipation",
 			"0x54838f98",
-			func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.SafeTransferFrom(t.Context(), opts, erc1155.NewSafeTransferFromRequest(contract, owner, registry, id, big.NewInt(1), nil))
 			},
 			ErrTransferUnsafeUntilRegistryIsEmancipated,
@@ -777,7 +768,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 		{
 			"safeBatchTransferFrom with co-assignees",
 			"0x677f1c183ab909183ce5dbec00bfe031c131ebe211dacb2b275c99d96167415d000000000000000000000000000000001111111111111111111111111111111111111111",
-			func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.SafeBatchTransferFrom(t.Context(), opts, erc1155.NewSafeBatchTransferFromRequest(contract, owner, registry, []*big.Int{id}, []*big.Int{big.NewInt(1)}, nil))
 			},
 			ErrTransferUnsafeWithMultipleAssignees,
@@ -785,7 +776,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 		{
 			"safeTransferFrom without approval",
 			"0xe237d92200000000000000000000000022222222222222222222222222222222222222220000000000000000000000001111111111111111111111111111111111111111",
-			func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *PermissionedRegistry, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.SafeTransferFrom(t.Context(), opts, erc1155.NewSafeTransferFromRequest(contract, owner, registry, id, big.NewInt(1), nil))
 			},
 			erc1155.ErrMissingApprovalForAll,
@@ -805,10 +796,9 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 				return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + tc.data + `"`)})
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			signed, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
 			require.ErrorIs(t, err, tc.want)
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 		})
 	}
 }
@@ -843,7 +833,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		WithGasLimit(60_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, _, err = New(c).Renew(ctx, bind.NewTransactOptions(key, tmpl), NewRenewRequest(contract, big.NewInt(7), 1799059608))
+	_, err = New(c).Renew(ctx, bind.NewTransactOptions(key, tmpl), NewRenewRequest(contract, big.NewInt(7), 1799059608))
 	require.NoError(t, err)
 }
 
@@ -870,12 +860,11 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 		return &rpc.ResponseError{Code: -32000, Message: "nonce too low"}
 	}).Twice()
 
-	signed, hash, err := New(c).Unregister(t.Context(), bind.NewTransactOptions(key, tmpl), NewIDRequest(contract, big.NewInt(7)))
+	signed, err := New(c).Unregister(t.Context(), bind.NewTransactOptions(key, tmpl), NewIDRequest(contract, big.NewInt(7)))
 	require.ErrorContains(t, err, "permissionedregistry: unregister: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotErrorIs(t, err, ErrUnknown)
 	require.NotErrorIs(t, err, bind.ErrInvalidRequest)
-	require.Nil(t, hash)
 	require.NotNil(t, signed)
 	require.Equal(t, uint64(9), signed.AddressNonce())
 	signedHash, err := signed.Hash()

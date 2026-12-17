@@ -118,7 +118,9 @@ func (s *PermissionedRegistrySuite) SetupSuite() {
 	code, err := encoding.Hex.Decode(s.RegistryByteCode)
 	s.Require().NoError(err)
 	deployment := deploy.NewContractDeployment(code, abi.NewTypes(abi.Address, abi.Address, abi.Uint256), []any{s.labelStore, s.from, s.rootRoles})
-	_, hash, err := deploy.NewCreateDeployer(s.client).Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreateRequest(deployment))
+	signed, err := deploy.NewCreateDeployer(s.client).Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreateRequest(deployment))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	s.deployReceipt, err = tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -224,7 +226,9 @@ func (s *PermissionedRegistrySuite) Test02RealETHRegistryReads() {
 }
 
 func (s *PermissionedRegistrySuite) Test03RootSetsParentAndURI() {
-	_, hash, err := s.registry.SetParent(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetParentRequest(s.contract, s.ethRegistry, s.prefix))
+	signed, err := s.registry.SetParent(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetParentRequest(s.contract, s.ethRegistry, s.prefix))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -237,7 +241,9 @@ func (s *PermissionedRegistrySuite) Test03RootSetsParentAndURI() {
 	s.Require().Equal(s.prefix, parents[0].Label)
 	s.Require().True(parents[0].Sender.Equal(s.from))
 
-	_, hash, err = s.registry.SetURI(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetURIRequest(s.contract, "https://evmkit.invalid/{id}.json", types.ZeroAddress()))
+	signed, err = s.registry.SetURI(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetURIRequest(s.contract, "https://evmkit.invalid/{id}.json", types.ZeroAddress()))
+	s.Require().NoError(err)
+	hash, err = signed.Hash()
 	s.Require().NoError(err)
 	receipt, err = tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -270,7 +276,9 @@ func (s *PermissionedRegistrySuite) Test04RegisterMintsATokenWithRoles() {
 	simulated, err := s.registry.CallRegister(s.ctx, bind.NewCallOptions().WithFrom(s.from), req)
 	s.Require().NoError(err)
 
-	_, hash, err := s.registry.Register(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), req)
+	signed, err := s.registry.Register(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), req)
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -394,7 +402,9 @@ func (s *PermissionedRegistrySuite) Test05RegisterRejectsTakenAndInvalidLabels()
 
 func (s *PermissionedRegistrySuite) Test06ReserveThenRegisterTheReservation() {
 	label := s.prefix + "-b"
-	_, hash, err := s.registry.Register(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRegisterRequest(s.contract, label, types.ZeroAddress(), types.ZeroAddress(), types.ZeroAddress(), big.NewInt(0), s.expiry))
+	signed, err := s.registry.Register(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRegisterRequest(s.contract, label, types.ZeroAddress(), types.ZeroAddress(), types.ZeroAddress(), big.NewInt(0), s.expiry))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -418,7 +428,9 @@ func (s *PermissionedRegistrySuite) Test06ReserveThenRegisterTheReservation() {
 	_, againErr := s.registry.CallRegister(s.ctx, bind.NewCallOptions().WithFrom(s.from), NewRegisterRequest(s.contract, label, types.ZeroAddress(), types.ZeroAddress(), types.ZeroAddress(), big.NewInt(0), s.expiry))
 	s.Require().ErrorIs(againErr, ErrLabelAlreadyReserved)
 
-	_, hash, err = s.registry.Register(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRegisterRequest(s.contract, label, s.from, types.ZeroAddress(), types.ZeroAddress(), s.registration, 0))
+	signed, err = s.registry.Register(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRegisterRequest(s.contract, label, s.from, types.ZeroAddress(), types.ZeroAddress(), s.registration, 0))
+	s.Require().NoError(err)
+	hash, err = signed.Hash()
 	s.Require().NoError(err)
 	receipt, err = tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -444,7 +456,9 @@ func (s *PermissionedRegistrySuite) Test06ReserveThenRegisterTheReservation() {
 }
 
 func (s *PermissionedRegistrySuite) Test07OwnerSetsResolverAndSubregistry() {
-	_, hash, err := s.registry.SetResolver(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetResolverRequest(s.contract, s.tokenA, s.delegate))
+	signed, err := s.registry.SetResolver(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetResolverRequest(s.contract, s.tokenA, s.delegate))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -456,7 +470,9 @@ func (s *PermissionedRegistrySuite) Test07OwnerSetsResolverAndSubregistry() {
 	s.Require().Zero(resolvers[0].TokenID.Cmp(s.tokenA))
 	s.Require().True(resolvers[0].Resolver.Equal(s.delegate))
 
-	_, hash, err = s.registry.SetSubregistry(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetSubregistryRequest(s.contract, s.tokenA, s.ethRegistry))
+	signed, err = s.registry.SetSubregistry(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetSubregistryRequest(s.contract, s.tokenA, s.ethRegistry))
+	s.Require().NoError(err)
+	hash, err = signed.Hash()
 	s.Require().NoError(err)
 	receipt, err = tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -476,7 +492,7 @@ func (s *PermissionedRegistrySuite) Test07OwnerSetsResolverAndSubregistry() {
 	s.Require().True(subregistry.Equal(s.ethRegistry))
 
 	unknown := new(big.Int).SetBytes(core.Keccak256([]byte(s.prefix + "-unknown")).Bytes())
-	_, _, expiredErr := s.registry.SetResolver(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetResolverRequest(s.contract, unknown, s.delegate))
+	_, expiredErr := s.registry.SetResolver(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetResolverRequest(s.contract, unknown, s.delegate))
 	expired, ok := errors.AsType[*LabelExpiredError](expiredErr)
 	s.Require().True(ok, "%v", expiredErr)
 	s.Require().Zero(expired.TokenID.Cmp(new(big.Int).Xor(unknown, new(big.Int).And(unknown, big.NewInt(0xffffffff)))))
@@ -488,7 +504,9 @@ func (s *PermissionedRegistrySuite) Test07OwnerSetsResolverAndSubregistry() {
 
 func (s *PermissionedRegistrySuite) Test08RenewExtendsButNeverReduces() {
 	newExpiry := s.expiry + 30*24*60*60
-	_, hash, err := s.registry.Renew(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRenewRequest(s.contract, s.tokenA, newExpiry))
+	signed, err := s.registry.Renew(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRenewRequest(s.contract, s.tokenA, newExpiry))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -504,13 +522,13 @@ func (s *PermissionedRegistrySuite) Test08RenewExtendsButNeverReduces() {
 	s.Require().NoError(err)
 	s.Require().Equal(newExpiry, expiry)
 
-	_, _, reduceErr := s.registry.Renew(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRenewRequest(s.contract, s.tokenA, s.expiry))
+	_, reduceErr := s.registry.Renew(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRenewRequest(s.contract, s.tokenA, s.expiry))
 	reduce, ok := errors.AsType[*CannotReduceExpiryError](reduceErr)
 	s.Require().True(ok, "%v", reduceErr)
 	s.Require().Equal(newExpiry, reduce.OldExpiry)
 	s.Require().Equal(s.expiry, reduce.NewExpiry)
 	unknown := new(big.Int).SetBytes(core.Keccak256([]byte(s.prefix + "-unknown")).Bytes())
-	_, _, neverErr := s.registry.Renew(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRenewRequest(s.contract, unknown, newExpiry))
+	_, neverErr := s.registry.Renew(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRenewRequest(s.contract, unknown, newExpiry))
 	s.Require().ErrorIs(neverErr, ErrLabelExpired, "a never-registered name cannot be renewed")
 
 	s.T().Logf("PermissionedRegistry Test08RenewExtendsButNeverReduces Result")
@@ -520,7 +538,9 @@ func (s *PermissionedRegistrySuite) Test08RenewExtendsButNeverReduces() {
 }
 
 func (s *PermissionedRegistrySuite) Test09GrantingRolesRegeneratesTheToken() {
-	_, hash, err := s.registry.GrantRoles(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), enhancedaccesscontrol.NewRolesRequest(s.contract, s.tokenA, enhancedaccesscontrol.MustRoleBitmap(RoleSetResolver), s.delegate))
+	signed, err := s.registry.GrantRoles(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), enhancedaccesscontrol.NewRolesRequest(s.contract, s.tokenA, enhancedaccesscontrol.MustRoleBitmap(RoleSetResolver), s.delegate))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -559,9 +579,9 @@ func (s *PermissionedRegistrySuite) Test09GrantingRolesRegeneratesTheToken() {
 }
 
 func (s *PermissionedRegistrySuite) Test10SafeTransfersWaitForEmancipation() {
-	_, _, safeErr := s.registry.SafeTransferFrom(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc1155.NewSafeTransferFromRequest(s.contract, s.from, s.recipient, s.tokenB, big.NewInt(1), nil))
+	_, safeErr := s.registry.SafeTransferFrom(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc1155.NewSafeTransferFromRequest(s.contract, s.from, s.recipient, s.tokenB, big.NewInt(1), nil))
 	s.Require().ErrorIs(safeErr, ErrTransferUnsafeUntilRegistryIsEmancipated)
-	_, _, batchErr := s.registry.SafeBatchTransferFrom(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc1155.NewSafeBatchTransferFromRequest(s.contract, s.from, s.recipient, []*big.Int{s.tokenB}, []*big.Int{big.NewInt(1)}, nil))
+	_, batchErr := s.registry.SafeBatchTransferFrom(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc1155.NewSafeBatchTransferFromRequest(s.contract, s.from, s.recipient, []*big.Int{s.tokenB}, []*big.Int{big.NewInt(1)}, nil))
 	s.Require().ErrorIs(batchErr, ErrTransferUnsafeUntilRegistryIsEmancipated)
 
 	s.T().Logf("PermissionedRegistry Test10SafeTransfersWaitForEmancipation Result")
@@ -575,7 +595,9 @@ func (s *PermissionedRegistrySuite) Test11UnsafeTransferMovesTheTokenAndItsRoles
 	roles, err := s.registry.Roles(s.ctx, nil, enhancedaccesscontrol.NewAccountRequest(s.contract, resource, s.from))
 	s.Require().NoError(err)
 
-	_, hash, err := s.registry.UnsafeTransfer(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewUnsafeTransferRequest(s.contract, s.recipient, s.tokenB, nil))
+	signed, err := s.registry.UnsafeTransfer(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewUnsafeTransferRequest(s.contract, s.recipient, s.tokenB, nil))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -598,9 +620,9 @@ func (s *PermissionedRegistrySuite) Test11UnsafeTransferMovesTheTokenAndItsRoles
 	s.Require().NoError(err)
 	s.Require().Zero(left.Sign())
 
-	_, _, approvalErr := s.registry.UnsafeTransfer(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewUnsafeTransferRequest(s.contract, s.from, s.tokenB, nil))
+	_, approvalErr := s.registry.UnsafeTransfer(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewUnsafeTransferRequest(s.contract, s.from, s.tokenB, nil))
 	s.Require().ErrorIs(approvalErr, erc1155.ErrMissingApprovalForAll)
-	_, _, receiverErr := s.registry.UnsafeTransfer(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewUnsafeTransferRequest(s.contract, types.ZeroAddress(), s.tokenA, nil))
+	_, receiverErr := s.registry.UnsafeTransfer(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewUnsafeTransferRequest(s.contract, types.ZeroAddress(), s.tokenA, nil))
 	s.Require().ErrorIs(receiverErr, erc1155.ErrInvalidReceiver)
 
 	s.T().Logf("PermissionedRegistry Test11UnsafeTransferMovesTheTokenAndItsRoles Result")
@@ -611,7 +633,9 @@ func (s *PermissionedRegistrySuite) Test11UnsafeTransferMovesTheTokenAndItsRoles
 
 func (s *PermissionedRegistrySuite) Test12RootUnregistersAndRevivesAName() {
 	label := s.prefix + "-c"
-	_, hash, err := s.registry.Register(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRegisterRequest(s.contract, label, s.from, types.ZeroAddress(), types.ZeroAddress(), s.registration, s.expiry))
+	signed, err := s.registry.Register(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRegisterRequest(s.contract, label, s.from, types.ZeroAddress(), types.ZeroAddress(), s.registration, s.expiry))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -624,7 +648,9 @@ func (s *PermissionedRegistrySuite) Test12RootUnregistersAndRevivesAName() {
 	resource, err := s.registry.GetResource(s.ctx, nil, NewIDRequest(s.contract, tokenID))
 	s.Require().NoError(err)
 
-	_, hash, err = s.registry.Unregister(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewIDRequest(s.contract, tokenID))
+	signed, err = s.registry.Unregister(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewIDRequest(s.contract, tokenID))
+	s.Require().NoError(err)
+	hash, err = signed.Hash()
 	s.Require().NoError(err)
 	receipt, err = tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -645,10 +671,12 @@ func (s *PermissionedRegistrySuite) Test12RootUnregistersAndRevivesAName() {
 	s.Require().Equal(StatusAvailable, state.Status)
 	s.Require().True(state.LatestOwner.Equal(types.ZeroAddress()))
 	s.Require().NotZero(state.Resource.Cmp(resource), "an expired name gets a fresh resource")
-	_, _, setErr := s.registry.SetResolver(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetResolverRequest(s.contract, tokenID, s.resolver))
+	_, setErr := s.registry.SetResolver(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetResolverRequest(s.contract, tokenID, s.resolver))
 	s.Require().ErrorIs(setErr, ErrLabelExpired)
 
-	_, hash, err = s.registry.Renew(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRenewRequest(s.contract, tokenID, s.expiry))
+	signed, err = s.registry.Renew(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRenewRequest(s.contract, tokenID, s.expiry))
+	s.Require().NoError(err)
+	hash, err = signed.Hash()
 	s.Require().NoError(err)
 	receipt, err = tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -665,7 +693,9 @@ func (s *PermissionedRegistrySuite) Test12RootUnregistersAndRevivesAName() {
 
 func (s *PermissionedRegistrySuite) Test13RevokingRootUnregisterEmancipates() {
 	unregister := enhancedaccesscontrol.MustRoleBitmap(RoleUnregister, RoleUnregisterAdmin)
-	_, hash, err := s.registry.RevokeRootRoles(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), enhancedaccesscontrol.NewRootRolesRequest(s.contract, unregister, s.from))
+	signed, err := s.registry.RevokeRootRoles(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), enhancedaccesscontrol.NewRootRolesRequest(s.contract, unregister, s.from))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -678,7 +708,7 @@ func (s *PermissionedRegistrySuite) Test13RevokingRootUnregisterEmancipates() {
 	regenerated, err := ExtractTokensRegenerated(receipt.Logs)
 	s.Require().NoError(err)
 	s.Require().Empty(regenerated, "root role changes regenerate no token")
-	_, _, unregisterErr := s.registry.Unregister(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewIDRequest(s.contract, s.tokenA))
+	_, unregisterErr := s.registry.Unregister(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewIDRequest(s.contract, s.tokenA))
 	s.Require().ErrorIs(unregisterErr, enhancedaccesscontrol.ErrUnauthorizedAccountRoles)
 
 	s.T().Logf("PermissionedRegistry Test13RevokingRootUnregisterEmancipates Result")
@@ -687,7 +717,7 @@ func (s *PermissionedRegistrySuite) Test13RevokingRootUnregisterEmancipates() {
 }
 
 func (s *PermissionedRegistrySuite) Test14SafeTransferNeedsASoleAssignee() {
-	_, _, multipleErr := s.registry.SafeTransferFrom(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc1155.NewSafeTransferFromRequest(s.contract, s.from, s.recipient, s.tokenA, big.NewInt(1), nil))
+	_, multipleErr := s.registry.SafeTransferFrom(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc1155.NewSafeTransferFromRequest(s.contract, s.from, s.recipient, s.tokenA, big.NewInt(1), nil))
 	multiple, ok := errors.AsType[*TransferError](multipleErr)
 	s.Require().True(ok, "%v", multipleErr)
 	s.Require().ErrorIs(multiple, ErrTransferUnsafeWithMultipleAssignees)
@@ -695,7 +725,9 @@ func (s *PermissionedRegistrySuite) Test14SafeTransferNeedsASoleAssignee() {
 	s.Require().True(multiple.From.Equal(s.from))
 
 	label := s.prefix + "-d"
-	_, hash, err := s.registry.Register(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRegisterRequest(s.contract, label, s.from, types.ZeroAddress(), types.ZeroAddress(), s.registration, s.expiry))
+	signed, err := s.registry.Register(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRegisterRequest(s.contract, label, s.from, types.ZeroAddress(), types.ZeroAddress(), s.registration, s.expiry))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -706,7 +738,9 @@ func (s *PermissionedRegistrySuite) Test14SafeTransferNeedsASoleAssignee() {
 	s.Require().Len(registered, 1)
 	tokenID := registered[0].TokenID
 
-	_, hash, err = s.registry.SafeBatchTransferFrom(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc1155.NewSafeBatchTransferFromRequest(s.contract, s.from, s.recipient, []*big.Int{tokenID}, []*big.Int{big.NewInt(1)}, nil))
+	signed, err = s.registry.SafeBatchTransferFrom(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc1155.NewSafeBatchTransferFromRequest(s.contract, s.from, s.recipient, []*big.Int{tokenID}, []*big.Int{big.NewInt(1)}, nil))
+	s.Require().NoError(err)
+	hash, err = signed.Hash()
 	s.Require().NoError(err)
 	receipt, err = tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -736,7 +770,9 @@ func (s *PermissionedRegistrySuite) Test14SafeTransferNeedsASoleAssignee() {
 func (s *PermissionedRegistrySuite) Test15TransfersNeedTransferAdmin() {
 	label := s.prefix + "-e"
 	roles := enhancedaccesscontrol.MustRoleBitmap(RoleSetResolver, RoleSetResolverAdmin)
-	_, hash, err := s.registry.Register(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRegisterRequest(s.contract, label, s.from, types.ZeroAddress(), types.ZeroAddress(), roles, s.expiry))
+	signed, err := s.registry.Register(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRegisterRequest(s.contract, label, s.from, types.ZeroAddress(), types.ZeroAddress(), roles, s.expiry))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -747,13 +783,13 @@ func (s *PermissionedRegistrySuite) Test15TransfersNeedTransferAdmin() {
 	s.Require().Len(registered, 1)
 	tokenID := registered[0].TokenID
 
-	_, _, unsafeErr := s.registry.UnsafeBatchTransfer(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewUnsafeBatchTransferRequest(s.contract, s.recipient, []*big.Int{tokenID}, nil))
+	_, unsafeErr := s.registry.UnsafeBatchTransfer(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewUnsafeBatchTransferRequest(s.contract, s.recipient, []*big.Int{tokenID}, nil))
 	disallowed, ok := errors.AsType[*TransferError](unsafeErr)
 	s.Require().True(ok, "%v", unsafeErr)
 	s.Require().ErrorIs(disallowed, ErrTransferDisallowed)
 	s.Require().Zero(disallowed.TokenID.Cmp(tokenID))
 	s.Require().True(disallowed.From.Equal(s.from))
-	_, _, safeErr := s.registry.SafeTransferFrom(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc1155.NewSafeTransferFromRequest(s.contract, s.from, s.recipient, tokenID, big.NewInt(1), nil))
+	_, safeErr := s.registry.SafeTransferFrom(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc1155.NewSafeTransferFromRequest(s.contract, s.from, s.recipient, tokenID, big.NewInt(1), nil))
 	s.Require().ErrorIs(safeErr, ErrTransferDisallowed)
 
 	s.T().Logf("PermissionedRegistry Test15TransfersNeedTransferAdmin Result")

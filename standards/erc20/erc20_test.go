@@ -135,7 +135,9 @@ func (s *ERC20Suite) SetupSuite() {
 			salt,
 		)
 
-		deployTx, hash, err := s.deployer.Deploy(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(s.factory, deployment))
+		deployTx, err := s.deployer.Deploy(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(s.factory, deployment))
+		s.Require().NoError(err)
+		hash, err := deployTx.Hash()
 		s.Require().NoError(err)
 
 		s.mu.Lock()
@@ -501,7 +503,9 @@ func (s *ERC20Suite) Test11Transfer() {
 			tmpl.WithNonce(txs[0].AddressNonce() + uint64(i))
 		}
 
-		signed, hash, err := s.erc20.Transfer(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewTransferRequest(token, s.to, s.value))
+		signed, err := s.erc20.Transfer(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewTransferRequest(token, s.to, s.value))
+		s.Require().NoError(err)
+		hash, err := signed.Hash()
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, signed.MaxFee())
@@ -586,7 +590,9 @@ func (s *ERC20Suite) Test13Approve() {
 			tmpl.WithNonce(txs[0].AddressNonce() + uint64(i))
 		}
 
-		signed, hash, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewApproveRequest(token, s.to, s.value))
+		signed, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewApproveRequest(token, s.to, s.value))
+		s.Require().NoError(err)
+		hash, err := signed.Hash()
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, signed.MaxFee())
@@ -636,7 +642,9 @@ func (s *ERC20Suite) Test14TransferFrom() {
 			tmpl.WithNonce(approveTxs[0].AddressNonce() + uint64(i))
 		}
 
-		signed, hash, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewApproveRequest(token, s.from, s.value))
+		signed, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewApproveRequest(token, s.from, s.value))
+		s.Require().NoError(err)
+		hash, err := signed.Hash()
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, signed.MaxFee())
@@ -671,7 +679,9 @@ func (s *ERC20Suite) Test14TransferFrom() {
 			tmpl.WithNonce(transferTxs[0].AddressNonce() + uint64(i))
 		}
 
-		signed, hash, err := s.erc20.TransferFrom(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewTransferFromRequest(token, s.from, s.to, s.value))
+		signed, err := s.erc20.TransferFrom(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewTransferFromRequest(token, s.from, s.to, s.value))
+		s.Require().NoError(err)
+		hash, err := signed.Hash()
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, signed.MaxFee())

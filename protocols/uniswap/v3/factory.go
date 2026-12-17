@@ -18,9 +18,9 @@ type IFactory interface {
 	GetPool(ctx context.Context, opts *bind.CallOptions, req *GetPoolRequest) (*types.Address, error)
 	CallCreatePool(ctx context.Context, opts *bind.CallOptions, req *CreatePoolRequest) (*types.Address, error)
 
-	CreatePool(ctx context.Context, opts *bind.TransactOptions, req *CreatePoolRequest) (core.Transaction, *types.Hash, error)
-	SetOwner(ctx context.Context, opts *bind.TransactOptions, req *SetOwnerRequest) (core.Transaction, *types.Hash, error)
-	EnableFeeAmount(ctx context.Context, opts *bind.TransactOptions, req *EnableFeeAmountRequest) (core.Transaction, *types.Hash, error)
+	CreatePool(ctx context.Context, opts *bind.TransactOptions, req *CreatePoolRequest) (core.Transaction, error)
+	SetOwner(ctx context.Context, opts *bind.TransactOptions, req *SetOwnerRequest) (core.Transaction, error)
+	EnableFeeAmount(ctx context.Context, opts *bind.TransactOptions, req *EnableFeeAmountRequest) (core.Transaction, error)
 }
 
 var _ IFactory = (*Factory)(nil)
@@ -129,58 +129,58 @@ func (f *Factory) CallCreatePool(ctx context.Context, opts *bind.CallOptions, re
 }
 
 // CreatePool sends createPool(tokenA, tokenB, fee) on req.Contract, signed by opts.Signer; the new pool comes back via ExtractPoolCreated.
-func (f *Factory) CreatePool(ctx context.Context, opts *bind.TransactOptions, req *CreatePoolRequest) (core.Transaction, *types.Hash, error) {
+func (f *Factory) CreatePool(ctx context.Context, opts *bind.TransactOptions, req *CreatePoolRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: createPool: %w", err)
+		return nil, fmt.Errorf("uniswapv3: createPool: %w", err)
 	}
 
 	calldata, err := EncodeCreatePool(req.TokenA, req.TokenB, req.Fee)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: createPool: %w", err)
+		return nil, fmt.Errorf("uniswapv3: createPool: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, f.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, f.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv3: createPool: %w", mapFactoryRevertError(err))
+		return signed, fmt.Errorf("uniswapv3: createPool: %w", mapFactoryRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // SetOwner sends setOwner(_owner) on req.Contract, signed by opts.Signer, which must be the owner or it reverts with ErrReverted.
-func (f *Factory) SetOwner(ctx context.Context, opts *bind.TransactOptions, req *SetOwnerRequest) (core.Transaction, *types.Hash, error) {
+func (f *Factory) SetOwner(ctx context.Context, opts *bind.TransactOptions, req *SetOwnerRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: setOwner: %w", err)
+		return nil, fmt.Errorf("uniswapv3: setOwner: %w", err)
 	}
 
 	calldata, err := EncodeSetOwner(req.Owner)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: setOwner: %w", err)
+		return nil, fmt.Errorf("uniswapv3: setOwner: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, f.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, f.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv3: setOwner: %w", mapFactoryRevertError(err))
+		return signed, fmt.Errorf("uniswapv3: setOwner: %w", mapFactoryRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // EnableFeeAmount sends enableFeeAmount(fee, tickSpacing) on req.Contract, signed by opts.Signer, which must be the owner or it reverts with ErrReverted.
-func (f *Factory) EnableFeeAmount(ctx context.Context, opts *bind.TransactOptions, req *EnableFeeAmountRequest) (core.Transaction, *types.Hash, error) {
+func (f *Factory) EnableFeeAmount(ctx context.Context, opts *bind.TransactOptions, req *EnableFeeAmountRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: enableFeeAmount: %w", err)
+		return nil, fmt.Errorf("uniswapv3: enableFeeAmount: %w", err)
 	}
 
 	calldata, err := EncodeEnableFeeAmount(req.Fee, req.TickSpacing)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: enableFeeAmount: %w", err)
+		return nil, fmt.Errorf("uniswapv3: enableFeeAmount: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, f.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, f.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv3: enableFeeAmount: %w", mapFactoryRevertError(err))
+		return signed, fmt.Errorf("uniswapv3: enableFeeAmount: %w", mapFactoryRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }

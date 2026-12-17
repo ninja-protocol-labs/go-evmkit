@@ -201,7 +201,9 @@ func FuzzRouterSwapExactETHForTokensThroughClient(f *testing.F) {
 		}).Once()
 
 		opts := bind.NewTransactOptions(key, tmpl)
-		signed, hash, err := NewRouter(c).SwapExactETHForTokens(t.Context(), opts, NewSwapExactETHForTokensRequest(router, amountOutMin, path, to, deadline, amountIn))
+		signed, err := NewRouter(c).SwapExactETHForTokens(t.Context(), opts, NewSwapExactETHForTokensRequest(router, amountOutMin, path, to, deadline, amountIn))
+		require.NoError(t, err)
+		hash, err := signed.Hash()
 		require.NoError(t, err)
 		require.True(t, hash.Equal(core.Keccak256(raw)))
 		require.Equal(t, nonce, signed.AddressNonce())

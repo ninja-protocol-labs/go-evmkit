@@ -265,7 +265,9 @@ func (s *RouterSwapSuite) swap(path []*types.Address, fees []*big.Int, amountIn 
 		approveTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 			WithBaseFeeMultiplier(s.PriceBuffer).
 			WithGasLimitBuffer(s.LimitBuffer)
-		approveTx, approveHash, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, approveTmpl), erc20.NewApproveRequest(tokenIn, s.router, amountIn))
+		approveTx, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, approveTmpl), erc20.NewApproveRequest(tokenIn, s.router, amountIn))
+		s.Require().NoError(err)
+		approveHash, err := approveTx.Hash()
 		s.Require().NoError(err)
 		s.totalFee.Add(s.totalFee, approveTx.MaxFee())
 
@@ -334,9 +336,15 @@ func (s *RouterSwapSuite) swap(path []*types.Address, fees []*big.Int, amountIn 
 		unwrapCalldata, encErr := EncodeRouterUnwrapWETH9(amountOutMin, s.from)
 		s.Require().NoError(encErr)
 		deadline := big.NewInt(time.Now().Add(10 * time.Minute).Unix())
-		swapTx, swapHash, err = s.v3Router.Multicall(s.ctx, opts, NewRouterMulticallRequest(s.router, [][]byte{swapCalldata, unwrapCalldata}, deadline, previewValue))
+		swapTx, err = s.v3Router.Multicall(s.ctx, opts, NewRouterMulticallRequest(s.router, [][]byte{swapCalldata, unwrapCalldata}, deadline, previewValue))
+		if err == nil {
+			swapHash, err = swapTx.Hash()
+		}
 	} else {
-		swapTx, swapHash, err = s.v3Router.ExactInput(s.ctx, opts, NewExactInputRequest(s.router, NewExactInputParams(encodedPath, recipient, amountIn, amountOutMin), previewValue))
+		swapTx, err = s.v3Router.ExactInput(s.ctx, opts, NewExactInputRequest(s.router, NewExactInputParams(encodedPath, recipient, amountIn, amountOutMin), previewValue))
+		if err == nil {
+			swapHash, err = swapTx.Hash()
+		}
 	}
 	s.Require().NoError(err)
 	s.totalFee.Add(s.totalFee, swapTx.MaxFee())
@@ -560,7 +568,9 @@ func (s *RouterLifeCycleSuite) SetupSuite() {
 			WithBaseFeeMultiplier(150).
 			WithGasLimitBuffer(300)
 
-		deployTx, hash, err := s.deployer.Deploy(s.ctx, bind.NewTransactOptions(s.signer, tmpl), deploy.NewCreate2Request(s.nicks, deployment))
+		deployTx, err := s.deployer.Deploy(s.ctx, bind.NewTransactOptions(s.signer, tmpl), deploy.NewCreate2Request(s.nicks, deployment))
+		s.Require().NoError(err)
+		hash, err := deployTx.Hash()
 		s.Require().NoError(err)
 
 		s.mu.Lock()
@@ -834,7 +844,9 @@ func (s *RouterLifeCycleSuite) Test02CreateAndInitializePoolIfNecessary() {
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithBaseFeeMultiplier(150).
 		WithGasLimitBuffer(300)
-	sentTx, hash, err := s.v3Nfpm.CreateAndInitializePoolIfNecessary(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewCreateAndInitializePoolIfNecessaryRequest(s.nfpm, s.tokenA, s.tokenB, s.Fee, sqrtPriceX96))
+	sentTx, err := s.v3Nfpm.CreateAndInitializePoolIfNecessary(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewCreateAndInitializePoolIfNecessaryRequest(s.nfpm, s.tokenA, s.tokenB, s.Fee, sqrtPriceX96))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -909,7 +921,9 @@ func (s *RouterLifeCycleSuite) Test03Mint() {
 		tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 			WithBaseFeeMultiplier(150).
 			WithGasLimitBuffer(300)
-		approveTx, approveHash, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), erc20.NewApproveRequest(token, s.nfpm, amount))
+		approveTx, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), erc20.NewApproveRequest(token, s.nfpm, amount))
+		s.Require().NoError(err)
+		approveHash, err := approveTx.Hash()
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, approveTx.MaxFee())
@@ -945,7 +959,9 @@ func (s *RouterLifeCycleSuite) Test03Mint() {
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)
 	tmpl.WithBaseFeeMultiplier(150)
 	tmpl.WithGasLimitBuffer(300)
-	sentTx, hash, err := s.v3Nfpm.Mint(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewNFPMMintRequest(s.nfpm, params, nil))
+	sentTx, err := s.v3Nfpm.Mint(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewNFPMMintRequest(s.nfpm, params, nil))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -1009,7 +1025,9 @@ func (s *RouterLifeCycleSuite) Test04ExactInputSingle() {
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithBaseFeeMultiplier(150).
 		WithGasLimitBuffer(300)
-	approveTx, approveHash, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), erc20.NewApproveRequest(s.tokenA, s.router, amountIn))
+	approveTx, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), erc20.NewApproveRequest(s.tokenA, s.router, amountIn))
+	s.Require().NoError(err)
+	approveHash, err := approveTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, approveTx.MaxFee())
@@ -1060,7 +1078,9 @@ func (s *RouterLifeCycleSuite) Test04ExactInputSingle() {
 	swapTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithBaseFeeMultiplier(150).
 		WithGasLimitBuffer(300)
-	sentTx, hash, err := s.v3Router.ExactInputSingle(s.ctx, bind.NewTransactOptions(s.signer, swapTmpl), NewExactInputSingleRequest(s.router, params, nil))
+	sentTx, err := s.v3Router.ExactInputSingle(s.ctx, bind.NewTransactOptions(s.signer, swapTmpl), NewExactInputSingleRequest(s.router, params, nil))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -1116,7 +1136,9 @@ func (s *RouterLifeCycleSuite) Test05ExactOutputSingle() {
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithBaseFeeMultiplier(150).
 		WithGasLimitBuffer(300)
-	approveTx, approveHash, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), erc20.NewApproveRequest(s.tokenB, s.router, approveCap))
+	approveTx, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), erc20.NewApproveRequest(s.tokenB, s.router, approveCap))
+	s.Require().NoError(err)
+	approveHash, err := approveTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, approveTx.MaxFee())
@@ -1159,7 +1181,9 @@ func (s *RouterLifeCycleSuite) Test05ExactOutputSingle() {
 	swapTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithBaseFeeMultiplier(150).
 		WithGasLimitBuffer(300)
-	sentTx, hash, err := s.v3Router.ExactOutputSingle(s.ctx, bind.NewTransactOptions(s.signer, swapTmpl), NewExactOutputSingleRequest(s.router, params, nil))
+	sentTx, err := s.v3Router.ExactOutputSingle(s.ctx, bind.NewTransactOptions(s.signer, swapTmpl), NewExactOutputSingleRequest(s.router, params, nil))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -1221,7 +1245,9 @@ func (s *RouterLifeCycleSuite) Test06CreateAndInitializePoolBC() {
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithBaseFeeMultiplier(150).
 		WithGasLimitBuffer(300)
-	sentTx, hash, err := s.v3Nfpm.CreateAndInitializePoolIfNecessary(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewCreateAndInitializePoolIfNecessaryRequest(s.nfpm, s.tokenB, s.tokenC, s.Fee, sqrtPriceX96))
+	sentTx, err := s.v3Nfpm.CreateAndInitializePoolIfNecessary(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewCreateAndInitializePoolIfNecessaryRequest(s.nfpm, s.tokenB, s.tokenC, s.Fee, sqrtPriceX96))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -1286,7 +1312,9 @@ func (s *RouterLifeCycleSuite) Test07MintBC() {
 		tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 			WithBaseFeeMultiplier(150).
 			WithGasLimitBuffer(300)
-		approveTx, approveHash, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), erc20.NewApproveRequest(token, s.nfpm, amount))
+		approveTx, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), erc20.NewApproveRequest(token, s.nfpm, amount))
+		s.Require().NoError(err)
+		approveHash, err := approveTx.Hash()
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, approveTx.MaxFee())
@@ -1322,7 +1350,9 @@ func (s *RouterLifeCycleSuite) Test07MintBC() {
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)
 	tmpl.WithBaseFeeMultiplier(150)
 	tmpl.WithGasLimitBuffer(300)
-	sentTx, hash, err := s.v3Nfpm.Mint(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewNFPMMintRequest(s.nfpm, params, nil))
+	sentTx, err := s.v3Nfpm.Mint(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewNFPMMintRequest(s.nfpm, params, nil))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -1389,7 +1419,9 @@ func (s *RouterLifeCycleSuite) Test08ExactInput() {
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithBaseFeeMultiplier(150).
 		WithGasLimitBuffer(300)
-	approveTx, approveHash, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), erc20.NewApproveRequest(s.tokenA, s.router, amountIn))
+	approveTx, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), erc20.NewApproveRequest(s.tokenA, s.router, amountIn))
+	s.Require().NoError(err)
+	approveHash, err := approveTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, approveTx.MaxFee())
@@ -1432,7 +1464,9 @@ func (s *RouterLifeCycleSuite) Test08ExactInput() {
 	swapTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithBaseFeeMultiplier(150).
 		WithGasLimitBuffer(300)
-	sentTx, hash, err := s.v3Router.ExactInput(s.ctx, bind.NewTransactOptions(s.signer, swapTmpl), NewExactInputRequest(s.router, params, nil))
+	sentTx, err := s.v3Router.ExactInput(s.ctx, bind.NewTransactOptions(s.signer, swapTmpl), NewExactInputRequest(s.router, params, nil))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -1509,7 +1543,9 @@ func (s *RouterLifeCycleSuite) Test09ExactInputSingleTooLittleReceived() {
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithBaseFeeMultiplier(150).
 		WithGasLimitBuffer(300)
-	approveTx, approveHash, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), erc20.NewApproveRequest(s.tokenA, s.router, amountIn))
+	approveTx, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), erc20.NewApproveRequest(s.tokenA, s.router, amountIn))
+	s.Require().NoError(err)
+	approveHash, err := approveTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, approveTx.MaxFee())
@@ -1542,7 +1578,9 @@ func (s *RouterLifeCycleSuite) Test10ExactOutputSingleTooMuchRequested() {
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithBaseFeeMultiplier(150).
 		WithGasLimitBuffer(300)
-	approveTx, approveHash, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), erc20.NewApproveRequest(s.tokenB, s.router, approveCap))
+	approveTx, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), erc20.NewApproveRequest(s.tokenB, s.router, approveCap))
+	s.Require().NoError(err)
+	approveHash, err := approveTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, approveTx.MaxFee())
@@ -1577,7 +1615,9 @@ func (s *RouterLifeCycleSuite) Test11ExactOutput() {
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithBaseFeeMultiplier(150).
 		WithGasLimitBuffer(300)
-	approveTx, approveHash, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), erc20.NewApproveRequest(s.tokenC, s.router, approveCap))
+	approveTx, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), erc20.NewApproveRequest(s.tokenC, s.router, approveCap))
+	s.Require().NoError(err)
+	approveHash, err := approveTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, approveTx.MaxFee())
@@ -1616,7 +1656,9 @@ func (s *RouterLifeCycleSuite) Test11ExactOutput() {
 	swapTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithBaseFeeMultiplier(150).
 		WithGasLimitBuffer(300)
-	sentTx, hash, err := s.v3Router.ExactOutput(s.ctx, bind.NewTransactOptions(s.signer, swapTmpl), NewExactOutputRequest(s.router, params, nil))
+	sentTx, err := s.v3Router.ExactOutput(s.ctx, bind.NewTransactOptions(s.signer, swapTmpl), NewExactOutputRequest(s.router, params, nil))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -1685,7 +1727,9 @@ func (s *RouterLifeCycleSuite) Test12ExactInputTooLittleReceived() {
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithBaseFeeMultiplier(150).
 		WithGasLimitBuffer(300)
-	approveTx, approveHash, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), erc20.NewApproveRequest(s.tokenA, s.router, amountIn))
+	approveTx, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), erc20.NewApproveRequest(s.tokenA, s.router, amountIn))
+	s.Require().NoError(err)
+	approveHash, err := approveTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, approveTx.MaxFee())
@@ -1721,7 +1765,9 @@ func (s *RouterLifeCycleSuite) Test13ExactOutputTooMuchRequested() {
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithBaseFeeMultiplier(150).
 		WithGasLimitBuffer(300)
-	approveTx, approveHash, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), erc20.NewApproveRequest(s.tokenC, s.router, approveCap))
+	approveTx, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), erc20.NewApproveRequest(s.tokenC, s.router, approveCap))
+	s.Require().NoError(err)
+	approveHash, err := approveTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, approveTx.MaxFee())
@@ -1753,7 +1799,9 @@ func (s *RouterLifeCycleSuite) Test14ExactInputSingleContractBalanceSentinel() {
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithBaseFeeMultiplier(150).
 		WithGasLimitBuffer(300)
-	transferTx, transferHash, err := s.erc20.Transfer(s.ctx, bind.NewTransactOptions(s.signer, tmpl), erc20.NewTransferRequest(s.tokenA, s.router, amountToSend))
+	transferTx, err := s.erc20.Transfer(s.ctx, bind.NewTransactOptions(s.signer, tmpl), erc20.NewTransferRequest(s.tokenA, s.router, amountToSend))
+	s.Require().NoError(err)
+	transferHash, err := transferTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, transferTx.MaxFee())
@@ -1783,7 +1831,9 @@ func (s *RouterLifeCycleSuite) Test14ExactInputSingleContractBalanceSentinel() {
 	swapTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithBaseFeeMultiplier(150).
 		WithGasLimitBuffer(300)
-	sentTx, hash, err := s.v3Router.ExactInputSingle(s.ctx, bind.NewTransactOptions(s.signer, swapTmpl), NewExactInputSingleRequest(s.router, params, nil))
+	sentTx, err := s.v3Router.ExactInputSingle(s.ctx, bind.NewTransactOptions(s.signer, swapTmpl), NewExactInputSingleRequest(s.router, params, nil))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -1831,7 +1881,9 @@ func (s *RouterLifeCycleSuite) Test15ExactOutputSinglePriceLimitPartialFill() {
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithBaseFeeMultiplier(150).
 		WithGasLimitBuffer(300)
-	approveTx, approveHash, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), erc20.NewApproveRequest(s.tokenB, s.router, approveCap))
+	approveTx, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), erc20.NewApproveRequest(s.tokenB, s.router, approveCap))
+	s.Require().NoError(err)
+	approveHash, err := approveTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, approveTx.MaxFee())
@@ -1855,7 +1907,9 @@ func (s *RouterLifeCycleSuite) Test15ExactOutputSinglePriceLimitPartialFill() {
 	swapTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithBaseFeeMultiplier(150).
 		WithGasLimitBuffer(300)
-	sentTx, hash, err := s.v3Router.ExactOutputSingle(s.ctx, bind.NewTransactOptions(s.signer, swapTmpl), NewExactOutputSingleRequest(s.router, params, nil))
+	sentTx, err := s.v3Router.ExactOutputSingle(s.ctx, bind.NewTransactOptions(s.signer, swapTmpl), NewExactOutputSingleRequest(s.router, params, nil))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -1895,7 +1949,9 @@ func (s *RouterLifeCycleSuite) Test16ExactInputSingleMsgSenderRecipientSentinel(
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithBaseFeeMultiplier(150).
 		WithGasLimitBuffer(300)
-	approveTx, approveHash, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), erc20.NewApproveRequest(s.tokenA, s.router, amountIn))
+	approveTx, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), erc20.NewApproveRequest(s.tokenA, s.router, amountIn))
+	s.Require().NoError(err)
+	approveHash, err := approveTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, approveTx.MaxFee())
@@ -1927,7 +1983,9 @@ func (s *RouterLifeCycleSuite) Test16ExactInputSingleMsgSenderRecipientSentinel(
 	swapTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithBaseFeeMultiplier(150).
 		WithGasLimitBuffer(300)
-	sentTx, hash, err := s.v3Router.ExactInputSingle(s.ctx, bind.NewTransactOptions(s.signer, swapTmpl), NewExactInputSingleRequest(s.router, params, nil))
+	sentTx, err := s.v3Router.ExactInputSingle(s.ctx, bind.NewTransactOptions(s.signer, swapTmpl), NewExactInputSingleRequest(s.router, params, nil))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -1977,7 +2035,9 @@ func (s *RouterLifeCycleSuite) Test17CreateAndInitializePoolWETH() {
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithBaseFeeMultiplier(150).
 		WithGasLimitBuffer(300)
-	sentTx, hash, err := s.v3Nfpm.CreateAndInitializePoolIfNecessary(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewCreateAndInitializePoolIfNecessaryRequest(s.nfpm, s.wethToken0, s.wethToken1, s.Fee, sqrtPriceX96))
+	sentTx, err := s.v3Nfpm.CreateAndInitializePoolIfNecessary(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewCreateAndInitializePoolIfNecessaryRequest(s.nfpm, s.wethToken0, s.wethToken1, s.Fee, sqrtPriceX96))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -2024,7 +2084,9 @@ func (s *RouterLifeCycleSuite) Test18MintWETH() {
 		tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 			WithBaseFeeMultiplier(150).
 			WithGasLimitBuffer(300)
-		approveTx, approveHash, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), erc20.NewApproveRequest(token, s.nfpm, amount))
+		approveTx, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), erc20.NewApproveRequest(token, s.nfpm, amount))
+		s.Require().NoError(err)
+		approveHash, err := approveTx.Hash()
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, approveTx.MaxFee())
@@ -2053,7 +2115,9 @@ func (s *RouterLifeCycleSuite) Test18MintWETH() {
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)
 	tmpl.WithBaseFeeMultiplier(150)
 	tmpl.WithGasLimitBuffer(300)
-	sentTx, hash, err := s.v3Nfpm.Mint(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewNFPMMintRequest(s.nfpm, params, nil))
+	sentTx, err := s.v3Nfpm.Mint(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewNFPMMintRequest(s.nfpm, params, nil))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -2098,7 +2162,9 @@ func (s *RouterLifeCycleSuite) Test19ExactInputSingleNativeETH() {
 	swapTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithBaseFeeMultiplier(150).
 		WithGasLimitBuffer(300)
-	sentTx, hash, err := s.v3Router.ExactInputSingle(s.ctx, bind.NewTransactOptions(s.signer, swapTmpl), NewExactInputSingleRequest(s.router, params, value))
+	sentTx, err := s.v3Router.ExactInputSingle(s.ctx, bind.NewTransactOptions(s.signer, swapTmpl), NewExactInputSingleRequest(s.router, params, value))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -2142,7 +2208,9 @@ func (s *RouterLifeCycleSuite) Test20SweepToken() {
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithBaseFeeMultiplier(150).
 		WithGasLimitBuffer(300)
-	transferTx, transferHash, err := s.erc20.Transfer(s.ctx, bind.NewTransactOptions(s.signer, tmpl), erc20.NewTransferRequest(s.tokenA, s.router, amountToSweep))
+	transferTx, err := s.erc20.Transfer(s.ctx, bind.NewTransactOptions(s.signer, tmpl), erc20.NewTransferRequest(s.tokenA, s.router, amountToSweep))
+	s.Require().NoError(err)
+	transferHash, err := transferTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, transferTx.MaxFee())
@@ -2163,7 +2231,9 @@ func (s *RouterLifeCycleSuite) Test20SweepToken() {
 	sweepTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithBaseFeeMultiplier(150).
 		WithGasLimitBuffer(300)
-	sentTx, hash, err := s.v3Router.SweepToken(s.ctx, bind.NewTransactOptions(s.signer, sweepTmpl), NewRouterSweepTokenRequest(s.router, s.tokenA, amountToSweep, s.from))
+	sentTx, err := s.v3Router.SweepToken(s.ctx, bind.NewTransactOptions(s.signer, sweepTmpl), NewRouterSweepTokenRequest(s.router, s.tokenA, amountToSweep, s.from))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -2210,7 +2280,9 @@ func (s *RouterLifeCycleSuite) Test21SweepTokenWithFee() {
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithBaseFeeMultiplier(150).
 		WithGasLimitBuffer(300)
-	transferTx, transferHash, err := s.erc20.Transfer(s.ctx, bind.NewTransactOptions(s.signer, tmpl), erc20.NewTransferRequest(s.tokenA, s.router, amountToSweep))
+	transferTx, err := s.erc20.Transfer(s.ctx, bind.NewTransactOptions(s.signer, tmpl), erc20.NewTransferRequest(s.tokenA, s.router, amountToSweep))
+	s.Require().NoError(err)
+	transferHash, err := transferTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, transferTx.MaxFee())
@@ -2233,7 +2305,9 @@ func (s *RouterLifeCycleSuite) Test21SweepTokenWithFee() {
 	sweepTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithBaseFeeMultiplier(150).
 		WithGasLimitBuffer(300)
-	sentTx, hash, err := s.v3Router.SweepTokenWithFee(s.ctx, bind.NewTransactOptions(s.signer, sweepTmpl), NewRouterSweepTokenWithFeeRequest(s.router, s.tokenA, amountToSweep, s.from, feeBips, s.feeRecipient))
+	sentTx, err := s.v3Router.SweepTokenWithFee(s.ctx, bind.NewTransactOptions(s.signer, sweepTmpl), NewRouterSweepTokenWithFeeRequest(s.router, s.tokenA, amountToSweep, s.from, feeBips, s.feeRecipient))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -2294,7 +2368,9 @@ func (s *RouterLifeCycleSuite) Test22UnwrapWETH9() {
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithBaseFeeMultiplier(150).
 		WithGasLimitBuffer(300)
-	transferTx, transferHash, err := s.erc20.Transfer(s.ctx, bind.NewTransactOptions(s.signer, tmpl), erc20.NewTransferRequest(s.weth9, s.router, amountToUnwrap))
+	transferTx, err := s.erc20.Transfer(s.ctx, bind.NewTransactOptions(s.signer, tmpl), erc20.NewTransferRequest(s.weth9, s.router, amountToUnwrap))
+	s.Require().NoError(err)
+	transferHash, err := transferTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, transferTx.MaxFee())
@@ -2317,7 +2393,9 @@ func (s *RouterLifeCycleSuite) Test22UnwrapWETH9() {
 	unwrapTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithBaseFeeMultiplier(150).
 		WithGasLimitBuffer(300)
-	sentTx, hash, err := s.v3Router.UnwrapWETH9(s.ctx, bind.NewTransactOptions(s.signer, unwrapTmpl), NewRouterUnwrapWETH9Request(s.router, amountToUnwrap, s.from))
+	sentTx, err := s.v3Router.UnwrapWETH9(s.ctx, bind.NewTransactOptions(s.signer, unwrapTmpl), NewRouterUnwrapWETH9Request(s.router, amountToUnwrap, s.from))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.T().Logf("Test22UnwrapWETH9: signed unwrapWETH9 tx (nonce %d, gasLimit %d, maxFee %s)", sentTx.AddressNonce(), sentTx.Gas(), sentTx.MaxFee())
 
@@ -2388,7 +2466,9 @@ func (s *RouterLifeCycleSuite) Test23UnwrapWETH9WithFee() {
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithBaseFeeMultiplier(150).
 		WithGasLimitBuffer(300)
-	transferTx, transferHash, err := s.erc20.Transfer(s.ctx, bind.NewTransactOptions(s.signer, tmpl), erc20.NewTransferRequest(s.weth9, s.router, amountToUnwrap))
+	transferTx, err := s.erc20.Transfer(s.ctx, bind.NewTransactOptions(s.signer, tmpl), erc20.NewTransferRequest(s.weth9, s.router, amountToUnwrap))
+	s.Require().NoError(err)
+	transferHash, err := transferTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, transferTx.MaxFee())
@@ -2411,7 +2491,9 @@ func (s *RouterLifeCycleSuite) Test23UnwrapWETH9WithFee() {
 	unwrapTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithBaseFeeMultiplier(150).
 		WithGasLimitBuffer(300)
-	sentTx, hash, err := s.v3Router.UnwrapWETH9WithFee(s.ctx, bind.NewTransactOptions(s.signer, unwrapTmpl), NewRouterUnwrapWETH9WithFeeRequest(s.router, amountToUnwrap, s.from, feeBips, s.feeRecipient))
+	sentTx, err := s.v3Router.UnwrapWETH9WithFee(s.ctx, bind.NewTransactOptions(s.signer, unwrapTmpl), NewRouterUnwrapWETH9WithFeeRequest(s.router, amountToUnwrap, s.from, feeBips, s.feeRecipient))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.T().Logf("Test23UnwrapWETH9WithFee: signed unwrapWETH9WithFee tx (nonce %d, gasLimit %d, maxFee %s)", sentTx.AddressNonce(), sentTx.Gas(), sentTx.MaxFee())
 
@@ -2472,7 +2554,9 @@ func (s *RouterLifeCycleSuite) Test24RefundETH() {
 	swapTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithBaseFeeMultiplier(150).
 		WithGasLimitBuffer(300)
-	swapTx, swapHash, err := s.v3Router.ExactInputSingle(s.ctx, bind.NewTransactOptions(s.signer, swapTmpl), NewExactInputSingleRequest(s.router, params, value))
+	swapTx, err := s.v3Router.ExactInputSingle(s.ctx, bind.NewTransactOptions(s.signer, swapTmpl), NewExactInputSingleRequest(s.router, params, value))
+	s.Require().NoError(err)
+	swapHash, err := swapTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, swapTx.MaxFee())
@@ -2505,7 +2589,9 @@ func (s *RouterLifeCycleSuite) Test24RefundETH() {
 	refundTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithBaseFeeMultiplier(150).
 		WithGasLimitBuffer(300)
-	refundTx, refundHash, err := s.v3Router.RefundETH(s.ctx, bind.NewTransactOptions(s.signer, refundTmpl), NewRouterRefundETHRequest(s.router))
+	refundTx, err := s.v3Router.RefundETH(s.ctx, bind.NewTransactOptions(s.signer, refundTmpl), NewRouterRefundETHRequest(s.router))
+	s.Require().NoError(err)
+	refundHash, err := refundTx.Hash()
 	s.Require().NoError(err)
 	s.T().Logf("Test24RefundETH: signed refundETH tx (nonce %d, gasLimit %d, maxFee %s)", refundTx.AddressNonce(), refundTx.Gas(), refundTx.MaxFee())
 
@@ -2602,7 +2688,9 @@ func (s *RouterLifeCycleSuite) Test25SelfPermit() {
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithBaseFeeMultiplier(150).
 		WithGasLimitBuffer(300)
-	sentTx, hash, err := s.v3Router.SelfPermit(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewSelfPermitRequest(s.router, s.tokenA, value, deadline, sig))
+	sentTx, err := s.v3Router.SelfPermit(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewSelfPermitRequest(s.router, s.tokenA, value, deadline, sig))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -2631,7 +2719,9 @@ func (s *RouterLifeCycleSuite) Test26SelfPermitIfNecessary() {
 	resetTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithBaseFeeMultiplier(150).
 		WithGasLimitBuffer(300)
-	resetTx, resetHash, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, resetTmpl), erc20.NewApproveRequest(s.tokenB, s.router, big.NewInt(0)))
+	resetTx, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, resetTmpl), erc20.NewApproveRequest(s.tokenB, s.router, big.NewInt(0)))
+	s.Require().NoError(err)
+	resetHash, err := resetTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, resetTx.MaxFee())
@@ -2684,7 +2774,9 @@ func (s *RouterLifeCycleSuite) Test26SelfPermitIfNecessary() {
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithBaseFeeMultiplier(150).
 		WithGasLimitBuffer(300)
-	sentTx1, hash1, err := s.v3Router.SelfPermitIfNecessary(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewSelfPermitIfNecessaryRequest(s.router, s.tokenB, value1, deadline, sig1))
+	sentTx1, err := s.v3Router.SelfPermitIfNecessary(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewSelfPermitIfNecessaryRequest(s.router, s.tokenB, value1, deadline, sig1))
+	s.Require().NoError(err)
+	hash1, err := sentTx1.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx1.MaxFee())
@@ -2708,7 +2800,9 @@ func (s *RouterLifeCycleSuite) Test26SelfPermitIfNecessary() {
 	builder2 := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithBaseFeeMultiplier(150).
 		WithGasLimitBuffer(300)
-	sentTx2, hash2, err := s.v3Router.SelfPermitIfNecessary(s.ctx, bind.NewTransactOptions(s.signer, builder2), NewSelfPermitIfNecessaryRequest(s.router, s.tokenB, value2, deadline, sig1))
+	sentTx2, err := s.v3Router.SelfPermitIfNecessary(s.ctx, bind.NewTransactOptions(s.signer, builder2), NewSelfPermitIfNecessaryRequest(s.router, s.tokenB, value2, deadline, sig1))
+	s.Require().NoError(err)
+	hash2, err := sentTx2.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx2.MaxFee())
@@ -2766,7 +2860,9 @@ func (s *RouterLifeCycleSuite) Test27SelfPermitAllowed() {
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithBaseFeeMultiplier(150).
 		WithGasLimitBuffer(300)
-	sentTx, hash, err := s.v3Router.SelfPermitAllowed(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewSelfPermitAllowedRequest(s.router, s.tokenC, nonce, expiry, sig))
+	sentTx, err := s.v3Router.SelfPermitAllowed(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewSelfPermitAllowedRequest(s.router, s.tokenC, nonce, expiry, sig))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -2800,7 +2896,9 @@ func (s *RouterLifeCycleSuite) Test28SelfPermitAllowedIfNecessary() {
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithBaseFeeMultiplier(150).
 		WithGasLimitBuffer(300)
-	sentTx, hash, err := s.v3Router.SelfPermitAllowedIfNecessary(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewSelfPermitAllowedIfNecessaryRequest(s.router, s.tokenC, wrongNonce, nextExpiry, wrongSig))
+	sentTx, err := s.v3Router.SelfPermitAllowedIfNecessary(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewSelfPermitAllowedIfNecessaryRequest(s.router, s.tokenC, wrongNonce, nextExpiry, wrongSig))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -2845,7 +2943,9 @@ func (s *RouterLifeCycleSuite) Test29Multicall() {
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithBaseFeeMultiplier(150).
 		WithGasLimitBuffer(300)
-	sentTx, hash, err := s.v3Router.Multicall(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewRouterMulticallRequest(s.router, calls, nil, value))
+	sentTx, err := s.v3Router.Multicall(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewRouterMulticallRequest(s.router, calls, nil, value))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())

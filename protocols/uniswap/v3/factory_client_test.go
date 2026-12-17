@@ -201,21 +201,21 @@ func TestFactoryMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	_, err = f.CallCreatePool(ctx, nil, NewCreatePoolRequest(nil, a, a, big.NewInt(3000)))
 	require.EqualError(t, err, "uniswapv3: callCreatePool: "+NewCreatePoolRequest(nil, a, a, big.NewInt(3000)).Validate().Error())
 
-	_, _, err = f.CreatePool(ctx, opts, NewCreatePoolRequest(factory, nil, a, big.NewInt(3000)))
+	_, err = f.CreatePool(ctx, opts, NewCreatePoolRequest(factory, nil, a, big.NewInt(3000)))
 	require.EqualError(t, err, "uniswapv3: createPool: "+NewCreatePoolRequest(factory, nil, a, big.NewInt(3000)).Validate().Error())
-	_, _, err = f.SetOwner(ctx, opts, NewSetOwnerRequest(factory, nil))
+	_, err = f.SetOwner(ctx, opts, NewSetOwnerRequest(factory, nil))
 	require.EqualError(t, err, "uniswapv3: setOwner: "+NewSetOwnerRequest(factory, nil).Validate().Error())
-	_, _, err = f.EnableFeeAmount(ctx, opts, &EnableFeeAmountRequest{})
+	_, err = f.EnableFeeAmount(ctx, opts, &EnableFeeAmountRequest{})
 	require.EqualError(t, err, "uniswapv3: enableFeeAmount: "+(&EnableFeeAmountRequest{}).Validate().Error())
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 
 	_, err = f.FeeAmountTickSpacing(ctx, nil, NewFeeAmountTickSpacingRequest(factory, big.NewInt(1<<24)))
 	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
 
-	_, _, err = f.EnableFeeAmount(ctx, opts, NewEnableFeeAmountRequest(factory, big.NewInt(100), big.NewInt(1<<23)))
+	_, err = f.EnableFeeAmount(ctx, opts, NewEnableFeeAmountRequest(factory, big.NewInt(100), big.NewInt(1<<23)))
 	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
 
-	_, _, err = f.CreatePool(ctx, nil, NewCreatePoolRequest(factory, a, a, big.NewInt(3000)))
+	_, err = f.CreatePool(ctx, nil, NewCreatePoolRequest(factory, a, a, big.NewInt(3000)))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv3: createPool: bind: transact: invalid options: options is nil")
 }
@@ -238,26 +238,26 @@ func TestFactoryWritesSignAndSend(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
 		calldata []byte
-		send     func(f *Factory, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send     func(f *Factory, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
 		{
 			"createPool",
 			createPoolData,
-			func(f *Factory, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(f *Factory, opts *bind.TransactOptions) (core.Transaction, error) {
 				return f.CreatePool(t.Context(), opts, NewCreatePoolRequest(factory, a, b, big.NewInt(3000)))
 			},
 		},
 		{
 			"setOwner",
 			setOwnerData,
-			func(f *Factory, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(f *Factory, opts *bind.TransactOptions) (core.Transaction, error) {
 				return f.SetOwner(t.Context(), opts, NewSetOwnerRequest(factory, b))
 			},
 		},
 		{
 			"enableFeeAmount",
 			enableFeeAmountData,
-			func(f *Factory, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(f *Factory, opts *bind.TransactOptions) (core.Transaction, error) {
 				return f.EnableFeeAmount(t.Context(), opts, NewEnableFeeAmountRequest(factory, big.NewInt(100), big.NewInt(1)))
 			},
 		},
@@ -280,7 +280,9 @@ func TestFactoryWritesSignAndSend(t *testing.T) {
 				return nil
 			}).Once()
 
-			signed, hash, err := tc.send(NewFactory(c), bind.NewTransactOptions(key, tmpl))
+			signed, err := tc.send(NewFactory(c), bind.NewTransactOptions(key, tmpl))
+			require.NoError(t, err)
+			hash, err := signed.Hash()
 			require.NoError(t, err)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
 			require.Equal(t, uint64(7), signed.AddressNonce())
@@ -318,11 +320,10 @@ func TestFactoryWritesMapEstimateRevertToErrReverted(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x"`)})
 	}).Once()
 
-	signed, hash, err := NewFactory(c).SetOwner(t.Context(), bind.NewTransactOptions(key, tmpl), NewSetOwnerRequest(factory, a))
+	signed, err := NewFactory(c).SetOwner(t.Context(), bind.NewTransactOptions(key, tmpl), NewSetOwnerRequest(factory, a))
 	require.ErrorIs(t, err, ErrReverted)
 	require.ErrorContains(t, err, "uniswapv3: setOwner: reverted: ")
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 }
 
 func TestFactoryWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
@@ -342,11 +343,10 @@ func TestFactoryWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("dial tcp: connection refused")).Twice()
 
-	signed, hash, err := NewFactory(c).CreatePool(t.Context(), bind.NewTransactOptions(key, tmpl), NewCreatePoolRequest(factory, a, b, big.NewInt(3000)))
+	signed, err := NewFactory(c).CreatePool(t.Context(), bind.NewTransactOptions(key, tmpl), NewCreatePoolRequest(factory, a, b, big.NewInt(3000)))
 	require.ErrorContains(t, err, "uniswapv3: createPool: ")
 	require.ErrorContains(t, err, "connection refused")
 	require.NotErrorIs(t, err, ErrReverted)
-	require.Nil(t, hash)
 	require.NotNil(t, signed)
 	require.Equal(t, uint64(9), signed.AddressNonce())
 }
@@ -385,6 +385,6 @@ func TestFactoryCallsPropagateContext(t *testing.T) {
 		WithGasLimit(3_000_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, _, err = NewFactory(c).SetOwner(ctx, bind.NewTransactOptions(key, tmpl), NewSetOwnerRequest(factory, a))
+	_, err = NewFactory(c).SetOwner(ctx, bind.NewTransactOptions(key, tmpl), NewSetOwnerRequest(factory, a))
 	require.NoError(t, err)
 }

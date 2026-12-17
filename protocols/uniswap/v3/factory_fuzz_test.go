@@ -223,7 +223,9 @@ func FuzzFactoryCreatePoolThroughClient(f *testing.F) {
 			return nil
 		}).Once()
 
-		signed, hash, err := NewFactory(c).CreatePool(t.Context(), bind.NewTransactOptions(key, tmpl), NewCreatePoolRequest(factory, tokenA, tokenB, fee))
+		signed, err := NewFactory(c).CreatePool(t.Context(), bind.NewTransactOptions(key, tmpl), NewCreatePoolRequest(factory, tokenA, tokenB, fee))
+		require.NoError(t, err)
+		hash, err := signed.Hash()
 		require.NoError(t, err)
 		require.True(t, hash.Equal(core.Keccak256(raw)))
 		require.Equal(t, nonce, signed.AddressNonce())

@@ -267,16 +267,15 @@ func TestUpgradeTransactionsRejectInvalidInput(t *testing.T) {
 	e := New(mocks.NewClient(t))
 	a := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
 
-	signed, hash, err := e.UpgradeToAndCall(t.Context(), nil, NewUpgradeToAndCallRequest(nil, a, nil))
+	signed, err := e.UpgradeToAndCall(t.Context(), nil, NewUpgradeToAndCallRequest(nil, a, nil))
 	require.EqualError(t, err, "erc1967: upgradeToAndCall: invalid request: proxy is nil")
 	require.Nil(t, signed)
-	require.Nil(t, hash)
-	_, _, err = e.UpgradeBeacon(t.Context(), nil, NewUpgradeBeaconRequest(a, nil))
+	_, err = e.UpgradeBeacon(t.Context(), nil, NewUpgradeBeaconRequest(a, nil))
 	require.EqualError(t, err, "erc1967: upgradeBeacon: invalid request: implementation is nil")
-	_, _, err = e.ProxyAdminUpgradeAndCall(t.Context(), nil, NewProxyAdminUpgradeAndCallRequest(nil, a, a, nil))
+	_, err = e.ProxyAdminUpgradeAndCall(t.Context(), nil, NewProxyAdminUpgradeAndCallRequest(nil, a, a, nil))
 	require.EqualError(t, err, "erc1967: proxyAdminUpgradeAndCall: invalid request: proxyAdmin is nil")
 
-	_, _, err = e.UpgradeToAndCall(t.Context(), nil, NewUpgradeToAndCallRequest(a, a, nil))
+	_, err = e.UpgradeToAndCall(t.Context(), nil, NewUpgradeToAndCallRequest(a, a, nil))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.ErrorIs(t, e.CallUpgradeToAndCall(t.Context(), nil, NewUpgradeToAndCallRequest(nil, a, nil)), bind.ErrInvalidRequest)
 	require.ErrorIs(t, e.CallUpgradeBeacon(t.Context(), nil, NewUpgradeBeaconRequest(nil, a)), bind.ErrInvalidRequest)
@@ -311,7 +310,9 @@ func TestProxyAdminUpgradeAndCallBuildsTransaction(t *testing.T) {
 		return nil
 	}).Once()
 
-	signed, hash, err := New(c).ProxyAdminUpgradeAndCall(t.Context(), bind.NewTransactOptions(key, tmpl).WithValue(big.NewInt(5)), NewProxyAdminUpgradeAndCallRequest(admin, proxy, implementation, []byte{0x01}))
+	signed, err := New(c).ProxyAdminUpgradeAndCall(t.Context(), bind.NewTransactOptions(key, tmpl).WithValue(big.NewInt(5)), NewProxyAdminUpgradeAndCallRequest(admin, proxy, implementation, []byte{0x01}))
+	require.NoError(t, err)
+	hash, err := signed.Hash()
 	require.NoError(t, err)
 	require.True(t, hash.Equal(core.Keccak256(raw)))
 
@@ -341,12 +342,12 @@ func TestUpgradeToAndCallAndUpgradeBeaconBuildTransactions(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		data []byte
-		send func(e *ERC1967, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send func(e *ERC1967, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
-		{"uups", uupsData, func(e *ERC1967, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"uups", uupsData, func(e *ERC1967, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.UpgradeToAndCall(t.Context(), opts, NewUpgradeToAndCallRequest(target, implementation, []byte{0x02}))
 		}},
-		{"beacon", beaconData, func(e *ERC1967, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"beacon", beaconData, func(e *ERC1967, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.UpgradeBeacon(t.Context(), opts, NewUpgradeBeaconRequest(target, implementation))
 		}},
 	} {
@@ -368,7 +369,9 @@ func TestUpgradeToAndCallAndUpgradeBeaconBuildTransactions(t *testing.T) {
 				return nil
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			signed, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			require.NoError(t, err)
+			hash, err := signed.Hash()
 			require.NoError(t, err)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
 			require.Equal(t, uint64(11), signed.AddressNonce())
@@ -401,9 +404,8 @@ func TestUpgradeTransactionMapsBroadcastRevert(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: raw}).Times(2)
 
-	signed, hash, err := New(c).UpgradeToAndCall(t.Context(), bind.NewTransactOptions(key, tmpl), NewUpgradeToAndCallRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), types.MustNewAddressFromHex("0x3333333333333333333333333333333333333333"), nil))
+	signed, err := New(c).UpgradeToAndCall(t.Context(), bind.NewTransactOptions(key, tmpl), NewUpgradeToAndCallRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), types.MustNewAddressFromHex("0x3333333333333333333333333333333333333333"), nil))
 	require.ErrorIs(t, err, ErrInvalidImplementation)
 	require.ErrorContains(t, err, "erc1967: upgradeToAndCall: ")
 	require.NotNil(t, signed, "the signed tx is returned even when broadcasting fails")
-	require.Nil(t, hash)
 }

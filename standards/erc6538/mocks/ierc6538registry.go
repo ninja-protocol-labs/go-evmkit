@@ -389,7 +389,7 @@ func (_c *IERC6538Registry_EntryTypeHash_Call) RunAndReturn(run func(ctx context
 }
 
 // IncrementNonce provides a mock function for the type IERC6538Registry
-func (_mock *IERC6538Registry) IncrementNonce(ctx context.Context, opts *bind.TransactOptions, req *erc6538.ContractRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IERC6538Registry) IncrementNonce(ctx context.Context, opts *bind.TransactOptions, req *erc6538.ContractRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -397,9 +397,8 @@ func (_mock *IERC6538Registry) IncrementNonce(ctx context.Context, opts *bind.Tr
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc6538.ContractRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc6538.ContractRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc6538.ContractRequest) core.Transaction); ok {
@@ -409,19 +408,12 @@ func (_mock *IERC6538Registry) IncrementNonce(ctx context.Context, opts *bind.Tr
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc6538.ContractRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc6538.ContractRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc6538.ContractRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IERC6538Registry_IncrementNonce_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'IncrementNonce'
@@ -460,12 +452,12 @@ func (_c *IERC6538Registry_IncrementNonce_Call) Run(run func(ctx context.Context
 	return _c
 }
 
-func (_c *IERC6538Registry_IncrementNonce_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IERC6538Registry_IncrementNonce_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IERC6538Registry_IncrementNonce_Call) Return(transaction core.Transaction, err error) *IERC6538Registry_IncrementNonce_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IERC6538Registry_IncrementNonce_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc6538.ContractRequest) (core.Transaction, *types.Hash, error)) *IERC6538Registry_IncrementNonce_Call {
+func (_c *IERC6538Registry_IncrementNonce_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc6538.ContractRequest) (core.Transaction, error)) *IERC6538Registry_IncrementNonce_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -545,7 +537,7 @@ func (_c *IERC6538Registry_NonceOf_Call) RunAndReturn(run func(ctx context.Conte
 }
 
 // RegisterKeys provides a mock function for the type IERC6538Registry
-func (_mock *IERC6538Registry) RegisterKeys(ctx context.Context, opts *bind.TransactOptions, req *erc6538.RegisterKeysRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IERC6538Registry) RegisterKeys(ctx context.Context, opts *bind.TransactOptions, req *erc6538.RegisterKeysRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -553,9 +545,8 @@ func (_mock *IERC6538Registry) RegisterKeys(ctx context.Context, opts *bind.Tran
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc6538.RegisterKeysRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc6538.RegisterKeysRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc6538.RegisterKeysRequest) core.Transaction); ok {
@@ -565,19 +556,12 @@ func (_mock *IERC6538Registry) RegisterKeys(ctx context.Context, opts *bind.Tran
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc6538.RegisterKeysRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc6538.RegisterKeysRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc6538.RegisterKeysRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IERC6538Registry_RegisterKeys_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RegisterKeys'
@@ -616,18 +600,18 @@ func (_c *IERC6538Registry_RegisterKeys_Call) Run(run func(ctx context.Context, 
 	return _c
 }
 
-func (_c *IERC6538Registry_RegisterKeys_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IERC6538Registry_RegisterKeys_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IERC6538Registry_RegisterKeys_Call) Return(transaction core.Transaction, err error) *IERC6538Registry_RegisterKeys_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IERC6538Registry_RegisterKeys_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc6538.RegisterKeysRequest) (core.Transaction, *types.Hash, error)) *IERC6538Registry_RegisterKeys_Call {
+func (_c *IERC6538Registry_RegisterKeys_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc6538.RegisterKeysRequest) (core.Transaction, error)) *IERC6538Registry_RegisterKeys_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // RegisterKeysOnBehalf provides a mock function for the type IERC6538Registry
-func (_mock *IERC6538Registry) RegisterKeysOnBehalf(ctx context.Context, opts *bind.TransactOptions, req *erc6538.RegisterKeysOnBehalfRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IERC6538Registry) RegisterKeysOnBehalf(ctx context.Context, opts *bind.TransactOptions, req *erc6538.RegisterKeysOnBehalfRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -635,9 +619,8 @@ func (_mock *IERC6538Registry) RegisterKeysOnBehalf(ctx context.Context, opts *b
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc6538.RegisterKeysOnBehalfRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc6538.RegisterKeysOnBehalfRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc6538.RegisterKeysOnBehalfRequest) core.Transaction); ok {
@@ -647,19 +630,12 @@ func (_mock *IERC6538Registry) RegisterKeysOnBehalf(ctx context.Context, opts *b
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc6538.RegisterKeysOnBehalfRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc6538.RegisterKeysOnBehalfRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc6538.RegisterKeysOnBehalfRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IERC6538Registry_RegisterKeysOnBehalf_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RegisterKeysOnBehalf'
@@ -698,12 +674,12 @@ func (_c *IERC6538Registry_RegisterKeysOnBehalf_Call) Run(run func(ctx context.C
 	return _c
 }
 
-func (_c *IERC6538Registry_RegisterKeysOnBehalf_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IERC6538Registry_RegisterKeysOnBehalf_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IERC6538Registry_RegisterKeysOnBehalf_Call) Return(transaction core.Transaction, err error) *IERC6538Registry_RegisterKeysOnBehalf_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IERC6538Registry_RegisterKeysOnBehalf_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc6538.RegisterKeysOnBehalfRequest) (core.Transaction, *types.Hash, error)) *IERC6538Registry_RegisterKeysOnBehalf_Call {
+func (_c *IERC6538Registry_RegisterKeysOnBehalf_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc6538.RegisterKeysOnBehalfRequest) (core.Transaction, error)) *IERC6538Registry_RegisterKeysOnBehalf_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -125,11 +125,10 @@ func TestClientMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	require.EqualError(t, err, "erc2612: domainSeparator: "+(&DomainSeparatorRequest{}).Validate().Error())
 	require.Nil(t, h)
 
-	signed, hash, err := e.Permit(t.Context(), nil, NewPermitRequest(contract, contract, contract, big.NewInt(1), big.NewInt(1), nil))
+	signed, err := e.Permit(t.Context(), nil, NewPermitRequest(contract, contract, contract, big.NewInt(1), big.NewInt(1), nil))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.EqualError(t, err, "erc2612: permit: "+NewPermitRequest(contract, contract, contract, big.NewInt(1), big.NewInt(1), nil).Validate().Error())
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 }
 
 func TestPermitRelaysSignedPermit(t *testing.T) {
@@ -167,7 +166,9 @@ func TestPermitRelaysSignedPermit(t *testing.T) {
 		return nil
 	}).Once()
 
-	signed, hash, err := New(c).Permit(t.Context(), bind.NewTransactOptions(relayerKey, tmpl), NewPermitRequest(contract, owner, spender, amount, deadline, sig))
+	signed, err := New(c).Permit(t.Context(), bind.NewTransactOptions(relayerKey, tmpl), NewPermitRequest(contract, owner, spender, amount, deadline, sig))
+	require.NoError(t, err)
+	hash, err := signed.Hash()
 	require.NoError(t, err)
 	require.True(t, hash.Equal(core.Keccak256(raw)))
 	require.Equal(t, uint64(4), signed.AddressNonce())
@@ -235,13 +236,12 @@ func TestPermitMapsEstimateRevertToSentinel(t *testing.T) {
 				return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(tc.revert) + `"`)})
 			}).Once()
 
-			signed, hash, err := New(c).Permit(t.Context(), bind.NewTransactOptions(ownerKey, tmpl), NewPermitRequest(contract, owner, spender, big.NewInt(1), big.NewInt(1), sig))
+			signed, err := New(c).Permit(t.Context(), bind.NewTransactOptions(ownerKey, tmpl), NewPermitRequest(contract, owner, spender, big.NewInt(1), big.NewInt(1), sig))
 			require.ErrorIs(t, err, tc.want)
 			require.NotErrorIs(t, err, tc.wantNo)
 			var rpcErr *rpc.ResponseError
 			require.ErrorAs(t, err, &rpcErr)
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 		})
 	}
 }
@@ -265,11 +265,10 @@ func TestPermitReturnsSignedTxOnBroadcastFailure(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32000, Message: "nonce too low"}).Twice()
 
-	signed, hash, err := New(c).Permit(t.Context(), bind.NewTransactOptions(ownerKey, tmpl), NewPermitRequest(contract, owner, spender, big.NewInt(1), big.NewInt(1), sig))
+	signed, err := New(c).Permit(t.Context(), bind.NewTransactOptions(ownerKey, tmpl), NewPermitRequest(contract, owner, spender, big.NewInt(1), big.NewInt(1), sig))
 	require.ErrorContains(t, err, "erc2612: permit: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotErrorIs(t, err, ErrUnknown)
-	require.Nil(t, hash)
 	require.NotNil(t, signed)
 	require.Equal(t, uint64(11), signed.AddressNonce())
 }

@@ -398,7 +398,11 @@ func (s *ERC7821Suite) Test05SelfSponsoredDelegateAndExecute() {
 	var hash *types.Hash
 	deadline := time.Now().Add(20 * time.Second)
 	for {
-		_, hash, err = New(s.client).Execute(s.T().Context(), bind.NewTransactOptions(authorityKey, tmpl), NewExecuteRequest(authority, ModeBatch, executionData))
+		var sentTx core.Transaction
+		sentTx, err = New(s.client).Execute(s.T().Context(), bind.NewTransactOptions(authorityKey, tmpl), NewExecuteRequest(authority, ModeBatch, executionData))
+		if err == nil {
+			hash, err = sentTx.Hash()
+		}
 		if err == nil || time.Now().After(deadline) {
 			break
 		}
@@ -505,7 +509,11 @@ func (s *ERC7821Suite) Test06DelegatedBatchOfBatches() {
 	var hash *types.Hash
 	deadline := time.Now().Add(20 * time.Second)
 	for {
-		_, hash, err = New(s.client).Execute(s.T().Context(), bind.NewTransactOptions(authorityKey, cfg), NewExecuteRequest(authority, ModeBatchOfBatches, executionData))
+		var sentTx core.Transaction
+		sentTx, err = New(s.client).Execute(s.T().Context(), bind.NewTransactOptions(authorityKey, cfg), NewExecuteRequest(authority, ModeBatchOfBatches, executionData))
+		if err == nil {
+			hash, err = sentTx.Hash()
+		}
 		if err == nil || time.Now().After(deadline) {
 			break
 		}

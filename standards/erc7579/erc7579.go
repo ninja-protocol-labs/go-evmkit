@@ -8,7 +8,6 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
-	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc1271"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
@@ -28,10 +27,10 @@ type IERC7579Account interface {
 	CallInstallModule(ctx context.Context, opts *bind.CallOptions, req *ModuleRequest) error
 	CallUninstallModule(ctx context.Context, opts *bind.CallOptions, req *ModuleRequest) error
 
-	Execute(ctx context.Context, opts *bind.TransactOptions, req *ExecuteRequest) (core.Transaction, *types.Hash, error)
-	ExecuteFromExecutor(ctx context.Context, opts *bind.TransactOptions, req *ExecuteRequest) (core.Transaction, *types.Hash, error)
-	InstallModule(ctx context.Context, opts *bind.TransactOptions, req *ModuleRequest) (core.Transaction, *types.Hash, error)
-	UninstallModule(ctx context.Context, opts *bind.TransactOptions, req *ModuleRequest) (core.Transaction, *types.Hash, error)
+	Execute(ctx context.Context, opts *bind.TransactOptions, req *ExecuteRequest) (core.Transaction, error)
+	ExecuteFromExecutor(ctx context.Context, opts *bind.TransactOptions, req *ExecuteRequest) (core.Transaction, error)
+	InstallModule(ctx context.Context, opts *bind.TransactOptions, req *ModuleRequest) (core.Transaction, error)
+	UninstallModule(ctx context.Context, opts *bind.TransactOptions, req *ModuleRequest) (core.Transaction, error)
 }
 
 // IERC7579Module is implemented by *ERC7579; onInstall, validateUserOp and the hook calls are only simulated since the account makes them.
@@ -228,75 +227,75 @@ func (e *ERC7579) CallUninstallModule(ctx context.Context, opts *bind.CallOption
 }
 
 // Execute sends execute(mode, executionCalldata), for an EIP-7702 delegated sender acting on itself; through ERC-4337, put EncodeExecute in the UserOperation.
-func (e *ERC7579) Execute(ctx context.Context, opts *bind.TransactOptions, req *ExecuteRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC7579) Execute(ctx context.Context, opts *bind.TransactOptions, req *ExecuteRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc7579: execute: %w", err)
+		return nil, fmt.Errorf("erc7579: execute: %w", err)
 	}
 
 	calldata, err := EncodeExecute(req.Mode, req.ExecutionCalldata)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc7579: execute: %w", err)
+		return nil, fmt.Errorf("erc7579: execute: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc7579: execute: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc7579: execute: %w", MapRevertError(err))
 	}
-	return signed, hash, nil
+	return signed, nil
 }
 
 // ExecuteFromExecutor sends executeFromExecutor, which only an installed executor may call.
-func (e *ERC7579) ExecuteFromExecutor(ctx context.Context, opts *bind.TransactOptions, req *ExecuteRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC7579) ExecuteFromExecutor(ctx context.Context, opts *bind.TransactOptions, req *ExecuteRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc7579: executeFromExecutor: %w", err)
+		return nil, fmt.Errorf("erc7579: executeFromExecutor: %w", err)
 	}
 
 	calldata, err := EncodeExecuteFromExecutor(req.Mode, req.ExecutionCalldata)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc7579: executeFromExecutor: %w", err)
+		return nil, fmt.Errorf("erc7579: executeFromExecutor: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc7579: executeFromExecutor: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc7579: executeFromExecutor: %w", MapRevertError(err))
 	}
-	return signed, hash, nil
+	return signed, nil
 }
 
 // InstallModule sends installModule, for an EIP-7702 delegated sender acting on itself; through ERC-4337, put EncodeInstallModule in the UserOperation.
-func (e *ERC7579) InstallModule(ctx context.Context, opts *bind.TransactOptions, req *ModuleRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC7579) InstallModule(ctx context.Context, opts *bind.TransactOptions, req *ModuleRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc7579: installModule: %w", err)
+		return nil, fmt.Errorf("erc7579: installModule: %w", err)
 	}
 
 	calldata, err := EncodeInstallModule(req.ModuleTypeID, req.Module, req.Data)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc7579: installModule: %w", err)
+		return nil, fmt.Errorf("erc7579: installModule: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc7579: installModule: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc7579: installModule: %w", MapRevertError(err))
 	}
-	return signed, hash, nil
+	return signed, nil
 }
 
 // UninstallModule sends uninstallModule, for an EIP-7702 delegated sender acting on itself; through ERC-4337, put EncodeUninstallModule in the UserOperation.
-func (e *ERC7579) UninstallModule(ctx context.Context, opts *bind.TransactOptions, req *ModuleRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC7579) UninstallModule(ctx context.Context, opts *bind.TransactOptions, req *ModuleRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc7579: uninstallModule: %w", err)
+		return nil, fmt.Errorf("erc7579: uninstallModule: %w", err)
 	}
 
 	calldata, err := EncodeUninstallModule(req.ModuleTypeID, req.Module, req.Data)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc7579: uninstallModule: %w", err)
+		return nil, fmt.Errorf("erc7579: uninstallModule: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc7579: uninstallModule: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc7579: uninstallModule: %w", MapRevertError(err))
 	}
-	return signed, hash, nil
+	return signed, nil
 }
 
 // IsModuleType reports whether module req.Contract is of type req.ModuleTypeID.

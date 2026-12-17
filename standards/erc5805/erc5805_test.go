@@ -123,7 +123,9 @@ func (s *ERC5805Suite) SetupSuite() {
 	mintFn := abi.NewFunction("mint", abi.NewTypes(abi.Address, abi.Uint256), nil)
 	for _, timestampClock := range []bool{false, true} {
 		deployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(code, s.TokenConstructor.Inputs, []any{s.TokenName, "EV5805", timestampClock}), [32]byte(core.Keccak256(fmt.Appendf(nil, "%s-%t", runtime, timestampClock)).Bytes()))
-		_, hash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(factory, deployment))
+		signed, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(factory, deployment))
+		s.Require().NoError(err)
+		hash, err := signed.Hash()
 		s.Require().NoError(err)
 		receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 		s.Require().NoError(err)
@@ -309,7 +311,9 @@ func (s *ERC5805Suite) Test04SelfDelegationActivatesVotes() {
 	s.Require().NoError(s.erc5805.CallDelegate(s.ctx, bind.NewCallOptions().WithFrom(s.from), NewDelegateRequest(s.blockToken, s.from)))
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	_, hash, err := s.erc5805.Delegate(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewDelegateRequest(s.blockToken, s.from))
+	signed, err := s.erc5805.Delegate(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewDelegateRequest(s.blockToken, s.from))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -367,7 +371,9 @@ func (s *ERC5805Suite) Test04SelfDelegationActivatesVotes() {
 
 func (s *ERC5805Suite) Test05TransferMovesVotesWithTheBalance() {
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	_, hash, err := s.erc20.Transfer(s.ctx, bind.NewTransactOptions(s.key, tmpl), erc20.NewTransferRequest(s.blockToken, s.recipient, s.TransferValue))
+	signed, err := s.erc20.Transfer(s.ctx, bind.NewTransactOptions(s.key, tmpl), erc20.NewTransferRequest(s.blockToken, s.recipient, s.TransferValue))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -414,7 +420,9 @@ func (s *ERC5805Suite) Test06DelegateBySigIsRelayedByAnyone() {
 	s.Require().NoError(err)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	_, hash, err := s.erc5805.DelegateBySig(s.ctx, bind.NewTransactOptions(s.key, tmpl), req)
+	signed, err := s.erc5805.DelegateBySig(s.ctx, bind.NewTransactOptions(s.key, tmpl), req)
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -547,7 +555,9 @@ func (s *ERC5805Suite) Test12UndelegatingToZeroDropsVotes() {
 	s.Require().NoError(err)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	_, hash, err := s.erc5805.Delegate(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewDelegateRequest(s.blockToken, s.zero))
+	signed, err := s.erc5805.Delegate(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewDelegateRequest(s.blockToken, s.zero))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -593,7 +603,9 @@ func (s *ERC5805Suite) Test13PastVotesStayFixed() {
 
 func (s *ERC5805Suite) Test14TimestampTokenCheckpointsBySeconds() {
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	_, hash, err := s.erc5805.Delegate(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewDelegateRequest(s.timestampToken, s.from))
+	signed, err := s.erc5805.Delegate(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewDelegateRequest(s.timestampToken, s.from))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)

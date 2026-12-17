@@ -10,7 +10,6 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
-	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/protocols/ens/enhancedaccesscontrol"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	mock "github.com/stretchr/testify/mock"
@@ -415,7 +414,7 @@ func (_c *IEnhancedAccessControl_GetAssigneeCount_Call) RunAndReturn(run func(ct
 }
 
 // GrantRoles provides a mock function for the type IEnhancedAccessControl
-func (_mock *IEnhancedAccessControl) GrantRoles(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RolesRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IEnhancedAccessControl) GrantRoles(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RolesRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -423,9 +422,8 @@ func (_mock *IEnhancedAccessControl) GrantRoles(ctx context.Context, opts *bind.
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RolesRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RolesRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RolesRequest) core.Transaction); ok {
@@ -435,19 +433,12 @@ func (_mock *IEnhancedAccessControl) GrantRoles(ctx context.Context, opts *bind.
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RolesRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RolesRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RolesRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IEnhancedAccessControl_GrantRoles_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GrantRoles'
@@ -486,18 +477,18 @@ func (_c *IEnhancedAccessControl_GrantRoles_Call) Run(run func(ctx context.Conte
 	return _c
 }
 
-func (_c *IEnhancedAccessControl_GrantRoles_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IEnhancedAccessControl_GrantRoles_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IEnhancedAccessControl_GrantRoles_Call) Return(transaction core.Transaction, err error) *IEnhancedAccessControl_GrantRoles_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IEnhancedAccessControl_GrantRoles_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RolesRequest) (core.Transaction, *types.Hash, error)) *IEnhancedAccessControl_GrantRoles_Call {
+func (_c *IEnhancedAccessControl_GrantRoles_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RolesRequest) (core.Transaction, error)) *IEnhancedAccessControl_GrantRoles_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // GrantRootRoles provides a mock function for the type IEnhancedAccessControl
-func (_mock *IEnhancedAccessControl) GrantRootRoles(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RootRolesRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IEnhancedAccessControl) GrantRootRoles(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RootRolesRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -505,9 +496,8 @@ func (_mock *IEnhancedAccessControl) GrantRootRoles(ctx context.Context, opts *b
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RootRolesRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RootRolesRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RootRolesRequest) core.Transaction); ok {
@@ -517,19 +507,12 @@ func (_mock *IEnhancedAccessControl) GrantRootRoles(ctx context.Context, opts *b
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RootRolesRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RootRolesRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RootRolesRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IEnhancedAccessControl_GrantRootRoles_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GrantRootRoles'
@@ -568,12 +551,12 @@ func (_c *IEnhancedAccessControl_GrantRootRoles_Call) Run(run func(ctx context.C
 	return _c
 }
 
-func (_c *IEnhancedAccessControl_GrantRootRoles_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IEnhancedAccessControl_GrantRootRoles_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IEnhancedAccessControl_GrantRootRoles_Call) Return(transaction core.Transaction, err error) *IEnhancedAccessControl_GrantRootRoles_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IEnhancedAccessControl_GrantRootRoles_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RootRolesRequest) (core.Transaction, *types.Hash, error)) *IEnhancedAccessControl_GrantRootRoles_Call {
+func (_c *IEnhancedAccessControl_GrantRootRoles_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RootRolesRequest) (core.Transaction, error)) *IEnhancedAccessControl_GrantRootRoles_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -867,7 +850,7 @@ func (_c *IEnhancedAccessControl_IsOnlyAssignee_Call) RunAndReturn(run func(ctx 
 }
 
 // RevokeRoles provides a mock function for the type IEnhancedAccessControl
-func (_mock *IEnhancedAccessControl) RevokeRoles(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RolesRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IEnhancedAccessControl) RevokeRoles(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RolesRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -875,9 +858,8 @@ func (_mock *IEnhancedAccessControl) RevokeRoles(ctx context.Context, opts *bind
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RolesRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RolesRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RolesRequest) core.Transaction); ok {
@@ -887,19 +869,12 @@ func (_mock *IEnhancedAccessControl) RevokeRoles(ctx context.Context, opts *bind
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RolesRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RolesRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RolesRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IEnhancedAccessControl_RevokeRoles_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RevokeRoles'
@@ -938,18 +913,18 @@ func (_c *IEnhancedAccessControl_RevokeRoles_Call) Run(run func(ctx context.Cont
 	return _c
 }
 
-func (_c *IEnhancedAccessControl_RevokeRoles_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IEnhancedAccessControl_RevokeRoles_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IEnhancedAccessControl_RevokeRoles_Call) Return(transaction core.Transaction, err error) *IEnhancedAccessControl_RevokeRoles_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IEnhancedAccessControl_RevokeRoles_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RolesRequest) (core.Transaction, *types.Hash, error)) *IEnhancedAccessControl_RevokeRoles_Call {
+func (_c *IEnhancedAccessControl_RevokeRoles_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RolesRequest) (core.Transaction, error)) *IEnhancedAccessControl_RevokeRoles_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // RevokeRootRoles provides a mock function for the type IEnhancedAccessControl
-func (_mock *IEnhancedAccessControl) RevokeRootRoles(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RootRolesRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IEnhancedAccessControl) RevokeRootRoles(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RootRolesRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -957,9 +932,8 @@ func (_mock *IEnhancedAccessControl) RevokeRootRoles(ctx context.Context, opts *
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RootRolesRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RootRolesRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RootRolesRequest) core.Transaction); ok {
@@ -969,19 +943,12 @@ func (_mock *IEnhancedAccessControl) RevokeRootRoles(ctx context.Context, opts *
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RootRolesRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RootRolesRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RootRolesRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IEnhancedAccessControl_RevokeRootRoles_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RevokeRootRoles'
@@ -1020,12 +987,12 @@ func (_c *IEnhancedAccessControl_RevokeRootRoles_Call) Run(run func(ctx context.
 	return _c
 }
 
-func (_c *IEnhancedAccessControl_RevokeRootRoles_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IEnhancedAccessControl_RevokeRootRoles_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IEnhancedAccessControl_RevokeRootRoles_Call) Return(transaction core.Transaction, err error) *IEnhancedAccessControl_RevokeRootRoles_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IEnhancedAccessControl_RevokeRootRoles_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RootRolesRequest) (core.Transaction, *types.Hash, error)) *IEnhancedAccessControl_RevokeRootRoles_Call {
+func (_c *IEnhancedAccessControl_RevokeRootRoles_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RootRolesRequest) (core.Transaction, error)) *IEnhancedAccessControl_RevokeRootRoles_Call {
 	_c.Call.Return(run)
 	return _c
 }

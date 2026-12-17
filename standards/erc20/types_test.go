@@ -385,11 +385,10 @@ func TestWritesRejectInvalidRequest(t *testing.T) {
 		{NewTransferRequest(contract, nil, value), "to is nil"},
 		{NewTransferRequest(contract, owner, nil), "amount is nil"},
 	} {
-		signed, hash, err := e.Transfer(t.Context(), nil, tc.req)
+		signed, err := e.Transfer(t.Context(), nil, tc.req)
 		require.ErrorIs(t, err, bind.ErrInvalidRequest)
 		require.ErrorContains(t, err, tc.want)
 		require.Nil(t, signed)
-		require.Nil(t, hash)
 	}
 
 	for _, tc := range []struct {
@@ -401,11 +400,10 @@ func TestWritesRejectInvalidRequest(t *testing.T) {
 		{NewApproveRequest(contract, nil, value), "spender is nil"},
 		{NewApproveRequest(contract, owner, nil), "amount is nil"},
 	} {
-		signed, hash, err := e.Approve(t.Context(), nil, tc.req)
+		signed, err := e.Approve(t.Context(), nil, tc.req)
 		require.ErrorIs(t, err, bind.ErrInvalidRequest)
 		require.ErrorContains(t, err, tc.want)
 		require.Nil(t, signed)
-		require.Nil(t, hash)
 	}
 
 	for _, tc := range []struct {
@@ -418,18 +416,16 @@ func TestWritesRejectInvalidRequest(t *testing.T) {
 		{NewTransferFromRequest(contract, owner, nil, value), "to is nil"},
 		{NewTransferFromRequest(contract, owner, owner, nil), "amount is nil"},
 	} {
-		signed, hash, err := e.TransferFrom(t.Context(), nil, tc.req)
+		signed, err := e.TransferFrom(t.Context(), nil, tc.req)
 		require.ErrorIs(t, err, bind.ErrInvalidRequest)
 		require.ErrorContains(t, err, tc.want)
 		require.Nil(t, signed)
-		require.Nil(t, hash)
 	}
 
-	signed, hash, err := e.Transfer(t.Context(), nil, NewTransferRequest(contract, owner, value))
+	signed, err := e.Transfer(t.Context(), nil, NewTransferRequest(contract, owner, value))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.ErrorContains(t, err, "options is nil")
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 }
 
 func TestNewBatcherRequests(t *testing.T) {
@@ -1005,7 +1001,7 @@ func TestClientMethodsWrapValidateError(t *testing.T) {
 		{
 			"transfer",
 			func() error {
-				_, _, err := e.Transfer(t.Context(), nil, NewTransferRequest(nil, contract, big.NewInt(1)))
+				_, err := e.Transfer(t.Context(), nil, NewTransferRequest(nil, contract, big.NewInt(1)))
 				return err
 			},
 			NewTransferRequest(nil, contract, big.NewInt(1)).Validate(),
@@ -1013,7 +1009,7 @@ func TestClientMethodsWrapValidateError(t *testing.T) {
 		{
 			"approve",
 			func() error {
-				_, _, err := e.Approve(t.Context(), nil, NewApproveRequest(contract, contract, nil))
+				_, err := e.Approve(t.Context(), nil, NewApproveRequest(contract, contract, nil))
 				return err
 			},
 			NewApproveRequest(contract, contract, nil).Validate(),
@@ -1021,7 +1017,7 @@ func TestClientMethodsWrapValidateError(t *testing.T) {
 		{
 			"transferFrom",
 			func() error {
-				_, _, err := e.TransferFrom(t.Context(), nil, NewTransferFromRequest(contract, contract, nil, big.NewInt(1)))
+				_, err := e.TransferFrom(t.Context(), nil, NewTransferFromRequest(contract, contract, nil, big.NewInt(1)))
 				return err
 			},
 			NewTransferFromRequest(contract, contract, nil, big.NewInt(1)).Validate(),

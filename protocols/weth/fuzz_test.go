@@ -162,7 +162,9 @@ func FuzzDepositThroughClient(f *testing.F) {
 		}).Once()
 
 		opts := bind.NewTransactOptions(key, tmpl)
-		signed, hash, err := New(c).Deposit(t.Context(), opts, NewDepositRequest(contract, amount))
+		signed, err := New(c).Deposit(t.Context(), opts, NewDepositRequest(contract, amount))
+		require.NoError(t, err)
+		hash, err := signed.Hash()
 		require.NoError(t, err)
 		require.True(t, hash.Equal(core.Keccak256(raw)))
 		require.Equal(t, nonce, signed.AddressNonce())

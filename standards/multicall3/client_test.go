@@ -320,15 +320,13 @@ func TestAggregate3ValueRejectsOptionsValue(t *testing.T) {
 	require.Nil(t, results)
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 
-	signed, hash, err := m.Aggregate3Value(t.Context(), bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), req)
+	signed, err := m.Aggregate3Value(t.Context(), bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), req)
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "multicall3: aggregate3Value: invalid options: value must be nil")
 
-	signed, hash, err = m.Aggregate3Value(t.Context(), nil, req)
+	signed, err = m.Aggregate3Value(t.Context(), nil, req)
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 	require.EqualError(t, err, "multicall3: aggregate3Value: bind: transact: invalid options: options is nil")
 }
 
@@ -489,17 +487,17 @@ func TestClientMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	_, err = m.CallAggregate3Value(ctx, bind.NewCallOptions().WithValue(big.NewInt(1)), &Aggregate3ValueRequest{})
 	require.EqualError(t, err, "multicall3: callAggregate3Value: "+(&Aggregate3ValueRequest{}).Validate().Error())
 
-	_, _, err = m.Aggregate(ctx, nil, &AggregateRequest{})
+	_, err = m.Aggregate(ctx, nil, &AggregateRequest{})
 	require.EqualError(t, err, "multicall3: aggregate: "+(&AggregateRequest{}).Validate().Error())
-	_, _, err = m.TryAggregate(ctx, nil, NewTryAggregateRequest(contract, false, nil))
+	_, err = m.TryAggregate(ctx, nil, NewTryAggregateRequest(contract, false, nil))
 	require.EqualError(t, err, "multicall3: tryAggregate: "+NewTryAggregateRequest(contract, false, nil).Validate().Error())
-	_, _, err = m.BlockAndAggregate(ctx, nil, &BlockAndAggregateRequest{})
+	_, err = m.BlockAndAggregate(ctx, nil, &BlockAndAggregateRequest{})
 	require.EqualError(t, err, "multicall3: blockAndAggregate: "+(&BlockAndAggregateRequest{}).Validate().Error())
-	_, _, err = m.TryBlockAndAggregate(ctx, nil, NewTryBlockAndAggregateRequest(contract, true, []Call{NewCall(target, nil), {}}))
+	_, err = m.TryBlockAndAggregate(ctx, nil, NewTryBlockAndAggregateRequest(contract, true, []Call{NewCall(target, nil), {}}))
 	require.EqualError(t, err, "multicall3: tryBlockAndAggregate: "+NewTryBlockAndAggregateRequest(contract, true, []Call{NewCall(target, nil), {}}).Validate().Error())
-	_, _, err = m.Aggregate3(ctx, nil, NewAggregate3Request(nil, []Call3{NewCall3(target, true, nil)}))
+	_, err = m.Aggregate3(ctx, nil, NewAggregate3Request(nil, []Call3{NewCall3(target, true, nil)}))
 	require.EqualError(t, err, "multicall3: aggregate3: "+NewAggregate3Request(nil, []Call3{NewCall3(target, true, nil)}).Validate().Error())
-	_, _, err = m.Aggregate3Value(ctx, nil, NewAggregate3ValueRequest(contract, []Call3Value{NewCall3Value(target, true, big.NewInt(-1), nil)}))
+	_, err = m.Aggregate3Value(ctx, nil, NewAggregate3ValueRequest(contract, []Call3Value{NewCall3Value(target, true, big.NewInt(-1), nil)}))
 	require.EqualError(t, err, "multicall3: aggregate3Value: "+NewAggregate3ValueRequest(contract, []Call3Value{NewCall3Value(target, true, big.NewInt(-1), nil)}).Validate().Error())
 
 	_, err = m.GetBasefee(ctx, nil, &GetBasefeeRequest{})
@@ -524,7 +522,7 @@ func TestClientMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	require.EqualError(t, err, "multicall3: getLastBlockHash: "+NewGetLastBlockHashRequest(nil).Validate().Error())
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 
-	_, _, err = m.Aggregate3(ctx, nil, NewAggregate3Request(contract, []Call3{NewCall3(target, true, nil)}))
+	_, err = m.Aggregate3(ctx, nil, NewAggregate3Request(contract, []Call3{NewCall3(target, true, nil)}))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "multicall3: aggregate3: bind: transact: invalid options: options is nil")
 }
@@ -557,14 +555,14 @@ func TestWritesSignAndSend(t *testing.T) {
 		calldata  []byte
 		optsValue *big.Int
 		wantValue int64
-		send      func(m *Multicall3, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send      func(m *Multicall3, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
 		{
 			"aggregate",
 			aggregateData,
 			nil,
 			0,
-			func(m *Multicall3, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(m *Multicall3, opts *bind.TransactOptions) (core.Transaction, error) {
 				return m.Aggregate(t.Context(), opts, NewAggregateRequest(contract, calls))
 			},
 		},
@@ -573,7 +571,7 @@ func TestWritesSignAndSend(t *testing.T) {
 			tryAggregateData,
 			nil,
 			0,
-			func(m *Multicall3, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(m *Multicall3, opts *bind.TransactOptions) (core.Transaction, error) {
 				return m.TryAggregate(t.Context(), opts, NewTryAggregateRequest(contract, false, calls))
 			},
 		},
@@ -582,7 +580,7 @@ func TestWritesSignAndSend(t *testing.T) {
 			blockAndAggregateData,
 			nil,
 			0,
-			func(m *Multicall3, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(m *Multicall3, opts *bind.TransactOptions) (core.Transaction, error) {
 				return m.BlockAndAggregate(t.Context(), opts, NewBlockAndAggregateRequest(contract, calls))
 			},
 		},
@@ -591,7 +589,7 @@ func TestWritesSignAndSend(t *testing.T) {
 			tryBlockAndAggregateData,
 			nil,
 			0,
-			func(m *Multicall3, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(m *Multicall3, opts *bind.TransactOptions) (core.Transaction, error) {
 				return m.TryBlockAndAggregate(t.Context(), opts, NewTryBlockAndAggregateRequest(contract, true, calls))
 			},
 		},
@@ -600,7 +598,7 @@ func TestWritesSignAndSend(t *testing.T) {
 			aggregate3Data,
 			nil,
 			0,
-			func(m *Multicall3, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(m *Multicall3, opts *bind.TransactOptions) (core.Transaction, error) {
 				return m.Aggregate3(t.Context(), opts, NewAggregate3Request(contract, calls3))
 			},
 		},
@@ -609,7 +607,7 @@ func TestWritesSignAndSend(t *testing.T) {
 			aggregate3Data,
 			big.NewInt(5),
 			5,
-			func(m *Multicall3, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(m *Multicall3, opts *bind.TransactOptions) (core.Transaction, error) {
 				return m.Aggregate3(t.Context(), opts, NewAggregate3Request(contract, calls3))
 			},
 		},
@@ -618,7 +616,7 @@ func TestWritesSignAndSend(t *testing.T) {
 			aggregate3ValueData,
 			nil,
 			1_234,
-			func(m *Multicall3, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(m *Multicall3, opts *bind.TransactOptions) (core.Transaction, error) {
 				return m.Aggregate3Value(t.Context(), opts, NewAggregate3ValueRequest(contract, calls3Value))
 			},
 		},
@@ -644,7 +642,9 @@ func TestWritesSignAndSend(t *testing.T) {
 			opts := bind.NewTransactOptions(key, tmpl)
 			opts.Value = tc.optsValue
 
-			signed, hash, err := tc.send(New(c), opts)
+			signed, err := tc.send(New(c), opts)
+			require.NoError(t, err)
+			hash, err := signed.Hash()
 			require.NoError(t, err)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
 			require.Equal(t, uint64(7), signed.AddressNonce())
@@ -687,11 +687,10 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revert) + `"`)})
 	}).Once()
 
-	signed, hash, err := New(c).Aggregate3(t.Context(), bind.NewTransactOptions(key, tmpl), NewAggregate3Request(contract, []Call3{NewCall3(target, false, []byte{0xde, 0xad})}))
+	signed, err := New(c).Aggregate3(t.Context(), bind.NewTransactOptions(key, tmpl), NewAggregate3Request(contract, []Call3{NewCall3(target, false, []byte{0xde, 0xad})}))
 	require.ErrorIs(t, err, ErrCallFailed)
 	require.NotErrorIs(t, err, ErrUnknown)
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 }
 
 func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
@@ -710,11 +709,10 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32000, Message: "insufficient funds for gas * price + value"}).Twice()
 
-	signed, hash, err := New(c).Aggregate3Value(t.Context(), bind.NewTransactOptions(key, tmpl), NewAggregate3ValueRequest(contract, []Call3Value{NewCall3Value(target, true, big.NewInt(77), nil)}))
+	signed, err := New(c).Aggregate3Value(t.Context(), bind.NewTransactOptions(key, tmpl), NewAggregate3ValueRequest(contract, []Call3Value{NewCall3Value(target, true, big.NewInt(77), nil)}))
 	require.ErrorContains(t, err, "multicall3: aggregate3Value: ")
 	require.ErrorContains(t, err, "insufficient funds")
 	require.NotErrorIs(t, err, ErrUnknown)
-	require.Nil(t, hash)
 	require.NotNil(t, signed)
 	require.Equal(t, uint64(9), signed.AddressNonce())
 	dyn, ok := signed.(*core.DynamicFeeTx)
@@ -756,7 +754,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		WithGasLimit(200_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, _, err = New(c).Aggregate3(ctx, bind.NewTransactOptions(key, tmpl), NewAggregate3Request(contract, []Call3{NewCall3(target, true, nil)}))
+	_, err = New(c).Aggregate3(ctx, bind.NewTransactOptions(key, tmpl), NewAggregate3Request(contract, []Call3{NewCall3(target, true, nil)}))
 	require.NoError(t, err)
 }
 

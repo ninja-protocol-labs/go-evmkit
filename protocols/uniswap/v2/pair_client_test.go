@@ -329,24 +329,24 @@ func TestPairMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	_, _, err = p.CallBurn(ctx, nil, NewBurnRequest(nil, a))
 	require.EqualError(t, err, "uniswapv2: callBurn: "+NewBurnRequest(nil, a).Validate().Error())
 
-	_, _, err = p.Initialize(ctx, opts, NewInitializeRequest(pair, a, nil))
+	_, err = p.Initialize(ctx, opts, NewInitializeRequest(pair, a, nil))
 	require.EqualError(t, err, "uniswapv2: initialize: "+NewInitializeRequest(pair, a, nil).Validate().Error())
-	_, _, err = p.Mint(ctx, opts, NewMintRequest(nil, a))
+	_, err = p.Mint(ctx, opts, NewMintRequest(nil, a))
 	require.EqualError(t, err, "uniswapv2: mint: "+NewMintRequest(nil, a).Validate().Error())
-	_, _, err = p.Burn(ctx, opts, NewBurnRequest(pair, nil))
+	_, err = p.Burn(ctx, opts, NewBurnRequest(pair, nil))
 	require.EqualError(t, err, "uniswapv2: burn: "+NewBurnRequest(pair, nil).Validate().Error())
-	_, _, err = p.Swap(ctx, opts, NewSwapRequest(pair, big.NewInt(0), nil, a, nil))
+	_, err = p.Swap(ctx, opts, NewSwapRequest(pair, big.NewInt(0), nil, a, nil))
 	require.EqualError(t, err, "uniswapv2: swap: "+NewSwapRequest(pair, big.NewInt(0), nil, a, nil).Validate().Error())
-	_, _, err = p.Skim(ctx, opts, NewSkimRequest(pair, nil))
+	_, err = p.Skim(ctx, opts, NewSkimRequest(pair, nil))
 	require.EqualError(t, err, "uniswapv2: skim: "+NewSkimRequest(pair, nil).Validate().Error())
-	_, _, err = p.Sync(ctx, opts, &SyncRequest{})
+	_, err = p.Sync(ctx, opts, &SyncRequest{})
 	require.EqualError(t, err, "uniswapv2: sync: "+(&SyncRequest{}).Validate().Error())
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 
-	_, _, err = p.Swap(ctx, opts, NewSwapRequest(pair, big.NewInt(-1), big.NewInt(0), a, nil))
+	_, err = p.Swap(ctx, opts, NewSwapRequest(pair, big.NewInt(-1), big.NewInt(0), a, nil))
 	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
 
-	_, _, err = p.Sync(ctx, nil, NewSyncRequest(pair))
+	_, err = p.Sync(ctx, nil, NewSyncRequest(pair))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv2: sync: bind: transact: invalid options: options is nil")
 }
@@ -373,47 +373,47 @@ func TestPairWritesSignAndSend(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
 		calldata []byte
-		send     func(p *Pair, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send     func(p *Pair, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
 		{
 			"initialize",
 			initializeData,
-			func(p *Pair, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *Pair, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.Initialize(t.Context(), opts, NewInitializeRequest(pair, a, b))
 			},
 		},
 		{
 			"mint",
 			mintData,
-			func(p *Pair, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *Pair, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.Mint(t.Context(), opts, NewMintRequest(pair, a))
 			},
 		},
 		{
 			"burn",
 			burnData,
-			func(p *Pair, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *Pair, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.Burn(t.Context(), opts, NewBurnRequest(pair, b))
 			},
 		},
 		{
 			"swap",
 			swapData,
-			func(p *Pair, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *Pair, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.Swap(t.Context(), opts, NewSwapRequest(pair, big.NewInt(0), big.NewInt(95), a, []byte{0xca, 0xfe}))
 			},
 		},
 		{
 			"skim",
 			skimData,
-			func(p *Pair, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *Pair, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.Skim(t.Context(), opts, NewSkimRequest(pair, b))
 			},
 		},
 		{
 			"sync",
 			EncodeSync(),
-			func(p *Pair, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(p *Pair, opts *bind.TransactOptions) (core.Transaction, error) {
 				return p.Sync(t.Context(), opts, NewSyncRequest(pair))
 			},
 		},
@@ -436,7 +436,9 @@ func TestPairWritesSignAndSend(t *testing.T) {
 				return nil
 			}).Once()
 
-			signed, hash, err := tc.send(NewPair(c), bind.NewTransactOptions(key, tmpl))
+			signed, err := tc.send(NewPair(c), bind.NewTransactOptions(key, tmpl))
+			require.NoError(t, err)
+			hash, err := signed.Hash()
 			require.NoError(t, err)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
 			require.Equal(t, uint64(7), signed.AddressNonce())
@@ -478,12 +480,11 @@ func TestPairWritesMapEstimateRevertToSentinel(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revert) + `"`)})
 	}).Once()
 
-	signed, hash, err := NewPair(c).Swap(t.Context(), bind.NewTransactOptions(key, tmpl), NewSwapRequest(pair, big.NewInt(0), big.NewInt(1), a, nil))
+	signed, err := NewPair(c).Swap(t.Context(), bind.NewTransactOptions(key, tmpl), NewSwapRequest(pair, big.NewInt(0), big.NewInt(1), a, nil))
 	require.ErrorIs(t, err, ErrK)
 	require.NotErrorIs(t, err, ErrUnknown)
 	require.ErrorContains(t, err, "uniswapv2: swap: ")
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 }
 
 func TestPairWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
@@ -502,11 +503,10 @@ func TestPairWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32000, Message: "nonce too low"}).Twice()
 
-	signed, hash, err := NewPair(c).Mint(t.Context(), bind.NewTransactOptions(key, tmpl), NewMintRequest(pair, a))
+	signed, err := NewPair(c).Mint(t.Context(), bind.NewTransactOptions(key, tmpl), NewMintRequest(pair, a))
 	require.ErrorContains(t, err, "uniswapv2: mint: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotErrorIs(t, err, ErrUnknown)
-	require.Nil(t, hash)
 	require.NotNil(t, signed)
 	require.Equal(t, uint64(9), signed.AddressNonce())
 }
@@ -544,6 +544,6 @@ func TestPairCallsPropagateContext(t *testing.T) {
 		WithGasLimit(3_000_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, _, err = NewPair(c).Sync(ctx, bind.NewTransactOptions(key, tmpl), NewSyncRequest(pair))
+	_, err = NewPair(c).Sync(ctx, bind.NewTransactOptions(key, tmpl), NewSyncRequest(pair))
 	require.NoError(t, err)
 }
