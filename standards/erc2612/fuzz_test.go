@@ -316,7 +316,9 @@ func FuzzPermitThroughClient(f *testing.F) {
 			return nil
 		}).Once()
 
-		signed, hash, err := New(c).Permit(t.Context(), bind.NewTransactOptions(relayerKey, tmpl), NewPermitRequest(contract, owner, spender, amount, deadline, sig))
+		signed, err := New(c).Permit(t.Context(), bind.NewTransactOptions(relayerKey, tmpl), NewPermitRequest(contract, owner, spender, amount, deadline, sig))
+		require.NoError(t, err)
+		hash, err := signed.Hash()
 		require.NoError(t, err)
 		require.True(t, hash.Equal(core.Keccak256(raw)))
 		require.Equal(t, nonce, signed.AddressNonce())

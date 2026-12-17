@@ -472,7 +472,7 @@ func (_c *ILockedMigrationController_IsContractNamer_Call) RunAndReturn(run func
 }
 
 // Migrate provides a mock function for the type ILockedMigrationController
-func (_mock *ILockedMigrationController) Migrate(ctx context.Context, opts *bind.TransactOptions, req *unlockedmigrationcontroller.MigrateRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *ILockedMigrationController) Migrate(ctx context.Context, opts *bind.TransactOptions, req *unlockedmigrationcontroller.MigrateRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -480,9 +480,8 @@ func (_mock *ILockedMigrationController) Migrate(ctx context.Context, opts *bind
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *unlockedmigrationcontroller.MigrateRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *unlockedmigrationcontroller.MigrateRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *unlockedmigrationcontroller.MigrateRequest) core.Transaction); ok {
@@ -492,19 +491,12 @@ func (_mock *ILockedMigrationController) Migrate(ctx context.Context, opts *bind
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *unlockedmigrationcontroller.MigrateRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *unlockedmigrationcontroller.MigrateRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *unlockedmigrationcontroller.MigrateRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // ILockedMigrationController_Migrate_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Migrate'
@@ -543,18 +535,18 @@ func (_c *ILockedMigrationController_Migrate_Call) Run(run func(ctx context.Cont
 	return _c
 }
 
-func (_c *ILockedMigrationController_Migrate_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *ILockedMigrationController_Migrate_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *ILockedMigrationController_Migrate_Call) Return(transaction core.Transaction, err error) *ILockedMigrationController_Migrate_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *ILockedMigrationController_Migrate_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *unlockedmigrationcontroller.MigrateRequest) (core.Transaction, *types.Hash, error)) *ILockedMigrationController_Migrate_Call {
+func (_c *ILockedMigrationController_Migrate_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *unlockedmigrationcontroller.MigrateRequest) (core.Transaction, error)) *ILockedMigrationController_Migrate_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // MigrateBatch provides a mock function for the type ILockedMigrationController
-func (_mock *ILockedMigrationController) MigrateBatch(ctx context.Context, opts *bind.TransactOptions, req *unlockedmigrationcontroller.MigrateBatchRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *ILockedMigrationController) MigrateBatch(ctx context.Context, opts *bind.TransactOptions, req *unlockedmigrationcontroller.MigrateBatchRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -562,9 +554,8 @@ func (_mock *ILockedMigrationController) MigrateBatch(ctx context.Context, opts 
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *unlockedmigrationcontroller.MigrateBatchRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *unlockedmigrationcontroller.MigrateBatchRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *unlockedmigrationcontroller.MigrateBatchRequest) core.Transaction); ok {
@@ -574,19 +565,12 @@ func (_mock *ILockedMigrationController) MigrateBatch(ctx context.Context, opts 
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *unlockedmigrationcontroller.MigrateBatchRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *unlockedmigrationcontroller.MigrateBatchRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *unlockedmigrationcontroller.MigrateBatchRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // ILockedMigrationController_MigrateBatch_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'MigrateBatch'
@@ -625,12 +609,12 @@ func (_c *ILockedMigrationController_MigrateBatch_Call) Run(run func(ctx context
 	return _c
 }
 
-func (_c *ILockedMigrationController_MigrateBatch_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *ILockedMigrationController_MigrateBatch_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *ILockedMigrationController_MigrateBatch_Call) Return(transaction core.Transaction, err error) *ILockedMigrationController_MigrateBatch_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *ILockedMigrationController_MigrateBatch_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *unlockedmigrationcontroller.MigrateBatchRequest) (core.Transaction, *types.Hash, error)) *ILockedMigrationController_MigrateBatch_Call {
+func (_c *ILockedMigrationController_MigrateBatch_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *unlockedmigrationcontroller.MigrateBatchRequest) (core.Transaction, error)) *ILockedMigrationController_MigrateBatch_Call {
 	_c.Call.Return(run)
 	return _c
 }

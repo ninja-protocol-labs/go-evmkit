@@ -375,33 +375,33 @@ func TestWritesSignAndSend(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
 		calldata []byte
-		send     func(e *ERC4626, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send     func(e *ERC4626, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
 		{
 			"deposit",
 			depositData,
-			func(e *ERC4626, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(e *ERC4626, opts *bind.TransactOptions) (core.Transaction, error) {
 				return e.Deposit(t.Context(), opts, NewDepositRequest(vault, amount, receiver))
 			},
 		},
 		{
 			"mint",
 			mintData,
-			func(e *ERC4626, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(e *ERC4626, opts *bind.TransactOptions) (core.Transaction, error) {
 				return e.Mint(t.Context(), opts, NewMintRequest(vault, amount, receiver))
 			},
 		},
 		{
 			"withdraw",
 			withdrawData,
-			func(e *ERC4626, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(e *ERC4626, opts *bind.TransactOptions) (core.Transaction, error) {
 				return e.Withdraw(t.Context(), opts, NewWithdrawRequest(vault, amount, receiver, owner))
 			},
 		},
 		{
 			"redeem",
 			redeemData,
-			func(e *ERC4626, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(e *ERC4626, opts *bind.TransactOptions) (core.Transaction, error) {
 				return e.Redeem(t.Context(), opts, NewRedeemRequest(vault, amount, receiver, owner))
 			},
 		},
@@ -429,7 +429,9 @@ func TestWritesSignAndSend(t *testing.T) {
 				return nil
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			signed, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			require.NoError(t, err)
+			hash, err := signed.Hash()
 			require.NoError(t, err)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
 			require.Equal(t, uint64(7), signed.AddressNonce())
@@ -460,14 +462,14 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 		e    *abi.Error
 		args []any
 		want error
-		send func(e *ERC4626, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send func(e *ERC4626, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
 		{
 			"deposit",
 			errExceededMaxDeposit,
 			[]any{receiver, big.NewInt(2), big.NewInt(1)},
 			ErrExceededMaxDeposit,
-			func(e *ERC4626, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(e *ERC4626, opts *bind.TransactOptions) (core.Transaction, error) {
 				return e.Deposit(t.Context(), opts, NewDepositRequest(vault, big.NewInt(2), receiver))
 			},
 		},
@@ -476,7 +478,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 			errExceededMaxMint,
 			[]any{receiver, big.NewInt(2), big.NewInt(1)},
 			ErrExceededMaxMint,
-			func(e *ERC4626, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(e *ERC4626, opts *bind.TransactOptions) (core.Transaction, error) {
 				return e.Mint(t.Context(), opts, NewMintRequest(vault, big.NewInt(2), receiver))
 			},
 		},
@@ -485,7 +487,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 			errExceededMaxWithdraw,
 			[]any{owner, big.NewInt(2), big.NewInt(1)},
 			ErrExceededMaxWithdraw,
-			func(e *ERC4626, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(e *ERC4626, opts *bind.TransactOptions) (core.Transaction, error) {
 				return e.Withdraw(t.Context(), opts, NewWithdrawRequest(vault, big.NewInt(2), receiver, owner))
 			},
 		},
@@ -494,7 +496,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 			errExceededMaxRedeem,
 			[]any{owner, big.NewInt(2), big.NewInt(1)},
 			ErrExceededMaxRedeem,
-			func(e *ERC4626, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(e *ERC4626, opts *bind.TransactOptions) (core.Transaction, error) {
 				return e.Redeem(t.Context(), opts, NewRedeemRequest(vault, big.NewInt(2), receiver, owner))
 			},
 		},
@@ -503,7 +505,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 			errSafeERC20FailedOperation,
 			[]any{receiver},
 			ErrAssetTransferFailed,
-			func(e *ERC4626, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(e *ERC4626, opts *bind.TransactOptions) (core.Transaction, error) {
 				return e.Deposit(t.Context(), opts, NewDepositRequest(vault, big.NewInt(2), receiver))
 			},
 		},
@@ -527,10 +529,9 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 				return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revert) + `"`)})
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			signed, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
 			require.ErrorIs(t, err, tc.want)
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 		})
 	}
 }
@@ -567,7 +568,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		WithGasLimit(120_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, _, err = New(c).Deposit(ctx, bind.NewTransactOptions(key, tmpl), NewDepositRequest(vault, big.NewInt(1), receiver))
+	_, err = New(c).Deposit(ctx, bind.NewTransactOptions(key, tmpl), NewDepositRequest(vault, big.NewInt(1), receiver))
 	require.NoError(t, err)
 }
 
@@ -595,11 +596,10 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 		return &rpc.ResponseError{Code: -32000, Message: "nonce too low"}
 	}).Twice()
 
-	signed, hash, err := New(c).Redeem(t.Context(), bind.NewTransactOptions(key, tmpl), NewRedeemRequest(vault, big.NewInt(5), receiver, receiver))
+	signed, err := New(c).Redeem(t.Context(), bind.NewTransactOptions(key, tmpl), NewRedeemRequest(vault, big.NewInt(5), receiver, receiver))
 	require.ErrorContains(t, err, "erc4626: redeem: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotErrorIs(t, err, ErrUnknown)
-	require.Nil(t, hash)
 	require.NotNil(t, signed)
 	require.Equal(t, uint64(9), signed.AddressNonce())
 	signedHash, err := signed.Hash()

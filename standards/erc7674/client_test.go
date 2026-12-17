@@ -84,7 +84,9 @@ func TestTemporaryApproveBuildsTransaction(t *testing.T) {
 		return nil
 	}).Once()
 
-	signed, hash, err := New(c).TemporaryApprove(t.Context(), bind.NewTransactOptions(key, tmpl), NewTemporaryApproveRequest(token, spender, big.NewInt(5)))
+	signed, err := New(c).TemporaryApprove(t.Context(), bind.NewTransactOptions(key, tmpl), NewTemporaryApproveRequest(token, spender, big.NewInt(5)))
+	require.NoError(t, err)
+	hash, err := signed.Hash()
 	require.NoError(t, err)
 	require.True(t, hash.Equal(core.Keccak256(raw)))
 	require.Equal(t, uint64(4), signed.AddressNonce())
@@ -130,7 +132,7 @@ func TestTemporaryApproveReturnsSignedTxOnSendError(t *testing.T) {
 				return &rpc.ResponseError{Code: -32000, Message: "connection reset"}
 			}).Twice()
 
-			signed, hash, err := New(c).TemporaryApprove(t.Context(), bind.NewTransactOptions(key, tmpl), NewTemporaryApproveRequest(token, spender, big.NewInt(5)))
+			signed, err := New(c).TemporaryApprove(t.Context(), bind.NewTransactOptions(key, tmpl), NewTemporaryApproveRequest(token, spender, big.NewInt(5)))
 			require.NotNil(t, signed)
 			require.Equal(t, uint64(9), signed.AddressNonce())
 			signedHash, herr := signed.Hash()
@@ -138,14 +140,12 @@ func TestTemporaryApproveReturnsSignedTxOnSendError(t *testing.T) {
 			require.True(t, signedHash.Equal(core.Keccak256(raw)))
 			if found {
 				require.NoError(t, err)
-				require.True(t, hash.Equal(signedHash))
 				return
 			}
 			var rpcErr *rpc.ResponseError
 			require.ErrorAs(t, err, &rpcErr)
 			require.Equal(t, "connection reset", rpcErr.Message)
 			require.ErrorContains(t, err, "erc7674: temporaryApprove: ")
-			require.Nil(t, hash)
 		})
 	}
 }
@@ -163,11 +163,10 @@ func TestTemporaryApproveMapsEstimateReverts(t *testing.T) {
 		WithNonce(4).
 		WithGasFeeCap(big.NewInt(30_000_000_000)).
 		WithGasTipCap(big.NewInt(1_000_000_000))
-	signed, hash, err := New(c).TemporaryApprove(t.Context(), bind.NewTransactOptions(key, tmpl), NewTemporaryApproveRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), new(types.Address), big.NewInt(5)))
+	signed, err := New(c).TemporaryApprove(t.Context(), bind.NewTransactOptions(key, tmpl), NewTemporaryApproveRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), new(types.Address), big.NewInt(5)))
 	require.ErrorIs(t, err, erc20.ErrInvalidSpender)
 	require.ErrorContains(t, err, "erc7674: temporaryApprove: ")
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 }
 
 func TestValidationAndOptionsStopBeforeRPC(t *testing.T) {
@@ -175,10 +174,9 @@ func TestValidationAndOptionsStopBeforeRPC(t *testing.T) {
 	token := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
 	_, err := r.CallTemporaryApprove(t.Context(), nil, NewTemporaryApproveRequest(token, nil, big.NewInt(1)))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
-	_, _, err = r.TemporaryApprove(t.Context(), nil, NewTemporaryApproveRequest(token, token, nil))
+	_, err = r.TemporaryApprove(t.Context(), nil, NewTemporaryApproveRequest(token, token, nil))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
-	signed, hash, err := r.TemporaryApprove(t.Context(), nil, NewTemporaryApproveRequest(token, token, big.NewInt(1)))
+	signed, err := r.TemporaryApprove(t.Context(), nil, NewTemporaryApproveRequest(token, token, big.NewInt(1)))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 }

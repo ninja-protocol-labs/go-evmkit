@@ -422,7 +422,7 @@ func (_c *IRouter_CallMulticall_Call) RunAndReturn(run func(ctx context.Context,
 }
 
 // ExactInput provides a mock function for the type IRouter
-func (_mock *IRouter) ExactInput(ctx context.Context, opts *bind.TransactOptions, req *v3.ExactInputRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IRouter) ExactInput(ctx context.Context, opts *bind.TransactOptions, req *v3.ExactInputRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -430,9 +430,8 @@ func (_mock *IRouter) ExactInput(ctx context.Context, opts *bind.TransactOptions
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.ExactInputRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.ExactInputRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.ExactInputRequest) core.Transaction); ok {
@@ -442,19 +441,12 @@ func (_mock *IRouter) ExactInput(ctx context.Context, opts *bind.TransactOptions
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.ExactInputRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.ExactInputRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v3.ExactInputRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IRouter_ExactInput_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ExactInput'
@@ -493,18 +485,18 @@ func (_c *IRouter_ExactInput_Call) Run(run func(ctx context.Context, opts *bind.
 	return _c
 }
 
-func (_c *IRouter_ExactInput_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IRouter_ExactInput_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IRouter_ExactInput_Call) Return(transaction core.Transaction, err error) *IRouter_ExactInput_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IRouter_ExactInput_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.ExactInputRequest) (core.Transaction, *types.Hash, error)) *IRouter_ExactInput_Call {
+func (_c *IRouter_ExactInput_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.ExactInputRequest) (core.Transaction, error)) *IRouter_ExactInput_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ExactInputSingle provides a mock function for the type IRouter
-func (_mock *IRouter) ExactInputSingle(ctx context.Context, opts *bind.TransactOptions, req *v3.ExactInputSingleRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IRouter) ExactInputSingle(ctx context.Context, opts *bind.TransactOptions, req *v3.ExactInputSingleRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -512,9 +504,8 @@ func (_mock *IRouter) ExactInputSingle(ctx context.Context, opts *bind.TransactO
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.ExactInputSingleRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.ExactInputSingleRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.ExactInputSingleRequest) core.Transaction); ok {
@@ -524,19 +515,12 @@ func (_mock *IRouter) ExactInputSingle(ctx context.Context, opts *bind.TransactO
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.ExactInputSingleRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.ExactInputSingleRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v3.ExactInputSingleRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IRouter_ExactInputSingle_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ExactInputSingle'
@@ -575,18 +559,18 @@ func (_c *IRouter_ExactInputSingle_Call) Run(run func(ctx context.Context, opts 
 	return _c
 }
 
-func (_c *IRouter_ExactInputSingle_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IRouter_ExactInputSingle_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IRouter_ExactInputSingle_Call) Return(transaction core.Transaction, err error) *IRouter_ExactInputSingle_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IRouter_ExactInputSingle_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.ExactInputSingleRequest) (core.Transaction, *types.Hash, error)) *IRouter_ExactInputSingle_Call {
+func (_c *IRouter_ExactInputSingle_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.ExactInputSingleRequest) (core.Transaction, error)) *IRouter_ExactInputSingle_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ExactOutput provides a mock function for the type IRouter
-func (_mock *IRouter) ExactOutput(ctx context.Context, opts *bind.TransactOptions, req *v3.ExactOutputRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IRouter) ExactOutput(ctx context.Context, opts *bind.TransactOptions, req *v3.ExactOutputRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -594,9 +578,8 @@ func (_mock *IRouter) ExactOutput(ctx context.Context, opts *bind.TransactOption
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.ExactOutputRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.ExactOutputRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.ExactOutputRequest) core.Transaction); ok {
@@ -606,19 +589,12 @@ func (_mock *IRouter) ExactOutput(ctx context.Context, opts *bind.TransactOption
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.ExactOutputRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.ExactOutputRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v3.ExactOutputRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IRouter_ExactOutput_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ExactOutput'
@@ -657,18 +633,18 @@ func (_c *IRouter_ExactOutput_Call) Run(run func(ctx context.Context, opts *bind
 	return _c
 }
 
-func (_c *IRouter_ExactOutput_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IRouter_ExactOutput_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IRouter_ExactOutput_Call) Return(transaction core.Transaction, err error) *IRouter_ExactOutput_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IRouter_ExactOutput_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.ExactOutputRequest) (core.Transaction, *types.Hash, error)) *IRouter_ExactOutput_Call {
+func (_c *IRouter_ExactOutput_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.ExactOutputRequest) (core.Transaction, error)) *IRouter_ExactOutput_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ExactOutputSingle provides a mock function for the type IRouter
-func (_mock *IRouter) ExactOutputSingle(ctx context.Context, opts *bind.TransactOptions, req *v3.ExactOutputSingleRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IRouter) ExactOutputSingle(ctx context.Context, opts *bind.TransactOptions, req *v3.ExactOutputSingleRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -676,9 +652,8 @@ func (_mock *IRouter) ExactOutputSingle(ctx context.Context, opts *bind.Transact
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.ExactOutputSingleRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.ExactOutputSingleRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.ExactOutputSingleRequest) core.Transaction); ok {
@@ -688,19 +663,12 @@ func (_mock *IRouter) ExactOutputSingle(ctx context.Context, opts *bind.Transact
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.ExactOutputSingleRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.ExactOutputSingleRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v3.ExactOutputSingleRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IRouter_ExactOutputSingle_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ExactOutputSingle'
@@ -739,12 +707,12 @@ func (_c *IRouter_ExactOutputSingle_Call) Run(run func(ctx context.Context, opts
 	return _c
 }
 
-func (_c *IRouter_ExactOutputSingle_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IRouter_ExactOutputSingle_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IRouter_ExactOutputSingle_Call) Return(transaction core.Transaction, err error) *IRouter_ExactOutputSingle_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IRouter_ExactOutputSingle_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.ExactOutputSingleRequest) (core.Transaction, *types.Hash, error)) *IRouter_ExactOutputSingle_Call {
+func (_c *IRouter_ExactOutputSingle_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.ExactOutputSingleRequest) (core.Transaction, error)) *IRouter_ExactOutputSingle_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -824,7 +792,7 @@ func (_c *IRouter_Factory_Call) RunAndReturn(run func(ctx context.Context, opts 
 }
 
 // Multicall provides a mock function for the type IRouter
-func (_mock *IRouter) Multicall(ctx context.Context, opts *bind.TransactOptions, req *v3.RouterMulticallRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IRouter) Multicall(ctx context.Context, opts *bind.TransactOptions, req *v3.RouterMulticallRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -832,9 +800,8 @@ func (_mock *IRouter) Multicall(ctx context.Context, opts *bind.TransactOptions,
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.RouterMulticallRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.RouterMulticallRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.RouterMulticallRequest) core.Transaction); ok {
@@ -844,19 +811,12 @@ func (_mock *IRouter) Multicall(ctx context.Context, opts *bind.TransactOptions,
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.RouterMulticallRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.RouterMulticallRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v3.RouterMulticallRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IRouter_Multicall_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Multicall'
@@ -895,18 +855,18 @@ func (_c *IRouter_Multicall_Call) Run(run func(ctx context.Context, opts *bind.T
 	return _c
 }
 
-func (_c *IRouter_Multicall_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IRouter_Multicall_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IRouter_Multicall_Call) Return(transaction core.Transaction, err error) *IRouter_Multicall_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IRouter_Multicall_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.RouterMulticallRequest) (core.Transaction, *types.Hash, error)) *IRouter_Multicall_Call {
+func (_c *IRouter_Multicall_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.RouterMulticallRequest) (core.Transaction, error)) *IRouter_Multicall_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // RefundETH provides a mock function for the type IRouter
-func (_mock *IRouter) RefundETH(ctx context.Context, opts *bind.TransactOptions, req *v3.RouterRefundETHRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IRouter) RefundETH(ctx context.Context, opts *bind.TransactOptions, req *v3.RouterRefundETHRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -914,9 +874,8 @@ func (_mock *IRouter) RefundETH(ctx context.Context, opts *bind.TransactOptions,
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.RouterRefundETHRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.RouterRefundETHRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.RouterRefundETHRequest) core.Transaction); ok {
@@ -926,19 +885,12 @@ func (_mock *IRouter) RefundETH(ctx context.Context, opts *bind.TransactOptions,
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.RouterRefundETHRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.RouterRefundETHRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v3.RouterRefundETHRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IRouter_RefundETH_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RefundETH'
@@ -977,18 +929,18 @@ func (_c *IRouter_RefundETH_Call) Run(run func(ctx context.Context, opts *bind.T
 	return _c
 }
 
-func (_c *IRouter_RefundETH_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IRouter_RefundETH_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IRouter_RefundETH_Call) Return(transaction core.Transaction, err error) *IRouter_RefundETH_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IRouter_RefundETH_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.RouterRefundETHRequest) (core.Transaction, *types.Hash, error)) *IRouter_RefundETH_Call {
+func (_c *IRouter_RefundETH_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.RouterRefundETHRequest) (core.Transaction, error)) *IRouter_RefundETH_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SelfPermit provides a mock function for the type IRouter
-func (_mock *IRouter) SelfPermit(ctx context.Context, opts *bind.TransactOptions, req *v3.SelfPermitRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IRouter) SelfPermit(ctx context.Context, opts *bind.TransactOptions, req *v3.SelfPermitRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -996,9 +948,8 @@ func (_mock *IRouter) SelfPermit(ctx context.Context, opts *bind.TransactOptions
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.SelfPermitRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.SelfPermitRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.SelfPermitRequest) core.Transaction); ok {
@@ -1008,19 +959,12 @@ func (_mock *IRouter) SelfPermit(ctx context.Context, opts *bind.TransactOptions
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.SelfPermitRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.SelfPermitRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v3.SelfPermitRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IRouter_SelfPermit_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SelfPermit'
@@ -1059,18 +1003,18 @@ func (_c *IRouter_SelfPermit_Call) Run(run func(ctx context.Context, opts *bind.
 	return _c
 }
 
-func (_c *IRouter_SelfPermit_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IRouter_SelfPermit_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IRouter_SelfPermit_Call) Return(transaction core.Transaction, err error) *IRouter_SelfPermit_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IRouter_SelfPermit_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.SelfPermitRequest) (core.Transaction, *types.Hash, error)) *IRouter_SelfPermit_Call {
+func (_c *IRouter_SelfPermit_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.SelfPermitRequest) (core.Transaction, error)) *IRouter_SelfPermit_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SelfPermitAllowed provides a mock function for the type IRouter
-func (_mock *IRouter) SelfPermitAllowed(ctx context.Context, opts *bind.TransactOptions, req *v3.SelfPermitAllowedRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IRouter) SelfPermitAllowed(ctx context.Context, opts *bind.TransactOptions, req *v3.SelfPermitAllowedRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1078,9 +1022,8 @@ func (_mock *IRouter) SelfPermitAllowed(ctx context.Context, opts *bind.Transact
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.SelfPermitAllowedRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.SelfPermitAllowedRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.SelfPermitAllowedRequest) core.Transaction); ok {
@@ -1090,19 +1033,12 @@ func (_mock *IRouter) SelfPermitAllowed(ctx context.Context, opts *bind.Transact
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.SelfPermitAllowedRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.SelfPermitAllowedRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v3.SelfPermitAllowedRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IRouter_SelfPermitAllowed_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SelfPermitAllowed'
@@ -1141,18 +1077,18 @@ func (_c *IRouter_SelfPermitAllowed_Call) Run(run func(ctx context.Context, opts
 	return _c
 }
 
-func (_c *IRouter_SelfPermitAllowed_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IRouter_SelfPermitAllowed_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IRouter_SelfPermitAllowed_Call) Return(transaction core.Transaction, err error) *IRouter_SelfPermitAllowed_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IRouter_SelfPermitAllowed_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.SelfPermitAllowedRequest) (core.Transaction, *types.Hash, error)) *IRouter_SelfPermitAllowed_Call {
+func (_c *IRouter_SelfPermitAllowed_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.SelfPermitAllowedRequest) (core.Transaction, error)) *IRouter_SelfPermitAllowed_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SelfPermitAllowedIfNecessary provides a mock function for the type IRouter
-func (_mock *IRouter) SelfPermitAllowedIfNecessary(ctx context.Context, opts *bind.TransactOptions, req *v3.SelfPermitAllowedIfNecessaryRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IRouter) SelfPermitAllowedIfNecessary(ctx context.Context, opts *bind.TransactOptions, req *v3.SelfPermitAllowedIfNecessaryRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1160,9 +1096,8 @@ func (_mock *IRouter) SelfPermitAllowedIfNecessary(ctx context.Context, opts *bi
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.SelfPermitAllowedIfNecessaryRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.SelfPermitAllowedIfNecessaryRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.SelfPermitAllowedIfNecessaryRequest) core.Transaction); ok {
@@ -1172,19 +1107,12 @@ func (_mock *IRouter) SelfPermitAllowedIfNecessary(ctx context.Context, opts *bi
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.SelfPermitAllowedIfNecessaryRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.SelfPermitAllowedIfNecessaryRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v3.SelfPermitAllowedIfNecessaryRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IRouter_SelfPermitAllowedIfNecessary_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SelfPermitAllowedIfNecessary'
@@ -1223,18 +1151,18 @@ func (_c *IRouter_SelfPermitAllowedIfNecessary_Call) Run(run func(ctx context.Co
 	return _c
 }
 
-func (_c *IRouter_SelfPermitAllowedIfNecessary_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IRouter_SelfPermitAllowedIfNecessary_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IRouter_SelfPermitAllowedIfNecessary_Call) Return(transaction core.Transaction, err error) *IRouter_SelfPermitAllowedIfNecessary_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IRouter_SelfPermitAllowedIfNecessary_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.SelfPermitAllowedIfNecessaryRequest) (core.Transaction, *types.Hash, error)) *IRouter_SelfPermitAllowedIfNecessary_Call {
+func (_c *IRouter_SelfPermitAllowedIfNecessary_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.SelfPermitAllowedIfNecessaryRequest) (core.Transaction, error)) *IRouter_SelfPermitAllowedIfNecessary_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SelfPermitIfNecessary provides a mock function for the type IRouter
-func (_mock *IRouter) SelfPermitIfNecessary(ctx context.Context, opts *bind.TransactOptions, req *v3.SelfPermitIfNecessaryRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IRouter) SelfPermitIfNecessary(ctx context.Context, opts *bind.TransactOptions, req *v3.SelfPermitIfNecessaryRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1242,9 +1170,8 @@ func (_mock *IRouter) SelfPermitIfNecessary(ctx context.Context, opts *bind.Tran
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.SelfPermitIfNecessaryRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.SelfPermitIfNecessaryRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.SelfPermitIfNecessaryRequest) core.Transaction); ok {
@@ -1254,19 +1181,12 @@ func (_mock *IRouter) SelfPermitIfNecessary(ctx context.Context, opts *bind.Tran
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.SelfPermitIfNecessaryRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.SelfPermitIfNecessaryRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v3.SelfPermitIfNecessaryRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IRouter_SelfPermitIfNecessary_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SelfPermitIfNecessary'
@@ -1305,18 +1225,18 @@ func (_c *IRouter_SelfPermitIfNecessary_Call) Run(run func(ctx context.Context, 
 	return _c
 }
 
-func (_c *IRouter_SelfPermitIfNecessary_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IRouter_SelfPermitIfNecessary_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IRouter_SelfPermitIfNecessary_Call) Return(transaction core.Transaction, err error) *IRouter_SelfPermitIfNecessary_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IRouter_SelfPermitIfNecessary_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.SelfPermitIfNecessaryRequest) (core.Transaction, *types.Hash, error)) *IRouter_SelfPermitIfNecessary_Call {
+func (_c *IRouter_SelfPermitIfNecessary_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.SelfPermitIfNecessaryRequest) (core.Transaction, error)) *IRouter_SelfPermitIfNecessary_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SweepToken provides a mock function for the type IRouter
-func (_mock *IRouter) SweepToken(ctx context.Context, opts *bind.TransactOptions, req *v3.RouterSweepTokenRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IRouter) SweepToken(ctx context.Context, opts *bind.TransactOptions, req *v3.RouterSweepTokenRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1324,9 +1244,8 @@ func (_mock *IRouter) SweepToken(ctx context.Context, opts *bind.TransactOptions
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.RouterSweepTokenRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.RouterSweepTokenRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.RouterSweepTokenRequest) core.Transaction); ok {
@@ -1336,19 +1255,12 @@ func (_mock *IRouter) SweepToken(ctx context.Context, opts *bind.TransactOptions
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.RouterSweepTokenRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.RouterSweepTokenRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v3.RouterSweepTokenRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IRouter_SweepToken_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SweepToken'
@@ -1387,18 +1299,18 @@ func (_c *IRouter_SweepToken_Call) Run(run func(ctx context.Context, opts *bind.
 	return _c
 }
 
-func (_c *IRouter_SweepToken_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IRouter_SweepToken_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IRouter_SweepToken_Call) Return(transaction core.Transaction, err error) *IRouter_SweepToken_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IRouter_SweepToken_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.RouterSweepTokenRequest) (core.Transaction, *types.Hash, error)) *IRouter_SweepToken_Call {
+func (_c *IRouter_SweepToken_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.RouterSweepTokenRequest) (core.Transaction, error)) *IRouter_SweepToken_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SweepTokenWithFee provides a mock function for the type IRouter
-func (_mock *IRouter) SweepTokenWithFee(ctx context.Context, opts *bind.TransactOptions, req *v3.RouterSweepTokenWithFeeRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IRouter) SweepTokenWithFee(ctx context.Context, opts *bind.TransactOptions, req *v3.RouterSweepTokenWithFeeRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1406,9 +1318,8 @@ func (_mock *IRouter) SweepTokenWithFee(ctx context.Context, opts *bind.Transact
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.RouterSweepTokenWithFeeRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.RouterSweepTokenWithFeeRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.RouterSweepTokenWithFeeRequest) core.Transaction); ok {
@@ -1418,19 +1329,12 @@ func (_mock *IRouter) SweepTokenWithFee(ctx context.Context, opts *bind.Transact
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.RouterSweepTokenWithFeeRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.RouterSweepTokenWithFeeRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v3.RouterSweepTokenWithFeeRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IRouter_SweepTokenWithFee_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SweepTokenWithFee'
@@ -1469,18 +1373,18 @@ func (_c *IRouter_SweepTokenWithFee_Call) Run(run func(ctx context.Context, opts
 	return _c
 }
 
-func (_c *IRouter_SweepTokenWithFee_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IRouter_SweepTokenWithFee_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IRouter_SweepTokenWithFee_Call) Return(transaction core.Transaction, err error) *IRouter_SweepTokenWithFee_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IRouter_SweepTokenWithFee_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.RouterSweepTokenWithFeeRequest) (core.Transaction, *types.Hash, error)) *IRouter_SweepTokenWithFee_Call {
+func (_c *IRouter_SweepTokenWithFee_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.RouterSweepTokenWithFeeRequest) (core.Transaction, error)) *IRouter_SweepTokenWithFee_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // UnwrapWETH9 provides a mock function for the type IRouter
-func (_mock *IRouter) UnwrapWETH9(ctx context.Context, opts *bind.TransactOptions, req *v3.RouterUnwrapWETH9Request) (core.Transaction, *types.Hash, error) {
+func (_mock *IRouter) UnwrapWETH9(ctx context.Context, opts *bind.TransactOptions, req *v3.RouterUnwrapWETH9Request) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1488,9 +1392,8 @@ func (_mock *IRouter) UnwrapWETH9(ctx context.Context, opts *bind.TransactOption
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.RouterUnwrapWETH9Request) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.RouterUnwrapWETH9Request) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.RouterUnwrapWETH9Request) core.Transaction); ok {
@@ -1500,19 +1403,12 @@ func (_mock *IRouter) UnwrapWETH9(ctx context.Context, opts *bind.TransactOption
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.RouterUnwrapWETH9Request) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.RouterUnwrapWETH9Request) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v3.RouterUnwrapWETH9Request) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IRouter_UnwrapWETH9_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UnwrapWETH9'
@@ -1551,18 +1447,18 @@ func (_c *IRouter_UnwrapWETH9_Call) Run(run func(ctx context.Context, opts *bind
 	return _c
 }
 
-func (_c *IRouter_UnwrapWETH9_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IRouter_UnwrapWETH9_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IRouter_UnwrapWETH9_Call) Return(transaction core.Transaction, err error) *IRouter_UnwrapWETH9_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IRouter_UnwrapWETH9_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.RouterUnwrapWETH9Request) (core.Transaction, *types.Hash, error)) *IRouter_UnwrapWETH9_Call {
+func (_c *IRouter_UnwrapWETH9_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.RouterUnwrapWETH9Request) (core.Transaction, error)) *IRouter_UnwrapWETH9_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // UnwrapWETH9WithFee provides a mock function for the type IRouter
-func (_mock *IRouter) UnwrapWETH9WithFee(ctx context.Context, opts *bind.TransactOptions, req *v3.RouterUnwrapWETH9WithFeeRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IRouter) UnwrapWETH9WithFee(ctx context.Context, opts *bind.TransactOptions, req *v3.RouterUnwrapWETH9WithFeeRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1570,9 +1466,8 @@ func (_mock *IRouter) UnwrapWETH9WithFee(ctx context.Context, opts *bind.Transac
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.RouterUnwrapWETH9WithFeeRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.RouterUnwrapWETH9WithFeeRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.RouterUnwrapWETH9WithFeeRequest) core.Transaction); ok {
@@ -1582,19 +1477,12 @@ func (_mock *IRouter) UnwrapWETH9WithFee(ctx context.Context, opts *bind.Transac
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.RouterUnwrapWETH9WithFeeRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.RouterUnwrapWETH9WithFeeRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v3.RouterUnwrapWETH9WithFeeRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IRouter_UnwrapWETH9WithFee_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UnwrapWETH9WithFee'
@@ -1633,12 +1521,12 @@ func (_c *IRouter_UnwrapWETH9WithFee_Call) Run(run func(ctx context.Context, opt
 	return _c
 }
 
-func (_c *IRouter_UnwrapWETH9WithFee_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IRouter_UnwrapWETH9WithFee_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IRouter_UnwrapWETH9WithFee_Call) Return(transaction core.Transaction, err error) *IRouter_UnwrapWETH9WithFee_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IRouter_UnwrapWETH9WithFee_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.RouterUnwrapWETH9WithFeeRequest) (core.Transaction, *types.Hash, error)) *IRouter_UnwrapWETH9WithFee_Call {
+func (_c *IRouter_UnwrapWETH9WithFee_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.RouterUnwrapWETH9WithFeeRequest) (core.Transaction, error)) *IRouter_UnwrapWETH9WithFee_Call {
 	_c.Call.Return(run)
 	return _c
 }

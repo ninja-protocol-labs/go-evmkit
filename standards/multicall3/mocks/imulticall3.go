@@ -52,7 +52,7 @@ func (_m *IMulticall3) EXPECT() *IMulticall3_Expecter {
 }
 
 // Aggregate provides a mock function for the type IMulticall3
-func (_mock *IMulticall3) Aggregate(ctx context.Context, opts *bind.TransactOptions, req *multicall3.AggregateRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IMulticall3) Aggregate(ctx context.Context, opts *bind.TransactOptions, req *multicall3.AggregateRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -60,9 +60,8 @@ func (_mock *IMulticall3) Aggregate(ctx context.Context, opts *bind.TransactOpti
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *multicall3.AggregateRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *multicall3.AggregateRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *multicall3.AggregateRequest) core.Transaction); ok {
@@ -72,19 +71,12 @@ func (_mock *IMulticall3) Aggregate(ctx context.Context, opts *bind.TransactOpti
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *multicall3.AggregateRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *multicall3.AggregateRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *multicall3.AggregateRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IMulticall3_Aggregate_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Aggregate'
@@ -123,18 +115,18 @@ func (_c *IMulticall3_Aggregate_Call) Run(run func(ctx context.Context, opts *bi
 	return _c
 }
 
-func (_c *IMulticall3_Aggregate_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IMulticall3_Aggregate_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IMulticall3_Aggregate_Call) Return(transaction core.Transaction, err error) *IMulticall3_Aggregate_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IMulticall3_Aggregate_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *multicall3.AggregateRequest) (core.Transaction, *types.Hash, error)) *IMulticall3_Aggregate_Call {
+func (_c *IMulticall3_Aggregate_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *multicall3.AggregateRequest) (core.Transaction, error)) *IMulticall3_Aggregate_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Aggregate3 provides a mock function for the type IMulticall3
-func (_mock *IMulticall3) Aggregate3(ctx context.Context, opts *bind.TransactOptions, req *multicall3.Aggregate3Request) (core.Transaction, *types.Hash, error) {
+func (_mock *IMulticall3) Aggregate3(ctx context.Context, opts *bind.TransactOptions, req *multicall3.Aggregate3Request) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -142,9 +134,8 @@ func (_mock *IMulticall3) Aggregate3(ctx context.Context, opts *bind.TransactOpt
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *multicall3.Aggregate3Request) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *multicall3.Aggregate3Request) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *multicall3.Aggregate3Request) core.Transaction); ok {
@@ -154,19 +145,12 @@ func (_mock *IMulticall3) Aggregate3(ctx context.Context, opts *bind.TransactOpt
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *multicall3.Aggregate3Request) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *multicall3.Aggregate3Request) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *multicall3.Aggregate3Request) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IMulticall3_Aggregate3_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Aggregate3'
@@ -205,18 +189,18 @@ func (_c *IMulticall3_Aggregate3_Call) Run(run func(ctx context.Context, opts *b
 	return _c
 }
 
-func (_c *IMulticall3_Aggregate3_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IMulticall3_Aggregate3_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IMulticall3_Aggregate3_Call) Return(transaction core.Transaction, err error) *IMulticall3_Aggregate3_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IMulticall3_Aggregate3_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *multicall3.Aggregate3Request) (core.Transaction, *types.Hash, error)) *IMulticall3_Aggregate3_Call {
+func (_c *IMulticall3_Aggregate3_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *multicall3.Aggregate3Request) (core.Transaction, error)) *IMulticall3_Aggregate3_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Aggregate3Value provides a mock function for the type IMulticall3
-func (_mock *IMulticall3) Aggregate3Value(ctx context.Context, opts *bind.TransactOptions, req *multicall3.Aggregate3ValueRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IMulticall3) Aggregate3Value(ctx context.Context, opts *bind.TransactOptions, req *multicall3.Aggregate3ValueRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -224,9 +208,8 @@ func (_mock *IMulticall3) Aggregate3Value(ctx context.Context, opts *bind.Transa
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *multicall3.Aggregate3ValueRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *multicall3.Aggregate3ValueRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *multicall3.Aggregate3ValueRequest) core.Transaction); ok {
@@ -236,19 +219,12 @@ func (_mock *IMulticall3) Aggregate3Value(ctx context.Context, opts *bind.Transa
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *multicall3.Aggregate3ValueRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *multicall3.Aggregate3ValueRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *multicall3.Aggregate3ValueRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IMulticall3_Aggregate3Value_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Aggregate3Value'
@@ -287,18 +263,18 @@ func (_c *IMulticall3_Aggregate3Value_Call) Run(run func(ctx context.Context, op
 	return _c
 }
 
-func (_c *IMulticall3_Aggregate3Value_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IMulticall3_Aggregate3Value_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IMulticall3_Aggregate3Value_Call) Return(transaction core.Transaction, err error) *IMulticall3_Aggregate3Value_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IMulticall3_Aggregate3Value_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *multicall3.Aggregate3ValueRequest) (core.Transaction, *types.Hash, error)) *IMulticall3_Aggregate3Value_Call {
+func (_c *IMulticall3_Aggregate3Value_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *multicall3.Aggregate3ValueRequest) (core.Transaction, error)) *IMulticall3_Aggregate3Value_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // BlockAndAggregate provides a mock function for the type IMulticall3
-func (_mock *IMulticall3) BlockAndAggregate(ctx context.Context, opts *bind.TransactOptions, req *multicall3.BlockAndAggregateRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IMulticall3) BlockAndAggregate(ctx context.Context, opts *bind.TransactOptions, req *multicall3.BlockAndAggregateRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -306,9 +282,8 @@ func (_mock *IMulticall3) BlockAndAggregate(ctx context.Context, opts *bind.Tran
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *multicall3.BlockAndAggregateRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *multicall3.BlockAndAggregateRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *multicall3.BlockAndAggregateRequest) core.Transaction); ok {
@@ -318,19 +293,12 @@ func (_mock *IMulticall3) BlockAndAggregate(ctx context.Context, opts *bind.Tran
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *multicall3.BlockAndAggregateRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *multicall3.BlockAndAggregateRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *multicall3.BlockAndAggregateRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IMulticall3_BlockAndAggregate_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'BlockAndAggregate'
@@ -369,12 +337,12 @@ func (_c *IMulticall3_BlockAndAggregate_Call) Run(run func(ctx context.Context, 
 	return _c
 }
 
-func (_c *IMulticall3_BlockAndAggregate_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IMulticall3_BlockAndAggregate_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IMulticall3_BlockAndAggregate_Call) Return(transaction core.Transaction, err error) *IMulticall3_BlockAndAggregate_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IMulticall3_BlockAndAggregate_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *multicall3.BlockAndAggregateRequest) (core.Transaction, *types.Hash, error)) *IMulticall3_BlockAndAggregate_Call {
+func (_c *IMulticall3_BlockAndAggregate_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *multicall3.BlockAndAggregateRequest) (core.Transaction, error)) *IMulticall3_BlockAndAggregate_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1564,7 +1532,7 @@ func (_c *IMulticall3_GetLastBlockHash_Call) RunAndReturn(run func(ctx context.C
 }
 
 // TryAggregate provides a mock function for the type IMulticall3
-func (_mock *IMulticall3) TryAggregate(ctx context.Context, opts *bind.TransactOptions, req *multicall3.TryAggregateRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IMulticall3) TryAggregate(ctx context.Context, opts *bind.TransactOptions, req *multicall3.TryAggregateRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1572,9 +1540,8 @@ func (_mock *IMulticall3) TryAggregate(ctx context.Context, opts *bind.TransactO
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *multicall3.TryAggregateRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *multicall3.TryAggregateRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *multicall3.TryAggregateRequest) core.Transaction); ok {
@@ -1584,19 +1551,12 @@ func (_mock *IMulticall3) TryAggregate(ctx context.Context, opts *bind.TransactO
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *multicall3.TryAggregateRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *multicall3.TryAggregateRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *multicall3.TryAggregateRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IMulticall3_TryAggregate_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'TryAggregate'
@@ -1635,18 +1595,18 @@ func (_c *IMulticall3_TryAggregate_Call) Run(run func(ctx context.Context, opts 
 	return _c
 }
 
-func (_c *IMulticall3_TryAggregate_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IMulticall3_TryAggregate_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IMulticall3_TryAggregate_Call) Return(transaction core.Transaction, err error) *IMulticall3_TryAggregate_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IMulticall3_TryAggregate_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *multicall3.TryAggregateRequest) (core.Transaction, *types.Hash, error)) *IMulticall3_TryAggregate_Call {
+func (_c *IMulticall3_TryAggregate_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *multicall3.TryAggregateRequest) (core.Transaction, error)) *IMulticall3_TryAggregate_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // TryBlockAndAggregate provides a mock function for the type IMulticall3
-func (_mock *IMulticall3) TryBlockAndAggregate(ctx context.Context, opts *bind.TransactOptions, req *multicall3.TryBlockAndAggregateRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IMulticall3) TryBlockAndAggregate(ctx context.Context, opts *bind.TransactOptions, req *multicall3.TryBlockAndAggregateRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1654,9 +1614,8 @@ func (_mock *IMulticall3) TryBlockAndAggregate(ctx context.Context, opts *bind.T
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *multicall3.TryBlockAndAggregateRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *multicall3.TryBlockAndAggregateRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *multicall3.TryBlockAndAggregateRequest) core.Transaction); ok {
@@ -1666,19 +1625,12 @@ func (_mock *IMulticall3) TryBlockAndAggregate(ctx context.Context, opts *bind.T
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *multicall3.TryBlockAndAggregateRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *multicall3.TryBlockAndAggregateRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *multicall3.TryBlockAndAggregateRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IMulticall3_TryBlockAndAggregate_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'TryBlockAndAggregate'
@@ -1717,12 +1669,12 @@ func (_c *IMulticall3_TryBlockAndAggregate_Call) Run(run func(ctx context.Contex
 	return _c
 }
 
-func (_c *IMulticall3_TryBlockAndAggregate_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IMulticall3_TryBlockAndAggregate_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IMulticall3_TryBlockAndAggregate_Call) Return(transaction core.Transaction, err error) *IMulticall3_TryBlockAndAggregate_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IMulticall3_TryBlockAndAggregate_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *multicall3.TryBlockAndAggregateRequest) (core.Transaction, *types.Hash, error)) *IMulticall3_TryBlockAndAggregate_Call {
+func (_c *IMulticall3_TryBlockAndAggregate_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *multicall3.TryBlockAndAggregateRequest) (core.Transaction, error)) *IMulticall3_TryBlockAndAggregate_Call {
 	_c.Call.Return(run)
 	return _c
 }

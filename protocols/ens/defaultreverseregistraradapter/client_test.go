@@ -261,15 +261,13 @@ func TestMethodsRejectInvalidRequestsWithoutRPC(t *testing.T) {
 			return a.CallSetNameWithHCA(t.Context(), nil, &SetNameRequest{})
 		}, "defaultreverseregistraradapter: callSetNameWithHCA: invalid request: contract is nil"},
 		{"setName", func() error {
-			signed, hash, err := a.SetName(t.Context(), topts, &SetNameRequest{})
+			signed, err := a.SetName(t.Context(), topts, &SetNameRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "defaultreverseregistraradapter: setName: invalid request: contract is nil"},
 		{"setNameWithHCA", func() error {
-			signed, hash, err := a.SetNameWithHCA(t.Context(), topts, &SetNameRequest{})
+			signed, err := a.SetNameWithHCA(t.Context(), topts, &SetNameRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "defaultreverseregistraradapter: setNameWithHCA: invalid request: contract is nil"},
 	} {
@@ -291,19 +289,19 @@ func TestWritesSignAndSend(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
 		calldata string
-		send     func(a *DefaultReverseRegistrarAdapter, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send     func(a *DefaultReverseRegistrarAdapter, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
 		{
 			"setName",
 			"0x3121db1c000000000000000000000000333333333333333333333333333333333333333300000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000009616c6963652e6574680000000000000000000000000000000000000000000000",
-			func(a *DefaultReverseRegistrarAdapter, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(a *DefaultReverseRegistrarAdapter, opts *bind.TransactOptions) (core.Transaction, error) {
 				return a.SetName(t.Context(), opts, NewSetNameRequest(contract, account, "alice.eth"))
 			},
 		},
 		{
 			"setNameWithHCA",
 			"0xab863445000000000000000000000000333333333333333333333333333333333333333300000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000009616c6963652e6574680000000000000000000000000000000000000000000000",
-			func(a *DefaultReverseRegistrarAdapter, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(a *DefaultReverseRegistrarAdapter, opts *bind.TransactOptions) (core.Transaction, error) {
 				return a.SetNameWithHCA(t.Context(), opts, NewSetNameRequest(contract, account, "alice.eth"))
 			},
 		},
@@ -331,7 +329,9 @@ func TestWritesSignAndSend(t *testing.T) {
 				return nil
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			signed, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			require.NoError(t, err)
+			hash, err := signed.Hash()
 			require.NoError(t, err)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
 			require.Equal(t, uint64(7), signed.AddressNonce())
@@ -360,13 +360,13 @@ func TestWritesMapEstimateRevertToTypedErrors(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		data string
-		send func(a *DefaultReverseRegistrarAdapter, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send func(a *DefaultReverseRegistrarAdapter, opts *bind.TransactOptions) (core.Transaction, error)
 		want error
 	}{
 		{
 			"setName of a foreign account",
 			"0x0d1b7e4e0000000000000000000000002222222222222222222222222222222222222222",
-			func(a *DefaultReverseRegistrarAdapter, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(a *DefaultReverseRegistrarAdapter, opts *bind.TransactOptions) (core.Transaction, error) {
 				return a.SetName(t.Context(), opts, NewSetNameRequest(contract, account, "alice.eth"))
 			},
 			ErrUnauthorizedNamer,
@@ -374,7 +374,7 @@ func TestWritesMapEstimateRevertToTypedErrors(t *testing.T) {
 		{
 			"setNameWithHCA from an EOA",
 			"0x8d8590480000000000000000000000002222222222222222222222222222222222222222",
-			func(a *DefaultReverseRegistrarAdapter, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(a *DefaultReverseRegistrarAdapter, opts *bind.TransactOptions) (core.Transaction, error) {
 				return a.SetNameWithHCA(t.Context(), opts, NewSetNameRequest(contract, account, "alice.eth"))
 			},
 			ErrHCADeploymentNotTrusted,
@@ -394,10 +394,9 @@ func TestWritesMapEstimateRevertToTypedErrors(t *testing.T) {
 				return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + tc.data + `"`)})
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			signed, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
 			require.ErrorIs(t, err, tc.want)
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 		})
 	}
 }
@@ -431,7 +430,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		WithGasLimit(120_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, _, err = New(c).SetName(ctx, bind.NewTransactOptions(key, tmpl), NewSetNameRequest(contract, account, "alice.eth"))
+	_, err = New(c).SetName(ctx, bind.NewTransactOptions(key, tmpl), NewSetNameRequest(contract, account, "alice.eth"))
 	require.NoError(t, err)
 }
 
@@ -459,12 +458,11 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 		return &rpc.ResponseError{Code: -32000, Message: "nonce too low"}
 	}).Twice()
 
-	signed, hash, err := New(c).SetName(t.Context(), bind.NewTransactOptions(key, tmpl), NewSetNameRequest(contract, account, "alice.eth"))
+	signed, err := New(c).SetName(t.Context(), bind.NewTransactOptions(key, tmpl), NewSetNameRequest(contract, account, "alice.eth"))
 	require.ErrorContains(t, err, "defaultreverseregistraradapter: setName: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotErrorIs(t, err, ErrUnknown)
 	require.NotErrorIs(t, err, bind.ErrInvalidRequest)
-	require.Nil(t, hash)
 	require.NotNil(t, signed)
 	require.Equal(t, uint64(9), signed.AddressNonce())
 	signedHash, err := signed.Hash()

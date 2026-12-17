@@ -140,12 +140,12 @@ func TestWritesSignAndSend(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
 		calldata []byte
-		send     func(e *ERC5805, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send     func(e *ERC5805, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
-		{"delegate", delegate, func(e *ERC5805, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"delegate", delegate, func(e *ERC5805, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.Delegate(t.Context(), opts, NewDelegateRequest(token, delegatee))
 		}},
-		{"delegateBySig", delegateBySig, func(e *ERC5805, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"delegateBySig", delegateBySig, func(e *ERC5805, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.DelegateBySig(t.Context(), opts, NewDelegateBySigRequest(token, delegatee, big.NewInt(3), big.NewInt(1800000000), sig))
 		}},
 	} {
@@ -168,7 +168,9 @@ func TestWritesSignAndSend(t *testing.T) {
 				return nil
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			signed, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			require.NoError(t, err)
+			hash, err := signed.Hash()
 			require.NoError(t, err)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
 			require.Equal(t, uint64(7), signed.AddressNonce())
@@ -257,15 +259,13 @@ func TestReadsAndWritesRejectInvalidRequest(t *testing.T) {
 	require.ErrorIs(t, e.CallDelegate(t.Context(), nil, NewDelegateRequest(token, nil)), bind.ErrInvalidRequest)
 	require.ErrorIs(t, e.CallDelegateBySig(t.Context(), nil, NewDelegateBySigRequest(token, account, big.NewInt(0), big.NewInt(1), nil)), bind.ErrInvalidRequest)
 
-	signed, hash, err := e.Delegate(t.Context(), bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewDelegateRequest(nil, account))
+	signed, err := e.Delegate(t.Context(), bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewDelegateRequest(nil, account))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 
-	signed, hash, err = e.DelegateBySig(t.Context(), bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewDelegateBySigRequest(token, account, nil, big.NewInt(1), nil))
+	signed, err = e.DelegateBySig(t.Context(), bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewDelegateBySigRequest(token, account, nil, big.NewInt(1), nil))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 }
 
 func TestReadsRejectMalformedResult(t *testing.T) {

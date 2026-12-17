@@ -173,11 +173,11 @@ func TestRequestValidationStopsBeforeRPC(t *testing.T) {
 	require.ErrorIs(t, r.CallRegisterKeys(t.Context(), nil, NewRegisterKeysRequest(nil, nil, nil)), bind.ErrInvalidRequest)
 	require.ErrorIs(t, r.CallRegisterKeysOnBehalf(t.Context(), nil, NewRegisterKeysOnBehalfRequest(nil, nil, nil, nil, nil)), bind.ErrInvalidRequest)
 	require.ErrorIs(t, r.CallIncrementNonce(t.Context(), nil, NewContractRequest(nil)), bind.ErrInvalidRequest)
-	_, _, err = r.RegisterKeys(t.Context(), nil, NewRegisterKeysRequest(nil, nil, nil))
+	_, err = r.RegisterKeys(t.Context(), nil, NewRegisterKeysRequest(nil, nil, nil))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
-	_, _, err = r.RegisterKeysOnBehalf(t.Context(), nil, NewRegisterKeysOnBehalfRequest(nil, nil, nil, nil, nil))
+	_, err = r.RegisterKeysOnBehalf(t.Context(), nil, NewRegisterKeysOnBehalfRequest(nil, nil, nil, nil, nil))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
-	_, _, err = r.IncrementNonce(t.Context(), nil, NewContractRequest(nil))
+	_, err = r.IncrementNonce(t.Context(), nil, NewContractRequest(nil))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 }
 
@@ -194,15 +194,15 @@ func TestWritesBuildTransactions(t *testing.T) {
 	cases := []struct {
 		name     string
 		calldata []byte
-		send     func(r *ERC6538, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send     func(r *ERC6538, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
-		{"registerKeys", registerKeys, func(r *ERC6538, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"registerKeys", registerKeys, func(r *ERC6538, opts *bind.TransactOptions) (core.Transaction, error) {
 			return r.RegisterKeys(t.Context(), opts, NewRegisterKeysRequest(registry, big.NewInt(1), []byte{0x0a}))
 		}},
-		{"registerKeysOnBehalf", onBehalf, func(r *ERC6538, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"registerKeysOnBehalf", onBehalf, func(r *ERC6538, opts *bind.TransactOptions) (core.Transaction, error) {
 			return r.RegisterKeysOnBehalf(t.Context(), opts, NewRegisterKeysOnBehalfRequest(registry, registrant, big.NewInt(1), []byte{0x01}, []byte{0x0a}))
 		}},
-		{"incrementNonce", EncodeIncrementNonce(), func(r *ERC6538, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"incrementNonce", EncodeIncrementNonce(), func(r *ERC6538, opts *bind.TransactOptions) (core.Transaction, error) {
 			return r.IncrementNonce(t.Context(), opts, NewContractRequest(registry))
 		}},
 	}
@@ -226,7 +226,9 @@ func TestWritesBuildTransactions(t *testing.T) {
 				return nil
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			signed, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			require.NoError(t, err)
+			hash, err := signed.Hash()
 			require.NoError(t, err)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
 			require.Equal(t, uint64(4), signed.AddressNonce())
@@ -256,16 +258,14 @@ func TestWritesMapEstimateReverts(t *testing.T) {
 		WithNonce(4).
 		WithGasFeeCap(big.NewInt(30_000_000_000)).
 		WithGasTipCap(big.NewInt(1_000_000_000))
-	signed, hash, err := New(c).RegisterKeysOnBehalf(t.Context(), bind.NewTransactOptions(key, tmpl), NewRegisterKeysOnBehalfRequest(types.MustNewAddressFromHex("0x6538E6bf4B0eBd30A8Ea093027Ac2422ce5d6538"), types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222"), big.NewInt(1), []byte{0x01}, nil))
+	signed, err := New(c).RegisterKeysOnBehalf(t.Context(), bind.NewTransactOptions(key, tmpl), NewRegisterKeysOnBehalfRequest(types.MustNewAddressFromHex("0x6538E6bf4B0eBd30A8Ea093027Ac2422ce5d6538"), types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222"), big.NewInt(1), []byte{0x01}, nil))
 	require.ErrorIs(t, err, ErrInvalidSignature)
 	require.ErrorContains(t, err, "erc6538: registerKeysOnBehalf: ")
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 }
 
 func TestWritesRejectMissingOptions(t *testing.T) {
-	signed, hash, err := New(mocks.NewClient(t)).IncrementNonce(t.Context(), nil, NewContractRequest(types.MustNewAddressFromHex("0x6538E6bf4B0eBd30A8Ea093027Ac2422ce5d6538")))
+	signed, err := New(mocks.NewClient(t)).IncrementNonce(t.Context(), nil, NewContractRequest(types.MustNewAddressFromHex("0x6538E6bf4B0eBd30A8Ea093027Ac2422ce5d6538")))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 }

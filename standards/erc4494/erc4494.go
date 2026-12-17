@@ -20,7 +20,7 @@ type IERC4494 interface {
 	Nonces(ctx context.Context, opts *bind.CallOptions, req *NoncesRequest) (*big.Int, error)
 	DomainSeparator(ctx context.Context, opts *bind.CallOptions, req *DomainSeparatorRequest) (*types.Hash, error)
 
-	Permit(ctx context.Context, opts *bind.TransactOptions, req *PermitRequest) (core.Transaction, *types.Hash, error)
+	Permit(ctx context.Context, opts *bind.TransactOptions, req *PermitRequest) (core.Transaction, error)
 }
 
 var _ IERC4494 = (*ERC4494)(nil)
@@ -84,20 +84,20 @@ func (e *ERC4494) DomainSeparator(ctx context.Context, opts *bind.CallOptions, r
 }
 
 // Permit relays permit(spender, tokenId, deadline, sig) sent by opts.Signer; anyone may relay the owner's signature.
-func (e *ERC4494) Permit(ctx context.Context, opts *bind.TransactOptions, req *PermitRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC4494) Permit(ctx context.Context, opts *bind.TransactOptions, req *PermitRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc4494: permit: %w", err)
+		return nil, fmt.Errorf("erc4494: permit: %w", err)
 	}
 
 	calldata, err := EncodePermit(req.Spender, req.TokenID, req.Deadline, req.Signature)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc4494: permit: %w", err)
+		return nil, fmt.Errorf("erc4494: permit: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc4494: permit: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc4494: permit: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }

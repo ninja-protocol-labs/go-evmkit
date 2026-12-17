@@ -101,7 +101,9 @@ func (s *L2ReverseRegistrarSuite) SetupSuite() {
 
 	code, err := encoding.Hex.Decode(s.WalletCode)
 	s.Require().NoError(err)
-	_, hash, err := deploy.NewCreateDeployer(s.client).Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreateRequest(deploy.NewContractDeployment(code, abi.NewTypes(abi.Address), []any{s.from})))
+	signed, err := deploy.NewCreateDeployer(s.client).Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreateRequest(deploy.NewContractDeployment(code, abi.NewTypes(abi.Address), []any{s.from})))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -151,7 +153,9 @@ func (s *L2ReverseRegistrarSuite) Test01RegistrarReportsItsSurface() {
 
 func (s *L2ReverseRegistrarSuite) Test02SetNameNamesTheSender() {
 	name := s.prefix + ".eth"
-	_, hash, err := s.registrar.SetName(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetNameRequest(s.contract, name))
+	signed, err := s.registrar.SetName(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetNameRequest(s.contract, name))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -174,7 +178,9 @@ func (s *L2ReverseRegistrarSuite) Test02SetNameNamesTheSender() {
 }
 
 func (s *L2ReverseRegistrarSuite) Test03SetNameEmptyClearsTheRecord() {
-	_, hash, err := s.registrar.SetName(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetNameRequest(s.contract, ""))
+	signed, err := s.registrar.SetName(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetNameRequest(s.contract, ""))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -196,10 +202,9 @@ func (s *L2ReverseRegistrarSuite) Test03SetNameEmptyClearsTheRecord() {
 
 func (s *L2ReverseRegistrarSuite) Test04SetNameForAddrRejectsAnotherAccount() {
 	target := types.NewAddressFromBytes(core.Keccak256([]byte(s.prefix + "/stranger")).Bytes()[12:])
-	signed, hash, err := s.registrar.SetNameForAddr(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetNameForAddrRequest(s.contract, target, s.prefix+".eth"))
+	signed, err := s.registrar.SetNameForAddr(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetNameForAddrRequest(s.contract, target, s.prefix+".eth"))
 	s.Require().ErrorIs(err, ErrUnauthorised)
 	s.Require().Nil(signed)
-	s.Require().Nil(hash)
 
 	var strangerOwner [32]byte
 	copy(strangerOwner[12:], target.Bytes())
@@ -216,7 +221,9 @@ func (s *L2ReverseRegistrarSuite) Test04SetNameForAddrRejectsAnotherAccount() {
 
 func (s *L2ReverseRegistrarSuite) Test05SetNameForAddrNamesAnOwnedContract() {
 	name := s.prefix + "-wallet.eth"
-	_, hash, err := s.registrar.SetNameForAddr(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetNameForAddrRequest(s.contract, s.wallet, name))
+	signed, err := s.registrar.SetNameForAddr(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetNameForAddrRequest(s.contract, s.wallet, name))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -254,7 +261,9 @@ func (s *L2ReverseRegistrarSuite) Test06SetNameForAddrWithSignatureRelaysAnEOASi
 	req := NewSetNameForAddrWithSignatureRequest(s.contract, signer, expiry, name, coinTypes, sig.LegacyBytes())
 	s.Require().NoError(s.registrar.CallSetNameForAddrWithSignature(s.ctx, nil, req))
 
-	_, hash, err := s.registrar.SetNameForAddrWithSignature(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), req)
+	signed, err := s.registrar.SetNameForAddrWithSignature(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), req)
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -326,10 +335,9 @@ func (s *L2ReverseRegistrarSuite) Test07SignatureFailuresMapToSentinels() {
 	tooHigh := s.registrar.CallSetNameForAddrWithSignature(s.ctx, nil, NewSetNameForAddrWithSignatureRequest(s.contract, signer, now+MaxSignatureExpiry+600, name, coinTypes, farSig.LegacyBytes()))
 	s.Require().ErrorIs(tooHigh, ErrSignatureExpiryTooHigh)
 
-	signed, hash, err := s.registrar.SetNameForAddrWithSignature(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetNameForAddrWithSignatureRequest(s.contract, signer, now-1, name, coinTypes, expiredSig.LegacyBytes()))
+	signed, err := s.registrar.SetNameForAddrWithSignature(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetNameForAddrWithSignatureRequest(s.contract, signer, now-1, name, coinTypes, expiredSig.LegacyBytes()))
 	s.Require().ErrorIs(err, ErrSignatureExpired)
 	s.Require().Nil(signed)
-	s.Require().Nil(hash)
 
 	s.T().Logf("L2ReverseRegistrar Test07SignatureFailuresMapToSentinels Result")
 	s.T().Logf("\tcoin types [60] %v; no coin types %v", missingCoinType, noCoinTypes)
@@ -366,7 +374,9 @@ func (s *L2ReverseRegistrarSuite) Test08SetNameForOwnableWithSignatureRelaysTheO
 	req := NewSetNameForOwnableWithSignatureRequest(s.contract, s.wallet, s.from, expiry, name, coinTypes, sig.LegacyBytes())
 	s.Require().NoError(s.registrar.CallSetNameForOwnableWithSignature(s.ctx, bind.NewCallOptions().WithFrom(stranger), req))
 
-	_, hash, err := s.registrar.SetNameForOwnableWithSignature(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), req)
+	signed, err := s.registrar.SetNameForOwnableWithSignature(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), req)
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)

@@ -109,7 +109,9 @@ func (s *ERC6492Suite) SetupSuite() {
 	}
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	_, deployHash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tmpl), request)
+	deployTx, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tmpl), request)
+	s.Require().NoError(err)
+	deployHash, err := deployTx.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, deployHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -525,7 +527,9 @@ func (s *ERC6492Suite) Test14IsValidSigTransactionLeavesAccountUndeployed() {
 	s.Require().NoError(err)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	_, sent, err := s.erc6492.IsValidSig(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewIsValidSigRequest(s.validator, account, hash, wrapped))
+	sentTx, err := s.erc6492.IsValidSig(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewIsValidSigRequest(s.validator, account, hash, wrapped))
+	s.Require().NoError(err)
+	sent, err := sentTx.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, sent, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -563,7 +567,9 @@ func (s *ERC6492Suite) Test15IsValidSigWithSideEffectsTransactionDeploysAccount(
 	s.Require().NoError(err)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	_, sent, err := s.erc6492.IsValidSigWithSideEffects(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewIsValidSigWithSideEffectsRequest(s.validator, account, hash, wrapped))
+	sentTx, err := s.erc6492.IsValidSigWithSideEffects(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewIsValidSigWithSideEffectsRequest(s.validator, account, hash, wrapped))
+	s.Require().NoError(err)
+	sent, err := sentTx.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, sent, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -607,7 +613,9 @@ func (s *ERC6492Suite) Test16IsValidSigImplTransactionWithSideEffectsDeploysAcco
 	s.Require().NoError(err)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	_, sent, err := s.erc6492.IsValidSigImpl(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewIsValidSigImplRequest(s.validator, account, hash, wrapped, true, false))
+	sentTx, err := s.erc6492.IsValidSigImpl(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewIsValidSigImplRequest(s.validator, account, hash, wrapped, true, false))
+	s.Require().NoError(err)
+	sent, err := sentTx.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, sent, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)

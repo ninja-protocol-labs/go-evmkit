@@ -27,12 +27,12 @@ type IMulticall3 interface {
 	CallAggregate3(ctx context.Context, opts *bind.CallOptions, req *Aggregate3Request) ([]Result, error)
 	CallAggregate3Value(ctx context.Context, opts *bind.CallOptions, req *Aggregate3ValueRequest) ([]Result, error)
 
-	Aggregate(ctx context.Context, opts *bind.TransactOptions, req *AggregateRequest) (core.Transaction, *types.Hash, error)
-	TryAggregate(ctx context.Context, opts *bind.TransactOptions, req *TryAggregateRequest) (core.Transaction, *types.Hash, error)
-	BlockAndAggregate(ctx context.Context, opts *bind.TransactOptions, req *BlockAndAggregateRequest) (core.Transaction, *types.Hash, error)
-	TryBlockAndAggregate(ctx context.Context, opts *bind.TransactOptions, req *TryBlockAndAggregateRequest) (core.Transaction, *types.Hash, error)
-	Aggregate3(ctx context.Context, opts *bind.TransactOptions, req *Aggregate3Request) (core.Transaction, *types.Hash, error)
-	Aggregate3Value(ctx context.Context, opts *bind.TransactOptions, req *Aggregate3ValueRequest) (core.Transaction, *types.Hash, error)
+	Aggregate(ctx context.Context, opts *bind.TransactOptions, req *AggregateRequest) (core.Transaction, error)
+	TryAggregate(ctx context.Context, opts *bind.TransactOptions, req *TryAggregateRequest) (core.Transaction, error)
+	BlockAndAggregate(ctx context.Context, opts *bind.TransactOptions, req *BlockAndAggregateRequest) (core.Transaction, error)
+	TryBlockAndAggregate(ctx context.Context, opts *bind.TransactOptions, req *TryBlockAndAggregateRequest) (core.Transaction, error)
+	Aggregate3(ctx context.Context, opts *bind.TransactOptions, req *Aggregate3Request) (core.Transaction, error)
+	Aggregate3Value(ctx context.Context, opts *bind.TransactOptions, req *Aggregate3ValueRequest) (core.Transaction, error)
 
 	GetBasefee(ctx context.Context, opts *bind.CallOptions, req *GetBasefeeRequest) (*big.Int, error)
 	GetBlockHash(ctx context.Context, opts *bind.CallOptions, req *GetBlockHashRequest) (*types.Hash, error)
@@ -216,114 +216,114 @@ func (m *Multicall3) CallAggregate3Value(ctx context.Context, opts *bind.CallOpt
 }
 
 // Aggregate sends aggregate(calls) on req.Contract, signed by opts.Signer; any failing call reverts the whole transaction.
-func (m *Multicall3) Aggregate(ctx context.Context, opts *bind.TransactOptions, req *AggregateRequest) (core.Transaction, *types.Hash, error) {
+func (m *Multicall3) Aggregate(ctx context.Context, opts *bind.TransactOptions, req *AggregateRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("multicall3: aggregate: %w", err)
+		return nil, fmt.Errorf("multicall3: aggregate: %w", err)
 	}
 
 	calldata, err := EncodeAggregate(req.Calls)
 	if err != nil {
-		return nil, nil, fmt.Errorf("multicall3: aggregate: %w", err)
+		return nil, fmt.Errorf("multicall3: aggregate: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, m.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, m.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("multicall3: aggregate: %w", MapRevertError(err))
+		return signed, fmt.Errorf("multicall3: aggregate: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // TryAggregate sends tryAggregate(requireSuccess, calls) on req.Contract, signed by opts.Signer.
-func (m *Multicall3) TryAggregate(ctx context.Context, opts *bind.TransactOptions, req *TryAggregateRequest) (core.Transaction, *types.Hash, error) {
+func (m *Multicall3) TryAggregate(ctx context.Context, opts *bind.TransactOptions, req *TryAggregateRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("multicall3: tryAggregate: %w", err)
+		return nil, fmt.Errorf("multicall3: tryAggregate: %w", err)
 	}
 
 	calldata, err := EncodeTryAggregate(req.RequireSuccess, req.Calls)
 	if err != nil {
-		return nil, nil, fmt.Errorf("multicall3: tryAggregate: %w", err)
+		return nil, fmt.Errorf("multicall3: tryAggregate: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, m.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, m.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("multicall3: tryAggregate: %w", MapRevertError(err))
+		return signed, fmt.Errorf("multicall3: tryAggregate: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // BlockAndAggregate sends blockAndAggregate(calls) on req.Contract, signed by opts.Signer.
-func (m *Multicall3) BlockAndAggregate(ctx context.Context, opts *bind.TransactOptions, req *BlockAndAggregateRequest) (core.Transaction, *types.Hash, error) {
+func (m *Multicall3) BlockAndAggregate(ctx context.Context, opts *bind.TransactOptions, req *BlockAndAggregateRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("multicall3: blockAndAggregate: %w", err)
+		return nil, fmt.Errorf("multicall3: blockAndAggregate: %w", err)
 	}
 
 	calldata, err := EncodeBlockAndAggregate(req.Calls)
 	if err != nil {
-		return nil, nil, fmt.Errorf("multicall3: blockAndAggregate: %w", err)
+		return nil, fmt.Errorf("multicall3: blockAndAggregate: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, m.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, m.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("multicall3: blockAndAggregate: %w", MapRevertError(err))
+		return signed, fmt.Errorf("multicall3: blockAndAggregate: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // TryBlockAndAggregate sends tryBlockAndAggregate(requireSuccess, calls) on req.Contract, signed by opts.Signer.
-func (m *Multicall3) TryBlockAndAggregate(ctx context.Context, opts *bind.TransactOptions, req *TryBlockAndAggregateRequest) (core.Transaction, *types.Hash, error) {
+func (m *Multicall3) TryBlockAndAggregate(ctx context.Context, opts *bind.TransactOptions, req *TryBlockAndAggregateRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("multicall3: tryBlockAndAggregate: %w", err)
+		return nil, fmt.Errorf("multicall3: tryBlockAndAggregate: %w", err)
 	}
 
 	calldata, err := EncodeTryBlockAndAggregate(req.RequireSuccess, req.Calls)
 	if err != nil {
-		return nil, nil, fmt.Errorf("multicall3: tryBlockAndAggregate: %w", err)
+		return nil, fmt.Errorf("multicall3: tryBlockAndAggregate: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, m.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, m.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("multicall3: tryBlockAndAggregate: %w", MapRevertError(err))
+		return signed, fmt.Errorf("multicall3: tryBlockAndAggregate: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Aggregate3 sends aggregate3(calls) on req.Contract, signed by opts.Signer.
-func (m *Multicall3) Aggregate3(ctx context.Context, opts *bind.TransactOptions, req *Aggregate3Request) (core.Transaction, *types.Hash, error) {
+func (m *Multicall3) Aggregate3(ctx context.Context, opts *bind.TransactOptions, req *Aggregate3Request) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("multicall3: aggregate3: %w", err)
+		return nil, fmt.Errorf("multicall3: aggregate3: %w", err)
 	}
 
 	calldata, err := EncodeAggregate3(req.Calls)
 	if err != nil {
-		return nil, nil, fmt.Errorf("multicall3: aggregate3: %w", err)
+		return nil, fmt.Errorf("multicall3: aggregate3: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, m.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, m.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("multicall3: aggregate3: %w", MapRevertError(err))
+		return signed, fmt.Errorf("multicall3: aggregate3: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Aggregate3Value sends aggregate3Value(calls) on req.Contract with msg.value set to req.TotalValue(),
 // signed by opts.Signer; opts.Value must be nil.
-func (m *Multicall3) Aggregate3Value(ctx context.Context, opts *bind.TransactOptions, req *Aggregate3ValueRequest) (core.Transaction, *types.Hash, error) {
+func (m *Multicall3) Aggregate3Value(ctx context.Context, opts *bind.TransactOptions, req *Aggregate3ValueRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("multicall3: aggregate3Value: %w", err)
+		return nil, fmt.Errorf("multicall3: aggregate3Value: %w", err)
 	}
 
 	if opts != nil && opts.Value != nil {
-		return nil, nil, fmt.Errorf("multicall3: aggregate3Value: %w: value must be nil", bind.ErrInvalidOptions)
+		return nil, fmt.Errorf("multicall3: aggregate3Value: %w: value must be nil", bind.ErrInvalidOptions)
 	}
 
 	calldata, err := EncodeAggregate3Value(req.Calls)
 	if err != nil {
-		return nil, nil, fmt.Errorf("multicall3: aggregate3Value: %w", err)
+		return nil, fmt.Errorf("multicall3: aggregate3Value: %w", err)
 	}
 
 	var txOpts *bind.TransactOptions
@@ -333,12 +333,12 @@ func (m *Multicall3) Aggregate3Value(ctx context.Context, opts *bind.TransactOpt
 		txOpts = &o
 	}
 
-	signed, hash, err := bind.Transact(ctx, m.c, txOpts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, m.c, txOpts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("multicall3: aggregate3Value: %w", MapRevertError(err))
+		return signed, fmt.Errorf("multicall3: aggregate3Value: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // GetBasefee returns the block's base fee; a revert maps to ErrBasefeeNotImplemented on chains without BASEFEE.

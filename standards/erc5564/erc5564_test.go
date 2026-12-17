@@ -136,7 +136,9 @@ func (s *ERC5564Suite) Test02SenderFundsAndAnnounces() {
 	s.stealth, err = GenerateStealthAddress(s.meta)
 	s.Require().NoError(err)
 
-	_, fundHash, err := bind.Transact(s.ctx, s.client, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(s.FundValue), s.stealth.Address, []byte{})
+	fundTx, err := bind.Transact(s.ctx, s.client, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(s.FundValue), s.stealth.Address, []byte{})
+	s.Require().NoError(err)
+	fundHash, err := fundTx.Hash()
 	s.Require().NoError(err)
 	fund, err := tx.WaitForReceipt(s.ctx, s.client, fundHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -145,7 +147,9 @@ func (s *ERC5564Suite) Test02SenderFundsAndAnnounces() {
 
 	metadata, err := EncodeMetadata(NewNativeMetadata(s.stealth.ViewTag, s.FundValue))
 	s.Require().NoError(err)
-	_, hash, err := s.erc5564.Announce(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewAnnounceRequest(s.announcer, big.NewInt(SchemeIDSECP256k1), s.stealth.Address, s.stealth.EphemeralPublicKey.Bytes(), metadata))
+	signed, err := s.erc5564.Announce(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewAnnounceRequest(s.announcer, big.NewInt(SchemeIDSECP256k1), s.stealth.Address, s.stealth.EphemeralPublicKey.Bytes(), metadata))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -242,7 +246,9 @@ func (s *ERC5564Suite) Test04RecipientSpendsFromTheStealthAddress() {
 	s.Require().Positive(value.Sign(), "stealth balance %s cannot cover the fee", balance)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithChainID(s.ChainID).WithGasLimit(s.SpendGasLimit).WithGasFeeCap(feeCap).WithGasTipCap(tip)
-	_, hash, err := bind.Transact(s.ctx, s.client, bind.NewTransactOptions(stealthKey, tmpl).WithValue(value), s.from, []byte{})
+	signed, err := bind.Transact(s.ctx, s.client, bind.NewTransactOptions(stealthKey, tmpl).WithValue(value), s.from, []byte{})
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -274,7 +280,9 @@ func (s *ERC5564Suite) Test05ForeignAnnouncementsAreIgnored() {
 		NewAnnounceRequest(s.announcer, big.NewInt(SchemeIDSECP256k1), sa.Address, []byte{0xde, 0xad}, metadata),
 		NewAnnounceRequest(s.announcer, big.NewInt(SchemeIDSECP256k1), sa.Address, sa.EphemeralPublicKey.Bytes(), metadata),
 	} {
-		_, hash, err := s.erc5564.Announce(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), req)
+		signed, err := s.erc5564.Announce(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), req)
+		s.Require().NoError(err)
+		hash, err := signed.Hash()
 		s.Require().NoError(err)
 		hashes = append(hashes, hash)
 	}

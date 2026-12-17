@@ -109,7 +109,9 @@ func (s *ERC7540Suite) SetupSuite() {
 	assetCode, err := encoding.Hex.Decode(s.AssetByteCode)
 	s.Require().NoError(err)
 	assetDeployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(assetCode, s.AssetConstructor.Inputs, []any{"evmkit 7540 asset", "EV754A", uint8(18)}), [32]byte(core.Keccak256(fmt.Appendf(nil, "%s-asset", runtime)).Bytes()))
-	_, assetHash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(factory, assetDeployment))
+	assetTx, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(factory, assetDeployment))
+	s.Require().NoError(err)
+	assetHash, err := assetTx.Hash()
 	s.Require().NoError(err)
 	assetReceipt, err := tx.WaitForReceipt(s.ctx, s.client, assetHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -130,7 +132,9 @@ func (s *ERC7540Suite) SetupSuite() {
 	vaultCode, err := encoding.Hex.Decode(s.VaultByteCode)
 	s.Require().NoError(err)
 	vaultDeployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(vaultCode, s.VaultConstructor.Inputs, []any{s.asset}), [32]byte(core.Keccak256(fmt.Appendf(nil, "%s-vault", runtime)).Bytes()))
-	_, vaultHash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(factory, vaultDeployment))
+	vaultTx, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(factory, vaultDeployment))
+	s.Require().NoError(err)
+	vaultHash, err := vaultTx.Hash()
 	s.Require().NoError(err)
 	vaultReceipt, err := tx.WaitForReceipt(s.ctx, s.client, vaultHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -278,7 +282,9 @@ func (s *ERC7540Suite) Test03RequestDepositWithoutApprovalReverts() {
 
 func (s *ERC7540Suite) Test04RequestDepositMovesAssetsIntoPending() {
 	approveTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	_, approveHash, err := s.erc7540.Approve(s.ctx, bind.NewTransactOptions(s.key, approveTmpl), erc20.NewApproveRequest(s.asset, s.vault, s.DepositAssets))
+	approveTx, err := s.erc7540.Approve(s.ctx, bind.NewTransactOptions(s.key, approveTmpl), erc20.NewApproveRequest(s.asset, s.vault, s.DepositAssets))
+	s.Require().NoError(err)
+	approveHash, err := approveTx.Hash()
 	s.Require().NoError(err)
 	approveReceipt, err := tx.WaitForReceipt(s.ctx, s.client, approveHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -294,7 +300,9 @@ func (s *ERC7540Suite) Test04RequestDepositMovesAssetsIntoPending() {
 	s.Require().NoError(err)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	_, hash, err := s.erc7540.RequestDeposit(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewRequestDepositRequest(s.vault, s.DepositAssets, s.from, s.from))
+	signed, err := s.erc7540.RequestDeposit(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewRequestDepositRequest(s.vault, s.DepositAssets, s.from, s.from))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -390,7 +398,9 @@ func (s *ERC7540Suite) Test08SetOperatorLetsTheOperatorClaim() {
 	s.Require().True(ok, "setOperator MUST return true")
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	_, hash, err := s.erc7540.SetOperator(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewSetOperatorRequest(s.vault, s.operator, true))
+	signed, err := s.erc7540.SetOperator(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewSetOperatorRequest(s.vault, s.operator, true))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -420,7 +430,9 @@ func (s *ERC7540Suite) Test08SetOperatorLetsTheOperatorClaim() {
 
 func (s *ERC7540Suite) Test09ClaimDepositMintsTheFulfilledShares() {
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	_, hash, err := s.erc7540.DepositWithController(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewDepositWithControllerRequest(s.vault, s.DepositAssets, s.from, s.from))
+	signed, err := s.erc7540.DepositWithController(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewDepositWithControllerRequest(s.vault, s.DepositAssets, s.from, s.from))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -456,7 +468,9 @@ func (s *ERC7540Suite) Test10RequestRedeemTakesTheShares() {
 	s.Require().Zero(simulated.Sign())
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	_, hash, err := s.erc7540.RequestRedeem(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewRequestRedeemRequest(s.vault, s.FulfilledShares, s.from, s.from))
+	signed, err := s.erc7540.RequestRedeem(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewRequestRedeemRequest(s.vault, s.FulfilledShares, s.from, s.from))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -527,7 +541,9 @@ func (s *ERC7540Suite) Test12RedeemClaimsTheFulfilledAssets() {
 	s.Require().NoError(err)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	_, hash, err := s.erc7540.Redeem(s.ctx, bind.NewTransactOptions(s.key, tmpl), erc4626.NewRedeemRequest(s.vault, s.FulfilledShares, s.from, s.from))
+	signed, err := s.erc7540.Redeem(s.ctx, bind.NewTransactOptions(s.key, tmpl), erc4626.NewRedeemRequest(s.vault, s.FulfilledShares, s.from, s.from))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -568,7 +584,9 @@ func (s *ERC7540Suite) Test13ControllerCannotBeItsOwnOperator() {
 
 func (s *ERC7540Suite) Test14RevokeOperator() {
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	_, hash, err := s.erc7540.SetOperator(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewSetOperatorRequest(s.vault, s.operator, false))
+	signed, err := s.erc7540.SetOperator(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewSetOperatorRequest(s.vault, s.operator, false))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)

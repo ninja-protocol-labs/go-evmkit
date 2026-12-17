@@ -23,8 +23,8 @@ type IReverseRegistrarAdapter interface {
 	CallClaim(ctx context.Context, opts *bind.CallOptions, req *ClaimRequest) (*types.Hash, error)
 	CallClaimWithHCA(ctx context.Context, opts *bind.CallOptions, req *ClaimRequest) (*types.Hash, error)
 
-	Claim(ctx context.Context, opts *bind.TransactOptions, req *ClaimRequest) (core.Transaction, *types.Hash, error)
-	ClaimWithHCA(ctx context.Context, opts *bind.TransactOptions, req *ClaimRequest) (core.Transaction, *types.Hash, error)
+	Claim(ctx context.Context, opts *bind.TransactOptions, req *ClaimRequest) (core.Transaction, error)
+	ClaimWithHCA(ctx context.Context, opts *bind.TransactOptions, req *ClaimRequest) (core.Transaction, error)
 }
 
 var _ IReverseRegistrarAdapter = (*ReverseRegistrarAdapter)(nil)
@@ -144,39 +144,39 @@ func (a *ReverseRegistrarAdapter) CallClaimWithHCA(ctx context.Context, opts *bi
 }
 
 // Claim gives req.Account's reverse record to the sender with req.Resolver; the sender must be the account, its Ownable owner or an approved contract namer.
-func (a *ReverseRegistrarAdapter) Claim(ctx context.Context, opts *bind.TransactOptions, req *ClaimRequest) (core.Transaction, *types.Hash, error) {
+func (a *ReverseRegistrarAdapter) Claim(ctx context.Context, opts *bind.TransactOptions, req *ClaimRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("reverseregistraradapter: claim: %w", err)
+		return nil, fmt.Errorf("reverseregistraradapter: claim: %w", err)
 	}
 
 	calldata, err := EncodeClaim(req.Account, req.Resolver)
 	if err != nil {
-		return nil, nil, fmt.Errorf("reverseregistraradapter: claim: %w", err)
+		return nil, fmt.Errorf("reverseregistraradapter: claim: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, a.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, a.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("reverseregistraradapter: claim: %w", MapRevertError(err))
+		return signed, fmt.Errorf("reverseregistraradapter: claim: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // ClaimWithHCA gives req.Account's reverse record to it with req.Resolver; the sender must be an HCA the factory certified for req.Account.
-func (a *ReverseRegistrarAdapter) ClaimWithHCA(ctx context.Context, opts *bind.TransactOptions, req *ClaimRequest) (core.Transaction, *types.Hash, error) {
+func (a *ReverseRegistrarAdapter) ClaimWithHCA(ctx context.Context, opts *bind.TransactOptions, req *ClaimRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("reverseregistraradapter: claimWithHCA: %w", err)
+		return nil, fmt.Errorf("reverseregistraradapter: claimWithHCA: %w", err)
 	}
 
 	calldata, err := EncodeClaimWithHCA(req.Account, req.Resolver)
 	if err != nil {
-		return nil, nil, fmt.Errorf("reverseregistraradapter: claimWithHCA: %w", err)
+		return nil, fmt.Errorf("reverseregistraradapter: claimWithHCA: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, a.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, a.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("reverseregistraradapter: claimWithHCA: %w", MapRevertError(err))
+		return signed, fmt.Errorf("reverseregistraradapter: claimWithHCA: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }

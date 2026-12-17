@@ -22,9 +22,9 @@ type IERC1155 interface {
 	BalanceOfBatch(ctx context.Context, opts *bind.CallOptions, req *BalanceOfBatchRequest) ([]*big.Int, error)
 	IsApprovedForAll(ctx context.Context, opts *bind.CallOptions, req *IsApprovedForAllRequest) (bool, error)
 
-	SetApprovalForAll(ctx context.Context, opts *bind.TransactOptions, req *SetApprovalForAllRequest) (core.Transaction, *types.Hash, error)
-	SafeTransferFrom(ctx context.Context, opts *bind.TransactOptions, req *SafeTransferFromRequest) (core.Transaction, *types.Hash, error)
-	SafeBatchTransferFrom(ctx context.Context, opts *bind.TransactOptions, req *SafeBatchTransferFromRequest) (core.Transaction, *types.Hash, error)
+	SetApprovalForAll(ctx context.Context, opts *bind.TransactOptions, req *SetApprovalForAllRequest) (core.Transaction, error)
+	SafeTransferFrom(ctx context.Context, opts *bind.TransactOptions, req *SafeTransferFromRequest) (core.Transaction, error)
+	SafeBatchTransferFrom(ctx context.Context, opts *bind.TransactOptions, req *SafeBatchTransferFromRequest) (core.Transaction, error)
 }
 
 // IERC1155MetadataURI mirrors IERC1155MetadataURI.sol, including its IERC1155 embedding.
@@ -162,60 +162,60 @@ func (e *ERC1155) IsApprovedForAll(ctx context.Context, opts *bind.CallOptions, 
 }
 
 // SetApprovalForAll sends setApprovalForAll(operator, approved) on req.Contract, signed by opts.Signer.
-func (e *ERC1155) SetApprovalForAll(ctx context.Context, opts *bind.TransactOptions, req *SetApprovalForAllRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC1155) SetApprovalForAll(ctx context.Context, opts *bind.TransactOptions, req *SetApprovalForAllRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc1155: setApprovalForAll: %w", err)
+		return nil, fmt.Errorf("erc1155: setApprovalForAll: %w", err)
 	}
 
 	calldata, err := EncodeSetApprovalForAll(req.Operator, req.Approved)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc1155: setApprovalForAll: %w", err)
+		return nil, fmt.Errorf("erc1155: setApprovalForAll: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc1155: setApprovalForAll: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc1155: setApprovalForAll: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // SafeTransferFrom sends safeTransferFrom(from, to, id, value, data) on req.Contract, signed by opts.Signer.
-func (e *ERC1155) SafeTransferFrom(ctx context.Context, opts *bind.TransactOptions, req *SafeTransferFromRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC1155) SafeTransferFrom(ctx context.Context, opts *bind.TransactOptions, req *SafeTransferFromRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc1155: safeTransferFrom: %w", err)
+		return nil, fmt.Errorf("erc1155: safeTransferFrom: %w", err)
 	}
 
 	calldata, err := EncodeSafeTransferFrom(req.From, req.To, req.ID, req.Amount, req.Data)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc1155: safeTransferFrom: %w", err)
+		return nil, fmt.Errorf("erc1155: safeTransferFrom: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc1155: safeTransferFrom: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc1155: safeTransferFrom: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // SafeBatchTransferFrom sends safeBatchTransferFrom(from, to, ids, values, data) on req.Contract, signed by opts.Signer.
-func (e *ERC1155) SafeBatchTransferFrom(ctx context.Context, opts *bind.TransactOptions, req *SafeBatchTransferFromRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC1155) SafeBatchTransferFrom(ctx context.Context, opts *bind.TransactOptions, req *SafeBatchTransferFromRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc1155: safeBatchTransferFrom: %w", err)
+		return nil, fmt.Errorf("erc1155: safeBatchTransferFrom: %w", err)
 	}
 
 	calldata, err := EncodeSafeBatchTransferFrom(req.From, req.To, req.IDs, req.Amounts, req.Data)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc1155: safeBatchTransferFrom: %w", err)
+		return nil, fmt.Errorf("erc1155: safeBatchTransferFrom: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc1155: safeBatchTransferFrom: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc1155: safeBatchTransferFrom: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // IdBalances returns req.Account's balance of each of req.IDs via balanceOfBatch.

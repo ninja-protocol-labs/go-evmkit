@@ -443,27 +443,23 @@ func TestMethodsRejectInvalidRequestsWithoutRPC(t *testing.T) {
 		{"owner", func() error { _, err := e.Owner(t.Context(), nil, &ContractRequest{}); return err }, "ethregistrar: owner: invalid request: contract is nil"},
 		{"callRegister", func() error { _, err := e.CallRegister(t.Context(), nil, &RegisterRequest{}); return err }, "ethregistrar: callRegister: invalid request: contract is nil"},
 		{"commit", func() error {
-			signed, hash, err := e.Commit(t.Context(), topts, &CommitmentRequest{})
+			signed, err := e.Commit(t.Context(), topts, &CommitmentRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "ethregistrar: commit: invalid request: contract is nil"},
 		{"register", func() error {
-			signed, hash, err := e.Register(t.Context(), topts, &RegisterRequest{})
+			signed, err := e.Register(t.Context(), topts, &RegisterRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "ethregistrar: register: invalid request: contract is nil"},
 		{"renew", func() error {
-			signed, hash, err := e.Renew(t.Context(), topts, &RenewRequest{})
+			signed, err := e.Renew(t.Context(), topts, &RenewRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "ethregistrar: renew: invalid request: contract is nil"},
 		{"renewBatch", func() error {
-			signed, hash, err := e.RenewBatch(t.Context(), topts, &RenewBatchRequest{})
+			signed, err := e.RenewBatch(t.Context(), topts, &RenewBatchRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "ethregistrar: renewBatch: invalid request: contract is nil"},
 	} {
@@ -498,33 +494,33 @@ func TestWritesSignAndSend(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
 		calldata []byte
-		send     func(e *ETHRegistrar, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send     func(e *ETHRegistrar, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
 		{
 			"commit",
 			commitData,
-			func(e *ETHRegistrar, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(e *ETHRegistrar, opts *bind.TransactOptions) (core.Transaction, error) {
 				return e.Commit(t.Context(), opts, NewCommitmentRequest(contract, commitment))
 			},
 		},
 		{
 			"register",
 			registerData,
-			func(e *ETHRegistrar, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(e *ETHRegistrar, opts *bind.TransactOptions) (core.Transaction, error) {
 				return e.Register(t.Context(), opts, NewRegisterRequest(contract, registration, token))
 			},
 		},
 		{
 			"renew",
 			renewCalldata,
-			func(e *ETHRegistrar, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(e *ETHRegistrar, opts *bind.TransactOptions) (core.Transaction, error) {
 				return e.Renew(t.Context(), opts, NewRenewRequest(contract, renewData[0], token))
 			},
 		},
 		{
 			"renewBatch",
 			renewBatchData,
-			func(e *ETHRegistrar, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(e *ETHRegistrar, opts *bind.TransactOptions) (core.Transaction, error) {
 				return e.RenewBatch(t.Context(), opts, NewRenewBatchRequest(contract, renewData, token))
 			},
 		},
@@ -552,7 +548,9 @@ func TestWritesSignAndSend(t *testing.T) {
 				return nil
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			signed, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			require.NoError(t, err)
+			hash, err := signed.Hash()
 			require.NoError(t, err)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
 			require.Equal(t, uint64(7), signed.AddressNonce())
@@ -583,13 +581,13 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		data string
-		send func(e *ETHRegistrar, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send func(e *ETHRegistrar, opts *bind.TransactOptions) (core.Transaction, error)
 		want error
 	}{
 		{
 			"commit twice",
 			"0x0a059d7165462b0520ef7d3df61b9992ed3bea0c56ead753be7c8b3614e0ce01e4cac41b",
-			func(e *ETHRegistrar, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(e *ETHRegistrar, opts *bind.TransactOptions) (core.Transaction, error) {
 				return e.Commit(t.Context(), opts, NewCommitmentRequest(contract, [32]byte{1}))
 			},
 			ErrUnexpiredCommitmentExists,
@@ -597,7 +595,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 		{
 			"register without commitment",
 			"0x0cb9df3f65462b0520ef7d3df61b9992ed3bea0c56ead753be7c8b3614e0ce01e4cac41b0000000000000000000000000000000000000000000000000000000000015180000000000000000000000000000000000000000000000000000000006b153993",
-			func(e *ETHRegistrar, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(e *ETHRegistrar, opts *bind.TransactOptions) (core.Transaction, error) {
 				return e.Register(t.Context(), opts, NewRegisterRequest(contract, registration, token))
 			},
 			ErrCommitmentTooOld,
@@ -605,7 +603,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 		{
 			"register without allowance",
 			"0xfb8f41b2000000000000000000000000f633e7fc17e2bbe0d0965d18ec1821dcb754a3d3000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007a1215",
-			func(e *ETHRegistrar, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(e *ETHRegistrar, opts *bind.TransactOptions) (core.Transaction, error) {
 				return e.Register(t.Context(), opts, NewRegisterRequest(contract, registration, token))
 			},
 			erc20.ErrInsufficientAllowance,
@@ -613,7 +611,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 		{
 			"renew an unregistered name",
 			"0x1caefaa00000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000665766d6b69740000000000000000000000000000000000000000000000000000",
-			func(e *ETHRegistrar, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(e *ETHRegistrar, opts *bind.TransactOptions) (core.Transaction, error) {
 				return e.Renew(t.Context(), opts, NewRenewRequest(contract, NewRenewData("evmkit", 1, [32]byte{}), token))
 			},
 			ErrNameNotRenewable,
@@ -621,7 +619,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 		{
 			"renewBatch with zero duration",
 			"0xa096b84400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001",
-			func(e *ETHRegistrar, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(e *ETHRegistrar, opts *bind.TransactOptions) (core.Transaction, error) {
 				return e.RenewBatch(t.Context(), opts, NewRenewBatchRequest(contract, []*RenewData{NewRenewData("evmkit", 0, [32]byte{})}, token))
 			},
 			ErrDurationTooShort,
@@ -641,10 +639,9 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 				return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + tc.data + `"`)})
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			signed, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
 			require.ErrorIs(t, err, tc.want)
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 		})
 	}
 }
@@ -679,7 +676,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		WithGasLimit(60_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, _, err = New(c).Commit(ctx, bind.NewTransactOptions(key, tmpl), NewCommitmentRequest(contract, [32]byte{1}))
+	_, err = New(c).Commit(ctx, bind.NewTransactOptions(key, tmpl), NewCommitmentRequest(contract, [32]byte{1}))
 	require.NoError(t, err)
 }
 
@@ -706,11 +703,10 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 		return &rpc.ResponseError{Code: -32000, Message: "nonce too low"}
 	}).Twice()
 
-	signed, hash, err := New(c).Commit(t.Context(), bind.NewTransactOptions(key, tmpl), NewCommitmentRequest(contract, [32]byte{1}))
+	signed, err := New(c).Commit(t.Context(), bind.NewTransactOptions(key, tmpl), NewCommitmentRequest(contract, [32]byte{1}))
 	require.ErrorContains(t, err, "ethregistrar: commit: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotErrorIs(t, err, ErrUnknown)
-	require.Nil(t, hash)
 	require.NotNil(t, signed)
 	require.Equal(t, uint64(9), signed.AddressNonce())
 	signedHash, err := signed.Hash()

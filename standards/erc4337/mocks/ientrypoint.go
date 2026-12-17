@@ -52,7 +52,7 @@ func (_m *IEntryPoint) EXPECT() *IEntryPoint_Expecter {
 }
 
 // AddStake provides a mock function for the type IEntryPoint
-func (_mock *IEntryPoint) AddStake(ctx context.Context, opts *bind.TransactOptions, req *erc4337.AddStakeRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IEntryPoint) AddStake(ctx context.Context, opts *bind.TransactOptions, req *erc4337.AddStakeRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -60,9 +60,8 @@ func (_mock *IEntryPoint) AddStake(ctx context.Context, opts *bind.TransactOptio
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4337.AddStakeRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4337.AddStakeRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4337.AddStakeRequest) core.Transaction); ok {
@@ -72,19 +71,12 @@ func (_mock *IEntryPoint) AddStake(ctx context.Context, opts *bind.TransactOptio
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc4337.AddStakeRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc4337.AddStakeRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc4337.AddStakeRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IEntryPoint_AddStake_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'AddStake'
@@ -123,12 +115,12 @@ func (_c *IEntryPoint_AddStake_Call) Run(run func(ctx context.Context, opts *bin
 	return _c
 }
 
-func (_c *IEntryPoint_AddStake_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IEntryPoint_AddStake_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IEntryPoint_AddStake_Call) Return(transaction core.Transaction, err error) *IEntryPoint_AddStake_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IEntryPoint_AddStake_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc4337.AddStakeRequest) (core.Transaction, *types.Hash, error)) *IEntryPoint_AddStake_Call {
+func (_c *IEntryPoint_AddStake_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc4337.AddStakeRequest) (core.Transaction, error)) *IEntryPoint_AddStake_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -282,7 +274,7 @@ func (_c *IEntryPoint_DelegateAndRevert_Call) RunAndReturn(run func(ctx context.
 }
 
 // DepositTo provides a mock function for the type IEntryPoint
-func (_mock *IEntryPoint) DepositTo(ctx context.Context, opts *bind.TransactOptions, req *erc4337.DepositToRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IEntryPoint) DepositTo(ctx context.Context, opts *bind.TransactOptions, req *erc4337.DepositToRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -290,9 +282,8 @@ func (_mock *IEntryPoint) DepositTo(ctx context.Context, opts *bind.TransactOpti
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4337.DepositToRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4337.DepositToRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4337.DepositToRequest) core.Transaction); ok {
@@ -302,19 +293,12 @@ func (_mock *IEntryPoint) DepositTo(ctx context.Context, opts *bind.TransactOpti
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc4337.DepositToRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc4337.DepositToRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc4337.DepositToRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IEntryPoint_DepositTo_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DepositTo'
@@ -353,12 +337,12 @@ func (_c *IEntryPoint_DepositTo_Call) Run(run func(ctx context.Context, opts *bi
 	return _c
 }
 
-func (_c *IEntryPoint_DepositTo_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IEntryPoint_DepositTo_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IEntryPoint_DepositTo_Call) Return(transaction core.Transaction, err error) *IEntryPoint_DepositTo_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IEntryPoint_DepositTo_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc4337.DepositToRequest) (core.Transaction, *types.Hash, error)) *IEntryPoint_DepositTo_Call {
+func (_c *IEntryPoint_DepositTo_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc4337.DepositToRequest) (core.Transaction, error)) *IEntryPoint_DepositTo_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -882,7 +866,7 @@ func (_c *IEntryPoint_GetUserOpHash_Call) RunAndReturn(run func(ctx context.Cont
 }
 
 // HandleAggregatedOps provides a mock function for the type IEntryPoint
-func (_mock *IEntryPoint) HandleAggregatedOps(ctx context.Context, opts *bind.TransactOptions, req *erc4337.HandleAggregatedOpsRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IEntryPoint) HandleAggregatedOps(ctx context.Context, opts *bind.TransactOptions, req *erc4337.HandleAggregatedOpsRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -890,9 +874,8 @@ func (_mock *IEntryPoint) HandleAggregatedOps(ctx context.Context, opts *bind.Tr
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4337.HandleAggregatedOpsRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4337.HandleAggregatedOpsRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4337.HandleAggregatedOpsRequest) core.Transaction); ok {
@@ -902,19 +885,12 @@ func (_mock *IEntryPoint) HandleAggregatedOps(ctx context.Context, opts *bind.Tr
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc4337.HandleAggregatedOpsRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc4337.HandleAggregatedOpsRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc4337.HandleAggregatedOpsRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IEntryPoint_HandleAggregatedOps_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'HandleAggregatedOps'
@@ -953,18 +929,18 @@ func (_c *IEntryPoint_HandleAggregatedOps_Call) Run(run func(ctx context.Context
 	return _c
 }
 
-func (_c *IEntryPoint_HandleAggregatedOps_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IEntryPoint_HandleAggregatedOps_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IEntryPoint_HandleAggregatedOps_Call) Return(transaction core.Transaction, err error) *IEntryPoint_HandleAggregatedOps_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IEntryPoint_HandleAggregatedOps_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc4337.HandleAggregatedOpsRequest) (core.Transaction, *types.Hash, error)) *IEntryPoint_HandleAggregatedOps_Call {
+func (_c *IEntryPoint_HandleAggregatedOps_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc4337.HandleAggregatedOpsRequest) (core.Transaction, error)) *IEntryPoint_HandleAggregatedOps_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // HandleOps provides a mock function for the type IEntryPoint
-func (_mock *IEntryPoint) HandleOps(ctx context.Context, opts *bind.TransactOptions, req *erc4337.HandleOpsRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IEntryPoint) HandleOps(ctx context.Context, opts *bind.TransactOptions, req *erc4337.HandleOpsRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -972,9 +948,8 @@ func (_mock *IEntryPoint) HandleOps(ctx context.Context, opts *bind.TransactOpti
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4337.HandleOpsRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4337.HandleOpsRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4337.HandleOpsRequest) core.Transaction); ok {
@@ -984,19 +959,12 @@ func (_mock *IEntryPoint) HandleOps(ctx context.Context, opts *bind.TransactOpti
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc4337.HandleOpsRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc4337.HandleOpsRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc4337.HandleOpsRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IEntryPoint_HandleOps_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'HandleOps'
@@ -1035,18 +1003,18 @@ func (_c *IEntryPoint_HandleOps_Call) Run(run func(ctx context.Context, opts *bi
 	return _c
 }
 
-func (_c *IEntryPoint_HandleOps_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IEntryPoint_HandleOps_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IEntryPoint_HandleOps_Call) Return(transaction core.Transaction, err error) *IEntryPoint_HandleOps_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IEntryPoint_HandleOps_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc4337.HandleOpsRequest) (core.Transaction, *types.Hash, error)) *IEntryPoint_HandleOps_Call {
+func (_c *IEntryPoint_HandleOps_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc4337.HandleOpsRequest) (core.Transaction, error)) *IEntryPoint_HandleOps_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // IncrementNonce provides a mock function for the type IEntryPoint
-func (_mock *IEntryPoint) IncrementNonce(ctx context.Context, opts *bind.TransactOptions, req *erc4337.IncrementNonceRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IEntryPoint) IncrementNonce(ctx context.Context, opts *bind.TransactOptions, req *erc4337.IncrementNonceRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1054,9 +1022,8 @@ func (_mock *IEntryPoint) IncrementNonce(ctx context.Context, opts *bind.Transac
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4337.IncrementNonceRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4337.IncrementNonceRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4337.IncrementNonceRequest) core.Transaction); ok {
@@ -1066,19 +1033,12 @@ func (_mock *IEntryPoint) IncrementNonce(ctx context.Context, opts *bind.Transac
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc4337.IncrementNonceRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc4337.IncrementNonceRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc4337.IncrementNonceRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IEntryPoint_IncrementNonce_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'IncrementNonce'
@@ -1117,12 +1077,12 @@ func (_c *IEntryPoint_IncrementNonce_Call) Run(run func(ctx context.Context, opt
 	return _c
 }
 
-func (_c *IEntryPoint_IncrementNonce_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IEntryPoint_IncrementNonce_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IEntryPoint_IncrementNonce_Call) Return(transaction core.Transaction, err error) *IEntryPoint_IncrementNonce_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IEntryPoint_IncrementNonce_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc4337.IncrementNonceRequest) (core.Transaction, *types.Hash, error)) *IEntryPoint_IncrementNonce_Call {
+func (_c *IEntryPoint_IncrementNonce_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc4337.IncrementNonceRequest) (core.Transaction, error)) *IEntryPoint_IncrementNonce_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1276,7 +1236,7 @@ func (_c *IEntryPoint_SenderCreator_Call) RunAndReturn(run func(ctx context.Cont
 }
 
 // UnlockStake provides a mock function for the type IEntryPoint
-func (_mock *IEntryPoint) UnlockStake(ctx context.Context, opts *bind.TransactOptions, req *erc4337.EntryPointRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IEntryPoint) UnlockStake(ctx context.Context, opts *bind.TransactOptions, req *erc4337.EntryPointRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1284,9 +1244,8 @@ func (_mock *IEntryPoint) UnlockStake(ctx context.Context, opts *bind.TransactOp
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4337.EntryPointRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4337.EntryPointRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4337.EntryPointRequest) core.Transaction); ok {
@@ -1296,19 +1255,12 @@ func (_mock *IEntryPoint) UnlockStake(ctx context.Context, opts *bind.TransactOp
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc4337.EntryPointRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc4337.EntryPointRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc4337.EntryPointRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IEntryPoint_UnlockStake_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UnlockStake'
@@ -1347,18 +1299,18 @@ func (_c *IEntryPoint_UnlockStake_Call) Run(run func(ctx context.Context, opts *
 	return _c
 }
 
-func (_c *IEntryPoint_UnlockStake_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IEntryPoint_UnlockStake_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IEntryPoint_UnlockStake_Call) Return(transaction core.Transaction, err error) *IEntryPoint_UnlockStake_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IEntryPoint_UnlockStake_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc4337.EntryPointRequest) (core.Transaction, *types.Hash, error)) *IEntryPoint_UnlockStake_Call {
+func (_c *IEntryPoint_UnlockStake_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc4337.EntryPointRequest) (core.Transaction, error)) *IEntryPoint_UnlockStake_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // WithdrawStake provides a mock function for the type IEntryPoint
-func (_mock *IEntryPoint) WithdrawStake(ctx context.Context, opts *bind.TransactOptions, req *erc4337.WithdrawStakeRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IEntryPoint) WithdrawStake(ctx context.Context, opts *bind.TransactOptions, req *erc4337.WithdrawStakeRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1366,9 +1318,8 @@ func (_mock *IEntryPoint) WithdrawStake(ctx context.Context, opts *bind.Transact
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4337.WithdrawStakeRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4337.WithdrawStakeRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4337.WithdrawStakeRequest) core.Transaction); ok {
@@ -1378,19 +1329,12 @@ func (_mock *IEntryPoint) WithdrawStake(ctx context.Context, opts *bind.Transact
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc4337.WithdrawStakeRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc4337.WithdrawStakeRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc4337.WithdrawStakeRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IEntryPoint_WithdrawStake_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'WithdrawStake'
@@ -1429,18 +1373,18 @@ func (_c *IEntryPoint_WithdrawStake_Call) Run(run func(ctx context.Context, opts
 	return _c
 }
 
-func (_c *IEntryPoint_WithdrawStake_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IEntryPoint_WithdrawStake_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IEntryPoint_WithdrawStake_Call) Return(transaction core.Transaction, err error) *IEntryPoint_WithdrawStake_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IEntryPoint_WithdrawStake_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc4337.WithdrawStakeRequest) (core.Transaction, *types.Hash, error)) *IEntryPoint_WithdrawStake_Call {
+func (_c *IEntryPoint_WithdrawStake_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc4337.WithdrawStakeRequest) (core.Transaction, error)) *IEntryPoint_WithdrawStake_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // WithdrawTo provides a mock function for the type IEntryPoint
-func (_mock *IEntryPoint) WithdrawTo(ctx context.Context, opts *bind.TransactOptions, req *erc4337.WithdrawToRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IEntryPoint) WithdrawTo(ctx context.Context, opts *bind.TransactOptions, req *erc4337.WithdrawToRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1448,9 +1392,8 @@ func (_mock *IEntryPoint) WithdrawTo(ctx context.Context, opts *bind.TransactOpt
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4337.WithdrawToRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4337.WithdrawToRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4337.WithdrawToRequest) core.Transaction); ok {
@@ -1460,19 +1403,12 @@ func (_mock *IEntryPoint) WithdrawTo(ctx context.Context, opts *bind.TransactOpt
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc4337.WithdrawToRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc4337.WithdrawToRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc4337.WithdrawToRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IEntryPoint_WithdrawTo_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'WithdrawTo'
@@ -1511,12 +1447,12 @@ func (_c *IEntryPoint_WithdrawTo_Call) Run(run func(ctx context.Context, opts *b
 	return _c
 }
 
-func (_c *IEntryPoint_WithdrawTo_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IEntryPoint_WithdrawTo_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IEntryPoint_WithdrawTo_Call) Return(transaction core.Transaction, err error) *IEntryPoint_WithdrawTo_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IEntryPoint_WithdrawTo_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc4337.WithdrawToRequest) (core.Transaction, *types.Hash, error)) *IEntryPoint_WithdrawTo_Call {
+func (_c *IEntryPoint_WithdrawTo_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc4337.WithdrawToRequest) (core.Transaction, error)) *IEntryPoint_WithdrawTo_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -30,28 +30,28 @@ type INFPMPermit interface {
 	PermitTypehash(ctx context.Context, opts *bind.CallOptions, req *PermitTypehashRequest) ([32]byte, error)
 	DomainSeparator(ctx context.Context, opts *bind.CallOptions, req *DomainSeparatorRequest) ([32]byte, error)
 
-	Permit(ctx context.Context, opts *bind.TransactOptions, req *PermitRequest) (core.Transaction, *types.Hash, error)
+	Permit(ctx context.Context, opts *bind.TransactOptions, req *PermitRequest) (core.Transaction, error)
 }
 
 // INFPMPoolInitializer mirrors IPoolInitializer.
 type INFPMPoolInitializer interface {
 	CallCreateAndInitializePoolIfNecessary(ctx context.Context, opts *bind.CallOptions, req *CreateAndInitializePoolIfNecessaryRequest) (*types.Address, error)
 
-	CreateAndInitializePoolIfNecessary(ctx context.Context, opts *bind.TransactOptions, req *CreateAndInitializePoolIfNecessaryRequest) (core.Transaction, *types.Hash, error)
+	CreateAndInitializePoolIfNecessary(ctx context.Context, opts *bind.TransactOptions, req *CreateAndInitializePoolIfNecessaryRequest) (core.Transaction, error)
 }
 
 // INFPMPayments mirrors IPeripheryPayments.
 type INFPMPayments interface {
-	UnwrapWETH9(ctx context.Context, opts *bind.TransactOptions, req *NFPMUnwrapWETH9Request) (core.Transaction, *types.Hash, error)
-	SweepToken(ctx context.Context, opts *bind.TransactOptions, req *NFPMSweepTokenRequest) (core.Transaction, *types.Hash, error)
-	RefundETH(ctx context.Context, opts *bind.TransactOptions, req *NFPMRefundETHRequest) (core.Transaction, *types.Hash, error)
+	UnwrapWETH9(ctx context.Context, opts *bind.TransactOptions, req *NFPMUnwrapWETH9Request) (core.Transaction, error)
+	SweepToken(ctx context.Context, opts *bind.TransactOptions, req *NFPMSweepTokenRequest) (core.Transaction, error)
+	RefundETH(ctx context.Context, opts *bind.TransactOptions, req *NFPMRefundETHRequest) (core.Transaction, error)
 }
 
 // INFPMMulticall mirrors Multicall.
 type INFPMMulticall interface {
 	CallMulticall(ctx context.Context, opts *bind.CallOptions, req *NFPMMulticallRequest) ([][]byte, error)
 
-	Multicall(ctx context.Context, opts *bind.TransactOptions, req *NFPMMulticallRequest) (core.Transaction, *types.Hash, error)
+	Multicall(ctx context.Context, opts *bind.TransactOptions, req *NFPMMulticallRequest) (core.Transaction, error)
 }
 
 // INFPMActions mirrors INonfungiblePositionManager's own position-management surface.
@@ -62,11 +62,11 @@ type INFPMActions interface {
 	CallDecreaseLiquidity(ctx context.Context, opts *bind.CallOptions, req *DecreaseLiquidityRequest) (*big.Int, *big.Int, error)
 	CallCollect(ctx context.Context, opts *bind.CallOptions, req *NFPMCollectRequest) (*big.Int, *big.Int, error)
 
-	Mint(ctx context.Context, opts *bind.TransactOptions, req *NFPMMintRequest) (core.Transaction, *types.Hash, error)
-	IncreaseLiquidity(ctx context.Context, opts *bind.TransactOptions, req *IncreaseLiquidityRequest) (core.Transaction, *types.Hash, error)
-	DecreaseLiquidity(ctx context.Context, opts *bind.TransactOptions, req *DecreaseLiquidityRequest) (core.Transaction, *types.Hash, error)
-	Collect(ctx context.Context, opts *bind.TransactOptions, req *NFPMCollectRequest) (core.Transaction, *types.Hash, error)
-	Burn(ctx context.Context, opts *bind.TransactOptions, req *NFPMBurnRequest) (core.Transaction, *types.Hash, error)
+	Mint(ctx context.Context, opts *bind.TransactOptions, req *NFPMMintRequest) (core.Transaction, error)
+	IncreaseLiquidity(ctx context.Context, opts *bind.TransactOptions, req *IncreaseLiquidityRequest) (core.Transaction, error)
+	DecreaseLiquidity(ctx context.Context, opts *bind.TransactOptions, req *DecreaseLiquidityRequest) (core.Transaction, error)
+	Collect(ctx context.Context, opts *bind.TransactOptions, req *NFPMCollectRequest) (core.Transaction, error)
+	Burn(ctx context.Context, opts *bind.TransactOptions, req *NFPMBurnRequest) (core.Transaction, error)
 }
 
 // INFPM mirrors NonfungiblePositionManager: one small interface per Solidity base, plus the ERC721 (+ Metadata) surface positions live in.
@@ -444,126 +444,126 @@ func (n *NFPM) CallCollect(ctx context.Context, opts *bind.CallOptions, req *NFP
 }
 
 // Permit approves req.Spender for req.TokenID with the owner's EIP-712 signature req.Sig, signed by opts.Signer.
-func (n *NFPM) Permit(ctx context.Context, opts *bind.TransactOptions, req *PermitRequest) (core.Transaction, *types.Hash, error) {
+func (n *NFPM) Permit(ctx context.Context, opts *bind.TransactOptions, req *PermitRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: permit: %w", err)
+		return nil, fmt.Errorf("uniswapv3: permit: %w", err)
 	}
 
 	calldata, err := EncodeNFTPermit(req.Spender, req.TokenID, req.Deadline, req.Sig)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: permit: %w", err)
+		return nil, fmt.Errorf("uniswapv3: permit: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, n.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, n.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv3: permit: %w", mapNFPMRevertError(err))
+		return signed, fmt.Errorf("uniswapv3: permit: %w", mapNFPMRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // CreateAndInitializePoolIfNecessary creates and initializes the (Token0, Token1, Fee) pool unless it already exists, signed by opts.Signer.
-func (n *NFPM) CreateAndInitializePoolIfNecessary(ctx context.Context, opts *bind.TransactOptions, req *CreateAndInitializePoolIfNecessaryRequest) (core.Transaction, *types.Hash, error) {
+func (n *NFPM) CreateAndInitializePoolIfNecessary(ctx context.Context, opts *bind.TransactOptions, req *CreateAndInitializePoolIfNecessaryRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: createAndInitializePoolIfNecessary: %w", err)
+		return nil, fmt.Errorf("uniswapv3: createAndInitializePoolIfNecessary: %w", err)
 	}
 
 	if opts != nil && opts.Value != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: createAndInitializePoolIfNecessary: %w: value must be nil", bind.ErrInvalidOptions)
+		return nil, fmt.Errorf("uniswapv3: createAndInitializePoolIfNecessary: %w: value must be nil", bind.ErrInvalidOptions)
 	}
 
 	calldata, err := EncodeCreateAndInitializePoolIfNecessary(req.Token0, req.Token1, req.Fee, req.SqrtPriceX96)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: createAndInitializePoolIfNecessary: %w", err)
+		return nil, fmt.Errorf("uniswapv3: createAndInitializePoolIfNecessary: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, n.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, n.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv3: createAndInitializePoolIfNecessary: %w", mapNFPMRevertError(err))
+		return signed, fmt.Errorf("uniswapv3: createAndInitializePoolIfNecessary: %w", mapNFPMRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // UnwrapWETH9 unwraps req.Contract's whole WETH9 balance to req.Recipient as native currency, signed by opts.Signer.
-func (n *NFPM) UnwrapWETH9(ctx context.Context, opts *bind.TransactOptions, req *NFPMUnwrapWETH9Request) (core.Transaction, *types.Hash, error) {
+func (n *NFPM) UnwrapWETH9(ctx context.Context, opts *bind.TransactOptions, req *NFPMUnwrapWETH9Request) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: unwrapWETH9: %w", err)
+		return nil, fmt.Errorf("uniswapv3: unwrapWETH9: %w", err)
 	}
 
 	if opts != nil && opts.Value != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: unwrapWETH9: %w: value must be nil", bind.ErrInvalidOptions)
+		return nil, fmt.Errorf("uniswapv3: unwrapWETH9: %w: value must be nil", bind.ErrInvalidOptions)
 	}
 
 	calldata, err := EncodeUnwrapWETH9(req.AmountMinimum, req.Recipient)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: unwrapWETH9: %w", err)
+		return nil, fmt.Errorf("uniswapv3: unwrapWETH9: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, n.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, n.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv3: unwrapWETH9: %w", mapNFPMRevertError(err))
+		return signed, fmt.Errorf("uniswapv3: unwrapWETH9: %w", mapNFPMRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // SweepToken sends req.Contract's whole req.Token balance to req.Recipient, signed by opts.Signer.
-func (n *NFPM) SweepToken(ctx context.Context, opts *bind.TransactOptions, req *NFPMSweepTokenRequest) (core.Transaction, *types.Hash, error) {
+func (n *NFPM) SweepToken(ctx context.Context, opts *bind.TransactOptions, req *NFPMSweepTokenRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: sweepToken: %w", err)
+		return nil, fmt.Errorf("uniswapv3: sweepToken: %w", err)
 	}
 
 	if opts != nil && opts.Value != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: sweepToken: %w: value must be nil", bind.ErrInvalidOptions)
+		return nil, fmt.Errorf("uniswapv3: sweepToken: %w: value must be nil", bind.ErrInvalidOptions)
 	}
 
 	calldata, err := EncodeSweepToken(req.Token, req.AmountMinimum, req.Recipient)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: sweepToken: %w", err)
+		return nil, fmt.Errorf("uniswapv3: sweepToken: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, n.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, n.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv3: sweepToken: %w", mapNFPMRevertError(err))
+		return signed, fmt.Errorf("uniswapv3: sweepToken: %w", mapNFPMRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // RefundETH returns req.Contract's native balance to the sender, signed by opts.Signer.
-func (n *NFPM) RefundETH(ctx context.Context, opts *bind.TransactOptions, req *NFPMRefundETHRequest) (core.Transaction, *types.Hash, error) {
+func (n *NFPM) RefundETH(ctx context.Context, opts *bind.TransactOptions, req *NFPMRefundETHRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: refundETH: %w", err)
+		return nil, fmt.Errorf("uniswapv3: refundETH: %w", err)
 	}
 
 	if opts != nil && opts.Value != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: refundETH: %w: value must be nil", bind.ErrInvalidOptions)
+		return nil, fmt.Errorf("uniswapv3: refundETH: %w: value must be nil", bind.ErrInvalidOptions)
 	}
 
 	calldata := EncodeRefundETH()
 
-	signed, hash, err := bind.Transact(ctx, n.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, n.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv3: refundETH: %w", mapNFPMRevertError(err))
+		return signed, fmt.Errorf("uniswapv3: refundETH: %w", mapNFPMRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Multicall runs req.Data as one transaction on req.Contract, signed by opts.Signer with req.NativeAmount (nil sends none) as msg.value.
-func (n *NFPM) Multicall(ctx context.Context, opts *bind.TransactOptions, req *NFPMMulticallRequest) (core.Transaction, *types.Hash, error) {
+func (n *NFPM) Multicall(ctx context.Context, opts *bind.TransactOptions, req *NFPMMulticallRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: multicall: %w", err)
+		return nil, fmt.Errorf("uniswapv3: multicall: %w", err)
 	}
 
 	if opts != nil && opts.Value != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: multicall: %w: value must be nil", bind.ErrInvalidOptions)
+		return nil, fmt.Errorf("uniswapv3: multicall: %w: value must be nil", bind.ErrInvalidOptions)
 	}
 
 	calldata, err := EncodeMulticall(req.Data)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: multicall: %w", err)
+		return nil, fmt.Errorf("uniswapv3: multicall: %w", err)
 	}
 
 	var txOpts *bind.TransactOptions
@@ -573,27 +573,27 @@ func (n *NFPM) Multicall(ctx context.Context, opts *bind.TransactOptions, req *N
 		txOpts = &o
 	}
 
-	signed, hash, err := bind.Transact(ctx, n.c, txOpts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, n.c, txOpts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv3: multicall: %w", mapNFPMRevertError(err))
+		return signed, fmt.Errorf("uniswapv3: multicall: %w", mapNFPMRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Mint mints a new position NFT for req.Params, signed by opts.Signer with req.NativeAmount (nil sends none) as msg.value.
-func (n *NFPM) Mint(ctx context.Context, opts *bind.TransactOptions, req *NFPMMintRequest) (core.Transaction, *types.Hash, error) {
+func (n *NFPM) Mint(ctx context.Context, opts *bind.TransactOptions, req *NFPMMintRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: mint: %w", err)
+		return nil, fmt.Errorf("uniswapv3: mint: %w", err)
 	}
 
 	if opts != nil && opts.Value != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: mint: %w: value must be nil", bind.ErrInvalidOptions)
+		return nil, fmt.Errorf("uniswapv3: mint: %w: value must be nil", bind.ErrInvalidOptions)
 	}
 
 	calldata, err := EncodeNfpmMint(req.Params.Token0, req.Params.Token1, req.Params.Fee, req.Params.TickLower, req.Params.TickUpper, req.Params.Amount0Desired, req.Params.Amount1Desired, req.Params.Amount0Min, req.Params.Amount1Min, req.Params.Recipient, req.Params.Deadline)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: mint: %w", err)
+		return nil, fmt.Errorf("uniswapv3: mint: %w", err)
 	}
 
 	var txOpts *bind.TransactOptions
@@ -603,27 +603,27 @@ func (n *NFPM) Mint(ctx context.Context, opts *bind.TransactOptions, req *NFPMMi
 		txOpts = &o
 	}
 
-	signed, hash, err := bind.Transact(ctx, n.c, txOpts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, n.c, txOpts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv3: mint: %w", mapNFPMRevertError(err))
+		return signed, fmt.Errorf("uniswapv3: mint: %w", mapNFPMRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // IncreaseLiquidity adds liquidity to an existing position, signed by opts.Signer with req.NativeAmount (nil sends none) as msg.value.
-func (n *NFPM) IncreaseLiquidity(ctx context.Context, opts *bind.TransactOptions, req *IncreaseLiquidityRequest) (core.Transaction, *types.Hash, error) {
+func (n *NFPM) IncreaseLiquidity(ctx context.Context, opts *bind.TransactOptions, req *IncreaseLiquidityRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: increaseLiquidity: %w", err)
+		return nil, fmt.Errorf("uniswapv3: increaseLiquidity: %w", err)
 	}
 
 	if opts != nil && opts.Value != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: increaseLiquidity: %w: value must be nil", bind.ErrInvalidOptions)
+		return nil, fmt.Errorf("uniswapv3: increaseLiquidity: %w: value must be nil", bind.ErrInvalidOptions)
 	}
 
 	calldata, err := EncodeIncreaseLiquidity(req.Params.TokenId, req.Params.Amount0Desired, req.Params.Amount1Desired, req.Params.Amount0Min, req.Params.Amount1Min, req.Params.Deadline)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: increaseLiquidity: %w", err)
+		return nil, fmt.Errorf("uniswapv3: increaseLiquidity: %w", err)
 	}
 
 	var txOpts *bind.TransactOptions
@@ -633,67 +633,67 @@ func (n *NFPM) IncreaseLiquidity(ctx context.Context, opts *bind.TransactOptions
 		txOpts = &o
 	}
 
-	signed, hash, err := bind.Transact(ctx, n.c, txOpts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, n.c, txOpts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv3: increaseLiquidity: %w", mapNFPMRevertError(err))
+		return signed, fmt.Errorf("uniswapv3: increaseLiquidity: %w", mapNFPMRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // DecreaseLiquidity removes liquidity from a position, crediting it as tokens owed, signed by opts.Signer.
-func (n *NFPM) DecreaseLiquidity(ctx context.Context, opts *bind.TransactOptions, req *DecreaseLiquidityRequest) (core.Transaction, *types.Hash, error) {
+func (n *NFPM) DecreaseLiquidity(ctx context.Context, opts *bind.TransactOptions, req *DecreaseLiquidityRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: decreaseLiquidity: %w", err)
+		return nil, fmt.Errorf("uniswapv3: decreaseLiquidity: %w", err)
 	}
 
 	calldata, err := EncodeDecreaseLiquidity(req.Params.TokenId, req.Params.Liquidity, req.Params.Amount0Min, req.Params.Amount1Min, req.Params.Deadline)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: decreaseLiquidity: %w", err)
+		return nil, fmt.Errorf("uniswapv3: decreaseLiquidity: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, n.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, n.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv3: decreaseLiquidity: %w", mapNFPMRevertError(err))
+		return signed, fmt.Errorf("uniswapv3: decreaseLiquidity: %w", mapNFPMRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Collect collects tokens owed to a position, up to the requested maxima, signed by opts.Signer.
-func (n *NFPM) Collect(ctx context.Context, opts *bind.TransactOptions, req *NFPMCollectRequest) (core.Transaction, *types.Hash, error) {
+func (n *NFPM) Collect(ctx context.Context, opts *bind.TransactOptions, req *NFPMCollectRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: collect: %w", err)
+		return nil, fmt.Errorf("uniswapv3: collect: %w", err)
 	}
 
 	calldata, err := EncodeNfpmCollect(req.Params.TokenId, req.Params.Recipient, req.Params.Amount0Max, req.Params.Amount1Max)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: collect: %w", err)
+		return nil, fmt.Errorf("uniswapv3: collect: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, n.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, n.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv3: collect: %w", mapNFPMRevertError(err))
+		return signed, fmt.Errorf("uniswapv3: collect: %w", mapNFPMRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Burn burns an empty, fully collected position NFT, signed by opts.Signer.
-func (n *NFPM) Burn(ctx context.Context, opts *bind.TransactOptions, req *NFPMBurnRequest) (core.Transaction, *types.Hash, error) {
+func (n *NFPM) Burn(ctx context.Context, opts *bind.TransactOptions, req *NFPMBurnRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: burn: %w", err)
+		return nil, fmt.Errorf("uniswapv3: burn: %w", err)
 	}
 
 	calldata, err := EncodeNfpmBurn(req.TokenID)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: burn: %w", err)
+		return nil, fmt.Errorf("uniswapv3: burn: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, n.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, n.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv3: burn: %w", mapNFPMRevertError(err))
+		return signed, fmt.Errorf("uniswapv3: burn: %w", mapNFPMRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }

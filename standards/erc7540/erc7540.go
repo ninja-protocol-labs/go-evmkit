@@ -9,7 +9,6 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
-	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc4626"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc7575"
@@ -30,11 +29,11 @@ type IERC7540 interface {
 	CallDepositWithController(ctx context.Context, opts *bind.CallOptions, req *DepositWithControllerRequest) (*big.Int, error)
 	CallMintWithController(ctx context.Context, opts *bind.CallOptions, req *MintWithControllerRequest) (*big.Int, error)
 
-	RequestDeposit(ctx context.Context, opts *bind.TransactOptions, req *RequestDepositRequest) (core.Transaction, *types.Hash, error)
-	RequestRedeem(ctx context.Context, opts *bind.TransactOptions, req *RequestRedeemRequest) (core.Transaction, *types.Hash, error)
-	SetOperator(ctx context.Context, opts *bind.TransactOptions, req *SetOperatorRequest) (core.Transaction, *types.Hash, error)
-	DepositWithController(ctx context.Context, opts *bind.TransactOptions, req *DepositWithControllerRequest) (core.Transaction, *types.Hash, error)
-	MintWithController(ctx context.Context, opts *bind.TransactOptions, req *MintWithControllerRequest) (core.Transaction, *types.Hash, error)
+	RequestDeposit(ctx context.Context, opts *bind.TransactOptions, req *RequestDepositRequest) (core.Transaction, error)
+	RequestRedeem(ctx context.Context, opts *bind.TransactOptions, req *RequestRedeemRequest) (core.Transaction, error)
+	SetOperator(ctx context.Context, opts *bind.TransactOptions, req *SetOperatorRequest) (core.Transaction, error)
+	DepositWithController(ctx context.Context, opts *bind.TransactOptions, req *DepositWithControllerRequest) (core.Transaction, error)
+	MintWithController(ctx context.Context, opts *bind.TransactOptions, req *MintWithControllerRequest) (core.Transaction, error)
 }
 
 var _ IERC7540 = (*ERC7540)(nil)
@@ -295,98 +294,98 @@ func (e *ERC7540) CallMintWithController(ctx context.Context, opts *bind.CallOpt
 }
 
 // RequestDeposit sends requestDeposit on req.Contract, signed by opts.Signer: moves req.Assets from req.Owner into a Pending deposit request for req.Controller, returning the requestId.
-func (e *ERC7540) RequestDeposit(ctx context.Context, opts *bind.TransactOptions, req *RequestDepositRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC7540) RequestDeposit(ctx context.Context, opts *bind.TransactOptions, req *RequestDepositRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc7540: requestDeposit: %w", err)
+		return nil, fmt.Errorf("erc7540: requestDeposit: %w", err)
 	}
 
 	calldata, err := EncodeRequestDeposit(req.Assets, req.Controller, req.Owner)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc7540: requestDeposit: %w", err)
+		return nil, fmt.Errorf("erc7540: requestDeposit: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc7540: requestDeposit: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc7540: requestDeposit: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // RequestRedeem sends requestRedeem on req.Contract, signed by opts.Signer: takes req.Shares from req.Owner into a Pending redeem request for req.Controller, returning the requestId.
-func (e *ERC7540) RequestRedeem(ctx context.Context, opts *bind.TransactOptions, req *RequestRedeemRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC7540) RequestRedeem(ctx context.Context, opts *bind.TransactOptions, req *RequestRedeemRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc7540: requestRedeem: %w", err)
+		return nil, fmt.Errorf("erc7540: requestRedeem: %w", err)
 	}
 
 	calldata, err := EncodeRequestRedeem(req.Shares, req.Controller, req.Owner)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc7540: requestRedeem: %w", err)
+		return nil, fmt.Errorf("erc7540: requestRedeem: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc7540: requestRedeem: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc7540: requestRedeem: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // SetOperator sends setOperator on req.Contract, signed by opts.Signer: grants or revokes req.Operator for the sender's requests.
-func (e *ERC7540) SetOperator(ctx context.Context, opts *bind.TransactOptions, req *SetOperatorRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC7540) SetOperator(ctx context.Context, opts *bind.TransactOptions, req *SetOperatorRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc7540: setOperator: %w", err)
+		return nil, fmt.Errorf("erc7540: setOperator: %w", err)
 	}
 
 	calldata, err := EncodeSetOperator(req.Operator, req.Approved)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc7540: setOperator: %w", err)
+		return nil, fmt.Errorf("erc7540: setOperator: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc7540: setOperator: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc7540: setOperator: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // DepositWithController sends deposit on req.Contract, signed by opts.Signer: claims req.Assets of req.Controller's Claimable deposit as shares for req.Receiver (the ERC-7540 deposit overload).
-func (e *ERC7540) DepositWithController(ctx context.Context, opts *bind.TransactOptions, req *DepositWithControllerRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC7540) DepositWithController(ctx context.Context, opts *bind.TransactOptions, req *DepositWithControllerRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc7540: depositWithController: %w", err)
+		return nil, fmt.Errorf("erc7540: depositWithController: %w", err)
 	}
 
 	calldata, err := EncodeDepositWithController(req.Assets, req.Receiver, req.Controller)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc7540: depositWithController: %w", err)
+		return nil, fmt.Errorf("erc7540: depositWithController: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc7540: depositWithController: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc7540: depositWithController: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // MintWithController sends mint on req.Contract, signed by opts.Signer: claims exactly req.Shares from req.Controller's Claimable deposit for req.Receiver (the ERC-7540 mint overload).
-func (e *ERC7540) MintWithController(ctx context.Context, opts *bind.TransactOptions, req *MintWithControllerRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC7540) MintWithController(ctx context.Context, opts *bind.TransactOptions, req *MintWithControllerRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc7540: mintWithController: %w", err)
+		return nil, fmt.Errorf("erc7540: mintWithController: %w", err)
 	}
 
 	calldata, err := EncodeMintWithController(req.Shares, req.Receiver, req.Controller)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc7540: mintWithController: %w", err)
+		return nil, fmt.Errorf("erc7540: mintWithController: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc7540: mintWithController: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc7540: mintWithController: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // PreviewDeposit is erc4626 previewDeposit with ERC-7540 reverts mapped; an async deposit vault reverts with ErrAsyncDeposit.
@@ -582,77 +581,77 @@ func (e *ERC7540) CallRedeem(ctx context.Context, opts *bind.CallOptions, req *e
 }
 
 // Deposit sends deposit(assets, receiver) on req.Contract, mapping ERC-7540 reverts; on an async vault it claims the signer's Claimable deposit.
-func (e *ERC7540) Deposit(ctx context.Context, opts *bind.TransactOptions, req *erc4626.DepositRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC7540) Deposit(ctx context.Context, opts *bind.TransactOptions, req *erc4626.DepositRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc7540: deposit: %w", err)
+		return nil, fmt.Errorf("erc7540: deposit: %w", err)
 	}
 
 	calldata, err := erc4626.EncodeDeposit(req.Assets, req.Receiver)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc7540: deposit: %w", err)
+		return nil, fmt.Errorf("erc7540: deposit: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc7540: deposit: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc7540: deposit: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Mint sends mint(shares, receiver) on req.Contract, mapping ERC-7540 reverts; on an async vault it claims the signer's Claimable deposit.
-func (e *ERC7540) Mint(ctx context.Context, opts *bind.TransactOptions, req *erc4626.MintRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC7540) Mint(ctx context.Context, opts *bind.TransactOptions, req *erc4626.MintRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc7540: mint: %w", err)
+		return nil, fmt.Errorf("erc7540: mint: %w", err)
 	}
 
 	calldata, err := erc4626.EncodeMint(req.Shares, req.Receiver)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc7540: mint: %w", err)
+		return nil, fmt.Errorf("erc7540: mint: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc7540: mint: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc7540: mint: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Withdraw sends withdraw(assets, receiver, owner) on req.Contract, mapping ERC-7540 reverts; on an async vault the signer must be the controller or its operator.
-func (e *ERC7540) Withdraw(ctx context.Context, opts *bind.TransactOptions, req *erc4626.WithdrawRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC7540) Withdraw(ctx context.Context, opts *bind.TransactOptions, req *erc4626.WithdrawRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc7540: withdraw: %w", err)
+		return nil, fmt.Errorf("erc7540: withdraw: %w", err)
 	}
 
 	calldata, err := erc4626.EncodeWithdraw(req.Assets, req.Receiver, req.Owner)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc7540: withdraw: %w", err)
+		return nil, fmt.Errorf("erc7540: withdraw: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc7540: withdraw: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc7540: withdraw: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Redeem sends redeem(shares, receiver, owner) on req.Contract, mapping ERC-7540 reverts; on an async vault the signer must be the controller or its operator.
-func (e *ERC7540) Redeem(ctx context.Context, opts *bind.TransactOptions, req *erc4626.RedeemRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC7540) Redeem(ctx context.Context, opts *bind.TransactOptions, req *erc4626.RedeemRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc7540: redeem: %w", err)
+		return nil, fmt.Errorf("erc7540: redeem: %w", err)
 	}
 
 	calldata, err := erc4626.EncodeRedeem(req.Shares, req.Receiver, req.Owner)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc7540: redeem: %w", err)
+		return nil, fmt.Errorf("erc7540: redeem: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc7540: redeem: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc7540: redeem: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }

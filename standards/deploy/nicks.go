@@ -30,26 +30,26 @@ func NewNicksDeployer(cli rpc.Client) *NicksDeployer {
 
 // Deploy sends salt ++ initCode to req.Factory, signed by opts.Signer. The proxy reverts when
 // CREATE2 fails, so a failed deployment surfaces as an estimate error.
-func (d *NicksDeployer) Deploy(ctx context.Context, opts *bind.TransactOptions, req *Create2Request) (core.Transaction, *types.Hash, error) {
+func (d *NicksDeployer) Deploy(ctx context.Context, opts *bind.TransactOptions, req *Create2Request) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("deploy: nicks: %w", err)
+		return nil, fmt.Errorf("deploy: nicks: %w", err)
 	}
 
 	initCode, err := req.Deployment.InitCode()
 	if err != nil {
-		return nil, nil, fmt.Errorf("deploy: nicks: %w", err)
+		return nil, fmt.Errorf("deploy: nicks: %w", err)
 	}
 
 	calldata := make([]byte, 0, len(req.Deployment.Salt)+len(initCode))
 	calldata = append(calldata, req.Deployment.Salt[:]...)
 	calldata = append(calldata, initCode...)
 
-	signed, hash, err := bind.Transact(ctx, d.c, opts, req.Factory, calldata)
+	signed, err := bind.Transact(ctx, d.c, opts, req.Factory, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("deploy: nicks: %w", err)
+		return signed, fmt.Errorf("deploy: nicks: %w", err)
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // DeployAddress returns the address req deploys to through req.Factory (EIP-1014).

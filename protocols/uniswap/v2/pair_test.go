@@ -133,7 +133,9 @@ func (s *PairLifeCycleSuite) SetupSuite() {
 
 		tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithBaseFeeMultiplier(150)
 
-		deployTx, hash, err := s.deployer.Deploy(s.ctx, bind.NewTransactOptions(s.signer, tmpl), deploy.NewCreate2Request(s.nicks, deployment))
+		deployTx, err := s.deployer.Deploy(s.ctx, bind.NewTransactOptions(s.signer, tmpl), deploy.NewCreate2Request(s.nicks, deployment))
+		s.Require().NoError(err)
+		hash, err := deployTx.Hash()
 		s.Require().NoError(err)
 
 		s.mu.Lock()
@@ -194,7 +196,9 @@ func (s *PairLifeCycleSuite) SetupSuite() {
 	}
 
 	createTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithBaseFeeMultiplier(150)
-	createTx, createHash, err := s.v2Factory.CreatePair(s.ctx, bind.NewTransactOptions(s.signer, createTmpl), NewCreatePairRequest(s.factory, s.token0, s.token1))
+	createTx, err := s.v2Factory.CreatePair(s.ctx, bind.NewTransactOptions(s.signer, createTmpl), NewCreatePairRequest(s.factory, s.token0, s.token1))
+	s.Require().NoError(err)
+	createHash, err := createTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, createTx.MaxFee())
@@ -345,7 +349,9 @@ func (s *PairLifeCycleSuite) Test02Mint() {
 	amount1 := new(big.Int).Div(s.mintValue, big.NewInt(1000))
 
 	for token, amount := range map[*types.Address]*big.Int{s.token0: amount0, s.token1: amount1} {
-		transferTx, transferHash, err := s.erc20.Transfer(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc20.NewTransferRequest(token, s.pair, amount))
+		transferTx, err := s.erc20.Transfer(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc20.NewTransferRequest(token, s.pair, amount))
+		s.Require().NoError(err)
+		transferHash, err := transferTx.Hash()
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, transferTx.MaxFee())
@@ -365,7 +371,9 @@ func (s *PairLifeCycleSuite) Test02Mint() {
 		return err == nil
 	}, 20*time.Second, s.ReceiptPollInterval, "deposited balances not visible before mint")
 
-	mintTx, mintHash, err := s.v2Pair.Mint(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewMintRequest(s.pair, s.from))
+	mintTx, err := s.v2Pair.Mint(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewMintRequest(s.pair, s.from))
+	s.Require().NoError(err)
+	mintHash, err := mintTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, mintTx.MaxFee())
@@ -451,7 +459,9 @@ func (s *PairLifeCycleSuite) Test04Swap() {
 	denominator := new(big.Int).Add(new(big.Int).Mul(reservesBefore.Reserve0, big.NewInt(1000)), amountInWithFee)
 	amountOut := new(big.Int).Div(numerator, denominator)
 
-	transferTx, transferHash, err := s.erc20.Transfer(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc20.NewTransferRequest(s.token0, s.pair, amountIn))
+	transferTx, err := s.erc20.Transfer(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc20.NewTransferRequest(s.token0, s.pair, amountIn))
+	s.Require().NoError(err)
+	transferHash, err := transferTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, transferTx.MaxFee())
@@ -468,7 +478,7 @@ func (s *PairLifeCycleSuite) Test04Swap() {
 	attempt := 0
 	s.Require().Eventually(func() bool {
 		attempt++
-		sent, hash, err := s.v2Pair.Swap(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSwapRequest(s.pair, big.NewInt(0), amountOut, s.from, nil))
+		sent, err := s.v2Pair.Swap(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSwapRequest(s.pair, big.NewInt(0), amountOut, s.from, nil))
 		if err != nil {
 			s.T().Logf("Test04Swap: attempt %d failed: %v", attempt, err)
 			return false
@@ -476,8 +486,9 @@ func (s *PairLifeCycleSuite) Test04Swap() {
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, sent.MaxFee())
 		s.mu.Unlock()
-		swapTx, swapHash = sent, hash
-		return true
+		swapTx = sent
+		swapHash, err = sent.Hash()
+		return err == nil
 	}, 20*time.Second, s.ReceiptPollInterval, "deposited balance not visible before swap")
 
 	swapReceipt, err := tx.WaitForReceipt(s.ctx, s.client, swapHash, s.ReceiptPollInterval, s.ReceiptTimeout)
@@ -556,7 +567,9 @@ func (s *PairLifeCycleSuite) Test06Burn() {
 	wantAmount0 := new(big.Int).Div(new(big.Int).Mul(burnAmount, reservesBefore.Reserve0), totalSupplyBefore)
 	wantAmount1 := new(big.Int).Div(new(big.Int).Mul(burnAmount, reservesBefore.Reserve1), totalSupplyBefore)
 
-	transferTx, transferHash, err := s.v2Pair.Transfer(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc20.NewTransferRequest(s.pair, s.pair, burnAmount))
+	transferTx, err := s.v2Pair.Transfer(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc20.NewTransferRequest(s.pair, s.pair, burnAmount))
+	s.Require().NoError(err)
+	transferHash, err := transferTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, transferTx.MaxFee())
@@ -577,7 +590,9 @@ func (s *PairLifeCycleSuite) Test06Burn() {
 	s.Require().Zero(wantAmount0.Cmp(amount0))
 	s.Require().Zero(wantAmount1.Cmp(amount1))
 
-	burnTx, burnHash, err := s.v2Pair.Burn(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewBurnRequest(s.pair, s.from))
+	burnTx, err := s.v2Pair.Burn(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewBurnRequest(s.pair, s.from))
+	s.Require().NoError(err)
+	burnHash, err := burnTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, burnTx.MaxFee())
@@ -633,7 +648,9 @@ func (s *PairLifeCycleSuite) Test07Skim() {
 	balanceBefore, err := s.erc20.BalanceOf(s.ctx, nil, erc20.NewBalanceOfRequest(s.token1, s.from))
 	s.Require().NoError(err)
 
-	transferTx, transferHash, err := s.erc20.Transfer(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc20.NewTransferRequest(s.token1, s.pair, excess))
+	transferTx, err := s.erc20.Transfer(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc20.NewTransferRequest(s.token1, s.pair, excess))
+	s.Require().NoError(err)
+	transferHash, err := transferTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, transferTx.MaxFee())
@@ -643,7 +660,9 @@ func (s *PairLifeCycleSuite) Test07Skim() {
 	s.Require().NoError(err)
 	s.Require().True(transferReceipt.Status, "transfer transaction reverted")
 
-	skimTx, skimHash, err := s.v2Pair.Skim(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSkimRequest(s.pair, s.from))
+	skimTx, err := s.v2Pair.Skim(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSkimRequest(s.pair, s.from))
+	s.Require().NoError(err)
+	skimHash, err := skimTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, skimTx.MaxFee())
@@ -701,7 +720,9 @@ func (s *PairLifeCycleSuite) Test08Sync() {
 	reservesBefore, err := s.v2Pair.GetReserves(s.ctx, nil, NewGetReservesRequest(s.pair))
 	s.Require().NoError(err)
 
-	transferTx, transferHash, err := s.erc20.Transfer(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc20.NewTransferRequest(s.token0, s.pair, donation))
+	transferTx, err := s.erc20.Transfer(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc20.NewTransferRequest(s.token0, s.pair, donation))
+	s.Require().NoError(err)
+	transferHash, err := transferTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, transferTx.MaxFee())
@@ -711,7 +732,9 @@ func (s *PairLifeCycleSuite) Test08Sync() {
 	s.Require().NoError(err)
 	s.Require().True(transferReceipt.Status, "transfer transaction reverted")
 
-	syncTx, syncHash, err := s.v2Pair.Sync(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSyncRequest(s.pair))
+	syncTx, err := s.v2Pair.Sync(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSyncRequest(s.pair))
+	s.Require().NoError(err)
+	syncHash, err := syncTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, syncTx.MaxFee())
@@ -748,10 +771,9 @@ func (s *PairLifeCycleSuite) Test08Sync() {
 }
 
 func (s *PairLifeCycleSuite) Test09SwapInsufficientOutputAmount() {
-	revertTx, revertHash, err := s.v2Pair.Swap(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSwapRequest(s.pair, big.NewInt(0), big.NewInt(0), s.from, nil))
+	revertTx, err := s.v2Pair.Swap(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSwapRequest(s.pair, big.NewInt(0), big.NewInt(0), s.from, nil))
 	s.Require().ErrorIs(err, ErrInsufficientOutputAmount)
 	s.Require().Nil(revertTx)
-	s.Require().Nil(revertHash)
 
 	s.T().Logf("UniswapV2Pair %s Test09SwapInsufficientOutputAmount Result", s.pair)
 	s.T().Logf("\tRequest: amount0Out=0 amount1Out=0 to=%s", s.from)
@@ -759,10 +781,9 @@ func (s *PairLifeCycleSuite) Test09SwapInsufficientOutputAmount() {
 }
 
 func (s *PairLifeCycleSuite) Test10SwapInvalidTo() {
-	revertTx, revertHash, err := s.v2Pair.Swap(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSwapRequest(s.pair, big.NewInt(0), big.NewInt(1), s.token1, nil))
+	revertTx, err := s.v2Pair.Swap(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSwapRequest(s.pair, big.NewInt(0), big.NewInt(1), s.token1, nil))
 	s.Require().ErrorIs(err, ErrInvalidTo)
 	s.Require().Nil(revertTx)
-	s.Require().Nil(revertHash)
 
 	s.T().Logf("UniswapV2Pair %s Test10SwapInvalidTo Result", s.pair)
 	s.T().Logf("\tRequest: amount0Out=0 amount1Out=1 to=%s (token1)", s.token1)
@@ -773,10 +794,9 @@ func (s *PairLifeCycleSuite) Test11SwapInsufficientLiquidity() {
 	reserves, err := s.v2Pair.GetReserves(s.ctx, nil, NewGetReservesRequest(s.pair))
 	s.Require().NoError(err)
 
-	revertTx, revertHash, err := s.v2Pair.Swap(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSwapRequest(s.pair, big.NewInt(0), reserves.Reserve1, s.from, nil))
+	revertTx, err := s.v2Pair.Swap(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSwapRequest(s.pair, big.NewInt(0), reserves.Reserve1, s.from, nil))
 	s.Require().ErrorIs(err, ErrInsufficientLiquidity)
 	s.Require().Nil(revertTx)
-	s.Require().Nil(revertHash)
 
 	s.T().Logf("UniswapV2Pair %s Test11SwapInsufficientLiquidity Result", s.pair)
 	s.T().Logf("\tReserves: %s/%s", reserves.Reserve0, reserves.Reserve1)
@@ -785,10 +805,9 @@ func (s *PairLifeCycleSuite) Test11SwapInsufficientLiquidity() {
 }
 
 func (s *PairLifeCycleSuite) Test12SwapInsufficientInputAmount() {
-	revertTx, revertHash, err := s.v2Pair.Swap(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSwapRequest(s.pair, big.NewInt(0), big.NewInt(1), s.from, nil))
+	revertTx, err := s.v2Pair.Swap(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSwapRequest(s.pair, big.NewInt(0), big.NewInt(1), s.from, nil))
 	s.Require().ErrorIs(err, ErrInsufficientInputAmount)
 	s.Require().Nil(revertTx)
-	s.Require().Nil(revertHash)
 
 	s.T().Logf("UniswapV2Pair %s Test12SwapInsufficientInputAmount Result", s.pair)
 	s.T().Logf("\tRequest: amount0Out=0 amount1Out=1 to=%s (nothing deposited)", s.from)
@@ -807,7 +826,9 @@ func (s *PairLifeCycleSuite) Test13SwapK() {
 	correctAmountOut := new(big.Int).Div(numerator, denominator)
 	tooMuchAmountOut := new(big.Int).Add(correctAmountOut, big.NewInt(1))
 
-	transferTx, transferHash, err := s.erc20.Transfer(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc20.NewTransferRequest(s.token0, s.pair, amountIn))
+	transferTx, err := s.erc20.Transfer(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc20.NewTransferRequest(s.token0, s.pair, amountIn))
+	s.Require().NoError(err)
+	transferHash, err := transferTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, transferTx.MaxFee())
@@ -823,10 +844,9 @@ func (s *PairLifeCycleSuite) Test13SwapK() {
 		return err == nil && expectedBalance.Cmp(balance) == 0
 	}, 20*time.Second, s.ReceiptPollInterval, "deposited balance not visible before swap")
 
-	revertTx, revertHash, err := s.v2Pair.Swap(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSwapRequest(s.pair, big.NewInt(0), tooMuchAmountOut, s.from, nil))
+	revertTx, err := s.v2Pair.Swap(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSwapRequest(s.pair, big.NewInt(0), tooMuchAmountOut, s.from, nil))
 	s.Require().ErrorIs(err, ErrK)
 	s.Require().Nil(revertTx)
-	s.Require().Nil(revertHash)
 
 	s.T().Logf("UniswapV2Pair %s Test13SwapK Result", s.pair)
 	s.T().Logf("\tReserves: %s/%s", reserves.Reserve0, reserves.Reserve1)
@@ -836,10 +856,9 @@ func (s *PairLifeCycleSuite) Test13SwapK() {
 }
 
 func (s *PairLifeCycleSuite) Test14InitializeForbidden() {
-	revertTx, revertHash, err := s.v2Pair.Initialize(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewInitializeRequest(s.pair, s.token0, s.token1))
+	revertTx, err := s.v2Pair.Initialize(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewInitializeRequest(s.pair, s.token0, s.token1))
 	s.Require().ErrorIs(err, ErrForbidden)
 	s.Require().Nil(revertTx)
-	s.Require().Nil(revertHash)
 
 	s.T().Logf("UniswapV2Pair %s Test14InitializeForbidden Result", s.pair)
 	s.T().Logf("\tCaller: %s (factory is %s)", s.from, s.factory)
@@ -1013,7 +1032,9 @@ func (s *PairSwapSuite) swap(tokenIn, tokenOut *types.Address, amountIn *big.Int
 	s.Require().True(balance.Cmp(amountIn) >= 0, "wallet holds %s of tokenIn, less than amountIn %s", balance, amountIn)
 	s.T().Logf("swap %s -> %s: wallet balance of tokenIn: %s", tokenIn, tokenOut, balance)
 
-	transferTx, transferHash, err := s.erc20.Transfer(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc20.NewTransferRequest(tokenIn, s.pair, amountIn))
+	transferTx, err := s.erc20.Transfer(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc20.NewTransferRequest(tokenIn, s.pair, amountIn))
+	s.Require().NoError(err)
+	transferHash, err := transferTx.Hash()
 	s.Require().NoError(err)
 	s.totalFee.Add(s.totalFee, transferTx.MaxFee())
 
@@ -1054,14 +1075,17 @@ func (s *PairSwapSuite) swap(tokenIn, tokenOut *types.Address, amountIn *big.Int
 
 		s.T().Logf("swap %s -> %s: attempt %d: reserveIn=%s reserveOut=%s amountOut=%s", tokenIn, tokenOut, attempt, reserveIn, reserveOut, amountOut)
 
-		swapTx, hash, err := s.v2Pair.Swap(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSwapRequest(s.pair, amount0Out, amount1Out, s.from, nil))
+		swapTx, err := s.v2Pair.Swap(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSwapRequest(s.pair, amount0Out, amount1Out, s.from, nil))
 		if err != nil {
 			lastErr = err
 			s.T().Logf("swap %s -> %s: attempt %d failed: %v", tokenIn, tokenOut, attempt, err)
 			return false
 		}
 		s.totalFee.Add(s.totalFee, swapTx.MaxFee())
-		swapHash = hash
+		if swapHash, err = swapTx.Hash(); err != nil {
+			lastErr = err
+			return false
+		}
 		return true
 	}, s.ReceiptTimeout, s.ReceiptPollInterval, "deposited balance not visible before swap: %v", lastErr)
 	s.T().Logf("swap %s -> %s: swap sent after %d attempt(s), estimated amountOut=%s, tx %s", tokenIn, tokenOut, attempt, amountOut, swapHash)

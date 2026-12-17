@@ -47,21 +47,21 @@ type IPoolActions interface {
 	CallBurn(ctx context.Context, opts *bind.CallOptions, req *BurnRequest) (*big.Int, *big.Int, error)
 	CallSwap(ctx context.Context, opts *bind.CallOptions, req *SwapRequest) (*big.Int, *big.Int, error)
 
-	Initialize(ctx context.Context, opts *bind.TransactOptions, req *InitializeRequest) (core.Transaction, *types.Hash, error)
-	Mint(ctx context.Context, opts *bind.TransactOptions, req *PoolMintRequest) (core.Transaction, *types.Hash, error)
-	Collect(ctx context.Context, opts *bind.TransactOptions, req *PoolCollectRequest) (core.Transaction, *types.Hash, error)
-	Burn(ctx context.Context, opts *bind.TransactOptions, req *BurnRequest) (core.Transaction, *types.Hash, error)
-	Swap(ctx context.Context, opts *bind.TransactOptions, req *SwapRequest) (core.Transaction, *types.Hash, error)
-	Flash(ctx context.Context, opts *bind.TransactOptions, req *FlashRequest) (core.Transaction, *types.Hash, error)
-	IncreaseObservationCardinalityNext(ctx context.Context, opts *bind.TransactOptions, req *IncreaseObservationCardinalityNextRequest) (core.Transaction, *types.Hash, error)
+	Initialize(ctx context.Context, opts *bind.TransactOptions, req *InitializeRequest) (core.Transaction, error)
+	Mint(ctx context.Context, opts *bind.TransactOptions, req *PoolMintRequest) (core.Transaction, error)
+	Collect(ctx context.Context, opts *bind.TransactOptions, req *PoolCollectRequest) (core.Transaction, error)
+	Burn(ctx context.Context, opts *bind.TransactOptions, req *BurnRequest) (core.Transaction, error)
+	Swap(ctx context.Context, opts *bind.TransactOptions, req *SwapRequest) (core.Transaction, error)
+	Flash(ctx context.Context, opts *bind.TransactOptions, req *FlashRequest) (core.Transaction, error)
+	IncreaseObservationCardinalityNext(ctx context.Context, opts *bind.TransactOptions, req *IncreaseObservationCardinalityNextRequest) (core.Transaction, error)
 }
 
 // IPoolOwnerActions mirrors IUniswapV3PoolOwnerActions.
 type IPoolOwnerActions interface {
 	CallCollectProtocol(ctx context.Context, opts *bind.CallOptions, req *CollectProtocolRequest) (*big.Int, *big.Int, error)
 
-	SetFeeProtocol(ctx context.Context, opts *bind.TransactOptions, req *SetFeeProtocolRequest) (core.Transaction, *types.Hash, error)
-	CollectProtocol(ctx context.Context, opts *bind.TransactOptions, req *CollectProtocolRequest) (core.Transaction, *types.Hash, error)
+	SetFeeProtocol(ctx context.Context, opts *bind.TransactOptions, req *SetFeeProtocolRequest) (core.Transaction, error)
+	CollectProtocol(ctx context.Context, opts *bind.TransactOptions, req *CollectProtocolRequest) (core.Transaction, error)
 }
 
 // IPool mirrors IUniswapV3Pool, composed the same way the Solidity interface is.
@@ -561,172 +561,172 @@ func (pl *Pool) CallCollectProtocol(ctx context.Context, opts *bind.CallOptions,
 }
 
 // Initialize sets req.Contract's starting price; it can be called once, by anyone, signed by opts.Signer.
-func (pl *Pool) Initialize(ctx context.Context, opts *bind.TransactOptions, req *InitializeRequest) (core.Transaction, *types.Hash, error) {
+func (pl *Pool) Initialize(ctx context.Context, opts *bind.TransactOptions, req *InitializeRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: initialize: %w", err)
+		return nil, fmt.Errorf("uniswapv3: initialize: %w", err)
 	}
 
 	calldata, err := EncodeInitialize(req.SqrtPriceX96)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: initialize: %w", err)
+		return nil, fmt.Errorf("uniswapv3: initialize: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, pl.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, pl.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv3: initialize: %w", mapPoolRevertError(err))
+		return signed, fmt.Errorf("uniswapv3: initialize: %w", mapPoolRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Mint adds req.Amount liquidity for req.Recipient; the sender must pay through uniswapV3MintCallback, signed by opts.Signer.
-func (pl *Pool) Mint(ctx context.Context, opts *bind.TransactOptions, req *PoolMintRequest) (core.Transaction, *types.Hash, error) {
+func (pl *Pool) Mint(ctx context.Context, opts *bind.TransactOptions, req *PoolMintRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: mint: %w", err)
+		return nil, fmt.Errorf("uniswapv3: mint: %w", err)
 	}
 
 	calldata, err := EncodeMint(req.Recipient, req.TickLower, req.TickUpper, req.Amount, req.CallbackData)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: mint: %w", err)
+		return nil, fmt.Errorf("uniswapv3: mint: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, pl.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, pl.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv3: mint: %w", mapPoolRevertError(err))
+		return signed, fmt.Errorf("uniswapv3: mint: %w", mapPoolRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Collect collects tokens owed to the sender's position, up to the requested amounts, signed by opts.Signer.
-func (pl *Pool) Collect(ctx context.Context, opts *bind.TransactOptions, req *PoolCollectRequest) (core.Transaction, *types.Hash, error) {
+func (pl *Pool) Collect(ctx context.Context, opts *bind.TransactOptions, req *PoolCollectRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: collect: %w", err)
+		return nil, fmt.Errorf("uniswapv3: collect: %w", err)
 	}
 
 	calldata, err := EncodeCollect(req.Recipient, req.TickLower, req.TickUpper, req.Amount0Requested, req.Amount1Requested)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: collect: %w", err)
+		return nil, fmt.Errorf("uniswapv3: collect: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, pl.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, pl.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv3: collect: %w", mapPoolRevertError(err))
+		return signed, fmt.Errorf("uniswapv3: collect: %w", mapPoolRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Burn removes req.Amount liquidity from the sender's position, crediting it as tokens owed, signed by opts.Signer.
-func (pl *Pool) Burn(ctx context.Context, opts *bind.TransactOptions, req *BurnRequest) (core.Transaction, *types.Hash, error) {
+func (pl *Pool) Burn(ctx context.Context, opts *bind.TransactOptions, req *BurnRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: burn: %w", err)
+		return nil, fmt.Errorf("uniswapv3: burn: %w", err)
 	}
 
 	calldata, err := EncodeBurn(req.TickLower, req.TickUpper, req.Amount)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: burn: %w", err)
+		return nil, fmt.Errorf("uniswapv3: burn: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, pl.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, pl.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv3: burn: %w", mapPoolRevertError(err))
+		return signed, fmt.Errorf("uniswapv3: burn: %w", mapPoolRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Swap swaps on req.Contract; the sender must pay through uniswapV3SwapCallback, signed by opts.Signer.
-func (pl *Pool) Swap(ctx context.Context, opts *bind.TransactOptions, req *SwapRequest) (core.Transaction, *types.Hash, error) {
+func (pl *Pool) Swap(ctx context.Context, opts *bind.TransactOptions, req *SwapRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: swap: %w", err)
+		return nil, fmt.Errorf("uniswapv3: swap: %w", err)
 	}
 
 	calldata, err := EncodeSwap(req.Recipient, req.ZeroForOne, req.AmountSpecified, req.SqrtPriceLimitX96, req.CallbackData)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: swap: %w", err)
+		return nil, fmt.Errorf("uniswapv3: swap: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, pl.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, pl.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv3: swap: %w", mapPoolRevertError(err))
+		return signed, fmt.Errorf("uniswapv3: swap: %w", mapPoolRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Flash lends tokens to req.Recipient; the sender must repay plus fee through uniswapV3FlashCallback, signed by opts.Signer.
-func (pl *Pool) Flash(ctx context.Context, opts *bind.TransactOptions, req *FlashRequest) (core.Transaction, *types.Hash, error) {
+func (pl *Pool) Flash(ctx context.Context, opts *bind.TransactOptions, req *FlashRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: flash: %w", err)
+		return nil, fmt.Errorf("uniswapv3: flash: %w", err)
 	}
 
 	calldata, err := EncodeFlash(req.Recipient, req.Amount0, req.Amount1, req.CallbackData)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: flash: %w", err)
+		return nil, fmt.Errorf("uniswapv3: flash: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, pl.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, pl.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv3: flash: %w", mapPoolRevertError(err))
+		return signed, fmt.Errorf("uniswapv3: flash: %w", mapPoolRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // IncreaseObservationCardinalityNext grows req.Contract's oracle buffer to at least req.ObservationCardinalityNext, signed by opts.Signer.
-func (pl *Pool) IncreaseObservationCardinalityNext(ctx context.Context, opts *bind.TransactOptions, req *IncreaseObservationCardinalityNextRequest) (core.Transaction, *types.Hash, error) {
+func (pl *Pool) IncreaseObservationCardinalityNext(ctx context.Context, opts *bind.TransactOptions, req *IncreaseObservationCardinalityNextRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: increaseObservationCardinalityNext: %w", err)
+		return nil, fmt.Errorf("uniswapv3: increaseObservationCardinalityNext: %w", err)
 	}
 
 	calldata, err := EncodeIncreaseObservationCardinalityNext(req.ObservationCardinalityNext)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: increaseObservationCardinalityNext: %w", err)
+		return nil, fmt.Errorf("uniswapv3: increaseObservationCardinalityNext: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, pl.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, pl.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv3: increaseObservationCardinalityNext: %w", mapPoolRevertError(err))
+		return signed, fmt.Errorf("uniswapv3: increaseObservationCardinalityNext: %w", mapPoolRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // SetFeeProtocol sets req.Contract's protocol fee share; only the factory owner may call it, signed by opts.Signer.
-func (pl *Pool) SetFeeProtocol(ctx context.Context, opts *bind.TransactOptions, req *SetFeeProtocolRequest) (core.Transaction, *types.Hash, error) {
+func (pl *Pool) SetFeeProtocol(ctx context.Context, opts *bind.TransactOptions, req *SetFeeProtocolRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: setFeeProtocol: %w", err)
+		return nil, fmt.Errorf("uniswapv3: setFeeProtocol: %w", err)
 	}
 
 	calldata, err := EncodeSetFeeProtocol(req.FeeProtocol0, req.FeeProtocol1)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: setFeeProtocol: %w", err)
+		return nil, fmt.Errorf("uniswapv3: setFeeProtocol: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, pl.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, pl.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv3: setFeeProtocol: %w", mapPoolRevertError(err))
+		return signed, fmt.Errorf("uniswapv3: setFeeProtocol: %w", mapPoolRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // CollectProtocol collects req.Contract's protocol fees; only the factory owner may call it, signed by opts.Signer.
-func (pl *Pool) CollectProtocol(ctx context.Context, opts *bind.TransactOptions, req *CollectProtocolRequest) (core.Transaction, *types.Hash, error) {
+func (pl *Pool) CollectProtocol(ctx context.Context, opts *bind.TransactOptions, req *CollectProtocolRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: collectProtocol: %w", err)
+		return nil, fmt.Errorf("uniswapv3: collectProtocol: %w", err)
 	}
 
 	calldata, err := EncodeCollectProtocol(req.Recipient, req.Amount0Requested, req.Amount1Requested)
 	if err != nil {
-		return nil, nil, fmt.Errorf("uniswapv3: collectProtocol: %w", err)
+		return nil, fmt.Errorf("uniswapv3: collectProtocol: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, pl.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, pl.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("uniswapv3: collectProtocol: %w", mapPoolRevertError(err))
+		return signed, fmt.Errorf("uniswapv3: collectProtocol: %w", mapPoolRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }

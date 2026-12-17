@@ -35,13 +35,13 @@ func TestWritesSignAndSend(t *testing.T) {
 		name      string
 		calldata  []byte
 		wantValue string
-		send      func(w *WETH, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send      func(w *WETH, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
 		{
 			"deposit",
 			EncodeDeposit(),
 			"1000000000000000000",
-			func(w *WETH, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(w *WETH, opts *bind.TransactOptions) (core.Transaction, error) {
 				return w.Deposit(t.Context(), opts, NewDepositRequest(contract, amount))
 			},
 		},
@@ -49,7 +49,7 @@ func TestWritesSignAndSend(t *testing.T) {
 			"deposit zero",
 			EncodeDeposit(),
 			"0",
-			func(w *WETH, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(w *WETH, opts *bind.TransactOptions) (core.Transaction, error) {
 				return w.Deposit(t.Context(), opts, NewDepositRequest(contract, big.NewInt(0)))
 			},
 		},
@@ -57,7 +57,7 @@ func TestWritesSignAndSend(t *testing.T) {
 			"withdraw",
 			withdrawData,
 			"0",
-			func(w *WETH, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(w *WETH, opts *bind.TransactOptions) (core.Transaction, error) {
 				return w.Withdraw(t.Context(), opts, NewWithdrawRequest(contract, amount))
 			},
 		},
@@ -81,7 +81,9 @@ func TestWritesSignAndSend(t *testing.T) {
 			}).Once()
 
 			opts := bind.NewTransactOptions(key, tmpl)
-			signed, hash, err := tc.send(New(c), opts)
+			signed, err := tc.send(New(c), opts)
+			require.NoError(t, err)
+			hash, err := signed.Hash()
 			require.NoError(t, err)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
 			require.Equal(t, uint64(7), signed.AddressNonce())
@@ -122,7 +124,7 @@ func TestWithdrawPassesOptionsValue(t *testing.T) {
 		return nil
 	}).Once()
 
-	_, _, err = New(c).Withdraw(t.Context(), bind.NewTransactOptions(key, tmpl).WithValue(big.NewInt(3)), NewWithdrawRequest(contract, big.NewInt(1)))
+	_, err = New(c).Withdraw(t.Context(), bind.NewTransactOptions(key, tmpl).WithValue(big.NewInt(3)), NewWithdrawRequest(contract, big.NewInt(1)))
 	require.NoError(t, err)
 
 	decoded, err := core.DecodeTransaction(raw)
@@ -137,16 +139,14 @@ func TestDepositRejectsOptionsValue(t *testing.T) {
 	w := New(mocks.NewClient(t))
 
 	for _, value := range []*big.Int{big.NewInt(1), big.NewInt(0)} {
-		signed, hash, err := w.Deposit(t.Context(), bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(value), NewDepositRequest(contract, big.NewInt(1)))
+		signed, err := w.Deposit(t.Context(), bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(value), NewDepositRequest(contract, big.NewInt(1)))
 		require.Nil(t, signed)
-		require.Nil(t, hash)
 		require.ErrorIs(t, err, bind.ErrInvalidOptions)
 		require.EqualError(t, err, "weth: deposit: invalid options: value must be nil")
 	}
 
-	signed, hash, err := w.Deposit(t.Context(), nil, NewDepositRequest(contract, big.NewInt(1)))
+	signed, err := w.Deposit(t.Context(), nil, NewDepositRequest(contract, big.NewInt(1)))
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 	require.EqualError(t, err, "weth: deposit: bind: transact: invalid options: options is nil")
 }
 
@@ -158,24 +158,24 @@ func TestClientMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	w := New(mocks.NewClient(t))
 	ctx := t.Context()
 
-	_, _, err = w.Deposit(ctx, opts, &DepositRequest{})
+	_, err = w.Deposit(ctx, opts, &DepositRequest{})
 	require.EqualError(t, err, "weth: deposit: "+(&DepositRequest{}).Validate().Error())
-	_, _, err = w.Deposit(ctx, opts, NewDepositRequest(contract, nil))
+	_, err = w.Deposit(ctx, opts, NewDepositRequest(contract, nil))
 	require.EqualError(t, err, "weth: deposit: "+NewDepositRequest(contract, nil).Validate().Error())
-	_, _, err = w.Deposit(ctx, opts, NewDepositRequest(contract, big.NewInt(-5)))
+	_, err = w.Deposit(ctx, opts, NewDepositRequest(contract, big.NewInt(-5)))
 	require.EqualError(t, err, "weth: deposit: "+NewDepositRequest(contract, big.NewInt(-5)).Validate().Error())
-	_, _, err = w.Deposit(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewDepositRequest(nil, big.NewInt(1)))
+	_, err = w.Deposit(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewDepositRequest(nil, big.NewInt(1)))
 	require.EqualError(t, err, "weth: deposit: "+NewDepositRequest(nil, big.NewInt(1)).Validate().Error())
 
-	_, _, err = w.Withdraw(ctx, opts, &WithdrawRequest{})
+	_, err = w.Withdraw(ctx, opts, &WithdrawRequest{})
 	require.EqualError(t, err, "weth: withdraw: "+(&WithdrawRequest{}).Validate().Error())
-	_, _, err = w.Withdraw(ctx, opts, NewWithdrawRequest(contract, nil))
+	_, err = w.Withdraw(ctx, opts, NewWithdrawRequest(contract, nil))
 	require.EqualError(t, err, "weth: withdraw: "+NewWithdrawRequest(contract, nil).Validate().Error())
-	_, _, err = w.Withdraw(ctx, opts, NewWithdrawRequest(contract, big.NewInt(-1)))
+	_, err = w.Withdraw(ctx, opts, NewWithdrawRequest(contract, big.NewInt(-1)))
 	require.ErrorContains(t, err, "weth: withdraw: weth: encodeWithdraw: ")
 	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
 
-	_, _, err = w.Withdraw(ctx, nil, NewWithdrawRequest(contract, big.NewInt(1)))
+	_, err = w.Withdraw(ctx, nil, NewWithdrawRequest(contract, big.NewInt(1)))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "weth: withdraw: bind: transact: invalid options: options is nil")
 }
@@ -199,11 +199,10 @@ func TestWithdrawSurfacesEstimateRevert(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, revert)
 	}).Once()
 
-	signed, hash, err := New(c).Withdraw(t.Context(), bind.NewTransactOptions(key, tmpl), NewWithdrawRequest(contract, big.NewInt(1)))
+	signed, err := New(c).Withdraw(t.Context(), bind.NewTransactOptions(key, tmpl), NewWithdrawRequest(contract, big.NewInt(1)))
 	require.ErrorIs(t, err, revert)
 	require.ErrorContains(t, err, "weth: withdraw: ")
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 }
 
 func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
@@ -221,10 +220,9 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32000, Message: "insufficient funds for gas * price + value"}).Twice()
 
-	signed, hash, err := New(c).Deposit(t.Context(), bind.NewTransactOptions(key, tmpl), NewDepositRequest(contract, big.NewInt(77)))
+	signed, err := New(c).Deposit(t.Context(), bind.NewTransactOptions(key, tmpl), NewDepositRequest(contract, big.NewInt(77)))
 	require.ErrorContains(t, err, "weth: deposit: ")
 	require.ErrorContains(t, err, "insufficient funds")
-	require.Nil(t, hash)
 	require.NotNil(t, signed)
 	require.Equal(t, uint64(9), signed.AddressNonce())
 	require.Equal(t, "77", signed.(*core.DynamicFeeTx).Value.String())
@@ -273,11 +271,11 @@ func TestCallsPropagateContext(t *testing.T) {
 
 	for i, send := range []func(opts *bind.TransactOptions) error{
 		func(opts *bind.TransactOptions) error {
-			_, _, err := New(c).Deposit(ctx, opts, NewDepositRequest(contract, big.NewInt(1)))
+			_, err := New(c).Deposit(ctx, opts, NewDepositRequest(contract, big.NewInt(1)))
 			return err
 		},
 		func(opts *bind.TransactOptions) error {
-			_, _, err := New(c).Withdraw(ctx, opts, NewWithdrawRequest(contract, big.NewInt(1)))
+			_, err := New(c).Withdraw(ctx, opts, NewWithdrawRequest(contract, big.NewInt(1)))
 			return err
 		},
 	} {

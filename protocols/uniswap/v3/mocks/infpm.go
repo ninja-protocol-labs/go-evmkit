@@ -54,7 +54,7 @@ func (_m *INFPM) EXPECT() *INFPM_Expecter {
 }
 
 // Approve provides a mock function for the type INFPM
-func (_mock *INFPM) Approve(ctx context.Context, opts *bind.TransactOptions, req *erc721.ApproveRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *INFPM) Approve(ctx context.Context, opts *bind.TransactOptions, req *erc721.ApproveRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -62,9 +62,8 @@ func (_mock *INFPM) Approve(ctx context.Context, opts *bind.TransactOptions, req
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc721.ApproveRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc721.ApproveRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc721.ApproveRequest) core.Transaction); ok {
@@ -74,19 +73,12 @@ func (_mock *INFPM) Approve(ctx context.Context, opts *bind.TransactOptions, req
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc721.ApproveRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc721.ApproveRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc721.ApproveRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // INFPM_Approve_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Approve'
@@ -125,12 +117,12 @@ func (_c *INFPM_Approve_Call) Run(run func(ctx context.Context, opts *bind.Trans
 	return _c
 }
 
-func (_c *INFPM_Approve_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *INFPM_Approve_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *INFPM_Approve_Call) Return(transaction core.Transaction, err error) *INFPM_Approve_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *INFPM_Approve_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc721.ApproveRequest) (core.Transaction, *types.Hash, error)) *INFPM_Approve_Call {
+func (_c *INFPM_Approve_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc721.ApproveRequest) (core.Transaction, error)) *INFPM_Approve_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -210,7 +202,7 @@ func (_c *INFPM_BalanceOf_Call) RunAndReturn(run func(ctx context.Context, opts 
 }
 
 // Burn provides a mock function for the type INFPM
-func (_mock *INFPM) Burn(ctx context.Context, opts *bind.TransactOptions, req *v3.NFPMBurnRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *INFPM) Burn(ctx context.Context, opts *bind.TransactOptions, req *v3.NFPMBurnRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -218,9 +210,8 @@ func (_mock *INFPM) Burn(ctx context.Context, opts *bind.TransactOptions, req *v
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.NFPMBurnRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.NFPMBurnRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.NFPMBurnRequest) core.Transaction); ok {
@@ -230,19 +221,12 @@ func (_mock *INFPM) Burn(ctx context.Context, opts *bind.TransactOptions, req *v
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.NFPMBurnRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.NFPMBurnRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v3.NFPMBurnRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // INFPM_Burn_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Burn'
@@ -281,12 +265,12 @@ func (_c *INFPM_Burn_Call) Run(run func(ctx context.Context, opts *bind.Transact
 	return _c
 }
 
-func (_c *INFPM_Burn_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *INFPM_Burn_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *INFPM_Burn_Call) Return(transaction core.Transaction, err error) *INFPM_Burn_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *INFPM_Burn_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.NFPMBurnRequest) (core.Transaction, *types.Hash, error)) *INFPM_Burn_Call {
+func (_c *INFPM_Burn_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.NFPMBurnRequest) (core.Transaction, error)) *INFPM_Burn_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -792,7 +776,7 @@ func (_c *INFPM_CallMulticall_Call) RunAndReturn(run func(ctx context.Context, o
 }
 
 // Collect provides a mock function for the type INFPM
-func (_mock *INFPM) Collect(ctx context.Context, opts *bind.TransactOptions, req *v3.NFPMCollectRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *INFPM) Collect(ctx context.Context, opts *bind.TransactOptions, req *v3.NFPMCollectRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -800,9 +784,8 @@ func (_mock *INFPM) Collect(ctx context.Context, opts *bind.TransactOptions, req
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.NFPMCollectRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.NFPMCollectRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.NFPMCollectRequest) core.Transaction); ok {
@@ -812,19 +795,12 @@ func (_mock *INFPM) Collect(ctx context.Context, opts *bind.TransactOptions, req
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.NFPMCollectRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.NFPMCollectRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v3.NFPMCollectRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // INFPM_Collect_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Collect'
@@ -863,18 +839,18 @@ func (_c *INFPM_Collect_Call) Run(run func(ctx context.Context, opts *bind.Trans
 	return _c
 }
 
-func (_c *INFPM_Collect_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *INFPM_Collect_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *INFPM_Collect_Call) Return(transaction core.Transaction, err error) *INFPM_Collect_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *INFPM_Collect_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.NFPMCollectRequest) (core.Transaction, *types.Hash, error)) *INFPM_Collect_Call {
+func (_c *INFPM_Collect_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.NFPMCollectRequest) (core.Transaction, error)) *INFPM_Collect_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // CreateAndInitializePoolIfNecessary provides a mock function for the type INFPM
-func (_mock *INFPM) CreateAndInitializePoolIfNecessary(ctx context.Context, opts *bind.TransactOptions, req *v3.CreateAndInitializePoolIfNecessaryRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *INFPM) CreateAndInitializePoolIfNecessary(ctx context.Context, opts *bind.TransactOptions, req *v3.CreateAndInitializePoolIfNecessaryRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -882,9 +858,8 @@ func (_mock *INFPM) CreateAndInitializePoolIfNecessary(ctx context.Context, opts
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.CreateAndInitializePoolIfNecessaryRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.CreateAndInitializePoolIfNecessaryRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.CreateAndInitializePoolIfNecessaryRequest) core.Transaction); ok {
@@ -894,19 +869,12 @@ func (_mock *INFPM) CreateAndInitializePoolIfNecessary(ctx context.Context, opts
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.CreateAndInitializePoolIfNecessaryRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.CreateAndInitializePoolIfNecessaryRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v3.CreateAndInitializePoolIfNecessaryRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // INFPM_CreateAndInitializePoolIfNecessary_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CreateAndInitializePoolIfNecessary'
@@ -945,18 +913,18 @@ func (_c *INFPM_CreateAndInitializePoolIfNecessary_Call) Run(run func(ctx contex
 	return _c
 }
 
-func (_c *INFPM_CreateAndInitializePoolIfNecessary_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *INFPM_CreateAndInitializePoolIfNecessary_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *INFPM_CreateAndInitializePoolIfNecessary_Call) Return(transaction core.Transaction, err error) *INFPM_CreateAndInitializePoolIfNecessary_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *INFPM_CreateAndInitializePoolIfNecessary_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.CreateAndInitializePoolIfNecessaryRequest) (core.Transaction, *types.Hash, error)) *INFPM_CreateAndInitializePoolIfNecessary_Call {
+func (_c *INFPM_CreateAndInitializePoolIfNecessary_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.CreateAndInitializePoolIfNecessaryRequest) (core.Transaction, error)) *INFPM_CreateAndInitializePoolIfNecessary_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // DecreaseLiquidity provides a mock function for the type INFPM
-func (_mock *INFPM) DecreaseLiquidity(ctx context.Context, opts *bind.TransactOptions, req *v3.DecreaseLiquidityRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *INFPM) DecreaseLiquidity(ctx context.Context, opts *bind.TransactOptions, req *v3.DecreaseLiquidityRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -964,9 +932,8 @@ func (_mock *INFPM) DecreaseLiquidity(ctx context.Context, opts *bind.TransactOp
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.DecreaseLiquidityRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.DecreaseLiquidityRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.DecreaseLiquidityRequest) core.Transaction); ok {
@@ -976,19 +943,12 @@ func (_mock *INFPM) DecreaseLiquidity(ctx context.Context, opts *bind.TransactOp
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.DecreaseLiquidityRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.DecreaseLiquidityRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v3.DecreaseLiquidityRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // INFPM_DecreaseLiquidity_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DecreaseLiquidity'
@@ -1027,12 +987,12 @@ func (_c *INFPM_DecreaseLiquidity_Call) Run(run func(ctx context.Context, opts *
 	return _c
 }
 
-func (_c *INFPM_DecreaseLiquidity_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *INFPM_DecreaseLiquidity_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *INFPM_DecreaseLiquidity_Call) Return(transaction core.Transaction, err error) *INFPM_DecreaseLiquidity_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *INFPM_DecreaseLiquidity_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.DecreaseLiquidityRequest) (core.Transaction, *types.Hash, error)) *INFPM_DecreaseLiquidity_Call {
+func (_c *INFPM_DecreaseLiquidity_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.DecreaseLiquidityRequest) (core.Transaction, error)) *INFPM_DecreaseLiquidity_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1260,7 +1220,7 @@ func (_c *INFPM_GetApproved_Call) RunAndReturn(run func(ctx context.Context, opt
 }
 
 // IncreaseLiquidity provides a mock function for the type INFPM
-func (_mock *INFPM) IncreaseLiquidity(ctx context.Context, opts *bind.TransactOptions, req *v3.IncreaseLiquidityRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *INFPM) IncreaseLiquidity(ctx context.Context, opts *bind.TransactOptions, req *v3.IncreaseLiquidityRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1268,9 +1228,8 @@ func (_mock *INFPM) IncreaseLiquidity(ctx context.Context, opts *bind.TransactOp
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.IncreaseLiquidityRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.IncreaseLiquidityRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.IncreaseLiquidityRequest) core.Transaction); ok {
@@ -1280,19 +1239,12 @@ func (_mock *INFPM) IncreaseLiquidity(ctx context.Context, opts *bind.TransactOp
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.IncreaseLiquidityRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.IncreaseLiquidityRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v3.IncreaseLiquidityRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // INFPM_IncreaseLiquidity_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'IncreaseLiquidity'
@@ -1331,12 +1283,12 @@ func (_c *INFPM_IncreaseLiquidity_Call) Run(run func(ctx context.Context, opts *
 	return _c
 }
 
-func (_c *INFPM_IncreaseLiquidity_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *INFPM_IncreaseLiquidity_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *INFPM_IncreaseLiquidity_Call) Return(transaction core.Transaction, err error) *INFPM_IncreaseLiquidity_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *INFPM_IncreaseLiquidity_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.IncreaseLiquidityRequest) (core.Transaction, *types.Hash, error)) *INFPM_IncreaseLiquidity_Call {
+func (_c *INFPM_IncreaseLiquidity_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.IncreaseLiquidityRequest) (core.Transaction, error)) *INFPM_IncreaseLiquidity_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1414,7 +1366,7 @@ func (_c *INFPM_IsApprovedForAll_Call) RunAndReturn(run func(ctx context.Context
 }
 
 // Mint provides a mock function for the type INFPM
-func (_mock *INFPM) Mint(ctx context.Context, opts *bind.TransactOptions, req *v3.NFPMMintRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *INFPM) Mint(ctx context.Context, opts *bind.TransactOptions, req *v3.NFPMMintRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1422,9 +1374,8 @@ func (_mock *INFPM) Mint(ctx context.Context, opts *bind.TransactOptions, req *v
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.NFPMMintRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.NFPMMintRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.NFPMMintRequest) core.Transaction); ok {
@@ -1434,19 +1385,12 @@ func (_mock *INFPM) Mint(ctx context.Context, opts *bind.TransactOptions, req *v
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.NFPMMintRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.NFPMMintRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v3.NFPMMintRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // INFPM_Mint_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Mint'
@@ -1485,18 +1429,18 @@ func (_c *INFPM_Mint_Call) Run(run func(ctx context.Context, opts *bind.Transact
 	return _c
 }
 
-func (_c *INFPM_Mint_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *INFPM_Mint_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *INFPM_Mint_Call) Return(transaction core.Transaction, err error) *INFPM_Mint_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *INFPM_Mint_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.NFPMMintRequest) (core.Transaction, *types.Hash, error)) *INFPM_Mint_Call {
+func (_c *INFPM_Mint_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.NFPMMintRequest) (core.Transaction, error)) *INFPM_Mint_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Multicall provides a mock function for the type INFPM
-func (_mock *INFPM) Multicall(ctx context.Context, opts *bind.TransactOptions, req *v3.NFPMMulticallRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *INFPM) Multicall(ctx context.Context, opts *bind.TransactOptions, req *v3.NFPMMulticallRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1504,9 +1448,8 @@ func (_mock *INFPM) Multicall(ctx context.Context, opts *bind.TransactOptions, r
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.NFPMMulticallRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.NFPMMulticallRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.NFPMMulticallRequest) core.Transaction); ok {
@@ -1516,19 +1459,12 @@ func (_mock *INFPM) Multicall(ctx context.Context, opts *bind.TransactOptions, r
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.NFPMMulticallRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.NFPMMulticallRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v3.NFPMMulticallRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // INFPM_Multicall_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Multicall'
@@ -1567,12 +1503,12 @@ func (_c *INFPM_Multicall_Call) Run(run func(ctx context.Context, opts *bind.Tra
 	return _c
 }
 
-func (_c *INFPM_Multicall_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *INFPM_Multicall_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *INFPM_Multicall_Call) Return(transaction core.Transaction, err error) *INFPM_Multicall_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *INFPM_Multicall_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.NFPMMulticallRequest) (core.Transaction, *types.Hash, error)) *INFPM_Multicall_Call {
+func (_c *INFPM_Multicall_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.NFPMMulticallRequest) (core.Transaction, error)) *INFPM_Multicall_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1724,7 +1660,7 @@ func (_c *INFPM_OwnerOf_Call) RunAndReturn(run func(ctx context.Context, opts *b
 }
 
 // Permit provides a mock function for the type INFPM
-func (_mock *INFPM) Permit(ctx context.Context, opts *bind.TransactOptions, req *v3.PermitRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *INFPM) Permit(ctx context.Context, opts *bind.TransactOptions, req *v3.PermitRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1732,9 +1668,8 @@ func (_mock *INFPM) Permit(ctx context.Context, opts *bind.TransactOptions, req 
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.PermitRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.PermitRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.PermitRequest) core.Transaction); ok {
@@ -1744,19 +1679,12 @@ func (_mock *INFPM) Permit(ctx context.Context, opts *bind.TransactOptions, req 
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.PermitRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.PermitRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v3.PermitRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // INFPM_Permit_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Permit'
@@ -1795,12 +1723,12 @@ func (_c *INFPM_Permit_Call) Run(run func(ctx context.Context, opts *bind.Transa
 	return _c
 }
 
-func (_c *INFPM_Permit_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *INFPM_Permit_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *INFPM_Permit_Call) Return(transaction core.Transaction, err error) *INFPM_Permit_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *INFPM_Permit_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.PermitRequest) (core.Transaction, *types.Hash, error)) *INFPM_Permit_Call {
+func (_c *INFPM_Permit_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.PermitRequest) (core.Transaction, error)) *INFPM_Permit_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1954,7 +1882,7 @@ func (_c *INFPM_Positions_Call) RunAndReturn(run func(ctx context.Context, opts 
 }
 
 // RefundETH provides a mock function for the type INFPM
-func (_mock *INFPM) RefundETH(ctx context.Context, opts *bind.TransactOptions, req *v3.NFPMRefundETHRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *INFPM) RefundETH(ctx context.Context, opts *bind.TransactOptions, req *v3.NFPMRefundETHRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1962,9 +1890,8 @@ func (_mock *INFPM) RefundETH(ctx context.Context, opts *bind.TransactOptions, r
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.NFPMRefundETHRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.NFPMRefundETHRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.NFPMRefundETHRequest) core.Transaction); ok {
@@ -1974,19 +1901,12 @@ func (_mock *INFPM) RefundETH(ctx context.Context, opts *bind.TransactOptions, r
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.NFPMRefundETHRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.NFPMRefundETHRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v3.NFPMRefundETHRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // INFPM_RefundETH_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RefundETH'
@@ -2025,18 +1945,18 @@ func (_c *INFPM_RefundETH_Call) Run(run func(ctx context.Context, opts *bind.Tra
 	return _c
 }
 
-func (_c *INFPM_RefundETH_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *INFPM_RefundETH_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *INFPM_RefundETH_Call) Return(transaction core.Transaction, err error) *INFPM_RefundETH_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *INFPM_RefundETH_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.NFPMRefundETHRequest) (core.Transaction, *types.Hash, error)) *INFPM_RefundETH_Call {
+func (_c *INFPM_RefundETH_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.NFPMRefundETHRequest) (core.Transaction, error)) *INFPM_RefundETH_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SafeTransferFrom provides a mock function for the type INFPM
-func (_mock *INFPM) SafeTransferFrom(ctx context.Context, opts *bind.TransactOptions, req *erc721.SafeTransferFromRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *INFPM) SafeTransferFrom(ctx context.Context, opts *bind.TransactOptions, req *erc721.SafeTransferFromRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2044,9 +1964,8 @@ func (_mock *INFPM) SafeTransferFrom(ctx context.Context, opts *bind.TransactOpt
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc721.SafeTransferFromRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc721.SafeTransferFromRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc721.SafeTransferFromRequest) core.Transaction); ok {
@@ -2056,19 +1975,12 @@ func (_mock *INFPM) SafeTransferFrom(ctx context.Context, opts *bind.TransactOpt
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc721.SafeTransferFromRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc721.SafeTransferFromRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc721.SafeTransferFromRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // INFPM_SafeTransferFrom_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SafeTransferFrom'
@@ -2107,18 +2019,18 @@ func (_c *INFPM_SafeTransferFrom_Call) Run(run func(ctx context.Context, opts *b
 	return _c
 }
 
-func (_c *INFPM_SafeTransferFrom_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *INFPM_SafeTransferFrom_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *INFPM_SafeTransferFrom_Call) Return(transaction core.Transaction, err error) *INFPM_SafeTransferFrom_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *INFPM_SafeTransferFrom_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc721.SafeTransferFromRequest) (core.Transaction, *types.Hash, error)) *INFPM_SafeTransferFrom_Call {
+func (_c *INFPM_SafeTransferFrom_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc721.SafeTransferFromRequest) (core.Transaction, error)) *INFPM_SafeTransferFrom_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SafeTransferFromWithData provides a mock function for the type INFPM
-func (_mock *INFPM) SafeTransferFromWithData(ctx context.Context, opts *bind.TransactOptions, req *erc721.SafeTransferFromWithDataRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *INFPM) SafeTransferFromWithData(ctx context.Context, opts *bind.TransactOptions, req *erc721.SafeTransferFromWithDataRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2126,9 +2038,8 @@ func (_mock *INFPM) SafeTransferFromWithData(ctx context.Context, opts *bind.Tra
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc721.SafeTransferFromWithDataRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc721.SafeTransferFromWithDataRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc721.SafeTransferFromWithDataRequest) core.Transaction); ok {
@@ -2138,19 +2049,12 @@ func (_mock *INFPM) SafeTransferFromWithData(ctx context.Context, opts *bind.Tra
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc721.SafeTransferFromWithDataRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc721.SafeTransferFromWithDataRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc721.SafeTransferFromWithDataRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // INFPM_SafeTransferFromWithData_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SafeTransferFromWithData'
@@ -2189,18 +2093,18 @@ func (_c *INFPM_SafeTransferFromWithData_Call) Run(run func(ctx context.Context,
 	return _c
 }
 
-func (_c *INFPM_SafeTransferFromWithData_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *INFPM_SafeTransferFromWithData_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *INFPM_SafeTransferFromWithData_Call) Return(transaction core.Transaction, err error) *INFPM_SafeTransferFromWithData_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *INFPM_SafeTransferFromWithData_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc721.SafeTransferFromWithDataRequest) (core.Transaction, *types.Hash, error)) *INFPM_SafeTransferFromWithData_Call {
+func (_c *INFPM_SafeTransferFromWithData_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc721.SafeTransferFromWithDataRequest) (core.Transaction, error)) *INFPM_SafeTransferFromWithData_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SetApprovalForAll provides a mock function for the type INFPM
-func (_mock *INFPM) SetApprovalForAll(ctx context.Context, opts *bind.TransactOptions, req *erc721.SetApprovalForAllRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *INFPM) SetApprovalForAll(ctx context.Context, opts *bind.TransactOptions, req *erc721.SetApprovalForAllRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2208,9 +2112,8 @@ func (_mock *INFPM) SetApprovalForAll(ctx context.Context, opts *bind.TransactOp
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc721.SetApprovalForAllRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc721.SetApprovalForAllRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc721.SetApprovalForAllRequest) core.Transaction); ok {
@@ -2220,19 +2123,12 @@ func (_mock *INFPM) SetApprovalForAll(ctx context.Context, opts *bind.TransactOp
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc721.SetApprovalForAllRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc721.SetApprovalForAllRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc721.SetApprovalForAllRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // INFPM_SetApprovalForAll_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetApprovalForAll'
@@ -2271,12 +2167,12 @@ func (_c *INFPM_SetApprovalForAll_Call) Run(run func(ctx context.Context, opts *
 	return _c
 }
 
-func (_c *INFPM_SetApprovalForAll_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *INFPM_SetApprovalForAll_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *INFPM_SetApprovalForAll_Call) Return(transaction core.Transaction, err error) *INFPM_SetApprovalForAll_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *INFPM_SetApprovalForAll_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc721.SetApprovalForAllRequest) (core.Transaction, *types.Hash, error)) *INFPM_SetApprovalForAll_Call {
+func (_c *INFPM_SetApprovalForAll_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc721.SetApprovalForAllRequest) (core.Transaction, error)) *INFPM_SetApprovalForAll_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -2354,7 +2250,7 @@ func (_c *INFPM_SupportsInterface_Call) RunAndReturn(run func(ctx context.Contex
 }
 
 // SweepToken provides a mock function for the type INFPM
-func (_mock *INFPM) SweepToken(ctx context.Context, opts *bind.TransactOptions, req *v3.NFPMSweepTokenRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *INFPM) SweepToken(ctx context.Context, opts *bind.TransactOptions, req *v3.NFPMSweepTokenRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2362,9 +2258,8 @@ func (_mock *INFPM) SweepToken(ctx context.Context, opts *bind.TransactOptions, 
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.NFPMSweepTokenRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.NFPMSweepTokenRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.NFPMSweepTokenRequest) core.Transaction); ok {
@@ -2374,19 +2269,12 @@ func (_mock *INFPM) SweepToken(ctx context.Context, opts *bind.TransactOptions, 
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.NFPMSweepTokenRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.NFPMSweepTokenRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v3.NFPMSweepTokenRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // INFPM_SweepToken_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SweepToken'
@@ -2425,12 +2313,12 @@ func (_c *INFPM_SweepToken_Call) Run(run func(ctx context.Context, opts *bind.Tr
 	return _c
 }
 
-func (_c *INFPM_SweepToken_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *INFPM_SweepToken_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *INFPM_SweepToken_Call) Return(transaction core.Transaction, err error) *INFPM_SweepToken_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *INFPM_SweepToken_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.NFPMSweepTokenRequest) (core.Transaction, *types.Hash, error)) *INFPM_SweepToken_Call {
+func (_c *INFPM_SweepToken_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.NFPMSweepTokenRequest) (core.Transaction, error)) *INFPM_SweepToken_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -2802,7 +2690,7 @@ func (_c *INFPM_TotalSupply_Call) RunAndReturn(run func(ctx context.Context, opt
 }
 
 // TransferFrom provides a mock function for the type INFPM
-func (_mock *INFPM) TransferFrom(ctx context.Context, opts *bind.TransactOptions, req *erc721.TransferFromRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *INFPM) TransferFrom(ctx context.Context, opts *bind.TransactOptions, req *erc721.TransferFromRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2810,9 +2698,8 @@ func (_mock *INFPM) TransferFrom(ctx context.Context, opts *bind.TransactOptions
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc721.TransferFromRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc721.TransferFromRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc721.TransferFromRequest) core.Transaction); ok {
@@ -2822,19 +2709,12 @@ func (_mock *INFPM) TransferFrom(ctx context.Context, opts *bind.TransactOptions
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc721.TransferFromRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc721.TransferFromRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc721.TransferFromRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // INFPM_TransferFrom_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'TransferFrom'
@@ -2873,18 +2753,18 @@ func (_c *INFPM_TransferFrom_Call) Run(run func(ctx context.Context, opts *bind.
 	return _c
 }
 
-func (_c *INFPM_TransferFrom_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *INFPM_TransferFrom_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *INFPM_TransferFrom_Call) Return(transaction core.Transaction, err error) *INFPM_TransferFrom_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *INFPM_TransferFrom_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc721.TransferFromRequest) (core.Transaction, *types.Hash, error)) *INFPM_TransferFrom_Call {
+func (_c *INFPM_TransferFrom_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc721.TransferFromRequest) (core.Transaction, error)) *INFPM_TransferFrom_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // UnwrapWETH9 provides a mock function for the type INFPM
-func (_mock *INFPM) UnwrapWETH9(ctx context.Context, opts *bind.TransactOptions, req *v3.NFPMUnwrapWETH9Request) (core.Transaction, *types.Hash, error) {
+func (_mock *INFPM) UnwrapWETH9(ctx context.Context, opts *bind.TransactOptions, req *v3.NFPMUnwrapWETH9Request) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2892,9 +2772,8 @@ func (_mock *INFPM) UnwrapWETH9(ctx context.Context, opts *bind.TransactOptions,
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.NFPMUnwrapWETH9Request) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.NFPMUnwrapWETH9Request) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.NFPMUnwrapWETH9Request) core.Transaction); ok {
@@ -2904,19 +2783,12 @@ func (_mock *INFPM) UnwrapWETH9(ctx context.Context, opts *bind.TransactOptions,
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.NFPMUnwrapWETH9Request) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.NFPMUnwrapWETH9Request) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v3.NFPMUnwrapWETH9Request) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // INFPM_UnwrapWETH9_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UnwrapWETH9'
@@ -2955,12 +2827,12 @@ func (_c *INFPM_UnwrapWETH9_Call) Run(run func(ctx context.Context, opts *bind.T
 	return _c
 }
 
-func (_c *INFPM_UnwrapWETH9_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *INFPM_UnwrapWETH9_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *INFPM_UnwrapWETH9_Call) Return(transaction core.Transaction, err error) *INFPM_UnwrapWETH9_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *INFPM_UnwrapWETH9_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.NFPMUnwrapWETH9Request) (core.Transaction, *types.Hash, error)) *INFPM_UnwrapWETH9_Call {
+func (_c *INFPM_UnwrapWETH9_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.NFPMUnwrapWETH9Request) (core.Transaction, error)) *INFPM_UnwrapWETH9_Call {
 	_c.Call.Return(run)
 	return _c
 }

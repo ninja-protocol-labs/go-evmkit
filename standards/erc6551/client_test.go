@@ -200,7 +200,7 @@ func TestRequestValidationStopsBeforeRPC(t *testing.T) {
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	_, err = r.CallCreateAccount(t.Context(), nil, NewAccountRequest(RegistryAddress, NewBinding(account, [32]byte{}, nil, account, big.NewInt(1))))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
-	_, _, err = r.CreateAccount(t.Context(), nil, NewAccountRequest(nil, b))
+	_, err = r.CreateAccount(t.Context(), nil, NewAccountRequest(nil, b))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	_, err = r.Token(t.Context(), nil, NewContractRequest(nil))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
@@ -212,7 +212,7 @@ func TestRequestValidationStopsBeforeRPC(t *testing.T) {
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	_, err = r.CallExecute(t.Context(), nil, NewExecuteRequest(account, account, nil, nil, OperationCall))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
-	_, _, err = r.Execute(t.Context(), nil, NewExecuteRequest(nil, account, big.NewInt(0), nil, OperationCall))
+	_, err = r.Execute(t.Context(), nil, NewExecuteRequest(nil, account, big.NewInt(0), nil, OperationCall))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 }
 
@@ -232,12 +232,12 @@ func TestWritesBuildTransactions(t *testing.T) {
 		to       *types.Address
 		value    *big.Int
 		calldata []byte
-		send     func(r *ERC6551, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send     func(r *ERC6551, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
-		{"createAccount", RegistryAddress, big.NewInt(0), create, func(r *ERC6551, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"createAccount", RegistryAddress, big.NewInt(0), create, func(r *ERC6551, opts *bind.TransactOptions) (core.Transaction, error) {
 			return r.CreateAccount(t.Context(), opts, NewAccountRequest(RegistryAddress, b))
 		}},
-		{"execute", account, big.NewInt(5), execute, func(r *ERC6551, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"execute", account, big.NewInt(5), execute, func(r *ERC6551, opts *bind.TransactOptions) (core.Transaction, error) {
 			return r.Execute(t.Context(), opts.WithValue(big.NewInt(5)), NewExecuteRequest(account, target, big.NewInt(9), []byte{0xab}, OperationCall))
 		}},
 	}
@@ -261,7 +261,9 @@ func TestWritesBuildTransactions(t *testing.T) {
 				return nil
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			signed, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			require.NoError(t, err)
+			hash, err := signed.Hash()
 			require.NoError(t, err)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
 			require.Equal(t, uint64(4), signed.AddressNonce())
@@ -286,18 +288,18 @@ func TestWritesReturnSignedTxOnSendError(t *testing.T) {
 	cases := []struct {
 		name  string
 		found bool
-		send  func(r *ERC6551, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send  func(r *ERC6551, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
-		{"createAccount, lost", false, func(r *ERC6551, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"createAccount, lost", false, func(r *ERC6551, opts *bind.TransactOptions) (core.Transaction, error) {
 			return r.CreateAccount(t.Context(), opts, NewAccountRequest(RegistryAddress, b))
 		}},
-		{"createAccount, found by hash", true, func(r *ERC6551, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"createAccount, found by hash", true, func(r *ERC6551, opts *bind.TransactOptions) (core.Transaction, error) {
 			return r.CreateAccount(t.Context(), opts, NewAccountRequest(RegistryAddress, b))
 		}},
-		{"execute, lost", false, func(r *ERC6551, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"execute, lost", false, func(r *ERC6551, opts *bind.TransactOptions) (core.Transaction, error) {
 			return r.Execute(t.Context(), opts, NewExecuteRequest(account, account, big.NewInt(0), nil, OperationCall))
 		}},
-		{"execute, found by hash", true, func(r *ERC6551, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"execute, found by hash", true, func(r *ERC6551, opts *bind.TransactOptions) (core.Transaction, error) {
 			return r.Execute(t.Context(), opts, NewExecuteRequest(account, account, big.NewInt(0), nil, OperationCall))
 		}},
 	}
@@ -329,7 +331,7 @@ func TestWritesReturnSignedTxOnSendError(t *testing.T) {
 				return &rpc.ResponseError{Code: -32000, Message: "connection reset"}
 			}).Twice()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			signed, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
 			require.NotNil(t, signed)
 			require.Equal(t, uint64(9), signed.AddressNonce())
 			signedHash, herr := signed.Hash()
@@ -337,14 +339,12 @@ func TestWritesReturnSignedTxOnSendError(t *testing.T) {
 			require.True(t, signedHash.Equal(core.Keccak256(raw)))
 			if tc.found {
 				require.NoError(t, err)
-				require.True(t, hash.Equal(signedHash))
 				return
 			}
 			var rpcErr *rpc.ResponseError
 			require.ErrorAs(t, err, &rpcErr)
 			require.Equal(t, "connection reset", rpcErr.Message)
 			require.ErrorContains(t, err, "erc6551: ")
-			require.Nil(t, hash)
 		})
 	}
 }
@@ -364,17 +364,15 @@ func TestWritesMapEstimateReverts(t *testing.T) {
 		WithNonce(4).
 		WithGasFeeCap(big.NewInt(30_000_000_000)).
 		WithGasTipCap(big.NewInt(1_000_000_000))
-	signed, hash, err := New(c).CreateAccount(t.Context(), bind.NewTransactOptions(key, tmpl), NewAccountRequest(RegistryAddress, NewBinding(types.MustNewAddressFromHex("0xbebebebebebebebebebebebebebebebebebebebe"), [32]byte{}, big.NewInt(1), types.MustNewAddressFromHex("0xcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcf"), big.NewInt(123))))
+	signed, err := New(c).CreateAccount(t.Context(), bind.NewTransactOptions(key, tmpl), NewAccountRequest(RegistryAddress, NewBinding(types.MustNewAddressFromHex("0xbebebebebebebebebebebebebebebebebebebebe"), [32]byte{}, big.NewInt(1), types.MustNewAddressFromHex("0xcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcf"), big.NewInt(123))))
 	require.ErrorIs(t, err, ErrAccountCreationFailed)
 	require.ErrorContains(t, err, "erc6551: createAccount: ")
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 }
 
 func TestWritesRejectMissingOptions(t *testing.T) {
 	account := types.MustNewAddressFromHex("0x3B81C21f0be3B5380b62d6DDB02246dfF803dF5A")
-	signed, hash, err := New(mocks.NewClient(t)).Execute(t.Context(), nil, NewExecuteRequest(account, account, big.NewInt(0), nil, OperationCall))
+	signed, err := New(mocks.NewClient(t)).Execute(t.Context(), nil, NewExecuteRequest(account, account, big.NewInt(0), nil, OperationCall))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 }

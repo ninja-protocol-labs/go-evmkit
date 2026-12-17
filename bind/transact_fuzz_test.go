@@ -76,7 +76,9 @@ func FuzzTransactRoundTrip(f *testing.F) {
 		}
 
 		raw = nil
-		signed, hash, err := Transact(t.Context(), client, &TransactOptions{Signer: key, Template: tmpl, Value: value}, to, calldata)
+		signed, err := Transact(t.Context(), client, &TransactOptions{Signer: key, Template: tmpl, Value: value}, to, calldata)
+		require.NoError(t, err)
+		hash, err := signed.Hash()
 		require.NoError(t, err)
 		require.True(t, hash.Equal(core.Keccak256(raw)))
 		require.Equal(t, nonce, signed.AddressNonce())

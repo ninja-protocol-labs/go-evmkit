@@ -106,7 +106,9 @@ func (s *CreateDeployerSuite) TearDownSuite() {
 }
 
 func (s *CreateDeployerSuite) Test01Deploy() {
-	deployTx, hash, err := s.deployer.Deploy(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), s.req)
+	deployTx, err := s.deployer.Deploy(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), s.req)
+	s.Require().NoError(err)
+	hash, err := deployTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, deployTx.MaxFee())

@@ -68,22 +68,22 @@ func (d *ERC2470Deployer) CallDeploy(ctx context.Context, opts *bind.CallOptions
 
 // Deploy sends deploy(initCode, salt) to req.Factory, signed by opts.Signer. The factory does not
 // revert on a failed CREATE2, so check CallDeploy first or the code at DeployAddress afterwards.
-func (d *ERC2470Deployer) Deploy(ctx context.Context, opts *bind.TransactOptions, req *Create2Request) (core.Transaction, *types.Hash, error) {
+func (d *ERC2470Deployer) Deploy(ctx context.Context, opts *bind.TransactOptions, req *Create2Request) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("deploy: erc2470: %w", err)
+		return nil, fmt.Errorf("deploy: erc2470: %w", err)
 	}
 
 	calldata, err := EncodeERC2470Deploy(req.Deployment)
 	if err != nil {
-		return nil, nil, fmt.Errorf("deploy: erc2470: %w", err)
+		return nil, fmt.Errorf("deploy: erc2470: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, d.c, opts, req.Factory, calldata)
+	signed, err := bind.Transact(ctx, d.c, opts, req.Factory, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("deploy: erc2470: %w", err)
+		return signed, fmt.Errorf("deploy: erc2470: %w", err)
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // DeployAddress returns the address req deploys to through req.Factory (EIP-1014).

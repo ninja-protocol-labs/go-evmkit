@@ -41,14 +41,14 @@ func TestDeploysSignAndSend(t *testing.T) {
 		value    *big.Int
 		wantTo   *types.Address
 		wantData []byte
-		send     func(c rpc.Client, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send     func(c rpc.Client, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
 		{
 			"create",
 			nil,
 			nil,
 			initCode,
-			func(c rpc.Client, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(c rpc.Client, opts *bind.TransactOptions) (core.Transaction, error) {
 				return NewCreateDeployer(c).Deploy(t.Context(), opts, NewCreateRequest(deployment))
 			},
 		},
@@ -57,7 +57,7 @@ func TestDeploysSignAndSend(t *testing.T) {
 			big.NewInt(42),
 			nil,
 			initCode,
-			func(c rpc.Client, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(c rpc.Client, opts *bind.TransactOptions) (core.Transaction, error) {
 				return NewCreateDeployer(c).Deploy(t.Context(), opts, NewCreateRequest(deployment))
 			},
 		},
@@ -66,7 +66,7 @@ func TestDeploysSignAndSend(t *testing.T) {
 			nil,
 			factory,
 			nicksData,
-			func(c rpc.Client, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(c rpc.Client, opts *bind.TransactOptions) (core.Transaction, error) {
 				return NewNicksDeployer(c).Deploy(t.Context(), opts, NewCreate2Request(factory, deterministic))
 			},
 		},
@@ -75,7 +75,7 @@ func TestDeploysSignAndSend(t *testing.T) {
 			big.NewInt(7),
 			factory,
 			nicksData,
-			func(c rpc.Client, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(c rpc.Client, opts *bind.TransactOptions) (core.Transaction, error) {
 				return NewNicksDeployer(c).Deploy(t.Context(), opts, NewCreate2Request(factory, deterministic))
 			},
 		},
@@ -84,7 +84,7 @@ func TestDeploysSignAndSend(t *testing.T) {
 			nil,
 			factory,
 			erc2470Data,
-			func(c rpc.Client, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(c rpc.Client, opts *bind.TransactOptions) (core.Transaction, error) {
 				return NewERC2470Deployer(c).Deploy(t.Context(), opts, NewCreate2Request(factory, deterministic))
 			},
 		},
@@ -108,7 +108,9 @@ func TestDeploysSignAndSend(t *testing.T) {
 			}).Once()
 
 			opts := bind.NewTransactOptions(key, tmpl).WithValue(tc.value)
-			signed, hash, err := tc.send(c, opts)
+			signed, err := tc.send(c, opts)
+			require.NoError(t, err)
+			hash, err := signed.Hash()
 			require.NoError(t, err)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
 			require.Equal(t, uint64(7), signed.AddressNonce())
@@ -267,21 +269,21 @@ func TestDeployersRejectInvalidRequestWithoutRPC(t *testing.T) {
 	ctx := t.Context()
 	c := mocks.NewClient(t)
 
-	_, _, err = NewCreateDeployer(c).Deploy(ctx, opts, &CreateRequest{})
+	_, err = NewCreateDeployer(c).Deploy(ctx, opts, &CreateRequest{})
 	require.EqualError(t, err, "deploy: create: "+(&CreateRequest{}).Validate().Error())
-	_, _, err = NewCreateDeployer(c).Deploy(ctx, opts, NewCreateRequest(NewContractDeployment(nil, nil, nil)))
+	_, err = NewCreateDeployer(c).Deploy(ctx, opts, NewCreateRequest(NewContractDeployment(nil, nil, nil)))
 	require.EqualError(t, err, "deploy: create: "+NewCreateRequest(NewContractDeployment(nil, nil, nil)).Validate().Error())
-	_, _, err = NewCreateDeployer(c).Deploy(ctx, opts, NewCreateRequest(badArgs))
+	_, err = NewCreateDeployer(c).Deploy(ctx, opts, NewCreateRequest(badArgs))
 	require.ErrorContains(t, err, "deploy: create: deploy: initCode: ")
 
-	_, _, err = NewNicksDeployer(c).Deploy(ctx, opts, NewCreate2Request(nil, NewDeterministicContractDeployment(badArgs, [32]byte{})))
+	_, err = NewNicksDeployer(c).Deploy(ctx, opts, NewCreate2Request(nil, NewDeterministicContractDeployment(badArgs, [32]byte{})))
 	require.EqualError(t, err, "deploy: nicks: "+NewCreate2Request(nil, NewDeterministicContractDeployment(badArgs, [32]byte{})).Validate().Error())
-	_, _, err = NewNicksDeployer(c).Deploy(ctx, opts, NewCreate2Request(factory, NewDeterministicContractDeployment(badArgs, [32]byte{})))
+	_, err = NewNicksDeployer(c).Deploy(ctx, opts, NewCreate2Request(factory, NewDeterministicContractDeployment(badArgs, [32]byte{})))
 	require.ErrorContains(t, err, "deploy: nicks: deploy: initCode: ")
 
-	_, _, err = NewERC2470Deployer(c).Deploy(ctx, opts, NewCreate2Request(factory, nil))
+	_, err = NewERC2470Deployer(c).Deploy(ctx, opts, NewCreate2Request(factory, nil))
 	require.EqualError(t, err, "deploy: erc2470: "+NewCreate2Request(factory, nil).Validate().Error())
-	_, _, err = NewERC2470Deployer(c).Deploy(ctx, opts, NewCreate2Request(factory, NewDeterministicContractDeployment(badArgs, [32]byte{})))
+	_, err = NewERC2470Deployer(c).Deploy(ctx, opts, NewCreate2Request(factory, NewDeterministicContractDeployment(badArgs, [32]byte{})))
 	require.ErrorContains(t, err, "deploy: erc2470: deploy: encodeERC2470Deploy: ")
 
 	_, err = NewERC2470Deployer(c).CallDeploy(ctx, nil, &Create2Request{Factory: factory})
@@ -289,10 +291,10 @@ func TestDeployersRejectInvalidRequestWithoutRPC(t *testing.T) {
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 
 	deployment := NewDeterministicContractDeployment(NewContractDeployment([]byte{0x60}, nil, nil), [32]byte{})
-	_, _, err = NewNicksDeployer(c).Deploy(ctx, nil, NewCreate2Request(factory, deployment))
+	_, err = NewNicksDeployer(c).Deploy(ctx, nil, NewCreate2Request(factory, deployment))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "deploy: nicks: bind: transact: invalid options: options is nil")
-	_, _, err = NewCreateDeployer(c).Deploy(ctx, &bind.TransactOptions{Template: tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)}, NewCreateRequest(deployment.ContractDeployment))
+	_, err = NewCreateDeployer(c).Deploy(ctx, &bind.TransactOptions{Template: tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)}, NewCreateRequest(deployment.ContractDeployment))
 	require.EqualError(t, err, "deploy: create: bind: transact: invalid options: signer is nil or unset")
 }
 
@@ -316,11 +318,10 @@ func TestDeployMapsEstimateRevert(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, revert)
 	}).Once()
 
-	signed, hash, err := NewNicksDeployer(c).Deploy(t.Context(), bind.NewTransactOptions(key, tmpl), NewCreate2Request(factory, deployment))
+	signed, err := NewNicksDeployer(c).Deploy(t.Context(), bind.NewTransactOptions(key, tmpl), NewCreate2Request(factory, deployment))
 	require.ErrorIs(t, err, revert)
 	require.ErrorContains(t, err, "deploy: nicks: ")
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 }
 
 func TestDeployReturnsSignedTxOnBroadcastFailure(t *testing.T) {
@@ -340,10 +341,9 @@ func TestDeployReturnsSignedTxOnBroadcastFailure(t *testing.T) {
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(broadcast).Twice()
 
 	d := NewCreateDeployer(c)
-	signed, hash, err := d.Deploy(t.Context(), bind.NewTransactOptions(key, tmpl), NewCreateRequest(NewContractDeployment([]byte{0x60, 0x80}, nil, nil)))
+	signed, err := d.Deploy(t.Context(), bind.NewTransactOptions(key, tmpl), NewCreateRequest(NewContractDeployment([]byte{0x60, 0x80}, nil, nil)))
 	require.ErrorIs(t, err, broadcast)
 	require.ErrorContains(t, err, "deploy: create: ")
-	require.Nil(t, hash)
 	require.NotNil(t, signed)
 	require.Equal(t, uint64(9), signed.AddressNonce())
 
@@ -384,15 +384,15 @@ func TestCallsPropagateContext(t *testing.T) {
 
 	for i, send := range []func(opts *bind.TransactOptions) error{
 		func(opts *bind.TransactOptions) error {
-			_, _, err := NewCreateDeployer(c).Deploy(ctx, opts, NewCreateRequest(deployment.ContractDeployment))
+			_, err := NewCreateDeployer(c).Deploy(ctx, opts, NewCreateRequest(deployment.ContractDeployment))
 			return err
 		},
 		func(opts *bind.TransactOptions) error {
-			_, _, err := NewNicksDeployer(c).Deploy(ctx, opts, NewCreate2Request(factory, deployment))
+			_, err := NewNicksDeployer(c).Deploy(ctx, opts, NewCreate2Request(factory, deployment))
 			return err
 		},
 		func(opts *bind.TransactOptions) error {
-			_, _, err := NewERC2470Deployer(c).Deploy(ctx, opts, NewCreate2Request(factory, deployment))
+			_, err := NewERC2470Deployer(c).Deploy(ctx, opts, NewCreate2Request(factory, deployment))
 			return err
 		},
 	} {

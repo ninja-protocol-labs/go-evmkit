@@ -199,7 +199,7 @@ func (_c *IRegistry_Resolver_Call) RunAndReturn(run func(ctx context.Context, op
 }
 
 // SetOwner provides a mock function for the type IRegistry
-func (_mock *IRegistry) SetOwner(ctx context.Context, opts *bind.TransactOptions, req *eip137.SetOwnerRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IRegistry) SetOwner(ctx context.Context, opts *bind.TransactOptions, req *eip137.SetOwnerRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -207,9 +207,8 @@ func (_mock *IRegistry) SetOwner(ctx context.Context, opts *bind.TransactOptions
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *eip137.SetOwnerRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *eip137.SetOwnerRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *eip137.SetOwnerRequest) core.Transaction); ok {
@@ -219,19 +218,12 @@ func (_mock *IRegistry) SetOwner(ctx context.Context, opts *bind.TransactOptions
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *eip137.SetOwnerRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *eip137.SetOwnerRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *eip137.SetOwnerRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IRegistry_SetOwner_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetOwner'
@@ -270,18 +262,18 @@ func (_c *IRegistry_SetOwner_Call) Run(run func(ctx context.Context, opts *bind.
 	return _c
 }
 
-func (_c *IRegistry_SetOwner_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IRegistry_SetOwner_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IRegistry_SetOwner_Call) Return(transaction core.Transaction, err error) *IRegistry_SetOwner_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IRegistry_SetOwner_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *eip137.SetOwnerRequest) (core.Transaction, *types.Hash, error)) *IRegistry_SetOwner_Call {
+func (_c *IRegistry_SetOwner_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *eip137.SetOwnerRequest) (core.Transaction, error)) *IRegistry_SetOwner_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SetResolver provides a mock function for the type IRegistry
-func (_mock *IRegistry) SetResolver(ctx context.Context, opts *bind.TransactOptions, req *eip137.SetResolverRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IRegistry) SetResolver(ctx context.Context, opts *bind.TransactOptions, req *eip137.SetResolverRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -289,9 +281,8 @@ func (_mock *IRegistry) SetResolver(ctx context.Context, opts *bind.TransactOpti
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *eip137.SetResolverRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *eip137.SetResolverRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *eip137.SetResolverRequest) core.Transaction); ok {
@@ -301,19 +292,12 @@ func (_mock *IRegistry) SetResolver(ctx context.Context, opts *bind.TransactOpti
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *eip137.SetResolverRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *eip137.SetResolverRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *eip137.SetResolverRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IRegistry_SetResolver_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetResolver'
@@ -352,18 +336,18 @@ func (_c *IRegistry_SetResolver_Call) Run(run func(ctx context.Context, opts *bi
 	return _c
 }
 
-func (_c *IRegistry_SetResolver_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IRegistry_SetResolver_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IRegistry_SetResolver_Call) Return(transaction core.Transaction, err error) *IRegistry_SetResolver_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IRegistry_SetResolver_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *eip137.SetResolverRequest) (core.Transaction, *types.Hash, error)) *IRegistry_SetResolver_Call {
+func (_c *IRegistry_SetResolver_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *eip137.SetResolverRequest) (core.Transaction, error)) *IRegistry_SetResolver_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SetSubnodeOwner provides a mock function for the type IRegistry
-func (_mock *IRegistry) SetSubnodeOwner(ctx context.Context, opts *bind.TransactOptions, req *eip137.SetSubnodeOwnerRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IRegistry) SetSubnodeOwner(ctx context.Context, opts *bind.TransactOptions, req *eip137.SetSubnodeOwnerRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -371,9 +355,8 @@ func (_mock *IRegistry) SetSubnodeOwner(ctx context.Context, opts *bind.Transact
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *eip137.SetSubnodeOwnerRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *eip137.SetSubnodeOwnerRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *eip137.SetSubnodeOwnerRequest) core.Transaction); ok {
@@ -383,19 +366,12 @@ func (_mock *IRegistry) SetSubnodeOwner(ctx context.Context, opts *bind.Transact
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *eip137.SetSubnodeOwnerRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *eip137.SetSubnodeOwnerRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *eip137.SetSubnodeOwnerRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IRegistry_SetSubnodeOwner_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetSubnodeOwner'
@@ -434,18 +410,18 @@ func (_c *IRegistry_SetSubnodeOwner_Call) Run(run func(ctx context.Context, opts
 	return _c
 }
 
-func (_c *IRegistry_SetSubnodeOwner_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IRegistry_SetSubnodeOwner_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IRegistry_SetSubnodeOwner_Call) Return(transaction core.Transaction, err error) *IRegistry_SetSubnodeOwner_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IRegistry_SetSubnodeOwner_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *eip137.SetSubnodeOwnerRequest) (core.Transaction, *types.Hash, error)) *IRegistry_SetSubnodeOwner_Call {
+func (_c *IRegistry_SetSubnodeOwner_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *eip137.SetSubnodeOwnerRequest) (core.Transaction, error)) *IRegistry_SetSubnodeOwner_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SetTTL provides a mock function for the type IRegistry
-func (_mock *IRegistry) SetTTL(ctx context.Context, opts *bind.TransactOptions, req *eip137.SetTTLRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IRegistry) SetTTL(ctx context.Context, opts *bind.TransactOptions, req *eip137.SetTTLRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -453,9 +429,8 @@ func (_mock *IRegistry) SetTTL(ctx context.Context, opts *bind.TransactOptions, 
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *eip137.SetTTLRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *eip137.SetTTLRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *eip137.SetTTLRequest) core.Transaction); ok {
@@ -465,19 +440,12 @@ func (_mock *IRegistry) SetTTL(ctx context.Context, opts *bind.TransactOptions, 
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *eip137.SetTTLRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *eip137.SetTTLRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *eip137.SetTTLRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IRegistry_SetTTL_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetTTL'
@@ -516,12 +484,12 @@ func (_c *IRegistry_SetTTL_Call) Run(run func(ctx context.Context, opts *bind.Tr
 	return _c
 }
 
-func (_c *IRegistry_SetTTL_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IRegistry_SetTTL_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IRegistry_SetTTL_Call) Return(transaction core.Transaction, err error) *IRegistry_SetTTL_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IRegistry_SetTTL_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *eip137.SetTTLRequest) (core.Transaction, *types.Hash, error)) *IRegistry_SetTTL_Call {
+func (_c *IRegistry_SetTTL_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *eip137.SetTTLRequest) (core.Transaction, error)) *IRegistry_SetTTL_Call {
 	_c.Call.Return(run)
 	return _c
 }

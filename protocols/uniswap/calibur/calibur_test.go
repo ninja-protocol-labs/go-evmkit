@@ -294,7 +294,9 @@ func (s *CaliburSuite) Test02FeePayerRunsTokenLifecycle() {
 	if s.nodeInterface != nil {
 		tmpl = nodeinterface.NewSetCodeTemplate(s.nodeInterface, cfg)
 	}
-	_, hash, err := New(s.client).ExecuteSigned(s.T().Context(), bind.NewTransactOptions(s.feePayer, tmpl), NewExecuteSignedRequest(authority, signedCall, wrapped))
+	signed, err := New(s.client).ExecuteSigned(s.T().Context(), bind.NewTransactOptions(s.feePayer, tmpl), NewExecuteSignedRequest(authority, signedCall, wrapped))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	s.T().Logf("Test02FeePayerRunsTokenLifecycle: fee payer sent delegate+signed batch for %s, tx %s", authority, hash)
 
@@ -393,7 +395,11 @@ func (s *CaliburSuite) Test03SignedBatchCannotBeReplayed() {
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
 	var hash *types.Hash
 	s.Require().Eventually(func() bool {
-		_, hash, err = New(s.client).ExecuteSigned(s.T().Context(), bind.NewTransactOptions(s.feePayer, tmpl), req)
+		var sentTx core.Transaction
+		sentTx, err = New(s.client).ExecuteSigned(s.T().Context(), bind.NewTransactOptions(s.feePayer, tmpl), req)
+		if err == nil {
+			hash, err = sentTx.Hash()
+		}
 		return err == nil
 	}, 20*time.Second, s.ReceiptPollInterval, "signed batch not accepted after delegation")
 	receipt, err := tx.WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)

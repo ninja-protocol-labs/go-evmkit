@@ -298,7 +298,9 @@ func TestSetCodeBuilderWorksThroughBindTransact(t *testing.T) {
 	defer srv.Close()
 
 	tmpl := NewSetCodeTemplate(DefaultNodeInterfaceAddress, tx.NewSetCodeTxConfigurator(nil, nil, nil, nil, []core.Authorization{auth}))
-	signed, hash, err := bind.Transact(t.Context(), rpc.NewClient(srv.URL), bind.NewTransactOptions(relayerKey, tmpl), to, nil)
+	signed, err := bind.Transact(t.Context(), rpc.NewClient(srv.URL), bind.NewTransactOptions(relayerKey, tmpl), to, nil)
+	require.NoError(t, err)
+	hash, err := signed.Hash()
 	require.NoError(t, err)
 	require.True(t, hash.Equal(core.Keccak256(raw)))
 	require.Equal(t, uint64(110_382+41_143), signed.Gas())
@@ -310,7 +312,9 @@ func TestSetCodeBuilderWorksThroughBindTransact(t *testing.T) {
 	require.Len(t, setCode.AuthList, 1)
 
 	buffered := NewSetCodeTemplate(DefaultNodeInterfaceAddress, tx.NewSetCodeTxConfigurator(nil, nil, nil, nil, []core.Authorization{auth}).WithGasLimitBuffer(100))
-	signed, hash, err = bind.Transact(t.Context(), rpc.NewClient(srv.URL), bind.NewTransactOptions(relayerKey, buffered), to, nil)
+	signed, err = bind.Transact(t.Context(), rpc.NewClient(srv.URL), bind.NewTransactOptions(relayerKey, buffered), to, nil)
+	require.NoError(t, err)
+	hash, err = signed.Hash()
 	require.NoError(t, err)
 	require.True(t, hash.Equal(core.Keccak256(raw)))
 	require.Equal(t, uint64(151_525), signed.Gas())

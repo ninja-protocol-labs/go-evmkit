@@ -482,7 +482,9 @@ func FuzzRouterExecuteActionsThroughClient(f *testing.F) {
 			return nil
 		}).Once()
 
-		_, hash, err := NewRouter(c).ExecuteActions(t.Context(), bind.NewTransactOptions(key, tmpl), NewExecuteActionsRequest(testHooks, actions, params, native))
+		signed, err := NewRouter(c).ExecuteActions(t.Context(), bind.NewTransactOptions(key, tmpl), NewExecuteActionsRequest(testHooks, actions, params, native))
+		require.NoError(t, err)
+		hash, err := signed.Hash()
 		require.NoError(t, err)
 		require.True(t, hash.Equal(core.Keccak256(raw)))
 

@@ -664,79 +664,79 @@ func TestPoolManagerMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 			return err
 		}, bind.ErrInvalidRequest},
 		{"initialize", "uniswapv4: initialize: ", func() error {
-			_, _, err := m.Initialize(ctx, opts, NewInitializeRequest(pm, poolKey, nil))
+			_, err := m.Initialize(ctx, opts, NewInitializeRequest(pm, poolKey, nil))
 			return err
 		}, bind.ErrInvalidRequest},
 		{"modifyLiquidity", "uniswapv4: modifyLiquidity: ", func() error {
-			_, _, err := m.ModifyLiquidity(ctx, opts, NewModifyLiquidityRequest(pm, &PoolKey{}, nil, nil))
+			_, err := m.ModifyLiquidity(ctx, opts, NewModifyLiquidityRequest(pm, &PoolKey{}, nil, nil))
 			return err
 		}, bind.ErrInvalidRequest},
 		{"modifyLiquidity tick overflow", "uniswapv4: modifyLiquidity: ", func() error {
-			_, _, err := m.ModifyLiquidity(ctx, opts, NewModifyLiquidityRequest(pm, poolKey, NewLiquidityParams(big.NewInt(1<<23), big.NewInt(0), big.NewInt(1), [32]byte{}), nil))
+			_, err := m.ModifyLiquidity(ctx, opts, NewModifyLiquidityRequest(pm, poolKey, NewLiquidityParams(big.NewInt(1<<23), big.NewInt(0), big.NewInt(1), [32]byte{}), nil))
 			return err
 		}, abi.ErrIntegerOutOfRange},
 		{"swap", "uniswapv4: swap: ", func() error {
-			_, _, err := m.Swap(ctx, opts, NewSwapRequest(pm, poolKey, nil, nil))
+			_, err := m.Swap(ctx, opts, NewSwapRequest(pm, poolKey, nil, nil))
 			return err
 		}, bind.ErrInvalidRequest},
 		{"donate", "uniswapv4: donate: ", func() error {
-			_, _, err := m.Donate(ctx, opts, NewDonateRequest(nil, poolKey, big.NewInt(1), big.NewInt(1), nil))
+			_, err := m.Donate(ctx, opts, NewDonateRequest(nil, poolKey, big.NewInt(1), big.NewInt(1), nil))
 			return err
 		}, bind.ErrInvalidRequest},
 		{"donate negative", "uniswapv4: donate: ", func() error {
-			_, _, err := m.Donate(ctx, opts, NewDonateRequest(pm, poolKey, big.NewInt(-1), big.NewInt(1), nil))
+			_, err := m.Donate(ctx, opts, NewDonateRequest(pm, poolKey, big.NewInt(-1), big.NewInt(1), nil))
 			return err
 		}, abi.ErrIntegerOutOfRange},
 		{"unlock", "uniswapv4: unlock: ", func() error {
-			_, _, err := m.Unlock(ctx, opts, &UnlockRequest{})
+			_, err := m.Unlock(ctx, opts, &UnlockRequest{})
 			return err
 		}, bind.ErrInvalidRequest},
 		{"sync", "uniswapv4: sync: ", func() error {
-			_, _, err := m.Sync(ctx, opts, NewSyncRequest(pm, nil))
+			_, err := m.Sync(ctx, opts, NewSyncRequest(pm, nil))
 			return err
 		}, bind.ErrInvalidRequest},
 		{"take", "uniswapv4: take: ", func() error {
-			_, _, err := m.Take(ctx, opts, NewTakeRequest(pm, testCurrency0, nil, big.NewInt(1)))
+			_, err := m.Take(ctx, opts, NewTakeRequest(pm, testCurrency0, nil, big.NewInt(1)))
 			return err
 		}, bind.ErrInvalidRequest},
 		{"settle", "uniswapv4: settle: ", func() error {
-			_, _, err := m.Settle(ctx, opts, &SettleRequest{})
+			_, err := m.Settle(ctx, opts, &SettleRequest{})
 			return err
 		}, bind.ErrInvalidRequest},
 		{"settleFor", "uniswapv4: settleFor: ", func() error {
-			_, _, err := m.SettleFor(ctx, opts, NewSettleForRequest(pm, testSender, big.NewInt(-5)))
+			_, err := m.SettleFor(ctx, opts, NewSettleForRequest(pm, testSender, big.NewInt(-5)))
 			return err
 		}, bind.ErrInvalidRequest},
 		{"clear", "uniswapv4: clear: ", func() error {
-			_, _, err := m.Clear(ctx, opts, NewClearRequest(pm, testCurrency0, nil))
+			_, err := m.Clear(ctx, opts, NewClearRequest(pm, testCurrency0, nil))
 			return err
 		}, bind.ErrInvalidRequest},
 		{"mint", "uniswapv4: mint: ", func() error {
-			_, _, err := m.Mint(ctx, opts, NewMintRequest(pm, testSender, nil, big.NewInt(1)))
+			_, err := m.Mint(ctx, opts, NewMintRequest(pm, testSender, nil, big.NewInt(1)))
 			return err
 		}, bind.ErrInvalidRequest},
 		{"burn", "uniswapv4: burn: ", func() error {
-			_, _, err := m.Burn(ctx, opts, NewBurnRequest(pm, nil, big.NewInt(1), big.NewInt(1)))
+			_, err := m.Burn(ctx, opts, NewBurnRequest(pm, nil, big.NewInt(1), big.NewInt(1)))
 			return err
 		}, bind.ErrInvalidRequest},
 		{"updateDynamicLPFee", "uniswapv4: updateDynamicLPFee: ", func() error {
-			_, _, err := m.UpdateDynamicLPFee(ctx, opts, NewUpdateDynamicLPFeeRequest(pm, poolKey, nil))
+			_, err := m.UpdateDynamicLPFee(ctx, opts, NewUpdateDynamicLPFeeRequest(pm, poolKey, nil))
 			return err
 		}, bind.ErrInvalidRequest},
 		{"updateDynamicLPFee overflow", "uniswapv4: updateDynamicLPFee: ", func() error {
-			_, _, err := m.UpdateDynamicLPFee(ctx, opts, NewUpdateDynamicLPFeeRequest(pm, poolKey, big.NewInt(1<<24)))
+			_, err := m.UpdateDynamicLPFee(ctx, opts, NewUpdateDynamicLPFeeRequest(pm, poolKey, big.NewInt(1<<24)))
 			return err
 		}, abi.ErrIntegerOutOfRange},
 		{"setProtocolFee", "uniswapv4: setProtocolFee: ", func() error {
-			_, _, err := m.SetProtocolFee(ctx, opts, NewSetProtocolFeeRequest(pm, nil, big.NewInt(0)))
+			_, err := m.SetProtocolFee(ctx, opts, NewSetProtocolFeeRequest(pm, nil, big.NewInt(0)))
 			return err
 		}, bind.ErrInvalidRequest},
 		{"setProtocolFeeController", "uniswapv4: setProtocolFeeController: ", func() error {
-			_, _, err := m.SetProtocolFeeController(ctx, opts, NewSetProtocolFeeControllerRequest(pm, nil))
+			_, err := m.SetProtocolFeeController(ctx, opts, NewSetProtocolFeeControllerRequest(pm, nil))
 			return err
 		}, bind.ErrInvalidRequest},
 		{"collectProtocolFees", "uniswapv4: collectProtocolFees: ", func() error {
-			_, _, err := m.CollectProtocolFees(ctx, opts, &CollectProtocolFeesRequest{})
+			_, err := m.CollectProtocolFees(ctx, opts, &CollectProtocolFeesRequest{})
 			return err
 		}, bind.ErrInvalidRequest},
 	} {
@@ -747,11 +747,11 @@ func TestPoolManagerMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 		})
 	}
 
-	_, _, err = m.Initialize(ctx, nil, NewInitializeRequest(pm, poolKey, big.NewInt(1)))
+	_, err = m.Initialize(ctx, nil, NewInitializeRequest(pm, poolKey, big.NewInt(1)))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv4: initialize: bind: transact: invalid options: options is nil")
 
-	_, _, err = m.Settle(ctx, opts, NewSettleRequest(pm, new(big.Int).Lsh(big.NewInt(1), 256)))
+	_, err = m.Settle(ctx, opts, NewSettleRequest(pm, new(big.Int).Lsh(big.NewInt(1), 256)))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.EqualError(t, err, "uniswapv4: settle: invalid request: nativeAmount exceeds uint256")
 
@@ -759,11 +759,11 @@ func TestPoolManagerMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.EqualError(t, err, "uniswapv4: callSettleFor: invalid request: nativeAmount exceeds uint256")
 
-	_, _, err = m.Settle(ctx, opts.WithValue(big.NewInt(1)), NewSettleRequest(pm, nil))
+	_, err = m.Settle(ctx, opts.WithValue(big.NewInt(1)), NewSettleRequest(pm, nil))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv4: settle: invalid options: value must be nil")
 
-	_, _, err = m.SettleFor(ctx, opts, NewSettleForRequest(pm, testSender, nil))
+	_, err = m.SettleFor(ctx, opts, NewSettleForRequest(pm, testSender, nil))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv4: settleFor: invalid options: value must be nil")
 }
@@ -788,57 +788,57 @@ func TestPoolManagerWritesSignAndSend(t *testing.T) {
 		name     string
 		calldata []byte
 		value    *big.Int
-		send     func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send     func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
-		{"initialize", must(EncodeInitialize(poolKey, new(big.Int).Lsh(big.NewInt(1), 96))), nil, func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"initialize", must(EncodeInitialize(poolKey, new(big.Int).Lsh(big.NewInt(1), 96))), nil, func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return m.Initialize(t.Context(), opts, NewInitializeRequest(pm, poolKey, new(big.Int).Lsh(big.NewInt(1), 96)))
 		}},
-		{"modifyLiquidity", must(EncodeModifyLiquidity(poolKey, liq, []byte{0x01, 0x02})), nil, func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"modifyLiquidity", must(EncodeModifyLiquidity(poolKey, liq, []byte{0x01, 0x02})), nil, func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return m.ModifyLiquidity(t.Context(), opts, NewModifyLiquidityRequest(pm, poolKey, liq, []byte{0x01, 0x02}))
 		}},
-		{"swap", must(EncodeSwap(poolKey, swap, nil)), nil, func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"swap", must(EncodeSwap(poolKey, swap, nil)), nil, func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return m.Swap(t.Context(), opts, NewSwapRequest(pm, poolKey, swap, nil))
 		}},
-		{"donate", must(EncodeDonate(poolKey, big.NewInt(10), big.NewInt(0), nil)), nil, func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"donate", must(EncodeDonate(poolKey, big.NewInt(10), big.NewInt(0), nil)), nil, func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return m.Donate(t.Context(), opts, NewDonateRequest(pm, poolKey, big.NewInt(10), big.NewInt(0), nil))
 		}},
-		{"unlock", must(EncodeUnlock([]byte{0xab})), nil, func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"unlock", must(EncodeUnlock([]byte{0xab})), nil, func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return m.Unlock(t.Context(), opts, NewUnlockRequest(pm, []byte{0xab}))
 		}},
-		{"sync", must(EncodeSync(types.ZeroAddress())), nil, func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"sync", must(EncodeSync(types.ZeroAddress())), nil, func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return m.Sync(t.Context(), opts, NewSyncRequest(pm, types.ZeroAddress()))
 		}},
-		{"take", must(EncodeTake(testCurrency0, sender, big.NewInt(42))), nil, func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"take", must(EncodeTake(testCurrency0, sender, big.NewInt(42))), nil, func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return m.Take(t.Context(), opts, NewTakeRequest(pm, testCurrency0, sender, big.NewInt(42)))
 		}},
-		{"settle", must(EncodeSettle()), native, func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"settle", must(EncodeSettle()), native, func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return m.Settle(t.Context(), opts, NewSettleRequest(pm, native))
 		}},
-		{"settle without native", must(EncodeSettle()), nil, func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"settle without native", must(EncodeSettle()), nil, func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return m.Settle(t.Context(), opts, NewSettleRequest(pm, nil))
 		}},
-		{"settleFor", must(EncodeSettleFor(testHooks)), native, func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"settleFor", must(EncodeSettleFor(testHooks)), native, func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return m.SettleFor(t.Context(), opts, NewSettleForRequest(pm, testHooks, native))
 		}},
-		{"clear", must(EncodeClear(testCurrency1, big.NewInt(3))), nil, func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"clear", must(EncodeClear(testCurrency1, big.NewInt(3))), nil, func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return m.Clear(t.Context(), opts, NewClearRequest(pm, testCurrency1, big.NewInt(3)))
 		}},
-		{"mint", must(EncodeMint(sender, testCurrency0.Big(), big.NewInt(8))), nil, func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"mint", must(EncodeMint(sender, testCurrency0.Big(), big.NewInt(8))), nil, func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return m.Mint(t.Context(), opts, NewMintRequest(pm, sender, testCurrency0.Big(), big.NewInt(8)))
 		}},
-		{"burn", must(EncodeBurn(sender, testCurrency1.Big(), big.NewInt(9))), nil, func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"burn", must(EncodeBurn(sender, testCurrency1.Big(), big.NewInt(9))), nil, func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return m.Burn(t.Context(), opts, NewBurnRequest(pm, sender, testCurrency1.Big(), big.NewInt(9)))
 		}},
-		{"updateDynamicLPFee", must(EncodeUpdateDynamicLPFee(poolKey, big.NewInt(500))), nil, func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"updateDynamicLPFee", must(EncodeUpdateDynamicLPFee(poolKey, big.NewInt(500))), nil, func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return m.UpdateDynamicLPFee(t.Context(), opts, NewUpdateDynamicLPFeeRequest(pm, poolKey, big.NewInt(500)))
 		}},
-		{"setProtocolFee", must(EncodeSetProtocolFee(poolKey, big.NewInt(1000))), nil, func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"setProtocolFee", must(EncodeSetProtocolFee(poolKey, big.NewInt(1000))), nil, func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return m.SetProtocolFee(t.Context(), opts, NewSetProtocolFeeRequest(pm, poolKey, big.NewInt(1000)))
 		}},
-		{"setProtocolFeeController", must(EncodeSetProtocolFeeController(sender)), nil, func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"setProtocolFeeController", must(EncodeSetProtocolFeeController(sender)), nil, func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return m.SetProtocolFeeController(t.Context(), opts, NewSetProtocolFeeControllerRequest(pm, sender))
 		}},
-		{"collectProtocolFees", must(EncodeCollectProtocolFees(sender, testCurrency0, big.NewInt(0))), nil, func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"collectProtocolFees", must(EncodeCollectProtocolFees(sender, testCurrency0, big.NewInt(0))), nil, func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return m.CollectProtocolFees(t.Context(), opts, NewCollectProtocolFeesRequest(pm, sender, testCurrency0, big.NewInt(0)))
 		}},
 	} {
@@ -862,7 +862,9 @@ func TestPoolManagerWritesSignAndSend(t *testing.T) {
 			}).Once()
 
 			opts := bind.NewTransactOptions(key, tmpl)
-			signed, hash, err := tc.send(New(c), opts)
+			signed, err := tc.send(New(c), opts)
+			require.NoError(t, err)
+			hash, err := signed.Hash()
 			require.NoError(t, err)
 			require.Nil(t, opts.Value)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
@@ -897,25 +899,25 @@ func TestPoolManagerWritesMapEstimateRevertToSentinel(t *testing.T) {
 		err  *abi.Error
 		args []any
 		raw  jsontext.Value
-		send func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, error)
 		want error
 	}{
-		{"initialize already initialized", errPoolAlreadyInitialized, nil, nil, func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"initialize already initialized", errPoolAlreadyInitialized, nil, nil, func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return m.Initialize(t.Context(), opts, NewInitializeRequest(pm, poolKey, big.NewInt(1)))
 		}, ErrPoolAlreadyInitialized},
-		{"swap locked", errManagerLocked, nil, nil, func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"swap locked", errManagerLocked, nil, nil, func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return m.Swap(t.Context(), opts, NewSwapRequest(pm, poolKey, NewSwapAmountParams(true, big.NewInt(-1), big.NewInt(1)), nil))
 		}, ErrManagerLocked},
-		{"settle locked", errManagerLocked, nil, nil, func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"settle locked", errManagerLocked, nil, nil, func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return m.Settle(t.Context(), opts, NewSettleRequest(pm, big.NewInt(1)))
 		}, ErrManagerLocked},
-		{"setProtocolFee invalid caller", errInvalidCaller, nil, nil, func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"setProtocolFee invalid caller", errInvalidCaller, nil, nil, func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return m.SetProtocolFee(t.Context(), opts, NewSetProtocolFeeRequest(pm, poolKey, big.NewInt(1)))
 		}, ErrInvalidCaller},
-		{"updateDynamicLPFee unauthorized", errUnauthorizedDynamicLPFeeUpdate, nil, nil, func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"updateDynamicLPFee unauthorized", errUnauthorizedDynamicLPFeeUpdate, nil, nil, func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return m.UpdateDynamicLPFee(t.Context(), opts, NewUpdateDynamicLPFeeRequest(pm, poolKey, big.NewInt(1)))
 		}, ErrUnauthorizedDynamicLPFeeUpdate},
-		{"setProtocolFeeController owned", nil, nil, jsontext.Value(`"0x08c379a0"`), func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"setProtocolFeeController owned", nil, nil, jsontext.Value(`"0x08c379a0"`), func(m *PoolManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return m.SetProtocolFeeController(t.Context(), opts, NewSetProtocolFeeControllerRequest(pm, testSender))
 		}, ErrUnknown},
 	} {
@@ -941,11 +943,10 @@ func TestPoolManagerWritesMapEstimateRevertToSentinel(t *testing.T) {
 				return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: data})
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			signed, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
 			require.ErrorIs(t, err, tc.want)
 			require.ErrorContains(t, err, "uniswapv4: ")
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 		})
 	}
 }
@@ -966,11 +967,10 @@ func TestPoolManagerWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("dial tcp: connection refused")).Twice()
 
-	signed, hash, err := New(c).Initialize(t.Context(), bind.NewTransactOptions(key, tmpl), NewInitializeRequest(pm, poolKey, big.NewInt(1)))
+	signed, err := New(c).Initialize(t.Context(), bind.NewTransactOptions(key, tmpl), NewInitializeRequest(pm, poolKey, big.NewInt(1)))
 	require.ErrorContains(t, err, "uniswapv4: initialize: ")
 	require.ErrorContains(t, err, "connection refused")
 	require.NotErrorIs(t, err, ErrUnknown)
-	require.Nil(t, hash)
 	require.NotNil(t, signed)
 	require.Equal(t, uint64(9), signed.AddressNonce())
 }
@@ -1017,7 +1017,7 @@ func TestPoolManagerCallsPropagateContext(t *testing.T) {
 		WithGasLimit(3_000_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, _, err = New(c).Sync(ctx, bind.NewTransactOptions(key, tmpl), NewSyncRequest(testPoolManager, testCurrency0))
+	_, err = New(c).Sync(ctx, bind.NewTransactOptions(key, tmpl), NewSyncRequest(testPoolManager, testCurrency0))
 	require.NoError(t, err)
 }
 
@@ -1091,19 +1091,27 @@ func TestPoolManagerPromotesERC6909Claims(t *testing.T) {
 		WithGasTipCap(big.NewInt(1))
 	opts := bind.NewTransactOptions(key, tmpl)
 
-	_, hash, err := m.Approve(ctx, opts, erc6909.NewApproveRequest(testPoolManager, testHooks, id, big.NewInt(1)))
+	signed, err := m.Approve(ctx, opts, erc6909.NewApproveRequest(testPoolManager, testHooks, id, big.NewInt(1)))
+	require.NoError(t, err)
+	hash, err := signed.Hash()
 	require.NoError(t, err)
 	require.NotNil(t, hash)
 
-	_, hash, err = m.SetOperator(ctx, opts, erc6909.NewSetOperatorRequest(testPoolManager, testHooks, true))
+	signed, err = m.SetOperator(ctx, opts, erc6909.NewSetOperatorRequest(testPoolManager, testHooks, true))
+	require.NoError(t, err)
+	hash, err = signed.Hash()
 	require.NoError(t, err)
 	require.NotNil(t, hash)
 
-	_, hash, err = m.Transfer(ctx, opts, erc6909.NewTransferRequest(testPoolManager, testHooks, id, big.NewInt(1)))
+	signed, err = m.Transfer(ctx, opts, erc6909.NewTransferRequest(testPoolManager, testHooks, id, big.NewInt(1)))
+	require.NoError(t, err)
+	hash, err = signed.Hash()
 	require.NoError(t, err)
 	require.NotNil(t, hash)
 
-	_, hash, err = m.TransferFrom(ctx, opts, erc6909.NewTransferFromRequest(testPoolManager, testSender, testHooks, id, big.NewInt(1)))
+	signed, err = m.TransferFrom(ctx, opts, erc6909.NewTransferFromRequest(testPoolManager, testSender, testHooks, id, big.NewInt(1)))
+	require.NoError(t, err)
+	hash, err = signed.Hash()
 	require.NoError(t, err)
 	require.NotNil(t, hash)
 }

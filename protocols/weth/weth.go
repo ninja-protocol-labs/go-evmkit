@@ -8,7 +8,6 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
-	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc20"
 )
@@ -17,8 +16,8 @@ import (
 type IWETH interface {
 	erc20.IERC20Metadata
 
-	Deposit(ctx context.Context, opts *bind.TransactOptions, req *DepositRequest) (core.Transaction, *types.Hash, error)
-	Withdraw(ctx context.Context, opts *bind.TransactOptions, req *WithdrawRequest) (core.Transaction, *types.Hash, error)
+	Deposit(ctx context.Context, opts *bind.TransactOptions, req *DepositRequest) (core.Transaction, error)
+	Withdraw(ctx context.Context, opts *bind.TransactOptions, req *WithdrawRequest) (core.Transaction, error)
 }
 
 var _ IWETH = (*WETH)(nil)
@@ -41,13 +40,13 @@ func New(cli rpc.Client) *WETH {
 
 // Deposit sends deposit() on req.Contract with msg.value set to req.Amount, signed by
 // opts.Signer; opts.Value must be nil.
-func (w *WETH) Deposit(ctx context.Context, opts *bind.TransactOptions, req *DepositRequest) (core.Transaction, *types.Hash, error) {
+func (w *WETH) Deposit(ctx context.Context, opts *bind.TransactOptions, req *DepositRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("weth: deposit: %w", err)
+		return nil, fmt.Errorf("weth: deposit: %w", err)
 	}
 
 	if opts != nil && opts.Value != nil {
-		return nil, nil, fmt.Errorf("weth: deposit: %w: value must be nil", bind.ErrInvalidOptions)
+		return nil, fmt.Errorf("weth: deposit: %w: value must be nil", bind.ErrInvalidOptions)
 	}
 
 	var txOpts *bind.TransactOptions
@@ -57,30 +56,30 @@ func (w *WETH) Deposit(ctx context.Context, opts *bind.TransactOptions, req *Dep
 		txOpts = &o
 	}
 
-	signed, hash, err := bind.Transact(ctx, w.c, txOpts, req.Contract, EncodeDeposit())
+	signed, err := bind.Transact(ctx, w.c, txOpts, req.Contract, EncodeDeposit())
 	if err != nil {
-		return signed, nil, fmt.Errorf("weth: deposit: %w", err)
+		return signed, fmt.Errorf("weth: deposit: %w", err)
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Withdraw sends withdraw(amount) on req.Contract, signed by opts.Signer, unwrapping req.Amount
 // back to native.
-func (w *WETH) Withdraw(ctx context.Context, opts *bind.TransactOptions, req *WithdrawRequest) (core.Transaction, *types.Hash, error) {
+func (w *WETH) Withdraw(ctx context.Context, opts *bind.TransactOptions, req *WithdrawRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("weth: withdraw: %w", err)
+		return nil, fmt.Errorf("weth: withdraw: %w", err)
 	}
 
 	calldata, err := EncodeWithdraw(req.Amount)
 	if err != nil {
-		return nil, nil, fmt.Errorf("weth: withdraw: %w", err)
+		return nil, fmt.Errorf("weth: withdraw: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, w.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, w.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("weth: withdraw: %w", err)
+		return signed, fmt.Errorf("weth: withdraw: %w", err)
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }

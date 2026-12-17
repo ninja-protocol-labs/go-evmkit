@@ -126,7 +126,9 @@ func (s *NicksDeployerSuite) Test01Deploy() {
 	s.Require().NoError(err)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(150)
-	deployTx, hash, err := s.deployer.Deploy(s.ctx, bind.NewTransactOptions(s.signer, tmpl), s.req)
+	deployTx, err := s.deployer.Deploy(s.ctx, bind.NewTransactOptions(s.signer, tmpl), s.req)
+	s.Require().NoError(err)
+	hash, err := deployTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, deployTx.MaxFee())
@@ -151,10 +153,9 @@ func (s *NicksDeployerSuite) Test01Deploy() {
 }
 
 func (s *NicksDeployerSuite) Test02DeployAgainReverts() {
-	deployTx, hash, err := s.deployer.Deploy(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), s.req)
+	deployTx, err := s.deployer.Deploy(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), s.req)
 	s.Require().Error(err)
 	s.Require().Nil(deployTx)
-	s.Require().Nil(hash)
 
 	s.T().Logf("NicksDeployer Test02DeployAgainReverts Result")
 	s.T().Logf("\tError: %v", err)

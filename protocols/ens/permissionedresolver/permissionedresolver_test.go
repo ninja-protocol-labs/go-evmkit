@@ -119,7 +119,9 @@ func (s *PermissionedResolverSuite) SetupSuite() {
 	code, err := encoding.Hex.Decode(s.ProxyByteCode)
 	s.Require().NoError(err)
 	deployment := deploy.NewContractDeployment(code, abi.NewTypes(abi.Address, abi.Bytes), []any{s.implementation, EncodeGetRecordCount()})
-	_, hash, err := deploy.NewCreateDeployer(s.client).Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreateRequest(deployment))
+	signed, err := deploy.NewCreateDeployer(s.client).Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreateRequest(deployment))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	s.deployReceipt, err = tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -128,7 +130,9 @@ func (s *PermissionedResolverSuite) SetupSuite() {
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(s.deployReceipt.EffectiveGasPrice, new(big.Int).SetUint64(s.deployReceipt.GasUsed)))
 	s.contract = s.deployReceipt.ContractAddress
 
-	_, initHash, err := s.resolver.Initialize(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewInitializeRequest(s.contract, []Grant{*NewGrant(s.from, s.rootRoles)}, [][]byte{setText}))
+	initTx, err := s.resolver.Initialize(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewInitializeRequest(s.contract, []Grant{*NewGrant(s.from, s.rootRoles)}, [][]byte{setText}))
+	s.Require().NoError(err)
+	initHash, err := initTx.Hash()
 	s.Require().NoError(err)
 	s.initReceipt, err = tx.WaitForReceipt(s.ctx, s.client, initHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -235,7 +239,9 @@ func (s *PermissionedResolverSuite) Test01DeployedProxyReportsItsSurface() {
 }
 
 func (s *PermissionedResolverSuite) Test02AddressesFallBackToTheDefaultEVMAddress() {
-	_, hash, err := s.resolver.SetAddress(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetAddressRequest(s.contract, s.name, 60, s.from.Bytes()))
+	signed, err := s.resolver.SetAddress(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetAddressRequest(s.contract, s.name, 60, s.from.Bytes()))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -261,7 +267,9 @@ func (s *PermissionedResolverSuite) Test02AddressesFallBackToTheDefaultEVMAddres
 	s.Require().NoError(err)
 	s.Require().Empty(optimism)
 
-	_, hash, err = s.resolver.SetAddress(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetAddressRequest(s.contract, s.name, 0x80000000, s.delegate.Bytes()))
+	signed, err = s.resolver.SetAddress(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetAddressRequest(s.contract, s.name, 0x80000000, s.delegate.Bytes()))
+	s.Require().NoError(err)
+	hash, err = signed.Hash()
 	s.Require().NoError(err)
 	receipt, err = tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -307,7 +315,9 @@ func (s *PermissionedResolverSuite) Test03MulticallWritesEveryProfile() {
 		s.Require().Empty(result)
 	}
 
-	_, hash, err := s.resolver.Multicall(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewMulticallRequest(s.contract, calls))
+	signed, err := s.resolver.Multicall(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewMulticallRequest(s.contract, calls))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -389,7 +399,9 @@ func (s *PermissionedResolverSuite) Test04InterfaceImplementerFallsBackToAnERC16
 	name, err := universalresolver.EncodeName(s.prefix + "-erc165.eth")
 	s.Require().NoError(err)
 
-	_, hash, err := s.resolver.SetAddress(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetAddressRequest(s.contract, name, 60, s.contract.Bytes()))
+	signed, err := s.resolver.SetAddress(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetAddressRequest(s.contract, name, 60, s.contract.Bytes()))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -415,18 +427,17 @@ func (s *PermissionedResolverSuite) Test04InterfaceImplementerFallsBackToAnERC16
 }
 
 func (s *PermissionedResolverSuite) Test05SettersRejectInvalidInputs() {
-	signed, hash, err := s.resolver.SetABI(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetABIRequest(s.contract, s.name, 3, []byte("{}")))
+	signed, err := s.resolver.SetABI(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetABIRequest(s.contract, s.name, 3, []byte("{}")))
 	s.Require().ErrorIs(err, ErrInvalidContentType)
 	s.Require().Nil(signed)
-	s.Require().Nil(hash)
 	contentType, ok := errors.AsType[*InvalidContentTypeError](err)
 	s.Require().True(ok)
 	s.Require().Equal(int64(3), contentType.ContentType.Int64())
 
-	_, _, err = s.resolver.SetABI(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetABIRequest(s.contract, s.name, 0, []byte("{}")))
+	_, err = s.resolver.SetABI(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetABIRequest(s.contract, s.name, 0, []byte("{}")))
 	s.Require().ErrorIs(err, ErrInvalidContentType)
 
-	_, _, err = s.resolver.SetAddress(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetAddressRequest(s.contract, s.name, 60, []byte{0x11}))
+	_, err = s.resolver.SetAddress(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetAddressRequest(s.contract, s.name, 60, []byte{0x11}))
 	s.Require().ErrorIs(err, ErrInvalidEVMAddress)
 	evm, ok := errors.AsType[*BytesError](err)
 	s.Require().True(ok)
@@ -437,12 +448,12 @@ func (s *PermissionedResolverSuite) Test05SettersRejectInvalidInputs() {
 	_, err = s.resolver.CallMulticall(s.ctx, bind.NewCallOptions().WithFrom(s.from), NewMulticallRequest(s.contract, [][]byte{bitcoin}))
 	s.Require().NoError(err, "non-EVM coin types take any length")
 
-	_, _, err = s.resolver.SetText(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetTextRequest(s.contract, []byte{0x03, 'e', 't', 'h'}, "url", "x"))
+	_, err = s.resolver.SetText(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetTextRequest(s.contract, []byte{0x03, 'e', 't', 'h'}, "url", "x"))
 	s.Require().ErrorIs(err, ErrDNSDecodingFailed)
 
-	_, _, err = s.resolver.LinkToRecord(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewLinkToRecordRequest(s.contract, s.linkName, big.NewInt(99)))
+	_, err = s.resolver.LinkToRecord(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewLinkToRecordRequest(s.contract, s.linkName, big.NewInt(99)))
 	s.Require().ErrorIs(err, ErrInvalidRecord)
-	_, _, err = s.resolver.LinkToNode(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewLinkToNodeRequest(s.contract, s.name, s.linkNode))
+	_, err = s.resolver.LinkToNode(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewLinkToNodeRequest(s.contract, s.name, s.linkNode))
 	s.Require().ErrorIs(err, ErrInvalidRecord, "an unknown target node has no record")
 
 	setText, err := EncodeSetText(s.name, "url", "x")
@@ -455,7 +466,9 @@ func (s *PermissionedResolverSuite) Test05SettersRejectInvalidInputs() {
 }
 
 func (s *PermissionedResolverSuite) Test06LinksShareAndUnlinkFallsBackToTheDefault() {
-	_, hash, err := s.resolver.LinkToNode(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewLinkToNodeRequest(s.contract, s.linkName, s.node))
+	signed, err := s.resolver.LinkToNode(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewLinkToNodeRequest(s.contract, s.linkName, s.node))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -475,7 +488,9 @@ func (s *PermissionedResolverSuite) Test06LinksShareAndUnlinkFallsBackToTheDefau
 	s.Require().NoError(err)
 	s.Require().Equal("https://evmkit.dev", text)
 
-	_, hash, err = s.resolver.SetText(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetTextRequest(s.contract, []byte{0}, "url", "https://default.evmkit.dev"))
+	signed, err = s.resolver.SetText(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetTextRequest(s.contract, []byte{0}, "url", "https://default.evmkit.dev"))
+	s.Require().NoError(err)
+	hash, err = signed.Hash()
 	s.Require().NoError(err)
 	receipt, err = tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -487,7 +502,9 @@ func (s *PermissionedResolverSuite) Test06LinksShareAndUnlinkFallsBackToTheDefau
 	s.Require().Zero(links[0].Node.Big().Sign(), "the root node holds the default record")
 	defaultRecord := links[0].RecordID
 
-	_, hash, err = s.resolver.LinkToRecord(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewLinkToRecordRequest(s.contract, s.linkName, big.NewInt(0)))
+	signed, err = s.resolver.LinkToRecord(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewLinkToRecordRequest(s.contract, s.linkName, big.NewInt(0)))
+	s.Require().NoError(err)
+	hash, err = signed.Hash()
 	s.Require().NoError(err)
 	receipt, err = tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -530,7 +547,9 @@ func (s *PermissionedResolverSuite) Test07GrantSetterRolesScopesToOneKey() {
 	changed, err := s.resolver.CallGrantSetterRoles(s.ctx, bind.NewCallOptions().WithFrom(s.from), NewGrantSetterRolesRequest(s.contract, setter, s.delegate))
 	s.Require().NoError(err)
 	s.Require().True(changed)
-	_, hash, err := s.resolver.GrantSetterRoles(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewGrantSetterRolesRequest(s.contract, setter, s.delegate))
+	signed, err := s.resolver.GrantSetterRoles(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewGrantSetterRolesRequest(s.contract, setter, s.delegate))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -597,7 +616,9 @@ func (s *PermissionedResolverSuite) Test08ResolveReportsPerCallErrors() {
 
 	setNote, err := EncodeSetText(s.name, "note", "multicallWithNodeCheck ignores its node")
 	s.Require().NoError(err)
-	_, hash, err := s.resolver.MulticallWithNodeCheck(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewMulticallWithNodeCheckRequest(s.contract, s.linkNode, [][]byte{setNote}))
+	signed, err := s.resolver.MulticallWithNodeCheck(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewMulticallWithNodeCheckRequest(s.contract, s.linkNode, [][]byte{setNote}))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -616,14 +637,16 @@ func (s *PermissionedResolverSuite) Test08ResolveReportsPerCallErrors() {
 }
 
 func (s *PermissionedResolverSuite) Test09UpgradeKeepsRecords() {
-	_, _, err := s.resolver.UpgradeToAndCall(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc1967.NewUpgradeToAndCallRequest(s.contract, s.contract, nil))
+	_, err := s.resolver.UpgradeToAndCall(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc1967.NewUpgradeToAndCallRequest(s.contract, s.contract, nil))
 	s.Require().ErrorIs(err, erc1967.ErrInvalidImplementation, "the proxy's own proxiableUUID reverts, so it is no UUPS implementation")
 	upgrade, err := erc1967.EncodeUpgradeToAndCall(s.implementation, nil)
 	s.Require().NoError(err)
 	_, err = bind.Call(s.ctx, s.client, bind.NewCallOptions().WithFrom(s.stranger), s.contract, upgrade)
 	s.Require().ErrorIs(MapRevertError(err), enhancedaccesscontrol.ErrUnauthorizedAccountRoles)
 
-	_, hash, err := s.resolver.UpgradeToAndCall(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc1967.NewUpgradeToAndCallRequest(s.contract, s.implementation, nil))
+	signed, err := s.resolver.UpgradeToAndCall(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), erc1967.NewUpgradeToAndCallRequest(s.contract, s.implementation, nil))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -637,7 +660,7 @@ func (s *PermissionedResolverSuite) Test09UpgradeKeepsRecords() {
 	batched, err := s.resolver.CallMulticall(s.ctx, bind.NewCallOptions().WithFrom(s.from), NewMulticallRequest(s.contract, [][]byte{upgrade}))
 	s.Require().NoError(err, "multicall delegatecalls back through the proxy, so an upgrade inside it passes onlyProxy")
 	s.Require().Len(batched, 1)
-	_, _, err = s.resolver.Initialize(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewInitializeRequest(s.contract, nil, nil))
+	_, err = s.resolver.Initialize(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewInitializeRequest(s.contract, nil, nil))
 	s.Require().ErrorIs(err, ErrInvalidInitialization)
 
 	count, err := s.resolver.GetRecordCount(s.ctx, nil, NewContractRequest(s.contract))

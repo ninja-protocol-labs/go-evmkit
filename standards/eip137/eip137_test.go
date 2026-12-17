@@ -117,7 +117,9 @@ func (s *EIP137Suite) SetupSuite() {
 	s.Require().NoError(err)
 	registrySalt := [32]byte(core.Keccak256(fmt.Appendf(nil, "%s-registry-%d", s.Salt, run)).Bytes())
 	registryDeployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(registryCode, abi.NewTypes(abi.Address), []any{s.from}), registrySalt)
-	_, registryHash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(factory, registryDeployment))
+	registryTx, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(factory, registryDeployment))
+	s.Require().NoError(err)
+	registryHash, err := registryTx.Hash()
 	s.Require().NoError(err)
 	registryReceipt, err := tx.WaitForReceipt(s.ctx, s.client, registryHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -130,7 +132,9 @@ func (s *EIP137Suite) SetupSuite() {
 	s.Require().NoError(err)
 	resolverSalt := [32]byte(core.Keccak256(fmt.Appendf(nil, "%s-resolver-%d", s.Salt, run)).Bytes())
 	resolverDeployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(resolverCode, abi.NewTypes(abi.Address), []any{s.registry}), resolverSalt)
-	_, resolverHash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(factory, resolverDeployment))
+	resolverTx, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(factory, resolverDeployment))
+	s.Require().NoError(err)
+	resolverHash, err := resolverTx.Hash()
 	s.Require().NoError(err)
 	resolverReceipt, err := tx.WaitForReceipt(s.ctx, s.client, resolverHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -190,7 +194,9 @@ func (s *EIP137Suite) Test01RootIsOwnedByDeployerAndEthIsEmpty() {
 
 func (s *EIP137Suite) Test02SetSubnodeOwnerCreatesEth() {
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	_, hash, err := s.eip137.SetSubnodeOwner(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewSetSubnodeOwnerRequest(s.registry, Namehash(""), Labelhash("eth"), s.from))
+	signed, err := s.eip137.SetSubnodeOwner(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewSetSubnodeOwnerRequest(s.registry, Namehash(""), Labelhash("eth"), s.from))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -220,7 +226,9 @@ func (s *EIP137Suite) Test02SetSubnodeOwnerCreatesEth() {
 
 func (s *EIP137Suite) Test03NamehashAddressesTheSecondLevelNode() {
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	_, hash, err := s.eip137.SetSubnodeOwner(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewSetSubnodeOwnerRequest(s.registry, Namehash("eth"), Labelhash("foo"), s.from))
+	signed, err := s.eip137.SetSubnodeOwner(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewSetSubnodeOwnerRequest(s.registry, Namehash("eth"), Labelhash("foo"), s.from))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -276,7 +284,9 @@ func (s *EIP137Suite) Test04StrangerCannotWriteTheRegistry() {
 
 func (s *EIP137Suite) Test05SetResolverEmitsNewResolver() {
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	_, hash, err := s.eip137.SetResolver(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewSetResolverRequest(s.registry, Namehash("foo.eth"), s.resolver))
+	signed, err := s.eip137.SetResolver(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewSetResolverRequest(s.registry, Namehash("foo.eth"), s.resolver))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -300,7 +310,9 @@ func (s *EIP137Suite) Test05SetResolverEmitsNewResolver() {
 
 func (s *EIP137Suite) Test06SetTTLEmitsNewTTL() {
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	_, hash, err := s.eip137.SetTTL(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewSetTTLRequest(s.registry, Namehash("foo.eth"), ^uint64(0)))
+	signed, err := s.eip137.SetTTL(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewSetTTLRequest(s.registry, Namehash("foo.eth"), ^uint64(0)))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -397,7 +409,9 @@ func (s *EIP137Suite) Test09ResolverRejectsNonOwnersAndUnknownCalls() {
 
 func (s *EIP137Suite) Test10SetSubnodeOwnerReassignsAnExistingNode() {
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	_, hash, err := s.eip137.SetSubnodeOwner(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewSetSubnodeOwnerRequest(s.registry, Namehash("eth"), Labelhash("foo"), s.successor))
+	signed, err := s.eip137.SetSubnodeOwner(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewSetSubnodeOwnerRequest(s.registry, Namehash("eth"), Labelhash("foo"), s.successor))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -432,7 +446,9 @@ func (s *EIP137Suite) Test10SetSubnodeOwnerReassignsAnExistingNode() {
 
 func (s *EIP137Suite) Test11SetOwnerTransfersEth() {
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	_, hash, err := s.eip137.SetOwner(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewSetOwnerRequest(s.registry, Namehash("eth"), s.successor))
+	signed, err := s.eip137.SetOwner(s.ctx, bind.NewTransactOptions(s.key, tmpl), NewSetOwnerRequest(s.registry, Namehash("eth"), s.successor))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)

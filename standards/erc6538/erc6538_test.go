@@ -104,7 +104,9 @@ func (s *ERC6538Suite) SetupSuite() {
 	s.Require().NoError(err)
 	deployer := deploy.NewNicksDeployer(s.client)
 	req := deploy.NewCreate2Request(types.MustNewAddressFromHex(s.NicksFactoryHex), deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(code, abi.NewTypes(abi.Address), []any{core.PubkeyToAddress(s.ownerKey.PublicKey())}), [32]byte(core.Keccak256(fmt.Appendf(nil, "evmkit-6538-wallet-%d", time.Now().UnixNano())).Bytes())))
-	_, hash, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), req)
+	signed, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), req)
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -160,7 +162,9 @@ func (s *ERC6538Suite) Test01SurfaceMatchesTheSpec() {
 
 func (s *ERC6538Suite) Test02RegisterKeysForTheSender() {
 	s.Require().NoError(s.erc6538.CallRegisterKeys(s.ctx, bind.NewCallOptions().WithFrom(s.from), NewRegisterKeysRequest(s.registry, big.NewInt(erc5564.SchemeIDSECP256k1), s.meta)))
-	_, hash, err := s.erc6538.RegisterKeys(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRegisterKeysRequest(s.registry, big.NewInt(erc5564.SchemeIDSECP256k1), s.meta))
+	signed, err := s.erc6538.RegisterKeys(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRegisterKeysRequest(s.registry, big.NewInt(erc5564.SchemeIDSECP256k1), s.meta))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -203,7 +207,9 @@ func (s *ERC6538Suite) Test03RegisterOnBehalfOfAnEOA() {
 	s.Require().NotErrorIs(err, ErrInvalidSignature, "an EOA registrant reverts without data")
 	s.Require().NoError(s.erc6538.CallRegisterKeysOnBehalf(s.ctx, bind.NewCallOptions().WithFrom(s.from), req))
 
-	_, hash, err := s.erc6538.RegisterKeysOnBehalf(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), req)
+	signed, err := s.erc6538.RegisterKeysOnBehalf(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), req)
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -243,7 +249,9 @@ func (s *ERC6538Suite) Test04RegisterOnBehalfOfAContractWallet() {
 	err = s.erc6538.CallRegisterKeysOnBehalf(s.ctx, bind.NewCallOptions().WithFrom(s.from), NewRegisterKeysOnBehalfRequest(s.registry, s.wallet, big.NewInt(erc5564.SchemeIDSECP256k1), forged.LegacyBytes(), s.meta))
 	s.Require().ErrorIs(err, ErrInvalidSignature)
 
-	_, hash, err := s.erc6538.RegisterKeysOnBehalf(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), req)
+	signed, err := s.erc6538.RegisterKeysOnBehalf(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), req)
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -275,7 +283,9 @@ func (s *ERC6538Suite) Test05IncrementNonceVoidsSignatures() {
 	s.Require().NoError(s.erc6538.CallRegisterKeysOnBehalf(s.ctx, nil, req))
 	s.Require().NoError(s.erc6538.CallIncrementNonce(s.ctx, bind.NewCallOptions().WithFrom(s.from), NewContractRequest(s.registry)))
 
-	_, hash, err := s.erc6538.IncrementNonce(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewContractRequest(s.registry))
+	signed, err := s.erc6538.IncrementNonce(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewContractRequest(s.registry))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -302,7 +312,9 @@ func (s *ERC6538Suite) Test05IncrementNonceVoidsSignatures() {
 }
 
 func (s *ERC6538Suite) Test06EmptyMetaAddressClearsTheRegistration() {
-	_, hash, err := s.erc6538.RegisterKeys(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRegisterKeysRequest(s.registry, big.NewInt(erc5564.SchemeIDSECP256k1), nil))
+	signed, err := s.erc6538.RegisterKeys(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRegisterKeysRequest(s.registry, big.NewInt(erc5564.SchemeIDSECP256k1), nil))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)

@@ -200,7 +200,7 @@ func (_c *IReverseRegistrarAdapter_CallClaimWithHCA_Call) RunAndReturn(run func(
 }
 
 // Claim provides a mock function for the type IReverseRegistrarAdapter
-func (_mock *IReverseRegistrarAdapter) Claim(ctx context.Context, opts *bind.TransactOptions, req *reverseregistraradapter.ClaimRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IReverseRegistrarAdapter) Claim(ctx context.Context, opts *bind.TransactOptions, req *reverseregistraradapter.ClaimRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -208,9 +208,8 @@ func (_mock *IReverseRegistrarAdapter) Claim(ctx context.Context, opts *bind.Tra
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *reverseregistraradapter.ClaimRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *reverseregistraradapter.ClaimRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *reverseregistraradapter.ClaimRequest) core.Transaction); ok {
@@ -220,19 +219,12 @@ func (_mock *IReverseRegistrarAdapter) Claim(ctx context.Context, opts *bind.Tra
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *reverseregistraradapter.ClaimRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *reverseregistraradapter.ClaimRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *reverseregistraradapter.ClaimRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IReverseRegistrarAdapter_Claim_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Claim'
@@ -271,18 +263,18 @@ func (_c *IReverseRegistrarAdapter_Claim_Call) Run(run func(ctx context.Context,
 	return _c
 }
 
-func (_c *IReverseRegistrarAdapter_Claim_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IReverseRegistrarAdapter_Claim_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IReverseRegistrarAdapter_Claim_Call) Return(transaction core.Transaction, err error) *IReverseRegistrarAdapter_Claim_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IReverseRegistrarAdapter_Claim_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *reverseregistraradapter.ClaimRequest) (core.Transaction, *types.Hash, error)) *IReverseRegistrarAdapter_Claim_Call {
+func (_c *IReverseRegistrarAdapter_Claim_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *reverseregistraradapter.ClaimRequest) (core.Transaction, error)) *IReverseRegistrarAdapter_Claim_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ClaimWithHCA provides a mock function for the type IReverseRegistrarAdapter
-func (_mock *IReverseRegistrarAdapter) ClaimWithHCA(ctx context.Context, opts *bind.TransactOptions, req *reverseregistraradapter.ClaimRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IReverseRegistrarAdapter) ClaimWithHCA(ctx context.Context, opts *bind.TransactOptions, req *reverseregistraradapter.ClaimRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -290,9 +282,8 @@ func (_mock *IReverseRegistrarAdapter) ClaimWithHCA(ctx context.Context, opts *b
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *reverseregistraradapter.ClaimRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *reverseregistraradapter.ClaimRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *reverseregistraradapter.ClaimRequest) core.Transaction); ok {
@@ -302,19 +293,12 @@ func (_mock *IReverseRegistrarAdapter) ClaimWithHCA(ctx context.Context, opts *b
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *reverseregistraradapter.ClaimRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *reverseregistraradapter.ClaimRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *reverseregistraradapter.ClaimRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IReverseRegistrarAdapter_ClaimWithHCA_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ClaimWithHCA'
@@ -353,12 +337,12 @@ func (_c *IReverseRegistrarAdapter_ClaimWithHCA_Call) Run(run func(ctx context.C
 	return _c
 }
 
-func (_c *IReverseRegistrarAdapter_ClaimWithHCA_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IReverseRegistrarAdapter_ClaimWithHCA_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IReverseRegistrarAdapter_ClaimWithHCA_Call) Return(transaction core.Transaction, err error) *IReverseRegistrarAdapter_ClaimWithHCA_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IReverseRegistrarAdapter_ClaimWithHCA_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *reverseregistraradapter.ClaimRequest) (core.Transaction, *types.Hash, error)) *IReverseRegistrarAdapter_ClaimWithHCA_Call {
+func (_c *IReverseRegistrarAdapter_ClaimWithHCA_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *reverseregistraradapter.ClaimRequest) (core.Transaction, error)) *IReverseRegistrarAdapter_ClaimWithHCA_Call {
 	_c.Call.Return(run)
 	return _c
 }

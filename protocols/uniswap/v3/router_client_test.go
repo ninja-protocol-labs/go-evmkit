@@ -305,82 +305,82 @@ func TestRouterMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	require.EqualError(t, err, "uniswapv3: callExactOutput: "+(&ExactOutputRequest{}).Validate().Error())
 	_, err = r.CallMulticall(ctx, nil, &RouterMulticallRequest{})
 	require.EqualError(t, err, "uniswapv3: callMulticall: "+(&RouterMulticallRequest{}).Validate().Error())
-	_, _, err = r.ExactInputSingle(ctx, opts, &ExactInputSingleRequest{})
+	_, err = r.ExactInputSingle(ctx, opts, &ExactInputSingleRequest{})
 	require.EqualError(t, err, "uniswapv3: exactInputSingle: "+(&ExactInputSingleRequest{}).Validate().Error())
-	_, _, err = r.ExactInput(ctx, opts, &ExactInputRequest{})
+	_, err = r.ExactInput(ctx, opts, &ExactInputRequest{})
 	require.EqualError(t, err, "uniswapv3: exactInput: "+(&ExactInputRequest{}).Validate().Error())
-	_, _, err = r.ExactOutputSingle(ctx, opts, &ExactOutputSingleRequest{})
+	_, err = r.ExactOutputSingle(ctx, opts, &ExactOutputSingleRequest{})
 	require.EqualError(t, err, "uniswapv3: exactOutputSingle: "+(&ExactOutputSingleRequest{}).Validate().Error())
-	_, _, err = r.ExactOutput(ctx, opts, &ExactOutputRequest{})
+	_, err = r.ExactOutput(ctx, opts, &ExactOutputRequest{})
 	require.EqualError(t, err, "uniswapv3: exactOutput: "+(&ExactOutputRequest{}).Validate().Error())
-	_, _, err = r.UnwrapWETH9(ctx, opts, &RouterUnwrapWETH9Request{})
+	_, err = r.UnwrapWETH9(ctx, opts, &RouterUnwrapWETH9Request{})
 	require.EqualError(t, err, "uniswapv3: unwrapWETH9: "+(&RouterUnwrapWETH9Request{}).Validate().Error())
-	_, _, err = r.UnwrapWETH9WithFee(ctx, opts, &RouterUnwrapWETH9WithFeeRequest{})
+	_, err = r.UnwrapWETH9WithFee(ctx, opts, &RouterUnwrapWETH9WithFeeRequest{})
 	require.EqualError(t, err, "uniswapv3: unwrapWETH9WithFee: "+(&RouterUnwrapWETH9WithFeeRequest{}).Validate().Error())
-	_, _, err = r.SweepToken(ctx, opts, &RouterSweepTokenRequest{})
+	_, err = r.SweepToken(ctx, opts, &RouterSweepTokenRequest{})
 	require.EqualError(t, err, "uniswapv3: sweepToken: "+(&RouterSweepTokenRequest{}).Validate().Error())
-	_, _, err = r.SweepTokenWithFee(ctx, opts, &RouterSweepTokenWithFeeRequest{})
+	_, err = r.SweepTokenWithFee(ctx, opts, &RouterSweepTokenWithFeeRequest{})
 	require.EqualError(t, err, "uniswapv3: sweepTokenWithFee: "+(&RouterSweepTokenWithFeeRequest{}).Validate().Error())
-	_, _, err = r.RefundETH(ctx, opts, &RouterRefundETHRequest{})
+	_, err = r.RefundETH(ctx, opts, &RouterRefundETHRequest{})
 	require.EqualError(t, err, "uniswapv3: refundETH: "+(&RouterRefundETHRequest{}).Validate().Error())
-	_, _, err = r.Multicall(ctx, opts, &RouterMulticallRequest{})
+	_, err = r.Multicall(ctx, opts, &RouterMulticallRequest{})
 	require.EqualError(t, err, "uniswapv3: multicall: "+(&RouterMulticallRequest{}).Validate().Error())
-	_, _, err = r.SelfPermit(ctx, opts, &SelfPermitRequest{})
+	_, err = r.SelfPermit(ctx, opts, &SelfPermitRequest{})
 	require.EqualError(t, err, "uniswapv3: selfPermit: "+(&SelfPermitRequest{}).Validate().Error())
-	_, _, err = r.SelfPermitIfNecessary(ctx, opts, &SelfPermitIfNecessaryRequest{})
+	_, err = r.SelfPermitIfNecessary(ctx, opts, &SelfPermitIfNecessaryRequest{})
 	require.EqualError(t, err, "uniswapv3: selfPermitIfNecessary: "+(&SelfPermitIfNecessaryRequest{}).Validate().Error())
-	_, _, err = r.SelfPermitAllowed(ctx, opts, &SelfPermitAllowedRequest{})
+	_, err = r.SelfPermitAllowed(ctx, opts, &SelfPermitAllowedRequest{})
 	require.EqualError(t, err, "uniswapv3: selfPermitAllowed: "+(&SelfPermitAllowedRequest{}).Validate().Error())
-	_, _, err = r.SelfPermitAllowedIfNecessary(ctx, opts, &SelfPermitAllowedIfNecessaryRequest{})
+	_, err = r.SelfPermitAllowedIfNecessary(ctx, opts, &SelfPermitAllowedIfNecessaryRequest{})
 	require.EqualError(t, err, "uniswapv3: selfPermitAllowedIfNecessary: "+(&SelfPermitAllowedIfNecessaryRequest{}).Validate().Error())
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 
-	_, _, err = r.ExactInput(ctx, opts, NewExactInputRequest(router, NewExactInputParams(nil, c, big.NewInt(1), big.NewInt(0)), nil))
+	_, err = r.ExactInput(ctx, opts, NewExactInputRequest(router, NewExactInputParams(nil, c, big.NewInt(1), big.NewInt(0)), nil))
 	require.EqualError(t, err, "uniswapv3: exactInput: invalid request: params.path is empty")
 
-	_, _, err = r.ExactInputSingle(ctx, opts, NewExactInputSingleRequest(router, NewExactInputSingleParams(a, b, big.NewInt(1<<24), c, big.NewInt(1), big.NewInt(0), big.NewInt(0)), nil))
+	_, err = r.ExactInputSingle(ctx, opts, NewExactInputSingleRequest(router, NewExactInputSingleParams(a, b, big.NewInt(1<<24), c, big.NewInt(1), big.NewInt(0), big.NewInt(0)), nil))
 	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
 
-	_, _, err = r.ExactInputSingle(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewExactInputSingleRequest(router, NewExactInputSingleParams(a, b, big.NewInt(3000), c, big.NewInt(1), big.NewInt(0), big.NewInt(0)), nil))
+	_, err = r.ExactInputSingle(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewExactInputSingleRequest(router, NewExactInputSingleParams(a, b, big.NewInt(3000), c, big.NewInt(1), big.NewInt(0), big.NewInt(0)), nil))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv3: exactInputSingle: invalid options: value must be nil")
-	_, _, err = r.ExactInput(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewExactInputRequest(router, NewExactInputParams(path, c, big.NewInt(1), big.NewInt(0)), nil))
+	_, err = r.ExactInput(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewExactInputRequest(router, NewExactInputParams(path, c, big.NewInt(1), big.NewInt(0)), nil))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv3: exactInput: invalid options: value must be nil")
-	_, _, err = r.ExactOutputSingle(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewExactOutputSingleRequest(router, NewExactOutputSingleParams(a, b, big.NewInt(3000), c, big.NewInt(1), big.NewInt(1), big.NewInt(0)), nil))
+	_, err = r.ExactOutputSingle(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewExactOutputSingleRequest(router, NewExactOutputSingleParams(a, b, big.NewInt(3000), c, big.NewInt(1), big.NewInt(1), big.NewInt(0)), nil))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv3: exactOutputSingle: invalid options: value must be nil")
-	_, _, err = r.ExactOutput(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewExactOutputRequest(router, NewExactOutputParams(path, c, big.NewInt(1), big.NewInt(1)), nil))
+	_, err = r.ExactOutput(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewExactOutputRequest(router, NewExactOutputParams(path, c, big.NewInt(1), big.NewInt(1)), nil))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv3: exactOutput: invalid options: value must be nil")
-	_, _, err = r.UnwrapWETH9(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewRouterUnwrapWETH9Request(router, big.NewInt(0), c))
+	_, err = r.UnwrapWETH9(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewRouterUnwrapWETH9Request(router, big.NewInt(0), c))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv3: unwrapWETH9: invalid options: value must be nil")
-	_, _, err = r.UnwrapWETH9WithFee(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewRouterUnwrapWETH9WithFeeRequest(router, big.NewInt(0), c, big.NewInt(1), b))
+	_, err = r.UnwrapWETH9WithFee(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewRouterUnwrapWETH9WithFeeRequest(router, big.NewInt(0), c, big.NewInt(1), b))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv3: unwrapWETH9WithFee: invalid options: value must be nil")
-	_, _, err = r.SweepToken(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewRouterSweepTokenRequest(router, a, big.NewInt(0), c))
+	_, err = r.SweepToken(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewRouterSweepTokenRequest(router, a, big.NewInt(0), c))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv3: sweepToken: invalid options: value must be nil")
-	_, _, err = r.SweepTokenWithFee(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewRouterSweepTokenWithFeeRequest(router, a, big.NewInt(0), c, big.NewInt(1), b))
+	_, err = r.SweepTokenWithFee(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewRouterSweepTokenWithFeeRequest(router, a, big.NewInt(0), c, big.NewInt(1), b))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv3: sweepTokenWithFee: invalid options: value must be nil")
-	_, _, err = r.RefundETH(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewRouterRefundETHRequest(router))
+	_, err = r.RefundETH(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewRouterRefundETHRequest(router))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv3: refundETH: invalid options: value must be nil")
-	_, _, err = r.Multicall(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewRouterMulticallRequest(router, [][]byte{{0x01}}, nil, nil))
+	_, err = r.Multicall(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewRouterMulticallRequest(router, [][]byte{{0x01}}, nil, nil))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv3: multicall: invalid options: value must be nil")
-	_, _, err = r.SelfPermit(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewSelfPermitRequest(router, a, big.NewInt(1), big.NewInt(1), sig))
+	_, err = r.SelfPermit(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewSelfPermitRequest(router, a, big.NewInt(1), big.NewInt(1), sig))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv3: selfPermit: invalid options: value must be nil")
-	_, _, err = r.SelfPermitIfNecessary(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewSelfPermitIfNecessaryRequest(router, a, big.NewInt(1), big.NewInt(1), sig))
+	_, err = r.SelfPermitIfNecessary(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewSelfPermitIfNecessaryRequest(router, a, big.NewInt(1), big.NewInt(1), sig))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv3: selfPermitIfNecessary: invalid options: value must be nil")
-	_, _, err = r.SelfPermitAllowed(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewSelfPermitAllowedRequest(router, a, big.NewInt(1), big.NewInt(1), sig))
+	_, err = r.SelfPermitAllowed(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewSelfPermitAllowedRequest(router, a, big.NewInt(1), big.NewInt(1), sig))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv3: selfPermitAllowed: invalid options: value must be nil")
-	_, _, err = r.SelfPermitAllowedIfNecessary(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewSelfPermitAllowedIfNecessaryRequest(router, a, big.NewInt(1), big.NewInt(1), sig))
+	_, err = r.SelfPermitAllowedIfNecessary(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewSelfPermitAllowedIfNecessaryRequest(router, a, big.NewInt(1), big.NewInt(1), sig))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv3: selfPermitAllowedIfNecessary: invalid options: value must be nil")
 	_, err = r.CallExactInputSingle(ctx, bind.NewCallOptions().WithValue(big.NewInt(1)), NewExactInputSingleRequest(router, NewExactInputSingleParams(a, b, big.NewInt(3000), c, big.NewInt(1), big.NewInt(0), big.NewInt(0)), nil))
@@ -399,7 +399,7 @@ func TestRouterMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv3: callMulticall: invalid options: value must be nil")
 
-	_, _, err = r.RefundETH(ctx, nil, NewRouterRefundETHRequest(router))
+	_, err = r.RefundETH(ctx, nil, NewRouterRefundETHRequest(router))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv3: refundETH: bind: transact: invalid options: options is nil")
 }
@@ -451,13 +451,13 @@ func TestRouterWritesSignAndSend(t *testing.T) {
 		name      string
 		calldata  []byte
 		wantValue *big.Int
-		send      func(r *Router, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send      func(r *Router, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
 		{
 			"exactInputSingle",
 			w0,
 			big.NewInt(1000),
-			func(r *Router, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(r *Router, opts *bind.TransactOptions) (core.Transaction, error) {
 				return r.ExactInputSingle(t.Context(), opts, NewExactInputSingleRequest(router, NewExactInputSingleParams(a, b, big.NewInt(3000), c, big.NewInt(1000), big.NewInt(990), big.NewInt(0)), big.NewInt(1000)))
 			},
 		},
@@ -465,7 +465,7 @@ func TestRouterWritesSignAndSend(t *testing.T) {
 			"exactInput",
 			w1,
 			nil,
-			func(r *Router, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(r *Router, opts *bind.TransactOptions) (core.Transaction, error) {
 				return r.ExactInput(t.Context(), opts, NewExactInputRequest(router, NewExactInputParams(path, c, big.NewInt(1000), big.NewInt(980)), nil))
 			},
 		},
@@ -473,7 +473,7 @@ func TestRouterWritesSignAndSend(t *testing.T) {
 			"exactOutputSingle",
 			w2,
 			big.NewInt(600),
-			func(r *Router, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(r *Router, opts *bind.TransactOptions) (core.Transaction, error) {
 				return r.ExactOutputSingle(t.Context(), opts, NewExactOutputSingleRequest(router, NewExactOutputSingleParams(a, b, big.NewInt(3000), c, big.NewInt(500), big.NewInt(600), big.NewInt(0)), big.NewInt(600)))
 			},
 		},
@@ -481,7 +481,7 @@ func TestRouterWritesSignAndSend(t *testing.T) {
 			"exactOutput",
 			w3,
 			nil,
-			func(r *Router, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(r *Router, opts *bind.TransactOptions) (core.Transaction, error) {
 				return r.ExactOutput(t.Context(), opts, NewExactOutputRequest(router, NewExactOutputParams(path, c, big.NewInt(500), big.NewInt(600)), nil))
 			},
 		},
@@ -489,7 +489,7 @@ func TestRouterWritesSignAndSend(t *testing.T) {
 			"unwrapWETH9",
 			w4,
 			nil,
-			func(r *Router, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(r *Router, opts *bind.TransactOptions) (core.Transaction, error) {
 				return r.UnwrapWETH9(t.Context(), opts, NewRouterUnwrapWETH9Request(router, big.NewInt(5), c))
 			},
 		},
@@ -497,7 +497,7 @@ func TestRouterWritesSignAndSend(t *testing.T) {
 			"unwrapWETH9WithFee",
 			w5,
 			nil,
-			func(r *Router, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(r *Router, opts *bind.TransactOptions) (core.Transaction, error) {
 				return r.UnwrapWETH9WithFee(t.Context(), opts, NewRouterUnwrapWETH9WithFeeRequest(router, big.NewInt(5), c, big.NewInt(25), b))
 			},
 		},
@@ -505,7 +505,7 @@ func TestRouterWritesSignAndSend(t *testing.T) {
 			"sweepToken",
 			w6,
 			nil,
-			func(r *Router, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(r *Router, opts *bind.TransactOptions) (core.Transaction, error) {
 				return r.SweepToken(t.Context(), opts, NewRouterSweepTokenRequest(router, a, big.NewInt(5), c))
 			},
 		},
@@ -513,7 +513,7 @@ func TestRouterWritesSignAndSend(t *testing.T) {
 			"sweepTokenWithFee",
 			w7,
 			nil,
-			func(r *Router, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(r *Router, opts *bind.TransactOptions) (core.Transaction, error) {
 				return r.SweepTokenWithFee(t.Context(), opts, NewRouterSweepTokenWithFeeRequest(router, a, big.NewInt(5), c, big.NewInt(25), b))
 			},
 		},
@@ -521,7 +521,7 @@ func TestRouterWritesSignAndSend(t *testing.T) {
 			"refundETH",
 			w8,
 			nil,
-			func(r *Router, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(r *Router, opts *bind.TransactOptions) (core.Transaction, error) {
 				return r.RefundETH(t.Context(), opts, NewRouterRefundETHRequest(router))
 			},
 		},
@@ -529,7 +529,7 @@ func TestRouterWritesSignAndSend(t *testing.T) {
 			"multicall",
 			w9,
 			big.NewInt(42),
-			func(r *Router, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(r *Router, opts *bind.TransactOptions) (core.Transaction, error) {
 				return r.Multicall(t.Context(), opts, NewRouterMulticallRequest(router, [][]byte{{0xaa}}, nil, big.NewInt(42)))
 			},
 		},
@@ -537,7 +537,7 @@ func TestRouterWritesSignAndSend(t *testing.T) {
 			"multicall with deadline",
 			w10,
 			nil,
-			func(r *Router, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(r *Router, opts *bind.TransactOptions) (core.Transaction, error) {
 				return r.Multicall(t.Context(), opts, NewRouterMulticallRequest(router, [][]byte{{0xaa}}, big.NewInt(1_700_000_000), nil))
 			},
 		},
@@ -545,7 +545,7 @@ func TestRouterWritesSignAndSend(t *testing.T) {
 			"selfPermit",
 			w11,
 			nil,
-			func(r *Router, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(r *Router, opts *bind.TransactOptions) (core.Transaction, error) {
 				return r.SelfPermit(t.Context(), opts, NewSelfPermitRequest(router, a, big.NewInt(7), big.NewInt(1_700_000_000), sig))
 			},
 		},
@@ -553,7 +553,7 @@ func TestRouterWritesSignAndSend(t *testing.T) {
 			"selfPermitIfNecessary",
 			w12,
 			nil,
-			func(r *Router, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(r *Router, opts *bind.TransactOptions) (core.Transaction, error) {
 				return r.SelfPermitIfNecessary(t.Context(), opts, NewSelfPermitIfNecessaryRequest(router, a, big.NewInt(7), big.NewInt(1_700_000_000), sig))
 			},
 		},
@@ -561,7 +561,7 @@ func TestRouterWritesSignAndSend(t *testing.T) {
 			"selfPermitAllowed",
 			w13,
 			nil,
-			func(r *Router, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(r *Router, opts *bind.TransactOptions) (core.Transaction, error) {
 				return r.SelfPermitAllowed(t.Context(), opts, NewSelfPermitAllowedRequest(router, a, big.NewInt(3), big.NewInt(1_700_000_000), sig))
 			},
 		},
@@ -569,7 +569,7 @@ func TestRouterWritesSignAndSend(t *testing.T) {
 			"selfPermitAllowedIfNecessary",
 			w14,
 			nil,
-			func(r *Router, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(r *Router, opts *bind.TransactOptions) (core.Transaction, error) {
 				return r.SelfPermitAllowedIfNecessary(t.Context(), opts, NewSelfPermitAllowedIfNecessaryRequest(router, a, big.NewInt(3), big.NewInt(1_700_000_000), sig))
 			},
 		},
@@ -593,7 +593,9 @@ func TestRouterWritesSignAndSend(t *testing.T) {
 			}).Once()
 
 			opts := bind.NewTransactOptions(key, tmpl)
-			signed, hash, err := tc.send(NewRouter(cli), opts)
+			signed, err := tc.send(NewRouter(cli), opts)
+			require.NoError(t, err)
+			hash, err := signed.Hash()
 			require.NoError(t, err)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
 			require.Equal(t, uint64(7), signed.AddressNonce())
@@ -644,12 +646,11 @@ func TestRouterWritesMapEstimateRevertToSentinel(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revert) + `"`)})
 	}).Once()
 
-	signed, hash, err := NewRouter(cli).ExactInput(t.Context(), bind.NewTransactOptions(key, tmpl), NewExactInputRequest(router, NewExactInputParams(path, c, big.NewInt(1), big.NewInt(1_000_000)), nil))
+	signed, err := NewRouter(cli).ExactInput(t.Context(), bind.NewTransactOptions(key, tmpl), NewExactInputRequest(router, NewExactInputParams(path, c, big.NewInt(1), big.NewInt(1_000_000)), nil))
 	require.ErrorIs(t, err, ErrTooLittleReceived)
 	require.NotErrorIs(t, err, ErrReverted)
 	require.ErrorContains(t, err, "uniswapv3: exactInput: ")
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 }
 
 func TestRouterWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
@@ -670,11 +671,10 @@ func TestRouterWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	cli := mocks.NewClient(t)
 	cli.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("dial tcp: connection refused")).Twice()
 
-	signed, hash, err := NewRouter(cli).ExactInputSingle(t.Context(), bind.NewTransactOptions(key, tmpl), NewExactInputSingleRequest(router, NewExactInputSingleParams(a, b, big.NewInt(3000), c, big.NewInt(1), big.NewInt(0), big.NewInt(0)), big.NewInt(777)))
+	signed, err := NewRouter(cli).ExactInputSingle(t.Context(), bind.NewTransactOptions(key, tmpl), NewExactInputSingleRequest(router, NewExactInputSingleParams(a, b, big.NewInt(3000), c, big.NewInt(1), big.NewInt(0), big.NewInt(0)), big.NewInt(777)))
 	require.ErrorContains(t, err, "uniswapv3: exactInputSingle: ")
 	require.ErrorContains(t, err, "connection refused")
 	require.NotErrorIs(t, err, ErrReverted)
-	require.Nil(t, hash)
 	require.NotNil(t, signed)
 	require.Equal(t, uint64(9), signed.AddressNonce())
 	dyn, ok := signed.(*core.DynamicFeeTx)
@@ -715,7 +715,7 @@ func TestRouterCallsPropagateContext(t *testing.T) {
 		WithGasLimit(3_000_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, _, err = NewRouter(cli).RefundETH(ctx, bind.NewTransactOptions(key, tmpl), NewRouterRefundETHRequest(router))
+	_, err = NewRouter(cli).RefundETH(ctx, bind.NewTransactOptions(key, tmpl), NewRouterRefundETHRequest(router))
 	require.NoError(t, err)
 }
 

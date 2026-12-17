@@ -59,12 +59,11 @@ func TestTransactRejectsUnsetSignersWithoutRPC(t *testing.T) {
 			require.EqualError(t, err, "bind: from: invalid options: signer is nil or unset")
 			require.Nil(t, from)
 
-			signed, hash, err := Transact(t.Context(), rpcmocks.NewClient(t), opts, to, nil)
+			signed, err := Transact(t.Context(), rpcmocks.NewClient(t), opts, to, nil)
 			require.ErrorIs(t, err, ErrInvalidOptions)
 			require.ErrorIs(t, err, core.ErrSignerUnset)
 			require.EqualError(t, err, "bind: transact: invalid options: signer is nil or unset")
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 		})
 	}
 }
@@ -94,11 +93,10 @@ func TestTransactRejectsIncompleteOptions(t *testing.T) {
 			}))
 			defer srv.Close()
 
-			signed, hash, err := Transact(t.Context(), rpc.NewClient(srv.URL), tc.opts, to, []byte{0x01})
+			signed, err := Transact(t.Context(), rpc.NewClient(srv.URL), tc.opts, to, []byte{0x01})
 			require.ErrorIs(t, err, ErrInvalidOptions)
 			require.ErrorContains(t, err, tc.want)
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			require.Zero(t, hits)
 		})
 	}
@@ -136,7 +134,9 @@ func TestTransactDynamicFee(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	signed, hash, err := Transact(t.Context(), rpc.NewClient(srv.URL), &TransactOptions{Signer: key, Template: tmpl, Value: big.NewInt(12345)}, to, calldata)
+	signed, err := Transact(t.Context(), rpc.NewClient(srv.URL), &TransactOptions{Signer: key, Template: tmpl, Value: big.NewInt(12345)}, to, calldata)
+	require.NoError(t, err)
+	hash, err := signed.Hash()
 	require.NoError(t, err)
 	require.NotNil(t, signed)
 	require.Equal(t, []string{rpc.MethodETHSendRawTransaction}, methods)
@@ -192,7 +192,9 @@ func TestTransactLegacy(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	signed, hash, err := Transact(t.Context(), rpc.NewClient(srv.URL), &TransactOptions{Signer: key, Template: tmpl}, to, calldata)
+	signed, err := Transact(t.Context(), rpc.NewClient(srv.URL), &TransactOptions{Signer: key, Template: tmpl}, to, calldata)
+	require.NoError(t, err)
+	hash, err := signed.Hash()
 	require.NoError(t, err)
 	require.True(t, hash.Equal(core.Keccak256(raw)))
 	require.Equal(t, uint64(7), signed.AddressNonce())
@@ -240,7 +242,9 @@ func TestTransactContractCreation(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	signed, hash, err := Transact(t.Context(), rpc.NewClient(srv.URL), &TransactOptions{Signer: key, Template: tmpl}, nil, initCode)
+	signed, err := Transact(t.Context(), rpc.NewClient(srv.URL), &TransactOptions{Signer: key, Template: tmpl}, nil, initCode)
+	require.NoError(t, err)
+	hash, err := signed.Hash()
 	require.NoError(t, err)
 	require.True(t, hash.Equal(core.Keccak256(raw)))
 
@@ -305,7 +309,7 @@ func TestTransactBuilderReusedAcrossCalls(t *testing.T) {
 
 	opts := &TransactOptions{Signer: key, Template: tmpl}
 	for range 3 {
-		_, _, err := Transact(t.Context(), rpc.NewClient(srv.URL), opts, to, nil)
+		_, err := Transact(t.Context(), rpc.NewClient(srv.URL), opts, to, nil)
 		require.NoError(t, err)
 	}
 	require.Equal(t, []uint64{10, 11, 12}, seen)
@@ -329,12 +333,11 @@ func TestTransactPackError(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	signed, hash, err := Transact(t.Context(), rpc.NewClient(srv.URL), &TransactOptions{Signer: key, Template: tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)}, to, []byte{0x01})
+	signed, err := Transact(t.Context(), rpc.NewClient(srv.URL), &TransactOptions{Signer: key, Template: tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)}, to, []byte{0x01})
 	require.Error(t, err)
 	require.ErrorContains(t, err, "bind: transact:")
 	require.ErrorContains(t, err, "http status 400")
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 	require.Zero(t, sends)
 }
 
@@ -370,10 +373,9 @@ func TestTransactBroadcastErrorReturnsSignedTx(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	signed, hash, err := Transact(t.Context(), rpc.NewClient(srv.URL), &TransactOptions{Signer: key, Template: tmpl}, to, nil)
+	signed, err := Transact(t.Context(), rpc.NewClient(srv.URL), &TransactOptions{Signer: key, Template: tmpl}, to, nil)
 	require.Error(t, err)
 	require.ErrorContains(t, err, "bind: transact:")
-	require.Nil(t, hash)
 	require.NotNil(t, signed)
 	require.Equal(t, uint64(9), signed.AddressNonce())
 
@@ -405,17 +407,15 @@ func TestNewTransactOptions(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, from.Equal(core.PubkeyToAddress(key.PublicKey())))
 
-	signed, hash, err := Transact(t.Context(), rpc.NewClient("http://127.0.0.1:0"), NewTransactOptions(nil, tmpl), nil, nil)
+	signed, err := Transact(t.Context(), rpc.NewClient("http://127.0.0.1:0"), NewTransactOptions(nil, tmpl), nil, nil)
 	require.ErrorIs(t, err, ErrInvalidOptions)
 	require.ErrorContains(t, err, "signer is nil")
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 
-	signed, hash, err = Transact(t.Context(), rpc.NewClient("http://127.0.0.1:0"), NewTransactOptions(key, nil), nil, nil)
+	signed, err = Transact(t.Context(), rpc.NewClient("http://127.0.0.1:0"), NewTransactOptions(key, nil), nil, nil)
 	require.ErrorIs(t, err, ErrInvalidOptions)
 	require.ErrorContains(t, err, "template is nil")
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 }
 
 func TestTransactRejectsSignatureFromAnotherKey(t *testing.T) {
@@ -447,10 +447,9 @@ func TestTransactRejectsSignatureFromAnotherKey(t *testing.T) {
 		WithGasLimit(21_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	signed, hash, err := Transact(t.Context(), rpc.NewClient(srv.URL), NewTransactOptions(s, tmpl), to, nil)
+	signed, err := Transact(t.Context(), rpc.NewClient(srv.URL), NewTransactOptions(s, tmpl), to, nil)
 	require.ErrorIs(t, err, tx.ErrSignerMismatch)
 	require.EqualError(t, err, "bind: transact: tx: signer does not match sender: signer "+core.PubkeyToAddress(claimed.PublicKey()).String()+", signature recovers to "+core.PubkeyToAddress(actual.PublicKey()).String())
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 	require.Empty(t, methods)
 }

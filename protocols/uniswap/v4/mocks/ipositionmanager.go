@@ -54,7 +54,7 @@ func (_m *IPositionManager) EXPECT() *IPositionManager_Expecter {
 }
 
 // Approve provides a mock function for the type IPositionManager
-func (_mock *IPositionManager) Approve(ctx context.Context, opts *bind.TransactOptions, req *erc721.ApproveRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPositionManager) Approve(ctx context.Context, opts *bind.TransactOptions, req *erc721.ApproveRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -62,9 +62,8 @@ func (_mock *IPositionManager) Approve(ctx context.Context, opts *bind.TransactO
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc721.ApproveRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc721.ApproveRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc721.ApproveRequest) core.Transaction); ok {
@@ -74,19 +73,12 @@ func (_mock *IPositionManager) Approve(ctx context.Context, opts *bind.TransactO
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc721.ApproveRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc721.ApproveRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc721.ApproveRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPositionManager_Approve_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Approve'
@@ -125,12 +117,12 @@ func (_c *IPositionManager_Approve_Call) Run(run func(ctx context.Context, opts 
 	return _c
 }
 
-func (_c *IPositionManager_Approve_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPositionManager_Approve_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPositionManager_Approve_Call) Return(transaction core.Transaction, err error) *IPositionManager_Approve_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPositionManager_Approve_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc721.ApproveRequest) (core.Transaction, *types.Hash, error)) *IPositionManager_Approve_Call {
+func (_c *IPositionManager_Approve_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc721.ApproveRequest) (core.Transaction, error)) *IPositionManager_Approve_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -506,7 +498,7 @@ func (_c *IPositionManager_CallPermit2PermitBatch_Call) RunAndReturn(run func(ct
 }
 
 // ERC721Permit provides a mock function for the type IPositionManager
-func (_mock *IPositionManager) ERC721Permit(ctx context.Context, opts *bind.TransactOptions, req *v4.ERC721PermitRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPositionManager) ERC721Permit(ctx context.Context, opts *bind.TransactOptions, req *v4.ERC721PermitRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -514,9 +506,8 @@ func (_mock *IPositionManager) ERC721Permit(ctx context.Context, opts *bind.Tran
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.ERC721PermitRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.ERC721PermitRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.ERC721PermitRequest) core.Transaction); ok {
@@ -526,19 +517,12 @@ func (_mock *IPositionManager) ERC721Permit(ctx context.Context, opts *bind.Tran
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.ERC721PermitRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.ERC721PermitRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v4.ERC721PermitRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPositionManager_ERC721Permit_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ERC721Permit'
@@ -577,18 +561,18 @@ func (_c *IPositionManager_ERC721Permit_Call) Run(run func(ctx context.Context, 
 	return _c
 }
 
-func (_c *IPositionManager_ERC721Permit_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPositionManager_ERC721Permit_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPositionManager_ERC721Permit_Call) Return(transaction core.Transaction, err error) *IPositionManager_ERC721Permit_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPositionManager_ERC721Permit_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.ERC721PermitRequest) (core.Transaction, *types.Hash, error)) *IPositionManager_ERC721Permit_Call {
+func (_c *IPositionManager_ERC721Permit_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.ERC721PermitRequest) (core.Transaction, error)) *IPositionManager_ERC721Permit_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ERC721PermitForAll provides a mock function for the type IPositionManager
-func (_mock *IPositionManager) ERC721PermitForAll(ctx context.Context, opts *bind.TransactOptions, req *v4.ERC721PermitForAllRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPositionManager) ERC721PermitForAll(ctx context.Context, opts *bind.TransactOptions, req *v4.ERC721PermitForAllRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -596,9 +580,8 @@ func (_mock *IPositionManager) ERC721PermitForAll(ctx context.Context, opts *bin
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.ERC721PermitForAllRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.ERC721PermitForAllRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.ERC721PermitForAllRequest) core.Transaction); ok {
@@ -608,19 +591,12 @@ func (_mock *IPositionManager) ERC721PermitForAll(ctx context.Context, opts *bin
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.ERC721PermitForAllRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.ERC721PermitForAllRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v4.ERC721PermitForAllRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPositionManager_ERC721PermitForAll_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ERC721PermitForAll'
@@ -659,12 +635,12 @@ func (_c *IPositionManager_ERC721PermitForAll_Call) Run(run func(ctx context.Con
 	return _c
 }
 
-func (_c *IPositionManager_ERC721PermitForAll_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPositionManager_ERC721PermitForAll_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPositionManager_ERC721PermitForAll_Call) Return(transaction core.Transaction, err error) *IPositionManager_ERC721PermitForAll_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPositionManager_ERC721PermitForAll_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.ERC721PermitForAllRequest) (core.Transaction, *types.Hash, error)) *IPositionManager_ERC721PermitForAll_Call {
+func (_c *IPositionManager_ERC721PermitForAll_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.ERC721PermitForAllRequest) (core.Transaction, error)) *IPositionManager_ERC721PermitForAll_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -900,7 +876,7 @@ func (_c *IPositionManager_GetPositionLiquidity_Call) RunAndReturn(run func(ctx 
 }
 
 // InitializePool provides a mock function for the type IPositionManager
-func (_mock *IPositionManager) InitializePool(ctx context.Context, opts *bind.TransactOptions, req *v4.InitializePoolRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPositionManager) InitializePool(ctx context.Context, opts *bind.TransactOptions, req *v4.InitializePoolRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -908,9 +884,8 @@ func (_mock *IPositionManager) InitializePool(ctx context.Context, opts *bind.Tr
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.InitializePoolRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.InitializePoolRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.InitializePoolRequest) core.Transaction); ok {
@@ -920,19 +895,12 @@ func (_mock *IPositionManager) InitializePool(ctx context.Context, opts *bind.Tr
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.InitializePoolRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.InitializePoolRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v4.InitializePoolRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPositionManager_InitializePool_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'InitializePool'
@@ -971,12 +939,12 @@ func (_c *IPositionManager_InitializePool_Call) Run(run func(ctx context.Context
 	return _c
 }
 
-func (_c *IPositionManager_InitializePool_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPositionManager_InitializePool_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPositionManager_InitializePool_Call) Return(transaction core.Transaction, err error) *IPositionManager_InitializePool_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPositionManager_InitializePool_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.InitializePoolRequest) (core.Transaction, *types.Hash, error)) *IPositionManager_InitializePool_Call {
+func (_c *IPositionManager_InitializePool_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.InitializePoolRequest) (core.Transaction, error)) *IPositionManager_InitializePool_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1054,7 +1022,7 @@ func (_c *IPositionManager_IsApprovedForAll_Call) RunAndReturn(run func(ctx cont
 }
 
 // ModifyLiquidities provides a mock function for the type IPositionManager
-func (_mock *IPositionManager) ModifyLiquidities(ctx context.Context, opts *bind.TransactOptions, req *v4.ModifyLiquiditiesRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPositionManager) ModifyLiquidities(ctx context.Context, opts *bind.TransactOptions, req *v4.ModifyLiquiditiesRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1062,9 +1030,8 @@ func (_mock *IPositionManager) ModifyLiquidities(ctx context.Context, opts *bind
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.ModifyLiquiditiesRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.ModifyLiquiditiesRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.ModifyLiquiditiesRequest) core.Transaction); ok {
@@ -1074,19 +1041,12 @@ func (_mock *IPositionManager) ModifyLiquidities(ctx context.Context, opts *bind
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.ModifyLiquiditiesRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.ModifyLiquiditiesRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v4.ModifyLiquiditiesRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPositionManager_ModifyLiquidities_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ModifyLiquidities'
@@ -1125,18 +1085,18 @@ func (_c *IPositionManager_ModifyLiquidities_Call) Run(run func(ctx context.Cont
 	return _c
 }
 
-func (_c *IPositionManager_ModifyLiquidities_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPositionManager_ModifyLiquidities_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPositionManager_ModifyLiquidities_Call) Return(transaction core.Transaction, err error) *IPositionManager_ModifyLiquidities_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPositionManager_ModifyLiquidities_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.ModifyLiquiditiesRequest) (core.Transaction, *types.Hash, error)) *IPositionManager_ModifyLiquidities_Call {
+func (_c *IPositionManager_ModifyLiquidities_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.ModifyLiquiditiesRequest) (core.Transaction, error)) *IPositionManager_ModifyLiquidities_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ModifyLiquiditiesWithoutUnlock provides a mock function for the type IPositionManager
-func (_mock *IPositionManager) ModifyLiquiditiesWithoutUnlock(ctx context.Context, opts *bind.TransactOptions, req *v4.ModifyLiquiditiesWithoutUnlockRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPositionManager) ModifyLiquiditiesWithoutUnlock(ctx context.Context, opts *bind.TransactOptions, req *v4.ModifyLiquiditiesWithoutUnlockRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1144,9 +1104,8 @@ func (_mock *IPositionManager) ModifyLiquiditiesWithoutUnlock(ctx context.Contex
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.ModifyLiquiditiesWithoutUnlockRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.ModifyLiquiditiesWithoutUnlockRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.ModifyLiquiditiesWithoutUnlockRequest) core.Transaction); ok {
@@ -1156,19 +1115,12 @@ func (_mock *IPositionManager) ModifyLiquiditiesWithoutUnlock(ctx context.Contex
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.ModifyLiquiditiesWithoutUnlockRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.ModifyLiquiditiesWithoutUnlockRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v4.ModifyLiquiditiesWithoutUnlockRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPositionManager_ModifyLiquiditiesWithoutUnlock_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ModifyLiquiditiesWithoutUnlock'
@@ -1207,18 +1159,18 @@ func (_c *IPositionManager_ModifyLiquiditiesWithoutUnlock_Call) Run(run func(ctx
 	return _c
 }
 
-func (_c *IPositionManager_ModifyLiquiditiesWithoutUnlock_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPositionManager_ModifyLiquiditiesWithoutUnlock_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPositionManager_ModifyLiquiditiesWithoutUnlock_Call) Return(transaction core.Transaction, err error) *IPositionManager_ModifyLiquiditiesWithoutUnlock_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPositionManager_ModifyLiquiditiesWithoutUnlock_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.ModifyLiquiditiesWithoutUnlockRequest) (core.Transaction, *types.Hash, error)) *IPositionManager_ModifyLiquiditiesWithoutUnlock_Call {
+func (_c *IPositionManager_ModifyLiquiditiesWithoutUnlock_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.ModifyLiquiditiesWithoutUnlockRequest) (core.Transaction, error)) *IPositionManager_ModifyLiquiditiesWithoutUnlock_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Multicall provides a mock function for the type IPositionManager
-func (_mock *IPositionManager) Multicall(ctx context.Context, opts *bind.TransactOptions, req *v4.MulticallRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPositionManager) Multicall(ctx context.Context, opts *bind.TransactOptions, req *v4.MulticallRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1226,9 +1178,8 @@ func (_mock *IPositionManager) Multicall(ctx context.Context, opts *bind.Transac
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.MulticallRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.MulticallRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.MulticallRequest) core.Transaction); ok {
@@ -1238,19 +1189,12 @@ func (_mock *IPositionManager) Multicall(ctx context.Context, opts *bind.Transac
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.MulticallRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.MulticallRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v4.MulticallRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPositionManager_Multicall_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Multicall'
@@ -1289,12 +1233,12 @@ func (_c *IPositionManager_Multicall_Call) Run(run func(ctx context.Context, opt
 	return _c
 }
 
-func (_c *IPositionManager_Multicall_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPositionManager_Multicall_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPositionManager_Multicall_Call) Return(transaction core.Transaction, err error) *IPositionManager_Multicall_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPositionManager_Multicall_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.MulticallRequest) (core.Transaction, *types.Hash, error)) *IPositionManager_Multicall_Call {
+func (_c *IPositionManager_Multicall_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.MulticallRequest) (core.Transaction, error)) *IPositionManager_Multicall_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1668,7 +1612,7 @@ func (_c *IPositionManager_Permit2_Call) RunAndReturn(run func(ctx context.Conte
 }
 
 // Permit2Permit provides a mock function for the type IPositionManager
-func (_mock *IPositionManager) Permit2Permit(ctx context.Context, opts *bind.TransactOptions, req *v4.Permit2PermitRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPositionManager) Permit2Permit(ctx context.Context, opts *bind.TransactOptions, req *v4.Permit2PermitRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1676,9 +1620,8 @@ func (_mock *IPositionManager) Permit2Permit(ctx context.Context, opts *bind.Tra
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.Permit2PermitRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.Permit2PermitRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.Permit2PermitRequest) core.Transaction); ok {
@@ -1688,19 +1631,12 @@ func (_mock *IPositionManager) Permit2Permit(ctx context.Context, opts *bind.Tra
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.Permit2PermitRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.Permit2PermitRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v4.Permit2PermitRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPositionManager_Permit2Permit_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Permit2Permit'
@@ -1739,18 +1675,18 @@ func (_c *IPositionManager_Permit2Permit_Call) Run(run func(ctx context.Context,
 	return _c
 }
 
-func (_c *IPositionManager_Permit2Permit_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPositionManager_Permit2Permit_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPositionManager_Permit2Permit_Call) Return(transaction core.Transaction, err error) *IPositionManager_Permit2Permit_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPositionManager_Permit2Permit_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.Permit2PermitRequest) (core.Transaction, *types.Hash, error)) *IPositionManager_Permit2Permit_Call {
+func (_c *IPositionManager_Permit2Permit_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.Permit2PermitRequest) (core.Transaction, error)) *IPositionManager_Permit2Permit_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Permit2PermitBatch provides a mock function for the type IPositionManager
-func (_mock *IPositionManager) Permit2PermitBatch(ctx context.Context, opts *bind.TransactOptions, req *v4.Permit2PermitBatchRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPositionManager) Permit2PermitBatch(ctx context.Context, opts *bind.TransactOptions, req *v4.Permit2PermitBatchRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1758,9 +1694,8 @@ func (_mock *IPositionManager) Permit2PermitBatch(ctx context.Context, opts *bin
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.Permit2PermitBatchRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.Permit2PermitBatchRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.Permit2PermitBatchRequest) core.Transaction); ok {
@@ -1770,19 +1705,12 @@ func (_mock *IPositionManager) Permit2PermitBatch(ctx context.Context, opts *bin
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.Permit2PermitBatchRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.Permit2PermitBatchRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v4.Permit2PermitBatchRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPositionManager_Permit2PermitBatch_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Permit2PermitBatch'
@@ -1821,12 +1749,12 @@ func (_c *IPositionManager_Permit2PermitBatch_Call) Run(run func(ctx context.Con
 	return _c
 }
 
-func (_c *IPositionManager_Permit2PermitBatch_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPositionManager_Permit2PermitBatch_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPositionManager_Permit2PermitBatch_Call) Return(transaction core.Transaction, err error) *IPositionManager_Permit2PermitBatch_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPositionManager_Permit2PermitBatch_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.Permit2PermitBatchRequest) (core.Transaction, *types.Hash, error)) *IPositionManager_Permit2PermitBatch_Call {
+func (_c *IPositionManager_Permit2PermitBatch_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.Permit2PermitBatchRequest) (core.Transaction, error)) *IPositionManager_Permit2PermitBatch_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -2054,7 +1982,7 @@ func (_c *IPositionManager_PositionInfo_Call) RunAndReturn(run func(ctx context.
 }
 
 // RevokeNonce provides a mock function for the type IPositionManager
-func (_mock *IPositionManager) RevokeNonce(ctx context.Context, opts *bind.TransactOptions, req *v4.RevokeNonceRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPositionManager) RevokeNonce(ctx context.Context, opts *bind.TransactOptions, req *v4.RevokeNonceRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2062,9 +1990,8 @@ func (_mock *IPositionManager) RevokeNonce(ctx context.Context, opts *bind.Trans
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.RevokeNonceRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.RevokeNonceRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.RevokeNonceRequest) core.Transaction); ok {
@@ -2074,19 +2001,12 @@ func (_mock *IPositionManager) RevokeNonce(ctx context.Context, opts *bind.Trans
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.RevokeNonceRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.RevokeNonceRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v4.RevokeNonceRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPositionManager_RevokeNonce_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RevokeNonce'
@@ -2125,18 +2045,18 @@ func (_c *IPositionManager_RevokeNonce_Call) Run(run func(ctx context.Context, o
 	return _c
 }
 
-func (_c *IPositionManager_RevokeNonce_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPositionManager_RevokeNonce_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPositionManager_RevokeNonce_Call) Return(transaction core.Transaction, err error) *IPositionManager_RevokeNonce_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPositionManager_RevokeNonce_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.RevokeNonceRequest) (core.Transaction, *types.Hash, error)) *IPositionManager_RevokeNonce_Call {
+func (_c *IPositionManager_RevokeNonce_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.RevokeNonceRequest) (core.Transaction, error)) *IPositionManager_RevokeNonce_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SafeTransferFrom provides a mock function for the type IPositionManager
-func (_mock *IPositionManager) SafeTransferFrom(ctx context.Context, opts *bind.TransactOptions, req *erc721.SafeTransferFromRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPositionManager) SafeTransferFrom(ctx context.Context, opts *bind.TransactOptions, req *erc721.SafeTransferFromRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2144,9 +2064,8 @@ func (_mock *IPositionManager) SafeTransferFrom(ctx context.Context, opts *bind.
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc721.SafeTransferFromRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc721.SafeTransferFromRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc721.SafeTransferFromRequest) core.Transaction); ok {
@@ -2156,19 +2075,12 @@ func (_mock *IPositionManager) SafeTransferFrom(ctx context.Context, opts *bind.
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc721.SafeTransferFromRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc721.SafeTransferFromRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc721.SafeTransferFromRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPositionManager_SafeTransferFrom_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SafeTransferFrom'
@@ -2207,18 +2119,18 @@ func (_c *IPositionManager_SafeTransferFrom_Call) Run(run func(ctx context.Conte
 	return _c
 }
 
-func (_c *IPositionManager_SafeTransferFrom_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPositionManager_SafeTransferFrom_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPositionManager_SafeTransferFrom_Call) Return(transaction core.Transaction, err error) *IPositionManager_SafeTransferFrom_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPositionManager_SafeTransferFrom_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc721.SafeTransferFromRequest) (core.Transaction, *types.Hash, error)) *IPositionManager_SafeTransferFrom_Call {
+func (_c *IPositionManager_SafeTransferFrom_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc721.SafeTransferFromRequest) (core.Transaction, error)) *IPositionManager_SafeTransferFrom_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SafeTransferFromWithData provides a mock function for the type IPositionManager
-func (_mock *IPositionManager) SafeTransferFromWithData(ctx context.Context, opts *bind.TransactOptions, req *erc721.SafeTransferFromWithDataRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPositionManager) SafeTransferFromWithData(ctx context.Context, opts *bind.TransactOptions, req *erc721.SafeTransferFromWithDataRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2226,9 +2138,8 @@ func (_mock *IPositionManager) SafeTransferFromWithData(ctx context.Context, opt
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc721.SafeTransferFromWithDataRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc721.SafeTransferFromWithDataRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc721.SafeTransferFromWithDataRequest) core.Transaction); ok {
@@ -2238,19 +2149,12 @@ func (_mock *IPositionManager) SafeTransferFromWithData(ctx context.Context, opt
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc721.SafeTransferFromWithDataRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc721.SafeTransferFromWithDataRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc721.SafeTransferFromWithDataRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPositionManager_SafeTransferFromWithData_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SafeTransferFromWithData'
@@ -2289,18 +2193,18 @@ func (_c *IPositionManager_SafeTransferFromWithData_Call) Run(run func(ctx conte
 	return _c
 }
 
-func (_c *IPositionManager_SafeTransferFromWithData_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPositionManager_SafeTransferFromWithData_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPositionManager_SafeTransferFromWithData_Call) Return(transaction core.Transaction, err error) *IPositionManager_SafeTransferFromWithData_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPositionManager_SafeTransferFromWithData_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc721.SafeTransferFromWithDataRequest) (core.Transaction, *types.Hash, error)) *IPositionManager_SafeTransferFromWithData_Call {
+func (_c *IPositionManager_SafeTransferFromWithData_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc721.SafeTransferFromWithDataRequest) (core.Transaction, error)) *IPositionManager_SafeTransferFromWithData_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SetApprovalForAll provides a mock function for the type IPositionManager
-func (_mock *IPositionManager) SetApprovalForAll(ctx context.Context, opts *bind.TransactOptions, req *erc721.SetApprovalForAllRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPositionManager) SetApprovalForAll(ctx context.Context, opts *bind.TransactOptions, req *erc721.SetApprovalForAllRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2308,9 +2212,8 @@ func (_mock *IPositionManager) SetApprovalForAll(ctx context.Context, opts *bind
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc721.SetApprovalForAllRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc721.SetApprovalForAllRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc721.SetApprovalForAllRequest) core.Transaction); ok {
@@ -2320,19 +2223,12 @@ func (_mock *IPositionManager) SetApprovalForAll(ctx context.Context, opts *bind
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc721.SetApprovalForAllRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc721.SetApprovalForAllRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc721.SetApprovalForAllRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPositionManager_SetApprovalForAll_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetApprovalForAll'
@@ -2371,18 +2267,18 @@ func (_c *IPositionManager_SetApprovalForAll_Call) Run(run func(ctx context.Cont
 	return _c
 }
 
-func (_c *IPositionManager_SetApprovalForAll_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPositionManager_SetApprovalForAll_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPositionManager_SetApprovalForAll_Call) Return(transaction core.Transaction, err error) *IPositionManager_SetApprovalForAll_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPositionManager_SetApprovalForAll_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc721.SetApprovalForAllRequest) (core.Transaction, *types.Hash, error)) *IPositionManager_SetApprovalForAll_Call {
+func (_c *IPositionManager_SetApprovalForAll_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc721.SetApprovalForAllRequest) (core.Transaction, error)) *IPositionManager_SetApprovalForAll_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Subscribe provides a mock function for the type IPositionManager
-func (_mock *IPositionManager) Subscribe(ctx context.Context, opts *bind.TransactOptions, req *v4.SubscribeRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPositionManager) Subscribe(ctx context.Context, opts *bind.TransactOptions, req *v4.SubscribeRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2390,9 +2286,8 @@ func (_mock *IPositionManager) Subscribe(ctx context.Context, opts *bind.Transac
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.SubscribeRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.SubscribeRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.SubscribeRequest) core.Transaction); ok {
@@ -2402,19 +2297,12 @@ func (_mock *IPositionManager) Subscribe(ctx context.Context, opts *bind.Transac
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.SubscribeRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.SubscribeRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v4.SubscribeRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPositionManager_Subscribe_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Subscribe'
@@ -2453,12 +2341,12 @@ func (_c *IPositionManager_Subscribe_Call) Run(run func(ctx context.Context, opt
 	return _c
 }
 
-func (_c *IPositionManager_Subscribe_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPositionManager_Subscribe_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPositionManager_Subscribe_Call) Return(transaction core.Transaction, err error) *IPositionManager_Subscribe_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPositionManager_Subscribe_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.SubscribeRequest) (core.Transaction, *types.Hash, error)) *IPositionManager_Subscribe_Call {
+func (_c *IPositionManager_Subscribe_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.SubscribeRequest) (core.Transaction, error)) *IPositionManager_Subscribe_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -2754,7 +2642,7 @@ func (_c *IPositionManager_TokenURI_Call) RunAndReturn(run func(ctx context.Cont
 }
 
 // TransferFrom provides a mock function for the type IPositionManager
-func (_mock *IPositionManager) TransferFrom(ctx context.Context, opts *bind.TransactOptions, req *erc721.TransferFromRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPositionManager) TransferFrom(ctx context.Context, opts *bind.TransactOptions, req *erc721.TransferFromRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2762,9 +2650,8 @@ func (_mock *IPositionManager) TransferFrom(ctx context.Context, opts *bind.Tran
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc721.TransferFromRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc721.TransferFromRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc721.TransferFromRequest) core.Transaction); ok {
@@ -2774,19 +2661,12 @@ func (_mock *IPositionManager) TransferFrom(ctx context.Context, opts *bind.Tran
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc721.TransferFromRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc721.TransferFromRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc721.TransferFromRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPositionManager_TransferFrom_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'TransferFrom'
@@ -2825,18 +2705,18 @@ func (_c *IPositionManager_TransferFrom_Call) Run(run func(ctx context.Context, 
 	return _c
 }
 
-func (_c *IPositionManager_TransferFrom_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPositionManager_TransferFrom_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPositionManager_TransferFrom_Call) Return(transaction core.Transaction, err error) *IPositionManager_TransferFrom_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPositionManager_TransferFrom_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc721.TransferFromRequest) (core.Transaction, *types.Hash, error)) *IPositionManager_TransferFrom_Call {
+func (_c *IPositionManager_TransferFrom_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc721.TransferFromRequest) (core.Transaction, error)) *IPositionManager_TransferFrom_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Unsubscribe provides a mock function for the type IPositionManager
-func (_mock *IPositionManager) Unsubscribe(ctx context.Context, opts *bind.TransactOptions, req *v4.UnsubscribeRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPositionManager) Unsubscribe(ctx context.Context, opts *bind.TransactOptions, req *v4.UnsubscribeRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2844,9 +2724,8 @@ func (_mock *IPositionManager) Unsubscribe(ctx context.Context, opts *bind.Trans
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.UnsubscribeRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.UnsubscribeRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.UnsubscribeRequest) core.Transaction); ok {
@@ -2856,19 +2735,12 @@ func (_mock *IPositionManager) Unsubscribe(ctx context.Context, opts *bind.Trans
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.UnsubscribeRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.UnsubscribeRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v4.UnsubscribeRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPositionManager_Unsubscribe_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Unsubscribe'
@@ -2907,12 +2779,12 @@ func (_c *IPositionManager_Unsubscribe_Call) Run(run func(ctx context.Context, o
 	return _c
 }
 
-func (_c *IPositionManager_Unsubscribe_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPositionManager_Unsubscribe_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPositionManager_Unsubscribe_Call) Return(transaction core.Transaction, err error) *IPositionManager_Unsubscribe_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPositionManager_Unsubscribe_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.UnsubscribeRequest) (core.Transaction, *types.Hash, error)) *IPositionManager_Unsubscribe_Call {
+func (_c *IPositionManager_Unsubscribe_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.UnsubscribeRequest) (core.Transaction, error)) *IPositionManager_Unsubscribe_Call {
 	_c.Call.Return(run)
 	return _c
 }

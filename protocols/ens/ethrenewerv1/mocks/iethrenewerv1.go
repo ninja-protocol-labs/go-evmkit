@@ -977,7 +977,7 @@ func (_c *IETHRenewerV1_Owner_Call) RunAndReturn(run func(ctx context.Context, o
 }
 
 // Renew provides a mock function for the type IETHRenewerV1
-func (_mock *IETHRenewerV1) Renew(ctx context.Context, opts *bind.TransactOptions, req *ethregistrar.RenewRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IETHRenewerV1) Renew(ctx context.Context, opts *bind.TransactOptions, req *ethregistrar.RenewRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -985,9 +985,8 @@ func (_mock *IETHRenewerV1) Renew(ctx context.Context, opts *bind.TransactOption
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *ethregistrar.RenewRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *ethregistrar.RenewRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *ethregistrar.RenewRequest) core.Transaction); ok {
@@ -997,19 +996,12 @@ func (_mock *IETHRenewerV1) Renew(ctx context.Context, opts *bind.TransactOption
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *ethregistrar.RenewRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *ethregistrar.RenewRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *ethregistrar.RenewRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IETHRenewerV1_Renew_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Renew'
@@ -1048,18 +1040,18 @@ func (_c *IETHRenewerV1_Renew_Call) Run(run func(ctx context.Context, opts *bind
 	return _c
 }
 
-func (_c *IETHRenewerV1_Renew_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IETHRenewerV1_Renew_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IETHRenewerV1_Renew_Call) Return(transaction core.Transaction, err error) *IETHRenewerV1_Renew_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IETHRenewerV1_Renew_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *ethregistrar.RenewRequest) (core.Transaction, *types.Hash, error)) *IETHRenewerV1_Renew_Call {
+func (_c *IETHRenewerV1_Renew_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *ethregistrar.RenewRequest) (core.Transaction, error)) *IETHRenewerV1_Renew_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // RenewBatch provides a mock function for the type IETHRenewerV1
-func (_mock *IETHRenewerV1) RenewBatch(ctx context.Context, opts *bind.TransactOptions, req *ethregistrar.RenewBatchRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IETHRenewerV1) RenewBatch(ctx context.Context, opts *bind.TransactOptions, req *ethregistrar.RenewBatchRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1067,9 +1059,8 @@ func (_mock *IETHRenewerV1) RenewBatch(ctx context.Context, opts *bind.TransactO
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *ethregistrar.RenewBatchRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *ethregistrar.RenewBatchRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *ethregistrar.RenewBatchRequest) core.Transaction); ok {
@@ -1079,19 +1070,12 @@ func (_mock *IETHRenewerV1) RenewBatch(ctx context.Context, opts *bind.TransactO
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *ethregistrar.RenewBatchRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *ethregistrar.RenewBatchRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *ethregistrar.RenewBatchRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IETHRenewerV1_RenewBatch_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RenewBatch'
@@ -1130,18 +1114,18 @@ func (_c *IETHRenewerV1_RenewBatch_Call) Run(run func(ctx context.Context, opts 
 	return _c
 }
 
-func (_c *IETHRenewerV1_RenewBatch_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IETHRenewerV1_RenewBatch_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IETHRenewerV1_RenewBatch_Call) Return(transaction core.Transaction, err error) *IETHRenewerV1_RenewBatch_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IETHRenewerV1_RenewBatch_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *ethregistrar.RenewBatchRequest) (core.Transaction, *types.Hash, error)) *IETHRenewerV1_RenewBatch_Call {
+func (_c *IETHRenewerV1_RenewBatch_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *ethregistrar.RenewBatchRequest) (core.Transaction, error)) *IETHRenewerV1_RenewBatch_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // RenounceOwnership provides a mock function for the type IETHRenewerV1
-func (_mock *IETHRenewerV1) RenounceOwnership(ctx context.Context, opts *bind.TransactOptions, req *ethregistrar.ContractRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IETHRenewerV1) RenounceOwnership(ctx context.Context, opts *bind.TransactOptions, req *ethregistrar.ContractRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1149,9 +1133,8 @@ func (_mock *IETHRenewerV1) RenounceOwnership(ctx context.Context, opts *bind.Tr
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *ethregistrar.ContractRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *ethregistrar.ContractRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *ethregistrar.ContractRequest) core.Transaction); ok {
@@ -1161,19 +1144,12 @@ func (_mock *IETHRenewerV1) RenounceOwnership(ctx context.Context, opts *bind.Tr
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *ethregistrar.ContractRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *ethregistrar.ContractRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *ethregistrar.ContractRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IETHRenewerV1_RenounceOwnership_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RenounceOwnership'
@@ -1212,12 +1188,12 @@ func (_c *IETHRenewerV1_RenounceOwnership_Call) Run(run func(ctx context.Context
 	return _c
 }
 
-func (_c *IETHRenewerV1_RenounceOwnership_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IETHRenewerV1_RenounceOwnership_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IETHRenewerV1_RenounceOwnership_Call) Return(transaction core.Transaction, err error) *IETHRenewerV1_RenounceOwnership_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IETHRenewerV1_RenounceOwnership_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *ethregistrar.ContractRequest) (core.Transaction, *types.Hash, error)) *IETHRenewerV1_RenounceOwnership_Call {
+func (_c *IETHRenewerV1_RenounceOwnership_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *ethregistrar.ContractRequest) (core.Transaction, error)) *IETHRenewerV1_RenounceOwnership_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1297,7 +1273,7 @@ func (_c *IETHRenewerV1_RentPriceOracle_Call) RunAndReturn(run func(ctx context.
 }
 
 // SetRegistrarResolver provides a mock function for the type IETHRenewerV1
-func (_mock *IETHRenewerV1) SetRegistrarResolver(ctx context.Context, opts *bind.TransactOptions, req *ethrenewerv1.SetRegistrarResolverRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IETHRenewerV1) SetRegistrarResolver(ctx context.Context, opts *bind.TransactOptions, req *ethrenewerv1.SetRegistrarResolverRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1305,9 +1281,8 @@ func (_mock *IETHRenewerV1) SetRegistrarResolver(ctx context.Context, opts *bind
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *ethrenewerv1.SetRegistrarResolverRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *ethrenewerv1.SetRegistrarResolverRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *ethrenewerv1.SetRegistrarResolverRequest) core.Transaction); ok {
@@ -1317,19 +1292,12 @@ func (_mock *IETHRenewerV1) SetRegistrarResolver(ctx context.Context, opts *bind
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *ethrenewerv1.SetRegistrarResolverRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *ethrenewerv1.SetRegistrarResolverRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *ethrenewerv1.SetRegistrarResolverRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IETHRenewerV1_SetRegistrarResolver_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetRegistrarResolver'
@@ -1368,18 +1336,18 @@ func (_c *IETHRenewerV1_SetRegistrarResolver_Call) Run(run func(ctx context.Cont
 	return _c
 }
 
-func (_c *IETHRenewerV1_SetRegistrarResolver_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IETHRenewerV1_SetRegistrarResolver_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IETHRenewerV1_SetRegistrarResolver_Call) Return(transaction core.Transaction, err error) *IETHRenewerV1_SetRegistrarResolver_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IETHRenewerV1_SetRegistrarResolver_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *ethrenewerv1.SetRegistrarResolverRequest) (core.Transaction, *types.Hash, error)) *IETHRenewerV1_SetRegistrarResolver_Call {
+func (_c *IETHRenewerV1_SetRegistrarResolver_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *ethrenewerv1.SetRegistrarResolverRequest) (core.Transaction, error)) *IETHRenewerV1_SetRegistrarResolver_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SetRentPriceOracle provides a mock function for the type IETHRenewerV1
-func (_mock *IETHRenewerV1) SetRentPriceOracle(ctx context.Context, opts *bind.TransactOptions, req *ethrenewerv1.SetRentPriceOracleRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IETHRenewerV1) SetRentPriceOracle(ctx context.Context, opts *bind.TransactOptions, req *ethrenewerv1.SetRentPriceOracleRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1387,9 +1355,8 @@ func (_mock *IETHRenewerV1) SetRentPriceOracle(ctx context.Context, opts *bind.T
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *ethrenewerv1.SetRentPriceOracleRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *ethrenewerv1.SetRentPriceOracleRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *ethrenewerv1.SetRentPriceOracleRequest) core.Transaction); ok {
@@ -1399,19 +1366,12 @@ func (_mock *IETHRenewerV1) SetRentPriceOracle(ctx context.Context, opts *bind.T
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *ethrenewerv1.SetRentPriceOracleRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *ethrenewerv1.SetRentPriceOracleRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *ethrenewerv1.SetRentPriceOracleRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IETHRenewerV1_SetRentPriceOracle_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetRentPriceOracle'
@@ -1450,12 +1410,12 @@ func (_c *IETHRenewerV1_SetRentPriceOracle_Call) Run(run func(ctx context.Contex
 	return _c
 }
 
-func (_c *IETHRenewerV1_SetRentPriceOracle_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IETHRenewerV1_SetRentPriceOracle_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IETHRenewerV1_SetRentPriceOracle_Call) Return(transaction core.Transaction, err error) *IETHRenewerV1_SetRentPriceOracle_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IETHRenewerV1_SetRentPriceOracle_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *ethrenewerv1.SetRentPriceOracleRequest) (core.Transaction, *types.Hash, error)) *IETHRenewerV1_SetRentPriceOracle_Call {
+func (_c *IETHRenewerV1_SetRentPriceOracle_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *ethrenewerv1.SetRentPriceOracleRequest) (core.Transaction, error)) *IETHRenewerV1_SetRentPriceOracle_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1533,7 +1493,7 @@ func (_c *IETHRenewerV1_SupportsInterface_Call) RunAndReturn(run func(ctx contex
 }
 
 // SyncWrapper provides a mock function for the type IETHRenewerV1
-func (_mock *IETHRenewerV1) SyncWrapper(ctx context.Context, opts *bind.TransactOptions, req *ethrenewerv1.SyncWrapperRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IETHRenewerV1) SyncWrapper(ctx context.Context, opts *bind.TransactOptions, req *ethrenewerv1.SyncWrapperRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1541,9 +1501,8 @@ func (_mock *IETHRenewerV1) SyncWrapper(ctx context.Context, opts *bind.Transact
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *ethrenewerv1.SyncWrapperRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *ethrenewerv1.SyncWrapperRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *ethrenewerv1.SyncWrapperRequest) core.Transaction); ok {
@@ -1553,19 +1512,12 @@ func (_mock *IETHRenewerV1) SyncWrapper(ctx context.Context, opts *bind.Transact
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *ethrenewerv1.SyncWrapperRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *ethrenewerv1.SyncWrapperRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *ethrenewerv1.SyncWrapperRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IETHRenewerV1_SyncWrapper_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SyncWrapper'
@@ -1604,18 +1556,18 @@ func (_c *IETHRenewerV1_SyncWrapper_Call) Run(run func(ctx context.Context, opts
 	return _c
 }
 
-func (_c *IETHRenewerV1_SyncWrapper_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IETHRenewerV1_SyncWrapper_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IETHRenewerV1_SyncWrapper_Call) Return(transaction core.Transaction, err error) *IETHRenewerV1_SyncWrapper_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IETHRenewerV1_SyncWrapper_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *ethrenewerv1.SyncWrapperRequest) (core.Transaction, *types.Hash, error)) *IETHRenewerV1_SyncWrapper_Call {
+func (_c *IETHRenewerV1_SyncWrapper_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *ethrenewerv1.SyncWrapperRequest) (core.Transaction, error)) *IETHRenewerV1_SyncWrapper_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // TransferOwnership provides a mock function for the type IETHRenewerV1
-func (_mock *IETHRenewerV1) TransferOwnership(ctx context.Context, opts *bind.TransactOptions, req *erc173.TransferOwnershipRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IETHRenewerV1) TransferOwnership(ctx context.Context, opts *bind.TransactOptions, req *erc173.TransferOwnershipRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1623,9 +1575,8 @@ func (_mock *IETHRenewerV1) TransferOwnership(ctx context.Context, opts *bind.Tr
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc173.TransferOwnershipRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc173.TransferOwnershipRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc173.TransferOwnershipRequest) core.Transaction); ok {
@@ -1635,19 +1586,12 @@ func (_mock *IETHRenewerV1) TransferOwnership(ctx context.Context, opts *bind.Tr
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc173.TransferOwnershipRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc173.TransferOwnershipRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc173.TransferOwnershipRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IETHRenewerV1_TransferOwnership_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'TransferOwnership'
@@ -1686,18 +1630,18 @@ func (_c *IETHRenewerV1_TransferOwnership_Call) Run(run func(ctx context.Context
 	return _c
 }
 
-func (_c *IETHRenewerV1_TransferOwnership_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IETHRenewerV1_TransferOwnership_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IETHRenewerV1_TransferOwnership_Call) Return(transaction core.Transaction, err error) *IETHRenewerV1_TransferOwnership_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IETHRenewerV1_TransferOwnership_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc173.TransferOwnershipRequest) (core.Transaction, *types.Hash, error)) *IETHRenewerV1_TransferOwnership_Call {
+func (_c *IETHRenewerV1_TransferOwnership_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc173.TransferOwnershipRequest) (core.Transaction, error)) *IETHRenewerV1_TransferOwnership_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // TransferRegistrarOwnership provides a mock function for the type IETHRenewerV1
-func (_mock *IETHRenewerV1) TransferRegistrarOwnership(ctx context.Context, opts *bind.TransactOptions, req *ethrenewerv1.TransferRegistrarOwnershipRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IETHRenewerV1) TransferRegistrarOwnership(ctx context.Context, opts *bind.TransactOptions, req *ethrenewerv1.TransferRegistrarOwnershipRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1705,9 +1649,8 @@ func (_mock *IETHRenewerV1) TransferRegistrarOwnership(ctx context.Context, opts
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *ethrenewerv1.TransferRegistrarOwnershipRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *ethrenewerv1.TransferRegistrarOwnershipRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *ethrenewerv1.TransferRegistrarOwnershipRequest) core.Transaction); ok {
@@ -1717,19 +1660,12 @@ func (_mock *IETHRenewerV1) TransferRegistrarOwnership(ctx context.Context, opts
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *ethrenewerv1.TransferRegistrarOwnershipRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *ethrenewerv1.TransferRegistrarOwnershipRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *ethrenewerv1.TransferRegistrarOwnershipRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IETHRenewerV1_TransferRegistrarOwnership_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'TransferRegistrarOwnership'
@@ -1768,12 +1704,12 @@ func (_c *IETHRenewerV1_TransferRegistrarOwnership_Call) Run(run func(ctx contex
 	return _c
 }
 
-func (_c *IETHRenewerV1_TransferRegistrarOwnership_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IETHRenewerV1_TransferRegistrarOwnership_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IETHRenewerV1_TransferRegistrarOwnership_Call) Return(transaction core.Transaction, err error) *IETHRenewerV1_TransferRegistrarOwnership_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IETHRenewerV1_TransferRegistrarOwnership_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *ethrenewerv1.TransferRegistrarOwnershipRequest) (core.Transaction, *types.Hash, error)) *IETHRenewerV1_TransferRegistrarOwnership_Call {
+func (_c *IETHRenewerV1_TransferRegistrarOwnership_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *ethrenewerv1.TransferRegistrarOwnershipRequest) (core.Transaction, error)) *IETHRenewerV1_TransferRegistrarOwnership_Call {
 	_c.Call.Return(run)
 	return _c
 }

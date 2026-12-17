@@ -33,13 +33,13 @@ type IETHRenewerV1 interface {
 	CallRenewBatch(ctx context.Context, opts *bind.CallOptions, req *ethregistrar.RenewBatchRequest) error
 	CallSyncWrapper(ctx context.Context, opts *bind.CallOptions, req *SyncWrapperRequest) error
 
-	Renew(ctx context.Context, opts *bind.TransactOptions, req *ethregistrar.RenewRequest) (core.Transaction, *types.Hash, error)
-	RenewBatch(ctx context.Context, opts *bind.TransactOptions, req *ethregistrar.RenewBatchRequest) (core.Transaction, *types.Hash, error)
-	SyncWrapper(ctx context.Context, opts *bind.TransactOptions, req *SyncWrapperRequest) (core.Transaction, *types.Hash, error)
-	SetRentPriceOracle(ctx context.Context, opts *bind.TransactOptions, req *SetRentPriceOracleRequest) (core.Transaction, *types.Hash, error)
-	SetRegistrarResolver(ctx context.Context, opts *bind.TransactOptions, req *SetRegistrarResolverRequest) (core.Transaction, *types.Hash, error)
-	TransferRegistrarOwnership(ctx context.Context, opts *bind.TransactOptions, req *TransferRegistrarOwnershipRequest) (core.Transaction, *types.Hash, error)
-	RenounceOwnership(ctx context.Context, opts *bind.TransactOptions, req *ethregistrar.ContractRequest) (core.Transaction, *types.Hash, error)
+	Renew(ctx context.Context, opts *bind.TransactOptions, req *ethregistrar.RenewRequest) (core.Transaction, error)
+	RenewBatch(ctx context.Context, opts *bind.TransactOptions, req *ethregistrar.RenewBatchRequest) (core.Transaction, error)
+	SyncWrapper(ctx context.Context, opts *bind.TransactOptions, req *SyncWrapperRequest) (core.Transaction, error)
+	SetRentPriceOracle(ctx context.Context, opts *bind.TransactOptions, req *SetRentPriceOracleRequest) (core.Transaction, error)
+	SetRegistrarResolver(ctx context.Context, opts *bind.TransactOptions, req *SetRegistrarResolverRequest) (core.Transaction, error)
+	TransferRegistrarOwnership(ctx context.Context, opts *bind.TransactOptions, req *TransferRegistrarOwnershipRequest) (core.Transaction, error)
+	RenounceOwnership(ctx context.Context, opts *bind.TransactOptions, req *ethregistrar.ContractRequest) (core.Transaction, error)
 }
 
 var _ IETHRenewerV1 = (*ETHRenewerV1)(nil)
@@ -280,129 +280,129 @@ func (r *ETHRenewerV1) CallSyncWrapper(ctx context.Context, opts *bind.CallOptio
 }
 
 // Renew extends req.RenewData.Label in v2 and v1, pulling the price from the sender in req.PaymentToken; approve the renewer first.
-func (r *ETHRenewerV1) Renew(ctx context.Context, opts *bind.TransactOptions, req *ethregistrar.RenewRequest) (core.Transaction, *types.Hash, error) {
+func (r *ETHRenewerV1) Renew(ctx context.Context, opts *bind.TransactOptions, req *ethregistrar.RenewRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("ethrenewerv1: renew: %w", err)
+		return nil, fmt.Errorf("ethrenewerv1: renew: %w", err)
 	}
 
 	calldata, err := ethregistrar.EncodeRenew(req.RenewData, req.PaymentToken)
 	if err != nil {
-		return nil, nil, fmt.Errorf("ethrenewerv1: renew: %w", err)
+		return nil, fmt.Errorf("ethrenewerv1: renew: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, r.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, r.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("ethrenewerv1: renew: %w", MapRevertError(err))
+		return signed, fmt.Errorf("ethrenewerv1: renew: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // RenewBatch renews every label in one payment; approve the summed price first.
-func (r *ETHRenewerV1) RenewBatch(ctx context.Context, opts *bind.TransactOptions, req *ethregistrar.RenewBatchRequest) (core.Transaction, *types.Hash, error) {
+func (r *ETHRenewerV1) RenewBatch(ctx context.Context, opts *bind.TransactOptions, req *ethregistrar.RenewBatchRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("ethrenewerv1: renewBatch: %w", err)
+		return nil, fmt.Errorf("ethrenewerv1: renewBatch: %w", err)
 	}
 
 	calldata, err := ethregistrar.EncodeRenewBatch(req.RenewData, req.PaymentToken)
 	if err != nil {
-		return nil, nil, fmt.Errorf("ethrenewerv1: renewBatch: %w", err)
+		return nil, fmt.Errorf("ethrenewerv1: renewBatch: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, r.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, r.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("ethrenewerv1: renewBatch: %w", MapRevertError(err))
+		return signed, fmt.Errorf("ethrenewerv1: renewBatch: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // SyncWrapper copies each label's BaseRegistrar expiry to the NameWrapper; anyone may call it.
-func (r *ETHRenewerV1) SyncWrapper(ctx context.Context, opts *bind.TransactOptions, req *SyncWrapperRequest) (core.Transaction, *types.Hash, error) {
+func (r *ETHRenewerV1) SyncWrapper(ctx context.Context, opts *bind.TransactOptions, req *SyncWrapperRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("ethrenewerv1: syncWrapper: %w", err)
+		return nil, fmt.Errorf("ethrenewerv1: syncWrapper: %w", err)
 	}
 
 	calldata, err := EncodeSyncWrapper(req.Labels)
 	if err != nil {
-		return nil, nil, fmt.Errorf("ethrenewerv1: syncWrapper: %w", err)
+		return nil, fmt.Errorf("ethrenewerv1: syncWrapper: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, r.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, r.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("ethrenewerv1: syncWrapper: %w", MapRevertError(err))
+		return signed, fmt.Errorf("ethrenewerv1: syncWrapper: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // SetRentPriceOracle swaps the pricing oracle; the sender must be the owner.
-func (r *ETHRenewerV1) SetRentPriceOracle(ctx context.Context, opts *bind.TransactOptions, req *SetRentPriceOracleRequest) (core.Transaction, *types.Hash, error) {
+func (r *ETHRenewerV1) SetRentPriceOracle(ctx context.Context, opts *bind.TransactOptions, req *SetRentPriceOracleRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("ethrenewerv1: setRentPriceOracle: %w", err)
+		return nil, fmt.Errorf("ethrenewerv1: setRentPriceOracle: %w", err)
 	}
 
 	calldata, err := EncodeSetRentPriceOracle(req.Oracle)
 	if err != nil {
-		return nil, nil, fmt.Errorf("ethrenewerv1: setRentPriceOracle: %w", err)
+		return nil, fmt.Errorf("ethrenewerv1: setRentPriceOracle: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, r.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, r.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("ethrenewerv1: setRentPriceOracle: %w", MapRevertError(err))
+		return signed, fmt.Errorf("ethrenewerv1: setRentPriceOracle: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // SetRegistrarResolver sets the v1 BaseRegistrar's .eth resolver; the sender must be the owner.
-func (r *ETHRenewerV1) SetRegistrarResolver(ctx context.Context, opts *bind.TransactOptions, req *SetRegistrarResolverRequest) (core.Transaction, *types.Hash, error) {
+func (r *ETHRenewerV1) SetRegistrarResolver(ctx context.Context, opts *bind.TransactOptions, req *SetRegistrarResolverRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("ethrenewerv1: setRegistrarResolver: %w", err)
+		return nil, fmt.Errorf("ethrenewerv1: setRegistrarResolver: %w", err)
 	}
 
 	calldata, err := EncodeSetRegistrarResolver(req.Resolver)
 	if err != nil {
-		return nil, nil, fmt.Errorf("ethrenewerv1: setRegistrarResolver: %w", err)
+		return nil, fmt.Errorf("ethrenewerv1: setRegistrarResolver: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, r.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, r.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("ethrenewerv1: setRegistrarResolver: %w", MapRevertError(err))
+		return signed, fmt.Errorf("ethrenewerv1: setRegistrarResolver: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // TransferRegistrarOwnership hands the v1 BaseRegistrar to req.NewOwner; the sender must be the owner and the new owner non-zero.
-func (r *ETHRenewerV1) TransferRegistrarOwnership(ctx context.Context, opts *bind.TransactOptions, req *TransferRegistrarOwnershipRequest) (core.Transaction, *types.Hash, error) {
+func (r *ETHRenewerV1) TransferRegistrarOwnership(ctx context.Context, opts *bind.TransactOptions, req *TransferRegistrarOwnershipRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("ethrenewerv1: transferRegistrarOwnership: %w", err)
+		return nil, fmt.Errorf("ethrenewerv1: transferRegistrarOwnership: %w", err)
 	}
 
 	calldata, err := EncodeTransferRegistrarOwnership(req.NewOwner)
 	if err != nil {
-		return nil, nil, fmt.Errorf("ethrenewerv1: transferRegistrarOwnership: %w", err)
+		return nil, fmt.Errorf("ethrenewerv1: transferRegistrarOwnership: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, r.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, r.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("ethrenewerv1: transferRegistrarOwnership: %w", MapRevertError(err))
+		return signed, fmt.Errorf("ethrenewerv1: transferRegistrarOwnership: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // RenounceOwnership drops the owner for good, freezing the oracle and the v1 registrar.
-func (r *ETHRenewerV1) RenounceOwnership(ctx context.Context, opts *bind.TransactOptions, req *ethregistrar.ContractRequest) (core.Transaction, *types.Hash, error) {
+func (r *ETHRenewerV1) RenounceOwnership(ctx context.Context, opts *bind.TransactOptions, req *ethregistrar.ContractRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("ethrenewerv1: renounceOwnership: %w", err)
+		return nil, fmt.Errorf("ethrenewerv1: renounceOwnership: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, r.c, opts, req.Contract, EncodeRenounceOwnership())
+	signed, err := bind.Transact(ctx, r.c, opts, req.Contract, EncodeRenounceOwnership())
 	if err != nil {
-		return signed, nil, fmt.Errorf("ethrenewerv1: renounceOwnership: %w", MapRevertError(err))
+		return signed, fmt.Errorf("ethrenewerv1: renounceOwnership: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }

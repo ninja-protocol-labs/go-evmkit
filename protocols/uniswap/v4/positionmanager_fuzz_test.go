@@ -1333,7 +1333,9 @@ func FuzzPositionManagerModifyLiquiditiesThroughClient(f *testing.F) {
 			return nil
 		}).Once()
 
-		_, hash, err := NewPositionManager(c).ModifyLiquidities(t.Context(), bind.NewTransactOptions(key, tmpl), NewModifyLiquiditiesRequest(testPositionManager, actions, params, deadline, native))
+		signed, err := NewPositionManager(c).ModifyLiquidities(t.Context(), bind.NewTransactOptions(key, tmpl), NewModifyLiquiditiesRequest(testPositionManager, actions, params, deadline, native))
+		require.NoError(t, err)
+		hash, err := signed.Hash()
 		require.NoError(t, err)
 		require.True(t, hash.Equal(core.Keccak256(raw)))
 

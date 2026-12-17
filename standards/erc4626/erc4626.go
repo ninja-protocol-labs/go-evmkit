@@ -35,10 +35,10 @@ type IERC4626 interface {
 	CallWithdraw(ctx context.Context, opts *bind.CallOptions, req *WithdrawRequest) (*big.Int, error)
 	CallRedeem(ctx context.Context, opts *bind.CallOptions, req *RedeemRequest) (*big.Int, error)
 
-	Deposit(ctx context.Context, opts *bind.TransactOptions, req *DepositRequest) (core.Transaction, *types.Hash, error)
-	Mint(ctx context.Context, opts *bind.TransactOptions, req *MintRequest) (core.Transaction, *types.Hash, error)
-	Withdraw(ctx context.Context, opts *bind.TransactOptions, req *WithdrawRequest) (core.Transaction, *types.Hash, error)
-	Redeem(ctx context.Context, opts *bind.TransactOptions, req *RedeemRequest) (core.Transaction, *types.Hash, error)
+	Deposit(ctx context.Context, opts *bind.TransactOptions, req *DepositRequest) (core.Transaction, error)
+	Mint(ctx context.Context, opts *bind.TransactOptions, req *MintRequest) (core.Transaction, error)
+	Withdraw(ctx context.Context, opts *bind.TransactOptions, req *WithdrawRequest) (core.Transaction, error)
+	Redeem(ctx context.Context, opts *bind.TransactOptions, req *RedeemRequest) (core.Transaction, error)
 }
 
 var _ IERC4626 = (*ERC4626)(nil)
@@ -433,77 +433,77 @@ func (e *ERC4626) CallRedeem(ctx context.Context, opts *bind.CallOptions, req *R
 }
 
 // Deposit sends deposit(assets, receiver) on req.Contract, signed by opts.Signer; vaults that pull assets with transferFrom (OpenZeppelin's) need an allowance of req.Assets first.
-func (e *ERC4626) Deposit(ctx context.Context, opts *bind.TransactOptions, req *DepositRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC4626) Deposit(ctx context.Context, opts *bind.TransactOptions, req *DepositRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc4626: deposit: %w", err)
+		return nil, fmt.Errorf("erc4626: deposit: %w", err)
 	}
 
 	calldata, err := EncodeDeposit(req.Assets, req.Receiver)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc4626: deposit: %w", err)
+		return nil, fmt.Errorf("erc4626: deposit: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc4626: deposit: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc4626: deposit: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Mint sends mint(shares, receiver) on req.Contract, signed by opts.Signer; transferFrom vaults need an allowance covering the cost, which PreviewMint quotes at the queried block.
-func (e *ERC4626) Mint(ctx context.Context, opts *bind.TransactOptions, req *MintRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC4626) Mint(ctx context.Context, opts *bind.TransactOptions, req *MintRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc4626: mint: %w", err)
+		return nil, fmt.Errorf("erc4626: mint: %w", err)
 	}
 
 	calldata, err := EncodeMint(req.Shares, req.Receiver)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc4626: mint: %w", err)
+		return nil, fmt.Errorf("erc4626: mint: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc4626: mint: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc4626: mint: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Withdraw sends withdraw(assets, receiver, owner) on req.Contract, signed by opts.Signer as owner or as a share spender.
-func (e *ERC4626) Withdraw(ctx context.Context, opts *bind.TransactOptions, req *WithdrawRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC4626) Withdraw(ctx context.Context, opts *bind.TransactOptions, req *WithdrawRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc4626: withdraw: %w", err)
+		return nil, fmt.Errorf("erc4626: withdraw: %w", err)
 	}
 
 	calldata, err := EncodeWithdraw(req.Assets, req.Receiver, req.Owner)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc4626: withdraw: %w", err)
+		return nil, fmt.Errorf("erc4626: withdraw: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc4626: withdraw: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc4626: withdraw: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Redeem sends redeem(shares, receiver, owner) on req.Contract, signed by opts.Signer as owner or as a share spender.
-func (e *ERC4626) Redeem(ctx context.Context, opts *bind.TransactOptions, req *RedeemRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC4626) Redeem(ctx context.Context, opts *bind.TransactOptions, req *RedeemRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc4626: redeem: %w", err)
+		return nil, fmt.Errorf("erc4626: redeem: %w", err)
 	}
 
 	calldata, err := EncodeRedeem(req.Shares, req.Receiver, req.Owner)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc4626: redeem: %w", err)
+		return nil, fmt.Errorf("erc4626: redeem: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc4626: redeem: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc4626: redeem: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }

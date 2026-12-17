@@ -30,14 +30,14 @@ type IEntryPoint interface {
 	GetDepositInfo(ctx context.Context, opts *bind.CallOptions, req *AccountRequest) (*DepositInfo, error)
 	BalanceOf(ctx context.Context, opts *bind.CallOptions, req *AccountRequest) (*big.Int, error)
 
-	HandleOps(ctx context.Context, opts *bind.TransactOptions, req *HandleOpsRequest) (core.Transaction, *types.Hash, error)
-	HandleAggregatedOps(ctx context.Context, opts *bind.TransactOptions, req *HandleAggregatedOpsRequest) (core.Transaction, *types.Hash, error)
-	DepositTo(ctx context.Context, opts *bind.TransactOptions, req *DepositToRequest) (core.Transaction, *types.Hash, error)
-	AddStake(ctx context.Context, opts *bind.TransactOptions, req *AddStakeRequest) (core.Transaction, *types.Hash, error)
-	UnlockStake(ctx context.Context, opts *bind.TransactOptions, req *EntryPointRequest) (core.Transaction, *types.Hash, error)
-	WithdrawStake(ctx context.Context, opts *bind.TransactOptions, req *WithdrawStakeRequest) (core.Transaction, *types.Hash, error)
-	WithdrawTo(ctx context.Context, opts *bind.TransactOptions, req *WithdrawToRequest) (core.Transaction, *types.Hash, error)
-	IncrementNonce(ctx context.Context, opts *bind.TransactOptions, req *IncrementNonceRequest) (core.Transaction, *types.Hash, error)
+	HandleOps(ctx context.Context, opts *bind.TransactOptions, req *HandleOpsRequest) (core.Transaction, error)
+	HandleAggregatedOps(ctx context.Context, opts *bind.TransactOptions, req *HandleAggregatedOpsRequest) (core.Transaction, error)
+	DepositTo(ctx context.Context, opts *bind.TransactOptions, req *DepositToRequest) (core.Transaction, error)
+	AddStake(ctx context.Context, opts *bind.TransactOptions, req *AddStakeRequest) (core.Transaction, error)
+	UnlockStake(ctx context.Context, opts *bind.TransactOptions, req *EntryPointRequest) (core.Transaction, error)
+	WithdrawStake(ctx context.Context, opts *bind.TransactOptions, req *WithdrawStakeRequest) (core.Transaction, error)
+	WithdrawTo(ctx context.Context, opts *bind.TransactOptions, req *WithdrawToRequest) (core.Transaction, error)
+	IncrementNonce(ctx context.Context, opts *bind.TransactOptions, req *IncrementNonceRequest) (core.Transaction, error)
 }
 
 // IAggregator mirrors IAggregator, the signature aggregator a bundler queries before handleAggregatedOps.
@@ -331,150 +331,150 @@ func (e *EntryPoint) BalanceOf(ctx context.Context, opts *bind.CallOptions, req 
 }
 
 // HandleOps sends a bundle as opts.Signer; an EIP-7702 op's first delegation needs opts' builder to carry the sender's authorization (tx.NewSetCodeBuilder).
-func (e *EntryPoint) HandleOps(ctx context.Context, opts *bind.TransactOptions, req *HandleOpsRequest) (core.Transaction, *types.Hash, error) {
+func (e *EntryPoint) HandleOps(ctx context.Context, opts *bind.TransactOptions, req *HandleOpsRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc4337: handleOps: %w", err)
+		return nil, fmt.Errorf("erc4337: handleOps: %w", err)
 	}
 
 	calldata, err := EncodeHandleOps(req.Ops, req.Beneficiary)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc4337: handleOps: %w", err)
+		return nil, fmt.Errorf("erc4337: handleOps: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc4337: handleOps: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc4337: handleOps: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // HandleAggregatedOps sends a bundle whose ops are grouped by signature aggregator.
-func (e *EntryPoint) HandleAggregatedOps(ctx context.Context, opts *bind.TransactOptions, req *HandleAggregatedOpsRequest) (core.Transaction, *types.Hash, error) {
+func (e *EntryPoint) HandleAggregatedOps(ctx context.Context, opts *bind.TransactOptions, req *HandleAggregatedOpsRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc4337: handleAggregatedOps: %w", err)
+		return nil, fmt.Errorf("erc4337: handleAggregatedOps: %w", err)
 	}
 
 	calldata, err := EncodeHandleAggregatedOps(req.OpsPerAggregator, req.Beneficiary)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc4337: handleAggregatedOps: %w", err)
+		return nil, fmt.Errorf("erc4337: handleAggregatedOps: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc4337: handleAggregatedOps: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc4337: handleAggregatedOps: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // DepositTo adds opts' value to req.Account's deposit.
-func (e *EntryPoint) DepositTo(ctx context.Context, opts *bind.TransactOptions, req *DepositToRequest) (core.Transaction, *types.Hash, error) {
+func (e *EntryPoint) DepositTo(ctx context.Context, opts *bind.TransactOptions, req *DepositToRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc4337: depositTo: %w", err)
+		return nil, fmt.Errorf("erc4337: depositTo: %w", err)
 	}
 
 	calldata, err := EncodeDepositTo(req.Account)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc4337: depositTo: %w", err)
+		return nil, fmt.Errorf("erc4337: depositTo: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc4337: depositTo: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc4337: depositTo: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // AddStake adds opts' value to opts.Signer's stake and sets its unstake delay.
-func (e *EntryPoint) AddStake(ctx context.Context, opts *bind.TransactOptions, req *AddStakeRequest) (core.Transaction, *types.Hash, error) {
+func (e *EntryPoint) AddStake(ctx context.Context, opts *bind.TransactOptions, req *AddStakeRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc4337: addStake: %w", err)
+		return nil, fmt.Errorf("erc4337: addStake: %w", err)
 	}
 
 	calldata, err := EncodeAddStake(req.UnstakeDelaySec)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc4337: addStake: %w", err)
+		return nil, fmt.Errorf("erc4337: addStake: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc4337: addStake: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc4337: addStake: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // UnlockStake starts opts.Signer's unstake delay; WithdrawStake works once it has passed.
-func (e *EntryPoint) UnlockStake(ctx context.Context, opts *bind.TransactOptions, req *EntryPointRequest) (core.Transaction, *types.Hash, error) {
+func (e *EntryPoint) UnlockStake(ctx context.Context, opts *bind.TransactOptions, req *EntryPointRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc4337: unlockStake: %w", err)
+		return nil, fmt.Errorf("erc4337: unlockStake: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, EncodeUnlockStake())
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, EncodeUnlockStake())
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc4337: unlockStake: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc4337: unlockStake: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // WithdrawStake sends opts.Signer's whole unlocked stake to req.WithdrawAddress.
-func (e *EntryPoint) WithdrawStake(ctx context.Context, opts *bind.TransactOptions, req *WithdrawStakeRequest) (core.Transaction, *types.Hash, error) {
+func (e *EntryPoint) WithdrawStake(ctx context.Context, opts *bind.TransactOptions, req *WithdrawStakeRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc4337: withdrawStake: %w", err)
+		return nil, fmt.Errorf("erc4337: withdrawStake: %w", err)
 	}
 
 	calldata, err := EncodeWithdrawStake(req.WithdrawAddress)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc4337: withdrawStake: %w", err)
+		return nil, fmt.Errorf("erc4337: withdrawStake: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc4337: withdrawStake: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc4337: withdrawStake: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // WithdrawTo sends req.WithdrawAmount of opts.Signer's deposit to req.WithdrawAddress.
-func (e *EntryPoint) WithdrawTo(ctx context.Context, opts *bind.TransactOptions, req *WithdrawToRequest) (core.Transaction, *types.Hash, error) {
+func (e *EntryPoint) WithdrawTo(ctx context.Context, opts *bind.TransactOptions, req *WithdrawToRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc4337: withdrawTo: %w", err)
+		return nil, fmt.Errorf("erc4337: withdrawTo: %w", err)
 	}
 
 	calldata, err := EncodeWithdrawTo(req.WithdrawAddress, req.WithdrawAmount)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc4337: withdrawTo: %w", err)
+		return nil, fmt.Errorf("erc4337: withdrawTo: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc4337: withdrawTo: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc4337: withdrawTo: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // IncrementNonce moves opts.Signer's own sequence for req.Key, e.g. to invalidate a signed op.
-func (e *EntryPoint) IncrementNonce(ctx context.Context, opts *bind.TransactOptions, req *IncrementNonceRequest) (core.Transaction, *types.Hash, error) {
+func (e *EntryPoint) IncrementNonce(ctx context.Context, opts *bind.TransactOptions, req *IncrementNonceRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc4337: incrementNonce: %w", err)
+		return nil, fmt.Errorf("erc4337: incrementNonce: %w", err)
 	}
 
 	calldata, err := EncodeIncrementNonce(req.Key)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc4337: incrementNonce: %w", err)
+		return nil, fmt.Errorf("erc4337: incrementNonce: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc4337: incrementNonce: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc4337: incrementNonce: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // ValidateSignatures returns nil when req.Signature is a valid aggregate of req.UserOps; a mismatch reverts.

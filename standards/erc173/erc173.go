@@ -8,7 +8,6 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
-	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc5313"
@@ -19,7 +18,7 @@ type IERC173 interface {
 	erc5313.IERC5313
 	erc165.IERC165
 
-	TransferOwnership(ctx context.Context, opts *bind.TransactOptions, req *TransferOwnershipRequest) (core.Transaction, *types.Hash, error)
+	TransferOwnership(ctx context.Context, opts *bind.TransactOptions, req *TransferOwnershipRequest) (core.Transaction, error)
 }
 
 var _ IERC173 = (*ERC173)(nil)
@@ -42,20 +41,20 @@ func New(cli rpc.Client) *ERC173 {
 }
 
 // TransferOwnership sends transferOwnership(newOwner); the zero address renounces per ERC-173, though OpenZeppelin Ownable rejects it with ErrInvalidOwner.
-func (e *ERC173) TransferOwnership(ctx context.Context, opts *bind.TransactOptions, req *TransferOwnershipRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC173) TransferOwnership(ctx context.Context, opts *bind.TransactOptions, req *TransferOwnershipRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc173: transferOwnership: %w", err)
+		return nil, fmt.Errorf("erc173: transferOwnership: %w", err)
 	}
 
 	calldata, err := EncodeTransferOwnership(req.NewOwner)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc173: transferOwnership: %w", err)
+		return nil, fmt.Errorf("erc173: transferOwnership: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc173: transferOwnership: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc173: transferOwnership: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }

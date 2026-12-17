@@ -240,15 +240,13 @@ func TestMethodsRejectInvalidRequestsWithoutRPC(t *testing.T) {
 			return err
 		}, "reverseregistraradapter: callClaimWithHCA: invalid request: contract is nil"},
 		{"claim", func() error {
-			signed, hash, err := a.Claim(t.Context(), topts, &ClaimRequest{})
+			signed, err := a.Claim(t.Context(), topts, &ClaimRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "reverseregistraradapter: claim: invalid request: contract is nil"},
 		{"claimWithHCA", func() error {
-			signed, hash, err := a.ClaimWithHCA(t.Context(), topts, &ClaimRequest{})
+			signed, err := a.ClaimWithHCA(t.Context(), topts, &ClaimRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "reverseregistraradapter: claimWithHCA: invalid request: contract is nil"},
 	} {
@@ -271,19 +269,19 @@ func TestWritesSignAndSend(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
 		calldata string
-		send     func(a *ReverseRegistrarAdapter, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send     func(a *ReverseRegistrarAdapter, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
 		{
 			"claim",
 			"0x21c0b3420000000000000000000000003333333333333333333333333333333333333333000000000000000000000000e99638b40e4fff0129d56f03b55b6bbc4bbe49b5",
-			func(a *ReverseRegistrarAdapter, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(a *ReverseRegistrarAdapter, opts *bind.TransactOptions) (core.Transaction, error) {
 				return a.Claim(t.Context(), opts, NewClaimRequest(contract, account, resolver))
 			},
 		},
 		{
 			"claimWithHCA",
 			"0xc90695df0000000000000000000000003333333333333333333333333333333333333333000000000000000000000000e99638b40e4fff0129d56f03b55b6bbc4bbe49b5",
-			func(a *ReverseRegistrarAdapter, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(a *ReverseRegistrarAdapter, opts *bind.TransactOptions) (core.Transaction, error) {
 				return a.ClaimWithHCA(t.Context(), opts, NewClaimRequest(contract, account, resolver))
 			},
 		},
@@ -311,7 +309,9 @@ func TestWritesSignAndSend(t *testing.T) {
 				return nil
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			signed, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			require.NoError(t, err)
+			hash, err := signed.Hash()
 			require.NoError(t, err)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
 			require.Equal(t, uint64(7), signed.AddressNonce())
@@ -340,13 +340,13 @@ func TestWritesMapEstimateRevertToTypedErrors(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		data string
-		send func(a *ReverseRegistrarAdapter, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send func(a *ReverseRegistrarAdapter, opts *bind.TransactOptions) (core.Transaction, error)
 		want error
 	}{
 		{
 			"claim of a foreign account",
 			"0x0d1b7e4e0000000000000000000000002222222222222222222222222222222222222222",
-			func(a *ReverseRegistrarAdapter, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(a *ReverseRegistrarAdapter, opts *bind.TransactOptions) (core.Transaction, error) {
 				return a.Claim(t.Context(), opts, NewClaimRequest(contract, account, account))
 			},
 			ErrUnauthorizedNamer,
@@ -354,7 +354,7 @@ func TestWritesMapEstimateRevertToTypedErrors(t *testing.T) {
 		{
 			"claimWithHCA from an EOA",
 			"0x8d8590480000000000000000000000002222222222222222222222222222222222222222",
-			func(a *ReverseRegistrarAdapter, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(a *ReverseRegistrarAdapter, opts *bind.TransactOptions) (core.Transaction, error) {
 				return a.ClaimWithHCA(t.Context(), opts, NewClaimRequest(contract, account, account))
 			},
 			ErrHCADeploymentNotTrusted,
@@ -374,10 +374,9 @@ func TestWritesMapEstimateRevertToTypedErrors(t *testing.T) {
 				return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + tc.data + `"`)})
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			signed, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
 			require.ErrorIs(t, err, tc.want)
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 		})
 	}
 }
@@ -413,7 +412,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		WithGasLimit(90_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, _, err = New(c).Claim(ctx, bind.NewTransactOptions(key, tmpl), NewClaimRequest(contract, account, account))
+	_, err = New(c).Claim(ctx, bind.NewTransactOptions(key, tmpl), NewClaimRequest(contract, account, account))
 	require.NoError(t, err)
 }
 
@@ -441,12 +440,11 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 		return &rpc.ResponseError{Code: -32000, Message: "nonce too low"}
 	}).Twice()
 
-	signed, hash, err := New(c).Claim(t.Context(), bind.NewTransactOptions(key, tmpl), NewClaimRequest(contract, account, account))
+	signed, err := New(c).Claim(t.Context(), bind.NewTransactOptions(key, tmpl), NewClaimRequest(contract, account, account))
 	require.ErrorContains(t, err, "reverseregistraradapter: claim: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotErrorIs(t, err, ErrUnknown)
 	require.NotErrorIs(t, err, bind.ErrInvalidRequest)
-	require.Nil(t, hash)
 	require.NotNil(t, signed)
 	require.Equal(t, uint64(9), signed.AddressNonce())
 	signedHash, err := signed.Hash()

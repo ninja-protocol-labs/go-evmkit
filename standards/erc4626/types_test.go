@@ -797,36 +797,32 @@ func TestClientMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 		{
 			"deposit",
 			func() error {
-				signed, hash, err := e.Deposit(t.Context(), nil, &DepositRequest{})
+				signed, err := e.Deposit(t.Context(), nil, &DepositRequest{})
 				require.Nil(t, signed)
-				require.Nil(t, hash)
 				return err
 			},
 		},
 		{
 			"mint",
 			func() error {
-				signed, hash, err := e.Mint(t.Context(), nil, &MintRequest{})
+				signed, err := e.Mint(t.Context(), nil, &MintRequest{})
 				require.Nil(t, signed)
-				require.Nil(t, hash)
 				return err
 			},
 		},
 		{
 			"withdraw",
 			func() error {
-				signed, hash, err := e.Withdraw(t.Context(), nil, &WithdrawRequest{})
+				signed, err := e.Withdraw(t.Context(), nil, &WithdrawRequest{})
 				require.Nil(t, signed)
-				require.Nil(t, hash)
 				return err
 			},
 		},
 		{
 			"redeem",
 			func() error {
-				signed, hash, err := e.Redeem(t.Context(), nil, &RedeemRequest{})
+				signed, err := e.Redeem(t.Context(), nil, &RedeemRequest{})
 				require.Nil(t, signed)
-				require.Nil(t, hash)
 				return err
 			},
 		},

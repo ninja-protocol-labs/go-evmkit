@@ -533,75 +533,75 @@ func TestRouterMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	require.EqualError(t, err, "uniswapv2: callRemoveLiquidityETHSupportingFeeOnTransferTokens: "+(&RemoveLiquidityETHSupportingFeeOnTransferTokensRequest{}).Validate().Error())
 	_, err = r.CallRemoveLiquidityETHWithPermitSupportingFeeOnTransferTokens(ctx, nil, &RemoveLiquidityETHWithPermitSupportingFeeOnTransferTokensRequest{})
 	require.EqualError(t, err, "uniswapv2: callRemoveLiquidityETHWithPermitSupportingFeeOnTransferTokens: "+(&RemoveLiquidityETHWithPermitSupportingFeeOnTransferTokensRequest{}).Validate().Error())
-	_, _, err = r.AddLiquidity(ctx, opts, &AddLiquidityRequest{})
+	_, err = r.AddLiquidity(ctx, opts, &AddLiquidityRequest{})
 	require.EqualError(t, err, "uniswapv2: addLiquidity: "+(&AddLiquidityRequest{}).Validate().Error())
-	_, _, err = r.AddLiquidityETH(ctx, opts, &AddLiquidityETHRequest{})
+	_, err = r.AddLiquidityETH(ctx, opts, &AddLiquidityETHRequest{})
 	require.EqualError(t, err, "uniswapv2: addLiquidityETH: "+(&AddLiquidityETHRequest{}).Validate().Error())
-	_, _, err = r.RemoveLiquidity(ctx, opts, &RemoveLiquidityRequest{})
+	_, err = r.RemoveLiquidity(ctx, opts, &RemoveLiquidityRequest{})
 	require.EqualError(t, err, "uniswapv2: removeLiquidity: "+(&RemoveLiquidityRequest{}).Validate().Error())
-	_, _, err = r.RemoveLiquidityETH(ctx, opts, &RemoveLiquidityETHRequest{})
+	_, err = r.RemoveLiquidityETH(ctx, opts, &RemoveLiquidityETHRequest{})
 	require.EqualError(t, err, "uniswapv2: removeLiquidityETH: "+(&RemoveLiquidityETHRequest{}).Validate().Error())
-	_, _, err = r.RemoveLiquidityWithPermit(ctx, opts, &RemoveLiquidityWithPermitRequest{})
+	_, err = r.RemoveLiquidityWithPermit(ctx, opts, &RemoveLiquidityWithPermitRequest{})
 	require.EqualError(t, err, "uniswapv2: removeLiquidityWithPermit: "+(&RemoveLiquidityWithPermitRequest{}).Validate().Error())
-	_, _, err = r.RemoveLiquidityETHWithPermit(ctx, opts, &RemoveLiquidityETHWithPermitRequest{})
+	_, err = r.RemoveLiquidityETHWithPermit(ctx, opts, &RemoveLiquidityETHWithPermitRequest{})
 	require.EqualError(t, err, "uniswapv2: removeLiquidityETHWithPermit: "+(&RemoveLiquidityETHWithPermitRequest{}).Validate().Error())
-	_, _, err = r.SwapExactTokensForTokens(ctx, opts, &SwapExactTokensForTokensRequest{})
+	_, err = r.SwapExactTokensForTokens(ctx, opts, &SwapExactTokensForTokensRequest{})
 	require.EqualError(t, err, "uniswapv2: swapExactTokensForTokens: "+(&SwapExactTokensForTokensRequest{}).Validate().Error())
-	_, _, err = r.SwapTokensForExactTokens(ctx, opts, &SwapTokensForExactTokensRequest{})
+	_, err = r.SwapTokensForExactTokens(ctx, opts, &SwapTokensForExactTokensRequest{})
 	require.EqualError(t, err, "uniswapv2: swapTokensForExactTokens: "+(&SwapTokensForExactTokensRequest{}).Validate().Error())
-	_, _, err = r.SwapExactETHForTokens(ctx, opts, &SwapExactETHForTokensRequest{})
+	_, err = r.SwapExactETHForTokens(ctx, opts, &SwapExactETHForTokensRequest{})
 	require.EqualError(t, err, "uniswapv2: swapExactETHForTokens: "+(&SwapExactETHForTokensRequest{}).Validate().Error())
-	_, _, err = r.SwapTokensForExactETH(ctx, opts, &SwapTokensForExactETHRequest{})
+	_, err = r.SwapTokensForExactETH(ctx, opts, &SwapTokensForExactETHRequest{})
 	require.EqualError(t, err, "uniswapv2: swapTokensForExactETH: "+(&SwapTokensForExactETHRequest{}).Validate().Error())
-	_, _, err = r.SwapExactTokensForETH(ctx, opts, &SwapExactTokensForETHRequest{})
+	_, err = r.SwapExactTokensForETH(ctx, opts, &SwapExactTokensForETHRequest{})
 	require.EqualError(t, err, "uniswapv2: swapExactTokensForETH: "+(&SwapExactTokensForETHRequest{}).Validate().Error())
-	_, _, err = r.SwapETHForExactTokens(ctx, opts, &SwapETHForExactTokensRequest{})
+	_, err = r.SwapETHForExactTokens(ctx, opts, &SwapETHForExactTokensRequest{})
 	require.EqualError(t, err, "uniswapv2: swapETHForExactTokens: "+(&SwapETHForExactTokensRequest{}).Validate().Error())
-	_, _, err = r.RemoveLiquidityETHSupportingFeeOnTransferTokens(ctx, opts, &RemoveLiquidityETHSupportingFeeOnTransferTokensRequest{})
+	_, err = r.RemoveLiquidityETHSupportingFeeOnTransferTokens(ctx, opts, &RemoveLiquidityETHSupportingFeeOnTransferTokensRequest{})
 	require.EqualError(t, err, "uniswapv2: removeLiquidityETHSupportingFeeOnTransferTokens: "+(&RemoveLiquidityETHSupportingFeeOnTransferTokensRequest{}).Validate().Error())
-	_, _, err = r.RemoveLiquidityETHWithPermitSupportingFeeOnTransferTokens(ctx, opts, &RemoveLiquidityETHWithPermitSupportingFeeOnTransferTokensRequest{})
+	_, err = r.RemoveLiquidityETHWithPermitSupportingFeeOnTransferTokens(ctx, opts, &RemoveLiquidityETHWithPermitSupportingFeeOnTransferTokensRequest{})
 	require.EqualError(t, err, "uniswapv2: removeLiquidityETHWithPermitSupportingFeeOnTransferTokens: "+(&RemoveLiquidityETHWithPermitSupportingFeeOnTransferTokensRequest{}).Validate().Error())
-	_, _, err = r.SwapExactTokensForTokensSupportingFeeOnTransferTokens(ctx, opts, &SwapExactTokensForTokensSupportingFeeOnTransferTokensRequest{})
+	_, err = r.SwapExactTokensForTokensSupportingFeeOnTransferTokens(ctx, opts, &SwapExactTokensForTokensSupportingFeeOnTransferTokensRequest{})
 	require.EqualError(t, err, "uniswapv2: swapExactTokensForTokensSupportingFeeOnTransferTokens: "+(&SwapExactTokensForTokensSupportingFeeOnTransferTokensRequest{}).Validate().Error())
-	_, _, err = r.SwapExactETHForTokensSupportingFeeOnTransferTokens(ctx, opts, &SwapExactETHForTokensSupportingFeeOnTransferTokensRequest{})
+	_, err = r.SwapExactETHForTokensSupportingFeeOnTransferTokens(ctx, opts, &SwapExactETHForTokensSupportingFeeOnTransferTokensRequest{})
 	require.EqualError(t, err, "uniswapv2: swapExactETHForTokensSupportingFeeOnTransferTokens: "+(&SwapExactETHForTokensSupportingFeeOnTransferTokensRequest{}).Validate().Error())
-	_, _, err = r.SwapExactTokensForETHSupportingFeeOnTransferTokens(ctx, opts, &SwapExactTokensForETHSupportingFeeOnTransferTokensRequest{})
+	_, err = r.SwapExactTokensForETHSupportingFeeOnTransferTokens(ctx, opts, &SwapExactTokensForETHSupportingFeeOnTransferTokensRequest{})
 	require.EqualError(t, err, "uniswapv2: swapExactTokensForETHSupportingFeeOnTransferTokens: "+(&SwapExactTokensForETHSupportingFeeOnTransferTokensRequest{}).Validate().Error())
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 
-	_, _, err = r.SwapExactTokensForTokens(ctx, opts, NewSwapExactTokensForTokensRequest(router, big.NewInt(1), big.NewInt(0), []*types.Address{a, nil}, to, big.NewInt(1)))
+	_, err = r.SwapExactTokensForTokens(ctx, opts, NewSwapExactTokensForTokensRequest(router, big.NewInt(1), big.NewInt(0), []*types.Address{a, nil}, to, big.NewInt(1)))
 	require.EqualError(t, err, "uniswapv2: swapExactTokensForTokens: invalid request: path[1] is nil")
 
-	_, _, err = r.SwapExactTokensForTokens(ctx, opts, NewSwapExactTokensForTokensRequest(router, big.NewInt(-1), big.NewInt(0), path, to, big.NewInt(1)))
+	_, err = r.SwapExactTokensForTokens(ctx, opts, NewSwapExactTokensForTokensRequest(router, big.NewInt(-1), big.NewInt(0), path, to, big.NewInt(1)))
 	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
 
-	_, _, err = r.AddLiquidity(ctx, nil, NewAddLiquidityRequest(router, a, b, big.NewInt(1), big.NewInt(1), big.NewInt(0), big.NewInt(0), to, big.NewInt(1)))
+	_, err = r.AddLiquidity(ctx, nil, NewAddLiquidityRequest(router, a, b, big.NewInt(1), big.NewInt(1), big.NewInt(0), big.NewInt(0), to, big.NewInt(1)))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv2: addLiquidity: bind: transact: invalid options: options is nil")
 
-	_, _, err = r.SwapExactETHForTokens(ctx, nil, NewSwapExactETHForTokensRequest(router, big.NewInt(0), path, to, big.NewInt(1), big.NewInt(1)))
+	_, err = r.SwapExactETHForTokens(ctx, nil, NewSwapExactETHForTokensRequest(router, big.NewInt(0), path, to, big.NewInt(1), big.NewInt(1)))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv2: swapExactETHForTokens: bind: transact: invalid options: options is nil")
 
 	_, err = r.CallAddLiquidityETH(ctx, bind.NewCallOptions().WithValue(big.NewInt(1)), NewAddLiquidityETHRequest(router, a, big.NewInt(1007), big.NewInt(2007), big.NewInt(3007), to, big.NewInt(1_700_000_000), big.NewInt(4007)))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv2: callAddLiquidityETH: invalid options: value must be nil")
-	_, _, err = r.AddLiquidityETH(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewAddLiquidityETHRequest(router, a, big.NewInt(1007), big.NewInt(2007), big.NewInt(3007), to, big.NewInt(1_700_000_000), big.NewInt(4007)))
+	_, err = r.AddLiquidityETH(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewAddLiquidityETHRequest(router, a, big.NewInt(1007), big.NewInt(2007), big.NewInt(3007), to, big.NewInt(1_700_000_000), big.NewInt(4007)))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv2: addLiquidityETH: invalid options: value must be nil")
 	_, err = r.CallSwapExactETHForTokens(ctx, bind.NewCallOptions().WithValue(big.NewInt(1)), NewSwapExactETHForTokensRequest(router, big.NewInt(1007), path, to, big.NewInt(1_700_000_000), big.NewInt(2007)))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv2: callSwapExactETHForTokens: invalid options: value must be nil")
-	_, _, err = r.SwapExactETHForTokens(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewSwapExactETHForTokensRequest(router, big.NewInt(1007), path, to, big.NewInt(1_700_000_000), big.NewInt(2007)))
+	_, err = r.SwapExactETHForTokens(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewSwapExactETHForTokensRequest(router, big.NewInt(1007), path, to, big.NewInt(1_700_000_000), big.NewInt(2007)))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv2: swapExactETHForTokens: invalid options: value must be nil")
 	_, err = r.CallSwapETHForExactTokens(ctx, bind.NewCallOptions().WithValue(big.NewInt(1)), NewSwapETHForExactTokensRequest(router, big.NewInt(1007), path, to, big.NewInt(1_700_000_000), big.NewInt(2007)))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv2: callSwapETHForExactTokens: invalid options: value must be nil")
-	_, _, err = r.SwapETHForExactTokens(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewSwapETHForExactTokensRequest(router, big.NewInt(1007), path, to, big.NewInt(1_700_000_000), big.NewInt(2007)))
+	_, err = r.SwapETHForExactTokens(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewSwapETHForExactTokensRequest(router, big.NewInt(1007), path, to, big.NewInt(1_700_000_000), big.NewInt(2007)))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv2: swapETHForExactTokens: invalid options: value must be nil")
-	_, _, err = r.SwapExactETHForTokensSupportingFeeOnTransferTokens(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewSwapExactETHForTokensSupportingFeeOnTransferTokensRequest(router, big.NewInt(1007), path, to, big.NewInt(1_700_000_000), big.NewInt(2007)))
+	_, err = r.SwapExactETHForTokensSupportingFeeOnTransferTokens(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewSwapExactETHForTokensSupportingFeeOnTransferTokensRequest(router, big.NewInt(1007), path, to, big.NewInt(1_700_000_000), big.NewInt(2007)))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv2: swapExactETHForTokensSupportingFeeOnTransferTokens: invalid options: value must be nil")
 }
@@ -657,13 +657,13 @@ func TestRouterWritesSignAndSend(t *testing.T) {
 		name      string
 		calldata  []byte
 		wantValue *big.Int
-		send      func(r *Router, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send      func(r *Router, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
 		{
 			"addLiquidity",
 			addLiquidityData,
 			nil,
-			func(r *Router, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(r *Router, opts *bind.TransactOptions) (core.Transaction, error) {
 				return r.AddLiquidity(t.Context(), opts, NewAddLiquidityRequest(router, a, b, big.NewInt(1007), big.NewInt(2007), big.NewInt(3007), big.NewInt(4007), to, big.NewInt(1_700_000_000)))
 			},
 		},
@@ -671,7 +671,7 @@ func TestRouterWritesSignAndSend(t *testing.T) {
 			"addLiquidityETH",
 			addLiquidityETHData,
 			big.NewInt(4007),
-			func(r *Router, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(r *Router, opts *bind.TransactOptions) (core.Transaction, error) {
 				return r.AddLiquidityETH(t.Context(), opts, NewAddLiquidityETHRequest(router, a, big.NewInt(1007), big.NewInt(2007), big.NewInt(3007), to, big.NewInt(1_700_000_000), big.NewInt(4007)))
 			},
 		},
@@ -679,7 +679,7 @@ func TestRouterWritesSignAndSend(t *testing.T) {
 			"removeLiquidity",
 			removeLiquidityData,
 			nil,
-			func(r *Router, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(r *Router, opts *bind.TransactOptions) (core.Transaction, error) {
 				return r.RemoveLiquidity(t.Context(), opts, NewRemoveLiquidityRequest(router, a, b, big.NewInt(1007), big.NewInt(2007), big.NewInt(3007), to, big.NewInt(1_700_000_000)))
 			},
 		},
@@ -687,7 +687,7 @@ func TestRouterWritesSignAndSend(t *testing.T) {
 			"removeLiquidityETH",
 			removeLiquidityETHData,
 			nil,
-			func(r *Router, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(r *Router, opts *bind.TransactOptions) (core.Transaction, error) {
 				return r.RemoveLiquidityETH(t.Context(), opts, NewRemoveLiquidityETHRequest(router, a, big.NewInt(1007), big.NewInt(2007), big.NewInt(3007), to, big.NewInt(1_700_000_000)))
 			},
 		},
@@ -695,7 +695,7 @@ func TestRouterWritesSignAndSend(t *testing.T) {
 			"removeLiquidityWithPermit",
 			removeLiquidityWithPermitData,
 			nil,
-			func(r *Router, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(r *Router, opts *bind.TransactOptions) (core.Transaction, error) {
 				return r.RemoveLiquidityWithPermit(t.Context(), opts, NewRemoveLiquidityWithPermitRequest(router, a, b, big.NewInt(1007), big.NewInt(2007), big.NewInt(3007), to, big.NewInt(1_700_000_000), true, sig))
 			},
 		},
@@ -703,7 +703,7 @@ func TestRouterWritesSignAndSend(t *testing.T) {
 			"removeLiquidityETHWithPermit",
 			removeLiquidityETHWithPermitData,
 			nil,
-			func(r *Router, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(r *Router, opts *bind.TransactOptions) (core.Transaction, error) {
 				return r.RemoveLiquidityETHWithPermit(t.Context(), opts, NewRemoveLiquidityETHWithPermitRequest(router, a, big.NewInt(1007), big.NewInt(2007), big.NewInt(3007), to, big.NewInt(1_700_000_000), true, sig))
 			},
 		},
@@ -711,7 +711,7 @@ func TestRouterWritesSignAndSend(t *testing.T) {
 			"swapExactTokensForTokens",
 			swapExactTokensForTokensData,
 			nil,
-			func(r *Router, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(r *Router, opts *bind.TransactOptions) (core.Transaction, error) {
 				return r.SwapExactTokensForTokens(t.Context(), opts, NewSwapExactTokensForTokensRequest(router, big.NewInt(1007), big.NewInt(2007), path, to, big.NewInt(1_700_000_000)))
 			},
 		},
@@ -719,7 +719,7 @@ func TestRouterWritesSignAndSend(t *testing.T) {
 			"swapTokensForExactTokens",
 			swapTokensForExactTokensData,
 			nil,
-			func(r *Router, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(r *Router, opts *bind.TransactOptions) (core.Transaction, error) {
 				return r.SwapTokensForExactTokens(t.Context(), opts, NewSwapTokensForExactTokensRequest(router, big.NewInt(1007), big.NewInt(2007), path, to, big.NewInt(1_700_000_000)))
 			},
 		},
@@ -727,7 +727,7 @@ func TestRouterWritesSignAndSend(t *testing.T) {
 			"swapExactETHForTokens",
 			swapExactETHForTokensData,
 			big.NewInt(2007),
-			func(r *Router, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(r *Router, opts *bind.TransactOptions) (core.Transaction, error) {
 				return r.SwapExactETHForTokens(t.Context(), opts, NewSwapExactETHForTokensRequest(router, big.NewInt(1007), path, to, big.NewInt(1_700_000_000), big.NewInt(2007)))
 			},
 		},
@@ -735,7 +735,7 @@ func TestRouterWritesSignAndSend(t *testing.T) {
 			"swapTokensForExactETH",
 			swapTokensForExactETHData,
 			nil,
-			func(r *Router, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(r *Router, opts *bind.TransactOptions) (core.Transaction, error) {
 				return r.SwapTokensForExactETH(t.Context(), opts, NewSwapTokensForExactETHRequest(router, big.NewInt(1007), big.NewInt(2007), path, to, big.NewInt(1_700_000_000)))
 			},
 		},
@@ -743,7 +743,7 @@ func TestRouterWritesSignAndSend(t *testing.T) {
 			"swapExactTokensForETH",
 			swapExactTokensForETHData,
 			nil,
-			func(r *Router, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(r *Router, opts *bind.TransactOptions) (core.Transaction, error) {
 				return r.SwapExactTokensForETH(t.Context(), opts, NewSwapExactTokensForETHRequest(router, big.NewInt(1007), big.NewInt(2007), path, to, big.NewInt(1_700_000_000)))
 			},
 		},
@@ -751,7 +751,7 @@ func TestRouterWritesSignAndSend(t *testing.T) {
 			"swapETHForExactTokens",
 			swapETHForExactTokensData,
 			big.NewInt(2007),
-			func(r *Router, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(r *Router, opts *bind.TransactOptions) (core.Transaction, error) {
 				return r.SwapETHForExactTokens(t.Context(), opts, NewSwapETHForExactTokensRequest(router, big.NewInt(1007), path, to, big.NewInt(1_700_000_000), big.NewInt(2007)))
 			},
 		},
@@ -759,7 +759,7 @@ func TestRouterWritesSignAndSend(t *testing.T) {
 			"removeLiquidityETHSupportingFeeOnTransferTokens",
 			removeLiquidityETHSupportingFeeOnTransferTokensData,
 			nil,
-			func(r *Router, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(r *Router, opts *bind.TransactOptions) (core.Transaction, error) {
 				return r.RemoveLiquidityETHSupportingFeeOnTransferTokens(t.Context(), opts, NewRemoveLiquidityETHSupportingFeeOnTransferTokensRequest(router, a, big.NewInt(1007), big.NewInt(2007), big.NewInt(3007), to, big.NewInt(1_700_000_000)))
 			},
 		},
@@ -767,7 +767,7 @@ func TestRouterWritesSignAndSend(t *testing.T) {
 			"removeLiquidityETHWithPermitSupportingFeeOnTransferTokens",
 			removeLiquidityETHWithPermitSupportingFeeOnTransferTokensData,
 			nil,
-			func(r *Router, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(r *Router, opts *bind.TransactOptions) (core.Transaction, error) {
 				return r.RemoveLiquidityETHWithPermitSupportingFeeOnTransferTokens(t.Context(), opts, NewRemoveLiquidityETHWithPermitSupportingFeeOnTransferTokensRequest(router, a, big.NewInt(1007), big.NewInt(2007), big.NewInt(3007), to, big.NewInt(1_700_000_000), true, sig))
 			},
 		},
@@ -775,7 +775,7 @@ func TestRouterWritesSignAndSend(t *testing.T) {
 			"swapExactTokensForTokensSupportingFeeOnTransferTokens",
 			swapExactTokensForTokensSupportingFeeOnTransferTokensData,
 			nil,
-			func(r *Router, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(r *Router, opts *bind.TransactOptions) (core.Transaction, error) {
 				return r.SwapExactTokensForTokensSupportingFeeOnTransferTokens(t.Context(), opts, NewSwapExactTokensForTokensSupportingFeeOnTransferTokensRequest(router, big.NewInt(1007), big.NewInt(2007), path, to, big.NewInt(1_700_000_000)))
 			},
 		},
@@ -783,7 +783,7 @@ func TestRouterWritesSignAndSend(t *testing.T) {
 			"swapExactETHForTokensSupportingFeeOnTransferTokens",
 			swapExactETHForTokensSupportingFeeOnTransferTokensData,
 			big.NewInt(2007),
-			func(r *Router, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(r *Router, opts *bind.TransactOptions) (core.Transaction, error) {
 				return r.SwapExactETHForTokensSupportingFeeOnTransferTokens(t.Context(), opts, NewSwapExactETHForTokensSupportingFeeOnTransferTokensRequest(router, big.NewInt(1007), path, to, big.NewInt(1_700_000_000), big.NewInt(2007)))
 			},
 		},
@@ -791,7 +791,7 @@ func TestRouterWritesSignAndSend(t *testing.T) {
 			"swapExactTokensForETHSupportingFeeOnTransferTokens",
 			swapExactTokensForETHSupportingFeeOnTransferTokensData,
 			nil,
-			func(r *Router, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(r *Router, opts *bind.TransactOptions) (core.Transaction, error) {
 				return r.SwapExactTokensForETHSupportingFeeOnTransferTokens(t.Context(), opts, NewSwapExactTokensForETHSupportingFeeOnTransferTokensRequest(router, big.NewInt(1007), big.NewInt(2007), path, to, big.NewInt(1_700_000_000)))
 			},
 		},
@@ -815,7 +815,9 @@ func TestRouterWritesSignAndSend(t *testing.T) {
 			}).Once()
 
 			opts := bind.NewTransactOptions(key, tmpl)
-			signed, hash, err := tc.send(NewRouter(c), opts)
+			signed, err := tc.send(NewRouter(c), opts)
+			require.NoError(t, err)
+			hash, err := signed.Hash()
 			require.NoError(t, err)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
 			require.Equal(t, uint64(7), signed.AddressNonce())
@@ -865,12 +867,11 @@ func TestRouterWritesMapEstimateRevertToSentinel(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revert) + `"`)})
 	}).Once()
 
-	signed, hash, err := NewRouter(c).SwapETHForExactTokens(t.Context(), bind.NewTransactOptions(key, tmpl), NewSwapETHForExactTokensRequest(router, big.NewInt(1), path, to, big.NewInt(1), big.NewInt(5)))
+	signed, err := NewRouter(c).SwapETHForExactTokens(t.Context(), bind.NewTransactOptions(key, tmpl), NewSwapETHForExactTokensRequest(router, big.NewInt(1), path, to, big.NewInt(1), big.NewInt(5)))
 	require.ErrorIs(t, err, ErrExpired)
 	require.NotErrorIs(t, err, ErrUnknown)
 	require.ErrorContains(t, err, "uniswapv2: swapETHForExactTokens: ")
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 }
 
 func TestRouterWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
@@ -890,11 +891,10 @@ func TestRouterWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32000, Message: "nonce too low"}).Twice()
 
-	signed, hash, err := NewRouter(c).AddLiquidityETH(t.Context(), bind.NewTransactOptions(key, tmpl), NewAddLiquidityETHRequest(router, a, big.NewInt(1000), big.NewInt(0), big.NewInt(0), to, big.NewInt(1), big.NewInt(777)))
+	signed, err := NewRouter(c).AddLiquidityETH(t.Context(), bind.NewTransactOptions(key, tmpl), NewAddLiquidityETHRequest(router, a, big.NewInt(1000), big.NewInt(0), big.NewInt(0), to, big.NewInt(1), big.NewInt(777)))
 	require.ErrorContains(t, err, "uniswapv2: addLiquidityETH: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotErrorIs(t, err, ErrUnknown)
-	require.Nil(t, hash)
 	require.NotNil(t, signed)
 	require.Equal(t, uint64(9), signed.AddressNonce())
 	dyn, ok := signed.(*core.DynamicFeeTx)
@@ -939,7 +939,7 @@ func TestRouterCallsPropagateContext(t *testing.T) {
 		WithGasLimit(3_000_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, _, err = NewRouter(cli).SwapExactETHForTokens(ctx, bind.NewTransactOptions(key, tmpl), NewSwapExactETHForTokensRequest(router, big.NewInt(0), path, to, big.NewInt(1), big.NewInt(1)))
+	_, err = NewRouter(cli).SwapExactETHForTokens(ctx, bind.NewTransactOptions(key, tmpl), NewSwapExactETHForTokensRequest(router, big.NewInt(0), path, to, big.NewInt(1), big.NewInt(1)))
 	require.NoError(t, err)
 }
 

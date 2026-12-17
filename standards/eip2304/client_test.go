@@ -107,9 +107,13 @@ func TestSetAddrSendsCalldata(t *testing.T) {
 
 	script, err := ParseAddress(CoinTypeBitcoin, "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa")
 	require.NoError(t, err)
-	_, setHash, err := client.SetAddr(t.Context(), opts, NewSetAddrRequest(resolver, eth, CoinTypeBitcoin, script))
+	setTx, err := client.SetAddr(t.Context(), opts, NewSetAddrRequest(resolver, eth, CoinTypeBitcoin, script))
 	require.NoError(t, err)
-	signed, clearHash, err := client.SetAddr(t.Context(), opts, NewSetAddrRequest(resolver, eth, CoinTypeEthereum, nil))
+	setHash, err := setTx.Hash()
+	require.NoError(t, err)
+	signed, err := client.SetAddr(t.Context(), opts, NewSetAddrRequest(resolver, eth, CoinTypeEthereum, nil))
+	require.NoError(t, err)
+	clearHash, err := signed.Hash()
 	require.NoError(t, err)
 	require.Equal(t, uint64(7), signed.AddressNonce())
 
@@ -143,10 +147,9 @@ func TestSetAddrReturnsSignedTxOnBroadcastFailure(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32000, Message: "nonce too low"}).Twice()
 
-	signed, hash, err := New(c).SetAddr(t.Context(), bind.NewTransactOptions(key, tmpl), NewSetAddrRequest(resolver, types.MustNewHashFromHex("0x93cdeb708b7545dc668eb9280176169d1c33cfd8ed6f04690a0bcc88a93fc4ae"), CoinTypeDogecoin, []byte{0x76}))
+	signed, err := New(c).SetAddr(t.Context(), bind.NewTransactOptions(key, tmpl), NewSetAddrRequest(resolver, types.MustNewHashFromHex("0x93cdeb708b7545dc668eb9280176169d1c33cfd8ed6f04690a0bcc88a93fc4ae"), CoinTypeDogecoin, []byte{0x76}))
 	require.ErrorContains(t, err, "eip2304: setAddr: ")
 	require.ErrorContains(t, err, "nonce too low")
-	require.Nil(t, hash)
 	require.NotNil(t, signed)
 	require.Equal(t, uint64(11), signed.AddressNonce())
 }
@@ -164,10 +167,9 @@ func TestInvalidRequestsDoNotCallRPC(t *testing.T) {
 		require.ErrorContains(t, err, "eip2304: addr: ")
 	}
 	for _, req := range []*SetAddrRequest{nil, NewSetAddrRequest(nil, node, 0, nil), NewSetAddrRequest(resolver, nil, 0, nil)} {
-		signed, hash, err := client.SetAddr(t.Context(), bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), req)
+		signed, err := client.SetAddr(t.Context(), bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), req)
 		require.ErrorIs(t, err, bind.ErrInvalidRequest)
 		require.ErrorContains(t, err, "eip2304: setAddr: ")
 		require.Nil(t, signed)
-		require.Nil(t, hash)
 	}
 }

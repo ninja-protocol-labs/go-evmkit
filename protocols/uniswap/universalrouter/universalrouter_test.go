@@ -251,7 +251,9 @@ func (s *UniversalRouterSuite) SetupSuite() {
 	if s.nodeInterface != nil {
 		delegateTmpl = nodeinterface.NewSetCodeTemplate(s.nodeInterface, delegateCfg)
 	}
-	delegateTx, delegateHash, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, delegateTmpl), s.feeRecipient, nil)
+	delegateTx, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, delegateTmpl), s.feeRecipient, nil)
+	s.Require().NoError(err)
+	delegateHash, err := delegateTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, delegateTx.MaxFee())
@@ -302,7 +304,9 @@ func (s *UniversalRouterSuite) SetupSuite() {
 			WithBaseFeeMultiplier(150).
 			WithGasLimitBuffer(s.LimitBuffer)
 
-		deployTx, hash, err := s.deployer.Deploy(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), deploy.NewCreate2Request(s.nicks, deployment))
+		deployTx, err := s.deployer.Deploy(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), deploy.NewCreate2Request(s.nicks, deployment))
+		s.Require().NoError(err)
+		hash, err := deployTx.Hash()
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, deployTx.MaxFee())
@@ -332,7 +336,9 @@ func (s *UniversalRouterSuite) SetupSuite() {
 		mintTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 			WithBaseFeeMultiplier(150).
 			WithGasLimitBuffer(s.LimitBuffer)
-		mintTx, mintHash, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, mintTmpl), token, calldata)
+		mintTx, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, mintTmpl), token, calldata)
+		s.Require().NoError(err)
+		mintHash, err := mintTx.Hash()
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, mintTx.MaxFee())
@@ -346,7 +352,9 @@ func (s *UniversalRouterSuite) SetupSuite() {
 		accountMintData, err := tokenMintFn.EncodeCall(s.account, s.MintValue)
 		s.Require().NoError(err)
 		accountMintTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-		accountMintTx, accountMintHash, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, accountMintTmpl), token, accountMintData)
+		accountMintTx, err := bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, accountMintTmpl), token, accountMintData)
+		s.Require().NoError(err)
+		accountMintHash, err := accountMintTx.Hash()
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, accountMintTx.MaxFee())
@@ -358,7 +366,9 @@ func (s *UniversalRouterSuite) SetupSuite() {
 
 		for _, spender := range []*types.Address{s.poolModifyLiquidityTest, s.permit2Contract} {
 			approveTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-			approveTx, approveHash, err := s.erc20.Approve(s.T().Context(), bind.NewTransactOptions(s.signer, approveTmpl), erc20.NewApproveRequest(token, spender, s.MintValue))
+			approveTx, err := s.erc20.Approve(s.T().Context(), bind.NewTransactOptions(s.signer, approveTmpl), erc20.NewApproveRequest(token, spender, s.MintValue))
+			s.Require().NoError(err)
+			approveHash, err := approveTx.Hash()
 			s.Require().NoError(err)
 			s.mu.Lock()
 			s.totalFee.Add(s.totalFee, approveTx.MaxFee())
@@ -390,7 +400,9 @@ func (s *UniversalRouterSuite) SetupSuite() {
 
 	for _, key := range []*v4.PoolKey{s.key, s.key2} {
 		initTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-		initTx, initHash, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, initTmpl), NewExecuteRequest(s.router, NewPlanner().Append(NewV4InitializePoolInput(key, sqrtPriceX96)), big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+		initTx, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, initTmpl), NewExecuteRequest(s.router, NewPlanner().Append(NewV4InitializePoolInput(key, sqrtPriceX96)), big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+		s.Require().NoError(err)
+		initHash, err := initTx.Hash()
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, initTx.MaxFee())
@@ -420,7 +432,10 @@ func (s *UniversalRouterSuite) SetupSuite() {
 		var liquidityHash *types.Hash
 		s.Require().Eventually(func() bool {
 			liquidityTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-			liquidityTx, liquidityHash, err = bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, liquidityTmpl), s.poolModifyLiquidityTest, calldata)
+			liquidityTx, err = bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, liquidityTmpl), s.poolModifyLiquidityTest, calldata)
+			if err == nil {
+				liquidityHash, err = liquidityTx.Hash()
+			}
 			return err == nil || liquidityTx != nil
 		}, 20*time.Second, s.ReceiptPollInterval, "pool still not initialized on the estimating node")
 		s.Require().NoError(err)
@@ -437,7 +452,9 @@ func (s *UniversalRouterSuite) SetupSuite() {
 	s.nativeKey = v4.NewPoolKey(types.ZeroAddress(), s.currency0, big.NewInt(3000), big.NewInt(60), types.ZeroAddress())
 
 	nativeInitTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	nativeInitTx, nativeInitHash, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, nativeInitTmpl), NewExecuteRequest(s.router, NewPlanner().Append(NewV4InitializePoolInput(s.nativeKey, sqrtPriceX96)), big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+	nativeInitTx, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, nativeInitTmpl), NewExecuteRequest(s.router, NewPlanner().Append(NewV4InitializePoolInput(s.nativeKey, sqrtPriceX96)), big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+	s.Require().NoError(err)
+	nativeInitHash, err := nativeInitTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, nativeInitTx.MaxFee())
@@ -459,7 +476,10 @@ func (s *UniversalRouterSuite) SetupSuite() {
 	var nativeLiquidityHash *types.Hash
 	s.Require().Eventually(func() bool {
 		nativeLiquidityTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-		nativeLiquidityTx, nativeLiquidityHash, err = bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, nativeLiquidityTmpl).WithValue(s.NativeLiquidityValue), s.poolModifyLiquidityTest, nativeCalldata)
+		nativeLiquidityTx, err = bind.Transact(s.T().Context(), s.client, bind.NewTransactOptions(s.signer, nativeLiquidityTmpl).WithValue(s.NativeLiquidityValue), s.poolModifyLiquidityTest, nativeCalldata)
+		if err == nil {
+			nativeLiquidityHash, err = nativeLiquidityTx.Hash()
+		}
 		return err == nil || nativeLiquidityTx != nil
 	}, 20*time.Second, s.ReceiptPollInterval, "native pool still not initialized on the estimating node")
 	s.Require().NoError(err)
@@ -481,7 +501,9 @@ func (s *UniversalRouterSuite) SetupSuite() {
 		for _, token := range []*types.Address{s.currency0, s.currency1, s.currency2} {
 			approveTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)
 			approveTmpl.WithGasLimitBuffer(s.LimitBuffer)
-			approveTx, approveHash, err := s.erc20.Approve(s.T().Context(), bind.NewTransactOptions(s.signer, approveTmpl), erc20.NewApproveRequest(token, nfpmContract, s.MintValue))
+			approveTx, err := s.erc20.Approve(s.T().Context(), bind.NewTransactOptions(s.signer, approveTmpl), erc20.NewApproveRequest(token, nfpmContract, s.MintValue))
+			s.Require().NoError(err)
+			approveHash, err := approveTx.Hash()
 			s.Require().NoError(err)
 			s.mu.Lock()
 			s.totalFee.Add(s.totalFee, approveTx.MaxFee())
@@ -496,7 +518,9 @@ func (s *UniversalRouterSuite) SetupSuite() {
 		for i, pair := range [][2]*types.Address{{s.currency0, s.currency1}, {key2Currency0, key2Currency1}} {
 			var pool *types.Address
 			createTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-			createTx, createHash, err := nfpm.CreateAndInitializePoolIfNecessary(s.T().Context(), bind.NewTransactOptions(s.signer, createTmpl), v3.NewCreateAndInitializePoolIfNecessaryRequest(nfpmContract, pair[0], pair[1], big.NewInt(3000), sqrtPriceX96))
+			createTx, err := nfpm.CreateAndInitializePoolIfNecessary(s.T().Context(), bind.NewTransactOptions(s.signer, createTmpl), v3.NewCreateAndInitializePoolIfNecessaryRequest(nfpmContract, pair[0], pair[1], big.NewInt(3000), sqrtPriceX96))
+			s.Require().NoError(err)
+			createHash, err := createTx.Hash()
 			s.Require().NoError(err)
 			s.mu.Lock()
 			s.totalFee.Add(s.totalFee, createTx.MaxFee())
@@ -512,7 +536,10 @@ func (s *UniversalRouterSuite) SetupSuite() {
 			s.Require().Eventually(func() bool {
 				mintTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)
 				mintTmpl.WithGasLimitBuffer(s.LimitBuffer)
-				mintTx, mintHash, err = nfpm.Mint(s.T().Context(), bind.NewTransactOptions(s.signer, mintTmpl), v3.NewNFPMMintRequest(nfpmContract, mintParams, nil))
+				mintTx, err = nfpm.Mint(s.T().Context(), bind.NewTransactOptions(s.signer, mintTmpl), v3.NewNFPMMintRequest(nfpmContract, mintParams, nil))
+				if err == nil {
+					mintHash, err = mintTx.Hash()
+				}
 				return err == nil || mintTx != nil
 			}, 20*time.Second, s.ReceiptPollInterval, "V3 pool still not initialized on the estimating node")
 			s.Require().NoError(err)
@@ -549,7 +576,9 @@ func (s *UniversalRouterSuite) SetupSuite() {
 			for i, pair := range [][2]*types.Address{{s.currency0, s.currency1}, {s.currency0, s.currency2}} {
 				createTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)
 				createTmpl.WithGasLimitBuffer(s.LimitBuffer)
-				createTx, createHash, err := v2.NewFactory(s.client).CreatePair(s.T().Context(), bind.NewTransactOptions(s.signer, createTmpl), v2.NewCreatePairRequest(v2FactoryContract, pair[0], pair[1]))
+				createTx, err := v2.NewFactory(s.client).CreatePair(s.T().Context(), bind.NewTransactOptions(s.signer, createTmpl), v2.NewCreatePairRequest(v2FactoryContract, pair[0], pair[1]))
+				s.Require().NoError(err)
+				createHash, err := createTx.Hash()
 				s.Require().NoError(err)
 				s.mu.Lock()
 				s.totalFee.Add(s.totalFee, createTx.MaxFee())
@@ -566,7 +595,9 @@ func (s *UniversalRouterSuite) SetupSuite() {
 
 				for _, token := range pair {
 					transferTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-					transferTx, transferHash, err := s.erc20.Transfer(s.T().Context(), bind.NewTransactOptions(s.signer, transferTmpl), erc20.NewTransferRequest(token, pairAddress, s.V2LiquidityAmount))
+					transferTx, err := s.erc20.Transfer(s.T().Context(), bind.NewTransactOptions(s.signer, transferTmpl), erc20.NewTransferRequest(token, pairAddress, s.V2LiquidityAmount))
+					s.Require().NoError(err)
+					transferHash, err := transferTx.Hash()
 					s.Require().NoError(err)
 					s.mu.Lock()
 					s.totalFee.Add(s.totalFee, transferTx.MaxFee())
@@ -582,7 +613,10 @@ func (s *UniversalRouterSuite) SetupSuite() {
 				s.Require().Eventually(func() bool {
 					mintTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)
 					mintTmpl.WithGasLimitBuffer(s.LimitBuffer)
-					mintTx, mintHash, err = v2.NewPair(s.client).Mint(s.T().Context(), bind.NewTransactOptions(s.signer, mintTmpl), v2.NewMintRequest(pairAddress, s.from))
+					mintTx, err = v2.NewPair(s.client).Mint(s.T().Context(), bind.NewTransactOptions(s.signer, mintTmpl), v2.NewMintRequest(pairAddress, s.from))
+					if err == nil {
+						mintHash, err = mintTx.Hash()
+					}
 					return err == nil || mintTx != nil
 				}, 20*time.Second, s.ReceiptPollInterval, "pair transfers still not visible on the estimating node")
 				s.Require().NoError(err)
@@ -629,7 +663,9 @@ func (s *UniversalRouterSuite) TearDownSuite() {
 			s.Require().NoError(err)
 
 			sweepTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-			sweepTx, sweepHash, err := s.calibur.ExecuteSigned(ctx, bind.NewTransactOptions(s.signer, sweepTmpl), calibur.NewExecuteSignedRequest(s.account, sweepCall, wrapped))
+			sweepTx, err := s.calibur.ExecuteSigned(ctx, bind.NewTransactOptions(s.signer, sweepTmpl), calibur.NewExecuteSignedRequest(s.account, sweepCall, wrapped))
+			s.Require().NoError(err)
+			sweepHash, err := sweepTx.Hash()
 			s.Require().NoError(err)
 			s.mu.Lock()
 			s.totalFee.Add(s.totalFee, sweepTx.MaxFee())
@@ -665,7 +701,9 @@ func (s *UniversalRouterSuite) TearDownSuite() {
 		if s.nodeInterface != nil {
 			revokeTmpl = nodeinterface.NewSetCodeTemplate(s.nodeInterface, revokeCfg)
 		}
-		revokeTx, revokeHash, err := bind.Transact(ctx, s.client, bind.NewTransactOptions(s.signer, revokeTmpl), s.feeRecipient, nil)
+		revokeTx, err := bind.Transact(ctx, s.client, bind.NewTransactOptions(s.signer, revokeTmpl), s.feeRecipient, nil)
+		s.Require().NoError(err)
+		revokeHash, err := revokeTx.Hash()
 		s.Require().NoError(err)
 		s.mu.Lock()
 		s.totalFee.Add(s.totalFee, revokeTx.MaxFee())
@@ -697,7 +735,9 @@ func (s *UniversalRouterSuite) TearDownSuite() {
 				s.Require().NoError(err)
 
 				burnTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-				burnTx, burnHash, err := bind.Transact(ctx, s.client, bind.NewTransactOptions(s.signer, burnTmpl), tb.Token, calldata)
+				burnTx, err := bind.Transact(ctx, s.client, bind.NewTransactOptions(s.signer, burnTmpl), tb.Token, calldata)
+				s.Require().NoError(err)
+				burnHash, err := burnTx.Hash()
 				s.Require().NoError(err)
 				s.mu.Lock()
 				s.totalFee.Add(s.totalFee, burnTx.MaxFee())
@@ -772,7 +812,9 @@ func (s *UniversalRouterSuite) Test02WrapUnwrapRoundTrip() {
 	s.Require().NoError(s.universalRouter.CallExecute(s.T().Context(), bind.NewCallOptions().WithFrom(s.from), NewExecuteRequest(s.router, plan, nil, s.WrapAmount)))
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), s.WrapAmount))
+	sentTx, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), s.WrapAmount))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -845,7 +887,9 @@ func (s *UniversalRouterSuite) Test03Permit2PermitAndV4SwapExactInSingle() {
 		Append(NewV4SwapInputFromPlanner(actions))
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+	sentTx, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -935,7 +979,9 @@ func (s *UniversalRouterSuite) Test04Permit2PermitBatchAndV4SwapExactOutSingle()
 		Append(NewV4SwapInputFromPlanner(actions))
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+	sentTx, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -986,7 +1032,9 @@ func (s *UniversalRouterSuite) Test05SwapToRouterPayPortionAndSweep() {
 		Append(NewSweepInput(s.currency1, MsgSender(), big.NewInt(0)))
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+	sentTx, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -1074,10 +1122,9 @@ func (s *UniversalRouterSuite) Test07V4SlippageMapsThroughRouter() {
 	s.Require().NotErrorIs(err, ErrUnknown)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+	sentTx, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
 	s.Require().ErrorIs(err, v4.ErrV4TooLittleReceived)
 	s.Require().Nil(sentTx)
-	s.Require().Nil(hash)
 
 	s.T().Logf("UniversalRouter Test07V4SlippageMapsThroughRouter Result")
 	s.T().Logf("\tError: %s", err)
@@ -1091,10 +1138,9 @@ func (s *UniversalRouterSuite) Test08DeadlinePassedMaps() {
 	s.Require().NotErrorIs(err, ErrUnknown)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(1), nil))
+	sentTx, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(1), nil))
 	s.Require().ErrorIs(err, ErrTransactionDeadlinePassed)
 	s.Require().Nil(sentTx)
-	s.Require().Nil(hash)
 
 	s.Require().NoError(s.universalRouter.CallExecute(s.T().Context(), bind.NewCallOptions().WithFrom(s.from), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil)))
 
@@ -1121,7 +1167,9 @@ func (s *UniversalRouterSuite) Test09ExecuteSignedConsumesNonce() {
 	s.Require().NoError(s.universalRouter.CallExecuteSigned(s.T().Context(), bind.NewCallOptions().WithFrom(s.from), req))
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.universalRouter.ExecuteSigned(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), req)
+	sentTx, err := s.universalRouter.ExecuteSigned(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), req)
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -1206,7 +1254,9 @@ func (s *UniversalRouterSuite) Test10ExecuteSignedUncheckedNonceReplays() {
 	req := NewExecuteSignedRequest(s.router, plan, [32]byte{}, [32]byte{}, false, UncheckedNonce(), sig.LegacyBytes(), deadline, nil)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.universalRouter.ExecuteSigned(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), req)
+	sentTx, err := s.universalRouter.ExecuteSigned(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), req)
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -1284,7 +1334,9 @@ func (s *UniversalRouterSuite) Test14Permit2PermitReplayMapsInvalidNonce() {
 	plan := NewPlanner().Append(NewPermit2PermitInput(permitSingle, sig.LegacyBytes()))
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+	sentTx, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -1411,7 +1463,9 @@ func (s *UniversalRouterSuite) Test18Permit2TransfersAndPayments() {
 		Append(NewSweepInput(s.currency1, MsgSender(), pulled1ToRouter))
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+	sentTx, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -1476,7 +1530,9 @@ func (s *UniversalRouterSuite) Test19NativeETHForTokenSwap() {
 	s.Require().NoError(s.universalRouter.CallExecute(s.T().Context(), bind.NewCallOptions().WithFrom(s.from), NewExecuteRequest(s.router, plan, nil, sent)))
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), sent))
+	sentTx, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), sent))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -1533,7 +1589,9 @@ func (s *UniversalRouterSuite) Test20TokenForNativeETHSwap() {
 		Append(NewV4SwapInputFromPlanner(actions))
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+	sentTx, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -1593,7 +1651,9 @@ func (s *UniversalRouterSuite) Test21V3SwapExactIn() {
 		Append(NewV3SwapExactInInput(MsgSender(), s.SwapAmountIn, big.NewInt(1), path, true, nil))
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+	sentTx, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -1650,7 +1710,9 @@ func (s *UniversalRouterSuite) Test22V3SwapExactInMultiHop() {
 		Append(NewV3SwapExactInInput(MsgSender(), s.SwapAmountIn, big.NewInt(1), path, true, []*big.Int{big.NewInt(0), big.NewInt(0)}))
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+	sentTx, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -1710,7 +1772,9 @@ func (s *UniversalRouterSuite) Test23V3SwapExactOut() {
 		Append(NewV3SwapExactOutInput(MsgSender(), s.SwapAmountOut, s.SwapAmountIn, path, true, nil))
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+	sentTx, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -1815,7 +1879,9 @@ func (s *UniversalRouterSuite) Test26V2SwapExactIn() {
 		Append(NewV2SwapExactInInput(MsgSender(), s.SwapAmountIn, big.NewInt(1), []*types.Address{s.currency0, s.currency1}, true, nil))
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+	sentTx, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -1876,7 +1942,9 @@ func (s *UniversalRouterSuite) Test27V2SwapExactOut() {
 		Append(NewV2SwapExactOutInput(MsgSender(), s.SwapAmountOut, s.SwapAmountIn, []*types.Address{s.currency0, s.currency1}, true, nil))
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+	sentTx, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -2117,11 +2185,13 @@ func (s *UniversalRouterSuite) Test31CallExecuteWithoutApprovalsNeedsOverrides()
 func (s *UniversalRouterSuite) Test32Permit2ApproveThenSwapBackToBack() {
 	expiration := big.NewInt(time.Now().Add(time.Hour).Unix())
 	resetTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	resetTx, resetHash, err := s.permit2.Approve(
+	resetTx, err := s.permit2.Approve(
 		s.T().Context(),
 		bind.NewTransactOptions(s.signer, resetTmpl),
 		permit2.NewApproveRequest(s.permit2Contract, s.currency0, s.router, big.NewInt(0), expiration),
 	)
+	s.Require().NoError(err)
+	resetHash, err := resetTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, resetTx.MaxFee())
@@ -2185,18 +2255,22 @@ func (s *UniversalRouterSuite) Test32Permit2ApproveThenSwapBackToBack() {
 	s.Require().NoError(err)
 
 	approveTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithNonce(nonce)
-	approveTx, approveHash, err := s.permit2.Approve(
+	approveTx, err := s.permit2.Approve(
 		s.T().Context(),
 		bind.NewTransactOptions(s.signer, approveTmpl),
 		permit2.NewApproveRequest(s.permit2Contract, s.currency0, s.router, s.SwapAmountIn, expiration),
 	)
+	s.Require().NoError(err)
+	approveHash, err := approveTx.Hash()
 	s.Require().NoError(err)
 
 	swapTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithNonce(nonce + 1).
 		WithStateOverride(override)
 	swapOpts := bind.NewTransactOptions(s.signer, swapTmpl)
-	swapTx, swapHash, err := s.universalRouter.Execute(s.T().Context(), swapOpts, req)
+	swapTx, err := s.universalRouter.Execute(s.T().Context(), swapOpts, req)
+	s.Require().NoError(err)
+	swapHash, err := swapTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, approveTx.MaxFee())
@@ -2322,21 +2396,25 @@ func (s *UniversalRouterSuite) Test33SimulateApproveAndPermitSwapThenSend() {
 	approveTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithNonce(nonce).
 		WithGasLimit(results[0].GasUsed * s.LimitBuffer / 100)
-	approveTx, approveHash, err := s.erc20.Approve(
+	approveTx, err := s.erc20.Approve(
 		s.T().Context(),
 		bind.NewTransactOptions(s.signer, approveTmpl),
 		erc20.NewApproveRequest(s.currency0, s.permit2Contract, s.MintValue),
 	)
 	s.Require().NoError(err)
+	approveHash, err := approveTx.Hash()
+	s.Require().NoError(err)
 
 	executeTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithNonce(nonce + 1).
 		WithGasLimit(results[1].GasUsed * s.LimitBuffer / 100)
-	executeTx, executeHash, err := s.universalRouter.Execute(
+	executeTx, err := s.universalRouter.Execute(
 		s.T().Context(),
 		bind.NewTransactOptions(s.signer, executeTmpl),
 		plan.ExecuteRequest(s.router, deadline, nil),
 	)
+	s.Require().NoError(err)
+	executeHash, err := executeTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, approveTx.MaxFee())
@@ -2475,7 +2553,9 @@ func (s *UniversalRouterSuite) Test35FeePayerSwapViaCalibur() {
 	authority := core.PubkeyToAddress(authorityKey.PublicKey())
 
 	fundTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	fundTx, fundHash, err := s.erc20.Transfer(s.T().Context(), bind.NewTransactOptions(s.signer, fundTmpl), erc20.NewTransferRequest(s.currency0, authority, s.SwapAmountIn))
+	fundTx, err := s.erc20.Transfer(s.T().Context(), bind.NewTransactOptions(s.signer, fundTmpl), erc20.NewTransferRequest(s.currency0, authority, s.SwapAmountIn))
+	s.Require().NoError(err)
+	fundHash, err := fundTx.Hash()
 	s.Require().NoError(err)
 	fundReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, fundHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -2536,7 +2616,9 @@ func (s *UniversalRouterSuite) Test35FeePayerSwapViaCalibur() {
 	if s.nodeInterface != nil {
 		tmpl = nodeinterface.NewSetCodeTemplate(s.nodeInterface, cfg)
 	}
-	sentTx, hash, err := s.calibur.ExecuteSigned(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), req)
+	sentTx, err := s.calibur.ExecuteSigned(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), req)
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -2613,7 +2695,9 @@ func (s *UniversalRouterSuite) Test36FeePayerV4ExactInWithApprovals() {
 	s.Require().NoError(err)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.calibur.ExecuteSigned(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), calibur.NewExecuteSignedRequest(s.account, signedCall, wrapped))
+	sentTx, err := s.calibur.ExecuteSigned(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), calibur.NewExecuteSignedRequest(s.account, signedCall, wrapped))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -2718,7 +2802,9 @@ func (s *UniversalRouterSuite) Test37FeePayerV4ExactOutWithPermit2Signature() {
 	s.Require().NoError(err)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.calibur.ExecuteSigned(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), calibur.NewExecuteSignedRequest(s.account, signedCall, wrapped))
+	sentTx, err := s.calibur.ExecuteSigned(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), calibur.NewExecuteSignedRequest(s.account, signedCall, wrapped))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -2792,7 +2878,9 @@ func (s *UniversalRouterSuite) Test38FeePayerNativeETHForToken() {
 	s.Require().NoError(err)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.calibur.ExecuteSigned(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl).WithValue(sent), calibur.NewExecuteSignedRequest(s.account, signedCall, wrapped))
+	sentTx, err := s.calibur.ExecuteSigned(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl).WithValue(sent), calibur.NewExecuteSignedRequest(s.account, signedCall, wrapped))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -2871,7 +2959,9 @@ func (s *UniversalRouterSuite) Test39FeePayerTokenForNativeETH() {
 	s.Require().NoError(err)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.calibur.ExecuteSigned(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), calibur.NewExecuteSignedRequest(s.account, signedCall, wrapped))
+	sentTx, err := s.calibur.ExecuteSigned(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), calibur.NewExecuteSignedRequest(s.account, signedCall, wrapped))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -2938,7 +3028,9 @@ func (s *UniversalRouterSuite) Test40FeePayerSweepsNativeBackToFeePayer() {
 	s.Require().NoError(err)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.calibur.ExecuteSigned(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), calibur.NewExecuteSignedRequest(s.account, signedCall, wrapped))
+	sentTx, err := s.calibur.ExecuteSigned(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), calibur.NewExecuteSignedRequest(s.account, signedCall, wrapped))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -3007,7 +3099,9 @@ func (s *UniversalRouterSuite) Test41FeePayerV3ExactIn() {
 	s.Require().NoError(err)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.calibur.ExecuteSigned(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), calibur.NewExecuteSignedRequest(s.account, signedCall, wrapped))
+	sentTx, err := s.calibur.ExecuteSigned(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), calibur.NewExecuteSignedRequest(s.account, signedCall, wrapped))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -3078,7 +3172,9 @@ func (s *UniversalRouterSuite) Test42FeePayerV2ExactIn() {
 	s.Require().NoError(err)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.calibur.ExecuteSigned(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), calibur.NewExecuteSignedRequest(s.account, signedCall, wrapped))
+	sentTx, err := s.calibur.ExecuteSigned(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), calibur.NewExecuteSignedRequest(s.account, signedCall, wrapped))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -3156,10 +3252,9 @@ func (s *UniversalRouterSuite) Test43FeePayerSlippageUnwrapsThroughCalibur() {
 	s.Require().ErrorIs(mapped, v4.ErrV4TooLittleReceived)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	sentTx, hash, sendErr := s.calibur.ExecuteSigned(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), req)
+	sentTx, sendErr := s.calibur.ExecuteSigned(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), req)
 	s.Require().ErrorIs(sendErr, calibur.ErrCallFailed)
 	s.Require().Nil(sentTx)
-	s.Require().Nil(hash)
 
 	seqAfter, err := s.calibur.GetSeq(s.T().Context(), nil, calibur.NewGetSeqRequest(s.account, big.NewInt(0)))
 	s.Require().NoError(err)
@@ -3202,7 +3297,9 @@ func (s *UniversalRouterSuite) Test44FeePayerMinedRevertLeavesAccountUntouched()
 	req := calibur.NewExecuteSignedRequest(s.account, signedCall, wrapped)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimit(1_000_000)
-	sentTx, hash, err := s.calibur.ExecuteSigned(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), req)
+	sentTx, err := s.calibur.ExecuteSigned(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), req)
+	s.Require().NoError(err, "an explicit gas limit skips estimation, so the doomed batch is sent")
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err, "an explicit gas limit skips estimation, so the doomed batch is sent")
 	s.T().Logf("Test44FeePayerMinedRevertLeavesAccountUntouched: sent batch with minAmountOut %s and gas limit %d, tx %s", s.SwapAmountIn, sentTx.Gas(), hash)
 
@@ -3300,7 +3397,9 @@ func (s *UniversalRouterSuite) Test45V4ExactInMultiHopWithSettleAndTakePortion()
 		Append(NewV4SwapInputFromPlanner(actions))
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+	sentTx, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -3388,7 +3487,9 @@ func (s *UniversalRouterSuite) Test46V4ExactOutMultiHopWithSettleAllAndTake() {
 		Append(NewV4SwapInputFromPlanner(actions))
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+	sentTx, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -3487,7 +3588,9 @@ func (s *UniversalRouterSuite) Test48V3ExactInMultiHopAcrossPools() {
 		Append(NewV3SwapExactInInput(MsgSender(), s.SwapAmountIn, big.NewInt(1), path, true, nil))
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+	sentTx, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -3547,7 +3650,9 @@ func (s *UniversalRouterSuite) Test49V3ExactOutMultiHop() {
 		Append(NewV3SwapExactOutInput(MsgSender(), s.SwapAmountOut, s.PermitAmount, path, true, nil))
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+	sentTx, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -3603,7 +3708,9 @@ func (s *UniversalRouterSuite) Test50V2ExactInMultiHop() {
 		Append(NewV2SwapExactInInput(MsgSender(), s.SwapAmountIn, big.NewInt(1), []*types.Address{s.currency1, s.currency0, s.currency2}, true, nil))
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+	sentTx, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -3658,7 +3765,9 @@ func (s *UniversalRouterSuite) Test51V2ExactOutMultiHop() {
 		Append(NewV2SwapExactOutInput(MsgSender(), s.SwapAmountOut, s.PermitAmount, []*types.Address{s.currency1, s.currency0, s.currency2}, true, nil))
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+	sentTx, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())
@@ -3739,7 +3848,9 @@ func (s *UniversalRouterSuite) Test52V4PositionManagerCallMintsPosition() {
 		Append(NewV4PositionManagerCallInput(modifyCalldata))
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
-	sentTx, hash, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, deadline, nil))
+	sentTx, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, deadline, nil))
+	s.Require().NoError(err)
+	hash, err := sentTx.Hash()
 	s.Require().NoError(err)
 	s.mu.Lock()
 	s.totalFee.Add(s.totalFee, sentTx.MaxFee())

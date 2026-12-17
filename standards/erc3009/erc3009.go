@@ -7,7 +7,6 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
-	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc20"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc5267"
@@ -20,9 +19,9 @@ type IERC3009 interface {
 
 	AuthorizationState(ctx context.Context, opts *bind.CallOptions, req *AuthorizationStateRequest) (bool, error)
 
-	TransferWithAuthorization(ctx context.Context, opts *bind.TransactOptions, req *TransferWithAuthorizationRequest) (core.Transaction, *types.Hash, error)
-	ReceiveWithAuthorization(ctx context.Context, opts *bind.TransactOptions, req *ReceiveWithAuthorizationRequest) (core.Transaction, *types.Hash, error)
-	CancelAuthorization(ctx context.Context, opts *bind.TransactOptions, req *CancelAuthorizationRequest) (core.Transaction, *types.Hash, error)
+	TransferWithAuthorization(ctx context.Context, opts *bind.TransactOptions, req *TransferWithAuthorizationRequest) (core.Transaction, error)
+	ReceiveWithAuthorization(ctx context.Context, opts *bind.TransactOptions, req *ReceiveWithAuthorizationRequest) (core.Transaction, error)
+	CancelAuthorization(ctx context.Context, opts *bind.TransactOptions, req *CancelAuthorizationRequest) (core.Transaction, error)
 }
 
 var _ IERC3009 = (*ERC3009)(nil)
@@ -69,58 +68,58 @@ func (e *ERC3009) AuthorizationState(ctx context.Context, opts *bind.CallOptions
 }
 
 // TransferWithAuthorization relays transferWithAuthorization on req.Contract, sent and paid for by opts.Signer.
-func (e *ERC3009) TransferWithAuthorization(ctx context.Context, opts *bind.TransactOptions, req *TransferWithAuthorizationRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC3009) TransferWithAuthorization(ctx context.Context, opts *bind.TransactOptions, req *TransferWithAuthorizationRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc3009: transferWithAuthorization: %w", err)
+		return nil, fmt.Errorf("erc3009: transferWithAuthorization: %w", err)
 	}
 
 	calldata, err := EncodeTransferWithAuthorization(req.Authorization, req.Signature)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc3009: transferWithAuthorization: %w", err)
+		return nil, fmt.Errorf("erc3009: transferWithAuthorization: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc3009: transferWithAuthorization: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc3009: transferWithAuthorization: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // ReceiveWithAuthorization submits receiveWithAuthorization on req.Contract; opts.Signer must be req.Authorization.To.
-func (e *ERC3009) ReceiveWithAuthorization(ctx context.Context, opts *bind.TransactOptions, req *ReceiveWithAuthorizationRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC3009) ReceiveWithAuthorization(ctx context.Context, opts *bind.TransactOptions, req *ReceiveWithAuthorizationRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc3009: receiveWithAuthorization: %w", err)
+		return nil, fmt.Errorf("erc3009: receiveWithAuthorization: %w", err)
 	}
 
 	calldata, err := EncodeReceiveWithAuthorization(req.Authorization, req.Signature)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc3009: receiveWithAuthorization: %w", err)
+		return nil, fmt.Errorf("erc3009: receiveWithAuthorization: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc3009: receiveWithAuthorization: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc3009: receiveWithAuthorization: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // CancelAuthorization relays cancelAuthorization on req.Contract, sent and paid for by opts.Signer.
-func (e *ERC3009) CancelAuthorization(ctx context.Context, opts *bind.TransactOptions, req *CancelAuthorizationRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC3009) CancelAuthorization(ctx context.Context, opts *bind.TransactOptions, req *CancelAuthorizationRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc3009: cancelAuthorization: %w", err)
+		return nil, fmt.Errorf("erc3009: cancelAuthorization: %w", err)
 	}
 
 	calldata, err := EncodeCancelAuthorization(req.Authorization, req.Signature)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc3009: cancelAuthorization: %w", err)
+		return nil, fmt.Errorf("erc3009: cancelAuthorization: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc3009: cancelAuthorization: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc3009: cancelAuthorization: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }

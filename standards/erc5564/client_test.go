@@ -77,7 +77,9 @@ func TestAnnounceBuildsTransaction(t *testing.T) {
 		return nil
 	}).Once()
 
-	signed, hash, err := New(c).Announce(t.Context(), bind.NewTransactOptions(key, tmpl), NewAnnounceRequest(announcer, big.NewInt(1), stealth, []byte{0x02, 0x03}, []byte{0xbc, 0x01}))
+	signed, err := New(c).Announce(t.Context(), bind.NewTransactOptions(key, tmpl), NewAnnounceRequest(announcer, big.NewInt(1), stealth, []byte{0x02, 0x03}, []byte{0xbc, 0x01}))
+	require.NoError(t, err)
+	hash, err := signed.Hash()
 	require.NoError(t, err)
 	require.True(t, hash.Equal(core.Keccak256(raw)))
 	require.Equal(t, uint64(5), signed.AddressNonce())
@@ -94,12 +96,11 @@ func TestAnnounceRejectsBadInput(t *testing.T) {
 	announcer := types.MustNewAddressFromHex("0x55649E01B5Df198D18D95b5cc5051630cfD45564")
 	stealth := types.MustNewAddressFromHex("0x72D36c03d29929f81853e273670f82C40576A102")
 
-	signed, hash, err := New(mocks.NewClient(t)).Announce(t.Context(), nil, NewAnnounceRequest(announcer, big.NewInt(1), stealth, nil, []byte{0xbc}))
+	signed, err := New(mocks.NewClient(t)).Announce(t.Context(), nil, NewAnnounceRequest(announcer, big.NewInt(1), stealth, nil, []byte{0xbc}))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 
-	_, _, err = New(mocks.NewClient(t)).Announce(t.Context(), nil, NewAnnounceRequest(announcer, big.NewInt(1), stealth, nil, nil))
+	_, err = New(mocks.NewClient(t)).Announce(t.Context(), nil, NewAnnounceRequest(announcer, big.NewInt(1), stealth, nil, nil))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	err = New(mocks.NewClient(t)).CallAnnounce(t.Context(), nil, NewAnnounceRequest(nil, big.NewInt(1), stealth, nil, []byte{0xbc}))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)

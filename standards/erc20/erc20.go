@@ -9,7 +9,6 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
-	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 )
 
@@ -22,9 +21,9 @@ type IERC20 interface {
 	CallApprove(ctx context.Context, opts *bind.CallOptions, req *ApproveRequest) (bool, error)
 	CallTransferFrom(ctx context.Context, opts *bind.CallOptions, req *TransferFromRequest) (bool, error)
 
-	Transfer(ctx context.Context, opts *bind.TransactOptions, req *TransferRequest) (core.Transaction, *types.Hash, error)
-	Approve(ctx context.Context, opts *bind.TransactOptions, req *ApproveRequest) (core.Transaction, *types.Hash, error)
-	TransferFrom(ctx context.Context, opts *bind.TransactOptions, req *TransferFromRequest) (core.Transaction, *types.Hash, error)
+	Transfer(ctx context.Context, opts *bind.TransactOptions, req *TransferRequest) (core.Transaction, error)
+	Approve(ctx context.Context, opts *bind.TransactOptions, req *ApproveRequest) (core.Transaction, error)
+	TransferFrom(ctx context.Context, opts *bind.TransactOptions, req *TransferFromRequest) (core.Transaction, error)
 }
 
 // IERC20Metadata mirrors IERC20Metadata.sol, including its IERC20 embedding.
@@ -225,61 +224,61 @@ func (e *ERC20) CallTransferFrom(ctx context.Context, opts *bind.CallOptions, re
 }
 
 // Transfer sends transfer(to, value) on req.Contract, signed by opts.Signer.
-func (e *ERC20) Transfer(ctx context.Context, opts *bind.TransactOptions, req *TransferRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC20) Transfer(ctx context.Context, opts *bind.TransactOptions, req *TransferRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc20: transfer: %w", err)
+		return nil, fmt.Errorf("erc20: transfer: %w", err)
 	}
 
 	calldata, err := EncodeTransfer(req.To, req.Amount)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc20: transfer: %w", err)
+		return nil, fmt.Errorf("erc20: transfer: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc20: transfer: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc20: transfer: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Approve sends approve(spender, value) on req.Contract, signed by opts.Signer.
-func (e *ERC20) Approve(ctx context.Context, opts *bind.TransactOptions, req *ApproveRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC20) Approve(ctx context.Context, opts *bind.TransactOptions, req *ApproveRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc20: approve: %w", err)
+		return nil, fmt.Errorf("erc20: approve: %w", err)
 	}
 
 	calldata, err := EncodeApprove(req.Spender, req.Amount)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc20: approve: %w", err)
+		return nil, fmt.Errorf("erc20: approve: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc20: approve: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc20: approve: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // TransferFrom sends transferFrom(from, to, value) on req.Contract, signed by
 // opts.Signer as the spender.
-func (e *ERC20) TransferFrom(ctx context.Context, opts *bind.TransactOptions, req *TransferFromRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC20) TransferFrom(ctx context.Context, opts *bind.TransactOptions, req *TransferFromRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc20: transferFrom: %w", err)
+		return nil, fmt.Errorf("erc20: transferFrom: %w", err)
 	}
 
 	calldata, err := EncodeTransferFrom(req.From, req.To, req.Amount)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc20: transferFrom: %w", err)
+		return nil, fmt.Errorf("erc20: transferFrom: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc20: transferFrom: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc20: transferFrom: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Name returns req.Contract's name.

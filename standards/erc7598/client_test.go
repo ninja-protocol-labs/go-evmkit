@@ -132,36 +132,30 @@ func TestClientMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	require.EqualError(t, err, "erc7598: cancelAuthorizationTypehash: invalid request: contract is nil")
 	require.Nil(t, hash)
 
-	signed, txHash, err := e.TransferWithSignature(t.Context(), nil, NewTransferWithSignatureRequest(contract, nil, []byte{1}))
+	signed, err := e.TransferWithSignature(t.Context(), nil, NewTransferWithSignatureRequest(contract, nil, []byte{1}))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.EqualError(t, err, "erc7598: transferWithSignature: invalid request: authorization is nil")
 	require.Nil(t, signed)
-	require.Nil(t, txHash)
 
-	signed, txHash, err = e.ReceiveWithSignature(t.Context(), nil, &ReceiveWithSignatureRequest{})
+	signed, err = e.ReceiveWithSignature(t.Context(), nil, &ReceiveWithSignatureRequest{})
 	require.EqualError(t, err, "erc7598: receiveWithSignature: invalid request: contract is nil")
 	require.Nil(t, signed)
-	require.Nil(t, txHash)
 
-	signed, txHash, err = e.CancelWithSignature(t.Context(), nil, NewCancelWithSignatureRequest(contract, erc3009.NewCancelAuthorization(contract, nonce), nil))
+	signed, err = e.CancelWithSignature(t.Context(), nil, NewCancelWithSignatureRequest(contract, erc3009.NewCancelAuthorization(contract, nonce), nil))
 	require.EqualError(t, err, "erc7598: cancelWithSignature: invalid request: signature is empty")
 	require.Nil(t, signed)
-	require.Nil(t, txHash)
 
-	signed, txHash, err = e.TransferWithAuthorization(t.Context(), nil, &erc3009.TransferWithAuthorizationRequest{})
+	signed, err = e.TransferWithAuthorization(t.Context(), nil, &erc3009.TransferWithAuthorizationRequest{})
 	require.EqualError(t, err, "erc7598: transferWithAuthorization: invalid request: contract is nil")
 	require.Nil(t, signed)
-	require.Nil(t, txHash)
 
-	signed, txHash, err = e.ReceiveWithAuthorization(t.Context(), nil, &erc3009.ReceiveWithAuthorizationRequest{})
+	signed, err = e.ReceiveWithAuthorization(t.Context(), nil, &erc3009.ReceiveWithAuthorizationRequest{})
 	require.EqualError(t, err, "erc7598: receiveWithAuthorization: invalid request: contract is nil")
 	require.Nil(t, signed)
-	require.Nil(t, txHash)
 
-	signed, txHash, err = e.CancelAuthorization(t.Context(), nil, &erc3009.CancelAuthorizationRequest{})
+	signed, err = e.CancelAuthorization(t.Context(), nil, &erc3009.CancelAuthorizationRequest{})
 	require.EqualError(t, err, "erc7598: cancelAuthorization: invalid request: contract is nil")
 	require.Nil(t, signed)
-	require.Nil(t, txHash)
 }
 
 func TestTransferWithSignatureRelaysEOASignature(t *testing.T) {
@@ -196,7 +190,9 @@ func TestTransferWithSignatureRelaysEOASignature(t *testing.T) {
 		return nil
 	}).Once()
 
-	signed, hash, err := New(c).TransferWithSignature(t.Context(), bind.NewTransactOptions(relayerKey, tmpl), NewTransferWithSignatureRequest(contract, authorization, sig.LegacyBytes()))
+	signed, err := New(c).TransferWithSignature(t.Context(), bind.NewTransactOptions(relayerKey, tmpl), NewTransferWithSignatureRequest(contract, authorization, sig.LegacyBytes()))
+	require.NoError(t, err)
+	hash, err := signed.Hash()
 	require.NoError(t, err)
 	require.True(t, hash.Equal(core.Keccak256(raw)))
 	require.Equal(t, uint64(4), signed.AddressNonce())
@@ -256,7 +252,9 @@ func TestReceiveWithSignatureSendsContractSignatureFromPayee(t *testing.T) {
 		return nil
 	}).Once()
 
-	_, hash, err := New(c).ReceiveWithSignature(t.Context(), bind.NewTransactOptions(payeeKey, tmpl), NewReceiveWithSignatureRequest(contract, authorization, signature))
+	signed, err := New(c).ReceiveWithSignature(t.Context(), bind.NewTransactOptions(payeeKey, tmpl), NewReceiveWithSignatureRequest(contract, authorization, signature))
+	require.NoError(t, err)
+	hash, err := signed.Hash()
 	require.NoError(t, err)
 	require.True(t, hash.Equal(core.Keccak256(raw)))
 
@@ -302,7 +300,7 @@ func TestCancelWithSignatureRelaysSignedCancel(t *testing.T) {
 		return nil
 	}).Once()
 
-	signed, _, err := New(c).CancelWithSignature(t.Context(), bind.NewTransactOptions(relayerKey, tmpl), NewCancelWithSignatureRequest(contract, authorization, sig.LegacyBytes()))
+	signed, err := New(c).CancelWithSignature(t.Context(), bind.NewTransactOptions(relayerKey, tmpl), NewCancelWithSignatureRequest(contract, authorization, sig.LegacyBytes()))
 	require.NoError(t, err)
 	require.Equal(t, uint64(9), signed.AddressNonce())
 
@@ -360,11 +358,11 @@ func TestERC3009WritesKeepVRSCalldata(t *testing.T) {
 	opts := bind.NewTransactOptions(authorizerKey, tmpl)
 	e := New(c)
 
-	_, _, err = e.TransferWithAuthorization(t.Context(), opts, erc3009.NewTransferWithAuthorizationRequest(contract, transfer, transferSig))
+	_, err = e.TransferWithAuthorization(t.Context(), opts, erc3009.NewTransferWithAuthorizationRequest(contract, transfer, transferSig))
 	require.NoError(t, err)
-	_, _, err = e.ReceiveWithAuthorization(t.Context(), opts, erc3009.NewReceiveWithAuthorizationRequest(contract, receive, receiveSig))
+	_, err = e.ReceiveWithAuthorization(t.Context(), opts, erc3009.NewReceiveWithAuthorizationRequest(contract, receive, receiveSig))
 	require.NoError(t, err)
-	_, _, err = e.CancelAuthorization(t.Context(), opts, erc3009.NewCancelAuthorizationRequest(contract, cancel, cancelSig))
+	_, err = e.CancelAuthorization(t.Context(), opts, erc3009.NewCancelAuthorizationRequest(contract, cancel, cancelSig))
 	require.NoError(t, err)
 	require.Equal(t, [][]byte{wantTransfer, wantReceive, wantCancel}, sent)
 }
@@ -407,41 +405,41 @@ func TestWritesMapFiatTokenRevertsToSentinels(t *testing.T) {
 
 			for _, write := range []struct {
 				prefix string
-				send   func(e *ERC7598, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+				send   func(e *ERC7598, opts *bind.TransactOptions) (core.Transaction, error)
 			}{
 				{
 					"erc7598: transferWithSignature: ",
-					func(e *ERC7598, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+					func(e *ERC7598, opts *bind.TransactOptions) (core.Transaction, error) {
 						return e.TransferWithSignature(t.Context(), opts, NewTransferWithSignatureRequest(contract, transfer, transferSig.LegacyBytes()))
 					},
 				},
 				{
 					"erc7598: receiveWithSignature: ",
-					func(e *ERC7598, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+					func(e *ERC7598, opts *bind.TransactOptions) (core.Transaction, error) {
 						return e.ReceiveWithSignature(t.Context(), opts, NewReceiveWithSignatureRequest(contract, receive, receiveSig.LegacyBytes()))
 					},
 				},
 				{
 					"erc7598: cancelWithSignature: ",
-					func(e *ERC7598, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+					func(e *ERC7598, opts *bind.TransactOptions) (core.Transaction, error) {
 						return e.CancelWithSignature(t.Context(), opts, NewCancelWithSignatureRequest(contract, cancel, cancelSig.LegacyBytes()))
 					},
 				},
 				{
 					"erc7598: transferWithAuthorization: ",
-					func(e *ERC7598, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+					func(e *ERC7598, opts *bind.TransactOptions) (core.Transaction, error) {
 						return e.TransferWithAuthorization(t.Context(), opts, erc3009.NewTransferWithAuthorizationRequest(contract, transfer, transferSig))
 					},
 				},
 				{
 					"erc7598: receiveWithAuthorization: ",
-					func(e *ERC7598, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+					func(e *ERC7598, opts *bind.TransactOptions) (core.Transaction, error) {
 						return e.ReceiveWithAuthorization(t.Context(), opts, erc3009.NewReceiveWithAuthorizationRequest(contract, receive, receiveSig))
 					},
 				},
 				{
 					"erc7598: cancelAuthorization: ",
-					func(e *ERC7598, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+					func(e *ERC7598, opts *bind.TransactOptions) (core.Transaction, error) {
 						return e.CancelAuthorization(t.Context(), opts, erc3009.NewCancelAuthorizationRequest(contract, cancel, cancelSig))
 					},
 				},
@@ -459,13 +457,12 @@ func TestWritesMapFiatTokenRevertsToSentinels(t *testing.T) {
 					return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted: " + tc.reason, Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revert) + `"`)})
 				}).Once()
 
-				signed, hash, err := write.send(New(c), bind.NewTransactOptions(key, tmpl))
+				signed, err := write.send(New(c), bind.NewTransactOptions(key, tmpl))
 				require.ErrorIs(t, err, tc.want, write.prefix)
 				require.ErrorContains(t, err, write.prefix)
 				var rpcErr *rpc.ResponseError
 				require.ErrorAs(t, err, &rpcErr)
 				require.Nil(t, signed)
-				require.Nil(t, hash)
 			}
 		})
 	}
@@ -489,11 +486,10 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32000, Message: "nonce too low"}).Twice()
 
-	signed, hash, err := New(c).TransferWithSignature(t.Context(), bind.NewTransactOptions(key, tmpl), NewTransferWithSignatureRequest(contract, transfer, []byte{0x01}))
+	signed, err := New(c).TransferWithSignature(t.Context(), bind.NewTransactOptions(key, tmpl), NewTransferWithSignatureRequest(contract, transfer, []byte{0x01}))
 	require.ErrorContains(t, err, "erc7598: transferWithSignature: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotErrorIs(t, err, erc3009.ErrUnknown)
-	require.Nil(t, hash)
 	require.NotNil(t, signed)
 	require.Equal(t, uint64(11), signed.AddressNonce())
 }
@@ -532,9 +528,9 @@ func TestCallsPropagateContext(t *testing.T) {
 	require.NoError(t, err)
 	_, err = e.CancelAuthorizationTypehash(ctx, nil, NewCancelAuthorizationTypehashRequest(contract))
 	require.NoError(t, err)
-	_, _, _ = e.TransferWithSignature(ctx, opts, NewTransferWithSignatureRequest(contract, transfer, []byte{0x01}))
-	_, _, _ = e.ReceiveWithSignature(ctx, opts, NewReceiveWithSignatureRequest(contract, receive, []byte{0x01}))
-	_, _, _ = e.CancelWithSignature(ctx, opts, NewCancelWithSignatureRequest(contract, cancel, []byte{0x01}))
+	_, _ = e.TransferWithSignature(ctx, opts, NewTransferWithSignatureRequest(contract, transfer, []byte{0x01}))
+	_, _ = e.ReceiveWithSignature(ctx, opts, NewReceiveWithSignatureRequest(contract, receive, []byte{0x01}))
+	_, _ = e.CancelWithSignature(ctx, opts, NewCancelWithSignatureRequest(contract, cancel, []byte{0x01}))
 }
 
 func TestERC3009MethodsArePromoted(t *testing.T) {

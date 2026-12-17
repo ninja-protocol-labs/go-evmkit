@@ -14,13 +14,13 @@ import (
 
 // ICreateDeployer is implemented by *CreateDeployer.
 type ICreateDeployer interface {
-	Deploy(ctx context.Context, opts *bind.TransactOptions, req *CreateRequest) (core.Transaction, *types.Hash, error)
+	Deploy(ctx context.Context, opts *bind.TransactOptions, req *CreateRequest) (core.Transaction, error)
 	DeployAddress(signed core.Transaction) (*types.Address, error)
 }
 
 // ICreate2Deployer is implemented by *NicksDeployer and *ERC2470Deployer.
 type ICreate2Deployer interface {
-	Deploy(ctx context.Context, opts *bind.TransactOptions, req *Create2Request) (core.Transaction, *types.Hash, error)
+	Deploy(ctx context.Context, opts *bind.TransactOptions, req *Create2Request) (core.Transaction, error)
 	DeployAddress(req *Create2Request) (*types.Address, error)
 }
 

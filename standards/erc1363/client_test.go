@@ -111,24 +111,24 @@ func TestWritesSignAndSend(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
 		calldata []byte
-		send     func(e *ERC1363, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send     func(e *ERC1363, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
-		{"transferAndCall", transfer, func(e *ERC1363, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"transferAndCall", transfer, func(e *ERC1363, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.TransferAndCall(t.Context(), opts, NewTransferAndCallRequest(token, to, amount))
 		}},
-		{"transferAndCallWithData", transferData, func(e *ERC1363, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"transferAndCallWithData", transferData, func(e *ERC1363, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.TransferAndCallWithData(t.Context(), opts, NewTransferAndCallWithDataRequest(token, to, amount, data))
 		}},
-		{"transferFromAndCall", transferFrom, func(e *ERC1363, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"transferFromAndCall", transferFrom, func(e *ERC1363, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.TransferFromAndCall(t.Context(), opts, NewTransferFromAndCallRequest(token, sender, to, amount))
 		}},
-		{"transferFromAndCallWithData", transferFromData, func(e *ERC1363, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"transferFromAndCallWithData", transferFromData, func(e *ERC1363, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.TransferFromAndCallWithData(t.Context(), opts, NewTransferFromAndCallWithDataRequest(token, sender, to, amount, data))
 		}},
-		{"approveAndCall", approve, func(e *ERC1363, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"approveAndCall", approve, func(e *ERC1363, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.ApproveAndCall(t.Context(), opts, NewApproveAndCallRequest(token, to, amount))
 		}},
-		{"approveAndCallWithData", approveData, func(e *ERC1363, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"approveAndCallWithData", approveData, func(e *ERC1363, opts *bind.TransactOptions) (core.Transaction, error) {
 			return e.ApproveAndCallWithData(t.Context(), opts, NewApproveAndCallWithDataRequest(token, to, amount, data))
 		}},
 	} {
@@ -151,7 +151,9 @@ func TestWritesSignAndSend(t *testing.T) {
 				return nil
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			signed, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			require.NoError(t, err)
+			hash, err := signed.Hash()
 			require.NoError(t, err)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
 			require.Equal(t, uint64(7), signed.AddressNonce())
@@ -218,15 +220,13 @@ func TestCallsAndWritesRejectInvalidRequest(t *testing.T) {
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.False(t, ok)
 
-	signed, hash, err := e.TransferAndCallWithData(t.Context(), bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferAndCallWithDataRequest(token, to, big.NewInt(-1), []byte{}))
+	signed, err := e.TransferAndCallWithData(t.Context(), bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferAndCallWithDataRequest(token, to, big.NewInt(-1), []byte{}))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 
-	signed, hash, err = e.ApproveAndCallWithData(t.Context(), bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewApproveAndCallWithDataRequest(nil, to, big.NewInt(1), []byte{}))
+	signed, err = e.ApproveAndCallWithData(t.Context(), bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewApproveAndCallWithDataRequest(nil, to, big.NewInt(1), []byte{}))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 }
 
 func TestCallsRejectMalformedResult(t *testing.T) {

@@ -21,7 +21,7 @@ type ICalibur interface {
 	erc5267.IERC5267
 	erc7821.IERC7821
 
-	ExecuteSigned(ctx context.Context, opts *bind.TransactOptions, req *ExecuteSignedRequest) (core.Transaction, *types.Hash, error)
+	ExecuteSigned(ctx context.Context, opts *bind.TransactOptions, req *ExecuteSignedRequest) (core.Transaction, error)
 	CallExecuteSigned(ctx context.Context, opts *bind.CallOptions, req *ExecuteSignedRequest) error
 	GetSeq(ctx context.Context, opts *bind.CallOptions, req *GetSeqRequest) (*big.Int, error)
 	DomainSeparator(ctx context.Context, opts *bind.CallOptions, req *DomainSeparatorRequest) (*types.Hash, error)
@@ -49,21 +49,21 @@ func New(cli rpc.Client) *Calibur {
 }
 
 // ExecuteSigned sends execute(signedBatchedCall, wrappedSignature) to req.Account from opts' signer, the fee payer.
-func (c *Calibur) ExecuteSigned(ctx context.Context, opts *bind.TransactOptions, req *ExecuteSignedRequest) (core.Transaction, *types.Hash, error) {
+func (c *Calibur) ExecuteSigned(ctx context.Context, opts *bind.TransactOptions, req *ExecuteSignedRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("calibur: executeSigned: %w", err)
+		return nil, fmt.Errorf("calibur: executeSigned: %w", err)
 	}
 
 	calldata, err := EncodeExecuteSigned(req.SignedBatchedCall, req.WrappedSignature)
 	if err != nil {
-		return nil, nil, fmt.Errorf("calibur: executeSigned: %w", err)
+		return nil, fmt.Errorf("calibur: executeSigned: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, c.c, opts, req.Account, calldata)
+	signed, err := bind.Transact(ctx, c.c, opts, req.Account, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("calibur: executeSigned: %w", MapRevertError(err))
+		return signed, fmt.Errorf("calibur: executeSigned: %w", MapRevertError(err))
 	}
-	return signed, hash, nil
+	return signed, nil
 }
 
 // CallExecuteSigned runs execute(signedBatchedCall, wrappedSignature) via eth_call; set opts.From to the intended executor.

@@ -191,7 +191,9 @@ func (s *ERC4337Suite) SetupSuite() {
 				continue
 			}
 			paymasterReq := deploy.NewCreate2Request(types.MustNewAddressFromHex(s.NicksFactoryHex), deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(paymasterCode, abi.NewTypes(abi.Address), []any{entryPoint}), [32]byte(core.Keccak256(fmt.Appendf(nil, "%s-paymaster-%d", runtime, i)).Bytes())))
-			_, deployHash, err := deployer.Deploy(s.T().Context(), bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithChainID(s.ChainID).WithGasLimitBuffer(s.LimitBuffer)), paymasterReq)
+			deployTx, err := deployer.Deploy(s.T().Context(), bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithChainID(s.ChainID).WithGasLimitBuffer(s.LimitBuffer)), paymasterReq)
+			s.Require().NoError(err)
+			deployHash, err := deployTx.Hash()
 			s.Require().NoError(err)
 			deployReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, deployHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 			s.Require().NoError(err)
@@ -199,7 +201,9 @@ func (s *ERC4337Suite) SetupSuite() {
 			paymasters[i], err = deployer.DeployAddress(paymasterReq)
 			s.Require().NoError(err)
 
-			_, fundHash, err := New(s.client).DepositTo(s.T().Context(), bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithChainID(s.ChainID).WithGasLimitBuffer(s.LimitBuffer)).WithValue(paymasterDeposit), NewDepositToRequest(entryPoint, paymasters[i]))
+			fundTx, err := New(s.client).DepositTo(s.T().Context(), bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithChainID(s.ChainID).WithGasLimitBuffer(s.LimitBuffer)).WithValue(paymasterDeposit), NewDepositToRequest(entryPoint, paymasters[i]))
+			s.Require().NoError(err)
+			fundHash, err := fundTx.Hash()
 			s.Require().NoError(err)
 			fundReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, fundHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 			s.Require().NoError(err)
@@ -474,7 +478,9 @@ func (s *ERC4337Suite) Test05DepositAndWithdraw() {
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithChainID(s.ChainID).
 		WithGasLimitBuffer(s.LimitBuffer)
-	_, depositHash, err := client.DepositTo(s.T().Context(), bind.NewTransactOptions(s.key, tmpl).WithValue(s.DepositValue), NewDepositToRequest(s.entryPoint, s.from))
+	depositTx, err := client.DepositTo(s.T().Context(), bind.NewTransactOptions(s.key, tmpl).WithValue(s.DepositValue), NewDepositToRequest(s.entryPoint, s.from))
+	s.Require().NoError(err)
+	depositHash, err := depositTx.Hash()
 	s.Require().NoError(err)
 	depositReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, depositHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -499,13 +505,14 @@ func (s *ERC4337Suite) Test05DepositAndWithdraw() {
 	s.Require().NoError(err)
 	s.Require().Zero(total.Cmp(info.Deposit))
 
-	signed, hash, err := client.WithdrawTo(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewWithdrawToRequest(s.entryPoint, s.from, new(big.Int).Add(total, big.NewInt(1))))
+	signed, err := client.WithdrawTo(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewWithdrawToRequest(s.entryPoint, s.from, new(big.Int).Add(total, big.NewInt(1))))
 	s.Require().ErrorIs(err, ErrWithdrawAmountTooLarge)
 	s.Require().Nil(signed)
-	s.Require().Nil(hash)
 	tooLarge := err
 
-	_, withdrawHash, err := client.WithdrawTo(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewWithdrawToRequest(s.entryPoint, s.from, total))
+	withdrawTx, err := client.WithdrawTo(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewWithdrawToRequest(s.entryPoint, s.from, total))
+	s.Require().NoError(err)
+	withdrawHash, err := withdrawTx.Hash()
 	s.Require().NoError(err)
 	withdrawReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, withdrawHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -548,16 +555,18 @@ func (s *ERC4337Suite) Test06StakeLifecycle() {
 		WithGasLimitBuffer(s.LimitBuffer)
 	opts := bind.NewTransactOptions(s.key, tmpl)
 
-	_, _, notStaked := client.UnlockStake(s.T().Context(), opts, NewEntryPointRequest(s.entryPoint))
+	_, notStaked := client.UnlockStake(s.T().Context(), opts, NewEntryPointRequest(s.entryPoint))
 	s.Require().ErrorIs(notStaked, ErrNotStaked)
-	_, _, noStake := client.WithdrawStake(s.T().Context(), opts, NewWithdrawStakeRequest(s.entryPoint, s.from))
+	_, noStake := client.WithdrawStake(s.T().Context(), opts, NewWithdrawStakeRequest(s.entryPoint, s.from))
 	s.Require().ErrorIs(noStake, ErrNoStakeToWithdraw)
-	_, _, noDelay := client.AddStake(s.T().Context(), opts.WithValue(s.StakeValue), NewAddStakeRequest(s.entryPoint, 0))
+	_, noDelay := client.AddStake(s.T().Context(), opts.WithValue(s.StakeValue), NewAddStakeRequest(s.entryPoint, 0))
 	s.Require().ErrorIs(noDelay, ErrUnstakeDelayRequired)
-	_, _, noValue := client.AddStake(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewAddStakeRequest(s.entryPoint, 2))
+	_, noValue := client.AddStake(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewAddStakeRequest(s.entryPoint, 2))
 	s.Require().ErrorIs(noValue, ErrNoStakeSpecified)
 
-	_, lockHash, err := client.AddStake(s.T().Context(), bind.NewTransactOptions(s.key, tmpl).WithValue(s.StakeValue), NewAddStakeRequest(s.entryPoint, 2))
+	lockTx, err := client.AddStake(s.T().Context(), bind.NewTransactOptions(s.key, tmpl).WithValue(s.StakeValue), NewAddStakeRequest(s.entryPoint, 2))
+	s.Require().NoError(err)
+	lockHash, err := lockTx.Hash()
 	s.Require().NoError(err)
 	lockReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, lockHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -578,12 +587,14 @@ func (s *ERC4337Suite) Test06StakeLifecycle() {
 	s.Require().Equal(uint32(2), staked.UnstakeDelaySec)
 	s.Require().Zero(staked.WithdrawTime)
 
-	_, _, decrease := client.AddStake(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewAddStakeRequest(s.entryPoint, 1))
+	_, decrease := client.AddStake(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewAddStakeRequest(s.entryPoint, 1))
 	s.Require().ErrorIs(decrease, ErrCannotDecreaseUnstakeTime)
-	_, _, locked := client.WithdrawStake(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewWithdrawStakeRequest(s.entryPoint, s.from))
+	_, locked := client.WithdrawStake(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewWithdrawStakeRequest(s.entryPoint, s.from))
 	s.Require().ErrorIs(locked, ErrStakeNotUnlocked)
 
-	_, unlockHash, err := client.UnlockStake(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewEntryPointRequest(s.entryPoint))
+	unlockTx, err := client.UnlockStake(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewEntryPointRequest(s.entryPoint))
+	s.Require().NoError(err)
+	unlockHash, err := unlockTx.Hash()
 	s.Require().NoError(err)
 	unlockReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, unlockHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -600,7 +611,7 @@ func (s *ERC4337Suite) Test06StakeLifecycle() {
 	s.Require().False(unlocked.Staked)
 	s.Require().Equal(unlocks[0].WithdrawTime.Uint64(), unlocked.WithdrawTime)
 
-	_, _, twice := client.UnlockStake(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewEntryPointRequest(s.entryPoint))
+	_, twice := client.UnlockStake(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewEntryPointRequest(s.entryPoint))
 	s.Require().ErrorIs(twice, ErrAlreadyUnstaking)
 
 	var withdrawHash *types.Hash
@@ -609,7 +620,11 @@ func (s *ERC4337Suite) Test06StakeLifecycle() {
 	deadline := time.Now().Add(60 * time.Second)
 	for {
 		attempts++
-		_, withdrawHash, err = client.WithdrawStake(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewWithdrawStakeRequest(s.entryPoint, s.from))
+		var sentTx core.Transaction
+		sentTx, err = client.WithdrawStake(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewWithdrawStakeRequest(s.entryPoint, s.from))
+		if err == nil {
+			withdrawHash, err = sentTx.Hash()
+		}
 		if errors.Is(err, ErrStakeWithdrawalNotDue) {
 			notDue = err
 		}
@@ -724,7 +739,11 @@ func (s *ERC4337Suite) Test07FirstDelegationBundle() {
 	var hash *types.Hash
 	deadline := time.Now().Add(20 * time.Second)
 	for {
-		_, hash, err = client.HandleOps(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewHandleOpsRequest(s.entryPoint, []UserOperation{op}, s.from))
+		var sentTx core.Transaction
+		sentTx, err = client.HandleOps(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewHandleOpsRequest(s.entryPoint, []UserOperation{op}, s.from))
+		if err == nil {
+			hash, err = sentTx.Hash()
+		}
 		if err == nil || time.Now().After(deadline) {
 			break
 		}
@@ -834,7 +853,9 @@ func (s *ERC4337Suite) Test08ReuseBundleWithInnerRevert() {
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithChainID(s.ChainID).
 		WithGasLimitBuffer(s.LimitBuffer)
-	signed, hash, err := client.HandleOps(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewHandleOpsRequest(s.entryPoint, ops, s.from))
+	signed, err := client.HandleOps(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewHandleOpsRequest(s.entryPoint, ops, s.from))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	s.Require().Equal(core.DynamicFeeTxType, signed.Type())
 	receipt, err := tx.WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
@@ -945,7 +966,11 @@ func (s *ERC4337Suite) Test09CounterfactualAccount() {
 	var hash *types.Hash
 	deadline := time.Now().Add(20 * time.Second)
 	for {
-		_, hash, err = client.HandleOps(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewHandleOpsRequest(s.entryPoint, []UserOperation{op}, s.from))
+		var sentTx core.Transaction
+		sentTx, err = client.HandleOps(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewHandleOpsRequest(s.entryPoint, []UserOperation{op}, s.from))
+		if err == nil {
+			hash, err = sentTx.Hash()
+		}
 		if err == nil || time.Now().After(deadline) {
 			break
 		}
@@ -1007,16 +1032,15 @@ func (s *ERC4337Suite) Test10ValidationFailuresOnEstimate() {
 		Signature:            make([]byte, 65),
 	}
 
-	signed, hash, err := client.HandleOps(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewHandleOpsRequest(s.entryPoint, []UserOperation{op}, s.from))
+	signed, err := client.HandleOps(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewHandleOpsRequest(s.entryPoint, []UserOperation{op}, s.from))
 	s.Require().ErrorIs(err, ErrFailedOp)
 	s.Require().ErrorIs(err, ErrAccountNotDeployed)
 	s.Require().Nil(signed)
-	s.Require().Nil(hash)
 	s.T().Logf("Test10ValidationFailuresOnEstimate: AA20 account not deployed (no code, no initCode): %v", err)
 
 	aa13 := op
 	aa13.Factory, aa13.FactoryData = s.entryPoint.Copy(), []byte{0xde, 0xad, 0xbe, 0xef}
-	_, _, err = client.HandleOps(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewHandleOpsRequest(s.entryPoint, []UserOperation{aa13}, s.from))
+	_, err = client.HandleOps(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewHandleOpsRequest(s.entryPoint, []UserOperation{aa13}, s.from))
 	s.Require().ErrorIs(err, ErrInitCodeFailed)
 	s.T().Logf("Test10ValidationFailuresOnEstimate: AA13 factory = EntryPoint, factoryData 0xdeadbeef: %v", err)
 
@@ -1025,7 +1049,7 @@ func (s *ERC4337Suite) Test10ValidationFailuresOnEstimate() {
 		blockNumberData, err := abi.NewFunction("getBlockNumber", nil, abi.NewTypes(abi.Uint256)).EncodeCall()
 		s.Require().NoError(err)
 		aa14.Factory, aa14.FactoryData = s.multicall.Copy(), blockNumberData
-		_, _, err = client.HandleOps(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewHandleOpsRequest(s.entryPoint, []UserOperation{aa14}, s.from))
+		_, err = client.HandleOps(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewHandleOpsRequest(s.entryPoint, []UserOperation{aa14}, s.from))
 		s.Require().ErrorIs(err, ErrInitCodeMustReturnSender)
 		s.T().Logf("Test10ValidationFailuresOnEstimate: AA14 factory = Multicall3.getBlockNumber: %v", err)
 	}
@@ -1042,7 +1066,7 @@ func (s *ERC4337Suite) Test10ValidationFailuresOnEstimate() {
 		signature, err := unfunded.SignV08(s.entryPoint, s.ChainID, nil, ownerKey)
 		s.Require().NoError(err)
 		unfunded.Signature = signature.LegacyBytes()
-		_, _, err = client.HandleOps(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewHandleOpsRequest(s.entryPoint, []UserOperation{unfunded}, s.from))
+		_, err = client.HandleOps(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewHandleOpsRequest(s.entryPoint, []UserOperation{unfunded}, s.from))
 		s.Require().ErrorIs(err, ErrPrefundNotPaid)
 		s.T().Logf("Test10ValidationFailuresOnEstimate: AA21 unfunded counterfactual SimpleAccount: %v", err)
 	}
@@ -1052,7 +1076,7 @@ func (s *ERC4337Suite) Test10ValidationFailuresOnEstimate() {
 		s.Require().NoError(err)
 		redeploy := op
 		redeploy.Sender, redeploy.Factory, redeploy.FactoryData = s.simpleAccount, s.factory.Copy(), createData
-		_, _, err = client.HandleOps(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewHandleOpsRequest(s.entryPoint, []UserOperation{redeploy}, s.from))
+		_, err = client.HandleOps(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewHandleOpsRequest(s.entryPoint, []UserOperation{redeploy}, s.from))
 		s.Require().ErrorIs(err, ErrSenderAlreadyConstructed)
 		s.T().Logf("Test10ValidationFailuresOnEstimate: AA10 initCode on the deployed SimpleAccount: %v", err)
 	}
@@ -1144,7 +1168,9 @@ func (s *ERC4337Suite) Test12IncrementNonce() {
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithChainID(s.ChainID).
 		WithGasLimitBuffer(s.LimitBuffer)
-	_, hash, err := client.IncrementNonce(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewIncrementNonceRequest(s.entryPoint, key))
+	signed, err := client.IncrementNonce(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewIncrementNonceRequest(s.entryPoint, key))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -1223,7 +1249,9 @@ func (s *ERC4337Suite) Test14DepositPaysPrefund() {
 	depositTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithChainID(s.ChainID).
 		WithGasLimitBuffer(s.LimitBuffer)
-	_, depositHash, err := client.DepositTo(s.T().Context(), bind.NewTransactOptions(s.key, depositTmpl).WithValue(deposit), NewDepositToRequest(s.entryPoint, account))
+	depositTx, err := client.DepositTo(s.T().Context(), bind.NewTransactOptions(s.key, depositTmpl).WithValue(deposit), NewDepositToRequest(s.entryPoint, account))
+	s.Require().NoError(err)
+	depositHash, err := depositTx.Hash()
 	s.Require().NoError(err)
 	depositReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, depositHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -1252,7 +1280,11 @@ func (s *ERC4337Suite) Test14DepositPaysPrefund() {
 	var hash *types.Hash
 	deadline := time.Now().Add(20 * time.Second)
 	for {
-		_, hash, err = client.HandleOps(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewHandleOpsRequest(s.entryPoint, []UserOperation{op}, s.from))
+		var sentTx core.Transaction
+		sentTx, err = client.HandleOps(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewHandleOpsRequest(s.entryPoint, []UserOperation{op}, s.from))
+		if err == nil {
+			hash, err = sentTx.Hash()
+		}
 		if err == nil || time.Now().After(deadline) {
 			break
 		}
@@ -1331,7 +1363,9 @@ func (s *ERC4337Suite) Test15ParallelNonceKey() {
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithChainID(s.ChainID).
 		WithGasLimitBuffer(s.LimitBuffer)
-	_, topUpHash, err := client.DepositTo(s.T().Context(), bind.NewTransactOptions(s.key, tmpl).WithValue(prefund), NewDepositToRequest(s.entryPoint, s.account))
+	topUpTx, err := client.DepositTo(s.T().Context(), bind.NewTransactOptions(s.key, tmpl).WithValue(prefund), NewDepositToRequest(s.entryPoint, s.account))
+	s.Require().NoError(err)
+	topUpHash, err := topUpTx.Hash()
 	s.Require().NoError(err)
 	topUpReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, topUpHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -1344,7 +1378,11 @@ func (s *ERC4337Suite) Test15ParallelNonceKey() {
 	var hash *types.Hash
 	deadline := time.Now().Add(20 * time.Second)
 	for {
-		_, hash, err = client.HandleOps(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewHandleOpsRequest(s.entryPoint, []UserOperation{op}, s.from))
+		var sentTx core.Transaction
+		sentTx, err = client.HandleOps(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewHandleOpsRequest(s.entryPoint, []UserOperation{op}, s.from))
+		if err == nil {
+			hash, err = sentTx.Hash()
+		}
 		if err == nil || time.Now().After(deadline) {
 			break
 		}
@@ -1431,7 +1469,9 @@ func (s *ERC4337Suite) Test16ExecuteBatchInsideOps() {
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithChainID(s.ChainID).
 		WithGasLimitBuffer(s.LimitBuffer)
-	_, topUpHash, err := client.DepositTo(s.T().Context(), bind.NewTransactOptions(s.key, tmpl).WithValue(topUp), NewDepositToRequest(s.entryPoint, s.account))
+	topUpTx, err := client.DepositTo(s.T().Context(), bind.NewTransactOptions(s.key, tmpl).WithValue(topUp), NewDepositToRequest(s.entryPoint, s.account))
+	s.Require().NoError(err)
+	topUpHash, err := topUpTx.Hash()
 	s.Require().NoError(err)
 	topUpReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, topUpHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -1444,7 +1484,11 @@ func (s *ERC4337Suite) Test16ExecuteBatchInsideOps() {
 	var hash *types.Hash
 	deadline := time.Now().Add(20 * time.Second)
 	for {
-		_, hash, err = client.HandleOps(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewHandleOpsRequest(s.entryPoint, ops, s.from))
+		var sentTx core.Transaction
+		sentTx, err = client.HandleOps(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewHandleOpsRequest(s.entryPoint, ops, s.from))
+		if err == nil {
+			hash, err = sentTx.Hash()
+		}
 		if err == nil || time.Now().After(deadline) {
 			break
 		}
@@ -1808,7 +1852,9 @@ func (s *ERC4337Suite) Test21EstimateFirstDelegationBundle() {
 	depositTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithChainID(s.ChainID).
 		WithGasLimitBuffer(s.LimitBuffer)
-	_, depositHash, err := client.DepositTo(s.T().Context(), bind.NewTransactOptions(s.key, depositTmpl).WithValue(deposit), NewDepositToRequest(s.entryPoint, account))
+	depositTx, err := client.DepositTo(s.T().Context(), bind.NewTransactOptions(s.key, depositTmpl).WithValue(deposit), NewDepositToRequest(s.entryPoint, account))
+	s.Require().NoError(err)
+	depositHash, err := depositTx.Hash()
 	s.Require().NoError(err)
 	depositReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, depositHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -1831,7 +1877,11 @@ func (s *ERC4337Suite) Test21EstimateFirstDelegationBundle() {
 	var hash *types.Hash
 	deadline := time.Now().Add(20 * time.Second)
 	for {
-		_, hash, err = client.HandleOps(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewHandleOpsRequest(s.entryPoint, []UserOperation{op}, s.from))
+		var sentTx core.Transaction
+		sentTx, err = client.HandleOps(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewHandleOpsRequest(s.entryPoint, []UserOperation{op}, s.from))
+		if err == nil {
+			hash, err = sentTx.Hash()
+		}
 		if err == nil || time.Now().After(deadline) {
 			break
 		}
@@ -1915,7 +1965,9 @@ func (s *ERC4337Suite) Test22EstimateCounterfactualBundle() {
 	depositTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithChainID(s.ChainID).
 		WithGasLimitBuffer(s.LimitBuffer)
-	_, depositHash, err := client.DepositTo(s.T().Context(), bind.NewTransactOptions(s.key, depositTmpl).WithValue(deposit), NewDepositToRequest(s.entryPoint, sender))
+	depositTx, err := client.DepositTo(s.T().Context(), bind.NewTransactOptions(s.key, depositTmpl).WithValue(deposit), NewDepositToRequest(s.entryPoint, sender))
+	s.Require().NoError(err)
+	depositHash, err := depositTx.Hash()
 	s.Require().NoError(err)
 	depositReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, depositHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -1931,7 +1983,11 @@ func (s *ERC4337Suite) Test22EstimateCounterfactualBundle() {
 	var hash *types.Hash
 	deadline := time.Now().Add(20 * time.Second)
 	for {
-		_, hash, err = client.HandleOps(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewHandleOpsRequest(s.entryPoint, []UserOperation{op}, s.from))
+		var sentTx core.Transaction
+		sentTx, err = client.HandleOps(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewHandleOpsRequest(s.entryPoint, []UserOperation{op}, s.from))
+		if err == nil {
+			hash, err = sentTx.Hash()
+		}
 		if err == nil || time.Now().After(deadline) {
 			break
 		}
@@ -2081,7 +2137,9 @@ func (s *ERC4337Suite) Test24EstimateCaliburExecuteUserOp() {
 	depositTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithChainID(s.ChainID).
 		WithGasLimitBuffer(s.LimitBuffer)
-	_, depositHash, err := client.DepositTo(s.T().Context(), bind.NewTransactOptions(s.key, depositTmpl).WithValue(deposit), NewDepositToRequest(s.entryPoint, account))
+	depositTx, err := client.DepositTo(s.T().Context(), bind.NewTransactOptions(s.key, depositTmpl).WithValue(deposit), NewDepositToRequest(s.entryPoint, account))
+	s.Require().NoError(err)
+	depositHash, err := depositTx.Hash()
 	s.Require().NoError(err)
 	depositReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, depositHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -2104,7 +2162,11 @@ func (s *ERC4337Suite) Test24EstimateCaliburExecuteUserOp() {
 	var hash *types.Hash
 	deadline := time.Now().Add(20 * time.Second)
 	for {
-		_, hash, err = client.HandleOps(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewHandleOpsRequest(s.entryPoint, []UserOperation{op}, s.from))
+		var sentTx core.Transaction
+		sentTx, err = client.HandleOps(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewHandleOpsRequest(s.entryPoint, []UserOperation{op}, s.from))
+		if err == nil {
+			hash, err = sentTx.Hash()
+		}
 		if err == nil || time.Now().After(deadline) {
 			break
 		}
@@ -2188,7 +2250,11 @@ func (s *ERC4337Suite) Test25PaymasterSponsorsFreshAccount() {
 	var hash *types.Hash
 	deadline := time.Now().Add(20 * time.Second)
 	for {
-		_, hash, err = client.HandleOps(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewHandleOpsRequest(s.entryPoint, []UserOperation{op}, s.from))
+		var sentTx core.Transaction
+		sentTx, err = client.HandleOps(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewHandleOpsRequest(s.entryPoint, []UserOperation{op}, s.from))
+		if err == nil {
+			hash, err = sentTx.Hash()
+		}
 		if err == nil || time.Now().After(deadline) {
 			break
 		}
@@ -2361,7 +2427,11 @@ func (s *ERC4337Suite) Test27PostOpRevertReason() {
 	var hash *types.Hash
 	deadline := time.Now().Add(20 * time.Second)
 	for {
-		_, hash, err = client.HandleOps(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewHandleOpsRequest(s.entryPoint, []UserOperation{op}, s.from))
+		var sentTx core.Transaction
+		sentTx, err = client.HandleOps(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewHandleOpsRequest(s.entryPoint, []UserOperation{op}, s.from))
+		if err == nil {
+			hash, err = sentTx.Hash()
+		}
 		if err == nil || time.Now().After(deadline) {
 			break
 		}
@@ -2419,7 +2489,9 @@ func (s *ERC4337Suite) Test28HandleAggregatedOps() {
 	aggregatorCode, err := encoding.Hex.Decode(s.AggregatorByteCode)
 	s.Require().NoError(err)
 	aggregatorReq := deploy.NewCreate2Request(types.MustNewAddressFromHex(s.NicksFactoryHex), deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(aggregatorCode, abi.NewTypes(abi.Address), []any{s.entryPoint}), salt))
-	_, aggregatorHash, err := deployer.Deploy(s.T().Context(), bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithChainID(s.ChainID).WithGasLimitBuffer(s.LimitBuffer)), aggregatorReq)
+	aggregatorTx, err := deployer.Deploy(s.T().Context(), bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithChainID(s.ChainID).WithGasLimitBuffer(s.LimitBuffer)), aggregatorReq)
+	s.Require().NoError(err)
+	aggregatorHash, err := aggregatorTx.Hash()
 	s.Require().NoError(err)
 	aggregatorReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, aggregatorHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -2430,7 +2502,9 @@ func (s *ERC4337Suite) Test28HandleAggregatedOps() {
 	accountCode, err := encoding.Hex.Decode(s.AggregatedAccountCode)
 	s.Require().NoError(err)
 	accountReq := deploy.NewCreate2Request(types.MustNewAddressFromHex(s.NicksFactoryHex), deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(accountCode, abi.NewTypes(abi.Address, abi.Address), []any{s.entryPoint, aggregator}), salt))
-	_, accountHash, err := deployer.Deploy(s.T().Context(), bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithChainID(s.ChainID).WithGasLimitBuffer(s.LimitBuffer)), accountReq)
+	accountTx, err := deployer.Deploy(s.T().Context(), bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithChainID(s.ChainID).WithGasLimitBuffer(s.LimitBuffer)), accountReq)
+	s.Require().NoError(err)
+	accountHash, err := accountTx.Hash()
 	s.Require().NoError(err)
 	accountReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, accountHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -2470,7 +2544,9 @@ func (s *ERC4337Suite) Test28HandleAggregatedOps() {
 	s.Require().ErrorContains(mismatch, "ERC4337AggregatorMock: signature mismatch")
 
 	deposit := new(big.Int).Mul(new(big.Int).Mul(new(big.Int).Add(new(big.Int).Add(s.VerificationGas, s.CallGas), s.PreVerificationGas), maxFee), big.NewInt(4))
-	_, depositHash, err := client.DepositTo(s.T().Context(), bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithChainID(s.ChainID).WithGasLimitBuffer(s.LimitBuffer)).WithValue(deposit), NewDepositToRequest(s.entryPoint, account))
+	depositTx, err := client.DepositTo(s.T().Context(), bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithChainID(s.ChainID).WithGasLimitBuffer(s.LimitBuffer)).WithValue(deposit), NewDepositToRequest(s.entryPoint, account))
+	s.Require().NoError(err)
+	depositHash, err := depositTx.Hash()
 	s.Require().NoError(err)
 	depositReceipt, err := tx.WaitForReceipt(s.T().Context(), s.client, depositHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -2487,7 +2563,9 @@ func (s *ERC4337Suite) Test28HandleAggregatedOps() {
 	rejected := MapRevertError(err)
 	s.Require().ErrorIs(rejected, ErrSignatureValidationFailed)
 
-	_, hash, err := client.HandleAggregatedOps(s.T().Context(), bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithChainID(s.ChainID).WithGasLimitBuffer(s.LimitBuffer)), NewHandleAggregatedOpsRequest(s.entryPoint, []UserOpsPerAggregator{*NewUserOpsPerAggregator(ops, aggregator, aggregated)}, s.from))
+	signed, err := client.HandleAggregatedOps(s.T().Context(), bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithChainID(s.ChainID).WithGasLimitBuffer(s.LimitBuffer)), NewHandleAggregatedOpsRequest(s.entryPoint, []UserOpsPerAggregator{*NewUserOpsPerAggregator(ops, aggregator, aggregated)}, s.from))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -2704,7 +2782,11 @@ func (s *ERC4337Suite) Test31V09SponsoredFirstDelegation() {
 	var hash *types.Hash
 	deadline := time.Now().Add(20 * time.Second)
 	for {
-		_, hash, err = client.HandleOps(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewHandleOpsRequest(s.entryPointV09, []UserOperation{op}, s.from))
+		var sentTx core.Transaction
+		sentTx, err = client.HandleOps(s.T().Context(), bind.NewTransactOptions(s.key, tmpl), NewHandleOpsRequest(s.entryPointV09, []UserOperation{op}, s.from))
+		if err == nil {
+			hash, err = sentTx.Hash()
+		}
 		if err == nil || time.Now().After(deadline) {
 			break
 		}
@@ -2783,7 +2865,9 @@ func (s *ERC4337Suite) Test32V09IgnoredInitCode() {
 	userOpHash, err := op.HashV09(s.entryPointV09, s.ChainID, nil)
 	s.Require().NoError(err)
 
-	_, hash, err := client.HandleOps(s.T().Context(), bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithChainID(s.ChainID).WithGasLimitBuffer(s.LimitBuffer)), NewHandleOpsRequest(s.entryPointV09, []UserOperation{op}, s.from))
+	signed, err := client.HandleOps(s.T().Context(), bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithChainID(s.ChainID).WithGasLimitBuffer(s.LimitBuffer)), NewHandleOpsRequest(s.entryPointV09, []UserOperation{op}, s.from))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -3038,13 +3122,13 @@ func (s *ERC4337Suite) Test34V09SimulateEstimateAndStakeErrors() {
 		s.T().Skipf("actor %s holds v0.9 stake from an earlier run: %+v", s.from, info)
 	}
 	stakeOpts := bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithChainID(s.ChainID).WithGasLimitBuffer(s.LimitBuffer))
-	_, _, noDelay := client.AddStake(s.T().Context(), stakeOpts.WithValue(s.StakeValue), NewAddStakeRequest(s.entryPointV09, 0))
+	_, noDelay := client.AddStake(s.T().Context(), stakeOpts.WithValue(s.StakeValue), NewAddStakeRequest(s.entryPointV09, 0))
 	s.Require().ErrorIs(noDelay, ErrInvalidUnstakeDelay)
-	_, _, noValue := client.AddStake(s.T().Context(), bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithChainID(s.ChainID).WithGasLimitBuffer(s.LimitBuffer)), NewAddStakeRequest(s.entryPointV09, 2))
+	_, noValue := client.AddStake(s.T().Context(), bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithChainID(s.ChainID).WithGasLimitBuffer(s.LimitBuffer)), NewAddStakeRequest(s.entryPointV09, 2))
 	s.Require().ErrorIs(noValue, ErrInvalidStake)
-	_, _, notStaked := client.UnlockStake(s.T().Context(), bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithChainID(s.ChainID).WithGasLimitBuffer(s.LimitBuffer)), NewEntryPointRequest(s.entryPointV09))
+	_, notStaked := client.UnlockStake(s.T().Context(), bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithChainID(s.ChainID).WithGasLimitBuffer(s.LimitBuffer)), NewEntryPointRequest(s.entryPointV09))
 	s.Require().ErrorIs(notStaked, ErrNotStaked)
-	_, _, tooLarge := client.WithdrawTo(s.T().Context(), bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithChainID(s.ChainID).WithGasLimitBuffer(s.LimitBuffer)), NewWithdrawToRequest(s.entryPointV09, s.from, new(big.Int).Add(info.Deposit, big.NewInt(1))))
+	_, tooLarge := client.WithdrawTo(s.T().Context(), bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithChainID(s.ChainID).WithGasLimitBuffer(s.LimitBuffer)), NewWithdrawToRequest(s.entryPointV09, s.from, new(big.Int).Add(info.Deposit, big.NewInt(1))))
 	s.Require().ErrorIs(tooLarge, ErrWithdrawAmountTooLarge)
 
 	s.T().Logf("ERC4337 Test34V09SimulateEstimateAndStakeErrors Result")

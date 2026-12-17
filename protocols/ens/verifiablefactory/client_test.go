@@ -198,15 +198,13 @@ func TestMethodsRejectInvalidRequestsWithoutRPC(t *testing.T) {
 			return f.CallUpgradeToAndCall(t.Context(), nil, NewUpgradeToAndCallRequest(factory, nil, nil))
 		}, "verifiablefactory: callUpgradeToAndCall: invalid request: new implementation is nil"},
 		{"deployProxy", func() error {
-			signed, hash, err := f.DeployProxy(t.Context(), topts, nil)
+			signed, err := f.DeployProxy(t.Context(), topts, nil)
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "verifiablefactory: deployProxy: invalid request: request is nil"},
 		{"upgradeToAndCall", func() error {
-			signed, hash, err := f.UpgradeToAndCall(t.Context(), topts, nil)
+			signed, err := f.UpgradeToAndCall(t.Context(), topts, nil)
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "verifiablefactory: upgradeToAndCall: invalid request: request is nil"},
 	} {
@@ -228,10 +226,9 @@ func TestMethodsRejectOutOfRangeSaltWithoutRPC(t *testing.T) {
 	require.ErrorContains(t, err, "verifiablefactory: predictProxyAddress: verifiablefactory: encodePredictProxyAddress: ")
 	_, err = f.CallDeployProxy(t.Context(), nil, NewDeployProxyRequest(factory, factory, new(big.Int).Lsh(big.NewInt(1), 256), nil))
 	require.ErrorContains(t, err, "verifiablefactory: callDeployProxy: verifiablefactory: encodeDeployProxy: ")
-	signed, hash, err := f.DeployProxy(t.Context(), bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewDeployProxyRequest(factory, factory, big.NewInt(-1), nil))
+	signed, err := f.DeployProxy(t.Context(), bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewDeployProxyRequest(factory, factory, big.NewInt(-1), nil))
 	require.ErrorContains(t, err, "verifiablefactory: deployProxy: verifiablefactory: encodeDeployProxy: ")
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 }
 
 func TestDeployProxySignsAndSendsToTheFactory(t *testing.T) {
@@ -258,7 +255,9 @@ func TestDeployProxySignsAndSendsToTheFactory(t *testing.T) {
 		return nil
 	}).Once()
 
-	signed, hash, err := New(c).DeployProxy(t.Context(), bind.NewTransactOptions(key, tmpl), NewDeployProxyRequest(factory, impl, big.NewInt(777), []byte{0xde, 0xad, 0xbe, 0xef}))
+	signed, err := New(c).DeployProxy(t.Context(), bind.NewTransactOptions(key, tmpl), NewDeployProxyRequest(factory, impl, big.NewInt(777), []byte{0xde, 0xad, 0xbe, 0xef}))
+	require.NoError(t, err)
+	hash, err := signed.Hash()
 	require.NoError(t, err)
 	require.True(t, hash.Equal(core.Keccak256(raw)))
 	require.Equal(t, uint64(3), signed.AddressNonce())
@@ -298,7 +297,9 @@ func TestUpgradeToAndCallSignsAndSendsToTheProxy(t *testing.T) {
 		return nil
 	}).Once()
 
-	_, hash, err := New(c).UpgradeToAndCall(t.Context(), bind.NewTransactOptions(key, tmpl), NewUpgradeToAndCallRequest(proxy, impl, []byte{0x12, 0x34}))
+	signed, err := New(c).UpgradeToAndCall(t.Context(), bind.NewTransactOptions(key, tmpl), NewUpgradeToAndCallRequest(proxy, impl, []byte{0x12, 0x34}))
+	require.NoError(t, err)
+	hash, err := signed.Hash()
 	require.NoError(t, err)
 	require.True(t, hash.Equal(core.Keccak256(raw)))
 
@@ -335,15 +336,13 @@ func TestTransactionsMapEstimateRevertToTypedErrors(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x40dde935"`)})
 	}).Once()
 
-	signed, hash, err := New(c).DeployProxy(t.Context(), bind.NewTransactOptions(key, tmpl), NewDeployProxyRequest(factory, impl, big.NewInt(1), nil))
+	signed, err := New(c).DeployProxy(t.Context(), bind.NewTransactOptions(key, tmpl), NewDeployProxyRequest(factory, impl, big.NewInt(1), nil))
 	require.ErrorIs(t, err, ErrImplementationCannotBeZeroAddress)
 	require.ErrorContains(t, err, "verifiablefactory: deployProxy: ")
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 
-	signed, hash, err = New(c).UpgradeToAndCall(t.Context(), bind.NewTransactOptions(key, tmpl), NewUpgradeToAndCallRequest(proxy, impl, nil))
+	signed, err = New(c).UpgradeToAndCall(t.Context(), bind.NewTransactOptions(key, tmpl), NewUpgradeToAndCallRequest(proxy, impl, nil))
 	require.ErrorIs(t, err, ErrImplementationNotSet)
 	require.ErrorContains(t, err, "verifiablefactory: upgradeToAndCall: ")
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 }

@@ -25,8 +25,8 @@ type IERC2771 interface {
 	CallExecute(ctx context.Context, opts *bind.CallOptions, req *ExecuteRequest) error
 	CallExecuteBatch(ctx context.Context, opts *bind.CallOptions, req *ExecuteBatchRequest) error
 
-	Execute(ctx context.Context, opts *bind.TransactOptions, req *ExecuteRequest) (core.Transaction, *types.Hash, error)
-	ExecuteBatch(ctx context.Context, opts *bind.TransactOptions, req *ExecuteBatchRequest) (core.Transaction, *types.Hash, error)
+	Execute(ctx context.Context, opts *bind.TransactOptions, req *ExecuteRequest) (core.Transaction, error)
+	ExecuteBatch(ctx context.Context, opts *bind.TransactOptions, req *ExecuteBatchRequest) (core.Transaction, error)
 }
 
 var _ IERC2771 = (*ERC2771)(nil)
@@ -194,18 +194,18 @@ func (e *ERC2771) CallExecuteBatch(ctx context.Context, opts *bind.CallOptions, 
 }
 
 // Execute relays req.Request through the forwarder, paid for by opts.Signer, with msg.value set to the request's value; opts.Value must be nil.
-func (e *ERC2771) Execute(ctx context.Context, opts *bind.TransactOptions, req *ExecuteRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC2771) Execute(ctx context.Context, opts *bind.TransactOptions, req *ExecuteRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc2771: execute: %w", err)
+		return nil, fmt.Errorf("erc2771: execute: %w", err)
 	}
 
 	if opts != nil && opts.Value != nil {
-		return nil, nil, fmt.Errorf("erc2771: execute: %w: value must be nil", bind.ErrInvalidOptions)
+		return nil, fmt.Errorf("erc2771: execute: %w: value must be nil", bind.ErrInvalidOptions)
 	}
 
 	calldata, err := EncodeExecute(req.Request)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc2771: execute: %w", err)
+		return nil, fmt.Errorf("erc2771: execute: %w", err)
 	}
 
 	var txOpts *bind.TransactOptions
@@ -215,27 +215,27 @@ func (e *ERC2771) Execute(ctx context.Context, opts *bind.TransactOptions, req *
 		txOpts = &o
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, txOpts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, txOpts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc2771: execute: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc2771: execute: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // ExecuteBatch relays req.Requests in one transaction with msg.value set to req.TotalValue(); opts.Value must be nil.
-func (e *ERC2771) ExecuteBatch(ctx context.Context, opts *bind.TransactOptions, req *ExecuteBatchRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC2771) ExecuteBatch(ctx context.Context, opts *bind.TransactOptions, req *ExecuteBatchRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc2771: executeBatch: %w", err)
+		return nil, fmt.Errorf("erc2771: executeBatch: %w", err)
 	}
 
 	if opts != nil && opts.Value != nil {
-		return nil, nil, fmt.Errorf("erc2771: executeBatch: %w: value must be nil", bind.ErrInvalidOptions)
+		return nil, fmt.Errorf("erc2771: executeBatch: %w: value must be nil", bind.ErrInvalidOptions)
 	}
 
 	calldata, err := EncodeExecuteBatch(req.Requests, req.RefundReceiver)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc2771: executeBatch: %w", err)
+		return nil, fmt.Errorf("erc2771: executeBatch: %w", err)
 	}
 
 	var txOpts *bind.TransactOptions
@@ -245,10 +245,10 @@ func (e *ERC2771) ExecuteBatch(ctx context.Context, opts *bind.TransactOptions, 
 		txOpts = &o
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, txOpts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, txOpts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc2771: executeBatch: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc2771: executeBatch: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }

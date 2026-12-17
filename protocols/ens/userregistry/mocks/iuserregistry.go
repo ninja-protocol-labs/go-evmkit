@@ -1795,7 +1795,7 @@ func (_c *IUserRegistry_GetURI_Call) RunAndReturn(run func(ctx context.Context, 
 }
 
 // GrantRoles provides a mock function for the type IUserRegistry
-func (_mock *IUserRegistry) GrantRoles(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RolesRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IUserRegistry) GrantRoles(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RolesRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1803,9 +1803,8 @@ func (_mock *IUserRegistry) GrantRoles(ctx context.Context, opts *bind.TransactO
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RolesRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RolesRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RolesRequest) core.Transaction); ok {
@@ -1815,19 +1814,12 @@ func (_mock *IUserRegistry) GrantRoles(ctx context.Context, opts *bind.TransactO
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RolesRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RolesRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RolesRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IUserRegistry_GrantRoles_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GrantRoles'
@@ -1866,18 +1858,18 @@ func (_c *IUserRegistry_GrantRoles_Call) Run(run func(ctx context.Context, opts 
 	return _c
 }
 
-func (_c *IUserRegistry_GrantRoles_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IUserRegistry_GrantRoles_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IUserRegistry_GrantRoles_Call) Return(transaction core.Transaction, err error) *IUserRegistry_GrantRoles_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IUserRegistry_GrantRoles_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RolesRequest) (core.Transaction, *types.Hash, error)) *IUserRegistry_GrantRoles_Call {
+func (_c *IUserRegistry_GrantRoles_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RolesRequest) (core.Transaction, error)) *IUserRegistry_GrantRoles_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // GrantRootRoles provides a mock function for the type IUserRegistry
-func (_mock *IUserRegistry) GrantRootRoles(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RootRolesRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IUserRegistry) GrantRootRoles(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RootRolesRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1885,9 +1877,8 @@ func (_mock *IUserRegistry) GrantRootRoles(ctx context.Context, opts *bind.Trans
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RootRolesRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RootRolesRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RootRolesRequest) core.Transaction); ok {
@@ -1897,19 +1888,12 @@ func (_mock *IUserRegistry) GrantRootRoles(ctx context.Context, opts *bind.Trans
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RootRolesRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RootRolesRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RootRolesRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IUserRegistry_GrantRootRoles_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GrantRootRoles'
@@ -1948,12 +1932,12 @@ func (_c *IUserRegistry_GrantRootRoles_Call) Run(run func(ctx context.Context, o
 	return _c
 }
 
-func (_c *IUserRegistry_GrantRootRoles_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IUserRegistry_GrantRootRoles_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IUserRegistry_GrantRootRoles_Call) Return(transaction core.Transaction, err error) *IUserRegistry_GrantRootRoles_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IUserRegistry_GrantRootRoles_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RootRolesRequest) (core.Transaction, *types.Hash, error)) *IUserRegistry_GrantRootRoles_Call {
+func (_c *IUserRegistry_GrantRootRoles_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RootRolesRequest) (core.Transaction, error)) *IUserRegistry_GrantRootRoles_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -2175,7 +2159,7 @@ func (_c *IUserRegistry_HasRootRoles_Call) RunAndReturn(run func(ctx context.Con
 }
 
 // Initialize provides a mock function for the type IUserRegistry
-func (_mock *IUserRegistry) Initialize(ctx context.Context, opts *bind.TransactOptions, req *userregistry.InitializeRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IUserRegistry) Initialize(ctx context.Context, opts *bind.TransactOptions, req *userregistry.InitializeRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2183,9 +2167,8 @@ func (_mock *IUserRegistry) Initialize(ctx context.Context, opts *bind.TransactO
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *userregistry.InitializeRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *userregistry.InitializeRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *userregistry.InitializeRequest) core.Transaction); ok {
@@ -2195,19 +2178,12 @@ func (_mock *IUserRegistry) Initialize(ctx context.Context, opts *bind.TransactO
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *userregistry.InitializeRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *userregistry.InitializeRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *userregistry.InitializeRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IUserRegistry_Initialize_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Initialize'
@@ -2246,12 +2222,12 @@ func (_c *IUserRegistry_Initialize_Call) Run(run func(ctx context.Context, opts 
 	return _c
 }
 
-func (_c *IUserRegistry_Initialize_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IUserRegistry_Initialize_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IUserRegistry_Initialize_Call) Return(transaction core.Transaction, err error) *IUserRegistry_Initialize_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IUserRegistry_Initialize_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *userregistry.InitializeRequest) (core.Transaction, *types.Hash, error)) *IUserRegistry_Initialize_Call {
+func (_c *IUserRegistry_Initialize_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *userregistry.InitializeRequest) (core.Transaction, error)) *IUserRegistry_Initialize_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -2841,7 +2817,7 @@ func (_c *IUserRegistry_ProxiableUUID_Call) RunAndReturn(run func(ctx context.Co
 }
 
 // Register provides a mock function for the type IUserRegistry
-func (_mock *IUserRegistry) Register(ctx context.Context, opts *bind.TransactOptions, req *permissionedregistry.RegisterRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IUserRegistry) Register(ctx context.Context, opts *bind.TransactOptions, req *permissionedregistry.RegisterRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2849,9 +2825,8 @@ func (_mock *IUserRegistry) Register(ctx context.Context, opts *bind.TransactOpt
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedregistry.RegisterRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedregistry.RegisterRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedregistry.RegisterRequest) core.Transaction); ok {
@@ -2861,19 +2836,12 @@ func (_mock *IUserRegistry) Register(ctx context.Context, opts *bind.TransactOpt
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permissionedregistry.RegisterRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permissionedregistry.RegisterRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *permissionedregistry.RegisterRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IUserRegistry_Register_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Register'
@@ -2912,18 +2880,18 @@ func (_c *IUserRegistry_Register_Call) Run(run func(ctx context.Context, opts *b
 	return _c
 }
 
-func (_c *IUserRegistry_Register_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IUserRegistry_Register_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IUserRegistry_Register_Call) Return(transaction core.Transaction, err error) *IUserRegistry_Register_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IUserRegistry_Register_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permissionedregistry.RegisterRequest) (core.Transaction, *types.Hash, error)) *IUserRegistry_Register_Call {
+func (_c *IUserRegistry_Register_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permissionedregistry.RegisterRequest) (core.Transaction, error)) *IUserRegistry_Register_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Renew provides a mock function for the type IUserRegistry
-func (_mock *IUserRegistry) Renew(ctx context.Context, opts *bind.TransactOptions, req *permissionedregistry.RenewRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IUserRegistry) Renew(ctx context.Context, opts *bind.TransactOptions, req *permissionedregistry.RenewRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2931,9 +2899,8 @@ func (_mock *IUserRegistry) Renew(ctx context.Context, opts *bind.TransactOption
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedregistry.RenewRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedregistry.RenewRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedregistry.RenewRequest) core.Transaction); ok {
@@ -2943,19 +2910,12 @@ func (_mock *IUserRegistry) Renew(ctx context.Context, opts *bind.TransactOption
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permissionedregistry.RenewRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permissionedregistry.RenewRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *permissionedregistry.RenewRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IUserRegistry_Renew_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Renew'
@@ -2994,18 +2954,18 @@ func (_c *IUserRegistry_Renew_Call) Run(run func(ctx context.Context, opts *bind
 	return _c
 }
 
-func (_c *IUserRegistry_Renew_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IUserRegistry_Renew_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IUserRegistry_Renew_Call) Return(transaction core.Transaction, err error) *IUserRegistry_Renew_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IUserRegistry_Renew_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permissionedregistry.RenewRequest) (core.Transaction, *types.Hash, error)) *IUserRegistry_Renew_Call {
+func (_c *IUserRegistry_Renew_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permissionedregistry.RenewRequest) (core.Transaction, error)) *IUserRegistry_Renew_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // RevokeRoles provides a mock function for the type IUserRegistry
-func (_mock *IUserRegistry) RevokeRoles(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RolesRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IUserRegistry) RevokeRoles(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RolesRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -3013,9 +2973,8 @@ func (_mock *IUserRegistry) RevokeRoles(ctx context.Context, opts *bind.Transact
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RolesRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RolesRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RolesRequest) core.Transaction); ok {
@@ -3025,19 +2984,12 @@ func (_mock *IUserRegistry) RevokeRoles(ctx context.Context, opts *bind.Transact
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RolesRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RolesRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RolesRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IUserRegistry_RevokeRoles_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RevokeRoles'
@@ -3076,18 +3028,18 @@ func (_c *IUserRegistry_RevokeRoles_Call) Run(run func(ctx context.Context, opts
 	return _c
 }
 
-func (_c *IUserRegistry_RevokeRoles_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IUserRegistry_RevokeRoles_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IUserRegistry_RevokeRoles_Call) Return(transaction core.Transaction, err error) *IUserRegistry_RevokeRoles_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IUserRegistry_RevokeRoles_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RolesRequest) (core.Transaction, *types.Hash, error)) *IUserRegistry_RevokeRoles_Call {
+func (_c *IUserRegistry_RevokeRoles_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RolesRequest) (core.Transaction, error)) *IUserRegistry_RevokeRoles_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // RevokeRootRoles provides a mock function for the type IUserRegistry
-func (_mock *IUserRegistry) RevokeRootRoles(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RootRolesRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IUserRegistry) RevokeRootRoles(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RootRolesRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -3095,9 +3047,8 @@ func (_mock *IUserRegistry) RevokeRootRoles(ctx context.Context, opts *bind.Tran
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RootRolesRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RootRolesRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RootRolesRequest) core.Transaction); ok {
@@ -3107,19 +3058,12 @@ func (_mock *IUserRegistry) RevokeRootRoles(ctx context.Context, opts *bind.Tran
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RootRolesRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RootRolesRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *enhancedaccesscontrol.RootRolesRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IUserRegistry_RevokeRootRoles_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RevokeRootRoles'
@@ -3158,12 +3102,12 @@ func (_c *IUserRegistry_RevokeRootRoles_Call) Run(run func(ctx context.Context, 
 	return _c
 }
 
-func (_c *IUserRegistry_RevokeRootRoles_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IUserRegistry_RevokeRootRoles_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IUserRegistry_RevokeRootRoles_Call) Return(transaction core.Transaction, err error) *IUserRegistry_RevokeRootRoles_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IUserRegistry_RevokeRootRoles_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RootRolesRequest) (core.Transaction, *types.Hash, error)) *IUserRegistry_RevokeRootRoles_Call {
+func (_c *IUserRegistry_RevokeRootRoles_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *enhancedaccesscontrol.RootRolesRequest) (core.Transaction, error)) *IUserRegistry_RevokeRootRoles_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -3391,7 +3335,7 @@ func (_c *IUserRegistry_RootResource_Call) RunAndReturn(run func(ctx context.Con
 }
 
 // SafeBatchTransferFrom provides a mock function for the type IUserRegistry
-func (_mock *IUserRegistry) SafeBatchTransferFrom(ctx context.Context, opts *bind.TransactOptions, req *erc1155.SafeBatchTransferFromRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IUserRegistry) SafeBatchTransferFrom(ctx context.Context, opts *bind.TransactOptions, req *erc1155.SafeBatchTransferFromRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -3399,9 +3343,8 @@ func (_mock *IUserRegistry) SafeBatchTransferFrom(ctx context.Context, opts *bin
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc1155.SafeBatchTransferFromRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc1155.SafeBatchTransferFromRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc1155.SafeBatchTransferFromRequest) core.Transaction); ok {
@@ -3411,19 +3354,12 @@ func (_mock *IUserRegistry) SafeBatchTransferFrom(ctx context.Context, opts *bin
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc1155.SafeBatchTransferFromRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc1155.SafeBatchTransferFromRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc1155.SafeBatchTransferFromRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IUserRegistry_SafeBatchTransferFrom_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SafeBatchTransferFrom'
@@ -3462,18 +3398,18 @@ func (_c *IUserRegistry_SafeBatchTransferFrom_Call) Run(run func(ctx context.Con
 	return _c
 }
 
-func (_c *IUserRegistry_SafeBatchTransferFrom_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IUserRegistry_SafeBatchTransferFrom_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IUserRegistry_SafeBatchTransferFrom_Call) Return(transaction core.Transaction, err error) *IUserRegistry_SafeBatchTransferFrom_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IUserRegistry_SafeBatchTransferFrom_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc1155.SafeBatchTransferFromRequest) (core.Transaction, *types.Hash, error)) *IUserRegistry_SafeBatchTransferFrom_Call {
+func (_c *IUserRegistry_SafeBatchTransferFrom_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc1155.SafeBatchTransferFromRequest) (core.Transaction, error)) *IUserRegistry_SafeBatchTransferFrom_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SafeTransferFrom provides a mock function for the type IUserRegistry
-func (_mock *IUserRegistry) SafeTransferFrom(ctx context.Context, opts *bind.TransactOptions, req *erc1155.SafeTransferFromRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IUserRegistry) SafeTransferFrom(ctx context.Context, opts *bind.TransactOptions, req *erc1155.SafeTransferFromRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -3481,9 +3417,8 @@ func (_mock *IUserRegistry) SafeTransferFrom(ctx context.Context, opts *bind.Tra
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc1155.SafeTransferFromRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc1155.SafeTransferFromRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc1155.SafeTransferFromRequest) core.Transaction); ok {
@@ -3493,19 +3428,12 @@ func (_mock *IUserRegistry) SafeTransferFrom(ctx context.Context, opts *bind.Tra
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc1155.SafeTransferFromRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc1155.SafeTransferFromRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc1155.SafeTransferFromRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IUserRegistry_SafeTransferFrom_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SafeTransferFrom'
@@ -3544,18 +3472,18 @@ func (_c *IUserRegistry_SafeTransferFrom_Call) Run(run func(ctx context.Context,
 	return _c
 }
 
-func (_c *IUserRegistry_SafeTransferFrom_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IUserRegistry_SafeTransferFrom_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IUserRegistry_SafeTransferFrom_Call) Return(transaction core.Transaction, err error) *IUserRegistry_SafeTransferFrom_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IUserRegistry_SafeTransferFrom_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc1155.SafeTransferFromRequest) (core.Transaction, *types.Hash, error)) *IUserRegistry_SafeTransferFrom_Call {
+func (_c *IUserRegistry_SafeTransferFrom_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc1155.SafeTransferFromRequest) (core.Transaction, error)) *IUserRegistry_SafeTransferFrom_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SetApprovalForAll provides a mock function for the type IUserRegistry
-func (_mock *IUserRegistry) SetApprovalForAll(ctx context.Context, opts *bind.TransactOptions, req *erc1155.SetApprovalForAllRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IUserRegistry) SetApprovalForAll(ctx context.Context, opts *bind.TransactOptions, req *erc1155.SetApprovalForAllRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -3563,9 +3491,8 @@ func (_mock *IUserRegistry) SetApprovalForAll(ctx context.Context, opts *bind.Tr
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc1155.SetApprovalForAllRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc1155.SetApprovalForAllRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc1155.SetApprovalForAllRequest) core.Transaction); ok {
@@ -3575,19 +3502,12 @@ func (_mock *IUserRegistry) SetApprovalForAll(ctx context.Context, opts *bind.Tr
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc1155.SetApprovalForAllRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc1155.SetApprovalForAllRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc1155.SetApprovalForAllRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IUserRegistry_SetApprovalForAll_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetApprovalForAll'
@@ -3626,18 +3546,18 @@ func (_c *IUserRegistry_SetApprovalForAll_Call) Run(run func(ctx context.Context
 	return _c
 }
 
-func (_c *IUserRegistry_SetApprovalForAll_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IUserRegistry_SetApprovalForAll_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IUserRegistry_SetApprovalForAll_Call) Return(transaction core.Transaction, err error) *IUserRegistry_SetApprovalForAll_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IUserRegistry_SetApprovalForAll_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc1155.SetApprovalForAllRequest) (core.Transaction, *types.Hash, error)) *IUserRegistry_SetApprovalForAll_Call {
+func (_c *IUserRegistry_SetApprovalForAll_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc1155.SetApprovalForAllRequest) (core.Transaction, error)) *IUserRegistry_SetApprovalForAll_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SetParent provides a mock function for the type IUserRegistry
-func (_mock *IUserRegistry) SetParent(ctx context.Context, opts *bind.TransactOptions, req *permissionedregistry.SetParentRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IUserRegistry) SetParent(ctx context.Context, opts *bind.TransactOptions, req *permissionedregistry.SetParentRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -3645,9 +3565,8 @@ func (_mock *IUserRegistry) SetParent(ctx context.Context, opts *bind.TransactOp
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedregistry.SetParentRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedregistry.SetParentRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedregistry.SetParentRequest) core.Transaction); ok {
@@ -3657,19 +3576,12 @@ func (_mock *IUserRegistry) SetParent(ctx context.Context, opts *bind.TransactOp
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permissionedregistry.SetParentRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permissionedregistry.SetParentRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *permissionedregistry.SetParentRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IUserRegistry_SetParent_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetParent'
@@ -3708,18 +3620,18 @@ func (_c *IUserRegistry_SetParent_Call) Run(run func(ctx context.Context, opts *
 	return _c
 }
 
-func (_c *IUserRegistry_SetParent_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IUserRegistry_SetParent_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IUserRegistry_SetParent_Call) Return(transaction core.Transaction, err error) *IUserRegistry_SetParent_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IUserRegistry_SetParent_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permissionedregistry.SetParentRequest) (core.Transaction, *types.Hash, error)) *IUserRegistry_SetParent_Call {
+func (_c *IUserRegistry_SetParent_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permissionedregistry.SetParentRequest) (core.Transaction, error)) *IUserRegistry_SetParent_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SetResolver provides a mock function for the type IUserRegistry
-func (_mock *IUserRegistry) SetResolver(ctx context.Context, opts *bind.TransactOptions, req *permissionedregistry.SetResolverRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IUserRegistry) SetResolver(ctx context.Context, opts *bind.TransactOptions, req *permissionedregistry.SetResolverRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -3727,9 +3639,8 @@ func (_mock *IUserRegistry) SetResolver(ctx context.Context, opts *bind.Transact
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedregistry.SetResolverRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedregistry.SetResolverRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedregistry.SetResolverRequest) core.Transaction); ok {
@@ -3739,19 +3650,12 @@ func (_mock *IUserRegistry) SetResolver(ctx context.Context, opts *bind.Transact
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permissionedregistry.SetResolverRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permissionedregistry.SetResolverRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *permissionedregistry.SetResolverRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IUserRegistry_SetResolver_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetResolver'
@@ -3790,18 +3694,18 @@ func (_c *IUserRegistry_SetResolver_Call) Run(run func(ctx context.Context, opts
 	return _c
 }
 
-func (_c *IUserRegistry_SetResolver_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IUserRegistry_SetResolver_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IUserRegistry_SetResolver_Call) Return(transaction core.Transaction, err error) *IUserRegistry_SetResolver_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IUserRegistry_SetResolver_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permissionedregistry.SetResolverRequest) (core.Transaction, *types.Hash, error)) *IUserRegistry_SetResolver_Call {
+func (_c *IUserRegistry_SetResolver_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permissionedregistry.SetResolverRequest) (core.Transaction, error)) *IUserRegistry_SetResolver_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SetSubregistry provides a mock function for the type IUserRegistry
-func (_mock *IUserRegistry) SetSubregistry(ctx context.Context, opts *bind.TransactOptions, req *permissionedregistry.SetSubregistryRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IUserRegistry) SetSubregistry(ctx context.Context, opts *bind.TransactOptions, req *permissionedregistry.SetSubregistryRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -3809,9 +3713,8 @@ func (_mock *IUserRegistry) SetSubregistry(ctx context.Context, opts *bind.Trans
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedregistry.SetSubregistryRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedregistry.SetSubregistryRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedregistry.SetSubregistryRequest) core.Transaction); ok {
@@ -3821,19 +3724,12 @@ func (_mock *IUserRegistry) SetSubregistry(ctx context.Context, opts *bind.Trans
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permissionedregistry.SetSubregistryRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permissionedregistry.SetSubregistryRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *permissionedregistry.SetSubregistryRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IUserRegistry_SetSubregistry_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetSubregistry'
@@ -3872,18 +3768,18 @@ func (_c *IUserRegistry_SetSubregistry_Call) Run(run func(ctx context.Context, o
 	return _c
 }
 
-func (_c *IUserRegistry_SetSubregistry_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IUserRegistry_SetSubregistry_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IUserRegistry_SetSubregistry_Call) Return(transaction core.Transaction, err error) *IUserRegistry_SetSubregistry_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IUserRegistry_SetSubregistry_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permissionedregistry.SetSubregistryRequest) (core.Transaction, *types.Hash, error)) *IUserRegistry_SetSubregistry_Call {
+func (_c *IUserRegistry_SetSubregistry_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permissionedregistry.SetSubregistryRequest) (core.Transaction, error)) *IUserRegistry_SetSubregistry_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SetURI provides a mock function for the type IUserRegistry
-func (_mock *IUserRegistry) SetURI(ctx context.Context, opts *bind.TransactOptions, req *permissionedregistry.SetURIRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IUserRegistry) SetURI(ctx context.Context, opts *bind.TransactOptions, req *permissionedregistry.SetURIRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -3891,9 +3787,8 @@ func (_mock *IUserRegistry) SetURI(ctx context.Context, opts *bind.TransactOptio
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedregistry.SetURIRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedregistry.SetURIRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedregistry.SetURIRequest) core.Transaction); ok {
@@ -3903,19 +3798,12 @@ func (_mock *IUserRegistry) SetURI(ctx context.Context, opts *bind.TransactOptio
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permissionedregistry.SetURIRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permissionedregistry.SetURIRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *permissionedregistry.SetURIRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IUserRegistry_SetURI_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetURI'
@@ -3954,12 +3842,12 @@ func (_c *IUserRegistry_SetURI_Call) Run(run func(ctx context.Context, opts *bin
 	return _c
 }
 
-func (_c *IUserRegistry_SetURI_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IUserRegistry_SetURI_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IUserRegistry_SetURI_Call) Return(transaction core.Transaction, err error) *IUserRegistry_SetURI_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IUserRegistry_SetURI_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permissionedregistry.SetURIRequest) (core.Transaction, *types.Hash, error)) *IUserRegistry_SetURI_Call {
+func (_c *IUserRegistry_SetURI_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permissionedregistry.SetURIRequest) (core.Transaction, error)) *IUserRegistry_SetURI_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -4183,7 +4071,7 @@ func (_c *IUserRegistry_URIRenderer_Call) RunAndReturn(run func(ctx context.Cont
 }
 
 // Unregister provides a mock function for the type IUserRegistry
-func (_mock *IUserRegistry) Unregister(ctx context.Context, opts *bind.TransactOptions, req *permissionedregistry.IDRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IUserRegistry) Unregister(ctx context.Context, opts *bind.TransactOptions, req *permissionedregistry.IDRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -4191,9 +4079,8 @@ func (_mock *IUserRegistry) Unregister(ctx context.Context, opts *bind.TransactO
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedregistry.IDRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedregistry.IDRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedregistry.IDRequest) core.Transaction); ok {
@@ -4203,19 +4090,12 @@ func (_mock *IUserRegistry) Unregister(ctx context.Context, opts *bind.TransactO
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permissionedregistry.IDRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permissionedregistry.IDRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *permissionedregistry.IDRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IUserRegistry_Unregister_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Unregister'
@@ -4254,18 +4134,18 @@ func (_c *IUserRegistry_Unregister_Call) Run(run func(ctx context.Context, opts 
 	return _c
 }
 
-func (_c *IUserRegistry_Unregister_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IUserRegistry_Unregister_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IUserRegistry_Unregister_Call) Return(transaction core.Transaction, err error) *IUserRegistry_Unregister_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IUserRegistry_Unregister_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permissionedregistry.IDRequest) (core.Transaction, *types.Hash, error)) *IUserRegistry_Unregister_Call {
+func (_c *IUserRegistry_Unregister_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permissionedregistry.IDRequest) (core.Transaction, error)) *IUserRegistry_Unregister_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // UnsafeBatchTransfer provides a mock function for the type IUserRegistry
-func (_mock *IUserRegistry) UnsafeBatchTransfer(ctx context.Context, opts *bind.TransactOptions, req *permissionedregistry.UnsafeBatchTransferRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IUserRegistry) UnsafeBatchTransfer(ctx context.Context, opts *bind.TransactOptions, req *permissionedregistry.UnsafeBatchTransferRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -4273,9 +4153,8 @@ func (_mock *IUserRegistry) UnsafeBatchTransfer(ctx context.Context, opts *bind.
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedregistry.UnsafeBatchTransferRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedregistry.UnsafeBatchTransferRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedregistry.UnsafeBatchTransferRequest) core.Transaction); ok {
@@ -4285,19 +4164,12 @@ func (_mock *IUserRegistry) UnsafeBatchTransfer(ctx context.Context, opts *bind.
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permissionedregistry.UnsafeBatchTransferRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permissionedregistry.UnsafeBatchTransferRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *permissionedregistry.UnsafeBatchTransferRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IUserRegistry_UnsafeBatchTransfer_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UnsafeBatchTransfer'
@@ -4336,18 +4208,18 @@ func (_c *IUserRegistry_UnsafeBatchTransfer_Call) Run(run func(ctx context.Conte
 	return _c
 }
 
-func (_c *IUserRegistry_UnsafeBatchTransfer_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IUserRegistry_UnsafeBatchTransfer_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IUserRegistry_UnsafeBatchTransfer_Call) Return(transaction core.Transaction, err error) *IUserRegistry_UnsafeBatchTransfer_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IUserRegistry_UnsafeBatchTransfer_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permissionedregistry.UnsafeBatchTransferRequest) (core.Transaction, *types.Hash, error)) *IUserRegistry_UnsafeBatchTransfer_Call {
+func (_c *IUserRegistry_UnsafeBatchTransfer_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permissionedregistry.UnsafeBatchTransferRequest) (core.Transaction, error)) *IUserRegistry_UnsafeBatchTransfer_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // UnsafeTransfer provides a mock function for the type IUserRegistry
-func (_mock *IUserRegistry) UnsafeTransfer(ctx context.Context, opts *bind.TransactOptions, req *permissionedregistry.UnsafeTransferRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IUserRegistry) UnsafeTransfer(ctx context.Context, opts *bind.TransactOptions, req *permissionedregistry.UnsafeTransferRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -4355,9 +4227,8 @@ func (_mock *IUserRegistry) UnsafeTransfer(ctx context.Context, opts *bind.Trans
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedregistry.UnsafeTransferRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedregistry.UnsafeTransferRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *permissionedregistry.UnsafeTransferRequest) core.Transaction); ok {
@@ -4367,19 +4238,12 @@ func (_mock *IUserRegistry) UnsafeTransfer(ctx context.Context, opts *bind.Trans
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permissionedregistry.UnsafeTransferRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *permissionedregistry.UnsafeTransferRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *permissionedregistry.UnsafeTransferRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IUserRegistry_UnsafeTransfer_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UnsafeTransfer'
@@ -4418,12 +4282,12 @@ func (_c *IUserRegistry_UnsafeTransfer_Call) Run(run func(ctx context.Context, o
 	return _c
 }
 
-func (_c *IUserRegistry_UnsafeTransfer_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IUserRegistry_UnsafeTransfer_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IUserRegistry_UnsafeTransfer_Call) Return(transaction core.Transaction, err error) *IUserRegistry_UnsafeTransfer_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IUserRegistry_UnsafeTransfer_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permissionedregistry.UnsafeTransferRequest) (core.Transaction, *types.Hash, error)) *IUserRegistry_UnsafeTransfer_Call {
+func (_c *IUserRegistry_UnsafeTransfer_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *permissionedregistry.UnsafeTransferRequest) (core.Transaction, error)) *IUserRegistry_UnsafeTransfer_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -4575,7 +4439,7 @@ func (_c *IUserRegistry_UpgradeSet_Call) RunAndReturn(run func(ctx context.Conte
 }
 
 // UpgradeToAndCall provides a mock function for the type IUserRegistry
-func (_mock *IUserRegistry) UpgradeToAndCall(ctx context.Context, opts *bind.TransactOptions, req *erc1967.UpgradeToAndCallRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IUserRegistry) UpgradeToAndCall(ctx context.Context, opts *bind.TransactOptions, req *erc1967.UpgradeToAndCallRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -4583,9 +4447,8 @@ func (_mock *IUserRegistry) UpgradeToAndCall(ctx context.Context, opts *bind.Tra
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc1967.UpgradeToAndCallRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc1967.UpgradeToAndCallRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc1967.UpgradeToAndCallRequest) core.Transaction); ok {
@@ -4595,19 +4458,12 @@ func (_mock *IUserRegistry) UpgradeToAndCall(ctx context.Context, opts *bind.Tra
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc1967.UpgradeToAndCallRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc1967.UpgradeToAndCallRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc1967.UpgradeToAndCallRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IUserRegistry_UpgradeToAndCall_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpgradeToAndCall'
@@ -4646,12 +4502,12 @@ func (_c *IUserRegistry_UpgradeToAndCall_Call) Run(run func(ctx context.Context,
 	return _c
 }
 
-func (_c *IUserRegistry_UpgradeToAndCall_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IUserRegistry_UpgradeToAndCall_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IUserRegistry_UpgradeToAndCall_Call) Return(transaction core.Transaction, err error) *IUserRegistry_UpgradeToAndCall_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IUserRegistry_UpgradeToAndCall_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc1967.UpgradeToAndCallRequest) (core.Transaction, *types.Hash, error)) *IUserRegistry_UpgradeToAndCall_Call {
+func (_c *IUserRegistry_UpgradeToAndCall_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc1967.UpgradeToAndCallRequest) (core.Transaction, error)) *IUserRegistry_UpgradeToAndCall_Call {
 	_c.Call.Return(run)
 	return _c
 }

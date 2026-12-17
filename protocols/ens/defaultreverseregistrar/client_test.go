@@ -190,39 +190,33 @@ func TestMethodsRejectInvalidRequestsWithoutRPC(t *testing.T) {
 			return d.CallSetNameForAddrWithSignature(t.Context(), nil, &SetNameForAddrWithSignatureRequest{})
 		}, "defaultreverseregistrar: callSetNameForAddrWithSignature: invalid request: contract is nil"},
 		{"setName", func() error {
-			signed, hash, err := d.SetName(t.Context(), topts, &SetNameRequest{})
+			signed, err := d.SetName(t.Context(), topts, &SetNameRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "defaultreverseregistrar: setName: invalid request: contract is nil"},
 		{"setNameForAddr", func() error {
-			signed, hash, err := d.SetNameForAddr(t.Context(), topts, &SetNameForAddrRequest{})
+			signed, err := d.SetNameForAddr(t.Context(), topts, &SetNameForAddrRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "defaultreverseregistrar: setNameForAddr: invalid request: contract is nil"},
 		{"setNameForAddrWithSignature", func() error {
-			signed, hash, err := d.SetNameForAddrWithSignature(t.Context(), topts, &SetNameForAddrWithSignatureRequest{})
+			signed, err := d.SetNameForAddrWithSignature(t.Context(), topts, &SetNameForAddrWithSignatureRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "defaultreverseregistrar: setNameForAddrWithSignature: invalid request: contract is nil"},
 		{"setController", func() error {
-			signed, hash, err := d.SetController(t.Context(), topts, &SetControllerRequest{})
+			signed, err := d.SetController(t.Context(), topts, &SetControllerRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "defaultreverseregistrar: setController: invalid request: contract is nil"},
 		{"transferOwnership", func() error {
-			signed, hash, err := d.TransferOwnership(t.Context(), topts, &erc173.TransferOwnershipRequest{})
+			signed, err := d.TransferOwnership(t.Context(), topts, &erc173.TransferOwnershipRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "defaultreverseregistrar: transferOwnership: invalid request: contract is nil"},
 		{"renounceOwnership", func() error {
-			signed, hash, err := d.RenounceOwnership(t.Context(), topts, &ContractRequest{})
+			signed, err := d.RenounceOwnership(t.Context(), topts, &ContractRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "defaultreverseregistrar: renounceOwnership: invalid request: contract is nil"},
 	} {
@@ -249,47 +243,47 @@ func TestWritesSignAndSend(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
 		calldata string
-		send     func(d *DefaultReverseRegistrar, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send     func(d *DefaultReverseRegistrar, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
 		{
 			"setName",
 			"0xc47f00270000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000a65766d6b69742e65746800000000000000000000000000000000000000000000",
-			func(d *DefaultReverseRegistrar, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(d *DefaultReverseRegistrar, opts *bind.TransactOptions) (core.Transaction, error) {
 				return d.SetName(t.Context(), opts, NewSetNameRequest(contract, "evmkit.eth"))
 			},
 		},
 		{
 			"setNameForAddr",
 			"0xc911994100000000000000000000000011111111111111111111111111111111111111110000000000000000000000000000000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000000a65766d6b69742e65746800000000000000000000000000000000000000000000",
-			func(d *DefaultReverseRegistrar, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(d *DefaultReverseRegistrar, opts *bind.TransactOptions) (core.Transaction, error) {
 				return d.SetNameForAddr(t.Context(), opts, NewSetNameForAddrRequest(contract, addr, "evmkit.eth"))
 			},
 		},
 		{
 			"setNameForAddrWithSignature",
 			"0x012a67bc0000000000000000000000001111111111111111111111111111111111111111000000000000000000000000000000000000000000000000000000006553f100000000000000000000000000000000000000000000000000000000000000008000000000000000000000000000000000000000000000000000000000000000c0000000000000000000000000000000000000000000000000000000000000000a65766d6b69742e657468000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000041ababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab00000000000000000000000000000000000000000000000000000000000000",
-			func(d *DefaultReverseRegistrar, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(d *DefaultReverseRegistrar, opts *bind.TransactOptions) (core.Transaction, error) {
 				return d.SetNameForAddrWithSignature(t.Context(), opts, NewSetNameForAddrWithSignatureRequest(contract, addr, 1700000000, "evmkit.eth", signature))
 			},
 		},
 		{
 			"setController",
 			"0xe0dba60f00000000000000000000000022222222222222222222222222222222222222220000000000000000000000000000000000000000000000000000000000000001",
-			func(d *DefaultReverseRegistrar, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(d *DefaultReverseRegistrar, opts *bind.TransactOptions) (core.Transaction, error) {
 				return d.SetController(t.Context(), opts, NewSetControllerRequest(contract, controller, true))
 			},
 		},
 		{
 			"renounceOwnership",
 			"0x715018a6",
-			func(d *DefaultReverseRegistrar, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(d *DefaultReverseRegistrar, opts *bind.TransactOptions) (core.Transaction, error) {
 				return d.RenounceOwnership(t.Context(), opts, NewContractRequest(contract))
 			},
 		},
 		{
 			"transferOwnership",
 			"0xf2fde38b0000000000000000000000002222222222222222222222222222222222222222",
-			func(d *DefaultReverseRegistrar, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(d *DefaultReverseRegistrar, opts *bind.TransactOptions) (core.Transaction, error) {
 				return d.TransferOwnership(t.Context(), opts, erc173.NewTransferOwnershipRequest(contract, controller))
 			},
 		},
@@ -317,7 +311,9 @@ func TestWritesSignAndSend(t *testing.T) {
 				return nil
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			signed, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			require.NoError(t, err)
+			hash, err := signed.Hash()
 			require.NoError(t, err)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
 			require.Equal(t, uint64(7), signed.AddressNonce())
@@ -347,13 +343,13 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		data string
-		send func(d *DefaultReverseRegistrar, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send func(d *DefaultReverseRegistrar, opts *bind.TransactOptions) (core.Transaction, error)
 		want error
 	}{
 		{
 			"setNameForAddr from a non-controller",
 			"0x08c379a000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000028436f6e74726f6c6c61626c653a2043616c6c6572206973206e6f74206120636f6e74726f6c6c6572000000000000000000000000000000000000000000000000",
-			func(d *DefaultReverseRegistrar, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(d *DefaultReverseRegistrar, opts *bind.TransactOptions) (core.Transaction, error) {
 				return d.SetNameForAddr(t.Context(), opts, NewSetNameForAddrRequest(contract, addr, "evmkit.eth"))
 			},
 			ErrNotController,
@@ -361,7 +357,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 		{
 			"setNameForAddrWithSignature by another signer",
 			"0x8baa579f",
-			func(d *DefaultReverseRegistrar, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(d *DefaultReverseRegistrar, opts *bind.TransactOptions) (core.Transaction, error) {
 				return d.SetNameForAddrWithSignature(t.Context(), opts, NewSetNameForAddrWithSignatureRequest(contract, addr, 1, "evmkit.eth", signature))
 			},
 			ErrInvalidSignature,
@@ -369,7 +365,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 		{
 			"setController from a non-owner",
 			"0x08c379a0000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000204f776e61626c653a2063616c6c6572206973206e6f7420746865206f776e6572",
-			func(d *DefaultReverseRegistrar, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(d *DefaultReverseRegistrar, opts *bind.TransactOptions) (core.Transaction, error) {
 				return d.SetController(t.Context(), opts, NewSetControllerRequest(contract, addr, true))
 			},
 			erc173.ErrUnauthorizedAccount,
@@ -377,7 +373,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 		{
 			"transferOwnership to the zero address",
 			"0x08c379a0000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000264f776e61626c653a206e6577206f776e657220697320746865207a65726f20616464726573730000000000000000000000000000000000000000000000000000",
-			func(d *DefaultReverseRegistrar, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(d *DefaultReverseRegistrar, opts *bind.TransactOptions) (core.Transaction, error) {
 				return d.TransferOwnership(t.Context(), opts, erc173.NewTransferOwnershipRequest(contract, types.NewAddressFromBytes(make([]byte, 20))))
 			},
 			erc173.ErrInvalidOwner,
@@ -385,7 +381,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 		{
 			"renounceOwnership from a non-owner",
 			"0x08c379a0000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000204f776e61626c653a2063616c6c6572206973206e6f7420746865206f776e6572",
-			func(d *DefaultReverseRegistrar, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(d *DefaultReverseRegistrar, opts *bind.TransactOptions) (core.Transaction, error) {
 				return d.RenounceOwnership(t.Context(), opts, NewContractRequest(contract))
 			},
 			erc173.ErrUnauthorizedAccount,
@@ -405,10 +401,9 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 				return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + tc.data + `"`)})
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			signed, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
 			require.ErrorIs(t, err, tc.want)
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 		})
 	}
 }
@@ -444,7 +439,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		WithGasLimit(90_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, _, err = New(c).SetName(ctx, bind.NewTransactOptions(key, tmpl), NewSetNameRequest(contract, "evmkit.eth"))
+	_, err = New(c).SetName(ctx, bind.NewTransactOptions(key, tmpl), NewSetNameRequest(contract, "evmkit.eth"))
 	require.NoError(t, err)
 }
 
@@ -471,12 +466,11 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 		return &rpc.ResponseError{Code: -32000, Message: "nonce too low"}
 	}).Twice()
 
-	signed, hash, err := New(c).SetName(t.Context(), bind.NewTransactOptions(key, tmpl), NewSetNameRequest(contract, "evmkit.eth"))
+	signed, err := New(c).SetName(t.Context(), bind.NewTransactOptions(key, tmpl), NewSetNameRequest(contract, "evmkit.eth"))
 	require.ErrorContains(t, err, "defaultreverseregistrar: setName: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotErrorIs(t, err, ErrUnknown)
 	require.NotErrorIs(t, err, bind.ErrInvalidRequest)
-	require.Nil(t, hash)
 	require.NotNil(t, signed)
 	require.Equal(t, uint64(9), signed.AddressNonce())
 	signedHash, err := signed.Hash()

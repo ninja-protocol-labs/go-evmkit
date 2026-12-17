@@ -22,7 +22,7 @@ type IERC6551Registry interface {
 	Account(ctx context.Context, opts *bind.CallOptions, req *AccountRequest) (*types.Address, error)
 	CallCreateAccount(ctx context.Context, opts *bind.CallOptions, req *AccountRequest) (*types.Address, error)
 
-	CreateAccount(ctx context.Context, opts *bind.TransactOptions, req *AccountRequest) (core.Transaction, *types.Hash, error)
+	CreateAccount(ctx context.Context, opts *bind.TransactOptions, req *AccountRequest) (core.Transaction, error)
 }
 
 // IERC6551Account is implemented by *ERC6551; accounts must also answer ERC-165 and ERC-1271.
@@ -39,7 +39,7 @@ type IERC6551Account interface {
 type IERC6551Executable interface {
 	CallExecute(ctx context.Context, opts *bind.CallOptions, req *ExecuteRequest) ([]byte, error)
 
-	Execute(ctx context.Context, opts *bind.TransactOptions, req *ExecuteRequest) (core.Transaction, *types.Hash, error)
+	Execute(ctx context.Context, opts *bind.TransactOptions, req *ExecuteRequest) (core.Transaction, error)
 }
 
 var (
@@ -111,21 +111,21 @@ func (e *ERC6551) CallCreateAccount(ctx context.Context, opts *bind.CallOptions,
 }
 
 // CreateAccount sends createAccount; it emits ERC6551AccountCreated only when it deploys.
-func (e *ERC6551) CreateAccount(ctx context.Context, opts *bind.TransactOptions, req *AccountRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC6551) CreateAccount(ctx context.Context, opts *bind.TransactOptions, req *AccountRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc6551: createAccount: %w", err)
+		return nil, fmt.Errorf("erc6551: createAccount: %w", err)
 	}
 
 	calldata, err := EncodeCreateAccount(req.Binding)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc6551: createAccount: %w", err)
+		return nil, fmt.Errorf("erc6551: createAccount: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc6551: createAccount: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc6551: createAccount: %w", MapRevertError(err))
 	}
-	return signed, hash, nil
+	return signed, nil
 }
 
 // Token returns the token that owns the account req.Contract.
@@ -211,19 +211,19 @@ func (e *ERC6551) CallExecute(ctx context.Context, opts *bind.CallOptions, req *
 }
 
 // Execute sends execute from a valid signer; opts' value is the call's msg.value, separate from req.Value.
-func (e *ERC6551) Execute(ctx context.Context, opts *bind.TransactOptions, req *ExecuteRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC6551) Execute(ctx context.Context, opts *bind.TransactOptions, req *ExecuteRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc6551: execute: %w", err)
+		return nil, fmt.Errorf("erc6551: execute: %w", err)
 	}
 
 	calldata, err := EncodeExecute(req.To, req.Value, req.Data, req.Operation)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc6551: execute: %w", err)
+		return nil, fmt.Errorf("erc6551: execute: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc6551: execute: %w", MapRevertError(err))
+		return signed, fmt.Errorf("erc6551: execute: %w", MapRevertError(err))
 	}
-	return signed, hash, nil
+	return signed, nil
 }

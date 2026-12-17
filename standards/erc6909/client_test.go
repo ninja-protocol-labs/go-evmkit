@@ -272,17 +272,17 @@ func TestClientMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	require.EqualError(t, err, "erc6909: callTransfer: "+NewTransferRequest(contract, nil, big.NewInt(1), big.NewInt(1)).Validate().Error())
 	_, err = e.CallTransferFrom(ctx, nil, NewTransferFromRequest(contract, nil, contract, big.NewInt(1), big.NewInt(1)))
 	require.EqualError(t, err, "erc6909: callTransferFrom: "+NewTransferFromRequest(contract, nil, contract, big.NewInt(1), big.NewInt(1)).Validate().Error())
-	_, _, err = e.Approve(ctx, nil, NewApproveRequest(nil, contract, big.NewInt(1), big.NewInt(1)))
+	_, err = e.Approve(ctx, nil, NewApproveRequest(nil, contract, big.NewInt(1), big.NewInt(1)))
 	require.EqualError(t, err, "erc6909: approve: "+NewApproveRequest(nil, contract, big.NewInt(1), big.NewInt(1)).Validate().Error())
-	_, _, err = e.SetOperator(ctx, nil, &SetOperatorRequest{})
+	_, err = e.SetOperator(ctx, nil, &SetOperatorRequest{})
 	require.EqualError(t, err, "erc6909: setOperator: "+(&SetOperatorRequest{}).Validate().Error())
-	_, _, err = e.Transfer(ctx, nil, NewTransferRequest(contract, contract, nil, big.NewInt(1)))
+	_, err = e.Transfer(ctx, nil, NewTransferRequest(contract, contract, nil, big.NewInt(1)))
 	require.EqualError(t, err, "erc6909: transfer: "+NewTransferRequest(contract, contract, nil, big.NewInt(1)).Validate().Error())
-	_, _, err = e.TransferFrom(ctx, nil, NewTransferFromRequest(contract, contract, contract, big.NewInt(1), nil))
+	_, err = e.TransferFrom(ctx, nil, NewTransferFromRequest(contract, contract, contract, big.NewInt(1), nil))
 	require.EqualError(t, err, "erc6909: transferFrom: "+NewTransferFromRequest(contract, contract, contract, big.NewInt(1), nil).Validate().Error())
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 
-	_, _, err = e.Transfer(ctx, nil, NewTransferRequest(contract, contract, big.NewInt(1), big.NewInt(1)))
+	_, err = e.Transfer(ctx, nil, NewTransferRequest(contract, contract, big.NewInt(1), big.NewInt(1)))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "erc6909: transfer: bind: transact: invalid options: options is nil")
 }
@@ -309,33 +309,33 @@ func TestWritesSignAndSend(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
 		calldata []byte
-		send     func(e *ERC6909, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send     func(e *ERC6909, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
 		{
 			"approve",
 			approveData,
-			func(e *ERC6909, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(e *ERC6909, opts *bind.TransactOptions) (core.Transaction, error) {
 				return e.Approve(t.Context(), opts, NewApproveRequest(contract, receiver, id, amount))
 			},
 		},
 		{
 			"setOperator",
 			setOperatorData,
-			func(e *ERC6909, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(e *ERC6909, opts *bind.TransactOptions) (core.Transaction, error) {
 				return e.SetOperator(t.Context(), opts, NewSetOperatorRequest(contract, receiver, false))
 			},
 		},
 		{
 			"transfer",
 			transferData,
-			func(e *ERC6909, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(e *ERC6909, opts *bind.TransactOptions) (core.Transaction, error) {
 				return e.Transfer(t.Context(), opts, NewTransferRequest(contract, receiver, id, amount))
 			},
 		},
 		{
 			"transferFrom",
 			transferFromData,
-			func(e *ERC6909, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(e *ERC6909, opts *bind.TransactOptions) (core.Transaction, error) {
 				return e.TransferFrom(t.Context(), opts, NewTransferFromRequest(contract, owner, receiver, id, amount))
 			},
 		},
@@ -358,7 +358,9 @@ func TestWritesSignAndSend(t *testing.T) {
 				return nil
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			signed, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			require.NoError(t, err)
+			hash, err := signed.Hash()
 			require.NoError(t, err)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
 			require.Equal(t, uint64(7), signed.AddressNonce())
@@ -400,10 +402,9 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revert) + `"`)})
 	}).Once()
 
-	signed, hash, err := New(c).Transfer(t.Context(), bind.NewTransactOptions(key, tmpl), NewTransferRequest(contract, types.ZeroAddress(), big.NewInt(1), big.NewInt(1)))
+	signed, err := New(c).Transfer(t.Context(), bind.NewTransactOptions(key, tmpl), NewTransferRequest(contract, types.ZeroAddress(), big.NewInt(1), big.NewInt(1)))
 	require.ErrorIs(t, err, ErrInvalidReceiver)
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 }
 
 func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
@@ -421,11 +422,10 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32000, Message: "nonce too low"}).Twice()
 
-	signed, hash, err := New(c).SetOperator(t.Context(), bind.NewTransactOptions(key, tmpl), NewSetOperatorRequest(contract, contract, true))
+	signed, err := New(c).SetOperator(t.Context(), bind.NewTransactOptions(key, tmpl), NewSetOperatorRequest(contract, contract, true))
 	require.ErrorContains(t, err, "erc6909: setOperator: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotErrorIs(t, err, ErrUnknown)
-	require.Nil(t, hash)
 	require.NotNil(t, signed)
 	require.Equal(t, uint64(9), signed.AddressNonce())
 }
@@ -464,7 +464,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		WithGasLimit(90_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, _, err = New(c).Approve(ctx, bind.NewTransactOptions(key, tmpl), NewApproveRequest(contract, owner, big.NewInt(1), big.NewInt(1)))
+	_, err = New(c).Approve(ctx, bind.NewTransactOptions(key, tmpl), NewApproveRequest(contract, owner, big.NewInt(1), big.NewInt(1)))
 	require.NoError(t, err)
 }
 

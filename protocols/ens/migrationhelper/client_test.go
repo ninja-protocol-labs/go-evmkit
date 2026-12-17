@@ -199,9 +199,8 @@ func TestMethodsRejectInvalidRequestsWithoutRPC(t *testing.T) {
 			return h.CallMigrate(t.Context(), nil, NewMigrateRequest(contract, nil, nil, nil, nil))
 		}, "migrationhelper: callMigrate: invalid request: nothing to migrate"},
 		{"migrate", func() error {
-			signed, hash, err := h.Migrate(t.Context(), topts, nil)
+			signed, err := h.Migrate(t.Context(), topts, nil)
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "migrationhelper: migrate: invalid request: request is nil"},
 	} {
@@ -240,7 +239,9 @@ func TestMigrateSignsAndSendsToTheHelper(t *testing.T) {
 		return nil
 	}).Once()
 
-	signed, hash, err := New(c).Migrate(t.Context(), bind.NewTransactOptions(key, tmpl), NewMigrateRequest(contract, []*unlockedmigrationcontroller.MigrationData{abc}, nil, nil, nil))
+	signed, err := New(c).Migrate(t.Context(), bind.NewTransactOptions(key, tmpl), NewMigrateRequest(contract, []*unlockedmigrationcontroller.MigrationData{abc}, nil, nil, nil))
+	require.NoError(t, err)
+	hash, err := signed.Hash()
 	require.NoError(t, err)
 	require.True(t, hash.Equal(core.Keccak256(raw)))
 	require.Equal(t, uint64(7), signed.AddressNonce())
@@ -276,9 +277,8 @@ func TestMigrateMapsEstimateRevertToTypedErrors(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0xd04374c0881871fc093eb89c3fdef658714f9e7d93a85830b400b4a0b6d61f70ef2849fc"`)})
 	}).Once()
 
-	signed, hash, err := New(c).Migrate(t.Context(), bind.NewTransactOptions(key, tmpl), NewMigrateRequest(contract, nil, [][]*unlockedmigrationcontroller.MigrationData{{unlockedmigrationcontroller.NewMigrationData("widget", owner, owner, owner)}}, nil, nil))
+	signed, err := New(c).Migrate(t.Context(), bind.NewTransactOptions(key, tmpl), NewMigrateRequest(contract, nil, [][]*unlockedmigrationcontroller.MigrationData{{unlockedmigrationcontroller.NewMigrationData("widget", owner, owner, owner)}}, nil, nil))
 	require.ErrorIs(t, err, ErrWrappedOwnerMismatch)
 	require.ErrorContains(t, err, "migrationhelper: migrate: ")
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 }

@@ -7,14 +7,13 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
-	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 )
 
 // IERC5564Announcer is implemented by *ERC5564.
 type IERC5564Announcer interface {
 	CallAnnounce(ctx context.Context, opts *bind.CallOptions, req *AnnounceRequest) error
-	Announce(ctx context.Context, opts *bind.TransactOptions, req *AnnounceRequest) (core.Transaction, *types.Hash, error)
+	Announce(ctx context.Context, opts *bind.TransactOptions, req *AnnounceRequest) (core.Transaction, error)
 }
 
 var _ IERC5564Announcer = (*ERC5564)(nil)
@@ -49,19 +48,19 @@ func (e *ERC5564) CallAnnounce(ctx context.Context, opts *bind.CallOptions, req 
 }
 
 // Announce sends announce, emitting Announcement with the sender as caller.
-func (e *ERC5564) Announce(ctx context.Context, opts *bind.TransactOptions, req *AnnounceRequest) (core.Transaction, *types.Hash, error) {
+func (e *ERC5564) Announce(ctx context.Context, opts *bind.TransactOptions, req *AnnounceRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("erc5564: announce: %w", err)
+		return nil, fmt.Errorf("erc5564: announce: %w", err)
 	}
 
 	calldata, err := EncodeAnnounce(req.SchemeID, req.StealthAddress, req.EphemeralPubKey, req.Metadata)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erc5564: announce: %w", err)
+		return nil, fmt.Errorf("erc5564: announce: %w", err)
 	}
 
-	signed, hash, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, e.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("erc5564: announce: %w", err)
+		return signed, fmt.Errorf("erc5564: announce: %w", err)
 	}
-	return signed, hash, nil
+	return signed, nil
 }

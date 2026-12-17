@@ -242,7 +242,9 @@ func TestExecuteRelaysWithRequestValue(t *testing.T) {
 	}).Once()
 
 	opts := bind.NewTransactOptions(relayerKey, tmpl)
-	signed, hash, err := New(c).Execute(t.Context(), opts, NewExecuteRequest(forwarder, NewForwardRequestData(first, firstSig)))
+	signed, err := New(c).Execute(t.Context(), opts, NewExecuteRequest(forwarder, NewForwardRequestData(first, firstSig)))
+	require.NoError(t, err)
+	hash, err := signed.Hash()
 	require.NoError(t, err)
 	require.Nil(t, opts.Value)
 	require.True(t, hash.Equal(core.Keccak256(raw)))
@@ -263,16 +265,14 @@ func TestExecuteRelaysWithRequestValue(t *testing.T) {
 	require.Equal(t, want, dyn.Data)
 
 	none := New(mocks.NewClient(t))
-	signed, hash, err = none.Execute(t.Context(), bind.NewTransactOptions(relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(11)), NewExecuteRequest(forwarder, NewForwardRequestData(first, firstSig)))
+	signed, err = none.Execute(t.Context(), bind.NewTransactOptions(relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(11)), NewExecuteRequest(forwarder, NewForwardRequestData(first, firstSig)))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "erc2771: execute: invalid options: value must be nil")
 	require.Nil(t, signed)
-	require.Nil(t, hash)
-	signed, hash, err = none.ExecuteBatch(t.Context(), bind.NewTransactOptions(relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(42)), NewExecuteBatchRequest(forwarder, nil, nil))
+	signed, err = none.ExecuteBatch(t.Context(), bind.NewTransactOptions(relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(42)), NewExecuteBatchRequest(forwarder, nil, nil))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "erc2771: executeBatch: invalid options: value must be nil")
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 }
 
 func TestExecuteBatchRelaysWithTotalValue(t *testing.T) {
@@ -310,7 +310,9 @@ func TestExecuteBatchRelaysWithTotalValue(t *testing.T) {
 	}).Once()
 
 	opts := bind.NewTransactOptions(relayerKey, tmpl)
-	signed, hash, err := New(c).ExecuteBatch(t.Context(), opts, NewExecuteBatchRequest(forwarder, []*ForwardRequestData{NewForwardRequestData(first, firstSig), NewForwardRequestData(second, secondSig)}, nil))
+	signed, err := New(c).ExecuteBatch(t.Context(), opts, NewExecuteBatchRequest(forwarder, []*ForwardRequestData{NewForwardRequestData(first, firstSig), NewForwardRequestData(second, secondSig)}, nil))
+	require.NoError(t, err)
+	hash, err := signed.Hash()
 	require.NoError(t, err)
 	require.Nil(t, opts.Value)
 	require.True(t, hash.Equal(core.Keccak256(raw)))
@@ -365,18 +367,16 @@ func TestWritesMapEstimateRevert(t *testing.T) {
 			}).Twice()
 
 			client := New(c)
-			signed, hash, err := client.Execute(t.Context(), bind.NewTransactOptions(key, tmpl), NewExecuteRequest(forwarder, NewForwardRequestData(request, sig)))
+			signed, err := client.Execute(t.Context(), bind.NewTransactOptions(key, tmpl), NewExecuteRequest(forwarder, NewForwardRequestData(request, sig)))
 			require.ErrorIs(t, err, tc.want)
 			require.ErrorContains(t, err, "erc2771: execute: ")
 			var rpcErr *rpc.ResponseError
 			require.ErrorAs(t, err, &rpcErr)
 			require.Nil(t, signed)
-			require.Nil(t, hash)
-			signed, hash, err = client.ExecuteBatch(t.Context(), bind.NewTransactOptions(key, tmpl), NewExecuteBatchRequest(forwarder, []*ForwardRequestData{NewForwardRequestData(request, sig)}, nil))
+			signed, err = client.ExecuteBatch(t.Context(), bind.NewTransactOptions(key, tmpl), NewExecuteBatchRequest(forwarder, []*ForwardRequestData{NewForwardRequestData(request, sig)}, nil))
 			require.ErrorIs(t, err, tc.want)
 			require.ErrorContains(t, err, "erc2771: executeBatch: ")
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 		})
 	}
 }
@@ -401,14 +401,12 @@ func TestClientMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	require.EqualError(t, err, "erc2771: callExecute: invalid request: contract is nil")
 	err = client.CallExecuteBatch(t.Context(), nil, NewExecuteBatchRequest(addr, []*ForwardRequestData{nil}, nil))
 	require.EqualError(t, err, "erc2771: callExecuteBatch: requests[0]: invalid request: forward request data is nil")
-	signed, hash, err := client.Execute(t.Context(), nil, &ExecuteRequest{})
+	signed, err := client.Execute(t.Context(), nil, &ExecuteRequest{})
 	require.EqualError(t, err, "erc2771: execute: invalid request: contract is nil")
 	require.Nil(t, signed)
-	require.Nil(t, hash)
-	signed, hash, err = client.ExecuteBatch(t.Context(), nil, NewExecuteBatchRequest(nil, nil, nil))
+	signed, err = client.ExecuteBatch(t.Context(), nil, NewExecuteBatchRequest(nil, nil, nil))
 	require.EqualError(t, err, "erc2771: executeBatch: invalid request: contract is nil")
 	require.Nil(t, signed)
-	require.Nil(t, hash)
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 }
 

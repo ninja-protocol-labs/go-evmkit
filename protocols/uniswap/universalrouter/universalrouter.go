@@ -7,7 +7,6 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
-	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 )
 
@@ -18,8 +17,8 @@ type IUniversalRouter interface {
 	NoncesUsed(ctx context.Context, opts *bind.CallOptions, req *NoncesUsedRequest) (bool, error)
 	SignedRouteContext(ctx context.Context, opts *bind.CallOptions, req *SignedRouteContextRequest) (*RouteContext, error)
 
-	Execute(ctx context.Context, opts *bind.TransactOptions, req *ExecuteRequest) (core.Transaction, *types.Hash, error)
-	ExecuteSigned(ctx context.Context, opts *bind.TransactOptions, req *ExecuteSignedRequest) (core.Transaction, *types.Hash, error)
+	Execute(ctx context.Context, opts *bind.TransactOptions, req *ExecuteRequest) (core.Transaction, error)
+	ExecuteSigned(ctx context.Context, opts *bind.TransactOptions, req *ExecuteSignedRequest) (core.Transaction, error)
 }
 
 var _ IUniversalRouter = (*UniversalRouter)(nil)
@@ -156,18 +155,18 @@ func (u *UniversalRouter) SignedRouteContext(ctx context.Context, opts *bind.Cal
 }
 
 // Execute sends execute(commands, inputs[, deadline]) for req.Plan on req.Contract, signed by opts.Signer with req.NativeAmount (nil sends none) as msg.value; opts.Value must be nil.
-func (u *UniversalRouter) Execute(ctx context.Context, opts *bind.TransactOptions, req *ExecuteRequest) (core.Transaction, *types.Hash, error) {
+func (u *UniversalRouter) Execute(ctx context.Context, opts *bind.TransactOptions, req *ExecuteRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("universalrouter: execute: %w", err)
+		return nil, fmt.Errorf("universalrouter: execute: %w", err)
 	}
 
 	if opts != nil && opts.Value != nil {
-		return nil, nil, fmt.Errorf("universalrouter: execute: %w: value must be nil", bind.ErrInvalidOptions)
+		return nil, fmt.Errorf("universalrouter: execute: %w: value must be nil", bind.ErrInvalidOptions)
 	}
 
 	commands, inputs, err := req.Plan.Encode()
 	if err != nil {
-		return nil, nil, fmt.Errorf("universalrouter: execute: %w", err)
+		return nil, fmt.Errorf("universalrouter: execute: %w", err)
 	}
 
 	var calldata []byte
@@ -177,7 +176,7 @@ func (u *UniversalRouter) Execute(ctx context.Context, opts *bind.TransactOption
 		calldata, err = EncodeExecuteWithDeadline(commands, inputs, req.Deadline)
 	}
 	if err != nil {
-		return nil, nil, fmt.Errorf("universalrouter: execute: %w", err)
+		return nil, fmt.Errorf("universalrouter: execute: %w", err)
 	}
 
 	var txOpts *bind.TransactOptions
@@ -187,32 +186,32 @@ func (u *UniversalRouter) Execute(ctx context.Context, opts *bind.TransactOption
 		txOpts = &o
 	}
 
-	signed, hash, err := bind.Transact(ctx, u.c, txOpts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, u.c, txOpts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("universalrouter: execute: %w", MapRevertError(err))
+		return signed, fmt.Errorf("universalrouter: execute: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }
 
 // ExecuteSigned sends executeSigned for req.Plan on req.Contract, signed by opts.Signer with req.NativeAmount (nil sends none) as msg.value; opts.Value must be nil.
-func (u *UniversalRouter) ExecuteSigned(ctx context.Context, opts *bind.TransactOptions, req *ExecuteSignedRequest) (core.Transaction, *types.Hash, error) {
+func (u *UniversalRouter) ExecuteSigned(ctx context.Context, opts *bind.TransactOptions, req *ExecuteSignedRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("universalrouter: executeSigned: %w", err)
+		return nil, fmt.Errorf("universalrouter: executeSigned: %w", err)
 	}
 
 	if opts != nil && opts.Value != nil {
-		return nil, nil, fmt.Errorf("universalrouter: executeSigned: %w: value must be nil", bind.ErrInvalidOptions)
+		return nil, fmt.Errorf("universalrouter: executeSigned: %w: value must be nil", bind.ErrInvalidOptions)
 	}
 
 	commands, inputs, err := req.Plan.Encode()
 	if err != nil {
-		return nil, nil, fmt.Errorf("universalrouter: executeSigned: %w", err)
+		return nil, fmt.Errorf("universalrouter: executeSigned: %w", err)
 	}
 
 	calldata, err := EncodeExecuteSigned(commands, inputs, req.Intent, req.Data, req.VerifySender, req.Nonce, req.Signature, req.Deadline)
 	if err != nil {
-		return nil, nil, fmt.Errorf("universalrouter: executeSigned: %w", err)
+		return nil, fmt.Errorf("universalrouter: executeSigned: %w", err)
 	}
 
 	var txOpts *bind.TransactOptions
@@ -222,10 +221,10 @@ func (u *UniversalRouter) ExecuteSigned(ctx context.Context, opts *bind.Transact
 		txOpts = &o
 	}
 
-	signed, hash, err := bind.Transact(ctx, u.c, txOpts, req.Contract, calldata)
+	signed, err := bind.Transact(ctx, u.c, txOpts, req.Contract, calldata)
 	if err != nil {
-		return signed, nil, fmt.Errorf("universalrouter: executeSigned: %w", MapRevertError(err))
+		return signed, fmt.Errorf("universalrouter: executeSigned: %w", MapRevertError(err))
 	}
 
-	return signed, hash, nil
+	return signed, nil
 }

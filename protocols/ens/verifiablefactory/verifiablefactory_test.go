@@ -155,10 +155,9 @@ func (s *VerifiableFactorySuite) Test02DeployProxyRejectsUnusableImplementations
 	_, initializer := s.factory.CallDeployProxy(s.ctx, opts, NewDeployProxyRequest(s.contract, s.implementation, s.salt, []byte{0xde, 0xad, 0xbe, 0xef}))
 	s.Require().ErrorIs(initializer, ErrUnknown)
 
-	signed, hash, sent := s.factory.DeployProxy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewDeployProxyRequest(s.contract, s.zero, s.salt, nil))
+	signed, sent := s.factory.DeployProxy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewDeployProxyRequest(s.contract, s.zero, s.salt, nil))
 	s.Require().ErrorIs(sent, ErrImplementationCannotBeZeroAddress)
 	s.Require().Nil(signed)
-	s.Require().Nil(hash)
 
 	s.T().Logf("VerifiableFactory Test02DeployProxyRejectsUnusableImplementations Result")
 	s.T().Logf("\tzero implementation -> %v", zero)
@@ -167,7 +166,9 @@ func (s *VerifiableFactorySuite) Test02DeployProxyRejectsUnusableImplementations
 }
 
 func (s *VerifiableFactorySuite) Test03DeployProxyCreatesAVerifiableClone() {
-	_, hash, err := s.factory.DeployProxy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewDeployProxyRequest(s.contract, s.implementation, s.salt, s.initData))
+	signed, err := s.factory.DeployProxy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewDeployProxyRequest(s.contract, s.implementation, s.salt, s.initData))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
@@ -286,7 +287,9 @@ func (s *VerifiableFactorySuite) Test07RoleHolderUpgradesTheProxy() {
 		s.T().Skip("Test03 did not deploy a proxy")
 	}
 
-	_, hash, err := s.factory.UpgradeToAndCall(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewUpgradeToAndCallRequest(s.proxy, s.implementation, nil))
+	signed, err := s.factory.UpgradeToAndCall(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewUpgradeToAndCallRequest(s.proxy, s.implementation, nil))
+	s.Require().NoError(err)
+	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)

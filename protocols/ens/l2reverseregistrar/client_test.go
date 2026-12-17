@@ -243,27 +243,23 @@ func TestMethodsRejectInvalidRequestsWithoutRPC(t *testing.T) {
 			return l.CallSetNameForOwnableWithSignature(t.Context(), nil, &SetNameForOwnableWithSignatureRequest{})
 		}, "l2reverseregistrar: callSetNameForOwnableWithSignature: invalid request: contract is nil"},
 		{"setName", func() error {
-			signed, hash, err := l.SetName(t.Context(), topts, &SetNameRequest{})
+			signed, err := l.SetName(t.Context(), topts, &SetNameRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "l2reverseregistrar: setName: invalid request: contract is nil"},
 		{"setNameForAddr", func() error {
-			signed, hash, err := l.SetNameForAddr(t.Context(), topts, &SetNameForAddrRequest{})
+			signed, err := l.SetNameForAddr(t.Context(), topts, &SetNameForAddrRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "l2reverseregistrar: setNameForAddr: invalid request: contract is nil"},
 		{"setNameForAddrWithSignature", func() error {
-			signed, hash, err := l.SetNameForAddrWithSignature(t.Context(), topts, &SetNameForAddrWithSignatureRequest{})
+			signed, err := l.SetNameForAddrWithSignature(t.Context(), topts, &SetNameForAddrWithSignatureRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "l2reverseregistrar: setNameForAddrWithSignature: invalid request: contract is nil"},
 		{"setNameForOwnableWithSignature", func() error {
-			signed, hash, err := l.SetNameForOwnableWithSignature(t.Context(), topts, &SetNameForOwnableWithSignatureRequest{})
+			signed, err := l.SetNameForOwnableWithSignature(t.Context(), topts, &SetNameForOwnableWithSignatureRequest{})
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 			return err
 		}, "l2reverseregistrar: setNameForOwnableWithSignature: invalid request: contract is nil"},
 	} {
@@ -291,33 +287,33 @@ func TestWritesSignAndSend(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
 		calldata string
-		send     func(l *L2ReverseRegistrar, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send     func(l *L2ReverseRegistrar, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
 		{
 			"setName",
 			"0xc47f00270000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000a65766d6b69742e65746800000000000000000000000000000000000000000000",
-			func(l *L2ReverseRegistrar, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(l *L2ReverseRegistrar, opts *bind.TransactOptions) (core.Transaction, error) {
 				return l.SetName(t.Context(), opts, NewSetNameRequest(contract, "evmkit.eth"))
 			},
 		},
 		{
 			"setNameForAddr",
 			"0xc911994100000000000000000000000011111111111111111111111111111111111111110000000000000000000000000000000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000000a65766d6b69742e65746800000000000000000000000000000000000000000000",
-			func(l *L2ReverseRegistrar, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(l *L2ReverseRegistrar, opts *bind.TransactOptions) (core.Transaction, error) {
 				return l.SetNameForAddr(t.Context(), opts, NewSetNameForAddrRequest(contract, addr, "evmkit.eth"))
 			},
 		},
 		{
 			"setNameForAddrWithSignature",
 			"0x64752d0b0000000000000000000000001111111111111111111111111111111111111111000000000000000000000000000000000000000000000000000000006553f10000000000000000000000000000000000000000000000000000000000000000a000000000000000000000000000000000000000000000000000000000000000e00000000000000000000000000000000000000000000000000000000000000140000000000000000000000000000000000000000000000000000000000000000a65766d6b69742e6574680000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000080014a34000000000000000000000000000000000000000000000000000000000000003c0000000000000000000000000000000000000000000000000000000000000041ababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab00000000000000000000000000000000000000000000000000000000000000",
-			func(l *L2ReverseRegistrar, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(l *L2ReverseRegistrar, opts *bind.TransactOptions) (core.Transaction, error) {
 				return l.SetNameForAddrWithSignature(t.Context(), opts, NewSetNameForAddrWithSignatureRequest(contract, addr, 1700000000, "evmkit.eth", coinTypes, signature))
 			},
 		},
 		{
 			"setNameForOwnableWithSignature",
 			"0x3e1ec1e500000000000000000000000022222222222222222222222222222222222222220000000000000000000000001111111111111111111111111111111111111111000000000000000000000000000000000000000000000000000000006553f10000000000000000000000000000000000000000000000000000000000000000c000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000000160000000000000000000000000000000000000000000000000000000000000000a65766d6b69742e6574680000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000080014a34000000000000000000000000000000000000000000000000000000000000003c0000000000000000000000000000000000000000000000000000000000000041ababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab00000000000000000000000000000000000000000000000000000000000000",
-			func(l *L2ReverseRegistrar, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(l *L2ReverseRegistrar, opts *bind.TransactOptions) (core.Transaction, error) {
 				return l.SetNameForOwnableWithSignature(t.Context(), opts, NewSetNameForOwnableWithSignatureRequest(contract, owned, addr, 1700000000, "evmkit.eth", coinTypes, signature))
 			},
 		},
@@ -345,7 +341,9 @@ func TestWritesSignAndSend(t *testing.T) {
 				return nil
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			signed, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			require.NoError(t, err)
+			hash, err := signed.Hash()
 			require.NoError(t, err)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
 			require.Equal(t, uint64(7), signed.AddressNonce())
@@ -375,13 +373,13 @@ func TestWritesMapEstimateRevertToTypedErrors(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		data string
-		send func(l *L2ReverseRegistrar, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send func(l *L2ReverseRegistrar, opts *bind.TransactOptions) (core.Transaction, error)
 		want error
 	}{
 		{
 			"setNameForAddr of another account",
 			"0xd7a2ae6a",
-			func(l *L2ReverseRegistrar, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(l *L2ReverseRegistrar, opts *bind.TransactOptions) (core.Transaction, error) {
 				return l.SetNameForAddr(t.Context(), opts, NewSetNameForAddrRequest(contract, addr, "evmkit.eth"))
 			},
 			ErrUnauthorised,
@@ -389,7 +387,7 @@ func TestWritesMapEstimateRevertToTypedErrors(t *testing.T) {
 		{
 			"setNameForAddrWithSignature past its expiry",
 			"0x0819bdcd",
-			func(l *L2ReverseRegistrar, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+			func(l *L2ReverseRegistrar, opts *bind.TransactOptions) (core.Transaction, error) {
 				return l.SetNameForAddrWithSignature(t.Context(), opts, NewSetNameForAddrWithSignatureRequest(contract, addr, 1, "evmkit.eth", []*big.Int{big.NewInt(60)}, signature))
 			},
 			ErrSignatureExpired,
@@ -409,10 +407,9 @@ func TestWritesMapEstimateRevertToTypedErrors(t *testing.T) {
 				return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + tc.data + `"`)})
 			}).Once()
 
-			signed, hash, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			signed, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
 			require.ErrorIs(t, err, tc.want)
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 		})
 	}
 }
@@ -447,7 +444,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		WithGasLimit(120_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, _, err = New(c).SetName(ctx, bind.NewTransactOptions(key, tmpl), NewSetNameRequest(contract, "evmkit.eth"))
+	_, err = New(c).SetName(ctx, bind.NewTransactOptions(key, tmpl), NewSetNameRequest(contract, "evmkit.eth"))
 	require.NoError(t, err)
 }
 
@@ -474,12 +471,11 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 		return &rpc.ResponseError{Code: -32000, Message: "nonce too low"}
 	}).Twice()
 
-	signed, hash, err := New(c).SetName(t.Context(), bind.NewTransactOptions(key, tmpl), NewSetNameRequest(contract, "evmkit.eth"))
+	signed, err := New(c).SetName(t.Context(), bind.NewTransactOptions(key, tmpl), NewSetNameRequest(contract, "evmkit.eth"))
 	require.ErrorContains(t, err, "l2reverseregistrar: setName: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotErrorIs(t, err, ErrUnknown)
 	require.NotErrorIs(t, err, bind.ErrInvalidRequest)
-	require.Nil(t, hash)
 	require.NotNil(t, signed)
 	require.Equal(t, uint64(9), signed.AddressNonce())
 	signedHash, err := signed.Hash()

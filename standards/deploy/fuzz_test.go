@@ -112,7 +112,9 @@ func FuzzNicksDeployThroughClient(f *testing.F) {
 		}).Once()
 
 		d := NewNicksDeployer(c)
-		signed, hash, err := d.Deploy(t.Context(), bind.NewTransactOptions(key, tmpl), req)
+		signed, err := d.Deploy(t.Context(), bind.NewTransactOptions(key, tmpl), req)
+		require.NoError(t, err)
+		hash, err := signed.Hash()
 		require.NoError(t, err)
 		require.True(t, hash.Equal(core.Keccak256(raw)))
 		require.Equal(t, nonce, signed.AddressNonce())
@@ -177,7 +179,7 @@ func FuzzCreateDeployAddress(f *testing.F) {
 		}).Once()
 
 		d := NewCreateDeployer(c)
-		signed, _, err := d.Deploy(t.Context(), bind.NewTransactOptions(key, tmpl), NewCreateRequest(NewContractDeployment(bytecode, nil, nil)))
+		signed, err := d.Deploy(t.Context(), bind.NewTransactOptions(key, tmpl), NewCreateRequest(NewContractDeployment(bytecode, nil, nil)))
 		require.NoError(t, err)
 
 		addr, err := d.DeployAddress(signed)

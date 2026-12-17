@@ -9,7 +9,6 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
-	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc1271"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc6492"
 	mock "github.com/stretchr/testify/mock"
@@ -268,7 +267,7 @@ func (_c *IERC6492_CallIsValidSigWithSideEffects_Call) RunAndReturn(run func(ctx
 }
 
 // IsValidSig provides a mock function for the type IERC6492
-func (_mock *IERC6492) IsValidSig(ctx context.Context, opts *bind.TransactOptions, req *erc6492.IsValidSigRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IERC6492) IsValidSig(ctx context.Context, opts *bind.TransactOptions, req *erc6492.IsValidSigRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -276,9 +275,8 @@ func (_mock *IERC6492) IsValidSig(ctx context.Context, opts *bind.TransactOption
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc6492.IsValidSigRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc6492.IsValidSigRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc6492.IsValidSigRequest) core.Transaction); ok {
@@ -288,19 +286,12 @@ func (_mock *IERC6492) IsValidSig(ctx context.Context, opts *bind.TransactOption
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc6492.IsValidSigRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc6492.IsValidSigRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc6492.IsValidSigRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IERC6492_IsValidSig_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'IsValidSig'
@@ -339,18 +330,18 @@ func (_c *IERC6492_IsValidSig_Call) Run(run func(ctx context.Context, opts *bind
 	return _c
 }
 
-func (_c *IERC6492_IsValidSig_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IERC6492_IsValidSig_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IERC6492_IsValidSig_Call) Return(transaction core.Transaction, err error) *IERC6492_IsValidSig_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IERC6492_IsValidSig_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc6492.IsValidSigRequest) (core.Transaction, *types.Hash, error)) *IERC6492_IsValidSig_Call {
+func (_c *IERC6492_IsValidSig_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc6492.IsValidSigRequest) (core.Transaction, error)) *IERC6492_IsValidSig_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // IsValidSigImpl provides a mock function for the type IERC6492
-func (_mock *IERC6492) IsValidSigImpl(ctx context.Context, opts *bind.TransactOptions, req *erc6492.IsValidSigImplRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IERC6492) IsValidSigImpl(ctx context.Context, opts *bind.TransactOptions, req *erc6492.IsValidSigImplRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -358,9 +349,8 @@ func (_mock *IERC6492) IsValidSigImpl(ctx context.Context, opts *bind.TransactOp
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc6492.IsValidSigImplRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc6492.IsValidSigImplRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc6492.IsValidSigImplRequest) core.Transaction); ok {
@@ -370,19 +360,12 @@ func (_mock *IERC6492) IsValidSigImpl(ctx context.Context, opts *bind.TransactOp
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc6492.IsValidSigImplRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc6492.IsValidSigImplRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc6492.IsValidSigImplRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IERC6492_IsValidSigImpl_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'IsValidSigImpl'
@@ -421,18 +404,18 @@ func (_c *IERC6492_IsValidSigImpl_Call) Run(run func(ctx context.Context, opts *
 	return _c
 }
 
-func (_c *IERC6492_IsValidSigImpl_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IERC6492_IsValidSigImpl_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IERC6492_IsValidSigImpl_Call) Return(transaction core.Transaction, err error) *IERC6492_IsValidSigImpl_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IERC6492_IsValidSigImpl_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc6492.IsValidSigImplRequest) (core.Transaction, *types.Hash, error)) *IERC6492_IsValidSigImpl_Call {
+func (_c *IERC6492_IsValidSigImpl_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc6492.IsValidSigImplRequest) (core.Transaction, error)) *IERC6492_IsValidSigImpl_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // IsValidSigWithSideEffects provides a mock function for the type IERC6492
-func (_mock *IERC6492) IsValidSigWithSideEffects(ctx context.Context, opts *bind.TransactOptions, req *erc6492.IsValidSigWithSideEffectsRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IERC6492) IsValidSigWithSideEffects(ctx context.Context, opts *bind.TransactOptions, req *erc6492.IsValidSigWithSideEffectsRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -440,9 +423,8 @@ func (_mock *IERC6492) IsValidSigWithSideEffects(ctx context.Context, opts *bind
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc6492.IsValidSigWithSideEffectsRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc6492.IsValidSigWithSideEffectsRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc6492.IsValidSigWithSideEffectsRequest) core.Transaction); ok {
@@ -452,19 +434,12 @@ func (_mock *IERC6492) IsValidSigWithSideEffects(ctx context.Context, opts *bind
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc6492.IsValidSigWithSideEffectsRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc6492.IsValidSigWithSideEffectsRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc6492.IsValidSigWithSideEffectsRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IERC6492_IsValidSigWithSideEffects_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'IsValidSigWithSideEffects'
@@ -503,12 +478,12 @@ func (_c *IERC6492_IsValidSigWithSideEffects_Call) Run(run func(ctx context.Cont
 	return _c
 }
 
-func (_c *IERC6492_IsValidSigWithSideEffects_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IERC6492_IsValidSigWithSideEffects_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IERC6492_IsValidSigWithSideEffects_Call) Return(transaction core.Transaction, err error) *IERC6492_IsValidSigWithSideEffects_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IERC6492_IsValidSigWithSideEffects_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc6492.IsValidSigWithSideEffectsRequest) (core.Transaction, *types.Hash, error)) *IERC6492_IsValidSigWithSideEffects_Call {
+func (_c *IERC6492_IsValidSigWithSideEffects_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc6492.IsValidSigWithSideEffectsRequest) (core.Transaction, error)) *IERC6492_IsValidSigWithSideEffects_Call {
 	_c.Call.Return(run)
 	return _c
 }

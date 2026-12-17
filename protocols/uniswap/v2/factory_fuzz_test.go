@@ -212,7 +212,9 @@ func FuzzFactoryCreatePairThroughClient(f *testing.F) {
 			return nil
 		}).Once()
 
-		signed, hash, err := NewFactory(c).CreatePair(t.Context(), bind.NewTransactOptions(key, tmpl), NewCreatePairRequest(factory, tokenA, tokenB))
+		signed, err := NewFactory(c).CreatePair(t.Context(), bind.NewTransactOptions(key, tmpl), NewCreatePairRequest(factory, tokenA, tokenB))
+		require.NoError(t, err)
+		hash, err := signed.Hash()
 		require.NoError(t, err)
 		require.True(t, hash.Equal(core.Keccak256(raw)))
 		require.Equal(t, nonce, signed.AddressNonce())

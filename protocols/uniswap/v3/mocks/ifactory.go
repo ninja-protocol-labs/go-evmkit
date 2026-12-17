@@ -126,7 +126,7 @@ func (_c *IFactory_CallCreatePool_Call) RunAndReturn(run func(ctx context.Contex
 }
 
 // CreatePool provides a mock function for the type IFactory
-func (_mock *IFactory) CreatePool(ctx context.Context, opts *bind.TransactOptions, req *v3.CreatePoolRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IFactory) CreatePool(ctx context.Context, opts *bind.TransactOptions, req *v3.CreatePoolRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -134,9 +134,8 @@ func (_mock *IFactory) CreatePool(ctx context.Context, opts *bind.TransactOption
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.CreatePoolRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.CreatePoolRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.CreatePoolRequest) core.Transaction); ok {
@@ -146,19 +145,12 @@ func (_mock *IFactory) CreatePool(ctx context.Context, opts *bind.TransactOption
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.CreatePoolRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.CreatePoolRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v3.CreatePoolRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IFactory_CreatePool_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CreatePool'
@@ -197,18 +189,18 @@ func (_c *IFactory_CreatePool_Call) Run(run func(ctx context.Context, opts *bind
 	return _c
 }
 
-func (_c *IFactory_CreatePool_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IFactory_CreatePool_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IFactory_CreatePool_Call) Return(transaction core.Transaction, err error) *IFactory_CreatePool_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IFactory_CreatePool_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.CreatePoolRequest) (core.Transaction, *types.Hash, error)) *IFactory_CreatePool_Call {
+func (_c *IFactory_CreatePool_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.CreatePoolRequest) (core.Transaction, error)) *IFactory_CreatePool_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // EnableFeeAmount provides a mock function for the type IFactory
-func (_mock *IFactory) EnableFeeAmount(ctx context.Context, opts *bind.TransactOptions, req *v3.EnableFeeAmountRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IFactory) EnableFeeAmount(ctx context.Context, opts *bind.TransactOptions, req *v3.EnableFeeAmountRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -216,9 +208,8 @@ func (_mock *IFactory) EnableFeeAmount(ctx context.Context, opts *bind.TransactO
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.EnableFeeAmountRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.EnableFeeAmountRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.EnableFeeAmountRequest) core.Transaction); ok {
@@ -228,19 +219,12 @@ func (_mock *IFactory) EnableFeeAmount(ctx context.Context, opts *bind.TransactO
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.EnableFeeAmountRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.EnableFeeAmountRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v3.EnableFeeAmountRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IFactory_EnableFeeAmount_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'EnableFeeAmount'
@@ -279,12 +263,12 @@ func (_c *IFactory_EnableFeeAmount_Call) Run(run func(ctx context.Context, opts 
 	return _c
 }
 
-func (_c *IFactory_EnableFeeAmount_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IFactory_EnableFeeAmount_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IFactory_EnableFeeAmount_Call) Return(transaction core.Transaction, err error) *IFactory_EnableFeeAmount_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IFactory_EnableFeeAmount_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.EnableFeeAmountRequest) (core.Transaction, *types.Hash, error)) *IFactory_EnableFeeAmount_Call {
+func (_c *IFactory_EnableFeeAmount_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.EnableFeeAmountRequest) (core.Transaction, error)) *IFactory_EnableFeeAmount_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -512,7 +496,7 @@ func (_c *IFactory_Owner_Call) RunAndReturn(run func(ctx context.Context, opts *
 }
 
 // SetOwner provides a mock function for the type IFactory
-func (_mock *IFactory) SetOwner(ctx context.Context, opts *bind.TransactOptions, req *v3.SetOwnerRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IFactory) SetOwner(ctx context.Context, opts *bind.TransactOptions, req *v3.SetOwnerRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -520,9 +504,8 @@ func (_mock *IFactory) SetOwner(ctx context.Context, opts *bind.TransactOptions,
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.SetOwnerRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.SetOwnerRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.SetOwnerRequest) core.Transaction); ok {
@@ -532,19 +515,12 @@ func (_mock *IFactory) SetOwner(ctx context.Context, opts *bind.TransactOptions,
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.SetOwnerRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.SetOwnerRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v3.SetOwnerRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IFactory_SetOwner_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetOwner'
@@ -583,12 +559,12 @@ func (_c *IFactory_SetOwner_Call) Run(run func(ctx context.Context, opts *bind.T
 	return _c
 }
 
-func (_c *IFactory_SetOwner_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IFactory_SetOwner_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IFactory_SetOwner_Call) Return(transaction core.Transaction, err error) *IFactory_SetOwner_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IFactory_SetOwner_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.SetOwnerRequest) (core.Transaction, *types.Hash, error)) *IFactory_SetOwner_Call {
+func (_c *IFactory_SetOwner_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.SetOwnerRequest) (core.Transaction, error)) *IFactory_SetOwner_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -490,42 +490,42 @@ func TestPositionManagerMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	_, err = p.CallPermit2PermitBatch(ctx, call, NewPermit2PermitBatchRequest(pm, testSender, permit2.NewPermitBatch(nil, testHooks, big.NewInt(1)), []byte{0x01}))
 	require.EqualError(t, err, "uniswapv4: callPermit2PermitBatch: invalid request: permitBatch.details is empty")
 
-	_, _, err = p.ModifyLiquidities(ctx, opts, NewModifyLiquiditiesRequest(pm, []byte{ActionSettlePair}, nil, big.NewInt(1), nil))
+	_, err = p.ModifyLiquidities(ctx, opts, NewModifyLiquiditiesRequest(pm, []byte{ActionSettlePair}, nil, big.NewInt(1), nil))
 	require.EqualError(t, err, "uniswapv4: modifyLiquidities: invalid request: params length 0 does not match actions length 1")
-	_, _, err = p.ModifyLiquiditiesWithoutUnlock(ctx, opts, NewModifyLiquiditiesWithoutUnlockRequest(pm, nil, nil, nil))
+	_, err = p.ModifyLiquiditiesWithoutUnlock(ctx, opts, NewModifyLiquiditiesWithoutUnlockRequest(pm, nil, nil, nil))
 	require.EqualError(t, err, "uniswapv4: modifyLiquiditiesWithoutUnlock: invalid request: actions is empty")
-	_, _, err = p.InitializePool(ctx, opts, NewInitializePoolRequest(pm, nil, big.NewInt(1)))
+	_, err = p.InitializePool(ctx, opts, NewInitializePoolRequest(pm, nil, big.NewInt(1)))
 	require.EqualError(t, err, "uniswapv4: initializePool: invalid request: key is nil")
-	_, _, err = p.Multicall(ctx, opts, NewMulticallRequest(pm, [][]byte{{0x01}}, big.NewInt(-1)))
+	_, err = p.Multicall(ctx, opts, NewMulticallRequest(pm, [][]byte{{0x01}}, big.NewInt(-1)))
 	require.EqualError(t, err, "uniswapv4: multicall: invalid request: nativeAmount is negative")
-	_, _, err = p.Subscribe(ctx, opts, NewSubscribeRequest(pm, big.NewInt(1), nil, nil))
+	_, err = p.Subscribe(ctx, opts, NewSubscribeRequest(pm, big.NewInt(1), nil, nil))
 	require.EqualError(t, err, "uniswapv4: subscribe: invalid request: subscriber is nil")
-	_, _, err = p.Unsubscribe(ctx, opts, NewUnsubscribeRequest(nil, big.NewInt(1)))
+	_, err = p.Unsubscribe(ctx, opts, NewUnsubscribeRequest(nil, big.NewInt(1)))
 	require.EqualError(t, err, "uniswapv4: unsubscribe: invalid request: contract is nil")
-	_, _, err = p.RevokeNonce(ctx, opts, NewRevokeNonceRequest(pm, nil))
+	_, err = p.RevokeNonce(ctx, opts, NewRevokeNonceRequest(pm, nil))
 	require.EqualError(t, err, "uniswapv4: revokeNonce: invalid request: nonce is nil")
-	_, _, err = p.ERC721Permit(ctx, opts, NewERC721PermitRequest(pm, testHooks, big.NewInt(1), big.NewInt(1), big.NewInt(1), nil))
+	_, err = p.ERC721Permit(ctx, opts, NewERC721PermitRequest(pm, testHooks, big.NewInt(1), big.NewInt(1), big.NewInt(1), nil))
 	require.EqualError(t, err, "uniswapv4: erc721Permit: invalid request: signature is empty")
-	_, _, err = p.ERC721PermitForAll(ctx, opts, NewERC721PermitForAllRequest(pm, testSender, nil, true, big.NewInt(1), big.NewInt(1), []byte{0x01}))
+	_, err = p.ERC721PermitForAll(ctx, opts, NewERC721PermitForAllRequest(pm, testSender, nil, true, big.NewInt(1), big.NewInt(1), []byte{0x01}))
 	require.EqualError(t, err, "uniswapv4: erc721PermitForAll: invalid request: operator is nil")
-	_, _, err = p.Permit2Permit(ctx, opts, &Permit2PermitRequest{})
+	_, err = p.Permit2Permit(ctx, opts, &Permit2PermitRequest{})
 	require.EqualError(t, err, "uniswapv4: permit2Permit: invalid request: contract is nil")
-	_, _, err = p.Permit2PermitBatch(ctx, opts, NewPermit2PermitBatchRequest(pm, nil, nil, nil))
+	_, err = p.Permit2PermitBatch(ctx, opts, NewPermit2PermitBatchRequest(pm, nil, nil, nil))
 	require.EqualError(t, err, "uniswapv4: permit2PermitBatch: invalid request: owner is nil")
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 
-	_, _, err = p.ModifyLiquidities(ctx, bind.NewTransactOptions(nil, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewModifyLiquiditiesRequest(pm, []byte{ActionSettlePair}, [][]byte{{0x01}}, big.NewInt(1), nil))
+	_, err = p.ModifyLiquidities(ctx, bind.NewTransactOptions(nil, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewModifyLiquiditiesRequest(pm, []byte{ActionSettlePair}, [][]byte{{0x01}}, big.NewInt(1), nil))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv4: modifyLiquidities: invalid options: value must be nil")
-	_, _, err = p.ModifyLiquiditiesWithoutUnlock(ctx, bind.NewTransactOptions(nil, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(0)), NewModifyLiquiditiesWithoutUnlockRequest(pm, []byte{ActionSettlePair}, [][]byte{{0x01}}, nil))
+	_, err = p.ModifyLiquiditiesWithoutUnlock(ctx, bind.NewTransactOptions(nil, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(0)), NewModifyLiquiditiesWithoutUnlockRequest(pm, []byte{ActionSettlePair}, [][]byte{{0x01}}, nil))
 	require.EqualError(t, err, "uniswapv4: modifyLiquiditiesWithoutUnlock: invalid options: value must be nil")
-	_, _, err = p.Multicall(ctx, bind.NewTransactOptions(nil, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewMulticallRequest(pm, [][]byte{{0x01}}, big.NewInt(1)))
+	_, err = p.Multicall(ctx, bind.NewTransactOptions(nil, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewMulticallRequest(pm, [][]byte{{0x01}}, big.NewInt(1)))
 	require.EqualError(t, err, "uniswapv4: multicall: invalid options: value must be nil")
 
-	_, _, err = p.ModifyLiquidities(ctx, nil, NewModifyLiquiditiesRequest(pm, []byte{ActionSettlePair}, [][]byte{{0x01}}, big.NewInt(1), big.NewInt(1)))
+	_, err = p.ModifyLiquidities(ctx, nil, NewModifyLiquiditiesRequest(pm, []byte{ActionSettlePair}, [][]byte{{0x01}}, big.NewInt(1), big.NewInt(1)))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.ErrorContains(t, err, "uniswapv4: modifyLiquidities: ")
-	_, _, err = p.Multicall(ctx, nil, NewMulticallRequest(pm, [][]byte{{0x01}}, nil))
+	_, err = p.Multicall(ctx, nil, NewMulticallRequest(pm, [][]byte{{0x01}}, nil))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 
 	_, err = p.GetPositionLiquidity(ctx, nil, NewGetPositionLiquidityRequest(pm, big.NewInt(-1)))
@@ -533,7 +533,7 @@ func TestPositionManagerMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	require.ErrorContains(t, err, "uniswapv4: getPositionLiquidity: ")
 	_, err = p.CallInitializePool(ctx, nil, NewInitializePoolRequest(pm, NewPoolKey(testCurrency0, testCurrency1, big.NewInt(1<<24), big.NewInt(60), testHooks), big.NewInt(1)))
 	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
-	_, _, err = p.RevokeNonce(ctx, opts, NewRevokeNonceRequest(pm, new(big.Int).Lsh(big.NewInt(1), 256)))
+	_, err = p.RevokeNonce(ctx, opts, NewRevokeNonceRequest(pm, new(big.Int).Lsh(big.NewInt(1), 256)))
 	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
 	require.ErrorContains(t, err, "uniswapv4: revokeNonce: ")
 }
@@ -579,45 +579,45 @@ func TestPositionManagerWritesSignAndSend(t *testing.T) {
 		name     string
 		calldata []byte
 		value    *big.Int
-		send     func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send     func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
-		{"modifyLiquidities", modifyData, native, func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"modifyLiquidities", modifyData, native, func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return p.ModifyLiquidities(t.Context(), opts, NewModifyLiquiditiesRequest(pm, actions, params, deadline, native))
 		}},
-		{"modifyLiquidities without native", modifyData, nil, func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"modifyLiquidities without native", modifyData, nil, func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return p.ModifyLiquidities(t.Context(), opts, NewModifyLiquiditiesRequest(pm, actions, params, deadline, nil))
 		}},
-		{"modifyLiquiditiesWithoutUnlock", withoutUnlockData, native, func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"modifyLiquiditiesWithoutUnlock", withoutUnlockData, native, func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return p.ModifyLiquiditiesWithoutUnlock(t.Context(), opts, NewModifyLiquiditiesWithoutUnlockRequest(pm, actions, params, native))
 		}},
-		{"initializePool", initializeData, nil, func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"initializePool", initializeData, nil, func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return p.InitializePool(t.Context(), opts, NewInitializePoolRequest(pm, poolKey, new(big.Int).Lsh(big.NewInt(1), 96)))
 		}},
-		{"multicall", multicallData, native, func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"multicall", multicallData, native, func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return p.Multicall(t.Context(), opts, NewMulticallRequest(pm, [][]byte{withoutUnlockData, initializeData}, native))
 		}},
-		{"multicall without native", multicallData, nil, func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"multicall without native", multicallData, nil, func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return p.Multicall(t.Context(), opts, NewMulticallRequest(pm, [][]byte{withoutUnlockData, initializeData}, nil))
 		}},
-		{"subscribe", subscribeData, nil, func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"subscribe", subscribeData, nil, func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return p.Subscribe(t.Context(), opts, NewSubscribeRequest(pm, big.NewInt(5), testHooks, []byte{0xff}))
 		}},
-		{"unsubscribe", unsubscribeData, nil, func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"unsubscribe", unsubscribeData, nil, func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return p.Unsubscribe(t.Context(), opts, NewUnsubscribeRequest(pm, big.NewInt(5)))
 		}},
-		{"revokeNonce", revokeData, nil, func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"revokeNonce", revokeData, nil, func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return p.RevokeNonce(t.Context(), opts, NewRevokeNonceRequest(pm, big.NewInt(1<<40)))
 		}},
-		{"erc721Permit", permitData, nil, func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"erc721Permit", permitData, nil, func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return p.ERC721Permit(t.Context(), opts, NewERC721PermitRequest(pm, testHooks, big.NewInt(5), deadline, big.NewInt(2), sig))
 		}},
-		{"erc721PermitForAll", permitForAllData, nil, func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"erc721PermitForAll", permitForAllData, nil, func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return p.ERC721PermitForAll(t.Context(), opts, NewERC721PermitForAllRequest(pm, sender, testHooks, true, deadline, big.NewInt(3), sig))
 		}},
-		{"permit2Permit", permit2PermitData, nil, func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"permit2Permit", permit2PermitData, nil, func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return p.Permit2Permit(t.Context(), opts, NewPermit2PermitRequest(pm, sender, single, sig))
 		}},
-		{"permit2PermitBatch", permit2PermitBatchData, nil, func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"permit2PermitBatch", permit2PermitBatchData, nil, func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return p.Permit2PermitBatch(t.Context(), opts, NewPermit2PermitBatchRequest(pm, sender, batch, sig))
 		}},
 	} {
@@ -641,7 +641,9 @@ func TestPositionManagerWritesSignAndSend(t *testing.T) {
 			}).Once()
 
 			opts := bind.NewTransactOptions(key, tmpl)
-			signed, hash, err := tc.send(NewPositionManager(c), opts)
+			signed, err := tc.send(NewPositionManager(c), opts)
+			require.NoError(t, err)
+			hash, err := signed.Hash()
 			require.NoError(t, err)
 			require.Nil(t, opts.Value)
 			require.True(t, hash.Equal(core.Keccak256(raw)))
@@ -676,37 +678,37 @@ func TestPositionManagerWritesMapEstimateRevertToSentinel(t *testing.T) {
 		err  *abi.Error
 		args []any
 		raw  jsontext.Value
-		send func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error)
+		send func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, error)
 		want error
 	}{
-		{"modifyLiquidities deadline passed", errDeadlinePassed, []any{big.NewInt(1)}, nil, func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"modifyLiquidities deadline passed", errDeadlinePassed, []any{big.NewInt(1)}, nil, func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return p.ModifyLiquidities(t.Context(), opts, NewModifyLiquiditiesRequest(pm, []byte{ActionSettlePair}, [][]byte{{0x01}}, big.NewInt(1), nil))
 		}, ErrDeadlinePassed},
-		{"modifyLiquidities currency not settled", errCurrencyNotSettled, nil, nil, func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"modifyLiquidities currency not settled", errCurrencyNotSettled, nil, nil, func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return p.ModifyLiquidities(t.Context(), opts, NewModifyLiquiditiesRequest(pm, []byte{ActionMintPosition}, [][]byte{{0x01}}, big.NewInt(1), big.NewInt(1)))
 		}, ErrCurrencyNotSettled},
-		{"modifyLiquiditiesWithoutUnlock locked", errManagerLocked, nil, nil, func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"modifyLiquiditiesWithoutUnlock locked", errManagerLocked, nil, nil, func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return p.ModifyLiquiditiesWithoutUnlock(t.Context(), opts, NewModifyLiquiditiesWithoutUnlockRequest(pm, []byte{ActionSettlePair}, [][]byte{{0x01}}, nil))
 		}, ErrManagerLocked},
-		{"initializePool tick spacing", errTickSpacingTooSmall, []any{big.NewInt(0)}, nil, func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"initializePool tick spacing", errTickSpacingTooSmall, []any{big.NewInt(0)}, nil, func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return p.InitializePool(t.Context(), opts, NewInitializePoolRequest(pm, poolKey, big.NewInt(1)))
 		}, ErrTickSpacingTooSmall},
-		{"subscribe no code", errNoCodeSubscriber, nil, nil, func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"subscribe no code", errNoCodeSubscriber, nil, nil, func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return p.Subscribe(t.Context(), opts, NewSubscribeRequest(pm, big.NewInt(1), testHooks, nil))
 		}, ErrNoCodeSubscriber},
-		{"unsubscribe not subscribed", errNotSubscribed, nil, nil, func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"unsubscribe not subscribed", errNotSubscribed, nil, nil, func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return p.Unsubscribe(t.Context(), opts, NewUnsubscribeRequest(pm, big.NewInt(1)))
 		}, ErrNotSubscribed},
-		{"revokeNonce used", errNonceAlreadyUsed, nil, nil, func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"revokeNonce used", errNonceAlreadyUsed, nil, nil, func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return p.RevokeNonce(t.Context(), opts, NewRevokeNonceRequest(pm, big.NewInt(1)))
 		}, ErrNonceAlreadyUsed},
-		{"erc721Permit expired", errSignatureDeadlineExpired, nil, nil, func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"erc721Permit expired", errSignatureDeadlineExpired, nil, nil, func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return p.ERC721Permit(t.Context(), opts, NewERC721PermitRequest(pm, testHooks, big.NewInt(1), big.NewInt(1), big.NewInt(1), []byte{0x01}))
 		}, ErrSignatureDeadlineExpired},
-		{"erc721PermitForAll bad signer", errInvalidSigner, nil, nil, func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"erc721PermitForAll bad signer", errInvalidSigner, nil, nil, func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return p.ERC721PermitForAll(t.Context(), opts, NewERC721PermitForAllRequest(pm, testSender, testHooks, true, big.NewInt(1), big.NewInt(1), []byte{0x01}))
 		}, permit2.ErrInvalidSigner},
-		{"multicall unknown", nil, nil, jsontext.Value(`"0x08c379a0"`), func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
+		{"multicall unknown", nil, nil, jsontext.Value(`"0x08c379a0"`), func(p *PositionManager, opts *bind.TransactOptions) (core.Transaction, error) {
 			return p.Multicall(t.Context(), opts, NewMulticallRequest(pm, [][]byte{{0x01}}, nil))
 		}, ErrUnknown},
 	} {
@@ -732,11 +734,10 @@ func TestPositionManagerWritesMapEstimateRevertToSentinel(t *testing.T) {
 				return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: data})
 			}).Once()
 
-			signed, hash, err := tc.send(NewPositionManager(c), bind.NewTransactOptions(key, tmpl))
+			signed, err := tc.send(NewPositionManager(c), bind.NewTransactOptions(key, tmpl))
 			require.ErrorIs(t, err, tc.want)
 			require.ErrorContains(t, err, "uniswapv4: ")
 			require.Nil(t, signed)
-			require.Nil(t, hash)
 		})
 	}
 }
@@ -755,11 +756,10 @@ func TestPositionManagerWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("dial tcp: connection refused")).Twice()
 
-	signed, hash, err := NewPositionManager(c).ModifyLiquidities(t.Context(), bind.NewTransactOptions(key, tmpl), NewModifyLiquiditiesRequest(testPositionManager, []byte{ActionSettlePair}, [][]byte{{0x01}}, big.NewInt(1), big.NewInt(5)))
+	signed, err := NewPositionManager(c).ModifyLiquidities(t.Context(), bind.NewTransactOptions(key, tmpl), NewModifyLiquiditiesRequest(testPositionManager, []byte{ActionSettlePair}, [][]byte{{0x01}}, big.NewInt(1), big.NewInt(5)))
 	require.ErrorContains(t, err, "uniswapv4: modifyLiquidities: ")
 	require.ErrorContains(t, err, "connection refused")
 	require.NotErrorIs(t, err, ErrUnknown)
-	require.Nil(t, hash)
 	require.NotNil(t, signed)
 	require.Equal(t, uint64(9), signed.AddressNonce())
 	require.Zero(t, big.NewInt(5).Cmp(signed.(*core.DynamicFeeTx).Value))
@@ -807,7 +807,7 @@ func TestPositionManagerCallsPropagateContext(t *testing.T) {
 		WithGasLimit(3_000_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, _, err = NewPositionManager(c).RevokeNonce(ctx, bind.NewTransactOptions(key, tmpl), NewRevokeNonceRequest(testPositionManager, big.NewInt(3)))
+	_, err = NewPositionManager(c).RevokeNonce(ctx, bind.NewTransactOptions(key, tmpl), NewRevokeNonceRequest(testPositionManager, big.NewInt(3)))
 	require.NoError(t, err)
 }
 
@@ -865,7 +865,9 @@ func TestPositionManagerPromotesERC721(t *testing.T) {
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
 
-	_, hash, err := p.Approve(ctx, bind.NewTransactOptions(key, tmpl), erc721.NewApproveRequest(testPositionManager, testHooks, tokenID))
+	signed, err := p.Approve(ctx, bind.NewTransactOptions(key, tmpl), erc721.NewApproveRequest(testPositionManager, testHooks, tokenID))
+	require.NoError(t, err)
+	hash, err := signed.Hash()
 	require.NoError(t, err)
 	require.NotNil(t, hash)
 }

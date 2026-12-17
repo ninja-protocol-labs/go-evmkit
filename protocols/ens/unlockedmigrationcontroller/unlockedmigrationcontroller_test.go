@@ -301,15 +301,14 @@ func (s *UnlockedMigrationControllerSuite) Test06AlreadyRegisteredNamesHitTheV2R
 func (s *UnlockedMigrationControllerSuite) Test07OnlyTheHolderCanMigrate() {
 	holder, err := s.nft.OwnerOf(s.ctx, nil, erc721.NewOwnerOfRequest(s.nameWrapper, WrappedTokenID("test")))
 	s.Require().NoError(err)
-	signed, hash, wrapped := s.controller.MigrateWrapped(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewMigrateRequest(s.nameWrapper, s.contract, holder, NewMigrationData("test", s.from, s.zero, s.zero)))
+	signed, wrapped := s.controller.MigrateWrapped(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewMigrateRequest(s.nameWrapper, s.contract, holder, NewMigrationData("test", s.from, s.zero, s.zero)))
 	s.Require().ErrorIs(wrapped, ErrUnknown)
 	s.Require().ErrorContains(wrapped, "caller is not owner nor approved")
 	s.Require().Nil(signed)
-	s.Require().Nil(hash)
 
 	unwrappedHolder, err := s.nft.OwnerOf(s.ctx, nil, erc721.NewOwnerOfRequest(s.baseRegistrar, UnwrappedTokenID("abc")))
 	s.Require().NoError(err)
-	_, _, unwrapped := s.controller.MigrateUnwrapped(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewMigrateRequest(s.baseRegistrar, s.contract, unwrappedHolder, NewMigrationData("abc", s.from, s.zero, s.zero)))
+	_, unwrapped := s.controller.MigrateUnwrapped(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewMigrateRequest(s.baseRegistrar, s.contract, unwrappedHolder, NewMigrationData("abc", s.from, s.zero, s.zero)))
 	s.Require().ErrorIs(unwrapped, ErrUnknown)
 	s.Require().ErrorContains(unwrapped, "caller is not token owner or approved")
 

@@ -128,7 +128,7 @@ func (_c *IPoolManager_Allowance_Call) RunAndReturn(run func(ctx context.Context
 }
 
 // Approve provides a mock function for the type IPoolManager
-func (_mock *IPoolManager) Approve(ctx context.Context, opts *bind.TransactOptions, req *erc6909.ApproveRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPoolManager) Approve(ctx context.Context, opts *bind.TransactOptions, req *erc6909.ApproveRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -136,9 +136,8 @@ func (_mock *IPoolManager) Approve(ctx context.Context, opts *bind.TransactOptio
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc6909.ApproveRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc6909.ApproveRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc6909.ApproveRequest) core.Transaction); ok {
@@ -148,19 +147,12 @@ func (_mock *IPoolManager) Approve(ctx context.Context, opts *bind.TransactOptio
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc6909.ApproveRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc6909.ApproveRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc6909.ApproveRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPoolManager_Approve_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Approve'
@@ -199,12 +191,12 @@ func (_c *IPoolManager_Approve_Call) Run(run func(ctx context.Context, opts *bin
 	return _c
 }
 
-func (_c *IPoolManager_Approve_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPoolManager_Approve_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPoolManager_Approve_Call) Return(transaction core.Transaction, err error) *IPoolManager_Approve_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPoolManager_Approve_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc6909.ApproveRequest) (core.Transaction, *types.Hash, error)) *IPoolManager_Approve_Call {
+func (_c *IPoolManager_Approve_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc6909.ApproveRequest) (core.Transaction, error)) *IPoolManager_Approve_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -284,7 +276,7 @@ func (_c *IPoolManager_BalanceOf_Call) RunAndReturn(run func(ctx context.Context
 }
 
 // Burn provides a mock function for the type IPoolManager
-func (_mock *IPoolManager) Burn(ctx context.Context, opts *bind.TransactOptions, req *v4.BurnRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPoolManager) Burn(ctx context.Context, opts *bind.TransactOptions, req *v4.BurnRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -292,9 +284,8 @@ func (_mock *IPoolManager) Burn(ctx context.Context, opts *bind.TransactOptions,
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.BurnRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.BurnRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.BurnRequest) core.Transaction); ok {
@@ -304,19 +295,12 @@ func (_mock *IPoolManager) Burn(ctx context.Context, opts *bind.TransactOptions,
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.BurnRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.BurnRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v4.BurnRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPoolManager_Burn_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Burn'
@@ -355,12 +339,12 @@ func (_c *IPoolManager_Burn_Call) Run(run func(ctx context.Context, opts *bind.T
 	return _c
 }
 
-func (_c *IPoolManager_Burn_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPoolManager_Burn_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPoolManager_Burn_Call) Return(transaction core.Transaction, err error) *IPoolManager_Burn_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPoolManager_Burn_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.BurnRequest) (core.Transaction, *types.Hash, error)) *IPoolManager_Burn_Call {
+func (_c *IPoolManager_Burn_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.BurnRequest) (core.Transaction, error)) *IPoolManager_Burn_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1254,7 +1238,7 @@ func (_c *IPoolManager_CallUnlock_Call) RunAndReturn(run func(ctx context.Contex
 }
 
 // Clear provides a mock function for the type IPoolManager
-func (_mock *IPoolManager) Clear(ctx context.Context, opts *bind.TransactOptions, req *v4.ClearRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPoolManager) Clear(ctx context.Context, opts *bind.TransactOptions, req *v4.ClearRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1262,9 +1246,8 @@ func (_mock *IPoolManager) Clear(ctx context.Context, opts *bind.TransactOptions
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.ClearRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.ClearRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.ClearRequest) core.Transaction); ok {
@@ -1274,19 +1257,12 @@ func (_mock *IPoolManager) Clear(ctx context.Context, opts *bind.TransactOptions
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.ClearRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.ClearRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v4.ClearRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPoolManager_Clear_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Clear'
@@ -1325,18 +1301,18 @@ func (_c *IPoolManager_Clear_Call) Run(run func(ctx context.Context, opts *bind.
 	return _c
 }
 
-func (_c *IPoolManager_Clear_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPoolManager_Clear_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPoolManager_Clear_Call) Return(transaction core.Transaction, err error) *IPoolManager_Clear_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPoolManager_Clear_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.ClearRequest) (core.Transaction, *types.Hash, error)) *IPoolManager_Clear_Call {
+func (_c *IPoolManager_Clear_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.ClearRequest) (core.Transaction, error)) *IPoolManager_Clear_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // CollectProtocolFees provides a mock function for the type IPoolManager
-func (_mock *IPoolManager) CollectProtocolFees(ctx context.Context, opts *bind.TransactOptions, req *v4.CollectProtocolFeesRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPoolManager) CollectProtocolFees(ctx context.Context, opts *bind.TransactOptions, req *v4.CollectProtocolFeesRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1344,9 +1320,8 @@ func (_mock *IPoolManager) CollectProtocolFees(ctx context.Context, opts *bind.T
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.CollectProtocolFeesRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.CollectProtocolFeesRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.CollectProtocolFeesRequest) core.Transaction); ok {
@@ -1356,19 +1331,12 @@ func (_mock *IPoolManager) CollectProtocolFees(ctx context.Context, opts *bind.T
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.CollectProtocolFeesRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.CollectProtocolFeesRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v4.CollectProtocolFeesRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPoolManager_CollectProtocolFees_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CollectProtocolFees'
@@ -1407,18 +1375,18 @@ func (_c *IPoolManager_CollectProtocolFees_Call) Run(run func(ctx context.Contex
 	return _c
 }
 
-func (_c *IPoolManager_CollectProtocolFees_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPoolManager_CollectProtocolFees_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPoolManager_CollectProtocolFees_Call) Return(transaction core.Transaction, err error) *IPoolManager_CollectProtocolFees_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPoolManager_CollectProtocolFees_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.CollectProtocolFeesRequest) (core.Transaction, *types.Hash, error)) *IPoolManager_CollectProtocolFees_Call {
+func (_c *IPoolManager_CollectProtocolFees_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.CollectProtocolFeesRequest) (core.Transaction, error)) *IPoolManager_CollectProtocolFees_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Donate provides a mock function for the type IPoolManager
-func (_mock *IPoolManager) Donate(ctx context.Context, opts *bind.TransactOptions, req *v4.DonateRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPoolManager) Donate(ctx context.Context, opts *bind.TransactOptions, req *v4.DonateRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1426,9 +1394,8 @@ func (_mock *IPoolManager) Donate(ctx context.Context, opts *bind.TransactOption
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.DonateRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.DonateRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.DonateRequest) core.Transaction); ok {
@@ -1438,19 +1405,12 @@ func (_mock *IPoolManager) Donate(ctx context.Context, opts *bind.TransactOption
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.DonateRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.DonateRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v4.DonateRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPoolManager_Donate_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Donate'
@@ -1489,12 +1449,12 @@ func (_c *IPoolManager_Donate_Call) Run(run func(ctx context.Context, opts *bind
 	return _c
 }
 
-func (_c *IPoolManager_Donate_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPoolManager_Donate_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPoolManager_Donate_Call) Return(transaction core.Transaction, err error) *IPoolManager_Donate_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPoolManager_Donate_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.DonateRequest) (core.Transaction, *types.Hash, error)) *IPoolManager_Donate_Call {
+func (_c *IPoolManager_Donate_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.DonateRequest) (core.Transaction, error)) *IPoolManager_Donate_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1870,7 +1830,7 @@ func (_c *IPoolManager_ExttloadSlots_Call) RunAndReturn(run func(ctx context.Con
 }
 
 // Initialize provides a mock function for the type IPoolManager
-func (_mock *IPoolManager) Initialize(ctx context.Context, opts *bind.TransactOptions, req *v4.InitializeRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPoolManager) Initialize(ctx context.Context, opts *bind.TransactOptions, req *v4.InitializeRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1878,9 +1838,8 @@ func (_mock *IPoolManager) Initialize(ctx context.Context, opts *bind.TransactOp
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.InitializeRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.InitializeRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.InitializeRequest) core.Transaction); ok {
@@ -1890,19 +1849,12 @@ func (_mock *IPoolManager) Initialize(ctx context.Context, opts *bind.TransactOp
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.InitializeRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.InitializeRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v4.InitializeRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPoolManager_Initialize_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Initialize'
@@ -1941,12 +1893,12 @@ func (_c *IPoolManager_Initialize_Call) Run(run func(ctx context.Context, opts *
 	return _c
 }
 
-func (_c *IPoolManager_Initialize_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPoolManager_Initialize_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPoolManager_Initialize_Call) Return(transaction core.Transaction, err error) *IPoolManager_Initialize_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPoolManager_Initialize_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.InitializeRequest) (core.Transaction, *types.Hash, error)) *IPoolManager_Initialize_Call {
+func (_c *IPoolManager_Initialize_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.InitializeRequest) (core.Transaction, error)) *IPoolManager_Initialize_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -2024,7 +1976,7 @@ func (_c *IPoolManager_IsOperator_Call) RunAndReturn(run func(ctx context.Contex
 }
 
 // Mint provides a mock function for the type IPoolManager
-func (_mock *IPoolManager) Mint(ctx context.Context, opts *bind.TransactOptions, req *v4.MintRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPoolManager) Mint(ctx context.Context, opts *bind.TransactOptions, req *v4.MintRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2032,9 +1984,8 @@ func (_mock *IPoolManager) Mint(ctx context.Context, opts *bind.TransactOptions,
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.MintRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.MintRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.MintRequest) core.Transaction); ok {
@@ -2044,19 +1995,12 @@ func (_mock *IPoolManager) Mint(ctx context.Context, opts *bind.TransactOptions,
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.MintRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.MintRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v4.MintRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPoolManager_Mint_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Mint'
@@ -2095,18 +2039,18 @@ func (_c *IPoolManager_Mint_Call) Run(run func(ctx context.Context, opts *bind.T
 	return _c
 }
 
-func (_c *IPoolManager_Mint_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPoolManager_Mint_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPoolManager_Mint_Call) Return(transaction core.Transaction, err error) *IPoolManager_Mint_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPoolManager_Mint_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.MintRequest) (core.Transaction, *types.Hash, error)) *IPoolManager_Mint_Call {
+func (_c *IPoolManager_Mint_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.MintRequest) (core.Transaction, error)) *IPoolManager_Mint_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ModifyLiquidity provides a mock function for the type IPoolManager
-func (_mock *IPoolManager) ModifyLiquidity(ctx context.Context, opts *bind.TransactOptions, req *v4.ModifyLiquidityRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPoolManager) ModifyLiquidity(ctx context.Context, opts *bind.TransactOptions, req *v4.ModifyLiquidityRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2114,9 +2058,8 @@ func (_mock *IPoolManager) ModifyLiquidity(ctx context.Context, opts *bind.Trans
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.ModifyLiquidityRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.ModifyLiquidityRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.ModifyLiquidityRequest) core.Transaction); ok {
@@ -2126,19 +2069,12 @@ func (_mock *IPoolManager) ModifyLiquidity(ctx context.Context, opts *bind.Trans
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.ModifyLiquidityRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.ModifyLiquidityRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v4.ModifyLiquidityRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPoolManager_ModifyLiquidity_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ModifyLiquidity'
@@ -2177,12 +2113,12 @@ func (_c *IPoolManager_ModifyLiquidity_Call) Run(run func(ctx context.Context, o
 	return _c
 }
 
-func (_c *IPoolManager_ModifyLiquidity_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPoolManager_ModifyLiquidity_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPoolManager_ModifyLiquidity_Call) Return(transaction core.Transaction, err error) *IPoolManager_ModifyLiquidity_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPoolManager_ModifyLiquidity_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.ModifyLiquidityRequest) (core.Transaction, *types.Hash, error)) *IPoolManager_ModifyLiquidity_Call {
+func (_c *IPoolManager_ModifyLiquidity_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.ModifyLiquidityRequest) (core.Transaction, error)) *IPoolManager_ModifyLiquidity_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -2336,7 +2272,7 @@ func (_c *IPoolManager_ProtocolFeesAccrued_Call) RunAndReturn(run func(ctx conte
 }
 
 // SetOperator provides a mock function for the type IPoolManager
-func (_mock *IPoolManager) SetOperator(ctx context.Context, opts *bind.TransactOptions, req *erc6909.SetOperatorRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPoolManager) SetOperator(ctx context.Context, opts *bind.TransactOptions, req *erc6909.SetOperatorRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2344,9 +2280,8 @@ func (_mock *IPoolManager) SetOperator(ctx context.Context, opts *bind.TransactO
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc6909.SetOperatorRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc6909.SetOperatorRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc6909.SetOperatorRequest) core.Transaction); ok {
@@ -2356,19 +2291,12 @@ func (_mock *IPoolManager) SetOperator(ctx context.Context, opts *bind.TransactO
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc6909.SetOperatorRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc6909.SetOperatorRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc6909.SetOperatorRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPoolManager_SetOperator_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetOperator'
@@ -2407,18 +2335,18 @@ func (_c *IPoolManager_SetOperator_Call) Run(run func(ctx context.Context, opts 
 	return _c
 }
 
-func (_c *IPoolManager_SetOperator_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPoolManager_SetOperator_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPoolManager_SetOperator_Call) Return(transaction core.Transaction, err error) *IPoolManager_SetOperator_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPoolManager_SetOperator_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc6909.SetOperatorRequest) (core.Transaction, *types.Hash, error)) *IPoolManager_SetOperator_Call {
+func (_c *IPoolManager_SetOperator_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc6909.SetOperatorRequest) (core.Transaction, error)) *IPoolManager_SetOperator_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SetProtocolFee provides a mock function for the type IPoolManager
-func (_mock *IPoolManager) SetProtocolFee(ctx context.Context, opts *bind.TransactOptions, req *v4.SetProtocolFeeRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPoolManager) SetProtocolFee(ctx context.Context, opts *bind.TransactOptions, req *v4.SetProtocolFeeRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2426,9 +2354,8 @@ func (_mock *IPoolManager) SetProtocolFee(ctx context.Context, opts *bind.Transa
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.SetProtocolFeeRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.SetProtocolFeeRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.SetProtocolFeeRequest) core.Transaction); ok {
@@ -2438,19 +2365,12 @@ func (_mock *IPoolManager) SetProtocolFee(ctx context.Context, opts *bind.Transa
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.SetProtocolFeeRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.SetProtocolFeeRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v4.SetProtocolFeeRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPoolManager_SetProtocolFee_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetProtocolFee'
@@ -2489,18 +2409,18 @@ func (_c *IPoolManager_SetProtocolFee_Call) Run(run func(ctx context.Context, op
 	return _c
 }
 
-func (_c *IPoolManager_SetProtocolFee_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPoolManager_SetProtocolFee_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPoolManager_SetProtocolFee_Call) Return(transaction core.Transaction, err error) *IPoolManager_SetProtocolFee_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPoolManager_SetProtocolFee_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.SetProtocolFeeRequest) (core.Transaction, *types.Hash, error)) *IPoolManager_SetProtocolFee_Call {
+func (_c *IPoolManager_SetProtocolFee_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.SetProtocolFeeRequest) (core.Transaction, error)) *IPoolManager_SetProtocolFee_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SetProtocolFeeController provides a mock function for the type IPoolManager
-func (_mock *IPoolManager) SetProtocolFeeController(ctx context.Context, opts *bind.TransactOptions, req *v4.SetProtocolFeeControllerRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPoolManager) SetProtocolFeeController(ctx context.Context, opts *bind.TransactOptions, req *v4.SetProtocolFeeControllerRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2508,9 +2428,8 @@ func (_mock *IPoolManager) SetProtocolFeeController(ctx context.Context, opts *b
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.SetProtocolFeeControllerRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.SetProtocolFeeControllerRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.SetProtocolFeeControllerRequest) core.Transaction); ok {
@@ -2520,19 +2439,12 @@ func (_mock *IPoolManager) SetProtocolFeeController(ctx context.Context, opts *b
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.SetProtocolFeeControllerRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.SetProtocolFeeControllerRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v4.SetProtocolFeeControllerRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPoolManager_SetProtocolFeeController_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetProtocolFeeController'
@@ -2571,18 +2483,18 @@ func (_c *IPoolManager_SetProtocolFeeController_Call) Run(run func(ctx context.C
 	return _c
 }
 
-func (_c *IPoolManager_SetProtocolFeeController_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPoolManager_SetProtocolFeeController_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPoolManager_SetProtocolFeeController_Call) Return(transaction core.Transaction, err error) *IPoolManager_SetProtocolFeeController_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPoolManager_SetProtocolFeeController_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.SetProtocolFeeControllerRequest) (core.Transaction, *types.Hash, error)) *IPoolManager_SetProtocolFeeController_Call {
+func (_c *IPoolManager_SetProtocolFeeController_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.SetProtocolFeeControllerRequest) (core.Transaction, error)) *IPoolManager_SetProtocolFeeController_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Settle provides a mock function for the type IPoolManager
-func (_mock *IPoolManager) Settle(ctx context.Context, opts *bind.TransactOptions, req *v4.SettleRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPoolManager) Settle(ctx context.Context, opts *bind.TransactOptions, req *v4.SettleRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2590,9 +2502,8 @@ func (_mock *IPoolManager) Settle(ctx context.Context, opts *bind.TransactOption
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.SettleRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.SettleRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.SettleRequest) core.Transaction); ok {
@@ -2602,19 +2513,12 @@ func (_mock *IPoolManager) Settle(ctx context.Context, opts *bind.TransactOption
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.SettleRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.SettleRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v4.SettleRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPoolManager_Settle_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Settle'
@@ -2653,18 +2557,18 @@ func (_c *IPoolManager_Settle_Call) Run(run func(ctx context.Context, opts *bind
 	return _c
 }
 
-func (_c *IPoolManager_Settle_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPoolManager_Settle_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPoolManager_Settle_Call) Return(transaction core.Transaction, err error) *IPoolManager_Settle_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPoolManager_Settle_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.SettleRequest) (core.Transaction, *types.Hash, error)) *IPoolManager_Settle_Call {
+func (_c *IPoolManager_Settle_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.SettleRequest) (core.Transaction, error)) *IPoolManager_Settle_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SettleFor provides a mock function for the type IPoolManager
-func (_mock *IPoolManager) SettleFor(ctx context.Context, opts *bind.TransactOptions, req *v4.SettleForRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPoolManager) SettleFor(ctx context.Context, opts *bind.TransactOptions, req *v4.SettleForRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2672,9 +2576,8 @@ func (_mock *IPoolManager) SettleFor(ctx context.Context, opts *bind.TransactOpt
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.SettleForRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.SettleForRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.SettleForRequest) core.Transaction); ok {
@@ -2684,19 +2587,12 @@ func (_mock *IPoolManager) SettleFor(ctx context.Context, opts *bind.TransactOpt
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.SettleForRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.SettleForRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v4.SettleForRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPoolManager_SettleFor_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SettleFor'
@@ -2735,12 +2631,12 @@ func (_c *IPoolManager_SettleFor_Call) Run(run func(ctx context.Context, opts *b
 	return _c
 }
 
-func (_c *IPoolManager_SettleFor_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPoolManager_SettleFor_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPoolManager_SettleFor_Call) Return(transaction core.Transaction, err error) *IPoolManager_SettleFor_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPoolManager_SettleFor_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.SettleForRequest) (core.Transaction, *types.Hash, error)) *IPoolManager_SettleFor_Call {
+func (_c *IPoolManager_SettleFor_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.SettleForRequest) (core.Transaction, error)) *IPoolManager_SettleFor_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -2818,7 +2714,7 @@ func (_c *IPoolManager_SupportsInterface_Call) RunAndReturn(run func(ctx context
 }
 
 // Swap provides a mock function for the type IPoolManager
-func (_mock *IPoolManager) Swap(ctx context.Context, opts *bind.TransactOptions, req *v4.SwapRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPoolManager) Swap(ctx context.Context, opts *bind.TransactOptions, req *v4.SwapRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2826,9 +2722,8 @@ func (_mock *IPoolManager) Swap(ctx context.Context, opts *bind.TransactOptions,
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.SwapRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.SwapRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.SwapRequest) core.Transaction); ok {
@@ -2838,19 +2733,12 @@ func (_mock *IPoolManager) Swap(ctx context.Context, opts *bind.TransactOptions,
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.SwapRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.SwapRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v4.SwapRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPoolManager_Swap_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Swap'
@@ -2889,18 +2777,18 @@ func (_c *IPoolManager_Swap_Call) Run(run func(ctx context.Context, opts *bind.T
 	return _c
 }
 
-func (_c *IPoolManager_Swap_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPoolManager_Swap_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPoolManager_Swap_Call) Return(transaction core.Transaction, err error) *IPoolManager_Swap_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPoolManager_Swap_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.SwapRequest) (core.Transaction, *types.Hash, error)) *IPoolManager_Swap_Call {
+func (_c *IPoolManager_Swap_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.SwapRequest) (core.Transaction, error)) *IPoolManager_Swap_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Sync provides a mock function for the type IPoolManager
-func (_mock *IPoolManager) Sync(ctx context.Context, opts *bind.TransactOptions, req *v4.SyncRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPoolManager) Sync(ctx context.Context, opts *bind.TransactOptions, req *v4.SyncRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2908,9 +2796,8 @@ func (_mock *IPoolManager) Sync(ctx context.Context, opts *bind.TransactOptions,
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.SyncRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.SyncRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.SyncRequest) core.Transaction); ok {
@@ -2920,19 +2807,12 @@ func (_mock *IPoolManager) Sync(ctx context.Context, opts *bind.TransactOptions,
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.SyncRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.SyncRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v4.SyncRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPoolManager_Sync_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Sync'
@@ -2971,18 +2851,18 @@ func (_c *IPoolManager_Sync_Call) Run(run func(ctx context.Context, opts *bind.T
 	return _c
 }
 
-func (_c *IPoolManager_Sync_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPoolManager_Sync_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPoolManager_Sync_Call) Return(transaction core.Transaction, err error) *IPoolManager_Sync_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPoolManager_Sync_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.SyncRequest) (core.Transaction, *types.Hash, error)) *IPoolManager_Sync_Call {
+func (_c *IPoolManager_Sync_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.SyncRequest) (core.Transaction, error)) *IPoolManager_Sync_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Take provides a mock function for the type IPoolManager
-func (_mock *IPoolManager) Take(ctx context.Context, opts *bind.TransactOptions, req *v4.TakeRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPoolManager) Take(ctx context.Context, opts *bind.TransactOptions, req *v4.TakeRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2990,9 +2870,8 @@ func (_mock *IPoolManager) Take(ctx context.Context, opts *bind.TransactOptions,
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.TakeRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.TakeRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.TakeRequest) core.Transaction); ok {
@@ -3002,19 +2881,12 @@ func (_mock *IPoolManager) Take(ctx context.Context, opts *bind.TransactOptions,
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.TakeRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.TakeRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v4.TakeRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPoolManager_Take_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Take'
@@ -3053,18 +2925,18 @@ func (_c *IPoolManager_Take_Call) Run(run func(ctx context.Context, opts *bind.T
 	return _c
 }
 
-func (_c *IPoolManager_Take_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPoolManager_Take_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPoolManager_Take_Call) Return(transaction core.Transaction, err error) *IPoolManager_Take_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPoolManager_Take_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.TakeRequest) (core.Transaction, *types.Hash, error)) *IPoolManager_Take_Call {
+func (_c *IPoolManager_Take_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.TakeRequest) (core.Transaction, error)) *IPoolManager_Take_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Transfer provides a mock function for the type IPoolManager
-func (_mock *IPoolManager) Transfer(ctx context.Context, opts *bind.TransactOptions, req *erc6909.TransferRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPoolManager) Transfer(ctx context.Context, opts *bind.TransactOptions, req *erc6909.TransferRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -3072,9 +2944,8 @@ func (_mock *IPoolManager) Transfer(ctx context.Context, opts *bind.TransactOpti
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc6909.TransferRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc6909.TransferRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc6909.TransferRequest) core.Transaction); ok {
@@ -3084,19 +2955,12 @@ func (_mock *IPoolManager) Transfer(ctx context.Context, opts *bind.TransactOpti
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc6909.TransferRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc6909.TransferRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc6909.TransferRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPoolManager_Transfer_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Transfer'
@@ -3135,18 +2999,18 @@ func (_c *IPoolManager_Transfer_Call) Run(run func(ctx context.Context, opts *bi
 	return _c
 }
 
-func (_c *IPoolManager_Transfer_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPoolManager_Transfer_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPoolManager_Transfer_Call) Return(transaction core.Transaction, err error) *IPoolManager_Transfer_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPoolManager_Transfer_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc6909.TransferRequest) (core.Transaction, *types.Hash, error)) *IPoolManager_Transfer_Call {
+func (_c *IPoolManager_Transfer_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc6909.TransferRequest) (core.Transaction, error)) *IPoolManager_Transfer_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // TransferFrom provides a mock function for the type IPoolManager
-func (_mock *IPoolManager) TransferFrom(ctx context.Context, opts *bind.TransactOptions, req *erc6909.TransferFromRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPoolManager) TransferFrom(ctx context.Context, opts *bind.TransactOptions, req *erc6909.TransferFromRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -3154,9 +3018,8 @@ func (_mock *IPoolManager) TransferFrom(ctx context.Context, opts *bind.Transact
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc6909.TransferFromRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc6909.TransferFromRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc6909.TransferFromRequest) core.Transaction); ok {
@@ -3166,19 +3029,12 @@ func (_mock *IPoolManager) TransferFrom(ctx context.Context, opts *bind.Transact
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc6909.TransferFromRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc6909.TransferFromRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *erc6909.TransferFromRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPoolManager_TransferFrom_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'TransferFrom'
@@ -3217,18 +3073,18 @@ func (_c *IPoolManager_TransferFrom_Call) Run(run func(ctx context.Context, opts
 	return _c
 }
 
-func (_c *IPoolManager_TransferFrom_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPoolManager_TransferFrom_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPoolManager_TransferFrom_Call) Return(transaction core.Transaction, err error) *IPoolManager_TransferFrom_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPoolManager_TransferFrom_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc6909.TransferFromRequest) (core.Transaction, *types.Hash, error)) *IPoolManager_TransferFrom_Call {
+func (_c *IPoolManager_TransferFrom_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc6909.TransferFromRequest) (core.Transaction, error)) *IPoolManager_TransferFrom_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Unlock provides a mock function for the type IPoolManager
-func (_mock *IPoolManager) Unlock(ctx context.Context, opts *bind.TransactOptions, req *v4.UnlockRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPoolManager) Unlock(ctx context.Context, opts *bind.TransactOptions, req *v4.UnlockRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -3236,9 +3092,8 @@ func (_mock *IPoolManager) Unlock(ctx context.Context, opts *bind.TransactOption
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.UnlockRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.UnlockRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.UnlockRequest) core.Transaction); ok {
@@ -3248,19 +3103,12 @@ func (_mock *IPoolManager) Unlock(ctx context.Context, opts *bind.TransactOption
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.UnlockRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.UnlockRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v4.UnlockRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPoolManager_Unlock_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Unlock'
@@ -3299,18 +3147,18 @@ func (_c *IPoolManager_Unlock_Call) Run(run func(ctx context.Context, opts *bind
 	return _c
 }
 
-func (_c *IPoolManager_Unlock_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPoolManager_Unlock_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPoolManager_Unlock_Call) Return(transaction core.Transaction, err error) *IPoolManager_Unlock_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPoolManager_Unlock_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.UnlockRequest) (core.Transaction, *types.Hash, error)) *IPoolManager_Unlock_Call {
+func (_c *IPoolManager_Unlock_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.UnlockRequest) (core.Transaction, error)) *IPoolManager_Unlock_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // UpdateDynamicLPFee provides a mock function for the type IPoolManager
-func (_mock *IPoolManager) UpdateDynamicLPFee(ctx context.Context, opts *bind.TransactOptions, req *v4.UpdateDynamicLPFeeRequest) (core.Transaction, *types.Hash, error) {
+func (_mock *IPoolManager) UpdateDynamicLPFee(ctx context.Context, opts *bind.TransactOptions, req *v4.UpdateDynamicLPFeeRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -3318,9 +3166,8 @@ func (_mock *IPoolManager) UpdateDynamicLPFee(ctx context.Context, opts *bind.Tr
 	}
 
 	var r0 core.Transaction
-	var r1 *types.Hash
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.UpdateDynamicLPFeeRequest) (core.Transaction, *types.Hash, error)); ok {
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.UpdateDynamicLPFeeRequest) (core.Transaction, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.UpdateDynamicLPFeeRequest) core.Transaction); ok {
@@ -3330,19 +3177,12 @@ func (_mock *IPoolManager) UpdateDynamicLPFee(ctx context.Context, opts *bind.Tr
 			r0 = ret.Get(0).(core.Transaction)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.UpdateDynamicLPFeeRequest) *types.Hash); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.UpdateDynamicLPFeeRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*types.Hash)
-		}
+		r1 = ret.Error(1)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, *bind.TransactOptions, *v4.UpdateDynamicLPFeeRequest) error); ok {
-		r2 = returnFunc(ctx, opts, req)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
+	return r0, r1
 }
 
 // IPoolManager_UpdateDynamicLPFee_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateDynamicLPFee'
@@ -3381,12 +3221,12 @@ func (_c *IPoolManager_UpdateDynamicLPFee_Call) Run(run func(ctx context.Context
 	return _c
 }
 
-func (_c *IPoolManager_UpdateDynamicLPFee_Call) Return(transaction core.Transaction, hash *types.Hash, err error) *IPoolManager_UpdateDynamicLPFee_Call {
-	_c.Call.Return(transaction, hash, err)
+func (_c *IPoolManager_UpdateDynamicLPFee_Call) Return(transaction core.Transaction, err error) *IPoolManager_UpdateDynamicLPFee_Call {
+	_c.Call.Return(transaction, err)
 	return _c
 }
 
-func (_c *IPoolManager_UpdateDynamicLPFee_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.UpdateDynamicLPFeeRequest) (core.Transaction, *types.Hash, error)) *IPoolManager_UpdateDynamicLPFee_Call {
+func (_c *IPoolManager_UpdateDynamicLPFee_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.UpdateDynamicLPFeeRequest) (core.Transaction, error)) *IPoolManager_UpdateDynamicLPFee_Call {
 	_c.Call.Return(run)
 	return _c
 }
