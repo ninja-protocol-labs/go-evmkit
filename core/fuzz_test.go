@@ -577,6 +577,7 @@ func FuzzSigningPayloadMatchesSigningHash(f *testing.F) {
 			require.NoError(t, err, "%T", txn)
 			require.Equal(t, Keccak256(payload).Bytes(), digest.Bytes(), "%T", txn)
 			require.Zero(t, new(big.Int).SetBytes(value).Cmp(txn.Amount()), "%T", txn)
+			require.Zero(t, new(big.Int).SetUint64(chainID).Cmp(txn.Chain()), "%T", txn)
 
 			require.NoError(t, txn.Sign(key), "%T", txn)
 			signedPayload, err := txn.SigningPayload()

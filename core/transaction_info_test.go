@@ -2,6 +2,7 @@ package core
 
 import (
 	"encoding/json/v2"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -211,10 +212,41 @@ func TestTransactionInfoTxSharesNoMemoryWithFields(t *testing.T) {
 			if len(info.AuthorizationList) > 0 {
 				info.AuthorizationList[0].Nonce = 99
 			}
+			to := info.To.Copy()
+			info.To.SetBytes([]byte{0x42})
 
 			after, err := info.Tx.Hash()
 			require.NoError(t, err)
 			require.True(t, after.Equal(before))
+
+			switch tx := info.Tx.(type) {
+			case *LegacyTx:
+				require.True(t, tx.To.Equal(to))
+				tx.To.SetBytes([]byte{0x43})
+			case *DynamicFeeTx:
+				require.True(t, tx.To.Equal(to))
+				tx.To.SetBytes([]byte{0x43})
+			case *SetCodeTx:
+				require.True(t, tx.To.Equal(to))
+				tx.To.SetBytes([]byte{0x43})
+			}
+			require.Equal(t, "0x0000000000000000000000000000000000000042", info.To.String())
 		})
 	}
+}
+
+func TestTransactionInfoKeepsContractCreationAndUnsupportedTo(t *testing.T) {
+	creation := `{"type":"0x0","chainId":"0x1","nonce":"0x0","gasPrice":"0x77359400","gas":"0x5208","to":null,"value":"0x0","input":"0x6000","r":"0x18a64ed405fa4176e795c7758377af1db02b7c65132a8e74444d10e49256449","s":"0x13591cbb52554b58ebeaad4f3a864cf0c0f04d3266e3e2f2602b98817465e987","v":"0x25"}`
+	var info TransactionInfo
+	require.NoError(t, json.Unmarshal([]byte(creation), &info))
+	require.Nil(t, info.To)
+	legacy, ok := info.Tx.(*LegacyTx)
+	require.True(t, ok)
+	require.Nil(t, legacy.To)
+
+	blob := `{"type":"0x3","chainId":"0x1","nonce":"0x0","gas":"0x5208","to":"0x1ccca1468c8efc284c95255dba892a605f4298f3","value":"0x0","input":"0x","maxFeePerGas":"0x1","maxPriorityFeePerGas":"0x1","maxFeePerBlobGas":"0x1","blobVersionedHashes":[],"r":"0x1","s":"0x1","yParity":"0x0"}`
+	var other TransactionInfo
+	require.NoError(t, json.Unmarshal([]byte(blob), &other))
+	require.Nil(t, other.Tx)
+	require.Equal(t, "0x1ccca1468c8efc284c95255dba892a605f4298f3", strings.ToLower(other.To.String()))
 }

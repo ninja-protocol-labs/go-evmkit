@@ -79,6 +79,8 @@ type Transaction interface {
 	AddressNonce() uint64
 	// Amount returns a copy of Value, treating nil as 0.
 	Amount() *big.Int
+	// Chain returns a copy of ChainID, treating nil as 0; 0 means an unprotected legacy tx bound to no chain.
+	Chain() *big.Int
 	// MaxFee returns GasLimit × the per-gas price cap (nil prices count as 0); it excludes value and any L1 data or operator fee charged outside gas.
 	MaxFee() *big.Int
 }
@@ -566,6 +568,11 @@ func (tx *LegacyTx) Amount() *big.Int {
 	return new(big.Int).Set(rlp.BigOrZero(tx.Value))
 }
 
+// Chain returns a copy of ChainID, treating nil as 0.
+func (tx *LegacyTx) Chain() *big.Int {
+	return new(big.Int).Set(rlp.BigOrZero(tx.ChainID))
+}
+
 // MaxFee returns GasLimit * GasPrice, treating a nil GasPrice as 0.
 func (tx *LegacyTx) MaxFee() *big.Int {
 	return new(big.Int).Mul(new(big.Int).SetUint64(tx.GasLimit), rlp.BigOrZero(tx.GasPrice))
@@ -796,6 +803,11 @@ func (tx *DynamicFeeTx) AddressNonce() uint64 {
 // Amount returns a copy of Value, treating nil as 0.
 func (tx *DynamicFeeTx) Amount() *big.Int {
 	return new(big.Int).Set(rlp.BigOrZero(tx.Value))
+}
+
+// Chain returns a copy of ChainID, treating nil as 0.
+func (tx *DynamicFeeTx) Chain() *big.Int {
+	return new(big.Int).Set(rlp.BigOrZero(tx.ChainID))
 }
 
 // MaxFee returns GasLimit * GasFeeCap, treating a nil GasFeeCap as 0.
@@ -1060,6 +1072,11 @@ func (tx *SetCodeTx) AddressNonce() uint64 {
 // Amount returns a copy of Value, treating nil as 0.
 func (tx *SetCodeTx) Amount() *big.Int {
 	return new(big.Int).Set(rlp.BigOrZero(tx.Value))
+}
+
+// Chain returns a copy of ChainID, treating nil as 0.
+func (tx *SetCodeTx) Chain() *big.Int {
+	return new(big.Int).Set(rlp.BigOrZero(tx.ChainID))
 }
 
 // MaxFee returns GasLimit * GasFeeCap, treating a nil GasFeeCap as 0.

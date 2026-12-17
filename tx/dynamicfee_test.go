@@ -569,3 +569,33 @@ func (s *DynamicFeeTxSuite) Test07TipPercentileReadsFeeHistory() {
 	s.T().Logf("\teffective gas price %s, gasUsed %d", price, receipt.GasUsed)
 	s.T().Logf("\tTx: %s (block %d)", hash, receipt.BlockNumber)
 }
+
+func (s *DynamicFeeTxSuite) Test08GetTransactionKeepsToSeparate() {
+	cfg := NewDynamicFeeTxConfigurator(s.from, s.recipient, s.NativeValue, nil).WithGasLimitBuffer(s.LimitBuffer)
+	hash, err := Submit(s.T().Context(), s.client, NewDynamicFeeTxBuilder(), cfg, s.key)
+	s.Require().NoError(err)
+	receipt, err := WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
+	s.Require().NoError(err)
+	s.Require().True(receipt.Status, "type-2 transfer reverted")
+	price := receipt.EffectiveGasPrice
+	s.Require().NotNil(price)
+	s.mu.Lock()
+	s.totalFee.Add(s.totalFee, new(big.Int).Mul(price, new(big.Int).SetUint64(receipt.GasUsed)))
+	s.mu.Unlock()
+
+	info, err := GetTransaction(s.T().Context(), s.client, hash)
+	s.Require().NoError(err)
+	s.Require().IsType(&core.DynamicFeeTx{}, info.Tx)
+	s.Require().Zero(s.ChainID.Cmp(info.Tx.Chain()))
+	s.Require().Zero(s.ChainID.Cmp(info.ChainID))
+
+	info.To.SetBytes([]byte{0x42})
+	rebuilt, err := info.Tx.Hash()
+	s.Require().NoError(err)
+	s.Require().True(rebuilt.Equal(hash), "editing info.To must not change the verified tx")
+	s.Require().True(info.Tx.(*core.DynamicFeeTx).To.Equal(s.recipient))
+
+	s.T().Logf("DynamicFee Test08GetTransactionKeepsToSeparate Result")
+	s.T().Logf("\tTx: %s (block %d), chainId %s", hash, receipt.BlockNumber, info.ChainID)
+	s.T().Logf("\tinfo.To edited to %s, Tx.To still %s, hash still %s", info.To, info.Tx.(*core.DynamicFeeTx).To, rebuilt)
+}

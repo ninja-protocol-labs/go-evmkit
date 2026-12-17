@@ -3,6 +3,8 @@ package tx
 import (
 	"context"
 	"encoding/json/v2"
+	"fmt"
+	"math/big"
 	"strings"
 	"testing"
 
@@ -115,4 +117,55 @@ func TestGetTransactionRejectsHashAndFromThatContradictTheSignedTx(t *testing.T)
 	require.ErrorIs(t, err, ErrTransactionSenderMismatch)
 	require.ErrorContains(t, err, "signed by "+sender.String())
 	require.Nil(t, info)
+}
+
+func TestGetTransactionComparesLegacyChainID(t *testing.T) {
+	protected := `{"type":"0x0","nonce":"0x0","gasPrice":"0x77359400","gas":"0x5208","to":"0x1ccca1468c8efc284c95255dba892a605f4298f3","value":"0x43828961a5cc00","input":"0x","r":"0x18a64ed405fa4176e795c7758377af1db02b7c65132a8e74444d10e49256449","s":"0x13591cbb52554b58ebeaad4f3a864cf0c0f04d3266e3e2f2602b98817465e987","v":"0x25","hash":"0xd6017b2e16a8420f2a12047eedb7fbfc501adba2ea6958adf9785bc9a436a5fc","blockNumber":"0x1953a4f","from":"0xa03ac821f0c60ed1ddafa8f11a539e3543ff71c6"`
+	protectedHash := types.MustNewHashFromHex("0xd6017b2e16a8420f2a12047eedb7fbfc501adba2ea6958adf9785bc9a436a5fc")
+
+	key, err := types.NewPrivateKeyFromHex("0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d")
+	require.NoError(t, err)
+	unsigned := &core.LegacyTx{
+		ChainID:  big.NewInt(0),
+		Nonce:    3,
+		GasPrice: big.NewInt(50_000_000_000),
+		GasLimit: 21_000,
+		To:       types.MustNewAddressFromHex("0x1ccca1468c8efc284c95255dba892a605f4298f3"),
+		Value:    big.NewInt(31337),
+	}
+	require.NoError(t, unsigned.Sign(key))
+	unprotectedHash, err := unsigned.Hash()
+	require.NoError(t, err)
+	unprotected := fmt.Sprintf(`{"type":"0x0","nonce":"0x3","gasPrice":"0xba43b7400","gas":"0x5208","to":"0x1ccca1468c8efc284c95255dba892a605f4298f3","value":"0x7a69","input":"0x","r":"0x%x","s":"0x%x","v":"0x%x","hash":"%s"`, unsigned.Signature.R(), unsigned.Signature.S(), 27+unsigned.Signature.V().Uint64(), unprotectedHash)
+
+	for _, tc := range []struct {
+		name  string
+		raw   string
+		hash  *types.Hash
+		chain int64
+		want  error
+	}{
+		{"protected, matching chainId", protected + `,"chainId":"0x1"}`, protectedHash, 1, nil},
+		{"protected, chainId omitted", protected + `}`, protectedHash, 1, nil},
+		{"protected, other chainId", protected + `,"chainId":"0x2"}`, protectedHash, 0, ErrTransactionChainMismatch},
+		{"unprotected, chainId reported", unprotected + `,"chainId":"0x1"}`, unprotectedHash, 1, nil},
+		{"unprotected, chainId omitted", unprotected + `}`, unprotectedHash, 0, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := mocks.NewClient(t)
+			c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+				return json.Unmarshal([]byte(tc.raw), e.Result)
+			}).Once()
+			info, err := GetTransaction(t.Context(), c, tc.hash)
+			if tc.want != nil {
+				require.ErrorIs(t, err, tc.want)
+				require.EqualError(t, err, "tx: transaction chainId does not match its signature: chainId field 2, signed for 1")
+				require.Nil(t, info)
+				return
+			}
+			require.NoError(t, err)
+			require.IsType(t, &core.LegacyTx{}, info.Tx)
+			require.Zero(t, big.NewInt(tc.chain).Cmp(info.ChainID))
+		})
+	}
 }
