@@ -98,7 +98,8 @@ var _ IBundler = (*Bundler)(nil)
 
 // Bundler calls an ERC-7769 bundler endpoint over a Client.
 type Bundler struct {
-	c rpc.Client
+	c                  rpc.Client
+	shortEIP7702Marker bool
 }
 
 // New returns a Bundler calling the bundler behind cli.
@@ -108,13 +109,19 @@ func New(cli rpc.Client) *Bundler {
 	}
 }
 
+// WithShortEIP7702Marker sends the EIP-7702 factory marker as ERC-7769's recommended "0x7702" instead of the 20-byte address Alchemy requires.
+func (b *Bundler) WithShortEIP7702Marker() *Bundler {
+	b.shortEIP7702Marker = true
+	return b
+}
+
 // SendUserOperation submits req's op to the bundler mempool and returns its userOpHash.
 func (b *Bundler) SendUserOperation(ctx context.Context, req *SendUserOperationRequest) (*types.Hash, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("erc7769: sendUserOperation: %w", err)
 	}
 
-	op, err := newUserOperationJSON(req.Op, req.Authorization)
+	op, err := newUserOperationJSON(req.Op, req.Authorization, b.shortEIP7702Marker)
 	if err != nil {
 		return nil, fmt.Errorf("erc7769: sendUserOperation: %w", err)
 	}
@@ -137,7 +144,7 @@ func (b *Bundler) EstimateUserOperationGas(ctx context.Context, req *EstimateUse
 		return nil, fmt.Errorf("erc7769: estimateUserOperationGas: %w", err)
 	}
 
-	op, err := newUserOperationJSON(req.Op, req.Authorization)
+	op, err := newUserOperationJSON(req.Op, req.Authorization, b.shortEIP7702Marker)
 	if err != nil {
 		return nil, fmt.Errorf("erc7769: estimateUserOperationGas: %w", err)
 	}

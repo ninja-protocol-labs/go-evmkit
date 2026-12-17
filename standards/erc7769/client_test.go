@@ -57,34 +57,53 @@ func TestSendUserOperationWireFormat(t *testing.T) {
 
 	gasFields := `"callData":"0xb61d27f6","callGasLimit":"0x186a0","verificationGasLimit":"0x249f0","preVerificationGas":"0xea60","maxFeePerGas":"0x77359400","maxPriorityFeePerGas":"0x3b9aca00"`
 	for _, tc := range []struct {
-		name string
-		op   erc4337.UserOperation
-		auth *core.Authorization
-		want string
+		name  string
+		op    erc4337.UserOperation
+		auth  *core.Authorization
+		want  string
+		short bool
 	}{
 		{
 			"plain",
 			plain,
 			nil,
 			`[{"sender":"0x70997970C51812dc3A010C7d01b50e0d17dc79C8","nonce":"0x1",` + gasFields + `,"signature":"0xdead"},"0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108"]`,
+			false,
 		},
 		{
 			"factory and paymaster with empty data",
 			withFactoryAndPaymaster,
 			nil,
 			`[{"sender":"0x70997970C51812dc3A010C7d01b50e0d17dc79C8","nonce":"0x1","factory":"0x13E9ed32155810FDbd067D4522C492D6f68E5944","factoryData":"0x",` + gasFields + `,"paymaster":"0x888888888888Ec68A58AB8094Cc1AD20Ba3D2402","paymasterVerificationGasLimit":"0x0","paymasterPostOpGasLimit":"0x10","paymasterData":"0x","signature":"0xdead"},"0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108"]`,
+			false,
 		},
 		{
 			"v0.9 paymaster signature",
 			paymasterSigned,
 			nil,
 			`[{"sender":"0x70997970C51812dc3A010C7d01b50e0d17dc79C8","nonce":"0x1",` + gasFields + `,"paymaster":"0x888888888888Ec68A58AB8094Cc1AD20Ba3D2402","paymasterVerificationGasLimit":"0x0","paymasterPostOpGasLimit":"0x10","paymasterData":"0x11225555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555004122e325a297439656","signature":"0xdead"},"0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108"]`,
+			false,
 		},
 		{
 			"first delegation",
 			delegation,
 			auth,
 			`[{"sender":"0x70997970C51812dc3A010C7d01b50e0d17dc79C8","nonce":"0x1","factory":"0x7702000000000000000000000000000000000000","factoryData":"0xc4d66de8",` + gasFields + `,"signature":"0xdead","eip7702Auth":{"chainId":"0xaa36a7","address":"0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9","nonce":"0x7","yParity":"0x0","r":"0x5a5810aefa224992265cf69a284012db26ed26a003ba43b1c39e9f4dff5c8854","s":"0xf91e85c9d89b3143d8cbfd0db1af4b461a82898537f6d949b5c8f7d47c6fdd4"}},"0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108"]`,
+			false,
+		},
+		{
+			"first delegation, short marker",
+			delegation,
+			auth,
+			`[{"sender":"0x70997970C51812dc3A010C7d01b50e0d17dc79C8","nonce":"0x1","factory":"0x7702","factoryData":"0xc4d66de8",` + gasFields + `,"signature":"0xdead","eip7702Auth":{"chainId":"0xaa36a7","address":"0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9","nonce":"0x7","yParity":"0x0","r":"0x5a5810aefa224992265cf69a284012db26ed26a003ba43b1c39e9f4dff5c8854","s":"0xf91e85c9d89b3143d8cbfd0db1af4b461a82898537f6d949b5c8f7d47c6fdd4"}},"0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108"]`,
+			true,
+		},
+		{
+			"factory, short marker leaves it alone",
+			withFactoryAndPaymaster,
+			nil,
+			`[{"sender":"0x70997970C51812dc3A010C7d01b50e0d17dc79C8","nonce":"0x1","factory":"0x13E9ed32155810FDbd067D4522C492D6f68E5944","factoryData":"0x",` + gasFields + `,"paymaster":"0x888888888888Ec68A58AB8094Cc1AD20Ba3D2402","paymasterVerificationGasLimit":"0x0","paymasterPostOpGasLimit":"0x10","paymasterData":"0x","signature":"0xdead"},"0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108"]`,
+			true,
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -97,7 +116,11 @@ func TestSendUserOperationWireFormat(t *testing.T) {
 				return json.Unmarshal([]byte(`"0x52ea405e2c022cf590b47bf11ddd3b25c330f452142e17e9a5d3505f76fb9de9"`), e.Result)
 			}).Once()
 
-			hash, err := New(c).SendUserOperation(t.Context(), NewSendUserOperationRequest(entryPoint, &tc.op, tc.auth))
+			b := New(c)
+			if tc.short {
+				b = b.WithShortEIP7702Marker()
+			}
+			hash, err := b.SendUserOperation(t.Context(), NewSendUserOperationRequest(entryPoint, &tc.op, tc.auth))
 			require.NoError(t, err)
 			require.Equal(t, "0x52ea405e2c022cf590b47bf11ddd3b25c330f452142e17e9a5d3505f76fb9de9", hash.String())
 		})
@@ -138,6 +161,7 @@ func TestEstimateUserOperationGasWireFormat(t *testing.T) {
 		want     string
 		result   string
 		estimate *GasEstimate
+		short    bool
 	}{
 		{
 			"nil gas fields, unsigned authorization and override",
@@ -147,6 +171,7 @@ func TestEstimateUserOperationGasWireFormat(t *testing.T) {
 			`[{"sender":"0x70997970C51812dc3A010C7d01b50e0d17dc79C8","nonce":"0x0","factory":"0x7702000000000000000000000000000000000000","factoryData":"0x","callData":"0x01","signature":"0x","eip7702Auth":{"chainId":"0xaa36a7","address":"0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9","nonce":"0x0","yParity":"0x0","r":"0x0","s":"0x0"}},"0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",{"0x2222222222222222222222222222222222222222":{"balance":"0x1"}}]`,
 			`{"preVerificationGas":"0x1070e","verificationGasLimit":"0x24793","callGasLimit":"0xfa5","paymasterVerificationGasLimit":null}`,
 			NewGasEstimate(big.NewInt(67342), big.NewInt(149395), big.NewInt(4005), nil, nil),
+			false,
 		},
 		{
 			"empty signature object sent as unsigned",
@@ -156,6 +181,7 @@ func TestEstimateUserOperationGasWireFormat(t *testing.T) {
 			`[{"sender":"0x70997970C51812dc3A010C7d01b50e0d17dc79C8","nonce":"0x0","factory":"0x7702000000000000000000000000000000000000","factoryData":"0x","callData":"0x01","signature":"0x","eip7702Auth":{"chainId":"0xaa36a7","address":"0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9","nonce":"0x0","yParity":"0x0","r":"0x0","s":"0x0"}},"0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",{"0x2222222222222222222222222222222222222222":{"balance":"0x1"}}]`,
 			`{"preVerificationGas":"0x1070e","verificationGasLimit":"0x24793","callGasLimit":"0xfa5","paymasterVerificationGasLimit":null}`,
 			NewGasEstimate(big.NewInt(67342), big.NewInt(149395), big.NewInt(4005), nil, nil),
+			false,
 		},
 		{
 			"paymaster without its gas fields",
@@ -165,6 +191,7 @@ func TestEstimateUserOperationGasWireFormat(t *testing.T) {
 			`[{"sender":"0x70997970C51812dc3A010C7d01b50e0d17dc79C8","nonce":"0x2","callData":"0x","maxFeePerGas":"0x3","paymaster":"0x888888888888Ec68A58AB8094Cc1AD20Ba3D2402","paymasterData":"0x","signature":"0x"},"0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108"]`,
 			`{"preVerificationGas":"0xa","verificationGasLimit":"0xb","callGasLimit":"0xc","paymasterVerificationGasLimit":"0xd","paymasterPostOpGasLimit":"0xe","extra":"0x1"}`,
 			NewGasEstimate(big.NewInt(10), big.NewInt(11), big.NewInt(12), big.NewInt(13), big.NewInt(14)),
+			false,
 		},
 		{
 			"paymaster signature placeholder without paymaster gas fields",
@@ -174,6 +201,17 @@ func TestEstimateUserOperationGasWireFormat(t *testing.T) {
 			`[{"sender":"0x70997970C51812dc3A010C7d01b50e0d17dc79C8","nonce":"0x2","callData":"0x","maxFeePerGas":"0x3","paymaster":"0x888888888888Ec68A58AB8094Cc1AD20Ba3D2402","paymasterData":"0x112255000122e325a297439656","signature":"0x"},"0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108"]`,
 			`{"preVerificationGas":"0xa","verificationGasLimit":"0xb","callGasLimit":"0xc","paymasterVerificationGasLimit":"0xd","paymasterPostOpGasLimit":"0xe"}`,
 			NewGasEstimate(big.NewInt(10), big.NewInt(11), big.NewInt(12), big.NewInt(13), big.NewInt(14)),
+			false,
+		},
+		{
+			"short marker",
+			bare,
+			unsigned,
+			override,
+			`[{"sender":"0x70997970C51812dc3A010C7d01b50e0d17dc79C8","nonce":"0x0","factory":"0x7702","factoryData":"0x","callData":"0x01","signature":"0x","eip7702Auth":{"chainId":"0xaa36a7","address":"0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9","nonce":"0x0","yParity":"0x0","r":"0x0","s":"0x0"}},"0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",{"0x2222222222222222222222222222222222222222":{"balance":"0x1"}}]`,
+			`{"preVerificationGas":"0x1070e","verificationGasLimit":"0x24793","callGasLimit":"0xfa5","paymasterVerificationGasLimit":null}`,
+			NewGasEstimate(big.NewInt(67342), big.NewInt(149395), big.NewInt(4005), nil, nil),
+			true,
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -186,7 +224,11 @@ func TestEstimateUserOperationGasWireFormat(t *testing.T) {
 				return json.Unmarshal([]byte(tc.result), e.Result)
 			}).Once()
 
-			estimate, err := New(c).EstimateUserOperationGas(t.Context(), NewEstimateUserOperationGasRequest(entryPoint, &tc.op, tc.auth, tc.override))
+			b := New(c)
+			if tc.short {
+				b = b.WithShortEIP7702Marker()
+			}
+			estimate, err := b.EstimateUserOperationGas(t.Context(), NewEstimateUserOperationGasRequest(entryPoint, &tc.op, tc.auth, tc.override))
 			require.NoError(t, err)
 			require.Equal(t, tc.estimate, estimate)
 		})
@@ -278,9 +320,9 @@ func TestGetUserOperationByHash(t *testing.T) {
 				require.Nil(t, got)
 				return
 			}
-			wantJSON, err := newUserOperationJSON(tc.want.Op, tc.want.Authorization)
+			wantJSON, err := newUserOperationJSON(tc.want.Op, tc.want.Authorization, false)
 			require.NoError(t, err)
-			gotJSON, err := newUserOperationJSON(got.Op, got.Authorization)
+			gotJSON, err := newUserOperationJSON(got.Op, got.Authorization, false)
 			require.NoError(t, err)
 			require.Equal(t, wantJSON, gotJSON)
 			require.Equal(t, sigBytes, got.Authorization.Signature.Bytes())
