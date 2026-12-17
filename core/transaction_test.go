@@ -342,6 +342,31 @@ func TestLegacyTxAmount(t *testing.T) {
 	require.Zero(t, empty.Amount().Sign())
 }
 
+func TestTransactionChain(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		tx    Transaction
+		field *big.Int
+	}{
+		{"legacy", &LegacyTx{ChainID: big.NewInt(8453)}, big.NewInt(8453)},
+		{"legacy unprotected", &LegacyTx{}, nil},
+		{"type 2", &DynamicFeeTx{ChainID: big.NewInt(84532)}, big.NewInt(84532)},
+		{"type 4", &SetCodeTx{ChainID: big.NewInt(11155111)}, big.NewInt(11155111)},
+		{"type 2 without chainId", &DynamicFeeTx{}, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := tc.tx.Chain()
+			if tc.field == nil {
+				require.Zero(t, got.Sign())
+				return
+			}
+			require.Zero(t, tc.field.Cmp(got))
+			got.SetInt64(1)
+			require.Zero(t, tc.field.Cmp(tc.tx.Chain()))
+		})
+	}
+}
+
 func TestLegacyTxSignThenRoundTrip(t *testing.T) {
 	key, err := types.NewPrivateKeyFromHex(legacyTestKey)
 	require.NoError(t, err)

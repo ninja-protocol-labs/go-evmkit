@@ -19,9 +19,11 @@ var (
 	ErrTransactionHashMismatch = errors.New("tx: transaction fields do not match the requested hash")
 	// ErrTransactionSenderMismatch the node's from field is not the address that signed the transaction.
 	ErrTransactionSenderMismatch = errors.New("tx: transaction from does not match its signer")
+	// ErrTransactionChainMismatch the node's chainId field is not the chain the signed transaction commits to.
+	ErrTransactionChainMismatch = errors.New("tx: transaction chainId does not match its signature")
 )
 
-// GetTransaction reads hash with eth_getTransactionByHash and requires a signed legacy, type-2 or type-4 transaction that hashes back to hash, with hash and from fields, when present, matching it.
+// GetTransaction reads hash with eth_getTransactionByHash and requires a signed legacy, type-2 or type-4 transaction that hashes back to hash, with hash, from and chainId fields, when present, matching it; a missing chainId is filled from the signed transaction.
 func GetTransaction(ctx context.Context, client rpc.Client, hash *types.Hash) (*core.TransactionInfo, error) {
 	if hash == nil {
 		return nil, fmt.Errorf("tx: get transaction: hash is nil")
@@ -47,6 +49,12 @@ func GetTransaction(ctx context.Context, client rpc.Client, hash *types.Hash) (*
 	}
 	if info.Hash != nil && !info.Hash.Equal(hash) {
 		return nil, fmt.Errorf("%w: hash field %s, asked for %s", ErrTransactionHashMismatch, info.Hash, hash)
+	}
+	if info.ChainID == nil {
+		info.ChainID = info.Tx.Chain()
+	}
+	if signed := info.Tx.Chain(); signed.Sign() > 0 && signed.Cmp(info.ChainID) != 0 {
+		return nil, fmt.Errorf("%w: chainId field %s, signed for %s", ErrTransactionChainMismatch, info.ChainID, signed)
 	}
 	if info.From != nil {
 		sender, err := info.Tx.Sender()

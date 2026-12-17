@@ -384,6 +384,9 @@ func (t *TransactionInfo) UnmarshalJSON(data []byte) error {
 		}
 	}
 
+	if out.Tx != nil && out.To != nil {
+		out.To = out.To.Copy()
+	}
 	out.Raw = bytes.Clone(data)
 	*t = out
 	return nil

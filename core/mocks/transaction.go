@@ -138,6 +138,52 @@ func (_c *Transaction_Amount_Call) RunAndReturn(run func() *big.Int) *Transactio
 	return _c
 }
 
+// Chain provides a mock function for the type Transaction
+func (_mock *Transaction) Chain() *big.Int {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for Chain")
+	}
+
+	var r0 *big.Int
+	if returnFunc, ok := ret.Get(0).(func() *big.Int); ok {
+		r0 = returnFunc()
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*big.Int)
+		}
+	}
+	return r0
+}
+
+// Transaction_Chain_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Chain'
+type Transaction_Chain_Call struct {
+	*mock.Call
+}
+
+// Chain is a helper method to define mock.On call
+func (_e *Transaction_Expecter) Chain() *Transaction_Chain_Call {
+	return &Transaction_Chain_Call{Call: _e.mock.On("Chain")}
+}
+
+func (_c *Transaction_Chain_Call) Run(run func()) *Transaction_Chain_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *Transaction_Chain_Call) Return(intParam *big.Int) *Transaction_Chain_Call {
+	_c.Call.Return(intParam)
+	return _c
+}
+
+func (_c *Transaction_Chain_Call) RunAndReturn(run func() *big.Int) *Transaction_Chain_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // DecodeRLP provides a mock function for the type Transaction
 func (_mock *Transaction) DecodeRLP(bytes []byte) error {
 	ret := _mock.Called(bytes)

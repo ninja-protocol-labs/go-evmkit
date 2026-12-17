@@ -386,3 +386,35 @@ func (s *LegacyTxSuite) Test04GasLimitBufferScalesEstimate() {
 	s.T().Logf("\tEstimate %d, buffered limit %d, used %d", plain.Gas(), buffered.Gas(), receipt.GasUsed)
 	s.T().Logf("\tTx: %s (block %d)", hash, receipt.BlockNumber)
 }
+
+func (s *LegacyTxSuite) Test05GetTransactionMatchesSignedChain() {
+	cfg := NewLegacyTxConfigurator(s.from, s.recipient, s.NativeValue, nil).WithGasLimitBuffer(s.LimitBuffer).WithGasPriceBuffer(s.PriceBuffer)
+	hash, err := Submit(s.T().Context(), s.client, NewLegacyTxBuilder(), cfg, s.key)
+	s.Require().NoError(err)
+	receipt, err := WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
+	s.Require().NoError(err)
+	s.Require().True(receipt.Status, "legacy transfer reverted")
+	price := receipt.EffectiveGasPrice
+	s.Require().NotNil(price)
+	s.mu.Lock()
+	s.totalFee.Add(s.totalFee, new(big.Int).Mul(price, new(big.Int).SetUint64(receipt.GasUsed)))
+	s.mu.Unlock()
+
+	info, err := GetTransaction(s.T().Context(), s.client, hash)
+	s.Require().NoError(err)
+	s.Require().True(info.Mined())
+	s.Require().IsType(&core.LegacyTx{}, info.Tx)
+	s.Require().Zero(s.ChainID.Cmp(info.Tx.Chain()), "signature must commit to the suite chain")
+	s.Require().Zero(s.ChainID.Cmp(info.ChainID))
+	s.Require().True(info.To.Equal(s.recipient))
+
+	info.To.SetBytes([]byte{0x42})
+	rebuilt, err := info.Tx.Hash()
+	s.Require().NoError(err)
+	s.Require().True(rebuilt.Equal(hash), "editing info.To must not change the verified tx")
+	s.Require().True(info.Tx.(*core.LegacyTx).To.Equal(s.recipient))
+
+	s.T().Logf("Legacy Test05GetTransactionMatchesSignedChain Result")
+	s.T().Logf("\tTx: %s (block %d), chainId field %s, signed for %s", hash, receipt.BlockNumber, info.ChainID, info.Tx.Chain())
+	s.T().Logf("\tinfo.To edited to %s, Tx.To still %s, hash still %s", info.To, info.Tx.(*core.LegacyTx).To, rebuilt)
+}
