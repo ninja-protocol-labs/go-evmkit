@@ -268,8 +268,8 @@ type userOperationJSON struct {
 	EIP7702Auth                   *authorizationJSON `json:"eip7702Auth,omitzero"`
 }
 
-// newUserOperationJSON encodes op and auth; nil gas fields are left out, factory and paymaster data default to 0x when their address is set, and paymasterData carries the v0.9 signature suffix.
-func newUserOperationJSON(op *erc4337.UserOperation, auth *core.Authorization) (*userOperationJSON, error) {
+// newUserOperationJSON encodes op and auth; nil gas fields are left out, factory and paymaster data default to 0x when their address is set, shortMarker sends the EIP-7702 marker as "0x7702", and paymasterData carries the v0.9 signature suffix.
+func newUserOperationJSON(op *erc4337.UserOperation, auth *core.Authorization, shortMarker bool) (*userOperationJSON, error) {
 	out := &userOperationJSON{
 		Sender:    op.Sender.String(),
 		CallData:  encoding.Hex.EncodePrefixed(op.CallData),
@@ -284,6 +284,9 @@ func newUserOperationJSON(op *erc4337.UserOperation, auth *core.Authorization) (
 	if op.Factory != nil {
 		out.Factory = op.Factory.String()
 		out.FactoryData = encoding.Hex.EncodePrefixed(op.FactoryData)
+	}
+	if shortMarker && op.IsEIP7702() {
+		out.Factory = "0x7702"
 	}
 
 	if op.Paymaster != nil {

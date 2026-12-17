@@ -75,7 +75,7 @@ func FuzzUserOperationJSONRoundTrip(f *testing.F) {
 			}
 		}
 
-		encoded, err := newUserOperationJSON(op, auth)
+		encoded, err := newUserOperationJSON(op, auth, false)
 		require.NoError(t, err)
 		wire, err := json.Marshal(encoded)
 		require.NoError(t, err)
@@ -83,7 +83,7 @@ func FuzzUserOperationJSONRoundTrip(f *testing.F) {
 		require.NoError(t, json.Unmarshal(wire, &decoded))
 		gotOp, gotAuth, err := decoded.userOperation()
 		require.NoError(t, err)
-		reencoded, err := newUserOperationJSON(gotOp, gotAuth)
+		reencoded, err := newUserOperationJSON(gotOp, gotAuth, false)
 		require.NoError(t, err)
 		require.Equal(t, encoded, reencoded)
 
@@ -152,7 +152,7 @@ func FuzzPaymasterDataJSONRoundTrip(f *testing.F) {
 		if withGas {
 			op.PaymasterVerificationGasLimit, op.PaymasterPostOpGasLimit = big.NewInt(2), big.NewInt(3)
 		}
-		encoded, err := newUserOperationJSON(op, nil)
+		encoded, err := newUserOperationJSON(op, nil, false)
 		require.NoError(t, err)
 		require.Equal(t, withGas, encoded.PaymasterVerificationGasLimit != "")
 		wire, err := encoding.Hex.Decode(encoded.PaymasterData)
@@ -161,7 +161,7 @@ func FuzzPaymasterDataJSONRoundTrip(f *testing.F) {
 
 		got, _, err := encoded.userOperation()
 		require.NoError(t, err)
-		reencoded, err := newUserOperationJSON(got, nil)
+		reencoded, err := newUserOperationJSON(got, nil, false)
 		require.NoError(t, err)
 		require.Equal(t, encoded.PaymasterData, reencoded.PaymasterData)
 		if withGas && op.Validate() == nil {
