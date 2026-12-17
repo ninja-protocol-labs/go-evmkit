@@ -772,6 +772,9 @@ func (p *NFTPermit) Sign(domain *eip712.Domain, signer core.Signer) (*types.Sign
 		return nil, err
 	}
 
+	if signer == nil {
+		return nil, fmt.Errorf("uniswapv3: sign: %w", core.ErrSignerUnset)
+	}
 	sig, err := signer.Sign(digest)
 	if err != nil {
 		return nil, fmt.Errorf("uniswapv3: sign: %w", err)

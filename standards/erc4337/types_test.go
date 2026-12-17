@@ -418,6 +418,9 @@ func TestSignV08(t *testing.T) {
 
 	digest, err := op.HashV08(DefaultEntryPointV08, big.NewInt(11155111), delegate)
 	require.NoError(t, err)
+	nilSig, err := op.SignV08(DefaultEntryPointV08, big.NewInt(11155111), delegate, nil)
+	require.ErrorIs(t, err, core.ErrSignerUnset)
+	require.Nil(t, nilSig)
 	sig, err := op.SignV08(DefaultEntryPointV08, big.NewInt(11155111), delegate, key)
 	require.NoError(t, err)
 	pub, err := sig.ECRecover(digest)
@@ -774,6 +777,9 @@ func TestSignV09(t *testing.T) {
 		PaymasterPostOpGasLimit:       big.NewInt(0),
 		PaymasterSignature:            make([]byte, 65),
 	}
+	nilSig, err := op.SignV09(DefaultEntryPointV09, big.NewInt(84532), nil, nil)
+	require.ErrorIs(t, err, core.ErrSignerUnset)
+	require.Nil(t, nilSig)
 	sig, err := op.SignV09(DefaultEntryPointV09, big.NewInt(84532), nil, key)
 	require.NoError(t, err)
 	digest, err := op.HashV09(DefaultEntryPointV09, big.NewInt(84532), nil)

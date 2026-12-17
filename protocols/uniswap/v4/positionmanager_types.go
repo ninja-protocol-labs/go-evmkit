@@ -203,6 +203,9 @@ func (p *ERC721Permit) Sign(domain *eip712.Domain, signer core.Signer) (*types.S
 	if err != nil {
 		return nil, err
 	}
+	if signer == nil {
+		return nil, fmt.Errorf("uniswapv4: erc721Permit: sign: %w", core.ErrSignerUnset)
+	}
 	sig, err := signer.Sign(digest)
 	if err != nil {
 		return nil, fmt.Errorf("uniswapv4: erc721Permit: sign: %w", err)
@@ -247,6 +250,9 @@ func (p *ERC721PermitForAll) Sign(domain *eip712.Domain, signer core.Signer) (*t
 	digest, err := p.Hash(domain)
 	if err != nil {
 		return nil, err
+	}
+	if signer == nil {
+		return nil, fmt.Errorf("uniswapv4: erc721PermitForAll: sign: %w", core.ErrSignerUnset)
 	}
 	sig, err := signer.Sign(digest)
 	if err != nil {

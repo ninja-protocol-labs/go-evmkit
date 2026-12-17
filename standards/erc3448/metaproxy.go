@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math/big"
 
+	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip1014"
 )
@@ -68,6 +69,9 @@ func CreationCode(target *types.Address, metadata []byte) ([]byte, error) {
 
 // PredictDeterministicAddress returns where deployer's CREATE2 puts CreationCode(target, metadata) under salt; the reference factory uses CREATE instead.
 func PredictDeterministicAddress(target *types.Address, metadata []byte, salt [32]byte, deployer *types.Address) (*types.Address, error) {
+	if deployer == nil {
+		return nil, fmt.Errorf("erc3448: predictDeterministicAddress: %w: deployer is nil", bind.ErrInvalidRequest)
+	}
 	code, err := CreationCode(target, metadata)
 	if err != nil {
 		return nil, fmt.Errorf("erc3448: predictDeterministicAddress: %w", err)

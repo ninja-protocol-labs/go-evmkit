@@ -137,6 +137,9 @@ func (r *ForwardRequest) Sign(domain *eip712.Domain, signer core.Signer) (*types
 		return nil, err
 	}
 
+	if signer == nil {
+		return nil, fmt.Errorf("erc2771: sign: %w", core.ErrSignerUnset)
+	}
 	sig, err := signer.Sign(digest)
 	if err != nil {
 		return nil, fmt.Errorf("erc2771: sign: %w", err)

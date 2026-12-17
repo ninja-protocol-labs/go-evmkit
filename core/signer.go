@@ -9,9 +9,7 @@ import (
 // ErrSignerUnset is returned for a nil signer or one without a public key.
 var ErrSignerUnset = errors.New("signer is nil or unset")
 
-// Signer produces signatures over a digest. *types.PrivateKey satisfies
-// it directly; other implementations (hardware wallets, KMS) sign the
-// same way without exposing the private key itself.
+// Signer signs digests; *types.PrivateKey satisfies it, and other implementations (hardware wallets, KMS) must return an error, not panic, when called on a nil pointer.
 type Signer interface {
 	Sign(digest *types.Hash) (*types.Signature, error)
 	PublicKey() *types.PublicKey

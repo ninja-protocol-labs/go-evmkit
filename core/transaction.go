@@ -250,6 +250,9 @@ func (a *Authorization) Sign(s Signer) error {
 	if err != nil {
 		return err
 	}
+	if s == nil {
+		return fmt.Errorf("core: sign authorization: %w", ErrSignerUnset)
+	}
 	sig, err := s.Sign(digest)
 	if err != nil {
 		return fmt.Errorf("core: sign authorization: %w", err)
@@ -448,6 +451,9 @@ func (tx *LegacyTx) Sign(s Signer) error {
 	digest, err := tx.SigningHash()
 	if err != nil {
 		return err
+	}
+	if s == nil {
+		return fmt.Errorf("core: sign legacy tx: %w", ErrSignerUnset)
 	}
 	sig, err := s.Sign(digest)
 	if err != nil {
@@ -695,6 +701,9 @@ func (tx *DynamicFeeTx) Sign(s Signer) error {
 	digest, err := tx.SigningHash()
 	if err != nil {
 		return err
+	}
+	if s == nil {
+		return fmt.Errorf("core: sign dynamic fee tx: %w", ErrSignerUnset)
 	}
 	sig, err := s.Sign(digest)
 	if err != nil {
@@ -948,6 +957,9 @@ func (tx *SetCodeTx) Sign(s Signer) error {
 	digest, err := tx.SigningHash()
 	if err != nil {
 		return err
+	}
+	if s == nil {
+		return fmt.Errorf("core: sign set code tx: %w", ErrSignerUnset)
 	}
 	sig, err := s.Sign(digest)
 	if err != nil {

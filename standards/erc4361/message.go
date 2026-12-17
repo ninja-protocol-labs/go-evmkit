@@ -225,6 +225,9 @@ func (m *Message) Sign(signer core.Signer) (*types.Signature, error) {
 	if err != nil {
 		return nil, fmt.Errorf("erc4361: sign: %w", err)
 	}
+	if signer == nil {
+		return nil, fmt.Errorf("erc4361: sign: %w", core.ErrSignerUnset)
+	}
 	sig, err := signer.Sign(digest)
 	if err != nil {
 		return nil, fmt.Errorf("erc4361: sign: %w", err)

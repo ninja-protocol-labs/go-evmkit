@@ -25,6 +25,9 @@ func TestVerifyAcceptsEOASignatureWithoutRPC(t *testing.T) {
 	require.NoError(t, err)
 	issuedAt := time.Date(2026, 12, 6, 0, 0, 0, 0, time.UTC)
 	m := NewMessage("app.example", core.PubkeyToAddress(key.PublicKey()), "https://app.example", 8453, "abcdEFGH1234", issuedAt)
+	nilSig, err := m.Sign(nil)
+	require.ErrorIs(t, err, core.ErrSignerUnset)
+	require.Nil(t, nilSig)
 	sig, err := m.Sign(key)
 	require.NoError(t, err)
 

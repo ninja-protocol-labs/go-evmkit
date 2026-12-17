@@ -6,6 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
@@ -69,6 +70,15 @@ func TestEncodeRejectsInvalidInput(t *testing.T) {
 	require.ErrorIs(t, err, ErrInvalidTarget)
 	_, err = PredictDeterministicAddress(target, make([]byte, MaxMetadataLength+1), [32]byte{}, target)
 	require.ErrorIs(t, err, ErrMetadataTooLong)
+	_, err = EncodeRuntime(nil, nil)
+	require.ErrorIs(t, err, ErrInvalidTarget)
+	predicted, err := PredictDeterministicAddress(nil, nil, [32]byte{}, target)
+	require.ErrorIs(t, err, ErrInvalidTarget)
+	require.Nil(t, predicted)
+	predicted, err = PredictDeterministicAddress(target, nil, [32]byte{}, nil)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "erc3448: predictDeterministicAddress: invalid request: deployer is nil")
+	require.Nil(t, predicted)
 }
 
 func TestParseMetaProxyRejectsOtherCode(t *testing.T) {

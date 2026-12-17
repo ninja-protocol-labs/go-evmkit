@@ -144,6 +144,9 @@ func TestPermitRelaysSignedPermit(t *testing.T) {
 	amount := big.NewInt(12345)
 	deadline := big.NewInt(1_900_000_000)
 
+	nilSig, err := NewPermit(owner, spender, amount, big.NewInt(0), deadline).Sign(eip712.NewDomain("Token", DefaultVersion, big.NewInt(1), contract, nil), nil)
+	require.ErrorIs(t, err, core.ErrSignerUnset)
+	require.Nil(t, nilSig)
 	sig, err := NewPermit(owner, spender, amount, big.NewInt(0), deadline).Sign(eip712.NewDomain("Token", DefaultVersion, big.NewInt(1), contract, nil), ownerKey)
 	require.NoError(t, err)
 

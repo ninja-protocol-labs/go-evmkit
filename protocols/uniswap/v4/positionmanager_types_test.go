@@ -146,6 +146,9 @@ func TestERC721PermitSign(t *testing.T) {
 	p := NewERC721Permit(spender, big.NewInt(42), big.NewInt(1), big.NewInt(9999999999))
 	domain := NewPositionManagerDomain(big.NewInt(1), contract)
 
+	nilSig, err := p.Sign(domain, nil)
+	require.ErrorIs(t, err, core.ErrSignerUnset)
+	require.Nil(t, nilSig)
 	sig, err := p.Sign(domain, key)
 	require.NoError(t, err)
 
@@ -205,6 +208,9 @@ func TestERC721PermitForAllSign(t *testing.T) {
 	p := NewERC721PermitForAll(operator, true, big.NewInt(1), big.NewInt(9999999999))
 	domain := NewPositionManagerDomain(big.NewInt(1), contract)
 
+	nilSig, err := p.Sign(domain, nil)
+	require.ErrorIs(t, err, core.ErrSignerUnset)
+	require.Nil(t, nilSig)
 	sig, err := p.Sign(domain, key)
 	require.NoError(t, err)
 

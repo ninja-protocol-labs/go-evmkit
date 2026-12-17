@@ -342,6 +342,35 @@ func TestLegacyTxAmount(t *testing.T) {
 	require.Zero(t, empty.Amount().Sign())
 }
 
+func TestSignRejectsNilSigner(t *testing.T) {
+	to := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	auth := &Authorization{ChainID: big.NewInt(1), Address: to, Nonce: 1}
+	require.ErrorIs(t, auth.Sign(nil), ErrSignerUnset)
+	require.Nil(t, auth.Signature)
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0x7702))
+	require.NoError(t, err)
+	signedAuth := &Authorization{ChainID: big.NewInt(1), Address: to, Nonce: 1}
+	require.NoError(t, signedAuth.Sign(key))
+
+	for _, tc := range []struct {
+		name string
+		tx   Transaction
+		want string
+	}{
+		{"legacy", &LegacyTx{ChainID: big.NewInt(1), To: to}, "core: sign legacy tx: signer is nil or unset"},
+		{"dynamic fee", &DynamicFeeTx{ChainID: big.NewInt(1), To: to}, "core: sign dynamic fee tx: signer is nil or unset"},
+		{"set code", &SetCodeTx{ChainID: big.NewInt(1), To: to, AuthList: AuthorizationList{*signedAuth}}, "core: sign set code tx: signer is nil or unset"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			err := tc.tx.Sign(nil)
+			require.ErrorIs(t, err, ErrSignerUnset)
+			require.EqualError(t, err, tc.want)
+			_, err = tc.tx.EncodeRLP()
+			require.Error(t, err)
+		})
+	}
+}
+
 func TestTransactionChain(t *testing.T) {
 	for _, tc := range []struct {
 		name  string
