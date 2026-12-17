@@ -3,6 +3,7 @@ package erc4337
 import (
 	"bytes"
 	"math/big"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -879,4 +880,65 @@ func TestValidationDataIsBlockRange(t *testing.T) {
 	require.True(t, parsed.IsBlockRange())
 	require.Equal(t, uint64(ValidityBlockRangeFlag|100), parsed.ValidAfter)
 	require.Equal(t, uint64(MaxValidUntil), parsed.ValidUntil)
+}
+
+func TestEncodeDecodePaymasterData(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		data      []byte
+		signature []byte
+		want      string
+	}{
+		{"no signature", []byte{0x11, 0x22}, nil, "0x1122"},
+		{"empty", nil, nil, "0x"},
+		{"one byte", []byte{0x11, 0x22}, []byte{0x55}, "0x112255000122e325a297439656"},
+		{"signature only", nil, []byte{0x55, 0x66}, "0x5566000222e325a297439656"},
+		{"65 bytes", []byte{0x11, 0x22}, bytes.Repeat([]byte{0x55}, 65), "0x1122" + strings.Repeat("55", 65) + "004122e325a297439656"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := (&UserOperation{PaymasterData: tc.data, PaymasterSignature: tc.signature}).EncodePaymasterData()
+			require.Equal(t, tc.want, encoding.Hex.EncodePrefixed(got))
+			data, signature := DecodePaymasterData(got)
+			require.True(t, bytes.Equal(tc.data, data))
+			require.Equal(t, tc.signature, signature)
+		})
+	}
+
+	for _, raw := range [][]byte{
+		{0x00, 0x00, 0x22, 0xe3, 0x25, 0xa2, 0x97, 0x43, 0x96, 0x56},
+		{0x00, 0x01, 0x22, 0xe3, 0x25, 0xa2, 0x97, 0x43, 0x96, 0x56},
+		{0x55, 0x00, 0x01, 0x22, 0xe3, 0x25, 0xa2, 0x97, 0x43, 0x96, 0x57},
+		{0x22, 0xe3, 0x25, 0xa2, 0x97, 0x43, 0x96, 0x56},
+	} {
+		data, signature := DecodePaymasterData(raw)
+		require.Equal(t, raw, data)
+		require.Nil(t, signature)
+	}
+
+	data := make([]byte, 2, 64)
+	data[0], data[1] = 0x11, 0x22
+	_ = (&UserOperation{PaymasterData: data, PaymasterSignature: []byte{0x55}}).EncodePaymasterData()
+	require.Equal(t, []byte{0x11, 0x22}, data)
+	require.Zero(t, data[:3][2])
+}
+
+func TestValidateRejectsDoublePaymasterSuffix(t *testing.T) {
+	op := UserOperation{
+		Sender:                        types.MustNewAddressFromHex("0x70997970C51812dc3A010C7d01b50e0d17dc79C8"),
+		Nonce:                         big.NewInt(0),
+		CallGasLimit:                  big.NewInt(1),
+		VerificationGasLimit:          big.NewInt(1),
+		PreVerificationGas:            big.NewInt(1),
+		MaxFeePerGas:                  big.NewInt(1),
+		MaxPriorityFeePerGas:          big.NewInt(1),
+		Paymaster:                     types.MustNewAddressFromHex("0x4444444444444444444444444444444444444444"),
+		PaymasterVerificationGasLimit: big.NewInt(1),
+		PaymasterPostOpGasLimit:       big.NewInt(1),
+		PaymasterData:                 []byte{0x11, 0x55, 0x00, 0x01, 0x22, 0xe3, 0x25, 0xa2, 0x97, 0x43, 0x96, 0x56},
+	}
+	require.NoError(t, op.Validate())
+	op.PaymasterSignature = []byte{0x66}
+	require.EqualError(t, op.Validate(), "invalid request: paymaster data already ends with a paymaster signature suffix")
+	op.PaymasterData = []byte{0x11, 0x00, 0x00, 0x22, 0xe3, 0x25, 0xa2, 0x97, 0x43, 0x96, 0x56}
+	require.NoError(t, op.Validate())
 }

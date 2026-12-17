@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
@@ -404,6 +405,10 @@ func FuzzPaymasterSignatureRoundTrips(f *testing.F) {
 			PaymasterPostOpGasLimit:       big.NewInt(30000),
 			PaymasterData:                 data,
 			PaymasterSignature:            sig,
+		}
+		if _, inner := DecodePaymasterData(data); len(sig) > 0 && inner != nil {
+			require.ErrorIs(t, u.Validate(), bind.ErrInvalidRequest)
+			return
 		}
 		require.NoError(t, u.Validate())
 		p, err := u.Pack()
