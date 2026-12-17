@@ -588,7 +588,7 @@ func (e *EntryPoint) SimulateHandleOp(ctx context.Context, opts *bind.CallOption
 	return result, nil
 }
 
-// EstimateUserOperationGas estimates verificationGasLimit from simulateValidation, callGasLimit by eth_simulateV1 checks seeded with eth_estimateGas (skipped for executeUserOp, which EntryPoint re-encodes), and preVerificationGas from req.Config.
+// EstimateUserOperationGas estimates verificationGasLimit from simulateValidation, callGasLimit by eth_simulateV1 checks seeded with eth_estimateGas (skipped for executeUserOp, which EntryPoint re-encodes), and preVerificationGas from req.Config; every step gives the sender a 2^128 wei balance, so the result says nothing about whether its real balance can pay.
 func (e *EntryPoint) EstimateUserOperationGas(ctx context.Context, opts *bind.CallOptions, req *EstimateUserOperationGasRequest) (*GasEstimate, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("erc4337: estimateUserOperationGas: %w", err)
@@ -631,25 +631,29 @@ func (e *EntryPoint) EstimateUserOperationGas(ctx context.Context, opts *bind.Ca
 	var lo uint64
 	hi := op.CallGasLimit.Uint64()
 	limit := hi
-	hinted := false
-	if sel := executeUserOpFn.Selector(); (op.Factory == nil || (op.IsEIP7702() && len(op.FactoryData) == 0)) && !bytes.HasPrefix(op.CallData, sel[:]) {
+	sel := executeUserOpFn.Selector()
+	hinted := (op.Factory == nil || (op.IsEIP7702() && len(op.FactoryData) == 0)) && !bytes.HasPrefix(op.CallData, sel[:])
+	if hinted {
 		args := rpc.NewCallArgs(req.Contract.String(), "", encoding.Hex.EncodePrefixed(op.CallData)).WithTo(op.Sender.String())
 		var gasHex string
-		if err := e.c.Call(ctx, rpc.ETHEstimateGas("callGasLimit", args, block, opts.StateOverride, &gasHex)); err != nil {
-			if reason, ok := RevertData(err); ok {
+		elem := rpc.ETHEstimateGas("callGasLimit", args, block, opts.StateOverride.Clone().WithBalance(op.Sender, estimationBalance), &gasHex)
+		if err := e.c.Call(ctx, elem); err != nil {
+			reason, hasReason := RevertData(err)
+			rpcErr, isRPC := errors.AsType[*rpc.ResponseError](err)
+			switch {
+			case hasReason:
 				return nil, fmt.Errorf("erc4337: estimateUserOperationGas: %w: %w", ErrUserOperationReverted, DecodeError(reason))
-			}
-			if rpcErr, ok := errors.AsType[*rpc.ResponseError](err); ok && rpcErr.Reverted() {
+			case isRPC && rpcErr.Reverted():
 				return nil, fmt.Errorf("erc4337: estimateUserOperationGas: %w: %w", ErrUserOperationReverted, err)
+			default:
+				return nil, fmt.Errorf("erc4337: estimateUserOperationGas: callGasLimit: %w", err)
 			}
-			return nil, fmt.Errorf("erc4337: estimateUserOperationGas: callGasLimit: %w", err)
 		}
 		gas, err := encoding.Hex.DecodeUint64(gasHex)
 		if err != nil {
 			return nil, fmt.Errorf("erc4337: estimateUserOperationGas: callGasLimit: %w", err)
 		}
 		limit = min(max(gas, transactionGas)-transactionGas, hi)
-		hinted = true
 	}
 
 	for {

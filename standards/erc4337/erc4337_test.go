@@ -3135,3 +3135,49 @@ func (s *ERC4337Suite) Test35AccountSelfCallNeedsExplicitTarget() {
 	s.T().Logf("\texecuteBatch[{to: account, execute(recipient, 7)}]: recipient balance %s", selfReceived)
 	s.T().Logf("\texecuteBatch[{to: 0x0, value 7}]: zero address %s -> %s, recipient %s", zeroBefore, zeroAfter, recipientAfterZero)
 }
+
+func (s *ERC4337Suite) Test36EstimateIgnoresTheSendersRealBalance() {
+	if s.delegate == nil {
+		s.T().Skip("testenv: no Simple7702Account configured for this network")
+	}
+	client := New(s.client)
+	accountKey, err := types.GeneratePrivateKey()
+	s.Require().NoError(err)
+	account := core.PubkeyToAddress(accountKey.PublicKey())
+	designator, err := eip7702.EncodeDelegation(s.delegate)
+	s.Require().NoError(err)
+	override := rpc.NewStateOverride().WithCode(account, designator)
+	before, err := json.Marshal(override)
+	s.Require().NoError(err)
+
+	oneEther := new(big.Int).Exp(big.NewInt(10), big.NewInt(18), nil)
+	executeData, err := EncodeAccountExecute(s.recipient, oneEther, nil)
+	s.Require().NoError(err)
+	stub, err := accountKey.Sign(PackedUserOperationTypehash)
+	s.Require().NoError(err)
+	op := UserOperation{
+		Sender:               account,
+		Nonce:                big.NewInt(0),
+		CallData:             executeData,
+		MaxFeePerGas:         big.NewInt(2_000_000_000),
+		MaxPriorityFeePerGas: big.NewInt(1_000_000),
+		Signature:            stub.LegacyBytes(),
+	}
+	estimate, err := client.EstimateUserOperationGas(s.T().Context(), bind.NewCallOptions().WithStateOverride(override), NewEstimateUserOperationGasRequest(s.entryPoint, &op, nil, false))
+	s.Require().NoError(err, "the eth_estimateGas hint must see the same raised balance as simulateValidation and eth_simulateV1")
+	s.Require().Positive(estimate.CallGasLimit.Sign())
+	s.Require().Positive(estimate.VerificationGasLimit.Sign())
+	after, err := json.Marshal(override)
+	s.Require().NoError(err)
+	s.Require().JSONEq(string(before), string(after))
+
+	var balanceHex string
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHGetBalance("balance", account.String(), rpc.BlockTagLatest, &balanceHex)))
+	balance, err := encoding.Hex.DecodeBig(balanceHex)
+	s.Require().NoError(err)
+	s.Require().Zero(balance.Sign())
+
+	s.T().Logf("ERC4337 Test36EstimateIgnoresTheSendersRealBalance Result")
+	s.T().Logf("\taccount %s (designator override, real balance %s) executing a 1 ether transfer to %s", account, balance, s.recipient)
+	s.T().Logf("\testimate: verificationGasLimit %s, callGasLimit %s, preVerificationGas %s", estimate.VerificationGasLimit, estimate.CallGasLimit, estimate.PreVerificationGas)
+}

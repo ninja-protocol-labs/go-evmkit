@@ -940,6 +940,8 @@ func TestEstimateUserOperationGasFlows(t *testing.T) {
 	designator := rpc.NewStateOverride().WithCode(sender, append([]byte{0xef, 0x01, 0x00}, delegate.Bytes()...))
 	callerOverride, err := json.Marshal(designator)
 	require.NoError(t, err)
+	hintOverride, err := json.Marshal(designator.Clone().WithBalance(sender, new(big.Int).Lsh(big.NewInt(1), 128)))
+	require.NoError(t, err)
 	inputTypes := abi.NewTypes(packedUserOperationType, abi.Address, abi.Bytes)
 
 	for _, tc := range []struct {
@@ -1023,7 +1025,8 @@ func TestEstimateUserOperationGasFlows(t *testing.T) {
 					require.Equal(t, "0x20", params[1])
 					override, err := json.Marshal(params[2])
 					require.NoError(t, err)
-					require.Equal(t, string(callerOverride), string(override))
+					require.Equal(t, string(hintOverride), string(override))
+					require.NotContains(t, string(override), `"0x4337084d9e255ff0702461cf8895ce9e3b5ff108"`)
 					gas, err := tc.estimateGas()
 					if err != nil {
 						return err
