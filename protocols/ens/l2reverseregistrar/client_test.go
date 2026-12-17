@@ -169,7 +169,7 @@ func TestReadsMapRevertToTypedErrors(t *testing.T) {
 			"signature without the chain's coin type",
 			`"0x8537a00b"`,
 			func(l *L2ReverseRegistrar) error {
-				return l.CallSetNameForAddrWithSignature(t.Context(), nil, NewSetNameForAddrWithSignatureRequest(contract, addr, 1, "evmkit.eth", nil, signature))
+				return l.CallSetNameForAddrWithSignature(t.Context(), nil, NewSetNameForAddrWithSignatureRequest(contract, addr, 1, "evmkit.eth", []*big.Int{big.NewInt(60)}, signature))
 			},
 			ErrCoinTypeNotFound,
 		},
@@ -177,7 +177,7 @@ func TestReadsMapRevertToTypedErrors(t *testing.T) {
 			"signature by a stranger",
 			`"0x8baa579f"`,
 			func(l *L2ReverseRegistrar) error {
-				return l.CallSetNameForAddrWithSignature(t.Context(), nil, NewSetNameForAddrWithSignatureRequest(contract, addr, 1, "evmkit.eth", nil, signature))
+				return l.CallSetNameForAddrWithSignature(t.Context(), nil, NewSetNameForAddrWithSignatureRequest(contract, addr, 1, "evmkit.eth", []*big.Int{big.NewInt(60)}, signature))
 			},
 			ErrInvalidSignature,
 		},
@@ -185,7 +185,7 @@ func TestReadsMapRevertToTypedErrors(t *testing.T) {
 			"ownable signature by a non-owner",
 			`"0x4570a024"`,
 			func(l *L2ReverseRegistrar) error {
-				return l.CallSetNameForOwnableWithSignature(t.Context(), nil, NewSetNameForOwnableWithSignatureRequest(contract, owned, addr, 1, "evmkit.eth", nil, signature))
+				return l.CallSetNameForOwnableWithSignature(t.Context(), nil, NewSetNameForOwnableWithSignatureRequest(contract, owned, addr, 1, "evmkit.eth", []*big.Int{big.NewInt(60)}, signature))
 			},
 			ErrNotOwnerOfContract,
 		},
@@ -390,7 +390,7 @@ func TestWritesMapEstimateRevertToTypedErrors(t *testing.T) {
 			"setNameForAddrWithSignature past its expiry",
 			"0x0819bdcd",
 			func(l *L2ReverseRegistrar, opts *bind.TransactOptions) (core.Transaction, *types.Hash, error) {
-				return l.SetNameForAddrWithSignature(t.Context(), opts, NewSetNameForAddrWithSignatureRequest(contract, addr, 1, "evmkit.eth", nil, signature))
+				return l.SetNameForAddrWithSignature(t.Context(), opts, NewSetNameForAddrWithSignatureRequest(contract, addr, 1, "evmkit.eth", []*big.Int{big.NewInt(60)}, signature))
 			},
 			ErrSignatureExpired,
 		},

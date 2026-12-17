@@ -51,17 +51,21 @@ func TestValidate(t *testing.T) {
 		{"SetNameForAddrWithSignatureRequest nil", (*SetNameForAddrWithSignatureRequest)(nil), "request is nil"},
 		{"SetNameForAddrWithSignatureRequest contract", &SetNameForAddrWithSignatureRequest{Addr: addr, Signature: signature}, "contract is nil"},
 		{"SetNameForAddrWithSignatureRequest addr", &SetNameForAddrWithSignatureRequest{Contract: contract, Signature: signature}, "addr is nil"},
+		{"SetNameForAddrWithSignatureRequest nil coin types", &SetNameForAddrWithSignatureRequest{Contract: contract, Addr: addr, Signature: signature}, "coinTypes is empty"},
+		{"SetNameForAddrWithSignatureRequest empty coin types", &SetNameForAddrWithSignatureRequest{Contract: contract, Addr: addr, CoinTypes: []*big.Int{}, Signature: signature}, "coinTypes is empty"},
 		{"SetNameForAddrWithSignatureRequest nil coin type", &SetNameForAddrWithSignatureRequest{Contract: contract, Addr: addr, CoinTypes: []*big.Int{coinTypes[0], nil}, Signature: signature}, "coinTypes[1] is not a uint256"},
 		{"SetNameForAddrWithSignatureRequest negative coin type", &SetNameForAddrWithSignatureRequest{Contract: contract, Addr: addr, CoinTypes: []*big.Int{big.NewInt(-1)}, Signature: signature}, "coinTypes[0] is not a uint256"},
 		{"SetNameForAddrWithSignatureRequest huge coin type", &SetNameForAddrWithSignatureRequest{Contract: contract, Addr: addr, CoinTypes: []*big.Int{huge}, Signature: signature}, "coinTypes[0] is not a uint256"},
-		{"SetNameForAddrWithSignatureRequest empty signature", &SetNameForAddrWithSignatureRequest{Contract: contract, Addr: addr}, "signature is shorter than 32 bytes"},
-		{"SetNameForAddrWithSignatureRequest short signature", &SetNameForAddrWithSignatureRequest{Contract: contract, Addr: addr, Signature: make([]byte, 31)}, "signature is shorter than 32 bytes"},
+		{"SetNameForAddrWithSignatureRequest empty signature", &SetNameForAddrWithSignatureRequest{Contract: contract, Addr: addr, CoinTypes: coinTypes}, "signature is shorter than 32 bytes"},
+		{"SetNameForAddrWithSignatureRequest short signature", &SetNameForAddrWithSignatureRequest{Contract: contract, Addr: addr, CoinTypes: coinTypes, Signature: make([]byte, 31)}, "signature is shorter than 32 bytes"},
 		{"SetNameForOwnableWithSignatureRequest nil", (*SetNameForOwnableWithSignatureRequest)(nil), "request is nil"},
 		{"SetNameForOwnableWithSignatureRequest contract", &SetNameForOwnableWithSignatureRequest{ContractAddr: addr, Owner: addr, Signature: signature}, "contract is nil"},
 		{"SetNameForOwnableWithSignatureRequest contractAddr", &SetNameForOwnableWithSignatureRequest{Contract: contract, Owner: addr, Signature: signature}, "contractAddr is nil"},
 		{"SetNameForOwnableWithSignatureRequest owner", &SetNameForOwnableWithSignatureRequest{Contract: contract, ContractAddr: addr, Signature: signature}, "owner is nil"},
+		{"SetNameForOwnableWithSignatureRequest nil coin types", &SetNameForOwnableWithSignatureRequest{Contract: contract, ContractAddr: addr, Owner: addr, Signature: signature}, "coinTypes is empty"},
+		{"SetNameForOwnableWithSignatureRequest empty coin types", &SetNameForOwnableWithSignatureRequest{Contract: contract, ContractAddr: addr, Owner: addr, CoinTypes: []*big.Int{}, Signature: signature}, "coinTypes is empty"},
 		{"SetNameForOwnableWithSignatureRequest nil coin type", &SetNameForOwnableWithSignatureRequest{Contract: contract, ContractAddr: addr, Owner: addr, CoinTypes: []*big.Int{nil}, Signature: signature}, "coinTypes[0] is not a uint256"},
-		{"SetNameForOwnableWithSignatureRequest short signature", &SetNameForOwnableWithSignatureRequest{Contract: contract, ContractAddr: addr, Owner: addr, Signature: make([]byte, 31)}, "signature is shorter than 32 bytes"},
+		{"SetNameForOwnableWithSignatureRequest short signature", &SetNameForOwnableWithSignatureRequest{Contract: contract, ContractAddr: addr, Owner: addr, CoinTypes: coinTypes, Signature: make([]byte, 31)}, "signature is shorter than 32 bytes"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -75,6 +79,6 @@ func TestValidate(t *testing.T) {
 	require.NoError(t, NewAddrRequest(contract, addr).Validate())
 	require.NoError(t, NewSetNameRequest(contract, "").Validate())
 	require.NoError(t, NewSetNameForAddrRequest(contract, addr, "").Validate())
-	require.NoError(t, NewSetNameForAddrWithSignatureRequest(contract, addr, 0, "", nil, make([]byte, 32)).Validate())
+	require.NoError(t, NewSetNameForAddrWithSignatureRequest(contract, addr, 0, "", coinTypes, make([]byte, 32)).Validate())
 	require.NoError(t, NewSetNameForOwnableWithSignatureRequest(contract, addr, addr, 0, "", coinTypes, make([]byte, 32)).Validate())
 }

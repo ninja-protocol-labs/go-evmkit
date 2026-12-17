@@ -295,7 +295,8 @@ func (s *L2ReverseRegistrarSuite) Test07SignatureFailuresMapToSentinels() {
 	missingCoinType := s.registrar.CallSetNameForAddrWithSignature(s.ctx, nil, NewSetNameForAddrWithSignatureRequest(s.contract, signer, now+600, name, l1Only, l1Sig.LegacyBytes()))
 	s.Require().ErrorIs(missingCoinType, ErrCoinTypeNotFound)
 	noCoinTypes := s.registrar.CallSetNameForAddrWithSignature(s.ctx, nil, NewSetNameForAddrWithSignatureRequest(s.contract, signer, now+600, name, nil, l1Sig.LegacyBytes()))
-	s.Require().ErrorIs(noCoinTypes, ErrCoinTypeNotFound)
+	s.Require().ErrorIs(noCoinTypes, bind.ErrInvalidRequest)
+	s.Require().NotErrorIs(noCoinTypes, ErrCoinTypeNotFound)
 
 	digest, err := SetNameForAddrHash(s.contract, signer, now+600, name, coinTypes)
 	s.Require().NoError(err)

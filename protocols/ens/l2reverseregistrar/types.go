@@ -146,6 +146,9 @@ func (r *SetNameForAddrWithSignatureRequest) Validate() error {
 	if r.Addr == nil {
 		return fmt.Errorf("%w: addr is nil", bind.ErrInvalidRequest)
 	}
+	if len(r.CoinTypes) == 0 {
+		return fmt.Errorf("%w: coinTypes is empty", bind.ErrInvalidRequest)
+	}
 	for i, ct := range r.CoinTypes {
 		if ct == nil || ct.Sign() < 0 || ct.BitLen() > 256 {
 			return fmt.Errorf("%w: coinTypes[%d] is not a uint256", bind.ErrInvalidRequest, i)
@@ -194,6 +197,9 @@ func (r *SetNameForOwnableWithSignatureRequest) Validate() error {
 	}
 	if r.Owner == nil {
 		return fmt.Errorf("%w: owner is nil", bind.ErrInvalidRequest)
+	}
+	if len(r.CoinTypes) == 0 {
+		return fmt.Errorf("%w: coinTypes is empty", bind.ErrInvalidRequest)
 	}
 	for i, ct := range r.CoinTypes {
 		if ct == nil || ct.Sign() < 0 || ct.BitLen() > 256 {
