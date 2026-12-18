@@ -567,3 +567,67 @@ func TestPermitEncodersRejectEmptySignature(t *testing.T) {
 		require.EqualError(t, err, "permit2: encodePermitWitnessTransferFromBatch: signature is nil or empty")
 	}
 }
+
+func TestPermitEncodersRejectMissingObjects(t *testing.T) {
+	sig := testPermit2Signature(t)
+	witness := types.MustNewHashFromHex("0x2222222222222222222222222222222222222222222222222222222222222222")
+	permitted := NewTokenPermissions(testToken, big.NewInt(1))
+	transfer := NewPermitTransferFrom(permitted, big.NewInt(0), big.NewInt(1))
+	details := NewSignatureTransferDetails(testTo, big.NewInt(1))
+	batchTransfer := NewPermitBatchTransferFrom([]TokenPermissions{*permitted}, big.NewInt(0), big.NewInt(1))
+	batchDetails := []SignatureTransferDetails{*details}
+
+	for _, tc := range []struct {
+		name   string
+		encode func() ([]byte, error)
+		want   string
+	}{
+		{"nil permitSingle", func() ([]byte, error) {
+			return EncodePermitSingle(testOwner, nil, sig)
+		}, "permit2: encodePermitSingle: permitSingle is nil"},
+		{"nil permitSingle details", func() ([]byte, error) {
+			return EncodePermitSingle(testOwner, NewPermitSingle(nil, testSpender, big.NewInt(1)), sig)
+		}, "permit2: encodePermitSingle: permitSingle.details is nil"},
+		{"nil permitBatch", func() ([]byte, error) {
+			return EncodePermitBatch(testOwner, nil, sig)
+		}, "permit2: encodePermitBatch: permitBatch is nil"},
+		{"nil permit", func() ([]byte, error) {
+			return EncodePermitTransferFrom(nil, details, testOwner, sig)
+		}, "permit2: encodePermitTransferFrom: permit is nil"},
+		{"nil permitted", func() ([]byte, error) {
+			return EncodePermitTransferFrom(NewPermitTransferFrom(nil, big.NewInt(0), big.NewInt(1)), details, testOwner, sig)
+		}, "permit2: encodePermitTransferFrom: permit.permitted is nil"},
+		{"nil transferDetails", func() ([]byte, error) {
+			return EncodePermitTransferFrom(transfer, nil, testOwner, sig)
+		}, "permit2: encodePermitTransferFrom: transferDetails is nil"},
+		{"witness nil permit", func() ([]byte, error) {
+			return EncodePermitWitnessTransferFrom(nil, details, testOwner, witness, "", sig)
+		}, "permit2: encodePermitWitnessTransferFrom: permit is nil"},
+		{"witness nil permitted", func() ([]byte, error) {
+			return EncodePermitWitnessTransferFrom(NewPermitTransferFrom(nil, big.NewInt(0), big.NewInt(1)), details, testOwner, witness, "", sig)
+		}, "permit2: encodePermitWitnessTransferFrom: permit.permitted is nil"},
+		{"witness nil transferDetails", func() ([]byte, error) {
+			return EncodePermitWitnessTransferFrom(transfer, nil, testOwner, witness, "", sig)
+		}, "permit2: encodePermitWitnessTransferFrom: transferDetails is nil"},
+		{"nil witness", func() ([]byte, error) {
+			return EncodePermitWitnessTransferFrom(transfer, details, testOwner, nil, "", sig)
+		}, "permit2: encodePermitWitnessTransferFrom: witness is nil"},
+		{"batch nil permit", func() ([]byte, error) {
+			return EncodePermitTransferFromBatch(nil, batchDetails, testOwner, sig)
+		}, "permit2: encodePermitTransferFromBatch: permit is nil"},
+		{"batch witness nil permit", func() ([]byte, error) {
+			return EncodePermitWitnessTransferFromBatch(nil, batchDetails, testOwner, witness, "", sig)
+		}, "permit2: encodePermitWitnessTransferFromBatch: permit is nil"},
+		{"batch nil witness", func() ([]byte, error) {
+			return EncodePermitWitnessTransferFromBatch(batchTransfer, batchDetails, testOwner, nil, "", sig)
+		}, "permit2: encodePermitWitnessTransferFromBatch: witness is nil"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var data []byte
+			var err error
+			require.NotPanics(t, func() { data, err = tc.encode() })
+			require.Nil(t, data)
+			require.EqualError(t, err, tc.want)
+		})
+	}
+}

@@ -243,6 +243,14 @@ func EncodePermitSingle(owner *types.Address, permitSingle *PermitSingle, sig *t
 		return nil, fmt.Errorf("permit2: encodePermitSingle: signature is nil or empty")
 	}
 
+	if permitSingle == nil {
+		return nil, fmt.Errorf("permit2: encodePermitSingle: permitSingle is nil")
+	}
+
+	if permitSingle.Details == nil {
+		return nil, fmt.Errorf("permit2: encodePermitSingle: permitSingle.details is nil")
+	}
+
 	data, err := permitSingleFn.EncodeCall(owner, permitSingle.tuple(), sig.LegacyBytes())
 	if err != nil {
 		return nil, fmt.Errorf("permit2: encodePermitSingle: %w", err)
@@ -254,6 +262,10 @@ func EncodePermitSingle(owner *types.Address, permitSingle *PermitSingle, sig *t
 func EncodePermitBatch(owner *types.Address, permitBatch *PermitBatch, sig *types.Signature) ([]byte, error) {
 	if sig.IsZero() {
 		return nil, fmt.Errorf("permit2: encodePermitBatch: signature is nil or empty")
+	}
+
+	if permitBatch == nil {
+		return nil, fmt.Errorf("permit2: encodePermitBatch: permitBatch is nil")
 	}
 
 	data, err := permitBatchFn.EncodeCall(owner, permitBatch.tuple(), sig.LegacyBytes())
@@ -332,6 +344,18 @@ func EncodePermitTransferFrom(permit *PermitTransferFrom, transferDetails *Signa
 		return nil, fmt.Errorf("permit2: encodePermitTransferFrom: signature is nil or empty")
 	}
 
+	if permit == nil {
+		return nil, fmt.Errorf("permit2: encodePermitTransferFrom: permit is nil")
+	}
+
+	if permit.Permitted == nil {
+		return nil, fmt.Errorf("permit2: encodePermitTransferFrom: permit.permitted is nil")
+	}
+
+	if transferDetails == nil {
+		return nil, fmt.Errorf("permit2: encodePermitTransferFrom: transferDetails is nil")
+	}
+
 	data, err := permitTransferFromFn.EncodeCall(permit.tuple(), transferDetails.tuple(), owner, sig.LegacyBytes())
 	if err != nil {
 		return nil, fmt.Errorf("permit2: encodePermitTransferFrom: %w", err)
@@ -346,6 +370,22 @@ func EncodePermitWitnessTransferFrom(permit *PermitTransferFrom, transferDetails
 		return nil, fmt.Errorf("permit2: encodePermitWitnessTransferFrom: signature is nil or empty")
 	}
 
+	if permit == nil {
+		return nil, fmt.Errorf("permit2: encodePermitWitnessTransferFrom: permit is nil")
+	}
+
+	if permit.Permitted == nil {
+		return nil, fmt.Errorf("permit2: encodePermitWitnessTransferFrom: permit.permitted is nil")
+	}
+
+	if transferDetails == nil {
+		return nil, fmt.Errorf("permit2: encodePermitWitnessTransferFrom: transferDetails is nil")
+	}
+
+	if witness == nil {
+		return nil, fmt.Errorf("permit2: encodePermitWitnessTransferFrom: witness is nil")
+	}
+
 	data, err := permitWitnessTransferFromFn.EncodeCall(permit.tuple(), transferDetails.tuple(), owner, witness.Bytes(), witnessTypeString, sig.LegacyBytes())
 	if err != nil {
 		return nil, fmt.Errorf("permit2: encodePermitWitnessTransferFrom: %w", err)
@@ -358,6 +398,10 @@ func EncodePermitWitnessTransferFrom(permit *PermitTransferFrom, transferDetails
 func EncodePermitTransferFromBatch(permit *PermitBatchTransferFrom, transferDetails []SignatureTransferDetails, owner *types.Address, sig *types.Signature) ([]byte, error) {
 	if sig.IsZero() {
 		return nil, fmt.Errorf("permit2: encodePermitTransferFromBatch: signature is nil or empty")
+	}
+
+	if permit == nil {
+		return nil, fmt.Errorf("permit2: encodePermitTransferFromBatch: permit is nil")
 	}
 
 	tuples := make([][]any, len(transferDetails))
@@ -377,6 +421,14 @@ func EncodePermitTransferFromBatch(permit *PermitBatchTransferFrom, transferDeta
 func EncodePermitWitnessTransferFromBatch(permit *PermitBatchTransferFrom, transferDetails []SignatureTransferDetails, owner *types.Address, witness *types.Hash, witnessTypeString string, sig *types.Signature) ([]byte, error) {
 	if sig.IsZero() {
 		return nil, fmt.Errorf("permit2: encodePermitWitnessTransferFromBatch: signature is nil or empty")
+	}
+
+	if permit == nil {
+		return nil, fmt.Errorf("permit2: encodePermitWitnessTransferFromBatch: permit is nil")
+	}
+
+	if witness == nil {
+		return nil, fmt.Errorf("permit2: encodePermitWitnessTransferFromBatch: witness is nil")
 	}
 
 	tuples := make([][]any, len(transferDetails))

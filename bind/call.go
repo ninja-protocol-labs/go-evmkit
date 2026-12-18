@@ -87,6 +87,9 @@ func Call(ctx context.Context, c rpc.Client, opts *CallOptions, to *types.Addres
 	if err := c.Call(ctx, rpc.ETHCall("call", args, block, opts.StateOverride, &raw)); err != nil {
 		return nil, err
 	}
+	if raw == "" {
+		return nil, fmt.Errorf("bind: call: %w: eth_call: result is null or empty", rpc.ErrInvalidResponse)
+	}
 	data, err := encoding.Hex.Decode(raw)
 	if err != nil {
 		return nil, fmt.Errorf("bind: call: %w", err)

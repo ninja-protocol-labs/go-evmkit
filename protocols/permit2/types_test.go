@@ -978,3 +978,58 @@ func TestNewRequestsSetFields(t *testing.T) {
 	require.Equal(t, &PermitWitnessTransferFromBatchRequest{Contract: contract, Permit: batchPermit, TransferDetails: batch, Owner: owner, Witness: witness, WitnessTypeString: "w", Signature: sig}, NewPermitWitnessTransferFromBatchRequest(contract, batchPermit, batch, owner, witness, "w", sig))
 	require.Equal(t, &InvalidateUnorderedNoncesRequest{Contract: contract, WordPos: big.NewInt(4), Mask: big.NewInt(5)}, NewInvalidateUnorderedNoncesRequest(contract, big.NewInt(4), big.NewInt(5)))
 }
+
+func TestPermitHashesRejectMissingObjects(t *testing.T) {
+	domain := NewDomain(big.NewInt(1), types.MustNewAddressFromHex("0x000000000022D473030F116dDEE9F6B43aC78BA3"))
+	spender := types.MustNewAddressFromHex("0xba12222222228d8ba445958a75a0704d566bf2c8")
+	witness := types.MustNewHashFromHex("0x2222222222222222222222222222222222222222222222222222222222222222")
+	transfer := NewPermitTransferFrom(nil, big.NewInt(0), big.NewInt(1))
+
+	for _, tc := range []struct {
+		name string
+		hash func() (*types.Hash, error)
+		want string
+	}{
+		{"nil permitSingle", func() (*types.Hash, error) {
+			return (*PermitSingle)(nil).Hash(domain)
+		}, "permit2: hash: permitSingle is nil"},
+		{"nil permitSingle details", func() (*types.Hash, error) {
+			return NewPermitSingle(nil, spender, big.NewInt(1)).Hash(domain)
+		}, "permit2: hash: permitSingle.details is nil"},
+		{"nil permitBatch", func() (*types.Hash, error) {
+			return (*PermitBatch)(nil).Hash(domain)
+		}, "permit2: hash: permitBatch is nil"},
+		{"nil permit", func() (*types.Hash, error) {
+			return (*PermitTransferFrom)(nil).Hash(domain, spender)
+		}, "permit2: hash: permit is nil"},
+		{"nil permitted", func() (*types.Hash, error) {
+			return transfer.Hash(domain, spender)
+		}, "permit2: hash: permit.permitted is nil"},
+		{"witness nil permit", func() (*types.Hash, error) {
+			return (*PermitTransferFrom)(nil).HashWithWitness(domain, spender, witness, "")
+		}, "permit2: hashWithWitness: permit is nil"},
+		{"witness nil permitted", func() (*types.Hash, error) {
+			return transfer.HashWithWitness(domain, spender, witness, "")
+		}, "permit2: hashWithWitness: permit.permitted is nil"},
+		{"nil witness", func() (*types.Hash, error) {
+			return NewPermitTransferFrom(NewTokenPermissions(spender, big.NewInt(1)), big.NewInt(0), big.NewInt(1)).HashWithWitness(domain, spender, nil, "")
+		}, "permit2: hashWithWitness: witness is nil"},
+		{"batch nil permit", func() (*types.Hash, error) {
+			return (*PermitBatchTransferFrom)(nil).Hash(domain, spender)
+		}, "permit2: hash: permit is nil"},
+		{"batch witness nil permit", func() (*types.Hash, error) {
+			return (*PermitBatchTransferFrom)(nil).HashWithWitness(domain, spender, witness, "")
+		}, "permit2: hashWithWitness: permit is nil"},
+		{"batch nil witness", func() (*types.Hash, error) {
+			return NewPermitBatchTransferFrom(nil, big.NewInt(0), big.NewInt(1)).HashWithWitness(domain, spender, nil, "")
+		}, "permit2: hashWithWitness: witness is nil"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var h *types.Hash
+			var err error
+			require.NotPanics(t, func() { h, err = tc.hash() })
+			require.Nil(t, h)
+			require.EqualError(t, err, tc.want)
+		})
+	}
+}

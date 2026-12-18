@@ -181,6 +181,12 @@ func NewPermitSingle(details *PermitDetails, spender *types.Address, sigDeadline
 
 // Hash returns the signable EIP-712 digest for p under domain.
 func (p *PermitSingle) Hash(domain *eip712.Domain) (*types.Hash, error) {
+	if p == nil {
+		return nil, fmt.Errorf("permit2: hash: permitSingle is nil")
+	}
+	if p.Details == nil {
+		return nil, fmt.Errorf("permit2: hash: permitSingle.details is nil")
+	}
 	message := eip712.Message{
 		detailsFieldName:     p.Details.message(),
 		spenderFieldName:     p.Spender,
@@ -233,6 +239,9 @@ func NewPermitBatch(details []PermitDetails, spender *types.Address, sigDeadline
 
 // Hash returns the signable EIP-712 digest for p under domain.
 func (p *PermitBatch) Hash(domain *eip712.Domain) (*types.Hash, error) {
+	if p == nil {
+		return nil, fmt.Errorf("permit2: hash: permitBatch is nil")
+	}
 	details := make([]any, len(p.Details))
 	for i, d := range p.Details {
 		details[i] = d.message()
@@ -374,6 +383,12 @@ func NewPermitTransferFrom(permitted *TokenPermissions, nonce, deadline *big.Int
 // Hash returns the signable EIP-712 digest for p under domain, bound to spender -- the address
 // that will call permitTransferFrom, signed over even though it isn't a field of p itself.
 func (p *PermitTransferFrom) Hash(domain *eip712.Domain, spender *types.Address) (*types.Hash, error) {
+	if p == nil {
+		return nil, fmt.Errorf("permit2: hash: permit is nil")
+	}
+	if p.Permitted == nil {
+		return nil, fmt.Errorf("permit2: hash: permit.permitted is nil")
+	}
 	message := eip712.Message{
 		permittedFieldName: p.Permitted.message(),
 		spenderFieldName:   spender,
@@ -408,6 +423,15 @@ func (p *PermitTransferFrom) Sign(domain *eip712.Domain, spender *types.Address,
 // HashWithWitness is like Hash, but extended with witness per witnessTypeString -- the caller's
 // own type-string fragment completing PermitHash.sol's witness typehash stub.
 func (p *PermitTransferFrom) HashWithWitness(domain *eip712.Domain, spender *types.Address, witness *types.Hash, witnessTypeString string) (*types.Hash, error) {
+	if p == nil {
+		return nil, fmt.Errorf("permit2: hashWithWitness: permit is nil")
+	}
+	if p.Permitted == nil {
+		return nil, fmt.Errorf("permit2: hashWithWitness: permit.permitted is nil")
+	}
+	if witness == nil {
+		return nil, fmt.Errorf("permit2: hashWithWitness: witness is nil")
+	}
 	typeHash := core.Keccak256([]byte(permitTransferFromWitnessStub + witnessTypeString))
 	message := eip712.Message{
 		permittedFieldName: p.Permitted.message(),
@@ -488,6 +512,9 @@ func NewPermitBatchTransferFrom(permitted []TokenPermissions, nonce, deadline *b
 // Hash returns the signable EIP-712 digest for p under domain, bound to spender -- the address
 // that will call permitTransferFrom, signed over even though it isn't a field of p itself.
 func (p *PermitBatchTransferFrom) Hash(domain *eip712.Domain, spender *types.Address) (*types.Hash, error) {
+	if p == nil {
+		return nil, fmt.Errorf("permit2: hash: permit is nil")
+	}
 	permitted := make([]any, len(p.Permitted))
 	for i, t := range p.Permitted {
 		permitted[i] = t.message()
@@ -526,6 +553,12 @@ func (p *PermitBatchTransferFrom) Sign(domain *eip712.Domain, spender *types.Add
 // HashWithWitness returns the signable EIP-712 digest for p under domain, bound to spender and
 // extended with witness per witnessTypeString (see PermitTransferFrom.HashWithWitness).
 func (p *PermitBatchTransferFrom) HashWithWitness(domain *eip712.Domain, spender *types.Address, witness *types.Hash, witnessTypeString string) (*types.Hash, error) {
+	if p == nil {
+		return nil, fmt.Errorf("permit2: hashWithWitness: permit is nil")
+	}
+	if witness == nil {
+		return nil, fmt.Errorf("permit2: hashWithWitness: witness is nil")
+	}
 	typeHash := core.Keccak256([]byte(permitBatchTransferFromWitnessStub + witnessTypeString))
 
 	permitted := make([]any, len(p.Permitted))
