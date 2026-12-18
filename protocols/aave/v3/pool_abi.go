@@ -525,8 +525,14 @@ func EncodeGetReservesList() []byte {
 	return getReservesListFn.SelectorBytes()
 }
 
-// DecodeGetReservesList decodes the return data of getReservesList: the listed underlying assets.
+// DecodeGetReservesList decodes the return data of getReservesList: the listed underlying assets, encoded with the standard offset 32 and a length word.
 func DecodeGetReservesList(data []byte) ([]*types.Address, error) {
+	if len(data) < 64 {
+		return nil, fmt.Errorf("aavev3: decodeGetReservesList: %d bytes, want at least 64", len(data))
+	}
+	if offset := new(big.Int).SetBytes(data[:32]); offset.Cmp(big.NewInt(32)) != 0 {
+		return nil, fmt.Errorf("aavev3: decodeGetReservesList: array offset %s, want 32", offset)
+	}
 	elems, err := getReservesListFn.DecodeSingleReturn[[]any](data)
 	if err != nil {
 		return nil, fmt.Errorf("aavev3: decodeGetReservesList: %w", err)
