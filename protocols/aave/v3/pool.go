@@ -1,4 +1,4 @@
-// Package v3 is a client for Aave V3's Pool, PoolAddressesProvider, AaveProtocolDataProvider and AaveOracle, built against aave-v3-origin V3.8 and decoding v3.6 errors too.
+// Package v3 is a client for Aave V3's Pool, PoolAddressesProvider, AaveProtocolDataProvider, AaveOracle and aTokens, built against aave-v3-origin V3.8 and decoding v3.6 errors too.
 package v3
 
 import (
