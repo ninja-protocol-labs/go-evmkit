@@ -13,10 +13,10 @@ import (
 // LockedChildren is the LockedChildren struct: groups of locked children of ParentName (e.g. "parent.eth"), each group sharing one NameWrapper owner.
 type LockedChildren struct {
 	ParentName string
-	Groups     [][]*unlockedmigrationcontroller.MigrationData
+	Groups     [][]unlockedmigrationcontroller.MigrationData
 }
 
-func NewLockedChildren(parentName string, groups [][]*unlockedmigrationcontroller.MigrationData) *LockedChildren {
+func NewLockedChildren(parentName string, groups [][]unlockedmigrationcontroller.MigrationData) *LockedChildren {
 	return &LockedChildren{
 		ParentName: parentName,
 		Groups:     groups,
@@ -38,13 +38,13 @@ func (c *LockedChildren) Validate() error {
 // MigrateRequest is the input of migrate on Contract; the caller must own every name or be approved for all by its owner, and each owner must approve Contract on the BaseRegistrar or NameWrapper.
 type MigrateRequest struct {
 	Contract       *types.Address
-	Unwrapped      []*unlockedmigrationcontroller.MigrationData
-	UnlockedGroups [][]*unlockedmigrationcontroller.MigrationData
-	LockedGroups   [][]*unlockedmigrationcontroller.MigrationData
-	LockedChildren []*LockedChildren
+	Unwrapped      []unlockedmigrationcontroller.MigrationData
+	UnlockedGroups [][]unlockedmigrationcontroller.MigrationData
+	LockedGroups   [][]unlockedmigrationcontroller.MigrationData
+	LockedChildren []LockedChildren
 }
 
-func NewMigrateRequest(contract *types.Address, unwrapped []*unlockedmigrationcontroller.MigrationData, unlockedGroups, lockedGroups [][]*unlockedmigrationcontroller.MigrationData, lockedChildren []*LockedChildren) *MigrateRequest {
+func NewMigrateRequest(contract *types.Address, unwrapped []unlockedmigrationcontroller.MigrationData, unlockedGroups, lockedGroups [][]unlockedmigrationcontroller.MigrationData, lockedChildren []LockedChildren) *MigrateRequest {
 	return &MigrateRequest{
 		Contract:       contract,
 		Unwrapped:      unwrapped,
@@ -86,7 +86,7 @@ func (r *MigrateRequest) Validate() error {
 }
 
 // validateGroups rejects empty groups and invalid entries, prefixing errors with the failing [group][index].
-func validateGroups(groups [][]*unlockedmigrationcontroller.MigrationData) error {
+func validateGroups(groups [][]unlockedmigrationcontroller.MigrationData) error {
 	for i, group := range groups {
 		if len(group) == 0 {
 			return fmt.Errorf("[%d]: %w: group is empty", i, bind.ErrInvalidRequest)

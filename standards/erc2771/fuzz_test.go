@@ -34,7 +34,7 @@ func FuzzEncodeExecuteRoundTrips(f *testing.F) {
 		to := types.NewAddressFromBytes(core.Keccak256(append(append([]byte{}, seed...), 0x54)).Bytes()[12:])
 		domain := eip712.NewDomain("evmkit forwarder", "1", big.NewInt(11155111), to, nil)
 
-		requests := make([]*ForwardRequestData, int(count%5)+1)
+		requests := make([]ForwardRequestData, int(count%5)+1)
 		for i := range requests {
 			request := NewForwardRequest(from, to, new(big.Int).Add(new(big.Int).SetBytes(valueBytes), big.NewInt(int64(i))), new(big.Int).SetBytes(gasBytes), big.NewInt(int64(i)), deadline, data)
 			sig, err := request.Sign(domain, key)
@@ -44,10 +44,10 @@ func FuzzEncodeExecuteRoundTrips(f *testing.F) {
 			pub, err := sig.ECRecover(digest)
 			require.NoError(t, err)
 			require.True(t, core.PubkeyToAddress(pub).Equal(from))
-			requests[i] = NewForwardRequestData(request, sig)
+			requests[i] = *NewForwardRequestData(request, sig)
 		}
 
-		calldata, err := EncodeExecute(requests[0])
+		calldata, err := EncodeExecute(&requests[0])
 		require.NoError(t, err)
 		vals, err := executeFn.DecodeCall(calldata)
 		require.NoError(t, err)

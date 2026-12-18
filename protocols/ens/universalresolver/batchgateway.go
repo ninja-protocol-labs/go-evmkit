@@ -49,11 +49,11 @@ func NewBatchRequest(sender *types.Address, urls []string, data []byte) *BatchRe
 }
 
 // EncodeBatchQuery returns the calldata for IBatchGateway.query(requests).
-func EncodeBatchQuery(requests []*BatchRequest) ([]byte, error) {
+func EncodeBatchQuery(requests []BatchRequest) ([]byte, error) {
 	items := make([]any, len(requests))
 	for i, request := range requests {
-		if request == nil || request.Sender == nil {
-			return nil, fmt.Errorf("universalresolver: encodeBatchQuery: requests[%d] or its sender is nil", i)
+		if request.Sender == nil {
+			return nil, fmt.Errorf("universalresolver: encodeBatchQuery: requests[%d].sender is nil", i)
 		}
 		urls := make([]any, len(request.URLs))
 		for j, url := range request.URLs {
@@ -69,7 +69,7 @@ func EncodeBatchQuery(requests []*BatchRequest) ([]byte, error) {
 }
 
 // DecodeBatchQuery decodes IBatchGateway.query(requests) calldata.
-func DecodeBatchQuery(calldata []byte) ([]*BatchRequest, error) {
+func DecodeBatchQuery(calldata []byte) ([]BatchRequest, error) {
 	vals, err := queryFn.DecodeCall(calldata)
 	if err != nil {
 		return nil, fmt.Errorf("universalresolver: decodeBatchQuery: %w", err)
@@ -78,7 +78,7 @@ func DecodeBatchQuery(calldata []byte) ([]*BatchRequest, error) {
 	if !ok {
 		return nil, fmt.Errorf("universalresolver: decodeBatchQuery: unexpected decoded type for requests: %T", vals[0])
 	}
-	requests := make([]*BatchRequest, len(items))
+	requests := make([]BatchRequest, len(items))
 	for i, item := range items {
 		fields, ok := item.([]any)
 		if !ok || len(fields) != 3 {
@@ -102,7 +102,7 @@ func DecodeBatchQuery(calldata []byte) ([]*BatchRequest, error) {
 		if !ok {
 			return nil, fmt.Errorf("universalresolver: decodeBatchQuery: unexpected decoded type for requests[%d].data: %T", i, fields[2])
 		}
-		requests[i] = NewBatchRequest(sender, urls, data)
+		requests[i] = *NewBatchRequest(sender, urls, data)
 	}
 	return requests, nil
 }

@@ -44,7 +44,7 @@ var (
 )
 
 // EncodeMigrate returns the calldata for migrate(unwrapped, unlockedGroups, lockedGroups, lockedChildrenGroups), DNS-encoding each parent name.
-func EncodeMigrate(unwrapped []*unlockedmigrationcontroller.MigrationData, unlockedGroups, lockedGroups [][]*unlockedmigrationcontroller.MigrationData, lockedChildren []*LockedChildren) ([]byte, error) {
+func EncodeMigrate(unwrapped []unlockedmigrationcontroller.MigrationData, unlockedGroups, lockedGroups [][]unlockedmigrationcontroller.MigrationData, lockedChildren []LockedChildren) ([]byte, error) {
 	for i, md := range unwrapped {
 		if err := md.Validate(); err != nil {
 			return nil, fmt.Errorf("migrationhelper: encodeMigrate: unwrapped[%d]: %w", i, err)
@@ -62,10 +62,10 @@ func EncodeMigrate(unwrapped []*unlockedmigrationcontroller.MigrationData, unloc
 		}
 	}
 
-	tuple := func(md *unlockedmigrationcontroller.MigrationData) []any {
+	tuple := func(md unlockedmigrationcontroller.MigrationData) []any {
 		return []any{md.Label, md.Owner, md.Subregistry, md.Resolver}
 	}
-	groupTuples := func(groups [][]*unlockedmigrationcontroller.MigrationData) []any {
+	groupTuples := func(groups [][]unlockedmigrationcontroller.MigrationData) []any {
 		out := make([]any, len(groups))
 		for i, group := range groups {
 			mds := make([]any, len(group))

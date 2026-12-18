@@ -3383,9 +3383,9 @@ func (s *UniversalRouterSuite) Test45V4ExactInMultiHopWithSettleAndTakePortion()
 	sig, err := permitSingle.Sign(permit2.NewDomain(s.ChainID, s.permit2Contract), s.signer)
 	s.Require().NoError(err)
 
-	path := []*v4.PathKey{
-		v4.NewPathKey(s.currency0, big.NewInt(3000), big.NewInt(60), types.ZeroAddress(), nil),
-		v4.NewPathKey(s.currency2, big.NewInt(3000), big.NewInt(60), types.ZeroAddress(), nil),
+	path := []v4.PathKey{
+		*v4.NewPathKey(s.currency0, big.NewInt(3000), big.NewInt(60), types.ZeroAddress(), nil),
+		*v4.NewPathKey(s.currency2, big.NewInt(3000), big.NewInt(60), types.ZeroAddress(), nil),
 	}
 	actions := v4.NewPlanner()
 	s.Require().NoError(actions.AppendSwapExactIn(v4.NewExactInputParams(s.currency1, path, []*big.Int{big.NewInt(0), big.NewInt(0)}, s.SwapAmountIn, big.NewInt(1))))
@@ -3467,9 +3467,9 @@ func (s *UniversalRouterSuite) Test46V4ExactOutMultiHopWithSettleAllAndTake() {
 	sig, err := permitSingle.Sign(permit2.NewDomain(s.ChainID, s.permit2Contract), s.signer)
 	s.Require().NoError(err)
 
-	path := []*v4.PathKey{
-		v4.NewPathKey(s.currency1, big.NewInt(3000), big.NewInt(60), types.ZeroAddress(), nil),
-		v4.NewPathKey(s.currency0, big.NewInt(3000), big.NewInt(60), types.ZeroAddress(), nil),
+	path := []v4.PathKey{
+		*v4.NewPathKey(s.currency1, big.NewInt(3000), big.NewInt(60), types.ZeroAddress(), nil),
+		*v4.NewPathKey(s.currency0, big.NewInt(3000), big.NewInt(60), types.ZeroAddress(), nil),
 	}
 	closing := v4.NewPlanner()
 	s.Require().NoError(closing.AppendSwapExactOut(v4.NewExactOutputParams(s.currency2, path, nil, s.SwapAmountOut, s.PermitAmount)))
@@ -3541,9 +3541,9 @@ func (s *UniversalRouterSuite) Test46V4ExactOutMultiHopWithSettleAllAndTake() {
 func (s *UniversalRouterSuite) Test47V4MultiHopPerHopPriceMaps() {
 	tooHigh := new(big.Int).Mul(big.NewInt(2), new(big.Int).Exp(big.NewInt(10), big.NewInt(36), nil))
 
-	exactInPath := []*v4.PathKey{
-		v4.NewPathKey(s.currency0, big.NewInt(3000), big.NewInt(60), types.ZeroAddress(), nil),
-		v4.NewPathKey(s.currency2, big.NewInt(3000), big.NewInt(60), types.ZeroAddress(), nil),
+	exactInPath := []v4.PathKey{
+		*v4.NewPathKey(s.currency0, big.NewInt(3000), big.NewInt(60), types.ZeroAddress(), nil),
+		*v4.NewPathKey(s.currency2, big.NewInt(3000), big.NewInt(60), types.ZeroAddress(), nil),
 	}
 	exactIn := v4.NewPlanner()
 	s.Require().NoError(exactIn.AppendSwapExactIn(v4.NewExactInputParams(s.currency1, exactInPath, []*big.Int{big.NewInt(0), tooHigh}, s.SwapAmountIn, big.NewInt(1))))
@@ -3553,9 +3553,9 @@ func (s *UniversalRouterSuite) Test47V4MultiHopPerHopPriceMaps() {
 	s.Require().ErrorIs(exactInErr, v4.ErrV4TooLittleReceivedPerHop)
 	s.Require().NotErrorIs(exactInErr, ErrUnknown)
 
-	exactOutPath := []*v4.PathKey{
-		v4.NewPathKey(s.currency1, big.NewInt(3000), big.NewInt(60), types.ZeroAddress(), nil),
-		v4.NewPathKey(s.currency0, big.NewInt(3000), big.NewInt(60), types.ZeroAddress(), nil),
+	exactOutPath := []v4.PathKey{
+		*v4.NewPathKey(s.currency1, big.NewInt(3000), big.NewInt(60), types.ZeroAddress(), nil),
+		*v4.NewPathKey(s.currency0, big.NewInt(3000), big.NewInt(60), types.ZeroAddress(), nil),
 	}
 	exactOut := v4.NewPlanner()
 	s.Require().NoError(exactOut.AppendSwapExactOut(v4.NewExactOutputParams(s.currency2, exactOutPath, []*big.Int{tooHigh, big.NewInt(0)}, s.SwapAmountOut, s.PermitAmount)))

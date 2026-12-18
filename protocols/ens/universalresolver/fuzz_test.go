@@ -74,7 +74,7 @@ func FuzzBatchQueryRoundTrips(f *testing.F) {
 		raw := make([]byte, types.AddressLength)
 		copy(raw, seed)
 		sender := types.NewAddressFromBytes(raw)
-		requests := []*BatchRequest{NewBatchRequest(sender, []string{first, second}, data), NewBatchRequest(sender, nil, nil)}
+		requests := []BatchRequest{*NewBatchRequest(sender, []string{first, second}, data), *NewBatchRequest(sender, nil, nil)}
 		calldata, err := EncodeBatchQuery(requests)
 		require.NoError(t, err)
 		decoded, err := DecodeBatchQuery(calldata)

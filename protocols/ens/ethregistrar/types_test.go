@@ -29,7 +29,7 @@ func TestRequestConstructors(t *testing.T) {
 	require.Equal(t, &RegisterRequest{Contract: contract, Registration: registration, PaymentToken: token}, NewRegisterRequest(contract, registration, token))
 	require.Equal(t, &RenewData{Label: "evmkit", Duration: 31536000, Referrer: [32]byte{3}}, renewData)
 	require.Equal(t, &RenewRequest{Contract: contract, RenewData: renewData, PaymentToken: token}, NewRenewRequest(contract, renewData, token))
-	require.Equal(t, &RenewBatchRequest{Contract: contract, RenewData: []*RenewData{renewData}, PaymentToken: token}, NewRenewBatchRequest(contract, []*RenewData{renewData}, token))
+	require.Equal(t, &RenewBatchRequest{Contract: contract, RenewData: []RenewData{*renewData}, PaymentToken: token}, NewRenewBatchRequest(contract, []RenewData{*renewData}, token))
 }
 
 func TestResultAndEventConstructors(t *testing.T) {
@@ -107,15 +107,15 @@ func TestValidate(t *testing.T) {
 		{"renew empty label", NewRenewRequest(contract, NewRenewData("", 1, [32]byte{}), token), "invalid request: label is empty"},
 		{"renew nil payment token", NewRenewRequest(contract, renewData, nil), "invalid request: payment token is nil"},
 
-		{"renewBatch ok", NewRenewBatchRequest(contract, []*RenewData{renewData, renewData}, token), ""},
+		{"renewBatch ok", NewRenewBatchRequest(contract, []RenewData{*renewData, *renewData}, token), ""},
 		{"renewBatch nil request", (*RenewBatchRequest)(nil), "invalid request: request is nil"},
-		{"renewBatch nil contract", NewRenewBatchRequest(nil, []*RenewData{renewData}, token), "invalid request: contract is nil"},
+		{"renewBatch nil contract", NewRenewBatchRequest(nil, []RenewData{*renewData}, token), "invalid request: contract is nil"},
 		{"renewBatch nil list", NewRenewBatchRequest(contract, nil, token), "invalid request: renew data is empty"},
-		{"renewBatch empty list", NewRenewBatchRequest(contract, []*RenewData{}, token), "invalid request: renew data is empty"},
-		{"renewBatch nil entry", NewRenewBatchRequest(contract, []*RenewData{renewData, nil}, token), "invalid request: renew data[1] is nil"},
-		{"renewBatch empty label", NewRenewBatchRequest(contract, []*RenewData{renewData, NewRenewData("", 1, [32]byte{})}, token), "invalid request: renew data[1] label is empty"},
-		{"renewBatch nil before empty label", NewRenewBatchRequest(contract, []*RenewData{nil, NewRenewData("", 1, [32]byte{})}, token), "invalid request: renew data[0] is nil"},
-		{"renewBatch nil payment token", NewRenewBatchRequest(contract, []*RenewData{renewData}, nil), "invalid request: payment token is nil"},
+		{"renewBatch empty list", NewRenewBatchRequest(contract, []RenewData{}, token), "invalid request: renew data is empty"},
+		{"renewBatch zero entry", NewRenewBatchRequest(contract, []RenewData{*renewData, {}}, token), "invalid request: renew data[1] label is empty"},
+		{"renewBatch empty label", NewRenewBatchRequest(contract, []RenewData{*renewData, *NewRenewData("", 1, [32]byte{})}, token), "invalid request: renew data[1] label is empty"},
+		{"renewBatch zero before empty label", NewRenewBatchRequest(contract, []RenewData{{}, *NewRenewData("", 1, [32]byte{})}, token), "invalid request: renew data[0] label is empty"},
+		{"renewBatch nil payment token", NewRenewBatchRequest(contract, []RenewData{*renewData}, nil), "invalid request: payment token is nil"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

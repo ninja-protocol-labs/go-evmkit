@@ -162,7 +162,7 @@ func (s *MigrationHelperSuite) Test02OperatorMigratesAnUnwrappedName() {
 	s.Require().NoError(err)
 	approveActor, err := erc721.EncodeSetApprovalForAll(s.from, true)
 	s.Require().NoError(err)
-	migrate, err := EncodeMigrate([]*unlockedmigrationcontroller.MigrationData{unlockedmigrationcontroller.NewMigrationData("abc", s.newOwner, s.zero, s.zero)}, nil, nil, nil)
+	migrate, err := EncodeMigrate([]unlockedmigrationcontroller.MigrationData{*unlockedmigrationcontroller.NewMigrationData("abc", s.newOwner, s.zero, s.zero)}, nil, nil, nil)
 	s.Require().NoError(err)
 	ownerOf, err := erc721.EncodeOwnerOf(unlockedmigrationcontroller.UnwrappedTokenID("abc"))
 	s.Require().NoError(err)
@@ -201,9 +201,9 @@ func (s *MigrationHelperSuite) Test03UnlockedGroupsBatchAndSingle() {
 
 	approve, err := erc1155.EncodeSetApprovalForAll(s.contract, true)
 	s.Require().NoError(err)
-	groups := [][]*unlockedmigrationcontroller.MigrationData{
-		{unlockedmigrationcontroller.NewMigrationData("test", s.newOwner, s.zero, s.zero), unlockedmigrationcontroller.NewMigrationData("alice", s.newOwner, s.zero, s.zero)},
-		{unlockedmigrationcontroller.NewMigrationData("ens", s.newOwner, s.zero, s.zero)},
+	groups := [][]unlockedmigrationcontroller.MigrationData{
+		{*unlockedmigrationcontroller.NewMigrationData("test", s.newOwner, s.zero, s.zero), *unlockedmigrationcontroller.NewMigrationData("alice", s.newOwner, s.zero, s.zero)},
+		{*unlockedmigrationcontroller.NewMigrationData("ens", s.newOwner, s.zero, s.zero)},
 	}
 	migrate, err := EncodeMigrate(nil, groups, nil, nil)
 	s.Require().NoError(err)
@@ -256,8 +256,8 @@ func (s *MigrationHelperSuite) Test04LockedParentAndChildMigrateTogether() {
 	approve, err := erc1155.EncodeSetApprovalForAll(s.contract, true)
 	s.Require().NoError(err)
 	migrate, err := EncodeMigrate(nil, nil,
-		[][]*unlockedmigrationcontroller.MigrationData{{unlockedmigrationcontroller.NewMigrationData(parent, s.newOwner, s.zero, s.zero)}},
-		[]*LockedChildren{NewLockedChildren(parent+".eth", [][]*unlockedmigrationcontroller.MigrationData{{unlockedmigrationcontroller.NewMigrationData(child, s.newOwner, s.zero, s.zero)}})},
+		[][]unlockedmigrationcontroller.MigrationData{{*unlockedmigrationcontroller.NewMigrationData(parent, s.newOwner, s.zero, s.zero)}},
+		[]LockedChildren{*NewLockedChildren(parent+".eth", [][]unlockedmigrationcontroller.MigrationData{{*unlockedmigrationcontroller.NewMigrationData(child, s.newOwner, s.zero, s.zero)}})},
 	)
 	s.Require().NoError(err)
 	getSubregistry, err := permissionedregistry.EncodeGetSubregistry(parent)
@@ -292,8 +292,8 @@ func (s *MigrationHelperSuite) Test04LockedParentAndChildMigrateTogether() {
 func (s *MigrationHelperSuite) Test05ChildrenNeedAMigratedParent() {
 	holder, err := s.nft.OwnerOf(s.ctx, nil, erc721.NewOwnerOfRequest(s.nameWrapper, unlockedmigrationcontroller.WrappedTokenID("child-0053.bnmig-leg-parent-0053-r04")))
 	s.Require().NoError(err)
-	err = s.helper.CallMigrate(s.ctx, bind.NewCallOptions().WithFrom(holder), NewMigrateRequest(s.contract, nil, nil, nil, []*LockedChildren{
-		NewLockedChildren("bnmig-leg-parent-0053-r04.eth", [][]*unlockedmigrationcontroller.MigrationData{{unlockedmigrationcontroller.NewMigrationData("child-0053", s.newOwner, s.zero, s.zero)}}),
+	err = s.helper.CallMigrate(s.ctx, bind.NewCallOptions().WithFrom(holder), NewMigrateRequest(s.contract, nil, nil, nil, []LockedChildren{
+		*NewLockedChildren("bnmig-leg-parent-0053-r04.eth", [][]unlockedmigrationcontroller.MigrationData{{*unlockedmigrationcontroller.NewMigrationData("child-0053", s.newOwner, s.zero, s.zero)}}),
 	}))
 	if !errors.Is(err, ErrParentNotMigrated) {
 		s.Require().ErrorIs(err, unlockedmigrationcontroller.ErrUnknown)
@@ -310,7 +310,7 @@ func (s *MigrationHelperSuite) Test05ChildrenNeedAMigratedParent() {
 func (s *MigrationHelperSuite) Test06StrangersAreNotOperators() {
 	holder, err := s.nft.OwnerOf(s.ctx, nil, erc721.NewOwnerOfRequest(s.baseRegistrar, unlockedmigrationcontroller.UnwrappedTokenID("abc")))
 	s.Require().NoError(err)
-	req := NewMigrateRequest(s.contract, []*unlockedmigrationcontroller.MigrationData{unlockedmigrationcontroller.NewMigrationData("abc", s.from, s.zero, s.zero)}, nil, nil, nil)
+	req := NewMigrateRequest(s.contract, []unlockedmigrationcontroller.MigrationData{*unlockedmigrationcontroller.NewMigrationData("abc", s.from, s.zero, s.zero)}, nil, nil, nil)
 
 	called := s.helper.CallMigrate(s.ctx, bind.NewCallOptions().WithFrom(s.from), req)
 	s.Require().ErrorIs(called, ErrNotApprovedOperator)
@@ -338,9 +338,9 @@ func (s *MigrationHelperSuite) Test07GroupsMustShareAnOwner() {
 
 	approveFirst, err := erc1155.EncodeSetApprovalForAll(first, true)
 	s.Require().NoError(err)
-	migrate, err := EncodeMigrate(nil, [][]*unlockedmigrationcontroller.MigrationData{{
-		unlockedmigrationcontroller.NewMigrationData("test", s.newOwner, s.zero, s.zero),
-		unlockedmigrationcontroller.NewMigrationData("widget", s.newOwner, s.zero, s.zero),
+	migrate, err := EncodeMigrate(nil, [][]unlockedmigrationcontroller.MigrationData{{
+		*unlockedmigrationcontroller.NewMigrationData("test", s.newOwner, s.zero, s.zero),
+		*unlockedmigrationcontroller.NewMigrationData("widget", s.newOwner, s.zero, s.zero),
 	}}, nil, nil)
 	s.Require().NoError(err)
 	results, err := bind.Simulate(s.ctx, s.client, nil, []bind.SimulateCall{
@@ -362,7 +362,7 @@ func (s *MigrationHelperSuite) Test07GroupsMustShareAnOwner() {
 func (s *MigrationHelperSuite) Test08OwnersMustApproveTheHelper() {
 	holder, err := s.nft.OwnerOf(s.ctx, nil, erc721.NewOwnerOfRequest(s.nameWrapper, unlockedmigrationcontroller.WrappedTokenID("test")))
 	s.Require().NoError(err)
-	err = s.helper.CallMigrate(s.ctx, bind.NewCallOptions().WithFrom(holder), NewMigrateRequest(s.contract, nil, [][]*unlockedmigrationcontroller.MigrationData{{unlockedmigrationcontroller.NewMigrationData("test", s.newOwner, s.zero, s.zero)}}, nil, nil))
+	err = s.helper.CallMigrate(s.ctx, bind.NewCallOptions().WithFrom(holder), NewMigrateRequest(s.contract, nil, [][]unlockedmigrationcontroller.MigrationData{{*unlockedmigrationcontroller.NewMigrationData("test", s.newOwner, s.zero, s.zero)}}, nil, nil))
 	s.Require().ErrorIs(err, unlockedmigrationcontroller.ErrUnknown)
 	s.Require().ErrorContains(err, "caller is not owner nor approved")
 
@@ -386,7 +386,7 @@ func (s *MigrationHelperSuite) Test09ControllerErrorsSurfaceThroughTheHelper() {
 	}
 	approve, err := erc721.EncodeSetApprovalForAll(s.contract, true)
 	s.Require().NoError(err)
-	migrate, err := EncodeMigrate([]*unlockedmigrationcontroller.MigrationData{unlockedmigrationcontroller.NewMigrationData(label, holder, s.zero, s.zero)}, nil, nil, nil)
+	migrate, err := EncodeMigrate([]unlockedmigrationcontroller.MigrationData{*unlockedmigrationcontroller.NewMigrationData(label, holder, s.zero, s.zero)}, nil, nil, nil)
 	s.Require().NoError(err)
 	results, err := bind.Simulate(s.ctx, s.client, nil, []bind.SimulateCall{
 		bind.NewSimulateCall(holder, s.baseRegistrar, nil, approve),

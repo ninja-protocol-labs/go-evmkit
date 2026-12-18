@@ -586,9 +586,9 @@ func (s *QuoterSuite) Test04QuoteExactOutputSingleMatchesSwap() {
 
 func (s *QuoterSuite) Test05QuoteExactInputMultiHopMatchesChainedSingles() {
 	atBlock := bind.NewCallOptions().WithFrom(s.from).WithBlock(s.stateBlock)
-	path := []*PathKey{
-		NewPathKey(s.tokens[1], s.keyAB.Fee, s.keyAB.TickSpacing, s.keyAB.Hooks, nil),
-		NewPathKey(s.tokens[2], s.keyBC.Fee, s.keyBC.TickSpacing, s.keyBC.Hooks, nil),
+	path := []PathKey{
+		*NewPathKey(s.tokens[1], s.keyAB.Fee, s.keyAB.TickSpacing, s.keyAB.Hooks, nil),
+		*NewPathKey(s.tokens[2], s.keyBC.Fee, s.keyBC.TickSpacing, s.keyBC.Hooks, nil),
 	}
 
 	var multi *QuoteExactInputResult
@@ -619,9 +619,9 @@ func (s *QuoterSuite) Test05QuoteExactInputMultiHopMatchesChainedSingles() {
 
 func (s *QuoterSuite) Test06QuoteExactOutputMultiHopMatchesChainedSingles() {
 	atBlock := bind.NewCallOptions().WithFrom(s.from).WithBlock(s.stateBlock)
-	path := []*PathKey{
-		NewPathKey(s.tokens[0], s.keyAB.Fee, s.keyAB.TickSpacing, s.keyAB.Hooks, nil),
-		NewPathKey(s.tokens[1], s.keyBC.Fee, s.keyBC.TickSpacing, s.keyBC.Hooks, nil),
+	path := []PathKey{
+		*NewPathKey(s.tokens[0], s.keyAB.Fee, s.keyAB.TickSpacing, s.keyAB.Hooks, nil),
+		*NewPathKey(s.tokens[1], s.keyBC.Fee, s.keyBC.TickSpacing, s.keyBC.Hooks, nil),
 	}
 
 	var multi *QuoteExactOutputResult
@@ -709,7 +709,7 @@ func (s *QuoterSuite) Test08LargerInputHasMorePriceImpact() {
 }
 
 func (s *QuoterSuite) Test09EmptyPathReturnsExactAmount() {
-	in, err := s.quoter.CallQuoteExactInput(s.T().Context(), bind.NewCallOptions().WithFrom(s.from), NewQuoteExactInputRequest(s.quoterContract, NewQuoteExactParams(s.tokens[0], []*PathKey{}, s.SwapAmountIn)))
+	in, err := s.quoter.CallQuoteExactInput(s.T().Context(), bind.NewCallOptions().WithFrom(s.from), NewQuoteExactInputRequest(s.quoterContract, NewQuoteExactParams(s.tokens[0], []PathKey{}, s.SwapAmountIn)))
 	s.Require().NoError(err)
 	s.Require().Zero(s.SwapAmountIn.Cmp(in.AmountOut))
 
@@ -737,7 +737,7 @@ func (s *QuoterSuite) Test10PoolNotInitialized() {
 	s.Require().NotErrorIs(err, ErrUnknown)
 	singleErr := err
 
-	path := []*PathKey{NewPathKey(s.tokens[2], key.Fee, key.TickSpacing, key.Hooks, nil)}
+	path := []PathKey{*NewPathKey(s.tokens[2], key.Fee, key.TickSpacing, key.Hooks, nil)}
 	multi, err := s.quoter.CallQuoteExactInput(s.T().Context(), atBlock, NewQuoteExactInputRequest(s.quoterContract, NewQuoteExactParams(s.tokens[0], path, s.SwapAmountIn)))
 	s.Require().Nil(multi)
 	s.Require().ErrorIs(err, ErrUnexpectedRevertBytes)

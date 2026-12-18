@@ -119,9 +119,6 @@ func EncodeQuoteExactInput(p *QuoteExactParams) ([]byte, error) {
 	}
 	path := make([]any, len(p.Path))
 	for i, k := range p.Path {
-		if k == nil {
-			return nil, fmt.Errorf("uniswapv4: encodeQuoteExactInput: path[%d] must not be nil", i)
-		}
 		path[i] = []any{k.IntermediateCurrency, k.Fee, k.TickSpacing, k.Hooks, k.HookData}
 	}
 	data, err := quoteExactInputFn.EncodeCall([]any{p.ExactCurrency, path, p.ExactAmount})
@@ -196,9 +193,6 @@ func EncodeQuoteExactOutput(p *QuoteExactParams) ([]byte, error) {
 	}
 	path := make([]any, len(p.Path))
 	for i, k := range p.Path {
-		if k == nil {
-			return nil, fmt.Errorf("uniswapv4: encodeQuoteExactOutput: path[%d] must not be nil", i)
-		}
 		path[i] = []any{k.IntermediateCurrency, k.Fee, k.TickSpacing, k.Hooks, k.HookData}
 	}
 	data, err := quoteExactOutputFn.EncodeCall([]any{p.ExactCurrency, path, p.ExactAmount})

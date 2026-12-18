@@ -603,7 +603,7 @@ func (s *ETHRegistrarSuite) Test14RenewExtendsTheExpiry() {
 
 func (s *ETHRegistrarSuite) Test15RenewBatchPaysOnceForEveryEntry() {
 	s.Require().NotNil(s.tokenID, "Test12 must register first")
-	rds := []*RenewData{NewRenewData(s.first.Label, 3600, [32]byte{}), NewRenewData(s.first.Label, 7200, [32]byte{0x01})}
+	rds := []RenewData{*NewRenewData(s.first.Label, 3600, [32]byte{}), *NewRenewData(s.first.Label, 7200, [32]byte{0x01})}
 	total := big.NewInt(0)
 	for _, rd := range rds {
 		price, err := s.registrar.GetRenewPrice(s.ctx, nil, NewPriceRequest(s.contract, rd.Label, rd.Duration, s.paymentToken))
@@ -655,7 +655,7 @@ func (s *ETHRegistrarSuite) Test16RenewFailuresMapToSentinels() {
 	s.Require().Nil(signed)
 	unregistered := err
 
-	signed, err = s.registrar.RenewBatch(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRenewBatchRequest(s.contract, []*RenewData{NewRenewData(s.first.Label, 86400, [32]byte{})}, s.paymentToken))
+	signed, err = s.registrar.RenewBatch(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRenewBatchRequest(s.contract, []RenewData{*NewRenewData(s.first.Label, 86400, [32]byte{})}, s.paymentToken))
 	s.Require().ErrorIs(err, erc20.ErrInsufficientAllowance)
 	s.Require().Nil(signed)
 

@@ -46,17 +46,17 @@ func TestNewQuoteExactParams(t *testing.T) {
 	intermediate0 := types.MustNewAddressFromHex("0xba12222222228d8ba445958a75a0704d566bf2c8")
 	intermediate1 := types.MustNewAddressFromHex("0x1231deb6f5749ef6ce6943a275a1d3e7486f4eae")
 	hooks := types.MustNewAddressFromHex("0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d")
-	path := []*PathKey{
-		NewPathKey(intermediate0, big.NewInt(3000), big.NewInt(60), hooks, nil),
-		NewPathKey(intermediate1, big.NewInt(500), big.NewInt(10), hooks, []byte{0x01}),
+	path := []PathKey{
+		*NewPathKey(intermediate0, big.NewInt(3000), big.NewInt(60), hooks, nil),
+		*NewPathKey(intermediate1, big.NewInt(500), big.NewInt(10), hooks, []byte{0x01}),
 	}
 	exactAmount := big.NewInt(1000)
 
 	p := NewQuoteExactParams(exactCurrency, path, exactAmount)
 	require.Same(t, exactCurrency, p.ExactCurrency)
 	require.Len(t, p.Path, 2)
-	require.Same(t, path[0], p.Path[0])
-	require.Same(t, path[1], p.Path[1])
+	require.Same(t, &path[0], &p.Path[0])
+	require.Same(t, &path[1], &p.Path[1])
 	require.Same(t, exactAmount, p.ExactAmount)
 }
 
@@ -65,7 +65,7 @@ func TestNewQuoteExactParamsEmptyPath(t *testing.T) {
 	require.Nil(t, p.Path)
 	require.Zero(t, p.ExactAmount.Sign())
 
-	p2 := NewQuoteExactParams(testCurrency0, []*PathKey{}, big.NewInt(0))
+	p2 := NewQuoteExactParams(testCurrency0, []PathKey{}, big.NewInt(0))
 	require.NotNil(t, p2.Path)
 	require.Empty(t, p2.Path)
 }
@@ -92,8 +92,8 @@ func TestQuoterRequestsValidate(t *testing.T) {
 	quoter := testPoolManager
 	key := NewPoolKey(testCurrency0, testCurrency1, big.NewInt(3000), big.NewInt(60), testHooks)
 	single := NewQuoteExactSingleParams(key, true, big.NewInt(1), nil)
-	hop := NewPathKey(testCurrency1, big.NewInt(500), big.NewInt(10), testHooks, nil)
-	multi := NewQuoteExactParams(testCurrency0, []*PathKey{hop}, big.NewInt(1))
+	hop := *NewPathKey(testCurrency1, big.NewInt(500), big.NewInt(10), testHooks, nil)
+	multi := NewQuoteExactParams(testCurrency0, []PathKey{hop}, big.NewInt(1))
 
 	for _, tc := range []struct {
 		name string
@@ -123,19 +123,19 @@ func TestQuoterRequestsValidate(t *testing.T) {
 		{"exactInput nil", (*QuoteExactInputRequest)(nil).Validate(), "invalid request: request is nil"},
 		{"exactInput empty", (&QuoteExactInputRequest{}).Validate(), "invalid request: contract is nil"},
 		{"exactInput nil params", (&QuoteExactInputRequest{Contract: quoter}).Validate(), "invalid request: params is nil"},
-		{"exactInput nil exactCurrency", (&QuoteExactInputRequest{Contract: quoter, Params: &QuoteExactParams{Path: []*PathKey{hop}, ExactAmount: big.NewInt(1)}}).Validate(), "invalid request: params.exactCurrency is nil"},
-		{"exactInput nil path entry", (&QuoteExactInputRequest{Contract: quoter, Params: NewQuoteExactParams(testCurrency0, []*PathKey{hop, nil}, big.NewInt(1))}).Validate(), "invalid request: params.path[1] is nil"},
-		{"exactInput nil intermediateCurrency", (&QuoteExactInputRequest{Contract: quoter, Params: NewQuoteExactParams(testCurrency0, []*PathKey{{Fee: big.NewInt(1), TickSpacing: big.NewInt(1), Hooks: testHooks}}, big.NewInt(1))}).Validate(), "invalid request: params.path[0].intermediateCurrency is nil"},
-		{"exactInput nil path fee", (&QuoteExactInputRequest{Contract: quoter, Params: NewQuoteExactParams(testCurrency0, []*PathKey{hop, {IntermediateCurrency: testHooks, TickSpacing: big.NewInt(1), Hooks: testHooks}}, big.NewInt(1))}).Validate(), "invalid request: params.path[1].fee is nil"},
-		{"exactInput nil path tickSpacing", (&QuoteExactInputRequest{Contract: quoter, Params: NewQuoteExactParams(testCurrency0, []*PathKey{{IntermediateCurrency: testHooks, Fee: big.NewInt(1), Hooks: testHooks}}, big.NewInt(1))}).Validate(), "invalid request: params.path[0].tickSpacing is nil"},
-		{"exactInput nil path hooks", (&QuoteExactInputRequest{Contract: quoter, Params: NewQuoteExactParams(testCurrency0, []*PathKey{{IntermediateCurrency: testHooks, Fee: big.NewInt(1), TickSpacing: big.NewInt(1)}}, big.NewInt(1))}).Validate(), "invalid request: params.path[0].hooks is nil"},
-		{"exactInput nil exactAmount", (&QuoteExactInputRequest{Contract: quoter, Params: NewQuoteExactParams(testCurrency0, []*PathKey{hop}, nil)}).Validate(), "invalid request: params.exactAmount is nil"},
+		{"exactInput nil exactCurrency", (&QuoteExactInputRequest{Contract: quoter, Params: &QuoteExactParams{Path: []PathKey{hop}, ExactAmount: big.NewInt(1)}}).Validate(), "invalid request: params.exactCurrency is nil"},
+		{"exactInput zero path entry", (&QuoteExactInputRequest{Contract: quoter, Params: NewQuoteExactParams(testCurrency0, []PathKey{hop, {}}, big.NewInt(1))}).Validate(), "invalid request: params.path[1].intermediateCurrency is nil"},
+		{"exactInput nil intermediateCurrency", (&QuoteExactInputRequest{Contract: quoter, Params: NewQuoteExactParams(testCurrency0, []PathKey{{Fee: big.NewInt(1), TickSpacing: big.NewInt(1), Hooks: testHooks}}, big.NewInt(1))}).Validate(), "invalid request: params.path[0].intermediateCurrency is nil"},
+		{"exactInput nil path fee", (&QuoteExactInputRequest{Contract: quoter, Params: NewQuoteExactParams(testCurrency0, []PathKey{hop, {IntermediateCurrency: testHooks, TickSpacing: big.NewInt(1), Hooks: testHooks}}, big.NewInt(1))}).Validate(), "invalid request: params.path[1].fee is nil"},
+		{"exactInput nil path tickSpacing", (&QuoteExactInputRequest{Contract: quoter, Params: NewQuoteExactParams(testCurrency0, []PathKey{{IntermediateCurrency: testHooks, Fee: big.NewInt(1), Hooks: testHooks}}, big.NewInt(1))}).Validate(), "invalid request: params.path[0].tickSpacing is nil"},
+		{"exactInput nil path hooks", (&QuoteExactInputRequest{Contract: quoter, Params: NewQuoteExactParams(testCurrency0, []PathKey{{IntermediateCurrency: testHooks, Fee: big.NewInt(1), TickSpacing: big.NewInt(1)}}, big.NewInt(1))}).Validate(), "invalid request: params.path[0].hooks is nil"},
+		{"exactInput nil exactAmount", (&QuoteExactInputRequest{Contract: quoter, Params: NewQuoteExactParams(testCurrency0, []PathKey{hop}, nil)}).Validate(), "invalid request: params.exactAmount is nil"},
 		{"exactInput empty path", (&QuoteExactInputRequest{Contract: quoter, Params: NewQuoteExactParams(testCurrency0, nil, big.NewInt(1))}).Validate(), ""},
 		{"exactInput valid", (&QuoteExactInputRequest{Contract: quoter, Params: multi}).Validate(), ""},
 		{"exactOutput nil", (*QuoteExactOutputRequest)(nil).Validate(), "invalid request: request is nil"},
 		{"exactOutput empty", (&QuoteExactOutputRequest{}).Validate(), "invalid request: contract is nil"},
 		{"exactOutput nil params", (&QuoteExactOutputRequest{Contract: quoter}).Validate(), "invalid request: params is nil"},
-		{"exactOutput nil path entry", (&QuoteExactOutputRequest{Contract: quoter, Params: NewQuoteExactParams(testCurrency0, []*PathKey{nil}, big.NewInt(1))}).Validate(), "invalid request: params.path[0] is nil"},
+		{"exactOutput zero path entry", (&QuoteExactOutputRequest{Contract: quoter, Params: NewQuoteExactParams(testCurrency0, []PathKey{{}}, big.NewInt(1))}).Validate(), "invalid request: params.path[0].intermediateCurrency is nil"},
 		{"exactOutput valid", (&QuoteExactOutputRequest{Contract: quoter, Params: multi}).Validate(), ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -153,7 +153,7 @@ func TestNewQuoterRequestsSetFields(t *testing.T) {
 	quoter := testPoolManager
 	key := NewPoolKey(testCurrency0, testCurrency1, big.NewInt(500), big.NewInt(10), testHooks)
 	single := NewQuoteExactSingleParams(key, true, big.NewInt(7), []byte{0x01})
-	multi := NewQuoteExactParams(testCurrency0, []*PathKey{NewPathKey(testCurrency1, big.NewInt(500), big.NewInt(10), testHooks, nil)}, big.NewInt(8))
+	multi := NewQuoteExactParams(testCurrency0, []PathKey{*NewPathKey(testCurrency1, big.NewInt(500), big.NewInt(10), testHooks, nil)}, big.NewInt(8))
 
 	require.Equal(t, &MsgSenderRequest{Contract: quoter}, NewMsgSenderRequest(quoter))
 	require.Equal(t, &QuoteExactInputSingleRequest{Contract: quoter, Params: single}, NewQuoteExactInputSingleRequest(quoter, single))

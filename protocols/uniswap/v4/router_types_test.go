@@ -48,7 +48,7 @@ func TestNewExactInputParams(t *testing.T) {
 	currencyIn := types.MustNewAddressFromHex("0x6667c8dc9fbfec411e7c1ee2b24de960149f930f")
 	intermediateCurrency := types.MustNewAddressFromHex("0xba12222222228d8ba445958a75a0704d566bf2c8")
 	hooks := types.MustNewAddressFromHex("0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d")
-	path := []*PathKey{NewPathKey(intermediateCurrency, big.NewInt(3000), big.NewInt(60), hooks, nil)}
+	path := []PathKey{*NewPathKey(intermediateCurrency, big.NewInt(3000), big.NewInt(60), hooks, nil)}
 	minHopPriceX36 := []*big.Int{big.NewInt(123456789)}
 	amountIn := big.NewInt(1000)
 	amountOutMinimum := big.NewInt(900)
@@ -84,7 +84,7 @@ func TestNewExactOutputParams(t *testing.T) {
 	currencyOut := types.MustNewAddressFromHex("0x6667c8dc9fbfec411e7c1ee2b24de960149f930f")
 	intermediateCurrency := types.MustNewAddressFromHex("0xba12222222228d8ba445958a75a0704d566bf2c8")
 	hooks := types.MustNewAddressFromHex("0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d")
-	path := []*PathKey{NewPathKey(intermediateCurrency, big.NewInt(3000), big.NewInt(60), hooks, nil)}
+	path := []PathKey{*NewPathKey(intermediateCurrency, big.NewInt(3000), big.NewInt(60), hooks, nil)}
 	minHopPriceX36 := []*big.Int{big.NewInt(123456789)}
 	amountOut := big.NewInt(1000)
 	amountInMaximum := big.NewInt(1100)

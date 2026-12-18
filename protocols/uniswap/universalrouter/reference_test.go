@@ -46,11 +46,11 @@ func TestV4SwapExactOutRoute3MatchesReferenceSDK(t *testing.T) {
 	t.Logf("fixture: %s", fixture.Source)
 	t.Logf("swap: %s -> %s, exact out %s, amountInMaximum %s", fixture.Swap.Input, fixture.Swap.Output, fixture.Swap.AmountOut, fixture.Swap.AmountInMaximum)
 
-	path := make([]*v4.PathKey, len(fixture.Path))
+	path := make([]v4.PathKey, len(fixture.Path))
 	for i, key := range fixture.Path {
 		hookData, err := encoding.Hex.Decode(key.HookData)
 		require.NoError(t, err)
-		path[i] = v4.NewPathKey(types.MustNewAddressFromHex(key.IntermediateCurrency), big.NewInt(key.Fee), big.NewInt(key.TickSpacing), types.MustNewAddressFromHex(key.Hooks), hookData)
+		path[i] = *v4.NewPathKey(types.MustNewAddressFromHex(key.IntermediateCurrency), big.NewInt(key.Fee), big.NewInt(key.TickSpacing), types.MustNewAddressFromHex(key.Hooks), hookData)
 		t.Logf("path[%d]: intermediateCurrency %s, fee %d, tickSpacing %d, hooks %s, hookData %s", i, key.IntermediateCurrency, key.Fee, key.TickSpacing, key.Hooks, key.HookData)
 	}
 	minHopPriceX36 := make([]*big.Int, len(fixture.MinHopPriceX36))
@@ -123,11 +123,11 @@ func TestV4SwapExactInRoute3MatchesReferenceSDK(t *testing.T) {
 	t.Logf("fixture: %s", fixture.Source)
 	t.Logf("swap: %s -> %s, exact in %s, amountOutMinimum %s", fixture.Swap.Input, fixture.Swap.Output, fixture.Swap.AmountIn, fixture.Swap.AmountOutMinimum)
 
-	path := make([]*v4.PathKey, len(fixture.Path))
+	path := make([]v4.PathKey, len(fixture.Path))
 	for i, key := range fixture.Path {
 		hookData, err := encoding.Hex.Decode(key.HookData)
 		require.NoError(t, err)
-		path[i] = v4.NewPathKey(types.MustNewAddressFromHex(key.IntermediateCurrency), big.NewInt(key.Fee), big.NewInt(key.TickSpacing), types.MustNewAddressFromHex(key.Hooks), hookData)
+		path[i] = *v4.NewPathKey(types.MustNewAddressFromHex(key.IntermediateCurrency), big.NewInt(key.Fee), big.NewInt(key.TickSpacing), types.MustNewAddressFromHex(key.Hooks), hookData)
 		t.Logf("path[%d]: intermediateCurrency %s, fee %d, tickSpacing %d, hooks %s, hookData %s", i, key.IntermediateCurrency, key.Fee, key.TickSpacing, key.Hooks, key.HookData)
 	}
 	require.True(t, types.MustNewAddressFromHex(fixture.Path[len(fixture.Path)-1].IntermediateCurrency).Equal(types.MustNewAddressFromHex(fixture.Swap.Output)))

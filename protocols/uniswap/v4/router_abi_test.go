@@ -44,8 +44,8 @@ func TestDecodeActionSwapExactInSingleRejectsGarbage(t *testing.T) {
 }
 
 func TestEncodeDecodeActionSwapExactIn(t *testing.T) {
-	path := []*PathKey{
-		NewPathKey(testCurrency1, big.NewInt(3000), big.NewInt(60), testHooks, []byte{0x01}),
+	path := []PathKey{
+		*NewPathKey(testCurrency1, big.NewInt(3000), big.NewInt(60), testHooks, []byte{0x01}),
 	}
 	minHopPriceX36 := []*big.Int{big.NewInt(42)}
 	params := NewExactInputParams(testCurrency0, path, minHopPriceX36, big.NewInt(1000), big.NewInt(900))
@@ -72,7 +72,7 @@ func TestEncodeActionSwapExactInRejectsNilArgs(t *testing.T) {
 	_, err := EncodeActionSwapExactIn(nil)
 	require.Error(t, err)
 
-	_, err = EncodeActionSwapExactIn(NewExactInputParams(testCurrency0, []*PathKey{nil}, nil, big.NewInt(1), big.NewInt(1)))
+	_, err = EncodeActionSwapExactIn(NewExactInputParams(testCurrency0, []PathKey{{}}, nil, big.NewInt(1), big.NewInt(1)))
 	require.Error(t, err)
 }
 
@@ -116,8 +116,8 @@ func TestDecodeActionSwapExactOutSingleRejectsGarbage(t *testing.T) {
 }
 
 func TestEncodeDecodeActionSwapExactOut(t *testing.T) {
-	path := []*PathKey{
-		NewPathKey(testCurrency1, big.NewInt(3000), big.NewInt(60), testHooks, []byte{0x02}),
+	path := []PathKey{
+		*NewPathKey(testCurrency1, big.NewInt(3000), big.NewInt(60), testHooks, []byte{0x02}),
 	}
 	minHopPriceX36 := []*big.Int{big.NewInt(43)}
 	params := NewExactOutputParams(testCurrency0, path, minHopPriceX36, big.NewInt(1000), big.NewInt(1100))
@@ -144,7 +144,7 @@ func TestEncodeActionSwapExactOutRejectsNilArgs(t *testing.T) {
 	_, err := EncodeActionSwapExactOut(nil)
 	require.Error(t, err)
 
-	_, err = EncodeActionSwapExactOut(NewExactOutputParams(testCurrency0, []*PathKey{nil}, nil, big.NewInt(1), big.NewInt(1)))
+	_, err = EncodeActionSwapExactOut(NewExactOutputParams(testCurrency0, []PathKey{{}}, nil, big.NewInt(1), big.NewInt(1)))
 	require.Error(t, err)
 }
 

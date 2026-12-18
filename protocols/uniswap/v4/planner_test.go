@@ -9,7 +9,7 @@ import (
 
 func TestPlannerMatchesEncoders(t *testing.T) {
 	poolKey := NewPoolKey(testCurrency0, testCurrency1, big.NewInt(3000), big.NewInt(60), testHooks)
-	path := []*PathKey{NewPathKey(testCurrency1, big.NewInt(500), big.NewInt(10), testHooks, []byte{0x01})}
+	path := []PathKey{*NewPathKey(testCurrency1, big.NewInt(500), big.NewInt(10), testHooks, []byte{0x01})}
 	exactInSingle := NewExactInputSingleParams(poolKey, true, big.NewInt(1000), big.NewInt(900), big.NewInt(0), []byte{0xde, 0xad})
 	exactIn := NewExactInputParams(testCurrency0, path, []*big.Int{}, big.NewInt(1000), big.NewInt(900))
 	exactOutSingle := NewExactOutputSingleParams(poolKey, false, big.NewInt(500), big.NewInt(600), big.NewInt(0), []byte{})
@@ -164,19 +164,19 @@ func TestPlannerAppendReturnsErrorWithoutAppending(t *testing.T) {
 }
 
 func TestPlannerSwapsRequireHopsAndMatchingHopPrices(t *testing.T) {
-	hop := NewPathKey(testCurrency1, big.NewInt(500), big.NewInt(10), testHooks, []byte{})
-	one := []*PathKey{hop}
-	two := []*PathKey{hop, NewPathKey(testCurrency0, big.NewInt(3000), big.NewInt(60), testHooks, []byte{})}
+	hop := *NewPathKey(testCurrency1, big.NewInt(500), big.NewInt(10), testHooks, []byte{})
+	one := []PathKey{hop}
+	two := []PathKey{hop, *NewPathKey(testCurrency0, big.NewInt(3000), big.NewInt(60), testHooks, []byte{})}
 
 	for _, tc := range []struct {
 		name   string
-		path   []*PathKey
+		path   []PathKey
 		prices []*big.Int
 		want   string
 	}{
 		{"nil path", nil, nil, "path is empty"},
-		{"empty path", []*PathKey{}, []*big.Int{}, "path is empty"},
-		{"empty path with a price", []*PathKey{}, []*big.Int{big.NewInt(1)}, "path is empty"},
+		{"empty path", []PathKey{}, []*big.Int{}, "path is empty"},
+		{"empty path with a price", []PathKey{}, []*big.Int{big.NewInt(1)}, "path is empty"},
 		{"two prices for one hop", one, []*big.Int{big.NewInt(0), big.NewInt(0)}, "2 hop prices for 1 hops"},
 		{"one price for two hops", two, []*big.Int{big.NewInt(0)}, "1 hop prices for 2 hops"},
 		{"no prices", one, nil, ""},

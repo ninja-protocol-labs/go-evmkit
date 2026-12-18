@@ -531,14 +531,14 @@ func (s *ERC2771Suite) Test08ExecuteBatchWithoutRefundReceiver() {
 	before, err := DecodeNonces(countBefore)
 	s.Require().NoError(err)
 
-	requests := make([]*ForwardRequestData, 3)
+	requests := make([]ForwardRequestData, 3)
 	for i := range requests {
 		recordCall, err := s.recordFn.EncodeCall(fmt.Appendf(nil, "go-evmkit erc2771 Test08 #%d", i))
 		s.Require().NoError(err)
 		request := NewForwardRequest(s.user, s.recipient, big.NewInt(int64(i+1)), s.RequestGas, new(big.Int).Add(nonce, big.NewInt(int64(i))), deadline, recordCall)
 		sig, err := request.Sign(s.domain, s.userKey)
 		s.Require().NoError(err)
-		requests[i] = NewForwardRequestData(request, sig)
+		requests[i] = *NewForwardRequestData(request, sig)
 	}
 	batch := NewExecuteBatchRequest(s.forwarder, requests, nil)
 	s.Require().Equal(int64(6), batch.TotalValue().Int64())
@@ -546,7 +546,7 @@ func (s *ERC2771Suite) Test08ExecuteBatchWithoutRefundReceiver() {
 	expired := NewForwardRequest(s.user, s.recipient, big.NewInt(0), s.RequestGas, new(big.Int).Add(nonce, big.NewInt(3)), uint64(time.Now().Add(-time.Hour).Unix()), nil)
 	expiredSig, err := expired.Sign(s.domain, s.userKey)
 	s.Require().NoError(err)
-	atomicErr := s.erc2771.CallExecuteBatch(s.ctx, bind.NewCallOptions().WithFrom(s.relayer), NewExecuteBatchRequest(s.forwarder, append(append([]*ForwardRequestData{}, requests...), NewForwardRequestData(expired, expiredSig)), nil))
+	atomicErr := s.erc2771.CallExecuteBatch(s.ctx, bind.NewCallOptions().WithFrom(s.relayer), NewExecuteBatchRequest(s.forwarder, append(append([]ForwardRequestData{}, requests...), *NewForwardRequestData(expired, expiredSig)), nil))
 	s.Require().ErrorIs(atomicErr, ErrExpiredRequest)
 	s.Require().NoError(s.erc2771.CallExecuteBatch(s.ctx, bind.NewCallOptions().WithFrom(s.relayer), batch))
 
@@ -610,11 +610,11 @@ func (s *ERC2771Suite) Test09ExecuteBatchRefundsSkippedRequests() {
 	forged := NewForwardRequest(s.user, s.recipient, big.NewInt(11), s.RequestGas, new(big.Int).Add(nonce, big.NewInt(2)), deadline, recordCall)
 	forgedSig, err := forged.Sign(s.domain, forgerKey)
 	s.Require().NoError(err)
-	batch := NewExecuteBatchRequest(s.forwarder, []*ForwardRequestData{
-		NewForwardRequestData(valid, validSig),
-		NewForwardRequestData(expired, expiredSig),
-		NewForwardRequestData(failing, failingSig),
-		NewForwardRequestData(forged, forgedSig),
+	batch := NewExecuteBatchRequest(s.forwarder, []ForwardRequestData{
+		*NewForwardRequestData(valid, validSig),
+		*NewForwardRequestData(expired, expiredSig),
+		*NewForwardRequestData(failing, failingSig),
+		*NewForwardRequestData(forged, forgedSig),
 	}, refund)
 	s.Require().Equal(int64(19), batch.TotalValue().Int64())
 	s.Require().NoError(s.erc2771.CallExecuteBatch(s.ctx, bind.NewCallOptions().WithFrom(s.relayer), batch))

@@ -140,12 +140,9 @@ func EncodeRenew(rd *RenewData, paymentToken *types.Address) ([]byte, error) {
 }
 
 // EncodeRenewBatch returns the calldata for renewBatch(rds, paymentToken).
-func EncodeRenewBatch(rds []*RenewData, paymentToken *types.Address) ([]byte, error) {
+func EncodeRenewBatch(rds []RenewData, paymentToken *types.Address) ([]byte, error) {
 	items := make([]any, len(rds))
 	for i, rd := range rds {
-		if rd == nil {
-			return nil, fmt.Errorf("ethregistrar: encodeRenewBatch: rds[%d] is nil", i)
-		}
 		items[i] = []any{rd.Label, rd.Duration, rd.Referrer[:]}
 	}
 

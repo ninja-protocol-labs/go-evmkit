@@ -137,10 +137,10 @@ type MigrateBatchRequest struct {
 	Token      *types.Address
 	Controller *types.Address
 	From       *types.Address
-	Data       []*MigrationData
+	Data       []MigrationData
 }
 
-func NewMigrateBatchRequest(token, controller, from *types.Address, data []*MigrationData) *MigrateBatchRequest {
+func NewMigrateBatchRequest(token, controller, from *types.Address, data []MigrationData) *MigrateBatchRequest {
 	return &MigrateBatchRequest{
 		Token:      token,
 		Controller: controller,

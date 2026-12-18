@@ -27,9 +27,9 @@ import (
 func TestBatchQueryEncoding(t *testing.T) {
 	resolver := types.MustNewAddressFromHex("0x231b0Ee14048e9dCcD1d247744d114a4EB5E8E63")
 	vitalik := types.MustNewAddressFromHex("0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045")
-	requests := []*BatchRequest{
-		NewBatchRequest(resolver, []string{"https://a.example/{sender}/{data}.json", "https://b.example"}, []byte{0x3b, 0x3b, 0x57, 0xde}),
-		NewBatchRequest(vitalik, []string{}, []byte{}),
+	requests := []BatchRequest{
+		*NewBatchRequest(resolver, []string{"https://a.example/{sender}/{data}.json", "https://b.example"}, []byte{0x3b, 0x3b, 0x57, 0xde}),
+		*NewBatchRequest(vitalik, []string{}, []byte{}),
 	}
 
 	calldata, err := EncodeBatchQuery(requests)
@@ -55,10 +55,10 @@ func TestBatchQueryEncoding(t *testing.T) {
 }
 
 func TestBatchQueryEncodingRejects(t *testing.T) {
-	_, err := EncodeBatchQuery([]*BatchRequest{nil})
-	require.EqualError(t, err, "universalresolver: encodeBatchQuery: requests[0] or its sender is nil")
-	_, err = EncodeBatchQuery([]*BatchRequest{NewBatchRequest(types.MustNewAddressFromHex("0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045"), nil, nil), NewBatchRequest(nil, nil, nil)})
-	require.EqualError(t, err, "universalresolver: encodeBatchQuery: requests[1] or its sender is nil")
+	_, err := EncodeBatchQuery([]BatchRequest{{}})
+	require.EqualError(t, err, "universalresolver: encodeBatchQuery: requests[0].sender is nil")
+	_, err = EncodeBatchQuery([]BatchRequest{*NewBatchRequest(types.MustNewAddressFromHex("0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045"), nil, nil), *NewBatchRequest(nil, nil, nil)})
+	require.EqualError(t, err, "universalresolver: encodeBatchQuery: requests[1].sender is nil")
 
 	_, err = DecodeBatchQuery([]byte{0xa7, 0x80, 0xba})
 	require.ErrorContains(t, err, "universalresolver: decodeBatchQuery: ")
@@ -144,14 +144,14 @@ func TestBatchGatewayAnswersLocalBatches(t *testing.T) {
 	defer server.Close()
 	template := server.URL + "/{sender}/{data}.json"
 
-	nested, err := EncodeBatchQuery([]*BatchRequest{NewBatchRequest(sender, []string{template}, []byte{0x01})})
+	nested, err := EncodeBatchQuery([]BatchRequest{*NewBatchRequest(sender, []string{template}, []byte{0x01})})
 	require.NoError(t, err)
-	query, err := EncodeBatchQuery([]*BatchRequest{
-		NewBatchRequest(sender, []string{template}, []byte{0x01}),
-		NewBatchRequest(sender, []string{template}, []byte{0x02}),
-		NewBatchRequest(sender, []string{template}, []byte{0x03}),
-		NewBatchRequest(sender, []string{server.URL + "/down"}, []byte{0x04}),
-		NewBatchRequest(sender, []string{"https://ccip-v3.ens.xyz", LocalBatchGatewayURL}, nested),
+	query, err := EncodeBatchQuery([]BatchRequest{
+		*NewBatchRequest(sender, []string{template}, []byte{0x01}),
+		*NewBatchRequest(sender, []string{template}, []byte{0x02}),
+		*NewBatchRequest(sender, []string{template}, []byte{0x03}),
+		*NewBatchRequest(sender, []string{server.URL + "/down"}, []byte{0x04}),
+		*NewBatchRequest(sender, []string{"https://ccip-v3.ens.xyz", LocalBatchGatewayURL}, nested),
 	})
 	require.NoError(t, err)
 
@@ -185,7 +185,7 @@ func TestBatchGatewayAnswersLocalBatches(t *testing.T) {
 
 func TestBatchGatewayEncodesTransportFailuresAsErrorString(t *testing.T) {
 	sender := types.MustNewAddressFromHex("0x231b0Ee14048e9dCcD1d247744d114a4EB5E8E63")
-	query, err := EncodeBatchQuery([]*BatchRequest{NewBatchRequest(sender, []string{"ipfs://bafy/{data}"}, []byte{0x01})})
+	query, err := EncodeBatchQuery([]BatchRequest{*NewBatchRequest(sender, []string{"ipfs://bafy/{data}"}, []byte{0x01})})
 	require.NoError(t, err)
 
 	answer, err := NewBatchGateway(nil).Query(t.Context(), eip3668.NewOffchainLookup(sender, []string{LocalBatchGatewayURL}, query, [4]byte{}, nil))
@@ -211,9 +211,9 @@ func TestBatchGatewayRejectsInvalidQueries(t *testing.T) {
 
 func TestBatchGatewayCapsConcurrency(t *testing.T) {
 	sender := types.MustNewAddressFromHex("0x231b0Ee14048e9dCcD1d247744d114a4EB5E8E63")
-	requests := make([]*BatchRequest, 20)
+	requests := make([]BatchRequest, 20)
 	for i := range requests {
-		requests[i] = NewBatchRequest(sender, []string{"https://gateway.example"}, []byte{byte(i)})
+		requests[i] = *NewBatchRequest(sender, []string{"https://gateway.example"}, []byte{byte(i)})
 	}
 	query, err := EncodeBatchQuery(requests)
 	require.NoError(t, err)
@@ -249,15 +249,15 @@ func TestBatchGatewayCapsConcurrency(t *testing.T) {
 
 func TestBatchGatewayCapsNestedAndConcurrentBatchesTogether(t *testing.T) {
 	sender := types.MustNewAddressFromHex("0x231b0Ee14048e9dCcD1d247744d114a4EB5E8E63")
-	leaves := make([]*BatchRequest, 10)
+	leaves := make([]BatchRequest, 10)
 	for i := range leaves {
-		leaves[i] = NewBatchRequest(sender, []string{"https://gateway.example"}, []byte{byte(i)})
+		leaves[i] = *NewBatchRequest(sender, []string{"https://gateway.example"}, []byte{byte(i)})
 	}
 	inner, err := EncodeBatchQuery(leaves)
 	require.NoError(t, err)
-	query, err := EncodeBatchQuery([]*BatchRequest{
-		NewBatchRequest(sender, []string{LocalBatchGatewayURL}, inner),
-		NewBatchRequest(sender, []string{LocalBatchGatewayURL}, inner),
+	query, err := EncodeBatchQuery([]BatchRequest{
+		*NewBatchRequest(sender, []string{LocalBatchGatewayURL}, inner),
+		*NewBatchRequest(sender, []string{LocalBatchGatewayURL}, inner),
 	})
 	require.NoError(t, err)
 
@@ -323,19 +323,19 @@ func TestBatchGatewaySharedAcrossGoroutinesKeepsEveryAnswerInPlace(t *testing.T)
 	var wg sync.WaitGroup
 	for caller := range 16 {
 		wg.Go(func() {
-			leaves := make([]*BatchRequest, 4)
+			leaves := make([]BatchRequest, 4)
 			for i := range leaves {
-				leaves[i] = NewBatchRequest(sender, []string{"https://gateway.example"}, []byte{byte(caller), byte(12 + i)})
+				leaves[i] = *NewBatchRequest(sender, []string{"https://gateway.example"}, []byte{byte(caller), byte(12 + i)})
 			}
 			nested, err := EncodeBatchQuery(leaves)
 			if !assert.NoError(t, err) {
 				return
 			}
-			requests := make([]*BatchRequest, 13)
+			requests := make([]BatchRequest, 13)
 			for i := range 12 {
-				requests[i] = NewBatchRequest(sender, []string{"https://gateway.example"}, []byte{byte(caller), byte(i)})
+				requests[i] = *NewBatchRequest(sender, []string{"https://gateway.example"}, []byte{byte(caller), byte(i)})
 			}
-			requests[12] = NewBatchRequest(sender, []string{LocalBatchGatewayURL}, nested)
+			requests[12] = *NewBatchRequest(sender, []string{LocalBatchGatewayURL}, nested)
 			query, err := EncodeBatchQuery(requests)
 			if !assert.NoError(t, err) {
 				return
@@ -387,13 +387,13 @@ func TestBatchGatewayDefaultLimits(t *testing.T) {
 
 func TestBatchGatewayCapsRequestsPerLookup(t *testing.T) {
 	sender := types.MustNewAddressFromHex("0x231b0Ee14048e9dCcD1d247744d114a4EB5E8E63")
-	five := make([]*BatchRequest, 5)
+	five := make([]BatchRequest, 5)
 	for i := range five {
-		five[i] = NewBatchRequest(sender, []string{"https://gateway.example"}, []byte{byte(i)})
+		five[i] = *NewBatchRequest(sender, []string{"https://gateway.example"}, []byte{byte(i)})
 	}
 	atLimit, err := EncodeBatchQuery(five)
 	require.NoError(t, err)
-	overLimit, err := EncodeBatchQuery(append(five, NewBatchRequest(sender, []string{"https://gateway.example"}, []byte{0x05})))
+	overLimit, err := EncodeBatchQuery(append(five, *NewBatchRequest(sender, []string{"https://gateway.example"}, []byte{0x05})))
 	require.NoError(t, err)
 	inner := eip3668mocks.NewGateway(t)
 	inner.EXPECT().Query(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, lookup *eip3668.OffchainLookup) ([]byte, error) {
@@ -416,15 +416,15 @@ func TestBatchGatewayCapsRequestsPerLookup(t *testing.T) {
 
 func TestBatchGatewayNestedBatchesShareTheRequestBudget(t *testing.T) {
 	sender := types.MustNewAddressFromHex("0x231b0Ee14048e9dCcD1d247744d114a4EB5E8E63")
-	nested, err := EncodeBatchQuery([]*BatchRequest{
-		NewBatchRequest(sender, []string{"https://gateway.example"}, []byte{0x01}),
-		NewBatchRequest(sender, []string{"https://gateway.example"}, []byte{0x02}),
-		NewBatchRequest(sender, []string{"https://gateway.example"}, []byte{0x03}),
+	nested, err := EncodeBatchQuery([]BatchRequest{
+		*NewBatchRequest(sender, []string{"https://gateway.example"}, []byte{0x01}),
+		*NewBatchRequest(sender, []string{"https://gateway.example"}, []byte{0x02}),
+		*NewBatchRequest(sender, []string{"https://gateway.example"}, []byte{0x03}),
 	})
 	require.NoError(t, err)
-	query, err := EncodeBatchQuery([]*BatchRequest{
-		NewBatchRequest(sender, []string{LocalBatchGatewayURL}, nested),
-		NewBatchRequest(sender, []string{LocalBatchGatewayURL}, nested),
+	query, err := EncodeBatchQuery([]BatchRequest{
+		*NewBatchRequest(sender, []string{LocalBatchGatewayURL}, nested),
+		*NewBatchRequest(sender, []string{LocalBatchGatewayURL}, nested),
 	})
 	require.NoError(t, err)
 	inner := eip3668mocks.NewGateway(t)
@@ -466,11 +466,11 @@ func TestBatchGatewayNestedBatchesShareTheRequestBudget(t *testing.T) {
 
 func TestBatchGatewayCapsNestingDepth(t *testing.T) {
 	sender := types.MustNewAddressFromHex("0x231b0Ee14048e9dCcD1d247744d114a4EB5E8E63")
-	leaf, err := EncodeBatchQuery([]*BatchRequest{NewBatchRequest(sender, []string{"https://gateway.example"}, []byte{0x01})})
+	leaf, err := EncodeBatchQuery([]BatchRequest{*NewBatchRequest(sender, []string{"https://gateway.example"}, []byte{0x01})})
 	require.NoError(t, err)
-	depthTwo, err := EncodeBatchQuery([]*BatchRequest{NewBatchRequest(sender, []string{LocalBatchGatewayURL}, leaf)})
+	depthTwo, err := EncodeBatchQuery([]BatchRequest{*NewBatchRequest(sender, []string{LocalBatchGatewayURL}, leaf)})
 	require.NoError(t, err)
-	depthThree, err := EncodeBatchQuery([]*BatchRequest{NewBatchRequest(sender, []string{LocalBatchGatewayURL}, depthTwo)})
+	depthThree, err := EncodeBatchQuery([]BatchRequest{*NewBatchRequest(sender, []string{LocalBatchGatewayURL}, depthTwo)})
 	require.NoError(t, err)
 	inner := eip3668mocks.NewGateway(t)
 	inner.EXPECT().Query(mock.Anything, mock.Anything).Return([]byte{0xaa}, nil).Once()
@@ -502,7 +502,7 @@ func TestBatchGatewayCapsNestingDepth(t *testing.T) {
 
 func TestBatchGatewayStartsNothingOnACanceledContext(t *testing.T) {
 	sender := types.MustNewAddressFromHex("0x231b0Ee14048e9dCcD1d247744d114a4EB5E8E63")
-	query, err := EncodeBatchQuery([]*BatchRequest{NewBatchRequest(sender, []string{"https://gateway.example"}, []byte{0x01})})
+	query, err := EncodeBatchQuery([]BatchRequest{*NewBatchRequest(sender, []string{"https://gateway.example"}, []byte{0x01})})
 	require.NoError(t, err)
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
@@ -515,9 +515,9 @@ func TestBatchGatewayStartsNothingOnACanceledContext(t *testing.T) {
 
 func TestBatchGatewayStopsOnCancel(t *testing.T) {
 	sender := types.MustNewAddressFromHex("0x231b0Ee14048e9dCcD1d247744d114a4EB5E8E63")
-	requests := make([]*BatchRequest, 40)
+	requests := make([]BatchRequest, 40)
 	for i := range requests {
-		requests[i] = NewBatchRequest(sender, []string{"https://gateway.example"}, []byte{byte(i)})
+		requests[i] = *NewBatchRequest(sender, []string{"https://gateway.example"}, []byte{byte(i)})
 	}
 	query, err := EncodeBatchQuery(requests)
 	require.NoError(t, err)

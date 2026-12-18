@@ -214,7 +214,7 @@ func TestClientResolvesThroughTheLocalBatchGateway(t *testing.T) {
 	}))
 	defer server.Close()
 
-	query, err := EncodeBatchQuery([]*BatchRequest{NewBatchRequest(resolver, []string{server.URL + "/{sender}/{data}.json"}, []byte{0xab})})
+	query, err := EncodeBatchQuery([]BatchRequest{*NewBatchRequest(resolver, []string{server.URL + "/{sender}/{data}.json"}, []byte{0xab})})
 	require.NoError(t, err)
 	lookup := eip3668.NewOffchainLookup(contract, []string{"https://ccip-v3.ens.xyz", LocalBatchGatewayURL}, query, [4]byte{0x11, 0x22, 0x33, 0x44}, []byte{0x99})
 	revert, err := eip3668.EncodeOffchainLookup(lookup)

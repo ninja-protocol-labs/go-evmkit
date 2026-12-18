@@ -286,11 +286,11 @@ func (r *RenewRequest) Validate() error {
 // RenewBatchRequest is the input of renewBatch on Contract, paid in PaymentToken.
 type RenewBatchRequest struct {
 	Contract     *types.Address
-	RenewData    []*RenewData
+	RenewData    []RenewData
 	PaymentToken *types.Address
 }
 
-func NewRenewBatchRequest(contract *types.Address, renewData []*RenewData, paymentToken *types.Address) *RenewBatchRequest {
+func NewRenewBatchRequest(contract *types.Address, renewData []RenewData, paymentToken *types.Address) *RenewBatchRequest {
 	return &RenewBatchRequest{
 		Contract:     contract,
 		RenewData:    renewData,
@@ -312,9 +312,6 @@ func (r *RenewBatchRequest) Validate() error {
 	}
 
 	for i, rd := range r.RenewData {
-		if rd == nil {
-			return fmt.Errorf("%w: renew data[%d] is nil", bind.ErrInvalidRequest, i)
-		}
 		if rd.Label == "" {
 			return fmt.Errorf("%w: renew data[%d] label is empty", bind.ErrInvalidRequest, i)
 		}

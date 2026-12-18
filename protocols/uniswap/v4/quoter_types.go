@@ -28,11 +28,11 @@ func NewQuoteExactSingleParams(poolKey *PoolKey, zeroForOne bool, exactAmount *b
 // QuoteExactParams mirrors IV4Quoter.QuoteExactParams: a multi-hop quote starting from ExactCurrency.
 type QuoteExactParams struct {
 	ExactCurrency Currency
-	Path          []*PathKey
+	Path          []PathKey
 	ExactAmount   *big.Int
 }
 
-func NewQuoteExactParams(exactCurrency Currency, path []*PathKey, exactAmount *big.Int) *QuoteExactParams {
+func NewQuoteExactParams(exactCurrency Currency, path []PathKey, exactAmount *big.Int) *QuoteExactParams {
 	return &QuoteExactParams{
 		ExactCurrency: exactCurrency,
 		Path:          path,
@@ -235,10 +235,6 @@ func validateQuoteExactParams(p *QuoteExactParams) error {
 	}
 
 	for i, k := range p.Path {
-		if k == nil {
-			return fmt.Errorf("%w: params.path[%d] is nil", bind.ErrInvalidRequest, i)
-		}
-
 		if k.IntermediateCurrency == nil {
 			return fmt.Errorf("%w: params.path[%d].intermediateCurrency is nil", bind.ErrInvalidRequest, i)
 		}
