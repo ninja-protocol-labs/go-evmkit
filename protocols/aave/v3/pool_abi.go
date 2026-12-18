@@ -43,6 +43,9 @@ var (
 	getReservesListFn               = abi.NewFunction("getReservesList", nil, abi.NewTypes(abi.Slice(abi.Address)))
 	getReserveAddressByIDFn         = abi.NewFunction("getReserveAddressById", abi.NewTypes(abi.Uint16), abi.NewTypes(abi.Address))
 	addressesProviderFn             = abi.NewFunction("ADDRESSES_PROVIDER", nil, abi.NewTypes(abi.Address))
+	getConfigurationFn              = abi.NewFunction("getConfiguration", abi.NewTypes(abi.Address), abi.NewTypes(abi.Uint256))
+	getUserConfigurationFn          = abi.NewFunction("getUserConfiguration", abi.NewTypes(abi.Address), abi.NewTypes(abi.Uint256))
+	getUserEModeFn                  = abi.NewFunction("getUserEMode", abi.NewTypes(abi.Address), abi.NewTypes(abi.Uint256))
 )
 
 // Events from IPool.
@@ -565,6 +568,63 @@ func DecodeGetReserveAddressByID(data []byte) (*types.Address, error) {
 		return nil, fmt.Errorf("aavev3: decodeGetReserveAddressByID: %w", err)
 	}
 	return out, nil
+}
+
+// EncodeGetConfiguration returns the calldata for getConfiguration(asset).
+func EncodeGetConfiguration(asset *types.Address) ([]byte, error) {
+	data, err := getConfigurationFn.EncodeCall(asset)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: encodeGetConfiguration: %w", err)
+	}
+	return data, nil
+}
+
+// DecodeGetConfiguration decodes the return data of getConfiguration, a one-word ReserveConfigurationMap.
+func DecodeGetConfiguration(data []byte) (*ReserveConfiguration, error) {
+	word, err := getConfigurationFn.DecodeSingleReturn[*big.Int](data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: decodeGetConfiguration: %w", err)
+	}
+	return NewReserveConfiguration(word), nil
+}
+
+// EncodeGetUserConfiguration returns the calldata for getUserConfiguration(user).
+func EncodeGetUserConfiguration(user *types.Address) ([]byte, error) {
+	data, err := getUserConfigurationFn.EncodeCall(user)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: encodeGetUserConfiguration: %w", err)
+	}
+	return data, nil
+}
+
+// DecodeGetUserConfiguration decodes the return data of getUserConfiguration, a one-word UserConfigurationMap.
+func DecodeGetUserConfiguration(data []byte) (*UserConfiguration, error) {
+	word, err := getUserConfigurationFn.DecodeSingleReturn[*big.Int](data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: decodeGetUserConfiguration: %w", err)
+	}
+	return NewUserConfiguration(word), nil
+}
+
+// EncodeGetUserEMode returns the calldata for getUserEMode(user).
+func EncodeGetUserEMode(user *types.Address) ([]byte, error) {
+	data, err := getUserEModeFn.EncodeCall(user)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: encodeGetUserEMode: %w", err)
+	}
+	return data, nil
+}
+
+// DecodeGetUserEMode decodes the return data of getUserEMode, rejecting a category above 255 since categories are uint8.
+func DecodeGetUserEMode(data []byte) (*big.Int, error) {
+	category, err := getUserEModeFn.DecodeSingleReturn[*big.Int](data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: decodeGetUserEMode: %w", err)
+	}
+	if category.BitLen() > 8 {
+		return nil, fmt.Errorf("aavev3: decodeGetUserEMode: category %s does not fit uint8", category)
+	}
+	return category, nil
 }
 
 // EncodeAddressesProvider returns the calldata for ADDRESSES_PROVIDER().
