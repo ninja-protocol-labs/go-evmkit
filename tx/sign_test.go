@@ -133,3 +133,40 @@ func TestSignChecksSelfAuthorizationNonceWithoutFrom(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, sender.Equal(core.PubkeyToAddress(sponsor.PublicKey())))
 }
+
+func TestSignRejectsAuthorizationNoncesPastTheLimit(t *testing.T) {
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xa11ce))
+	require.NoError(t, err)
+	sponsor, err := types.NewPrivateKeyFromBig(big.NewInt(0x5b0))
+	require.NoError(t, err)
+	to := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	delegate := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+	maxNonce := ^uint64(0)
+
+	wrapped := core.Authorization{ChainID: big.NewInt(1), Address: delegate, Nonce: 0}
+	require.NoError(t, wrapped.Sign(key))
+	cfg := NewSetCodeTxConfigurator(nil, to, big.NewInt(0), nil, core.AuthorizationList{wrapped}).
+		WithChainID(big.NewInt(1)).WithNonce(maxNonce).WithGasLimit(100_000).WithGasTipCap(big.NewInt(1)).WithGasFeeCap(big.NewInt(2))
+	signed, err := Sign(t.Context(), mocks.NewClient(t), cfg.Builder(), cfg, key)
+	require.Nil(t, signed)
+	require.ErrorIs(t, err, ErrAuthorizationNonce)
+	require.ErrorContains(t, err, "authorization 0: ")
+	require.ErrorContains(t, err, "nonce 0, no nonce below 2^64-1 follows (tx nonce 18446744073709551615)")
+
+	last := core.Authorization{ChainID: big.NewInt(1), Address: delegate, Nonce: maxNonce - 1}
+	require.NoError(t, last.Sign(key))
+	next := core.Authorization{ChainID: big.NewInt(1), Address: delegate, Nonce: maxNonce}
+	require.NoError(t, next.Sign(sponsor))
+	cfg = NewSetCodeTxConfigurator(nil, to, big.NewInt(0), nil, core.AuthorizationList{last}).
+		WithChainID(big.NewInt(1)).WithNonce(maxNonce - 2).WithGasLimit(100_000).WithGasTipCap(big.NewInt(1)).WithGasFeeCap(big.NewInt(2))
+	signed, err = Sign(t.Context(), mocks.NewClient(t), cfg.Builder(), cfg, key)
+	require.NoError(t, err)
+	require.Equal(t, maxNonce-2, signed.AddressNonce())
+
+	cfg = NewSetCodeTxConfigurator(nil, to, big.NewInt(0), nil, core.AuthorizationList{next}).
+		WithChainID(big.NewInt(1)).WithNonce(7).WithGasLimit(100_000).WithGasTipCap(big.NewInt(1)).WithGasFeeCap(big.NewInt(2))
+	signed, err = Sign(t.Context(), mocks.NewClient(t), cfg.Builder(), cfg, key)
+	require.Nil(t, signed)
+	require.ErrorIs(t, err, ErrAuthorizationNonceMax)
+	require.EqualError(t, err, "tx: build set code tx: authorization 0: authorization nonce 2^64-1 is never applied")
+}

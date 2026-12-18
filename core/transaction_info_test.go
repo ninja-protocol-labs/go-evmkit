@@ -148,6 +148,16 @@ func TestTransactionInfoRejectsMalformed(t *testing.T) {
 		{"missing fee cap", func(raw map[string]any) { delete(raw, "maxFeePerGas") }, "core: transaction: missing maxFeePerGas"},
 		{"parity 2", func(raw map[string]any) { raw["yParity"] = "0x2" }, "core: transaction: yParity 2 is neither 0 nor 1"},
 		{"falls back to v", func(raw map[string]any) { delete(raw, "yParity"); raw["v"] = "0x5" }, "core: transaction: v 5 is neither 0 nor 1"},
+		{"v disagrees with yParity", func(raw map[string]any) { raw["v"] = "0x0" }, "core: transaction: v 0 does not match yParity 1"},
+		{"bad v next to yParity", func(raw map[string]any) { raw["v"] = "0xzz" }, "core: transaction: v: "},
+		{"authorization v disagrees with yParity", func(raw map[string]any) {
+			raw["type"] = "0x4"
+			raw["to"] = "0x1111111111111111111111111111111111111111"
+			raw["authorizationList"] = []any{map[string]any{
+				"chainId": "0x1", "address": "0x2222222222222222222222222222222222222222", "nonce": "0x0",
+				"yParity": "0x0", "v": "0x1", "r": "0x1", "s": "0x2",
+			}}
+		}, "core: transaction: authorizationList[0]: v 1 does not match yParity 0"},
 		{"access list wrong type", func(raw map[string]any) { raw["accessList"] = "x" }, "core: transaction: "},
 		{"access list missing address", func(raw map[string]any) { raw["accessList"] = []any{map[string]any{}} }, "core: transaction: core: accessList[0]: missing address"},
 		{"type-4 without authorization list", func(raw map[string]any) { raw["type"] = "0x4" }, "core: transaction: missing authorizationList"},

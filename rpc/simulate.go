@@ -172,6 +172,9 @@ func (b *SimulatedBlock) UnmarshalJSON(data []byte) error {
 			}
 		}
 		if c.Error != nil {
+			if out.Calls[i].Status {
+				return fmt.Errorf("rpc: simulatedBlock: calls[%d]: status 0x1 with an error", i)
+			}
 			out.Calls[i].Error = &ResponseError{Code: c.Error.Code, Message: c.Error.Message, Data: bytes.Clone(c.Error.Data)}
 		}
 	}

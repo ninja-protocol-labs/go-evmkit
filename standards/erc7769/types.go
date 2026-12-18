@@ -571,6 +571,9 @@ func (j *userOperationReceiptJSON) userOperationReceipt() (*UserOperationReceipt
 	if j.Receipt == nil {
 		return nil, fmt.Errorf("receipt is missing")
 	}
+	if *j.Success && !j.Receipt.Success() {
+		return nil, fmt.Errorf("success is true but the bundle transaction failed")
+	}
 	for i := range j.Logs {
 		if err := j.Receipt.CheckLog(&j.Logs[i]); err != nil {
 			return nil, fmt.Errorf("logs[%d]: %w", i, err)
