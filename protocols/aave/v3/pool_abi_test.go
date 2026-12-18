@@ -30,6 +30,7 @@ func TestPoolFunctionSelectors(t *testing.T) {
 		{"getReserveDataFn", getReserveDataFn, "0x35ea6a75"},
 		{"getReservesListFn", getReservesListFn, "0xd1946dbc"},
 		{"getReserveAddressByIDFn", getReserveAddressByIDFn, "0x52751797"},
+		{"addressesProviderFn", addressesProviderFn, "0x0542975c"},
 	} {
 		sel := tc.fn.Selector()
 		require.Equal(t, tc.want, encoding.Hex.EncodePrefixed(sel[:]), tc.name)

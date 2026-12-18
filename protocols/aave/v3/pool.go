@@ -1,4 +1,4 @@
-// Package v3 is a client for Aave V3's Pool, built against aave-v3-origin V3.8 and decoding v3.6 errors too.
+// Package v3 is a client for Aave V3's Pool and PoolAddressesProvider, built against aave-v3-origin V3.8 and decoding v3.6 errors too.
 package v3
 
 import (
@@ -25,6 +25,7 @@ type IPool interface {
 	GetReserveData(ctx context.Context, opts *bind.CallOptions, req *GetReserveDataRequest) (*ReserveDataLegacy, error)
 	GetReservesList(ctx context.Context, opts *bind.CallOptions, req *GetReservesListRequest) ([]*types.Address, error)
 	GetReserveAddressByID(ctx context.Context, opts *bind.CallOptions, req *GetReserveAddressByIDRequest) (*types.Address, error)
+	GetAddressesProvider(ctx context.Context, opts *bind.CallOptions, req *GetAddressesProviderRequest) (*types.Address, error)
 }
 
 var _ IPool = (*Pool)(nil)
@@ -278,6 +279,25 @@ func (p *Pool) GetReserveAddressByID(ctx context.Context, opts *bind.CallOptions
 	out, err := DecodeGetReserveAddressByID(data)
 	if err != nil {
 		return nil, fmt.Errorf("aavev3: getReserveAddressByID: %w", err)
+	}
+
+	return out, nil
+}
+
+// GetAddressesProvider returns the PoolAddressesProvider req.Contract was deployed for, to check a Pool against its market.
+func (p *Pool) GetAddressesProvider(ctx context.Context, opts *bind.CallOptions, req *GetAddressesProviderRequest) (*types.Address, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev3: addressesProvider: %w", err)
+	}
+
+	data, err := bind.Call(ctx, p.c, opts, req.Contract, EncodeAddressesProvider())
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: addressesProvider: %w", MapRevertError(err))
+	}
+
+	out, err := DecodeAddressesProvider(data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: addressesProvider: %w", err)
 	}
 
 	return out, nil

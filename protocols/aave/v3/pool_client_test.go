@@ -78,6 +78,9 @@ func TestPoolReadsSendCallAndDecode(t *testing.T) {
 		{"getReserveAddressByID", byIDData, addressWord, func(p *Pool) (any, error) {
 			return p.GetReserveAddressByID(t.Context(), opts, NewGetReserveAddressByIDRequest(pool, 3))
 		}, weth.String()},
+		{"getAddressesProvider", EncodeAddressesProvider(), addressWord, func(p *Pool) (any, error) {
+			return p.GetAddressesProvider(t.Context(), opts, NewGetAddressesProviderRequest(pool))
+		}, weth.String()},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			c := mocks.NewClient(t)
@@ -115,7 +118,7 @@ func TestPoolReadsRejectMalformedResult(t *testing.T) {
 			c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 				*e.Result.(*string) = result
 				return nil
-			}).Times(6)
+			}).Times(7)
 			p := NewPool(c)
 			ctx := t.Context()
 
@@ -137,6 +140,9 @@ func TestPoolReadsRejectMalformedResult(t *testing.T) {
 			asset, err := p.GetReserveAddressByID(ctx, nil, NewGetReserveAddressByIDRequest(pool, 3))
 			require.Nil(t, asset)
 			require.ErrorContains(t, err, "aavev3: getReserveAddressByID: ")
+			provider, err := p.GetAddressesProvider(ctx, nil, NewGetAddressesProviderRequest(pool))
+			require.Nil(t, provider)
+			require.ErrorContains(t, err, "aavev3: addressesProvider: ")
 		})
 	}
 }

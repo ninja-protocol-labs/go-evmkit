@@ -42,6 +42,7 @@ var (
 	getReserveDataFn                = abi.NewFunction("getReserveData", abi.NewTypes(abi.Address), abi.NewTypes(reserveDataLegacyTuple))
 	getReservesListFn               = abi.NewFunction("getReservesList", nil, abi.NewTypes(abi.Slice(abi.Address)))
 	getReserveAddressByIDFn         = abi.NewFunction("getReserveAddressById", abi.NewTypes(abi.Uint16), abi.NewTypes(abi.Address))
+	addressesProviderFn             = abi.NewFunction("ADDRESSES_PROVIDER", nil, abi.NewTypes(abi.Address))
 )
 
 // Events from IPool.
@@ -562,6 +563,20 @@ func DecodeGetReserveAddressByID(data []byte) (*types.Address, error) {
 	out, err := getReserveAddressByIDFn.DecodeSingleReturn[*types.Address](data)
 	if err != nil {
 		return nil, fmt.Errorf("aavev3: decodeGetReserveAddressByID: %w", err)
+	}
+	return out, nil
+}
+
+// EncodeAddressesProvider returns the calldata for ADDRESSES_PROVIDER().
+func EncodeAddressesProvider() []byte {
+	return addressesProviderFn.SelectorBytes()
+}
+
+// DecodeAddressesProvider decodes the return data of ADDRESSES_PROVIDER.
+func DecodeAddressesProvider(data []byte) (*types.Address, error) {
+	out, err := addressesProviderFn.DecodeSingleReturn[*types.Address](data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: decodeAddressesProvider: %w", err)
 	}
 	return out, nil
 }

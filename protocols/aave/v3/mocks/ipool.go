@@ -273,6 +273,80 @@ func (_c *IPool_CallWithdraw_Call) RunAndReturn(run func(ctx context.Context, op
 	return _c
 }
 
+// GetAddressesProvider provides a mock function for the type IPool
+func (_mock *IPool) GetAddressesProvider(ctx context.Context, opts *bind.CallOptions, req *v3.GetAddressesProviderRequest) (*types.Address, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetAddressesProvider")
+	}
+
+	var r0 *types.Address
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v3.GetAddressesProviderRequest) (*types.Address, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v3.GetAddressesProviderRequest) *types.Address); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*types.Address)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *v3.GetAddressesProviderRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IPool_GetAddressesProvider_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetAddressesProvider'
+type IPool_GetAddressesProvider_Call struct {
+	*mock.Call
+}
+
+// GetAddressesProvider is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *v3.GetAddressesProviderRequest
+func (_e *IPool_Expecter) GetAddressesProvider(ctx any, opts any, req any) *IPool_GetAddressesProvider_Call {
+	return &IPool_GetAddressesProvider_Call{Call: _e.mock.On("GetAddressesProvider", ctx, opts, req)}
+}
+
+func (_c *IPool_GetAddressesProvider_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *v3.GetAddressesProviderRequest)) *IPool_GetAddressesProvider_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *v3.GetAddressesProviderRequest
+		if args[2] != nil {
+			arg2 = args[2].(*v3.GetAddressesProviderRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IPool_GetAddressesProvider_Call) Return(address *types.Address, err error) *IPool_GetAddressesProvider_Call {
+	_c.Call.Return(address, err)
+	return _c
+}
+
+func (_c *IPool_GetAddressesProvider_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *v3.GetAddressesProviderRequest) (*types.Address, error)) *IPool_GetAddressesProvider_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // GetReserveAddressByID provides a mock function for the type IPool
 func (_mock *IPool) GetReserveAddressByID(ctx context.Context, opts *bind.CallOptions, req *v3.GetReserveAddressByIDRequest) (*types.Address, error) {
 	ret := _mock.Called(ctx, opts, req)
