@@ -163,6 +163,42 @@ func TestPlannerAppendReturnsErrorWithoutAppending(t *testing.T) {
 	require.Len(t, plan.Params(), 2)
 }
 
+func TestPlannerSwapsRequireHopsAndMatchingHopPrices(t *testing.T) {
+	hop := NewPathKey(testCurrency1, big.NewInt(500), big.NewInt(10), testHooks, []byte{})
+	one := []*PathKey{hop}
+	two := []*PathKey{hop, NewPathKey(testCurrency0, big.NewInt(3000), big.NewInt(60), testHooks, []byte{})}
+
+	for _, tc := range []struct {
+		name   string
+		path   []*PathKey
+		prices []*big.Int
+		want   string
+	}{
+		{"nil path", nil, nil, "path is empty"},
+		{"empty path", []*PathKey{}, []*big.Int{}, "path is empty"},
+		{"empty path with a price", []*PathKey{}, []*big.Int{big.NewInt(1)}, "path is empty"},
+		{"two prices for one hop", one, []*big.Int{big.NewInt(0), big.NewInt(0)}, "2 hop prices for 1 hops"},
+		{"one price for two hops", two, []*big.Int{big.NewInt(0)}, "1 hop prices for 2 hops"},
+		{"no prices", one, nil, ""},
+		{"one price per hop", two, []*big.Int{big.NewInt(0), big.NewInt(1)}, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			plan := NewPlanner()
+			errIn := plan.AppendSwapExactIn(NewExactInputParams(testCurrency0, tc.path, tc.prices, big.NewInt(1000), big.NewInt(900)))
+			errOut := plan.AppendSwapExactOut(NewExactOutputParams(testCurrency1, tc.path, tc.prices, big.NewInt(500), big.NewInt(600)))
+			if tc.want == "" {
+				require.NoError(t, errIn)
+				require.NoError(t, errOut)
+				require.Equal(t, []byte{ActionSwapExactIn, ActionSwapExactOut}, plan.Actions())
+				return
+			}
+			require.EqualError(t, errIn, "uniswapv4: planner: append SWAP_EXACT_IN: "+tc.want)
+			require.EqualError(t, errOut, "uniswapv4: planner: append SWAP_EXACT_OUT: "+tc.want)
+			require.Zero(t, plan.Len())
+		})
+	}
+}
+
 func TestPlannerStartsEmpty(t *testing.T) {
 	plan := NewPlanner()
 	require.Zero(t, plan.Len())
