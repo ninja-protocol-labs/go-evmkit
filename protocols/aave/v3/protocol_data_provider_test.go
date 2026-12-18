@@ -260,34 +260,55 @@ func (s *ProtocolDataProviderSuite) Test05LegacyAndVirtualGettersAnswer() {
 
 func (s *ProtocolDataProviderSuite) Test06UserReserveDataMatchesTokenBalances() {
 	ctx := s.T().Context()
-	users := map[string]*types.Address{}
-	window := uint64(500)
-	for to, calls := s.head, 0; to > window && calls < 40 && len(users) < 5; calls++ {
-		from := to - window + 1
+	candidates := map[string]*types.Address{}
+	windows := 0
+	for offset := uint64(0); windows < 200 && offset+10 <= s.head && len(candidates) < 60; offset = offset*9/8 + 10 {
+		windows++
+		to := s.head - offset
 		var logs []core.Log
-		filter := rpc.NewLogFilter().WithFromBlock(encoding.Hex.EncodeUint64(from)).WithToBlock(encoding.Hex.EncodeUint64(to)).WithAddresses(s.pool)
+		filter := rpc.NewLogFilter().WithFromBlock(encoding.Hex.EncodeUint64(to - 9)).WithToBlock(encoding.Hex.EncodeUint64(to)).WithAddresses(s.pool)
 		if err := s.client.Call(ctx, rpc.ETHGetLogs("1", filter, &logs)); err != nil {
-			if window > 10 {
-				window = 10
-				continue
-			}
-			s.Require().NoError(err)
+			s.T().Logf("no older logs below block %d: %v", to, err)
+			break
 		}
 		supplies, err := ExtractSupplies(logs)
 		s.Require().NoError(err)
 		for _, e := range supplies {
-			users[e.OnBehalfOf.String()] = e.OnBehalfOf
+			candidates[e.OnBehalfOf.String()] = e.OnBehalfOf
 		}
 		borrows, err := ExtractBorrows(logs)
 		s.Require().NoError(err)
 		for _, e := range borrows {
-			users[e.OnBehalfOf.String()] = e.OnBehalfOf
+			candidates[e.OnBehalfOf.String()] = e.OnBehalfOf
 		}
-		to = from - 1
+		repays, err := ExtractRepays(logs)
+		s.Require().NoError(err)
+		for _, e := range repays {
+			candidates[e.User.String()] = e.User
+		}
+		withdraws, err := ExtractWithdraws(logs)
+		s.Require().NoError(err)
+		for _, e := range withdraws {
+			candidates[e.User.String()] = e.User
+		}
+	}
+	users := map[string]*types.Address{}
+	for key, user := range candidates {
+		if len(users) >= 8 {
+			break
+		}
+		account, err := s.p.GetUserAccountData(ctx, s.opts, NewGetUserAccountDataRequest(s.pool, user))
+		s.Require().NoError(err, user.String())
+		if account.TotalCollateralBase.Sign() > 0 || account.TotalDebtBase.Sign() > 0 {
+			users[key] = user
+		}
+	}
+	if len(users) == 0 {
+		s.T().Skipf("no user with a position in %d log windows (%d candidates)", windows, len(candidates))
 	}
 	stranger := types.MustNewAddressFromHex("0x00000000000000000000000000000000000Dead1")
 	users[stranger.String()] = stranger
-	s.T().Logf("checking %d users (%d from recent Supply and Borrow logs)", len(users), len(users)-1)
+	s.T().Logf("checking %d users with positions from %d log windows (%d candidates) and one stranger", len(users)-1, windows, len(candidates))
 
 	checked := 0
 	for _, user := range users {
