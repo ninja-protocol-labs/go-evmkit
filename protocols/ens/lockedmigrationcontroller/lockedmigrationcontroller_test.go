@@ -352,9 +352,9 @@ func (s *LockedMigrationControllerSuite) Test04BatchMigratesEveryLockedName() {
 		}
 	}
 
-	var mds []*unlockedmigrationcontroller.MigrationData
+	var mds []unlockedmigrationcontroller.MigrationData
 	for _, label := range labels {
-		mds = append(mds, unlockedmigrationcontroller.NewMigrationData(label, s.newOwner, s.zero, s.zero))
+		mds = append(mds, *unlockedmigrationcontroller.NewMigrationData(label, s.newOwner, s.zero, s.zero))
 	}
 	migrate, err := unlockedmigrationcontroller.EncodeMigrateWrappedBatch(holder, s.contract, mds)
 	s.Require().NoError(err)

@@ -480,13 +480,13 @@ func TestWritesSignAndSend(t *testing.T) {
 	token := types.MustNewAddressFromHex("0x240b0316Df57887DBBE58b586508b19e633a14aa")
 	commitment := [32]byte(types.MustNewHashFromHex("0x7a8816ba8c7a54591f763ca94895dc39e0f2536dd05e4c2b47359fca9e165206").Bytes())
 	registration := NewRegistration("evmkit", owner, [32]byte{1}, owner, owner, 31536000, [32]byte{2})
-	renewData := []*RenewData{NewRenewData("evmkit", 31536000, [32]byte{}), NewRenewData("nick", 1, [32]byte{3})}
+	renewData := []RenewData{*NewRenewData("evmkit", 31536000, [32]byte{}), *NewRenewData("nick", 1, [32]byte{3})}
 
 	commitData, err := EncodeCommit(commitment)
 	require.NoError(t, err)
 	registerData, err := EncodeRegister(registration, token)
 	require.NoError(t, err)
-	renewCalldata, err := EncodeRenew(renewData[0], token)
+	renewCalldata, err := EncodeRenew(&renewData[0], token)
 	require.NoError(t, err)
 	renewBatchData, err := EncodeRenewBatch(renewData, token)
 	require.NoError(t, err)
@@ -514,7 +514,7 @@ func TestWritesSignAndSend(t *testing.T) {
 			"renew",
 			renewCalldata,
 			func(e *ETHRegistrar, opts *bind.TransactOptions) (core.Transaction, error) {
-				return e.Renew(t.Context(), opts, NewRenewRequest(contract, renewData[0], token))
+				return e.Renew(t.Context(), opts, NewRenewRequest(contract, &renewData[0], token))
 			},
 		},
 		{
@@ -620,7 +620,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 			"renewBatch with zero duration",
 			"0xa096b84400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001",
 			func(e *ETHRegistrar, opts *bind.TransactOptions) (core.Transaction, error) {
-				return e.RenewBatch(t.Context(), opts, NewRenewBatchRequest(contract, []*RenewData{NewRenewData("evmkit", 0, [32]byte{})}, token))
+				return e.RenewBatch(t.Context(), opts, NewRenewBatchRequest(contract, []RenewData{*NewRenewData("evmkit", 0, [32]byte{})}, token))
 			},
 			ErrDurationTooShort,
 		},

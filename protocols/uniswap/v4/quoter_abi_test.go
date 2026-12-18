@@ -137,9 +137,9 @@ func TestEncodeQuoteExactOutputSingleMatchesGoldenCalldata(t *testing.T) {
 
 func TestEncodeQuoteExactInputMatchesGoldenCalldata(t *testing.T) {
 	zero := types.MustNewAddressFromHex("0x0000000000000000000000000000000000000000")
-	path := []*PathKey{
-		NewPathKey(testCurrency0, big.NewInt(3000), big.NewInt(60), testHooks, []byte{0x01}),
-		NewPathKey(testCurrency1, big.NewInt(100), big.NewInt(-1), zero, []byte{}),
+	path := []PathKey{
+		*NewPathKey(testCurrency0, big.NewInt(3000), big.NewInt(60), testHooks, []byte{0x01}),
+		*NewPathKey(testCurrency1, big.NewInt(100), big.NewInt(-1), zero, []byte{}),
 	}
 	params := NewQuoteExactParams(testSender, path, big.NewInt(12345))
 
@@ -171,7 +171,7 @@ func TestEncodeQuoteExactInputMatchesGoldenCalldata(t *testing.T) {
 }
 
 func TestEncodeQuoteExactOutputEmptyPathMatchesGoldenCalldata(t *testing.T) {
-	params := NewQuoteExactParams(testSender, []*PathKey{}, big.NewInt(0))
+	params := NewQuoteExactParams(testSender, []PathKey{}, big.NewInt(0))
 
 	data, err := EncodeQuoteExactOutput(params)
 	require.NoError(t, err)
@@ -188,7 +188,7 @@ func TestEncodeQuoteExactOutputEmptyPathMatchesGoldenCalldata(t *testing.T) {
 func TestEncodeQuoteExactOutputNilPathEqualsEmptyPath(t *testing.T) {
 	nilPath, err := EncodeQuoteExactOutput(NewQuoteExactParams(testSender, nil, big.NewInt(7)))
 	require.NoError(t, err)
-	emptyPath, err := EncodeQuoteExactOutput(NewQuoteExactParams(testSender, []*PathKey{}, big.NewInt(7)))
+	emptyPath, err := EncodeQuoteExactOutput(NewQuoteExactParams(testSender, []PathKey{}, big.NewInt(7)))
 	require.NoError(t, err)
 	require.Equal(t, emptyPath, nilPath)
 }
@@ -216,7 +216,7 @@ func TestEncodeQuoteExactInputSingleAndOutputSingleDifferOnlyInSelector(t *testi
 }
 
 func TestEncodeQuoteExactInputAndOutputDifferOnlyInSelector(t *testing.T) {
-	path := []*PathKey{NewPathKey(testCurrency1, big.NewInt(3000), big.NewInt(60), testHooks, []byte{0xaa})}
+	path := []PathKey{*NewPathKey(testCurrency1, big.NewInt(3000), big.NewInt(60), testHooks, []byte{0xaa})}
 	params := NewQuoteExactParams(testCurrency0, path, big.NewInt(1000))
 
 	in, err := EncodeQuoteExactInput(params)
@@ -272,7 +272,7 @@ func TestEncodeQuoteExactInputSingleRoundTripViaDecodeCall(t *testing.T) {
 }
 
 func TestEncodeQuoteExactInputRoundTripViaDecodeCall(t *testing.T) {
-	path := make([]*PathKey, 5)
+	path := make([]PathKey, 5)
 	for i := range path {
 		currency := types.NewAddressFromBytes([]byte{byte(i + 1), 0xaa, 0xbb})
 		hooks := types.NewAddressFromBytes([]byte{0xcc, byte(i)})
@@ -280,7 +280,7 @@ func TestEncodeQuoteExactInputRoundTripViaDecodeCall(t *testing.T) {
 		for j := range hookData {
 			hookData[j] = byte(i ^ j)
 		}
-		path[i] = NewPathKey(currency, big.NewInt(int64(100*(i+1))), big.NewInt(int64(-i*7)), hooks, hookData)
+		path[i] = *NewPathKey(currency, big.NewInt(int64(100*(i+1))), big.NewInt(int64(-i*7)), hooks, hookData)
 	}
 	params := NewQuoteExactParams(testCurrency0, path, big.NewInt(987654321))
 
@@ -344,16 +344,16 @@ func TestEncodeQuoteExactNilParams(t *testing.T) {
 	require.ErrorContains(t, err, "params must not be nil")
 }
 
-func TestEncodeQuoteExactNilPathEntry(t *testing.T) {
-	path := []*PathKey{
-		NewPathKey(testCurrency1, big.NewInt(3000), big.NewInt(60), testHooks, nil),
-		nil,
+func TestEncodeQuoteExactZeroPathEntry(t *testing.T) {
+	path := []PathKey{
+		*NewPathKey(testCurrency1, big.NewInt(3000), big.NewInt(60), testHooks, nil),
+		{},
 	}
 	params := NewQuoteExactParams(testCurrency0, path, big.NewInt(1))
 	_, err := EncodeQuoteExactInput(params)
-	require.ErrorContains(t, err, "path[1] must not be nil")
+	require.ErrorContains(t, err, "abi: address is nil")
 	_, err = EncodeQuoteExactOutput(params)
-	require.ErrorContains(t, err, "path[1] must not be nil")
+	require.ErrorContains(t, err, "abi: address is nil")
 }
 
 func TestEncodeQuoteExactSingleRejectsOutOfRangeValues(t *testing.T) {
@@ -386,8 +386,8 @@ func TestEncodeQuoteExactRejectsOutOfRangeValues(t *testing.T) {
 	}{
 		{"exactAmountOverflowsUint128", NewQuoteExactParams(testCurrency0, nil, twoPow128)},
 		{"exactAmountNegative", NewQuoteExactParams(testCurrency0, nil, big.NewInt(-1))},
-		{"pathFeeOverflowsUint24", NewQuoteExactParams(testCurrency0, []*PathKey{NewPathKey(testCurrency1, big.NewInt(1<<24), big.NewInt(60), testHooks, nil)}, big.NewInt(1))},
-		{"pathTickSpacingOverflowsInt24", NewQuoteExactParams(testCurrency0, []*PathKey{NewPathKey(testCurrency1, big.NewInt(3000), big.NewInt(1<<23), testHooks, nil)}, big.NewInt(1))},
+		{"pathFeeOverflowsUint24", NewQuoteExactParams(testCurrency0, []PathKey{*NewPathKey(testCurrency1, big.NewInt(1<<24), big.NewInt(60), testHooks, nil)}, big.NewInt(1))},
+		{"pathTickSpacingOverflowsInt24", NewQuoteExactParams(testCurrency0, []PathKey{*NewPathKey(testCurrency1, big.NewInt(3000), big.NewInt(1<<23), testHooks, nil)}, big.NewInt(1))},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

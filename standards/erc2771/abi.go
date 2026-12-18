@@ -118,13 +118,13 @@ func EncodeExecute(request *ForwardRequestData) ([]byte, error) {
 }
 
 // EncodeExecuteBatch returns the calldata for executeBatch(requests, refundReceiver); a nil refundReceiver encodes the zero address (atomic batch).
-func EncodeExecuteBatch(requests []*ForwardRequestData, refundReceiver *types.Address) ([]byte, error) {
+func EncodeExecuteBatch(requests []ForwardRequestData, refundReceiver *types.Address) ([]byte, error) {
 	tuples := make([]any, len(requests))
 	for i, request := range requests {
 		if err := request.Validate(); err != nil {
 			return nil, fmt.Errorf("erc2771: encodeExecuteBatch: requests[%d]: %w", i, err)
 		}
-		tuples[i] = forwardRequestTuple(request)
+		tuples[i] = forwardRequestTuple(&request)
 	}
 	if refundReceiver == nil {
 		refundReceiver = types.ZeroAddress()

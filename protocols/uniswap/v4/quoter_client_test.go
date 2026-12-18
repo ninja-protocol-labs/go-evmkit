@@ -24,9 +24,9 @@ func TestQuoterReadsSendCallAndDecode(t *testing.T) {
 	opts := bind.NewCallOptions().WithFrom(from).WithBlock("0x2a")
 	key := NewPoolKey(testCurrency0, testCurrency1, big.NewInt(3000), big.NewInt(60), testHooks)
 	single := NewQuoteExactSingleParams(key, true, big.NewInt(1_000_000), []byte{0x01})
-	multi := NewQuoteExactParams(testCurrency0, []*PathKey{
-		NewPathKey(testCurrency1, big.NewInt(500), big.NewInt(10), testHooks, nil),
-		NewPathKey(testHooks, big.NewInt(3000), big.NewInt(60), testHooks, []byte{0x02}),
+	multi := NewQuoteExactParams(testCurrency0, []PathKey{
+		*NewPathKey(testCurrency1, big.NewInt(500), big.NewInt(10), testHooks, nil),
+		*NewPathKey(testHooks, big.NewInt(3000), big.NewInt(60), testHooks, []byte{0x02}),
 	}, big.NewInt(2_000_000))
 	maxUint256 := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1))
 
@@ -239,8 +239,8 @@ func TestQuoterMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	require.EqualError(t, err, "uniswapv4: quoterMsgSender: invalid request: contract is nil")
 	_, err = q.CallQuoteExactInputSingle(ctx, nil, NewQuoteExactInputSingleRequest(quoter, NewQuoteExactSingleParams(nil, true, big.NewInt(1), nil)))
 	require.EqualError(t, err, "uniswapv4: callQuoteExactInputSingle: invalid request: params.poolKey is nil")
-	_, err = q.CallQuoteExactInput(ctx, nil, NewQuoteExactInputRequest(quoter, NewQuoteExactParams(testCurrency0, []*PathKey{nil}, big.NewInt(1))))
-	require.EqualError(t, err, "uniswapv4: callQuoteExactInput: invalid request: params.path[0] is nil")
+	_, err = q.CallQuoteExactInput(ctx, nil, NewQuoteExactInputRequest(quoter, NewQuoteExactParams(testCurrency0, []PathKey{{}}, big.NewInt(1))))
+	require.EqualError(t, err, "uniswapv4: callQuoteExactInput: invalid request: params.path[0].intermediateCurrency is nil")
 	_, err = q.CallQuoteExactOutputSingle(ctx, nil, NewQuoteExactOutputSingleRequest(quoter, NewQuoteExactSingleParams(key, true, nil, nil)))
 	require.EqualError(t, err, "uniswapv4: callQuoteExactOutputSingle: invalid request: params.exactAmount is nil")
 	_, err = q.CallQuoteExactOutput(ctx, nil, NewQuoteExactOutputRequest(nil, NewQuoteExactParams(testCurrency0, nil, big.NewInt(1))))
@@ -250,7 +250,7 @@ func TestQuoterMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	_, err = q.CallQuoteExactInputSingle(ctx, nil, NewQuoteExactInputSingleRequest(quoter, NewQuoteExactSingleParams(key, true, new(big.Int).Lsh(big.NewInt(1), 128), nil)))
 	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
 	require.ErrorContains(t, err, "uniswapv4: callQuoteExactInputSingle: ")
-	_, err = q.CallQuoteExactOutput(ctx, nil, NewQuoteExactOutputRequest(quoter, NewQuoteExactParams(testCurrency0, []*PathKey{NewPathKey(testCurrency1, big.NewInt(1<<24), big.NewInt(60), testHooks, nil)}, big.NewInt(1))))
+	_, err = q.CallQuoteExactOutput(ctx, nil, NewQuoteExactOutputRequest(quoter, NewQuoteExactParams(testCurrency0, []PathKey{*NewPathKey(testCurrency1, big.NewInt(1<<24), big.NewInt(60), testHooks, nil)}, big.NewInt(1))))
 	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
 }
 

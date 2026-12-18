@@ -286,7 +286,7 @@ func (s *ETHRenewerV1Suite) Test05RenewExtendsV2AndV1() {
 }
 
 func (s *ETHRenewerV1Suite) Test06RenewBatchPaysOnceForEveryEntry() {
-	rds := []*ethregistrar.RenewData{ethregistrar.NewRenewData("test", 1, [32]byte{}), ethregistrar.NewRenewData("alice", 1, [32]byte{31: 1})}
+	rds := []ethregistrar.RenewData{*ethregistrar.NewRenewData("test", 1, [32]byte{}), *ethregistrar.NewRenewData("alice", 1, [32]byte{31: 1})}
 	total := big.NewInt(0)
 	for _, rd := range rds {
 		price, err := s.renewer.GetRenewPrice(s.ctx, nil, ethregistrar.NewPriceRequest(s.contract, rd.Label, rd.Duration, s.paymentToken))

@@ -51,13 +51,13 @@ func NewExactInputSingleParams(poolKey *PoolKey, zeroForOne bool, amountIn, amou
 // ExactInputParams mirrors IV4Router's ExactInputParams: a multi-hop exact-input swap starting from CurrencyIn and following Path.
 type ExactInputParams struct {
 	CurrencyIn       Currency
-	Path             []*PathKey
+	Path             []PathKey
 	MinHopPriceX36   []*big.Int
 	AmountIn         *big.Int
 	AmountOutMinimum *big.Int
 }
 
-func NewExactInputParams(currencyIn Currency, path []*PathKey, minHopPriceX36 []*big.Int, amountIn, amountOutMinimum *big.Int) *ExactInputParams {
+func NewExactInputParams(currencyIn Currency, path []PathKey, minHopPriceX36 []*big.Int, amountIn, amountOutMinimum *big.Int) *ExactInputParams {
 	return &ExactInputParams{
 		CurrencyIn:       currencyIn,
 		Path:             path,
@@ -91,13 +91,13 @@ func NewExactOutputSingleParams(poolKey *PoolKey, zeroForOne bool, amountOut, am
 // ExactOutputParams mirrors IV4Router's ExactOutputParams: a multi-hop exact-output swap ending at CurrencyOut and following Path.
 type ExactOutputParams struct {
 	CurrencyOut     Currency
-	Path            []*PathKey
+	Path            []PathKey
 	MinHopPriceX36  []*big.Int
 	AmountOut       *big.Int
 	AmountInMaximum *big.Int
 }
 
-func NewExactOutputParams(currencyOut Currency, path []*PathKey, minHopPriceX36 []*big.Int, amountOut, amountInMaximum *big.Int) *ExactOutputParams {
+func NewExactOutputParams(currencyOut Currency, path []PathKey, minHopPriceX36 []*big.Int, amountOut, amountInMaximum *big.Int) *ExactOutputParams {
 	return &ExactOutputParams{
 		CurrencyOut:     currencyOut,
 		Path:            path,

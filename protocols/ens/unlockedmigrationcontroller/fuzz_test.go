@@ -23,9 +23,9 @@ func FuzzMigrationDataRoundTrips(f *testing.F) {
 		}
 		owner := types.NewAddressFromBytes(core.Keccak256(seed).Bytes()[12:])
 		resolver := types.NewAddressFromBytes(core.Keccak256(append([]byte{1}, seed...)).Bytes()[12:])
-		mds := []*MigrationData{NewMigrationData(first, owner, owner, resolver), NewMigrationData(second, resolver, owner, owner)}
+		mds := []MigrationData{*NewMigrationData(first, owner, owner, resolver), *NewMigrationData(second, resolver, owner, owner)}
 
-		data, err := EncodeMigrationData(mds[0])
+		data, err := EncodeMigrationData(&mds[0])
 		require.NoError(t, err)
 		require.GreaterOrEqual(t, len(data), 7*32)
 		vals, err := abi.Unpack(migrationDataArgs, data)

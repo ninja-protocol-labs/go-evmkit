@@ -179,7 +179,7 @@ func FuzzEncodeActionSwapExactInRoundTrip(f *testing.F) {
 		currencyIn := types.NewAddressFromBytes(currencyInRaw)
 
 		count := int(n % 8)
-		path := make([]*PathKey, count)
+		path := make([]PathKey, count)
 		minHopPriceX36 := make([]*big.Int, count)
 		for i := range path {
 			h := append(append([]byte{}, seed...), byte(i))
@@ -187,7 +187,7 @@ func FuzzEncodeActionSwapExactInRoundTrip(f *testing.F) {
 			fee := new(big.Int).SetBytes([]byte{byte(i), byte(i * 7)})
 			tickSpacing := new(big.Int).SetBytes([]byte{byte(i * 3)})
 			hooks := types.NewAddressFromBytes(append(h, byte(i)))
-			path[i] = NewPathKey(intermediate, fee, tickSpacing, hooks, []byte{byte(i)})
+			path[i] = *NewPathKey(intermediate, fee, tickSpacing, hooks, []byte{byte(i)})
 			hopPriceSeed := append(h, byte(i*5))
 			if len(hopPriceSeed) > 32 {
 				hopPriceSeed = hopPriceSeed[len(hopPriceSeed)-32:]
@@ -241,7 +241,7 @@ func FuzzEncodeActionSwapExactOutRoundTrip(f *testing.F) {
 		currencyOut := types.NewAddressFromBytes(currencyOutRaw)
 
 		count := int(n % 8)
-		path := make([]*PathKey, count)
+		path := make([]PathKey, count)
 		minHopPriceX36 := make([]*big.Int, count)
 		for i := range path {
 			h := append(append([]byte{}, seed...), byte(i))
@@ -249,7 +249,7 @@ func FuzzEncodeActionSwapExactOutRoundTrip(f *testing.F) {
 			fee := new(big.Int).SetBytes([]byte{byte(i), byte(i * 7)})
 			tickSpacing := new(big.Int).SetBytes([]byte{byte(i * 3)})
 			hooks := types.NewAddressFromBytes(append(h, byte(i)))
-			path[i] = NewPathKey(intermediate, fee, tickSpacing, hooks, []byte{byte(i)})
+			path[i] = *NewPathKey(intermediate, fee, tickSpacing, hooks, []byte{byte(i)})
 			hopPriceSeed := append(h, byte(i*5))
 			if len(hopPriceSeed) > 32 {
 				hopPriceSeed = hopPriceSeed[len(hopPriceSeed)-32:]

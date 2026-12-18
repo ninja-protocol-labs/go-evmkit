@@ -31,7 +31,7 @@ func TestConstructors(t *testing.T) {
 	require.Equal(t, &NoncesRequest{Contract: forwarder, Owner: from}, NewNoncesRequest(forwarder, from))
 	require.Equal(t, &VerifyRequest{Contract: forwarder, Request: signed}, NewVerifyRequest(forwarder, signed))
 	require.Equal(t, &ExecuteRequest{Contract: forwarder, Request: signed}, NewExecuteRequest(forwarder, signed))
-	require.Equal(t, &ExecuteBatchRequest{Contract: forwarder, Requests: []*ForwardRequestData{signed}, RefundReceiver: from}, NewExecuteBatchRequest(forwarder, []*ForwardRequestData{signed}, from))
+	require.Equal(t, &ExecuteBatchRequest{Contract: forwarder, Requests: []ForwardRequestData{*signed}, RefundReceiver: from}, NewExecuteBatchRequest(forwarder, []ForwardRequestData{*signed}, from))
 	require.Equal(t, &ExecutedForwardRequestEvent{Contract: forwarder, Signer: from, Nonce: big.NewInt(3), Success: true}, NewExecutedForwardRequestEvent(forwarder, from, big.NewInt(3), true))
 	require.Equal(t, &InvalidSignerError{Signer: to, From: from}, NewInvalidSignerError(to, from))
 	require.Equal(t, &MismatchedValueError{RequestedValue: big.NewInt(1), MsgValue: big.NewInt(2)}, NewMismatchedValueError(big.NewInt(1), big.NewInt(2)))
@@ -182,7 +182,7 @@ func TestRequestsValidate(t *testing.T) {
 		{"ExecuteRequest signature", NewExecuteRequest(addr, NewForwardRequestData(request, nil)), "invalid request: signature is nil or empty"},
 		{"ExecuteBatchRequest nil", (*ExecuteBatchRequest)(nil), "invalid request: request is nil"},
 		{"ExecuteBatchRequest contract", NewExecuteBatchRequest(nil, nil, nil), "invalid request: contract is nil"},
-		{"ExecuteBatchRequest element", NewExecuteBatchRequest(addr, []*ForwardRequestData{signed, nil}, nil), "requests[1]: invalid request: forward request data is nil"},
+		{"ExecuteBatchRequest element", NewExecuteBatchRequest(addr, []ForwardRequestData{*signed, {}}, nil), "requests[1]: invalid request: forward request is nil"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -200,7 +200,7 @@ func TestRequestsValidate(t *testing.T) {
 		NewVerifyRequest(addr, signed),
 		NewExecuteRequest(addr, signed),
 		NewExecuteBatchRequest(addr, nil, nil),
-		NewExecuteBatchRequest(addr, []*ForwardRequestData{signed, signed}, addr),
+		NewExecuteBatchRequest(addr, []ForwardRequestData{*signed, *signed}, addr),
 	} {
 		require.NoError(t, ok.Validate())
 	}
@@ -210,10 +210,10 @@ func TestExecuteBatchTotalValue(t *testing.T) {
 	addr := types.MustNewAddressFromHex("0x3333333333333333333333333333333333333333")
 
 	require.Zero(t, NewExecuteBatchRequest(addr, nil, nil).TotalValue().Sign())
-	batch := NewExecuteBatchRequest(addr, []*ForwardRequestData{
-		NewForwardRequestData(NewForwardRequest(addr, addr, big.NewInt(3), big.NewInt(0), big.NewInt(0), 0, nil), nil),
-		NewForwardRequestData(NewForwardRequest(addr, addr, big.NewInt(0), big.NewInt(0), big.NewInt(1), 0, nil), nil),
-		NewForwardRequestData(NewForwardRequest(addr, addr, new(big.Int).Lsh(big.NewInt(1), 200), big.NewInt(0), big.NewInt(2), 0, nil), nil),
+	batch := NewExecuteBatchRequest(addr, []ForwardRequestData{
+		*NewForwardRequestData(NewForwardRequest(addr, addr, big.NewInt(3), big.NewInt(0), big.NewInt(0), 0, nil), nil),
+		*NewForwardRequestData(NewForwardRequest(addr, addr, big.NewInt(0), big.NewInt(0), big.NewInt(1), 0, nil), nil),
+		*NewForwardRequestData(NewForwardRequest(addr, addr, new(big.Int).Lsh(big.NewInt(1), 200), big.NewInt(0), big.NewInt(2), 0, nil), nil),
 	}, nil)
 	want := new(big.Int).Add(new(big.Int).Lsh(big.NewInt(1), 200), big.NewInt(3))
 	require.Zero(t, want.Cmp(batch.TotalValue()))

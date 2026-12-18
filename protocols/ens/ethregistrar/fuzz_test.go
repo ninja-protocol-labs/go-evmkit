@@ -90,12 +90,12 @@ func FuzzRenewBatchCalldataRoundTrips(f *testing.F) {
 	f.Add("", "", uint64(0), uint64(0), uint8(0))
 	f.Fuzz(func(t *testing.T, first, second string, d1, d2 uint64, n uint8) {
 		token := types.MustNewAddressFromHex("0x240b0316Df57887DBBE58b586508b19e633a14aa")
-		var rds []*RenewData
+		var rds []RenewData
 		for i := range int(n % 8) {
 			if i%2 == 0 {
-				rds = append(rds, NewRenewData(first, d1, [32]byte{byte(i)}))
+				rds = append(rds, *NewRenewData(first, d1, [32]byte{byte(i)}))
 			} else {
-				rds = append(rds, NewRenewData(second, d2, [32]byte{byte(i)}))
+				rds = append(rds, *NewRenewData(second, d2, [32]byte{byte(i)}))
 			}
 		}
 
@@ -116,7 +116,7 @@ func FuzzRenewBatchCalldataRoundTrips(f *testing.F) {
 		require.True(t, token.Equal(vals[1].(*types.Address)))
 
 		if len(rds) > 0 {
-			single, err := EncodeRenew(rds[0], token)
+			single, err := EncodeRenew(&rds[0], token)
 			require.NoError(t, err)
 			vals, err := renewFn.DecodeCall(single)
 			require.NoError(t, err)

@@ -250,9 +250,6 @@ func EncodeActionSwapExactIn(p *ExactInputParams) ([]byte, error) {
 	}
 	path := make([]any, len(p.Path))
 	for i, k := range p.Path {
-		if k == nil {
-			return nil, fmt.Errorf("uniswapv4: encodeActionSwapExactIn: path[%d] must not be nil", i)
-		}
 		path[i] = []any{k.IntermediateCurrency, k.Fee, k.TickSpacing, k.Hooks, k.HookData}
 	}
 	minHopPriceX36 := make([]any, len(p.MinHopPriceX36))
@@ -286,7 +283,7 @@ func DecodeActionSwapExactIn(data []byte) (*ExactInputParams, error) {
 	if !ok {
 		return nil, fmt.Errorf("uniswapv4: decodeActionSwapExactIn: unexpected decoded type for path: %T", fields[1])
 	}
-	path := make([]*PathKey, len(pathVals))
+	path := make([]PathKey, len(pathVals))
 	for i, v := range pathVals {
 		pathKeyFields, ok := v.([]any)
 		if !ok {
@@ -312,7 +309,7 @@ func DecodeActionSwapExactIn(data []byte) (*ExactInputParams, error) {
 		if !ok {
 			return nil, fmt.Errorf("uniswapv4: decodeActionSwapExactIn: unexpected decoded type for path[%d].hookData: %T", i, pathKeyFields[4])
 		}
-		path[i] = NewPathKey(intermediateCurrency, fee, tickSpacing, hooks, hookData)
+		path[i] = *NewPathKey(intermediateCurrency, fee, tickSpacing, hooks, hookData)
 	}
 	minHopPriceX36Vals, ok := fields[2].([]any)
 	if !ok {
@@ -422,9 +419,6 @@ func EncodeActionSwapExactOut(p *ExactOutputParams) ([]byte, error) {
 	}
 	path := make([]any, len(p.Path))
 	for i, k := range p.Path {
-		if k == nil {
-			return nil, fmt.Errorf("uniswapv4: encodeActionSwapExactOut: path[%d] must not be nil", i)
-		}
 		path[i] = []any{k.IntermediateCurrency, k.Fee, k.TickSpacing, k.Hooks, k.HookData}
 	}
 	minHopPriceX36 := make([]any, len(p.MinHopPriceX36))
@@ -458,7 +452,7 @@ func DecodeActionSwapExactOut(data []byte) (*ExactOutputParams, error) {
 	if !ok {
 		return nil, fmt.Errorf("uniswapv4: decodeActionSwapExactOut: unexpected decoded type for path: %T", fields[1])
 	}
-	path := make([]*PathKey, len(pathVals))
+	path := make([]PathKey, len(pathVals))
 	for i, v := range pathVals {
 		pathKeyFields, ok := v.([]any)
 		if !ok {
@@ -484,7 +478,7 @@ func DecodeActionSwapExactOut(data []byte) (*ExactOutputParams, error) {
 		if !ok {
 			return nil, fmt.Errorf("uniswapv4: decodeActionSwapExactOut: unexpected decoded type for path[%d].hookData: %T", i, pathKeyFields[4])
 		}
-		path[i] = NewPathKey(intermediateCurrency, fee, tickSpacing, hooks, hookData)
+		path[i] = *NewPathKey(intermediateCurrency, fee, tickSpacing, hooks, hookData)
 	}
 	minHopPriceX36Vals, ok := fields[2].([]any)
 	if !ok {

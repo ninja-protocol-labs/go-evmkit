@@ -305,11 +305,11 @@ func (r *ExecuteRequest) Validate() error {
 // ExecuteBatchRequest runs Requests in order, each signed with the next nonce; with a nil RefundReceiver an invalid request reverts the batch (a failed call only reverts it when it carried value), otherwise invalid requests are skipped and the value of skipped or failed ones goes to RefundReceiver.
 type ExecuteBatchRequest struct {
 	Contract       *types.Address
-	Requests       []*ForwardRequestData
+	Requests       []ForwardRequestData
 	RefundReceiver *types.Address
 }
 
-func NewExecuteBatchRequest(contract *types.Address, requests []*ForwardRequestData, refundReceiver *types.Address) *ExecuteBatchRequest {
+func NewExecuteBatchRequest(contract *types.Address, requests []ForwardRequestData, refundReceiver *types.Address) *ExecuteBatchRequest {
 	return &ExecuteBatchRequest{
 		Contract:       contract,
 		Requests:       requests,

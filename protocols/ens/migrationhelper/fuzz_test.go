@@ -26,7 +26,7 @@ func FuzzEncodeMigrateRoundTrips(f *testing.F) {
 		a := unlockedmigrationcontroller.NewMigrationData(first, owner, owner, owner)
 		b := unlockedmigrationcontroller.NewMigrationData(second, owner, owner, owner)
 
-		calldata, err := EncodeMigrate([]*unlockedmigrationcontroller.MigrationData{a}, [][]*unlockedmigrationcontroller.MigrationData{{a, b}}, [][]*unlockedmigrationcontroller.MigrationData{{b}}, []*LockedChildren{NewLockedChildren(parent, [][]*unlockedmigrationcontroller.MigrationData{{a}, {b}})})
+		calldata, err := EncodeMigrate([]unlockedmigrationcontroller.MigrationData{*a}, [][]unlockedmigrationcontroller.MigrationData{{*a, *b}}, [][]unlockedmigrationcontroller.MigrationData{{*b}}, []LockedChildren{*NewLockedChildren(parent, [][]unlockedmigrationcontroller.MigrationData{{*a}, {*b}})})
 		if parent == "" {
 			require.Error(t, err)
 			return

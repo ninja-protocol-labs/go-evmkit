@@ -20,7 +20,7 @@ func TestConstructors(t *testing.T) {
 	require.Equal(t, &ContractRequest{Contract: controller}, NewContractRequest(controller))
 	require.Equal(t, &NamerRequest{Contract: controller, Namer: addr}, NewNamerRequest(controller, addr))
 	require.Equal(t, &MigrateRequest{Token: token, Controller: controller, From: addr, Data: md}, NewMigrateRequest(token, controller, addr, md))
-	require.Equal(t, &MigrateBatchRequest{Token: token, Controller: controller, From: addr, Data: []*MigrationData{md}}, NewMigrateBatchRequest(token, controller, addr, []*MigrationData{md}))
+	require.Equal(t, &MigrateBatchRequest{Token: token, Controller: controller, From: addr, Data: []MigrationData{*md}}, NewMigrateBatchRequest(token, controller, addr, []MigrationData{*md}))
 	require.Equal(t, &TokenError{Err: ErrNameIsLocked, TokenID: big.NewInt(7)}, NewTokenError(ErrNameIsLocked, big.NewInt(7)))
 	require.Equal(t, &UnauthorizedCallerError{Caller: addr}, NewUnauthorizedCallerError(addr))
 }
@@ -53,9 +53,9 @@ func TestValidate(t *testing.T) {
 		{"MigrateRequest from", &MigrateRequest{Token: token, Controller: controller, Data: md}, "from is nil"},
 		{"MigrateRequest data", &MigrateRequest{Token: token, Controller: controller, From: addr}, "migration data is nil"},
 		{"MigrateBatchRequest nil", (*MigrateBatchRequest)(nil), "request is nil"},
-		{"MigrateBatchRequest token", &MigrateBatchRequest{Controller: controller, From: addr, Data: []*MigrationData{md}}, "token is nil"},
-		{"MigrateBatchRequest controller", &MigrateBatchRequest{Token: token, From: addr, Data: []*MigrationData{md}}, "controller is nil"},
-		{"MigrateBatchRequest from", &MigrateBatchRequest{Token: token, Controller: controller, Data: []*MigrationData{md}}, "from is nil"},
+		{"MigrateBatchRequest token", &MigrateBatchRequest{Controller: controller, From: addr, Data: []MigrationData{*md}}, "token is nil"},
+		{"MigrateBatchRequest controller", &MigrateBatchRequest{Token: token, From: addr, Data: []MigrationData{*md}}, "controller is nil"},
+		{"MigrateBatchRequest from", &MigrateBatchRequest{Token: token, Controller: controller, Data: []MigrationData{*md}}, "from is nil"},
 		{"MigrateBatchRequest empty", &MigrateBatchRequest{Token: token, Controller: controller, From: addr}, "data is empty"},
 	}
 	for _, tc := range tests {
@@ -66,12 +66,12 @@ func TestValidate(t *testing.T) {
 		})
 	}
 
-	err := NewMigrateBatchRequest(token, controller, addr, []*MigrationData{md, {Owner: addr, Subregistry: addr, Resolver: addr}}).Validate()
+	err := NewMigrateBatchRequest(token, controller, addr, []MigrationData{*md, {Owner: addr, Subregistry: addr, Resolver: addr}}).Validate()
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.EqualError(t, err, "data[1]: invalid request: label is empty")
 
 	require.NoError(t, md.Validate())
 	require.NoError(t, NewMigrationData("test", addr, types.ZeroAddress(), types.ZeroAddress()).Validate())
 	require.NoError(t, NewMigrateRequest(token, controller, addr, md).Validate())
-	require.NoError(t, NewMigrateBatchRequest(token, controller, addr, []*MigrationData{md, md}).Validate())
+	require.NoError(t, NewMigrateBatchRequest(token, controller, addr, []MigrationData{*md, *md}).Validate())
 }

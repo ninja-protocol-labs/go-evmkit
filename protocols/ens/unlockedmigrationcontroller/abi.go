@@ -80,7 +80,7 @@ func EncodeMigrationData(md *MigrationData) ([]byte, error) {
 }
 
 // EncodeMigrationDataBatch returns abi.encode(mds), the data a batch wrapped transfer carries.
-func EncodeMigrationDataBatch(mds []*MigrationData) ([]byte, error) {
+func EncodeMigrationDataBatch(mds []MigrationData) ([]byte, error) {
 	tuples := make([]any, len(mds))
 	for i, md := range mds {
 		if err := md.Validate(); err != nil {
@@ -122,7 +122,7 @@ func EncodeMigrateWrapped(from, controller *types.Address, md *MigrationData) ([
 }
 
 // EncodeMigrateWrappedBatch returns the NameWrapper safeBatchTransferFrom calldata that migrates every md in one transfer.
-func EncodeMigrateWrappedBatch(from, controller *types.Address, mds []*MigrationData) ([]byte, error) {
+func EncodeMigrateWrappedBatch(from, controller *types.Address, mds []MigrationData) ([]byte, error) {
 	data, err := EncodeMigrationDataBatch(mds)
 	if err != nil {
 		return nil, err

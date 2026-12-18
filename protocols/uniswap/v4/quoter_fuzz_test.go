@@ -183,7 +183,7 @@ func FuzzEncodeQuoteExactRoundTrip(f *testing.F) {
 		exactAmount := new(big.Int).SetBytes(exactAmountClamped)
 
 		hops := min(len(pathRaw)/49, 8)
-		path := make([]*PathKey, hops)
+		path := make([]PathKey, hops)
 		for i := range path {
 			chunk := pathRaw[i*49 : (i+1)*49]
 			tickSpacing := new(big.Int).SetBytes(chunk[23:26])
@@ -191,7 +191,7 @@ func FuzzEncodeQuoteExactRoundTrip(f *testing.F) {
 				tickSpacing.Sub(tickSpacing, new(big.Int).Lsh(big.NewInt(1), 24))
 			}
 			hookData := chunk[:int(chunk[48])%49]
-			path[i] = NewPathKey(types.NewAddressFromBytes(chunk[0:20]), new(big.Int).SetBytes(chunk[20:23]), tickSpacing, types.NewAddressFromBytes(chunk[26:46]), hookData)
+			path[i] = *NewPathKey(types.NewAddressFromBytes(chunk[0:20]), new(big.Int).SetBytes(chunk[20:23]), tickSpacing, types.NewAddressFromBytes(chunk[26:46]), hookData)
 		}
 		params := NewQuoteExactParams(exactCurrency, path, exactAmount)
 
