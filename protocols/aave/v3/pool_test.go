@@ -164,6 +164,69 @@ func (s *PoolSuite) SetupSuite() {
 }
 
 func (s *PoolSuite) TearDownSuite() {
+	ctx, cancel := context.WithTimeout(context.Background(), s.Timeout)
+	defer cancel()
+
+	var nativeHex string
+	if s.owner != nil {
+		s.Require().NoError(s.client.Call(ctx, rpc.ETHGetBalance("native", s.owner.String(), rpc.BlockTagLatest, &nativeHex)))
+	}
+	if nativeHex != "" && nativeHex != "0x0" {
+		fee := new(big.Int)
+		owed, err := s.erc.BalanceOf(ctx, nil, erc20.NewBalanceOfRequest(s.debtVariable, s.owner))
+		s.Require().NoError(err)
+		supplied, err := s.erc.BalanceOf(ctx, nil, erc20.NewBalanceOfRequest(s.wrappedAToken, s.owner))
+		s.Require().NoError(err)
+		switch {
+		case owed.Sign() > 0:
+			s.T().Logf("TearDownSuite: owner %s still owes %s variable debt, leaving %s aToken in the Pool", s.owner, owed, supplied)
+		case supplied.Sign() > 0:
+			withdrawTx, err := s.p.Withdraw(ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)), NewWithdrawRequest(s.pool, s.wrapped, MaxAmount(), s.owner))
+			s.Require().NoError(err)
+			withdrawHash, err := withdrawTx.Hash()
+			s.Require().NoError(err)
+			withdrawReceipt, err := tx.WaitForReceipt(ctx, s.client, withdrawHash, s.ReceiptPollInterval, s.ReceiptTimeout)
+			s.Require().NoError(err)
+			s.Require().True(withdrawReceipt.Status, "teardown withdraw reverted")
+			fee.Add(fee, new(big.Int).Mul(withdrawReceipt.EffectiveGasPrice, new(big.Int).SetUint64(withdrawReceipt.GasUsed)))
+			s.T().Logf("TearDownSuite: withdrew %s aToken: %s", supplied, withdrawHash)
+		}
+
+		wrapped, err := s.erc.BalanceOf(ctx, nil, erc20.NewBalanceOfRequest(s.wrapped, s.owner))
+		s.Require().NoError(err)
+		if wrapped.Sign() > 0 {
+			unwrapTx, err := s.w.Withdraw(ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)), weth.NewWithdrawRequest(s.wrapped, wrapped))
+			s.Require().NoError(err)
+			unwrapHash, err := unwrapTx.Hash()
+			s.Require().NoError(err)
+			unwrapReceipt, err := tx.WaitForReceipt(ctx, s.client, unwrapHash, s.ReceiptPollInterval, s.ReceiptTimeout)
+			s.Require().NoError(err)
+			s.Require().True(unwrapReceipt.Status, "teardown unwrap reverted")
+			fee.Add(fee, new(big.Int).Mul(unwrapReceipt.EffectiveGasPrice, new(big.Int).SetUint64(unwrapReceipt.GasUsed)))
+			s.T().Logf("TearDownSuite: unwrapped %s: %s", wrapped, unwrapHash)
+		}
+
+		var balanceHex string
+		s.Require().NoError(s.client.Call(ctx, rpc.ETHGetBalance("balance", s.owner.String(), rpc.BlockTagLatest, &balanceHex)))
+		balance, err := encoding.Hex.DecodeBig(balanceHex)
+		s.Require().NoError(err)
+		reserve := new(big.Int).Div(new(big.Int).Exp(big.NewInt(10), big.NewInt(int64(s.NativeDecimals)), nil), big.NewInt(1000))
+		back := new(big.Int).Sub(balance, reserve)
+		if back.Sign() > 0 {
+			hash, err := tx.Submit(ctx, s.client, tx.NewDynamicFeeTxBuilder(), tx.NewDynamicFeeTxConfigurator(s.owner, s.actor, back, nil), s.ownerKey)
+			s.Require().NoError(err)
+			receipt, err := tx.WaitForReceipt(ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
+			s.Require().NoError(err)
+			s.Require().True(receipt.Status, "teardown return transfer reverted")
+			fee.Add(fee, new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed)))
+			s.T().Logf("TearDownSuite: returned %s to actor %s: %s", back, s.actor, hash)
+		}
+		s.mu.Lock()
+		s.totalFee.Add(s.totalFee, fee)
+		s.mu.Unlock()
+		s.T().Logf("TearDownSuite: owner balance %s, kept %s for fees, fees %s", balance, reserve, fee)
+	}
+
 	if s.totalFee != nil {
 		base := new(big.Int).Exp(big.NewInt(10), big.NewInt(int64(s.NativeDecimals)), nil)
 		whole, frac := new(big.Int), new(big.Int)
@@ -1368,43 +1431,4 @@ func (s *PoolSuite) Test35WithdrawAfterEmptyMapsNotEnoughBalance() {
 	s.T().Logf("Pool %s Test35WithdrawAfterEmptyMapsNotEnoughBalance Result", s.pool)
 	s.T().Logf("\twithdraw 1: %v", oneErr)
 	s.T().Logf("\tcallWithdraw max: %v", err)
-}
-
-func (s *PoolSuite) Test36ReturnLeftoverToActor() {
-	fee := new(big.Int)
-	wrapped, err := s.erc.BalanceOf(s.ctx, nil, erc20.NewBalanceOfRequest(s.wrapped, s.owner))
-	s.Require().NoError(err)
-	if wrapped.Sign() > 0 {
-		unwrapTx, err := s.w.Withdraw(s.ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)), weth.NewWithdrawRequest(s.wrapped, wrapped))
-		s.Require().NoError(err)
-		unwrapHash, err := unwrapTx.Hash()
-		s.Require().NoError(err)
-		unwrapReceipt, err := tx.WaitForReceipt(s.ctx, s.client, unwrapHash, s.ReceiptPollInterval, s.ReceiptTimeout)
-		s.Require().NoError(err)
-		s.Require().True(unwrapReceipt.Status, "unwrap reverted")
-		fee.Add(fee, new(big.Int).Mul(unwrapReceipt.EffectiveGasPrice, new(big.Int).SetUint64(unwrapReceipt.GasUsed)))
-		s.T().Logf("\tunwrap %s: %s", wrapped, unwrapHash)
-	}
-
-	var balanceHex string
-	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetBalance("balance", s.owner.String(), rpc.BlockTagLatest, &balanceHex)))
-	balance, err := encoding.Hex.DecodeBig(balanceHex)
-	s.Require().NoError(err)
-	reserve := new(big.Int).Div(new(big.Int).Exp(big.NewInt(10), big.NewInt(int64(s.NativeDecimals)), nil), big.NewInt(1000))
-	back := new(big.Int).Sub(balance, reserve)
-	if back.Sign() > 0 {
-		hash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxBuilder(), tx.NewDynamicFeeTxConfigurator(s.owner, s.actor, back, nil), s.ownerKey)
-		s.Require().NoError(err)
-		receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
-		s.Require().NoError(err)
-		s.Require().True(receipt.Status, "return transfer reverted")
-		fee.Add(fee, new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed)))
-		s.T().Logf("\treturn %s to actor: %s", back, hash)
-	}
-	s.mu.Lock()
-	s.totalFee.Add(s.totalFee, fee)
-	s.mu.Unlock()
-
-	s.T().Logf("Pool %s Test36ReturnLeftoverToActor Result", s.pool)
-	s.T().Logf("\towner balance %s, kept %s for fees, fees %s", balance, reserve, fee)
 }

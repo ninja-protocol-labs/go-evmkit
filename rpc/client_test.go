@@ -441,3 +441,26 @@ func TestClientTruncatesLongResultsAndErrorData(t *testing.T) {
 		})
 	}
 }
+
+func TestExponentialBackoffCapsEveryWait(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		base, max time.Duration
+		want      []time.Duration
+	}{
+		{"doubles up to max", 500 * time.Millisecond, 10 * time.Second, []time.Duration{
+			500 * time.Millisecond, time.Second, 2 * time.Second, 4 * time.Second, 8 * time.Second, 10 * time.Second, 10 * time.Second,
+		}},
+		{"base above max", 5 * time.Second, time.Second, []time.Duration{time.Second, time.Second, time.Second}},
+		{"base equals max", time.Second, time.Second, []time.Duration{time.Second, time.Second}},
+		{"max near overflow", time.Duration(1) << 61, time.Duration(1<<63 - 1), []time.Duration{
+			time.Duration(1) << 61, time.Duration(1) << 62, time.Duration(1<<63 - 1), time.Duration(1<<63 - 1),
+		}},
+	} {
+		backoff := ExponentialBackoff(tc.base, tc.max)
+		for attempt, want := range tc.want {
+			require.Equal(t, want, backoff(attempt), "%s attempt %d", tc.name, attempt)
+		}
+	}
+	require.Equal(t, time.Duration(1<<63-1), ExponentialBackoff(time.Second, time.Duration(1<<63-1))(100))
+}
