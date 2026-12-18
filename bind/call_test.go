@@ -181,6 +181,42 @@ func TestCallInvalidResultHex(t *testing.T) {
 	}
 }
 
+func TestCallRejectsNullResultButAcceptsEmptyData(t *testing.T) {
+	to, err := types.NewAddressFromHex("0x1111111111111111111111111111111111111111")
+	require.NoError(t, err)
+
+	for _, tc := range []struct {
+		result string
+		want   []byte
+		err    string
+	}{
+		{`null`, nil, "bind: call: rpc: invalid response: eth_call: result is null or empty"},
+		{`""`, nil, "bind: call: rpc: invalid response: eth_call: result is null or empty"},
+		{`"0x"`, []byte{}, ""},
+	} {
+		t.Run(tc.result, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				var req struct {
+					ID string `json:"id"`
+				}
+				require.NoError(t, json.NewDecoder(r.Body).Decode(&req))
+				_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":"` + req.ID + `","result":` + tc.result + `}`))
+			}))
+			defer srv.Close()
+
+			out, err := Call(t.Context(), rpc.NewClient(srv.URL), nil, to, []byte{0x01})
+			if tc.err != "" {
+				require.Nil(t, out)
+				require.ErrorIs(t, err, rpc.ErrInvalidResponse)
+				require.EqualError(t, err, tc.err)
+				return
+			}
+			require.NoError(t, err)
+			require.Equal(t, tc.want, out)
+		})
+	}
+}
+
 func TestCallOptionsWithStateOverrideSetsField(t *testing.T) {
 	override := rpc.NewStateOverride()
 	opts := NewCallOptions().WithStateOverride(override)
