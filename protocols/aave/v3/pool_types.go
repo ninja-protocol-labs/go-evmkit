@@ -371,6 +371,93 @@ func (r *GetReserveDataRequest) Validate() error {
 	return nil
 }
 
+// GetConfigurationRequest is getConfiguration(asset)'s input on Contract.
+type GetConfigurationRequest struct {
+	Contract *types.Address
+	Asset    *types.Address
+}
+
+func NewGetConfigurationRequest(contract, asset *types.Address) *GetConfigurationRequest {
+	return &GetConfigurationRequest{
+		Contract: contract,
+		Asset:    asset,
+	}
+}
+
+func (r *GetConfigurationRequest) Validate() error {
+	if r == nil {
+		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract == nil {
+		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Asset == nil {
+		return fmt.Errorf("%w: asset is nil", bind.ErrInvalidRequest)
+	}
+
+	return nil
+}
+
+// GetUserConfigurationRequest is getUserConfiguration(user)'s input on Contract.
+type GetUserConfigurationRequest struct {
+	Contract *types.Address
+	User     *types.Address
+}
+
+func NewGetUserConfigurationRequest(contract, user *types.Address) *GetUserConfigurationRequest {
+	return &GetUserConfigurationRequest{
+		Contract: contract,
+		User:     user,
+	}
+}
+
+func (r *GetUserConfigurationRequest) Validate() error {
+	if r == nil {
+		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract == nil {
+		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.User == nil {
+		return fmt.Errorf("%w: user is nil", bind.ErrInvalidRequest)
+	}
+
+	return nil
+}
+
+// GetUserEModeRequest is getUserEMode(user)'s input on Contract.
+type GetUserEModeRequest struct {
+	Contract *types.Address
+	User     *types.Address
+}
+
+func NewGetUserEModeRequest(contract, user *types.Address) *GetUserEModeRequest {
+	return &GetUserEModeRequest{
+		Contract: contract,
+		User:     user,
+	}
+}
+
+func (r *GetUserEModeRequest) Validate() error {
+	if r == nil {
+		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract == nil {
+		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.User == nil {
+		return fmt.Errorf("%w: user is nil", bind.ErrInvalidRequest)
+	}
+
+	return nil
+}
+
 // GetReservesListRequest is getReservesList()'s input on Contract.
 type GetReservesListRequest struct {
 	Contract *types.Address

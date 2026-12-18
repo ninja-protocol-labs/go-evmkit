@@ -347,6 +347,80 @@ func (_c *IPool_GetAddressesProvider_Call) RunAndReturn(run func(ctx context.Con
 	return _c
 }
 
+// GetConfiguration provides a mock function for the type IPool
+func (_mock *IPool) GetConfiguration(ctx context.Context, opts *bind.CallOptions, req *v3.GetConfigurationRequest) (*v3.ReserveConfiguration, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetConfiguration")
+	}
+
+	var r0 *v3.ReserveConfiguration
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v3.GetConfigurationRequest) (*v3.ReserveConfiguration, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v3.GetConfigurationRequest) *v3.ReserveConfiguration); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*v3.ReserveConfiguration)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *v3.GetConfigurationRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IPool_GetConfiguration_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetConfiguration'
+type IPool_GetConfiguration_Call struct {
+	*mock.Call
+}
+
+// GetConfiguration is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *v3.GetConfigurationRequest
+func (_e *IPool_Expecter) GetConfiguration(ctx any, opts any, req any) *IPool_GetConfiguration_Call {
+	return &IPool_GetConfiguration_Call{Call: _e.mock.On("GetConfiguration", ctx, opts, req)}
+}
+
+func (_c *IPool_GetConfiguration_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *v3.GetConfigurationRequest)) *IPool_GetConfiguration_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *v3.GetConfigurationRequest
+		if args[2] != nil {
+			arg2 = args[2].(*v3.GetConfigurationRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IPool_GetConfiguration_Call) Return(reserveConfiguration *v3.ReserveConfiguration, err error) *IPool_GetConfiguration_Call {
+	_c.Call.Return(reserveConfiguration, err)
+	return _c
+}
+
+func (_c *IPool_GetConfiguration_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *v3.GetConfigurationRequest) (*v3.ReserveConfiguration, error)) *IPool_GetConfiguration_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // GetReserveAddressByID provides a mock function for the type IPool
 func (_mock *IPool) GetReserveAddressByID(ctx context.Context, opts *bind.CallOptions, req *v3.GetReserveAddressByIDRequest) (*types.Address, error) {
 	ret := _mock.Called(ctx, opts, req)
@@ -639,6 +713,154 @@ func (_c *IPool_GetUserAccountData_Call) Return(userAccountData *v3.UserAccountD
 }
 
 func (_c *IPool_GetUserAccountData_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *v3.GetUserAccountDataRequest) (*v3.UserAccountData, error)) *IPool_GetUserAccountData_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetUserConfiguration provides a mock function for the type IPool
+func (_mock *IPool) GetUserConfiguration(ctx context.Context, opts *bind.CallOptions, req *v3.GetUserConfigurationRequest) (*v3.UserConfiguration, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetUserConfiguration")
+	}
+
+	var r0 *v3.UserConfiguration
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v3.GetUserConfigurationRequest) (*v3.UserConfiguration, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v3.GetUserConfigurationRequest) *v3.UserConfiguration); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*v3.UserConfiguration)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *v3.GetUserConfigurationRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IPool_GetUserConfiguration_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetUserConfiguration'
+type IPool_GetUserConfiguration_Call struct {
+	*mock.Call
+}
+
+// GetUserConfiguration is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *v3.GetUserConfigurationRequest
+func (_e *IPool_Expecter) GetUserConfiguration(ctx any, opts any, req any) *IPool_GetUserConfiguration_Call {
+	return &IPool_GetUserConfiguration_Call{Call: _e.mock.On("GetUserConfiguration", ctx, opts, req)}
+}
+
+func (_c *IPool_GetUserConfiguration_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *v3.GetUserConfigurationRequest)) *IPool_GetUserConfiguration_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *v3.GetUserConfigurationRequest
+		if args[2] != nil {
+			arg2 = args[2].(*v3.GetUserConfigurationRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IPool_GetUserConfiguration_Call) Return(userConfiguration *v3.UserConfiguration, err error) *IPool_GetUserConfiguration_Call {
+	_c.Call.Return(userConfiguration, err)
+	return _c
+}
+
+func (_c *IPool_GetUserConfiguration_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *v3.GetUserConfigurationRequest) (*v3.UserConfiguration, error)) *IPool_GetUserConfiguration_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetUserEMode provides a mock function for the type IPool
+func (_mock *IPool) GetUserEMode(ctx context.Context, opts *bind.CallOptions, req *v3.GetUserEModeRequest) (*big.Int, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetUserEMode")
+	}
+
+	var r0 *big.Int
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v3.GetUserEModeRequest) (*big.Int, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v3.GetUserEModeRequest) *big.Int); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*big.Int)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *v3.GetUserEModeRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IPool_GetUserEMode_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetUserEMode'
+type IPool_GetUserEMode_Call struct {
+	*mock.Call
+}
+
+// GetUserEMode is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *v3.GetUserEModeRequest
+func (_e *IPool_Expecter) GetUserEMode(ctx any, opts any, req any) *IPool_GetUserEMode_Call {
+	return &IPool_GetUserEMode_Call{Call: _e.mock.On("GetUserEMode", ctx, opts, req)}
+}
+
+func (_c *IPool_GetUserEMode_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *v3.GetUserEModeRequest)) *IPool_GetUserEMode_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *v3.GetUserEModeRequest
+		if args[2] != nil {
+			arg2 = args[2].(*v3.GetUserEModeRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IPool_GetUserEMode_Call) Return(intParam *big.Int, err error) *IPool_GetUserEMode_Call {
+	_c.Call.Return(intParam, err)
+	return _c
+}
+
+func (_c *IPool_GetUserEMode_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *v3.GetUserEModeRequest) (*big.Int, error)) *IPool_GetUserEMode_Call {
 	_c.Call.Return(run)
 	return _c
 }

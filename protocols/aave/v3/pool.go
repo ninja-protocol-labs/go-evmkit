@@ -26,6 +26,9 @@ type IPool interface {
 	GetReservesList(ctx context.Context, opts *bind.CallOptions, req *GetReservesListRequest) ([]*types.Address, error)
 	GetReserveAddressByID(ctx context.Context, opts *bind.CallOptions, req *GetReserveAddressByIDRequest) (*types.Address, error)
 	GetAddressesProvider(ctx context.Context, opts *bind.CallOptions, req *GetAddressesProviderRequest) (*types.Address, error)
+	GetConfiguration(ctx context.Context, opts *bind.CallOptions, req *GetConfigurationRequest) (*ReserveConfiguration, error)
+	GetUserConfiguration(ctx context.Context, opts *bind.CallOptions, req *GetUserConfigurationRequest) (*UserConfiguration, error)
+	GetUserEMode(ctx context.Context, opts *bind.CallOptions, req *GetUserEModeRequest) (*big.Int, error)
 }
 
 var _ IPool = (*Pool)(nil)
@@ -298,6 +301,78 @@ func (p *Pool) GetAddressesProvider(ctx context.Context, opts *bind.CallOptions,
 	out, err := DecodeAddressesProvider(data)
 	if err != nil {
 		return nil, fmt.Errorf("aavev3: addressesProvider: %w", err)
+	}
+
+	return out, nil
+}
+
+// GetConfiguration returns req.Asset's configuration word on req.Contract; an unlisted asset reads as zero.
+func (p *Pool) GetConfiguration(ctx context.Context, opts *bind.CallOptions, req *GetConfigurationRequest) (*ReserveConfiguration, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev3: getConfiguration: %w", err)
+	}
+
+	calldata, err := EncodeGetConfiguration(req.Asset)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: getConfiguration: %w", err)
+	}
+
+	data, err := bind.Call(ctx, p.c, opts, req.Contract, calldata)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: getConfiguration: %w", MapRevertError(err))
+	}
+
+	out, err := DecodeGetConfiguration(data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: getConfiguration: %w", err)
+	}
+
+	return out, nil
+}
+
+// GetUserConfiguration returns req.User's borrow and collateral bitmap on req.Contract.
+func (p *Pool) GetUserConfiguration(ctx context.Context, opts *bind.CallOptions, req *GetUserConfigurationRequest) (*UserConfiguration, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev3: getUserConfiguration: %w", err)
+	}
+
+	calldata, err := EncodeGetUserConfiguration(req.User)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: getUserConfiguration: %w", err)
+	}
+
+	data, err := bind.Call(ctx, p.c, opts, req.Contract, calldata)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: getUserConfiguration: %w", MapRevertError(err))
+	}
+
+	out, err := DecodeGetUserConfiguration(data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: getUserConfiguration: %w", err)
+	}
+
+	return out, nil
+}
+
+// GetUserEMode returns req.User's e-mode category on req.Contract, zero when none.
+func (p *Pool) GetUserEMode(ctx context.Context, opts *bind.CallOptions, req *GetUserEModeRequest) (*big.Int, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev3: getUserEMode: %w", err)
+	}
+
+	calldata, err := EncodeGetUserEMode(req.User)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: getUserEMode: %w", err)
+	}
+
+	data, err := bind.Call(ctx, p.c, opts, req.Contract, calldata)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: getUserEMode: %w", MapRevertError(err))
+	}
+
+	out, err := DecodeGetUserEMode(data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: getUserEMode: %w", err)
 	}
 
 	return out, nil

@@ -1,0 +1,129 @@
+package v3
+
+import (
+	"fmt"
+	"math/big"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+)
+
+func TestReserveConfigurationFields(t *testing.T) {
+	word, ok := new(big.Int).SetString("100000030390000000050103e80001b7740000155cc005dced122904206c1f72", 16)
+	require.True(t, ok)
+	c := NewReserveConfiguration(word)
+
+	require.Equal(t, "8050", c.LTV().String())
+	require.Equal(t, "8300", c.LiquidationThreshold().String())
+	require.Equal(t, "10500", c.LiquidationBonus().String())
+	require.Equal(t, "18", c.Decimals().String())
+	require.True(t, c.IsActive())
+	require.False(t, c.IsFrozen())
+	require.True(t, c.IsBorrowingEnabled())
+	require.True(t, c.IsStableRateBorrowingEnabled())
+	require.False(t, c.IsPaused())
+	require.True(t, c.IsBorrowableInIsolation())
+	require.True(t, c.IsSiloedBorrowing())
+	require.True(t, c.IsFlashLoanEnabled())
+	require.Equal(t, "1500", c.ReserveFactor().String())
+	require.Equal(t, "1400000", c.BorrowCap().String())
+	require.Equal(t, "1800000", c.SupplyCap().String())
+	require.Equal(t, "1000", c.LiquidationProtocolFee().String())
+	require.Equal(t, "1", c.EModeCategory().String())
+	require.Equal(t, "5", c.UnbackedMintCap().String())
+	require.Equal(t, "12345", c.DebtCeiling().String())
+	require.True(t, c.IsVirtualAccActive())
+}
+
+func TestReserveConfigurationFieldBoundaries(t *testing.T) {
+	full := NewReserveConfiguration(new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 253), big.NewInt(1)))
+	require.Equal(t, "[65535 65535 65535 255 65535 68719476735 68719476735 65535 255 68719476735 1099511627775]", fmt.Sprint([]*big.Int{
+		full.LTV(), full.LiquidationThreshold(), full.LiquidationBonus(), full.Decimals(), full.ReserveFactor(),
+		full.BorrowCap(), full.SupplyCap(), full.LiquidationProtocolFee(), full.EModeCategory(), full.UnbackedMintCap(), full.DebtCeiling(),
+	}))
+	require.Equal(t, []bool{true, true, true, true, true, true, true, true, true}, []bool{
+		full.IsActive(), full.IsFrozen(), full.IsBorrowingEnabled(), full.IsStableRateBorrowingEnabled(), full.IsPaused(),
+		full.IsBorrowableInIsolation(), full.IsSiloedBorrowing(), full.IsFlashLoanEnabled(), full.IsVirtualAccActive(),
+	})
+
+	unused := NewReserveConfiguration(new(big.Int).Lsh(big.NewInt(7), 253))
+	paused := NewReserveConfiguration(new(big.Int).Lsh(big.NewInt(1), 60))
+	frozen := NewReserveConfiguration(new(big.Int).Lsh(big.NewInt(1), 57))
+	var nilConfig *ReserveConfiguration
+	for name, c := range map[string]*ReserveConfiguration{"unused bits": unused, "zero": NewReserveConfiguration(nil), "nil data": {}, "nil": nilConfig, "paused": paused, "frozen": frozen} {
+		require.Equal(t, "[0 0 0 0 0 0 0 0 0 0 0]", fmt.Sprint([]*big.Int{
+			c.LTV(), c.LiquidationThreshold(), c.LiquidationBonus(), c.Decimals(), c.ReserveFactor(),
+			c.BorrowCap(), c.SupplyCap(), c.LiquidationProtocolFee(), c.EModeCategory(), c.UnbackedMintCap(), c.DebtCeiling(),
+		}), name)
+		require.False(t, c.IsActive(), name)
+		require.False(t, c.IsBorrowingEnabled(), name)
+		require.False(t, c.IsFlashLoanEnabled(), name)
+		require.False(t, c.IsVirtualAccActive(), name)
+		require.Equal(t, name == "paused", c.IsPaused(), name)
+		require.Equal(t, name == "frozen", c.IsFrozen(), name)
+	}
+}
+
+func TestReserveConfigurationCopiesItsWord(t *testing.T) {
+	word := big.NewInt(8050)
+	c := NewReserveConfiguration(word)
+	word.SetInt64(1)
+	require.Equal(t, "8050", c.LTV().String())
+
+	c.LTV().SetInt64(2)
+	c.Decimals().SetInt64(3)
+	require.Equal(t, "8050", c.Data.String())
+}
+
+func TestUserConfigurationBits(t *testing.T) {
+	word, ok := new(big.Int).SetString("c000000000000000000000000000000200000000000000000000000000000009", 16)
+	require.True(t, ok)
+	u := NewUserConfiguration(word)
+
+	for _, tc := range []struct {
+		id         uint16
+		borrowing  bool
+		collateral bool
+	}{
+		{0, true, false},
+		{1, false, true},
+		{2, false, false},
+		{64, false, true},
+		{126, false, false},
+		{127, true, true},
+	} {
+		borrowing, err := u.IsBorrowing(tc.id)
+		require.NoError(t, err)
+		require.Equal(t, tc.borrowing, borrowing, tc.id)
+		collateral, err := u.IsUsingAsCollateral(tc.id)
+		require.NoError(t, err)
+		require.Equal(t, tc.collateral, collateral, tc.id)
+	}
+	require.False(t, u.IsEmpty())
+	require.Equal(t, []uint16{0, 127}, u.BorrowedReserveIDs())
+	require.Equal(t, []uint16{1, 64, 127}, u.CollateralReserveIDs())
+
+	for _, id := range []uint16{128, 129, 65535} {
+		borrowing, err := u.IsBorrowing(id)
+		require.False(t, borrowing)
+		require.ErrorIs(t, err, ErrInvalidReserveIndex)
+		require.EqualError(t, err, fmt.Sprintf("aavev3: isBorrowing: reserve id %d: invalid reserve index", id))
+		collateral, err := u.IsUsingAsCollateral(id)
+		require.False(t, collateral)
+		require.ErrorIs(t, err, ErrInvalidReserveIndex)
+		require.EqualError(t, err, fmt.Sprintf("aavev3: isUsingAsCollateral: reserve id %d: invalid reserve index", id))
+	}
+
+	word.SetInt64(0)
+	require.False(t, u.IsEmpty())
+
+	var nilConfig *UserConfiguration
+	for name, empty := range map[string]*UserConfiguration{"zero": NewUserConfiguration(nil), "nil data": {}, "nil": nilConfig} {
+		require.True(t, empty.IsEmpty(), name)
+		require.Empty(t, empty.BorrowedReserveIDs(), name)
+		require.Empty(t, empty.CollateralReserveIDs(), name)
+		borrowing, err := empty.IsBorrowing(127)
+		require.NoError(t, err, name)
+		require.False(t, borrowing, name)
+	}
+}
