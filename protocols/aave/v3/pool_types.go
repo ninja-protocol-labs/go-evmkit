@@ -394,6 +394,29 @@ func (r *GetReservesListRequest) Validate() error {
 	return nil
 }
 
+// GetAddressesProviderRequest is ADDRESSES_PROVIDER()'s input on Contract.
+type GetAddressesProviderRequest struct {
+	Contract *types.Address
+}
+
+func NewGetAddressesProviderRequest(contract *types.Address) *GetAddressesProviderRequest {
+	return &GetAddressesProviderRequest{
+		Contract: contract,
+	}
+}
+
+func (r *GetAddressesProviderRequest) Validate() error {
+	if r == nil {
+		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract == nil {
+		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	}
+
+	return nil
+}
+
 // GetReserveAddressByIDRequest is getReserveAddressById(id)'s input on Contract.
 type GetReserveAddressByIDRequest struct {
 	Contract *types.Address
