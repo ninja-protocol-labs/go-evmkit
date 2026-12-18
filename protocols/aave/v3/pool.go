@@ -120,10 +120,20 @@ func (p *Pool) Borrow(ctx context.Context, opts *bind.TransactOptions, req *Borr
 	return signed, nil
 }
 
-// Repay sends repay on req.Contract, pulling req.Asset from opts.Signer, which must have approved the Pool.
+// Repay sends repay on req.Contract, pulling req.Asset from opts.Signer, which must have approved the Pool; MaxAmount must repay the signer's own debt.
 func (p *Pool) Repay(ctx context.Context, opts *bind.TransactOptions, req *RepayRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("aavev3: repay: %w", err)
+	}
+
+	if req.Amount.Cmp(MaxAmount()) == 0 {
+		from, err := opts.From()
+		if err != nil {
+			return nil, fmt.Errorf("aavev3: repay: %w", err)
+		}
+		if !from.Equal(req.OnBehalfOf) {
+			return nil, fmt.Errorf("aavev3: repay: %w: signer %s repays %s", ErrNoExplicitAmountToRepayOnBehalf, from, req.OnBehalfOf)
+		}
 	}
 
 	calldata, err := EncodeRepay(req.Asset, req.Amount, req.InterestRateMode, req.OnBehalfOf)

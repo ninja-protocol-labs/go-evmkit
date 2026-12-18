@@ -30,11 +30,14 @@ func TestSupplyRequest(t *testing.T) {
 	}{
 		{"nil request", nil, "invalid request: request is nil"},
 		{"nil contract", NewSupplyRequest(nil, weth, amount, user, 7), "invalid request: contract is nil"},
+		{"zero contract", NewSupplyRequest(types.ZeroAddress(), weth, amount, user, 7), "invalid request: contract is the zero address"},
 		{"nil asset", NewSupplyRequest(pool, nil, amount, user, 7), "invalid request: asset is nil"},
+		{"zero asset", NewSupplyRequest(pool, types.ZeroAddress(), amount, user, 7), "invalid request: asset is the zero address"},
 		{"nil amount", NewSupplyRequest(pool, weth, nil, user, 7), "invalid request: amount is nil"},
 		{"negative amount", NewSupplyRequest(pool, weth, big.NewInt(-1), user, 7), "invalid request: amount is negative"},
 		{"amount above uint256", NewSupplyRequest(pool, weth, new(big.Int).Lsh(big.NewInt(1), 256), user, 7), "invalid request: amount exceeds uint256"},
 		{"nil onBehalfOf", NewSupplyRequest(pool, weth, amount, nil, 7), "invalid request: onBehalfOf is nil"},
+		{"zero onBehalfOf", NewSupplyRequest(pool, weth, amount, types.ZeroAddress(), 7), "invalid request: onBehalfOf is the zero address"},
 		{"max amount", NewSupplyRequest(pool, weth, MaxAmount(), user, 7), ""},
 		{"zero amount", NewSupplyRequest(pool, weth, big.NewInt(0), user, 7), ""},
 	} {
@@ -67,11 +70,14 @@ func TestWithdrawRequest(t *testing.T) {
 	}{
 		{"nil request", nil, "invalid request: request is nil"},
 		{"nil contract", NewWithdrawRequest(nil, weth, amount, user), "invalid request: contract is nil"},
+		{"zero contract", NewWithdrawRequest(types.ZeroAddress(), weth, amount, user), "invalid request: contract is the zero address"},
 		{"nil asset", NewWithdrawRequest(pool, nil, amount, user), "invalid request: asset is nil"},
+		{"zero asset", NewWithdrawRequest(pool, types.ZeroAddress(), amount, user), "invalid request: asset is the zero address"},
 		{"nil amount", NewWithdrawRequest(pool, weth, nil, user), "invalid request: amount is nil"},
 		{"negative amount", NewWithdrawRequest(pool, weth, big.NewInt(-1), user), "invalid request: amount is negative"},
 		{"amount above uint256", NewWithdrawRequest(pool, weth, new(big.Int).Lsh(big.NewInt(1), 256), user), "invalid request: amount exceeds uint256"},
 		{"nil to", NewWithdrawRequest(pool, weth, amount, nil), "invalid request: to is nil"},
+		{"zero to", NewWithdrawRequest(pool, weth, amount, types.ZeroAddress()), "invalid request: to is the zero address"},
 		{"max amount", NewWithdrawRequest(pool, weth, MaxAmount(), user), ""},
 		{"zero amount", NewWithdrawRequest(pool, weth, big.NewInt(0), user), ""},
 	} {
@@ -106,11 +112,14 @@ func TestBorrowRequest(t *testing.T) {
 	}{
 		{"nil request", nil, "invalid request: request is nil"},
 		{"nil contract", NewBorrowRequest(nil, weth, amount, InterestRateModeVariable, 7, user), "invalid request: contract is nil"},
+		{"zero contract", NewBorrowRequest(types.ZeroAddress(), weth, amount, InterestRateModeVariable, 7, user), "invalid request: contract is the zero address"},
 		{"nil asset", NewBorrowRequest(pool, nil, amount, InterestRateModeVariable, 7, user), "invalid request: asset is nil"},
+		{"zero asset", NewBorrowRequest(pool, types.ZeroAddress(), amount, InterestRateModeVariable, 7, user), "invalid request: asset is the zero address"},
 		{"nil amount", NewBorrowRequest(pool, weth, nil, InterestRateModeVariable, 7, user), "invalid request: amount is nil"},
 		{"negative amount", NewBorrowRequest(pool, weth, big.NewInt(-1), InterestRateModeVariable, 7, user), "invalid request: amount is negative"},
 		{"amount above uint256", NewBorrowRequest(pool, weth, new(big.Int).Lsh(big.NewInt(1), 256), InterestRateModeVariable, 7, user), "invalid request: amount exceeds uint256"},
 		{"nil onBehalfOf", NewBorrowRequest(pool, weth, amount, InterestRateModeVariable, 7, nil), "invalid request: onBehalfOf is nil"},
+		{"zero onBehalfOf", NewBorrowRequest(pool, weth, amount, InterestRateModeVariable, 7, types.ZeroAddress()), "invalid request: onBehalfOf is the zero address"},
 		{"max amount", NewBorrowRequest(pool, weth, MaxAmount(), InterestRateModeVariable, 7, user), ""},
 		{"zero amount", NewBorrowRequest(pool, weth, big.NewInt(0), InterestRateModeVariable, 7, user), ""},
 	} {
@@ -144,11 +153,14 @@ func TestRepayRequest(t *testing.T) {
 	}{
 		{"nil request", nil, "invalid request: request is nil"},
 		{"nil contract", NewRepayRequest(nil, weth, amount, InterestRateModeVariable, user), "invalid request: contract is nil"},
+		{"zero contract", NewRepayRequest(types.ZeroAddress(), weth, amount, InterestRateModeVariable, user), "invalid request: contract is the zero address"},
 		{"nil asset", NewRepayRequest(pool, nil, amount, InterestRateModeVariable, user), "invalid request: asset is nil"},
+		{"zero asset", NewRepayRequest(pool, types.ZeroAddress(), amount, InterestRateModeVariable, user), "invalid request: asset is the zero address"},
 		{"nil amount", NewRepayRequest(pool, weth, nil, InterestRateModeVariable, user), "invalid request: amount is nil"},
 		{"negative amount", NewRepayRequest(pool, weth, big.NewInt(-1), InterestRateModeVariable, user), "invalid request: amount is negative"},
 		{"amount above uint256", NewRepayRequest(pool, weth, new(big.Int).Lsh(big.NewInt(1), 256), InterestRateModeVariable, user), "invalid request: amount exceeds uint256"},
 		{"nil onBehalfOf", NewRepayRequest(pool, weth, amount, InterestRateModeVariable, nil), "invalid request: onBehalfOf is nil"},
+		{"zero onBehalfOf", NewRepayRequest(pool, weth, amount, InterestRateModeVariable, types.ZeroAddress()), "invalid request: onBehalfOf is the zero address"},
 		{"max amount", NewRepayRequest(pool, weth, MaxAmount(), InterestRateModeVariable, user), ""},
 		{"zero amount", NewRepayRequest(pool, weth, big.NewInt(0), InterestRateModeVariable, user), ""},
 	} {
@@ -178,7 +190,9 @@ func TestSetUserUseReserveAsCollateralRequest(t *testing.T) {
 	}{
 		{"nil request", nil, "invalid request: request is nil"},
 		{"nil contract", NewSetUserUseReserveAsCollateralRequest(nil, weth, true), "invalid request: contract is nil"},
+		{"zero contract", NewSetUserUseReserveAsCollateralRequest(types.ZeroAddress(), weth, true), "invalid request: contract is the zero address"},
 		{"nil asset", NewSetUserUseReserveAsCollateralRequest(pool, nil, true), "invalid request: asset is nil"},
+		{"zero asset", NewSetUserUseReserveAsCollateralRequest(pool, types.ZeroAddress(), true), "invalid request: asset is the zero address"},
 	} {
 		err := tc.req.Validate()
 		if tc.want == "" {

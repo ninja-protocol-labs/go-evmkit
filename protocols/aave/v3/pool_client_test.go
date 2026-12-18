@@ -204,7 +204,9 @@ func TestPoolWritesSignAndSend(t *testing.T) {
 	require.NoError(t, err)
 	borrowData, err := EncodeBorrow(weth, big.NewInt(5), InterestRateModeVariable, 0, user)
 	require.NoError(t, err)
-	repayData, err := EncodeRepay(weth, MaxAmount(), InterestRateModeVariable, user)
+	repayData, err := EncodeRepay(weth, MaxAmount(), InterestRateModeVariable, sender)
+	require.NoError(t, err)
+	repayOnBehalfData, err := EncodeRepay(weth, big.NewInt(5), InterestRateModeVariable, user)
 	require.NoError(t, err)
 	collateralData, err := EncodeSetUserUseReserveAsCollateral(weth, false)
 	require.NoError(t, err)
@@ -224,7 +226,10 @@ func TestPoolWritesSignAndSend(t *testing.T) {
 			return p.Borrow(t.Context(), opts, NewBorrowRequest(pool, weth, big.NewInt(5), InterestRateModeVariable, 0, user))
 		}},
 		{"repay", repayData, func(p *Pool, opts *bind.TransactOptions) (core.Transaction, error) {
-			return p.Repay(t.Context(), opts, NewRepayRequest(pool, weth, MaxAmount(), InterestRateModeVariable, user))
+			return p.Repay(t.Context(), opts, NewRepayRequest(pool, weth, MaxAmount(), InterestRateModeVariable, sender))
+		}},
+		{"repay on behalf", repayOnBehalfData, func(p *Pool, opts *bind.TransactOptions) (core.Transaction, error) {
+			return p.Repay(t.Context(), opts, NewRepayRequest(pool, weth, big.NewInt(5), InterestRateModeVariable, user))
 		}},
 		{"setUserUseReserveAsCollateral", collateralData, func(p *Pool, opts *bind.TransactOptions) (core.Transaction, error) {
 			return p.SetUserUseReserveAsCollateral(t.Context(), opts, NewSetUserUseReserveAsCollateralRequest(pool, weth, false))
@@ -400,6 +405,26 @@ func TestPoolMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	require.Nil(t, signed)
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "aavev3: supply: bind: transact: invalid options: options is nil")
+}
+
+func TestPoolRepayRejectsMaxAmountOnBehalfWithoutRPC(t *testing.T) {
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
+	require.NoError(t, err)
+	sender := core.PubkeyToAddress(key.PublicKey())
+	pool := types.MustNewAddressFromHex("0x8bAB6d1b75f19e9eD9fCe8b9BD338844fF79aE27")
+	weth := types.MustNewAddressFromHex("0x4200000000000000000000000000000000000006")
+	user := types.MustNewAddressFromHex("0x833e1D0b8Bc979D49d57b65dCF18364694B16D52")
+	p := NewPool(mocks.NewClient(t))
+
+	signed, err := p.Repay(t.Context(), bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRepayRequest(pool, weth, MaxAmount(), InterestRateModeVariable, user))
+	require.Nil(t, signed)
+	require.ErrorIs(t, err, ErrNoExplicitAmountToRepayOnBehalf)
+	require.EqualError(t, err, "aavev3: repay: no explicit amount to repay on behalf: signer "+sender.String()+" repays "+user.String())
+
+	signed, err = p.Repay(t.Context(), nil, NewRepayRequest(pool, weth, MaxAmount(), InterestRateModeVariable, user))
+	require.Nil(t, signed)
+	require.ErrorIs(t, err, bind.ErrInvalidOptions)
+	require.EqualError(t, err, "aavev3: repay: bind: from: invalid options: options is nil")
 }
 
 func TestPoolCallsPropagateContext(t *testing.T) {

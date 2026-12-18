@@ -50,8 +50,16 @@ func (r *SupplyRequest) Validate() error {
 		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
 	}
 
+	if r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is the zero address", bind.ErrInvalidRequest)
+	}
+
 	if r.Asset == nil {
 		return fmt.Errorf("%w: asset is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Asset.IsZero() {
+		return fmt.Errorf("%w: asset is the zero address", bind.ErrInvalidRequest)
 	}
 
 	if r.Amount == nil {
@@ -68,6 +76,10 @@ func (r *SupplyRequest) Validate() error {
 
 	if r.OnBehalfOf == nil {
 		return fmt.Errorf("%w: onBehalfOf is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.OnBehalfOf.IsZero() {
+		return fmt.Errorf("%w: onBehalfOf is the zero address", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -99,8 +111,16 @@ func (r *WithdrawRequest) Validate() error {
 		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
 	}
 
+	if r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is the zero address", bind.ErrInvalidRequest)
+	}
+
 	if r.Asset == nil {
 		return fmt.Errorf("%w: asset is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Asset.IsZero() {
+		return fmt.Errorf("%w: asset is the zero address", bind.ErrInvalidRequest)
 	}
 
 	if r.Amount == nil {
@@ -117,6 +137,10 @@ func (r *WithdrawRequest) Validate() error {
 
 	if r.To == nil {
 		return fmt.Errorf("%w: to is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.To.IsZero() {
+		return fmt.Errorf("%w: to is the zero address", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -152,8 +176,16 @@ func (r *BorrowRequest) Validate() error {
 		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
 	}
 
+	if r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is the zero address", bind.ErrInvalidRequest)
+	}
+
 	if r.Asset == nil {
 		return fmt.Errorf("%w: asset is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Asset.IsZero() {
+		return fmt.Errorf("%w: asset is the zero address", bind.ErrInvalidRequest)
 	}
 
 	if r.Amount == nil {
@@ -170,6 +202,10 @@ func (r *BorrowRequest) Validate() error {
 
 	if r.OnBehalfOf == nil {
 		return fmt.Errorf("%w: onBehalfOf is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.OnBehalfOf.IsZero() {
+		return fmt.Errorf("%w: onBehalfOf is the zero address", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -203,8 +239,16 @@ func (r *RepayRequest) Validate() error {
 		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
 	}
 
+	if r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is the zero address", bind.ErrInvalidRequest)
+	}
+
 	if r.Asset == nil {
 		return fmt.Errorf("%w: asset is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Asset.IsZero() {
+		return fmt.Errorf("%w: asset is the zero address", bind.ErrInvalidRequest)
 	}
 
 	if r.Amount == nil {
@@ -221,6 +265,10 @@ func (r *RepayRequest) Validate() error {
 
 	if r.OnBehalfOf == nil {
 		return fmt.Errorf("%w: onBehalfOf is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.OnBehalfOf.IsZero() {
+		return fmt.Errorf("%w: onBehalfOf is the zero address", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -250,8 +298,16 @@ func (r *SetUserUseReserveAsCollateralRequest) Validate() error {
 		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
 	}
 
+	if r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is the zero address", bind.ErrInvalidRequest)
+	}
+
 	if r.Asset == nil {
 		return fmt.Errorf("%w: asset is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Asset.IsZero() {
+		return fmt.Errorf("%w: asset is the zero address", bind.ErrInvalidRequest)
 	}
 
 	return nil
