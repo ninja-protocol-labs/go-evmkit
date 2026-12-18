@@ -51,7 +51,7 @@ func (t *TransactionInfo) Mined() bool {
 	return t.Found() && t.BlockHash != nil
 }
 
-// UnmarshalJSON decodes a transaction object; a missing type is legacy when gasPrice is set without maxFeePerGas, and v stands in for a missing yParity. Null resets t.
+// UnmarshalJSON decodes a transaction object; a missing type is legacy when gasPrice is set without maxFeePerGas, and v stands in for a missing yParity or must equal it. Null resets t.
 func (t *TransactionInfo) UnmarshalJSON(data []byte) error {
 	if string(data) == "null" {
 		*t = TransactionInfo{}
@@ -230,6 +230,15 @@ func (t *TransactionInfo) UnmarshalJSON(data []byte) error {
 			if parity > 1 {
 				return fmt.Errorf("core: transaction: authorizationList[%d]: yParity %d is neither 0 nor 1", i, parity)
 			}
+			if a.YParity != nil && a.V != nil {
+				v, err := encoding.Hex.DecodeBig(*a.V)
+				if err != nil {
+					return fmt.Errorf("core: transaction: authorizationList[%d]: v: %w", i, err)
+				}
+				if v.Cmp(new(big.Int).SetUint64(parity)) != 0 {
+					return fmt.Errorf("core: transaction: authorizationList[%d]: v %s does not match yParity %d", i, v, parity)
+				}
+			}
 			if a.R == nil {
 				return fmt.Errorf("core: transaction: authorizationList[%d]: missing r", i)
 			}
@@ -344,6 +353,15 @@ func (t *TransactionInfo) UnmarshalJSON(data []byte) error {
 			}
 			if parity > 1 {
 				return fmt.Errorf("core: transaction: %s %d is neither 0 nor 1", parityName, parity)
+			}
+			if j.YParity != nil && j.V != nil {
+				v, err := encoding.Hex.DecodeBig(*j.V)
+				if err != nil {
+					return fmt.Errorf("core: transaction: v: %w", err)
+				}
+				if v.Cmp(new(big.Int).SetUint64(parity)) != 0 {
+					return fmt.Errorf("core: transaction: v %s does not match yParity %d", v, parity)
+				}
 			}
 			sig, err := rlp.SignatureFromRS(r, s, byte(parity))
 			if err != nil {

@@ -16,6 +16,8 @@ func FuzzSignSelfAuthorizationNonce(f *testing.F) {
 	f.Add(uint64(7), uint64(7), uint64(8), false)
 	f.Add(uint64(0), uint64(1), uint64(3), true)
 	f.Add(^uint64(0)-2, ^uint64(0)-1, ^uint64(0), false)
+	f.Add(^uint64(0), uint64(0), uint64(1), false)
+	f.Add(uint64(7), uint64(8), ^uint64(0), true)
 	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xa11ce))
 	if err != nil {
 		f.Fatal(err)
@@ -42,12 +44,14 @@ func FuzzSignSelfAuthorizationNonce(f *testing.F) {
 			WithChainID(big.NewInt(1)).WithNonce(txNonce).WithGasLimit(100_000).WithGasTipCap(big.NewInt(1)).WithGasFeeCap(big.NewInt(2))
 
 		_, err := Sign(t.Context(), mocks.NewClient(t), cfg.Builder(), cfg, key)
-		want := firstNonce == txNonce+1 && (secondByOther || secondNonce == txNonce+2)
+		maxNonce := ^uint64(0)
+		firstOK := txNonce < maxNonce-1 && firstNonce == txNonce+1
+		want := firstOK && secondNonce != maxNonce && (secondByOther || secondNonce == firstNonce+1)
 		if want && err != nil {
 			t.Fatalf("tx nonce %d, auth nonces %d %d (other %v): %v", txNonce, firstNonce, secondNonce, secondByOther, err)
 		}
-		if !want && !errors.Is(err, ErrAuthorizationNonce) {
-			t.Fatalf("tx nonce %d, auth nonces %d %d (other %v): got %v, want ErrAuthorizationNonce", txNonce, firstNonce, secondNonce, secondByOther, err)
+		if !want && !errors.Is(err, ErrAuthorizationNonce) && !errors.Is(err, ErrAuthorizationNonceMax) {
+			t.Fatalf("tx nonce %d, auth nonces %d %d (other %v): got %v, want ErrAuthorizationNonce or ErrAuthorizationNonceMax", txNonce, firstNonce, secondNonce, secondByOther, err)
 		}
 	})
 }

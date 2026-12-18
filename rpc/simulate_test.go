@@ -155,6 +155,7 @@ func TestSimulatedBlockRejectsMalformed(t *testing.T) {
 		{"missing returnData", `{` + header + `"calls":[` + strings.Replace(call, `"returnData":"0x",`, ``, 1) + `]}`, "rpc: simulatedBlock: calls[0]: missing returnData"},
 		{"bad returnData", `{` + header + `"calls":[` + strings.Replace(call, `"returnData":"0x"`, `"returnData":"0xz"`, 1) + `]}`, "rpc: simulatedBlock: calls[0]: returnData: "},
 		{"log missing address", `{` + header + `"calls":[` + strings.Replace(call, `"logs":[]`, `"logs":[{"topics":[],"data":"0x","blockNumber":"0x11","transactionHash":"0x1111111111111111111111111111111111111111111111111111111111111111","logIndex":"0x0"}]`, 1) + `]}`, "rpc: simulatedBlock: calls[0]: logs[0]: core: log: missing address"},
+		{"success with error", `{` + header + `"calls":[` + strings.Replace(call, `"logs":[]`, `"logs":[],"error":{"code":3,"message":"execution reverted","data":"0x"}`, 1) + `]}`, "rpc: simulatedBlock: calls[0]: status 0x1 with an error"},
 	} {
 		var b SimulatedBlock
 		require.ErrorContains(t, b.UnmarshalJSON([]byte(tc.raw)), tc.wantErr, tc.name)
