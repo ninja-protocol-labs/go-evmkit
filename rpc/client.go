@@ -75,15 +75,15 @@ func WithRetry(maxRetries int, backoff func(attempt int) time.Duration) Option {
 	}
 }
 
-// ExponentialBackoff returns a WithRetry backoff doubling from base, capped at max.
+// ExponentialBackoff returns a WithRetry backoff doubling from base, every wait including the first capped at max.
 func ExponentialBackoff(base, max time.Duration) func(attempt int) time.Duration {
 	return func(attempt int) time.Duration {
-		d := base
+		d := min(base, max)
 		for range attempt {
-			d *= 2
-			if d >= max {
+			if d >= max-d {
 				return max
 			}
+			d *= 2
 		}
 		return d
 	}
