@@ -16,7 +16,6 @@ import {DeltaResolver} from "./DeltaResolver.sol";
 import {Actions} from "./libraries/Actions.sol";
 import {ActionConstants} from "./libraries/ActionConstants.sol";
 import {BipsLibrary} from "./libraries/BipsLibrary.sol";
-import {SwapParams} from "./types/PoolOperation.sol";
 
 /// @title UniswapV4Router
 /// @notice Abstract contract that contains all internal logic needed for routing through Uniswap v4 pools
@@ -211,7 +210,7 @@ abstract contract V4Router is IV4Router, BaseActionsRouter, DeltaResolver {
         // for protection of exactOut swaps, sqrtPriceLimit is not exposed as a feature in this contract
         delta = poolManager.swap(
             poolKey,
-            SwapParams(
+            IPoolManager.SwapParams(
                 zeroForOne, amountSpecified, zeroForOne ? TickMath.MIN_SQRT_PRICE + 1 : TickMath.MAX_SQRT_PRICE - 1
             ),
             hookData

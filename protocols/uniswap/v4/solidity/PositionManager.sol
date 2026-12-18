@@ -11,7 +11,6 @@ import {StateLibrary} from "./libraries/StateLibrary.sol";
 import {TransientStateLibrary} from "./libraries/TransientStateLibrary.sol";
 import {IAllowanceTransfer} from "./interfaces/IAllowanceTransfer.sol";
 import {TickMath} from "./libraries/TickMath.sol";
-import {ModifyLiquidityParams, SwapParams} from "./types/PoolOperation.sol";
 
 import {IPositionDescriptor} from "./interfaces/IPositionDescriptor.sol";
 import {ERC721Permit_v4} from "./ERC721Permit_v4.sol";
@@ -435,7 +434,7 @@ contract PositionManager is
         if (liquidity > 0) {
             BalanceDelta liquidityDelta;
             // do not use _modifyLiquidity as we do not need to notify on modification for burns.
-            ModifyLiquidityParams memory params = ModifyLiquidityParams({
+            IPoolManager.ModifyLiquidityParams memory params = IPoolManager.ModifyLiquidityParams({
                 tickLower: info.tickLower(),
                 tickUpper: info.tickUpper(),
                 liquidityDelta: -(liquidity.toInt256()),
@@ -511,7 +510,7 @@ contract PositionManager is
     ) internal returns (BalanceDelta liquidityDelta, BalanceDelta feesAccrued) {
         (liquidityDelta, feesAccrued) = poolManager.modifyLiquidity(
             poolKey,
-            ModifyLiquidityParams({
+            IPoolManager.ModifyLiquidityParams({
                 tickLower: info.tickLower(), tickUpper: info.tickUpper(), liquidityDelta: liquidityChange, salt: salt
             }),
             hookData

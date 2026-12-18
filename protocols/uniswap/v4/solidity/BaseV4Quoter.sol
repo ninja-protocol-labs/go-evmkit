@@ -8,7 +8,6 @@ import {QuoterRevert} from "./libraries/QuoterRevert.sol";
 import {SafeCallback} from "./SafeCallback.sol";
 import {PoolId} from "./types/PoolId.sol";
 import {TickMath} from "./libraries/TickMath.sol";
-import {SwapParams} from "./types/PoolOperation.sol";
 
 abstract contract BaseV4Quoter is SafeCallback {
     using QuoterRevert for *;
@@ -42,7 +41,7 @@ abstract contract BaseV4Quoter is SafeCallback {
     {
         swapDelta = poolManager.swap(
             poolKey,
-            SwapParams({
+            IPoolManager.SwapParams({
                 zeroForOne: zeroForOne,
                 amountSpecified: amountSpecified,
                 sqrtPriceLimitX96: zeroForOne ? TickMath.MIN_SQRT_PRICE + 1 : TickMath.MAX_SQRT_PRICE - 1
