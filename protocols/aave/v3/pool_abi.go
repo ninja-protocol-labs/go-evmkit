@@ -119,6 +119,15 @@ var (
 		{Type: abi.Uint256},
 		{Type: abi.Bool},
 	}, false)
+	liquidationCallEvent = abi.NewEvent("LiquidationCall", []abi.EventParam{
+		{Type: abi.Address, Indexed: true},
+		{Type: abi.Address, Indexed: true},
+		{Type: abi.Address, Indexed: true},
+		{Type: abi.Uint256},
+		{Type: abi.Uint256},
+		{Type: abi.Address},
+		{Type: abi.Bool},
+	}, false)
 	reserveUsedAsCollateralEnabledEvent = abi.NewEvent("ReserveUsedAsCollateralEnabled", []abi.EventParam{
 		{Type: abi.Address, Indexed: true},
 		{Type: abi.Address, Indexed: true},

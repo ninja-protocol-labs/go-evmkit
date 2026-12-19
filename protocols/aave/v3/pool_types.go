@@ -1017,6 +1017,31 @@ func NewRepayEvent(contract, reserve, user, repayer *types.Address, amount *big.
 	}
 }
 
+// LiquidationCallEvent mirrors IPool's LiquidationCall event; DebtToCover is the debt actually repaid and LiquidatedCollateralAmount excludes the protocol fee.
+type LiquidationCallEvent struct {
+	Contract                   *types.Address
+	CollateralAsset            *types.Address
+	DebtAsset                  *types.Address
+	User                       *types.Address
+	DebtToCover                *big.Int
+	LiquidatedCollateralAmount *big.Int
+	Liquidator                 *types.Address
+	ReceiveAToken              bool
+}
+
+func NewLiquidationCallEvent(contract, collateralAsset, debtAsset, user *types.Address, debtToCover, liquidatedCollateralAmount *big.Int, liquidator *types.Address, receiveAToken bool) *LiquidationCallEvent {
+	return &LiquidationCallEvent{
+		Contract:                   contract,
+		CollateralAsset:            collateralAsset,
+		DebtAsset:                  debtAsset,
+		User:                       user,
+		DebtToCover:                debtToCover,
+		LiquidatedCollateralAmount: liquidatedCollateralAmount,
+		Liquidator:                 liquidator,
+		ReceiveAToken:              receiveAToken,
+	}
+}
+
 // ReserveUsedAsCollateralEnabledEvent mirrors IPool's ReserveUsedAsCollateralEnabled event.
 type ReserveUsedAsCollateralEnabledEvent struct {
 	Contract *types.Address
