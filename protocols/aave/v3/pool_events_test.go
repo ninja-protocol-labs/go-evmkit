@@ -1,6 +1,7 @@
 package v3
 
 import (
+	"fmt"
 	"math/big"
 	"strings"
 	"testing"
@@ -199,6 +200,73 @@ func TestExtractReserveUsedAsCollateral(t *testing.T) {
 	require.True(t, disabled[0].User.Equal(user))
 }
 
+func TestExtractUserEModeSets(t *testing.T) {
+	pool := types.MustNewAddressFromHex("0x8bAB6d1b75f19e9eD9fCe8b9BD338844fF79aE27")
+	user := types.MustNewAddressFromHex("0x833e1D0b8Bc979D49d57b65dCF18364694B16D52")
+	topic, ok := userEModeSetEvent.Topic0()
+	require.True(t, ok)
+	one, err := abi.Pack(abi.NewTypes(abi.Uint8), uint8(1))
+	require.NoError(t, err)
+	zero, err := abi.Pack(abi.NewTypes(abi.Uint8), uint8(0))
+	require.NoError(t, err)
+
+	logs := []core.Log{
+		{Address: pool, Topics: []*types.Hash{types.NewHashFromBytes(topic[:]), types.NewHashFromBytes(user.Bytes())}, Data: one},
+		{Address: pool, Topics: []*types.Hash{types.NewHashFromBytes(topic[:])}, Data: one},
+		{Address: pool, Topics: []*types.Hash{}},
+		{Address: pool, Topics: []*types.Hash{nil}},
+		{Address: user, Topics: []*types.Hash{types.NewHashFromBytes(topic[:]), types.NewHashFromBytes(pool.Bytes())}, Data: zero},
+	}
+
+	got, err := ExtractUserEModeSets(logs)
+	require.NoError(t, err)
+	require.Len(t, got, 2)
+	require.Equal(t, "{0x8bAB6d1b75f19e9eD9fCe8b9BD338844fF79aE27 0x833e1D0b8Bc979D49d57b65dCF18364694B16D52 1}", fmt.Sprint(got[0]))
+	require.Equal(t, "{0x833e1D0b8Bc979D49d57b65dCF18364694B16D52 0x8bAB6d1b75f19e9eD9fCe8b9BD338844fF79aE27 0}", fmt.Sprint(got[1]))
+
+	overflow := append([]byte(nil), one...)
+	overflow[30] = 1
+	_, err = ExtractUserEModeSets([]core.Log{{Address: pool, Topics: []*types.Hash{types.NewHashFromBytes(topic[:]), types.NewHashFromBytes(user.Bytes())}, Data: overflow}})
+	require.ErrorContains(t, err, "aavev3: extractUserEModeSets: logs[0]: ")
+
+	_, err = ExtractUserEModeSets([]core.Log{logs[2], {Address: pool, Topics: []*types.Hash{types.NewHashFromBytes(topic[:]), types.NewHashFromBytes(user.Bytes())}, Data: one[:31]}})
+	require.ErrorContains(t, err, "aavev3: extractUserEModeSets: logs[1]: ")
+}
+
+func TestExtractPositionManagerEvents(t *testing.T) {
+	pool := types.MustNewAddressFromHex("0x8bAB6d1b75f19e9eD9fCe8b9BD338844fF79aE27")
+	user := types.MustNewAddressFromHex("0x833e1D0b8Bc979D49d57b65dCF18364694B16D52")
+	manager := types.MustNewAddressFromHex("0x0A985E1558491B44D2de10c4D212A501FfD6840E")
+	approvedTopic, ok := positionManagerApprovedEvent.Topic0()
+	require.True(t, ok)
+	revokedTopic, ok := positionManagerRevokedEvent.Topic0()
+	require.True(t, ok)
+
+	logs := []core.Log{
+		{Address: pool, Topics: []*types.Hash{types.NewHashFromBytes(approvedTopic[:]), types.NewHashFromBytes(user.Bytes()), types.NewHashFromBytes(manager.Bytes())}},
+		{Address: pool, Topics: []*types.Hash{types.NewHashFromBytes(revokedTopic[:]), types.NewHashFromBytes(user.Bytes()), types.NewHashFromBytes(manager.Bytes())}},
+		{Address: pool, Topics: []*types.Hash{types.NewHashFromBytes(approvedTopic[:]), types.NewHashFromBytes(user.Bytes())}},
+		{Address: pool, Topics: []*types.Hash{types.NewHashFromBytes(revokedTopic[:]), types.NewHashFromBytes(manager.Bytes()), types.NewHashFromBytes(user.Bytes())}},
+	}
+
+	approved, err := ExtractPositionManagerApprovals(logs)
+	require.NoError(t, err)
+	require.Len(t, approved, 1)
+	require.Equal(t, "{0x8bAB6d1b75f19e9eD9fCe8b9BD338844fF79aE27 0x833e1D0b8Bc979D49d57b65dCF18364694B16D52 0x0A985E1558491B44D2de10c4D212A501FfD6840E}", fmt.Sprint(approved[0]))
+
+	revoked, err := ExtractPositionManagerRevocations(logs)
+	require.NoError(t, err)
+	require.Len(t, revoked, 2)
+	require.Equal(t, "{0x8bAB6d1b75f19e9eD9fCe8b9BD338844fF79aE27 0x833e1D0b8Bc979D49d57b65dCF18364694B16D52 0x0A985E1558491B44D2de10c4D212A501FfD6840E}", fmt.Sprint(revoked[0]))
+	require.Equal(t, "{0x8bAB6d1b75f19e9eD9fCe8b9BD338844fF79aE27 0x0A985E1558491B44D2de10c4D212A501FfD6840E 0x833e1D0b8Bc979D49d57b65dCF18364694B16D52}", fmt.Sprint(revoked[1]))
+
+	dirty := types.NewHashFromBytes(append([]byte{0xff}, make([]byte, 31)...))
+	_, err = ExtractPositionManagerApprovals([]core.Log{{Address: pool, Topics: []*types.Hash{types.NewHashFromBytes(approvedTopic[:]), dirty, types.NewHashFromBytes(manager.Bytes())}}})
+	require.ErrorContains(t, err, "aavev3: extractPositionManagerApprovals: logs[0]: ")
+	_, err = ExtractPositionManagerRevocations([]core.Log{{Address: pool, Topics: []*types.Hash{types.NewHashFromBytes(revokedTopic[:]), types.NewHashFromBytes(user.Bytes()), dirty}}})
+	require.ErrorContains(t, err, "aavev3: extractPositionManagerRevocations: logs[0]: ")
+}
+
 func TestExtractPoolEventsEmpty(t *testing.T) {
 	supplies, err := ExtractSupplies(nil)
 	require.NoError(t, err)
@@ -218,4 +286,13 @@ func TestExtractPoolEventsEmpty(t *testing.T) {
 	disabled, err := ExtractReserveUsedAsCollateralDisabled(nil)
 	require.NoError(t, err)
 	require.Empty(t, disabled)
+	modes, err := ExtractUserEModeSets(nil)
+	require.NoError(t, err)
+	require.Empty(t, modes)
+	approvals, err := ExtractPositionManagerApprovals(nil)
+	require.NoError(t, err)
+	require.Empty(t, approvals)
+	revocations, err := ExtractPositionManagerRevocations(nil)
+	require.NoError(t, err)
+	require.Empty(t, revocations)
 }

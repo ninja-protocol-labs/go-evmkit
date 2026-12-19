@@ -1046,3 +1046,320 @@ func NewReserveUsedAsCollateralDisabledEvent(contract, reserve, user *types.Addr
 		User:     user,
 	}
 }
+
+// GetEModeCategoryRequest is the input of every eMode category getter (getEModeCategoryData, ...CollateralConfig, ...Label, the bitmaps and getIsEModeCategoryIsolated) for category ID on Contract.
+type GetEModeCategoryRequest struct {
+	Contract *types.Address
+	ID       uint8
+}
+
+func NewGetEModeCategoryRequest(contract *types.Address, id uint8) *GetEModeCategoryRequest {
+	return &GetEModeCategoryRequest{
+		Contract: contract,
+		ID:       id,
+	}
+}
+
+func (r *GetEModeCategoryRequest) Validate() error {
+	if r == nil {
+		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract == nil {
+		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	}
+
+	return nil
+}
+
+// SetUserEModeRequest is setUserEMode(categoryId)'s input on Contract; category 0 leaves eMode.
+type SetUserEModeRequest struct {
+	Contract   *types.Address
+	CategoryID uint8
+}
+
+func NewSetUserEModeRequest(contract *types.Address, categoryID uint8) *SetUserEModeRequest {
+	return &SetUserEModeRequest{
+		Contract:   contract,
+		CategoryID: categoryID,
+	}
+}
+
+func (r *SetUserEModeRequest) Validate() error {
+	if r == nil {
+		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract == nil {
+		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is the zero address", bind.ErrInvalidRequest)
+	}
+
+	return nil
+}
+
+// SetUserEModeOnBehalfOfRequest is setUserEModeOnBehalfOf(categoryId, onBehalfOf)'s input on Contract, sent by a position manager OnBehalfOf approved.
+type SetUserEModeOnBehalfOfRequest struct {
+	Contract   *types.Address
+	CategoryID uint8
+	OnBehalfOf *types.Address
+}
+
+func NewSetUserEModeOnBehalfOfRequest(contract *types.Address, categoryID uint8, onBehalfOf *types.Address) *SetUserEModeOnBehalfOfRequest {
+	return &SetUserEModeOnBehalfOfRequest{
+		Contract:   contract,
+		CategoryID: categoryID,
+		OnBehalfOf: onBehalfOf,
+	}
+}
+
+func (r *SetUserEModeOnBehalfOfRequest) Validate() error {
+	if r == nil {
+		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract == nil {
+		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if r.OnBehalfOf == nil {
+		return fmt.Errorf("%w: onBehalfOf is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.OnBehalfOf.IsZero() {
+		return fmt.Errorf("%w: onBehalfOf is the zero address", bind.ErrInvalidRequest)
+	}
+
+	return nil
+}
+
+// SetUserUseReserveAsCollateralOnBehalfOfRequest is setUserUseReserveAsCollateralOnBehalfOf(asset, useAsCollateral, onBehalfOf)'s input on Contract, sent by a position manager OnBehalfOf approved.
+type SetUserUseReserveAsCollateralOnBehalfOfRequest struct {
+	Contract        *types.Address
+	Asset           *types.Address
+	UseAsCollateral bool
+	OnBehalfOf      *types.Address
+}
+
+func NewSetUserUseReserveAsCollateralOnBehalfOfRequest(contract, asset *types.Address, useAsCollateral bool, onBehalfOf *types.Address) *SetUserUseReserveAsCollateralOnBehalfOfRequest {
+	return &SetUserUseReserveAsCollateralOnBehalfOfRequest{
+		Contract:        contract,
+		Asset:           asset,
+		UseAsCollateral: useAsCollateral,
+		OnBehalfOf:      onBehalfOf,
+	}
+}
+
+func (r *SetUserUseReserveAsCollateralOnBehalfOfRequest) Validate() error {
+	if r == nil {
+		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract == nil {
+		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if r.Asset == nil {
+		return fmt.Errorf("%w: asset is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Asset.IsZero() {
+		return fmt.Errorf("%w: asset is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if r.OnBehalfOf == nil {
+		return fmt.Errorf("%w: onBehalfOf is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.OnBehalfOf.IsZero() {
+		return fmt.Errorf("%w: onBehalfOf is the zero address", bind.ErrInvalidRequest)
+	}
+
+	return nil
+}
+
+// ApprovePositionManagerRequest is approvePositionManager(positionManager, approve)'s input on Contract.
+type ApprovePositionManagerRequest struct {
+	Contract        *types.Address
+	PositionManager *types.Address
+	Approve         bool
+}
+
+func NewApprovePositionManagerRequest(contract, positionManager *types.Address, approve bool) *ApprovePositionManagerRequest {
+	return &ApprovePositionManagerRequest{
+		Contract:        contract,
+		PositionManager: positionManager,
+		Approve:         approve,
+	}
+}
+
+func (r *ApprovePositionManagerRequest) Validate() error {
+	if r == nil {
+		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract == nil {
+		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if r.PositionManager == nil {
+		return fmt.Errorf("%w: positionManager is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.PositionManager.IsZero() {
+		return fmt.Errorf("%w: positionManager is the zero address", bind.ErrInvalidRequest)
+	}
+
+	return nil
+}
+
+// RenouncePositionManagerRoleRequest is renouncePositionManagerRole(user)'s input on Contract, sent by the position manager giving up User.
+type RenouncePositionManagerRoleRequest struct {
+	Contract *types.Address
+	User     *types.Address
+}
+
+func NewRenouncePositionManagerRoleRequest(contract, user *types.Address) *RenouncePositionManagerRoleRequest {
+	return &RenouncePositionManagerRoleRequest{
+		Contract: contract,
+		User:     user,
+	}
+}
+
+func (r *RenouncePositionManagerRoleRequest) Validate() error {
+	if r == nil {
+		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract == nil {
+		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if r.User == nil {
+		return fmt.Errorf("%w: user is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.User.IsZero() {
+		return fmt.Errorf("%w: user is the zero address", bind.ErrInvalidRequest)
+	}
+
+	return nil
+}
+
+// IsApprovedPositionManagerRequest is isApprovedPositionManager(user, positionManager)'s input on Contract.
+type IsApprovedPositionManagerRequest struct {
+	Contract        *types.Address
+	User            *types.Address
+	PositionManager *types.Address
+}
+
+func NewIsApprovedPositionManagerRequest(contract, user, positionManager *types.Address) *IsApprovedPositionManagerRequest {
+	return &IsApprovedPositionManagerRequest{
+		Contract:        contract,
+		User:            user,
+		PositionManager: positionManager,
+	}
+}
+
+func (r *IsApprovedPositionManagerRequest) Validate() error {
+	if r == nil {
+		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract == nil {
+		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.User == nil {
+		return fmt.Errorf("%w: user is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.PositionManager == nil {
+		return fmt.Errorf("%w: positionManager is nil", bind.ErrInvalidRequest)
+	}
+
+	return nil
+}
+
+// EModeCategoryLegacy mirrors DataTypes.EModeCategoryLegacy, what getEModeCategoryData returns on every revision; ltv, threshold and bonus are in basis points.
+type EModeCategoryLegacy struct {
+	LTV                  uint16
+	LiquidationThreshold uint16
+	LiquidationBonus     uint16
+	PriceSource          *types.Address
+	Label                string
+}
+
+func NewEModeCategoryLegacy(ltv, liquidationThreshold, liquidationBonus uint16, priceSource *types.Address, label string) *EModeCategoryLegacy {
+	return &EModeCategoryLegacy{
+		LTV:                  ltv,
+		LiquidationThreshold: liquidationThreshold,
+		LiquidationBonus:     liquidationBonus,
+		PriceSource:          priceSource,
+		Label:                label,
+	}
+}
+
+// CollateralConfig mirrors DataTypes.CollateralConfig in basis points.
+type CollateralConfig struct {
+	LTV                  uint16
+	LiquidationThreshold uint16
+	LiquidationBonus     uint16
+}
+
+func NewCollateralConfig(ltv, liquidationThreshold, liquidationBonus uint16) *CollateralConfig {
+	return &CollateralConfig{
+		LTV:                  ltv,
+		LiquidationThreshold: liquidationThreshold,
+		LiquidationBonus:     liquidationBonus,
+	}
+}
+
+// UserEModeSetEvent mirrors IPool's UserEModeSet event.
+type UserEModeSetEvent struct {
+	Contract   *types.Address
+	User       *types.Address
+	CategoryID uint8
+}
+
+func NewUserEModeSetEvent(contract, user *types.Address, categoryID uint8) *UserEModeSetEvent {
+	return &UserEModeSetEvent{
+		Contract:   contract,
+		User:       user,
+		CategoryID: categoryID,
+	}
+}
+
+// PositionManagerEvent mirrors IPool's PositionManagerApproved and PositionManagerRevoked events.
+type PositionManagerEvent struct {
+	Contract        *types.Address
+	User            *types.Address
+	PositionManager *types.Address
+}
+
+func NewPositionManagerEvent(contract, user, positionManager *types.Address) *PositionManagerEvent {
+	return &PositionManagerEvent{
+		Contract:        contract,
+		User:            user,
+		PositionManager: positionManager,
+	}
+}

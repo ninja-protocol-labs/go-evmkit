@@ -55,6 +55,39 @@ var (
 	poolRevisionFn                  = abi.NewFunction("POOL_REVISION", nil, abi.NewTypes(abi.Uint256))
 )
 
+// eMode and position manager functions from IPool.
+var (
+	getEModeCategoryDataFn                    = abi.NewFunction("getEModeCategoryData", abi.NewTypes(abi.Uint8), abi.NewTypes(abi.Tuple(abi.Uint16, abi.Uint16, abi.Uint16, abi.Address, abi.String)))
+	getEModeCategoryCollateralConfigFn        = abi.NewFunction("getEModeCategoryCollateralConfig", abi.NewTypes(abi.Uint8), abi.NewTypes(abi.Tuple(abi.Uint16, abi.Uint16, abi.Uint16)))
+	getEModeCategoryLabelFn                   = abi.NewFunction("getEModeCategoryLabel", abi.NewTypes(abi.Uint8), abi.NewTypes(abi.String))
+	getEModeCategoryCollateralBitmapFn        = abi.NewFunction("getEModeCategoryCollateralBitmap", abi.NewTypes(abi.Uint8), abi.NewTypes(abi.Uint128))
+	getEModeCategoryBorrowableBitmapFn        = abi.NewFunction("getEModeCategoryBorrowableBitmap", abi.NewTypes(abi.Uint8), abi.NewTypes(abi.Uint128))
+	getEModeCategoryLtvzeroBitmapFn           = abi.NewFunction("getEModeCategoryLtvzeroBitmap", abi.NewTypes(abi.Uint8), abi.NewTypes(abi.Uint128))
+	getIsEModeCategoryIsolatedFn              = abi.NewFunction("getIsEModeCategoryIsolated", abi.NewTypes(abi.Uint8), abi.NewTypes(abi.Bool))
+	setUserEModeFn                            = abi.NewFunction("setUserEMode", abi.NewTypes(abi.Uint8), nil)
+	setUserEModeOnBehalfOfFn                  = abi.NewFunction("setUserEModeOnBehalfOf", abi.NewTypes(abi.Uint8, abi.Address), nil)
+	setUserUseReserveAsCollateralOnBehalfOfFn = abi.NewFunction("setUserUseReserveAsCollateralOnBehalfOf", abi.NewTypes(abi.Address, abi.Bool, abi.Address), nil)
+	approvePositionManagerFn                  = abi.NewFunction("approvePositionManager", abi.NewTypes(abi.Address, abi.Bool), nil)
+	renouncePositionManagerRoleFn             = abi.NewFunction("renouncePositionManagerRole", abi.NewTypes(abi.Address), nil)
+	isApprovedPositionManagerFn               = abi.NewFunction("isApprovedPositionManager", abi.NewTypes(abi.Address, abi.Address), abi.NewTypes(abi.Bool))
+)
+
+// eMode and position manager events from IPool.
+var (
+	userEModeSetEvent = abi.NewEvent("UserEModeSet", []abi.EventParam{
+		{Type: abi.Address, Indexed: true},
+		{Type: abi.Uint8},
+	}, false)
+	positionManagerApprovedEvent = abi.NewEvent("PositionManagerApproved", []abi.EventParam{
+		{Type: abi.Address, Indexed: true},
+		{Type: abi.Address, Indexed: true},
+	}, false)
+	positionManagerRevokedEvent = abi.NewEvent("PositionManagerRevoked", []abi.EventParam{
+		{Type: abi.Address, Indexed: true},
+		{Type: abi.Address, Indexed: true},
+	}, false)
+)
+
 // Events from IPool.
 var (
 	supplyEvent = abi.NewEvent("Supply", []abi.EventParam{
@@ -701,6 +734,233 @@ func DecodeGetUserEMode(data []byte) (*big.Int, error) {
 		return nil, fmt.Errorf("aavev3: decodeGetUserEMode: category %s does not fit uint8", category)
 	}
 	return category, nil
+}
+
+// EncodeGetEModeCategoryData returns the calldata for getEModeCategoryData(id).
+func EncodeGetEModeCategoryData(id uint8) ([]byte, error) {
+	data, err := getEModeCategoryDataFn.EncodeCall(id)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: encodeGetEModeCategoryData: %w", err)
+	}
+	return data, nil
+}
+
+// EncodeGetEModeCategoryCollateralConfig returns the calldata for getEModeCategoryCollateralConfig(id).
+func EncodeGetEModeCategoryCollateralConfig(id uint8) ([]byte, error) {
+	data, err := getEModeCategoryCollateralConfigFn.EncodeCall(id)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: encodeGetEModeCategoryCollateralConfig: %w", err)
+	}
+	return data, nil
+}
+
+// EncodeGetEModeCategoryLabel returns the calldata for getEModeCategoryLabel(id).
+func EncodeGetEModeCategoryLabel(id uint8) ([]byte, error) {
+	data, err := getEModeCategoryLabelFn.EncodeCall(id)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: encodeGetEModeCategoryLabel: %w", err)
+	}
+	return data, nil
+}
+
+// EncodeGetEModeCategoryCollateralBitmap returns the calldata for getEModeCategoryCollateralBitmap(id).
+func EncodeGetEModeCategoryCollateralBitmap(id uint8) ([]byte, error) {
+	data, err := getEModeCategoryCollateralBitmapFn.EncodeCall(id)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: encodeGetEModeCategoryCollateralBitmap: %w", err)
+	}
+	return data, nil
+}
+
+// EncodeGetEModeCategoryBorrowableBitmap returns the calldata for getEModeCategoryBorrowableBitmap(id).
+func EncodeGetEModeCategoryBorrowableBitmap(id uint8) ([]byte, error) {
+	data, err := getEModeCategoryBorrowableBitmapFn.EncodeCall(id)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: encodeGetEModeCategoryBorrowableBitmap: %w", err)
+	}
+	return data, nil
+}
+
+// EncodeGetEModeCategoryLtvzeroBitmap returns the calldata for getEModeCategoryLtvzeroBitmap(id).
+func EncodeGetEModeCategoryLtvzeroBitmap(id uint8) ([]byte, error) {
+	data, err := getEModeCategoryLtvzeroBitmapFn.EncodeCall(id)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: encodeGetEModeCategoryLtvzeroBitmap: %w", err)
+	}
+	return data, nil
+}
+
+// EncodeGetIsEModeCategoryIsolated returns the calldata for getIsEModeCategoryIsolated(id).
+func EncodeGetIsEModeCategoryIsolated(id uint8) ([]byte, error) {
+	data, err := getIsEModeCategoryIsolatedFn.EncodeCall(id)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: encodeGetIsEModeCategoryIsolated: %w", err)
+	}
+	return data, nil
+}
+
+// EncodeSetUserEMode returns the calldata for setUserEMode(categoryId).
+func EncodeSetUserEMode(categoryID uint8) ([]byte, error) {
+	data, err := setUserEModeFn.EncodeCall(categoryID)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: encodeSetUserEMode: %w", err)
+	}
+	return data, nil
+}
+
+// EncodeSetUserEModeOnBehalfOf returns the calldata for setUserEModeOnBehalfOf(categoryId, onBehalfOf).
+func EncodeSetUserEModeOnBehalfOf(categoryID uint8, onBehalfOf *types.Address) ([]byte, error) {
+	data, err := setUserEModeOnBehalfOfFn.EncodeCall(categoryID, onBehalfOf)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: encodeSetUserEModeOnBehalfOf: %w", err)
+	}
+	return data, nil
+}
+
+// EncodeSetUserUseReserveAsCollateralOnBehalfOf returns the calldata for setUserUseReserveAsCollateralOnBehalfOf(asset, useAsCollateral, onBehalfOf).
+func EncodeSetUserUseReserveAsCollateralOnBehalfOf(asset *types.Address, useAsCollateral bool, onBehalfOf *types.Address) ([]byte, error) {
+	data, err := setUserUseReserveAsCollateralOnBehalfOfFn.EncodeCall(asset, useAsCollateral, onBehalfOf)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: encodeSetUserUseReserveAsCollateralOnBehalfOf: %w", err)
+	}
+	return data, nil
+}
+
+// EncodeApprovePositionManager returns the calldata for approvePositionManager(positionManager, approve).
+func EncodeApprovePositionManager(positionManager *types.Address, approve bool) ([]byte, error) {
+	data, err := approvePositionManagerFn.EncodeCall(positionManager, approve)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: encodeApprovePositionManager: %w", err)
+	}
+	return data, nil
+}
+
+// EncodeRenouncePositionManagerRole returns the calldata for renouncePositionManagerRole(user).
+func EncodeRenouncePositionManagerRole(user *types.Address) ([]byte, error) {
+	data, err := renouncePositionManagerRoleFn.EncodeCall(user)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: encodeRenouncePositionManagerRole: %w", err)
+	}
+	return data, nil
+}
+
+// EncodeIsApprovedPositionManager returns the calldata for isApprovedPositionManager(user, positionManager).
+func EncodeIsApprovedPositionManager(user, positionManager *types.Address) ([]byte, error) {
+	data, err := isApprovedPositionManagerFn.EncodeCall(user, positionManager)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: encodeIsApprovedPositionManager: %w", err)
+	}
+	return data, nil
+}
+
+// DecodeGetEModeCategoryData decodes the return data of getEModeCategoryData; PriceSource is the zero address from v3.2 on.
+func DecodeGetEModeCategoryData(data []byte) (*EModeCategoryLegacy, error) {
+	fields, err := getEModeCategoryDataFn.DecodeSingleReturn[[]any](data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: decodeGetEModeCategoryData: %w", err)
+	}
+	if len(fields) != 5 {
+		return nil, fmt.Errorf("aavev3: decodeGetEModeCategoryData: expected 5 fields, got %d", len(fields))
+	}
+	ltv, ok := fields[0].(uint16)
+	if !ok {
+		return nil, fmt.Errorf("aavev3: decodeGetEModeCategoryData: unexpected decoded type for ltv: %T", fields[0])
+	}
+	liquidationThreshold, ok := fields[1].(uint16)
+	if !ok {
+		return nil, fmt.Errorf("aavev3: decodeGetEModeCategoryData: unexpected decoded type for liquidationThreshold: %T", fields[1])
+	}
+	liquidationBonus, ok := fields[2].(uint16)
+	if !ok {
+		return nil, fmt.Errorf("aavev3: decodeGetEModeCategoryData: unexpected decoded type for liquidationBonus: %T", fields[2])
+	}
+	priceSource, ok := fields[3].(*types.Address)
+	if !ok {
+		return nil, fmt.Errorf("aavev3: decodeGetEModeCategoryData: unexpected decoded type for priceSource: %T", fields[3])
+	}
+	label, ok := fields[4].(string)
+	if !ok {
+		return nil, fmt.Errorf("aavev3: decodeGetEModeCategoryData: unexpected decoded type for label: %T", fields[4])
+	}
+	return NewEModeCategoryLegacy(ltv, liquidationThreshold, liquidationBonus, priceSource, label), nil
+}
+
+// DecodeGetEModeCategoryCollateralConfig decodes the return data of getEModeCategoryCollateralConfig.
+func DecodeGetEModeCategoryCollateralConfig(data []byte) (*CollateralConfig, error) {
+	fields, err := getEModeCategoryCollateralConfigFn.DecodeSingleReturn[[]any](data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: decodeGetEModeCategoryCollateralConfig: %w", err)
+	}
+	if len(fields) != 3 {
+		return nil, fmt.Errorf("aavev3: decodeGetEModeCategoryCollateralConfig: expected 3 fields, got %d", len(fields))
+	}
+	ltv, ok := fields[0].(uint16)
+	if !ok {
+		return nil, fmt.Errorf("aavev3: decodeGetEModeCategoryCollateralConfig: unexpected decoded type for ltv: %T", fields[0])
+	}
+	liquidationThreshold, ok := fields[1].(uint16)
+	if !ok {
+		return nil, fmt.Errorf("aavev3: decodeGetEModeCategoryCollateralConfig: unexpected decoded type for liquidationThreshold: %T", fields[1])
+	}
+	liquidationBonus, ok := fields[2].(uint16)
+	if !ok {
+		return nil, fmt.Errorf("aavev3: decodeGetEModeCategoryCollateralConfig: unexpected decoded type for liquidationBonus: %T", fields[2])
+	}
+	return NewCollateralConfig(ltv, liquidationThreshold, liquidationBonus), nil
+}
+
+// DecodeGetEModeCategoryLabel decodes the return data of getEModeCategoryLabel.
+func DecodeGetEModeCategoryLabel(data []byte) (string, error) {
+	label, err := getEModeCategoryLabelFn.DecodeSingleReturn[string](data)
+	if err != nil {
+		return "", fmt.Errorf("aavev3: decodeGetEModeCategoryLabel: %w", err)
+	}
+	return label, nil
+}
+
+// DecodeGetEModeCategoryCollateralBitmap decodes the return data of getEModeCategoryCollateralBitmap.
+func DecodeGetEModeCategoryCollateralBitmap(data []byte) (*EModeBitmap, error) {
+	word, err := getEModeCategoryCollateralBitmapFn.DecodeSingleReturn[*big.Int](data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: decodeGetEModeCategoryCollateralBitmap: %w", err)
+	}
+	return NewEModeBitmap(word), nil
+}
+
+// DecodeGetEModeCategoryBorrowableBitmap decodes the return data of getEModeCategoryBorrowableBitmap.
+func DecodeGetEModeCategoryBorrowableBitmap(data []byte) (*EModeBitmap, error) {
+	word, err := getEModeCategoryBorrowableBitmapFn.DecodeSingleReturn[*big.Int](data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: decodeGetEModeCategoryBorrowableBitmap: %w", err)
+	}
+	return NewEModeBitmap(word), nil
+}
+
+// DecodeGetEModeCategoryLtvzeroBitmap decodes the return data of getEModeCategoryLtvzeroBitmap.
+func DecodeGetEModeCategoryLtvzeroBitmap(data []byte) (*EModeBitmap, error) {
+	word, err := getEModeCategoryLtvzeroBitmapFn.DecodeSingleReturn[*big.Int](data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: decodeGetEModeCategoryLtvzeroBitmap: %w", err)
+	}
+	return NewEModeBitmap(word), nil
+}
+
+// DecodeGetIsEModeCategoryIsolated decodes the return data of getIsEModeCategoryIsolated.
+func DecodeGetIsEModeCategoryIsolated(data []byte) (bool, error) {
+	out, err := getIsEModeCategoryIsolatedFn.DecodeSingleReturn[bool](data)
+	if err != nil {
+		return false, fmt.Errorf("aavev3: decodeGetIsEModeCategoryIsolated: %w", err)
+	}
+	return out, nil
+}
+
+// DecodeIsApprovedPositionManager decodes the return data of isApprovedPositionManager.
+func DecodeIsApprovedPositionManager(data []byte) (bool, error) {
+	out, err := isApprovedPositionManagerFn.DecodeSingleReturn[bool](data)
+	if err != nil {
+		return false, fmt.Errorf("aavev3: decodeIsApprovedPositionManager: %w", err)
+	}
+	return out, nil
 }
 
 // EncodeGetReserveNormalizedIncome returns the calldata for getReserveNormalizedIncome(asset).

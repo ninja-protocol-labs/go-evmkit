@@ -37,6 +37,19 @@ type IPool interface {
 	GetReserveNormalizedIncome(ctx context.Context, opts *bind.CallOptions, req *GetReserveNormalizedIncomeRequest) (*big.Int, error)
 	GetReserveNormalizedVariableDebt(ctx context.Context, opts *bind.CallOptions, req *GetReserveNormalizedVariableDebtRequest) (*big.Int, error)
 	GetRevision(ctx context.Context, opts *bind.CallOptions, req *GetRevisionRequest) (uint64, error)
+	GetEModeCategoryData(ctx context.Context, opts *bind.CallOptions, req *GetEModeCategoryRequest) (*EModeCategoryLegacy, error)
+	GetEModeCategoryCollateralConfig(ctx context.Context, opts *bind.CallOptions, req *GetEModeCategoryRequest) (*CollateralConfig, error)
+	GetEModeCategoryLabel(ctx context.Context, opts *bind.CallOptions, req *GetEModeCategoryRequest) (string, error)
+	GetEModeCategoryCollateralBitmap(ctx context.Context, opts *bind.CallOptions, req *GetEModeCategoryRequest) (*EModeBitmap, error)
+	GetEModeCategoryBorrowableBitmap(ctx context.Context, opts *bind.CallOptions, req *GetEModeCategoryRequest) (*EModeBitmap, error)
+	GetEModeCategoryLtvzeroBitmap(ctx context.Context, opts *bind.CallOptions, req *GetEModeCategoryRequest) (*EModeBitmap, error)
+	GetIsEModeCategoryIsolated(ctx context.Context, opts *bind.CallOptions, req *GetEModeCategoryRequest) (bool, error)
+	SetUserEMode(ctx context.Context, opts *bind.TransactOptions, req *SetUserEModeRequest) (core.Transaction, error)
+	SetUserEModeOnBehalfOf(ctx context.Context, opts *bind.TransactOptions, req *SetUserEModeOnBehalfOfRequest) (core.Transaction, error)
+	SetUserUseReserveAsCollateralOnBehalfOf(ctx context.Context, opts *bind.TransactOptions, req *SetUserUseReserveAsCollateralOnBehalfOfRequest) (core.Transaction, error)
+	ApprovePositionManager(ctx context.Context, opts *bind.TransactOptions, req *ApprovePositionManagerRequest) (core.Transaction, error)
+	RenouncePositionManagerRole(ctx context.Context, opts *bind.TransactOptions, req *RenouncePositionManagerRoleRequest) (core.Transaction, error)
+	IsApprovedPositionManager(ctx context.Context, opts *bind.CallOptions, req *IsApprovedPositionManagerRequest) (bool, error)
 }
 
 var _ IPool = (*Pool)(nil)
@@ -635,6 +648,313 @@ func (p *Pool) GetRevision(ctx context.Context, opts *bind.CallOptions, req *Get
 	out, err := DecodePoolRevision(data)
 	if err != nil {
 		return 0, fmt.Errorf("aavev3: poolRevision: %w", err)
+	}
+
+	return out, nil
+}
+
+// GetEModeCategoryData returns category req.ID on every revision; unset categories read as zeros and an empty label.
+func (p *Pool) GetEModeCategoryData(ctx context.Context, opts *bind.CallOptions, req *GetEModeCategoryRequest) (*EModeCategoryLegacy, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev3: getEModeCategoryData: %w", err)
+	}
+
+	calldata, err := EncodeGetEModeCategoryData(req.ID)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: getEModeCategoryData: %w", err)
+	}
+
+	data, err := bind.Call(ctx, p.c, opts, req.Contract, calldata)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: getEModeCategoryData: %w", MapRevertError(err))
+	}
+
+	out, err := DecodeGetEModeCategoryData(data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: getEModeCategoryData: %w", err)
+	}
+
+	return out, nil
+}
+
+// GetEModeCategoryCollateralConfig returns category req.ID's ltv, threshold and bonus; pools before v3.2 lack it.
+func (p *Pool) GetEModeCategoryCollateralConfig(ctx context.Context, opts *bind.CallOptions, req *GetEModeCategoryRequest) (*CollateralConfig, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev3: getEModeCategoryCollateralConfig: %w", err)
+	}
+
+	calldata, err := EncodeGetEModeCategoryCollateralConfig(req.ID)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: getEModeCategoryCollateralConfig: %w", err)
+	}
+
+	data, err := bind.Call(ctx, p.c, opts, req.Contract, calldata)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: getEModeCategoryCollateralConfig: %w", MapRevertError(err))
+	}
+
+	out, err := DecodeGetEModeCategoryCollateralConfig(data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: getEModeCategoryCollateralConfig: %w", err)
+	}
+
+	return out, nil
+}
+
+// GetEModeCategoryLabel returns category req.ID's label; pools before v3.2 lack it.
+func (p *Pool) GetEModeCategoryLabel(ctx context.Context, opts *bind.CallOptions, req *GetEModeCategoryRequest) (string, error) {
+	if err := req.Validate(); err != nil {
+		return "", fmt.Errorf("aavev3: getEModeCategoryLabel: %w", err)
+	}
+
+	calldata, err := EncodeGetEModeCategoryLabel(req.ID)
+	if err != nil {
+		return "", fmt.Errorf("aavev3: getEModeCategoryLabel: %w", err)
+	}
+
+	data, err := bind.Call(ctx, p.c, opts, req.Contract, calldata)
+	if err != nil {
+		return "", fmt.Errorf("aavev3: getEModeCategoryLabel: %w", MapRevertError(err))
+	}
+
+	out, err := DecodeGetEModeCategoryLabel(data)
+	if err != nil {
+		return "", fmt.Errorf("aavev3: getEModeCategoryLabel: %w", err)
+	}
+
+	return out, nil
+}
+
+// GetEModeCategoryCollateralBitmap returns the reserves category req.ID boosts as collateral; pools before v3.2 lack it.
+func (p *Pool) GetEModeCategoryCollateralBitmap(ctx context.Context, opts *bind.CallOptions, req *GetEModeCategoryRequest) (*EModeBitmap, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev3: getEModeCategoryCollateralBitmap: %w", err)
+	}
+
+	calldata, err := EncodeGetEModeCategoryCollateralBitmap(req.ID)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: getEModeCategoryCollateralBitmap: %w", err)
+	}
+
+	data, err := bind.Call(ctx, p.c, opts, req.Contract, calldata)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: getEModeCategoryCollateralBitmap: %w", MapRevertError(err))
+	}
+
+	out, err := DecodeGetEModeCategoryCollateralBitmap(data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: getEModeCategoryCollateralBitmap: %w", err)
+	}
+
+	return out, nil
+}
+
+// GetEModeCategoryBorrowableBitmap returns the reserves borrowable in category req.ID; pools before v3.2 lack it.
+func (p *Pool) GetEModeCategoryBorrowableBitmap(ctx context.Context, opts *bind.CallOptions, req *GetEModeCategoryRequest) (*EModeBitmap, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev3: getEModeCategoryBorrowableBitmap: %w", err)
+	}
+
+	calldata, err := EncodeGetEModeCategoryBorrowableBitmap(req.ID)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: getEModeCategoryBorrowableBitmap: %w", err)
+	}
+
+	data, err := bind.Call(ctx, p.c, opts, req.Contract, calldata)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: getEModeCategoryBorrowableBitmap: %w", MapRevertError(err))
+	}
+
+	out, err := DecodeGetEModeCategoryBorrowableBitmap(data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: getEModeCategoryBorrowableBitmap: %w", err)
+	}
+
+	return out, nil
+}
+
+// GetEModeCategoryLtvzeroBitmap returns the collateral reserves category req.ID gives zero LTV; pools before v3.6 lack it.
+func (p *Pool) GetEModeCategoryLtvzeroBitmap(ctx context.Context, opts *bind.CallOptions, req *GetEModeCategoryRequest) (*EModeBitmap, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev3: getEModeCategoryLtvzeroBitmap: %w", err)
+	}
+
+	calldata, err := EncodeGetEModeCategoryLtvzeroBitmap(req.ID)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: getEModeCategoryLtvzeroBitmap: %w", err)
+	}
+
+	data, err := bind.Call(ctx, p.c, opts, req.Contract, calldata)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: getEModeCategoryLtvzeroBitmap: %w", MapRevertError(err))
+	}
+
+	out, err := DecodeGetEModeCategoryLtvzeroBitmap(data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: getEModeCategoryLtvzeroBitmap: %w", err)
+	}
+
+	return out, nil
+}
+
+// GetIsEModeCategoryIsolated reports whether category req.ID is isolated; pools before v3.7 lack it.
+func (p *Pool) GetIsEModeCategoryIsolated(ctx context.Context, opts *bind.CallOptions, req *GetEModeCategoryRequest) (bool, error) {
+	if err := req.Validate(); err != nil {
+		return false, fmt.Errorf("aavev3: getIsEModeCategoryIsolated: %w", err)
+	}
+
+	calldata, err := EncodeGetIsEModeCategoryIsolated(req.ID)
+	if err != nil {
+		return false, fmt.Errorf("aavev3: getIsEModeCategoryIsolated: %w", err)
+	}
+
+	data, err := bind.Call(ctx, p.c, opts, req.Contract, calldata)
+	if err != nil {
+		return false, fmt.Errorf("aavev3: getIsEModeCategoryIsolated: %w", MapRevertError(err))
+	}
+
+	out, err := DecodeGetIsEModeCategoryIsolated(data)
+	if err != nil {
+		return false, fmt.Errorf("aavev3: getIsEModeCategoryIsolated: %w", err)
+	}
+
+	return out, nil
+}
+
+// SetUserEMode moves opts.Signer into category req.CategoryID, or out of eMode with 0.
+func (p *Pool) SetUserEMode(ctx context.Context, opts *bind.TransactOptions, req *SetUserEModeRequest) (core.Transaction, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev3: setUserEMode: %w", err)
+	}
+
+	if opts != nil && opts.Value != nil && opts.Value.Sign() != 0 {
+		return nil, fmt.Errorf("aavev3: setUserEMode: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
+
+	calldata, err := EncodeSetUserEMode(req.CategoryID)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: setUserEMode: %w", err)
+	}
+
+	signed, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
+	if err != nil {
+		return signed, fmt.Errorf("aavev3: setUserEMode: %w", MapRevertError(err))
+	}
+
+	return signed, nil
+}
+
+// SetUserEModeOnBehalfOf sets req.OnBehalfOf's category as its approved position manager; pools before v3.6 lack it.
+func (p *Pool) SetUserEModeOnBehalfOf(ctx context.Context, opts *bind.TransactOptions, req *SetUserEModeOnBehalfOfRequest) (core.Transaction, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev3: setUserEModeOnBehalfOf: %w", err)
+	}
+
+	if opts != nil && opts.Value != nil && opts.Value.Sign() != 0 {
+		return nil, fmt.Errorf("aavev3: setUserEModeOnBehalfOf: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
+
+	calldata, err := EncodeSetUserEModeOnBehalfOf(req.CategoryID, req.OnBehalfOf)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: setUserEModeOnBehalfOf: %w", err)
+	}
+
+	signed, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
+	if err != nil {
+		return signed, fmt.Errorf("aavev3: setUserEModeOnBehalfOf: %w", MapRevertError(err))
+	}
+
+	return signed, nil
+}
+
+// SetUserUseReserveAsCollateralOnBehalfOf toggles req.Asset as req.OnBehalfOf's collateral as its approved position manager; pools before v3.6 lack it.
+func (p *Pool) SetUserUseReserveAsCollateralOnBehalfOf(ctx context.Context, opts *bind.TransactOptions, req *SetUserUseReserveAsCollateralOnBehalfOfRequest) (core.Transaction, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev3: setUserUseReserveAsCollateralOnBehalfOf: %w", err)
+	}
+
+	if opts != nil && opts.Value != nil && opts.Value.Sign() != 0 {
+		return nil, fmt.Errorf("aavev3: setUserUseReserveAsCollateralOnBehalfOf: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
+
+	calldata, err := EncodeSetUserUseReserveAsCollateralOnBehalfOf(req.Asset, req.UseAsCollateral, req.OnBehalfOf)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: setUserUseReserveAsCollateralOnBehalfOf: %w", err)
+	}
+
+	signed, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
+	if err != nil {
+		return signed, fmt.Errorf("aavev3: setUserUseReserveAsCollateralOnBehalfOf: %w", MapRevertError(err))
+	}
+
+	return signed, nil
+}
+
+// ApprovePositionManager lets req.PositionManager act for opts.Signer, or revokes it; pools before v3.6 lack it.
+func (p *Pool) ApprovePositionManager(ctx context.Context, opts *bind.TransactOptions, req *ApprovePositionManagerRequest) (core.Transaction, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev3: approvePositionManager: %w", err)
+	}
+
+	if opts != nil && opts.Value != nil && opts.Value.Sign() != 0 {
+		return nil, fmt.Errorf("aavev3: approvePositionManager: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
+
+	calldata, err := EncodeApprovePositionManager(req.PositionManager, req.Approve)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: approvePositionManager: %w", err)
+	}
+
+	signed, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
+	if err != nil {
+		return signed, fmt.Errorf("aavev3: approvePositionManager: %w", MapRevertError(err))
+	}
+
+	return signed, nil
+}
+
+// RenouncePositionManagerRole drops opts.Signer's position manager role over req.User; pools before v3.6 lack it.
+func (p *Pool) RenouncePositionManagerRole(ctx context.Context, opts *bind.TransactOptions, req *RenouncePositionManagerRoleRequest) (core.Transaction, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev3: renouncePositionManagerRole: %w", err)
+	}
+
+	if opts != nil && opts.Value != nil && opts.Value.Sign() != 0 {
+		return nil, fmt.Errorf("aavev3: renouncePositionManagerRole: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
+
+	calldata, err := EncodeRenouncePositionManagerRole(req.User)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: renouncePositionManagerRole: %w", err)
+	}
+
+	signed, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
+	if err != nil {
+		return signed, fmt.Errorf("aavev3: renouncePositionManagerRole: %w", MapRevertError(err))
+	}
+
+	return signed, nil
+}
+
+// IsApprovedPositionManager reports whether req.PositionManager may act for req.User; pools before v3.6 lack it.
+func (p *Pool) IsApprovedPositionManager(ctx context.Context, opts *bind.CallOptions, req *IsApprovedPositionManagerRequest) (bool, error) {
+	if err := req.Validate(); err != nil {
+		return false, fmt.Errorf("aavev3: isApprovedPositionManager: %w", err)
+	}
+
+	calldata, err := EncodeIsApprovedPositionManager(req.User, req.PositionManager)
+	if err != nil {
+		return false, fmt.Errorf("aavev3: isApprovedPositionManager: %w", err)
+	}
+
+	data, err := bind.Call(ctx, p.c, opts, req.Contract, calldata)
+	if err != nil {
+		return false, fmt.Errorf("aavev3: isApprovedPositionManager: %w", MapRevertError(err))
+	}
+
+	out, err := DecodeIsApprovedPositionManager(data)
+	if err != nil {
+		return false, fmt.Errorf("aavev3: isApprovedPositionManager: %w", err)
 	}
 
 	return out, nil

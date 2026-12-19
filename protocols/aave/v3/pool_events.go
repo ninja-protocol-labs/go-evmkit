@@ -264,3 +264,105 @@ func ExtractReserveUsedAsCollateralDisabled(logs []core.Log) ([]ReserveUsedAsCol
 	}
 	return events, nil
 }
+
+// ExtractUserEModeSets pulls every UserEModeSet log out of logs, from any Aave V3 Pool; pass only non-removed logs from trusted contracts, since one malformed match fails the whole call.
+func ExtractUserEModeSets(logs []core.Log) ([]UserEModeSetEvent, error) {
+	var events []UserEModeSetEvent
+	for i, log := range logs {
+		if len(log.Topics) == 0 || log.Topics[0] == nil {
+			continue
+		}
+		var topic0 abi.Topic
+		copy(topic0[:], log.Topics[0].Bytes())
+		if !userEModeSetEvent.Matches(topic0) || len(log.Topics) != userEModeSetEvent.TopicCount() {
+			continue
+		}
+
+		topics, err := abi.TopicsFromHashes(log.Topics)
+		if err != nil {
+			return nil, fmt.Errorf("aavev3: extractUserEModeSets: logs[%d]: %w", i, err)
+		}
+		vals, err := userEModeSetEvent.Decode(topics, log.Data)
+		if err != nil {
+			return nil, fmt.Errorf("aavev3: extractUserEModeSets: logs[%d]: %w", i, err)
+		}
+		user, ok := vals[0].(*types.Address)
+		if !ok {
+			return nil, fmt.Errorf("aavev3: extractUserEModeSets: logs[%d]: unexpected decoded type for user: %T", i, vals[0])
+		}
+		categoryID, ok := vals[1].(uint8)
+		if !ok {
+			return nil, fmt.Errorf("aavev3: extractUserEModeSets: logs[%d]: unexpected decoded type for categoryId: %T", i, vals[1])
+		}
+		events = append(events, *NewUserEModeSetEvent(log.Address, user, categoryID))
+	}
+	return events, nil
+}
+
+// ExtractPositionManagerApprovals pulls every PositionManagerApproved log out of logs, from any Aave V3 Pool; pass only non-removed logs from trusted contracts, since one malformed match fails the whole call.
+func ExtractPositionManagerApprovals(logs []core.Log) ([]PositionManagerEvent, error) {
+	var events []PositionManagerEvent
+	for i, log := range logs {
+		if len(log.Topics) == 0 || log.Topics[0] == nil {
+			continue
+		}
+		var topic0 abi.Topic
+		copy(topic0[:], log.Topics[0].Bytes())
+		if !positionManagerApprovedEvent.Matches(topic0) || len(log.Topics) != positionManagerApprovedEvent.TopicCount() {
+			continue
+		}
+
+		topics, err := abi.TopicsFromHashes(log.Topics)
+		if err != nil {
+			return nil, fmt.Errorf("aavev3: extractPositionManagerApprovals: logs[%d]: %w", i, err)
+		}
+		vals, err := positionManagerApprovedEvent.Decode(topics, log.Data)
+		if err != nil {
+			return nil, fmt.Errorf("aavev3: extractPositionManagerApprovals: logs[%d]: %w", i, err)
+		}
+		user, ok := vals[0].(*types.Address)
+		if !ok {
+			return nil, fmt.Errorf("aavev3: extractPositionManagerApprovals: logs[%d]: unexpected decoded type for user: %T", i, vals[0])
+		}
+		positionManager, ok := vals[1].(*types.Address)
+		if !ok {
+			return nil, fmt.Errorf("aavev3: extractPositionManagerApprovals: logs[%d]: unexpected decoded type for positionManager: %T", i, vals[1])
+		}
+		events = append(events, *NewPositionManagerEvent(log.Address, user, positionManager))
+	}
+	return events, nil
+}
+
+// ExtractPositionManagerRevocations pulls every PositionManagerRevoked log out of logs, from any Aave V3 Pool; pass only non-removed logs from trusted contracts, since one malformed match fails the whole call.
+func ExtractPositionManagerRevocations(logs []core.Log) ([]PositionManagerEvent, error) {
+	var events []PositionManagerEvent
+	for i, log := range logs {
+		if len(log.Topics) == 0 || log.Topics[0] == nil {
+			continue
+		}
+		var topic0 abi.Topic
+		copy(topic0[:], log.Topics[0].Bytes())
+		if !positionManagerRevokedEvent.Matches(topic0) || len(log.Topics) != positionManagerRevokedEvent.TopicCount() {
+			continue
+		}
+
+		topics, err := abi.TopicsFromHashes(log.Topics)
+		if err != nil {
+			return nil, fmt.Errorf("aavev3: extractPositionManagerRevocations: logs[%d]: %w", i, err)
+		}
+		vals, err := positionManagerRevokedEvent.Decode(topics, log.Data)
+		if err != nil {
+			return nil, fmt.Errorf("aavev3: extractPositionManagerRevocations: logs[%d]: %w", i, err)
+		}
+		user, ok := vals[0].(*types.Address)
+		if !ok {
+			return nil, fmt.Errorf("aavev3: extractPositionManagerRevocations: logs[%d]: unexpected decoded type for user: %T", i, vals[0])
+		}
+		positionManager, ok := vals[1].(*types.Address)
+		if !ok {
+			return nil, fmt.Errorf("aavev3: extractPositionManagerRevocations: logs[%d]: unexpected decoded type for positionManager: %T", i, vals[1])
+		}
+		events = append(events, *NewPositionManagerEvent(log.Address, user, positionManager))
+	}
+	return events, nil
+}

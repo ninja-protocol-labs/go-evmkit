@@ -51,6 +51,80 @@ func (_m *IPool) EXPECT() *IPool_Expecter {
 	return &IPool_Expecter{mock: &_m.Mock}
 }
 
+// ApprovePositionManager provides a mock function for the type IPool
+func (_mock *IPool) ApprovePositionManager(ctx context.Context, opts *bind.TransactOptions, req *v3.ApprovePositionManagerRequest) (core.Transaction, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ApprovePositionManager")
+	}
+
+	var r0 core.Transaction
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.ApprovePositionManagerRequest) (core.Transaction, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.ApprovePositionManagerRequest) core.Transaction); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(core.Transaction)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.ApprovePositionManagerRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IPool_ApprovePositionManager_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ApprovePositionManager'
+type IPool_ApprovePositionManager_Call struct {
+	*mock.Call
+}
+
+// ApprovePositionManager is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.TransactOptions
+//   - req *v3.ApprovePositionManagerRequest
+func (_e *IPool_Expecter) ApprovePositionManager(ctx any, opts any, req any) *IPool_ApprovePositionManager_Call {
+	return &IPool_ApprovePositionManager_Call{Call: _e.mock.On("ApprovePositionManager", ctx, opts, req)}
+}
+
+func (_c *IPool_ApprovePositionManager_Call) Run(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.ApprovePositionManagerRequest)) *IPool_ApprovePositionManager_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.TransactOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.TransactOptions)
+		}
+		var arg2 *v3.ApprovePositionManagerRequest
+		if args[2] != nil {
+			arg2 = args[2].(*v3.ApprovePositionManagerRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IPool_ApprovePositionManager_Call) Return(transaction core.Transaction, err error) *IPool_ApprovePositionManager_Call {
+	_c.Call.Return(transaction, err)
+	return _c
+}
+
+func (_c *IPool_ApprovePositionManager_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.ApprovePositionManagerRequest) (core.Transaction, error)) *IPool_ApprovePositionManager_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Borrow provides a mock function for the type IPool
 func (_mock *IPool) Borrow(ctx context.Context, opts *bind.TransactOptions, req *v3.BorrowRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
@@ -565,6 +639,520 @@ func (_c *IPool_GetConfiguration_Call) Return(reserveConfiguration *v3.ReserveCo
 }
 
 func (_c *IPool_GetConfiguration_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *v3.GetConfigurationRequest) (*v3.ReserveConfiguration, error)) *IPool_GetConfiguration_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetEModeCategoryBorrowableBitmap provides a mock function for the type IPool
+func (_mock *IPool) GetEModeCategoryBorrowableBitmap(ctx context.Context, opts *bind.CallOptions, req *v3.GetEModeCategoryRequest) (*v3.EModeBitmap, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetEModeCategoryBorrowableBitmap")
+	}
+
+	var r0 *v3.EModeBitmap
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v3.GetEModeCategoryRequest) (*v3.EModeBitmap, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v3.GetEModeCategoryRequest) *v3.EModeBitmap); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*v3.EModeBitmap)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *v3.GetEModeCategoryRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IPool_GetEModeCategoryBorrowableBitmap_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetEModeCategoryBorrowableBitmap'
+type IPool_GetEModeCategoryBorrowableBitmap_Call struct {
+	*mock.Call
+}
+
+// GetEModeCategoryBorrowableBitmap is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *v3.GetEModeCategoryRequest
+func (_e *IPool_Expecter) GetEModeCategoryBorrowableBitmap(ctx any, opts any, req any) *IPool_GetEModeCategoryBorrowableBitmap_Call {
+	return &IPool_GetEModeCategoryBorrowableBitmap_Call{Call: _e.mock.On("GetEModeCategoryBorrowableBitmap", ctx, opts, req)}
+}
+
+func (_c *IPool_GetEModeCategoryBorrowableBitmap_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *v3.GetEModeCategoryRequest)) *IPool_GetEModeCategoryBorrowableBitmap_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *v3.GetEModeCategoryRequest
+		if args[2] != nil {
+			arg2 = args[2].(*v3.GetEModeCategoryRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IPool_GetEModeCategoryBorrowableBitmap_Call) Return(eModeBitmap *v3.EModeBitmap, err error) *IPool_GetEModeCategoryBorrowableBitmap_Call {
+	_c.Call.Return(eModeBitmap, err)
+	return _c
+}
+
+func (_c *IPool_GetEModeCategoryBorrowableBitmap_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *v3.GetEModeCategoryRequest) (*v3.EModeBitmap, error)) *IPool_GetEModeCategoryBorrowableBitmap_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetEModeCategoryCollateralBitmap provides a mock function for the type IPool
+func (_mock *IPool) GetEModeCategoryCollateralBitmap(ctx context.Context, opts *bind.CallOptions, req *v3.GetEModeCategoryRequest) (*v3.EModeBitmap, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetEModeCategoryCollateralBitmap")
+	}
+
+	var r0 *v3.EModeBitmap
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v3.GetEModeCategoryRequest) (*v3.EModeBitmap, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v3.GetEModeCategoryRequest) *v3.EModeBitmap); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*v3.EModeBitmap)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *v3.GetEModeCategoryRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IPool_GetEModeCategoryCollateralBitmap_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetEModeCategoryCollateralBitmap'
+type IPool_GetEModeCategoryCollateralBitmap_Call struct {
+	*mock.Call
+}
+
+// GetEModeCategoryCollateralBitmap is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *v3.GetEModeCategoryRequest
+func (_e *IPool_Expecter) GetEModeCategoryCollateralBitmap(ctx any, opts any, req any) *IPool_GetEModeCategoryCollateralBitmap_Call {
+	return &IPool_GetEModeCategoryCollateralBitmap_Call{Call: _e.mock.On("GetEModeCategoryCollateralBitmap", ctx, opts, req)}
+}
+
+func (_c *IPool_GetEModeCategoryCollateralBitmap_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *v3.GetEModeCategoryRequest)) *IPool_GetEModeCategoryCollateralBitmap_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *v3.GetEModeCategoryRequest
+		if args[2] != nil {
+			arg2 = args[2].(*v3.GetEModeCategoryRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IPool_GetEModeCategoryCollateralBitmap_Call) Return(eModeBitmap *v3.EModeBitmap, err error) *IPool_GetEModeCategoryCollateralBitmap_Call {
+	_c.Call.Return(eModeBitmap, err)
+	return _c
+}
+
+func (_c *IPool_GetEModeCategoryCollateralBitmap_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *v3.GetEModeCategoryRequest) (*v3.EModeBitmap, error)) *IPool_GetEModeCategoryCollateralBitmap_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetEModeCategoryCollateralConfig provides a mock function for the type IPool
+func (_mock *IPool) GetEModeCategoryCollateralConfig(ctx context.Context, opts *bind.CallOptions, req *v3.GetEModeCategoryRequest) (*v3.CollateralConfig, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetEModeCategoryCollateralConfig")
+	}
+
+	var r0 *v3.CollateralConfig
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v3.GetEModeCategoryRequest) (*v3.CollateralConfig, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v3.GetEModeCategoryRequest) *v3.CollateralConfig); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*v3.CollateralConfig)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *v3.GetEModeCategoryRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IPool_GetEModeCategoryCollateralConfig_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetEModeCategoryCollateralConfig'
+type IPool_GetEModeCategoryCollateralConfig_Call struct {
+	*mock.Call
+}
+
+// GetEModeCategoryCollateralConfig is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *v3.GetEModeCategoryRequest
+func (_e *IPool_Expecter) GetEModeCategoryCollateralConfig(ctx any, opts any, req any) *IPool_GetEModeCategoryCollateralConfig_Call {
+	return &IPool_GetEModeCategoryCollateralConfig_Call{Call: _e.mock.On("GetEModeCategoryCollateralConfig", ctx, opts, req)}
+}
+
+func (_c *IPool_GetEModeCategoryCollateralConfig_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *v3.GetEModeCategoryRequest)) *IPool_GetEModeCategoryCollateralConfig_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *v3.GetEModeCategoryRequest
+		if args[2] != nil {
+			arg2 = args[2].(*v3.GetEModeCategoryRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IPool_GetEModeCategoryCollateralConfig_Call) Return(collateralConfig *v3.CollateralConfig, err error) *IPool_GetEModeCategoryCollateralConfig_Call {
+	_c.Call.Return(collateralConfig, err)
+	return _c
+}
+
+func (_c *IPool_GetEModeCategoryCollateralConfig_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *v3.GetEModeCategoryRequest) (*v3.CollateralConfig, error)) *IPool_GetEModeCategoryCollateralConfig_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetEModeCategoryData provides a mock function for the type IPool
+func (_mock *IPool) GetEModeCategoryData(ctx context.Context, opts *bind.CallOptions, req *v3.GetEModeCategoryRequest) (*v3.EModeCategoryLegacy, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetEModeCategoryData")
+	}
+
+	var r0 *v3.EModeCategoryLegacy
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v3.GetEModeCategoryRequest) (*v3.EModeCategoryLegacy, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v3.GetEModeCategoryRequest) *v3.EModeCategoryLegacy); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*v3.EModeCategoryLegacy)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *v3.GetEModeCategoryRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IPool_GetEModeCategoryData_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetEModeCategoryData'
+type IPool_GetEModeCategoryData_Call struct {
+	*mock.Call
+}
+
+// GetEModeCategoryData is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *v3.GetEModeCategoryRequest
+func (_e *IPool_Expecter) GetEModeCategoryData(ctx any, opts any, req any) *IPool_GetEModeCategoryData_Call {
+	return &IPool_GetEModeCategoryData_Call{Call: _e.mock.On("GetEModeCategoryData", ctx, opts, req)}
+}
+
+func (_c *IPool_GetEModeCategoryData_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *v3.GetEModeCategoryRequest)) *IPool_GetEModeCategoryData_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *v3.GetEModeCategoryRequest
+		if args[2] != nil {
+			arg2 = args[2].(*v3.GetEModeCategoryRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IPool_GetEModeCategoryData_Call) Return(eModeCategoryLegacy *v3.EModeCategoryLegacy, err error) *IPool_GetEModeCategoryData_Call {
+	_c.Call.Return(eModeCategoryLegacy, err)
+	return _c
+}
+
+func (_c *IPool_GetEModeCategoryData_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *v3.GetEModeCategoryRequest) (*v3.EModeCategoryLegacy, error)) *IPool_GetEModeCategoryData_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetEModeCategoryLabel provides a mock function for the type IPool
+func (_mock *IPool) GetEModeCategoryLabel(ctx context.Context, opts *bind.CallOptions, req *v3.GetEModeCategoryRequest) (string, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetEModeCategoryLabel")
+	}
+
+	var r0 string
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v3.GetEModeCategoryRequest) (string, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v3.GetEModeCategoryRequest) string); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		r0 = ret.Get(0).(string)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *v3.GetEModeCategoryRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IPool_GetEModeCategoryLabel_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetEModeCategoryLabel'
+type IPool_GetEModeCategoryLabel_Call struct {
+	*mock.Call
+}
+
+// GetEModeCategoryLabel is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *v3.GetEModeCategoryRequest
+func (_e *IPool_Expecter) GetEModeCategoryLabel(ctx any, opts any, req any) *IPool_GetEModeCategoryLabel_Call {
+	return &IPool_GetEModeCategoryLabel_Call{Call: _e.mock.On("GetEModeCategoryLabel", ctx, opts, req)}
+}
+
+func (_c *IPool_GetEModeCategoryLabel_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *v3.GetEModeCategoryRequest)) *IPool_GetEModeCategoryLabel_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *v3.GetEModeCategoryRequest
+		if args[2] != nil {
+			arg2 = args[2].(*v3.GetEModeCategoryRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IPool_GetEModeCategoryLabel_Call) Return(s string, err error) *IPool_GetEModeCategoryLabel_Call {
+	_c.Call.Return(s, err)
+	return _c
+}
+
+func (_c *IPool_GetEModeCategoryLabel_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *v3.GetEModeCategoryRequest) (string, error)) *IPool_GetEModeCategoryLabel_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetEModeCategoryLtvzeroBitmap provides a mock function for the type IPool
+func (_mock *IPool) GetEModeCategoryLtvzeroBitmap(ctx context.Context, opts *bind.CallOptions, req *v3.GetEModeCategoryRequest) (*v3.EModeBitmap, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetEModeCategoryLtvzeroBitmap")
+	}
+
+	var r0 *v3.EModeBitmap
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v3.GetEModeCategoryRequest) (*v3.EModeBitmap, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v3.GetEModeCategoryRequest) *v3.EModeBitmap); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*v3.EModeBitmap)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *v3.GetEModeCategoryRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IPool_GetEModeCategoryLtvzeroBitmap_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetEModeCategoryLtvzeroBitmap'
+type IPool_GetEModeCategoryLtvzeroBitmap_Call struct {
+	*mock.Call
+}
+
+// GetEModeCategoryLtvzeroBitmap is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *v3.GetEModeCategoryRequest
+func (_e *IPool_Expecter) GetEModeCategoryLtvzeroBitmap(ctx any, opts any, req any) *IPool_GetEModeCategoryLtvzeroBitmap_Call {
+	return &IPool_GetEModeCategoryLtvzeroBitmap_Call{Call: _e.mock.On("GetEModeCategoryLtvzeroBitmap", ctx, opts, req)}
+}
+
+func (_c *IPool_GetEModeCategoryLtvzeroBitmap_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *v3.GetEModeCategoryRequest)) *IPool_GetEModeCategoryLtvzeroBitmap_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *v3.GetEModeCategoryRequest
+		if args[2] != nil {
+			arg2 = args[2].(*v3.GetEModeCategoryRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IPool_GetEModeCategoryLtvzeroBitmap_Call) Return(eModeBitmap *v3.EModeBitmap, err error) *IPool_GetEModeCategoryLtvzeroBitmap_Call {
+	_c.Call.Return(eModeBitmap, err)
+	return _c
+}
+
+func (_c *IPool_GetEModeCategoryLtvzeroBitmap_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *v3.GetEModeCategoryRequest) (*v3.EModeBitmap, error)) *IPool_GetEModeCategoryLtvzeroBitmap_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetIsEModeCategoryIsolated provides a mock function for the type IPool
+func (_mock *IPool) GetIsEModeCategoryIsolated(ctx context.Context, opts *bind.CallOptions, req *v3.GetEModeCategoryRequest) (bool, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetIsEModeCategoryIsolated")
+	}
+
+	var r0 bool
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v3.GetEModeCategoryRequest) (bool, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v3.GetEModeCategoryRequest) bool); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		r0 = ret.Get(0).(bool)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *v3.GetEModeCategoryRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IPool_GetIsEModeCategoryIsolated_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetIsEModeCategoryIsolated'
+type IPool_GetIsEModeCategoryIsolated_Call struct {
+	*mock.Call
+}
+
+// GetIsEModeCategoryIsolated is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *v3.GetEModeCategoryRequest
+func (_e *IPool_Expecter) GetIsEModeCategoryIsolated(ctx any, opts any, req any) *IPool_GetIsEModeCategoryIsolated_Call {
+	return &IPool_GetIsEModeCategoryIsolated_Call{Call: _e.mock.On("GetIsEModeCategoryIsolated", ctx, opts, req)}
+}
+
+func (_c *IPool_GetIsEModeCategoryIsolated_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *v3.GetEModeCategoryRequest)) *IPool_GetIsEModeCategoryIsolated_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *v3.GetEModeCategoryRequest
+		if args[2] != nil {
+			arg2 = args[2].(*v3.GetEModeCategoryRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IPool_GetIsEModeCategoryIsolated_Call) Return(b bool, err error) *IPool_GetIsEModeCategoryIsolated_Call {
+	_c.Call.Return(b, err)
+	return _c
+}
+
+func (_c *IPool_GetIsEModeCategoryIsolated_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *v3.GetEModeCategoryRequest) (bool, error)) *IPool_GetIsEModeCategoryIsolated_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1233,6 +1821,152 @@ func (_c *IPool_GetUserEMode_Call) RunAndReturn(run func(ctx context.Context, op
 	return _c
 }
 
+// IsApprovedPositionManager provides a mock function for the type IPool
+func (_mock *IPool) IsApprovedPositionManager(ctx context.Context, opts *bind.CallOptions, req *v3.IsApprovedPositionManagerRequest) (bool, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for IsApprovedPositionManager")
+	}
+
+	var r0 bool
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v3.IsApprovedPositionManagerRequest) (bool, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v3.IsApprovedPositionManagerRequest) bool); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		r0 = ret.Get(0).(bool)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *v3.IsApprovedPositionManagerRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IPool_IsApprovedPositionManager_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'IsApprovedPositionManager'
+type IPool_IsApprovedPositionManager_Call struct {
+	*mock.Call
+}
+
+// IsApprovedPositionManager is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *v3.IsApprovedPositionManagerRequest
+func (_e *IPool_Expecter) IsApprovedPositionManager(ctx any, opts any, req any) *IPool_IsApprovedPositionManager_Call {
+	return &IPool_IsApprovedPositionManager_Call{Call: _e.mock.On("IsApprovedPositionManager", ctx, opts, req)}
+}
+
+func (_c *IPool_IsApprovedPositionManager_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *v3.IsApprovedPositionManagerRequest)) *IPool_IsApprovedPositionManager_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *v3.IsApprovedPositionManagerRequest
+		if args[2] != nil {
+			arg2 = args[2].(*v3.IsApprovedPositionManagerRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IPool_IsApprovedPositionManager_Call) Return(b bool, err error) *IPool_IsApprovedPositionManager_Call {
+	_c.Call.Return(b, err)
+	return _c
+}
+
+func (_c *IPool_IsApprovedPositionManager_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *v3.IsApprovedPositionManagerRequest) (bool, error)) *IPool_IsApprovedPositionManager_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// RenouncePositionManagerRole provides a mock function for the type IPool
+func (_mock *IPool) RenouncePositionManagerRole(ctx context.Context, opts *bind.TransactOptions, req *v3.RenouncePositionManagerRoleRequest) (core.Transaction, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for RenouncePositionManagerRole")
+	}
+
+	var r0 core.Transaction
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.RenouncePositionManagerRoleRequest) (core.Transaction, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.RenouncePositionManagerRoleRequest) core.Transaction); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(core.Transaction)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.RenouncePositionManagerRoleRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IPool_RenouncePositionManagerRole_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RenouncePositionManagerRole'
+type IPool_RenouncePositionManagerRole_Call struct {
+	*mock.Call
+}
+
+// RenouncePositionManagerRole is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.TransactOptions
+//   - req *v3.RenouncePositionManagerRoleRequest
+func (_e *IPool_Expecter) RenouncePositionManagerRole(ctx any, opts any, req any) *IPool_RenouncePositionManagerRole_Call {
+	return &IPool_RenouncePositionManagerRole_Call{Call: _e.mock.On("RenouncePositionManagerRole", ctx, opts, req)}
+}
+
+func (_c *IPool_RenouncePositionManagerRole_Call) Run(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.RenouncePositionManagerRoleRequest)) *IPool_RenouncePositionManagerRole_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.TransactOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.TransactOptions)
+		}
+		var arg2 *v3.RenouncePositionManagerRoleRequest
+		if args[2] != nil {
+			arg2 = args[2].(*v3.RenouncePositionManagerRoleRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IPool_RenouncePositionManagerRole_Call) Return(transaction core.Transaction, err error) *IPool_RenouncePositionManagerRole_Call {
+	_c.Call.Return(transaction, err)
+	return _c
+}
+
+func (_c *IPool_RenouncePositionManagerRole_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.RenouncePositionManagerRoleRequest) (core.Transaction, error)) *IPool_RenouncePositionManagerRole_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Repay provides a mock function for the type IPool
 func (_mock *IPool) Repay(ctx context.Context, opts *bind.TransactOptions, req *v3.RepayRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
@@ -1455,6 +2189,154 @@ func (_c *IPool_RepayWithPermit_Call) RunAndReturn(run func(ctx context.Context,
 	return _c
 }
 
+// SetUserEMode provides a mock function for the type IPool
+func (_mock *IPool) SetUserEMode(ctx context.Context, opts *bind.TransactOptions, req *v3.SetUserEModeRequest) (core.Transaction, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SetUserEMode")
+	}
+
+	var r0 core.Transaction
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.SetUserEModeRequest) (core.Transaction, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.SetUserEModeRequest) core.Transaction); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(core.Transaction)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.SetUserEModeRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IPool_SetUserEMode_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetUserEMode'
+type IPool_SetUserEMode_Call struct {
+	*mock.Call
+}
+
+// SetUserEMode is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.TransactOptions
+//   - req *v3.SetUserEModeRequest
+func (_e *IPool_Expecter) SetUserEMode(ctx any, opts any, req any) *IPool_SetUserEMode_Call {
+	return &IPool_SetUserEMode_Call{Call: _e.mock.On("SetUserEMode", ctx, opts, req)}
+}
+
+func (_c *IPool_SetUserEMode_Call) Run(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.SetUserEModeRequest)) *IPool_SetUserEMode_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.TransactOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.TransactOptions)
+		}
+		var arg2 *v3.SetUserEModeRequest
+		if args[2] != nil {
+			arg2 = args[2].(*v3.SetUserEModeRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IPool_SetUserEMode_Call) Return(transaction core.Transaction, err error) *IPool_SetUserEMode_Call {
+	_c.Call.Return(transaction, err)
+	return _c
+}
+
+func (_c *IPool_SetUserEMode_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.SetUserEModeRequest) (core.Transaction, error)) *IPool_SetUserEMode_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// SetUserEModeOnBehalfOf provides a mock function for the type IPool
+func (_mock *IPool) SetUserEModeOnBehalfOf(ctx context.Context, opts *bind.TransactOptions, req *v3.SetUserEModeOnBehalfOfRequest) (core.Transaction, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SetUserEModeOnBehalfOf")
+	}
+
+	var r0 core.Transaction
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.SetUserEModeOnBehalfOfRequest) (core.Transaction, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.SetUserEModeOnBehalfOfRequest) core.Transaction); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(core.Transaction)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.SetUserEModeOnBehalfOfRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IPool_SetUserEModeOnBehalfOf_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetUserEModeOnBehalfOf'
+type IPool_SetUserEModeOnBehalfOf_Call struct {
+	*mock.Call
+}
+
+// SetUserEModeOnBehalfOf is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.TransactOptions
+//   - req *v3.SetUserEModeOnBehalfOfRequest
+func (_e *IPool_Expecter) SetUserEModeOnBehalfOf(ctx any, opts any, req any) *IPool_SetUserEModeOnBehalfOf_Call {
+	return &IPool_SetUserEModeOnBehalfOf_Call{Call: _e.mock.On("SetUserEModeOnBehalfOf", ctx, opts, req)}
+}
+
+func (_c *IPool_SetUserEModeOnBehalfOf_Call) Run(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.SetUserEModeOnBehalfOfRequest)) *IPool_SetUserEModeOnBehalfOf_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.TransactOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.TransactOptions)
+		}
+		var arg2 *v3.SetUserEModeOnBehalfOfRequest
+		if args[2] != nil {
+			arg2 = args[2].(*v3.SetUserEModeOnBehalfOfRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IPool_SetUserEModeOnBehalfOf_Call) Return(transaction core.Transaction, err error) *IPool_SetUserEModeOnBehalfOf_Call {
+	_c.Call.Return(transaction, err)
+	return _c
+}
+
+func (_c *IPool_SetUserEModeOnBehalfOf_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.SetUserEModeOnBehalfOfRequest) (core.Transaction, error)) *IPool_SetUserEModeOnBehalfOf_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // SetUserUseReserveAsCollateral provides a mock function for the type IPool
 func (_mock *IPool) SetUserUseReserveAsCollateral(ctx context.Context, opts *bind.TransactOptions, req *v3.SetUserUseReserveAsCollateralRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
@@ -1525,6 +2407,80 @@ func (_c *IPool_SetUserUseReserveAsCollateral_Call) Return(transaction core.Tran
 }
 
 func (_c *IPool_SetUserUseReserveAsCollateral_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.SetUserUseReserveAsCollateralRequest) (core.Transaction, error)) *IPool_SetUserUseReserveAsCollateral_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// SetUserUseReserveAsCollateralOnBehalfOf provides a mock function for the type IPool
+func (_mock *IPool) SetUserUseReserveAsCollateralOnBehalfOf(ctx context.Context, opts *bind.TransactOptions, req *v3.SetUserUseReserveAsCollateralOnBehalfOfRequest) (core.Transaction, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SetUserUseReserveAsCollateralOnBehalfOf")
+	}
+
+	var r0 core.Transaction
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.SetUserUseReserveAsCollateralOnBehalfOfRequest) (core.Transaction, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.SetUserUseReserveAsCollateralOnBehalfOfRequest) core.Transaction); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(core.Transaction)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.SetUserUseReserveAsCollateralOnBehalfOfRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IPool_SetUserUseReserveAsCollateralOnBehalfOf_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetUserUseReserveAsCollateralOnBehalfOf'
+type IPool_SetUserUseReserveAsCollateralOnBehalfOf_Call struct {
+	*mock.Call
+}
+
+// SetUserUseReserveAsCollateralOnBehalfOf is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.TransactOptions
+//   - req *v3.SetUserUseReserveAsCollateralOnBehalfOfRequest
+func (_e *IPool_Expecter) SetUserUseReserveAsCollateralOnBehalfOf(ctx any, opts any, req any) *IPool_SetUserUseReserveAsCollateralOnBehalfOf_Call {
+	return &IPool_SetUserUseReserveAsCollateralOnBehalfOf_Call{Call: _e.mock.On("SetUserUseReserveAsCollateralOnBehalfOf", ctx, opts, req)}
+}
+
+func (_c *IPool_SetUserUseReserveAsCollateralOnBehalfOf_Call) Run(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.SetUserUseReserveAsCollateralOnBehalfOfRequest)) *IPool_SetUserUseReserveAsCollateralOnBehalfOf_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.TransactOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.TransactOptions)
+		}
+		var arg2 *v3.SetUserUseReserveAsCollateralOnBehalfOfRequest
+		if args[2] != nil {
+			arg2 = args[2].(*v3.SetUserUseReserveAsCollateralOnBehalfOfRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IPool_SetUserUseReserveAsCollateralOnBehalfOf_Call) Return(transaction core.Transaction, err error) *IPool_SetUserUseReserveAsCollateralOnBehalfOf_Call {
+	_c.Call.Return(transaction, err)
+	return _c
+}
+
+func (_c *IPool_SetUserUseReserveAsCollateralOnBehalfOf_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.SetUserUseReserveAsCollateralOnBehalfOfRequest) (core.Transaction, error)) *IPool_SetUserUseReserveAsCollateralOnBehalfOf_Call {
 	_c.Call.Return(run)
 	return _c
 }

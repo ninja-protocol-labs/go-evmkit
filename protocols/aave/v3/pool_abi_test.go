@@ -34,6 +34,19 @@ func TestPoolFunctionSelectors(t *testing.T) {
 		{"getReservesListFn", getReservesListFn, "0xd1946dbc"},
 		{"getReserveAddressByIDFn", getReserveAddressByIDFn, "0x52751797"},
 		{"addressesProviderFn", addressesProviderFn, "0x0542975c"},
+		{"getEModeCategoryDataFn", getEModeCategoryDataFn, "0x6c6f6ae1"},
+		{"getEModeCategoryCollateralConfigFn", getEModeCategoryCollateralConfigFn, "0xb286f467"},
+		{"getEModeCategoryLabelFn", getEModeCategoryLabelFn, "0x2083e183"},
+		{"getEModeCategoryCollateralBitmapFn", getEModeCategoryCollateralBitmapFn, "0xb0771dba"},
+		{"getEModeCategoryBorrowableBitmapFn", getEModeCategoryBorrowableBitmapFn, "0x903a2c71"},
+		{"getEModeCategoryLtvzeroBitmapFn", getEModeCategoryLtvzeroBitmapFn, "0xfd89dee5"},
+		{"getIsEModeCategoryIsolatedFn", getIsEModeCategoryIsolatedFn, "0x05f68acb"},
+		{"setUserEModeFn", setUserEModeFn, "0x28530a47"},
+		{"setUserEModeOnBehalfOfFn", setUserEModeOnBehalfOfFn, "0x4ba06814"},
+		{"setUserUseReserveAsCollateralOnBehalfOfFn", setUserUseReserveAsCollateralOnBehalfOfFn, "0x972b35fa"},
+		{"approvePositionManagerFn", approvePositionManagerFn, "0xb8caa7c5"},
+		{"renouncePositionManagerRoleFn", renouncePositionManagerRoleFn, "0xfea149a6"},
+		{"isApprovedPositionManagerFn", isApprovedPositionManagerFn, "0xf9c2bd87"},
 	} {
 		sel := tc.fn.Selector()
 		require.Equal(t, tc.want, encoding.Hex.EncodePrefixed(sel[:]), tc.name)
@@ -53,6 +66,9 @@ func TestPoolEventTopics(t *testing.T) {
 		{"repayEvent", repayEvent, "0xa534c8dbe71f871f9f3530e97a74601fea17b426cae02e1c5aee42c96c784051", 4},
 		{"reserveUsedAsCollateralEnabledEvent", reserveUsedAsCollateralEnabledEvent, "0x00058a56ea94653cdf4f152d227ace22d4c00ad99e2a43f58cb7d9e3feb295f2", 3},
 		{"reserveUsedAsCollateralDisabledEvent", reserveUsedAsCollateralDisabledEvent, "0x44c58d81365b66dd4b1a7f36c25aa97b8c71c361ee4937adc1a00000227db5dd", 3},
+		{"userEModeSetEvent", userEModeSetEvent, "0xd728da875fc88944cbf17638bcbe4af0eedaef63becd1d1c57cc097eb4608d84", 2},
+		{"positionManagerApprovedEvent", positionManagerApprovedEvent, "0x540e692f36c2fa13e7583c4deeffd91ce6bc04f91e7d84f295d9d858372875fc", 3},
+		{"positionManagerRevokedEvent", positionManagerRevokedEvent, "0x08c92c3870d10c79e9673fecea8f4ff261f8e6b661067d9ca63fd777882bff15", 3},
 	} {
 		topic, ok := tc.event.Topic0()
 		require.True(t, ok, tc.name)
@@ -278,6 +294,173 @@ func TestEncodePoolReads(t *testing.T) {
 	byID, err := EncodeGetReserveAddressByID(3)
 	require.NoError(t, err)
 	require.Equal(t, "0x527517970000000000000000000000000000000000000000000000000000000000000003", encoding.Hex.EncodePrefixed(byID))
+}
+
+func TestEncodePoolEModeAndPositionManagerCalls(t *testing.T) {
+	weth := types.MustNewAddressFromHex("0x4200000000000000000000000000000000000006")
+	user := types.MustNewAddressFromHex("0x833e1D0b8Bc979D49d57b65dCF18364694B16D52")
+	manager := types.MustNewAddressFromHex("0x0A985E1558491B44D2de10c4D212A501FfD6840E")
+
+	data, err := EncodeGetEModeCategoryData(1)
+	require.NoError(t, err)
+	require.Equal(t, "0x6c6f6ae10000000000000000000000000000000000000000000000000000000000000001", encoding.Hex.EncodePrefixed(data))
+
+	for _, tc := range []struct {
+		name   string
+		encode func(uint8) ([]byte, error)
+		sel    string
+	}{
+		{"collateralConfig", EncodeGetEModeCategoryCollateralConfig, "0xb286f467"},
+		{"label", EncodeGetEModeCategoryLabel, "0x2083e183"},
+		{"collateralBitmap", EncodeGetEModeCategoryCollateralBitmap, "0xb0771dba"},
+		{"borrowableBitmap", EncodeGetEModeCategoryBorrowableBitmap, "0x903a2c71"},
+		{"ltvzeroBitmap", EncodeGetEModeCategoryLtvzeroBitmap, "0xfd89dee5"},
+		{"isolated", EncodeGetIsEModeCategoryIsolated, "0x05f68acb"},
+	} {
+		data, err := tc.encode(200)
+		require.NoError(t, err, tc.name)
+		require.Equal(t, tc.sel+"00000000000000000000000000000000000000000000000000000000000000c8", encoding.Hex.EncodePrefixed(data), tc.name)
+	}
+
+	data, err = EncodeSetUserEMode(255)
+	require.NoError(t, err)
+	require.Equal(t, "0x28530a4700000000000000000000000000000000000000000000000000000000000000ff", encoding.Hex.EncodePrefixed(data))
+
+	data, err = EncodeSetUserEMode(0)
+	require.NoError(t, err)
+	require.Equal(t, "0x28530a470000000000000000000000000000000000000000000000000000000000000000", encoding.Hex.EncodePrefixed(data))
+
+	data, err = EncodeSetUserEModeOnBehalfOf(1, user)
+	require.NoError(t, err)
+	require.Equal(t, "0x4ba068140000000000000000000000000000000000000000000000000000000000000001000000000000000000000000833e1d0b8bc979d49d57b65dcf18364694b16d52", encoding.Hex.EncodePrefixed(data))
+
+	data, err = EncodeSetUserUseReserveAsCollateralOnBehalfOf(weth, true, user)
+	require.NoError(t, err)
+	require.Equal(t, "0x972b35fa00000000000000000000000042000000000000000000000000000000000000060000000000000000000000000000000000000000000000000000000000000001000000000000000000000000833e1d0b8bc979d49d57b65dcf18364694b16d52", encoding.Hex.EncodePrefixed(data))
+
+	data, err = EncodeApprovePositionManager(manager, true)
+	require.NoError(t, err)
+	require.Equal(t, "0xb8caa7c50000000000000000000000000a985e1558491b44d2de10c4d212a501ffd6840e0000000000000000000000000000000000000000000000000000000000000001", encoding.Hex.EncodePrefixed(data))
+
+	data, err = EncodeApprovePositionManager(manager, false)
+	require.NoError(t, err)
+	require.Equal(t, "0xb8caa7c50000000000000000000000000a985e1558491b44d2de10c4d212a501ffd6840e0000000000000000000000000000000000000000000000000000000000000000", encoding.Hex.EncodePrefixed(data))
+
+	data, err = EncodeRenouncePositionManagerRole(user)
+	require.NoError(t, err)
+	require.Equal(t, "0xfea149a6000000000000000000000000833e1d0b8bc979d49d57b65dcf18364694b16d52", encoding.Hex.EncodePrefixed(data))
+
+	data, err = EncodeIsApprovedPositionManager(user, manager)
+	require.NoError(t, err)
+	require.Equal(t, "0xf9c2bd87000000000000000000000000833e1d0b8bc979d49d57b65dcf18364694b16d520000000000000000000000000a985e1558491b44d2de10c4d212a501ffd6840e", encoding.Hex.EncodePrefixed(data))
+
+	_, err = EncodeSetUserEModeOnBehalfOf(1, nil)
+	require.ErrorContains(t, err, "aavev3: encodeSetUserEModeOnBehalfOf: ")
+	_, err = EncodeApprovePositionManager(nil, true)
+	require.ErrorContains(t, err, "aavev3: encodeApprovePositionManager: ")
+}
+
+func TestDecodeEModeCategoryData(t *testing.T) {
+	data, err := encoding.Hex.Decode("0x00000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000002454000000000000000000000000000000000000000000000000000000000000251c000000000000000000000000000000000000000000000000000000000000280a000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000a0000000000000000000000000000000000000000000000000000000000000000e45544820636f7272656c61746564000000000000000000000000000000000000")
+	require.NoError(t, err)
+
+	got, err := DecodeGetEModeCategoryData(data)
+	require.NoError(t, err)
+	require.Equal(t, "&{9300 9500 10250 0x0000000000000000000000000000000000000000 ETH correlated}", fmt.Sprint(got))
+
+	_, err = DecodeGetEModeCategoryData(data[:192])
+	require.ErrorContains(t, err, "aavev3: decodeGetEModeCategoryData: ")
+
+	overflow := append([]byte(nil), data...)
+	overflow[32+29] = 1
+	_, err = DecodeGetEModeCategoryData(overflow)
+	require.ErrorContains(t, err, "aavev3: decodeGetEModeCategoryData: ")
+
+	config, err := encoding.Hex.Decode("0x0000000000000000000000000000000000000000000000000000000000002454000000000000000000000000000000000000000000000000000000000000251c000000000000000000000000000000000000000000000000000000000000280a")
+	require.NoError(t, err)
+
+	cc, err := DecodeGetEModeCategoryCollateralConfig(config)
+	require.NoError(t, err)
+	require.Equal(t, "&{9300 9500 10250}", fmt.Sprint(cc))
+
+	_, err = DecodeGetEModeCategoryCollateralConfig(config[:64])
+	require.ErrorContains(t, err, "aavev3: decodeGetEModeCategoryCollateralConfig: ")
+
+	overflow = append([]byte(nil), config...)
+	overflow[64+29] = 1
+	_, err = DecodeGetEModeCategoryCollateralConfig(overflow)
+	require.ErrorContains(t, err, "aavev3: decodeGetEModeCategoryCollateralConfig: ")
+
+	labelData, err := encoding.Hex.Decode("0x0000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000e45544820636f7272656c61746564000000000000000000000000000000000000")
+	require.NoError(t, err)
+	label, err := DecodeGetEModeCategoryLabel(labelData)
+	require.NoError(t, err)
+	require.Equal(t, "ETH correlated", label)
+
+	empty, err := encoding.Hex.Decode("0x00000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000")
+	require.NoError(t, err)
+	label, err = DecodeGetEModeCategoryLabel(empty)
+	require.NoError(t, err)
+	require.Empty(t, label)
+
+	_, err = DecodeGetEModeCategoryLabel(labelData[:64])
+	require.ErrorContains(t, err, "aavev3: decodeGetEModeCategoryLabel: ")
+}
+
+func TestDecodeEModeBitmapsAndFlags(t *testing.T) {
+	word, err := encoding.Hex.Decode("0x0000000000000000000000000000000080000000000000000000000000000018")
+	require.NoError(t, err)
+
+	for _, tc := range []struct {
+		name   string
+		decode func([]byte) (*EModeBitmap, error)
+		op     string
+	}{
+		{"collateral", DecodeGetEModeCategoryCollateralBitmap, "decodeGetEModeCategoryCollateralBitmap"},
+		{"borrowable", DecodeGetEModeCategoryBorrowableBitmap, "decodeGetEModeCategoryBorrowableBitmap"},
+		{"ltvzero", DecodeGetEModeCategoryLtvzeroBitmap, "decodeGetEModeCategoryLtvzeroBitmap"},
+	} {
+		got, err := tc.decode(word)
+		require.NoError(t, err, tc.name)
+		require.Equal(t, "[3 4 127]", fmt.Sprint(got.ReserveIDs()), tc.name)
+
+		over := append([]byte(nil), word...)
+		over[15] = 1
+		_, err = tc.decode(over)
+		require.ErrorContains(t, err, "aavev3: "+tc.op+": ", tc.name)
+
+		_, err = tc.decode(word[:31])
+		require.ErrorContains(t, err, "aavev3: "+tc.op+": ", tc.name)
+	}
+
+	one, err := encoding.Hex.Decode("0x0000000000000000000000000000000000000000000000000000000000000001")
+	require.NoError(t, err)
+	zero := make([]byte, 32)
+	two, err := encoding.Hex.Decode("0x0000000000000000000000000000000000000000000000000000000000000002")
+	require.NoError(t, err)
+
+	for _, tc := range []struct {
+		name   string
+		decode func([]byte) (bool, error)
+		op     string
+	}{
+		{"isolated", DecodeGetIsEModeCategoryIsolated, "decodeGetIsEModeCategoryIsolated"},
+		{"approved", DecodeIsApprovedPositionManager, "decodeIsApprovedPositionManager"},
+	} {
+		got, err := tc.decode(one)
+		require.NoError(t, err, tc.name)
+		require.True(t, got, tc.name)
+
+		got, err = tc.decode(zero)
+		require.NoError(t, err, tc.name)
+		require.False(t, got, tc.name)
+
+		_, err = tc.decode(two)
+		require.ErrorContains(t, err, "aavev3: "+tc.op+": ", tc.name)
+
+		_, err = tc.decode(nil)
+		require.ErrorContains(t, err, "aavev3: "+tc.op+": ", tc.name)
+	}
 }
 
 func TestDecodeWithdrawAndRepay(t *testing.T) {
