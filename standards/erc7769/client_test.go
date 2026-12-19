@@ -442,6 +442,51 @@ func TestGetUserOperationReceipt(t *testing.T) {
 	require.Nil(t, other)
 }
 
+func TestUserOperationReceiptMatchesBundleEvent(t *testing.T) {
+	hash := types.MustNewHashFromHex("0x52ea405e2c022cf590b47bf11ddd3b25c330f452142e17e9a5d3505f76fb9de9")
+	data := "0x00000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000349a9e8f9800000000000000000000000000000000000000000000000000000000000650a8"
+	event := `{"address":"0x4337084d9e255ff0702461cf8895ce9e3b5ff108","topics":["0x49628fd1471006c1482da88028e9ce4dbb080b815c9b0344d39e5a8e6ec1419f","0x52ea405e2c022cf590b47bf11ddd3b25c330f452142e17e9a5d3505f76fb9de9","0x00000000000000000000000070997970c51812dc3a010c7d01b50e0d17dc79c8","0x0000000000000000000000000000000000000000000000000000000000000000"],"data":"` + data + `","blockNumber":"0xbbb9ae","transactionHash":"0xff36dc7282af0aa1e52acac363f989fb1492726cf678f717d5cc191d095fbf11","logIndex":"0x3","removed":false}`
+	otherOp := strings.Replace(strings.Replace(event, "0x52ea405e2c022cf590b47bf11ddd3b25c330f452142e17e9a5d3505f76fb9de9", "0x1111111111111111111111111111111111111111111111111111111111111111", 1), "0000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000349a9e8f98", "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000349a9e8f98", 1)
+	otherContract := strings.Replace(strings.Replace(event, `"address":"0x4337084d9e255ff0702461cf8895ce9e3b5ff108"`, `"address":"0x2222222222222222222222222222222222222222"`, 1), `"data":"`+data+`"`, `"data":"0xdead"`, 1)
+
+	for _, tc := range []struct {
+		name string
+		logs string
+		want string
+	}{
+		{"agreeing event", event, ""},
+		{"no event", ``, ""},
+		{"event of another op", otherOp, ""},
+		{"same topic from another contract", otherContract, ""},
+		{"op failed inside a successful bundle", strings.Replace(event, data[:130], data[:129]+"0", 1), "erc7769: getUserOperationReceipt: success is true but UserOperationEvent says false"},
+		{"sender differs", strings.Replace(event, "70997970c51812dc3a010c7d01b50e0d17dc79c8", "3c44cdddb6a900fa2b585dd299e03d12fa4293bc", 1), "erc7769: getUserOperationReceipt: sender is 0x70997970C51812dc3A010C7d01b50e0d17dc79C8 but UserOperationEvent says 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC"},
+		{"nonce differs", strings.Replace(event, data[:66], data[:65]+"2", 1), "erc7769: getUserOperationReceipt: nonce is 1 but UserOperationEvent says 2"},
+		{"actualGasCost differs", strings.Replace(event, "349a9e8f98", "349a9e8f99", 1), "erc7769: getUserOperationReceipt: actualGasCost is 225932382104 but UserOperationEvent says 225932382105"},
+		{"actualGasUsed differs", strings.Replace(event, "650a8", "650a9", 1), "erc7769: getUserOperationReceipt: actualGasUsed is 413864 but UserOperationEvent says 413865"},
+		{"paymaster differs", strings.Replace(event, "0x0000000000000000000000000000000000000000000000000000000000000000", "0x000000000000000000000000888888888888ec68a58ab8094cc1ad20ba3d2402", 1), "erc7769: getUserOperationReceipt: paymaster is <nil> but UserOperationEvent says 0x888888888888Ec68A58AB8094Cc1AD20Ba3D2402"},
+		{"removed event", strings.Replace(event, `"removed":false`, `"removed":true`, 1), "erc7769: getUserOperationReceipt: receipt.logs[0]: UserOperationEvent is removed"},
+		{"duplicate event", event + "," + strings.Replace(event, `"logIndex":"0x3"`, `"logIndex":"0x4"`, 1), "erc7769: getUserOperationReceipt: receipt.logs[1]: duplicate UserOperationEvent"},
+		{"broken event from the entry point", strings.Replace(event, `"data":"`+data+`"`, `"data":"0xdead"`, 1), "erc7769: getUserOperationReceipt: receipt.logs[0]: erc4337: extractUserOperationEvents: logs[0]: "},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			result := `{"userOpHash":"0x52ea405e2c022cf590b47bf11ddd3b25c330f452142e17e9a5d3505f76fb9de9","entryPoint":"0x4337084d9e255ff0702461cf8895ce9e3b5ff108","sender":"0x70997970c51812dc3a010c7d01b50e0d17dc79c8","nonce":"0x1","paymaster":"0x0000000000000000000000000000000000000000","actualGasCost":"0x349a9e8f98","actualGasUsed":"0x650a8","success":true,"reason":"0x","logs":[],"receipt":{"transactionHash":"0xff36dc7282af0aa1e52acac363f989fb1492726cf678f717d5cc191d095fbf11","blockHash":"0x4d7b6e388fd8f308af00129bbf24b290504b1497ea8ea3983bd9c64b20d18f70","blockNumber":"0xbbb9ae","status":"0x1","gasUsed":"0x82d4d","effectiveGasPrice":"0x39285","logs":[` + tc.logs + `]}}`
+			c := mocks.NewClient(t)
+			c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+				return json.Unmarshal([]byte(result), e.Result)
+			}).Once()
+
+			got, err := New(c).GetUserOperationReceipt(t.Context(), NewUserOperationHashRequest(hash))
+			if tc.want == "" {
+				require.NoError(t, err)
+				require.True(t, got.Success)
+				return
+			}
+			require.Nil(t, got)
+			require.ErrorContains(t, err, tc.want)
+		})
+	}
+}
+
 func TestSupportedEntryPointsAndChainID(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
