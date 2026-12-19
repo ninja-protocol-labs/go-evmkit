@@ -99,6 +99,9 @@ func FuzzPoolSupplyRequestValidate(f *testing.F) {
 		switch {
 		case amount.Sign() < 0:
 			require.EqualError(t, err, "invalid request: amount is negative")
+		case amount.Sign() == 0:
+			require.ErrorIs(t, err, ErrInvalidAmount)
+			require.EqualError(t, err, "invalid request: invalid amount: amount is zero")
 		case amount.BitLen() > 256:
 			require.EqualError(t, err, "invalid request: amount exceeds uint256")
 		default:

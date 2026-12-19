@@ -369,17 +369,26 @@ func (s *PoolSuite) Test05FreshAccountDataIsEmpty() {
 	s.T().Logf("\t%s: collateral %s debt %s available %s threshold %s ltv %s hf %s", s.owner, d.TotalCollateralBase, d.TotalDebtBase, d.AvailableBorrowsBase, d.CurrentLiquidationThreshold, d.LTV, d.HealthFactor)
 }
 
-func (s *PoolSuite) Test06SupplyZeroMapsInvalidAmount() {
+func (s *PoolSuite) Test06SupplyZeroRejectedLocallyAndOnChain() {
 	signed, err := s.p.Supply(s.ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSupplyRequest(s.pool, s.wrapped, big.NewInt(0), s.owner, 0))
 	s.Require().Nil(signed)
 	s.Require().ErrorIs(err, ErrInvalidAmount)
-	s.Require().NotErrorIs(err, ErrUnknown)
+	s.Require().ErrorIs(err, bind.ErrInvalidRequest)
+	s.Require().EqualError(err, "aavev3: supply: invalid request: invalid amount: amount is zero")
+	localErr := err
+
+	calldata, err := EncodeSupply(s.wrapped, big.NewInt(0), s.owner, 0)
+	s.Require().NoError(err)
+	_, err = bind.Call(s.ctx, s.client, bind.NewCallOptions().WithFrom(s.owner), s.pool, calldata)
 	var rpcErr *rpc.ResponseError
 	s.Require().ErrorAs(err, &rpcErr)
-	s.Require().ErrorContains(err, "aavev3: supply: invalid amount")
+	s.Require().True(rpcErr.Reverted(), err.Error())
+	chainErr := MapRevertError(err)
+	s.Require().ErrorIs(chainErr, ErrInvalidAmount)
 
-	s.T().Logf("Pool %s Test06SupplyZeroMapsInvalidAmount Result", s.pool)
-	s.T().Logf("\t%v", err)
+	s.T().Logf("Pool %s Test06SupplyZeroRejectedLocallyAndOnChain Result", s.pool)
+	s.T().Logf("\tsupply 0 through the SDK: %v", localErr)
+	s.T().Logf("\traw eth_call supply 0 from %s: %v", s.owner, chainErr)
 	s.T().Logf("\trevert data %s", rpcErr.Data)
 }
 
@@ -410,6 +419,7 @@ func (s *PoolSuite) Test08WithdrawWithoutBalanceMapsNotEnoughBalance() {
 	zero, err := s.p.CallWithdraw(s.ctx, opts, NewWithdrawRequest(s.pool, s.wrapped, big.NewInt(0), s.owner))
 	s.Require().Nil(zero)
 	s.Require().ErrorIs(err, ErrInvalidAmount)
+	s.Require().ErrorIs(err, bind.ErrInvalidRequest)
 	zeroErr := err
 
 	signed, err := s.p.Withdraw(s.ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewWithdrawRequest(s.pool, s.wrapped, big.NewInt(1), s.owner))
@@ -437,11 +447,13 @@ func (s *PoolSuite) Test09RepayWithoutDebtMapsNoDebt() {
 	zero, err := s.p.CallRepay(s.ctx, opts, NewRepayRequest(s.pool, s.debt, big.NewInt(0), InterestRateModeVariable, s.owner))
 	s.Require().Nil(zero)
 	s.Require().ErrorIs(err, ErrInvalidAmount)
+	s.Require().ErrorIs(err, bind.ErrInvalidRequest)
 	zeroErr := err
 
 	none, err := s.p.CallRepay(s.ctx, opts, NewRepayRequest(s.pool, s.debt, big.NewInt(1), InterestRateModeNone, s.owner))
 	s.Require().Nil(none)
-	s.Require().True(errors.Is(err, ErrInvalidInterestRateModeSelected) || errors.Is(err, ErrNoDebtOfSelectedType), err.Error())
+	s.Require().ErrorIs(err, ErrInvalidInterestRateModeSelected)
+	s.Require().ErrorIs(err, bind.ErrInvalidRequest)
 
 	s.T().Logf("Pool %s Test09RepayWithoutDebtMapsNoDebt Result", s.pool)
 	s.T().Logf("\tvariable 1: %v", variableErr)
@@ -459,11 +471,13 @@ func (s *PoolSuite) Test10BorrowWithoutCollateralReverts() {
 	zero, err := s.p.Borrow(s.ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewBorrowRequest(s.pool, s.debt, big.NewInt(0), InterestRateModeVariable, 0, s.owner))
 	s.Require().Nil(zero)
 	s.Require().ErrorIs(err, ErrInvalidAmount)
+	s.Require().ErrorIs(err, bind.ErrInvalidRequest)
 	zeroErr := err
 
 	none, err := s.p.Borrow(s.ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewBorrowRequest(s.pool, s.debt, s.debtAmount, InterestRateModeNone, 0, s.owner))
 	s.Require().Nil(none)
 	s.Require().ErrorIs(err, ErrInvalidInterestRateModeSelected)
+	s.Require().ErrorIs(err, bind.ErrInvalidRequest)
 
 	s.T().Logf("Pool %s Test10BorrowWithoutCollateralReverts Result", s.pool)
 	s.T().Logf("\tvariable %s: %v", s.debtAmount, variableErr)
@@ -471,16 +485,64 @@ func (s *PoolSuite) Test10BorrowWithoutCollateralReverts() {
 	s.T().Logf("\tmode none: %v", err)
 }
 
-func (s *PoolSuite) Test11BorrowStableModeReverts() {
+func (s *PoolSuite) Test11StableModeAndPreviewGuardsRejectedLocally() {
+	var nonce string
+	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetTransactionCount("nonce", s.owner.String(), rpc.BlockTagPending, &nonce)))
+
 	signed, err := s.p.Borrow(s.ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewBorrowRequest(s.pool, s.debt, s.debtAmount, InterestRateModeStable, 0, s.owner))
 	s.Require().Nil(signed)
-	s.Require().ErrorContains(err, "aavev3: borrow: ")
-	s.Require().NotErrorIs(err, ErrUnknown)
+	s.Require().ErrorIs(err, bind.ErrInvalidRequest)
+	s.Require().ErrorIs(err, ErrInvalidInterestRateModeSelected)
+	borrowErr := err
+
+	calldata, err := EncodeBorrow(s.debt, s.debtAmount, InterestRateModeStable, 0, s.owner)
+	s.Require().NoError(err)
+	_, err = bind.Call(s.ctx, s.client, bind.NewCallOptions().WithFrom(s.owner), s.pool, calldata)
+	s.Require().Error(err)
 	var rpcErr *rpc.ResponseError
 	s.Require().ErrorAs(err, &rpcErr)
+	s.Require().True(rpcErr.Reverted(), err.Error())
+	chainErr := MapRevertError(err)
+	s.Require().NotErrorIs(chainErr, ErrUnknown)
 
-	s.T().Logf("Pool %s Test11BorrowStableModeReverts Result", s.pool)
-	s.T().Logf("\t%v", err)
+	repaid, err := s.p.CallRepay(s.ctx, bind.NewCallOptions().WithFrom(s.owner), NewRepayRequest(s.pool, s.debt, big.NewInt(1), InterestRateModeStable, s.owner))
+	s.Require().Nil(repaid)
+	s.Require().ErrorIs(err, ErrInvalidInterestRateModeSelected)
+	repayErr := err
+
+	withdrawn, err := s.p.CallWithdraw(s.ctx, nil, NewWithdrawRequest(s.pool, s.wrapped, MaxAmount(), s.owner))
+	s.Require().Nil(withdrawn)
+	s.Require().ErrorIs(err, bind.ErrInvalidRequest)
+	noFromErr := err
+
+	withdrawn, err = s.p.CallWithdraw(s.ctx, bind.NewCallOptions().WithFrom(s.owner).WithValue(big.NewInt(1)), NewWithdrawRequest(s.pool, s.wrapped, MaxAmount(), s.owner))
+	s.Require().Nil(withdrawn)
+	s.Require().ErrorIs(err, bind.ErrInvalidRequest)
+	valueErr := err
+
+	repaid, err = s.p.CallRepay(s.ctx, bind.NewCallOptions().WithFrom(s.stranger), NewRepayRequest(s.pool, s.debt, MaxAmount(), InterestRateModeVariable, s.owner))
+	s.Require().Nil(repaid)
+	s.Require().ErrorIs(err, ErrNoExplicitAmountToRepayOnBehalf)
+	onBehalfErr := err
+
+	signed, err = s.p.Supply(s.ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewSupplyRequest(s.pool, s.wrapped, big.NewInt(1), s.owner, 0))
+	s.Require().Nil(signed)
+	s.Require().ErrorIs(err, bind.ErrInvalidRequest)
+	supplyErr := err
+
+	var after string
+	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetTransactionCount("nonce", s.owner.String(), rpc.BlockTagPending, &after)))
+	s.Require().Equal(nonce, after)
+
+	s.T().Logf("Pool %s Test11StableModeAndPreviewGuardsRejectedLocally Result", s.pool)
+	s.T().Logf("\tborrow stable: %v", borrowErr)
+	s.T().Logf("\traw eth_call borrow stable from %s: %v", s.owner, chainErr)
+	s.T().Logf("\tcallRepay stable: %v", repayErr)
+	s.T().Logf("\tcallWithdraw without From: %v", noFromErr)
+	s.T().Logf("\tcallWithdraw with value 1: %v", valueErr)
+	s.T().Logf("\tcallRepay max by %s for %s: %v", s.stranger, s.owner, onBehalfErr)
+	s.T().Logf("\tsupply with value 1: %v", supplyErr)
+	s.T().Logf("\tpending nonce %s before and after", nonce)
 }
 
 func (s *PoolSuite) Test12WrapCollateral() {

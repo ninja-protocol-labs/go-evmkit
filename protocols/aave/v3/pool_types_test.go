@@ -39,7 +39,7 @@ func TestSupplyRequest(t *testing.T) {
 		{"nil onBehalfOf", NewSupplyRequest(pool, weth, amount, nil, 7), "invalid request: onBehalfOf is nil"},
 		{"zero onBehalfOf", NewSupplyRequest(pool, weth, amount, types.ZeroAddress(), 7), "invalid request: onBehalfOf is the zero address"},
 		{"max amount", NewSupplyRequest(pool, weth, MaxAmount(), user, 7), ""},
-		{"zero amount", NewSupplyRequest(pool, weth, big.NewInt(0), user, 7), ""},
+		{"zero amount", NewSupplyRequest(pool, weth, big.NewInt(0), user, 7), "invalid request: invalid amount: amount is zero"},
 	} {
 		err := tc.req.Validate()
 		if tc.want == "" {
@@ -79,7 +79,7 @@ func TestWithdrawRequest(t *testing.T) {
 		{"nil to", NewWithdrawRequest(pool, weth, amount, nil), "invalid request: to is nil"},
 		{"zero to", NewWithdrawRequest(pool, weth, amount, types.ZeroAddress()), "invalid request: to is the zero address"},
 		{"max amount", NewWithdrawRequest(pool, weth, MaxAmount(), user), ""},
-		{"zero amount", NewWithdrawRequest(pool, weth, big.NewInt(0), user), ""},
+		{"zero amount", NewWithdrawRequest(pool, weth, big.NewInt(0), user), "invalid request: invalid amount: amount is zero"},
 	} {
 		err := tc.req.Validate()
 		if tc.want == "" {
@@ -121,7 +121,10 @@ func TestBorrowRequest(t *testing.T) {
 		{"nil onBehalfOf", NewBorrowRequest(pool, weth, amount, InterestRateModeVariable, 7, nil), "invalid request: onBehalfOf is nil"},
 		{"zero onBehalfOf", NewBorrowRequest(pool, weth, amount, InterestRateModeVariable, 7, types.ZeroAddress()), "invalid request: onBehalfOf is the zero address"},
 		{"max amount", NewBorrowRequest(pool, weth, MaxAmount(), InterestRateModeVariable, 7, user), ""},
-		{"zero amount", NewBorrowRequest(pool, weth, big.NewInt(0), InterestRateModeVariable, 7, user), ""},
+		{"zero amount", NewBorrowRequest(pool, weth, big.NewInt(0), InterestRateModeVariable, 7, user), "invalid request: invalid amount: amount is zero"},
+		{"none mode", NewBorrowRequest(pool, weth, amount, InterestRateModeNone, 7, user), "invalid request: invalid interest rate mode selected: interestRateMode 0, only variable (2) is accepted"},
+		{"stable mode", NewBorrowRequest(pool, weth, amount, InterestRateModeStable, 7, user), "invalid request: invalid interest rate mode selected: interestRateMode 1, only variable (2) is accepted"},
+		{"mode 255", NewBorrowRequest(pool, weth, amount, InterestRateMode(255), 7, user), "invalid request: invalid interest rate mode selected: interestRateMode 255, only variable (2) is accepted"},
 	} {
 		err := tc.req.Validate()
 		if tc.want == "" {
@@ -162,7 +165,10 @@ func TestRepayRequest(t *testing.T) {
 		{"nil onBehalfOf", NewRepayRequest(pool, weth, amount, InterestRateModeVariable, nil), "invalid request: onBehalfOf is nil"},
 		{"zero onBehalfOf", NewRepayRequest(pool, weth, amount, InterestRateModeVariable, types.ZeroAddress()), "invalid request: onBehalfOf is the zero address"},
 		{"max amount", NewRepayRequest(pool, weth, MaxAmount(), InterestRateModeVariable, user), ""},
-		{"zero amount", NewRepayRequest(pool, weth, big.NewInt(0), InterestRateModeVariable, user), ""},
+		{"zero amount", NewRepayRequest(pool, weth, big.NewInt(0), InterestRateModeVariable, user), "invalid request: invalid amount: amount is zero"},
+		{"none mode", NewRepayRequest(pool, weth, amount, InterestRateModeNone, user), "invalid request: invalid interest rate mode selected: interestRateMode 0, only variable (2) is accepted"},
+		{"stable mode", NewRepayRequest(pool, weth, amount, InterestRateModeStable, user), "invalid request: invalid interest rate mode selected: interestRateMode 1, only variable (2) is accepted"},
+		{"mode 255", NewRepayRequest(pool, weth, amount, InterestRateMode(255), user), "invalid request: invalid interest rate mode selected: interestRateMode 255, only variable (2) is accepted"},
 	} {
 		err := tc.req.Validate()
 		if tc.want == "" {

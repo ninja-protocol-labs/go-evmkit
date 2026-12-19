@@ -70,6 +70,10 @@ func (r *SupplyRequest) Validate() error {
 		return fmt.Errorf("%w: amount is negative", bind.ErrInvalidRequest)
 	}
 
+	if r.Amount.Sign() == 0 {
+		return fmt.Errorf("%w: %w: amount is zero", bind.ErrInvalidRequest, ErrInvalidAmount)
+	}
+
 	if r.Amount.BitLen() > 256 {
 		return fmt.Errorf("%w: amount exceeds uint256", bind.ErrInvalidRequest)
 	}
@@ -129,6 +133,10 @@ func (r *WithdrawRequest) Validate() error {
 
 	if r.Amount.Sign() < 0 {
 		return fmt.Errorf("%w: amount is negative", bind.ErrInvalidRequest)
+	}
+
+	if r.Amount.Sign() == 0 {
+		return fmt.Errorf("%w: %w: amount is zero", bind.ErrInvalidRequest, ErrInvalidAmount)
 	}
 
 	if r.Amount.BitLen() > 256 {
@@ -196,6 +204,10 @@ func (r *BorrowRequest) Validate() error {
 		return fmt.Errorf("%w: amount is negative", bind.ErrInvalidRequest)
 	}
 
+	if r.Amount.Sign() == 0 {
+		return fmt.Errorf("%w: %w: amount is zero", bind.ErrInvalidRequest, ErrInvalidAmount)
+	}
+
 	if r.Amount.BitLen() > 256 {
 		return fmt.Errorf("%w: amount exceeds uint256", bind.ErrInvalidRequest)
 	}
@@ -206,6 +218,10 @@ func (r *BorrowRequest) Validate() error {
 
 	if r.OnBehalfOf.IsZero() {
 		return fmt.Errorf("%w: onBehalfOf is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if r.InterestRateMode != InterestRateModeVariable {
+		return fmt.Errorf("%w: %w: interestRateMode %d, only variable (2) is accepted", bind.ErrInvalidRequest, ErrInvalidInterestRateModeSelected, r.InterestRateMode)
 	}
 
 	return nil
@@ -259,6 +275,10 @@ func (r *RepayRequest) Validate() error {
 		return fmt.Errorf("%w: amount is negative", bind.ErrInvalidRequest)
 	}
 
+	if r.Amount.Sign() == 0 {
+		return fmt.Errorf("%w: %w: amount is zero", bind.ErrInvalidRequest, ErrInvalidAmount)
+	}
+
 	if r.Amount.BitLen() > 256 {
 		return fmt.Errorf("%w: amount exceeds uint256", bind.ErrInvalidRequest)
 	}
@@ -269,6 +289,10 @@ func (r *RepayRequest) Validate() error {
 
 	if r.OnBehalfOf.IsZero() {
 		return fmt.Errorf("%w: onBehalfOf is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if r.InterestRateMode != InterestRateModeVariable {
+		return fmt.Errorf("%w: %w: interestRateMode %d, only variable (2) is accepted", bind.ErrInvalidRequest, ErrInvalidInterestRateModeSelected, r.InterestRateMode)
 	}
 
 	return nil
