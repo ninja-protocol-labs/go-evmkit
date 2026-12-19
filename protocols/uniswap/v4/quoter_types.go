@@ -111,7 +111,15 @@ func (r *QuoteExactInputSingleRequest) Validate() error {
 		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
 	}
 
-	return validateQuoteExactSingleParams(r.Params)
+	if err := validateQuoteExactSingleParams(r.Params); err != nil {
+		return err
+	}
+
+	if r.Params.ExactAmount.BitLen() > 127 {
+		return fmt.Errorf("%w: params.exactAmount %s exceeds int128, which V4Quoter casts it to", bind.ErrInvalidRequest, r.Params.ExactAmount)
+	}
+
+	return nil
 }
 
 // QuoteExactInputRequest is quoteExactInput(params)'s input on Contract.
@@ -136,7 +144,15 @@ func (r *QuoteExactInputRequest) Validate() error {
 		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
 	}
 
-	return validateQuoteExactParams(r.Params)
+	if err := validateQuoteExactParams(r.Params); err != nil {
+		return err
+	}
+
+	if r.Params.ExactAmount.BitLen() > 127 {
+		return fmt.Errorf("%w: params.exactAmount %s exceeds int128, which V4Quoter casts it to", bind.ErrInvalidRequest, r.Params.ExactAmount)
+	}
+
+	return nil
 }
 
 // QuoteExactOutputSingleRequest is quoteExactOutputSingle(params)'s input on Contract.
@@ -232,6 +248,10 @@ func validateQuoteExactParams(p *QuoteExactParams) error {
 
 	if p.ExactCurrency == nil {
 		return fmt.Errorf("%w: params.exactCurrency is nil", bind.ErrInvalidRequest)
+	}
+
+	if len(p.Path) == 0 {
+		return fmt.Errorf("%w: params.path is empty, and V4Quoter would echo exactAmount without swapping", bind.ErrInvalidRequest)
 	}
 
 	for i, k := range p.Path {

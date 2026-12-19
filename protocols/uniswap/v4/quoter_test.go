@@ -708,18 +708,56 @@ func (s *QuoterSuite) Test08LargerInputHasMorePriceImpact() {
 	}
 }
 
-func (s *QuoterSuite) Test09EmptyPathReturnsExactAmount() {
-	in, err := s.quoter.CallQuoteExactInput(s.T().Context(), bind.NewCallOptions().WithFrom(s.from), NewQuoteExactInputRequest(s.quoterContract, NewQuoteExactParams(s.tokens[0], []PathKey{}, s.SwapAmountIn)))
+func (s *QuoterSuite) Test09EmptyPathAndSignedOverflowRejected() {
+	rawIn, err := EncodeQuoteExactInput(NewQuoteExactParams(s.tokens[0], nil, s.SwapAmountIn))
 	s.Require().NoError(err)
-	s.Require().Zero(s.SwapAmountIn.Cmp(in.AmountOut))
+	var rawInHex string
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHCall("call", rpc.NewCallArgs(s.from.String(), "", encoding.Hex.EncodePrefixed(rawIn)).WithTo(s.quoterContract.String()), rpc.BlockTagLatest, nil, &rawInHex)))
+	rawInBytes, err := encoding.Hex.Decode(rawInHex)
+	s.Require().NoError(err)
+	echoedIn, err := DecodeQuoteExactInput(rawInBytes)
+	s.Require().NoError(err)
+	s.Require().Zero(s.SwapAmountIn.Cmp(echoedIn.AmountOut))
+
+	rawOut, err := EncodeQuoteExactOutput(NewQuoteExactParams(s.tokens[0], []PathKey{}, s.SwapAmountOut))
+	s.Require().NoError(err)
+	var rawOutHex string
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHCall("call", rpc.NewCallArgs(s.from.String(), "", encoding.Hex.EncodePrefixed(rawOut)).WithTo(s.quoterContract.String()), rpc.BlockTagLatest, nil, &rawOutHex)))
+	rawOutBytes, err := encoding.Hex.Decode(rawOutHex)
+	s.Require().NoError(err)
+	echoedOut, err := DecodeQuoteExactOutput(rawOutBytes)
+	s.Require().NoError(err)
+	s.Require().Zero(s.SwapAmountOut.Cmp(echoedOut.AmountIn))
+
+	in, err := s.quoter.CallQuoteExactInput(s.T().Context(), bind.NewCallOptions().WithFrom(s.from), NewQuoteExactInputRequest(s.quoterContract, NewQuoteExactParams(s.tokens[0], []PathKey{}, s.SwapAmountIn)))
+	s.Require().ErrorIs(err, bind.ErrInvalidRequest)
+	s.Require().Nil(in)
+	emptyInErr := err
 
 	out, err := s.quoter.CallQuoteExactOutput(s.T().Context(), bind.NewCallOptions().WithFrom(s.from), NewQuoteExactOutputRequest(s.quoterContract, NewQuoteExactParams(s.tokens[0], nil, s.SwapAmountOut)))
-	s.Require().NoError(err)
-	s.Require().Zero(s.SwapAmountOut.Cmp(out.AmountIn))
+	s.Require().ErrorIs(err, bind.ErrInvalidRequest)
+	s.Require().Nil(out)
+	emptyOutErr := err
 
-	s.T().Logf("Quoter %s Test09EmptyPathReturnsExactAmount Result", s.quoterContract)
-	s.T().Logf("\tExactInput AmountOut: %s (gas estimate %s)", in.AmountOut, in.GasEstimate)
-	s.T().Logf("\tExactOutput AmountIn: %s (gas estimate %s)", out.AmountIn, out.GasEstimate)
+	twoPow127 := new(big.Int).Lsh(big.NewInt(1), 127)
+	maxUint128 := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 128), big.NewInt(1))
+	single, err := s.quoter.CallQuoteExactInputSingle(s.T().Context(), bind.NewCallOptions().WithFrom(s.from), NewQuoteExactInputSingleRequest(s.quoterContract, NewQuoteExactSingleParams(s.keyAB, true, twoPow127, nil)))
+	s.Require().ErrorIs(err, bind.ErrInvalidRequest)
+	s.Require().Nil(single)
+	singleErr := err
+
+	multi, err := s.quoter.CallQuoteExactInput(s.T().Context(), bind.NewCallOptions().WithFrom(s.from), NewQuoteExactInputRequest(s.quoterContract, NewQuoteExactParams(s.tokens[0], []PathKey{*NewPathKey(s.tokens[1], s.keyAB.Fee, s.keyAB.TickSpacing, s.keyAB.Hooks, nil)}, maxUint128)))
+	s.Require().ErrorIs(err, bind.ErrInvalidRequest)
+	s.Require().Nil(multi)
+	multiErr := err
+
+	s.T().Logf("Quoter %s Test09EmptyPathAndSignedOverflowRejected Result", s.quoterContract)
+	s.T().Logf("\traw eth_call quoteExactInput(path=[]) amountIn %s -> amountOut %s (gas estimate %s): echoed without a swap", s.SwapAmountIn, echoedIn.AmountOut, echoedIn.GasEstimate)
+	s.T().Logf("\traw eth_call quoteExactOutput(path=[]) amountOut %s -> amountIn %s (gas estimate %s): echoed without a swap", s.SwapAmountOut, echoedOut.AmountIn, echoedOut.GasEstimate)
+	s.T().Logf("\tCallQuoteExactInput(path=[]): %v", emptyInErr)
+	s.T().Logf("\tCallQuoteExactOutput(path=nil): %v", emptyOutErr)
+	s.T().Logf("\tCallQuoteExactInputSingle(amountIn=2^127): %v", singleErr)
+	s.T().Logf("\tCallQuoteExactInput(amountIn=2^128-1): %v", multiErr)
 }
 
 func (s *QuoterSuite) Test10PoolNotInitialized() {
