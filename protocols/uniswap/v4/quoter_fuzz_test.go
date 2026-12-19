@@ -343,11 +343,11 @@ func FuzzQuoterReadsSurviveArbitraryResult(f *testing.F) {
 		require.True(t, (err == nil) != (msgSender == nil))
 		inSingle, err := q.CallQuoteExactInputSingle(ctx, nil, NewQuoteExactInputSingleRequest(testPoolManager, NewQuoteExactSingleParams(key, true, big.NewInt(1), nil)))
 		require.True(t, (err == nil) != (inSingle == nil))
-		in, err := q.CallQuoteExactInput(ctx, nil, NewQuoteExactInputRequest(testPoolManager, NewQuoteExactParams(testCurrency0, nil, big.NewInt(1))))
+		in, err := q.CallQuoteExactInput(ctx, nil, NewQuoteExactInputRequest(testPoolManager, NewQuoteExactParams(testCurrency0, []PathKey{*NewPathKey(testCurrency1, big.NewInt(500), big.NewInt(10), testHooks, nil)}, big.NewInt(1))))
 		require.True(t, (err == nil) != (in == nil))
 		outSingle, err := q.CallQuoteExactOutputSingle(ctx, nil, NewQuoteExactOutputSingleRequest(testPoolManager, NewQuoteExactSingleParams(key, false, big.NewInt(1), nil)))
 		require.True(t, (err == nil) != (outSingle == nil))
-		out, err := q.CallQuoteExactOutput(ctx, nil, NewQuoteExactOutputRequest(testPoolManager, NewQuoteExactParams(testCurrency0, nil, big.NewInt(1))))
+		out, err := q.CallQuoteExactOutput(ctx, nil, NewQuoteExactOutputRequest(testPoolManager, NewQuoteExactParams(testCurrency0, []PathKey{*NewPathKey(testCurrency1, big.NewInt(500), big.NewInt(10), testHooks, nil)}, big.NewInt(1))))
 		require.True(t, (err == nil) != (out == nil))
 	})
 }
