@@ -47,7 +47,8 @@ type options struct {
 	maxLookups int
 }
 
-// WithGateway sets the gateway each lookup goes through (on servers eip3668.NewHTTPGateway(eip3668.NewRestrictedHTTPClient(nil))); the local batch gateway always wraps it.
+// WithGateway sets the gateway each lookup goes through, which the local batch gateway always wraps.
+// On servers use eip3668.NewHTTPGateway(eip3668.NewRestrictedHTTPClient(nil)).
 func WithGateway(gateway eip3668.Gateway) Option {
 	return func(o *options) {
 		o.gateway = gateway
@@ -61,7 +62,7 @@ func WithMaxLookups(n int) Option {
 	}
 }
 
-// UniversalResolver calls any UniversalResolver deployment over a Client; it holds no contract address.
+// UniversalResolver calls any UniversalResolver deployment over a Client and holds no contract address.
 type UniversalResolver struct {
 	*erc165.ERC165
 
@@ -69,16 +70,16 @@ type UniversalResolver struct {
 	ccip *eip3668.EIP3668
 }
 
-// New returns a UniversalResolver calling deployments via cli, following lookups through a local batch gateway.
-func New(cli rpc.Client, opts ...Option) *UniversalResolver {
+// New returns a UniversalResolver calling deployments via c, following lookups through a local batch gateway.
+func New(c rpc.Client, opts ...Option) *UniversalResolver {
 	o := &options{}
 	for _, opt := range opts {
 		opt(o)
 	}
 	return &UniversalResolver{
-		ERC165: erc165.New(cli),
-		c:      cli,
-		ccip:   eip3668.New(cli, eip3668.WithGateway(NewBatchGateway(o.gateway)), eip3668.WithMaxLookups(o.maxLookups)),
+		ERC165: erc165.New(c),
+		c:      c,
+		ccip:   eip3668.New(c, eip3668.WithGateway(NewBatchGateway(o.gateway)), eip3668.WithMaxLookups(o.maxLookups)),
 	}
 }
 
@@ -166,7 +167,7 @@ func (u *UniversalResolver) ResolveWithGateways(ctx context.Context, opts *bind.
 	return NewResolveResult(result, resolver, answer.Lookups), nil
 }
 
-// ResolveWithResolver calls req.Resolver directly, skipping the registry; the result's Resolver echoes req.Resolver.
+// ResolveWithResolver calls req.Resolver directly, skipping the registry, and the result's Resolver echoes req.Resolver.
 func (u *UniversalResolver) ResolveWithResolver(ctx context.Context, opts *bind.CallOptions, req *ResolveWithResolverRequest) (*ResolveResult, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("universalresolver: resolveWithResolver: %w", err)
@@ -189,7 +190,7 @@ func (u *UniversalResolver) ResolveWithResolver(ctx context.Context, opts *bind.
 	return NewResolveResult(result, req.Resolver, answer.Lookups), nil
 }
 
-// ResolveWithNormalization normalizes req.Name on-chain first; an unnormalized input fails with *NormalizationChangedNameError carrying the answer.
+// ResolveWithNormalization normalizes req.Name on-chain first, failing an unnormalized input with *NormalizationChangedNameError carrying the answer.
 func (u *UniversalResolver) ResolveWithNormalization(ctx context.Context, opts *bind.CallOptions, req *ResolveWithNormalizationRequest) (*ResolveResult, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("universalresolver: resolveWithNormalization: %w", err)

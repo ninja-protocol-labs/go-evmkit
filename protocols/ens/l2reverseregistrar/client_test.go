@@ -211,9 +211,9 @@ func TestReadsRejectMalformedResult(t *testing.T) {
 		return nil
 	}).Times(2)
 
-	_, err := New(c).NameForAddr(t.Context(), nil, NewAddrRequest(contract, addr))
+	_, err := NewL2ReverseRegistrarReader(c).NameForAddr(t.Context(), nil, NewAddrRequest(contract, addr))
 	require.ErrorContains(t, err, "l2reverseregistrar: decodeNameForAddr: ")
-	_, err = New(c).CoinType(t.Context(), nil, NewContractRequest(contract))
+	_, err = NewL2ReverseRegistrarReader(c).CoinType(t.Context(), nil, NewContractRequest(contract))
 	require.ErrorContains(t, err, "l2reverseregistrar: decodeCoinType: ")
 }
 
@@ -435,7 +435,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		return nil
 	}).Twice()
 
-	_, err = New(c).NameForAddr(ctx, nil, NewAddrRequest(contract, addr))
+	_, err = NewL2ReverseRegistrarReader(c).NameForAddr(ctx, nil, NewAddrRequest(contract, addr))
 	require.NoError(t, err)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
@@ -444,7 +444,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		WithGasLimit(120_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, err = New(c).SetName(ctx, bind.NewTransactOptions(key, tmpl), NewSetNameRequest(contract, "evmkit.eth"))
+	_, err = NewL2ReverseRegistrarWriter(c).SetName(ctx, bind.NewTransactOptions(key, tmpl), NewSetNameRequest(contract, "evmkit.eth"))
 	require.NoError(t, err)
 }
 
@@ -471,7 +471,7 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 		return &rpc.ResponseError{Code: -32000, Message: "nonce too low"}
 	}).Twice()
 
-	signed, err := New(c).SetName(t.Context(), bind.NewTransactOptions(key, tmpl), NewSetNameRequest(contract, "evmkit.eth"))
+	signed, err := NewL2ReverseRegistrarWriter(c).SetName(t.Context(), bind.NewTransactOptions(key, tmpl), NewSetNameRequest(contract, "evmkit.eth"))
 	require.ErrorContains(t, err, "l2reverseregistrar: setName: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotErrorIs(t, err, ErrUnknown)

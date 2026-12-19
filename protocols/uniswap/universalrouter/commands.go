@@ -40,7 +40,7 @@ const (
 	FullPrecisionPortionDenominator = 1_000_000_000_000_000_000
 )
 
-// Valid reports whether c is a command the 2.1 dispatcher accepts; any other type reverts with InvalidCommandType.
+// Valid reports whether c is a command the 2.1 dispatcher accepts, since any other type reverts with InvalidCommandType.
 func (c Command) Valid() bool {
 	switch c {
 	case CommandV3SwapExactIn,

@@ -274,7 +274,7 @@ func (r *SetResolverRequest) Validate() error {
 	return nil
 }
 
-// SetParentRequest is the input of setParent on Contract; an empty Label is allowed.
+// SetParentRequest is the input of setParent on Contract, where an empty Label is allowed.
 type SetParentRequest struct {
 	Contract *types.Address
 	Parent   *types.Address
@@ -305,7 +305,7 @@ func (r *SetParentRequest) Validate() error {
 	return nil
 }
 
-// SetURIRequest is the input of setURI on Contract; an empty URI is allowed.
+// SetURIRequest is the input of setURI on Contract, where an empty URI is allowed.
 type SetURIRequest struct {
 	Contract *types.Address
 	URI      string
@@ -725,7 +725,7 @@ func (e *CannotSetPastExpiryError) Unwrap() error {
 	return ErrCannotSetPastExpiry
 }
 
-// TransferError is TransferDisallowed or TransferUnsafeWithMultipleAssignees(tokenId, from); it unwraps to the matching sentinel.
+// TransferError is TransferDisallowed or TransferUnsafeWithMultipleAssignees(tokenId, from) and unwraps to the matching sentinel.
 type TransferError struct {
 	Err     error
 	TokenID *big.Int

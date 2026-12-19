@@ -314,7 +314,7 @@ func FuzzStateViewTickInfoThroughClient(f *testing.F) {
 			return nil
 		}).Once()
 
-		info, err := NewStateView(c).GetTickInfo(t.Context(), bind.NewCallOptions().WithBlock(blockTag), NewGetTickInfoRequest(testPoolManager, poolID, tick))
+		info, err := NewStateViewTicksReader(c).GetTickInfo(t.Context(), bind.NewCallOptions().WithBlock(blockTag), NewGetTickInfoRequest(testPoolManager, poolID, tick))
 		require.NoError(t, err)
 		require.Zero(t, big.NewInt(1).Cmp(info.LiquidityGross))
 		require.Zero(t, big.NewInt(-1).Cmp(info.LiquidityNet))

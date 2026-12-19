@@ -196,11 +196,11 @@ func TestReadsRejectMalformedResult(t *testing.T) {
 		return nil
 	}).Times(3)
 
-	_, err := New(c).ReverseRegistrar(t.Context(), nil, NewContractRequest(contract))
+	_, err := NewReverseRegistrarAdapterReader(c).ReverseRegistrar(t.Context(), nil, NewContractRequest(contract))
 	require.ErrorContains(t, err, "reverseregistraradapter: decodeAddress: ")
-	_, err = New(c).IsContractNamer(t.Context(), nil, NewNamerRequest(contract, account))
+	_, err = NewReverseRegistrarAdapterReader(c).IsContractNamer(t.Context(), nil, NewNamerRequest(contract, account))
 	require.ErrorContains(t, err, "reverseregistraradapter: decodeIsContractNamer: ")
-	_, err = New(c).CallClaim(t.Context(), nil, NewClaimRequest(contract, account, account))
+	_, err = NewReverseRegistrarAdapterReader(c).CallClaim(t.Context(), nil, NewClaimRequest(contract, account, account))
 	require.ErrorContains(t, err, "reverseregistraradapter: decodeNode: ")
 }
 
@@ -402,7 +402,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		return nil
 	}).Twice()
 
-	node, err := New(c).CallClaim(ctx, nil, NewClaimRequest(contract, account, account))
+	node, err := NewReverseRegistrarAdapterReader(c).CallClaim(ctx, nil, NewClaimRequest(contract, account, account))
 	require.NoError(t, err)
 	require.Equal(t, "0x6c565f5962910234e508cf7d919c839acda68c4f926654a88758125c33817e53", node.String())
 
@@ -412,7 +412,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		WithGasLimit(90_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, err = New(c).Claim(ctx, bind.NewTransactOptions(key, tmpl), NewClaimRequest(contract, account, account))
+	_, err = NewReverseRegistrarAdapterWriter(c).Claim(ctx, bind.NewTransactOptions(key, tmpl), NewClaimRequest(contract, account, account))
 	require.NoError(t, err)
 }
 
@@ -440,7 +440,7 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 		return &rpc.ResponseError{Code: -32000, Message: "nonce too low"}
 	}).Twice()
 
-	signed, err := New(c).Claim(t.Context(), bind.NewTransactOptions(key, tmpl), NewClaimRequest(contract, account, account))
+	signed, err := NewReverseRegistrarAdapterWriter(c).Claim(t.Context(), bind.NewTransactOptions(key, tmpl), NewClaimRequest(contract, account, account))
 	require.ErrorContains(t, err, "reverseregistraradapter: claim: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotErrorIs(t, err, ErrUnknown)

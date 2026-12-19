@@ -40,7 +40,7 @@ func (r *AddressesProviderRequest) Validate() error {
 	return nil
 }
 
-// GetAddressRequest is getAddress(id)'s input on Contract; ID is the bytes32 key AddressID builds.
+// GetAddressRequest is getAddress(id)'s input on Contract, where ID is the bytes32 key AddressID builds.
 type GetAddressRequest struct {
 	Contract *types.Address
 	ID       *types.Hash

@@ -66,7 +66,7 @@ func TestGatewayReadsSendCallAndDecode(t *testing.T) {
 }
 
 func TestGatewayReadsRejectInvalidRequestWithoutRPC(t *testing.T) {
-	g := NewWrappedTokenGateway(mocks.NewClient(t))
+	g := NewWrappedTokenGatewayReader(mocks.NewClient(t))
 	ctx := t.Context()
 
 	for name, call := range map[string]func() (*types.Address, error){
@@ -91,7 +91,7 @@ func TestGatewayReadsRejectMalformedResult(t *testing.T) {
 				*e.Result.(*string) = result
 				return nil
 			}).Times(3)
-			g := NewWrappedTokenGateway(c)
+			g := NewWrappedTokenGatewayReader(c)
 			req := NewGatewayRequest(gateway)
 
 			for name, call := range map[string]func() (*types.Address, error){
@@ -113,7 +113,7 @@ func TestGatewayReadsKeepRevertAndTransportErrors(t *testing.T) {
 	revert := &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x"`)}
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(fmt.Errorf("rpc: eth_call: %w", revert)).Once()
-	weth, err := NewWrappedTokenGateway(c).WETH(t.Context(), nil, NewGatewayRequest(gateway))
+	weth, err := NewWrappedTokenGatewayReader(c).WETH(t.Context(), nil, NewGatewayRequest(gateway))
 	require.Nil(t, weth)
 	require.ErrorContains(t, err, "aavev3: weth: ")
 	var rpcErr *rpc.ResponseError
@@ -122,7 +122,7 @@ func TestGatewayReadsKeepRevertAndTransportErrors(t *testing.T) {
 	dial := errors.New("dial tcp: connection refused")
 	c = mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(dial).Once()
-	weth, err = NewWrappedTokenGateway(c).GetWETHAddress(t.Context(), nil, NewGatewayRequest(gateway))
+	weth, err = NewWrappedTokenGatewayReader(c).GetWETHAddress(t.Context(), nil, NewGatewayRequest(gateway))
 	require.Nil(t, weth)
 	require.ErrorIs(t, err, dial)
 	require.False(t, errors.Is(err, ErrUnknown))

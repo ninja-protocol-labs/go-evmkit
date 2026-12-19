@@ -307,7 +307,7 @@ func (r *AddLiquidityRequest) Validate() error {
 	return nil
 }
 
-// AddLiquidityETHRequest is addLiquidityETH(token, amountTokenDesired, amountTokenMin, amountETHMin, to, deadline)'s input on Contract; AmountETHDesired is sent as msg.value.
+// AddLiquidityETHRequest is addLiquidityETH(token, amountTokenDesired, amountTokenMin, amountETHMin, to, deadline)'s input on Contract, with AmountETHDesired sent as msg.value.
 type AddLiquidityETHRequest struct {
 	Contract           *types.Address
 	Token              *types.Address
@@ -754,7 +754,7 @@ func (r *SwapTokensForExactTokensRequest) Validate() error {
 	return nil
 }
 
-// SwapExactETHForTokensRequest is swapExactETHForTokens(amountOutMin, path, to, deadline)'s input on Contract; AmountIn is sent as msg.value.
+// SwapExactETHForTokensRequest is swapExactETHForTokens(amountOutMin, path, to, deadline)'s input on Contract, with AmountIn sent as msg.value.
 type SwapExactETHForTokensRequest struct {
 	Contract     *types.Address
 	AmountOutMin *big.Int
@@ -931,7 +931,7 @@ func (r *SwapExactTokensForETHRequest) Validate() error {
 	return nil
 }
 
-// SwapETHForExactTokensRequest is swapETHForExactTokens(amountOut, path, to, deadline)'s input on Contract; AmountInMax is sent as msg.value.
+// SwapETHForExactTokensRequest is swapETHForExactTokens(amountOut, path, to, deadline)'s input on Contract, with AmountInMax sent as msg.value.
 type SwapETHForExactTokensRequest struct {
 	Contract    *types.Address
 	AmountOut   *big.Int
@@ -1175,7 +1175,7 @@ func (r *SwapExactTokensForTokensSupportingFeeOnTransferTokensRequest) Validate(
 	return nil
 }
 
-// SwapExactETHForTokensSupportingFeeOnTransferTokensRequest is swapExactETHForTokensSupportingFeeOnTransferTokens(amountOutMin, path, to, deadline)'s input on Contract; AmountIn is sent as msg.value.
+// SwapExactETHForTokensSupportingFeeOnTransferTokensRequest is swapExactETHForTokensSupportingFeeOnTransferTokens(amountOutMin, path, to, deadline)'s input on Contract, with AmountIn sent as msg.value.
 type SwapExactETHForTokensSupportingFeeOnTransferTokensRequest struct {
 	Contract     *types.Address
 	AmountOutMin *big.Int
@@ -1323,8 +1323,7 @@ func NewAddLiquidityETHResult(amountToken, amountETH, liquidity *big.Int) *AddLi
 	}
 }
 
-// RemoveLiquidityResult is removeLiquidity()'s (and removeLiquidityWithPermit()'s) (amountA,
-// amountB) return value.
+// RemoveLiquidityResult is removeLiquidity()'s (and removeLiquidityWithPermit()'s) (amountA, amountB) return value.
 type RemoveLiquidityResult struct {
 	AmountA *big.Int
 	AmountB *big.Int
@@ -1337,8 +1336,7 @@ func NewRemoveLiquidityResult(amountA, amountB *big.Int) *RemoveLiquidityResult 
 	}
 }
 
-// RemoveLiquidityETHResult is removeLiquidityETH()'s (and removeLiquidityETHWithPermit()'s)
-// (amountToken, amountETH) return value.
+// RemoveLiquidityETHResult is removeLiquidityETH()'s (and removeLiquidityETHWithPermit()'s) (amountToken, amountETH) return value.
 type RemoveLiquidityETHResult struct {
 	AmountToken *big.Int
 	AmountETH   *big.Int

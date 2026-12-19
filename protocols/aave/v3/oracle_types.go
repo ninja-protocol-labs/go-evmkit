@@ -59,7 +59,7 @@ func (r *OracleAssetRequest) Validate() error {
 	return nil
 }
 
-// GetAssetsPricesRequest is getAssetsPrices(assets)'s input on Contract; an empty Assets asks for no prices.
+// GetAssetsPricesRequest is getAssetsPrices(assets)'s input on Contract, where an empty Assets asks for no prices.
 type GetAssetsPricesRequest struct {
 	Contract *types.Address
 	Assets   []*types.Address

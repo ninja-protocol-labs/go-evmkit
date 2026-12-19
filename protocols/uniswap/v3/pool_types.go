@@ -105,8 +105,7 @@ func NewObservationInfo(blockTimestamp, tickCumulative, secondsPerLiquidityCumul
 	}
 }
 
-// ObserveResult mirrors IUniswapV3PoolDerivedState's observe return values, parallel slices
-// indexed the same as the secondsAgos argument.
+// ObserveResult mirrors IUniswapV3PoolDerivedState's observe return values as parallel slices indexed like the secondsAgos argument.
 type ObserveResult struct {
 	TickCumulatives                    []*big.Int
 	SecondsPerLiquidityCumulativeX128s []*big.Int
@@ -923,8 +922,7 @@ func NewInitializeEvent(contract *types.Address, sqrtPriceX96, tick *big.Int) *I
 	}
 }
 
-// MintEvent mirrors IUniswapV3PoolEvents' Mint event: Sender minted Amount liquidity into Owner's
-// [TickLower, TickUpper] position, paying Amount0/Amount1.
+// MintEvent mirrors IUniswapV3PoolEvents' Mint event: Sender minted Amount liquidity into Owner's [TickLower, TickUpper] position, paying Amount0/Amount1.
 type MintEvent struct {
 	Contract  *types.Address
 	Sender    *types.Address
@@ -949,8 +947,7 @@ func NewMintEvent(contract, sender, owner *types.Address, tickLower, tickUpper, 
 	}
 }
 
-// CollectEvent mirrors IUniswapV3PoolEvents' Collect event: fees owed to Owner's [TickLower,
-// TickUpper] position were sent to Recipient.
+// CollectEvent mirrors IUniswapV3PoolEvents' Collect event: fees owed to Owner's [TickLower, TickUpper] position were sent to Recipient.
 type CollectEvent struct {
 	Contract  *types.Address
 	Owner     *types.Address
@@ -973,9 +970,8 @@ func NewCollectEvent(contract, owner, recipient *types.Address, tickLower, tickU
 	}
 }
 
-// BurnEvent mirrors IUniswapV3PoolEvents' Burn event: Amount liquidity was removed from Owner's
-// [TickLower, TickUpper] position, returning Amount0/Amount1 (fees must be withdrawn separately
-// via Collect).
+// BurnEvent mirrors IUniswapV3PoolEvents' Burn event: Amount liquidity was removed from Owner's [TickLower, TickUpper] position.
+// Amount0/Amount1 are the amounts returned, and fees must be withdrawn separately via Collect.
 type BurnEvent struct {
 	Contract  *types.Address
 	Owner     *types.Address
@@ -998,9 +994,8 @@ func NewBurnEvent(contract, owner *types.Address, tickLower, tickUpper, amount, 
 	}
 }
 
-// SwapEvent mirrors IUniswapV3PoolEvents' Swap event: Sender swapped, sending the output to
-// Recipient; Amount0/Amount1 are the pool's balance deltas, SqrtPriceX96/Liquidity/Tick are the
-// pool's state right after the swap.
+// SwapEvent mirrors IUniswapV3PoolEvents' Swap event: Sender swapped and sent the output to Recipient.
+// Amount0/Amount1 are the pool's balance deltas, and SqrtPriceX96/Liquidity/Tick are its state right after the swap.
 type SwapEvent struct {
 	Contract     *types.Address
 	Sender       *types.Address
@@ -1025,8 +1020,7 @@ func NewSwapEvent(contract, sender, recipient *types.Address, amount0, amount1, 
 	}
 }
 
-// FlashEvent mirrors IUniswapV3PoolEvents' Flash event: Sender flash-borrowed Amount0/Amount1 to
-// Recipient, repaying Paid0/Paid1 (which can exceed Amount plus the fee).
+// FlashEvent mirrors IUniswapV3PoolEvents' Flash event: Sender flash-borrowed Amount0/Amount1 to Recipient, repaying Paid0/Paid1 (which can exceed Amount plus the fee).
 type FlashEvent struct {
 	Contract  *types.Address
 	Sender    *types.Address
@@ -1049,8 +1043,7 @@ func NewFlashEvent(contract, sender, recipient *types.Address, amount0, amount1,
 	}
 }
 
-// IncreaseObservationCardinalityNextEvent mirrors IUniswapV3PoolEvents' same-named event: the
-// pool's observationCardinalityNext moved from Old to New.
+// IncreaseObservationCardinalityNextEvent mirrors IUniswapV3PoolEvents' same-named event: observationCardinalityNext moved from Old to New.
 type IncreaseObservationCardinalityNextEvent struct {
 	Contract *types.Address
 	Old      *big.Int
@@ -1065,8 +1058,7 @@ func NewIncreaseObservationCardinalityNextEvent(contract *types.Address, old, ne
 	}
 }
 
-// SetFeeProtocolEvent mirrors IUniswapV3PoolEvents' same-named event: the pool's protocol fee for
-// token0/token1 moved from the Old pair to the New pair.
+// SetFeeProtocolEvent mirrors IUniswapV3PoolEvents' same-named event: the token0/token1 protocol fees moved from the Old pair to the New pair.
 type SetFeeProtocolEvent struct {
 	Contract        *types.Address
 	FeeProtocol0Old *big.Int
@@ -1085,8 +1077,7 @@ func NewSetFeeProtocolEvent(contract *types.Address, feeProtocol0Old, feeProtoco
 	}
 }
 
-// CollectProtocolEvent mirrors IUniswapV3PoolEvents' same-named event: Sender withdrew the
-// pool's accrued protocol fees to Recipient.
+// CollectProtocolEvent mirrors IUniswapV3PoolEvents' same-named event: Sender withdrew the pool's accrued protocol fees to Recipient.
 type CollectProtocolEvent struct {
 	Contract  *types.Address
 	Sender    *types.Address

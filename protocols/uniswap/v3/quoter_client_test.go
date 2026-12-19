@@ -161,7 +161,7 @@ func TestQuoterReadsMapRevertToSentinel(t *testing.T) {
 			cli := mocks.NewClient(t)
 			cli.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revert) + `"`)}).Once()
 
-			quote, err := NewQuoter(cli).CallQuoteExactInputSingle(t.Context(), bind.NewCallOptions().WithFrom(a), NewQuoteExactInputSingleRequest(quoter, NewQuoteExactInputSingleParams(a, b, big.NewInt(1), big.NewInt(3000), big.NewInt(0))))
+			quote, err := NewQuoterQuotesReader(cli).CallQuoteExactInputSingle(t.Context(), bind.NewCallOptions().WithFrom(a), NewQuoteExactInputSingleRequest(quoter, NewQuoteExactInputSingleParams(a, b, big.NewInt(1), big.NewInt(3000), big.NewInt(0))))
 			require.Nil(t, quote)
 			require.ErrorIs(t, err, tc.want)
 			require.ErrorContains(t, err, "uniswapv3: callQuoteExactInputSingle: ")
@@ -176,7 +176,7 @@ func TestQuoterReadsMapRevertToSentinel(t *testing.T) {
 
 		path, err := EncodePath([]*types.Address{a, b}, []*big.Int{big.NewInt(3000)})
 		require.NoError(t, err)
-		quote, err := NewQuoter(cli).CallQuoteExactOutput(t.Context(), nil, NewQuoteExactOutputRequest(quoter, path, big.NewInt(1)))
+		quote, err := NewQuoterQuotesReader(cli).CallQuoteExactOutput(t.Context(), nil, NewQuoteExactOutputRequest(quoter, path, big.NewInt(1)))
 		require.Nil(t, quote)
 		require.ErrorIs(t, err, ErrReverted)
 		require.ErrorContains(t, err, "uniswapv3: callQuoteExactOutput: reverted: ")
@@ -185,7 +185,7 @@ func TestQuoterReadsMapRevertToSentinel(t *testing.T) {
 	cli := mocks.NewClient(t)
 	cli.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("dial tcp: connection refused")).Once()
 
-	factory, err := NewQuoter(cli).Factory(t.Context(), nil, NewFactoryRequest(quoter))
+	factory, err := NewQuoterImmutablesReader(cli).Factory(t.Context(), nil, NewFactoryRequest(quoter))
 	require.Nil(t, factory)
 	require.EqualError(t, err, "uniswapv3: factory: dial tcp: connection refused")
 	require.NotErrorIs(t, err, ErrReverted)
@@ -254,7 +254,7 @@ func TestQuoterMultiHopRejectsPerHopCountMismatch(t *testing.T) {
 				*e.Result.(*string) = encoding.Hex.EncodePrefixed(outResult)
 				return nil
 			}).Once()
-			q := NewQuoter(cli)
+			q := NewQuoterQuotesReader(cli)
 
 			in, err := q.CallQuoteExactInput(t.Context(), nil, NewQuoteExactInputRequest(quoter, path, big.NewInt(1)))
 			require.Nil(t, in)
@@ -308,6 +308,6 @@ func TestQuoterCallsPropagateContext(t *testing.T) {
 		return nil
 	}).Once()
 
-	_, err = NewQuoter(cli).Factory(ctx, nil, NewFactoryRequest(quoter))
+	_, err = NewQuoterImmutablesReader(cli).Factory(ctx, nil, NewFactoryRequest(quoter))
 	require.NoError(t, err)
 }

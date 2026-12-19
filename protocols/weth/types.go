@@ -8,7 +8,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// DepositRequest is deposit()'s input on Contract; Amount is sent as msg.value.
+// DepositRequest is deposit()'s input on Contract, with Amount sent as msg.value.
 type DepositRequest struct {
 	Contract *types.Address
 	Amount   *big.Int

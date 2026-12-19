@@ -18,7 +18,7 @@ const (
 // ErrInvalidPath reports a v3 path that isn't token | (fee | token)+.
 var ErrInvalidPath = errors.New("invalid path")
 
-// EncodePath packs a v3 swap path as tokens[0] | fees[0] | tokens[1] | ... | tokens[n]; fees needs one entry per hop.
+// EncodePath packs a v3 swap path as tokens[0] | fees[0] | tokens[1] | ... | tokens[n], with one fees entry per hop.
 func EncodePath(tokens []*types.Address, fees []*big.Int) ([]byte, error) {
 	if len(tokens) < 2 {
 		return nil, fmt.Errorf("uniswapv3: encodePath: %w: need at least 2 tokens, got %d", ErrInvalidPath, len(tokens))

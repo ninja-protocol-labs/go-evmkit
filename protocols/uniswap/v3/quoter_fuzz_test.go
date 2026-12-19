@@ -184,7 +184,7 @@ func FuzzQuoterQuoteExactInputThroughClient(f *testing.F) {
 			return nil
 		}).Once()
 
-		quote, err := NewQuoter(cli).CallQuoteExactInput(t.Context(), bind.NewCallOptions().WithFrom(from), NewQuoteExactInputRequest(quoter, path, amountIn))
+		quote, err := NewQuoterQuotesReader(cli).CallQuoteExactInput(t.Context(), bind.NewCallOptions().WithFrom(from), NewQuoteExactInputRequest(quoter, path, amountIn))
 		require.NoError(t, err)
 		require.Zero(t, big.NewInt(1).Cmp(quote.AmountOut))
 		require.Len(t, quote.SqrtPriceX96AfterList, hops)
@@ -209,7 +209,7 @@ func FuzzQuoterReadsSurviveArbitraryResult(f *testing.F) {
 			*e.Result.(*string) = encoding.Hex.EncodePrefixed(result)
 			return nil
 		}).Times(4)
-		q := NewQuoter(cli)
+		q := NewQuoterQuotesReader(cli)
 
 		inSingle, err := q.CallQuoteExactInputSingle(t.Context(), nil, NewQuoteExactInputSingleRequest(quoter, NewQuoteExactInputSingleParams(a, a, big.NewInt(1), big.NewInt(3000), big.NewInt(0))))
 		require.True(t, (err == nil) != (inSingle == nil))

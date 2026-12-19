@@ -141,7 +141,7 @@ func TestProtocolDataProviderReadsSendCallAndDecode(t *testing.T) {
 
 func TestProtocolDataProviderReadsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	dp := types.MustNewAddressFromHex("0xBc9f5b7E248451CdD7cA54e717a2BFe1F32b566b")
-	d := NewProtocolDataProvider(mocks.NewClient(t))
+	d := NewProtocolDataProviderReader(mocks.NewClient(t))
 	ctx := t.Context()
 
 	_, err := d.GetPool(ctx, nil, nil)
@@ -170,7 +170,7 @@ func TestProtocolDataProviderReadsRejectMalformedResult(t *testing.T) {
 				*e.Result.(*string) = result
 				return nil
 			}).Times(22)
-			d := NewProtocolDataProvider(c)
+			d := NewProtocolDataProviderReader(c)
 			ctx := t.Context()
 			none := NewDataProviderRequest(dp)
 			asset := NewDataProviderAssetRequest(dp, weth)
@@ -215,7 +215,7 @@ func TestProtocolDataProviderReadsKeepRevertAndTransportErrors(t *testing.T) {
 	revert := &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0xb77e1e0f"`)}
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(fmt.Errorf("rpc: eth_call: %w", revert)).Once()
-	data, err := NewProtocolDataProvider(c).GetReserveData(t.Context(), nil, NewDataProviderAssetRequest(dp, weth))
+	data, err := NewProtocolDataProviderReader(c).GetReserveData(t.Context(), nil, NewDataProviderAssetRequest(dp, weth))
 	require.Nil(t, data)
 	require.ErrorIs(t, err, ErrAssetNotListed)
 	var rpcErr *rpc.ResponseError
@@ -225,7 +225,7 @@ func TestProtocolDataProviderReadsKeepRevertAndTransportErrors(t *testing.T) {
 	dial := errors.New("dial tcp: connection refused")
 	c = mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(dial).Once()
-	tokens, err := NewProtocolDataProvider(c).GetAllReservesTokens(t.Context(), nil, NewDataProviderRequest(dp))
+	tokens, err := NewProtocolDataProviderReader(c).GetAllReservesTokens(t.Context(), nil, NewDataProviderRequest(dp))
 	require.Nil(t, tokens)
 	require.ErrorIs(t, err, dial)
 	require.False(t, errors.Is(err, ErrUnknown))

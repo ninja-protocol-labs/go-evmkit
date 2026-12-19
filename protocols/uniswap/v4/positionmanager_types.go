@@ -12,7 +12,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip712"
 )
 
-// positionManagerDomainName is the EIP-712 name ERC721Permit_v4 is constructed with; the domain has no version.
+// positionManagerDomainName is the EIP-712 name ERC721Permit_v4 is constructed with, in a domain that has no version.
 const positionManagerDomainName = "Uniswap v4 Positions NFT"
 
 const (
@@ -72,7 +72,7 @@ func NewMintPositionParams(poolKey *PoolKey, tickLower, tickUpper, liquidity, am
 	}
 }
 
-// MintPositionFromDeltasParams mirrors MINT_POSITION_FROM_DELTAS's decoding; deprecated upstream, prefer MintPositionParams.
+// MintPositionFromDeltasParams mirrors MINT_POSITION_FROM_DELTAS's decoding, which is deprecated upstream, so prefer MintPositionParams.
 type MintPositionFromDeltasParams struct {
 	PoolKey    *PoolKey
 	TickLower  *big.Int
@@ -112,7 +112,7 @@ func NewPositionInfo(poolID [25]byte, tickLower, tickUpper *big.Int, hasSubscrib
 	}
 }
 
-// ModifyPositionEvent mirrors IPositionManager's ModifyPosition event; Sender is the unlock locker, not the position manager.
+// ModifyPositionEvent mirrors IPositionManager's ModifyPosition event, where Sender is the unlock locker, not the position manager.
 type ModifyPositionEvent struct {
 	Contract       *types.Address
 	Id             PoolID
@@ -423,7 +423,7 @@ func (r *PositionInfoRequest) Validate() error {
 	return nil
 }
 
-// PoolKeysRequest is poolKeys(poolId)'s input on Contract; PoolID is PositionInfo's truncated 25-byte pool ID.
+// PoolKeysRequest is poolKeys(poolId)'s input on Contract, where PoolID is PositionInfo's truncated 25-byte pool ID.
 type PoolKeysRequest struct {
 	Contract *types.Address
 	PoolID   [25]byte
@@ -535,7 +535,7 @@ func (r *NoncesRequest) Validate() error {
 	return nil
 }
 
-// ModifyLiquiditiesRequest is modifyLiquidities(abi.encode(actions, params), deadline)'s input on Contract; NativeAmount, if set, is sent as msg.value.
+// ModifyLiquiditiesRequest is modifyLiquidities(abi.encode(actions, params), deadline)'s input on Contract, sending NativeAmount, if set, as msg.value.
 type ModifyLiquiditiesRequest struct {
 	Contract     *types.Address
 	Actions      []byte
@@ -586,7 +586,7 @@ func (r *ModifyLiquiditiesRequest) Validate() error {
 	return nil
 }
 
-// ModifyLiquiditiesWithoutUnlockRequest is modifyLiquiditiesWithoutUnlock(actions, params)'s input on Contract; NativeAmount, if set, is sent as msg.value.
+// ModifyLiquiditiesWithoutUnlockRequest is modifyLiquiditiesWithoutUnlock(actions, params)'s input on Contract, sending NativeAmount, if set, as msg.value.
 type ModifyLiquiditiesWithoutUnlockRequest struct {
 	Contract     *types.Address
 	Actions      []byte
@@ -666,7 +666,7 @@ func (r *InitializePoolRequest) Validate() error {
 	return nil
 }
 
-// MulticallRequest is multicall(data)'s input on Contract; NativeAmount, if set, is sent as msg.value and shared by every sub-call.
+// MulticallRequest is multicall(data)'s input on Contract, sending NativeAmount, if set, as msg.value shared by every sub-call.
 type MulticallRequest struct {
 	Contract     *types.Address
 	Data         [][]byte

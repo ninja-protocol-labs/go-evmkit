@@ -59,7 +59,7 @@ func TestAggregatorReadsSendCallAndDecode(t *testing.T) {
 		*e.Result.(*string) = encoding.Hex.EncodePrefixed(result)
 		return nil
 	}).Times(5)
-	a := NewAggregator(cli)
+	a := NewAggregatorV3Reader(cli)
 
 	wantCalldata, result = EncodeDecimals(), decimalsResult
 	decimals, err := a.Decimals(t.Context(), opts, NewDecimalsRequest(feed))
@@ -104,7 +104,7 @@ func TestAggregatorRoundReadsRejectZeroUpdatedAt(t *testing.T) {
 		*e.Result.(*string) = encoding.Hex.EncodePrefixed(zero)
 		return nil
 	}).Times(2)
-	a := NewAggregator(cli)
+	a := NewAggregatorV3Reader(cli)
 
 	round, err := a.GetRoundData(t.Context(), nil, NewGetRoundDataRequest(feed, roundID))
 	require.Nil(t, round)
@@ -131,7 +131,7 @@ func TestAggregatorGetRoundDataRejectsAnotherRound(t *testing.T) {
 		*e.Result.(*string) = encoding.Hex.EncodePrefixed(other)
 		return nil
 	}).Once()
-	round, err := NewAggregator(cli).GetRoundData(t.Context(), nil, NewGetRoundDataRequest(feed, big.NewInt(9)))
+	round, err := NewAggregatorV3Reader(cli).GetRoundData(t.Context(), nil, NewGetRoundDataRequest(feed, big.NewInt(9)))
 	require.Nil(t, round)
 	require.ErrorIs(t, err, ErrRoundMismatch)
 	require.EqualError(t, err, "chainlinkfeeds: getRoundData: round mismatch: asked for round 9, got round 10")
@@ -141,7 +141,7 @@ func TestAggregatorGetRoundDataRejectsAnotherRound(t *testing.T) {
 		*e.Result.(*string) = encoding.Hex.EncodePrefixed(otherEmpty)
 		return nil
 	}).Once()
-	round, err = NewAggregator(cli).GetRoundData(t.Context(), nil, NewGetRoundDataRequest(feed, big.NewInt(9)))
+	round, err = NewAggregatorV3Reader(cli).GetRoundData(t.Context(), nil, NewGetRoundDataRequest(feed, big.NewInt(9)))
 	require.Nil(t, round)
 	require.ErrorIs(t, err, ErrNoDataPresent)
 	require.NotErrorIs(t, err, ErrRoundMismatch)
@@ -151,7 +151,7 @@ func TestAggregatorGetRoundDataRejectsAnotherRound(t *testing.T) {
 		*e.Result.(*string) = encoding.Hex.EncodePrefixed(carried)
 		return nil
 	}).Once()
-	round, err = NewAggregator(cli).GetRoundData(t.Context(), nil, NewGetRoundDataRequest(feed, big.NewInt(9)))
+	round, err = NewAggregatorV3Reader(cli).GetRoundData(t.Context(), nil, NewGetRoundDataRequest(feed, big.NewInt(9)))
 	require.NoError(t, err)
 	require.Equal(t, "9", round.RoundID.String())
 	require.Equal(t, "11", round.AnsweredInRound.String())
@@ -171,7 +171,7 @@ func TestAggregatorReadsMapRevertToSentinel(t *testing.T) {
 	}
 	cli.EXPECT().Call(mock.Anything, mock.Anything).Return(noDataErr).Once()
 	req := NewGetRoundDataRequest(feed, new(big.Int).Lsh(big.NewInt(1), 70))
-	round, err := NewAggregator(cli).GetRoundData(t.Context(), nil, req)
+	round, err := NewAggregatorV3Reader(cli).GetRoundData(t.Context(), nil, req)
 	require.Nil(t, round)
 	require.ErrorIs(t, err, ErrNoDataPresent)
 	require.ErrorContains(t, err, "chainlinkfeeds: getRoundData: no data present: ")
@@ -185,7 +185,7 @@ func TestAggregatorReadsMapRevertToSentinel(t *testing.T) {
 		Data:    jsontext.Value(`"0x"`),
 	}
 	cli.EXPECT().Call(mock.Anything, mock.Anything).Return(emptyErr).Once()
-	round, err = NewAggregator(cli).GetRoundData(t.Context(), nil, NewGetRoundDataRequest(feed, big.NewInt(1)))
+	round, err = NewAggregatorV3Reader(cli).GetRoundData(t.Context(), nil, NewGetRoundDataRequest(feed, big.NewInt(1)))
 	require.Nil(t, round)
 	require.ErrorIs(t, err, ErrReverted)
 	require.NotErrorIs(t, err, ErrNoDataPresent)
@@ -193,14 +193,14 @@ func TestAggregatorReadsMapRevertToSentinel(t *testing.T) {
 
 	cli = mocks.NewClient(t)
 	cli.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted"}).Once()
-	description, err := NewAggregator(cli).Description(t.Context(), nil, NewDescriptionRequest(feed))
+	description, err := NewAggregatorV3Reader(cli).Description(t.Context(), nil, NewDescriptionRequest(feed))
 	require.Empty(t, description)
 	require.ErrorIs(t, err, ErrReverted)
 	require.ErrorContains(t, err, "chainlinkfeeds: description: reverted: ")
 
 	cli = mocks.NewClient(t)
 	cli.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("dial tcp: connection refused")).Once()
-	decimals, err := NewAggregator(cli).Decimals(t.Context(), nil, NewDecimalsRequest(feed))
+	decimals, err := NewAggregatorV3Reader(cli).Decimals(t.Context(), nil, NewDecimalsRequest(feed))
 	require.Zero(t, decimals)
 	require.EqualError(t, err, "chainlinkfeeds: decimals: dial tcp: connection refused")
 	require.NotErrorIs(t, err, ErrReverted)
@@ -216,7 +216,7 @@ func TestAggregatorReadsRejectMalformedResult(t *testing.T) {
 				*e.Result.(*string) = result
 				return nil
 			}).Times(5)
-			a := NewAggregator(cli)
+			a := NewAggregatorV3Reader(cli)
 
 			decimals, err := a.Decimals(t.Context(), nil, NewDecimalsRequest(feed))
 			require.Zero(t, decimals)
@@ -243,7 +243,7 @@ func TestAggregatorReadsRejectMalformedResult(t *testing.T) {
 
 func TestAggregatorMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	feed := types.MustNewAddressFromHex("0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419")
-	a := NewAggregator(mocks.NewClient(t))
+	a := NewAggregatorV3Reader(mocks.NewClient(t))
 	ctx := t.Context()
 
 	_, err := a.Decimals(ctx, nil, &DecimalsRequest{})
@@ -275,6 +275,6 @@ func TestAggregatorCallsPropagateContext(t *testing.T) {
 		return nil
 	}).Once()
 
-	_, err = NewAggregator(cli).Decimals(ctx, nil, NewDecimalsRequest(feed))
+	_, err = NewAggregatorV3Reader(cli).Decimals(ctx, nil, NewDecimalsRequest(feed))
 	require.NoError(t, err)
 }

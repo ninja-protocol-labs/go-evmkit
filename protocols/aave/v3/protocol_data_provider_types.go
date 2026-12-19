@@ -108,7 +108,7 @@ func NewTokenData(symbol string, tokenAddress *types.Address) *TokenData {
 	}
 }
 
-// ReserveConfigurationData is getReserveConfigurationData's result: LTV, threshold, bonus and reserve factor in bps; StableBorrowRateEnabled is false since v3.2.
+// ReserveConfigurationData is getReserveConfigurationData's result with LTV, threshold, bonus and reserve factor in bps, and StableBorrowRateEnabled false since v3.2.
 type ReserveConfigurationData struct {
 	Decimals                 *big.Int
 	LTV                      *big.Int
@@ -137,7 +137,7 @@ func NewReserveConfigurationData(decimals, ltv, liquidationThreshold, liquidatio
 	}
 }
 
-// ReserveCaps is getReserveCaps's result in whole tokens; 0 means no cap.
+// ReserveCaps is getReserveCaps's result in whole tokens, where 0 means no cap.
 type ReserveCaps struct {
 	BorrowCap *big.Int
 	SupplyCap *big.Int
@@ -150,7 +150,7 @@ func NewReserveCaps(borrowCap, supplyCap *big.Int) *ReserveCaps {
 	}
 }
 
-// ProtocolReserveData is the ProtocolDataProvider's getReserveData result: rates and indexes in RAY; Unbacked and the stable fields are 0 since v3.2-v3.4.
+// ProtocolReserveData is the ProtocolDataProvider's getReserveData result with rates and indexes in RAY, and Unbacked and the stable fields 0 since v3.2-v3.4.
 type ProtocolReserveData struct {
 	Unbacked                *big.Int
 	AccruedToTreasuryScaled *big.Int
@@ -183,7 +183,7 @@ func NewProtocolReserveData(unbacked, accruedToTreasuryScaled, totalAToken, tota
 	}
 }
 
-// UserReserveData is getUserReserveData's result: balances in token units, LiquidityRate in RAY; the stable fields are 0 since v3.2.
+// UserReserveData is getUserReserveData's result with balances in token units, LiquidityRate in RAY, and the stable fields 0 since v3.2.
 type UserReserveData struct {
 	CurrentATokenBalance     *big.Int
 	CurrentStableDebt        *big.Int
@@ -210,7 +210,7 @@ func NewUserReserveData(currentATokenBalance, currentStableDebt, currentVariable
 	}
 }
 
-// ReserveTokensAddresses is getReserveTokensAddresses's result; StableDebtTokenAddress is the zero address since v3.2.
+// ReserveTokensAddresses is getReserveTokensAddresses's result, where StableDebtTokenAddress is the zero address since v3.2.
 type ReserveTokensAddresses struct {
 	ATokenAddress            *types.Address
 	StableDebtTokenAddress   *types.Address

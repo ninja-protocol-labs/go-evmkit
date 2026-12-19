@@ -224,7 +224,7 @@ func FuzzFactoryCreatePoolThroughClient(f *testing.F) {
 			return nil
 		}).Once()
 
-		signed, err := NewFactory(c).CreatePool(t.Context(), bind.NewTransactOptions(key, tmpl), NewCreatePoolRequest(factory, tokenA, tokenB, fee))
+		signed, err := NewFactoryWriter(c).CreatePool(t.Context(), bind.NewTransactOptions(key, tmpl), NewCreatePoolRequest(factory, tokenA, tokenB, fee))
 		require.NoError(t, err)
 		hash, err := signed.Hash()
 		require.NoError(t, err)
@@ -275,7 +275,7 @@ func FuzzFactoryReadsSurviveArbitraryResult(f *testing.F) {
 			*e.Result.(*string) = encoding.Hex.EncodePrefixed(result)
 			return nil
 		}).Times(4)
-		fac := NewFactory(c)
+		fac := NewFactoryReader(c)
 
 		owner, err := fac.Owner(t.Context(), nil, NewOwnerRequest(factory))
 		require.True(t, (err == nil) != (owner == nil))

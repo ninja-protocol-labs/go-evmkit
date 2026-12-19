@@ -96,7 +96,7 @@ func TestCallMigrateSendsCalldataToTheHelper(t *testing.T) {
 		return nil
 	}).Once()
 
-	require.NoError(t, New(c).CallMigrate(t.Context(), bind.NewCallOptions().WithFrom(holder), NewMigrateRequest(contract, []unlockedmigrationcontroller.MigrationData{*abc}, nil, nil, nil)))
+	require.NoError(t, NewMigrationHelperReader(c).CallMigrate(t.Context(), bind.NewCallOptions().WithFrom(holder), NewMigrateRequest(contract, []unlockedmigrationcontroller.MigrationData{*abc}, nil, nil, nil)))
 }
 
 func TestEmbeddedERC165SharesTheRPCClient(t *testing.T) {
@@ -137,7 +137,7 @@ func TestCallMigrateMapsRevertToTypedErrors(t *testing.T) {
 			c := mocks.NewClient(t)
 			c.EXPECT().Call(mock.Anything, mock.Anything).Return(fmt.Errorf("rpc: eth_call: %w", &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(tc.data)})).Once()
 
-			err := New(c).CallMigrate(t.Context(), nil, NewMigrateRequest(contract, []unlockedmigrationcontroller.MigrationData{*abc}, nil, nil, nil))
+			err := NewMigrationHelperReader(c).CallMigrate(t.Context(), nil, NewMigrateRequest(contract, []unlockedmigrationcontroller.MigrationData{*abc}, nil, nil, nil))
 			require.ErrorIs(t, err, tc.want)
 			require.ErrorContains(t, err, "migrationhelper: callMigrate: ")
 		})
@@ -153,9 +153,9 @@ func TestReadsRejectMalformedResult(t *testing.T) {
 		return nil
 	}).Twice()
 
-	_, err := New(c).RootRegistry(t.Context(), nil, unlockedmigrationcontroller.NewContractRequest(contract))
+	_, err := NewMigrationHelperReader(c).RootRegistry(t.Context(), nil, unlockedmigrationcontroller.NewContractRequest(contract))
 	require.ErrorContains(t, err, "migrationhelper: decodeAddress: ")
-	_, err = New(c).IsContractNamer(t.Context(), nil, unlockedmigrationcontroller.NewNamerRequest(contract, contract))
+	_, err = NewMigrationHelperReader(c).IsContractNamer(t.Context(), nil, unlockedmigrationcontroller.NewNamerRequest(contract, contract))
 	require.ErrorContains(t, err, "migrationhelper: decodeIsContractNamer: ")
 }
 
@@ -239,7 +239,7 @@ func TestMigrateSignsAndSendsToTheHelper(t *testing.T) {
 		return nil
 	}).Once()
 
-	signed, err := New(c).Migrate(t.Context(), bind.NewTransactOptions(key, tmpl), NewMigrateRequest(contract, []unlockedmigrationcontroller.MigrationData{*abc}, nil, nil, nil))
+	signed, err := NewMigrationHelperWriter(c).Migrate(t.Context(), bind.NewTransactOptions(key, tmpl), NewMigrateRequest(contract, []unlockedmigrationcontroller.MigrationData{*abc}, nil, nil, nil))
 	require.NoError(t, err)
 	hash, err := signed.Hash()
 	require.NoError(t, err)
@@ -277,7 +277,7 @@ func TestMigrateMapsEstimateRevertToTypedErrors(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0xd04374c0881871fc093eb89c3fdef658714f9e7d93a85830b400b4a0b6d61f70ef2849fc"`)})
 	}).Once()
 
-	signed, err := New(c).Migrate(t.Context(), bind.NewTransactOptions(key, tmpl), NewMigrateRequest(contract, nil, [][]unlockedmigrationcontroller.MigrationData{{*unlockedmigrationcontroller.NewMigrationData("widget", owner, owner, owner)}}, nil, nil))
+	signed, err := NewMigrationHelperWriter(c).Migrate(t.Context(), bind.NewTransactOptions(key, tmpl), NewMigrateRequest(contract, nil, [][]unlockedmigrationcontroller.MigrationData{{*unlockedmigrationcontroller.NewMigrationData("widget", owner, owner, owner)}}, nil, nil))
 	require.ErrorIs(t, err, ErrWrappedOwnerMismatch)
 	require.ErrorContains(t, err, "migrationhelper: migrate: ")
 	require.Nil(t, signed)

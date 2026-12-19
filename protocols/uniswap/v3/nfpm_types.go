@@ -21,8 +21,7 @@ const (
 	nftPermitDeadlineFieldName = "deadline"
 )
 
-// nftPermitTypes is the EIP-712 schema for a position NFT's permit, matching ERC721Permit.sol's
-// PERMIT_TYPEHASH exactly.
+// nftPermitTypes is the EIP-712 schema for a position NFT's permit, matching ERC721Permit.sol's PERMIT_TYPEHASH exactly.
 var nftPermitTypes = eip712.Types{
 	nftPermitPrimaryType: {
 		eip712.NewField(nftPermitSpenderFieldName, abi.Address.String()),
@@ -410,7 +409,7 @@ func (r *NFPMRefundETHRequest) Validate() error {
 	return nil
 }
 
-// NFPMMulticallRequest is multicall(data)'s input on Contract; NativeAmount, if set, is sent as msg.value.
+// NFPMMulticallRequest is multicall(data)'s input on Contract, sending NativeAmount, if set, as msg.value.
 type NFPMMulticallRequest struct {
 	Contract     *types.Address
 	Data         [][]byte
@@ -441,7 +440,7 @@ func (r *NFPMMulticallRequest) Validate() error {
 	return nil
 }
 
-// NFPMMintRequest is mint(params)'s input on Contract; NativeAmount, if set, is sent as msg.value.
+// NFPMMintRequest is mint(params)'s input on Contract, sending NativeAmount, if set, as msg.value.
 type NFPMMintRequest struct {
 	Contract     *types.Address
 	Params       *MintParams
@@ -472,7 +471,7 @@ func (r *NFPMMintRequest) Validate() error {
 	return nil
 }
 
-// IncreaseLiquidityRequest is increaseLiquidity(params)'s input on Contract; NativeAmount, if set, is sent as msg.value.
+// IncreaseLiquidityRequest is increaseLiquidity(params)'s input on Contract, sending NativeAmount, if set, as msg.value.
 type IncreaseLiquidityRequest struct {
 	Contract     *types.Address
 	Params       *IncreaseLiquidityParams
@@ -726,8 +725,7 @@ func validateCollectParams(p *CollectParams) error {
 	return nil
 }
 
-// NewNFTPermitDomain returns the EIP-712 domain a NonfungiblePositionManager deployment signs
-// permits under: name, version, chainID, and verifyingContract -- no salt.
+// NewNFTPermitDomain returns the EIP-712 domain (name, version, chainID, verifyingContract, no salt) a NonfungiblePositionManager signs permits under.
 func NewNFTPermitDomain(chainID *big.Int, verifyingContract *types.Address) *eip712.Domain {
 	return eip712.NewDomain(nftPermitDomainName, nftPermitDomainVersion, chainID, verifyingContract, nil)
 }
@@ -954,8 +952,7 @@ func NewDecreaseLiquidityEvent(contract *types.Address, tokenId, liquidity, amou
 	}
 }
 
-// PositionCollectEvent mirrors INonfungiblePositionManager's Collect event (named to avoid colliding
-// with Pool's own Collect event type).
+// PositionCollectEvent mirrors INonfungiblePositionManager's Collect event, named to avoid colliding with Pool's CollectEvent.
 type PositionCollectEvent struct {
 	Contract  *types.Address
 	TokenId   *big.Int

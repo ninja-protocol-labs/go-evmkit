@@ -37,7 +37,7 @@ var (
 	errInvalidSignatureLength   = abi.NewError("InvalidSignatureLength", nil)
 )
 
-// Sentinels for Calibur's custom errors; ErrCallFailed wraps an inner call's revert, decoded by CallFailedReason.
+// Sentinels for Calibur's custom errors, where ErrCallFailed wraps an inner call's revert decoded by CallFailedReason.
 var (
 	ErrUnknown                  = errors.New("unknown revert")
 	ErrUnauthorized             = errors.New("unauthorized")
@@ -201,7 +201,7 @@ func CallFailedReason(err error) ([]byte, bool) {
 	return reason, ok
 }
 
-// MapRevertError maps a Calibur custom error in err to its sentinel; other reverts map to ErrUnknown.
+// MapRevertError maps a Calibur custom error in err to its sentinel and other reverts to ErrUnknown.
 func MapRevertError(err error) error {
 	if rpcErr, ok := errors.AsType[*rpc.ResponseError](err); ok && rpcErr == nil {
 		return nil

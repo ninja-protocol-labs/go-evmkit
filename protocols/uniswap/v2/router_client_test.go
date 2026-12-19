@@ -409,7 +409,7 @@ func TestRouterReadsMapRevertToSentinel(t *testing.T) {
 
 			c := mocks.NewClient(t)
 			c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revert) + `"`)}).Twice()
-			r := NewRouter(c)
+			r := NewRouterReader(c)
 
 			amounts, err := r.CallSwapExactTokensForTokens(t.Context(), bind.NewCallOptions().WithFrom(a), NewSwapExactTokensForTokensRequest(router, big.NewInt(1), big.NewInt(0), path, to, big.NewInt(1)))
 			require.Nil(t, amounts)
@@ -433,7 +433,7 @@ func TestRouterReadsMapRevertToSentinel(t *testing.T) {
 		c := mocks.NewClient(t)
 		c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: data}).Once()
 
-		amounts, err := NewRouter(c).GetAmountsOut(t.Context(), nil, NewGetAmountsOutRequest(router, big.NewInt(1), path))
+		amounts, err := NewRouterReader(c).GetAmountsOut(t.Context(), nil, NewGetAmountsOutRequest(router, big.NewInt(1), path))
 		require.Nil(t, amounts)
 		require.ErrorContains(t, err, "uniswapv2: getAmountsOut: ")
 		require.NotErrorIs(t, err, ErrUnknown)
@@ -454,7 +454,7 @@ func TestRouterReadsRejectMalformedResult(t *testing.T) {
 				*e.Result.(*string) = result
 				return nil
 			}).Times(5)
-			r := NewRouter(c)
+			r := NewRouterReader(c)
 
 			weth, err := r.WETH(t.Context(), nil, NewWETHRequest(router))
 			require.Nil(t, weth)
@@ -504,7 +504,7 @@ func TestRouterAmountsRejectInconsistentReplies(t *testing.T) {
 				*e.Result.(*string) = encoding.Hex.EncodePrefixed(result)
 				return nil
 			}).Times(2)
-			r := NewRouter(c)
+			r := NewRouterReader(c)
 
 			out, err := r.GetAmountsOut(t.Context(), nil, NewGetAmountsOutRequest(router, big.NewInt(5), path))
 			require.Nil(t, out)
@@ -907,7 +907,7 @@ func TestRouterWritesMapEstimateRevertToSentinel(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revert) + `"`)})
 	}).Once()
 
-	signed, err := NewRouter(c).SwapETHForExactTokens(t.Context(), bind.NewTransactOptions(key, tmpl), NewSwapETHForExactTokensRequest(router, big.NewInt(1), path, to, big.NewInt(1), big.NewInt(5)))
+	signed, err := NewRouterWriter(c).SwapETHForExactTokens(t.Context(), bind.NewTransactOptions(key, tmpl), NewSwapETHForExactTokensRequest(router, big.NewInt(1), path, to, big.NewInt(1), big.NewInt(5)))
 	require.ErrorIs(t, err, ErrExpired)
 	require.NotErrorIs(t, err, ErrUnknown)
 	require.ErrorContains(t, err, "uniswapv2: swapETHForExactTokens: ")
@@ -931,7 +931,7 @@ func TestRouterWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32000, Message: "nonce too low"}).Twice()
 
-	signed, err := NewRouter(c).AddLiquidityETH(t.Context(), bind.NewTransactOptions(key, tmpl), NewAddLiquidityETHRequest(router, a, big.NewInt(1000), big.NewInt(0), big.NewInt(0), to, big.NewInt(1), big.NewInt(777)))
+	signed, err := NewRouterWriter(c).AddLiquidityETH(t.Context(), bind.NewTransactOptions(key, tmpl), NewAddLiquidityETHRequest(router, a, big.NewInt(1000), big.NewInt(0), big.NewInt(0), to, big.NewInt(1), big.NewInt(777)))
 	require.ErrorContains(t, err, "uniswapv2: addLiquidityETH: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotErrorIs(t, err, ErrUnknown)
@@ -970,7 +970,7 @@ func TestRouterCallsPropagateContext(t *testing.T) {
 		return nil
 	}).Twice()
 
-	_, err = NewRouter(cli).Quote(ctx, nil, NewQuoteRequest(router, big.NewInt(1), big.NewInt(1), big.NewInt(1)))
+	_, err = NewRouterReader(cli).Quote(ctx, nil, NewQuoteRequest(router, big.NewInt(1), big.NewInt(1), big.NewInt(1)))
 	require.NoError(t, err)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
@@ -979,7 +979,7 @@ func TestRouterCallsPropagateContext(t *testing.T) {
 		WithGasLimit(3_000_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, err = NewRouter(cli).SwapExactETHForTokens(ctx, bind.NewTransactOptions(key, tmpl), NewSwapExactETHForTokensRequest(router, big.NewInt(0), path, to, big.NewInt(1), big.NewInt(1)))
+	_, err = NewRouterWriter(cli).SwapExactETHForTokens(ctx, bind.NewTransactOptions(key, tmpl), NewSwapExactETHForTokensRequest(router, big.NewInt(0), path, to, big.NewInt(1), big.NewInt(1)))
 	require.NoError(t, err)
 }
 

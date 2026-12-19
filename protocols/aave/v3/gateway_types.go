@@ -98,7 +98,7 @@ func (r *DepositETHRequest) Validate() error {
 	return nil
 }
 
-// WithdrawETHRequest is withdrawETH's input on the gateway Contract; MaxAmount withdraws the whole aWETH balance.
+// WithdrawETHRequest is withdrawETH's input on the gateway Contract, where MaxAmount withdraws the whole aWETH balance.
 type WithdrawETHRequest struct {
 	Contract *types.Address
 	Pool     *types.Address
@@ -163,7 +163,7 @@ func (r *WithdrawETHRequest) Validate() error {
 	return nil
 }
 
-// RepayETHRequest is repayETH's input on the gateway Contract; Amount caps the repayment, MaxAmount repays the whole variable debt.
+// RepayETHRequest is repayETH's input on the gateway Contract, where Amount caps the repayment and MaxAmount repays the whole variable debt.
 type RepayETHRequest struct {
 	Contract   *types.Address
 	Pool       *types.Address
@@ -285,7 +285,7 @@ func (r *BorrowETHRequest) Validate() error {
 	return nil
 }
 
-// WithdrawETHWithPermitRequest is withdrawETHWithPermit's input on the gateway Contract; Signature is an aWETH permit for Amount to the gateway.
+// WithdrawETHWithPermitRequest is withdrawETHWithPermit's input on the gateway Contract, where Signature is an aWETH permit for Amount to the gateway.
 type WithdrawETHWithPermitRequest struct {
 	Contract  *types.Address
 	Pool      *types.Address

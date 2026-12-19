@@ -216,7 +216,7 @@ func TestDebtTokenWritesRejectInvalidRequestWithoutRPC(t *testing.T) {
 	user := types.MustNewAddressFromHex("0x833e1D0b8Bc979D49d57b65dCF18364694B16D52")
 	sig, err := types.NewSignatureFromBytes(append(append(bytes.Repeat([]byte{0x11}, 32), bytes.Repeat([]byte{0x22}, 32)...), 27))
 	require.NoError(t, err)
-	v := NewVariableDebtToken(mocks.NewClient(t))
+	v := NewVariableDebtTokenWriter(mocks.NewClient(t))
 	ctx := t.Context()
 	opts := bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil))
 	paying := bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1))

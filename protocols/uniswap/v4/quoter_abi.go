@@ -54,7 +54,7 @@ var (
 	errSqrtPriceMathNotEnoughLiquidity = abi.NewError("NotEnoughLiquidity", abi.NewTypes())
 )
 
-// ErrNotEnoughLiquidity, etc. mirror the above custom errors; ErrNotEnoughLiquidity covers both NotEnoughLiquidity variants, and ErrHookCallFailed joins ErrWrappedError when its details say so.
+// ErrNotEnoughLiquidity, etc. mirror the above custom errors, where ErrNotEnoughLiquidity covers both NotEnoughLiquidity variants and ErrHookCallFailed joins ErrWrappedError when its details say so.
 var (
 	ErrNotEnoughLiquidity         = errors.New("not enough liquidity")
 	ErrNotSelf                    = errors.New("not self")
@@ -186,7 +186,7 @@ func DecodeQuoteExactOutputSingle(data []byte) (*QuoteExactOutputResult, error) 
 	return NewQuoteExactOutputResult(amountIn, gasEstimate), nil
 }
 
-// EncodeQuoteExactOutput returns the calldata for quoteExactOutput(params); ExactCurrency is the output and Path[0] holds the swap's input.
+// EncodeQuoteExactOutput returns the calldata for quoteExactOutput(params), where ExactCurrency is the output and Path[0] holds the swap's input.
 func EncodeQuoteExactOutput(p *QuoteExactParams) ([]byte, error) {
 	if p == nil {
 		return nil, fmt.Errorf("uniswapv4: encodeQuoteExactOutput: params must not be nil")
@@ -250,7 +250,7 @@ func DecodeQuoterMsgSender(data []byte) (*types.Address, error) {
 	return addr, nil
 }
 
-// mapQuoterRevertError maps a V4Quoter custom error in err to its sentinel, including the selector inside UnexpectedRevertBytes; other top-level reverts fall through to PoolManager's mapper.
+// mapQuoterRevertError maps a V4Quoter custom error in err to its sentinel, including the selector inside UnexpectedRevertBytes, and lets other top-level reverts fall through to PoolManager's mapper.
 func mapQuoterRevertError(err error) error {
 	if rpcErr, ok := errors.AsType[*rpc.ResponseError](err); ok && rpcErr == nil {
 		return nil

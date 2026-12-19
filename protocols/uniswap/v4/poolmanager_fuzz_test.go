@@ -1672,7 +1672,7 @@ func FuzzPoolManagerInitializeThroughClient(f *testing.F) {
 			return nil
 		}).Once()
 
-		signed, err := New(c).Initialize(t.Context(), bind.NewTransactOptions(key, tmpl), NewInitializeRequest(testPoolManager, poolKey, sqrtPriceX96))
+		signed, err := NewPoolManagerWriter(c).Initialize(t.Context(), bind.NewTransactOptions(key, tmpl), NewInitializeRequest(testPoolManager, poolKey, sqrtPriceX96))
 		require.NoError(t, err)
 		hash, err := signed.Hash()
 		require.NoError(t, err)
@@ -1749,11 +1749,11 @@ func FuzzPoolManagerSettleCarriesNativeAmount(f *testing.F) {
 		if forRecipient {
 			want, err = EncodeSettleFor(testSender)
 			require.NoError(t, err)
-			_, err = New(c).SettleFor(t.Context(), opts, NewSettleForRequest(testPoolManager, testSender, native))
+			_, err = NewPoolManagerWriter(c).SettleFor(t.Context(), opts, NewSettleForRequest(testPoolManager, testSender, native))
 		} else {
 			want, err = EncodeSettle()
 			require.NoError(t, err)
-			_, err = New(c).Settle(t.Context(), opts, NewSettleRequest(testPoolManager, native))
+			_, err = NewPoolManagerWriter(c).Settle(t.Context(), opts, NewSettleRequest(testPoolManager, native))
 		}
 		require.NoError(t, err)
 		require.Nil(t, opts.Value)

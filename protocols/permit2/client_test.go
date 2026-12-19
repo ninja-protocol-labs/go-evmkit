@@ -135,7 +135,7 @@ func TestReadsMapRevertToSentinel(t *testing.T) {
 			revert := append(append([]byte{}, tc.sel[:]...), tc.args...)
 			c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revert) + `"`)}).Once()
 
-			n, err := New(c).NonceBitmap(t.Context(), nil, NewNonceBitmapRequest(contract, owner, big.NewInt(0)))
+			n, err := NewSignatureTransferReader(c).NonceBitmap(t.Context(), nil, NewNonceBitmapRequest(contract, owner, big.NewInt(0)))
 			require.Nil(t, n)
 			require.ErrorIs(t, err, tc.want)
 			require.NotErrorIs(t, err, tc.wantNo)
@@ -146,7 +146,7 @@ func TestReadsMapRevertToSentinel(t *testing.T) {
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted"}).Once()
-	n, err := New(c).NonceBitmap(t.Context(), nil, NewNonceBitmapRequest(contract, owner, big.NewInt(0)))
+	n, err := NewSignatureTransferReader(c).NonceBitmap(t.Context(), nil, NewNonceBitmapRequest(contract, owner, big.NewInt(0)))
 	require.Nil(t, n)
 	require.NotErrorIs(t, err, ErrUnknown)
 	require.ErrorContains(t, err, "permit2: nonceBitmap: ")
@@ -442,7 +442,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revert) + `"`)})
 	}).Once()
 
-	signed, err := New(c).TransferFrom(t.Context(), bind.NewTransactOptions(key, tmpl), NewTransferFromRequest(contract, owner, owner, big.NewInt(1), token))
+	signed, err := NewAllowanceTransferWriter(c).TransferFrom(t.Context(), bind.NewTransactOptions(key, tmpl), NewTransferFromRequest(contract, owner, owner, big.NewInt(1), token))
 	require.ErrorIs(t, err, ErrInsufficientAllowance)
 	require.NotErrorIs(t, err, ErrUnknown)
 	require.Nil(t, signed)
@@ -463,7 +463,7 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32000, Message: "nonce too low"}).Twice()
 
-	signed, err := New(c).InvalidateUnorderedNonces(t.Context(), bind.NewTransactOptions(key, tmpl), NewInvalidateUnorderedNoncesRequest(contract, big.NewInt(0), big.NewInt(1)))
+	signed, err := NewSignatureTransferWriter(c).InvalidateUnorderedNonces(t.Context(), bind.NewTransactOptions(key, tmpl), NewInvalidateUnorderedNoncesRequest(contract, big.NewInt(0), big.NewInt(1)))
 	require.ErrorContains(t, err, "permit2: invalidateUnorderedNonces: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotErrorIs(t, err, ErrUnknown)
@@ -496,7 +496,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		return nil
 	}).Twice()
 
-	_, err = New(c).NonceBitmap(ctx, nil, NewNonceBitmapRequest(contract, owner, big.NewInt(0)))
+	_, err = NewSignatureTransferReader(c).NonceBitmap(ctx, nil, NewNonceBitmapRequest(contract, owner, big.NewInt(0)))
 	require.NoError(t, err)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
@@ -505,7 +505,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		WithGasLimit(100_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, err = New(c).InvalidateUnorderedNonces(ctx, bind.NewTransactOptions(key, tmpl), NewInvalidateUnorderedNoncesRequest(contract, big.NewInt(0), big.NewInt(1)))
+	_, err = NewSignatureTransferWriter(c).InvalidateUnorderedNonces(ctx, bind.NewTransactOptions(key, tmpl), NewInvalidateUnorderedNoncesRequest(contract, big.NewInt(0), big.NewInt(1)))
 	require.NoError(t, err)
 }
 

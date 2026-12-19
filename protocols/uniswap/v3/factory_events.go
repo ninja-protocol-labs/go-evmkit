@@ -9,8 +9,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// ExtractOwnerChanged pulls every OwnerChanged-shaped log out of logs, from any factory;
-// filter by Contract afterward.
+// ExtractOwnerChanged pulls every OwnerChanged-shaped log out of logs from any factory, so filter by Contract afterward.
 func ExtractOwnerChanged(logs []core.Log) ([]OwnerChangedEvent, error) {
 	var changed []OwnerChangedEvent
 	for i, log := range logs {
@@ -44,8 +43,7 @@ func ExtractOwnerChanged(logs []core.Log) ([]OwnerChangedEvent, error) {
 	return changed, nil
 }
 
-// ExtractPoolCreated pulls every PoolCreated-shaped log out of logs, from any factory;
-// filter by Contract afterward.
+// ExtractPoolCreated pulls every PoolCreated-shaped log out of logs from any factory, so filter by Contract afterward.
 func ExtractPoolCreated(logs []core.Log) ([]PoolCreatedEvent, error) {
 	var created []PoolCreatedEvent
 	for i, log := range logs {
@@ -91,8 +89,7 @@ func ExtractPoolCreated(logs []core.Log) ([]PoolCreatedEvent, error) {
 	return created, nil
 }
 
-// ExtractFeeAmountEnabled pulls every FeeAmountEnabled-shaped log out of logs, from any
-// factory; filter by Contract afterward.
+// ExtractFeeAmountEnabled pulls every FeeAmountEnabled-shaped log out of logs from any factory, so filter by Contract afterward.
 func ExtractFeeAmountEnabled(logs []core.Log) ([]FeeAmountEnabledEvent, error) {
 	var enabled []FeeAmountEnabledEvent
 	for i, log := range logs {

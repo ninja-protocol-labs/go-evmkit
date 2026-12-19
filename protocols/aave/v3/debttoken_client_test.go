@@ -104,7 +104,7 @@ func TestDebtTokenReadsSendCallAndDecode(t *testing.T) {
 
 func TestDebtTokenReadsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	debt := types.MustNewAddressFromHex("0x562abf6562d6A2b165aDa02b5946bc3E7b4dD653")
-	v := NewVariableDebtToken(mocks.NewClient(t))
+	v := NewVariableDebtTokenReader(mocks.NewClient(t))
 	ctx := t.Context()
 
 	for name, call := range map[string]func() (any, error){
@@ -136,7 +136,7 @@ func TestDebtTokenReadsRejectMalformedResult(t *testing.T) {
 				*e.Result.(*string) = result
 				return nil
 			}).Times(10)
-			v := NewVariableDebtToken(c)
+			v := NewVariableDebtTokenReader(c)
 			ctx := t.Context()
 			req := NewDebtTokenRequest(debt)
 			userReq := NewDebtTokenUserRequest(debt, user)
@@ -211,7 +211,7 @@ func TestDebtTokenReadsKeepRevertAndTransportErrors(t *testing.T) {
 	revert := &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0xdeadbeef"`)}
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(fmt.Errorf("rpc: eth_call: %w", revert)).Once()
-	allowance, err := NewVariableDebtToken(c).BorrowAllowance(t.Context(), nil, NewBorrowAllowanceRequest(debt, user, user))
+	allowance, err := NewVariableDebtTokenReader(c).BorrowAllowance(t.Context(), nil, NewBorrowAllowanceRequest(debt, user, user))
 	require.Nil(t, allowance)
 	require.ErrorIs(t, err, ErrUnknown)
 	var rpcErr *rpc.ResponseError
@@ -220,7 +220,7 @@ func TestDebtTokenReadsKeepRevertAndTransportErrors(t *testing.T) {
 	dial := errors.New("dial tcp: connection refused")
 	c = mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(dial).Once()
-	separator, err := NewVariableDebtToken(c).DomainSeparator(t.Context(), nil, NewDebtTokenRequest(debt))
+	separator, err := NewVariableDebtTokenReader(c).DomainSeparator(t.Context(), nil, NewDebtTokenRequest(debt))
 	require.Nil(t, separator)
 	require.ErrorIs(t, err, dial)
 	require.False(t, errors.Is(err, ErrUnknown))

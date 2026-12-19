@@ -77,7 +77,7 @@ func (r *VersionRequest) Validate() error {
 	return nil
 }
 
-// GetRoundDataRequest is getRoundData(roundId)'s input on Contract; on a proxy RoundID is phaseId<<64 | aggregatorRoundId.
+// GetRoundDataRequest is getRoundData(roundId)'s input on Contract, where on a proxy RoundID is phaseId<<64 | aggregatorRoundId.
 type GetRoundDataRequest struct {
 	Contract *types.Address
 	RoundID  *big.Int
@@ -137,7 +137,7 @@ func (r *LatestRoundDataRequest) Validate() error {
 	return nil
 }
 
-// RoundData mirrors getRoundData/latestRoundData's returns; Answer is scaled by decimals(), and AnsweredInRound is deprecated upstream.
+// RoundData mirrors getRoundData/latestRoundData's returns, with Answer scaled by decimals() and AnsweredInRound deprecated upstream.
 type RoundData struct {
 	RoundID         *big.Int
 	Answer          *big.Int

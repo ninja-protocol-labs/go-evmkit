@@ -8,7 +8,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/protocols/ens/permissionedresolver"
 )
 
-// InitializeRequest is the input of initialize(Grants) on an uninitialized UserRegistry proxy Contract; at least one grant must carry roles.
+// InitializeRequest is the input of initialize(Grants) on an uninitialized UserRegistry proxy Contract, where at least one grant must carry roles.
 type InitializeRequest struct {
 	Contract *types.Address
 	Grants   []permissionedresolver.Grant

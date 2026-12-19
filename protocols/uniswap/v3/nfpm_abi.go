@@ -50,9 +50,8 @@ var (
 	)
 )
 
-// Function signatures from INonfungiblePositionManager and its base contracts
-// (PeripheryImmutableState, PoolInitializer, IPeripheryPayments, Multicall, IERC721Enumerable,
-// IERC721Permit), for encoding calls and decoding results.
+// Function signatures from INonfungiblePositionManager and its base contracts, for encoding calls and decoding results.
+// The bases are PeripheryImmutableState, PoolInitializer, IPeripheryPayments, Multicall, IERC721Enumerable and IERC721Permit.
 var (
 	nfpmFactoryFn = abi.NewFunction(
 		"factory",
@@ -167,8 +166,7 @@ var (
 	)
 )
 
-// Events from INonfungiblePositionManager. Transfer/Approval/ApprovalForAll are decoded by
-// standards/erc721 instead, since NFPM is also a plain ERC721.
+// Events from INonfungiblePositionManager, while Transfer/Approval/ApprovalForAll are decoded by standards/erc721.
 var (
 	increaseLiquidityEvent = abi.NewEvent("IncreaseLiquidity", []abi.EventParam{
 		{Type: abi.Uint256, Indexed: true},
@@ -192,10 +190,8 @@ var (
 	}, false)
 )
 
-// Revert reasons reachable from NonfungiblePositionManager's own functions and the base
-// contracts it inherits (PeripheryValidation, PeripheryPayments, PeripheryTransferHelper,
-// ERC721Permit). Reverts from the vendored ERC721 base (which uses Solidity custom errors, not
-// string reasons, in this checkout) aren't decoded here and fall back to ErrReverted.
+// Revert reasons from NonfungiblePositionManager and its bases (PeripheryValidation, PeripheryPayments, PeripheryTransferHelper, ERC721Permit).
+// Custom errors from the vendored ERC721 base aren't decoded here and fall back to ErrReverted.
 const (
 	reasonTransactionTooOld      = "Transaction too old"
 	reasonInsufficientWETH9      = "Insufficient WETH9"
@@ -262,8 +258,7 @@ func DecodeWETH9(data []byte) (*types.Address, error) {
 	return addr, nil
 }
 
-// EncodeCreateAndInitializePoolIfNecessary returns the calldata for
-// createAndInitializePoolIfNecessary(token0, token1, fee, sqrtPriceX96).
+// EncodeCreateAndInitializePoolIfNecessary returns the calldata for createAndInitializePoolIfNecessary(token0, token1, fee, sqrtPriceX96).
 func EncodeCreateAndInitializePoolIfNecessary(
 	token0, token1 *types.Address,
 	fee *big.Int,
@@ -276,8 +271,7 @@ func EncodeCreateAndInitializePoolIfNecessary(
 	return data, nil
 }
 
-// DecodeCreateAndInitializePoolIfNecessary decodes the return data of
-// createAndInitializePoolIfNecessary -- the pool's address.
+// DecodeCreateAndInitializePoolIfNecessary decodes the pool address returned by createAndInitializePoolIfNecessary.
 func DecodeCreateAndInitializePoolIfNecessary(data []byte) (*types.Address, error) {
 	addr, err := createAndInitializePoolIfNecessaryFn.DecodeSingleReturn[*types.Address](data)
 	if err != nil {
@@ -635,8 +629,7 @@ func DecodeDomainSeparator(data []byte) ([32]byte, error) {
 	return out, nil
 }
 
-// EncodeNFTPermit returns the calldata for permit(spender, tokenId, deadline, v, r, s). sig's
-// recovery id is encoded in its legacy (27/28) form, as the permit's ecrecover check expects.
+// EncodeNFTPermit returns the calldata for permit(spender, tokenId, deadline, v, r, s), with sig's recovery id in the legacy 27/28 form ecrecover expects.
 func EncodeNFTPermit(spender *types.Address, tokenId, deadline *big.Int, sig *types.Signature) ([]byte, error) {
 	if sig.IsZero() {
 		return nil, fmt.Errorf("uniswapv3: encodeNFTPermit: signature is nil or empty")

@@ -122,7 +122,7 @@ func (r *KeyRequest) Validate() error {
 	return nil
 }
 
-// ContentTypesRequest is the input of the ABI profile of DNS-encoded Name on Contract; ContentTypes is a bitmask.
+// ContentTypesRequest is the input of the ABI profile of DNS-encoded Name on Contract, where ContentTypes is a bitmask.
 type ContentTypesRequest struct {
 	Contract     *types.Address
 	Name         []byte
@@ -400,7 +400,7 @@ func (r *UpgradeFromRequest) Validate() error {
 	return nil
 }
 
-// SetABIRequest is the input of setABI on Contract; ContentType must be a single bit.
+// SetABIRequest is the input of setABI on Contract, where ContentType must be a single bit.
 type SetABIRequest struct {
 	Contract    *types.Address
 	Name        []byte
@@ -433,7 +433,7 @@ func (r *SetABIRequest) Validate() error {
 	return nil
 }
 
-// SetAddressRequest is the input of setAddress on Contract; EVM coin types take 20 bytes or none.
+// SetAddressRequest is the input of setAddress on Contract, where EVM coin types take 20 bytes or none.
 type SetAddressRequest struct {
 	Contract *types.Address
 	Name     []byte
@@ -666,7 +666,7 @@ func (r *LinkToNodeRequest) Validate() error {
 	return nil
 }
 
-// LinkToRecordRequest is the input of linkToRecord on Contract; RecordID 0 unlinks Name.
+// LinkToRecordRequest is the input of linkToRecord on Contract, where RecordID 0 unlinks Name.
 type LinkToRecordRequest struct {
 	Contract *types.Address
 	Name     []byte
@@ -770,7 +770,7 @@ func (r *MulticallRequest) Validate() error {
 	return nil
 }
 
-// MulticallWithNodeCheckRequest is the input of multicallWithNodeCheck on Contract; the resolver ignores Node.
+// MulticallWithNodeCheckRequest is the input of multicallWithNodeCheck on Contract, whose Node the resolver ignores.
 type MulticallWithNodeCheckRequest struct {
 	Contract *types.Address
 	Node     *types.Hash
@@ -878,7 +878,7 @@ func NewSetterRoles(arg []byte, resource, roleBitmap *big.Int) *SetterRoles {
 	}
 }
 
-// ABIRecord is the ABI profile's (contentType, data); ContentType is 0 when no requested type is set.
+// ABIRecord is the ABI profile's (contentType, data), where ContentType is 0 when no requested type is set.
 type ABIRecord struct {
 	ContentType *big.Int
 	Data        []byte
@@ -1102,7 +1102,7 @@ func (e *InvalidContentTypeError) Unwrap() error {
 	return ErrInvalidContentType
 }
 
-// BytesError is InvalidEVMAddress(addressBytes) or DNSDecodingFailed(dns); it unwraps to the matching sentinel.
+// BytesError is InvalidEVMAddress(addressBytes) or DNSDecodingFailed(dns) and unwraps to the matching sentinel.
 type BytesError struct {
 	Err   error
 	Value []byte

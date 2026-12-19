@@ -9,7 +9,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// Function signatures from IAaveOracle; ADDRESSES_PROVIDER shares addressesProviderFn with the Pool.
+// Function signatures from IAaveOracle, where ADDRESSES_PROVIDER shares addressesProviderFn with the Pool.
 var (
 	baseCurrencyFn      = abi.NewFunction("BASE_CURRENCY", nil, abi.NewTypes(abi.Address))
 	baseCurrencyUnitFn  = abi.NewFunction("BASE_CURRENCY_UNIT", nil, abi.NewTypes(abi.Uint256))

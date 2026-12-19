@@ -69,7 +69,7 @@ func NewTickFeeGrowthOutside(feeGrowthOutside0X128, feeGrowthOutside1X128 *big.I
 	}
 }
 
-// FeeGrowthGlobals is getFeeGrowthGlobals's return value; both values are X128 fixed point.
+// FeeGrowthGlobals is getFeeGrowthGlobals's return value, with both values in X128 fixed point.
 type FeeGrowthGlobals struct {
 	FeeGrowthGlobal0 *big.Int
 	FeeGrowthGlobal1 *big.Int
@@ -82,7 +82,7 @@ func NewFeeGrowthGlobals(feeGrowthGlobal0, feeGrowthGlobal1 *big.Int) *FeeGrowth
 	}
 }
 
-// PositionState is getPositionInfo's return value, mirroring Position.State; PositionInfo is PositionManager's packed per-token info.
+// PositionState is getPositionInfo's return value mirroring Position.State, where PositionInfo is PositionManager's packed per-token info.
 type PositionState struct {
 	Liquidity                *big.Int
 	FeeGrowthInside0LastX128 *big.Int
@@ -365,7 +365,7 @@ func (r *GetTickFeeGrowthOutsideRequest) Validate() error {
 	return nil
 }
 
-// GetTickBitmapRequest is getTickBitmap(poolId, tick)'s input on Contract; WordPosition is (tick / tickSpacing) >> 8.
+// GetTickBitmapRequest is getTickBitmap(poolId, tick)'s input on Contract, where WordPosition is (tick / tickSpacing) >> 8.
 type GetTickBitmapRequest struct {
 	Contract     *types.Address
 	PoolID       PoolID

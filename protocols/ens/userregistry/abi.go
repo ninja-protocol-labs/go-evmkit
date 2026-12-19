@@ -111,7 +111,7 @@ func DecodeError(data []byte) error {
 	return permissionedregistry.DecodeError(data)
 }
 
-// MapRevertError decodes a revert with DecodeError, falling back to the EAC/ERC-1155 and ERC-1967 mappers; a transport failure is returned unchanged.
+// MapRevertError decodes a revert with DecodeError, falling back to the EAC/ERC-1155 and ERC-1967 mappers, and returns a transport failure unchanged.
 func MapRevertError(err error) error {
 	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
 	if ok && rpcErr == nil {

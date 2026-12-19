@@ -122,7 +122,7 @@ func (r *CommitmentRequest) Validate() error {
 	return nil
 }
 
-// Registration holds the parameters a commitment binds; register must repeat them exactly, and Validate rejects the zero Owner register reverts on.
+// Registration holds the parameters a commitment binds, which register must repeat exactly, and Validate rejects the zero Owner register reverts on.
 type Registration struct {
 	Label       string
 	Owner       *types.Address

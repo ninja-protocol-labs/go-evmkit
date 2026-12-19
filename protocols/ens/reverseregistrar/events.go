@@ -8,7 +8,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// ExtractReverseClaims pulls every ReverseClaimed log out of logs; filter by Contract afterward.
+// ExtractReverseClaims pulls every ReverseClaimed log out of logs, so filter by Contract afterward.
 func ExtractReverseClaims(logs []core.Log) ([]ReverseClaimedEvent, error) {
 	var events []ReverseClaimedEvent
 	for i, log := range logs {
@@ -42,7 +42,7 @@ func ExtractReverseClaims(logs []core.Log) ([]ReverseClaimedEvent, error) {
 	return events, nil
 }
 
-// ExtractDefaultResolversChanged pulls every DefaultResolverChanged log out of logs; filter by Contract afterward.
+// ExtractDefaultResolversChanged pulls every DefaultResolverChanged log out of logs, so filter by Contract afterward.
 func ExtractDefaultResolversChanged(logs []core.Log) ([]DefaultResolverChangedEvent, error) {
 	var events []DefaultResolverChangedEvent
 	for i, log := range logs {
@@ -72,7 +72,7 @@ func ExtractDefaultResolversChanged(logs []core.Log) ([]DefaultResolverChangedEv
 	return events, nil
 }
 
-// ExtractControllersChanged pulls every ControllerChanged log out of logs; filter by Contract afterward.
+// ExtractControllersChanged pulls every ControllerChanged log out of logs, so filter by Contract afterward.
 func ExtractControllersChanged(logs []core.Log) ([]ControllerChangedEvent, error) {
 	var events []ControllerChangedEvent
 	for i, log := range logs {

@@ -228,7 +228,7 @@ func TestStateViewReadsDefaultToLatestWithoutFrom(t *testing.T) {
 		return nil
 	}).Once()
 
-	liquidity, err := NewStateView(c).GetLiquidity(t.Context(), nil, NewGetLiquidityRequest(testPoolManager, PoolID{}))
+	liquidity, err := NewStateViewPoolReader(c).GetLiquidity(t.Context(), nil, NewGetLiquidityRequest(testPoolManager, PoolID{}))
 	require.NoError(t, err)
 	require.Zero(t, big.NewInt(9).Cmp(liquidity))
 }
@@ -242,7 +242,7 @@ func TestStateViewReadsPassThroughRPCErrors(t *testing.T) {
 			c := mocks.NewClient(t)
 			c.EXPECT().Call(mock.Anything, mock.Anything).Return(rpcErr).Once()
 
-			slot0, err := NewStateView(c).GetSlot0(t.Context(), nil, NewGetSlot0Request(sv, PoolID{}))
+			slot0, err := NewStateViewPoolReader(c).GetSlot0(t.Context(), nil, NewGetSlot0Request(sv, PoolID{}))
 			require.Nil(t, slot0)
 			require.ErrorContains(t, err, "uniswapv4: getSlot0: ")
 			got, ok := errors.AsType[*rpc.ResponseError](err)
@@ -255,7 +255,7 @@ func TestStateViewReadsPassThroughRPCErrors(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("dial tcp: connection refused")).Once()
 
-	poolManager, err := NewStateView(c).PoolManager(t.Context(), nil, NewPoolManagerRequest(sv))
+	poolManager, err := NewStateViewImmutablesReader(c).PoolManager(t.Context(), nil, NewPoolManagerRequest(sv))
 	require.Nil(t, poolManager)
 	require.EqualError(t, err, "uniswapv4: stateViewPoolManager: dial tcp: connection refused")
 }
@@ -384,7 +384,7 @@ func TestStateViewCallsPropagateContext(t *testing.T) {
 		return nil
 	}).Once()
 
-	poolManager, err := NewStateView(c).PoolManager(ctx, nil, NewPoolManagerRequest(testPoolManager))
+	poolManager, err := NewStateViewImmutablesReader(c).PoolManager(ctx, nil, NewPoolManagerRequest(testPoolManager))
 	require.NoError(t, err)
 	require.True(t, poolManager.Equal(testHooks))
 }

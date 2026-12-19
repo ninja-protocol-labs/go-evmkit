@@ -61,7 +61,8 @@ func (c *GasEstimateL1Component) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// GasEstimateComponentsRequest is gasEstimateComponents(to, contractCreation, data)'s input on the NodeInterface at Contract (usually DefaultNodeInterfaceAddress); To may be nil only when ContractCreation is set.
+// GasEstimateComponentsRequest is gasEstimateComponents(to, contractCreation, data)'s input on the NodeInterface at Contract (usually DefaultNodeInterfaceAddress).
+// To may be nil only when ContractCreation is set.
 type GasEstimateComponentsRequest struct {
 	Contract         *types.Address
 	To               *types.Address
@@ -98,7 +99,7 @@ func (r *GasEstimateComponentsRequest) Validate() error {
 	return nil
 }
 
-// GasEstimateL1ComponentRequest is gasEstimateL1Component(to, contractCreation, data)'s input on Contract; see GasEstimateComponentsRequest.
+// GasEstimateL1ComponentRequest is gasEstimateL1Component(to, contractCreation, data)'s input on Contract, as in GasEstimateComponentsRequest.
 type GasEstimateL1ComponentRequest struct {
 	Contract         *types.Address
 	To               *types.Address
@@ -223,7 +224,7 @@ func NewL2BlockRange(firstBlock, lastBlock uint64) *L2BlockRange {
 	}
 }
 
-// EstimateRetryableTicketRequest is estimateRetryableTicket's input on Contract; a nil To retries as a contract creation.
+// EstimateRetryableTicketRequest is estimateRetryableTicket's input on Contract, where a nil To retries as a contract creation.
 type EstimateRetryableTicketRequest struct {
 	Contract               *types.Address
 	Sender                 *types.Address
@@ -444,7 +445,7 @@ func (r *BlockL1NumRequest) Validate() error {
 	return nil
 }
 
-// L2BlockRangeForL1Request is l2BlockRangeForL1(blockNum)'s input on Contract; BlockNum is an L1 block number.
+// L2BlockRangeForL1Request is l2BlockRangeForL1(blockNum)'s input on Contract, where BlockNum is an L1 block number.
 type L2BlockRangeForL1Request struct {
 	Contract *types.Address
 	BlockNum uint64
@@ -469,7 +470,7 @@ func (r *L2BlockRangeForL1Request) Validate() error {
 	return nil
 }
 
-// ReceiptFields holds the Arbitrum fields of a receipt; GasUsedForL1 and L1BlockNumber are nil when the receipt omits them.
+// ReceiptFields holds the Arbitrum fields of a receipt, with GasUsedForL1 and L1BlockNumber nil when the receipt omits them.
 type ReceiptFields struct {
 	GasUsedForL1  *big.Int // part of GasUsed paying for L1 posting
 	L1BlockNumber *big.Int // L1 block number the L2 block was produced against

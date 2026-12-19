@@ -30,7 +30,8 @@ type AccountPosition struct {
 	EMode                  *AccountEMode
 }
 
-// CalculateUserAccountData returns getUserAccountData for positions at revision; active rows need a configuration and a nonzero index behind a nonzero balance, EMode is nil outside eMode, Price is the category price where v3.0-v3.1 overrides it.
+// CalculateUserAccountData returns getUserAccountData for positions at revision, where active rows need a configuration and a nonzero index behind a nonzero balance.
+// EMode is nil outside eMode, and Price is the category price where v3.0-v3.1 overrides it.
 func CalculateUserAccountData(revision uint64, positions []AccountPosition) (*UserAccountData, error) {
 	if revision == 0 {
 		return nil, fmt.Errorf("aavev3: calculateUserAccountData: %w: revision 0 is not a Pool revision", bind.ErrInvalidRequest)

@@ -36,7 +36,7 @@ func (p *Planner) AppendSwapExactInSingle(params *ExactInputSingleParams) error 
 	return nil
 }
 
-// AppendSwapExactIn appends SWAP_EXACT_IN; the path needs at least one hop and MinHopPriceX36 is empty or one price per hop.
+// AppendSwapExactIn appends SWAP_EXACT_IN, where the path needs at least one hop and MinHopPriceX36 is empty or one price per hop.
 func (p *Planner) AppendSwapExactIn(params *ExactInputParams) error {
 	if params != nil && len(params.Path) == 0 {
 		return fmt.Errorf("uniswapv4: planner: append SWAP_EXACT_IN: path is empty")
@@ -65,7 +65,7 @@ func (p *Planner) AppendSwapExactOutSingle(params *ExactOutputSingleParams) erro
 	return nil
 }
 
-// AppendSwapExactOut appends SWAP_EXACT_OUT; the path needs at least one hop and MinHopPriceX36 is empty or one price per hop.
+// AppendSwapExactOut appends SWAP_EXACT_OUT, where the path needs at least one hop and MinHopPriceX36 is empty or one price per hop.
 func (p *Planner) AppendSwapExactOut(params *ExactOutputParams) error {
 	if params != nil && len(params.Path) == 0 {
 		return fmt.Errorf("uniswapv4: planner: append SWAP_EXACT_OUT: path is empty")

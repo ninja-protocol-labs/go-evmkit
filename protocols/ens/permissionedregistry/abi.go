@@ -28,7 +28,7 @@ var (
 	IERC1155MetadataURIID   = [4]byte{0x0e, 0x89, 0x34, 0x1c}
 )
 
-// RegistryRolesLib nybbles, for enhancedaccesscontrol.RoleBitmap; admin roles sit 32 nybbles above their role.
+// RegistryRolesLib nybbles for enhancedaccesscontrol.RoleBitmap, where admin roles sit 32 nybbles above their role.
 const (
 	RoleRegistrar        uint = 0
 	RoleRegisterReserved uint = 1
@@ -279,7 +279,7 @@ func EncodeGetStatus(id *big.Int) ([]byte, error) {
 	return calldata, nil
 }
 
-// DecodeGetStatus decodes getStatus's enum; values past REGISTERED are rejected.
+// DecodeGetStatus decodes getStatus's enum and rejects values past REGISTERED.
 func DecodeGetStatus(data []byte) (Status, error) {
 	v, err := getStatusFn.DecodeSingleReturn[uint8](data)
 	if err != nil {
@@ -508,7 +508,7 @@ func DecodeBool(data []byte) (bool, error) {
 	return v, nil
 }
 
-// DecodeError maps PermissionedRegistry and LabelStore revert data to its sentinel or typed error; Error(string) keeps its reason.
+// DecodeError maps PermissionedRegistry and LabelStore revert data to its sentinel or typed error, and Error(string) keeps its reason.
 func DecodeError(data []byte) error {
 	if len(data) < 4 {
 		return fmt.Errorf("%w: 0x%x", ErrUnknown, data)

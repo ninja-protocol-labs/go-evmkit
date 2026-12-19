@@ -13,7 +13,7 @@ import (
 	v4 "github.com/ninja-protocol-labs/go-evmkit/protocols/uniswap/v4"
 )
 
-// Step is one command of a plan; AllowRevert lets the plan continue only past commands the router reports as failed (see AppendAllowRevert).
+// Step is one command of a plan, and AllowRevert lets the plan continue only past commands the router reports as failed (see AppendAllowRevert).
 type Step struct {
 	Input       Input
 	AllowRevert bool
@@ -41,7 +41,7 @@ func (p *Planner) Append(input Input) *Planner {
 	return p
 }
 
-// AppendAllowRevert appends input with the allow-revert flag, honoured only by Permit2 permits, BALANCE_CHECK_ERC20, position manager calls, V4_INITIALIZE_POOL and EXECUTE_SUB_PLAN; wrap any other command in AppendSubPlan(sub, true).
+// AppendAllowRevert appends input with the allow-revert flag, which only Permit2 permits, BALANCE_CHECK_ERC20, position manager calls, V4_INITIALIZE_POOL and EXECUTE_SUB_PLAN honour, so wrap any other command in AppendSubPlan(sub, true).
 func (p *Planner) AppendAllowRevert(input Input) *Planner {
 	p.Steps = append(p.Steps, *NewStep(input, true))
 	return p
@@ -53,13 +53,13 @@ func (p *Planner) Prepend(input Input) *Planner {
 	return p
 }
 
-// PrependAllowRevert inserts input as the first step with the allow-revert flag, e.g. a PERMIT2_PERMIT that may already be used; the flag works only for the commands AppendAllowRevert lists.
+// PrependAllowRevert inserts input as the first step with the allow-revert flag (e.g. a PERMIT2_PERMIT that may already be used), which works only for the commands AppendAllowRevert lists.
 func (p *Planner) PrependAllowRevert(input Input) *Planner {
 	p.Steps = append([]Step{*NewStep(input, true)}, p.Steps...)
 	return p
 }
 
-// AppendPlanner appends other's steps in order; a nil other appends nothing.
+// AppendPlanner appends other's steps in order, and a nil other appends nothing.
 func (p *Planner) AppendPlanner(other *Planner) *Planner {
 	if other == nil {
 		return p
@@ -68,13 +68,13 @@ func (p *Planner) AppendPlanner(other *Planner) *Planner {
 	return p
 }
 
-// AppendSubPlan appends sub as one EXECUTE_SUB_PLAN step; with allowRevert the outer plan continues when any command in sub fails, rolling back all of sub.
+// AppendSubPlan appends sub as one EXECUTE_SUB_PLAN step, and with allowRevert the outer plan continues when any command in sub fails, rolling back all of sub.
 func (p *Planner) AppendSubPlan(sub *Planner, allowRevert bool) *Planner {
 	p.Steps = append(p.Steps, *NewStep(NewExecuteSubPlanInput(sub), allowRevert))
 	return p
 }
 
-// Clone returns a plan with its own step list, cloning sub-plans recursively; the other inputs are shared, so treat them as read-only.
+// Clone returns a plan with its own step list, cloning sub-plans recursively, but the other inputs are shared, so treat them as read-only.
 func (p *Planner) Clone() *Planner {
 	if p == nil {
 		return nil
@@ -89,7 +89,7 @@ func (p *Planner) Clone() *Planner {
 	return clone
 }
 
-// Len returns the number of top-level steps; sub-plans count as one.
+// Len returns the number of top-level steps, counting each sub-plan as one.
 func (p *Planner) Len() int {
 	if p == nil {
 		return 0
@@ -163,7 +163,7 @@ func (p *Planner) Encode() ([]byte, [][]byte, error) {
 	return commands, inputs, nil
 }
 
-// Calldata returns execute's calldata for p; a nil deadline selects execute(bytes,bytes[]).
+// Calldata returns execute's calldata for p, where a nil deadline selects execute(bytes,bytes[]).
 func (p *Planner) Calldata(deadline *big.Int) ([]byte, error) {
 	commands, inputs, err := p.Encode()
 	if err != nil {
@@ -282,7 +282,7 @@ func NewSignedRoute(intent, data [32]byte, verifySender bool, nonce [32]byte, si
 	}
 }
 
-// ExecuteCall is decoded execute or executeSigned calldata; Deadline is nil for execute(commands, inputs) and Signed is nil unless executeSigned.
+// ExecuteCall is decoded execute or executeSigned calldata, where Deadline is nil for execute(commands, inputs) and Signed is nil unless executeSigned.
 type ExecuteCall struct {
 	Plan     *Planner
 	Deadline *big.Int

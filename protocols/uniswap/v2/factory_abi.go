@@ -32,8 +32,7 @@ var pairCreatedEvent = abi.NewEvent("PairCreated", []abi.EventParam{
 	{Type: abi.Uint256},
 }, false)
 
-// UniswapV2Factory predates Solidity custom errors; every revert is a plain require(cond, reason)
-// string, decoded via abi.DecodeRevert rather than a 4-byte selector match.
+// UniswapV2Factory reverts with plain require reason strings, decoded via abi.DecodeRevert rather than a 4-byte selector match.
 const (
 	reasonIdenticalAddresses = "UniswapV2: IDENTICAL_ADDRESSES"
 	reasonZeroAddress        = "UniswapV2: ZERO_ADDRESS"
@@ -87,7 +86,7 @@ func EncodeGetPair(tokenA, tokenB *types.Address) ([]byte, error) {
 	return data, nil
 }
 
-// DecodeGetPair decodes the return data of getPair; a zero address means no pair exists yet.
+// DecodeGetPair decodes the return data of getPair, where a zero address means no pair exists yet.
 func DecodeGetPair(data []byte) (*types.Address, error) {
 	addr, err := getPairFn.DecodeSingleReturn[*types.Address](data)
 	if err != nil {
@@ -137,9 +136,7 @@ func EncodeCreatePair(tokenA, tokenB *types.Address) ([]byte, error) {
 	return data, nil
 }
 
-// DecodeCreatePair decodes the return data of createPair -- the new pair's address. Only
-// meaningful from an eth_call simulation (e.g. CallCreatePair); a real tx returns this via
-// the PairCreated event instead, since a mined transaction's return value isn't retrievable.
+// DecodeCreatePair decodes the new pair's address from createPair, only meaningful from an eth_call simulation (e.g. CallCreatePair) since a mined tx reports it via PairCreated.
 func DecodeCreatePair(data []byte) (*types.Address, error) {
 	addr, err := createPairFn.DecodeSingleReturn[*types.Address](data)
 	if err != nil {

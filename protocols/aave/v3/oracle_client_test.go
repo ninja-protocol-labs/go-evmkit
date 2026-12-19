@@ -106,7 +106,7 @@ func TestOracleGetAssetsPricesRequiresOnePricePerAsset(t *testing.T) {
 				return nil
 			}).Once()
 
-			got, err := NewOracle(c).GetAssetsPrices(t.Context(), nil, NewGetAssetsPricesRequest(oracle, tc.assets))
+			got, err := NewAaveOracleReader(c).GetAssetsPrices(t.Context(), nil, NewGetAssetsPricesRequest(oracle, tc.assets))
 			require.Nil(t, got)
 			require.ErrorIs(t, err, rpc.ErrInvalidResponse)
 			require.ErrorContains(t, err, "aavev3: getAssetsPrices: "+"rpc: invalid response: "+tc.want)
@@ -116,7 +116,7 @@ func TestOracleGetAssetsPricesRequiresOnePricePerAsset(t *testing.T) {
 
 func TestOracleReadsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	oracle := types.MustNewAddressFromHex("0x2Da88497588bf89281816106C7259e31AF45a663")
-	o := NewOracle(mocks.NewClient(t))
+	o := NewAaveOracleReader(mocks.NewClient(t))
 	ctx := t.Context()
 
 	for name, call := range map[string]func() (any, error){
@@ -147,7 +147,7 @@ func TestOracleReadsRejectMalformedResult(t *testing.T) {
 				*e.Result.(*string) = result
 				return nil
 			}).Times(7)
-			o := NewOracle(c)
+			o := NewAaveOracleReader(c)
 			ctx := t.Context()
 			req := NewOracleRequest(oracle)
 			asset := NewOracleAssetRequest(oracle, weth)
@@ -177,7 +177,7 @@ func TestOracleReadsKeepRevertAndTransportErrors(t *testing.T) {
 	revert := &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0xdeadbeef"`)}
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(fmt.Errorf("rpc: eth_call: %w", revert)).Once()
-	price, err := NewOracle(c).GetAssetPrice(t.Context(), nil, NewOracleAssetRequest(oracle, weth))
+	price, err := NewAaveOracleReader(c).GetAssetPrice(t.Context(), nil, NewOracleAssetRequest(oracle, weth))
 	require.Nil(t, price)
 	require.ErrorIs(t, err, ErrUnknown)
 	var rpcErr *rpc.ResponseError
@@ -187,7 +187,7 @@ func TestOracleReadsKeepRevertAndTransportErrors(t *testing.T) {
 	dial := errors.New("dial tcp: connection refused")
 	c = mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(dial).Once()
-	prices, err := NewOracle(c).GetAssetsPrices(t.Context(), nil, NewGetAssetsPricesRequest(oracle, []*types.Address{weth}))
+	prices, err := NewAaveOracleReader(c).GetAssetsPrices(t.Context(), nil, NewGetAssetsPricesRequest(oracle, []*types.Address{weth}))
 	require.Nil(t, prices)
 	require.ErrorIs(t, err, dial)
 	require.False(t, errors.Is(err, ErrUnknown))

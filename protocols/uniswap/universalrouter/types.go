@@ -45,7 +45,7 @@ func UncheckedNonce() [32]byte {
 	return nonce
 }
 
-// ExecuteSignedMessage is the EIP-712 message an executeSigned route is signed over; Sender is the zero address unless the route is sent with verifySender.
+// ExecuteSignedMessage is the EIP-712 message an executeSigned route is signed over, where Sender is the zero address unless the route is sent with verifySender.
 type ExecuteSignedMessage struct {
 	Plan     *Planner
 	Intent   [32]byte
@@ -103,7 +103,7 @@ func (m *ExecuteSignedMessage) Hash(domain *eip712.Domain) (*types.Hash, error) 
 	return h, nil
 }
 
-// Sign returns signer's signature over m's EIP-712 digest under domain; pass LegacyBytes() as executeSigned's signature.
+// Sign returns signer's signature over m's EIP-712 digest under domain, so pass LegacyBytes() as executeSigned's signature.
 func (m *ExecuteSignedMessage) Sign(domain *eip712.Domain, signer core.Signer) (*types.Signature, error) {
 	digest, err := m.Hash(domain)
 	if err != nil {
@@ -136,7 +136,7 @@ func NewRouteContext(signer *types.Address, intent, data [32]byte) *RouteContext
 	}
 }
 
-// ExecutionFailedError is a decoded ExecutionFailed(commandIndex, message) revert; errors.Is also matches the sentinels mapped from Message.
+// ExecutionFailedError is a decoded ExecutionFailed(commandIndex, message) revert, and errors.Is also matches the sentinels mapped from Message.
 type ExecutionFailedError struct {
 	CommandIndex *big.Int
 	Message      []byte
@@ -166,7 +166,7 @@ func (e *ExecutionFailedError) Is(target error) bool {
 	return e.cause != nil && errors.Is(e.cause, target)
 }
 
-// ExecuteRequest is execute(commands, inputs[, deadline])'s input on Contract; a nil Deadline selects the deadline-less overload, and NativeAmount, if set, is sent as msg.value.
+// ExecuteRequest is execute(commands, inputs[, deadline])'s input on Contract, where a nil Deadline selects the deadline-less overload and NativeAmount, if set, is sent as msg.value.
 type ExecuteRequest struct {
 	Contract     *types.Address
 	Plan         *Planner
@@ -207,7 +207,7 @@ func (r *ExecuteRequest) Validate() error {
 	return nil
 }
 
-// ExecuteSignedRequest is executeSigned's input on Contract; Signature is the route signer's 65-byte signature over the matching ExecuteSignedMessage.
+// ExecuteSignedRequest is executeSigned's input on Contract, where Signature is the route signer's 65-byte signature over the matching ExecuteSignedMessage.
 type ExecuteSignedRequest struct {
 	Contract     *types.Address
 	Plan         *Planner

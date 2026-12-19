@@ -9,7 +9,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// ExtractRolesChanged pulls every EACRolesChanged log out of logs; filter by Contract afterward.
+// ExtractRolesChanged pulls every EACRolesChanged log out of logs, so filter by Contract afterward.
 func ExtractRolesChanged(logs []core.Log) ([]RolesChangedEvent, error) {
 	var events []RolesChangedEvent
 	for i, log := range logs {

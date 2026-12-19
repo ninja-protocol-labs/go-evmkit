@@ -301,8 +301,7 @@ func ExtractFlash(logs []core.Log) ([]FlashEvent, error) {
 	return flashed, nil
 }
 
-// ExtractIncreaseObservationCardinalityNext pulls every IncreaseObservationCardinalityNext-shaped
-// log out of logs, from any pool.
+// ExtractIncreaseObservationCardinalityNext pulls every IncreaseObservationCardinalityNext-shaped log out of logs, from any pool.
 func ExtractIncreaseObservationCardinalityNext(logs []core.Log) ([]IncreaseObservationCardinalityNextEvent, error) {
 	var increased []IncreaseObservationCardinalityNextEvent
 	for i, log := range logs {

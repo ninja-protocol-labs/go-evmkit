@@ -15,8 +15,7 @@ var (
 )
 
 // Function signatures from IQuoterV2 and the PeripheryImmutableState it inherits.
-// Quoter-prefixed where the same ABI function also exists on Router/NFPM (different contracts,
-// so different Go bindings, even though the calldata happens to be byte-identical).
+// Names are Quoter-prefixed where Router/NFPM share the same ABI function, since each contract gets its own Go binding.
 var (
 	quoterFactoryFn = abi.NewFunction("factory", nil, abi.NewTypes(abi.Address))
 	quoterWETH9Fn   = abi.NewFunction("WETH9", nil, abi.NewTypes(abi.Address))

@@ -73,7 +73,7 @@ func NewScaledUserBalanceAndSupply(scaledBalance, scaledTotalSupply *big.Int) *S
 	}
 }
 
-// BalanceTransferEvent mirrors IAToken's BalanceTransfer event; Value is the scaled amount and Index the liquidity index.
+// BalanceTransferEvent mirrors IAToken's BalanceTransfer event, where Value is the scaled amount and Index the liquidity index.
 type BalanceTransferEvent struct {
 	Contract *types.Address
 	From     *types.Address
@@ -92,7 +92,7 @@ func NewBalanceTransferEvent(contract, from, to *types.Address, value, index *bi
 	}
 }
 
-// ScaledMintEvent mirrors IScaledBalanceToken's Mint event; Value is the net balance increase, so a burn smaller than BalanceIncrease also emits Mint.
+// ScaledMintEvent mirrors IScaledBalanceToken's Mint event, where Value is the net balance increase, so a burn smaller than BalanceIncrease also emits Mint.
 type ScaledMintEvent struct {
 	Contract        *types.Address
 	Caller          *types.Address
@@ -113,7 +113,7 @@ func NewScaledMintEvent(contract, caller, onBehalfOf *types.Address, value, bala
 	}
 }
 
-// ScaledBurnEvent mirrors IScaledBalanceToken's Burn event; Value is the net balance decrease after crediting BalanceIncrease, the accrued interest.
+// ScaledBurnEvent mirrors IScaledBalanceToken's Burn event, where Value is the net balance decrease after crediting BalanceIncrease, the accrued interest.
 type ScaledBurnEvent struct {
 	Contract        *types.Address
 	From            *types.Address

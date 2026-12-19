@@ -40,7 +40,7 @@ var (
 	}, false)
 )
 
-// ExtractCommitmentsMade pulls every CommitmentMade log out of logs; filter by Contract afterward.
+// ExtractCommitmentsMade pulls every CommitmentMade log out of logs, so filter by Contract afterward.
 func ExtractCommitmentsMade(logs []core.Log) ([]CommitmentMadeEvent, error) {
 	var events []CommitmentMadeEvent
 	for i, log := range logs {
@@ -70,7 +70,7 @@ func ExtractCommitmentsMade(logs []core.Log) ([]CommitmentMadeEvent, error) {
 	return events, nil
 }
 
-// ExtractNamesRegistered pulls every NameRegistered log out of logs; filter by Contract afterward.
+// ExtractNamesRegistered pulls every NameRegistered log out of logs, so filter by Contract afterward.
 func ExtractNamesRegistered(logs []core.Log) ([]NameRegisteredEvent, error) {
 	var events []NameRegisteredEvent
 	for i, log := range logs {
@@ -136,7 +136,7 @@ func ExtractNamesRegistered(logs []core.Log) ([]NameRegisteredEvent, error) {
 	return events, nil
 }
 
-// ExtractNamesRenewed pulls every NameRenewed log out of logs; filter by Contract afterward.
+// ExtractNamesRenewed pulls every NameRenewed log out of logs, so filter by Contract afterward.
 func ExtractNamesRenewed(logs []core.Log) ([]NameRenewedEvent, error) {
 	var events []NameRenewedEvent
 	for i, log := range logs {
@@ -190,7 +190,7 @@ func ExtractNamesRenewed(logs []core.Log) ([]NameRenewedEvent, error) {
 	return events, nil
 }
 
-// ExtractRentPriceOracleUpdates pulls every RentPriceOracleUpdated log out of logs; filter by Contract afterward.
+// ExtractRentPriceOracleUpdates pulls every RentPriceOracleUpdated log out of logs, so filter by Contract afterward.
 func ExtractRentPriceOracleUpdates(logs []core.Log) ([]RentPriceOracleUpdatedEvent, error) {
 	var events []RentPriceOracleUpdatedEvent
 	for i, log := range logs {

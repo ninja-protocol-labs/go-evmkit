@@ -9,7 +9,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// ExtractModifyPosition pulls every ModifyPosition-shaped log out of logs, from any contract; filter by Contract afterward.
+// ExtractModifyPosition pulls every ModifyPosition-shaped log out of logs from any contract, so filter by Contract afterward.
 func ExtractModifyPosition(logs []core.Log) ([]ModifyPositionEvent, error) {
 	var mods []ModifyPositionEvent
 	for i, log := range logs {
@@ -63,7 +63,7 @@ func ExtractModifyPosition(logs []core.Log) ([]ModifyPositionEvent, error) {
 	return mods, nil
 }
 
-// ExtractSubscription pulls every Subscription-shaped log out of logs; see ExtractModifyPosition.
+// ExtractSubscription pulls every Subscription-shaped log out of logs from any contract, so filter by Contract afterward.
 func ExtractSubscription(logs []core.Log) ([]SubscriptionEvent, error) {
 	var subs []SubscriptionEvent
 	for i, log := range logs {
@@ -97,7 +97,7 @@ func ExtractSubscription(logs []core.Log) ([]SubscriptionEvent, error) {
 	return subs, nil
 }
 
-// ExtractUnsubscription pulls every Unsubscription-shaped log out of logs; see ExtractModifyPosition.
+// ExtractUnsubscription pulls every Unsubscription-shaped log out of logs from any contract, so filter by Contract afterward.
 func ExtractUnsubscription(logs []core.Log) ([]UnsubscriptionEvent, error) {
 	var unsubs []UnsubscriptionEvent
 	for i, log := range logs {

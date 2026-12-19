@@ -58,7 +58,7 @@ var (
 	ErrUnknown                = errors.New("unknown revert")
 )
 
-// SetNameForAddrHash is the EIP-191 digest addr signs for setNameForAddrWithSignature on contract; ERC-1271 and ERC-6492 signers sign it too.
+// SetNameForAddrHash is the EIP-191 digest addr signs for setNameForAddrWithSignature on contract, which ERC-1271 and ERC-6492 signers sign too.
 func SetNameForAddrHash(contract, addr *types.Address, signatureExpiry uint64, name string, coinTypes []*big.Int) (*types.Hash, error) {
 	if contract == nil || addr == nil {
 		return nil, errors.New("l2reverseregistrar: setNameForAddrHash: contract or addr is nil")
@@ -152,7 +152,7 @@ func EncodeNameForAddr(addr *types.Address) ([]byte, error) {
 	return calldata, nil
 }
 
-// DecodeNameForAddr decodes nameForAddr's string; an unnamed address yields "".
+// DecodeNameForAddr decodes nameForAddr's string, where an unnamed address yields "".
 func DecodeNameForAddr(data []byte) (string, error) {
 	v, err := nameForAddrFn.DecodeSingleReturn[string](data)
 	if err != nil {
@@ -205,7 +205,7 @@ func DecodeError(data []byte) error {
 	return fmt.Errorf("%w: 0x%x", ErrUnknown, data)
 }
 
-// MapRevertError maps a revert in err to DecodeError's result, keeping err in the chain; empty revert data is left as is.
+// MapRevertError maps a revert in err to DecodeError's result, keeping err in the chain and leaving empty revert data as is.
 func MapRevertError(err error) error {
 	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
 	if ok && rpcErr == nil {

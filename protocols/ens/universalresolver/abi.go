@@ -13,7 +13,7 @@ import (
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
-// Interface ids the deployed UniversalResolverV2 reports through supportsInterface; ENSIP-23's 0xcd191b34 is stale.
+// Interface ids the deployed UniversalResolverV2 reports through supportsInterface, not ENSIP-23's stale 0xcd191b34.
 var (
 	IUniversalResolverID                   = [4]byte{0x6c, 0xd2, 0xd0, 0x9b}
 	IUniversalResolverExtendedID           = [4]byte{0x9e, 0x2a, 0xf8, 0x3e}
@@ -158,7 +158,7 @@ func EncodeMulticall(calls [][]byte) ([]byte, error) {
 	return calldata, nil
 }
 
-// DecodeMulticall splits a multicall resolve result into one item per call; check each with MulticallItemError.
+// DecodeMulticall splits a multicall resolve result into one item per call, each to be checked with MulticallItemError.
 func DecodeMulticall(result []byte) ([][]byte, error) {
 	vals, err := abi.Unpack(abi.NewTypes(abi.Slice(abi.Bytes)), result)
 	if err != nil {
@@ -510,7 +510,7 @@ func EncodeHTTPError(status uint16, message string) ([]byte, error) {
 	return append(selector[:], args...), nil
 }
 
-// DecodeError maps UniversalResolver revert data to its sentinel or typed error; Error(string) and Panic keep their reason.
+// DecodeError maps UniversalResolver revert data to its sentinel or typed error, and Error(string) and Panic keep their reason.
 func DecodeError(data []byte) error {
 	if len(data) < 4 {
 		return fmt.Errorf("%w: 0x%x", ErrUnknown, data)

@@ -604,7 +604,7 @@ func FuzzPoolSwapThroughClient(f *testing.F) {
 			return nil
 		}).Once()
 
-		signed, err := NewPool(c).Swap(t.Context(), bind.NewTransactOptions(key, tmpl), NewSwapRequest(pool, recipient, zeroForOne, amountSpecified, sqrtPriceLimitX96, callbackData))
+		signed, err := NewPoolActionsWriter(c).Swap(t.Context(), bind.NewTransactOptions(key, tmpl), NewSwapRequest(pool, recipient, zeroForOne, amountSpecified, sqrtPriceLimitX96, callbackData))
 		require.NoError(t, err)
 		hash, err := signed.Hash()
 		require.NoError(t, err)

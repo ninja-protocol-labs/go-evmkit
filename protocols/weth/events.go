@@ -10,8 +10,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc20"
 )
 
-// ExtractDeposits pulls every Deposit-shaped log out of logs, from any WETH9-shaped contract;
-// filter by Contract afterward.
+// ExtractDeposits pulls every Deposit-shaped log out of logs from any WETH9-shaped contract, so filter by Contract afterward.
 func ExtractDeposits(logs []core.Log) ([]DepositEvent, error) {
 	var deposits []DepositEvent
 	for i, log := range logs {
@@ -45,8 +44,7 @@ func ExtractDeposits(logs []core.Log) ([]DepositEvent, error) {
 	return deposits, nil
 }
 
-// ExtractWithdrawals pulls every Withdrawal-shaped log out of logs, from any WETH9-shaped
-// contract; filter by Contract afterward.
+// ExtractWithdrawals pulls every Withdrawal-shaped log out of logs from any WETH9-shaped contract, so filter by Contract afterward.
 func ExtractWithdrawals(logs []core.Log) ([]WithdrawalEvent, error) {
 	var withdrawals []WithdrawalEvent
 	for i, log := range logs {
@@ -80,7 +78,8 @@ func ExtractWithdrawals(logs []core.Log) ([]WithdrawalEvent, error) {
 	return withdrawals, nil
 }
 
-// ExtractTransfers pulls every ERC-20 Transfer log out of logs; WETH without Deposit/Withdrawal (e.g. Arbitrum's aeWETH) wraps as a mint from and unwraps as a burn to the zero address.
+// ExtractTransfers pulls every ERC-20 Transfer log out of logs.
+// WETH without Deposit/Withdrawal (e.g. Arbitrum's aeWETH) wraps as a mint from and unwraps as a burn to the zero address.
 func ExtractTransfers(logs []core.Log) ([]erc20.TransferEvent, error) {
 	transfers, err := erc20.ExtractTransfers(logs)
 	if err != nil {

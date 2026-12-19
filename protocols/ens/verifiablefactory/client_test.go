@@ -145,7 +145,7 @@ func TestReadsRejectMalformedResult(t *testing.T) {
 		return nil
 	}).Times(3)
 
-	f := New(c)
+	f := NewVerifiableFactoryReader(c)
 	_, err := f.ProxyLogic(t.Context(), nil, NewContractRequest(factory))
 	require.ErrorContains(t, err, "verifiablefactory: decodeAddress: ")
 	_, err = f.GetVerifiableProxyData(t.Context(), nil, NewContractRequest(factory))
@@ -255,7 +255,7 @@ func TestDeployProxySignsAndSendsToTheFactory(t *testing.T) {
 		return nil
 	}).Once()
 
-	signed, err := New(c).DeployProxy(t.Context(), bind.NewTransactOptions(key, tmpl), NewDeployProxyRequest(factory, impl, big.NewInt(777), []byte{0xde, 0xad, 0xbe, 0xef}))
+	signed, err := NewVerifiableFactoryWriter(c).DeployProxy(t.Context(), bind.NewTransactOptions(key, tmpl), NewDeployProxyRequest(factory, impl, big.NewInt(777), []byte{0xde, 0xad, 0xbe, 0xef}))
 	require.NoError(t, err)
 	hash, err := signed.Hash()
 	require.NoError(t, err)
@@ -297,7 +297,7 @@ func TestUpgradeToAndCallSignsAndSendsToTheProxy(t *testing.T) {
 		return nil
 	}).Once()
 
-	signed, err := New(c).UpgradeToAndCall(t.Context(), bind.NewTransactOptions(key, tmpl), NewUpgradeToAndCallRequest(proxy, impl, []byte{0x12, 0x34}))
+	signed, err := NewVerifiableFactoryWriter(c).UpgradeToAndCall(t.Context(), bind.NewTransactOptions(key, tmpl), NewUpgradeToAndCallRequest(proxy, impl, []byte{0x12, 0x34}))
 	require.NoError(t, err)
 	hash, err := signed.Hash()
 	require.NoError(t, err)
@@ -336,12 +336,12 @@ func TestTransactionsMapEstimateRevertToTypedErrors(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x40dde935"`)})
 	}).Once()
 
-	signed, err := New(c).DeployProxy(t.Context(), bind.NewTransactOptions(key, tmpl), NewDeployProxyRequest(factory, impl, big.NewInt(1), nil))
+	signed, err := NewVerifiableFactoryWriter(c).DeployProxy(t.Context(), bind.NewTransactOptions(key, tmpl), NewDeployProxyRequest(factory, impl, big.NewInt(1), nil))
 	require.ErrorIs(t, err, ErrImplementationCannotBeZeroAddress)
 	require.ErrorContains(t, err, "verifiablefactory: deployProxy: ")
 	require.Nil(t, signed)
 
-	signed, err = New(c).UpgradeToAndCall(t.Context(), bind.NewTransactOptions(key, tmpl), NewUpgradeToAndCallRequest(proxy, impl, nil))
+	signed, err = NewVerifiableFactoryWriter(c).UpgradeToAndCall(t.Context(), bind.NewTransactOptions(key, tmpl), NewUpgradeToAndCallRequest(proxy, impl, nil))
 	require.ErrorIs(t, err, ErrImplementationNotSet)
 	require.ErrorContains(t, err, "verifiablefactory: upgradeToAndCall: ")
 	require.Nil(t, signed)

@@ -108,7 +108,7 @@ func DecodeError(data []byte) error {
 	return ethregistrar.DecodeError(data)
 }
 
-// MapRevertError maps a revert in err to DecodeError's result, falling back to the payment token's ERC-20 errors; empty revert data is left as is.
+// MapRevertError maps a revert in err to DecodeError's result, falling back to the payment token's ERC-20 errors and leaving empty revert data as is.
 func MapRevertError(err error) error {
 	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
 	if ok && rpcErr == nil {

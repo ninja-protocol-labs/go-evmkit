@@ -107,7 +107,7 @@ func NewExactOutputParams(currencyOut Currency, path []PathKey, minHopPriceX36 [
 	}
 }
 
-// ExecuteActionsRequest is executeActions(abi.encode(actions, params))'s input on Contract; NativeAmount, if set, is sent as msg.value.
+// ExecuteActionsRequest is executeActions(abi.encode(actions, params))'s input on Contract, sending NativeAmount, if set, as msg.value.
 type ExecuteActionsRequest struct {
 	Contract     *types.Address
 	Actions      []byte

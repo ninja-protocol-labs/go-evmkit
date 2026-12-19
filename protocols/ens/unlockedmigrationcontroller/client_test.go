@@ -157,7 +157,7 @@ func TestSimulationsMapRevertToTypedErrors(t *testing.T) {
 			c := mocks.NewClient(t)
 			c.EXPECT().Call(mock.Anything, mock.Anything).Return(fmt.Errorf("rpc: eth_call: %w", &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(tc.data)})).Once()
 
-			err := New(c).CallMigrateWrapped(t.Context(), nil, NewMigrateRequest(nameWrapper, controller, holder, md))
+			err := NewUnlockedMigrationControllerReader(c).CallMigrateWrapped(t.Context(), nil, NewMigrateRequest(nameWrapper, controller, holder, md))
 			require.ErrorIs(t, err, tc.want)
 			require.ErrorContains(t, err, "unlockedmigrationcontroller: callMigrateWrapped: ")
 		})
@@ -173,9 +173,9 @@ func TestReadsRejectMalformedResult(t *testing.T) {
 		return nil
 	}).Twice()
 
-	_, err := New(c).Graveyard(t.Context(), nil, NewContractRequest(contract))
+	_, err := NewUnlockedMigrationControllerReader(c).Graveyard(t.Context(), nil, NewContractRequest(contract))
 	require.ErrorContains(t, err, "unlockedmigrationcontroller: decodeAddress: ")
-	_, err = New(c).IsContractNamer(t.Context(), nil, NewNamerRequest(contract, contract))
+	_, err = NewUnlockedMigrationControllerReader(c).IsContractNamer(t.Context(), nil, NewNamerRequest(contract, contract))
 	require.ErrorContains(t, err, "unlockedmigrationcontroller: decodeIsContractNamer: ")
 }
 
@@ -330,7 +330,7 @@ func TestWritesMapEstimateRevertToTypedErrors(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x08c379a000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000058577261707065644572726f723a3a30786564656333353639656234663634376265613663616133363333336338313664376234366664636230356639343636656361636331343065613863363666616631356233643966310000000000000000"`)})
 	}).Once()
 
-	signed, err := New(c).MigrateWrapped(t.Context(), bind.NewTransactOptions(key, tmpl), NewMigrateRequest(nameWrapper, controller, holder, NewMigrationData("tess", holder, holder, holder)))
+	signed, err := NewUnlockedMigrationControllerWriter(c).MigrateWrapped(t.Context(), bind.NewTransactOptions(key, tmpl), NewMigrateRequest(nameWrapper, controller, holder, NewMigrationData("tess", holder, holder, holder)))
 	require.ErrorIs(t, err, ErrNameDataMismatch)
 	require.Nil(t, signed)
 }

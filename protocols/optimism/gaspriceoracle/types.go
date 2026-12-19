@@ -11,7 +11,7 @@ import (
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
-// GetL1FeeRequest is getL1Fee(UnsignedTx)'s input on Contract; UnsignedTx is a transaction's SigningPayload.
+// GetL1FeeRequest is getL1Fee(UnsignedTx)'s input on Contract, where UnsignedTx is a transaction's SigningPayload.
 type GetL1FeeRequest struct {
 	Contract   *types.Address
 	UnsignedTx []byte
@@ -40,7 +40,7 @@ func (r *GetL1FeeRequest) Validate() error {
 	return nil
 }
 
-// GetL1FeeUpperBoundRequest is getL1FeeUpperBound(UnsignedTxSize)'s input on Contract; UnsignedTxSize is len(SigningPayload), not the signed length.
+// GetL1FeeUpperBoundRequest is getL1FeeUpperBound(UnsignedTxSize)'s input on Contract, where UnsignedTxSize is len(SigningPayload), not the signed length.
 type GetL1FeeUpperBoundRequest struct {
 	Contract       *types.Address
 	UnsignedTxSize uint64
@@ -160,8 +160,8 @@ func (r *IsJovianRequest) Validate() error {
 	return nil
 }
 
-// QuoteTxRequest asks the oracle at Contract for Tx's L1 and operator fees; Tx is a packed, possibly unsigned transaction.
-// GasEstimate is the unbuffered gas estimate for the displayed operator fee; 0 skips it.
+// QuoteTxRequest asks the oracle at Contract for the L1 and operator fees of Tx, a packed and possibly unsigned transaction.
+// GasEstimate is the unbuffered gas estimate for the displayed operator fee, and 0 skips it.
 type QuoteTxRequest struct {
 	Contract    *types.Address
 	Tx          core.Transaction
@@ -196,11 +196,11 @@ func (r *QuoteTxRequest) Validate() error {
 type TxFeeQuote struct {
 	// Block is the block parameter every call ran against.
 	Block string
-	// L1Fee is getL1Fee(SigningPayload) at Block; the charge uses the including block's L1 prices, so it can differ.
+	// L1Fee is getL1Fee(SigningPayload) at Block, which can differ from the charge priced at the including block's L1 prices.
 	L1Fee *big.Int
 	// OperatorFeeLimit is getOperatorFee(gasLimit), what the txpool reserves.
 	OperatorFeeLimit *big.Int
-	// OperatorFeeEstimate is getOperatorFee(GasEstimate) for display; nil when GasEstimate was 0.
+	// OperatorFeeEstimate is getOperatorFee(GasEstimate) for display, or nil when GasEstimate was 0.
 	OperatorFeeEstimate *big.Int
 }
 
@@ -233,7 +233,7 @@ func (q *TxFeeQuote) BalanceBudget(txn core.Transaction, l1BufferPct uint64) (*b
 }
 
 // SendMaxValueRequest asks how much of Balance Tx can send once the oracle at Contract has priced it.
-// Tx is the final envelope (nonce, gas, fees, to, data) with its value set to Balance; L1BufferPct is the headroom on the L1 upper bound.
+// Tx is the final envelope (nonce, gas, fees, to, data) with value set to Balance, and L1BufferPct is the headroom on the L1 upper bound.
 type SendMaxValueRequest struct {
 	Contract    *types.Address
 	Tx          core.Transaction
@@ -324,7 +324,7 @@ func NewReceiptFee(execution, l1, operator *big.Int) *ReceiptFee {
 	}
 }
 
-// ReceiptFields holds the OP Stack fields of a receipt; each is nil (or "") when the receipt omits it.
+// ReceiptFields holds the OP Stack fields of a receipt, each nil (or "") when the receipt omits it.
 type ReceiptFields struct {
 	L1GasPrice            *big.Int
 	L1GasUsed             *big.Int

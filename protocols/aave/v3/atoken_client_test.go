@@ -100,7 +100,7 @@ func TestATokenReadsSendCallAndDecode(t *testing.T) {
 
 func TestATokenReadsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	aToken := types.MustNewAddressFromHex("0x96e32dE4B1d1617B8c2AE13a88B9cC287239b13f")
-	a := NewAToken(mocks.NewClient(t))
+	a := NewATokenReader(mocks.NewClient(t))
 	ctx := t.Context()
 
 	for name, call := range map[string]func() (any, error){
@@ -130,7 +130,7 @@ func TestATokenReadsRejectMalformedResult(t *testing.T) {
 				*e.Result.(*string) = result
 				return nil
 			}).Times(8)
-			a := NewAToken(c)
+			a := NewATokenReader(c)
 			ctx := t.Context()
 			req := NewATokenRequest(aToken)
 			userReq := NewATokenUserRequest(aToken, user)
@@ -159,7 +159,7 @@ func TestATokenReadsKeepRevertAndTransportErrors(t *testing.T) {
 	revert := &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0xdeadbeef"`)}
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(fmt.Errorf("rpc: eth_call: %w", revert)).Once()
-	scaled, err := NewAToken(c).ScaledBalanceOf(t.Context(), nil, NewATokenUserRequest(aToken, user))
+	scaled, err := NewATokenReader(c).ScaledBalanceOf(t.Context(), nil, NewATokenUserRequest(aToken, user))
 	require.Nil(t, scaled)
 	require.ErrorIs(t, err, ErrUnknown)
 	var rpcErr *rpc.ResponseError
@@ -168,7 +168,7 @@ func TestATokenReadsKeepRevertAndTransportErrors(t *testing.T) {
 	dial := errors.New("dial tcp: connection refused")
 	c = mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(dial).Once()
-	asset, err := NewAToken(c).UnderlyingAssetAddress(t.Context(), nil, NewATokenRequest(aToken))
+	asset, err := NewATokenReader(c).UnderlyingAssetAddress(t.Context(), nil, NewATokenRequest(aToken))
 	require.Nil(t, asset)
 	require.ErrorIs(t, err, dial)
 	require.False(t, errors.Is(err, ErrUnknown))

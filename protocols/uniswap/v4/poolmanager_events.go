@@ -9,7 +9,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// ExtractInitialize pulls every Initialize-shaped log out of logs, from any contract; filter by Contract afterward.
+// ExtractInitialize pulls every Initialize-shaped log out of logs from any contract, so filter by Contract afterward.
 func ExtractInitialize(logs []core.Log) ([]InitializeEvent, error) {
 	var inits []InitializeEvent
 	for i, log := range logs {
@@ -69,7 +69,7 @@ func ExtractInitialize(logs []core.Log) ([]InitializeEvent, error) {
 	return inits, nil
 }
 
-// ExtractModifyLiquidity pulls every ModifyLiquidity-shaped log out of logs; see ExtractInitialize.
+// ExtractModifyLiquidity pulls every ModifyLiquidity-shaped log out of logs from any contract, so filter by Contract afterward.
 func ExtractModifyLiquidity(logs []core.Log) ([]ModifyLiquidityEvent, error) {
 	var mods []ModifyLiquidityEvent
 	for i, log := range logs {
@@ -123,7 +123,7 @@ func ExtractModifyLiquidity(logs []core.Log) ([]ModifyLiquidityEvent, error) {
 	return mods, nil
 }
 
-// ExtractSwap pulls every Swap-shaped log out of logs; see ExtractInitialize.
+// ExtractSwap pulls every Swap-shaped log out of logs from any contract, so filter by Contract afterward.
 func ExtractSwap(logs []core.Log) ([]SwapEvent, error) {
 	var swaps []SwapEvent
 	for i, log := range logs {
@@ -183,7 +183,7 @@ func ExtractSwap(logs []core.Log) ([]SwapEvent, error) {
 	return swaps, nil
 }
 
-// ExtractDonate pulls every Donate-shaped log out of logs; see ExtractInitialize.
+// ExtractDonate pulls every Donate-shaped log out of logs from any contract, so filter by Contract afterward.
 func ExtractDonate(logs []core.Log) ([]DonateEvent, error) {
 	var donates []DonateEvent
 	for i, log := range logs {
@@ -227,7 +227,7 @@ func ExtractDonate(logs []core.Log) ([]DonateEvent, error) {
 	return donates, nil
 }
 
-// ExtractProtocolFeeControllerUpdated pulls every ProtocolFeeControllerUpdated-shaped log out of logs; see ExtractInitialize.
+// ExtractProtocolFeeControllerUpdated pulls every ProtocolFeeControllerUpdated-shaped log out of logs from any contract, so filter by Contract afterward.
 func ExtractProtocolFeeControllerUpdated(logs []core.Log) ([]ProtocolFeeControllerUpdatedEvent, error) {
 	var updates []ProtocolFeeControllerUpdatedEvent
 	for i, log := range logs {
@@ -257,7 +257,7 @@ func ExtractProtocolFeeControllerUpdated(logs []core.Log) ([]ProtocolFeeControll
 	return updates, nil
 }
 
-// ExtractProtocolFeeUpdated pulls every ProtocolFeeUpdated-shaped log out of logs; see ExtractInitialize.
+// ExtractProtocolFeeUpdated pulls every ProtocolFeeUpdated-shaped log out of logs from any contract, so filter by Contract afterward.
 func ExtractProtocolFeeUpdated(logs []core.Log) ([]ProtocolFeeUpdatedEvent, error) {
 	var updates []ProtocolFeeUpdatedEvent
 	for i, log := range logs {

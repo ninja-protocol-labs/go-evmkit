@@ -67,7 +67,7 @@ func TestRouterCallExecuteActionsSendsCallAndNativeAmount(t *testing.T) {
 					return nil
 				}).Once()
 
-				require.NoError(t, NewRouter(c).CallExecuteActions(t.Context(), opts, NewExecuteActionsRequest(router, actions, params, tc.native)))
+				require.NoError(t, NewRouterReader(c).CallExecuteActions(t.Context(), opts, NewExecuteActionsRequest(router, actions, params, tc.native)))
 				if opts != nil {
 					require.Nil(t, opts.Value)
 				}
@@ -75,7 +75,7 @@ func TestRouterCallExecuteActionsSendsCallAndNativeAmount(t *testing.T) {
 		})
 	}
 
-	err = NewRouter(mocks.NewClient(t)).CallExecuteActions(t.Context(), bind.NewCallOptions().WithValue(big.NewInt(1)), NewExecuteActionsRequest(router, actions, params, nil))
+	err = NewRouterReader(mocks.NewClient(t)).CallExecuteActions(t.Context(), bind.NewCallOptions().WithValue(big.NewInt(1)), NewExecuteActionsRequest(router, actions, params, nil))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv4: callExecuteActions: invalid options: value must be nil")
 }
@@ -122,7 +122,7 @@ func TestRouterCallExecuteActionsMapsRevertToSentinel(t *testing.T) {
 			c := mocks.NewClient(t)
 			c.EXPECT().Call(mock.Anything, mock.Anything).Return(rpcErr).Once()
 
-			err := NewRouter(c).CallExecuteActions(t.Context(), nil, NewExecuteActionsRequest(router, []byte{ActionSettleAll}, [][]byte{{0x01}}, nil))
+			err := NewRouterReader(c).CallExecuteActions(t.Context(), nil, NewExecuteActionsRequest(router, []byte{ActionSettleAll}, [][]byte{{0x01}}, nil))
 			require.ErrorIs(t, err, tc.want)
 			require.ErrorContains(t, err, "uniswapv4: callExecuteActions: ")
 			got, ok := errors.AsType[*rpc.ResponseError](err)
@@ -262,7 +262,7 @@ func TestRouterExecuteActionsSignsAndSends(t *testing.T) {
 			}).Once()
 
 			opts := bind.NewTransactOptions(key, tmpl)
-			signed, err := NewRouter(c).ExecuteActions(t.Context(), opts, NewExecuteActionsRequest(router, actions, params, tc.native))
+			signed, err := NewRouterWriter(c).ExecuteActions(t.Context(), opts, NewExecuteActionsRequest(router, actions, params, tc.native))
 			require.NoError(t, err)
 			hash, err := signed.Hash()
 			require.NoError(t, err)
@@ -321,7 +321,7 @@ func TestRouterExecuteActionsMapsEstimateRevertToSentinel(t *testing.T) {
 				return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: data})
 			}).Once()
 
-			signed, err := NewRouter(c).ExecuteActions(t.Context(), bind.NewTransactOptions(key, tmpl), NewExecuteActionsRequest(testHooks, []byte{ActionSettleAll}, [][]byte{{0x01}}, nil))
+			signed, err := NewRouterWriter(c).ExecuteActions(t.Context(), bind.NewTransactOptions(key, tmpl), NewExecuteActionsRequest(testHooks, []byte{ActionSettleAll}, [][]byte{{0x01}}, nil))
 			require.ErrorIs(t, err, tc.want)
 			require.ErrorContains(t, err, "uniswapv4: executeActions: ")
 			require.NotErrorIs(t, err, ErrUnknown)
@@ -344,7 +344,7 @@ func TestRouterExecuteActionsReturnsSignedTxOnBroadcastFailure(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("dial tcp: connection refused")).Twice()
 
-	signed, err := NewRouter(c).ExecuteActions(t.Context(), bind.NewTransactOptions(key, tmpl), NewExecuteActionsRequest(testHooks, []byte{ActionSettleAll}, [][]byte{{0x01}}, big.NewInt(5)))
+	signed, err := NewRouterWriter(c).ExecuteActions(t.Context(), bind.NewTransactOptions(key, tmpl), NewExecuteActionsRequest(testHooks, []byte{ActionSettleAll}, [][]byte{{0x01}}, big.NewInt(5)))
 	require.ErrorContains(t, err, "uniswapv4: executeActions: ")
 	require.ErrorContains(t, err, "connection refused")
 	require.NotErrorIs(t, err, ErrUnknown)
@@ -357,7 +357,7 @@ func TestRouterCallPassesThroughTransportError(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("dial tcp: connection refused")).Once()
 
-	err := NewRouter(c).CallExecuteActions(t.Context(), nil, NewExecuteActionsRequest(testHooks, []byte{ActionSettleAll}, [][]byte{{0x01}}, nil))
+	err := NewRouterReader(c).CallExecuteActions(t.Context(), nil, NewExecuteActionsRequest(testHooks, []byte{ActionSettleAll}, [][]byte{{0x01}}, nil))
 	require.EqualError(t, err, "uniswapv4: callExecuteActions: dial tcp: connection refused")
 	require.NotErrorIs(t, err, ErrUnknown)
 }

@@ -234,7 +234,7 @@ func FuzzPairSwapThroughClient(f *testing.F) {
 			return nil
 		}).Once()
 
-		signed, err := NewPair(c).Swap(t.Context(), bind.NewTransactOptions(key, tmpl), NewSwapRequest(pair, amount0Out, amount1Out, to, swapData))
+		signed, err := NewPairWriter(c).Swap(t.Context(), bind.NewTransactOptions(key, tmpl), NewSwapRequest(pair, amount0Out, amount1Out, to, swapData))
 		require.NoError(t, err)
 		hash, err := signed.Hash()
 		require.NoError(t, err)
@@ -290,7 +290,7 @@ func FuzzPairReadsSurviveArbitraryResult(f *testing.F) {
 			*e.Result.(*string) = encoding.Hex.EncodePrefixed(result)
 			return nil
 		}).Times(6)
-		p := NewPair(c)
+		p := NewPairReader(c)
 
 		reserves, err := p.GetReserves(t.Context(), nil, NewGetReservesRequest(pair))
 		require.True(t, (err == nil) != (reserves == nil))

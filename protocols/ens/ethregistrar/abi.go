@@ -327,7 +327,7 @@ func DecodeAddress(data []byte) (*types.Address, error) {
 	return v, nil
 }
 
-// DecodeError maps ETHRegistrar and rent price oracle revert data to its sentinel or typed error; Error(string) keeps its reason.
+// DecodeError maps ETHRegistrar and rent price oracle revert data to its sentinel or typed error, and Error(string) keeps its reason.
 func DecodeError(data []byte) error {
 	if len(data) < 4 {
 		return fmt.Errorf("%w: 0x%x", ErrUnknown, data)

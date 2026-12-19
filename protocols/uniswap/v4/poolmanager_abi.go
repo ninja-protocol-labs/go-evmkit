@@ -21,7 +21,7 @@ var liquidityParamsTuple = abi.Tuple(abi.Int24, abi.Int24, abi.Int256, abi.Bytes
 // swapAmountParamsTuple mirrors SwapParams: (zeroForOne, amountSpecified, sqrtPriceLimitX96).
 var swapAmountParamsTuple = abi.Tuple(abi.Bool, abi.Int256, abi.Uint160)
 
-// Function signatures from IPoolManager; BalanceDelta returns are Bytes32 since each packs two int128s.
+// Function signatures from IPoolManager, with BalanceDelta returns as Bytes32 since each packs two int128s.
 var (
 	initializeFn         = abi.NewFunction("initialize", abi.NewTypes(poolKeyTuple, abi.Uint160), abi.NewTypes(abi.Int24))
 	modifyLiquidityFn    = abi.NewFunction("modifyLiquidity", abi.NewTypes(poolKeyTuple, liquidityParamsTuple, abi.Bytes), abi.NewTypes(abi.Bytes32, abi.Bytes32))
@@ -69,7 +69,7 @@ var (
 	ErrUnknown                        = errors.New("unknown revert")
 )
 
-// v4-core library errors PoolManager reverts with; the swap-path ones shared with V4Quoter live in quoter_abi.go.
+// v4-core library errors PoolManager reverts with, except the swap-path ones shared with V4Quoter in quoter_abi.go.
 var (
 	errPoolAlreadyInitialized    = abi.NewError("PoolAlreadyInitialized", abi.NewTypes())
 	errTicksMisordered           = abi.NewError("TicksMisordered", abi.NewTypes(abi.Int24, abi.Int24))

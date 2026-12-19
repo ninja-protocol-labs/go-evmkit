@@ -221,9 +221,9 @@ func TestReadsRejectMalformedResult(t *testing.T) {
 		return nil
 	}).Times(2)
 
-	_, err := New(c).DefaultReverseRegistrar(t.Context(), nil, NewContractRequest(contract))
+	_, err := NewDefaultReverseRegistrarAdapterReader(c).DefaultReverseRegistrar(t.Context(), nil, NewContractRequest(contract))
 	require.ErrorContains(t, err, "defaultreverseregistraradapter: decodeAddress: ")
-	_, err = New(c).IsContractNamer(t.Context(), nil, NewNamerRequest(contract, account))
+	_, err = NewDefaultReverseRegistrarAdapterReader(c).IsContractNamer(t.Context(), nil, NewNamerRequest(contract, account))
 	require.ErrorContains(t, err, "defaultreverseregistraradapter: decodeIsContractNamer: ")
 }
 
@@ -422,7 +422,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		return nil
 	}).Twice()
 
-	require.NoError(t, New(c).CallSetName(ctx, nil, NewSetNameRequest(contract, account, "alice.eth")))
+	require.NoError(t, NewDefaultReverseRegistrarAdapterReader(c).CallSetName(ctx, nil, NewSetNameRequest(contract, account, "alice.eth")))
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithChainID(big.NewInt(11155111)).
@@ -430,7 +430,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		WithGasLimit(120_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, err = New(c).SetName(ctx, bind.NewTransactOptions(key, tmpl), NewSetNameRequest(contract, account, "alice.eth"))
+	_, err = NewDefaultReverseRegistrarAdapterWriter(c).SetName(ctx, bind.NewTransactOptions(key, tmpl), NewSetNameRequest(contract, account, "alice.eth"))
 	require.NoError(t, err)
 }
 
@@ -458,7 +458,7 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 		return &rpc.ResponseError{Code: -32000, Message: "nonce too low"}
 	}).Twice()
 
-	signed, err := New(c).SetName(t.Context(), bind.NewTransactOptions(key, tmpl), NewSetNameRequest(contract, account, "alice.eth"))
+	signed, err := NewDefaultReverseRegistrarAdapterWriter(c).SetName(t.Context(), bind.NewTransactOptions(key, tmpl), NewSetNameRequest(contract, account, "alice.eth"))
 	require.ErrorContains(t, err, "defaultreverseregistraradapter: setName: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotErrorIs(t, err, ErrUnknown)

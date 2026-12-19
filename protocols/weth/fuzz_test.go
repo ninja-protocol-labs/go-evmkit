@@ -163,7 +163,7 @@ func FuzzDepositThroughClient(f *testing.F) {
 		}).Once()
 
 		opts := bind.NewTransactOptions(key, tmpl)
-		signed, err := New(c).Deposit(t.Context(), opts, NewDepositRequest(contract, amount))
+		signed, err := NewWETHWriter(c).Deposit(t.Context(), opts, NewDepositRequest(contract, amount))
 		require.NoError(t, err)
 		hash, err := signed.Hash()
 		require.NoError(t, err)

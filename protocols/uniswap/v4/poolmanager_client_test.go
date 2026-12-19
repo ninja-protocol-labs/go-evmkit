@@ -389,7 +389,7 @@ func TestPoolManagerReadsMapRevertToSentinel(t *testing.T) {
 			c := mocks.NewClient(t)
 			c.EXPECT().Call(mock.Anything, mock.Anything).Return(rpcErr).Once()
 
-			tick, err := New(c).CallInitialize(t.Context(), nil, NewInitializeRequest(pm, key, big.NewInt(1)))
+			tick, err := NewPoolManagerReader(c).CallInitialize(t.Context(), nil, NewInitializeRequest(pm, key, big.NewInt(1)))
 			require.Nil(t, tick)
 			require.ErrorIs(t, err, tc.want)
 			require.ErrorContains(t, err, "uniswapv4: callInitialize: ")
@@ -967,7 +967,7 @@ func TestPoolManagerWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("dial tcp: connection refused")).Twice()
 
-	signed, err := New(c).Initialize(t.Context(), bind.NewTransactOptions(key, tmpl), NewInitializeRequest(pm, poolKey, big.NewInt(1)))
+	signed, err := NewPoolManagerWriter(c).Initialize(t.Context(), bind.NewTransactOptions(key, tmpl), NewInitializeRequest(pm, poolKey, big.NewInt(1)))
 	require.ErrorContains(t, err, "uniswapv4: initialize: ")
 	require.ErrorContains(t, err, "connection refused")
 	require.NotErrorIs(t, err, ErrUnknown)
@@ -979,7 +979,7 @@ func TestPoolManagerReadsPassThroughTransportError(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("dial tcp: connection refused")).Once()
 
-	controller, err := New(c).ProtocolFeeController(t.Context(), nil, NewProtocolFeeControllerRequest(testPoolManager))
+	controller, err := NewProtocolFeesReader(c).ProtocolFeeController(t.Context(), nil, NewProtocolFeeControllerRequest(testPoolManager))
 	require.Nil(t, controller)
 	require.EqualError(t, err, "uniswapv4: protocolFeeController: dial tcp: connection refused")
 	require.NotErrorIs(t, err, ErrUnknown)
@@ -1008,7 +1008,7 @@ func TestPoolManagerCallsPropagateContext(t *testing.T) {
 		return nil
 	}).Twice()
 
-	_, err = New(c).ProtocolFeeController(ctx, nil, NewProtocolFeeControllerRequest(testPoolManager))
+	_, err = NewProtocolFeesReader(c).ProtocolFeeController(ctx, nil, NewProtocolFeeControllerRequest(testPoolManager))
 	require.NoError(t, err)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
@@ -1017,7 +1017,7 @@ func TestPoolManagerCallsPropagateContext(t *testing.T) {
 		WithGasLimit(3_000_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, err = New(c).Sync(ctx, bind.NewTransactOptions(key, tmpl), NewSyncRequest(testPoolManager, testCurrency0))
+	_, err = NewPoolManagerWriter(c).Sync(ctx, bind.NewTransactOptions(key, tmpl), NewSyncRequest(testPoolManager, testCurrency0))
 	require.NoError(t, err)
 }
 

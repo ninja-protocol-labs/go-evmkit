@@ -278,7 +278,7 @@ var (
 	errECDSAInvalidSignatureS      = abi.NewError("ECDSAInvalidSignatureS", abi.NewTypes(abi.Bytes32))
 )
 
-// ErrExecutionFailed, etc. mirror the above custom errors, for errors.Is; ErrUnknown covers reverts no router, Permit2 or v4 mapper recognises.
+// ErrExecutionFailed, etc. mirror the above custom errors for errors.Is, and ErrUnknown covers reverts no router, Permit2 or v4 mapper recognises.
 var (
 	ErrExecutionFailed                 = errors.New("execution failed")
 	ErrETHNotAccepted                  = errors.New("eth not accepted")

@@ -15,7 +15,7 @@ import (
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
-// Interface ids the DefaultReverseRegistrar reports through supportsInterface, besides ERC-165; it does not report ERC-173.
+// Interface ids the DefaultReverseRegistrar reports through supportsInterface besides ERC-165, but not ERC-173.
 var (
 	IDefaultReverseRegistrarID    = [4]byte{0x0c, 0x44, 0xfe, 0xda}
 	IStandaloneReverseRegistrarID = [4]byte{0x4e, 0xc3, 0xbd, 0x23}
@@ -65,7 +65,7 @@ var (
 	ErrUnknown                = errors.New("unknown revert")
 )
 
-// SetNameForAddrHash is the EIP-191 digest addr signs for setNameForAddrWithSignature on contract; ERC-1271 and ERC-6492 signers sign it too.
+// SetNameForAddrHash is the EIP-191 digest addr signs for setNameForAddrWithSignature on contract, ERC-1271 and ERC-6492 signers included.
 func SetNameForAddrHash(contract, addr *types.Address, signatureExpiry uint64, name string) (*types.Hash, error) {
 	if contract == nil || addr == nil {
 		return nil, errors.New("defaultreverseregistrar: setNameForAddrHash: contract or addr is nil")
@@ -115,7 +115,7 @@ func EncodeNameForAddr(addr *types.Address) ([]byte, error) {
 	return calldata, nil
 }
 
-// DecodeNameForAddr decodes nameForAddr's string; an unnamed address yields "".
+// DecodeNameForAddr decodes nameForAddr's string, which is "" for an unnamed address.
 func DecodeNameForAddr(data []byte) (string, error) {
 	v, err := nameForAddrFn.DecodeSingleReturn[string](data)
 	if err != nil {
@@ -156,7 +156,7 @@ func EncodeRenounceOwnership() []byte {
 	return renounceOwnershipFn.SelectorBytes()
 }
 
-// DecodeError maps DefaultReverseRegistrar revert data to its sentinel; Controllable and v4 Ownable reasons map to ErrNotController and the erc173 sentinels.
+// DecodeError maps DefaultReverseRegistrar revert data to its sentinel, mapping Controllable and v4 Ownable reasons to ErrNotController and the erc173 sentinels.
 func DecodeError(data []byte) error {
 	if len(data) < 4 {
 		return fmt.Errorf("%w: 0x%x", ErrUnknown, data)

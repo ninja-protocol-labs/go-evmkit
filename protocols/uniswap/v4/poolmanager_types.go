@@ -15,7 +15,7 @@ type (
 	PoolID   = [32]byte
 )
 
-// PoolKey mirrors PoolKey.sol and identifies a pool on the singleton PoolManager; a zero Currency is native ETH.
+// PoolKey mirrors PoolKey.sol and identifies a pool on the singleton PoolManager, where a zero Currency is native ETH.
 type PoolKey struct {
 	Currency0   Currency
 	Currency1   Currency
@@ -425,7 +425,7 @@ func (r *DonateRequest) Validate() error {
 	return nil
 }
 
-// UnlockRequest is unlock(data)'s input on Contract; Data is handed to the caller's unlockCallback.
+// UnlockRequest is unlock(data)'s input on Contract, and Data is handed to the caller's unlockCallback.
 type UnlockRequest struct {
 	Contract *types.Address
 	Data     []byte
@@ -520,7 +520,7 @@ func (r *TakeRequest) Validate() error {
 	return nil
 }
 
-// SettleRequest is settle()'s input on Contract; NativeAmount, if set, is sent as msg.value.
+// SettleRequest is settle()'s input on Contract, sending NativeAmount, if set, as msg.value.
 type SettleRequest struct {
 	Contract     *types.Address
 	NativeAmount *big.Int
@@ -553,7 +553,7 @@ func (r *SettleRequest) Validate() error {
 	return nil
 }
 
-// SettleForRequest is settleFor(recipient)'s input on Contract; NativeAmount, if set, is sent as msg.value.
+// SettleForRequest is settleFor(recipient)'s input on Contract, sending NativeAmount, if set, as msg.value.
 type SettleForRequest struct {
 	Contract     *types.Address
 	Recipient    *types.Address
@@ -963,7 +963,7 @@ func NewModifyLiquidityEvent(contract *types.Address, id PoolID, sender *types.A
 	}
 }
 
-// SwapEvent mirrors IPoolManager's Swap event; amounts are the pool's deltas and the rest is post-swap pool state.
+// SwapEvent mirrors IPoolManager's Swap event, where amounts are the pool's deltas and the rest is post-swap pool state.
 type SwapEvent struct {
 	Contract     *types.Address
 	Id           PoolID

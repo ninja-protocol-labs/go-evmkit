@@ -21,15 +21,15 @@ const (
 type Label struct {
 	// Input is the label as given.
 	Input string
-	// Output is the normalized label; empty when Err is set.
+	// Output is the normalized label, empty when Err is set.
 	Output string
-	// Type is "ASCII", "Emoji", or the name of the group the text belongs to; empty when Err is set.
+	// Type is "ASCII", "Emoji", or the name of the group the text belongs to, empty when Err is set.
 	Type string
 	// Restricted reports whether the group is an excluded or limited-use script.
 	Restricted bool
 	// Emoji reports whether the label contains an emoji.
 	Emoji bool
-	// Err is why the label cannot be normalized; nil when it can.
+	// Err is why the label cannot be normalized, nil when it can.
 	Err error
 }
 
@@ -61,7 +61,7 @@ func Beautify(name string) (string, error) {
 	return join(labels)
 }
 
-// Split normalizes every label of name independently, reporting each label's type or error; an empty name has no labels.
+// Split normalizes every label of name independently, reporting each label's type or error, and an empty name has no labels.
 func Split(name string) ([]Label, error) {
 	return split(name, false)
 }

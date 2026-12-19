@@ -35,7 +35,7 @@ func (c *LockedChildren) Validate() error {
 	return validateGroups(c.Groups)
 }
 
-// MigrateRequest is the input of migrate on Contract; the caller must own every name or be approved for all by its owner, and each owner must approve Contract on the BaseRegistrar or NameWrapper.
+// MigrateRequest is the input of migrate on Contract, where the caller must own every name or be approved for all by its owner, and each owner must approve Contract on the BaseRegistrar or NameWrapper.
 type MigrateRequest struct {
 	Contract       *types.Address
 	Unwrapped      []unlockedmigrationcontroller.MigrationData

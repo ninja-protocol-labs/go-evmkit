@@ -311,7 +311,7 @@ func FuzzQuoterExactInputSingleThroughClient(f *testing.F) {
 			return nil
 		}).Once()
 
-		quote, err := NewQuoter(c).CallQuoteExactInputSingle(t.Context(), bind.NewCallOptions().WithFrom(testSender).WithBlock(blockTag), NewQuoteExactInputSingleRequest(testPoolManager, NewQuoteExactSingleParams(key, zeroForOne, amount, hookData)))
+		quote, err := NewQuoterQuotesReader(c).CallQuoteExactInputSingle(t.Context(), bind.NewCallOptions().WithFrom(testSender).WithBlock(blockTag), NewQuoteExactInputSingleRequest(testPoolManager, NewQuoteExactSingleParams(key, zeroForOne, amount, hookData)))
 		require.NoError(t, err)
 		require.Zero(t, new(big.Int).Add(amount, big.NewInt(1)).Cmp(quote.AmountOut))
 		require.Zero(t, big.NewInt(21_000).Cmp(quote.GasEstimate))

@@ -9,7 +9,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// ExtractResolversCreated pulls every ResolverCreated log out of logs; filter by Contract afterward.
+// ExtractResolversCreated pulls every ResolverCreated log out of logs, to be filtered by Contract afterward.
 func ExtractResolversCreated(logs []core.Log) ([]ResolverCreatedEvent, error) {
 	var events []ResolverCreatedEvent
 	for i, log := range logs {
@@ -34,7 +34,7 @@ func ExtractResolversCreated(logs []core.Log) ([]ResolverCreatedEvent, error) {
 	return events, nil
 }
 
-// ExtractLinks pulls every Linked log out of logs; filter by Contract afterward.
+// ExtractLinks pulls every Linked log out of logs, to be filtered by Contract afterward.
 func ExtractLinks(logs []core.Log) ([]LinkedEvent, error) {
 	var events []LinkedEvent
 	for i, log := range logs {
@@ -72,7 +72,7 @@ func ExtractLinks(logs []core.Log) ([]LinkedEvent, error) {
 	return events, nil
 }
 
-// ExtractClears pulls every Cleared log out of logs; filter by Contract afterward.
+// ExtractClears pulls every Cleared log out of logs, to be filtered by Contract afterward.
 func ExtractClears(logs []core.Log) ([]ClearedEvent, error) {
 	var events []ClearedEvent
 	for i, log := range logs {
@@ -102,7 +102,7 @@ func ExtractClears(logs []core.Log) ([]ClearedEvent, error) {
 	return events, nil
 }
 
-// ExtractResourceArguments pulls every ResourceArgument log out of logs; filter by Contract afterward.
+// ExtractResourceArguments pulls every ResourceArgument log out of logs, to be filtered by Contract afterward.
 func ExtractResourceArguments(logs []core.Log) ([]ResourceArgumentEvent, error) {
 	var events []ResourceArgumentEvent
 	for i, log := range logs {
@@ -136,7 +136,7 @@ func ExtractResourceArguments(logs []core.Log) ([]ResourceArgumentEvent, error) 
 	return events, nil
 }
 
-// ExtractABIsUpdated pulls every ABIUpdated log out of logs; filter by Contract afterward.
+// ExtractABIsUpdated pulls every ABIUpdated log out of logs, to be filtered by Contract afterward.
 func ExtractABIsUpdated(logs []core.Log) ([]ABIUpdatedEvent, error) {
 	var events []ABIUpdatedEvent
 	for i, log := range logs {
@@ -170,7 +170,7 @@ func ExtractABIsUpdated(logs []core.Log) ([]ABIUpdatedEvent, error) {
 	return events, nil
 }
 
-// ExtractAddressesUpdated pulls every AddressUpdated log out of logs; filter by Contract afterward.
+// ExtractAddressesUpdated pulls every AddressUpdated log out of logs, to be filtered by Contract afterward.
 func ExtractAddressesUpdated(logs []core.Log) ([]AddressUpdatedEvent, error) {
 	var events []AddressUpdatedEvent
 	for i, log := range logs {
@@ -208,7 +208,7 @@ func ExtractAddressesUpdated(logs []core.Log) ([]AddressUpdatedEvent, error) {
 	return events, nil
 }
 
-// ExtractContenthashesUpdated pulls every ContenthashUpdated log out of logs; filter by Contract afterward.
+// ExtractContenthashesUpdated pulls every ContenthashUpdated log out of logs, to be filtered by Contract afterward.
 func ExtractContenthashesUpdated(logs []core.Log) ([]ContenthashUpdatedEvent, error) {
 	var events []ContenthashUpdatedEvent
 	for i, log := range logs {
@@ -242,7 +242,7 @@ func ExtractContenthashesUpdated(logs []core.Log) ([]ContenthashUpdatedEvent, er
 	return events, nil
 }
 
-// ExtractDataUpdated pulls every DataUpdated log out of logs; filter by Contract afterward.
+// ExtractDataUpdated pulls every DataUpdated log out of logs, to be filtered by Contract afterward.
 func ExtractDataUpdated(logs []core.Log) ([]DataUpdatedEvent, error) {
 	var events []DataUpdatedEvent
 	for i, log := range logs {
@@ -284,7 +284,7 @@ func ExtractDataUpdated(logs []core.Log) ([]DataUpdatedEvent, error) {
 	return events, nil
 }
 
-// ExtractInterfacesUpdated pulls every InterfaceUpdated log out of logs; filter by Contract afterward.
+// ExtractInterfacesUpdated pulls every InterfaceUpdated log out of logs, to be filtered by Contract afterward.
 func ExtractInterfacesUpdated(logs []core.Log) ([]InterfaceUpdatedEvent, error) {
 	var events []InterfaceUpdatedEvent
 	for i, log := range logs {
@@ -322,7 +322,7 @@ func ExtractInterfacesUpdated(logs []core.Log) ([]InterfaceUpdatedEvent, error) 
 	return events, nil
 }
 
-// ExtractNamesUpdated pulls every NameUpdated log out of logs; filter by Contract afterward.
+// ExtractNamesUpdated pulls every NameUpdated log out of logs, to be filtered by Contract afterward.
 func ExtractNamesUpdated(logs []core.Log) ([]NameUpdatedEvent, error) {
 	var events []NameUpdatedEvent
 	for i, log := range logs {
@@ -356,7 +356,7 @@ func ExtractNamesUpdated(logs []core.Log) ([]NameUpdatedEvent, error) {
 	return events, nil
 }
 
-// ExtractTextsUpdated pulls every TextUpdated log out of logs; filter by Contract afterward.
+// ExtractTextsUpdated pulls every TextUpdated log out of logs, to be filtered by Contract afterward.
 func ExtractTextsUpdated(logs []core.Log) ([]TextUpdatedEvent, error) {
 	var events []TextUpdatedEvent
 	for i, log := range logs {

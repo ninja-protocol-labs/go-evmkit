@@ -359,7 +359,7 @@ func TestReadsMapRevertToSentinel(t *testing.T) {
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x6be614e365462b0520ef7d3df61b9992ed3bea0c56ead753be7c8b3614e0ce01e4cac41b000000000000000000000000000000000000000000000000000000006b1539cf000000000000000000000000000000000000000000000000000000006b153993"`)}).Once()
-	_, err := New(c).CallRegister(t.Context(), nil, NewRegisterRequest(contract, registration, token))
+	_, err := NewETHRegistrarReader(c).CallRegister(t.Context(), nil, NewRegisterRequest(contract, registration, token))
 	tooNew, ok := errors.AsType[*CommitmentTooNewError](err)
 	require.True(t, ok)
 	require.Equal(t, uint64(1796553167), tooNew.ValidFrom)
@@ -367,7 +367,7 @@ func TestReadsMapRevertToSentinel(t *testing.T) {
 
 	c = mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("dial tcp: connection refused")).Once()
-	available, err := New(c).IsAvailable(t.Context(), nil, NewLabelRequest(contract, "evmkit"))
+	available, err := NewETHRegistrarReader(c).IsAvailable(t.Context(), nil, NewLabelRequest(contract, "evmkit"))
 	require.False(t, available)
 	require.EqualError(t, err, "ethregistrar: isAvailable: dial tcp: connection refused")
 	require.NotErrorIs(t, err, ErrUnknown)
@@ -384,7 +384,7 @@ func TestReadsRejectMalformedResult(t *testing.T) {
 				*e.Result.(*string) = result
 				return nil
 			}).Times(4)
-			e := New(c)
+			e := NewETHRegistrarReader(c)
 
 			seconds, err := e.GracePeriod(t.Context(), nil, NewContractRequest(contract))
 			require.Error(t, err)
@@ -666,7 +666,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		return nil
 	}).Twice()
 
-	age, err := New(c).MinCommitmentAge(ctx, nil, NewContractRequest(contract))
+	age, err := NewETHRegistrarReader(c).MinCommitmentAge(ctx, nil, NewContractRequest(contract))
 	require.NoError(t, err)
 	require.Equal(t, uint64(60), age)
 
@@ -676,7 +676,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		WithGasLimit(60_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, err = New(c).Commit(ctx, bind.NewTransactOptions(key, tmpl), NewCommitmentRequest(contract, [32]byte{1}))
+	_, err = NewETHRegistrarWriter(c).Commit(ctx, bind.NewTransactOptions(key, tmpl), NewCommitmentRequest(contract, [32]byte{1}))
 	require.NoError(t, err)
 }
 
@@ -703,7 +703,7 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 		return &rpc.ResponseError{Code: -32000, Message: "nonce too low"}
 	}).Twice()
 
-	signed, err := New(c).Commit(t.Context(), bind.NewTransactOptions(key, tmpl), NewCommitmentRequest(contract, [32]byte{1}))
+	signed, err := NewETHRegistrarWriter(c).Commit(t.Context(), bind.NewTransactOptions(key, tmpl), NewCommitmentRequest(contract, [32]byte{1}))
 	require.ErrorContains(t, err, "ethregistrar: commit: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotErrorIs(t, err, ErrUnknown)

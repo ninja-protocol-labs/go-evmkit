@@ -142,7 +142,7 @@ func FuzzAggregatorReadsSurviveArbitraryResult(f *testing.F) {
 			*e.Result.(*string) = encoding.Hex.EncodePrefixed(result)
 			return nil
 		}).Times(4)
-		a := NewAggregator(cli)
+		a := NewAggregatorV3Reader(cli)
 
 		version, err := a.Version(t.Context(), nil, NewVersionRequest(feed))
 		require.True(t, (err == nil) != (version == nil))

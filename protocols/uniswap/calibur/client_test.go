@@ -47,7 +47,7 @@ func TestExecuteSignedSendsFromFeePayer(t *testing.T) {
 		return nil
 	}).Once()
 
-	signed, err := New(c).ExecuteSigned(t.Context(), bind.NewTransactOptions(feePayer, tmpl), NewExecuteSignedRequest(account, call, wrapped))
+	signed, err := NewCaliburWriter(c).ExecuteSigned(t.Context(), bind.NewTransactOptions(feePayer, tmpl), NewExecuteSignedRequest(account, call, wrapped))
 	require.NoError(t, err)
 	hash, err := signed.Hash()
 	require.NoError(t, err)
@@ -78,7 +78,7 @@ func TestCallExecuteSignedMapsRevert(t *testing.T) {
 		return &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: raw}
 	}).Once()
 
-	err = New(c).CallExecuteSigned(t.Context(), bind.NewCallOptions().WithFrom(relayer), NewExecuteSignedRequest(account, NewSignedBatchedCall(BatchedCall{}, big.NewInt(0), RootKeyHash, nil, nil), []byte{0x01}))
+	err = NewCaliburReader(c).CallExecuteSigned(t.Context(), bind.NewCallOptions().WithFrom(relayer), NewExecuteSignedRequest(account, NewSignedBatchedCall(BatchedCall{}, big.NewInt(0), RootKeyHash, nil, nil), []byte{0x01}))
 	require.ErrorIs(t, err, ErrInvalidNonce)
 }
 
@@ -99,11 +99,11 @@ func TestGetSeqAndDomainSeparatorClient(t *testing.T) {
 		return nil
 	}).Once()
 
-	seq, err := New(c).GetSeq(t.Context(), nil, NewGetSeqRequest(account, big.NewInt(0)))
+	seq, err := NewCaliburReader(c).GetSeq(t.Context(), nil, NewGetSeqRequest(account, big.NewInt(0)))
 	require.NoError(t, err)
 	require.Equal(t, int64(2), seq.Int64())
 
-	sep, err := New(c).DomainSeparator(t.Context(), nil, NewDomainSeparatorRequest(account))
+	sep, err := NewCaliburReader(c).DomainSeparator(t.Context(), nil, NewDomainSeparatorRequest(account))
 	require.NoError(t, err)
 	require.Equal(t, "0xd69a84545ea383e9646b5fbb6b7dcbe405fd04e5af5f8516a9c125d7be34d052", sep.String())
 }

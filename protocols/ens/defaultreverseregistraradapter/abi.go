@@ -98,7 +98,7 @@ func DecodeIsContractNamer(data []byte) (bool, error) {
 	return v, nil
 }
 
-// DecodeError maps adapter revert data to typed errors; other reverts fall back to defaultreverseregistrar's mapping.
+// DecodeError maps adapter revert data to typed errors and falls back to defaultreverseregistrar's mapping for other reverts.
 func DecodeError(data []byte) error {
 	if len(data) < 4 {
 		return fmt.Errorf("%w: 0x%x", ErrUnknown, data)
@@ -145,7 +145,7 @@ func DecodeError(data []byte) error {
 	return mapped
 }
 
-// MapRevertError maps a revert in err to DecodeError's result, keeping err in the chain; empty revert data is left as is.
+// MapRevertError maps a revert in err to DecodeError's result, keeping err in the chain and leaving empty revert data as is.
 func MapRevertError(err error) error {
 	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
 	if ok && rpcErr == nil {

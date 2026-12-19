@@ -510,37 +510,37 @@ func TestATokenMapsAaveRevertsAndKeepsCause(t *testing.T) {
 	}{
 		{"callTransfer paused", paused[:], func(c *mocks.Client) error {
 			c.EXPECT().Call(mock.Anything, mock.Anything).Return(fmt.Errorf("rpc: eth_call: %w", &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(paused[:]) + `"`)})).Once()
-			_, err := NewAToken(c).CallTransfer(t.Context(), bind.NewCallOptions().WithFrom(user), erc20.NewTransferRequest(aToken, user, big.NewInt(1)))
+			_, err := NewATokenReader(c).CallTransfer(t.Context(), bind.NewCallOptions().WithFrom(user), erc20.NewTransferRequest(aToken, user, big.NewInt(1)))
 			return err
 		}, ErrReservePaused},
 		{"callTransferFrom paused", paused[:], func(c *mocks.Client) error {
 			c.EXPECT().Call(mock.Anything, mock.Anything).Return(fmt.Errorf("rpc: eth_call: %w", &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(paused[:]) + `"`)})).Once()
-			_, err := NewAToken(c).CallTransferFrom(t.Context(), bind.NewCallOptions().WithFrom(user), erc20.NewTransferFromRequest(aToken, user, user, big.NewInt(1)))
+			_, err := NewATokenReader(c).CallTransferFrom(t.Context(), bind.NewCallOptions().WithFrom(user), erc20.NewTransferFromRequest(aToken, user, user, big.NewInt(1)))
 			return err
 		}, ErrReservePaused},
 		{"transfer paused", paused[:], func(c *mocks.Client) error {
 			c.EXPECT().Batch(mock.Anything, mock.Anything).Return(fmt.Errorf("rpc: eth_estimateGas: %w", &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(paused[:]) + `"`)})).Once()
 			tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithChainID(big.NewInt(84532)).WithNonce(1).WithGasFeeCap(big.NewInt(30_000_000_000)).WithGasTipCap(big.NewInt(1_000_000_000))
-			signed, err := NewAToken(c).Transfer(t.Context(), bind.NewTransactOptions(key, tmpl), erc20.NewTransferRequest(aToken, user, big.NewInt(1)))
+			signed, err := NewATokenWriter(c).Transfer(t.Context(), bind.NewTransactOptions(key, tmpl), erc20.NewTransferRequest(aToken, user, big.NewInt(1)))
 			require.Nil(t, signed)
 			return err
 		}, ErrReservePaused},
 		{"permit expired", expired[:], func(c *mocks.Client) error {
 			c.EXPECT().Batch(mock.Anything, mock.Anything).Return(fmt.Errorf("rpc: eth_estimateGas: %w", &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(expired[:]) + `"`)})).Once()
 			tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithChainID(big.NewInt(84532)).WithNonce(1).WithGasFeeCap(big.NewInt(30_000_000_000)).WithGasTipCap(big.NewInt(1_000_000_000))
-			signed, err := NewAToken(c).Permit(t.Context(), bind.NewTransactOptions(key, tmpl), erc2612.NewPermitRequest(aToken, user, user, big.NewInt(1), big.NewInt(1), sig))
+			signed, err := NewATokenWriter(c).Permit(t.Context(), bind.NewTransactOptions(key, tmpl), erc2612.NewPermitRequest(aToken, user, user, big.NewInt(1), big.NewInt(1), sig))
 			require.Nil(t, signed)
 			return err
 		}, ErrInvalidExpiration},
 		{"callTransferFrom over allowance", insufficient, func(c *mocks.Client) error {
 			c.EXPECT().Call(mock.Anything, mock.Anything).Return(fmt.Errorf("rpc: eth_call: %w", &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(insufficient) + `"`)})).Once()
-			_, err := NewAToken(c).CallTransferFrom(t.Context(), bind.NewCallOptions().WithFrom(user), erc20.NewTransferFromRequest(aToken, user, user, big.NewInt(2)))
+			_, err := NewATokenReader(c).CallTransferFrom(t.Context(), bind.NewCallOptions().WithFrom(user), erc20.NewTransferFromRequest(aToken, user, user, big.NewInt(2)))
 			return err
 		}, erc20.ErrInsufficientAllowance},
 		{"transferFrom over allowance", insufficient, func(c *mocks.Client) error {
 			c.EXPECT().Batch(mock.Anything, mock.Anything).Return(fmt.Errorf("rpc: eth_estimateGas: %w", &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(insufficient) + `"`)})).Once()
 			tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithChainID(big.NewInt(84532)).WithNonce(1).WithGasFeeCap(big.NewInt(30_000_000_000)).WithGasTipCap(big.NewInt(1_000_000_000))
-			signed, err := NewAToken(c).TransferFrom(t.Context(), bind.NewTransactOptions(key, tmpl), erc20.NewTransferFromRequest(aToken, user, user, big.NewInt(2)))
+			signed, err := NewATokenWriter(c).TransferFrom(t.Context(), bind.NewTransactOptions(key, tmpl), erc20.NewTransferFromRequest(aToken, user, user, big.NewInt(2)))
 			require.Nil(t, signed)
 			return err
 		}, erc20.ErrInsufficientAllowance},
@@ -572,7 +572,7 @@ func TestATokenWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32000, Message: "insufficient funds for gas * price + value"}).Twice()
 
-	signed, err := NewAToken(c).Transfer(t.Context(), bind.NewTransactOptions(key, tmpl), erc20.NewTransferRequest(aToken, user, big.NewInt(1)))
+	signed, err := NewATokenWriter(c).Transfer(t.Context(), bind.NewTransactOptions(key, tmpl), erc20.NewTransferRequest(aToken, user, big.NewInt(1)))
 	require.ErrorContains(t, err, "aavev3: transfer: ")
 	require.ErrorContains(t, err, "insufficient funds")
 	require.NotNil(t, signed)

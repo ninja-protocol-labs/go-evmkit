@@ -313,7 +313,7 @@ func TestReadsRejectMalformedResult(t *testing.T) {
 				*e.Result.(*string) = result
 				return nil
 			}).Times(3)
-			e := New(c)
+			e := NewEnhancedAccessControlReader(c)
 
 			has, err := e.HasRoles(t.Context(), nil, NewRolesRequest(contract, big.NewInt(1), big.NewInt(1), account))
 			require.Error(t, err)
@@ -593,7 +593,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		return nil
 	}).Twice()
 
-	has, err := New(c).HasRoles(ctx, nil, NewRolesRequest(contract, big.NewInt(7), big.NewInt(1), account))
+	has, err := NewEnhancedAccessControlReader(c).HasRoles(ctx, nil, NewRolesRequest(contract, big.NewInt(7), big.NewInt(1), account))
 	require.NoError(t, err)
 	require.True(t, has)
 
@@ -603,7 +603,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		WithGasLimit(60_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, err = New(c).GrantRoles(ctx, bind.NewTransactOptions(key, tmpl), NewRolesRequest(contract, big.NewInt(7), big.NewInt(1), account))
+	_, err = NewEnhancedAccessControlWriter(c).GrantRoles(ctx, bind.NewTransactOptions(key, tmpl), NewRolesRequest(contract, big.NewInt(7), big.NewInt(1), account))
 	require.NoError(t, err)
 }
 
@@ -631,7 +631,7 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 		return &rpc.ResponseError{Code: -32000, Message: "nonce too low"}
 	}).Twice()
 
-	signed, err := New(c).RevokeRoles(t.Context(), bind.NewTransactOptions(key, tmpl), NewRolesRequest(contract, big.NewInt(7), big.NewInt(1), account))
+	signed, err := NewEnhancedAccessControlWriter(c).RevokeRoles(t.Context(), bind.NewTransactOptions(key, tmpl), NewRolesRequest(contract, big.NewInt(7), big.NewInt(1), account))
 	require.ErrorContains(t, err, "enhancedaccesscontrol: revokeRoles: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotErrorIs(t, err, ErrUnknown)

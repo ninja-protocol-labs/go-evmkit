@@ -20,7 +20,7 @@ const (
 	delegationDeadlineName  = "deadline"
 )
 
-// DelegationDomainVersion is EIP712Base's EIP712_REVISION; a debt token's domain is its name(), this version, the chain and the token.
+// DelegationDomainVersion is EIP712Base's EIP712_REVISION, used with the debt token's name(), the chain and the token as its domain.
 const DelegationDomainVersion = "1"
 
 // delegationTypes is the EIP-712 schema DebtTokenBase hashes with DELEGATION_WITH_SIG_TYPEHASH.
@@ -172,7 +172,7 @@ func (r *BorrowAllowanceRequest) Validate() error {
 	return nil
 }
 
-// ApproveDelegationRequest is approveDelegation's input on the debt token Contract; Amount replaces the allowance, so 0 revokes it.
+// ApproveDelegationRequest is approveDelegation's input on the debt token Contract, where Amount replaces the allowance and 0 revokes it.
 type ApproveDelegationRequest struct {
 	Contract  *types.Address
 	Delegatee *types.Address
@@ -256,7 +256,7 @@ func (r *RenounceDelegationRequest) Validate() error {
 	return nil
 }
 
-// DelegationWithSigRequest is delegationWithSig's input on the debt token Contract; Signature is Delegator's over a DelegationWithSig.
+// DelegationWithSigRequest is delegationWithSig's input on the debt token Contract, signed by Delegator over a DelegationWithSig.
 type DelegationWithSigRequest struct {
 	Contract  *types.Address
 	Delegator *types.Address
@@ -329,7 +329,7 @@ func (r *DelegationWithSigRequest) Validate() error {
 	return nil
 }
 
-// BorrowAllowanceDelegatedEvent mirrors ICreditDelegationToken's BorrowAllowanceDelegated; Amount is the new allowance, not a delta.
+// BorrowAllowanceDelegatedEvent mirrors ICreditDelegationToken's BorrowAllowanceDelegated, where Amount is the new allowance, not a delta.
 type BorrowAllowanceDelegatedEvent struct {
 	Contract *types.Address
 	FromUser *types.Address

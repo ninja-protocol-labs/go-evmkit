@@ -181,7 +181,7 @@ func TestPositionManagerReadsDefaultToLatestWithoutFrom(t *testing.T) {
 		return nil
 	}).Once()
 
-	next, err := NewPositionManager(c).NextTokenID(t.Context(), nil, NewNextTokenIDRequest(testPositionManager))
+	next, err := NewPositionManagerActionsReader(c).NextTokenID(t.Context(), nil, NewNextTokenIDRequest(testPositionManager))
 	require.NoError(t, err)
 	require.Zero(t, big.NewInt(9).Cmp(next))
 }
@@ -224,7 +224,7 @@ func TestPositionManagerCallMulticallSendsNativeAmountAsValue(t *testing.T) {
 					return nil
 				}).Once()
 
-				results, err := NewPositionManager(c).CallMulticall(t.Context(), opts, NewMulticallRequest(pm, data, tc.native))
+				results, err := NewPositionManagerMulticallReader(c).CallMulticall(t.Context(), opts, NewMulticallRequest(pm, data, tc.native))
 				require.NoError(t, err)
 				require.Equal(t, [][]byte{{0xaa}, {}}, results)
 				if opts != nil {
@@ -234,7 +234,7 @@ func TestPositionManagerCallMulticallSendsNativeAmountAsValue(t *testing.T) {
 		})
 	}
 
-	results, err := NewPositionManager(mocks.NewClient(t)).CallMulticall(t.Context(), bind.NewCallOptions().WithValue(big.NewInt(1)), NewMulticallRequest(pm, data, nil))
+	results, err := NewPositionManagerMulticallReader(mocks.NewClient(t)).CallMulticall(t.Context(), bind.NewCallOptions().WithValue(big.NewInt(1)), NewMulticallRequest(pm, data, nil))
 	require.Nil(t, results)
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "uniswapv4: callMulticall: invalid options: value must be nil")
@@ -296,7 +296,7 @@ func TestPositionManagerReadsMapRevertToSentinel(t *testing.T) {
 			c := mocks.NewClient(t)
 			c.EXPECT().Call(mock.Anything, mock.Anything).Return(rpcErr).Once()
 
-			tick, err := NewPositionManager(c).CallInitializePool(t.Context(), nil, NewInitializePoolRequest(pm, key, big.NewInt(1)))
+			tick, err := NewPositionManagerPoolInitializerReader(c).CallInitializePool(t.Context(), nil, NewInitializePoolRequest(pm, key, big.NewInt(1)))
 			require.Nil(t, tick)
 			require.ErrorIs(t, err, tc.want)
 			require.ErrorContains(t, err, "uniswapv4: callInitializePool: ")
@@ -756,7 +756,7 @@ func TestPositionManagerWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("dial tcp: connection refused")).Twice()
 
-	signed, err := NewPositionManager(c).ModifyLiquidities(t.Context(), bind.NewTransactOptions(key, tmpl), NewModifyLiquiditiesRequest(testPositionManager, []byte{ActionSettlePair}, [][]byte{{0x01}}, big.NewInt(1), big.NewInt(5)))
+	signed, err := NewPositionManagerActionsWriter(c).ModifyLiquidities(t.Context(), bind.NewTransactOptions(key, tmpl), NewModifyLiquiditiesRequest(testPositionManager, []byte{ActionSettlePair}, [][]byte{{0x01}}, big.NewInt(1), big.NewInt(5)))
 	require.ErrorContains(t, err, "uniswapv4: modifyLiquidities: ")
 	require.ErrorContains(t, err, "connection refused")
 	require.NotErrorIs(t, err, ErrUnknown)
@@ -769,7 +769,7 @@ func TestPositionManagerReadsPassThroughTransportError(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("dial tcp: connection refused")).Once()
 
-	weth9, err := NewPositionManager(c).WETH9(t.Context(), nil, NewWETH9Request(testPositionManager))
+	weth9, err := NewPositionManagerImmutablesReader(c).WETH9(t.Context(), nil, NewWETH9Request(testPositionManager))
 	require.Nil(t, weth9)
 	require.EqualError(t, err, "uniswapv4: weth9: dial tcp: connection refused")
 	require.NotErrorIs(t, err, ErrUnknown)
@@ -798,7 +798,7 @@ func TestPositionManagerCallsPropagateContext(t *testing.T) {
 		return nil
 	}).Twice()
 
-	_, err = NewPositionManager(c).Subscriber(ctx, nil, NewSubscriberRequest(testPositionManager, big.NewInt(1)))
+	_, err = NewPositionManagerNotifierReader(c).Subscriber(ctx, nil, NewSubscriberRequest(testPositionManager, big.NewInt(1)))
 	require.NoError(t, err)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
@@ -807,7 +807,7 @@ func TestPositionManagerCallsPropagateContext(t *testing.T) {
 		WithGasLimit(3_000_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, err = NewPositionManager(c).RevokeNonce(ctx, bind.NewTransactOptions(key, tmpl), NewRevokeNonceRequest(testPositionManager, big.NewInt(3)))
+	_, err = NewPositionManagerUnorderedNonceWriter(c).RevokeNonce(ctx, bind.NewTransactOptions(key, tmpl), NewRevokeNonceRequest(testPositionManager, big.NewInt(3)))
 	require.NoError(t, err)
 }
 

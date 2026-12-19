@@ -134,7 +134,7 @@ func TestPoolReadsRejectMalformedResult(t *testing.T) {
 				*e.Result.(*string) = result
 				return nil
 			}).Times(9)
-			p := NewPool(c)
+			p := NewPoolReader(c)
 			ctx := t.Context()
 
 			withdrawn, err := p.CallWithdraw(ctx, bind.NewCallOptions().WithFrom(user), NewWithdrawRequest(pool, weth, big.NewInt(1), user))
@@ -221,7 +221,7 @@ func TestPoolReadsPassThroughTransportError(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("dial tcp: connection refused")).Once()
 
-	list, err := NewPool(c).GetReservesList(t.Context(), nil, NewGetReservesListRequest(pool))
+	list, err := NewPoolReader(c).GetReservesList(t.Context(), nil, NewGetReservesListRequest(pool))
 	require.Nil(t, list)
 	require.EqualError(t, err, "aavev3: getReservesList: dial tcp: connection refused")
 	require.NotErrorIs(t, err, ErrUnknown)
@@ -422,7 +422,7 @@ func TestPoolWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32000, Message: "insufficient funds for gas * price + value"}).Twice()
 
-	signed, err := NewPool(c).Supply(t.Context(), bind.NewTransactOptions(key, tmpl), NewSupplyRequest(pool, weth, big.NewInt(1), user, 0))
+	signed, err := NewPoolWriter(c).Supply(t.Context(), bind.NewTransactOptions(key, tmpl), NewSupplyRequest(pool, weth, big.NewInt(1), user, 0))
 	require.ErrorContains(t, err, "aavev3: supply: ")
 	require.ErrorContains(t, err, "insufficient funds")
 	require.NotNil(t, signed)
@@ -500,7 +500,7 @@ func TestPoolRepayRejectsMaxAmountOnBehalfWithoutRPC(t *testing.T) {
 	pool := types.MustNewAddressFromHex("0x8bAB6d1b75f19e9eD9fCe8b9BD338844fF79aE27")
 	weth := types.MustNewAddressFromHex("0x4200000000000000000000000000000000000006")
 	user := types.MustNewAddressFromHex("0x833e1D0b8Bc979D49d57b65dCF18364694B16D52")
-	p := NewPool(mocks.NewClient(t))
+	p := NewPoolWriter(mocks.NewClient(t))
 
 	signed, err := p.Repay(t.Context(), bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRepayRequest(pool, weth, MaxAmount(), InterestRateModeVariable, user))
 	require.Nil(t, signed)
@@ -640,7 +640,7 @@ func TestPoolCallsPropagateContext(t *testing.T) {
 		return nil
 	}).Twice()
 
-	_, err = NewPool(c).GetReserveAddressByID(ctx, nil, NewGetReserveAddressByIDRequest(pool, 3))
+	_, err = NewPoolReader(c).GetReserveAddressByID(ctx, nil, NewGetReserveAddressByIDRequest(pool, 3))
 	require.NoError(t, err)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
@@ -649,7 +649,7 @@ func TestPoolCallsPropagateContext(t *testing.T) {
 		WithGasLimit(400_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, err = NewPool(c).SetUserUseReserveAsCollateral(ctx, bind.NewTransactOptions(key, tmpl), NewSetUserUseReserveAsCollateralRequest(pool, weth, true))
+	_, err = NewPoolWriter(c).SetUserUseReserveAsCollateral(ctx, bind.NewTransactOptions(key, tmpl), NewSetUserUseReserveAsCollateralRequest(pool, weth, true))
 	require.NoError(t, err)
 }
 
@@ -767,7 +767,7 @@ func TestPoolEModeReadsRejectMalformedResult(t *testing.T) {
 				*e.Result.(*string) = result
 				return nil
 			}).Times(8)
-			p := NewPool(c)
+			p := NewPoolReader(c)
 			ctx := t.Context()
 			req := NewGetEModeCategoryRequest(pool, 1)
 
@@ -805,7 +805,7 @@ func TestPoolEModeReadsMapRevertAndTransportErrors(t *testing.T) {
 	revert := &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0xdeadbeef"`)}
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(fmt.Errorf("rpc: eth_call: %w", revert)).Once()
-	isolated, err := NewPool(c).GetIsEModeCategoryIsolated(t.Context(), nil, NewGetEModeCategoryRequest(pool, 1))
+	isolated, err := NewPoolReader(c).GetIsEModeCategoryIsolated(t.Context(), nil, NewGetEModeCategoryRequest(pool, 1))
 	require.False(t, isolated)
 	require.ErrorIs(t, err, ErrUnknown)
 	var rpcErr *rpc.ResponseError
@@ -814,7 +814,7 @@ func TestPoolEModeReadsMapRevertAndTransportErrors(t *testing.T) {
 
 	c = mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("dial tcp: connection refused")).Once()
-	legacy, err := NewPool(c).GetEModeCategoryData(t.Context(), nil, NewGetEModeCategoryRequest(pool, 1))
+	legacy, err := NewPoolReader(c).GetEModeCategoryData(t.Context(), nil, NewGetEModeCategoryRequest(pool, 1))
 	require.Nil(t, legacy)
 	require.EqualError(t, err, "aavev3: getEModeCategoryData: dial tcp: connection refused")
 	require.NotErrorIs(t, err, ErrUnknown)

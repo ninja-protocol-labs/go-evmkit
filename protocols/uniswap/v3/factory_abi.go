@@ -10,8 +10,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 )
 
-// Default fee tiers baked into UniswapV3Factory's constructor; the owner can enableFeeAmount
-// additional tiers at runtime, so this isn't an exhaustive list.
+// Default fee tiers baked into UniswapV3Factory's constructor, not exhaustive because the owner can enableFeeAmount more at runtime.
 const (
 	FeeLow    = 500   // 0.05%, tickSpacing 10
 	FeeMedium = 3000  // 0.3%,  tickSpacing 60
@@ -49,8 +48,7 @@ var (
 	}, false)
 )
 
-// ErrReverted mirrors any UniswapV3Factory revert -- its requires carry no reason string, so
-// there's nothing to distinguish one failed precondition from another.
+// ErrReverted mirrors any UniswapV3Factory revert, since its requires carry no reason string to tell them apart.
 var ErrReverted = errors.New("reverted")
 
 // EncodeOwner returns the calldata for owner().
@@ -76,8 +74,7 @@ func EncodeFeeAmountTickSpacing(fee *big.Int) ([]byte, error) {
 	return data, nil
 }
 
-// DecodeFeeAmountTickSpacing decodes the return data of feeAmountTickSpacing;
-// zero means fee isn't an enabled fee tier.
+// DecodeFeeAmountTickSpacing decodes the return data of feeAmountTickSpacing, where zero means fee isn't an enabled tier.
 func DecodeFeeAmountTickSpacing(data []byte) (*big.Int, error) {
 	n, err := feeAmountTickSpacingFn.DecodeSingleReturn[*big.Int](data)
 	if err != nil {
@@ -95,7 +92,7 @@ func EncodeGetPool(tokenA, tokenB *types.Address, fee *big.Int) ([]byte, error) 
 	return data, nil
 }
 
-// DecodeGetPool decodes the return data of getPool; a zero address means no pool exists yet.
+// DecodeGetPool decodes the return data of getPool, where a zero address means no pool exists yet.
 func DecodeGetPool(data []byte) (*types.Address, error) {
 	addr, err := getPoolFn.DecodeSingleReturn[*types.Address](data)
 	if err != nil {
@@ -113,8 +110,7 @@ func EncodeCreatePool(tokenA, tokenB *types.Address, fee *big.Int) ([]byte, erro
 	return data, nil
 }
 
-// DecodeCreatePool decodes the return data of createPool -- the new pool's address. Only
-// meaningful from an eth_call simulation; a real tx returns this via the PoolCreated event instead.
+// DecodeCreatePool decodes createPool's new pool address from an eth_call simulation, since a real tx reports it via PoolCreated.
 func DecodeCreatePool(data []byte) (*types.Address, error) {
 	addr, err := createPoolFn.DecodeSingleReturn[*types.Address](data)
 	if err != nil {
@@ -141,7 +137,7 @@ func EncodeEnableFeeAmount(fee, tickSpacing *big.Int) ([]byte, error) {
 	return data, nil
 }
 
-// mapFactoryRevertError maps any UniswapV3Factory revert to ErrReverted; its requires carry no reason string or selector to switch on.
+// mapFactoryRevertError maps any UniswapV3Factory revert to ErrReverted, because its requires carry no reason string or selector.
 func mapFactoryRevertError(err error) error {
 	if rpcErr, ok := errors.AsType[*rpc.ResponseError](err); ok && rpcErr == nil {
 		return nil
