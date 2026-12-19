@@ -93,7 +93,7 @@ type Transaction interface {
 	Chain() *big.Int
 	// MaxFee returns GasLimit × the per-gas price cap (nil prices count as 0); it excludes value and any L1 data or operator fee charged outside gas.
 	MaxFee() *big.Int
-	// Validate rejects nonces that can never apply when sender sends the tx; a nil sender skips the type-4 self-sponsored order check.
+	// Validate rejects what signing would (out-of-range numbers, tip above fee cap, a type-4 tx without To) and nonces that can never apply when sender sends the tx; a nil sender skips the type-4 self-sponsored order check.
 	Validate(sender *types.Address) error
 }
 
@@ -581,12 +581,12 @@ func (tx *LegacyTx) AddressNonce() uint64 {
 	return tx.Nonce
 }
 
-// Validate fails with ErrNonceMax for a nonce of 2^64-1.
+// Validate fails on fields SigningPayload rejects and with ErrNonceMax for a nonce of 2^64-1.
 func (tx *LegacyTx) Validate(_ *types.Address) error {
 	if tx.Nonce == math.MaxUint64 {
 		return ErrNonceMax
 	}
-	return nil
+	return tx.validate()
 }
 
 // Amount returns a copy of Value, treating nil as 0.
@@ -829,12 +829,12 @@ func (tx *DynamicFeeTx) AddressNonce() uint64 {
 	return tx.Nonce
 }
 
-// Validate fails with ErrNonceMax for a nonce of 2^64-1.
+// Validate fails on fields SigningPayload rejects, such as a tip above the fee cap, and with ErrNonceMax for a nonce of 2^64-1.
 func (tx *DynamicFeeTx) Validate(_ *types.Address) error {
 	if tx.Nonce == math.MaxUint64 {
 		return ErrNonceMax
 	}
-	return nil
+	return tx.validate()
 }
 
 // Amount returns a copy of Value, treating nil as 0.
@@ -906,6 +906,14 @@ func (tx *SetCodeTx) Copy() *SetCodeTx {
 }
 
 func (tx *SetCodeTx) validate() error {
+	if err := tx.validateFields(); err != nil {
+		return err
+	}
+	return validateSignedAuthorizations(tx.AuthList)
+}
+
+// validateFields checks everything validate does except that each authorization is signed, which a tx built before signing its authorizations lacks.
+func (tx *SetCodeTx) validateFields() error {
 	if err := checkUint256(tx.ChainID); err != nil {
 		return fmt.Errorf("chainId: %w", err)
 	}
@@ -926,9 +934,6 @@ func (tx *SetCodeTx) validate() error {
 	}
 	if len(tx.AuthList) == 0 {
 		return fmt.Errorf("%w: set code transaction requires an authorization", ErrInvalidTransaction)
-	}
-	if err := validateSignedAuthorizations(tx.AuthList); err != nil {
-		return err
 	}
 	return nil
 }
@@ -1109,7 +1114,7 @@ func (tx *SetCodeTx) AddressNonce() uint64 {
 	return tx.Nonce
 }
 
-// Validate fails with ErrNonceMax or ErrAuthorizationNonceMax for a 2^64-1 nonce, and with ErrAuthorizationNonce unless sender's own
+// Validate fails on fields SigningPayload rejects other than unsigned authorizations, with ErrNonceMax or ErrAuthorizationNonceMax for a 2^64-1 nonce, and with ErrAuthorizationNonce unless sender's own
 // signed authorizations carry nonce+1, nonce+2, … below 2^64-1 in list order (EIP-7702 bumps the sender nonce first).
 func (tx *SetCodeTx) Validate(sender *types.Address) error {
 	if tx.Nonce == math.MaxUint64 {
@@ -1119,6 +1124,9 @@ func (tx *SetCodeTx) Validate(sender *types.Address) error {
 		if tx.AuthList[i].Nonce == math.MaxUint64 {
 			return fmt.Errorf("authorization %d: %w", i, ErrAuthorizationNonceMax)
 		}
+	}
+	if err := tx.validateFields(); err != nil {
+		return err
 	}
 	if sender == nil {
 		return nil

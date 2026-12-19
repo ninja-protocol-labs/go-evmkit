@@ -66,6 +66,7 @@ func FuzzNewAuthorization(f *testing.F) {
 	f.Add([]byte{0x01}, make([]byte, 20), uint64(0))
 	f.Add([]byte{}, []byte{0x01}, uint64(7))
 	f.Add([]byte{0xaa, 0x36, 0xa7}, []byte{0xde, 0xad}, ^uint64(0))
+	f.Add(append([]byte{0x01}, make([]byte, 32)...), []byte{0x01}, uint64(1))
 
 	f.Fuzz(func(t *testing.T, chainIDBytes []byte, delegateBytes []byte, nonce uint64) {
 		chainID := new(big.Int).SetBytes(chainIDBytes)
@@ -76,7 +77,7 @@ func FuzzNewAuthorization(f *testing.F) {
 		case delegate.IsZero():
 			require.ErrorIs(t, err, ErrInvalidDelegate)
 			require.Nil(t, auth)
-		case chainID.Sign() == 0:
+		case chainID.Sign() == 0 || chainID.BitLen() > 256:
 			require.ErrorIs(t, err, ErrInvalidChainID)
 			require.Nil(t, auth)
 		case nonce == ^uint64(0):

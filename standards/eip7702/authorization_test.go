@@ -52,6 +52,7 @@ func TestNewAuthorizationRejectsInvalidInput(t *testing.T) {
 		{"nil chain id", nil, delegate, 0, ErrInvalidChainID, "eip7702: newAuthorization: invalid chain id"},
 		{"zero chain id", big.NewInt(0), delegate, 0, ErrInvalidChainID, "eip7702: newAuthorization: invalid chain id"},
 		{"negative chain id", big.NewInt(-1), delegate, 0, ErrInvalidChainID, "eip7702: newAuthorization: invalid chain id"},
+		{"chain id 2^256", new(big.Int).Lsh(big.NewInt(1), 256), delegate, 0, ErrInvalidChainID, "eip7702: newAuthorization: invalid chain id"},
 		{"max nonce", big.NewInt(1), delegate, math.MaxUint64, ErrInvalidNonce, "eip7702: newAuthorization: invalid nonce"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -61,6 +62,18 @@ func TestNewAuthorizationRejectsInvalidInput(t *testing.T) {
 			require.Nil(t, auth)
 		})
 	}
+}
+
+func TestNewAuthorizationAcceptsMaxChainID(t *testing.T) {
+	maxChain := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1))
+	delegate := types.MustNewAddressFromHex("0x63c0c19a282a1b52b07dd5a65b58948a07dae32b")
+
+	auth, err := NewAuthorization(maxChain, delegate, 0)
+	require.NoError(t, err)
+	require.Zero(t, auth.ChainID.Cmp(maxChain))
+	revocation, err := NewRevocation(maxChain, 0)
+	require.NoError(t, err)
+	require.Zero(t, revocation.ChainID.Cmp(maxChain))
 }
 
 func TestNewAuthorizationAcceptsBoundaryNonce(t *testing.T) {
@@ -89,6 +102,7 @@ func TestNewRevocationRejectsInvalidInput(t *testing.T) {
 	}{
 		{"nil chain id", nil, 0, ErrInvalidChainID, "eip7702: newRevocation: invalid chain id"},
 		{"zero chain id", big.NewInt(0), 0, ErrInvalidChainID, "eip7702: newRevocation: invalid chain id"},
+		{"chain id 2^256", new(big.Int).Lsh(big.NewInt(1), 256), 0, ErrInvalidChainID, "eip7702: newRevocation: invalid chain id"},
 		{"max nonce", big.NewInt(1), math.MaxUint64, ErrInvalidNonce, "eip7702: newRevocation: invalid nonce"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

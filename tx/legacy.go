@@ -83,7 +83,7 @@ func (c *LegacyTxConfigurator) WithGasPriceBuffer(percent uint64) *LegacyTxConfi
 	return c
 }
 
-// WithGasLimitBuffer scales an estimated GasLimit by percent/100 (0 = no buffer), capped at MaxTxGas; an explicit GasLimit is not scaled.
+// WithGasLimitBuffer scales an estimated GasLimit by percent/100 (0 = no buffer), capped at MaxTxGas when the estimate is at most MaxTxGas; an explicit GasLimit is not scaled.
 func (c *LegacyTxConfigurator) WithGasLimitBuffer(percent uint64) *LegacyTxConfigurator {
 	c.gasLimitBufferPct = percent
 	return c

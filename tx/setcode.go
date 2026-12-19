@@ -112,7 +112,7 @@ func (c *SetCodeTxConfigurator) WithTipPercentile(percentile float64, blocks uin
 	return c
 }
 
-// WithGasLimitBuffer scales an estimated GasLimit by percent/100 (0 = no buffer), capped at MaxTxGas; an explicit GasLimit is not scaled.
+// WithGasLimitBuffer scales an estimated GasLimit by percent/100 (0 = no buffer), capped at MaxTxGas when the estimate is at most MaxTxGas; an explicit GasLimit is not scaled.
 func (c *SetCodeTxConfigurator) WithGasLimitBuffer(percent uint64) *SetCodeTxConfigurator {
 	c.gasLimitBufferPct = percent
 	return c
