@@ -81,6 +81,10 @@ func (m *Multicall3) CallAggregate(ctx context.Context, opts *bind.CallOptions, 
 		return nil, fmt.Errorf("multicall3: callAggregate: %w", err)
 	}
 
+	if len(out.ReturnData) != len(req.Calls) {
+		return nil, fmt.Errorf("multicall3: callAggregate: %w: %d results for %d calls", rpc.ErrInvalidResponse, len(out.ReturnData), len(req.Calls))
+	}
+
 	return out, nil
 }
 
@@ -103,6 +107,16 @@ func (m *Multicall3) CallTryAggregate(ctx context.Context, opts *bind.CallOption
 	out, err := DecodeResults(data)
 	if err != nil {
 		return nil, fmt.Errorf("multicall3: callTryAggregate: %w", err)
+	}
+
+	if len(out) != len(req.Calls) {
+		return nil, fmt.Errorf("multicall3: callTryAggregate: %w: %d results for %d calls", rpc.ErrInvalidResponse, len(out), len(req.Calls))
+	}
+
+	for i := range out {
+		if req.RequireSuccess && !out[i].Success {
+			return nil, fmt.Errorf("multicall3: callTryAggregate: %w: results[%d] failed though the call requires success", rpc.ErrInvalidResponse, i)
+		}
 	}
 
 	return out, nil
@@ -129,6 +143,16 @@ func (m *Multicall3) CallBlockAndAggregate(ctx context.Context, opts *bind.CallO
 		return nil, fmt.Errorf("multicall3: callBlockAndAggregate: %w", err)
 	}
 
+	if len(out.Results) != len(req.Calls) {
+		return nil, fmt.Errorf("multicall3: callBlockAndAggregate: %w: %d results for %d calls", rpc.ErrInvalidResponse, len(out.Results), len(req.Calls))
+	}
+
+	for i := range out.Results {
+		if !out.Results[i].Success {
+			return nil, fmt.Errorf("multicall3: callBlockAndAggregate: %w: results[%d] failed though the call requires success", rpc.ErrInvalidResponse, i)
+		}
+	}
+
 	return out, nil
 }
 
@@ -153,6 +177,16 @@ func (m *Multicall3) CallTryBlockAndAggregate(ctx context.Context, opts *bind.Ca
 		return nil, fmt.Errorf("multicall3: callTryBlockAndAggregate: %w", err)
 	}
 
+	if len(out.Results) != len(req.Calls) {
+		return nil, fmt.Errorf("multicall3: callTryBlockAndAggregate: %w: %d results for %d calls", rpc.ErrInvalidResponse, len(out.Results), len(req.Calls))
+	}
+
+	for i := range out.Results {
+		if req.RequireSuccess && !out.Results[i].Success {
+			return nil, fmt.Errorf("multicall3: callTryBlockAndAggregate: %w: results[%d] failed though the call requires success", rpc.ErrInvalidResponse, i)
+		}
+	}
+
 	return out, nil
 }
 
@@ -175,6 +209,16 @@ func (m *Multicall3) CallAggregate3(ctx context.Context, opts *bind.CallOptions,
 	out, err := DecodeResults(data)
 	if err != nil {
 		return nil, fmt.Errorf("multicall3: callAggregate3: %w", err)
+	}
+
+	if len(out) != len(req.Calls) {
+		return nil, fmt.Errorf("multicall3: callAggregate3: %w: %d results for %d calls", rpc.ErrInvalidResponse, len(out), len(req.Calls))
+	}
+
+	for i := range out {
+		if !req.Calls[i].AllowFailure && !out[i].Success {
+			return nil, fmt.Errorf("multicall3: callAggregate3: %w: results[%d] failed though the call requires success", rpc.ErrInvalidResponse, i)
+		}
 	}
 
 	return out, nil
@@ -210,6 +254,16 @@ func (m *Multicall3) CallAggregate3Value(ctx context.Context, opts *bind.CallOpt
 	out, err := DecodeResults(data)
 	if err != nil {
 		return nil, fmt.Errorf("multicall3: callAggregate3Value: %w", err)
+	}
+
+	if len(out) != len(req.Calls) {
+		return nil, fmt.Errorf("multicall3: callAggregate3Value: %w: %d results for %d calls", rpc.ErrInvalidResponse, len(out), len(req.Calls))
+	}
+
+	for i := range out {
+		if !req.Calls[i].AllowFailure && !out[i].Success {
+			return nil, fmt.Errorf("multicall3: callAggregate3Value: %w: results[%d] failed though the call requires success", rpc.ErrInvalidResponse, i)
+		}
 	}
 
 	return out, nil

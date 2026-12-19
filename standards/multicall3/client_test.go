@@ -27,7 +27,6 @@ func TestReadsSendCallAndDecode(t *testing.T) {
 	target := types.MustNewAddressFromHex("0xba12222222228d8ba445958a75a0704d566bf2c8")
 	opts := bind.NewCallOptions().WithFrom(from).WithBlock("0x1b4")
 	calls := []Call{NewCall(target, []byte{0x70, 0xa0, 0x82, 0x31}), NewCall(contract, EncodeGetChainID())}
-	calls3 := []Call3{NewCall3(target, true, []byte{0x70, 0xa0, 0x82, 0x31}), NewCall3(contract, false, EncodeGetChainID())}
 
 	uintWord, err := encoding.Hex.Decode(retUint256)
 	require.NoError(t, err)
@@ -44,13 +43,11 @@ func TestReadsSendCallAndDecode(t *testing.T) {
 
 	aggregateData, err := EncodeAggregate(calls)
 	require.NoError(t, err)
-	tryAggregateData, err := EncodeTryAggregate(true, calls)
+	tryAggregateData, err := EncodeTryAggregate(false, calls)
 	require.NoError(t, err)
 	blockAndAggregateData, err := EncodeBlockAndAggregate(calls)
 	require.NoError(t, err)
 	tryBlockAndAggregateData, err := EncodeTryBlockAndAggregate(false, calls)
-	require.NoError(t, err)
-	aggregate3Data, err := EncodeAggregate3(calls3)
 	require.NoError(t, err)
 	getBlockHashData, err := EncodeGetBlockHash(big.NewInt(12345))
 	require.NoError(t, err)
@@ -64,6 +61,13 @@ func TestReadsSendCallAndDecode(t *testing.T) {
 	wantResults, err := DecodeResults(resultsRet)
 	require.NoError(t, err)
 	wantHash, err := DecodeGetBlockHash(hashWord)
+	require.NoError(t, err)
+	blockAllOKRet, err := blockAndAggregate.EncodeReturn(big.NewInt(12345), wantBlockResults.BlockHash.Bytes(), []any{[]any{true, []byte{0x64}}, []any{true, []byte{}}})
+	require.NoError(t, err)
+	wantBlockAllOK, err := DecodeBlockAndAggregate(blockAllOKRet)
+	require.NoError(t, err)
+	calls3Optional := []Call3{NewCall3(target, true, []byte{0x70, 0xa0, 0x82, 0x31}), NewCall3(contract, true, EncodeGetChainID())}
+	aggregate3OptionalData, err := EncodeAggregate3(calls3Optional)
 	require.NoError(t, err)
 
 	for _, tc := range []struct {
@@ -87,18 +91,18 @@ func TestReadsSendCallAndDecode(t *testing.T) {
 			tryAggregateData,
 			resultsRet,
 			func(m *Multicall3) (any, error) {
-				return m.CallTryAggregate(t.Context(), opts, NewTryAggregateRequest(contract, true, calls))
+				return m.CallTryAggregate(t.Context(), opts, NewTryAggregateRequest(contract, false, calls))
 			},
 			wantResults,
 		},
 		{
 			"callBlockAndAggregate",
 			blockAndAggregateData,
-			blockAndAggregateRet,
+			blockAllOKRet,
 			func(m *Multicall3) (any, error) {
 				return m.CallBlockAndAggregate(t.Context(), opts, NewBlockAndAggregateRequest(contract, calls))
 			},
-			wantBlockResults,
+			wantBlockAllOK,
 		},
 		{
 			"callTryBlockAndAggregate",
@@ -111,10 +115,10 @@ func TestReadsSendCallAndDecode(t *testing.T) {
 		},
 		{
 			"callAggregate3",
-			aggregate3Data,
+			aggregate3OptionalData,
 			resultsRet,
 			func(m *Multicall3) (any, error) {
-				return m.CallAggregate3(t.Context(), opts, NewAggregate3Request(contract, calls3))
+				return m.CallAggregate3(t.Context(), opts, NewAggregate3Request(contract, calls3Optional))
 			},
 			wantResults,
 		},
@@ -254,7 +258,7 @@ func TestCallAggregate3ValueSendsTotalValue(t *testing.T) {
 		{
 			"nil options",
 			nil,
-			[]Call3Value{NewCall3Value(target, true, big.NewInt(1_000_000_000_000_000_000), nil), NewCall3Value(target, false, big.NewInt(255), []byte{1})},
+			[]Call3Value{NewCall3Value(target, true, big.NewInt(1_000_000_000_000_000_000), nil), NewCall3Value(target, true, big.NewInt(255), []byte{1})},
 			"0xde0b6b3a76400ff",
 			"",
 			rpc.BlockTagLatest,
@@ -262,7 +266,7 @@ func TestCallAggregate3ValueSendsTotalValue(t *testing.T) {
 		{
 			"from and block kept",
 			bind.NewCallOptions().WithFrom(from).WithBlock("0x10"),
-			[]Call3Value{NewCall3Value(target, true, big.NewInt(16), nil)},
+			[]Call3Value{NewCall3Value(target, true, big.NewInt(16), nil), NewCall3Value(target, true, big.NewInt(0), nil)},
 			"0x10",
 			from.String(),
 			"0x10",
@@ -462,6 +466,108 @@ func TestReadsRejectMalformedResult(t *testing.T) {
 			hash, err := m.GetLastBlockHash(t.Context(), nil, NewGetLastBlockHashRequest(contract))
 			require.Nil(t, hash)
 			require.ErrorContains(t, err, "multicall3: getLastBlockHash: ")
+		})
+	}
+}
+
+func TestReadsRejectInconsistentResults(t *testing.T) {
+	contract := types.MustNewAddressFromHex("0xcA11bde05977b3631167028862bE2a173976CA11")
+	target := types.MustNewAddressFromHex("0xba12222222228d8ba445958a75a0704d566bf2c8")
+	hash := make([]byte, 32)
+	calls := []Call{NewCall(target, []byte{0x01}), NewCall(target, []byte{0x02})}
+	ok := []any{true, []byte{0x64}}
+	bad := []any{false, []byte{}}
+
+	one, err := tryAggregate.EncodeReturn([]any{ok})
+	require.NoError(t, err)
+	none, err := tryAggregate.EncodeReturn([]any{})
+	require.NoError(t, err)
+	three, err := tryAggregate.EncodeReturn([]any{ok, ok, ok})
+	require.NoError(t, err)
+	okBad, err := tryAggregate.EncodeReturn([]any{ok, bad})
+	require.NoError(t, err)
+	badOK, err := tryAggregate.EncodeReturn([]any{bad, ok})
+	require.NoError(t, err)
+	okOK, err := tryAggregate.EncodeReturn([]any{ok, ok})
+	require.NoError(t, err)
+	aggOne, err := aggregate.EncodeReturn(big.NewInt(1), [][]byte{{0x01}})
+	require.NoError(t, err)
+	blockOne, err := blockAndAggregate.EncodeReturn(big.NewInt(1), hash, []any{ok})
+	require.NoError(t, err)
+	blockOKBad, err := blockAndAggregate.EncodeReturn(big.NewInt(1), hash, []any{ok, bad})
+	require.NoError(t, err)
+
+	for _, tc := range []struct {
+		name string
+		ret  []byte
+		call func(m *Multicall3) (any, error)
+		want string
+	}{
+		{"aggregate one result", aggOne, func(m *Multicall3) (any, error) {
+			return m.CallAggregate(t.Context(), nil, NewAggregateRequest(contract, calls))
+		}, "multicall3: callAggregate: rpc: invalid response: 1 results for 2 calls"},
+		{"tryAggregate one result", one, func(m *Multicall3) (any, error) {
+			return m.CallTryAggregate(t.Context(), nil, NewTryAggregateRequest(contract, false, calls))
+		}, "multicall3: callTryAggregate: rpc: invalid response: 1 results for 2 calls"},
+		{"tryAggregate no results", none, func(m *Multicall3) (any, error) {
+			return m.CallTryAggregate(t.Context(), nil, NewTryAggregateRequest(contract, false, calls))
+		}, "multicall3: callTryAggregate: rpc: invalid response: 0 results for 2 calls"},
+		{"tryAggregate three results", three, func(m *Multicall3) (any, error) {
+			return m.CallTryAggregate(t.Context(), nil, NewTryAggregateRequest(contract, false, calls))
+		}, "multicall3: callTryAggregate: rpc: invalid response: 3 results for 2 calls"},
+		{"tryAggregate required failure", okBad, func(m *Multicall3) (any, error) {
+			return m.CallTryAggregate(t.Context(), nil, NewTryAggregateRequest(contract, true, calls))
+		}, "multicall3: callTryAggregate: rpc: invalid response: results[1] failed though the call requires success"},
+		{"tryAggregate optional failure", okBad, func(m *Multicall3) (any, error) {
+			return m.CallTryAggregate(t.Context(), nil, NewTryAggregateRequest(contract, false, calls))
+		}, ""},
+		{"blockAndAggregate one result", blockOne, func(m *Multicall3) (any, error) {
+			return m.CallBlockAndAggregate(t.Context(), nil, NewBlockAndAggregateRequest(contract, calls))
+		}, "multicall3: callBlockAndAggregate: rpc: invalid response: 1 results for 2 calls"},
+		{"blockAndAggregate failure", blockOKBad, func(m *Multicall3) (any, error) {
+			return m.CallBlockAndAggregate(t.Context(), nil, NewBlockAndAggregateRequest(contract, calls))
+		}, "multicall3: callBlockAndAggregate: rpc: invalid response: results[1] failed though the call requires success"},
+		{"tryBlockAndAggregate required failure", blockOKBad, func(m *Multicall3) (any, error) {
+			return m.CallTryBlockAndAggregate(t.Context(), nil, NewTryBlockAndAggregateRequest(contract, true, calls))
+		}, "multicall3: callTryBlockAndAggregate: rpc: invalid response: results[1] failed though the call requires success"},
+		{"tryBlockAndAggregate optional failure", blockOKBad, func(m *Multicall3) (any, error) {
+			return m.CallTryBlockAndAggregate(t.Context(), nil, NewTryBlockAndAggregateRequest(contract, false, calls))
+		}, ""},
+		{"aggregate3 one result", one, func(m *Multicall3) (any, error) {
+			return m.CallAggregate3(t.Context(), nil, NewAggregate3Request(contract, []Call3{NewCall3(target, true, nil), NewCall3(target, true, nil)}))
+		}, "multicall3: callAggregate3: rpc: invalid response: 1 results for 2 calls"},
+		{"aggregate3 required failure", badOK, func(m *Multicall3) (any, error) {
+			return m.CallAggregate3(t.Context(), nil, NewAggregate3Request(contract, []Call3{NewCall3(target, false, nil), NewCall3(target, true, nil)}))
+		}, "multicall3: callAggregate3: rpc: invalid response: results[0] failed though the call requires success"},
+		{"aggregate3 optional failure", badOK, func(m *Multicall3) (any, error) {
+			return m.CallAggregate3(t.Context(), nil, NewAggregate3Request(contract, []Call3{NewCall3(target, true, nil), NewCall3(target, false, nil)}))
+		}, ""},
+		{"aggregate3 all succeed", okOK, func(m *Multicall3) (any, error) {
+			return m.CallAggregate3(t.Context(), nil, NewAggregate3Request(contract, []Call3{NewCall3(target, false, nil), NewCall3(target, false, nil)}))
+		}, ""},
+		{"aggregate3Value three results", three, func(m *Multicall3) (any, error) {
+			return m.CallAggregate3Value(t.Context(), nil, NewAggregate3ValueRequest(contract, []Call3Value{NewCall3Value(target, true, big.NewInt(1), nil), NewCall3Value(target, true, big.NewInt(2), nil)}))
+		}, "multicall3: callAggregate3Value: rpc: invalid response: 3 results for 2 calls"},
+		{"aggregate3Value required failure", okBad, func(m *Multicall3) (any, error) {
+			return m.CallAggregate3Value(t.Context(), nil, NewAggregate3ValueRequest(contract, []Call3Value{NewCall3Value(target, true, big.NewInt(1), nil), NewCall3Value(target, false, big.NewInt(2), nil)}))
+		}, "multicall3: callAggregate3Value: rpc: invalid response: results[1] failed though the call requires success"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := mocks.NewClient(t)
+			c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+				*e.Result.(*string) = encoding.Hex.EncodePrefixed(tc.ret)
+				return nil
+			}).Once()
+
+			got, err := tc.call(New(c))
+			if tc.want == "" {
+				require.NoError(t, err)
+				require.NotNil(t, got)
+				return
+			}
+			require.Nil(t, got)
+			require.ErrorIs(t, err, rpc.ErrInvalidResponse)
+			require.EqualError(t, err, tc.want)
 		})
 	}
 }
