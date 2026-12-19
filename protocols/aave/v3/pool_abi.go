@@ -318,6 +318,12 @@ var (
 	ErrStableBorrowingEnabled                = errors.New("stable borrowing enabled")
 )
 
+// ErrRepayValueTooLow and ErrETHTransferFailed map WrappedTokenGatewayV3's require messages.
+var (
+	ErrRepayValueTooLow  = errors.New("msg.value is less than repayment amount")
+	ErrETHTransferFailed = errors.New("eth transfer failed")
+)
+
 // EncodeSupply returns the calldata for supply(asset, amount, onBehalfOf, referralCode).
 func EncodeSupply(asset *types.Address, amount *big.Int, onBehalfOf *types.Address, referralCode uint16) ([]byte, error) {
 	data, err := supplyFn.EncodeCall(asset, amount, onBehalfOf, referralCode)
@@ -764,7 +770,7 @@ func DecodeAddressesProvider(data []byte) (*types.Address, error) {
 	return out, nil
 }
 
-// DecodeError maps a custom error or a v3.0-v3.3 Error(string) code to its sentinel, else ErrUnknown with the reason or raw data.
+// DecodeError maps a custom error, a v3.0-v3.3 Error(string) code or a WrappedTokenGatewayV3 require message to its sentinel, else ErrUnknown with the reason or raw data.
 func DecodeError(data []byte) error {
 	if len(data) < 4 {
 		return fmt.Errorf("%w: 0x%x", ErrUnknown, data)
@@ -1178,6 +1184,10 @@ func DecodeError(data []byte) error {
 		return ErrMustNotLeaveDust
 	case "104":
 		return ErrUserCannotHaveDebt
+	case "msg.value is less than repayment amount":
+		return ErrRepayValueTooLow
+	case "ETH_TRANSFER_FAILED":
+		return ErrETHTransferFailed
 	}
 	return fmt.Errorf("%w: %s", ErrUnknown, reason)
 }

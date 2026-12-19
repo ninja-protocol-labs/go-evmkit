@@ -131,6 +131,7 @@ type AaveAddressBook struct {
 type AaveV3AddressBook struct {
 	PoolAddressesProvider string
 	Pool                  string
+	WrappedTokenGateway   string
 	Faucet                string
 	WrappedNative         string
 	DebtAsset             string

@@ -70,6 +70,7 @@ var configs = map[NetworkType]map[Network]Config{
 						V3: AaveV3AddressBook{
 							PoolAddressesProvider: "0xa97684ead0e402dC232d5A977953DF7ECBaB3CDb",
 							Pool:                  "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
+							WrappedTokenGateway:   "0x5283BEcEd7ADF6D003225C13896E536f2D4264FF",
 							Faucet:                "", // Not supported
 							WrappedNative:         "", // Not supported
 							DebtAsset:             "", // Not supported
@@ -163,6 +164,7 @@ var configs = map[NetworkType]map[Network]Config{
 						V3: AaveV3AddressBook{
 							PoolAddressesProvider: "", // Not supported
 							Pool:                  "", // Not supported
+							WrappedTokenGateway:   "", // Not supported
 							Faucet:                "", // Not supported
 							WrappedNative:         "", // Not supported
 							DebtAsset:             "", // Not supported
@@ -256,6 +258,7 @@ var configs = map[NetworkType]map[Network]Config{
 						V3: AaveV3AddressBook{
 							PoolAddressesProvider: "0xa97684ead0e402dC232d5A977953DF7ECBaB3CDb",
 							Pool:                  "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
+							WrappedTokenGateway:   "0x2825cE5921538d17cc15Ae00a8B24fF759C6CDaE",
 							Faucet:                "", // Not supported
 							WrappedNative:         "", // Not supported
 							DebtAsset:             "", // Not supported
@@ -349,6 +352,7 @@ var configs = map[NetworkType]map[Network]Config{
 						V3: AaveV3AddressBook{
 							PoolAddressesProvider: "0xe20fCBdBfFC4Dd138cE8b2E6FBb6CB49777ad64D",
 							Pool:                  "0xA238Dd80C259a72e81d7e4664a9801593F98d1c5",
+							WrappedTokenGateway:   "0xa0d9C1E9E48Ca30c8d8C3B5D69FF5dc1f6DFfC24",
 							Faucet:                "", // Not supported
 							WrappedNative:         "", // Not supported
 							DebtAsset:             "", // Not supported
@@ -442,6 +446,7 @@ var configs = map[NetworkType]map[Network]Config{
 						V3: AaveV3AddressBook{
 							PoolAddressesProvider: "0xff75B6da14FfbbfD355Daf7a2731456b3562Ba6D",
 							Pool:                  "0x6807dc923806fE8Fd134338EABCA509979a7e0cB",
+							WrappedTokenGateway:   "0x0c2C95b24529664fE55D4437D7A31175CFE6c4f7",
 							Faucet:                "", // Not supported
 							WrappedNative:         "", // Not supported
 							DebtAsset:             "", // Not supported
@@ -535,6 +540,7 @@ var configs = map[NetworkType]map[Network]Config{
 						V3: AaveV3AddressBook{
 							PoolAddressesProvider: "0x9F7Cf9417D5251C59fE94fB9147feEe1aAd9Cea5",
 							Pool:                  "0x3E59A31363E2ad014dcbc521c4a0d5757d9f3402",
+							WrappedTokenGateway:   "", // Not supported
 							Faucet:                "", // Not supported
 							WrappedNative:         "", // Not supported
 							DebtAsset:             "", // Not supported
@@ -628,6 +634,7 @@ var configs = map[NetworkType]map[Network]Config{
 						V3: AaveV3AddressBook{
 							PoolAddressesProvider: "0x2f39d218133AFaB8F2B819B1066c7E434Ad94E9e",
 							Pool:                  "0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2",
+							WrappedTokenGateway:   "0xd01607c3C5eCABa394D8be377a08590149325722",
 							Faucet:                "", // Not supported
 							WrappedNative:         "", // Not supported
 							DebtAsset:             "", // Not supported
@@ -721,6 +728,7 @@ var configs = map[NetworkType]map[Network]Config{
 						V3: AaveV3AddressBook{
 							PoolAddressesProvider: "", // Not supported
 							Pool:                  "", // Not supported
+							WrappedTokenGateway:   "", // Not supported
 							Faucet:                "", // Not supported
 							WrappedNative:         "", // Not supported
 							DebtAsset:             "", // Not supported
@@ -814,6 +822,7 @@ var configs = map[NetworkType]map[Network]Config{
 						V3: AaveV3AddressBook{
 							PoolAddressesProvider: "0x34793Fb9935F7bB5E5aE920fb963F39063E7A615",
 							Pool:                  "0x69a5F9AD4f96ebf0a0C792dD42a01cC5C0102fef",
+							WrappedTokenGateway:   "0x5bB847f1E529df8819038BA6d34a95c9C2FB6813",
 							Faucet:                "", // Not supported
 							WrappedNative:         "", // Not supported
 							DebtAsset:             "", // Not supported
@@ -907,6 +916,7 @@ var configs = map[NetworkType]map[Network]Config{
 						V3: AaveV3AddressBook{
 							PoolAddressesProvider: "0xa97684ead0e402dC232d5A977953DF7ECBaB3CDb",
 							Pool:                  "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
+							WrappedTokenGateway:   "0x5f2508cAE9923b02316254026CD43d7902866725",
 							Faucet:                "", // Not supported
 							WrappedNative:         "", // Not supported
 							DebtAsset:             "", // Not supported
@@ -1000,6 +1010,7 @@ var configs = map[NetworkType]map[Network]Config{
 						V3: AaveV3AddressBook{
 							PoolAddressesProvider: "0xa97684ead0e402dC232d5A977953DF7ECBaB3CDb",
 							Pool:                  "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
+							WrappedTokenGateway:   "0xBC302053db3aA514A3c86B9221082f162B91ad63",
 							Faucet:                "", // Not supported
 							WrappedNative:         "", // Not supported
 							DebtAsset:             "", // Not supported
@@ -1093,6 +1104,7 @@ var configs = map[NetworkType]map[Network]Config{
 						V3: AaveV3AddressBook{
 							PoolAddressesProvider: "", // Not supported
 							Pool:                  "", // Not supported
+							WrappedTokenGateway:   "", // Not supported
 							Faucet:                "", // Not supported
 							WrappedNative:         "", // Not supported
 							DebtAsset:             "", // Not supported
@@ -1186,6 +1198,7 @@ var configs = map[NetworkType]map[Network]Config{
 						V3: AaveV3AddressBook{
 							PoolAddressesProvider: "", // Not supported
 							Pool:                  "", // Not supported
+							WrappedTokenGateway:   "", // Not supported
 							Faucet:                "", // Not supported
 							WrappedNative:         "", // Not supported
 							DebtAsset:             "", // Not supported
@@ -1281,6 +1294,7 @@ var configs = map[NetworkType]map[Network]Config{
 						V3: AaveV3AddressBook{
 							PoolAddressesProvider: "0xB25a5D144626a0D488e52AE717A051a2E9997076",
 							Pool:                  "0xBfC91D59fdAA134A4ED45f7B584cAf96D7792Eff",
+							WrappedTokenGateway:   "0x20040a64612555042335926d72B4E5F667a67fA1",
 							Faucet:                "", // Not supported
 							WrappedNative:         "0x1dF462e2712496373A347f8ad10802a5E95f053D",
 							DebtAsset:             "0x1dF462e2712496373A347f8ad10802a5E95f053D",
@@ -1374,6 +1388,7 @@ var configs = map[NetworkType]map[Network]Config{
 						V3: AaveV3AddressBook{
 							PoolAddressesProvider: "", // Not supported
 							Pool:                  "", // Not supported
+							WrappedTokenGateway:   "", // Not supported
 							Faucet:                "", // Not supported
 							WrappedNative:         "", // Not supported
 							DebtAsset:             "", // Not supported
@@ -1467,6 +1482,7 @@ var configs = map[NetworkType]map[Network]Config{
 						V3: AaveV3AddressBook{
 							PoolAddressesProvider: "0x07D04EfAAA0Ac69D19d107795aF247C42Eb50F1C",
 							Pool:                  "0x8B9b2AF4afB389b4a70A474dfD4AdCD4a302bb40",
+							WrappedTokenGateway:   "0x3d2ee1AB8C3a597cDf80273C684dE0036481bE3a",
 							Faucet:                "", // Not supported
 							WrappedNative:         "0xd00ae08403B9bbb9124bB305C09058E32C39A48c",
 							DebtAsset:             "0x5425890298aed601595a70AB815c96711a31Bc65",
@@ -1560,6 +1576,7 @@ var configs = map[NetworkType]map[Network]Config{
 						V3: AaveV3AddressBook{
 							PoolAddressesProvider: "0xE4C23309117Aa30342BFaae6c95c6478e0A4Ad00",
 							Pool:                  "0x8bAB6d1b75f19e9eD9fCe8b9BD338844fF79aE27",
+							WrappedTokenGateway:   "0x0568130e794429D2eEBC4dafE18f25Ff1a1ed8b6",
 							Faucet:                "0xD9145b5F45Ad4519c7ACcD6E0A4A82e83bB8A6Dc",
 							WrappedNative:         "0x4200000000000000000000000000000000000006",
 							DebtAsset:             "0xba50Cd2A20f6DA35D788639E581bca8d0B5d4D5f",
@@ -1653,6 +1670,7 @@ var configs = map[NetworkType]map[Network]Config{
 						V3: AaveV3AddressBook{
 							PoolAddressesProvider: "", // Not supported
 							Pool:                  "", // Not supported
+							WrappedTokenGateway:   "", // Not supported
 							Faucet:                "", // Not supported
 							WrappedNative:         "", // Not supported
 							DebtAsset:             "", // Not supported
@@ -1746,6 +1764,7 @@ var configs = map[NetworkType]map[Network]Config{
 						V3: AaveV3AddressBook{
 							PoolAddressesProvider: "", // Not supported
 							Pool:                  "", // Not supported
+							WrappedTokenGateway:   "", // Not supported
 							Faucet:                "", // Not supported
 							WrappedNative:         "", // Not supported
 							DebtAsset:             "", // Not supported
@@ -1839,6 +1858,7 @@ var configs = map[NetworkType]map[Network]Config{
 						V3: AaveV3AddressBook{
 							PoolAddressesProvider: "0x012bAC54348C0E635dCAc9D5FB99f06F24136C9A",
 							Pool:                  "0x6Ae43d3271ff6888e7Fc43Fd7321a503ff738951",
+							WrappedTokenGateway:   "0x387d311e47e80b498169e6fb51d3193167d89F7D",
 							Faucet:                "0xC959483DBa39aa9E78757139af0e9a2EDEb3f42D",
 							WrappedNative:         "0xC558DBdd856501FCd9aaF1E62eae57A9F0629a3c",
 							DebtAsset:             "0xFF34B3d4Aee8ddCd6F9AFFFB6Fe49bD371b8a357",
@@ -1932,6 +1952,7 @@ var configs = map[NetworkType]map[Network]Config{
 						V3: AaveV3AddressBook{
 							PoolAddressesProvider: "", // Not supported
 							Pool:                  "", // Not supported
+							WrappedTokenGateway:   "", // Not supported
 							Faucet:                "", // Not supported
 							WrappedNative:         "", // Not supported
 							DebtAsset:             "", // Not supported
@@ -2025,6 +2046,7 @@ var configs = map[NetworkType]map[Network]Config{
 						V3: AaveV3AddressBook{
 							PoolAddressesProvider: "", // Not supported
 							Pool:                  "", // Not supported
+							WrappedTokenGateway:   "", // Not supported
 							Faucet:                "", // Not supported
 							WrappedNative:         "", // Not supported
 							DebtAsset:             "", // Not supported
@@ -2118,6 +2140,7 @@ var configs = map[NetworkType]map[Network]Config{
 						V3: AaveV3AddressBook{
 							PoolAddressesProvider: "0x36616cf17557639614c1cdDb356b1B83fc0B2132",
 							Pool:                  "0xb50201558B00496A145fE76f7424749556E326D8",
+							WrappedTokenGateway:   "0x589750BA8aF186cE5B55391B0b7148cAD43a1619",
 							Faucet:                "", // Not supported
 							WrappedNative:         "0x4200000000000000000000000000000000000006",
 							DebtAsset:             "0x4200000000000000000000000000000000000006",
@@ -2211,6 +2234,7 @@ var configs = map[NetworkType]map[Network]Config{
 						V3: AaveV3AddressBook{
 							PoolAddressesProvider: "", // Not supported
 							Pool:                  "", // Not supported
+							WrappedTokenGateway:   "", // Not supported
 							Faucet:                "", // Not supported
 							WrappedNative:         "", // Not supported
 							DebtAsset:             "", // Not supported
@@ -2304,6 +2328,7 @@ var configs = map[NetworkType]map[Network]Config{
 						V3: AaveV3AddressBook{
 							PoolAddressesProvider: "", // Not supported
 							Pool:                  "", // Not supported
+							WrappedTokenGateway:   "", // Not supported
 							Faucet:                "", // Not supported
 							WrappedNative:         "", // Not supported
 							DebtAsset:             "", // Not supported
@@ -2397,6 +2422,7 @@ var configs = map[NetworkType]map[Network]Config{
 						V3: AaveV3AddressBook{
 							PoolAddressesProvider: "", // Not supported
 							Pool:                  "", // Not supported
+							WrappedTokenGateway:   "", // Not supported
 							Faucet:                "", // Not supported
 							WrappedNative:         "", // Not supported
 							DebtAsset:             "", // Not supported
