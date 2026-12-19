@@ -9,6 +9,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/protocols/permit2"
+	v3 "github.com/ninja-protocol-labs/go-evmkit/protocols/uniswap/v3"
 	v4 "github.com/ninja-protocol-labs/go-evmkit/protocols/uniswap/v4"
 )
 
@@ -76,11 +77,11 @@ func (in *V3SwapExactInInput) Validate() error {
 		return fmt.Errorf("%w: amountOutMin is nil", bind.ErrInvalidRequest)
 	}
 
-	if len(in.Path) < 43 || (len(in.Path)-20)%23 != 0 {
-		return fmt.Errorf("%w: path length %d is not 20 + 23*n with n >= 1", bind.ErrInvalidRequest, len(in.Path))
+	hops, err := v3.PathHopCount(in.Path)
+	if err != nil {
+		return fmt.Errorf("%w: path: %w", bind.ErrInvalidRequest, err)
 	}
 
-	hops := (len(in.Path) - 20) / 23
 	if len(in.MinHopPriceX36) != 0 && len(in.MinHopPriceX36) != hops {
 		return fmt.Errorf("%w: minHopPriceX36 length %d does not match %d hops", bind.ErrInvalidRequest, len(in.MinHopPriceX36), hops)
 	}
@@ -154,11 +155,11 @@ func (in *V3SwapExactOutInput) Validate() error {
 		return fmt.Errorf("%w: amountInMax is nil", bind.ErrInvalidRequest)
 	}
 
-	if len(in.Path) < 43 || (len(in.Path)-20)%23 != 0 {
-		return fmt.Errorf("%w: path length %d is not 20 + 23*n with n >= 1", bind.ErrInvalidRequest, len(in.Path))
+	hops, err := v3.PathHopCount(in.Path)
+	if err != nil {
+		return fmt.Errorf("%w: path: %w", bind.ErrInvalidRequest, err)
 	}
 
-	hops := (len(in.Path) - 20) / 23
 	if len(in.MinHopPriceX36) != 0 && len(in.MinHopPriceX36) != hops {
 		return fmt.Errorf("%w: minHopPriceX36 length %d does not match %d hops", bind.ErrInvalidRequest, len(in.MinHopPriceX36), hops)
 	}
@@ -1243,8 +1244,7 @@ func (in *V4PositionManagerCallInput) Validate() error {
 	}
 
 	for i, a := range actions {
-		switch a {
-		case v4.ActionIncreaseLiquidity, v4.ActionIncreaseLiquidityFromDeltas, v4.ActionDecreaseLiquidity, v4.ActionBurnPosition:
+		if a == v4.ActionIncreaseLiquidity || a == v4.ActionIncreaseLiquidityFromDeltas || a == v4.ActionDecreaseLiquidity || a == v4.ActionBurnPosition {
 			return fmt.Errorf("%w: calldata actions[%d] 0x%02x is not allowed, only mint", bind.ErrInvalidRequest, i, a)
 		}
 	}

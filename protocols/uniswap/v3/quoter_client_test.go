@@ -235,7 +235,7 @@ func TestQuoterMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	_, err = q.CallQuoteExactInputSingle(ctx, nil, NewQuoteExactInputSingleRequest(quoter, nil))
 	require.EqualError(t, err, "uniswapv3: callQuoteExactInputSingle: invalid request: params is nil")
 	_, err = q.CallQuoteExactInput(ctx, nil, NewQuoteExactInputRequest(quoter, nil, big.NewInt(1)))
-	require.EqualError(t, err, "uniswapv3: callQuoteExactInput: invalid request: path is empty")
+	require.EqualError(t, err, "uniswapv3: callQuoteExactInput: invalid request: path: invalid path: length 0 is not 20 + 23*n with n >= 1")
 	_, err = q.CallQuoteExactOutputSingle(ctx, nil, NewQuoteExactOutputSingleRequest(quoter, &QuoteExactOutputSingleParams{TokenIn: a}))
 	require.EqualError(t, err, "uniswapv3: callQuoteExactOutputSingle: invalid request: params.tokenOut is nil")
 	_, err = q.CallQuoteExactOutput(ctx, nil, &QuoteExactOutputRequest{})

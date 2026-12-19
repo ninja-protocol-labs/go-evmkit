@@ -82,6 +82,46 @@ func TestDecodePathRejectsMalformedLength(t *testing.T) {
 	}
 }
 
+func TestPathHopCount(t *testing.T) {
+	for _, tc := range []struct {
+		n    int
+		hops int
+	}{{43, 1}, {66, 2}, {89, 3}} {
+		hops, err := PathHopCount(make([]byte, tc.n))
+		require.NoError(t, err, "length %d", tc.n)
+		require.Equal(t, tc.hops, hops, "length %d", tc.n)
+	}
+	for _, n := range []int{0, 1, 20, 42, 44, 65, 67} {
+		hops, err := PathHopCount(make([]byte, n))
+		require.Zero(t, hops, "length %d", n)
+		require.ErrorIs(t, err, ErrInvalidPath)
+		require.EqualError(t, err, fmt.Sprintf("invalid path: length %d is not 20 + 23*n with n >= 1", n))
+	}
+}
+
+// go test -run '^$' -fuzz '^FuzzPathHopCountAgreesWithDecodePath$' -fuzztime=10s ./protocols/uniswap/v3
+func FuzzPathHopCountAgreesWithDecodePath(f *testing.F) {
+	f.Add([]byte{})
+	f.Add(make([]byte, 43))
+	f.Add(make([]byte, 44))
+	f.Add(make([]byte, 66))
+
+	f.Fuzz(func(t *testing.T, path []byte) {
+		hops, err := PathHopCount(path)
+		tokens, fees, decErr := DecodePath(path)
+		if err != nil {
+			require.ErrorIs(t, err, ErrInvalidPath)
+			require.ErrorIs(t, decErr, ErrInvalidPath)
+			require.Zero(t, hops)
+			return
+		}
+		require.NoError(t, decErr)
+		require.Len(t, fees, hops)
+		require.Len(t, tokens, hops+1)
+		require.Equal(t, 20+23*hops, len(path))
+	})
+}
+
 // go test -run '^$' -fuzz '^FuzzPathRoundTrip$' -fuzztime=10s ./protocols/uniswap/v3
 func FuzzPathRoundTrip(f *testing.F) {
 	f.Add([]byte{}, uint8(1), uint32(0))
