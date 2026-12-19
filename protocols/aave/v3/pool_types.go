@@ -298,6 +298,237 @@ func (r *RepayRequest) Validate() error {
 	return nil
 }
 
+// SupplyWithPermitRequest is supplyWithPermit's input on Contract: Signature is the caller's ERC-2612 permit of Amount to the Pool until Deadline.
+type SupplyWithPermitRequest struct {
+	Contract     *types.Address
+	Asset        *types.Address
+	Amount       *big.Int
+	OnBehalfOf   *types.Address
+	ReferralCode uint16
+	Deadline     *big.Int
+	Signature    *types.Signature
+}
+
+func NewSupplyWithPermitRequest(contract, asset *types.Address, amount *big.Int, onBehalfOf *types.Address, referralCode uint16, deadline *big.Int, signature *types.Signature) *SupplyWithPermitRequest {
+	return &SupplyWithPermitRequest{
+		Contract:     contract,
+		Asset:        asset,
+		Amount:       amount,
+		OnBehalfOf:   onBehalfOf,
+		ReferralCode: referralCode,
+		Deadline:     deadline,
+		Signature:    signature,
+	}
+}
+
+func (r *SupplyWithPermitRequest) Validate() error {
+	if r == nil {
+		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract == nil {
+		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if r.Asset == nil {
+		return fmt.Errorf("%w: asset is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Asset.IsZero() {
+		return fmt.Errorf("%w: asset is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if r.Amount == nil {
+		return fmt.Errorf("%w: amount is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Amount.Sign() < 0 {
+		return fmt.Errorf("%w: amount is negative", bind.ErrInvalidRequest)
+	}
+
+	if r.Amount.Sign() == 0 {
+		return fmt.Errorf("%w: %w: amount is zero", bind.ErrInvalidRequest, ErrInvalidAmount)
+	}
+
+	if r.Amount.BitLen() > 256 {
+		return fmt.Errorf("%w: amount exceeds uint256", bind.ErrInvalidRequest)
+	}
+
+	if r.OnBehalfOf == nil {
+		return fmt.Errorf("%w: onBehalfOf is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.OnBehalfOf.IsZero() {
+		return fmt.Errorf("%w: onBehalfOf is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if r.Deadline == nil {
+		return fmt.Errorf("%w: deadline is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Deadline.Sign() < 0 || r.Deadline.BitLen() > 256 {
+		return fmt.Errorf("%w: deadline is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
+	if r.Signature.IsZero() {
+		return fmt.Errorf("%w: signature is nil or empty", bind.ErrInvalidRequest)
+	}
+
+	return nil
+}
+
+// RepayWithPermitRequest is repayWithPermit's input on Contract: Signature is the caller's ERC-2612 permit of Amount to the Pool until Deadline.
+type RepayWithPermitRequest struct {
+	Contract         *types.Address
+	Asset            *types.Address
+	Amount           *big.Int
+	InterestRateMode InterestRateMode
+	OnBehalfOf       *types.Address
+	Deadline         *big.Int
+	Signature        *types.Signature
+}
+
+func NewRepayWithPermitRequest(contract, asset *types.Address, amount *big.Int, interestRateMode InterestRateMode, onBehalfOf *types.Address, deadline *big.Int, signature *types.Signature) *RepayWithPermitRequest {
+	return &RepayWithPermitRequest{
+		Contract:         contract,
+		Asset:            asset,
+		Amount:           amount,
+		InterestRateMode: interestRateMode,
+		OnBehalfOf:       onBehalfOf,
+		Deadline:         deadline,
+		Signature:        signature,
+	}
+}
+
+func (r *RepayWithPermitRequest) Validate() error {
+	if r == nil {
+		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract == nil {
+		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if r.Asset == nil {
+		return fmt.Errorf("%w: asset is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Asset.IsZero() {
+		return fmt.Errorf("%w: asset is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if r.Amount == nil {
+		return fmt.Errorf("%w: amount is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Amount.Sign() < 0 {
+		return fmt.Errorf("%w: amount is negative", bind.ErrInvalidRequest)
+	}
+
+	if r.Amount.Sign() == 0 {
+		return fmt.Errorf("%w: %w: amount is zero", bind.ErrInvalidRequest, ErrInvalidAmount)
+	}
+
+	if r.Amount.BitLen() > 256 {
+		return fmt.Errorf("%w: amount exceeds uint256", bind.ErrInvalidRequest)
+	}
+
+	if r.OnBehalfOf == nil {
+		return fmt.Errorf("%w: onBehalfOf is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.OnBehalfOf.IsZero() {
+		return fmt.Errorf("%w: onBehalfOf is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if r.InterestRateMode != InterestRateModeVariable {
+		return fmt.Errorf("%w: %w: interestRateMode %d, only variable (2) is accepted", bind.ErrInvalidRequest, ErrInvalidInterestRateModeSelected, r.InterestRateMode)
+	}
+
+	if r.Deadline == nil {
+		return fmt.Errorf("%w: deadline is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Deadline.Sign() < 0 || r.Deadline.BitLen() > 256 {
+		return fmt.Errorf("%w: deadline is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
+	if r.Signature.IsZero() {
+		return fmt.Errorf("%w: signature is nil or empty", bind.ErrInvalidRequest)
+	}
+
+	return nil
+}
+
+// RepayWithATokensRequest is repayWithATokens(asset, amount, interestRateMode)'s input on Contract; it repays the caller's own debt by burning its aTokens.
+type RepayWithATokensRequest struct {
+	Contract         *types.Address
+	Asset            *types.Address
+	Amount           *big.Int
+	InterestRateMode InterestRateMode
+}
+
+func NewRepayWithATokensRequest(contract, asset *types.Address, amount *big.Int, interestRateMode InterestRateMode) *RepayWithATokensRequest {
+	return &RepayWithATokensRequest{
+		Contract:         contract,
+		Asset:            asset,
+		Amount:           amount,
+		InterestRateMode: interestRateMode,
+	}
+}
+
+func (r *RepayWithATokensRequest) Validate() error {
+	if r == nil {
+		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract == nil {
+		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if r.Asset == nil {
+		return fmt.Errorf("%w: asset is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Asset.IsZero() {
+		return fmt.Errorf("%w: asset is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if r.Amount == nil {
+		return fmt.Errorf("%w: amount is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Amount.Sign() < 0 {
+		return fmt.Errorf("%w: amount is negative", bind.ErrInvalidRequest)
+	}
+
+	if r.Amount.Sign() == 0 {
+		return fmt.Errorf("%w: %w: amount is zero", bind.ErrInvalidRequest, ErrInvalidAmount)
+	}
+
+	if r.Amount.BitLen() > 256 {
+		return fmt.Errorf("%w: amount exceeds uint256", bind.ErrInvalidRequest)
+	}
+
+	if r.InterestRateMode != InterestRateModeVariable {
+		return fmt.Errorf("%w: %w: interestRateMode %d, only variable (2) is accepted", bind.ErrInvalidRequest, ErrInvalidInterestRateModeSelected, r.InterestRateMode)
+	}
+
+	return nil
+}
+
 // SetUserUseReserveAsCollateralRequest is setUserUseReserveAsCollateral(asset, useAsCollateral)'s input on Contract.
 type SetUserUseReserveAsCollateralRequest struct {
 	Contract        *types.Address

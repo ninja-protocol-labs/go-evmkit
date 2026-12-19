@@ -1,6 +1,7 @@
 package v3
 
 import (
+	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"math/big"
 	"testing"
 
@@ -175,6 +176,158 @@ func TestRepayRequest(t *testing.T) {
 			require.NoError(t, err, tc.name)
 			continue
 		}
+		require.EqualError(t, err, tc.want, tc.name)
+	}
+}
+
+func TestSupplyWithPermitRequest(t *testing.T) {
+	pool := types.MustNewAddressFromHex("0x8bAB6d1b75f19e9eD9fCe8b9BD338844fF79aE27")
+	weth := types.MustNewAddressFromHex("0x4200000000000000000000000000000000000006")
+	user := types.MustNewAddressFromHex("0x833e1D0b8Bc979D49d57b65dCF18364694B16D52")
+	amount := big.NewInt(1_000)
+	deadline := big.NewInt(1_767_225_600)
+	sig, err := types.NewSignatureFromHex("0x1111111111111111111111111111111111111111111111111111111111111111222222222222222222222222222222222222222222222222222222222222222201")
+	require.NoError(t, err)
+
+	r := NewSupplyWithPermitRequest(pool, weth, amount, user, 7, deadline, sig)
+	require.Equal(t, pool, r.Contract)
+	require.Equal(t, weth, r.Asset)
+	require.Equal(t, amount, r.Amount)
+	require.Equal(t, user, r.OnBehalfOf)
+	require.Equal(t, uint16(7), r.ReferralCode)
+	require.Equal(t, deadline, r.Deadline)
+	require.Equal(t, sig, r.Signature)
+	require.NoError(t, r.Validate())
+
+	for _, tc := range []struct {
+		name string
+		req  *SupplyWithPermitRequest
+		want string
+	}{
+		{"nil request", nil, "invalid request: request is nil"},
+		{"nil contract", NewSupplyWithPermitRequest(nil, weth, amount, user, 0, deadline, sig), "invalid request: contract is nil"},
+		{"zero contract", NewSupplyWithPermitRequest(types.ZeroAddress(), weth, amount, user, 0, deadline, sig), "invalid request: contract is the zero address"},
+		{"nil asset", NewSupplyWithPermitRequest(pool, nil, amount, user, 0, deadline, sig), "invalid request: asset is nil"},
+		{"zero asset", NewSupplyWithPermitRequest(pool, types.ZeroAddress(), amount, user, 0, deadline, sig), "invalid request: asset is the zero address"},
+		{"nil amount", NewSupplyWithPermitRequest(pool, weth, nil, user, 0, deadline, sig), "invalid request: amount is nil"},
+		{"negative amount", NewSupplyWithPermitRequest(pool, weth, big.NewInt(-1), user, 0, deadline, sig), "invalid request: amount is negative"},
+		{"zero amount", NewSupplyWithPermitRequest(pool, weth, big.NewInt(0), user, 0, deadline, sig), "invalid request: invalid amount: amount is zero"},
+		{"amount above uint256", NewSupplyWithPermitRequest(pool, weth, new(big.Int).Lsh(big.NewInt(1), 256), user, 0, deadline, sig), "invalid request: amount exceeds uint256"},
+		{"max amount", NewSupplyWithPermitRequest(pool, weth, MaxAmount(), user, 0, deadline, sig), ""},
+		{"nil onBehalfOf", NewSupplyWithPermitRequest(pool, weth, amount, nil, 0, deadline, sig), "invalid request: onBehalfOf is nil"},
+		{"zero onBehalfOf", NewSupplyWithPermitRequest(pool, weth, amount, types.ZeroAddress(), 0, deadline, sig), "invalid request: onBehalfOf is the zero address"},
+		{"nil deadline", NewSupplyWithPermitRequest(pool, weth, amount, user, 0, nil, sig), "invalid request: deadline is nil"},
+		{"negative deadline", NewSupplyWithPermitRequest(pool, weth, amount, user, 0, big.NewInt(-1), sig), "invalid request: deadline is out of uint256 range"},
+		{"deadline above uint256", NewSupplyWithPermitRequest(pool, weth, amount, user, 0, new(big.Int).Lsh(big.NewInt(1), 256), sig), "invalid request: deadline is out of uint256 range"},
+		{"zero deadline", NewSupplyWithPermitRequest(pool, weth, amount, user, 0, big.NewInt(0), sig), ""},
+		{"max deadline", NewSupplyWithPermitRequest(pool, weth, amount, user, 0, MaxAmount(), sig), ""},
+		{"nil signature", NewSupplyWithPermitRequest(pool, weth, amount, user, 0, deadline, nil), "invalid request: signature is nil or empty"},
+		{"empty signature", NewSupplyWithPermitRequest(pool, weth, amount, user, 0, deadline, new(types.Signature)), "invalid request: signature is nil or empty"},
+	} {
+		err := tc.req.Validate()
+		if tc.want == "" {
+			require.NoError(t, err, tc.name)
+			continue
+		}
+		require.ErrorIs(t, err, bind.ErrInvalidRequest, tc.name)
+		require.EqualError(t, err, tc.want, tc.name)
+	}
+}
+
+func TestRepayWithPermitRequest(t *testing.T) {
+	pool := types.MustNewAddressFromHex("0x8bAB6d1b75f19e9eD9fCe8b9BD338844fF79aE27")
+	weth := types.MustNewAddressFromHex("0x4200000000000000000000000000000000000006")
+	user := types.MustNewAddressFromHex("0x833e1D0b8Bc979D49d57b65dCF18364694B16D52")
+	amount := big.NewInt(1_000)
+	deadline := big.NewInt(1_767_225_600)
+	sig, err := types.NewSignatureFromHex("0x1111111111111111111111111111111111111111111111111111111111111111222222222222222222222222222222222222222222222222222222222222222201")
+	require.NoError(t, err)
+
+	r := NewRepayWithPermitRequest(pool, weth, amount, InterestRateModeVariable, user, deadline, sig)
+	require.Equal(t, pool, r.Contract)
+	require.Equal(t, weth, r.Asset)
+	require.Equal(t, amount, r.Amount)
+	require.Equal(t, InterestRateModeVariable, r.InterestRateMode)
+	require.Equal(t, user, r.OnBehalfOf)
+	require.Equal(t, deadline, r.Deadline)
+	require.Equal(t, sig, r.Signature)
+	require.NoError(t, r.Validate())
+
+	for _, tc := range []struct {
+		name string
+		req  *RepayWithPermitRequest
+		want string
+	}{
+		{"nil request", nil, "invalid request: request is nil"},
+		{"nil contract", NewRepayWithPermitRequest(nil, weth, amount, InterestRateModeVariable, user, deadline, sig), "invalid request: contract is nil"},
+		{"zero contract", NewRepayWithPermitRequest(types.ZeroAddress(), weth, amount, InterestRateModeVariable, user, deadline, sig), "invalid request: contract is the zero address"},
+		{"nil asset", NewRepayWithPermitRequest(pool, nil, amount, InterestRateModeVariable, user, deadline, sig), "invalid request: asset is nil"},
+		{"zero asset", NewRepayWithPermitRequest(pool, types.ZeroAddress(), amount, InterestRateModeVariable, user, deadline, sig), "invalid request: asset is the zero address"},
+		{"nil amount", NewRepayWithPermitRequest(pool, weth, nil, InterestRateModeVariable, user, deadline, sig), "invalid request: amount is nil"},
+		{"negative amount", NewRepayWithPermitRequest(pool, weth, big.NewInt(-1), InterestRateModeVariable, user, deadline, sig), "invalid request: amount is negative"},
+		{"zero amount", NewRepayWithPermitRequest(pool, weth, big.NewInt(0), InterestRateModeVariable, user, deadline, sig), "invalid request: invalid amount: amount is zero"},
+		{"amount above uint256", NewRepayWithPermitRequest(pool, weth, new(big.Int).Lsh(big.NewInt(1), 256), InterestRateModeVariable, user, deadline, sig), "invalid request: amount exceeds uint256"},
+		{"max amount", NewRepayWithPermitRequest(pool, weth, MaxAmount(), InterestRateModeVariable, user, deadline, sig), ""},
+		{"nil onBehalfOf", NewRepayWithPermitRequest(pool, weth, amount, InterestRateModeVariable, nil, deadline, sig), "invalid request: onBehalfOf is nil"},
+		{"zero onBehalfOf", NewRepayWithPermitRequest(pool, weth, amount, InterestRateModeVariable, types.ZeroAddress(), deadline, sig), "invalid request: onBehalfOf is the zero address"},
+		{"none mode", NewRepayWithPermitRequest(pool, weth, amount, InterestRateModeNone, user, deadline, sig), "invalid request: invalid interest rate mode selected: interestRateMode 0, only variable (2) is accepted"},
+		{"stable mode", NewRepayWithPermitRequest(pool, weth, amount, InterestRateModeStable, user, deadline, sig), "invalid request: invalid interest rate mode selected: interestRateMode 1, only variable (2) is accepted"},
+		{"mode 255", NewRepayWithPermitRequest(pool, weth, amount, InterestRateMode(255), user, deadline, sig), "invalid request: invalid interest rate mode selected: interestRateMode 255, only variable (2) is accepted"},
+		{"nil deadline", NewRepayWithPermitRequest(pool, weth, amount, InterestRateModeVariable, user, nil, sig), "invalid request: deadline is nil"},
+		{"negative deadline", NewRepayWithPermitRequest(pool, weth, amount, InterestRateModeVariable, user, big.NewInt(-1), sig), "invalid request: deadline is out of uint256 range"},
+		{"deadline above uint256", NewRepayWithPermitRequest(pool, weth, amount, InterestRateModeVariable, user, new(big.Int).Lsh(big.NewInt(1), 256), sig), "invalid request: deadline is out of uint256 range"},
+		{"nil signature", NewRepayWithPermitRequest(pool, weth, amount, InterestRateModeVariable, user, deadline, nil), "invalid request: signature is nil or empty"},
+		{"empty signature", NewRepayWithPermitRequest(pool, weth, amount, InterestRateModeVariable, user, deadline, new(types.Signature)), "invalid request: signature is nil or empty"},
+	} {
+		err := tc.req.Validate()
+		if tc.want == "" {
+			require.NoError(t, err, tc.name)
+			continue
+		}
+		require.ErrorIs(t, err, bind.ErrInvalidRequest, tc.name)
+		require.EqualError(t, err, tc.want, tc.name)
+	}
+	require.ErrorIs(t, NewRepayWithPermitRequest(pool, weth, amount, InterestRateModeStable, user, deadline, sig).Validate(), ErrInvalidInterestRateModeSelected)
+	require.ErrorIs(t, NewRepayWithPermitRequest(pool, weth, big.NewInt(0), InterestRateModeVariable, user, deadline, sig).Validate(), ErrInvalidAmount)
+}
+
+func TestRepayWithATokensRequest(t *testing.T) {
+	pool := types.MustNewAddressFromHex("0x8bAB6d1b75f19e9eD9fCe8b9BD338844fF79aE27")
+	weth := types.MustNewAddressFromHex("0x4200000000000000000000000000000000000006")
+	amount := big.NewInt(1_000)
+
+	r := NewRepayWithATokensRequest(pool, weth, amount, InterestRateModeVariable)
+	require.Equal(t, pool, r.Contract)
+	require.Equal(t, weth, r.Asset)
+	require.Equal(t, amount, r.Amount)
+	require.Equal(t, InterestRateModeVariable, r.InterestRateMode)
+	require.NoError(t, r.Validate())
+
+	for _, tc := range []struct {
+		name string
+		req  *RepayWithATokensRequest
+		want string
+	}{
+		{"nil request", nil, "invalid request: request is nil"},
+		{"nil contract", NewRepayWithATokensRequest(nil, weth, amount, InterestRateModeVariable), "invalid request: contract is nil"},
+		{"zero contract", NewRepayWithATokensRequest(types.ZeroAddress(), weth, amount, InterestRateModeVariable), "invalid request: contract is the zero address"},
+		{"nil asset", NewRepayWithATokensRequest(pool, nil, amount, InterestRateModeVariable), "invalid request: asset is nil"},
+		{"zero asset", NewRepayWithATokensRequest(pool, types.ZeroAddress(), amount, InterestRateModeVariable), "invalid request: asset is the zero address"},
+		{"nil amount", NewRepayWithATokensRequest(pool, weth, nil, InterestRateModeVariable), "invalid request: amount is nil"},
+		{"negative amount", NewRepayWithATokensRequest(pool, weth, big.NewInt(-1), InterestRateModeVariable), "invalid request: amount is negative"},
+		{"zero amount", NewRepayWithATokensRequest(pool, weth, big.NewInt(0), InterestRateModeVariable), "invalid request: invalid amount: amount is zero"},
+		{"amount above uint256", NewRepayWithATokensRequest(pool, weth, new(big.Int).Lsh(big.NewInt(1), 256), InterestRateModeVariable), "invalid request: amount exceeds uint256"},
+		{"max amount", NewRepayWithATokensRequest(pool, weth, MaxAmount(), InterestRateModeVariable), ""},
+		{"none mode", NewRepayWithATokensRequest(pool, weth, amount, InterestRateModeNone), "invalid request: invalid interest rate mode selected: interestRateMode 0, only variable (2) is accepted"},
+		{"stable mode", NewRepayWithATokensRequest(pool, weth, amount, InterestRateModeStable), "invalid request: invalid interest rate mode selected: interestRateMode 1, only variable (2) is accepted"},
+		{"mode 255", NewRepayWithATokensRequest(pool, weth, amount, InterestRateMode(255)), "invalid request: invalid interest rate mode selected: interestRateMode 255, only variable (2) is accepted"},
+	} {
+		err := tc.req.Validate()
+		if tc.want == "" {
+			require.NoError(t, err, tc.name)
+			continue
+		}
+		require.ErrorIs(t, err, bind.ErrInvalidRequest, tc.name)
 		require.EqualError(t, err, tc.want, tc.name)
 	}
 }

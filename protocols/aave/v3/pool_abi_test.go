@@ -25,6 +25,9 @@ func TestPoolFunctionSelectors(t *testing.T) {
 		{"withdrawFn", withdrawFn, "0x69328dec"},
 		{"borrowFn", borrowFn, "0xa415bcad"},
 		{"repayFn", repayFn, "0x573ade81"},
+		{"supplyWithPermitFn", supplyWithPermitFn, "0x02c205f0"},
+		{"repayWithPermitFn", repayWithPermitFn, "0xee3e210b"},
+		{"repayWithATokensFn", repayWithATokensFn, "0x2dad97d4"},
 		{"setUserUseReserveAsCollateralFn", setUserUseReserveAsCollateralFn, "0x5a3b74b9"},
 		{"getUserAccountDataFn", getUserAccountDataFn, "0xbf92857c"},
 		{"getReserveDataFn", getReserveDataFn, "0x35ea6a75"},
@@ -206,6 +209,56 @@ func TestEncodePoolWritesRejectOutOfRange(t *testing.T) {
 	_, err = EncodeRepay(weth, big.NewInt(-1), InterestRateModeVariable, weth)
 	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
 	require.ErrorContains(t, err, "aavev3: encodeRepay: ")
+}
+
+func TestEncodePoolPermitAndATokenRepays(t *testing.T) {
+	weth := types.MustNewAddressFromHex("0x4200000000000000000000000000000000000006")
+	user := types.MustNewAddressFromHex("0x833e1D0b8Bc979D49d57b65dCF18364694B16D52")
+	sig28, err := types.NewSignatureFromHex("0x1111111111111111111111111111111111111111111111111111111111111111222222222222222222222222222222222222222222222222222222222222222201")
+	require.NoError(t, err)
+	sig27, err := types.NewSignatureFromHex("0x111111111111111111111111111111111111111111111111111111111111111122222222222222222222222222222222222222222222222222222222222222221b")
+	require.NoError(t, err)
+
+	supply, err := EncodeSupplyWithPermit(weth, big.NewInt(1_000_000_000_000_000_000), user, 7, big.NewInt(1_767_225_600), sig28)
+	require.NoError(t, err)
+	require.Equal(t, "0x02c205f000000000000000000000000042000000000000000000000000000000000000060000000000000000000000000000000000000000000000000de0b6b3a7640000000000000000000000000000833e1d0b8bc979d49d57b65dcf18364694b16d520000000000000000000000000000000000000000000000000000000000000007000000000000000000000000000000000000000000000000000000006955b900000000000000000000000000000000000000000000000000000000000000001c11111111111111111111111111111111111111111111111111111111111111112222222222222222222222222222222222222222222222222222222222222222", encoding.Hex.EncodePrefixed(supply))
+
+	repay, err := EncodeRepayWithPermit(weth, MaxAmount(), InterestRateModeVariable, user, big.NewInt(1_767_225_600), sig27)
+	require.NoError(t, err)
+	require.Equal(t, "0xee3e210b0000000000000000000000004200000000000000000000000000000000000006ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000000000000000000000000000000000000000000000000000000000000002000000000000000000000000833e1d0b8bc979d49d57b65dcf18364694b16d52000000000000000000000000000000000000000000000000000000006955b900000000000000000000000000000000000000000000000000000000000000001b11111111111111111111111111111111111111111111111111111111111111112222222222222222222222222222222222222222222222222222222222222222", encoding.Hex.EncodePrefixed(repay))
+
+	aTokens, err := EncodeRepayWithATokens(weth, MaxAmount(), InterestRateModeVariable)
+	require.NoError(t, err)
+	require.Equal(t, "0x2dad97d40000000000000000000000004200000000000000000000000000000000000006ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000000000000000000000000000000000000000000000000000000000000002", encoding.Hex.EncodePrefixed(aTokens))
+
+	tooBig := new(big.Int).Lsh(big.NewInt(1), 256)
+	_, err = EncodeSupplyWithPermit(weth, big.NewInt(1), user, 0, tooBig, sig27)
+	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
+	require.ErrorContains(t, err, "aavev3: encodeSupplyWithPermit: ")
+	_, err = EncodeRepayWithPermit(weth, big.NewInt(-1), InterestRateModeVariable, user, big.NewInt(1), sig27)
+	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
+	require.ErrorContains(t, err, "aavev3: encodeRepayWithPermit: ")
+	_, err = EncodeRepayWithATokens(weth, tooBig, InterestRateModeVariable)
+	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
+	require.ErrorContains(t, err, "aavev3: encodeRepayWithATokens: ")
+
+	_, err = EncodeSupplyWithPermit(weth, big.NewInt(1), user, 0, big.NewInt(1), nil)
+	require.EqualError(t, err, "aavev3: encodeSupplyWithPermit: signature is nil or empty")
+	_, err = EncodeRepayWithPermit(weth, big.NewInt(1), InterestRateModeVariable, user, big.NewInt(1), new(types.Signature))
+	require.EqualError(t, err, "aavev3: encodeRepayWithPermit: signature is nil or empty")
+
+	data, err := encoding.Hex.Decode("0x00000000000000000000000000000000000000000000000000000000000003e7")
+	require.NoError(t, err)
+	repaid, err := DecodeRepayWithPermit(data)
+	require.NoError(t, err)
+	require.Equal(t, "999", repaid.String())
+	repaid, err = DecodeRepayWithATokens(data)
+	require.NoError(t, err)
+	require.Equal(t, "999", repaid.String())
+	_, err = DecodeRepayWithPermit(data[:31])
+	require.ErrorContains(t, err, "aavev3: decodeRepayWithPermit: ")
+	_, err = DecodeRepayWithATokens(nil)
+	require.ErrorContains(t, err, "aavev3: decodeRepayWithATokens: ")
 }
 
 func TestEncodePoolReads(t *testing.T) {
