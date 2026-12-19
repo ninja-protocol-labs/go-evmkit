@@ -63,11 +63,11 @@ type Error struct {
 	s *Selector
 }
 
-// NewError builds an Error from its name and argument types.
+// NewError builds an Error from its name and a deep copy of its argument types.
 func NewError(name string, inputs Types) *Error {
 	e := &Error{
 		Name:   name,
-		Inputs: inputs,
+		Inputs: inputs.Clone(),
 	}
 	sel := e.computeSelector()
 	e.s = &sel

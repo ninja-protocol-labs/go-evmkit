@@ -19,12 +19,12 @@ type Function struct {
 	s *Selector
 }
 
-// NewFunction builds a Function from its name, input types, and output types.
+// NewFunction builds a Function from its name and deep copies of its input and output types, so later edits to the arguments leave the selector and encoding in step.
 func NewFunction(name string, inputs, outputs Types) *Function {
 	f := &Function{
 		Name:    name,
-		Inputs:  inputs,
-		Outputs: outputs,
+		Inputs:  inputs.Clone(),
+		Outputs: outputs.Clone(),
 	}
 	sel := f.computeSelector()
 	f.s = &sel

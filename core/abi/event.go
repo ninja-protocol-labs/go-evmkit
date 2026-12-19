@@ -51,13 +51,20 @@ type Event struct {
 	t0 *Topic
 }
 
-// NewEvent builds an Event from its name, parameters, and whether it's
+// NewEvent builds an Event from its name, a deep copy of its parameters, and whether it's
 // anonymous (anonymous events don't reserve topics[0] for the signature
 // hash, leaving one more topic slot for indexed parameters).
 func NewEvent(name string, inputs []EventParam, anonymous bool) *Event {
+	var params []EventParam
+	if inputs != nil {
+		params = make([]EventParam, len(inputs))
+		for i := range inputs {
+			params[i] = EventParam{Type: inputs[i].Type.Clone(), Indexed: inputs[i].Indexed}
+		}
+	}
 	e := &Event{
 		Name:      name,
-		Inputs:    inputs,
+		Inputs:    params,
 		Anonymous: anonymous,
 	}
 	if !anonymous {
