@@ -221,7 +221,7 @@ func (p *Pool) CallRepay(ctx context.Context, opts *bind.CallOptions, req *Repay
 	return out, nil
 }
 
-// SupplyWithPermit sends supplyWithPermit on req.Contract; the Pool ignores a failing permit, so the supply then needs an existing allowance from opts.Signer.
+// SupplyWithPermit sends supplyWithPermit on req.Contract; from Pool revision 4 (v3.1) a failing permit is ignored and the supply needs an existing allowance, before it the whole call reverts.
 func (p *Pool) SupplyWithPermit(ctx context.Context, opts *bind.TransactOptions, req *SupplyWithPermitRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("aavev3: supplyWithPermit: %w", err)
@@ -244,7 +244,7 @@ func (p *Pool) SupplyWithPermit(ctx context.Context, opts *bind.TransactOptions,
 	return signed, nil
 }
 
-// RepayWithPermit sends repayWithPermit on req.Contract; a failing permit is ignored, and a MaxAmount permit leaves the Pool an unlimited allowance.
+// RepayWithPermit sends repayWithPermit on req.Contract; from Pool revision 4 (v3.1) a failing permit is ignored and the repay needs an existing allowance, before it the whole call reverts; a MaxAmount permit leaves the Pool an unlimited allowance.
 func (p *Pool) RepayWithPermit(ctx context.Context, opts *bind.TransactOptions, req *RepayWithPermitRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("aavev3: repayWithPermit: %w", err)
