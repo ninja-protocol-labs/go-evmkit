@@ -340,8 +340,41 @@ func TestBalanceOfBatchRejectsLengthMismatchedResult(t *testing.T) {
 	}).Once()
 
 	balances, err := New(c).IdBalances(t.Context(), nil, NewIdBalancesRequest(contract, account, []*big.Int{big.NewInt(1), big.NewInt(2)}))
-	require.Error(t, err)
+	require.ErrorIs(t, err, rpc.ErrInvalidResponse)
 	require.Nil(t, balances)
+
+	other := types.MustNewAddressFromHex("0xba12222222228d8ba445958a75a0704d566bf2c8")
+	for _, n := range []int{0, 1, 3} {
+		amounts := make([]*big.Int, n)
+		for i := range amounts {
+			amounts[i] = big.NewInt(int64(i + 1))
+		}
+		result, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Uint256)), amounts)
+		require.NoError(t, err)
+		c := mocks.NewClient(t)
+		c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+			*e.Result.(*string) = encoding.Hex.EncodePrefixed(result)
+			return nil
+		}).Once()
+
+		got, err := New(c).BalanceOfBatch(t.Context(), nil, NewBalanceOfBatchRequest(contract, []*types.Address{account, other}, []*big.Int{big.NewInt(7), big.NewInt(7)}))
+		require.Nil(t, got, "%d balances", n)
+		require.ErrorIs(t, err, rpc.ErrInvalidResponse)
+		require.EqualError(t, err, fmt.Sprintf("erc1155: balanceOfBatch: rpc: invalid response: %d balances for 2 account/id pairs", n))
+	}
+
+	result, err = abi.Pack(abi.NewTypes(abi.Slice(abi.Uint256)), []*big.Int{big.NewInt(5), big.NewInt(0)})
+	require.NoError(t, err)
+	c = mocks.NewClient(t)
+	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		*e.Result.(*string) = encoding.Hex.EncodePrefixed(result)
+		return nil
+	}).Once()
+	got, err := New(c).BalanceOfBatch(t.Context(), nil, NewBalanceOfBatchRequest(contract, []*types.Address{account, other}, []*big.Int{big.NewInt(7), big.NewInt(7)}))
+	require.NoError(t, err)
+	require.Len(t, got, 2)
+	require.Zero(t, big.NewInt(5).Cmp(got[0]))
+	require.Zero(t, got[1].Sign())
 }
 
 func TestCallsPropagateContext(t *testing.T) {

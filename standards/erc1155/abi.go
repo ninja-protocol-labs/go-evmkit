@@ -151,7 +151,7 @@ func DecodeIdBalances(ids []*big.Int, data []byte) ([]IdBalance, error) {
 		return nil, fmt.Errorf("erc1155: decodeIdBalances: %w", err)
 	}
 	if len(amounts) != len(ids) {
-		return nil, fmt.Errorf("erc1155: decodeIdBalances: expected %d results, got %d", len(ids), len(amounts))
+		return nil, fmt.Errorf("erc1155: decodeIdBalances: %w: expected %d results, got %d", rpc.ErrInvalidResponse, len(ids), len(amounts))
 	}
 
 	balances := make([]IdBalance, len(ids))
@@ -173,7 +173,7 @@ func DecodeIdBalancePairs(accounts []*types.Address, ids []*big.Int, data []byte
 		return nil, fmt.Errorf("erc1155: decodeIdBalancePairs: %w", err)
 	}
 	if len(amounts) != len(accounts) {
-		return nil, fmt.Errorf("erc1155: decodeIdBalancePairs: expected %d results, got %d", len(accounts), len(amounts))
+		return nil, fmt.Errorf("erc1155: decodeIdBalancePairs: %w: expected %d results, got %d", rpc.ErrInvalidResponse, len(accounts), len(amounts))
 	}
 
 	pairs := make([]IdBalancePair, len(accounts))

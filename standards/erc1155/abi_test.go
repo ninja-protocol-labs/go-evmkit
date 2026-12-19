@@ -8,6 +8,7 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
+	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/multicall3"
 )
 
@@ -151,7 +152,8 @@ func TestDecodeIdBalancePairsRejectsResultLengthMismatch(t *testing.T) {
 	require.NoError(t, err)
 
 	_, err = DecodeIdBalancePairs([]*types.Address{testAddr1, testAddr2}, []*big.Int{big.NewInt(1), big.NewInt(2)}, data)
-	require.Error(t, err)
+	require.ErrorIs(t, err, rpc.ErrInvalidResponse)
+	require.EqualError(t, err, "erc1155: decodeIdBalancePairs: rpc: invalid response: expected 2 results, got 1")
 }
 
 func TestEncodeIsApprovedForAll(t *testing.T) {
