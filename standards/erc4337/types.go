@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"math/big"
+	"math/bits"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
@@ -1023,6 +1024,7 @@ var DefaultPreVerificationGasConfig = PreVerificationGasConfig{
 	ExpectedBundleSize:              1,
 }
 
+// Validate rejects a nil config, a zero bundle size and per-word overheads that are negative, NaN or infinite.
 func (c *PreVerificationGasConfig) Validate() error {
 	if c == nil {
 		return fmt.Errorf("%w: config is nil", bind.ErrInvalidRequest)
@@ -1030,6 +1032,12 @@ func (c *PreVerificationGasConfig) Validate() error {
 
 	if c.ExpectedBundleSize == 0 {
 		return fmt.Errorf("%w: expected bundle size is zero", bind.ErrInvalidRequest)
+	}
+	if v := c.PerUserOpWordGasOverhead; v < 0 || math.IsNaN(v) || math.IsInf(v, 0) {
+		return fmt.Errorf("%w: per user op word gas overhead %v is not a finite non-negative number", bind.ErrInvalidRequest, v)
+	}
+	if v := c.ExecuteUserOpPerWordGasOverhead; v < 0 || math.IsNaN(v) || math.IsInf(v, 0) {
+		return fmt.Errorf("%w: execute user op per word gas overhead %v is not a finite non-negative number", bind.ErrInvalidRequest, v)
 	}
 
 	return nil
@@ -1054,11 +1062,19 @@ func EstimatePreVerificationGas(op *UserOperation, cfg *PreVerificationGasConfig
 
 	var tokens uint64
 	for _, b := range encoded {
-		if b == 0 {
-			tokens++
-			continue
+		inc := uint64(1)
+		if b != 0 {
+			inc = cfg.TokensPerNonzeroByte
 		}
-		tokens += cfg.TokensPerNonzeroByte
+		var carry uint64
+		if tokens, carry = bits.Add64(tokens, inc, 0); carry != 0 {
+			return nil, fmt.Errorf("erc4337: estimatePreVerificationGas: %w: calldata tokens overflow uint64", bind.ErrInvalidRequest)
+		}
+	}
+	standardHi, standardGas := bits.Mul64(cfg.StandardTokenGasCost, tokens)
+	floorHi, floorGas := bits.Mul64(cfg.FloorPerTokenGasCost, tokens)
+	if standardHi != 0 || floorHi != 0 {
+		return nil, fmt.Errorf("erc4337: estimatePreVerificationGas: %w: token gas overflows uint64", bind.ErrInvalidRequest)
 	}
 
 	words := float64(len(encoded)+31) / 32
@@ -1077,16 +1093,31 @@ func EstimatePreVerificationGas(op *UserOperation, cfg *PreVerificationGasConfig
 	overhead := float64(cfg.FixedGasOverhead)/bundleSize + perUserOp + callDataOverhead
 	stipend := float64(cfg.TransactionGasStipend) / bundleSize
 	if !cfg.UseEIP7623 {
-		return new(big.Int).SetUint64(uint64(math.Ceil(float64(cfg.StandardTokenGasCost*tokens) + stipend + overhead))), nil
+		total := math.Ceil(float64(standardGas) + stipend + overhead)
+		if total >= math.MaxUint64 {
+			return nil, fmt.Errorf("erc4337: estimatePreVerificationGas: %w: estimate %v overflows uint64", bind.ErrInvalidRequest, total)
+		}
+		return new(big.Int).SetUint64(uint64(total)), nil
 	}
 
 	postOpGas := new(big.Int)
 	if op.PaymasterPostOpGasLimit != nil {
 		postOpGas.Set(op.PaymasterPostOpGasLimit)
 	}
-	used := float64(new(big.Int).Div(postOpGas.Add(postOpGas, op.CallGasLimit), big.NewInt(10)).Uint64() + verificationGasUsed)
-	total := math.Round(stipend + max(float64(cfg.StandardTokenGasCost*tokens)+overhead+used, float64(cfg.FloorPerTokenGasCost*tokens)))
-	return new(big.Int).SetUint64(uint64(total - used)), nil
+	execGas := new(big.Int).Div(postOpGas.Add(postOpGas, op.CallGasLimit), big.NewInt(10))
+	if !execGas.IsUint64() {
+		return nil, fmt.Errorf("erc4337: estimatePreVerificationGas: %w: (callGasLimit + paymasterPostOpGasLimit) / 10 overflows uint64", bind.ErrInvalidRequest)
+	}
+	usedGas, carry := bits.Add64(execGas.Uint64(), verificationGasUsed, 0)
+	if carry != 0 {
+		return nil, fmt.Errorf("erc4337: estimatePreVerificationGas: %w: used gas overflows uint64", bind.ErrInvalidRequest)
+	}
+	used := float64(usedGas)
+	total := math.Round(stipend+max(float64(standardGas)+overhead+used, float64(floorGas))) - used
+	if total < 0 || total >= math.MaxUint64 {
+		return nil, fmt.Errorf("erc4337: estimatePreVerificationGas: %w: estimate %v is out of uint64 range", bind.ErrInvalidRequest, total)
+	}
+	return new(big.Int).SetUint64(uint64(total)), nil
 }
 
 // Version is the EntryPoint release a simulation emulates; the zero value is V08.
