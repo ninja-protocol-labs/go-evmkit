@@ -310,3 +310,69 @@ func FuzzPoolEModeRequestsValidate(f *testing.F) {
 		require.NoError(t, NewIsApprovedPositionManagerRequest(contract, user, user).Validate())
 	})
 }
+
+// go test -run '^$' -fuzz '^FuzzUiPoolDataProviderDecodersNeverPanic$' -fuzztime=10s ./protocols/aave/v3
+func FuzzUiPoolDataProviderDecodersNeverPanic(f *testing.F) {
+	f.Add([]byte{})
+	f.Add(append(append(make([]byte, 31), 0x40), make([]byte, 64)...))
+	f.Add(append(append(make([]byte, 31), 0xa0), make([]byte, 160)...))
+	f.Add(append(append(make([]byte, 31), 0x20), make([]byte, 32)...))
+
+	f.Fuzz(func(t *testing.T, data []byte) {
+		reserves, err := DecodeUiGetReservesData(data)
+		if err == nil {
+			require.LessOrEqual(t, len(reserves.Reserves), MaxReservesCount)
+		}
+		users, err := DecodeUiGetUserReservesData(data)
+		if err == nil {
+			require.LessOrEqual(t, len(users.Reserves), MaxReservesCount)
+		}
+		modes, err := DecodeUiGetEModes(data)
+		if err == nil {
+			require.LessOrEqual(t, len(modes), 255)
+			for _, m := range modes {
+				require.NoError(t, m.EMode.CollateralBitmap.Validate())
+			}
+		}
+		list, err := DecodeUiGetReservesList(data)
+		if err == nil {
+			require.LessOrEqual(t, len(list), MaxReservesCount)
+		}
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzUiGetUserReservesDataRoundTrip$' -fuzztime=10s ./protocols/aave/v3
+func FuzzUiGetUserReservesDataRoundTrip(f *testing.F) {
+	f.Add(uint8(0), []byte{}, uint8(0))
+	f.Add(uint8(3), []byte{0x01, 0xff}, uint8(1))
+	f.Add(uint8(128), make([]byte, 40), uint8(255))
+
+	f.Fuzz(func(t *testing.T, count uint8, seed []byte, category uint8) {
+		if len(seed) > 32 {
+			seed = seed[:32]
+		}
+		n := int(count) % (MaxReservesCount + 1)
+		elems := make([]any, n)
+		for i := range n {
+			b := byte(i)
+			if len(seed) > 0 {
+				b ^= seed[i%len(seed)]
+			}
+			elems[i] = []any{types.NewAddressFromBytes([]byte{b, byte(i)}), new(big.Int).SetBytes(seed), b%2 == 1, big.NewInt(int64(b))}
+		}
+		data, err := abi.Pack(abi.NewTypes(abi.Slice(uiUserReserveDataTuple), abi.Uint8), elems, category)
+		require.NoError(t, err)
+
+		got, err := DecodeUiGetUserReservesData(data)
+		require.NoError(t, err)
+		require.Len(t, got.Reserves, n)
+		require.Equal(t, category, got.EModeCategory)
+		for i := range n {
+			want := elems[i].([]any)
+			require.True(t, (&got.Reserves[i]).UnderlyingAsset.Equal(want[0].(*types.Address)))
+			require.Zero(t, (&got.Reserves[i]).ScaledATokenBalance.Cmp(want[1].(*big.Int)))
+			require.Equal(t, want[2].(bool), (&got.Reserves[i]).UsageAsCollateralEnabledOnUser)
+			require.Zero(t, (&got.Reserves[i]).ScaledVariableDebt.Cmp(want[3].(*big.Int)))
+		}
+	})
+}
