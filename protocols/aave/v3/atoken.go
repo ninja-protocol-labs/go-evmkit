@@ -2,12 +2,15 @@ package v3
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc20"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc2612"
 )
 
@@ -207,4 +210,237 @@ func (t *AToken) GetPreviousIndex(ctx context.Context, opts *bind.CallOptions, r
 	}
 
 	return out, nil
+}
+
+// CallTransfer runs transfer(to, value) on the aToken via eth_call as opts.From; the reply must be one ABI bool word.
+func (t *AToken) CallTransfer(ctx context.Context, opts *bind.CallOptions, req *erc20.TransferRequest) (bool, error) {
+	if err := req.Validate(); err != nil {
+		return false, fmt.Errorf("aavev3: callTransfer: %w", err)
+	}
+	if req.Contract.IsZero() {
+		return false, fmt.Errorf("aavev3: callTransfer: %w: contract is the zero address", bind.ErrInvalidRequest)
+	}
+	if req.To.IsZero() {
+		return false, fmt.Errorf("aavev3: callTransfer: %w: to is the zero address", bind.ErrInvalidRequest)
+	}
+
+	calldata, err := erc20.EncodeTransfer(req.To, req.Amount)
+	if err != nil {
+		return false, fmt.Errorf("aavev3: callTransfer: %w", err)
+	}
+
+	data, err := bind.Call(ctx, t.c, opts, req.Contract, calldata)
+	if err != nil {
+		return false, fmt.Errorf("aavev3: callTransfer: %w", mapATokenRevertError(err))
+	}
+	if len(data) != 32 {
+		return false, fmt.Errorf("aavev3: callTransfer: reply is %d bytes, want one 32-byte bool", len(data))
+	}
+
+	out, err := erc20.DecodeTransfer(data)
+	if err != nil {
+		return false, fmt.Errorf("aavev3: callTransfer: %w", err)
+	}
+
+	return out, nil
+}
+
+// CallApprove runs approve(spender, value) on the aToken via eth_call as opts.From; the reply must be one ABI bool word.
+func (t *AToken) CallApprove(ctx context.Context, opts *bind.CallOptions, req *erc20.ApproveRequest) (bool, error) {
+	if err := req.Validate(); err != nil {
+		return false, fmt.Errorf("aavev3: callApprove: %w", err)
+	}
+	if req.Contract.IsZero() {
+		return false, fmt.Errorf("aavev3: callApprove: %w: contract is the zero address", bind.ErrInvalidRequest)
+	}
+	if req.Spender.IsZero() {
+		return false, fmt.Errorf("aavev3: callApprove: %w: spender is the zero address", bind.ErrInvalidRequest)
+	}
+
+	calldata, err := erc20.EncodeApprove(req.Spender, req.Amount)
+	if err != nil {
+		return false, fmt.Errorf("aavev3: callApprove: %w", err)
+	}
+
+	data, err := bind.Call(ctx, t.c, opts, req.Contract, calldata)
+	if err != nil {
+		return false, fmt.Errorf("aavev3: callApprove: %w", mapATokenRevertError(err))
+	}
+	if len(data) != 32 {
+		return false, fmt.Errorf("aavev3: callApprove: reply is %d bytes, want one 32-byte bool", len(data))
+	}
+
+	out, err := erc20.DecodeApprove(data)
+	if err != nil {
+		return false, fmt.Errorf("aavev3: callApprove: %w", err)
+	}
+
+	return out, nil
+}
+
+// CallTransferFrom runs transferFrom(from, to, value) on the aToken via eth_call as opts.From; the reply must be one ABI bool word.
+func (t *AToken) CallTransferFrom(ctx context.Context, opts *bind.CallOptions, req *erc20.TransferFromRequest) (bool, error) {
+	if err := req.Validate(); err != nil {
+		return false, fmt.Errorf("aavev3: callTransferFrom: %w", err)
+	}
+	if req.Contract.IsZero() {
+		return false, fmt.Errorf("aavev3: callTransferFrom: %w: contract is the zero address", bind.ErrInvalidRequest)
+	}
+	if req.From.IsZero() {
+		return false, fmt.Errorf("aavev3: callTransferFrom: %w: from is the zero address", bind.ErrInvalidRequest)
+	}
+	if req.To.IsZero() {
+		return false, fmt.Errorf("aavev3: callTransferFrom: %w: to is the zero address", bind.ErrInvalidRequest)
+	}
+
+	calldata, err := erc20.EncodeTransferFrom(req.From, req.To, req.Amount)
+	if err != nil {
+		return false, fmt.Errorf("aavev3: callTransferFrom: %w", err)
+	}
+
+	data, err := bind.Call(ctx, t.c, opts, req.Contract, calldata)
+	if err != nil {
+		return false, fmt.Errorf("aavev3: callTransferFrom: %w", mapATokenRevertError(err))
+	}
+	if len(data) != 32 {
+		return false, fmt.Errorf("aavev3: callTransferFrom: reply is %d bytes, want one 32-byte bool", len(data))
+	}
+
+	out, err := erc20.DecodeTransferFrom(data)
+	if err != nil {
+		return false, fmt.Errorf("aavev3: callTransferFrom: %w", err)
+	}
+
+	return out, nil
+}
+
+// Transfer sends transfer(to, value) on the aToken, signed by opts.Signer.
+func (t *AToken) Transfer(ctx context.Context, opts *bind.TransactOptions, req *erc20.TransferRequest) (core.Transaction, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev3: transfer: %w", err)
+	}
+	if req.Contract.IsZero() {
+		return nil, fmt.Errorf("aavev3: transfer: %w: contract is the zero address", bind.ErrInvalidRequest)
+	}
+	if req.To.IsZero() {
+		return nil, fmt.Errorf("aavev3: transfer: %w: to is the zero address", bind.ErrInvalidRequest)
+	}
+	if opts != nil && opts.Value != nil && opts.Value.Sign() != 0 {
+		return nil, fmt.Errorf("aavev3: transfer: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
+
+	calldata, err := erc20.EncodeTransfer(req.To, req.Amount)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: transfer: %w", err)
+	}
+
+	signed, err := bind.Transact(ctx, t.c, opts, req.Contract, calldata)
+	if err != nil {
+		return signed, fmt.Errorf("aavev3: transfer: %w", mapATokenRevertError(err))
+	}
+
+	return signed, nil
+}
+
+// Approve sends approve(spender, value) on the aToken, signed by opts.Signer.
+func (t *AToken) Approve(ctx context.Context, opts *bind.TransactOptions, req *erc20.ApproveRequest) (core.Transaction, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev3: approve: %w", err)
+	}
+	if req.Contract.IsZero() {
+		return nil, fmt.Errorf("aavev3: approve: %w: contract is the zero address", bind.ErrInvalidRequest)
+	}
+	if req.Spender.IsZero() {
+		return nil, fmt.Errorf("aavev3: approve: %w: spender is the zero address", bind.ErrInvalidRequest)
+	}
+	if opts != nil && opts.Value != nil && opts.Value.Sign() != 0 {
+		return nil, fmt.Errorf("aavev3: approve: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
+
+	calldata, err := erc20.EncodeApprove(req.Spender, req.Amount)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: approve: %w", err)
+	}
+
+	signed, err := bind.Transact(ctx, t.c, opts, req.Contract, calldata)
+	if err != nil {
+		return signed, fmt.Errorf("aavev3: approve: %w", mapATokenRevertError(err))
+	}
+
+	return signed, nil
+}
+
+// TransferFrom sends transferFrom(from, to, value) on the aToken, signed by opts.Signer as the spender.
+func (t *AToken) TransferFrom(ctx context.Context, opts *bind.TransactOptions, req *erc20.TransferFromRequest) (core.Transaction, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev3: transferFrom: %w", err)
+	}
+	if req.Contract.IsZero() {
+		return nil, fmt.Errorf("aavev3: transferFrom: %w: contract is the zero address", bind.ErrInvalidRequest)
+	}
+	if req.From.IsZero() {
+		return nil, fmt.Errorf("aavev3: transferFrom: %w: from is the zero address", bind.ErrInvalidRequest)
+	}
+	if req.To.IsZero() {
+		return nil, fmt.Errorf("aavev3: transferFrom: %w: to is the zero address", bind.ErrInvalidRequest)
+	}
+	if opts != nil && opts.Value != nil && opts.Value.Sign() != 0 {
+		return nil, fmt.Errorf("aavev3: transferFrom: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
+
+	calldata, err := erc20.EncodeTransferFrom(req.From, req.To, req.Amount)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: transferFrom: %w", err)
+	}
+
+	signed, err := bind.Transact(ctx, t.c, opts, req.Contract, calldata)
+	if err != nil {
+		return signed, fmt.Errorf("aavev3: transferFrom: %w", mapATokenRevertError(err))
+	}
+
+	return signed, nil
+}
+
+// Permit sends permit(owner, spender, value, deadline, v, r, s) on the aToken, signed by opts.Signer.
+func (t *AToken) Permit(ctx context.Context, opts *bind.TransactOptions, req *erc2612.PermitRequest) (core.Transaction, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev3: permit: %w", err)
+	}
+	if req.Contract.IsZero() {
+		return nil, fmt.Errorf("aavev3: permit: %w: contract is the zero address", bind.ErrInvalidRequest)
+	}
+	if req.Owner.IsZero() {
+		return nil, fmt.Errorf("aavev3: permit: %w: owner is the zero address", bind.ErrInvalidRequest)
+	}
+	if req.Spender.IsZero() {
+		return nil, fmt.Errorf("aavev3: permit: %w: spender is the zero address", bind.ErrInvalidRequest)
+	}
+	if opts != nil && opts.Value != nil && opts.Value.Sign() != 0 {
+		return nil, fmt.Errorf("aavev3: permit: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
+
+	calldata, err := erc2612.EncodePermit(req.Owner, req.Spender, req.Amount, req.Deadline, req.Signature)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: permit: %w", err)
+	}
+
+	signed, err := bind.Transact(ctx, t.c, opts, req.Contract, calldata)
+	if err != nil {
+		return signed, fmt.Errorf("aavev3: permit: %w", mapATokenRevertError(err))
+	}
+
+	return signed, nil
+}
+
+// mapATokenRevertError maps Aave errors first, then the OpenZeppelin ERC-20 errors newer aTokens revert with.
+func mapATokenRevertError(err error) error {
+	mapped := MapRevertError(err)
+	if !errors.Is(mapped, ErrUnknown) {
+		return mapped
+	}
+	if fallback := erc20.MapRevertError(err); !errors.Is(fallback, erc20.ErrUnknown) {
+		return fallback
+	}
+
+	return mapped
 }
