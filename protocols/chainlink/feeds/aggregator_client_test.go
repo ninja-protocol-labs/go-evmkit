@@ -117,6 +117,46 @@ func TestAggregatorRoundReadsRejectZeroUpdatedAt(t *testing.T) {
 	require.EqualError(t, err, "chainlinkfeeds: latestRoundData: no data present: latest round has zero updatedAt")
 }
 
+func TestAggregatorGetRoundDataRejectsAnotherRound(t *testing.T) {
+	feed := types.MustNewAddressFromHex("0x694AA1769357215DE4FAC081bf1f309aDC325306")
+	other, err := getRoundDataFn.EncodeReturn(big.NewInt(10), big.NewInt(2000), big.NewInt(100), big.NewInt(101), big.NewInt(10))
+	require.NoError(t, err)
+	otherEmpty, err := getRoundDataFn.EncodeReturn(big.NewInt(10), big.NewInt(0), big.NewInt(0), big.NewInt(0), big.NewInt(0))
+	require.NoError(t, err)
+	carried, err := getRoundDataFn.EncodeReturn(big.NewInt(9), big.NewInt(2000), big.NewInt(100), big.NewInt(101), big.NewInt(11))
+	require.NoError(t, err)
+
+	cli := mocks.NewClient(t)
+	cli.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		*e.Result.(*string) = encoding.Hex.EncodePrefixed(other)
+		return nil
+	}).Once()
+	round, err := NewAggregator(cli).GetRoundData(t.Context(), nil, NewGetRoundDataRequest(feed, big.NewInt(9)))
+	require.Nil(t, round)
+	require.ErrorIs(t, err, ErrRoundMismatch)
+	require.EqualError(t, err, "chainlinkfeeds: getRoundData: round mismatch: asked for round 9, got round 10")
+
+	cli = mocks.NewClient(t)
+	cli.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		*e.Result.(*string) = encoding.Hex.EncodePrefixed(otherEmpty)
+		return nil
+	}).Once()
+	round, err = NewAggregator(cli).GetRoundData(t.Context(), nil, NewGetRoundDataRequest(feed, big.NewInt(9)))
+	require.Nil(t, round)
+	require.ErrorIs(t, err, ErrNoDataPresent)
+	require.NotErrorIs(t, err, ErrRoundMismatch)
+
+	cli = mocks.NewClient(t)
+	cli.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		*e.Result.(*string) = encoding.Hex.EncodePrefixed(carried)
+		return nil
+	}).Once()
+	round, err = NewAggregator(cli).GetRoundData(t.Context(), nil, NewGetRoundDataRequest(feed, big.NewInt(9)))
+	require.NoError(t, err)
+	require.Equal(t, "9", round.RoundID.String())
+	require.Equal(t, "11", round.AnsweredInRound.String())
+}
+
 func TestAggregatorReadsMapRevertToSentinel(t *testing.T) {
 	feed := types.MustNewAddressFromHex("0x694AA1769357215DE4FAC081bf1f309aDC325306")
 	packed, err := abi.Pack(abi.NewTypes(abi.String), reasonNoDataPresent)
@@ -208,8 +248,8 @@ func TestAggregatorMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 
 	_, err := a.Decimals(ctx, nil, &DecimalsRequest{})
 	require.EqualError(t, err, "chainlinkfeeds: decimals: invalid request: contract is nil")
-	_, err = a.Description(ctx, nil, nil)
-	require.EqualError(t, err, "chainlinkfeeds: description: invalid request: request is nil")
+	_, err = a.Description(ctx, nil, &DescriptionRequest{})
+	require.EqualError(t, err, "chainlinkfeeds: description: invalid request: contract is nil")
 	_, err = a.Version(ctx, nil, &VersionRequest{})
 	require.EqualError(t, err, "chainlinkfeeds: version: invalid request: contract is nil")
 	_, err = a.GetRoundData(ctx, nil, NewGetRoundDataRequest(feed, nil))

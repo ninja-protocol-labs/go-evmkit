@@ -89,7 +89,7 @@ func (a *Aggregator) Version(ctx context.Context, opts *bind.CallOptions, req *V
 	return out, nil
 }
 
-// GetRoundData returns round req.RoundID of req.Contract, or ErrNoDataPresent when that round holds no data.
+// GetRoundData returns round req.RoundID of req.Contract, ErrNoDataPresent when that round holds no data, or ErrRoundMismatch when the reply is for another round.
 func (a *Aggregator) GetRoundData(ctx context.Context, opts *bind.CallOptions, req *GetRoundDataRequest) (*RoundData, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("chainlinkfeeds: getRoundData: %w", err)
@@ -112,6 +112,10 @@ func (a *Aggregator) GetRoundData(ctx context.Context, opts *bind.CallOptions, r
 
 	if out.UpdatedAt.Sign() == 0 {
 		return nil, fmt.Errorf("chainlinkfeeds: getRoundData: %w: round %s has zero updatedAt", ErrNoDataPresent, req.RoundID)
+	}
+
+	if out.RoundID.Cmp(req.RoundID) != 0 {
+		return nil, fmt.Errorf("chainlinkfeeds: getRoundData: %w: asked for round %s, got round %s", ErrRoundMismatch, req.RoundID, out.RoundID)
 	}
 
 	return out, nil

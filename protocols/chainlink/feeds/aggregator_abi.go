@@ -29,6 +29,9 @@ var ErrNoDataPresent = errors.New("no data present")
 // ErrReverted catches every other aggregator or proxy revert, including the empty revert a proxy gives for an unknown phase.
 var ErrReverted = errors.New("reverted")
 
+// ErrRoundMismatch marks a getRoundData reply whose roundId is not the round asked for.
+var ErrRoundMismatch = errors.New("round mismatch")
+
 // EncodeDecimals returns the calldata for decimals().
 func EncodeDecimals() []byte {
 	return decimalsFn.SelectorBytes()
