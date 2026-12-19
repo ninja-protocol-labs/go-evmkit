@@ -2,6 +2,7 @@ package rpc
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
@@ -109,12 +110,21 @@ func NewClient(url string, opts ...Option) *DefaultClient {
 
 type response struct {
 	JSONRPC string         `json:"jsonrpc"`
-	ID      string         `json:"id"`
+	ID      jsontext.Value `json:"id"`
 	Result  jsontext.Value `json:"result"`
 	Error   *ResponseError `json:"error,omitempty"`
 }
 
-// check enforces the JSON-RPC 2.0 response shape; a null id is allowed only on an error, as the spec permits when the request id was unreadable,
+// id returns the response id when it is a JSON string; a missing, null or non-string id reports false.
+func (r *response) id() (string, bool) {
+	var s string
+	if len(r.ID) == 0 || r.ID[0] != '"' || json.Unmarshal(r.ID, &s) != nil {
+		return "", false
+	}
+	return s, true
+}
+
+// check enforces the JSON-RPC 2.0 response shape; a null or missing id is allowed only on an error, as the spec permits when the request id was unreadable,
 // and an error may carry "result":null, which some proxies add.
 func (r *response) check(method, id string) error {
 	if r.JSONRPC != "2.0" {
@@ -126,8 +136,12 @@ func (r *response) check(method, id string) error {
 	if r.Error == nil && len(r.Result) == 0 {
 		return fmt.Errorf("%w: %s: neither result nor error", ErrInvalidResponse, method)
 	}
-	if r.ID != id && (r.Error == nil || r.ID != "") {
-		return fmt.Errorf("%w: %s: id %q, want %q", ErrInvalidResponse, method, r.ID, id)
+	got, ok := r.id()
+	if ok && got != id {
+		return fmt.Errorf("%w: %s: id %q, want %q", ErrInvalidResponse, method, got, id)
+	}
+	if !ok && (r.Error == nil || (len(r.ID) != 0 && string(r.ID) != "null")) {
+		return fmt.Errorf("%w: %s: id %s, want %q", ErrInvalidResponse, method, cmp.Or(string(r.ID), "missing"), id)
 	}
 	return nil
 }
@@ -313,27 +327,31 @@ func (c *DefaultClient) Batch(ctx context.Context, elems Elements) error {
 	}
 	byID := make(map[string]response, len(resps))
 	for _, resp := range resps {
-		method, known := methods[resp.ID]
-		if !known {
-			if resp.ID == "" && resp.Error != nil {
+		id, ok := resp.id()
+		if !ok {
+			if resp.Error != nil && (len(resp.ID) == 0 || string(resp.ID) == "null") {
 				return fmt.Errorf("rpc: batch: %w", resp.Error)
 			}
-			return fmt.Errorf("%w: batch: unexpected id %q", ErrInvalidResponse, resp.ID)
+			return fmt.Errorf("%w: batch: id %s is not a string", ErrInvalidResponse, cmp.Or(string(resp.ID), "missing"))
 		}
-		if _, dup := byID[resp.ID]; dup {
-			return fmt.Errorf("%w: batch: duplicate id %q", ErrInvalidResponse, resp.ID)
+		method, known := methods[id]
+		if !known {
+			return fmt.Errorf("%w: batch: unexpected id %q", ErrInvalidResponse, id)
 		}
-		if err = resp.check(method, resp.ID); err != nil {
+		if _, dup := byID[id]; dup {
+			return fmt.Errorf("%w: batch: duplicate id %q", ErrInvalidResponse, id)
+		}
+		if err = resp.check(method, id); err != nil {
 			return err
 		}
-		byID[resp.ID] = resp
+		byID[id] = resp
 	}
 
 	for i := range n {
 		id := elems.GetID(i)
 		resp, ok := byID[id]
 		if !ok {
-			return fmt.Errorf("rpc: missing response for %s (id %s)", elems.GetMethod(i), id)
+			return fmt.Errorf("%w: batch: missing response for %s (id %q)", ErrInvalidResponse, elems.GetMethod(i), id)
 		}
 		if resp.Error != nil {
 			return fmt.Errorf("rpc: %s: %w", elems.GetMethod(i), resp.Error)
