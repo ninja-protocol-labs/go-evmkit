@@ -7,7 +7,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// TextRequest is text(node, key) on the resolver Contract; any key is allowed, see IsGlobalKey and IsServiceKey.
+// TextRequest is text(node, key) on the resolver Contract, allowing any key (see IsGlobalKey and IsServiceKey).
 type TextRequest struct {
 	Contract *types.Address
 	Node     *types.Hash

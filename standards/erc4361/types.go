@@ -6,7 +6,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 )
 
-// VerifyRequest is a signed SIWE message as the wallet returned it; Check may be nil to only test the validity window at now.
+// VerifyRequest is a signed SIWE message as the wallet returned it, where a nil Check only tests the validity window at now.
 type VerifyRequest struct {
 	Message   string
 	Signature []byte

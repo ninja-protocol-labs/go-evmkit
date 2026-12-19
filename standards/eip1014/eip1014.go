@@ -1,5 +1,4 @@
-// Package eip1014 computes the deterministic contract address EIP-1014's
-// CREATE2 opcode produces.
+// Package eip1014 computes the deterministic contract address that the EIP-1014 CREATE2 opcode produces.
 package eip1014
 
 import (
@@ -7,9 +6,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// Address returns the deterministic contract address EIP-1014's CREATE2
-// opcode computes:
-// keccak256(0xff ++ deployer ++ salt ++ keccak256(initCode))[12:].
+// Address returns the CREATE2 address keccak256(0xff ++ deployer ++ salt ++ keccak256(initCode))[12:] from EIP-1014.
 func Address(deployer *types.Address, salt [32]byte, initCode []byte) *types.Address {
 	initCodeHash := core.Keccak256(initCode)
 

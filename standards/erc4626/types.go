@@ -384,7 +384,7 @@ func (r *PreviewWithdrawRequest) Validate() error {
 	return nil
 }
 
-// WithdrawRequest is withdraw(Assets, Receiver, Owner)'s input on Contract: burn Owner's shares to send exactly Assets to Receiver; a caller other than Owner spends its share allowance.
+// WithdrawRequest is withdraw(Assets, Receiver, Owner)'s input on Contract, burning Owner's shares to send exactly Assets to Receiver, and a caller other than Owner spends its share allowance.
 type WithdrawRequest struct {
 	Contract *types.Address
 	Assets   *big.Int
@@ -491,7 +491,7 @@ func (r *PreviewRedeemRequest) Validate() error {
 	return nil
 }
 
-// RedeemRequest is redeem(Shares, Receiver, Owner)'s input on Contract: burn exactly Shares of Owner's and send the assets to Receiver; a caller other than Owner spends its share allowance.
+// RedeemRequest is redeem(Shares, Receiver, Owner)'s input on Contract, burning exactly Shares of Owner's to send the assets to Receiver, and a caller other than Owner spends its share allowance.
 type RedeemRequest struct {
 	Contract *types.Address
 	Shares   *big.Int

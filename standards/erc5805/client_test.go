@@ -199,20 +199,20 @@ func TestCallsMapReverts(t *testing.T) {
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0xecd3f81e` + word + word + `"`)}).Once()
-	votes, err := New(c).GetPastVotes(t.Context(), nil, NewGetPastVotesRequest(token, account, big.NewInt(42)))
+	votes, err := NewERC5805Reader(c).GetPastVotes(t.Context(), nil, NewGetPastVotesRequest(token, account, big.NewInt(42)))
 	require.ErrorIs(t, err, ErrFutureLookup)
 	require.ErrorContains(t, err, "erc5805: getPastVotes: ")
 	require.Nil(t, votes)
 
 	c = mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0xecd3f81e` + word + word + `"`)}).Once()
-	supply, err := New(c).GetPastTotalSupply(t.Context(), nil, NewGetPastTotalSupplyRequest(token, big.NewInt(42)))
+	supply, err := NewERC5805Reader(c).GetPastTotalSupply(t.Context(), nil, NewGetPastTotalSupplyRequest(token, big.NewInt(42)))
 	require.ErrorIs(t, err, ErrFutureLookup)
 	require.Nil(t, supply)
 
 	c = mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x4683af0e` + word + `"`)}).Once()
-	err = New(c).CallDelegateBySig(t.Context(), nil, NewDelegateBySigRequest(token, account, big.NewInt(0), big.NewInt(1), sig))
+	err = NewERC5805Reader(c).CallDelegateBySig(t.Context(), nil, NewDelegateBySigRequest(token, account, big.NewInt(0), big.NewInt(1), sig))
 	require.ErrorIs(t, err, ErrExpiredSignature)
 	require.ErrorContains(t, err, "erc5805: callDelegateBySig: ")
 
@@ -224,7 +224,7 @@ func TestCallsMapReverts(t *testing.T) {
 
 	c = mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0xdeadbeef"`)}).Once()
-	err = New(c).CallDelegate(t.Context(), nil, NewDelegateRequest(token, account))
+	err = NewERC5805Reader(c).CallDelegate(t.Context(), nil, NewDelegateRequest(token, account))
 	require.ErrorIs(t, err, ErrUnknown)
 	require.ErrorContains(t, err, "erc5805: callDelegate: ")
 }

@@ -9,7 +9,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// ExtractConsecutiveTransfers pulls every ConsecutiveTransfer-shaped log out of logs, from any contract; filter by Contract afterward.
+// ExtractConsecutiveTransfers pulls every ConsecutiveTransfer-shaped log out of logs, from any contract, so filter by Contract afterward.
 func ExtractConsecutiveTransfers(logs []core.Log) ([]ConsecutiveTransferEvent, error) {
 	var transfers []ConsecutiveTransferEvent
 	for i, log := range logs {

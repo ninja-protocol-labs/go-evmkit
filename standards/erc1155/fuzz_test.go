@@ -416,7 +416,7 @@ func FuzzBalanceOfBatchThroughClient(f *testing.F) {
 			return nil
 		}).Once()
 
-		got, err := New(c).BalanceOfBatch(t.Context(), nil, NewBalanceOfBatchRequest(fuzzContract1, accounts, ids))
+		got, err := NewERC1155Reader(c).BalanceOfBatch(t.Context(), nil, NewBalanceOfBatchRequest(fuzzContract1, accounts, ids))
 		require.NoError(t, err)
 		require.Len(t, got, int(n))
 		for i := range got {
@@ -472,7 +472,7 @@ func FuzzSafeBatchTransferFromThroughClient(f *testing.F) {
 			return nil
 		}).Once()
 
-		signed, err := New(c).SafeBatchTransferFrom(t.Context(), bind.NewTransactOptions(key, tmpl), NewSafeBatchTransferFromRequest(fuzzContract1, fuzzAddr1, fuzzAddr2, ids, amounts, data))
+		signed, err := NewERC1155Writer(c).SafeBatchTransferFrom(t.Context(), bind.NewTransactOptions(key, tmpl), NewSafeBatchTransferFromRequest(fuzzContract1, fuzzAddr1, fuzzAddr2, ids, amounts, data))
 		require.NoError(t, err)
 		hash, err := signed.Hash()
 		require.NoError(t, err)

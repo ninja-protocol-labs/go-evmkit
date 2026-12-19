@@ -27,8 +27,7 @@ var (
 	ErrArrayLength = errors.New("eip712: array length does not match its type")
 )
 
-// Message is an EIP-712 struct instance's field values, keyed by field name -- the "message" (or
-// a nested struct-typed field's own value) in the signed typed data.
+// Message is an EIP-712 struct instance's field values keyed by field name, the "message" (or a nested struct field's value) in the signed typed data.
 type Message map[string]any
 
 // Domain describes a signing domain per EIP-712. Only non-zero/non-nil fields are used.
@@ -40,8 +39,7 @@ type Domain struct {
 	Salt              *types.Hash
 }
 
-// NewDomain returns a Domain with the given fields; any zero-valued field
-// (e.g. a nil chainID) is omitted from the signed domain, per EIP-712.
+// NewDomain returns a Domain with the given fields, omitting any zero-valued field (e.g. a nil chainID) from the signed domain per EIP-712.
 func NewDomain(name, version string, chainID *big.Int, verifyingContract *types.Address, salt *types.Hash) *Domain {
 	return &Domain{
 		Name:              name,
@@ -52,8 +50,7 @@ func NewDomain(name, version string, chainID *big.Int, verifyingContract *types.
 	}
 }
 
-// fieldsAndData returns domain's EIP-712 type fields and value map,
-// including only the fields actually set.
+// fieldsAndData returns domain's EIP-712 type fields and value map, including only the fields actually set.
 func (d *Domain) fieldsAndData() ([]Field, Message) {
 	var fields []Field
 	data := make(Message)
@@ -81,9 +78,7 @@ func (d *Domain) fieldsAndData() ([]Field, Message) {
 	return fields, data
 }
 
-// DomainSeparator returns hashStruct(eip712Domain) for domain. domain must
-// have at least one field set, per EIP-712's requirement that the
-// EIP712Domain type contain one or more members.
+// DomainSeparator returns hashStruct(eip712Domain) for domain, which must have at least one field set per EIP-712.
 func DomainSeparator(domain *Domain) (*types.Hash, error) {
 	if domain == nil {
 		return nil, fmt.Errorf("eip712: domain is nil")
@@ -125,9 +120,7 @@ func (t Types) Append(name string, fields ...Field) {
 	t[name] = fields
 }
 
-// EncodeType returns primaryType's EIP-712 type encoding: its own
-// definition, then every struct type it references (directly or
-// transitively), sorted alphabetically.
+// EncodeType returns primaryType's EIP-712 type encoding: its own definition, then every struct type it references directly or transitively, sorted alphabetically.
 func (t Types) EncodeType(primaryType string) string {
 	deps := t.collectDependencies(primaryType, nil)
 	if len(deps) > 1 {
@@ -180,8 +173,7 @@ func (t Types) collectDependencies(typeName string, found []string) []string {
 	return found
 }
 
-// EncodeData returns the EIP-712 encoding of a struct instance:
-// typeHash ++ enc(value) for each field in order; primaryType must be declared in t.
+// EncodeData returns the EIP-712 encoding of a struct instance, typeHash ++ enc(value) for each field in order, where primaryType must be declared in t.
 func (t Types) EncodeData(primaryType string, data Message) ([]byte, error) {
 	if _, ok := t[primaryType]; !ok {
 		return nil, fmt.Errorf("%w: %q", ErrUnknownType, primaryType)
@@ -207,8 +199,7 @@ func (t Types) encodeFields(primaryType string, data Message) ([]byte, error) {
 	return buf, nil
 }
 
-// HashStructWithTypeHash is like HashStruct, but uses typeHash directly instead of deriving it
-// from schema -- for a type signature with a caller-supplied opaque fragment (e.g. a "witness").
+// HashStructWithTypeHash is like HashStruct but uses typeHash directly, for a type signature with a caller-supplied opaque fragment (e.g. a "witness").
 func (t Types) HashStructWithTypeHash(typeHash *types.Hash, primaryType string, data Message) (*types.Hash, error) {
 	if typeHash == nil {
 		return nil, fmt.Errorf("eip712: nil type hash for %q", primaryType)
@@ -223,10 +214,8 @@ func (t Types) HashStructWithTypeHash(typeHash *types.Hash, primaryType string, 
 	return core.Keccak256(append(typeHash.Bytes(), fields...)), nil
 }
 
-// encodeFieldValue encodes one field's value per its EIP-712 type: an
-// array (recurses), a reference to another struct type (hashStruct),
-// bytes/string (keccak256 of the raw data), or an atomic ABI scalar
-// (encoded via the abi package, the same 32-byte word Pack would produce).
+// encodeFieldValue encodes one field's value per its EIP-712 type, recursing into arrays and hashing struct references with hashStruct.
+// Bytes and string values hash with keccak256, and atomic ABI scalars encode via the abi package as the 32-byte word Pack would produce.
 func (t Types) encodeFieldValue(typeName string, value any) ([]byte, error) {
 	if strings.HasSuffix(typeName, "]") {
 		return t.encodeArrayValue(typeName, value)
@@ -269,8 +258,7 @@ func (t Types) encodeFieldValue(typeName string, value any) ([]byte, error) {
 	return abi.Pack(abi.NewTypes(abiType), value)
 }
 
-// encodeArrayValue encodes an array/slice field as keccak256(concat(encodeFieldValue(elem) for each elem)),
-// peeling the outermost dimension from the type string so nesting follows the schema, not the Go value's shape.
+// encodeArrayValue encodes an array field as keccak256(concat(encodeFieldValue(elem) for each elem)), peeling the outermost type dimension so nesting follows the schema.
 func (t Types) encodeArrayValue(typeName string, value any) ([]byte, error) {
 	elemType, length, err := splitArrayType(typeName)
 	if err != nil {
@@ -295,7 +283,7 @@ func (t Types) encodeArrayValue(typeName string, value any) ([]byte, error) {
 	return core.Keccak256(buf).Bytes(), nil
 }
 
-// splitArrayType splits the outermost dimension off an array type: "Person[2][]" -> ("Person[2]", -1); length is -1 when dynamic.
+// splitArrayType splits the outermost dimension off an array type, "Person[2][]" -> ("Person[2]", -1), where length is -1 when dynamic.
 func splitArrayType(typeName string) (string, int, error) {
 	open := strings.LastIndexByte(typeName, '[')
 	if open <= 0 || !strings.HasSuffix(typeName, "]") {
@@ -323,8 +311,7 @@ func baseTypeName(typeName string) string {
 	return typeName
 }
 
-// Hash returns the final signable EIP-712 digest:
-// keccak256("\x19\x01" ++ domainSeparator ++ hashStruct(message)).
+// Hash returns the final signable EIP-712 digest keccak256("\x19\x01" ++ domainSeparator ++ hashStruct(message)).
 func Hash(domain *Domain, primaryType string, schema Types, message Message) (*types.Hash, error) {
 	msgHash, err := schema.HashStruct(primaryType, message)
 	if err != nil {

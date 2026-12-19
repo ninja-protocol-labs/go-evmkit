@@ -108,7 +108,7 @@ func (d *ContentsDescription) Validate() error {
 	return nil
 }
 
-// Implicit reports whether Type starts with Name, so the descriptor is Type alone; otherwise it is Type followed by Name.
+// Implicit reports whether Type starts with Name, in which case the descriptor is Type alone rather than Type followed by Name.
 func (d *ContentsDescription) Implicit() bool {
 	return strings.HasPrefix(d.Type, d.Name+"(")
 }

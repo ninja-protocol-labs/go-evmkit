@@ -11,25 +11,23 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip1014"
 )
 
-// DefaultNicksMethodFactory is the CREATE2 deterministic deployment proxy ("Nick's method"), deployed
-// at the same address on most EVM chains via a keyless signature.
+// DefaultNicksMethodFactory is the CREATE2 deterministic deployment proxy ("Nick's method"), deployed at the same address on most EVM chains via a keyless signature.
 var DefaultNicksMethodFactory = types.MustNewAddressFromHex("0x4e59b44847b379578588920cA78FbF26c0B4956C")
 
-// NicksDeployer deploys contracts via CREATE2 through the Nick's method proxy, whose calldata is
-// salt ++ initCode with no selector.
+// NicksDeployer deploys contracts via CREATE2 through the Nick's method proxy, whose calldata is salt ++ initCode with no selector.
 type NicksDeployer struct {
 	c rpc.Client
 }
 
-// NewNicksDeployer returns a NicksDeployer sending deployments via cli.
-func NewNicksDeployer(cli rpc.Client) *NicksDeployer {
+// NewNicksDeployer returns a NicksDeployer sending deployments via c.
+func NewNicksDeployer(c rpc.Client) *NicksDeployer {
 	return &NicksDeployer{
-		c: cli,
+		c: c,
 	}
 }
 
-// Deploy sends salt ++ initCode to req.Factory, signed by opts.Signer. The proxy reverts when
-// CREATE2 fails, so a failed deployment surfaces as an estimate error.
+// Deploy sends salt ++ initCode to req.Factory, signed by opts.Signer.
+// The proxy reverts when CREATE2 fails, so a failed deployment surfaces as an estimate error.
 func (d *NicksDeployer) Deploy(ctx context.Context, opts *bind.TransactOptions, req *Create2Request) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("deploy: nicks: %w", err)

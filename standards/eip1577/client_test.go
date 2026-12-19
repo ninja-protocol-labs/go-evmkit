@@ -54,14 +54,14 @@ func TestContenthashErrors(t *testing.T) {
 	transport := errors.New("dial tcp: connection refused")
 	broken := mocks.NewClient(t)
 	broken.EXPECT().Call(mock.Anything, mock.Anything).Return(transport).Once()
-	contenthash, err := New(broken).Contenthash(t.Context(), nil, NewContenthashRequest(resolver, node))
+	contenthash, err := NewEIP1577Reader(broken).Contenthash(t.Context(), nil, NewContenthashRequest(resolver, node))
 	require.ErrorIs(t, err, transport)
 	require.ErrorContains(t, err, "eip1577: contenthash: ")
 	require.Nil(t, contenthash)
 
 	reverting := mocks.NewClient(t)
 	reverting.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted"}).Once()
-	_, err = New(reverting).Contenthash(t.Context(), nil, NewContenthashRequest(resolver, node))
+	_, err = NewEIP1577Reader(reverting).Contenthash(t.Context(), nil, NewContenthashRequest(resolver, node))
 	var rpcErr *rpc.ResponseError
 	require.ErrorAs(t, err, &rpcErr)
 
@@ -70,11 +70,11 @@ func TestContenthashErrors(t *testing.T) {
 		*e.Result.(*string) = "0x"
 		return nil
 	}).Once()
-	contenthash, err = New(eoa).Contenthash(t.Context(), nil, NewContenthashRequest(resolver, node))
+	contenthash, err = NewEIP1577Reader(eoa).Contenthash(t.Context(), nil, NewContenthashRequest(resolver, node))
 	require.ErrorContains(t, err, "eip1577: contenthash: eip1577: decodeContenthash: ")
 	require.Nil(t, contenthash)
 
-	client := New(mocks.NewClient(t))
+	client := NewEIP1577Reader(mocks.NewClient(t))
 	for _, req := range []*ContenthashRequest{nil, NewContenthashRequest(nil, node), NewContenthashRequest(resolver, nil)} {
 		_, err = client.Contenthash(t.Context(), nil, req)
 		require.ErrorIs(t, err, bind.ErrInvalidRequest)

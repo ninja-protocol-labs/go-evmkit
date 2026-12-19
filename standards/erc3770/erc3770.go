@@ -63,7 +63,7 @@ func (c *ChainAddress) String() string {
 	return c.ShortName + ":" + c.Address.String()
 }
 
-// Registry maps chain short names to EIP-155 chain ids one-to-one; names match exactly, case included.
+// Registry maps chain short names to EIP-155 chain ids one-to-one, matching names exactly, case included.
 type Registry struct {
 	chainIDs   map[string]uint64
 	shortNames map[uint64]string
@@ -114,7 +114,7 @@ func (r *Registry) ShortName(chainID uint64) (string, error) {
 	return name, nil
 }
 
-// Parse reads "shortName:0x…"; the address must be 40 hex digits, all one case or EIP-55 checksummed.
+// Parse reads "shortName:0x…", where the address must be 40 hex digits, all one case or EIP-55 checksummed.
 func (r *Registry) Parse(s string) (*ChainAddress, error) {
 	name, hex, ok := strings.Cut(s, ":")
 	if !ok {

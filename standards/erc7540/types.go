@@ -8,7 +8,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// RequestDepositRequest is requestDeposit(assets, controller, owner)'s input on Contract; owner pays the assets.
+// RequestDepositRequest is requestDeposit(assets, controller, owner)'s input on Contract, where owner pays the assets.
 type RequestDepositRequest struct {
 	Contract   *types.Address
 	Assets     *big.Int
@@ -221,7 +221,7 @@ func (r *MintWithControllerRequest) Validate() error {
 	return nil
 }
 
-// RequestRedeemRequest is requestRedeem(shares, controller, owner)'s input on Contract; owner gives up the shares.
+// RequestRedeemRequest is requestRedeem(shares, controller, owner)'s input on Contract, where owner gives up the shares.
 type RequestRedeemRequest struct {
 	Contract   *types.Address
 	Shares     *big.Int

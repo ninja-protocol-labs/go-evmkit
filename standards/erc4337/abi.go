@@ -30,7 +30,7 @@ const PaymasterSuffixLength = 10
 // ValidityBlockRangeFlag set on both validAfter and validUntil makes v0.9 read them as block numbers (AA27, AA37).
 const ValidityBlockRangeFlag = 1 << 47
 
-// EIP7702Marker is the Factory value of an EIP-7702 account; Pack writes it as initCode's first 20 bytes.
+// EIP7702Marker is the Factory value of an EIP-7702 account, which Pack writes as initCode's first 20 bytes.
 var EIP7702Marker = types.MustNewAddressFromHex("0x7702000000000000000000000000000000000000")
 
 // PackedUserOperationTypehash is keccak256 of the PackedUserOperation type string (v0.8 UserOperationLib).
@@ -42,10 +42,11 @@ const MaxGasValueBits = 120
 // PaymasterDataOffset is where paymasterData starts in paymasterAndData: paymaster(20) ‖ verificationGasLimit(16) ‖ postOpGasLimit(16).
 const PaymasterDataOffset = 52
 
-// MaxNonceKeyBits is the width of a nonce key; the low 64 bits of a nonce are the key's sequence.
+// MaxNonceKeyBits is the width of a nonce key, whose sequence is the nonce's low 64 bits.
 const MaxNonceKeyBits = 192
 
-// InterfaceIDIEntryPoint, etc. are the ERC-165 ids EntryPoint v0.8 reports; InterfaceIDEntryPoint is the XOR of the three. v0.9 adds getCurrentUserOpHash to IEntryPoint.
+// InterfaceIDIEntryPoint, etc. are the ERC-165 ids EntryPoint v0.8 reports, and InterfaceIDEntryPoint is the XOR of the three.
+// v0.9 adds getCurrentUserOpHash to IEntryPoint.
 var (
 	InterfaceIDIEntryPoint   = [4]byte{0x98, 0x9c, 0xcc, 0x58}
 	InterfaceIDIStakeManager = [4]byte{0xcf, 0x28, 0xef, 0x97}
@@ -130,7 +131,7 @@ var errV09Sentinels = map[abi.Selector]error{
 	abi.NewError("NotImplemented", nil).Selector():                                                                     ErrNotImplemented,
 }
 
-// ErrSenderAlreadyConstructed, etc. are FailedOp's "AAxx" reasons; ErrFailedOp wraps every one of them.
+// ErrSenderAlreadyConstructed, etc. are FailedOp's "AAxx" reasons, each wrapping ErrFailedOp.
 var (
 	ErrFailedOp                          = errors.New("failed op")
 	ErrSenderAlreadyConstructed          = errors.New("AA10 sender already constructed")
@@ -164,7 +165,7 @@ var (
 	ErrInitCodeTooSmall                  = errors.New("AA99 init code too small")
 )
 
-// ErrPostOpReverted, etc. are EntryPoint's other custom errors and StakeManager's Error(string) reasons; v0.9 adds the custom-error-only ones.
+// ErrPostOpReverted, etc. are EntryPoint's other custom errors and StakeManager's Error(string) reasons, where v0.9 adds the custom-error-only ones.
 var (
 	ErrPostOpReverted                  = errors.New("post op reverted")
 	ErrSignatureValidationFailed       = errors.New("signature validation failed")
@@ -237,7 +238,7 @@ var (
 	}
 )
 
-// Events from IEntryPoint and IStakeManager; IgnoredInitCode and EIP7702AccountInitialized are v0.9 only.
+// Events from IEntryPoint and IStakeManager, where IgnoredInitCode and EIP7702AccountInitialized are v0.9 only.
 var (
 	userOperationEvent              = abi.NewEvent("UserOperationEvent", []abi.EventParam{{Type: abi.Bytes32, Indexed: true}, {Type: abi.Address, Indexed: true}, {Type: abi.Address, Indexed: true}, {Type: abi.Uint256}, {Type: abi.Bool}, {Type: abi.Uint256}, {Type: abi.Uint256}}, false)
 	accountDeployedEvent            = abi.NewEvent("AccountDeployed", []abi.EventParam{{Type: abi.Bytes32, Indexed: true}, {Type: abi.Address, Indexed: true}, {Type: abi.Address}, {Type: abi.Address}}, false)
@@ -556,7 +557,7 @@ func DecodeBalanceOf(data []byte) (*big.Int, error) {
 	return out, nil
 }
 
-// EncodeDepositTo returns the calldata for depositTo(account); the deposit is the transaction's value.
+// EncodeDepositTo returns the calldata for depositTo(account), depositing the transaction's value.
 func EncodeDepositTo(account *types.Address) ([]byte, error) {
 	data, err := depositToFn.EncodeCall(account)
 	if err != nil {
@@ -565,7 +566,7 @@ func EncodeDepositTo(account *types.Address) ([]byte, error) {
 	return data, nil
 }
 
-// EncodeAddStake returns the calldata for addStake(unstakeDelaySec); the stake is the transaction's value.
+// EncodeAddStake returns the calldata for addStake(unstakeDelaySec), staking the transaction's value.
 func EncodeAddStake(unstakeDelaySec uint32) ([]byte, error) {
 	data, err := addStakeFn.EncodeCall(unstakeDelaySec)
 	if err != nil {
@@ -730,7 +731,7 @@ func DecodePostOpReverted(data []byte) ([]byte, bool) {
 	return reason, true
 }
 
-// DecodeFailedOp decodes FailedOp or FailedOpWithRevert revert data; Inner is nil for FailedOp.
+// DecodeFailedOp decodes FailedOp or FailedOpWithRevert revert data, with a nil Inner for FailedOp.
 func DecodeFailedOp(data []byte) (*FailedOp, error) {
 	if len(data) >= 4 && abi.Selector(data[:4]) == errFailedOpWithRevert.Selector() {
 		vals, err := errFailedOpWithRevert.Decode(data)
@@ -792,7 +793,7 @@ func RevertData(err error) ([]byte, bool) {
 	return data, true
 }
 
-// MapRevertError wraps err with DecodeError when it carries EntryPoint revert data; node and transport errors are returned unchanged.
+// MapRevertError wraps err with DecodeError when it carries EntryPoint revert data and returns node and transport errors unchanged.
 func MapRevertError(err error) error {
 	if rpcErr, ok := errors.AsType[*rpc.ResponseError](err); ok && rpcErr == nil {
 		return nil
@@ -884,7 +885,7 @@ func DecodeSimulateValidation(data []byte) (*ValidationResult, error) {
 	), nil
 }
 
-// EncodeSimulateHandleOp returns the calldata for EntryPointSimulations' simulateHandleOp(op, target, targetCallData); a nil target skips the target call.
+// EncodeSimulateHandleOp returns the calldata for EntryPointSimulations' simulateHandleOp(op, target, targetCallData), where a nil target skips the target call.
 func EncodeSimulateHandleOp(op *UserOperation, target *types.Address, targetCallData []byte) ([]byte, error) {
 	p, err := op.Pack()
 	if err != nil {

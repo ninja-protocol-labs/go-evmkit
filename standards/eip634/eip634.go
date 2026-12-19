@@ -2,57 +2,28 @@
 package eip634
 
 import (
-	"context"
-	"fmt"
-
-	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 )
 
+var _ IERC634 = (*EIP634)(nil)
+
 // IERC634 mirrors IERC634 plus the ERC-165 it requires.
 type IERC634 interface {
 	erc165.IERC165
-
-	Text(ctx context.Context, opts *bind.CallOptions, req *TextRequest) (string, error)
+	IERC634Reader
 }
 
-var _ IERC634 = (*EIP634)(nil)
-
-// EIP634 calls any EIP-634 resolver over a Client; it holds no contract address.
+// EIP634 calls any EIP-634 resolver over a Client and holds no contract address.
 type EIP634 struct {
 	*erc165.ERC165
-
-	c rpc.Client
+	*ERC634Reader
 }
 
-// New returns an EIP634 calling resolvers via cli.
-func New(cli rpc.Client) *EIP634 {
+// New returns an EIP634 calling resolvers via c.
+func New(c rpc.Client) *EIP634 {
 	return &EIP634{
-		ERC165: erc165.New(cli),
-		c:      cli,
+		ERC165:       erc165.New(c),
+		ERC634Reader: NewERC634Reader(c),
 	}
-}
-
-// Text calls text(req.Node, req.Key) on the resolver req.Contract; "" means the key is not set.
-func (e *EIP634) Text(ctx context.Context, opts *bind.CallOptions, req *TextRequest) (string, error) {
-	if err := req.Validate(); err != nil {
-		return "", fmt.Errorf("eip634: text: %w", err)
-	}
-
-	calldata, err := EncodeText(req.Node, req.Key)
-	if err != nil {
-		return "", fmt.Errorf("eip634: text: %w", err)
-	}
-
-	data, err := bind.Call(ctx, e.c, opts, req.Contract, calldata)
-	if err != nil {
-		return "", fmt.Errorf("eip634: text: %w", err)
-	}
-
-	text, err := DecodeText(data)
-	if err != nil {
-		return "", fmt.Errorf("eip634: text: %w", err)
-	}
-	return text, nil
 }

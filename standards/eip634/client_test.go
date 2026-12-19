@@ -52,14 +52,14 @@ func TestTextErrors(t *testing.T) {
 	transport := errors.New("dial tcp: connection refused")
 	broken := mocks.NewClient(t)
 	broken.EXPECT().Call(mock.Anything, mock.Anything).Return(transport).Once()
-	text, err := New(broken).Text(t.Context(), nil, NewTextRequest(resolver, node, KeyURL))
+	text, err := NewERC634Reader(broken).Text(t.Context(), nil, NewTextRequest(resolver, node, KeyURL))
 	require.ErrorIs(t, err, transport)
 	require.ErrorContains(t, err, "eip634: text: ")
 	require.Empty(t, text)
 
 	reverting := mocks.NewClient(t)
 	reverting.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted"}).Once()
-	_, err = New(reverting).Text(t.Context(), nil, NewTextRequest(resolver, node, KeyURL))
+	_, err = NewERC634Reader(reverting).Text(t.Context(), nil, NewTextRequest(resolver, node, KeyURL))
 	var rpcErr *rpc.ResponseError
 	require.ErrorAs(t, err, &rpcErr)
 
@@ -68,11 +68,11 @@ func TestTextErrors(t *testing.T) {
 		*e.Result.(*string) = "0x"
 		return nil
 	}).Once()
-	text, err = New(eoa).Text(t.Context(), nil, NewTextRequest(resolver, node, KeyURL))
+	text, err = NewERC634Reader(eoa).Text(t.Context(), nil, NewTextRequest(resolver, node, KeyURL))
 	require.ErrorContains(t, err, "eip634: text: eip634: decodeText: ")
 	require.Empty(t, text)
 
-	client := New(mocks.NewClient(t))
+	client := NewERC634Reader(mocks.NewClient(t))
 	for _, req := range []*TextRequest{nil, NewTextRequest(nil, node, KeyURL), NewTextRequest(resolver, nil, KeyURL)} {
 		_, err = client.Text(t.Context(), nil, req)
 		require.ErrorIs(t, err, bind.ErrInvalidRequest)

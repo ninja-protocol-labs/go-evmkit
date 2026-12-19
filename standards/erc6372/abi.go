@@ -53,7 +53,7 @@ func DecodeClockMode(data []byte) (string, error) {
 	return out, nil
 }
 
-// MapRevertError maps OpenZeppelin's ERC6372InconsistentClock to its sentinel and any other revert to ErrUnknown; a transport failure is returned unchanged.
+// MapRevertError maps OpenZeppelin's ERC6372InconsistentClock to its sentinel and any other revert to ErrUnknown, returning a transport failure unchanged.
 func MapRevertError(err error) error {
 	if rpcErr, ok := errors.AsType[*rpc.ResponseError](err); ok && rpcErr == nil {
 		return nil

@@ -8,7 +8,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// ExtractUpgraded pulls every Upgraded log out of logs, from proxies and UpgradeableBeacon alike; filter by Contract afterward.
+// ExtractUpgraded pulls every Upgraded log out of logs, from proxies and UpgradeableBeacon alike, so filter by Contract afterward.
 func ExtractUpgraded(logs []core.Log) ([]UpgradedEvent, error) {
 	var events []UpgradedEvent
 	for i, log := range logs {
@@ -38,7 +38,7 @@ func ExtractUpgraded(logs []core.Log) ([]UpgradedEvent, error) {
 	return events, nil
 }
 
-// ExtractAdminChanged pulls every AdminChanged log out of logs; see ExtractUpgraded.
+// ExtractAdminChanged pulls every AdminChanged log out of logs, like ExtractUpgraded.
 func ExtractAdminChanged(logs []core.Log) ([]AdminChangedEvent, error) {
 	var events []AdminChangedEvent
 	for i, log := range logs {
@@ -72,7 +72,7 @@ func ExtractAdminChanged(logs []core.Log) ([]AdminChangedEvent, error) {
 	return events, nil
 }
 
-// ExtractBeaconUpgraded pulls every BeaconUpgraded log out of logs; see ExtractUpgraded.
+// ExtractBeaconUpgraded pulls every BeaconUpgraded log out of logs, like ExtractUpgraded.
 func ExtractBeaconUpgraded(logs []core.Log) ([]BeaconUpgradedEvent, error) {
 	var events []BeaconUpgradedEvent
 	for i, log := range logs {

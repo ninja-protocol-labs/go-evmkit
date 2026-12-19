@@ -344,11 +344,11 @@ func TestReadsRejectMalformedResult(t *testing.T) {
 			return nil
 		}).Twice()
 
-		shares, err := New(c).MaxRedeem(t.Context(), nil, NewMaxRedeemRequest(vault, owner))
+		shares, err := NewERC4626Reader(c).MaxRedeem(t.Context(), nil, NewMaxRedeemRequest(vault, owner))
 		require.ErrorContains(t, err, "erc4626: maxRedeem: ", result)
 		require.Nil(t, shares, result)
 
-		asset, err := New(c).Asset(t.Context(), nil, NewAssetRequest(vault))
+		asset, err := NewERC4626Reader(c).Asset(t.Context(), nil, NewAssetRequest(vault))
 		require.ErrorContains(t, err, "erc4626: asset: ", result)
 		require.Nil(t, asset, result)
 	}
@@ -559,7 +559,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		return nil
 	}).Twice()
 
-	_, err = New(c).PreviewDeposit(ctx, nil, NewPreviewDepositRequest(vault, big.NewInt(1)))
+	_, err = NewERC4626Reader(c).PreviewDeposit(ctx, nil, NewPreviewDepositRequest(vault, big.NewInt(1)))
 	require.NoError(t, err)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
@@ -568,7 +568,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		WithGasLimit(120_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, err = New(c).Deposit(ctx, bind.NewTransactOptions(key, tmpl), NewDepositRequest(vault, big.NewInt(1), receiver))
+	_, err = NewERC4626Writer(c).Deposit(ctx, bind.NewTransactOptions(key, tmpl), NewDepositRequest(vault, big.NewInt(1), receiver))
 	require.NoError(t, err)
 }
 
@@ -596,7 +596,7 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 		return &rpc.ResponseError{Code: -32000, Message: "nonce too low"}
 	}).Twice()
 
-	signed, err := New(c).Redeem(t.Context(), bind.NewTransactOptions(key, tmpl), NewRedeemRequest(vault, big.NewInt(5), receiver, receiver))
+	signed, err := NewERC4626Writer(c).Redeem(t.Context(), bind.NewTransactOptions(key, tmpl), NewRedeemRequest(vault, big.NewInt(5), receiver, receiver))
 	require.ErrorContains(t, err, "erc4626: redeem: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotErrorIs(t, err, ErrUnknown)

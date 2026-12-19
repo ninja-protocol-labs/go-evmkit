@@ -40,7 +40,7 @@ func TestVerifySendsInputToThePrecompile(t *testing.T) {
 			return nil
 		}).Once()
 
-		valid, err := New(c).Verify(t.Context(), bind.NewCallOptions().WithBlock("0x1b4"), NewVerifyRequest(in))
+		valid, err := NewEIP7951Reader(c).Verify(t.Context(), bind.NewCallOptions().WithBlock("0x1b4"), NewVerifyRequest(in))
 		require.NoError(t, err)
 		require.Equal(t, tc.valid, valid)
 	}
@@ -54,7 +54,7 @@ func TestVerifyErrors(t *testing.T) {
 		*e.Result.(*string) = "0x0000000000000000000000000000000000000000000000000000000000000000"
 		return nil
 	}).Once()
-	valid, err := New(c).Verify(t.Context(), nil, NewVerifyRequest(in))
+	valid, err := NewEIP7951Reader(c).Verify(t.Context(), nil, NewVerifyRequest(in))
 	require.ErrorIs(t, err, ErrUnexpectedOutput)
 	require.ErrorContains(t, err, "eip7951: verify: ")
 	require.False(t, valid)
@@ -62,11 +62,11 @@ func TestVerifyErrors(t *testing.T) {
 	transport := errors.New("connection refused")
 	c = mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(transport).Once()
-	valid, err = New(c).Verify(t.Context(), nil, NewVerifyRequest(in))
+	valid, err = NewEIP7951Reader(c).Verify(t.Context(), nil, NewVerifyRequest(in))
 	require.ErrorIs(t, err, transport)
 	require.False(t, valid)
 
-	valid, err = New(mocks.NewClient(t)).Verify(t.Context(), nil, NewVerifyRequest(nil))
+	valid, err = NewEIP7951Reader(mocks.NewClient(t)).Verify(t.Context(), nil, NewVerifyRequest(nil))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.False(t, valid)
 }
@@ -99,7 +99,7 @@ func TestSupported(t *testing.T) {
 		*e.Result.(*string) = "0x" + encoding.Hex.Encode(make([]byte, 64))
 		return nil
 	}).Once()
-	supported, err := New(c).Supported(t.Context(), nil)
+	supported, err := NewEIP7951Reader(c).Supported(t.Context(), nil)
 	require.ErrorIs(t, err, ErrUnexpectedOutput)
 	require.ErrorContains(t, err, "eip7951: supported: ")
 	require.False(t, supported)

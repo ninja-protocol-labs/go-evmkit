@@ -138,7 +138,7 @@ func TestReadsMapRevertToSentinel(t *testing.T) {
 			c := mocks.NewClient(t)
 			c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(tc.data)}).Once()
 
-			amounts, err := New(c).BalanceOfBatch(t.Context(), nil, NewBalanceOfBatchRequest(contract, []*types.Address{account}, []*big.Int{big.NewInt(1)}))
+			amounts, err := NewERC1155Reader(c).BalanceOfBatch(t.Context(), nil, NewBalanceOfBatchRequest(contract, []*types.Address{account}, []*big.Int{big.NewInt(1)}))
 			require.Nil(t, amounts)
 			require.ErrorIs(t, err, tc.want)
 			require.NotErrorIs(t, err, tc.wantNo)
@@ -261,7 +261,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revert) + `"`)})
 	}).Once()
 
-	signed, err := New(c).SafeTransferFrom(t.Context(), bind.NewTransactOptions(key, tmpl), NewSafeTransferFromRequest(contract, from, to, big.NewInt(1), big.NewInt(10), nil))
+	signed, err := NewERC1155Writer(c).SafeTransferFrom(t.Context(), bind.NewTransactOptions(key, tmpl), NewSafeTransferFromRequest(contract, from, to, big.NewInt(1), big.NewInt(10), nil))
 	require.ErrorIs(t, err, ErrInsufficientBalance)
 	require.Nil(t, signed)
 }
@@ -285,7 +285,7 @@ func TestIdBalancesRepeatsAccountPerID(t *testing.T) {
 		return nil
 	}).Once()
 
-	balances, err := New(c).IdBalances(t.Context(), nil, NewIdBalancesRequest(contract, account, ids))
+	balances, err := NewERC1155BatchReader(c).IdBalances(t.Context(), nil, NewIdBalancesRequest(contract, account, ids))
 	require.NoError(t, err)
 	require.Len(t, balances, 3)
 	for i, want := range []int64{10, 0, 30} {
@@ -339,7 +339,7 @@ func TestBalanceOfBatchRejectsLengthMismatchedResult(t *testing.T) {
 		return nil
 	}).Once()
 
-	balances, err := New(c).IdBalances(t.Context(), nil, NewIdBalancesRequest(contract, account, []*big.Int{big.NewInt(1), big.NewInt(2)}))
+	balances, err := NewERC1155BatchReader(c).IdBalances(t.Context(), nil, NewIdBalancesRequest(contract, account, []*big.Int{big.NewInt(1), big.NewInt(2)}))
 	require.ErrorIs(t, err, rpc.ErrInvalidResponse)
 	require.Nil(t, balances)
 
@@ -357,7 +357,7 @@ func TestBalanceOfBatchRejectsLengthMismatchedResult(t *testing.T) {
 			return nil
 		}).Once()
 
-		got, err := New(c).BalanceOfBatch(t.Context(), nil, NewBalanceOfBatchRequest(contract, []*types.Address{account, other}, []*big.Int{big.NewInt(7), big.NewInt(7)}))
+		got, err := NewERC1155Reader(c).BalanceOfBatch(t.Context(), nil, NewBalanceOfBatchRequest(contract, []*types.Address{account, other}, []*big.Int{big.NewInt(7), big.NewInt(7)}))
 		require.Nil(t, got, "%d balances", n)
 		require.ErrorIs(t, err, rpc.ErrInvalidResponse)
 		require.EqualError(t, err, fmt.Sprintf("erc1155: balanceOfBatch: rpc: invalid response: %d balances for 2 account/id pairs", n))
@@ -370,7 +370,7 @@ func TestBalanceOfBatchRejectsLengthMismatchedResult(t *testing.T) {
 		*e.Result.(*string) = encoding.Hex.EncodePrefixed(result)
 		return nil
 	}).Once()
-	got, err := New(c).BalanceOfBatch(t.Context(), nil, NewBalanceOfBatchRequest(contract, []*types.Address{account, other}, []*big.Int{big.NewInt(7), big.NewInt(7)}))
+	got, err := NewERC1155Reader(c).BalanceOfBatch(t.Context(), nil, NewBalanceOfBatchRequest(contract, []*types.Address{account, other}, []*big.Int{big.NewInt(7), big.NewInt(7)}))
 	require.NoError(t, err)
 	require.Len(t, got, 2)
 	require.Zero(t, big.NewInt(5).Cmp(got[0]))
@@ -402,7 +402,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		return nil
 	}).Twice()
 
-	_, err = New(c).BalanceOf(ctx, nil, NewBalanceOfRequest(contract, account, big.NewInt(1)))
+	_, err = NewERC1155Reader(c).BalanceOf(ctx, nil, NewBalanceOfRequest(contract, account, big.NewInt(1)))
 	require.NoError(t, err)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
@@ -411,7 +411,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		WithGasLimit(90_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, err = New(c).SetApprovalForAll(ctx, bind.NewTransactOptions(key, tmpl), NewSetApprovalForAllRequest(contract, account, true))
+	_, err = NewERC1155Writer(c).SetApprovalForAll(ctx, bind.NewTransactOptions(key, tmpl), NewSetApprovalForAllRequest(contract, account, true))
 	require.NoError(t, err)
 }
 
@@ -440,7 +440,7 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 		return &rpc.ResponseError{Code: -32000, Message: "nonce too low"}
 	}).Twice()
 
-	signed, err := New(c).SafeBatchTransferFrom(t.Context(), bind.NewTransactOptions(key, tmpl), NewSafeBatchTransferFromRequest(contract, from, to, []*big.Int{big.NewInt(1)}, []*big.Int{big.NewInt(2)}, nil))
+	signed, err := NewERC1155Writer(c).SafeBatchTransferFrom(t.Context(), bind.NewTransactOptions(key, tmpl), NewSafeBatchTransferFromRequest(contract, from, to, []*big.Int{big.NewInt(1)}, []*big.Int{big.NewInt(2)}, nil))
 	require.Error(t, err)
 	require.ErrorContains(t, err, "erc1155: safeBatchTransferFrom: ")
 	require.ErrorContains(t, err, "nonce too low")

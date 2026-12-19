@@ -53,7 +53,7 @@ var (
 	tryExecuteFailEvent    = abi.NewEvent("ERC7579TryExecuteFail", []abi.EventParam{{Type: abi.Uint256}, {Type: abi.Bytes}}, false)
 )
 
-// OpenZeppelin AccountERC7579 errors; the spec defines none.
+// OpenZeppelin AccountERC7579 errors, since the spec defines none.
 var (
 	errAccountUnauthorized      = abi.NewError("AccountUnauthorized", abi.NewTypes(abi.Address))
 	errUnsupportedCallType      = abi.NewError("ERC7579UnsupportedCallType", abi.NewTypes(abi.Bytes1))
@@ -68,7 +68,7 @@ var (
 	errHookModuleAlreadyPresent = abi.NewError("ERC7579HookModuleAlreadyPresent", abi.NewTypes(abi.Address))
 )
 
-// Sentinels for OpenZeppelin AccountERC7579 reverts; a revert from an executed call bubbles up unmapped.
+// Sentinels for OpenZeppelin AccountERC7579 reverts, where a revert from an executed call bubbles up unmapped.
 var (
 	ErrUnauthorized             = errors.New("account unauthorized")
 	ErrUnsupportedCallType      = errors.New("unsupported call type")
@@ -111,7 +111,7 @@ func DecodeSingleExecution(data []byte) (*Execution, error) {
 	return NewExecution(types.NewAddressFromBytes(data[:20]), new(big.Int).SetBytes(data[20:52]), append([]byte{}, data[52:]...)), nil
 }
 
-// EncodeDelegatecallExecution returns abi.encodePacked(target, callData) for CallTypeDelegatecall; a nil target encodes the zero address.
+// EncodeDelegatecallExecution returns abi.encodePacked(target, callData) for CallTypeDelegatecall, where a nil target encodes the zero address.
 func EncodeDelegatecallExecution(target *types.Address, callData []byte) []byte {
 	if target == nil {
 		target = types.ZeroAddress()
@@ -357,7 +357,7 @@ func EncodeValidateUserOp(userOp *erc4337.UserOperation, userOpHash [32]byte) ([
 	return data, nil
 }
 
-// DecodeValidateUserOp decodes validateUserOp's validationData; erc4337.ParseValidationData splits a packed one.
+// DecodeValidateUserOp decodes validateUserOp's validationData, which erc4337.ParseValidationData splits when packed.
 func DecodeValidateUserOp(data []byte) (*big.Int, error) {
 	out, err := validateUserOpFn.DecodeSingleReturn[*big.Int](data)
 	if err != nil {
@@ -378,7 +378,7 @@ func EncodeIsValidSignatureWithSender(sender *types.Address, hash [32]byte, sign
 	return data, nil
 }
 
-// DecodeIsValidSignatureWithSender decodes the returned bytes4; the ERC-1271 magic value 0x1626ba7e means valid.
+// DecodeIsValidSignatureWithSender decodes the returned bytes4, where the ERC-1271 magic value 0x1626ba7e means valid.
 func DecodeIsValidSignatureWithSender(data []byte) ([4]byte, error) {
 	out, err := isValidSignatureWithSenderFn.DecodeSingleReturn[[]byte](data)
 	if err != nil {
@@ -435,7 +435,7 @@ func DecodeBool(data []byte) (bool, error) {
 	return out, nil
 }
 
-// DecodeError maps OpenZeppelin AccountERC7579 revert data to a sentinel; module errors come back as *ModuleError.
+// DecodeError maps OpenZeppelin AccountERC7579 revert data to a sentinel, returning module errors as *ModuleError.
 func DecodeError(data []byte) error {
 	if len(data) < 4 {
 		return fmt.Errorf("%w: %s", ErrUnknown, encoding.Hex.EncodePrefixed(data))
@@ -513,7 +513,7 @@ func DecodeError(data []byte) error {
 	return fmt.Errorf("%w: %s", ErrUnknown, encoding.Hex.EncodePrefixed(data))
 }
 
-// MapRevertError wraps an account revert with its sentinel; a revert bubbled from an executed call or a module is returned unchanged.
+// MapRevertError wraps an account revert with its sentinel and returns a revert bubbled from an executed call or a module unchanged.
 func MapRevertError(err error) error {
 	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
 	if ok && rpcErr == nil {

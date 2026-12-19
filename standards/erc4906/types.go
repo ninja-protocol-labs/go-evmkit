@@ -34,7 +34,7 @@ func NewBatchMetadataUpdateEvent(contract *types.Address, fromTokenID, toTokenID
 	}
 }
 
-// Contains reports whether tokenID lies in the event's inclusive range; a range with From above To contains nothing.
+// Contains reports whether tokenID lies in the event's inclusive range, which contains nothing when From is above To.
 func (e *BatchMetadataUpdateEvent) Contains(tokenID *big.Int) bool {
 	if e == nil || e.FromTokenID == nil || e.ToTokenID == nil || tokenID == nil {
 		return false

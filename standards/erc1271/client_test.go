@@ -44,7 +44,7 @@ func TestIsValidSignatureSendsCallAndComparesMagic(t *testing.T) {
 				return nil
 			}).Once()
 
-			ok, err := New(c).IsValidSignature(t.Context(), nil, NewIsValidSignatureRequest(account, hash, signature))
+			ok, err := NewERC1271Reader(c).IsValidSignature(t.Context(), nil, NewIsValidSignatureRequest(account, hash, signature))
 			require.NoError(t, err)
 			require.Equal(t, tc.want, ok)
 		})
@@ -63,7 +63,7 @@ func TestIsValidSignatureForwardsCallOptions(t *testing.T) {
 
 	account := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
 	opts := bind.NewCallOptions().WithBlock("0x1b4").WithStateOverride(rpc.NewStateOverride().WithCode(account, []byte{0xef, 0x01, 0x00}))
-	ok, err := New(c).IsValidSignature(t.Context(), opts, NewIsValidSignatureRequest(account, [32]byte{}, []byte{0x01}))
+	ok, err := NewERC1271Reader(c).IsValidSignature(t.Context(), opts, NewIsValidSignatureRequest(account, [32]byte{}, []byte{0x01}))
 	require.NoError(t, err)
 	require.True(t, ok)
 }
@@ -75,7 +75,7 @@ func TestIsValidSignatureEmptyReturnIsNotImplemented(t *testing.T) {
 		return nil
 	}).Once()
 
-	ok, err := New(c).IsValidSignature(t.Context(), nil, NewIsValidSignatureRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), [32]byte{}, []byte{0x01}))
+	ok, err := NewERC1271Reader(c).IsValidSignature(t.Context(), nil, NewIsValidSignatureRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), [32]byte{}, []byte{0x01}))
 	require.ErrorIs(t, err, ErrNotImplementedERC1271)
 	require.False(t, ok)
 }
@@ -84,7 +84,7 @@ func TestIsValidSignatureRevertIsNotImplemented(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted"}).Once()
 
-	ok, err := New(c).IsValidSignature(t.Context(), nil, NewIsValidSignatureRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), [32]byte{}, []byte{0x01}))
+	ok, err := NewERC1271Reader(c).IsValidSignature(t.Context(), nil, NewIsValidSignatureRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), [32]byte{}, []byte{0x01}))
 	require.ErrorIs(t, err, ErrNotImplementedERC1271)
 	rpcErr, ok2 := errors.AsType[*rpc.ResponseError](err)
 	require.True(t, ok2)
@@ -96,7 +96,7 @@ func TestIsValidSignatureNodeErrorIsNotNotImplemented(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32603, Message: "internal error"}).Once()
 
-	ok, err := New(c).IsValidSignature(t.Context(), nil, NewIsValidSignatureRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), [32]byte{}, []byte{0x01}))
+	ok, err := NewERC1271Reader(c).IsValidSignature(t.Context(), nil, NewIsValidSignatureRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), [32]byte{}, []byte{0x01}))
 	require.NotErrorIs(t, err, ErrNotImplementedERC1271)
 	rpcErr, isRPC := errors.AsType[*rpc.ResponseError](err)
 	require.True(t, isRPC)
@@ -109,14 +109,14 @@ func TestIsValidSignatureTransportErrorIsNotNotImplemented(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("rpc: send http request: connection refused")).Once()
 
-	ok, err := New(c).IsValidSignature(t.Context(), nil, NewIsValidSignatureRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), [32]byte{}, []byte{0x01}))
+	ok, err := NewERC1271Reader(c).IsValidSignature(t.Context(), nil, NewIsValidSignatureRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), [32]byte{}, []byte{0x01}))
 	require.ErrorContains(t, err, "connection refused")
 	require.NotErrorIs(t, err, ErrNotImplementedERC1271)
 	require.False(t, ok)
 }
 
 func TestIsValidSignatureRejectsInvalidRequest(t *testing.T) {
-	ok, err := New(mocks.NewClient(t)).IsValidSignature(t.Context(), nil, NewIsValidSignatureRequest(nil, [32]byte{}, nil))
+	ok, err := NewERC1271Reader(mocks.NewClient(t)).IsValidSignature(t.Context(), nil, NewIsValidSignatureRequest(nil, [32]byte{}, nil))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.EqualError(t, err, "erc1271: isValidSignature: invalid request: account is nil")
 	require.False(t, ok)

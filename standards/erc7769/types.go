@@ -13,7 +13,7 @@ import (
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
-// GasEstimate is eth_estimateUserOperationGas's result; the paymaster limits are nil when the bundler omits them.
+// GasEstimate is eth_estimateUserOperationGas's result, where the paymaster limits are nil when the bundler omits them.
 type GasEstimate struct {
 	PreVerificationGas            *big.Int
 	VerificationGasLimit          *big.Int
@@ -32,7 +32,7 @@ func NewGasEstimate(preVerificationGas, verificationGasLimit, callGasLimit, paym
 	}
 }
 
-// UserOperationByHash is eth_getUserOperationByHash's result; TransactionHash, BlockHash and BlockNumber stay unset while the op is pending.
+// UserOperationByHash is eth_getUserOperationByHash's result, where TransactionHash, BlockHash and BlockNumber stay unset while the op is pending.
 type UserOperationByHash struct {
 	Op              *erc4337.UserOperation
 	Authorization   *core.Authorization
@@ -58,7 +58,7 @@ func (u *UserOperationByHash) Pending() bool {
 	return u.TransactionHash == nil
 }
 
-// UserOperationReceipt is eth_getUserOperationReceipt's result; Logs are this op's only, Receipt is the whole bundle's.
+// UserOperationReceipt is eth_getUserOperationReceipt's result, where Logs are this op's only and Receipt is the whole bundle's.
 type UserOperationReceipt struct {
 	UserOpHash    *types.Hash
 	EntryPoint    *types.Address
@@ -89,7 +89,7 @@ func NewUserOperationReceipt(userOpHash *types.Hash, entryPoint, sender *types.A
 	}
 }
 
-// SendUserOperationRequest carries a fully priced and signed op; Authorization is the sender's eip7702Auth, set only to change its delegation.
+// SendUserOperationRequest carries a fully priced and signed op, where Authorization is the sender's eip7702Auth, set only to change its delegation.
 type SendUserOperationRequest struct {
 	EntryPoint    *types.Address
 	Op            *erc4337.UserOperation
@@ -146,7 +146,7 @@ func (r *SendUserOperationRequest) Validate() error {
 	return nil
 }
 
-// EstimateUserOperationGasRequest carries an op whose gas and fee fields may be nil; an unsigned Authorization is sent with a zero signature.
+// EstimateUserOperationGasRequest carries an op whose gas and fee fields may be nil, and an unsigned Authorization is sent with a zero signature.
 type EstimateUserOperationGasRequest struct {
 	EntryPoint    *types.Address
 	Op            *erc4337.UserOperation
@@ -255,7 +255,7 @@ type authorizationJSON struct {
 	S       string `json:"s"`
 }
 
-// userOperationJSON is ERC-7769's UserOperation object; empty strings are left out.
+// userOperationJSON is ERC-7769's UserOperation object, where empty strings are left out.
 type userOperationJSON struct {
 	Sender                        string             `json:"sender"`
 	Nonce                         string             `json:"nonce"`
@@ -275,7 +275,8 @@ type userOperationJSON struct {
 	EIP7702Auth                   *authorizationJSON `json:"eip7702Auth,omitzero"`
 }
 
-// newUserOperationJSON encodes op and auth; nil gas fields are left out, factory and paymaster data default to 0x when their address is set, shortMarker sends the EIP-7702 marker as "0x7702", and paymasterData carries the v0.9 signature suffix.
+// newUserOperationJSON encodes op and auth, leaving nil gas fields out and defaulting factory and paymaster data to 0x when their address is set.
+// shortMarker sends the EIP-7702 marker as "0x7702", and paymasterData carries the v0.9 signature suffix.
 func newUserOperationJSON(op *erc4337.UserOperation, auth *core.Authorization, shortMarker bool) (*userOperationJSON, error) {
 	out := &userOperationJSON{
 		Sender:    op.Sender.String(),
@@ -363,7 +364,7 @@ func newUserOperationJSON(op *erc4337.UserOperation, auth *core.Authorization, s
 	return out, nil
 }
 
-// userOperation decodes j; absent factory, paymaster and their gas fields stay nil, a "0x7702" factory becomes erc4337.EIP7702Marker, and a v0.9 suffix becomes PaymasterSignature.
+// userOperation decodes j, where absent factory, paymaster and their gas fields stay nil, a "0x7702" factory becomes erc4337.EIP7702Marker, and a v0.9 suffix becomes PaymasterSignature.
 func (j *userOperationJSON) userOperation() (*erc4337.UserOperation, *core.Authorization, error) {
 	sender, err := types.NewAddressFromHex(j.Sender)
 	if err != nil {
@@ -528,7 +529,7 @@ type userOperationReceiptJSON struct {
 	Receipt       *core.Receipt `json:"receipt"`
 }
 
-// userOperationReceipt decodes j; an empty or zero paymaster becomes nil, and a missing success or receipt, or a disagreeing UserOperationEvent in the bundle receipt, is an error.
+// userOperationReceipt decodes j, where an empty or zero paymaster becomes nil, and a missing success or receipt, or a disagreeing UserOperationEvent in the bundle receipt, is an error.
 func (j *userOperationReceiptJSON) userOperationReceipt() (*UserOperationReceipt, error) {
 	userOpHash, err := types.NewHashFromHex(j.UserOpHash)
 	if err != nil {

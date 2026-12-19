@@ -46,7 +46,7 @@ func TestReadsSendCallAndDecode(t *testing.T) {
 		*e.Result.(*string) = "0xbac18d7bd9d4ca7792453f50d2f61665d1679e3a0ca311eb17ed233cf50f83e9"
 		return nil
 	}).Once()
-	client := New(c)
+	client := NewERC4494Reader(c)
 
 	nonce, err := client.Nonces(t.Context(), opts, NewNoncesRequest(contract, big.NewInt(42)))
 	require.NoError(t, err)
@@ -66,7 +66,7 @@ func TestReadsRejectMalformedResult(t *testing.T) {
 				*e.Result.(*string) = result
 				return nil
 			}).Twice()
-			client := New(c)
+			client := NewERC4494Reader(c)
 
 			nonce, err := client.Nonces(t.Context(), nil, NewNoncesRequest(contract, big.NewInt(1)))
 			require.ErrorContains(t, err, "erc4494: nonces: ")
@@ -84,7 +84,7 @@ func TestReadsMapRevert(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x08c379a00000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000f21554e4b4e4f574e5f544f4b454e210000000000000000000000000000000000"`)}).Once()
 
-	nonce, err := New(c).Nonces(t.Context(), nil, NewNoncesRequest(contract, big.NewInt(9)))
+	nonce, err := NewERC4494Reader(c).Nonces(t.Context(), nil, NewNoncesRequest(contract, big.NewInt(9)))
 	require.ErrorIs(t, err, erc721.ErrNonexistentToken)
 	require.ErrorContains(t, err, `erc4494: nonces: nonexistent token: "!UNKNOWN_TOKEN!"`)
 	require.Nil(t, nonce)
@@ -140,7 +140,7 @@ func TestPermitRelaysSignedPermit(t *testing.T) {
 		return nil
 	}).Once()
 
-	signed, err := New(c).Permit(t.Context(), bind.NewTransactOptions(relayerKey, tmpl), NewPermitRequest(contract, spender, big.NewInt(42), deadline, compact))
+	signed, err := NewERC4494Writer(c).Permit(t.Context(), bind.NewTransactOptions(relayerKey, tmpl), NewPermitRequest(contract, spender, big.NewInt(42), deadline, compact))
 	require.NoError(t, err)
 	hash, err := signed.Hash()
 	require.NoError(t, err)
@@ -197,7 +197,7 @@ func TestPermitMapsEstimateRevert(t *testing.T) {
 				return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + tc.revert + `"`)})
 			}).Once()
 
-			signed, err := New(c).Permit(t.Context(), bind.NewTransactOptions(ownerKey, tmpl), NewPermitRequest(contract, spender, big.NewInt(42), big.NewInt(1), []byte{1}))
+			signed, err := NewERC4494Writer(c).Permit(t.Context(), bind.NewTransactOptions(ownerKey, tmpl), NewPermitRequest(contract, spender, big.NewInt(42), big.NewInt(1), []byte{1}))
 			require.ErrorIs(t, err, tc.want)
 			require.NotErrorIs(t, err, tc.wantNo)
 			require.ErrorContains(t, err, "erc4494: permit: ")
@@ -224,7 +224,7 @@ func TestPermitReturnsSignedTxOnBroadcastFailure(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32000, Message: "nonce too low"}).Twice()
 
-	signed, err := New(c).Permit(t.Context(), bind.NewTransactOptions(ownerKey, tmpl), NewPermitRequest(contract, spender, big.NewInt(1), big.NewInt(1), []byte{1}))
+	signed, err := NewERC4494Writer(c).Permit(t.Context(), bind.NewTransactOptions(ownerKey, tmpl), NewPermitRequest(contract, spender, big.NewInt(1), big.NewInt(1), []byte{1}))
 	require.ErrorContains(t, err, "erc4494: permit: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotErrorIs(t, err, ErrUnknown)

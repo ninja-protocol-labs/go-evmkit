@@ -33,7 +33,7 @@ func (r *GetCloneRequest) Validate() error {
 	return nil
 }
 
-// Clone is an ERC-7511 proxy's implementation; a nil Implementation means the code is not one.
+// Clone is an ERC-7511 proxy's implementation, where a nil Implementation means the code is not one.
 type Clone struct {
 	Implementation *types.Address
 }
@@ -44,7 +44,7 @@ func NewClone(implementation *types.Address) *Clone {
 	}
 }
 
-// UnmarshalJSON parses an eth_getCode hex result; other code leaves a zero Clone, and null or "" is rejected rather than read as empty code.
+// UnmarshalJSON parses an eth_getCode hex result, leaving a zero Clone for other code and rejecting null or "" rather than reading them as empty code.
 func (c *Clone) UnmarshalJSON(data []byte) error {
 	var raw *string
 	if err := json.Unmarshal(data, &raw); err != nil {

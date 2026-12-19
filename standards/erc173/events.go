@@ -8,7 +8,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// ExtractOwnershipTransfers pulls every OwnershipTransferred-shaped log out of logs, from any contract; filter by Contract afterward.
+// ExtractOwnershipTransfers pulls every OwnershipTransferred-shaped log out of logs, from any contract, so filter by Contract afterward.
 func ExtractOwnershipTransfers(logs []core.Log) ([]OwnershipTransferredEvent, error) {
 	var transfers []OwnershipTransferredEvent
 	for i, log := range logs {

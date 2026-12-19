@@ -9,7 +9,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// ExtractAddressChanges pulls every AddressChanged-shaped log out of logs, from any contract; filter by Contract afterward.
+// ExtractAddressChanges pulls every AddressChanged-shaped log out of logs, from any contract, so filter by Contract afterward.
 func ExtractAddressChanges(logs []core.Log) ([]AddressChangedEvent, error) {
 	var events []AddressChangedEvent
 	for i, log := range logs {

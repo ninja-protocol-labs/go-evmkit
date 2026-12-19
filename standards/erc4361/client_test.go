@@ -96,7 +96,7 @@ func TestVerifyAsksTheAccountThroughERC1271(t *testing.T) {
 				return nil
 			}).Once()
 
-			verified, err := New(c).Verify(t.Context(), bind.NewCallOptions().WithBlock("0x1b4"), NewVerifyRequest(m.String(), sig.LegacyBytes(), NewCheckOptions().WithTime(issuedAt)))
+			verified, err := NewERC4361Reader(c).Verify(t.Context(), bind.NewCallOptions().WithBlock("0x1b4"), NewVerifyRequest(m.String(), sig.LegacyBytes(), NewCheckOptions().WithTime(issuedAt)))
 			if tc.want == nil {
 				require.NoError(t, err)
 				require.True(t, verified.Address.Equal(wallet))
@@ -122,7 +122,7 @@ func TestVerifyRejectsAContractAccountOnAnotherChain(t *testing.T) {
 		return nil
 	}).Once()
 
-	verified, err := New(c).Verify(t.Context(), nil, NewVerifyRequest(m.String(), sig.LegacyBytes(), NewCheckOptions().WithTime(issuedAt)))
+	verified, err := NewERC4361Reader(c).Verify(t.Context(), nil, NewVerifyRequest(m.String(), sig.LegacyBytes(), NewCheckOptions().WithTime(issuedAt)))
 	require.ErrorIs(t, err, ErrChainIDMismatch)
 	require.ErrorContains(t, err, "message chain 1, client chain 8453")
 	require.Nil(t, verified)
@@ -135,7 +135,7 @@ func TestVerifyChecksTheMessageBeforeAnyRPC(t *testing.T) {
 	m := NewMessage("app.example", types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), "https://app.example", 1, "abcdEFGH1234", issuedAt).WithExpirationTime(issuedAt.Add(time.Minute))
 	sig, err := m.Sign(key)
 	require.NoError(t, err)
-	client := New(mocks.NewClient(t))
+	client := NewERC4361Reader(mocks.NewClient(t))
 
 	_, err = client.Verify(t.Context(), nil, NewVerifyRequest(m.String(), sig.LegacyBytes(), NewCheckOptions().WithTime(issuedAt.Add(time.Hour))))
 	require.ErrorIs(t, err, ErrExpired)
@@ -199,7 +199,7 @@ func TestVerifyAsksTheAccountForSignaturesOfAnyLength(t *testing.T) {
 				return nil
 			}).Once()
 
-			verified, err := New(c).Verify(t.Context(), bind.NewCallOptions().WithBlock("0x1b4"), NewVerifyRequest(m.String(), tc.signature, NewCheckOptions().WithTime(issuedAt)))
+			verified, err := NewERC4361Reader(c).Verify(t.Context(), bind.NewCallOptions().WithBlock("0x1b4"), NewVerifyRequest(m.String(), tc.signature, NewCheckOptions().WithTime(issuedAt)))
 			if tc.want == nil {
 				require.NoError(t, err)
 				require.True(t, verified.Address.Equal(wallet))
@@ -226,7 +226,7 @@ func TestVerifyPassesTransportAndValidatorErrorsThrough(t *testing.T) {
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("rpc: send http request: connection refused")).Once()
-	_, err = New(c).Verify(t.Context(), nil, NewVerifyRequest(m.String(), sig.LegacyBytes(), NewCheckOptions().WithTime(issuedAt)))
+	_, err = NewERC4361Reader(c).Verify(t.Context(), nil, NewVerifyRequest(m.String(), sig.LegacyBytes(), NewCheckOptions().WithTime(issuedAt)))
 	require.ErrorContains(t, err, "connection refused")
 	require.NotErrorIs(t, err, ErrInvalidSignature)
 
@@ -236,7 +236,7 @@ func TestVerifyPassesTransportAndValidatorErrorsThrough(t *testing.T) {
 		return nil
 	}).Once()
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0xdeadbeef"`)}).Once()
-	_, err = New(c).Verify(t.Context(), nil, NewVerifyRequest(m.String(), sig.LegacyBytes(), NewCheckOptions().WithTime(issuedAt)))
+	_, err = NewERC4361Reader(c).Verify(t.Context(), nil, NewVerifyRequest(m.String(), sig.LegacyBytes(), NewCheckOptions().WithTime(issuedAt)))
 	require.ErrorIs(t, err, ErrInvalidSignature)
 	require.ErrorIs(t, err, erc1271.ErrNotImplementedERC1271)
 	require.ErrorContains(t, err, "erc4361: verify: invalid signature: erc1271: isValidSignature: account does not implement ERC-1271: ")
@@ -253,7 +253,7 @@ func TestVerifyPassesTransportAndValidatorErrorsThrough(t *testing.T) {
 			return nil
 		}).Once()
 		c.EXPECT().Call(mock.Anything, mock.Anything).Return(node).Once()
-		_, err = New(c).Verify(t.Context(), nil, NewVerifyRequest(m.String(), sig.LegacyBytes(), NewCheckOptions().WithTime(issuedAt)))
+		_, err = NewERC4361Reader(c).Verify(t.Context(), nil, NewVerifyRequest(m.String(), sig.LegacyBytes(), NewCheckOptions().WithTime(issuedAt)))
 		require.NotErrorIs(t, err, ErrInvalidSignature, node.Message)
 		require.NotErrorIs(t, err, erc1271.ErrNotImplementedERC1271, node.Message)
 		require.ErrorAs(t, err, &rpcErr, node.Message)
@@ -284,7 +284,7 @@ func TestVerifyRejectsAHighSSignatureByTheMessageKeyWithoutRPC(t *testing.T) {
 	new(big.Int).Sub(n, sig.S()).FillBytes(highS[32:64])
 	highS[64] = 55 - highS[64]
 
-	verified, err := New(mocks.NewClient(t)).Verify(t.Context(), nil, NewVerifyRequest(m.String(), highS, NewCheckOptions().WithTime(issuedAt)))
+	verified, err := NewERC4361Reader(mocks.NewClient(t)).Verify(t.Context(), nil, NewVerifyRequest(m.String(), highS, NewCheckOptions().WithTime(issuedAt)))
 	require.ErrorIs(t, err, ErrInvalidSignature)
 	require.ErrorContains(t, err, "high-s")
 	require.Nil(t, verified)
@@ -313,7 +313,7 @@ func TestVerifySendsAHighSSignatureByAnotherKeyToTheAccount(t *testing.T) {
 		return nil
 	}).Once()
 
-	verified, err := New(c).Verify(t.Context(), nil, NewVerifyRequest(m.String(), highS, NewCheckOptions().WithTime(issuedAt)))
+	verified, err := NewERC4361Reader(c).Verify(t.Context(), nil, NewVerifyRequest(m.String(), highS, NewCheckOptions().WithTime(issuedAt)))
 	require.NoError(t, err, "the account decides its own signature policy")
 	require.Equal(t, m, verified)
 }

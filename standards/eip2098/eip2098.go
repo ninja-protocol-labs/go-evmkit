@@ -14,7 +14,7 @@ var (
 	ErrHighS             = errors.New("s is not in the lower half of the curve order")
 )
 
-// Compact returns sig as r ∥ yParityAndS; s above n/2 is rejected, since EIP-2098 and secp256k1 recovery require low-s.
+// Compact returns sig as r ∥ yParityAndS, rejecting s above n/2 since EIP-2098 and secp256k1 recovery require low-s.
 func Compact(sig *types.Signature) ([]byte, error) {
 	if sig.IsZero() {
 		return nil, fmt.Errorf("eip2098: compact: signature is nil or empty")
@@ -81,7 +81,7 @@ func FromCompact(compact []byte) ([]byte, error) {
 	return sig.LegacyBytes(), nil
 }
 
-// IsCompact reports whether signature has the compact length; it does not validate r or s.
+// IsCompact reports whether signature has the compact length, without validating r or s.
 func IsCompact(signature []byte) bool {
 	return len(signature) == types.CompactSignatureLength
 }

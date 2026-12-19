@@ -103,8 +103,7 @@ func DecodeBalanceOf(data []byte) (*big.Int, error) {
 	return n, nil
 }
 
-// EncodeBalanceOfBatch returns the calldata for balanceOfBatch(accounts, ids). accounts and ids must
-// be the same length: each balanceOf(accounts[i], ids[i]) is returned at result[i].
+// EncodeBalanceOfBatch returns the calldata for balanceOfBatch(accounts, ids), equal-length slices whose balanceOf(accounts[i], ids[i]) is result[i].
 func EncodeBalanceOfBatch(accounts []*types.Address, ids []*big.Int) ([]byte, error) {
 	if len(accounts) != len(ids) {
 		return nil, fmt.Errorf("erc1155: encodeBalanceOfBatch: accounts and ids must be the same length, got %d and %d", len(accounts), len(ids))
@@ -143,8 +142,7 @@ func DecodeBalanceOfBatch(data []byte) ([]*big.Int, error) {
 	return amounts, nil
 }
 
-// DecodeIdBalances decodes a balanceOfBatch result for one account repeated per id, pairing each
-// result with its id; ids must match the call's ids in order.
+// DecodeIdBalances decodes a balanceOfBatch result for one account repeated per id, pairing each result with its id in the call's order.
 func DecodeIdBalances(ids []*big.Int, data []byte) ([]IdBalance, error) {
 	amounts, err := DecodeBalanceOfBatch(data)
 	if err != nil {
@@ -161,8 +159,7 @@ func DecodeIdBalances(ids []*big.Int, data []byte) ([]IdBalance, error) {
 	return balances, nil
 }
 
-// DecodeIdBalancePairs decodes a balanceOfBatch(accounts, ids) result, pairing each result with its
-// (account, id); accounts and ids must match the call's in order.
+// DecodeIdBalancePairs decodes a balanceOfBatch(accounts, ids) result, pairing each result with its (account, id) in the call's order.
 func DecodeIdBalancePairs(accounts []*types.Address, ids []*big.Int, data []byte) ([]IdBalancePair, error) {
 	if len(accounts) != len(ids) {
 		return nil, fmt.Errorf("erc1155: decodeIdBalancePairs: accounts and ids must be the same length, got %d and %d", len(accounts), len(ids))
@@ -219,8 +216,7 @@ func EncodeSafeTransferFrom(from, to *types.Address, id, value *big.Int, callDat
 	return data, nil
 }
 
-// EncodeSafeBatchTransferFrom returns the calldata for safeBatchTransferFrom(from, to, ids, values, data).
-// ids and values must be the same length.
+// EncodeSafeBatchTransferFrom returns the calldata for safeBatchTransferFrom(from, to, ids, values, data) with equal-length ids and values.
 func EncodeSafeBatchTransferFrom(from, to *types.Address, ids, values []*big.Int, callData []byte) ([]byte, error) {
 	if len(ids) != len(values) {
 		return nil, fmt.Errorf("erc1155: encodeSafeBatchTransferFrom: ids and values must be the same length, got %d and %d", len(ids), len(values))
@@ -251,8 +247,7 @@ func DecodeURI(data []byte) (string, error) {
 	return s, nil
 }
 
-// EncodeApprovalForAllWithBalance batches isApprovedForAll(account, operator) and both their
-// balanceOf(id) results into one call.
+// EncodeApprovalForAllWithBalance batches isApprovedForAll(account, operator) and both their balanceOf(id) results into one call.
 func EncodeApprovalForAllWithBalance(contract, account, operator *types.Address, id *big.Int, allowFailure bool) ([]byte, error) {
 	approvedCalldata, err := EncodeIsApprovedForAll(account, operator)
 	if err != nil {
@@ -280,8 +275,7 @@ func EncodeApprovalForAllWithBalance(contract, account, operator *types.Address,
 	return data, nil
 }
 
-// DecodeApprovalForAllWithBalance decodes EncodeApprovalForAllWithBalance's return data; account,
-// operator and id must match the encoded call, since none is returned on-chain.
+// DecodeApprovalForAllWithBalance decodes EncodeApprovalForAllWithBalance's return data, given the encoded call's account, operator and id, which aren't returned on-chain.
 func DecodeApprovalForAllWithBalance(account, operator *types.Address, id *big.Int, data []byte) (*ApprovalForAllWithBalance, error) {
 	results, err := multicall3.DecodeResults(data)
 	if err != nil {
@@ -379,7 +373,7 @@ func MapRevertError(err error) error {
 	return fmt.Errorf("%w: %w", ErrUnknown, err)
 }
 
-// DecodeError maps revert data, such as a failed batch entry's return data, to its sentinel; other data is ErrUnknown with its revert reason or hex.
+// DecodeError maps revert data, such as a failed batch entry's return data, to its sentinel, and other data to ErrUnknown with its revert reason or hex.
 func DecodeError(data []byte) error {
 	if len(data) >= 4 {
 		if sentinel, ok := revertErrors[abi.Selector(data[:4])]; ok {

@@ -8,7 +8,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// TemporaryApproveRequest is temporaryApprove(spender, value) on Contract; the allowance lasts only for the sending transaction.
+// TemporaryApproveRequest is temporaryApprove(spender, value) on Contract, with the allowance lasting only for the sending transaction.
 type TemporaryApproveRequest struct {
 	Contract *types.Address
 	Spender  *types.Address

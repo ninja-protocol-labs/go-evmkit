@@ -37,7 +37,7 @@ func (e *ConsecutiveTransferEvent) IsBurn() bool {
 	return e != nil && e.To.IsZero()
 }
 
-// Contains reports whether tokenID lies in the event's inclusive range; a range with From above To contains nothing.
+// Contains reports whether tokenID lies in the event's inclusive range, which contains nothing when From is above To.
 func (e *ConsecutiveTransferEvent) Contains(tokenID *big.Int) bool {
 	if e == nil || e.FromTokenID == nil || e.ToTokenID == nil || tokenID == nil {
 		return false
@@ -53,7 +53,7 @@ func (e *ConsecutiveTransferEvent) Count() *big.Int {
 	return new(big.Int).Add(new(big.Int).Sub(e.ToTokenID, e.FromTokenID), big.NewInt(1))
 }
 
-// Expand returns one erc721.TransferEvent per token in the range, as a Transfer-only indexer would have seen them; it refuses ranges over limit tokens.
+// Expand returns one erc721.TransferEvent per token in the range, as a Transfer-only indexer would have seen them, refusing ranges over limit tokens.
 func (e *ConsecutiveTransferEvent) Expand(limit uint64) ([]erc721.TransferEvent, error) {
 	if e == nil || e.FromTokenID == nil || e.ToTokenID == nil {
 		return nil, fmt.Errorf("erc2309: expand: event or token range is nil")

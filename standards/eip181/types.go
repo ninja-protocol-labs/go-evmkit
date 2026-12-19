@@ -36,7 +36,7 @@ func (r *ClaimRequest) Validate() error {
 	return nil
 }
 
-// ClaimWithResolverRequest is claimWithResolver(owner, resolver) on the reverse registrar Contract; a zero Resolver leaves it unchanged.
+// ClaimWithResolverRequest is claimWithResolver(owner, resolver) on the reverse registrar Contract, where a zero Resolver leaves it unchanged.
 type ClaimWithResolverRequest struct {
 	Contract *types.Address
 	Owner    *types.Address
@@ -71,7 +71,7 @@ func (r *ClaimWithResolverRequest) Validate() error {
 	return nil
 }
 
-// SetNameRequest is setName(name) on the reverse registrar Contract; Name is not checked, so normalize it first, and "" clears it.
+// SetNameRequest is setName(name) on the reverse registrar Contract, where Name is not checked, so normalize it first, and "" clears it.
 type SetNameRequest struct {
 	Contract *types.Address
 	Name     string

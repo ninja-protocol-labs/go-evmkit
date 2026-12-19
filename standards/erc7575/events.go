@@ -8,7 +8,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// ExtractVaultUpdates pulls every ERC-7575 VaultUpdate log out of logs, skipping logs whose topic count differs; filter by Contract afterward.
+// ExtractVaultUpdates pulls every ERC-7575 VaultUpdate log out of logs, skipping logs whose topic count differs, so filter by Contract afterward.
 func ExtractVaultUpdates(logs []core.Log) ([]VaultUpdateEvent, error) {
 	var updates []VaultUpdateEvent
 	for i, log := range logs {

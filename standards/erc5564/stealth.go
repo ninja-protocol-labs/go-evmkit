@@ -54,7 +54,7 @@ func CheckStealthAddress(stealth *types.Address, ephemeral *types.PublicKey, vie
 	return address.Equal(stealth), nil
 }
 
-// CheckAnnouncement reports whether ev is a scheme 1 announcement for the recipient; it rejects on the view tag first and never fails on a malformed log.
+// CheckAnnouncement reports whether ev is a scheme 1 announcement for the recipient, rejecting on the view tag first and never failing on a malformed log.
 func CheckAnnouncement(ev *AnnouncementEvent, viewing *types.PrivateKey, spending *types.PublicKey) (bool, error) {
 	if viewing.IsZero() || spending.IsZero() {
 		return false, fmt.Errorf("erc5564: checkAnnouncement: viewing and spending keys must be set")

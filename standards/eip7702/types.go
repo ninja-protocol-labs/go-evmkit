@@ -40,7 +40,7 @@ func (k CodeKind) String() string {
 	}
 }
 
-// AccountCode is an account's code classification; Delegate is set only for DelegatedCode.
+// AccountCode is an account's code classification, with Delegate set only for DelegatedCode.
 type AccountCode struct {
 	Kind     CodeKind
 	Delegate *types.Address
@@ -53,7 +53,7 @@ func NewAccountCode(kind CodeKind, delegate *types.Address) *AccountCode {
 	}
 }
 
-// UnmarshalJSON classifies an eth_getCode hex result; null and "" are rejected rather than read as empty code.
+// UnmarshalJSON classifies an eth_getCode hex result, rejecting null and "" rather than reading them as empty code.
 func (a *AccountCode) UnmarshalJSON(data []byte) error {
 	var raw *string
 	if err := json.Unmarshal(data, &raw); err != nil {

@@ -46,7 +46,7 @@ func TestOwnerRenouncedIsTheZeroAddress(t *testing.T) {
 		return nil
 	}).Once()
 
-	owner, err := New(c).Owner(t.Context(), nil, NewOwnerRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")))
+	owner, err := NewERC5313Reader(c).Owner(t.Context(), nil, NewOwnerRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")))
 	require.NoError(t, err)
 	require.NotNil(t, owner)
 	require.True(t, owner.IsZero())
@@ -61,7 +61,7 @@ func TestOwnerUndecodableReturnIsNotImplemented(t *testing.T) {
 				return nil
 			}).Once()
 
-			owner, err := New(c).Owner(t.Context(), nil, NewOwnerRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")))
+			owner, err := NewERC5313Reader(c).Owner(t.Context(), nil, NewOwnerRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")))
 			require.ErrorIs(t, err, ErrNotImplementedERC5313)
 			require.ErrorContains(t, err, "erc5313: owner: ")
 			require.Nil(t, owner)
@@ -73,7 +73,7 @@ func TestOwnerRevertIsNotImplemented(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0xdeadbeef"`)}).Once()
 
-	owner, err := New(c).Owner(t.Context(), nil, NewOwnerRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")))
+	owner, err := NewERC5313Reader(c).Owner(t.Context(), nil, NewOwnerRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")))
 	require.ErrorIs(t, err, ErrNotImplementedERC5313)
 	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
 	require.True(t, ok)
@@ -85,14 +85,14 @@ func TestOwnerTransportErrorIsNotNotImplemented(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("rpc: send http request: connection refused")).Once()
 
-	owner, err := New(c).Owner(t.Context(), nil, NewOwnerRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")))
+	owner, err := NewERC5313Reader(c).Owner(t.Context(), nil, NewOwnerRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")))
 	require.ErrorContains(t, err, "connection refused")
 	require.NotErrorIs(t, err, ErrNotImplementedERC5313)
 	require.Nil(t, owner)
 }
 
 func TestOwnerRejectsInvalidRequest(t *testing.T) {
-	client := New(mocks.NewClient(t))
+	client := NewERC5313Reader(mocks.NewClient(t))
 
 	owner, err := client.Owner(t.Context(), nil, NewOwnerRequest(nil))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)

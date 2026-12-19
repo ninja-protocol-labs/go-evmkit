@@ -12,7 +12,7 @@ import (
 
 var eip712DomainFn = abi.NewFunction("eip712Domain", nil, abi.NewTypes(abi.Bytes1, abi.String, abi.String, abi.Uint256, abi.Address, abi.Bytes32, abi.Slice(abi.Uint256)))
 
-// ErrNotImplementedERC5267 means the contract reverted eip712Domain or returned data that doesn't decode as its seven outputs; an EOA returns no data.
+// ErrNotImplementedERC5267 means the contract reverted eip712Domain or returned data that doesn't decode as its seven outputs, such as an EOA's empty result.
 var ErrNotImplementedERC5267 = errors.New("contract does not implement ERC-5267")
 
 // EncodeEIP712Domain returns the calldata for eip712Domain().
@@ -64,7 +64,7 @@ func DecodeEIP712Domain(data []byte) (*EIP712Domain, error) {
 	return NewEIP712Domain(fields[0], name, version, chainID, verifyingContract, types.NewHashFromBytes(salt), extensions), nil
 }
 
-// MapRevertError maps an execution revert (rpc.ResponseError.Reverted) to ErrNotImplementedERC5267; node and transport errors are returned unchanged.
+// MapRevertError maps an execution revert (rpc.ResponseError.Reverted) to ErrNotImplementedERC5267 and returns node and transport errors unchanged.
 func MapRevertError(err error) error {
 	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
 	if ok && rpcErr == nil {

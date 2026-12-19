@@ -9,7 +9,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// ExtractTransfers pulls every Transfer log with ERC-20's three topics out of logs, skipping ERC-721 ones (four) that share topic0; filter by Contract afterward.
+// ExtractTransfers pulls every three-topic ERC-20 Transfer log out of logs, skipping four-topic ERC-721 ones, so filter by Contract afterward.
 func ExtractTransfers(logs []core.Log) ([]TransferEvent, error) {
 	var transfers []TransferEvent
 	for i, log := range logs {
@@ -47,7 +47,7 @@ func ExtractTransfers(logs []core.Log) ([]TransferEvent, error) {
 	return transfers, nil
 }
 
-// ExtractApprovals pulls every Approval-shaped log out of logs; see ExtractTransfers.
+// ExtractApprovals pulls every Approval-shaped log out of logs, like ExtractTransfers.
 func ExtractApprovals(logs []core.Log) ([]ApprovalEvent, error) {
 	var approvals []ApprovalEvent
 	for i, log := range logs {

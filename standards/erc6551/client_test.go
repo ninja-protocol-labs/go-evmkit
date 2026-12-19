@@ -364,7 +364,7 @@ func TestWritesMapEstimateReverts(t *testing.T) {
 		WithNonce(4).
 		WithGasFeeCap(big.NewInt(30_000_000_000)).
 		WithGasTipCap(big.NewInt(1_000_000_000))
-	signed, err := New(c).CreateAccount(t.Context(), bind.NewTransactOptions(key, tmpl), NewAccountRequest(RegistryAddress, NewBinding(types.MustNewAddressFromHex("0xbebebebebebebebebebebebebebebebebebebebe"), [32]byte{}, big.NewInt(1), types.MustNewAddressFromHex("0xcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcf"), big.NewInt(123))))
+	signed, err := NewERC6551RegistryWriter(c).CreateAccount(t.Context(), bind.NewTransactOptions(key, tmpl), NewAccountRequest(RegistryAddress, NewBinding(types.MustNewAddressFromHex("0xbebebebebebebebebebebebebebebebebebebebe"), [32]byte{}, big.NewInt(1), types.MustNewAddressFromHex("0xcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcf"), big.NewInt(123))))
 	require.ErrorIs(t, err, ErrAccountCreationFailed)
 	require.ErrorContains(t, err, "erc6551: createAccount: ")
 	require.Nil(t, signed)
@@ -372,7 +372,7 @@ func TestWritesMapEstimateReverts(t *testing.T) {
 
 func TestWritesRejectMissingOptions(t *testing.T) {
 	account := types.MustNewAddressFromHex("0x3B81C21f0be3B5380b62d6DDB02246dfF803dF5A")
-	signed, err := New(mocks.NewClient(t)).Execute(t.Context(), nil, NewExecuteRequest(account, account, big.NewInt(0), nil, OperationCall))
+	signed, err := NewERC6551ExecutableWriter(mocks.NewClient(t)).Execute(t.Context(), nil, NewExecuteRequest(account, account, big.NewInt(0), nil, OperationCall))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.Nil(t, signed)
 }

@@ -187,7 +187,7 @@ func TestReadsMapRevertToSentinel(t *testing.T) {
 			c := mocks.NewClient(t)
 			c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(tc.data)}).Once()
 
-			ok, err := New(c).CallTransfer(t.Context(), nil, NewTransferRequest(token, spender, big.NewInt(1)))
+			ok, err := NewERC20Reader(c).CallTransfer(t.Context(), nil, NewTransferRequest(token, spender, big.NewInt(1)))
 			require.False(t, ok)
 			require.ErrorIs(t, err, tc.want)
 			require.NotErrorIs(t, err, tc.wantNo)
@@ -199,7 +199,7 @@ func TestReadsMapRevertToSentinel(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32000, Message: "header not found"}).Once()
 
-	n, err := New(c).BalanceOf(t.Context(), nil, NewBalanceOfRequest(token, spender))
+	n, err := NewERC20Reader(c).BalanceOf(t.Context(), nil, NewBalanceOfRequest(token, spender))
 	require.Nil(t, n)
 	require.NotErrorIs(t, err, ErrUnknown)
 	require.ErrorContains(t, err, "header not found")
@@ -224,26 +224,26 @@ func TestWritesSignAndSend(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
 		calldata []byte
-		send     func(e *ERC20, opts *bind.TransactOptions) (core.Transaction, error)
+		send     func(e *ERC20Writer, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
 		{
 			"transfer",
 			transferData,
-			func(e *ERC20, opts *bind.TransactOptions) (core.Transaction, error) {
+			func(e *ERC20Writer, opts *bind.TransactOptions) (core.Transaction, error) {
 				return e.Transfer(t.Context(), opts, NewTransferRequest(token, spender, amount))
 			},
 		},
 		{
 			"approve",
 			approveData,
-			func(e *ERC20, opts *bind.TransactOptions) (core.Transaction, error) {
+			func(e *ERC20Writer, opts *bind.TransactOptions) (core.Transaction, error) {
 				return e.Approve(t.Context(), opts, NewApproveRequest(token, spender, amount))
 			},
 		},
 		{
 			"transferFrom",
 			transferFromData,
-			func(e *ERC20, opts *bind.TransactOptions) (core.Transaction, error) {
+			func(e *ERC20Writer, opts *bind.TransactOptions) (core.Transaction, error) {
 				return e.TransferFrom(t.Context(), opts, NewTransferFromRequest(token, owner, spender, amount))
 			},
 		},
@@ -271,7 +271,7 @@ func TestWritesSignAndSend(t *testing.T) {
 				return nil
 			}).Once()
 
-			signed, err := tc.send(New(c), bind.NewTransactOptions(key, tmpl))
+			signed, err := tc.send(NewERC20Writer(c), bind.NewTransactOptions(key, tmpl))
 			require.NoError(t, err)
 			hash, err := signed.Hash()
 			require.NoError(t, err)
@@ -316,7 +316,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revert) + `"`)})
 	}).Once()
 
-	signed, err := New(c).Transfer(t.Context(), bind.NewTransactOptions(key, tmpl), NewTransferRequest(token, spender, big.NewInt(1)))
+	signed, err := NewERC20Writer(c).Transfer(t.Context(), bind.NewTransactOptions(key, tmpl), NewTransferRequest(token, spender, big.NewInt(1)))
 	require.ErrorIs(t, err, ErrInsufficientBalance)
 	require.Nil(t, signed)
 }
@@ -352,7 +352,7 @@ func TestMetadataBatchesThroughMulticall(t *testing.T) {
 		return nil
 	}).Once()
 
-	m, err := New(c).Metadata(t.Context(), nil, NewMetadataRequest(multicall, token, false))
+	m, err := NewERC20BatchReader(c).Metadata(t.Context(), nil, NewMetadataRequest(multicall, token, false))
 	require.NoError(t, err)
 	require.Equal(t, "USD Coin", m.Name)
 	require.Equal(t, "USDC", m.Symbol)
@@ -397,15 +397,15 @@ func TestBoolCallsAcceptEmptyReturn(t *testing.T) {
 
 	for _, tc := range []struct {
 		name string
-		call func(e *ERC20) (bool, error)
+		call func(e *ERC20Reader) (bool, error)
 	}{
-		{"transfer", func(e *ERC20) (bool, error) {
+		{"transfer", func(e *ERC20Reader) (bool, error) {
 			return e.CallTransfer(t.Context(), opts, NewTransferRequest(token, spender, big.NewInt(1)))
 		}},
-		{"approve", func(e *ERC20) (bool, error) {
+		{"approve", func(e *ERC20Reader) (bool, error) {
 			return e.CallApprove(t.Context(), opts, NewApproveRequest(token, spender, big.NewInt(1)))
 		}},
-		{"transferFrom", func(e *ERC20) (bool, error) {
+		{"transferFrom", func(e *ERC20Reader) (bool, error) {
 			return e.CallTransferFrom(t.Context(), opts, NewTransferFromRequest(token, owner, spender, big.NewInt(1)))
 		}},
 	} {
@@ -426,7 +426,7 @@ func TestBoolCallsAcceptEmptyReturn(t *testing.T) {
 					return nil
 				}).Once()
 
-				ok, err := tc.call(New(c))
+				ok, err := tc.call(NewERC20Reader(c))
 				require.NoError(t, err)
 				require.Equal(t, result.want, ok)
 			})
@@ -439,7 +439,7 @@ func TestBoolCallsAcceptEmptyReturn(t *testing.T) {
 				return nil
 			}).Once()
 
-			ok, err := tc.call(New(c))
+			ok, err := tc.call(NewERC20Reader(c))
 			require.Error(t, err)
 			require.False(t, ok)
 		})
@@ -471,7 +471,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		return nil
 	}).Twice()
 
-	_, err = New(c).BalanceOf(ctx, nil, NewBalanceOfRequest(token, owner))
+	_, err = NewERC20Reader(c).BalanceOf(ctx, nil, NewBalanceOfRequest(token, owner))
 	require.NoError(t, err)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
@@ -480,7 +480,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		WithGasLimit(60_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, err = New(c).Transfer(ctx, bind.NewTransactOptions(key, tmpl), NewTransferRequest(token, owner, big.NewInt(1)))
+	_, err = NewERC20Writer(c).Transfer(ctx, bind.NewTransactOptions(key, tmpl), NewTransferRequest(token, owner, big.NewInt(1)))
 	require.NoError(t, err)
 }
 
@@ -508,7 +508,7 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 		return &rpc.ResponseError{Code: -32000, Message: "nonce too low"}
 	}).Twice()
 
-	signed, err := New(c).Transfer(t.Context(), bind.NewTransactOptions(key, tmpl), NewTransferRequest(token, to, big.NewInt(5)))
+	signed, err := NewERC20Writer(c).Transfer(t.Context(), bind.NewTransactOptions(key, tmpl), NewTransferRequest(token, to, big.NewInt(5)))
 	require.Error(t, err)
 	require.ErrorContains(t, err, "erc20: transfer: ")
 	require.ErrorContains(t, err, "nonce too low")
@@ -543,7 +543,7 @@ func TestWritesHonourBuilderTypeAndValue(t *testing.T) {
 		return nil
 	}).Once()
 
-	_, err = New(c).Approve(t.Context(), bind.NewTransactOptions(key, tmpl).WithValue(big.NewInt(77)), NewApproveRequest(token, to, big.NewInt(0)))
+	_, err = NewERC20Writer(c).Approve(t.Context(), bind.NewTransactOptions(key, tmpl).WithValue(big.NewInt(77)), NewApproveRequest(token, to, big.NewInt(0)))
 	require.NoError(t, err)
 
 	decoded, err := core.DecodeTransaction(raw)

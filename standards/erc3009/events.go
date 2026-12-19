@@ -8,7 +8,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// ExtractAuthorizationUsed pulls every AuthorizationUsed log out of logs; filter by Contract afterward.
+// ExtractAuthorizationUsed pulls every AuthorizationUsed log out of logs, so filter by Contract afterward.
 func ExtractAuthorizationUsed(logs []core.Log) ([]AuthorizationUsedEvent, error) {
 	var events []AuthorizationUsedEvent
 	for i, log := range logs {
@@ -42,7 +42,7 @@ func ExtractAuthorizationUsed(logs []core.Log) ([]AuthorizationUsedEvent, error)
 	return events, nil
 }
 
-// ExtractAuthorizationCanceled pulls every AuthorizationCanceled log out of logs; see ExtractAuthorizationUsed.
+// ExtractAuthorizationCanceled pulls every AuthorizationCanceled log out of logs, like ExtractAuthorizationUsed.
 func ExtractAuthorizationCanceled(logs []core.Log) ([]AuthorizationCanceledEvent, error) {
 	var events []AuthorizationCanceledEvent
 	for i, log := range logs {

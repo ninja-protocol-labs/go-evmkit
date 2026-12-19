@@ -37,7 +37,7 @@ func TestReadsSendCallAndDecode(t *testing.T) {
 		}
 		return nil
 	}).Twice()
-	e := New(c)
+	e := NewERC6372Reader(c)
 
 	clock, err := e.Clock(t.Context(), opts, NewClockRequest(contract))
 	require.NoError(t, err)
@@ -53,20 +53,20 @@ func TestCallsMapReverts(t *testing.T) {
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x6ff07140"`)}).Once()
-	mode, err := New(c).ClockMode(t.Context(), nil, NewClockModeRequest(contract))
+	mode, err := NewERC6372Reader(c).ClockMode(t.Context(), nil, NewClockModeRequest(contract))
 	require.ErrorIs(t, err, ErrInconsistentClock)
 	require.ErrorContains(t, err, "erc6372: clockMode: ")
 	require.Empty(t, mode)
 
 	c = mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0xdeadbeef"`)}).Once()
-	clock, err := New(c).Clock(t.Context(), nil, NewClockRequest(contract))
+	clock, err := NewERC6372Reader(c).Clock(t.Context(), nil, NewClockRequest(contract))
 	require.ErrorIs(t, err, ErrUnknown)
 	require.Zero(t, clock)
 }
 
 func TestReadsRejectInvalidRequest(t *testing.T) {
-	e := New(mocks.NewClient(t))
+	e := NewERC6372Reader(mocks.NewClient(t))
 
 	clock, err := e.Clock(t.Context(), nil, NewClockRequest(nil))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
@@ -87,7 +87,7 @@ func TestReadsRejectMalformedResult(t *testing.T) {
 				*e.Result.(*string) = result
 				return nil
 			}).Twice()
-			e := New(c)
+			e := NewERC6372Reader(c)
 
 			clock, err := e.Clock(t.Context(), nil, NewClockRequest(contract))
 			require.ErrorContains(t, err, "erc6372: clock: ")

@@ -69,8 +69,7 @@ var (
 	}, false)
 )
 
-// Events from ERC6909Metadata (OpenZeppelin's implementation, not part of the IERC6909Metadata
-// interface itself), for decoding logs via Event.Decode.
+// Events from ERC6909Metadata (OpenZeppelin's implementation, not the IERC6909Metadata interface), for decoding logs via Event.Decode.
 var (
 	nameUpdatedEvent = abi.NewEvent("ERC6909NameUpdated", []abi.EventParam{
 		{Type: abi.Uint256, Indexed: true},

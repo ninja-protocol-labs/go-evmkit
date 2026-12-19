@@ -62,7 +62,7 @@ func TestShareAndVaultSendCallAndDecode(t *testing.T) {
 }
 
 func TestShareAndVaultRejectInvalidRequest(t *testing.T) {
-	e := New(mocks.NewClient(t))
+	e := NewERC7575Reader(mocks.NewClient(t))
 
 	got, err := e.Share(t.Context(), nil, NewShareRequest(nil))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
@@ -83,7 +83,7 @@ func TestShareAndVaultRejectMalformedResult(t *testing.T) {
 				*e.Result.(*string) = result
 				return nil
 			}).Twice()
-			e := New(c)
+			e := NewERC7575Reader(c)
 
 			share, err := e.Share(t.Context(), nil, NewShareRequest(contract))
 			require.ErrorContains(t, err, "erc7575: share: ")
@@ -101,7 +101,7 @@ func TestShareMapsRevert(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0xdeadbeef"`)}).Once()
 
-	got, err := New(c).Share(t.Context(), nil, NewShareRequest(contract))
+	got, err := NewERC7575Reader(c).Share(t.Context(), nil, NewShareRequest(contract))
 	require.ErrorIs(t, err, erc4626.ErrUnknown)
 	require.Nil(t, got)
 }

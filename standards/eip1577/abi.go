@@ -24,7 +24,7 @@ func EncodeContenthash(node *types.Hash) ([]byte, error) {
 	return data, nil
 }
 
-// DecodeContenthash decodes the bytes contenthash(node) returned; empty means none is set.
+// DecodeContenthash decodes the bytes contenthash(node) returned, where empty means none is set.
 func DecodeContenthash(data []byte) ([]byte, error) {
 	out, err := contenthashFn.DecodeSingleReturn[[]byte](data)
 	if err != nil {

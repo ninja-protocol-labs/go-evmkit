@@ -7,7 +7,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// ABIRequest is ABI(Node, ContentTypes) on the resolver Contract; ContentTypes ORs the ContentType* encodings the caller accepts.
+// ABIRequest is ABI(Node, ContentTypes) on the resolver Contract, where ContentTypes ORs the ContentType* encodings the caller accepts.
 type ABIRequest struct {
 	Contract     *types.Address
 	Node         *types.Hash

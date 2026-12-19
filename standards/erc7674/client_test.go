@@ -40,13 +40,13 @@ func TestCallTemporaryApprove(t *testing.T) {
 		*e.Result.(*string) = "0x0000000000000000000000000000000000000000000000000000000000000001"
 		return nil
 	}).Once()
-	ok, err := New(c).CallTemporaryApprove(t.Context(), bind.NewCallOptions().WithFrom(owner).WithBlock("0x10"), NewTemporaryApproveRequest(token, spender, big.NewInt(5)))
+	ok, err := NewERC7674Reader(c).CallTemporaryApprove(t.Context(), bind.NewCallOptions().WithFrom(owner).WithBlock("0x10"), NewTemporaryApproveRequest(token, spender, big.NewInt(5)))
 	require.NoError(t, err)
 	require.True(t, ok)
 
 	c = mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(fmt.Errorf("rpc: %s: %w", rpc.MethodETHCall, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x94280d620000000000000000000000000000000000000000000000000000000000000000"`)})).Once()
-	_, err = New(c).CallTemporaryApprove(t.Context(), nil, NewTemporaryApproveRequest(token, new(types.Address), big.NewInt(5)))
+	_, err = NewERC7674Reader(c).CallTemporaryApprove(t.Context(), nil, NewTemporaryApproveRequest(token, new(types.Address), big.NewInt(5)))
 	require.ErrorIs(t, err, erc20.ErrInvalidSpender)
 	require.ErrorContains(t, err, "erc7674: callTemporaryApprove: ")
 
@@ -55,7 +55,7 @@ func TestCallTemporaryApprove(t *testing.T) {
 		*e.Result.(*string) = "0x01"
 		return nil
 	}).Once()
-	_, err = New(c).CallTemporaryApprove(t.Context(), nil, NewTemporaryApproveRequest(token, spender, big.NewInt(5)))
+	_, err = NewERC7674Reader(c).CallTemporaryApprove(t.Context(), nil, NewTemporaryApproveRequest(token, spender, big.NewInt(5)))
 	require.ErrorContains(t, err, "erc7674: callTemporaryApprove: ")
 }
 
@@ -84,7 +84,7 @@ func TestTemporaryApproveBuildsTransaction(t *testing.T) {
 		return nil
 	}).Once()
 
-	signed, err := New(c).TemporaryApprove(t.Context(), bind.NewTransactOptions(key, tmpl), NewTemporaryApproveRequest(token, spender, big.NewInt(5)))
+	signed, err := NewERC7674Writer(c).TemporaryApprove(t.Context(), bind.NewTransactOptions(key, tmpl), NewTemporaryApproveRequest(token, spender, big.NewInt(5)))
 	require.NoError(t, err)
 	hash, err := signed.Hash()
 	require.NoError(t, err)
@@ -132,7 +132,7 @@ func TestTemporaryApproveReturnsSignedTxOnSendError(t *testing.T) {
 				return &rpc.ResponseError{Code: -32000, Message: "connection reset"}
 			}).Twice()
 
-			signed, err := New(c).TemporaryApprove(t.Context(), bind.NewTransactOptions(key, tmpl), NewTemporaryApproveRequest(token, spender, big.NewInt(5)))
+			signed, err := NewERC7674Writer(c).TemporaryApprove(t.Context(), bind.NewTransactOptions(key, tmpl), NewTemporaryApproveRequest(token, spender, big.NewInt(5)))
 			require.NotNil(t, signed)
 			require.Equal(t, uint64(9), signed.AddressNonce())
 			signedHash, herr := signed.Hash()
@@ -163,7 +163,7 @@ func TestTemporaryApproveMapsEstimateReverts(t *testing.T) {
 		WithNonce(4).
 		WithGasFeeCap(big.NewInt(30_000_000_000)).
 		WithGasTipCap(big.NewInt(1_000_000_000))
-	signed, err := New(c).TemporaryApprove(t.Context(), bind.NewTransactOptions(key, tmpl), NewTemporaryApproveRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), new(types.Address), big.NewInt(5)))
+	signed, err := NewERC7674Writer(c).TemporaryApprove(t.Context(), bind.NewTransactOptions(key, tmpl), NewTemporaryApproveRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), new(types.Address), big.NewInt(5)))
 	require.ErrorIs(t, err, erc20.ErrInvalidSpender)
 	require.ErrorContains(t, err, "erc7674: temporaryApprove: ")
 	require.Nil(t, signed)

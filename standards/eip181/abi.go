@@ -30,7 +30,7 @@ func EncodeClaim(owner *types.Address) ([]byte, error) {
 	return data, nil
 }
 
-// EncodeClaimWithResolver returns the calldata for claimWithResolver(owner, resolver); a zero resolver leaves it unchanged.
+// EncodeClaimWithResolver returns the calldata for claimWithResolver(owner, resolver), where a zero resolver leaves it unchanged.
 func EncodeClaimWithResolver(owner, resolver *types.Address) ([]byte, error) {
 	if owner == nil || resolver == nil {
 		return nil, fmt.Errorf("eip181: encodeClaimWithResolver: owner and resolver must not be nil")
@@ -93,7 +93,7 @@ func EncodeName(node *types.Hash) ([]byte, error) {
 	return data, nil
 }
 
-// DecodeName decodes the string name(node) returned; empty means no name.
+// DecodeName decodes the string name(node) returned, where empty means no name.
 func DecodeName(data []byte) (string, error) {
 	out, err := nameFn.DecodeSingleReturn[string](data)
 	if err != nil {

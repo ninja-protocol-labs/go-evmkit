@@ -11,7 +11,7 @@ import (
 
 var ownerFn = abi.NewFunction("owner", nil, abi.NewTypes(abi.Address))
 
-// ErrNotImplementedERC5313 means the contract reverted owner() or returned data that doesn't decode as an address; an EOA returns no data.
+// ErrNotImplementedERC5313 means the contract reverted owner() or returned data that doesn't decode as an address, such as an EOA's empty result.
 var ErrNotImplementedERC5313 = errors.New("contract does not implement ERC-5313")
 
 // EncodeOwner returns the calldata for owner().
@@ -28,7 +28,7 @@ func DecodeOwner(data []byte) (*types.Address, error) {
 	return out, nil
 }
 
-// MapRevertError maps an execution revert (rpc.ResponseError.Reverted) to ErrNotImplementedERC5313; node and transport errors are returned unchanged.
+// MapRevertError maps an execution revert (rpc.ResponseError.Reverted) to ErrNotImplementedERC5313 and returns node and transport errors unchanged.
 func MapRevertError(err error) error {
 	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
 	if ok && rpcErr == nil {

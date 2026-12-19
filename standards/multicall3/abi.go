@@ -39,7 +39,7 @@ var (
 	getLastBlockHash        = abi.NewFunction("getLastBlockHash", nil, abi.NewTypes(abi.Bytes32))
 )
 
-// ErrCallFailed and ErrValueMismatch mirror Multicall3's revert reasons; ErrUnknown is any other revert.
+// ErrCallFailed and ErrValueMismatch mirror Multicall3's revert reasons, and ErrUnknown is any other revert.
 var (
 	ErrUnknown               = errors.New("unknown revert")
 	ErrCallFailed            = errors.New("call failed")
@@ -101,8 +101,7 @@ func EncodeAggregate3(calls []Call3) ([]byte, error) {
 	return data, nil
 }
 
-// EncodeAggregate3Value returns the calldata for aggregate3Value(calls). The
-// transaction's value must equal the sum of the calls' values.
+// EncodeAggregate3Value returns the calldata for aggregate3Value(calls), whose transaction value must equal the sum of the calls' values.
 func EncodeAggregate3Value(calls []Call3Value) ([]byte, error) {
 	tuples := make([][]any, len(calls))
 	for i, c := range calls {

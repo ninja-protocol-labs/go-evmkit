@@ -20,7 +20,7 @@ const (
 	deadlineName = "deadline"
 )
 
-// DefaultVersion is the reference implementation's domain version; the spec leaves the domain open.
+// DefaultVersion is the reference implementation's domain version, since the spec leaves the domain open.
 const DefaultVersion = "1"
 
 // permitTypes is the EIP-712 schema for Permit.
@@ -92,7 +92,7 @@ func (p *Permit) Hash(domain *eip712.Domain) (*types.Hash, error) {
 	return h, nil
 }
 
-// Sign returns signer's signature over p's digest; pass LegacyBytes() (65 bytes) or CompactBytes() (EIP-2098) to permit.
+// Sign returns signer's signature over p's digest, to pass to permit as LegacyBytes() (65 bytes) or CompactBytes() (EIP-2098).
 func (p *Permit) Sign(domain *eip712.Domain, signer core.Signer) (*types.Signature, error) {
 	digest, err := p.Hash(domain)
 	if err != nil {
@@ -161,7 +161,7 @@ func (r *DomainSeparatorRequest) Validate() error {
 	return nil
 }
 
-// PermitRequest is permit(spender, tokenId, deadline, sig)'s input on Contract; Signature is 65-byte, EIP-2098 or ERC-1271 bytes.
+// PermitRequest is permit(spender, tokenId, deadline, sig)'s input on Contract, where Signature is 65-byte, EIP-2098 or ERC-1271 bytes.
 type PermitRequest struct {
 	Contract  *types.Address
 	Spender   *types.Address

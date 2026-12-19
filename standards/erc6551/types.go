@@ -11,7 +11,7 @@ import (
 // Operation is IERC6551Executable.execute's operation code.
 type Operation uint8
 
-// Operations every IERC6551Executable account must accept; an account may still refuse some of them.
+// Operations every IERC6551Executable account must accept, though an account may still refuse some of them.
 const (
 	OperationCall         Operation = 0
 	OperationDelegateCall Operation = 1
@@ -19,7 +19,7 @@ const (
 	OperationCreate2      Operation = 3
 )
 
-// Binding is what the registry derives a token bound account from; Salt and ChainID let one token own several accounts.
+// Binding is what the registry derives a token bound account from, where Salt and ChainID let one token own several accounts.
 type Binding struct {
 	Implementation *types.Address
 	Salt           [32]byte
@@ -156,7 +156,7 @@ func (r *IsValidSignerRequest) Validate() error {
 	return nil
 }
 
-// ExecuteRequest is execute(To, Value, Data, Operation) on the account Contract; the call's own value comes from the options.
+// ExecuteRequest is execute(To, Value, Data, Operation) on the account Contract, while the call's own value comes from the options.
 type ExecuteRequest struct {
 	Contract  *types.Address
 	To        *types.Address

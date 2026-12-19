@@ -57,7 +57,7 @@ func TestABINoneIsAnEmptyRecord(t *testing.T) {
 		return nil
 	}).Once()
 
-	record, err := New(c).ABI(t.Context(), nil, NewABIRequest(resolver, node, ContentTypeJSON))
+	record, err := NewEIP205Reader(c).ABI(t.Context(), nil, NewABIRequest(resolver, node, ContentTypeJSON))
 	require.NoError(t, err)
 	require.Zero(t, record.ContentType)
 	require.Empty(t, record.Data)
@@ -82,7 +82,7 @@ func TestABIRejectsUnexpectedContentTypes(t *testing.T) {
 			*e.Result.(*string) = tc.result
 			return nil
 		}).Once()
-		record, err := New(c).ABI(t.Context(), nil, NewABIRequest(resolver, node, tc.requested))
+		record, err := NewEIP205Reader(c).ABI(t.Context(), nil, NewABIRequest(resolver, node, tc.requested))
 		require.ErrorIs(t, err, ErrUnexpectedContentType)
 		require.EqualError(t, err, "eip205: abi: eip205: unexpected content type: "+tc.want)
 		require.Nil(t, record)
@@ -96,14 +96,14 @@ func TestABIErrors(t *testing.T) {
 	transport := errors.New("dial tcp: connection refused")
 	broken := mocks.NewClient(t)
 	broken.EXPECT().Call(mock.Anything, mock.Anything).Return(transport).Once()
-	record, err := New(broken).ABI(t.Context(), nil, NewABIRequest(resolver, node, ContentTypeJSON))
+	record, err := NewEIP205Reader(broken).ABI(t.Context(), nil, NewABIRequest(resolver, node, ContentTypeJSON))
 	require.ErrorIs(t, err, transport)
 	require.ErrorContains(t, err, "eip205: abi: ")
 	require.Nil(t, record)
 
 	reverting := mocks.NewClient(t)
 	reverting.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted"}).Once()
-	_, err = New(reverting).ABI(t.Context(), nil, NewABIRequest(resolver, node, ContentTypeJSON))
+	_, err = NewEIP205Reader(reverting).ABI(t.Context(), nil, NewABIRequest(resolver, node, ContentTypeJSON))
 	var rpcErr *rpc.ResponseError
 	require.ErrorAs(t, err, &rpcErr)
 
@@ -112,11 +112,11 @@ func TestABIErrors(t *testing.T) {
 		*e.Result.(*string) = "0x"
 		return nil
 	}).Once()
-	record, err = New(eoa).ABI(t.Context(), nil, NewABIRequest(resolver, node, ContentTypeJSON))
+	record, err = NewEIP205Reader(eoa).ABI(t.Context(), nil, NewABIRequest(resolver, node, ContentTypeJSON))
 	require.ErrorContains(t, err, "eip205: abi: eip205: decodeABI: ")
 	require.Nil(t, record)
 
-	client := New(mocks.NewClient(t))
+	client := NewEIP205Reader(mocks.NewClient(t))
 	for _, req := range []*ABIRequest{nil, NewABIRequest(nil, node, ContentTypeJSON), NewABIRequest(resolver, nil, ContentTypeJSON), NewABIRequest(resolver, node, 0)} {
 		_, err = client.ABI(t.Context(), nil, req)
 		require.ErrorIs(t, err, bind.ErrInvalidRequest)

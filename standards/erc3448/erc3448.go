@@ -2,33 +2,32 @@
 package erc3448
 
 import (
-	"context"
 	"fmt"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 )
 
-// IERC3448 is implemented by *ERC3448.
-type IERC3448 interface {
-	GetMetaProxy(ctx context.Context, opts *bind.CallOptions, req *GetMetaProxyRequest) (*MetaProxy, error)
-}
-
 var _ IERC3448 = (*ERC3448)(nil)
 
-// ERC3448 reads contract code over a Client; it holds no address.
-type ERC3448 struct {
-	c rpc.Client
+// IERC3448 is implemented by *ERC3448.
+type IERC3448 interface {
+	IERC3448Reader
 }
 
-// New returns an ERC3448 reading via cli.
-func New(cli rpc.Client) *ERC3448 {
+// ERC3448 reads contract code over a Client and holds no address.
+type ERC3448 struct {
+	*ERC3448Reader
+}
+
+// New returns an ERC3448 reading via c.
+func New(c rpc.Client) *ERC3448 {
 	return &ERC3448{
-		c: cli,
+		ERC3448Reader: NewERC3448Reader(c),
 	}
 }
 
-// GetMetaProxyElement validates opts and req and builds the eth_getCode element decoding into result, for sending in an rpc batch; result.Target stays nil when the code is not a MetaProxy.
+// GetMetaProxyElement validates opts and req and builds the eth_getCode element decoding into result, for an rpc batch, leaving result.Target nil when the code is not a MetaProxy.
 func GetMetaProxyElement(id string, opts *bind.CallOptions, req *GetMetaProxyRequest, result *MetaProxy) (rpc.Element, error) {
 	if err := req.Validate(); err != nil {
 		return rpc.Element{}, fmt.Errorf("erc3448: getMetaProxy: %w", err)
@@ -50,21 +49,4 @@ func GetMetaProxyElement(id string, opts *bind.CallOptions, req *GetMetaProxyReq
 
 	*result = MetaProxy{}
 	return rpc.NewElement(id, rpc.MethodETHGetCode, []any{req.Contract.String(), block}, result), nil
-}
-
-// GetMetaProxy reads req.Contract's code at opts.Block and returns its MetaProxy, or nil when the code is not one; only Block is read from opts.
-func (e *ERC3448) GetMetaProxy(ctx context.Context, opts *bind.CallOptions, req *GetMetaProxyRequest) (*MetaProxy, error) {
-	var proxy MetaProxy
-	elem, err := GetMetaProxyElement("code", opts, req, &proxy)
-	if err != nil {
-		return nil, err
-	}
-
-	if err := e.c.Call(ctx, elem); err != nil {
-		return nil, fmt.Errorf("erc3448: getMetaProxy: %w", err)
-	}
-	if proxy.Target == nil {
-		return nil, nil
-	}
-	return &proxy, nil
 }

@@ -174,7 +174,7 @@ func EncodeDelegateBySig(delegatee *types.Address, nonce, expiry *big.Int, sig *
 	return data, nil
 }
 
-// MapRevertError maps OpenZeppelin Votes' custom errors to sentinels, falling through to erc6372.MapRevertError; any other revert is ErrUnknown.
+// MapRevertError maps OpenZeppelin Votes' custom errors to sentinels, falling through to erc6372.MapRevertError, and any other revert to ErrUnknown.
 func MapRevertError(err error) error {
 	if rpcErr, ok := errors.AsType[*rpc.ResponseError](err); ok && rpcErr == nil {
 		return nil

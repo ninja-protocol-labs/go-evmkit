@@ -68,11 +68,11 @@ var (
 	ErrInvalidSlotValue = errors.New("slot value is not an address")
 	// ErrNotBeacon means the contract reverted implementation() or returned data that doesn't decode as an address.
 	ErrNotBeacon = errors.New("contract is not a beacon")
-	// ErrNotImplementedERC1822 means the contract reverted proxiableUUID() or returned data that doesn't decode as bytes32; a UUPS proxy itself reverts it.
+	// ErrNotImplementedERC1822 means the contract reverted proxiableUUID() or returned data that doesn't decode as bytes32, and a UUPS proxy itself reverts it.
 	ErrNotImplementedERC1822 = errors.New("contract does not implement ERC-1822")
 )
 
-// DecodeSlotAddress reads an address from a storage word of at most 32 bytes; an all-zero word is a nil address.
+// DecodeSlotAddress reads an address from a storage word of at most 32 bytes, returning nil for an all-zero word.
 func DecodeSlotAddress(word []byte) (*types.Address, error) {
 	if len(word) > 32 {
 		return nil, fmt.Errorf("erc1967: decodeSlotAddress: %w: %d bytes", ErrInvalidSlotValue, len(word))
@@ -133,7 +133,7 @@ func DecodeUpgradeInterfaceVersion(data []byte) (string, error) {
 	return version, nil
 }
 
-// EncodeUpgradeToAndCall returns the calldata for a UUPS proxy's upgradeToAndCall(implementation, data); nil data is empty.
+// EncodeUpgradeToAndCall returns the calldata for a UUPS proxy's upgradeToAndCall(implementation, data), encoding nil data as empty.
 func EncodeUpgradeToAndCall(implementation *types.Address, data []byte) ([]byte, error) {
 	if data == nil {
 		data = []byte{}
@@ -154,7 +154,7 @@ func EncodeBeaconUpgradeTo(implementation *types.Address) ([]byte, error) {
 	return calldata, nil
 }
 
-// EncodeProxyAdminUpgradeAndCall returns the calldata for a ProxyAdmin's upgradeAndCall(proxy, implementation, data); nil data is empty.
+// EncodeProxyAdminUpgradeAndCall returns the calldata for a ProxyAdmin's upgradeAndCall(proxy, implementation, data), encoding nil data as empty.
 func EncodeProxyAdminUpgradeAndCall(proxy, implementation *types.Address, data []byte) ([]byte, error) {
 	if data == nil {
 		data = []byte{}
@@ -166,7 +166,7 @@ func EncodeProxyAdminUpgradeAndCall(proxy, implementation *types.Address, data [
 	return calldata, nil
 }
 
-// MapRevertError maps OpenZeppelin proxy, UUPS and Ownable custom errors to sentinels; other reverts are ErrUnknown and a transport failure is returned unchanged.
+// MapRevertError maps OpenZeppelin proxy, UUPS and Ownable custom errors to sentinels and other reverts to ErrUnknown, returning a transport failure unchanged.
 func MapRevertError(err error) error {
 	if rpcErr, ok := errors.AsType[*rpc.ResponseError](err); ok && rpcErr == nil {
 		return nil

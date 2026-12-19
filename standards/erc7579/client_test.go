@@ -239,7 +239,7 @@ func TestCallsMapAccountReverts(t *testing.T) {
 			c := mocks.NewClient(t)
 			c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: raw}).Times(4)
 
-			a := New(c)
+			a := NewERC7579AccountReader(c)
 			err = a.CallExecute(t.Context(), nil, NewExecuteRequest(account, ModeSingle, []byte{0x01}))
 			require.ErrorIs(t, err, tc.want)
 			require.ErrorContains(t, err, "erc7579: callExecute: ")
@@ -263,7 +263,7 @@ func TestCallExecuteKeepsInnerRevert(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: raw}).Once()
 
-	err = New(c).CallExecute(t.Context(), nil, NewExecuteRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), ModeSingle, []byte{0x01}))
+	err = NewERC7579AccountReader(c).CallExecute(t.Context(), nil, NewExecuteRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), ModeSingle, []byte{0x01}))
 	require.NotErrorIs(t, err, ErrUnknown)
 	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
 	require.True(t, ok)
@@ -279,39 +279,39 @@ func TestReadsRejectMalformedResults(t *testing.T) {
 		msg  string
 	}{
 		{"accountId", func(c rpc.Client) error {
-			_, err := New(c).AccountID(t.Context(), nil, NewContractRequest(account))
+			_, err := NewERC7579AccountReader(c).AccountID(t.Context(), nil, NewContractRequest(account))
 			return err
 		}, "erc7579: accountId: erc7579: decodeAccountID: "},
 		{"supportsExecutionMode", func(c rpc.Client) error {
-			_, err := New(c).SupportsExecutionMode(t.Context(), nil, NewSupportsExecutionModeRequest(account, ModeSingle))
+			_, err := NewERC7579AccountReader(c).SupportsExecutionMode(t.Context(), nil, NewSupportsExecutionModeRequest(account, ModeSingle))
 			return err
 		}, "erc7579: supportsExecutionMode: erc7579: decodeBool: "},
 		{"supportsModule", func(c rpc.Client) error {
-			_, err := New(c).SupportsModule(t.Context(), nil, NewModuleTypeRequest(account, big.NewInt(1)))
+			_, err := NewERC7579AccountReader(c).SupportsModule(t.Context(), nil, NewModuleTypeRequest(account, big.NewInt(1)))
 			return err
 		}, "erc7579: supportsModule: erc7579: decodeBool: "},
 		{"isModuleInstalled", func(c rpc.Client) error {
-			_, err := New(c).IsModuleInstalled(t.Context(), nil, NewModuleRequest(account, big.NewInt(1), module, nil))
+			_, err := NewERC7579AccountReader(c).IsModuleInstalled(t.Context(), nil, NewModuleRequest(account, big.NewInt(1), module, nil))
 			return err
 		}, "erc7579: isModuleInstalled: erc7579: decodeBool: "},
 		{"callExecuteFromExecutor", func(c rpc.Client) error {
-			_, err := New(c).CallExecuteFromExecutor(t.Context(), nil, NewExecuteRequest(account, ModeSingle, []byte{0x01}))
+			_, err := NewERC7579AccountReader(c).CallExecuteFromExecutor(t.Context(), nil, NewExecuteRequest(account, ModeSingle, []byte{0x01}))
 			return err
 		}, "erc7579: callExecuteFromExecutor: erc7579: decodeExecuteFromExecutor: "},
 		{"isModuleType", func(c rpc.Client) error {
-			_, err := New(c).IsModuleType(t.Context(), nil, NewModuleTypeRequest(module, big.NewInt(1)))
+			_, err := NewERC7579ModuleReader(c).IsModuleType(t.Context(), nil, NewModuleTypeRequest(module, big.NewInt(1)))
 			return err
 		}, "erc7579: isModuleType: erc7579: decodeBool: "},
 		{"isValidSignatureWithSender", func(c rpc.Client) error {
-			_, err := New(c).IsValidSignatureWithSender(t.Context(), nil, NewIsValidSignatureWithSenderRequest(module, account, [32]byte{}, nil))
+			_, err := NewERC7579ModuleReader(c).IsValidSignatureWithSender(t.Context(), nil, NewIsValidSignatureWithSenderRequest(module, account, [32]byte{}, nil))
 			return err
 		}, "erc7579: isValidSignatureWithSender: erc7579: decodeIsValidSignatureWithSender: "},
 		{"callValidateUserOp", func(c rpc.Client) error {
-			_, err := New(c).CallValidateUserOp(t.Context(), nil, NewValidateUserOpRequest(module, &erc4337.UserOperation{Sender: account, Nonce: big.NewInt(0), CallGasLimit: big.NewInt(0), VerificationGasLimit: big.NewInt(0), PreVerificationGas: big.NewInt(0), MaxFeePerGas: big.NewInt(0), MaxPriorityFeePerGas: big.NewInt(0)}, [32]byte{}))
+			_, err := NewERC7579ModuleReader(c).CallValidateUserOp(t.Context(), nil, NewValidateUserOpRequest(module, &erc4337.UserOperation{Sender: account, Nonce: big.NewInt(0), CallGasLimit: big.NewInt(0), VerificationGasLimit: big.NewInt(0), PreVerificationGas: big.NewInt(0), MaxFeePerGas: big.NewInt(0), MaxPriorityFeePerGas: big.NewInt(0)}, [32]byte{}))
 			return err
 		}, "erc7579: callValidateUserOp: erc7579: decodeValidateUserOp: "},
 		{"callPreCheck", func(c rpc.Client) error {
-			_, err := New(c).CallPreCheck(t.Context(), nil, NewPreCheckRequest(module, account, nil, nil))
+			_, err := NewERC7579ModuleReader(c).CallPreCheck(t.Context(), nil, NewPreCheckRequest(module, account, nil, nil))
 			return err
 		}, "erc7579: callPreCheck: erc7579: decodePreCheck: "},
 	}
@@ -331,7 +331,7 @@ func TestReadsRejectMalformedResults(t *testing.T) {
 func TestRequestsAreValidatedBeforeAnyCall(t *testing.T) {
 	account := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
 	a := New(mocks.NewClient(t))
-	m := New(mocks.NewClient(t))
+	m := NewERC7579ModuleReader(mocks.NewClient(t))
 	cases := []struct {
 		name string
 		call func() error
@@ -419,7 +419,7 @@ func TestRequestsAreValidatedBeforeAnyCall(t *testing.T) {
 
 func TestCallValidateUserOpRejectsAnUnpackableOperation(t *testing.T) {
 	account := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
-	_, err := New(mocks.NewClient(t)).CallValidateUserOp(t.Context(), nil, NewValidateUserOpRequest(account, &erc4337.UserOperation{Sender: account}, [32]byte{}))
+	_, err := NewERC7579ModuleReader(mocks.NewClient(t)).CallValidateUserOp(t.Context(), nil, NewValidateUserOpRequest(account, &erc4337.UserOperation{Sender: account}, [32]byte{}))
 	require.ErrorContains(t, err, "erc7579: callValidateUserOp: erc7579: encodeValidateUserOp: ")
 }
 
@@ -510,14 +510,14 @@ func TestWritesMapEstimateReverts(t *testing.T) {
 		WithNonce(3).
 		WithGasFeeCap(big.NewInt(30_000_000_000)).
 		WithGasTipCap(big.NewInt(1_000_000_000))
-	signed, err := New(c).Execute(t.Context(), bind.NewTransactOptions(key, tmpl), NewExecuteRequest(account, ModeSingle, []byte{0x01}))
+	signed, err := NewERC7579AccountWriter(c).Execute(t.Context(), bind.NewTransactOptions(key, tmpl), NewExecuteRequest(account, ModeSingle, []byte{0x01}))
 	require.ErrorIs(t, err, ErrUnauthorized)
 	require.ErrorContains(t, err, "erc7579: execute: ")
 	require.Nil(t, signed)
 }
 
 func TestExecuteRejectsMissingOptions(t *testing.T) {
-	signed, err := New(mocks.NewClient(t)).Execute(t.Context(), nil, NewExecuteRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), ModeSingle, []byte{0x01}))
+	signed, err := NewERC7579AccountWriter(mocks.NewClient(t)).Execute(t.Context(), nil, NewExecuteRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), ModeSingle, []byte{0x01}))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.Nil(t, signed)
 }

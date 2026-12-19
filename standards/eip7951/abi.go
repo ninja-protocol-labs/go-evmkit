@@ -10,7 +10,7 @@ import (
 // Address is the P256VERIFY precompile, shared with RIP-7212.
 var Address = types.MustNewAddressFromHex("0x0000000000000000000000000000000000000100")
 
-// Gas is EIP-7951's flat cost, charged on failure too; RIP-7212 chains charged RIP7212Gas.
+// Gas is EIP-7951's flat cost, charged on failure too, while RIP-7212 chains charged RIP7212Gas.
 const (
 	Gas        = 6900
 	RIP7212Gas = 3450
@@ -19,7 +19,7 @@ const (
 // InputLength is the only input length the precompile accepts: hash ‖ r ‖ s ‖ qx ‖ qy.
 const InputLength = 160
 
-// FieldModulus is secp256r1's p; qx and qy must be below it.
+// FieldModulus is secp256r1's p, which qx and qy must be below.
 var FieldModulus = [32]byte{
 	0xff, 0xff, 0xff, 0xff, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
 	0x00, 0x00, 0x00, 0x00, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,

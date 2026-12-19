@@ -402,9 +402,8 @@ func NewApprovalEvent(contract, owner, spender *types.Address, id, amount *big.I
 	}
 }
 
-// TransferEvent is IERC6909's Transfer event: Transfer(address caller, address indexed sender, address indexed receiver, uint256 indexed id, uint256 amount).
-// Caller (who initiated the call -- the owner itself for transfer, or an approved
-// spender/operator for transferFrom) is not indexed, unlike Sender/Receiver/Id.
+// TransferEvent is IERC6909's Transfer(address caller, address indexed sender, address indexed receiver, uint256 indexed id, uint256 amount) event.
+// Caller is the owner for transfer or the approved spender or operator for transferFrom, and unlike Sender/Receiver/Id it is not indexed.
 type TransferEvent struct {
 	Contract *types.Address
 	Caller   *types.Address
@@ -425,9 +424,8 @@ func NewTransferEvent(contract, caller, sender, receiver *types.Address, id, amo
 	}
 }
 
-// NameUpdatedEvent mirrors ERC6909Metadata's ERC6909NameUpdated event: ERC6909NameUpdated(uint256 indexed id, string newName).
-// Not part of the IERC6909Metadata interface itself (it's an implementation detail of
-// OpenZeppelin's ERC6909Metadata), but emitted by any contract built on it.
+// NameUpdatedEvent mirrors ERC6909Metadata's ERC6909NameUpdated(uint256 indexed id, string newName) event.
+// It is an OpenZeppelin ERC6909Metadata detail, not part of IERC6909Metadata, but any contract built on it emits it.
 type NameUpdatedEvent struct {
 	Contract *types.Address
 	Id       *big.Int

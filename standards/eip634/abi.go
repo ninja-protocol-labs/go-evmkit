@@ -24,7 +24,7 @@ func EncodeText(node *types.Hash, key string) ([]byte, error) {
 	return data, nil
 }
 
-// DecodeText decodes the string text(node, key) returned; empty means the key is not set.
+// DecodeText decodes the string text(node, key) returned, where empty means the key is not set.
 func DecodeText(data []byte) (string, error) {
 	out, err := textFn.DecodeSingleReturn[string](data)
 	if err != nil {

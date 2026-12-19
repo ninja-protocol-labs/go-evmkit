@@ -454,7 +454,7 @@ func FuzzTransferWithAuthorizationThroughClient(f *testing.F) {
 			return nil
 		}).Once()
 
-		signed, err := New(c).TransferWithAuthorization(t.Context(), bind.NewTransactOptions(relayerKey, tmpl), NewTransferWithAuthorizationRequest(contract, authorization, sig))
+		signed, err := NewERC3009Writer(c).TransferWithAuthorization(t.Context(), bind.NewTransactOptions(relayerKey, tmpl), NewTransferWithAuthorizationRequest(contract, authorization, sig))
 		require.NoError(t, err)
 		hash, err := signed.Hash()
 		require.NoError(t, err)
@@ -486,7 +486,7 @@ func FuzzAuthorizationStateSurvivesArbitraryResult(f *testing.F) {
 			return nil
 		}).Once()
 
-		got, err := New(c).AuthorizationState(t.Context(), nil, NewAuthorizationStateRequest(types.MustNewAddressFromHex("0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"), types.MustNewAddressFromHex("0x6667c8dc9fbfec411e7c1ee2b24de960149f930f"), types.NewHashFromBytes([]byte{1})))
+		got, err := NewERC3009Reader(c).AuthorizationState(t.Context(), nil, NewAuthorizationStateRequest(types.MustNewAddressFromHex("0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"), types.MustNewAddressFromHex("0x6667c8dc9fbfec411e7c1ee2b24de960149f930f"), types.NewHashFromBytes([]byte{1})))
 		if err != nil {
 			require.False(t, got)
 			require.ErrorContains(t, err, "erc3009: authorizationState: ")

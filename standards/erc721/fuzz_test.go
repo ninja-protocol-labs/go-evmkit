@@ -399,7 +399,7 @@ func FuzzOwnerOfThroughClient(f *testing.F) {
 			return nil
 		}).Once()
 
-		got, err := New(c).OwnerOf(t.Context(), nil, NewOwnerOfRequest(contract, tokenID))
+		got, err := NewERC721Reader(c).OwnerOf(t.Context(), nil, NewOwnerOfRequest(contract, tokenID))
 		require.NoError(t, err)
 		require.True(t, got.Equal(owner))
 	})
@@ -443,7 +443,7 @@ func FuzzSafeTransferFromWithDataThroughClient(f *testing.F) {
 			return nil
 		}).Once()
 
-		signed, err := New(c).SafeTransferFromWithData(t.Context(), bind.NewTransactOptions(key, tmpl), NewSafeTransferFromWithDataRequest(fuzzToken1, from, to, tokenID, data))
+		signed, err := NewERC721Writer(c).SafeTransferFromWithData(t.Context(), bind.NewTransactOptions(key, tmpl), NewSafeTransferFromWithDataRequest(fuzzToken1, from, to, tokenID, data))
 		require.NoError(t, err)
 		hash, err := signed.Hash()
 		require.NoError(t, err)

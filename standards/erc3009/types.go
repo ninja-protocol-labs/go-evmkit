@@ -116,7 +116,7 @@ func (a *TransferWithAuthorization) Validate() error {
 	return nil
 }
 
-// Hash returns the signable EIP-712 digest for a under domain; read domain with EIP712Domain when the token supports ERC-5267.
+// Hash returns the signable EIP-712 digest for a under domain, which EIP712Domain reads when the token supports ERC-5267.
 func (a *TransferWithAuthorization) Hash(domain *eip712.Domain) (*types.Hash, error) {
 	if err := a.Validate(); err != nil {
 		return nil, fmt.Errorf("erc3009: hash: %w", err)
@@ -136,7 +136,7 @@ func (a *TransferWithAuthorization) Hash(domain *eip712.Domain) (*types.Hash, er
 	return h, nil
 }
 
-// Sign returns signer's signature over a's EIP-712 digest under domain; encoders send its legacy v (27/28).
+// Sign returns signer's signature over a's EIP-712 digest under domain with the legacy v (27/28) encoders send.
 func (a *TransferWithAuthorization) Sign(domain *eip712.Domain, signer core.Signer) (*types.Signature, error) {
 	digest, err := a.Hash(domain)
 	if err != nil {
@@ -210,7 +210,7 @@ func (a *ReceiveWithAuthorization) Validate() error {
 	return nil
 }
 
-// Hash returns the signable EIP-712 digest for a under domain; see TransferWithAuthorization.Hash.
+// Hash returns the signable EIP-712 digest for a under domain, like TransferWithAuthorization.Hash.
 func (a *ReceiveWithAuthorization) Hash(domain *eip712.Domain) (*types.Hash, error) {
 	if err := a.Validate(); err != nil {
 		return nil, fmt.Errorf("erc3009: hash: %w", err)
@@ -344,7 +344,7 @@ func (r *AuthorizationStateRequest) Validate() error {
 	return nil
 }
 
-// TransferWithAuthorizationRequest relays Authorization, signed by its From, to Contract; any sender may submit it.
+// TransferWithAuthorizationRequest relays Authorization, signed by its From, to Contract, and any sender may submit it.
 type TransferWithAuthorizationRequest struct {
 	Contract      *types.Address
 	Authorization *TransferWithAuthorization
@@ -379,7 +379,7 @@ func (r *TransferWithAuthorizationRequest) Validate() error {
 	return nil
 }
 
-// ReceiveWithAuthorizationRequest submits Authorization to Contract; the sender must be Authorization.To.
+// ReceiveWithAuthorizationRequest submits Authorization to Contract, where the sender must be Authorization.To.
 type ReceiveWithAuthorizationRequest struct {
 	Contract      *types.Address
 	Authorization *ReceiveWithAuthorization

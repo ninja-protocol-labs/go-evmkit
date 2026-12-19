@@ -13,7 +13,7 @@ var isValidSignatureFn = abi.NewFunction("isValidSignature", abi.NewTypes(abi.By
 // MagicValue is the bytes4 isValidSignature returns for a valid signature: bytes4(keccak256("isValidSignature(bytes32,bytes)")).
 var MagicValue = [4]byte{0x16, 0x26, 0xba, 0x7e}
 
-// ErrNotImplementedERC1271 means the account reverted isValidSignature or returned data that doesn't decode as bytes4; an EOA returns no data.
+// ErrNotImplementedERC1271 means the account reverted isValidSignature or returned data that doesn't decode as bytes4, such as an EOA's empty result.
 var ErrNotImplementedERC1271 = errors.New("account does not implement ERC-1271")
 
 // EncodeIsValidSignature returns the calldata for isValidSignature(hash, signature).
@@ -41,7 +41,7 @@ func DecodeIsValidSignature(data []byte) ([4]byte, error) {
 	return magic, nil
 }
 
-// MapRevertError maps an execution revert (rpc.ResponseError.Reverted) to ErrNotImplementedERC1271; node and transport errors are returned unchanged.
+// MapRevertError maps an execution revert (rpc.ResponseError.Reverted) to ErrNotImplementedERC1271 and returns node and transport errors unchanged.
 func MapRevertError(err error) error {
 	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
 	if ok && rpcErr == nil {

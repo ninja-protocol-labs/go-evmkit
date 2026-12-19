@@ -9,7 +9,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// ExtractTransfers pulls every Transfer-shaped log out of logs, from any contract; filter by Contract afterward.
+// ExtractTransfers pulls every Transfer-shaped log out of logs, from any contract, so filter by Contract afterward.
 func ExtractTransfers(logs []core.Log) ([]TransferEvent, error) {
 	var transfers []TransferEvent
 	for i, log := range logs {
@@ -47,7 +47,7 @@ func ExtractTransfers(logs []core.Log) ([]TransferEvent, error) {
 	return transfers, nil
 }
 
-// ExtractApprovals pulls every Approval-shaped log out of logs; see ExtractTransfers.
+// ExtractApprovals pulls every Approval-shaped log out of logs, like ExtractTransfers.
 func ExtractApprovals(logs []core.Log) ([]ApprovalEvent, error) {
 	var approvals []ApprovalEvent
 	for i, log := range logs {
@@ -85,7 +85,7 @@ func ExtractApprovals(logs []core.Log) ([]ApprovalEvent, error) {
 	return approvals, nil
 }
 
-// ExtractApprovalForAll pulls every ApprovalForAll-shaped log out of logs; see ExtractTransfers.
+// ExtractApprovalForAll pulls every ApprovalForAll-shaped log out of logs, like ExtractTransfers.
 func ExtractApprovalForAll(logs []core.Log) ([]ApprovalForAllEvent, error) {
 	var approvals []ApprovalForAllEvent
 	for i, log := range logs {

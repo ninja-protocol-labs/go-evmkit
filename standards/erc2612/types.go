@@ -73,9 +73,8 @@ func (p *Permit) Hash(domain *eip712.Domain) (*types.Hash, error) {
 	return h, nil
 }
 
-// Sign returns signer's signature over p's EIP-712 digest under domain -- the v, r, s permit() needs.
-// Use sig.LegacyV() (27/28), not V() or EIP155V(), since ecrecover/ECDSA.recover expect that encoding;
-// Permit's own chain-replay protection already comes from domain's ChainID, not from v.
+// Sign returns signer's signature over p's EIP-712 digest under domain, the v, r, s permit() needs.
+// Use sig.LegacyV() (27/28), not V() or EIP155V(), since ecrecover/ECDSA.recover expect it and domain's ChainID already prevents replay.
 func (p *Permit) Sign(domain *eip712.Domain, signer core.Signer) (*types.Signature, error) {
 	digest, err := p.Hash(domain)
 	if err != nil {
@@ -144,8 +143,7 @@ func (r *DomainSeparatorRequest) Validate() error {
 	return nil
 }
 
-// PermitRequest is permit(owner, spender, value, deadline, v, r, s)'s input on Contract; Signature
-// is Owner's signature over the matching Permit, and anyone may relay it.
+// PermitRequest is permit(owner, spender, value, deadline, v, r, s)'s input on Contract, where Signature is Owner's signature over the matching Permit and anyone may relay it.
 type PermitRequest struct {
 	Contract  *types.Address
 	Owner     *types.Address

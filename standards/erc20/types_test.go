@@ -374,7 +374,7 @@ func TestWritesRejectInvalidRequest(t *testing.T) {
 	contract := types.MustNewAddressFromHex("0x4200000000000000000000000000000000000006")
 	owner := types.MustNewAddressFromHex("0x6667c8dc9fbfec411e7c1ee2b24de960149f930f")
 	value := big.NewInt(1)
-	e := New(mocks.NewClient(t))
+	e := NewERC20Writer(mocks.NewClient(t))
 
 	for _, tc := range []struct {
 		req  *TransferRequest
@@ -447,7 +447,7 @@ func TestBatcherRejectsInvalidRequest(t *testing.T) {
 	multicall := types.MustNewAddressFromHex("0xca11bde05977b3631167028862be2a173976ca11")
 	token := types.MustNewAddressFromHex("0x4200000000000000000000000000000000000006")
 	owner := types.MustNewAddressFromHex("0x6667c8dc9fbfec411e7c1ee2b24de960149f930f")
-	e := New(mocks.NewClient(t))
+	e := NewERC20BatchReader(mocks.NewClient(t))
 
 	for _, tc := range []struct {
 		req  *MetadataRequest

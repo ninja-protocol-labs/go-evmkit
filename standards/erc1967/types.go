@@ -145,7 +145,7 @@ func (r *UpgradeInterfaceVersionRequest) Validate() error {
 	return nil
 }
 
-// UpgradeToAndCallRequest is upgradeToAndCall(Implementation, Data)'s input on Proxy, a UUPS proxy; empty Data skips the call.
+// UpgradeToAndCallRequest is upgradeToAndCall(Implementation, Data)'s input on Proxy, a UUPS proxy, where empty Data skips the call.
 type UpgradeToAndCallRequest struct {
 	Proxy          *types.Address
 	Implementation *types.Address

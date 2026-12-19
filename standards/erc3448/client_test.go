@@ -33,7 +33,7 @@ func TestGetMetaProxyReadsCode(t *testing.T) {
 		return json.Unmarshal(raw, e.Result)
 	}).Once()
 
-	got, err := New(c).GetMetaProxy(t.Context(), bind.NewCallOptions().WithBlock("0x1b4"), NewGetMetaProxyRequest(contract))
+	got, err := NewERC3448Reader(c).GetMetaProxy(t.Context(), bind.NewCallOptions().WithBlock("0x1b4"), NewGetMetaProxyRequest(contract))
 	require.NoError(t, err)
 	require.True(t, got.Target.Equal(implementation))
 	require.Equal(t, []byte{0xaa}, got.Metadata)
@@ -49,7 +49,7 @@ func TestGetMetaProxyNonMetaProxyIsNil(t *testing.T) {
 			return json.Unmarshal(raw, e.Result)
 		}).Once()
 
-		got, err := New(c).GetMetaProxy(t.Context(), nil, NewGetMetaProxyRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")))
+		got, err := NewERC3448Reader(c).GetMetaProxy(t.Context(), nil, NewGetMetaProxyRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")))
 		require.NoError(t, err, result)
 		require.Nil(t, got, result)
 	}
@@ -58,21 +58,21 @@ func TestGetMetaProxyNonMetaProxyIsNil(t *testing.T) {
 func TestGetMetaProxyErrors(t *testing.T) {
 	contract := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
 
-	_, err := New(mocks.NewClient(t)).GetMetaProxy(t.Context(), nil, NewGetMetaProxyRequest(nil))
+	_, err := NewERC3448Reader(mocks.NewClient(t)).GetMetaProxy(t.Context(), nil, NewGetMetaProxyRequest(nil))
 	require.EqualError(t, err, "erc3448: getMetaProxy: invalid request: contract is nil")
-	_, err = New(mocks.NewClient(t)).GetMetaProxy(t.Context(), bind.NewCallOptions().WithStateOverride(rpc.NewStateOverride().WithCode(contract, []byte{0x00})), NewGetMetaProxyRequest(contract))
+	_, err = NewERC3448Reader(mocks.NewClient(t)).GetMetaProxy(t.Context(), bind.NewCallOptions().WithStateOverride(rpc.NewStateOverride().WithCode(contract, []byte{0x00})), NewGetMetaProxyRequest(contract))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 
 	transport := mocks.NewClient(t)
 	transport.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("rpc: send http request: connection refused")).Once()
-	_, err = New(transport).GetMetaProxy(t.Context(), nil, NewGetMetaProxyRequest(contract))
+	_, err = NewERC3448Reader(transport).GetMetaProxy(t.Context(), nil, NewGetMetaProxyRequest(contract))
 	require.ErrorContains(t, err, "connection refused")
 
 	garbage := mocks.NewClient(t)
 	garbage.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 		return json.Unmarshal([]byte(`"0xzz"`), e.Result)
 	}).Once()
-	_, err = New(garbage).GetMetaProxy(t.Context(), nil, NewGetMetaProxyRequest(contract))
+	_, err = NewERC3448Reader(garbage).GetMetaProxy(t.Context(), nil, NewGetMetaProxyRequest(contract))
 	require.ErrorContains(t, err, "erc3448: metaproxy code: ")
 }
 

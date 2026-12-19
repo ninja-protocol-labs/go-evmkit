@@ -4,116 +4,16 @@ pkgname: mocks
 structname: "{{.InterfaceName}}"
 filename: "{{.InterfaceName | snakecase}}.go"
 packages:
-  github.com/ninja-protocol-labs/go-evmkit/standards/erc20:
-    config:
-      all: true
-  github.com/ninja-protocol-labs/go-evmkit/standards/erc165:
-    config:
-      all: true
-  github.com/ninja-protocol-labs/go-evmkit/standards/erc721:
-    config:
-      all: true
-  github.com/ninja-protocol-labs/go-evmkit/standards/erc1155:
+  github.com/ninja-protocol-labs/go-evmkit/core:
     config:
       all: true
   github.com/ninja-protocol-labs/go-evmkit/rpc:
     config:
       all: true
-  github.com/ninja-protocol-labs/go-evmkit/core:
-    config:
-      all: true
   github.com/ninja-protocol-labs/go-evmkit/tx:
     config:
       all: true
-  github.com/ninja-protocol-labs/go-evmkit/standards/erc2612:
-    config:
-      all: true
-  github.com/ninja-protocol-labs/go-evmkit/standards/erc2771:
-    config:
-      all: true
-      filename: "{{.InterfaceName | lower}}.go"
-  github.com/ninja-protocol-labs/go-evmkit/standards/erc3009:
-    config:
-      all: true
-  github.com/ninja-protocol-labs/go-evmkit/standards/erc4337:
-    config:
-      all: true
-      filename: "{{.InterfaceName | lower}}.go"
-  github.com/ninja-protocol-labs/go-evmkit/standards/erc7769:
-    config:
-      all: true
-      filename: "{{.InterfaceName | lower}}.go"
-  github.com/ninja-protocol-labs/go-evmkit/standards/erc4494:
-    config:
-      all: true
-  github.com/ninja-protocol-labs/go-evmkit/standards/erc7598:
-    config:
-      all: true
-  github.com/ninja-protocol-labs/go-evmkit/standards/erc4626:
-    config:
-      all: true
-  github.com/ninja-protocol-labs/go-evmkit/standards/erc7575:
-    config:
-      all: true
-  github.com/ninja-protocol-labs/go-evmkit/standards/erc7540:
-    config:
-      all: true
-  github.com/ninja-protocol-labs/go-evmkit/standards/erc1363:
-    config:
-      all: true
-  github.com/ninja-protocol-labs/go-evmkit/standards/erc2981:
-    config:
-      all: true
-  github.com/ninja-protocol-labs/go-evmkit/standards/erc4906:
-    config:
-      all: true
-  github.com/ninja-protocol-labs/go-evmkit/standards/erc2309:
-    config:
-      all: true
-  github.com/ninja-protocol-labs/go-evmkit/standards/erc5313:
-    config:
-      all: true
-  github.com/ninja-protocol-labs/go-evmkit/standards/erc173:
-    config:
-      all: true
-  github.com/ninja-protocol-labs/go-evmkit/standards/eip137:
-    config:
-      all: true
-  github.com/ninja-protocol-labs/go-evmkit/standards/eip181:
-    config:
-      all: true
-  github.com/ninja-protocol-labs/go-evmkit/standards/eip634:
-    config:
-      all: true
-  github.com/ninja-protocol-labs/go-evmkit/standards/eip2304:
-    config:
-      all: true
-  github.com/ninja-protocol-labs/go-evmkit/standards/eip1577:
-    config:
-      all: true
-  github.com/ninja-protocol-labs/go-evmkit/standards/eip205:
-    config:
-      all: true
-  github.com/ninja-protocol-labs/go-evmkit/standards/eip3668:
-    config:
-      all: true
-  github.com/ninja-protocol-labs/go-evmkit/standards/erc5192:
-    config:
-      all: true
-  github.com/ninja-protocol-labs/go-evmkit/standards/erc5805:
-    config:
-      all: true
-  github.com/ninja-protocol-labs/go-evmkit/standards/erc6372:
-    config:
-      all: true
-  github.com/ninja-protocol-labs/go-evmkit/standards/erc6909:
-    config:
-      all: true
-  github.com/ninja-protocol-labs/go-evmkit/standards/multicall3:
-    config:
-      all: true
-      filename: "{{.InterfaceName | lower}}.go"
-  github.com/ninja-protocol-labs/go-evmkit/standards/deploy:
+  github.com/ninja-protocol-labs/go-evmkit/protocols/aave/v3:
     config:
       all: true
       filename: "{{.InterfaceName | lower}}.go"
@@ -121,53 +21,11 @@ packages:
     config:
       all: true
       filename: "{{.InterfaceName | lower}}.go"
-  github.com/ninja-protocol-labs/go-evmkit/protocols/optimism/gaspriceoracle:
+  github.com/ninja-protocol-labs/go-evmkit/protocols/chainlink/feeds:
     config:
-      all: true
       filename: "{{.InterfaceName | lower}}.go"
-  github.com/ninja-protocol-labs/go-evmkit/protocols/weth:
-    config:
-      all: true
-  github.com/ninja-protocol-labs/go-evmkit/protocols/aave/v3:
-    config:
-      all: true
-      filename: "{{.InterfaceName | lower}}.go"
-  github.com/ninja-protocol-labs/go-evmkit/protocols/ens/userregistry:
-    config:
-      all: true
-      filename: "{{.InterfaceName | lower}}.go"
-  github.com/ninja-protocol-labs/go-evmkit/protocols/ens/verifiablefactory:
-    config:
-      all: true
-      filename: "{{.InterfaceName | lower}}.go"
-  github.com/ninja-protocol-labs/go-evmkit/protocols/ens/migrationhelper:
-    config:
-      all: true
-      filename: "{{.InterfaceName | lower}}.go"
-  github.com/ninja-protocol-labs/go-evmkit/protocols/ens/lockedmigrationcontroller:
-    config:
-      all: true
-      filename: "{{.InterfaceName | lower}}.go"
-  github.com/ninja-protocol-labs/go-evmkit/protocols/ens/unlockedmigrationcontroller:
-    config:
-      all: true
-      filename: "{{.InterfaceName | lower}}.go"
-  github.com/ninja-protocol-labs/go-evmkit/protocols/ens/universalresolver:
-    config:
-      all: true
-      filename: "{{.InterfaceName | lower}}.go"
-  github.com/ninja-protocol-labs/go-evmkit/protocols/ens/enhancedaccesscontrol:
-    config:
-      all: true
-      filename: "{{.InterfaceName | lower}}.go"
-  github.com/ninja-protocol-labs/go-evmkit/protocols/ens/permissionedregistry:
-    config:
-      all: true
-      filename: "{{.InterfaceName | lower}}.go"
-  github.com/ninja-protocol-labs/go-evmkit/protocols/ens/permissionedresolver:
-    config:
-      all: true
-      filename: "{{.InterfaceName | lower}}.go"
+    interfaces:
+      IAggregatorV3:
   github.com/ninja-protocol-labs/go-evmkit/protocols/ens/defaultreverseregistrar:
     config:
       all: true
@@ -176,15 +34,7 @@ packages:
     config:
       all: true
       filename: "{{.InterfaceName | lower}}.go"
-  github.com/ninja-protocol-labs/go-evmkit/protocols/ens/l2reverseregistrar:
-    config:
-      all: true
-      filename: "{{.InterfaceName | lower}}.go"
-  github.com/ninja-protocol-labs/go-evmkit/protocols/ens/reverseregistrar:
-    config:
-      all: true
-      filename: "{{.InterfaceName | lower}}.go"
-  github.com/ninja-protocol-labs/go-evmkit/protocols/ens/reverseregistraradapter:
+  github.com/ninja-protocol-labs/go-evmkit/protocols/ens/enhancedaccesscontrol:
     config:
       all: true
       filename: "{{.InterfaceName | lower}}.go"
@@ -196,10 +46,68 @@ packages:
     config:
       all: true
       filename: "{{.InterfaceName | lower}}.go"
+  github.com/ninja-protocol-labs/go-evmkit/protocols/ens/l2reverseregistrar:
+    config:
+      all: true
+      filename: "{{.InterfaceName | lower}}.go"
+  github.com/ninja-protocol-labs/go-evmkit/protocols/ens/lockedmigrationcontroller:
+    config:
+      all: true
+      filename: "{{.InterfaceName | lower}}.go"
+  github.com/ninja-protocol-labs/go-evmkit/protocols/ens/migrationhelper:
+    config:
+      all: true
+      filename: "{{.InterfaceName | lower}}.go"
+  github.com/ninja-protocol-labs/go-evmkit/protocols/ens/permissionedregistry:
+    config:
+      all: true
+      filename: "{{.InterfaceName | lower}}.go"
+  github.com/ninja-protocol-labs/go-evmkit/protocols/ens/permissionedresolver:
+    config:
+      all: true
+      filename: "{{.InterfaceName | lower}}.go"
+  github.com/ninja-protocol-labs/go-evmkit/protocols/ens/reverseregistrar:
+    config:
+      all: true
+      filename: "{{.InterfaceName | lower}}.go"
+  github.com/ninja-protocol-labs/go-evmkit/protocols/ens/reverseregistraradapter:
+    config:
+      all: true
+      filename: "{{.InterfaceName | lower}}.go"
+  github.com/ninja-protocol-labs/go-evmkit/protocols/ens/universalresolver:
+    config:
+      all: true
+      filename: "{{.InterfaceName | lower}}.go"
+  github.com/ninja-protocol-labs/go-evmkit/protocols/ens/unlockedmigrationcontroller:
+    config:
+      all: true
+      filename: "{{.InterfaceName | lower}}.go"
+  github.com/ninja-protocol-labs/go-evmkit/protocols/ens/userregistry:
+    config:
+      all: true
+      filename: "{{.InterfaceName | lower}}.go"
+  github.com/ninja-protocol-labs/go-evmkit/protocols/ens/verifiablefactory:
+    config:
+      all: true
+      filename: "{{.InterfaceName | lower}}.go"
+  github.com/ninja-protocol-labs/go-evmkit/protocols/optimism/gaspriceoracle:
+    config:
+      all: true
+      filename: "{{.InterfaceName | lower}}.go"
   github.com/ninja-protocol-labs/go-evmkit/protocols/permit2:
     config:
       all: true
       filename: "{{.InterfaceName | lower}}.go"
+  github.com/ninja-protocol-labs/go-evmkit/protocols/uniswap/calibur:
+    config:
+      filename: "{{.InterfaceName | lower}}.go"
+    interfaces:
+      ICalibur:
+  github.com/ninja-protocol-labs/go-evmkit/protocols/uniswap/universalrouter:
+    config:
+      filename: "{{.InterfaceName | lower}}.go"
+    interfaces:
+      IUniversalRouter:
   github.com/ninja-protocol-labs/go-evmkit/protocols/uniswap/v2:
     config:
       filename: "{{.InterfaceName | lower}}.go"
@@ -216,11 +124,6 @@ packages:
       IPool:
       IQuoter:
       IRouter:
-  github.com/ninja-protocol-labs/go-evmkit/protocols/uniswap/universalrouter:
-    config:
-      filename: "{{.InterfaceName | lower}}.go"
-    interfaces:
-      IUniversalRouter:
   github.com/ninja-protocol-labs/go-evmkit/protocols/uniswap/v4:
     config:
       filename: "{{.InterfaceName | lower}}.go"
@@ -230,12 +133,35 @@ packages:
       IQuoter:
       IRouter:
       IStateView:
-  github.com/ninja-protocol-labs/go-evmkit/protocols/chainlink/feeds:
+  github.com/ninja-protocol-labs/go-evmkit/protocols/weth:
     config:
+      all: true
+  github.com/ninja-protocol-labs/go-evmkit/standards/deploy:
+    config:
+      all: true
       filename: "{{.InterfaceName | lower}}.go"
-    interfaces:
-      IAggregatorV3:
-  github.com/ninja-protocol-labs/go-evmkit/standards/eip7951:
+  github.com/ninja-protocol-labs/go-evmkit/standards/eip137:
+    config:
+      all: true
+  github.com/ninja-protocol-labs/go-evmkit/standards/eip181:
+    config:
+      all: true
+  github.com/ninja-protocol-labs/go-evmkit/standards/eip205:
+    config:
+      all: true
+  github.com/ninja-protocol-labs/go-evmkit/standards/eip634:
+    config:
+      all: true
+  github.com/ninja-protocol-labs/go-evmkit/standards/eip1167:
+    config:
+      all: true
+  github.com/ninja-protocol-labs/go-evmkit/standards/eip1577:
+    config:
+      all: true
+  github.com/ninja-protocol-labs/go-evmkit/standards/eip2304:
+    config:
+      all: true
+  github.com/ninja-protocol-labs/go-evmkit/standards/eip3668:
     config:
       all: true
   github.com/ninja-protocol-labs/go-evmkit/standards/eip7702:
@@ -243,70 +169,166 @@ packages:
       filename: "{{.InterfaceName | lower}}.go"
     interfaces:
       IEIP7702:
-  github.com/ninja-protocol-labs/go-evmkit/standards/erc7739:
+      IEIP7702Reader:
+  github.com/ninja-protocol-labs/go-evmkit/standards/eip7951:
     config:
       all: true
-  github.com/ninja-protocol-labs/go-evmkit/standards/erc7821:
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc20:
     config:
-      filename: "{{.InterfaceName | lower}}.go"
-    interfaces:
-      IERC7821:
-  github.com/ninja-protocol-labs/go-evmkit/standards/erc7579:
+      all: true
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc165:
     config:
-      filename: "{{.InterfaceName | lower}}.go"
-    interfaces:
-      IERC7579Account:
-      IERC7579Module:
-  github.com/ninja-protocol-labs/go-evmkit/standards/erc5564:
+      all: true
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc173:
     config:
-      filename: "{{.InterfaceName | lower}}.go"
-    interfaces:
-      IERC5564Announcer:
-  github.com/ninja-protocol-labs/go-evmkit/standards/erc6538:
+      all: true
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc721:
     config:
-      filename: "{{.InterfaceName | lower}}.go"
-    interfaces:
-      IERC6538Registry:
-  github.com/ninja-protocol-labs/go-evmkit/standards/erc6551:
+      all: true
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc1155:
     config:
-      filename: "{{.InterfaceName | lower}}.go"
-    interfaces:
-      IERC6551Registry:
-      IERC6551Account:
-      IERC6551Executable:
-  github.com/ninja-protocol-labs/go-evmkit/standards/erc7674:
-    config:
-      filename: "{{.InterfaceName | lower}}.go"
-    interfaces:
-      IERC7674:
-  github.com/ninja-protocol-labs/go-evmkit/standards/erc3448:
-    config:
-      filename: "{{.InterfaceName | lower}}.go"
-    interfaces:
-      IERC3448:
-  github.com/ninja-protocol-labs/go-evmkit/protocols/uniswap/calibur:
-    config:
-      filename: "{{.InterfaceName | lower}}.go"
-    interfaces:
-      ICalibur:
+      all: true
   github.com/ninja-protocol-labs/go-evmkit/standards/erc1271:
     config:
       all: true
-  github.com/ninja-protocol-labs/go-evmkit/standards/erc6492:
-    config:
-      all: true
-  github.com/ninja-protocol-labs/go-evmkit/standards/erc4361:
-    config:
-      all: true
-  github.com/ninja-protocol-labs/go-evmkit/standards/erc5267:
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc1363:
     config:
       all: true
   github.com/ninja-protocol-labs/go-evmkit/standards/erc1967:
     config:
       all: true
-  github.com/ninja-protocol-labs/go-evmkit/standards/eip1167:
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc2309:
+    config:
+      all: true
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc2470:
+    config:
+      all: true
+      filename: "{{.InterfaceName | lower}}.go"
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc2612:
+    config:
+      all: true
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc2771:
+    config:
+      all: true
+      filename: "{{.InterfaceName | lower}}.go"
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc2981:
+    config:
+      all: true
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc3009:
+    config:
+      all: true
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc3448:
+    config:
+      filename: "{{.InterfaceName | lower}}.go"
+    interfaces:
+      IERC3448:
+      IERC3448Reader:
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc4337:
+    config:
+      all: true
+      filename: "{{.InterfaceName | lower}}.go"
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc4361:
+    config:
+      all: true
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc4494:
+    config:
+      all: true
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc4626:
+    config:
+      all: true
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc4906:
+    config:
+      all: true
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc5192:
+    config:
+      all: true
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc5267:
+    config:
+      all: true
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc5313:
+    config:
+      all: true
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc5564:
+    config:
+      filename: "{{.InterfaceName | lower}}.go"
+    interfaces:
+      IERC5564Announcer:
+      IERC5564AnnouncerReader:
+      IERC5564AnnouncerWriter:
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc5805:
+    config:
+      all: true
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc6372:
+    config:
+      all: true
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc6492:
+    config:
+      all: true
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc6538:
+    config:
+      filename: "{{.InterfaceName | lower}}.go"
+    interfaces:
+      IERC6538Registry:
+      IERC6538RegistryReader:
+      IERC6538RegistryWriter:
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc6551:
+    config:
+      filename: "{{.InterfaceName | lower}}.go"
+    interfaces:
+      IERC6551Account:
+      IERC6551AccountReader:
+      IERC6551Executable:
+      IERC6551ExecutableReader:
+      IERC6551ExecutableWriter:
+      IERC6551Registry:
+      IERC6551RegistryReader:
+      IERC6551RegistryWriter:
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc6909:
     config:
       all: true
   github.com/ninja-protocol-labs/go-evmkit/standards/erc7511:
     config:
       all: true
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc7540:
+    config:
+      all: true
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc7575:
+    config:
+      all: true
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc7579:
+    config:
+      filename: "{{.InterfaceName | lower}}.go"
+    interfaces:
+      IERC7579Account:
+      IERC7579AccountReader:
+      IERC7579AccountWriter:
+      IERC7579Module:
+      IERC7579ModuleReader:
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc7598:
+    config:
+      all: true
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc7674:
+    config:
+      filename: "{{.InterfaceName | lower}}.go"
+    interfaces:
+      IERC7674:
+      IERC7674Reader:
+      IERC7674Writer:
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc7739:
+    config:
+      all: true
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc7769:
+    config:
+      all: true
+      filename: "{{.InterfaceName | lower}}.go"
+  github.com/ninja-protocol-labs/go-evmkit/standards/erc7821:
+    config:
+      filename: "{{.InterfaceName | lower}}.go"
+    interfaces:
+      IERC7821:
+      IERC7821Reader:
+      IERC7821Writer:
+  github.com/ninja-protocol-labs/go-evmkit/standards/multicall3:
+    config:
+      all: true
+      filename: "{{.InterfaceName | lower}}.go"

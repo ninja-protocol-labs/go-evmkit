@@ -33,7 +33,7 @@ func TestEIP712DomainSendsCallAndDecodes(t *testing.T) {
 		return nil
 	}).Once()
 
-	got, err := New(c).EIP712Domain(t.Context(), nil, NewEIP712DomainRequest(contract))
+	got, err := NewERC5267Reader(c).EIP712Domain(t.Context(), nil, NewEIP712DomainRequest(contract))
 	require.NoError(t, err)
 	require.Equal(t, byte(0x0f), got.Fields)
 	require.Equal(t, "Token", got.Name)
@@ -57,7 +57,7 @@ func TestEIP712DomainForwardsCallOptions(t *testing.T) {
 	}).Once()
 
 	opts := bind.NewCallOptions().WithBlock("0x1b4").WithStateOverride(rpc.NewStateOverride().WithCode(contract, []byte{0xef, 0x01, 0x00}))
-	_, err = New(c).EIP712Domain(t.Context(), opts, NewEIP712DomainRequest(contract))
+	_, err = NewERC5267Reader(c).EIP712Domain(t.Context(), opts, NewEIP712DomainRequest(contract))
 	require.NoError(t, err)
 }
 
@@ -68,7 +68,7 @@ func TestEIP712DomainEmptyReturnIsNotImplemented(t *testing.T) {
 		return nil
 	}).Once()
 
-	got, err := New(c).EIP712Domain(t.Context(), nil, NewEIP712DomainRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")))
+	got, err := NewERC5267Reader(c).EIP712Domain(t.Context(), nil, NewEIP712DomainRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")))
 	require.ErrorIs(t, err, ErrNotImplementedERC5267)
 	require.Nil(t, got)
 }
@@ -77,7 +77,7 @@ func TestEIP712DomainRevertIsNotImplemented(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted"}).Once()
 
-	got, err := New(c).EIP712Domain(t.Context(), nil, NewEIP712DomainRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")))
+	got, err := NewERC5267Reader(c).EIP712Domain(t.Context(), nil, NewEIP712DomainRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")))
 	require.ErrorIs(t, err, ErrNotImplementedERC5267)
 	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
 	require.True(t, ok)
@@ -89,14 +89,14 @@ func TestEIP712DomainTransportErrorIsNotNotImplemented(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("rpc: send http request: connection refused")).Once()
 
-	got, err := New(c).EIP712Domain(t.Context(), nil, NewEIP712DomainRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")))
+	got, err := NewERC5267Reader(c).EIP712Domain(t.Context(), nil, NewEIP712DomainRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")))
 	require.ErrorContains(t, err, "connection refused")
 	require.NotErrorIs(t, err, ErrNotImplementedERC5267)
 	require.Nil(t, got)
 }
 
 func TestEIP712DomainRejectsInvalidRequest(t *testing.T) {
-	got, err := New(mocks.NewClient(t)).EIP712Domain(t.Context(), nil, NewEIP712DomainRequest(nil))
+	got, err := NewERC5267Reader(mocks.NewClient(t)).EIP712Domain(t.Context(), nil, NewEIP712DomainRequest(nil))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.EqualError(t, err, "erc5267: eip712Domain: invalid request: contract is nil")
 	require.Nil(t, got)

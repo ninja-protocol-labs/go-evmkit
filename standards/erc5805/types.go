@@ -109,7 +109,7 @@ func (r *GetVotesRequest) Validate() error {
 	return nil
 }
 
-// GetPastVotesRequest is getPastVotes(account, timepoint)'s input on Contract; Timepoint is in the contract's clock and must be in the past.
+// GetPastVotesRequest is getPastVotes(account, timepoint)'s input on Contract, where Timepoint is in the contract's clock and must be in the past.
 type GetPastVotesRequest struct {
 	Contract  *types.Address
 	Account   *types.Address
@@ -148,7 +148,7 @@ func (r *GetPastVotesRequest) Validate() error {
 	return nil
 }
 
-// GetPastTotalSupplyRequest is getPastTotalSupply(timepoint)'s input on Contract; Timepoint is in the contract's clock and must be in the past.
+// GetPastTotalSupplyRequest is getPastTotalSupply(timepoint)'s input on Contract, where Timepoint is in the contract's clock and must be in the past.
 type GetPastTotalSupplyRequest struct {
 	Contract  *types.Address
 	Timepoint *big.Int
@@ -239,7 +239,7 @@ func (r *NoncesRequest) Validate() error {
 	return nil
 }
 
-// DelegateRequest is delegate(delegatee)'s input on Contract; the sender delegates its own votes, and the zero address undelegates.
+// DelegateRequest is delegate(delegatee)'s input on Contract, where the sender delegates its own votes and the zero address undelegates.
 type DelegateRequest struct {
 	Contract  *types.Address
 	Delegatee *types.Address
@@ -268,7 +268,7 @@ func (r *DelegateRequest) Validate() error {
 	return nil
 }
 
-// DelegateBySigRequest is delegateBySig(delegatee, nonce, expiry, v, r, s)'s input on Contract; Signature is the delegator's over the matching Delegation, and anyone may relay it.
+// DelegateBySigRequest is delegateBySig(delegatee, nonce, expiry, v, r, s)'s input on Contract, where Signature is the delegator's over the matching Delegation and anyone may relay it.
 type DelegateBySigRequest struct {
 	Contract  *types.Address
 	Delegatee *types.Address

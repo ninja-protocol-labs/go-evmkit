@@ -259,7 +259,7 @@ func FuzzAggregate3ValueThroughClient(f *testing.F) {
 		}).Once()
 
 		opts := bind.NewTransactOptions(key, tmpl)
-		signed, err := New(c).Aggregate3Value(t.Context(), opts, NewAggregate3ValueRequest(contract, calls))
+		signed, err := NewMulticall3Writer(c).Aggregate3Value(t.Context(), opts, NewAggregate3ValueRequest(contract, calls))
 		require.NoError(t, err)
 		hash, err := signed.Hash()
 		require.NoError(t, err)
@@ -311,7 +311,7 @@ func FuzzReadsSurviveArbitraryResult(f *testing.F) {
 			*e.Result.(*string) = encoding.Hex.EncodePrefixed(result)
 			return nil
 		}).Times(8)
-		m := New(c)
+		m := NewMulticall3Reader(c)
 
 		agg, err := m.CallAggregate(t.Context(), nil, NewAggregateRequest(contract, []Call{NewCall(a, nil)}))
 		require.True(t, (err == nil) != (agg == nil))

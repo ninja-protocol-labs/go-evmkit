@@ -258,14 +258,14 @@ func TestWritesMapEstimateReverts(t *testing.T) {
 		WithNonce(4).
 		WithGasFeeCap(big.NewInt(30_000_000_000)).
 		WithGasTipCap(big.NewInt(1_000_000_000))
-	signed, err := New(c).RegisterKeysOnBehalf(t.Context(), bind.NewTransactOptions(key, tmpl), NewRegisterKeysOnBehalfRequest(types.MustNewAddressFromHex("0x6538E6bf4B0eBd30A8Ea093027Ac2422ce5d6538"), types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222"), big.NewInt(1), []byte{0x01}, nil))
+	signed, err := NewERC6538RegistryWriter(c).RegisterKeysOnBehalf(t.Context(), bind.NewTransactOptions(key, tmpl), NewRegisterKeysOnBehalfRequest(types.MustNewAddressFromHex("0x6538E6bf4B0eBd30A8Ea093027Ac2422ce5d6538"), types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222"), big.NewInt(1), []byte{0x01}, nil))
 	require.ErrorIs(t, err, ErrInvalidSignature)
 	require.ErrorContains(t, err, "erc6538: registerKeysOnBehalf: ")
 	require.Nil(t, signed)
 }
 
 func TestWritesRejectMissingOptions(t *testing.T) {
-	signed, err := New(mocks.NewClient(t)).IncrementNonce(t.Context(), nil, NewContractRequest(types.MustNewAddressFromHex("0x6538E6bf4B0eBd30A8Ea093027Ac2422ce5d6538")))
+	signed, err := NewERC6538RegistryWriter(mocks.NewClient(t)).IncrementNonce(t.Context(), nil, NewContractRequest(types.MustNewAddressFromHex("0x6538E6bf4B0eBd30A8Ea093027Ac2422ce5d6538")))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.Nil(t, signed)
 }

@@ -33,7 +33,7 @@ func (r *GetCloneRequest) Validate() error {
 	return nil
 }
 
-// Clone is a minimal proxy's implementation and the immutable args appended to its code (empty for a plain clone); a nil Implementation means the code is not a clone.
+// Clone is a minimal proxy's implementation and the immutable args appended to its code (empty for a plain clone), where a nil Implementation means the code is not a clone.
 type Clone struct {
 	Implementation *types.Address
 	Args           []byte
@@ -46,7 +46,7 @@ func NewClone(implementation *types.Address, args []byte) *Clone {
 	}
 }
 
-// UnmarshalJSON parses an eth_getCode hex result; code that is not a minimal proxy leaves a zero Clone, and null or "" is rejected rather than read as empty code.
+// UnmarshalJSON parses an eth_getCode hex result, leaving a zero Clone for code that is not a minimal proxy and rejecting null or "" rather than reading them as empty code.
 func (c *Clone) UnmarshalJSON(data []byte) error {
 	var raw *string
 	if err := json.Unmarshal(data, &raw); err != nil {

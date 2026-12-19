@@ -325,7 +325,7 @@ func FuzzBalanceOfThroughClient(f *testing.F) {
 			return nil
 		}).Once()
 
-		got, err := New(c).BalanceOf(t.Context(), bind.NewCallOptions().WithBlock(blockHex), NewBalanceOfRequest(token, account))
+		got, err := NewERC20Reader(c).BalanceOf(t.Context(), bind.NewCallOptions().WithBlock(blockHex), NewBalanceOfRequest(token, account))
 		require.NoError(t, err)
 		require.Zero(t, amount.Cmp(got))
 	})
@@ -379,7 +379,7 @@ func FuzzTransferFromThroughClient(f *testing.F) {
 			return nil
 		}).Once()
 
-		signed, err := New(c).TransferFrom(t.Context(), bind.NewTransactOptions(key, tmpl), NewTransferFromRequest(fuzzToken1, from, to, amount))
+		signed, err := NewERC20Writer(c).TransferFrom(t.Context(), bind.NewTransactOptions(key, tmpl), NewTransferFromRequest(fuzzToken1, from, to, amount))
 		require.NoError(t, err)
 		hash, err := signed.Hash()
 		require.NoError(t, err)

@@ -47,7 +47,7 @@ func (r *TransferAndCallRequest) Validate() error {
 	return nil
 }
 
-// TransferAndCallWithDataRequest is transferAndCall(to, amount, data)'s input on Contract; Data is passed to the callback as is and may be empty but not nil.
+// TransferAndCallWithDataRequest is transferAndCall(to, amount, data)'s input on Contract, where Data goes to the callback as is and may be empty but not nil.
 type TransferAndCallWithDataRequest struct {
 	Contract *types.Address
 	To       *types.Address
@@ -137,7 +137,7 @@ func (r *TransferFromAndCallRequest) Validate() error {
 	return nil
 }
 
-// TransferFromAndCallWithDataRequest is transferFromAndCall(from, to, amount, data)'s input on Contract; Data is passed to the callback as is and may be empty but not nil.
+// TransferFromAndCallWithDataRequest is transferFromAndCall(from, to, amount, data)'s input on Contract, where Data goes to the callback as is and may be empty but not nil.
 type TransferFromAndCallWithDataRequest struct {
 	Contract *types.Address
 	From     *types.Address
@@ -227,7 +227,7 @@ func (r *ApproveAndCallRequest) Validate() error {
 	return nil
 }
 
-// ApproveAndCallWithDataRequest is approveAndCall(spender, amount, data)'s input on Contract; Data is passed to the callback as is and may be empty but not nil.
+// ApproveAndCallWithDataRequest is approveAndCall(spender, amount, data)'s input on Contract, where Data goes to the callback as is and may be empty but not nil.
 type ApproveAndCallWithDataRequest struct {
 	Contract *types.Address
 	Spender  *types.Address

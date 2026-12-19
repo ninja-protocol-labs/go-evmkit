@@ -113,7 +113,7 @@ func TestWritesSendCalldata(t *testing.T) {
 		*e.Result.(*string) = core.Keccak256(raw).String()
 		return nil
 	}).Times(3)
-	client := New(c)
+	client := NewReverseRegistrarWriter(c)
 
 	claimTx, err := client.Claim(t.Context(), opts, NewClaimRequest(registrar, beef))
 	require.NoError(t, err)
@@ -160,7 +160,7 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32000, Message: "nonce too low"}).Twice()
 
-	signed, err := New(c).SetName(t.Context(), bind.NewTransactOptions(key, tmpl), NewSetNameRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), "vitalik.eth"))
+	signed, err := NewReverseRegistrarWriter(c).SetName(t.Context(), bind.NewTransactOptions(key, tmpl), NewSetNameRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), "vitalik.eth"))
 	require.ErrorContains(t, err, "eip181: setName: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotNil(t, signed)

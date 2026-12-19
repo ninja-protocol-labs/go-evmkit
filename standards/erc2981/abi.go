@@ -63,7 +63,7 @@ func DecodeRoyaltyInfo(data []byte) (*RoyaltyInfo, error) {
 	}, nil
 }
 
-// MapRevertError maps OpenZeppelin's ERC2981 setter errors to their sentinels and any other revert to ErrUnknown; a transport failure is returned unchanged.
+// MapRevertError maps OpenZeppelin's ERC2981 setter errors to their sentinels and any other revert to ErrUnknown, returning a transport failure unchanged.
 func MapRevertError(err error) error {
 	if rpcErr, ok := errors.AsType[*rpc.ResponseError](err); ok && rpcErr == nil {
 		return nil

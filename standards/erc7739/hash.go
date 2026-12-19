@@ -19,7 +19,7 @@ func TypedDataSignTypehash(desc *ContentsDescription) (*types.Hash, error) {
 	return core.Keccak256([]byte("TypedDataSign(" + desc.Name + typedDataSignFields + desc.Type)), nil
 }
 
-// TypedDataSignStructHash hashes TypedDataSign{contents, account's name, version, chainId, verifyingContract, salt}; unset members encode as zero.
+// TypedDataSignStructHash hashes TypedDataSign{contents, account's name, version, chainId, verifyingContract, salt}, encoding unset members as zero.
 func TypedDataSignStructHash(desc *ContentsDescription, contents [32]byte, account *erc5267.EIP712Domain) (*types.Hash, error) {
 	if account == nil {
 		return nil, fmt.Errorf("erc7739: typedDataSignStructHash: %w: account domain is nil", ErrInvalidAccountDomain)

@@ -96,7 +96,7 @@ func TestReadsRejectMalformedResult(t *testing.T) {
 				*e.Result.(*string) = result
 				return nil
 			}).Twice()
-			e := New(c)
+			e := NewERC2612Reader(c)
 
 			n, err := e.Nonces(t.Context(), nil, NewNoncesRequest(contract, owner))
 			require.Error(t, err)
@@ -166,7 +166,7 @@ func TestPermitRelaysSignedPermit(t *testing.T) {
 		return nil
 	}).Once()
 
-	signed, err := New(c).Permit(t.Context(), bind.NewTransactOptions(relayerKey, tmpl), NewPermitRequest(contract, owner, spender, amount, deadline, sig))
+	signed, err := NewERC2612Writer(c).Permit(t.Context(), bind.NewTransactOptions(relayerKey, tmpl), NewPermitRequest(contract, owner, spender, amount, deadline, sig))
 	require.NoError(t, err)
 	hash, err := signed.Hash()
 	require.NoError(t, err)
@@ -236,7 +236,7 @@ func TestPermitMapsEstimateRevertToSentinel(t *testing.T) {
 				return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(tc.revert) + `"`)})
 			}).Once()
 
-			signed, err := New(c).Permit(t.Context(), bind.NewTransactOptions(ownerKey, tmpl), NewPermitRequest(contract, owner, spender, big.NewInt(1), big.NewInt(1), sig))
+			signed, err := NewERC2612Writer(c).Permit(t.Context(), bind.NewTransactOptions(ownerKey, tmpl), NewPermitRequest(contract, owner, spender, big.NewInt(1), big.NewInt(1), sig))
 			require.ErrorIs(t, err, tc.want)
 			require.NotErrorIs(t, err, tc.wantNo)
 			var rpcErr *rpc.ResponseError
@@ -265,7 +265,7 @@ func TestPermitReturnsSignedTxOnBroadcastFailure(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32000, Message: "nonce too low"}).Twice()
 
-	signed, err := New(c).Permit(t.Context(), bind.NewTransactOptions(ownerKey, tmpl), NewPermitRequest(contract, owner, spender, big.NewInt(1), big.NewInt(1), sig))
+	signed, err := NewERC2612Writer(c).Permit(t.Context(), bind.NewTransactOptions(ownerKey, tmpl), NewPermitRequest(contract, owner, spender, big.NewInt(1), big.NewInt(1), sig))
 	require.ErrorContains(t, err, "erc2612: permit: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotErrorIs(t, err, ErrUnknown)
@@ -288,7 +288,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		return nil
 	}).Once()
 
-	_, err = New(c).Nonces(ctx, nil, NewNoncesRequest(contract, owner))
+	_, err = NewERC2612Reader(c).Nonces(ctx, nil, NewNoncesRequest(contract, owner))
 	require.NoError(t, err)
 }
 

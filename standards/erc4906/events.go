@@ -8,7 +8,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 )
 
-// ExtractMetadataUpdates pulls every MetadataUpdate-shaped log out of logs, from any contract; filter by Contract afterward.
+// ExtractMetadataUpdates pulls every MetadataUpdate-shaped log out of logs, from any contract, so filter by Contract afterward.
 func ExtractMetadataUpdates(logs []core.Log) ([]MetadataUpdateEvent, error) {
 	var updates []MetadataUpdateEvent
 	for i, log := range logs {
@@ -38,7 +38,7 @@ func ExtractMetadataUpdates(logs []core.Log) ([]MetadataUpdateEvent, error) {
 	return updates, nil
 }
 
-// ExtractBatchMetadataUpdates pulls every BatchMetadataUpdate-shaped log out of logs; see ExtractMetadataUpdates.
+// ExtractBatchMetadataUpdates pulls every BatchMetadataUpdate-shaped log out of logs, like ExtractMetadataUpdates.
 func ExtractBatchMetadataUpdates(logs []core.Log) ([]BatchMetadataUpdateEvent, error) {
 	var updates []BatchMetadataUpdateEvent
 	for i, log := range logs {

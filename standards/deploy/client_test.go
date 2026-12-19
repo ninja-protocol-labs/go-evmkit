@@ -2,7 +2,6 @@ package deploy
 
 import (
 	"context"
-	"encoding/json/jsontext"
 	"errors"
 	"fmt"
 	"math/big"
@@ -33,8 +32,6 @@ func TestDeploysSignAndSend(t *testing.T) {
 	initCode, err := deployment.InitCode()
 	require.NoError(t, err)
 	nicksData := append(append([]byte{}, deterministic.Salt[:]...), initCode...)
-	erc2470Data, err := EncodeERC2470Deploy(deterministic)
-	require.NoError(t, err)
 
 	for _, tc := range []struct {
 		name     string
@@ -77,15 +74,6 @@ func TestDeploysSignAndSend(t *testing.T) {
 			nicksData,
 			func(c rpc.Client, opts *bind.TransactOptions) (core.Transaction, error) {
 				return NewNicksDeployer(c).Deploy(t.Context(), opts, NewCreate2Request(factory, deterministic))
-			},
-		},
-		{
-			"erc2470",
-			nil,
-			factory,
-			erc2470Data,
-			func(c rpc.Client, opts *bind.TransactOptions) (core.Transaction, error) {
-				return NewERC2470Deployer(c).Deploy(t.Context(), opts, NewCreate2Request(factory, deterministic))
 			},
 		},
 	} {
@@ -151,11 +139,7 @@ func TestDeployAddress(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, nicks.Equal(want))
 
-	erc2470, err := NewERC2470Deployer(nil).DeployAddress(NewCreate2Request(factory, deployment))
-	require.NoError(t, err)
-	require.True(t, erc2470.Equal(want))
-
-	other, err := NewNicksDeployer(nil).DeployAddress(NewCreate2Request(DefaultERC2470SingletonFactory, deployment))
+	other, err := NewNicksDeployer(nil).DeployAddress(NewCreate2Request(types.MustNewAddressFromHex("0xce0042B868300000d44A59004Da54A005ffdcf9f"), deployment))
 	require.NoError(t, err)
 	require.False(t, other.Equal(want))
 
@@ -186,78 +170,10 @@ func TestDeployAddress(t *testing.T) {
 
 	_, err = NewNicksDeployer(nil).DeployAddress(NewCreate2Request(nil, deployment))
 	require.EqualError(t, err, "deploy: deployAddress: "+NewCreate2Request(nil, deployment).Validate().Error())
-	_, err = NewERC2470Deployer(nil).DeployAddress(&Create2Request{})
+	_, err = NewNicksDeployer(nil).DeployAddress(&Create2Request{})
 	require.EqualError(t, err, "deploy: deployAddress: "+(&Create2Request{}).Validate().Error())
 	_, err = NewNicksDeployer(nil).DeployAddress(NewCreate2Request(factory, NewDeterministicContractDeployment(NewContractDeployment([]byte{0x60}, abi.NewTypes(abi.Uint256), nil), [32]byte{})))
 	require.ErrorContains(t, err, "deploy: deployAddress: deploy: initCode: ")
-}
-
-func TestCallDeployReturnsSimulatedAddress(t *testing.T) {
-	factory := types.MustNewAddressFromHex("0xce0042B868300000d44A59004Da54A005ffdcf9f")
-	from := types.MustNewAddressFromHex("0x6667c8dc9fbfec411e7c1ee2b24de960149f930f")
-	deployment := NewDeterministicContractDeployment(NewContractDeployment([]byte{0x60, 0x80}, nil, nil), [32]byte{0x05})
-	calldata, err := EncodeERC2470Deploy(deployment)
-	require.NoError(t, err)
-	deployed := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
-	deployedWord, err := abi.Pack(abi.NewTypes(abi.Address), deployed)
-	require.NoError(t, err)
-	zeroWord, err := abi.Pack(abi.NewTypes(abi.Address), types.ZeroAddress())
-	require.NoError(t, err)
-
-	c := mocks.NewClient(t)
-	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-		require.Equal(t, rpc.MethodETHCall, e.Method)
-		params := e.Params.([]any)
-		call := params[0].(*rpc.CallArgs)
-		require.Equal(t, factory.String(), call.To)
-		require.Equal(t, from.String(), call.From)
-		require.Equal(t, encoding.Hex.EncodePrefixed(calldata), call.Data)
-		require.Equal(t, "0x1b4", params[1])
-		*e.Result.(*string) = encoding.Hex.EncodePrefixed(deployedWord)
-		return nil
-	}).Once()
-
-	got, err := NewERC2470Deployer(c).CallDeploy(t.Context(), bind.NewCallOptions().WithFrom(from).WithBlock("0x1b4"), NewCreate2Request(factory, deployment))
-	require.NoError(t, err)
-	require.True(t, got.Equal(deployed))
-
-	c = mocks.NewClient(t)
-	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-		*e.Result.(*string) = encoding.Hex.EncodePrefixed(zeroWord)
-		return nil
-	}).Once()
-
-	got, err = NewERC2470Deployer(c).CallDeploy(t.Context(), nil, NewCreate2Request(factory, deployment))
-	require.Nil(t, got)
-	require.ErrorIs(t, err, ErrDeploymentFailed)
-	require.EqualError(t, err, "deploy: callERC2470: deployment failed")
-}
-
-func TestCallDeployRejectsMalformedResult(t *testing.T) {
-	factory := types.MustNewAddressFromHex("0xce0042B868300000d44A59004Da54A005ffdcf9f")
-	deployment := NewDeterministicContractDeployment(NewContractDeployment([]byte{0x60, 0x80}, nil, nil), [32]byte{0x05})
-
-	for _, result := range []string{"0x", "0xzz", "0x01", "not hex"} {
-		t.Run(result, func(t *testing.T) {
-			c := mocks.NewClient(t)
-			c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
-				*e.Result.(*string) = result
-				return nil
-			}).Once()
-
-			got, err := NewERC2470Deployer(c).CallDeploy(t.Context(), nil, NewCreate2Request(factory, deployment))
-			require.Nil(t, got)
-			require.ErrorContains(t, err, "deploy: callERC2470: ")
-			require.NotErrorIs(t, err, ErrDeploymentFailed)
-		})
-	}
-
-	revert := &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x"`)}
-	c := mocks.NewClient(t)
-	c.EXPECT().Call(mock.Anything, mock.Anything).Return(revert).Once()
-	got, err := NewERC2470Deployer(c).CallDeploy(t.Context(), nil, NewCreate2Request(factory, deployment))
-	require.Nil(t, got)
-	require.ErrorIs(t, err, revert)
 }
 
 func TestDeployersRejectInvalidRequestWithoutRPC(t *testing.T) {
@@ -280,15 +196,6 @@ func TestDeployersRejectInvalidRequestWithoutRPC(t *testing.T) {
 	require.EqualError(t, err, "deploy: nicks: "+NewCreate2Request(nil, NewDeterministicContractDeployment(badArgs, [32]byte{})).Validate().Error())
 	_, err = NewNicksDeployer(c).Deploy(ctx, opts, NewCreate2Request(factory, NewDeterministicContractDeployment(badArgs, [32]byte{})))
 	require.ErrorContains(t, err, "deploy: nicks: deploy: initCode: ")
-
-	_, err = NewERC2470Deployer(c).Deploy(ctx, opts, NewCreate2Request(factory, nil))
-	require.EqualError(t, err, "deploy: erc2470: "+NewCreate2Request(factory, nil).Validate().Error())
-	_, err = NewERC2470Deployer(c).Deploy(ctx, opts, NewCreate2Request(factory, NewDeterministicContractDeployment(badArgs, [32]byte{})))
-	require.ErrorContains(t, err, "deploy: erc2470: deploy: encodeERC2470Deploy: ")
-
-	_, err = NewERC2470Deployer(c).CallDeploy(ctx, nil, &Create2Request{Factory: factory})
-	require.EqualError(t, err, "deploy: callERC2470: "+(&Create2Request{Factory: factory}).Validate().Error())
-	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 
 	deployment := NewDeterministicContractDeployment(NewContractDeployment([]byte{0x60}, nil, nil), [32]byte{})
 	_, err = NewNicksDeployer(c).Deploy(ctx, nil, NewCreate2Request(factory, deployment))
@@ -361,26 +268,16 @@ func TestCallsPropagateContext(t *testing.T) {
 	deployment := NewDeterministicContractDeployment(NewContractDeployment([]byte{0x60, 0x80}, nil, nil), [32]byte{0x05})
 	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
 	require.NoError(t, err)
-	deployedWord, err := abi.Pack(abi.NewTypes(abi.Address), types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"))
-	require.NoError(t, err)
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(got context.Context, e rpc.Element) error {
 		require.Equal(t, "deploy", got.Value(marker{}))
-		if e.Method == rpc.MethodETHSendRawTransaction {
-			raw, err := encoding.Hex.Decode(e.Params.([]any)[0].(string))
-			require.NoError(t, err)
-			*e.Result.(*string) = core.Keccak256(raw).String()
-			return nil
-		}
-		if e.Method == rpc.MethodETHCall {
-			*e.Result.(*string) = encoding.Hex.EncodePrefixed(deployedWord)
-		}
+		require.Equal(t, rpc.MethodETHSendRawTransaction, e.Method)
+		raw, err := encoding.Hex.Decode(e.Params.([]any)[0].(string))
+		require.NoError(t, err)
+		*e.Result.(*string) = core.Keccak256(raw).String()
 		return nil
-	}).Times(4)
-
-	_, err = NewERC2470Deployer(c).CallDeploy(ctx, nil, NewCreate2Request(factory, deployment))
-	require.NoError(t, err)
+	}).Twice()
 
 	for i, send := range []func(opts *bind.TransactOptions) error{
 		func(opts *bind.TransactOptions) error {
@@ -389,10 +286,6 @@ func TestCallsPropagateContext(t *testing.T) {
 		},
 		func(opts *bind.TransactOptions) error {
 			_, err := NewNicksDeployer(c).Deploy(ctx, opts, NewCreate2Request(factory, deployment))
-			return err
-		},
-		func(opts *bind.TransactOptions) error {
-			_, err := NewERC2470Deployer(c).Deploy(ctx, opts, NewCreate2Request(factory, deployment))
 			return err
 		},
 	} {

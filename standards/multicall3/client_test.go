@@ -297,7 +297,7 @@ func TestCallAggregate3ValueSendsTotalValue(t *testing.T) {
 				return nil
 			}).Once()
 
-			got, err := New(c).CallAggregate3Value(t.Context(), tc.opts, NewAggregate3ValueRequest(contract, tc.calls))
+			got, err := NewMulticall3Reader(c).CallAggregate3Value(t.Context(), tc.opts, NewAggregate3ValueRequest(contract, tc.calls))
 			require.NoError(t, err)
 			require.Equal(t, wantResults, got)
 			if tc.opts != nil {
@@ -399,7 +399,7 @@ func TestReadsMapRevertToSentinel(t *testing.T) {
 			c := mocks.NewClient(t)
 			c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: tc.data}).Once()
 
-			results, err := New(c).CallAggregate3(t.Context(), nil, NewAggregate3Request(contract, []Call3{NewCall3(target, false, nil)}))
+			results, err := NewMulticall3Reader(c).CallAggregate3(t.Context(), nil, NewAggregate3Request(contract, []Call3{NewCall3(target, false, nil)}))
 			require.Nil(t, results)
 			require.ErrorContains(t, err, "multicall3: callAggregate3: ")
 			for _, want := range tc.want {
@@ -419,7 +419,7 @@ func TestGetBasefeeMapsResponseErrorToNotImplemented(t *testing.T) {
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32000, Message: "invalid opcode: BASEFEE"}).Once()
-	n, err := New(c).GetBasefee(t.Context(), nil, NewGetBasefeeRequest(contract))
+	n, err := NewMulticall3Reader(c).GetBasefee(t.Context(), nil, NewGetBasefeeRequest(contract))
 	require.Nil(t, n)
 	require.ErrorIs(t, err, ErrBasefeeNotImplemented)
 	require.EqualError(t, err, "multicall3: getBasefee: basefee opcode not implemented: rpc error -32000: invalid opcode: BASEFEE")
@@ -427,7 +427,7 @@ func TestGetBasefeeMapsResponseErrorToNotImplemented(t *testing.T) {
 	transport := errors.New("dial tcp: connection refused")
 	c = mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(transport).Once()
-	n, err = New(c).GetBasefee(t.Context(), nil, NewGetBasefeeRequest(contract))
+	n, err = NewMulticall3Reader(c).GetBasefee(t.Context(), nil, NewGetBasefeeRequest(contract))
 	require.Nil(t, n)
 	require.ErrorIs(t, err, transport)
 	require.NotErrorIs(t, err, ErrBasefeeNotImplemented)
@@ -445,7 +445,7 @@ func TestReadsRejectMalformedResult(t *testing.T) {
 				*e.Result.(*string) = result
 				return nil
 			}).Times(5)
-			m := New(c)
+			m := NewMulticall3Reader(c)
 
 			agg, err := m.CallAggregate(t.Context(), nil, NewAggregateRequest(contract, []Call{NewCall(target, nil)}))
 			require.Nil(t, agg)
@@ -793,7 +793,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revert) + `"`)})
 	}).Once()
 
-	signed, err := New(c).Aggregate3(t.Context(), bind.NewTransactOptions(key, tmpl), NewAggregate3Request(contract, []Call3{NewCall3(target, false, []byte{0xde, 0xad})}))
+	signed, err := NewMulticall3Writer(c).Aggregate3(t.Context(), bind.NewTransactOptions(key, tmpl), NewAggregate3Request(contract, []Call3{NewCall3(target, false, []byte{0xde, 0xad})}))
 	require.ErrorIs(t, err, ErrCallFailed)
 	require.NotErrorIs(t, err, ErrUnknown)
 	require.Nil(t, signed)
@@ -815,7 +815,7 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32000, Message: "insufficient funds for gas * price + value"}).Twice()
 
-	signed, err := New(c).Aggregate3Value(t.Context(), bind.NewTransactOptions(key, tmpl), NewAggregate3ValueRequest(contract, []Call3Value{NewCall3Value(target, true, big.NewInt(77), nil)}))
+	signed, err := NewMulticall3Writer(c).Aggregate3Value(t.Context(), bind.NewTransactOptions(key, tmpl), NewAggregate3ValueRequest(contract, []Call3Value{NewCall3Value(target, true, big.NewInt(77), nil)}))
 	require.ErrorContains(t, err, "multicall3: aggregate3Value: ")
 	require.ErrorContains(t, err, "insufficient funds")
 	require.NotErrorIs(t, err, ErrUnknown)
@@ -851,7 +851,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		return nil
 	}).Twice()
 
-	_, err = New(c).GetBlockNumber(ctx, nil, NewGetBlockNumberRequest(contract))
+	_, err = NewMulticall3Reader(c).GetBlockNumber(ctx, nil, NewGetBlockNumberRequest(contract))
 	require.NoError(t, err)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
@@ -860,7 +860,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		WithGasLimit(200_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, err = New(c).Aggregate3(ctx, bind.NewTransactOptions(key, tmpl), NewAggregate3Request(contract, []Call3{NewCall3(target, true, nil)}))
+	_, err = NewMulticall3Writer(c).Aggregate3(ctx, bind.NewTransactOptions(key, tmpl), NewAggregate3Request(contract, []Call3{NewCall3(target, true, nil)}))
 	require.NoError(t, err)
 }
 
