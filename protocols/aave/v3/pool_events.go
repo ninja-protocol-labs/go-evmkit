@@ -265,6 +265,60 @@ func ExtractReserveUsedAsCollateralDisabled(logs []core.Log) ([]ReserveUsedAsCol
 	return events, nil
 }
 
+// ExtractLiquidationCalls pulls every LiquidationCall log out of logs, from any Aave V3 Pool; pass only non-removed logs from trusted contracts, since one malformed match fails the whole call.
+func ExtractLiquidationCalls(logs []core.Log) ([]LiquidationCallEvent, error) {
+	var events []LiquidationCallEvent
+	for i, log := range logs {
+		if len(log.Topics) == 0 || log.Topics[0] == nil {
+			continue
+		}
+		var topic0 abi.Topic
+		copy(topic0[:], log.Topics[0].Bytes())
+		if !liquidationCallEvent.Matches(topic0) || len(log.Topics) != liquidationCallEvent.TopicCount() {
+			continue
+		}
+
+		topics, err := abi.TopicsFromHashes(log.Topics)
+		if err != nil {
+			return nil, fmt.Errorf("aavev3: extractLiquidationCalls: logs[%d]: %w", i, err)
+		}
+		vals, err := liquidationCallEvent.Decode(topics, log.Data)
+		if err != nil {
+			return nil, fmt.Errorf("aavev3: extractLiquidationCalls: logs[%d]: %w", i, err)
+		}
+		collateralAsset, ok := vals[0].(*types.Address)
+		if !ok {
+			return nil, fmt.Errorf("aavev3: extractLiquidationCalls: logs[%d]: unexpected decoded type for collateralAsset: %T", i, vals[0])
+		}
+		debtAsset, ok := vals[1].(*types.Address)
+		if !ok {
+			return nil, fmt.Errorf("aavev3: extractLiquidationCalls: logs[%d]: unexpected decoded type for debtAsset: %T", i, vals[1])
+		}
+		user, ok := vals[2].(*types.Address)
+		if !ok {
+			return nil, fmt.Errorf("aavev3: extractLiquidationCalls: logs[%d]: unexpected decoded type for user: %T", i, vals[2])
+		}
+		debtToCover, ok := vals[3].(*big.Int)
+		if !ok {
+			return nil, fmt.Errorf("aavev3: extractLiquidationCalls: logs[%d]: unexpected decoded type for debtToCover: %T", i, vals[3])
+		}
+		liquidatedCollateralAmount, ok := vals[4].(*big.Int)
+		if !ok {
+			return nil, fmt.Errorf("aavev3: extractLiquidationCalls: logs[%d]: unexpected decoded type for liquidatedCollateralAmount: %T", i, vals[4])
+		}
+		liquidator, ok := vals[5].(*types.Address)
+		if !ok {
+			return nil, fmt.Errorf("aavev3: extractLiquidationCalls: logs[%d]: unexpected decoded type for liquidator: %T", i, vals[5])
+		}
+		receiveAToken, ok := vals[6].(bool)
+		if !ok {
+			return nil, fmt.Errorf("aavev3: extractLiquidationCalls: logs[%d]: unexpected decoded type for receiveAToken: %T", i, vals[6])
+		}
+		events = append(events, *NewLiquidationCallEvent(log.Address, collateralAsset, debtAsset, user, debtToCover, liquidatedCollateralAmount, liquidator, receiveAToken))
+	}
+	return events, nil
+}
+
 // ExtractUserEModeSets pulls every UserEModeSet log out of logs, from any Aave V3 Pool; pass only non-removed logs from trusted contracts, since one malformed match fails the whole call.
 func ExtractUserEModeSets(logs []core.Log) ([]UserEModeSetEvent, error) {
 	var events []UserEModeSetEvent

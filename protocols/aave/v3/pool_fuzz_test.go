@@ -376,3 +376,48 @@ func FuzzUiGetUserReservesDataRoundTrip(f *testing.F) {
 		}
 	})
 }
+
+// go test -run '^$' -fuzz '^FuzzExtractLiquidationCallsRoundTrip$' -fuzztime=10s ./protocols/aave/v3
+func FuzzExtractLiquidationCallsRoundTrip(f *testing.F) {
+	f.Add(make([]byte, 20), make([]byte, 20), make([]byte, 20), make([]byte, 20), []byte{}, []byte{}, false)
+	f.Add([]byte{0x42}, []byte{0xba}, []byte{0x83}, []byte{0x0a}, []byte{0x05, 0xf5, 0xe1, 0x00}, []byte{0xff}, true)
+
+	f.Fuzz(func(t *testing.T, collateralRaw, debtRaw, userRaw, liquidatorRaw, debtToCoverRaw, collateralAmountRaw []byte, receiveAToken bool) {
+		if len(debtToCoverRaw) > 32 {
+			debtToCoverRaw = debtToCoverRaw[:32]
+		}
+		if len(collateralAmountRaw) > 32 {
+			collateralAmountRaw = collateralAmountRaw[:32]
+		}
+		collateral := types.NewAddressFromBytes(collateralRaw)
+		debt := types.NewAddressFromBytes(debtRaw)
+		user := types.NewAddressFromBytes(userRaw)
+		liquidator := types.NewAddressFromBytes(liquidatorRaw)
+		debtToCover := new(big.Int).SetBytes(debtToCoverRaw)
+		collateralAmount := new(big.Int).SetBytes(collateralAmountRaw)
+		topic0, ok := liquidationCallEvent.Topic0()
+		require.True(t, ok)
+		data, err := abi.Pack(abi.NewTypes(abi.Uint256, abi.Uint256, abi.Address, abi.Bool), debtToCover, collateralAmount, liquidator, receiveAToken)
+		require.NoError(t, err)
+		logs := []core.Log{{
+			Address: user,
+			Topics:  []*types.Hash{types.NewHashFromBytes(topic0[:]), types.NewHashFromBytes(collateral.Bytes()), types.NewHashFromBytes(debt.Bytes()), types.NewHashFromBytes(user.Bytes())},
+			Data:    data,
+		}}
+
+		got, err := ExtractLiquidationCalls(logs)
+		require.NoError(t, err)
+		require.Len(t, got, 1)
+		require.True(t, got[0].CollateralAsset.Equal(collateral))
+		require.True(t, got[0].DebtAsset.Equal(debt))
+		require.True(t, got[0].User.Equal(user))
+		require.Zero(t, got[0].DebtToCover.Cmp(debtToCover))
+		require.Zero(t, got[0].LiquidatedCollateralAmount.Cmp(collateralAmount))
+		require.True(t, got[0].Liquidator.Equal(liquidator))
+		require.Equal(t, receiveAToken, got[0].ReceiveAToken)
+
+		logs[0].Data = append(data[:len(data)-1:len(data)-1], 0x02)
+		_, err = ExtractLiquidationCalls(logs)
+		require.Error(t, err)
+	})
+}
