@@ -1253,6 +1253,9 @@ func (s *PoolSuite) Test29DebtPermitDomainMatchesSeparator() {
 	e := erc2612.New(s.client)
 	separator, err := e.DomainSeparator(s.ctx, nil, erc2612.NewDomainSeparatorRequest(s.debt))
 	if err != nil {
+		data, callErr := bind.Call(s.ctx, s.client, nil, s.debt, erc2612.EncodeDomainSeparator())
+		rpcErr, isRPC := errors.AsType[*rpc.ResponseError](callErr)
+		s.Require().True((callErr == nil && len(data) == 0) || (isRPC && rpcErr.Reverted()), "DOMAIN_SEPARATOR failed for a reason other than a missing function: %v (probe: %d bytes, %v)", err, len(data), callErr)
 		s.T().Logf("Pool %s Test29DebtPermitDomainMatchesSeparator Result", s.pool)
 		s.T().Logf("\tPool revision %d (permit wrapped in try/catch from 4: %t)", revision, revision >= 4)
 		s.T().Logf("\tdebt asset %s has no ERC-2612 DOMAIN_SEPARATOR, permit cases fall back to allowances: %v", s.debt, err)
