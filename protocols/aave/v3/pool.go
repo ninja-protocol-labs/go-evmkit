@@ -29,6 +29,9 @@ type IPool interface {
 	GetConfiguration(ctx context.Context, opts *bind.CallOptions, req *GetConfigurationRequest) (*ReserveConfiguration, error)
 	GetUserConfiguration(ctx context.Context, opts *bind.CallOptions, req *GetUserConfigurationRequest) (*UserConfiguration, error)
 	GetUserEMode(ctx context.Context, opts *bind.CallOptions, req *GetUserEModeRequest) (*big.Int, error)
+	GetReserveNormalizedIncome(ctx context.Context, opts *bind.CallOptions, req *GetReserveNormalizedIncomeRequest) (*big.Int, error)
+	GetReserveNormalizedVariableDebt(ctx context.Context, opts *bind.CallOptions, req *GetReserveNormalizedVariableDebtRequest) (*big.Int, error)
+	GetRevision(ctx context.Context, opts *bind.CallOptions, req *GetRevisionRequest) (uint64, error)
 }
 
 var _ IPool = (*Pool)(nil)
@@ -373,6 +376,73 @@ func (p *Pool) GetUserEMode(ctx context.Context, opts *bind.CallOptions, req *Ge
 	out, err := DecodeGetUserEMode(data)
 	if err != nil {
 		return nil, fmt.Errorf("aavev3: getUserEMode: %w", err)
+	}
+
+	return out, nil
+}
+
+// GetReserveNormalizedIncome returns the reserve's liquidity index at the call's block in ray.
+func (p *Pool) GetReserveNormalizedIncome(ctx context.Context, opts *bind.CallOptions, req *GetReserveNormalizedIncomeRequest) (*big.Int, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev3: getReserveNormalizedIncome: %w", err)
+	}
+
+	calldata, err := EncodeGetReserveNormalizedIncome(req.Asset)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: getReserveNormalizedIncome: %w", err)
+	}
+
+	data, err := bind.Call(ctx, p.c, opts, req.Contract, calldata)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: getReserveNormalizedIncome: %w", MapRevertError(err))
+	}
+
+	out, err := DecodeGetReserveNormalizedIncome(data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: getReserveNormalizedIncome: %w", err)
+	}
+
+	return out, nil
+}
+
+// GetReserveNormalizedVariableDebt returns the reserve's variable borrow index at the call's block in ray.
+func (p *Pool) GetReserveNormalizedVariableDebt(ctx context.Context, opts *bind.CallOptions, req *GetReserveNormalizedVariableDebtRequest) (*big.Int, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev3: getReserveNormalizedVariableDebt: %w", err)
+	}
+
+	calldata, err := EncodeGetReserveNormalizedVariableDebt(req.Asset)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: getReserveNormalizedVariableDebt: %w", err)
+	}
+
+	data, err := bind.Call(ctx, p.c, opts, req.Contract, calldata)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: getReserveNormalizedVariableDebt: %w", MapRevertError(err))
+	}
+
+	out, err := DecodeGetReserveNormalizedVariableDebt(data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: getReserveNormalizedVariableDebt: %w", err)
+	}
+
+	return out, nil
+}
+
+// GetRevision returns POOL_REVISION, the implementation revision the math helpers take.
+func (p *Pool) GetRevision(ctx context.Context, opts *bind.CallOptions, req *GetRevisionRequest) (uint64, error) {
+	if err := req.Validate(); err != nil {
+		return 0, fmt.Errorf("aavev3: poolRevision: %w", err)
+	}
+
+	data, err := bind.Call(ctx, p.c, opts, req.Contract, EncodePoolRevision())
+	if err != nil {
+		return 0, fmt.Errorf("aavev3: poolRevision: %w", MapRevertError(err))
+	}
+
+	out, err := DecodePoolRevision(data)
+	if err != nil {
+		return 0, fmt.Errorf("aavev3: poolRevision: %w", err)
 	}
 
 	return out, nil

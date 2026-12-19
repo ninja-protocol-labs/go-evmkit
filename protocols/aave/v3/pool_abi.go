@@ -46,6 +46,9 @@ var (
 	getConfigurationFn              = abi.NewFunction("getConfiguration", abi.NewTypes(abi.Address), abi.NewTypes(abi.Uint256))
 	getUserConfigurationFn          = abi.NewFunction("getUserConfiguration", abi.NewTypes(abi.Address), abi.NewTypes(abi.Uint256))
 	getUserEModeFn                  = abi.NewFunction("getUserEMode", abi.NewTypes(abi.Address), abi.NewTypes(abi.Uint256))
+	getReserveNormalizedIncomeFn    = abi.NewFunction("getReserveNormalizedIncome", abi.NewTypes(abi.Address), abi.NewTypes(abi.Uint256))
+	getReserveNormalizedDebtFn      = abi.NewFunction("getReserveNormalizedVariableDebt", abi.NewTypes(abi.Address), abi.NewTypes(abi.Uint256))
+	poolRevisionFn                  = abi.NewFunction("POOL_REVISION", nil, abi.NewTypes(abi.Uint256))
 )
 
 // Events from IPool.
@@ -625,6 +628,59 @@ func DecodeGetUserEMode(data []byte) (*big.Int, error) {
 		return nil, fmt.Errorf("aavev3: decodeGetUserEMode: category %s does not fit uint8", category)
 	}
 	return category, nil
+}
+
+// EncodeGetReserveNormalizedIncome returns the calldata for getReserveNormalizedIncome(asset).
+func EncodeGetReserveNormalizedIncome(asset *types.Address) ([]byte, error) {
+	data, err := getReserveNormalizedIncomeFn.EncodeCall(asset)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: encodeGetReserveNormalizedIncome: %w", err)
+	}
+	return data, nil
+}
+
+// DecodeGetReserveNormalizedIncome decodes the return data of getReserveNormalizedIncome, the liquidity index now in ray.
+func DecodeGetReserveNormalizedIncome(data []byte) (*big.Int, error) {
+	out, err := getReserveNormalizedIncomeFn.DecodeSingleReturn[*big.Int](data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: decodeGetReserveNormalizedIncome: %w", err)
+	}
+	return out, nil
+}
+
+// EncodeGetReserveNormalizedVariableDebt returns the calldata for getReserveNormalizedVariableDebt(asset).
+func EncodeGetReserveNormalizedVariableDebt(asset *types.Address) ([]byte, error) {
+	data, err := getReserveNormalizedDebtFn.EncodeCall(asset)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: encodeGetReserveNormalizedVariableDebt: %w", err)
+	}
+	return data, nil
+}
+
+// DecodeGetReserveNormalizedVariableDebt decodes the return data of getReserveNormalizedVariableDebt, the borrow index now in ray.
+func DecodeGetReserveNormalizedVariableDebt(data []byte) (*big.Int, error) {
+	out, err := getReserveNormalizedDebtFn.DecodeSingleReturn[*big.Int](data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: decodeGetReserveNormalizedVariableDebt: %w", err)
+	}
+	return out, nil
+}
+
+// EncodePoolRevision returns the calldata for POOL_REVISION().
+func EncodePoolRevision() []byte {
+	return poolRevisionFn.SelectorBytes()
+}
+
+// DecodePoolRevision decodes the return data of POOL_REVISION, rejecting a revision above uint64.
+func DecodePoolRevision(data []byte) (uint64, error) {
+	out, err := poolRevisionFn.DecodeSingleReturn[*big.Int](data)
+	if err != nil {
+		return 0, fmt.Errorf("aavev3: decodePoolRevision: %w", err)
+	}
+	if !out.IsUint64() {
+		return 0, fmt.Errorf("aavev3: decodePoolRevision: revision %s does not fit uint64", out)
+	}
+	return out.Uint64(), nil
 }
 
 // EncodeAddressesProvider returns the calldata for ADDRESSES_PROVIDER().
