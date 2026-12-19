@@ -126,16 +126,19 @@ func TestQuoterRequestsValidate(t *testing.T) {
 		{"quoteExactInput nil", (*QuoteExactInputRequest)(nil).Validate(), "invalid request: request is nil"},
 		{"quoteExactInput empty", (&QuoteExactInputRequest{}).Validate(), "invalid request: contract is nil"},
 		{"quoteExactInput nil contract", (&QuoteExactInputRequest{Path: path, AmountIn: big.NewInt(1)}).Validate(), "invalid request: contract is nil"},
-		{"quoteExactInput empty path", (&QuoteExactInputRequest{Contract: quoter, Path: []byte{}, AmountIn: big.NewInt(1)}).Validate(), "invalid request: path is empty"},
+		{"quoteExactInput empty path", (&QuoteExactInputRequest{Contract: quoter, Path: []byte{}, AmountIn: big.NewInt(1)}).Validate(), "invalid request: path: invalid path: length 0 is not 20 + 23*n with n >= 1"},
 		{"quoteExactInput nil amountIn", (&QuoteExactInputRequest{Contract: quoter, Path: path}).Validate(), "invalid request: amountIn is nil"},
 		{"quoteExactInput valid", (&QuoteExactInputRequest{Contract: quoter, Path: path, AmountIn: big.NewInt(1)}).Validate(), ""},
 		{"quoteExactOutput nil", (*QuoteExactOutputRequest)(nil).Validate(), "invalid request: request is nil"},
 		{"quoteExactOutput empty", (&QuoteExactOutputRequest{}).Validate(), "invalid request: contract is nil"},
 		{"quoteExactOutput nil contract", (&QuoteExactOutputRequest{Path: path, AmountOut: big.NewInt(1)}).Validate(), "invalid request: contract is nil"},
-		{"quoteExactOutput empty path", (&QuoteExactOutputRequest{Contract: quoter, Path: []byte{}, AmountOut: big.NewInt(1)}).Validate(), "invalid request: path is empty"},
+		{"quoteExactOutput empty path", (&QuoteExactOutputRequest{Contract: quoter, Path: []byte{}, AmountOut: big.NewInt(1)}).Validate(), "invalid request: path: invalid path: length 0 is not 20 + 23*n with n >= 1"},
 		{"quoteExactOutput nil amountOut", (&QuoteExactOutputRequest{Contract: quoter, Path: path}).Validate(), "invalid request: amountOut is nil"},
 		{"quoteExactOutput valid", (&QuoteExactOutputRequest{Contract: quoter, Path: path, AmountOut: big.NewInt(1)}).Validate(), ""},
-		{"quoteExactInput malformed path accepted", (&QuoteExactInputRequest{Contract: quoter, Path: []byte{0x01}, AmountIn: big.NewInt(1)}).Validate(), ""},
+		{"quoteExactInput one-byte path", (&QuoteExactInputRequest{Contract: quoter, Path: []byte{0x01}, AmountIn: big.NewInt(1)}).Validate(), "invalid request: path: invalid path: length 1 is not 20 + 23*n with n >= 1"},
+		{"quoteExactInput 44-byte path", (&QuoteExactInputRequest{Contract: quoter, Path: make([]byte, 44), AmountIn: big.NewInt(1)}).Validate(), "invalid request: path: invalid path: length 44 is not 20 + 23*n with n >= 1"},
+		{"quoteExactOutput 67-byte path", (&QuoteExactOutputRequest{Contract: quoter, Path: make([]byte, 67), AmountOut: big.NewInt(1)}).Validate(), "invalid request: path: invalid path: length 67 is not 20 + 23*n with n >= 1"},
+		{"quoteExactOutput 66-byte path", (&QuoteExactOutputRequest{Contract: quoter, Path: make([]byte, 66), AmountOut: big.NewInt(1)}).Validate(), ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if tc.want == "" {

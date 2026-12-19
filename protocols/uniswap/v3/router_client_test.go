@@ -336,7 +336,7 @@ func TestRouterMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 
 	_, err = r.ExactInput(ctx, opts, NewExactInputRequest(router, NewExactInputParams(nil, c, big.NewInt(1), big.NewInt(0)), nil))
-	require.EqualError(t, err, "uniswapv3: exactInput: invalid request: params.path is empty")
+	require.EqualError(t, err, "uniswapv3: exactInput: invalid request: params.path: invalid path: length 0 is not 20 + 23*n with n >= 1")
 
 	_, err = r.ExactInputSingle(ctx, opts, NewExactInputSingleRequest(router, NewExactInputSingleParams(a, b, big.NewInt(1<<24), c, big.NewInt(1), big.NewInt(0), big.NewInt(0)), nil))
 	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)

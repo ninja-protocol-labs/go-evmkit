@@ -105,8 +105,8 @@ func (r *QuoteExactInputRequest) Validate() error {
 		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
 	}
 
-	if len(r.Path) == 0 {
-		return fmt.Errorf("%w: path is empty", bind.ErrInvalidRequest)
+	if _, err := PathHopCount(r.Path); err != nil {
+		return fmt.Errorf("%w: path: %w", bind.ErrInvalidRequest, err)
 	}
 
 	if r.AmountIn == nil {
@@ -169,8 +169,8 @@ func (r *QuoteExactOutputRequest) Validate() error {
 		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
 	}
 
-	if len(r.Path) == 0 {
-		return fmt.Errorf("%w: path is empty", bind.ErrInvalidRequest)
+	if _, err := PathHopCount(r.Path); err != nil {
+		return fmt.Errorf("%w: path: %w", bind.ErrInvalidRequest, err)
 	}
 
 	if r.AmountOut == nil {

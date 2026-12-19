@@ -53,13 +53,21 @@ func EncodePath(tokens []*types.Address, fees []*big.Int) ([]byte, error) {
 	return path, nil
 }
 
+// PathHopCount returns the hops in a v3 path, rejecting any length but 20 + 23*n with n >= 1, since Path.sol drops a trailing remainder.
+func PathHopCount(path []byte) (int, error) {
+	if len(path) < pathAddressLen+pathHopLen || (len(path)-pathAddressLen)%pathHopLen != 0 {
+		return 0, fmt.Errorf("%w: length %d is not 20 + 23*n with n >= 1", ErrInvalidPath, len(path))
+	}
+	return (len(path) - pathAddressLen) / pathHopLen, nil
+}
+
 // DecodePath splits a v3 swap path back into its tokens and per-hop fees.
 func DecodePath(path []byte) ([]*types.Address, []*big.Int, error) {
-	if len(path) < pathAddressLen+pathHopLen || (len(path)-pathAddressLen)%pathHopLen != 0 {
-		return nil, nil, fmt.Errorf("uniswapv3: decodePath: %w: length %d is not 20 + 23*n with n >= 1", ErrInvalidPath, len(path))
+	hops, err := PathHopCount(path)
+	if err != nil {
+		return nil, nil, fmt.Errorf("uniswapv3: decodePath: %w", err)
 	}
 
-	hops := (len(path) - pathAddressLen) / pathHopLen
 	tokens := make([]*types.Address, 0, hops+1)
 	fees := make([]*big.Int, 0, hops)
 

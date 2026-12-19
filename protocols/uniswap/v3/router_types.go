@@ -593,8 +593,8 @@ func validateExactInputParams(p *ExactInputParams) error {
 		return fmt.Errorf("%w: params is nil", bind.ErrInvalidRequest)
 	}
 
-	if len(p.Path) == 0 {
-		return fmt.Errorf("%w: params.path is empty", bind.ErrInvalidRequest)
+	if _, err := PathHopCount(p.Path); err != nil {
+		return fmt.Errorf("%w: params.path: %w", bind.ErrInvalidRequest, err)
 	}
 
 	if p.Recipient == nil {
@@ -653,8 +653,8 @@ func validateExactOutputParams(p *ExactOutputParams) error {
 		return fmt.Errorf("%w: params is nil", bind.ErrInvalidRequest)
 	}
 
-	if len(p.Path) == 0 {
-		return fmt.Errorf("%w: params.path is empty", bind.ErrInvalidRequest)
+	if _, err := PathHopCount(p.Path); err != nil {
+		return fmt.Errorf("%w: params.path: %w", bind.ErrInvalidRequest, err)
 	}
 
 	if p.Recipient == nil {
