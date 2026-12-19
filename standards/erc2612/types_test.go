@@ -164,3 +164,21 @@ func TestRequestsValidate(t *testing.T) {
 		})
 	}
 }
+
+func TestNilPermitHashAndSignReturnInvalidRequest(t *testing.T) {
+	key, err := types.GeneratePrivateKey()
+	require.NoError(t, err)
+	contract := types.MustNewAddressFromHex("0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d")
+	domain := eip712.NewDomain("evmkit test token", DefaultVersion, big.NewInt(1), contract, nil)
+	var p *Permit
+
+	h, err := p.Hash(domain)
+	require.Nil(t, h)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "erc2612: hash: invalid request: permit is nil")
+
+	sig, err := p.Sign(domain, key)
+	require.Nil(t, sig)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "erc2612: hash: invalid request: permit is nil")
+}

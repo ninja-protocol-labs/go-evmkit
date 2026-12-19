@@ -426,3 +426,27 @@ func TestNewPositionManagerEventsSetFields(t *testing.T) {
 	require.Equal(t, &SubscriptionEvent{Contract: pm, TokenID: big.NewInt(1), Subscriber: testHooks}, NewSubscriptionEvent(pm, big.NewInt(1), testHooks))
 	require.Equal(t, &UnsubscriptionEvent{Contract: pm, TokenID: big.NewInt(2), Subscriber: testHooks}, NewUnsubscriptionEvent(pm, big.NewInt(2), testHooks))
 }
+
+func TestNilERC721PermitsHashAndSignReturnInvalidRequest(t *testing.T) {
+	key, err := types.GeneratePrivateKey()
+	require.NoError(t, err)
+	domain := NewPositionManagerDomain(big.NewInt(1), types.MustNewAddressFromHex("0x4b2c77d209d3405f41a037ec6c77f7f5b8e2ca80"))
+	var p *ERC721Permit
+	var all *ERC721PermitForAll
+
+	h, err := p.Hash(domain)
+	require.Nil(t, h)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "uniswapv4: erc721Permit: hash: invalid request: permit is nil")
+	sig, err := p.Sign(domain, key)
+	require.Nil(t, sig)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+
+	h, err = all.Hash(domain)
+	require.Nil(t, h)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "uniswapv4: erc721PermitForAll: hash: invalid request: permit is nil")
+	sig, err = all.Sign(domain, key)
+	require.Nil(t, sig)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+}

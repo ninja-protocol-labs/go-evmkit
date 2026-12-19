@@ -471,3 +471,18 @@ func TestNewNFPMRequestsSetFields(t *testing.T) {
 	require.Equal(t, &NFPMCollectRequest{Contract: nfpm, Params: collectParams}, NewNFPMCollectRequest(nfpm, collectParams))
 	require.Equal(t, &NFPMBurnRequest{Contract: nfpm, TokenID: big.NewInt(11)}, NewNFPMBurnRequest(nfpm, big.NewInt(11)))
 }
+
+func TestNilNFTPermitHashAndSignReturnInvalidRequest(t *testing.T) {
+	key, err := types.GeneratePrivateKey()
+	require.NoError(t, err)
+	domain := NewNFTPermitDomain(big.NewInt(1), types.MustNewAddressFromHex("0xC36442b4a4522E871399CD717aBDD847Ab11FE88"))
+	var p *NFTPermit
+
+	h, err := p.Hash(domain)
+	require.Nil(t, h)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "uniswapv3: hash: invalid request: permit is nil")
+	sig, err := p.Sign(domain, key)
+	require.Nil(t, sig)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+}

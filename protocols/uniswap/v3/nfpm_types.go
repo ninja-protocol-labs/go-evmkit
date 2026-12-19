@@ -751,6 +751,10 @@ func NewNFTPermit(spender *types.Address, tokenId, nonce, deadline *big.Int) *NF
 
 // Hash returns the signable EIP-712 digest for p under domain.
 func (p *NFTPermit) Hash(domain *eip712.Domain) (*types.Hash, error) {
+	if p == nil {
+		return nil, fmt.Errorf("uniswapv3: hash: %w: permit is nil", bind.ErrInvalidRequest)
+	}
+
 	message := eip712.Message{
 		nftPermitSpenderFieldName:  p.Spender,
 		nftPermitTokenIdFieldName:  p.TokenId,

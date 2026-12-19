@@ -46,6 +46,10 @@ func NewDelegation(delegatee *types.Address, nonce, expiry *big.Int) *Delegation
 
 // Hash returns the signable EIP-712 digest for d under domain.
 func (d *Delegation) Hash(domain *eip712.Domain) (*types.Hash, error) {
+	if d == nil {
+		return nil, fmt.Errorf("erc5805: hash: %w: delegation is nil", bind.ErrInvalidRequest)
+	}
+
 	message := map[string]any{
 		delegateeName: d.Delegatee,
 		nonceName:     d.Nonce,

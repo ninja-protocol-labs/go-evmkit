@@ -184,6 +184,9 @@ func NewERC721Permit(spender *types.Address, tokenID, nonce, deadline *big.Int) 
 
 // Hash returns the signable EIP-712 digest for p under domain.
 func (p *ERC721Permit) Hash(domain *eip712.Domain) (*types.Hash, error) {
+	if p == nil {
+		return nil, fmt.Errorf("uniswapv4: erc721Permit: hash: %w: permit is nil", bind.ErrInvalidRequest)
+	}
 	message := eip712.Message{
 		"spender":  p.Spender,
 		"tokenId":  p.TokenID,
@@ -232,6 +235,9 @@ func NewERC721PermitForAll(operator *types.Address, approved bool, nonce, deadli
 
 // Hash returns the signable EIP-712 digest for p under domain.
 func (p *ERC721PermitForAll) Hash(domain *eip712.Domain) (*types.Hash, error) {
+	if p == nil {
+		return nil, fmt.Errorf("uniswapv4: erc721PermitForAll: hash: %w: permit is nil", bind.ErrInvalidRequest)
+	}
 	message := eip712.Message{
 		"operator": p.Operator,
 		"approved": p.Approved,

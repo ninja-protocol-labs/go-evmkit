@@ -54,6 +54,10 @@ func NewPermit(owner, spender *types.Address, value, nonce, deadline *big.Int) *
 
 // Hash returns the signable EIP-712 digest for p under domain.
 func (p *Permit) Hash(domain *eip712.Domain) (*types.Hash, error) {
+	if p == nil {
+		return nil, fmt.Errorf("erc2612: hash: %w: permit is nil", bind.ErrInvalidRequest)
+	}
+
 	message := map[string]any{
 		ownerName:    p.Owner,
 		spenderName:  p.Spender,
