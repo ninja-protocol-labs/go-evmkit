@@ -98,3 +98,21 @@ func TestRequestValidate(t *testing.T) {
 		require.EqualError(t, tc.err, tc.want, tc.name)
 	}
 }
+
+func TestNilDelegationHashAndSignReturnInvalidRequest(t *testing.T) {
+	key, err := types.GeneratePrivateKey()
+	require.NoError(t, err)
+	contract := types.MustNewAddressFromHex("0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d")
+	domain := eip712.NewDomain("evmkit votes", DefaultVersion, big.NewInt(1), contract, nil)
+	var d *Delegation
+
+	h, err := d.Hash(domain)
+	require.Nil(t, h)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "erc5805: hash: invalid request: delegation is nil")
+
+	sig, err := d.Sign(domain, key)
+	require.Nil(t, sig)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "erc5805: hash: invalid request: delegation is nil")
+}
