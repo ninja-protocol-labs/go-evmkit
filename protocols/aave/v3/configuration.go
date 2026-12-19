@@ -202,7 +202,7 @@ func (u *UserConfiguration) IsUsingAsCollateral(id uint16) (bool, error) {
 	return u.bit(2*int(id) + 1), nil
 }
 
-// IsEmpty reports whether the user neither borrows nor uses collateral anywhere.
+// IsEmpty reports whether the user neither borrows nor uses collateral anywhere; aToken balances held as non-collateral do not show here.
 func (u *UserConfiguration) IsEmpty() bool {
 	return u == nil || u.Data == nil || u.Data.Sign() == 0
 }
