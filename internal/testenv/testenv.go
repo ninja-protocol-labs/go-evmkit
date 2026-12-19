@@ -132,6 +132,7 @@ type AaveV3AddressBook struct {
 	PoolAddressesProvider string
 	Pool                  string
 	WrappedTokenGateway   string
+	UiPoolDataProvider    string
 	Faucet                string
 	WrappedNative         string
 	DebtAsset             string
