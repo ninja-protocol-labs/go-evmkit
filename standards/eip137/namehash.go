@@ -29,7 +29,7 @@ func Labelhash(label string) *types.Hash {
 	return core.Keccak256([]byte(label))
 }
 
-// Subnode returns keccak256(node ‖ label), the node setSubnodeOwner(node, label, …) creates; nil counts as the zero hash.
+// Subnode returns keccak256(node ‖ label), the node setSubnodeOwner creates, treating nil as the zero hash.
 func Subnode(node, label *types.Hash) *types.Hash {
 	buf := make([]byte, 2*types.HashLength)
 	if node != nil {

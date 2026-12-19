@@ -33,7 +33,7 @@ func DecodeSupportsInterface(data []byte) (bool, error) {
 	return ok, nil
 }
 
-// MapRevertError maps an execution revert (rpc.ResponseError.Reverted) to ErrNotImplementedERC165; node and transport errors are returned unchanged.
+// MapRevertError maps an execution revert to ErrNotImplementedERC165 and returns other errors unchanged.
 func MapRevertError(err error) error {
 	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
 	if ok && rpcErr == nil {

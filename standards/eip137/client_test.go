@@ -72,7 +72,8 @@ func TestReadErrorsAreWrapped(t *testing.T) {
 	transport := errors.New("dial tcp: connection refused")
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(transport).Times(4)
-	client := New(c)
+	client := NewRegistryReader(c)
+	resolverClient := NewAddrResolverReader(c)
 
 	_, err := client.Owner(t.Context(), nil, NewNodeRequest(registry, Namehash("eth")))
 	require.ErrorIs(t, err, transport)
@@ -84,7 +85,7 @@ func TestReadErrorsAreWrapped(t *testing.T) {
 	require.ErrorIs(t, err, transport)
 	require.ErrorContains(t, err, "eip137: ttl: ")
 	require.Zero(t, ttl)
-	_, err = client.Addr(t.Context(), nil, NewNodeRequest(registry, Namehash("eth")))
+	_, err = resolverClient.Addr(t.Context(), nil, NewNodeRequest(registry, Namehash("eth")))
 	require.ErrorIs(t, err, transport)
 	require.ErrorContains(t, err, "eip137: addr: ")
 }
@@ -96,7 +97,8 @@ func TestReadsRejectUndecodableReturns(t *testing.T) {
 		*e.Result.(*string) = "0x"
 		return nil
 	}).Times(4)
-	client := New(c)
+	client := NewRegistryReader(c)
+	resolverClient := NewAddrResolverReader(c)
 
 	owner, err := client.Owner(t.Context(), nil, NewNodeRequest(eoa, Namehash("eth")))
 	require.ErrorContains(t, err, "eip137: owner: eip137: decodeOwner: ")
@@ -107,7 +109,7 @@ func TestReadsRejectUndecodableReturns(t *testing.T) {
 	ttl, err := client.TTL(t.Context(), nil, NewNodeRequest(eoa, Namehash("eth")))
 	require.ErrorContains(t, err, "eip137: ttl: eip137: decodeTTL: ")
 	require.Zero(t, ttl)
-	addr, err := client.Addr(t.Context(), nil, NewNodeRequest(eoa, Namehash("eth")))
+	addr, err := resolverClient.Addr(t.Context(), nil, NewNodeRequest(eoa, Namehash("eth")))
 	require.ErrorContains(t, err, "eip137: addr: eip137: decodeAddr: ")
 	require.Nil(t, addr)
 }
@@ -135,7 +137,7 @@ func TestWritesSendCalldata(t *testing.T) {
 		*e.Result.(*string) = core.Keccak256(raw).String()
 		return nil
 	}).Times(4)
-	client := New(c)
+	client := NewRegistryWriter(c)
 
 	setOwnerTx, err := client.SetOwner(t.Context(), opts, NewSetOwnerRequest(registry, Namehash("foo.eth"), beef))
 	require.NoError(t, err)
@@ -189,7 +191,7 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32000, Message: "nonce too low"}).Twice()
 
-	signed, err := New(c).SetTTL(t.Context(), bind.NewTransactOptions(key, tmpl), NewSetTTLRequest(registry, Namehash("eth"), 60))
+	signed, err := NewRegistryWriter(c).SetTTL(t.Context(), bind.NewTransactOptions(key, tmpl), NewSetTTLRequest(registry, Namehash("eth"), 60))
 	require.ErrorContains(t, err, "eip137: setTTL: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotNil(t, signed)
@@ -199,40 +201,43 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 func TestInvalidRequestsDoNotCallRPC(t *testing.T) {
 	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xa11ce))
 	require.NoError(t, err)
-	client := New(mocks.NewClient(t))
+	c := mocks.NewClient(t)
+	reader := NewRegistryReader(c)
+	resolverClient := NewAddrResolverReader(c)
+	writer := NewRegistryWriter(c)
 	opts := bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil))
 	registry := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
 
 	for _, req := range []*NodeRequest{nil, NewNodeRequest(nil, Namehash("eth")), NewNodeRequest(registry, nil)} {
-		_, err = client.Owner(t.Context(), nil, req)
+		_, err = reader.Owner(t.Context(), nil, req)
 		require.ErrorIs(t, err, bind.ErrInvalidRequest)
 		require.ErrorContains(t, err, "eip137: owner: ")
-		_, err = client.Resolver(t.Context(), nil, req)
+		_, err = reader.Resolver(t.Context(), nil, req)
 		require.ErrorIs(t, err, bind.ErrInvalidRequest)
 		require.ErrorContains(t, err, "eip137: resolver: ")
-		_, err = client.TTL(t.Context(), nil, req)
+		_, err = reader.TTL(t.Context(), nil, req)
 		require.ErrorIs(t, err, bind.ErrInvalidRequest)
 		require.ErrorContains(t, err, "eip137: ttl: ")
-		_, err = client.Addr(t.Context(), nil, req)
+		_, err = resolverClient.Addr(t.Context(), nil, req)
 		require.ErrorIs(t, err, bind.ErrInvalidRequest)
 		require.ErrorContains(t, err, "eip137: addr: ")
 	}
 
-	signed, err := client.SetOwner(t.Context(), opts, NewSetOwnerRequest(registry, Namehash("eth"), nil))
+	signed, err := writer.SetOwner(t.Context(), opts, NewSetOwnerRequest(registry, Namehash("eth"), nil))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.ErrorContains(t, err, "eip137: setOwner: ")
 	require.Nil(t, signed)
-	signed, err = client.SetSubnodeOwner(t.Context(), opts, NewSetSubnodeOwnerRequest(registry, Namehash("eth"), nil, registry))
+	signed, err = writer.SetSubnodeOwner(t.Context(), opts, NewSetSubnodeOwnerRequest(registry, Namehash("eth"), nil, registry))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.ErrorContains(t, err, "eip137: setSubnodeOwner: ")
 	require.Nil(t, signed)
 	for _, req := range []*SetResolverRequest{nil, NewSetResolverRequest(registry, nil, registry)} {
-		signed, err = client.SetResolver(t.Context(), opts, req)
+		signed, err = writer.SetResolver(t.Context(), opts, req)
 		require.ErrorIs(t, err, bind.ErrInvalidRequest)
 		require.ErrorContains(t, err, "eip137: setResolver: ")
 		require.Nil(t, signed)
 	}
-	signed, err = client.SetTTL(t.Context(), opts, NewSetTTLRequest(nil, Namehash("eth"), 1))
+	signed, err = writer.SetTTL(t.Context(), opts, NewSetTTLRequest(nil, Namehash("eth"), 1))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.ErrorContains(t, err, "eip137: setTTL: ")
 	require.Nil(t, signed)

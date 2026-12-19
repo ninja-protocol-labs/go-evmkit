@@ -21,7 +21,7 @@ var (
 	addrFn            = abi.NewFunction("addr", abi.NewTypes(abi.Bytes32), abi.NewTypes(abi.Address))
 )
 
-// Registry events have an indexed node; NewOwner also indexes the label.
+// Registry events index the node, and NewOwner also indexes the label.
 var (
 	newOwnerEvent = abi.NewEvent("NewOwner", []abi.EventParam{
 		{Type: abi.Bytes32, Indexed: true},
@@ -169,7 +169,7 @@ func EncodeAddr(node *types.Hash) ([]byte, error) {
 	return data, nil
 }
 
-// DecodeAddr decodes the address addr(node) returned; the zero address means no record.
+// DecodeAddr decodes addr(node), where the zero address means no record.
 func DecodeAddr(data []byte) (*types.Address, error) {
 	out, err := addrFn.DecodeSingleReturn[*types.Address](data)
 	if err != nil {

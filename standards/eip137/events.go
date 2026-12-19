@@ -8,7 +8,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// ExtractNewOwners pulls every NewOwner-shaped log out of logs, from any contract; filter by Contract afterward.
+// ExtractNewOwners pulls every NewOwner-shaped log out of logs from any contract, so filter by Contract afterward.
 func ExtractNewOwners(logs []core.Log) ([]NewOwnerEvent, error) {
 	var events []NewOwnerEvent
 	for i, log := range logs {
@@ -46,7 +46,7 @@ func ExtractNewOwners(logs []core.Log) ([]NewOwnerEvent, error) {
 	return events, nil
 }
 
-// ExtractTransfers pulls every Transfer(bytes32,address)-shaped log out of logs, from any contract; filter by Contract afterward.
+// ExtractTransfers pulls every Transfer(bytes32,address)-shaped log out of logs from any contract, so filter by Contract afterward.
 func ExtractTransfers(logs []core.Log) ([]TransferEvent, error) {
 	var events []TransferEvent
 	for i, log := range logs {
@@ -80,7 +80,7 @@ func ExtractTransfers(logs []core.Log) ([]TransferEvent, error) {
 	return events, nil
 }
 
-// ExtractNewResolvers pulls every NewResolver-shaped log out of logs, from any contract; filter by Contract afterward.
+// ExtractNewResolvers pulls every NewResolver-shaped log out of logs from any contract, so filter by Contract afterward.
 func ExtractNewResolvers(logs []core.Log) ([]NewResolverEvent, error) {
 	var events []NewResolverEvent
 	for i, log := range logs {
@@ -114,7 +114,7 @@ func ExtractNewResolvers(logs []core.Log) ([]NewResolverEvent, error) {
 	return events, nil
 }
 
-// ExtractNewTTLs pulls every NewTTL-shaped log out of logs, from any contract; filter by Contract afterward.
+// ExtractNewTTLs pulls every NewTTL-shaped log out of logs from any contract, so filter by Contract afterward.
 func ExtractNewTTLs(logs []core.Log) ([]NewTTLEvent, error) {
 	var events []NewTTLEvent
 	for i, log := range logs {
@@ -148,7 +148,7 @@ func ExtractNewTTLs(logs []core.Log) ([]NewTTLEvent, error) {
 	return events, nil
 }
 
-// ExtractAddrChanges pulls every AddrChanged-shaped log out of logs, from any contract; filter by Contract afterward.
+// ExtractAddrChanges pulls every AddrChanged-shaped log out of logs from any contract, so filter by Contract afterward.
 func ExtractAddrChanges(logs []core.Log) ([]AddrChangedEvent, error) {
 	var events []AddrChangedEvent
 	for i, log := range logs {
