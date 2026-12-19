@@ -371,6 +371,87 @@ func (r *GetReserveDataRequest) Validate() error {
 	return nil
 }
 
+// GetReserveNormalizedIncomeRequest is getReserveNormalizedIncome(asset)'s input on Contract.
+type GetReserveNormalizedIncomeRequest struct {
+	Contract *types.Address
+	Asset    *types.Address
+}
+
+func NewGetReserveNormalizedIncomeRequest(contract, asset *types.Address) *GetReserveNormalizedIncomeRequest {
+	return &GetReserveNormalizedIncomeRequest{
+		Contract: contract,
+		Asset:    asset,
+	}
+}
+
+func (r *GetReserveNormalizedIncomeRequest) Validate() error {
+	if r == nil {
+		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract == nil {
+		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Asset == nil {
+		return fmt.Errorf("%w: asset is nil", bind.ErrInvalidRequest)
+	}
+
+	return nil
+}
+
+// GetReserveNormalizedVariableDebtRequest is getReserveNormalizedVariableDebt(asset)'s input on Contract.
+type GetReserveNormalizedVariableDebtRequest struct {
+	Contract *types.Address
+	Asset    *types.Address
+}
+
+func NewGetReserveNormalizedVariableDebtRequest(contract, asset *types.Address) *GetReserveNormalizedVariableDebtRequest {
+	return &GetReserveNormalizedVariableDebtRequest{
+		Contract: contract,
+		Asset:    asset,
+	}
+}
+
+func (r *GetReserveNormalizedVariableDebtRequest) Validate() error {
+	if r == nil {
+		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract == nil {
+		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Asset == nil {
+		return fmt.Errorf("%w: asset is nil", bind.ErrInvalidRequest)
+	}
+
+	return nil
+}
+
+// GetRevisionRequest is POOL_REVISION()'s input on Contract.
+type GetRevisionRequest struct {
+	Contract *types.Address
+}
+
+func NewGetRevisionRequest(contract *types.Address) *GetRevisionRequest {
+	return &GetRevisionRequest{
+		Contract: contract,
+	}
+}
+
+func (r *GetRevisionRequest) Validate() error {
+	if r == nil {
+		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract == nil {
+		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	}
+
+	return nil
+}
+
 // GetConfigurationRequest is getConfiguration(asset)'s input on Contract.
 type GetConfigurationRequest struct {
 	Contract *types.Address

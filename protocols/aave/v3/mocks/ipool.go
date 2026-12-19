@@ -569,6 +569,154 @@ func (_c *IPool_GetReserveData_Call) RunAndReturn(run func(ctx context.Context, 
 	return _c
 }
 
+// GetReserveNormalizedIncome provides a mock function for the type IPool
+func (_mock *IPool) GetReserveNormalizedIncome(ctx context.Context, opts *bind.CallOptions, req *v3.GetReserveNormalizedIncomeRequest) (*big.Int, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetReserveNormalizedIncome")
+	}
+
+	var r0 *big.Int
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v3.GetReserveNormalizedIncomeRequest) (*big.Int, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v3.GetReserveNormalizedIncomeRequest) *big.Int); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*big.Int)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *v3.GetReserveNormalizedIncomeRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IPool_GetReserveNormalizedIncome_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetReserveNormalizedIncome'
+type IPool_GetReserveNormalizedIncome_Call struct {
+	*mock.Call
+}
+
+// GetReserveNormalizedIncome is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *v3.GetReserveNormalizedIncomeRequest
+func (_e *IPool_Expecter) GetReserveNormalizedIncome(ctx any, opts any, req any) *IPool_GetReserveNormalizedIncome_Call {
+	return &IPool_GetReserveNormalizedIncome_Call{Call: _e.mock.On("GetReserveNormalizedIncome", ctx, opts, req)}
+}
+
+func (_c *IPool_GetReserveNormalizedIncome_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *v3.GetReserveNormalizedIncomeRequest)) *IPool_GetReserveNormalizedIncome_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *v3.GetReserveNormalizedIncomeRequest
+		if args[2] != nil {
+			arg2 = args[2].(*v3.GetReserveNormalizedIncomeRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IPool_GetReserveNormalizedIncome_Call) Return(intParam *big.Int, err error) *IPool_GetReserveNormalizedIncome_Call {
+	_c.Call.Return(intParam, err)
+	return _c
+}
+
+func (_c *IPool_GetReserveNormalizedIncome_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *v3.GetReserveNormalizedIncomeRequest) (*big.Int, error)) *IPool_GetReserveNormalizedIncome_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetReserveNormalizedVariableDebt provides a mock function for the type IPool
+func (_mock *IPool) GetReserveNormalizedVariableDebt(ctx context.Context, opts *bind.CallOptions, req *v3.GetReserveNormalizedVariableDebtRequest) (*big.Int, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetReserveNormalizedVariableDebt")
+	}
+
+	var r0 *big.Int
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v3.GetReserveNormalizedVariableDebtRequest) (*big.Int, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v3.GetReserveNormalizedVariableDebtRequest) *big.Int); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*big.Int)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *v3.GetReserveNormalizedVariableDebtRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IPool_GetReserveNormalizedVariableDebt_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetReserveNormalizedVariableDebt'
+type IPool_GetReserveNormalizedVariableDebt_Call struct {
+	*mock.Call
+}
+
+// GetReserveNormalizedVariableDebt is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *v3.GetReserveNormalizedVariableDebtRequest
+func (_e *IPool_Expecter) GetReserveNormalizedVariableDebt(ctx any, opts any, req any) *IPool_GetReserveNormalizedVariableDebt_Call {
+	return &IPool_GetReserveNormalizedVariableDebt_Call{Call: _e.mock.On("GetReserveNormalizedVariableDebt", ctx, opts, req)}
+}
+
+func (_c *IPool_GetReserveNormalizedVariableDebt_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *v3.GetReserveNormalizedVariableDebtRequest)) *IPool_GetReserveNormalizedVariableDebt_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *v3.GetReserveNormalizedVariableDebtRequest
+		if args[2] != nil {
+			arg2 = args[2].(*v3.GetReserveNormalizedVariableDebtRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IPool_GetReserveNormalizedVariableDebt_Call) Return(intParam *big.Int, err error) *IPool_GetReserveNormalizedVariableDebt_Call {
+	_c.Call.Return(intParam, err)
+	return _c
+}
+
+func (_c *IPool_GetReserveNormalizedVariableDebt_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *v3.GetReserveNormalizedVariableDebtRequest) (*big.Int, error)) *IPool_GetReserveNormalizedVariableDebt_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // GetReservesList provides a mock function for the type IPool
 func (_mock *IPool) GetReservesList(ctx context.Context, opts *bind.CallOptions, req *v3.GetReservesListRequest) ([]*types.Address, error) {
 	ret := _mock.Called(ctx, opts, req)
@@ -639,6 +787,78 @@ func (_c *IPool_GetReservesList_Call) Return(addresss []*types.Address, err erro
 }
 
 func (_c *IPool_GetReservesList_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *v3.GetReservesListRequest) ([]*types.Address, error)) *IPool_GetReservesList_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetRevision provides a mock function for the type IPool
+func (_mock *IPool) GetRevision(ctx context.Context, opts *bind.CallOptions, req *v3.GetRevisionRequest) (uint64, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetRevision")
+	}
+
+	var r0 uint64
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v3.GetRevisionRequest) (uint64, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v3.GetRevisionRequest) uint64); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		r0 = ret.Get(0).(uint64)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *v3.GetRevisionRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IPool_GetRevision_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetRevision'
+type IPool_GetRevision_Call struct {
+	*mock.Call
+}
+
+// GetRevision is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *v3.GetRevisionRequest
+func (_e *IPool_Expecter) GetRevision(ctx any, opts any, req any) *IPool_GetRevision_Call {
+	return &IPool_GetRevision_Call{Call: _e.mock.On("GetRevision", ctx, opts, req)}
+}
+
+func (_c *IPool_GetRevision_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *v3.GetRevisionRequest)) *IPool_GetRevision_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *v3.GetRevisionRequest
+		if args[2] != nil {
+			arg2 = args[2].(*v3.GetRevisionRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IPool_GetRevision_Call) Return(v uint64, err error) *IPool_GetRevision_Call {
+	_c.Call.Return(v, err)
+	return _c
+}
+
+func (_c *IPool_GetRevision_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *v3.GetRevisionRequest) (uint64, error)) *IPool_GetRevision_Call {
 	_c.Call.Return(run)
 	return _c
 }
