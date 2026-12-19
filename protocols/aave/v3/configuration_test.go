@@ -90,7 +90,12 @@ func (s *ConfigurationSuite) Test01ConfigurationMatchesReserveData() {
 		s.Require().NoError(err, asset.String())
 		s.Require().Zero(conf.Data.Cmp(s.reserves[asset.String()].Configuration), "%s getConfiguration %x, getReserveData %x", asset, conf.Data, s.reserves[asset.String()].Configuration)
 		s.Require().Zero(new(big.Int).Rsh(conf.Data, 253).Sign(), "%s sets unused bits 253-255", asset)
+		s.Require().NoError(conf.Validate(), asset.String())
+		s.Require().NoError(NewReserveConfiguration(s.reserves[asset.String()].Configuration).Validate(), asset.String())
 	}
+
+	s.T().Logf("Pool %s Test01ConfigurationMatchesReserveData Result", s.pool)
+	s.T().Logf("\t%d reserves: getConfiguration equals getReserveData, bits 253-255 clear, Validate passes", len(s.assets))
 }
 
 func (s *ConfigurationSuite) Test02FieldsMatchTheDataProviderAndToken() {
@@ -192,6 +197,7 @@ func (s *ConfigurationSuite) Test03UserConfigurationMatchesPositions() {
 		}
 		uc, err := s.p.GetUserConfiguration(ctx, s.opts, NewGetUserConfigurationRequest(s.pool, user))
 		s.Require().NoError(err, user.String())
+		s.Require().NoError(uc.Validate(), user.String())
 		category, err := s.p.GetUserEMode(ctx, s.opts, NewGetUserEModeRequest(s.pool, user))
 		s.Require().NoError(err, user.String())
 		account, err := s.p.GetUserAccountData(ctx, s.opts, NewGetUserAccountDataRequest(s.pool, user))

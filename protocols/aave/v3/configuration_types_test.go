@@ -6,6 +6,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 )
 
 func TestReserveConfigurationFields(t *testing.T) {
@@ -126,4 +128,43 @@ func TestUserConfigurationBits(t *testing.T) {
 		require.NoError(t, err, name)
 		require.False(t, borrowing, name)
 	}
+}
+
+func TestConfigurationsValidateUint256Word(t *testing.T) {
+	maxWord := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1))
+	twoPow256 := new(big.Int).Lsh(big.NewInt(1), 256)
+
+	require.NoError(t, (*ReserveConfiguration)(nil).Validate())
+	require.NoError(t, (&ReserveConfiguration{}).Validate())
+	require.NoError(t, NewReserveConfiguration(big.NewInt(0)).Validate())
+	require.NoError(t, NewReserveConfiguration(maxWord).Validate())
+
+	negative := NewReserveConfiguration(big.NewInt(-1))
+	require.True(t, negative.IsActive())
+	require.Equal(t, "65535", negative.LTV().String())
+	err := negative.Validate()
+	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
+	require.EqualError(t, err, "aavev3: reserveConfiguration: data -1: abi: integer out of range")
+	err = NewReserveConfiguration(twoPow256).Validate()
+	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
+	require.EqualError(t, err, "aavev3: reserveConfiguration: data 115792089237316195423570985008687907853269984665640564039457584007913129639936: abi: integer out of range")
+
+	require.NoError(t, (*UserConfiguration)(nil).Validate())
+	require.NoError(t, (&UserConfiguration{}).Validate())
+	require.NoError(t, NewUserConfiguration(maxWord).Validate())
+
+	overflow := NewUserConfiguration(twoPow256)
+	require.False(t, overflow.IsEmpty())
+	require.Empty(t, overflow.BorrowedReserveIDs())
+	require.Empty(t, overflow.CollateralReserveIDs())
+	err = overflow.Validate()
+	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
+	require.EqualError(t, err, "aavev3: userConfiguration: data 115792089237316195423570985008687907853269984665640564039457584007913129639936: abi: integer out of range")
+	err = NewUserConfiguration(big.NewInt(-1)).Validate()
+	require.EqualError(t, err, "aavev3: userConfiguration: data -1: abi: integer out of range")
+
+	edited := NewUserConfiguration(big.NewInt(1))
+	require.NoError(t, edited.Validate())
+	edited.Data.Neg(edited.Data)
+	require.ErrorIs(t, edited.Validate(), abi.ErrIntegerOutOfRange)
 }
