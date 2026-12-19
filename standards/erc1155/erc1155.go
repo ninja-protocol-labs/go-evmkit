@@ -113,7 +113,7 @@ func (e *ERC1155) BalanceOf(ctx context.Context, opts *bind.CallOptions, req *Ba
 	return out, nil
 }
 
-// BalanceOfBatch returns each req.Accounts[i]'s balance of req.IDs[i], in the same order.
+// BalanceOfBatch returns each req.Accounts[i]'s balance of req.IDs[i], in the same order; a reply without one balance per pair is rpc.ErrInvalidResponse.
 func (e *ERC1155) BalanceOfBatch(ctx context.Context, opts *bind.CallOptions, req *BalanceOfBatchRequest) ([]*big.Int, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("erc1155: balanceOfBatch: %w", err)
@@ -132,6 +132,10 @@ func (e *ERC1155) BalanceOfBatch(ctx context.Context, opts *bind.CallOptions, re
 	out, err := DecodeBalanceOfBatch(data)
 	if err != nil {
 		return nil, fmt.Errorf("erc1155: balanceOfBatch: %w", err)
+	}
+
+	if len(out) != len(req.Accounts) {
+		return nil, fmt.Errorf("erc1155: balanceOfBatch: %w: %d balances for %d account/id pairs", rpc.ErrInvalidResponse, len(out), len(req.Accounts))
 	}
 
 	return out, nil
