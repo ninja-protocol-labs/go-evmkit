@@ -319,6 +319,54 @@ func TestATokenMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 			_, err := a.CallTransferFrom(ctx, nil, erc20.NewTransferFromRequest(aToken, user, zero, one))
 			return err
 		}, "to is the zero address"},
+		{"callTransfer", func() error {
+			_, err := a.CallTransfer(ctx, nil, erc20.NewTransferRequest(aToken, user, one))
+			return err
+		}, "opts.From is unset, and the aToken would simulate for the zero address"},
+		{"callTransfer", func() error {
+			_, err := a.CallTransfer(ctx, bind.NewCallOptions(), erc20.NewTransferRequest(aToken, user, one))
+			return err
+		}, "opts.From is unset, and the aToken would simulate for the zero address"},
+		{"callTransfer", func() error {
+			_, err := a.CallTransfer(ctx, bind.NewCallOptions().WithFrom(zero), erc20.NewTransferRequest(aToken, user, one))
+			return err
+		}, "opts.From is unset, and the aToken would simulate for the zero address"},
+		{"callTransfer", func() error {
+			_, err := a.CallTransfer(ctx, bind.NewCallOptions().WithFrom(user).WithValue(one), erc20.NewTransferRequest(aToken, user, one))
+			return err
+		}, "value 1 sent to a nonpayable function"},
+		{"callApprove", func() error {
+			_, err := a.CallApprove(ctx, nil, erc20.NewApproveRequest(aToken, user, one))
+			return err
+		}, "opts.From is unset, and the aToken would simulate for the zero address"},
+		{"callApprove", func() error {
+			_, err := a.CallApprove(ctx, bind.NewCallOptions(), erc20.NewApproveRequest(aToken, user, one))
+			return err
+		}, "opts.From is unset, and the aToken would simulate for the zero address"},
+		{"callApprove", func() error {
+			_, err := a.CallApprove(ctx, bind.NewCallOptions().WithFrom(zero), erc20.NewApproveRequest(aToken, user, one))
+			return err
+		}, "opts.From is unset, and the aToken would simulate for the zero address"},
+		{"callApprove", func() error {
+			_, err := a.CallApprove(ctx, bind.NewCallOptions().WithFrom(user).WithValue(one), erc20.NewApproveRequest(aToken, user, one))
+			return err
+		}, "value 1 sent to a nonpayable function"},
+		{"callTransferFrom", func() error {
+			_, err := a.CallTransferFrom(ctx, nil, erc20.NewTransferFromRequest(aToken, user, user, one))
+			return err
+		}, "opts.From is unset, and the aToken would simulate for the zero address"},
+		{"callTransferFrom", func() error {
+			_, err := a.CallTransferFrom(ctx, bind.NewCallOptions(), erc20.NewTransferFromRequest(aToken, user, user, one))
+			return err
+		}, "opts.From is unset, and the aToken would simulate for the zero address"},
+		{"callTransferFrom", func() error {
+			_, err := a.CallTransferFrom(ctx, bind.NewCallOptions().WithFrom(zero), erc20.NewTransferFromRequest(aToken, user, user, one))
+			return err
+		}, "opts.From is unset, and the aToken would simulate for the zero address"},
+		{"callTransferFrom", func() error {
+			_, err := a.CallTransferFrom(ctx, bind.NewCallOptions().WithFrom(user).WithValue(one), erc20.NewTransferFromRequest(aToken, user, user, one))
+			return err
+		}, "value 1 sent to a nonpayable function"},
 		{"transfer", func() error { _, err := a.Transfer(ctx, opts, nil); return err }, "request is nil"},
 		{"transfer", func() error { _, err := a.Transfer(ctx, opts, erc20.NewTransferRequest(zero, user, one)); return err }, "contract is the zero address"},
 		{"transfer", func() error { _, err := a.Transfer(ctx, opts, erc20.NewTransferRequest(aToken, zero, one)); return err }, "to is the zero address"},
@@ -462,12 +510,12 @@ func TestATokenMapsAaveRevertsAndKeepsCause(t *testing.T) {
 	}{
 		{"callTransfer paused", paused[:], func(c *mocks.Client) error {
 			c.EXPECT().Call(mock.Anything, mock.Anything).Return(fmt.Errorf("rpc: eth_call: %w", &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(paused[:]) + `"`)})).Once()
-			_, err := NewAToken(c).CallTransfer(t.Context(), nil, erc20.NewTransferRequest(aToken, user, big.NewInt(1)))
+			_, err := NewAToken(c).CallTransfer(t.Context(), bind.NewCallOptions().WithFrom(user), erc20.NewTransferRequest(aToken, user, big.NewInt(1)))
 			return err
 		}, ErrReservePaused},
 		{"callTransferFrom paused", paused[:], func(c *mocks.Client) error {
 			c.EXPECT().Call(mock.Anything, mock.Anything).Return(fmt.Errorf("rpc: eth_call: %w", &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(paused[:]) + `"`)})).Once()
-			_, err := NewAToken(c).CallTransferFrom(t.Context(), nil, erc20.NewTransferFromRequest(aToken, user, user, big.NewInt(1)))
+			_, err := NewAToken(c).CallTransferFrom(t.Context(), bind.NewCallOptions().WithFrom(user), erc20.NewTransferFromRequest(aToken, user, user, big.NewInt(1)))
 			return err
 		}, ErrReservePaused},
 		{"transfer paused", paused[:], func(c *mocks.Client) error {
@@ -486,7 +534,7 @@ func TestATokenMapsAaveRevertsAndKeepsCause(t *testing.T) {
 		}, ErrInvalidExpiration},
 		{"callTransferFrom over allowance", insufficient, func(c *mocks.Client) error {
 			c.EXPECT().Call(mock.Anything, mock.Anything).Return(fmt.Errorf("rpc: eth_call: %w", &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(insufficient) + `"`)})).Once()
-			_, err := NewAToken(c).CallTransferFrom(t.Context(), nil, erc20.NewTransferFromRequest(aToken, user, user, big.NewInt(2)))
+			_, err := NewAToken(c).CallTransferFrom(t.Context(), bind.NewCallOptions().WithFrom(user), erc20.NewTransferFromRequest(aToken, user, user, big.NewInt(2)))
 			return err
 		}, erc20.ErrInsufficientAllowance},
 		{"transferFrom over allowance", insufficient, func(c *mocks.Client) error {
