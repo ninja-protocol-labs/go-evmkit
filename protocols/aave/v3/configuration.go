@@ -3,6 +3,8 @@ package v3
 import (
 	"fmt"
 	"math/big"
+
+	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 )
 
 // MaxReservesCount is the most reserves a market lists, so the highest reserve ID is MaxReservesCount-1.
@@ -22,6 +24,17 @@ func NewReserveConfiguration(data *big.Int) *ReserveConfiguration {
 	return &ReserveConfiguration{
 		Data: c,
 	}
+}
+
+// Validate reports whether Data fits a uint256 word, as a configuration decoded from the chain always does; nil reads as zero.
+func (r *ReserveConfiguration) Validate() error {
+	if r == nil || r.Data == nil {
+		return nil
+	}
+	if r.Data.Sign() < 0 || r.Data.BitLen() > 256 {
+		return fmt.Errorf("aavev3: reserveConfiguration: data %s: %w", r.Data, abi.ErrIntegerOutOfRange)
+	}
+	return nil
 }
 
 func (r *ReserveConfiguration) field(start, width uint) *big.Int {
@@ -84,12 +97,12 @@ func (r *ReserveConfiguration) IsPaused() bool {
 	return r.flag(60)
 }
 
-// IsBorrowableInIsolation reports bit 61, deprecated in V3.8 and possibly stale there.
+// IsBorrowableInIsolation reports bit 61, removed in v3.7; later markets may keep a stale value.
 func (r *ReserveConfiguration) IsBorrowableInIsolation() bool {
 	return r.flag(61)
 }
 
-// IsSiloedBorrowing reports bit 62, deprecated in V3.8 and possibly stale there.
+// IsSiloedBorrowing reports bit 62, removed in v3.7; later markets may keep a stale value.
 func (r *ReserveConfiguration) IsSiloedBorrowing() bool {
 	return r.flag(62)
 }
@@ -124,22 +137,22 @@ func (r *ReserveConfiguration) EModeCategory() *big.Int {
 	return r.field(168, 8)
 }
 
-// UnbackedMintCap returns bits 176-211 in whole tokens, deprecated in V3.8 and possibly stale there.
+// UnbackedMintCap returns bits 176-211 in whole tokens, removed in v3.4; later markets may keep a stale value.
 func (r *ReserveConfiguration) UnbackedMintCap() *big.Int {
 	return r.field(176, 36)
 }
 
-// DebtCeiling returns bits 212-251 with two decimals, deprecated in V3.8 and possibly stale there.
+// DebtCeiling returns bits 212-251 with two decimals, removed in v3.7; later markets may keep a stale value.
 func (r *ReserveConfiguration) DebtCeiling() *big.Int {
 	return r.field(212, 40)
 }
 
-// IsVirtualAccActive reports bit 252, deprecated in V3.8 where every reserve uses virtual accounting.
+// IsVirtualAccActive reports bit 252, deprecated since v3.4 where every reserve uses virtual accounting.
 func (r *ReserveConfiguration) IsVirtualAccActive() bool {
 	return r.flag(252)
 }
 
-// UserConfiguration is a user's UserConfigurationMap word: reserve ID i borrows at bit 2i and is collateral at bit 2i+1.
+// UserConfiguration is a user's UserConfigurationMap word: reserve ID i (getReserveData(asset).id, not its getReservesList index) borrows at bit 2i and is collateral at bit 2i+1.
 type UserConfiguration struct {
 	Data *big.Int
 }
@@ -153,6 +166,17 @@ func NewUserConfiguration(data *big.Int) *UserConfiguration {
 	return &UserConfiguration{
 		Data: c,
 	}
+}
+
+// Validate reports whether Data fits a uint256 word, as a configuration decoded from the chain always does; nil reads as zero.
+func (u *UserConfiguration) Validate() error {
+	if u == nil || u.Data == nil {
+		return nil
+	}
+	if u.Data.Sign() < 0 || u.Data.BitLen() > 256 {
+		return fmt.Errorf("aavev3: userConfiguration: data %s: %w", u.Data, abi.ErrIntegerOutOfRange)
+	}
+	return nil
 }
 
 func (u *UserConfiguration) bit(i int) bool {
