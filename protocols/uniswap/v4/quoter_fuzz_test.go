@@ -287,7 +287,7 @@ func FuzzQuoterExactInputSingleThroughClient(f *testing.F) {
 	key := NewPoolKey(testCurrency0, testCurrency1, big.NewInt(3000), big.NewInt(60), testHooks)
 
 	f.Fuzz(func(t *testing.T, zeroForOne bool, amountRaw uint64, hookData []byte, block uint64) {
-		amount := new(big.Int).SetUint64(amountRaw)
+		amount := new(big.Int).SetUint64(max(amountRaw, 1))
 		blockTag := encoding.Hex.EncodeUint64(block)
 		word, err := abi.Pack(abi.NewTypes(abi.Uint256, abi.Uint256), new(big.Int).Add(amount, big.NewInt(1)), big.NewInt(21_000))
 		require.NoError(t, err)

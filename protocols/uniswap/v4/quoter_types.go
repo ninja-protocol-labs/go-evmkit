@@ -177,7 +177,15 @@ func (r *QuoteExactOutputSingleRequest) Validate() error {
 		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
 	}
 
-	return validateQuoteExactSingleParams(r.Params)
+	if err := validateQuoteExactSingleParams(r.Params); err != nil {
+		return err
+	}
+
+	if r.Params.ExactAmount.BitLen() > 128 {
+		return fmt.Errorf("%w: params.exactAmount %s exceeds uint128", bind.ErrInvalidRequest, r.Params.ExactAmount)
+	}
+
+	return nil
 }
 
 // QuoteExactOutputRequest is quoteExactOutput(params)'s input on Contract.
@@ -202,7 +210,15 @@ func (r *QuoteExactOutputRequest) Validate() error {
 		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
 	}
 
-	return validateQuoteExactParams(r.Params)
+	if err := validateQuoteExactParams(r.Params); err != nil {
+		return err
+	}
+
+	if r.Params.ExactAmount.BitLen() > 128 {
+		return fmt.Errorf("%w: params.exactAmount %s exceeds uint128", bind.ErrInvalidRequest, r.Params.ExactAmount)
+	}
+
+	return nil
 }
 
 func validateQuoteExactSingleParams(p *QuoteExactSingleParams) error {
@@ -236,6 +252,10 @@ func validateQuoteExactSingleParams(p *QuoteExactSingleParams) error {
 
 	if p.ExactAmount == nil {
 		return fmt.Errorf("%w: params.exactAmount is nil", bind.ErrInvalidRequest)
+	}
+
+	if p.ExactAmount.Sign() <= 0 {
+		return fmt.Errorf("%w: params.exactAmount %s is not positive", bind.ErrInvalidRequest, p.ExactAmount)
 	}
 
 	return nil
@@ -274,6 +294,10 @@ func validateQuoteExactParams(p *QuoteExactParams) error {
 
 	if p.ExactAmount == nil {
 		return fmt.Errorf("%w: params.exactAmount is nil", bind.ErrInvalidRequest)
+	}
+
+	if p.ExactAmount.Sign() <= 0 {
+		return fmt.Errorf("%w: params.exactAmount %s is not positive", bind.ErrInvalidRequest, p.ExactAmount)
 	}
 
 	return nil
