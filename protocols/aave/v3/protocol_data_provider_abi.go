@@ -1,6 +1,7 @@
 package v3
 
 import (
+	"bytes"
 	"fmt"
 	"math/big"
 
@@ -52,7 +53,7 @@ func EncodeGetAllReservesTokens() []byte {
 	return dpGetAllReservesTokensFn.SelectorBytes()
 }
 
-// DecodeGetAllReservesTokens decodes the return data of getAllReservesTokens, encoded with the standard offset 32.
+// DecodeGetAllReservesTokens decodes the return data of getAllReservesTokens, rejecting any reply that is not its canonical ABI encoding.
 func DecodeGetAllReservesTokens(data []byte) ([]TokenData, error) {
 	if len(data) < 64 {
 		return nil, fmt.Errorf("aavev3: decodeGetAllReservesTokens: %d bytes, want at least 64", len(data))
@@ -60,9 +61,15 @@ func DecodeGetAllReservesTokens(data []byte) ([]TokenData, error) {
 	if offset := new(big.Int).SetBytes(data[:32]); offset.Cmp(big.NewInt(32)) != 0 {
 		return nil, fmt.Errorf("aavev3: decodeGetAllReservesTokens: array offset %s, want 32", offset)
 	}
+	if n := new(big.Int).SetBytes(data[32:64]); n.Cmp(big.NewInt(MaxReservesCount)) > 0 {
+		return nil, fmt.Errorf("aavev3: decodeGetAllReservesTokens: %s entries, more than the %d reserves a market can list", n, MaxReservesCount)
+	}
 	elems, err := dpGetAllReservesTokensFn.DecodeSingleReturn[[]any](data)
 	if err != nil {
 		return nil, fmt.Errorf("aavev3: decodeGetAllReservesTokens: %w", err)
+	}
+	if again, err := dpGetAllReservesTokensFn.EncodeReturn(elems); err != nil || !bytes.Equal(again, data) {
+		return nil, fmt.Errorf("aavev3: decodeGetAllReservesTokens: reply of %d bytes is not the canonical encoding of its %d entries", len(data), len(elems))
 	}
 	tokens := make([]TokenData, len(elems))
 	for i, e := range elems {
@@ -88,7 +95,7 @@ func EncodeGetAllATokens() []byte {
 	return dpGetAllATokensFn.SelectorBytes()
 }
 
-// DecodeGetAllATokens decodes the return data of getAllATokens, encoded with the standard offset 32.
+// DecodeGetAllATokens decodes the return data of getAllATokens, rejecting any reply that is not its canonical ABI encoding.
 func DecodeGetAllATokens(data []byte) ([]TokenData, error) {
 	if len(data) < 64 {
 		return nil, fmt.Errorf("aavev3: decodeGetAllATokens: %d bytes, want at least 64", len(data))
@@ -96,9 +103,15 @@ func DecodeGetAllATokens(data []byte) ([]TokenData, error) {
 	if offset := new(big.Int).SetBytes(data[:32]); offset.Cmp(big.NewInt(32)) != 0 {
 		return nil, fmt.Errorf("aavev3: decodeGetAllATokens: array offset %s, want 32", offset)
 	}
+	if n := new(big.Int).SetBytes(data[32:64]); n.Cmp(big.NewInt(MaxReservesCount)) > 0 {
+		return nil, fmt.Errorf("aavev3: decodeGetAllATokens: %s entries, more than the %d reserves a market can list", n, MaxReservesCount)
+	}
 	elems, err := dpGetAllATokensFn.DecodeSingleReturn[[]any](data)
 	if err != nil {
 		return nil, fmt.Errorf("aavev3: decodeGetAllATokens: %w", err)
+	}
+	if again, err := dpGetAllATokensFn.EncodeReturn(elems); err != nil || !bytes.Equal(again, data) {
+		return nil, fmt.Errorf("aavev3: decodeGetAllATokens: reply of %d bytes is not the canonical encoding of its %d entries", len(data), len(elems))
 	}
 	tokens := make([]TokenData, len(elems))
 	for i, e := range elems {

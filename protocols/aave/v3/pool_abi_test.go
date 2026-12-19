@@ -313,6 +313,27 @@ func TestDecodeGetReservesList(t *testing.T) {
 	list, err = DecodeGetReservesList(shifted)
 	require.Nil(t, list)
 	require.EqualError(t, err, "aavev3: decodeGetReservesList: array offset 64, want 32")
+
+	zeroThenWord := append(append(new(big.Int).SetInt64(32).FillBytes(make([]byte, 32)), make([]byte, 32)...), new(big.Int).SetInt64(1).FillBytes(make([]byte, 32))...)
+	list, err = DecodeGetReservesList(zeroThenWord)
+	require.Nil(t, list)
+	require.EqualError(t, err, "aavev3: decodeGetReservesList: reply of 96 bytes is not the canonical encoding of its 0 entries")
+
+	list, err = DecodeGetReservesList(append(append([]byte{}, data...), make([]byte, 32)...))
+	require.Nil(t, list)
+	require.EqualError(t, err, "aavev3: decodeGetReservesList: reply of 288 bytes is not the canonical encoding of its 6 entries")
+
+	count129 := append([]byte{}, data...)
+	copy(count129[32:64], new(big.Int).SetInt64(129).FillBytes(make([]byte, 32)))
+	list, err = DecodeGetReservesList(count129)
+	require.Nil(t, list)
+	require.EqualError(t, err, "aavev3: decodeGetReservesList: 129 entries, more than the 128 reserves a market can list")
+
+	max128 := append(new(big.Int).SetInt64(32).FillBytes(make([]byte, 32)), new(big.Int).SetInt64(128).FillBytes(make([]byte, 32))...)
+	max128 = append(max128, make([]byte, 128*32)...)
+	list, err = DecodeGetReservesList(max128)
+	require.NoError(t, err)
+	require.Len(t, list, 128)
 }
 
 func TestDecodeGetReserveAddressByID(t *testing.T) {

@@ -1,6 +1,7 @@
 package v3
 
 import (
+	"bytes"
 	"encoding/json/v2"
 	"errors"
 	"fmt"
@@ -532,7 +533,7 @@ func EncodeGetReservesList() []byte {
 	return getReservesListFn.SelectorBytes()
 }
 
-// DecodeGetReservesList decodes the return data of getReservesList: the listed underlying assets, encoded with the standard offset 32 and a length word.
+// DecodeGetReservesList decodes the return data of getReservesList: the listed underlying assets, rejecting any reply that is not its canonical ABI encoding.
 func DecodeGetReservesList(data []byte) ([]*types.Address, error) {
 	if len(data) < 64 {
 		return nil, fmt.Errorf("aavev3: decodeGetReservesList: %d bytes, want at least 64", len(data))
@@ -540,9 +541,15 @@ func DecodeGetReservesList(data []byte) ([]*types.Address, error) {
 	if offset := new(big.Int).SetBytes(data[:32]); offset.Cmp(big.NewInt(32)) != 0 {
 		return nil, fmt.Errorf("aavev3: decodeGetReservesList: array offset %s, want 32", offset)
 	}
+	if n := new(big.Int).SetBytes(data[32:64]); n.Cmp(big.NewInt(MaxReservesCount)) > 0 {
+		return nil, fmt.Errorf("aavev3: decodeGetReservesList: %s entries, more than the %d reserves a market can list", n, MaxReservesCount)
+	}
 	elems, err := getReservesListFn.DecodeSingleReturn[[]any](data)
 	if err != nil {
 		return nil, fmt.Errorf("aavev3: decodeGetReservesList: %w", err)
+	}
+	if again, err := getReservesListFn.EncodeReturn(elems); err != nil || !bytes.Equal(again, data) {
+		return nil, fmt.Errorf("aavev3: decodeGetReservesList: reply of %d bytes is not the canonical encoding of its %d entries", len(data), len(elems))
 	}
 	assets := make([]*types.Address, len(elems))
 	for i, e := range elems {
