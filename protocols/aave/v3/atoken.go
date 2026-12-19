@@ -212,7 +212,7 @@ func (t *AToken) GetPreviousIndex(ctx context.Context, opts *bind.CallOptions, r
 	return out, nil
 }
 
-// CallTransfer runs transfer(to, value) on the aToken via eth_call as opts.From; the reply must be one ABI bool word.
+// CallTransfer runs transfer(to, value) on the aToken via eth_call as opts.From, which is required, with no value; the reply must be one ABI bool word.
 func (t *AToken) CallTransfer(ctx context.Context, opts *bind.CallOptions, req *erc20.TransferRequest) (bool, error) {
 	if err := req.Validate(); err != nil {
 		return false, fmt.Errorf("aavev3: callTransfer: %w", err)
@@ -222,6 +222,13 @@ func (t *AToken) CallTransfer(ctx context.Context, opts *bind.CallOptions, req *
 	}
 	if req.To.IsZero() {
 		return false, fmt.Errorf("aavev3: callTransfer: %w: to is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if opts == nil || opts.From == nil || opts.From.IsZero() {
+		return false, fmt.Errorf("aavev3: callTransfer: %w: opts.From is unset, and the aToken would simulate for the zero address", bind.ErrInvalidRequest)
+	}
+	if opts.Value != nil && opts.Value.Sign() != 0 {
+		return false, fmt.Errorf("aavev3: callTransfer: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 
 	calldata, err := erc20.EncodeTransfer(req.To, req.Amount)
@@ -245,7 +252,7 @@ func (t *AToken) CallTransfer(ctx context.Context, opts *bind.CallOptions, req *
 	return out, nil
 }
 
-// CallApprove runs approve(spender, value) on the aToken via eth_call as opts.From; the reply must be one ABI bool word.
+// CallApprove runs approve(spender, value) on the aToken via eth_call as opts.From, which is required, with no value; the reply must be one ABI bool word.
 func (t *AToken) CallApprove(ctx context.Context, opts *bind.CallOptions, req *erc20.ApproveRequest) (bool, error) {
 	if err := req.Validate(); err != nil {
 		return false, fmt.Errorf("aavev3: callApprove: %w", err)
@@ -255,6 +262,13 @@ func (t *AToken) CallApprove(ctx context.Context, opts *bind.CallOptions, req *e
 	}
 	if req.Spender.IsZero() {
 		return false, fmt.Errorf("aavev3: callApprove: %w: spender is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if opts == nil || opts.From == nil || opts.From.IsZero() {
+		return false, fmt.Errorf("aavev3: callApprove: %w: opts.From is unset, and the aToken would simulate for the zero address", bind.ErrInvalidRequest)
+	}
+	if opts.Value != nil && opts.Value.Sign() != 0 {
+		return false, fmt.Errorf("aavev3: callApprove: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 
 	calldata, err := erc20.EncodeApprove(req.Spender, req.Amount)
@@ -278,7 +292,7 @@ func (t *AToken) CallApprove(ctx context.Context, opts *bind.CallOptions, req *e
 	return out, nil
 }
 
-// CallTransferFrom runs transferFrom(from, to, value) on the aToken via eth_call as opts.From; the reply must be one ABI bool word.
+// CallTransferFrom runs transferFrom(from, to, value) on the aToken via eth_call as opts.From, which is required, with no value; the reply must be one ABI bool word.
 func (t *AToken) CallTransferFrom(ctx context.Context, opts *bind.CallOptions, req *erc20.TransferFromRequest) (bool, error) {
 	if err := req.Validate(); err != nil {
 		return false, fmt.Errorf("aavev3: callTransferFrom: %w", err)
@@ -291,6 +305,13 @@ func (t *AToken) CallTransferFrom(ctx context.Context, opts *bind.CallOptions, r
 	}
 	if req.To.IsZero() {
 		return false, fmt.Errorf("aavev3: callTransferFrom: %w: to is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if opts == nil || opts.From == nil || opts.From.IsZero() {
+		return false, fmt.Errorf("aavev3: callTransferFrom: %w: opts.From is unset, and the aToken would simulate for the zero address", bind.ErrInvalidRequest)
+	}
+	if opts.Value != nil && opts.Value.Sign() != 0 {
+		return false, fmt.Errorf("aavev3: callTransferFrom: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 
 	calldata, err := erc20.EncodeTransferFrom(req.From, req.To, req.Amount)
