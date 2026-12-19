@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"math"
 	"math/big"
 	"testing"
 
@@ -343,6 +344,45 @@ func FuzzEstimatePreVerificationGasBounds(f *testing.F) {
 		again, err := EstimatePreVerificationGas(op, &cfg, used, false)
 		require.NoError(t, err)
 		require.Zero(t, without.Cmp(again))
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzEstimatePreVerificationGasConfig$' -fuzztime=10s ./standards/erc4337
+func FuzzEstimatePreVerificationGasConfig(f *testing.F) {
+	f.Add(9.5, 8.2, uint64(4), uint64(10), uint64(4), uint64(1), uint64(0), true)
+	f.Add(-1.0, 8.2, uint64(4), uint64(10), uint64(4), uint64(1), uint64(0), false)
+	f.Add(math.NaN(), math.Inf(1), uint64(4), uint64(10), uint64(4), uint64(1), uint64(0), true)
+	f.Add(math.MaxFloat64, 0.0, ^uint64(0), ^uint64(0), ^uint64(0), uint64(1), ^uint64(0), false)
+	f.Fuzz(func(t *testing.T, wordOverhead, executeOverhead float64, standardCost, floorCost, perNonzero, bundleSize, used uint64, eip7623 bool) {
+		cfg := DefaultPreVerificationGasConfig
+		cfg.PerUserOpWordGasOverhead = wordOverhead
+		cfg.ExecuteUserOpPerWordGasOverhead = executeOverhead
+		cfg.StandardTokenGasCost = standardCost
+		cfg.FloorPerTokenGasCost = floorCost
+		cfg.TokensPerNonzeroByte = perNonzero
+		cfg.ExpectedBundleSize = bundleSize
+		cfg.UseEIP7623 = eip7623
+		op := &UserOperation{
+			Sender:               types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"),
+			Nonce:                big.NewInt(0),
+			CallData:             []byte{0xb6, 0x1d, 0x27, 0xf6, 0x01},
+			CallGasLimit:         big.NewInt(4005),
+			VerificationGasLimit: big.NewInt(149395),
+			PreVerificationGas:   big.NewInt(21000),
+			MaxFeePerGas:         big.NewInt(2),
+			MaxPriorityFeePerGas: big.NewInt(1),
+		}
+
+		got, err := EstimatePreVerificationGas(op, &cfg, used, false)
+		invalid := bundleSize == 0 || wordOverhead < 0 || math.IsNaN(wordOverhead) || math.IsInf(wordOverhead, 0) || executeOverhead < 0 || math.IsNaN(executeOverhead) || math.IsInf(executeOverhead, 0)
+		if err != nil {
+			require.ErrorIs(t, err, bind.ErrInvalidRequest)
+			require.Nil(t, got)
+			return
+		}
+		require.False(t, invalid)
+		require.GreaterOrEqual(t, got.Sign(), 0)
+		require.True(t, got.IsUint64())
 	})
 }
 

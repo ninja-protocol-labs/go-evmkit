@@ -2,6 +2,7 @@ package erc4337
 
 import (
 	"bytes"
+	"math"
 	"math/big"
 	"strings"
 	"testing"
@@ -565,6 +566,13 @@ func TestRequestValidate(t *testing.T) {
 		{"EstimateUserOperationGasRequest config", NewEstimateUserOperationGasRequest(contract, &op, &PreVerificationGasConfig{}, false), "config: invalid request: expected bundle size is zero"},
 		{"PreVerificationGasConfig nil", (*PreVerificationGasConfig)(nil), "invalid request: config is nil"},
 		{"PreVerificationGasConfig bundle size", &PreVerificationGasConfig{}, "invalid request: expected bundle size is zero"},
+		{"PreVerificationGasConfig word overhead negative", &PreVerificationGasConfig{ExpectedBundleSize: 1, PerUserOpWordGasOverhead: -1}, "invalid request: per user op word gas overhead -1 is not a finite non-negative number"},
+		{"PreVerificationGasConfig word overhead NaN", &PreVerificationGasConfig{ExpectedBundleSize: 1, PerUserOpWordGasOverhead: math.NaN()}, "invalid request: per user op word gas overhead NaN is not a finite non-negative number"},
+		{"PreVerificationGasConfig word overhead +Inf", &PreVerificationGasConfig{ExpectedBundleSize: 1, PerUserOpWordGasOverhead: math.Inf(1)}, "invalid request: per user op word gas overhead +Inf is not a finite non-negative number"},
+		{"PreVerificationGasConfig execute overhead negative", &PreVerificationGasConfig{ExpectedBundleSize: 1, ExecuteUserOpPerWordGasOverhead: -0.5}, "invalid request: execute user op per word gas overhead -0.5 is not a finite non-negative number"},
+		{"PreVerificationGasConfig execute overhead NaN", &PreVerificationGasConfig{ExpectedBundleSize: 1, ExecuteUserOpPerWordGasOverhead: math.NaN()}, "invalid request: execute user op per word gas overhead NaN is not a finite non-negative number"},
+		{"PreVerificationGasConfig execute overhead -Inf", &PreVerificationGasConfig{ExpectedBundleSize: 1, ExecuteUserOpPerWordGasOverhead: math.Inf(-1)}, "invalid request: execute user op per word gas overhead -Inf is not a finite non-negative number"},
+		{"EstimateUserOperationGasRequest config NaN", NewEstimateUserOperationGasRequest(contract, &op, &PreVerificationGasConfig{ExpectedBundleSize: 1, PerUserOpWordGasOverhead: math.NaN()}, false), "config: invalid request: per user op word gas overhead NaN is not a finite non-negative number"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -685,6 +693,50 @@ func TestEstimatePreVerificationGas(t *testing.T) {
 	got, err := EstimatePreVerificationGas(eip7702, &PreVerificationGasConfig{}, 0, false)
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.EqualError(t, err, "erc4337: estimatePreVerificationGas: config: invalid request: expected bundle size is zero")
+	require.Nil(t, got)
+
+	nanCfg := DefaultPreVerificationGasConfig
+	nanCfg.PerUserOpWordGasOverhead = math.NaN()
+	got, err = EstimatePreVerificationGas(eip7702, &nanCfg, 0, false)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "erc4337: estimatePreVerificationGas: config: invalid request: per user op word gas overhead NaN is not a finite non-negative number")
+	require.Nil(t, got)
+
+	tokenCfg := DefaultPreVerificationGasConfig
+	tokenCfg.TokensPerNonzeroByte = math.MaxUint64
+	got, err = EstimatePreVerificationGas(eip7702, &tokenCfg, 0, false)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "erc4337: estimatePreVerificationGas: invalid request: calldata tokens overflow uint64")
+	require.Nil(t, got)
+
+	costCfg := DefaultPreVerificationGasConfig
+	costCfg.FloorPerTokenGasCost = math.MaxUint64
+	got, err = EstimatePreVerificationGas(eip7702, &costCfg, 0, false)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "erc4337: estimatePreVerificationGas: invalid request: token gas overflows uint64")
+	require.Nil(t, got)
+
+	got, err = EstimatePreVerificationGas(eip7702, &DefaultPreVerificationGasConfig, math.MaxUint64, false)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "erc4337: estimatePreVerificationGas: invalid request: used gas overflows uint64")
+	require.Nil(t, got)
+
+	wideGas := *eip7702
+	wideGas.CallGasLimit = new(big.Int).Lsh(big.NewInt(1), 70)
+	got, err = EstimatePreVerificationGas(&wideGas, &DefaultPreVerificationGasConfig, 0, false)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "erc4337: estimatePreVerificationGas: invalid request: (callGasLimit + paymasterPostOpGasLimit) / 10 overflows uint64")
+	require.Nil(t, got)
+
+	hugeCfg := legacy
+	hugeCfg.PerUserOpWordGasOverhead = math.MaxFloat64
+	hugeOp := *eip7702
+	hugeOp.Factory = nil
+	hugeOp.CallData = []byte{0x01}
+	got, err = EstimatePreVerificationGas(&hugeOp, &hugeCfg, 0, false)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.ErrorContains(t, err, "erc4337: estimatePreVerificationGas: invalid request: estimate ")
+	require.ErrorContains(t, err, " overflows uint64")
 	require.Nil(t, got)
 
 	got, err = EstimatePreVerificationGas(&UserOperation{}, &DefaultPreVerificationGasConfig, 0, false)
