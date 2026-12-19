@@ -64,6 +64,35 @@ type Type struct {
 // Types is a list of Type, e.g. a function's parameter types.
 type Types []Type
 
+// Clone returns a deep copy of t, sharing no Elem, Components or Names with it.
+func (t Type) Clone() Type {
+	c := Type{
+		Kind: t.Kind,
+		Size: t.Size,
+	}
+	if t.Elem != nil {
+		e := t.Elem.Clone()
+		c.Elem = &e
+	}
+	c.Components = t.Components.Clone()
+	if t.Names != nil {
+		c.Names = append([]string{}, t.Names...)
+	}
+	return c
+}
+
+// Clone returns a deep copy of ts; nil stays nil.
+func (ts Types) Clone() Types {
+	if ts == nil {
+		return nil
+	}
+	c := make(Types, len(ts))
+	for i := range ts {
+		c[i] = ts[i].Clone()
+	}
+	return c
+}
+
 // IsDynamic reports whether values of this type require head/tail encoding
 // (bytes, string, T[], or anything containing one of those).
 func (t Type) IsDynamic() bool {

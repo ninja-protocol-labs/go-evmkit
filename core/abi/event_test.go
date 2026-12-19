@@ -344,3 +344,20 @@ func TestEventTopicCount(t *testing.T) {
 	require.True(t, ok)
 	require.Equal(t, t0, t1, "indexed-ness is not part of the signature, so only TopicCount tells them apart")
 }
+
+func TestNewEventCopiesParams(t *testing.T) {
+	params := []EventParam{{Type: Address, Indexed: true}, {Type: Tuple(Uint256, Slice(Address))}}
+	ev := NewEvent("E", params, false)
+	t0, ok := ev.Topic0()
+	require.True(t, ok)
+
+	params[0] = EventParam{Type: Uint8}
+	params[1].Type.Components[1].Elem.Kind = KindBool
+	require.Equal(t, "E(address,(uint256,address[]))", ev.Signature())
+	require.True(t, ev.Inputs[0].Indexed)
+	got, ok := ev.Topic0()
+	require.True(t, ok)
+	require.Equal(t, t0, got)
+
+	require.Nil(t, NewEvent("E", nil, true).Inputs)
+}

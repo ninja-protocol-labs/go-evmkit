@@ -201,3 +201,14 @@ func TestErrorSelectorKnownValue(t *testing.T) {
 	fn := NewFunction("Foo", NewTypes(Uint256), nil)
 	require.Equal(t, fn.Selector(), e.Selector())
 }
+
+func TestNewErrorCopiesTypes(t *testing.T) {
+	inputs := NewTypes(Uint256, Tuple(Address, Slice(Uint8)))
+	e := NewError("E", inputs)
+	sel := e.Selector()
+
+	inputs[0] = Bool
+	inputs[1].Components[1].Elem.Size = 256
+	require.Equal(t, "E(uint256,(address,uint8[]))", e.Signature())
+	require.Equal(t, sel, e.Selector())
+}

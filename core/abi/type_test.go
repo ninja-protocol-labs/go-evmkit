@@ -215,3 +215,23 @@ func TestTypeStringArrayOfArray(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "uint8[2][3]", outer.String())
 }
+
+func TestTypeCloneSharesNothing(t *testing.T) {
+	inner := Tuple(Address, Slice(Uint256))
+	inner.Names = []string{"to", "amounts"}
+	orig := Slice(inner)
+	c := orig.Clone()
+	require.Equal(t, orig, c)
+
+	c.Elem.Components[0] = Bool
+	c.Elem.Components[1].Elem.Size = 8
+	c.Elem.Names[0] = "x"
+	require.Equal(t, "(address,uint256[])[]", orig.String())
+	require.Equal(t, "to", orig.Elem.Names[0])
+	require.Equal(t, "(bool,uint8[])[]", c.String())
+
+	require.Nil(t, Types(nil).Clone())
+	require.Equal(t, Types{}, Types{}.Clone())
+	require.Nil(t, Uint256.Clone().Names)
+	require.Nil(t, Uint256.Clone().Components)
+}

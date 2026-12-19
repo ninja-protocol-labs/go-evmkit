@@ -217,3 +217,22 @@ func TestFunctionSelectorConcurrent(t *testing.T) {
 	}
 	wg.Wait()
 }
+
+func TestNewFunctionCopiesTypes(t *testing.T) {
+	inputs := NewTypes(Address, Tuple(Uint256, Slice(Address)))
+	outputs := NewTypes(Bool)
+	fn := NewFunction("f", inputs, outputs)
+	sel := fn.Selector()
+
+	inputs[0] = Uint8
+	inputs[1].Components[1].Elem.Kind = KindBool
+	outputs[0] = Uint256
+	require.Equal(t, "f(address,(uint256,address[]))", fn.Signature())
+	require.Equal(t, sel, fn.Selector())
+	require.Equal(t, sel, NewFunction("f", NewTypes(Address, Tuple(Uint256, Slice(Address))), nil).Selector())
+	require.Equal(t, Bool, fn.Outputs[0])
+
+	data, err := fn.EncodeCall(types.ZeroAddress(), []any{big.NewInt(1), []*types.Address{types.ZeroAddress()}})
+	require.NoError(t, err)
+	require.Equal(t, sel[:], data[:4])
+}
