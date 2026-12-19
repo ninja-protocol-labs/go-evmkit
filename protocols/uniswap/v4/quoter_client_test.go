@@ -256,8 +256,11 @@ func TestQuoterMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	_, err = q.CallQuoteExactOutput(ctx, nil, NewQuoteExactOutputRequest(quoter, NewQuoteExactParams(testCurrency0, []PathKey{}, big.NewInt(1))))
 	require.EqualError(t, err, "uniswapv4: callQuoteExactOutput: invalid request: params.path is empty, and V4Quoter would echo exactAmount without swapping")
 	_, err = q.CallQuoteExactOutputSingle(ctx, nil, NewQuoteExactOutputSingleRequest(quoter, NewQuoteExactSingleParams(key, true, new(big.Int).Lsh(big.NewInt(1), 128), nil)))
-	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
-	require.ErrorContains(t, err, "uniswapv4: callQuoteExactOutputSingle: ")
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "uniswapv4: callQuoteExactOutputSingle: invalid request: params.exactAmount 340282366920938463463374607431768211456 exceeds uint128")
+	_, err = q.CallQuoteExactInputSingle(ctx, nil, NewQuoteExactInputSingleRequest(quoter, NewQuoteExactSingleParams(key, true, big.NewInt(0), nil)))
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "uniswapv4: callQuoteExactInputSingle: invalid request: params.exactAmount 0 is not positive")
 	_, err = q.CallQuoteExactOutput(ctx, nil, NewQuoteExactOutputRequest(quoter, NewQuoteExactParams(testCurrency0, []PathKey{*NewPathKey(testCurrency1, big.NewInt(1<<24), big.NewInt(60), testHooks, nil)}, big.NewInt(1))))
 	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
 }
