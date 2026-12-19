@@ -11,7 +11,7 @@ import (
 // SecondsPerYear is MathUtils.SECONDS_PER_YEAR, 365 days without leap years.
 const SecondsPerYear = 365 * 24 * 60 * 60
 
-// Pool revisions where the math changed: v3.2 dropped stable debt, v3.4 swapped the compounding formula, v3.5 rounds by direction, v3.6 counts zero-threshold collateral and v3.7 isolates eMode.
+// Pool revisions where the math changed: v3.2 dropped stable debt, v3.4 swapped the compounding formula, v3.5 rounds by direction, v3.6 counts zero-threshold collateral and v3.7 isolates eMode; revisions above 12 get the latest formulas unchecked.
 const (
 	revisionWithoutStableDebt    = 5
 	revisionTaylorCompounding    = 8
@@ -72,6 +72,9 @@ func LinearInterest(rate *big.Int, elapsed uint64) (*big.Int, error) {
 
 // CompoundedInterest returns MathUtils.calculateCompoundedInterest in ray: a binomial expansion before revision 8 (v3.4), a Taylor series of rate*elapsed from it.
 func CompoundedInterest(revision uint64, rate *big.Int, elapsed uint64) (*big.Int, error) {
+	if revision == 0 {
+		return nil, fmt.Errorf("aavev3: compoundedInterest: %w: revision 0 is not a Pool revision", bind.ErrInvalidRequest)
+	}
 	if !inRange(rate, maxUint128) {
 		return nil, fmt.Errorf("aavev3: compoundedInterest: %w: rate %v is not a uint128", bind.ErrInvalidRequest, rate)
 	}
@@ -151,7 +154,7 @@ func NormalizedIncome(reserve *ReserveDataLegacy, timestamp uint64) (*big.Int, e
 	return out, nil
 }
 
-// NormalizedVariableDebt returns getReserveNormalizedVariableDebt at timestamp: the borrow index compounded since the last update.
+// NormalizedVariableDebt returns getReserveNormalizedVariableDebt at timestamp: the borrow index compounded since the last update, which the next update keeps only if the reserve has variable debt.
 func NormalizedVariableDebt(revision uint64, reserve *ReserveDataLegacy, timestamp uint64) (*big.Int, error) {
 	if reserve == nil {
 		return nil, fmt.Errorf("aavev3: normalizedVariableDebt: %w: reserve is nil", bind.ErrInvalidRequest)
@@ -178,6 +181,9 @@ func NormalizedVariableDebt(revision uint64, reserve *ReserveDataLegacy, timesta
 
 // scaledMath runs one TokenMath conversion: half up before revision 9 (v3.5), else down or up as ceil says.
 func scaledMath(revision uint64, amount, index *big.Int, mul, ceil bool) (*big.Int, error) {
+	if revision == 0 {
+		return nil, fmt.Errorf("%w: revision 0 is not a Pool revision", bind.ErrInvalidRequest)
+	}
 	if !inRange(amount, maxUint256) {
 		return nil, fmt.Errorf("%w: amount %v is not a uint256", bind.ErrInvalidRequest, amount)
 	}
@@ -230,7 +236,7 @@ func ScaledWithdraw(revision uint64, amount, liquidityIndex *big.Int) (*big.Int,
 	return out, nil
 }
 
-// ScaledBorrow returns the scaled debt a borrow of amount mints: rounded half up before revision 9 (v3.5), up from it.
+// ScaledBorrow returns the scaled debt a borrow of amount mints: rounded half up before revision 9 (v3.5), up from it; while the reserve has no variable debt the Pool mints at the stored VariableBorrowIndex, not NormalizedVariableDebt.
 func ScaledBorrow(revision uint64, amount, borrowIndex *big.Int) (*big.Int, error) {
 	out, err := scaledMath(revision, amount, borrowIndex, false, true)
 	if err != nil {

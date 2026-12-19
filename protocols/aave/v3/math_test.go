@@ -588,6 +588,14 @@ func (s *MathSuite) Test09BorrowMatchesPrediction() {
 		price, err := s.o.GetAssetPrice(s.ctx, after, NewOracleAssetRequest(s.oracle, asset))
 		s.Require().NoError(err)
 		if asset.Equal(s.debt) {
+			totalScaled, err := s.a.ScaledTotalSupply(s.ctx, before, NewATokenRequest(pre.VariableDebtTokenAddress))
+			s.Require().NoError(err)
+			source := "NormalizedVariableDebt"
+			if totalScaled.Sign() == 0 {
+				debt = new(big.Int).Set(pre.VariableBorrowIndex)
+				source = "stored VariableBorrowIndex, the reserve had no variable debt"
+			}
+			s.T().Logf("\treserve scaled variable debt %s before the tx, mint index %s from %s", totalScaled, debt, source)
 			minted, err := ScaledBorrow(s.revision, s.debtAmount, debt)
 			s.Require().NoError(err)
 			svAfter, err := s.a.ScaledBalanceOf(s.ctx, after, NewATokenUserRequest(pre.VariableDebtTokenAddress, s.owner))

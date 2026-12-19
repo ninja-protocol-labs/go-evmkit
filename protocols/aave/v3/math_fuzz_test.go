@@ -88,7 +88,7 @@ func FuzzCalculateUserAccountDataInvariants(f *testing.F) {
 		if flags&16 == 16 {
 			(&positions[0]).EMode = &AccountEMode{LTV: uint16(cfgB), LiquidationThreshold: uint16(cfgB >> 16), Collateral: flags&32 == 32, LTVZero: flags&64 == 64, Isolated: flags&128 == 128}
 		}
-		got, err := CalculateUserAccountData(rev%13, positions)
+		got, err := CalculateUserAccountData(rev%12+1, positions)
 		if err != nil {
 			require.ErrorIs(t, err, ErrMathReverts)
 			return
