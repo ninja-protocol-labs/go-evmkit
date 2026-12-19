@@ -4,6 +4,7 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"fmt"
+	"math"
 	"math/big"
 	"slices"
 
@@ -34,6 +35,15 @@ var (
 
 	// ErrTipAboveFeeCap is returned when a type-2 or type-4 transaction's GasTipCap exceeds its GasFeeCap.
 	ErrTipAboveFeeCap = errors.New("core: max priority fee per gas higher than max fee per gas")
+
+	// ErrNonceMax is returned for a tx nonce of 2^64-1, which EIP-2681 makes invalid.
+	ErrNonceMax = errors.New("nonce 2^64-1 is invalid (EIP-2681)")
+
+	// ErrAuthorizationNonceMax is returned for an authorization nonce of 2^64-1, which EIP-7702 never applies.
+	ErrAuthorizationNonceMax = errors.New("authorization nonce 2^64-1 is never applied")
+
+	// ErrAuthorizationNonce is returned when the sender's own authorizations do not carry nonce+1, nonce+2, … in list order.
+	ErrAuthorizationNonce = errors.New("self-sponsored authorization nonce must follow the tx nonce and earlier self authorizations")
 )
 
 // authorizationMagic prefixes the EIP-7702 authorization signing payload.
@@ -83,6 +93,8 @@ type Transaction interface {
 	Chain() *big.Int
 	// MaxFee returns GasLimit × the per-gas price cap (nil prices count as 0); it excludes value and any L1 data or operator fee charged outside gas.
 	MaxFee() *big.Int
+	// Validate rejects nonces that can never apply when sender sends the tx; a nil sender skips the type-4 self-sponsored order check.
+	Validate(sender *types.Address) error
 }
 
 // DecodeTransaction parses a signed transaction, choosing its type from the first byte.
@@ -569,6 +581,14 @@ func (tx *LegacyTx) AddressNonce() uint64 {
 	return tx.Nonce
 }
 
+// Validate fails with ErrNonceMax for a nonce of 2^64-1.
+func (tx *LegacyTx) Validate(_ *types.Address) error {
+	if tx.Nonce == math.MaxUint64 {
+		return ErrNonceMax
+	}
+	return nil
+}
+
 // Amount returns a copy of Value, treating nil as 0.
 func (tx *LegacyTx) Amount() *big.Int {
 	return new(big.Int).Set(rlp.BigOrZero(tx.Value))
@@ -807,6 +827,14 @@ func (tx *DynamicFeeTx) Gas() uint64 {
 // AddressNonce returns Nonce.
 func (tx *DynamicFeeTx) AddressNonce() uint64 {
 	return tx.Nonce
+}
+
+// Validate fails with ErrNonceMax for a nonce of 2^64-1.
+func (tx *DynamicFeeTx) Validate(_ *types.Address) error {
+	if tx.Nonce == math.MaxUint64 {
+		return ErrNonceMax
+	}
+	return nil
 }
 
 // Amount returns a copy of Value, treating nil as 0.
@@ -1079,6 +1107,44 @@ func (tx *SetCodeTx) Gas() uint64 {
 // AddressNonce returns Nonce.
 func (tx *SetCodeTx) AddressNonce() uint64 {
 	return tx.Nonce
+}
+
+// Validate fails with ErrNonceMax or ErrAuthorizationNonceMax for a 2^64-1 nonce, and with ErrAuthorizationNonce unless sender's own
+// signed authorizations carry nonce+1, nonce+2, … below 2^64-1 in list order (EIP-7702 bumps the sender nonce first).
+func (tx *SetCodeTx) Validate(sender *types.Address) error {
+	if tx.Nonce == math.MaxUint64 {
+		return ErrNonceMax
+	}
+	for i := range tx.AuthList {
+		if tx.AuthList[i].Nonce == math.MaxUint64 {
+			return fmt.Errorf("authorization %d: %w", i, ErrAuthorizationNonceMax)
+		}
+	}
+	if sender == nil {
+		return nil
+	}
+
+	selfNonce := tx.Nonce + 1
+	for i := range tx.AuthList {
+		if tx.AuthList[i].Signature.IsZero() {
+			continue
+		}
+		authority, err := tx.AuthList[i].Authority()
+		if err != nil {
+			return fmt.Errorf("authorization %d: %w", i, err)
+		}
+		if !authority.Equal(sender) {
+			continue
+		}
+		if selfNonce == math.MaxUint64 {
+			return fmt.Errorf("authorization %d: %w: nonce %d, no nonce below 2^64-1 follows (tx nonce %d)", i, ErrAuthorizationNonce, tx.AuthList[i].Nonce, tx.Nonce)
+		}
+		if tx.AuthList[i].Nonce != selfNonce {
+			return fmt.Errorf("authorization %d: %w: nonce %d, want %d (tx nonce %d)", i, ErrAuthorizationNonce, tx.AuthList[i].Nonce, selfNonce, tx.Nonce)
+		}
+		selfNonce++
+	}
+	return nil
 }
 
 // Amount returns a copy of Value, treating nil as 0.

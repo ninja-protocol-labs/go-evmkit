@@ -694,3 +694,54 @@ func (_c *Transaction_Type_Call) RunAndReturn(run func() core.TxType) *Transacti
 	_c.Call.Return(run)
 	return _c
 }
+
+// Validate provides a mock function for the type Transaction
+func (_mock *Transaction) Validate(sender *types.Address) error {
+	ret := _mock.Called(sender)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Validate")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(*types.Address) error); ok {
+		r0 = returnFunc(sender)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// Transaction_Validate_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Validate'
+type Transaction_Validate_Call struct {
+	*mock.Call
+}
+
+// Validate is a helper method to define mock.On call
+//   - sender *types.Address
+func (_e *Transaction_Expecter) Validate(sender any) *Transaction_Validate_Call {
+	return &Transaction_Validate_Call{Call: _e.mock.On("Validate", sender)}
+}
+
+func (_c *Transaction_Validate_Call) Run(run func(sender *types.Address)) *Transaction_Validate_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 *types.Address
+		if args[0] != nil {
+			arg0 = args[0].(*types.Address)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *Transaction_Validate_Call) Return(err error) *Transaction_Validate_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *Transaction_Validate_Call) RunAndReturn(run func(sender *types.Address) error) *Transaction_Validate_Call {
+	_c.Call.Return(run)
+	return _c
+}

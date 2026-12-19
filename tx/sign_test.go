@@ -149,9 +149,16 @@ func TestSignRejectsAuthorizationNoncesPastTheLimit(t *testing.T) {
 		WithChainID(big.NewInt(1)).WithNonce(maxNonce).WithGasLimit(100_000).WithGasTipCap(big.NewInt(1)).WithGasFeeCap(big.NewInt(2))
 	signed, err := Sign(t.Context(), mocks.NewClient(t), cfg.Builder(), cfg, key)
 	require.Nil(t, signed)
+	require.ErrorIs(t, err, core.ErrNonceMax)
+	require.EqualError(t, err, "tx: build set code tx: nonce 2^64-1 is invalid (EIP-2681)")
+
+	cfg = NewSetCodeTxConfigurator(nil, to, big.NewInt(0), nil, core.AuthorizationList{wrapped}).
+		WithChainID(big.NewInt(1)).WithNonce(maxNonce - 1).WithGasLimit(100_000).WithGasTipCap(big.NewInt(1)).WithGasFeeCap(big.NewInt(2))
+	signed, err = Sign(t.Context(), mocks.NewClient(t), cfg.Builder(), cfg, key)
+	require.Nil(t, signed)
 	require.ErrorIs(t, err, ErrAuthorizationNonce)
 	require.ErrorContains(t, err, "authorization 0: ")
-	require.ErrorContains(t, err, "nonce 0, no nonce below 2^64-1 follows (tx nonce 18446744073709551615)")
+	require.ErrorContains(t, err, "nonce 0, no nonce below 2^64-1 follows (tx nonce 18446744073709551614)")
 
 	last := core.Authorization{ChainID: big.NewInt(1), Address: delegate, Nonce: maxNonce - 1}
 	require.NoError(t, last.Sign(key))
@@ -169,4 +176,54 @@ func TestSignRejectsAuthorizationNoncesPastTheLimit(t *testing.T) {
 	require.Nil(t, signed)
 	require.ErrorIs(t, err, ErrAuthorizationNonceMax)
 	require.EqualError(t, err, "tx: build set code tx: authorization 0: authorization nonce 2^64-1 is never applied")
+}
+
+func TestSignRejectsOuterNonceMaxForEveryType(t *testing.T) {
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xa11ce))
+	require.NoError(t, err)
+	sponsor, err := types.NewPrivateKeyFromBig(big.NewInt(0x5b0))
+	require.NoError(t, err)
+	to := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	delegate := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+	maxNonce := ^uint64(0)
+	auth := core.Authorization{ChainID: big.NewInt(1), Address: delegate, Nonce: 3}
+	require.NoError(t, auth.Sign(sponsor))
+
+	legacy := NewLegacyTxConfigurator(nil, to, big.NewInt(0), nil).
+		WithChainID(big.NewInt(1)).WithNonce(maxNonce).WithGasLimit(21_000).WithGasPrice(big.NewInt(1))
+	signed, err := Sign(t.Context(), mocks.NewClient(t), legacy.Builder(), legacy, key)
+	require.Nil(t, signed)
+	require.ErrorIs(t, err, core.ErrNonceMax)
+	require.EqualError(t, err, "tx: sign: nonce 2^64-1 is invalid (EIP-2681)")
+	hash, err := Submit(t.Context(), mocks.NewClient(t), legacy.Builder(), legacy, key)
+	require.Nil(t, hash)
+	require.ErrorIs(t, err, core.ErrNonceMax)
+
+	dynamic := NewDynamicFeeTxConfigurator(nil, to, big.NewInt(0), nil).
+		WithChainID(big.NewInt(1)).WithNonce(maxNonce).WithGasLimit(21_000).WithGasTipCap(big.NewInt(1)).WithGasFeeCap(big.NewInt(2))
+	signed, err = Sign(t.Context(), mocks.NewClient(t), dynamic.Builder(), dynamic, key)
+	require.Nil(t, signed)
+	require.ErrorIs(t, err, core.ErrNonceMax)
+
+	setCode := NewSetCodeTxConfigurator(nil, to, big.NewInt(0), nil, core.AuthorizationList{auth}).
+		WithChainID(big.NewInt(1)).WithNonce(maxNonce).WithGasLimit(100_000).WithGasTipCap(big.NewInt(1)).WithGasFeeCap(big.NewInt(2))
+	signed, err = Sign(t.Context(), mocks.NewClient(t), setCode.Builder(), setCode, key)
+	require.Nil(t, signed)
+	require.ErrorIs(t, err, core.ErrNonceMax)
+
+	legacy = NewLegacyTxConfigurator(nil, to, big.NewInt(0), nil).
+		WithChainID(big.NewInt(1)).WithNonce(maxNonce - 1).WithGasLimit(21_000).WithGasPrice(big.NewInt(1))
+	signed, err = Sign(t.Context(), mocks.NewClient(t), legacy.Builder(), legacy, key)
+	require.NoError(t, err)
+	require.Equal(t, maxNonce-1, signed.AddressNonce())
+	dynamic = NewDynamicFeeTxConfigurator(nil, to, big.NewInt(0), nil).
+		WithChainID(big.NewInt(1)).WithNonce(maxNonce - 1).WithGasLimit(21_000).WithGasTipCap(big.NewInt(1)).WithGasFeeCap(big.NewInt(2))
+	signed, err = Sign(t.Context(), mocks.NewClient(t), dynamic.Builder(), dynamic, key)
+	require.NoError(t, err)
+	require.Equal(t, maxNonce-1, signed.AddressNonce())
+	setCode = NewSetCodeTxConfigurator(nil, to, big.NewInt(0), nil, core.AuthorizationList{auth}).
+		WithChainID(big.NewInt(1)).WithNonce(maxNonce - 1).WithGasLimit(100_000).WithGasTipCap(big.NewInt(1)).WithGasFeeCap(big.NewInt(2))
+	signed, err = Sign(t.Context(), mocks.NewClient(t), setCode.Builder(), setCode, key)
+	require.NoError(t, err)
+	require.Equal(t, maxNonce-1, signed.AddressNonce())
 }

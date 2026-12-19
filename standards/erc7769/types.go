@@ -2,6 +2,7 @@ package erc7769
 
 import (
 	"fmt"
+	"math"
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
@@ -127,6 +128,9 @@ func (r *SendUserOperationRequest) Validate() error {
 		if r.Authorization.Address == nil {
 			return fmt.Errorf("authorization: %w: address is nil", bind.ErrInvalidRequest)
 		}
+		if r.Authorization.Nonce == math.MaxUint64 {
+			return fmt.Errorf("authorization: %w: nonce 2^64-1 is never applied (EIP-7702)", bind.ErrInvalidRequest)
+		}
 		if r.Authorization.Signature.IsZero() {
 			return fmt.Errorf("authorization: %w: authorization is unsigned", bind.ErrInvalidRequest)
 		}
@@ -204,6 +208,9 @@ func (r *EstimateUserOperationGasRequest) Validate() error {
 		}
 		if r.Authorization.Address == nil {
 			return fmt.Errorf("authorization: %w: address is nil", bind.ErrInvalidRequest)
+		}
+		if r.Authorization.Nonce == math.MaxUint64 {
+			return fmt.Errorf("authorization: %w: nonce 2^64-1 is never applied (EIP-7702)", bind.ErrInvalidRequest)
 		}
 	}
 
