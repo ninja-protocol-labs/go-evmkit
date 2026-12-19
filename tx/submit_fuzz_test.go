@@ -111,6 +111,10 @@ func FuzzBroadcastFallbackAcceptsOnlyTheSentTx(f *testing.F) {
 			if hash != nil || !errors.Is(err, sendErr) || errors.Is(err, ErrBroadcastHashMismatch) {
 				t.Fatalf("hash %v, err %v", hash, err)
 			}
+			be, ok := errors.AsType[*BroadcastError](err)
+			if !ok || !be.Hash.Equal(want) || be.LookupErr == nil {
+				t.Fatalf("broadcast error %+v", be)
+			}
 			return
 		}
 		if !hash.Equal(want) {
