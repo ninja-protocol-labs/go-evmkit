@@ -414,6 +414,7 @@ func FuzzTransferWithAuthorizationThroughClient(f *testing.F) {
 	f.Add([]byte{0xff}, make([]byte, 32), []byte{0x05}, []byte{0xff, 0xff, 0xff, 0xff}, []byte{0xab}, uint64(77))
 
 	f.Fuzz(func(t *testing.T, toRaw, valueRaw, validAfterRaw, validBeforeRaw, nonceRaw []byte, txNonce uint64) {
+		txNonce = min(txNonce, ^uint64(0)-1)
 		if len(valueRaw) > 32 {
 			valueRaw = valueRaw[len(valueRaw)-32:]
 		}

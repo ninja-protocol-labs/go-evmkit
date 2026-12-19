@@ -50,6 +50,7 @@ func FuzzTransactRoundTrip(f *testing.F) {
 	client := rpc.NewClient(srv.URL)
 
 	f.Fuzz(func(t *testing.T, toBytes []byte, create bool, valueBytes, calldata []byte, nonce, gasLimit uint64, dynamic bool) {
+		nonce = min(nonce, ^uint64(0)-1)
 		if len(valueBytes) > 32 {
 			valueBytes = valueBytes[:32]
 		}

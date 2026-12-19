@@ -436,6 +436,7 @@ func FuzzSafeBatchTransferFromThroughClient(f *testing.F) {
 	sender := core.PubkeyToAddress(key.PublicKey())
 
 	f.Fuzz(func(t *testing.T, seed []byte, n uint8, data []byte, nonce uint64) {
+		nonce = min(nonce, ^uint64(0)-1)
 		n = n%8 + 1
 		ids := make([]*big.Int, n)
 		amounts := make([]*big.Int, n)

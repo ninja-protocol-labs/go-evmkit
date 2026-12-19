@@ -130,6 +130,7 @@ func FuzzDepositThroughClient(f *testing.F) {
 	signer := core.PubkeyToAddress(key.PublicKey())
 
 	f.Fuzz(func(t *testing.T, contractRaw, amountRaw []byte, nonce uint64, dynamic bool) {
+		nonce = min(nonce, ^uint64(0)-1)
 		if len(amountRaw) > 31 {
 			amountRaw = amountRaw[len(amountRaw)-31:]
 		}

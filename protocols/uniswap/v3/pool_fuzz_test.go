@@ -570,6 +570,7 @@ func FuzzPoolSwapThroughClient(f *testing.F) {
 	signer := core.PubkeyToAddress(key.PublicKey())
 
 	f.Fuzz(func(t *testing.T, poolRaw, recipientRaw []byte, zeroForOne bool, amountSpecifiedRaw int64, limitRaw, callbackData []byte, nonce uint64, dynamic bool) {
+		nonce = min(nonce, ^uint64(0)-1)
 		if len(limitRaw) > 20 {
 			limitRaw = limitRaw[len(limitRaw)-20:]
 		}

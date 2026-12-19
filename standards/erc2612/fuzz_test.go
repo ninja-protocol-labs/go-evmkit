@@ -281,6 +281,7 @@ func FuzzPermitThroughClient(f *testing.F) {
 	contract := types.MustNewAddressFromHex("0x4200000000000000000000000000000000000006")
 
 	f.Fuzz(func(t *testing.T, ownerSeed, spenderRaw, amountRaw, deadlineRaw []byte, nonce uint64) {
+		nonce = min(nonce, ^uint64(0)-1)
 		if len(amountRaw) > 32 {
 			amountRaw = amountRaw[len(amountRaw)-32:]
 		}

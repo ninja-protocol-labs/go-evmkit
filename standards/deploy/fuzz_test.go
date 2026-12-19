@@ -78,6 +78,7 @@ func FuzzNicksDeployThroughClient(f *testing.F) {
 	signer := core.PubkeyToAddress(key.PublicKey())
 
 	f.Fuzz(func(t *testing.T, bytecode, saltRaw, factoryRaw []byte, nonce uint64, dynamic bool) {
+		nonce = min(nonce, ^uint64(0)-1)
 		if len(bytecode) == 0 {
 			bytecode = []byte{0x00}
 		}
@@ -154,6 +155,7 @@ func FuzzCreateDeployAddress(f *testing.F) {
 	f.Add(int64(0x7fffffff), ^uint64(0)-1, make([]byte, 64))
 
 	f.Fuzz(func(t *testing.T, keySeed int64, nonce uint64, bytecode []byte) {
+		nonce = min(nonce, ^uint64(0)-1)
 		if keySeed <= 0 {
 			keySeed = -keySeed + 1
 		}

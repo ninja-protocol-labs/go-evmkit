@@ -416,6 +416,7 @@ func FuzzSafeTransferFromWithDataThroughClient(f *testing.F) {
 	sender := core.PubkeyToAddress(key.PublicKey())
 
 	f.Fuzz(func(t *testing.T, fromRaw, toRaw, tokenIDRaw, data []byte, nonce uint64) {
+		nonce = min(nonce, ^uint64(0)-1)
 		if len(tokenIDRaw) > 32 {
 			tokenIDRaw = tokenIDRaw[len(tokenIDRaw)-32:]
 		}

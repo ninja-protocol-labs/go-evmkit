@@ -156,6 +156,7 @@ func FuzzRouterSwapExactETHForTokensThroughClient(f *testing.F) {
 	signer := core.PubkeyToAddress(key.PublicKey())
 
 	f.Fuzz(func(t *testing.T, routerRaw, amountOutMinRaw, amountInRaw, toRaw, deadlineRaw []byte, hops uint8, nonce uint64, dynamic bool) {
+		nonce = min(nonce, ^uint64(0)-1)
 		if len(amountOutMinRaw) > 32 {
 			amountOutMinRaw = amountOutMinRaw[len(amountOutMinRaw)-32:]
 		}

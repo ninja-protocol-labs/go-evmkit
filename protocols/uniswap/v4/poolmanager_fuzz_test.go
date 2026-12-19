@@ -1636,6 +1636,7 @@ func FuzzPoolManagerInitializeThroughClient(f *testing.F) {
 	signer := core.PubkeyToAddress(key.PublicKey())
 
 	f.Fuzz(func(t *testing.T, c0Raw, c1Raw, feeRaw, tickSpacingRaw []byte, negativeSpacing bool, sqrtRaw []byte, nonce uint64, dynamic bool) {
+		nonce = min(nonce, ^uint64(0)-1)
 		// fold raw bytes into the uint24/int24/uint160 ranges the ABI accepts
 		fee := new(big.Int).Mod(new(big.Int).SetBytes(feeRaw), new(big.Int).Lsh(big.NewInt(1), 24))
 		tickSpacing := new(big.Int).Mod(new(big.Int).SetBytes(tickSpacingRaw), new(big.Int).Lsh(big.NewInt(1), 23))

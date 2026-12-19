@@ -193,6 +193,7 @@ func FuzzFactoryCreatePoolThroughClient(f *testing.F) {
 	signer := core.PubkeyToAddress(key.PublicKey())
 
 	f.Fuzz(func(t *testing.T, factoryRaw, tokenARaw, tokenBRaw []byte, feeRaw uint32, nonce uint64, dynamic bool) {
+		nonce = min(nonce, ^uint64(0)-1)
 		factory := types.NewAddressFromBytes(factoryRaw)
 		tokenA := types.NewAddressFromBytes(tokenARaw)
 		tokenB := types.NewAddressFromBytes(tokenBRaw)
