@@ -11,7 +11,7 @@ import (
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
-// MaxTxGas is EIP-7825's per-transaction gas cap (Fusaka); Build never buffers an estimate past it.
+// MaxTxGas is EIP-7825's per-transaction gas cap (Fusaka); Build never buffers an estimate at or below it past it, and leaves a larger estimate to the chain.
 const MaxTxGas uint64 = 1 << 24
 
 var (
