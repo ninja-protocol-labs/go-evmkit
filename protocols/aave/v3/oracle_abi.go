@@ -1,6 +1,7 @@
 package v3
 
 import (
+	"bytes"
 	"fmt"
 	"math/big"
 
@@ -80,7 +81,7 @@ func EncodeGetAssetsPrices(assets []*types.Address) ([]byte, error) {
 	return data, nil
 }
 
-// DecodeGetAssetsPrices decodes the return data of getAssetsPrices, encoded with the standard offset 32 and a length word.
+// DecodeGetAssetsPrices decodes the return data of getAssetsPrices, rejecting any reply that is not its canonical ABI encoding.
 func DecodeGetAssetsPrices(data []byte) ([]*big.Int, error) {
 	if len(data) < 64 {
 		return nil, fmt.Errorf("aavev3: decodeGetAssetsPrices: %d bytes, want at least 64", len(data))
@@ -91,6 +92,9 @@ func DecodeGetAssetsPrices(data []byte) ([]*big.Int, error) {
 	elems, err := getAssetsPricesFn.DecodeSingleReturn[[]any](data)
 	if err != nil {
 		return nil, fmt.Errorf("aavev3: decodeGetAssetsPrices: %w", err)
+	}
+	if again, err := getAssetsPricesFn.EncodeReturn(elems); err != nil || !bytes.Equal(again, data) {
+		return nil, fmt.Errorf("aavev3: decodeGetAssetsPrices: reply of %d bytes is not the canonical encoding of its %d entries", len(data), len(elems))
 	}
 	prices := make([]*big.Int, len(elems))
 	for i, e := range elems {

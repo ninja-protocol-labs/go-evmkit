@@ -129,6 +129,8 @@ func TestDecodeGetAssetsPrices(t *testing.T) {
 		{"self offset", make([]byte, 64), "aavev3: decodeGetAssetsPrices: array offset 0, want 32"},
 		{"offset 64", offset64, "aavev3: decodeGetAssetsPrices: array offset 64, want 32"},
 		{"truncated", list[:len(list)-32], "aavev3: decodeGetAssetsPrices: abi: "},
+		{"zero length then a word", append(append(new(big.Int).SetInt64(32).FillBytes(make([]byte, 32)), make([]byte, 32)...), new(big.Int).SetInt64(1).FillBytes(make([]byte, 32))...), "aavev3: decodeGetAssetsPrices: reply of 96 bytes is not the canonical encoding of its 0 entries"},
+		{"trailing word", append(append([]byte{}, list...), make([]byte, 32)...), "aavev3: decodeGetAssetsPrices: reply of 160 bytes is not the canonical encoding of its 2 entries"},
 	} {
 		got, err := DecodeGetAssetsPrices(tc.data)
 		require.Nil(t, got, tc.name)

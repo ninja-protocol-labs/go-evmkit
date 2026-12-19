@@ -1,6 +1,7 @@
 package v3
 
 import (
+	"bytes"
 	"fmt"
 	"math/big"
 
@@ -26,7 +27,7 @@ func EncodeGetMarketID() []byte {
 	return getMarketIDFn.SelectorBytes()
 }
 
-// DecodeGetMarketID decodes the return data of getMarketId, encoded with the standard offset 32 and a length word.
+// DecodeGetMarketID decodes the return data of getMarketId, rejecting any reply that is not its canonical ABI encoding.
 func DecodeGetMarketID(data []byte) (string, error) {
 	if len(data) < 64 {
 		return "", fmt.Errorf("aavev3: decodeGetMarketID: %d bytes, want at least 64", len(data))
@@ -37,6 +38,9 @@ func DecodeGetMarketID(data []byte) (string, error) {
 	out, err := getMarketIDFn.DecodeSingleReturn[string](data)
 	if err != nil {
 		return "", fmt.Errorf("aavev3: decodeGetMarketID: %w", err)
+	}
+	if again, err := getMarketIDFn.EncodeReturn(out); err != nil || !bytes.Equal(again, data) {
+		return "", fmt.Errorf("aavev3: decodeGetMarketID: reply of %d bytes is not the canonical encoding of a %d-byte string", len(data), len(out))
 	}
 	return out, nil
 }

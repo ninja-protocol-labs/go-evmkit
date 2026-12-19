@@ -189,6 +189,13 @@ func TestDecodeTokenDataLists(t *testing.T) {
 		require.Empty(t, got, tc.name)
 
 		offset64 := append(append(new(big.Int).SetInt64(64).FillBytes(make([]byte, 32)), make([]byte, 32)...), list[32:]...)
+		aliased := append([]byte{}, list...)
+		copy(aliased[96:128], aliased[64:96])
+		dirtyPadding := append([]byte{}, list...)
+		dirtyPadding[len(dirtyPadding)-1] = 1
+		count129 := append([]byte{}, list...)
+		copy(count129[32:64], new(big.Int).SetInt64(129).FillBytes(make([]byte, 32)))
+		zeroThenWord := append(append(new(big.Int).SetInt64(32).FillBytes(make([]byte, 32)), make([]byte, 32)...), new(big.Int).SetInt64(1).FillBytes(make([]byte, 32))...)
 		for _, bad := range []struct {
 			data []byte
 			want string
@@ -198,6 +205,11 @@ func TestDecodeTokenDataLists(t *testing.T) {
 			{make([]byte, 64), "array offset 0, want 32"},
 			{offset64, "array offset 64, want 32"},
 			{list[:len(list)-32], "abi: "},
+			{aliased, fmt.Sprintf("reply of %d bytes is not the canonical encoding of its 2 entries", len(list))},
+			{append(append([]byte{}, list...), make([]byte, 32)...), fmt.Sprintf("reply of %d bytes is not the canonical encoding of its 2 entries", len(list)+32)},
+			{dirtyPadding, fmt.Sprintf("reply of %d bytes is not the canonical encoding of its 2 entries", len(list))},
+			{count129, "129 entries, more than the 128 reserves a market can list"},
+			{zeroThenWord, "reply of 96 bytes is not the canonical encoding of its 0 entries"},
 		} {
 			got, err := tc.decode(bad.data)
 			require.Nil(t, got, tc.name)
