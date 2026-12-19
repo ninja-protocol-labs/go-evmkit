@@ -30,14 +30,14 @@ var _ IEIP3668 = (*EIP3668)(nil)
 // Option configures an EIP3668.
 type Option func(*EIP3668)
 
-// WithGateway answers lookups with gateway instead of NewHTTPGateway(nil); servers resolving untrusted names should pass NewHTTPGateway(NewRestrictedHTTPClient(nil)).
+// WithGateway answers lookups with gateway instead of NewHTTPGateway(nil), and servers resolving untrusted names should pass NewHTTPGateway(NewRestrictedHTTPClient(nil)).
 func WithGateway(gateway Gateway) Option {
 	return func(e *EIP3668) {
 		e.gateway = gateway
 	}
 }
 
-// WithMaxLookups sets how many lookups one call may take; below 1 keeps DefaultMaxLookups.
+// WithMaxLookups sets how many lookups one call may take, where below 1 keeps DefaultMaxLookups.
 func WithMaxLookups(n int) Option {
 	return func(e *EIP3668) {
 		if n > 0 {
@@ -46,17 +46,17 @@ func WithMaxLookups(n int) Option {
 	}
 }
 
-// EIP3668 makes CCIP Read calls over a Client; it holds no contract address.
+// EIP3668 makes CCIP Read calls over a Client and holds no contract address.
 type EIP3668 struct {
 	c          rpc.Client
 	gateway    Gateway
 	maxLookups int
 }
 
-// New returns an EIP3668 calling via cli.
-func New(cli rpc.Client, opts ...Option) *EIP3668 {
+// New returns an EIP3668 calling via c.
+func New(c rpc.Client, opts ...Option) *EIP3668 {
 	e := &EIP3668{
-		c:          cli,
+		c:          c,
 		gateway:    NewHTTPGateway(nil),
 		maxLookups: DefaultMaxLookups,
 	}
@@ -66,7 +66,7 @@ func New(cli rpc.Client, opts ...Option) *EIP3668 {
 	return e
 }
 
-// Call runs req like eth_call; on OffchainLookup from req.Contract it queries the gateway and calls the callback, up to the lookup limit.
+// Call runs req like eth_call, and on OffchainLookup from req.Contract it queries the gateway and calls the callback, up to the lookup limit.
 func (e *EIP3668) Call(ctx context.Context, opts *bind.CallOptions, req *CallRequest) (*CallResult, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("eip3668: call: %w", err)

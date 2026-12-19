@@ -297,7 +297,7 @@ func (r *Aggregate3Request) Validate() error {
 	return nil
 }
 
-// Aggregate3ValueRequest is aggregate3Value(calls)'s input on Contract; msg.value is TotalValue.
+// Aggregate3ValueRequest is aggregate3Value(calls)'s input on Contract, sent with msg.value set to TotalValue.
 type Aggregate3ValueRequest struct {
 	Contract *types.Address
 	Calls    []Call3Value

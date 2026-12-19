@@ -63,7 +63,7 @@ func TestGetImplementationEmptySlotIsNil(t *testing.T) {
 		return nil
 	}).Once()
 
-	got, err := New(c).GetImplementation(t.Context(), nil, NewGetImplementationRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")))
+	got, err := NewERC1967Reader(c).GetImplementation(t.Context(), nil, NewGetImplementationRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")))
 	require.NoError(t, err)
 	require.Nil(t, got)
 }
@@ -75,7 +75,7 @@ func TestGetImplementationRejectsDirtySlot(t *testing.T) {
 		return nil
 	}).Once()
 
-	got, err := New(c).GetImplementation(t.Context(), nil, NewGetImplementationRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")))
+	got, err := NewERC1967Reader(c).GetImplementation(t.Context(), nil, NewGetImplementationRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")))
 	require.ErrorIs(t, err, ErrInvalidSlotValue)
 	require.Nil(t, got)
 }
@@ -83,7 +83,7 @@ func TestGetImplementationRejectsDirtySlot(t *testing.T) {
 func TestSlotGettersRejectStateOverrideWithoutRPC(t *testing.T) {
 	proxy := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
 	opts := bind.NewCallOptions().WithStateOverride(rpc.NewStateOverride().WithCode(proxy, []byte{0x00}))
-	e := New(mocks.NewClient(t))
+	e := NewERC1967Reader(mocks.NewClient(t))
 
 	_, err := e.GetImplementation(t.Context(), opts, NewGetImplementationRequest(proxy))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
@@ -94,7 +94,7 @@ func TestSlotGettersRejectStateOverrideWithoutRPC(t *testing.T) {
 }
 
 func TestSlotGettersRejectInvalidRequest(t *testing.T) {
-	e := New(mocks.NewClient(t))
+	e := NewERC1967Reader(mocks.NewClient(t))
 
 	_, err := e.GetImplementation(t.Context(), nil, NewGetImplementationRequest(nil))
 	require.EqualError(t, err, "erc1967: getImplementation: invalid request: proxy is nil")
@@ -124,7 +124,7 @@ func TestBeaconImplementation(t *testing.T) {
 		return nil
 	}).Once()
 
-	got, err := New(c).BeaconImplementation(t.Context(), nil, NewBeaconImplementationRequest(beacon))
+	got, err := NewERC1967Reader(c).BeaconImplementation(t.Context(), nil, NewBeaconImplementationRequest(beacon))
 	require.NoError(t, err)
 	require.True(t, got.Equal(implementation))
 }
@@ -137,17 +137,17 @@ func TestBeaconImplementationNotBeacon(t *testing.T) {
 		*e.Result.(*string) = "0x"
 		return nil
 	}).Once()
-	_, err := New(empty).BeaconImplementation(t.Context(), nil, NewBeaconImplementationRequest(beacon))
+	_, err := NewERC1967Reader(empty).BeaconImplementation(t.Context(), nil, NewBeaconImplementationRequest(beacon))
 	require.ErrorIs(t, err, ErrNotBeacon)
 
 	reverted := mocks.NewClient(t)
 	reverted.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted"}).Once()
-	_, err = New(reverted).BeaconImplementation(t.Context(), nil, NewBeaconImplementationRequest(beacon))
+	_, err = NewERC1967Reader(reverted).BeaconImplementation(t.Context(), nil, NewBeaconImplementationRequest(beacon))
 	require.ErrorIs(t, err, ErrNotBeacon)
 
 	transport := mocks.NewClient(t)
 	transport.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("rpc: send http request: connection refused")).Once()
-	_, err = New(transport).BeaconImplementation(t.Context(), nil, NewBeaconImplementationRequest(beacon))
+	_, err = NewERC1967Reader(transport).BeaconImplementation(t.Context(), nil, NewBeaconImplementationRequest(beacon))
 	require.ErrorContains(t, err, "connection refused")
 	require.NotErrorIs(t, err, ErrNotBeacon)
 }
@@ -165,7 +165,7 @@ func TestProxiableUUID(t *testing.T) {
 		return nil
 	}).Once()
 
-	got, err := New(c).ProxiableUUID(t.Context(), nil, NewProxiableUUIDRequest(contract))
+	got, err := NewERC1967Reader(c).ProxiableUUID(t.Context(), nil, NewProxiableUUIDRequest(contract))
 	require.NoError(t, err)
 	require.Equal(t, ImplementationSlot[:], got.Bytes())
 }
@@ -178,7 +178,7 @@ func TestProxiableUUIDOnUUPSProxyIsNotImplemented(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: raw}).Once()
 
-	got, err := New(c).ProxiableUUID(t.Context(), nil, NewProxiableUUIDRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")))
+	got, err := NewERC1967Reader(c).ProxiableUUID(t.Context(), nil, NewProxiableUUIDRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")))
 	require.ErrorIs(t, err, ErrNotImplementedERC1822)
 	require.ErrorIs(t, err, ErrUUPSUnauthorizedCallContext)
 	require.Nil(t, got)
@@ -198,7 +198,7 @@ func TestUpgradeInterfaceVersion(t *testing.T) {
 		return nil
 	}).Once()
 
-	got, err := New(c).UpgradeInterfaceVersion(t.Context(), nil, NewUpgradeInterfaceVersionRequest(contract))
+	got, err := NewERC1967Reader(c).UpgradeInterfaceVersion(t.Context(), nil, NewUpgradeInterfaceVersionRequest(contract))
 	require.NoError(t, err)
 	require.Equal(t, "5.0.0", got)
 }
@@ -258,7 +258,7 @@ func TestCallUpgradeMapsRevert(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: raw}).Once()
 
-	err = New(c).CallUpgradeBeacon(t.Context(), nil, NewUpgradeBeaconRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")))
+	err = NewERC1967Reader(c).CallUpgradeBeacon(t.Context(), nil, NewUpgradeBeaconRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")))
 	require.ErrorIs(t, err, ErrOwnableUnauthorizedAccount)
 	require.ErrorContains(t, err, "erc1967: callUpgradeBeacon: ")
 }
@@ -310,7 +310,7 @@ func TestProxyAdminUpgradeAndCallBuildsTransaction(t *testing.T) {
 		return nil
 	}).Once()
 
-	signed, err := New(c).ProxyAdminUpgradeAndCall(t.Context(), bind.NewTransactOptions(key, tmpl).WithValue(big.NewInt(5)), NewProxyAdminUpgradeAndCallRequest(admin, proxy, implementation, []byte{0x01}))
+	signed, err := NewERC1967Writer(c).ProxyAdminUpgradeAndCall(t.Context(), bind.NewTransactOptions(key, tmpl).WithValue(big.NewInt(5)), NewProxyAdminUpgradeAndCallRequest(admin, proxy, implementation, []byte{0x01}))
 	require.NoError(t, err)
 	hash, err := signed.Hash()
 	require.NoError(t, err)
@@ -404,7 +404,7 @@ func TestUpgradeTransactionMapsBroadcastRevert(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: raw}).Times(2)
 
-	signed, err := New(c).UpgradeToAndCall(t.Context(), bind.NewTransactOptions(key, tmpl), NewUpgradeToAndCallRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), types.MustNewAddressFromHex("0x3333333333333333333333333333333333333333"), nil))
+	signed, err := NewERC1967Writer(c).UpgradeToAndCall(t.Context(), bind.NewTransactOptions(key, tmpl), NewUpgradeToAndCallRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), types.MustNewAddressFromHex("0x3333333333333333333333333333333333333333"), nil))
 	require.ErrorIs(t, err, ErrInvalidImplementation)
 	require.ErrorContains(t, err, "erc1967: upgradeToAndCall: ")
 	require.NotNil(t, signed, "the signed tx is returned even when broadcasting fails")

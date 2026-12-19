@@ -233,7 +233,7 @@ func EncodeMetadata(token *types.Address, allowFailure bool) ([]byte, error) {
 	return data, nil
 }
 
-// DecodeMetadata decodes the return data of EncodeMetadata; a failed call leaves its field at zero value.
+// DecodeMetadata decodes the return data of EncodeMetadata, leaving a failed call's field at its zero value.
 func DecodeMetadata(data []byte) (*Metadata, error) {
 	results, err := multicall3.DecodeResults(data)
 	if err != nil {
@@ -542,7 +542,7 @@ func MapRevertError(err error) error {
 	return fmt.Errorf("%w: %w", ErrUnknown, err)
 }
 
-// DecodeError maps revert data, such as a failed batch entry's return data, to its sentinel; other data is ErrUnknown with its revert reason or hex.
+// DecodeError maps revert data, such as a failed batch entry, to its sentinel and returns ErrUnknown with the reason or hex otherwise.
 func DecodeError(data []byte) error {
 	if len(data) >= 4 {
 		if sentinel, ok := revertErrors[abi.Selector(data[:4])]; ok {

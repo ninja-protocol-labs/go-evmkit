@@ -1,5 +1,4 @@
-// Package erc165 is a client for ERC-165 introspection, mirroring
-// solidity/interfaces/IERC165.sol.
+// Package erc165 is a client for ERC-165 introspection, mirroring solidity/interfaces/IERC165.sol.
 package erc165
 
 import (

@@ -39,7 +39,7 @@ func (r *AddrRequest) Validate() error {
 	return nil
 }
 
-// SetAddrRequest is setAddr(Node, CoinType, Addr) on the resolver Contract; Addr is the binary form, see ParseAddress, and empty clears it.
+// SetAddrRequest is setAddr(Node, CoinType, Addr) on the resolver Contract, where Addr is the binary form (see ParseAddress) and empty clears it.
 type SetAddrRequest struct {
 	Contract *types.Address
 	Node     *types.Hash
@@ -72,7 +72,7 @@ func (r *SetAddrRequest) Validate() error {
 	return nil
 }
 
-// AddressChangedEvent is a resolver's AddressChanged: Node's CoinType address became NewAddress; CoinType is the full uint256.
+// AddressChangedEvent is a resolver's AddressChanged, where Node's CoinType address became NewAddress and CoinType is the full uint256.
 type AddressChangedEvent struct {
 	Contract   *types.Address
 	Node       *types.Hash

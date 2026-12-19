@@ -16,7 +16,8 @@ var (
 	errExecuteError       = abi.NewError("ExecuteError", abi.NewTypes(abi.Uint256, abi.Bytes))
 )
 
-// EncodeAccountExecute returns BaseAccount execute(target, value, data) calldata, the UserOperation callData of Simple7702Account and SimpleAccount; a self-call passes the account address as target.
+// EncodeAccountExecute returns BaseAccount execute(target, value, data) calldata, the UserOperation callData of Simple7702Account and SimpleAccount.
+// A self-call passes the account address as target.
 func EncodeAccountExecute(target *types.Address, value *big.Int, data []byte) ([]byte, error) {
 	if target == nil {
 		return nil, fmt.Errorf("erc4337: encodeAccountExecute: %w: target is nil", bind.ErrInvalidRequest)
@@ -37,7 +38,8 @@ func EncodeAccountExecute(target *types.Address, value *big.Int, data []byte) ([
 	return calldata, nil
 }
 
-// EncodeAccountExecuteBatch returns BaseAccount executeBatch(calls) calldata; the batch stops at the first failing call, and unlike ERC-7821 a nil To is rejected rather than read as the account.
+// EncodeAccountExecuteBatch returns BaseAccount executeBatch(calls) calldata, which stops at the first failing call.
+// Unlike ERC-7821, a nil To is rejected rather than read as the account.
 func EncodeAccountExecuteBatch(calls []erc7821.Call) ([]byte, error) {
 	tuples := make([][]any, len(calls))
 	for i := range calls {

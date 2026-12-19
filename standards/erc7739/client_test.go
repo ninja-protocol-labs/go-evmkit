@@ -45,7 +45,7 @@ func TestSupportsERC7739(t *testing.T) {
 				return nil
 			}).Once()
 
-			supported, err := New(c).SupportsERC7739(t.Context(), bind.NewCallOptions().WithBlock("0x1b4"), NewSupportsERC7739Request(account))
+			supported, err := NewERC7739Reader(c).SupportsERC7739(t.Context(), bind.NewCallOptions().WithBlock("0x1b4"), NewSupportsERC7739Request(account))
 			require.NoError(t, err)
 			require.Equal(t, tc.want, supported)
 		})
@@ -60,33 +60,33 @@ func TestSupportsERC7739NotAnAccount(t *testing.T) {
 		*e.Result.(*string) = "0x"
 		return nil
 	}).Once()
-	supported, err := New(c).SupportsERC7739(t.Context(), nil, NewSupportsERC7739Request(account))
+	supported, err := NewERC7739Reader(c).SupportsERC7739(t.Context(), nil, NewSupportsERC7739Request(account))
 	require.ErrorIs(t, err, erc1271.ErrNotImplementedERC1271, "an EOA returns no data")
 	require.ErrorContains(t, err, "erc7739: supportsERC7739: ")
 	require.False(t, supported)
 
 	c = mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0xfce698f70000000000000000000000000000000000000000000000000000000000000000"`)}).Once()
-	supported, err = New(c).SupportsERC7739(t.Context(), nil, NewSupportsERC7739Request(account))
+	supported, err = NewERC7739Reader(c).SupportsERC7739(t.Context(), nil, NewSupportsERC7739Request(account))
 	require.NoError(t, err, "a plain ERC-1271 wallet reverting on the empty signature answers no")
 	require.False(t, supported)
 
 	c = mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32000, Message: "execution reverted"}).Once()
-	supported, err = New(c).SupportsERC7739(t.Context(), nil, NewSupportsERC7739Request(account))
+	supported, err = NewERC7739Reader(c).SupportsERC7739(t.Context(), nil, NewSupportsERC7739Request(account))
 	require.NoError(t, err)
 	require.False(t, supported)
 
 	c = mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32005, Message: "limit exceeded"}).Once()
-	supported, err = New(c).SupportsERC7739(t.Context(), nil, NewSupportsERC7739Request(account))
+	supported, err = NewERC7739Reader(c).SupportsERC7739(t.Context(), nil, NewSupportsERC7739Request(account))
 	require.NotErrorIs(t, err, erc1271.ErrNotImplementedERC1271)
 	limited, ok := errors.AsType[*rpc.ResponseError](err)
 	require.True(t, ok)
 	require.Equal(t, -32005, limited.Code)
 	require.False(t, supported)
 
-	supported, err = New(mocks.NewClient(t)).SupportsERC7739(t.Context(), nil, NewSupportsERC7739Request(nil))
+	supported, err = NewERC7739Reader(mocks.NewClient(t)).SupportsERC7739(t.Context(), nil, NewSupportsERC7739Request(nil))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.False(t, supported)
 }
@@ -115,7 +115,7 @@ func TestIsValidTypedDataSignatureSendsAppHashAndEncoding(t *testing.T) {
 			return nil
 		}).Once()
 
-		valid, err := New(c).IsValidTypedDataSignature(t.Context(), nil, NewIsValidTypedDataSignatureRequest(account, sig))
+		valid, err := NewERC7739Reader(c).IsValidTypedDataSignature(t.Context(), nil, NewIsValidTypedDataSignatureRequest(account, sig))
 		require.NoError(t, err)
 		require.Equal(t, tc.valid, valid)
 	}
@@ -123,7 +123,7 @@ func TestIsValidTypedDataSignatureSendsAppHashAndEncoding(t *testing.T) {
 
 func TestIsValidTypedDataSignatureRejectsBeforeCalling(t *testing.T) {
 	account := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
-	e := New(mocks.NewClient(t))
+	e := NewERC7739Reader(mocks.NewClient(t))
 
 	valid, err := e.IsValidTypedDataSignature(t.Context(), nil, NewIsValidTypedDataSignatureRequest(account, NewTypedDataSignature([]byte{0x01}, [32]byte{}, [32]byte{}, "mail(address to)")))
 	require.ErrorIs(t, err, ErrInvalidContentsDescription)

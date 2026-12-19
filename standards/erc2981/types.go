@@ -8,7 +8,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// RoyaltyInfo is royaltyInfo's output: Amount of the sale's unit owed to Receiver; a zero Receiver means no royalty.
+// RoyaltyInfo is royaltyInfo's output, Amount of the sale's unit owed to Receiver, where a zero Receiver means no royalty.
 type RoyaltyInfo struct {
 	Receiver *types.Address
 	Amount   *big.Int

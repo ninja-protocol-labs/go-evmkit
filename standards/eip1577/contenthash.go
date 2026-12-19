@@ -27,7 +27,7 @@ var (
 	ErrUnsupportedCodec = errors.New("eip1577: unsupported codec")
 )
 
-// Contenthash is a contenthash split into its protocol code and value; CID is set for IPFS and Swarm, whose value is a CIDv1.
+// Contenthash is a contenthash split into its protocol code and value, with CID set for IPFS and Swarm, whose value is a CIDv1.
 type Contenthash struct {
 	Codec uint64
 	Value []byte

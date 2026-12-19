@@ -208,7 +208,7 @@ func TestReadsMapRevertToSentinel(t *testing.T) {
 			c := mocks.NewClient(t)
 			c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(tc.revert) + `"`)}).Once()
 
-			ok, err := New(c).CallTransferFrom(t.Context(), bind.NewCallOptions().WithFrom(spender), NewTransferFromRequest(contract, owner, spender, big.NewInt(7), big.NewInt(1)))
+			ok, err := NewERC6909Reader(c).CallTransferFrom(t.Context(), bind.NewCallOptions().WithFrom(spender), NewTransferFromRequest(contract, owner, spender, big.NewInt(7), big.NewInt(1)))
 			require.False(t, ok)
 			require.ErrorIs(t, err, tc.want)
 			require.NotErrorIs(t, err, tc.wantNo)
@@ -402,7 +402,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revert) + `"`)})
 	}).Once()
 
-	signed, err := New(c).Transfer(t.Context(), bind.NewTransactOptions(key, tmpl), NewTransferRequest(contract, types.ZeroAddress(), big.NewInt(1), big.NewInt(1)))
+	signed, err := NewERC6909Writer(c).Transfer(t.Context(), bind.NewTransactOptions(key, tmpl), NewTransferRequest(contract, types.ZeroAddress(), big.NewInt(1), big.NewInt(1)))
 	require.ErrorIs(t, err, ErrInvalidReceiver)
 	require.Nil(t, signed)
 }
@@ -422,7 +422,7 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32000, Message: "nonce too low"}).Twice()
 
-	signed, err := New(c).SetOperator(t.Context(), bind.NewTransactOptions(key, tmpl), NewSetOperatorRequest(contract, contract, true))
+	signed, err := NewERC6909Writer(c).SetOperator(t.Context(), bind.NewTransactOptions(key, tmpl), NewSetOperatorRequest(contract, contract, true))
 	require.ErrorContains(t, err, "erc6909: setOperator: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotErrorIs(t, err, ErrUnknown)
@@ -455,7 +455,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		return nil
 	}).Twice()
 
-	_, err = New(c).BalanceOf(ctx, nil, NewBalanceOfRequest(contract, owner, big.NewInt(1)))
+	_, err = NewERC6909Reader(c).BalanceOf(ctx, nil, NewBalanceOfRequest(contract, owner, big.NewInt(1)))
 	require.NoError(t, err)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
@@ -464,7 +464,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		WithGasLimit(90_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, err = New(c).Approve(ctx, bind.NewTransactOptions(key, tmpl), NewApproveRequest(contract, owner, big.NewInt(1), big.NewInt(1)))
+	_, err = NewERC6909Writer(c).Approve(ctx, bind.NewTransactOptions(key, tmpl), NewApproveRequest(contract, owner, big.NewInt(1), big.NewInt(1)))
 	require.NoError(t, err)
 }
 

@@ -15,15 +15,14 @@ type CreateDeployer struct {
 	c rpc.Client
 }
 
-// NewCreateDeployer returns a CreateDeployer sending deployments via cli.
-func NewCreateDeployer(cli rpc.Client) *CreateDeployer {
+// NewCreateDeployer returns a CreateDeployer sending deployments via c.
+func NewCreateDeployer(c rpc.Client) *CreateDeployer {
 	return &CreateDeployer{
-		c: cli,
+		c: c,
 	}
 }
 
-// Deploy sends a contract-creation transaction for req.Deployment, signed by opts.Signer;
-// opts.Value is passed to the constructor.
+// Deploy sends a contract-creation transaction for req.Deployment, signed by opts.Signer, passing opts.Value to the constructor.
 func (d *CreateDeployer) Deploy(ctx context.Context, opts *bind.TransactOptions, req *CreateRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("deploy: create: %w", err)

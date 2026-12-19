@@ -50,7 +50,7 @@ var (
 	ErrUnknown                  = errors.New("unknown revert")
 )
 
-// Spec typehashes; tokens keep them internal, so they are not read from chain.
+// Spec typehashes, which tokens keep internal, so they are not read from chain.
 var (
 	TransferWithAuthorizationTypehash = types.MustNewHashFromHex("0x7c7c6cdb67a18743f49ec6fa9b35f50d52ed05cbed4cc592e13b44501c1a2267")
 	ReceiveWithAuthorizationTypehash  = types.MustNewHashFromHex("0xd099cc98ef71107a616c4f0f941f04c322d8e254fe26b3c6668db87aae413de8")
@@ -95,7 +95,7 @@ func EncodeTransferWithAuthorization(auth *TransferWithAuthorization, sig *types
 	return data, nil
 }
 
-// EncodeReceiveWithAuthorization returns the calldata for receiveWithAuthorization; see EncodeTransferWithAuthorization.
+// EncodeReceiveWithAuthorization returns the calldata for receiveWithAuthorization, like EncodeTransferWithAuthorization.
 func EncodeReceiveWithAuthorization(auth *ReceiveWithAuthorization, sig *types.Signature) ([]byte, error) {
 	if err := auth.Validate(); err != nil {
 		return nil, fmt.Errorf("erc3009: encodeReceiveWithAuthorization: %w", err)
@@ -111,7 +111,7 @@ func EncodeReceiveWithAuthorization(auth *ReceiveWithAuthorization, sig *types.S
 	return data, nil
 }
 
-// EncodeCancelAuthorization returns the calldata for cancelAuthorization; see EncodeTransferWithAuthorization.
+// EncodeCancelAuthorization returns the calldata for cancelAuthorization, like EncodeTransferWithAuthorization.
 func EncodeCancelAuthorization(auth *CancelAuthorization, sig *types.Signature) ([]byte, error) {
 	if err := auth.Validate(); err != nil {
 		return nil, fmt.Errorf("erc3009: encodeCancelAuthorization: %w", err)

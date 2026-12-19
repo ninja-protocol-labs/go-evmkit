@@ -93,7 +93,7 @@ func TestTypehashGettersRejectMalformedResultAndMapRevert(t *testing.T) {
 				*e.Result.(*string) = result
 				return nil
 			}).Times(3)
-			e := New(c)
+			e := NewERC7598Reader(c)
 
 			got, err := e.TransferWithAuthorizationTypehash(t.Context(), nil, NewTransferWithAuthorizationTypehashRequest(contract))
 			require.ErrorContains(t, err, "erc7598: transferWithAuthorizationTypehash: ")
@@ -109,7 +109,7 @@ func TestTypehashGettersRejectMalformedResultAndMapRevert(t *testing.T) {
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x"`)}).Once()
-	got, err := New(c).CancelAuthorizationTypehash(t.Context(), nil, NewCancelAuthorizationTypehashRequest(contract))
+	got, err := NewERC7598Reader(c).CancelAuthorizationTypehash(t.Context(), nil, NewCancelAuthorizationTypehashRequest(contract))
 	require.ErrorContains(t, err, "erc7598: cancelAuthorizationTypehash: ")
 	var rpcErr *rpc.ResponseError
 	require.ErrorAs(t, err, &rpcErr)
@@ -190,7 +190,7 @@ func TestTransferWithSignatureRelaysEOASignature(t *testing.T) {
 		return nil
 	}).Once()
 
-	signed, err := New(c).TransferWithSignature(t.Context(), bind.NewTransactOptions(relayerKey, tmpl), NewTransferWithSignatureRequest(contract, authorization, sig.LegacyBytes()))
+	signed, err := NewERC7598Writer(c).TransferWithSignature(t.Context(), bind.NewTransactOptions(relayerKey, tmpl), NewTransferWithSignatureRequest(contract, authorization, sig.LegacyBytes()))
 	require.NoError(t, err)
 	hash, err := signed.Hash()
 	require.NoError(t, err)
@@ -252,7 +252,7 @@ func TestReceiveWithSignatureSendsContractSignatureFromPayee(t *testing.T) {
 		return nil
 	}).Once()
 
-	signed, err := New(c).ReceiveWithSignature(t.Context(), bind.NewTransactOptions(payeeKey, tmpl), NewReceiveWithSignatureRequest(contract, authorization, signature))
+	signed, err := NewERC7598Writer(c).ReceiveWithSignature(t.Context(), bind.NewTransactOptions(payeeKey, tmpl), NewReceiveWithSignatureRequest(contract, authorization, signature))
 	require.NoError(t, err)
 	hash, err := signed.Hash()
 	require.NoError(t, err)
@@ -300,7 +300,7 @@ func TestCancelWithSignatureRelaysSignedCancel(t *testing.T) {
 		return nil
 	}).Once()
 
-	signed, err := New(c).CancelWithSignature(t.Context(), bind.NewTransactOptions(relayerKey, tmpl), NewCancelWithSignatureRequest(contract, authorization, sig.LegacyBytes()))
+	signed, err := NewERC7598Writer(c).CancelWithSignature(t.Context(), bind.NewTransactOptions(relayerKey, tmpl), NewCancelWithSignatureRequest(contract, authorization, sig.LegacyBytes()))
 	require.NoError(t, err)
 	require.Equal(t, uint64(9), signed.AddressNonce())
 
@@ -356,7 +356,7 @@ func TestERC3009WritesKeepVRSCalldata(t *testing.T) {
 		WithGasFeeCap(big.NewInt(30_000_000_000)).
 		WithGasTipCap(big.NewInt(1_000_000_000))
 	opts := bind.NewTransactOptions(authorizerKey, tmpl)
-	e := New(c)
+	e := NewERC7598Writer(c)
 
 	_, err = e.TransferWithAuthorization(t.Context(), opts, erc3009.NewTransferWithAuthorizationRequest(contract, transfer, transferSig))
 	require.NoError(t, err)
@@ -486,7 +486,7 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32000, Message: "nonce too low"}).Twice()
 
-	signed, err := New(c).TransferWithSignature(t.Context(), bind.NewTransactOptions(key, tmpl), NewTransferWithSignatureRequest(contract, transfer, []byte{0x01}))
+	signed, err := NewERC7598Writer(c).TransferWithSignature(t.Context(), bind.NewTransactOptions(key, tmpl), NewTransferWithSignatureRequest(contract, transfer, []byte{0x01}))
 	require.ErrorContains(t, err, "erc7598: transferWithSignature: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotErrorIs(t, err, erc3009.ErrUnknown)

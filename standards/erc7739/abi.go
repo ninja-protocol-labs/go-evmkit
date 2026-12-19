@@ -12,7 +12,7 @@ var SupportHash = [32]byte{
 	0x77, 0x39, 0x77, 0x39, 0x77, 0x39, 0x77, 0x39, 0x77, 0x39, 0x77, 0x39, 0x77, 0x39, 0x77, 0x39,
 }
 
-// SupportMagic is the bytes4 an ERC-7739 account returns for SupportHash; the spec lets later revisions increment it.
+// SupportMagic is the bytes4 an ERC-7739 account returns for SupportHash, which later spec revisions may increment.
 var SupportMagic = [4]byte{0x77, 0x39, 0x00, 0x01}
 
 // PersonalSignTypehash is keccak256("PersonalSign(bytes prefixed)").

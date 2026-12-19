@@ -317,7 +317,7 @@ func FuzzPermitThroughClient(f *testing.F) {
 			return nil
 		}).Once()
 
-		signed, err := New(c).Permit(t.Context(), bind.NewTransactOptions(relayerKey, tmpl), NewPermitRequest(contract, owner, spender, amount, deadline, sig))
+		signed, err := NewERC2612Writer(c).Permit(t.Context(), bind.NewTransactOptions(relayerKey, tmpl), NewPermitRequest(contract, owner, spender, amount, deadline, sig))
 		require.NoError(t, err)
 		hash, err := signed.Hash()
 		require.NoError(t, err)
@@ -356,7 +356,7 @@ func FuzzReadsSurviveArbitraryResult(f *testing.F) {
 			*e.Result.(*string) = encoding.Hex.EncodePrefixed(result)
 			return nil
 		}).Twice()
-		e := New(c)
+		e := NewERC2612Reader(c)
 
 		n, err := e.Nonces(t.Context(), nil, NewNoncesRequest(contract, owner))
 		require.True(t, (err == nil) != (n == nil))

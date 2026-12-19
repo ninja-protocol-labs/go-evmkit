@@ -9,7 +9,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// ExtractTransientApprovals decodes every TransientApproval log in logs; tokens may skip the event, OpenZeppelin's does.
+// ExtractTransientApprovals decodes every TransientApproval log in logs, though tokens may skip the event, as OpenZeppelin's does.
 func ExtractTransientApprovals(logs []core.Log) ([]TransientApprovalEvent, error) {
 	var events []TransientApprovalEvent
 	for i, log := range logs {

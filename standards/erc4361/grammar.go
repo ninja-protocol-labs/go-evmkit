@@ -31,7 +31,7 @@ func isGenDelim(c byte) bool {
 	return strings.IndexByte(":/?#[]@", c) >= 0
 }
 
-// scanPctEncoded walks s, calling allowed for every byte outside a well-formed %HH escape; a bare or short % fails.
+// scanPctEncoded walks s, calling allowed for every byte outside a well-formed %HH escape, and fails on a bare or short %.
 func scanPctEncoded(s string, allowed func(byte) bool) bool {
 	for i := 0; i < len(s); i++ {
 		if s[i] == '%' {
@@ -121,7 +121,7 @@ func validIPvFuture(s string) bool {
 	return true
 }
 
-// validIPv4InIPv6 accepts four dot-separated 1-3 digit octets up to 255; leading zeros pass, as the SIWE vectors require.
+// validIPv4InIPv6 accepts four dot-separated 1-3 digit octets up to 255, letting leading zeros pass as the SIWE vectors require.
 func validIPv4InIPv6(s string) bool {
 	if strings.Count(s, ".") != 3 {
 		return false
@@ -144,7 +144,7 @@ func validIPv4InIPv6(s string) bool {
 	return true
 }
 
-// validAuthority is RFC 3986 authority; IPv6 uses netip, but its IPv4 tail is checked here as the vectors allow leading zeros.
+// validAuthority is RFC 3986 authority, where IPv6 uses netip but its IPv4 tail is checked here because the vectors allow leading zeros.
 func validAuthority(s string) bool {
 	hostport := s
 	if userinfo, after, found := strings.CutLast(s, "@"); found {

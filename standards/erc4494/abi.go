@@ -30,7 +30,7 @@ var InterfaceID = [4]byte{0x56, 0x04, 0xe2, 0x25}
 // PermitTypehash is keccak256 of the Permit type string.
 var PermitTypehash = core.Keccak256([]byte("Permit(address spender,uint256 tokenId,uint256 nonce,uint256 deadline)"))
 
-// ErrExpiredPermit, etc. match the reference implementation's revert reasons; the spec defines no errors.
+// ErrExpiredPermit, etc. match the reference implementation's revert reasons, since the spec defines no errors.
 var (
 	ErrExpiredPermit          = errors.New("expired permit")
 	ErrInvalidPermitSignature = errors.New("invalid permit signature")

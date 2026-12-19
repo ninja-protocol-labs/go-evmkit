@@ -33,7 +33,7 @@ func (r *GetMetaProxyRequest) Validate() error {
 	return nil
 }
 
-// MetaProxy is a MetaProxy's target and the metadata appended to its code; a nil Target means the code is not a MetaProxy.
+// MetaProxy is a MetaProxy's target and the metadata appended to its code, where a nil Target means the code is not a MetaProxy.
 type MetaProxy struct {
 	Target   *types.Address
 	Metadata []byte
@@ -46,7 +46,7 @@ func NewMetaProxy(target *types.Address, metadata []byte) *MetaProxy {
 	}
 }
 
-// UnmarshalJSON parses an eth_getCode hex result; code that is not a MetaProxy leaves a zero MetaProxy, and null or "" is rejected rather than read as empty code.
+// UnmarshalJSON parses an eth_getCode hex result, leaving a zero MetaProxy for non-MetaProxy code and rejecting null or "" rather than reading them as empty code.
 func (m *MetaProxy) UnmarshalJSON(data []byte) error {
 	var raw *string
 	if err := json.Unmarshal(data, &raw); err != nil {

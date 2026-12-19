@@ -16,7 +16,7 @@ var InterfaceID = [4]byte{0x7f, 0x58, 0x28, 0xd0}
 
 var transferOwnershipFn = abi.NewFunction("transferOwnership", abi.NewTypes(abi.Address), nil)
 
-// ownershipTransferredEvent is IERC173's OwnershipTransferred; both owners are indexed.
+// ownershipTransferredEvent is IERC173's OwnershipTransferred, with both owners indexed.
 var ownershipTransferredEvent = abi.NewEvent("OwnershipTransferred", []abi.EventParam{
 	{Type: abi.Address, Indexed: true},
 	{Type: abi.Address, Indexed: true},
@@ -35,7 +35,7 @@ var (
 	ErrUnknown             = errors.New("unknown revert")
 )
 
-// EncodeTransferOwnership returns the calldata for transferOwnership(newOwner); the zero address is allowed since ERC-173 renounces with it.
+// EncodeTransferOwnership returns the calldata for transferOwnership(newOwner), allowing the zero address since ERC-173 renounces with it.
 func EncodeTransferOwnership(newOwner *types.Address) ([]byte, error) {
 	if newOwner == nil {
 		return nil, fmt.Errorf("erc173: encodeTransferOwnership: newOwner is nil")
@@ -47,7 +47,7 @@ func EncodeTransferOwnership(newOwner *types.Address) ([]byte, error) {
 	return data, nil
 }
 
-// MapRevertError maps OpenZeppelin Ownable's custom errors to their sentinels and any other revert to ErrUnknown; a transport failure is returned unchanged.
+// MapRevertError maps OpenZeppelin Ownable's custom errors to their sentinels and any other revert to ErrUnknown, returning a transport failure unchanged.
 func MapRevertError(err error) error {
 	if rpcErr, ok := errors.AsType[*rpc.ResponseError](err); ok && rpcErr == nil {
 		return nil

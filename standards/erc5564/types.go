@@ -14,7 +14,7 @@ import (
 // SchemeIDSECP256k1 is scheme 1: secp256k1 with view tags.
 const SchemeIDSECP256k1 = 1
 
-// MetaAddressLength is a spending key and a viewing key, each compressed; one key alone is half of it.
+// MetaAddressLength is a compressed spending key plus a compressed viewing key, so one key alone is half of it.
 const MetaAddressLength = 2 * types.PublicKeyCompressedLength
 
 // MetadataLength is the recommended metadata: view tag, selector, token and amount or token id.
@@ -32,7 +32,7 @@ var (
 	ErrStealthAddressMismatch = errors.New("erc5564: stealth key does not derive to the stealth address")
 )
 
-// MetaAddress is a recipient's spending and viewing public keys; equal keys encode as one.
+// MetaAddress is a recipient's spending and viewing public keys, where equal keys encode as one.
 type MetaAddress struct {
 	Spending *types.PublicKey
 	Viewing  *types.PublicKey
@@ -130,7 +130,7 @@ func NewStealthAddress(address *types.Address, ephemeralPublicKey *types.PublicK
 	}
 }
 
-// Metadata is the recommended announcement metadata; Amount is the token id for non-fungible tokens.
+// Metadata is the recommended announcement metadata, where Amount is the token id for non-fungible tokens.
 type Metadata struct {
 	ViewTag  byte
 	Selector [4]byte
@@ -168,7 +168,7 @@ func (m *Metadata) Validate() error {
 	return nil
 }
 
-// AnnounceRequest is announce on Contract; Metadata must start with the view tag.
+// AnnounceRequest is announce on Contract, where Metadata must start with the view tag.
 type AnnounceRequest struct {
 	Contract        *types.Address
 	SchemeID        *big.Int

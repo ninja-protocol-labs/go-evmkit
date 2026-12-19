@@ -7,7 +7,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// IsValidSignatureRequest is isValidSignature(hash, signature)'s input on Account; an empty Signature is allowed (ERC-7739 detection).
+// IsValidSignatureRequest is isValidSignature(hash, signature)'s input on Account, where an empty Signature is allowed (ERC-7739 detection).
 type IsValidSignatureRequest struct {
 	Account   *types.Address
 	Hash      [32]byte

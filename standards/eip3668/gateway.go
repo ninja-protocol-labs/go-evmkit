@@ -20,7 +20,7 @@ import (
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
-// maxGatewayResponse bounds a gateway body; proofs for L2 lookups stay far below it.
+// maxGatewayResponse bounds a gateway body, far above what proofs for L2 lookups need.
 const maxGatewayResponse = 1 << 22
 
 var (
@@ -34,7 +34,7 @@ var (
 	ErrAddressNotAllowed = errors.New("eip3668: gateway address not allowed")
 )
 
-// globalUnicast is IPv6's global unicast block; PublicAddress refuses IPv6 outside it, so later IANA allocations elsewhere stay blocked.
+// globalUnicast is IPv6's global unicast block, outside which PublicAddress refuses IPv6 so later IANA allocations elsewhere stay blocked.
 var globalUnicast = netip.MustParsePrefix("2000::/3")
 
 // specialPurposePrefixes are IANA special-purpose ranges (iana.org/assignments/iana-ipv4-special-registry, iana-ipv6-special-registry) netip's predicates and 2000::/3 miss.
@@ -54,7 +54,7 @@ var specialPurposePrefixes = []netip.Prefix{
 	netip.MustParsePrefix("3fff::/20"),
 }
 
-// PublicAddress reports whether addr is globally routable; loopback, private, link-local, multicast, special-purpose and non-global-unicast IPv6 are not.
+// PublicAddress reports whether addr is globally routable, which loopback, private, link-local, multicast, special-purpose and non-global-unicast IPv6 are not.
 func PublicAddress(addr netip.Addr) bool {
 	addr = addr.Unmap()
 	if !addr.IsValid() || addr.IsUnspecified() || addr.IsLoopback() || addr.IsPrivate() || addr.IsLinkLocalUnicast() || addr.IsMulticast() {
@@ -71,7 +71,8 @@ func PublicAddress(addr netip.Addr) bool {
 	return true
 }
 
-// NewRestrictedHTTPClient returns a client for NewHTTPGateway that dials only addresses allow accepts (PublicAddress if nil), checked after DNS on every connection, redirects included; proxies are not used.
+// NewRestrictedHTTPClient returns a proxy-free client for NewHTTPGateway that dials only addresses allow accepts (PublicAddress if nil),
+// checked after DNS on every connection, redirects included.
 func NewRestrictedHTTPClient(allow func(netip.Addr) bool) *http.Client {
 	if allow == nil {
 		allow = PublicAddress
@@ -102,7 +103,7 @@ func NewRestrictedHTTPClient(allow func(netip.Addr) bool) *http.Client {
 	}
 }
 
-// StatusError is a gateway's non-2xx answer; errors.AsType finds it in Query errors.
+// StatusError is a gateway's non-2xx answer, which errors.AsType finds in Query errors.
 type StatusError struct {
 	URL     string
 	Status  int
@@ -124,7 +125,7 @@ func (e *StatusError) Error() string {
 	return fmt.Sprintf("%s answered %d: %s", e.URL, e.Status, e.Message)
 }
 
-// Gateway answers an OffchainLookup; replace HTTPGateway to proxy, allowlist or deny lookups.
+// Gateway answers an OffchainLookup, and replacing HTTPGateway lets callers proxy, allowlist or deny lookups.
 type Gateway interface {
 	Query(ctx context.Context, lookup *OffchainLookup) ([]byte, error)
 }
@@ -137,7 +138,7 @@ type HTTPGateway struct {
 	fallbackURLs []string
 }
 
-// NewHTTPGateway returns a gateway using client (http.DefaultClient if nil; on servers pass NewRestrictedHTTPClient(nil)); fallbackURLs serve lookups whose urls are empty.
+// NewHTTPGateway returns a gateway using client (http.DefaultClient if nil, NewRestrictedHTTPClient(nil) on servers), and fallbackURLs serve lookups whose urls are empty.
 func NewHTTPGateway(client *http.Client, fallbackURLs ...string) *HTTPGateway {
 	if client == nil {
 		client = http.DefaultClient
@@ -153,7 +154,7 @@ func GatewayURL(template string, sender *types.Address, callData []byte) string 
 	return strings.NewReplacer("{sender}", encoding.Hex.EncodePrefixed(sender.Bytes()), "{data}", encoding.Hex.EncodePrefixed(callData)).Replace(template)
 }
 
-// Query tries lookup.URLs in order: GET when the template has {data}, else POST; a 4xx stops, anything but 2xx moves on.
+// Query tries lookup.URLs in order, with GET when the template has {data} and POST otherwise, where a 4xx stops and anything else but 2xx moves on.
 func (g *HTTPGateway) Query(ctx context.Context, lookup *OffchainLookup) ([]byte, error) {
 	if lookup == nil || lookup.Sender == nil {
 		return nil, fmt.Errorf("eip3668: query: lookup or sender is nil")

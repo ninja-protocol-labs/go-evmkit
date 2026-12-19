@@ -17,7 +17,7 @@ const (
 	ModuleTypeHook      = 4
 )
 
-// ValidationSuccess and ValidationFailed are validateUserOp's plain results; anything else packs a time range or aggregator.
+// ValidationSuccess and ValidationFailed are validateUserOp's plain results, while anything else packs a time range or aggregator.
 const (
 	ValidationSuccess = 0
 	ValidationFailed  = 1
@@ -79,7 +79,7 @@ func (m Mode) Payload() [22]byte {
 	return [22]byte(m[10:])
 }
 
-// Execution is one batch entry; a nil Target encodes the zero address, which OpenZeppelin accounts treat as themselves.
+// Execution is one batch entry, and a nil Target encodes the zero address that OpenZeppelin accounts treat as themselves.
 type Execution struct {
 	Target   *types.Address
 	Value    *big.Int
@@ -202,7 +202,7 @@ func (r *ModuleTypeRequest) Validate() error {
 	return nil
 }
 
-// ModuleRequest is installModule, uninstallModule or isModuleInstalled on Contract; Data is initData, deInitData or additionalContext.
+// ModuleRequest is installModule, uninstallModule or isModuleInstalled on Contract, with Data as initData, deInitData or additionalContext.
 type ModuleRequest struct {
 	Contract     *types.Address
 	ModuleTypeID *big.Int
@@ -239,7 +239,7 @@ func (r *ModuleRequest) Validate() error {
 	return nil
 }
 
-// ExecuteRequest is execute or executeFromExecutor on Contract; build ExecutionCalldata with the Encode*Execution helpers.
+// ExecuteRequest is execute or executeFromExecutor on Contract, with ExecutionCalldata built by the Encode*Execution helpers.
 type ExecuteRequest struct {
 	Contract          *types.Address
 	Mode              Mode
@@ -295,7 +295,7 @@ func (r *ModuleDataRequest) Validate() error {
 	return nil
 }
 
-// ValidateUserOpRequest is validateUserOp(userOp, userOpHash) on validator Contract; the account is the caller.
+// ValidateUserOpRequest is validateUserOp(userOp, userOpHash) on validator Contract, called by the account.
 type ValidateUserOpRequest struct {
 	Contract   *types.Address
 	UserOp     *erc4337.UserOperation
@@ -326,7 +326,7 @@ func (r *ValidateUserOpRequest) Validate() error {
 	return nil
 }
 
-// IsValidSignatureWithSenderRequest is isValidSignatureWithSender(sender, hash, signature) on validator Contract; the account is the caller.
+// IsValidSignatureWithSenderRequest is isValidSignatureWithSender(sender, hash, signature) on validator Contract, called by the account.
 type IsValidSignatureWithSenderRequest struct {
 	Contract  *types.Address
 	Sender    *types.Address
@@ -359,7 +359,7 @@ func (r *IsValidSignatureWithSenderRequest) Validate() error {
 	return nil
 }
 
-// PreCheckRequest is preCheck(msgSender, value, msgData) on hook Contract; the account is the caller.
+// PreCheckRequest is preCheck(msgSender, value, msgData) on hook Contract, called by the account.
 type PreCheckRequest struct {
 	Contract  *types.Address
 	MsgSender *types.Address

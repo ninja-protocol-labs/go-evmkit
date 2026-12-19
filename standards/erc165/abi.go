@@ -11,8 +11,7 @@ import (
 // Function signatures from IERC165, for encoding calls and decoding results.
 var supportsInterfaceFn = abi.NewFunction("supportsInterface", abi.NewTypes(abi.Bytes4), abi.NewTypes(abi.Bool))
 
-// ErrNotImplementedERC165 means the contract reverted supportsInterface or
-// returned data that doesn't decode as a bool.
+// ErrNotImplementedERC165 means the contract reverted supportsInterface or returned data that doesn't decode as a bool.
 var ErrNotImplementedERC165 = errors.New("contract does not implement ERC-165")
 
 // EncodeSupportsInterface returns the calldata for supportsInterface(interfaceId).

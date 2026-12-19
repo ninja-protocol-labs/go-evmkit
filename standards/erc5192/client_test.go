@@ -31,7 +31,7 @@ func TestLockedSendsCallAndDecodes(t *testing.T) {
 		return nil
 	}).Once()
 
-	locked, err := New(c).Locked(t.Context(), bind.NewCallOptions().WithBlock("0x1b4"), NewLockedRequest(token, big.NewInt(1)))
+	locked, err := NewERC5192Reader(c).Locked(t.Context(), bind.NewCallOptions().WithBlock("0x1b4"), NewLockedRequest(token, big.NewInt(1)))
 	require.NoError(t, err)
 	require.True(t, locked)
 }
@@ -41,7 +41,7 @@ func TestLockedMapsNonexistentToken(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x7e2732890000000000000000000000000000000000000000000000000000000000000063"`)}).Once()
 
-	locked, err := New(c).Locked(t.Context(), nil, NewLockedRequest(token, big.NewInt(99)))
+	locked, err := NewERC5192Reader(c).Locked(t.Context(), nil, NewLockedRequest(token, big.NewInt(99)))
 	require.ErrorIs(t, err, erc721.ErrNonexistentToken)
 	require.ErrorContains(t, err, "erc5192: locked: ")
 	require.False(t, locked)
@@ -49,7 +49,7 @@ func TestLockedMapsNonexistentToken(t *testing.T) {
 
 func TestLockedRejectsInvalidRequestAndMalformedResult(t *testing.T) {
 	token := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
-	locked, err := New(mocks.NewClient(t)).Locked(t.Context(), nil, NewLockedRequest(token, big.NewInt(-1)))
+	locked, err := NewERC5192Reader(mocks.NewClient(t)).Locked(t.Context(), nil, NewLockedRequest(token, big.NewInt(-1)))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.False(t, locked)
 
@@ -61,7 +61,7 @@ func TestLockedRejectsInvalidRequestAndMalformedResult(t *testing.T) {
 				return nil
 			}).Once()
 
-			locked, err := New(c).Locked(t.Context(), nil, NewLockedRequest(token, big.NewInt(1)))
+			locked, err := NewERC5192Reader(c).Locked(t.Context(), nil, NewLockedRequest(token, big.NewInt(1)))
 			require.ErrorContains(t, err, "erc5192: locked: ")
 			require.False(t, locked)
 		})

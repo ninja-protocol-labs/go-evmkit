@@ -59,14 +59,14 @@ func TestAddrErrors(t *testing.T) {
 	transport := errors.New("dial tcp: connection refused")
 	broken := mocks.NewClient(t)
 	broken.EXPECT().Call(mock.Anything, mock.Anything).Return(transport).Once()
-	addr, err := New(broken).Addr(t.Context(), nil, NewAddrRequest(resolver, node, CoinTypeBitcoin))
+	addr, err := NewEIP2304Reader(broken).Addr(t.Context(), nil, NewAddrRequest(resolver, node, CoinTypeBitcoin))
 	require.ErrorIs(t, err, transport)
 	require.ErrorContains(t, err, "eip2304: addr: ")
 	require.Nil(t, addr)
 
 	reverting := mocks.NewClient(t)
 	reverting.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted"}).Once()
-	_, err = New(reverting).Addr(t.Context(), nil, NewAddrRequest(resolver, node, CoinTypeBitcoin))
+	_, err = NewEIP2304Reader(reverting).Addr(t.Context(), nil, NewAddrRequest(resolver, node, CoinTypeBitcoin))
 	var rpcErr *rpc.ResponseError
 	require.ErrorAs(t, err, &rpcErr)
 
@@ -75,7 +75,7 @@ func TestAddrErrors(t *testing.T) {
 		*e.Result.(*string) = "0x"
 		return nil
 	}).Once()
-	addr, err = New(eoa).Addr(t.Context(), nil, NewAddrRequest(resolver, node, CoinTypeBitcoin))
+	addr, err = NewEIP2304Reader(eoa).Addr(t.Context(), nil, NewAddrRequest(resolver, node, CoinTypeBitcoin))
 	require.ErrorContains(t, err, "eip2304: addr: eip2304: decodeAddr: ")
 	require.Nil(t, addr)
 }
@@ -103,7 +103,7 @@ func TestSetAddrSendsCalldata(t *testing.T) {
 		*e.Result.(*string) = core.Keccak256(raw).String()
 		return nil
 	}).Twice()
-	client := New(c)
+	client := NewEIP2304Writer(c)
 
 	script, err := ParseAddress(CoinTypeBitcoin, "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa")
 	require.NoError(t, err)
@@ -147,7 +147,7 @@ func TestSetAddrReturnsSignedTxOnBroadcastFailure(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32000, Message: "nonce too low"}).Twice()
 
-	signed, err := New(c).SetAddr(t.Context(), bind.NewTransactOptions(key, tmpl), NewSetAddrRequest(resolver, types.MustNewHashFromHex("0x93cdeb708b7545dc668eb9280176169d1c33cfd8ed6f04690a0bcc88a93fc4ae"), CoinTypeDogecoin, []byte{0x76}))
+	signed, err := NewEIP2304Writer(c).SetAddr(t.Context(), bind.NewTransactOptions(key, tmpl), NewSetAddrRequest(resolver, types.MustNewHashFromHex("0x93cdeb708b7545dc668eb9280176169d1c33cfd8ed6f04690a0bcc88a93fc4ae"), CoinTypeDogecoin, []byte{0x76}))
 	require.ErrorContains(t, err, "eip2304: setAddr: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotNil(t, signed)

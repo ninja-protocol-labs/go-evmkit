@@ -188,7 +188,7 @@ func TestReadsSendCallAndDecode(t *testing.T) {
 }
 
 func TestReadsRejectInvalidRequest(t *testing.T) {
-	e := New(mocks.NewClient(t))
+	e := NewEntryPointReader(mocks.NewClient(t))
 
 	nonce, err := e.GetNonce(t.Context(), nil, NewGetNonceRequest(DefaultEntryPointV08, nil, big.NewInt(0)))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
@@ -231,7 +231,7 @@ func TestReadsRejectMalformedResult(t *testing.T) {
 		*e.Result.(*string) = "0x01"
 		return nil
 	}).Times(5)
-	e := New(c)
+	e := NewEntryPointReader(c)
 
 	nonce, err := e.GetNonce(t.Context(), nil, NewGetNonceRequest(DefaultEntryPointV08, account, big.NewInt(0)))
 	require.ErrorContains(t, err, "erc4337: getNonce: erc4337: decodeGetNonce: ")
@@ -255,7 +255,7 @@ func TestReadsMapRevertAndKeepNodeErrors(t *testing.T) {
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x3ee5aeb5"`)}).Once()
-	balance, err := New(c).BalanceOf(t.Context(), nil, NewAccountRequest(DefaultEntryPointV08, account))
+	balance, err := NewEntryPointReader(c).BalanceOf(t.Context(), nil, NewAccountRequest(DefaultEntryPointV08, account))
 	require.ErrorIs(t, err, ErrReentrantCall)
 	require.ErrorContains(t, err, "erc4337: balanceOf: ")
 	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
@@ -266,7 +266,7 @@ func TestReadsMapRevertAndKeepNodeErrors(t *testing.T) {
 	node := &rpc.ResponseError{Code: -32000, Message: "header not found"}
 	c = mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(node).Once()
-	nonce, err := New(c).GetNonce(t.Context(), bind.NewCallOptions().WithBlock("0xffffffffff"), NewGetNonceRequest(DefaultEntryPointV08, account, big.NewInt(0)))
+	nonce, err := NewEntryPointReader(c).GetNonce(t.Context(), bind.NewCallOptions().WithBlock("0xffffffffff"), NewGetNonceRequest(DefaultEntryPointV08, account, big.NewInt(0)))
 	require.ErrorIs(t, err, node)
 	require.NotErrorIs(t, err, ErrUnknown)
 	require.EqualError(t, err, "erc4337: getNonce: rpc error -32000: header not found")
@@ -290,7 +290,7 @@ func TestGetSenderAddressDecodesRevert(t *testing.T) {
 		return fmt.Errorf("rpc: eth_call: %w", &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x6ca7b80600000000000000000000000090f79bf6eb2c4f870365e785982e1f101e93b906"`)})
 	}).Once()
 
-	sender, err := New(c).GetSenderAddress(t.Context(), nil, NewGetSenderAddressRequest(DefaultEntryPointV08, initCode))
+	sender, err := NewEntryPointReader(c).GetSenderAddress(t.Context(), nil, NewGetSenderAddressRequest(DefaultEntryPointV08, initCode))
 	require.NoError(t, err)
 	require.Equal(t, "0x90F79bf6EB2c4f870365E785982E1f101E93b906", sender.String())
 }
@@ -323,7 +323,7 @@ func TestGetSenderAddressRejectsOtherOutcomes(t *testing.T) {
 				return nil
 			}).Once()
 
-			sender, err := New(c).GetSenderAddress(t.Context(), nil, NewGetSenderAddressRequest(DefaultEntryPointV08, initCode))
+			sender, err := NewEntryPointReader(c).GetSenderAddress(t.Context(), nil, NewGetSenderAddressRequest(DefaultEntryPointV08, initCode))
 			require.Error(t, err)
 			require.ErrorContains(t, err, "erc4337: getSenderAddress: ")
 			for _, want := range tc.want {
@@ -353,7 +353,7 @@ func TestDelegateAndRevertDecodesRevert(t *testing.T) {
 		return &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x994105540000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000063"`)}
 	}).Once()
 
-	result, err := New(c).DelegateAndRevert(t.Context(), nil, NewDelegateAndRevertRequest(DefaultEntryPointV08, target, []byte{0x42, 0xcb, 0xb1, 0x5c}))
+	result, err := NewEntryPointReader(c).DelegateAndRevert(t.Context(), nil, NewDelegateAndRevertRequest(DefaultEntryPointV08, target, []byte{0x42, 0xcb, 0xb1, 0x5c}))
 	require.NoError(t, err)
 	require.True(t, result.Success)
 	require.Equal(t, "0x0000000000000000000000000000000000000000000000000000000000000063", encoding.Hex.EncodePrefixed(result.Ret))
@@ -363,19 +363,19 @@ func TestDelegateAndRevertDecodesRevert(t *testing.T) {
 		*e.Result.(*string) = "0x"
 		return nil
 	}).Once()
-	result, err = New(c).DelegateAndRevert(t.Context(), nil, NewDelegateAndRevertRequest(DefaultEntryPointV08, target, nil))
+	result, err = NewEntryPointReader(c).DelegateAndRevert(t.Context(), nil, NewDelegateAndRevertRequest(DefaultEntryPointV08, target, nil))
 	require.ErrorIs(t, err, ErrNoRevert)
 	require.Nil(t, result)
 
 	c = mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x6ca7b80600000000000000000000000090f79bf6eb2c4f870365e785982e1f101e93b906"`)}).Once()
-	result, err = New(c).DelegateAndRevert(t.Context(), nil, NewDelegateAndRevertRequest(DefaultEntryPointV08, target, nil))
+	result, err = NewEntryPointReader(c).DelegateAndRevert(t.Context(), nil, NewDelegateAndRevertRequest(DefaultEntryPointV08, target, nil))
 	require.ErrorIs(t, err, ErrUnknown)
 	require.Nil(t, result)
 
 	c = mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x99410554"`)}).Once()
-	result, err = New(c).DelegateAndRevert(t.Context(), nil, NewDelegateAndRevertRequest(DefaultEntryPointV08, target, nil))
+	result, err = NewEntryPointReader(c).DelegateAndRevert(t.Context(), nil, NewDelegateAndRevertRequest(DefaultEntryPointV08, target, nil))
 	require.ErrorContains(t, err, "erc4337: delegateAndRevert: erc4337: decodeDelegateAndRevertResult: ")
 	require.Nil(t, result)
 }
@@ -541,7 +541,7 @@ func TestHandleOpsCalldataDecodesBack(t *testing.T) {
 		return nil
 	}).Once()
 
-	_, err = New(c).HandleOps(t.Context(), bind.NewTransactOptions(key, tmpl), NewHandleOpsRequest(DefaultEntryPointV08, ops, beneficiary))
+	_, err = NewEntryPointWriter(c).HandleOps(t.Context(), bind.NewTransactOptions(key, tmpl), NewHandleOpsRequest(DefaultEntryPointV08, ops, beneficiary))
 	require.NoError(t, err)
 
 	decoded, err := core.DecodeTransaction(raw)
@@ -686,7 +686,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 }
 
 func TestWritesRejectInvalidRequestAndOptions(t *testing.T) {
-	e := New(mocks.NewClient(t))
+	e := NewEntryPointWriter(mocks.NewClient(t))
 	account := types.MustNewAddressFromHex("0x70997970C51812dc3A010C7d01b50e0d17dc79C8")
 
 	for _, tc := range []struct {
@@ -754,7 +754,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		return &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x6ca7b80600000000000000000000000090f79bf6eb2c4f870365e785982e1f101e93b906"`)}
 	}).Twice()
 
-	_, err = New(c).GetSenderAddress(ctx, nil, NewGetSenderAddressRequest(DefaultEntryPointV08, make([]byte, 20)))
+	_, err = NewEntryPointReader(c).GetSenderAddress(ctx, nil, NewGetSenderAddressRequest(DefaultEntryPointV08, make([]byte, 20)))
 	require.NoError(t, err)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
@@ -763,7 +763,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		WithGasLimit(100_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, err = New(c).IncrementNonce(ctx, bind.NewTransactOptions(key, tmpl), NewIncrementNonceRequest(DefaultEntryPointV08, big.NewInt(1)))
+	_, err = NewEntryPointWriter(c).IncrementNonce(ctx, bind.NewTransactOptions(key, tmpl), NewIncrementNonceRequest(DefaultEntryPointV08, big.NewInt(1)))
 	require.NoError(t, err)
 }
 
@@ -790,7 +790,7 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 		return &rpc.ResponseError{Code: -32000, Message: "nonce too low"}
 	}).Twice()
 
-	signed, err := New(c).HandleOps(t.Context(), bind.NewTransactOptions(key, tmpl), NewHandleOpsRequest(DefaultEntryPointV08, []UserOperation{{
+	signed, err := NewEntryPointWriter(c).HandleOps(t.Context(), bind.NewTransactOptions(key, tmpl), NewHandleOpsRequest(DefaultEntryPointV08, []UserOperation{{
 		Sender:               account,
 		Nonce:                big.NewInt(0),
 		CallGasLimit:         big.NewInt(0),
@@ -863,12 +863,12 @@ func TestSimulateCallsOverrideEntryPointCode(t *testing.T) {
 	}
 
 	opts := bind.NewCallOptions().WithBlock("0x10").WithFrom(account).WithStateOverride(override)
-	validation, err := New(c).SimulateValidation(t.Context(), opts, NewSimulateValidationRequest(DefaultEntryPointV08, &op))
+	validation, err := NewEntryPointSimulatorReader(c).SimulateValidation(t.Context(), opts, NewSimulateValidationRequest(DefaultEntryPointV08, &op))
 	require.NoError(t, err)
 	require.Equal(t, "216736", validation.ReturnInfo.PreOpGas.String())
 	require.Equal(t, "0x90F79bf6EB2c4f870365E785982E1f101E93b906", validation.AggregatorInfo.Aggregator.String())
 
-	execution, err := New(c).SimulateHandleOp(t.Context(), opts, NewSimulateHandleOpRequest(DefaultEntryPointV08, &op, delegate, []byte{0x01}))
+	execution, err := NewEntryPointSimulatorReader(c).SimulateHandleOp(t.Context(), opts, NewSimulateHandleOpRequest(DefaultEntryPointV08, &op, delegate, []byte{0x01}))
 	require.NoError(t, err)
 	require.Equal(t, "208928 221088000000000 true", fmt.Sprint(execution.PreOpGas, execution.Paid, execution.TargetSuccess))
 
@@ -893,12 +893,12 @@ func TestSimulateCallsMapRevertsAndRejectInvalid(t *testing.T) {
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(aa21).Twice()
-	validation, err := New(c).SimulateValidation(t.Context(), nil, NewSimulateValidationRequest(DefaultEntryPointV08, &op))
+	validation, err := NewEntryPointSimulatorReader(c).SimulateValidation(t.Context(), nil, NewSimulateValidationRequest(DefaultEntryPointV08, &op))
 	require.ErrorIs(t, err, ErrFailedOp)
 	require.ErrorIs(t, err, ErrPrefundNotPaid)
 	require.ErrorContains(t, err, "erc4337: simulateValidation: ")
 	require.Nil(t, validation)
-	execution, err := New(c).SimulateHandleOp(t.Context(), nil, NewSimulateHandleOpRequest(DefaultEntryPointV08, &op, nil, nil))
+	execution, err := NewEntryPointSimulatorReader(c).SimulateHandleOp(t.Context(), nil, NewSimulateHandleOpRequest(DefaultEntryPointV08, &op, nil, nil))
 	require.ErrorIs(t, err, ErrPrefundNotPaid)
 	require.ErrorContains(t, err, "erc4337: simulateHandleOp: ")
 	require.Nil(t, execution)
@@ -908,12 +908,12 @@ func TestSimulateCallsMapRevertsAndRejectInvalid(t *testing.T) {
 		*e.Result.(*string) = "0x1234"
 		return nil
 	}).Twice()
-	_, err = New(c).SimulateValidation(t.Context(), nil, NewSimulateValidationRequest(DefaultEntryPointV08, &op))
+	_, err = NewEntryPointSimulatorReader(c).SimulateValidation(t.Context(), nil, NewSimulateValidationRequest(DefaultEntryPointV08, &op))
 	require.ErrorContains(t, err, "erc4337: simulateValidation: erc4337: decodeSimulateValidation: ")
-	_, err = New(c).SimulateHandleOp(t.Context(), nil, NewSimulateHandleOpRequest(DefaultEntryPointV08, &op, nil, nil))
+	_, err = NewEntryPointSimulatorReader(c).SimulateHandleOp(t.Context(), nil, NewSimulateHandleOpRequest(DefaultEntryPointV08, &op, nil, nil))
 	require.ErrorContains(t, err, "erc4337: simulateHandleOp: erc4337: decodeSimulateHandleOp: ")
 
-	e := New(mocks.NewClient(t))
+	e := NewEntryPointSimulatorReader(mocks.NewClient(t))
 	_, err = e.SimulateValidation(t.Context(), nil, NewSimulateValidationRequest(nil, &op))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.EqualError(t, err, "erc4337: simulateValidation: invalid request: contract is nil")
@@ -1080,7 +1080,7 @@ func TestEstimateUserOperationGasFlows(t *testing.T) {
 			})
 
 			opts := bind.NewCallOptions().WithBlock("0x20").WithFrom(sender).WithStateOverride(designator)
-			got, err := New(c).EstimateUserOperationGas(t.Context(), opts, NewEstimateUserOperationGasRequest(DefaultEntryPointV08, op, nil, true))
+			got, err := NewEntryPointSimulatorReader(c).EstimateUserOperationGas(t.Context(), opts, NewEstimateUserOperationGasRequest(DefaultEntryPointV08, op, nil, true))
 			after, marshalErr := json.Marshal(designator)
 			require.NoError(t, marshalErr)
 			require.Equal(t, string(callerOverride), string(after))
@@ -1149,7 +1149,7 @@ func TestAggregatorCallsSendAndDecode(t *testing.T) {
 			return nil
 		}).Once()
 	}
-	e := New(c)
+	e := NewAggregatorReader(c)
 
 	require.NoError(t, e.ValidateSignatures(t.Context(), nil, NewValidateSignaturesRequest(aggregator, []UserOperation{op}, []byte{0xab, 0xcd})))
 	sig, err := e.ValidateUserOpSignature(t.Context(), nil, NewValidateUserOpSignatureRequest(aggregator, &op))
@@ -1231,7 +1231,7 @@ func TestSimulateCallsV09OverrideCode(t *testing.T) {
 		require.JSONEq(t, `{"0x433709009b8330fda32311df1c2afa402ed8d009":{"code":"`+encoding.Hex.EncodePrefixed(EntryPointSimulationsV09Code)+`"}}`, string(got))
 		return &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x1187da2c0000000000000000000000004444444444444444444444444444444444444444"`)}
 	}).Twice()
-	e := New(c)
+	e := NewEntryPointSimulatorReader(c)
 
 	validate := NewSimulateValidationRequest(DefaultEntryPointV09, &op)
 	validate.Version = V09
@@ -1273,7 +1273,7 @@ func TestGetCurrentUserOpHash(t *testing.T) {
 		*e.Result.(*string) = "0x01"
 		return nil
 	}).Once()
-	e := New(c)
+	e := NewEntryPointReader(c)
 
 	hash, err := e.GetCurrentUserOpHash(t.Context(), nil, NewEntryPointRequest(DefaultEntryPointV09))
 	require.NoError(t, err)

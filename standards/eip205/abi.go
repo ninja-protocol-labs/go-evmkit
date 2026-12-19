@@ -26,7 +26,7 @@ func EncodeABI(node *types.Hash, contentTypes uint64) ([]byte, error) {
 	return data, nil
 }
 
-// DecodeABI decodes the (contentType, data) ABI returned as is; (0, "") means no ABI in a requested encoding.
+// DecodeABI decodes the (contentType, data) ABI returned as is, where (0, "") means no ABI in a requested encoding.
 func DecodeABI(data []byte) (*big.Int, []byte, error) {
 	vals, err := abiFn.DecodeReturn(data)
 	if err != nil {

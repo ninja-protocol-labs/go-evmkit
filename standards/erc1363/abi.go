@@ -169,7 +169,7 @@ func EncodeOnTransferReceived(operator, from *types.Address, value *big.Int, dat
 	return out, nil
 }
 
-// DecodeOnTransferReceived decodes the bytes4 a receiver returned; it accepts only if that equals ReceiverInterfaceID.
+// DecodeOnTransferReceived decodes the bytes4 a receiver returned and accepts only if it equals ReceiverInterfaceID.
 func DecodeOnTransferReceived(data []byte) ([4]byte, error) {
 	out, err := onTransferReceivedFn.DecodeSingleReturn[[]byte](data)
 	if err != nil {
@@ -187,7 +187,7 @@ func EncodeOnApprovalReceived(owner *types.Address, value *big.Int, data []byte)
 	return out, nil
 }
 
-// DecodeOnApprovalReceived decodes the bytes4 a spender returned; it accepts only if that equals SpenderInterfaceID.
+// DecodeOnApprovalReceived decodes the bytes4 a spender returned and accepts only if it equals SpenderInterfaceID.
 func DecodeOnApprovalReceived(data []byte) ([4]byte, error) {
 	out, err := onApprovalReceivedFn.DecodeSingleReturn[[]byte](data)
 	if err != nil {
@@ -196,7 +196,7 @@ func DecodeOnApprovalReceived(data []byte) ([4]byte, error) {
 	return [4]byte(out), nil
 }
 
-// MapRevertError maps OpenZeppelin ERC1363's custom errors to sentinels, falling through to erc20.MapRevertError; a receiver's own revert data bubbles up as ErrUnknown.
+// MapRevertError maps OpenZeppelin ERC1363's custom errors to sentinels, falling through to erc20.MapRevertError, and a receiver's own revert data bubbles up as ErrUnknown.
 func MapRevertError(err error) error {
 	if rpcErr, ok := errors.AsType[*rpc.ResponseError](err); ok && rpcErr == nil {
 		return nil

@@ -32,7 +32,7 @@ var (
 	ErrInvalidAddress = errors.New("eip2304: invalid address")
 )
 
-// base58Versions are the P2PKH and P2SH version bytes and SegWit hrp per coin; the first P2SH version is the one formatted.
+// base58Versions are the P2PKH and P2SH version bytes and SegWit hrp per coin, where the first P2SH version is the one formatted.
 var base58Versions = map[uint64]struct {
 	p2pkh byte
 	p2sh  []byte
@@ -300,7 +300,7 @@ func FormatAddress(coinType uint64, data []byte) (string, error) {
 	return text.String(), nil
 }
 
-// cashAddrPolymod is the CashAddr BCH checksum over 5-bit values; zero means a valid checksum.
+// cashAddrPolymod is the CashAddr BCH checksum over 5-bit values, where zero means a valid checksum.
 func cashAddrPolymod(values []byte) uint64 {
 	c := uint64(1)
 	for _, d := range values {

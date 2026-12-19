@@ -330,13 +330,13 @@ func TestCallsMapReverts(t *testing.T) {
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0xffed6ea3` + addr + addr + `"`)}).Once()
-	shares, err := New(c).CallDepositWithController(t.Context(), nil, NewDepositWithControllerRequest(vault, big.NewInt(1), controller, controller))
+	shares, err := NewERC7540Reader(c).CallDepositWithController(t.Context(), nil, NewDepositWithControllerRequest(vault, big.NewInt(1), controller, controller))
 	require.ErrorIs(t, err, ErrInvalidOperator)
 	require.Nil(t, shares)
 
 	c = mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0xd487041c` + addr + `"`)}).Once()
-	ok, err := New(c).CallSetOperator(t.Context(), nil, NewSetOperatorRequest(vault, controller, true))
+	ok, err := NewERC7540Reader(c).CallSetOperator(t.Context(), nil, NewSetOperatorRequest(vault, controller, true))
 	require.ErrorIs(t, err, ErrInvalidSelfOperator)
 	require.False(t, ok)
 
@@ -396,7 +396,7 @@ func TestERC4626MethodsMapERC7540Reverts(t *testing.T) {
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32603, Message: "request timed out"}).Once()
-	out, err := New(c).PreviewDeposit(t.Context(), nil, erc4626.NewPreviewDepositRequest(vault, big.NewInt(1)))
+	out, err := NewERC7540Reader(c).PreviewDeposit(t.Context(), nil, erc4626.NewPreviewDepositRequest(vault, big.NewInt(1)))
 	require.Error(t, err)
 	require.NotErrorIs(t, err, ErrAsyncDeposit)
 	require.NotErrorIs(t, err, erc4626.ErrUnknown)
@@ -418,7 +418,7 @@ func TestERC4626MethodsMapERC7540Reverts(t *testing.T) {
 		}
 		return invalidOperator
 	}).Twice()
-	signed, err := New(c).Withdraw(t.Context(), bind.NewTransactOptions(key, tmpl), erc4626.NewWithdrawRequest(vault, big.NewInt(1), controller, controller))
+	signed, err := NewERC7540Writer(c).Withdraw(t.Context(), bind.NewTransactOptions(key, tmpl), erc4626.NewWithdrawRequest(vault, big.NewInt(1), controller, controller))
 	require.ErrorIs(t, err, ErrInvalidOperator)
 	require.NotErrorIs(t, err, erc4626.ErrUnknown)
 	require.NotNil(t, signed)
@@ -430,7 +430,7 @@ func TestERC4626MethodsMapERC7540Reverts(t *testing.T) {
 		}
 		return invalidOperator
 	}).Twice()
-	signed, err = New(c).Redeem(t.Context(), bind.NewTransactOptions(key, tmpl), erc4626.NewRedeemRequest(vault, big.NewInt(1), controller, controller))
+	signed, err = NewERC7540Writer(c).Redeem(t.Context(), bind.NewTransactOptions(key, tmpl), erc4626.NewRedeemRequest(vault, big.NewInt(1), controller, controller))
 	require.ErrorIs(t, err, ErrInvalidOperator)
 	require.NotNil(t, signed)
 }
@@ -469,7 +469,7 @@ func TestReadsRejectMalformedResult(t *testing.T) {
 				*e.Result.(*string) = result
 				return nil
 			}).Twice()
-			e := New(c)
+			e := NewERC7540Reader(c)
 
 			claimable, err := e.ClaimableRedeemRequest(t.Context(), nil, NewClaimableRedeemRequestRequest(vault, big.NewInt(0), controller))
 			require.ErrorContains(t, err, "erc7540: claimableRedeemRequest: ")

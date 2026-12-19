@@ -77,7 +77,8 @@ func (r *CancelAuthorizationTypehashRequest) Validate() error {
 	return nil
 }
 
-// TransferWithSignatureRequest is transferWithAuthorization(..., bytes signature)'s input on Contract; Signature is Authorization.From's EOA (r ∥ s ∥ v) or ERC-1271 signature, and anyone may relay it.
+// TransferWithSignatureRequest is transferWithAuthorization(..., bytes signature)'s input on Contract, which anyone may relay
+// with Signature as Authorization.From's EOA (r ∥ s ∥ v) or ERC-1271 signature.
 type TransferWithSignatureRequest struct {
 	Contract      *types.Address
 	Authorization *erc3009.TransferWithAuthorization
@@ -112,7 +113,7 @@ func (r *TransferWithSignatureRequest) Validate() error {
 	return nil
 }
 
-// ReceiveWithSignatureRequest is receiveWithAuthorization(..., bytes signature)'s input on Contract; the sender must be Authorization.To.
+// ReceiveWithSignatureRequest is receiveWithAuthorization(..., bytes signature)'s input on Contract, where the sender must be Authorization.To.
 type ReceiveWithSignatureRequest struct {
 	Contract      *types.Address
 	Authorization *erc3009.ReceiveWithAuthorization
@@ -147,7 +148,7 @@ func (r *ReceiveWithSignatureRequest) Validate() error {
 	return nil
 }
 
-// CancelWithSignatureRequest is cancelAuthorization(authorizer, nonce, bytes signature)'s input on Contract; Signature is Authorization.Authorizer's.
+// CancelWithSignatureRequest is cancelAuthorization(authorizer, nonce, bytes signature)'s input on Contract, signed by Authorization.Authorizer.
 type CancelWithSignatureRequest struct {
 	Contract      *types.Address
 	Authorization *erc3009.CancelAuthorization

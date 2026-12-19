@@ -50,7 +50,7 @@ var (
 	ErrUnknown             = errors.New("unknown revert")
 )
 
-// ForwardRequest is the message From signs; Nonce must equal the forwarder's nonces(From) when it executes.
+// ForwardRequest is the message From signs, whose Nonce must equal the forwarder's nonces(From) when it executes.
 type ForwardRequest struct {
 	From     *types.Address
 	To       *types.Address
@@ -130,7 +130,7 @@ func (r *ForwardRequest) Hash(domain *eip712.Domain) (*types.Hash, error) {
 	return h, nil
 }
 
-// Sign returns signer's signature over r's EIP-712 digest under domain; it is submitted as 65 bytes with legacy v (27/28).
+// Sign returns signer's signature over r's EIP-712 digest under domain, submitted as 65 bytes with legacy v (27/28).
 func (r *ForwardRequest) Sign(domain *eip712.Domain, signer core.Signer) (*types.Signature, error) {
 	digest, err := r.Hash(domain)
 	if err != nil {
@@ -147,7 +147,7 @@ func (r *ForwardRequest) Sign(domain *eip712.Domain, signer core.Signer) (*types
 	return sig, nil
 }
 
-// ForwardRequestData is a signed ForwardRequest as the forwarder takes it; the nonce is not sent, the forwarder reads its own.
+// ForwardRequestData is a signed ForwardRequest as the forwarder takes it, without the nonce since the forwarder reads its own.
 type ForwardRequestData struct {
 	Request   *ForwardRequest
 	Signature *types.Signature
@@ -302,7 +302,8 @@ func (r *ExecuteRequest) Validate() error {
 	return r.Request.Validate()
 }
 
-// ExecuteBatchRequest runs Requests in order, each signed with the next nonce; with a nil RefundReceiver an invalid request reverts the batch (a failed call only reverts it when it carried value), otherwise invalid requests are skipped and the value of skipped or failed ones goes to RefundReceiver.
+// ExecuteBatchRequest runs Requests in order, each signed with the next nonce, and a nil RefundReceiver makes an invalid request (or a failed call carrying value) revert the batch.
+// With a RefundReceiver, invalid requests are skipped and the value of skipped or failed ones goes to it.
 type ExecuteBatchRequest struct {
 	Contract       *types.Address
 	Requests       []ForwardRequestData
@@ -344,7 +345,7 @@ func (r *ExecuteBatchRequest) TotalValue() *big.Int {
 	return total
 }
 
-// ExecutedForwardRequestEvent is one ExecutedForwardRequest log; Success reports whether the forwarded call succeeded.
+// ExecutedForwardRequestEvent is one ExecutedForwardRequest log, where Success reports whether the forwarded call succeeded.
 type ExecutedForwardRequestEvent struct {
 	Contract *types.Address
 	Signer   *types.Address

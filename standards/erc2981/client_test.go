@@ -30,7 +30,7 @@ func TestRoyaltyInfoSendsCallAndDecodes(t *testing.T) {
 		return nil
 	}).Once()
 
-	info, err := New(c).RoyaltyInfo(t.Context(), bind.NewCallOptions().WithBlock("0x1b4"), NewRoyaltyInfoRequest(contract, big.NewInt(7), big.NewInt(1_000_000_000_000_000_000)))
+	info, err := NewERC2981Reader(c).RoyaltyInfo(t.Context(), bind.NewCallOptions().WithBlock("0x1b4"), NewRoyaltyInfoRequest(contract, big.NewInt(7), big.NewInt(1_000_000_000_000_000_000)))
 	require.NoError(t, err)
 	require.True(t, info.Receiver.Equal(types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")))
 	require.Equal(t, "50000000000000000", info.Amount.String())
@@ -41,7 +41,7 @@ func TestRoyaltyInfoMapsRevert(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x4e487b710000000000000000000000000000000000000000000000000000000000000011"`)}).Once()
 
-	info, err := New(c).RoyaltyInfo(t.Context(), nil, NewRoyaltyInfoRequest(contract, big.NewInt(0), big.NewInt(1)))
+	info, err := NewERC2981Reader(c).RoyaltyInfo(t.Context(), nil, NewRoyaltyInfoRequest(contract, big.NewInt(0), big.NewInt(1)))
 	require.ErrorIs(t, err, ErrUnknown)
 	require.ErrorContains(t, err, "erc2981: royaltyInfo: ")
 	require.Nil(t, info)
@@ -57,7 +57,7 @@ func TestRoyaltyInfoRejectsMalformedResult(t *testing.T) {
 				return nil
 			}).Once()
 
-			info, err := New(c).RoyaltyInfo(t.Context(), nil, NewRoyaltyInfoRequest(contract, big.NewInt(1), big.NewInt(1)))
+			info, err := NewERC2981Reader(c).RoyaltyInfo(t.Context(), nil, NewRoyaltyInfoRequest(contract, big.NewInt(1), big.NewInt(1)))
 			require.ErrorContains(t, err, "erc2981: royaltyInfo: ")
 			require.Nil(t, info)
 		})
@@ -66,7 +66,7 @@ func TestRoyaltyInfoRejectsMalformedResult(t *testing.T) {
 
 func TestRoyaltyInfoRejectsInvalidRequest(t *testing.T) {
 	contract := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
-	e := New(mocks.NewClient(t))
+	e := NewERC2981Reader(mocks.NewClient(t))
 
 	info, err := e.RoyaltyInfo(t.Context(), nil, NewRoyaltyInfoRequest(contract, big.NewInt(-1), big.NewInt(1)))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)

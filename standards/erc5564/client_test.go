@@ -37,7 +37,7 @@ func TestCallAnnounceSendsCall(t *testing.T) {
 		return nil
 	}).Once()
 
-	err = New(c).CallAnnounce(t.Context(), bind.NewCallOptions().WithFrom(sender), NewAnnounceRequest(announcer, big.NewInt(1), stealth, []byte{0x02, 0x03}, []byte{0xbc}))
+	err = NewERC5564AnnouncerReader(c).CallAnnounce(t.Context(), bind.NewCallOptions().WithFrom(sender), NewAnnounceRequest(announcer, big.NewInt(1), stealth, []byte{0x02, 0x03}, []byte{0xbc}))
 	require.NoError(t, err)
 }
 
@@ -46,7 +46,7 @@ func TestCallAnnounceWrapsRPCErrors(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(boom).Once()
 
-	err := New(c).CallAnnounce(t.Context(), nil, NewAnnounceRequest(types.MustNewAddressFromHex("0x55649E01B5Df198D18D95b5cc5051630cfD45564"), big.NewInt(1), types.MustNewAddressFromHex("0x72D36c03d29929f81853e273670f82C40576A102"), nil, []byte{0xbc}))
+	err := NewERC5564AnnouncerReader(c).CallAnnounce(t.Context(), nil, NewAnnounceRequest(types.MustNewAddressFromHex("0x55649E01B5Df198D18D95b5cc5051630cfD45564"), big.NewInt(1), types.MustNewAddressFromHex("0x72D36c03d29929f81853e273670f82C40576A102"), nil, []byte{0xbc}))
 	require.ErrorIs(t, err, boom)
 	require.ErrorContains(t, err, "erc5564: announce: ")
 }
@@ -77,7 +77,7 @@ func TestAnnounceBuildsTransaction(t *testing.T) {
 		return nil
 	}).Once()
 
-	signed, err := New(c).Announce(t.Context(), bind.NewTransactOptions(key, tmpl), NewAnnounceRequest(announcer, big.NewInt(1), stealth, []byte{0x02, 0x03}, []byte{0xbc, 0x01}))
+	signed, err := NewERC5564AnnouncerWriter(c).Announce(t.Context(), bind.NewTransactOptions(key, tmpl), NewAnnounceRequest(announcer, big.NewInt(1), stealth, []byte{0x02, 0x03}, []byte{0xbc, 0x01}))
 	require.NoError(t, err)
 	hash, err := signed.Hash()
 	require.NoError(t, err)
@@ -96,12 +96,12 @@ func TestAnnounceRejectsBadInput(t *testing.T) {
 	announcer := types.MustNewAddressFromHex("0x55649E01B5Df198D18D95b5cc5051630cfD45564")
 	stealth := types.MustNewAddressFromHex("0x72D36c03d29929f81853e273670f82C40576A102")
 
-	signed, err := New(mocks.NewClient(t)).Announce(t.Context(), nil, NewAnnounceRequest(announcer, big.NewInt(1), stealth, nil, []byte{0xbc}))
+	signed, err := NewERC5564AnnouncerWriter(mocks.NewClient(t)).Announce(t.Context(), nil, NewAnnounceRequest(announcer, big.NewInt(1), stealth, nil, []byte{0xbc}))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.Nil(t, signed)
 
-	_, err = New(mocks.NewClient(t)).Announce(t.Context(), nil, NewAnnounceRequest(announcer, big.NewInt(1), stealth, nil, nil))
+	_, err = NewERC5564AnnouncerWriter(mocks.NewClient(t)).Announce(t.Context(), nil, NewAnnounceRequest(announcer, big.NewInt(1), stealth, nil, nil))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
-	err = New(mocks.NewClient(t)).CallAnnounce(t.Context(), nil, NewAnnounceRequest(nil, big.NewInt(1), stealth, nil, []byte{0xbc}))
+	err = NewERC5564AnnouncerReader(mocks.NewClient(t)).CallAnnounce(t.Context(), nil, NewAnnounceRequest(nil, big.NewInt(1), stealth, nil, []byte{0xbc}))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 }

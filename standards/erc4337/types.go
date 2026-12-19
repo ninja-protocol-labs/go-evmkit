@@ -30,7 +30,7 @@ const (
 	paymasterAndDataName   = "paymasterAndData"
 )
 
-// packedUserOperationTypes is the v0.8 EIP-712 schema for PackedUserOperation; signature is not signed.
+// packedUserOperationTypes is the v0.8 EIP-712 schema for PackedUserOperation, which leaves signature unsigned.
 var packedUserOperationTypes = eip712.NewTypes(primaryType,
 	eip712.NewField(senderName, abi.Address.String()),
 	eip712.NewField(nonceName, abi.Uint256.String()),
@@ -42,8 +42,8 @@ var packedUserOperationTypes = eip712.NewTypes(primaryType,
 	eip712.NewField(paymasterAndDataName, abi.Bytes.String()),
 )
 
-// UserOperation is ERC-4337's unpacked user operation in ERC-7769 field order; nil Factory and Paymaster leave initCode and paymasterAndData empty.
-// PaymasterSignature is v0.9 only: Pack and erc7769 append it with a PaymasterSuffixLength suffix; HashV09 signs only that one is present, so sign and estimate with a placeholder of the final length.
+// UserOperation is ERC-4337's unpacked user operation in ERC-7769 field order, where nil Factory and Paymaster leave initCode and paymasterAndData empty.
+// PaymasterSignature (v0.9 only) is appended with a PaymasterSuffixLength suffix, and HashV09 signs only its presence, so sign and estimate with a final-length placeholder.
 type UserOperation struct {
 	Sender                        *types.Address
 	Nonce                         *big.Int
@@ -188,7 +188,7 @@ func (u *UserOperation) EncodePaymasterData() []byte {
 	return data
 }
 
-// DecodePaymasterData splits EncodePaymasterData's output; data without a valid v0.9 suffix comes back whole with a nil signature.
+// DecodePaymasterData splits EncodePaymasterData's output, returning data without a valid v0.9 suffix whole with a nil signature.
 func DecodePaymasterData(data []byte) ([]byte, []byte) {
 	if n := len(data); n >= PaymasterSuffixLength && bytes.Equal(data[n-8:], PaymasterSignatureMagic[:]) {
 		if sigLen := int(data[n-10])<<8 | int(data[n-9]); sigLen > 0 && sigLen <= n-PaymasterSuffixLength {
@@ -198,7 +198,7 @@ func DecodePaymasterData(data []byte) ([]byte, []byte) {
 	return bytes.Clone(data), nil
 }
 
-// HashV08 returns EntryPoint v0.8's getUserOpHash for u; delegate is the sender's EIP-7702 delegate and is used only when IsEIP7702.
+// HashV08 returns EntryPoint v0.8's getUserOpHash for u, using delegate (the sender's EIP-7702 delegate) only when IsEIP7702.
 func (u *UserOperation) HashV08(entryPoint *types.Address, chainID *big.Int, delegate *types.Address) (*types.Hash, error) {
 	return u.hash("hashV08", false, entryPoint, chainID, delegate)
 }
@@ -208,7 +208,7 @@ func (u *UserOperation) HashV09(entryPoint *types.Address, chainID *big.Int, del
 	return u.hash("hashV09", true, entryPoint, chainID, delegate)
 }
 
-// hash computes getUserOpHash for HashV08 and HashV09; v09 drops a paymaster signature suffix from paymasterAndData.
+// hash computes getUserOpHash for HashV08 and HashV09, where v09 drops a paymaster signature suffix from paymasterAndData.
 func (u *UserOperation) hash(name string, v09 bool, entryPoint *types.Address, chainID *big.Int, delegate *types.Address) (*types.Hash, error) {
 	if entryPoint == nil || entryPoint.IsZero() {
 		return nil, fmt.Errorf("erc4337: %s: %w: entry point is nil or zero", name, bind.ErrInvalidRequest)
@@ -261,7 +261,7 @@ func (u *UserOperation) hash(name string, v09 bool, entryPoint *types.Address, c
 	return h, nil
 }
 
-// SignV08 returns signer's signature over HashV08; the account decides the Signature bytes (Simple7702Account takes LegacyBytes()).
+// SignV08 returns signer's signature over HashV08, and the account decides the Signature bytes (Simple7702Account takes LegacyBytes()).
 func (u *UserOperation) SignV08(entryPoint *types.Address, chainID *big.Int, delegate *types.Address, signer core.Signer) (*types.Signature, error) {
 	digest, err := u.HashV08(entryPoint, chainID, delegate)
 	if err != nil {
@@ -278,7 +278,7 @@ func (u *UserOperation) SignV08(entryPoint *types.Address, chainID *big.Int, del
 	return sig, nil
 }
 
-// SignV09 returns signer's signature over HashV09; with a placeholder PaymasterSignature set, the paymaster can sign the same digest and replace it.
+// SignV09 returns signer's signature over HashV09, and with a placeholder PaymasterSignature set the paymaster can sign the same digest and replace it.
 func (u *UserOperation) SignV09(entryPoint *types.Address, chainID *big.Int, delegate *types.Address, signer core.Signer) (*types.Signature, error) {
 	digest, err := u.HashV09(entryPoint, chainID, delegate)
 	if err != nil {
@@ -308,7 +308,7 @@ type PackedUserOperation struct {
 	Signature          []byte
 }
 
-// Unpack splits p's packed fields into a UserOperation; a 2-to-19-byte EIP-7702 initCode unpacks to EIP7702Marker, a valid v0.9 suffix to PaymasterSignature.
+// Unpack splits p's packed fields into a UserOperation, mapping a 2-to-19-byte EIP-7702 initCode to EIP7702Marker and a valid v0.9 suffix to PaymasterSignature.
 func (p *PackedUserOperation) Unpack() (*UserOperation, error) {
 	if p == nil {
 		return nil, fmt.Errorf("erc4337: unpack: %w: packed user operation is nil", bind.ErrInvalidRequest)
@@ -488,7 +488,7 @@ func (r *NonceSequenceNumberRequest) Validate() error {
 	return nil
 }
 
-// GetUserOpHashRequest is getUserOpHash(userOp)'s input on Contract; an EIP-7702 Op needs its sender delegated at the call's block.
+// GetUserOpHashRequest is getUserOpHash(userOp)'s input on Contract, where an EIP-7702 Op needs its sender delegated at the call's block.
 type GetUserOpHashRequest struct {
 	Contract *types.Address
 	Op       *UserOperation
@@ -517,7 +517,7 @@ func (r *GetUserOpHashRequest) Validate() error {
 	return nil
 }
 
-// GetSenderAddressRequest is getSenderAddress(initCode)'s input on Contract; InitCode is factory ‖ factoryData.
+// GetSenderAddressRequest is getSenderAddress(initCode)'s input on Contract, where InitCode is factory ‖ factoryData.
 type GetSenderAddressRequest struct {
 	Contract *types.Address
 	InitCode []byte
@@ -629,7 +629,7 @@ func (r *AccountRequest) Validate() error {
 	return nil
 }
 
-// HandleOpsRequest is handleOps(ops, beneficiary)'s input on Contract; EntryPoint pays the bundle's collected fees to Beneficiary.
+// HandleOpsRequest is handleOps(ops, beneficiary)'s input on Contract, where EntryPoint pays the bundle's collected fees to Beneficiary.
 type HandleOpsRequest struct {
 	Contract    *types.Address
 	Ops         []UserOperation
@@ -714,7 +714,7 @@ func (r *HandleAggregatedOpsRequest) Validate() error {
 	return nil
 }
 
-// DepositToRequest is depositTo(account)'s input on Contract; the amount is opts' value.
+// DepositToRequest is depositTo(account)'s input on Contract, depositing opts' value.
 type DepositToRequest struct {
 	Contract *types.Address
 	Account  *types.Address
@@ -743,7 +743,7 @@ func (r *DepositToRequest) Validate() error {
 	return nil
 }
 
-// AddStakeRequest is addStake(unstakeDelaySec)'s input on Contract; the added stake is opts' value.
+// AddStakeRequest is addStake(unstakeDelaySec)'s input on Contract, staking opts' value.
 type AddStakeRequest struct {
 	Contract        *types.Address
 	UnstakeDelaySec uint32
@@ -832,7 +832,7 @@ func (r *WithdrawToRequest) Validate() error {
 	return nil
 }
 
-// IncrementNonceRequest is incrementNonce(key)'s input on Contract; it moves opts.Signer's own sequence for Key.
+// IncrementNonceRequest is incrementNonce(key)'s input on Contract, moving opts.Signer's own sequence for Key.
 type IncrementNonceRequest struct {
 	Contract *types.Address
 	Key      *big.Int
@@ -867,7 +867,7 @@ const MaxValidUntil = 1<<48 - 1
 // EstimationGasLimit is the verification and call gas ceiling EstimateUserOperationGas simulates with when the op leaves them nil.
 const EstimationGasLimit = 10_000_000
 
-// ReturnInfo is simulateValidation's gas and validation summary; PreOpGas includes the op's preVerificationGas.
+// ReturnInfo is simulateValidation's gas and validation summary, where PreOpGas includes the op's preVerificationGas.
 type ReturnInfo struct {
 	PreOpGas                *big.Int
 	Prefund                 *big.Int
@@ -899,7 +899,7 @@ func NewStakeInfo(stake, unstakeDelaySec *big.Int) *StakeInfo {
 	}
 }
 
-// AggregatorStakeInfo is the op's signature aggregator and its stake; Aggregator is zero when the op is not aggregated.
+// AggregatorStakeInfo is the op's signature aggregator and its stake, with a zero Aggregator when the op is not aggregated.
 type AggregatorStakeInfo struct {
 	Aggregator *types.Address
 	StakeInfo  *StakeInfo
@@ -931,7 +931,7 @@ func NewValidationResult(returnInfo *ReturnInfo, senderInfo, factoryInfo, paymas
 	}
 }
 
-// ExecutionResult is simulateHandleOp's result; Paid is the simulated actualGasCost and Target* report the optional target call.
+// ExecutionResult is simulateHandleOp's result, where Paid is the simulated actualGasCost and Target* report the optional target call.
 type ExecutionResult struct {
 	PreOpGas                *big.Int
 	Paid                    *big.Int
@@ -952,7 +952,7 @@ func NewExecutionResult(preOpGas, paid, accountValidationData, paymasterValidati
 	}
 }
 
-// ValidationData is a parsed validationData word; Aggregator 0x…01 means the signature check failed.
+// ValidationData is a parsed validationData word, where Aggregator 0x…01 means the signature check failed.
 type ValidationData struct {
 	Aggregator *types.Address
 	ValidAfter uint64
@@ -1008,7 +1008,7 @@ type PreVerificationGasConfig struct {
 	ExpectedBundleSize              uint64
 }
 
-// DefaultPreVerificationGasConfig is the reference bundler's MainnetConfig; it ignores L2 data fees.
+// DefaultPreVerificationGasConfig is the reference bundler's MainnetConfig, which ignores L2 data fees.
 var DefaultPreVerificationGasConfig = PreVerificationGasConfig{
 	TransactionGasStipend:           21000,
 	FixedGasOverhead:                9830,
@@ -1043,7 +1043,7 @@ func (c *PreVerificationGasConfig) Validate() error {
 	return nil
 }
 
-// EstimatePreVerificationGas ports the reference bundler's PreVerificationGasCalculator; authorization adds the outer tx's EIP-7702 authorization cost.
+// EstimatePreVerificationGas ports the reference bundler's PreVerificationGasCalculator, where authorization adds the outer tx's EIP-7702 authorization cost.
 func EstimatePreVerificationGas(op *UserOperation, cfg *PreVerificationGasConfig, verificationGasUsed uint64, authorization bool) (*big.Int, error) {
 	if err := cfg.Validate(); err != nil {
 		return nil, fmt.Errorf("erc4337: estimatePreVerificationGas: config: %w", err)
@@ -1120,7 +1120,7 @@ func EstimatePreVerificationGas(op *UserOperation, cfg *PreVerificationGasConfig
 	return new(big.Int).SetUint64(uint64(total)), nil
 }
 
-// Version is the EntryPoint release a simulation emulates; the zero value is V08.
+// Version is the EntryPoint release a simulation emulates, with V08 as the zero value.
 type Version uint8
 
 const (
@@ -1162,7 +1162,7 @@ func (r *SimulateValidationRequest) Validate() error {
 	return nil
 }
 
-// SimulateHandleOpRequest is simulateHandleOp(op, target, targetCallData)'s input on Contract; a nil Target skips the target call.
+// SimulateHandleOpRequest is simulateHandleOp(op, target, targetCallData)'s input on Contract, where a nil Target skips the target call.
 type SimulateHandleOpRequest struct {
 	Contract       *types.Address
 	Op             *UserOperation
@@ -1204,15 +1204,15 @@ func (r *SimulateHandleOpRequest) Validate() error {
 	return nil
 }
 
-// EstimateUserOperationGasRequest is EstimateUserOperationGas's input; Op needs its fees and a well-formed stub signature, and nil gas limits are estimated.
+// EstimateUserOperationGasRequest is EstimateUserOperationGas's input, where Op needs its fees and a well-formed stub signature and nil gas limits are estimated.
 type EstimateUserOperationGasRequest struct {
 	Contract *types.Address
 	Op       *UserOperation
-	// Config prices preVerificationGas; nil uses DefaultPreVerificationGasConfig.
+	// Config prices preVerificationGas, and nil uses DefaultPreVerificationGasConfig.
 	Config *PreVerificationGasConfig
 	// Authorization adds the cost of a new EIP-7702 authorization in the bundle transaction.
 	Authorization bool
-	// Version picks the EntryPointSimulations code; zero is V08.
+	// Version picks the EntryPointSimulations code, and zero is V08.
 	Version Version
 }
 

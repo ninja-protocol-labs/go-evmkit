@@ -262,7 +262,7 @@ func EncodeMetadata(contract *types.Address, allowFailure bool) ([]byte, error) 
 	return data, nil
 }
 
-// DecodeMetadata decodes the return data of EncodeMetadata; a failed call leaves its field at zero value.
+// DecodeMetadata decodes the return data of EncodeMetadata, leaving a failed call's field at zero value.
 func DecodeMetadata(data []byte) (*Metadata, error) {
 	results, err := multicall3.DecodeResults(data)
 	if err != nil {
@@ -323,8 +323,7 @@ func EncodeMetadataWithTokenID(contract *types.Address, tokenId *big.Int, allowF
 	return data, nil
 }
 
-// DecodeMetadataWithTokenID decodes the return data of EncodeMetadataWithTokenID. tokenId must be
-// the same value passed to EncodeMetadataWithTokenID, since it isn't itself returned on-chain.
+// DecodeMetadataWithTokenID decodes the return data of EncodeMetadataWithTokenID, where tokenId must match the encoded call since it isn't returned on-chain.
 func DecodeMetadataWithTokenID(tokenId *big.Int, data []byte) (*MetadataWithTokenID, error) {
 	results, err := multicall3.DecodeResults(data)
 	if err != nil {
@@ -379,8 +378,7 @@ func EncodeAllowanceWithTokenID(contract *types.Address, tokenId *big.Int, allow
 	return data, nil
 }
 
-// DecodeAllowanceWithTokenID decodes the return data of EncodeAllowanceWithTokenID. tokenId must be
-// the same value passed to EncodeAllowanceWithTokenID, since it isn't itself returned on-chain.
+// DecodeAllowanceWithTokenID decodes the return data of EncodeAllowanceWithTokenID, where tokenId must match the encoded call since it isn't returned on-chain.
 func DecodeAllowanceWithTokenID(tokenId *big.Int, data []byte) (*AllowanceWithTokenID, error) {
 	results, err := multicall3.DecodeResults(data)
 	if err != nil {
@@ -432,8 +430,7 @@ func EncodeApprovalForAllWithBalance(contract, owner, operator *types.Address, a
 	return data, nil
 }
 
-// DecodeApprovalForAllWithBalance decodes EncodeApprovalForAllWithBalance's return data; owner and
-// operator must match the encoded call, since neither is returned on-chain.
+// DecodeApprovalForAllWithBalance decodes EncodeApprovalForAllWithBalance's return data, where owner and operator must match the encoded call since neither is returned on-chain.
 func DecodeApprovalForAllWithBalance(owner, operator *types.Address, data []byte) (*ApprovalForAllWithBalance, error) {
 	results, err := multicall3.DecodeResults(data)
 	if err != nil {
@@ -703,7 +700,7 @@ func MapRevertError(err error) error {
 	return fmt.Errorf("%w: %w", ErrUnknown, err)
 }
 
-// DecodeError maps revert data, such as a failed batch entry's return data, to its sentinel; other data is ErrUnknown with its revert reason or hex.
+// DecodeError maps revert data, such as a failed batch entry's return data, to its sentinel, and other data to ErrUnknown with its revert reason or hex.
 func DecodeError(data []byte) error {
 	if len(data) >= 4 {
 		if sentinel, ok := revertErrors[abi.Selector(data[:4])]; ok {

@@ -7,7 +7,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// TransferOwnershipRequest is transferOwnership(newOwner) on Contract; a zero NewOwner renounces, a nil one is invalid.
+// TransferOwnershipRequest is transferOwnership(newOwner) on Contract, where a zero NewOwner renounces and a nil one is invalid.
 type TransferOwnershipRequest struct {
 	Contract *types.Address
 	NewOwner *types.Address

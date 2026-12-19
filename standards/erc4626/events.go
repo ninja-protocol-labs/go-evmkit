@@ -9,7 +9,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// ExtractDeposits pulls every ERC-4626 Deposit log out of logs, skipping logs whose topic count differs; filter by Contract afterward.
+// ExtractDeposits pulls every ERC-4626 Deposit log out of logs, skipping logs whose topic count differs, so filter by Contract afterward.
 func ExtractDeposits(logs []core.Log) ([]DepositEvent, error) {
 	var deposits []DepositEvent
 	for i, log := range logs {
@@ -51,7 +51,7 @@ func ExtractDeposits(logs []core.Log) ([]DepositEvent, error) {
 	return deposits, nil
 }
 
-// ExtractWithdrawals pulls every ERC-4626 Withdraw log out of logs; see ExtractDeposits.
+// ExtractWithdrawals pulls every ERC-4626 Withdraw log out of logs, like ExtractDeposits.
 func ExtractWithdrawals(logs []core.Log) ([]WithdrawEvent, error) {
 	var withdrawals []WithdrawEvent
 	for i, log := range logs {

@@ -57,7 +57,7 @@ func (b *Binding) Address(registry *types.Address) (*types.Address, error) {
 	return eip1014.Address(registry, b.Salt, code), nil
 }
 
-// ParseBinding reads a deployed account's code back into its Binding; ok is false for code the registry did not lay out.
+// ParseBinding reads a deployed account's code back into its Binding, with ok false for code the registry did not lay out.
 func ParseBinding(code []byte) (*Binding, bool) {
 	implementation, args, ok := eip1167.ParseClone(code)
 	if !ok || len(args) != 128 || !bytes.Equal(args[64:76], make([]byte, 12)) {

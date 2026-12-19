@@ -1,5 +1,5 @@
-// Package erc2309 is a client for ERC-2309 consecutive transfers, mirroring IERC2309.sol; the ERC-721 surface is promoted from an embedded
-// *erc721.ERC721, and ConsecutiveTransfer events are read with ExtractConsecutiveTransfers.
+// Package erc2309 is a client for ERC-2309 consecutive transfers, mirroring IERC2309.sol, with the ERC-721 surface promoted from an embedded *erc721.ERC721.
+// ConsecutiveTransfer events are read with ExtractConsecutiveTransfers.
 package erc2309
 
 import (
@@ -14,14 +14,14 @@ type IERC2309 interface {
 
 var _ IERC2309 = (*ERC2309)(nil)
 
-// ERC2309 calls any ERC-2309 token over a Client; it holds no contract address.
+// ERC2309 calls any ERC-2309 token over a Client and holds no contract address.
 type ERC2309 struct {
 	*erc721.ERC721
 }
 
-// New returns an ERC2309 calling tokens via cli.
-func New(cli rpc.Client) *ERC2309 {
+// New returns an ERC2309 calling tokens via c.
+func New(c rpc.Client) *ERC2309 {
 	return &ERC2309{
-		ERC721: erc721.New(cli),
+		ERC721: erc721.New(c),
 	}
 }

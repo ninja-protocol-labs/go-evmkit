@@ -88,7 +88,7 @@ func TestReadsSendCallAndDecode(t *testing.T) {
 		*e.Result.(*string) = "0x0000000000000000000000000000000000000000000000000000000000000000"
 		return nil
 	}).Once()
-	client := New(c)
+	client := NewERC2771Reader(c)
 
 	trusted, err := client.IsTrustedForwarder(t.Context(), opts, NewIsTrustedForwarderRequest(recipient, forwarder))
 	require.NoError(t, err)
@@ -120,7 +120,7 @@ func TestReadsRejectMalformedResults(t *testing.T) {
 				*e.Result.(*string) = result
 				return nil
 			}).Times(3)
-			client := New(c)
+			client := NewERC2771Reader(c)
 
 			trusted, err := client.IsTrustedForwarder(t.Context(), nil, NewIsTrustedForwarderRequest(forwarder, owner))
 			require.ErrorContains(t, err, "erc2771: isTrustedForwarder: ")
@@ -144,7 +144,7 @@ func TestReadsRejectMalformedResults(t *testing.T) {
 		*e.Result.(*string) = "0x"
 		return nil
 	}).Once()
-	nonce, err := New(c).Nonces(t.Context(), nil, NewNoncesRequest(forwarder, owner))
+	nonce, err := NewERC2771Reader(c).Nonces(t.Context(), nil, NewNoncesRequest(forwarder, owner))
 	require.ErrorContains(t, err, "erc2771: nonces: ")
 	require.Nil(t, nonce)
 }
@@ -186,7 +186,7 @@ func TestCallExecuteSetsValueAndMapsRevert(t *testing.T) {
 		}).Once()
 	}
 	opts := bind.NewCallOptions().WithFrom(relayer)
-	client := New(c)
+	client := NewERC2771Reader(c)
 	require.NoError(t, client.CallExecute(t.Context(), opts, single))
 	require.NoError(t, client.CallExecuteBatch(t.Context(), opts, batch))
 	require.Nil(t, opts.Value)
@@ -194,14 +194,14 @@ func TestCallExecuteSetsValueAndMapsRevert(t *testing.T) {
 	reverting := mocks.NewClient(t)
 	reverting.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x94eef58a000000000000000000000000000000000000000000000000000000006955b900"`)}).Once()
 	reverting.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x39c6e3b7"`)}).Once()
-	err = New(reverting).CallExecute(t.Context(), nil, single)
+	err = NewERC2771Reader(reverting).CallExecute(t.Context(), nil, single)
 	require.ErrorIs(t, err, ErrExpiredRequest)
 	require.ErrorContains(t, err, "erc2771: callExecute: expired request: deadline 1767225600")
-	err = New(reverting).CallExecuteBatch(t.Context(), nil, batch)
+	err = NewERC2771Reader(reverting).CallExecuteBatch(t.Context(), nil, batch)
 	require.ErrorIs(t, err, ErrNoRefundReceiver)
 	require.ErrorContains(t, err, "erc2771: callExecuteBatch: ")
 
-	none := New(mocks.NewClient(t))
+	none := NewERC2771Reader(mocks.NewClient(t))
 	err = none.CallExecute(t.Context(), bind.NewCallOptions().WithValue(big.NewInt(11)), single)
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "erc2771: callExecute: invalid options: value must be nil")
@@ -242,7 +242,7 @@ func TestExecuteRelaysWithRequestValue(t *testing.T) {
 	}).Once()
 
 	opts := bind.NewTransactOptions(relayerKey, tmpl)
-	signed, err := New(c).Execute(t.Context(), opts, NewExecuteRequest(forwarder, NewForwardRequestData(first, firstSig)))
+	signed, err := NewERC2771Writer(c).Execute(t.Context(), opts, NewExecuteRequest(forwarder, NewForwardRequestData(first, firstSig)))
 	require.NoError(t, err)
 	hash, err := signed.Hash()
 	require.NoError(t, err)
@@ -264,7 +264,7 @@ func TestExecuteRelaysWithRequestValue(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, want, dyn.Data)
 
-	none := New(mocks.NewClient(t))
+	none := NewERC2771Writer(mocks.NewClient(t))
 	signed, err = none.Execute(t.Context(), bind.NewTransactOptions(relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(11)), NewExecuteRequest(forwarder, NewForwardRequestData(first, firstSig)))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "erc2771: execute: invalid options: value must be nil")
@@ -310,7 +310,7 @@ func TestExecuteBatchRelaysWithTotalValue(t *testing.T) {
 	}).Once()
 
 	opts := bind.NewTransactOptions(relayerKey, tmpl)
-	signed, err := New(c).ExecuteBatch(t.Context(), opts, NewExecuteBatchRequest(forwarder, []ForwardRequestData{*NewForwardRequestData(first, firstSig), *NewForwardRequestData(second, secondSig)}, nil))
+	signed, err := NewERC2771Writer(c).ExecuteBatch(t.Context(), opts, NewExecuteBatchRequest(forwarder, []ForwardRequestData{*NewForwardRequestData(first, firstSig), *NewForwardRequestData(second, secondSig)}, nil))
 	require.NoError(t, err)
 	hash, err := signed.Hash()
 	require.NoError(t, err)
@@ -366,7 +366,7 @@ func TestWritesMapEstimateRevert(t *testing.T) {
 				return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(tc.data)})
 			}).Twice()
 
-			client := New(c)
+			client := NewERC2771Writer(c)
 			signed, err := client.Execute(t.Context(), bind.NewTransactOptions(key, tmpl), NewExecuteRequest(forwarder, NewForwardRequestData(request, sig)))
 			require.ErrorIs(t, err, tc.want)
 			require.ErrorContains(t, err, "erc2771: execute: ")

@@ -1,5 +1,5 @@
-// Package deploy deploys contracts via CREATE (a contract-creation transaction) or CREATE2 (through a
-// deterministic deployment factory). Pick the deployer matching how the address should be determined.
+// Package deploy deploys contracts via CREATE (a contract-creation transaction) or CREATE2 (through a deterministic deployment factory).
+// Pick the deployer matching how the address should be determined.
 package deploy
 
 import (
@@ -18,23 +18,15 @@ type ICreateDeployer interface {
 	DeployAddress(signed core.Transaction) (*types.Address, error)
 }
 
-// ICreate2Deployer is implemented by *NicksDeployer and *ERC2470Deployer.
+// ICreate2Deployer is implemented by *NicksDeployer and *erc2470.ERC2470Writer.
 type ICreate2Deployer interface {
 	Deploy(ctx context.Context, opts *bind.TransactOptions, req *Create2Request) (core.Transaction, error)
 	DeployAddress(req *Create2Request) (*types.Address, error)
 }
 
-// IERC2470Deployer adds the Singleton Factory's deploy simulation to ICreate2Deployer.
-type IERC2470Deployer interface {
-	ICreate2Deployer
-
-	CallDeploy(ctx context.Context, opts *bind.CallOptions, req *Create2Request) (*types.Address, error)
-}
-
 var (
 	_ ICreateDeployer  = (*CreateDeployer)(nil)
 	_ ICreate2Deployer = (*NicksDeployer)(nil)
-	_ IERC2470Deployer = (*ERC2470Deployer)(nil)
 )
 
 // ContractDeployment is a contract's creation bytecode plus its constructor's arguments.

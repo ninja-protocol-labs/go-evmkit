@@ -35,7 +35,7 @@ func EncodeAddr(node *types.Hash, coinType uint64) ([]byte, error) {
 	return data, nil
 }
 
-// DecodeAddr decodes the binary address addr(node, coinType) returned; empty means none is set.
+// DecodeAddr decodes the binary address addr(node, coinType) returned, where empty means none is set.
 func DecodeAddr(data []byte) ([]byte, error) {
 	out, err := addrFn.DecodeSingleReturn[[]byte](data)
 	if err != nil {

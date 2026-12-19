@@ -17,7 +17,7 @@ type Input struct {
 	Y    [32]byte
 }
 
-// NewInput packs a secp256r1 signature over hash and the signer's public key; s is passed as is, since the precompile accepts high s.
+// NewInput packs a secp256r1 signature over hash and the signer's public key, passing s as is since the precompile accepts high s.
 func NewInput(hash [32]byte, signature *secp256r1.Signature, publicKey *secp256r1.PublicKey) (*Input, error) {
 	if signature == nil {
 		return nil, fmt.Errorf("eip7951: newInput: %w: signature is nil", ErrInvalidSignature)
@@ -36,7 +36,7 @@ func NewInput(hash [32]byte, signature *secp256r1.Signature, publicKey *secp256r
 	}, nil
 }
 
-// DecodeInput splits a 160-byte input; any other length is ErrInvalidInput, which the precompile answers with failure.
+// DecodeInput splits a 160-byte input, returning ErrInvalidInput for any other length, which the precompile answers with failure.
 func DecodeInput(data []byte) (*Input, error) {
 	if len(data) != InputLength {
 		return nil, fmt.Errorf("eip7951: decodeInput: %w: %d bytes, need %d", ErrInvalidInput, len(data), InputLength)

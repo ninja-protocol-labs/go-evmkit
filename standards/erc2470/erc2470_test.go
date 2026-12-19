@@ -1,4 +1,4 @@
-package deploy
+package erc2470
 
 import (
 	"context"
@@ -17,11 +17,12 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/internal/testenv"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/deploy"
 	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
-type ERC2470DeployerSuite struct {
+type ERC2470Suite struct {
 	suite.Suite
 
 	RPCURL              string
@@ -40,20 +41,20 @@ type ERC2470DeployerSuite struct {
 	ctx    context.Context
 	cancel context.CancelFunc
 
-	client   rpc.Client
-	signer   core.Signer
-	from     *types.Address
-	deployer *ERC2470Deployer
-	req      *Create2Request
+	client  rpc.Client
+	signer  core.Signer
+	from    *types.Address
+	erc2470 *ERC2470
+	req     *deploy.Create2Request
 
 	mu       *sync.Mutex
 	totalFee *big.Int
 }
 
-func TestERC2470DeployerSuite(t *testing.T) {
+func TestERC2470Suite(t *testing.T) {
 	c := testenv.MustLoad(t, testenv.Testnet, testenv.UnknownNetwork)
 
-	suite.Run(t, &ERC2470DeployerSuite{
+	suite.Run(t, &ERC2470Suite{
 		RPCURL:              c.RPCURL,
 		PrivateKeyHex:       c.ActorPrivateKeyHex,
 		NativeSymbol:        c.Constant.NativeSymbol,
@@ -61,7 +62,7 @@ func TestERC2470DeployerSuite(t *testing.T) {
 		Timeout:             10 * time.Minute,
 		ReceiptPollInterval: c.Constant.ReceiptPollInterval,
 		ReceiptTimeout:      c.Constant.ReceiptTimeout,
-		FactoryHex:          DefaultERC2470SingletonFactory.String(),
+		FactoryHex:          DefaultSingletonFactory.String(),
 		ByteCode:            testenv.ERC721ByteCodeHex,
 		Constructor:         abi.NewFunction("constructor", abi.NewTypes(abi.String, abi.String), nil),
 		Args:                []any{"evmkit test NFT", "EVKNFT"},
@@ -69,7 +70,7 @@ func TestERC2470DeployerSuite(t *testing.T) {
 	})
 }
 
-func (s *ERC2470DeployerSuite) SetupSuite() {
+func (s *ERC2470Suite) SetupSuite() {
 	s.ctx, s.cancel = context.WithTimeout(s.T().Context(), s.Timeout)
 
 	s.client = rpc.NewClient(s.RPCURL, rpc.WithRetry(5, rpc.ExponentialBackoff(500*time.Millisecond, 10*time.Second)))
@@ -97,11 +98,11 @@ func (s *ERC2470DeployerSuite) SetupSuite() {
 	var salt [32]byte
 	copy(salt[:], core.Keccak256(fmt.Appendf(nil, "%s-%d", s.Salt, time.Now().UnixNano())).Bytes())
 
-	s.deployer = NewERC2470Deployer(s.client)
-	s.req = NewCreate2Request(factory, NewDeterministicContractDeployment(NewContractDeployment(bytecode, s.Constructor.Inputs, s.Args), salt))
+	s.erc2470 = New(s.client)
+	s.req = deploy.NewCreate2Request(factory, deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(bytecode, s.Constructor.Inputs, s.Args), salt))
 }
 
-func (s *ERC2470DeployerSuite) TearDownSuite() {
+func (s *ERC2470Suite) TearDownSuite() {
 	if s.totalFee != nil {
 		base := new(big.Int).Exp(big.NewInt(10), big.NewInt(int64(s.NativeDecimals)), nil)
 		whole, frac := new(big.Int), new(big.Int)
@@ -113,7 +114,7 @@ func (s *ERC2470DeployerSuite) TearDownSuite() {
 			decimal += "." + fracStr
 		}
 
-		s.T().Logf("%s total fee spent: %s %s", "ERC2470DeployerSuite", decimal, s.NativeSymbol)
+		s.T().Logf("%s total fee spent: %s %s", "ERC2470Suite", decimal, s.NativeSymbol)
 	}
 
 	if s.cancel != nil {
@@ -121,24 +122,24 @@ func (s *ERC2470DeployerSuite) TearDownSuite() {
 	}
 }
 
-func (s *ERC2470DeployerSuite) Test01CallDeploy() {
-	predicted, err := s.deployer.DeployAddress(s.req)
+func (s *ERC2470Suite) Test01CallDeploy() {
+	predicted, err := s.erc2470.DeployAddress(s.req)
 	s.Require().NoError(err)
 
-	simulated, err := s.deployer.CallDeploy(s.ctx, bind.NewCallOptions().WithFrom(s.from), s.req)
+	simulated, err := s.erc2470.CallDeploy(s.ctx, bind.NewCallOptions().WithFrom(s.from), s.req)
 	s.Require().NoError(err)
 	s.Require().True(simulated.Equal(predicted))
 
-	s.T().Logf("ERC2470Deployer Test01CallDeploy Result")
+	s.T().Logf("ERC2470 Test01CallDeploy Result")
 	s.T().Logf("\tAddress: %s", simulated)
 }
 
-func (s *ERC2470DeployerSuite) Test02Deploy() {
-	predicted, err := s.deployer.DeployAddress(s.req)
+func (s *ERC2470Suite) Test02Deploy() {
+	predicted, err := s.erc2470.DeployAddress(s.req)
 	s.Require().NoError(err)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(150)
-	deployTx, err := s.deployer.Deploy(s.ctx, bind.NewTransactOptions(s.signer, tmpl), s.req)
+	deployTx, err := s.erc2470.Deploy(s.ctx, bind.NewTransactOptions(s.signer, tmpl), s.req)
 	s.Require().NoError(err)
 	hash, err := deployTx.Hash()
 	s.Require().NoError(err)
@@ -159,16 +160,16 @@ func (s *ERC2470DeployerSuite) Test02Deploy() {
 		return err == nil && len(code) > 0
 	}, 10*time.Second, s.ReceiptPollInterval, "no code visible at deployed contract %s", predicted)
 
-	s.T().Logf("ERC2470Deployer Test02Deploy Result")
+	s.T().Logf("ERC2470 Test02Deploy Result")
 	s.T().Logf("\tAddress: %s", predicted)
 	s.T().Logf("\tTx: %s (nonce %d, gas used %d)", hash, deployTx.AddressNonce(), receipt.GasUsed)
 }
 
-func (s *ERC2470DeployerSuite) Test03CallDeployAgainFails() {
-	addr, err := s.deployer.CallDeploy(s.ctx, bind.NewCallOptions().WithFrom(s.from), s.req)
+func (s *ERC2470Suite) Test03CallDeployAgainFails() {
+	addr, err := s.erc2470.CallDeploy(s.ctx, bind.NewCallOptions().WithFrom(s.from), s.req)
 	s.Require().ErrorIs(err, ErrDeploymentFailed)
 	s.Require().Nil(addr)
 
-	s.T().Logf("ERC2470Deployer Test03CallDeployAgainFails Result")
+	s.T().Logf("ERC2470 Test03CallDeployAgainFails Result")
 	s.T().Logf("\tError: %v", err)
 }

@@ -172,7 +172,7 @@ func TestReadsMapRevertToSentinel(t *testing.T) {
 			c := mocks.NewClient(t)
 			c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(tc.data)}).Once()
 
-			owner, err := New(c).OwnerOf(t.Context(), nil, NewOwnerOfRequest(contract, big.NewInt(42)))
+			owner, err := NewERC721Reader(c).OwnerOf(t.Context(), nil, NewOwnerOfRequest(contract, big.NewInt(42)))
 			require.Nil(t, owner)
 			require.ErrorIs(t, err, tc.want)
 			require.NotErrorIs(t, err, tc.wantNo)
@@ -313,7 +313,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revert) + `"`)})
 	}).Once()
 
-	signed, err := New(c).TransferFrom(t.Context(), bind.NewTransactOptions(key, tmpl), NewTransferFromRequest(contract, to, to, big.NewInt(42)))
+	signed, err := NewERC721Writer(c).TransferFrom(t.Context(), bind.NewTransactOptions(key, tmpl), NewTransferFromRequest(contract, to, to, big.NewInt(42)))
 	require.ErrorIs(t, err, ErrInsufficientApproval)
 	require.Nil(t, signed)
 }
@@ -343,7 +343,7 @@ func TestTokenOwnersBatchesThroughMulticall(t *testing.T) {
 		return nil
 	}).Once()
 
-	owners, err := New(c).TokenOwners(t.Context(), nil, NewTokenOwnersRequest(multicall, contract, tokenIDs, true))
+	owners, err := NewERC721BatchReader(c).TokenOwners(t.Context(), nil, NewTokenOwnersRequest(multicall, contract, tokenIDs, true))
 	require.NoError(t, err)
 	require.True(t, owners.Contract.Equal(contract))
 	require.Len(t, owners.Tokens, 2)
@@ -412,7 +412,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		return nil
 	}).Twice()
 
-	_, err = New(c).OwnerOf(ctx, nil, NewOwnerOfRequest(contract, big.NewInt(1)))
+	_, err = NewERC721Reader(c).OwnerOf(ctx, nil, NewOwnerOfRequest(contract, big.NewInt(1)))
 	require.NoError(t, err)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
@@ -421,7 +421,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		WithGasLimit(90_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, err = New(c).SafeTransferFrom(ctx, bind.NewTransactOptions(key, tmpl), NewSafeTransferFromRequest(contract, owner, owner, big.NewInt(1)))
+	_, err = NewERC721Writer(c).SafeTransferFrom(ctx, bind.NewTransactOptions(key, tmpl), NewSafeTransferFromRequest(contract, owner, owner, big.NewInt(1)))
 	require.NoError(t, err)
 }
 
@@ -449,7 +449,7 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 		return &rpc.ResponseError{Code: -32000, Message: "already known"}
 	}).Twice()
 
-	signed, err := New(c).Approve(t.Context(), bind.NewTransactOptions(key, tmpl), NewApproveRequest(contract, to, big.NewInt(3)))
+	signed, err := NewERC721Writer(c).Approve(t.Context(), bind.NewTransactOptions(key, tmpl), NewApproveRequest(contract, to, big.NewInt(3)))
 	require.Error(t, err)
 	require.ErrorContains(t, err, "erc721: approve: ")
 	require.ErrorContains(t, err, "already known")

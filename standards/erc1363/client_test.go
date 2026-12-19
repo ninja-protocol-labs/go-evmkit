@@ -177,20 +177,20 @@ func TestCallsMapReverts(t *testing.T) {
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x8a96cd9c000000000000000000000000000000000000000000000000000000000000dead"`)}).Once()
-	ok, err := New(c).CallTransferAndCall(t.Context(), nil, NewTransferAndCallRequest(token, eoa, big.NewInt(1)))
+	ok, err := NewERC1363Reader(c).CallTransferAndCall(t.Context(), nil, NewTransferAndCallRequest(token, eoa, big.NewInt(1)))
 	require.ErrorIs(t, err, ErrInvalidReceiver)
 	require.ErrorContains(t, err, "erc1363: callTransferAndCall: ")
 	require.False(t, ok)
 
 	c = mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0xdeb6d3ed000000000000000000000000000000000000000000000000000000000000dead"`)}).Once()
-	ok, err = New(c).CallApproveAndCallWithData(t.Context(), nil, NewApproveAndCallWithDataRequest(token, eoa, big.NewInt(1), []byte{}))
+	ok, err = NewERC1363Reader(c).CallApproveAndCallWithData(t.Context(), nil, NewApproveAndCallWithDataRequest(token, eoa, big.NewInt(1), []byte{}))
 	require.ErrorIs(t, err, ErrInvalidSpender)
 	require.False(t, ok)
 
 	c = mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0xfb8f41b2000000000000000000000000000000000000000000000000000000000000dead00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001"`)}).Once()
-	ok, err = New(c).CallTransferFromAndCall(t.Context(), nil, NewTransferFromAndCallRequest(token, eoa, eoa, big.NewInt(1)))
+	ok, err = NewERC1363Reader(c).CallTransferFromAndCall(t.Context(), nil, NewTransferFromAndCallRequest(token, eoa, eoa, big.NewInt(1)))
 	require.ErrorIs(t, err, erc20.ErrInsufficientAllowance)
 	require.False(t, ok)
 
@@ -240,7 +240,7 @@ func TestCallsRejectMalformedResult(t *testing.T) {
 				*e.Result.(*string) = result
 				return nil
 			}).Twice()
-			e := New(c)
+			e := NewERC1363Reader(c)
 
 			ok, err := e.CallTransferAndCall(t.Context(), nil, NewTransferAndCallRequest(token, to, big.NewInt(1)))
 			require.ErrorContains(t, err, "erc1363: callTransferAndCall: ")

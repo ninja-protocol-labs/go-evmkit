@@ -61,7 +61,7 @@ func CreationCode(implementation *types.Address) ([]byte, error) {
 	return append(append([]byte{}, creationPrefix...), runtime...), nil
 }
 
-// CreationCodeWithImmutableArgs returns the init code OpenZeppelin Clones.cloneWithImmutableArgs deploys; it differs from CreationCode even for empty args.
+// CreationCodeWithImmutableArgs returns the init code OpenZeppelin Clones.cloneWithImmutableArgs deploys, which differs from CreationCode even for empty args.
 func CreationCodeWithImmutableArgs(implementation *types.Address, args []byte) ([]byte, error) {
 	runtime, err := EncodeRuntime(implementation, args)
 	if err != nil {

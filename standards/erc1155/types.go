@@ -183,7 +183,7 @@ func (r *SetApprovalForAllRequest) Validate() error {
 	return nil
 }
 
-// SafeTransferFromRequest is safeTransferFrom(from, to, id, value, data)'s input on Contract; Data may be empty.
+// SafeTransferFromRequest is safeTransferFrom(from, to, id, value, data)'s input on Contract, where Data may be empty.
 type SafeTransferFromRequest struct {
 	Contract *types.Address
 	From     *types.Address
@@ -232,7 +232,7 @@ func (r *SafeTransferFromRequest) Validate() error {
 	return nil
 }
 
-// SafeBatchTransferFromRequest is safeBatchTransferFrom(from, to, ids, values, data)'s input on Contract; Data may be empty.
+// SafeBatchTransferFromRequest is safeBatchTransferFrom(from, to, ids, values, data)'s input on Contract, where Data may be empty.
 type SafeBatchTransferFromRequest struct {
 	Contract *types.Address
 	From     *types.Address
@@ -547,8 +547,7 @@ func NewApprovalForAllEvent(contract, account, operator *types.Address, approved
 	}
 }
 
-// URIEvent is IERC1155's URI event: URI(string value, uint256 indexed id). Emitting it is optional,
-// so it may lag behind the uri function.
+// URIEvent is IERC1155's optional URI event URI(string value, uint256 indexed id), so it may lag behind the uri function.
 type URIEvent struct {
 	Contract *types.Address
 	Value    string
@@ -591,7 +590,8 @@ func NewIdBalancePair(account *types.Address, id, amount *big.Int) *IdBalancePai
 	}
 }
 
-// ContractBalance is one contract's balanceOf result for a fixed account and id, one entry in an AccountIdBalances batch; Err is the decoded revert (DecodeError) or a decode error, with Amount nil.
+// ContractBalance is one contract's balanceOf result for a fixed account and id in an AccountIdBalances batch.
+// On failure Err is the decoded revert (DecodeError) or a decode error, with Amount nil.
 type ContractBalance struct {
 	Contract *types.Address
 	Amount   *big.Int

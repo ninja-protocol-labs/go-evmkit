@@ -89,7 +89,7 @@ func DecodeCancelAuthorizationTypehash(data []byte) ([]byte, error) {
 	return b, nil
 }
 
-// EncodeTransferWithSignature returns the calldata for transferWithAuthorization(..., bytes signature); signature is r ∥ s ∥ v (27/28) for an EOA or the wallet's ERC-1271 signature.
+// EncodeTransferWithSignature returns the calldata for transferWithAuthorization(..., bytes signature), where signature is r ∥ s ∥ v (27/28) for an EOA or the wallet's ERC-1271 signature.
 func EncodeTransferWithSignature(auth *erc3009.TransferWithAuthorization, signature []byte) ([]byte, error) {
 	if err := auth.Validate(); err != nil {
 		return nil, fmt.Errorf("erc7598: encodeTransferWithSignature: %w", err)
@@ -105,7 +105,7 @@ func EncodeTransferWithSignature(auth *erc3009.TransferWithAuthorization, signat
 	return data, nil
 }
 
-// EncodeReceiveWithSignature returns the calldata for receiveWithAuthorization(..., bytes signature); see EncodeTransferWithSignature.
+// EncodeReceiveWithSignature returns the calldata for receiveWithAuthorization(..., bytes signature), like EncodeTransferWithSignature.
 func EncodeReceiveWithSignature(auth *erc3009.ReceiveWithAuthorization, signature []byte) ([]byte, error) {
 	if err := auth.Validate(); err != nil {
 		return nil, fmt.Errorf("erc7598: encodeReceiveWithSignature: %w", err)
@@ -121,7 +121,7 @@ func EncodeReceiveWithSignature(auth *erc3009.ReceiveWithAuthorization, signatur
 	return data, nil
 }
 
-// EncodeCancelWithSignature returns the calldata for cancelAuthorization(authorizer, nonce, bytes signature); see EncodeTransferWithSignature.
+// EncodeCancelWithSignature returns the calldata for cancelAuthorization(authorizer, nonce, bytes signature), like EncodeTransferWithSignature.
 func EncodeCancelWithSignature(auth *erc3009.CancelAuthorization, signature []byte) ([]byte, error) {
 	if err := auth.Validate(); err != nil {
 		return nil, fmt.Errorf("erc7598: encodeCancelWithSignature: %w", err)

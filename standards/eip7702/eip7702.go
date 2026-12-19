@@ -2,29 +2,28 @@
 package eip7702
 
 import (
-	"context"
 	"fmt"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 )
 
+var _ IEIP7702 = (*EIP7702)(nil)
+
 // IEIP7702 is implemented by *EIP7702.
 type IEIP7702 interface {
-	GetDelegation(ctx context.Context, opts *bind.CallOptions, req *GetDelegationRequest) (*AccountCode, error)
+	IEIP7702Reader
 }
 
-// EIP7702 reads account code over a Client; it holds no address, so one instance serves every account.
+// EIP7702 reads account code over a Client and holds no address, so one instance serves every account.
 type EIP7702 struct {
-	c rpc.Client
+	*EIP7702Reader
 }
-
-var _ IEIP7702 = (*EIP7702)(nil)
 
 // NewEIP7702 returns an EIP7702 reading via c.
 func NewEIP7702(c rpc.Client) *EIP7702 {
 	return &EIP7702{
-		c: c,
+		EIP7702Reader: NewEIP7702Reader(c),
 	}
 }
 
@@ -50,18 +49,4 @@ func GetDelegationElement(id string, opts *bind.CallOptions, req *GetDelegationR
 
 	*result = AccountCode{}
 	return rpc.NewElement(id, rpc.MethodETHGetCode, []any{req.Account.String(), block}, result), nil
-}
-
-// GetDelegation classifies req.Account's code at opts.Block via eth_getCode; only Block is read from opts.
-func (e *EIP7702) GetDelegation(ctx context.Context, opts *bind.CallOptions, req *GetDelegationRequest) (*AccountCode, error) {
-	var code AccountCode
-	elem, err := GetDelegationElement("code", opts, req, &code)
-	if err != nil {
-		return nil, err
-	}
-
-	if err := e.c.Call(ctx, elem); err != nil {
-		return nil, fmt.Errorf("eip7702: getDelegation: %w", err)
-	}
-	return &code, nil
 }

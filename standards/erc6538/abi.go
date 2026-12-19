@@ -29,7 +29,7 @@ var (
 
 var errInvalidSignature = abi.NewError("ERC6538Registry__InvalidSignature", nil)
 
-// ErrInvalidSignature is ERC6538Registry__InvalidSignature, raised only when a contract registrant rejects the signature; a bad EOA signature reverts without data.
+// ErrInvalidSignature is ERC6538Registry__InvalidSignature, raised only when a contract registrant rejects the signature, while a bad EOA signature reverts without data.
 var (
 	ErrInvalidSignature = errors.New("invalid signature")
 	ErrUnknown          = errors.New("unknown revert")
@@ -114,7 +114,7 @@ func DecodeBytes32(data []byte) (*types.Hash, error) {
 	return types.NewHashFromBytes(h), nil
 }
 
-// DecodeStealthMetaAddressOf decodes stealthMetaAddressOf's bytes; it is empty when nothing is registered.
+// DecodeStealthMetaAddressOf decodes stealthMetaAddressOf's bytes, which are empty when nothing is registered.
 func DecodeStealthMetaAddressOf(data []byte) ([]byte, error) {
 	vals, err := stealthMetaAddressOfFn.DecodeReturn(data)
 	if err != nil {

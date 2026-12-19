@@ -8,7 +8,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 )
 
-// ExtractLocks pulls every Locked-shaped log out of logs, from any contract; filter by Contract afterward.
+// ExtractLocks pulls every Locked-shaped log out of logs, from any contract, so filter by Contract afterward.
 func ExtractLocks(logs []core.Log) ([]LockedEvent, error) {
 	var locks []LockedEvent
 	for i, log := range logs {
@@ -38,7 +38,7 @@ func ExtractLocks(logs []core.Log) ([]LockedEvent, error) {
 	return locks, nil
 }
 
-// ExtractUnlocks pulls every Unlocked-shaped log out of logs; see ExtractLocks.
+// ExtractUnlocks pulls every Unlocked-shaped log out of logs, like ExtractLocks.
 func ExtractUnlocks(logs []core.Log) ([]UnlockedEvent, error) {
 	var unlocks []UnlockedEvent
 	for i, log := range logs {

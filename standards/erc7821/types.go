@@ -20,7 +20,7 @@ var (
 	ModeBatchOfBatches = Mode{0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x78, 0x21, 0x00, 0x02}
 )
 
-// Call is one entry of an execution batch; a nil To targets the executor itself.
+// Call is one entry of an execution batch, where a nil To targets the executor itself.
 type Call struct {
 	To    *types.Address
 	Value *big.Int
@@ -91,7 +91,7 @@ func (r *SupportsExecutionModeRequest) Validate() error {
 	return nil
 }
 
-// ExecuteRequest is execute(mode, executionData)'s input on Contract; build ExecutionData with the EncodeExecutionData helpers.
+// ExecuteRequest is execute(mode, executionData)'s input on Contract, with ExecutionData built by the EncodeExecutionData helpers.
 type ExecuteRequest struct {
 	Contract      *types.Address
 	Mode          Mode

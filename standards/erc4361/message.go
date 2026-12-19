@@ -33,7 +33,7 @@ const (
 
 var dateTimePattern = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(\.\d+)?([Zz]|[+-]\d{2}:\d{2})$`)
 
-// Message is a SIWE message; optional fields are absent when "" or nil, and Statement, RequestID and Resources tell absent (nil) from empty.
+// Message is a SIWE message whose optional fields are absent when "" or nil, and Statement, RequestID and Resources tell absent (nil) from empty.
 type Message struct {
 	Scheme         string
 	Domain         string
@@ -50,7 +50,7 @@ type Message struct {
 	Resources      []string
 }
 
-// NewMessage returns a version 1 message with the required fields; issuedAt is written in UTC RFC 3339 with milliseconds.
+// NewMessage returns a version 1 message with the required fields, writing issuedAt in UTC RFC 3339 with milliseconds.
 func NewMessage(domain string, address *types.Address, uri string, chainID uint64, nonce string, issuedAt time.Time) *Message {
 	return &Message{
 		Domain:   domain,
@@ -175,7 +175,7 @@ func (m *Message) Validate() error {
 	return nil
 }
 
-// String renders the message text that is signed; the address is written EIP-55 checksummed.
+// String renders the message text that is signed, with the address written EIP-55 checksummed.
 func (m *Message) String() string {
 	origin := m.Domain
 	if m.Scheme != "" {
@@ -219,7 +219,7 @@ func (m *Message) Hash() (*types.Hash, error) {
 	return eip191.Hash([]byte(m.String())), nil
 }
 
-// Sign returns signer's EIP-191 signature over String(); wallets send its legacy v (27/28).
+// Sign returns signer's EIP-191 signature over String() with the legacy v (27/28) wallets send.
 func (m *Message) Sign(signer core.Signer) (*types.Signature, error) {
 	digest, err := m.Hash()
 	if err != nil {
@@ -250,7 +250,7 @@ func parseAddress(s string) (*types.Address, error) {
 	return address, nil
 }
 
-// Parse reads text strictly by the ERC-4361 ABNF and validates every field; verify signatures over text itself, not String().
+// Parse reads text strictly by the ERC-4361 ABNF and validates every field, so verify signatures over text itself, not String().
 func Parse(text string) (*Message, error) {
 	lines := strings.Split(text, "\n")
 	next := 0
@@ -358,7 +358,7 @@ func Parse(text string) (*Message, error) {
 	return m, nil
 }
 
-// CheckOptions are the relying party's expectations; zero fields are not checked, except Time which defaults to now.
+// CheckOptions are the relying party's expectations, where zero fields are not checked except Time, which defaults to now.
 type CheckOptions struct {
 	Scheme  string
 	Domain  string
@@ -372,7 +372,7 @@ func NewCheckOptions() *CheckOptions {
 	return &CheckOptions{}
 }
 
-// WithScheme requires the message scheme to be scheme; a message without one counts as https, as ERC-4361 defines.
+// WithScheme requires the message scheme to be scheme, counting a message without one as https, as ERC-4361 defines.
 func (o *CheckOptions) WithScheme(scheme string) *CheckOptions {
 	o.Scheme = scheme
 	return o

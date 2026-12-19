@@ -11,9 +11,7 @@ import (
 // eip191Prefix is the personal-sign prefix defined by EIP-191.
 const eip191Prefix = "\x19Ethereum Signed Message:\n"
 
-// Hash returns the Keccak-256 hash of msg with the EIP-191 personal
-// message prefix ("\x19Ethereum Signed Message:\n" + len(msg)) prepended,
-// matching the digest wallets sign for eth_sign/personal_sign.
+// Hash returns keccak256 of msg behind the EIP-191 personal message prefix plus len(msg), the digest wallets sign for personal_sign.
 func Hash(msg []byte) *types.Hash {
 	prefixed := make([]byte, 0, len(eip191Prefix)+20+len(msg))
 	prefixed = append(prefixed, eip191Prefix...)

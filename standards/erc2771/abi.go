@@ -55,7 +55,7 @@ func AppendSender(data []byte, sender *types.Address) ([]byte, error) {
 	return append(append(make([]byte, 0, len(data)+types.AddressLength), data...), sender.Bytes()...), nil
 }
 
-// SplitSender splits forwarded calldata into the original data and the appended sender; it is only meaningful when the caller is a trusted forwarder.
+// SplitSender splits forwarded calldata into the original data and the appended sender, which is only meaningful when the caller is a trusted forwarder.
 func SplitSender(data []byte) ([]byte, *types.Address, error) {
 	if len(data) < types.AddressLength {
 		return nil, nil, fmt.Errorf("erc2771: splitSender: calldata is %d bytes, shorter than an address", len(data))
@@ -104,7 +104,7 @@ func EncodeVerify(request *ForwardRequestData) ([]byte, error) {
 	return data, nil
 }
 
-// EncodeExecute returns the calldata for execute(request); send it with msg.value equal to the request's value.
+// EncodeExecute returns the calldata for execute(request), to be sent with msg.value equal to the request's value.
 func EncodeExecute(request *ForwardRequestData) ([]byte, error) {
 	if err := request.Validate(); err != nil {
 		return nil, fmt.Errorf("erc2771: encodeExecute: %w", err)
@@ -117,7 +117,7 @@ func EncodeExecute(request *ForwardRequestData) ([]byte, error) {
 	return data, nil
 }
 
-// EncodeExecuteBatch returns the calldata for executeBatch(requests, refundReceiver); a nil refundReceiver encodes the zero address (atomic batch).
+// EncodeExecuteBatch returns the calldata for executeBatch(requests, refundReceiver), where a nil refundReceiver encodes the zero address (atomic batch).
 func EncodeExecuteBatch(requests []ForwardRequestData, refundReceiver *types.Address) ([]byte, error) {
 	tuples := make([]any, len(requests))
 	for i, request := range requests {
@@ -173,7 +173,7 @@ func DecodeNonces(data []byte) (*big.Int, error) {
 	return nonce, nil
 }
 
-// ExtractExecutedForwardRequests pulls every ExecutedForwardRequest log out of logs; filter by Contract afterward.
+// ExtractExecutedForwardRequests pulls every ExecutedForwardRequest log out of logs. Filter by Contract afterward.
 func ExtractExecutedForwardRequests(logs []core.Log) ([]ExecutedForwardRequestEvent, error) {
 	var events []ExecutedForwardRequestEvent
 	for i, log := range logs {
@@ -211,7 +211,7 @@ func ExtractExecutedForwardRequests(logs []core.Log) ([]ExecutedForwardRequestEv
 	return events, nil
 }
 
-// DecodeError maps revert data from ERC2771Forwarder to a typed error or sentinel; anything else is ErrUnknown.
+// DecodeError maps revert data from ERC2771Forwarder to a typed error or sentinel, and anything else to ErrUnknown.
 func DecodeError(data []byte) error {
 	if len(data) < 4 {
 		return fmt.Errorf("%w: %s", ErrUnknown, encoding.Hex.EncodePrefixed(data))
@@ -275,7 +275,7 @@ func DecodeError(data []byte) error {
 	return fmt.Errorf("%w: %s", ErrUnknown, encoding.Hex.EncodePrefixed(data))
 }
 
-// MapRevertError decodes a revert in err with DecodeError, keeping err in the chain; a transport failure or undecodable data is returned unchanged.
+// MapRevertError decodes a revert in err with DecodeError, keeping err in the chain, and returns a transport failure or undecodable data unchanged.
 func MapRevertError(err error) error {
 	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
 	if ok && rpcErr == nil {

@@ -51,7 +51,7 @@ func EncodeExecutionData(calls []Call) ([]byte, error) {
 	return data, nil
 }
 
-// EncodeExecutionDataWithOpData returns abi.encode(calls, opData) for ModeBatchWithOpData; opData's meaning is the executor's.
+// EncodeExecutionDataWithOpData returns abi.encode(calls, opData) for ModeBatchWithOpData, where opData's meaning is the executor's.
 func EncodeExecutionDataWithOpData(calls []Call, opData []byte) ([]byte, error) {
 	tuples := make([][]any, len(calls))
 	for i := range calls {
@@ -71,7 +71,7 @@ func EncodeExecutionDataWithOpData(calls []Call, opData []byte) ([]byte, error) 
 	return data, nil
 }
 
-// EncodeBatchOfBatches returns abi.encode(batches) for ModeBatchOfBatches; each batch is one executionData.
+// EncodeBatchOfBatches returns abi.encode(batches) for ModeBatchOfBatches, where each batch is one executionData.
 func EncodeBatchOfBatches(batches [][]byte) ([]byte, error) {
 	if len(batches) == 0 {
 		return nil, fmt.Errorf("erc7821: encodeBatchOfBatches: batches is empty")
@@ -89,7 +89,7 @@ func EncodeBatchOfBatches(batches [][]byte) ([]byte, error) {
 	return data, nil
 }
 
-// DecodeExecutionData decodes abi.encode(calls); a self call comes back with To set to the zero address.
+// DecodeExecutionData decodes abi.encode(calls), returning a self call with To set to the zero address.
 func DecodeExecutionData(data []byte) ([]Call, error) {
 	out, err := abi.Unpack(batchTypes, data)
 	if err != nil {
@@ -231,7 +231,7 @@ func DecodeSupportsExecutionMode(data []byte) (bool, error) {
 	return out, nil
 }
 
-// MapRevertError maps the executor's own custom errors to sentinels; any other revert is an inner call's and is returned unchanged for that contract's mapper.
+// MapRevertError maps the executor's own custom errors to sentinels and returns any other revert, an inner call's, unchanged for that contract's mapper.
 func MapRevertError(err error) error {
 	if rpcErr, ok := errors.AsType[*rpc.ResponseError](err); ok && rpcErr == nil {
 		return nil

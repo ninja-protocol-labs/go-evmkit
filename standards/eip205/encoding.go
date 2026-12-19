@@ -35,7 +35,7 @@ var (
 	ErrInvalidABI = errors.New("eip205: invalid ABI")
 )
 
-// ABIToJSON decodes data stored in contentType to JSON; CBOR may use the stringref extension, and URI data is the URI itself.
+// ABIToJSON decodes data stored in contentType to JSON, where CBOR may use the stringref extension and URI data is the URI itself.
 func ABIToJSON(contentType uint64, data []byte) ([]byte, error) {
 	switch contentType {
 	case ContentTypeJSON:
@@ -79,7 +79,7 @@ func ABIToJSON(contentType uint64, data []byte) ([]byte, error) {
 	return nil, fmt.Errorf("%w: %#x", ErrUnsupportedContentType, contentType)
 }
 
-// ABIFromJSON encodes a JSON ABI for storage as contentType; CBOR is core deterministic without stringrefs.
+// ABIFromJSON encodes a JSON ABI for storage as contentType, using core deterministic CBOR without stringrefs.
 func ABIFromJSON(contentType uint64, data []byte) ([]byte, error) {
 	if contentType != ContentTypeJSON && contentType != ContentTypeZlibJSON && contentType != ContentTypeCBOR {
 		return nil, fmt.Errorf("%w: %#x", ErrUnsupportedContentType, contentType)

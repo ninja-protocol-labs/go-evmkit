@@ -10,7 +10,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// NewAuthorization returns an unsigned authorization delegating to delegate on chainID only; chainID must be in [1, 2^256).
+// NewAuthorization returns an unsigned authorization delegating to delegate on chainID only, where chainID must be in [1, 2^256).
 func NewAuthorization(chainID *big.Int, delegate *types.Address, nonce uint64) (*core.Authorization, error) {
 	if delegate.IsZero() {
 		return nil, fmt.Errorf("eip7702: newAuthorization: %w", ErrInvalidDelegate)
@@ -38,7 +38,7 @@ func NewRevocation(chainID *big.Int, nonce uint64) (*core.Authorization, error) 
 	return core.NewAuthorization(chainID, types.ZeroAddress(), nonce), nil
 }
 
-// SelfAuthorizationNonce returns txNonce+1, the nonce of the first authorization signed by the tx sender; each later one from the sender takes the next.
+// SelfAuthorizationNonce returns txNonce+1, the nonce of the first authorization signed by the tx sender, and each later one from the sender takes the next.
 func SelfAuthorizationNonce(txNonce uint64) (uint64, error) {
 	if txNonce >= math.MaxUint64-1 {
 		return 0, fmt.Errorf("eip7702: selfAuthorizationNonce: %w", ErrInvalidNonce)
@@ -46,7 +46,7 @@ func SelfAuthorizationNonce(txNonce uint64) (uint64, error) {
 	return txNonce + 1, nil
 }
 
-// CheckAuthorization verifies offline that authority signed auth for exactly chainID and delegate; high-s signatures fail recovery.
+// CheckAuthorization verifies offline that authority signed auth for exactly chainID and delegate, and high-s signatures fail recovery.
 func CheckAuthorization(auth *core.Authorization, authority *types.Address, chainID *big.Int, delegate *types.Address) error {
 	if auth == nil {
 		return fmt.Errorf("eip7702: checkAuthorization: %w: authorization is nil", bind.ErrInvalidRequest)

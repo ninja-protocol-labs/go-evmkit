@@ -21,7 +21,7 @@ const (
 	MethodSupportedEntryPoints     = "eth_supportedEntryPoints"
 )
 
-// ERC-7769 error codes; CodeExecutionReverted is not in the ERC but is what eth-infinitism, Alto and Rundler return for a reverting call phase.
+// ERC-7769 error codes, plus CodeExecutionReverted, which is not in the ERC but is what eth-infinitism, Alto and Rundler return for a reverting call phase.
 const (
 	CodeInvalidFields             = -32602
 	CodeRejectedByEntryPoint      = -32500
@@ -64,7 +64,7 @@ var (
 // ErrReceiptHashMismatch is returned when a bundler answers eth_getUserOperationReceipt with another op's receipt.
 var ErrReceiptHashMismatch = errors.New("receipt is for a different user operation")
 
-// MapError wraps a bundler *rpc.ResponseError with its code's sentinel, plus erc4337's AA sentinel for -32500; other errors are returned unchanged.
+// MapError wraps a bundler *rpc.ResponseError with its code's sentinel, plus erc4337's AA sentinel for -32500, and returns other errors unchanged.
 func MapError(err error) error {
 	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
 	if !ok {
@@ -84,7 +84,7 @@ func MapError(err error) error {
 	return fmt.Errorf("%w: %w", sentinel, err)
 }
 
-// IBundler mirrors ERC-7769's eth namespace; debug_bundler_* methods are left out.
+// IBundler mirrors ERC-7769's eth namespace, leaving out the debug_bundler_* methods.
 type IBundler interface {
 	SendUserOperation(ctx context.Context, req *SendUserOperationRequest) (*types.Hash, error)
 	EstimateUserOperationGas(ctx context.Context, req *EstimateUserOperationGasRequest) (*GasEstimate, error)
@@ -102,10 +102,10 @@ type Bundler struct {
 	shortEIP7702Marker bool
 }
 
-// New returns a Bundler calling the bundler behind cli.
-func New(cli rpc.Client) *Bundler {
+// New returns a Bundler calling the bundler behind c.
+func New(c rpc.Client) *Bundler {
 	return &Bundler{
-		c: cli,
+		c: c,
 	}
 }
 
@@ -138,7 +138,7 @@ func (b *Bundler) SendUserOperation(ctx context.Context, req *SendUserOperationR
 	return hash, nil
 }
 
-// EstimateUserOperationGas returns the bundler's gas limits for req's op, rejecting any above uint120; nil gas and fee fields are left out of the request.
+// EstimateUserOperationGas returns the bundler's gas limits for req's op, rejecting any above uint120, and leaves nil gas and fee fields out of the request.
 func (b *Bundler) EstimateUserOperationGas(ctx context.Context, req *EstimateUserOperationGasRequest) (*GasEstimate, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("erc7769: estimateUserOperationGas: %w", err)
@@ -205,7 +205,8 @@ func (b *Bundler) EstimateUserOperationGas(ctx context.Context, req *EstimateUse
 	return NewGasEstimate(preVerificationGas, verificationGasLimit, callGasLimit, paymasterVerificationGasLimit, paymasterPostOpGasLimit), nil
 }
 
-// GetUserOperationByHash returns the op behind req's hash, or nil when the bundler does not know it; a pending op has no transaction hash, block hash or block number, and a reply with only some of them is an error.
+// GetUserOperationByHash returns the op behind req's hash, or nil when the bundler does not know it.
+// A pending op has no transaction hash, block hash or block number, and a reply with only some of them is an error.
 func (b *Bundler) GetUserOperationByHash(ctx context.Context, req *UserOperationHashRequest) (*UserOperationByHash, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("erc7769: getUserOperationByHash: %w", err)

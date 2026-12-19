@@ -87,7 +87,7 @@ func (e *RegistryEntry) Hash(domain *eip712.Domain) (*types.Hash, error) {
 	return h, nil
 }
 
-// Sign returns signer's signature over e's digest under domain; send it with LegacyBytes for an EOA registrant.
+// Sign returns signer's signature over e's digest under domain, to be sent with LegacyBytes for an EOA registrant.
 func (e *RegistryEntry) Sign(domain *eip712.Domain, signer core.Signer) (*types.Signature, error) {
 	digest, err := e.Hash(domain)
 	if err != nil {
@@ -191,7 +191,7 @@ func (r *StealthMetaAddressOfRequest) Validate() error {
 	return nil
 }
 
-// RegisterKeysRequest is registerKeys on Contract for the sender; an empty StealthMetaAddress clears it.
+// RegisterKeysRequest is registerKeys on Contract for the sender, where an empty StealthMetaAddress clears it.
 type RegisterKeysRequest struct {
 	Contract           *types.Address
 	SchemeID           *big.Int

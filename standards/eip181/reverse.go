@@ -9,7 +9,7 @@ import (
 // AddrReverseNode is namehash("addr.reverse"), the parent of every reverse record and the node the reverse registrar owns.
 var AddrReverseNode = types.MustNewHashFromHex("0x91d1777781884d03a6757a803996e38de2a42967fb37eeaca72729271025a9e2")
 
-// ReverseName returns "<lower-case hex of addr>.addr.reverse", the ENS name holding addr's reverse records; nil counts as the zero address.
+// ReverseName returns "<lower-case hex of addr>.addr.reverse", the ENS name holding addr's reverse records, counting nil as the zero address.
 func ReverseName(addr *types.Address) string {
 	raw := make([]byte, types.AddressLength)
 	if addr != nil {

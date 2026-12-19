@@ -45,7 +45,7 @@ func (r *EIP712DomainRequest) Validate() error {
 	return nil
 }
 
-// EIP712Domain is eip712Domain()'s raw output; values whose Fields bit is clear are not part of the domain.
+// EIP712Domain is eip712Domain()'s raw output, where values whose Fields bit is clear are not part of the domain.
 type EIP712Domain struct {
 	Fields            byte
 	Name              string

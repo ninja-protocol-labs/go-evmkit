@@ -249,7 +249,7 @@ func FuzzTypehashGettersArbitraryResult(f *testing.F) {
 			return nil
 		}).Once()
 
-		got, err := New(c).TransferWithAuthorizationTypehash(t.Context(), nil, NewTransferWithAuthorizationTypehashRequest(contract))
+		got, err := NewERC7598Reader(c).TransferWithAuthorizationTypehash(t.Context(), nil, NewTransferWithAuthorizationTypehashRequest(contract))
 		data, decErr := encoding.Hex.Decode(result)
 		if decErr != nil || len(data) < 32 {
 			require.Error(t, err)
@@ -298,7 +298,7 @@ func FuzzWritesSendExactCalldata(f *testing.F) {
 			return nil
 		}).Once()
 
-		signed, err := New(c).TransferWithSignature(t.Context(), bind.NewTransactOptions(key, tmpl), NewTransferWithSignatureRequest(contract, transfer, signature))
+		signed, err := NewERC7598Writer(c).TransferWithSignature(t.Context(), bind.NewTransactOptions(key, tmpl), NewTransferWithSignatureRequest(contract, transfer, signature))
 		require.NoError(t, err)
 		hash, err := signed.Hash()
 		require.NoError(t, err)
