@@ -521,7 +521,7 @@ type userOperationReceiptJSON struct {
 	Receipt       *core.Receipt `json:"receipt"`
 }
 
-// userOperationReceipt decodes j; an empty or zero paymaster becomes nil, and a missing success or receipt is an error.
+// userOperationReceipt decodes j; an empty or zero paymaster becomes nil, and a missing success or receipt, or a disagreeing UserOperationEvent in the bundle receipt, is an error.
 func (j *userOperationReceiptJSON) userOperationReceipt() (*UserOperationReceipt, error) {
 	userOpHash, err := types.NewHashFromHex(j.UserOpHash)
 	if err != nil {
@@ -577,6 +577,47 @@ func (j *userOperationReceiptJSON) userOperationReceipt() (*UserOperationReceipt
 	for i := range j.Logs {
 		if err := j.Receipt.CheckLog(&j.Logs[i]); err != nil {
 			return nil, fmt.Errorf("logs[%d]: %w", i, err)
+		}
+	}
+
+	var event *erc4337.UserOperationEvent
+	for i := range j.Receipt.Logs {
+		if !j.Receipt.Logs[i].Address.Equal(entryPoint) || len(j.Receipt.Logs[i].Topics) != 4 || !j.Receipt.Logs[i].Topics[1].Equal(userOpHash) {
+			continue
+		}
+		found, err := erc4337.ExtractUserOperationEvents(j.Receipt.Logs[i : i+1])
+		if err != nil {
+			return nil, fmt.Errorf("receipt.logs[%d]: %w", i, err)
+		}
+		if len(found) == 0 {
+			continue
+		}
+		if j.Receipt.Logs[i].Removed {
+			return nil, fmt.Errorf("receipt.logs[%d]: UserOperationEvent is removed", i)
+		}
+		if event != nil {
+			return nil, fmt.Errorf("receipt.logs[%d]: duplicate UserOperationEvent", i)
+		}
+		event = &found[0]
+	}
+	if event != nil {
+		eventPaymaster := event.Paymaster
+		if eventPaymaster.IsZero() {
+			eventPaymaster = nil
+		}
+		switch {
+		case event.Success != *j.Success:
+			return nil, fmt.Errorf("success is %t but UserOperationEvent says %t", *j.Success, event.Success)
+		case !event.Sender.Equal(sender):
+			return nil, fmt.Errorf("sender is %s but UserOperationEvent says %s", sender, event.Sender)
+		case event.Nonce.Cmp(nonce) != 0:
+			return nil, fmt.Errorf("nonce is %s but UserOperationEvent says %s", nonce, event.Nonce)
+		case event.ActualGasCost.Cmp(actualGasCost) != 0:
+			return nil, fmt.Errorf("actualGasCost is %s but UserOperationEvent says %s", actualGasCost, event.ActualGasCost)
+		case event.ActualGasUsed.Cmp(actualGasUsed) != 0:
+			return nil, fmt.Errorf("actualGasUsed is %s but UserOperationEvent says %s", actualGasUsed, event.ActualGasUsed)
+		case (paymaster == nil) != (eventPaymaster == nil) || paymaster != nil && !paymaster.Equal(eventPaymaster):
+			return nil, fmt.Errorf("paymaster is %v but UserOperationEvent says %v", paymaster, eventPaymaster)
 		}
 	}
 

@@ -774,6 +774,19 @@ func (s *ERC7769Suite) Test08RevertedCallIncluded() {
 		}
 	}
 	s.Require().True(found, "bundle receipt has no UserOperationRevertReason for the op")
+	events, err := erc4337.ExtractUserOperationEvents(receipt.Receipt.Logs)
+	s.Require().NoError(err)
+	var event *erc4337.UserOperationEvent
+	for i := range events {
+		if events[i].Contract.Equal(s.entryPoint) && events[i].UserOpHash.Equal(userOpHash) {
+			s.Require().Nil(event, "two UserOperationEvents for the op")
+			event = &events[i]
+		}
+	}
+	s.Require().NotNil(event, "bundle receipt has no UserOperationEvent for the op")
+	s.Require().False(event.Success)
+	s.Require().Zero(event.ActualGasCost.Cmp(receipt.ActualGasCost))
+	s.Require().Zero(event.ActualGasUsed.Cmp(receipt.ActualGasUsed))
 	next, err := erc4337.New(s.client).GetNonce(s.T().Context(), bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.Receipt.BlockNumber)), erc4337.NewGetNonceRequest(s.entryPoint, s.account, big.NewInt(0)))
 	s.Require().NoError(err)
 	s.Require().Zero(next.Cmp(new(big.Int).Add(nonce, big.NewInt(1))))
@@ -785,6 +798,7 @@ func (s *ERC7769Suite) Test08RevertedCallIncluded() {
 	s.T().Logf("\top %s accepted (validation only); receipt after %d polls: success %t, actualGasCost %s, actualGasUsed %s", sent, polls, receipt.Success, receipt.ActualGasCost, receipt.ActualGasUsed)
 	s.T().Logf("\t\treason %x -> %v (== UserOperationRevertReason in the bundle)", receipt.Reason, reasonErr)
 	s.T().Logf("\t\tbundle tx %s succeeded, nonce advanced to %s", receipt.Receipt.TxHash, next)
+	s.T().Logf("\t\tUserOperationEvent in the bundle: success %t, sender %s, nonce %s, actualGasCost %s, actualGasUsed %s (agrees with the receipt)", event.Success, event.Sender, event.Nonce, event.ActualGasCost, event.ActualGasUsed)
 }
 
 func (s *ERC7769Suite) Test09EstimateWithStateOverride() {
