@@ -52,7 +52,7 @@ func TestSupportsInterfaceRequestValidate(t *testing.T) {
 }
 
 func TestSupportsInterfaceRejectsInvalidRequest(t *testing.T) {
-	e := New(mocks.NewClient(t))
+	e := NewERC165Reader(mocks.NewClient(t))
 
 	for _, tc := range []struct {
 		name string
@@ -106,7 +106,7 @@ func TestSupportsInterfaceSendsCallAndDecodesResult(t *testing.T) {
 				return nil
 			}).Once()
 
-			ok, err := New(c).SupportsInterface(t.Context(), nil, NewSupportsInterfaceRequest(contract, interfaceID))
+			ok, err := NewERC165Reader(c).SupportsInterface(t.Context(), nil, NewSupportsInterfaceRequest(contract, interfaceID))
 			require.NoError(t, err)
 			require.Equal(t, tc.want, ok)
 		})
@@ -127,7 +127,7 @@ func TestSupportsInterfaceForwardsCallOptions(t *testing.T) {
 		return nil
 	}).Once()
 
-	ok, err := New(c).SupportsInterface(t.Context(), bind.NewCallOptions().WithFrom(from).WithBlock("0x1b4"), NewSupportsInterfaceRequest(contract, [4]byte{0x01, 0xff, 0xc9, 0xa7}))
+	ok, err := NewERC165Reader(c).SupportsInterface(t.Context(), bind.NewCallOptions().WithFrom(from).WithBlock("0x1b4"), NewSupportsInterfaceRequest(contract, [4]byte{0x01, 0xff, 0xc9, 0xa7}))
 	require.NoError(t, err)
 	require.True(t, ok)
 }
@@ -136,7 +136,7 @@ func TestSupportsInterfaceMapsRevertToNotImplemented(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted"}).Once()
 
-	ok, err := New(c).SupportsInterface(t.Context(), nil, NewSupportsInterfaceRequest(types.MustNewAddressFromHex("0x4200000000000000000000000000000000000006"), [4]byte{0x01, 0xff, 0xc9, 0xa7}))
+	ok, err := NewERC165Reader(c).SupportsInterface(t.Context(), nil, NewSupportsInterfaceRequest(types.MustNewAddressFromHex("0x4200000000000000000000000000000000000006"), [4]byte{0x01, 0xff, 0xc9, 0xa7}))
 	require.ErrorIs(t, err, ErrNotImplementedERC165)
 	var rpcErr *rpc.ResponseError
 	require.ErrorAs(t, err, &rpcErr)
@@ -151,7 +151,7 @@ func TestSupportsInterfaceMapsUndecodableResultToNotImplemented(t *testing.T) {
 		return nil
 	}).Once()
 
-	ok, err := New(c).SupportsInterface(t.Context(), nil, NewSupportsInterfaceRequest(types.MustNewAddressFromHex("0x4200000000000000000000000000000000000006"), [4]byte{0x01, 0xff, 0xc9, 0xa7}))
+	ok, err := NewERC165Reader(c).SupportsInterface(t.Context(), nil, NewSupportsInterfaceRequest(types.MustNewAddressFromHex("0x4200000000000000000000000000000000000006"), [4]byte{0x01, 0xff, 0xc9, 0xa7}))
 	require.ErrorIs(t, err, ErrNotImplementedERC165)
 	require.False(t, ok)
 }
@@ -160,7 +160,7 @@ func TestSupportsInterfaceTransportErrorIsNotNotImplemented(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("rpc: send http request: connection refused")).Once()
 
-	ok, err := New(c).SupportsInterface(t.Context(), nil, NewSupportsInterfaceRequest(types.MustNewAddressFromHex("0x4200000000000000000000000000000000000006"), [4]byte{0x01, 0xff, 0xc9, 0xa7}))
+	ok, err := NewERC165Reader(c).SupportsInterface(t.Context(), nil, NewSupportsInterfaceRequest(types.MustNewAddressFromHex("0x4200000000000000000000000000000000000006"), [4]byte{0x01, 0xff, 0xc9, 0xa7}))
 	require.Error(t, err)
 	require.ErrorContains(t, err, "connection refused")
 	require.NotErrorIs(t, err, ErrNotImplementedERC165)

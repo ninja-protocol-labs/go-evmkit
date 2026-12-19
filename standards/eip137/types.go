@@ -36,7 +36,7 @@ func (r *NodeRequest) Validate() error {
 	return nil
 }
 
-// SetOwnerRequest is setOwner(node, owner) on the registry Contract; a zero Owner is allowed, a nil one is invalid.
+// SetOwnerRequest is setOwner(node, owner) on the registry Contract, where a zero Owner is allowed but nil is not.
 type SetOwnerRequest struct {
 	Contract *types.Address
 	Node     *types.Hash
@@ -112,7 +112,7 @@ func (r *SetSubnodeOwnerRequest) Validate() error {
 	return nil
 }
 
-// SetResolverRequest is setResolver(node, resolver) on the registry Contract; a zero Resolver clears it.
+// SetResolverRequest is setResolver(node, resolver) on the registry Contract, where a zero Resolver clears it.
 type SetResolverRequest struct {
 	Contract *types.Address
 	Node     *types.Hash
