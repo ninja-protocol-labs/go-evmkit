@@ -15,7 +15,7 @@ type ReserveConfiguration struct {
 	Data *big.Int
 }
 
-// NewReserveConfiguration returns a ReserveConfiguration holding a copy of data.
+// NewReserveConfiguration returns a ReserveConfiguration holding a copy of data; a nil data becomes zero, so check for a missing word before calling it.
 func NewReserveConfiguration(data *big.Int) *ReserveConfiguration {
 	c := new(big.Int)
 	if data != nil {

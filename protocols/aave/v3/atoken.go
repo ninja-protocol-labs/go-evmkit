@@ -121,7 +121,7 @@ func (t *AToken) GetIncentivesController(ctx context.Context, opts *bind.CallOpt
 	return out, nil
 }
 
-// ScaledBalanceOf returns req.User's scaled balance; BalanceOf is it times the reserve's normalized income, rounded down.
+// ScaledBalanceOf returns req.User's scaled balance; BalanceOf is it times the reserve's normalized income, rounded half up before revision 9 (v3.5) and down from it.
 func (t *AToken) ScaledBalanceOf(ctx context.Context, opts *bind.CallOptions, req *ATokenUserRequest) (*big.Int, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("aavev3: scaledBalanceOf: %w", err)

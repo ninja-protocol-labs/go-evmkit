@@ -30,8 +30,11 @@ type AccountPosition struct {
 	EMode                  *AccountEMode
 }
 
-// CalculateUserAccountData returns getUserAccountData for positions at revision; EMode is nil outside eMode, Price is the category price where v3.0-v3.1 overrides it.
+// CalculateUserAccountData returns getUserAccountData for positions at revision; active rows need a configuration and a nonzero index behind a nonzero balance, EMode is nil outside eMode, Price is the category price where v3.0-v3.1 overrides it.
 func CalculateUserAccountData(revision uint64, positions []AccountPosition) (*UserAccountData, error) {
+	if revision == 0 {
+		return nil, fmt.Errorf("aavev3: calculateUserAccountData: %w: revision 0 is not a Pool revision", bind.ErrInvalidRequest)
+	}
 	collateral, debt, ltvSum, ltSum := new(big.Int), new(big.Int), new(big.Int), new(big.Int)
 	empty := true
 	for i := range positions {
@@ -43,9 +46,18 @@ func CalculateUserAccountData(revision uint64, positions []AccountPosition) (*Us
 			return nil, fmt.Errorf("aavev3: calculateUserAccountData: position %d: %w: price %v is not a uint256", i, bind.ErrInvalidRequest, positions[i].Price)
 		}
 		cfg := positions[i].Configuration
+		if cfg == nil || cfg.Data == nil {
+			return nil, fmt.Errorf("aavev3: calculateUserAccountData: position %d: %w: configuration is nil", i, bind.ErrInvalidRequest)
+		}
+		if err := cfg.Validate(); err != nil {
+			return nil, fmt.Errorf("aavev3: calculateUserAccountData: position %d: %w: %w", i, bind.ErrInvalidRequest, err)
+		}
 		unit := new(big.Int).Exp(big.NewInt(10), cfg.Decimals(), nil)
 		ltv, lt := cfg.LTV(), cfg.LiquidationThreshold()
 		if positions[i].Collateral && (revision >= revisionZeroThresholdCounted || lt.Sign() != 0) {
+			if positions[i].ScaledBalance != nil && positions[i].ScaledBalance.Sign() > 0 && positions[i].NormalizedIncome != nil && positions[i].NormalizedIncome.Sign() == 0 {
+				return nil, fmt.Errorf("aavev3: calculateUserAccountData: position %d: %w: normalized income is zero for scaled balance %s", i, bind.ErrInvalidRequest, positions[i].ScaledBalance)
+			}
 			bal, err := ATokenBalance(revision, positions[i].ScaledBalance, positions[i].NormalizedIncome)
 			if err != nil {
 				return nil, fmt.Errorf("aavev3: calculateUserAccountData: position %d: %w", i, err)
@@ -72,6 +84,9 @@ func CalculateUserAccountData(revision uint64, positions []AccountPosition) (*Us
 		}
 		if !positions[i].Borrowing {
 			continue
+		}
+		if positions[i].ScaledVariableDebt != nil && positions[i].ScaledVariableDebt.Sign() > 0 && positions[i].NormalizedVariableDebt != nil && positions[i].NormalizedVariableDebt.Sign() == 0 {
+			return nil, fmt.Errorf("aavev3: calculateUserAccountData: position %d: %w: normalized variable debt is zero for scaled debt %s", i, bind.ErrInvalidRequest, positions[i].ScaledVariableDebt)
 		}
 		owed, err := VariableDebtBalance(revision, positions[i].ScaledVariableDebt, positions[i].NormalizedVariableDebt)
 		if err != nil {

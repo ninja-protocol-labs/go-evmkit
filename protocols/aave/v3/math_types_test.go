@@ -235,4 +235,84 @@ func TestCalculateUserAccountData(t *testing.T) {
 	got, err = CalculateUserAccountData(12, positions)
 	require.Nil(t, got)
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	(&positions[1]).ScaledVariableDebt = big.NewInt(1000_000000)
+
+	for _, tc := range []struct {
+		name string
+		cfg  *ReserveConfiguration
+		want string
+	}{
+		{"nil configuration", nil, "aavev3: calculateUserAccountData: position 1: invalid request: configuration is nil"},
+		{"nil word", &ReserveConfiguration{}, "aavev3: calculateUserAccountData: position 1: invalid request: configuration is nil"},
+		{"negative word", &ReserveConfiguration{Data: big.NewInt(-1)}, "aavev3: calculateUserAccountData: position 1: invalid request: aavev3: reserveConfiguration: data -1: abi: integer out of range"},
+		{"word above uint256", &ReserveConfiguration{Data: new(big.Int).Lsh(big.NewInt(1), 256)}, "aavev3: calculateUserAccountData: position 1: invalid request: aavev3: reserveConfiguration: data 115792089237316195423570985008687907853269984665640564039457584007913129639936: abi: integer out of range"},
+	} {
+		(&positions[1]).Configuration = tc.cfg
+		got, err = CalculateUserAccountData(12, positions)
+		require.Nil(t, got, tc.name)
+		require.ErrorIs(t, err, bind.ErrInvalidRequest, tc.name)
+		require.EqualError(t, err, tc.want, tc.name)
+	}
+	(&positions[1]).Configuration = usdc
+
+	(&positions[1]).NormalizedVariableDebt = big.NewInt(0)
+	got, err = CalculateUserAccountData(12, positions)
+	require.Nil(t, got)
+	require.EqualError(t, err, "aavev3: calculateUserAccountData: position 1: invalid request: normalized variable debt is zero for scaled debt 1000000000")
+	(&positions[1]).ScaledVariableDebt = big.NewInt(0)
+	got, err = CalculateUserAccountData(12, positions)
+	require.NoError(t, err)
+	require.Zero(t, got.TotalDebtBase.Sign())
+	(&positions[1]).ScaledVariableDebt = big.NewInt(1000_000000)
+	(&positions[1]).NormalizedVariableDebt = ray
+
+	(&positions[0]).NormalizedIncome = big.NewInt(0)
+	got, err = CalculateUserAccountData(12, positions)
+	require.Nil(t, got)
+	require.EqualError(t, err, "aavev3: calculateUserAccountData: position 0: invalid request: normalized income is zero for scaled balance 1000000000000000000")
+	(&positions[0]).NormalizedIncome = ray
+
+	got, err = CalculateUserAccountData(0, positions)
+	require.Nil(t, got)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "aavev3: calculateUserAccountData: invalid request: revision 0 is not a Pool revision")
+
+	got, err = CalculateUserAccountData(12, append(positions, AccountPosition{Price: big.NewInt(1)}))
+	require.NoError(t, err)
+	require.Equal(t, "1650000000000000000", got.HealthFactor.String(), "an inactive row needs no configuration")
+	got, err = CalculateUserAccountData(13, positions)
+	require.NoError(t, err)
+	require.Equal(t, "1650000000000000000", got.HealthFactor.String())
+}
+
+func TestMathRejectsRevisionZero(t *testing.T) {
+	ray := new(big.Int).Exp(big.NewInt(10), big.NewInt(27), nil)
+
+	f, err := CompoundedInterest(0, ray, 0)
+	require.Nil(t, f)
+	require.EqualError(t, err, "aavev3: compoundedInterest: invalid request: revision 0 is not a Pool revision")
+	f, err = APY(0, ray)
+	require.Nil(t, f)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	f, err = NormalizedVariableDebt(0, &ReserveDataLegacy{VariableBorrowIndex: ray, CurrentVariableBorrowRate: ray, LastUpdateTimestamp: 1}, 2)
+	require.Nil(t, f)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	f, err = ATokenBalance(0, ray, ray)
+	require.Nil(t, f)
+	require.EqualError(t, err, "aavev3: aTokenBalance: invalid request: revision 0 is not a Pool revision")
+	f, err = VariableDebtBalance(0, ray, ray)
+	require.Nil(t, f)
+	require.EqualError(t, err, "aavev3: variableDebtBalance: invalid request: revision 0 is not a Pool revision")
+	f, err = ScaledSupply(0, ray, ray)
+	require.Nil(t, f)
+	require.EqualError(t, err, "aavev3: scaledSupply: invalid request: revision 0 is not a Pool revision")
+	f, err = ScaledWithdraw(0, ray, ray)
+	require.Nil(t, f)
+	require.EqualError(t, err, "aavev3: scaledWithdraw: invalid request: revision 0 is not a Pool revision")
+	f, err = ScaledBorrow(0, ray, ray)
+	require.Nil(t, f)
+	require.EqualError(t, err, "aavev3: scaledBorrow: invalid request: revision 0 is not a Pool revision")
+	f, err = ScaledRepay(0, ray, ray)
+	require.Nil(t, f)
+	require.EqualError(t, err, "aavev3: scaledRepay: invalid request: revision 0 is not a Pool revision")
 }
