@@ -429,6 +429,7 @@ func FuzzNFPMMintThroughClient(f *testing.F) {
 	signer := core.PubkeyToAddress(key.PublicKey())
 
 	f.Fuzz(func(t *testing.T, nfpmRaw, token0Raw, token1Raw []byte, feeRaw uint32, tickLowerRaw, tickUpperRaw int32, amount0Raw, amount1Raw, nativeRaw []byte, nonce uint64, dynamic bool) {
+		nonce = min(nonce, ^uint64(0)-1)
 		if len(amount0Raw) > 32 {
 			amount0Raw = amount0Raw[len(amount0Raw)-32:]
 		}

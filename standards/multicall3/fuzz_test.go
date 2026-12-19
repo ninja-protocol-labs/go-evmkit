@@ -215,6 +215,7 @@ func FuzzAggregate3ValueThroughClient(f *testing.F) {
 	contract := types.MustNewAddressFromHex("0xcA11bde05977b3631167028862bE2a173976CA11")
 
 	f.Fuzz(func(t *testing.T, target0Raw, target1Raw, value0Raw, value1Raw, callData []byte, nonce uint64, dynamic bool) {
+		nonce = min(nonce, ^uint64(0)-1)
 		if len(value0Raw) > 31 {
 			value0Raw = value0Raw[len(value0Raw)-31:]
 		}

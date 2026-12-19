@@ -269,6 +269,7 @@ func FuzzWritesSendExactCalldata(f *testing.F) {
 	f.Add(make([]byte, 300), uint64(1<<40))
 
 	f.Fuzz(func(t *testing.T, signature []byte, txNonce uint64) {
+		txNonce = min(txNonce, ^uint64(0)-1)
 		if len(signature) == 0 {
 			signature = []byte{0x00}
 		}

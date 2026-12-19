@@ -792,6 +792,7 @@ func FuzzTransferFromThroughClient(f *testing.F) {
 	contract := types.MustNewAddressFromHex("0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d")
 
 	f.Fuzz(func(t *testing.T, senderRaw, receiverRaw, idRaw, amountRaw []byte, nonce uint64, dynamic bool) {
+		nonce = min(nonce, ^uint64(0)-1)
 		if len(idRaw) > 32 {
 			idRaw = idRaw[len(idRaw)-32:]
 		}

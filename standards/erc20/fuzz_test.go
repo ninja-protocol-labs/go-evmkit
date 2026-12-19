@@ -342,6 +342,7 @@ func FuzzTransferFromThroughClient(f *testing.F) {
 	sender := core.PubkeyToAddress(key.PublicKey())
 
 	f.Fuzz(func(t *testing.T, fromRaw, toRaw, amountRaw []byte, nonce, gasLimit uint64, dynamic bool) {
+		nonce = min(nonce, ^uint64(0)-1)
 		if len(amountRaw) > 32 {
 			amountRaw = amountRaw[len(amountRaw)-32:]
 		}

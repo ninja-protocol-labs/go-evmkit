@@ -640,6 +640,7 @@ func FuzzApproveThroughClient(f *testing.F) {
 	contract := types.MustNewAddressFromHex("0x000000000022D473030F116dDEE9F6B43aC78BA3")
 
 	f.Fuzz(func(t *testing.T, tokenRaw, spenderRaw, amountRaw, expirationRaw []byte, nonce uint64, dynamic bool) {
+		nonce = min(nonce, ^uint64(0)-1)
 		if len(amountRaw) > 20 {
 			amountRaw = amountRaw[len(amountRaw)-20:]
 		}

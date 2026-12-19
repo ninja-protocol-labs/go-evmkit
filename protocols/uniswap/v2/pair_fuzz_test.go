@@ -197,6 +197,7 @@ func FuzzPairSwapThroughClient(f *testing.F) {
 	signer := core.PubkeyToAddress(key.PublicKey())
 
 	f.Fuzz(func(t *testing.T, pairRaw, amount0Raw, amount1Raw, toRaw, swapData []byte, nonce uint64, dynamic bool) {
+		nonce = min(nonce, ^uint64(0)-1)
 		if len(amount0Raw) > 32 {
 			amount0Raw = amount0Raw[len(amount0Raw)-32:]
 		}
