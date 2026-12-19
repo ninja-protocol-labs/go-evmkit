@@ -1,6 +1,7 @@
 package tx
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -28,12 +29,13 @@ func TestBroadcastConfirmsByHashAfterSendError(t *testing.T) {
 		send        string
 		lookup      string
 		wantErr     string
+		wantLookup  string
 		wantMethods []string
 	}{
-		{"sent", `"result":"` + wantHash.String() + `"`, "", "", []string{rpc.MethodETHSendRawTransaction}},
-		{"send error but node knows the tx", `"error":{"code":-32000,"message":"nonce too low"}`, `"result":` + pendingJSON, "", []string{rpc.MethodETHSendRawTransaction, rpc.MethodETHGetTransactionByHash}},
-		{"send error and tx unknown", `"error":{"code":-32000,"message":"nonce too low"}`, `"result":null`, "tx: broadcast: rpc error -32000: nonce too low", []string{rpc.MethodETHSendRawTransaction, rpc.MethodETHGetTransactionByHash}},
-		{"send error and lookup error", `"error":{"code":-32000,"message":"insufficient funds"}`, `"error":{"code":-32601,"message":"method not found"}`, "tx: broadcast: rpc error -32000: insufficient funds", []string{rpc.MethodETHSendRawTransaction, rpc.MethodETHGetTransactionByHash}},
+		{"sent", `"result":"` + wantHash.String() + `"`, "", "", "", []string{rpc.MethodETHSendRawTransaction}},
+		{"send error but node knows the tx", `"error":{"code":-32000,"message":"nonce too low"}`, `"result":` + pendingJSON, "", "", []string{rpc.MethodETHSendRawTransaction, rpc.MethodETHGetTransactionByHash}},
+		{"send error and tx unknown", `"error":{"code":-32000,"message":"nonce too low"}`, `"result":null`, "tx: broadcast: rpc error -32000: nonce too low", "tx: transaction not found: " + wantHash.String(), []string{rpc.MethodETHSendRawTransaction, rpc.MethodETHGetTransactionByHash}},
+		{"send error and lookup error", `"error":{"code":-32000,"message":"insufficient funds"}`, `"error":{"code":-32601,"message":"method not found"}`, "tx: broadcast: rpc error -32000: insufficient funds", "tx: get transaction: rpc error -32601: method not found", []string{rpc.MethodETHSendRawTransaction, rpc.MethodETHGetTransactionByHash}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -71,8 +73,33 @@ func TestBroadcastConfirmsByHashAfterSendError(t *testing.T) {
 			rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
 			require.True(t, ok)
 			require.Equal(t, -32000, rpcErr.Code)
+			be, ok := errors.AsType[*BroadcastError](err)
+			require.True(t, ok)
+			require.True(t, be.Hash.Equal(wantHash))
+			require.EqualError(t, be.LookupErr, tc.wantLookup)
+			require.NotErrorIs(t, err, ErrTransactionNotFound)
 		})
 	}
+}
+
+func TestBroadcastKeepsHashWhenContextIsCancelled(t *testing.T) {
+	raw := []byte{0x02, 0xf8, 0x6b, 0x01, 0x09}
+	wantHash := core.Keccak256(raw)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		t.Fatalf("request sent after cancel")
+	}))
+	defer srv.Close()
+
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	hash, err := Broadcast(ctx, rpc.NewClient(srv.URL), raw)
+	require.Nil(t, hash)
+	require.ErrorIs(t, err, context.Canceled)
+	be, ok := errors.AsType[*BroadcastError](err)
+	require.True(t, ok)
+	require.True(t, be.Hash.Equal(wantHash))
+	require.ErrorIs(t, be.SendErr, context.Canceled)
+	require.ErrorIs(t, be.LookupErr, context.Canceled)
 }
 
 func TestBroadcastRejectsHashTheNodeDidNotComputeFromRaw(t *testing.T) {

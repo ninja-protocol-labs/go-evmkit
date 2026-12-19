@@ -22,6 +22,22 @@ var (
 	ErrSignerMismatch = errors.New("tx: signer does not match sender")
 )
 
+// BroadcastError reports a send that failed and could not be confirmed by Hash, the signed tx's keccak256(raw); the tx may still be in a mempool, so track Hash before resending.
+type BroadcastError struct {
+	Hash      *types.Hash
+	SendErr   error
+	LookupErr error
+}
+
+func (e *BroadcastError) Error() string {
+	return "tx: broadcast: " + e.SendErr.Error()
+}
+
+// Unwrap returns SendErr, so errors.Is and errors.As see the node's send error; LookupErr is kept only as a field.
+func (e *BroadcastError) Unwrap() error {
+	return e.SendErr
+}
+
 // Sign builds cfg with b and signs it with s, failing with ErrSignerMismatch when s is not cfg's From or the signature recovers to another address,
 // and before signing with the error of the built tx's Validate for s's address, such as core.ErrNonceMax or ErrAuthorizationNonce.
 func Sign(ctx context.Context, c rpc.Client, b Builder, cfg Configurator, s core.Signer) (core.Transaction, error) {
@@ -76,7 +92,7 @@ func Submit(ctx context.Context, c rpc.Client, b Builder, cfg Configurator, s co
 }
 
 // Broadcast sends raw via eth_sendRawTransaction and returns keccak256(raw), which the node's reply must match;
-// a failed send still succeeds if GetTransaction finds and verifies a tx with that hash, otherwise the send error is returned.
+// a failed send still succeeds if GetTransaction finds and verifies a tx with that hash, otherwise a *BroadcastError carries the hash and both errors.
 func Broadcast(ctx context.Context, c rpc.Client, raw []byte) (*types.Hash, error) {
 	hash := core.Keccak256(raw)
 
@@ -93,8 +109,9 @@ func Broadcast(ctx context.Context, c rpc.Client, raw []byte) (*types.Hash, erro
 		return hash, nil
 	}
 
-	if _, err := GetTransaction(ctx, c, hash); err == nil {
+	_, lookupErr := GetTransaction(ctx, c, hash)
+	if lookupErr == nil {
 		return hash, nil
 	}
-	return nil, fmt.Errorf("tx: broadcast: %w", sendErr)
+	return nil, &BroadcastError{Hash: hash, SendErr: sendErr, LookupErr: lookupErr}
 }
