@@ -18,8 +18,8 @@ import (
 
 var (
 	ErrAuthorizationChainID  = errors.New("authorization chain id does not match the tx chain id")
-	ErrAuthorizationNonce    = errors.New("self-sponsored authorization nonce must follow the tx nonce and earlier self authorizations")
-	ErrAuthorizationNonceMax = errors.New("authorization nonce 2^64-1 is never applied")
+	ErrAuthorizationNonce    = core.ErrAuthorizationNonce
+	ErrAuthorizationNonceMax = core.ErrAuthorizationNonceMax
 )
 
 // SetCodeTxConfigurator carries one type-4 (EIP-7702) call; to and a non-empty authorization list are required, and fields left nil are resolved by the Builder.
@@ -358,14 +358,6 @@ func (b *SetCodeTxBuilder) Build(ctx context.Context, cfg Configurator, cli rpc.
 		if auth.ChainID.Sign() != 0 && auth.ChainID.Cmp(chainID) != 0 {
 			return nil, fmt.Errorf("tx: build set code tx: authorization %d: %w: %s, tx %s", i, ErrAuthorizationChainID, auth.ChainID, chainID)
 		}
-		if auth.Nonce == math.MaxUint64 {
-			return nil, fmt.Errorf("tx: build set code tx: authorization %d: %w", i, ErrAuthorizationNonceMax)
-		}
-	}
-	if sc.from != nil {
-		if err := checkSelfAuthorizations(sc.authorizationList, sc.from, *nonce); err != nil {
-			return nil, fmt.Errorf("tx: build set code tx: %w", err)
-		}
 	}
 
 	gasTipCap, gasFeeCap := sc.GasTipCap(), sc.GasFeeCap()
@@ -426,7 +418,7 @@ func (b *SetCodeTxBuilder) Build(ctx context.Context, cfg Configurator, cli rpc.
 		gasLimit = &v
 	}
 
-	return &core.SetCodeTx{
+	txn := &core.SetCodeTx{
 		ChainID:    chainID,
 		Nonce:      *nonce,
 		GasTipCap:  gasTipCap,
@@ -437,30 +429,9 @@ func (b *SetCodeTxBuilder) Build(ctx context.Context, cfg Configurator, cli rpc.
 		Data:       sc.Data(),
 		AccessList: sc.AccessList(),
 		AuthList:   sc.AuthorizationList(),
-	}, nil
-}
-
-// checkSelfAuthorizations fails with ErrAuthorizationNonce unless sender's own signed authorizations carry nonce+1, nonce+2, … below 2^64-1 in list order (EIP-7702 bumps the sender nonce first).
-func checkSelfAuthorizations(list core.AuthorizationList, sender *types.Address, nonce uint64) error {
-	selfNonce := nonce + 1
-	for i := range list {
-		if list[i].Signature.IsZero() {
-			continue
-		}
-		authority, err := list[i].Authority()
-		if err != nil {
-			return fmt.Errorf("authorization %d: %w", i, err)
-		}
-		if !authority.Equal(sender) {
-			continue
-		}
-		if nonce == math.MaxUint64 || selfNonce == math.MaxUint64 {
-			return fmt.Errorf("authorization %d: %w: nonce %d, no nonce below 2^64-1 follows (tx nonce %d)", i, ErrAuthorizationNonce, list[i].Nonce, nonce)
-		}
-		if list[i].Nonce != selfNonce {
-			return fmt.Errorf("authorization %d: %w: nonce %d, want %d (tx nonce %d)", i, ErrAuthorizationNonce, list[i].Nonce, selfNonce, nonce)
-		}
-		selfNonce++
 	}
-	return nil
+	if err := txn.Validate(sc.from); err != nil {
+		return nil, fmt.Errorf("tx: build set code tx: %w", err)
+	}
+	return txn, nil
 }

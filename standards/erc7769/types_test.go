@@ -51,6 +51,11 @@ func TestRequestValidate(t *testing.T) {
 	noChainAuth := core.NewAuthorization(nil, delegate, 0)
 	noAddressAuth := core.NewAuthorization(big.NewInt(1), nil, 0)
 	negativeChainAuth := core.NewAuthorization(big.NewInt(-1), delegate, 0)
+	maxNonceAuth := core.NewAuthorization(big.NewInt(1), delegate, ^uint64(0))
+	require.NoError(t, maxNonceAuth.Sign(senderKey))
+	lastNonceAuth := core.NewAuthorization(big.NewInt(1), delegate, ^uint64(0)-1)
+	require.NoError(t, lastNonceAuth.Sign(senderKey))
+	unsignedMaxNonceAuth := core.NewAuthorization(big.NewInt(1), delegate, ^uint64(0))
 
 	for _, tc := range []struct {
 		name string
@@ -71,6 +76,8 @@ func TestRequestValidate(t *testing.T) {
 		{"send authorization without chain", NewSendUserOperationRequest(entryPoint, &signed, noChainAuth), "authorization: invalid request: chain id is nil or out of uint256 range"},
 		{"send authorization with negative chain", NewSendUserOperationRequest(entryPoint, &signed, negativeChainAuth), "authorization: invalid request: chain id is nil or out of uint256 range"},
 		{"send authorization without address", NewSendUserOperationRequest(entryPoint, &signed, noAddressAuth), "authorization: invalid request: address is nil"},
+		{"send authorization nonce 2^64-1", NewSendUserOperationRequest(entryPoint, &signed, maxNonceAuth), "authorization: invalid request: nonce 2^64-1 is never applied (EIP-7702)"},
+		{"send authorization nonce 2^64-2", NewSendUserOperationRequest(entryPoint, &signed, lastNonceAuth), ""},
 		{"estimate ok without gas", NewEstimateUserOperationGasRequest(entryPoint, &noGas, nil, nil), ""},
 		{"estimate ok with paymaster and unsigned authorization", NewEstimateUserOperationGasRequest(entryPoint, &sponsored, unsignedAuth, rpc.NewStateOverride()), ""},
 		{"estimate ok with empty authorization signature", NewEstimateUserOperationGasRequest(entryPoint, &noGas, emptySigAuth, nil), ""},
@@ -81,6 +88,8 @@ func TestRequestValidate(t *testing.T) {
 		{"estimate factory data without factory", NewEstimateUserOperationGasRequest(entryPoint, &orphanData, nil, nil), "op: invalid request: factory data is set without a factory"},
 		{"estimate authorization without chain", NewEstimateUserOperationGasRequest(entryPoint, &noGas, noChainAuth, nil), "authorization: invalid request: chain id is nil or out of uint256 range"},
 		{"estimate authorization without address", NewEstimateUserOperationGasRequest(entryPoint, &noGas, noAddressAuth, nil), "authorization: invalid request: address is nil"},
+		{"estimate authorization nonce 2^64-1", NewEstimateUserOperationGasRequest(entryPoint, &noGas, unsignedMaxNonceAuth, nil), "authorization: invalid request: nonce 2^64-1 is never applied (EIP-7702)"},
+		{"estimate authorization nonce 2^64-2", NewEstimateUserOperationGasRequest(entryPoint, &noGas, lastNonceAuth, nil), ""},
 		{"hash ok", NewUserOperationHashRequest(types.MustNewHashFromHex("0x52ea405e2c022cf590b47bf11ddd3b25c330f452142e17e9a5d3505f76fb9de9")), ""},
 		{"hash nil", (*UserOperationHashRequest)(nil), "invalid request: request is nil"},
 		{"hash nil hash", NewUserOperationHashRequest(nil), "invalid request: hash is nil"},

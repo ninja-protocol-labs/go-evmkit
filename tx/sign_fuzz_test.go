@@ -50,8 +50,8 @@ func FuzzSignSelfAuthorizationNonce(f *testing.F) {
 		if want && err != nil {
 			t.Fatalf("tx nonce %d, auth nonces %d %d (other %v): %v", txNonce, firstNonce, secondNonce, secondByOther, err)
 		}
-		if !want && !errors.Is(err, ErrAuthorizationNonce) && !errors.Is(err, ErrAuthorizationNonceMax) {
-			t.Fatalf("tx nonce %d, auth nonces %d %d (other %v): got %v, want ErrAuthorizationNonce or ErrAuthorizationNonceMax", txNonce, firstNonce, secondNonce, secondByOther, err)
+		if !want && !errors.Is(err, core.ErrNonceMax) && !errors.Is(err, ErrAuthorizationNonce) && !errors.Is(err, ErrAuthorizationNonceMax) {
+			t.Fatalf("tx nonce %d, auth nonces %d %d (other %v): got %v, want ErrNonceMax, ErrAuthorizationNonce or ErrAuthorizationNonceMax", txNonce, firstNonce, secondNonce, secondByOther, err)
 		}
 	})
 }

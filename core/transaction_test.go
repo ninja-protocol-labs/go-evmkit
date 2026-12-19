@@ -4498,3 +4498,60 @@ func TestAuthorizationListCopyOwnsSignatures(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, authority.Equal(PubkeyToAddress(key.PublicKey())))
 }
+
+func TestValidateRejectsNoncesThatNeverApply(t *testing.T) {
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xa11ce))
+	require.NoError(t, err)
+	sponsor, err := types.NewPrivateKeyFromBig(big.NewInt(0x5b0))
+	require.NoError(t, err)
+	sender := PubkeyToAddress(key.PublicKey())
+	delegate := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+	maxNonce := uint64(math.MaxUint64)
+
+	require.ErrorIs(t, (&LegacyTx{Nonce: maxNonce}).Validate(sender), ErrNonceMax)
+	require.ErrorIs(t, (&DynamicFeeTx{Nonce: maxNonce}).Validate(nil), ErrNonceMax)
+	require.ErrorIs(t, (&SetCodeTx{Nonce: maxNonce}).Validate(nil), ErrNonceMax)
+	require.EqualError(t, (&LegacyTx{Nonce: maxNonce}).Validate(nil), "nonce 2^64-1 is invalid (EIP-2681)")
+	require.NoError(t, (&LegacyTx{Nonce: maxNonce - 1}).Validate(sender))
+	require.NoError(t, (&DynamicFeeTx{Nonce: maxNonce - 1}).Validate(sender))
+	require.NoError(t, (&SetCodeTx{Nonce: maxNonce - 1}).Validate(sender))
+
+	foreignMax := Authorization{ChainID: big.NewInt(1), Address: delegate, Nonce: maxNonce}
+	require.NoError(t, foreignMax.Sign(sponsor))
+	unsignedMax := Authorization{ChainID: big.NewInt(1), Address: delegate, Nonce: maxNonce}
+	err = (&SetCodeTx{Nonce: 7, AuthList: AuthorizationList{foreignMax}}).Validate(sender)
+	require.ErrorIs(t, err, ErrAuthorizationNonceMax)
+	require.EqualError(t, err, "authorization 0: authorization nonce 2^64-1 is never applied")
+	err = (&SetCodeTx{Nonce: 7, AuthList: AuthorizationList{{ChainID: big.NewInt(1), Address: delegate, Nonce: 3}, unsignedMax}}).Validate(nil)
+	require.ErrorIs(t, err, ErrAuthorizationNonceMax)
+	require.EqualError(t, err, "authorization 1: authorization nonce 2^64-1 is never applied")
+
+	first := Authorization{ChainID: big.NewInt(1), Address: delegate, Nonce: 8}
+	require.NoError(t, first.Sign(key))
+	second := Authorization{ChainID: big.NewInt(1), Address: delegate, Nonce: 9}
+	require.NoError(t, second.Sign(key))
+	foreign := Authorization{ChainID: big.NewInt(1), Address: delegate, Nonce: 3}
+	require.NoError(t, foreign.Sign(sponsor))
+	require.NoError(t, (&SetCodeTx{Nonce: 7, AuthList: AuthorizationList{first, foreign, second}}).Validate(sender))
+	require.NoError(t, (&SetCodeTx{Nonce: 7, AuthList: AuthorizationList{second, first}}).Validate(nil))
+
+	err = (&SetCodeTx{Nonce: 7, AuthList: AuthorizationList{second, first}}).Validate(sender)
+	require.ErrorIs(t, err, ErrAuthorizationNonce)
+	require.EqualError(t, err, "authorization 0: self-sponsored authorization nonce must follow the tx nonce and earlier self authorizations: nonce 9, want 8 (tx nonce 7)")
+
+	stale := Authorization{ChainID: big.NewInt(1), Address: delegate, Nonce: 7}
+	require.NoError(t, stale.Sign(key))
+	err = (&SetCodeTx{Nonce: 7, AuthList: AuthorizationList{foreign, stale}}).Validate(sender)
+	require.ErrorIs(t, err, ErrAuthorizationNonce)
+	require.EqualError(t, err, "authorization 1: self-sponsored authorization nonce must follow the tx nonce and earlier self authorizations: nonce 7, want 8 (tx nonce 7)")
+
+	wrapped := Authorization{ChainID: big.NewInt(1), Address: delegate, Nonce: 0}
+	require.NoError(t, wrapped.Sign(key))
+	err = (&SetCodeTx{Nonce: maxNonce - 1, AuthList: AuthorizationList{wrapped}}).Validate(sender)
+	require.ErrorIs(t, err, ErrAuthorizationNonce)
+	require.EqualError(t, err, "authorization 0: self-sponsored authorization nonce must follow the tx nonce and earlier self authorizations: nonce 0, no nonce below 2^64-1 follows (tx nonce 18446744073709551614)")
+
+	last := Authorization{ChainID: big.NewInt(1), Address: delegate, Nonce: maxNonce - 1}
+	require.NoError(t, last.Sign(key))
+	require.NoError(t, (&SetCodeTx{Nonce: maxNonce - 2, AuthList: AuthorizationList{last}}).Validate(sender))
+}
