@@ -183,7 +183,9 @@ func (s *ATokenSuite) SetupSuite() {
 		receipt, err := tx.WaitForReceipt(ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 		s.Require().NoError(err)
 		s.Require().True(receipt.Status, "funding %s reverted", fund.to)
-		s.totalFee.Add(s.totalFee, new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed)))
+		if receipt.EffectiveGasPrice != nil {
+			s.totalFee.Add(s.totalFee, new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed)))
+		}
 		s.T().Logf("\tfunded %s with %s by actor %s (tx %s)", fund.to, fund.value, s.actor, hash)
 	}
 	s.T().Logf("\tPool revision %d, wrapped %s, aToken %s, owner %s, spender %s, amount %s", s.revision, s.wrapped, s.aWrapped, s.owner, s.spender, s.amount)
@@ -204,7 +206,9 @@ func (s *ATokenSuite) TearDownSuite() {
 			backReceipt, err := tx.WaitForReceipt(ctx, s.client, backHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 			s.Require().NoError(err)
 			s.Require().True(backReceipt.Status, "teardown aToken return reverted")
-			s.totalFee.Add(s.totalFee, new(big.Int).Mul(backReceipt.EffectiveGasPrice, new(big.Int).SetUint64(backReceipt.GasUsed)))
+			if backReceipt.EffectiveGasPrice != nil {
+				s.totalFee.Add(s.totalFee, new(big.Int).Mul(backReceipt.EffectiveGasPrice, new(big.Int).SetUint64(backReceipt.GasUsed)))
+			}
 			s.T().Logf("TearDownSuite: spender returned %s aToken to owner: %s", left, backHash)
 		}
 	}
@@ -220,7 +224,9 @@ func (s *ATokenSuite) TearDownSuite() {
 			withdrawReceipt, err := tx.WaitForReceipt(ctx, s.client, withdrawHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 			s.Require().NoError(err)
 			s.Require().True(withdrawReceipt.Status, "teardown withdraw reverted")
-			s.totalFee.Add(s.totalFee, new(big.Int).Mul(withdrawReceipt.EffectiveGasPrice, new(big.Int).SetUint64(withdrawReceipt.GasUsed)))
+			if withdrawReceipt.EffectiveGasPrice != nil {
+				s.totalFee.Add(s.totalFee, new(big.Int).Mul(withdrawReceipt.EffectiveGasPrice, new(big.Int).SetUint64(withdrawReceipt.GasUsed)))
+			}
 			s.T().Logf("TearDownSuite: owner withdrew %s aToken: %s", supplied, withdrawHash)
 		}
 		wrapped, err := s.erc.BalanceOf(ctx, nil, erc20.NewBalanceOfRequest(s.wrapped, s.owner))
@@ -233,12 +239,13 @@ func (s *ATokenSuite) TearDownSuite() {
 			unwrapReceipt, err := tx.WaitForReceipt(ctx, s.client, unwrapHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 			s.Require().NoError(err)
 			s.Require().True(unwrapReceipt.Status, "teardown unwrap reverted")
-			s.totalFee.Add(s.totalFee, new(big.Int).Mul(unwrapReceipt.EffectiveGasPrice, new(big.Int).SetUint64(unwrapReceipt.GasUsed)))
+			if unwrapReceipt.EffectiveGasPrice != nil {
+				s.totalFee.Add(s.totalFee, new(big.Int).Mul(unwrapReceipt.EffectiveGasPrice, new(big.Int).SetUint64(unwrapReceipt.GasUsed)))
+			}
 			s.T().Logf("TearDownSuite: owner unwrapped %s: %s", wrapped, unwrapHash)
 		}
 	}
 
-	reserve := new(big.Int).Div(new(big.Int).Exp(big.NewInt(10), big.NewInt(int64(s.NativeDecimals)), nil), big.NewInt(1000))
 	for _, holder := range []struct {
 		addr *types.Address
 		key  core.Signer
@@ -253,16 +260,27 @@ func (s *ATokenSuite) TearDownSuite() {
 		s.Require().NoError(s.client.Call(ctx, rpc.ETHGetBalance("balance", holder.addr.String(), rpc.BlockTagLatest, &balanceHex)))
 		balance, err := encoding.Hex.DecodeBig(balanceHex)
 		s.Require().NoError(err)
-		back := new(big.Int).Sub(balance, reserve)
-		if back.Sign() <= 0 {
+		if balance.Sign() == 0 {
 			continue
 		}
-		hash, err := tx.Submit(ctx, s.client, tx.NewDynamicFeeTxBuilder(), tx.NewDynamicFeeTxConfigurator(holder.addr, s.actor, back, nil), holder.key)
+		probe, err := tx.NewDynamicFeeTxBuilder().Build(ctx, tx.NewDynamicFeeTxConfigurator(holder.addr, s.actor, big.NewInt(1), nil), s.client)
+		s.Require().NoError(err)
+		probeFees, ok := probe.(*core.DynamicFeeTx)
+		s.Require().True(ok)
+		reserve := new(big.Int).Add(probe.MaxFee(), new(big.Int).Div(new(big.Int).Exp(big.NewInt(10), big.NewInt(int64(s.NativeDecimals)), nil), big.NewInt(100_000)))
+		back := new(big.Int).Sub(balance, reserve)
+		if back.Sign() <= 0 {
+			s.T().Logf("TearDownSuite: %s keeps %s, below the %s a return costs", holder.addr, balance, reserve)
+			continue
+		}
+		hash, err := tx.Submit(ctx, s.client, tx.NewDynamicFeeTxBuilder(), tx.NewDynamicFeeTxConfigurator(holder.addr, s.actor, back, nil).WithGasLimit(probe.Gas()).WithGasFeeCap(probeFees.GasFeeCap).WithGasTipCap(probeFees.GasTipCap), holder.key)
 		s.Require().NoError(err)
 		receipt, err := tx.WaitForReceipt(ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 		s.Require().NoError(err)
 		s.Require().True(receipt.Status, "teardown return transfer reverted")
-		s.totalFee.Add(s.totalFee, new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed)))
+		if receipt.EffectiveGasPrice != nil {
+			s.totalFee.Add(s.totalFee, new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed)))
+		}
 		s.T().Logf("TearDownSuite: %s returned %s of %s to actor %s: %s", holder.addr, back, balance, s.actor, hash)
 	}
 
