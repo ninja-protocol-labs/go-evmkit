@@ -40,7 +40,13 @@ func TestPoolReadsSendCallAndDecode(t *testing.T) {
 
 	withdrawData, err := EncodeWithdraw(weth, MaxAmount(), user)
 	require.NoError(t, err)
+	sig, err := types.NewSignatureFromHex("0x1111111111111111111111111111111111111111111111111111111111111111222222222222222222222222222222222222222222222222222222222222222201")
+	require.NoError(t, err)
 	repayData, err := EncodeRepay(weth, MaxAmount(), InterestRateModeVariable, user)
+	require.NoError(t, err)
+	repayWithPermitData, err := EncodeRepayWithPermit(weth, MaxAmount(), InterestRateModeVariable, user, big.NewInt(1_767_225_600), sig)
+	require.NoError(t, err)
+	repayWithATokensData, err := EncodeRepayWithATokens(weth, MaxAmount(), InterestRateModeVariable)
 	require.NoError(t, err)
 	accountData, err := EncodeGetUserAccountData(user)
 	require.NoError(t, err)
@@ -61,6 +67,12 @@ func TestPoolReadsSendCallAndDecode(t *testing.T) {
 		}, "999"},
 		{"callRepay", repayData, amountWord, func(p *Pool) (any, error) {
 			return p.CallRepay(t.Context(), opts, NewRepayRequest(pool, weth, MaxAmount(), InterestRateModeVariable, user))
+		}, "999"},
+		{"callRepayWithPermit", repayWithPermitData, amountWord, func(p *Pool) (any, error) {
+			return p.CallRepayWithPermit(t.Context(), opts, NewRepayWithPermitRequest(pool, weth, MaxAmount(), InterestRateModeVariable, user, big.NewInt(1_767_225_600), sig))
+		}, "999"},
+		{"callRepayWithATokens", repayWithATokensData, amountWord, func(p *Pool) (any, error) {
+			return p.CallRepayWithATokens(t.Context(), opts, NewRepayWithATokensRequest(pool, weth, MaxAmount(), InterestRateModeVariable))
 		}, "999"},
 		{"getUserAccountData", accountData, accountWord, func(p *Pool) (any, error) {
 			return p.GetUserAccountData(t.Context(), opts, NewGetUserAccountDataRequest(pool, user))
@@ -112,13 +124,16 @@ func TestPoolReadsRejectMalformedResult(t *testing.T) {
 	weth := types.MustNewAddressFromHex("0x4200000000000000000000000000000000000006")
 	user := types.MustNewAddressFromHex("0x833e1D0b8Bc979D49d57b65dCF18364694B16D52")
 
+	sig, err := types.NewSignatureFromHex("0x1111111111111111111111111111111111111111111111111111111111111111222222222222222222222222222222222222222222222222222222222222222201")
+	require.NoError(t, err)
+
 	for _, result := range []string{"0x", "0xzz", "0x01", "not hex"} {
 		t.Run(result, func(t *testing.T) {
 			c := mocks.NewClient(t)
 			c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 				*e.Result.(*string) = result
 				return nil
-			}).Times(7)
+			}).Times(9)
 			p := NewPool(c)
 			ctx := t.Context()
 
@@ -128,6 +143,12 @@ func TestPoolReadsRejectMalformedResult(t *testing.T) {
 			repaid, err := p.CallRepay(ctx, bind.NewCallOptions().WithFrom(user), NewRepayRequest(pool, weth, big.NewInt(1), InterestRateModeVariable, user))
 			require.Nil(t, repaid)
 			require.ErrorContains(t, err, "aavev3: callRepay: ")
+			repaid, err = p.CallRepayWithPermit(ctx, bind.NewCallOptions().WithFrom(user), NewRepayWithPermitRequest(pool, weth, big.NewInt(1), InterestRateModeVariable, user, big.NewInt(1), sig))
+			require.Nil(t, repaid)
+			require.ErrorContains(t, err, "aavev3: callRepayWithPermit: ")
+			repaid, err = p.CallRepayWithATokens(ctx, bind.NewCallOptions().WithFrom(user), NewRepayWithATokensRequest(pool, weth, big.NewInt(1), InterestRateModeVariable))
+			require.Nil(t, repaid)
+			require.ErrorContains(t, err, "aavev3: callRepayWithATokens: ")
 			account, err := p.GetUserAccountData(ctx, nil, NewGetUserAccountDataRequest(pool, user))
 			require.Nil(t, account)
 			require.ErrorContains(t, err, "aavev3: getUserAccountData: ")
@@ -151,6 +172,8 @@ func TestPoolReadsMapRevertToSentinel(t *testing.T) {
 	pool := types.MustNewAddressFromHex("0x8bAB6d1b75f19e9eD9fCe8b9BD338844fF79aE27")
 	weth := types.MustNewAddressFromHex("0x4200000000000000000000000000000000000006")
 	user := types.MustNewAddressFromHex("0x833e1D0b8Bc979D49d57b65dCF18364694B16D52")
+	sig, err := types.NewSignatureFromHex("0x1111111111111111111111111111111111111111111111111111111111111111222222222222222222222222222222222222222222222222222222222222222201")
+	require.NoError(t, err)
 
 	for _, tc := range []struct {
 		name string
@@ -164,6 +187,14 @@ func TestPoolReadsMapRevertToSentinel(t *testing.T) {
 		}, ErrNotEnoughAvailableUserBalance},
 		{"callRepay no debt", "0xf0788fb2", func(p *Pool) error {
 			_, err := p.CallRepay(t.Context(), bind.NewCallOptions().WithFrom(user), NewRepayRequest(pool, weth, big.NewInt(1), InterestRateModeVariable, user))
+			return err
+		}, ErrNoDebtOfSelectedType},
+		{"callRepayWithPermit no debt", "0xf0788fb2", func(p *Pool) error {
+			_, err := p.CallRepayWithPermit(t.Context(), bind.NewCallOptions().WithFrom(user), NewRepayWithPermitRequest(pool, weth, big.NewInt(1), InterestRateModeVariable, user, big.NewInt(1), sig))
+			return err
+		}, ErrNoDebtOfSelectedType},
+		{"callRepayWithATokens no debt", "0xf0788fb2", func(p *Pool) error {
+			_, err := p.CallRepayWithATokens(t.Context(), bind.NewCallOptions().WithFrom(user), NewRepayWithATokensRequest(pool, weth, big.NewInt(1), InterestRateModeVariable))
 			return err
 		}, ErrNoDebtOfSelectedType},
 		{"getReserveData unknown", "0xdeadbeef", func(p *Pool) error {
@@ -216,6 +247,16 @@ func TestPoolWritesSignAndSend(t *testing.T) {
 	require.NoError(t, err)
 	collateralData, err := EncodeSetUserUseReserveAsCollateral(weth, false)
 	require.NoError(t, err)
+	sig, err := types.NewSignatureFromHex("0x1111111111111111111111111111111111111111111111111111111111111111222222222222222222222222222222222222222222222222222222222222222201")
+	require.NoError(t, err)
+	supplyWithPermitData, err := EncodeSupplyWithPermit(weth, big.NewInt(1_000), user, 7, big.NewInt(1_767_225_600), sig)
+	require.NoError(t, err)
+	repayWithPermitData, err := EncodeRepayWithPermit(weth, MaxAmount(), InterestRateModeVariable, sender, big.NewInt(1_767_225_600), sig)
+	require.NoError(t, err)
+	repayWithPermitOnBehalfData, err := EncodeRepayWithPermit(weth, big.NewInt(5), InterestRateModeVariable, user, big.NewInt(1_767_225_600), sig)
+	require.NoError(t, err)
+	repayWithATokensData, err := EncodeRepayWithATokens(weth, MaxAmount(), InterestRateModeVariable)
+	require.NoError(t, err)
 
 	for _, tc := range []struct {
 		name     string
@@ -239,6 +280,18 @@ func TestPoolWritesSignAndSend(t *testing.T) {
 		}},
 		{"setUserUseReserveAsCollateral", collateralData, func(p *Pool, opts *bind.TransactOptions) (core.Transaction, error) {
 			return p.SetUserUseReserveAsCollateral(t.Context(), opts, NewSetUserUseReserveAsCollateralRequest(pool, weth, false))
+		}},
+		{"supplyWithPermit", supplyWithPermitData, func(p *Pool, opts *bind.TransactOptions) (core.Transaction, error) {
+			return p.SupplyWithPermit(t.Context(), opts, NewSupplyWithPermitRequest(pool, weth, big.NewInt(1_000), user, 7, big.NewInt(1_767_225_600), sig))
+		}},
+		{"repayWithPermit", repayWithPermitData, func(p *Pool, opts *bind.TransactOptions) (core.Transaction, error) {
+			return p.RepayWithPermit(t.Context(), opts, NewRepayWithPermitRequest(pool, weth, MaxAmount(), InterestRateModeVariable, sender, big.NewInt(1_767_225_600), sig))
+		}},
+		{"repayWithPermit on behalf", repayWithPermitOnBehalfData, func(p *Pool, opts *bind.TransactOptions) (core.Transaction, error) {
+			return p.RepayWithPermit(t.Context(), opts, NewRepayWithPermitRequest(pool, weth, big.NewInt(5), InterestRateModeVariable, user, big.NewInt(1_767_225_600), sig))
+		}},
+		{"repayWithATokens", repayWithATokensData, func(p *Pool, opts *bind.TransactOptions) (core.Transaction, error) {
+			return p.RepayWithATokens(t.Context(), opts, NewRepayWithATokensRequest(pool, weth, MaxAmount(), InterestRateModeVariable))
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -287,6 +340,9 @@ func TestPoolWritesMapEstimateRevertToSentinel(t *testing.T) {
 	weth := types.MustNewAddressFromHex("0x4200000000000000000000000000000000000006")
 	user := types.MustNewAddressFromHex("0x833e1D0b8Bc979D49d57b65dCF18364694B16D52")
 
+	sig, err := types.NewSignatureFromHex("0x1111111111111111111111111111111111111111111111111111111111111111222222222222222222222222222222222222222222222222222222222222222201")
+	require.NoError(t, err)
+
 	for _, tc := range []struct {
 		name string
 		err  *abi.Error
@@ -312,6 +368,15 @@ func TestPoolWritesMapEstimateRevertToSentinel(t *testing.T) {
 		{"collateral underlying zero", errUnderlyingBalanceZero, nil, func(p *Pool, opts *bind.TransactOptions) (core.Transaction, error) {
 			return p.SetUserUseReserveAsCollateral(t.Context(), opts, NewSetUserUseReserveAsCollateralRequest(pool, weth, true))
 		}, ErrUnderlyingBalanceZero},
+		{"supplyWithPermit too small", errInvalidAmount, nil, func(p *Pool, opts *bind.TransactOptions) (core.Transaction, error) {
+			return p.SupplyWithPermit(t.Context(), opts, NewSupplyWithPermitRequest(pool, weth, big.NewInt(1), user, 0, big.NewInt(1), sig))
+		}, ErrInvalidAmount},
+		{"repayWithPermit no debt", errNoDebtOfSelectedType, nil, func(p *Pool, opts *bind.TransactOptions) (core.Transaction, error) {
+			return p.RepayWithPermit(t.Context(), opts, NewRepayWithPermitRequest(pool, weth, big.NewInt(1), InterestRateModeVariable, user, big.NewInt(1), sig))
+		}, ErrNoDebtOfSelectedType},
+		{"repayWithATokens no debt", errNoDebtOfSelectedType, nil, func(p *Pool, opts *bind.TransactOptions) (core.Transaction, error) {
+			return p.RepayWithATokens(t.Context(), opts, NewRepayWithATokensRequest(pool, weth, big.NewInt(1), InterestRateModeVariable))
+		}, ErrNoDebtOfSelectedType},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			sel := tc.err.Selector()
@@ -386,6 +451,15 @@ func TestPoolMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	signed, err = p.SetUserUseReserveAsCollateral(ctx, opts, &SetUserUseReserveAsCollateralRequest{})
 	require.Nil(t, signed)
 	require.EqualError(t, err, "aavev3: setUserUseReserveAsCollateral: "+(&SetUserUseReserveAsCollateralRequest{}).Validate().Error())
+	signed, err = p.SupplyWithPermit(ctx, opts, &SupplyWithPermitRequest{})
+	require.Nil(t, signed)
+	require.EqualError(t, err, "aavev3: supplyWithPermit: "+(&SupplyWithPermitRequest{}).Validate().Error())
+	signed, err = p.RepayWithPermit(ctx, opts, &RepayWithPermitRequest{})
+	require.Nil(t, signed)
+	require.EqualError(t, err, "aavev3: repayWithPermit: "+(&RepayWithPermitRequest{}).Validate().Error())
+	signed, err = p.RepayWithATokens(ctx, opts, &RepayWithATokensRequest{})
+	require.Nil(t, signed)
+	require.EqualError(t, err, "aavev3: repayWithATokens: "+(&RepayWithATokensRequest{}).Validate().Error())
 
 	withdrawn, err := p.CallWithdraw(ctx, nil, &WithdrawRequest{})
 	require.Nil(t, withdrawn)
@@ -393,6 +467,12 @@ func TestPoolMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	repaid, err := p.CallRepay(ctx, nil, &RepayRequest{})
 	require.Nil(t, repaid)
 	require.EqualError(t, err, "aavev3: callRepay: "+(&RepayRequest{}).Validate().Error())
+	repaid, err = p.CallRepayWithPermit(ctx, nil, &RepayWithPermitRequest{})
+	require.Nil(t, repaid)
+	require.EqualError(t, err, "aavev3: callRepayWithPermit: "+(&RepayWithPermitRequest{}).Validate().Error())
+	repaid, err = p.CallRepayWithATokens(ctx, nil, &RepayWithATokensRequest{})
+	require.Nil(t, repaid)
+	require.EqualError(t, err, "aavev3: callRepayWithATokens: "+(&RepayWithATokensRequest{}).Validate().Error())
 	account, err := p.GetUserAccountData(ctx, nil, &GetUserAccountDataRequest{})
 	require.Nil(t, account)
 	require.EqualError(t, err, "aavev3: getUserAccountData: "+(&GetUserAccountDataRequest{}).Validate().Error())
@@ -431,6 +511,17 @@ func TestPoolRepayRejectsMaxAmountOnBehalfWithoutRPC(t *testing.T) {
 	require.Nil(t, signed)
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "aavev3: repay: bind: from: invalid options: options is nil")
+
+	sig, err := types.NewSignatureFromHex("0x1111111111111111111111111111111111111111111111111111111111111111222222222222222222222222222222222222222222222222222222222222222201")
+	require.NoError(t, err)
+	signed, err = p.RepayWithPermit(t.Context(), bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRepayWithPermitRequest(pool, weth, MaxAmount(), InterestRateModeVariable, user, big.NewInt(1), sig))
+	require.Nil(t, signed)
+	require.ErrorIs(t, err, ErrNoExplicitAmountToRepayOnBehalf)
+	require.EqualError(t, err, "aavev3: repayWithPermit: no explicit amount to repay on behalf: signer "+sender.String()+" repays "+user.String())
+	signed, err = p.RepayWithPermit(t.Context(), nil, NewRepayWithPermitRequest(pool, weth, MaxAmount(), InterestRateModeVariable, user, big.NewInt(1), sig))
+	require.Nil(t, signed)
+	require.ErrorIs(t, err, bind.ErrInvalidOptions)
+	require.EqualError(t, err, "aavev3: repayWithPermit: bind: from: invalid options: options is nil")
 }
 
 func TestPoolRejectsValueAndMissingFromWithoutRPC(t *testing.T) {
@@ -490,6 +581,40 @@ func TestPoolRejectsValueAndMissingFromWithoutRPC(t *testing.T) {
 	require.Nil(t, repaid)
 	require.ErrorIs(t, err, ErrNoExplicitAmountToRepayOnBehalf)
 	require.EqualError(t, err, "aavev3: callRepay: no explicit amount to repay on behalf: caller "+sender.String()+" repays "+user.String())
+
+	sig, err := types.NewSignatureFromHex("0x1111111111111111111111111111111111111111111111111111111111111111222222222222222222222222222222222222222222222222222222222222222201")
+	require.NoError(t, err)
+	signed, err = p.SupplyWithPermit(ctx, paid, NewSupplyWithPermitRequest(pool, weth, big.NewInt(1), user, 0, big.NewInt(1), sig))
+	require.Nil(t, signed)
+	require.EqualError(t, err, "aavev3: supplyWithPermit: invalid request: value 1 sent to a nonpayable function")
+	signed, err = p.RepayWithPermit(ctx, paid, NewRepayWithPermitRequest(pool, weth, big.NewInt(1), InterestRateModeVariable, user, big.NewInt(1), sig))
+	require.Nil(t, signed)
+	require.EqualError(t, err, "aavev3: repayWithPermit: invalid request: value 1 sent to a nonpayable function")
+	signed, err = p.RepayWithATokens(ctx, paid, NewRepayWithATokensRequest(pool, weth, big.NewInt(1), InterestRateModeVariable))
+	require.Nil(t, signed)
+	require.EqualError(t, err, "aavev3: repayWithATokens: invalid request: value 1 sent to a nonpayable function")
+	repaid, err = p.CallRepayWithPermit(ctx, bind.NewCallOptions().WithFrom(user).WithValue(big.NewInt(1)), NewRepayWithPermitRequest(pool, weth, big.NewInt(1), InterestRateModeVariable, user, big.NewInt(1), sig))
+	require.Nil(t, repaid)
+	require.EqualError(t, err, "aavev3: callRepayWithPermit: invalid request: value 1 sent to a nonpayable function")
+	repaid, err = p.CallRepayWithATokens(ctx, bind.NewCallOptions().WithFrom(user).WithValue(big.NewInt(1)), NewRepayWithATokensRequest(pool, weth, big.NewInt(1), InterestRateModeVariable))
+	require.Nil(t, repaid)
+	require.EqualError(t, err, "aavev3: callRepayWithATokens: invalid request: value 1 sent to a nonpayable function")
+	repaid, err = p.CallRepayWithPermit(ctx, nil, NewRepayWithPermitRequest(pool, weth, big.NewInt(1), InterestRateModeVariable, user, big.NewInt(1), sig))
+	require.Nil(t, repaid)
+	require.EqualError(t, err, "aavev3: callRepayWithPermit: invalid request: opts.From is unset, and the Pool would simulate for the zero address")
+	repaid, err = p.CallRepayWithPermit(ctx, bind.NewCallOptions().WithFrom(types.ZeroAddress()), NewRepayWithPermitRequest(pool, weth, big.NewInt(1), InterestRateModeVariable, user, big.NewInt(1), sig))
+	require.Nil(t, repaid)
+	require.EqualError(t, err, "aavev3: callRepayWithPermit: invalid request: opts.From is unset, and the Pool would simulate for the zero address")
+	repaid, err = p.CallRepayWithATokens(ctx, nil, NewRepayWithATokensRequest(pool, weth, big.NewInt(1), InterestRateModeVariable))
+	require.Nil(t, repaid)
+	require.EqualError(t, err, "aavev3: callRepayWithATokens: invalid request: opts.From is unset, and the Pool would simulate for the zero address")
+	repaid, err = p.CallRepayWithATokens(ctx, bind.NewCallOptions(), NewRepayWithATokensRequest(pool, weth, big.NewInt(1), InterestRateModeVariable))
+	require.Nil(t, repaid)
+	require.EqualError(t, err, "aavev3: callRepayWithATokens: invalid request: opts.From is unset, and the Pool would simulate for the zero address")
+	repaid, err = p.CallRepayWithPermit(ctx, bind.NewCallOptions().WithFrom(sender), NewRepayWithPermitRequest(pool, weth, MaxAmount(), InterestRateModeVariable, user, big.NewInt(1), sig))
+	require.Nil(t, repaid)
+	require.ErrorIs(t, err, ErrNoExplicitAmountToRepayOnBehalf)
+	require.EqualError(t, err, "aavev3: callRepayWithPermit: no explicit amount to repay on behalf: caller "+sender.String()+" repays "+user.String())
 }
 
 func TestPoolCallsPropagateContext(t *testing.T) {

@@ -20,6 +20,11 @@ type IPool interface {
 	Borrow(ctx context.Context, opts *bind.TransactOptions, req *BorrowRequest) (core.Transaction, error)
 	Repay(ctx context.Context, opts *bind.TransactOptions, req *RepayRequest) (core.Transaction, error)
 	CallRepay(ctx context.Context, opts *bind.CallOptions, req *RepayRequest) (*big.Int, error)
+	SupplyWithPermit(ctx context.Context, opts *bind.TransactOptions, req *SupplyWithPermitRequest) (core.Transaction, error)
+	RepayWithPermit(ctx context.Context, opts *bind.TransactOptions, req *RepayWithPermitRequest) (core.Transaction, error)
+	CallRepayWithPermit(ctx context.Context, opts *bind.CallOptions, req *RepayWithPermitRequest) (*big.Int, error)
+	RepayWithATokens(ctx context.Context, opts *bind.TransactOptions, req *RepayWithATokensRequest) (core.Transaction, error)
+	CallRepayWithATokens(ctx context.Context, opts *bind.CallOptions, req *RepayWithATokensRequest) (*big.Int, error)
 	SetUserUseReserveAsCollateral(ctx context.Context, opts *bind.TransactOptions, req *SetUserUseReserveAsCollateralRequest) (core.Transaction, error)
 	GetUserAccountData(ctx context.Context, opts *bind.CallOptions, req *GetUserAccountDataRequest) (*UserAccountData, error)
 	GetReserveData(ctx context.Context, opts *bind.CallOptions, req *GetReserveDataRequest) (*ReserveDataLegacy, error)
@@ -211,6 +216,153 @@ func (p *Pool) CallRepay(ctx context.Context, opts *bind.CallOptions, req *Repay
 	out, err := DecodeRepay(data)
 	if err != nil {
 		return nil, fmt.Errorf("aavev3: callRepay: %w", err)
+	}
+
+	return out, nil
+}
+
+// SupplyWithPermit sends supplyWithPermit on req.Contract; the Pool ignores a failing permit, so the supply then needs an existing allowance from opts.Signer.
+func (p *Pool) SupplyWithPermit(ctx context.Context, opts *bind.TransactOptions, req *SupplyWithPermitRequest) (core.Transaction, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev3: supplyWithPermit: %w", err)
+	}
+
+	if opts != nil && opts.Value != nil && opts.Value.Sign() != 0 {
+		return nil, fmt.Errorf("aavev3: supplyWithPermit: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
+
+	calldata, err := EncodeSupplyWithPermit(req.Asset, req.Amount, req.OnBehalfOf, req.ReferralCode, req.Deadline, req.Signature)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: supplyWithPermit: %w", err)
+	}
+
+	signed, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
+	if err != nil {
+		return signed, fmt.Errorf("aavev3: supplyWithPermit: %w", MapRevertError(err))
+	}
+
+	return signed, nil
+}
+
+// RepayWithPermit sends repayWithPermit on req.Contract; a failing permit is ignored, and a MaxAmount permit leaves the Pool an unlimited allowance.
+func (p *Pool) RepayWithPermit(ctx context.Context, opts *bind.TransactOptions, req *RepayWithPermitRequest) (core.Transaction, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev3: repayWithPermit: %w", err)
+	}
+
+	if opts != nil && opts.Value != nil && opts.Value.Sign() != 0 {
+		return nil, fmt.Errorf("aavev3: repayWithPermit: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
+
+	if req.Amount.Cmp(MaxAmount()) == 0 {
+		from, err := opts.From()
+		if err != nil {
+			return nil, fmt.Errorf("aavev3: repayWithPermit: %w", err)
+		}
+		if !from.Equal(req.OnBehalfOf) {
+			return nil, fmt.Errorf("aavev3: repayWithPermit: %w: signer %s repays %s", ErrNoExplicitAmountToRepayOnBehalf, from, req.OnBehalfOf)
+		}
+	}
+
+	calldata, err := EncodeRepayWithPermit(req.Asset, req.Amount, req.InterestRateMode, req.OnBehalfOf, req.Deadline, req.Signature)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: repayWithPermit: %w", err)
+	}
+
+	signed, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
+	if err != nil {
+		return signed, fmt.Errorf("aavev3: repayWithPermit: %w", MapRevertError(err))
+	}
+
+	return signed, nil
+}
+
+// CallRepayWithPermit simulates repayWithPermit on req.Contract from opts.From, which is required; MaxAmount must repay that caller's own debt.
+func (p *Pool) CallRepayWithPermit(ctx context.Context, opts *bind.CallOptions, req *RepayWithPermitRequest) (*big.Int, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev3: callRepayWithPermit: %w", err)
+	}
+
+	if opts == nil || opts.From == nil || opts.From.IsZero() {
+		return nil, fmt.Errorf("aavev3: callRepayWithPermit: %w: opts.From is unset, and the Pool would simulate for the zero address", bind.ErrInvalidRequest)
+	}
+
+	if opts.Value != nil && opts.Value.Sign() != 0 {
+		return nil, fmt.Errorf("aavev3: callRepayWithPermit: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
+
+	if req.Amount.Cmp(MaxAmount()) == 0 && !opts.From.Equal(req.OnBehalfOf) {
+		return nil, fmt.Errorf("aavev3: callRepayWithPermit: %w: caller %s repays %s", ErrNoExplicitAmountToRepayOnBehalf, opts.From, req.OnBehalfOf)
+	}
+
+	calldata, err := EncodeRepayWithPermit(req.Asset, req.Amount, req.InterestRateMode, req.OnBehalfOf, req.Deadline, req.Signature)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: callRepayWithPermit: %w", err)
+	}
+
+	data, err := bind.Call(ctx, p.c, opts, req.Contract, calldata)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: callRepayWithPermit: %w", MapRevertError(err))
+	}
+
+	out, err := DecodeRepayWithPermit(data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: callRepayWithPermit: %w", err)
+	}
+
+	return out, nil
+}
+
+// RepayWithATokens sends repayWithATokens on req.Contract, burning opts.Signer's aTokens against its own debt; MaxAmount spends the whole aToken balance, capped at the debt.
+func (p *Pool) RepayWithATokens(ctx context.Context, opts *bind.TransactOptions, req *RepayWithATokensRequest) (core.Transaction, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev3: repayWithATokens: %w", err)
+	}
+
+	if opts != nil && opts.Value != nil && opts.Value.Sign() != 0 {
+		return nil, fmt.Errorf("aavev3: repayWithATokens: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
+
+	calldata, err := EncodeRepayWithATokens(req.Asset, req.Amount, req.InterestRateMode)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: repayWithATokens: %w", err)
+	}
+
+	signed, err := bind.Transact(ctx, p.c, opts, req.Contract, calldata)
+	if err != nil {
+		return signed, fmt.Errorf("aavev3: repayWithATokens: %w", MapRevertError(err))
+	}
+
+	return signed, nil
+}
+
+// CallRepayWithATokens simulates repayWithATokens on req.Contract from opts.From, which is required.
+func (p *Pool) CallRepayWithATokens(ctx context.Context, opts *bind.CallOptions, req *RepayWithATokensRequest) (*big.Int, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev3: callRepayWithATokens: %w", err)
+	}
+
+	if opts == nil || opts.From == nil || opts.From.IsZero() {
+		return nil, fmt.Errorf("aavev3: callRepayWithATokens: %w: opts.From is unset, and the Pool would simulate for the zero address", bind.ErrInvalidRequest)
+	}
+
+	if opts.Value != nil && opts.Value.Sign() != 0 {
+		return nil, fmt.Errorf("aavev3: callRepayWithATokens: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
+
+	calldata, err := EncodeRepayWithATokens(req.Asset, req.Amount, req.InterestRateMode)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: callRepayWithATokens: %w", err)
+	}
+
+	data, err := bind.Call(ctx, p.c, opts, req.Contract, calldata)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: callRepayWithATokens: %w", MapRevertError(err))
+	}
+
+	out, err := DecodeRepayWithATokens(data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: callRepayWithATokens: %w", err)
 	}
 
 	return out, nil

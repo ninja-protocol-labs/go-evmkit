@@ -19,7 +19,9 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/internal/testenv"
 	"github.com/ninja-protocol-labs/go-evmkit/protocols/weth"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/eip712"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc20"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc2612"
 	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
@@ -71,6 +73,13 @@ type PoolSuite struct {
 	scaled *abi.Function
 
 	borrowBlock uint64
+
+	permitDomain   *eip712.Domain
+	permitSig      *types.Signature
+	permitDeadline *big.Int
+	debtSupplied   *big.Int
+	debtCapped     bool
+	revision       uint64
 
 	mu       *sync.Mutex
 	totalFee *big.Int
@@ -1236,7 +1245,876 @@ func (s *PoolSuite) Test28RepayAfterClearingMapsNoDebt() {
 	s.T().Logf("\t%v", err)
 }
 
-func (s *PoolSuite) Test29DisableCollateral() {
+func (s *PoolSuite) Test29DebtPermitDomainMatchesSeparator() {
+	revision, err := s.p.GetRevision(s.ctx, nil, NewGetRevisionRequest(s.pool))
+	s.Require().NoError(err)
+	s.Require().Positive(revision)
+	s.revision = revision
+	e := erc2612.New(s.client)
+	separator, err := e.DomainSeparator(s.ctx, nil, erc2612.NewDomainSeparatorRequest(s.debt))
+	if err != nil {
+		s.T().Logf("Pool %s Test29DebtPermitDomainMatchesSeparator Result", s.pool)
+		s.T().Logf("\tPool revision %d (permit wrapped in try/catch from 4: %t)", revision, revision >= 4)
+		s.T().Logf("\tdebt asset %s has no ERC-2612 DOMAIN_SEPARATOR, permit cases fall back to allowances: %v", s.debt, err)
+		return
+	}
+	name, err := s.erc.Name(s.ctx, nil, erc20.NewNameRequest(s.debt))
+	s.Require().NoError(err)
+	var chainHex string
+	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHChainID("chain", &chainHex)))
+	chain, err := encoding.Hex.DecodeBig(chainHex)
+	s.Require().NoError(err)
+	var tried []string
+	for _, version := range []string{"1", "2"} {
+		d := eip712.NewDomain(name, version, chain, s.debt, nil)
+		h, err := eip712.DomainSeparator(d)
+		s.Require().NoError(err)
+		tried = append(tried, version+"="+h.String())
+		if h.Equal(separator) {
+			s.permitDomain = d
+		}
+	}
+	s.Require().NotNil(s.permitDomain, "DOMAIN_SEPARATOR %s matches no (name %q, version 1|2, chain %s, %s): %v", separator, name, chain, s.debt, tried)
+	nonce, err := e.Nonces(s.ctx, nil, erc2612.NewNoncesRequest(s.debt, s.owner))
+	s.Require().NoError(err)
+	s.Require().Zero(nonce.Sign())
+
+	s.T().Logf("Pool %s Test29DebtPermitDomainMatchesSeparator Result", s.pool)
+	s.T().Logf("\tPool revision %d (permit wrapped in try/catch from 4: %t)", revision, revision >= 4)
+	s.T().Logf("\tDOMAIN_SEPARATOR %s = EIP712Domain(name %q, version %q, chainId %s, verifyingContract %s)", separator, name, s.permitDomain.Version, chain, s.debt)
+	s.T().Logf("\tcandidates %v, owner %s nonce %s", tried, s.owner, nonce)
+}
+
+func (s *PoolSuite) Test30RevokeDebtAllowance() {
+	approveTx, err := s.erc.Approve(s.ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)), erc20.NewApproveRequest(s.debt, s.pool, big.NewInt(0)))
+	s.Require().NoError(err)
+	hash, err := approveTx.Hash()
+	s.Require().NoError(err)
+	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
+	s.Require().NoError(err)
+	s.Require().True(receipt.Status, "revoke reverted")
+	fee := new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
+	s.mu.Lock()
+	s.totalFee.Add(s.totalFee, fee)
+	s.mu.Unlock()
+
+	approvals, err := erc20.ExtractApprovals(receipt.Logs)
+	s.Require().NoError(err)
+	s.Require().Len(approvals, 1)
+	s.Require().True(approvals[0].Owner.Equal(s.owner))
+	s.Require().True(approvals[0].Spender.Equal(s.pool))
+	s.Require().Zero(approvals[0].Value.Sign())
+	before, err := s.erc.Allowance(s.ctx, bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber-1)), erc20.NewAllowanceRequest(s.debt, s.owner, s.pool))
+	s.Require().NoError(err)
+	after, err := s.erc.Allowance(s.ctx, bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber)), erc20.NewAllowanceRequest(s.debt, s.owner, s.pool))
+	s.Require().NoError(err)
+	s.Require().Zero(after.Sign())
+
+	s.T().Logf("Pool %s Test30RevokeDebtAllowance Result", s.pool)
+	s.T().Logf("\tTx: %s (block %d, gas %d/%d, fee %s)", hash, receipt.BlockNumber, receipt.GasUsed, approveTx.Gas(), fee)
+	s.T().Logf("\tApproval(owner %s, spender %s, value %s), allowance %s -> %s", approvals[0].Owner, approvals[0].Spender, approvals[0].Value, before, after)
+}
+
+func (s *PoolSuite) Test31BorrowAgainForRepayPaths() {
+	borrowTx, err := s.p.Borrow(s.ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)), NewBorrowRequest(s.pool, s.debt, s.debtAmount, InterestRateModeVariable, 0, s.owner))
+	s.Require().NoError(err)
+	hash, err := borrowTx.Hash()
+	s.Require().NoError(err)
+	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
+	s.Require().NoError(err)
+	s.Require().True(receipt.Status, "borrow reverted")
+	fee := new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
+	s.mu.Lock()
+	s.totalFee.Add(s.totalFee, fee)
+	s.mu.Unlock()
+
+	borrows, err := ExtractBorrows(receipt.Logs)
+	s.Require().NoError(err)
+	s.Require().Len(borrows, 1)
+	s.Require().True(borrows[0].OnBehalfOf.Equal(s.owner))
+	s.Require().Zero(s.debtAmount.Cmp(borrows[0].Amount))
+	at := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
+	debt, err := s.erc.BalanceOf(s.ctx, at, erc20.NewBalanceOfRequest(s.debtVariable, s.owner))
+	s.Require().NoError(err)
+	reserve, err := s.p.GetReserveData(s.ctx, at, NewGetReserveDataRequest(s.pool, s.debt))
+	s.Require().NoError(err)
+	slack := new(big.Int).Add(new(big.Int).Div(reserve.VariableBorrowIndex, new(big.Int).Exp(big.NewInt(10), big.NewInt(27), nil)), big.NewInt(1))
+	s.Require().GreaterOrEqual(debt.Cmp(new(big.Int).Sub(s.debtAmount, slack)), 0, "debt %s for %s borrowed, borrowIndex %s allows %s of rounding", debt, s.debtAmount, reserve.VariableBorrowIndex, slack)
+	cash, err := s.erc.BalanceOf(s.ctx, at, erc20.NewBalanceOfRequest(s.debt, s.owner))
+	s.Require().NoError(err)
+	s.Require().Positive(cash.Cmp(debt), "cash %s does not cover debt %s", cash, debt)
+	d, err := s.p.GetUserAccountData(s.ctx, at, NewGetUserAccountDataRequest(s.pool, s.owner))
+	s.Require().NoError(err)
+	s.Require().Positive(d.HealthFactor.Cmp(new(big.Int).Exp(big.NewInt(10), big.NewInt(18), nil)))
+
+	s.T().Logf("Pool %s Test31BorrowAgainForRepayPaths Result", s.pool)
+	s.T().Logf("\tTx: %s (block %d, gas %d/%d, fee %s)", hash, receipt.BlockNumber, receipt.GasUsed, borrowTx.Gas(), fee)
+	s.T().Logf("\tBorrow(amount %s, rate %s), debt %s (borrowIndex %s, rounding slack %s), cash %s, hf %s", borrows[0].Amount, borrows[0].BorrowRate, debt, reserve.VariableBorrowIndex, slack, cash, d.HealthFactor)
+}
+
+func (s *PoolSuite) Test32RepayWithPermitExpiredReverts() {
+	if s.permitDomain == nil {
+		s.T().Skipf("debt asset %s has no ERC-2612 permit", s.debt)
+	}
+	e := erc2612.New(s.client)
+	var head core.Block
+	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetBlockByNumber("head", rpc.BlockTagLatest, false, &head)))
+	half := new(big.Int).Div(s.debtAmount, big.NewInt(2))
+	nonce, err := e.Nonces(s.ctx, nil, erc2612.NewNoncesRequest(s.debt, s.owner))
+	s.Require().NoError(err)
+	deadline := new(big.Int).SetUint64(head.Timestamp - 1)
+	sig, err := erc2612.NewPermit(s.owner, s.pool, half, nonce, deadline).Sign(s.permitDomain, s.ownerKey)
+	s.Require().NoError(err)
+
+	signed, repayErr := s.p.RepayWithPermit(s.ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRepayWithPermitRequest(s.pool, s.debt, half, InterestRateModeVariable, s.owner, deadline, sig))
+	s.Require().Nil(signed)
+	s.Require().ErrorContains(repayErr, "aavev3: repayWithPermit: ")
+	var rpcErr *rpc.ResponseError
+	s.Require().ErrorAs(repayErr, &rpcErr)
+	s.Require().True(rpcErr.Reverted(), repayErr.Error())
+	quote, quoteErr := s.p.CallRepayWithPermit(s.ctx, bind.NewCallOptions().WithFrom(s.owner), NewRepayWithPermitRequest(s.pool, s.debt, half, InterestRateModeVariable, s.owner, deadline, sig))
+	s.Require().Nil(quote)
+	s.Require().ErrorContains(quoteErr, "aavev3: callRepayWithPermit: ")
+
+	after, err := e.Nonces(s.ctx, nil, erc2612.NewNoncesRequest(s.debt, s.owner))
+	s.Require().NoError(err)
+	s.Require().Zero(nonce.Cmp(after))
+	allowance, err := s.erc.Allowance(s.ctx, nil, erc20.NewAllowanceRequest(s.debt, s.owner, s.pool))
+	s.Require().NoError(err)
+	s.Require().Zero(allowance.Sign())
+
+	s.T().Logf("Pool %s Test32RepayWithPermitExpiredReverts Result", s.pool)
+	s.T().Logf("\tpermit(value %s, nonce %s, deadline %s, head %d at %d), v %s", half, nonce, deadline, head.Number, head.Timestamp, sig.LegacyV())
+	s.T().Logf("\trepayWithPermit: %v", repayErr)
+	s.T().Logf("\tcallRepayWithPermit: %v", quoteErr)
+	s.T().Logf("\tnonce %s -> %s, allowance %s", nonce, after, allowance)
+}
+
+func (s *PoolSuite) Test33RepayWithPermitWrongSignerReverts() {
+	if s.permitDomain == nil {
+		s.T().Skipf("debt asset %s has no ERC-2612 permit", s.debt)
+	}
+	e := erc2612.New(s.client)
+	var head core.Block
+	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetBlockByNumber("head", rpc.BlockTagLatest, false, &head)))
+	half := new(big.Int).Div(s.debtAmount, big.NewInt(2))
+	nonce, err := e.Nonces(s.ctx, nil, erc2612.NewNoncesRequest(s.debt, s.owner))
+	s.Require().NoError(err)
+	deadline := new(big.Int).SetUint64(head.Timestamp + 3600)
+	sig, err := erc2612.NewPermit(s.owner, s.pool, half, nonce, deadline).Sign(s.permitDomain, s.actorKey)
+	s.Require().NoError(err)
+
+	signed, signerErr := s.p.RepayWithPermit(s.ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRepayWithPermitRequest(s.pool, s.debt, half, InterestRateModeVariable, s.owner, deadline, sig))
+	s.Require().Nil(signed)
+	s.Require().ErrorContains(signerErr, "aavev3: repayWithPermit: ")
+	var rpcErr *rpc.ResponseError
+	s.Require().ErrorAs(signerErr, &rpcErr)
+	s.Require().True(rpcErr.Reverted(), signerErr.Error())
+
+	otherSpender, err := erc2612.NewPermit(s.owner, s.stranger, half, nonce, deadline).Sign(s.permitDomain, s.ownerKey)
+	s.Require().NoError(err)
+	signed, spenderErr := s.p.RepayWithPermit(s.ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRepayWithPermitRequest(s.pool, s.debt, half, InterestRateModeVariable, s.owner, deadline, otherSpender))
+	s.Require().Nil(signed)
+	s.Require().ErrorAs(spenderErr, &rpcErr)
+	s.Require().True(rpcErr.Reverted(), spenderErr.Error())
+
+	smaller, err := erc2612.NewPermit(s.owner, s.pool, new(big.Int).Sub(half, big.NewInt(1)), nonce, deadline).Sign(s.permitDomain, s.ownerKey)
+	s.Require().NoError(err)
+	signed, valueErr := s.p.RepayWithPermit(s.ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRepayWithPermitRequest(s.pool, s.debt, half, InterestRateModeVariable, s.owner, deadline, smaller))
+	s.Require().Nil(signed)
+	s.Require().ErrorAs(valueErr, &rpcErr)
+	s.Require().True(rpcErr.Reverted(), valueErr.Error())
+
+	after, err := e.Nonces(s.ctx, nil, erc2612.NewNoncesRequest(s.debt, s.owner))
+	s.Require().NoError(err)
+	s.Require().Zero(nonce.Cmp(after))
+
+	s.T().Logf("Pool %s Test33RepayWithPermitWrongSignerReverts Result", s.pool)
+	s.T().Logf("\tsigned by actor %s for owner %s: %v", s.actor, s.owner, signerErr)
+	s.T().Logf("\tsigned for spender %s instead of the Pool: %v", s.stranger, spenderErr)
+	s.T().Logf("\tsigned for value %s, repaying %s: %v", new(big.Int).Sub(half, big.NewInt(1)), half, valueErr)
+	s.T().Logf("\tnonce %s -> %s", nonce, after)
+}
+
+func (s *PoolSuite) Test34CallRepayWithPermitQuotesWithoutSpendingNonce() {
+	if s.permitDomain == nil {
+		s.T().Skipf("debt asset %s has no ERC-2612 permit", s.debt)
+	}
+	e := erc2612.New(s.client)
+	var head core.Block
+	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetBlockByNumber("head", rpc.BlockTagLatest, false, &head)))
+	pinned := bind.NewCallOptions().WithFrom(s.owner).WithBlock(encoding.Hex.EncodeUint64(head.Number))
+	half := new(big.Int).Div(s.debtAmount, big.NewInt(2))
+	nonce, err := e.Nonces(s.ctx, pinned, erc2612.NewNoncesRequest(s.debt, s.owner))
+	s.Require().NoError(err)
+	deadline := new(big.Int).SetUint64(head.Timestamp + 3600)
+	sig, err := erc2612.NewPermit(s.owner, s.pool, half, nonce, deadline).Sign(s.permitDomain, s.ownerKey)
+	s.Require().NoError(err)
+
+	quote, err := s.p.CallRepayWithPermit(s.ctx, pinned, NewRepayWithPermitRequest(s.pool, s.debt, half, InterestRateModeVariable, s.owner, deadline, sig))
+	s.Require().NoError(err)
+	s.Require().Zero(half.Cmp(quote))
+
+	maxSig, err := erc2612.NewPermit(s.owner, s.pool, MaxAmount(), nonce, deadline).Sign(s.permitDomain, s.ownerKey)
+	s.Require().NoError(err)
+	maxQuote, err := s.p.CallRepayWithPermit(s.ctx, pinned, NewRepayWithPermitRequest(s.pool, s.debt, MaxAmount(), InterestRateModeVariable, s.owner, deadline, maxSig))
+	s.Require().NoError(err)
+	debt, err := s.erc.BalanceOf(s.ctx, pinned, erc20.NewBalanceOfRequest(s.debtVariable, s.owner))
+	s.Require().NoError(err)
+	s.Require().Zero(debt.Cmp(maxQuote), "callRepayWithPermit(max) %s, debt %s", maxQuote, debt)
+
+	after, err := e.Nonces(s.ctx, nil, erc2612.NewNoncesRequest(s.debt, s.owner))
+	s.Require().NoError(err)
+	s.Require().Zero(nonce.Cmp(after))
+	allowance, err := s.erc.Allowance(s.ctx, nil, erc20.NewAllowanceRequest(s.debt, s.owner, s.pool))
+	s.Require().NoError(err)
+	s.Require().Zero(allowance.Sign())
+
+	s.T().Logf("Pool %s Test34CallRepayWithPermitQuotesWithoutSpendingNonce Result", s.pool)
+	s.T().Logf("\tblock %d: quote(%s) %s, quote(max) %s, debt %s", head.Number, half, quote, maxQuote, debt)
+	s.T().Logf("\tnonce %s -> %s, allowance %s (simulation left no state)", nonce, after, allowance)
+}
+
+func (s *PoolSuite) Test35RepayWithPermitPartially() {
+	if s.permitDomain == nil {
+		s.T().Skipf("debt asset %s has no ERC-2612 permit", s.debt)
+	}
+	e := erc2612.New(s.client)
+	var head core.Block
+	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetBlockByNumber("head", rpc.BlockTagLatest, false, &head)))
+	half := new(big.Int).Div(s.debtAmount, big.NewInt(2))
+	nonce, err := e.Nonces(s.ctx, nil, erc2612.NewNoncesRequest(s.debt, s.owner))
+	s.Require().NoError(err)
+	deadline := new(big.Int).SetUint64(head.Timestamp + 3600)
+	sig, err := erc2612.NewPermit(s.owner, s.pool, half, nonce, deadline).Sign(s.permitDomain, s.ownerKey)
+	s.Require().NoError(err)
+	s.permitSig, s.permitDeadline = sig, deadline
+
+	repayTx, err := s.p.RepayWithPermit(s.ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)), NewRepayWithPermitRequest(s.pool, s.debt, half, InterestRateModeVariable, s.owner, deadline, sig))
+	s.Require().NoError(err)
+	hash, err := repayTx.Hash()
+	s.Require().NoError(err)
+	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
+	s.Require().NoError(err)
+	s.Require().True(receipt.Status, "repayWithPermit reverted")
+	fee := new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
+	s.mu.Lock()
+	s.totalFee.Add(s.totalFee, fee)
+	s.mu.Unlock()
+
+	repays, err := ExtractRepays(receipt.Logs)
+	s.Require().NoError(err)
+	s.Require().Len(repays, 1)
+	s.Require().True(repays[0].Contract.Equal(s.pool))
+	s.Require().True(repays[0].Reserve.Equal(s.debt))
+	s.Require().True(repays[0].User.Equal(s.owner))
+	s.Require().True(repays[0].Repayer.Equal(s.owner))
+	s.Require().Zero(half.Cmp(repays[0].Amount))
+	s.Require().False(repays[0].UseATokens)
+
+	approvals, err := erc20.ExtractApprovals(receipt.Logs)
+	s.Require().NoError(err)
+	var granted *erc20.ApprovalEvent
+	for i := range approvals {
+		if approvals[i].Contract.Equal(s.debt) && approvals[i].Owner.Equal(s.owner) && approvals[i].Spender.Equal(s.pool) && approvals[i].Value.Cmp(half) == 0 {
+			granted = &approvals[i]
+		}
+	}
+	s.Require().NotNil(granted, "no permit Approval(owner, pool, %s) in %d approvals", half, len(approvals))
+	transfers, err := erc20.ExtractTransfers(receipt.Logs)
+	s.Require().NoError(err)
+	var paid *erc20.TransferEvent
+	for i := range transfers {
+		if transfers[i].Contract.Equal(s.debt) {
+			paid = &transfers[i]
+		}
+	}
+	s.Require().NotNil(paid, "no underlying Transfer")
+	s.Require().True(paid.From.Equal(s.owner))
+	s.Require().True(paid.To.Equal(s.debtReserve.ATokenAddress))
+	s.Require().Zero(half.Cmp(paid.Value))
+
+	before := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber - 1))
+	after := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
+	nonceAfter, err := e.Nonces(s.ctx, after, erc2612.NewNoncesRequest(s.debt, s.owner))
+	s.Require().NoError(err)
+	s.Require().Zero(new(big.Int).Add(nonce, big.NewInt(1)).Cmp(nonceAfter))
+	allowance, err := s.erc.Allowance(s.ctx, after, erc20.NewAllowanceRequest(s.debt, s.owner, s.pool))
+	s.Require().NoError(err)
+	s.Require().Zero(allowance.Sign())
+	cashBefore, err := s.erc.BalanceOf(s.ctx, before, erc20.NewBalanceOfRequest(s.debt, s.owner))
+	s.Require().NoError(err)
+	cashAfter, err := s.erc.BalanceOf(s.ctx, after, erc20.NewBalanceOfRequest(s.debt, s.owner))
+	s.Require().NoError(err)
+	s.Require().Zero(half.Cmp(new(big.Int).Sub(cashBefore, cashAfter)))
+
+	ray := new(big.Int).Exp(big.NewInt(10), big.NewInt(27), nil)
+	reserve, err := s.p.GetReserveData(s.ctx, after, NewGetReserveDataRequest(s.pool, s.debt))
+	s.Require().NoError(err)
+	scaledData, err := s.scaled.EncodeCall(s.owner)
+	s.Require().NoError(err)
+	scaledBeforeOut, err := bind.Call(s.ctx, s.client, before, s.debtVariable, scaledData)
+	s.Require().NoError(err)
+	scaledAfterOut, err := bind.Call(s.ctx, s.client, after, s.debtVariable, scaledData)
+	s.Require().NoError(err)
+	scaledBefore, err := s.scaled.DecodeSingleReturn[*big.Int](scaledBeforeOut)
+	s.Require().NoError(err)
+	scaledAfter, err := s.scaled.DecodeSingleReturn[*big.Int](scaledAfterOut)
+	s.Require().NoError(err)
+	floor, rem := new(big.Int).DivMod(new(big.Int).Mul(half, ray), reserve.VariableBorrowIndex, new(big.Int))
+	ceil := new(big.Int).Set(floor)
+	if rem.Sign() > 0 {
+		ceil.Add(ceil, big.NewInt(1))
+	}
+	burned := new(big.Int).Sub(scaledBefore, scaledAfter)
+	s.Require().True(burned.Cmp(floor) == 0 || burned.Cmp(ceil) == 0, "scaled debt -%s, want %s or %s", burned, floor, ceil)
+
+	s.T().Logf("Pool %s Test35RepayWithPermitPartially Result", s.pool)
+	s.T().Logf("\tpermit(value %s, nonce %s, deadline %s), v %s r %s s %s", half, nonce, deadline, sig.LegacyV(), sig.R(), sig.S())
+	s.T().Logf("\tTx: %s (block %d, gas %d/%d, fee %s), one tx, no approve", hash, receipt.BlockNumber, receipt.GasUsed, repayTx.Gas(), fee)
+	s.T().Logf("\tApproval(owner %s, spender %s, value %s), Transfer %s -> %s %s", granted.Owner, granted.Spender, granted.Value, paid.From, paid.To, paid.Value)
+	s.T().Logf("\tRepay(user %s, repayer %s, amount %s, useATokens %t)", repays[0].User, repays[0].Repayer, repays[0].Amount, repays[0].UseATokens)
+	s.T().Logf("\tnonce %s -> %s, allowance %s, cash %s -> %s, scaled debt %s -> %s (-%s, floor %s ceil %s)", nonce, nonceAfter, allowance, cashBefore, cashAfter, scaledBefore, scaledAfter, burned, floor, ceil)
+}
+
+func (s *PoolSuite) Test36RepayWithPermitReplayReverts() {
+	if s.permitDomain == nil {
+		s.T().Skipf("debt asset %s has no ERC-2612 permit", s.debt)
+	}
+	s.Require().NotNil(s.permitSig, "Test35 did not record its permit")
+	e := erc2612.New(s.client)
+	half := new(big.Int).Div(s.debtAmount, big.NewInt(2))
+	nonce, err := e.Nonces(s.ctx, nil, erc2612.NewNoncesRequest(s.debt, s.owner))
+	s.Require().NoError(err)
+
+	signed, replayErr := s.p.RepayWithPermit(s.ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRepayWithPermitRequest(s.pool, s.debt, half, InterestRateModeVariable, s.owner, s.permitDeadline, s.permitSig))
+	s.Require().Nil(signed)
+	s.Require().ErrorContains(replayErr, "aavev3: repayWithPermit: ")
+	var rpcErr *rpc.ResponseError
+	s.Require().ErrorAs(replayErr, &rpcErr)
+	s.Require().True(rpcErr.Reverted(), replayErr.Error())
+	after, err := e.Nonces(s.ctx, nil, erc2612.NewNoncesRequest(s.debt, s.owner))
+	s.Require().NoError(err)
+	s.Require().Zero(nonce.Cmp(after))
+
+	s.T().Logf("Pool %s Test36RepayWithPermitReplayReverts Result", s.pool)
+	s.T().Logf("\treplayed permit (deadline %s, v %s) at nonce %s: %v", s.permitDeadline, s.permitSig.LegacyV(), nonce, replayErr)
+}
+
+func (s *PoolSuite) Test37RepayWithPermitFallsBackToAllowance() {
+	s.Require().Positive(s.revision, "Test29 did not read the Pool revision")
+	quarter := new(big.Int).Div(s.debtAmount, big.NewInt(4))
+	approveTx, err := s.erc.Approve(s.ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)), erc20.NewApproveRequest(s.debt, s.pool, quarter))
+	s.Require().NoError(err)
+	approveHash, err := approveTx.Hash()
+	s.Require().NoError(err)
+	approveReceipt, err := tx.WaitForReceipt(s.ctx, s.client, approveHash, s.ReceiptPollInterval, s.ReceiptTimeout)
+	s.Require().NoError(err)
+	s.Require().True(approveReceipt.Status, "approve reverted")
+
+	var head core.Block
+	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetBlockByNumber("head", rpc.BlockTagLatest, false, &head)))
+	deadline := new(big.Int).SetUint64(head.Timestamp + 3600)
+	domain := eip712.NewDomain("not the token", "1", nil, s.debt, nil)
+	if s.permitDomain != nil {
+		domain = s.permitDomain
+	}
+	sig, err := erc2612.NewPermit(s.owner, s.pool, quarter, big.NewInt(1_000_000), deadline).Sign(domain, s.actorKey)
+	s.Require().NoError(err)
+	e := erc2612.New(s.client)
+	nonce, nonceErr := e.Nonces(s.ctx, nil, erc2612.NewNoncesRequest(s.debt, s.owner))
+	permitData, err := erc2612.EncodePermit(s.owner, s.pool, quarter, deadline, sig)
+	s.Require().NoError(err)
+	_, probeErr := bind.Call(s.ctx, s.client, bind.NewCallOptions().WithFrom(s.pool), s.debt, permitData)
+	swallowed := s.revision >= 4 || probeErr == nil
+
+	opts := bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer))
+	repayTx, permitErr := s.p.RepayWithPermit(s.ctx, opts, NewRepayWithPermitRequest(s.pool, s.debt, quarter, InterestRateModeVariable, s.owner, deadline, sig))
+	how := "repayWithPermit"
+	if swallowed {
+		s.Require().NoError(permitErr)
+	} else {
+		s.Require().Nil(repayTx)
+		s.Require().ErrorContains(permitErr, "aavev3: repayWithPermit: ")
+		var rpcErr *rpc.ResponseError
+		s.Require().ErrorAs(permitErr, &rpcErr)
+		s.Require().True(rpcErr.Reverted(), permitErr.Error())
+		repayTx, err = s.p.Repay(s.ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)), NewRepayRequest(s.pool, s.debt, quarter, InterestRateModeVariable, s.owner))
+		s.Require().NoError(err)
+		how = "repay (permit not swallowed)"
+	}
+	hash, err := repayTx.Hash()
+	s.Require().NoError(err)
+	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
+	s.Require().NoError(err)
+	s.Require().True(receipt.Status, "%s on allowance reverted", how)
+	fee := new(big.Int)
+	for _, r := range []*core.Receipt{approveReceipt, receipt} {
+		fee.Add(fee, new(big.Int).Mul(r.EffectiveGasPrice, new(big.Int).SetUint64(r.GasUsed)))
+	}
+	s.mu.Lock()
+	s.totalFee.Add(s.totalFee, fee)
+	s.mu.Unlock()
+
+	repays, err := ExtractRepays(receipt.Logs)
+	s.Require().NoError(err)
+	s.Require().Len(repays, 1)
+	s.Require().Zero(quarter.Cmp(repays[0].Amount))
+	s.Require().True(repays[0].Repayer.Equal(s.owner))
+	s.Require().False(repays[0].UseATokens)
+	after := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
+	allowance, err := s.erc.Allowance(s.ctx, after, erc20.NewAllowanceRequest(s.debt, s.owner, s.pool))
+	s.Require().NoError(err)
+	s.Require().Zero(allowance.Sign())
+	if nonceErr == nil {
+		nonceAfter, err := e.Nonces(s.ctx, after, erc2612.NewNoncesRequest(s.debt, s.owner))
+		s.Require().NoError(err)
+		s.Require().Zero(nonce.Cmp(nonceAfter))
+	}
+
+	s.T().Logf("Pool %s Test37RepayWithPermitFallsBackToAllowance Result", s.pool)
+	s.T().Logf("\tPool revision %d, token permit called by the Pool: %v, permit failure swallowed: %t", s.revision, probeErr, swallowed)
+	s.T().Logf("\tapprove %s (%s), then permit signed by actor %s over domain %q v%s", approveHash, quarter, s.actor, domain.Name, domain.Version)
+	if !swallowed {
+		s.T().Logf("\trepayWithPermit reverted with the permit: %v", permitErr)
+	}
+	s.T().Logf("\tTx: %s via %s (block %d, gas %d/%d, fees %s)", hash, how, receipt.BlockNumber, receipt.GasUsed, repayTx.Gas(), fee)
+	s.T().Logf("\tRepay(amount %s, useATokens %t), allowance %s, permit nonce %v (err %v)", repays[0].Amount, repays[0].UseATokens, allowance, nonce, nonceErr)
+}
+func (s *PoolSuite) Test38SupplyWithPermitExpiredReverts() {
+	if s.permitDomain == nil {
+		s.T().Skipf("debt asset %s has no ERC-2612 permit", s.debt)
+	}
+	e := erc2612.New(s.client)
+	var head core.Block
+	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetBlockByNumber("head", rpc.BlockTagLatest, false, &head)))
+	quarter := new(big.Int).Div(s.debtAmount, big.NewInt(4))
+	nonce, err := e.Nonces(s.ctx, nil, erc2612.NewNoncesRequest(s.debt, s.owner))
+	s.Require().NoError(err)
+	deadline := new(big.Int).SetUint64(head.Timestamp - 1)
+	sig, err := erc2612.NewPermit(s.owner, s.pool, quarter, nonce, deadline).Sign(s.permitDomain, s.ownerKey)
+	s.Require().NoError(err)
+
+	signed, expiredErr := s.p.SupplyWithPermit(s.ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSupplyWithPermitRequest(s.pool, s.debt, quarter, s.owner, 0, deadline, sig))
+	s.Require().Nil(signed)
+	s.Require().ErrorContains(expiredErr, "aavev3: supplyWithPermit: ")
+	var rpcErr *rpc.ResponseError
+	s.Require().ErrorAs(expiredErr, &rpcErr)
+	s.Require().True(rpcErr.Reverted(), expiredErr.Error())
+
+	onBehalf, err := erc2612.NewPermit(s.stranger, s.pool, quarter, nonce, new(big.Int).SetUint64(head.Timestamp+3600)).Sign(s.permitDomain, s.ownerKey)
+	s.Require().NoError(err)
+	signed, strangerErr := s.p.SupplyWithPermit(s.ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSupplyWithPermitRequest(s.pool, s.debt, quarter, s.stranger, 0, new(big.Int).SetUint64(head.Timestamp+3600), onBehalf))
+	s.Require().Nil(signed)
+	s.Require().ErrorAs(strangerErr, &rpcErr)
+	s.Require().True(rpcErr.Reverted(), strangerErr.Error())
+
+	after, err := e.Nonces(s.ctx, nil, erc2612.NewNoncesRequest(s.debt, s.owner))
+	s.Require().NoError(err)
+	s.Require().Zero(nonce.Cmp(after))
+
+	s.T().Logf("Pool %s Test38SupplyWithPermitExpiredReverts Result", s.pool)
+	s.T().Logf("\texpired (deadline %s, head %d at %d): %v", deadline, head.Number, head.Timestamp, expiredErr)
+	s.T().Logf("\tpermit names onBehalfOf %s as owner, but the Pool permits msg.sender: %v", s.stranger, strangerErr)
+	s.T().Logf("\tnonce %s -> %s", nonce, after)
+}
+
+func (s *PoolSuite) Test39SupplyWithPermitMintsATokens() {
+	quarter := new(big.Int).Div(s.debtAmount, big.NewInt(4))
+	aToken := s.debtReserve.ATokenAddress
+	var head core.Block
+	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetBlockByNumber("head", rpc.BlockTagLatest, false, &head)))
+	deadline := new(big.Int).SetUint64(head.Timestamp + 3600)
+	e := erc2612.New(s.client)
+	fee := new(big.Int)
+	nonce := big.NewInt(0)
+	var sig *types.Signature
+	how := "permit"
+	if s.permitDomain != nil {
+		var err error
+		nonce, err = e.Nonces(s.ctx, nil, erc2612.NewNoncesRequest(s.debt, s.owner))
+		s.Require().NoError(err)
+		sig, err = erc2612.NewPermit(s.owner, s.pool, quarter, nonce, deadline).Sign(s.permitDomain, s.ownerKey)
+		s.Require().NoError(err)
+	} else {
+		approveTx, err := s.erc.Approve(s.ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)), erc20.NewApproveRequest(s.debt, s.pool, quarter))
+		s.Require().NoError(err)
+		approveHash, err := approveTx.Hash()
+		s.Require().NoError(err)
+		approveReceipt, err := tx.WaitForReceipt(s.ctx, s.client, approveHash, s.ReceiptPollInterval, s.ReceiptTimeout)
+		s.Require().NoError(err)
+		s.Require().True(approveReceipt.Status, "approve reverted")
+		fee.Add(fee, new(big.Int).Mul(approveReceipt.EffectiveGasPrice, new(big.Int).SetUint64(approveReceipt.GasUsed)))
+		sig, err = erc2612.NewPermit(s.owner, s.pool, quarter, nonce, deadline).Sign(eip712.NewDomain("not the token", "1", nil, s.debt, nil), s.ownerKey)
+		s.Require().NoError(err)
+		how = "allowance " + approveHash.String()
+	}
+
+	supplyTx, err := s.p.SupplyWithPermit(s.ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)), NewSupplyWithPermitRequest(s.pool, s.debt, quarter, s.owner, 7, deadline, sig))
+	if errors.Is(err, ErrSupplyCapExceeded) {
+		s.debtCapped = true
+		s.T().Skipf("debt asset %s is at its supply cap on this market: %v", s.debt, err)
+	}
+	if s.permitDomain == nil && s.revision < 4 && err != nil {
+		var rpcErr *rpc.ResponseError
+		s.Require().ErrorAs(err, &rpcErr)
+		s.Require().True(rpcErr.Reverted(), err.Error())
+		how += ", supplyWithPermit reverted with the permit (revision " + fmt.Sprint(s.revision) + "): " + err.Error()
+		supplyTx, err = s.p.Supply(s.ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)), NewSupplyRequest(s.pool, s.debt, quarter, s.owner, 7))
+	}
+	s.Require().NoError(err)
+	hash, err := supplyTx.Hash()
+	s.Require().NoError(err)
+	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
+	s.Require().NoError(err)
+	s.Require().True(receipt.Status, "supplyWithPermit reverted")
+	fee.Add(fee, new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed)))
+	s.mu.Lock()
+	s.totalFee.Add(s.totalFee, fee)
+	s.mu.Unlock()
+
+	supplies, err := ExtractSupplies(receipt.Logs)
+	s.Require().NoError(err)
+	s.Require().Len(supplies, 1)
+	s.Require().True(supplies[0].Contract.Equal(s.pool))
+	s.Require().True(supplies[0].Reserve.Equal(s.debt))
+	s.Require().True(supplies[0].User.Equal(s.owner))
+	s.Require().True(supplies[0].OnBehalfOf.Equal(s.owner))
+	s.Require().Zero(quarter.Cmp(supplies[0].Amount))
+	s.Require().Equal(uint16(7), supplies[0].ReferralCode)
+	transfers, err := erc20.ExtractTransfers(receipt.Logs)
+	s.Require().NoError(err)
+	var paid *erc20.TransferEvent
+	for i := range transfers {
+		if transfers[i].Contract.Equal(s.debt) {
+			paid = &transfers[i]
+		}
+	}
+	s.Require().NotNil(paid, "no underlying Transfer")
+	s.Require().True(paid.From.Equal(s.owner))
+	s.Require().True(paid.To.Equal(aToken))
+	s.Require().Zero(quarter.Cmp(paid.Value))
+
+	before := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber - 1))
+	after := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
+	aBefore, err := s.erc.BalanceOf(s.ctx, before, erc20.NewBalanceOfRequest(aToken, s.owner))
+	s.Require().NoError(err)
+	aAfter, err := s.erc.BalanceOf(s.ctx, after, erc20.NewBalanceOfRequest(aToken, s.owner))
+	s.Require().NoError(err)
+	minted := new(big.Int).Sub(aAfter, aBefore)
+	ray := new(big.Int).Exp(big.NewInt(10), big.NewInt(27), nil)
+	reserve, err := s.p.GetReserveData(s.ctx, after, NewGetReserveDataRequest(s.pool, s.debt))
+	s.Require().NoError(err)
+	scaledData, err := s.scaled.EncodeCall(s.owner)
+	s.Require().NoError(err)
+	scaledBeforeOut, err := bind.Call(s.ctx, s.client, before, aToken, scaledData)
+	s.Require().NoError(err)
+	scaledAfterOut, err := bind.Call(s.ctx, s.client, after, aToken, scaledData)
+	s.Require().NoError(err)
+	scaledBefore, err := s.scaled.DecodeSingleReturn[*big.Int](scaledBeforeOut)
+	s.Require().NoError(err)
+	scaledAfter, err := s.scaled.DecodeSingleReturn[*big.Int](scaledAfterOut)
+	s.Require().NoError(err)
+	floor, rem := new(big.Int).DivMod(new(big.Int).Mul(quarter, ray), reserve.LiquidityIndex, new(big.Int))
+	ceil := new(big.Int).Set(floor)
+	if rem.Sign() > 0 {
+		ceil.Add(ceil, big.NewInt(1))
+	}
+	scaledMinted := new(big.Int).Sub(scaledAfter, scaledBefore)
+	s.Require().True(scaledMinted.Cmp(floor) == 0 || scaledMinted.Cmp(ceil) == 0, "scaled aToken +%s, want %s or %s", scaledMinted, floor, ceil)
+	low := new(big.Int).Div(new(big.Int).Mul(scaledAfter, reserve.LiquidityIndex), ray)
+	s.Require().True(aAfter.Cmp(low) >= 0 && aAfter.Cmp(new(big.Int).Add(low, big.NewInt(1))) <= 0, "aToken %s, scaled %s x index gives %s", aAfter, scaledAfter, low)
+	allowance, err := s.erc.Allowance(s.ctx, after, erc20.NewAllowanceRequest(s.debt, s.owner, s.pool))
+	s.Require().NoError(err)
+	s.Require().Zero(allowance.Sign())
+	nonceAfter := nonce
+	if s.permitDomain != nil {
+		nonceAfter, err = e.Nonces(s.ctx, after, erc2612.NewNoncesRequest(s.debt, s.owner))
+		s.Require().NoError(err)
+		s.Require().Zero(new(big.Int).Add(nonce, big.NewInt(1)).Cmp(nonceAfter))
+	}
+	s.debtSupplied = quarter
+
+	s.T().Logf("Pool %s Test39SupplyWithPermitMintsATokens Result", s.pool)
+	s.T().Logf("\tvia %s, deadline %s", how, deadline)
+	s.T().Logf("\tTx: %s (block %d, gas %d/%d, fees %s)", hash, receipt.BlockNumber, receipt.GasUsed, supplyTx.Gas(), fee)
+	s.T().Logf("\tSupply(reserve %s, user %s, onBehalfOf %s, amount %s, referral %d), Transfer %s -> %s %s", supplies[0].Reserve, supplies[0].User, supplies[0].OnBehalfOf, supplies[0].Amount, supplies[0].ReferralCode, paid.From, paid.To, paid.Value)
+	s.T().Logf("\taToken %s %s -> %s (+%s), allowance %s, nonce %s -> %s", aToken, aBefore, aAfter, minted, allowance, nonce, nonceAfter)
+	s.T().Logf("\tliquidityIndex %s, scaled aToken %s -> %s (+%s, floor %s ceil %s): %s supplied reads back as %s", reserve.LiquidityIndex, scaledBefore, scaledAfter, scaledMinted, floor, ceil, quarter, minted)
+}
+
+func (s *PoolSuite) Test40CallRepayWithATokensQuotes() {
+	if s.debtCapped {
+		s.T().Skipf("debt asset %s is at its supply cap, no aTokens to repay with", s.debt)
+	}
+	s.Require().NotNil(s.debtSupplied, "Test39 did not supply the debt asset")
+	aToken := s.debtReserve.ATokenAddress
+	var head core.Block
+	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetBlockByNumber("head", rpc.BlockTagLatest, false, &head)))
+	pinned := bind.NewCallOptions().WithFrom(s.owner).WithBlock(encoding.Hex.EncodeUint64(head.Number))
+	half := new(big.Int).Div(s.debtSupplied, big.NewInt(2))
+
+	quote, err := s.p.CallRepayWithATokens(s.ctx, pinned, NewRepayWithATokensRequest(s.pool, s.debt, half, InterestRateModeVariable))
+	s.Require().NoError(err)
+	s.Require().Zero(half.Cmp(quote))
+	maxQuote, err := s.p.CallRepayWithATokens(s.ctx, pinned, NewRepayWithATokensRequest(s.pool, s.debt, MaxAmount(), InterestRateModeVariable))
+	s.Require().NoError(err)
+	aBalance, err := s.erc.BalanceOf(s.ctx, pinned, erc20.NewBalanceOfRequest(aToken, s.owner))
+	s.Require().NoError(err)
+	debt, err := s.erc.BalanceOf(s.ctx, pinned, erc20.NewBalanceOfRequest(s.debtVariable, s.owner))
+	s.Require().NoError(err)
+	want := aBalance
+	if debt.Cmp(want) < 0 {
+		want = debt
+	}
+	s.Require().LessOrEqual(new(big.Int).Sub(maxQuote, want).CmpAbs(big.NewInt(1)), 0, "callRepayWithATokens(max) %s, min(aToken %s, debt %s)", maxQuote, aBalance, debt)
+
+	stranger, err := s.p.CallRepayWithATokens(s.ctx, bind.NewCallOptions().WithFrom(s.stranger).WithBlock(encoding.Hex.EncodeUint64(head.Number)), NewRepayWithATokensRequest(s.pool, s.debt, half, InterestRateModeVariable))
+	s.Require().Nil(stranger)
+	s.Require().ErrorIs(err, ErrNoDebtOfSelectedType)
+
+	s.T().Logf("Pool %s Test40CallRepayWithATokensQuotes Result", s.pool)
+	s.T().Logf("\tblock %d: quote(%s) %s, quote(max) %s = min(aToken %s, debt %s)", head.Number, half, quote, maxQuote, aBalance, debt)
+	s.T().Logf("\tstranger %s without debt: %v", s.stranger, err)
+}
+
+func (s *PoolSuite) Test41RepayWithATokensPartially() {
+	if s.debtCapped {
+		s.T().Skipf("debt asset %s is at its supply cap, no aTokens to repay with", s.debt)
+	}
+	s.Require().NotNil(s.debtSupplied, "Test39 did not supply the debt asset")
+	aToken := s.debtReserve.ATokenAddress
+	half := new(big.Int).Div(s.debtSupplied, big.NewInt(2))
+
+	repayTx, err := s.p.RepayWithATokens(s.ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)), NewRepayWithATokensRequest(s.pool, s.debt, half, InterestRateModeVariable))
+	s.Require().NoError(err)
+	hash, err := repayTx.Hash()
+	s.Require().NoError(err)
+	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
+	s.Require().NoError(err)
+	s.Require().True(receipt.Status, "repayWithATokens reverted")
+	fee := new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
+	s.mu.Lock()
+	s.totalFee.Add(s.totalFee, fee)
+	s.mu.Unlock()
+
+	repays, err := ExtractRepays(receipt.Logs)
+	s.Require().NoError(err)
+	s.Require().Len(repays, 1)
+	s.Require().True(repays[0].Reserve.Equal(s.debt))
+	s.Require().True(repays[0].User.Equal(s.owner))
+	s.Require().True(repays[0].Repayer.Equal(s.owner))
+	s.Require().Zero(half.Cmp(repays[0].Amount))
+	s.Require().True(repays[0].UseATokens)
+	transfers, err := erc20.ExtractTransfers(receipt.Logs)
+	s.Require().NoError(err)
+	for i := range transfers {
+		s.Require().False(transfers[i].Contract.Equal(s.debt) && transfers[i].From.Equal(s.owner), "underlying left the owner: %s -> %s %s", transfers[i].From, transfers[i].To, transfers[i].Value)
+	}
+
+	before := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber - 1))
+	after := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
+	cashBefore, err := s.erc.BalanceOf(s.ctx, before, erc20.NewBalanceOfRequest(s.debt, s.owner))
+	s.Require().NoError(err)
+	cashAfter, err := s.erc.BalanceOf(s.ctx, after, erc20.NewBalanceOfRequest(s.debt, s.owner))
+	s.Require().NoError(err)
+	s.Require().Zero(cashBefore.Cmp(cashAfter))
+
+	ray := new(big.Int).Exp(big.NewInt(10), big.NewInt(27), nil)
+	reserve, err := s.p.GetReserveData(s.ctx, after, NewGetReserveDataRequest(s.pool, s.debt))
+	s.Require().NoError(err)
+	scaledData, err := s.scaled.EncodeCall(s.owner)
+	s.Require().NoError(err)
+	var burned [2]*big.Int
+	var bounds [2][2]*big.Int
+	for i, c := range []struct {
+		token *types.Address
+		index *big.Int
+	}{{s.debtVariable, reserve.VariableBorrowIndex}, {aToken, reserve.LiquidityIndex}} {
+		beforeOut, err := bind.Call(s.ctx, s.client, before, c.token, scaledData)
+		s.Require().NoError(err)
+		afterOut, err := bind.Call(s.ctx, s.client, after, c.token, scaledData)
+		s.Require().NoError(err)
+		scaledBefore, err := s.scaled.DecodeSingleReturn[*big.Int](beforeOut)
+		s.Require().NoError(err)
+		scaledAfter, err := s.scaled.DecodeSingleReturn[*big.Int](afterOut)
+		s.Require().NoError(err)
+		floor, rem := new(big.Int).DivMod(new(big.Int).Mul(half, ray), c.index, new(big.Int))
+		ceil := new(big.Int).Set(floor)
+		if rem.Sign() > 0 {
+			ceil.Add(ceil, big.NewInt(1))
+		}
+		burned[i] = new(big.Int).Sub(scaledBefore, scaledAfter)
+		bounds[i] = [2]*big.Int{floor, ceil}
+		s.Require().True(burned[i].Cmp(floor) == 0 || burned[i].Cmp(ceil) == 0, "%s scaled -%s, want %s or %s", c.token, burned[i], floor, ceil)
+	}
+	d, err := s.p.GetUserAccountData(s.ctx, after, NewGetUserAccountDataRequest(s.pool, s.owner))
+	s.Require().NoError(err)
+	s.Require().Positive(d.HealthFactor.Cmp(new(big.Int).Exp(big.NewInt(10), big.NewInt(18), nil)))
+
+	s.T().Logf("Pool %s Test41RepayWithATokensPartially Result", s.pool)
+	s.T().Logf("\tTx: %s (block %d, gas %d/%d, fee %s)", hash, receipt.BlockNumber, receipt.GasUsed, repayTx.Gas(), fee)
+	s.T().Logf("\tRepay(user %s, repayer %s, amount %s, useATokens %t), cash %s unchanged", repays[0].User, repays[0].Repayer, repays[0].Amount, repays[0].UseATokens, cashAfter)
+	s.T().Logf("\tscaled debt -%s (floor %s ceil %s, borrowIndex %s)", burned[0], bounds[0][0], bounds[0][1], reserve.VariableBorrowIndex)
+	s.T().Logf("\tscaled aToken -%s (floor %s ceil %s, liquidityIndex %s), hf %s", burned[1], bounds[1][0], bounds[1][1], reserve.LiquidityIndex, d.HealthFactor)
+}
+
+func (s *PoolSuite) Test42RepayWithATokensMaxUsesWholeBalance() {
+	if s.debtCapped {
+		s.T().Skipf("debt asset %s is at its supply cap, no aTokens to repay with", s.debt)
+	}
+	aToken := s.debtReserve.ATokenAddress
+	repayTx, err := s.p.RepayWithATokens(s.ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)), NewRepayWithATokensRequest(s.pool, s.debt, MaxAmount(), InterestRateModeVariable))
+	s.Require().NoError(err)
+	hash, err := repayTx.Hash()
+	s.Require().NoError(err)
+	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
+	s.Require().NoError(err)
+	s.Require().True(receipt.Status, "repayWithATokens(max) reverted")
+	fee := new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
+	s.mu.Lock()
+	s.totalFee.Add(s.totalFee, fee)
+	s.mu.Unlock()
+
+	repays, err := ExtractRepays(receipt.Logs)
+	s.Require().NoError(err)
+	s.Require().Len(repays, 1)
+	s.Require().True(repays[0].UseATokens)
+	s.Require().Positive(repays[0].Amount.Sign())
+
+	before := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber - 1))
+	after := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
+	aBefore, err := s.erc.BalanceOf(s.ctx, before, erc20.NewBalanceOfRequest(aToken, s.owner))
+	s.Require().NoError(err)
+	aAfter, err := s.erc.BalanceOf(s.ctx, after, erc20.NewBalanceOfRequest(aToken, s.owner))
+	s.Require().NoError(err)
+	debtBefore, err := s.erc.BalanceOf(s.ctx, before, erc20.NewBalanceOfRequest(s.debtVariable, s.owner))
+	s.Require().NoError(err)
+	debtAfter, err := s.erc.BalanceOf(s.ctx, after, erc20.NewBalanceOfRequest(s.debtVariable, s.owner))
+	s.Require().NoError(err)
+	s.Require().True(aAfter.Sign() == 0 || debtAfter.Sign() == 0, "aToken %s and debt %s both left", aAfter, debtAfter)
+	if aAfter.Sign() == 0 {
+		s.Require().GreaterOrEqual(repays[0].Amount.Cmp(aBefore), 0, "repaid %s, aToken before %s", repays[0].Amount, aBefore)
+	} else {
+		s.Require().GreaterOrEqual(repays[0].Amount.Cmp(debtBefore), 0, "repaid %s, debt before %s", repays[0].Amount, debtBefore)
+	}
+
+	ray := new(big.Int).Exp(big.NewInt(10), big.NewInt(27), nil)
+	reserve, err := s.p.GetReserveData(s.ctx, after, NewGetReserveDataRequest(s.pool, s.debt))
+	s.Require().NoError(err)
+	scaledData, err := s.scaled.EncodeCall(s.owner)
+	s.Require().NoError(err)
+	beforeOut, err := bind.Call(s.ctx, s.client, before, s.debtVariable, scaledData)
+	s.Require().NoError(err)
+	afterOut, err := bind.Call(s.ctx, s.client, after, s.debtVariable, scaledData)
+	s.Require().NoError(err)
+	scaledBefore, err := s.scaled.DecodeSingleReturn[*big.Int](beforeOut)
+	s.Require().NoError(err)
+	scaledAfter, err := s.scaled.DecodeSingleReturn[*big.Int](afterOut)
+	s.Require().NoError(err)
+	floor, rem := new(big.Int).DivMod(new(big.Int).Mul(repays[0].Amount, ray), reserve.VariableBorrowIndex, new(big.Int))
+	ceil := new(big.Int).Set(floor)
+	if rem.Sign() > 0 {
+		ceil.Add(ceil, big.NewInt(1))
+	}
+	burned := new(big.Int).Sub(scaledBefore, scaledAfter)
+	s.Require().True(burned.Cmp(floor) == 0 || burned.Cmp(ceil) == 0 || scaledAfter.Sign() == 0, "scaled debt -%s, want %s or %s", burned, floor, ceil)
+	aScaledOut, err := bind.Call(s.ctx, s.client, after, aToken, scaledData)
+	s.Require().NoError(err)
+	aScaled, err := s.scaled.DecodeSingleReturn[*big.Int](aScaledOut)
+	s.Require().NoError(err)
+	if debtAfter.Sign() > 0 {
+		s.Require().Zero(aScaled.Sign(), "scaled aToken %s left while debt %s remains", aScaled, debtAfter)
+	}
+	disabled, err := ExtractReserveUsedAsCollateralDisabled(receipt.Logs)
+	s.Require().NoError(err)
+
+	s.T().Logf("Pool %s Test42RepayWithATokensMaxUsesWholeBalance Result", s.pool)
+	s.T().Logf("\tTx: %s (block %d, gas %d/%d, fee %s)", hash, receipt.BlockNumber, receipt.GasUsed, repayTx.Gas(), fee)
+	s.T().Logf("\tRepay(amount %s, useATokens %t)", repays[0].Amount, repays[0].UseATokens)
+	s.T().Logf("\taToken %s -> %s (scaled %s), debt %s -> %s, scaled debt %s -> %s (-%s, floor %s ceil %s)", aBefore, aAfter, aScaled, debtBefore, debtAfter, scaledBefore, scaledAfter, burned, floor, ceil)
+	for i := range disabled {
+		s.T().Logf("\tReserveUsedAsCollateralDisabled(reserve %s, user %s)", disabled[i].Reserve, disabled[i].User)
+	}
+}
+
+func (s *PoolSuite) Test43RepayWithATokensWithoutBalanceReverts() {
+	aToken := s.debtReserve.ATokenAddress
+	var head core.Block
+	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetBlockByNumber("head", rpc.BlockTagLatest, false, &head)))
+	pinned := bind.NewCallOptions().WithFrom(s.owner).WithBlock(encoding.Hex.EncodeUint64(head.Number))
+	aBalance, err := s.erc.BalanceOf(s.ctx, pinned, erc20.NewBalanceOfRequest(aToken, s.owner))
+	s.Require().NoError(err)
+	debt, err := s.erc.BalanceOf(s.ctx, pinned, erc20.NewBalanceOfRequest(s.debtVariable, s.owner))
+	s.Require().NoError(err)
+
+	quote, err := s.p.CallRepayWithATokens(s.ctx, pinned, NewRepayWithATokensRequest(s.pool, s.debt, MaxAmount(), InterestRateModeVariable))
+	s.Require().Nil(quote)
+	s.Require().ErrorContains(err, "aavev3: callRepayWithATokens: ")
+	if debt.Sign() == 0 {
+		s.Require().ErrorIs(err, ErrNoDebtOfSelectedType)
+	} else {
+		s.Require().Zero(aBalance.Sign())
+		s.Require().ErrorIs(err, ErrInvalidBurnAmount)
+	}
+	signed, sendErr := s.p.RepayWithATokens(s.ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRepayWithATokensRequest(s.pool, s.debt, MaxAmount(), InterestRateModeVariable))
+	s.Require().Nil(signed)
+	s.Require().ErrorContains(sendErr, "aavev3: repayWithATokens: ")
+
+	s.T().Logf("Pool %s Test43RepayWithATokensWithoutBalanceReverts Result", s.pool)
+	s.T().Logf("\tblock %d: aToken %s, debt %s", head.Number, aBalance, debt)
+	s.T().Logf("\tcallRepayWithATokens(max): %v", err)
+	s.T().Logf("\trepayWithATokens(max): %v", sendErr)
+}
+
+func (s *PoolSuite) Test44RepayRemainingDebt() {
+	debt, err := s.erc.BalanceOf(s.ctx, nil, erc20.NewBalanceOfRequest(s.debtVariable, s.owner))
+	s.Require().NoError(err)
+	if debt.Sign() == 0 {
+		s.T().Logf("Pool %s Test44RepayRemainingDebt Result", s.pool)
+		s.T().Logf("\tno debt left after the aToken repay")
+		return
+	}
+	approveTx, err := s.erc.Approve(s.ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)), erc20.NewApproveRequest(s.debt, s.pool, MaxAmount()))
+	s.Require().NoError(err)
+	approveHash, err := approveTx.Hash()
+	s.Require().NoError(err)
+	approveReceipt, err := tx.WaitForReceipt(s.ctx, s.client, approveHash, s.ReceiptPollInterval, s.ReceiptTimeout)
+	s.Require().NoError(err)
+	s.Require().True(approveReceipt.Status, "approve reverted")
+	repayTx, err := s.p.Repay(s.ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)), NewRepayRequest(s.pool, s.debt, MaxAmount(), InterestRateModeVariable, s.owner))
+	s.Require().NoError(err)
+	hash, err := repayTx.Hash()
+	s.Require().NoError(err)
+	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
+	s.Require().NoError(err)
+	s.Require().True(receipt.Status, "repay max reverted")
+	fee := new(big.Int)
+	for _, r := range []*core.Receipt{approveReceipt, receipt} {
+		fee.Add(fee, new(big.Int).Mul(r.EffectiveGasPrice, new(big.Int).SetUint64(r.GasUsed)))
+	}
+	s.mu.Lock()
+	s.totalFee.Add(s.totalFee, fee)
+	s.mu.Unlock()
+
+	repays, err := ExtractRepays(receipt.Logs)
+	s.Require().NoError(err)
+	s.Require().Len(repays, 1)
+	s.Require().False(repays[0].UseATokens)
+	after := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
+	debtAfter, err := s.erc.BalanceOf(s.ctx, after, erc20.NewBalanceOfRequest(s.debtVariable, s.owner))
+	s.Require().NoError(err)
+	s.Require().Zero(debtAfter.Sign())
+	d, err := s.p.GetUserAccountData(s.ctx, after, NewGetUserAccountDataRequest(s.pool, s.owner))
+	s.Require().NoError(err)
+	s.Require().Zero(d.TotalDebtBase.Sign())
+
+	s.T().Logf("Pool %s Test44RepayRemainingDebt Result", s.pool)
+	s.T().Logf("\tapprove %s, Tx: %s (block %d, fees %s)", approveHash, hash, receipt.BlockNumber, fee)
+	s.T().Logf("\tRepay(amount %s) cleared debt %s, hf %s", repays[0].Amount, debt, d.HealthFactor)
+}
+
+func (s *PoolSuite) Test45DisableCollateral() {
 	collateralTx, err := s.p.SetUserUseReserveAsCollateral(s.ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)), NewSetUserUseReserveAsCollateralRequest(s.pool, s.wrapped, false))
 	s.Require().NoError(err)
 	hash, err := collateralTx.Hash()
@@ -1273,13 +2151,13 @@ func (s *PoolSuite) Test29DisableCollateral() {
 	s.Require().Nil(borrow)
 	s.Require().True(errors.Is(err, ErrCollateralBalanceIsZero) || errors.Is(err, ErrLtvValidationFailed), err.Error())
 
-	s.T().Logf("Pool %s Test29DisableCollateral Result", s.pool)
+	s.T().Logf("Pool %s Test45DisableCollateral Result", s.pool)
 	s.T().Logf("\tTx: %s (block %d, gas %d/%d, fee %s)", hash, receipt.BlockNumber, receipt.GasUsed, collateralTx.Gas(), fee)
 	s.T().Logf("\tReserveUsedAsCollateralDisabled(reserve %s, user %s), aToken kept %s, collateral %s", disabled[0].Reserve, disabled[0].User, aBalance, d.TotalCollateralBase)
 	s.T().Logf("\tborrow without collateral: %v", err)
 }
 
-func (s *PoolSuite) Test30EnableCollateral() {
+func (s *PoolSuite) Test46EnableCollateral() {
 	collateralTx, err := s.p.SetUserUseReserveAsCollateral(s.ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)), NewSetUserUseReserveAsCollateralRequest(s.pool, s.wrapped, true))
 	s.Require().NoError(err)
 	hash, err := collateralTx.Hash()
@@ -1303,11 +2181,11 @@ func (s *PoolSuite) Test30EnableCollateral() {
 	s.Require().Positive(d.TotalCollateralBase.Sign())
 	s.Require().Positive(d.AvailableBorrowsBase.Sign())
 
-	s.T().Logf("Pool %s Test30EnableCollateral Result", s.pool)
+	s.T().Logf("Pool %s Test46EnableCollateral Result", s.pool)
 	s.T().Logf("\tTx: %s (block %d, gas %d/%d, fee %s), collateral %s available %s", hash, receipt.BlockNumber, receipt.GasUsed, collateralTx.Gas(), fee, d.TotalCollateralBase, d.AvailableBorrowsBase)
 }
 
-func (s *PoolSuite) Test31CollateralToggleOnUnheldReserveReverts() {
+func (s *PoolSuite) Test47CollateralToggleOnUnheldReserveReverts() {
 	unlisted, err := s.p.SetUserUseReserveAsCollateral(s.ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetUserUseReserveAsCollateralRequest(s.pool, s.stranger, true))
 	s.Require().Nil(unlisted)
 	s.Require().ErrorContains(err, "aavev3: setUserUseReserveAsCollateral: ")
@@ -1316,7 +2194,7 @@ func (s *PoolSuite) Test31CollateralToggleOnUnheldReserveReverts() {
 	s.Require().True(rpcErr.Reverted(), err.Error())
 	unlistedErr := err
 
-	s.T().Logf("Pool %s Test31CollateralToggleOnUnheldReserveReverts Result", s.pool)
+	s.T().Logf("Pool %s Test47CollateralToggleOnUnheldReserveReverts Result", s.pool)
 	s.T().Logf("\tunlisted %s: %v", s.stranger, unlistedErr)
 	if s.debt.Equal(s.wrapped) {
 		s.T().Logf("\tdebt asset is the collateral asset, no unheld listed reserve to toggle")
@@ -1328,7 +2206,7 @@ func (s *PoolSuite) Test31CollateralToggleOnUnheldReserveReverts() {
 	s.T().Logf("\tunheld %s: %v", s.debt, err)
 }
 
-func (s *PoolSuite) Test32WithdrawPartiallyToActor() {
+func (s *PoolSuite) Test48WithdrawPartiallyToActor() {
 	half := new(big.Int).Div(s.collateralAmount, big.NewInt(2))
 	var head core.Block
 	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetBlockByNumber("head", rpc.BlockTagLatest, false, &head)))
@@ -1411,7 +2289,7 @@ func (s *PoolSuite) Test32WithdrawPartiallyToActor() {
 	burned := new(big.Int).Sub(scaledBefore, scaledAfter)
 	s.Require().True(burned.Cmp(floor) == 0 || burned.Cmp(ceil) == 0, "scaled aToken -%s, want %s or %s", burned, floor, ceil)
 
-	s.T().Logf("Pool %s Test32WithdrawPartiallyToActor Result", s.pool)
+	s.T().Logf("Pool %s Test48WithdrawPartiallyToActor Result", s.pool)
 	s.T().Logf("\tcallWithdraw quote %s at block %d", quote, head.Number)
 	s.T().Logf("\tTx: %s (block %d, gas %d/%d, fee %s)", hash, receipt.BlockNumber, receipt.GasUsed, withdrawTx.Gas(), fee)
 	s.T().Logf("\tWithdraw(reserve %s, user %s, to %s, amount %s)", withdraws[0].Reserve, withdraws[0].User, withdraws[0].To, withdraws[0].Amount)
@@ -1419,7 +2297,7 @@ func (s *PoolSuite) Test32WithdrawPartiallyToActor() {
 	s.T().Logf("\tliquidityIndex %s, scaled aToken %s -> %s (-%s, floor %s ceil %s)", reserve.LiquidityIndex, scaledBefore, scaledAfter, burned, floor, ceil)
 }
 
-func (s *PoolSuite) Test33CallWithdrawMaxQuotesBalance() {
+func (s *PoolSuite) Test49CallWithdrawMaxQuotesBalance() {
 	var head core.Block
 	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetBlockByNumber("head", rpc.BlockTagLatest, false, &head)))
 	pinned := bind.NewCallOptions().WithFrom(s.owner).WithBlock(encoding.Hex.EncodeUint64(head.Number))
@@ -1433,11 +2311,11 @@ func (s *PoolSuite) Test33CallWithdrawMaxQuotesBalance() {
 	s.Require().Nil(above)
 	s.Require().ErrorIs(err, ErrNotEnoughAvailableUserBalance)
 
-	s.T().Logf("Pool %s Test33CallWithdrawMaxQuotesBalance Result", s.pool)
+	s.T().Logf("Pool %s Test49CallWithdrawMaxQuotesBalance Result", s.pool)
 	s.T().Logf("\tblock %d: callWithdraw(max) %s == aToken %s; balance+1: %v", head.Number, quote, balance, err)
 }
 
-func (s *PoolSuite) Test34WithdrawMaxDisablesCollateral() {
+func (s *PoolSuite) Test50WithdrawMaxDisablesCollateral() {
 	withdrawTx, err := s.p.Withdraw(s.ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)), NewWithdrawRequest(s.pool, s.wrapped, MaxAmount(), s.owner))
 	s.Require().NoError(err)
 	hash, err := withdrawTx.Hash()
@@ -1492,13 +2370,13 @@ func (s *PoolSuite) Test34WithdrawMaxDisablesCollateral() {
 	s.Require().Zero(d.LTV.Sign())
 	s.Require().Zero(d.HealthFactor.Cmp(MaxAmount()))
 
-	s.T().Logf("Pool %s Test34WithdrawMaxDisablesCollateral Result", s.pool)
+	s.T().Logf("Pool %s Test50WithdrawMaxDisablesCollateral Result", s.pool)
 	s.T().Logf("\tTx: %s (block %d, gas %d/%d, fee %s)", hash, receipt.BlockNumber, receipt.GasUsed, withdrawTx.Gas(), fee)
 	s.T().Logf("\tWithdraw(to %s, amount %s), aToken %s -> %s (scaled %s), underlying %s -> %s", withdraws[0].To, withdraws[0].Amount, aBefore, aAfter, scaled, ownerBefore, ownerAfter)
 	s.T().Logf("\tReserveUsedAsCollateralDisabled(reserve %s, user %s), account collateral %s debt %s hf %s", disabled[0].Reserve, disabled[0].User, d.TotalCollateralBase, d.TotalDebtBase, d.HealthFactor)
 }
 
-func (s *PoolSuite) Test35WithdrawAfterEmptyMapsNotEnoughBalance() {
+func (s *PoolSuite) Test51WithdrawAfterEmptyMapsNotEnoughBalance() {
 	signed, err := s.p.Withdraw(s.ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewWithdrawRequest(s.pool, s.wrapped, big.NewInt(1), s.owner))
 	s.Require().Nil(signed)
 	s.Require().ErrorIs(err, ErrNotEnoughAvailableUserBalance)
@@ -1508,7 +2386,7 @@ func (s *PoolSuite) Test35WithdrawAfterEmptyMapsNotEnoughBalance() {
 	s.Require().Nil(all)
 	s.Require().ErrorIs(err, ErrInvalidAmount)
 
-	s.T().Logf("Pool %s Test35WithdrawAfterEmptyMapsNotEnoughBalance Result", s.pool)
+	s.T().Logf("Pool %s Test51WithdrawAfterEmptyMapsNotEnoughBalance Result", s.pool)
 	s.T().Logf("\twithdraw 1: %v", oneErr)
 	s.T().Logf("\tcallWithdraw max: %v", err)
 }

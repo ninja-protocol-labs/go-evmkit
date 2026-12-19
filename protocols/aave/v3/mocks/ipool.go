@@ -199,6 +199,154 @@ func (_c *IPool_CallRepay_Call) RunAndReturn(run func(ctx context.Context, opts 
 	return _c
 }
 
+// CallRepayWithATokens provides a mock function for the type IPool
+func (_mock *IPool) CallRepayWithATokens(ctx context.Context, opts *bind.CallOptions, req *v3.RepayWithATokensRequest) (*big.Int, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CallRepayWithATokens")
+	}
+
+	var r0 *big.Int
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v3.RepayWithATokensRequest) (*big.Int, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v3.RepayWithATokensRequest) *big.Int); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*big.Int)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *v3.RepayWithATokensRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IPool_CallRepayWithATokens_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CallRepayWithATokens'
+type IPool_CallRepayWithATokens_Call struct {
+	*mock.Call
+}
+
+// CallRepayWithATokens is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *v3.RepayWithATokensRequest
+func (_e *IPool_Expecter) CallRepayWithATokens(ctx any, opts any, req any) *IPool_CallRepayWithATokens_Call {
+	return &IPool_CallRepayWithATokens_Call{Call: _e.mock.On("CallRepayWithATokens", ctx, opts, req)}
+}
+
+func (_c *IPool_CallRepayWithATokens_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *v3.RepayWithATokensRequest)) *IPool_CallRepayWithATokens_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *v3.RepayWithATokensRequest
+		if args[2] != nil {
+			arg2 = args[2].(*v3.RepayWithATokensRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IPool_CallRepayWithATokens_Call) Return(intParam *big.Int, err error) *IPool_CallRepayWithATokens_Call {
+	_c.Call.Return(intParam, err)
+	return _c
+}
+
+func (_c *IPool_CallRepayWithATokens_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *v3.RepayWithATokensRequest) (*big.Int, error)) *IPool_CallRepayWithATokens_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// CallRepayWithPermit provides a mock function for the type IPool
+func (_mock *IPool) CallRepayWithPermit(ctx context.Context, opts *bind.CallOptions, req *v3.RepayWithPermitRequest) (*big.Int, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CallRepayWithPermit")
+	}
+
+	var r0 *big.Int
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v3.RepayWithPermitRequest) (*big.Int, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v3.RepayWithPermitRequest) *big.Int); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*big.Int)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *v3.RepayWithPermitRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IPool_CallRepayWithPermit_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CallRepayWithPermit'
+type IPool_CallRepayWithPermit_Call struct {
+	*mock.Call
+}
+
+// CallRepayWithPermit is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *v3.RepayWithPermitRequest
+func (_e *IPool_Expecter) CallRepayWithPermit(ctx any, opts any, req any) *IPool_CallRepayWithPermit_Call {
+	return &IPool_CallRepayWithPermit_Call{Call: _e.mock.On("CallRepayWithPermit", ctx, opts, req)}
+}
+
+func (_c *IPool_CallRepayWithPermit_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *v3.RepayWithPermitRequest)) *IPool_CallRepayWithPermit_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *v3.RepayWithPermitRequest
+		if args[2] != nil {
+			arg2 = args[2].(*v3.RepayWithPermitRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IPool_CallRepayWithPermit_Call) Return(intParam *big.Int, err error) *IPool_CallRepayWithPermit_Call {
+	_c.Call.Return(intParam, err)
+	return _c
+}
+
+func (_c *IPool_CallRepayWithPermit_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *v3.RepayWithPermitRequest) (*big.Int, error)) *IPool_CallRepayWithPermit_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // CallWithdraw provides a mock function for the type IPool
 func (_mock *IPool) CallWithdraw(ctx context.Context, opts *bind.CallOptions, req *v3.WithdrawRequest) (*big.Int, error) {
 	ret := _mock.Called(ctx, opts, req)
@@ -1159,6 +1307,154 @@ func (_c *IPool_Repay_Call) RunAndReturn(run func(ctx context.Context, opts *bin
 	return _c
 }
 
+// RepayWithATokens provides a mock function for the type IPool
+func (_mock *IPool) RepayWithATokens(ctx context.Context, opts *bind.TransactOptions, req *v3.RepayWithATokensRequest) (core.Transaction, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for RepayWithATokens")
+	}
+
+	var r0 core.Transaction
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.RepayWithATokensRequest) (core.Transaction, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.RepayWithATokensRequest) core.Transaction); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(core.Transaction)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.RepayWithATokensRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IPool_RepayWithATokens_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RepayWithATokens'
+type IPool_RepayWithATokens_Call struct {
+	*mock.Call
+}
+
+// RepayWithATokens is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.TransactOptions
+//   - req *v3.RepayWithATokensRequest
+func (_e *IPool_Expecter) RepayWithATokens(ctx any, opts any, req any) *IPool_RepayWithATokens_Call {
+	return &IPool_RepayWithATokens_Call{Call: _e.mock.On("RepayWithATokens", ctx, opts, req)}
+}
+
+func (_c *IPool_RepayWithATokens_Call) Run(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.RepayWithATokensRequest)) *IPool_RepayWithATokens_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.TransactOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.TransactOptions)
+		}
+		var arg2 *v3.RepayWithATokensRequest
+		if args[2] != nil {
+			arg2 = args[2].(*v3.RepayWithATokensRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IPool_RepayWithATokens_Call) Return(transaction core.Transaction, err error) *IPool_RepayWithATokens_Call {
+	_c.Call.Return(transaction, err)
+	return _c
+}
+
+func (_c *IPool_RepayWithATokens_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.RepayWithATokensRequest) (core.Transaction, error)) *IPool_RepayWithATokens_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// RepayWithPermit provides a mock function for the type IPool
+func (_mock *IPool) RepayWithPermit(ctx context.Context, opts *bind.TransactOptions, req *v3.RepayWithPermitRequest) (core.Transaction, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for RepayWithPermit")
+	}
+
+	var r0 core.Transaction
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.RepayWithPermitRequest) (core.Transaction, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.RepayWithPermitRequest) core.Transaction); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(core.Transaction)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.RepayWithPermitRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IPool_RepayWithPermit_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RepayWithPermit'
+type IPool_RepayWithPermit_Call struct {
+	*mock.Call
+}
+
+// RepayWithPermit is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.TransactOptions
+//   - req *v3.RepayWithPermitRequest
+func (_e *IPool_Expecter) RepayWithPermit(ctx any, opts any, req any) *IPool_RepayWithPermit_Call {
+	return &IPool_RepayWithPermit_Call{Call: _e.mock.On("RepayWithPermit", ctx, opts, req)}
+}
+
+func (_c *IPool_RepayWithPermit_Call) Run(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.RepayWithPermitRequest)) *IPool_RepayWithPermit_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.TransactOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.TransactOptions)
+		}
+		var arg2 *v3.RepayWithPermitRequest
+		if args[2] != nil {
+			arg2 = args[2].(*v3.RepayWithPermitRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IPool_RepayWithPermit_Call) Return(transaction core.Transaction, err error) *IPool_RepayWithPermit_Call {
+	_c.Call.Return(transaction, err)
+	return _c
+}
+
+func (_c *IPool_RepayWithPermit_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.RepayWithPermitRequest) (core.Transaction, error)) *IPool_RepayWithPermit_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // SetUserUseReserveAsCollateral provides a mock function for the type IPool
 func (_mock *IPool) SetUserUseReserveAsCollateral(ctx context.Context, opts *bind.TransactOptions, req *v3.SetUserUseReserveAsCollateralRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
@@ -1303,6 +1599,80 @@ func (_c *IPool_Supply_Call) Return(transaction core.Transaction, err error) *IP
 }
 
 func (_c *IPool_Supply_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.SupplyRequest) (core.Transaction, error)) *IPool_Supply_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// SupplyWithPermit provides a mock function for the type IPool
+func (_mock *IPool) SupplyWithPermit(ctx context.Context, opts *bind.TransactOptions, req *v3.SupplyWithPermitRequest) (core.Transaction, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SupplyWithPermit")
+	}
+
+	var r0 core.Transaction
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.SupplyWithPermitRequest) (core.Transaction, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v3.SupplyWithPermitRequest) core.Transaction); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(core.Transaction)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v3.SupplyWithPermitRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IPool_SupplyWithPermit_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SupplyWithPermit'
+type IPool_SupplyWithPermit_Call struct {
+	*mock.Call
+}
+
+// SupplyWithPermit is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.TransactOptions
+//   - req *v3.SupplyWithPermitRequest
+func (_e *IPool_Expecter) SupplyWithPermit(ctx any, opts any, req any) *IPool_SupplyWithPermit_Call {
+	return &IPool_SupplyWithPermit_Call{Call: _e.mock.On("SupplyWithPermit", ctx, opts, req)}
+}
+
+func (_c *IPool_SupplyWithPermit_Call) Run(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.SupplyWithPermitRequest)) *IPool_SupplyWithPermit_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.TransactOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.TransactOptions)
+		}
+		var arg2 *v3.SupplyWithPermitRequest
+		if args[2] != nil {
+			arg2 = args[2].(*v3.SupplyWithPermitRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IPool_SupplyWithPermit_Call) Return(transaction core.Transaction, err error) *IPool_SupplyWithPermit_Call {
+	_c.Call.Return(transaction, err)
+	return _c
+}
+
+func (_c *IPool_SupplyWithPermit_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v3.SupplyWithPermitRequest) (core.Transaction, error)) *IPool_SupplyWithPermit_Call {
 	_c.Call.Return(run)
 	return _c
 }

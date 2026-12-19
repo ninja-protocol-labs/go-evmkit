@@ -38,6 +38,9 @@ var (
 	withdrawFn                      = abi.NewFunction("withdraw", abi.NewTypes(abi.Address, abi.Uint256, abi.Address), abi.NewTypes(abi.Uint256))
 	borrowFn                        = abi.NewFunction("borrow", abi.NewTypes(abi.Address, abi.Uint256, abi.Uint256, abi.Uint16, abi.Address), nil)
 	repayFn                         = abi.NewFunction("repay", abi.NewTypes(abi.Address, abi.Uint256, abi.Uint256, abi.Address), abi.NewTypes(abi.Uint256))
+	supplyWithPermitFn              = abi.NewFunction("supplyWithPermit", abi.NewTypes(abi.Address, abi.Uint256, abi.Address, abi.Uint16, abi.Uint256, abi.Uint8, abi.Bytes32, abi.Bytes32), nil)
+	repayWithPermitFn               = abi.NewFunction("repayWithPermit", abi.NewTypes(abi.Address, abi.Uint256, abi.Uint256, abi.Address, abi.Uint256, abi.Uint8, abi.Bytes32, abi.Bytes32), abi.NewTypes(abi.Uint256))
+	repayWithATokensFn              = abi.NewFunction("repayWithATokens", abi.NewTypes(abi.Address, abi.Uint256, abi.Uint256), abi.NewTypes(abi.Uint256))
 	setUserUseReserveAsCollateralFn = abi.NewFunction("setUserUseReserveAsCollateral", abi.NewTypes(abi.Address, abi.Bool), nil)
 	getUserAccountDataFn            = abi.NewFunction("getUserAccountData", abi.NewTypes(abi.Address), abi.NewTypes(abi.Uint256, abi.Uint256, abi.Uint256, abi.Uint256, abi.Uint256, abi.Uint256))
 	getReserveDataFn                = abi.NewFunction("getReserveData", abi.NewTypes(abi.Address), abi.NewTypes(reserveDataLegacyTuple))
@@ -365,6 +368,63 @@ func DecodeRepay(data []byte) (*big.Int, error) {
 	out, err := repayFn.DecodeSingleReturn[*big.Int](data)
 	if err != nil {
 		return nil, fmt.Errorf("aavev3: decodeRepay: %w", err)
+	}
+	return out, nil
+}
+
+// EncodeSupplyWithPermit returns the calldata for supplyWithPermit(asset, amount, onBehalfOf, referralCode, deadline, v, r, s).
+func EncodeSupplyWithPermit(asset *types.Address, amount *big.Int, onBehalfOf *types.Address, referralCode uint16, deadline *big.Int, sig *types.Signature) ([]byte, error) {
+	if sig.IsZero() {
+		return nil, fmt.Errorf("aavev3: encodeSupplyWithPermit: signature is nil or empty")
+	}
+	r, s := make([]byte, 32), make([]byte, 32)
+	sig.R().FillBytes(r)
+	sig.S().FillBytes(s)
+	data, err := supplyWithPermitFn.EncodeCall(asset, amount, onBehalfOf, referralCode, deadline, uint8(sig.LegacyV().Uint64()), r, s)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: encodeSupplyWithPermit: %w", err)
+	}
+	return data, nil
+}
+
+// EncodeRepayWithPermit returns the calldata for repayWithPermit(asset, amount, interestRateMode, onBehalfOf, deadline, v, r, s).
+func EncodeRepayWithPermit(asset *types.Address, amount *big.Int, interestRateMode InterestRateMode, onBehalfOf *types.Address, deadline *big.Int, sig *types.Signature) ([]byte, error) {
+	if sig.IsZero() {
+		return nil, fmt.Errorf("aavev3: encodeRepayWithPermit: signature is nil or empty")
+	}
+	r, s := make([]byte, 32), make([]byte, 32)
+	sig.R().FillBytes(r)
+	sig.S().FillBytes(s)
+	data, err := repayWithPermitFn.EncodeCall(asset, amount, new(big.Int).SetUint64(uint64(interestRateMode)), onBehalfOf, deadline, uint8(sig.LegacyV().Uint64()), r, s)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: encodeRepayWithPermit: %w", err)
+	}
+	return data, nil
+}
+
+// DecodeRepayWithPermit decodes the return data of repayWithPermit: the amount repaid.
+func DecodeRepayWithPermit(data []byte) (*big.Int, error) {
+	out, err := repayWithPermitFn.DecodeSingleReturn[*big.Int](data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: decodeRepayWithPermit: %w", err)
+	}
+	return out, nil
+}
+
+// EncodeRepayWithATokens returns the calldata for repayWithATokens(asset, amount, interestRateMode).
+func EncodeRepayWithATokens(asset *types.Address, amount *big.Int, interestRateMode InterestRateMode) ([]byte, error) {
+	data, err := repayWithATokensFn.EncodeCall(asset, amount, new(big.Int).SetUint64(uint64(interestRateMode)))
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: encodeRepayWithATokens: %w", err)
+	}
+	return data, nil
+}
+
+// DecodeRepayWithATokens decodes the return data of repayWithATokens: the amount repaid.
+func DecodeRepayWithATokens(data []byte) (*big.Int, error) {
+	out, err := repayWithATokensFn.DecodeSingleReturn[*big.Int](data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev3: decodeRepayWithATokens: %w", err)
 	}
 	return out, nil
 }
