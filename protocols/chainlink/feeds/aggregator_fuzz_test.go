@@ -148,6 +148,9 @@ func FuzzAggregatorReadsSurviveArbitraryResult(f *testing.F) {
 		require.True(t, (err == nil) != (version == nil))
 		round, err := a.GetRoundData(t.Context(), nil, NewGetRoundDataRequest(feed, big.NewInt(1)))
 		require.True(t, (err == nil) != (round == nil))
+		if round != nil {
+			require.Equal(t, "1", round.RoundID.String())
+		}
 		latest, err := a.LatestRoundData(t.Context(), nil, NewLatestRoundDataRequest(feed))
 		require.True(t, (err == nil) != (latest == nil))
 		if latest != nil {
