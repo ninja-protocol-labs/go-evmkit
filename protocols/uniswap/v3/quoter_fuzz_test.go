@@ -161,7 +161,12 @@ func FuzzQuoterQuoteExactInputThroughClient(f *testing.F) {
 		path, err := EncodePath(tokens, fees)
 		require.NoError(t, err)
 
-		result, err := quoteExactInputFn.EncodeReturn(big.NewInt(1), []*big.Int{}, []uint32{}, big.NewInt(2))
+		prices, ticks := make([]*big.Int, hops), make([]uint32, hops)
+		for i := range prices {
+			prices[i] = big.NewInt(int64(i + 1))
+			ticks[i] = uint32(i)
+		}
+		result, err := quoteExactInputFn.EncodeReturn(big.NewInt(1), prices, ticks, big.NewInt(2))
 		require.NoError(t, err)
 
 		cli := mocks.NewClient(t)
@@ -182,6 +187,8 @@ func FuzzQuoterQuoteExactInputThroughClient(f *testing.F) {
 		quote, err := NewQuoter(cli).CallQuoteExactInput(t.Context(), bind.NewCallOptions().WithFrom(from), NewQuoteExactInputRequest(quoter, path, amountIn))
 		require.NoError(t, err)
 		require.Zero(t, big.NewInt(1).Cmp(quote.AmountOut))
+		require.Len(t, quote.SqrtPriceX96AfterList, hops)
+		require.Len(t, quote.InitializedTicksCrossedList, hops)
 	})
 }
 
