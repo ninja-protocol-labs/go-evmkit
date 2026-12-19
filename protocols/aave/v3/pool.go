@@ -52,6 +52,10 @@ func (p *Pool) Supply(ctx context.Context, opts *bind.TransactOptions, req *Supp
 		return nil, fmt.Errorf("aavev3: supply: %w", err)
 	}
 
+	if opts != nil && opts.Value != nil && opts.Value.Sign() != 0 {
+		return nil, fmt.Errorf("aavev3: supply: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
+
 	calldata, err := EncodeSupply(req.Asset, req.Amount, req.OnBehalfOf, req.ReferralCode)
 	if err != nil {
 		return nil, fmt.Errorf("aavev3: supply: %w", err)
@@ -71,6 +75,10 @@ func (p *Pool) Withdraw(ctx context.Context, opts *bind.TransactOptions, req *Wi
 		return nil, fmt.Errorf("aavev3: withdraw: %w", err)
 	}
 
+	if opts != nil && opts.Value != nil && opts.Value.Sign() != 0 {
+		return nil, fmt.Errorf("aavev3: withdraw: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
+
 	calldata, err := EncodeWithdraw(req.Asset, req.Amount, req.To)
 	if err != nil {
 		return nil, fmt.Errorf("aavev3: withdraw: %w", err)
@@ -84,10 +92,18 @@ func (p *Pool) Withdraw(ctx context.Context, opts *bind.TransactOptions, req *Wi
 	return signed, nil
 }
 
-// CallWithdraw simulates withdraw on req.Contract, returning the amount it would pay out.
+// CallWithdraw simulates withdraw on req.Contract from opts.From, which is required, returning the amount it would pay out.
 func (p *Pool) CallWithdraw(ctx context.Context, opts *bind.CallOptions, req *WithdrawRequest) (*big.Int, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("aavev3: callWithdraw: %w", err)
+	}
+
+	if opts == nil || opts.From == nil || opts.From.IsZero() {
+		return nil, fmt.Errorf("aavev3: callWithdraw: %w: opts.From is unset, and the Pool would simulate for the zero address", bind.ErrInvalidRequest)
+	}
+
+	if opts.Value != nil && opts.Value.Sign() != 0 {
+		return nil, fmt.Errorf("aavev3: callWithdraw: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 
 	calldata, err := EncodeWithdraw(req.Asset, req.Amount, req.To)
@@ -114,6 +130,10 @@ func (p *Pool) Borrow(ctx context.Context, opts *bind.TransactOptions, req *Borr
 		return nil, fmt.Errorf("aavev3: borrow: %w", err)
 	}
 
+	if opts != nil && opts.Value != nil && opts.Value.Sign() != 0 {
+		return nil, fmt.Errorf("aavev3: borrow: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
+
 	calldata, err := EncodeBorrow(req.Asset, req.Amount, req.InterestRateMode, req.ReferralCode, req.OnBehalfOf)
 	if err != nil {
 		return nil, fmt.Errorf("aavev3: borrow: %w", err)
@@ -131,6 +151,10 @@ func (p *Pool) Borrow(ctx context.Context, opts *bind.TransactOptions, req *Borr
 func (p *Pool) Repay(ctx context.Context, opts *bind.TransactOptions, req *RepayRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("aavev3: repay: %w", err)
+	}
+
+	if opts != nil && opts.Value != nil && opts.Value.Sign() != 0 {
+		return nil, fmt.Errorf("aavev3: repay: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 
 	if req.Amount.Cmp(MaxAmount()) == 0 {
@@ -156,10 +180,22 @@ func (p *Pool) Repay(ctx context.Context, opts *bind.TransactOptions, req *Repay
 	return signed, nil
 }
 
-// CallRepay simulates repay on req.Contract, returning the amount it would repay.
+// CallRepay simulates repay on req.Contract from opts.From, which is required; MaxAmount must repay that caller's own debt.
 func (p *Pool) CallRepay(ctx context.Context, opts *bind.CallOptions, req *RepayRequest) (*big.Int, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("aavev3: callRepay: %w", err)
+	}
+
+	if opts == nil || opts.From == nil || opts.From.IsZero() {
+		return nil, fmt.Errorf("aavev3: callRepay: %w: opts.From is unset, and the Pool would simulate for the zero address", bind.ErrInvalidRequest)
+	}
+
+	if opts.Value != nil && opts.Value.Sign() != 0 {
+		return nil, fmt.Errorf("aavev3: callRepay: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
+
+	if req.Amount.Cmp(MaxAmount()) == 0 && !opts.From.Equal(req.OnBehalfOf) {
+		return nil, fmt.Errorf("aavev3: callRepay: %w: caller %s repays %s", ErrNoExplicitAmountToRepayOnBehalf, opts.From, req.OnBehalfOf)
 	}
 
 	calldata, err := EncodeRepay(req.Asset, req.Amount, req.InterestRateMode, req.OnBehalfOf)
@@ -184,6 +220,10 @@ func (p *Pool) CallRepay(ctx context.Context, opts *bind.CallOptions, req *Repay
 func (p *Pool) SetUserUseReserveAsCollateral(ctx context.Context, opts *bind.TransactOptions, req *SetUserUseReserveAsCollateralRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("aavev3: setUserUseReserveAsCollateral: %w", err)
+	}
+
+	if opts != nil && opts.Value != nil && opts.Value.Sign() != 0 {
+		return nil, fmt.Errorf("aavev3: setUserUseReserveAsCollateral: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 
 	calldata, err := EncodeSetUserUseReserveAsCollateral(req.Asset, req.UseAsCollateral)

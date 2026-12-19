@@ -122,10 +122,10 @@ func TestPoolReadsRejectMalformedResult(t *testing.T) {
 			p := NewPool(c)
 			ctx := t.Context()
 
-			withdrawn, err := p.CallWithdraw(ctx, nil, NewWithdrawRequest(pool, weth, big.NewInt(1), user))
+			withdrawn, err := p.CallWithdraw(ctx, bind.NewCallOptions().WithFrom(user), NewWithdrawRequest(pool, weth, big.NewInt(1), user))
 			require.Nil(t, withdrawn)
 			require.ErrorContains(t, err, "aavev3: callWithdraw: ")
-			repaid, err := p.CallRepay(ctx, nil, NewRepayRequest(pool, weth, big.NewInt(1), InterestRateModeVariable, user))
+			repaid, err := p.CallRepay(ctx, bind.NewCallOptions().WithFrom(user), NewRepayRequest(pool, weth, big.NewInt(1), InterestRateModeVariable, user))
 			require.Nil(t, repaid)
 			require.ErrorContains(t, err, "aavev3: callRepay: ")
 			account, err := p.GetUserAccountData(ctx, nil, NewGetUserAccountDataRequest(pool, user))
@@ -159,11 +159,11 @@ func TestPoolReadsMapRevertToSentinel(t *testing.T) {
 		want error
 	}{
 		{"callWithdraw not enough balance", "0x47bc4b2c", func(p *Pool) error {
-			_, err := p.CallWithdraw(t.Context(), nil, NewWithdrawRequest(pool, weth, big.NewInt(1), user))
+			_, err := p.CallWithdraw(t.Context(), bind.NewCallOptions().WithFrom(user), NewWithdrawRequest(pool, weth, big.NewInt(1), user))
 			return err
 		}, ErrNotEnoughAvailableUserBalance},
 		{"callRepay no debt", "0xf0788fb2", func(p *Pool) error {
-			_, err := p.CallRepay(t.Context(), nil, NewRepayRequest(pool, weth, big.NewInt(1), InterestRateModeVariable, user))
+			_, err := p.CallRepay(t.Context(), bind.NewCallOptions().WithFrom(user), NewRepayRequest(pool, weth, big.NewInt(1), InterestRateModeVariable, user))
 			return err
 		}, ErrNoDebtOfSelectedType},
 		{"getReserveData unknown", "0xdeadbeef", func(p *Pool) error {
@@ -294,8 +294,8 @@ func TestPoolWritesMapEstimateRevertToSentinel(t *testing.T) {
 		send func(p *Pool, opts *bind.TransactOptions) (core.Transaction, error)
 		want error
 	}{
-		{"supply zero", errInvalidAmount, nil, func(p *Pool, opts *bind.TransactOptions) (core.Transaction, error) {
-			return p.Supply(t.Context(), opts, NewSupplyRequest(pool, weth, big.NewInt(0), user, 0))
+		{"supply too small", errInvalidAmount, nil, func(p *Pool, opts *bind.TransactOptions) (core.Transaction, error) {
+			return p.Supply(t.Context(), opts, NewSupplyRequest(pool, weth, big.NewInt(1), user, 0))
 		}, ErrInvalidAmount},
 		{"withdraw too much", errNotEnoughAvailableUserBalance, nil, func(p *Pool, opts *bind.TransactOptions) (core.Transaction, error) {
 			return p.Withdraw(t.Context(), opts, NewWithdrawRequest(pool, weth, big.NewInt(1), user))
@@ -431,6 +431,65 @@ func TestPoolRepayRejectsMaxAmountOnBehalfWithoutRPC(t *testing.T) {
 	require.Nil(t, signed)
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "aavev3: repay: bind: from: invalid options: options is nil")
+}
+
+func TestPoolRejectsValueAndMissingFromWithoutRPC(t *testing.T) {
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
+	require.NoError(t, err)
+	sender := core.PubkeyToAddress(key.PublicKey())
+	pool := types.MustNewAddressFromHex("0x8bAB6d1b75f19e9eD9fCe8b9BD338844fF79aE27")
+	weth := types.MustNewAddressFromHex("0x4200000000000000000000000000000000000006")
+	user := types.MustNewAddressFromHex("0x833e1D0b8Bc979D49d57b65dCF18364694B16D52")
+	ctx := t.Context()
+	p := NewPool(mocks.NewClient(t))
+	paid := bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1))
+
+	signed, err := p.Supply(ctx, paid, NewSupplyRequest(pool, weth, big.NewInt(1), user, 0))
+	require.Nil(t, signed)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "aavev3: supply: invalid request: value 1 sent to a nonpayable function")
+	signed, err = p.Withdraw(ctx, paid, NewWithdrawRequest(pool, weth, big.NewInt(1), user))
+	require.Nil(t, signed)
+	require.EqualError(t, err, "aavev3: withdraw: invalid request: value 1 sent to a nonpayable function")
+	signed, err = p.Borrow(ctx, paid, NewBorrowRequest(pool, weth, big.NewInt(1), InterestRateModeVariable, 0, user))
+	require.Nil(t, signed)
+	require.EqualError(t, err, "aavev3: borrow: invalid request: value 1 sent to a nonpayable function")
+	signed, err = p.Repay(ctx, paid, NewRepayRequest(pool, weth, big.NewInt(1), InterestRateModeVariable, user))
+	require.Nil(t, signed)
+	require.EqualError(t, err, "aavev3: repay: invalid request: value 1 sent to a nonpayable function")
+	signed, err = p.SetUserUseReserveAsCollateral(ctx, paid, NewSetUserUseReserveAsCollateralRequest(pool, weth, true))
+	require.Nil(t, signed)
+	require.EqualError(t, err, "aavev3: setUserUseReserveAsCollateral: invalid request: value 1 sent to a nonpayable function")
+
+	withdrawn, err := p.CallWithdraw(ctx, bind.NewCallOptions().WithFrom(user).WithValue(big.NewInt(1)), NewWithdrawRequest(pool, weth, big.NewInt(1), user))
+	require.Nil(t, withdrawn)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "aavev3: callWithdraw: invalid request: value 1 sent to a nonpayable function")
+	repaid, err := p.CallRepay(ctx, bind.NewCallOptions().WithFrom(user).WithValue(big.NewInt(1)), NewRepayRequest(pool, weth, big.NewInt(1), InterestRateModeVariable, user))
+	require.Nil(t, repaid)
+	require.EqualError(t, err, "aavev3: callRepay: invalid request: value 1 sent to a nonpayable function")
+
+	withdrawn, err = p.CallWithdraw(ctx, nil, NewWithdrawRequest(pool, weth, big.NewInt(1), user))
+	require.Nil(t, withdrawn)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "aavev3: callWithdraw: invalid request: opts.From is unset, and the Pool would simulate for the zero address")
+	withdrawn, err = p.CallWithdraw(ctx, bind.NewCallOptions(), NewWithdrawRequest(pool, weth, big.NewInt(1), user))
+	require.Nil(t, withdrawn)
+	require.EqualError(t, err, "aavev3: callWithdraw: invalid request: opts.From is unset, and the Pool would simulate for the zero address")
+	withdrawn, err = p.CallWithdraw(ctx, bind.NewCallOptions().WithFrom(types.ZeroAddress()), NewWithdrawRequest(pool, weth, big.NewInt(1), user))
+	require.Nil(t, withdrawn)
+	require.EqualError(t, err, "aavev3: callWithdraw: invalid request: opts.From is unset, and the Pool would simulate for the zero address")
+	repaid, err = p.CallRepay(ctx, nil, NewRepayRequest(pool, weth, big.NewInt(1), InterestRateModeVariable, user))
+	require.Nil(t, repaid)
+	require.EqualError(t, err, "aavev3: callRepay: invalid request: opts.From is unset, and the Pool would simulate for the zero address")
+	repaid, err = p.CallRepay(ctx, bind.NewCallOptions().WithFrom(types.ZeroAddress()), NewRepayRequest(pool, weth, big.NewInt(1), InterestRateModeVariable, user))
+	require.Nil(t, repaid)
+	require.EqualError(t, err, "aavev3: callRepay: invalid request: opts.From is unset, and the Pool would simulate for the zero address")
+
+	repaid, err = p.CallRepay(ctx, bind.NewCallOptions().WithFrom(sender), NewRepayRequest(pool, weth, MaxAmount(), InterestRateModeVariable, user))
+	require.Nil(t, repaid)
+	require.ErrorIs(t, err, ErrNoExplicitAmountToRepayOnBehalf)
+	require.EqualError(t, err, "aavev3: callRepay: no explicit amount to repay on behalf: caller "+sender.String()+" repays "+user.String())
 }
 
 func TestPoolCallsPropagateContext(t *testing.T) {
