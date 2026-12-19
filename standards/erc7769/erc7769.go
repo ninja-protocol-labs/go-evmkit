@@ -138,7 +138,7 @@ func (b *Bundler) SendUserOperation(ctx context.Context, req *SendUserOperationR
 	return hash, nil
 }
 
-// EstimateUserOperationGas returns the bundler's gas limits for req's op; nil gas and fee fields are left out of the request.
+// EstimateUserOperationGas returns the bundler's gas limits for req's op, rejecting any above uint120; nil gas and fee fields are left out of the request.
 func (b *Bundler) EstimateUserOperationGas(ctx context.Context, req *EstimateUserOperationGasRequest) (*GasEstimate, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("erc7769: estimateUserOperationGas: %w", err)
@@ -186,10 +186,26 @@ func (b *Bundler) EstimateUserOperationGas(ctx context.Context, req *EstimateUse
 		}
 	}
 
+	if preVerificationGas.BitLen() > erc4337.MaxGasValueBits {
+		return nil, fmt.Errorf("erc7769: estimateUserOperationGas: preVerificationGas %s exceeds uint120, which EntryPoint rejects (AA94)", preVerificationGas)
+	}
+	if verificationGasLimit.BitLen() > erc4337.MaxGasValueBits {
+		return nil, fmt.Errorf("erc7769: estimateUserOperationGas: verificationGasLimit %s exceeds uint120, which EntryPoint rejects (AA94)", verificationGasLimit)
+	}
+	if callGasLimit.BitLen() > erc4337.MaxGasValueBits {
+		return nil, fmt.Errorf("erc7769: estimateUserOperationGas: callGasLimit %s exceeds uint120, which EntryPoint rejects (AA94)", callGasLimit)
+	}
+	if paymasterVerificationGasLimit != nil && paymasterVerificationGasLimit.BitLen() > erc4337.MaxGasValueBits {
+		return nil, fmt.Errorf("erc7769: estimateUserOperationGas: paymasterVerificationGasLimit %s exceeds uint120, which EntryPoint rejects (AA94)", paymasterVerificationGasLimit)
+	}
+	if paymasterPostOpGasLimit != nil && paymasterPostOpGasLimit.BitLen() > erc4337.MaxGasValueBits {
+		return nil, fmt.Errorf("erc7769: estimateUserOperationGas: paymasterPostOpGasLimit %s exceeds uint120, which EntryPoint rejects (AA94)", paymasterPostOpGasLimit)
+	}
+
 	return NewGasEstimate(preVerificationGas, verificationGasLimit, callGasLimit, paymasterVerificationGasLimit, paymasterPostOpGasLimit), nil
 }
 
-// GetUserOperationByHash returns the op behind req's hash, or nil when the bundler does not know it; a pending op has no transaction hash.
+// GetUserOperationByHash returns the op behind req's hash, or nil when the bundler does not know it; a pending op has no transaction hash, block hash or block number, and a reply with only some of them is an error.
 func (b *Bundler) GetUserOperationByHash(ctx context.Context, req *UserOperationHashRequest) (*UserOperationByHash, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("erc7769: getUserOperationByHash: %w", err)
@@ -218,8 +234,11 @@ func (b *Bundler) GetUserOperationByHash(ctx context.Context, req *UserOperation
 	}
 
 	result := NewUserOperationByHash(op, auth, entryPoint, 0, nil, nil)
-	if out.TransactionHash == "" {
+	switch {
+	case out.TransactionHash == "" && out.BlockHash == "" && out.BlockNumber == "":
 		return result, nil
+	case out.TransactionHash == "" || out.BlockHash == "" || out.BlockNumber == "":
+		return nil, fmt.Errorf("erc7769: getUserOperationByHash: transactionHash %q, blockHash %q and blockNumber %q must be all set or all null", out.TransactionHash, out.BlockHash, out.BlockNumber)
 	}
 
 	result.TransactionHash, err = types.NewHashFromHex(out.TransactionHash)
