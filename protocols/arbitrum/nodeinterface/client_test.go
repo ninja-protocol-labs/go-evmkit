@@ -44,7 +44,7 @@ func TestGasEstimateComponentsSendsCallAndDecodes(t *testing.T) {
 		return nil
 	}).Once()
 
-	got, err := New(c).GasEstimateComponents(t.Context(), bind.NewCallOptions().WithFrom(from).WithValue(big.NewInt(42)).WithBlock("0x10"), NewGasEstimateComponentsRequest(DefaultNodeInterfaceAddress, to, false, []byte{0x01, 0x02}))
+	got, err := NewNodeInterfaceReader(c).GasEstimateComponents(t.Context(), bind.NewCallOptions().WithFrom(from).WithValue(big.NewInt(42)).WithBlock("0x10"), NewGasEstimateComponentsRequest(DefaultNodeInterfaceAddress, to, false, []byte{0x01, 0x02}))
 	require.NoError(t, err)
 	require.Equal(t, uint64(85_358), got.GasEstimate)
 	require.Equal(t, uint64(63_440), got.GasEstimateForL1)
@@ -71,14 +71,14 @@ func TestGasEstimateL1ComponentSendsCallAndDecodes(t *testing.T) {
 		return nil
 	}).Once()
 
-	got, err := New(c).GasEstimateL1Component(t.Context(), nil, NewGasEstimateL1ComponentRequest(DefaultNodeInterfaceAddress, nil, true, []byte{0x60, 0x80}))
+	got, err := NewNodeInterfaceReader(c).GasEstimateL1Component(t.Context(), nil, NewGasEstimateL1ComponentRequest(DefaultNodeInterfaceAddress, nil, true, []byte{0x60, 0x80}))
 	require.NoError(t, err)
 	require.Equal(t, uint64(723), got.GasEstimateForL1)
 	require.Equal(t, "20048000", got.BaseFee.String())
 }
 
 func TestReadsRejectInvalidRequestWithoutRPC(t *testing.T) {
-	n := New(mocks.NewClient(t))
+	n := NewNodeInterfaceReader(mocks.NewClient(t))
 
 	components, err := n.GasEstimateComponents(t.Context(), nil, &GasEstimateComponentsRequest{})
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
@@ -105,11 +105,11 @@ func TestReadsSurfaceRPCAndDecodeErrors(t *testing.T) {
 
 	failing := mocks.NewClient(t)
 	failing.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x"`)}).Twice()
-	_, err := New(failing).GasEstimateComponents(t.Context(), nil, NewGasEstimateComponentsRequest(DefaultNodeInterfaceAddress, to, false, nil))
+	_, err := NewNodeInterfaceReader(failing).GasEstimateComponents(t.Context(), nil, NewGasEstimateComponentsRequest(DefaultNodeInterfaceAddress, to, false, nil))
 	require.ErrorContains(t, err, "nodeinterface: gasEstimateComponents: ")
 	var rpcErr *rpc.ResponseError
 	require.ErrorAs(t, err, &rpcErr)
-	_, err = New(failing).GasEstimateL1Component(t.Context(), nil, NewGasEstimateL1ComponentRequest(DefaultNodeInterfaceAddress, to, false, nil))
+	_, err = NewNodeInterfaceReader(failing).GasEstimateL1Component(t.Context(), nil, NewGasEstimateL1ComponentRequest(DefaultNodeInterfaceAddress, to, false, nil))
 	require.ErrorAs(t, err, &rpcErr)
 
 	for _, result := range []string{"0x", "0x01", "0xzz"} {
@@ -118,10 +118,10 @@ func TestReadsSurfaceRPCAndDecodeErrors(t *testing.T) {
 			*e.Result.(*string) = result
 			return nil
 		}).Twice()
-		components, err := New(c).GasEstimateComponents(t.Context(), nil, NewGasEstimateComponentsRequest(DefaultNodeInterfaceAddress, to, false, nil))
+		components, err := NewNodeInterfaceReader(c).GasEstimateComponents(t.Context(), nil, NewGasEstimateComponentsRequest(DefaultNodeInterfaceAddress, to, false, nil))
 		require.ErrorContains(t, err, "nodeinterface: gasEstimateComponents: ", result)
 		require.Nil(t, components)
-		l1, err := New(c).GasEstimateL1Component(t.Context(), nil, NewGasEstimateL1ComponentRequest(DefaultNodeInterfaceAddress, to, false, nil))
+		l1, err := NewNodeInterfaceReader(c).GasEstimateL1Component(t.Context(), nil, NewGasEstimateL1ComponentRequest(DefaultNodeInterfaceAddress, to, false, nil))
 		require.ErrorContains(t, err, "nodeinterface: gasEstimateL1Component: ", result)
 		require.Nil(t, l1)
 	}
@@ -229,7 +229,7 @@ func TestAuthorizationPosterGasBatchesBothCallsAtOneBlock(t *testing.T) {
 				return json.Unmarshal([]byte(`"`+encoding.Hex.EncodePrefixed(authWord)+`"`), elems.GetResult(1))
 			}).Once()
 
-			got, err := New(c).AuthorizationPosterGas(t.Context(), bind.NewCallOptions().WithFrom(from).WithValue(big.NewInt(7)).WithBlock("0x5").WithStateOverride(override), NewAuthorizationPosterGasRequest(DefaultNodeInterfaceAddress, to, data, []core.Authorization{authA, authB}))
+			got, err := NewNodeInterfaceReader(c).AuthorizationPosterGas(t.Context(), bind.NewCallOptions().WithFrom(from).WithValue(big.NewInt(7)).WithBlock("0x5").WithStateOverride(override), NewAuthorizationPosterGasRequest(DefaultNodeInterfaceAddress, to, data, []core.Authorization{authA, authB}))
 			require.NoError(t, err)
 			require.Equal(t, tc.want, got)
 		})
@@ -246,7 +246,7 @@ func TestAuthorizationPosterGasSurfacesBatchError(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Batch(mock.Anything, mock.Anything).Return(fmt.Errorf("rpc: %s: %w", rpc.MethodETHCall, &rpc.ResponseError{Code: -32601, Message: "the method does not exist"})).Once()
 
-	got, err := New(c).AuthorizationPosterGas(t.Context(), nil, NewAuthorizationPosterGasRequest(DefaultNodeInterfaceAddress, to, nil, []core.Authorization{auth}))
+	got, err := NewNodeInterfaceReader(c).AuthorizationPosterGas(t.Context(), nil, NewAuthorizationPosterGasRequest(DefaultNodeInterfaceAddress, to, nil, []core.Authorization{auth}))
 	require.ErrorContains(t, err, "nodeinterface: authorizationPosterGas: rpc: eth_call: ")
 	var rpcErr *rpc.ResponseError
 	require.True(t, errors.As(err, &rpcErr))
@@ -290,7 +290,7 @@ func TestAuthorizationPosterGasRetriesOnceWhenPricesDiffer(t *testing.T) {
 			return json.Unmarshal([]byte(`"`+encoding.Hex.EncodePrefixed(authWord)+`"`), elems.GetResult(1))
 		}).Times(tc.wantCalls)
 
-		got, err := New(c).AuthorizationPosterGas(t.Context(), nil, NewAuthorizationPosterGasRequest(DefaultNodeInterfaceAddress, to, nil, []core.Authorization{auth}))
+		got, err := NewNodeInterfaceReader(c).AuthorizationPosterGas(t.Context(), nil, NewAuthorizationPosterGasRequest(DefaultNodeInterfaceAddress, to, nil, []core.Authorization{auth}))
 		require.Equal(t, tc.wantCalls, calls, tc.name)
 		if tc.wantErr != "" {
 			require.ErrorIs(t, err, ErrPriceMoved, tc.name)
@@ -318,7 +318,7 @@ func TestAuthorizationPosterGasRejectsBadAuthorizationsWithoutRPC(t *testing.T) 
 		{"chain id overflow", []core.Authorization{{ChainID: new(big.Int).Lsh(big.NewInt(1), 256), Address: to, Signature: auth.Signature}}, "nodeinterface: authorizationPosterGas: core: encode authorization list: authorization 0: chainId: "},
 	} {
 		c := mocks.NewClient(t)
-		got, err := New(c).AuthorizationPosterGas(t.Context(), nil, NewAuthorizationPosterGasRequest(DefaultNodeInterfaceAddress, to, nil, tc.auths))
+		got, err := NewNodeInterfaceReader(c).AuthorizationPosterGas(t.Context(), nil, NewAuthorizationPosterGasRequest(DefaultNodeInterfaceAddress, to, nil, tc.auths))
 		require.ErrorContains(t, err, tc.wantErr, tc.name)
 		require.Zero(t, got, tc.name)
 
@@ -338,8 +338,8 @@ func TestCallsPropagateContext(t *testing.T) {
 		require.Equal(t, "nodeinterface", got.Value(marker{}))
 		return errors.New("stop")
 	}).Twice()
-	_, _ = New(c).GasEstimateComponents(ctx, nil, NewGasEstimateComponentsRequest(DefaultNodeInterfaceAddress, to, false, nil))
-	_, _ = New(c).GasEstimateL1Component(ctx, nil, NewGasEstimateL1ComponentRequest(DefaultNodeInterfaceAddress, to, false, nil))
+	_, _ = NewNodeInterfaceReader(c).GasEstimateComponents(ctx, nil, NewGasEstimateComponentsRequest(DefaultNodeInterfaceAddress, to, false, nil))
+	_, _ = NewNodeInterfaceReader(c).GasEstimateL1Component(ctx, nil, NewGasEstimateL1ComponentRequest(DefaultNodeInterfaceAddress, to, false, nil))
 }
 
 func TestCallsGoToTheGivenNodeInterface(t *testing.T) {
@@ -373,7 +373,7 @@ func TestCallsGoToTheGivenNodeInterface(t *testing.T) {
 		return nil
 	}).Once()
 
-	n := New(c)
+	n := NewNodeInterfaceReader(c)
 	_, err = n.GasEstimateComponents(t.Context(), nil, NewGasEstimateComponentsRequest(custom, to, false, nil))
 	require.NoError(t, err)
 	_, err = n.GasEstimateL1Component(t.Context(), nil, NewGasEstimateL1ComponentRequest(custom, to, false, nil))
@@ -526,7 +526,7 @@ func TestRestOfNodeInterfaceReadsRejectMalformedResult(t *testing.T) {
 				*e.Result.(*string) = result
 				return nil
 			}).Times(7)
-			n := New(c)
+			n := NewNodeInterfaceReader(c)
 
 			outbox, err := n.ConstructOutboxProof(t.Context(), nil, NewConstructOutboxProofRequest(contract, 2, 0))
 			require.ErrorContains(t, err, "nodeinterface: constructOutboxProof: ")
@@ -554,7 +554,7 @@ func TestRestOfNodeInterfaceReadsRejectMalformedResult(t *testing.T) {
 }
 
 func TestRestOfNodeInterfaceRejectInvalidRequestWithoutRPC(t *testing.T) {
-	n := New(mocks.NewClient(t))
+	n := NewNodeInterfaceReader(mocks.NewClient(t))
 
 	gas, err := n.EstimateRetryableTicket(t.Context(), nil, &EstimateRetryableTicketRequest{})
 	require.EqualError(t, err, "nodeinterface: estimateRetryableTicket: invalid request: contract is nil")
@@ -607,13 +607,13 @@ func TestEstimateRetryableTicketUsesEstimateGas(t *testing.T) {
 		return nil
 	}).Once()
 
-	gas, err := New(c).EstimateRetryableTicket(t.Context(), bind.NewCallOptions().WithFrom(sender).WithValue(big.NewInt(5)).WithBlock("0x20").WithStateOverride(override), NewEstimateRetryableTicketRequest(contract, sender, deposit, nil, big.NewInt(0), refund, refund, []byte{0x60}))
+	gas, err := NewNodeInterfaceReader(c).EstimateRetryableTicket(t.Context(), bind.NewCallOptions().WithFrom(sender).WithValue(big.NewInt(5)).WithBlock("0x20").WithStateOverride(override), NewEstimateRetryableTicketRequest(contract, sender, deposit, nil, big.NewInt(0), refund, refund, []byte{0x60}))
 	require.NoError(t, err)
 	require.Equal(t, uint64(120_000), gas)
 
 	failing := mocks.NewClient(t)
 	failing.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32000, Message: "insufficient funds"}).Once()
-	_, err = New(failing).EstimateRetryableTicket(t.Context(), nil, NewEstimateRetryableTicketRequest(contract, sender, deposit, refund, big.NewInt(0), refund, refund, nil))
+	_, err = NewNodeInterfaceReader(failing).EstimateRetryableTicket(t.Context(), nil, NewEstimateRetryableTicketRequest(contract, sender, deposit, refund, big.NewInt(0), refund, refund, nil))
 	require.ErrorContains(t, err, "nodeinterface: estimateRetryableTicket: ")
 	var rpcErr *rpc.ResponseError
 	require.ErrorAs(t, err, &rpcErr)
@@ -623,6 +623,6 @@ func TestEstimateRetryableTicketUsesEstimateGas(t *testing.T) {
 		*e.Result.(*string) = "0xzz"
 		return nil
 	}).Once()
-	_, err = New(garbage).EstimateRetryableTicket(t.Context(), nil, NewEstimateRetryableTicketRequest(contract, sender, deposit, refund, big.NewInt(0), refund, refund, nil))
+	_, err = NewNodeInterfaceReader(garbage).EstimateRetryableTicket(t.Context(), nil, NewEstimateRetryableTicketRequest(contract, sender, deposit, refund, big.NewInt(0), refund, refund, nil))
 	require.ErrorContains(t, err, "nodeinterface: estimateRetryableTicket: ")
 }

@@ -213,7 +213,7 @@ func FuzzFactoryCreatePairThroughClient(f *testing.F) {
 			return nil
 		}).Once()
 
-		signed, err := NewFactory(c).CreatePair(t.Context(), bind.NewTransactOptions(key, tmpl), NewCreatePairRequest(factory, tokenA, tokenB))
+		signed, err := NewFactoryWriter(c).CreatePair(t.Context(), bind.NewTransactOptions(key, tmpl), NewCreatePairRequest(factory, tokenA, tokenB))
 		require.NoError(t, err)
 		hash, err := signed.Hash()
 		require.NoError(t, err)
@@ -263,7 +263,7 @@ func FuzzFactoryReadsSurviveArbitraryResult(f *testing.F) {
 			*e.Result.(*string) = encoding.Hex.EncodePrefixed(result)
 			return nil
 		}).Times(4)
-		fac := NewFactory(c)
+		fac := NewFactoryReader(c)
 
 		pair, err := fac.GetPair(t.Context(), nil, NewGetPairRequest(factory, a, a))
 		require.True(t, (err == nil) != (pair == nil))

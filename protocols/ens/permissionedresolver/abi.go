@@ -37,7 +37,7 @@ var (
 // ResolveMulticallFeature is ResolverFeatures.RESOLVE_MULTICALL, the only feature supportsFeature reports.
 var ResolveMulticallFeature = [4]byte{0x96, 0xb6, 0x2d, 0xb8}
 
-// PermissionedResolverLib nybbles, for enhancedaccesscontrol.RoleBitmap; admin roles sit 32 nybbles above their role.
+// PermissionedResolverLib nybbles for enhancedaccesscontrol.RoleBitmap, where admin roles sit 32 nybbles above their role.
 const (
 	RoleSetAddress     uint = 0
 	RoleSetText        uint = 1
@@ -183,7 +183,7 @@ func InterfaceResource(interfaceID [4]byte) *big.Int {
 	return new(big.Int).SetBytes(core.Keccak256(interfaceID[:]).Bytes())
 }
 
-// Namehash is NameCoder.namehash(name, 0) over a DNS-encoded name; a malformed name fails with ErrDNSDecodingFailed.
+// Namehash is NameCoder.namehash(name, 0) over a DNS-encoded name, failing with ErrDNSDecodingFailed if it is malformed.
 func Namehash(name []byte) (*types.Hash, error) {
 	var labels [][]byte
 	for offset := 0; ; {
@@ -212,7 +212,7 @@ func Namehash(name []byte) (*types.Hash, error) {
 	return types.NewHashFromBytes(node), nil
 }
 
-// EncodeInitialize returns initialize(grants, calls); calls delegatecall the proxy, so they silently no-op when run from its constructor.
+// EncodeInitialize returns initialize(grants, calls), whose calls delegatecall the proxy and so silently no-op when run from its constructor.
 func EncodeInitialize(grants []Grant, calls [][]byte) ([]byte, error) {
 	tuples := make([]any, len(grants))
 	for i, grant := range grants {
@@ -300,7 +300,7 @@ func EncodeLinkToNode(name []byte, node *types.Hash) ([]byte, error) {
 	return calldata, nil
 }
 
-// EncodeLinkToRecord returns the calldata for linkToRecord(sourceName, recordId); record 0 unlinks.
+// EncodeLinkToRecord returns the calldata for linkToRecord(sourceName, recordId), where record 0 unlinks.
 func EncodeLinkToRecord(name []byte, recordID *big.Int) ([]byte, error) {
 	calldata, err := linkToRecordFn.EncodeCall(name, recordID)
 	if err != nil {
@@ -327,7 +327,7 @@ func EncodeMulticall(calls [][]byte) ([]byte, error) {
 	return calldata, nil
 }
 
-// EncodeMulticallWithNodeCheck returns the calldata for multicallWithNodeCheck(node, calls); the node is ignored.
+// EncodeMulticallWithNodeCheck returns the calldata for multicallWithNodeCheck(node, calls), whose node is ignored.
 func EncodeMulticallWithNodeCheck(node *types.Hash, calls [][]byte) ([]byte, error) {
 	if node == nil {
 		return nil, errors.New("permissionedresolver: encodeMulticallWithNodeCheck: node is nil")
@@ -520,7 +520,7 @@ func DecodeAddress(data []byte) (*types.Address, error) {
 	return v, nil
 }
 
-// DecodeError maps PermissionedResolver revert data to its sentinel or typed error; Error(string) keeps its reason.
+// DecodeError maps PermissionedResolver revert data to its sentinel or typed error, and Error(string) keeps its reason.
 func DecodeError(data []byte) error {
 	if len(data) < 4 {
 		return fmt.Errorf("%w: 0x%x", ErrUnknown, data)

@@ -373,7 +373,7 @@ func TestReadsRejectMalformedResult(t *testing.T) {
 				*e.Result.(*string) = result
 				return nil
 			}).Times(4)
-			p := New(c)
+			p := NewPermissionedRegistryReader(c)
 
 			status, err := p.GetStatus(t.Context(), nil, NewIDRequest(contract, big.NewInt(1)))
 			require.Error(t, err)
@@ -823,7 +823,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		return nil
 	}).Twice()
 
-	status, err := New(c).GetStatus(ctx, nil, NewIDRequest(contract, big.NewInt(7)))
+	status, err := NewPermissionedRegistryReader(c).GetStatus(ctx, nil, NewIDRequest(contract, big.NewInt(7)))
 	require.NoError(t, err)
 	require.Equal(t, StatusRegistered, status)
 
@@ -833,7 +833,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		WithGasLimit(60_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, err = New(c).Renew(ctx, bind.NewTransactOptions(key, tmpl), NewRenewRequest(contract, big.NewInt(7), 1799059608))
+	_, err = NewPermissionedRegistryWriter(c).Renew(ctx, bind.NewTransactOptions(key, tmpl), NewRenewRequest(contract, big.NewInt(7), 1799059608))
 	require.NoError(t, err)
 }
 
@@ -860,7 +860,7 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 		return &rpc.ResponseError{Code: -32000, Message: "nonce too low"}
 	}).Twice()
 
-	signed, err := New(c).Unregister(t.Context(), bind.NewTransactOptions(key, tmpl), NewIDRequest(contract, big.NewInt(7)))
+	signed, err := NewPermissionedRegistryWriter(c).Unregister(t.Context(), bind.NewTransactOptions(key, tmpl), NewIDRequest(contract, big.NewInt(7)))
 	require.ErrorContains(t, err, "permissionedregistry: unregister: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotErrorIs(t, err, ErrUnknown)

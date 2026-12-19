@@ -59,7 +59,7 @@ func (r *AddrRequest) Validate() error {
 	return nil
 }
 
-// SetNameRequest is the input of setName(Name) on Contract; an empty Name clears the caller's record.
+// SetNameRequest is the input of setName(Name) on Contract, where an empty Name clears the caller's record.
 type SetNameRequest struct {
 	Contract *types.Address
 	Name     string
@@ -114,7 +114,7 @@ func (r *SetNameForAddrRequest) Validate() error {
 	return nil
 }
 
-// SetNameForAddrWithSignatureRequest is the input of setNameForAddrWithSignature on Contract: Signature by Addr over SetNameForAddrHash, valid until SignatureExpiry; CoinTypes must include the registrar's.
+// SetNameForAddrWithSignatureRequest is the input of setNameForAddrWithSignature on Contract: Signature by Addr over SetNameForAddrHash, valid until SignatureExpiry, with CoinTypes including the registrar's.
 type SetNameForAddrWithSignatureRequest struct {
 	Contract        *types.Address
 	Addr            *types.Address

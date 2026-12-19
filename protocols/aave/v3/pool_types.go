@@ -8,7 +8,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// InterestRateMode mirrors DataTypes.InterestRateMode; only InterestRateModeVariable is accepted since v3.2.
+// InterestRateMode mirrors DataTypes.InterestRateMode, of which only InterestRateModeVariable is accepted since v3.2.
 type InterestRateMode uint8
 
 const (
@@ -22,7 +22,7 @@ func MaxAmount() *big.Int {
 	return new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1))
 }
 
-// SupplyRequest is supply(asset, amount, onBehalfOf, referralCode)'s input on Contract; Asset is pulled from the caller, aTokens go to OnBehalfOf.
+// SupplyRequest is supply(asset, amount, onBehalfOf, referralCode)'s input on Contract, pulling Asset from the caller and sending aTokens to OnBehalfOf.
 type SupplyRequest struct {
 	Contract     *types.Address
 	Asset        *types.Address
@@ -89,7 +89,7 @@ func (r *SupplyRequest) Validate() error {
 	return nil
 }
 
-// WithdrawRequest is withdraw(asset, amount, to)'s input on Contract; MaxAmount withdraws the whole balance.
+// WithdrawRequest is withdraw(asset, amount, to)'s input on Contract, where MaxAmount withdraws the whole balance.
 type WithdrawRequest struct {
 	Contract *types.Address
 	Asset    *types.Address
@@ -154,7 +154,7 @@ func (r *WithdrawRequest) Validate() error {
 	return nil
 }
 
-// BorrowRequest is borrow(asset, amount, interestRateMode, referralCode, onBehalfOf)'s input on Contract; debt goes to OnBehalfOf, Asset to the caller.
+// BorrowRequest is borrow(asset, amount, interestRateMode, referralCode, onBehalfOf)'s input on Contract, sending debt to OnBehalfOf and Asset to the caller.
 type BorrowRequest struct {
 	Contract         *types.Address
 	Asset            *types.Address
@@ -227,7 +227,7 @@ func (r *BorrowRequest) Validate() error {
 	return nil
 }
 
-// RepayRequest is repay(asset, amount, interestRateMode, onBehalfOf)'s input on Contract; MaxAmount repays the caller's own whole debt.
+// RepayRequest is repay(asset, amount, interestRateMode, onBehalfOf)'s input on Contract, where MaxAmount repays the caller's own whole debt.
 type RepayRequest struct {
 	Contract         *types.Address
 	Asset            *types.Address
@@ -468,7 +468,7 @@ func (r *RepayWithPermitRequest) Validate() error {
 	return nil
 }
 
-// RepayWithATokensRequest is repayWithATokens(asset, amount, interestRateMode)'s input on Contract; it repays the caller's own debt by burning its aTokens.
+// RepayWithATokensRequest is repayWithATokens(asset, amount, interestRateMode)'s input on Contract, repaying the caller's own debt by burning its aTokens.
 type RepayWithATokensRequest struct {
 	Contract         *types.Address
 	Asset            *types.Address
@@ -886,7 +886,7 @@ func NewUserAccountData(totalCollateralBase, totalDebtBase, availableBorrowsBase
 	}
 }
 
-// ReserveDataLegacy mirrors DataTypes.ReserveDataLegacy; Configuration is the raw ReserveConfigurationMap word.
+// ReserveDataLegacy mirrors DataTypes.ReserveDataLegacy, where Configuration is the raw ReserveConfigurationMap word.
 type ReserveDataLegacy struct {
 	Configuration               *big.Int
 	LiquidityIndex              *big.Int
@@ -971,7 +971,7 @@ func NewWithdrawEvent(contract, reserve, user, to *types.Address, amount *big.In
 	}
 }
 
-// BorrowEvent mirrors IPool's Borrow event; BorrowRate is in ray.
+// BorrowEvent mirrors IPool's Borrow event, with BorrowRate in ray.
 type BorrowEvent struct {
 	Contract         *types.Address
 	Reserve          *types.Address
@@ -1017,7 +1017,7 @@ func NewRepayEvent(contract, reserve, user, repayer *types.Address, amount *big.
 	}
 }
 
-// LiquidationCallEvent mirrors IPool's LiquidationCall event; DebtToCover is the debt actually repaid and LiquidatedCollateralAmount excludes the protocol fee.
+// LiquidationCallEvent mirrors IPool's LiquidationCall event, where DebtToCover is the debt actually repaid and LiquidatedCollateralAmount excludes the protocol fee.
 type LiquidationCallEvent struct {
 	Contract                   *types.Address
 	CollateralAsset            *types.Address
@@ -1097,7 +1097,7 @@ func (r *GetEModeCategoryRequest) Validate() error {
 	return nil
 }
 
-// SetUserEModeRequest is setUserEMode(categoryId)'s input on Contract; category 0 leaves eMode.
+// SetUserEModeRequest is setUserEMode(categoryId)'s input on Contract, where category 0 leaves eMode.
 type SetUserEModeRequest struct {
 	Contract   *types.Address
 	CategoryID uint8
@@ -1325,7 +1325,7 @@ func (r *IsApprovedPositionManagerRequest) Validate() error {
 	return nil
 }
 
-// EModeCategoryLegacy mirrors DataTypes.EModeCategoryLegacy, what getEModeCategoryData returns on every revision; ltv, threshold and bonus are in basis points.
+// EModeCategoryLegacy mirrors DataTypes.EModeCategoryLegacy, which getEModeCategoryData returns on every revision, with ltv, threshold and bonus in basis points.
 type EModeCategoryLegacy struct {
 	LTV                  uint16
 	LiquidationThreshold uint16

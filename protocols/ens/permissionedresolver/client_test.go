@@ -386,7 +386,7 @@ func TestReadsRejectMalformedResult(t *testing.T) {
 				*e.Result.(*string) = result
 				return nil
 			}).Times(5)
-			p := New(c)
+			p := NewPermissionedResolverReader(c)
 
 			addr, err := p.Addr(t.Context(), nil, NewNameRequest(contract, name))
 			require.Error(t, err)
@@ -413,7 +413,7 @@ func TestReadsRejectMalformedResult(t *testing.T) {
 
 func TestProfileReadsRejectMalformedNameWithoutRPC(t *testing.T) {
 	contract := types.MustNewAddressFromHex("0xeEef3e194152b4AE160c3bdE7eEdE0be2D69c40a")
-	p := New(mocks.NewClient(t))
+	p := NewPermissionedResolverReader(mocks.NewClient(t))
 
 	_, err := p.Addr(t.Context(), nil, NewNameRequest(contract, []byte{0x03, 'e', 't', 'h'}))
 	require.ErrorIs(t, err, ErrDNSDecodingFailed)
@@ -875,7 +875,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		return nil
 	}).Twice()
 
-	text, err := New(c).Text(ctx, nil, NewKeyRequest(contract, name, "url"))
+	text, err := NewPermissionedResolverReader(c).Text(ctx, nil, NewKeyRequest(contract, name, "url"))
 	require.NoError(t, err)
 	require.Equal(t, "https://evmkit.dev", text)
 
@@ -885,7 +885,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		WithGasLimit(90_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, err = New(c).SetText(ctx, bind.NewTransactOptions(key, tmpl), NewSetTextRequest(contract, name, "url", "https://evmkit.dev"))
+	_, err = NewPermissionedResolverWriter(c).SetText(ctx, bind.NewTransactOptions(key, tmpl), NewSetTextRequest(contract, name, "url", "https://evmkit.dev"))
 	require.NoError(t, err)
 }
 
@@ -913,7 +913,7 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 		return &rpc.ResponseError{Code: -32000, Message: "nonce too low"}
 	}).Twice()
 
-	signed, err := New(c).SetName(t.Context(), bind.NewTransactOptions(key, tmpl), NewSetNameRequest(contract, name, "evmkit.eth"))
+	signed, err := NewPermissionedResolverWriter(c).SetName(t.Context(), bind.NewTransactOptions(key, tmpl), NewSetNameRequest(contract, name, "evmkit.eth"))
 	require.ErrorContains(t, err, "permissionedresolver: setName: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotErrorIs(t, err, ErrUnknown)
@@ -951,7 +951,7 @@ func TestABIRejectsUnexpectedContentTypes(t *testing.T) {
 				return nil
 			}).Once()
 
-			record, err := New(c).ABI(t.Context(), nil, NewContentTypesRequest(contract, name, tc.requested))
+			record, err := NewPermissionedResolverReader(c).ABI(t.Context(), nil, NewContentTypesRequest(contract, name, tc.requested))
 			require.ErrorIs(t, err, eip205.ErrUnexpectedContentType)
 			require.EqualError(t, err, "permissionedresolver: abi: eip205: unexpected content type: "+tc.want)
 			require.Nil(t, record)
@@ -986,7 +986,7 @@ func TestResolveMulticallChecksTheResultCount(t *testing.T) {
 				return nil
 			}).Once()
 
-			results, err := New(c).ResolveMulticall(t.Context(), nil, NewResolveMulticallRequest(contract, name, calls))
+			results, err := NewPermissionedResolverReader(c).ResolveMulticall(t.Context(), nil, NewResolveMulticallRequest(contract, name, calls))
 			if tc.want == "" {
 				require.NoError(t, err)
 				require.Equal(t, tc.results, results)

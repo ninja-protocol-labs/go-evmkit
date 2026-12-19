@@ -133,7 +133,7 @@ func TestFactoryReadsMapRevertToErrReverted(t *testing.T) {
 			c := mocks.NewClient(t)
 			c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: data}).Once()
 
-			pool, err := NewFactory(c).CallCreatePool(t.Context(), bind.NewCallOptions().WithFrom(a), NewCreatePoolRequest(factory, a, a, big.NewInt(3000)))
+			pool, err := NewFactoryReader(c).CallCreatePool(t.Context(), bind.NewCallOptions().WithFrom(a), NewCreatePoolRequest(factory, a, a, big.NewInt(3000)))
 			require.Nil(t, pool)
 			require.ErrorIs(t, err, ErrReverted)
 			require.ErrorContains(t, err, "uniswapv3: callCreatePool: reverted: ")
@@ -145,7 +145,7 @@ func TestFactoryReadsMapRevertToErrReverted(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("dial tcp: connection refused")).Once()
 
-	owner, err := NewFactory(c).Owner(t.Context(), nil, NewOwnerRequest(factory))
+	owner, err := NewFactoryReader(c).Owner(t.Context(), nil, NewOwnerRequest(factory))
 	require.Nil(t, owner)
 	require.EqualError(t, err, "uniswapv3: owner: dial tcp: connection refused")
 	require.NotErrorIs(t, err, ErrReverted)
@@ -162,7 +162,7 @@ func TestFactoryReadsRejectMalformedResult(t *testing.T) {
 				*e.Result.(*string) = result
 				return nil
 			}).Times(4)
-			f := NewFactory(c)
+			f := NewFactoryReader(c)
 
 			owner, err := f.Owner(t.Context(), nil, NewOwnerRequest(factory))
 			require.Nil(t, owner)
@@ -320,7 +320,7 @@ func TestFactoryWritesMapEstimateRevertToErrReverted(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x"`)})
 	}).Once()
 
-	signed, err := NewFactory(c).SetOwner(t.Context(), bind.NewTransactOptions(key, tmpl), NewSetOwnerRequest(factory, a))
+	signed, err := NewFactoryWriter(c).SetOwner(t.Context(), bind.NewTransactOptions(key, tmpl), NewSetOwnerRequest(factory, a))
 	require.ErrorIs(t, err, ErrReverted)
 	require.ErrorContains(t, err, "uniswapv3: setOwner: reverted: ")
 	require.Nil(t, signed)
@@ -343,7 +343,7 @@ func TestFactoryWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("dial tcp: connection refused")).Twice()
 
-	signed, err := NewFactory(c).CreatePool(t.Context(), bind.NewTransactOptions(key, tmpl), NewCreatePoolRequest(factory, a, b, big.NewInt(3000)))
+	signed, err := NewFactoryWriter(c).CreatePool(t.Context(), bind.NewTransactOptions(key, tmpl), NewCreatePoolRequest(factory, a, b, big.NewInt(3000)))
 	require.ErrorContains(t, err, "uniswapv3: createPool: ")
 	require.ErrorContains(t, err, "connection refused")
 	require.NotErrorIs(t, err, ErrReverted)
@@ -376,7 +376,7 @@ func TestFactoryCallsPropagateContext(t *testing.T) {
 		return nil
 	}).Twice()
 
-	_, err = NewFactory(c).Owner(ctx, nil, NewOwnerRequest(factory))
+	_, err = NewFactoryReader(c).Owner(ctx, nil, NewOwnerRequest(factory))
 	require.NoError(t, err)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
@@ -385,6 +385,6 @@ func TestFactoryCallsPropagateContext(t *testing.T) {
 		WithGasLimit(3_000_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, err = NewFactory(c).SetOwner(ctx, bind.NewTransactOptions(key, tmpl), NewSetOwnerRequest(factory, a))
+	_, err = NewFactoryWriter(c).SetOwner(ctx, bind.NewTransactOptions(key, tmpl), NewSetOwnerRequest(factory, a))
 	require.NoError(t, err)
 }

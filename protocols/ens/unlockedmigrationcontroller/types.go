@@ -8,7 +8,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// MigrationData is LibMigration.Data: where the v2 registration of Label goes; Validate rejects a zero Owner, which _inject reverts with InvalidOwner.
+// MigrationData is LibMigration.Data for Label's v2 registration, and Validate rejects a zero Owner, which _inject reverts with InvalidOwner.
 type MigrationData struct {
 	Label       string
 	Owner       *types.Address
@@ -175,7 +175,7 @@ func (r *MigrateBatchRequest) Validate() error {
 	return nil
 }
 
-// TokenError is NameDataMismatch(tokenId) or NameIsLocked(tokenId); it unwraps to the matching sentinel.
+// TokenError is NameDataMismatch(tokenId) or NameIsLocked(tokenId) and unwraps to the matching sentinel.
 type TokenError struct {
 	Err     error
 	TokenID *big.Int

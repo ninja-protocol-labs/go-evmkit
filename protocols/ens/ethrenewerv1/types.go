@@ -7,7 +7,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// SyncWrapperRequest is the input of syncWrapper(Labels) on Contract; an empty Labels is a no-op the contract accepts.
+// SyncWrapperRequest is the input of syncWrapper(Labels) on Contract, where an empty Labels is a no-op the contract accepts.
 type SyncWrapperRequest struct {
 	Contract *types.Address
 	Labels   []string

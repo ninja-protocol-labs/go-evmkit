@@ -12,8 +12,7 @@ import (
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
-// Function signatures from IUniswapV3PoolImmutables/State/DerivedState/Actions/OwnerActions,
-// for encoding calls and decoding results.
+// Function signatures from IUniswapV3PoolImmutables/State/DerivedState/Actions/OwnerActions, for encoding calls and decoding results.
 var (
 	// Immutables
 	poolFactoryFn         = abi.NewFunction("factory", nil, abi.NewTypes(abi.Address))
@@ -126,11 +125,8 @@ var (
 	}, false)
 )
 
-// UniswapV3Pool's require reasons, decoded via abi.DecodeRevert -- unlike UniswapV3Factory,
-// most (not all) of Pool's requires carry a short reason string. Some of these live not in
-// UniswapV3Pool.sol itself but in a library it imports (Position/Tick/TickMath/Oracle/
-// LiquidityMath/TransferHelper) -- a library's require still reverts as if it were Pool's own,
-// since "using X for Y" inlines the library's code into Pool's call context.
+// UniswapV3Pool's require reasons, decoded via abi.DecodeRevert, since unlike the factory most of Pool's requires carry a short reason string.
+// Some come from libraries Pool uses (Position/Tick/TickMath/Oracle/LiquidityMath/TransferHelper), which revert in Pool's own call context.
 const (
 	reasonLocked                           = "LOK"
 	reasonTickLowerGreaterThanOrEqualUpper = "TLU"
@@ -156,9 +152,7 @@ const (
 	reasonTransferFailed                   = "TF"
 )
 
-// ErrLocked, etc. mirror UniswapV3Pool's revert reasons, for errors.Is. ErrReverted catches
-// every reasonless require (the onlyFactoryOwner/zero-amount checks and internal invariants),
-// same as UniswapV3Factory.
+// ErrLocked, etc. mirror UniswapV3Pool's revert reasons for errors.Is, and ErrReverted catches every reasonless require, as for UniswapV3Factory.
 var (
 	ErrLocked                      = errors.New("pool locked")
 	ErrTickLowerGreaterThanOrEqual = errors.New("tickLower >= tickUpper")
@@ -455,9 +449,7 @@ func DecodeTicks(data []byte) (*TickInfo, error) {
 	), nil
 }
 
-// EncodeTickBitmap returns the calldata for tickBitmap(wordPosition). wordPosition is int16 in
-// the ABI, not int256 -- abi.encodeInt requires the matching native Go type for widths of
-// 8/16/32/64 bits, not *big.Int.
+// EncodeTickBitmap returns the calldata for tickBitmap(wordPosition), taking an int16 because abi.encodeInt needs the native Go type for 8/16/32/64-bit widths.
 func EncodeTickBitmap(wordPosition int16) ([]byte, error) {
 	data, err := tickBitmapFn.EncodeCall(wordPosition)
 	if err != nil {
@@ -556,9 +548,7 @@ func DecodePoolObservations(data []byte) (*ObservationInfo, error) {
 	return NewObservationInfo(big.NewInt(int64(blockTimestamp)), tickCumulative, secondsPerLiquidityCumulativeX128, initialized), nil
 }
 
-// EncodeObserve returns the calldata for observe(secondsAgos). secondsAgos is uint32[] in the
-// ABI, not uint256[] -- abi.encodeUint requires the matching native Go type for widths of
-// 8/16/32/64 bits, not *big.Int.
+// EncodeObserve returns the calldata for observe(secondsAgos), taking []uint32 because abi.encodeUint needs the native Go type for 8/16/32/64-bit widths.
 func EncodeObserve(secondsAgos []uint32) ([]byte, error) {
 	data, err := observeFn.EncodeCall(secondsAgos)
 	if err != nil {
@@ -775,8 +765,7 @@ func EncodeFlash(recipient *types.Address, amount0, amount1 *big.Int, callbackDa
 }
 
 // EncodeIncreaseObservationCardinalityNext returns the calldata for increaseObservationCardinalityNext(observationCardinalityNext).
-// observationCardinalityNext is uint16 in the ABI, not uint256 -- abi.encodeUint requires the
-// matching native Go type for widths of 8/16/32/64 bits, not *big.Int.
+// It takes a uint16 because abi.encodeUint needs the native Go type for 8/16/32/64-bit widths, not *big.Int.
 func EncodeIncreaseObservationCardinalityNext(observationCardinalityNext uint16) ([]byte, error) {
 	data, err := increaseObservationCardinalityNextFn.EncodeCall(observationCardinalityNext)
 	if err != nil {
@@ -785,9 +774,7 @@ func EncodeIncreaseObservationCardinalityNext(observationCardinalityNext uint16)
 	return data, nil
 }
 
-// EncodeSetFeeProtocol returns the calldata for setFeeProtocol(feeProtocol0, feeProtocol1).
-// feeProtocol0/feeProtocol1 are uint8 in the ABI, not uint256 -- abi.encodeUint requires the
-// matching native Go type for widths of 8/16/32/64 bits, not *big.Int.
+// EncodeSetFeeProtocol returns the calldata for setFeeProtocol(feeProtocol0, feeProtocol1), taking uint8s because abi.encodeUint needs native 8/16/32/64-bit types.
 func EncodeSetFeeProtocol(feeProtocol0, feeProtocol1 uint8) ([]byte, error) {
 	data, err := setFeeProtocolFn.EncodeCall(feeProtocol0, feeProtocol1)
 	if err != nil {

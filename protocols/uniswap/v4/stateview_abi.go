@@ -257,7 +257,7 @@ func DecodeGetPositionInfo(data []byte) (*PositionState, error) {
 	return NewPositionState(liquidity, feeGrowthInside0LastX128, feeGrowthInside1LastX128), nil
 }
 
-// EncodeGetPositionInfoByID returns the calldata for getPositionInfo(poolId, positionId); see CalculatePositionKey for positionId.
+// EncodeGetPositionInfoByID returns the calldata for getPositionInfo(poolId, positionId), with positionId from CalculatePositionKey.
 func EncodeGetPositionInfoByID(poolID PoolID, positionID [32]byte) ([]byte, error) {
 	data, err := getPositionInfoByIDFn.EncodeCall(poolID[:], positionID[:])
 	if err != nil {

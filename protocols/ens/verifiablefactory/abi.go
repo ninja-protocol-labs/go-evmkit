@@ -69,7 +69,7 @@ func OuterSalt(deployer *types.Address, salt *big.Int) (*types.Hash, error) {
 	return core.Keccak256(encoded), nil
 }
 
-// ComputeProxyAddress returns the address factory deploys deployer's salt proxy at, offline; proxyLogic is the factory's proxyLogic().
+// ComputeProxyAddress returns, offline, the address factory deploys deployer's salt proxy at, where proxyLogic is the factory's proxyLogic().
 func ComputeProxyAddress(factory, proxyLogic, deployer *types.Address, salt *big.Int) (*types.Address, error) {
 	if factory == nil || proxyLogic == nil || deployer == nil || salt == nil {
 		return nil, errors.New("verifiablefactory: computeProxyAddress: factory, proxy logic, deployer and salt are required")
@@ -98,7 +98,7 @@ func EncodeProxyLogic() []byte {
 	return proxyLogicFn.SelectorBytes()
 }
 
-// EncodeDeployProxy returns the calldata for deployProxy(implementation, salt, data); nil data encodes as empty bytes.
+// EncodeDeployProxy returns the calldata for deployProxy(implementation, salt, data), encoding nil data as empty bytes.
 func EncodeDeployProxy(implementation *types.Address, salt *big.Int, data []byte) ([]byte, error) {
 	if data == nil {
 		data = []byte{}
@@ -150,7 +150,7 @@ func EncodeInitialize(implementation *types.Address, data []byte) ([]byte, error
 	return calldata, nil
 }
 
-// EncodeUpgradeToAndCall returns the calldata for upgradeToAndCall(newImplementation, data); nil data encodes as empty bytes.
+// EncodeUpgradeToAndCall returns the calldata for upgradeToAndCall(newImplementation, data), encoding nil data as empty bytes.
 func EncodeUpgradeToAndCall(newImplementation *types.Address, data []byte) ([]byte, error) {
 	if data == nil {
 		data = []byte{}
@@ -206,7 +206,7 @@ func DecodeCanUpgradeFrom(data []byte) (bool, error) {
 	return ok, nil
 }
 
-// ExtractProxyDeployed pulls every ProxyDeployed log out of logs; filter by Contract afterward.
+// ExtractProxyDeployed pulls every ProxyDeployed log out of logs, so filter by Contract afterward.
 func ExtractProxyDeployed(logs []core.Log) ([]ProxyDeployedEvent, error) {
 	var events []ProxyDeployedEvent
 	for i, log := range logs {
@@ -248,7 +248,7 @@ func ExtractProxyDeployed(logs []core.Log) ([]ProxyDeployedEvent, error) {
 	return events, nil
 }
 
-// DecodeError maps factory and UUPSProxyLogic revert data to sentinels or typed errors; anything else is ErrUnknown.
+// DecodeError maps factory and UUPSProxyLogic revert data to sentinels or typed errors, and anything else to ErrUnknown.
 func DecodeError(data []byte) error {
 	if len(data) < 4 {
 		return fmt.Errorf("%w: 0x%x", ErrUnknown, data)
@@ -299,7 +299,7 @@ func DecodeError(data []byte) error {
 	}
 }
 
-// MapRevertError decodes a revert with DecodeError, deferring to erc1967.MapRevertError for OpenZeppelin proxy and UUPS errors; a transport failure is returned unchanged.
+// MapRevertError decodes a revert with DecodeError, deferring to erc1967.MapRevertError for OpenZeppelin proxy and UUPS errors, and returns a transport failure unchanged.
 func MapRevertError(err error) error {
 	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
 	if ok && rpcErr == nil {

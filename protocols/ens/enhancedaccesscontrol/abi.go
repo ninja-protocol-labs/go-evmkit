@@ -30,7 +30,7 @@ func RoleBitmap(nybbles ...uint) (*big.Int, error) {
 	return bitmap, nil
 }
 
-// MustRoleBitmap is RoleBitmap for constant nybbles; it panics past MaxNybble.
+// MustRoleBitmap is RoleBitmap for constant nybbles and panics past MaxNybble.
 func MustRoleBitmap(nybbles ...uint) *big.Int {
 	bitmap, err := RoleBitmap(nybbles...)
 	if err != nil {
@@ -222,7 +222,7 @@ func DecodeBool(data []byte) (bool, error) {
 	return v, nil
 }
 
-// DecodeError maps EnhancedAccessControl revert data to its sentinel or typed error; Error(string) keeps its reason.
+// DecodeError maps EnhancedAccessControl revert data to its sentinel or typed error, and Error(string) keeps its reason.
 func DecodeError(data []byte) error {
 	if len(data) < 4 {
 		return fmt.Errorf("%w: 0x%x", ErrUnknown, data)

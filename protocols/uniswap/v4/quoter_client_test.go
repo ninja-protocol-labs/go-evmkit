@@ -113,7 +113,7 @@ func TestQuoterReadsDefaultToLatestWithoutFrom(t *testing.T) {
 		return nil
 	}).Once()
 
-	quote, err := NewQuoter(c).CallQuoteExactInputSingle(t.Context(), nil, NewQuoteExactInputSingleRequest(testPoolManager, NewQuoteExactSingleParams(key, false, big.NewInt(5), nil)))
+	quote, err := NewQuoterQuotesReader(c).CallQuoteExactInputSingle(t.Context(), nil, NewQuoteExactInputSingleRequest(testPoolManager, NewQuoteExactSingleParams(key, false, big.NewInt(5), nil)))
 	require.NoError(t, err)
 	require.Zero(t, big.NewInt(9).Cmp(quote.AmountOut))
 	require.Zero(t, big.NewInt(1).Cmp(quote.GasEstimate))
@@ -168,7 +168,7 @@ func TestQuoterCallsMapRevertToSentinel(t *testing.T) {
 			c := mocks.NewClient(t)
 			c.EXPECT().Call(mock.Anything, mock.Anything).Return(rpcErr).Once()
 
-			quote, err := NewQuoter(c).CallQuoteExactOutputSingle(t.Context(), nil, NewQuoteExactOutputSingleRequest(quoter, NewQuoteExactSingleParams(key, true, big.NewInt(1), nil)))
+			quote, err := NewQuoterQuotesReader(c).CallQuoteExactOutputSingle(t.Context(), nil, NewQuoteExactOutputSingleRequest(quoter, NewQuoteExactSingleParams(key, true, big.NewInt(1), nil)))
 			require.Nil(t, quote)
 			require.ErrorContains(t, err, "uniswapv4: callQuoteExactOutputSingle: ")
 			for _, want := range tc.want {
@@ -269,7 +269,7 @@ func TestQuoterReadsPassThroughTransportError(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("dial tcp: connection refused")).Once()
 
-	msgSender, err := NewQuoter(c).MsgSender(t.Context(), nil, NewMsgSenderRequest(testPoolManager))
+	msgSender, err := NewQuoterImmutablesReader(c).MsgSender(t.Context(), nil, NewMsgSenderRequest(testPoolManager))
 	require.Nil(t, msgSender)
 	require.EqualError(t, err, "uniswapv4: quoterMsgSender: dial tcp: connection refused")
 	require.NotErrorIs(t, err, ErrUnknown)
@@ -288,7 +288,7 @@ func TestQuoterCallsPropagateContext(t *testing.T) {
 		return nil
 	}).Once()
 
-	poolManager, err := NewQuoter(c).PoolManager(ctx, nil, NewPoolManagerRequest(testPoolManager))
+	poolManager, err := NewQuoterImmutablesReader(c).PoolManager(ctx, nil, NewPoolManagerRequest(testPoolManager))
 	require.NoError(t, err)
 	require.True(t, poolManager.Equal(testHooks))
 }

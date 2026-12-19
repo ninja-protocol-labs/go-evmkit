@@ -246,7 +246,7 @@ func NewRolesChangedEvent(contract *types.Address, resource *big.Int, account *t
 	}
 }
 
-// AccountRolesError is EACUnauthorizedAccountRoles, EACCannotGrantRoles or EACCannotRevokeRoles(resource, roleBitmap, account); it unwraps to the matching sentinel.
+// AccountRolesError is EACUnauthorizedAccountRoles, EACCannotGrantRoles or EACCannotRevokeRoles(resource, roleBitmap, account) and unwraps to the matching sentinel.
 type AccountRolesError struct {
 	Err        error
 	Resource   *big.Int
@@ -271,7 +271,7 @@ func (e *AccountRolesError) Unwrap() error {
 	return e.Err
 }
 
-// AssigneesError is EACMaxAssignees or EACMinAssignees(resource, role): a role count would leave 0-15; it unwraps to the matching sentinel.
+// AssigneesError is EACMaxAssignees or EACMinAssignees(resource, role), raised when a role count would leave 0-15, and unwraps to the matching sentinel.
 type AssigneesError struct {
 	Err      error
 	Resource *big.Int

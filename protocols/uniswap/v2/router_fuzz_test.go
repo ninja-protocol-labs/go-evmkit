@@ -202,7 +202,7 @@ func FuzzRouterSwapExactETHForTokensThroughClient(f *testing.F) {
 		}).Once()
 
 		opts := bind.NewTransactOptions(key, tmpl)
-		signed, err := NewRouter(c).SwapExactETHForTokens(t.Context(), opts, NewSwapExactETHForTokensRequest(router, amountOutMin, path, to, deadline, amountIn))
+		signed, err := NewRouterWriter(c).SwapExactETHForTokens(t.Context(), opts, NewSwapExactETHForTokensRequest(router, amountOutMin, path, to, deadline, amountIn))
 		require.NoError(t, err)
 		hash, err := signed.Hash()
 		require.NoError(t, err)
@@ -264,7 +264,7 @@ func FuzzRouterReadsSurviveArbitraryResult(f *testing.F) {
 			*e.Result.(*string) = encoding.Hex.EncodePrefixed(result)
 			return nil
 		}).Times(6)
-		r := NewRouter(c)
+		r := NewRouterReader(c)
 
 		weth, err := r.WETH(t.Context(), nil, NewWETHRequest(router))
 		require.True(t, (err == nil) != (weth == nil))

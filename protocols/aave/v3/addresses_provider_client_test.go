@@ -96,7 +96,7 @@ func TestAddressesProviderReadsSendCallAndDecode(t *testing.T) {
 
 func TestAddressesProviderReadsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	provider := types.MustNewAddressFromHex("0xE4C23309117Aa30342BFaae6c95c6478e0A4Ad00")
-	p := NewPoolAddressesProvider(mocks.NewClient(t))
+	p := NewPoolAddressesProviderReader(mocks.NewClient(t))
 	ctx := t.Context()
 
 	market, err := p.GetMarketID(ctx, nil, nil)
@@ -135,7 +135,7 @@ func TestAddressesProviderReadsRejectMalformedResult(t *testing.T) {
 				*e.Result.(*string) = result
 				return nil
 			}).Times(9)
-			p := NewPoolAddressesProvider(c)
+			p := NewPoolAddressesProviderReader(c)
 			ctx := t.Context()
 			req := NewAddressesProviderRequest(provider)
 
@@ -168,7 +168,7 @@ func TestAddressesProviderReadsKeepRevertAndTransportErrors(t *testing.T) {
 	revert := &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0xdeadbeef"`)}
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(fmt.Errorf("rpc: eth_call: %w", revert)).Once()
-	addr, err := NewPoolAddressesProvider(c).GetPool(t.Context(), nil, NewAddressesProviderRequest(provider))
+	addr, err := NewPoolAddressesProviderReader(c).GetPool(t.Context(), nil, NewAddressesProviderRequest(provider))
 	require.Nil(t, addr)
 	require.ErrorIs(t, err, ErrUnknown)
 	var rpcErr *rpc.ResponseError
@@ -178,7 +178,7 @@ func TestAddressesProviderReadsKeepRevertAndTransportErrors(t *testing.T) {
 	dial := errors.New("dial tcp: connection refused")
 	c = mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(dial).Once()
-	market, err := NewPoolAddressesProvider(c).GetMarketID(t.Context(), nil, NewAddressesProviderRequest(provider))
+	market, err := NewPoolAddressesProviderReader(c).GetMarketID(t.Context(), nil, NewAddressesProviderRequest(provider))
 	require.Empty(t, market)
 	require.ErrorIs(t, err, dial)
 	require.False(t, errors.Is(err, ErrUnknown))

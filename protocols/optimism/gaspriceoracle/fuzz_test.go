@@ -123,7 +123,7 @@ func FuzzSendMaxValueLeavesExactlyTheBudget(f *testing.F) {
 			return nil
 		}).Once()
 
-		got, err := New(c).SendMaxValue(t.Context(), bind.NewCallOptions().WithBlock("0x1"), NewSendMaxValueRequest(DefaultGasPriceOracleAddress, txn, balance, bufferPct))
+		got, err := NewGasPriceOracleReader(c).SendMaxValue(t.Context(), bind.NewCallOptions().WithBlock("0x1"), NewSendMaxValueRequest(DefaultGasPriceOracleAddress, txn, balance, bufferPct))
 
 		l1 := new(big.Int).Mul(new(big.Int).SetBytes(bound), new(big.Int).Add(new(big.Int).SetUint64(bufferPct), big.NewInt(100)))
 		l1.Div(l1, big.NewInt(100))
@@ -200,7 +200,7 @@ func FuzzQuoteTxPricesSigningPayload(f *testing.F) {
 			return nil
 		}).Once()
 
-		got, err := New(c).QuoteTx(t.Context(), bind.NewCallOptions().WithBlock("0x1"), NewQuoteTxRequest(DefaultGasPriceOracleAddress, txn, gasEstimate))
+		got, err := NewGasPriceOracleReader(c).QuoteTx(t.Context(), bind.NewCallOptions().WithBlock("0x1"), NewQuoteTxRequest(DefaultGasPriceOracleAddress, txn, gasEstimate))
 		require.NoError(t, err)
 		require.Equal(t, "9", got.L1Fee.String())
 		require.Equal(t, "9", got.OperatorFeeLimit.String())
@@ -238,7 +238,7 @@ func FuzzReceiptFeeTotalsItsParts(f *testing.F) {
 		err = json.Unmarshal(receiptJSON, receipt)
 		require.NoError(t, err)
 
-		got, err := New(mocks.NewClient(t)).ReceiptFee(t.Context(), NewReceiptFeeRequest(DefaultGasPriceOracleAddress, receipt))
+		got, err := NewGasPriceOracleReader(mocks.NewClient(t)).ReceiptFee(t.Context(), NewReceiptFeeRequest(DefaultGasPriceOracleAddress, receipt))
 		if txType == 0x7e {
 			require.ErrorIs(t, err, ErrDepositTx)
 			require.Nil(t, got)

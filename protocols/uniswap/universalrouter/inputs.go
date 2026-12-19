@@ -13,7 +13,7 @@ import (
 	v4 "github.com/ninja-protocol-labs/go-evmkit/protocols/uniswap/v4"
 )
 
-// Input is one command's typed input; Encode validates and returns the bytes the Dispatcher decodes.
+// Input is one command's typed input, whose Encode validates and returns the bytes the Dispatcher decodes.
 type Input interface {
 	Command() Command
 	Validate() error
@@ -35,7 +35,7 @@ func ContractBalance() *big.Int {
 	return v4.ContractBalance()
 }
 
-// V3SwapExactInInput is V3_SWAP_EXACT_IN's input; Path is a packed v3 path and MinHopPriceX36 is empty or one entry per hop.
+// V3SwapExactInInput is V3_SWAP_EXACT_IN's input, where Path is a packed v3 path and MinHopPriceX36 is empty or one entry per hop.
 type V3SwapExactInInput struct {
 	Recipient      *types.Address
 	AmountIn       *big.Int
@@ -113,7 +113,7 @@ func (in *V3SwapExactInInput) Encode() ([]byte, error) {
 	return data, nil
 }
 
-// V3SwapExactOutInput is V3_SWAP_EXACT_OUT's input; Path is the packed v3 path reversed (output token first).
+// V3SwapExactOutInput is V3_SWAP_EXACT_OUT's input, where Path is the packed v3 path reversed (output token first).
 type V3SwapExactOutInput struct {
 	Recipient      *types.Address
 	AmountOut      *big.Int
@@ -544,7 +544,7 @@ func (in *PayPortionFullPrecisionInput) Encode() ([]byte, error) {
 	return data, nil
 }
 
-// V2SwapExactInInput is V2_SWAP_EXACT_IN's input; Path lists at least two tokens and MinHopPriceX36 is empty or len(Path)-1 long.
+// V2SwapExactInInput is V2_SWAP_EXACT_IN's input, where Path lists at least two tokens and MinHopPriceX36 is empty or len(Path)-1 long.
 type V2SwapExactInInput struct {
 	Recipient      *types.Address
 	AmountIn       *big.Int
@@ -632,7 +632,7 @@ func (in *V2SwapExactInInput) Encode() ([]byte, error) {
 	return data, nil
 }
 
-// V2SwapExactOutInput is V2_SWAP_EXACT_OUT's input; Path is in swap order (input token first).
+// V2SwapExactOutInput is V2_SWAP_EXACT_OUT's input, where Path is in swap order (input token first).
 type V2SwapExactOutInput struct {
 	Recipient      *types.Address
 	AmountOut      *big.Int
@@ -887,7 +887,7 @@ func (in *UnwrapWETHInput) Encode() ([]byte, error) {
 	return data, nil
 }
 
-// Permit2TransferFromBatchInput is PERMIT2_TRANSFER_FROM_BATCH's input; every Details[i].From must be the locker.
+// Permit2TransferFromBatchInput is PERMIT2_TRANSFER_FROM_BATCH's input, where every Details[i].From must be the locker.
 type Permit2TransferFromBatchInput struct {
 	Details []permit2.AllowanceTransferDetails
 }
@@ -1314,7 +1314,7 @@ func (in *ExecuteSubPlanInput) Encode() ([]byte, error) {
 	return data, nil
 }
 
-// AcrossV4DepositV3Input is ACROSS_V4_DEPOSIT_V3's input (AcrossV4DepositV3Params); InputAmount may be ContractBalance.
+// AcrossV4DepositV3Input is ACROSS_V4_DEPOSIT_V3's input (AcrossV4DepositV3Params), where InputAmount may be ContractBalance.
 type AcrossV4DepositV3Input struct {
 	Depositor           *types.Address
 	Recipient           *types.Address

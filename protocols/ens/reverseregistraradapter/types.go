@@ -91,7 +91,7 @@ func (r *ClaimRequest) Validate() error {
 	return nil
 }
 
-// AddressError is UnauthorizedNamer(namer) or HCADeploymentNotTrusted(hca); it unwraps to the matching sentinel.
+// AddressError is UnauthorizedNamer(namer) or HCADeploymentNotTrusted(hca) and unwraps to the matching sentinel.
 type AddressError struct {
 	Err     error
 	Address *types.Address

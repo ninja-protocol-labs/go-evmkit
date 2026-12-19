@@ -143,7 +143,7 @@ var (
 	errInvalidContractSignature = abi.NewError("InvalidContractSignature", abi.NewTypes())
 )
 
-// ErrNotApproved, etc. mirror the above custom errors, for errors.Is; SignatureVerification errors map to permit2.ErrInvalidSignature etc.
+// ErrNotApproved, etc. mirror the above custom errors for errors.Is, while SignatureVerification errors map to permit2.ErrInvalidSignature etc.
 var (
 	ErrNotApproved                         = errors.New("caller not approved to modify position")
 	ErrDeadlinePassed                      = errors.New("deadline passed")
@@ -743,7 +743,7 @@ func DecodeActionMintPosition(data []byte) (*MintPositionParams, error) {
 // mintPositionFromDeltasTypes mirrors CalldataDecoder.decodeMintFromDeltasParams: mintPositionTypes minus liquidity.
 var mintPositionFromDeltasTypes = abi.NewTypes(poolKeyTuple, abi.Int24, abi.Int24, abi.Uint128, abi.Uint128, abi.Address, abi.Bytes)
 
-// EncodeActionMintPositionFromDeltas returns the params blob for Actions.MINT_POSITION_FROM_DELTAS; deprecated upstream.
+// EncodeActionMintPositionFromDeltas returns the params blob for Actions.MINT_POSITION_FROM_DELTAS, which is deprecated upstream.
 func EncodeActionMintPositionFromDeltas(p *MintPositionFromDeltasParams) ([]byte, error) {
 	if p == nil {
 		return nil, fmt.Errorf("uniswapv4: encodeActionMintPositionFromDeltas: params must not be nil")
@@ -859,7 +859,7 @@ func DecodeActionIncreaseLiquidity(data []byte) (*big.Int, *big.Int, *big.Int, *
 	return tokenID, liquidity, amount0Max, amount1Max, hookData, nil
 }
 
-// EncodeActionIncreaseLiquidityFromDeltas returns the params blob for Actions.INCREASE_LIQUIDITY_FROM_DELTAS; deprecated upstream.
+// EncodeActionIncreaseLiquidityFromDeltas returns the params blob for Actions.INCREASE_LIQUIDITY_FROM_DELTAS, which is deprecated upstream.
 func EncodeActionIncreaseLiquidityFromDeltas(tokenID, amount0Max, amount1Max *big.Int, hookData []byte) ([]byte, error) {
 	data, err := abi.Pack(abi.NewTypes(abi.Uint256, abi.Uint128, abi.Uint128, abi.Bytes), tokenID, amount0Max, amount1Max, hookData)
 	if err != nil {
@@ -1139,7 +1139,7 @@ func DecodeActionUnwrap(data []byte) (*big.Int, error) {
 	return amount, nil
 }
 
-// mapPositionManagerRevertError maps a PositionManager custom error in err to its sentinel; anything else (PoolManager reverts bubbling out of unlock) falls through to PoolManager's mapper.
+// mapPositionManagerRevertError maps a PositionManager custom error in err to its sentinel, letting anything else (PoolManager reverts bubbling out of unlock) fall through to PoolManager's mapper.
 func mapPositionManagerRevertError(err error) error {
 	if rpcErr, ok := errors.AsType[*rpc.ResponseError](err); ok && rpcErr == nil {
 		return nil

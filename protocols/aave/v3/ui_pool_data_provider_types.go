@@ -60,7 +60,7 @@ func (r *UiMarketRequest) Validate() error {
 	return nil
 }
 
-// UiUserReservesRequest is getUserReservesData(provider, user)'s input on Contract; V3.8 reverts with Panic(0x32) for the zero user.
+// UiUserReservesRequest is getUserReservesData(provider, user)'s input on Contract, and V3.8 reverts with Panic(0x32) for the zero user.
 type UiUserReservesRequest struct {
 	Contract *types.Address
 	Provider *types.Address
@@ -95,7 +95,7 @@ func (r *UiUserReservesRequest) Validate() error {
 	return nil
 }
 
-// UiAggregatedReserveData mirrors IUiPoolDataProviderV3.AggregatedReserveData; V3.8 zeroes the debt ceiling, siloed and isolation fields, older deployments may fill them.
+// UiAggregatedReserveData mirrors IUiPoolDataProviderV3.AggregatedReserveData, whose debt ceiling, siloed and isolation fields V3.8 zeroes but older deployments may fill.
 type UiAggregatedReserveData struct {
 	UnderlyingAsset                *types.Address
 	Name                           string
@@ -255,7 +255,7 @@ func NewUiReservesData(reserves []UiAggregatedReserveData, baseCurrency UiBaseCu
 	}
 }
 
-// UiUserReserveData mirrors IUiPoolDataProviderV3.UserReserveData; balances are scaled and the collateral flag is read at the getReservesList index, not the reserve id.
+// UiUserReserveData mirrors IUiPoolDataProviderV3.UserReserveData, with scaled balances and the collateral flag read at the getReservesList index, not the reserve id.
 type UiUserReserveData struct {
 	UnderlyingAsset                *types.Address
 	ScaledATokenBalance            *big.Int
@@ -285,7 +285,7 @@ func NewUiUserReservesData(reserves []UiUserReserveData, eModeCategory uint8) *U
 	}
 }
 
-// EModeCategory mirrors DataTypes.EModeCategory; ltv, threshold and bonus are in basis points.
+// EModeCategory mirrors DataTypes.EModeCategory, with ltv, threshold and bonus in basis points.
 type EModeCategory struct {
 	LTV                  uint16
 	LiquidationThreshold uint16

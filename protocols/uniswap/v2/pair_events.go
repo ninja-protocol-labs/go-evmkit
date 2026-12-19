@@ -9,7 +9,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// ExtractMint pulls every Mint-shaped log out of logs, from any pair; filter by Contract afterward.
+// ExtractMint pulls every Mint-shaped log out of logs from any pair, so filter by Contract afterward.
 func ExtractMint(logs []core.Log) ([]MintEvent, error) {
 	var mints []MintEvent
 	for i, log := range logs {
@@ -47,7 +47,7 @@ func ExtractMint(logs []core.Log) ([]MintEvent, error) {
 	return mints, nil
 }
 
-// ExtractBurn pulls every Burn-shaped log out of logs, from any pair; filter by Contract afterward.
+// ExtractBurn pulls every Burn-shaped log out of logs from any pair, so filter by Contract afterward.
 func ExtractBurn(logs []core.Log) ([]BurnEvent, error) {
 	var burns []BurnEvent
 	for i, log := range logs {
@@ -89,7 +89,7 @@ func ExtractBurn(logs []core.Log) ([]BurnEvent, error) {
 	return burns, nil
 }
 
-// ExtractSwap pulls every Swap-shaped log out of logs, from any pair; filter by Contract afterward.
+// ExtractSwap pulls every Swap-shaped log out of logs from any pair, so filter by Contract afterward.
 func ExtractSwap(logs []core.Log) ([]SwapEvent, error) {
 	var swaps []SwapEvent
 	for i, log := range logs {
@@ -139,7 +139,7 @@ func ExtractSwap(logs []core.Log) ([]SwapEvent, error) {
 	return swaps, nil
 }
 
-// ExtractSync pulls every Sync-shaped log out of logs, from any pair; filter by Contract afterward.
+// ExtractSync pulls every Sync-shaped log out of logs from any pair, so filter by Contract afterward.
 func ExtractSync(logs []core.Log) ([]SyncEvent, error) {
 	var syncs []SyncEvent
 	for i, log := range logs {

@@ -400,7 +400,7 @@ func TestPoolReadsMapRevertToSentinel(t *testing.T) {
 		c := mocks.NewClient(t)
 		c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: data}).Once()
 
-		snapshot, err := NewPool(c).SnapshotCumulativesInside(t.Context(), nil, NewSnapshotCumulativesInsideRequest(pool, big.NewInt(-60), big.NewInt(60)))
+		snapshot, err := NewPoolDerivedStateReader(c).SnapshotCumulativesInside(t.Context(), nil, NewSnapshotCumulativesInsideRequest(pool, big.NewInt(-60), big.NewInt(60)))
 		require.Nil(t, snapshot)
 		require.ErrorIs(t, err, ErrReverted)
 		require.ErrorContains(t, err, "uniswapv3: snapshotCumulativesInside: reverted: ")
@@ -409,7 +409,7 @@ func TestPoolReadsMapRevertToSentinel(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("dial tcp: connection refused")).Once()
 
-	liquidity, err := NewPool(c).Liquidity(t.Context(), nil, NewLiquidityRequest(pool))
+	liquidity, err := NewPoolStateReader(c).Liquidity(t.Context(), nil, NewLiquidityRequest(pool))
 	require.Nil(t, liquidity)
 	require.EqualError(t, err, "uniswapv3: liquidity: dial tcp: connection refused")
 	require.NotErrorIs(t, err, ErrReverted)
@@ -696,7 +696,7 @@ func TestPoolWritesMapEstimateRevertToSentinel(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revert) + `"`)})
 	}).Once()
 
-	signed, err := NewPool(c).Initialize(t.Context(), bind.NewTransactOptions(key, tmpl), NewInitializeRequest(pool, new(big.Int).Lsh(big.NewInt(1), 96)))
+	signed, err := NewPoolActionsWriter(c).Initialize(t.Context(), bind.NewTransactOptions(key, tmpl), NewInitializeRequest(pool, new(big.Int).Lsh(big.NewInt(1), 96)))
 	require.ErrorIs(t, err, ErrAlreadyInitialized)
 	require.NotErrorIs(t, err, ErrReverted)
 	require.ErrorContains(t, err, "uniswapv3: initialize: ")
@@ -719,7 +719,7 @@ func TestPoolWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("dial tcp: connection refused")).Twice()
 
-	signed, err := NewPool(c).Collect(t.Context(), bind.NewTransactOptions(key, tmpl), NewPoolCollectRequest(pool, b, big.NewInt(-60), big.NewInt(60), big.NewInt(1), big.NewInt(1)))
+	signed, err := NewPoolActionsWriter(c).Collect(t.Context(), bind.NewTransactOptions(key, tmpl), NewPoolCollectRequest(pool, b, big.NewInt(-60), big.NewInt(60), big.NewInt(1), big.NewInt(1)))
 	require.ErrorContains(t, err, "uniswapv3: collect: ")
 	require.ErrorContains(t, err, "connection refused")
 	require.NotErrorIs(t, err, ErrReverted)
@@ -751,7 +751,7 @@ func TestPoolCallsPropagateContext(t *testing.T) {
 		return nil
 	}).Twice()
 
-	_, err = NewPool(c).Liquidity(ctx, nil, NewLiquidityRequest(pool))
+	_, err = NewPoolStateReader(c).Liquidity(ctx, nil, NewLiquidityRequest(pool))
 	require.NoError(t, err)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
@@ -760,6 +760,6 @@ func TestPoolCallsPropagateContext(t *testing.T) {
 		WithGasLimit(3_000_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, err = NewPool(c).IncreaseObservationCardinalityNext(ctx, bind.NewTransactOptions(key, tmpl), NewIncreaseObservationCardinalityNextRequest(pool, 2))
+	_, err = NewPoolActionsWriter(c).IncreaseObservationCardinalityNext(ctx, bind.NewTransactOptions(key, tmpl), NewIncreaseObservationCardinalityNextRequest(pool, 2))
 	require.NoError(t, err)
 }

@@ -27,8 +27,8 @@ func NewSetCodeTxBuilder(nodeInterface *types.Address) *SetCodeTxBuilder {
 	}
 }
 
-// Build prices the authorization list on NodeInterface and builds cfg with that poster gas added to its extra gas; an explicit GasLimit skips the pricing.
-func (b *SetCodeTxBuilder) Build(ctx context.Context, cfg tx.Configurator, cli rpc.Client) (core.Transaction, error) {
+// Build prices the authorization list on NodeInterface and builds cfg with that poster gas added to its extra gas, unless an explicit GasLimit skips the pricing.
+func (b *SetCodeTxBuilder) Build(ctx context.Context, cfg tx.Configurator, c rpc.Client) (core.Transaction, error) {
 	sc, ok := cfg.(*tx.SetCodeTxConfigurator)
 	if !ok {
 		return nil, fmt.Errorf("nodeinterface: set code builder: %w: %T", tx.ErrConfiguratorMismatch, cfg)
@@ -37,7 +37,7 @@ func (b *SetCodeTxBuilder) Build(ctx context.Context, cfg tx.Configurator, cli r
 		return nil, fmt.Errorf("nodeinterface: set code builder: configurator is nil")
 	}
 	if sc.GasLimit() != nil {
-		return tx.NewSetCodeTxBuilder().Build(ctx, sc, cli)
+		return tx.NewSetCodeTxBuilder().Build(ctx, sc, c)
 	}
 
 	opts := bind.NewCallOptions().WithFrom(sc.From()).WithStateOverride(sc.StateOverride())
@@ -46,7 +46,7 @@ func (b *SetCodeTxBuilder) Build(ctx context.Context, cfg tx.Configurator, cli r
 	}
 
 	req := NewAuthorizationPosterGasRequest(b.nodeInterface, sc.To(), sc.Data(), sc.AuthorizationList())
-	posterGas, err := New(cli).AuthorizationPosterGas(ctx, opts, req)
+	posterGas, err := NewNodeInterfaceReader(c).AuthorizationPosterGas(ctx, opts, req)
 	if err != nil {
 		return nil, fmt.Errorf("nodeinterface: set code builder: %w", err)
 	}
@@ -56,7 +56,7 @@ func (b *SetCodeTxBuilder) Build(ctx context.Context, cfg tx.Configurator, cli r
 
 	cp := *sc
 	cp.WithExtraGas(posterGas + sc.ExtraGas())
-	return tx.NewSetCodeTxBuilder().Build(ctx, &cp, cli)
+	return tx.NewSetCodeTxBuilder().Build(ctx, &cp, c)
 }
 
 // SetCodeTemplate serves a finished tx.SetCodeTxConfigurator to bind.TransactOptions on Nitro chains, building every call with SetCodeTxBuilder.
@@ -67,7 +67,8 @@ type SetCodeTemplate struct {
 
 var _ tx.Template = (*SetCodeTemplate)(nil)
 
-// NewSetCodeTemplate wraps cfg, set up beforehand with its With methods, so bind builds its calls with NewSetCodeTxBuilder(nodeInterface); later changes to cfg still apply.
+// NewSetCodeTemplate wraps cfg, set up beforehand with its With methods, so bind builds its calls with NewSetCodeTxBuilder(nodeInterface).
+// Later changes to cfg still apply.
 func NewSetCodeTemplate(nodeInterface *types.Address, cfg *tx.SetCodeTxConfigurator) *SetCodeTemplate {
 	return &SetCodeTemplate{
 		cfg:           cfg,

@@ -13,7 +13,7 @@ import (
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
-// reserveDataLegacyTuple mirrors DataTypes.ReserveDataLegacy; configuration is the one-word ReserveConfigurationMap.
+// reserveDataLegacyTuple mirrors DataTypes.ReserveDataLegacy, where configuration is the one-word ReserveConfigurationMap.
 var reserveDataLegacyTuple = abi.Tuple(
 	abi.Tuple(abi.Uint256),
 	abi.Uint128,
@@ -862,7 +862,7 @@ func EncodeIsApprovedPositionManager(user, positionManager *types.Address) ([]by
 	return data, nil
 }
 
-// DecodeGetEModeCategoryData decodes the return data of getEModeCategoryData; PriceSource is the zero address from v3.2 on.
+// DecodeGetEModeCategoryData decodes the return data of getEModeCategoryData, whose PriceSource is the zero address from v3.2 on.
 func DecodeGetEModeCategoryData(data []byte) (*EModeCategoryLegacy, error) {
 	fields, err := getEModeCategoryDataFn.DecodeSingleReturn[[]any](data)
 	if err != nil {

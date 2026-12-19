@@ -287,11 +287,11 @@ func TestReadsRejectMalformedResult(t *testing.T) {
 		return nil
 	}).Times(3)
 
-	_, err := New(c).NameWrapper(t.Context(), nil, ethregistrar.NewContractRequest(contract))
+	_, err := NewETHRenewerV1Reader(c).NameWrapper(t.Context(), nil, ethregistrar.NewContractRequest(contract))
 	require.Error(t, err)
-	_, err = New(c).GracePeriod(t.Context(), nil, ethregistrar.NewContractRequest(contract))
+	_, err = NewETHRenewerV1Reader(c).GracePeriod(t.Context(), nil, ethregistrar.NewContractRequest(contract))
 	require.Error(t, err)
-	_, err = New(c).IsRenewable(t.Context(), nil, ethregistrar.NewLabelRequest(contract, "test"))
+	_, err = NewETHRenewerV1Reader(c).IsRenewable(t.Context(), nil, ethregistrar.NewLabelRequest(contract, "test"))
 	require.Error(t, err)
 }
 

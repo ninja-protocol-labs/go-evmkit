@@ -1,9 +1,6 @@
-// Package v2 encodes calls to and decodes results from Uniswap V2 (Factory,
-// Pair, Router02): a constant-product (x*y=k) AMM for swapping and providing
-// liquidity between two ERC-20 tokens.
+// Package v2 encodes calls to and decodes results from the Uniswap V2 constant-product (x*y=k) AMM (Factory, Pair, Router02) for ERC-20 pairs.
 //
-// Official Factory/Router02 deployment addresses per network, from
-// https://docs.uniswap.org/contracts/v2/reference/smart-contracts/v2-deployments:
+// Official Factory/Router02 deployment addresses per network, from https://docs.uniswap.org/contracts/v2/reference/smart-contracts/v2-deployments:
 //
 //	Network          Factory                                     V2Router02
 //	Mainnet          0x5C69bEe701ef814a2B6a3EDD4B1652CB9cc5aA6f   0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D

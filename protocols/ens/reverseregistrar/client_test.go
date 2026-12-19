@@ -136,11 +136,11 @@ func TestReadsMapRevertToSentinel(t *testing.T) {
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(fmt.Errorf("rpc: eth_call: %w", &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x08c379a00000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000005b526576657273655265676973747261723a2043616c6c6572206973206e6f74206120636f6e74726f6c6c6572206f7220617574686f72697365642062792061646472657373206f7220746865206164647265737320697473656c660000000000"`)})).Once()
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(fmt.Errorf("rpc: eth_call: %w", &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x"`)})).Once()
 
-	_, err := New(c).CallClaimForAddr(t.Context(), nil, NewClaimForAddrRequest(contract, contract, addr, addr))
+	_, err := NewReverseRegistrarReader(c).CallClaimForAddr(t.Context(), nil, NewClaimForAddrRequest(contract, contract, addr, addr))
 	require.ErrorIs(t, err, ErrUnauthorised)
 	require.ErrorContains(t, err, "reverseregistrar: callClaimForAddr: ")
 
-	_, err = New(c).CallSetNameForAddr(t.Context(), nil, NewSetNameForAddrRequest(contract, addr, addr, addr, "x"))
+	_, err = NewReverseRegistrarReader(c).CallSetNameForAddr(t.Context(), nil, NewSetNameForAddrRequest(contract, addr, addr, addr, "x"))
 	require.NotErrorIs(t, err, ErrUnauthorised)
 	require.NotErrorIs(t, err, ErrUnknown)
 	require.ErrorContains(t, err, "reverseregistrar: callSetNameForAddr: rpc: eth_call: ")
@@ -156,11 +156,11 @@ func TestReadsRejectMalformedResult(t *testing.T) {
 		return nil
 	}).Times(3)
 
-	_, err := New(c).ENS(t.Context(), nil, NewContractRequest(contract))
+	_, err := NewReverseRegistrarReader(c).ENS(t.Context(), nil, NewContractRequest(contract))
 	require.ErrorContains(t, err, "reverseregistrar: decodeAddress: ")
-	_, err = New(c).DefaultResolver(t.Context(), nil, NewContractRequest(contract))
+	_, err = NewReverseRegistrarReader(c).DefaultResolver(t.Context(), nil, NewContractRequest(contract))
 	require.ErrorContains(t, err, "reverseregistrar: decodeAddress: ")
-	_, err = New(c).Controllers(t.Context(), nil, NewControllerRequest(contract, addr))
+	_, err = NewReverseRegistrarReader(c).Controllers(t.Context(), nil, NewControllerRequest(contract, addr))
 	require.ErrorContains(t, err, "reverseregistrar: decodeControllers: ")
 }
 
@@ -423,7 +423,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		return nil
 	}).Twice()
 
-	node, err := New(c).CallClaimForAddr(ctx, nil, NewClaimForAddrRequest(contract, addr, addr, addr))
+	node, err := NewReverseRegistrarReader(c).CallClaimForAddr(ctx, nil, NewClaimForAddrRequest(contract, addr, addr, addr))
 	require.NoError(t, err)
 	require.Equal(t, "0x19e798729483c8dd1c93223c8c568fac7f64fc6d6ed33b20f51cae2fbbb65f4d", node.String())
 
@@ -433,7 +433,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		WithGasLimit(90_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, err = New(c).ClaimForAddr(ctx, bind.NewTransactOptions(key, tmpl), NewClaimForAddrRequest(contract, addr, addr, addr))
+	_, err = NewReverseRegistrarWriter(c).ClaimForAddr(ctx, bind.NewTransactOptions(key, tmpl), NewClaimForAddrRequest(contract, addr, addr, addr))
 	require.NoError(t, err)
 }
 
@@ -461,7 +461,7 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 		return &rpc.ResponseError{Code: -32000, Message: "nonce too low"}
 	}).Twice()
 
-	signed, err := New(c).ClaimForAddr(t.Context(), bind.NewTransactOptions(key, tmpl), NewClaimForAddrRequest(contract, addr, addr, addr))
+	signed, err := NewReverseRegistrarWriter(c).ClaimForAddr(t.Context(), bind.NewTransactOptions(key, tmpl), NewClaimForAddrRequest(contract, addr, addr, addr))
 	require.ErrorContains(t, err, "reverseregistrar: claimForAddr: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotErrorIs(t, err, ErrUnknown)

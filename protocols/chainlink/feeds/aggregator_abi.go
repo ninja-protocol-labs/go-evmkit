@@ -152,7 +152,7 @@ func DecodeLatestRoundData(data []byte) (*RoundData, error) {
 	return NewRoundData(roundID, answer, startedAt, updatedAt, answeredInRound), nil
 }
 
-// MapRevertError maps an aggregator revert in err to ErrNoDataPresent or ErrReverted; non-RPC errors pass through unchanged.
+// MapRevertError maps an aggregator revert in err to ErrNoDataPresent or ErrReverted, passing non-RPC errors through unchanged.
 func MapRevertError(err error) error {
 	if rpcErr, ok := errors.AsType[*rpc.ResponseError](err); ok && rpcErr == nil {
 		return nil

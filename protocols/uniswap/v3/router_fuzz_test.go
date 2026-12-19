@@ -408,7 +408,7 @@ func FuzzRouterMulticallThroughClient(f *testing.F) {
 		}).Once()
 
 		opts := bind.NewTransactOptions(key, tmpl)
-		signed, err := NewRouter(cli).Multicall(t.Context(), opts, NewRouterMulticallRequest(router, calls, deadline, native))
+		signed, err := NewRouterMulticallWriter(cli).Multicall(t.Context(), opts, NewRouterMulticallRequest(router, calls, deadline, native))
 		require.NoError(t, err)
 		hash, err := signed.Hash()
 		require.NoError(t, err)

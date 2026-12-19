@@ -151,7 +151,7 @@ func TestFactoryReadsMapRevertToSentinel(t *testing.T) {
 			c := mocks.NewClient(t)
 			c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revert) + `"`)}).Once()
 
-			pair, err := NewFactory(c).CallCreatePair(t.Context(), bind.NewCallOptions().WithFrom(a), NewCreatePairRequest(factory, a, a))
+			pair, err := NewFactoryReader(c).CallCreatePair(t.Context(), bind.NewCallOptions().WithFrom(a), NewCreatePairRequest(factory, a, a))
 			require.Nil(t, pair)
 			require.ErrorIs(t, err, tc.want)
 			for _, other := range []error{ErrIdenticalAddresses, ErrZeroAddress, ErrPairExists, ErrForbidden, ErrUnknown} {
@@ -168,7 +168,7 @@ func TestFactoryReadsMapRevertToSentinel(t *testing.T) {
 		c := mocks.NewClient(t)
 		c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: data}).Once()
 
-		n, err := NewFactory(c).AllPairsLength(t.Context(), nil, NewAllPairsLengthRequest(factory))
+		n, err := NewFactoryReader(c).AllPairsLength(t.Context(), nil, NewAllPairsLengthRequest(factory))
 		require.Nil(t, n)
 		require.ErrorContains(t, err, "uniswapv2: allPairsLength: ")
 		require.NotErrorIs(t, err, ErrUnknown)
@@ -186,7 +186,7 @@ func TestFactoryReadsRejectMalformedResult(t *testing.T) {
 				*e.Result.(*string) = result
 				return nil
 			}).Times(3)
-			f := NewFactory(c)
+			f := NewFactoryReader(c)
 
 			pair, err := f.GetPair(t.Context(), nil, NewGetPairRequest(factory, a, a))
 			require.Nil(t, pair)
@@ -345,7 +345,7 @@ func TestFactoryWritesMapEstimateRevertToSentinel(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revert) + `"`)})
 	}).Once()
 
-	signed, err := NewFactory(c).SetFeeTo(t.Context(), bind.NewTransactOptions(key, tmpl), NewSetFeeToRequest(factory, a))
+	signed, err := NewFactoryWriter(c).SetFeeTo(t.Context(), bind.NewTransactOptions(key, tmpl), NewSetFeeToRequest(factory, a))
 	require.ErrorIs(t, err, ErrForbidden)
 	require.NotErrorIs(t, err, ErrUnknown)
 	require.Nil(t, signed)
@@ -368,7 +368,7 @@ func TestFactoryWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32000, Message: "nonce too low"}).Twice()
 
-	signed, err := NewFactory(c).CreatePair(t.Context(), bind.NewTransactOptions(key, tmpl), NewCreatePairRequest(factory, a, b))
+	signed, err := NewFactoryWriter(c).CreatePair(t.Context(), bind.NewTransactOptions(key, tmpl), NewCreatePairRequest(factory, a, b))
 	require.ErrorContains(t, err, "uniswapv2: createPair: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotErrorIs(t, err, ErrUnknown)
@@ -401,7 +401,7 @@ func TestFactoryCallsPropagateContext(t *testing.T) {
 		return nil
 	}).Twice()
 
-	_, err = NewFactory(c).AllPairsLength(ctx, nil, NewAllPairsLengthRequest(factory))
+	_, err = NewFactoryReader(c).AllPairsLength(ctx, nil, NewAllPairsLengthRequest(factory))
 	require.NoError(t, err)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
@@ -410,6 +410,6 @@ func TestFactoryCallsPropagateContext(t *testing.T) {
 		WithGasLimit(3_000_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, err = NewFactory(c).SetFeeTo(ctx, bind.NewTransactOptions(key, tmpl), NewSetFeeToRequest(factory, a))
+	_, err = NewFactoryWriter(c).SetFeeTo(ctx, bind.NewTransactOptions(key, tmpl), NewSetFeeToRequest(factory, a))
 	require.NoError(t, err)
 }

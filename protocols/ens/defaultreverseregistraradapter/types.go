@@ -58,7 +58,7 @@ func (r *NamerRequest) Validate() error {
 	return nil
 }
 
-// SetNameRequest is the input of setName(Account, Name) or setNameWithHCA(Account, Name) on Contract; an empty Name clears the record.
+// SetNameRequest is the input of setName(Account, Name) or setNameWithHCA(Account, Name) on Contract, where an empty Name clears the record.
 type SetNameRequest struct {
 	Contract *types.Address
 	Account  *types.Address
@@ -88,7 +88,7 @@ func (r *SetNameRequest) Validate() error {
 	return nil
 }
 
-// AddressError is UnauthorizedNamer(namer) or HCADeploymentNotTrusted(hca); it unwraps to the matching sentinel.
+// AddressError is UnauthorizedNamer(namer) or HCADeploymentNotTrusted(hca) and unwraps to the matching sentinel.
 type AddressError struct {
 	Err     error
 	Address *types.Address

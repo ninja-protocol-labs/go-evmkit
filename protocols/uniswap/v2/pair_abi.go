@@ -12,9 +12,7 @@ import (
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
-// Function signatures from IUniswapV2Pair's own surface -- name/symbol/decimals/totalSupply/
-// balanceOf/allowance/approve/transfer/transferFrom/DOMAIN_SEPARATOR/nonces/permit come from
-// erc20/erc2612 instead, since Pair's ABI for those is identical.
+// Function signatures from IUniswapV2Pair's own surface, because its ERC-20 and permit ABI matches erc20/erc2612.
 var (
 	minimumLiquidityFn     = abi.NewFunction("MINIMUM_LIQUIDITY", nil, abi.NewTypes(abi.Uint256))
 	factoryFn              = abi.NewFunction("factory", nil, abi.NewTypes(abi.Address))
@@ -60,9 +58,7 @@ var (
 	}, false)
 )
 
-// UniswapV2Pair predates Solidity custom errors too; every revert is a plain require(cond,
-// reason) string, decoded via abi.DecodeRevert. reasonForbidden/ErrForbidden are already
-// declared in factory_abi.go and reused here for initialize's own forbidden check.
+// UniswapV2Pair reverts with plain require reason strings decoded via abi.DecodeRevert, and reuses ErrForbidden from factory_abi.go for initialize.
 const (
 	reasonLocked                      = "UniswapV2: LOCKED"
 	reasonTransferFailed              = "UniswapV2: TRANSFER_FAILED"
@@ -229,8 +225,7 @@ func EncodeMint(to *types.Address) ([]byte, error) {
 	return data, nil
 }
 
-// DecodeMint decodes the return data of mint -- the liquidity minted. Only meaningful from an
-// eth_call simulation; a mined transaction's return value isn't retrievable.
+// DecodeMint decodes the liquidity minted from mint's return data, only meaningful from an eth_call simulation since a mined transaction's return value isn't retrievable.
 func DecodeMint(data []byte) (*big.Int, error) {
 	n, err := mintFn.DecodeSingleReturn[*big.Int](data)
 	if err != nil {
@@ -248,8 +243,7 @@ func EncodeBurn(to *types.Address) ([]byte, error) {
 	return data, nil
 }
 
-// DecodeBurn decodes the return data of burn -- (amount0, amount1) withdrawn. Only meaningful
-// from an eth_call simulation; a mined transaction's return value isn't retrievable.
+// DecodeBurn decodes the (amount0, amount1) withdrawn from burn's return data, only meaningful from an eth_call simulation since a mined transaction's return value isn't retrievable.
 func DecodeBurn(data []byte) (*big.Int, *big.Int, error) {
 	vals, err := burnFn.DecodeReturn(data)
 	if err != nil {
@@ -266,8 +260,7 @@ func DecodeBurn(data []byte) (*big.Int, *big.Int, error) {
 	return amount0, amount1, nil
 }
 
-// EncodeSwap returns the calldata for swap(amount0Out, amount1Out, to, data). data is passed to
-// IUniswapV2Callee(to).uniswapV2Call for a flash swap; pass nil/empty for an ordinary swap.
+// EncodeSwap returns the calldata for swap(amount0Out, amount1Out, to, data), where non-empty data triggers IUniswapV2Callee(to).uniswapV2Call as a flash swap.
 func EncodeSwap(amount0Out, amount1Out *big.Int, to *types.Address, data []byte) ([]byte, error) {
 	calldata, err := swapFn.EncodeCall(amount0Out, amount1Out, to, data)
 	if err != nil {
@@ -290,8 +283,7 @@ func EncodeSync() []byte {
 	return syncFn.SelectorBytes()
 }
 
-// EncodeInitialize returns the calldata for initialize(token0, token1). Only the factory that
-// deployed this pair can call it successfully (ErrForbidden otherwise), and only once.
+// EncodeInitialize returns the calldata for initialize(token0, token1), callable once and only by the deploying factory (ErrForbidden otherwise).
 func EncodeInitialize(token0, token1 *types.Address) ([]byte, error) {
 	data, err := initializeFn.EncodeCall(token0, token1)
 	if err != nil {

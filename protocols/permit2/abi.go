@@ -148,9 +148,7 @@ var (
 	}, false)
 )
 
-// Custom errors from IAllowanceTransfer, PermitErrors (shared with SignatureTransfer), and the
-// SignatureVerification library -- Permit2 predates nothing, every revert here is a Solidity
-// custom error, never a require(cond, "string") reason.
+// Custom errors from IAllowanceTransfer, PermitErrors (shared with SignatureTransfer) and SignatureVerification, all Solidity custom errors with no require string reasons.
 var (
 	errAllowanceExpired         = abi.NewError("AllowanceExpired", abi.NewTypes(abi.Uint256))
 	errInsufficientAllowance    = abi.NewError("InsufficientAllowance", abi.NewTypes(abi.Uint256))
@@ -166,8 +164,7 @@ var (
 	errLengthMismatch           = abi.NewError("LengthMismatch", nil)
 )
 
-// ErrAllowanceExpired, etc. are sentinel errors MapRevertError maps known Permit2 custom
-// errors to, for errors.Is.
+// ErrAllowanceExpired, etc. are sentinel errors MapRevertError maps known Permit2 custom errors to, for errors.Is.
 var (
 	ErrAllowanceExpired         = errors.New("allowance expired")
 	ErrInsufficientAllowance    = errors.New("insufficient allowance")
@@ -337,8 +334,7 @@ func DecodeNonceBitmap(data []byte) (*big.Int, error) {
 	return n, nil
 }
 
-// EncodePermitTransferFrom returns the calldata for
-// permitTransferFrom(permit, transferDetails, owner, signature).
+// EncodePermitTransferFrom returns the calldata for permitTransferFrom(permit, transferDetails, owner, signature).
 func EncodePermitTransferFrom(permit *PermitTransferFrom, transferDetails *SignatureTransferDetails, owner *types.Address, sig *types.Signature) ([]byte, error) {
 	if sig.IsZero() {
 		return nil, fmt.Errorf("permit2: encodePermitTransferFrom: signature is nil or empty")
@@ -363,8 +359,7 @@ func EncodePermitTransferFrom(permit *PermitTransferFrom, transferDetails *Signa
 	return data, nil
 }
 
-// EncodePermitWitnessTransferFrom returns the calldata for
-// permitWitnessTransferFrom(permit, transferDetails, owner, witness, witnessTypeString, signature).
+// EncodePermitWitnessTransferFrom returns the calldata for permitWitnessTransferFrom(permit, transferDetails, owner, witness, witnessTypeString, signature).
 func EncodePermitWitnessTransferFrom(permit *PermitTransferFrom, transferDetails *SignatureTransferDetails, owner *types.Address, witness *types.Hash, witnessTypeString string, sig *types.Signature) ([]byte, error) {
 	if sig.IsZero() {
 		return nil, fmt.Errorf("permit2: encodePermitWitnessTransferFrom: signature is nil or empty")
@@ -393,8 +388,7 @@ func EncodePermitWitnessTransferFrom(permit *PermitTransferFrom, transferDetails
 	return data, nil
 }
 
-// EncodePermitTransferFromBatch returns the calldata for
-// permitTransferFrom(permit, transferDetails, owner, signature) (batch overload).
+// EncodePermitTransferFromBatch returns the calldata for permitTransferFrom(permit, transferDetails, owner, signature) (batch overload).
 func EncodePermitTransferFromBatch(permit *PermitBatchTransferFrom, transferDetails []SignatureTransferDetails, owner *types.Address, sig *types.Signature) ([]byte, error) {
 	if sig.IsZero() {
 		return nil, fmt.Errorf("permit2: encodePermitTransferFromBatch: signature is nil or empty")
@@ -415,9 +409,7 @@ func EncodePermitTransferFromBatch(permit *PermitBatchTransferFrom, transferDeta
 	return data, nil
 }
 
-// EncodePermitWitnessTransferFromBatch returns the calldata for
-// permitWitnessTransferFrom(permit, transferDetails, owner, witness, witnessTypeString, signature)
-// (batch overload).
+// EncodePermitWitnessTransferFromBatch returns the calldata for permitWitnessTransferFrom(permit, transferDetails, owner, witness, witnessTypeString, signature) (batch overload).
 func EncodePermitWitnessTransferFromBatch(permit *PermitBatchTransferFrom, transferDetails []SignatureTransferDetails, owner *types.Address, witness *types.Hash, witnessTypeString string, sig *types.Signature) ([]byte, error) {
 	if sig.IsZero() {
 		return nil, fmt.Errorf("permit2: encodePermitWitnessTransferFromBatch: signature is nil or empty")

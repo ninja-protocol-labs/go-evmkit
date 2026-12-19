@@ -58,7 +58,7 @@ func (r *ControllerRequest) Validate() error {
 	return nil
 }
 
-// ClaimForAddrRequest is the input of claimForAddr(Addr, Owner, Resolver) on Contract; the sender must be Addr, a controller, an ENS operator of Addr, or the owner() of contract Addr.
+// ClaimForAddrRequest is the input of claimForAddr(Addr, Owner, Resolver) on Contract, where the sender must be Addr, a controller, an ENS operator of Addr, or the owner() of contract Addr.
 type ClaimForAddrRequest struct {
 	Contract *types.Address
 	Addr     *types.Address
@@ -96,7 +96,7 @@ func (r *ClaimForAddrRequest) Validate() error {
 	return nil
 }
 
-// SetNameForAddrRequest is the input of setNameForAddr(Addr, Owner, Resolver, Name) on Contract; Resolver must accept the registrar's setName.
+// SetNameForAddrRequest is the input of setNameForAddr(Addr, Owner, Resolver, Name) on Contract, where Resolver must accept the registrar's setName.
 type SetNameForAddrRequest struct {
 	Contract *types.Address
 	Addr     *types.Address

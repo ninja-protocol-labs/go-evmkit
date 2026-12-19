@@ -26,6 +26,7 @@ packages:
       filename: "{{.InterfaceName | lower}}.go"
     interfaces:
       IAggregatorV3:
+      IAggregatorV3Reader:
   github.com/ninja-protocol-labs/go-evmkit/protocols/ens/defaultreverseregistrar:
     config:
       all: true
@@ -103,36 +104,102 @@ packages:
       filename: "{{.InterfaceName | lower}}.go"
     interfaces:
       ICalibur:
+      ICaliburReader:
+      ICaliburWriter:
   github.com/ninja-protocol-labs/go-evmkit/protocols/uniswap/universalrouter:
     config:
       filename: "{{.InterfaceName | lower}}.go"
     interfaces:
       IUniversalRouter:
+      IUniversalRouterReader:
+      IUniversalRouterWriter:
   github.com/ninja-protocol-labs/go-evmkit/protocols/uniswap/v2:
     config:
       filename: "{{.InterfaceName | lower}}.go"
     interfaces:
       IFactory:
+      IFactoryReader:
+      IFactoryWriter:
       IPair:
+      IPairReader:
+      IPairWriter:
       IRouter:
+      IRouterReader:
+      IRouterWriter:
   github.com/ninja-protocol-labs/go-evmkit/protocols/uniswap/v3:
     config:
       filename: "{{.InterfaceName | lower}}.go"
     interfaces:
       IFactory:
+      IFactoryReader:
+      IFactoryWriter:
       INFPM:
+      INFPMActionsReader:
+      INFPMActionsWriter:
+      INFPMEnumerableReader:
+      INFPMImmutablesReader:
+      INFPMMulticallReader:
+      INFPMMulticallWriter:
+      INFPMPaymentsWriter:
+      INFPMPermitReader:
+      INFPMPermitWriter:
+      INFPMPoolInitializerReader:
+      INFPMPoolInitializerWriter:
       IPool:
+      IPoolActionsReader:
+      IPoolActionsWriter:
+      IPoolDerivedStateReader:
+      IPoolImmutablesReader:
+      IPoolOwnerActionsReader:
+      IPoolOwnerActionsWriter:
+      IPoolStateReader:
       IQuoter:
+      IQuoterImmutablesReader:
+      IQuoterQuotesReader:
       IRouter:
+      IRouterImmutablesReader:
+      IRouterMulticallReader:
+      IRouterMulticallWriter:
+      IRouterPaymentsWriter:
+      IRouterSelfPermitWriter:
+      IRouterSwapReader:
+      IRouterSwapWriter:
   github.com/ninja-protocol-labs/go-evmkit/protocols/uniswap/v4:
     config:
       filename: "{{.InterfaceName | lower}}.go"
     interfaces:
+      IExtsloadReader:
+      IExttloadReader:
       IPoolManager:
+      IPoolManagerReader:
+      IPoolManagerWriter:
       IPositionManager:
+      IPositionManagerActionsReader:
+      IPositionManagerActionsWriter:
+      IPositionManagerImmutablesReader:
+      IPositionManagerMulticallReader:
+      IPositionManagerMulticallWriter:
+      IPositionManagerNotifierReader:
+      IPositionManagerNotifierWriter:
+      IPositionManagerPermitReader:
+      IPositionManagerPermitWriter:
+      IPositionManagerPoolInitializerReader:
+      IPositionManagerPoolInitializerWriter:
+      IPositionManagerUnorderedNonceReader:
+      IPositionManagerUnorderedNonceWriter:
+      IProtocolFeesReader:
+      IProtocolFeesWriter:
       IQuoter:
+      IQuoterImmutablesReader:
+      IQuoterQuotesReader:
       IRouter:
+      IRouterReader:
+      IRouterWriter:
       IStateView:
+      IStateViewImmutablesReader:
+      IStateViewPoolReader:
+      IStateViewPositionsReader:
+      IStateViewTicksReader:
   github.com/ninja-protocol-labs/go-evmkit/protocols/weth:
     config:
       all: true

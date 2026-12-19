@@ -242,7 +242,7 @@ func DecodeError(data []byte) error {
 	return fmt.Errorf("%w: 0x%x", ErrUnknown, data)
 }
 
-// MapRevertError maps a revert in err to DecodeError's result, keeping err in the chain; empty revert data is left as is.
+// MapRevertError maps a revert in err to DecodeError's result, keeping err in the chain and leaving empty revert data as is.
 func MapRevertError(err error) error {
 	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
 	if ok && rpcErr == nil {

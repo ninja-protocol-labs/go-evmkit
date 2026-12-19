@@ -136,9 +136,7 @@ var (
 	)
 )
 
-// UniswapV2Router predates Solidity custom errors too; every revert is a plain require(cond,
-// reason) string, decoded via abi.DecodeRevert. Some of these also surface from Router's calls
-// into UniswapV2Library (a different exact string than Router's own, despite the same suffix).
+// UniswapV2Router reverts with plain require reason strings decoded via abi.DecodeRevert, some coming from UniswapV2Library with a different prefix.
 const (
 	reasonExpired                         = "UniswapV2Router: EXPIRED"
 	reasonInsufficientAAmount             = "UniswapV2Router: INSUFFICIENT_A_AMOUNT"
@@ -162,9 +160,7 @@ const (
 	reasonLibraryInvalidPathNew           = "UniswapV2Library: INVALID_PATH"
 )
 
-// ErrExpired, etc. mirror UniswapV2Router's own revert reasons, for errors.Is. Reasons shared in
-// meaning with an existing Factory/Pair sentinel (identical addresses, zero address, insufficient
-// liquidity/input/output amount, invalid path) reuse that sentinel instead of a new one.
+// ErrExpired, etc. mirror UniswapV2Router's own revert reasons for errors.Is, and reasons matching a Factory/Pair sentinel reuse it.
 var (
 	ErrExpired              = errors.New("expired")
 	ErrInsufficientAAmount  = errors.New("insufficient a amount")
@@ -292,8 +288,7 @@ func DecodeGetAmountsIn(data []byte) ([]*big.Int, error) {
 	return amounts, nil
 }
 
-// EncodeAddLiquidity returns the calldata for addLiquidity(tokenA, tokenB, amountADesired,
-// amountBDesired, amountAMin, amountBMin, to, deadline).
+// EncodeAddLiquidity returns the calldata for addLiquidity(tokenA, tokenB, amountADesired, amountBDesired, amountAMin, amountBMin, to, deadline).
 func EncodeAddLiquidity(tokenA, tokenB *types.Address, amountADesired, amountBDesired, amountAMin, amountBMin *big.Int, to *types.Address, deadline *big.Int) ([]byte, error) {
 	data, err := addLiquidityFn.EncodeCall(tokenA, tokenB, amountADesired, amountBDesired, amountAMin, amountBMin, to, deadline)
 	if err != nil {
@@ -302,8 +297,7 @@ func EncodeAddLiquidity(tokenA, tokenB *types.Address, amountADesired, amountBDe
 	return data, nil
 }
 
-// DecodeAddLiquidity decodes the return data of addLiquidity. Only meaningful from an eth_call
-// simulation; a mined transaction's return value isn't retrievable.
+// DecodeAddLiquidity decodes the return data of addLiquidity, only meaningful from an eth_call simulation since a mined transaction's return value isn't retrievable.
 func DecodeAddLiquidity(data []byte) (*AddLiquidityResult, error) {
 	vals, err := addLiquidityFn.DecodeReturn(data)
 	if err != nil {
@@ -324,9 +318,7 @@ func DecodeAddLiquidity(data []byte) (*AddLiquidityResult, error) {
 	return NewAddLiquidityResult(amountA, amountB, liquidity), nil
 }
 
-// EncodeAddLiquidityETH returns the calldata for addLiquidityETH(token, amountTokenDesired,
-// amountTokenMin, amountETHMin, to, deadline). It's payable; the ETH side rides the transaction's
-// value, not an argument here.
+// EncodeAddLiquidityETH returns the calldata for payable addLiquidityETH(token, amountTokenDesired, amountTokenMin, amountETHMin, to, deadline), whose ETH side rides the transaction value.
 func EncodeAddLiquidityETH(token *types.Address, amountTokenDesired, amountTokenMin, amountETHMin *big.Int, to *types.Address, deadline *big.Int) ([]byte, error) {
 	data, err := addLiquidityETHFn.EncodeCall(token, amountTokenDesired, amountTokenMin, amountETHMin, to, deadline)
 	if err != nil {
@@ -335,8 +327,7 @@ func EncodeAddLiquidityETH(token *types.Address, amountTokenDesired, amountToken
 	return data, nil
 }
 
-// DecodeAddLiquidityETH decodes the return data of addLiquidityETH. Only meaningful from an
-// eth_call simulation; a mined transaction's return value isn't retrievable.
+// DecodeAddLiquidityETH decodes the return data of addLiquidityETH, only meaningful from an eth_call simulation since a mined transaction's return value isn't retrievable.
 func DecodeAddLiquidityETH(data []byte) (*AddLiquidityETHResult, error) {
 	vals, err := addLiquidityETHFn.DecodeReturn(data)
 	if err != nil {
@@ -357,8 +348,7 @@ func DecodeAddLiquidityETH(data []byte) (*AddLiquidityETHResult, error) {
 	return NewAddLiquidityETHResult(amountToken, amountETH, liquidity), nil
 }
 
-// EncodeRemoveLiquidity returns the calldata for removeLiquidity(tokenA, tokenB, liquidity,
-// amountAMin, amountBMin, to, deadline).
+// EncodeRemoveLiquidity returns the calldata for removeLiquidity(tokenA, tokenB, liquidity, amountAMin, amountBMin, to, deadline).
 func EncodeRemoveLiquidity(tokenA, tokenB *types.Address, liquidity, amountAMin, amountBMin *big.Int, to *types.Address, deadline *big.Int) ([]byte, error) {
 	data, err := removeLiquidityFn.EncodeCall(tokenA, tokenB, liquidity, amountAMin, amountBMin, to, deadline)
 	if err != nil {
@@ -367,8 +357,7 @@ func EncodeRemoveLiquidity(tokenA, tokenB *types.Address, liquidity, amountAMin,
 	return data, nil
 }
 
-// DecodeRemoveLiquidity decodes the return data of removeLiquidity. Only meaningful from an
-// eth_call simulation; a mined transaction's return value isn't retrievable.
+// DecodeRemoveLiquidity decodes the return data of removeLiquidity, only meaningful from an eth_call simulation since a mined transaction's return value isn't retrievable.
 func DecodeRemoveLiquidity(data []byte) (*RemoveLiquidityResult, error) {
 	amountA, amountB, err := decodeAmountPair(removeLiquidityFn, data)
 	if err != nil {
@@ -377,8 +366,7 @@ func DecodeRemoveLiquidity(data []byte) (*RemoveLiquidityResult, error) {
 	return NewRemoveLiquidityResult(amountA, amountB), nil
 }
 
-// EncodeRemoveLiquidityETH returns the calldata for removeLiquidityETH(token, liquidity,
-// amountTokenMin, amountETHMin, to, deadline).
+// EncodeRemoveLiquidityETH returns the calldata for removeLiquidityETH(token, liquidity, amountTokenMin, amountETHMin, to, deadline).
 func EncodeRemoveLiquidityETH(token *types.Address, liquidity, amountTokenMin, amountETHMin *big.Int, to *types.Address, deadline *big.Int) ([]byte, error) {
 	data, err := removeLiquidityETHFn.EncodeCall(token, liquidity, amountTokenMin, amountETHMin, to, deadline)
 	if err != nil {
@@ -387,8 +375,7 @@ func EncodeRemoveLiquidityETH(token *types.Address, liquidity, amountTokenMin, a
 	return data, nil
 }
 
-// DecodeRemoveLiquidityETH decodes the return data of removeLiquidityETH. Only meaningful from
-// an eth_call simulation; a mined transaction's return value isn't retrievable.
+// DecodeRemoveLiquidityETH decodes the return data of removeLiquidityETH, only meaningful from an eth_call simulation since a mined transaction's return value isn't retrievable.
 func DecodeRemoveLiquidityETH(data []byte) (*RemoveLiquidityETHResult, error) {
 	amountToken, amountETH, err := decodeAmountPair(removeLiquidityETHFn, data)
 	if err != nil {
@@ -397,9 +384,7 @@ func DecodeRemoveLiquidityETH(data []byte) (*RemoveLiquidityETHResult, error) {
 	return NewRemoveLiquidityETHResult(amountToken, amountETH), nil
 }
 
-// EncodeRemoveLiquidityWithPermit returns the calldata for removeLiquidityWithPermit(tokenA,
-// tokenB, liquidity, amountAMin, amountBMin, to, deadline, approveMax, v, r, s), where v, r, s
-// come from sig -- the EIP-712 permit signature, not a transaction signature.
+// EncodeRemoveLiquidityWithPermit returns the calldata for removeLiquidityWithPermit(tokenA, tokenB, liquidity, amountAMin, amountBMin, to, deadline, approveMax, v, r, s), where v, r, s come from the EIP-712 permit signature sig.
 func EncodeRemoveLiquidityWithPermit(tokenA, tokenB *types.Address, liquidity, amountAMin, amountBMin *big.Int, to *types.Address, deadline *big.Int, approveMax bool, sig *types.Signature) ([]byte, error) {
 	if sig.IsZero() {
 		return nil, fmt.Errorf("uniswapv2: encodeRemoveLiquidityWithPermit: signature is nil or empty")
@@ -413,8 +398,7 @@ func EncodeRemoveLiquidityWithPermit(tokenA, tokenB *types.Address, liquidity, a
 	return data, nil
 }
 
-// DecodeRemoveLiquidityWithPermit decodes the return data of removeLiquidityWithPermit. Only
-// meaningful from an eth_call simulation; a mined transaction's return value isn't retrievable.
+// DecodeRemoveLiquidityWithPermit decodes the return data of removeLiquidityWithPermit, only meaningful from an eth_call simulation since a mined transaction's return value isn't retrievable.
 func DecodeRemoveLiquidityWithPermit(data []byte) (*RemoveLiquidityResult, error) {
 	amountA, amountB, err := decodeAmountPair(removeLiquidityWithPermitFn, data)
 	if err != nil {
@@ -423,9 +407,7 @@ func DecodeRemoveLiquidityWithPermit(data []byte) (*RemoveLiquidityResult, error
 	return NewRemoveLiquidityResult(amountA, amountB), nil
 }
 
-// EncodeRemoveLiquidityETHWithPermit returns the calldata for removeLiquidityETHWithPermit(token,
-// liquidity, amountTokenMin, amountETHMin, to, deadline, approveMax, v, r, s), where v, r, s come
-// from sig -- the EIP-712 permit signature, not a transaction signature.
+// EncodeRemoveLiquidityETHWithPermit returns the calldata for removeLiquidityETHWithPermit(token, liquidity, amountTokenMin, amountETHMin, to, deadline, approveMax, v, r, s), where v, r, s come from the EIP-712 permit signature sig.
 func EncodeRemoveLiquidityETHWithPermit(token *types.Address, liquidity, amountTokenMin, amountETHMin *big.Int, to *types.Address, deadline *big.Int, approveMax bool, sig *types.Signature) ([]byte, error) {
 	if sig.IsZero() {
 		return nil, fmt.Errorf("uniswapv2: encodeRemoveLiquidityETHWithPermit: signature is nil or empty")
@@ -439,9 +421,7 @@ func EncodeRemoveLiquidityETHWithPermit(token *types.Address, liquidity, amountT
 	return data, nil
 }
 
-// DecodeRemoveLiquidityETHWithPermit decodes the return data of removeLiquidityETHWithPermit.
-// Only meaningful from an eth_call simulation; a mined transaction's return value isn't
-// retrievable.
+// DecodeRemoveLiquidityETHWithPermit decodes the return data of removeLiquidityETHWithPermit, only meaningful from an eth_call simulation since a mined transaction's return value isn't retrievable.
 func DecodeRemoveLiquidityETHWithPermit(data []byte) (*RemoveLiquidityETHResult, error) {
 	amountToken, amountETH, err := decodeAmountPair(removeLiquidityETHWithPermitFn, data)
 	if err != nil {
@@ -450,8 +430,7 @@ func DecodeRemoveLiquidityETHWithPermit(data []byte) (*RemoveLiquidityETHResult,
 	return NewRemoveLiquidityETHResult(amountToken, amountETH), nil
 }
 
-// EncodeSwapExactTokensForTokens returns the calldata for swapExactTokensForTokens(amountIn,
-// amountOutMin, path, to, deadline).
+// EncodeSwapExactTokensForTokens returns the calldata for swapExactTokensForTokens(amountIn, amountOutMin, path, to, deadline).
 func EncodeSwapExactTokensForTokens(amountIn, amountOutMin *big.Int, path []*types.Address, to *types.Address, deadline *big.Int) ([]byte, error) {
 	data, err := swapExactTokensForTokensFn.EncodeCall(amountIn, amountOutMin, path, to, deadline)
 	if err != nil {
@@ -460,8 +439,7 @@ func EncodeSwapExactTokensForTokens(amountIn, amountOutMin *big.Int, path []*typ
 	return data, nil
 }
 
-// DecodeSwapExactTokensForTokens decodes the return data of swapExactTokensForTokens. Only
-// meaningful from an eth_call simulation; a mined transaction's return value isn't retrievable.
+// DecodeSwapExactTokensForTokens decodes the return data of swapExactTokensForTokens, only meaningful from an eth_call simulation since a mined transaction's return value isn't retrievable.
 func DecodeSwapExactTokensForTokens(data []byte) ([]*big.Int, error) {
 	amounts, err := decodeAmounts(swapExactTokensForTokensFn, data)
 	if err != nil {
@@ -470,8 +448,7 @@ func DecodeSwapExactTokensForTokens(data []byte) ([]*big.Int, error) {
 	return amounts, nil
 }
 
-// EncodeSwapTokensForExactTokens returns the calldata for swapTokensForExactTokens(amountOut,
-// amountInMax, path, to, deadline).
+// EncodeSwapTokensForExactTokens returns the calldata for swapTokensForExactTokens(amountOut, amountInMax, path, to, deadline).
 func EncodeSwapTokensForExactTokens(amountOut, amountInMax *big.Int, path []*types.Address, to *types.Address, deadline *big.Int) ([]byte, error) {
 	data, err := swapTokensForExactTokensFn.EncodeCall(amountOut, amountInMax, path, to, deadline)
 	if err != nil {
@@ -480,8 +457,7 @@ func EncodeSwapTokensForExactTokens(amountOut, amountInMax *big.Int, path []*typ
 	return data, nil
 }
 
-// DecodeSwapTokensForExactTokens decodes the return data of swapTokensForExactTokens. Only
-// meaningful from an eth_call simulation; a mined transaction's return value isn't retrievable.
+// DecodeSwapTokensForExactTokens decodes the return data of swapTokensForExactTokens, only meaningful from an eth_call simulation since a mined transaction's return value isn't retrievable.
 func DecodeSwapTokensForExactTokens(data []byte) ([]*big.Int, error) {
 	amounts, err := decodeAmounts(swapTokensForExactTokensFn, data)
 	if err != nil {
@@ -490,9 +466,7 @@ func DecodeSwapTokensForExactTokens(data []byte) ([]*big.Int, error) {
 	return amounts, nil
 }
 
-// EncodeSwapExactETHForTokens returns the calldata for swapExactETHForTokens(amountOutMin, path,
-// to, deadline). It's payable; the input amount rides the transaction's value, not an argument
-// here.
+// EncodeSwapExactETHForTokens returns the calldata for payable swapExactETHForTokens(amountOutMin, path, to, deadline), whose input amount rides the transaction value.
 func EncodeSwapExactETHForTokens(amountOutMin *big.Int, path []*types.Address, to *types.Address, deadline *big.Int) ([]byte, error) {
 	data, err := swapExactETHForTokensFn.EncodeCall(amountOutMin, path, to, deadline)
 	if err != nil {
@@ -501,8 +475,7 @@ func EncodeSwapExactETHForTokens(amountOutMin *big.Int, path []*types.Address, t
 	return data, nil
 }
 
-// DecodeSwapExactETHForTokens decodes the return data of swapExactETHForTokens. Only meaningful
-// from an eth_call simulation; a mined transaction's return value isn't retrievable.
+// DecodeSwapExactETHForTokens decodes the return data of swapExactETHForTokens, only meaningful from an eth_call simulation since a mined transaction's return value isn't retrievable.
 func DecodeSwapExactETHForTokens(data []byte) ([]*big.Int, error) {
 	amounts, err := decodeAmounts(swapExactETHForTokensFn, data)
 	if err != nil {
@@ -511,8 +484,7 @@ func DecodeSwapExactETHForTokens(data []byte) ([]*big.Int, error) {
 	return amounts, nil
 }
 
-// EncodeSwapTokensForExactETH returns the calldata for swapTokensForExactETH(amountOut,
-// amountInMax, path, to, deadline).
+// EncodeSwapTokensForExactETH returns the calldata for swapTokensForExactETH(amountOut, amountInMax, path, to, deadline).
 func EncodeSwapTokensForExactETH(amountOut, amountInMax *big.Int, path []*types.Address, to *types.Address, deadline *big.Int) ([]byte, error) {
 	data, err := swapTokensForExactETHFn.EncodeCall(amountOut, amountInMax, path, to, deadline)
 	if err != nil {
@@ -521,8 +493,7 @@ func EncodeSwapTokensForExactETH(amountOut, amountInMax *big.Int, path []*types.
 	return data, nil
 }
 
-// DecodeSwapTokensForExactETH decodes the return data of swapTokensForExactETH. Only meaningful
-// from an eth_call simulation; a mined transaction's return value isn't retrievable.
+// DecodeSwapTokensForExactETH decodes the return data of swapTokensForExactETH, only meaningful from an eth_call simulation since a mined transaction's return value isn't retrievable.
 func DecodeSwapTokensForExactETH(data []byte) ([]*big.Int, error) {
 	amounts, err := decodeAmounts(swapTokensForExactETHFn, data)
 	if err != nil {
@@ -531,8 +502,7 @@ func DecodeSwapTokensForExactETH(data []byte) ([]*big.Int, error) {
 	return amounts, nil
 }
 
-// EncodeSwapExactTokensForETH returns the calldata for swapExactTokensForETH(amountIn,
-// amountOutMin, path, to, deadline).
+// EncodeSwapExactTokensForETH returns the calldata for swapExactTokensForETH(amountIn, amountOutMin, path, to, deadline).
 func EncodeSwapExactTokensForETH(amountIn, amountOutMin *big.Int, path []*types.Address, to *types.Address, deadline *big.Int) ([]byte, error) {
 	data, err := swapExactTokensForETHFn.EncodeCall(amountIn, amountOutMin, path, to, deadline)
 	if err != nil {
@@ -541,8 +511,7 @@ func EncodeSwapExactTokensForETH(amountIn, amountOutMin *big.Int, path []*types.
 	return data, nil
 }
 
-// DecodeSwapExactTokensForETH decodes the return data of swapExactTokensForETH. Only meaningful
-// from an eth_call simulation; a mined transaction's return value isn't retrievable.
+// DecodeSwapExactTokensForETH decodes the return data of swapExactTokensForETH, only meaningful from an eth_call simulation since a mined transaction's return value isn't retrievable.
 func DecodeSwapExactTokensForETH(data []byte) ([]*big.Int, error) {
 	amounts, err := decodeAmounts(swapExactTokensForETHFn, data)
 	if err != nil {
@@ -551,9 +520,7 @@ func DecodeSwapExactTokensForETH(data []byte) ([]*big.Int, error) {
 	return amounts, nil
 }
 
-// EncodeSwapETHForExactTokens returns the calldata for swapETHForExactTokens(amountOut, path, to,
-// deadline). It's payable; the max input amount rides the transaction's value, not an argument
-// here.
+// EncodeSwapETHForExactTokens returns the calldata for payable swapETHForExactTokens(amountOut, path, to, deadline), whose max input amount rides the transaction value.
 func EncodeSwapETHForExactTokens(amountOut *big.Int, path []*types.Address, to *types.Address, deadline *big.Int) ([]byte, error) {
 	data, err := swapETHForExactTokensFn.EncodeCall(amountOut, path, to, deadline)
 	if err != nil {
@@ -562,8 +529,7 @@ func EncodeSwapETHForExactTokens(amountOut *big.Int, path []*types.Address, to *
 	return data, nil
 }
 
-// DecodeSwapETHForExactTokens decodes the return data of swapETHForExactTokens. Only meaningful
-// from an eth_call simulation; a mined transaction's return value isn't retrievable.
+// DecodeSwapETHForExactTokens decodes the return data of swapETHForExactTokens, only meaningful from an eth_call simulation since a mined transaction's return value isn't retrievable.
 func DecodeSwapETHForExactTokens(data []byte) ([]*big.Int, error) {
 	amounts, err := decodeAmounts(swapETHForExactTokensFn, data)
 	if err != nil {
@@ -572,9 +538,7 @@ func DecodeSwapETHForExactTokens(data []byte) ([]*big.Int, error) {
 	return amounts, nil
 }
 
-// EncodeRemoveLiquidityETHSupportingFeeOnTransferTokens returns the calldata for
-// removeLiquidityETHSupportingFeeOnTransferTokens(token, liquidity, amountTokenMin,
-// amountETHMin, to, deadline).
+// EncodeRemoveLiquidityETHSupportingFeeOnTransferTokens returns the calldata for removeLiquidityETHSupportingFeeOnTransferTokens(token, liquidity, amountTokenMin, amountETHMin, to, deadline).
 func EncodeRemoveLiquidityETHSupportingFeeOnTransferTokens(token *types.Address, liquidity, amountTokenMin, amountETHMin *big.Int, to *types.Address, deadline *big.Int) ([]byte, error) {
 	data, err := removeLiquidityETHSupportingFeeOnTransferTokensFn.EncodeCall(token, liquidity, amountTokenMin, amountETHMin, to, deadline)
 	if err != nil {
@@ -583,9 +547,7 @@ func EncodeRemoveLiquidityETHSupportingFeeOnTransferTokens(token *types.Address,
 	return data, nil
 }
 
-// DecodeRemoveLiquidityETHSupportingFeeOnTransferTokens decodes the return data of
-// removeLiquidityETHSupportingFeeOnTransferTokens -- the amountETH withdrawn. Only meaningful
-// from an eth_call simulation; a mined transaction's return value isn't retrievable.
+// DecodeRemoveLiquidityETHSupportingFeeOnTransferTokens decodes the amountETH withdrawn from removeLiquidityETHSupportingFeeOnTransferTokens, only meaningful from an eth_call simulation since a mined transaction's return value isn't retrievable.
 func DecodeRemoveLiquidityETHSupportingFeeOnTransferTokens(data []byte) (*big.Int, error) {
 	n, err := removeLiquidityETHSupportingFeeOnTransferTokensFn.DecodeSingleReturn[*big.Int](data)
 	if err != nil {
@@ -594,10 +556,7 @@ func DecodeRemoveLiquidityETHSupportingFeeOnTransferTokens(data []byte) (*big.In
 	return n, nil
 }
 
-// EncodeRemoveLiquidityETHWithPermitSupportingFeeOnTransferTokens returns the calldata for
-// removeLiquidityETHWithPermitSupportingFeeOnTransferTokens(token, liquidity, amountTokenMin,
-// amountETHMin, to, deadline, approveMax, v, r, s), where v, r, s come from sig -- the EIP-712
-// permit signature, not a transaction signature.
+// EncodeRemoveLiquidityETHWithPermitSupportingFeeOnTransferTokens returns the calldata for removeLiquidityETHWithPermitSupportingFeeOnTransferTokens(token, liquidity, amountTokenMin, amountETHMin, to, deadline, approveMax, v, r, s), where v, r, s come from the EIP-712 permit signature sig.
 func EncodeRemoveLiquidityETHWithPermitSupportingFeeOnTransferTokens(token *types.Address, liquidity, amountTokenMin, amountETHMin *big.Int, to *types.Address, deadline *big.Int, approveMax bool, sig *types.Signature) ([]byte, error) {
 	if sig.IsZero() {
 		return nil, fmt.Errorf("uniswapv2: encodeRemoveLiquidityETHWithPermitSupportingFeeOnTransferTokens: signature is nil or empty")
@@ -611,9 +570,7 @@ func EncodeRemoveLiquidityETHWithPermitSupportingFeeOnTransferTokens(token *type
 	return data, nil
 }
 
-// DecodeRemoveLiquidityETHWithPermitSupportingFeeOnTransferTokens decodes the return data of
-// removeLiquidityETHWithPermitSupportingFeeOnTransferTokens -- the amountETH withdrawn. Only
-// meaningful from an eth_call simulation; a mined transaction's return value isn't retrievable.
+// DecodeRemoveLiquidityETHWithPermitSupportingFeeOnTransferTokens decodes the amountETH withdrawn from removeLiquidityETHWithPermitSupportingFeeOnTransferTokens, only meaningful from an eth_call simulation since a mined transaction's return value isn't retrievable.
 func DecodeRemoveLiquidityETHWithPermitSupportingFeeOnTransferTokens(data []byte) (*big.Int, error) {
 	n, err := removeLiquidityETHWithPermitSupportingFeeOnTransferTokensFn.DecodeSingleReturn[*big.Int](data)
 	if err != nil {
@@ -622,9 +579,7 @@ func DecodeRemoveLiquidityETHWithPermitSupportingFeeOnTransferTokens(data []byte
 	return n, nil
 }
 
-// EncodeSwapExactTokensForTokensSupportingFeeOnTransferTokens returns the calldata for
-// swapExactTokensForTokensSupportingFeeOnTransferTokens(amountIn, amountOutMin, path, to,
-// deadline). Unlike its non-fee-on-transfer counterpart, this has no return value.
+// EncodeSwapExactTokensForTokensSupportingFeeOnTransferTokens returns the calldata for swapExactTokensForTokensSupportingFeeOnTransferTokens(amountIn, amountOutMin, path, to, deadline), which has no return value.
 func EncodeSwapExactTokensForTokensSupportingFeeOnTransferTokens(amountIn, amountOutMin *big.Int, path []*types.Address, to *types.Address, deadline *big.Int) ([]byte, error) {
 	data, err := swapExactTokensForTokensSupportingFeeOnTransferTokensFn.EncodeCall(amountIn, amountOutMin, path, to, deadline)
 	if err != nil {
@@ -633,10 +588,7 @@ func EncodeSwapExactTokensForTokensSupportingFeeOnTransferTokens(amountIn, amoun
 	return data, nil
 }
 
-// EncodeSwapExactETHForTokensSupportingFeeOnTransferTokens returns the calldata for
-// swapExactETHForTokensSupportingFeeOnTransferTokens(amountOutMin, path, to, deadline). It's
-// payable; the input amount rides the transaction's value, not an argument here. Unlike its
-// non-fee-on-transfer counterpart, this has no return value.
+// EncodeSwapExactETHForTokensSupportingFeeOnTransferTokens returns the calldata for payable swapExactETHForTokensSupportingFeeOnTransferTokens(amountOutMin, path, to, deadline), whose input rides the transaction value and which has no return value.
 func EncodeSwapExactETHForTokensSupportingFeeOnTransferTokens(amountOutMin *big.Int, path []*types.Address, to *types.Address, deadline *big.Int) ([]byte, error) {
 	data, err := swapExactETHForTokensSupportingFeeOnTransferTokensFn.EncodeCall(amountOutMin, path, to, deadline)
 	if err != nil {
@@ -645,9 +597,7 @@ func EncodeSwapExactETHForTokensSupportingFeeOnTransferTokens(amountOutMin *big.
 	return data, nil
 }
 
-// EncodeSwapExactTokensForETHSupportingFeeOnTransferTokens returns the calldata for
-// swapExactTokensForETHSupportingFeeOnTransferTokens(amountIn, amountOutMin, path, to,
-// deadline). Unlike its non-fee-on-transfer counterpart, this has no return value.
+// EncodeSwapExactTokensForETHSupportingFeeOnTransferTokens returns the calldata for swapExactTokensForETHSupportingFeeOnTransferTokens(amountIn, amountOutMin, path, to, deadline), which has no return value.
 func EncodeSwapExactTokensForETHSupportingFeeOnTransferTokens(amountIn, amountOutMin *big.Int, path []*types.Address, to *types.Address, deadline *big.Int) ([]byte, error) {
 	data, err := swapExactTokensForETHSupportingFeeOnTransferTokensFn.EncodeCall(amountIn, amountOutMin, path, to, deadline)
 	if err != nil {
@@ -656,8 +606,7 @@ func EncodeSwapExactTokensForETHSupportingFeeOnTransferTokens(amountIn, amountOu
 	return data, nil
 }
 
-// permitSignatureParts extracts (v, r, s) from sig in the shape UniswapV2Router's
-// *WithPermit functions expect -- the same shape erc2612.EncodePermit uses.
+// permitSignatureParts extracts (v, r, s) from sig in the shape UniswapV2Router's *WithPermit functions and erc2612.EncodePermit use.
 func permitSignatureParts(sig *types.Signature) (uint8, []byte, []byte) {
 	v := uint8(sig.LegacyV().Uint64())
 	r := make([]byte, 32)
@@ -667,8 +616,7 @@ func permitSignatureParts(sig *types.Signature) (uint8, []byte, []byte) {
 	return v, r, s
 }
 
-// decodeAmounts decodes a single uint256[] return value (the amounts path-aligned with a swap's
-// or getAmounts{In,Out}'s path) via fn.
+// decodeAmounts decodes a single uint256[] return value, the amounts path-aligned with a swap's or getAmounts{In,Out}'s path, via fn.
 func decodeAmounts(fn *abi.Function, data []byte) ([]*big.Int, error) {
 	vals, err := fn.DecodeReturn(data)
 	if err != nil {

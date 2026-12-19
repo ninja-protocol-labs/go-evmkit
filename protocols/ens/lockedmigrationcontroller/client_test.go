@@ -172,7 +172,7 @@ func TestSimulationsMapRevertToTypedErrors(t *testing.T) {
 			c := mocks.NewClient(t)
 			c.EXPECT().Call(mock.Anything, mock.Anything).Return(fmt.Errorf("rpc: eth_call: %w", &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(tc.data)})).Once()
 
-			err := New(c).CallMigrate(t.Context(), nil, unlockedmigrationcontroller.NewMigrateRequest(nameWrapper, controller, holder, md))
+			err := NewLockedMigrationControllerReader(c).CallMigrate(t.Context(), nil, unlockedmigrationcontroller.NewMigrateRequest(nameWrapper, controller, holder, md))
 			require.ErrorIs(t, err, tc.want)
 			require.ErrorContains(t, err, "lockedmigrationcontroller: callMigrate: ")
 		})
@@ -188,7 +188,7 @@ func TestReadsRejectMalformedResult(t *testing.T) {
 		return nil
 	}).Times(4)
 
-	m := New(c)
+	m := NewLockedMigrationControllerReader(c)
 	_, err := m.PublicResolver(t.Context(), nil, unlockedmigrationcontroller.NewContractRequest(contract))
 	require.ErrorContains(t, err, "lockedmigrationcontroller: decodeAddress: ")
 	_, err = m.IsContractNamer(t.Context(), nil, unlockedmigrationcontroller.NewNamerRequest(contract, contract))
@@ -362,7 +362,7 @@ func TestWritesMapEstimateRevertToTypedErrors(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x08c379a000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000058577261707065644572726f723a3a30786134663037373133383831383731666330393365623839633366646566363538373134663965376439336138353833306234303062346130623664363166373065663238343966630000000000000000"`)})
 	}).Once()
 
-	signed, err := New(c).Migrate(t.Context(), bind.NewTransactOptions(key, tmpl), unlockedmigrationcontroller.NewMigrateRequest(nameWrapper, controller, holder, unlockedmigrationcontroller.NewMigrationData("widget", holder, holder, holder)))
+	signed, err := NewLockedMigrationControllerWriter(c).Migrate(t.Context(), bind.NewTransactOptions(key, tmpl), unlockedmigrationcontroller.NewMigrateRequest(nameWrapper, controller, holder, unlockedmigrationcontroller.NewMigrationData("widget", holder, holder, holder)))
 	require.ErrorIs(t, err, ErrFrozenTokenApproval)
 	require.ErrorContains(t, err, "lockedmigrationcontroller: migrate: ")
 	require.Nil(t, signed)

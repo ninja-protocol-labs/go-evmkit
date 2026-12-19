@@ -9,8 +9,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// ExtractPairCreated pulls every PairCreated-shaped log out of logs, from any factory;
-// filter by Contract afterward.
+// ExtractPairCreated pulls every PairCreated-shaped log out of logs from any factory, so filter by Contract afterward.
 func ExtractPairCreated(logs []core.Log) ([]PairCreatedEvent, error) {
 	var created []PairCreatedEvent
 	for i, log := range logs {

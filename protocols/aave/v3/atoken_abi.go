@@ -9,7 +9,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// Function signatures from IAToken and IScaledBalanceToken; POOL() shares dpPoolFn with the data provider.
+// Function signatures from IAToken and IScaledBalanceToken, where POOL() shares dpPoolFn with the data provider.
 var (
 	underlyingAssetAddressFn        = abi.NewFunction("UNDERLYING_ASSET_ADDRESS", nil, abi.NewTypes(abi.Address))
 	reserveTreasuryAddressFn        = abi.NewFunction("RESERVE_TREASURY_ADDRESS", nil, abi.NewTypes(abi.Address))
@@ -20,7 +20,7 @@ var (
 	getPreviousIndexFn              = abi.NewFunction("getPreviousIndex", abi.NewTypes(abi.Address), abi.NewTypes(abi.Uint256))
 )
 
-// Events from IAToken and IScaledBalanceToken; variable debt tokens emit Mint and Burn with the same signatures.
+// Events from IAToken and IScaledBalanceToken, and variable debt tokens emit Mint and Burn with the same signatures.
 var (
 	balanceTransferEvent = abi.NewEvent("BalanceTransfer", []abi.EventParam{
 		{Type: abi.Address, Indexed: true},
@@ -162,7 +162,7 @@ func DecodeGetScaledUserBalanceAndSupply(data []byte) (*ScaledUserBalanceAndSupp
 	return NewScaledUserBalanceAndSupply(balance, supply), nil
 }
 
-// ExtractBalanceTransfers pulls every aToken BalanceTransfer log out of logs, from any Aave V3 aToken; pass only non-removed logs from trusted contracts, since one malformed match fails the whole call.
+// ExtractBalanceTransfers pulls every aToken BalanceTransfer log out of logs from any Aave V3 aToken and fails the whole call on one malformed match, so pass only non-removed logs from trusted contracts.
 func ExtractBalanceTransfers(logs []core.Log) ([]BalanceTransferEvent, error) {
 	var events []BalanceTransferEvent
 	for i, log := range logs {
@@ -204,7 +204,7 @@ func ExtractBalanceTransfers(logs []core.Log) ([]BalanceTransferEvent, error) {
 	return events, nil
 }
 
-// ExtractScaledMints pulls every scaled Mint log out of logs, from any Aave V3 aToken or variable debt token; pass only non-removed logs from trusted contracts, since one malformed match fails the whole call.
+// ExtractScaledMints pulls every scaled Mint log out of logs from any Aave V3 aToken or variable debt token and fails the whole call on one malformed match, so pass only non-removed logs from trusted contracts.
 func ExtractScaledMints(logs []core.Log) ([]ScaledMintEvent, error) {
 	var events []ScaledMintEvent
 	for i, log := range logs {
@@ -250,7 +250,7 @@ func ExtractScaledMints(logs []core.Log) ([]ScaledMintEvent, error) {
 	return events, nil
 }
 
-// ExtractScaledBurns pulls every scaled Burn log out of logs, from any Aave V3 aToken or variable debt token; pass only non-removed logs from trusted contracts, since one malformed match fails the whole call.
+// ExtractScaledBurns pulls every scaled Burn log out of logs from any Aave V3 aToken or variable debt token and fails the whole call on one malformed match, so pass only non-removed logs from trusted contracts.
 func ExtractScaledBurns(logs []core.Log) ([]ScaledBurnEvent, error) {
 	var events []ScaledBurnEvent
 	for i, log := range logs {

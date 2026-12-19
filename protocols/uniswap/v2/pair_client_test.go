@@ -228,7 +228,7 @@ func TestPairReadsMapRevertToSentinel(t *testing.T) {
 
 			c := mocks.NewClient(t)
 			c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revert) + `"`)}).Twice()
-			p := NewPair(c)
+			p := NewPairReader(c)
 
 			liquidity, err := p.CallMint(t.Context(), bind.NewCallOptions().WithFrom(a), NewMintRequest(pair, a))
 			require.Nil(t, liquidity)
@@ -253,7 +253,7 @@ func TestPairReadsMapRevertToSentinel(t *testing.T) {
 		c := mocks.NewClient(t)
 		c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: data}).Once()
 
-		reserves, err := NewPair(c).GetReserves(t.Context(), nil, NewGetReservesRequest(pair))
+		reserves, err := NewPairReader(c).GetReserves(t.Context(), nil, NewGetReservesRequest(pair))
 		require.Nil(t, reserves)
 		require.ErrorContains(t, err, "uniswapv2: getReserves: ")
 		require.NotErrorIs(t, err, ErrUnknown)
@@ -271,7 +271,7 @@ func TestPairReadsRejectMalformedResult(t *testing.T) {
 				*e.Result.(*string) = result
 				return nil
 			}).Times(5)
-			p := NewPair(c)
+			p := NewPairReader(c)
 
 			reserves, err := p.GetReserves(t.Context(), nil, NewGetReservesRequest(pair))
 			require.Nil(t, reserves)
@@ -480,7 +480,7 @@ func TestPairWritesMapEstimateRevertToSentinel(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revert) + `"`)})
 	}).Once()
 
-	signed, err := NewPair(c).Swap(t.Context(), bind.NewTransactOptions(key, tmpl), NewSwapRequest(pair, big.NewInt(0), big.NewInt(1), a, nil))
+	signed, err := NewPairWriter(c).Swap(t.Context(), bind.NewTransactOptions(key, tmpl), NewSwapRequest(pair, big.NewInt(0), big.NewInt(1), a, nil))
 	require.ErrorIs(t, err, ErrK)
 	require.NotErrorIs(t, err, ErrUnknown)
 	require.ErrorContains(t, err, "uniswapv2: swap: ")
@@ -503,7 +503,7 @@ func TestPairWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32000, Message: "nonce too low"}).Twice()
 
-	signed, err := NewPair(c).Mint(t.Context(), bind.NewTransactOptions(key, tmpl), NewMintRequest(pair, a))
+	signed, err := NewPairWriter(c).Mint(t.Context(), bind.NewTransactOptions(key, tmpl), NewMintRequest(pair, a))
 	require.ErrorContains(t, err, "uniswapv2: mint: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotErrorIs(t, err, ErrUnknown)
@@ -535,7 +535,7 @@ func TestPairCallsPropagateContext(t *testing.T) {
 		return nil
 	}).Twice()
 
-	_, err = NewPair(c).KLast(ctx, nil, NewKLastRequest(pair))
+	_, err = NewPairReader(c).KLast(ctx, nil, NewKLastRequest(pair))
 	require.NoError(t, err)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
@@ -544,6 +544,6 @@ func TestPairCallsPropagateContext(t *testing.T) {
 		WithGasLimit(3_000_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, err = NewPair(c).Sync(ctx, bind.NewTransactOptions(key, tmpl), NewSyncRequest(pair))
+	_, err = NewPairWriter(c).Sync(ctx, bind.NewTransactOptions(key, tmpl), NewSyncRequest(pair))
 	require.NoError(t, err)
 }

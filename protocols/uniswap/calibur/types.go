@@ -40,7 +40,7 @@ var signedBatchedCallTypes = eip712.Types{
 	},
 }
 
-// NewCaliburDomain returns the EIP-712 domain of account delegated to implementation; saltPrefix is 0 until the account calls updateSalt.
+// NewCaliburDomain returns the EIP-712 domain of account delegated to implementation, where saltPrefix is 0 until the account calls updateSalt.
 func NewCaliburDomain(chainID *big.Int, account, implementation *types.Address, saltPrefix uint64) *eip712.Domain {
 	var salt [32]byte
 	new(big.Int).SetUint64(saltPrefix).FillBytes(salt[:12])
@@ -56,7 +56,7 @@ func PackNonce(key *big.Int, seq uint64) (*big.Int, error) {
 	return new(big.Int).Or(new(big.Int).Lsh(key, 64), new(big.Int).SetUint64(seq)), nil
 }
 
-// BatchedCall is Calibur's call batch; RevertOnFailure reverts the whole batch on the first failing call.
+// BatchedCall is Calibur's call batch, where RevertOnFailure reverts the whole batch on the first failing call.
 type BatchedCall struct {
 	Calls           []erc7821.Call
 	RevertOnFailure bool
@@ -69,7 +69,7 @@ func NewBatchedCall(calls []erc7821.Call, revertOnFailure bool) *BatchedCall {
 	}
 }
 
-// SignedBatchedCall is a batch signed by KeyHash for any submitter (nil or zero Executor) or only Executor; a zero Deadline never expires.
+// SignedBatchedCall is a batch signed by KeyHash for any submitter (nil or zero Executor) or only Executor, and a zero Deadline never expires.
 type SignedBatchedCall struct {
 	BatchedCall BatchedCall
 	Nonce       *big.Int
@@ -157,7 +157,7 @@ func (c *SignedBatchedCall) Hash(domain *eip712.Domain) (*types.Hash, error) {
 	return h, nil
 }
 
-// Sign returns signer's signature over c's EIP-712 digest under domain; wrap LegacyBytes() with WrapSignature for execute.
+// Sign returns signer's signature over c's EIP-712 digest under domain, so wrap LegacyBytes() with WrapSignature for execute.
 func (c *SignedBatchedCall) Sign(domain *eip712.Domain, signer core.Signer) (*types.Signature, error) {
 	digest, err := c.Hash(domain)
 	if err != nil {

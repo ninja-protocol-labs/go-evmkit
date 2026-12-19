@@ -31,7 +31,7 @@ func (r *ContractRequest) Validate() error {
 	return nil
 }
 
-// NameRequest is findResolver(name) and requireResolver(name)'s input; Name is DNS-encoded, see EncodeName.
+// NameRequest is findResolver(name) and requireResolver(name)'s input, where Name is DNS-encoded (see EncodeName).
 type NameRequest struct {
 	Contract *types.Address
 	Name     []byte
@@ -60,7 +60,7 @@ func (r *NameRequest) Validate() error {
 	return nil
 }
 
-// ResolveRequest is resolve(name, data)'s input; Data is resolver calldata or multicall(bytes[]).
+// ResolveRequest is resolve(name, data)'s input, where Data is resolver calldata or multicall(bytes[]).
 type ResolveRequest struct {
 	Contract *types.Address
 	Name     []byte
@@ -95,7 +95,7 @@ func (r *ResolveRequest) Validate() error {
 	return nil
 }
 
-// ResolveWithGatewaysRequest is resolveWithGateways(name, data, gateways)'s input; Gateways replace the batch gateway provider's list.
+// ResolveWithGatewaysRequest is resolveWithGateways(name, data, gateways)'s input, where Gateways replace the batch gateway provider's list.
 type ResolveWithGatewaysRequest struct {
 	Contract *types.Address
 	Name     []byte
@@ -175,7 +175,7 @@ func (r *ResolveWithResolverRequest) Validate() error {
 	return nil
 }
 
-// ResolveWithNormalizationRequest is resolveWithNormalization(name, data, ensip15)'s input; the node in Data is rewritten to the normalized name's.
+// ResolveWithNormalizationRequest is resolveWithNormalization(name, data, ensip15)'s input, where the node in Data is rewritten to the normalized name's.
 type ResolveWithNormalizationRequest struct {
 	Contract *types.Address
 	Name     []byte
@@ -259,7 +259,7 @@ func (r *ResolveWithGatewaysAndNormalizationRequest) Validate() error {
 	return nil
 }
 
-// ReverseRequest is reverse(lookupAddress, coinType)'s input; LookupAddress is the raw address bytes of CoinType's chain.
+// ReverseRequest is reverse(lookupAddress, coinType)'s input, where LookupAddress is the raw address bytes of CoinType's chain.
 type ReverseRequest struct {
 	Contract      *types.Address
 	LookupAddress []byte
@@ -494,7 +494,7 @@ func NewFindResolverResult(resolver *types.Address, node *types.Hash, resolverOf
 	}
 }
 
-// ResolverInfo is requireResolver's validated resolver; Extended marks an ENSIP-10 resolve(bytes,bytes) resolver.
+// ResolverInfo is requireResolver's validated resolver, where Extended marks an ENSIP-10 resolve(bytes,bytes) resolver.
 type ResolverInfo struct {
 	Name     []byte
 	Offset   *big.Int

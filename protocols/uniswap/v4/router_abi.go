@@ -645,7 +645,7 @@ func DecodeActionTakePortion(data []byte) (Currency, *types.Address, *big.Int, e
 	return currency, recipient, bips, nil
 }
 
-// mapRouterRevertError maps an IV4Router, BaseActionsRouter or DeltaResolver custom error in err to its sentinel; anything else (PoolManager reverts bubbling out of unlock) falls through to PoolManager's mapper.
+// mapRouterRevertError maps an IV4Router, BaseActionsRouter or DeltaResolver custom error in err to its sentinel, letting anything else (PoolManager reverts bubbling out of unlock) fall through to PoolManager's mapper.
 func mapRouterRevertError(err error) error {
 	if rpcErr, ok := errors.AsType[*rpc.ResponseError](err); ok && rpcErr == nil {
 		return nil

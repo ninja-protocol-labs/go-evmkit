@@ -9,7 +9,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// Function signatures from IPoolDataProvider; ADDRESSES_PROVIDER shares addressesProviderFn with the Pool.
+// Function signatures from IPoolDataProvider, where ADDRESSES_PROVIDER shares addressesProviderFn with the Pool.
 var (
 	dpPoolFn                           = abi.NewFunction("POOL", nil, abi.NewTypes(abi.Address))
 	dpGetAllReservesTokensFn           = abi.NewFunction("getAllReservesTokens", nil, abi.NewTypes(abi.Slice(abi.Tuple(abi.String, abi.Address))))

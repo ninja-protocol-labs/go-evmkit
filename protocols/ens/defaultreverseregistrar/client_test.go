@@ -144,7 +144,7 @@ func TestReadsMapRevertToSentinel(t *testing.T) {
 			c := mocks.NewClient(t)
 			c.EXPECT().Call(mock.Anything, mock.Anything).Return(fmt.Errorf("rpc: eth_call: %w", &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(tc.data)})).Once()
 
-			err := New(c).CallSetNameForAddrWithSignature(t.Context(), nil, NewSetNameForAddrWithSignatureRequest(contract, addr, 1, "evmkit.eth", signature))
+			err := NewDefaultReverseRegistrarReader(c).CallSetNameForAddrWithSignature(t.Context(), nil, NewSetNameForAddrWithSignatureRequest(contract, addr, 1, "evmkit.eth", signature))
 			require.ErrorIs(t, err, tc.want)
 			require.ErrorContains(t, err, "defaultreverseregistrar: callSetNameForAddrWithSignature: ")
 		})
@@ -161,9 +161,9 @@ func TestReadsRejectMalformedResult(t *testing.T) {
 		return nil
 	}).Twice()
 
-	_, err := New(c).NameForAddr(t.Context(), nil, NewAddrRequest(contract, addr))
+	_, err := NewDefaultReverseRegistrarReader(c).NameForAddr(t.Context(), nil, NewAddrRequest(contract, addr))
 	require.ErrorContains(t, err, "defaultreverseregistrar: decodeNameForAddr: ")
-	_, err = New(c).Controllers(t.Context(), nil, NewControllerRequest(contract, addr))
+	_, err = NewDefaultReverseRegistrarReader(c).Controllers(t.Context(), nil, NewControllerRequest(contract, addr))
 	require.ErrorContains(t, err, "defaultreverseregistrar: decodeControllers: ")
 }
 
@@ -429,7 +429,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		return nil
 	}).Twice()
 
-	name, err := New(c).NameForAddr(ctx, nil, NewAddrRequest(contract, addr))
+	name, err := NewDefaultReverseRegistrarReader(c).NameForAddr(ctx, nil, NewAddrRequest(contract, addr))
 	require.NoError(t, err)
 	require.Equal(t, "evmkit.eth", name)
 
@@ -439,7 +439,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		WithGasLimit(90_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, err = New(c).SetName(ctx, bind.NewTransactOptions(key, tmpl), NewSetNameRequest(contract, "evmkit.eth"))
+	_, err = NewDefaultReverseRegistrarWriter(c).SetName(ctx, bind.NewTransactOptions(key, tmpl), NewSetNameRequest(contract, "evmkit.eth"))
 	require.NoError(t, err)
 }
 
@@ -466,7 +466,7 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 		return &rpc.ResponseError{Code: -32000, Message: "nonce too low"}
 	}).Twice()
 
-	signed, err := New(c).SetName(t.Context(), bind.NewTransactOptions(key, tmpl), NewSetNameRequest(contract, "evmkit.eth"))
+	signed, err := NewDefaultReverseRegistrarWriter(c).SetName(t.Context(), bind.NewTransactOptions(key, tmpl), NewSetNameRequest(contract, "evmkit.eth"))
 	require.ErrorContains(t, err, "defaultreverseregistrar: setName: ")
 	require.ErrorContains(t, err, "nonce too low")
 	require.NotErrorIs(t, err, ErrUnknown)

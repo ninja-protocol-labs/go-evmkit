@@ -100,7 +100,7 @@ func TestUiPoolDataProviderReadsSendCallAndDecode(t *testing.T) {
 
 func TestUiPoolDataProviderReadsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	ui := types.MustNewAddressFromHex("0x3cB7B00B6C09B71998124196691e8bF2694De863")
-	u := NewUiPoolDataProvider(mocks.NewClient(t))
+	u := NewUiPoolDataProviderReader(mocks.NewClient(t))
 	ctx := t.Context()
 
 	for name, call := range map[string]func() (any, error){
@@ -132,7 +132,7 @@ func TestUiPoolDataProviderReadsRejectMalformedResult(t *testing.T) {
 				*e.Result.(*string) = result
 				return nil
 			}).Times(6)
-			u := NewUiPoolDataProvider(c)
+			u := NewUiPoolDataProviderReader(c)
 			ctx := t.Context()
 			market := NewUiMarketRequest(ui, provider)
 			req := NewUiPoolDataProviderRequest(ui)
@@ -174,7 +174,7 @@ func TestUiPoolDataProviderReadsRejectLegacyLayout(t *testing.T) {
 		*e.Result.(*string) = encoding.Hex.EncodePrefixed(legacy)
 		return nil
 	}).Once()
-	got, err := NewUiPoolDataProvider(c).GetUserReservesData(t.Context(), nil, NewUiUserReservesRequest(ui, provider, user))
+	got, err := NewUiPoolDataProviderReader(c).GetUserReservesData(t.Context(), nil, NewUiUserReservesRequest(ui, provider, user))
 	require.Nil(t, got)
 	require.EqualError(t, err, fmt.Sprintf("aavev3: uiGetUserReservesData: aavev3: decodeUiGetUserReservesData: reply of %d bytes is not the canonical V3.8 encoding", len(legacy)))
 }
@@ -186,7 +186,7 @@ func TestUiPoolDataProviderReadsKeepRevertAndTransportErrors(t *testing.T) {
 	revert := &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x"`)}
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(fmt.Errorf("rpc: eth_call: %w", revert)).Once()
-	modes, err := NewUiPoolDataProvider(c).GetEModes(t.Context(), nil, NewUiMarketRequest(ui, provider))
+	modes, err := NewUiPoolDataProviderReader(c).GetEModes(t.Context(), nil, NewUiMarketRequest(ui, provider))
 	require.Nil(t, modes)
 	var rpcErr *rpc.ResponseError
 	require.ErrorAs(t, err, &rpcErr)
@@ -195,7 +195,7 @@ func TestUiPoolDataProviderReadsKeepRevertAndTransportErrors(t *testing.T) {
 	dial := errors.New("dial tcp: connection refused")
 	c = mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(dial).Once()
-	reserves, err := NewUiPoolDataProvider(c).GetReservesData(t.Context(), nil, NewUiMarketRequest(ui, provider))
+	reserves, err := NewUiPoolDataProviderReader(c).GetReservesData(t.Context(), nil, NewUiMarketRequest(ui, provider))
 	require.Nil(t, reserves)
 	require.ErrorIs(t, err, dial)
 	require.False(t, errors.Is(err, ErrUnknown))

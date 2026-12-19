@@ -202,7 +202,7 @@ func TestGatewayWritesRejectInvalidRequestWithoutRPC(t *testing.T) {
 	require.NoError(t, err)
 	one := big.NewInt(1)
 	deadline := big.NewInt(1_800_000_000)
-	g := NewWrappedTokenGateway(mocks.NewClient(t))
+	g := NewWrappedTokenGatewayWriter(mocks.NewClient(t))
 	ctx := t.Context()
 	opts := bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil))
 	paying := bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1))

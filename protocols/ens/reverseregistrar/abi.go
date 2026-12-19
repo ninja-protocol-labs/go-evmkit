@@ -46,7 +46,7 @@ const (
 	zeroOwnerReason    = "Ownable: new owner is the zero address"
 )
 
-// ErrUnauthorised is only reported for a contract addr; for an addr without code the registrar's Ownable probe reverts with empty data.
+// ErrUnauthorised is only reported for a contract addr, because for an addr without code the registrar's Ownable probe reverts with empty data.
 var (
 	ErrUnauthorised = errors.New("caller is not a controller or authorised by address")
 	ErrZeroResolver = errors.New("resolver address must not be 0")
@@ -131,7 +131,7 @@ func EncodeRenounceOwnership() []byte {
 	return renounceOwnershipFn.SelectorBytes()
 }
 
-// DecodeError maps ReverseRegistrar revert data to its sentinel; v4 Ownable reasons map to the erc173 sentinels.
+// DecodeError maps ReverseRegistrar revert data to its sentinel and v4 Ownable reasons to the erc173 sentinels.
 func DecodeError(data []byte) error {
 	reason, err := abi.DecodeRevert(data)
 	if err != nil {
@@ -151,7 +151,7 @@ func DecodeError(data []byte) error {
 	}
 }
 
-// MapRevertError maps a revert in err to DecodeError's result, keeping err in the chain; empty revert data is left as is.
+// MapRevertError maps a revert in err to DecodeError's result, keeping err in the chain and leaving empty revert data as is.
 func MapRevertError(err error) error {
 	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
 	if ok && rpcErr == nil {

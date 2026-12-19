@@ -234,8 +234,7 @@ func (r *SetFeeToSetterRequest) Validate() error {
 	return nil
 }
 
-// PairCreatedEvent mirrors IUniswapV2Factory's PairCreated event; AllPairsLength is allPairs.length
-// right after the push, i.e. the pair's 1-indexed position.
+// PairCreatedEvent mirrors IUniswapV2Factory's PairCreated event, where AllPairsLength is the pair's 1-indexed position in allPairs.
 type PairCreatedEvent struct {
 	Contract       *types.Address
 	Token0         *types.Address

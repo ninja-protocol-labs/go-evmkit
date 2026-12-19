@@ -308,7 +308,7 @@ func TestNFPMReadsMapRevertToSentinel(t *testing.T) {
 
 			c := mocks.NewClient(t)
 			c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revert) + `"`)}).Twice()
-			n := NewNFPM(c)
+			n := NewNFPMActionsReader(c)
 
 			amount0, amount1, err := n.CallCollect(t.Context(), bind.NewCallOptions().WithFrom(a), NewNFPMCollectRequest(nfpm, NewCollectParams(big.NewInt(7), b, big.NewInt(1), big.NewInt(1))))
 			require.Nil(t, amount0)
@@ -332,7 +332,7 @@ func TestNFPMReadsMapRevertToSentinel(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("dial tcp: connection refused")).Once()
 
-	total, err := NewNFPM(c).TotalSupply(t.Context(), nil, NewTotalSupplyRequest(nfpm))
+	total, err := NewNFPMEnumerableReader(c).TotalSupply(t.Context(), nil, NewTotalSupplyRequest(nfpm))
 	require.Nil(t, total)
 	require.EqualError(t, err, "uniswapv3: totalSupply: dial tcp: connection refused")
 	require.NotErrorIs(t, err, ErrReverted)
@@ -683,7 +683,7 @@ func TestNFPMWritesMapEstimateRevertToSentinel(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revert) + `"`)})
 	}).Once()
 
-	signed, err := NewNFPM(c).Burn(t.Context(), bind.NewTransactOptions(key, tmpl), NewNFPMBurnRequest(nfpm, big.NewInt(7)))
+	signed, err := NewNFPMActionsWriter(c).Burn(t.Context(), bind.NewTransactOptions(key, tmpl), NewNFPMBurnRequest(nfpm, big.NewInt(7)))
 	require.ErrorIs(t, err, ErrNotCleared)
 	require.NotErrorIs(t, err, ErrReverted)
 	require.ErrorContains(t, err, "uniswapv3: burn: ")
@@ -707,7 +707,7 @@ func TestNFPMWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("dial tcp: connection refused")).Twice()
 
-	signed, err := NewNFPM(c).Mint(t.Context(), bind.NewTransactOptions(key, tmpl), NewNFPMMintRequest(nfpm, NewMintParams(a, b, big.NewInt(3000), big.NewInt(-60), big.NewInt(60), big.NewInt(1), big.NewInt(1), big.NewInt(0), big.NewInt(0), b, big.NewInt(1)), big.NewInt(777)))
+	signed, err := NewNFPMActionsWriter(c).Mint(t.Context(), bind.NewTransactOptions(key, tmpl), NewNFPMMintRequest(nfpm, NewMintParams(a, b, big.NewInt(3000), big.NewInt(-60), big.NewInt(60), big.NewInt(1), big.NewInt(1), big.NewInt(0), big.NewInt(0), b, big.NewInt(1)), big.NewInt(777)))
 	require.ErrorContains(t, err, "uniswapv3: mint: ")
 	require.ErrorContains(t, err, "connection refused")
 	require.NotErrorIs(t, err, ErrReverted)
@@ -742,7 +742,7 @@ func TestNFPMCallsPropagateContext(t *testing.T) {
 		return nil
 	}).Twice()
 
-	_, err = NewNFPM(c).TotalSupply(ctx, nil, NewTotalSupplyRequest(nfpm))
+	_, err = NewNFPMEnumerableReader(c).TotalSupply(ctx, nil, NewTotalSupplyRequest(nfpm))
 	require.NoError(t, err)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
@@ -751,6 +751,6 @@ func TestNFPMCallsPropagateContext(t *testing.T) {
 		WithGasLimit(3_000_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, err = NewNFPM(c).Burn(ctx, bind.NewTransactOptions(key, tmpl), NewNFPMBurnRequest(nfpm, big.NewInt(7)))
+	_, err = NewNFPMActionsWriter(c).Burn(ctx, bind.NewTransactOptions(key, tmpl), NewNFPMBurnRequest(nfpm, big.NewInt(7)))
 	require.NoError(t, err)
 }

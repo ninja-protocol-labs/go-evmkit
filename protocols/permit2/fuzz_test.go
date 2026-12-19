@@ -677,7 +677,7 @@ func FuzzApproveThroughClient(f *testing.F) {
 			return nil
 		}).Once()
 
-		signed, err := New(c).Approve(t.Context(), bind.NewTransactOptions(key, tmpl), NewApproveRequest(contract, token, spender, amount, expiration))
+		signed, err := NewAllowanceTransferWriter(c).Approve(t.Context(), bind.NewTransactOptions(key, tmpl), NewApproveRequest(contract, token, spender, amount, expiration))
 		require.NoError(t, err)
 		hash, err := signed.Hash()
 		require.NoError(t, err)

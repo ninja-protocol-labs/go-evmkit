@@ -10,12 +10,12 @@ import (
 // MaxReservesCount is the most reserves a market lists, so the highest reserve ID is MaxReservesCount-1.
 const MaxReservesCount = 128
 
-// ReserveConfiguration is a reserve's ReserveConfigurationMap word; getters read a copy, and a nil word reads as zero.
+// ReserveConfiguration is a reserve's ReserveConfigurationMap word, where getters read a copy and a nil word reads as zero.
 type ReserveConfiguration struct {
 	Data *big.Int
 }
 
-// NewReserveConfiguration returns a ReserveConfiguration holding a copy of data; a nil data becomes zero, so check for a missing word before calling it.
+// NewReserveConfiguration returns a ReserveConfiguration holding a copy of data, turning nil into zero, so check for a missing word before calling it.
 func NewReserveConfiguration(data *big.Int) *ReserveConfiguration {
 	c := new(big.Int)
 	if data != nil {
@@ -26,7 +26,7 @@ func NewReserveConfiguration(data *big.Int) *ReserveConfiguration {
 	}
 }
 
-// Validate reports whether Data fits a uint256 word, as a configuration decoded from the chain always does; nil reads as zero.
+// Validate reports whether Data fits a uint256 word, as a configuration decoded from the chain always does, and nil reads as zero.
 func (r *ReserveConfiguration) Validate() error {
 	if r == nil || r.Data == nil {
 		return nil
@@ -97,12 +97,12 @@ func (r *ReserveConfiguration) IsPaused() bool {
 	return r.flag(60)
 }
 
-// IsBorrowableInIsolation reports bit 61, removed in v3.7; later markets may keep a stale value.
+// IsBorrowableInIsolation reports bit 61, removed in v3.7, so later markets may keep a stale value.
 func (r *ReserveConfiguration) IsBorrowableInIsolation() bool {
 	return r.flag(61)
 }
 
-// IsSiloedBorrowing reports bit 62, removed in v3.7; later markets may keep a stale value.
+// IsSiloedBorrowing reports bit 62, removed in v3.7, so later markets may keep a stale value.
 func (r *ReserveConfiguration) IsSiloedBorrowing() bool {
 	return r.flag(62)
 }
@@ -117,12 +117,12 @@ func (r *ReserveConfiguration) ReserveFactor() *big.Int {
 	return r.field(64, 16)
 }
 
-// BorrowCap returns bits 80-115 in whole tokens; zero means no cap.
+// BorrowCap returns bits 80-115 in whole tokens, where zero means no cap.
 func (r *ReserveConfiguration) BorrowCap() *big.Int {
 	return r.field(80, 36)
 }
 
-// SupplyCap returns bits 116-151 in whole tokens; zero means no cap.
+// SupplyCap returns bits 116-151 in whole tokens, where zero means no cap.
 func (r *ReserveConfiguration) SupplyCap() *big.Int {
 	return r.field(116, 36)
 }
@@ -137,12 +137,12 @@ func (r *ReserveConfiguration) EModeCategory() *big.Int {
 	return r.field(168, 8)
 }
 
-// UnbackedMintCap returns bits 176-211 in whole tokens, removed in v3.4; later markets may keep a stale value.
+// UnbackedMintCap returns bits 176-211 in whole tokens, removed in v3.4, so later markets may keep a stale value.
 func (r *ReserveConfiguration) UnbackedMintCap() *big.Int {
 	return r.field(176, 36)
 }
 
-// DebtCeiling returns bits 212-251 with two decimals, removed in v3.7; later markets may keep a stale value.
+// DebtCeiling returns bits 212-251 with two decimals, removed in v3.7, so later markets may keep a stale value.
 func (r *ReserveConfiguration) DebtCeiling() *big.Int {
 	return r.field(212, 40)
 }
@@ -168,7 +168,7 @@ func NewUserConfiguration(data *big.Int) *UserConfiguration {
 	}
 }
 
-// Validate reports whether Data fits a uint256 word, as a configuration decoded from the chain always does; nil reads as zero.
+// Validate reports whether Data fits a uint256 word, as a configuration decoded from the chain always does, and nil reads as zero.
 func (u *UserConfiguration) Validate() error {
 	if u == nil || u.Data == nil {
 		return nil
@@ -202,7 +202,7 @@ func (u *UserConfiguration) IsUsingAsCollateral(id uint16) (bool, error) {
 	return u.bit(2*int(id) + 1), nil
 }
 
-// IsEmpty reports whether the user neither borrows nor uses collateral anywhere; aToken balances held as non-collateral do not show here.
+// IsEmpty reports whether the user neither borrows nor uses collateral anywhere, ignoring aToken balances held as non-collateral.
 func (u *UserConfiguration) IsEmpty() bool {
 	return u == nil || u.Data == nil || u.Data.Sign() == 0
 }
@@ -245,7 +245,7 @@ func NewEModeBitmap(data *big.Int) *EModeBitmap {
 	}
 }
 
-// Validate reports whether Data fits a uint128, as a bitmap decoded from the chain always does; nil reads as zero.
+// Validate reports whether Data fits a uint128, as a bitmap decoded from the chain always does, and nil reads as zero.
 func (b *EModeBitmap) Validate() error {
 	if b == nil || b.Data == nil {
 		return nil

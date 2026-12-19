@@ -8,7 +8,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// Function signatures from IWrappedTokenGatewayV3 and WrappedTokenGatewayV3; POOL() shares dpPoolFn with the data provider.
+// Function signatures from IWrappedTokenGatewayV3 and WrappedTokenGatewayV3, where POOL() shares dpPoolFn with the data provider.
 var (
 	gatewayWETHFn                  = abi.NewFunction("WETH", nil, abi.NewTypes(abi.Address))
 	gatewayGetWETHAddressFn        = abi.NewFunction("getWETHAddress", nil, abi.NewTypes(abi.Address))
@@ -47,7 +47,7 @@ func DecodeGetWETHAddress(data []byte) (*types.Address, error) {
 	return out, nil
 }
 
-// EncodeDepositETH returns the calldata for depositETH(pool, onBehalfOf, referralCode); msg.value is the amount.
+// EncodeDepositETH returns the calldata for depositETH(pool, onBehalfOf, referralCode), whose amount is msg.value.
 func EncodeDepositETH(pool, onBehalfOf *types.Address, referralCode uint16) ([]byte, error) {
 	data, err := gatewayDepositETHFn.EncodeCall(pool, onBehalfOf, referralCode)
 	if err != nil {
@@ -65,7 +65,7 @@ func EncodeWithdrawETH(pool *types.Address, amount *big.Int, to *types.Address) 
 	return data, nil
 }
 
-// EncodeRepayETH returns the calldata for repayETH(pool, amount, onBehalfOf); msg.value pays the debt.
+// EncodeRepayETH returns the calldata for repayETH(pool, amount, onBehalfOf), where msg.value pays the debt.
 func EncodeRepayETH(pool *types.Address, amount *big.Int, onBehalfOf *types.Address) ([]byte, error) {
 	data, err := gatewayRepayETHFn.EncodeCall(pool, amount, onBehalfOf)
 	if err != nil {

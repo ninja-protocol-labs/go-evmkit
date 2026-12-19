@@ -11,7 +11,8 @@ import (
 // SecondsPerYear is MathUtils.SECONDS_PER_YEAR, 365 days without leap years.
 const SecondsPerYear = 365 * 24 * 60 * 60
 
-// Pool revisions where the math changed: v3.2 dropped stable debt, v3.4 swapped the compounding formula, v3.5 rounds by direction, v3.6 counts zero-threshold collateral and v3.7 isolates eMode; revisions above 12 get the latest formulas unchecked.
+// Pool revisions where the math changed: v3.2 dropped stable debt, v3.4 swapped the compounding formula, v3.5 rounds by direction, v3.6 counts zero-threshold collateral and v3.7 isolates eMode.
+// Revisions above 12 get the latest formulas unchecked.
 const (
 	revisionWithoutStableDebt    = 5
 	revisionTaylorCompounding    = 8
@@ -236,7 +237,8 @@ func ScaledWithdraw(revision uint64, amount, liquidityIndex *big.Int) (*big.Int,
 	return out, nil
 }
 
-// ScaledBorrow returns the scaled debt a borrow of amount mints: rounded half up before revision 9 (v3.5), up from it; while the reserve has no variable debt the Pool mints at the stored VariableBorrowIndex, not NormalizedVariableDebt.
+// ScaledBorrow returns the scaled debt a borrow of amount mints, rounded half up before revision 9 (v3.5) and up from it.
+// While the reserve has no variable debt the Pool mints at the stored VariableBorrowIndex, not NormalizedVariableDebt.
 func ScaledBorrow(revision uint64, amount, borrowIndex *big.Int) (*big.Int, error) {
 	out, err := scaledMath(revision, amount, borrowIndex, false, true)
 	if err != nil {

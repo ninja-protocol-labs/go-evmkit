@@ -8,7 +8,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// ExtractNamesForAddrChanged pulls every NameForAddrChanged log out of logs; filter by Contract afterward.
+// ExtractNamesForAddrChanged pulls every NameForAddrChanged log out of logs, to be filtered by Contract afterward.
 func ExtractNamesForAddrChanged(logs []core.Log) ([]NameForAddrChangedEvent, error) {
 	var events []NameForAddrChangedEvent
 	for i, log := range logs {
@@ -42,7 +42,7 @@ func ExtractNamesForAddrChanged(logs []core.Log) ([]NameForAddrChangedEvent, err
 	return events, nil
 }
 
-// ExtractControllersChanged pulls every ControllerChanged log out of logs; filter by Contract afterward.
+// ExtractControllersChanged pulls every ControllerChanged log out of logs, to be filtered by Contract afterward.
 func ExtractControllersChanged(logs []core.Log) ([]ControllerChangedEvent, error) {
 	var events []ControllerChangedEvent
 	for i, log := range logs {

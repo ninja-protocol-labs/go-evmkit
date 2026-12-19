@@ -9,7 +9,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// ExtractSupplies pulls every Supply log out of logs, from any Aave V3 Pool; pass only non-removed logs from trusted contracts, since one malformed match fails the whole call.
+// ExtractSupplies pulls every Supply log out of logs from any Aave V3 Pool and fails the whole call on one malformed match, so pass only non-removed logs from trusted contracts.
 func ExtractSupplies(logs []core.Log) ([]SupplyEvent, error) {
 	var events []SupplyEvent
 	for i, log := range logs {
@@ -55,7 +55,7 @@ func ExtractSupplies(logs []core.Log) ([]SupplyEvent, error) {
 	return events, nil
 }
 
-// ExtractWithdraws pulls every Withdraw log out of logs, from any Aave V3 Pool; pass only non-removed logs from trusted contracts, since one malformed match fails the whole call.
+// ExtractWithdraws pulls every Withdraw log out of logs from any Aave V3 Pool and fails the whole call on one malformed match, so pass only non-removed logs from trusted contracts.
 func ExtractWithdraws(logs []core.Log) ([]WithdrawEvent, error) {
 	var events []WithdrawEvent
 	for i, log := range logs {
@@ -97,7 +97,7 @@ func ExtractWithdraws(logs []core.Log) ([]WithdrawEvent, error) {
 	return events, nil
 }
 
-// ExtractBorrows pulls every Borrow log out of logs, from any Aave V3 Pool; pass only non-removed logs from trusted contracts, since one malformed match fails the whole call.
+// ExtractBorrows pulls every Borrow log out of logs from any Aave V3 Pool and fails the whole call on one malformed match, so pass only non-removed logs from trusted contracts.
 func ExtractBorrows(logs []core.Log) ([]BorrowEvent, error) {
 	var events []BorrowEvent
 	for i, log := range logs {
@@ -151,7 +151,7 @@ func ExtractBorrows(logs []core.Log) ([]BorrowEvent, error) {
 	return events, nil
 }
 
-// ExtractRepays pulls every Repay log out of logs, from any Aave V3 Pool; pass only non-removed logs from trusted contracts, since one malformed match fails the whole call.
+// ExtractRepays pulls every Repay log out of logs from any Aave V3 Pool and fails the whole call on one malformed match, so pass only non-removed logs from trusted contracts.
 func ExtractRepays(logs []core.Log) ([]RepayEvent, error) {
 	var events []RepayEvent
 	for i, log := range logs {
@@ -197,7 +197,7 @@ func ExtractRepays(logs []core.Log) ([]RepayEvent, error) {
 	return events, nil
 }
 
-// ExtractReserveUsedAsCollateralEnabled pulls every ReserveUsedAsCollateralEnabled log out of logs, from any Aave V3 Pool; pass only non-removed logs from trusted contracts, since one malformed match fails the whole call.
+// ExtractReserveUsedAsCollateralEnabled pulls every ReserveUsedAsCollateralEnabled log out of logs from any Aave V3 Pool and fails the whole call on one malformed match, so pass only non-removed logs from trusted contracts.
 func ExtractReserveUsedAsCollateralEnabled(logs []core.Log) ([]ReserveUsedAsCollateralEnabledEvent, error) {
 	var events []ReserveUsedAsCollateralEnabledEvent
 	for i, log := range logs {
@@ -231,7 +231,7 @@ func ExtractReserveUsedAsCollateralEnabled(logs []core.Log) ([]ReserveUsedAsColl
 	return events, nil
 }
 
-// ExtractReserveUsedAsCollateralDisabled pulls every ReserveUsedAsCollateralDisabled log out of logs, from any Aave V3 Pool; pass only non-removed logs from trusted contracts, since one malformed match fails the whole call.
+// ExtractReserveUsedAsCollateralDisabled pulls every ReserveUsedAsCollateralDisabled log out of logs from any Aave V3 Pool and fails the whole call on one malformed match, so pass only non-removed logs from trusted contracts.
 func ExtractReserveUsedAsCollateralDisabled(logs []core.Log) ([]ReserveUsedAsCollateralDisabledEvent, error) {
 	var events []ReserveUsedAsCollateralDisabledEvent
 	for i, log := range logs {
@@ -265,7 +265,7 @@ func ExtractReserveUsedAsCollateralDisabled(logs []core.Log) ([]ReserveUsedAsCol
 	return events, nil
 }
 
-// ExtractLiquidationCalls pulls every LiquidationCall log out of logs, from any Aave V3 Pool; pass only non-removed logs from trusted contracts, since one malformed match fails the whole call.
+// ExtractLiquidationCalls pulls every LiquidationCall log out of logs from any Aave V3 Pool and fails the whole call on one malformed match, so pass only non-removed logs from trusted contracts.
 func ExtractLiquidationCalls(logs []core.Log) ([]LiquidationCallEvent, error) {
 	var events []LiquidationCallEvent
 	for i, log := range logs {
@@ -319,7 +319,7 @@ func ExtractLiquidationCalls(logs []core.Log) ([]LiquidationCallEvent, error) {
 	return events, nil
 }
 
-// ExtractUserEModeSets pulls every UserEModeSet log out of logs, from any Aave V3 Pool; pass only non-removed logs from trusted contracts, since one malformed match fails the whole call.
+// ExtractUserEModeSets pulls every UserEModeSet log out of logs from any Aave V3 Pool and fails the whole call on one malformed match, so pass only non-removed logs from trusted contracts.
 func ExtractUserEModeSets(logs []core.Log) ([]UserEModeSetEvent, error) {
 	var events []UserEModeSetEvent
 	for i, log := range logs {
@@ -353,7 +353,7 @@ func ExtractUserEModeSets(logs []core.Log) ([]UserEModeSetEvent, error) {
 	return events, nil
 }
 
-// ExtractPositionManagerApprovals pulls every PositionManagerApproved log out of logs, from any Aave V3 Pool; pass only non-removed logs from trusted contracts, since one malformed match fails the whole call.
+// ExtractPositionManagerApprovals pulls every PositionManagerApproved log out of logs from any Aave V3 Pool and fails the whole call on one malformed match, so pass only non-removed logs from trusted contracts.
 func ExtractPositionManagerApprovals(logs []core.Log) ([]PositionManagerEvent, error) {
 	var events []PositionManagerEvent
 	for i, log := range logs {
@@ -387,7 +387,7 @@ func ExtractPositionManagerApprovals(logs []core.Log) ([]PositionManagerEvent, e
 	return events, nil
 }
 
-// ExtractPositionManagerRevocations pulls every PositionManagerRevoked log out of logs, from any Aave V3 Pool; pass only non-removed logs from trusted contracts, since one malformed match fails the whole call.
+// ExtractPositionManagerRevocations pulls every PositionManagerRevoked log out of logs from any Aave V3 Pool and fails the whole call on one malformed match, so pass only non-removed logs from trusted contracts.
 func ExtractPositionManagerRevocations(logs []core.Log) ([]PositionManagerEvent, error) {
 	var events []PositionManagerEvent
 	for i, log := range logs {

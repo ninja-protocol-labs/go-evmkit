@@ -8,7 +8,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// DefaultNodeInterfaceAddress is where every Nitro node serves NodeInterface on eth_call; it has no code on chain.
+// DefaultNodeInterfaceAddress is where every Nitro node serves NodeInterface on eth_call, though it has no code on chain.
 var DefaultNodeInterfaceAddress = types.MustNewAddressFromHex("0x00000000000000000000000000000000000000C8")
 
 // Function signatures from solidity/NodeInterface.sol.
@@ -90,8 +90,8 @@ func DecodeGasEstimateL1Component(data []byte) (*GasEstimateL1Component, error) 
 	return NewGasEstimateL1Component(gasEstimateForL1, baseFee, l1BaseFeeEstimate), nil
 }
 
-// PosterGasDifference returns the poster gas eth_estimateGas leaves out for an authorization list: (withAuth − base) × 8/7,
-// rounded up, so it carries the same 7/8 price padding as eth_estimateGas; a non-positive difference is 0.
+// PosterGasDifference returns the poster gas eth_estimateGas leaves out for an authorization list as (withAuth − base) × 8/7 rounded up,
+// matching eth_estimateGas's 7/8 price padding, and returns 0 for a non-positive difference.
 func PosterGasDifference(base, withAuth uint64) (uint64, error) {
 	if withAuth <= base {
 		return 0, nil
@@ -106,7 +106,7 @@ func PosterGasDifference(base, withAuth uint64) (uint64, error) {
 	return extra.Uint64(), nil
 }
 
-// EncodeEstimateRetryableTicket returns the calldata for estimateRetryableTicket; send it with eth_estimateGas, not eth_call.
+// EncodeEstimateRetryableTicket returns the calldata for estimateRetryableTicket, to be sent with eth_estimateGas, not eth_call.
 func EncodeEstimateRetryableTicket(sender *types.Address, deposit *big.Int, to *types.Address, l2CallValue *big.Int, excessFeeRefundAddress, callValueRefundAddress *types.Address, data []byte) ([]byte, error) {
 	calldata, err := estimateRetryableTicketFn.EncodeCall(sender, deposit, to, l2CallValue, excessFeeRefundAddress, callValueRefundAddress, data)
 	if err != nil {

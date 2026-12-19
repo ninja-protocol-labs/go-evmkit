@@ -89,7 +89,7 @@ func TestPoolConfigurationReadsSendCallAndDecode(t *testing.T) {
 
 func TestPoolConfigurationReadsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	pool := types.MustNewAddressFromHex("0xA238Dd80C259a72e81d7e4664a9801593F98d1c5")
-	p := NewPool(mocks.NewClient(t))
+	p := NewPoolReader(mocks.NewClient(t))
 	ctx := t.Context()
 
 	var nilConf *GetConfigurationRequest
@@ -141,7 +141,7 @@ func TestPoolConfigurationReadsRejectMalformedResult(t *testing.T) {
 				*e.Result.(*string) = result
 				return nil
 			}).Maybe()
-			p := NewPool(c)
+			p := NewPoolReader(c)
 
 			category, err := p.GetUserEMode(t.Context(), nil, NewGetUserEModeRequest(pool, weth))
 			require.Nil(t, category)
@@ -166,7 +166,7 @@ func TestPoolConfigurationReadsKeepRevertAndTransportErrors(t *testing.T) {
 	revert := &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0xdeadbeef"`)}
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(fmt.Errorf("rpc: eth_call: %w", revert)).Once()
-	conf, err := NewPool(c).GetConfiguration(t.Context(), nil, NewGetConfigurationRequest(pool, weth))
+	conf, err := NewPoolReader(c).GetConfiguration(t.Context(), nil, NewGetConfigurationRequest(pool, weth))
 	require.Nil(t, conf)
 	require.ErrorIs(t, err, ErrUnknown)
 	var rpcErr *rpc.ResponseError
@@ -175,7 +175,7 @@ func TestPoolConfigurationReadsKeepRevertAndTransportErrors(t *testing.T) {
 	dial := errors.New("dial tcp: connection refused")
 	c = mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(dial).Once()
-	user, err := NewPool(c).GetUserConfiguration(t.Context(), nil, NewGetUserConfigurationRequest(pool, weth))
+	user, err := NewPoolReader(c).GetUserConfiguration(t.Context(), nil, NewGetUserConfigurationRequest(pool, weth))
 	require.Nil(t, user)
 	require.ErrorIs(t, err, dial)
 	require.False(t, errors.Is(err, ErrUnknown))

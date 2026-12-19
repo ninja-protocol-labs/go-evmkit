@@ -77,7 +77,7 @@ func TestCallExecuteSendsCalldataValueAndBlock(t *testing.T) {
 					return nil
 				}).Once()
 
-				require.NoError(t, New(c).CallExecute(t.Context(), opts, NewExecuteRequest(testRouter, plan, tc.deadline, tc.native)))
+				require.NoError(t, NewUniversalRouterReader(c).CallExecute(t.Context(), opts, NewExecuteRequest(testRouter, plan, tc.deadline, tc.native)))
 				if opts != nil {
 					require.Nil(t, opts.Value)
 				}
@@ -107,7 +107,7 @@ func TestCallExecuteSignedSendsCalldataAndValue(t *testing.T) {
 		return nil
 	}).Once()
 
-	require.NoError(t, New(c).CallExecuteSigned(t.Context(), bind.NewCallOptions().WithFrom(testSender), NewExecuteSignedRequest(testRouter, plan, intent, data, true, nonce, []byte{0xaa, 0xbb}, big.NewInt(99), big.NewInt(7))))
+	require.NoError(t, NewUniversalRouterReader(c).CallExecuteSigned(t.Context(), bind.NewCallOptions().WithFrom(testSender), NewExecuteSignedRequest(testRouter, plan, intent, data, true, nonce, []byte{0xaa, 0xbb}, big.NewInt(99), big.NewInt(7))))
 }
 
 func TestReadsSendCallAndDecode(t *testing.T) {
@@ -172,7 +172,7 @@ func TestReadsRejectMalformedResult(t *testing.T) {
 				*e.Result.(*string) = result
 				return nil
 			}).Twice()
-			u := New(c)
+			u := NewUniversalRouterReader(c)
 
 			used, err := u.NoncesUsed(t.Context(), nil, NewNoncesUsedRequest(testRouter, testSender, [32]byte{}))
 			require.False(t, used)
@@ -385,7 +385,7 @@ func TestCallExecuteMapsRevertToSentinel(t *testing.T) {
 			c := mocks.NewClient(t)
 			c.EXPECT().Call(mock.Anything, mock.Anything).Return(rpcErr).Once()
 
-			err := New(c).CallExecute(t.Context(), nil, NewExecuteRequest(testRouter, plan, nil, nil))
+			err := NewUniversalRouterReader(c).CallExecute(t.Context(), nil, NewExecuteRequest(testRouter, plan, nil, nil))
 			require.ErrorIs(t, err, tc.want)
 			require.ErrorContains(t, err, "universalrouter: callExecute: ")
 			got, ok := errors.AsType[*rpc.ResponseError](err)
@@ -432,7 +432,7 @@ func TestExecutionFailedUnwrapsInnerRevert(t *testing.T) {
 			c := mocks.NewClient(t)
 			c.EXPECT().Call(mock.Anything, mock.Anything).Return(rpcErr).Once()
 
-			err = New(c).CallExecute(t.Context(), nil, NewExecuteRequest(testRouter, plan, nil, nil))
+			err = NewUniversalRouterReader(c).CallExecute(t.Context(), nil, NewExecuteRequest(testRouter, plan, nil, nil))
 			for _, w := range tc.want {
 				require.ErrorIs(t, err, w)
 			}
@@ -491,7 +491,7 @@ func TestWrapRevertErrorMapsV3AndV2Reasons(t *testing.T) {
 			direct := &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(reason) + `"`)}
 			c := mocks.NewClient(t)
 			c.EXPECT().Call(mock.Anything, mock.Anything).Return(direct).Once()
-			err = New(c).CallExecute(t.Context(), nil, NewExecuteRequest(testRouter, plan, nil, nil))
+			err = NewUniversalRouterReader(c).CallExecute(t.Context(), nil, NewExecuteRequest(testRouter, plan, nil, nil))
 			require.ErrorIs(t, err, tc.want)
 			require.NotErrorIs(t, err, ErrUnknown)
 			require.NotErrorIs(t, err, ErrExecutionFailed)
@@ -690,7 +690,7 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("dial tcp: connection refused")).Twice()
 
-	signed, err := New(c).Execute(t.Context(), bind.NewTransactOptions(key, tmpl), NewExecuteRequest(testRouter, NewPlanner().Append(NewWrapETHInput(AddressThis(), ContractBalance())), big.NewInt(1), big.NewInt(5)))
+	signed, err := NewUniversalRouterWriter(c).Execute(t.Context(), bind.NewTransactOptions(key, tmpl), NewExecuteRequest(testRouter, NewPlanner().Append(NewWrapETHInput(AddressThis(), ContractBalance())), big.NewInt(1), big.NewInt(5)))
 	require.ErrorContains(t, err, "universalrouter: execute: ")
 	require.ErrorContains(t, err, "connection refused")
 	require.NotErrorIs(t, err, ErrUnknown)
@@ -703,7 +703,7 @@ func TestReadsPassThroughTransportError(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("dial tcp: connection refused")).Once()
 
-	used, err := New(c).NoncesUsed(t.Context(), nil, NewNoncesUsedRequest(testRouter, testSender, [32]byte{}))
+	used, err := NewUniversalRouterReader(c).NoncesUsed(t.Context(), nil, NewNoncesUsedRequest(testRouter, testSender, [32]byte{}))
 	require.False(t, used)
 	require.EqualError(t, err, "universalrouter: noncesUsed: dial tcp: connection refused")
 	require.NotErrorIs(t, err, ErrUnknown)

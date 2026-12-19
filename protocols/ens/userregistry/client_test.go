@@ -153,7 +153,7 @@ func TestReadsRejectMalformedResult(t *testing.T) {
 		return nil
 	}).Times(3)
 
-	u := New(c)
+	u := NewUserRegistryReader(c)
 	_, err := u.URIRenderer(t.Context(), nil, permissionedregistry.NewContractRequest(proxy))
 	require.ErrorContains(t, err, "userregistry: decodeAddress: ")
 	_, err = u.UpgradeSet(t.Context(), nil, permissionedregistry.NewContractRequest(proxy))
@@ -246,7 +246,7 @@ func TestInitializeSignsAndSendsToTheProxy(t *testing.T) {
 		return nil
 	}).Once()
 
-	signed, err := New(c).Initialize(t.Context(), bind.NewTransactOptions(key, tmpl), NewInitializeRequest(proxy, []permissionedresolver.Grant{*permissionedresolver.NewGrant(first, roles), *permissionedresolver.NewGrant(second, big.NewInt(1))}))
+	signed, err := NewUserRegistryWriter(c).Initialize(t.Context(), bind.NewTransactOptions(key, tmpl), NewInitializeRequest(proxy, []permissionedresolver.Grant{*permissionedresolver.NewGrant(first, roles), *permissionedresolver.NewGrant(second, big.NewInt(1))}))
 	require.NoError(t, err)
 	hash, err := signed.Hash()
 	require.NoError(t, err)
@@ -287,7 +287,7 @@ func TestUpgradeToAndCallSignsAndSendsToTheProxy(t *testing.T) {
 		return nil
 	}).Once()
 
-	signed, err := New(c).UpgradeToAndCall(t.Context(), bind.NewTransactOptions(key, tmpl), erc1967.NewUpgradeToAndCallRequest(proxy, impl, nil))
+	signed, err := NewUserRegistryWriter(c).UpgradeToAndCall(t.Context(), bind.NewTransactOptions(key, tmpl), erc1967.NewUpgradeToAndCallRequest(proxy, impl, nil))
 	require.NoError(t, err)
 	hash, err := signed.Hash()
 	require.NoError(t, err)
@@ -324,12 +324,12 @@ func TestTransactionsMapEstimateRevertToTypedErrors(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0xf74d7dd00000000000000000000000000822d199699f0a9d378617817a1439663234a126"`)})
 	}).Once()
 
-	signed, err := New(c).Initialize(t.Context(), bind.NewTransactOptions(key, tmpl), NewInitializeRequest(proxy, []permissionedresolver.Grant{*permissionedresolver.NewGrant(actor, big.NewInt(1))}))
+	signed, err := NewUserRegistryWriter(c).Initialize(t.Context(), bind.NewTransactOptions(key, tmpl), NewInitializeRequest(proxy, []permissionedresolver.Grant{*permissionedresolver.NewGrant(actor, big.NewInt(1))}))
 	require.ErrorIs(t, err, ErrInvalidInitialization)
 	require.ErrorContains(t, err, "userregistry: initialize: ")
 	require.Nil(t, signed)
 
-	signed, err = New(c).UpgradeToAndCall(t.Context(), bind.NewTransactOptions(key, tmpl), erc1967.NewUpgradeToAndCallRequest(proxy, impl, nil))
+	signed, err = NewUserRegistryWriter(c).UpgradeToAndCall(t.Context(), bind.NewTransactOptions(key, tmpl), erc1967.NewUpgradeToAndCallRequest(proxy, impl, nil))
 	require.ErrorIs(t, err, ErrUpgradeTargetNotApproved)
 	require.ErrorContains(t, err, "userregistry: upgradeToAndCall: ")
 	require.Nil(t, signed)

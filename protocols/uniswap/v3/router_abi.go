@@ -12,8 +12,7 @@ import (
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
-// Tuple types for IV3SwapRouter's struct parameters (SwapRouter02 -- no deadline field;
-// deadline protection moved to the multicall(deadline, bytes[]) overload instead).
+// Tuple types for IV3SwapRouter's struct parameters, which in SwapRouter02 have no deadline because multicall(deadline, bytes[]) carries it.
 var (
 	exactInputSingleParamsT  = abi.Tuple(abi.Address, abi.Address, abi.Uint24, abi.Address, abi.Uint256, abi.Uint256, abi.Uint160)
 	exactInputParamsT        = abi.Tuple(abi.Bytes, abi.Address, abi.Uint256, abi.Uint256)
@@ -21,10 +20,8 @@ var (
 	exactOutputParamsT       = abi.Tuple(abi.Bytes, abi.Address, abi.Uint256, abi.Uint256)
 )
 
-// Function signatures from IV3SwapRouter and SwapRouter02's base contracts (PeripheryImmutableState,
-// PeripheryPaymentsWithFee, Multicall, SelfPermit), for encoding calls and decoding results.
-// Router-prefixed where the same ABI function also exists on NFPM (a different contract, so a
-// different Go binding, even though the calldata happens to be byte-identical).
+// Function signatures from IV3SwapRouter and SwapRouter02's bases (PeripheryImmutableState, PeripheryPaymentsWithFee, Multicall, SelfPermit).
+// Names are Router-prefixed where NFPM shares the same ABI function, since each contract gets its own Go binding.
 var (
 	routerFactoryFn = abi.NewFunction("factory", nil, abi.NewTypes(abi.Address))
 	routerWETH9Fn   = abi.NewFunction("WETH9", nil, abi.NewTypes(abi.Address))
@@ -49,12 +46,8 @@ var (
 	selfPermitAllowedIfNecessaryFn = abi.NewFunction("selfPermitAllowedIfNecessary", abi.NewTypes(abi.Address, abi.Uint256, abi.Uint256, abi.Uint8, abi.Bytes32, abi.Bytes32), nil)
 )
 
-// Revert reasons reachable from SwapRouter's own functions and the base contracts it inherits
-// (PeripheryValidation, PeripheryPayments, PeripheryPaymentsWithFee, PeripheryTransferHelper).
-// reasonTransactionTooOld/reasonInsufficientWETH9/reasonInsufficientToken/reasonNotWETH9/
-// reasonTransferFromFailed/reasonTokenTransferFailed/reasonApproveFailed/reasonTransferETHFailed
-// (and their Err sentinels) are declared once in nfpm_abi.go, shared with NFPM's identical base
-// contracts.
+// Revert reasons from SwapRouter and its bases (PeripheryValidation, PeripheryPayments, PeripheryPaymentsWithFee, PeripheryTransferHelper).
+// Reasons shared with NFPM's identical bases, and their Err sentinels, are declared once in nfpm_abi.go.
 const (
 	reasonTooLittleReceived = "Too little received"
 	reasonTooMuchRequested  = "Too much requested"
@@ -281,8 +274,7 @@ func EncodeRouterMulticallWithDeadline(deadline *big.Int, data [][]byte) ([]byte
 	return calldata, nil
 }
 
-// EncodeSelfPermit returns the calldata for selfPermit(token, value, deadline, v, r, s). sig's
-// recovery id is encoded in its legacy (27/28) form, as EIP-2612's permit expects.
+// EncodeSelfPermit returns the calldata for selfPermit(token, value, deadline, v, r, s), with sig's recovery id in the legacy 27/28 form EIP-2612's permit expects.
 func EncodeSelfPermit(
 	token *types.Address,
 	value, deadline *big.Int,

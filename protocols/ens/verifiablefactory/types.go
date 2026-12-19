@@ -92,7 +92,7 @@ func (r *VerifyContractRequest) Validate() error {
 	return nil
 }
 
-// DeployProxyRequest is the input of deployProxy(Implementation, Salt, Data) on Contract; a nil Data skips the initializer call.
+// DeployProxyRequest is the input of deployProxy(Implementation, Salt, Data) on Contract, where a nil Data skips the initializer call.
 type DeployProxyRequest struct {
 	Contract       *types.Address
 	Implementation *types.Address

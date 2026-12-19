@@ -8,7 +8,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// ExactInputSingleRequest is exactInputSingle(params)'s input on Contract; NativeAmount, if set, is sent as msg.value.
+// ExactInputSingleRequest is exactInputSingle(params)'s input on Contract, sending NativeAmount, if set, as msg.value.
 type ExactInputSingleRequest struct {
 	Contract     *types.Address
 	Params       *ExactInputSingleParams
@@ -39,7 +39,7 @@ func (r *ExactInputSingleRequest) Validate() error {
 	return nil
 }
 
-// ExactInputRequest is exactInput(params)'s input on Contract; NativeAmount, if set, is sent as msg.value.
+// ExactInputRequest is exactInput(params)'s input on Contract, sending NativeAmount, if set, as msg.value.
 type ExactInputRequest struct {
 	Contract     *types.Address
 	Params       *ExactInputParams
@@ -70,7 +70,7 @@ func (r *ExactInputRequest) Validate() error {
 	return nil
 }
 
-// ExactOutputSingleRequest is exactOutputSingle(params)'s input on Contract; NativeAmount, if set, is sent as msg.value.
+// ExactOutputSingleRequest is exactOutputSingle(params)'s input on Contract, sending NativeAmount, if set, as msg.value.
 type ExactOutputSingleRequest struct {
 	Contract     *types.Address
 	Params       *ExactOutputSingleParams
@@ -101,7 +101,7 @@ func (r *ExactOutputSingleRequest) Validate() error {
 	return nil
 }
 
-// ExactOutputRequest is exactOutput(params)'s input on Contract; NativeAmount, if set, is sent as msg.value.
+// ExactOutputRequest is exactOutput(params)'s input on Contract, sending NativeAmount, if set, as msg.value.
 type ExactOutputRequest struct {
 	Contract     *types.Address
 	Params       *ExactOutputParams
@@ -331,7 +331,7 @@ func (r *RouterRefundETHRequest) Validate() error {
 	return nil
 }
 
-// RouterMulticallRequest is multicall(data) or multicall(deadline, data)'s input on Contract; a non-nil Deadline selects the multicall(deadline, data) overload, and NativeAmount, if set, is sent as msg.value.
+// RouterMulticallRequest is multicall(data)'s input on Contract, where a non-nil Deadline selects multicall(deadline, data) and NativeAmount, if set, is sent as msg.value.
 type RouterMulticallRequest struct {
 	Contract     *types.Address
 	Data         [][]byte

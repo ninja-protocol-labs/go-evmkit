@@ -9,7 +9,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// Function signatures from ICreditDelegationToken; the scaled getters, POOL() and nonces() share the aToken and erc2612 encoders.
+// Function signatures from ICreditDelegationToken, where the scaled getters, POOL() and nonces() share the aToken and erc2612 encoders.
 var (
 	approveDelegationFn  = abi.NewFunction("approveDelegation", abi.NewTypes(abi.Address, abi.Uint256), nil)
 	renounceDelegationFn = abi.NewFunction("renounceDelegation", abi.NewTypes(abi.Address), nil)
@@ -17,7 +17,7 @@ var (
 	delegationWithSigFn  = abi.NewFunction("delegationWithSig", abi.NewTypes(abi.Address, abi.Address, abi.Uint256, abi.Uint256, abi.Uint8, abi.Bytes32, abi.Bytes32), nil)
 )
 
-// borrowAllowanceDelegatedEvent is ICreditDelegationToken's BorrowAllowanceDelegated; every parameter but the amount is indexed.
+// borrowAllowanceDelegatedEvent is ICreditDelegationToken's BorrowAllowanceDelegated, with every parameter but the amount indexed.
 var borrowAllowanceDelegatedEvent = abi.NewEvent("BorrowAllowanceDelegated", []abi.EventParam{
 	{Type: abi.Address, Indexed: true},
 	{Type: abi.Address, Indexed: true},
@@ -76,7 +76,7 @@ func EncodeDelegationWithSig(delegator, delegatee *types.Address, amount, deadli
 	return data, nil
 }
 
-// ExtractBorrowAllowanceDelegations pulls every BorrowAllowanceDelegated log out of logs, from any Aave V3 debt token; pass only non-removed logs from trusted contracts, since one malformed match fails the whole call.
+// ExtractBorrowAllowanceDelegations pulls every BorrowAllowanceDelegated log out of logs from any Aave V3 debt token and fails the whole call on one malformed match, so pass only non-removed logs from trusted contracts.
 func ExtractBorrowAllowanceDelegations(logs []core.Log) ([]BorrowAllowanceDelegatedEvent, error) {
 	var events []BorrowAllowanceDelegatedEvent
 	for i, log := range logs {

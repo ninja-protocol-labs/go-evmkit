@@ -9,7 +9,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// ExtractRegistriesCreated pulls every RegistryCreated log out of logs; filter by Contract afterward.
+// ExtractRegistriesCreated pulls every RegistryCreated log out of logs, to be filtered by Contract afterward.
 func ExtractRegistriesCreated(logs []core.Log) ([]RegistryCreatedEvent, error) {
 	var events []RegistryCreatedEvent
 	for i, log := range logs {
@@ -34,7 +34,7 @@ func ExtractRegistriesCreated(logs []core.Log) ([]RegistryCreatedEvent, error) {
 	return events, nil
 }
 
-// ExtractLabelsRegistered pulls every LabelRegistered log out of logs; filter by Contract afterward.
+// ExtractLabelsRegistered pulls every LabelRegistered log out of logs, to be filtered by Contract afterward.
 func ExtractLabelsRegistered(logs []core.Log) ([]LabelRegisteredEvent, error) {
 	var events []LabelRegisteredEvent
 	for i, log := range logs {
@@ -84,7 +84,7 @@ func ExtractLabelsRegistered(logs []core.Log) ([]LabelRegisteredEvent, error) {
 	return events, nil
 }
 
-// ExtractLabelsReserved pulls every LabelReserved log out of logs; filter by Contract afterward.
+// ExtractLabelsReserved pulls every LabelReserved log out of logs, to be filtered by Contract afterward.
 func ExtractLabelsReserved(logs []core.Log) ([]LabelReservedEvent, error) {
 	var events []LabelReservedEvent
 	for i, log := range logs {
@@ -130,7 +130,7 @@ func ExtractLabelsReserved(logs []core.Log) ([]LabelReservedEvent, error) {
 	return events, nil
 }
 
-// ExtractLabelsUnregistered pulls every LabelUnregistered log out of logs; filter by Contract afterward.
+// ExtractLabelsUnregistered pulls every LabelUnregistered log out of logs, to be filtered by Contract afterward.
 func ExtractLabelsUnregistered(logs []core.Log) ([]LabelUnregisteredEvent, error) {
 	var events []LabelUnregisteredEvent
 	for i, log := range logs {
@@ -164,7 +164,7 @@ func ExtractLabelsUnregistered(logs []core.Log) ([]LabelUnregisteredEvent, error
 	return events, nil
 }
 
-// ExtractExpiriesUpdated pulls every ExpiryUpdated log out of logs; filter by Contract afterward.
+// ExtractExpiriesUpdated pulls every ExpiryUpdated log out of logs, to be filtered by Contract afterward.
 func ExtractExpiriesUpdated(logs []core.Log) ([]ExpiryUpdatedEvent, error) {
 	var events []ExpiryUpdatedEvent
 	for i, log := range logs {
@@ -202,7 +202,7 @@ func ExtractExpiriesUpdated(logs []core.Log) ([]ExpiryUpdatedEvent, error) {
 	return events, nil
 }
 
-// ExtractSubregistriesUpdated pulls every SubregistryUpdated log out of logs; filter by Contract afterward.
+// ExtractSubregistriesUpdated pulls every SubregistryUpdated log out of logs, to be filtered by Contract afterward.
 func ExtractSubregistriesUpdated(logs []core.Log) ([]SubregistryUpdatedEvent, error) {
 	var events []SubregistryUpdatedEvent
 	for i, log := range logs {
@@ -240,7 +240,7 @@ func ExtractSubregistriesUpdated(logs []core.Log) ([]SubregistryUpdatedEvent, er
 	return events, nil
 }
 
-// ExtractResolversUpdated pulls every ResolverUpdated log out of logs; filter by Contract afterward.
+// ExtractResolversUpdated pulls every ResolverUpdated log out of logs, to be filtered by Contract afterward.
 func ExtractResolversUpdated(logs []core.Log) ([]ResolverUpdatedEvent, error) {
 	var events []ResolverUpdatedEvent
 	for i, log := range logs {
@@ -278,7 +278,7 @@ func ExtractResolversUpdated(logs []core.Log) ([]ResolverUpdatedEvent, error) {
 	return events, nil
 }
 
-// ExtractURIsUpdated pulls every URIUpdated log out of logs; filter by Contract afterward.
+// ExtractURIsUpdated pulls every URIUpdated log out of logs, to be filtered by Contract afterward.
 func ExtractURIsUpdated(logs []core.Log) ([]URIUpdatedEvent, error) {
 	var events []URIUpdatedEvent
 	for i, log := range logs {
@@ -316,7 +316,7 @@ func ExtractURIsUpdated(logs []core.Log) ([]URIUpdatedEvent, error) {
 	return events, nil
 }
 
-// ExtractTokensRegenerated pulls every TokenRegenerated log out of logs; filter by Contract afterward.
+// ExtractTokensRegenerated pulls every TokenRegenerated log out of logs, to be filtered by Contract afterward.
 func ExtractTokensRegenerated(logs []core.Log) ([]TokenRegeneratedEvent, error) {
 	var events []TokenRegeneratedEvent
 	for i, log := range logs {
@@ -350,7 +350,7 @@ func ExtractTokensRegenerated(logs []core.Log) ([]TokenRegeneratedEvent, error) 
 	return events, nil
 }
 
-// ExtractParentsUpdated pulls every ParentUpdated log out of logs; filter by Contract afterward.
+// ExtractParentsUpdated pulls every ParentUpdated log out of logs, to be filtered by Contract afterward.
 func ExtractParentsUpdated(logs []core.Log) ([]ParentUpdatedEvent, error) {
 	var events []ParentUpdatedEvent
 	for i, log := range logs {
@@ -388,7 +388,7 @@ func ExtractParentsUpdated(logs []core.Log) ([]ParentUpdatedEvent, error) {
 	return events, nil
 }
 
-// ExtractTokenResources pulls every TokenResource log out of logs; filter by Contract afterward.
+// ExtractTokenResources pulls every TokenResource log out of logs, to be filtered by Contract afterward.
 func ExtractTokenResources(logs []core.Log) ([]TokenResourceEvent, error) {
 	var events []TokenResourceEvent
 	for i, log := range logs {

@@ -243,7 +243,7 @@ func FuzzAuthorizationPosterGasThroughClient(f *testing.F) {
 			return jsonv2.Unmarshal([]byte(`"`+encoding.Hex.EncodePrefixed(authWord)+`"`), elems.GetResult(1))
 		}).Once()
 
-		got, err := New(c).AuthorizationPosterGas(t.Context(), nil, NewAuthorizationPosterGasRequest(DefaultNodeInterfaceAddress, to, data, auths))
+		got, err := NewNodeInterfaceReader(c).AuthorizationPosterGas(t.Context(), nil, NewAuthorizationPosterGasRequest(DefaultNodeInterfaceAddress, to, data, auths))
 		want, wantErr := PosterGasDifference(base, withAuth)
 		if wantErr != nil {
 			require.Error(t, err)
@@ -362,7 +362,7 @@ func FuzzAuthorizationPosterGasPriceConsistency(f *testing.F) {
 			return jsonv2.Unmarshal([]byte(`"`+encoding.Hex.EncodePrefixed(authWord)+`"`), elems.GetResult(1))
 		}).Times(wantCalls)
 
-		got, err := New(c).AuthorizationPosterGas(t.Context(), nil, NewAuthorizationPosterGasRequest(DefaultNodeInterfaceAddress, to, nil, []core.Authorization{auth}))
+		got, err := NewNodeInterfaceReader(c).AuthorizationPosterGas(t.Context(), nil, NewAuthorizationPosterGasRequest(DefaultNodeInterfaceAddress, to, nil, []core.Authorization{auth}))
 		require.Equal(t, wantCalls, calls)
 		if !firstSame && !secondSame {
 			require.ErrorIs(t, err, ErrPriceMoved)

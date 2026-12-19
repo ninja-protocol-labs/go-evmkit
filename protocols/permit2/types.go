@@ -37,15 +37,13 @@ const (
 	permitBatchTransferFromWitnessStub = "PermitBatchWitnessTransferFrom(TokenPermissions[] permitted,address spender,uint256 nonce,uint256 deadline,"
 )
 
-// NewDomain returns the one EIP-712 domain every Permit2 deployment signs under: just name,
-// chainID, and verifyingContract -- no version, no salt.
+// NewDomain returns the EIP-712 domain every Permit2 deployment signs under, with only name, chainID and verifyingContract (no version or salt).
 func NewDomain(chainID *big.Int, verifyingContract *types.Address) *eip712.Domain {
 	return eip712.NewDomain(domainName, "", chainID, verifyingContract, nil)
 }
 
 var (
-	// permitDetailsTypeFields is PermitDetails' own field list, nested under both PermitSingle and
-	// PermitBatch's schemas below.
+	// permitDetailsTypeFields is PermitDetails' field list, nested under both the PermitSingle and PermitBatch schemas.
 	permitDetailsTypeFields = []eip712.Field{
 		eip712.NewField(tokenFieldName, abi.Address.String()),
 		eip712.NewField(amountFieldName, abi.Uint160.String()),
@@ -53,8 +51,7 @@ var (
 		eip712.NewField(nonceFieldName, abi.Uint48.String()),
 	}
 
-	// permitSingleTypes is the EIP-712 schema for PermitSingle, matching PermitHash.sol's
-	// _PERMIT_SINGLE_TYPEHASH exactly.
+	// permitSingleTypes is the EIP-712 schema for PermitSingle, matching PermitHash.sol's _PERMIT_SINGLE_TYPEHASH.
 	permitSingleTypes = eip712.Types{
 		permitSinglePrimaryType: {
 			eip712.NewField(detailsFieldName, permitDetailsPrimaryType),
@@ -64,8 +61,7 @@ var (
 		permitDetailsPrimaryType: permitDetailsTypeFields,
 	}
 
-	// permitBatchTypes is the EIP-712 schema for PermitBatch, matching PermitHash.sol's
-	// _PERMIT_BATCH_TYPEHASH exactly.
+	// permitBatchTypes is the EIP-712 schema for PermitBatch, matching PermitHash.sol's _PERMIT_BATCH_TYPEHASH.
 	permitBatchTypes = eip712.Types{
 		permitBatchPrimaryType: {
 			eip712.NewField(detailsFieldName, permitDetailsPrimaryType+"[]"),
@@ -75,15 +71,13 @@ var (
 		permitDetailsPrimaryType: permitDetailsTypeFields,
 	}
 
-	// tokenPermissionsTypeFields is TokenPermissions' own field list, nested under
-	// PermitTransferFrom/PermitBatchTransferFrom's schemas below.
+	// tokenPermissionsTypeFields is TokenPermissions' field list, nested under the PermitTransferFrom and PermitBatchTransferFrom schemas.
 	tokenPermissionsTypeFields = []eip712.Field{
 		eip712.NewField(tokenFieldName, abi.Address.String()),
 		eip712.NewField(amountFieldName, abi.Uint256.String()),
 	}
 
-	// permitTransferFromTypes matches PermitHash.sol's _PERMIT_TRANSFER_FROM_TYPEHASH. "spender"
-	// isn't a struct field -- it's msg.sender at call time, signed over anyway.
+	// permitTransferFromTypes matches PermitHash.sol's _PERMIT_TRANSFER_FROM_TYPEHASH, including "spender", which is msg.sender at call time rather than a struct field.
 	permitTransferFromTypes = eip712.Types{
 		permitTransferFromPrimaryType: {
 			eip712.NewField(permittedFieldName, tokenPermissionsPrimaryType),
@@ -94,8 +88,7 @@ var (
 		tokenPermissionsPrimaryType: tokenPermissionsTypeFields,
 	}
 
-	// permitBatchTransferFromTypes is the EIP-712 schema for PermitBatchTransferFrom, matching
-	// PermitHash.sol's _PERMIT_BATCH_TRANSFER_FROM_TYPEHASH exactly.
+	// permitBatchTransferFromTypes is the EIP-712 schema for PermitBatchTransferFrom, matching PermitHash.sol's _PERMIT_BATCH_TRANSFER_FROM_TYPEHASH.
 	permitBatchTransferFromTypes = eip712.Types{
 		permitBatchTransferFromPrimaryType: {
 			eip712.NewField(permittedFieldName, tokenPermissionsPrimaryType+"[]"),
@@ -106,8 +99,7 @@ var (
 		tokenPermissionsPrimaryType: tokenPermissionsTypeFields,
 	}
 
-	// permitTransferFromWitnessTypes describes PermitWitnessTransferFrom's fields for value
-	// encoding only -- its typeHash comes from the caller's witnessTypeString, not this schema.
+	// permitTransferFromWitnessTypes describes PermitWitnessTransferFrom's fields for value encoding only, since its typeHash comes from the caller's witnessTypeString.
 	permitTransferFromWitnessTypes = eip712.Types{
 		permitWitnessTransferFromPrimaryType: {
 			eip712.NewField(permittedFieldName, tokenPermissionsPrimaryType),
@@ -119,8 +111,7 @@ var (
 		tokenPermissionsPrimaryType: tokenPermissionsTypeFields,
 	}
 
-	// permitBatchTransferFromWitnessTypes is PermitBatchWitnessTransferFrom's value-encoding
-	// counterpart to permitTransferFromWitnessTypes above.
+	// permitBatchTransferFromWitnessTypes is PermitBatchWitnessTransferFrom's value-encoding counterpart to permitTransferFromWitnessTypes.
 	permitBatchTransferFromWitnessTypes = eip712.Types{
 		permitBatchWitnessTransferFromPrimaryType: {
 			eip712.NewField(permittedFieldName, tokenPermissionsPrimaryType+"[]"),
@@ -380,8 +371,7 @@ func NewPermitTransferFrom(permitted *TokenPermissions, nonce, deadline *big.Int
 	}
 }
 
-// Hash returns the signable EIP-712 digest for p under domain, bound to spender -- the address
-// that will call permitTransferFrom, signed over even though it isn't a field of p itself.
+// Hash returns the signable EIP-712 digest for p under domain, bound to spender (the permitTransferFrom caller), which is signed over but isn't a field of p.
 func (p *PermitTransferFrom) Hash(domain *eip712.Domain, spender *types.Address) (*types.Hash, error) {
 	if p == nil {
 		return nil, fmt.Errorf("permit2: hash: permit is nil")
@@ -420,8 +410,7 @@ func (p *PermitTransferFrom) Sign(domain *eip712.Domain, spender *types.Address,
 	return sig, nil
 }
 
-// HashWithWitness is like Hash, but extended with witness per witnessTypeString -- the caller's
-// own type-string fragment completing PermitHash.sol's witness typehash stub.
+// HashWithWitness is like Hash but extended with witness per witnessTypeString, the caller's fragment completing PermitHash.sol's witness typehash stub.
 func (p *PermitTransferFrom) HashWithWitness(domain *eip712.Domain, spender *types.Address, witness *types.Hash, witnessTypeString string) (*types.Hash, error) {
 	if p == nil {
 		return nil, fmt.Errorf("permit2: hashWithWitness: permit is nil")
@@ -493,8 +482,7 @@ func (d *SignatureTransferDetails) tuple() []any {
 	return []any{d.To, d.RequestedAmount}
 }
 
-// PermitBatchTransferFrom is the EIP-712 message signed for a one-time SignatureTransfer of
-// multiple tokens.
+// PermitBatchTransferFrom is the EIP-712 message signed for a one-time SignatureTransfer of multiple tokens.
 type PermitBatchTransferFrom struct {
 	Permitted []TokenPermissions
 	Nonce     *big.Int // uint256
@@ -509,8 +497,7 @@ func NewPermitBatchTransferFrom(permitted []TokenPermissions, nonce, deadline *b
 	}
 }
 
-// Hash returns the signable EIP-712 digest for p under domain, bound to spender -- the address
-// that will call permitTransferFrom, signed over even though it isn't a field of p itself.
+// Hash returns the signable EIP-712 digest for p under domain, bound to spender (the permitTransferFrom caller), which is signed over but isn't a field of p.
 func (p *PermitBatchTransferFrom) Hash(domain *eip712.Domain, spender *types.Address) (*types.Hash, error) {
 	if p == nil {
 		return nil, fmt.Errorf("permit2: hash: permit is nil")
@@ -550,8 +537,7 @@ func (p *PermitBatchTransferFrom) Sign(domain *eip712.Domain, spender *types.Add
 	return sig, nil
 }
 
-// HashWithWitness returns the signable EIP-712 digest for p under domain, bound to spender and
-// extended with witness per witnessTypeString (see PermitTransferFrom.HashWithWitness).
+// HashWithWitness returns the signable EIP-712 digest for p under domain, bound to spender and extended with witness per witnessTypeString (see PermitTransferFrom.HashWithWitness).
 func (p *PermitBatchTransferFrom) HashWithWitness(domain *eip712.Domain, spender *types.Address, witness *types.Hash, witnessTypeString string) (*types.Hash, error) {
 	if p == nil {
 		return nil, fmt.Errorf("permit2: hashWithWitness: permit is nil")
@@ -1094,8 +1080,7 @@ func (r *PermitTransferFromRequest) Validate() error {
 	return nil
 }
 
-// PermitWitnessTransferFromRequest is
-// permitWitnessTransferFrom(permit, transferDetails, owner, witness, witnessTypeString, signature)'s input on Contract.
+// PermitWitnessTransferFromRequest is permitWitnessTransferFrom(permit, transferDetails, owner, witness, witnessTypeString, signature)'s input on Contract.
 type PermitWitnessTransferFromRequest struct {
 	Contract          *types.Address
 	Permit            *PermitTransferFrom
@@ -1158,8 +1143,7 @@ func (r *PermitWitnessTransferFromRequest) Validate() error {
 	return nil
 }
 
-// PermitTransferFromBatchRequest is permitTransferFrom(permit, transferDetails, owner, signature)'s
-// batch-overload input on Contract.
+// PermitTransferFromBatchRequest is permitTransferFrom(permit, transferDetails, owner, signature)'s batch-overload input on Contract.
 type PermitTransferFromBatchRequest struct {
 	Contract        *types.Address
 	Permit          *PermitBatchTransferFrom
@@ -1202,9 +1186,7 @@ func (r *PermitTransferFromBatchRequest) Validate() error {
 	return nil
 }
 
-// PermitWitnessTransferFromBatchRequest is
-// permitWitnessTransferFrom(permit, transferDetails, owner, witness, witnessTypeString, signature)'s
-// batch-overload input on Contract.
+// PermitWitnessTransferFromBatchRequest is permitWitnessTransferFrom(permit, transferDetails, owner, witness, witnessTypeString, signature)'s batch-overload input on Contract.
 type PermitWitnessTransferFromBatchRequest struct {
 	Contract          *types.Address
 	Permit            *PermitBatchTransferFrom

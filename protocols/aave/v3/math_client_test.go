@@ -77,7 +77,7 @@ func TestPoolMathReadsSendCallAndDecode(t *testing.T) {
 
 func TestPoolMathReadsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	pool := types.MustNewAddressFromHex("0x8bAB6d1b75f19e9eD9fCe8b9BD338844fF79aE27")
-	p := NewPool(mocks.NewClient(t))
+	p := NewPoolReader(mocks.NewClient(t))
 	ctx := t.Context()
 
 	var nilIncome *GetReserveNormalizedIncomeRequest

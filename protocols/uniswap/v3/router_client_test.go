@@ -214,7 +214,7 @@ func TestRouterReadsMapRevertToSentinel(t *testing.T) {
 			cli := mocks.NewClient(t)
 			cli.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revert) + `"`)}).Once()
 
-			amountOut, err := NewRouter(cli).CallExactInput(t.Context(), bind.NewCallOptions().WithFrom(a), NewExactInputRequest(router, NewExactInputParams(path, c, big.NewInt(1), big.NewInt(0)), nil))
+			amountOut, err := NewRouterSwapReader(cli).CallExactInput(t.Context(), bind.NewCallOptions().WithFrom(a), NewExactInputRequest(router, NewExactInputParams(path, c, big.NewInt(1), big.NewInt(0)), nil))
 			require.Nil(t, amountOut)
 			require.ErrorIs(t, err, tc.want)
 			for _, other := range all {
@@ -232,7 +232,7 @@ func TestRouterReadsMapRevertToSentinel(t *testing.T) {
 		cli := mocks.NewClient(t)
 		cli.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: data}).Once()
 
-		results, err := NewRouter(cli).CallMulticall(t.Context(), nil, NewRouterMulticallRequest(router, [][]byte{{0x01}}, nil, nil))
+		results, err := NewRouterMulticallReader(cli).CallMulticall(t.Context(), nil, NewRouterMulticallRequest(router, [][]byte{{0x01}}, nil, nil))
 		require.Nil(t, results)
 		require.ErrorIs(t, err, ErrReverted)
 	}
@@ -240,7 +240,7 @@ func TestRouterReadsMapRevertToSentinel(t *testing.T) {
 	cli := mocks.NewClient(t)
 	cli.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("dial tcp: connection refused")).Once()
 
-	weth9, err := NewRouter(cli).WETH9(t.Context(), nil, NewWETH9Request(router))
+	weth9, err := NewRouterImmutablesReader(cli).WETH9(t.Context(), nil, NewWETH9Request(router))
 	require.Nil(t, weth9)
 	require.EqualError(t, err, "uniswapv3: weth9: dial tcp: connection refused")
 	require.NotErrorIs(t, err, ErrReverted)
@@ -646,7 +646,7 @@ func TestRouterWritesMapEstimateRevertToSentinel(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revert) + `"`)})
 	}).Once()
 
-	signed, err := NewRouter(cli).ExactInput(t.Context(), bind.NewTransactOptions(key, tmpl), NewExactInputRequest(router, NewExactInputParams(path, c, big.NewInt(1), big.NewInt(1_000_000)), nil))
+	signed, err := NewRouterSwapWriter(cli).ExactInput(t.Context(), bind.NewTransactOptions(key, tmpl), NewExactInputRequest(router, NewExactInputParams(path, c, big.NewInt(1), big.NewInt(1_000_000)), nil))
 	require.ErrorIs(t, err, ErrTooLittleReceived)
 	require.NotErrorIs(t, err, ErrReverted)
 	require.ErrorContains(t, err, "uniswapv3: exactInput: ")
@@ -671,7 +671,7 @@ func TestRouterWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	cli := mocks.NewClient(t)
 	cli.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("dial tcp: connection refused")).Twice()
 
-	signed, err := NewRouter(cli).ExactInputSingle(t.Context(), bind.NewTransactOptions(key, tmpl), NewExactInputSingleRequest(router, NewExactInputSingleParams(a, b, big.NewInt(3000), c, big.NewInt(1), big.NewInt(0), big.NewInt(0)), big.NewInt(777)))
+	signed, err := NewRouterSwapWriter(cli).ExactInputSingle(t.Context(), bind.NewTransactOptions(key, tmpl), NewExactInputSingleRequest(router, NewExactInputSingleParams(a, b, big.NewInt(3000), c, big.NewInt(1), big.NewInt(0), big.NewInt(0)), big.NewInt(777)))
 	require.ErrorContains(t, err, "uniswapv3: exactInputSingle: ")
 	require.ErrorContains(t, err, "connection refused")
 	require.NotErrorIs(t, err, ErrReverted)
@@ -706,7 +706,7 @@ func TestRouterCallsPropagateContext(t *testing.T) {
 		return nil
 	}).Twice()
 
-	_, err = NewRouter(cli).WETH9(ctx, nil, NewWETH9Request(router))
+	_, err = NewRouterImmutablesReader(cli).WETH9(ctx, nil, NewWETH9Request(router))
 	require.NoError(t, err)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
@@ -715,7 +715,7 @@ func TestRouterCallsPropagateContext(t *testing.T) {
 		WithGasLimit(3_000_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, err = NewRouter(cli).RefundETH(ctx, bind.NewTransactOptions(key, tmpl), NewRouterRefundETHRequest(router))
+	_, err = NewRouterPaymentsWriter(cli).RefundETH(ctx, bind.NewTransactOptions(key, tmpl), NewRouterRefundETHRequest(router))
 	require.NoError(t, err)
 }
 

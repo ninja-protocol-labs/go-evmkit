@@ -115,7 +115,7 @@ func EncodeUiGetReservesData(provider *types.Address) ([]byte, error) {
 	return data, nil
 }
 
-// DecodeUiGetReservesData decodes the return data of getReservesData(provider) in the V3.8 layout; older layouts fail the canonical re-encoding check.
+// DecodeUiGetReservesData decodes the return data of getReservesData(provider) in the V3.8 layout, and older layouts fail the canonical re-encoding check.
 func DecodeUiGetReservesData(data []byte) (*UiReservesData, error) {
 	if len(data) < 192 {
 		return nil, fmt.Errorf("aavev3: decodeUiGetReservesData: %d bytes, want at least 192", len(data))
@@ -381,7 +381,7 @@ func EncodeUiGetUserReservesData(provider, user *types.Address) ([]byte, error) 
 	return data, nil
 }
 
-// DecodeUiGetUserReservesData decodes the return data of getUserReservesData in the V3.8 layout; older layouts fail the canonical re-encoding check.
+// DecodeUiGetUserReservesData decodes the return data of getUserReservesData in the V3.8 layout, and older layouts fail the canonical re-encoding check.
 func DecodeUiGetUserReservesData(data []byte) (*UiUserReservesData, error) {
 	if len(data) < 96 {
 		return nil, fmt.Errorf("aavev3: decodeUiGetUserReservesData: %d bytes, want at least 96", len(data))

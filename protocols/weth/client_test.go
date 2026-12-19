@@ -124,7 +124,7 @@ func TestWithdrawPassesOptionsValue(t *testing.T) {
 		return nil
 	}).Once()
 
-	_, err = New(c).Withdraw(t.Context(), bind.NewTransactOptions(key, tmpl).WithValue(big.NewInt(3)), NewWithdrawRequest(contract, big.NewInt(1)))
+	_, err = NewWETHWriter(c).Withdraw(t.Context(), bind.NewTransactOptions(key, tmpl).WithValue(big.NewInt(3)), NewWithdrawRequest(contract, big.NewInt(1)))
 	require.NoError(t, err)
 
 	decoded, err := core.DecodeTransaction(raw)
@@ -136,7 +136,7 @@ func TestDepositRejectsOptionsValue(t *testing.T) {
 	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
 	require.NoError(t, err)
 	contract := types.MustNewAddressFromHex("0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2")
-	w := New(mocks.NewClient(t))
+	w := NewWETHWriter(mocks.NewClient(t))
 
 	for _, value := range []*big.Int{big.NewInt(1), big.NewInt(0)} {
 		signed, err := w.Deposit(t.Context(), bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(value), NewDepositRequest(contract, big.NewInt(1)))
@@ -155,7 +155,7 @@ func TestClientMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	require.NoError(t, err)
 	contract := types.MustNewAddressFromHex("0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2")
 	opts := bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil))
-	w := New(mocks.NewClient(t))
+	w := NewWETHWriter(mocks.NewClient(t))
 	ctx := t.Context()
 
 	_, err = w.Deposit(ctx, opts, &DepositRequest{})
@@ -199,7 +199,7 @@ func TestWithdrawSurfacesEstimateRevert(t *testing.T) {
 		return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, revert)
 	}).Once()
 
-	signed, err := New(c).Withdraw(t.Context(), bind.NewTransactOptions(key, tmpl), NewWithdrawRequest(contract, big.NewInt(1)))
+	signed, err := NewWETHWriter(c).Withdraw(t.Context(), bind.NewTransactOptions(key, tmpl), NewWithdrawRequest(contract, big.NewInt(1)))
 	require.ErrorIs(t, err, revert)
 	require.ErrorContains(t, err, "weth: withdraw: ")
 	require.Nil(t, signed)
@@ -220,7 +220,7 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32000, Message: "insufficient funds for gas * price + value"}).Twice()
 
-	signed, err := New(c).Deposit(t.Context(), bind.NewTransactOptions(key, tmpl), NewDepositRequest(contract, big.NewInt(77)))
+	signed, err := NewWETHWriter(c).Deposit(t.Context(), bind.NewTransactOptions(key, tmpl), NewDepositRequest(contract, big.NewInt(77)))
 	require.ErrorContains(t, err, "weth: deposit: ")
 	require.ErrorContains(t, err, "insufficient funds")
 	require.NotNil(t, signed)
@@ -271,11 +271,11 @@ func TestCallsPropagateContext(t *testing.T) {
 
 	for i, send := range []func(opts *bind.TransactOptions) error{
 		func(opts *bind.TransactOptions) error {
-			_, err := New(c).Deposit(ctx, opts, NewDepositRequest(contract, big.NewInt(1)))
+			_, err := NewWETHWriter(c).Deposit(ctx, opts, NewDepositRequest(contract, big.NewInt(1)))
 			return err
 		},
 		func(opts *bind.TransactOptions) error {
-			_, err := New(c).Withdraw(ctx, opts, NewWithdrawRequest(contract, big.NewInt(1)))
+			_, err := NewWETHWriter(c).Withdraw(ctx, opts, NewWithdrawRequest(contract, big.NewInt(1)))
 			return err
 		},
 	} {
