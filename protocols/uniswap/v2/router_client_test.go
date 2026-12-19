@@ -51,11 +51,11 @@ func TestRouterReadsSendCallAndDecode(t *testing.T) {
 	require.NoError(t, err)
 	getAmountsOutData, err := EncodeGetAmountsOut(big.NewInt(1007), path)
 	require.NoError(t, err)
-	getAmountsOutResult, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Uint256)), []*big.Int{big.NewInt(11), big.NewInt(22), big.NewInt(33)})
+	getAmountsOutResult, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Uint256)), []*big.Int{big.NewInt(1007), big.NewInt(22)})
 	require.NoError(t, err)
 	getAmountsInData, err := EncodeGetAmountsIn(big.NewInt(1007), path)
 	require.NoError(t, err)
-	getAmountsInResult, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Uint256)), []*big.Int{big.NewInt(11), big.NewInt(22), big.NewInt(33)})
+	getAmountsInResult, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Uint256)), []*big.Int{big.NewInt(11), big.NewInt(1007)})
 	require.NoError(t, err)
 	addLiquidityData, err := EncodeAddLiquidity(a, b, big.NewInt(1007), big.NewInt(2007), big.NewInt(3007), big.NewInt(4007), to, big.NewInt(1_700_000_000))
 	require.NoError(t, err)
@@ -180,7 +180,7 @@ func TestRouterReadsSendCallAndDecode(t *testing.T) {
 			func(r *Router) (any, error) {
 				return r.GetAmountsOut(t.Context(), opts, NewGetAmountsOutRequest(router, big.NewInt(1007), path))
 			},
-			[]*big.Int{big.NewInt(11), big.NewInt(22), big.NewInt(33)},
+			[]*big.Int{big.NewInt(1007), big.NewInt(22)},
 		},
 		{
 			"getAmountsIn",
@@ -190,7 +190,7 @@ func TestRouterReadsSendCallAndDecode(t *testing.T) {
 			func(r *Router) (any, error) {
 				return r.GetAmountsIn(t.Context(), opts, NewGetAmountsInRequest(router, big.NewInt(1007), path))
 			},
-			[]*big.Int{big.NewInt(11), big.NewInt(22), big.NewInt(33)},
+			[]*big.Int{big.NewInt(11), big.NewInt(1007)},
 		},
 		{
 			"callAddLiquidity",
@@ -475,6 +475,46 @@ func TestRouterReadsRejectMalformedResult(t *testing.T) {
 			amountETH, err := r.CallRemoveLiquidityETHSupportingFeeOnTransferTokens(t.Context(), nil, NewRemoveLiquidityETHSupportingFeeOnTransferTokensRequest(router, a, big.NewInt(1), big.NewInt(0), big.NewInt(0), to, big.NewInt(1)))
 			require.Nil(t, amountETH)
 			require.ErrorContains(t, err, "uniswapv2: callRemoveLiquidityETHSupportingFeeOnTransferTokens: ")
+		})
+	}
+}
+
+func TestRouterAmountsRejectInconsistentReplies(t *testing.T) {
+	router := types.MustNewAddressFromHex("0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D")
+	a := types.MustNewAddressFromHex("0x6667c8dc9fbfec411e7c1ee2b24de960149f930f")
+	b := types.MustNewAddressFromHex("0xba12222222228d8ba445958a75a0704d566bf2c8")
+	path := []*types.Address{a, b}
+
+	for _, tc := range []struct {
+		name    string
+		amounts []*big.Int
+		out     string
+		in      string
+	}{
+		{"one amount", []*big.Int{big.NewInt(5)}, "uniswapv2: getAmountsOut: rpc: invalid response: 1 amounts for 2 tokens", "uniswapv2: getAmountsIn: rpc: invalid response: 1 amounts for 2 tokens"},
+		{"no amounts", []*big.Int{}, "uniswapv2: getAmountsOut: rpc: invalid response: 0 amounts for 2 tokens", "uniswapv2: getAmountsIn: rpc: invalid response: 0 amounts for 2 tokens"},
+		{"three amounts", []*big.Int{big.NewInt(5), big.NewInt(4), big.NewInt(3)}, "uniswapv2: getAmountsOut: rpc: invalid response: 3 amounts for 2 tokens", "uniswapv2: getAmountsIn: rpc: invalid response: 3 amounts for 2 tokens"},
+		{"wrong ends", []*big.Int{big.NewInt(9), big.NewInt(3)}, "uniswapv2: getAmountsOut: rpc: invalid response: amounts[0] 9 is not amountIn 5", "uniswapv2: getAmountsIn: rpc: invalid response: amounts[1] 3 is not amountOut 5"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			result, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Uint256)), tc.amounts)
+			require.NoError(t, err)
+			c := mocks.NewClient(t)
+			c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+				*e.Result.(*string) = encoding.Hex.EncodePrefixed(result)
+				return nil
+			}).Times(2)
+			r := NewRouter(c)
+
+			out, err := r.GetAmountsOut(t.Context(), nil, NewGetAmountsOutRequest(router, big.NewInt(5), path))
+			require.Nil(t, out)
+			require.ErrorIs(t, err, rpc.ErrInvalidResponse)
+			require.EqualError(t, err, tc.out)
+
+			in, err := r.GetAmountsIn(t.Context(), nil, NewGetAmountsInRequest(router, big.NewInt(5), path))
+			require.Nil(t, in)
+			require.ErrorIs(t, err, rpc.ErrInvalidResponse)
+			require.EqualError(t, err, tc.in)
 		})
 	}
 }

@@ -126,6 +126,10 @@ func (q *Quoter) CallQuoteExactInput(ctx context.Context, opts *bind.CallOptions
 		return nil, fmt.Errorf("uniswapv3: callQuoteExactInput: %w", err)
 	}
 
+	if hops, _ := PathHopCount(req.Path); len(out.SqrtPriceX96AfterList) != hops || len(out.InitializedTicksCrossedList) != hops {
+		return nil, fmt.Errorf("uniswapv3: callQuoteExactInput: %w: %d prices and %d tick counts for %d hops", rpc.ErrInvalidResponse, len(out.SqrtPriceX96AfterList), len(out.InitializedTicksCrossedList), hops)
+	}
+
 	return out, nil
 }
 
@@ -172,6 +176,10 @@ func (q *Quoter) CallQuoteExactOutput(ctx context.Context, opts *bind.CallOption
 	out, err := DecodeQuoteExactOutput(data)
 	if err != nil {
 		return nil, fmt.Errorf("uniswapv3: callQuoteExactOutput: %w", err)
+	}
+
+	if hops, _ := PathHopCount(req.Path); len(out.SqrtPriceX96AfterList) != hops || len(out.InitializedTicksCrossedList) != hops {
+		return nil, fmt.Errorf("uniswapv3: callQuoteExactOutput: %w: %d prices and %d tick counts for %d hops", rpc.ErrInvalidResponse, len(out.SqrtPriceX96AfterList), len(out.InitializedTicksCrossedList), hops)
 	}
 
 	return out, nil

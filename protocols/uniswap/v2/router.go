@@ -179,7 +179,7 @@ func (r *Router) GetAmountIn(ctx context.Context, opts *bind.CallOptions, req *G
 	return out, nil
 }
 
-// GetAmountsOut returns per-hop amounts for swapping req.AmountIn along req.Path; the last is the final output.
+// GetAmountsOut returns per-hop amounts for swapping req.AmountIn along req.Path; the last is the final output, and a reply without one amount per token starting at AmountIn is rpc.ErrInvalidResponse.
 func (r *Router) GetAmountsOut(ctx context.Context, opts *bind.CallOptions, req *GetAmountsOutRequest) ([]*big.Int, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("uniswapv2: getAmountsOut: %w", err)
@@ -200,10 +200,18 @@ func (r *Router) GetAmountsOut(ctx context.Context, opts *bind.CallOptions, req 
 		return nil, fmt.Errorf("uniswapv2: getAmountsOut: %w", err)
 	}
 
+	if len(out) != len(req.Path) {
+		return nil, fmt.Errorf("uniswapv2: getAmountsOut: %w: %d amounts for %d tokens", rpc.ErrInvalidResponse, len(out), len(req.Path))
+	}
+
+	if out[0].Cmp(req.AmountIn) != 0 {
+		return nil, fmt.Errorf("uniswapv2: getAmountsOut: %w: amounts[0] %s is not amountIn %s", rpc.ErrInvalidResponse, out[0], req.AmountIn)
+	}
+
 	return out, nil
 }
 
-// GetAmountsIn returns per-hop amounts needed to produce req.AmountOut at the end of req.Path; the first is the required input.
+// GetAmountsIn returns per-hop amounts needed to produce req.AmountOut at the end of req.Path; the first is the required input, and a reply without one amount per token ending at AmountOut is rpc.ErrInvalidResponse.
 func (r *Router) GetAmountsIn(ctx context.Context, opts *bind.CallOptions, req *GetAmountsInRequest) ([]*big.Int, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("uniswapv2: getAmountsIn: %w", err)
@@ -222,6 +230,14 @@ func (r *Router) GetAmountsIn(ctx context.Context, opts *bind.CallOptions, req *
 	out, err := DecodeGetAmountsIn(data)
 	if err != nil {
 		return nil, fmt.Errorf("uniswapv2: getAmountsIn: %w", err)
+	}
+
+	if len(out) != len(req.Path) {
+		return nil, fmt.Errorf("uniswapv2: getAmountsIn: %w: %d amounts for %d tokens", rpc.ErrInvalidResponse, len(out), len(req.Path))
+	}
+
+	if out[len(out)-1].Cmp(req.AmountOut) != 0 {
+		return nil, fmt.Errorf("uniswapv2: getAmountsIn: %w: amounts[%d] %s is not amountOut %s", rpc.ErrInvalidResponse, len(out)-1, out[len(out)-1], req.AmountOut)
 	}
 
 	return out, nil

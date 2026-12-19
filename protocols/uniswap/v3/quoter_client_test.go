@@ -222,6 +222,53 @@ func TestQuoterReadsRejectMalformedResult(t *testing.T) {
 	}
 }
 
+func TestQuoterMultiHopRejectsPerHopCountMismatch(t *testing.T) {
+	quoter := types.MustNewAddressFromHex("0x61fFE014bA17989E743c5F6cB21bF9697530B21e")
+	a := types.MustNewAddressFromHex("0x6667c8dc9fbfec411e7c1ee2b24de960149f930f")
+	b := types.MustNewAddressFromHex("0xba12222222228d8ba445958a75a0704d566bf2c8")
+	c := types.MustNewAddressFromHex("0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d")
+	path, err := EncodePath([]*types.Address{a, b, c}, []*big.Int{big.NewInt(500), big.NewInt(3000)})
+	require.NoError(t, err)
+
+	for _, tc := range []struct {
+		prices []*big.Int
+		ticks  []uint32
+	}{
+		{[]*big.Int{big.NewInt(1), big.NewInt(2)}, []uint32{1}},
+		{[]*big.Int{big.NewInt(1)}, []uint32{1, 2}},
+		{[]*big.Int{big.NewInt(1)}, []uint32{1}},
+		{[]*big.Int{}, []uint32{}},
+		{[]*big.Int{big.NewInt(1), big.NewInt(2), big.NewInt(3)}, []uint32{1, 2, 3}},
+	} {
+		t.Run(fmt.Sprintf("%d/%d", len(tc.prices), len(tc.ticks)), func(t *testing.T) {
+			inResult, err := quoteExactInputFn.EncodeReturn(big.NewInt(1), tc.prices, tc.ticks, big.NewInt(2))
+			require.NoError(t, err)
+			outResult, err := quoteExactOutputFn.EncodeReturn(big.NewInt(1), tc.prices, tc.ticks, big.NewInt(2))
+			require.NoError(t, err)
+			cli := mocks.NewClient(t)
+			cli.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+				*e.Result.(*string) = encoding.Hex.EncodePrefixed(inResult)
+				return nil
+			}).Once()
+			cli.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+				*e.Result.(*string) = encoding.Hex.EncodePrefixed(outResult)
+				return nil
+			}).Once()
+			q := NewQuoter(cli)
+
+			in, err := q.CallQuoteExactInput(t.Context(), nil, NewQuoteExactInputRequest(quoter, path, big.NewInt(1)))
+			require.Nil(t, in)
+			require.ErrorIs(t, err, rpc.ErrInvalidResponse)
+			require.EqualError(t, err, fmt.Sprintf("uniswapv3: callQuoteExactInput: rpc: invalid response: %d prices and %d tick counts for 2 hops", len(tc.prices), len(tc.ticks)))
+
+			out, err := q.CallQuoteExactOutput(t.Context(), nil, NewQuoteExactOutputRequest(quoter, path, big.NewInt(1)))
+			require.Nil(t, out)
+			require.ErrorIs(t, err, rpc.ErrInvalidResponse)
+			require.EqualError(t, err, fmt.Sprintf("uniswapv3: callQuoteExactOutput: rpc: invalid response: %d prices and %d tick counts for 2 hops", len(tc.prices), len(tc.ticks)))
+		})
+	}
+}
+
 func TestQuoterMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	quoter := types.MustNewAddressFromHex("0x61fFE014bA17989E743c5F6cB21bF9697530B21e")
 	a := types.MustNewAddressFromHex("0x6667c8dc9fbfec411e7c1ee2b24de960149f930f")
