@@ -162,7 +162,7 @@ func DecodeGetScaledUserBalanceAndSupply(data []byte) (*ScaledUserBalanceAndSupp
 	return NewScaledUserBalanceAndSupply(balance, supply), nil
 }
 
-// ExtractBalanceTransfers pulls every aToken BalanceTransfer log out of logs, from any Aave V3 aToken; filter by Contract afterward.
+// ExtractBalanceTransfers pulls every aToken BalanceTransfer log out of logs, from any Aave V3 aToken; pass only non-removed logs from trusted contracts, since one malformed match fails the whole call.
 func ExtractBalanceTransfers(logs []core.Log) ([]BalanceTransferEvent, error) {
 	var events []BalanceTransferEvent
 	for i, log := range logs {
@@ -204,7 +204,7 @@ func ExtractBalanceTransfers(logs []core.Log) ([]BalanceTransferEvent, error) {
 	return events, nil
 }
 
-// ExtractScaledMints pulls every scaled Mint log out of logs, from any Aave V3 aToken or variable debt token; filter by Contract afterward.
+// ExtractScaledMints pulls every scaled Mint log out of logs, from any Aave V3 aToken or variable debt token; pass only non-removed logs from trusted contracts, since one malformed match fails the whole call.
 func ExtractScaledMints(logs []core.Log) ([]ScaledMintEvent, error) {
 	var events []ScaledMintEvent
 	for i, log := range logs {
@@ -250,7 +250,7 @@ func ExtractScaledMints(logs []core.Log) ([]ScaledMintEvent, error) {
 	return events, nil
 }
 
-// ExtractScaledBurns pulls every scaled Burn log out of logs, from any Aave V3 aToken or variable debt token; filter by Contract afterward.
+// ExtractScaledBurns pulls every scaled Burn log out of logs, from any Aave V3 aToken or variable debt token; pass only non-removed logs from trusted contracts, since one malformed match fails the whole call.
 func ExtractScaledBurns(logs []core.Log) ([]ScaledBurnEvent, error) {
 	var events []ScaledBurnEvent
 	for i, log := range logs {

@@ -92,7 +92,7 @@ func (o *Oracle) GetBaseCurrencyUnit(ctx context.Context, opts *bind.CallOptions
 	return out, nil
 }
 
-// GetAssetPrice returns req.Asset's price in base currency units; the base currency itself prices at BASE_CURRENCY_UNIT.
+// GetAssetPrice returns req.Asset's price in base currency units, from the fallback oracle when no source is set or the source answers 0 or less; the base currency prices at BASE_CURRENCY_UNIT.
 func (o *Oracle) GetAssetPrice(ctx context.Context, opts *bind.CallOptions, req *OracleAssetRequest) (*big.Int, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("aavev3: getAssetPrice: %w", err)
@@ -116,7 +116,7 @@ func (o *Oracle) GetAssetPrice(ctx context.Context, opts *bind.CallOptions, req 
 	return out, nil
 }
 
-// GetSourceOfAsset returns the price source of req.Asset, the zero address when the fallback oracle prices it; it need not be a Chainlink aggregator.
+// GetSourceOfAsset returns the source configured for req.Asset (zero when none), not the one a price came from: GetAssetPrice falls back when it answers 0 or less.
 func (o *Oracle) GetSourceOfAsset(ctx context.Context, opts *bind.CallOptions, req *OracleAssetRequest) (*types.Address, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("aavev3: getSourceOfAsset: %w", err)

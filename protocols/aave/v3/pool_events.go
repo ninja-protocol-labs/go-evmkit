@@ -9,7 +9,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// ExtractSupplies pulls every Supply log out of logs, from any Aave V3 Pool; filter by Contract afterward.
+// ExtractSupplies pulls every Supply log out of logs, from any Aave V3 Pool; pass only non-removed logs from trusted contracts, since one malformed match fails the whole call.
 func ExtractSupplies(logs []core.Log) ([]SupplyEvent, error) {
 	var events []SupplyEvent
 	for i, log := range logs {
@@ -55,7 +55,7 @@ func ExtractSupplies(logs []core.Log) ([]SupplyEvent, error) {
 	return events, nil
 }
 
-// ExtractWithdraws pulls every Withdraw log out of logs, from any Aave V3 Pool; filter by Contract afterward.
+// ExtractWithdraws pulls every Withdraw log out of logs, from any Aave V3 Pool; pass only non-removed logs from trusted contracts, since one malformed match fails the whole call.
 func ExtractWithdraws(logs []core.Log) ([]WithdrawEvent, error) {
 	var events []WithdrawEvent
 	for i, log := range logs {
@@ -97,7 +97,7 @@ func ExtractWithdraws(logs []core.Log) ([]WithdrawEvent, error) {
 	return events, nil
 }
 
-// ExtractBorrows pulls every Borrow log out of logs, from any Aave V3 Pool; filter by Contract afterward.
+// ExtractBorrows pulls every Borrow log out of logs, from any Aave V3 Pool; pass only non-removed logs from trusted contracts, since one malformed match fails the whole call.
 func ExtractBorrows(logs []core.Log) ([]BorrowEvent, error) {
 	var events []BorrowEvent
 	for i, log := range logs {
@@ -151,7 +151,7 @@ func ExtractBorrows(logs []core.Log) ([]BorrowEvent, error) {
 	return events, nil
 }
 
-// ExtractRepays pulls every Repay log out of logs, from any Aave V3 Pool; filter by Contract afterward.
+// ExtractRepays pulls every Repay log out of logs, from any Aave V3 Pool; pass only non-removed logs from trusted contracts, since one malformed match fails the whole call.
 func ExtractRepays(logs []core.Log) ([]RepayEvent, error) {
 	var events []RepayEvent
 	for i, log := range logs {
@@ -197,7 +197,7 @@ func ExtractRepays(logs []core.Log) ([]RepayEvent, error) {
 	return events, nil
 }
 
-// ExtractReserveUsedAsCollateralEnabled pulls every ReserveUsedAsCollateralEnabled log out of logs, from any Aave V3 Pool; filter by Contract afterward.
+// ExtractReserveUsedAsCollateralEnabled pulls every ReserveUsedAsCollateralEnabled log out of logs, from any Aave V3 Pool; pass only non-removed logs from trusted contracts, since one malformed match fails the whole call.
 func ExtractReserveUsedAsCollateralEnabled(logs []core.Log) ([]ReserveUsedAsCollateralEnabledEvent, error) {
 	var events []ReserveUsedAsCollateralEnabledEvent
 	for i, log := range logs {
@@ -231,7 +231,7 @@ func ExtractReserveUsedAsCollateralEnabled(logs []core.Log) ([]ReserveUsedAsColl
 	return events, nil
 }
 
-// ExtractReserveUsedAsCollateralDisabled pulls every ReserveUsedAsCollateralDisabled log out of logs, from any Aave V3 Pool; filter by Contract afterward.
+// ExtractReserveUsedAsCollateralDisabled pulls every ReserveUsedAsCollateralDisabled log out of logs, from any Aave V3 Pool; pass only non-removed logs from trusted contracts, since one malformed match fails the whole call.
 func ExtractReserveUsedAsCollateralDisabled(logs []core.Log) ([]ReserveUsedAsCollateralDisabledEvent, error) {
 	var events []ReserveUsedAsCollateralDisabledEvent
 	for i, log := range logs {
