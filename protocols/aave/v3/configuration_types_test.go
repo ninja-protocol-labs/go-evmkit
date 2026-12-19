@@ -168,3 +168,68 @@ func TestConfigurationsValidateUint256Word(t *testing.T) {
 	edited.Data.Neg(edited.Data)
 	require.ErrorIs(t, edited.Validate(), abi.ErrIntegerOutOfRange)
 }
+
+func TestEModeBitmapBits(t *testing.T) {
+	word, ok := new(big.Int).SetString("80000000000000010000000000000019", 16)
+	require.True(t, ok)
+	b := NewEModeBitmap(word)
+
+	for _, tc := range []struct {
+		id      uint16
+		enabled bool
+	}{
+		{0, true},
+		{1, false},
+		{2, false},
+		{3, true},
+		{4, true},
+		{63, false},
+		{64, true},
+		{126, false},
+		{127, true},
+	} {
+		enabled, err := b.IsReserveEnabled(tc.id)
+		require.NoError(t, err)
+		require.Equal(t, tc.enabled, enabled, tc.id)
+	}
+	require.Equal(t, []uint16{0, 3, 4, 64, 127}, b.ReserveIDs())
+
+	for _, id := range []uint16{128, 129, 65535} {
+		enabled, err := b.IsReserveEnabled(id)
+		require.False(t, enabled)
+		require.ErrorIs(t, err, ErrInvalidReserveIndex)
+		require.EqualError(t, err, fmt.Sprintf("aavev3: isReserveEnabled: reserve id %d: invalid reserve index", id))
+	}
+
+	word.SetInt64(0)
+	require.Equal(t, []uint16{0, 3, 4, 64, 127}, b.ReserveIDs())
+
+	var nilBitmap *EModeBitmap
+	for name, empty := range map[string]*EModeBitmap{"zero": NewEModeBitmap(nil), "nil data": {}, "nil": nilBitmap} {
+		require.Empty(t, empty.ReserveIDs(), name)
+		require.NoError(t, empty.Validate(), name)
+		enabled, err := empty.IsReserveEnabled(127)
+		require.NoError(t, err, name)
+		require.False(t, enabled, name)
+		_, err = empty.IsReserveEnabled(128)
+		require.ErrorIs(t, err, ErrInvalidReserveIndex, name)
+	}
+}
+
+func TestEModeBitmapValidateUint128(t *testing.T) {
+	maxWord := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 128), big.NewInt(1))
+	twoPow128 := new(big.Int).Lsh(big.NewInt(1), 128)
+
+	require.NoError(t, NewEModeBitmap(maxWord).Validate())
+	require.Len(t, NewEModeBitmap(maxWord).ReserveIDs(), 128)
+
+	overflow := NewEModeBitmap(twoPow128)
+	require.Empty(t, overflow.ReserveIDs())
+	err := overflow.Validate()
+	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
+	require.EqualError(t, err, "aavev3: eModeBitmap: data 340282366920938463463374607431768211456: abi: integer out of range")
+
+	err = NewEModeBitmap(big.NewInt(-1)).Validate()
+	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
+	require.EqualError(t, err, "aavev3: eModeBitmap: data -1: abi: integer out of range")
+}

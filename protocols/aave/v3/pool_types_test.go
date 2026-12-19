@@ -1,12 +1,13 @@
 package v3
 
 import (
-	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"fmt"
 	"math/big"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
@@ -491,4 +492,188 @@ func TestInterestRateModeValues(t *testing.T) {
 	require.Equal(t, InterestRateMode(0), InterestRateModeNone)
 	require.Equal(t, InterestRateMode(1), InterestRateModeStable)
 	require.Equal(t, InterestRateMode(2), InterestRateModeVariable)
+}
+
+func TestGetEModeCategoryRequest(t *testing.T) {
+	pool := types.MustNewAddressFromHex("0x8bAB6d1b75f19e9eD9fCe8b9BD338844fF79aE27")
+
+	r := NewGetEModeCategoryRequest(pool, 255)
+	require.Equal(t, pool, r.Contract)
+	require.Equal(t, uint8(255), r.ID)
+	require.NoError(t, r.Validate())
+	require.NoError(t, NewGetEModeCategoryRequest(types.ZeroAddress(), 0).Validate())
+
+	for _, tc := range []struct {
+		name string
+		req  *GetEModeCategoryRequest
+		want string
+	}{
+		{"nil request", nil, "invalid request: request is nil"},
+		{"nil contract", NewGetEModeCategoryRequest(nil, 1), "invalid request: contract is nil"},
+	} {
+		require.EqualError(t, tc.req.Validate(), tc.want, tc.name)
+	}
+}
+
+func TestSetUserEModeRequest(t *testing.T) {
+	pool := types.MustNewAddressFromHex("0x8bAB6d1b75f19e9eD9fCe8b9BD338844fF79aE27")
+
+	r := NewSetUserEModeRequest(pool, 1)
+	require.Equal(t, pool, r.Contract)
+	require.Equal(t, uint8(1), r.CategoryID)
+	require.NoError(t, r.Validate())
+	require.NoError(t, NewSetUserEModeRequest(pool, 0).Validate())
+
+	for _, tc := range []struct {
+		name string
+		req  *SetUserEModeRequest
+		want string
+	}{
+		{"nil request", nil, "invalid request: request is nil"},
+		{"nil contract", NewSetUserEModeRequest(nil, 1), "invalid request: contract is nil"},
+		{"zero contract", NewSetUserEModeRequest(types.ZeroAddress(), 1), "invalid request: contract is the zero address"},
+	} {
+		require.EqualError(t, tc.req.Validate(), tc.want, tc.name)
+	}
+}
+
+func TestSetUserEModeOnBehalfOfRequest(t *testing.T) {
+	pool := types.MustNewAddressFromHex("0x8bAB6d1b75f19e9eD9fCe8b9BD338844fF79aE27")
+	user := types.MustNewAddressFromHex("0x833e1D0b8Bc979D49d57b65dCF18364694B16D52")
+
+	r := NewSetUserEModeOnBehalfOfRequest(pool, 1, user)
+	require.Equal(t, pool, r.Contract)
+	require.Equal(t, uint8(1), r.CategoryID)
+	require.Equal(t, user, r.OnBehalfOf)
+	require.NoError(t, r.Validate())
+
+	for _, tc := range []struct {
+		name string
+		req  *SetUserEModeOnBehalfOfRequest
+		want string
+	}{
+		{"nil request", nil, "invalid request: request is nil"},
+		{"nil contract", NewSetUserEModeOnBehalfOfRequest(nil, 1, user), "invalid request: contract is nil"},
+		{"zero contract", NewSetUserEModeOnBehalfOfRequest(types.ZeroAddress(), 1, user), "invalid request: contract is the zero address"},
+		{"nil onBehalfOf", NewSetUserEModeOnBehalfOfRequest(pool, 1, nil), "invalid request: onBehalfOf is nil"},
+		{"zero onBehalfOf", NewSetUserEModeOnBehalfOfRequest(pool, 1, types.ZeroAddress()), "invalid request: onBehalfOf is the zero address"},
+	} {
+		require.EqualError(t, tc.req.Validate(), tc.want, tc.name)
+	}
+}
+
+func TestSetUserUseReserveAsCollateralOnBehalfOfRequest(t *testing.T) {
+	pool := types.MustNewAddressFromHex("0x8bAB6d1b75f19e9eD9fCe8b9BD338844fF79aE27")
+	weth := types.MustNewAddressFromHex("0x4200000000000000000000000000000000000006")
+	user := types.MustNewAddressFromHex("0x833e1D0b8Bc979D49d57b65dCF18364694B16D52")
+
+	r := NewSetUserUseReserveAsCollateralOnBehalfOfRequest(pool, weth, true, user)
+	require.Equal(t, pool, r.Contract)
+	require.Equal(t, weth, r.Asset)
+	require.True(t, r.UseAsCollateral)
+	require.Equal(t, user, r.OnBehalfOf)
+	require.NoError(t, r.Validate())
+
+	for _, tc := range []struct {
+		name string
+		req  *SetUserUseReserveAsCollateralOnBehalfOfRequest
+		want string
+	}{
+		{"nil request", nil, "invalid request: request is nil"},
+		{"nil contract", NewSetUserUseReserveAsCollateralOnBehalfOfRequest(nil, weth, true, user), "invalid request: contract is nil"},
+		{"zero contract", NewSetUserUseReserveAsCollateralOnBehalfOfRequest(types.ZeroAddress(), weth, true, user), "invalid request: contract is the zero address"},
+		{"nil asset", NewSetUserUseReserveAsCollateralOnBehalfOfRequest(pool, nil, true, user), "invalid request: asset is nil"},
+		{"zero asset", NewSetUserUseReserveAsCollateralOnBehalfOfRequest(pool, types.ZeroAddress(), true, user), "invalid request: asset is the zero address"},
+		{"nil onBehalfOf", NewSetUserUseReserveAsCollateralOnBehalfOfRequest(pool, weth, false, nil), "invalid request: onBehalfOf is nil"},
+		{"zero onBehalfOf", NewSetUserUseReserveAsCollateralOnBehalfOfRequest(pool, weth, false, types.ZeroAddress()), "invalid request: onBehalfOf is the zero address"},
+	} {
+		require.EqualError(t, tc.req.Validate(), tc.want, tc.name)
+	}
+}
+
+func TestApprovePositionManagerRequest(t *testing.T) {
+	pool := types.MustNewAddressFromHex("0x8bAB6d1b75f19e9eD9fCe8b9BD338844fF79aE27")
+	manager := types.MustNewAddressFromHex("0x0A985E1558491B44D2de10c4D212A501FfD6840E")
+
+	r := NewApprovePositionManagerRequest(pool, manager, true)
+	require.Equal(t, pool, r.Contract)
+	require.Equal(t, manager, r.PositionManager)
+	require.True(t, r.Approve)
+	require.NoError(t, r.Validate())
+	require.NoError(t, NewApprovePositionManagerRequest(pool, manager, false).Validate())
+
+	for _, tc := range []struct {
+		name string
+		req  *ApprovePositionManagerRequest
+		want string
+	}{
+		{"nil request", nil, "invalid request: request is nil"},
+		{"nil contract", NewApprovePositionManagerRequest(nil, manager, true), "invalid request: contract is nil"},
+		{"zero contract", NewApprovePositionManagerRequest(types.ZeroAddress(), manager, true), "invalid request: contract is the zero address"},
+		{"nil positionManager", NewApprovePositionManagerRequest(pool, nil, true), "invalid request: positionManager is nil"},
+		{"zero positionManager", NewApprovePositionManagerRequest(pool, types.ZeroAddress(), false), "invalid request: positionManager is the zero address"},
+	} {
+		require.EqualError(t, tc.req.Validate(), tc.want, tc.name)
+	}
+}
+
+func TestRenouncePositionManagerRoleRequest(t *testing.T) {
+	pool := types.MustNewAddressFromHex("0x8bAB6d1b75f19e9eD9fCe8b9BD338844fF79aE27")
+	user := types.MustNewAddressFromHex("0x833e1D0b8Bc979D49d57b65dCF18364694B16D52")
+
+	r := NewRenouncePositionManagerRoleRequest(pool, user)
+	require.Equal(t, pool, r.Contract)
+	require.Equal(t, user, r.User)
+	require.NoError(t, r.Validate())
+
+	for _, tc := range []struct {
+		name string
+		req  *RenouncePositionManagerRoleRequest
+		want string
+	}{
+		{"nil request", nil, "invalid request: request is nil"},
+		{"nil contract", NewRenouncePositionManagerRoleRequest(nil, user), "invalid request: contract is nil"},
+		{"zero contract", NewRenouncePositionManagerRoleRequest(types.ZeroAddress(), user), "invalid request: contract is the zero address"},
+		{"nil user", NewRenouncePositionManagerRoleRequest(pool, nil), "invalid request: user is nil"},
+		{"zero user", NewRenouncePositionManagerRoleRequest(pool, types.ZeroAddress()), "invalid request: user is the zero address"},
+	} {
+		require.EqualError(t, tc.req.Validate(), tc.want, tc.name)
+	}
+}
+
+func TestIsApprovedPositionManagerRequest(t *testing.T) {
+	pool := types.MustNewAddressFromHex("0x8bAB6d1b75f19e9eD9fCe8b9BD338844fF79aE27")
+	user := types.MustNewAddressFromHex("0x833e1D0b8Bc979D49d57b65dCF18364694B16D52")
+	manager := types.MustNewAddressFromHex("0x0A985E1558491B44D2de10c4D212A501FfD6840E")
+
+	r := NewIsApprovedPositionManagerRequest(pool, user, manager)
+	require.Equal(t, pool, r.Contract)
+	require.Equal(t, user, r.User)
+	require.Equal(t, manager, r.PositionManager)
+	require.NoError(t, r.Validate())
+	require.NoError(t, NewIsApprovedPositionManagerRequest(pool, types.ZeroAddress(), types.ZeroAddress()).Validate())
+
+	for _, tc := range []struct {
+		name string
+		req  *IsApprovedPositionManagerRequest
+		want string
+	}{
+		{"nil request", nil, "invalid request: request is nil"},
+		{"nil contract", NewIsApprovedPositionManagerRequest(nil, user, manager), "invalid request: contract is nil"},
+		{"nil user", NewIsApprovedPositionManagerRequest(pool, nil, manager), "invalid request: user is nil"},
+		{"nil positionManager", NewIsApprovedPositionManagerRequest(pool, user, nil), "invalid request: positionManager is nil"},
+	} {
+		require.EqualError(t, tc.req.Validate(), tc.want, tc.name)
+	}
+}
+
+func TestNewEModeResultsAndEvents(t *testing.T) {
+	pool := types.MustNewAddressFromHex("0x8bAB6d1b75f19e9eD9fCe8b9BD338844fF79aE27")
+	user := types.MustNewAddressFromHex("0x833e1D0b8Bc979D49d57b65dCF18364694B16D52")
+	manager := types.MustNewAddressFromHex("0x0A985E1558491B44D2de10c4D212A501FfD6840E")
+
+	require.Equal(t, "&{9300 9500 10250 0x0000000000000000000000000000000000000000 ETH correlated}", fmt.Sprint(NewEModeCategoryLegacy(9300, 9500, 10250, types.ZeroAddress(), "ETH correlated")))
+	require.Equal(t, "&{9300 9500 10250}", fmt.Sprint(NewCollateralConfig(9300, 9500, 10250)))
+	require.Equal(t, "&{0x8bAB6d1b75f19e9eD9fCe8b9BD338844fF79aE27 0x833e1D0b8Bc979D49d57b65dCF18364694B16D52 1}", fmt.Sprint(NewUserEModeSetEvent(pool, user, 1)))
+	require.Equal(t, "&{0x8bAB6d1b75f19e9eD9fCe8b9BD338844fF79aE27 0x833e1D0b8Bc979D49d57b65dCF18364694B16D52 0x0A985E1558491B44D2de10c4D212A501FfD6840E}", fmt.Sprint(NewPositionManagerEvent(pool, user, manager)))
 }

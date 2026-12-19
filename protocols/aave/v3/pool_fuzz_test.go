@@ -2,10 +2,13 @@ package v3
 
 import (
 	"math/big"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
+	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
@@ -198,5 +201,112 @@ func FuzzPoolRepayWithATokensRequestValidate(f *testing.F) {
 			require.NoError(t, err)
 			require.Zero(t, amount.Cmp(vals[1].(*big.Int)))
 		}
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzPoolDecodeEModeCategoryNeverPanics$' -fuzztime=10s ./protocols/aave/v3
+func FuzzPoolDecodeEModeCategoryNeverPanics(f *testing.F) {
+	f.Add([]byte{})
+	f.Add(make([]byte, 96))
+	f.Add(append(append(make([]byte, 31), 0x20), make([]byte, 160)...))
+
+	f.Fuzz(func(t *testing.T, data []byte) {
+		legacy, err := DecodeGetEModeCategoryData(data)
+		if err == nil {
+			require.NotNil(t, legacy.PriceSource)
+		}
+		config, err := DecodeGetEModeCategoryCollateralConfig(data)
+		if err == nil {
+			require.NotNil(t, config)
+		}
+		_, _ = DecodeGetEModeCategoryLabel(data)
+		_, _ = DecodeGetIsEModeCategoryIsolated(data)
+		bitmap, err := DecodeGetEModeCategoryCollateralBitmap(data)
+		if err == nil {
+			require.NoError(t, bitmap.Validate())
+			for _, id := range bitmap.ReserveIDs() {
+				enabled, err := bitmap.IsReserveEnabled(id)
+				require.NoError(t, err)
+				require.True(t, enabled)
+			}
+		}
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzPoolEModeBitmapMatchesBits$' -fuzztime=10s ./protocols/aave/v3
+func FuzzPoolEModeBitmapMatchesBits(f *testing.F) {
+	f.Add([]byte{}, uint16(0))
+	f.Add([]byte{0x18}, uint16(3))
+	f.Add(make([]byte, 17), uint16(128))
+
+	f.Fuzz(func(t *testing.T, raw []byte, id uint16) {
+		if len(raw) > 32 {
+			raw = raw[len(raw)-32:]
+		}
+		word := new(big.Int).SetBytes(raw)
+		b := NewEModeBitmap(word)
+		require.Equal(t, word.BitLen() > MaxReservesCount, b.Validate() != nil)
+
+		enabled, err := b.IsReserveEnabled(id)
+		if id >= MaxReservesCount {
+			require.ErrorIs(t, err, ErrInvalidReserveIndex)
+			require.False(t, enabled)
+			return
+		}
+		require.NoError(t, err)
+		require.Equal(t, word.Bit(int(id)) == 1, enabled)
+		require.Equal(t, enabled, slices.Contains(b.ReserveIDs(), id))
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzPoolExtractEModeEventsNeverPanics$' -fuzztime=10s ./protocols/aave/v3
+func FuzzPoolExtractEModeEventsNeverPanics(f *testing.F) {
+	f.Add(uint8(0), []byte{}, []byte{})
+	f.Add(uint8(1), make([]byte, 32), make([]byte, 32))
+	f.Add(uint8(2), make([]byte, 20), []byte{0x01})
+
+	f.Fuzz(func(t *testing.T, kind uint8, topicRaw, data []byte) {
+		events := []*abi.Event{userEModeSetEvent, positionManagerApprovedEvent, positionManagerRevokedEvent}
+		topic0, ok := events[int(kind)%len(events)].Topic0()
+		require.True(t, ok)
+		topics := []*types.Hash{types.NewHashFromBytes(topic0[:]), types.NewHashFromBytes(topicRaw)}
+		if kind%2 == 1 {
+			topics = append(topics, types.NewHashFromBytes(data))
+		}
+		logs := []core.Log{{Address: types.ZeroAddress(), Topics: topics, Data: data}}
+
+		modes, err := ExtractUserEModeSets(logs)
+		if err == nil {
+			require.LessOrEqual(t, len(modes), 1)
+		}
+		approvals, err := ExtractPositionManagerApprovals(logs)
+		if err == nil {
+			require.LessOrEqual(t, len(approvals), 1)
+		}
+		revocations, err := ExtractPositionManagerRevocations(logs)
+		if err == nil {
+			require.LessOrEqual(t, len(revocations), 1)
+		}
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzPoolEModeRequestsValidate$' -fuzztime=10s ./protocols/aave/v3
+func FuzzPoolEModeRequestsValidate(f *testing.F) {
+	f.Add(make([]byte, 20), make([]byte, 20), uint8(0), true)
+	f.Add([]byte{0x01}, []byte{0x02}, uint8(255), false)
+
+	f.Fuzz(func(t *testing.T, contractRaw, userRaw []byte, category uint8, flag bool) {
+		contract := types.NewAddressFromBytes(contractRaw)
+		user := types.NewAddressFromBytes(userRaw)
+		contractOK := !contract.IsZero()
+		both := contractOK && !user.IsZero()
+
+		require.Equal(t, contractOK, NewSetUserEModeRequest(contract, category).Validate() == nil)
+		require.Equal(t, both, NewSetUserEModeOnBehalfOfRequest(contract, category, user).Validate() == nil)
+		require.Equal(t, both, NewApprovePositionManagerRequest(contract, user, flag).Validate() == nil)
+		require.Equal(t, both, NewRenouncePositionManagerRoleRequest(contract, user).Validate() == nil)
+		require.Equal(t, both, NewSetUserUseReserveAsCollateralOnBehalfOfRequest(contract, user, flag, user).Validate() == nil)
+		require.NoError(t, NewGetEModeCategoryRequest(contract, category).Validate())
+		require.NoError(t, NewIsApprovedPositionManagerRequest(contract, user, user).Validate())
 	})
 }

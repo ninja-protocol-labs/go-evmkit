@@ -228,3 +228,52 @@ func (u *UserConfiguration) CollateralReserveIDs() []uint16 {
 	}
 	return ids
 }
+
+// EModeBitmap is an eMode category's uint128 reserve bitmap: reserve ID i (getReserveData(asset).id) is enabled at bit i.
+type EModeBitmap struct {
+	Data *big.Int
+}
+
+// NewEModeBitmap returns an EModeBitmap holding a copy of data.
+func NewEModeBitmap(data *big.Int) *EModeBitmap {
+	c := new(big.Int)
+	if data != nil {
+		c.Set(data)
+	}
+	return &EModeBitmap{
+		Data: c,
+	}
+}
+
+// Validate reports whether Data fits a uint128, as a bitmap decoded from the chain always does; nil reads as zero.
+func (b *EModeBitmap) Validate() error {
+	if b == nil || b.Data == nil {
+		return nil
+	}
+	if b.Data.Sign() < 0 || b.Data.BitLen() > MaxReservesCount {
+		return fmt.Errorf("aavev3: eModeBitmap: data %s: %w", b.Data, abi.ErrIntegerOutOfRange)
+	}
+	return nil
+}
+
+// IsReserveEnabled reports whether reserve id is set, failing with ErrInvalidReserveIndex from MaxReservesCount up like EModeConfiguration.isReserveEnabledOnBitmap.
+func (b *EModeBitmap) IsReserveEnabled(id uint16) (bool, error) {
+	if id >= MaxReservesCount {
+		return false, fmt.Errorf("aavev3: isReserveEnabled: reserve id %d: %w", id, ErrInvalidReserveIndex)
+	}
+	return b != nil && b.Data != nil && b.Data.Bit(int(id)) == 1, nil
+}
+
+// ReserveIDs returns the enabled reserve IDs, ascending.
+func (b *EModeBitmap) ReserveIDs() []uint16 {
+	var ids []uint16
+	if b == nil || b.Data == nil {
+		return ids
+	}
+	for id := range uint16(MaxReservesCount) {
+		if b.Data.Bit(int(id)) == 1 {
+			ids = append(ids, id)
+		}
+	}
+	return ids
+}
