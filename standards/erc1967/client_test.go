@@ -150,6 +150,12 @@ func TestBeaconImplementationNotBeacon(t *testing.T) {
 	_, err = NewERC1967Reader(transport).BeaconImplementation(t.Context(), nil, NewBeaconImplementationRequest(beacon))
 	require.ErrorContains(t, err, "connection refused")
 	require.NotErrorIs(t, err, ErrNotBeacon)
+
+	params := mocks.NewClient(t)
+	params.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32602, Message: "invalid params"}).Once()
+	_, err = NewERC1967Reader(params).BeaconImplementation(t.Context(), nil, NewBeaconImplementationRequest(beacon))
+	require.ErrorContains(t, err, "invalid params")
+	require.NotErrorIs(t, err, ErrNotBeacon)
 }
 
 func TestProxiableUUID(t *testing.T) {

@@ -162,4 +162,14 @@ func TestMapRevertError(t *testing.T) {
 	require.Equal(t, plain, MapRevertError(plain))
 	require.NoError(t, MapRevertError(nil))
 	require.NoError(t, MapRevertError((*rpc.ResponseError)(nil)))
+
+	for _, rpcErr := range []*rpc.ResponseError{
+		{Code: -32602, Message: "invalid params"},
+		{Code: -32603, Message: "internal error", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(noDataRevert) + `"`)},
+	} {
+		err := MapRevertError(rpcErr)
+		require.Same(t, rpcErr, err)
+		require.NotErrorIs(t, err, ErrReverted)
+		require.NotErrorIs(t, err, ErrNoDataPresent)
+	}
 }

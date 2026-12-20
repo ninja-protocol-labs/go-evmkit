@@ -384,6 +384,30 @@ func TestResponseErrorReverted(t *testing.T) {
 	}
 }
 
+func TestResponseErrorRevertData(t *testing.T) {
+	data, ok := (&ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x2c5211c6aa"`)}).RevertData()
+	require.True(t, ok)
+	require.Equal(t, []byte{0x2c, 0x52, 0x11, 0xc6, 0xaa}, data)
+	data, ok = (&ResponseError{Code: -32015, Message: "VM execution error: Reverted", Data: jsontext.Value(`"0x2c5211c6"`)}).RevertData()
+	require.True(t, ok)
+	require.Equal(t, []byte{0x2c, 0x52, 0x11, 0xc6}, data)
+
+	for _, e := range []*ResponseError{
+		nil,
+		{Code: -32602, Message: "invalid params", Data: jsontext.Value(`"0x2c5211c6"`)},
+		{Code: -32603, Message: "internal error", Data: jsontext.Value(`"0x2c5211c6"`)},
+		{Code: 3, Message: "execution reverted"},
+		{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x"`)},
+		{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x2c5211"`)},
+		{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0xzz"`)},
+		{Code: 3, Message: "execution reverted", Data: jsontext.Value(`{"x":1}`)},
+	} {
+		data, ok := e.RevertData()
+		require.False(t, ok, "%v", e)
+		require.Nil(t, data, "%v", e)
+	}
+}
+
 func TestClientErrorsHideURLPathAndQuery(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
 	host := strings.TrimPrefix(srv.URL, "http://")

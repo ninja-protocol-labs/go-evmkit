@@ -232,22 +232,13 @@ func DecodeRevertedResult(err error) (bool, bool) {
 
 // MapRevertError maps the validator's ERC1271Revert and ERC6492DeployFailed to sentinels, falling through to erc1271.MapRevertError.
 func MapRevertError(err error) error {
-	if rpcErr, ok := errors.AsType[*rpc.ResponseError](err); ok && rpcErr == nil {
+	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
+	if ok && rpcErr == nil {
 		return nil
 	}
 
-	var rpcErr *rpc.ResponseError
-	if !errors.As(err, &rpcErr) || len(rpcErr.Data) == 0 {
-		return erc1271.MapRevertError(err)
-	}
-
-	var hexData string
-	if jsonErr := json.Unmarshal(rpcErr.Data, &hexData); jsonErr != nil {
-		return erc1271.MapRevertError(err)
-	}
-
-	data, decErr := encoding.Hex.Decode(hexData)
-	if decErr != nil || len(data) < 4 {
+	data, ok := rpcErr.RevertData()
+	if !ok {
 		return erc1271.MapRevertError(err)
 	}
 

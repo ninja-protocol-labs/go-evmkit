@@ -1,7 +1,6 @@
 package v2
 
 import (
-	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"math/big"
@@ -9,7 +8,6 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
-	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
 // Function signatures from IUniswapV2Pair's own surface, because its ERC-20 and permit ABI matches erc20/erc2612.
@@ -308,22 +306,13 @@ func DecodePermitTypehash(data []byte) ([]byte, error) {
 
 // mapPairRevertError maps a known revert reason in err to its sentinel.
 func mapPairRevertError(err error) error {
-	if rpcErr, ok := errors.AsType[*rpc.ResponseError](err); ok && rpcErr == nil {
+	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
+	if ok && rpcErr == nil {
 		return nil
 	}
 
-	var rpcErr *rpc.ResponseError
-	if !errors.As(err, &rpcErr) || len(rpcErr.Data) == 0 {
-		return err
-	}
-
-	var hexData string
-	if jsonErr := json.Unmarshal(rpcErr.Data, &hexData); jsonErr != nil {
-		return err
-	}
-
-	data, decErr := encoding.Hex.Decode(hexData)
-	if decErr != nil {
+	data, ok := rpcErr.RevertData()
+	if !ok {
 		return err
 	}
 

@@ -1,7 +1,6 @@
 package verifiablefactory
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"math/big"
@@ -11,7 +10,6 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc1967"
-	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
 var (
@@ -305,16 +303,12 @@ func MapRevertError(err error) error {
 	if ok && rpcErr == nil {
 		return nil
 	}
-	if !ok {
+	if !ok || !rpcErr.Reverted() {
 		return err
 	}
 
-	var hexData string
-	if len(rpcErr.Data) == 0 || json.Unmarshal(rpcErr.Data, &hexData) != nil {
-		return fmt.Errorf("%w: %w", ErrUnknown, err)
-	}
-	data, decErr := encoding.Hex.Decode(hexData)
-	if decErr != nil {
+	data, ok := rpcErr.RevertData()
+	if !ok {
 		return fmt.Errorf("%w: %w", ErrUnknown, err)
 	}
 

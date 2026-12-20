@@ -1,7 +1,6 @@
 package erc4337
 
 import (
-	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"math/big"
@@ -770,32 +769,14 @@ func DecodeFailedOp(data []byte) (*FailedOp, error) {
 
 // RevertData returns err's EVM revert data when err wraps an *rpc.ResponseError carrying hex data.
 func RevertData(err error) ([]byte, bool) {
-	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
-	if !ok {
-		return nil, false
-	}
-	if rpcErr == nil || len(rpcErr.Data) == 0 {
-		return nil, false
-	}
-
-	var hexData string
-	if jsonErr := json.Unmarshal(rpcErr.Data, &hexData); jsonErr != nil {
-		return nil, false
-	}
-
-	data, decErr := encoding.Hex.Decode(hexData)
-	if decErr != nil {
-		return nil, false
-	}
-	if len(data) < 4 {
-		return nil, false
-	}
-	return data, true
+	rpcErr, _ := errors.AsType[*rpc.ResponseError](err)
+	return rpcErr.RevertData()
 }
 
 // MapRevertError wraps err with DecodeError when it carries EntryPoint revert data and returns node and transport errors unchanged.
 func MapRevertError(err error) error {
-	if rpcErr, ok := errors.AsType[*rpc.ResponseError](err); ok && rpcErr == nil {
+	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
+	if ok && rpcErr == nil {
 		return nil
 	}
 

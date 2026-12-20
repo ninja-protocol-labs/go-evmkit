@@ -139,11 +139,11 @@ func EncodeEnableFeeAmount(fee, tickSpacing *big.Int) ([]byte, error) {
 
 // mapFactoryRevertError maps any UniswapV3Factory revert to ErrReverted, because its requires carry no reason string or selector.
 func mapFactoryRevertError(err error) error {
-	if rpcErr, ok := errors.AsType[*rpc.ResponseError](err); ok && rpcErr == nil {
+	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
+	if ok && rpcErr == nil {
 		return nil
 	}
-
-	if _, ok := errors.AsType[*rpc.ResponseError](err); !ok {
+	if !ok || !rpcErr.Reverted() {
 		return err
 	}
 	return fmt.Errorf("%w: %w", ErrReverted, err)

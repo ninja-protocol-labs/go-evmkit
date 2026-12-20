@@ -139,6 +139,8 @@ func TestMapRevertErrorUnknownAndTransport(t *testing.T) {
 
 	transport := errors.New("rpc: send http request: connection refused")
 	require.Same(t, transport, MapRevertError(transport))
+	params := &rpc.ResponseError{Code: -32602, Message: "invalid params", Data: raw}
+	require.Same(t, params, MapRevertError(params))
 	require.NoError(t, MapRevertError(nil))
 	var typedNil *rpc.ResponseError
 	require.NoError(t, MapRevertError(typedNil))

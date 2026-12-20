@@ -755,4 +755,8 @@ func TestMapRevertErrorCoversRouterPoolAndNFPM(t *testing.T) {
 	require.NoError(t, MapRevertError(nil))
 	var success *rpc.ResponseError
 	require.NoError(t, MapRevertError(success))
+
+	params := &rpc.ResponseError{Code: -32602, Message: "invalid params", Data: jsontext.Value(`"0x08c379a0` + encoding.Hex.Encode(packed) + `"`)}
+	require.Same(t, params, MapRevertError(params))
+	require.ErrorIs(t, MapRevertError(&rpc.ResponseError{Code: -32000, Message: "execution reverted"}), ErrReverted)
 }

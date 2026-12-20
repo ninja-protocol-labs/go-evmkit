@@ -1,14 +1,12 @@
 package erc173
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
-	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
 // InterfaceID is IERC173's ERC-165 id, owner() XOR transferOwnership(address).
@@ -49,22 +47,13 @@ func EncodeTransferOwnership(newOwner *types.Address) ([]byte, error) {
 
 // MapRevertError maps OpenZeppelin Ownable's custom errors to their sentinels and any other revert to ErrUnknown, returning a transport failure unchanged.
 func MapRevertError(err error) error {
-	if rpcErr, ok := errors.AsType[*rpc.ResponseError](err); ok && rpcErr == nil {
+	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
+	if ok && rpcErr == nil {
 		return nil
 	}
 
-	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
-	if !ok || len(rpcErr.Data) == 0 {
-		return err
-	}
-
-	var hexData string
-	if jsonErr := json.Unmarshal(rpcErr.Data, &hexData); jsonErr != nil {
-		return err
-	}
-
-	data, decErr := encoding.Hex.Decode(hexData)
-	if decErr != nil || len(data) < 4 {
+	data, ok := rpcErr.RevertData()
+	if !ok {
 		return err
 	}
 
