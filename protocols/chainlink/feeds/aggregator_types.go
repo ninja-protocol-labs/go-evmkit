@@ -5,6 +5,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
@@ -103,11 +104,11 @@ func (r *GetRoundDataRequest) Validate() error {
 		return fmt.Errorf("%w: roundId is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.RoundID.Sign() < 0 {
+	if ops.BigIsNegative(r.RoundID) {
 		return fmt.Errorf("%w: roundId is negative", bind.ErrInvalidRequest)
 	}
 
-	if r.RoundID.BitLen() > 80 {
+	if !ops.IsUint(r.RoundID, 80) {
 		return fmt.Errorf("%w: roundId exceeds uint80", bind.ErrInvalidRequest)
 	}
 

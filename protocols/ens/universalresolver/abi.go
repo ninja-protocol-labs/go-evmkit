@@ -1,6 +1,7 @@
 package universalresolver
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"math/big"
@@ -99,9 +100,8 @@ func EncodeName(name string) ([]byte, error) {
 	if name == "" {
 		return []byte{0}, nil
 	}
-	labels := strings.Split(name, ".")
 	encoded := make([]byte, 0, len(name)+2)
-	for _, label := range labels {
+	for label := range strings.SplitSeq(name, ".") {
 		if len(label) == 0 || len(label) > 255 {
 			return nil, fmt.Errorf("universalresolver: encodeName: %w: %q", ErrDNSEncodingFailed, name)
 		}
@@ -125,7 +125,7 @@ func DecodeName(dns []byte) (string, error) {
 			}
 			return strings.Join(labels, "."), nil
 		}
-		if next >= len(dns) || strings.Contains(string(dns[offset+1:next]), ".") {
+		if next >= len(dns) || bytes.IndexByte(dns[offset+1:next], '.') >= 0 {
 			return "", fmt.Errorf("universalresolver: decodeName: %w: 0x%x", ErrDNSDecodingFailed, dns)
 		}
 		labels = append(labels, string(dns[offset+1:next]))
@@ -515,10 +515,7 @@ func DecodeError(data []byte) error {
 		return fmt.Errorf("%w: %s", ErrUnknown, abi.TruncateRevertData(data))
 	}
 
-	var sel abi.Selector
-	copy(sel[:], data[:4])
-
-	switch sel {
+	switch abi.Selector(data[:4]) {
 	case errResolverNotFound.Selector():
 		return ErrResolverNotFound
 	case errResolverNotContract.Selector():

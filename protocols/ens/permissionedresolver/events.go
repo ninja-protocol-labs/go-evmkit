@@ -17,9 +17,7 @@ func ExtractResolversCreated(logs []core.Log) ([]ResolverCreatedEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !resolverCreatedEvent.Matches(topic0) || len(log.Topics) != resolverCreatedEvent.TopicCount() {
+		if !resolverCreatedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != resolverCreatedEvent.TopicCount() {
 			continue
 		}
 
@@ -42,9 +40,7 @@ func ExtractLinks(logs []core.Log) ([]LinkedEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !linkedEvent.Matches(topic0) || len(log.Topics) != linkedEvent.TopicCount() {
+		if !linkedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != linkedEvent.TopicCount() {
 			continue
 		}
 
@@ -80,9 +76,7 @@ func ExtractClears(logs []core.Log) ([]ClearedEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !clearedEvent.Matches(topic0) || len(log.Topics) != clearedEvent.TopicCount() {
+		if !clearedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != clearedEvent.TopicCount() {
 			continue
 		}
 
@@ -110,9 +104,7 @@ func ExtractResourceArguments(logs []core.Log) ([]ResourceArgumentEvent, error) 
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !resourceArgumentEvent.Matches(topic0) || len(log.Topics) != resourceArgumentEvent.TopicCount() {
+		if !resourceArgumentEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != resourceArgumentEvent.TopicCount() {
 			continue
 		}
 
@@ -144,9 +136,7 @@ func ExtractABIsUpdated(logs []core.Log) ([]ABIUpdatedEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !abiUpdatedEvent.Matches(topic0) || len(log.Topics) != abiUpdatedEvent.TopicCount() {
+		if !abiUpdatedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != abiUpdatedEvent.TopicCount() {
 			continue
 		}
 
@@ -178,9 +168,7 @@ func ExtractAddressesUpdated(logs []core.Log) ([]AddressUpdatedEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !addressUpdatedEvent.Matches(topic0) || len(log.Topics) != addressUpdatedEvent.TopicCount() {
+		if !addressUpdatedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != addressUpdatedEvent.TopicCount() {
 			continue
 		}
 
@@ -216,9 +204,7 @@ func ExtractContenthashesUpdated(logs []core.Log) ([]ContenthashUpdatedEvent, er
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !contenthashUpdatedEvent.Matches(topic0) || len(log.Topics) != contenthashUpdatedEvent.TopicCount() {
+		if !contenthashUpdatedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != contenthashUpdatedEvent.TopicCount() {
 			continue
 		}
 
@@ -250,9 +236,7 @@ func ExtractDataUpdated(logs []core.Log) ([]DataUpdatedEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !dataUpdatedEvent.Matches(topic0) || len(log.Topics) != dataUpdatedEvent.TopicCount() {
+		if !dataUpdatedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != dataUpdatedEvent.TopicCount() {
 			continue
 		}
 
@@ -292,9 +276,7 @@ func ExtractInterfacesUpdated(logs []core.Log) ([]InterfaceUpdatedEvent, error) 
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !interfaceUpdatedEvent.Matches(topic0) || len(log.Topics) != interfaceUpdatedEvent.TopicCount() {
+		if !interfaceUpdatedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != interfaceUpdatedEvent.TopicCount() {
 			continue
 		}
 
@@ -330,9 +312,7 @@ func ExtractNamesUpdated(logs []core.Log) ([]NameUpdatedEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !nameUpdatedEvent.Matches(topic0) || len(log.Topics) != nameUpdatedEvent.TopicCount() {
+		if !nameUpdatedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != nameUpdatedEvent.TopicCount() {
 			continue
 		}
 
@@ -364,9 +344,7 @@ func ExtractTextsUpdated(logs []core.Log) ([]TextUpdatedEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !textUpdatedEvent.Matches(topic0) || len(log.Topics) != textUpdatedEvent.TopicCount() {
+		if !textUpdatedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != textUpdatedEvent.TopicCount() {
 			continue
 		}
 

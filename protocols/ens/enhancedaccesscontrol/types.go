@@ -221,7 +221,7 @@ func NewAssigneeCount(counts, mask *big.Int) *AssigneeCount {
 
 // Of returns the assignee count of the role at nybble (0-31 roles, 32-63 their admin roles).
 func (c *AssigneeCount) Of(nybble uint) uint8 {
-	if c == nil || c.Counts == nil || nybble > 63 {
+	if c == nil || c.Counts == nil || nybble > MaxNybble {
 		return 0
 	}
 	return uint8(new(big.Int).Rsh(c.Counts, 4*nybble).Uint64() & 0xf)

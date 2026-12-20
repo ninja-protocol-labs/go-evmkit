@@ -260,10 +260,7 @@ func mapQuoterRevertError(err error) error {
 		return err
 	}
 
-	var sel abi.Selector
-	copy(sel[:], data[:4])
-
-	switch sel {
+	switch abi.Selector(data[:4]) {
 	case errNotEnoughLiquidity.Selector():
 		return fmt.Errorf("%w: %w", ErrNotEnoughLiquidity, err)
 	case errNotSelf.Selector():
@@ -280,10 +277,7 @@ func mapQuoterRevertError(err error) error {
 			return fmt.Errorf("%w: %w", ErrUnexpectedRevertBytes, err)
 		}
 
-		var innerSel abi.Selector
-		copy(innerSel[:], inner[:4])
-
-		switch innerSel {
+		switch abi.Selector(inner[:4]) {
 		case errNotEnoughLiquidity.Selector():
 			return fmt.Errorf("%w: %w: %w", ErrUnexpectedRevertBytes, ErrNotEnoughLiquidity, err)
 		case errNotSelf.Selector():
@@ -343,9 +337,7 @@ func mapQuoterRevertError(err error) error {
 			if !ok || len(details) < 4 {
 				return fmt.Errorf("%w: %w: %w", ErrUnexpectedRevertBytes, ErrWrappedError, err)
 			}
-			var detailsSel abi.Selector
-			copy(detailsSel[:], details[:4])
-			if detailsSel == errHookCallFailed.Selector() {
+			if abi.Selector(details[:4]).Equal(errHookCallFailed.Selector()) {
 				return fmt.Errorf("%w: %w: %w: %w", ErrUnexpectedRevertBytes, ErrWrappedError, ErrHookCallFailed, err)
 			}
 			return fmt.Errorf("%w: %w: %w", ErrUnexpectedRevertBytes, ErrWrappedError, err)

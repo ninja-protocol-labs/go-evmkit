@@ -16,9 +16,7 @@ func ExtractOwnerChanged(logs []core.Log) ([]OwnerChangedEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !ownerChangedEvent.Matches(topic0) || len(log.Topics) != ownerChangedEvent.TopicCount() {
+		if !ownerChangedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != ownerChangedEvent.TopicCount() {
 			continue
 		}
 
@@ -50,9 +48,7 @@ func ExtractPoolCreated(logs []core.Log) ([]PoolCreatedEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !poolCreatedEvent.Matches(topic0) || len(log.Topics) != poolCreatedEvent.TopicCount() {
+		if !poolCreatedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != poolCreatedEvent.TopicCount() {
 			continue
 		}
 
@@ -96,9 +92,7 @@ func ExtractFeeAmountEnabled(logs []core.Log) ([]FeeAmountEnabledEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !feeAmountEnabledEvent.Matches(topic0) || len(log.Topics) != feeAmountEnabledEvent.TopicCount() {
+		if !feeAmountEnabledEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != feeAmountEnabledEvent.TopicCount() {
 			continue
 		}
 

@@ -15,9 +15,7 @@ func ExtractNamesForAddrChanged(logs []core.Log) ([]NameForAddrChangedEvent, err
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !nameForAddrChangedEvent.Matches(topic0) || len(log.Topics) != nameForAddrChangedEvent.TopicCount() {
+		if !nameForAddrChangedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != nameForAddrChangedEvent.TopicCount() {
 			continue
 		}
 

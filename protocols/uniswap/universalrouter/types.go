@@ -8,6 +8,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip712"
 )
@@ -196,11 +197,11 @@ func (r *ExecuteRequest) Validate() error {
 		return fmt.Errorf("plan: %w", err)
 	}
 
-	if r.NativeAmount != nil && r.NativeAmount.Sign() < 0 {
+	if ops.BigIsNegative(r.NativeAmount) {
 		return fmt.Errorf("%w: nativeAmount is negative", bind.ErrInvalidRequest)
 	}
 
-	if r.NativeAmount != nil && r.NativeAmount.BitLen() > 256 {
+	if r.NativeAmount != nil && !ops.IsUint(r.NativeAmount, 256) {
 		return fmt.Errorf("%w: nativeAmount exceeds uint256", bind.ErrInvalidRequest)
 	}
 
@@ -255,11 +256,11 @@ func (r *ExecuteSignedRequest) Validate() error {
 		return fmt.Errorf("%w: deadline is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.NativeAmount != nil && r.NativeAmount.Sign() < 0 {
+	if ops.BigIsNegative(r.NativeAmount) {
 		return fmt.Errorf("%w: nativeAmount is negative", bind.ErrInvalidRequest)
 	}
 
-	if r.NativeAmount != nil && r.NativeAmount.BitLen() > 256 {
+	if r.NativeAmount != nil && !ops.IsUint(r.NativeAmount, 256) {
 		return fmt.Errorf("%w: nativeAmount exceeds uint256", bind.ErrInvalidRequest)
 	}
 

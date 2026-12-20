@@ -26,6 +26,12 @@ func Pow2(n uint) *big.Int {
 	return new(big.Int).Lsh(big.NewInt(1), n)
 }
 
+// MaxUint returns 2^bits - 1, the largest bits-bit unsigned integer.
+func MaxUint(bits uint) *big.Int {
+	x := Pow2(bits)
+	return x.Sub(x, big.NewInt(1))
+}
+
 // BigOrZero returns n, or a new zero when n is nil.
 func BigOrZero(n *big.Int) *big.Int {
 	if n == nil {

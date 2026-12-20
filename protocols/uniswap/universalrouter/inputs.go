@@ -7,6 +7,7 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/protocols/permit2"
 	v3 "github.com/ninja-protocol-labs/go-evmkit/protocols/uniswap/v3"
@@ -72,14 +73,14 @@ func (in *V3SwapExactInInput) Validate() error {
 	if in.AmountIn == nil {
 		return fmt.Errorf("%w: amountIn is nil", bind.ErrInvalidRequest)
 	}
-	if !fitsUint(in.AmountIn, 256) {
+	if !ops.IsUint(in.AmountIn, 256) {
 		return fmt.Errorf("%w: amountIn %s is not a uint256", bind.ErrInvalidRequest, in.AmountIn)
 	}
 
 	if in.AmountOutMin == nil {
 		return fmt.Errorf("%w: amountOutMin is nil", bind.ErrInvalidRequest)
 	}
-	if !fitsUint(in.AmountOutMin, 256) {
+	if !ops.IsUint(in.AmountOutMin, 256) {
 		return fmt.Errorf("%w: amountOutMin %s is not a uint256", bind.ErrInvalidRequest, in.AmountOutMin)
 	}
 
@@ -96,7 +97,7 @@ func (in *V3SwapExactInInput) Validate() error {
 		if p == nil {
 			return fmt.Errorf("%w: minHopPriceX36[%d] is nil", bind.ErrInvalidRequest, i)
 		}
-		if !fitsUint(p, 256) {
+		if !ops.IsUint(p, 256) {
 			return fmt.Errorf("%w: minHopPriceX36[%d] %s is not a uint256", bind.ErrInvalidRequest, i, p)
 		}
 	}
@@ -159,14 +160,14 @@ func (in *V3SwapExactOutInput) Validate() error {
 	if in.AmountOut == nil {
 		return fmt.Errorf("%w: amountOut is nil", bind.ErrInvalidRequest)
 	}
-	if !fitsUint(in.AmountOut, 256) {
+	if !ops.IsUint(in.AmountOut, 256) {
 		return fmt.Errorf("%w: amountOut %s is not a uint256", bind.ErrInvalidRequest, in.AmountOut)
 	}
 
 	if in.AmountInMax == nil {
 		return fmt.Errorf("%w: amountInMax is nil", bind.ErrInvalidRequest)
 	}
-	if !fitsUint(in.AmountInMax, 256) {
+	if !ops.IsUint(in.AmountInMax, 256) {
 		return fmt.Errorf("%w: amountInMax %s is not a uint256", bind.ErrInvalidRequest, in.AmountInMax)
 	}
 
@@ -183,7 +184,7 @@ func (in *V3SwapExactOutInput) Validate() error {
 		if p == nil {
 			return fmt.Errorf("%w: minHopPriceX36[%d] is nil", bind.ErrInvalidRequest, i)
 		}
-		if !fitsUint(p, 256) {
+		if !ops.IsUint(p, 256) {
 			return fmt.Errorf("%w: minHopPriceX36[%d] %s is not a uint256", bind.ErrInvalidRequest, i, p)
 		}
 	}
@@ -245,7 +246,7 @@ func (in *Permit2TransferFromInput) Validate() error {
 		return fmt.Errorf("%w: amount is nil", bind.ErrInvalidRequest)
 	}
 
-	if !fitsUint(in.Amount, 160) {
+	if !ops.IsUint(in.Amount, 160) {
 		return fmt.Errorf("%w: amount %s is not a uint160", bind.ErrInvalidRequest, in.Amount)
 	}
 
@@ -303,21 +304,21 @@ func (in *Permit2PermitBatchInput) Validate() error {
 		if d.Amount == nil {
 			return fmt.Errorf("%w: permitBatch.details[%d].amount is nil", bind.ErrInvalidRequest, i)
 		}
-		if !fitsUint(d.Amount, 160) {
+		if !ops.IsUint(d.Amount, 160) {
 			return fmt.Errorf("%w: permitBatch.details[%d].amount %s is not a uint160", bind.ErrInvalidRequest, i, d.Amount)
 		}
 
 		if d.Expiration == nil {
 			return fmt.Errorf("%w: permitBatch.details[%d].expiration is nil", bind.ErrInvalidRequest, i)
 		}
-		if !fitsUint(d.Expiration, 48) {
+		if !ops.IsUint(d.Expiration, 48) {
 			return fmt.Errorf("%w: permitBatch.details[%d].expiration %s is not a uint48", bind.ErrInvalidRequest, i, d.Expiration)
 		}
 
 		if d.Nonce == nil {
 			return fmt.Errorf("%w: permitBatch.details[%d].nonce is nil", bind.ErrInvalidRequest, i)
 		}
-		if !fitsUint(d.Nonce, 48) {
+		if !ops.IsUint(d.Nonce, 48) {
 			return fmt.Errorf("%w: permitBatch.details[%d].nonce %s is not a uint48", bind.ErrInvalidRequest, i, d.Nonce)
 		}
 	}
@@ -329,7 +330,7 @@ func (in *Permit2PermitBatchInput) Validate() error {
 	if in.PermitBatch.SigDeadline == nil {
 		return fmt.Errorf("%w: permitBatch.sigDeadline is nil", bind.ErrInvalidRequest)
 	}
-	if !fitsUint(in.PermitBatch.SigDeadline, 256) {
+	if !ops.IsUint(in.PermitBatch.SigDeadline, 256) {
 		return fmt.Errorf("%w: permitBatch.sigDeadline %s is not a uint256", bind.ErrInvalidRequest, in.PermitBatch.SigDeadline)
 	}
 
@@ -394,7 +395,7 @@ func (in *SweepInput) Validate() error {
 		return fmt.Errorf("%w: amountMin is nil", bind.ErrInvalidRequest)
 	}
 
-	if !fitsUint(in.AmountMin, 160) {
+	if !ops.IsUint(in.AmountMin, 160) {
 		return fmt.Errorf("%w: amountMin %s is not a uint160", bind.ErrInvalidRequest, in.AmountMin)
 	}
 
@@ -449,7 +450,7 @@ func (in *TransferInput) Validate() error {
 	if in.Value == nil {
 		return fmt.Errorf("%w: value is nil", bind.ErrInvalidRequest)
 	}
-	if !fitsUint(in.Value, 256) {
+	if !ops.IsUint(in.Value, 256) {
 		return fmt.Errorf("%w: value %s is not a uint256", bind.ErrInvalidRequest, in.Value)
 	}
 
@@ -504,11 +505,11 @@ func (in *PayPortionInput) Validate() error {
 	if in.Bips == nil {
 		return fmt.Errorf("%w: bips is nil", bind.ErrInvalidRequest)
 	}
-	if !fitsUint(in.Bips, 256) {
+	if !ops.IsUint(in.Bips, 256) {
 		return fmt.Errorf("%w: bips %s is not a uint256", bind.ErrInvalidRequest, in.Bips)
 	}
 
-	if in.Bips.Cmp(big.NewInt(BipsDenominator)) > 0 {
+	if ops.BigGt(in.Bips, big.NewInt(BipsDenominator)) {
 		return fmt.Errorf("%w: bips %s exceeds %d", bind.ErrInvalidRequest, in.Bips, BipsDenominator)
 	}
 
@@ -563,11 +564,11 @@ func (in *PayPortionFullPrecisionInput) Validate() error {
 	if in.Portion == nil {
 		return fmt.Errorf("%w: portion is nil", bind.ErrInvalidRequest)
 	}
-	if !fitsUint(in.Portion, 256) {
+	if !ops.IsUint(in.Portion, 256) {
 		return fmt.Errorf("%w: portion %s is not a uint256", bind.ErrInvalidRequest, in.Portion)
 	}
 
-	if in.Portion.Cmp(big.NewInt(FullPrecisionPortionDenominator)) > 0 {
+	if ops.BigGt(in.Portion, big.NewInt(FullPrecisionPortionDenominator)) {
 		return fmt.Errorf("%w: portion %s exceeds %d", bind.ErrInvalidRequest, in.Portion, int64(FullPrecisionPortionDenominator))
 	}
 
@@ -624,14 +625,14 @@ func (in *V2SwapExactInInput) Validate() error {
 	if in.AmountIn == nil {
 		return fmt.Errorf("%w: amountIn is nil", bind.ErrInvalidRequest)
 	}
-	if !fitsUint(in.AmountIn, 256) {
+	if !ops.IsUint(in.AmountIn, 256) {
 		return fmt.Errorf("%w: amountIn %s is not a uint256", bind.ErrInvalidRequest, in.AmountIn)
 	}
 
 	if in.AmountOutMin == nil {
 		return fmt.Errorf("%w: amountOutMin is nil", bind.ErrInvalidRequest)
 	}
-	if !fitsUint(in.AmountOutMin, 256) {
+	if !ops.IsUint(in.AmountOutMin, 256) {
 		return fmt.Errorf("%w: amountOutMin %s is not a uint256", bind.ErrInvalidRequest, in.AmountOutMin)
 	}
 
@@ -653,7 +654,7 @@ func (in *V2SwapExactInInput) Validate() error {
 		if p == nil {
 			return fmt.Errorf("%w: minHopPriceX36[%d] is nil", bind.ErrInvalidRequest, i)
 		}
-		if !fitsUint(p, 256) {
+		if !ops.IsUint(p, 256) {
 			return fmt.Errorf("%w: minHopPriceX36[%d] %s is not a uint256", bind.ErrInvalidRequest, i, p)
 		}
 	}
@@ -721,14 +722,14 @@ func (in *V2SwapExactOutInput) Validate() error {
 	if in.AmountOut == nil {
 		return fmt.Errorf("%w: amountOut is nil", bind.ErrInvalidRequest)
 	}
-	if !fitsUint(in.AmountOut, 256) {
+	if !ops.IsUint(in.AmountOut, 256) {
 		return fmt.Errorf("%w: amountOut %s is not a uint256", bind.ErrInvalidRequest, in.AmountOut)
 	}
 
 	if in.AmountInMax == nil {
 		return fmt.Errorf("%w: amountInMax is nil", bind.ErrInvalidRequest)
 	}
-	if !fitsUint(in.AmountInMax, 256) {
+	if !ops.IsUint(in.AmountInMax, 256) {
 		return fmt.Errorf("%w: amountInMax %s is not a uint256", bind.ErrInvalidRequest, in.AmountInMax)
 	}
 
@@ -750,7 +751,7 @@ func (in *V2SwapExactOutInput) Validate() error {
 		if p == nil {
 			return fmt.Errorf("%w: minHopPriceX36[%d] is nil", bind.ErrInvalidRequest, i)
 		}
-		if !fitsUint(p, 256) {
+		if !ops.IsUint(p, 256) {
 			return fmt.Errorf("%w: minHopPriceX36[%d] %s is not a uint256", bind.ErrInvalidRequest, i, p)
 		}
 	}
@@ -818,21 +819,21 @@ func (in *Permit2PermitInput) Validate() error {
 	if in.PermitSingle.Details.Amount == nil {
 		return fmt.Errorf("%w: permitSingle.details.amount is nil", bind.ErrInvalidRequest)
 	}
-	if !fitsUint(in.PermitSingle.Details.Amount, 160) {
+	if !ops.IsUint(in.PermitSingle.Details.Amount, 160) {
 		return fmt.Errorf("%w: permitSingle.details.amount %s is not a uint160", bind.ErrInvalidRequest, in.PermitSingle.Details.Amount)
 	}
 
 	if in.PermitSingle.Details.Expiration == nil {
 		return fmt.Errorf("%w: permitSingle.details.expiration is nil", bind.ErrInvalidRequest)
 	}
-	if !fitsUint(in.PermitSingle.Details.Expiration, 48) {
+	if !ops.IsUint(in.PermitSingle.Details.Expiration, 48) {
 		return fmt.Errorf("%w: permitSingle.details.expiration %s is not a uint48", bind.ErrInvalidRequest, in.PermitSingle.Details.Expiration)
 	}
 
 	if in.PermitSingle.Details.Nonce == nil {
 		return fmt.Errorf("%w: permitSingle.details.nonce is nil", bind.ErrInvalidRequest)
 	}
-	if !fitsUint(in.PermitSingle.Details.Nonce, 48) {
+	if !ops.IsUint(in.PermitSingle.Details.Nonce, 48) {
 		return fmt.Errorf("%w: permitSingle.details.nonce %s is not a uint48", bind.ErrInvalidRequest, in.PermitSingle.Details.Nonce)
 	}
 
@@ -843,7 +844,7 @@ func (in *Permit2PermitInput) Validate() error {
 	if in.PermitSingle.SigDeadline == nil {
 		return fmt.Errorf("%w: permitSingle.sigDeadline is nil", bind.ErrInvalidRequest)
 	}
-	if !fitsUint(in.PermitSingle.SigDeadline, 256) {
+	if !ops.IsUint(in.PermitSingle.SigDeadline, 256) {
 		return fmt.Errorf("%w: permitSingle.sigDeadline %s is not a uint256", bind.ErrInvalidRequest, in.PermitSingle.SigDeadline)
 	}
 
@@ -898,7 +899,7 @@ func (in *WrapETHInput) Validate() error {
 		return fmt.Errorf("%w: amount is nil", bind.ErrInvalidRequest)
 	}
 
-	if !fitsUint(in.Amount, 256) {
+	if !ops.IsUint(in.Amount, 256) {
 		return fmt.Errorf("%w: amount %s is not a uint256", bind.ErrInvalidRequest, in.Amount)
 	}
 
@@ -948,7 +949,7 @@ func (in *UnwrapWETHInput) Validate() error {
 		return fmt.Errorf("%w: amountMin is nil", bind.ErrInvalidRequest)
 	}
 
-	if !fitsUint(in.AmountMin, 256) {
+	if !ops.IsUint(in.AmountMin, 256) {
 		return fmt.Errorf("%w: amountMin %s is not a uint256", bind.ErrInvalidRequest, in.AmountMin)
 	}
 
@@ -1004,7 +1005,7 @@ func (in *Permit2TransferFromBatchInput) Validate() error {
 		if d.Amount == nil {
 			return fmt.Errorf("%w: details[%d].amount is nil", bind.ErrInvalidRequest, i)
 		}
-		if !fitsUint(d.Amount, 160) {
+		if !ops.IsUint(d.Amount, 160) {
 			return fmt.Errorf("%w: details[%d].amount %s is not a uint160", bind.ErrInvalidRequest, i, d.Amount)
 		}
 
@@ -1069,7 +1070,7 @@ func (in *BalanceCheckERC20Input) Validate() error {
 	if in.MinBalance == nil {
 		return fmt.Errorf("%w: minBalance is nil", bind.ErrInvalidRequest)
 	}
-	if !fitsUint(in.MinBalance, 256) {
+	if !ops.IsUint(in.MinBalance, 256) {
 		return fmt.Errorf("%w: minBalance %s is not a uint256", bind.ErrInvalidRequest, in.MinBalance)
 	}
 
@@ -1164,7 +1165,7 @@ func (in *V3PositionManagerPermitInput) Validate() error {
 		return fmt.Errorf("%w: calldata is shorter than a selector", bind.ErrInvalidRequest)
 	}
 
-	if !bytes.Equal(in.Calldata[:4], v3PermitSelector[:]) {
+	if !abi.Selector(in.Calldata[:4]).Equal(v3PermitSelector) {
 		return fmt.Errorf("%w: calldata selector %x is not permit", bind.ErrInvalidRequest, in.Calldata[:4])
 	}
 
@@ -1203,9 +1204,9 @@ func (in *V3PositionManagerCallInput) Validate() error {
 		return fmt.Errorf("%w: calldata is shorter than a selector and tokenId", bind.ErrInvalidRequest)
 	}
 
-	sel := in.Calldata[:4]
-	if !bytes.Equal(sel, v3DecreaseLiquiditySelector[:]) && !bytes.Equal(sel, v3CollectSelector[:]) && !bytes.Equal(sel, v3BurnSelector[:]) {
-		return fmt.Errorf("%w: calldata selector %x is not decreaseLiquidity, collect or burn", bind.ErrInvalidRequest, sel)
+	sel := abi.Selector(in.Calldata[:4])
+	if !sel.Equal(v3DecreaseLiquiditySelector) && !sel.Equal(v3CollectSelector) && !sel.Equal(v3BurnSelector) {
+		return fmt.Errorf("%w: calldata selector %x is not decreaseLiquidity, collect or burn", bind.ErrInvalidRequest, sel[:])
 	}
 
 	return nil
@@ -1256,7 +1257,7 @@ func (in *V4InitializePoolInput) Validate() error {
 	if in.Key.Fee == nil {
 		return fmt.Errorf("%w: key.fee is nil", bind.ErrInvalidRequest)
 	}
-	if !fitsUint(in.Key.Fee, 24) {
+	if !ops.IsUint(in.Key.Fee, 24) {
 		return fmt.Errorf("%w: key.fee %s is not a uint24", bind.ErrInvalidRequest, in.Key.Fee)
 	}
 
@@ -1264,7 +1265,7 @@ func (in *V4InitializePoolInput) Validate() error {
 		return fmt.Errorf("%w: key.tickSpacing is nil", bind.ErrInvalidRequest)
 	}
 
-	if !in.Key.TickSpacing.IsInt64() || in.Key.TickSpacing.Int64() < -(1<<23) || in.Key.TickSpacing.Int64() >= 1<<23 {
+	if !ops.IsInt(in.Key.TickSpacing, 24) {
 		return fmt.Errorf("%w: key.tickSpacing %s is not an int24", bind.ErrInvalidRequest, in.Key.TickSpacing)
 	}
 
@@ -1275,7 +1276,7 @@ func (in *V4InitializePoolInput) Validate() error {
 	if in.SqrtPriceX96 == nil {
 		return fmt.Errorf("%w: sqrtPriceX96 is nil", bind.ErrInvalidRequest)
 	}
-	if !fitsUint(in.SqrtPriceX96, 160) {
+	if !ops.IsUint(in.SqrtPriceX96, 160) {
 		return fmt.Errorf("%w: sqrtPriceX96 %s is not a uint160", bind.ErrInvalidRequest, in.SqrtPriceX96)
 	}
 
@@ -1320,8 +1321,7 @@ func (in *V4PositionManagerCallInput) Validate() error {
 		return fmt.Errorf("%w: calldata is shorter than a selector", bind.ErrInvalidRequest)
 	}
 
-	sel := v4ModifyLiquiditiesFn.Selector()
-	if !bytes.Equal(in.Calldata[:4], sel[:]) {
+	if !abi.Selector(in.Calldata[:4]).Equal(v4ModifyLiquiditiesFn.Selector()) {
 		return fmt.Errorf("%w: calldata selector %x is not modifyLiquidities", bind.ErrInvalidRequest, in.Calldata[:4])
 	}
 
@@ -1474,21 +1474,21 @@ func (in *AcrossV4DepositV3Input) Validate() error {
 	if in.InputAmount == nil {
 		return fmt.Errorf("%w: inputAmount is nil", bind.ErrInvalidRequest)
 	}
-	if !fitsUint(in.InputAmount, 256) {
+	if !ops.IsUint(in.InputAmount, 256) {
 		return fmt.Errorf("%w: inputAmount %s is not a uint256", bind.ErrInvalidRequest, in.InputAmount)
 	}
 
 	if in.OutputAmount == nil {
 		return fmt.Errorf("%w: outputAmount is nil", bind.ErrInvalidRequest)
 	}
-	if !fitsUint(in.OutputAmount, 256) {
+	if !ops.IsUint(in.OutputAmount, 256) {
 		return fmt.Errorf("%w: outputAmount %s is not a uint256", bind.ErrInvalidRequest, in.OutputAmount)
 	}
 
 	if in.DestinationChainID == nil {
 		return fmt.Errorf("%w: destinationChainID is nil", bind.ErrInvalidRequest)
 	}
-	if !fitsUint(in.DestinationChainID, 256) {
+	if !ops.IsUint(in.DestinationChainID, 256) {
 		return fmt.Errorf("%w: destinationChainID %s is not a uint256", bind.ErrInvalidRequest, in.DestinationChainID)
 	}
 
@@ -1518,9 +1518,4 @@ func (in *AcrossV4DepositV3Input) Encode() ([]byte, error) {
 	}
 
 	return data, nil
-}
-
-// fitsUint reports whether v is a non-negative integer of at most bits bits.
-func fitsUint(v *big.Int, bits int) bool {
-	return v.Sign() >= 0 && v.BitLen() <= bits
 }

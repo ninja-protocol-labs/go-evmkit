@@ -332,10 +332,7 @@ func DecodeError(data []byte) error {
 		return fmt.Errorf("%w: %s", ErrUnknown, abi.TruncateRevertData(data))
 	}
 
-	var sel abi.Selector
-	copy(sel[:], data[:4])
-
-	switch sel {
+	switch abi.Selector(data[:4]) {
 	case errUnexpiredCommitmentExists.Selector():
 		return ErrUnexpiredCommitmentExists
 	case errNameNotAvailable.Selector():

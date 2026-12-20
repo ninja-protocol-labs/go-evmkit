@@ -6,6 +6,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
@@ -82,10 +83,10 @@ func DecodeUiGetReservesList(data []byte) ([]*types.Address, error) {
 	if len(data) < 64 {
 		return nil, fmt.Errorf("aavev3: decodeUiGetReservesList: %d bytes, want at least 64", len(data))
 	}
-	if offset := new(big.Int).SetBytes(data[:32]); offset.Cmp(big.NewInt(32)) != 0 {
+	if offset := new(big.Int).SetBytes(data[:32]); !ops.BigEq(offset, big.NewInt(32)) {
 		return nil, fmt.Errorf("aavev3: decodeUiGetReservesList: array offset %s, want 32", offset)
 	}
-	if n := new(big.Int).SetBytes(data[32:64]); n.Cmp(big.NewInt(MaxReservesCount)) > 0 {
+	if n := new(big.Int).SetBytes(data[32:64]); ops.BigGt(n, big.NewInt(MaxReservesCount)) {
 		return nil, fmt.Errorf("aavev3: decodeUiGetReservesList: %s entries, more than the %d reserves a market can list", n, MaxReservesCount)
 	}
 	elems, err := uiGetReservesListFn.DecodeSingleReturn[[]any](data)
@@ -120,10 +121,10 @@ func DecodeUiGetReservesData(data []byte) (*UiReservesData, error) {
 	if len(data) < 192 {
 		return nil, fmt.Errorf("aavev3: decodeUiGetReservesData: %d bytes, want at least 192", len(data))
 	}
-	if offset := new(big.Int).SetBytes(data[:32]); offset.Cmp(big.NewInt(160)) != 0 {
+	if offset := new(big.Int).SetBytes(data[:32]); !ops.BigEq(offset, big.NewInt(160)) {
 		return nil, fmt.Errorf("aavev3: decodeUiGetReservesData: array offset %s, want 160", offset)
 	}
-	if n := new(big.Int).SetBytes(data[160:192]); n.Cmp(big.NewInt(MaxReservesCount)) > 0 {
+	if n := new(big.Int).SetBytes(data[160:192]); ops.BigGt(n, big.NewInt(MaxReservesCount)) {
 		return nil, fmt.Errorf("aavev3: decodeUiGetReservesData: %s entries, more than the %d reserves a market can list", n, MaxReservesCount)
 	}
 	vals, err := uiGetReservesDataFn.DecodeReturn(data)
@@ -386,10 +387,10 @@ func DecodeUiGetUserReservesData(data []byte) (*UiUserReservesData, error) {
 	if len(data) < 96 {
 		return nil, fmt.Errorf("aavev3: decodeUiGetUserReservesData: %d bytes, want at least 96", len(data))
 	}
-	if offset := new(big.Int).SetBytes(data[:32]); offset.Cmp(big.NewInt(64)) != 0 {
+	if offset := new(big.Int).SetBytes(data[:32]); !ops.BigEq(offset, big.NewInt(64)) {
 		return nil, fmt.Errorf("aavev3: decodeUiGetUserReservesData: array offset %s, want 64", offset)
 	}
-	if n := new(big.Int).SetBytes(data[64:96]); n.Cmp(big.NewInt(MaxReservesCount)) > 0 {
+	if n := new(big.Int).SetBytes(data[64:96]); ops.BigGt(n, big.NewInt(MaxReservesCount)) {
 		return nil, fmt.Errorf("aavev3: decodeUiGetUserReservesData: %s entries, more than the %d reserves a market can list", n, MaxReservesCount)
 	}
 	vals, err := uiGetUserReservesDataFn.DecodeReturn(data)
@@ -451,10 +452,10 @@ func DecodeUiGetEModes(data []byte) ([]UiEMode, error) {
 	if len(data) < 64 {
 		return nil, fmt.Errorf("aavev3: decodeUiGetEModes: %d bytes, want at least 64", len(data))
 	}
-	if offset := new(big.Int).SetBytes(data[:32]); offset.Cmp(big.NewInt(32)) != 0 {
+	if offset := new(big.Int).SetBytes(data[:32]); !ops.BigEq(offset, big.NewInt(32)) {
 		return nil, fmt.Errorf("aavev3: decodeUiGetEModes: array offset %s, want 32", offset)
 	}
-	if n := new(big.Int).SetBytes(data[32:64]); n.Cmp(big.NewInt(255)) > 0 {
+	if n := new(big.Int).SetBytes(data[32:64]); ops.BigGt(n, big.NewInt(255)) {
 		return nil, fmt.Errorf("aavev3: decodeUiGetEModes: %s entries, more than the 255 categories a market can define", n)
 	}
 	elems, err := uiGetEModesFn.DecodeSingleReturn[[]any](data)

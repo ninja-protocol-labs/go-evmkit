@@ -7,6 +7,7 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 )
@@ -78,26 +79,18 @@ func EncodeExecuteSigned(c *SignedBatchedCall, wrappedSignature []byte) ([]byte,
 		if to == nil {
 			to = types.ZeroAddress()
 		}
-		value := call.Value
-		if value == nil {
-			value = new(big.Int)
-		}
 		data := call.Data
 		if data == nil {
 			data = []byte{}
 		}
-		calls[i] = []any{to, value, data}
+		calls[i] = []any{to, ops.BigOrZero(call.Value), data}
 	}
 	executor := c.Executor
 	if executor == nil {
 		executor = types.ZeroAddress()
 	}
-	deadline := c.Deadline
-	if deadline == nil {
-		deadline = new(big.Int)
-	}
 
-	signed := []any{[]any{calls, c.BatchedCall.RevertOnFailure}, c.Nonce, c.KeyHash[:], executor, deadline}
+	signed := []any{[]any{calls, c.BatchedCall.RevertOnFailure}, c.Nonce, c.KeyHash[:], executor, ops.BigOrZero(c.Deadline)}
 	data, err := executeSignedFn.EncodeCall(signed, wrappedSignature)
 	if err != nil {
 		return nil, fmt.Errorf("calibur: encodeExecuteSigned: %w", err)
@@ -113,17 +106,14 @@ func EncodeExecuteUserOp(batchedCall *BatchedCall) ([]byte, error) {
 
 	calls := make([][]any, len(batchedCall.Calls))
 	for i := range batchedCall.Calls {
-		to, value, data := (&batchedCall.Calls[i]).To, (&batchedCall.Calls[i]).Value, (&batchedCall.Calls[i]).Data
+		to, data := (&batchedCall.Calls[i]).To, (&batchedCall.Calls[i]).Data
 		if to == nil {
 			to = types.ZeroAddress()
-		}
-		if value == nil {
-			value = new(big.Int)
 		}
 		if data == nil {
 			data = []byte{}
 		}
-		calls[i] = []any{to, value, data}
+		calls[i] = []any{to, ops.BigOrZero((&batchedCall.Calls[i]).Value), data}
 	}
 	packed, err := abi.Pack(abi.NewTypes(batchedCallT), []any{calls, batchedCall.RevertOnFailure})
 	if err != nil {
@@ -177,9 +167,8 @@ func CallFailedReason(err error) ([]byte, bool) {
 		return nil, false
 	}
 
-	var sel abi.Selector
-	copy(sel[:], data[:4])
-	if sel != errCallFailed.Selector() {
+	sel := abi.Selector(data[:4])
+	if !sel.Equal(errCallFailed.Selector()) {
 		return nil, false
 	}
 
@@ -203,10 +192,7 @@ func MapRevertError(err error) error {
 		return err
 	}
 
-	var sel abi.Selector
-	copy(sel[:], data[:4])
-
-	switch sel {
+	switch abi.Selector(data[:4]) {
 	case errUnauthorized.Selector():
 		return fmt.Errorf("%w: %w", ErrUnauthorized, err)
 	case errInvalidSignature.Selector():

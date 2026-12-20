@@ -7,6 +7,7 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
@@ -326,7 +327,7 @@ func (r *GasPriceOracleReader) SendMaxValue(ctx context.Context, opts *bind.Call
 	value := new(big.Int).Sub(req.Balance, req.Tx.MaxFee())
 	value.Sub(value, l1)
 	value.Sub(value, operatorFeeLimit)
-	if value.Sign() <= 0 {
+	if !ops.BigIsPositive(value) {
 		return nil, fmt.Errorf("%w: balance %s, max fee %s, L1 budget %s, operator fee %s", ErrInsufficientBalance, req.Balance, req.Tx.MaxFee(), l1, operatorFeeLimit)
 	}
 
@@ -364,6 +365,6 @@ func (r *GasPriceOracleReader) ReceiptFee(ctx context.Context, req *ReceiptFeeRe
 		}
 	}
 
-	execution := new(big.Int).Mul(new(big.Int).SetUint64(receipt.GasUsed), receipt.EffectiveGasPrice)
+	execution := ops.BigMul(new(big.Int).SetUint64(receipt.GasUsed), receipt.EffectiveGasPrice)
 	return NewReceiptFee(execution, fields.L1Fee, operatorFee), nil
 }

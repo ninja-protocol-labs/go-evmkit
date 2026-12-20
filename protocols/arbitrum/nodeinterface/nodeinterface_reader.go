@@ -7,6 +7,7 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
@@ -337,7 +338,7 @@ func (r *NodeInterfaceReader) AuthorizationPosterGas(ctx context.Context, opts *
 			return 0, fmt.Errorf("nodeinterface: authorizationPosterGas: %w", err)
 		}
 		if base.BaseFee != nil && withAuth.BaseFee != nil && base.L1BaseFeeEstimate != nil && withAuth.L1BaseFeeEstimate != nil &&
-			base.BaseFee.Cmp(withAuth.BaseFee) == 0 && base.L1BaseFeeEstimate.Cmp(withAuth.L1BaseFeeEstimate) == 0 {
+			ops.BigEq(base.BaseFee, withAuth.BaseFee) && ops.BigEq(base.L1BaseFeeEstimate, withAuth.L1BaseFeeEstimate) {
 			break
 		}
 		if attempt == 1 {

@@ -6,6 +6,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
@@ -32,7 +33,7 @@ func DecodeGetMarketID(data []byte) (string, error) {
 	if len(data) < 64 {
 		return "", fmt.Errorf("aavev3: decodeGetMarketID: %d bytes, want at least 64", len(data))
 	}
-	if offset := new(big.Int).SetBytes(data[:32]); offset.Cmp(big.NewInt(32)) != 0 {
+	if offset := new(big.Int).SetBytes(data[:32]); !ops.BigEq(offset, big.NewInt(32)) {
 		return "", fmt.Errorf("aavev3: decodeGetMarketID: string offset %s, want 32", offset)
 	}
 	out, err := getMarketIDFn.DecodeSingleReturn[string](data)

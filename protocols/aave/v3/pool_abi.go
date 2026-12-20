@@ -7,6 +7,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 )
@@ -423,10 +424,8 @@ func EncodeSupplyWithPermit(asset *types.Address, amount *big.Int, onBehalfOf *t
 	if sig.IsZero() {
 		return nil, fmt.Errorf("aavev3: encodeSupplyWithPermit: signature is nil or empty")
 	}
-	r, s := make([]byte, 32), make([]byte, 32)
-	sig.R().FillBytes(r)
-	sig.S().FillBytes(s)
-	data, err := supplyWithPermitFn.EncodeCall(asset, amount, onBehalfOf, referralCode, deadline, uint8(sig.LegacyV().Uint64()), r, s)
+	r, s := sig.RBytes(), sig.SBytes()
+	data, err := supplyWithPermitFn.EncodeCall(asset, amount, onBehalfOf, referralCode, deadline, sig.LegacyVByte(), r[:], s[:])
 	if err != nil {
 		return nil, fmt.Errorf("aavev3: encodeSupplyWithPermit: %w", err)
 	}
@@ -438,10 +437,8 @@ func EncodeRepayWithPermit(asset *types.Address, amount *big.Int, interestRateMo
 	if sig.IsZero() {
 		return nil, fmt.Errorf("aavev3: encodeRepayWithPermit: signature is nil or empty")
 	}
-	r, s := make([]byte, 32), make([]byte, 32)
-	sig.R().FillBytes(r)
-	sig.S().FillBytes(s)
-	data, err := repayWithPermitFn.EncodeCall(asset, amount, new(big.Int).SetUint64(uint64(interestRateMode)), onBehalfOf, deadline, uint8(sig.LegacyV().Uint64()), r, s)
+	r, s := sig.RBytes(), sig.SBytes()
+	data, err := repayWithPermitFn.EncodeCall(asset, amount, new(big.Int).SetUint64(uint64(interestRateMode)), onBehalfOf, deadline, sig.LegacyVByte(), r[:], s[:])
 	if err != nil {
 		return nil, fmt.Errorf("aavev3: encodeRepayWithPermit: %w", err)
 	}
@@ -644,10 +641,10 @@ func DecodeGetReservesList(data []byte) ([]*types.Address, error) {
 	if len(data) < 64 {
 		return nil, fmt.Errorf("aavev3: decodeGetReservesList: %d bytes, want at least 64", len(data))
 	}
-	if offset := new(big.Int).SetBytes(data[:32]); offset.Cmp(big.NewInt(32)) != 0 {
+	if offset := new(big.Int).SetBytes(data[:32]); !ops.BigEq(offset, big.NewInt(32)) {
 		return nil, fmt.Errorf("aavev3: decodeGetReservesList: array offset %s, want 32", offset)
 	}
-	if n := new(big.Int).SetBytes(data[32:64]); n.Cmp(big.NewInt(MaxReservesCount)) > 0 {
+	if n := new(big.Int).SetBytes(data[32:64]); ops.BigGt(n, big.NewInt(MaxReservesCount)) {
 		return nil, fmt.Errorf("aavev3: decodeGetReservesList: %s entries, more than the %d reserves a market can list", n, MaxReservesCount)
 	}
 	elems, err := getReservesListFn.DecodeSingleReturn[[]any](data)
@@ -737,7 +734,7 @@ func DecodeGetUserEMode(data []byte) (*big.Int, error) {
 	if err != nil {
 		return nil, fmt.Errorf("aavev3: decodeGetUserEMode: %w", err)
 	}
-	if category.BitLen() > 8 {
+	if !ops.IsUint(category, 8) {
 		return nil, fmt.Errorf("aavev3: decodeGetUserEMode: category %s does not fit uint8", category)
 	}
 	return category, nil
@@ -1043,10 +1040,7 @@ func DecodeError(data []byte) error {
 		return fmt.Errorf("%w: %s", ErrUnknown, abi.TruncateRevertData(data))
 	}
 
-	var sel abi.Selector
-	copy(sel[:], data[:4])
-
-	switch sel {
+	switch abi.Selector(data[:4]) {
 	case errCallerNotPoolAdmin.Selector():
 		return ErrCallerNotPoolAdmin
 	case errCallerNotPoolOrEmergencyAdmin.Selector():

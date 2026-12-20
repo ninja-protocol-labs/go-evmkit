@@ -5,6 +5,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
@@ -339,7 +340,7 @@ func NewRegisterPrice(base, premium *big.Int) *RegisterPrice {
 
 // Total is base + premium, what register transfers from the caller.
 func (p *RegisterPrice) Total() *big.Int {
-	return new(big.Int).Add(p.Base, p.Premium)
+	return ops.BigAdd(p.Base, p.Premium)
 }
 
 // CommitmentMadeEvent is CommitmentMade(bytes32 commitment).

@@ -80,10 +80,7 @@ func DecodeError(data []byte) error {
 		return permissionedregistry.DecodeError(data)
 	}
 
-	var sel abi.Selector
-	copy(sel[:], data[:4])
-
-	switch sel {
+	switch abi.Selector(data[:4]) {
 	case errUpgradeTargetNotApproved.Selector():
 		vals, err := errUpgradeTargetNotApproved.Decode(data)
 		if err != nil {

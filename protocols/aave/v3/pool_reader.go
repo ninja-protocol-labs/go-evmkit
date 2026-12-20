@@ -6,6 +6,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 )
@@ -61,7 +62,7 @@ func (r *PoolReader) CallWithdraw(ctx context.Context, opts *bind.CallOptions, r
 		return nil, fmt.Errorf("aavev3: callWithdraw: %w: opts.From is unset, and the Pool would simulate for the zero address", bind.ErrInvalidRequest)
 	}
 
-	if opts.Value != nil && opts.Value.Sign() != 0 {
+	if !ops.BigIsZero(opts.Value) {
 		return nil, fmt.Errorf("aavev3: callWithdraw: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 
@@ -93,11 +94,11 @@ func (r *PoolReader) CallRepay(ctx context.Context, opts *bind.CallOptions, req 
 		return nil, fmt.Errorf("aavev3: callRepay: %w: opts.From is unset, and the Pool would simulate for the zero address", bind.ErrInvalidRequest)
 	}
 
-	if opts.Value != nil && opts.Value.Sign() != 0 {
+	if !ops.BigIsZero(opts.Value) {
 		return nil, fmt.Errorf("aavev3: callRepay: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 
-	if req.Amount.Cmp(MaxAmount()) == 0 && !opts.From.Equal(req.OnBehalfOf) {
+	if ops.BigEq(req.Amount, MaxAmount()) && !opts.From.Equal(req.OnBehalfOf) {
 		return nil, fmt.Errorf("aavev3: callRepay: %w: caller %s repays %s", ErrNoExplicitAmountToRepayOnBehalf, opts.From, req.OnBehalfOf)
 	}
 
@@ -129,11 +130,11 @@ func (r *PoolReader) CallRepayWithPermit(ctx context.Context, opts *bind.CallOpt
 		return nil, fmt.Errorf("aavev3: callRepayWithPermit: %w: opts.From is unset, and the Pool would simulate for the zero address", bind.ErrInvalidRequest)
 	}
 
-	if opts.Value != nil && opts.Value.Sign() != 0 {
+	if !ops.BigIsZero(opts.Value) {
 		return nil, fmt.Errorf("aavev3: callRepayWithPermit: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 
-	if req.Amount.Cmp(MaxAmount()) == 0 && !opts.From.Equal(req.OnBehalfOf) {
+	if ops.BigEq(req.Amount, MaxAmount()) && !opts.From.Equal(req.OnBehalfOf) {
 		return nil, fmt.Errorf("aavev3: callRepayWithPermit: %w: caller %s repays %s", ErrNoExplicitAmountToRepayOnBehalf, opts.From, req.OnBehalfOf)
 	}
 
@@ -165,7 +166,7 @@ func (r *PoolReader) CallRepayWithATokens(ctx context.Context, opts *bind.CallOp
 		return nil, fmt.Errorf("aavev3: callRepayWithATokens: %w: opts.From is unset, and the Pool would simulate for the zero address", bind.ErrInvalidRequest)
 	}
 
-	if opts.Value != nil && opts.Value.Sign() != 0 {
+	if !ops.BigIsZero(opts.Value) {
 		return nil, fmt.Errorf("aavev3: callRepayWithATokens: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 

@@ -88,10 +88,8 @@ func EncodeRenounceOwnership() []byte {
 // DecodeError maps Ownable reverts to the erc173 sentinels and the rest to ethregistrar's mapping, which ETHRenewerV1 shares.
 func DecodeError(data []byte) error {
 	if len(data) >= 4 {
-		var sel abi.Selector
-		copy(sel[:], data[:4])
 
-		switch sel {
+		switch abi.Selector(data[:4]) {
 		case errOwnableUnauthorizedAccount.Selector():
 			return erc173.ErrUnauthorizedAccount
 		case errOwnableInvalidOwner.Selector():

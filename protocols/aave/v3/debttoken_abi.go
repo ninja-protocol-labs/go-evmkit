@@ -66,10 +66,8 @@ func EncodeDelegationWithSig(delegator, delegatee *types.Address, amount, deadli
 	if sig.IsZero() {
 		return nil, fmt.Errorf("aavev3: encodeDelegationWithSig: signature is nil or empty")
 	}
-	r, s := make([]byte, 32), make([]byte, 32)
-	sig.R().FillBytes(r)
-	sig.S().FillBytes(s)
-	data, err := delegationWithSigFn.EncodeCall(delegator, delegatee, amount, deadline, uint8(sig.LegacyV().Uint64()), r, s)
+	r, s := sig.RBytes(), sig.SBytes()
+	data, err := delegationWithSigFn.EncodeCall(delegator, delegatee, amount, deadline, sig.LegacyVByte(), r[:], s[:])
 	if err != nil {
 		return nil, fmt.Errorf("aavev3: encodeDelegationWithSig: %w", err)
 	}
@@ -83,9 +81,7 @@ func ExtractBorrowAllowanceDelegations(logs []core.Log) ([]BorrowAllowanceDelega
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !borrowAllowanceDelegatedEvent.Matches(topic0) || len(log.Topics) != borrowAllowanceDelegatedEvent.TopicCount() {
+		if !borrowAllowanceDelegatedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != borrowAllowanceDelegatedEvent.TopicCount() {
 			continue
 		}
 

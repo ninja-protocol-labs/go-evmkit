@@ -6,6 +6,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 )
@@ -74,7 +75,7 @@ func OpenDelta() *big.Int {
 
 // ContractBalance returns ActionConstants.sol's CONTRACT_BALANCE sentinel.
 func ContractBalance() *big.Int {
-	return new(big.Int).Lsh(big.NewInt(1), 255)
+	return ops.Pow2(255)
 }
 
 // executeActionsFn mirrors a V4Router-based deployment's executeActions(bytes), forwarding to BaseActionsRouter._executeActions.
@@ -655,10 +656,7 @@ func mapRouterRevertError(err error) error {
 		return err
 	}
 
-	var sel abi.Selector
-	copy(sel[:], data[:4])
-
-	switch sel {
+	switch abi.Selector(data[:4]) {
 	case errV4TooLittleReceived.Selector():
 		return fmt.Errorf("%w: %w", ErrV4TooLittleReceived, err)
 	case errV4TooMuchRequested.Selector():

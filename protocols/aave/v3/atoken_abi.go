@@ -169,9 +169,7 @@ func ExtractBalanceTransfers(logs []core.Log) ([]BalanceTransferEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !balanceTransferEvent.Matches(topic0) || len(log.Topics) != balanceTransferEvent.TopicCount() {
+		if !balanceTransferEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != balanceTransferEvent.TopicCount() {
 			continue
 		}
 
@@ -211,9 +209,7 @@ func ExtractScaledMints(logs []core.Log) ([]ScaledMintEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !scaledMintEvent.Matches(topic0) || len(log.Topics) != scaledMintEvent.TopicCount() {
+		if !scaledMintEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != scaledMintEvent.TopicCount() {
 			continue
 		}
 
@@ -257,9 +253,7 @@ func ExtractScaledBurns(logs []core.Log) ([]ScaledBurnEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !scaledBurnEvent.Matches(topic0) || len(log.Topics) != scaledBurnEvent.TopicCount() {
+		if !scaledBurnEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != scaledBurnEvent.TopicCount() {
 			continue
 		}
 

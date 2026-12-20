@@ -212,6 +212,25 @@ func FuzzPow2(f *testing.F) {
 	})
 }
 
+// go test -run '^$' -fuzz '^FuzzMaxUint$' -fuzztime=10s ./core/ops
+func FuzzMaxUint(f *testing.F) {
+	f.Add(uint16(0))
+	f.Add(uint16(1))
+	f.Add(uint16(255))
+	f.Add(uint16(256))
+	f.Fuzz(func(t *testing.T, n uint16) {
+		got := MaxUint(uint(n))
+		require.Equal(t, int(n), got.BitLen())
+		require.GreaterOrEqual(t, got.Sign(), 0)
+		require.True(t, IsUint(got, uint(n)))
+		require.False(t, IsUint(new(big.Int).Add(got, big.NewInt(1)), uint(n)))
+		require.Zero(t, Pow2(uint(n)).Cmp(new(big.Int).Add(got, big.NewInt(1))))
+		for i := 0; i < int(n); i++ {
+			require.Equal(t, uint(1), got.Bit(i))
+		}
+	})
+}
+
 // go test -run '^$' -fuzz '^FuzzPad$' -fuzztime=10s ./core/ops
 func FuzzPad(f *testing.F) {
 	f.Add([]byte{}, uint8(0))

@@ -6,6 +6,7 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 )
 
@@ -46,7 +47,7 @@ func (w *PoolWriter) Supply(ctx context.Context, opts *bind.TransactOptions, req
 		return nil, fmt.Errorf("aavev3: supply: %w", err)
 	}
 
-	if opts != nil && opts.Value != nil && opts.Value.Sign() != 0 {
+	if opts != nil && !ops.BigIsZero(opts.Value) {
 		return nil, fmt.Errorf("aavev3: supply: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 
@@ -69,7 +70,7 @@ func (w *PoolWriter) Withdraw(ctx context.Context, opts *bind.TransactOptions, r
 		return nil, fmt.Errorf("aavev3: withdraw: %w", err)
 	}
 
-	if opts != nil && opts.Value != nil && opts.Value.Sign() != 0 {
+	if opts != nil && !ops.BigIsZero(opts.Value) {
 		return nil, fmt.Errorf("aavev3: withdraw: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 
@@ -92,7 +93,7 @@ func (w *PoolWriter) Borrow(ctx context.Context, opts *bind.TransactOptions, req
 		return nil, fmt.Errorf("aavev3: borrow: %w", err)
 	}
 
-	if opts != nil && opts.Value != nil && opts.Value.Sign() != 0 {
+	if opts != nil && !ops.BigIsZero(opts.Value) {
 		return nil, fmt.Errorf("aavev3: borrow: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 
@@ -115,11 +116,11 @@ func (w *PoolWriter) Repay(ctx context.Context, opts *bind.TransactOptions, req 
 		return nil, fmt.Errorf("aavev3: repay: %w", err)
 	}
 
-	if opts != nil && opts.Value != nil && opts.Value.Sign() != 0 {
+	if opts != nil && !ops.BigIsZero(opts.Value) {
 		return nil, fmt.Errorf("aavev3: repay: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 
-	if req.Amount.Cmp(MaxAmount()) == 0 {
+	if ops.BigEq(req.Amount, MaxAmount()) {
 		from, err := opts.From()
 		if err != nil {
 			return nil, fmt.Errorf("aavev3: repay: %w", err)
@@ -149,7 +150,7 @@ func (w *PoolWriter) SupplyWithPermit(ctx context.Context, opts *bind.TransactOp
 		return nil, fmt.Errorf("aavev3: supplyWithPermit: %w", err)
 	}
 
-	if opts != nil && opts.Value != nil && opts.Value.Sign() != 0 {
+	if opts != nil && !ops.BigIsZero(opts.Value) {
 		return nil, fmt.Errorf("aavev3: supplyWithPermit: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 
@@ -173,11 +174,11 @@ func (w *PoolWriter) RepayWithPermit(ctx context.Context, opts *bind.TransactOpt
 		return nil, fmt.Errorf("aavev3: repayWithPermit: %w", err)
 	}
 
-	if opts != nil && opts.Value != nil && opts.Value.Sign() != 0 {
+	if opts != nil && !ops.BigIsZero(opts.Value) {
 		return nil, fmt.Errorf("aavev3: repayWithPermit: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 
-	if req.Amount.Cmp(MaxAmount()) == 0 {
+	if ops.BigEq(req.Amount, MaxAmount()) {
 		from, err := opts.From()
 		if err != nil {
 			return nil, fmt.Errorf("aavev3: repayWithPermit: %w", err)
@@ -206,7 +207,7 @@ func (w *PoolWriter) RepayWithATokens(ctx context.Context, opts *bind.TransactOp
 		return nil, fmt.Errorf("aavev3: repayWithATokens: %w", err)
 	}
 
-	if opts != nil && opts.Value != nil && opts.Value.Sign() != 0 {
+	if opts != nil && !ops.BigIsZero(opts.Value) {
 		return nil, fmt.Errorf("aavev3: repayWithATokens: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 
@@ -229,7 +230,7 @@ func (w *PoolWriter) SetUserUseReserveAsCollateral(ctx context.Context, opts *bi
 		return nil, fmt.Errorf("aavev3: setUserUseReserveAsCollateral: %w", err)
 	}
 
-	if opts != nil && opts.Value != nil && opts.Value.Sign() != 0 {
+	if opts != nil && !ops.BigIsZero(opts.Value) {
 		return nil, fmt.Errorf("aavev3: setUserUseReserveAsCollateral: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 
@@ -252,7 +253,7 @@ func (w *PoolWriter) SetUserEMode(ctx context.Context, opts *bind.TransactOption
 		return nil, fmt.Errorf("aavev3: setUserEMode: %w", err)
 	}
 
-	if opts != nil && opts.Value != nil && opts.Value.Sign() != 0 {
+	if opts != nil && !ops.BigIsZero(opts.Value) {
 		return nil, fmt.Errorf("aavev3: setUserEMode: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 
@@ -275,7 +276,7 @@ func (w *PoolWriter) SetUserEModeOnBehalfOf(ctx context.Context, opts *bind.Tran
 		return nil, fmt.Errorf("aavev3: setUserEModeOnBehalfOf: %w", err)
 	}
 
-	if opts != nil && opts.Value != nil && opts.Value.Sign() != 0 {
+	if opts != nil && !ops.BigIsZero(opts.Value) {
 		return nil, fmt.Errorf("aavev3: setUserEModeOnBehalfOf: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 
@@ -298,7 +299,7 @@ func (w *PoolWriter) SetUserUseReserveAsCollateralOnBehalfOf(ctx context.Context
 		return nil, fmt.Errorf("aavev3: setUserUseReserveAsCollateralOnBehalfOf: %w", err)
 	}
 
-	if opts != nil && opts.Value != nil && opts.Value.Sign() != 0 {
+	if opts != nil && !ops.BigIsZero(opts.Value) {
 		return nil, fmt.Errorf("aavev3: setUserUseReserveAsCollateralOnBehalfOf: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 
@@ -321,7 +322,7 @@ func (w *PoolWriter) ApprovePositionManager(ctx context.Context, opts *bind.Tran
 		return nil, fmt.Errorf("aavev3: approvePositionManager: %w", err)
 	}
 
-	if opts != nil && opts.Value != nil && opts.Value.Sign() != 0 {
+	if opts != nil && !ops.BigIsZero(opts.Value) {
 		return nil, fmt.Errorf("aavev3: approvePositionManager: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 
@@ -344,7 +345,7 @@ func (w *PoolWriter) RenouncePositionManagerRole(ctx context.Context, opts *bind
 		return nil, fmt.Errorf("aavev3: renouncePositionManagerRole: %w", err)
 	}
 
-	if opts != nil && opts.Value != nil && opts.Value.Sign() != 0 {
+	if opts != nil && !ops.BigIsZero(opts.Value) {
 		return nil, fmt.Errorf("aavev3: renouncePositionManagerRole: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 

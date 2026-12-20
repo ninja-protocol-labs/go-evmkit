@@ -6,6 +6,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc20"
@@ -222,7 +223,7 @@ func (r *ATokenReader) CallTransfer(ctx context.Context, opts *bind.CallOptions,
 	if opts == nil || opts.From == nil || opts.From.IsZero() {
 		return false, fmt.Errorf("aavev3: callTransfer: %w: opts.From is unset, and the aToken would simulate for the zero address", bind.ErrInvalidRequest)
 	}
-	if opts.Value != nil && opts.Value.Sign() != 0 {
+	if !ops.BigIsZero(opts.Value) {
 		return false, fmt.Errorf("aavev3: callTransfer: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 
@@ -262,7 +263,7 @@ func (r *ATokenReader) CallApprove(ctx context.Context, opts *bind.CallOptions, 
 	if opts == nil || opts.From == nil || opts.From.IsZero() {
 		return false, fmt.Errorf("aavev3: callApprove: %w: opts.From is unset, and the aToken would simulate for the zero address", bind.ErrInvalidRequest)
 	}
-	if opts.Value != nil && opts.Value.Sign() != 0 {
+	if !ops.BigIsZero(opts.Value) {
 		return false, fmt.Errorf("aavev3: callApprove: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 
@@ -305,7 +306,7 @@ func (r *ATokenReader) CallTransferFrom(ctx context.Context, opts *bind.CallOpti
 	if opts == nil || opts.From == nil || opts.From.IsZero() {
 		return false, fmt.Errorf("aavev3: callTransferFrom: %w: opts.From is unset, and the aToken would simulate for the zero address", bind.ErrInvalidRequest)
 	}
-	if opts.Value != nil && opts.Value.Sign() != 0 {
+	if !ops.BigIsZero(opts.Value) {
 		return false, fmt.Errorf("aavev3: callTransferFrom: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 

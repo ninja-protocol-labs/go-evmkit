@@ -5,6 +5,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
@@ -34,7 +35,7 @@ func (r *DepositRequest) Validate() error {
 		return fmt.Errorf("%w: amount is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Amount.Sign() < 0 {
+	if ops.BigIsNegative(r.Amount) {
 		return fmt.Errorf("%w: amount is negative", bind.ErrInvalidRequest)
 	}
 

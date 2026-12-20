@@ -16,9 +16,7 @@ func ExtractModifyPosition(logs []core.Log) ([]ModifyPositionEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !modifyPositionEvent.Matches(topic0) || len(log.Topics) != modifyPositionEvent.TopicCount() {
+		if !modifyPositionEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != modifyPositionEvent.TopicCount() {
 			continue
 		}
 
@@ -34,8 +32,7 @@ func ExtractModifyPosition(logs []core.Log) ([]ModifyPositionEvent, error) {
 		if !ok {
 			return nil, fmt.Errorf("uniswapv4: extractModifyPosition: logs[%d]: unexpected decoded type for id: %T", i, vals[0])
 		}
-		var id PoolID
-		copy(id[:], idBytes)
+		id := PoolID(idBytes)
 		sender, ok := vals[1].(*types.Address)
 		if !ok {
 			return nil, fmt.Errorf("uniswapv4: extractModifyPosition: logs[%d]: unexpected decoded type for sender: %T", i, vals[1])
@@ -56,9 +53,7 @@ func ExtractModifyPosition(logs []core.Log) ([]ModifyPositionEvent, error) {
 		if !ok {
 			return nil, fmt.Errorf("uniswapv4: extractModifyPosition: logs[%d]: unexpected decoded type for salt: %T", i, vals[5])
 		}
-		var salt [32]byte
-		copy(salt[:], saltBytes)
-		mods = append(mods, *NewModifyPositionEvent(log.Address, id, sender, tickLower, tickUpper, liquidityDelta, salt))
+		mods = append(mods, *NewModifyPositionEvent(log.Address, id, sender, tickLower, tickUpper, liquidityDelta, [32]byte(saltBytes)))
 	}
 	return mods, nil
 }
@@ -70,9 +65,7 @@ func ExtractSubscription(logs []core.Log) ([]SubscriptionEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !subscriptionEvent.Matches(topic0) || len(log.Topics) != subscriptionEvent.TopicCount() {
+		if !subscriptionEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != subscriptionEvent.TopicCount() {
 			continue
 		}
 
@@ -104,9 +97,7 @@ func ExtractUnsubscription(logs []core.Log) ([]UnsubscriptionEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !unsubscriptionEvent.Matches(topic0) || len(log.Topics) != unsubscriptionEvent.TopicCount() {
+		if !unsubscriptionEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != unsubscriptionEvent.TopicCount() {
 			continue
 		}
 

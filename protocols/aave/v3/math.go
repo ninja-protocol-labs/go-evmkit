@@ -6,6 +6,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 )
 
 // SecondsPerYear is MathUtils.SECONDS_PER_YEAR, 365 days without leap years.
@@ -31,36 +32,30 @@ var (
 	percent    = big.NewInt(10000)
 	halfPct    = big.NewInt(5000)
 	year       = big.NewInt(SecondsPerYear)
-	maxUint256 = new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1))
-	maxUint128 = new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 128), big.NewInt(1))
+	maxUint256 = ops.MaxUint(256)
 	maxUint40  = uint64(1)<<40 - 1
 )
 
 // mulDiv returns (a*b+half)/d rounded down, or up when ceil, and ErrMathReverts when a*b+half exceeds uint256 or d is zero, as WadRayMath's checks do.
 func mulDiv(a, b, half, d *big.Int, ceil bool) (*big.Int, error) {
-	if d.Sign() == 0 {
+	if ops.BigIsZero(d) {
 		return nil, fmt.Errorf("%w: division by zero", ErrMathReverts)
 	}
 	n := new(big.Int).Mul(a, b)
 	n.Add(n, half)
-	if n.Cmp(maxUint256) > 0 {
+	if !ops.IsUint(n, 256) {
 		return nil, fmt.Errorf("%w: %s * %s overflows uint256", ErrMathReverts, a, b)
 	}
 	q, r := new(big.Int).QuoRem(n, d, new(big.Int))
-	if ceil && r.Sign() != 0 {
+	if ceil && !ops.BigIsZero(r) {
 		q.Add(q, big.NewInt(1))
 	}
 	return q, nil
 }
 
-// inRange reports whether v is set and within [0, limit].
-func inRange(v, limit *big.Int) bool {
-	return v != nil && v.Sign() >= 0 && v.Cmp(limit) <= 0
-}
-
 // LinearInterest returns MathUtils.calculateLinearInterest in ray: RAY + rate*elapsed/SECONDS_PER_YEAR.
 func LinearInterest(rate *big.Int, elapsed uint64) (*big.Int, error) {
-	if !inRange(rate, maxUint128) {
+	if !ops.IsUint(rate, 128) {
 		return nil, fmt.Errorf("aavev3: linearInterest: %w: rate %v is not a uint128", bind.ErrInvalidRequest, rate)
 	}
 	if elapsed > maxUint40 {
@@ -76,14 +71,14 @@ func CompoundedInterest(revision uint64, rate *big.Int, elapsed uint64) (*big.In
 	if revision == 0 {
 		return nil, fmt.Errorf("aavev3: compoundedInterest: %w: revision 0 is not a Pool revision", bind.ErrInvalidRequest)
 	}
-	if !inRange(rate, maxUint128) {
+	if !ops.IsUint(rate, 128) {
 		return nil, fmt.Errorf("aavev3: compoundedInterest: %w: rate %v is not a uint128", bind.ErrInvalidRequest, rate)
 	}
 	if elapsed > maxUint40 {
 		return nil, fmt.Errorf("aavev3: compoundedInterest: %w: elapsed %d exceeds uint40", bind.ErrInvalidRequest, elapsed)
 	}
 	if elapsed == 0 {
-		return new(big.Int).Set(ray), nil
+		return ops.BigCopy(ray), nil
 	}
 	e := new(big.Int).SetUint64(elapsed)
 	if revision >= revisionTaylorCompounding {
@@ -118,13 +113,13 @@ func CompoundedInterest(revision uint64, rate *big.Int, elapsed uint64) (*big.In
 	second.Mul(second, p2)
 	third := new(big.Int).Mul(e, e1)
 	third.Mul(third, e2).Mul(third, p3)
-	if second.Cmp(maxUint256) > 0 || third.Cmp(maxUint256) > 0 {
+	if !ops.IsUint(second, 256) || !ops.IsUint(third, 256) {
 		return nil, fmt.Errorf("aavev3: compoundedInterest: %w: higher-order term overflows uint256", ErrMathReverts)
 	}
 	out := new(big.Int).Mul(rate, e)
 	out.Quo(out, year).Add(out, ray)
 	out.Add(out, second.Quo(second, big.NewInt(2))).Add(out, third.Quo(third, big.NewInt(6)))
-	if out.Cmp(maxUint256) > 0 {
+	if !ops.IsUint(out, 256) {
 		return nil, fmt.Errorf("aavev3: compoundedInterest: %w: result overflows uint256", ErrMathReverts)
 	}
 	return out, nil
@@ -135,14 +130,14 @@ func NormalizedIncome(reserve *ReserveDataLegacy, timestamp uint64) (*big.Int, e
 	if reserve == nil {
 		return nil, fmt.Errorf("aavev3: normalizedIncome: %w: reserve is nil", bind.ErrInvalidRequest)
 	}
-	if !inRange(reserve.LiquidityIndex, maxUint128) {
+	if !ops.IsUint(reserve.LiquidityIndex, 128) {
 		return nil, fmt.Errorf("aavev3: normalizedIncome: %w: liquidity index %v is not a uint128", bind.ErrInvalidRequest, reserve.LiquidityIndex)
 	}
 	if timestamp < reserve.LastUpdateTimestamp {
 		return nil, fmt.Errorf("aavev3: normalizedIncome: %w: timestamp %d is before the last update %d", ErrMathReverts, timestamp, reserve.LastUpdateTimestamp)
 	}
 	if timestamp == reserve.LastUpdateTimestamp {
-		return new(big.Int).Set(reserve.LiquidityIndex), nil
+		return ops.BigCopy(reserve.LiquidityIndex), nil
 	}
 	f, err := LinearInterest(reserve.CurrentLiquidityRate, timestamp-reserve.LastUpdateTimestamp)
 	if err != nil {
@@ -163,14 +158,14 @@ func NormalizedVariableDebt(revision uint64, reserve *ReserveDataLegacy, timesta
 	if reserve == nil {
 		return nil, fmt.Errorf("aavev3: normalizedVariableDebt: %w: reserve is nil", bind.ErrInvalidRequest)
 	}
-	if !inRange(reserve.VariableBorrowIndex, maxUint128) {
+	if !ops.IsUint(reserve.VariableBorrowIndex, 128) {
 		return nil, fmt.Errorf("aavev3: normalizedVariableDebt: %w: variable borrow index %v is not a uint128", bind.ErrInvalidRequest, reserve.VariableBorrowIndex)
 	}
 	if timestamp < reserve.LastUpdateTimestamp {
 		return nil, fmt.Errorf("aavev3: normalizedVariableDebt: %w: timestamp %d is before the last update %d", ErrMathReverts, timestamp, reserve.LastUpdateTimestamp)
 	}
 	if timestamp == reserve.LastUpdateTimestamp {
-		return new(big.Int).Set(reserve.VariableBorrowIndex), nil
+		return ops.BigCopy(reserve.VariableBorrowIndex), nil
 	}
 	f, err := CompoundedInterest(revision, reserve.CurrentVariableBorrowRate, timestamp-reserve.LastUpdateTimestamp)
 	if err != nil {
@@ -188,10 +183,10 @@ func scaledMath(revision uint64, amount, index *big.Int, mul, ceil bool) (*big.I
 	if revision == 0 {
 		return nil, fmt.Errorf("%w: revision 0 is not a Pool revision", bind.ErrInvalidRequest)
 	}
-	if !inRange(amount, maxUint256) {
+	if !ops.IsUint(amount, 256) {
 		return nil, fmt.Errorf("%w: amount %v is not a uint256", bind.ErrInvalidRequest, amount)
 	}
-	if !inRange(index, maxUint256) {
+	if !ops.IsUint(index, 256) {
 		return nil, fmt.Errorf("%w: index %v is not a uint256", bind.ErrInvalidRequest, index)
 	}
 	b, d, half := index, ray, new(big.Int)

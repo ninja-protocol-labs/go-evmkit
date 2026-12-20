@@ -6,6 +6,7 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 )
 
@@ -66,7 +67,7 @@ func (w *WrappedTokenGatewayWriter) WithdrawETH(ctx context.Context, opts *bind.
 		return nil, fmt.Errorf("aavev3: withdrawETH: %w", err)
 	}
 
-	if opts != nil && opts.Value != nil && opts.Value.Sign() != 0 {
+	if opts != nil && !ops.BigIsZero(opts.Value) {
 		return nil, fmt.Errorf("aavev3: withdrawETH: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 
@@ -89,10 +90,10 @@ func (w *WrappedTokenGatewayWriter) RepayETH(ctx context.Context, opts *bind.Tra
 		return nil, fmt.Errorf("aavev3: repayETH: %w", err)
 	}
 
-	if opts == nil || opts.Value == nil || opts.Value.Sign() <= 0 {
+	if opts == nil || !ops.BigIsPositive(opts.Value) {
 		return nil, fmt.Errorf("aavev3: repayETH: %w: value must be positive, it pays the debt", bind.ErrInvalidOptions)
 	}
-	if opts.Value.BitLen() > 256 {
+	if !ops.IsUint(opts.Value, 256) {
 		return nil, fmt.Errorf("aavev3: repayETH: %w: value exceeds uint256", bind.ErrInvalidOptions)
 	}
 
@@ -115,7 +116,7 @@ func (w *WrappedTokenGatewayWriter) BorrowETH(ctx context.Context, opts *bind.Tr
 		return nil, fmt.Errorf("aavev3: borrowETH: %w", err)
 	}
 
-	if opts != nil && opts.Value != nil && opts.Value.Sign() != 0 {
+	if opts != nil && !ops.BigIsZero(opts.Value) {
 		return nil, fmt.Errorf("aavev3: borrowETH: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 
@@ -138,7 +139,7 @@ func (w *WrappedTokenGatewayWriter) WithdrawETHWithPermit(ctx context.Context, o
 		return nil, fmt.Errorf("aavev3: withdrawETHWithPermit: %w", err)
 	}
 
-	if opts != nil && opts.Value != nil && opts.Value.Sign() != 0 {
+	if opts != nil && !ops.BigIsZero(opts.Value) {
 		return nil, fmt.Errorf("aavev3: withdrawETHWithPermit: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 

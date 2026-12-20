@@ -6,6 +6,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/protocols/permit2"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
@@ -267,29 +268,8 @@ func DecodeGetPoolAndPositionInfo(data []byte) (*PoolKey, *PositionInfo, error) 
 	if !ok {
 		return nil, nil, fmt.Errorf("uniswapv4: decodeGetPoolAndPositionInfo: unexpected decoded type for positionInfo: %T", vals[1])
 	}
-	word := make([]byte, 32)
-	b := raw.Bytes()
-	if len(b) > 32 {
-		b = b[len(b)-32:]
-	}
-	copy(word[32-len(b):], b)
-
-	var poolID [25]byte
-	copy(poolID[:], word[0:25])
-
-	tickUpper := new(big.Int).SetBytes(word[25:28])
-	if word[25]&0x80 != 0 {
-		tickUpper.Sub(tickUpper, new(big.Int).Lsh(big.NewInt(1), 24))
-	}
-
-	tickLower := new(big.Int).SetBytes(word[28:31])
-	if word[28]&0x80 != 0 {
-		tickLower.Sub(tickLower, new(big.Int).Lsh(big.NewInt(1), 24))
-	}
-
-	hasSubscriber := word[31] != 0
-
-	return NewPoolKey(currency0, currency1, fee, tickSpacing, hooks), NewPositionInfo(poolID, tickLower, tickUpper, hasSubscriber), nil
+	word := raw.FillBytes(make([]byte, 32))
+	return NewPoolKey(currency0, currency1, fee, tickSpacing, hooks), NewPositionInfo([25]byte(word[:25]), ops.SignedFromBytes(word[28:31]), ops.SignedFromBytes(word[25:28]), word[31] != 0), nil
 }
 
 // EncodePositionInfo returns the calldata for positionInfo(tokenId).
@@ -307,29 +287,8 @@ func DecodePositionInfo(data []byte) (*PositionInfo, error) {
 	if err != nil {
 		return nil, fmt.Errorf("uniswapv4: decodePositionInfo: %w", err)
 	}
-	word := make([]byte, 32)
-	b := raw.Bytes()
-	if len(b) > 32 {
-		b = b[len(b)-32:]
-	}
-	copy(word[32-len(b):], b)
-
-	var poolID [25]byte
-	copy(poolID[:], word[0:25])
-
-	tickUpper := new(big.Int).SetBytes(word[25:28])
-	if word[25]&0x80 != 0 {
-		tickUpper.Sub(tickUpper, new(big.Int).Lsh(big.NewInt(1), 24))
-	}
-
-	tickLower := new(big.Int).SetBytes(word[28:31])
-	if word[28]&0x80 != 0 {
-		tickLower.Sub(tickLower, new(big.Int).Lsh(big.NewInt(1), 24))
-	}
-
-	hasSubscriber := word[31] != 0
-
-	return NewPositionInfo(poolID, tickLower, tickUpper, hasSubscriber), nil
+	word := raw.FillBytes(make([]byte, 32))
+	return NewPositionInfo([25]byte(word[:25]), ops.SignedFromBytes(word[28:31]), ops.SignedFromBytes(word[25:28]), word[31] != 0), nil
 }
 
 // EncodePoolKeys returns the calldata for poolKeys(poolID).
@@ -1149,10 +1108,7 @@ func mapPositionManagerRevertError(err error) error {
 		return err
 	}
 
-	var sel abi.Selector
-	copy(sel[:], data[:4])
-
-	switch sel {
+	switch abi.Selector(data[:4]) {
 	case errNotApproved.Selector():
 		return fmt.Errorf("%w: %w", ErrNotApproved, err)
 	case errDeadlinePassed.Selector():

@@ -606,12 +606,8 @@ func EncodeSwapExactTokensForETHSupportingFeeOnTransferTokens(amountIn, amountOu
 
 // permitSignatureParts extracts (v, r, s) from sig in the shape UniswapV2Router's *WithPermit functions and erc2612.EncodePermit use.
 func permitSignatureParts(sig *types.Signature) (uint8, []byte, []byte) {
-	v := uint8(sig.LegacyV().Uint64())
-	r := make([]byte, 32)
-	sig.R().FillBytes(r)
-	s := make([]byte, 32)
-	sig.S().FillBytes(s)
-	return v, r, s
+	r, s := sig.RBytes(), sig.SBytes()
+	return sig.LegacyVByte(), r[:], s[:]
 }
 
 // decodeAmounts decodes a single uint256[] return value, the amounts path-aligned with a swap's or getAmounts{In,Out}'s path, via fn.

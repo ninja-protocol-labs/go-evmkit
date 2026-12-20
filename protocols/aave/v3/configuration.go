@@ -6,6 +6,7 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 )
 
 // MaxReservesCount is the most reserves a market lists, so the highest reserve ID is MaxReservesCount-1.
@@ -18,12 +19,8 @@ type ReserveConfiguration struct {
 
 // NewReserveConfiguration returns a ReserveConfiguration holding a copy of data, turning nil into zero, so use ParseReserveConfiguration for words that may be missing.
 func NewReserveConfiguration(data *big.Int) *ReserveConfiguration {
-	c := new(big.Int)
-	if data != nil {
-		c.Set(data)
-	}
 	return &ReserveConfiguration{
-		Data: c,
+		Data: ops.BigOrZero(ops.BigCopy(data)),
 	}
 }
 
@@ -32,11 +29,11 @@ func ParseReserveConfiguration(data *big.Int) (*ReserveConfiguration, error) {
 	if data == nil {
 		return nil, fmt.Errorf("aavev3: parseReserveConfiguration: %w: data is nil", bind.ErrInvalidRequest)
 	}
-	if data.Sign() < 0 || data.BitLen() > 256 {
+	if !ops.IsUint(data, 256) {
 		return nil, fmt.Errorf("aavev3: parseReserveConfiguration: %w: data %s: %w", bind.ErrInvalidRequest, data, abi.ErrIntegerOutOfRange)
 	}
 	return &ReserveConfiguration{
-		Data: new(big.Int).Set(data),
+		Data: ops.BigCopy(data),
 	}, nil
 }
 
@@ -45,7 +42,7 @@ func (r *ReserveConfiguration) Validate() error {
 	if r == nil || r.Data == nil {
 		return nil
 	}
-	if r.Data.Sign() < 0 || r.Data.BitLen() > 256 {
+	if !ops.IsUint(r.Data, 256) {
 		return fmt.Errorf("aavev3: reserveConfiguration: data %s: %w", r.Data, abi.ErrIntegerOutOfRange)
 	}
 	return nil
@@ -55,8 +52,8 @@ func (r *ReserveConfiguration) field(start, width uint) *big.Int {
 	if r == nil || r.Data == nil {
 		return new(big.Int)
 	}
-	mask := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), width), big.NewInt(1))
-	return new(big.Int).And(new(big.Int).Rsh(r.Data, start), mask)
+	x := new(big.Int).Rsh(r.Data, start)
+	return x.And(x, ops.MaxUint(width))
 }
 
 func (r *ReserveConfiguration) flag(bit int) bool {
@@ -173,12 +170,8 @@ type UserConfiguration struct {
 
 // NewUserConfiguration returns a UserConfiguration holding a copy of data.
 func NewUserConfiguration(data *big.Int) *UserConfiguration {
-	c := new(big.Int)
-	if data != nil {
-		c.Set(data)
-	}
 	return &UserConfiguration{
-		Data: c,
+		Data: ops.BigOrZero(ops.BigCopy(data)),
 	}
 }
 
@@ -187,7 +180,7 @@ func (u *UserConfiguration) Validate() error {
 	if u == nil || u.Data == nil {
 		return nil
 	}
-	if u.Data.Sign() < 0 || u.Data.BitLen() > 256 {
+	if !ops.IsUint(u.Data, 256) {
 		return fmt.Errorf("aavev3: userConfiguration: data %s: %w", u.Data, abi.ErrIntegerOutOfRange)
 	}
 	return nil
@@ -218,7 +211,7 @@ func (u *UserConfiguration) IsUsingAsCollateral(id uint16) (bool, error) {
 
 // IsEmpty reports whether the user neither borrows nor uses collateral anywhere, ignoring aToken balances held as non-collateral.
 func (u *UserConfiguration) IsEmpty() bool {
-	return u == nil || u.Data == nil || u.Data.Sign() == 0
+	return u == nil || ops.BigIsZero(u.Data)
 }
 
 // BorrowedReserveIDs returns the IDs the user borrows, ascending.
@@ -250,12 +243,8 @@ type EModeBitmap struct {
 
 // NewEModeBitmap returns an EModeBitmap holding a copy of data.
 func NewEModeBitmap(data *big.Int) *EModeBitmap {
-	c := new(big.Int)
-	if data != nil {
-		c.Set(data)
-	}
 	return &EModeBitmap{
-		Data: c,
+		Data: ops.BigOrZero(ops.BigCopy(data)),
 	}
 }
 
@@ -264,7 +253,7 @@ func (b *EModeBitmap) Validate() error {
 	if b == nil || b.Data == nil {
 		return nil
 	}
-	if b.Data.Sign() < 0 || b.Data.BitLen() > MaxReservesCount {
+	if !ops.IsUint(b.Data, MaxReservesCount) {
 		return fmt.Errorf("aavev3: eModeBitmap: data %s: %w", b.Data, abi.ErrIntegerOutOfRange)
 	}
 	return nil

@@ -133,12 +133,11 @@ func DecodeIsContractNamer(data []byte) (bool, error) {
 // DecodeError maps NameNotLocked and FrozenTokenApproval to unlockedmigrationcontroller.TokenError, unwraps WrappedError reasons, and leaves the rest to unlockedmigrationcontroller.DecodeError.
 func DecodeError(data []byte) error {
 	if len(data) >= 4 {
-		var sel abi.Selector
-		copy(sel[:], data[:4])
+		sel := abi.Selector(data[:4])
 
-		if sel == errNameNotLocked.Selector() || sel == errFrozenTokenApproval.Selector() {
+		if sel.Equal(errNameNotLocked.Selector()) || sel.Equal(errFrozenTokenApproval.Selector()) {
 			sentinel, decoder := ErrNameNotLocked, errNameNotLocked
-			if sel == errFrozenTokenApproval.Selector() {
+			if sel.Equal(errFrozenTokenApproval.Selector()) {
 				sentinel, decoder = ErrFrozenTokenApproval, errFrozenTokenApproval
 			}
 			vals, err := decoder.Decode(data)

@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
@@ -12,9 +13,7 @@ func AddressID(name string) (*types.Hash, error) {
 	if len(name) > types.HashLength {
 		return nil, fmt.Errorf("%w: id %q is longer than %d bytes", bind.ErrInvalidRequest, name, types.HashLength)
 	}
-	b := make([]byte, types.HashLength)
-	copy(b, name)
-	return types.NewHashFromBytes(b), nil
+	return types.NewHashFromBytes(ops.PadRight([]byte(name), types.HashLength)), nil
 }
 
 // AddressesProviderRequest is the input of PoolAddressesProvider's parameterless getters on Contract.

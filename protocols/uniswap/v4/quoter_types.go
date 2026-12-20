@@ -5,6 +5,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
@@ -115,7 +116,7 @@ func (r *QuoteExactInputSingleRequest) Validate() error {
 		return err
 	}
 
-	if r.Params.ExactAmount.BitLen() > 127 {
+	if !ops.IsInt(r.Params.ExactAmount, 128) {
 		return fmt.Errorf("%w: params.exactAmount %s exceeds int128, which V4Quoter casts it to", bind.ErrInvalidRequest, r.Params.ExactAmount)
 	}
 
@@ -148,7 +149,7 @@ func (r *QuoteExactInputRequest) Validate() error {
 		return err
 	}
 
-	if r.Params.ExactAmount.BitLen() > 127 {
+	if !ops.IsInt(r.Params.ExactAmount, 128) {
 		return fmt.Errorf("%w: params.exactAmount %s exceeds int128, which V4Quoter casts it to", bind.ErrInvalidRequest, r.Params.ExactAmount)
 	}
 
@@ -181,7 +182,7 @@ func (r *QuoteExactOutputSingleRequest) Validate() error {
 		return err
 	}
 
-	if r.Params.ExactAmount.BitLen() > 128 {
+	if !ops.IsUint(r.Params.ExactAmount, 128) {
 		return fmt.Errorf("%w: params.exactAmount %s exceeds uint128", bind.ErrInvalidRequest, r.Params.ExactAmount)
 	}
 
@@ -214,7 +215,7 @@ func (r *QuoteExactOutputRequest) Validate() error {
 		return err
 	}
 
-	if r.Params.ExactAmount.BitLen() > 128 {
+	if !ops.IsUint(r.Params.ExactAmount, 128) {
 		return fmt.Errorf("%w: params.exactAmount %s exceeds uint128", bind.ErrInvalidRequest, r.Params.ExactAmount)
 	}
 
@@ -254,7 +255,7 @@ func validateQuoteExactSingleParams(p *QuoteExactSingleParams) error {
 		return fmt.Errorf("%w: params.exactAmount is nil", bind.ErrInvalidRequest)
 	}
 
-	if p.ExactAmount.Sign() <= 0 {
+	if !ops.BigIsPositive(p.ExactAmount) {
 		return fmt.Errorf("%w: params.exactAmount %s is not positive", bind.ErrInvalidRequest, p.ExactAmount)
 	}
 
@@ -296,7 +297,7 @@ func validateQuoteExactParams(p *QuoteExactParams) error {
 		return fmt.Errorf("%w: params.exactAmount is nil", bind.ErrInvalidRequest)
 	}
 
-	if p.ExactAmount.Sign() <= 0 {
+	if !ops.BigIsPositive(p.ExactAmount) {
 		return fmt.Errorf("%w: params.exactAmount %s is not positive", bind.ErrInvalidRequest, p.ExactAmount)
 	}
 
