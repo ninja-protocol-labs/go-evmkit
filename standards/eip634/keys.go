@@ -2,6 +2,8 @@ package eip634
 
 import (
 	"strings"
+
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 )
 
 // Global keys defined by EIP-634.
@@ -37,12 +39,33 @@ const (
 
 // IsGlobalKey reports whether key has the global key form: non-empty and only lower-case letters, digits and '-'.
 func IsGlobalKey(key string) bool {
-	return key != "" && strings.Trim(key, "abcdefghijklmnopqrstuvwxyz0123456789-") == ""
+	if key == "" {
+		return false
+	}
+	for i := range len(key) {
+		if c := key[i]; !ops.IsLower(c) && !ops.IsDigit(c) && c != '-' {
+			return false
+		}
+	}
+	return true
 }
 
 // IsServiceKey reports whether key has the service key form: reverse dot notation with at least one dot and no empty segment.
 func IsServiceKey(key string) bool {
-	return strings.Contains(key, ".") && !strings.Contains(key, "..") && !strings.HasPrefix(key, ".") && !strings.HasSuffix(key, ".")
+	if key == "" || key[0] == '.' || key[len(key)-1] == '.' {
+		return false
+	}
+	dot := false
+	for i := 1; i < len(key); i++ {
+		if key[i] != '.' {
+			continue
+		}
+		if key[i-1] == '.' {
+			return false
+		}
+		dot = true
+	}
+	return dot
 }
 
 // IsValidDisplay reports whether a display record may be shown for name: EIP-634 requires it to equal name under case folding.

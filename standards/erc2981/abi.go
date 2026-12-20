@@ -73,10 +73,7 @@ func MapRevertError(err error) error {
 		return err
 	}
 
-	var sel abi.Selector
-	copy(sel[:], data[:4])
-
-	switch sel {
+	switch abi.Selector(data[:4]) {
 	case errInvalidDefaultRoyalty.Selector():
 		return fmt.Errorf("%w: %w", ErrInvalidDefaultRoyalty, err)
 	case errInvalidDefaultRoyaltyReceiver.Selector():

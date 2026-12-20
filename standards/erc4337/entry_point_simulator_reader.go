@@ -8,6 +8,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
@@ -113,7 +114,7 @@ func (r *EntryPointSimulatorReader) EstimateUserOperationGas(ctx context.Context
 	if err != nil {
 		return nil, fmt.Errorf("erc4337: estimateUserOperationGas: %w", err)
 	}
-	verificationGasLimit := new(big.Int).Sub(validation.ReturnInfo.PreOpGas, op.PreVerificationGas)
+	verificationGasLimit := ops.BigSub(validation.ReturnInfo.PreOpGas, op.PreVerificationGas)
 
 	if !op.CallGasLimit.IsUint64() {
 		return nil, fmt.Errorf("erc4337: estimateUserOperationGas: %w: call gas limit exceeds uint64", bind.ErrInvalidRequest)

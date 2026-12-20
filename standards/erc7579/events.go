@@ -33,9 +33,7 @@ func extractModuleEvents(event *abi.Event, logs []core.Log) ([]ModuleInstalledEv
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !event.Matches(topic0) || len(log.Topics) != event.TopicCount() {
+		if !event.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != event.TopicCount() {
 			continue
 		}
 
@@ -67,9 +65,7 @@ func ExtractTryExecuteFails(logs []core.Log) ([]TryExecuteFailEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !tryExecuteFailEvent.Matches(topic0) || len(log.Topics) != tryExecuteFailEvent.TopicCount() {
+		if !tryExecuteFailEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != tryExecuteFailEvent.TopicCount() {
 			continue
 		}
 

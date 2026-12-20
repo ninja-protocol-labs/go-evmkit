@@ -378,21 +378,21 @@ func baseType(word string) (Type, error) {
 	// (or empty) to count as a match: a word like "internal" starts with
 	// "int" too, but "ernal" isn't a size suffix, so it must fall through
 	// to the unknown-type error below rather than a misleading size error.
-	if rest, ok := stripPrefix(word, "uint"); ok && (rest == "" || isAllDigits(rest)) {
+	if rest, ok := stripPrefix(word, "uint"); ok && (rest == "" || ops.IsDigits(rest)) {
 		size, err := parseBitSize(rest)
 		if err != nil {
 			return Type{}, fmt.Errorf("%w: %s", err, word)
 		}
 		return Type{Kind: KindUint, Size: size}, nil
 	}
-	if rest, ok := stripPrefix(word, "int"); ok && (rest == "" || isAllDigits(rest)) {
+	if rest, ok := stripPrefix(word, "int"); ok && (rest == "" || ops.IsDigits(rest)) {
 		size, err := parseBitSize(rest)
 		if err != nil {
 			return Type{}, fmt.Errorf("%w: %s", err, word)
 		}
 		return Type{Kind: KindInt, Size: size}, nil
 	}
-	if rest, ok := stripPrefix(word, "bytes"); ok && rest != "" && isAllDigits(rest) {
+	if rest, ok := stripPrefix(word, "bytes"); ok && rest != "" && ops.IsDigits(rest) {
 		n, err := strconv.Atoi(rest)
 		if err != nil || n < 1 || n > 32 {
 			return Type{}, fmt.Errorf("%w: invalid bytes size in %q", ErrInvalidTypeString, word)
@@ -431,7 +431,7 @@ func skipSpace(s string, pos int) int {
 }
 
 func isIdentChar(c byte) bool {
-	return c == '_' || ops.IsAlpha(c) || ops.IsDigit(c)
+	return c == '_' || ops.IsAlnum(c)
 }
 
 // skipIdentWord skips a run of identifier characters starting at pos
@@ -443,13 +443,4 @@ func skipIdentWord(s string, pos int) (int, string) {
 		pos++
 	}
 	return pos, s[start:pos]
-}
-
-func isAllDigits(s string) bool {
-	for i := range len(s) {
-		if !ops.IsDigit(s[i]) {
-			return false
-		}
-	}
-	return len(s) > 0
 }

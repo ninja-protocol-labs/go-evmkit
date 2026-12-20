@@ -5,6 +5,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
@@ -40,7 +41,7 @@ func (c *Call) Validate() error {
 		return fmt.Errorf("%w: call is nil", bind.ErrInvalidRequest)
 	}
 
-	if c.Value != nil && (c.Value.Sign() < 0 || c.Value.BitLen() > 256) {
+	if c.Value != nil && !ops.IsUint(c.Value, 256) {
 		return fmt.Errorf("%w: value must be a uint256", bind.ErrInvalidRequest)
 	}
 
@@ -53,10 +54,7 @@ func (c *Call) tuple() []any {
 		to = types.ZeroAddress()
 	}
 
-	value := c.Value
-	if value == nil {
-		value = new(big.Int)
-	}
+	value := ops.BigOrZero(c.Value)
 
 	data := c.Data
 	if data == nil {

@@ -16,9 +16,7 @@ func ExtractAccountsCreated(logs []core.Log) ([]AccountCreatedEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !accountCreatedEvent.Matches(topic0) || len(log.Topics) != accountCreatedEvent.TopicCount() {
+		if !accountCreatedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != accountCreatedEvent.TopicCount() {
 			continue
 		}
 

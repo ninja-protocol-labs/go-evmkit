@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip191"
 )
@@ -244,7 +245,7 @@ func parseAddress(s string) (*types.Address, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%w: address %q: %w", ErrInvalidMessage, s, err)
 	}
-	if hex := s[2:]; hex != strings.ToLower(hex) && hex != strings.ToUpper(hex) && address.String() != s {
+	if ops.HasMixedCase(s[2:]) && address.String() != s {
 		return nil, fmt.Errorf("%w: address %q has a wrong EIP-55 checksum", ErrInvalidMessage, s)
 	}
 	return address, nil
@@ -314,7 +315,7 @@ func Parse(text string) (*Message, error) {
 	if err != nil {
 		return nil, err
 	}
-	if chainID == "" || strings.TrimLeft(chainID, "0123456789") != "" {
+	if !ops.IsDigits(chainID) {
 		return nil, fmt.Errorf("%w: chain id %q is not 1*DIGIT", ErrInvalidMessage, chainID)
 	}
 	if m.ChainID, err = strconv.ParseUint(chainID, 10, 64); err != nil {

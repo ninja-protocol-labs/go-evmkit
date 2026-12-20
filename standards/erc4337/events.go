@@ -41,9 +41,7 @@ func ExtractUserOperationEvents(logs []core.Log) ([]UserOperationEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !userOperationEvent.Matches(topic0) || len(log.Topics) != userOperationEvent.TopicCount() {
+		if !userOperationEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != userOperationEvent.TopicCount() {
 			continue
 		}
 
@@ -115,9 +113,7 @@ func ExtractAccountDeployments(logs []core.Log) ([]AccountDeployedEvent, error) 
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !accountDeployedEvent.Matches(topic0) || len(log.Topics) != accountDeployedEvent.TopicCount() {
+		if !accountDeployedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != accountDeployedEvent.TopicCount() {
 			continue
 		}
 
@@ -177,9 +173,7 @@ func ExtractUserOperationRevertReasons(logs []core.Log) ([]UserOperationRevertRe
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !userOperationRevertReasonEvent.Matches(topic0) || len(log.Topics) != userOperationRevertReasonEvent.TopicCount() {
+		if !userOperationRevertReasonEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != userOperationRevertReasonEvent.TopicCount() {
 			continue
 		}
 
@@ -239,9 +233,7 @@ func ExtractPostOpRevertReasons(logs []core.Log) ([]PostOpRevertReasonEvent, err
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !postOpRevertReasonEvent.Matches(topic0) || len(log.Topics) != postOpRevertReasonEvent.TopicCount() {
+		if !postOpRevertReasonEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != postOpRevertReasonEvent.TopicCount() {
 			continue
 		}
 
@@ -299,9 +291,7 @@ func ExtractUserOperationPrefundTooLows(logs []core.Log) ([]UserOperationPrefund
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !userOperationPrefundTooLowEvent.Matches(topic0) || len(log.Topics) != userOperationPrefundTooLowEvent.TopicCount() {
+		if !userOperationPrefundTooLowEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != userOperationPrefundTooLowEvent.TopicCount() {
 			continue
 		}
 
@@ -349,9 +339,7 @@ func ExtractBeforeExecutions(logs []core.Log) ([]BeforeExecutionEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !beforeExecutionEvent.Matches(topic0) || len(log.Topics) != beforeExecutionEvent.TopicCount() {
+		if !beforeExecutionEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != beforeExecutionEvent.TopicCount() {
 			continue
 		}
 
@@ -387,9 +375,7 @@ func ExtractSignatureAggregatorChanges(logs []core.Log) ([]SignatureAggregatorCh
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !signatureAggregatorChangedEvent.Matches(topic0) || len(log.Topics) != signatureAggregatorChangedEvent.TopicCount() {
+		if !signatureAggregatorChangedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != signatureAggregatorChangedEvent.TopicCount() {
 			continue
 		}
 
@@ -432,9 +418,7 @@ func ExtractDeposits(logs []core.Log) ([]DepositedEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !depositedEvent.Matches(topic0) || len(log.Topics) != depositedEvent.TopicCount() {
+		if !depositedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != depositedEvent.TopicCount() {
 			continue
 		}
 
@@ -483,9 +467,7 @@ func ExtractWithdrawals(logs []core.Log) ([]WithdrawnEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !withdrawnEvent.Matches(topic0) || len(log.Topics) != withdrawnEvent.TopicCount() {
+		if !withdrawnEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != withdrawnEvent.TopicCount() {
 			continue
 		}
 
@@ -538,9 +520,7 @@ func ExtractStakeLocks(logs []core.Log) ([]StakeLockedEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !stakeLockedEvent.Matches(topic0) || len(log.Topics) != stakeLockedEvent.TopicCount() {
+		if !stakeLockedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != stakeLockedEvent.TopicCount() {
 			continue
 		}
 
@@ -591,9 +571,7 @@ func ExtractStakeUnlocks(logs []core.Log) ([]StakeUnlockedEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !stakeUnlockedEvent.Matches(topic0) || len(log.Topics) != stakeUnlockedEvent.TopicCount() {
+		if !stakeUnlockedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != stakeUnlockedEvent.TopicCount() {
 			continue
 		}
 
@@ -642,9 +620,7 @@ func ExtractStakeWithdrawals(logs []core.Log) ([]StakeWithdrawnEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !stakeWithdrawnEvent.Matches(topic0) || len(log.Topics) != stakeWithdrawnEvent.TopicCount() {
+		if !stakeWithdrawnEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != stakeWithdrawnEvent.TopicCount() {
 			continue
 		}
 
@@ -697,9 +673,7 @@ func ExtractIgnoredInitCodes(logs []core.Log) ([]IgnoredInitCodeEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !ignoredInitCodeEvent.Matches(topic0) || len(log.Topics) != ignoredInitCodeEvent.TopicCount() {
+		if !ignoredInitCodeEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != ignoredInitCodeEvent.TopicCount() {
 			continue
 		}
 
@@ -752,9 +726,7 @@ func ExtractEIP7702AccountInitializations(logs []core.Log) ([]EIP7702AccountInit
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !eip7702AccountInitializedEvent.Matches(topic0) || len(log.Topics) != eip7702AccountInitializedEvent.TopicCount() {
+		if !eip7702AccountInitializedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != eip7702AccountInitializedEvent.TopicCount() {
 			continue
 		}
 

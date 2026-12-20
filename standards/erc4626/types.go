@@ -5,6 +5,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
@@ -80,7 +81,7 @@ func (r *ConvertToSharesRequest) Validate() error {
 		return fmt.Errorf("%w: assets is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Assets.Sign() < 0 {
+	if ops.BigIsNegative(r.Assets) {
 		return fmt.Errorf("%w: assets is negative", bind.ErrInvalidRequest)
 	}
 
@@ -113,7 +114,7 @@ func (r *ConvertToAssetsRequest) Validate() error {
 		return fmt.Errorf("%w: shares is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Shares.Sign() < 0 {
+	if ops.BigIsNegative(r.Shares) {
 		return fmt.Errorf("%w: shares is negative", bind.ErrInvalidRequest)
 	}
 
@@ -175,7 +176,7 @@ func (r *PreviewDepositRequest) Validate() error {
 		return fmt.Errorf("%w: assets is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Assets.Sign() < 0 {
+	if ops.BigIsNegative(r.Assets) {
 		return fmt.Errorf("%w: assets is negative", bind.ErrInvalidRequest)
 	}
 
@@ -210,7 +211,7 @@ func (r *DepositRequest) Validate() error {
 		return fmt.Errorf("%w: assets is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Assets.Sign() < 0 {
+	if ops.BigIsNegative(r.Assets) {
 		return fmt.Errorf("%w: assets is negative", bind.ErrInvalidRequest)
 	}
 
@@ -276,7 +277,7 @@ func (r *PreviewMintRequest) Validate() error {
 		return fmt.Errorf("%w: shares is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Shares.Sign() < 0 {
+	if ops.BigIsNegative(r.Shares) {
 		return fmt.Errorf("%w: shares is negative", bind.ErrInvalidRequest)
 	}
 
@@ -311,7 +312,7 @@ func (r *MintRequest) Validate() error {
 		return fmt.Errorf("%w: shares is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Shares.Sign() < 0 {
+	if ops.BigIsNegative(r.Shares) {
 		return fmt.Errorf("%w: shares is negative", bind.ErrInvalidRequest)
 	}
 
@@ -377,7 +378,7 @@ func (r *PreviewWithdrawRequest) Validate() error {
 		return fmt.Errorf("%w: assets is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Assets.Sign() < 0 {
+	if ops.BigIsNegative(r.Assets) {
 		return fmt.Errorf("%w: assets is negative", bind.ErrInvalidRequest)
 	}
 
@@ -414,7 +415,7 @@ func (r *WithdrawRequest) Validate() error {
 		return fmt.Errorf("%w: assets is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Assets.Sign() < 0 {
+	if ops.BigIsNegative(r.Assets) {
 		return fmt.Errorf("%w: assets is negative", bind.ErrInvalidRequest)
 	}
 
@@ -484,7 +485,7 @@ func (r *PreviewRedeemRequest) Validate() error {
 		return fmt.Errorf("%w: shares is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Shares.Sign() < 0 {
+	if ops.BigIsNegative(r.Shares) {
 		return fmt.Errorf("%w: shares is negative", bind.ErrInvalidRequest)
 	}
 
@@ -521,7 +522,7 @@ func (r *RedeemRequest) Validate() error {
 		return fmt.Errorf("%w: shares is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Shares.Sign() < 0 {
+	if ops.BigIsNegative(r.Shares) {
 		return fmt.Errorf("%w: shares is negative", bind.ErrInvalidRequest)
 	}
 

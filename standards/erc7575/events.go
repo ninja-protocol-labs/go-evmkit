@@ -15,9 +15,7 @@ func ExtractVaultUpdates(logs []core.Log) ([]VaultUpdateEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !vaultUpdateEvent.Matches(topic0) || len(log.Topics) != vaultUpdateEvent.TopicCount() {
+		if !vaultUpdateEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != vaultUpdateEvent.TopicCount() {
 			continue
 		}
 

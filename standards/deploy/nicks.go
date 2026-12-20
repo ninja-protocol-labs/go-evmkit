@@ -3,6 +3,7 @@ package deploy
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
@@ -38,9 +39,7 @@ func (d *NicksDeployer) Deploy(ctx context.Context, opts *bind.TransactOptions, 
 		return nil, fmt.Errorf("deploy: nicks: %w", err)
 	}
 
-	calldata := make([]byte, 0, len(req.Deployment.Salt)+len(initCode))
-	calldata = append(calldata, req.Deployment.Salt[:]...)
-	calldata = append(calldata, initCode...)
+	calldata := slices.Concat(req.Deployment.Salt[:], initCode)
 
 	signed, err := bind.Transact(ctx, d.c, opts, req.Factory, calldata)
 	if err != nil {

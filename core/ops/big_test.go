@@ -263,6 +263,18 @@ func TestBigIsPositive(t *testing.T) {
 	}
 }
 
+func TestBigIsNegative(t *testing.T) {
+	require.False(t, BigIsNegative(nil))
+	require.False(t, BigIsNegative(new(big.Int)))
+	require.False(t, BigIsNegative(big.NewInt(1)))
+	require.False(t, BigIsNegative(new(big.Int).Lsh(big.NewInt(1), 300)))
+	require.True(t, BigIsNegative(big.NewInt(-1)))
+	require.True(t, BigIsNegative(new(big.Int).Neg(new(big.Int).Lsh(big.NewInt(1), 300))))
+	for i := int64(-50); i <= 50; i++ {
+		require.Equal(t, i < 0, BigIsNegative(big.NewInt(i)), "%d", i)
+	}
+}
+
 func TestBigZeroAllocs(t *testing.T) {
 	x, y := big.NewInt(5), new(big.Int).Lsh(big.NewInt(1), 300)
 	neg, min256 := big.NewInt(-5), new(big.Int).Neg(new(big.Int).Lsh(big.NewInt(1), 255))
@@ -279,6 +291,7 @@ func TestBigZeroAllocs(t *testing.T) {
 		"BigEq":          func() { _ = BigEq(nil, nil) },
 		"BigIsZero":      func() { _ = BigIsZero(x) },
 		"BigIsPositive":  func() { _ = BigIsPositive(neg) },
+		"BigIsNegative":  func() { _ = BigIsNegative(neg) },
 	} {
 		require.Zero(t, testing.AllocsPerRun(100, f), name)
 	}

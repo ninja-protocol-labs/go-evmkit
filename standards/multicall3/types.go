@@ -5,6 +5,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
@@ -330,15 +331,15 @@ func (r *Aggregate3ValueRequest) Validate() error {
 		if c.Value == nil {
 			return fmt.Errorf("%w: calls[%d].value is nil", bind.ErrInvalidRequest, i)
 		}
-		if c.Value.Sign() < 0 {
+		if ops.BigIsNegative(c.Value) {
 			return fmt.Errorf("%w: calls[%d].value is negative", bind.ErrInvalidRequest, i)
 		}
-		if c.Value.BitLen() > 256 {
+		if !ops.IsUint(c.Value, 256) {
 			return fmt.Errorf("%w: calls[%d].value %s exceeds uint256", bind.ErrInvalidRequest, i, c.Value)
 		}
 	}
 
-	if total := r.TotalValue(); total.BitLen() > 256 {
+	if total := r.TotalValue(); !ops.IsUint(total, 256) {
 		return fmt.Errorf("%w: total value %s exceeds uint256", bind.ErrInvalidRequest, total)
 	}
 

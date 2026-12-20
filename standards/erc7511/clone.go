@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip1014"
@@ -30,10 +31,7 @@ func EncodeRuntime(implementation *types.Address) ([]byte, error) {
 		return nil, fmt.Errorf("erc7511: encodeRuntime: %w", ErrInvalidImplementation)
 	}
 
-	code := make([]byte, 0, RuntimeLength)
-	code = append(code, runtimePrefix...)
-	code = append(code, implementation.Bytes()...)
-	return append(code, runtimeSuffix...), nil
+	return slices.Concat(runtimePrefix, implementation.Bytes(), runtimeSuffix), nil
 }
 
 // ParseClone returns the implementation when code is exactly an ERC-7511 proxy.
@@ -50,7 +48,7 @@ func CreationCode(implementation *types.Address) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("erc7511: creationCode: %w", err)
 	}
-	return append(append([]byte{}, creationPrefix...), runtime...), nil
+	return slices.Concat(creationPrefix, runtime), nil
 }
 
 // PredictDeterministicAddress returns where deployer's CREATE2 puts CreationCode(implementation) under salt.

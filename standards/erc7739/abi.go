@@ -16,7 +16,7 @@ var SupportHash = [32]byte{
 var SupportMagic = [4]byte{0x77, 0x39, 0x00, 0x01}
 
 // PersonalSignTypehash is keccak256("PersonalSign(bytes prefixed)").
-var PersonalSignTypehash = [32]byte(core.Keccak256([]byte("PersonalSign(bytes prefixed)")).Bytes())
+var PersonalSignTypehash = core.Keccak256([]byte("PersonalSign(bytes prefixed)")).Array()
 
 // ErrInvalidContentsDescription, etc. report malformed ERC-7739 inputs, for errors.Is.
 var (

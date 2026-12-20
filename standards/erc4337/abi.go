@@ -9,6 +9,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
@@ -261,10 +262,10 @@ func (p *PackedUserOperation) values() []any {
 }
 
 // EncodeHandleOps returns the calldata for handleOps(ops, beneficiary).
-func EncodeHandleOps(ops []UserOperation, beneficiary *types.Address) ([]byte, error) {
-	packed := make([]any, len(ops))
-	for i := range ops {
-		p, err := ops[i].Pack()
+func EncodeHandleOps(uops []UserOperation, beneficiary *types.Address) ([]byte, error) {
+	packed := make([]any, len(uops))
+	for i := range uops {
+		p, err := uops[i].Pack()
 		if err != nil {
 			return nil, fmt.Errorf("erc4337: encodeHandleOps: ops[%d]: %w", i, err)
 		}
@@ -289,7 +290,7 @@ func DecodeHandleOps(calldata []byte) ([]PackedUserOperation, *types.Address, er
 	if !ok {
 		return nil, nil, fmt.Errorf("erc4337: decodeHandleOps: unexpected decoded type for ops: %T", vals[0])
 	}
-	ops := make([]PackedUserOperation, len(items))
+	uops := make([]PackedUserOperation, len(items))
 	for i, item := range items {
 		fields, ok := item.([]any)
 		if !ok {
@@ -331,7 +332,7 @@ func DecodeHandleOps(calldata []byte) ([]PackedUserOperation, *types.Address, er
 		if !ok {
 			return nil, nil, fmt.Errorf("erc4337: decodeHandleOps: ops[%d]: unexpected decoded type for signature: %T", i, fields[8])
 		}
-		ops[i] = PackedUserOperation{
+		uops[i] = PackedUserOperation{
 			Sender:             sender,
 			Nonce:              nonce,
 			InitCode:           initCode,
@@ -340,15 +341,15 @@ func DecodeHandleOps(calldata []byte) ([]PackedUserOperation, *types.Address, er
 			PaymasterAndData:   paymasterAndData,
 			Signature:          signature,
 		}
-		copy(ops[i].AccountGasLimits[:], accountGasLimits)
-		copy(ops[i].GasFees[:], gasFees)
+		uops[i].AccountGasLimits = [32]byte(accountGasLimits)
+		uops[i].GasFees = [32]byte(gasFees)
 	}
 
 	beneficiary, ok := vals[1].(*types.Address)
 	if !ok {
 		return nil, nil, fmt.Errorf("erc4337: decodeHandleOps: unexpected decoded type for beneficiary: %T", vals[1])
 	}
-	return ops, beneficiary, nil
+	return uops, beneficiary, nil
 }
 
 // EncodeHandleAggregatedOps returns the calldata for handleAggregatedOps(opsPerAggregator, beneficiary).
@@ -644,7 +645,7 @@ func DecodeNonceSequenceNumber(data []byte) (*big.Int, error) {
 
 // PackNonce returns key << 64 | sequence, the nonce EntryPoint expects for key's next op.
 func PackNonce(key *big.Int, sequence uint64) (*big.Int, error) {
-	if key == nil || key.Sign() < 0 || key.BitLen() > MaxNonceKeyBits {
+	if !ops.IsUint(key, MaxNonceKeyBits) {
 		return nil, fmt.Errorf("erc4337: packNonce: key is nil or out of uint192 range")
 	}
 	return new(big.Int).Or(new(big.Int).Lsh(key, 64), new(big.Int).SetUint64(sequence)), nil
@@ -652,10 +653,10 @@ func PackNonce(key *big.Int, sequence uint64) (*big.Int, error) {
 
 // UnpackNonce splits nonce into its key and sequence.
 func UnpackNonce(nonce *big.Int) (*big.Int, uint64, error) {
-	if nonce == nil || nonce.Sign() < 0 || nonce.BitLen() > 256 {
+	if !ops.IsUint(nonce, 256) {
 		return nil, 0, fmt.Errorf("erc4337: unpackNonce: nonce is nil or out of uint256 range")
 	}
-	return new(big.Int).Rsh(nonce, 64), new(big.Int).And(nonce, new(big.Int).SetUint64(^uint64(0))).Uint64(), nil
+	return new(big.Int).Rsh(nonce, 64), ops.Tail[uint64](nonce.FillBytes(make([]byte, 32))), nil
 }
 
 // FailedOpReasonError maps a FailedOp reason such as "AA21 didn't pay prefund" to ErrFailedOp wrapping the first AA code's sentinel found in it.
@@ -674,8 +675,7 @@ func DecodeError(data []byte) error {
 		return fmt.Errorf("%w: %s", ErrUnknown, encoding.Hex.EncodePrefixed(data))
 	}
 
-	var sel abi.Selector
-	copy(sel[:], data[:4])
+	sel := abi.Selector(data[:4])
 	switch sel {
 	case errFailedOp.Selector(), errFailedOpWithRevert.Selector():
 		failed, err := DecodeFailedOp(data)
@@ -922,16 +922,17 @@ func DecodeSimulateHandleOp(data []byte) (*ExecutionResult, error) {
 
 // ParseValidationData splits a validationData word like Helpers._parseValidationData: aggregator (1 = signature failure), validAfter, and validUntil with 0 read as no expiry.
 func ParseValidationData(validationData *big.Int) (*ValidationData, error) {
-	if validationData == nil || validationData.Sign() < 0 || validationData.BitLen() > 256 {
+	if !ops.IsUint(validationData, 256) {
 		return nil, fmt.Errorf("erc4337: parseValidationData: %w: validation data is nil or out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	word := validationData.FillBytes(make([]byte, 32))
-	validUntil := new(big.Int).SetBytes(word[6:12]).Uint64()
+	validAfter, _ := ops.Uint64FromBytes(word[:6])
+	validUntil, _ := ops.Uint64FromBytes(word[6:12])
 	if validUntil == 0 {
 		validUntil = MaxValidUntil
 	}
-	return NewValidationData(types.NewAddressFromBytes(word[12:]), new(big.Int).SetBytes(word[:6]).Uint64(), validUntil), nil
+	return NewValidationData(types.NewAddressFromBytes(word[12:]), validAfter, validUntil), nil
 }
 
 // EncodeValidateSignatures returns the calldata for validateSignatures(userOps, signature).

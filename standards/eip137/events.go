@@ -15,9 +15,7 @@ func ExtractNewOwners(logs []core.Log) ([]NewOwnerEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !newOwnerEvent.Matches(topic0) || len(log.Topics) != newOwnerEvent.TopicCount() {
+		if !newOwnerEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != newOwnerEvent.TopicCount() {
 			continue
 		}
 
@@ -53,9 +51,7 @@ func ExtractTransfers(logs []core.Log) ([]TransferEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !transferEvent.Matches(topic0) || len(log.Topics) != transferEvent.TopicCount() {
+		if !transferEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != transferEvent.TopicCount() {
 			continue
 		}
 
@@ -87,9 +83,7 @@ func ExtractNewResolvers(logs []core.Log) ([]NewResolverEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !newResolverEvent.Matches(topic0) || len(log.Topics) != newResolverEvent.TopicCount() {
+		if !newResolverEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != newResolverEvent.TopicCount() {
 			continue
 		}
 
@@ -121,9 +115,7 @@ func ExtractNewTTLs(logs []core.Log) ([]NewTTLEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !newTTLEvent.Matches(topic0) || len(log.Topics) != newTTLEvent.TopicCount() {
+		if !newTTLEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != newTTLEvent.TopicCount() {
 			continue
 		}
 
@@ -155,9 +147,7 @@ func ExtractAddrChanges(logs []core.Log) ([]AddrChangedEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !addrChangedEvent.Matches(topic0) || len(log.Topics) != addrChangedEvent.TopicCount() {
+		if !addrChangedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != addrChangedEvent.TopicCount() {
 			continue
 		}
 

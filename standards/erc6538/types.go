@@ -7,6 +7,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip712"
 )
@@ -55,11 +56,11 @@ func (e *RegistryEntry) Validate() error {
 		return fmt.Errorf("%w: entry is nil", bind.ErrInvalidRequest)
 	}
 
-	if e.SchemeID == nil || e.SchemeID.Sign() < 0 || e.SchemeID.BitLen() > 256 {
+	if !ops.IsUint(e.SchemeID, 256) {
 		return fmt.Errorf("%w: schemeId must be a uint256", bind.ErrInvalidRequest)
 	}
 
-	if e.Nonce == nil || e.Nonce.Sign() < 0 || e.Nonce.BitLen() > 256 {
+	if !ops.IsUint(e.Nonce, 256) {
 		return fmt.Errorf("%w: nonce must be a uint256", bind.ErrInvalidRequest)
 	}
 
@@ -184,7 +185,7 @@ func (r *StealthMetaAddressOfRequest) Validate() error {
 		return fmt.Errorf("%w: registrant is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.SchemeID == nil || r.SchemeID.Sign() < 0 || r.SchemeID.BitLen() > 256 {
+	if !ops.IsUint(r.SchemeID, 256) {
 		return fmt.Errorf("%w: schemeId must be a uint256", bind.ErrInvalidRequest)
 	}
 
@@ -215,7 +216,7 @@ func (r *RegisterKeysRequest) Validate() error {
 		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.SchemeID == nil || r.SchemeID.Sign() < 0 || r.SchemeID.BitLen() > 256 {
+	if !ops.IsUint(r.SchemeID, 256) {
 		return fmt.Errorf("%w: schemeId must be a uint256", bind.ErrInvalidRequest)
 	}
 
@@ -254,7 +255,7 @@ func (r *RegisterKeysOnBehalfRequest) Validate() error {
 		return fmt.Errorf("%w: registrant is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.SchemeID == nil || r.SchemeID.Sign() < 0 || r.SchemeID.BitLen() > 256 {
+	if !ops.IsUint(r.SchemeID, 256) {
 		return fmt.Errorf("%w: schemeId must be a uint256", bind.ErrInvalidRequest)
 	}
 

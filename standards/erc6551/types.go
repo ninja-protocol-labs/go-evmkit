@@ -5,6 +5,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
@@ -47,7 +48,7 @@ func (b *Binding) Validate() error {
 		return fmt.Errorf("%w: implementation is zero", bind.ErrInvalidRequest)
 	}
 
-	if b.ChainID == nil || b.ChainID.Sign() < 0 || b.ChainID.BitLen() > 256 {
+	if !ops.IsUint(b.ChainID, 256) {
 		return fmt.Errorf("%w: chainId must be a uint256", bind.ErrInvalidRequest)
 	}
 
@@ -55,7 +56,7 @@ func (b *Binding) Validate() error {
 		return fmt.Errorf("%w: token contract is nil", bind.ErrInvalidRequest)
 	}
 
-	if b.TokenID == nil || b.TokenID.Sign() < 0 || b.TokenID.BitLen() > 256 {
+	if !ops.IsUint(b.TokenID, 256) {
 		return fmt.Errorf("%w: tokenId must be a uint256", bind.ErrInvalidRequest)
 	}
 
@@ -188,7 +189,7 @@ func (r *ExecuteRequest) Validate() error {
 		return fmt.Errorf("%w: to is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Value == nil || r.Value.Sign() < 0 || r.Value.BitLen() > 256 {
+	if !ops.IsUint(r.Value, 256) {
 		return fmt.Errorf("%w: value must be a uint256", bind.ErrInvalidRequest)
 	}
 

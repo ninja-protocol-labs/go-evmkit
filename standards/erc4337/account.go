@@ -6,6 +6,7 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc7821"
 )
@@ -22,12 +23,10 @@ func EncodeAccountExecute(target *types.Address, value *big.Int, data []byte) ([
 	if target == nil {
 		return nil, fmt.Errorf("erc4337: encodeAccountExecute: %w: target is nil", bind.ErrInvalidRequest)
 	}
-	if value != nil && (value.Sign() < 0 || value.BitLen() > 256) {
+	if value != nil && !ops.IsUint(value, 256) {
 		return nil, fmt.Errorf("erc4337: encodeAccountExecute: %w: value is out of uint256 range", bind.ErrInvalidRequest)
 	}
-	if value == nil {
-		value = new(big.Int)
-	}
+	value = ops.BigOrZero(value)
 	if data == nil {
 		data = []byte{}
 	}
@@ -47,12 +46,10 @@ func EncodeAccountExecuteBatch(calls []erc7821.Call) ([]byte, error) {
 		if to == nil {
 			return nil, fmt.Errorf("erc4337: encodeAccountExecuteBatch: calls[%d]: %w: to is nil", i, bind.ErrInvalidRequest)
 		}
-		if value != nil && (value.Sign() < 0 || value.BitLen() > 256) {
+		if value != nil && !ops.IsUint(value, 256) {
 			return nil, fmt.Errorf("erc4337: encodeAccountExecuteBatch: calls[%d]: %w: value is out of uint256 range", i, bind.ErrInvalidRequest)
 		}
-		if value == nil {
-			value = new(big.Int)
-		}
+		value = ops.BigOrZero(value)
 		if data == nil {
 			data = []byte{}
 		}

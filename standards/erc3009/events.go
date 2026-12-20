@@ -15,9 +15,7 @@ func ExtractAuthorizationUsed(logs []core.Log) ([]AuthorizationUsedEvent, error)
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !authorizationUsedEvent.Matches(topic0) || len(log.Topics) != authorizationUsedEvent.TopicCount() {
+		if !authorizationUsedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != authorizationUsedEvent.TopicCount() {
 			continue
 		}
 
@@ -49,9 +47,7 @@ func ExtractAuthorizationCanceled(logs []core.Log) ([]AuthorizationCanceledEvent
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !authorizationCanceledEvent.Matches(topic0) || len(log.Topics) != authorizationCanceledEvent.TopicCount() {
+		if !authorizationCanceledEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != authorizationCanceledEvent.TopicCount() {
 			continue
 		}
 

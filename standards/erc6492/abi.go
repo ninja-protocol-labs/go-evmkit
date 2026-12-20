@@ -49,7 +49,7 @@ var (
 
 // IsWrappedSignature reports whether signature ends with MagicBytes.
 func IsWrappedSignature(signature []byte) bool {
-	return len(signature) >= len(MagicBytes) && bytes.Equal(signature[len(signature)-len(MagicBytes):], MagicBytes[:])
+	return bytes.HasSuffix(signature, MagicBytes[:])
 }
 
 // EncodeWrappedSignature returns abi.encode(factory, factoryCalldata, signature) ‖ MagicBytes.
@@ -242,10 +242,7 @@ func MapRevertError(err error) error {
 		return erc1271.MapRevertError(err)
 	}
 
-	var sel abi.Selector
-	copy(sel[:], data[:4])
-
-	switch sel {
+	switch abi.Selector(data[:4]) {
 	case errERC6492DeployFailed.Selector():
 		return fmt.Errorf("%w: %w", ErrDeployFailed, err)
 	case errERC1271Revert.Selector():

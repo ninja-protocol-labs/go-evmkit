@@ -86,7 +86,8 @@ func EncodeTransferWithAuthorization(auth *TransferWithAuthorization, sig *types
 		return nil, fmt.Errorf("erc3009: encodeTransferWithAuthorization: signature is nil or empty")
 	}
 
-	data, err := transferWithAuthorizationFn.EncodeCall(auth.From, auth.To, auth.Value, auth.ValidAfter, auth.ValidBefore, auth.Nonce.Bytes(), uint8(sig.LegacyV().Uint64()), sig.R().FillBytes(make([]byte, 32)), sig.S().FillBytes(make([]byte, 32)))
+	r, s := sig.RBytes(), sig.SBytes()
+	data, err := transferWithAuthorizationFn.EncodeCall(auth.From, auth.To, auth.Value, auth.ValidAfter, auth.ValidBefore, auth.Nonce.Bytes(), sig.LegacyVByte(), r[:], s[:])
 	if err != nil {
 		return nil, fmt.Errorf("erc3009: encodeTransferWithAuthorization: %w", err)
 	}
@@ -102,7 +103,8 @@ func EncodeReceiveWithAuthorization(auth *ReceiveWithAuthorization, sig *types.S
 		return nil, fmt.Errorf("erc3009: encodeReceiveWithAuthorization: signature is nil or empty")
 	}
 
-	data, err := receiveWithAuthorizationFn.EncodeCall(auth.From, auth.To, auth.Value, auth.ValidAfter, auth.ValidBefore, auth.Nonce.Bytes(), uint8(sig.LegacyV().Uint64()), sig.R().FillBytes(make([]byte, 32)), sig.S().FillBytes(make([]byte, 32)))
+	r, s := sig.RBytes(), sig.SBytes()
+	data, err := receiveWithAuthorizationFn.EncodeCall(auth.From, auth.To, auth.Value, auth.ValidAfter, auth.ValidBefore, auth.Nonce.Bytes(), sig.LegacyVByte(), r[:], s[:])
 	if err != nil {
 		return nil, fmt.Errorf("erc3009: encodeReceiveWithAuthorization: %w", err)
 	}
@@ -118,7 +120,8 @@ func EncodeCancelAuthorization(auth *CancelAuthorization, sig *types.Signature) 
 		return nil, fmt.Errorf("erc3009: encodeCancelAuthorization: signature is nil or empty")
 	}
 
-	data, err := cancelAuthorizationFn.EncodeCall(auth.Authorizer, auth.Nonce.Bytes(), uint8(sig.LegacyV().Uint64()), sig.R().FillBytes(make([]byte, 32)), sig.S().FillBytes(make([]byte, 32)))
+	r, s := sig.RBytes(), sig.SBytes()
+	data, err := cancelAuthorizationFn.EncodeCall(auth.Authorizer, auth.Nonce.Bytes(), sig.LegacyVByte(), r[:], s[:])
 	if err != nil {
 		return nil, fmt.Errorf("erc3009: encodeCancelAuthorization: %w", err)
 	}
@@ -137,10 +140,7 @@ func MapRevertError(err error) error {
 		return err
 	}
 
-	var sel abi.Selector
-	copy(sel[:], data[:4])
-
-	switch sel {
+	switch abi.Selector(data[:4]) {
 	case errInvalidSignature.Selector(), errECDSAInvalidSignature.Selector(), errECDSAInvalidSignatureLen.Selector(), errECDSAInvalidSignatureS.Selector():
 		return fmt.Errorf("%w: %w", ErrInvalidSignature, err)
 	case errInvalidAuthorizationTime.Selector():

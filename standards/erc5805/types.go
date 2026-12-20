@@ -7,6 +7,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip712"
 )
@@ -141,7 +142,7 @@ func (r *GetPastVotesRequest) Validate() error {
 		return fmt.Errorf("%w: timepoint is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Timepoint.Sign() < 0 {
+	if ops.BigIsNegative(r.Timepoint) {
 		return fmt.Errorf("%w: timepoint is negative", bind.ErrInvalidRequest)
 	}
 
@@ -174,7 +175,7 @@ func (r *GetPastTotalSupplyRequest) Validate() error {
 		return fmt.Errorf("%w: timepoint is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Timepoint.Sign() < 0 {
+	if ops.BigIsNegative(r.Timepoint) {
 		return fmt.Errorf("%w: timepoint is negative", bind.ErrInvalidRequest)
 	}
 
@@ -304,7 +305,7 @@ func (r *DelegateBySigRequest) Validate() error {
 		return fmt.Errorf("%w: nonce is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Nonce.Sign() < 0 {
+	if ops.BigIsNegative(r.Nonce) {
 		return fmt.Errorf("%w: nonce is negative", bind.ErrInvalidRequest)
 	}
 
@@ -312,7 +313,7 @@ func (r *DelegateBySigRequest) Validate() error {
 		return fmt.Errorf("%w: expiry is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Expiry.Sign() < 0 {
+	if ops.BigIsNegative(r.Expiry) {
 		return fmt.Errorf("%w: expiry is negative", bind.ErrInvalidRequest)
 	}
 

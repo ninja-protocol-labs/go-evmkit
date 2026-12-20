@@ -10,18 +10,19 @@ import (
 
 // Namehash returns the node of an already-normalized name per the spec pseudocode: "" is the zero node and a trailing "." adds no label.
 func Namehash(name string) *types.Hash {
-	node := make([]byte, types.HashLength)
+	var node [types.HashLength]byte
 	if name == "" {
-		return types.NewHashFromBytes(node)
+		return types.NewHashFromBytes(node[:])
 	}
 	labels := strings.Split(name, ".")
 	if labels[len(labels)-1] == "" {
 		labels = labels[:len(labels)-1]
 	}
 	for _, label := range slices.Backward(labels) {
-		node = core.Keccak256(append(node, core.Keccak256([]byte(label)).Bytes()...)).Bytes()
+		h := core.Keccak256([]byte(label)).Array()
+		node = core.Keccak256(slices.Concat(node[:], h[:])).Array()
 	}
-	return types.NewHashFromBytes(node)
+	return types.NewHashFromBytes(node[:])
 }
 
 // Labelhash returns keccak256(label), the label argument of setSubnodeOwner.
@@ -31,12 +32,12 @@ func Labelhash(label string) *types.Hash {
 
 // Subnode returns keccak256(node ‖ label), the node setSubnodeOwner creates, treating nil as the zero hash.
 func Subnode(node, label *types.Hash) *types.Hash {
-	buf := make([]byte, 2*types.HashLength)
+	var n, l [types.HashLength]byte
 	if node != nil {
-		copy(buf, node.Bytes())
+		n = node.Array()
 	}
 	if label != nil {
-		copy(buf[types.HashLength:], label.Bytes())
+		l = label.Array()
 	}
-	return core.Keccak256(buf)
+	return core.Keccak256(slices.Concat(n[:], l[:]))
 }

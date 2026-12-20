@@ -5,6 +5,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc4337"
 )
@@ -99,7 +100,7 @@ func (e *Execution) Validate() error {
 		return fmt.Errorf("%w: execution is nil", bind.ErrInvalidRequest)
 	}
 
-	if e.Value != nil && (e.Value.Sign() < 0 || e.Value.BitLen() > 256) {
+	if e.Value != nil && !ops.IsUint(e.Value, 256) {
 		return fmt.Errorf("%w: value must be a uint256", bind.ErrInvalidRequest)
 	}
 
@@ -112,10 +113,7 @@ func (e *Execution) tuple() []any {
 		target = types.ZeroAddress()
 	}
 
-	value := e.Value
-	if value == nil {
-		value = new(big.Int)
-	}
+	value := ops.BigOrZero(e.Value)
 
 	callData := e.CallData
 	if callData == nil {
@@ -195,7 +193,7 @@ func (r *ModuleTypeRequest) Validate() error {
 		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.ModuleTypeID == nil || r.ModuleTypeID.Sign() < 0 || r.ModuleTypeID.BitLen() > 256 {
+	if !ops.IsUint(r.ModuleTypeID, 256) {
 		return fmt.Errorf("%w: moduleTypeId must be a uint256", bind.ErrInvalidRequest)
 	}
 
@@ -228,7 +226,7 @@ func (r *ModuleRequest) Validate() error {
 		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.ModuleTypeID == nil || r.ModuleTypeID.Sign() < 0 || r.ModuleTypeID.BitLen() > 256 {
+	if !ops.IsUint(r.ModuleTypeID, 256) {
 		return fmt.Errorf("%w: moduleTypeId must be a uint256", bind.ErrInvalidRequest)
 	}
 
@@ -389,7 +387,7 @@ func (r *PreCheckRequest) Validate() error {
 		return fmt.Errorf("%w: msgSender is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Value != nil && (r.Value.Sign() < 0 || r.Value.BitLen() > 256) {
+	if r.Value != nil && !ops.IsUint(r.Value, 256) {
 		return fmt.Errorf("%w: value must be a uint256", bind.ErrInvalidRequest)
 	}
 

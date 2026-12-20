@@ -5,6 +5,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
@@ -42,7 +43,7 @@ func (r *RoyaltyInfoRequest) Validate() error {
 		return fmt.Errorf("%w: token id is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.TokenID.Sign() < 0 {
+	if ops.BigIsNegative(r.TokenID) {
 		return fmt.Errorf("%w: token id is negative", bind.ErrInvalidRequest)
 	}
 
@@ -50,7 +51,7 @@ func (r *RoyaltyInfoRequest) Validate() error {
 		return fmt.Errorf("%w: sale price is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.SalePrice.Sign() < 0 {
+	if ops.BigIsNegative(r.SalePrice) {
 		return fmt.Errorf("%w: sale price is negative", bind.ErrInvalidRequest)
 	}
 

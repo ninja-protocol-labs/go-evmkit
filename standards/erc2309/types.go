@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math/big"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc721"
 )
@@ -42,15 +43,15 @@ func (e *ConsecutiveTransferEvent) Contains(tokenID *big.Int) bool {
 	if e == nil || e.FromTokenID == nil || e.ToTokenID == nil || tokenID == nil {
 		return false
 	}
-	return e.FromTokenID.Cmp(tokenID) <= 0 && tokenID.Cmp(e.ToTokenID) <= 0
+	return ops.BigLte(e.FromTokenID, tokenID) && ops.BigLte(tokenID, e.ToTokenID)
 }
 
 // Count returns the number of tokens in the inclusive range, 0 when it is empty or unset.
 func (e *ConsecutiveTransferEvent) Count() *big.Int {
-	if e == nil || e.FromTokenID == nil || e.ToTokenID == nil || e.FromTokenID.Cmp(e.ToTokenID) > 0 {
+	if e == nil || e.FromTokenID == nil || e.ToTokenID == nil || ops.BigGt(e.FromTokenID, e.ToTokenID) {
 		return big.NewInt(0)
 	}
-	return new(big.Int).Add(new(big.Int).Sub(e.ToTokenID, e.FromTokenID), big.NewInt(1))
+	return ops.BigAdd(ops.BigSub(e.ToTokenID, e.FromTokenID), big.NewInt(1))
 }
 
 // Expand returns one erc721.TransferEvent per token in the range, as a Transfer-only indexer would have seen them, refusing ranges over limit tokens.
@@ -58,7 +59,7 @@ func (e *ConsecutiveTransferEvent) Expand(limit uint64) ([]erc721.TransferEvent,
 	if e == nil || e.FromTokenID == nil || e.ToTokenID == nil {
 		return nil, fmt.Errorf("erc2309: expand: event or token range is nil")
 	}
-	if e.FromTokenID.Cmp(e.ToTokenID) > 0 {
+	if ops.BigGt(e.FromTokenID, e.ToTokenID) {
 		return nil, fmt.Errorf("erc2309: expand: fromTokenId %s is above toTokenId %s", e.FromTokenID, e.ToTokenID)
 	}
 	count := e.Count()
@@ -67,8 +68,9 @@ func (e *ConsecutiveTransferEvent) Expand(limit uint64) ([]erc721.TransferEvent,
 	}
 
 	transfers := make([]erc721.TransferEvent, 0, count.Uint64())
-	for id := new(big.Int).Set(e.FromTokenID); id.Cmp(e.ToTokenID) <= 0; id.Add(id, big.NewInt(1)) {
-		transfers = append(transfers, *erc721.NewTransferEvent(e.Contract, e.From, e.To, new(big.Int).Set(id)))
+	one := big.NewInt(1)
+	for id := ops.BigCopy(e.FromTokenID); ops.BigLte(id, e.ToTokenID); id.Add(id, one) {
+		transfers = append(transfers, *erc721.NewTransferEvent(e.Contract, e.From, e.To, ops.BigCopy(id)))
 	}
 	return transfers, nil
 }

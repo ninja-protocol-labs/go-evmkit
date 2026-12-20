@@ -4,9 +4,10 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"math/big"
+	"slices"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip1014"
 )
@@ -38,12 +39,9 @@ func EncodeRuntime(target *types.Address, metadata []byte) ([]byte, error) {
 		return nil, fmt.Errorf("erc3448: encodeRuntime: %w: %d bytes", ErrMetadataTooLong, len(metadata))
 	}
 
-	code := make([]byte, 0, RuntimeLength+len(metadata)+32)
-	code = append(code, runtimePrefix...)
-	code = append(code, target.Bytes()...)
-	code = append(code, runtimeSuffix...)
-	code = append(code, metadata...)
-	return append(code, new(big.Int).SetInt64(int64(len(metadata))).FillBytes(make([]byte, 32))...), nil
+	var size [32]byte
+	ops.PutTail(size[:], uint64(len(metadata)))
+	return slices.Concat(runtimePrefix, target.Bytes(), runtimeSuffix, metadata, size[:]), nil
 }
 
 // ParseMetaProxy returns the target and metadata when code is a MetaProxy whose length word matches its metadata.
@@ -52,10 +50,10 @@ func ParseMetaProxy(code []byte) (*types.Address, []byte, bool) {
 		return nil, nil, false
 	}
 	size := len(code) - RuntimeLength - 32
-	if new(big.Int).SetBytes(code[len(code)-32:]).Cmp(big.NewInt(int64(size))) != 0 {
+	if v, ok := ops.Uint64FromBytes(code[len(code)-32:]); !ok || v != uint64(size) {
 		return nil, nil, false
 	}
-	return types.NewAddressFromBytes(code[21:41]), append([]byte{}, code[RuntimeLength:RuntimeLength+size]...), true
+	return types.NewAddressFromBytes(code[21:41]), bytes.Clone(code[RuntimeLength : RuntimeLength+size]), true
 }
 
 // CreationCode returns the init code MetaProxyFactory deploys: the 11-byte constructor followed by EncodeRuntime.
@@ -64,7 +62,7 @@ func CreationCode(target *types.Address, metadata []byte) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("erc3448: creationCode: %w", err)
 	}
-	return append(append(make([]byte, 0, len(creationPrefix)+len(runtime)), creationPrefix...), runtime...), nil
+	return slices.Concat(creationPrefix, runtime), nil
 }
 
 // PredictDeterministicAddress returns where deployer's CREATE2 puts CreationCode(target, metadata) under salt, though the reference factory uses CREATE instead.

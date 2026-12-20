@@ -5,6 +5,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
@@ -38,7 +39,7 @@ func (r *RequestDepositRequest) Validate() error {
 		return fmt.Errorf("%w: assets is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Assets.Sign() < 0 {
+	if ops.BigIsNegative(r.Assets) {
 		return fmt.Errorf("%w: assets is negative", bind.ErrInvalidRequest)
 	}
 
@@ -81,7 +82,7 @@ func (r *PendingDepositRequestRequest) Validate() error {
 		return fmt.Errorf("%w: requestId is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.RequestID.Sign() < 0 {
+	if ops.BigIsNegative(r.RequestID) {
 		return fmt.Errorf("%w: requestId is negative", bind.ErrInvalidRequest)
 	}
 
@@ -120,7 +121,7 @@ func (r *ClaimableDepositRequestRequest) Validate() error {
 		return fmt.Errorf("%w: requestId is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.RequestID.Sign() < 0 {
+	if ops.BigIsNegative(r.RequestID) {
 		return fmt.Errorf("%w: requestId is negative", bind.ErrInvalidRequest)
 	}
 
@@ -161,7 +162,7 @@ func (r *DepositWithControllerRequest) Validate() error {
 		return fmt.Errorf("%w: assets is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Assets.Sign() < 0 {
+	if ops.BigIsNegative(r.Assets) {
 		return fmt.Errorf("%w: assets is negative", bind.ErrInvalidRequest)
 	}
 
@@ -206,7 +207,7 @@ func (r *MintWithControllerRequest) Validate() error {
 		return fmt.Errorf("%w: shares is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Shares.Sign() < 0 {
+	if ops.BigIsNegative(r.Shares) {
 		return fmt.Errorf("%w: shares is negative", bind.ErrInvalidRequest)
 	}
 
@@ -251,7 +252,7 @@ func (r *RequestRedeemRequest) Validate() error {
 		return fmt.Errorf("%w: shares is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Shares.Sign() < 0 {
+	if ops.BigIsNegative(r.Shares) {
 		return fmt.Errorf("%w: shares is negative", bind.ErrInvalidRequest)
 	}
 
@@ -294,7 +295,7 @@ func (r *PendingRedeemRequestRequest) Validate() error {
 		return fmt.Errorf("%w: requestId is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.RequestID.Sign() < 0 {
+	if ops.BigIsNegative(r.RequestID) {
 		return fmt.Errorf("%w: requestId is negative", bind.ErrInvalidRequest)
 	}
 
@@ -333,7 +334,7 @@ func (r *ClaimableRedeemRequestRequest) Validate() error {
 		return fmt.Errorf("%w: requestId is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.RequestID.Sign() < 0 {
+	if ops.BigIsNegative(r.RequestID) {
 		return fmt.Errorf("%w: requestId is negative", bind.ErrInvalidRequest)
 	}
 

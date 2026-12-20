@@ -36,9 +36,7 @@ func DecodeIsValidSignature(data []byte) ([4]byte, error) {
 		return [4]byte{}, fmt.Errorf("erc1271: decodeIsValidSignature: %w", err)
 	}
 
-	var magic [4]byte
-	copy(magic[:], out)
-	return magic, nil
+	return [4]byte(out), nil
 }
 
 // MapRevertError maps an execution revert (rpc.ResponseError.Reverted) to ErrNotImplementedERC1271 and returns node and transport errors unchanged.

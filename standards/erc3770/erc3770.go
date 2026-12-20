@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
@@ -76,8 +77,13 @@ func NewRegistry(chains map[string]uint64) (*Registry, error) {
 		shortNames: make(map[uint64]string, len(chains)),
 	}
 	for name, id := range chains {
-		if name == "" || strings.TrimLeft(name, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_") != "" {
+		if name == "" {
 			return nil, fmt.Errorf("%w: short name %q must be letters, digits, '-' or '_'", ErrInvalidRegistry, name)
+		}
+		for i := range len(name) {
+			if c := name[i]; !ops.IsAlnum(c) && c != '-' && c != '_' {
+				return nil, fmt.Errorf("%w: short name %q must be letters, digits, '-' or '_'", ErrInvalidRegistry, name)
+			}
 		}
 		if id == 0 {
 			return nil, fmt.Errorf("%w: %s has chain id 0", ErrInvalidRegistry, name)
@@ -131,7 +137,7 @@ func (r *Registry) Parse(s string) (*ChainAddress, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%w: address %q: %w", ErrInvalidChainAddress, hex, err)
 	}
-	if digits := hex[2:]; digits != strings.ToLower(digits) && digits != strings.ToUpper(digits) && address.String() != hex {
+	if ops.HasMixedCase(hex[2:]) && address.String() != hex {
 		return nil, fmt.Errorf("%w: address %q has a wrong EIP-55 checksum", ErrInvalidChainAddress, hex)
 	}
 	return NewChainAddress(name, id, address), nil

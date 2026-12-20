@@ -16,9 +16,7 @@ func ExtractDepositRequests(logs []core.Log) ([]DepositRequestEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !depositRequestEvent.Matches(topic0) || len(log.Topics) != depositRequestEvent.TopicCount() {
+		if !depositRequestEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != depositRequestEvent.TopicCount() {
 			continue
 		}
 
@@ -62,9 +60,7 @@ func ExtractRedeemRequests(logs []core.Log) ([]RedeemRequestEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !redeemRequestEvent.Matches(topic0) || len(log.Topics) != redeemRequestEvent.TopicCount() {
+		if !redeemRequestEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != redeemRequestEvent.TopicCount() {
 			continue
 		}
 
@@ -108,9 +104,7 @@ func ExtractOperatorSets(logs []core.Log) ([]OperatorSetEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !operatorSetEvent.Matches(topic0) || len(log.Topics) != operatorSetEvent.TopicCount() {
+		if !operatorSetEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != operatorSetEvent.TopicCount() {
 			continue
 		}
 

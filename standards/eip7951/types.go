@@ -3,6 +3,7 @@ package eip7951
 import (
 	"bytes"
 	"fmt"
+	"slices"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/secp256r1"
@@ -53,12 +54,7 @@ func DecodeInput(data []byte) (*Input, error) {
 
 // Encode returns Hash ‖ R ‖ S ‖ X ‖ Y.
 func (in *Input) Encode() []byte {
-	out := make([]byte, 0, InputLength)
-	out = append(out, in.Hash[:]...)
-	out = append(out, in.R[:]...)
-	out = append(out, in.S[:]...)
-	out = append(out, in.X[:]...)
-	return append(out, in.Y[:]...)
+	return slices.Concat(in.Hash[:], in.R[:], in.S[:], in.X[:], in.Y[:])
 }
 
 // Validate applies the spec's input checks: 0 < r, s < n, qx, qy < p, and (qx, qy) on the curve and not infinity.
@@ -77,7 +73,7 @@ func (in *Input) Validate() error {
 	if bytes.Compare(in.X[:], FieldModulus[:]) >= 0 || bytes.Compare(in.Y[:], FieldModulus[:]) >= 0 {
 		return fmt.Errorf("%w: coordinate is not below p", ErrInvalidPublicKey)
 	}
-	if _, err := secp256r1.PublicKeyFromBytes(append(append([]byte{0x04}, in.X[:]...), in.Y[:]...)); err != nil {
+	if _, err := secp256r1.PublicKeyFromBytes(slices.Concat([]byte{0x04}, in.X[:], in.Y[:])); err != nil {
 		return fmt.Errorf("%w: (0x%x, 0x%x) is not a point on secp256r1: %w", ErrInvalidPublicKey, in.X, in.Y, err)
 	}
 
@@ -90,11 +86,11 @@ func (in *Input) VerifyOffchain() bool {
 		return false
 	}
 
-	publicKey, err := secp256r1.PublicKeyFromBytes(append(append([]byte{0x04}, in.X[:]...), in.Y[:]...))
+	publicKey, err := secp256r1.PublicKeyFromBytes(slices.Concat([]byte{0x04}, in.X[:], in.Y[:]))
 	if err != nil {
 		return false
 	}
-	signature, err := secp256r1.SignatureFromBytes(append(append([]byte{}, in.R[:]...), in.S[:]...))
+	signature, err := secp256r1.SignatureFromBytes(slices.Concat(in.R[:], in.S[:]))
 	if err != nil {
 		return false
 	}

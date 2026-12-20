@@ -37,13 +37,10 @@ func EncodePermit(owner, spender *types.Address, value, deadline *big.Int, sig *
 		return nil, fmt.Errorf("erc2612: encodePermit: signature is nil or empty")
 	}
 
-	v := uint8(sig.LegacyV().Uint64())
-	r := make([]byte, 32)
-	sig.R().FillBytes(r)
-	s := make([]byte, 32)
-	sig.S().FillBytes(s)
+	v := sig.LegacyVByte()
+	r, s := sig.RBytes(), sig.SBytes()
 
-	data, err := permitFn.EncodeCall(owner, spender, value, deadline, v, r, s)
+	data, err := permitFn.EncodeCall(owner, spender, value, deadline, v, r[:], s[:])
 	if err != nil {
 		return nil, fmt.Errorf("erc2612: encodePermit: %w", err)
 	}
@@ -94,10 +91,7 @@ func MapRevertError(err error) error {
 		return err
 	}
 
-	var sel abi.Selector
-	copy(sel[:], data[:4])
-
-	switch sel {
+	switch abi.Selector(data[:4]) {
 	case errExpiredSignature.Selector():
 		return fmt.Errorf("%w: %w", ErrExpiredSignature, err)
 	case errInvalidSigner.Selector():

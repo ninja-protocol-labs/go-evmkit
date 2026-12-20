@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"encoding/binary"
 	"math/big"
+	"math/bits"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -318,5 +320,70 @@ func FuzzMulDiv(f *testing.F) {
 			e.Neg(e)
 		}
 		require.Zero(t, BigMulDiv(x, b, d).Cmp(e))
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzIsPow2$' -fuzztime=10s ./core/ops
+func FuzzIsPow2(f *testing.F) {
+	f.Add(uint64(0))
+	f.Add(uint64(1))
+	f.Add(uint64(1) << 63)
+	f.Add(^uint64(0))
+	f.Fuzz(func(t *testing.T, x uint64) {
+		require.Equal(t, bits.OnesCount64(x) == 1, IsPow2(x))
+		require.Equal(t, int64(x) > 0 && bits.OnesCount64(x) == 1, IsPow2(int64(x)))
+		require.Equal(t, bits.OnesCount32(uint32(x)) == 1, IsPow2(uint32(x)))
+		require.Equal(t, int32(x) > 0 && bits.OnesCount32(uint32(x)) == 1, IsPow2(int32(x)))
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzAppend$' -fuzztime=10s ./core/ops
+func FuzzAppend(f *testing.F) {
+	f.Add([]byte{}, uint64(0))
+	f.Add([]byte{0xaa}, ^uint64(0))
+	f.Add([]byte{1, 2, 3}, uint64(1)<<63)
+	f.Fuzz(func(t *testing.T, prefix []byte, v uint64) {
+		before := bytes.Clone(prefix)
+		r := Append(bytes.Clone(prefix), uint16(v))
+		require.Equal(t, binary.BigEndian.AppendUint16(bytes.Clone(prefix), uint16(v)), r)
+		require.Equal(t, uint16(v), Tail[uint16](r))
+		r = Append(bytes.Clone(prefix), int32(v))
+		require.Equal(t, binary.BigEndian.AppendUint32(bytes.Clone(prefix), uint32(v)), r)
+		require.Equal(t, int32(v), Tail[int32](r))
+		r = Append(bytes.Clone(prefix), v)
+		require.Equal(t, binary.BigEndian.AppendUint64(bytes.Clone(prefix), v), r)
+		require.Equal(t, v, Tail[uint64](r))
+		require.Equal(t, before, prefix)
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzASCII$' -fuzztime=10s ./core/ops
+func FuzzASCII(f *testing.F) {
+	f.Add(byte('0'))
+	f.Add(byte('f'))
+	f.Add(byte('G'))
+	f.Add(byte(0xff))
+	f.Fuzz(func(t *testing.T, c byte) {
+		require.Equal(t, strings.IndexByte("0123456789", c) >= 0, IsDigit(c))
+		require.Equal(t, strings.IndexByte("abcdefghijklmnopqrstuvwxyz", c) >= 0, IsLower(c))
+		require.Equal(t, strings.IndexByte("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ", c) >= 0, IsAlpha(c))
+		require.Equal(t, strings.IndexByte("0123456789abcdefABCDEF", c) >= 0, IsHexDigit(c))
+		require.Equal(t, strings.IndexByte("ABCDEFGHIJKLMNOPQRSTUVWXYZ", c) >= 0, IsUpper(c))
+		require.Equal(t, strings.IndexByte("0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ", c) >= 0, IsAlnum(c))
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzASCIIStrings$' -fuzztime=10s ./core/ops
+func FuzzASCIIStrings(f *testing.F) {
+	f.Add("")
+	f.Add("0123")
+	f.Add("d8dA6BF26964aF9D7eEd9e03E53415D37aA96045")
+	f.Add("abcXYZ")
+	f.Add("é1")
+	f.Fuzz(func(t *testing.T, s string) {
+		require.Equal(t, s != "" && strings.Trim(s, "0123456789") == "", IsDigits(s))
+		lower := strings.ContainsFunc(s, func(r rune) bool { return r >= 'a' && r <= 'z' })
+		upper := strings.ContainsFunc(s, func(r rune) bool { return r >= 'A' && r <= 'Z' })
+		require.Equal(t, lower && upper, HasMixedCase(s))
 	})
 }

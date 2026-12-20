@@ -2,10 +2,10 @@ package erc4337
 
 import (
 	_ "embed"
-	"math/big"
 	"strings"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
@@ -41,7 +41,7 @@ const transactionGas = 21_000
 const callGasTolerance = 1000
 
 // estimationBalance is the sender balance EstimateUserOperationGas sets so any prefund at the estimation ceilings is payable.
-var estimationBalance = new(big.Int).Lsh(big.NewInt(1), 128)
+var estimationBalance = ops.Pow2(128)
 
 // simulationCallOptions copies opts with a cloned StateOverride that also puts version's EntryPointSimulations code at contract.
 func simulationCallOptions(opts *bind.CallOptions, contract *types.Address, version Version) *bind.CallOptions {

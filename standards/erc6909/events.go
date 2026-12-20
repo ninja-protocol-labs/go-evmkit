@@ -16,9 +16,7 @@ func ExtractOperatorSets(logs []core.Log) ([]OperatorSetEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !operatorSetEvent.Matches(topic0) || len(log.Topics) != operatorSetEvent.TopicCount() {
+		if !operatorSetEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != operatorSetEvent.TopicCount() {
 			continue
 		}
 
@@ -54,9 +52,7 @@ func ExtractApprovals(logs []core.Log) ([]ApprovalEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !approvalEvent.Matches(topic0) || len(log.Topics) != approvalEvent.TopicCount() {
+		if !approvalEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != approvalEvent.TopicCount() {
 			continue
 		}
 
@@ -96,9 +92,7 @@ func ExtractTransfers(logs []core.Log) ([]TransferEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !transferEvent.Matches(topic0) || len(log.Topics) != transferEvent.TopicCount() {
+		if !transferEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != transferEvent.TopicCount() {
 			continue
 		}
 
@@ -142,9 +136,7 @@ func ExtractNameUpdated(logs []core.Log) ([]NameUpdatedEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !nameUpdatedEvent.Matches(topic0) || len(log.Topics) != nameUpdatedEvent.TopicCount() {
+		if !nameUpdatedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != nameUpdatedEvent.TopicCount() {
 			continue
 		}
 
@@ -176,9 +168,7 @@ func ExtractSymbolUpdated(logs []core.Log) ([]SymbolUpdatedEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !symbolUpdatedEvent.Matches(topic0) || len(log.Topics) != symbolUpdatedEvent.TopicCount() {
+		if !symbolUpdatedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != symbolUpdatedEvent.TopicCount() {
 			continue
 		}
 
@@ -210,9 +200,7 @@ func ExtractDecimalsUpdated(logs []core.Log) ([]DecimalsUpdatedEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !decimalsUpdatedEvent.Matches(topic0) || len(log.Topics) != decimalsUpdatedEvent.TopicCount() {
+		if !decimalsUpdatedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != decimalsUpdatedEvent.TopicCount() {
 			continue
 		}
 

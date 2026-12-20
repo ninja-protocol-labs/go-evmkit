@@ -16,9 +16,7 @@ func ExtractStealthMetaAddressSets(logs []core.Log) ([]StealthMetaAddressSetEven
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !stealthMetaAddressSetEvent.Matches(topic0) || len(log.Topics) != stealthMetaAddressSetEvent.TopicCount() {
+		if !stealthMetaAddressSetEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != stealthMetaAddressSetEvent.TopicCount() {
 			continue
 		}
 
@@ -54,9 +52,7 @@ func ExtractNoncesIncremented(logs []core.Log) ([]NonceIncrementedEvent, error) 
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !nonceIncrementedEvent.Matches(topic0) || len(log.Topics) != nonceIncrementedEvent.TopicCount() {
+		if !nonceIncrementedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != nonceIncrementedEvent.TopicCount() {
 			continue
 		}
 

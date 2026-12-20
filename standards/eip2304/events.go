@@ -16,9 +16,7 @@ func ExtractAddressChanges(logs []core.Log) ([]AddressChangedEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !addressChangedEvent.Matches(topic0) || len(log.Topics) != addressChangedEvent.TopicCount() {
+		if !addressChangedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != addressChangedEvent.TopicCount() {
 			continue
 		}
 

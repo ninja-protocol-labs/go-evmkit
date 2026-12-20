@@ -3,24 +3,14 @@ package erc4361
 import (
 	"net/netip"
 	"strings"
+
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 )
 
 // RFC 3986 and RFC 5234 character classes used by the ERC-4361 ABNF.
 
-func isAlpha(c byte) bool {
-	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
-}
-
-func isDigit(c byte) bool {
-	return c >= '0' && c <= '9'
-}
-
-func isHexDigit(c byte) bool {
-	return isDigit(c) || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')
-}
-
 func isUnreserved(c byte) bool {
-	return isAlpha(c) || isDigit(c) || c == '-' || c == '.' || c == '_' || c == '~'
+	return ops.IsAlnum(c) || c == '-' || c == '.' || c == '_' || c == '~'
 }
 
 func isSubDelim(c byte) bool {
@@ -35,7 +25,7 @@ func isGenDelim(c byte) bool {
 func scanPctEncoded(s string, allowed func(byte) bool) bool {
 	for i := 0; i < len(s); i++ {
 		if s[i] == '%' {
-			if i+2 >= len(s) || !isHexDigit(s[i+1]) || !isHexDigit(s[i+2]) {
+			if i+2 >= len(s) || !ops.IsHexDigit(s[i+1]) || !ops.IsHexDigit(s[i+2]) {
 				return false
 			}
 			i += 2
@@ -50,11 +40,11 @@ func scanPctEncoded(s string, allowed func(byte) bool) bool {
 
 // validScheme is RFC 3986 scheme: ALPHA *( ALPHA / DIGIT / "+" / "-" / "." ).
 func validScheme(s string) bool {
-	if s == "" || !isAlpha(s[0]) {
+	if s == "" || !ops.IsAlpha(s[0]) {
 		return false
 	}
 	for i := 1; i < len(s); i++ {
-		if !isAlpha(s[i]) && !isDigit(s[i]) && s[i] != '+' && s[i] != '-' && s[i] != '.' {
+		if !ops.IsAlnum(s[i]) && s[i] != '+' && s[i] != '-' && s[i] != '.' {
 			return false
 		}
 	}
@@ -63,7 +53,7 @@ func validScheme(s string) bool {
 
 // validStatement is ERC-4361 statement: *( reserved / unreserved / " " ), which excludes LF.
 func validStatement(s string) bool {
-	for i := 0; i < len(s); i++ {
+	for i := range len(s) {
 		if !isGenDelim(s[i]) && !isSubDelim(s[i]) && !isUnreserved(s[i]) && s[i] != ' ' {
 			return false
 		}
@@ -105,7 +95,7 @@ func validIPvFuture(s string) bool {
 		return false
 	}
 	for i := 1; i < dot; i++ {
-		if !isHexDigit(s[i]) {
+		if !ops.IsHexDigit(s[i]) {
 			return false
 		}
 	}
@@ -113,7 +103,7 @@ func validIPvFuture(s string) bool {
 	if rest == "" {
 		return false
 	}
-	for i := 0; i < len(rest); i++ {
+	for i := range len(rest) {
 		if !isUnreserved(rest[i]) && !isSubDelim(rest[i]) && rest[i] != ':' {
 			return false
 		}
@@ -131,8 +121,8 @@ func validIPv4InIPv6(s string) bool {
 			return false
 		}
 		n := 0
-		for i := 0; i < len(o); i++ {
-			if !isDigit(o[i]) {
+		for i := range len(o) {
+			if !ops.IsDigit(o[i]) {
 				return false
 			}
 			n = n*10 + int(o[i]-'0')
@@ -167,8 +157,8 @@ func validAuthority(s string) bool {
 	} else if before, after, found := strings.CutLast(hostport, ":"); found {
 		host, port = before, after
 	}
-	for i := 0; i < len(port); i++ {
-		if !isDigit(port[i]) {
+	for i := range len(port) {
+		if !ops.IsDigit(port[i]) {
 			return false
 		}
 	}
@@ -243,8 +233,8 @@ func validNonce(s string) bool {
 	if len(s) < 8 {
 		return false
 	}
-	for i := 0; i < len(s); i++ {
-		if !isAlpha(s[i]) && !isDigit(s[i]) {
+	for i := range len(s) {
+		if !ops.IsAlnum(s[i]) {
 			return false
 		}
 	}

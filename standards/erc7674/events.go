@@ -16,9 +16,7 @@ func ExtractTransientApprovals(logs []core.Log) ([]TransientApprovalEvent, error
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !transientApprovalEvent.Matches(topic0) || len(log.Topics) != transientApprovalEvent.TopicCount() {
+		if !transientApprovalEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != transientApprovalEvent.TopicCount() {
 			continue
 		}
 

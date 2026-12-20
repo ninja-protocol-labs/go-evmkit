@@ -7,6 +7,7 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
@@ -16,7 +17,7 @@ func NewAuthorization(chainID *big.Int, delegate *types.Address, nonce uint64) (
 		return nil, fmt.Errorf("eip7702: newAuthorization: %w", ErrInvalidDelegate)
 	}
 
-	if chainID == nil || chainID.Sign() <= 0 || chainID.BitLen() > 256 {
+	if !ops.IsUint(chainID, 256) || ops.BigIsZero(chainID) {
 		return nil, fmt.Errorf("eip7702: newAuthorization: %w", ErrInvalidChainID)
 	}
 	if nonce == math.MaxUint64 {
@@ -28,7 +29,7 @@ func NewAuthorization(chainID *big.Int, delegate *types.Address, nonce uint64) (
 
 // NewRevocation returns an unsigned authorization that clears the delegation on chainID, which must be in [1, 2^256).
 func NewRevocation(chainID *big.Int, nonce uint64) (*core.Authorization, error) {
-	if chainID == nil || chainID.Sign() <= 0 || chainID.BitLen() > 256 {
+	if !ops.IsUint(chainID, 256) || ops.BigIsZero(chainID) {
 		return nil, fmt.Errorf("eip7702: newRevocation: %w", ErrInvalidChainID)
 	}
 	if nonce == math.MaxUint64 {
@@ -57,11 +58,11 @@ func CheckAuthorization(auth *core.Authorization, authority *types.Address, chai
 	if delegate == nil {
 		return fmt.Errorf("eip7702: checkAuthorization: %w: delegate is nil", bind.ErrInvalidRequest)
 	}
-	if chainID == nil || chainID.Sign() <= 0 || chainID.BitLen() > 256 {
+	if !ops.IsUint(chainID, 256) || ops.BigIsZero(chainID) {
 		return fmt.Errorf("eip7702: checkAuthorization: %w: expected chain id must be positive", ErrInvalidChainID)
 	}
 
-	if auth.ChainID == nil || auth.ChainID.Cmp(chainID) != 0 {
+	if auth.ChainID == nil || !ops.BigEq(auth.ChainID, chainID) {
 		return fmt.Errorf("eip7702: checkAuthorization: %w: %v, want %s", ErrInvalidChainID, auth.ChainID, chainID)
 	}
 	if !auth.Address.Equal(delegate) {

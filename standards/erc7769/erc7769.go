@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"math/big"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc4337"
@@ -187,19 +188,19 @@ func (b *Bundler) EstimateUserOperationGas(ctx context.Context, req *EstimateUse
 		}
 	}
 
-	if preVerificationGas.BitLen() > erc4337.MaxGasValueBits {
+	if !ops.IsUint(preVerificationGas, erc4337.MaxGasValueBits) {
 		return nil, fmt.Errorf("erc7769: estimateUserOperationGas: preVerificationGas %s exceeds uint120, which EntryPoint rejects (AA94)", preVerificationGas)
 	}
-	if verificationGasLimit.BitLen() > erc4337.MaxGasValueBits {
+	if !ops.IsUint(verificationGasLimit, erc4337.MaxGasValueBits) {
 		return nil, fmt.Errorf("erc7769: estimateUserOperationGas: verificationGasLimit %s exceeds uint120, which EntryPoint rejects (AA94)", verificationGasLimit)
 	}
-	if callGasLimit.BitLen() > erc4337.MaxGasValueBits {
+	if !ops.IsUint(callGasLimit, erc4337.MaxGasValueBits) {
 		return nil, fmt.Errorf("erc7769: estimateUserOperationGas: callGasLimit %s exceeds uint120, which EntryPoint rejects (AA94)", callGasLimit)
 	}
-	if paymasterVerificationGasLimit != nil && paymasterVerificationGasLimit.BitLen() > erc4337.MaxGasValueBits {
+	if paymasterVerificationGasLimit != nil && !ops.IsUint(paymasterVerificationGasLimit, erc4337.MaxGasValueBits) {
 		return nil, fmt.Errorf("erc7769: estimateUserOperationGas: paymasterVerificationGasLimit %s exceeds uint120, which EntryPoint rejects (AA94)", paymasterVerificationGasLimit)
 	}
-	if paymasterPostOpGasLimit != nil && paymasterPostOpGasLimit.BitLen() > erc4337.MaxGasValueBits {
+	if paymasterPostOpGasLimit != nil && !ops.IsUint(paymasterPostOpGasLimit, erc4337.MaxGasValueBits) {
 		return nil, fmt.Errorf("erc7769: estimateUserOperationGas: paymasterPostOpGasLimit %s exceeds uint120, which EntryPoint rejects (AA94)", paymasterPostOpGasLimit)
 	}
 
