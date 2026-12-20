@@ -64,31 +64,37 @@ func NewMessage(domain string, address *types.Address, uri string, chainID uint6
 	}
 }
 
+// WithScheme sets the optional URI scheme of the requesting origin.
 func (m *Message) WithScheme(scheme string) *Message {
 	m.Scheme = scheme
 	return m
 }
 
+// WithStatement sets the human-readable statement the user signs.
 func (m *Message) WithStatement(statement string) *Message {
 	m.Statement = &statement
 	return m
 }
 
+// WithExpirationTime sets when the message stops being valid.
 func (m *Message) WithExpirationTime(t time.Time) *Message {
 	m.ExpirationTime = FormatTime(t)
 	return m
 }
 
+// WithNotBefore sets when the message becomes valid.
 func (m *Message) WithNotBefore(t time.Time) *Message {
 	m.NotBefore = FormatTime(t)
 	return m
 }
 
+// WithRequestID sets the relying party request ID.
 func (m *Message) WithRequestID(requestID string) *Message {
 	m.RequestID = &requestID
 	return m
 }
 
+// WithResources sets the resources the user grants access to, copying the slice.
 func (m *Message) WithResources(resources ...string) *Message {
 	m.Resources = append([]string{}, resources...)
 	return m
@@ -379,26 +385,31 @@ func (o *CheckOptions) WithScheme(scheme string) *CheckOptions {
 	return o
 }
 
+// WithDomain requires the message domain to equal domain.
 func (o *CheckOptions) WithDomain(domain string) *CheckOptions {
 	o.Domain = domain
 	return o
 }
 
+// WithURI requires the message URI to equal uri.
 func (o *CheckOptions) WithURI(uri string) *CheckOptions {
 	o.URI = uri
 	return o
 }
 
+// WithNonce requires the message nonce to equal nonce.
 func (o *CheckOptions) WithNonce(nonce string) *CheckOptions {
 	o.Nonce = nonce
 	return o
 }
 
+// WithChainID requires the message chain ID to equal chainID.
 func (o *CheckOptions) WithChainID(chainID uint64) *CheckOptions {
 	o.ChainID = chainID
 	return o
 }
 
+// WithTime checks the validity window at t instead of now.
 func (o *CheckOptions) WithTime(t time.Time) *CheckOptions {
 	o.Time = t
 	return o

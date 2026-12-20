@@ -263,10 +263,12 @@ func NewAccountRolesError(err error, resource, roleBitmap *big.Int, account *typ
 	}
 }
 
+// Error formats the revert with its decoded arguments.
 func (e *AccountRolesError) Error() string {
 	return fmt.Sprintf("%s: resource %s, roles 0x%x, account %s", e.Err, e.Resource, e.RoleBitmap, e.Account)
 }
 
+// Unwrap returns Err, the sentinel for this revert, so errors.Is matches it.
 func (e *AccountRolesError) Unwrap() error {
 	return e.Err
 }
@@ -286,10 +288,12 @@ func NewAssigneesError(err error, resource, role *big.Int) *AssigneesError {
 	}
 }
 
+// Error formats the revert with its decoded arguments.
 func (e *AssigneesError) Error() string {
 	return fmt.Sprintf("%s: resource %s, roles 0x%x", e.Err, e.Resource, e.Role)
 }
 
+// Unwrap returns Err, the sentinel for this revert, so errors.Is matches it.
 func (e *AssigneesError) Unwrap() error {
 	return e.Err
 }
@@ -305,10 +309,12 @@ func NewInvalidRoleBitmapError(roleBitmap *big.Int) *InvalidRoleBitmapError {
 	}
 }
 
+// Error formats the revert with its decoded arguments.
 func (e *InvalidRoleBitmapError) Error() string {
 	return fmt.Sprintf("%s: 0x%x", ErrInvalidRoleBitmap, e.RoleBitmap)
 }
 
+// Unwrap returns ErrInvalidRoleBitmap, so errors.Is matches it.
 func (e *InvalidRoleBitmapError) Unwrap() error {
 	return ErrInvalidRoleBitmap
 }

@@ -58,6 +58,7 @@ type codepointMapping struct {
 	to   []rune
 }
 
+// UnmarshalJSON reads the spec pair [from, to].
 func (m *codepointMapping) UnmarshalJSON(b []byte) error {
 	var pair [2]json.RawMessage
 	if err := json.Unmarshal(b, &pair); err != nil {
@@ -74,6 +75,7 @@ type fencedEntry struct {
 	name string
 }
 
+// UnmarshalJSON reads the spec pair [codepoint, name].
 func (f *fencedEntry) UnmarshalJSON(b []byte) error {
 	var pair [2]json.RawMessage
 	if err := json.Unmarshal(b, &pair); err != nil {

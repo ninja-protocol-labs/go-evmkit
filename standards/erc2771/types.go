@@ -376,10 +376,12 @@ func NewInvalidSignerError(signer, from *types.Address) *InvalidSignerError {
 	}
 }
 
+// Error formats the revert with its decoded arguments.
 func (e *InvalidSignerError) Error() string {
 	return fmt.Sprintf("%s: recovered %s, request from %s", ErrInvalidSigner, e.Signer, e.From)
 }
 
+// Unwrap returns ErrInvalidSigner, so errors.Is matches it.
 func (e *InvalidSignerError) Unwrap() error {
 	return ErrInvalidSigner
 }
@@ -397,10 +399,12 @@ func NewMismatchedValueError(requestedValue, msgValue *big.Int) *MismatchedValue
 	}
 }
 
+// Error formats the revert with its decoded arguments.
 func (e *MismatchedValueError) Error() string {
 	return fmt.Sprintf("%s: requested %s, sent %s", ErrMismatchedValue, e.RequestedValue, e.MsgValue)
 }
 
+// Unwrap returns ErrMismatchedValue, so errors.Is matches it.
 func (e *MismatchedValueError) Unwrap() error {
 	return ErrMismatchedValue
 }
@@ -416,10 +420,12 @@ func NewExpiredRequestError(deadline uint64) *ExpiredRequestError {
 	}
 }
 
+// Error formats the revert with its decoded arguments.
 func (e *ExpiredRequestError) Error() string {
 	return fmt.Sprintf("%s: deadline %d", ErrExpiredRequest, e.Deadline)
 }
 
+// Unwrap returns ErrExpiredRequest, so errors.Is matches it.
 func (e *ExpiredRequestError) Unwrap() error {
 	return ErrExpiredRequest
 }
@@ -437,10 +443,12 @@ func NewUntrustfulTargetError(target, forwarder *types.Address) *UntrustfulTarge
 	}
 }
 
+// Error formats the revert with its decoded arguments.
 func (e *UntrustfulTargetError) Error() string {
 	return fmt.Sprintf("%s: %s does not trust forwarder %s", ErrUntrustfulTarget, e.Target, e.Forwarder)
 }
 
+// Unwrap returns ErrUntrustfulTarget, so errors.Is matches it.
 func (e *UntrustfulTargetError) Unwrap() error {
 	return ErrUntrustfulTarget
 }

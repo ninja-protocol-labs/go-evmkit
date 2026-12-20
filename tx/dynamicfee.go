@@ -115,6 +115,7 @@ func (c *DynamicFeeTxConfigurator) WithStateOverride(override *rpc.StateOverride
 	return c
 }
 
+// From returns a copy of the sender.
 func (c *DynamicFeeTxConfigurator) From() *types.Address {
 	if c == nil || c.from == nil {
 		return nil
@@ -122,34 +123,49 @@ func (c *DynamicFeeTxConfigurator) From() *types.Address {
 	return c.from.Copy()
 }
 
+// To returns a copy of the recipient, nil for a contract creation.
 func (c *DynamicFeeTxConfigurator) To() *types.Address {
-	if c.to == nil {
+	if c == nil || c.to == nil {
 		return nil
 	}
 	return c.to.Copy()
 }
 
+// Value returns a copy of the value sent.
 func (c *DynamicFeeTxConfigurator) Value() *big.Int {
+	if c == nil {
+		return nil
+	}
 	return ops.BigCopy(c.value)
 }
 
+// Data returns a copy of the calldata.
 func (c *DynamicFeeTxConfigurator) Data() []byte {
+	if c == nil {
+		return nil
+	}
 	return bytes.Clone(c.data)
 }
 
+// ChainID returns a copy of the chain ID, nil when the Builder should fetch it.
 func (c *DynamicFeeTxConfigurator) ChainID() *big.Int {
+	if c == nil {
+		return nil
+	}
 	return ops.BigCopy(c.chainID)
 }
 
+// Nonce returns a copy of the nonce, nil when the Builder should fetch it.
 func (c *DynamicFeeTxConfigurator) Nonce() *uint64 {
-	if c.nonce == nil {
+	if c == nil || c.nonce == nil {
 		return nil
 	}
 	return new(*c.nonce)
 }
 
+// GasLimit returns a copy of the gas limit, nil when the Builder should estimate it.
 func (c *DynamicFeeTxConfigurator) GasLimit() *uint64 {
-	if c.gasLimit == nil {
+	if c == nil || c.gasLimit == nil {
 		return nil
 	}
 	return new(*c.gasLimit)
@@ -157,15 +173,25 @@ func (c *DynamicFeeTxConfigurator) GasLimit() *uint64 {
 
 // GasTipCap is nil when the Builder should fetch it.
 func (c *DynamicFeeTxConfigurator) GasTipCap() *big.Int {
+	if c == nil {
+		return nil
+	}
 	return ops.BigCopy(c.gasTipCap)
 }
 
 // GasFeeCap is nil when the Builder should derive it from the next base fee.
 func (c *DynamicFeeTxConfigurator) GasFeeCap() *big.Int {
+	if c == nil {
+		return nil
+	}
 	return ops.BigCopy(c.gasFeeCap)
 }
 
+// AccessList returns a copy of the access list.
 func (c *DynamicFeeTxConfigurator) AccessList() core.AccessList {
+	if c == nil {
+		return nil
+	}
 	return c.accessList.Copy()
 }
 

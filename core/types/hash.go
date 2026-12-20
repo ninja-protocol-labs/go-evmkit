@@ -35,6 +35,7 @@ func NewHashFromHex(s string) (*Hash, error) {
 	return NewHashFromBytes(b), nil
 }
 
+// MustNewHashFromHex is NewHashFromHex for constants, panicking on an invalid string.
 func MustNewHashFromHex(s string) *Hash {
 	a, err := NewHashFromHex(s)
 	if err != nil {

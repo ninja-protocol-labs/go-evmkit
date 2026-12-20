@@ -188,10 +188,12 @@ func NewTokenError(err error, tokenID *big.Int) *TokenError {
 	}
 }
 
+// Error formats the revert with its decoded arguments.
 func (e *TokenError) Error() string {
 	return fmt.Sprintf("%s: token 0x%064x", e.Err, e.TokenID)
 }
 
+// Unwrap returns Err, the sentinel for this revert, so errors.Is matches it.
 func (e *TokenError) Unwrap() error {
 	return e.Err
 }
@@ -207,10 +209,12 @@ func NewUnauthorizedCallerError(caller *types.Address) *UnauthorizedCallerError 
 	}
 }
 
+// Error formats the revert with its decoded arguments.
 func (e *UnauthorizedCallerError) Error() string {
 	return fmt.Sprintf("%s: %s", ErrUnauthorizedCaller, e.Caller)
 }
 
+// Unwrap returns ErrUnauthorizedCaller, so errors.Is matches it.
 func (e *UnauthorizedCallerError) Unwrap() error {
 	return ErrUnauthorizedCaller
 }

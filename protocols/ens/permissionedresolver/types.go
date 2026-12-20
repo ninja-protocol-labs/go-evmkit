@@ -1076,10 +1076,12 @@ func NewUnsupportedProfileError(selector [4]byte) *UnsupportedProfileError {
 	}
 }
 
+// Error formats the revert with its decoded arguments.
 func (e *UnsupportedProfileError) Error() string {
 	return fmt.Sprintf("%s: 0x%x", ErrUnsupportedResolverProfile, e.Selector)
 }
 
+// Unwrap returns ErrUnsupportedResolverProfile, so errors.Is matches it.
 func (e *UnsupportedProfileError) Unwrap() error {
 	return ErrUnsupportedResolverProfile
 }
@@ -1095,10 +1097,12 @@ func NewInvalidContentTypeError(contentType *big.Int) *InvalidContentTypeError {
 	}
 }
 
+// Error formats the revert with its decoded arguments.
 func (e *InvalidContentTypeError) Error() string {
 	return fmt.Sprintf("%s: %s", ErrInvalidContentType, e.ContentType)
 }
 
+// Unwrap returns ErrInvalidContentType, so errors.Is matches it.
 func (e *InvalidContentTypeError) Unwrap() error {
 	return ErrInvalidContentType
 }
@@ -1116,10 +1120,12 @@ func NewBytesError(err error, value []byte) *BytesError {
 	}
 }
 
+// Error formats the revert with its decoded arguments.
 func (e *BytesError) Error() string {
 	return fmt.Sprintf("%s: 0x%x", e.Err, e.Value)
 }
 
+// Unwrap returns Err, the sentinel for this revert, so errors.Is matches it.
 func (e *BytesError) Unwrap() error {
 	return e.Err
 }

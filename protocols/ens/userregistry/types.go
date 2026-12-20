@@ -80,10 +80,12 @@ func NewUpgradeTargetNotApprovedError(implementation *types.Address) *UpgradeTar
 	}
 }
 
+// Error formats the revert with its decoded arguments.
 func (e *UpgradeTargetNotApprovedError) Error() string {
 	return fmt.Sprintf("%s: %s", ErrUpgradeTargetNotApproved, e.Implementation)
 }
 
+// Unwrap returns ErrUpgradeTargetNotApproved, so errors.Is matches it.
 func (e *UpgradeTargetNotApprovedError) Unwrap() error {
 	return ErrUpgradeTargetNotApproved
 }

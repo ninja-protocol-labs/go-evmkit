@@ -251,6 +251,7 @@ func (a *Authorization) SigningHash() (*types.Hash, error) {
 	return Keccak256(append([]byte{authorizationMagic}, enc...)), nil
 }
 
+// Sign signs SigningHash with s and stores the result in Signature.
 func (a *Authorization) Sign(s Signer) error {
 	digest, err := a.SigningHash()
 	if err != nil {
@@ -359,6 +360,7 @@ type LegacyTx struct {
 	Signature *types.Signature // nil until signed
 }
 
+// Type returns LegacyTxType.
 func (*LegacyTx) Type() TxType {
 	return LegacyTxType
 }
@@ -442,6 +444,7 @@ func (tx *LegacyTx) SigningHash() (*types.Hash, error) {
 	return Keccak256(payload), nil
 }
 
+// Sign signs SigningHash with s and stores the result in Signature.
 func (tx *LegacyTx) Sign(s Signer) error {
 	digest, err := tx.SigningHash()
 	if err != nil {
@@ -490,6 +493,7 @@ func (tx *LegacyTx) EncodeRLP() ([]byte, error) {
 	return enc, nil
 }
 
+// Hash returns keccak256 of EncodeRLP, the transaction hash, and fails with ErrUnsigned before Sign.
 func (tx *LegacyTx) Hash() (*types.Hash, error) {
 	enc, err := tx.EncodeRLP()
 	if err != nil {
@@ -586,6 +590,7 @@ type DynamicFeeTx struct {
 	Signature *types.Signature // nil until signed
 }
 
+// Type returns DynamicFeeTxType.
 func (*DynamicFeeTx) Type() TxType {
 	return DynamicFeeTxType
 }
@@ -676,6 +681,7 @@ func (tx *DynamicFeeTx) SigningHash() (*types.Hash, error) {
 	return Keccak256(payload), nil
 }
 
+// Sign signs SigningHash with s and stores the result in Signature.
 func (tx *DynamicFeeTx) Sign(s Signer) error {
 	digest, err := tx.SigningHash()
 	if err != nil {
@@ -724,6 +730,7 @@ func (tx *DynamicFeeTx) EncodeRLP() ([]byte, error) {
 	return append([]byte{byte(DynamicFeeTxType)}, enc...), nil
 }
 
+// Hash returns keccak256 of EncodeRLP, the transaction hash, and fails with ErrUnsigned before Sign.
 func (tx *DynamicFeeTx) Hash() (*types.Hash, error) {
 	enc, err := tx.EncodeRLP()
 	if err != nil {
@@ -824,6 +831,7 @@ type SetCodeTx struct {
 	Signature *types.Signature // nil until signed
 }
 
+// Type returns SetCodeTxType.
 func (*SetCodeTx) Type() TxType {
 	return SetCodeTxType
 }
@@ -934,6 +942,7 @@ func (tx *SetCodeTx) SigningHash() (*types.Hash, error) {
 	return Keccak256(payload), nil
 }
 
+// Sign signs SigningHash with s and stores the result in Signature.
 func (tx *SetCodeTx) Sign(s Signer) error {
 	digest, err := tx.SigningHash()
 	if err != nil {
@@ -983,6 +992,7 @@ func (tx *SetCodeTx) EncodeRLP() ([]byte, error) {
 	return append([]byte{byte(SetCodeTxType)}, enc...), nil
 }
 
+// Hash returns keccak256 of EncodeRLP, the transaction hash, and fails with ErrUnsigned before Sign.
 func (tx *SetCodeTx) Hash() (*types.Hash, error) {
 	enc, err := tx.EncodeRLP()
 	if err != nil {

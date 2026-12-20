@@ -27,6 +27,7 @@ const (
 	ContractCode
 )
 
+// String returns empty, delegated or contract.
 func (k CodeKind) String() string {
 	switch k {
 	case EmptyCode:

@@ -57,6 +57,7 @@ func NewV3SwapExactInInput(recipient *types.Address, amountIn, amountOutMin *big
 	}
 }
 
+// Command returns CommandV3SwapExactIn.
 func (*V3SwapExactInInput) Command() Command {
 	return CommandV3SwapExactIn
 }
@@ -105,6 +106,7 @@ func (in *V3SwapExactInInput) Validate() error {
 	return nil
 }
 
+// Encode validates in and returns the CommandV3SwapExactIn input bytes.
 func (in *V3SwapExactInInput) Encode() ([]byte, error) {
 	if err := in.Validate(); err != nil {
 		return nil, fmt.Errorf("universalrouter: encode %s: %w", CommandV3SwapExactIn, err)
@@ -144,6 +146,7 @@ func NewV3SwapExactOutInput(recipient *types.Address, amountOut, amountInMax *bi
 	}
 }
 
+// Command returns CommandV3SwapExactOut.
 func (*V3SwapExactOutInput) Command() Command {
 	return CommandV3SwapExactOut
 }
@@ -192,6 +195,7 @@ func (in *V3SwapExactOutInput) Validate() error {
 	return nil
 }
 
+// Encode validates in and returns the CommandV3SwapExactOut input bytes.
 func (in *V3SwapExactOutInput) Encode() ([]byte, error) {
 	if err := in.Validate(); err != nil {
 		return nil, fmt.Errorf("universalrouter: encode %s: %w", CommandV3SwapExactOut, err)
@@ -225,6 +229,7 @@ func NewPermit2TransferFromInput(token, recipient *types.Address, amount *big.In
 	}
 }
 
+// Command returns CommandPermit2TransferFrom.
 func (*Permit2TransferFromInput) Command() Command {
 	return CommandPermit2TransferFrom
 }
@@ -253,6 +258,7 @@ func (in *Permit2TransferFromInput) Validate() error {
 	return nil
 }
 
+// Encode validates in and returns the CommandPermit2TransferFrom input bytes.
 func (in *Permit2TransferFromInput) Encode() ([]byte, error) {
 	if err := in.Validate(); err != nil {
 		return nil, fmt.Errorf("universalrouter: encode %s: %w", CommandPermit2TransferFrom, err)
@@ -279,6 +285,7 @@ func NewPermit2PermitBatchInput(permitBatch *permit2.PermitBatch, signature []by
 	}
 }
 
+// Command returns CommandPermit2PermitBatch.
 func (*Permit2PermitBatchInput) Command() Command {
 	return CommandPermit2PermitBatch
 }
@@ -341,6 +348,7 @@ func (in *Permit2PermitBatchInput) Validate() error {
 	return nil
 }
 
+// Encode validates in and returns the CommandPermit2PermitBatch input bytes.
 func (in *Permit2PermitBatchInput) Encode() ([]byte, error) {
 	if err := in.Validate(); err != nil {
 		return nil, fmt.Errorf("universalrouter: encode %s: %w", CommandPermit2PermitBatch, err)
@@ -374,6 +382,7 @@ func NewSweepInput(token, recipient *types.Address, amountMin *big.Int) *SweepIn
 	}
 }
 
+// Command returns CommandSweep.
 func (*SweepInput) Command() Command {
 	return CommandSweep
 }
@@ -402,6 +411,7 @@ func (in *SweepInput) Validate() error {
 	return nil
 }
 
+// Encode validates in and returns the CommandSweep input bytes.
 func (in *SweepInput) Encode() ([]byte, error) {
 	if err := in.Validate(); err != nil {
 		return nil, fmt.Errorf("universalrouter: encode %s: %w", CommandSweep, err)
@@ -430,6 +440,7 @@ func NewTransferInput(token, recipient *types.Address, value *big.Int) *Transfer
 	}
 }
 
+// Command returns CommandTransfer.
 func (*TransferInput) Command() Command {
 	return CommandTransfer
 }
@@ -457,6 +468,7 @@ func (in *TransferInput) Validate() error {
 	return nil
 }
 
+// Encode validates in and returns the CommandTransfer input bytes.
 func (in *TransferInput) Encode() ([]byte, error) {
 	if err := in.Validate(); err != nil {
 		return nil, fmt.Errorf("universalrouter: encode %s: %w", CommandTransfer, err)
@@ -485,6 +497,7 @@ func NewPayPortionInput(token, recipient *types.Address, bips *big.Int) *PayPort
 	}
 }
 
+// Command returns CommandPayPortion.
 func (*PayPortionInput) Command() Command {
 	return CommandPayPortion
 }
@@ -516,6 +529,7 @@ func (in *PayPortionInput) Validate() error {
 	return nil
 }
 
+// Encode validates in and returns the CommandPayPortion input bytes.
 func (in *PayPortionInput) Encode() ([]byte, error) {
 	if err := in.Validate(); err != nil {
 		return nil, fmt.Errorf("universalrouter: encode %s: %w", CommandPayPortion, err)
@@ -544,6 +558,7 @@ func NewPayPortionFullPrecisionInput(token, recipient *types.Address, portion *b
 	}
 }
 
+// Command returns CommandPayPortionFullPrecision.
 func (*PayPortionFullPrecisionInput) Command() Command {
 	return CommandPayPortionFullPrecision
 }
@@ -575,6 +590,7 @@ func (in *PayPortionFullPrecisionInput) Validate() error {
 	return nil
 }
 
+// Encode validates in and returns the CommandPayPortionFullPrecision input bytes.
 func (in *PayPortionFullPrecisionInput) Encode() ([]byte, error) {
 	if err := in.Validate(); err != nil {
 		return nil, fmt.Errorf("universalrouter: encode %s: %w", CommandPayPortionFullPrecision, err)
@@ -609,6 +625,7 @@ func NewV2SwapExactInInput(recipient *types.Address, amountIn, amountOutMin *big
 	}
 }
 
+// Command returns CommandV2SwapExactIn.
 func (*V2SwapExactInInput) Command() Command {
 	return CommandV2SwapExactIn
 }
@@ -656,6 +673,7 @@ func (in *V2SwapExactInInput) Validate() error {
 	return nil
 }
 
+// Encode validates in and returns the CommandV2SwapExactIn input bytes.
 func (in *V2SwapExactInInput) Encode() ([]byte, error) {
 	if err := in.Validate(); err != nil {
 		return nil, fmt.Errorf("universalrouter: encode %s: %w", CommandV2SwapExactIn, err)
@@ -700,6 +718,7 @@ func NewV2SwapExactOutInput(recipient *types.Address, amountOut, amountInMax *bi
 	}
 }
 
+// Command returns CommandV2SwapExactOut.
 func (*V2SwapExactOutInput) Command() Command {
 	return CommandV2SwapExactOut
 }
@@ -747,6 +766,7 @@ func (in *V2SwapExactOutInput) Validate() error {
 	return nil
 }
 
+// Encode validates in and returns the CommandV2SwapExactOut input bytes.
 func (in *V2SwapExactOutInput) Encode() ([]byte, error) {
 	if err := in.Validate(); err != nil {
 		return nil, fmt.Errorf("universalrouter: encode %s: %w", CommandV2SwapExactOut, err)
@@ -783,6 +803,7 @@ func NewPermit2PermitInput(permitSingle *permit2.PermitSingle, signature []byte)
 	}
 }
 
+// Command returns CommandPermit2Permit.
 func (*Permit2PermitInput) Command() Command {
 	return CommandPermit2Permit
 }
@@ -843,6 +864,7 @@ func (in *Permit2PermitInput) Validate() error {
 	return nil
 }
 
+// Encode validates in and returns the CommandPermit2Permit input bytes.
 func (in *Permit2PermitInput) Encode() ([]byte, error) {
 	if err := in.Validate(); err != nil {
 		return nil, fmt.Errorf("universalrouter: encode %s: %w", CommandPermit2Permit, err)
@@ -870,6 +892,7 @@ func NewWrapETHInput(recipient *types.Address, amount *big.Int) *WrapETHInput {
 	}
 }
 
+// Command returns CommandWrapETH.
 func (*WrapETHInput) Command() Command {
 	return CommandWrapETH
 }
@@ -894,6 +917,7 @@ func (in *WrapETHInput) Validate() error {
 	return nil
 }
 
+// Encode validates in and returns the CommandWrapETH input bytes.
 func (in *WrapETHInput) Encode() ([]byte, error) {
 	if err := in.Validate(); err != nil {
 		return nil, fmt.Errorf("universalrouter: encode %s: %w", CommandWrapETH, err)
@@ -920,6 +944,7 @@ func NewUnwrapWETHInput(recipient *types.Address, amountMin *big.Int) *UnwrapWET
 	}
 }
 
+// Command returns CommandUnwrapWETH.
 func (*UnwrapWETHInput) Command() Command {
 	return CommandUnwrapWETH
 }
@@ -944,6 +969,7 @@ func (in *UnwrapWETHInput) Validate() error {
 	return nil
 }
 
+// Encode validates in and returns the CommandUnwrapWETH input bytes.
 func (in *UnwrapWETHInput) Encode() ([]byte, error) {
 	if err := in.Validate(); err != nil {
 		return nil, fmt.Errorf("universalrouter: encode %s: %w", CommandUnwrapWETH, err)
@@ -968,6 +994,7 @@ func NewPermit2TransferFromBatchInput(details []permit2.AllowanceTransferDetails
 	}
 }
 
+// Command returns CommandPermit2TransferFromBatch.
 func (*Permit2TransferFromBatchInput) Command() Command {
 	return CommandPermit2TransferFromBatch
 }
@@ -1005,6 +1032,7 @@ func (in *Permit2TransferFromBatchInput) Validate() error {
 	return nil
 }
 
+// Encode validates in and returns the CommandPermit2TransferFromBatch input bytes.
 func (in *Permit2TransferFromBatchInput) Encode() ([]byte, error) {
 	if err := in.Validate(); err != nil {
 		return nil, fmt.Errorf("universalrouter: encode %s: %w", CommandPermit2TransferFromBatch, err)
@@ -1038,6 +1066,7 @@ func NewBalanceCheckERC20Input(owner, token *types.Address, minBalance *big.Int)
 	}
 }
 
+// Command returns CommandBalanceCheckERC20.
 func (*BalanceCheckERC20Input) Command() Command {
 	return CommandBalanceCheckERC20
 }
@@ -1065,6 +1094,7 @@ func (in *BalanceCheckERC20Input) Validate() error {
 	return nil
 }
 
+// Encode validates in and returns the CommandBalanceCheckERC20 input bytes.
 func (in *BalanceCheckERC20Input) Encode() ([]byte, error) {
 	if err := in.Validate(); err != nil {
 		return nil, fmt.Errorf("universalrouter: encode %s: %w", CommandBalanceCheckERC20, err)
@@ -1096,6 +1126,7 @@ func NewV4SwapInputFromPlanner(planner *v4.Planner) *V4SwapInput {
 	return NewV4SwapInput(planner.Actions(), planner.Params())
 }
 
+// Command returns CommandV4Swap.
 func (*V4SwapInput) Command() Command {
 	return CommandV4Swap
 }
@@ -1116,6 +1147,7 @@ func (in *V4SwapInput) Validate() error {
 	return nil
 }
 
+// Encode validates in and returns the CommandV4Swap input bytes.
 func (in *V4SwapInput) Encode() ([]byte, error) {
 	if err := in.Validate(); err != nil {
 		return nil, fmt.Errorf("universalrouter: encode %s: %w", CommandV4Swap, err)
@@ -1140,6 +1172,7 @@ func NewV3PositionManagerPermitInput(calldata []byte) *V3PositionManagerPermitIn
 	}
 }
 
+// Command returns CommandV3PositionManagerPermit.
 func (*V3PositionManagerPermitInput) Command() Command {
 	return CommandV3PositionManagerPermit
 }
@@ -1160,6 +1193,7 @@ func (in *V3PositionManagerPermitInput) Validate() error {
 	return nil
 }
 
+// Encode validates in and returns the CommandV3PositionManagerPermit input bytes.
 func (in *V3PositionManagerPermitInput) Encode() ([]byte, error) {
 	if err := in.Validate(); err != nil {
 		return nil, fmt.Errorf("universalrouter: encode %s: %w", CommandV3PositionManagerPermit, err)
@@ -1179,6 +1213,7 @@ func NewV3PositionManagerCallInput(calldata []byte) *V3PositionManagerCallInput 
 	}
 }
 
+// Command returns CommandV3PositionManagerCall.
 func (*V3PositionManagerCallInput) Command() Command {
 	return CommandV3PositionManagerCall
 }
@@ -1200,6 +1235,7 @@ func (in *V3PositionManagerCallInput) Validate() error {
 	return nil
 }
 
+// Encode validates in and returns the CommandV3PositionManagerCall input bytes.
 func (in *V3PositionManagerCallInput) Encode() ([]byte, error) {
 	if err := in.Validate(); err != nil {
 		return nil, fmt.Errorf("universalrouter: encode %s: %w", CommandV3PositionManagerCall, err)
@@ -1221,6 +1257,7 @@ func NewV4InitializePoolInput(key *v4.PoolKey, sqrtPriceX96 *big.Int) *V4Initial
 	}
 }
 
+// Command returns CommandV4InitializePool.
 func (*V4InitializePoolInput) Command() Command {
 	return CommandV4InitializePool
 }
@@ -1271,6 +1308,7 @@ func (in *V4InitializePoolInput) Validate() error {
 	return nil
 }
 
+// Encode validates in and returns the CommandV4InitializePool input bytes.
 func (in *V4InitializePoolInput) Encode() ([]byte, error) {
 	if err := in.Validate(); err != nil {
 		return nil, fmt.Errorf("universalrouter: encode %s: %w", CommandV4InitializePool, err)
@@ -1296,6 +1334,7 @@ func NewV4PositionManagerCallInput(calldata []byte) *V4PositionManagerCallInput 
 	}
 }
 
+// Command returns CommandV4PositionManagerCall.
 func (*V4PositionManagerCallInput) Command() Command {
 	return CommandV4PositionManagerCall
 }
@@ -1337,6 +1376,7 @@ func (in *V4PositionManagerCallInput) Validate() error {
 	return nil
 }
 
+// Encode validates in and returns the CommandV4PositionManagerCall input bytes.
 func (in *V4PositionManagerCallInput) Encode() ([]byte, error) {
 	if err := in.Validate(); err != nil {
 		return nil, fmt.Errorf("universalrouter: encode %s: %w", CommandV4PositionManagerCall, err)
@@ -1356,6 +1396,7 @@ func NewExecuteSubPlanInput(plan *Planner) *ExecuteSubPlanInput {
 	}
 }
 
+// Command returns CommandExecuteSubPlan.
 func (*ExecuteSubPlanInput) Command() Command {
 	return CommandExecuteSubPlan
 }
@@ -1376,6 +1417,7 @@ func (in *ExecuteSubPlanInput) Validate() error {
 	return nil
 }
 
+// Encode validates in and returns the CommandExecuteSubPlan input bytes.
 func (in *ExecuteSubPlanInput) Encode() ([]byte, error) {
 	if err := in.Validate(); err != nil {
 		return nil, fmt.Errorf("universalrouter: encode %s: %w", CommandExecuteSubPlan, err)
@@ -1434,6 +1476,7 @@ func NewAcrossV4DepositV3Input(depositor, recipient, inputToken, outputToken *ty
 	}
 }
 
+// Command returns CommandAcrossV4DepositV3.
 func (*AcrossV4DepositV3Input) Command() Command {
 	return CommandAcrossV4DepositV3
 }
@@ -1487,6 +1530,7 @@ func (in *AcrossV4DepositV3Input) Validate() error {
 	return nil
 }
 
+// Encode validates in and returns the CommandAcrossV4DepositV3 input bytes.
 func (in *AcrossV4DepositV3Input) Encode() ([]byte, error) {
 	if err := in.Validate(); err != nil {
 		return nil, fmt.Errorf("universalrouter: encode %s: %w", CommandAcrossV4DepositV3, err)

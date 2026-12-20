@@ -16,6 +16,7 @@ const (
 	Testnet
 )
 
+// String returns the lower-case network type name.
 func (nt NetworkType) String() string {
 	switch nt {
 	case Mainnet:
@@ -46,6 +47,7 @@ const (
 	Unichain
 )
 
+// String returns the lower-case network name.
 func (n Network) String() string {
 	switch n {
 	case Arbitrum:

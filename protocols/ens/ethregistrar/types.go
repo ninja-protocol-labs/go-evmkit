@@ -440,10 +440,12 @@ func NewCommitmentTooNewError(commitment [32]byte, validFrom, blockTimestamp uin
 	}
 }
 
+// Error formats the revert with its decoded arguments.
 func (e *CommitmentTooNewError) Error() string {
 	return fmt.Sprintf("%s: 0x%x valid from %d, block time %d", ErrCommitmentTooNew, e.Commitment, e.ValidFrom, e.BlockTimestamp)
 }
 
+// Unwrap returns ErrCommitmentTooNew, so errors.Is matches it.
 func (e *CommitmentTooNewError) Unwrap() error {
 	return ErrCommitmentTooNew
 }
@@ -463,10 +465,12 @@ func NewCommitmentTooOldError(commitment [32]byte, validTo, blockTimestamp uint6
 	}
 }
 
+// Error formats the revert with its decoded arguments.
 func (e *CommitmentTooOldError) Error() string {
 	return fmt.Sprintf("%s: 0x%x valid to %d, block time %d", ErrCommitmentTooOld, e.Commitment, e.ValidTo, e.BlockTimestamp)
 }
 
+// Unwrap returns ErrCommitmentTooOld, so errors.Is matches it.
 func (e *CommitmentTooOldError) Unwrap() error {
 	return ErrCommitmentTooOld
 }
@@ -484,10 +488,12 @@ func NewDurationTooShortError(duration, minDuration uint64) *DurationTooShortErr
 	}
 }
 
+// Error formats the revert with its decoded arguments.
 func (e *DurationTooShortError) Error() string {
 	return fmt.Sprintf("%s: %d < %d", ErrDurationTooShort, e.Duration, e.MinDuration)
 }
 
+// Unwrap returns ErrDurationTooShort, so errors.Is matches it.
 func (e *DurationTooShortError) Unwrap() error {
 	return ErrDurationTooShort
 }

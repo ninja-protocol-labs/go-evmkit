@@ -152,6 +152,7 @@ func NewExecutionFailedError(commandIndex *big.Int, message []byte, cause error)
 	}
 }
 
+// Error names the failing command with its decoded cause, or with the raw revert data.
 func (e *ExecutionFailedError) Error() string {
 	if e.cause != nil {
 		return fmt.Sprintf("%s: command %s: %s", ErrExecutionFailed, e.CommandIndex, e.cause)
@@ -159,10 +160,12 @@ func (e *ExecutionFailedError) Error() string {
 	return fmt.Sprintf("%s: command %s: 0x%x", ErrExecutionFailed, e.CommandIndex, e.Message)
 }
 
+// Unwrap returns ErrExecutionFailed, so errors.Is matches it.
 func (e *ExecutionFailedError) Unwrap() error {
 	return ErrExecutionFailed
 }
 
+// Is reports whether the decoded cause matches target, so errors.Is reaches the inner revert.
 func (e *ExecutionFailedError) Is(target error) bool {
 	return e.cause != nil && errors.Is(e.cause, target)
 }
