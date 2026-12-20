@@ -9,6 +9,7 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc3009"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc7598"
 	mock "github.com/stretchr/testify/mock"
 )
@@ -47,6 +48,80 @@ type IERC7598Writer_Expecter struct {
 
 func (_m *IERC7598Writer) EXPECT() *IERC7598Writer_Expecter {
 	return &IERC7598Writer_Expecter{mock: &_m.Mock}
+}
+
+// CancelAuthorization provides a mock function for the type IERC7598Writer
+func (_mock *IERC7598Writer) CancelAuthorization(ctx context.Context, opts *bind.TransactOptions, req *erc3009.CancelAuthorizationRequest) (core.Transaction, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CancelAuthorization")
+	}
+
+	var r0 core.Transaction
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc3009.CancelAuthorizationRequest) (core.Transaction, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc3009.CancelAuthorizationRequest) core.Transaction); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(core.Transaction)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc3009.CancelAuthorizationRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IERC7598Writer_CancelAuthorization_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CancelAuthorization'
+type IERC7598Writer_CancelAuthorization_Call struct {
+	*mock.Call
+}
+
+// CancelAuthorization is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.TransactOptions
+//   - req *erc3009.CancelAuthorizationRequest
+func (_e *IERC7598Writer_Expecter) CancelAuthorization(ctx any, opts any, req any) *IERC7598Writer_CancelAuthorization_Call {
+	return &IERC7598Writer_CancelAuthorization_Call{Call: _e.mock.On("CancelAuthorization", ctx, opts, req)}
+}
+
+func (_c *IERC7598Writer_CancelAuthorization_Call) Run(run func(ctx context.Context, opts *bind.TransactOptions, req *erc3009.CancelAuthorizationRequest)) *IERC7598Writer_CancelAuthorization_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.TransactOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.TransactOptions)
+		}
+		var arg2 *erc3009.CancelAuthorizationRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc3009.CancelAuthorizationRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IERC7598Writer_CancelAuthorization_Call) Return(transaction core.Transaction, err error) *IERC7598Writer_CancelAuthorization_Call {
+	_c.Call.Return(transaction, err)
+	return _c
+}
+
+func (_c *IERC7598Writer_CancelAuthorization_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc3009.CancelAuthorizationRequest) (core.Transaction, error)) *IERC7598Writer_CancelAuthorization_Call {
+	_c.Call.Return(run)
+	return _c
 }
 
 // CancelWithSignature provides a mock function for the type IERC7598Writer
@@ -123,6 +198,80 @@ func (_c *IERC7598Writer_CancelWithSignature_Call) RunAndReturn(run func(ctx con
 	return _c
 }
 
+// ReceiveWithAuthorization provides a mock function for the type IERC7598Writer
+func (_mock *IERC7598Writer) ReceiveWithAuthorization(ctx context.Context, opts *bind.TransactOptions, req *erc3009.ReceiveWithAuthorizationRequest) (core.Transaction, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ReceiveWithAuthorization")
+	}
+
+	var r0 core.Transaction
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc3009.ReceiveWithAuthorizationRequest) (core.Transaction, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc3009.ReceiveWithAuthorizationRequest) core.Transaction); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(core.Transaction)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc3009.ReceiveWithAuthorizationRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IERC7598Writer_ReceiveWithAuthorization_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ReceiveWithAuthorization'
+type IERC7598Writer_ReceiveWithAuthorization_Call struct {
+	*mock.Call
+}
+
+// ReceiveWithAuthorization is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.TransactOptions
+//   - req *erc3009.ReceiveWithAuthorizationRequest
+func (_e *IERC7598Writer_Expecter) ReceiveWithAuthorization(ctx any, opts any, req any) *IERC7598Writer_ReceiveWithAuthorization_Call {
+	return &IERC7598Writer_ReceiveWithAuthorization_Call{Call: _e.mock.On("ReceiveWithAuthorization", ctx, opts, req)}
+}
+
+func (_c *IERC7598Writer_ReceiveWithAuthorization_Call) Run(run func(ctx context.Context, opts *bind.TransactOptions, req *erc3009.ReceiveWithAuthorizationRequest)) *IERC7598Writer_ReceiveWithAuthorization_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.TransactOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.TransactOptions)
+		}
+		var arg2 *erc3009.ReceiveWithAuthorizationRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc3009.ReceiveWithAuthorizationRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IERC7598Writer_ReceiveWithAuthorization_Call) Return(transaction core.Transaction, err error) *IERC7598Writer_ReceiveWithAuthorization_Call {
+	_c.Call.Return(transaction, err)
+	return _c
+}
+
+func (_c *IERC7598Writer_ReceiveWithAuthorization_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc3009.ReceiveWithAuthorizationRequest) (core.Transaction, error)) *IERC7598Writer_ReceiveWithAuthorization_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // ReceiveWithSignature provides a mock function for the type IERC7598Writer
 func (_mock *IERC7598Writer) ReceiveWithSignature(ctx context.Context, opts *bind.TransactOptions, req *erc7598.ReceiveWithSignatureRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
@@ -193,6 +342,80 @@ func (_c *IERC7598Writer_ReceiveWithSignature_Call) Return(transaction core.Tran
 }
 
 func (_c *IERC7598Writer_ReceiveWithSignature_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc7598.ReceiveWithSignatureRequest) (core.Transaction, error)) *IERC7598Writer_ReceiveWithSignature_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// TransferWithAuthorization provides a mock function for the type IERC7598Writer
+func (_mock *IERC7598Writer) TransferWithAuthorization(ctx context.Context, opts *bind.TransactOptions, req *erc3009.TransferWithAuthorizationRequest) (core.Transaction, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for TransferWithAuthorization")
+	}
+
+	var r0 core.Transaction
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc3009.TransferWithAuthorizationRequest) (core.Transaction, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc3009.TransferWithAuthorizationRequest) core.Transaction); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(core.Transaction)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc3009.TransferWithAuthorizationRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IERC7598Writer_TransferWithAuthorization_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'TransferWithAuthorization'
+type IERC7598Writer_TransferWithAuthorization_Call struct {
+	*mock.Call
+}
+
+// TransferWithAuthorization is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.TransactOptions
+//   - req *erc3009.TransferWithAuthorizationRequest
+func (_e *IERC7598Writer_Expecter) TransferWithAuthorization(ctx any, opts any, req any) *IERC7598Writer_TransferWithAuthorization_Call {
+	return &IERC7598Writer_TransferWithAuthorization_Call{Call: _e.mock.On("TransferWithAuthorization", ctx, opts, req)}
+}
+
+func (_c *IERC7598Writer_TransferWithAuthorization_Call) Run(run func(ctx context.Context, opts *bind.TransactOptions, req *erc3009.TransferWithAuthorizationRequest)) *IERC7598Writer_TransferWithAuthorization_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.TransactOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.TransactOptions)
+		}
+		var arg2 *erc3009.TransferWithAuthorizationRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc3009.TransferWithAuthorizationRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IERC7598Writer_TransferWithAuthorization_Call) Return(transaction core.Transaction, err error) *IERC7598Writer_TransferWithAuthorization_Call {
+	_c.Call.Return(transaction, err)
+	return _c
+}
+
+func (_c *IERC7598Writer_TransferWithAuthorization_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc3009.TransferWithAuthorizationRequest) (core.Transaction, error)) *IERC7598Writer_TransferWithAuthorization_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -10,6 +10,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/protocols/ens/defaultreverseregistrar"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc173"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -415,6 +416,80 @@ func (_c *IDefaultReverseRegistrarWriter_SetNameForAddrWithSignature_Call) Retur
 }
 
 func (_c *IDefaultReverseRegistrarWriter_SetNameForAddrWithSignature_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *defaultreverseregistrar.SetNameForAddrWithSignatureRequest) (core.Transaction, error)) *IDefaultReverseRegistrarWriter_SetNameForAddrWithSignature_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// TransferOwnership provides a mock function for the type IDefaultReverseRegistrarWriter
+func (_mock *IDefaultReverseRegistrarWriter) TransferOwnership(ctx context.Context, opts *bind.TransactOptions, req *erc173.TransferOwnershipRequest) (core.Transaction, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for TransferOwnership")
+	}
+
+	var r0 core.Transaction
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc173.TransferOwnershipRequest) (core.Transaction, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc173.TransferOwnershipRequest) core.Transaction); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(core.Transaction)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc173.TransferOwnershipRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IDefaultReverseRegistrarWriter_TransferOwnership_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'TransferOwnership'
+type IDefaultReverseRegistrarWriter_TransferOwnership_Call struct {
+	*mock.Call
+}
+
+// TransferOwnership is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.TransactOptions
+//   - req *erc173.TransferOwnershipRequest
+func (_e *IDefaultReverseRegistrarWriter_Expecter) TransferOwnership(ctx any, opts any, req any) *IDefaultReverseRegistrarWriter_TransferOwnership_Call {
+	return &IDefaultReverseRegistrarWriter_TransferOwnership_Call{Call: _e.mock.On("TransferOwnership", ctx, opts, req)}
+}
+
+func (_c *IDefaultReverseRegistrarWriter_TransferOwnership_Call) Run(run func(ctx context.Context, opts *bind.TransactOptions, req *erc173.TransferOwnershipRequest)) *IDefaultReverseRegistrarWriter_TransferOwnership_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.TransactOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.TransactOptions)
+		}
+		var arg2 *erc173.TransferOwnershipRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc173.TransferOwnershipRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IDefaultReverseRegistrarWriter_TransferOwnership_Call) Return(transaction core.Transaction, err error) *IDefaultReverseRegistrarWriter_TransferOwnership_Call {
+	_c.Call.Return(transaction, err)
+	return _c
+}
+
+func (_c *IDefaultReverseRegistrarWriter_TransferOwnership_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc173.TransferOwnershipRequest) (core.Transaction, error)) *IDefaultReverseRegistrarWriter_TransferOwnership_Call {
 	_c.Call.Return(run)
 	return _c
 }

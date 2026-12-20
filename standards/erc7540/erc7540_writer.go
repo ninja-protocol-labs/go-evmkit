@@ -19,6 +19,10 @@ type IERC7540Writer interface {
 	SetOperator(ctx context.Context, opts *bind.TransactOptions, req *SetOperatorRequest) (core.Transaction, error)
 	DepositWithController(ctx context.Context, opts *bind.TransactOptions, req *DepositWithControllerRequest) (core.Transaction, error)
 	MintWithController(ctx context.Context, opts *bind.TransactOptions, req *MintWithControllerRequest) (core.Transaction, error)
+	Deposit(ctx context.Context, opts *bind.TransactOptions, req *erc4626.DepositRequest) (core.Transaction, error)
+	Mint(ctx context.Context, opts *bind.TransactOptions, req *erc4626.MintRequest) (core.Transaction, error)
+	Withdraw(ctx context.Context, opts *bind.TransactOptions, req *erc4626.WithdrawRequest) (core.Transaction, error)
+	Redeem(ctx context.Context, opts *bind.TransactOptions, req *erc4626.RedeemRequest) (core.Transaction, error)
 }
 
 // ERC7540Writer implements IERC7540Writer over a Client.

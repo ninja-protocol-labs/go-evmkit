@@ -9,6 +9,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc4626"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc7540"
 	mock "github.com/stretchr/testify/mock"
 )
@@ -47,6 +48,80 @@ type IERC7540Reader_Expecter struct {
 
 func (_m *IERC7540Reader) EXPECT() *IERC7540Reader_Expecter {
 	return &IERC7540Reader_Expecter{mock: &_m.Mock}
+}
+
+// CallDeposit provides a mock function for the type IERC7540Reader
+func (_mock *IERC7540Reader) CallDeposit(ctx context.Context, opts *bind.CallOptions, req *erc4626.DepositRequest) (*big.Int, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CallDeposit")
+	}
+
+	var r0 *big.Int
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc4626.DepositRequest) (*big.Int, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc4626.DepositRequest) *big.Int); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*big.Int)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *erc4626.DepositRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IERC7540Reader_CallDeposit_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CallDeposit'
+type IERC7540Reader_CallDeposit_Call struct {
+	*mock.Call
+}
+
+// CallDeposit is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *erc4626.DepositRequest
+func (_e *IERC7540Reader_Expecter) CallDeposit(ctx any, opts any, req any) *IERC7540Reader_CallDeposit_Call {
+	return &IERC7540Reader_CallDeposit_Call{Call: _e.mock.On("CallDeposit", ctx, opts, req)}
+}
+
+func (_c *IERC7540Reader_CallDeposit_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *erc4626.DepositRequest)) *IERC7540Reader_CallDeposit_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *erc4626.DepositRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc4626.DepositRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IERC7540Reader_CallDeposit_Call) Return(intParam *big.Int, err error) *IERC7540Reader_CallDeposit_Call {
+	_c.Call.Return(intParam, err)
+	return _c
+}
+
+func (_c *IERC7540Reader_CallDeposit_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *erc4626.DepositRequest) (*big.Int, error)) *IERC7540Reader_CallDeposit_Call {
+	_c.Call.Return(run)
+	return _c
 }
 
 // CallDepositWithController provides a mock function for the type IERC7540Reader
@@ -123,6 +198,80 @@ func (_c *IERC7540Reader_CallDepositWithController_Call) RunAndReturn(run func(c
 	return _c
 }
 
+// CallMint provides a mock function for the type IERC7540Reader
+func (_mock *IERC7540Reader) CallMint(ctx context.Context, opts *bind.CallOptions, req *erc4626.MintRequest) (*big.Int, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CallMint")
+	}
+
+	var r0 *big.Int
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc4626.MintRequest) (*big.Int, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc4626.MintRequest) *big.Int); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*big.Int)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *erc4626.MintRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IERC7540Reader_CallMint_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CallMint'
+type IERC7540Reader_CallMint_Call struct {
+	*mock.Call
+}
+
+// CallMint is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *erc4626.MintRequest
+func (_e *IERC7540Reader_Expecter) CallMint(ctx any, opts any, req any) *IERC7540Reader_CallMint_Call {
+	return &IERC7540Reader_CallMint_Call{Call: _e.mock.On("CallMint", ctx, opts, req)}
+}
+
+func (_c *IERC7540Reader_CallMint_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *erc4626.MintRequest)) *IERC7540Reader_CallMint_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *erc4626.MintRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc4626.MintRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IERC7540Reader_CallMint_Call) Return(intParam *big.Int, err error) *IERC7540Reader_CallMint_Call {
+	_c.Call.Return(intParam, err)
+	return _c
+}
+
+func (_c *IERC7540Reader_CallMint_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *erc4626.MintRequest) (*big.Int, error)) *IERC7540Reader_CallMint_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // CallMintWithController provides a mock function for the type IERC7540Reader
 func (_mock *IERC7540Reader) CallMintWithController(ctx context.Context, opts *bind.CallOptions, req *erc7540.MintWithControllerRequest) (*big.Int, error) {
 	ret := _mock.Called(ctx, opts, req)
@@ -193,6 +342,80 @@ func (_c *IERC7540Reader_CallMintWithController_Call) Return(intParam *big.Int, 
 }
 
 func (_c *IERC7540Reader_CallMintWithController_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *erc7540.MintWithControllerRequest) (*big.Int, error)) *IERC7540Reader_CallMintWithController_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// CallRedeem provides a mock function for the type IERC7540Reader
+func (_mock *IERC7540Reader) CallRedeem(ctx context.Context, opts *bind.CallOptions, req *erc4626.RedeemRequest) (*big.Int, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CallRedeem")
+	}
+
+	var r0 *big.Int
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc4626.RedeemRequest) (*big.Int, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc4626.RedeemRequest) *big.Int); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*big.Int)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *erc4626.RedeemRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IERC7540Reader_CallRedeem_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CallRedeem'
+type IERC7540Reader_CallRedeem_Call struct {
+	*mock.Call
+}
+
+// CallRedeem is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *erc4626.RedeemRequest
+func (_e *IERC7540Reader_Expecter) CallRedeem(ctx any, opts any, req any) *IERC7540Reader_CallRedeem_Call {
+	return &IERC7540Reader_CallRedeem_Call{Call: _e.mock.On("CallRedeem", ctx, opts, req)}
+}
+
+func (_c *IERC7540Reader_CallRedeem_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *erc4626.RedeemRequest)) *IERC7540Reader_CallRedeem_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *erc4626.RedeemRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc4626.RedeemRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IERC7540Reader_CallRedeem_Call) Return(intParam *big.Int, err error) *IERC7540Reader_CallRedeem_Call {
+	_c.Call.Return(intParam, err)
+	return _c
+}
+
+func (_c *IERC7540Reader_CallRedeem_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *erc4626.RedeemRequest) (*big.Int, error)) *IERC7540Reader_CallRedeem_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -413,6 +636,80 @@ func (_c *IERC7540Reader_CallSetOperator_Call) Return(b bool, err error) *IERC75
 }
 
 func (_c *IERC7540Reader_CallSetOperator_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *erc7540.SetOperatorRequest) (bool, error)) *IERC7540Reader_CallSetOperator_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// CallWithdraw provides a mock function for the type IERC7540Reader
+func (_mock *IERC7540Reader) CallWithdraw(ctx context.Context, opts *bind.CallOptions, req *erc4626.WithdrawRequest) (*big.Int, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CallWithdraw")
+	}
+
+	var r0 *big.Int
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc4626.WithdrawRequest) (*big.Int, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc4626.WithdrawRequest) *big.Int); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*big.Int)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *erc4626.WithdrawRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IERC7540Reader_CallWithdraw_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CallWithdraw'
+type IERC7540Reader_CallWithdraw_Call struct {
+	*mock.Call
+}
+
+// CallWithdraw is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *erc4626.WithdrawRequest
+func (_e *IERC7540Reader_Expecter) CallWithdraw(ctx any, opts any, req any) *IERC7540Reader_CallWithdraw_Call {
+	return &IERC7540Reader_CallWithdraw_Call{Call: _e.mock.On("CallWithdraw", ctx, opts, req)}
+}
+
+func (_c *IERC7540Reader_CallWithdraw_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *erc4626.WithdrawRequest)) *IERC7540Reader_CallWithdraw_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *erc4626.WithdrawRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc4626.WithdrawRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IERC7540Reader_CallWithdraw_Call) Return(intParam *big.Int, err error) *IERC7540Reader_CallWithdraw_Call {
+	_c.Call.Return(intParam, err)
+	return _c
+}
+
+func (_c *IERC7540Reader_CallWithdraw_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *erc4626.WithdrawRequest) (*big.Int, error)) *IERC7540Reader_CallWithdraw_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -781,6 +1078,302 @@ func (_c *IERC7540Reader_PendingRedeemRequest_Call) Return(intParam *big.Int, er
 }
 
 func (_c *IERC7540Reader_PendingRedeemRequest_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *erc7540.PendingRedeemRequestRequest) (*big.Int, error)) *IERC7540Reader_PendingRedeemRequest_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// PreviewDeposit provides a mock function for the type IERC7540Reader
+func (_mock *IERC7540Reader) PreviewDeposit(ctx context.Context, opts *bind.CallOptions, req *erc4626.PreviewDepositRequest) (*big.Int, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for PreviewDeposit")
+	}
+
+	var r0 *big.Int
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc4626.PreviewDepositRequest) (*big.Int, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc4626.PreviewDepositRequest) *big.Int); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*big.Int)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *erc4626.PreviewDepositRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IERC7540Reader_PreviewDeposit_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'PreviewDeposit'
+type IERC7540Reader_PreviewDeposit_Call struct {
+	*mock.Call
+}
+
+// PreviewDeposit is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *erc4626.PreviewDepositRequest
+func (_e *IERC7540Reader_Expecter) PreviewDeposit(ctx any, opts any, req any) *IERC7540Reader_PreviewDeposit_Call {
+	return &IERC7540Reader_PreviewDeposit_Call{Call: _e.mock.On("PreviewDeposit", ctx, opts, req)}
+}
+
+func (_c *IERC7540Reader_PreviewDeposit_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *erc4626.PreviewDepositRequest)) *IERC7540Reader_PreviewDeposit_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *erc4626.PreviewDepositRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc4626.PreviewDepositRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IERC7540Reader_PreviewDeposit_Call) Return(intParam *big.Int, err error) *IERC7540Reader_PreviewDeposit_Call {
+	_c.Call.Return(intParam, err)
+	return _c
+}
+
+func (_c *IERC7540Reader_PreviewDeposit_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *erc4626.PreviewDepositRequest) (*big.Int, error)) *IERC7540Reader_PreviewDeposit_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// PreviewMint provides a mock function for the type IERC7540Reader
+func (_mock *IERC7540Reader) PreviewMint(ctx context.Context, opts *bind.CallOptions, req *erc4626.PreviewMintRequest) (*big.Int, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for PreviewMint")
+	}
+
+	var r0 *big.Int
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc4626.PreviewMintRequest) (*big.Int, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc4626.PreviewMintRequest) *big.Int); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*big.Int)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *erc4626.PreviewMintRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IERC7540Reader_PreviewMint_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'PreviewMint'
+type IERC7540Reader_PreviewMint_Call struct {
+	*mock.Call
+}
+
+// PreviewMint is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *erc4626.PreviewMintRequest
+func (_e *IERC7540Reader_Expecter) PreviewMint(ctx any, opts any, req any) *IERC7540Reader_PreviewMint_Call {
+	return &IERC7540Reader_PreviewMint_Call{Call: _e.mock.On("PreviewMint", ctx, opts, req)}
+}
+
+func (_c *IERC7540Reader_PreviewMint_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *erc4626.PreviewMintRequest)) *IERC7540Reader_PreviewMint_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *erc4626.PreviewMintRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc4626.PreviewMintRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IERC7540Reader_PreviewMint_Call) Return(intParam *big.Int, err error) *IERC7540Reader_PreviewMint_Call {
+	_c.Call.Return(intParam, err)
+	return _c
+}
+
+func (_c *IERC7540Reader_PreviewMint_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *erc4626.PreviewMintRequest) (*big.Int, error)) *IERC7540Reader_PreviewMint_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// PreviewRedeem provides a mock function for the type IERC7540Reader
+func (_mock *IERC7540Reader) PreviewRedeem(ctx context.Context, opts *bind.CallOptions, req *erc4626.PreviewRedeemRequest) (*big.Int, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for PreviewRedeem")
+	}
+
+	var r0 *big.Int
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc4626.PreviewRedeemRequest) (*big.Int, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc4626.PreviewRedeemRequest) *big.Int); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*big.Int)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *erc4626.PreviewRedeemRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IERC7540Reader_PreviewRedeem_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'PreviewRedeem'
+type IERC7540Reader_PreviewRedeem_Call struct {
+	*mock.Call
+}
+
+// PreviewRedeem is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *erc4626.PreviewRedeemRequest
+func (_e *IERC7540Reader_Expecter) PreviewRedeem(ctx any, opts any, req any) *IERC7540Reader_PreviewRedeem_Call {
+	return &IERC7540Reader_PreviewRedeem_Call{Call: _e.mock.On("PreviewRedeem", ctx, opts, req)}
+}
+
+func (_c *IERC7540Reader_PreviewRedeem_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *erc4626.PreviewRedeemRequest)) *IERC7540Reader_PreviewRedeem_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *erc4626.PreviewRedeemRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc4626.PreviewRedeemRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IERC7540Reader_PreviewRedeem_Call) Return(intParam *big.Int, err error) *IERC7540Reader_PreviewRedeem_Call {
+	_c.Call.Return(intParam, err)
+	return _c
+}
+
+func (_c *IERC7540Reader_PreviewRedeem_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *erc4626.PreviewRedeemRequest) (*big.Int, error)) *IERC7540Reader_PreviewRedeem_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// PreviewWithdraw provides a mock function for the type IERC7540Reader
+func (_mock *IERC7540Reader) PreviewWithdraw(ctx context.Context, opts *bind.CallOptions, req *erc4626.PreviewWithdrawRequest) (*big.Int, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for PreviewWithdraw")
+	}
+
+	var r0 *big.Int
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc4626.PreviewWithdrawRequest) (*big.Int, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc4626.PreviewWithdrawRequest) *big.Int); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*big.Int)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *erc4626.PreviewWithdrawRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IERC7540Reader_PreviewWithdraw_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'PreviewWithdraw'
+type IERC7540Reader_PreviewWithdraw_Call struct {
+	*mock.Call
+}
+
+// PreviewWithdraw is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *erc4626.PreviewWithdrawRequest
+func (_e *IERC7540Reader_Expecter) PreviewWithdraw(ctx any, opts any, req any) *IERC7540Reader_PreviewWithdraw_Call {
+	return &IERC7540Reader_PreviewWithdraw_Call{Call: _e.mock.On("PreviewWithdraw", ctx, opts, req)}
+}
+
+func (_c *IERC7540Reader_PreviewWithdraw_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *erc4626.PreviewWithdrawRequest)) *IERC7540Reader_PreviewWithdraw_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *erc4626.PreviewWithdrawRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc4626.PreviewWithdrawRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IERC7540Reader_PreviewWithdraw_Call) Return(intParam *big.Int, err error) *IERC7540Reader_PreviewWithdraw_Call {
+	_c.Call.Return(intParam, err)
+	return _c
+}
+
+func (_c *IERC7540Reader_PreviewWithdraw_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *erc4626.PreviewWithdrawRequest) (*big.Int, error)) *IERC7540Reader_PreviewWithdraw_Call {
 	_c.Call.Return(run)
 	return _c
 }

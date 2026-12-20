@@ -9,6 +9,7 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc4626"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc7540"
 	mock "github.com/stretchr/testify/mock"
 )
@@ -47,6 +48,80 @@ type IERC7540Writer_Expecter struct {
 
 func (_m *IERC7540Writer) EXPECT() *IERC7540Writer_Expecter {
 	return &IERC7540Writer_Expecter{mock: &_m.Mock}
+}
+
+// Deposit provides a mock function for the type IERC7540Writer
+func (_mock *IERC7540Writer) Deposit(ctx context.Context, opts *bind.TransactOptions, req *erc4626.DepositRequest) (core.Transaction, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Deposit")
+	}
+
+	var r0 core.Transaction
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4626.DepositRequest) (core.Transaction, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4626.DepositRequest) core.Transaction); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(core.Transaction)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc4626.DepositRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IERC7540Writer_Deposit_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Deposit'
+type IERC7540Writer_Deposit_Call struct {
+	*mock.Call
+}
+
+// Deposit is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.TransactOptions
+//   - req *erc4626.DepositRequest
+func (_e *IERC7540Writer_Expecter) Deposit(ctx any, opts any, req any) *IERC7540Writer_Deposit_Call {
+	return &IERC7540Writer_Deposit_Call{Call: _e.mock.On("Deposit", ctx, opts, req)}
+}
+
+func (_c *IERC7540Writer_Deposit_Call) Run(run func(ctx context.Context, opts *bind.TransactOptions, req *erc4626.DepositRequest)) *IERC7540Writer_Deposit_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.TransactOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.TransactOptions)
+		}
+		var arg2 *erc4626.DepositRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc4626.DepositRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IERC7540Writer_Deposit_Call) Return(transaction core.Transaction, err error) *IERC7540Writer_Deposit_Call {
+	_c.Call.Return(transaction, err)
+	return _c
+}
+
+func (_c *IERC7540Writer_Deposit_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc4626.DepositRequest) (core.Transaction, error)) *IERC7540Writer_Deposit_Call {
+	_c.Call.Return(run)
+	return _c
 }
 
 // DepositWithController provides a mock function for the type IERC7540Writer
@@ -123,6 +198,80 @@ func (_c *IERC7540Writer_DepositWithController_Call) RunAndReturn(run func(ctx c
 	return _c
 }
 
+// Mint provides a mock function for the type IERC7540Writer
+func (_mock *IERC7540Writer) Mint(ctx context.Context, opts *bind.TransactOptions, req *erc4626.MintRequest) (core.Transaction, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Mint")
+	}
+
+	var r0 core.Transaction
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4626.MintRequest) (core.Transaction, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4626.MintRequest) core.Transaction); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(core.Transaction)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc4626.MintRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IERC7540Writer_Mint_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Mint'
+type IERC7540Writer_Mint_Call struct {
+	*mock.Call
+}
+
+// Mint is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.TransactOptions
+//   - req *erc4626.MintRequest
+func (_e *IERC7540Writer_Expecter) Mint(ctx any, opts any, req any) *IERC7540Writer_Mint_Call {
+	return &IERC7540Writer_Mint_Call{Call: _e.mock.On("Mint", ctx, opts, req)}
+}
+
+func (_c *IERC7540Writer_Mint_Call) Run(run func(ctx context.Context, opts *bind.TransactOptions, req *erc4626.MintRequest)) *IERC7540Writer_Mint_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.TransactOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.TransactOptions)
+		}
+		var arg2 *erc4626.MintRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc4626.MintRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IERC7540Writer_Mint_Call) Return(transaction core.Transaction, err error) *IERC7540Writer_Mint_Call {
+	_c.Call.Return(transaction, err)
+	return _c
+}
+
+func (_c *IERC7540Writer_Mint_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc4626.MintRequest) (core.Transaction, error)) *IERC7540Writer_Mint_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // MintWithController provides a mock function for the type IERC7540Writer
 func (_mock *IERC7540Writer) MintWithController(ctx context.Context, opts *bind.TransactOptions, req *erc7540.MintWithControllerRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
@@ -193,6 +342,80 @@ func (_c *IERC7540Writer_MintWithController_Call) Return(transaction core.Transa
 }
 
 func (_c *IERC7540Writer_MintWithController_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc7540.MintWithControllerRequest) (core.Transaction, error)) *IERC7540Writer_MintWithController_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Redeem provides a mock function for the type IERC7540Writer
+func (_mock *IERC7540Writer) Redeem(ctx context.Context, opts *bind.TransactOptions, req *erc4626.RedeemRequest) (core.Transaction, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Redeem")
+	}
+
+	var r0 core.Transaction
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4626.RedeemRequest) (core.Transaction, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4626.RedeemRequest) core.Transaction); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(core.Transaction)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc4626.RedeemRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IERC7540Writer_Redeem_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Redeem'
+type IERC7540Writer_Redeem_Call struct {
+	*mock.Call
+}
+
+// Redeem is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.TransactOptions
+//   - req *erc4626.RedeemRequest
+func (_e *IERC7540Writer_Expecter) Redeem(ctx any, opts any, req any) *IERC7540Writer_Redeem_Call {
+	return &IERC7540Writer_Redeem_Call{Call: _e.mock.On("Redeem", ctx, opts, req)}
+}
+
+func (_c *IERC7540Writer_Redeem_Call) Run(run func(ctx context.Context, opts *bind.TransactOptions, req *erc4626.RedeemRequest)) *IERC7540Writer_Redeem_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.TransactOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.TransactOptions)
+		}
+		var arg2 *erc4626.RedeemRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc4626.RedeemRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IERC7540Writer_Redeem_Call) Return(transaction core.Transaction, err error) *IERC7540Writer_Redeem_Call {
+	_c.Call.Return(transaction, err)
+	return _c
+}
+
+func (_c *IERC7540Writer_Redeem_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc4626.RedeemRequest) (core.Transaction, error)) *IERC7540Writer_Redeem_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -415,6 +638,80 @@ func (_c *IERC7540Writer_SetOperator_Call) Return(transaction core.Transaction, 
 }
 
 func (_c *IERC7540Writer_SetOperator_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc7540.SetOperatorRequest) (core.Transaction, error)) *IERC7540Writer_SetOperator_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Withdraw provides a mock function for the type IERC7540Writer
+func (_mock *IERC7540Writer) Withdraw(ctx context.Context, opts *bind.TransactOptions, req *erc4626.WithdrawRequest) (core.Transaction, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Withdraw")
+	}
+
+	var r0 core.Transaction
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4626.WithdrawRequest) (core.Transaction, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4626.WithdrawRequest) core.Transaction); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(core.Transaction)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc4626.WithdrawRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IERC7540Writer_Withdraw_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Withdraw'
+type IERC7540Writer_Withdraw_Call struct {
+	*mock.Call
+}
+
+// Withdraw is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.TransactOptions
+//   - req *erc4626.WithdrawRequest
+func (_e *IERC7540Writer_Expecter) Withdraw(ctx any, opts any, req any) *IERC7540Writer_Withdraw_Call {
+	return &IERC7540Writer_Withdraw_Call{Call: _e.mock.On("Withdraw", ctx, opts, req)}
+}
+
+func (_c *IERC7540Writer_Withdraw_Call) Run(run func(ctx context.Context, opts *bind.TransactOptions, req *erc4626.WithdrawRequest)) *IERC7540Writer_Withdraw_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.TransactOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.TransactOptions)
+		}
+		var arg2 *erc4626.WithdrawRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc4626.WithdrawRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IERC7540Writer_Withdraw_Call) Return(transaction core.Transaction, err error) *IERC7540Writer_Withdraw_Call {
+	_c.Call.Return(transaction, err)
+	return _c
+}
+
+func (_c *IERC7540Writer_Withdraw_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc4626.WithdrawRequest) (core.Transaction, error)) *IERC7540Writer_Withdraw_Call {
 	_c.Call.Return(run)
 	return _c
 }
