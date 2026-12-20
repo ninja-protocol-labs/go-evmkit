@@ -26,31 +26,21 @@ const (
 var ErrMathReverts = errors.New("math reverts")
 
 var (
-	ray        = new(big.Int).Exp(big.NewInt(10), big.NewInt(27), nil)
-	halfRay    = new(big.Int).Rsh(ray, 1)
-	wad        = new(big.Int).Exp(big.NewInt(10), big.NewInt(18), nil)
+	ray        = ops.Pow10(27)
+	wad        = ops.Pow10(18)
 	percent    = big.NewInt(10000)
-	halfPct    = big.NewInt(5000)
 	year       = big.NewInt(SecondsPerYear)
 	maxUint256 = ops.MaxUint(256)
 	maxUint40  = uint64(1)<<40 - 1
 )
 
-// mulDiv returns (a*b+half)/d rounded down, or up when ceil, and ErrMathReverts when a*b+half exceeds uint256 or d is zero, as WadRayMath's checks do.
-func mulDiv(a, b, half, d *big.Int, ceil bool) (*big.Int, error) {
-	if ops.BigIsZero(d) {
-		return nil, fmt.Errorf("%w: division by zero", ErrMathReverts)
+// mulDiv returns a*b/d rounded by r, and ErrMathReverts when a*b (plus d/2 for half up) exceeds uint256 or d is zero, as WadRayMath's checks do.
+func mulDiv(a, b, d *big.Int, r ops.Rounding) (*big.Int, error) {
+	v, ok := ops.MulDivUint256(a, b, d, r)
+	if !ok {
+		return nil, fmt.Errorf("%w: %s * %s / %s overflows uint256 or divides by zero", ErrMathReverts, a, b, d)
 	}
-	n := new(big.Int).Mul(a, b)
-	n.Add(n, half)
-	if !ops.IsUint(n, 256) {
-		return nil, fmt.Errorf("%w: %s * %s overflows uint256", ErrMathReverts, a, b)
-	}
-	q, r := new(big.Int).QuoRem(n, d, new(big.Int))
-	if ceil && !ops.BigIsZero(r) {
-		q.Add(q, big.NewInt(1))
-	}
-	return q, nil
+	return v, nil
 }
 
 // LinearInterest returns MathUtils.calculateLinearInterest in ray: RAY + rate*elapsed/SECONDS_PER_YEAR.
@@ -84,22 +74,22 @@ func CompoundedInterest(revision uint64, rate *big.Int, elapsed uint64) (*big.In
 	if revision >= revisionTaylorCompounding {
 		x := new(big.Int).Mul(rate, e)
 		x.Quo(x, year)
-		third, err := mulDiv(x, new(big.Int).Quo(x, big.NewInt(6)), halfRay, ray, false)
+		third, err := mulDiv(x, new(big.Int).Quo(x, big.NewInt(6)), ray, ops.RoundHalfUp)
 		if err != nil {
 			return nil, fmt.Errorf("aavev3: compoundedInterest: %w", err)
 		}
-		tail, err := mulDiv(x, third.Add(third, new(big.Int).Quo(x, big.NewInt(2))), halfRay, ray, false)
+		tail, err := mulDiv(x, third.Add(third, new(big.Int).Quo(x, big.NewInt(2))), ray, ops.RoundHalfUp)
 		if err != nil {
 			return nil, fmt.Errorf("aavev3: compoundedInterest: %w", err)
 		}
 		return tail.Add(tail, x).Add(tail, ray), nil
 	}
-	p2, err := mulDiv(rate, rate, halfRay, ray, false)
+	p2, err := mulDiv(rate, rate, ray, ops.RoundHalfUp)
 	if err != nil {
 		return nil, fmt.Errorf("aavev3: compoundedInterest: %w", err)
 	}
 	p2.Quo(p2, new(big.Int).Mul(year, year))
-	p3, err := mulDiv(p2, rate, halfRay, ray, false)
+	p3, err := mulDiv(p2, rate, ray, ops.RoundHalfUp)
 	if err != nil {
 		return nil, fmt.Errorf("aavev3: compoundedInterest: %w", err)
 	}
@@ -143,7 +133,7 @@ func NormalizedIncome(reserve *ReserveDataLegacy, timestamp uint64) (*big.Int, e
 	if err != nil {
 		return nil, fmt.Errorf("aavev3: normalizedIncome: %w", err)
 	}
-	out, err := mulDiv(f, reserve.LiquidityIndex, halfRay, ray, false)
+	out, err := mulDiv(f, reserve.LiquidityIndex, ray, ops.RoundHalfUp)
 	if err != nil {
 		return nil, fmt.Errorf("aavev3: normalizedIncome: %w", err)
 	}
@@ -171,7 +161,7 @@ func NormalizedVariableDebt(revision uint64, reserve *ReserveDataLegacy, timesta
 	if err != nil {
 		return nil, fmt.Errorf("aavev3: normalizedVariableDebt: %w", err)
 	}
-	out, err := mulDiv(f, reserve.VariableBorrowIndex, halfRay, ray, false)
+	out, err := mulDiv(f, reserve.VariableBorrowIndex, ray, ops.RoundHalfUp)
 	if err != nil {
 		return nil, fmt.Errorf("aavev3: normalizedVariableDebt: %w", err)
 	}
@@ -189,14 +179,18 @@ func scaledMath(revision uint64, amount, index *big.Int, mul, ceil bool) (*big.I
 	if !ops.IsUint(index, 256) {
 		return nil, fmt.Errorf("%w: index %v is not a uint256", core.ErrInvalidRequest, index)
 	}
-	b, d, half := index, ray, new(big.Int)
+	b, d := index, ray
 	if !mul {
 		b, d = ray, index
 	}
-	if revision < revisionDirectionalRounding {
-		half, ceil = new(big.Int).Rsh(d, 1), false
+	r := ops.RoundDown
+	if ceil {
+		r = ops.RoundUp
 	}
-	return mulDiv(amount, b, half, d, ceil)
+	if revision < revisionDirectionalRounding {
+		r = ops.RoundHalfUp
+	}
+	return mulDiv(amount, b, d, r)
 }
 
 // ATokenBalance returns aToken balanceOf from a scaled balance and liquidity index: rounded half up before revision 9 (v3.5), down from it.

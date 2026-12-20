@@ -54,7 +54,7 @@ func CalculateUserAccountData(revision uint64, positions []AccountPosition) (*Us
 		if err := cfg.Validate(); err != nil {
 			return nil, fmt.Errorf("aavev3: calculateUserAccountData: position %d: %w: %w", i, core.ErrInvalidRequest, err)
 		}
-		unit := new(big.Int).Exp(big.NewInt(10), cfg.Decimals(), nil)
+		unit := ops.Pow10(uint(cfg.Decimals().Uint64()))
 		ltv, lt := cfg.LTV(), cfg.LiquidationThreshold()
 		if positions[i].Collateral && (revision >= revisionZeroThresholdCounted || !ops.BigIsZero(lt)) {
 			if ops.BigIsPositive(positions[i].ScaledBalance) && positions[i].NormalizedIncome != nil && ops.BigIsZero(positions[i].NormalizedIncome) {
@@ -64,7 +64,7 @@ func CalculateUserAccountData(revision uint64, positions []AccountPosition) (*Us
 			if err != nil {
 				return nil, fmt.Errorf("aavev3: calculateUserAccountData: position %d: %w", i, err)
 			}
-			base, err := mulDiv(bal, positions[i].Price, new(big.Int), unit, false)
+			base, err := mulDiv(bal, positions[i].Price, unit, ops.RoundDown)
 			if err != nil {
 				return nil, fmt.Errorf("aavev3: calculateUserAccountData: position %d: %w", i, err)
 			}
@@ -100,7 +100,11 @@ func CalculateUserAccountData(revision uint64, positions []AccountPosition) (*Us
 			}
 			owed.Add(owed, positions[i].StableDebt)
 		}
-		base, err := mulDiv(owed, positions[i].Price, new(big.Int), unit, revision >= revisionDirectionalRounding)
+		r := ops.RoundDown
+		if revision >= revisionDirectionalRounding {
+			r = ops.RoundUp
+		}
+		base, err := mulDiv(owed, positions[i].Price, unit, r)
 		if err != nil {
 			return nil, fmt.Errorf("aavev3: calculateUserAccountData: position %d: %w", i, err)
 		}
@@ -123,13 +127,13 @@ func CalculateUserAccountData(revision uint64, positions []AccountPosition) (*Us
 	if !ops.BigIsZero(debt) {
 		num := ltSum
 		if revision < revisionDirectionalRounding {
-			v, err := mulDiv(collateral, avgLT, halfPct, percent, false)
+			v, err := mulDiv(collateral, avgLT, percent, ops.RoundHalfUp)
 			if err != nil {
 				return nil, fmt.Errorf("aavev3: calculateUserAccountData: %w", err)
 			}
 			num = v
 		}
-		v, err := mulDiv(num, wad, new(big.Int).Rsh(debt, 1), debt, false)
+		v, err := mulDiv(num, wad, debt, ops.RoundHalfUp)
 		if err != nil {
 			return nil, fmt.Errorf("aavev3: calculateUserAccountData: %w", err)
 		}
@@ -138,11 +142,11 @@ func CalculateUserAccountData(revision uint64, positions []AccountPosition) (*Us
 			hf.Quo(hf, percent)
 		}
 	}
-	half := new(big.Int)
+	r := ops.RoundDown
 	if revision < revisionDirectionalRounding {
-		half = halfPct
+		r = ops.RoundHalfUp
 	}
-	avail, err := mulDiv(collateral, avgLTV, half, percent, false)
+	avail, err := mulDiv(collateral, avgLTV, percent, r)
 	if err != nil {
 		return nil, fmt.Errorf("aavev3: calculateUserAccountData: %w", err)
 	}
