@@ -1380,7 +1380,7 @@ func (s *UniversalRouterSuite) Test15SweepTokenMinimumMapsInsufficientToken() {
 
 	overflowErr := s.universalRouter.CallExecute(s.T().Context(), bind.NewCallOptions().WithFrom(s.from), NewExecuteRequest(s.router, NewPlanner().Append(NewSweepInput(s.currency1, MsgSender(), new(big.Int).Lsh(big.NewInt(1), 200))), nil, nil))
 	s.Require().ErrorIs(overflowErr, bind.ErrInvalidRequest)
-	s.Require().ErrorContains(overflowErr, "exceeds uint160")
+	s.Require().ErrorContains(overflowErr, "is not a uint160")
 
 	s.T().Logf("UniversalRouter Test15SweepTokenMinimumMapsInsufficientToken Result")
 	s.T().Logf("\tError: %s", err)

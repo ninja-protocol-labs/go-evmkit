@@ -1,6 +1,7 @@
 package universalrouter
 
 import (
+	"fmt"
 	"math/big"
 	"testing"
 
@@ -230,7 +231,7 @@ func TestInputsValidate(t *testing.T) {
 		{"permit2 permit signature", (&Permit2PermitInput{PermitSingle: permit2.NewPermitSingle(details, testTokenB, one), Signature: []byte{}}).Validate(), "invalid request: signature is empty"},
 		{"sweep token", (&SweepInput{Recipient: testTokenA, AmountMin: one}).Validate(), "invalid request: token is nil"},
 		{"sweep amountMin", (&SweepInput{Token: types.ZeroAddress(), Recipient: testTokenA}).Validate(), "invalid request: amountMin is nil"},
-		{"sweep amountMin overflow", (&SweepInput{Token: types.ZeroAddress(), Recipient: testTokenA, AmountMin: new(big.Int).Lsh(big.NewInt(1), 160)}).Validate(), "invalid request: amountMin 1461501637330902918203684832716283019655932542976 exceeds uint160"},
+		{"sweep amountMin overflow", (&SweepInput{Token: types.ZeroAddress(), Recipient: testTokenA, AmountMin: new(big.Int).Lsh(big.NewInt(1), 160)}).Validate(), "invalid request: amountMin 1461501637330902918203684832716283019655932542976 is not a uint160"},
 		{"transfer value", (&TransferInput{Token: testTokenA, Recipient: testTokenB}).Validate(), "invalid request: value is nil"},
 		{"payPortion bips", (&PayPortionInput{Token: testTokenA, Recipient: testTokenB}).Validate(), "invalid request: bips is nil"},
 		{"payPortion bips too large", (&PayPortionInput{Token: testTokenA, Recipient: testTokenB, Bips: big.NewInt(10_001)}).Validate(), "invalid request: bips 10001 exceeds 10000"},
@@ -288,24 +289,88 @@ func TestInputsEncodeRejectInvalidAndOutOfRange(t *testing.T) {
 	require.EqualError(t, err, "universalrouter: encode SWEEP: invalid request: token is nil")
 
 	_, err = NewV3SwapExactInInput(testTokenA, big.NewInt(-1), big.NewInt(0), path, true, nil).Encode()
-	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
-	require.ErrorContains(t, err, "universalrouter: encode V3_SWAP_EXACT_IN: ")
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "universalrouter: encode V3_SWAP_EXACT_IN: invalid request: amountIn -1 is not a uint256")
 
 	_, err = NewPermit2TransferFromInput(testTokenA, testTokenB, new(big.Int).Lsh(big.NewInt(1), 160)).Encode()
-	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.ErrorContains(t, err, "amount 1461501637330902918203684832716283019655932542976 is not a uint160")
 
 	_, err = NewWrapETHInput(testTokenA, uint256Overflow).Encode()
-	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.ErrorContains(t, err, "is not a uint256")
 
 	_, err = NewV4InitializePoolInput(v4.NewPoolKey(testTokenA, testTokenB, big.NewInt(1<<24), big.NewInt(60), testTokenC), big.NewInt(1)).Encode()
-	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.ErrorContains(t, err, "key.fee 16777216 is not a uint24")
 
 	_, err = NewPermit2PermitInput(permit2.NewPermitSingle(permit2.NewPermitDetails(testTokenA, big.NewInt(1), new(big.Int).Lsh(big.NewInt(1), 48), big.NewInt(1)), testTokenB, big.NewInt(1)), []byte{0x01}).Encode()
-	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.ErrorContains(t, err, "permitSingle.details.expiration 281474976710656 is not a uint48")
 
 	_, err = NewExecuteSubPlanInput(NewPlanner().Append(NewWrapETHInput(testTokenA, uint256Overflow))).Encode()
-	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
-	require.ErrorContains(t, err, "universalrouter: encode EXECUTE_SUB_PLAN: universalrouter: encodePlan: steps[0]: ")
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.ErrorContains(t, err, "universalrouter: encode EXECUTE_SUB_PLAN: plan: steps[0] WRAP_ETH: invalid request: amount ")
+}
+
+func TestInputsValidateRejectNegativeAndOverflowingAmounts(t *testing.T) {
+	path, err := v3.EncodePath([]*types.Address{testTokenA, testTokenB}, []*big.Int{big.NewInt(500)})
+	require.NoError(t, err)
+	v2Path := []*types.Address{testTokenA, testTokenB}
+	one := big.NewInt(1)
+
+	for _, tc := range []struct {
+		name string
+		bits int
+		in   func(v *big.Int) Input
+	}{
+		{"V3_SWAP_EXACT_IN amountIn", 256, func(v *big.Int) Input { return NewV3SwapExactInInput(testTokenA, v, one, path, true, nil) }},
+		{"V3_SWAP_EXACT_IN amountOutMin", 256, func(v *big.Int) Input { return NewV3SwapExactInInput(testTokenA, one, v, path, true, nil) }},
+		{"V3_SWAP_EXACT_IN minHopPriceX36", 256, func(v *big.Int) Input { return NewV3SwapExactInInput(testTokenA, one, one, path, true, []*big.Int{v}) }},
+		{"V3_SWAP_EXACT_OUT amountOut", 256, func(v *big.Int) Input { return NewV3SwapExactOutInput(testTokenA, v, one, path, true, nil) }},
+		{"V3_SWAP_EXACT_OUT amountInMax", 256, func(v *big.Int) Input { return NewV3SwapExactOutInput(testTokenA, one, v, path, true, nil) }},
+		{"PERMIT2_TRANSFER_FROM amount", 160, func(v *big.Int) Input { return NewPermit2TransferFromInput(testTokenA, testTokenB, v) }},
+		{"SWEEP amountMin", 160, func(v *big.Int) Input { return NewSweepInput(testTokenA, testTokenB, v) }},
+		{"TRANSFER value", 256, func(v *big.Int) Input { return NewTransferInput(testTokenA, testTokenB, v) }},
+		{"PAY_PORTION bips", 256, func(v *big.Int) Input { return NewPayPortionInput(testTokenA, testTokenB, v) }},
+		{"PAY_PORTION_FULL_PRECISION portion", 256, func(v *big.Int) Input { return NewPayPortionFullPrecisionInput(testTokenA, testTokenB, v) }},
+		{"V2_SWAP_EXACT_IN amountIn", 256, func(v *big.Int) Input { return NewV2SwapExactInInput(testTokenA, v, one, v2Path, true, nil) }},
+		{"V2_SWAP_EXACT_IN minHopPriceX36", 256, func(v *big.Int) Input {
+			return NewV2SwapExactInInput(testTokenA, one, one, v2Path, true, []*big.Int{v})
+		}},
+		{"V2_SWAP_EXACT_OUT amountInMax", 256, func(v *big.Int) Input { return NewV2SwapExactOutInput(testTokenA, one, v, v2Path, true, nil) }},
+		{"WRAP_ETH amount", 256, func(v *big.Int) Input { return NewWrapETHInput(testTokenA, v) }},
+		{"UNWRAP_WETH amountMin", 256, func(v *big.Int) Input { return NewUnwrapWETHInput(testTokenA, v) }},
+		{"BALANCE_CHECK_ERC20 minBalance", 256, func(v *big.Int) Input { return NewBalanceCheckERC20Input(testTokenA, testTokenB, v) }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			require.NoError(t, tc.in(big.NewInt(1)).Validate())
+			_, err := tc.in(big.NewInt(1)).Encode()
+			require.NoError(t, err)
+
+			for _, v := range []*big.Int{big.NewInt(-1), new(big.Int).Lsh(big.NewInt(1), 256), new(big.Int).Lsh(big.NewInt(1), uint(tc.bits))} {
+				err := tc.in(v).Validate()
+				require.ErrorIs(t, err, bind.ErrInvalidRequest, v.String())
+				require.ErrorContains(t, err, fmt.Sprintf("%s is not a uint%d", v, tc.bits))
+			}
+
+			if tc.bits < 256 {
+				top := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), uint(tc.bits)), big.NewInt(1))
+				require.NoError(t, tc.in(top).Validate())
+				_, err := tc.in(top).Encode()
+				require.NoError(t, err)
+			}
+		})
+	}
+
+	for _, ts := range []int64{-(1 << 23) - 1, 1 << 23} {
+		err := NewV4InitializePoolInput(v4.NewPoolKey(testTokenA, testTokenB, big.NewInt(3000), big.NewInt(ts), testTokenC), big.NewInt(1)).Validate()
+		require.ErrorIs(t, err, bind.ErrInvalidRequest)
+		require.ErrorContains(t, err, "is not an int24")
+	}
+	for _, ts := range []int64{-(1 << 23), 1<<23 - 1} {
+		require.NoError(t, NewV4InitializePoolInput(v4.NewPoolKey(testTokenA, testTokenB, big.NewInt(3000), big.NewInt(ts), testTokenC), big.NewInt(1)).Validate())
+	}
 }
 
 func TestDecodeInputRejectsUnknownAndMalformed(t *testing.T) {
