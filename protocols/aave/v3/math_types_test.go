@@ -344,3 +344,45 @@ func TestMathRejectsRevisionZero(t *testing.T) {
 	require.Nil(t, f)
 	require.EqualError(t, err, "aavev3: scaledRepay: invalid request: revision 0 is not a Pool revision")
 }
+
+func TestCalculateUserAccountDataWithReserveIDGap(t *testing.T) {
+	ray := new(big.Int).Exp(big.NewInt(10), big.NewInt(27), nil)
+	weth := NewReserveConfiguration(new(big.Int).SetUint64(8000 | 8250<<16 | 18<<48 | 1<<56))
+	usdc := NewReserveConfiguration(new(big.Int).SetUint64(7500 | 7800<<16 | 6<<48 | 1<<56))
+	ether := new(big.Int).Exp(big.NewInt(10), big.NewInt(18), nil)
+	ids := []uint16{0, 2}
+	cfgs := []*ReserveConfiguration{weth, usdc}
+	prices := []*big.Int{big.NewInt(2000_00000000), big.NewInt(1_00000000)}
+	user := NewUserConfiguration(big.NewInt(0b110010))
+
+	var byIndex, byID []AccountPosition
+	for i := range ids {
+		borrowing, err := user.IsBorrowing(uint16(i))
+		require.NoError(t, err)
+		collateral, err := user.IsUsingAsCollateral(uint16(i))
+		require.NoError(t, err)
+		byIndex = append(byIndex, AccountPosition{Configuration: cfgs[i], Price: prices[i], Collateral: collateral, Borrowing: borrowing, ScaledBalance: ether, NormalizedIncome: ray, ScaledVariableDebt: big.NewInt(1000_000000), NormalizedVariableDebt: ray})
+		borrowing, err = user.IsBorrowing(ids[i])
+		require.NoError(t, err)
+		collateral, err = user.IsUsingAsCollateral(ids[i])
+		require.NoError(t, err)
+		byID = append(byID, AccountPosition{Configuration: cfgs[i], Price: prices[i], Collateral: collateral, Borrowing: borrowing, ScaledBalance: ether, NormalizedIncome: ray, ScaledVariableDebt: big.NewInt(1000_000000), NormalizedVariableDebt: ray})
+	}
+	(&byID[1]).ScaledBalance = new(big.Int)
+	(&byIndex[1]).ScaledBalance = new(big.Int)
+
+	require.Equal(t, []uint16{0, 2}, user.CollateralReserveIDs())
+	require.Equal(t, []uint16{2}, user.BorrowedReserveIDs())
+	require.False(t, (&byIndex[1]).Borrowing)
+
+	got, err := CalculateUserAccountData(12, byID)
+	require.NoError(t, err)
+	require.Equal(t, "200000000000", got.TotalCollateralBase.String())
+	require.Equal(t, "100000000000", got.TotalDebtBase.String())
+	require.Equal(t, "1650000000000000000", got.HealthFactor.String())
+
+	got, err = CalculateUserAccountData(12, byIndex)
+	require.NoError(t, err)
+	require.Equal(t, "200000000000", got.TotalCollateralBase.String())
+	require.Zero(t, got.TotalDebtBase.Sign())
+}
