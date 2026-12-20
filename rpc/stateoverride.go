@@ -9,6 +9,7 @@ import (
 	"math/big"
 	"slices"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
@@ -118,10 +119,10 @@ func (o *StateOverride) Validate() error {
 	}
 	for _, key := range slices.Sorted(maps.Keys(o.accounts)) {
 		a := o.accounts[key]
-		if a.balance != nil && a.balance.Sign() < 0 {
+		if ops.BigIsNegative(a.balance) {
 			return fmt.Errorf("%w: %s.balance is negative", ErrInvalidStateOverride, key)
 		}
-		if a.balance != nil && a.balance.BitLen() > 256 {
+		if a.balance != nil && !ops.IsUint(a.balance, 256) {
 			return fmt.Errorf("%w: %s.balance exceeds uint256", ErrInvalidStateOverride, key)
 		}
 		if a.state != nil && a.stateDiff != nil {
