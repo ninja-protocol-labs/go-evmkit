@@ -322,3 +322,45 @@ func TestExtractSkipsAndRejects(t *testing.T) {
 	require.ErrorContains(t, err, "erc4337: extractDeposits: logs[0]: ")
 	require.Nil(t, deposits)
 }
+
+func TestExtractV09InitCodeEvents(t *testing.T) {
+	entryPoint := types.MustNewAddressFromHex("0x433709009B8330FDa32311DF1C2AFA402eD8D009")
+	opHash := types.MustNewHashFromHex("0xdd2a95ee82d325baa0c3ac0b77fd76c9264fd08aa5e4c5c0ff05c57acb241893")
+	sender := types.MustNewAddressFromHex("0xd0787cada23ef5999b43fa50e862829cc684e52a")
+	factory := types.MustNewAddressFromHex("0xfcfa6dfeba7f3b9f66065e53d627189f8db5d72a")
+	factoryWord, err := encoding.Hex.Decode("0x000000000000000000000000fcfa6dfeba7f3b9f66065e53d627189f8db5d72a")
+	require.NoError(t, err)
+	ignoredTopic := types.MustNewHashFromHex("0xa39bcda08ffd11bafb11c4f170ef24fc6dc1a9d1b0394d90dbd19e0b919050e9")
+	initializedTopic := types.MustNewHashFromHex("0x7c9f9ade6a03a0bba484e52df872467a270e798ffc1adab9dfaa8d0e627f0544")
+	senderTopic := types.MustNewHashFromHex("0x000000000000000000000000d0787cada23ef5999b43fa50e862829cc684e52a")
+	factoryTopic := types.MustNewHashFromHex("0x000000000000000000000000fcfa6dfeba7f3b9f66065e53d627189f8db5d72a")
+
+	logs := []core.Log{
+		{Address: entryPoint, Topics: []types.Hash{*ignoredTopic, *opHash, *senderTopic}, Data: factoryWord},
+		{Address: entryPoint, Topics: []types.Hash{*initializedTopic, *opHash, *senderTopic, *factoryTopic}},
+		{Address: entryPoint, Topics: []types.Hash{*ignoredTopic, *opHash}, Data: factoryWord},
+		{Address: entryPoint, Topics: []types.Hash{*initializedTopic, *opHash, *senderTopic}},
+		{Address: entryPoint},
+	}
+
+	ignored, err := ExtractIgnoredInitCodes(logs)
+	require.NoError(t, err)
+	require.Len(t, ignored, 1)
+	require.True(t, ignored[0].Contract.Equal(entryPoint))
+	require.True(t, ignored[0].UserOpHash.Equal(opHash))
+	require.True(t, ignored[0].Sender.Equal(sender))
+	require.True(t, ignored[0].UnusedFactory.Equal(factory))
+
+	initialized, err := ExtractEIP7702AccountInitializations(logs)
+	require.NoError(t, err)
+	require.Len(t, initialized, 1)
+	require.True(t, initialized[0].Contract.Equal(entryPoint))
+	require.True(t, initialized[0].UserOpHash.Equal(opHash))
+	require.True(t, initialized[0].Sender.Equal(sender))
+	require.True(t, initialized[0].Delegate.Equal(factory))
+
+	_, err = ExtractIgnoredInitCodes([]core.Log{{Address: entryPoint, Topics: []types.Hash{*ignoredTopic, *opHash, *senderTopic}, Data: factoryWord[:31]}})
+	require.ErrorContains(t, err, "erc4337: extractIgnoredInitCodes: logs[0]: ")
+	_, err = ExtractEIP7702AccountInitializations([]core.Log{{Address: entryPoint, Topics: []types.Hash{*initializedTopic, *opHash, *opHash, *factoryTopic}}})
+	require.ErrorContains(t, err, "erc4337: extractEIP7702AccountInitializations: logs[0]: ")
+}

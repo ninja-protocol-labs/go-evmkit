@@ -547,3 +547,91 @@ func TestMinBumpMatchesBigMath(t *testing.T) {
 		}
 	}
 }
+
+func TestReplacementMarketOptionsReachFeeHistory(t *testing.T) {
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
+	require.NoError(t, err)
+	to := types.MustNewAddressFromHex("0x000000000000000000000000000000000000dEaD")
+	original := &core.DynamicFeeTx{ChainID: big.NewInt(10), Nonce: 9, GasTipCap: big.NewInt(1), GasFeeCap: big.NewInt(2), GasLimit: 21_000, To: to}
+	require.NoError(t, original.Sign(key))
+
+	c := mocks.NewClient(t)
+	c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
+		require.Equal(t, 2, elems.Len())
+		for i := range elems.Len() {
+			switch elems.GetMethod(i) {
+			case rpc.MethodETHFeeHistory:
+				require.Equal(t, []any{"0x5", rpc.BlockTagLatest, []float64{25}}, elems.GetParams(i))
+				require.NoError(t, json.Unmarshal([]byte(`{"oldestBlock":"0x1","baseFeePerGas":["0x50","0x64"],"gasUsedRatio":[0.5],"reward":[["0x3"]]}`), elems.GetResult(i)))
+			case rpc.MethodETHMaxPriorityFeePerGas:
+				*elems.GetResult(i).(*string) = "0x7"
+			default:
+				t.Fatalf("unexpected %s", elems.GetMethod(i))
+			}
+		}
+		return nil
+	}).Once()
+	sped, err := NewSpeedUpTxBuilder().Build(t.Context(), NewSpeedUpTxConfigurator(original).WithBaseFeeMultiplier(150).WithTipPercentile(25, 5), c)
+	require.NoError(t, err)
+	require.Equal(t, "7", sped.(*core.DynamicFeeTx).GasTipCap.String())
+	require.Equal(t, "157", sped.(*core.DynamicFeeTx).GasFeeCap.String())
+
+	c = mocks.NewClient(t)
+	c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
+		*elems.GetResult(0).(*string) = "0x"
+		return nil
+	}).Once()
+	c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
+		require.Equal(t, 2, elems.Len())
+		for i := range elems.Len() {
+			switch elems.GetMethod(i) {
+			case rpc.MethodETHFeeHistory:
+				require.Equal(t, []any{"0x5", rpc.BlockTagLatest, []float64{25}}, elems.GetParams(i))
+				require.NoError(t, json.Unmarshal([]byte(`{"oldestBlock":"0x1","baseFeePerGas":["0x50","0x64"],"gasUsedRatio":[0.5],"reward":[["0x3"]]}`), elems.GetResult(i)))
+			case rpc.MethodETHMaxPriorityFeePerGas:
+				*elems.GetResult(i).(*string) = "0x7"
+			default:
+				t.Fatalf("unexpected %s", elems.GetMethod(i))
+			}
+		}
+		return nil
+	}).Once()
+	cfg := NewCancelTxConfigurator(original).WithBaseFeeMultiplier(150).WithTipPercentile(25, 5)
+	require.Zero(t, cfg.Value().Sign())
+	cancelled, err := NewCancelTxBuilder().Build(t.Context(), cfg, c)
+	require.NoError(t, err)
+	require.Equal(t, "7", cancelled.(*core.DynamicFeeTx).GasTipCap.String())
+	require.Equal(t, "157", cancelled.(*core.DynamicFeeTx).GasFeeCap.String())
+}
+
+func TestCancelBumpPercentRaisesTheFloor(t *testing.T) {
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
+	require.NoError(t, err)
+	to := types.MustNewAddressFromHex("0x000000000000000000000000000000000000dEaD")
+	original := &core.DynamicFeeTx{ChainID: big.NewInt(10), Nonce: 9, GasTipCap: big.NewInt(100), GasFeeCap: big.NewInt(1_000), GasLimit: 21_000, To: to}
+	require.NoError(t, original.Sign(key))
+
+	for _, tc := range []struct {
+		bump uint64
+		ok   bool
+	}{
+		{0, true},
+		{40, true},
+		{50, false},
+	} {
+		c := mocks.NewClient(t)
+		c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
+			*elems.GetResult(0).(*string) = "0x"
+			return nil
+		}).Once()
+		cfg := NewCancelTxConfigurator(original).WithGasTipCap(big.NewInt(140)).WithGasFeeCap(big.NewInt(1_500)).WithBumpPercent(tc.bump)
+		cancelled, err := NewCancelTxBuilder().Build(t.Context(), cfg, c)
+		if tc.ok {
+			require.NoError(t, err, "bump %d", tc.bump)
+			require.Equal(t, "140", cancelled.(*core.DynamicFeeTx).GasTipCap.String())
+			continue
+		}
+		require.ErrorIs(t, err, ErrBumpTooSmall, "bump %d", tc.bump)
+		require.ErrorContains(t, err, "need at least 150")
+	}
+}

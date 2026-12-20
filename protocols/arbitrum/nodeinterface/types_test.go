@@ -205,3 +205,42 @@ func TestRestOfNodeInterfaceConstructors(t *testing.T) {
 	require.Equal(t, uint64(11), NewBlockL1NumRequest(DefaultNodeInterfaceAddress, 11).L2BlockNum)
 	require.Equal(t, uint64(12), NewL2BlockRangeForL1Request(DefaultNodeInterfaceAddress, 12).BlockNum)
 }
+
+func TestDecodeReceiptFields(t *testing.T) {
+	base := `"transactionHash":"0x5f2a2f8a52c0e6c2d1bdb3f1b4c55d1b6b7a5e6b9f7b5c2a1d0e9f8a7b6c5d4e","transactionIndex":"0x1","blockHash":"0x8a1c7b2f3e4d5c6b7a8f9e0d1c2b3a4f5e6d7c8b9a0f1e2d3c4b5a6f7e8d9c0b","blockNumber":"0xa1b2c3","from":"0x6667c8dc9fbfec411e7c1ee2b24de960149f930f","to":"0x000000000000000000000000000000000000dead","status":"0x1","cumulativeGasUsed":"0x5208","gasUsed":"0x5208","effectiveGasPrice":"0x989680","type":"0x2","logs":[],"logsBloom":"0x"`
+	for _, tc := range []struct {
+		name   string
+		extra  string
+		gasL1  string
+		l1     string
+		boost  bool
+		errMsg string
+	}{
+		{"all fields", `,"gasUsedForL1":"0x1f4","l1BlockNumber":"0x8b0c1e","timeboosted":true`, "500", "9112606", true, ""},
+		{"not timeboosted", `,"gasUsedForL1":"0x0","l1BlockNumber":"0x8b0c1e","timeboosted":false`, "0", "9112606", false, ""},
+		{"non-arbitrum receipt", ``, "", "", false, ""},
+		{"bad gasUsedForL1", `,"gasUsedForL1":"0xzz"`, "", "", false, "nodeinterface: decodeReceiptFields: gasUsedForL1: "},
+		{"bad l1BlockNumber", `,"l1BlockNumber":"0xgg"`, "", "", false, "nodeinterface: decodeReceiptFields: l1BlockNumber: "},
+	} {
+		var receipt core.Receipt
+		require.NoError(t, json.Unmarshal([]byte(`{`+base+tc.extra+`}`), &receipt), tc.name)
+		fields, err := DecodeReceiptFields(&receipt)
+		if tc.errMsg != "" {
+			require.ErrorContains(t, err, tc.errMsg, tc.name)
+			require.Nil(t, fields, tc.name)
+			continue
+		}
+		require.NoError(t, err, tc.name)
+		require.Equal(t, tc.boost, fields.Timeboosted, tc.name)
+		if tc.gasL1 == "" {
+			require.Nil(t, fields.GasUsedForL1, tc.name)
+			require.Nil(t, fields.L1BlockNumber, tc.name)
+			continue
+		}
+		require.Equal(t, tc.gasL1, fields.GasUsedForL1.String(), tc.name)
+		require.Equal(t, tc.l1, fields.L1BlockNumber.String(), tc.name)
+	}
+
+	_, err := DecodeReceiptFields(nil)
+	require.EqualError(t, err, "nodeinterface: decodeReceiptFields: receipt is nil")
+}

@@ -225,3 +225,64 @@ func TestBuildSendsPresetNonceAndFeesToEstimateGas(t *testing.T) {
 		require.Equal(t, tc.want, *args, tc.name)
 	}
 }
+
+func TestBuildSendsNonceBlockTag(t *testing.T) {
+	from := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	to := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+	for _, tc := range []struct {
+		name string
+		b    Builder
+		cfg  Configurator
+		want string
+	}{
+		{"legacy default", NewLegacyTxBuilder(), NewLegacyTxConfigurator(from, to, nil, nil).WithChainID(big.NewInt(1)).WithGasPrice(big.NewInt(1)).WithGasLimit(21_000), rpc.BlockTagPending},
+		{"legacy latest", NewLegacyTxBuilder(), NewLegacyTxConfigurator(from, to, nil, nil).WithChainID(big.NewInt(1)).WithGasPrice(big.NewInt(1)).WithGasLimit(21_000).WithNonceBlockTag(rpc.BlockTagLatest), rpc.BlockTagLatest},
+		{"dynamic default", NewDynamicFeeTxBuilder(), NewDynamicFeeTxConfigurator(from, to, nil, nil).WithChainID(big.NewInt(1)).WithGasTipCap(big.NewInt(1)).WithGasFeeCap(big.NewInt(2)).WithGasLimit(21_000), rpc.BlockTagPending},
+		{"dynamic latest", NewDynamicFeeTxBuilder(), NewDynamicFeeTxConfigurator(from, to, nil, nil).WithChainID(big.NewInt(1)).WithGasTipCap(big.NewInt(1)).WithGasFeeCap(big.NewInt(2)).WithGasLimit(21_000).WithNonceBlockTag(rpc.BlockTagLatest), rpc.BlockTagLatest},
+	} {
+		c := mocks.NewClient(t)
+		c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
+			require.Equal(t, 1, elems.Len(), tc.name)
+			require.Equal(t, rpc.MethodETHGetTransactionCount, elems.GetMethod(0), tc.name)
+			require.Equal(t, []any{from.String(), tc.want}, elems.GetParams(0), tc.name)
+			*elems.GetResult(0).(*string) = "0x7"
+			return nil
+		}).Once()
+
+		txn, err := tc.b.Build(t.Context(), tc.cfg, c)
+		require.NoError(t, err, tc.name)
+		require.Equal(t, uint64(7), txn.AddressNonce(), tc.name)
+	}
+}
+
+func TestLegacyGasPriceBufferScalesOnlyTheMarketPrice(t *testing.T) {
+	from := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	to := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+	for _, tc := range []struct {
+		pct  uint64
+		want string
+	}{
+		{0, "1000"},
+		{100, "1000"},
+		{150, "1500"},
+		{90, "900"},
+	} {
+		c := mocks.NewClient(t)
+		c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
+			require.Equal(t, 1, elems.Len())
+			require.Equal(t, rpc.MethodETHGasPrice, elems.GetMethod(0))
+			*elems.GetResult(0).(*string) = "0x3e8"
+			return nil
+		}).Once()
+
+		cfg := NewLegacyTxConfigurator(from, to, nil, nil).WithChainID(big.NewInt(1)).WithNonce(0).WithGasLimit(21_000).WithGasPriceBuffer(tc.pct)
+		txn, err := NewLegacyTxBuilder().Build(t.Context(), cfg, c)
+		require.NoError(t, err, "pct %d", tc.pct)
+		require.Equal(t, tc.want, txn.(*core.LegacyTx).GasPrice.String(), "pct %d", tc.pct)
+	}
+
+	explicit := NewLegacyTxConfigurator(from, to, nil, nil).WithChainID(big.NewInt(1)).WithNonce(0).WithGasLimit(21_000).WithGasPrice(big.NewInt(1000)).WithGasPriceBuffer(150)
+	txn, err := NewLegacyTxBuilder().Build(t.Context(), explicit, mocks.NewClient(t))
+	require.NoError(t, err)
+	require.Equal(t, "1000", txn.(*core.LegacyTx).GasPrice.String())
+}
