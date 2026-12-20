@@ -1010,20 +1010,22 @@ type PreVerificationGasConfig struct {
 	ExpectedBundleSize              uint64
 }
 
-// DefaultPreVerificationGasConfig is the reference bundler's MainnetConfig, which ignores L2 data fees.
-var DefaultPreVerificationGasConfig = PreVerificationGasConfig{
-	TransactionGasStipend:           21000,
-	FixedGasOverhead:                9830,
-	PerUserOpGasOverhead:            7260,
-	PerUserOpWordGasOverhead:        9.5,
-	ExecuteUserOpGasOverhead:        1610,
-	ExecuteUserOpPerWordGasOverhead: 8.2,
-	StandardTokenGasCost:            4,
-	UseEIP7623:                      true,
-	FloorPerTokenGasCost:            10,
-	TokensPerNonzeroByte:            4,
-	EIP7702AuthGas:                  25000,
-	ExpectedBundleSize:              1,
+// DefaultPreVerificationGasConfig returns a fresh copy of the reference bundler's MainnetConfig, which ignores L2 data fees.
+func DefaultPreVerificationGasConfig() *PreVerificationGasConfig {
+	return &PreVerificationGasConfig{
+		TransactionGasStipend:           21000,
+		FixedGasOverhead:                9830,
+		PerUserOpGasOverhead:            7260,
+		PerUserOpWordGasOverhead:        9.5,
+		ExecuteUserOpGasOverhead:        1610,
+		ExecuteUserOpPerWordGasOverhead: 8.2,
+		StandardTokenGasCost:            4,
+		UseEIP7623:                      true,
+		FloorPerTokenGasCost:            10,
+		TokensPerNonzeroByte:            4,
+		EIP7702AuthGas:                  25000,
+		ExpectedBundleSize:              1,
+	}
 }
 
 // Validate rejects a nil config, a zero bundle size and per-word overheads that are negative, NaN or infinite.
@@ -1206,7 +1208,7 @@ func (r *SimulateHandleOpRequest) Validate() error {
 type EstimateUserOperationGasRequest struct {
 	Contract *types.Address
 	Op       *UserOperation
-	// Config prices preVerificationGas, and nil uses DefaultPreVerificationGasConfig.
+	// Config prices preVerificationGas, and nil uses DefaultPreVerificationGasConfig().
 	Config *PreVerificationGasConfig
 	// Authorization adds the cost of a new EIP-7702 authorization in the bundle transaction.
 	Authorization bool

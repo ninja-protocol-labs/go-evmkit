@@ -602,8 +602,8 @@ func TestRequestValidate(t *testing.T) {
 		NewSimulateHandleOpRequest(contract, &op, nil, nil),
 		NewSimulateHandleOpRequest(contract, &op, types.ZeroAddress(), []byte{0x01}),
 		NewEstimateUserOperationGasRequest(contract, &op, nil, false),
-		NewEstimateUserOperationGasRequest(contract, &UserOperation{Sender: account, Nonce: big.NewInt(0), MaxFeePerGas: big.NewInt(0), MaxPriorityFeePerGas: big.NewInt(0)}, &DefaultPreVerificationGasConfig, true),
-		&DefaultPreVerificationGasConfig,
+		NewEstimateUserOperationGasRequest(contract, &UserOperation{Sender: account, Nonce: big.NewInt(0), MaxFeePerGas: big.NewInt(0), MaxPriorityFeePerGas: big.NewInt(0)}, DefaultPreVerificationGasConfig(), true),
+		DefaultPreVerificationGasConfig(),
 	} {
 		require.NoError(t, ok.Validate())
 	}
@@ -661,7 +661,7 @@ func TestEstimatePreVerificationGas(t *testing.T) {
 		PaymasterData:                 []byte{0xab, 0xcd},
 		Signature:                     signature,
 	}
-	legacy := DefaultPreVerificationGasConfig
+	legacy := *DefaultPreVerificationGasConfig()
 	legacy.UseEIP7623 = false
 	legacy.ExpectedBundleSize = 3
 
@@ -673,8 +673,8 @@ func TestEstimatePreVerificationGas(t *testing.T) {
 		authorization bool
 		want          string
 	}{
-		{"eip7702 with authorization", eip7702, &DefaultPreVerificationGasConfig, 0, true, "67342"},
-		{"executeUserOp with paymaster", paymaster, &DefaultPreVerificationGasConfig, 100000, false, "44780"},
+		{"eip7702 with authorization", eip7702, DefaultPreVerificationGasConfig(), 0, true, "67342"},
+		{"executeUserOp with paymaster", paymaster, DefaultPreVerificationGasConfig(), 100000, false, "44780"},
 		{"no eip7623 bundle of three", eip7702, &legacy, 0, true, "46789"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -684,9 +684,9 @@ func TestEstimatePreVerificationGas(t *testing.T) {
 		})
 	}
 
-	withAuth, err := EstimatePreVerificationGas(eip7702, &DefaultPreVerificationGasConfig, 0, true)
+	withAuth, err := EstimatePreVerificationGas(eip7702, DefaultPreVerificationGasConfig(), 0, true)
 	require.NoError(t, err)
-	withoutAuth, err := EstimatePreVerificationGas(eip7702, &DefaultPreVerificationGasConfig, 0, false)
+	withoutAuth, err := EstimatePreVerificationGas(eip7702, DefaultPreVerificationGasConfig(), 0, false)
 	require.NoError(t, err)
 	require.Equal(t, "25000", new(big.Int).Sub(withAuth, withoutAuth).String())
 
@@ -695,35 +695,35 @@ func TestEstimatePreVerificationGas(t *testing.T) {
 	require.EqualError(t, err, "erc4337: estimatePreVerificationGas: config: invalid request: expected bundle size is zero")
 	require.Nil(t, got)
 
-	nanCfg := DefaultPreVerificationGasConfig
+	nanCfg := *DefaultPreVerificationGasConfig()
 	nanCfg.PerUserOpWordGasOverhead = math.NaN()
 	got, err = EstimatePreVerificationGas(eip7702, &nanCfg, 0, false)
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.EqualError(t, err, "erc4337: estimatePreVerificationGas: config: invalid request: per user op word gas overhead NaN is not a finite non-negative number")
 	require.Nil(t, got)
 
-	tokenCfg := DefaultPreVerificationGasConfig
+	tokenCfg := *DefaultPreVerificationGasConfig()
 	tokenCfg.TokensPerNonzeroByte = math.MaxUint64
 	got, err = EstimatePreVerificationGas(eip7702, &tokenCfg, 0, false)
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.EqualError(t, err, "erc4337: estimatePreVerificationGas: invalid request: calldata tokens overflow uint64")
 	require.Nil(t, got)
 
-	costCfg := DefaultPreVerificationGasConfig
+	costCfg := *DefaultPreVerificationGasConfig()
 	costCfg.FloorPerTokenGasCost = math.MaxUint64
 	got, err = EstimatePreVerificationGas(eip7702, &costCfg, 0, false)
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.EqualError(t, err, "erc4337: estimatePreVerificationGas: invalid request: token gas overflows uint64")
 	require.Nil(t, got)
 
-	got, err = EstimatePreVerificationGas(eip7702, &DefaultPreVerificationGasConfig, math.MaxUint64, false)
+	got, err = EstimatePreVerificationGas(eip7702, DefaultPreVerificationGasConfig(), math.MaxUint64, false)
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.EqualError(t, err, "erc4337: estimatePreVerificationGas: invalid request: used gas overflows uint64")
 	require.Nil(t, got)
 
 	wideGas := *eip7702
 	wideGas.CallGasLimit = new(big.Int).Lsh(big.NewInt(1), 70)
-	got, err = EstimatePreVerificationGas(&wideGas, &DefaultPreVerificationGasConfig, 0, false)
+	got, err = EstimatePreVerificationGas(&wideGas, DefaultPreVerificationGasConfig(), 0, false)
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.EqualError(t, err, "erc4337: estimatePreVerificationGas: invalid request: (callGasLimit + paymasterPostOpGasLimit) / 10 overflows uint64")
 	require.Nil(t, got)
@@ -739,7 +739,7 @@ func TestEstimatePreVerificationGas(t *testing.T) {
 	require.ErrorContains(t, err, " overflows uint64")
 	require.Nil(t, got)
 
-	got, err = EstimatePreVerificationGas(&UserOperation{}, &DefaultPreVerificationGasConfig, 0, false)
+	got, err = EstimatePreVerificationGas(&UserOperation{}, DefaultPreVerificationGasConfig(), 0, false)
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.EqualError(t, err, "erc4337: estimatePreVerificationGas: erc4337: pack: invalid request: sender is nil or zero")
 	require.Nil(t, got)

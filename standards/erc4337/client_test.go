@@ -1107,7 +1107,7 @@ func TestEstimateUserOperationGasFlows(t *testing.T) {
 			priced.VerificationGasLimit = got.VerificationGasLimit
 			priced.CallGasLimit = got.CallGasLimit
 			priced.PreVerificationGas = big.NewInt(21000)
-			want, err := EstimatePreVerificationGas(&priced, &DefaultPreVerificationGasConfig, 0, true)
+			want, err := EstimatePreVerificationGas(&priced, DefaultPreVerificationGasConfig(), 0, true)
 			require.NoError(t, err)
 			require.Equal(t, want.String(), got.PreVerificationGas.String())
 		})

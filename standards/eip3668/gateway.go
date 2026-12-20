@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/netip"
 	"net/url"
+	"slices"
 	"strings"
 	"syscall"
 	"time"
@@ -126,13 +127,14 @@ func (e *StatusError) Error() string {
 }
 
 // Gateway answers an OffchainLookup, and replacing HTTPGateway lets callers proxy, allowlist or deny lookups.
+// Query may run on several goroutines at once, so implementations must be safe for concurrent use.
 type Gateway interface {
 	Query(ctx context.Context, lookup *OffchainLookup) ([]byte, error)
 }
 
 var _ Gateway = (*HTTPGateway)(nil)
 
-// HTTPGateway queries lookup URLs over HTTP(S) as the spec's client lookup protocol describes.
+// HTTPGateway queries lookup URLs over HTTP(S) as the spec's client lookup protocol describes, and is safe for concurrent use.
 type HTTPGateway struct {
 	client       *http.Client
 	fallbackURLs []string
@@ -145,7 +147,7 @@ func NewHTTPGateway(client *http.Client, fallbackURLs ...string) *HTTPGateway {
 	}
 	return &HTTPGateway{
 		client:       client,
-		fallbackURLs: fallbackURLs,
+		fallbackURLs: slices.Clone(fallbackURLs),
 	}
 }
 

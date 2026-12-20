@@ -197,7 +197,7 @@ func (c *SetCodeTxConfigurator) ExtraGas() uint64 {
 	return c.extraGas
 }
 
-// Configure returns a copy of c carrying one call's from, to, value and data; from is required and the authorization list is kept.
+// Configure returns a deep copy of c carrying one call's from, to, value and data, so later changes to c or the inputs do not reach it.
 func (c *SetCodeTxConfigurator) Configure(from, to *types.Address, value *big.Int, data []byte) (Configurator, error) {
 	if c == nil {
 		return nil, fmt.Errorf("set code tx configurator: template is nil")
@@ -207,10 +207,20 @@ func (c *SetCodeTxConfigurator) Configure(from, to *types.Address, value *big.In
 	}
 
 	cp := *c
-	cp.from = from
-	cp.to = to
-	cp.value = value
-	cp.data = data
+	cp.from, cp.to = from.Copy(), nil
+	if to != nil {
+		cp.to = to.Copy()
+	}
+	cp.value = ops.BigCopy(value)
+	cp.data = bytes.Clone(data)
+	cp.chainID = ops.BigCopy(c.chainID)
+	cp.gasTipCap = ops.BigCopy(c.gasTipCap)
+	cp.gasFeeCap = ops.BigCopy(c.gasFeeCap)
+	cp.accessList = c.accessList.Copy()
+	cp.authorizationList = c.authorizationList.Copy()
+	if c.stateOverride != nil {
+		cp.stateOverride = c.stateOverride.Clone()
+	}
 
 	return &cp, nil
 }

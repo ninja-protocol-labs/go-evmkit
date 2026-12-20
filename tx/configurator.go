@@ -47,7 +47,7 @@ var (
 
 // Template is a configurator holding policy (chain id, fees, buffers, ...) that bind fills per call.
 type Template interface {
-	// Configure returns a copy of the template carrying one call's from, to, value and data; from is required.
+	// Configure returns a deep copy of the template carrying one call's from, to, value and data; from is required.
 	Configure(from, to *types.Address, value *big.Int, data []byte) (Configurator, error)
 	// Builder returns the Builder that packs the template's configurators.
 	Builder() Builder

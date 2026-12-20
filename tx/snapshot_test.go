@@ -8,6 +8,7 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
+	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc/mocks"
 )
 
@@ -210,4 +211,152 @@ func TestSpeedUpBuildCopiesOriginalAndFees(t *testing.T) {
 	sender, err = replacement.Sender()
 	require.NoError(t, err)
 	require.True(t, from.Equal(sender))
+}
+
+func TestLegacyConfigureCopiesTemplateAndInputs(t *testing.T) {
+	from := types.MustNewAddressFromHex("0x000000000000000000000000000000000000a11c")
+	to := types.MustNewAddressFromHex("0x000000000000000000000000000000000000dEaD")
+	value := big.NewInt(3)
+	data := []byte{0x01, 0x02}
+	chainID := big.NewInt(1)
+	gasPrice := big.NewInt(10)
+	so := rpc.NewStateOverride().WithNonce(from, 1)
+	tmpl := NewLegacyTxConfigurator(nil, nil, nil, nil).WithChainID(chainID).WithGasPrice(gasPrice).WithStateOverride(so)
+
+	c, err := tmpl.Configure(from, to, value, data)
+	require.NoError(t, err)
+	cfg := c.(*LegacyTxConfigurator)
+	so1, err := cfg.stateOverride.MarshalJSON()
+	require.NoError(t, err)
+
+	*from = *types.MustNewAddressFromHex("0x000000000000000000000000000000000000bEEF")
+	*to = *types.MustNewAddressFromHex("0x000000000000000000000000000000000000bEEF")
+	value.SetUint64(1)
+	data[0] = 0xff
+	chainID.SetUint64(5)
+	gasPrice.SetUint64(70)
+	so.WithNonce(to, 9)
+
+	require.True(t, cfg.From().Equal(types.MustNewAddressFromHex("0x000000000000000000000000000000000000a11c")))
+	require.True(t, cfg.To().Equal(types.MustNewAddressFromHex("0x000000000000000000000000000000000000dEaD")))
+	require.Equal(t, int64(3), cfg.Value().Int64())
+	require.Equal(t, []byte{0x01, 0x02}, cfg.Data())
+	require.Equal(t, int64(1), cfg.ChainID().Int64())
+	require.Equal(t, int64(10), cfg.GasPrice().Int64())
+	so2, err := cfg.stateOverride.MarshalJSON()
+	require.NoError(t, err)
+	require.Equal(t, so1, so2)
+}
+
+func TestDynamicFeeConfigureCopiesTemplateAndInputs(t *testing.T) {
+	from := types.MustNewAddressFromHex("0x000000000000000000000000000000000000a11c")
+	to := types.MustNewAddressFromHex("0x000000000000000000000000000000000000dEaD")
+	value := big.NewInt(3)
+	data := []byte{0x01, 0x02}
+	chainID := big.NewInt(1)
+	tip := big.NewInt(1)
+	feeCap := big.NewInt(10)
+	slot := types.MustNewHashFromHex("0x0000000000000000000000000000000000000000000000000000000000000001")
+	al := core.AccessList{{Address: types.MustNewAddressFromHex("0x000000000000000000000000000000000000c0DE"), StorageKeys: []types.Hash{*slot}}}
+	so := rpc.NewStateOverride().WithNonce(from, 1)
+	tmpl := NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+		WithChainID(chainID).
+		WithGasTipCap(tip).
+		WithGasFeeCap(feeCap).
+		WithAccessList(al).
+		WithStateOverride(so)
+
+	c, err := tmpl.Configure(from, nil, value, data)
+	require.NoError(t, err)
+	cfg := c.(*DynamicFeeTxConfigurator)
+	require.Nil(t, cfg.To())
+	c, err = tmpl.Configure(from, to, value, data)
+	require.NoError(t, err)
+	cfg = c.(*DynamicFeeTxConfigurator)
+	so1, err := cfg.stateOverride.MarshalJSON()
+	require.NoError(t, err)
+
+	*from = *types.MustNewAddressFromHex("0x000000000000000000000000000000000000bEEF")
+	*to = *types.MustNewAddressFromHex("0x000000000000000000000000000000000000bEEF")
+	value.SetUint64(1)
+	data[0] = 0xff
+	chainID.SetUint64(5)
+	tip.SetUint64(7)
+	feeCap.SetUint64(70)
+	*al[0].Address = *types.MustNewAddressFromHex("0x000000000000000000000000000000000000bEEF")
+	al[0].StorageKeys[0] = *types.MustNewHashFromHex("0x00000000000000000000000000000000000000000000000000000000000000ff")
+	so.WithNonce(to, 9)
+
+	require.True(t, cfg.From().Equal(types.MustNewAddressFromHex("0x000000000000000000000000000000000000a11c")))
+	require.True(t, cfg.To().Equal(types.MustNewAddressFromHex("0x000000000000000000000000000000000000dEaD")))
+	require.Equal(t, int64(3), cfg.Value().Int64())
+	require.Equal(t, []byte{0x01, 0x02}, cfg.Data())
+	require.Equal(t, int64(1), cfg.ChainID().Int64())
+	require.Equal(t, int64(1), cfg.GasTipCap().Int64())
+	require.Equal(t, int64(10), cfg.GasFeeCap().Int64())
+	require.True(t, cfg.AccessList()[0].Address.Equal(types.MustNewAddressFromHex("0x000000000000000000000000000000000000c0DE")))
+	require.True(t, cfg.AccessList()[0].StorageKeys[0].Equal(slot))
+	so2, err := cfg.stateOverride.MarshalJSON()
+	require.NoError(t, err)
+	require.Equal(t, so1, so2)
+}
+
+func TestSetCodeConfigureCopiesTemplateAndInputs(t *testing.T) {
+	authority, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
+	require.NoError(t, err)
+	from := types.MustNewAddressFromHex("0x000000000000000000000000000000000000a11c")
+	to := types.MustNewAddressFromHex("0x000000000000000000000000000000000000dEaD")
+	value := big.NewInt(3)
+	data := []byte{0x01, 0x02}
+	chainID := big.NewInt(1)
+	tip := big.NewInt(1)
+	feeCap := big.NewInt(10)
+	slot := types.MustNewHashFromHex("0x0000000000000000000000000000000000000000000000000000000000000001")
+	al := core.AccessList{{Address: types.MustNewAddressFromHex("0x000000000000000000000000000000000000c0DE"), StorageKeys: []types.Hash{*slot}}}
+	auths := core.AuthorizationList{{ChainID: big.NewInt(1), Address: types.MustNewAddressFromHex("0x000000000000000000000000000000000000c0DE"), Nonce: 0}}
+	require.NoError(t, auths[0].Sign(authority))
+	so := rpc.NewStateOverride().WithNonce(from, 1)
+	tmpl := NewSetCodeTxConfigurator(nil, nil, nil, nil, auths).
+		WithChainID(chainID).
+		WithGasTipCap(tip).
+		WithGasFeeCap(feeCap).
+		WithAccessList(al).
+		WithStateOverride(so)
+
+	c, err := tmpl.Configure(from, to, value, data)
+	require.NoError(t, err)
+	cfg := c.(*SetCodeTxConfigurator)
+	so1, err := cfg.stateOverride.MarshalJSON()
+	require.NoError(t, err)
+
+	*from = *types.MustNewAddressFromHex("0x000000000000000000000000000000000000bEEF")
+	*to = *types.MustNewAddressFromHex("0x000000000000000000000000000000000000bEEF")
+	value.SetUint64(1)
+	data[0] = 0xff
+	chainID.SetUint64(5)
+	tip.SetUint64(7)
+	feeCap.SetUint64(70)
+	*al[0].Address = *types.MustNewAddressFromHex("0x000000000000000000000000000000000000bEEF")
+	al[0].StorageKeys[0] = *types.MustNewHashFromHex("0x00000000000000000000000000000000000000000000000000000000000000ff")
+	auths[0].ChainID.SetUint64(5)
+	*auths[0].Address = *types.MustNewAddressFromHex("0x000000000000000000000000000000000000bEEF")
+	auths[0].Nonce = 9
+	so.WithNonce(to, 9)
+
+	require.True(t, cfg.From().Equal(types.MustNewAddressFromHex("0x000000000000000000000000000000000000a11c")))
+	require.True(t, cfg.To().Equal(types.MustNewAddressFromHex("0x000000000000000000000000000000000000dEaD")))
+	require.Equal(t, int64(3), cfg.Value().Int64())
+	require.Equal(t, []byte{0x01, 0x02}, cfg.Data())
+	require.Equal(t, int64(1), cfg.ChainID().Int64())
+	require.Equal(t, int64(1), cfg.GasTipCap().Int64())
+	require.Equal(t, int64(10), cfg.GasFeeCap().Int64())
+	require.True(t, cfg.AccessList()[0].Address.Equal(types.MustNewAddressFromHex("0x000000000000000000000000000000000000c0DE")))
+	require.True(t, cfg.AccessList()[0].StorageKeys[0].Equal(slot))
+	az := cfg.AuthorizationList()
+	require.Equal(t, int64(1), az[0].ChainID.Int64())
+	require.True(t, az[0].Address.Equal(types.MustNewAddressFromHex("0x000000000000000000000000000000000000c0DE")))
+	require.Equal(t, uint64(0), az[0].Nonce)
+	so2, err := cfg.stateOverride.MarshalJSON()
+	require.NoError(t, err)
+	require.Equal(t, so1, so2)
 }

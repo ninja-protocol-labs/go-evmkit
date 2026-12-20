@@ -4,6 +4,7 @@
 // LegacyTxConfigurator, DynamicFeeTxConfigurator and SetCodeTxConfigurator each have a matching Builder whose Build fills the rest
 // in one batch and returns the unsigned core.Transaction. A configurator also works as a Template: Configure copies it per call,
 // which is how bind and the contract packages build transactions without hardcoding a type.
+// Configurators borrow the pointers and slices given to New* and With*, while Configure returns a deep copy.
 package tx
 
 import (
@@ -140,7 +141,7 @@ func (c *LegacyTxConfigurator) GasPrice() *big.Int {
 	return ops.BigCopy(c.gasPrice)
 }
 
-// Configure returns a copy of c carrying one call's from, to, value and data; from is required.
+// Configure returns a deep copy of c carrying one call's from, to, value and data, so later changes to c or the inputs do not reach it.
 func (c *LegacyTxConfigurator) Configure(from, to *types.Address, value *big.Int, data []byte) (Configurator, error) {
 	if c == nil {
 		return nil, fmt.Errorf("legacy tx configurator: template is nil")
@@ -150,10 +151,17 @@ func (c *LegacyTxConfigurator) Configure(from, to *types.Address, value *big.Int
 	}
 
 	cp := *c
-	cp.from = from
-	cp.to = to
-	cp.value = value
-	cp.data = data
+	cp.from, cp.to = from.Copy(), nil
+	if to != nil {
+		cp.to = to.Copy()
+	}
+	cp.value = ops.BigCopy(value)
+	cp.data = bytes.Clone(data)
+	cp.chainID = ops.BigCopy(c.chainID)
+	cp.gasPrice = ops.BigCopy(c.gasPrice)
+	if c.stateOverride != nil {
+		cp.stateOverride = c.stateOverride.Clone()
+	}
 
 	return &cp, nil
 }

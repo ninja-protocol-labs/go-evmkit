@@ -1836,7 +1836,7 @@ func (s *ERC4337Suite) Test21EstimateFirstDelegationBundle() {
 	s.Require().Positive(estimate.VerificationGasLimit.Sign())
 	s.Require().Positive(estimate.CallGasLimit.Sign())
 	s.Require().Less(estimate.CallGasLimit.Int64(), int64(EstimationGasLimit))
-	s.Require().GreaterOrEqual(estimate.PreVerificationGas.Int64(), int64(DefaultPreVerificationGasConfig.TransactionGasStipend+DefaultPreVerificationGasConfig.EIP7702AuthGas))
+	s.Require().GreaterOrEqual(estimate.PreVerificationGas.Int64(), int64(DefaultPreVerificationGasConfig().TransactionGasStipend+DefaultPreVerificationGasConfig().EIP7702AuthGas))
 
 	op.VerificationGasLimit = estimate.VerificationGasLimit
 	op.CallGasLimit = estimate.CallGasLimit
@@ -3114,7 +3114,7 @@ func (s *ERC4337Suite) Test34V09SimulateEstimateAndStakeErrors() {
 	s.Require().Positive(estimate.VerificationGasLimit.Sign())
 	s.Require().Positive(estimate.CallGasLimit.Sign())
 	s.Require().Less(estimate.CallGasLimit.Int64(), int64(EstimationGasLimit))
-	s.Require().GreaterOrEqual(estimate.PreVerificationGas.Int64(), int64(DefaultPreVerificationGasConfig.TransactionGasStipend+DefaultPreVerificationGasConfig.EIP7702AuthGas))
+	s.Require().GreaterOrEqual(estimate.PreVerificationGas.Int64(), int64(DefaultPreVerificationGasConfig().TransactionGasStipend+DefaultPreVerificationGasConfig().EIP7702AuthGas))
 
 	info, err := client.GetDepositInfo(s.T().Context(), nil, NewAccountRequest(s.entryPointV09, s.from))
 	s.Require().NoError(err)

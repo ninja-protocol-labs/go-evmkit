@@ -223,7 +223,7 @@ func (r *EntryPointSimulatorReader) EstimateUserOperationGas(ctx context.Context
 	}
 	config := req.Config
 	if config == nil {
-		config = &DefaultPreVerificationGasConfig
+		config = DefaultPreVerificationGasConfig()
 	}
 	preVerificationGas, err := EstimatePreVerificationGas(&priced, config, 0, req.Authorization)
 	if err != nil {
