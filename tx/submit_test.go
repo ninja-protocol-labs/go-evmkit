@@ -108,17 +108,18 @@ func TestBroadcastRejectsHashTheNodeDidNotComputeFromRaw(t *testing.T) {
 	otherHash := core.Keccak256([]byte("other tx"))
 
 	cases := []struct {
-		name    string
-		send    string
-		wantErr string
+		name     string
+		send     string
+		reported string
+		wantErr  string
 	}{
-		{"different hash", `"result":"` + otherHash.String() + `"`, "tx: broadcast: node returned a different tx hash: got " + otherHash.String() + ", want " + wantHash.String()},
-		{"uppercase same hash", `"result":"0x` + strings.ToUpper(wantHash.String()[2:]) + `"`, ""},
-		{"no prefix same hash", `"result":"` + wantHash.String()[2:] + `"`, ""},
-		{"short hash", `"result":"0x1234"`, `tx: broadcast: node returned a different tx hash: got "0x1234", want ` + wantHash.String()},
-		{"empty string", `"result":""`, `tx: broadcast: node returned a different tx hash: got "", want ` + wantHash.String()},
-		{"null result", `"result":null`, `tx: broadcast: node returned a different tx hash: got "", want ` + wantHash.String()},
-		{"not hex", `"result":"0x` + strings.Repeat("zz", 32) + `"`, `tx: broadcast: node returned a different tx hash: got "0x` + strings.Repeat("zz", 32) + `", want ` + wantHash.String()},
+		{"different hash", `"result":"` + otherHash.String() + `"`, otherHash.String(), `tx: broadcast: node returned a different tx hash: got "` + otherHash.String() + `", want ` + wantHash.String()},
+		{"uppercase same hash", `"result":"0x` + strings.ToUpper(wantHash.String()[2:]) + `"`, "", ""},
+		{"no prefix same hash", `"result":"` + wantHash.String()[2:] + `"`, "", ""},
+		{"short hash", `"result":"0x1234"`, "0x1234", `tx: broadcast: node returned a different tx hash: got "0x1234", want ` + wantHash.String()},
+		{"empty string", `"result":""`, "", `tx: broadcast: node returned a different tx hash: got "", want ` + wantHash.String()},
+		{"null result", `"result":null`, "", `tx: broadcast: node returned a different tx hash: got "", want ` + wantHash.String()},
+		{"not hex", `"result":"0x` + strings.Repeat("zz", 32) + `"`, "0x" + strings.Repeat("zz", 32), `tx: broadcast: node returned a different tx hash: got "0x` + strings.Repeat("zz", 32) + `", want ` + wantHash.String()},
 	}
 	for _, tc := range cases {
 		var methods []string
@@ -144,6 +145,10 @@ func TestBroadcastRejectsHashTheNodeDidNotComputeFromRaw(t *testing.T) {
 		require.Nil(t, hash, tc.name)
 		require.ErrorIs(t, err, ErrBroadcastHashMismatch, tc.name)
 		require.EqualError(t, err, tc.wantErr, tc.name)
+		var me *HashMismatchError
+		require.ErrorAs(t, err, &me, tc.name)
+		require.True(t, me.Expected.Equal(wantHash), tc.name)
+		require.Equal(t, tc.reported, me.Reported, tc.name)
 	}
 }
 

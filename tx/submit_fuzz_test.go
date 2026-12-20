@@ -40,7 +40,8 @@ func FuzzBroadcastAcceptsOnlyTheRawHash(f *testing.F) {
 			t.Fatalf("reply %q for %s: matches %v, err %v", reply, want, matches, err)
 		}
 		if err != nil {
-			if hash != nil || !errors.Is(err, ErrBroadcastHashMismatch) {
+			var me *HashMismatchError
+			if hash != nil || !errors.Is(err, ErrBroadcastHashMismatch) || !errors.As(err, &me) || !me.Expected.Equal(want) || me.Reported != reply {
 				t.Fatalf("hash %v, err %v", hash, err)
 			}
 			return

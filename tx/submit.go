@@ -11,18 +11,34 @@ import (
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
-// MaxTxGas is EIP-7825's per-transaction gas cap (Fusaka); Build never buffers an estimate at or below it past it, and leaves a larger estimate to the chain.
+// MaxTxGas is EIP-7825's per-transaction gas cap (Fusaka), which Build never buffers an estimate past, leaving a larger estimate to the chain.
 const MaxTxGas uint64 = 1 << 24
 
 var (
-	// ErrBroadcastHashMismatch the node accepted raw but reported a hash other than keccak256(raw); look the tx up by keccak256(raw) before resending.
+	// ErrBroadcastHashMismatch is wrapped by a *HashMismatchError when the node accepts raw but reports a hash other than keccak256(raw).
 	ErrBroadcastHashMismatch = errors.New("tx: broadcast: node returned a different tx hash")
 
 	// ErrSignerMismatch is returned when the signer is not the configurator's From, or the signature recovers to another address.
 	ErrSignerMismatch = errors.New("tx: signer does not match sender")
 )
 
-// BroadcastError reports a send that failed and could not be confirmed by Hash, the signed tx's keccak256(raw); the tx may still be in a mempool, so track Hash before resending.
+// HashMismatchError reports a node that accepted the tx but replied Reported instead of Expected, keccak256(raw), so track Expected before resending.
+type HashMismatchError struct {
+	Expected *types.Hash
+	Reported string
+}
+
+func (e *HashMismatchError) Error() string {
+	return fmt.Sprintf("%s: got %q, want %s", ErrBroadcastHashMismatch, e.Reported, e.Expected)
+}
+
+// Unwrap returns ErrBroadcastHashMismatch, so errors.Is matches the sentinel.
+func (e *HashMismatchError) Unwrap() error {
+	return ErrBroadcastHashMismatch
+}
+
+// BroadcastError reports a send that failed and could not be confirmed by Hash, the signed tx's keccak256(raw).
+// The tx may still be in a mempool, so track Hash before resending.
 type BroadcastError struct {
 	Hash      *types.Hash
 	SendErr   error
@@ -33,7 +49,7 @@ func (e *BroadcastError) Error() string {
 	return "tx: broadcast: " + e.SendErr.Error()
 }
 
-// Unwrap returns SendErr, so errors.Is and errors.As see the node's send error; LookupErr is kept only as a field.
+// Unwrap returns SendErr, so errors.Is and errors.As see the node's send error, while LookupErr stays a field.
 func (e *BroadcastError) Unwrap() error {
 	return e.SendErr
 }
@@ -76,7 +92,7 @@ func Sign(ctx context.Context, c rpc.Client, b Builder, cfg Configurator, s core
 	return txn, nil
 }
 
-// Submit signs cfg through Sign and broadcasts it; call Build, Sign, EncodeRLP and Broadcast individually to stop partway.
+// Submit signs cfg through Sign and broadcasts it, so call Build, Sign, EncodeRLP and Broadcast individually to stop partway.
 func Submit(ctx context.Context, c rpc.Client, b Builder, cfg Configurator, s core.Signer) (*types.Hash, error) {
 	txn, err := Sign(ctx, c, b, cfg, s)
 	if err != nil {
@@ -91,8 +107,8 @@ func Submit(ctx context.Context, c rpc.Client, b Builder, cfg Configurator, s co
 	return Broadcast(ctx, c, raw)
 }
 
-// Broadcast sends raw via eth_sendRawTransaction and returns keccak256(raw), which the node's reply must match;
-// a failed send still succeeds if GetTransaction finds and verifies a tx with that hash, otherwise a *BroadcastError carries the hash and both errors.
+// Broadcast sends raw via eth_sendRawTransaction and returns keccak256(raw), failing with a *HashMismatchError when the node's reply differs.
+// A failed send still succeeds if GetTransaction finds and verifies a tx with that hash, otherwise a *BroadcastError carries the hash and both errors.
 func Broadcast(ctx context.Context, c rpc.Client, raw []byte) (*types.Hash, error) {
 	hash := core.Keccak256(raw)
 
@@ -100,11 +116,8 @@ func Broadcast(ctx context.Context, c rpc.Client, raw []byte) (*types.Hash, erro
 	sendErr := c.Call(ctx, rpc.ETHSendRawTransaction("send", encoding.Hex.EncodePrefixed(raw), &result))
 	if sendErr == nil {
 		got, err := types.NewHashFromHex(result)
-		if err != nil {
-			return nil, fmt.Errorf("%w: got %q, want %s", ErrBroadcastHashMismatch, result, hash)
-		}
-		if !got.Equal(hash) {
-			return nil, fmt.Errorf("%w: got %s, want %s", ErrBroadcastHashMismatch, got, hash)
+		if err != nil || !got.Equal(hash) {
+			return nil, &HashMismatchError{Expected: hash, Reported: result}
 		}
 		return hash, nil
 	}
