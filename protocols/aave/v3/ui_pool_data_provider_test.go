@@ -2,6 +2,7 @@ package v3
 
 import (
 	"errors"
+	"fmt"
 	"math/big"
 	"strconv"
 	"strings"
@@ -497,4 +498,146 @@ func (s *UiPoolDataProviderSuite) Test12LegacyLayoutFailsCleanly() {
 	s.Require().ErrorContains(err, "aavev3: uiGetUserReservesData: aavev3: decodeUiGetUserReservesData: reply of ")
 	s.Require().ErrorContains(err, "V3.8")
 	s.T().Logf("legacy reserves: %v | legacy user reserves: %v", s.legacy, err)
+}
+
+func (s *UiPoolDataProviderSuite) Test13PositionsByReserveIDMatchAccountData() {
+	if s.legacy != nil {
+		s.T().Skipf("pre-V3.8 UI provider: %v", s.legacy)
+	}
+	ctx := s.T().Context()
+	candidates := map[string]*types.Address{}
+	windows := 0
+	for offset := uint64(0); windows < 200 && offset+10 <= s.head && len(candidates) < 60; offset = offset*9/8 + 10 {
+		windows++
+		to := s.head - offset
+		var logs []core.Log
+		filter := rpc.NewLogFilter().WithFromBlock(encoding.Hex.EncodeUint64(to - 9)).WithToBlock(encoding.Hex.EncodeUint64(to)).WithAddresses(s.pool)
+		if err := s.client.Call(ctx, rpc.ETHGetLogs("1", filter, &logs)); err != nil {
+			s.T().Logf("no older logs below block %d: %v", to, err)
+			break
+		}
+		supplies, err := ExtractSupplies(logs)
+		s.Require().NoError(err)
+		for _, e := range supplies {
+			candidates[e.OnBehalfOf.String()] = e.OnBehalfOf
+		}
+		borrows, err := ExtractBorrows(logs)
+		s.Require().NoError(err)
+		for _, e := range borrows {
+			candidates[e.OnBehalfOf.String()] = e.OnBehalfOf
+		}
+	}
+
+	var block core.Block
+	s.Require().NoError(s.client.Call(ctx, rpc.ETHGetBlockByNumber("1", encoding.Hex.EncodeUint64(s.head), false, &block)))
+	revision, err := s.p.GetRevision(ctx, s.opts, NewGetRevisionRequest(s.pool))
+	s.Require().NoError(err)
+	modes, err := s.ui.GetEModes(ctx, s.opts, NewUiMarketRequest(s.contract, s.provider))
+	s.Require().NoError(err)
+	listed := map[uint8]bool{}
+	for i := range modes {
+		listed[modes[i].ID] = true
+	}
+
+	reserves := make([]*ReserveDataLegacy, len(s.assets))
+	prices := make([]*big.Int, len(s.assets))
+	for i := range s.assets {
+		reserves[i], err = s.p.GetReserveData(ctx, s.opts, NewGetReserveDataRequest(s.pool, &s.assets[i]))
+		s.Require().NoError(err)
+		prices[i], err = s.o.GetAssetPrice(ctx, s.opts, NewOracleAssetRequest(s.oracle, &s.assets[i]))
+		s.Require().NoError(err)
+		if uint16(i) != reserves[i].ID {
+			s.T().Logf("%s list index %d has reserve id %d", &s.assets[i], i, reserves[i].ID)
+		}
+	}
+
+	aToken := NewAToken(s.client)
+	debtToken := NewVariableDebtToken(s.client)
+	checked, borrowers, emodeUsers := 0, 0, 0
+	for _, user := range candidates {
+		if checked >= 8 {
+			break
+		}
+		chain, err := s.p.GetUserAccountData(ctx, s.opts, NewGetUserAccountDataRequest(s.pool, user))
+		s.Require().NoError(err, user.String())
+		if chain.TotalCollateralBase.Sign() == 0 && chain.TotalDebtBase.Sign() == 0 {
+			continue
+		}
+		checked++
+		userCfg, err := s.p.GetUserConfiguration(ctx, s.opts, NewGetUserConfigurationRequest(s.pool, user))
+		s.Require().NoError(err)
+		mode, err := s.p.GetUserEMode(ctx, s.opts, NewGetUserEModeRequest(s.pool, user))
+		s.Require().NoError(err)
+
+		var emode *CollateralConfig
+		var collateralBitmap, ltvzeroBitmap *EModeBitmap
+		isolated := false
+		if mode.Sign() > 0 {
+			emodeUsers++
+			req := NewGetEModeCategoryRequest(s.pool, uint8(mode.Uint64()))
+			emode, err = s.p.GetEModeCategoryCollateralConfig(ctx, s.opts, req)
+			s.Require().NoError(err)
+			s.Require().NotZero(emode.LiquidationThreshold, "%s eMode %d has no threshold", user, mode)
+			collateralBitmap, err = s.p.GetEModeCategoryCollateralBitmap(ctx, s.opts, req)
+			s.Require().NoError(err)
+			if v, err := s.p.GetEModeCategoryLtvzeroBitmap(ctx, s.opts, req); err == nil {
+				ltvzeroBitmap = v
+			}
+			if v, err := s.p.GetIsEModeCategoryIsolated(ctx, s.opts, req); err == nil {
+				isolated = v
+			}
+			if !listed[uint8(mode.Uint64())] {
+				s.T().Logf("%s eMode %d is missing from the UI list, read directly", user, mode)
+			}
+		}
+
+		var positions []AccountPosition
+		for i := range s.assets {
+			r := reserves[i]
+			borrowing, err := userCfg.IsBorrowing(r.ID)
+			s.Require().NoError(err)
+			collateral, err := userCfg.IsUsingAsCollateral(r.ID)
+			s.Require().NoError(err)
+			if !borrowing && !collateral {
+				continue
+			}
+			sa, err := aToken.ScaledBalanceOf(ctx, s.opts, NewATokenUserRequest(r.ATokenAddress, user))
+			s.Require().NoError(err)
+			sv, err := debtToken.ScaledBalanceOf(ctx, s.opts, NewDebtTokenUserRequest(r.VariableDebtTokenAddress, user))
+			s.Require().NoError(err)
+			income, err := NormalizedIncome(r, block.Timestamp)
+			s.Require().NoError(err)
+			debt, err := NormalizedVariableDebt(revision, r, block.Timestamp)
+			s.Require().NoError(err)
+			pos := AccountPosition{
+				Configuration:          NewReserveConfiguration(r.Configuration),
+				Price:                  prices[i],
+				Collateral:             collateral,
+				Borrowing:              borrowing,
+				ScaledBalance:          sa,
+				NormalizedIncome:       income,
+				ScaledVariableDebt:     sv,
+				NormalizedVariableDebt: debt,
+			}
+			if emode != nil {
+				inCollateral, err := collateralBitmap.IsReserveEnabled(r.ID)
+				s.Require().NoError(err)
+				ltvzero, err := ltvzeroBitmap.IsReserveEnabled(r.ID)
+				s.Require().NoError(err)
+				pos.EMode = &AccountEMode{LTV: emode.LTV, LiquidationThreshold: emode.LiquidationThreshold, Collateral: inCollateral, LTVZero: ltvzero, Isolated: isolated}
+			}
+			if borrowing {
+				borrowers++
+			}
+			positions = append(positions, pos)
+		}
+		got, err := CalculateUserAccountData(revision, positions)
+		s.Require().NoError(err, user.String())
+		s.Require().Equal(fmt.Sprintf("%+v", *chain), fmt.Sprintf("%+v", *got), "%s eMode %d, %d positions", user, mode, len(positions))
+		s.T().Logf("%s eMode %d, %d positions: collateral %s debt %s hf %s", user, mode, len(positions), got.TotalCollateralBase, got.TotalDebtBase, got.HealthFactor)
+	}
+	if checked == 0 {
+		s.T().Skipf("no user with a position in %d log windows (%d candidates)", windows, len(candidates))
+	}
+	s.T().Logf("revision %d: %d users match getUserAccountData exactly (%d borrow rows, %d in eMode)", revision, checked, borrowers, emodeUsers)
 }

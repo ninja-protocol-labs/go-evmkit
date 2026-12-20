@@ -45,7 +45,7 @@ func mulDiv(a, b, d *big.Int, r ops.Rounding) (*big.Int, error) {
 
 // LinearInterest returns MathUtils.calculateLinearInterest in ray: RAY + rate*elapsed/SECONDS_PER_YEAR.
 func LinearInterest(rate *big.Int, elapsed uint64) (*big.Int, error) {
-	if !ops.IsUint(rate, 128) {
+	if rate == nil || !ops.IsUint(rate, 128) {
 		return nil, fmt.Errorf("aavev3: linearInterest: %w: rate %v is not a uint128", core.ErrInvalidRequest, rate)
 	}
 	if elapsed > maxUint40 {
@@ -61,7 +61,7 @@ func CompoundedInterest(revision uint64, rate *big.Int, elapsed uint64) (*big.In
 	if revision == 0 {
 		return nil, fmt.Errorf("aavev3: compoundedInterest: %w: revision 0 is not a Pool revision", core.ErrInvalidRequest)
 	}
-	if !ops.IsUint(rate, 128) {
+	if rate == nil || !ops.IsUint(rate, 128) {
 		return nil, fmt.Errorf("aavev3: compoundedInterest: %w: rate %v is not a uint128", core.ErrInvalidRequest, rate)
 	}
 	if elapsed > maxUint40 {
