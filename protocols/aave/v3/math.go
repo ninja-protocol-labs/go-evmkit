@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"math/big"
 
-	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 )
 
@@ -56,10 +56,10 @@ func mulDiv(a, b, half, d *big.Int, ceil bool) (*big.Int, error) {
 // LinearInterest returns MathUtils.calculateLinearInterest in ray: RAY + rate*elapsed/SECONDS_PER_YEAR.
 func LinearInterest(rate *big.Int, elapsed uint64) (*big.Int, error) {
 	if !ops.IsUint(rate, 128) {
-		return nil, fmt.Errorf("aavev3: linearInterest: %w: rate %v is not a uint128", bind.ErrInvalidRequest, rate)
+		return nil, fmt.Errorf("aavev3: linearInterest: %w: rate %v is not a uint128", core.ErrInvalidRequest, rate)
 	}
 	if elapsed > maxUint40 {
-		return nil, fmt.Errorf("aavev3: linearInterest: %w: elapsed %d exceeds uint40", bind.ErrInvalidRequest, elapsed)
+		return nil, fmt.Errorf("aavev3: linearInterest: %w: elapsed %d exceeds uint40", core.ErrInvalidRequest, elapsed)
 	}
 	x := new(big.Int).Mul(rate, new(big.Int).SetUint64(elapsed))
 	x.Quo(x, year)
@@ -69,13 +69,13 @@ func LinearInterest(rate *big.Int, elapsed uint64) (*big.Int, error) {
 // CompoundedInterest returns MathUtils.calculateCompoundedInterest in ray: a binomial expansion before revision 8 (v3.4), a Taylor series of rate*elapsed from it.
 func CompoundedInterest(revision uint64, rate *big.Int, elapsed uint64) (*big.Int, error) {
 	if revision == 0 {
-		return nil, fmt.Errorf("aavev3: compoundedInterest: %w: revision 0 is not a Pool revision", bind.ErrInvalidRequest)
+		return nil, fmt.Errorf("aavev3: compoundedInterest: %w: revision 0 is not a Pool revision", core.ErrInvalidRequest)
 	}
 	if !ops.IsUint(rate, 128) {
-		return nil, fmt.Errorf("aavev3: compoundedInterest: %w: rate %v is not a uint128", bind.ErrInvalidRequest, rate)
+		return nil, fmt.Errorf("aavev3: compoundedInterest: %w: rate %v is not a uint128", core.ErrInvalidRequest, rate)
 	}
 	if elapsed > maxUint40 {
-		return nil, fmt.Errorf("aavev3: compoundedInterest: %w: elapsed %d exceeds uint40", bind.ErrInvalidRequest, elapsed)
+		return nil, fmt.Errorf("aavev3: compoundedInterest: %w: elapsed %d exceeds uint40", core.ErrInvalidRequest, elapsed)
 	}
 	if elapsed == 0 {
 		return ops.BigCopy(ray), nil
@@ -128,10 +128,10 @@ func CompoundedInterest(revision uint64, rate *big.Int, elapsed uint64) (*big.In
 // NormalizedIncome returns getReserveNormalizedIncome at timestamp: the liquidity index grown linearly since the last update.
 func NormalizedIncome(reserve *ReserveDataLegacy, timestamp uint64) (*big.Int, error) {
 	if reserve == nil {
-		return nil, fmt.Errorf("aavev3: normalizedIncome: %w: reserve is nil", bind.ErrInvalidRequest)
+		return nil, fmt.Errorf("aavev3: normalizedIncome: %w: reserve is nil", core.ErrInvalidRequest)
 	}
 	if !ops.IsUint(reserve.LiquidityIndex, 128) {
-		return nil, fmt.Errorf("aavev3: normalizedIncome: %w: liquidity index %v is not a uint128", bind.ErrInvalidRequest, reserve.LiquidityIndex)
+		return nil, fmt.Errorf("aavev3: normalizedIncome: %w: liquidity index %v is not a uint128", core.ErrInvalidRequest, reserve.LiquidityIndex)
 	}
 	if timestamp < reserve.LastUpdateTimestamp {
 		return nil, fmt.Errorf("aavev3: normalizedIncome: %w: timestamp %d is before the last update %d", ErrMathReverts, timestamp, reserve.LastUpdateTimestamp)
@@ -153,13 +153,13 @@ func NormalizedIncome(reserve *ReserveDataLegacy, timestamp uint64) (*big.Int, e
 // NormalizedVariableDebt returns getReserveNormalizedVariableDebt at timestamp: the borrow index compounded since the last update, which the next update keeps only if the reserve has variable debt.
 func NormalizedVariableDebt(revision uint64, reserve *ReserveDataLegacy, timestamp uint64) (*big.Int, error) {
 	if revision == 0 {
-		return nil, fmt.Errorf("aavev3: normalizedVariableDebt: %w: revision 0 is not a Pool revision", bind.ErrInvalidRequest)
+		return nil, fmt.Errorf("aavev3: normalizedVariableDebt: %w: revision 0 is not a Pool revision", core.ErrInvalidRequest)
 	}
 	if reserve == nil {
-		return nil, fmt.Errorf("aavev3: normalizedVariableDebt: %w: reserve is nil", bind.ErrInvalidRequest)
+		return nil, fmt.Errorf("aavev3: normalizedVariableDebt: %w: reserve is nil", core.ErrInvalidRequest)
 	}
 	if !ops.IsUint(reserve.VariableBorrowIndex, 128) {
-		return nil, fmt.Errorf("aavev3: normalizedVariableDebt: %w: variable borrow index %v is not a uint128", bind.ErrInvalidRequest, reserve.VariableBorrowIndex)
+		return nil, fmt.Errorf("aavev3: normalizedVariableDebt: %w: variable borrow index %v is not a uint128", core.ErrInvalidRequest, reserve.VariableBorrowIndex)
 	}
 	if timestamp < reserve.LastUpdateTimestamp {
 		return nil, fmt.Errorf("aavev3: normalizedVariableDebt: %w: timestamp %d is before the last update %d", ErrMathReverts, timestamp, reserve.LastUpdateTimestamp)
@@ -181,13 +181,13 @@ func NormalizedVariableDebt(revision uint64, reserve *ReserveDataLegacy, timesta
 // scaledMath runs one TokenMath conversion: half up before revision 9 (v3.5), else down or up as ceil says.
 func scaledMath(revision uint64, amount, index *big.Int, mul, ceil bool) (*big.Int, error) {
 	if revision == 0 {
-		return nil, fmt.Errorf("%w: revision 0 is not a Pool revision", bind.ErrInvalidRequest)
+		return nil, fmt.Errorf("%w: revision 0 is not a Pool revision", core.ErrInvalidRequest)
 	}
 	if !ops.IsUint(amount, 256) {
-		return nil, fmt.Errorf("%w: amount %v is not a uint256", bind.ErrInvalidRequest, amount)
+		return nil, fmt.Errorf("%w: amount %v is not a uint256", core.ErrInvalidRequest, amount)
 	}
 	if !ops.IsUint(index, 256) {
-		return nil, fmt.Errorf("%w: index %v is not a uint256", bind.ErrInvalidRequest, index)
+		return nil, fmt.Errorf("%w: index %v is not a uint256", core.ErrInvalidRequest, index)
 	}
 	b, d, half := index, ray, new(big.Int)
 	if !mul {
