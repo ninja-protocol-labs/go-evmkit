@@ -5,9 +5,9 @@ import (
 	"context"
 	"fmt"
 	"math/big"
-	"math/bits"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
@@ -130,10 +130,7 @@ func (c *DynamicFeeTxConfigurator) To() *types.Address {
 }
 
 func (c *DynamicFeeTxConfigurator) Value() *big.Int {
-	if c.value == nil {
-		return nil
-	}
-	return new(big.Int).Set(c.value)
+	return ops.BigCopy(c.value)
 }
 
 func (c *DynamicFeeTxConfigurator) Data() []byte {
@@ -141,10 +138,7 @@ func (c *DynamicFeeTxConfigurator) Data() []byte {
 }
 
 func (c *DynamicFeeTxConfigurator) ChainID() *big.Int {
-	if c.chainID == nil {
-		return nil
-	}
-	return new(big.Int).Set(c.chainID)
+	return ops.BigCopy(c.chainID)
 }
 
 func (c *DynamicFeeTxConfigurator) Nonce() *uint64 {
@@ -163,18 +157,12 @@ func (c *DynamicFeeTxConfigurator) GasLimit() *uint64 {
 
 // GasTipCap is nil when the Builder should fetch it.
 func (c *DynamicFeeTxConfigurator) GasTipCap() *big.Int {
-	if c.gasTipCap == nil {
-		return nil
-	}
-	return new(big.Int).Set(c.gasTipCap)
+	return ops.BigCopy(c.gasTipCap)
 }
 
 // GasFeeCap is nil when the Builder should derive it from the next base fee.
 func (c *DynamicFeeTxConfigurator) GasFeeCap() *big.Int {
-	if c.gasFeeCap == nil {
-		return nil
-	}
-	return new(big.Int).Set(c.gasFeeCap)
+	return ops.BigCopy(c.gasFeeCap)
 }
 
 func (c *DynamicFeeTxConfigurator) AccessList() core.AccessList {
@@ -311,7 +299,7 @@ func (b *DynamicFeeTxBuilder) Build(ctx context.Context, cfg Configurator, cli r
 			if err != nil {
 				return nil, fmt.Errorf("tx: gasTipCap: %w", err)
 			}
-			if historyTip != nil && historyTip.Cmp(gasTipCap) > 0 {
+			if ops.BigGt(historyTip, gasTipCap) {
 				gasTipCap = historyTip
 			}
 		}
@@ -323,9 +311,9 @@ func (b *DynamicFeeTxBuilder) Build(ctx context.Context, cfg Configurator, cli r
 			}
 			baseFee := nextBaseFee
 			if mult != 100 {
-				baseFee = new(big.Int).Div(new(big.Int).Mul(nextBaseFee, new(big.Int).SetUint64(mult)), big.NewInt(100))
+				baseFee = ops.BigMulDiv(nextBaseFee, mult, 100)
 			}
-			gasFeeCap = new(big.Int).Add(baseFee, gasTipCap)
+			gasFeeCap = ops.BigAdd(baseFee, gasTipCap)
 		}
 	}
 
@@ -335,20 +323,9 @@ func (b *DynamicFeeTxBuilder) Build(ctx context.Context, cfg Configurator, cli r
 		if err != nil {
 			return nil, fmt.Errorf("tx: gasLimit: %w", err)
 		}
-		v := n
-		if pct := dc.gasLimitBufferPct; pct != 0 && pct != 100 {
-			hi, lo := bits.Mul64(n, pct)
-			switch {
-			case hi >= 100 && n <= MaxTxGas:
-				v = MaxTxGas
-			case hi >= 100:
-				return nil, fmt.Errorf("tx: gasLimit: estimate %d buffered by %d%% overflows uint64", n, pct)
-			default:
-				v, _ = bits.Div64(hi, lo, 100)
-				if n <= MaxTxGas && v > MaxTxGas {
-					v = MaxTxGas
-				}
-			}
+		v, err := bufferGasLimit(n, dc.gasLimitBufferPct)
+		if err != nil {
+			return nil, err
 		}
 		gasLimit = &v
 	}

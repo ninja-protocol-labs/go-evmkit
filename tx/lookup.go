@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 )
@@ -40,12 +41,12 @@ func GetTransaction(ctx context.Context, client rpc.Client, hash *types.Hash) (*
 		return nil, fmt.Errorf("%w: 0x%x", ErrUnsupportedTxType, info.Type)
 	}
 
-	got, err := info.Tx.Hash()
+	h, err := info.Tx.Hash()
 	if err != nil {
 		return nil, fmt.Errorf("tx: get transaction: %w", err)
 	}
-	if !got.Equal(hash) {
-		return nil, fmt.Errorf("%w: rebuilt %s, asked for %s", ErrTransactionHashMismatch, got, hash)
+	if !h.Equal(hash) {
+		return nil, fmt.Errorf("%w: rebuilt %s, asked for %s", ErrTransactionHashMismatch, h, hash)
 	}
 	if info.Hash != nil && !info.Hash.Equal(hash) {
 		return nil, fmt.Errorf("%w: hash field %s, asked for %s", ErrTransactionHashMismatch, info.Hash, hash)
@@ -53,7 +54,7 @@ func GetTransaction(ctx context.Context, client rpc.Client, hash *types.Hash) (*
 	if info.ChainID == nil {
 		info.ChainID = info.Tx.Chain()
 	}
-	if signed := info.Tx.Chain(); signed.Sign() > 0 && signed.Cmp(info.ChainID) != 0 {
+	if signed := info.Tx.Chain(); ops.BigIsPositive(signed) && !ops.BigEq(signed, info.ChainID) {
 		return nil, fmt.Errorf("%w: chainId field %s, signed for %s", ErrTransactionChainMismatch, info.ChainID, signed)
 	}
 	if info.From != nil {

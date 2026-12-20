@@ -501,3 +501,50 @@ func TestNonceCancelIgnoresChangesToFrom(t *testing.T) {
 	from.SetBytes(types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222").Bytes())
 	require.True(t, cfg.From().Equal(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")))
 }
+
+func TestMinBump(t *testing.T) {
+	require.Zero(t, minBump(nil, 10).Sign())
+	for _, c := range []struct {
+		orig, bump, min int64
+	}{
+		{0, 10, 1},
+		{1, 10, 2},
+		{9, 10, 10},
+		{10, 10, 11},
+		{100, 10, 110},
+		{1_000_000_000, 10, 1_100_000_000},
+		{1_000_000_000, 12, 1_120_000_000},
+		{19, 10, 20},
+		{21, 10, 23},
+	} {
+		require.Equal(t, c.min, minBump(big.NewInt(c.orig), uint64(c.bump)).Int64(), "orig %d bump %d", c.orig, c.bump)
+	}
+
+	huge := new(big.Int).Lsh(big.NewInt(1), 200)
+	e := new(big.Int).Mul(huge, big.NewInt(110))
+	e.Quo(e, big.NewInt(100))
+	require.Zero(t, minBump(huge, 10).Cmp(e))
+
+	maxBump := ^uint64(0)
+	e = new(big.Int).Mul(big.NewInt(1000), new(big.Int).Add(new(big.Int).SetUint64(maxBump), big.NewInt(100)))
+	e.Quo(e, big.NewInt(100))
+	require.Zero(t, minBump(big.NewInt(1000), maxBump).Cmp(e), "bump near uint64 max must not wrap")
+
+	orig := big.NewInt(100)
+	m := minBump(orig, 10)
+	require.NotSame(t, orig, m)
+	require.Equal(t, int64(100), orig.Int64())
+}
+
+func TestMinBumpMatchesBigMath(t *testing.T) {
+	for orig := int64(0); orig <= 300; orig++ {
+		for _, bump := range []uint64{10, 11, 12, 25, 50, 100, 1000} {
+			e := new(big.Int).Mul(big.NewInt(orig), new(big.Int).SetUint64(100+bump))
+			e.Quo(e, big.NewInt(100))
+			if e.Cmp(big.NewInt(orig+1)) < 0 {
+				e.SetInt64(orig + 1)
+			}
+			require.Zero(t, minBump(big.NewInt(orig), bump).Cmp(e), "orig %d bump %d", orig, bump)
+		}
+	}
+}

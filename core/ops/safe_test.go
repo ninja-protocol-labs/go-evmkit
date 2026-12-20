@@ -94,6 +94,65 @@ func TestSafeUint64Exhaustive8Bit(t *testing.T) {
 }
 
 func TestSafeZeroAllocs(t *testing.T) {
-	require.Zero(t, testing.AllocsPerRun(100, func() { _, _ = SafeAddUint64(1<<63, 1<<63) }))
+	require.Zero(t, testing.AllocsPerRun(100, func() { _, _ = SafeAddUint64(uint64(1)<<63, uint64(1)<<63) }))
 	require.Zero(t, testing.AllocsPerRun(100, func() { _, _ = SafeMulUint64(1<<32, 1<<32) }))
+	require.Zero(t, testing.AllocsPerRun(100, func() { _, _ = MulDivUint64(1<<40, 150, 100) }))
+}
+
+func TestMulDivUint64(t *testing.T) {
+	max := ^uint64(0)
+	for _, c := range []struct {
+		a, b, d, q uint64
+		ok         bool
+	}{
+		{0, 0, 1, 0, true},
+		{21000, 120, 100, 25200, true},
+		{21000, 150, 100, 31500, true},
+		{7, 3, 2, 10, true},
+		{max, 100, 100, max, true},
+		{max, max, max, max, true},
+		{max, 2, 1, 0, false},
+		{max, 101, 100, 0, false},
+		{uint64(1) << 63, 2, 2, uint64(1) << 63, true},
+		{uint64(1) << 63, 4, 2, 0, false},
+		{max, 1, 1, max, true},
+	} {
+		q, ok := MulDivUint64(c.a, c.b, c.d)
+		require.Equal(t, c.ok, ok, "%d*%d/%d", c.a, c.b, c.d)
+		require.Equal(t, c.q, q, "%d*%d/%d", c.a, c.b, c.d)
+	}
+	require.Panics(t, func() { MulDivUint64(1, 1, 0) })
+}
+
+func TestMulDivUint64Exhaustive8Bit(t *testing.T) {
+	for a := range uint64(256) {
+		for b := range uint64(256) {
+			for _, d := range []uint64{1, 2, 3, 7, 100, 255} {
+				q, ok := MulDivUint64(a, b, d)
+				require.True(t, ok)
+				require.Equal(t, a*b/d, q)
+			}
+		}
+	}
+}
+
+func TestMulDivUint64MatchesBig(t *testing.T) {
+	max := ^uint64(0)
+	edges := []uint64{0, 1, 2, 99, 100, 101, 1 << 32, 1<<32 + 1, uint64(1) << 63, uint64(1)<<63 + 1, max - 1, max}
+	for _, a := range edges {
+		for _, b := range edges {
+			for _, d := range edges {
+				if d == 0 {
+					continue
+				}
+				e := new(big.Int).Mul(new(big.Int).SetUint64(a), new(big.Int).SetUint64(b))
+				e.Quo(e, new(big.Int).SetUint64(d))
+				q, ok := MulDivUint64(a, b, d)
+				require.Equal(t, e.IsUint64(), ok, "%d*%d/%d", a, b, d)
+				if ok {
+					require.Equal(t, e.Uint64(), q, "%d*%d/%d", a, b, d)
+				}
+			}
+		}
+	}
 }

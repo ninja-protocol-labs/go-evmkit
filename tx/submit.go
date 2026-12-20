@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
@@ -13,6 +14,22 @@ import (
 
 // MaxTxGas is EIP-7825's per-transaction gas cap (Fusaka), which Build never buffers an estimate past, leaving a larger estimate to the chain.
 const MaxTxGas uint64 = 1 << 24
+
+// bufferGasLimit scales estimate n by pct/100, capped at MaxTxGas when n is at most MaxTxGas.
+// An estimate above MaxTxGas whose buffered value overflows uint64 is an error.
+func bufferGasLimit(n, pct uint64) (uint64, error) {
+	if pct == 0 || pct == 100 {
+		return n, nil
+	}
+	m, ok := ops.MulDivUint64(n, pct, 100)
+	switch {
+	case !ok && n > MaxTxGas:
+		return 0, fmt.Errorf("tx: gasLimit: estimate %d buffered by %d%% overflows uint64", n, pct)
+	case !ok || (n <= MaxTxGas && m > MaxTxGas):
+		return MaxTxGas, nil
+	}
+	return m, nil
+}
 
 var (
 	// ErrBroadcastHashMismatch is wrapped by a *HashMismatchError when the node accepts raw but reports a hash other than keccak256(raw).
@@ -115,8 +132,8 @@ func Broadcast(ctx context.Context, c rpc.Client, raw []byte) (*types.Hash, erro
 	var result string
 	sendErr := c.Call(ctx, rpc.ETHSendRawTransaction("send", encoding.Hex.EncodePrefixed(raw), &result))
 	if sendErr == nil {
-		got, err := types.NewHashFromHex(result)
-		if err != nil || !got.Equal(hash) {
+		h, err := types.NewHashFromHex(result)
+		if err != nil || !h.Equal(hash) {
 			return nil, &HashMismatchError{Expected: hash, Reported: result}
 		}
 		return hash, nil

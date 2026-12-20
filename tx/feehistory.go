@@ -5,6 +5,7 @@ import (
 	"math/big"
 	"slices"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 )
 
@@ -52,11 +53,11 @@ func feeHistoryTips(h *rpc.FeeHistory) (*big.Int, *big.Int, error) {
 		tips[i] = h.Reward[i][0]
 	}
 
-	slices.SortFunc(tips, func(a, b *big.Int) int { return a.Cmp(b) })
+	slices.SortFunc(tips, (*big.Int).Cmp)
 	mid := len(tips) / 2
-	tip := new(big.Int).Set(tips[mid])
-	if len(tips)%2 == 0 {
-		tip.Add(tips[mid-1], tips[mid]).Rsh(tip, 1)
+	if len(tips)%2 == 1 {
+		return ops.BigCopy(tips[mid]), nextBaseFee, nil
 	}
-	return tip, nextBaseFee, nil
+	tip := ops.BigAdd(tips[mid-1], tips[mid])
+	return tip.Rsh(tip, 1), nextBaseFee, nil
 }

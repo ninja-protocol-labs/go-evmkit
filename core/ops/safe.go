@@ -13,3 +13,17 @@ func SafeMulUint64(a, b uint64) (uint64, bool) {
 	hi, lo := bits.Mul64(a, b)
 	return lo, hi != 0
 }
+
+// MulDivUint64 returns a*b/c truncated, computed in 128 bits, and whether it fits in uint64.
+// It panics if c is zero.
+func MulDivUint64(a, b, c uint64) (uint64, bool) {
+	if c == 0 {
+		panic("ops: MulDivUint64 division by zero")
+	}
+	hi, lo := bits.Mul64(a, b)
+	if hi >= c {
+		return 0, false
+	}
+	q, _ := bits.Div64(hi, lo, c)
+	return q, true
+}

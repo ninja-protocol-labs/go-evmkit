@@ -293,3 +293,30 @@ func FuzzBigOps(f *testing.F) {
 		}
 	})
 }
+
+// go test -run '^$' -fuzz '^FuzzMulDiv$' -fuzztime=10s ./core/ops
+func FuzzMulDiv(f *testing.F) {
+	f.Add(uint64(21000), uint64(150), uint64(100), false)
+	f.Add(^uint64(0), uint64(101), uint64(100), true)
+	f.Add(uint64(0), uint64(0), uint64(0), false)
+	f.Fuzz(func(t *testing.T, a, b, d uint64, neg bool) {
+		if d == 0 {
+			require.Panics(t, func() { MulDivUint64(a, b, d) })
+			require.Panics(t, func() { BigMulDiv(new(big.Int).SetUint64(a), b, d) })
+			return
+		}
+		e := new(big.Int).Mul(new(big.Int).SetUint64(a), new(big.Int).SetUint64(b))
+		e.Quo(e, new(big.Int).SetUint64(d))
+		q, ok := MulDivUint64(a, b, d)
+		require.Equal(t, e.IsUint64(), ok)
+		if ok {
+			require.Equal(t, e.Uint64(), q)
+		}
+		x := new(big.Int).SetUint64(a)
+		if neg {
+			x.Neg(x)
+			e.Neg(e)
+		}
+		require.Zero(t, BigMulDiv(x, b, d).Cmp(e))
+	})
+}

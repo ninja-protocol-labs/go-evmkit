@@ -283,3 +283,29 @@ func TestBigZeroAllocs(t *testing.T) {
 		require.Zero(t, testing.AllocsPerRun(100, f), name)
 	}
 }
+
+func TestBigMulDiv(t *testing.T) {
+	require.Zero(t, BigMulDiv(nil, 150, 100).Sign())
+	require.Equal(t, int64(31500), BigMulDiv(big.NewInt(21000), 150, 100).Int64())
+	require.Equal(t, int64(10), BigMulDiv(big.NewInt(7), 3, 2).Int64())
+	require.Equal(t, int64(-10), BigMulDiv(big.NewInt(-7), 3, 2).Int64())
+	require.Zero(t, BigMulDiv(big.NewInt(5), 0, 100).Sign())
+	huge := new(big.Int).Lsh(big.NewInt(1), 300)
+	require.Zero(t, BigMulDiv(huge, 200, 100).Cmp(new(big.Int).Lsh(big.NewInt(1), 301)))
+	require.Panics(t, func() { BigMulDiv(big.NewInt(1), 1, 0) })
+
+	x := big.NewInt(21000)
+	r := BigMulDiv(x, 150, 100)
+	require.NotSame(t, x, r)
+	require.Equal(t, int64(21000), x.Int64())
+}
+
+func TestBigMulDivExhaustiveSmall(t *testing.T) {
+	for x := int64(-50); x <= 50; x++ {
+		for _, num := range []uint64{0, 1, 99, 100, 101, 150, 200, 1000} {
+			for _, den := range []uint64{1, 2, 3, 100, 7} {
+				require.Equal(t, x*int64(num)/int64(den), BigMulDiv(big.NewInt(x), num, den).Int64(), "%d*%d/%d", x, num, den)
+			}
+		}
+	}
+}

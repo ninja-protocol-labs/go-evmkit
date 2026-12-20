@@ -5,6 +5,7 @@ import (
 	"math/big"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"sync/atomic"
 	"testing"
 
@@ -300,5 +301,44 @@ func TestFeeHistoryTips(t *testing.T) {
 			require.Nil(t, nextBaseFee)
 			require.EqualError(t, err, tc.wantErr)
 		})
+	}
+}
+
+func TestFeeHistoryTipsMedianMatchesSort(t *testing.T) {
+	for n := 1; n <= 40; n++ {
+		rewards := make([][]*big.Int, n)
+		vals := make([]int64, n)
+		for i := range n {
+			vals[i] = int64((i*7919 + 13) % 101)
+			rewards[i] = []*big.Int{big.NewInt(vals[i])}
+		}
+		tip, _, err := feeHistoryTips(&rpc.FeeHistory{BaseFeePerGas: []*big.Int{big.NewInt(1)}, Reward: rewards})
+		require.NoError(t, err)
+
+		slices.Sort(vals)
+		m := vals[n/2]
+		if n%2 == 0 {
+			m = (vals[n/2-1] + vals[n/2]) / 2
+		}
+		require.Equal(t, m, tip.Int64(), "n %d", n)
+	}
+}
+
+func TestFeeHistoryTipsReturnsACopy(t *testing.T) {
+	for _, rewards := range [][][]*big.Int{
+		{{big.NewInt(5)}},
+		{{big.NewInt(1)}, {big.NewInt(5)}, {big.NewInt(9)}},
+		{{big.NewInt(4)}, {big.NewInt(6)}},
+	} {
+		tip, _, err := feeHistoryTips(&rpc.FeeHistory{BaseFeePerGas: []*big.Int{big.NewInt(1)}, Reward: rewards})
+		require.NoError(t, err)
+		before := make([]int64, len(rewards))
+		for i := range rewards {
+			before[i] = rewards[i][0].Int64()
+		}
+		tip.SetInt64(1 << 40)
+		for i := range rewards {
+			require.Equal(t, before[i], rewards[i][0].Int64())
+		}
 	}
 }
