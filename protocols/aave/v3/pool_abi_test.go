@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -841,6 +842,18 @@ func TestMapRevertError(t *testing.T) {
 	mapped = MapRevertError(unknown)
 	require.ErrorIs(t, mapped, ErrUnknown)
 	require.EqualError(t, mapped, "unknown revert: 0xdeadbeef: "+unknown.Error())
+
+	long := append([]byte{0xde, 0xad, 0xbe, 0xef}, make([]byte, 4096)...)
+	decoded := DecodeError(long)
+	require.ErrorIs(t, decoded, ErrUnknown)
+	require.Less(t, len(decoded.Error()), 600)
+	require.ErrorContains(t, decoded, "... (4100 bytes)")
+	packed, err := abi.Pack(abi.NewTypes(abi.String), strings.Repeat("x", 4096))
+	require.NoError(t, err)
+	decoded = DecodeError(append([]byte{0x08, 0xc3, 0x79, 0xa0}, packed...))
+	require.ErrorIs(t, decoded, ErrUnknown)
+	require.Less(t, len(decoded.Error()), 600)
+	require.ErrorContains(t, decoded, "... (4096 bytes)")
 
 	for _, code := range []int{-32602, -32603} {
 		params := &rpc.ResponseError{Code: code, Message: "invalid params", Data: jsontext.Value(`"0x2c5211c6"`)}

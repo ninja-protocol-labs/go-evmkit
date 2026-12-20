@@ -3,25 +3,41 @@ package abi
 import (
 	"fmt"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/ninja-protocol-labs/go-lib-cryptography/keccak"
 )
 
-// errorSelector and panicSelector are the standard encodings Solidity
-// uses for a require/revert reason and a compiler-inserted panic
-// (overflow, array out-of-bounds, ...), respectively — computed rather
-// than hardcoded so there's nothing to independently verify.
+// errorSelector and panicSelector are Solidity's Error(string) and Panic(uint256) selectors, computed rather than hardcoded.
 var (
 	errorSelector = NewFunction("Error", NewTypes(String), nil).Selector()
 	panicSelector = NewFunction("Panic", NewTypes(Uint256), nil).Selector()
 )
 
-// DecodeRevert decodes data — e.g. the Data field of a JSON-RPC
-// "execution reverted" error — as a Solidity require/revert reason
-// (Error(string)) or a compiler panic (Panic(uint256)), returning a
-// human-readable message. It returns ErrSelectorMismatch if data isn't
-// either standard encoding; for a Solidity custom error, parse it with
-// ParseError and decode data with its Decode method instead.
+// maxRevertText caps how many bytes of revert data or reason TruncateRevertData and TruncateRevertReason quote.
+const maxRevertText = 256
+
+// TruncateRevertData formats data as 0x hex for an error message, quoting at most maxRevertText bytes and the full length when cut.
+func TruncateRevertData(data []byte) string {
+	if len(data) <= maxRevertText {
+		return fmt.Sprintf("0x%x", data)
+	}
+	return fmt.Sprintf("0x%x... (%d bytes)", data[:maxRevertText], len(data))
+}
+
+// TruncateRevertReason cuts a revert reason to at most maxRevertText bytes on a UTF-8 boundary for an error message, adding the full length when cut.
+func TruncateRevertReason(s string) string {
+	if len(s) <= maxRevertText {
+		return s
+	}
+	n := maxRevertText
+	for n > 0 && !utf8.RuneStart(s[n]) {
+		n--
+	}
+	return fmt.Sprintf("%s... (%d bytes)", s[:n], len(s))
+}
+
+// DecodeRevert decodes data as an Error(string) reason or a Panic(uint256) message, else ErrSelectorMismatch, so parse custom errors with ParseError.
 func DecodeRevert(data []byte) (string, error) {
 	if len(data) < 4 {
 		return "", fmt.Errorf("%w: revert data must be at least 4 bytes, got %d", ErrByteLengthMismatch, len(data))

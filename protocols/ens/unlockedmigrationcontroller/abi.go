@@ -187,7 +187,7 @@ func DecodeIsContractNamer(data []byte) (bool, error) {
 // DecodeError unwraps WrappedError reasons, maps the controller's errors to typed errors and the v2 registry's to permissionedregistry's.
 func DecodeError(data []byte) error {
 	if len(data) < 4 {
-		return fmt.Errorf("%w: 0x%x", ErrUnknown, data)
+		return fmt.Errorf("%w: %s", ErrUnknown, abi.TruncateRevertData(data))
 	}
 
 	var sel abi.Selector
@@ -232,13 +232,13 @@ func DecodeError(data []byte) error {
 				return DecodeError(inner)
 			}
 		}
-		return fmt.Errorf("%w: %s", ErrUnknown, reason)
+		return fmt.Errorf("%w: %s", ErrUnknown, abi.TruncateRevertReason(reason))
 	}
 
 	if mapped := permissionedregistry.DecodeError(data); !errors.Is(mapped, permissionedregistry.ErrUnknown) {
 		return mapped
 	}
-	return fmt.Errorf("%w: 0x%x", ErrUnknown, data)
+	return fmt.Errorf("%w: %s", ErrUnknown, abi.TruncateRevertData(data))
 }
 
 // MapRevertError maps a revert in err to DecodeError's result, keeping err in the chain and leaving empty revert data as is.

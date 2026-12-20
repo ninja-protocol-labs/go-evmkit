@@ -665,7 +665,7 @@ func FailedOpReasonError(reason string) error {
 			return fmt.Errorf("%w: %w: %q", ErrFailedOp, sentinel, reason)
 		}
 	}
-	return fmt.Errorf("%w: %q", ErrFailedOp, reason)
+	return fmt.Errorf("%w: %q", ErrFailedOp, abi.TruncateRevertReason(reason))
 }
 
 // DecodeError maps EntryPoint revert data to a sentinel: FailedOp and FailedOpWithRevert by AA code (also wrapping ErrFailedOp), other custom errors, and StakeManager reasons.
@@ -709,7 +709,7 @@ func DecodeError(data []byte) error {
 		if sentinel, ok := errFailedOpCodes[code]; ok {
 			return fmt.Errorf("%w: %q", sentinel, reason)
 		}
-		return fmt.Errorf("%w: %q", ErrUnknown, reason)
+		return fmt.Errorf("%w: %q", ErrUnknown, abi.TruncateRevertReason(reason))
 	}
 	if sentinel, ok := errV09Sentinels[sel]; ok {
 		return fmt.Errorf("%w: %s", sentinel, encoding.Hex.EncodePrefixed(data))

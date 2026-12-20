@@ -104,13 +104,13 @@ func DecodeError(data []byte) error {
 
 	switch reason {
 	case "!PERMIT_DEADLINE_EXPIRED!":
-		return fmt.Errorf("%w: %q", ErrExpiredPermit, reason)
+		return fmt.Errorf("%w: %q", ErrExpiredPermit, abi.TruncateRevertReason(reason))
 	case "!INVALID_PERMIT_SIGNATURE!":
-		return fmt.Errorf("%w: %q", ErrInvalidPermitSignature, reason)
+		return fmt.Errorf("%w: %q", ErrInvalidPermitSignature, abi.TruncateRevertReason(reason))
 	case "!UNKNOWN_TOKEN!", "ERC721: owner query for nonexistent token", "ERC721: operator query for nonexistent token", "ERC721: approved query for nonexistent token":
 		return fmt.Errorf("%w: %q", erc721.ErrNonexistentToken, reason)
 	default:
-		return fmt.Errorf("%w: %q", ErrUnknown, reason)
+		return fmt.Errorf("%w: %q", ErrUnknown, abi.TruncateRevertReason(reason))
 	}
 }
 

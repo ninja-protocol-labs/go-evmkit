@@ -133,7 +133,7 @@ func EncodeRenounceOwnership() []byte {
 func DecodeError(data []byte) error {
 	reason, err := abi.DecodeRevert(data)
 	if err != nil {
-		return fmt.Errorf("%w: 0x%x", ErrUnknown, data)
+		return fmt.Errorf("%w: %s", ErrUnknown, abi.TruncateRevertData(data))
 	}
 	switch reason {
 	case unauthorisedReason:
@@ -145,7 +145,7 @@ func DecodeError(data []byte) error {
 	case zeroOwnerReason:
 		return erc173.ErrInvalidOwner
 	default:
-		return fmt.Errorf("%w: %s", ErrUnknown, reason)
+		return fmt.Errorf("%w: %s", ErrUnknown, abi.TruncateRevertReason(reason))
 	}
 }
 

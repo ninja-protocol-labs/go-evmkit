@@ -157,7 +157,7 @@ func EncodeRenounceOwnership() []byte {
 // DecodeError maps DefaultReverseRegistrar revert data to its sentinel, mapping Controllable and v4 Ownable reasons to ErrNotController and the erc173 sentinels.
 func DecodeError(data []byte) error {
 	if len(data) < 4 {
-		return fmt.Errorf("%w: 0x%x", ErrUnknown, data)
+		return fmt.Errorf("%w: %s", ErrUnknown, abi.TruncateRevertData(data))
 	}
 
 	var sel abi.Selector
@@ -174,7 +174,7 @@ func DecodeError(data []byte) error {
 
 	reason, err := abi.DecodeRevert(data)
 	if err != nil {
-		return fmt.Errorf("%w: 0x%x", ErrUnknown, data)
+		return fmt.Errorf("%w: %s", ErrUnknown, abi.TruncateRevertData(data))
 	}
 	switch reason {
 	case notControllerReason:
@@ -184,7 +184,7 @@ func DecodeError(data []byte) error {
 	case zeroOwnerReason:
 		return erc173.ErrInvalidOwner
 	default:
-		return fmt.Errorf("%w: %s", ErrUnknown, reason)
+		return fmt.Errorf("%w: %s", ErrUnknown, abi.TruncateRevertReason(reason))
 	}
 }
 

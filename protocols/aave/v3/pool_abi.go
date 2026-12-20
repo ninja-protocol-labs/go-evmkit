@@ -1040,7 +1040,7 @@ func DecodeAddressesProvider(data []byte) (*types.Address, error) {
 // DecodeError maps a custom error, a v3.0-v3.3 Error(string) code or a WrappedTokenGatewayV3 require message to its sentinel, else ErrUnknown with the reason or raw data.
 func DecodeError(data []byte) error {
 	if len(data) < 4 {
-		return fmt.Errorf("%w: 0x%x", ErrUnknown, data)
+		return fmt.Errorf("%w: %s", ErrUnknown, abi.TruncateRevertData(data))
 	}
 
 	var sel abi.Selector
@@ -1241,7 +1241,7 @@ func DecodeError(data []byte) error {
 
 	reason, err := abi.DecodeRevert(data)
 	if err != nil {
-		return fmt.Errorf("%w: 0x%x", ErrUnknown, data)
+		return fmt.Errorf("%w: %s", ErrUnknown, abi.TruncateRevertData(data))
 	}
 
 	switch reason {
@@ -1456,7 +1456,7 @@ func DecodeError(data []byte) error {
 	case "ETH_TRANSFER_FAILED":
 		return ErrETHTransferFailed
 	}
-	return fmt.Errorf("%w: %s", ErrUnknown, reason)
+	return fmt.Errorf("%w: %s", ErrUnknown, abi.TruncateRevertReason(reason))
 }
 
 // MapRevertError maps a revert in err to DecodeError's result, keeping err in the chain.
