@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"io"
 	"net/http"
@@ -528,9 +529,9 @@ func TestClientTruncatesLongResultsAndErrorData(t *testing.T) {
 
 func TestExponentialBackoffCapsEveryWait(t *testing.T) {
 	for _, tc := range []struct {
-		name      string
-		base, max time.Duration
-		want      []time.Duration
+		name        string
+		base, limit time.Duration
+		want        []time.Duration
 	}{
 		{"doubles up to max", 500 * time.Millisecond, 10 * time.Second, []time.Duration{
 			500 * time.Millisecond, time.Second, 2 * time.Second, 4 * time.Second, 8 * time.Second, 10 * time.Second, 10 * time.Second,
@@ -541,10 +542,104 @@ func TestExponentialBackoffCapsEveryWait(t *testing.T) {
 			time.Duration(1) << 61, time.Duration(1) << 62, time.Duration(1<<63 - 1), time.Duration(1<<63 - 1),
 		}},
 	} {
-		backoff := ExponentialBackoff(tc.base, tc.max)
+		backoff := ExponentialBackoff(tc.base, tc.limit)
 		for attempt, want := range tc.want {
 			require.Equal(t, want, backoff(attempt), "%s attempt %d", tc.name, attempt)
 		}
 	}
 	require.Equal(t, time.Duration(1<<63-1), ExponentialBackoff(time.Second, time.Duration(1<<63-1))(100))
+}
+
+func TestElementsSendSpecRequests(t *testing.T) {
+	const (
+		addr  = "0x6667c8dc9fbfec411e7c1ee2b24de960149f930f"
+		hash  = "0x2f0a1e7d1f1d6c7f1a5b7c1d0e9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c3d2e1f"
+		args  = `{"from":"0x6667c8dc9fbfec411e7c1ee2b24de960149f930f","to":"0x6667c8dc9fbfec411e7c1ee2b24de960149f930f","gas":"0x5208","value":"0x0","data":"0x"}`
+		block = "0x10"
+	)
+	var (
+		s        string
+		ss       []string
+		a        any
+		ms       []map[string]any
+		blk      core.Block
+		info     core.TransactionInfo
+		receipts []core.Receipt
+		al       AccessListResult
+	)
+	trace := map[string]any{"tracer": "callTracer"}
+	call := NewCallArgs(addr, "0x0", "0x").WithTo(addr).WithGas("0x5208")
+	for _, tc := range []struct {
+		e      Element
+		method string
+		params string
+		result string
+	}{
+		{ETHGetBalance("1", addr, block, &s), "eth_getBalance", `["` + addr + `","0x10"]`, `"0x1"`},
+		{ETHGetBlockByHash("1", hash, true, &blk), "eth_getBlockByHash", `["` + hash + `",true]`, `null`},
+		{ETHGetTransactionByBlockHashAndIndex("1", hash, "0x0", &info), "eth_getTransactionByBlockHashAndIndex", `["` + hash + `","0x0"]`, `null`},
+		{ETHGetTransactionByBlockNumberAndIndex("1", block, "0x1", &info), "eth_getTransactionByBlockNumberAndIndex", `["0x10","0x1"]`, `null`},
+		{ETHGetBlockReceipts("1", block, &receipts), "eth_getBlockReceipts", `["0x10"]`, `[]`},
+		{ETHGetBlockTransactionCountByHash("1", hash, &s), "eth_getBlockTransactionCountByHash", `["` + hash + `"]`, `"0x2"`},
+		{ETHGetBlockTransactionCountByNumber("1", block, &s), "eth_getBlockTransactionCountByNumber", `["0x10"]`, `"0x2"`},
+		{ETHCreateAccessList("1", call, block, &al), "eth_createAccessList", `[` + args + `,"0x10"]`, `{"accessList":[],"gasUsed":"0x5208"}`},
+		{ETHSyncing("1", &a), "eth_syncing", ``, `false`},
+		{NetVersion("1", &s), "net_version", ``, `"1"`},
+		{Web3ClientVersion("1", &s), "web3_clientVersion", ``, `"Geth/v1"`},
+		{TxpoolStatus("1", new(map[string]any)), "txpool_status", ``, `{"pending":"0x0","queued":"0x0"}`},
+		{TxpoolContent("1", new(map[string]any)), "txpool_content", ``, `{"pending":{},"queued":{}}`},
+		{TxpoolContentFrom("1", addr, new(map[string]any)), "txpool_contentFrom", `["` + addr + `"]`, `{"pending":{},"queued":{}}`},
+		{TxpoolInspect("1", new(map[string]any)), "txpool_inspect", ``, `{"pending":{},"queued":{}}`},
+		{DebugTraceTransaction("1", hash, trace, new(any)), "debug_traceTransaction", `["` + hash + `",{"tracer":"callTracer"}]`, `{}`},
+		{DebugTraceTransaction("1", hash, nil, new(any)), "debug_traceTransaction", `["` + hash + `",null]`, `{}`},
+		{DebugTraceCall("1", call, block, trace, new(any)), "debug_traceCall", `[` + args + `,"0x10",{"tracer":"callTracer"}]`, `{}`},
+		{DebugTraceBlockByNumber("1", block, trace, &ms), "debug_traceBlockByNumber", `["0x10",{"tracer":"callTracer"}]`, `[]`},
+		{DebugTraceBlockByHash("1", hash, trace, &ms), "debug_traceBlockByHash", `["` + hash + `",{"tracer":"callTracer"}]`, `[]`},
+		{DebugGetRawTransaction("1", hash, &s), "debug_getRawTransaction", `["` + hash + `"]`, `"0x02"`},
+		{DebugGetRawReceipts("1", block, &ss), "debug_getRawReceipts", `["0x10"]`, `["0x02"]`},
+		{DebugGetRawHeader("1", block, &s), "debug_getRawHeader", `["0x10"]`, `"0xf9"`},
+		{DebugGetRawBlock("1", block, &s), "debug_getRawBlock", `["0x10"]`, `"0xf9"`},
+		{DebugGetBadBlocks("1", &ms), "debug_getBadBlocks", ``, `[]`},
+		{DebugStorageRangeAt("1", hash, 2, addr, "0x00", 10, new(map[string]any)), "debug_storageRangeAt", `["` + hash + `",2,"` + addr + `","0x00",10]`, `{"storage":{},"nextKey":null}`},
+		{TraceTransaction("1", hash, &ms), "trace_transaction", `["` + hash + `"]`, `[]`},
+		{TraceBlock("1", block, &ms), "trace_block", `["0x10"]`, `[]`},
+		{TraceFilter("1", map[string]any{"fromBlock": block}, &ms), "trace_filter", `[{"fromBlock":"0x10"}]`, `[]`},
+		{TraceCall("1", call, []string{"trace"}, block, new(map[string]any)), "trace_call", `[` + args + `,["trace"],"0x10"]`, `{}`},
+		{TraceReplayTransaction("1", hash, []string{"trace", "stateDiff"}, new(map[string]any)), "trace_replayTransaction", `["` + hash + `",["trace","stateDiff"]]`, `{}`},
+		{TraceReplayBlockTransactions("1", block, []string{"trace"}, &ms), "trace_replayBlockTransactions", `["0x10",["trace"]]`, `[]`},
+	} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			var req struct {
+				Method string         `json:"method"`
+				Params jsontext.Value `json:"params"`
+			}
+			require.NoError(t, json.UnmarshalRead(r.Body, &req))
+			require.Equal(t, tc.method, req.Method)
+			if tc.params == "" {
+				require.Empty(t, req.Params, tc.method)
+			} else {
+				require.JSONEq(t, tc.params, string(req.Params), tc.method)
+			}
+			_, _ = io.WriteString(w, `{"jsonrpc":"2.0","id":"1","result":`+tc.result+`}`)
+		}))
+		require.NoError(t, NewClient(srv.URL).Call(t.Context(), tc.e), tc.method)
+		srv.Close()
+	}
+	require.Equal(t, uint64(0x5208), al.GasUsed)
+	require.Equal(t, false, a)
+	require.Equal(t, []string{"0x02"}, ss)
+}
+
+func TestWithHeaderSendsAndReplacesHeader(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		require.Equal(t, []string{"Bearer b"}, r.Header.Values("Authorization"))
+		require.Equal(t, "application/json", r.Header.Get("Content-Type"))
+		_, _ = io.WriteString(w, `{"jsonrpc":"2.0","id":"1","result":"0x1"}`)
+	}))
+	defer srv.Close()
+
+	var s string
+	c := NewClient(srv.URL, WithHeader("Authorization", "Bearer a"), WithHeader("Authorization", "Bearer b"))
+	require.NoError(t, c.Call(t.Context(), NetVersion("1", &s)))
+	require.Equal(t, "0x1", s)
 }

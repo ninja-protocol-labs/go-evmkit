@@ -4630,3 +4630,15 @@ func TestDecodeLegacyVDoesNotModifyInput(t *testing.T) {
 	require.True(t, ok)
 	require.Equal(t, int64(37), v.Int64())
 }
+
+func TestAuthorizationListWithAppendsInOrder(t *testing.T) {
+	a := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+	b := types.MustNewAddressFromHex("0x3333333333333333333333333333333333333333")
+
+	require.Nil(t, NewAuthorizationList())
+	al := NewAuthorizationList(*NewAuthorization(big.NewInt(1), a, 0)).With(*NewAuthorization(big.NewInt(1), b, 1))
+	require.Len(t, al, 2)
+	require.True(t, al[0].Address.Equal(a))
+	require.True(t, al[1].Address.Equal(b))
+	require.Equal(t, uint64(1), al[1].Nonce)
+}
