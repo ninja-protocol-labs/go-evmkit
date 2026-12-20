@@ -158,10 +158,10 @@ func (r *GetAmountInRequest) Validate() error {
 type GetAmountsOutRequest struct {
 	Contract *types.Address
 	AmountIn *big.Int
-	Path     []*types.Address
+	Path     []types.Address
 }
 
-func NewGetAmountsOutRequest(contract *types.Address, amountIn *big.Int, path []*types.Address) *GetAmountsOutRequest {
+func NewGetAmountsOutRequest(contract *types.Address, amountIn *big.Int, path []types.Address) *GetAmountsOutRequest {
 	return &GetAmountsOutRequest{
 		Contract: contract,
 		AmountIn: amountIn,
@@ -186,12 +186,6 @@ func (r *GetAmountsOutRequest) Validate() error {
 		return fmt.Errorf("%w: path is empty", bind.ErrInvalidRequest)
 	}
 
-	for i, a := range r.Path {
-		if a == nil {
-			return fmt.Errorf("%w: path[%d] is nil", bind.ErrInvalidRequest, i)
-		}
-	}
-
 	return nil
 }
 
@@ -199,10 +193,10 @@ func (r *GetAmountsOutRequest) Validate() error {
 type GetAmountsInRequest struct {
 	Contract  *types.Address
 	AmountOut *big.Int
-	Path      []*types.Address
+	Path      []types.Address
 }
 
-func NewGetAmountsInRequest(contract *types.Address, amountOut *big.Int, path []*types.Address) *GetAmountsInRequest {
+func NewGetAmountsInRequest(contract *types.Address, amountOut *big.Int, path []types.Address) *GetAmountsInRequest {
 	return &GetAmountsInRequest{
 		Contract:  contract,
 		AmountOut: amountOut,
@@ -225,12 +219,6 @@ func (r *GetAmountsInRequest) Validate() error {
 
 	if len(r.Path) == 0 {
 		return fmt.Errorf("%w: path is empty", bind.ErrInvalidRequest)
-	}
-
-	for i, a := range r.Path {
-		if a == nil {
-			return fmt.Errorf("%w: path[%d] is nil", bind.ErrInvalidRequest, i)
-		}
 	}
 
 	return nil
@@ -641,12 +629,12 @@ type SwapExactTokensForTokensRequest struct {
 	Contract     *types.Address
 	AmountIn     *big.Int
 	AmountOutMin *big.Int
-	Path         []*types.Address
+	Path         []types.Address
 	To           *types.Address
 	Deadline     *big.Int
 }
 
-func NewSwapExactTokensForTokensRequest(contract *types.Address, amountIn, amountOutMin *big.Int, path []*types.Address, to *types.Address, deadline *big.Int) *SwapExactTokensForTokensRequest {
+func NewSwapExactTokensForTokensRequest(contract *types.Address, amountIn, amountOutMin *big.Int, path []types.Address, to *types.Address, deadline *big.Int) *SwapExactTokensForTokensRequest {
 	return &SwapExactTokensForTokensRequest{
 		Contract:     contract,
 		AmountIn:     amountIn,
@@ -678,12 +666,6 @@ func (r *SwapExactTokensForTokensRequest) Validate() error {
 		return fmt.Errorf("%w: path is empty", bind.ErrInvalidRequest)
 	}
 
-	for i, a := range r.Path {
-		if a == nil {
-			return fmt.Errorf("%w: path[%d] is nil", bind.ErrInvalidRequest, i)
-		}
-	}
-
 	if r.To == nil {
 		return fmt.Errorf("%w: to is nil", bind.ErrInvalidRequest)
 	}
@@ -700,12 +682,12 @@ type SwapTokensForExactTokensRequest struct {
 	Contract    *types.Address
 	AmountOut   *big.Int
 	AmountInMax *big.Int
-	Path        []*types.Address
+	Path        []types.Address
 	To          *types.Address
 	Deadline    *big.Int
 }
 
-func NewSwapTokensForExactTokensRequest(contract *types.Address, amountOut, amountInMax *big.Int, path []*types.Address, to *types.Address, deadline *big.Int) *SwapTokensForExactTokensRequest {
+func NewSwapTokensForExactTokensRequest(contract *types.Address, amountOut, amountInMax *big.Int, path []types.Address, to *types.Address, deadline *big.Int) *SwapTokensForExactTokensRequest {
 	return &SwapTokensForExactTokensRequest{
 		Contract:    contract,
 		AmountOut:   amountOut,
@@ -737,12 +719,6 @@ func (r *SwapTokensForExactTokensRequest) Validate() error {
 		return fmt.Errorf("%w: path is empty", bind.ErrInvalidRequest)
 	}
 
-	for i, a := range r.Path {
-		if a == nil {
-			return fmt.Errorf("%w: path[%d] is nil", bind.ErrInvalidRequest, i)
-		}
-	}
-
 	if r.To == nil {
 		return fmt.Errorf("%w: to is nil", bind.ErrInvalidRequest)
 	}
@@ -758,13 +734,13 @@ func (r *SwapTokensForExactTokensRequest) Validate() error {
 type SwapExactETHForTokensRequest struct {
 	Contract     *types.Address
 	AmountOutMin *big.Int
-	Path         []*types.Address
+	Path         []types.Address
 	To           *types.Address
 	Deadline     *big.Int
 	AmountIn     *big.Int
 }
 
-func NewSwapExactETHForTokensRequest(contract *types.Address, amountOutMin *big.Int, path []*types.Address, to *types.Address, deadline, amountIn *big.Int) *SwapExactETHForTokensRequest {
+func NewSwapExactETHForTokensRequest(contract *types.Address, amountOutMin *big.Int, path []types.Address, to *types.Address, deadline, amountIn *big.Int) *SwapExactETHForTokensRequest {
 	return &SwapExactETHForTokensRequest{
 		Contract:     contract,
 		AmountOutMin: amountOutMin,
@@ -792,12 +768,6 @@ func (r *SwapExactETHForTokensRequest) Validate() error {
 		return fmt.Errorf("%w: path is empty", bind.ErrInvalidRequest)
 	}
 
-	for i, a := range r.Path {
-		if a == nil {
-			return fmt.Errorf("%w: path[%d] is nil", bind.ErrInvalidRequest, i)
-		}
-	}
-
 	if r.To == nil {
 		return fmt.Errorf("%w: to is nil", bind.ErrInvalidRequest)
 	}
@@ -818,12 +788,12 @@ type SwapTokensForExactETHRequest struct {
 	Contract    *types.Address
 	AmountOut   *big.Int
 	AmountInMax *big.Int
-	Path        []*types.Address
+	Path        []types.Address
 	To          *types.Address
 	Deadline    *big.Int
 }
 
-func NewSwapTokensForExactETHRequest(contract *types.Address, amountOut, amountInMax *big.Int, path []*types.Address, to *types.Address, deadline *big.Int) *SwapTokensForExactETHRequest {
+func NewSwapTokensForExactETHRequest(contract *types.Address, amountOut, amountInMax *big.Int, path []types.Address, to *types.Address, deadline *big.Int) *SwapTokensForExactETHRequest {
 	return &SwapTokensForExactETHRequest{
 		Contract:    contract,
 		AmountOut:   amountOut,
@@ -855,12 +825,6 @@ func (r *SwapTokensForExactETHRequest) Validate() error {
 		return fmt.Errorf("%w: path is empty", bind.ErrInvalidRequest)
 	}
 
-	for i, a := range r.Path {
-		if a == nil {
-			return fmt.Errorf("%w: path[%d] is nil", bind.ErrInvalidRequest, i)
-		}
-	}
-
 	if r.To == nil {
 		return fmt.Errorf("%w: to is nil", bind.ErrInvalidRequest)
 	}
@@ -877,12 +841,12 @@ type SwapExactTokensForETHRequest struct {
 	Contract     *types.Address
 	AmountIn     *big.Int
 	AmountOutMin *big.Int
-	Path         []*types.Address
+	Path         []types.Address
 	To           *types.Address
 	Deadline     *big.Int
 }
 
-func NewSwapExactTokensForETHRequest(contract *types.Address, amountIn, amountOutMin *big.Int, path []*types.Address, to *types.Address, deadline *big.Int) *SwapExactTokensForETHRequest {
+func NewSwapExactTokensForETHRequest(contract *types.Address, amountIn, amountOutMin *big.Int, path []types.Address, to *types.Address, deadline *big.Int) *SwapExactTokensForETHRequest {
 	return &SwapExactTokensForETHRequest{
 		Contract:     contract,
 		AmountIn:     amountIn,
@@ -914,12 +878,6 @@ func (r *SwapExactTokensForETHRequest) Validate() error {
 		return fmt.Errorf("%w: path is empty", bind.ErrInvalidRequest)
 	}
 
-	for i, a := range r.Path {
-		if a == nil {
-			return fmt.Errorf("%w: path[%d] is nil", bind.ErrInvalidRequest, i)
-		}
-	}
-
 	if r.To == nil {
 		return fmt.Errorf("%w: to is nil", bind.ErrInvalidRequest)
 	}
@@ -935,13 +893,13 @@ func (r *SwapExactTokensForETHRequest) Validate() error {
 type SwapETHForExactTokensRequest struct {
 	Contract    *types.Address
 	AmountOut   *big.Int
-	Path        []*types.Address
+	Path        []types.Address
 	To          *types.Address
 	Deadline    *big.Int
 	AmountInMax *big.Int
 }
 
-func NewSwapETHForExactTokensRequest(contract *types.Address, amountOut *big.Int, path []*types.Address, to *types.Address, deadline, amountInMax *big.Int) *SwapETHForExactTokensRequest {
+func NewSwapETHForExactTokensRequest(contract *types.Address, amountOut *big.Int, path []types.Address, to *types.Address, deadline, amountInMax *big.Int) *SwapETHForExactTokensRequest {
 	return &SwapETHForExactTokensRequest{
 		Contract:    contract,
 		AmountOut:   amountOut,
@@ -967,12 +925,6 @@ func (r *SwapETHForExactTokensRequest) Validate() error {
 
 	if len(r.Path) == 0 {
 		return fmt.Errorf("%w: path is empty", bind.ErrInvalidRequest)
-	}
-
-	for i, a := range r.Path {
-		if a == nil {
-			return fmt.Errorf("%w: path[%d] is nil", bind.ErrInvalidRequest, i)
-		}
 	}
 
 	if r.To == nil {
@@ -1121,12 +1073,12 @@ type SwapExactTokensForTokensSupportingFeeOnTransferTokensRequest struct {
 	Contract     *types.Address
 	AmountIn     *big.Int
 	AmountOutMin *big.Int
-	Path         []*types.Address
+	Path         []types.Address
 	To           *types.Address
 	Deadline     *big.Int
 }
 
-func NewSwapExactTokensForTokensSupportingFeeOnTransferTokensRequest(contract *types.Address, amountIn, amountOutMin *big.Int, path []*types.Address, to *types.Address, deadline *big.Int) *SwapExactTokensForTokensSupportingFeeOnTransferTokensRequest {
+func NewSwapExactTokensForTokensSupportingFeeOnTransferTokensRequest(contract *types.Address, amountIn, amountOutMin *big.Int, path []types.Address, to *types.Address, deadline *big.Int) *SwapExactTokensForTokensSupportingFeeOnTransferTokensRequest {
 	return &SwapExactTokensForTokensSupportingFeeOnTransferTokensRequest{
 		Contract:     contract,
 		AmountIn:     amountIn,
@@ -1158,12 +1110,6 @@ func (r *SwapExactTokensForTokensSupportingFeeOnTransferTokensRequest) Validate(
 		return fmt.Errorf("%w: path is empty", bind.ErrInvalidRequest)
 	}
 
-	for i, a := range r.Path {
-		if a == nil {
-			return fmt.Errorf("%w: path[%d] is nil", bind.ErrInvalidRequest, i)
-		}
-	}
-
 	if r.To == nil {
 		return fmt.Errorf("%w: to is nil", bind.ErrInvalidRequest)
 	}
@@ -1179,13 +1125,13 @@ func (r *SwapExactTokensForTokensSupportingFeeOnTransferTokensRequest) Validate(
 type SwapExactETHForTokensSupportingFeeOnTransferTokensRequest struct {
 	Contract     *types.Address
 	AmountOutMin *big.Int
-	Path         []*types.Address
+	Path         []types.Address
 	To           *types.Address
 	Deadline     *big.Int
 	AmountIn     *big.Int
 }
 
-func NewSwapExactETHForTokensSupportingFeeOnTransferTokensRequest(contract *types.Address, amountOutMin *big.Int, path []*types.Address, to *types.Address, deadline, amountIn *big.Int) *SwapExactETHForTokensSupportingFeeOnTransferTokensRequest {
+func NewSwapExactETHForTokensSupportingFeeOnTransferTokensRequest(contract *types.Address, amountOutMin *big.Int, path []types.Address, to *types.Address, deadline, amountIn *big.Int) *SwapExactETHForTokensSupportingFeeOnTransferTokensRequest {
 	return &SwapExactETHForTokensSupportingFeeOnTransferTokensRequest{
 		Contract:     contract,
 		AmountOutMin: amountOutMin,
@@ -1213,12 +1159,6 @@ func (r *SwapExactETHForTokensSupportingFeeOnTransferTokensRequest) Validate() e
 		return fmt.Errorf("%w: path is empty", bind.ErrInvalidRequest)
 	}
 
-	for i, a := range r.Path {
-		if a == nil {
-			return fmt.Errorf("%w: path[%d] is nil", bind.ErrInvalidRequest, i)
-		}
-	}
-
 	if r.To == nil {
 		return fmt.Errorf("%w: to is nil", bind.ErrInvalidRequest)
 	}
@@ -1239,12 +1179,12 @@ type SwapExactTokensForETHSupportingFeeOnTransferTokensRequest struct {
 	Contract     *types.Address
 	AmountIn     *big.Int
 	AmountOutMin *big.Int
-	Path         []*types.Address
+	Path         []types.Address
 	To           *types.Address
 	Deadline     *big.Int
 }
 
-func NewSwapExactTokensForETHSupportingFeeOnTransferTokensRequest(contract *types.Address, amountIn, amountOutMin *big.Int, path []*types.Address, to *types.Address, deadline *big.Int) *SwapExactTokensForETHSupportingFeeOnTransferTokensRequest {
+func NewSwapExactTokensForETHSupportingFeeOnTransferTokensRequest(contract *types.Address, amountIn, amountOutMin *big.Int, path []types.Address, to *types.Address, deadline *big.Int) *SwapExactTokensForETHSupportingFeeOnTransferTokensRequest {
 	return &SwapExactTokensForETHSupportingFeeOnTransferTokensRequest{
 		Contract:     contract,
 		AmountIn:     amountIn,
@@ -1274,12 +1214,6 @@ func (r *SwapExactTokensForETHSupportingFeeOnTransferTokensRequest) Validate() e
 
 	if len(r.Path) == 0 {
 		return fmt.Errorf("%w: path is empty", bind.ErrInvalidRequest)
-	}
-
-	for i, a := range r.Path {
-		if a == nil {
-			return fmt.Errorf("%w: path[%d] is nil", bind.ErrInvalidRequest, i)
-		}
 	}
 
 	if r.To == nil {

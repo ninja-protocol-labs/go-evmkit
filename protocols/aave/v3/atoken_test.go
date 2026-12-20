@@ -70,7 +70,7 @@ type ATokenSuite struct {
 	chainID  *big.Int
 	head     uint64
 	opts     *bind.CallOptions
-	assets   []*types.Address
+	assets   []types.Address
 	reserves map[string]*ReserveDataLegacy
 	incomes  map[string]*big.Int
 }
@@ -134,7 +134,7 @@ func (s *ATokenSuite) SetupSuite() {
 	s.reserves = make(map[string]*ReserveDataLegacy, len(s.assets))
 	s.incomes = make(map[string]*big.Int, len(s.assets))
 	for _, asset := range s.assets {
-		reserve, err := s.p.GetReserveData(ctx, s.opts, NewGetReserveDataRequest(s.pool, asset))
+		reserve, err := s.p.GetReserveData(ctx, s.opts, NewGetReserveDataRequest(s.pool, asset.Copy()))
 		s.Require().NoError(err, asset.String())
 		s.reserves[asset.String()] = reserve
 		calldata, err := income.EncodeCall(asset)
@@ -308,7 +308,7 @@ func (s *ATokenSuite) Test01LinksAndMetadataMatchTheReserve() {
 
 		underlying, err := s.a.UnderlyingAssetAddress(ctx, s.opts, req)
 		s.Require().NoError(err, aToken.String())
-		s.Require().True(underlying.Equal(asset), "%s underlying %s, reserve %s", aToken, underlying, asset)
+		s.Require().True(underlying.Equal(&asset), "%s underlying %s, reserve %s", aToken, underlying, asset)
 		pool, err := s.a.Pool(ctx, s.opts, req)
 		s.Require().NoError(err, aToken.String())
 		s.Require().True(pool.Equal(s.pool), "%s pool %s", aToken, pool)
@@ -318,13 +318,13 @@ func (s *ATokenSuite) Test01LinksAndMetadataMatchTheReserve() {
 		incentives, err := s.a.GetIncentivesController(ctx, s.opts, req)
 		s.Require().NoError(err, aToken.String())
 
-		tokens, err := s.dp.GetReserveTokensAddresses(ctx, s.opts, NewDataProviderAssetRequest(s.data, asset))
+		tokens, err := s.dp.GetReserveTokensAddresses(ctx, s.opts, NewDataProviderAssetRequest(s.data, asset.Copy()))
 		s.Require().NoError(err, asset.String())
 		s.Require().True(tokens.ATokenAddress.Equal(aToken), "%s data provider aToken %s", asset, tokens.ATokenAddress)
 
 		decimals, err := s.a.Decimals(ctx, s.opts, erc20.NewDecimalsRequest(aToken))
 		s.Require().NoError(err, aToken.String())
-		underlyingDecimals, err := s.a.Decimals(ctx, s.opts, erc20.NewDecimalsRequest(asset))
+		underlyingDecimals, err := s.a.Decimals(ctx, s.opts, erc20.NewDecimalsRequest(asset.Copy()))
 		s.Require().NoError(err, asset.String())
 		s.Require().Equal(underlyingDecimals, decimals, "%s decimals", aToken)
 		name, err := s.a.Name(ctx, s.opts, erc20.NewNameRequest(aToken))
@@ -356,7 +356,7 @@ func (s *ATokenSuite) Test02SupplyIsScaledSupplyTimesIncome() {
 		halfUp := new(big.Int).Quo(new(big.Int).Add(product, halfRay), ray)
 		s.Require().True(supply.Cmp(floor) == 0 || supply.Cmp(halfUp) == 0, "%s total supply %s, scaled %s × income %s = %s or %s", aToken, supply, scaled, income, floor, halfUp)
 
-		dpSupply, err := s.dp.GetATokenTotalSupply(ctx, s.opts, NewDataProviderAssetRequest(s.data, asset))
+		dpSupply, err := s.dp.GetATokenTotalSupply(ctx, s.opts, NewDataProviderAssetRequest(s.data, asset.Copy()))
 		s.Require().NoError(err, asset.String())
 		s.Require().Zero(dpSupply.Cmp(supply), "%s data provider supply %s, token %s", asset, dpSupply, supply)
 	}
@@ -451,7 +451,7 @@ func (s *ATokenSuite) Test04UserBalancesAreScaledBalancesTimesIncome() {
 			positions++
 			s.Require().GreaterOrEqual(previous.Cmp(ray), 0, "%s %s previous index %s below one RAY", user, aToken, previous)
 			s.Require().LessOrEqual(previous.Cmp(s.incomes[asset.String()]), 0, "%s %s previous index %s above income", user, aToken, previous)
-			got, err := s.dp.GetUserReserveData(ctx, s.opts, NewGetUserReserveDataRequest(s.data, asset, user))
+			got, err := s.dp.GetUserReserveData(ctx, s.opts, NewGetUserReserveDataRequest(s.data, asset.Copy(), user))
 			s.Require().NoError(err)
 			s.Require().Zero(got.CurrentATokenBalance.Cmp(balance), "%s %s data provider balance", user, aToken)
 			s.T().Logf("%s %s scaled %s balance %s previous index %s", user, aToken, scaled, balance, previous)
@@ -470,7 +470,7 @@ func (s *ATokenSuite) Test05RealEventsDecode() {
 	for _, asset := range s.assets {
 		aToken := s.reserves[asset.String()].ATokenAddress
 		aTokens = append(aTokens, aToken)
-		byToken[aToken.String()] = asset
+		byToken[aToken.String()] = asset.Copy()
 	}
 
 	transfers, mints, burns, windows := 0, 0, 0, 0
@@ -520,7 +520,7 @@ func (s *ATokenSuite) Test05RealEventsDecode() {
 func (s *ATokenSuite) Test06WrongContractsFail() {
 	ctx := s.T().Context()
 	codeless := types.MustNewAddressFromHex("0x00000000000000000000000000000000000Dead1")
-	for name, target := range map[string]*types.Address{"pool": s.pool, "underlying": s.assets[0], "codeless": codeless} {
+	for name, target := range map[string]*types.Address{"pool": s.pool, "underlying": s.assets[0].Copy(), "codeless": codeless} {
 		underlying, err := s.a.UnderlyingAssetAddress(ctx, s.opts, NewATokenRequest(target))
 		s.Require().Error(err, "%s answered UNDERLYING_ASSET_ADDRESS with %v", name, underlying)
 		scaled, err := s.a.ScaledBalanceOf(ctx, s.opts, NewATokenUserRequest(target, codeless))

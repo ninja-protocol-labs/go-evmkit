@@ -91,7 +91,7 @@ type IBundler interface {
 	EstimateUserOperationGas(ctx context.Context, req *EstimateUserOperationGasRequest) (*GasEstimate, error)
 	GetUserOperationByHash(ctx context.Context, req *UserOperationHashRequest) (*UserOperationByHash, error)
 	GetUserOperationReceipt(ctx context.Context, req *UserOperationHashRequest) (*UserOperationReceipt, error)
-	SupportedEntryPoints(ctx context.Context) ([]*types.Address, error)
+	SupportedEntryPoints(ctx context.Context) ([]types.Address, error)
 	ChainID(ctx context.Context) (*big.Int, error)
 }
 
@@ -284,19 +284,19 @@ func (b *Bundler) GetUserOperationReceipt(ctx context.Context, req *UserOperatio
 }
 
 // SupportedEntryPoints returns the bundler's EntryPoints, preferred first.
-func (b *Bundler) SupportedEntryPoints(ctx context.Context) ([]*types.Address, error) {
+func (b *Bundler) SupportedEntryPoints(ctx context.Context) ([]types.Address, error) {
 	var out []string
 	if err := b.c.Call(ctx, rpc.NewElement("supportedEntryPoints", MethodSupportedEntryPoints, []any{}, &out)); err != nil {
 		return nil, fmt.Errorf("erc7769: supportedEntryPoints: %w", MapError(err))
 	}
 
-	entryPoints := make([]*types.Address, len(out))
+	entryPoints := make([]types.Address, len(out))
 	for i, hex := range out {
 		entryPoint, err := types.NewAddressFromHex(hex)
 		if err != nil {
 			return nil, fmt.Errorf("erc7769: supportedEntryPoints: [%d]: %w", i, err)
 		}
-		entryPoints[i] = entryPoint
+		entryPoints[i] = *entryPoint
 	}
 	return entryPoints, nil
 }

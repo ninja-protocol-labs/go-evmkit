@@ -14,17 +14,14 @@ import (
 func ExtractResolversCreated(logs []core.Log) ([]ResolverCreatedEvent, error) {
 	var events []ResolverCreatedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !resolverCreatedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != resolverCreatedEvent.TopicCount() {
+		if !resolverCreatedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != resolverCreatedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("permissionedresolver: extractResolversCreated: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		if _, err := resolverCreatedEvent.Decode(topics, log.Data); err != nil {
 			return nil, fmt.Errorf("permissionedresolver: extractResolversCreated: logs[%d]: %w", i, err)
 		}
@@ -37,17 +34,14 @@ func ExtractResolversCreated(logs []core.Log) ([]ResolverCreatedEvent, error) {
 func ExtractLinks(logs []core.Log) ([]LinkedEvent, error) {
 	var events []LinkedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !linkedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != linkedEvent.TopicCount() {
+		if !linkedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != linkedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("permissionedresolver: extractLinks: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := linkedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("permissionedresolver: extractLinks: logs[%d]: %w", i, err)
@@ -73,17 +67,14 @@ func ExtractLinks(logs []core.Log) ([]LinkedEvent, error) {
 func ExtractClears(logs []core.Log) ([]ClearedEvent, error) {
 	var events []ClearedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !clearedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != clearedEvent.TopicCount() {
+		if !clearedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != clearedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("permissionedresolver: extractClears: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := clearedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("permissionedresolver: extractClears: logs[%d]: %w", i, err)
@@ -101,17 +92,14 @@ func ExtractClears(logs []core.Log) ([]ClearedEvent, error) {
 func ExtractResourceArguments(logs []core.Log) ([]ResourceArgumentEvent, error) {
 	var events []ResourceArgumentEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !resourceArgumentEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != resourceArgumentEvent.TopicCount() {
+		if !resourceArgumentEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != resourceArgumentEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("permissionedresolver: extractResourceArguments: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := resourceArgumentEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("permissionedresolver: extractResourceArguments: logs[%d]: %w", i, err)
@@ -133,17 +121,14 @@ func ExtractResourceArguments(logs []core.Log) ([]ResourceArgumentEvent, error) 
 func ExtractABIsUpdated(logs []core.Log) ([]ABIUpdatedEvent, error) {
 	var events []ABIUpdatedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !abiUpdatedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != abiUpdatedEvent.TopicCount() {
+		if !abiUpdatedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != abiUpdatedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("permissionedresolver: extractABIsUpdated: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := abiUpdatedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("permissionedresolver: extractABIsUpdated: logs[%d]: %w", i, err)
@@ -165,17 +150,14 @@ func ExtractABIsUpdated(logs []core.Log) ([]ABIUpdatedEvent, error) {
 func ExtractAddressesUpdated(logs []core.Log) ([]AddressUpdatedEvent, error) {
 	var events []AddressUpdatedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !addressUpdatedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != addressUpdatedEvent.TopicCount() {
+		if !addressUpdatedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != addressUpdatedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("permissionedresolver: extractAddressesUpdated: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := addressUpdatedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("permissionedresolver: extractAddressesUpdated: logs[%d]: %w", i, err)
@@ -201,17 +183,14 @@ func ExtractAddressesUpdated(logs []core.Log) ([]AddressUpdatedEvent, error) {
 func ExtractContenthashesUpdated(logs []core.Log) ([]ContenthashUpdatedEvent, error) {
 	var events []ContenthashUpdatedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !contenthashUpdatedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != contenthashUpdatedEvent.TopicCount() {
+		if !contenthashUpdatedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != contenthashUpdatedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("permissionedresolver: extractContenthashesUpdated: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := contenthashUpdatedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("permissionedresolver: extractContenthashesUpdated: logs[%d]: %w", i, err)
@@ -233,17 +212,14 @@ func ExtractContenthashesUpdated(logs []core.Log) ([]ContenthashUpdatedEvent, er
 func ExtractDataUpdated(logs []core.Log) ([]DataUpdatedEvent, error) {
 	var events []DataUpdatedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !dataUpdatedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != dataUpdatedEvent.TopicCount() {
+		if !dataUpdatedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != dataUpdatedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("permissionedresolver: extractDataUpdated: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := dataUpdatedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("permissionedresolver: extractDataUpdated: logs[%d]: %w", i, err)
@@ -273,17 +249,14 @@ func ExtractDataUpdated(logs []core.Log) ([]DataUpdatedEvent, error) {
 func ExtractInterfacesUpdated(logs []core.Log) ([]InterfaceUpdatedEvent, error) {
 	var events []InterfaceUpdatedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !interfaceUpdatedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != interfaceUpdatedEvent.TopicCount() {
+		if !interfaceUpdatedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != interfaceUpdatedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("permissionedresolver: extractInterfacesUpdated: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := interfaceUpdatedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("permissionedresolver: extractInterfacesUpdated: logs[%d]: %w", i, err)
@@ -309,17 +282,14 @@ func ExtractInterfacesUpdated(logs []core.Log) ([]InterfaceUpdatedEvent, error) 
 func ExtractNamesUpdated(logs []core.Log) ([]NameUpdatedEvent, error) {
 	var events []NameUpdatedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !nameUpdatedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != nameUpdatedEvent.TopicCount() {
+		if !nameUpdatedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != nameUpdatedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("permissionedresolver: extractNamesUpdated: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := nameUpdatedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("permissionedresolver: extractNamesUpdated: logs[%d]: %w", i, err)
@@ -341,17 +311,14 @@ func ExtractNamesUpdated(logs []core.Log) ([]NameUpdatedEvent, error) {
 func ExtractTextsUpdated(logs []core.Log) ([]TextUpdatedEvent, error) {
 	var events []TextUpdatedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !textUpdatedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != textUpdatedEvent.TopicCount() {
+		if !textUpdatedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != textUpdatedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("permissionedresolver: extractTextsUpdated: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := textUpdatedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("permissionedresolver: extractTextsUpdated: logs[%d]: %w", i, err)

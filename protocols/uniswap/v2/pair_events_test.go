@@ -21,9 +21,9 @@ func TestExtractMintSampleLog(t *testing.T) {
 
 	log := core.Log{
 		Address: testPair,
-		Topics: []*types.Hash{
-			types.NewHashFromBytes(topic0[:]),
-			types.NewHashFromBytes(testTokenA.Bytes()),
+		Topics: []types.Hash{
+			*types.NewHashFromBytes(topic0[:]),
+			*types.NewHashFromBytes(testTokenA.Bytes()),
 		},
 		Data: data,
 	}
@@ -46,10 +46,10 @@ func TestExtractBurnSampleLog(t *testing.T) {
 
 	log := core.Log{
 		Address: testPair,
-		Topics: []*types.Hash{
-			types.NewHashFromBytes(topic0[:]),
-			types.NewHashFromBytes(testTokenA.Bytes()),
-			types.NewHashFromBytes(testTokenB.Bytes()),
+		Topics: []types.Hash{
+			*types.NewHashFromBytes(topic0[:]),
+			*types.NewHashFromBytes(testTokenA.Bytes()),
+			*types.NewHashFromBytes(testTokenB.Bytes()),
 		},
 		Data: data,
 	}
@@ -74,10 +74,10 @@ func TestExtractSwapSampleLog(t *testing.T) {
 
 	log := core.Log{
 		Address: testPair,
-		Topics: []*types.Hash{
-			types.NewHashFromBytes(topic0[:]),
-			types.NewHashFromBytes(testTokenA.Bytes()),
-			types.NewHashFromBytes(testTokenB.Bytes()),
+		Topics: []types.Hash{
+			*types.NewHashFromBytes(topic0[:]),
+			*types.NewHashFromBytes(testTokenA.Bytes()),
+			*types.NewHashFromBytes(testTokenB.Bytes()),
 		},
 		Data: data,
 	}
@@ -103,7 +103,7 @@ func TestExtractSyncSampleLog(t *testing.T) {
 
 	log := core.Log{
 		Address: testPair,
-		Topics:  []*types.Hash{types.NewHashFromBytes(topic0[:])},
+		Topics:  []types.Hash{*types.NewHashFromBytes(topic0[:])},
 		Data:    data,
 	}
 
@@ -125,7 +125,7 @@ func TestExtractMintUnrelatedEventSkipped(t *testing.T) {
 	unrelated := types.NewHashFromBytes([]byte(strings.Repeat("\x11", 32)))
 	logs := []core.Log{{
 		Address: testPair,
-		Topics:  []*types.Hash{unrelated},
+		Topics:  []types.Hash{*unrelated},
 		Data:    []byte{0xde, 0xad},
 	}}
 	mints, err := ExtractMint(logs)
@@ -136,7 +136,7 @@ func TestExtractMintUnrelatedEventSkipped(t *testing.T) {
 func TestExtractMintRejectsNilTopic(t *testing.T) {
 	logs := []core.Log{{
 		Address: testPair,
-		Topics:  []*types.Hash{nil},
+		Topics:  []types.Hash{{}},
 		Data:    nil,
 	}}
 	mints, err := ExtractMint(logs)
@@ -147,7 +147,7 @@ func TestExtractMintRejectsNilTopic(t *testing.T) {
 	require.True(t, ok)
 	logs = []core.Log{{
 		Address: testPair,
-		Topics:  []*types.Hash{types.NewHashFromBytes(topic0[:]), nil},
+		Topics:  []types.Hash{*types.NewHashFromBytes(topic0[:]), {}},
 		Data:    nil,
 	}}
 	_, err = ExtractMint(logs)
@@ -159,10 +159,10 @@ func TestExtractBurnRejectsMalformedData(t *testing.T) {
 	require.True(t, ok)
 	logs := []core.Log{{
 		Address: testPair,
-		Topics: []*types.Hash{
-			types.NewHashFromBytes(topic0[:]),
-			types.NewHashFromBytes(testTokenA.Bytes()),
-			types.NewHashFromBytes(testTokenB.Bytes()),
+		Topics: []types.Hash{
+			*types.NewHashFromBytes(topic0[:]),
+			*types.NewHashFromBytes(testTokenA.Bytes()),
+			*types.NewHashFromBytes(testTokenB.Bytes()),
 		},
 		Data: []byte{0xde, 0xad},
 	}}
@@ -175,9 +175,9 @@ func TestExtractSwapSkipsOtherTopicCount(t *testing.T) {
 	require.True(t, ok)
 	logs := []core.Log{{
 		Address: testPair,
-		Topics: []*types.Hash{
-			types.NewHashFromBytes(topic0[:]),
-			types.NewHashFromBytes(testTokenA.Bytes()),
+		Topics: []types.Hash{
+			*types.NewHashFromBytes(topic0[:]),
+			*types.NewHashFromBytes(testTokenA.Bytes()),
 		},
 		Data: nil,
 	}}
@@ -191,7 +191,7 @@ func TestExtractSyncRejectsMalformedData(t *testing.T) {
 	require.True(t, ok)
 	logs := []core.Log{{
 		Address: testPair,
-		Topics:  []*types.Hash{types.NewHashFromBytes(topic0[:])},
+		Topics:  []types.Hash{*types.NewHashFromBytes(topic0[:])},
 		Data:    []byte{0xde, 0xad},
 	}}
 	_, err := ExtractSync(logs)

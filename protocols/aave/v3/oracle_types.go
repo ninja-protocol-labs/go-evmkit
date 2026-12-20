@@ -62,10 +62,10 @@ func (r *OracleAssetRequest) Validate() error {
 // GetAssetsPricesRequest is getAssetsPrices(assets)'s input on Contract, where an empty Assets asks for no prices.
 type GetAssetsPricesRequest struct {
 	Contract *types.Address
-	Assets   []*types.Address
+	Assets   []types.Address
 }
 
-func NewGetAssetsPricesRequest(contract *types.Address, assets []*types.Address) *GetAssetsPricesRequest {
+func NewGetAssetsPricesRequest(contract *types.Address, assets []types.Address) *GetAssetsPricesRequest {
 	return &GetAssetsPricesRequest{
 		Contract: contract,
 		Assets:   assets,
@@ -79,12 +79,6 @@ func (r *GetAssetsPricesRequest) Validate() error {
 
 	if r.Contract == nil {
 		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
-	}
-
-	for i, asset := range r.Assets {
-		if asset == nil {
-			return fmt.Errorf("%w: assets[%d] is nil", bind.ErrInvalidRequest, i)
-		}
 	}
 
 	return nil

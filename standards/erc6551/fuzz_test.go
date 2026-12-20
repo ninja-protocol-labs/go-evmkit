@@ -123,11 +123,11 @@ func FuzzExtractNeverPanics(f *testing.F) {
 	f.Add(uint8(3), []byte{}, make([]byte, 32))
 	f.Add(uint8(4), []byte{0xff}, []byte{})
 	f.Fuzz(func(t *testing.T, topicCount uint8, word, data []byte) {
-		topics := []*types.Hash{types.MustNewHashFromHex("0x79f19b3655ee38b1ce526556b7731a20c8f218fbda4a3990b6cc4172fdf88722")}
+		topics := []types.Hash{*types.MustNewHashFromHex("0x79f19b3655ee38b1ce526556b7731a20c8f218fbda4a3990b6cc4172fdf88722")}
 		var w [32]byte
 		copy(w[:], word)
 		for range topicCount % 6 {
-			topics = append(topics, types.NewHashFromBytes(w[:]))
+			topics = append(topics, *types.NewHashFromBytes(w[:]))
 		}
 		events, err := ExtractAccountsCreated([]core.Log{{Address: RegistryAddress, Topics: topics, Data: data}})
 		if err == nil {

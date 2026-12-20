@@ -634,11 +634,11 @@ func (r *TokenOperatorsRequest) Validate() error {
 type AddressBalancesRequest struct {
 	Multicall    *types.Address
 	Account      *types.Address
-	Contracts    []*types.Address
+	Contracts    []types.Address
 	AllowFailure bool
 }
 
-func NewAddressBalancesRequest(multicall, account *types.Address, contracts []*types.Address, allowFailure bool) *AddressBalancesRequest {
+func NewAddressBalancesRequest(multicall, account *types.Address, contracts []types.Address, allowFailure bool) *AddressBalancesRequest {
 	return &AddressBalancesRequest{
 		Multicall:    multicall,
 		Account:      account,
@@ -664,12 +664,6 @@ func (r *AddressBalancesRequest) Validate() error {
 		return fmt.Errorf("%w: contracts is empty", bind.ErrInvalidRequest)
 	}
 
-	for i, v := range r.Contracts {
-		if v == nil {
-			return fmt.Errorf("%w: contracts[%d] is nil", bind.ErrInvalidRequest, i)
-		}
-	}
-
 	return nil
 }
 
@@ -677,11 +671,11 @@ func (r *AddressBalancesRequest) Validate() error {
 type TokenBalancesRequest struct {
 	Multicall    *types.Address
 	Contract     *types.Address
-	Accounts     []*types.Address
+	Accounts     []types.Address
 	AllowFailure bool
 }
 
-func NewTokenBalancesRequest(multicall, contract *types.Address, accounts []*types.Address, allowFailure bool) *TokenBalancesRequest {
+func NewTokenBalancesRequest(multicall, contract *types.Address, accounts []types.Address, allowFailure bool) *TokenBalancesRequest {
 	return &TokenBalancesRequest{
 		Multicall:    multicall,
 		Contract:     contract,
@@ -707,24 +701,18 @@ func (r *TokenBalancesRequest) Validate() error {
 		return fmt.Errorf("%w: accounts is empty", bind.ErrInvalidRequest)
 	}
 
-	for i, v := range r.Accounts {
-		if v == nil {
-			return fmt.Errorf("%w: accounts[%d] is nil", bind.ErrInvalidRequest, i)
-		}
-	}
-
 	return nil
 }
 
 // OwnerPairsRequest batches ownerOf(TokenIDs[i]) on Contracts[i], paired by index.
 type OwnerPairsRequest struct {
 	Multicall    *types.Address
-	Contracts    []*types.Address
+	Contracts    []types.Address
 	TokenIDs     []*big.Int
 	AllowFailure bool
 }
 
-func NewOwnerPairsRequest(multicall *types.Address, contracts []*types.Address, tokenIDs []*big.Int, allowFailure bool) *OwnerPairsRequest {
+func NewOwnerPairsRequest(multicall *types.Address, contracts []types.Address, tokenIDs []*big.Int, allowFailure bool) *OwnerPairsRequest {
 	return &OwnerPairsRequest{
 		Multicall:    multicall,
 		Contracts:    contracts,
@@ -751,10 +739,6 @@ func (r *OwnerPairsRequest) Validate() error {
 	}
 
 	for i := range r.Contracts {
-		if r.Contracts[i] == nil {
-			return fmt.Errorf("%w: contracts[%d] is nil", bind.ErrInvalidRequest, i)
-		}
-
 		if r.TokenIDs[i] == nil {
 			return fmt.Errorf("%w: tokenIDs[%d] is nil", bind.ErrInvalidRequest, i)
 		}

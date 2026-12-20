@@ -63,7 +63,7 @@ func DecodeBorrowAllowance(data []byte) (*big.Int, error) {
 
 // EncodeDelegationWithSig returns the calldata for delegationWithSig(delegator, delegatee, value, deadline, v, r, s).
 func EncodeDelegationWithSig(delegator, delegatee *types.Address, amount, deadline *big.Int, sig *types.Signature) ([]byte, error) {
-	if sig.IsZero() {
+	if sig == nil || sig.IsZero() {
 		return nil, fmt.Errorf("aavev3: encodeDelegationWithSig: signature is nil or empty")
 	}
 	r, s := sig.RBytes(), sig.SBytes()
@@ -78,17 +78,14 @@ func EncodeDelegationWithSig(delegator, delegatee *types.Address, amount, deadli
 func ExtractBorrowAllowanceDelegations(logs []core.Log) ([]BorrowAllowanceDelegatedEvent, error) {
 	var events []BorrowAllowanceDelegatedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !borrowAllowanceDelegatedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != borrowAllowanceDelegatedEvent.TopicCount() {
+		if !borrowAllowanceDelegatedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != borrowAllowanceDelegatedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("aavev3: extractBorrowAllowanceDelegations: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := borrowAllowanceDelegatedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("aavev3: extractBorrowAllowanceDelegations: logs[%d]: %w", i, err)

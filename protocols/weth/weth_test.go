@@ -134,7 +134,7 @@ func (s *WETHSuite) Test01ReadMethods() {
 	totalSupply, err := s.w.TotalSupply(s.ctx, nil, erc20.NewTotalSupplyRequest(s.contract))
 	s.Require().NoError(err)
 
-	balances, err := s.w.TokenBalances(s.ctx, nil, erc20.NewTokenBalancesRequest(s.multicall, s.contract, []*types.Address{s.from, s.spender}, false))
+	balances, err := s.w.TokenBalances(s.ctx, nil, erc20.NewTokenBalancesRequest(s.multicall, s.contract, []types.Address{*s.from, *s.spender}, false))
 	s.Require().NoError(err)
 
 	s.T().Logf("WETH %s Test01ReadMethods Result", s.contract)

@@ -13,17 +13,14 @@ import (
 func ExtractRolesChanged(logs []core.Log) ([]RolesChangedEvent, error) {
 	var events []RolesChangedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !rolesChangedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != rolesChangedEvent.TopicCount() {
+		if !rolesChangedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != rolesChangedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("enhancedaccesscontrol: extractRolesChanged: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := rolesChangedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("enhancedaccesscontrol: extractRolesChanged: logs[%d]: %w", i, err)

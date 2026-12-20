@@ -286,9 +286,9 @@ func (s *MathSuite) Test02NormalizedIncomeMatchesEveryReserve() {
 	s.T().Logf("\tblock %d ts %d, %d reserves", head.Number, head.Timestamp, len(list))
 	accrued := 0
 	for i := range list {
-		d, err := s.p.GetReserveData(s.ctx, at, NewGetReserveDataRequest(s.pool, list[i]))
+		d, err := s.p.GetReserveData(s.ctx, at, NewGetReserveDataRequest(s.pool, list[i].Copy()))
 		s.Require().NoError(err)
-		chain, err := s.p.GetReserveNormalizedIncome(s.ctx, at, NewGetReserveNormalizedIncomeRequest(s.pool, list[i]))
+		chain, err := s.p.GetReserveNormalizedIncome(s.ctx, at, NewGetReserveNormalizedIncomeRequest(s.pool, list[i].Copy()))
 		s.Require().NoError(err)
 		got, err := NormalizedIncome(d, head.Timestamp)
 		s.Require().NoError(err)
@@ -313,9 +313,9 @@ func (s *MathSuite) Test03NormalizedVariableDebtMatchesEveryReserve() {
 	s.T().Logf("\tblock %d ts %d, revision %d", head.Number, head.Timestamp, s.revision)
 	accrued := 0
 	for i := range list {
-		d, err := s.p.GetReserveData(s.ctx, at, NewGetReserveDataRequest(s.pool, list[i]))
+		d, err := s.p.GetReserveData(s.ctx, at, NewGetReserveDataRequest(s.pool, list[i].Copy()))
 		s.Require().NoError(err)
-		chain, err := s.p.GetReserveNormalizedVariableDebt(s.ctx, at, NewGetReserveNormalizedVariableDebtRequest(s.pool, list[i]))
+		chain, err := s.p.GetReserveNormalizedVariableDebt(s.ctx, at, NewGetReserveNormalizedVariableDebtRequest(s.pool, list[i].Copy()))
 		s.Require().NoError(err)
 		got, err := NormalizedVariableDebt(s.revision, d, head.Timestamp)
 		s.Require().NoError(err)
@@ -337,7 +337,7 @@ func (s *MathSuite) Test04PredictionHoldsAcrossBlocks() {
 	s.Require().NoError(err)
 	stored := make([]*ReserveDataLegacy, len(list))
 	for i := range list {
-		stored[i], err = s.p.GetReserveData(s.ctx, at, NewGetReserveDataRequest(s.pool, list[i]))
+		stored[i], err = s.p.GetReserveData(s.ctx, at, NewGetReserveDataRequest(s.pool, list[i].Copy()))
 		s.Require().NoError(err)
 	}
 
@@ -359,7 +359,7 @@ func (s *MathSuite) Test04PredictionHoldsAcrossBlocks() {
 	s.T().Logf("\tstate read at block %d (ts %d), predicted for block %d (ts %d)", first.Number, first.Timestamp, later.Number, later.Timestamp)
 	compared := 0
 	for i := range list {
-		now, err := s.p.GetReserveData(s.ctx, then, NewGetReserveDataRequest(s.pool, list[i]))
+		now, err := s.p.GetReserveData(s.ctx, then, NewGetReserveDataRequest(s.pool, list[i].Copy()))
 		s.Require().NoError(err)
 		if now.LastUpdateTimestamp != stored[i].LastUpdateTimestamp {
 			s.T().Logf("\t%s: updated in between (%d -> %d), skipped", list[i], stored[i].LastUpdateTimestamp, now.LastUpdateTimestamp)
@@ -369,9 +369,9 @@ func (s *MathSuite) Test04PredictionHoldsAcrossBlocks() {
 		s.Require().NoError(err)
 		debt, err := NormalizedVariableDebt(s.revision, stored[i], later.Timestamp)
 		s.Require().NoError(err)
-		chainIncome, err := s.p.GetReserveNormalizedIncome(s.ctx, then, NewGetReserveNormalizedIncomeRequest(s.pool, list[i]))
+		chainIncome, err := s.p.GetReserveNormalizedIncome(s.ctx, then, NewGetReserveNormalizedIncomeRequest(s.pool, list[i].Copy()))
 		s.Require().NoError(err)
-		chainDebt, err := s.p.GetReserveNormalizedVariableDebt(s.ctx, then, NewGetReserveNormalizedVariableDebtRequest(s.pool, list[i]))
+		chainDebt, err := s.p.GetReserveNormalizedVariableDebt(s.ctx, then, NewGetReserveNormalizedVariableDebtRequest(s.pool, list[i].Copy()))
 		s.Require().NoError(err)
 		s.Require().Zero(chainIncome.Cmp(income), "%s income: predicted %s, chain %s", list[i], income, chainIncome)
 		s.Require().Zero(chainDebt.Cmp(debt), "%s debt: predicted %s, chain %s", list[i], debt, chainDebt)
@@ -392,7 +392,7 @@ func (s *MathSuite) Test05APYOfEveryReserve() {
 
 	s.T().Logf("Pool %s Test05APYOfEveryReserve Result", s.pool)
 	for i := range list {
-		d, err := s.p.GetReserveData(s.ctx, nil, NewGetReserveDataRequest(s.pool, list[i]))
+		d, err := s.p.GetReserveData(s.ctx, nil, NewGetReserveDataRequest(s.pool, list[i].Copy()))
 		s.Require().NoError(err)
 		supply, err := APY(s.revision, d.CurrentLiquidityRate)
 		s.Require().NoError(err)
@@ -505,7 +505,7 @@ func (s *MathSuite) Test08AccountDataAfterSupply() {
 	s.T().Logf("\tblock %d ts %d, user configuration %s", head.Number, head.Timestamp, uc.Data.Text(2))
 	var positions []AccountPosition
 	for i := range list {
-		d, err := s.p.GetReserveData(s.ctx, at, NewGetReserveDataRequest(s.pool, list[i]))
+		d, err := s.p.GetReserveData(s.ctx, at, NewGetReserveDataRequest(s.pool, list[i].Copy()))
 		s.Require().NoError(err)
 		borrowing, err := uc.IsBorrowing(d.ID)
 		s.Require().NoError(err)
@@ -514,7 +514,7 @@ func (s *MathSuite) Test08AccountDataAfterSupply() {
 		if !borrowing && !collateral {
 			continue
 		}
-		price, err := s.o.GetAssetPrice(s.ctx, at, NewOracleAssetRequest(s.oracle, list[i]))
+		price, err := s.o.GetAssetPrice(s.ctx, at, NewOracleAssetRequest(s.oracle, list[i].Copy()))
 		s.Require().NoError(err)
 		sa, err := s.a.ScaledBalanceOf(s.ctx, at, NewATokenUserRequest(d.ATokenAddress, s.owner))
 		s.Require().NoError(err)
@@ -660,7 +660,7 @@ func (s *MathSuite) Test10AccountDataAfterInterest() {
 	s.T().Logf("\tblock %d ts %d, user configuration %s", head.Number, head.Timestamp, uc.Data.Text(2))
 	var positions []AccountPosition
 	for i := range list {
-		d, err := s.p.GetReserveData(s.ctx, at, NewGetReserveDataRequest(s.pool, list[i]))
+		d, err := s.p.GetReserveData(s.ctx, at, NewGetReserveDataRequest(s.pool, list[i].Copy()))
 		s.Require().NoError(err)
 		borrowing, err := uc.IsBorrowing(d.ID)
 		s.Require().NoError(err)
@@ -669,7 +669,7 @@ func (s *MathSuite) Test10AccountDataAfterInterest() {
 		if !borrowing && !collateral {
 			continue
 		}
-		price, err := s.o.GetAssetPrice(s.ctx, at, NewOracleAssetRequest(s.oracle, list[i]))
+		price, err := s.o.GetAssetPrice(s.ctx, at, NewOracleAssetRequest(s.oracle, list[i].Copy()))
 		s.Require().NoError(err)
 		sa, err := s.a.ScaledBalanceOf(s.ctx, at, NewATokenUserRequest(d.ATokenAddress, s.owner))
 		s.Require().NoError(err)

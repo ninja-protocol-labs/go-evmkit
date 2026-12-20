@@ -13,17 +13,14 @@ import (
 func ExtractInitialize(logs []core.Log) ([]InitializeEvent, error) {
 	var inits []InitializeEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !initializeEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != initializeEvent.TopicCount() {
+		if !initializeEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != initializeEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("uniswapv4: extractInitialize: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := initializeEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("uniswapv4: extractInitialize: logs[%d]: %w", i, err)
@@ -70,17 +67,14 @@ func ExtractInitialize(logs []core.Log) ([]InitializeEvent, error) {
 func ExtractModifyLiquidity(logs []core.Log) ([]ModifyLiquidityEvent, error) {
 	var mods []ModifyLiquidityEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !modifyLiquidityEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != modifyLiquidityEvent.TopicCount() {
+		if !modifyLiquidityEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != modifyLiquidityEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("uniswapv4: extractModifyLiquidity: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := modifyLiquidityEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("uniswapv4: extractModifyLiquidity: logs[%d]: %w", i, err)
@@ -119,17 +113,14 @@ func ExtractModifyLiquidity(logs []core.Log) ([]ModifyLiquidityEvent, error) {
 func ExtractSwap(logs []core.Log) ([]SwapEvent, error) {
 	var swaps []SwapEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !swapEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != swapEvent.TopicCount() {
+		if !swapEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != swapEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("uniswapv4: extractSwap: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := swapEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("uniswapv4: extractSwap: logs[%d]: %w", i, err)
@@ -176,17 +167,14 @@ func ExtractSwap(logs []core.Log) ([]SwapEvent, error) {
 func ExtractDonate(logs []core.Log) ([]DonateEvent, error) {
 	var donates []DonateEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !donateEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != donateEvent.TopicCount() {
+		if !donateEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != donateEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("uniswapv4: extractDonate: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := donateEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("uniswapv4: extractDonate: logs[%d]: %w", i, err)
@@ -217,17 +205,14 @@ func ExtractDonate(logs []core.Log) ([]DonateEvent, error) {
 func ExtractProtocolFeeControllerUpdated(logs []core.Log) ([]ProtocolFeeControllerUpdatedEvent, error) {
 	var updates []ProtocolFeeControllerUpdatedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !protocolFeeControllerUpdatedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != protocolFeeControllerUpdatedEvent.TopicCount() {
+		if !protocolFeeControllerUpdatedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != protocolFeeControllerUpdatedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("uniswapv4: extractProtocolFeeControllerUpdated: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := protocolFeeControllerUpdatedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("uniswapv4: extractProtocolFeeControllerUpdated: logs[%d]: %w", i, err)
@@ -245,17 +230,14 @@ func ExtractProtocolFeeControllerUpdated(logs []core.Log) ([]ProtocolFeeControll
 func ExtractProtocolFeeUpdated(logs []core.Log) ([]ProtocolFeeUpdatedEvent, error) {
 	var updates []ProtocolFeeUpdatedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !protocolFeeUpdatedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != protocolFeeUpdatedEvent.TopicCount() {
+		if !protocolFeeUpdatedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != protocolFeeUpdatedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("uniswapv4: extractProtocolFeeUpdated: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := protocolFeeUpdatedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("uniswapv4: extractProtocolFeeUpdated: logs[%d]: %w", i, err)

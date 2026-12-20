@@ -46,7 +46,7 @@ func TestOracleCalldata(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "0x92bf2be0"+wethWord, encoding.Hex.EncodePrefixed(data))
 
-	data, err = EncodeGetAssetsPrices([]*types.Address{weth, usdc})
+	data, err = EncodeGetAssetsPrices([]types.Address{*weth, *usdc})
 	require.NoError(t, err)
 	require.Equal(t, "0x9d23d9f2"+
 		"0000000000000000000000000000000000000000000000000000000000000020"+
@@ -59,9 +59,6 @@ func TestOracleCalldata(t *testing.T) {
 		"0000000000000000000000000000000000000000000000000000000000000020"+
 		"0000000000000000000000000000000000000000000000000000000000000000", encoding.Hex.EncodePrefixed(data))
 
-	data, err = EncodeGetAssetsPrices([]*types.Address{weth, nil})
-	require.Nil(t, data)
-	require.EqualError(t, err, "aavev3: encodeGetAssetsPrices: assets[1] is nil")
 	data, err = EncodeGetAssetPrice(nil)
 	require.Nil(t, data)
 	require.ErrorContains(t, err, "aavev3: encodeGetAssetPrice: ")

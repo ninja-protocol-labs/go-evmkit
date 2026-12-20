@@ -21,7 +21,7 @@ func TestExtractInitializeSampleLog(t *testing.T) {
 
 	log := core.Log{
 		Address: testPool,
-		Topics:  []*types.Hash{types.NewHashFromBytes(topic0[:])},
+		Topics:  []types.Hash{*types.NewHashFromBytes(topic0[:])},
 		Data:    data,
 	}
 
@@ -41,7 +41,7 @@ func TestExtractInitializeEmptyLogs(t *testing.T) {
 
 func TestExtractInitializeUnrelatedEventSkipped(t *testing.T) {
 	unrelated := types.NewHashFromBytes([]byte(strings.Repeat("\x11", 32)))
-	logs := []core.Log{{Address: testPool, Topics: []*types.Hash{unrelated}, Data: []byte{0xde, 0xad}}}
+	logs := []core.Log{{Address: testPool, Topics: []types.Hash{*unrelated}, Data: []byte{0xde, 0xad}}}
 	initialized, err := ExtractInitialize(logs)
 	require.NoError(t, err)
 	require.Empty(t, initialized)
@@ -50,7 +50,7 @@ func TestExtractInitializeUnrelatedEventSkipped(t *testing.T) {
 func TestExtractInitializeRejectsMalformedData(t *testing.T) {
 	topic0, ok := initializeEvent.Topic0()
 	require.True(t, ok)
-	logs := []core.Log{{Address: testPool, Topics: []*types.Hash{types.NewHashFromBytes(topic0[:])}, Data: []byte{0xde, 0xad}}}
+	logs := []core.Log{{Address: testPool, Topics: []types.Hash{*types.NewHashFromBytes(topic0[:])}, Data: []byte{0xde, 0xad}}}
 	_, err := ExtractInitialize(logs)
 	require.Error(t, err)
 }
@@ -69,11 +69,11 @@ func TestExtractMintSampleLog(t *testing.T) {
 
 	log := core.Log{
 		Address: testPool,
-		Topics: []*types.Hash{
-			types.NewHashFromBytes(topic0[:]),
-			types.NewHashFromBytes(testOwner.Bytes()),
-			types.NewHashFromBytes(tickLowerWord),
-			types.NewHashFromBytes(tickUpperWord),
+		Topics: []types.Hash{
+			*types.NewHashFromBytes(topic0[:]),
+			*types.NewHashFromBytes(testOwner.Bytes()),
+			*types.NewHashFromBytes(tickLowerWord),
+			*types.NewHashFromBytes(tickUpperWord),
 		},
 		Data: data,
 	}
@@ -105,21 +105,21 @@ func TestExtractMintNoTopics(t *testing.T) {
 
 func TestExtractMintUnrelatedEventSkipped(t *testing.T) {
 	unrelated := types.NewHashFromBytes([]byte(strings.Repeat("\x11", 32)))
-	logs := []core.Log{{Address: testPool, Topics: []*types.Hash{unrelated}, Data: []byte{0xde, 0xad}}}
+	logs := []core.Log{{Address: testPool, Topics: []types.Hash{*unrelated}, Data: []byte{0xde, 0xad}}}
 	minted, err := ExtractMint(logs)
 	require.NoError(t, err)
 	require.Empty(t, minted)
 }
 
 func TestExtractMintRejectsNilTopic(t *testing.T) {
-	logs := []core.Log{{Address: testPool, Topics: []*types.Hash{nil}, Data: nil}}
+	logs := []core.Log{{Address: testPool, Topics: []types.Hash{{}}, Data: nil}}
 	minted, err := ExtractMint(logs)
 	require.NoError(t, err)
 	require.Empty(t, minted)
 
 	topic0, ok := mintEvent.Topic0()
 	require.True(t, ok)
-	logs = []core.Log{{Address: testPool, Topics: []*types.Hash{types.NewHashFromBytes(topic0[:]), nil, nil, nil}, Data: nil}}
+	logs = []core.Log{{Address: testPool, Topics: []types.Hash{*types.NewHashFromBytes(topic0[:]), {}, {}, {}}, Data: nil}}
 	_, err = ExtractMint(logs)
 	require.Error(t, err)
 }
@@ -129,7 +129,7 @@ func TestExtractMintSkipsOtherTopicCount(t *testing.T) {
 	require.True(t, ok)
 	logs := []core.Log{{
 		Address: testPool,
-		Topics:  []*types.Hash{types.NewHashFromBytes(topic0[:]), types.NewHashFromBytes(testOwner.Bytes())},
+		Topics:  []types.Hash{*types.NewHashFromBytes(topic0[:]), *types.NewHashFromBytes(testOwner.Bytes())},
 		Data:    nil,
 	}}
 	got, err := ExtractMint(logs)
@@ -146,11 +146,11 @@ func TestExtractMintRejectsMalformedData(t *testing.T) {
 	require.NoError(t, err)
 	logs := []core.Log{{
 		Address: testPool,
-		Topics: []*types.Hash{
-			types.NewHashFromBytes(topic0[:]),
-			types.NewHashFromBytes(testOwner.Bytes()),
-			types.NewHashFromBytes(tickLowerWord),
-			types.NewHashFromBytes(tickUpperWord),
+		Topics: []types.Hash{
+			*types.NewHashFromBytes(topic0[:]),
+			*types.NewHashFromBytes(testOwner.Bytes()),
+			*types.NewHashFromBytes(tickLowerWord),
+			*types.NewHashFromBytes(tickUpperWord),
 		},
 		Data: []byte{0xde, 0xad},
 	}}
@@ -172,11 +172,11 @@ func TestExtractCollectSampleLog(t *testing.T) {
 
 	log := core.Log{
 		Address: testPool,
-		Topics: []*types.Hash{
-			types.NewHashFromBytes(topic0[:]),
-			types.NewHashFromBytes(testOwner.Bytes()),
-			types.NewHashFromBytes(tickLowerWord),
-			types.NewHashFromBytes(tickUpperWord),
+		Topics: []types.Hash{
+			*types.NewHashFromBytes(topic0[:]),
+			*types.NewHashFromBytes(testOwner.Bytes()),
+			*types.NewHashFromBytes(tickLowerWord),
+			*types.NewHashFromBytes(tickUpperWord),
 		},
 		Data: data,
 	}
@@ -200,7 +200,7 @@ func TestExtractCollectEmptyLogs(t *testing.T) {
 
 func TestExtractCollectUnrelatedEventSkipped(t *testing.T) {
 	unrelated := types.NewHashFromBytes([]byte(strings.Repeat("\x11", 32)))
-	logs := []core.Log{{Address: testPool, Topics: []*types.Hash{unrelated}, Data: []byte{0xde, 0xad}}}
+	logs := []core.Log{{Address: testPool, Topics: []types.Hash{*unrelated}, Data: []byte{0xde, 0xad}}}
 	collected, err := ExtractCollect(logs)
 	require.NoError(t, err)
 	require.Empty(t, collected)
@@ -211,7 +211,7 @@ func TestExtractCollectSkipsOtherTopicCount(t *testing.T) {
 	require.True(t, ok)
 	logs := []core.Log{{
 		Address: testPool,
-		Topics:  []*types.Hash{types.NewHashFromBytes(topic0[:]), types.NewHashFromBytes(testOwner.Bytes())},
+		Topics:  []types.Hash{*types.NewHashFromBytes(topic0[:]), *types.NewHashFromBytes(testOwner.Bytes())},
 		Data:    nil,
 	}}
 	got, err := ExtractCollect(logs)
@@ -233,11 +233,11 @@ func TestExtractBurnSampleLog(t *testing.T) {
 
 	log := core.Log{
 		Address: testPool,
-		Topics: []*types.Hash{
-			types.NewHashFromBytes(topic0[:]),
-			types.NewHashFromBytes(testOwner.Bytes()),
-			types.NewHashFromBytes(tickLowerWord),
-			types.NewHashFromBytes(tickUpperWord),
+		Topics: []types.Hash{
+			*types.NewHashFromBytes(topic0[:]),
+			*types.NewHashFromBytes(testOwner.Bytes()),
+			*types.NewHashFromBytes(tickLowerWord),
+			*types.NewHashFromBytes(tickUpperWord),
 		},
 		Data: data,
 	}
@@ -261,7 +261,7 @@ func TestExtractBurnEmptyLogs(t *testing.T) {
 
 func TestExtractBurnUnrelatedEventSkipped(t *testing.T) {
 	unrelated := types.NewHashFromBytes([]byte(strings.Repeat("\x11", 32)))
-	logs := []core.Log{{Address: testPool, Topics: []*types.Hash{unrelated}, Data: []byte{0xde, 0xad}}}
+	logs := []core.Log{{Address: testPool, Topics: []types.Hash{*unrelated}, Data: []byte{0xde, 0xad}}}
 	burned, err := ExtractBurn(logs)
 	require.NoError(t, err)
 	require.Empty(t, burned)
@@ -276,11 +276,11 @@ func TestExtractBurnRejectsMalformedData(t *testing.T) {
 	require.NoError(t, err)
 	logs := []core.Log{{
 		Address: testPool,
-		Topics: []*types.Hash{
-			types.NewHashFromBytes(topic0[:]),
-			types.NewHashFromBytes(testOwner.Bytes()),
-			types.NewHashFromBytes(tickLowerWord),
-			types.NewHashFromBytes(tickUpperWord),
+		Topics: []types.Hash{
+			*types.NewHashFromBytes(topic0[:]),
+			*types.NewHashFromBytes(testOwner.Bytes()),
+			*types.NewHashFromBytes(tickLowerWord),
+			*types.NewHashFromBytes(tickUpperWord),
 		},
 		Data: []byte{0xde, 0xad},
 	}}
@@ -298,10 +298,10 @@ func TestExtractSwapSampleLog(t *testing.T) {
 
 	log := core.Log{
 		Address: testPool,
-		Topics: []*types.Hash{
-			types.NewHashFromBytes(topic0[:]),
-			types.NewHashFromBytes(testTokenA.Bytes()),
-			types.NewHashFromBytes(testTokenB.Bytes()),
+		Topics: []types.Hash{
+			*types.NewHashFromBytes(topic0[:]),
+			*types.NewHashFromBytes(testTokenA.Bytes()),
+			*types.NewHashFromBytes(testTokenB.Bytes()),
 		},
 		Data: data,
 	}
@@ -326,7 +326,7 @@ func TestExtractSwapEmptyLogs(t *testing.T) {
 
 func TestExtractSwapUnrelatedEventSkipped(t *testing.T) {
 	unrelated := types.NewHashFromBytes([]byte(strings.Repeat("\x11", 32)))
-	logs := []core.Log{{Address: testPool, Topics: []*types.Hash{unrelated}, Data: []byte{0xde, 0xad}}}
+	logs := []core.Log{{Address: testPool, Topics: []types.Hash{*unrelated}, Data: []byte{0xde, 0xad}}}
 	swapped, err := ExtractSwap(logs)
 	require.NoError(t, err)
 	require.Empty(t, swapped)
@@ -337,7 +337,7 @@ func TestExtractSwapSkipsOtherTopicCount(t *testing.T) {
 	require.True(t, ok)
 	logs := []core.Log{{
 		Address: testPool,
-		Topics:  []*types.Hash{types.NewHashFromBytes(topic0[:]), types.NewHashFromBytes(testTokenA.Bytes())},
+		Topics:  []types.Hash{*types.NewHashFromBytes(topic0[:]), *types.NewHashFromBytes(testTokenA.Bytes())},
 		Data:    nil,
 	}}
 	got, err := ExtractSwap(logs)
@@ -355,10 +355,10 @@ func TestExtractSwapNegativeAmountsRoundTrip(t *testing.T) {
 
 	log := core.Log{
 		Address: testPool,
-		Topics: []*types.Hash{
-			types.NewHashFromBytes(topic0[:]),
-			types.NewHashFromBytes(testTokenA.Bytes()),
-			types.NewHashFromBytes(testTokenB.Bytes()),
+		Topics: []types.Hash{
+			*types.NewHashFromBytes(topic0[:]),
+			*types.NewHashFromBytes(testTokenA.Bytes()),
+			*types.NewHashFromBytes(testTokenB.Bytes()),
 		},
 		Data: data,
 	}
@@ -380,10 +380,10 @@ func TestExtractFlashSampleLog(t *testing.T) {
 
 	log := core.Log{
 		Address: testPool,
-		Topics: []*types.Hash{
-			types.NewHashFromBytes(topic0[:]),
-			types.NewHashFromBytes(testTokenA.Bytes()),
-			types.NewHashFromBytes(testTokenB.Bytes()),
+		Topics: []types.Hash{
+			*types.NewHashFromBytes(topic0[:]),
+			*types.NewHashFromBytes(testTokenA.Bytes()),
+			*types.NewHashFromBytes(testTokenB.Bytes()),
 		},
 		Data: data,
 	}
@@ -407,7 +407,7 @@ func TestExtractFlashEmptyLogs(t *testing.T) {
 
 func TestExtractFlashUnrelatedEventSkipped(t *testing.T) {
 	unrelated := types.NewHashFromBytes([]byte(strings.Repeat("\x11", 32)))
-	logs := []core.Log{{Address: testPool, Topics: []*types.Hash{unrelated}, Data: []byte{0xde, 0xad}}}
+	logs := []core.Log{{Address: testPool, Topics: []types.Hash{*unrelated}, Data: []byte{0xde, 0xad}}}
 	flashed, err := ExtractFlash(logs)
 	require.NoError(t, err)
 	require.Empty(t, flashed)
@@ -418,10 +418,10 @@ func TestExtractFlashRejectsMalformedData(t *testing.T) {
 	require.True(t, ok)
 	logs := []core.Log{{
 		Address: testPool,
-		Topics: []*types.Hash{
-			types.NewHashFromBytes(topic0[:]),
-			types.NewHashFromBytes(testTokenA.Bytes()),
-			types.NewHashFromBytes(testTokenB.Bytes()),
+		Topics: []types.Hash{
+			*types.NewHashFromBytes(topic0[:]),
+			*types.NewHashFromBytes(testTokenA.Bytes()),
+			*types.NewHashFromBytes(testTokenB.Bytes()),
 		},
 		Data: []byte{0xde, 0xad},
 	}}
@@ -438,7 +438,7 @@ func TestExtractIncreaseObservationCardinalityNextSampleLog(t *testing.T) {
 
 	log := core.Log{
 		Address: testPool,
-		Topics:  []*types.Hash{types.NewHashFromBytes(topic0[:])},
+		Topics:  []types.Hash{*types.NewHashFromBytes(topic0[:])},
 		Data:    data,
 	}
 
@@ -457,7 +457,7 @@ func TestExtractIncreaseObservationCardinalityNextEmptyLogs(t *testing.T) {
 
 func TestExtractIncreaseObservationCardinalityNextUnrelatedEventSkipped(t *testing.T) {
 	unrelated := types.NewHashFromBytes([]byte(strings.Repeat("\x11", 32)))
-	logs := []core.Log{{Address: testPool, Topics: []*types.Hash{unrelated}, Data: []byte{0xde, 0xad}}}
+	logs := []core.Log{{Address: testPool, Topics: []types.Hash{*unrelated}, Data: []byte{0xde, 0xad}}}
 	increased, err := ExtractIncreaseObservationCardinalityNext(logs)
 	require.NoError(t, err)
 	require.Empty(t, increased)
@@ -472,7 +472,7 @@ func TestExtractSetFeeProtocolSampleLog(t *testing.T) {
 
 	log := core.Log{
 		Address: testPool,
-		Topics:  []*types.Hash{types.NewHashFromBytes(topic0[:])},
+		Topics:  []types.Hash{*types.NewHashFromBytes(topic0[:])},
 		Data:    data,
 	}
 
@@ -493,7 +493,7 @@ func TestExtractSetFeeProtocolEmptyLogs(t *testing.T) {
 
 func TestExtractSetFeeProtocolUnrelatedEventSkipped(t *testing.T) {
 	unrelated := types.NewHashFromBytes([]byte(strings.Repeat("\x11", 32)))
-	logs := []core.Log{{Address: testPool, Topics: []*types.Hash{unrelated}, Data: []byte{0xde, 0xad}}}
+	logs := []core.Log{{Address: testPool, Topics: []types.Hash{*unrelated}, Data: []byte{0xde, 0xad}}}
 	set, err := ExtractSetFeeProtocol(logs)
 	require.NoError(t, err)
 	require.Empty(t, set)
@@ -508,10 +508,10 @@ func TestExtractCollectProtocolSampleLog(t *testing.T) {
 
 	log := core.Log{
 		Address: testPool,
-		Topics: []*types.Hash{
-			types.NewHashFromBytes(topic0[:]),
-			types.NewHashFromBytes(testTokenA.Bytes()),
-			types.NewHashFromBytes(testTokenB.Bytes()),
+		Topics: []types.Hash{
+			*types.NewHashFromBytes(topic0[:]),
+			*types.NewHashFromBytes(testTokenA.Bytes()),
+			*types.NewHashFromBytes(testTokenB.Bytes()),
 		},
 		Data: data,
 	}
@@ -533,21 +533,21 @@ func TestExtractCollectProtocolEmptyLogs(t *testing.T) {
 
 func TestExtractCollectProtocolUnrelatedEventSkipped(t *testing.T) {
 	unrelated := types.NewHashFromBytes([]byte(strings.Repeat("\x11", 32)))
-	logs := []core.Log{{Address: testPool, Topics: []*types.Hash{unrelated}, Data: []byte{0xde, 0xad}}}
+	logs := []core.Log{{Address: testPool, Topics: []types.Hash{*unrelated}, Data: []byte{0xde, 0xad}}}
 	collected, err := ExtractCollectProtocol(logs)
 	require.NoError(t, err)
 	require.Empty(t, collected)
 }
 
 func TestExtractCollectProtocolRejectsNilTopic(t *testing.T) {
-	logs := []core.Log{{Address: testPool, Topics: []*types.Hash{nil}, Data: nil}}
+	logs := []core.Log{{Address: testPool, Topics: []types.Hash{{}}, Data: nil}}
 	collected, err := ExtractCollectProtocol(logs)
 	require.NoError(t, err)
 	require.Empty(t, collected)
 
 	topic0, ok := collectProtocolEvent.Topic0()
 	require.True(t, ok)
-	logs = []core.Log{{Address: testPool, Topics: []*types.Hash{types.NewHashFromBytes(topic0[:]), nil, nil}, Data: nil}}
+	logs = []core.Log{{Address: testPool, Topics: []types.Hash{*types.NewHashFromBytes(topic0[:]), {}, {}}, Data: nil}}
 	_, err = ExtractCollectProtocol(logs)
 	require.Error(t, err)
 }
@@ -557,7 +557,7 @@ func TestExtractCollectProtocolSkipsOtherTopicCount(t *testing.T) {
 	require.True(t, ok)
 	logs := []core.Log{{
 		Address: testPool,
-		Topics:  []*types.Hash{types.NewHashFromBytes(topic0[:]), types.NewHashFromBytes(testTokenA.Bytes())},
+		Topics:  []types.Hash{*types.NewHashFromBytes(topic0[:]), *types.NewHashFromBytes(testTokenA.Bytes())},
 		Data:    nil,
 	}}
 	got, err := ExtractCollectProtocol(logs)

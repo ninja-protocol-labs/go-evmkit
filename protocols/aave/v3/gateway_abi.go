@@ -85,7 +85,7 @@ func EncodeBorrowETH(pool *types.Address, amount *big.Int, referralCode uint16) 
 
 // EncodeWithdrawETHWithPermit returns the calldata for withdrawETHWithPermit(pool, amount, to, deadline, v, r, s).
 func EncodeWithdrawETHWithPermit(pool *types.Address, amount *big.Int, to *types.Address, deadline *big.Int, sig *types.Signature) ([]byte, error) {
-	if sig.IsZero() {
+	if sig == nil || sig.IsZero() {
 		return nil, fmt.Errorf("aavev3: encodeWithdrawETHWithPermit: signature is nil or empty")
 	}
 	r, s := sig.RBytes(), sig.SBytes()

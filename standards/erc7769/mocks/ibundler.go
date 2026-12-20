@@ -384,23 +384,23 @@ func (_c *IBundler_SendUserOperation_Call) RunAndReturn(run func(ctx context.Con
 }
 
 // SupportedEntryPoints provides a mock function for the type IBundler
-func (_mock *IBundler) SupportedEntryPoints(ctx context.Context) ([]*types.Address, error) {
+func (_mock *IBundler) SupportedEntryPoints(ctx context.Context) ([]types.Address, error) {
 	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for SupportedEntryPoints")
 	}
 
-	var r0 []*types.Address
+	var r0 []types.Address
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context) ([]*types.Address, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context) ([]types.Address, error)); ok {
 		return returnFunc(ctx)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context) []*types.Address); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context) []types.Address); ok {
 		r0 = returnFunc(ctx)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]*types.Address)
+			r0 = ret.Get(0).([]types.Address)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
@@ -435,12 +435,12 @@ func (_c *IBundler_SupportedEntryPoints_Call) Run(run func(ctx context.Context))
 	return _c
 }
 
-func (_c *IBundler_SupportedEntryPoints_Call) Return(addresss []*types.Address, err error) *IBundler_SupportedEntryPoints_Call {
+func (_c *IBundler_SupportedEntryPoints_Call) Return(addresss []types.Address, err error) *IBundler_SupportedEntryPoints_Call {
 	_c.Call.Return(addresss, err)
 	return _c
 }
 
-func (_c *IBundler_SupportedEntryPoints_Call) RunAndReturn(run func(ctx context.Context) ([]*types.Address, error)) *IBundler_SupportedEntryPoints_Call {
+func (_c *IBundler_SupportedEntryPoints_Call) RunAndReturn(run func(ctx context.Context) ([]types.Address, error)) *IBundler_SupportedEntryPoints_Call {
 	_c.Call.Return(run)
 	return _c
 }

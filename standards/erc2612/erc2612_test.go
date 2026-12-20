@@ -546,7 +546,7 @@ func (s *ERC2612Suite) Test07ReadMethods() {
 		domainSeparator, err := s.erc2612.DomainSeparator(s.ctx, nil, NewDomainSeparatorRequest(token))
 		s.Require().NoError(err)
 
-		balances, err := s.erc20.TokenBalances(s.ctx, nil, erc20.NewTokenBalancesRequest(s.multicall, token, []*types.Address{s.from, s.spender, s.to}, false))
+		balances, err := s.erc20.TokenBalances(s.ctx, nil, erc20.NewTokenBalancesRequest(s.multicall, token, []types.Address{*s.from, *s.spender, *s.to}, false))
 		s.Require().NoError(err)
 
 		s.T().Logf("ERC2612 %s Test07ReadMethods Result", token)

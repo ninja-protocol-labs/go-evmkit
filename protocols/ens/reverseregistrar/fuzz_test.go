@@ -92,13 +92,13 @@ func FuzzExtractNeverPanics(f *testing.F) {
 	f.Add(uint8(0), make([]byte, 64), []byte{0x02})
 	f.Fuzz(func(t *testing.T, topicCount uint8, data, seed []byte) {
 		registrar := types.MustNewAddressFromHex("0xA0a1AbcDAe1a2a4A2EF8e9113Ff0e02DD81DC0C6")
-		var extra []*types.Hash
+		var extra []types.Hash
 		for i := range int(topicCount % 3) {
-			extra = append(extra, core.Keccak256(append([]byte{byte(i)}, seed...)))
+			extra = append(extra, *core.Keccak256(append([]byte{byte(i)}, seed...)))
 		}
-		claimTopics := append([]*types.Hash{types.MustNewHashFromHex("0x6ada868dd3058cf77a48a74489fd7963688e5464b2b0fa957ace976243270e92")}, extra...)
-		resolverTopics := append([]*types.Hash{types.MustNewHashFromHex("0xeae17a84d9eb83d8c8eb317f9e7d64857bc363fa51674d996c023f4340c577cf")}, extra...)
-		controllerTopics := append([]*types.Hash{types.MustNewHashFromHex("0x4c97694570a07277810af7e5669ffd5f6a2d6b74b6e9a274b8b870fd5114cf87")}, extra...)
+		claimTopics := append([]types.Hash{*types.MustNewHashFromHex("0x6ada868dd3058cf77a48a74489fd7963688e5464b2b0fa957ace976243270e92")}, extra...)
+		resolverTopics := append([]types.Hash{*types.MustNewHashFromHex("0xeae17a84d9eb83d8c8eb317f9e7d64857bc363fa51674d996c023f4340c577cf")}, extra...)
+		controllerTopics := append([]types.Hash{*types.MustNewHashFromHex("0x4c97694570a07277810af7e5669ffd5f6a2d6b74b6e9a274b8b870fd5114cf87")}, extra...)
 
 		claims, err := ExtractReverseClaims([]core.Log{{Address: registrar, Topics: claimTopics, Data: data}})
 		if err == nil && len(claims) == 1 {

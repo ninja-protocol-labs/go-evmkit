@@ -12,17 +12,14 @@ import (
 func ExtractVaultUpdates(logs []core.Log) ([]VaultUpdateEvent, error) {
 	var updates []VaultUpdateEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !vaultUpdateEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != vaultUpdateEvent.TopicCount() {
+		if !vaultUpdateEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != vaultUpdateEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc7575: extractVaultUpdates: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := vaultUpdateEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc7575: extractVaultUpdates: logs[%d]: %w", i, err)

@@ -20,26 +20,26 @@ func TestExtractBaseLogs(t *testing.T) {
 	logs := []core.Log{
 		{
 			Address: registrar,
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0x8af7a4c7007a33f680904f3b64733396b730fef22d79555dee29801ca2e479a9"),
-				types.MustNewHashFromHex("0x00000000000000000000000023a1c807f71ab7469f079de0beeb6e3b89a13b30"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0x8af7a4c7007a33f680904f3b64733396b730fef22d79555dee29801ca2e479a9"),
+				*types.MustNewHashFromHex("0x00000000000000000000000023a1c807f71ab7469f079de0beeb6e3b89a13b30"),
 			},
 			Data: first,
 		},
 		{
 			Address: types.MustNewAddressFromHex("0x4200000000000000000000000000000000000006"),
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"),
-				types.MustNewHashFromHex("0x00000000000000000000000023a1c807f71ab7469f079de0beeb6e3b89a13b30"),
-				types.MustNewHashFromHex("0x000000000000000000000000e093bc05ad95fa83d8595a815dbfa0b881e0f740"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"),
+				*types.MustNewHashFromHex("0x00000000000000000000000023a1c807f71ab7469f079de0beeb6e3b89a13b30"),
+				*types.MustNewHashFromHex("0x000000000000000000000000e093bc05ad95fa83d8595a815dbfa0b881e0f740"),
 			},
 			Data: make([]byte, 32),
 		},
 		{
 			Address: registrar,
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0x8af7a4c7007a33f680904f3b64733396b730fef22d79555dee29801ca2e479a9"),
-				types.MustNewHashFromHex("0x000000000000000000000000e093bc05ad95fa83d8595a815dbfa0b881e0f740"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0x8af7a4c7007a33f680904f3b64733396b730fef22d79555dee29801ca2e479a9"),
+				*types.MustNewHashFromHex("0x000000000000000000000000e093bc05ad95fa83d8595a815dbfa0b881e0f740"),
 			},
 			Data: second,
 		},
@@ -65,24 +65,21 @@ func TestExtractRejectsOrSkipsMalformedLogs(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, names)
 
-	names, err = ExtractNamesForAddrChanged([]core.Log{{Address: registrar}, {Address: registrar, Topics: []*types.Hash{nil}}})
+	names, err = ExtractNamesForAddrChanged([]core.Log{{Address: registrar}, {Address: registrar, Topics: []types.Hash{{}}}})
 	require.NoError(t, err)
 	require.Empty(t, names)
 
-	names, err = ExtractNamesForAddrChanged([]core.Log{{Address: registrar, Topics: []*types.Hash{nameChanged}, Data: make([]byte, 64)}})
+	names, err = ExtractNamesForAddrChanged([]core.Log{{Address: registrar, Topics: []types.Hash{*nameChanged}, Data: make([]byte, 64)}})
 	require.NoError(t, err)
 	require.Empty(t, names)
 
-	names, err = ExtractNamesForAddrChanged([]core.Log{{Address: registrar, Topics: []*types.Hash{nameChanged, word, word}, Data: make([]byte, 64)}})
+	names, err = ExtractNamesForAddrChanged([]core.Log{{Address: registrar, Topics: []types.Hash{*nameChanged, *word, *word}, Data: make([]byte, 64)}})
 	require.NoError(t, err)
 	require.Empty(t, names)
 
-	_, err = ExtractNamesForAddrChanged([]core.Log{{Address: registrar, Topics: []*types.Hash{nameChanged, word}, Data: make([]byte, 31)}})
+	_, err = ExtractNamesForAddrChanged([]core.Log{{Address: registrar, Topics: []types.Hash{*nameChanged, *word}, Data: make([]byte, 31)}})
 	require.ErrorContains(t, err, "l2reverseregistrar: extractNamesForAddrChanged: logs[0]")
 
-	_, err = ExtractNamesForAddrChanged([]core.Log{{Address: registrar, Topics: []*types.Hash{nameChanged, nil}, Data: make([]byte, 64)}})
-	require.ErrorContains(t, err, "l2reverseregistrar: extractNamesForAddrChanged: logs[0]")
-
-	_, err = ExtractNamesForAddrChanged([]core.Log{{Address: registrar, Topics: []*types.Hash{nameChanged, dirty}, Data: make([]byte, 64)}})
+	_, err = ExtractNamesForAddrChanged([]core.Log{{Address: registrar, Topics: []types.Hash{*nameChanged, *dirty}, Data: make([]byte, 64)}})
 	require.ErrorContains(t, err, "l2reverseregistrar: extractNamesForAddrChanged: logs[0]")
 }

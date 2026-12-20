@@ -25,13 +25,13 @@ func TestExtractLocksAndUnlocks(t *testing.T) {
 	require.NoError(t, err)
 
 	logs := []core.Log{
-		{Address: token, Topics: []*types.Hash{transferTopic, transferTopic, transferTopic, transferTopic}},
-		{Address: token, Topics: []*types.Hash{lockedTopic}, Data: one},
-		{Address: token, Topics: []*types.Hash{unlockedTopic}, Data: two},
-		{Address: token, Topics: []*types.Hash{lockedTopic, lockedTopic}, Data: two},
+		{Address: token, Topics: []types.Hash{*transferTopic, *transferTopic, *transferTopic, *transferTopic}},
+		{Address: token, Topics: []types.Hash{*lockedTopic}, Data: one},
+		{Address: token, Topics: []types.Hash{*unlockedTopic}, Data: two},
+		{Address: token, Topics: []types.Hash{*lockedTopic, *lockedTopic}, Data: two},
 		{Address: token},
-		{Address: token, Topics: []*types.Hash{nil}},
-		{Address: other, Topics: []*types.Hash{lockedTopic}, Data: two},
+		{Address: token, Topics: []types.Hash{{}}},
+		{Address: other, Topics: []types.Hash{*lockedTopic}, Data: two},
 	}
 
 	locks, err := ExtractLocks(logs)
@@ -52,8 +52,8 @@ func TestExtractLocksAndUnlocks(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, none)
 
-	_, err = ExtractLocks([]core.Log{{Address: token, Topics: []*types.Hash{lockedTopic}, Data: one[:31]}})
+	_, err = ExtractLocks([]core.Log{{Address: token, Topics: []types.Hash{*lockedTopic}, Data: one[:31]}})
 	require.ErrorContains(t, err, "erc5192: extractLocks: logs[0]: ")
-	_, err = ExtractUnlocks([]core.Log{{Address: token, Topics: []*types.Hash{unlockedTopic}}})
+	_, err = ExtractUnlocks([]core.Log{{Address: token, Topics: []types.Hash{*unlockedTopic}}})
 	require.ErrorContains(t, err, "erc5192: extractUnlocks: logs[0]: ")
 }

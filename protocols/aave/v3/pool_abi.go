@@ -421,7 +421,7 @@ func DecodeRepay(data []byte) (*big.Int, error) {
 
 // EncodeSupplyWithPermit returns the calldata for supplyWithPermit(asset, amount, onBehalfOf, referralCode, deadline, v, r, s).
 func EncodeSupplyWithPermit(asset *types.Address, amount *big.Int, onBehalfOf *types.Address, referralCode uint16, deadline *big.Int, sig *types.Signature) ([]byte, error) {
-	if sig.IsZero() {
+	if sig == nil || sig.IsZero() {
 		return nil, fmt.Errorf("aavev3: encodeSupplyWithPermit: signature is nil or empty")
 	}
 	r, s := sig.RBytes(), sig.SBytes()
@@ -434,7 +434,7 @@ func EncodeSupplyWithPermit(asset *types.Address, amount *big.Int, onBehalfOf *t
 
 // EncodeRepayWithPermit returns the calldata for repayWithPermit(asset, amount, interestRateMode, onBehalfOf, deadline, v, r, s).
 func EncodeRepayWithPermit(asset *types.Address, amount *big.Int, interestRateMode InterestRateMode, onBehalfOf *types.Address, deadline *big.Int, sig *types.Signature) ([]byte, error) {
-	if sig.IsZero() {
+	if sig == nil || sig.IsZero() {
 		return nil, fmt.Errorf("aavev3: encodeRepayWithPermit: signature is nil or empty")
 	}
 	r, s := sig.RBytes(), sig.SBytes()
@@ -637,7 +637,7 @@ func EncodeGetReservesList() []byte {
 }
 
 // DecodeGetReservesList decodes the return data of getReservesList: the listed underlying assets, rejecting any reply that is not its canonical ABI encoding.
-func DecodeGetReservesList(data []byte) ([]*types.Address, error) {
+func DecodeGetReservesList(data []byte) ([]types.Address, error) {
 	if len(data) < 64 {
 		return nil, fmt.Errorf("aavev3: decodeGetReservesList: %d bytes, want at least 64", len(data))
 	}
@@ -654,13 +654,13 @@ func DecodeGetReservesList(data []byte) ([]*types.Address, error) {
 	if again, err := getReservesListFn.EncodeReturn(elems); err != nil || !bytes.Equal(again, data) {
 		return nil, fmt.Errorf("aavev3: decodeGetReservesList: reply of %d bytes is not the canonical encoding of its %d entries", len(data), len(elems))
 	}
-	assets := make([]*types.Address, len(elems))
+	assets := make([]types.Address, len(elems))
 	for i, e := range elems {
 		asset, ok := e.(*types.Address)
 		if !ok {
 			return nil, fmt.Errorf("aavev3: decodeGetReservesList: assets[%d]: unexpected decoded type: %T", i, e)
 		}
-		assets[i] = asset
+		assets[i] = *asset
 	}
 	return assets, nil
 }

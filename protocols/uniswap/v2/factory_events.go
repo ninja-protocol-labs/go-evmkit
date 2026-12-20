@@ -13,17 +13,14 @@ import (
 func ExtractPairCreated(logs []core.Log) ([]PairCreatedEvent, error) {
 	var created []PairCreatedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !pairCreatedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != pairCreatedEvent.TopicCount() {
+		if !pairCreatedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != pairCreatedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("uniswapv2: extractPairCreated: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := pairCreatedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("uniswapv2: extractPairCreated: logs[%d]: %w", i, err)

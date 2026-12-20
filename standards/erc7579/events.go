@@ -30,17 +30,14 @@ func ExtractModulesUninstalled(logs []core.Log) ([]ModuleInstalledEvent, error) 
 func extractModuleEvents(event *abi.Event, logs []core.Log) ([]ModuleInstalledEvent, error) {
 	var events []ModuleInstalledEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !event.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != event.TopicCount() {
+		if !event.Matches(log.Topics[0].Array()) || len(log.Topics) != event.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := event.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("logs[%d]: %w", i, err)
@@ -62,17 +59,14 @@ func extractModuleEvents(event *abi.Event, logs []core.Log) ([]ModuleInstalledEv
 func ExtractTryExecuteFails(logs []core.Log) ([]TryExecuteFailEvent, error) {
 	var events []TryExecuteFailEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !tryExecuteFailEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != tryExecuteFailEvent.TopicCount() {
+		if !tryExecuteFailEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != tryExecuteFailEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc7579: extractTryExecuteFails: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := tryExecuteFailEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc7579: extractTryExecuteFails: logs[%d]: %w", i, err)

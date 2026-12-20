@@ -35,10 +35,10 @@ func TestExtractUpgraded(t *testing.T) {
 	require.True(t, ok)
 
 	logs := []core.Log{
-		{Address: proxy, Topics: []*types.Hash{types.NewHashFromBytes(upgradedTopic[:]), types.NewHashFromBytes(append(make([]byte, 12), implementation.Bytes()...))}},
-		{Address: proxy, Topics: []*types.Hash{types.NewHashFromBytes(beaconTopic[:]), types.NewHashFromBytes(append(make([]byte, 12), implementation.Bytes()...))}},
+		{Address: proxy, Topics: []types.Hash{*types.NewHashFromBytes(upgradedTopic[:]), *types.NewHashFromBytes(append(make([]byte, 12), implementation.Bytes()...))}},
+		{Address: proxy, Topics: []types.Hash{*types.NewHashFromBytes(beaconTopic[:]), *types.NewHashFromBytes(append(make([]byte, 12), implementation.Bytes()...))}},
 		{Address: proxy},
-		{Address: proxy, Topics: []*types.Hash{nil}},
+		{Address: proxy, Topics: []types.Hash{{}}},
 	}
 
 	got, err := ExtractUpgraded(logs)
@@ -60,7 +60,7 @@ func TestExtractAdminChanged(t *testing.T) {
 	require.True(t, ok)
 	data := append(make([]byte, 32), append(make([]byte, 12), admin.Bytes()...)...)
 
-	got, err := ExtractAdminChanged([]core.Log{{Address: proxy, Topics: []*types.Hash{types.NewHashFromBytes(topic[:])}, Data: data}})
+	got, err := ExtractAdminChanged([]core.Log{{Address: proxy, Topics: []types.Hash{*types.NewHashFromBytes(topic[:])}, Data: data}})
 	require.NoError(t, err)
 	require.Len(t, got, 1)
 	require.True(t, got[0].Contract.Equal(proxy))
@@ -75,10 +75,10 @@ func TestExtractSkipsOtherTopicCount(t *testing.T) {
 	beaconTopic, ok := beaconUpgradedEvent.Topic0()
 	require.True(t, ok)
 
-	upgraded, err := ExtractUpgraded([]core.Log{{Address: proxy, Topics: []*types.Hash{types.NewHashFromBytes(upgradedTopic[:])}}})
+	upgraded, err := ExtractUpgraded([]core.Log{{Address: proxy, Topics: []types.Hash{*types.NewHashFromBytes(upgradedTopic[:])}}})
 	require.NoError(t, err)
 	require.Empty(t, upgraded)
-	beacons, err := ExtractBeaconUpgraded([]core.Log{{Address: proxy, Topics: []*types.Hash{types.NewHashFromBytes(beaconTopic[:])}}})
+	beacons, err := ExtractBeaconUpgraded([]core.Log{{Address: proxy, Topics: []types.Hash{*types.NewHashFromBytes(beaconTopic[:])}}})
 	require.NoError(t, err)
 	require.Empty(t, beacons)
 }
@@ -93,10 +93,10 @@ func TestExtractRejectsMalformedLogs(t *testing.T) {
 	require.True(t, ok)
 	dirtyAddress := types.NewHashFromBytes(append([]byte{0x01}, make([]byte, 31)...))
 
-	_, err := ExtractUpgraded([]core.Log{{Address: proxy, Topics: []*types.Hash{types.NewHashFromBytes(upgradedTopic[:]), dirtyAddress}}})
+	_, err := ExtractUpgraded([]core.Log{{Address: proxy, Topics: []types.Hash{*types.NewHashFromBytes(upgradedTopic[:]), *dirtyAddress}}})
 	require.ErrorContains(t, err, "erc1967: extractUpgraded: logs[0]: ")
-	_, err = ExtractAdminChanged([]core.Log{{Address: proxy, Topics: []*types.Hash{types.NewHashFromBytes(adminTopic[:])}, Data: make([]byte, 32)}})
+	_, err = ExtractAdminChanged([]core.Log{{Address: proxy, Topics: []types.Hash{*types.NewHashFromBytes(adminTopic[:])}, Data: make([]byte, 32)}})
 	require.ErrorContains(t, err, "erc1967: extractAdminChanged: logs[0]: ")
-	_, err = ExtractBeaconUpgraded([]core.Log{{Address: proxy, Topics: []*types.Hash{types.NewHashFromBytes(beaconTopic[:]), dirtyAddress}}})
+	_, err = ExtractBeaconUpgraded([]core.Log{{Address: proxy, Topics: []types.Hash{*types.NewHashFromBytes(beaconTopic[:]), *dirtyAddress}}})
 	require.ErrorContains(t, err, "erc1967: extractBeaconUpgraded: logs[0]: ")
 }

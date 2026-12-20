@@ -142,13 +142,13 @@ func DecodeConstructOutboxProof(data []byte) (*OutboxProof, error) {
 	if !ok {
 		return nil, fmt.Errorf("nodeinterface: decodeConstructOutboxProof: unexpected decoded type for proof: %T", vals[2])
 	}
-	proof := make([]*types.Hash, len(rawProof))
+	proof := make([]types.Hash, len(rawProof))
 	for i, v := range rawProof {
 		b, ok := v.([]byte)
 		if !ok {
 			return nil, fmt.Errorf("nodeinterface: decodeConstructOutboxProof: unexpected decoded type for proof[%d]: %T", i, v)
 		}
-		proof[i] = types.NewHashFromBytes(b)
+		proof[i] = *types.NewHashFromBytes(b)
 	}
 	return NewOutboxProof(types.NewHashFromBytes(send), types.NewHashFromBytes(root), proof), nil
 }
@@ -211,13 +211,13 @@ func DecodeLegacyLookupMessageBatchProof(data []byte) (*LegacyMessageBatchProof,
 	if !ok {
 		return nil, fmt.Errorf("nodeinterface: decodeLegacyLookupMessageBatchProof: unexpected decoded type for proof: %T", vals[0])
 	}
-	proof := make([]*types.Hash, len(rawProof))
+	proof := make([]types.Hash, len(rawProof))
 	for i, v := range rawProof {
 		b, ok := v.([]byte)
 		if !ok {
 			return nil, fmt.Errorf("nodeinterface: decodeLegacyLookupMessageBatchProof: unexpected decoded type for proof[%d]: %T", i, v)
 		}
-		proof[i] = types.NewHashFromBytes(b)
+		proof[i] = *types.NewHashFromBytes(b)
 	}
 	path, ok := vals[1].(*big.Int)
 	if !ok {

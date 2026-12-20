@@ -355,12 +355,12 @@ func DecodeAllowanceWithBalance(data []byte) (*AllowanceWithBalance, error) {
 }
 
 // EncodeTokenBalances batches balanceOf(address) for each address on token into one call.
-func EncodeTokenBalances(token *types.Address, addresses []*types.Address, allowFailure bool) ([]byte, error) {
+func EncodeTokenBalances(token *types.Address, addresses []types.Address, allowFailure bool) ([]byte, error) {
 	calls := make([]multicall3.Call3, len(addresses))
-	for i, addr := range addresses {
-		calldata, err := EncodeBalanceOf(addr)
+	for i := range addresses {
+		calldata, err := EncodeBalanceOf(&addresses[i])
 		if err != nil {
-			return nil, fmt.Errorf("erc20: encodeTokenBalances: addresses[%d] (%s): %w", i, addr, err)
+			return nil, fmt.Errorf("erc20: encodeTokenBalances: addresses[%d] (%s): %w", i, &addresses[i], err)
 		}
 		calls[i] = multicall3.NewCall3(token, allowFailure, calldata)
 	}
@@ -373,7 +373,7 @@ func EncodeTokenBalances(token *types.Address, addresses []*types.Address, allow
 }
 
 // DecodeTokenBalances decodes the return data of EncodeTokenBalances, in the same order as addresses.
-func DecodeTokenBalances(token *types.Address, addresses []*types.Address, data []byte) (*TokenBalances, error) {
+func DecodeTokenBalances(token *types.Address, addresses []types.Address, data []byte) (*TokenBalances, error) {
 	results, err := multicall3.DecodeResults(data)
 	if err != nil {
 		return nil, fmt.Errorf("erc20: decodeTokenBalances: %w", err)
@@ -383,8 +383,8 @@ func DecodeTokenBalances(token *types.Address, addresses []*types.Address, data 
 	}
 
 	balances := make([]AddressBalance, len(addresses))
-	for i, addr := range addresses {
-		balances[i].Address = addr
+	for i := range addresses {
+		balances[i].Address = addresses[i].Copy()
 		if !results[i].Success {
 			balances[i].Err = DecodeError(results[i].ReturnData)
 			continue
@@ -396,15 +396,15 @@ func DecodeTokenBalances(token *types.Address, addresses []*types.Address, data 
 }
 
 // EncodeAddressBalances batches balanceOf(address) across each token in tokens into one call.
-func EncodeAddressBalances(address *types.Address, tokens []*types.Address, allowFailure bool) ([]byte, error) {
+func EncodeAddressBalances(address *types.Address, tokens []types.Address, allowFailure bool) ([]byte, error) {
 	calldata, err := EncodeBalanceOf(address)
 	if err != nil {
 		return nil, fmt.Errorf("erc20: encodeAddressBalances: %w", err)
 	}
 
 	calls := make([]multicall3.Call3, len(tokens))
-	for i, token := range tokens {
-		calls[i] = multicall3.NewCall3(token, allowFailure, calldata)
+	for i := range tokens {
+		calls[i] = multicall3.NewCall3(&tokens[i], allowFailure, calldata)
 	}
 
 	data, err := multicall3.EncodeAggregate3(calls)
@@ -415,7 +415,7 @@ func EncodeAddressBalances(address *types.Address, tokens []*types.Address, allo
 }
 
 // DecodeAddressBalances decodes the return data of EncodeAddressBalances, in the same order as tokens.
-func DecodeAddressBalances(address *types.Address, tokens []*types.Address, data []byte) (*AddressBalances, error) {
+func DecodeAddressBalances(address *types.Address, tokens []types.Address, data []byte) (*AddressBalances, error) {
 	results, err := multicall3.DecodeResults(data)
 	if err != nil {
 		return nil, fmt.Errorf("erc20: decodeAddressBalances: %w", err)
@@ -425,8 +425,8 @@ func DecodeAddressBalances(address *types.Address, tokens []*types.Address, data
 	}
 
 	balances := make([]TokenBalance, len(tokens))
-	for i, token := range tokens {
-		balances[i].Token = token
+	for i := range tokens {
+		balances[i].Token = tokens[i].Copy()
 		if !results[i].Success {
 			balances[i].Err = DecodeError(results[i].ReturnData)
 			continue
@@ -467,18 +467,18 @@ func decodeMetadata(results []multicall3.Result) (*Metadata, error) {
 }
 
 // EncodeBalancePairs batches balanceOf(addresses[i]) on tokens[i] for each i into one call (paired positionally, not every combination).
-func EncodeBalancePairs(tokens, addresses []*types.Address, allowFailure bool) ([]byte, error) {
+func EncodeBalancePairs(tokens, addresses []types.Address, allowFailure bool) ([]byte, error) {
 	if len(tokens) != len(addresses) {
 		return nil, fmt.Errorf("erc20: encodeBalancePairs: tokens and addresses must be the same length, got %d and %d", len(tokens), len(addresses))
 	}
 
 	calls := make([]multicall3.Call3, len(tokens))
 	for i := range tokens {
-		calldata, err := EncodeBalanceOf(addresses[i])
+		calldata, err := EncodeBalanceOf(&addresses[i])
 		if err != nil {
-			return nil, fmt.Errorf("erc20: encodeBalancePairs: pairs[%d] (token %s, address %s): %w", i, tokens[i], addresses[i], err)
+			return nil, fmt.Errorf("erc20: encodeBalancePairs: pairs[%d] (token %s, address %s): %w", i, &tokens[i], &addresses[i], err)
 		}
-		calls[i] = multicall3.NewCall3(tokens[i], allowFailure, calldata)
+		calls[i] = multicall3.NewCall3(&tokens[i], allowFailure, calldata)
 	}
 
 	data, err := multicall3.EncodeAggregate3(calls)
@@ -489,7 +489,7 @@ func EncodeBalancePairs(tokens, addresses []*types.Address, allowFailure bool) (
 }
 
 // DecodeBalancePairs decodes the return data of EncodeBalancePairs, in the same order and with the same tokens/addresses.
-func DecodeBalancePairs(tokens, addresses []*types.Address, data []byte) ([]TokenAddressBalance, error) {
+func DecodeBalancePairs(tokens, addresses []types.Address, data []byte) ([]TokenAddressBalance, error) {
 	if len(tokens) != len(addresses) {
 		return nil, fmt.Errorf("erc20: decodeBalancePairs: tokens and addresses must be the same length, got %d and %d", len(tokens), len(addresses))
 	}
@@ -504,7 +504,7 @@ func DecodeBalancePairs(tokens, addresses []*types.Address, data []byte) ([]Toke
 
 	balances := make([]TokenAddressBalance, len(tokens))
 	for i := range tokens {
-		balances[i] = *NewTokenAddressBalance(tokens[i], addresses[i], nil)
+		balances[i] = *NewTokenAddressBalance(tokens[i].Copy(), addresses[i].Copy(), nil)
 		if !results[i].Success {
 			balances[i].Err = DecodeError(results[i].ReturnData)
 			continue

@@ -152,8 +152,11 @@ func (s *RouterSwapSuite) SetupSuite() {
 	s.Require().True(ok)
 	s.amount = amount
 
-	path := append([]*types.Address{s.tokenIn}, s.hops...)
-	path = append(path, s.tokenOut)
+	path := []types.Address{*s.tokenIn}
+	for i := range s.hops {
+		path = append(path, *s.hops[i])
+	}
+	path = append(path, *s.tokenOut)
 	amountsOut, err := s.v2Router.GetAmountsOut(s.ctx, nil, NewGetAmountsOutRequest(s.router, s.amount, path))
 	s.Require().NoError(err, "no route from tokenIn to tokenOut via this router")
 	s.Require().Len(amountsOut, len(path))
@@ -192,12 +195,15 @@ func (s *RouterSwapSuite) TestSwap() {
 	s.T().Logf("\t %s (%s), decimals: %d", tokenOutMeta.Name, tokenOutMeta.Symbol, tokenOutMeta.Decimals)
 	s.T().Logf("\t %s amounts: %s", s.tokenOut, tokenOutMeta.Balance.String())
 
-	forwardPath := append([]*types.Address{s.tokenIn}, s.hops...)
-	forwardPath = append(forwardPath, s.tokenOut)
+	forwardPath := []types.Address{*s.tokenIn}
+	for i := range s.hops {
+		forwardPath = append(forwardPath, *s.hops[i])
+	}
+	forwardPath = append(forwardPath, *s.tokenOut)
 
-	reversePath := make([]*types.Address, len(forwardPath))
-	for i, addr := range forwardPath {
-		reversePath[len(forwardPath)-1-i] = addr
+	reversePath := make([]types.Address, len(forwardPath))
+	for i := range forwardPath {
+		reversePath[len(forwardPath)-1-i] = forwardPath[i]
 	}
 
 	received := s.swap(forwardPath, s.amount, s.NativeIn, s.NativeOut)
@@ -216,7 +222,7 @@ func (s *RouterSwapSuite) TestSwap() {
 	s.Require().Zero(tokenOutBalanceAfter.Cmp(tokenOutMeta.Balance), "wallet's TokenOut balance changed (%s -> %s) after swapping it all back", tokenOutMeta.Balance, tokenOutBalanceAfter)
 }
 
-func (s *RouterSwapSuite) swap(path []*types.Address, amountIn *big.Int, nativeIn, nativeOut bool) *big.Int {
+func (s *RouterSwapSuite) swap(path []types.Address, amountIn *big.Int, nativeIn, nativeOut bool) *big.Int {
 	tokenIn, tokenOut := path[0], path[len(path)-1]
 
 	if nativeIn {
@@ -227,7 +233,7 @@ func (s *RouterSwapSuite) swap(path []*types.Address, amountIn *big.Int, nativeI
 		s.Require().True(balance.Cmp(amountIn) >= 0, "wallet holds %s native, less than amountIn %s", balance, amountIn)
 		s.T().Logf("swap %s -> %s: wallet native balance: %s", tokenIn, tokenOut, balance)
 	} else {
-		balance, err := s.erc20.BalanceOf(s.ctx, nil, erc20.NewBalanceOfRequest(tokenIn, s.from))
+		balance, err := s.erc20.BalanceOf(s.ctx, nil, erc20.NewBalanceOfRequest(tokenIn.Copy(), s.from))
 		s.Require().NoError(err)
 		s.Require().True(balance.Cmp(amountIn) >= 0, "wallet holds %s of tokenIn, less than amountIn %s", balance, amountIn)
 		s.T().Logf("swap %s -> %s: wallet balance of tokenIn: %s", tokenIn, tokenOut, balance)
@@ -235,7 +241,7 @@ func (s *RouterSwapSuite) swap(path []*types.Address, amountIn *big.Int, nativeI
 		approveTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 			WithBaseFeeMultiplier(s.PriceBuffer).
 			WithGasLimitBuffer(s.LimitBuffer)
-		approveTx, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, approveTmpl), erc20.NewApproveRequest(tokenIn, s.router, amountIn))
+		approveTx, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, approveTmpl), erc20.NewApproveRequest(tokenIn.Copy(), s.router, amountIn))
 		s.Require().NoError(err)
 		approveHash, err := approveTx.Hash()
 		s.Require().NoError(err)
@@ -248,7 +254,7 @@ func (s *RouterSwapSuite) swap(path []*types.Address, amountIn *big.Int, nativeI
 		s.Require().True(approveReceipt.Status, "approve transaction reverted")
 		var allowance *big.Int
 		s.Require().Eventually(func() bool {
-			allowance, err = s.erc20.Allowance(s.ctx, nil, erc20.NewAllowanceRequest(tokenIn, s.from, s.router))
+			allowance, err = s.erc20.Allowance(s.ctx, nil, erc20.NewAllowanceRequest(tokenIn.Copy(), s.from, s.router))
 			return err == nil && amountIn.Cmp(allowance) == 0
 		}, s.ReceiptTimeout, s.ReceiptPollInterval, "allowance not visible after approve")
 		s.T().Logf("swap %s -> %s: approve confirmed in block %d", tokenIn, tokenOut, approveReceipt.BlockNumber)
@@ -730,7 +736,7 @@ func (s *RouterLifeCycleSuite) Test02AddLiquidity() {
 }
 
 func (s *RouterLifeCycleSuite) Test03GetAmounts() {
-	path := []*types.Address{s.token0, s.token1}
+	path := []types.Address{*s.token0, *s.token1}
 	s.T().Logf("Test03GetAmounts: path=[%s, %s] swapAmount=%s", s.token0, s.token1, s.swapAmount)
 
 	reserves, err := s.v2Pair.GetReserves(s.ctx, nil, NewGetReservesRequest(s.pair))
@@ -757,7 +763,7 @@ func (s *RouterLifeCycleSuite) Test03GetAmounts() {
 }
 
 func (s *RouterLifeCycleSuite) Test04SwapExactTokensForTokens() {
-	path := []*types.Address{s.token0, s.token1}
+	path := []types.Address{*s.token0, *s.token1}
 	deadline := big.NewInt(time.Now().Add(time.Duration(s.DeadlineSeconds) * time.Second).Unix())
 	s.T().Logf("Test04SwapExactTokensForTokens: path=[%s, %s] swapAmount=%s deadline=%s", s.token0, s.token1, s.swapAmount, deadline)
 
@@ -1017,7 +1023,7 @@ func (s *RouterLifeCycleSuite) Test06AddLiquidityETH() {
 }
 
 func (s *RouterLifeCycleSuite) Test07SwapExactETHForTokens() {
-	path := []*types.Address{s.wethAddr, s.token0}
+	path := []types.Address{*s.wethAddr, *s.token0}
 	deadline := big.NewInt(time.Now().Add(time.Duration(s.DeadlineSeconds) * time.Second).Unix())
 
 	pairToken0, err := s.v2Pair.Token0(s.ctx, nil, NewToken0Request(s.pairETH))
@@ -1090,7 +1096,7 @@ func (s *RouterLifeCycleSuite) Test07SwapExactETHForTokens() {
 }
 
 func (s *RouterLifeCycleSuite) Test08SwapExactTokensForETH() {
-	path := []*types.Address{s.token0, s.wethAddr}
+	path := []types.Address{*s.token0, *s.wethAddr}
 	deadline := big.NewInt(time.Now().Add(time.Duration(s.DeadlineSeconds) * time.Second).Unix())
 	s.T().Logf("Test08SwapExactTokensForETH: path=[%s, WETH=%s] swapAmount=%s deadline=%s", s.token0, s.wethAddr, s.swapAmount, deadline)
 
@@ -1174,7 +1180,7 @@ func (s *RouterLifeCycleSuite) Test08SwapExactTokensForETH() {
 }
 
 func (s *RouterLifeCycleSuite) Test09SwapETHForExactTokens() {
-	path := []*types.Address{s.wethAddr, s.token0}
+	path := []types.Address{*s.wethAddr, *s.token0}
 	amountOut := s.swapAmount
 	deadline := big.NewInt(time.Now().Add(time.Duration(s.DeadlineSeconds) * time.Second).Unix())
 
@@ -1266,7 +1272,7 @@ func (s *RouterLifeCycleSuite) Test09SwapETHForExactTokens() {
 }
 
 func (s *RouterLifeCycleSuite) Test10SwapExpired() {
-	path := []*types.Address{s.token0, s.token1}
+	path := []types.Address{*s.token0, *s.token1}
 	expired := big.NewInt(time.Now().Add(-1 * time.Minute).Unix())
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
@@ -1279,7 +1285,7 @@ func (s *RouterLifeCycleSuite) Test10SwapExpired() {
 }
 
 func (s *RouterLifeCycleSuite) Test11SwapInvalidPath() {
-	path := []*types.Address{s.token1, s.token0}
+	path := []types.Address{*s.token1, *s.token0}
 	deadline := big.NewInt(time.Now().Add(time.Duration(s.DeadlineSeconds) * time.Second).Unix())
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
@@ -1292,7 +1298,7 @@ func (s *RouterLifeCycleSuite) Test11SwapInvalidPath() {
 }
 
 func (s *RouterLifeCycleSuite) Test12SwapTokensForExactTokens() {
-	path := []*types.Address{s.token0, s.token1}
+	path := []types.Address{*s.token0, *s.token1}
 	deadline := big.NewInt(time.Now().Add(time.Duration(s.DeadlineSeconds) * time.Second).Unix())
 
 	pairToken0, err := s.v2Pair.Token0(s.ctx, nil, NewToken0Request(s.pair))
@@ -1435,7 +1441,7 @@ func (s *RouterLifeCycleSuite) Test12SwapTokensForExactTokens() {
 }
 
 func (s *RouterLifeCycleSuite) Test13SwapTokensForExactETH() {
-	path := []*types.Address{s.token0, s.wethAddr}
+	path := []types.Address{*s.token0, *s.wethAddr}
 	deadline := big.NewInt(time.Now().Add(time.Duration(s.DeadlineSeconds) * time.Second).Unix())
 
 	pairToken0, err := s.v2Pair.Token0(s.ctx, nil, NewToken0Request(s.pairETH))
@@ -1828,7 +1834,7 @@ func (s *RouterLifeCycleSuite) Test16RemoveLiquidityETHWithPermit() {
 }
 
 func (s *RouterLifeCycleSuite) Test17SwapExactTokensForTokensSupportingFeeOnTransferTokens() {
-	path := []*types.Address{s.token0, s.token1}
+	path := []types.Address{*s.token0, *s.token1}
 	deadline := big.NewInt(time.Now().Add(time.Duration(s.DeadlineSeconds) * time.Second).Unix())
 
 	pairToken0, err := s.v2Pair.Token0(s.ctx, nil, NewToken0Request(s.pair))
@@ -1956,7 +1962,7 @@ func (s *RouterLifeCycleSuite) Test17SwapExactTokensForTokensSupportingFeeOnTran
 }
 
 func (s *RouterLifeCycleSuite) Test18SwapExactETHForTokensSupportingFeeOnTransferTokens() {
-	path := []*types.Address{s.wethAddr, s.token0}
+	path := []types.Address{*s.wethAddr, *s.token0}
 	deadline := big.NewInt(time.Now().Add(time.Duration(s.DeadlineSeconds) * time.Second).Unix())
 
 	pairToken0, err := s.v2Pair.Token0(s.ctx, nil, NewToken0Request(s.pairETH))
@@ -2092,7 +2098,7 @@ func (s *RouterLifeCycleSuite) Test18SwapExactETHForTokensSupportingFeeOnTransfe
 }
 
 func (s *RouterLifeCycleSuite) Test19SwapExactTokensForETHSupportingFeeOnTransferTokens() {
-	path := []*types.Address{s.token0, s.wethAddr}
+	path := []types.Address{*s.token0, *s.wethAddr}
 	deadline := big.NewInt(time.Now().Add(time.Duration(s.DeadlineSeconds) * time.Second).Unix())
 
 	pairToken0, err := s.v2Pair.Token0(s.ctx, nil, NewToken0Request(s.pairETH))
@@ -2427,7 +2433,7 @@ func (s *RouterLifeCycleSuite) Test24AddLiquidityIdenticalAddresses() {
 }
 
 func (s *RouterLifeCycleSuite) Test25SwapInsufficientOutputAmount() {
-	path := []*types.Address{s.token0, s.token1}
+	path := []types.Address{*s.token0, *s.token1}
 	deadline := big.NewInt(time.Now().Add(time.Duration(s.DeadlineSeconds) * time.Second).Unix())
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
@@ -2460,7 +2466,7 @@ func (s *RouterLifeCycleSuite) Test25SwapInsufficientOutputAmount() {
 }
 
 func (s *RouterLifeCycleSuite) Test26SwapExcessiveInputAmount() {
-	path := []*types.Address{s.token0, s.token1}
+	path := []types.Address{*s.token0, *s.token1}
 	deadline := big.NewInt(time.Now().Add(time.Duration(s.DeadlineSeconds) * time.Second).Unix())
 
 	amountsIn, err := s.v2Router.GetAmountsIn(s.ctx, nil, NewGetAmountsInRequest(s.router, s.swapAmount, path))
@@ -2559,7 +2565,7 @@ func (s *RouterLifeCycleSuite) Test29MultihopSwap() {
 	}, s.ReceiptTimeout, s.ReceiptPollInterval, "reserves not visible after addLiquidity")
 	s.T().Logf("Test29MultihopSwap: pair12 %s reserves reserve0=%s reserve1=%s", s.pair12, pair12Reserves.Reserve0, pair12Reserves.Reserve1)
 
-	path := []*types.Address{s.token0, s.token1, s.token2}
+	path := []types.Address{*s.token0, *s.token1, *s.token2}
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)
 	tmpl.WithBaseFeeMultiplier(s.PriceBuffer)

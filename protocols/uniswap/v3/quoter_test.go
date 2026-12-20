@@ -248,7 +248,7 @@ func (s *QuoterLifeCycleSuite) SetupSuite() {
 
 func (s *QuoterLifeCycleSuite) TearDownSuite() {
 	if s.tokenA != nil && s.tokenB != nil && s.tokenC != nil {
-		balances, err := s.erc20.AddressBalances(s.ctx, nil, erc20.NewAddressBalancesRequest(s.multicall, s.from, []*types.Address{s.tokenA, s.tokenB, s.tokenC}, false))
+		balances, err := s.erc20.AddressBalances(s.ctx, nil, erc20.NewAddressBalancesRequest(s.multicall, s.from, []types.Address{*s.tokenA, *s.tokenB, *s.tokenC}, false))
 		s.Require().NoError(err)
 
 		tokenBurnFn := abi.NewFunction("burn", abi.NewTypes(abi.Address, abi.Uint256), nil)
@@ -812,7 +812,7 @@ func (s *QuoterLifeCycleSuite) Test09MintBC() {
 func (s *QuoterLifeCycleSuite) Test10QuoteExactInputMatchesActualMultihopSwap() {
 	amountIn := new(big.Int).Div(s.mintValue, big.NewInt(1000))
 
-	path, err := EncodePath([]*types.Address{s.tokenA, s.tokenB, s.tokenC}, []*big.Int{s.Fee, s.Fee})
+	path, err := EncodePath([]types.Address{*s.tokenA, *s.tokenB, *s.tokenC}, []*big.Int{s.Fee, s.Fee})
 	s.Require().NoError(err)
 	s.T().Logf("Test10QuoteExactInputMatchesActualMultihopSwap: path=tokenA(%s) -> tokenB(%s) -> tokenC(%s) amountIn=%s", s.tokenA, s.tokenB, s.tokenC, amountIn)
 
@@ -895,7 +895,7 @@ func (s *QuoterLifeCycleSuite) Test11QuoteExactOutputMatchesActualMultihopSwap()
 	amountOut := new(big.Int).Div(s.mintValue, big.NewInt(2000))
 	approveCap := new(big.Int).Div(s.mintValue, big.NewInt(1000))
 
-	path, err := EncodePath([]*types.Address{s.tokenA, s.tokenB, s.tokenC}, []*big.Int{s.Fee, s.Fee})
+	path, err := EncodePath([]types.Address{*s.tokenA, *s.tokenB, *s.tokenC}, []*big.Int{s.Fee, s.Fee})
 	s.Require().NoError(err)
 	s.T().Logf("Test11QuoteExactOutputMatchesActualMultihopSwap: path=tokenC(%s) -> tokenB(%s) -> tokenA(%s) amountOut=%s approveCap=%s", s.tokenC, s.tokenB, s.tokenA, amountOut, approveCap)
 

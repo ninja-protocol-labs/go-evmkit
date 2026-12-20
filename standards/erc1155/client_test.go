@@ -40,7 +40,7 @@ func TestReadsSendCallAndDecode(t *testing.T) {
 	require.NoError(t, err)
 	balanceOfData, err := EncodeBalanceOf(account, id)
 	require.NoError(t, err)
-	balanceOfBatchData, err := EncodeBalanceOfBatch([]*types.Address{account, operator}, []*big.Int{id, id})
+	balanceOfBatchData, err := EncodeBalanceOfBatch([]types.Address{*account, *operator}, []*big.Int{id, id})
 	require.NoError(t, err)
 	isApprovedForAllData, err := EncodeIsApprovedForAll(account, operator)
 	require.NoError(t, err)
@@ -75,7 +75,7 @@ func TestReadsSendCallAndDecode(t *testing.T) {
 			balanceOfBatchData,
 			amountsWord,
 			func(e *ERC1155) (any, error) {
-				return e.BalanceOfBatch(t.Context(), opts, NewBalanceOfBatchRequest(contract, []*types.Address{account, operator}, []*big.Int{id, id}))
+				return e.BalanceOfBatch(t.Context(), opts, NewBalanceOfBatchRequest(contract, []types.Address{*account, *operator}, []*big.Int{id, id}))
 			},
 			"[500 0]",
 		},
@@ -138,7 +138,7 @@ func TestReadsMapRevertToSentinel(t *testing.T) {
 			c := mocks.NewClient(t)
 			c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(tc.data)}).Once()
 
-			amounts, err := NewERC1155Reader(c).BalanceOfBatch(t.Context(), nil, NewBalanceOfBatchRequest(contract, []*types.Address{account}, []*big.Int{big.NewInt(1)}))
+			amounts, err := NewERC1155Reader(c).BalanceOfBatch(t.Context(), nil, NewBalanceOfBatchRequest(contract, []types.Address{*account}, []*big.Int{big.NewInt(1)}))
 			require.Nil(t, amounts)
 			require.ErrorIs(t, err, tc.want)
 			require.NotErrorIs(t, err, tc.wantNo)
@@ -271,7 +271,7 @@ func TestIdBalancesRepeatsAccountPerID(t *testing.T) {
 	account := types.MustNewAddressFromHex("0x6667c8dc9fbfec411e7c1ee2b24de960149f930f")
 	ids := []*big.Int{big.NewInt(1), big.NewInt(2), big.NewInt(3)}
 
-	calldata, err := EncodeBalanceOfBatch([]*types.Address{account, account, account}, ids)
+	calldata, err := EncodeBalanceOfBatch([]types.Address{*account, *account, *account}, ids)
 	require.NoError(t, err)
 	result, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Uint256)), []*big.Int{big.NewInt(10), big.NewInt(0), big.NewInt(30)})
 	require.NoError(t, err)
@@ -312,7 +312,7 @@ func TestReadsRejectMalformedResult(t *testing.T) {
 			require.Nil(t, n)
 			require.ErrorContains(t, err, "erc1155: balanceOf: ")
 
-			amounts, err := e.BalanceOfBatch(t.Context(), nil, NewBalanceOfBatchRequest(contract, []*types.Address{account}, []*big.Int{big.NewInt(1)}))
+			amounts, err := e.BalanceOfBatch(t.Context(), nil, NewBalanceOfBatchRequest(contract, []types.Address{*account}, []*big.Int{big.NewInt(1)}))
 			require.Error(t, err)
 			require.Nil(t, amounts)
 
@@ -357,7 +357,7 @@ func TestBalanceOfBatchRejectsLengthMismatchedResult(t *testing.T) {
 			return nil
 		}).Once()
 
-		got, err := NewERC1155Reader(c).BalanceOfBatch(t.Context(), nil, NewBalanceOfBatchRequest(contract, []*types.Address{account, other}, []*big.Int{big.NewInt(7), big.NewInt(7)}))
+		got, err := NewERC1155Reader(c).BalanceOfBatch(t.Context(), nil, NewBalanceOfBatchRequest(contract, []types.Address{*account, *other}, []*big.Int{big.NewInt(7), big.NewInt(7)}))
 		require.Nil(t, got, "%d balances", n)
 		require.ErrorIs(t, err, rpc.ErrInvalidResponse)
 		require.EqualError(t, err, fmt.Sprintf("erc1155: balanceOfBatch: rpc: invalid response: %d balances for 2 account/id pairs", n))
@@ -370,7 +370,7 @@ func TestBalanceOfBatchRejectsLengthMismatchedResult(t *testing.T) {
 		*e.Result.(*string) = encoding.Hex.EncodePrefixed(result)
 		return nil
 	}).Once()
-	got, err := NewERC1155Reader(c).BalanceOfBatch(t.Context(), nil, NewBalanceOfBatchRequest(contract, []*types.Address{account, other}, []*big.Int{big.NewInt(7), big.NewInt(7)}))
+	got, err := NewERC1155Reader(c).BalanceOfBatch(t.Context(), nil, NewBalanceOfBatchRequest(contract, []types.Address{*account, *other}, []*big.Int{big.NewInt(7), big.NewInt(7)}))
 	require.NoError(t, err)
 	require.Len(t, got, 2)
 	require.Zero(t, big.NewInt(5).Cmp(got[0]))

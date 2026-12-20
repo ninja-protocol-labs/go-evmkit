@@ -27,7 +27,7 @@ func FuzzExtractorsDoNotPanic(f *testing.F) {
 	contract := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
 
 	f.Fuzz(func(t *testing.T, data, extraTopic []byte) {
-		updates, err := ExtractMetadataUpdates([]core.Log{{Address: contract, Topics: []*types.Hash{types.NewHashFromBytes(metadataTopic[:])}, Data: data}})
+		updates, err := ExtractMetadataUpdates([]core.Log{{Address: contract, Topics: []types.Hash{*types.NewHashFromBytes(metadataTopic[:])}, Data: data}})
 		if err != nil {
 			require.Nil(t, updates)
 		} else {
@@ -35,7 +35,7 @@ func FuzzExtractorsDoNotPanic(f *testing.F) {
 			require.Zero(t, new(big.Int).SetBytes(data[:32]).Cmp(updates[0].TokenID))
 		}
 
-		batches, err := ExtractBatchMetadataUpdates([]core.Log{{Address: contract, Topics: []*types.Hash{types.NewHashFromBytes(batchTopic[:])}, Data: data}})
+		batches, err := ExtractBatchMetadataUpdates([]core.Log{{Address: contract, Topics: []types.Hash{*types.NewHashFromBytes(batchTopic[:])}, Data: data}})
 		if err != nil {
 			require.Nil(t, batches)
 		} else {
@@ -44,7 +44,7 @@ func FuzzExtractorsDoNotPanic(f *testing.F) {
 			require.Zero(t, new(big.Int).SetBytes(data[32:64]).Cmp(batches[0].ToTokenID))
 		}
 
-		skipped, err := ExtractMetadataUpdates([]core.Log{{Address: contract, Topics: []*types.Hash{types.NewHashFromBytes(metadataTopic[:]), types.NewHashFromBytes(extraTopic)}, Data: data}})
+		skipped, err := ExtractMetadataUpdates([]core.Log{{Address: contract, Topics: []types.Hash{*types.NewHashFromBytes(metadataTopic[:]), *types.NewHashFromBytes(extraTopic)}, Data: data}})
 		require.NoError(t, err)
 		require.Empty(t, skipped)
 	})

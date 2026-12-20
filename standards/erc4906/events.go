@@ -12,17 +12,14 @@ import (
 func ExtractMetadataUpdates(logs []core.Log) ([]MetadataUpdateEvent, error) {
 	var updates []MetadataUpdateEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !metadataUpdateEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != metadataUpdateEvent.TopicCount() {
+		if !metadataUpdateEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != metadataUpdateEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc4906: extractMetadataUpdates: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := metadataUpdateEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc4906: extractMetadataUpdates: logs[%d]: %w", i, err)
@@ -40,17 +37,14 @@ func ExtractMetadataUpdates(logs []core.Log) ([]MetadataUpdateEvent, error) {
 func ExtractBatchMetadataUpdates(logs []core.Log) ([]BatchMetadataUpdateEvent, error) {
 	var updates []BatchMetadataUpdateEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !batchMetadataUpdateEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != batchMetadataUpdateEvent.TopicCount() {
+		if !batchMetadataUpdateEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != batchMetadataUpdateEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc4906: extractBatchMetadataUpdates: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := batchMetadataUpdateEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc4906: extractBatchMetadataUpdates: logs[%d]: %w", i, err)

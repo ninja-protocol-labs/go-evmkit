@@ -101,7 +101,7 @@ func (s *ReplaceSuite) TearDownSuite() {
 		if !s.Assert().NoError(err, "teardown cancel of nonce %d", latest) {
 			break
 		}
-		receipt, err := WaitForReplacement(ctx, s.client, s.from, latest, []*types.Hash{cancelHash}, s.ReceiptPollInterval, s.ReceiptTimeout)
+		receipt, err := WaitForReplacement(ctx, s.client, s.from, latest, []types.Hash{*cancelHash}, s.ReceiptPollInterval, s.ReceiptTimeout)
 		if !s.Assert().NoError(err, "teardown cancel of nonce %d not mined", latest) {
 			break
 		}
@@ -174,7 +174,7 @@ func (s *ReplaceSuite) Test01SpeedUpByHash() {
 	replacementHash, err := Broadcast(s.ctx, s.client, replacementRaw)
 	s.Require().NoError(err, "the pool rejected the replacement (tip %s, fee cap %s)", bumped.GasTipCap, bumped.GasFeeCap)
 
-	receipt, err := WaitForReplacement(s.ctx, s.client, s.from, original.Nonce, []*types.Hash{stuckHash, replacementHash}, s.ReceiptPollInterval, s.ReceiptTimeout)
+	receipt, err := WaitForReplacement(s.ctx, s.client, s.from, original.Nonce, []types.Hash{*stuckHash, *replacementHash}, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(receipt.TxHash.Equal(replacementHash), "mined %s, expected the replacement %s", receipt.TxHash, replacementHash)
 	s.Require().True(receipt.Status, "replacement reverted")
@@ -239,7 +239,7 @@ func (s *ReplaceSuite) Test02CancelFromRawTransaction() {
 	cancelHash, err := Broadcast(s.ctx, s.client, cancelRaw)
 	s.Require().NoError(err)
 
-	receipt, err := WaitForReplacement(s.ctx, s.client, s.from, stuck.AddressNonce(), []*types.Hash{stuckHash, cancelHash}, s.ReceiptPollInterval, s.ReceiptTimeout)
+	receipt, err := WaitForReplacement(s.ctx, s.client, s.from, stuck.AddressNonce(), []types.Hash{*stuckHash, *cancelHash}, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(receipt.TxHash.Equal(cancelHash), "mined %s, expected the cancel %s", receipt.TxHash, cancelHash)
 	s.Require().True(receipt.Status)
@@ -301,7 +301,7 @@ func (s *ReplaceSuite) Test03CancelByNonce() {
 	cancelHash, err := Broadcast(s.ctx, s.client, cancelRaw)
 	s.Require().NoError(err, "market fees should clear a stuck tx that paid less than the market")
 
-	receipt, err := WaitForReplacement(s.ctx, s.client, s.from, latest, []*types.Hash{stuckHash, cancelHash}, s.ReceiptPollInterval, s.ReceiptTimeout)
+	receipt, err := WaitForReplacement(s.ctx, s.client, s.from, latest, []types.Hash{*stuckHash, *cancelHash}, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(receipt.TxHash.Equal(cancelHash))
 	s.Require().NotNil(receipt.EffectiveGasPrice)
@@ -342,7 +342,7 @@ func (s *ReplaceSuite) Test04UnderpricedReplacementIsCaughtBeforeBroadcast() {
 	s.Require().NoError(err)
 	replacementHash, err := Broadcast(s.ctx, s.client, replacementRaw)
 	s.Require().NoError(err)
-	receipt, err := WaitForReplacement(s.ctx, s.client, s.from, stuck.AddressNonce(), []*types.Hash{stuckHash, replacementHash}, s.ReceiptPollInterval, s.ReceiptTimeout)
+	receipt, err := WaitForReplacement(s.ctx, s.client, s.from, stuck.AddressNonce(), []types.Hash{*stuckHash, *replacementHash}, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().NotNil(receipt.EffectiveGasPrice)
 	s.totalFee.Add(s.totalFee, new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed)))

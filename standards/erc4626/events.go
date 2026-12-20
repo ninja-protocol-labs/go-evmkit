@@ -13,17 +13,14 @@ import (
 func ExtractDeposits(logs []core.Log) ([]DepositEvent, error) {
 	var deposits []DepositEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !depositEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != depositEvent.TopicCount() {
+		if !depositEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != depositEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc4626: extractDeposits: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := depositEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc4626: extractDeposits: logs[%d]: %w", i, err)
@@ -53,17 +50,14 @@ func ExtractDeposits(logs []core.Log) ([]DepositEvent, error) {
 func ExtractWithdrawals(logs []core.Log) ([]WithdrawEvent, error) {
 	var withdrawals []WithdrawEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !withdrawEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != withdrawEvent.TopicCount() {
+		if !withdrawEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != withdrawEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc4626: extractWithdrawals: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := withdrawEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc4626: extractWithdrawals: logs[%d]: %w", i, err)

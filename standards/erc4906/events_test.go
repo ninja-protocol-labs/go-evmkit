@@ -24,12 +24,12 @@ func TestExtractMetadataUpdates(t *testing.T) {
 	require.NoError(t, err)
 
 	updates, err := ExtractMetadataUpdates([]core.Log{
-		{Address: token, Topics: []*types.Hash{transferTopic, metadataTopic, metadataTopic, metadataTopic}},
-		{Address: token, Topics: []*types.Hash{metadataTopic}, Data: one},
+		{Address: token, Topics: []types.Hash{*transferTopic, *metadataTopic, *metadataTopic, *metadataTopic}},
+		{Address: token, Topics: []types.Hash{*metadataTopic}, Data: one},
 		{Address: token},
-		{Address: token, Topics: []*types.Hash{nil}},
-		{Address: other, Topics: []*types.Hash{metadataTopic, metadataTopic}, Data: one},
-		{Address: other, Topics: []*types.Hash{metadataTopic}, Data: big7},
+		{Address: token, Topics: []types.Hash{{}}},
+		{Address: other, Topics: []types.Hash{*metadataTopic, *metadataTopic}, Data: one},
+		{Address: other, Topics: []types.Hash{*metadataTopic}, Data: big7},
 	})
 	require.NoError(t, err)
 	require.Len(t, updates, 2, "a Transfer, an indexed look-alike and topic-less logs are skipped")
@@ -42,7 +42,7 @@ func TestExtractMetadataUpdates(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, none)
 
-	_, err = ExtractMetadataUpdates([]core.Log{{Address: token, Topics: []*types.Hash{metadataTopic}, Data: one[:31]}})
+	_, err = ExtractMetadataUpdates([]core.Log{{Address: token, Topics: []types.Hash{*metadataTopic}, Data: one[:31]}})
 	require.ErrorContains(t, err, "erc4906: extractMetadataUpdates: logs[0]: ")
 }
 
@@ -62,9 +62,9 @@ func TestExtractBatchMetadataUpdates(t *testing.T) {
 	require.NoError(t, err)
 
 	updates, err := ExtractBatchMetadataUpdates([]core.Log{
-		{Address: token, Topics: []*types.Hash{batchTopic}, Data: everything},
-		{Address: token, Topics: []*types.Hash{metadataTopic}, Data: ranged[:32]},
-		{Address: token, Topics: []*types.Hash{batchTopic}, Data: ranged},
+		{Address: token, Topics: []types.Hash{*batchTopic}, Data: everything},
+		{Address: token, Topics: []types.Hash{*metadataTopic}, Data: ranged[:32]},
+		{Address: token, Topics: []types.Hash{*batchTopic}, Data: ranged},
 	})
 	require.NoError(t, err)
 	require.Len(t, updates, 2)
@@ -76,10 +76,10 @@ func TestExtractBatchMetadataUpdates(t *testing.T) {
 	require.Equal(t, int64(20), updates[1].ToTokenID.Int64())
 	require.True(t, updates[1].Contract.Equal(token))
 
-	metadataOnly, err := ExtractMetadataUpdates([]core.Log{{Address: token, Topics: []*types.Hash{batchTopic}, Data: ranged}})
+	metadataOnly, err := ExtractMetadataUpdates([]core.Log{{Address: token, Topics: []types.Hash{*batchTopic}, Data: ranged}})
 	require.NoError(t, err)
 	require.Empty(t, metadataOnly, "the two extractors never pick up each other's logs")
 
-	_, err = ExtractBatchMetadataUpdates([]core.Log{{Address: token, Topics: []*types.Hash{batchTopic}, Data: ranged[:63]}})
+	_, err = ExtractBatchMetadataUpdates([]core.Log{{Address: token, Topics: []types.Hash{*batchTopic}, Data: ranged[:63]}})
 	require.ErrorContains(t, err, "erc4906: extractBatchMetadataUpdates: logs[0]: ")
 }

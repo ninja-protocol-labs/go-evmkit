@@ -278,8 +278,7 @@ func (s *ERC2771Suite) Test02ExecuteRelaysSenderAndValue() {
 	s.Require().Equal([]ExecutedForwardRequestEvent{*NewExecutedForwardRequestEvent(s.forwarder, s.user, nonce, true)}, events)
 	var recorded []any
 	for _, log := range receipt.Logs {
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		s.Require().NoError(err)
+		topics := abi.TopicsFromHashes(log.Topics)
 		if len(topics) == 0 || !s.recordedEvt.Matches(topics[0]) {
 			continue
 		}

@@ -150,10 +150,10 @@ func FuzzQuoterQuoteExactInputThroughClient(f *testing.F) {
 		from := types.NewAddressFromBytes(fromRaw)
 		amountIn := new(big.Int).SetBytes(amountRaw)
 		hops := int(hopsRaw%5) + 1
-		tokens := make([]*types.Address, hops+1)
+		tokens := make([]types.Address, hops+1)
 		fees := make([]*big.Int, hops)
 		for i := range tokens {
-			tokens[i] = types.NewAddressFromBytes([]byte{byte(i + 1)})
+			tokens[i] = *types.NewAddressFromBytes([]byte{byte(i + 1)})
 		}
 		for i := range fees {
 			fees[i] = big.NewInt(int64(feeRaw % (1 << 24)))

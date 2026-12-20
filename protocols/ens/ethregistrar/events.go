@@ -44,17 +44,14 @@ var (
 func ExtractCommitmentsMade(logs []core.Log) ([]CommitmentMadeEvent, error) {
 	var events []CommitmentMadeEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !commitmentMadeEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != commitmentMadeEvent.TopicCount() {
+		if !commitmentMadeEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != commitmentMadeEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("ethregistrar: extractCommitmentsMade: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := commitmentMadeEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("ethregistrar: extractCommitmentsMade: logs[%d]: %w", i, err)
@@ -72,17 +69,14 @@ func ExtractCommitmentsMade(logs []core.Log) ([]CommitmentMadeEvent, error) {
 func ExtractNamesRegistered(logs []core.Log) ([]NameRegisteredEvent, error) {
 	var events []NameRegisteredEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !nameRegisteredEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != nameRegisteredEvent.TopicCount() {
+		if !nameRegisteredEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != nameRegisteredEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("ethregistrar: extractNamesRegistered: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := nameRegisteredEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("ethregistrar: extractNamesRegistered: logs[%d]: %w", i, err)
@@ -136,17 +130,14 @@ func ExtractNamesRegistered(logs []core.Log) ([]NameRegisteredEvent, error) {
 func ExtractNamesRenewed(logs []core.Log) ([]NameRenewedEvent, error) {
 	var events []NameRenewedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !nameRenewedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != nameRenewedEvent.TopicCount() {
+		if !nameRenewedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != nameRenewedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("ethregistrar: extractNamesRenewed: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := nameRenewedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("ethregistrar: extractNamesRenewed: logs[%d]: %w", i, err)
@@ -188,17 +179,14 @@ func ExtractNamesRenewed(logs []core.Log) ([]NameRenewedEvent, error) {
 func ExtractRentPriceOracleUpdates(logs []core.Log) ([]RentPriceOracleUpdatedEvent, error) {
 	var events []RentPriceOracleUpdatedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !rentPriceOracleUpdatedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != rentPriceOracleUpdatedEvent.TopicCount() {
+		if !rentPriceOracleUpdatedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != rentPriceOracleUpdatedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("ethregistrar: extractRentPriceOracleUpdates: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := rentPriceOracleUpdatedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("ethregistrar: extractRentPriceOracleUpdates: logs[%d]: %w", i, err)

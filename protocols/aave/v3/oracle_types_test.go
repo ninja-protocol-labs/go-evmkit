@@ -19,9 +19,9 @@ func TestOracleRequests(t *testing.T) {
 	require.Equal(t, oracle, a.Contract)
 	require.Equal(t, weth, a.Asset)
 	require.NoError(t, a.Validate())
-	p := NewGetAssetsPricesRequest(oracle, []*types.Address{weth})
+	p := NewGetAssetsPricesRequest(oracle, []types.Address{*weth})
 	require.Equal(t, oracle, p.Contract)
-	require.Equal(t, []*types.Address{weth}, p.Assets)
+	require.Equal(t, []types.Address{*weth}, p.Assets)
 	require.NoError(t, p.Validate())
 	require.NoError(t, NewGetAssetsPricesRequest(oracle, nil).Validate())
 
@@ -40,7 +40,6 @@ func TestOracleRequests(t *testing.T) {
 		{"nil asset", NewOracleAssetRequest(oracle, nil).Validate(), "invalid request: asset is nil"},
 		{"nil prices request", nilPrices.Validate(), "invalid request: request is nil"},
 		{"prices nil contract", NewGetAssetsPricesRequest(nil, nil).Validate(), "invalid request: contract is nil"},
-		{"nil assets entry", NewGetAssetsPricesRequest(oracle, []*types.Address{weth, nil}).Validate(), "invalid request: assets[1] is nil"},
 	} {
 		require.EqualError(t, tc.err, tc.want, tc.name)
 	}

@@ -354,7 +354,7 @@ func (s *QuoterSuite) TearDownSuite() {
 	}
 
 	if s.tokens[0] != nil && s.tokens[1] != nil && s.tokens[2] != nil {
-		balances, err := s.erc20.AddressBalances(ctx, nil, erc20.NewAddressBalancesRequest(s.multicall, s.from, s.tokens[:], false))
+		balances, err := s.erc20.AddressBalances(ctx, nil, erc20.NewAddressBalancesRequest(s.multicall, s.from, []types.Address{*s.tokens[0], *s.tokens[1], *s.tokens[2]}, false))
 		s.Require().NoError(err)
 
 		tokenBurnFn := abi.NewFunction("burn", abi.NewTypes(abi.Address, abi.Uint256), nil)

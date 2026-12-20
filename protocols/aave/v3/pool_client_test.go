@@ -86,7 +86,7 @@ func TestPoolReadsSendCallAndDecode(t *testing.T) {
 		}, "3 0x73a5bB60b0B0fc35710DDc0ea9c407031E31Bdbb 0x562abf6562d6A2b165aDa02b5946bc3E7b4dD653"},
 		{"getReservesList", EncodeGetReservesList(), listWord, func(p *Pool) (any, error) {
 			return p.GetReservesList(t.Context(), opts, NewGetReservesListRequest(pool))
-		}, fmt.Sprint([]*types.Address{weth, user})},
+		}, fmt.Sprint([]types.Address{*weth, *user})},
 		{"getReserveAddressByID", byIDData, addressWord, func(p *Pool) (any, error) {
 			return p.GetReserveAddressByID(t.Context(), opts, NewGetReserveAddressByIDRequest(pool, 3))
 		}, weth.String()},

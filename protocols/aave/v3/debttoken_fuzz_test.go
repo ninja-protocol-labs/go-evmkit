@@ -66,7 +66,7 @@ func FuzzExtractBorrowAllowanceDelegationsNeverPanics(f *testing.F) {
 	f.Fuzz(func(t *testing.T, topic0, topic1, topic2, topic3, data []byte) {
 		log := core.Log{
 			Address: types.MustNewAddressFromHex("0x562abf6562d6A2b165aDa02b5946bc3E7b4dD653"),
-			Topics:  []*types.Hash{types.NewHashFromBytes(topic0), types.NewHashFromBytes(topic1), types.NewHashFromBytes(topic2), types.NewHashFromBytes(topic3)},
+			Topics:  []types.Hash{*types.NewHashFromBytes(topic0), *types.NewHashFromBytes(topic1), *types.NewHashFromBytes(topic2), *types.NewHashFromBytes(topic3)},
 			Data:    data,
 		}
 		events, err := ExtractBorrowAllowanceDelegations([]core.Log{log})

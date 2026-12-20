@@ -32,12 +32,12 @@ func FuzzExtractInitializeDoesNotPanic(f *testing.F) {
 
 	f.Fuzz(func(t *testing.T, topic0, topic1, topic2, topic3 []byte, data []byte) {
 		require.NotPanics(t, func() {
-			var topics []*types.Hash
+			var topics []types.Hash
 			for _, raw := range [][]byte{topic0, topic1, topic2, topic3} {
 				if raw == nil {
 					continue
 				}
-				topics = append(topics, types.NewHashFromBytes(raw))
+				topics = append(topics, *types.NewHashFromBytes(raw))
 			}
 			logs := []core.Log{{Address: testPoolManager, Topics: topics, Data: data}}
 			_, _ = ExtractInitialize(logs)
@@ -57,12 +57,12 @@ func FuzzExtractModifyLiquidityDoesNotPanic(f *testing.F) {
 
 	f.Fuzz(func(t *testing.T, topic0, topic1, topic2 []byte, data []byte) {
 		require.NotPanics(t, func() {
-			var topics []*types.Hash
+			var topics []types.Hash
 			for _, raw := range [][]byte{topic0, topic1, topic2} {
 				if raw == nil {
 					continue
 				}
-				topics = append(topics, types.NewHashFromBytes(raw))
+				topics = append(topics, *types.NewHashFromBytes(raw))
 			}
 			logs := []core.Log{{Address: testPoolManager, Topics: topics, Data: data}}
 			_, _ = ExtractModifyLiquidity(logs)
@@ -82,12 +82,12 @@ func FuzzExtractSwapDoesNotPanic(f *testing.F) {
 
 	f.Fuzz(func(t *testing.T, topic0, topic1, topic2 []byte, data []byte) {
 		require.NotPanics(t, func() {
-			var topics []*types.Hash
+			var topics []types.Hash
 			for _, raw := range [][]byte{topic0, topic1, topic2} {
 				if raw == nil {
 					continue
 				}
-				topics = append(topics, types.NewHashFromBytes(raw))
+				topics = append(topics, *types.NewHashFromBytes(raw))
 			}
 			logs := []core.Log{{Address: testPoolManager, Topics: topics, Data: data}}
 			_, _ = ExtractSwap(logs)
@@ -107,12 +107,12 @@ func FuzzExtractDonateDoesNotPanic(f *testing.F) {
 
 	f.Fuzz(func(t *testing.T, topic0, topic1, topic2 []byte, data []byte) {
 		require.NotPanics(t, func() {
-			var topics []*types.Hash
+			var topics []types.Hash
 			for _, raw := range [][]byte{topic0, topic1, topic2} {
 				if raw == nil {
 					continue
 				}
-				topics = append(topics, types.NewHashFromBytes(raw))
+				topics = append(topics, *types.NewHashFromBytes(raw))
 			}
 			logs := []core.Log{{Address: testPoolManager, Topics: topics, Data: data}}
 			_, _ = ExtractDonate(logs)
@@ -170,11 +170,11 @@ func FuzzExtractInitializeRoundTrip(f *testing.F) {
 
 		logs := []core.Log{{
 			Address: testPoolManager,
-			Topics: []*types.Hash{
-				types.NewHashFromBytes(t0[:]),
-				types.NewHashFromBytes(id),
-				types.NewHashFromBytes(currency0.Bytes()),
-				types.NewHashFromBytes(currency1.Bytes()),
+			Topics: []types.Hash{
+				*types.NewHashFromBytes(t0[:]),
+				*types.NewHashFromBytes(id),
+				*types.NewHashFromBytes(currency0.Bytes()),
+				*types.NewHashFromBytes(currency1.Bytes()),
 			},
 			Data: data,
 		}}
@@ -241,10 +241,10 @@ func FuzzExtractModifyLiquidityRoundTrip(f *testing.F) {
 
 		logs := []core.Log{{
 			Address: testPoolManager,
-			Topics: []*types.Hash{
-				types.NewHashFromBytes(t0[:]),
-				types.NewHashFromBytes(id),
-				types.NewHashFromBytes(sender.Bytes()),
+			Topics: []types.Hash{
+				*types.NewHashFromBytes(t0[:]),
+				*types.NewHashFromBytes(id),
+				*types.NewHashFromBytes(sender.Bytes()),
 			},
 			Data: data,
 		}}
@@ -322,10 +322,10 @@ func FuzzExtractSwapRoundTrip(f *testing.F) {
 
 		logs := []core.Log{{
 			Address: testPoolManager,
-			Topics: []*types.Hash{
-				types.NewHashFromBytes(t0[:]),
-				types.NewHashFromBytes(id),
-				types.NewHashFromBytes(sender.Bytes()),
+			Topics: []types.Hash{
+				*types.NewHashFromBytes(t0[:]),
+				*types.NewHashFromBytes(id),
+				*types.NewHashFromBytes(sender.Bytes()),
 			},
 			Data: data,
 		}}
@@ -371,10 +371,10 @@ func FuzzExtractDonateRoundTrip(f *testing.F) {
 
 		logs := []core.Log{{
 			Address: testPoolManager,
-			Topics: []*types.Hash{
-				types.NewHashFromBytes(t0[:]),
-				types.NewHashFromBytes([]byte{0x01}),
-				types.NewHashFromBytes(sender.Bytes()),
+			Topics: []types.Hash{
+				*types.NewHashFromBytes(t0[:]),
+				*types.NewHashFromBytes([]byte{0x01}),
+				*types.NewHashFromBytes(sender.Bytes()),
 			},
 			Data: data,
 		}}
@@ -1078,12 +1078,12 @@ func FuzzExtractProtocolFeeControllerUpdatedDoesNotPanic(f *testing.F) {
 
 	f.Fuzz(func(t *testing.T, topic0, topic1 []byte, data []byte) {
 		require.NotPanics(t, func() {
-			var topics []*types.Hash
+			var topics []types.Hash
 			for _, raw := range [][]byte{topic0, topic1} {
 				if raw == nil {
 					continue
 				}
-				topics = append(topics, types.NewHashFromBytes(raw))
+				topics = append(topics, *types.NewHashFromBytes(raw))
 			}
 			logs := []core.Log{{Address: testPoolManager, Topics: topics, Data: data}}
 			_, _ = ExtractProtocolFeeControllerUpdated(logs)
@@ -1104,9 +1104,9 @@ func FuzzExtractProtocolFeeControllerUpdatedRoundTrip(f *testing.F) {
 
 		logs := []core.Log{{
 			Address: testPoolManager,
-			Topics: []*types.Hash{
-				types.NewHashFromBytes(t0[:]),
-				types.NewHashFromBytes(controller.Bytes()),
+			Topics: []types.Hash{
+				*types.NewHashFromBytes(t0[:]),
+				*types.NewHashFromBytes(controller.Bytes()),
 			},
 			Data: nil,
 		}}
@@ -1129,12 +1129,12 @@ func FuzzExtractProtocolFeeUpdatedDoesNotPanic(f *testing.F) {
 
 	f.Fuzz(func(t *testing.T, topic0, topic1 []byte, data []byte) {
 		require.NotPanics(t, func() {
-			var topics []*types.Hash
+			var topics []types.Hash
 			for _, raw := range [][]byte{topic0, topic1} {
 				if raw == nil {
 					continue
 				}
-				topics = append(topics, types.NewHashFromBytes(raw))
+				topics = append(topics, *types.NewHashFromBytes(raw))
 			}
 			logs := []core.Log{{Address: testPoolManager, Topics: topics, Data: data}}
 			_, _ = ExtractProtocolFeeUpdated(logs)
@@ -1169,9 +1169,9 @@ func FuzzExtractProtocolFeeUpdatedRoundTrip(f *testing.F) {
 
 		logs := []core.Log{{
 			Address: testPoolManager,
-			Topics: []*types.Hash{
-				types.NewHashFromBytes(t0[:]),
-				types.NewHashFromBytes(id),
+			Topics: []types.Hash{
+				*types.NewHashFromBytes(t0[:]),
+				*types.NewHashFromBytes(id),
 			},
 			Data: data,
 		}}

@@ -17,7 +17,7 @@ import (
 )
 
 func TestInputsEncodeMatchesCastGolden(t *testing.T) {
-	path, err := v3.EncodePath([]*types.Address{testTokenA, testTokenB, testTokenC}, []*big.Int{big.NewInt(3000), big.NewInt(500)})
+	path, err := v3.EncodePath([]types.Address{*testTokenA, *testTokenB, *testTokenC}, []*big.Int{big.NewInt(3000), big.NewInt(500)})
 	require.NoError(t, err)
 	require.Equal(t, "0x1111111111111111111111111111111111111111000bb822222222222222222222222222222222222222220001f43333333333333333333333333333333333333333", encoding.Hex.EncodePrefixed(path))
 
@@ -41,8 +41,8 @@ func TestInputsEncodeMatchesCastGolden(t *testing.T) {
 	}{
 		{"V3_SWAP_EXACT_IN", NewV3SwapExactInInput(MsgSender(), big.NewInt(1_000_000), big.NewInt(990_000), path, true, []*big.Int{big.NewInt(5), big.NewInt(6)}), v3Golden},
 		{"V3_SWAP_EXACT_OUT", NewV3SwapExactOutInput(MsgSender(), big.NewInt(1_000_000), big.NewInt(990_000), path, true, []*big.Int{big.NewInt(5), big.NewInt(6)}), v3Golden},
-		{"V2_SWAP_EXACT_IN", NewV2SwapExactInInput(testTokenC, big.NewInt(500), big.NewInt(600), []*types.Address{testTokenA, testTokenB, testTokenC}, false, nil), v2Golden},
-		{"V2_SWAP_EXACT_OUT", NewV2SwapExactOutInput(testTokenC, big.NewInt(500), big.NewInt(600), []*types.Address{testTokenA, testTokenB, testTokenC}, false, []*big.Int{}), v2Golden},
+		{"V2_SWAP_EXACT_IN", NewV2SwapExactInInput(testTokenC, big.NewInt(500), big.NewInt(600), []types.Address{*testTokenA, *testTokenB, *testTokenC}, false, nil), v2Golden},
+		{"V2_SWAP_EXACT_OUT", NewV2SwapExactOutInput(testTokenC, big.NewInt(500), big.NewInt(600), []types.Address{*testTokenA, *testTokenB, *testTokenC}, false, []*big.Int{}), v2Golden},
 		{"PERMIT2_TRANSFER_FROM", NewPermit2TransferFromInput(testTokenA, AddressThis(), big.NewInt(123_456_789)), "0x0000000000000000000000001111111111111111111111111111111111111111000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000075bcd15"},
 		{"SWEEP", NewSweepInput(types.ZeroAddress(), testTokenB, big.NewInt(7)), tokenRecipientGolden},
 		{"TRANSFER", NewTransferInput(types.ZeroAddress(), testTokenB, big.NewInt(7)), tokenRecipientGolden},
@@ -84,7 +84,7 @@ func TestInputsEncodeMatchesCastGolden(t *testing.T) {
 }
 
 func TestDecodeInputRestoresFields(t *testing.T) {
-	path, err := v3.EncodePath([]*types.Address{testTokenA, testTokenB}, []*big.Int{big.NewInt(500)})
+	path, err := v3.EncodePath([]types.Address{*testTokenA, *testTokenB}, []*big.Int{big.NewInt(500)})
 	require.NoError(t, err)
 
 	v3Data, err := NewV3SwapExactOutInput(testTokenC, big.NewInt(77), big.NewInt(88), path, false, []*big.Int{big.NewInt(9)}).Encode()
@@ -99,7 +99,7 @@ func TestDecodeInputRestoresFields(t *testing.T) {
 	require.Len(t, v3Out.MinHopPriceX36, 1)
 	require.Zero(t, big.NewInt(9).Cmp(v3Out.MinHopPriceX36[0]))
 
-	v2Data, err := NewV2SwapExactInInput(MsgSender(), big.NewInt(1), big.NewInt(2), []*types.Address{testTokenB, testTokenA}, true, nil).Encode()
+	v2Data, err := NewV2SwapExactInInput(MsgSender(), big.NewInt(1), big.NewInt(2), []types.Address{*testTokenB, *testTokenA}, true, nil).Encode()
 	require.NoError(t, err)
 	v2In, err := DecodeV2SwapExactInInput(v2Data)
 	require.NoError(t, err)
@@ -172,7 +172,7 @@ func TestDecodeInputRestoresFields(t *testing.T) {
 }
 
 func TestInputsValidate(t *testing.T) {
-	path, err := v3.EncodePath([]*types.Address{testTokenA, testTokenB, testTokenC}, []*big.Int{big.NewInt(3000), big.NewInt(500)})
+	path, err := v3.EncodePath([]types.Address{*testTokenA, *testTokenB, *testTokenC}, []*big.Int{big.NewInt(3000), big.NewInt(500)})
 	require.NoError(t, err)
 	one := big.NewInt(1)
 	details := permit2.NewPermitDetails(testTokenA, one, one, one)
@@ -207,13 +207,12 @@ func TestInputsValidate(t *testing.T) {
 		{"v3 out 67-byte path", (&V3SwapExactOutInput{Recipient: testTokenA, AmountOut: one, AmountInMax: one, Path: make([]byte, 67)}).Validate(), "invalid request: path: invalid path: length 67 is not 20 + 23*n with n >= 1"},
 		{"v3 out valid", (&V3SwapExactOutInput{Recipient: testTokenA, AmountOut: one, AmountInMax: one, Path: path, MinHopPriceX36: []*big.Int{one, one}}).Validate(), ""},
 		{"v2 in nil", (*V2SwapExactInInput)(nil).Validate(), "invalid request: input is nil"},
-		{"v2 in recipient", (&V2SwapExactInInput{AmountIn: one, AmountOutMin: one, Path: []*types.Address{testTokenA, testTokenB}}).Validate(), "invalid request: recipient is nil"},
-		{"v2 in one token", (&V2SwapExactInInput{Recipient: testTokenA, AmountIn: one, AmountOutMin: one, Path: []*types.Address{testTokenA}}).Validate(), "invalid request: path needs at least 2 tokens, got 1"},
-		{"v2 in nil token", (&V2SwapExactInInput{Recipient: testTokenA, AmountIn: one, AmountOutMin: one, Path: []*types.Address{testTokenA, nil}}).Validate(), "invalid request: path[1] is nil"},
-		{"v2 in hop mismatch", (&V2SwapExactInInput{Recipient: testTokenA, AmountIn: one, AmountOutMin: one, Path: []*types.Address{testTokenA, testTokenB}, MinHopPriceX36: []*big.Int{one, one}}).Validate(), "invalid request: minHopPriceX36 length 2 does not match 1 hops"},
-		{"v2 out amountInMax", (&V2SwapExactOutInput{Recipient: testTokenA, AmountOut: one, Path: []*types.Address{testTokenA, testTokenB}}).Validate(), "invalid request: amountInMax is nil"},
-		{"v2 out nil hop", (&V2SwapExactOutInput{Recipient: testTokenA, AmountOut: one, AmountInMax: one, Path: []*types.Address{testTokenA, testTokenB}, MinHopPriceX36: []*big.Int{nil}}).Validate(), "invalid request: minHopPriceX36[0] is nil"},
-		{"v2 out valid", (&V2SwapExactOutInput{Recipient: testTokenA, AmountOut: one, AmountInMax: one, Path: []*types.Address{testTokenA, testTokenB, testTokenC}}).Validate(), ""},
+		{"v2 in recipient", (&V2SwapExactInInput{AmountIn: one, AmountOutMin: one, Path: []types.Address{*testTokenA, *testTokenB}}).Validate(), "invalid request: recipient is nil"},
+		{"v2 in one token", (&V2SwapExactInInput{Recipient: testTokenA, AmountIn: one, AmountOutMin: one, Path: []types.Address{*testTokenA}}).Validate(), "invalid request: path needs at least 2 tokens, got 1"},
+		{"v2 in hop mismatch", (&V2SwapExactInInput{Recipient: testTokenA, AmountIn: one, AmountOutMin: one, Path: []types.Address{*testTokenA, *testTokenB}, MinHopPriceX36: []*big.Int{one, one}}).Validate(), "invalid request: minHopPriceX36 length 2 does not match 1 hops"},
+		{"v2 out amountInMax", (&V2SwapExactOutInput{Recipient: testTokenA, AmountOut: one, Path: []types.Address{*testTokenA, *testTokenB}}).Validate(), "invalid request: amountInMax is nil"},
+		{"v2 out nil hop", (&V2SwapExactOutInput{Recipient: testTokenA, AmountOut: one, AmountInMax: one, Path: []types.Address{*testTokenA, *testTokenB}, MinHopPriceX36: []*big.Int{nil}}).Validate(), "invalid request: minHopPriceX36[0] is nil"},
+		{"v2 out valid", (&V2SwapExactOutInput{Recipient: testTokenA, AmountOut: one, AmountInMax: one, Path: []types.Address{*testTokenA, *testTokenB, *testTokenC}}).Validate(), ""},
 		{"permit2 transferFrom token", (&Permit2TransferFromInput{Recipient: testTokenA, Amount: one}).Validate(), "invalid request: token is nil"},
 		{"permit2 transferFrom recipient", (&Permit2TransferFromInput{Token: testTokenA, Amount: one}).Validate(), "invalid request: recipient is nil"},
 		{"permit2 transferFrom amount", (&Permit2TransferFromInput{Token: testTokenA, Recipient: testTokenB}).Validate(), "invalid request: amount is nil"},
@@ -280,7 +279,7 @@ func TestInputsValidate(t *testing.T) {
 }
 
 func TestInputsEncodeRejectInvalidAndOutOfRange(t *testing.T) {
-	path, err := v3.EncodePath([]*types.Address{testTokenA, testTokenB}, []*big.Int{big.NewInt(500)})
+	path, err := v3.EncodePath([]types.Address{*testTokenA, *testTokenB}, []*big.Int{big.NewInt(500)})
 	require.NoError(t, err)
 	uint256Overflow := new(big.Int).Lsh(big.NewInt(1), 256)
 
@@ -314,9 +313,9 @@ func TestInputsEncodeRejectInvalidAndOutOfRange(t *testing.T) {
 }
 
 func TestInputsValidateRejectNegativeAndOverflowingAmounts(t *testing.T) {
-	path, err := v3.EncodePath([]*types.Address{testTokenA, testTokenB}, []*big.Int{big.NewInt(500)})
+	path, err := v3.EncodePath([]types.Address{*testTokenA, *testTokenB}, []*big.Int{big.NewInt(500)})
 	require.NoError(t, err)
-	v2Path := []*types.Address{testTokenA, testTokenB}
+	v2Path := []types.Address{*testTokenA, *testTokenB}
 	one := big.NewInt(1)
 
 	for _, tc := range []struct {
@@ -409,7 +408,7 @@ func TestRecipientAndAmountConstantsMatchActionConstants(t *testing.T) {
 }
 
 func TestTypedDecodersMatchDecodeInput(t *testing.T) {
-	path, err := v3.EncodePath([]*types.Address{testTokenA, testTokenB}, []*big.Int{big.NewInt(500)})
+	path, err := v3.EncodePath([]types.Address{*testTokenA, *testTokenB}, []*big.Int{big.NewInt(500)})
 	require.NoError(t, err)
 	burnCalldata, err := v3.EncodeNfpmBurn(big.NewInt(1))
 	require.NoError(t, err)
@@ -429,8 +428,8 @@ func TestTypedDecodersMatchDecodeInput(t *testing.T) {
 		{NewTransferInput(testTokenA, testTokenB, big.NewInt(1)), func(b []byte) (Input, error) { return DecodeTransferInput(b) }},
 		{NewPayPortionInput(testTokenA, testTokenB, big.NewInt(1)), func(b []byte) (Input, error) { return DecodePayPortionInput(b) }},
 		{NewPayPortionFullPrecisionInput(testTokenA, testTokenB, big.NewInt(1)), func(b []byte) (Input, error) { return DecodePayPortionFullPrecisionInput(b) }},
-		{NewV2SwapExactInInput(testTokenA, big.NewInt(1), big.NewInt(2), []*types.Address{testTokenA, testTokenB}, true, nil), func(b []byte) (Input, error) { return DecodeV2SwapExactInInput(b) }},
-		{NewV2SwapExactOutInput(testTokenA, big.NewInt(1), big.NewInt(2), []*types.Address{testTokenA, testTokenB}, true, []*big.Int{big.NewInt(9)}), func(b []byte) (Input, error) { return DecodeV2SwapExactOutInput(b) }},
+		{NewV2SwapExactInInput(testTokenA, big.NewInt(1), big.NewInt(2), []types.Address{*testTokenA, *testTokenB}, true, nil), func(b []byte) (Input, error) { return DecodeV2SwapExactInInput(b) }},
+		{NewV2SwapExactOutInput(testTokenA, big.NewInt(1), big.NewInt(2), []types.Address{*testTokenA, *testTokenB}, true, []*big.Int{big.NewInt(9)}), func(b []byte) (Input, error) { return DecodeV2SwapExactOutInput(b) }},
 		{NewPermit2PermitInput(permit2.NewPermitSingle(details, testTokenB, big.NewInt(4)), []byte{0x01}), func(b []byte) (Input, error) { return DecodePermit2PermitInput(b) }},
 		{NewWrapETHInput(testTokenA, big.NewInt(1)), func(b []byte) (Input, error) { return DecodeWrapETHInput(b) }},
 		{NewUnwrapWETHInput(testTokenA, big.NewInt(1)), func(b []byte) (Input, error) { return DecodeUnwrapWETHInput(b) }},

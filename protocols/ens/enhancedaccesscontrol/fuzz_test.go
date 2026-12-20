@@ -139,9 +139,9 @@ func FuzzExtractRolesChangedNeverPanics(f *testing.F) {
 	f.Add(uint8(1), []byte{0x01}, []byte{})
 	f.Add(uint8(3), make([]byte, 128), []byte{0x02})
 	f.Fuzz(func(t *testing.T, topicCount uint8, data, seed []byte) {
-		topics := []*types.Hash{types.MustNewHashFromHex("0x0d35bf721a39b614de00ca5038e1deb0cb0c69a278645e83405a7226cf80ba3c")}
+		topics := []types.Hash{*types.MustNewHashFromHex("0x0d35bf721a39b614de00ca5038e1deb0cb0c69a278645e83405a7226cf80ba3c")}
 		for i := range int(topicCount % 5) {
-			topics = append(topics, core.Keccak256(append([]byte{byte(i)}, seed...)))
+			topics = append(topics, *core.Keccak256(append([]byte{byte(i)}, seed...)))
 		}
 		logs := []core.Log{{Address: types.MustNewAddressFromHex("0xD4eBcbBdF463C9c45784603Db0dDD499BC44A8B4"), Topics: topics, Data: data}}
 

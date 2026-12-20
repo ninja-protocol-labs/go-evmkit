@@ -19,7 +19,7 @@ func FuzzExtractOwnershipTransfers(f *testing.F) {
 		topic0, ok := ownershipTransferredEvent.Topic0()
 		require.True(t, ok)
 		contract := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
-		topics := []*types.Hash{types.NewHashFromBytes(topic0[:]), types.NewHashFromBytes(previousWord), types.NewHashFromBytes(newWord)}
+		topics := []types.Hash{*types.NewHashFromBytes(topic0[:]), *types.NewHashFromBytes(previousWord), *types.NewHashFromBytes(newWord)}
 
 		transfers, err := ExtractOwnershipTransfers([]core.Log{{Address: contract, Topics: topics, Data: data}})
 		if err != nil {
@@ -32,7 +32,7 @@ func FuzzExtractOwnershipTransfers(f *testing.F) {
 			require.Equal(t, transfers[0].NewOwner.IsZero(), transfers[0].IsRenounce())
 		}
 
-		skipped, err := ExtractOwnershipTransfers([]core.Log{{Address: contract, Topics: append(append([]*types.Hash{}, topics...), types.NewHashFromBytes(extraTopic)), Data: data}})
+		skipped, err := ExtractOwnershipTransfers([]core.Log{{Address: contract, Topics: append(append([]types.Hash{}, topics...), *types.NewHashFromBytes(extraTopic)), Data: data}})
 		require.NoError(t, err)
 		require.Empty(t, skipped)
 	})

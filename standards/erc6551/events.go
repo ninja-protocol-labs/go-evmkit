@@ -13,17 +13,14 @@ import (
 func ExtractAccountsCreated(logs []core.Log) ([]AccountCreatedEvent, error) {
 	var events []AccountCreatedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !accountCreatedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != accountCreatedEvent.TopicCount() {
+		if !accountCreatedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != accountCreatedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc6551: extractAccountsCreated: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := accountCreatedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc6551: extractAccountsCreated: logs[%d]: %w", i, err)

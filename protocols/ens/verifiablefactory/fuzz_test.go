@@ -102,7 +102,7 @@ func FuzzExtractProxyDeployedNeverPanics(f *testing.F) {
 	f.Fuzz(func(t *testing.T, senderWord, proxyWord, data []byte) {
 		topic0, ok := proxyDeployedEvent.Topic0()
 		require.True(t, ok)
-		topics := []*types.Hash{types.NewHashFromBytes(topic0[:]), core.Keccak256(senderWord), core.Keccak256(proxyWord)}
+		topics := []types.Hash{*types.NewHashFromBytes(topic0[:]), *core.Keccak256(senderWord), *core.Keccak256(proxyWord)}
 		logs := []core.Log{{Address: types.MustNewAddressFromHex("0xda70306c98e97ece36f997a21368e53298572991"), Topics: topics, Data: data}}
 
 		events, err := ExtractProxyDeployed(logs)

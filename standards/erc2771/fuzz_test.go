@@ -132,9 +132,9 @@ func FuzzExtractNeverPanics(f *testing.F) {
 	f.Add([]byte{}, []byte{}, []byte{}, uint8(0))
 	f.Add(make([]byte, 32), make([]byte, 32), make([]byte, 64), uint8(3))
 	f.Fuzz(func(t *testing.T, topic0, topic1, data []byte, topicCount uint8) {
-		topics := []*types.Hash{types.MustNewHashFromHex("0x842fb24a83793558587a3dab2be7674da4a51d09c5542d6dd354e5d0ea70813c"), types.NewHashFromBytes(topic1), types.NewHashFromBytes(topic0)}[:topicCount%4]
+		topics := []types.Hash{*types.MustNewHashFromHex("0x842fb24a83793558587a3dab2be7674da4a51d09c5542d6dd354e5d0ea70813c"), *types.NewHashFromBytes(topic1), *types.NewHashFromBytes(topic0)}[:topicCount%4]
 		forwarder := types.MustNewAddressFromHex("0x5555555555555555555555555555555555555555")
-		events, err := ExtractExecutedForwardRequests([]core.Log{{Address: forwarder, Topics: topics, Data: data}, {Address: forwarder, Topics: []*types.Hash{types.NewHashFromBytes(topic0)}, Data: data}})
+		events, err := ExtractExecutedForwardRequests([]core.Log{{Address: forwarder, Topics: topics, Data: data}, {Address: forwarder, Topics: []types.Hash{*types.NewHashFromBytes(topic0)}, Data: data}})
 		if err != nil {
 			require.Nil(t, events)
 			return

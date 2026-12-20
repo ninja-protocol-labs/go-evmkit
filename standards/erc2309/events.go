@@ -13,17 +13,14 @@ import (
 func ExtractConsecutiveTransfers(logs []core.Log) ([]ConsecutiveTransferEvent, error) {
 	var transfers []ConsecutiveTransferEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !consecutiveTransferEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != consecutiveTransferEvent.TopicCount() {
+		if !consecutiveTransferEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != consecutiveTransferEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc2309: extractConsecutiveTransfers: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := consecutiveTransferEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc2309: extractConsecutiveTransfers: logs[%d]: %w", i, err)

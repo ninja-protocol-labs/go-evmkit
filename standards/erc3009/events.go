@@ -12,17 +12,14 @@ import (
 func ExtractAuthorizationUsed(logs []core.Log) ([]AuthorizationUsedEvent, error) {
 	var events []AuthorizationUsedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !authorizationUsedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != authorizationUsedEvent.TopicCount() {
+		if !authorizationUsedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != authorizationUsedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc3009: extractAuthorizationUsed: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := authorizationUsedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc3009: extractAuthorizationUsed: logs[%d]: %w", i, err)
@@ -44,17 +41,14 @@ func ExtractAuthorizationUsed(logs []core.Log) ([]AuthorizationUsedEvent, error)
 func ExtractAuthorizationCanceled(logs []core.Log) ([]AuthorizationCanceledEvent, error) {
 	var events []AuthorizationCanceledEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !authorizationCanceledEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != authorizationCanceledEvent.TopicCount() {
+		if !authorizationCanceledEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != authorizationCanceledEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc3009: extractAuthorizationCanceled: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := authorizationCanceledEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc3009: extractAuthorizationCanceled: logs[%d]: %w", i, err)

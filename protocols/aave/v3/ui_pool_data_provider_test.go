@@ -42,7 +42,7 @@ type UiPoolDataProviderSuite struct {
 	oracle   *types.Address
 	head     uint64
 	opts     *bind.CallOptions
-	assets   []*types.Address
+	assets   []types.Address
 	reserves *UiReservesData
 	legacy   error
 }
@@ -103,7 +103,7 @@ func (s *UiPoolDataProviderSuite) Test01ReservesListMatchesPool() {
 	s.Require().NoError(err)
 	s.Require().Len(got, len(s.assets))
 	for i := range got {
-		s.Require().True(got[i].Equal(s.assets[i]), "index %d: ui %s, pool %s", i, got[i], s.assets[i])
+		s.Require().True(got[i].Equal(&s.assets[i]), "index %d: ui %s, pool %s", i, got[i], s.assets[i])
 	}
 	s.T().Logf("ui and pool list the same %d reserves in the same order", len(got))
 }
@@ -116,7 +116,7 @@ func (s *UiPoolDataProviderSuite) Test02ReservesDataMatchesPoolReserveData() {
 	s.Require().Len(s.reserves.Reserves, len(s.assets))
 	for i := range s.reserves.Reserves {
 		r := &s.reserves.Reserves[i]
-		s.Require().True(r.UnderlyingAsset.Equal(s.assets[i]), "index %d", i)
+		s.Require().True(r.UnderlyingAsset.Equal(&s.assets[i]), "index %d", i)
 		base, err := s.p.GetReserveData(ctx, s.opts, NewGetReserveDataRequest(s.pool, r.UnderlyingAsset))
 		s.Require().NoError(err, r.UnderlyingAsset.String())
 
@@ -395,7 +395,7 @@ func (s *UiPoolDataProviderSuite) Test08UserReservesMatchTokensAndPool() {
 		for i := range got.Reserves {
 			u := &got.Reserves[i]
 			r := &s.reserves.Reserves[i]
-			s.Require().True(u.UnderlyingAsset.Equal(s.assets[i]), "%s index %d", user, i)
+			s.Require().True(u.UnderlyingAsset.Equal(&s.assets[i]), "%s index %d", user, i)
 			scaled, err := aToken.ScaledBalanceOf(ctx, s.opts, NewATokenUserRequest(r.ATokenAddress, user))
 			s.Require().NoError(err)
 			s.Require().Zero(u.ScaledATokenBalance.Cmp(scaled), "%s %s scaled aToken", user, r.Symbol)
@@ -453,7 +453,7 @@ func (s *UiPoolDataProviderSuite) Test10StrangerHasOnlyEmptyReserves() {
 	s.Require().Zero(got.EModeCategory)
 	for i := range got.Reserves {
 		u := &got.Reserves[i]
-		s.Require().True(u.UnderlyingAsset.Equal(s.assets[i]))
+		s.Require().True(u.UnderlyingAsset.Equal(&s.assets[i]))
 		s.Require().Zero(u.ScaledATokenBalance.Sign(), u.UnderlyingAsset.String())
 		s.Require().Zero(u.ScaledVariableDebt.Sign(), u.UnderlyingAsset.String())
 		s.Require().False(u.UsageAsCollateralEnabledOnUser, u.UnderlyingAsset.String())

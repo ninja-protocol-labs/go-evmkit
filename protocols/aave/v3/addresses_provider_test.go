@@ -122,7 +122,7 @@ func (s *AddressesProviderSuite) Test05EveryReserveRoundTripsThroughItsID() {
 
 	seen := make(map[uint16]bool, len(assets))
 	for _, asset := range assets {
-		reserve, err := s.p.GetReserveData(s.T().Context(), s.opts, NewGetReserveDataRequest(pool, asset))
+		reserve, err := s.p.GetReserveData(s.T().Context(), s.opts, NewGetReserveDataRequest(pool, asset.Copy()))
 		s.Require().NoError(err, asset.String())
 		s.Require().False(seen[reserve.ID], "asset %s repeats reserve ID %d", asset, reserve.ID)
 		seen[reserve.ID] = true
@@ -131,7 +131,7 @@ func (s *AddressesProviderSuite) Test05EveryReserveRoundTripsThroughItsID() {
 
 		back, err := s.p.GetReserveAddressByID(s.T().Context(), s.opts, NewGetReserveAddressByIDRequest(pool, reserve.ID))
 		s.Require().NoError(err, asset.String())
-		s.Require().True(back.Equal(asset), "reserve ID %d: getReserveAddressById %s, listed %s", reserve.ID, back, asset)
+		s.Require().True(back.Equal(&asset), "reserve ID %d: getReserveAddressById %s, listed %s", reserve.ID, back, asset)
 	}
 	s.T().Logf("%d reserves round-trip through their IDs", len(assets))
 }

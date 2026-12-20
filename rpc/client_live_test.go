@@ -782,7 +782,7 @@ func (s *ClientSuite) Test36LogsByRangeAddressAndTopicMatchReceipts() {
 	}
 	want := 0
 	for i := range logs {
-		if logs[i].Address.Equal(logs[pick].Address) && len(logs[i].Topics) >= 2 && logs[i].Topics[0].Equal(logs[pick].Topics[0]) && logs[i].Topics[1].Equal(logs[pick].Topics[1]) {
+		if logs[i].Address.Equal(logs[pick].Address) && len(logs[i].Topics) >= 2 && logs[i].Topics[0].Equal(&logs[pick].Topics[0]) && logs[i].Topics[1].Equal(&logs[pick].Topics[1]) {
 			want++
 		}
 	}
@@ -792,19 +792,19 @@ func (s *ClientSuite) Test36LogsByRangeAddressAndTopicMatchReceipts() {
 		WithFromBlock(s.blockNumber).
 		WithToBlock(s.blockNumber).
 		WithAddresses(logs[pick].Address).
-		WithTopic(0, logs[pick].Topics[0], types.NewHashFromBytes([]byte("no such event"))).
-		WithTopic(1, logs[pick].Topics[1])
+		WithTopic(0, logs[pick].Topics[0].Copy(), types.NewHashFromBytes([]byte("no such event"))).
+		WithTopic(1, logs[pick].Topics[1].Copy())
 	s.Require().NoError(s.client.Call(s.T().Context(), ETHGetLogs(uuid.New().String(), filter, &byRange)))
 	s.Require().Len(byRange, want)
 	for i := range byRange {
 		s.Require().True(byRange[i].Address.Equal(logs[pick].Address), i)
-		s.Require().True(byRange[i].Topics[0].Equal(logs[pick].Topics[0]), i)
-		s.Require().True(byRange[i].Topics[1].Equal(logs[pick].Topics[1]), i)
+		s.Require().True(byRange[i].Topics[0].Equal(&logs[pick].Topics[0]), i)
+		s.Require().True(byRange[i].Topics[1].Equal(&logs[pick].Topics[1]), i)
 		s.Require().Equal(s.blockHash, byRange[i].BlockHash.String(), i)
 	}
 
 	var anyFirst []core.Log
-	skipFirst := NewLogFilter().WithBlockHash(types.MustNewHashFromHex(s.blockHash)).WithAddresses(logs[pick].Address).WithTopic(1, logs[pick].Topics[1])
+	skipFirst := NewLogFilter().WithBlockHash(types.MustNewHashFromHex(s.blockHash)).WithAddresses(logs[pick].Address).WithTopic(1, logs[pick].Topics[1].Copy())
 	s.Require().NoError(s.client.Call(s.T().Context(), ETHGetLogs(uuid.New().String(), skipFirst, &anyFirst)))
 	s.Require().GreaterOrEqual(len(anyFirst), want)
 

@@ -88,11 +88,11 @@ func FuzzExtractNeverPanics(f *testing.F) {
 		if set {
 			topic = types.MustNewHashFromHex("0x4e739a47dfa4fd3cfa92f8fe760cebe125565927e5c422cb28e7aa388a067af9")
 		}
-		topics := []*types.Hash{topic}
+		topics := []types.Hash{*topic}
 		var w [32]byte
 		copy(w[:], word)
 		for range topicCount % 5 {
-			topics = append(topics, types.NewHashFromBytes(w[:]))
+			topics = append(topics, *types.NewHashFromBytes(w[:]))
 		}
 		logs := []core.Log{{Address: types.MustNewAddressFromHex("0x6538E6bf4B0eBd30A8Ea093027Ac2422ce5d6538"), Topics: topics, Data: data}}
 

@@ -255,8 +255,7 @@ func (s *ERC1363Suite) Test02TransferAndCallInvokesTheReceiver() {
 		if !log.Address.Equal(s.receiver) {
 			continue
 		}
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		s.Require().NoError(err)
+		topics := abi.TopicsFromHashes(log.Topics)
 		received, err = receivedEvent.Decode(topics, log.Data)
 		s.Require().NoError(err)
 	}
@@ -293,8 +292,7 @@ func (s *ERC1363Suite) Test03TransferAndCallWithDataForwardsTheData() {
 		if !log.Address.Equal(s.receiver) {
 			continue
 		}
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		s.Require().NoError(err)
+		topics := abi.TopicsFromHashes(log.Topics)
 		received, err = receivedEvent.Decode(topics, log.Data)
 		s.Require().NoError(err)
 	}
@@ -335,8 +333,7 @@ func (s *ERC1363Suite) Test04ApproveAndCallInvokesTheSpender() {
 		if !log.Address.Equal(s.spender) {
 			continue
 		}
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		s.Require().NoError(err)
+		topics := abi.TopicsFromHashes(log.Topics)
 		approved, err = approvedEvent.Decode(topics, log.Data)
 		s.Require().NoError(err)
 	}
@@ -373,8 +370,7 @@ func (s *ERC1363Suite) Test05ApproveAndCallWithDataOverwritesTheAllowance() {
 		if !log.Address.Equal(s.spender) {
 			continue
 		}
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		s.Require().NoError(err)
+		topics := abi.TopicsFromHashes(log.Topics)
 		approved, err = approvedEvent.Decode(topics, log.Data)
 		s.Require().NoError(err)
 	}
@@ -419,8 +415,7 @@ func (s *ERC1363Suite) Test06TransferFromAndCallSpendsTheAllowance() {
 		if !log.Address.Equal(s.receiver) {
 			continue
 		}
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		s.Require().NoError(err)
+		topics := abi.TopicsFromHashes(log.Topics)
 		received, err = receivedEvent.Decode(topics, log.Data)
 		s.Require().NoError(err)
 	}

@@ -14,7 +14,7 @@ import (
 )
 
 func TestPlanEncodeBuildsCommandsAndInputs(t *testing.T) {
-	path, err := v3.EncodePath([]*types.Address{testTokenA, testTokenB}, []*big.Int{big.NewInt(3000)})
+	path, err := v3.EncodePath([]types.Address{*testTokenA, *testTokenB}, []*big.Int{big.NewInt(3000)})
 	require.NoError(t, err)
 
 	wrap := NewWrapETHInput(AddressThis(), ContractBalance())
@@ -202,7 +202,7 @@ func TestNewStepAndConstructorsSetFields(t *testing.T) {
 	require.Zero(t, big.NewInt(9).Cmp(call.Deadline))
 
 	require.Equal(t, &V3SwapExactInInput{Recipient: testTokenA, AmountIn: big.NewInt(1), AmountOutMin: big.NewInt(2), Path: []byte{0x03}, PayerIsUser: true, MinHopPriceX36: []*big.Int{big.NewInt(4)}}, NewV3SwapExactInInput(testTokenA, big.NewInt(1), big.NewInt(2), []byte{0x03}, true, []*big.Int{big.NewInt(4)}))
-	require.Equal(t, &V2SwapExactOutInput{Recipient: testTokenA, AmountOut: big.NewInt(1), AmountInMax: big.NewInt(2), Path: []*types.Address{testTokenB}, PayerIsUser: false}, NewV2SwapExactOutInput(testTokenA, big.NewInt(1), big.NewInt(2), []*types.Address{testTokenB}, false, nil))
+	require.Equal(t, &V2SwapExactOutInput{Recipient: testTokenA, AmountOut: big.NewInt(1), AmountInMax: big.NewInt(2), Path: []types.Address{*testTokenB}, PayerIsUser: false}, NewV2SwapExactOutInput(testTokenA, big.NewInt(1), big.NewInt(2), []types.Address{*testTokenB}, false, nil))
 	require.Equal(t, &PayPortionFullPrecisionInput{Token: testTokenA, Recipient: testTokenB, Portion: big.NewInt(5)}, NewPayPortionFullPrecisionInput(testTokenA, testTokenB, big.NewInt(5)))
 	require.Equal(t, &V4SwapInput{Actions: []byte{0x06}, Params: [][]byte{{0x01}}}, NewV4SwapInput([]byte{0x06}, [][]byte{{0x01}}))
 	require.Equal(t, &V3PositionManagerCallInput{Calldata: []byte{0x01}}, NewV3PositionManagerCallInput([]byte{0x01}))

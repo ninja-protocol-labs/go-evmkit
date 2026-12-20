@@ -33,7 +33,7 @@ var (
 // EncodePermit returns the calldata for permit(owner, spender, value, deadline, v, r, s), with v, r, s taken from the EIP-712 sig over Permit.Hash.
 // It uses sig.LegacyV() (27/28), since ecrecover/ECDSA.recover expect that encoding.
 func EncodePermit(owner, spender *types.Address, value, deadline *big.Int, sig *types.Signature) ([]byte, error) {
-	if sig.IsZero() {
+	if sig == nil || sig.IsZero() {
 		return nil, fmt.Errorf("erc2612: encodePermit: signature is nil or empty")
 	}
 

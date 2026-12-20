@@ -79,7 +79,7 @@ func EncodeUiGetReservesList(provider *types.Address) ([]byte, error) {
 }
 
 // DecodeUiGetReservesList decodes the return data of getReservesList(provider), rejecting a non-canonical reply or more than MaxReservesCount entries.
-func DecodeUiGetReservesList(data []byte) ([]*types.Address, error) {
+func DecodeUiGetReservesList(data []byte) ([]types.Address, error) {
 	if len(data) < 64 {
 		return nil, fmt.Errorf("aavev3: decodeUiGetReservesList: %d bytes, want at least 64", len(data))
 	}
@@ -96,13 +96,13 @@ func DecodeUiGetReservesList(data []byte) ([]*types.Address, error) {
 	if again, err := uiGetReservesListFn.EncodeReturn(elems); err != nil || !bytes.Equal(again, data) {
 		return nil, fmt.Errorf("aavev3: decodeUiGetReservesList: reply of %d bytes is not the canonical encoding of its %d entries", len(data), len(elems))
 	}
-	assets := make([]*types.Address, len(elems))
+	assets := make([]types.Address, len(elems))
 	for i, e := range elems {
 		asset, ok := e.(*types.Address)
 		if !ok {
 			return nil, fmt.Errorf("aavev3: decodeUiGetReservesList: assets[%d]: unexpected decoded type: %T", i, e)
 		}
-		assets[i] = asset
+		assets[i] = *asset
 	}
 	return assets, nil
 }

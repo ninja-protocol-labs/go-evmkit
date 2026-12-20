@@ -82,7 +82,7 @@ func EncodeTransferWithAuthorization(auth *TransferWithAuthorization, sig *types
 	if err := auth.Validate(); err != nil {
 		return nil, fmt.Errorf("erc3009: encodeTransferWithAuthorization: %w", err)
 	}
-	if sig.IsZero() {
+	if sig == nil || sig.IsZero() {
 		return nil, fmt.Errorf("erc3009: encodeTransferWithAuthorization: signature is nil or empty")
 	}
 
@@ -99,7 +99,7 @@ func EncodeReceiveWithAuthorization(auth *ReceiveWithAuthorization, sig *types.S
 	if err := auth.Validate(); err != nil {
 		return nil, fmt.Errorf("erc3009: encodeReceiveWithAuthorization: %w", err)
 	}
-	if sig.IsZero() {
+	if sig == nil || sig.IsZero() {
 		return nil, fmt.Errorf("erc3009: encodeReceiveWithAuthorization: signature is nil or empty")
 	}
 
@@ -116,7 +116,7 @@ func EncodeCancelAuthorization(auth *CancelAuthorization, sig *types.Signature) 
 	if err := auth.Validate(); err != nil {
 		return nil, fmt.Errorf("erc3009: encodeCancelAuthorization: %w", err)
 	}
-	if sig.IsZero() {
+	if sig == nil || sig.IsZero() {
 		return nil, fmt.Errorf("erc3009: encodeCancelAuthorization: signature is nil or empty")
 	}
 

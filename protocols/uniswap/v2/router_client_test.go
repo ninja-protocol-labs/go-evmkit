@@ -26,7 +26,7 @@ func TestRouterReadsSendCallAndDecode(t *testing.T) {
 	a := types.MustNewAddressFromHex("0x6667c8dc9fbfec411e7c1ee2b24de960149f930f")
 	b := types.MustNewAddressFromHex("0xba12222222228d8ba445958a75a0704d566bf2c8")
 	to := types.MustNewAddressFromHex("0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d")
-	path := []*types.Address{a, b}
+	path := []types.Address{*a, *b}
 	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
 	require.NoError(t, err)
 	sig, err := key.Sign(core.Keccak256([]byte("permit")))
@@ -367,7 +367,7 @@ func TestRouterReadsMapRevertToSentinel(t *testing.T) {
 	a := types.MustNewAddressFromHex("0x6667c8dc9fbfec411e7c1ee2b24de960149f930f")
 	b := types.MustNewAddressFromHex("0xba12222222228d8ba445958a75a0704d566bf2c8")
 	to := types.MustNewAddressFromHex("0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d")
-	path := []*types.Address{a, b}
+	path := []types.Address{*a, *b}
 	errorSel := []byte{0x08, 0xc3, 0x79, 0xa0}
 	all := []error{
 		ErrExpired, ErrInsufficientAAmount, ErrInsufficientBAmount, ErrInsufficientOutputAmount,
@@ -445,7 +445,7 @@ func TestRouterReadsRejectMalformedResult(t *testing.T) {
 	a := types.MustNewAddressFromHex("0x6667c8dc9fbfec411e7c1ee2b24de960149f930f")
 	b := types.MustNewAddressFromHex("0xba12222222228d8ba445958a75a0704d566bf2c8")
 	to := types.MustNewAddressFromHex("0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d")
-	path := []*types.Address{a, b}
+	path := []types.Address{*a, *b}
 
 	for _, result := range []string{"0x", "0xzz", "0x01", "0x00", "not hex"} {
 		t.Run(result, func(t *testing.T) {
@@ -483,7 +483,7 @@ func TestRouterAmountsRejectInconsistentReplies(t *testing.T) {
 	router := types.MustNewAddressFromHex("0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D")
 	a := types.MustNewAddressFromHex("0x6667c8dc9fbfec411e7c1ee2b24de960149f930f")
 	b := types.MustNewAddressFromHex("0xba12222222228d8ba445958a75a0704d566bf2c8")
-	path := []*types.Address{a, b}
+	path := []types.Address{*a, *b}
 
 	for _, tc := range []struct {
 		name    string
@@ -524,7 +524,7 @@ func TestRouterMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	a := types.MustNewAddressFromHex("0x6667c8dc9fbfec411e7c1ee2b24de960149f930f")
 	b := types.MustNewAddressFromHex("0xba12222222228d8ba445958a75a0704d566bf2c8")
 	to := types.MustNewAddressFromHex("0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d")
-	path := []*types.Address{a, b}
+	path := []types.Address{*a, *b}
 	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
 	require.NoError(t, err)
 	opts := bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil))
@@ -609,9 +609,6 @@ func TestRouterMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	require.EqualError(t, err, "uniswapv2: swapExactTokensForETHSupportingFeeOnTransferTokens: "+(&SwapExactTokensForETHSupportingFeeOnTransferTokensRequest{}).Validate().Error())
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 
-	_, err = r.SwapExactTokensForTokens(ctx, opts, NewSwapExactTokensForTokensRequest(router, big.NewInt(1), big.NewInt(0), []*types.Address{a, nil}, to, big.NewInt(1)))
-	require.EqualError(t, err, "uniswapv2: swapExactTokensForTokens: invalid request: path[1] is nil")
-
 	_, err = r.SwapExactTokensForTokens(ctx, opts, NewSwapExactTokensForTokensRequest(router, big.NewInt(-1), big.NewInt(0), path, to, big.NewInt(1)))
 	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
 
@@ -651,7 +648,7 @@ func TestRouterWritesSignAndSend(t *testing.T) {
 	a := types.MustNewAddressFromHex("0x6667c8dc9fbfec411e7c1ee2b24de960149f930f")
 	b := types.MustNewAddressFromHex("0xba12222222228d8ba445958a75a0704d566bf2c8")
 	to := types.MustNewAddressFromHex("0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d")
-	path := []*types.Address{a, b}
+	path := []types.Address{*a, *b}
 	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
 	require.NoError(t, err)
 	sig, err := key.Sign(core.Keccak256([]byte("permit")))
@@ -886,7 +883,7 @@ func TestRouterWritesMapEstimateRevertToSentinel(t *testing.T) {
 	a := types.MustNewAddressFromHex("0x6667c8dc9fbfec411e7c1ee2b24de960149f930f")
 	b := types.MustNewAddressFromHex("0xba12222222228d8ba445958a75a0704d566bf2c8")
 	to := types.MustNewAddressFromHex("0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d")
-	path := []*types.Address{a, b}
+	path := []types.Address{*a, *b}
 	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
 	require.NoError(t, err)
 
@@ -949,7 +946,7 @@ func TestRouterCallsPropagateContext(t *testing.T) {
 	a := types.MustNewAddressFromHex("0x6667c8dc9fbfec411e7c1ee2b24de960149f930f")
 	b := types.MustNewAddressFromHex("0xba12222222228d8ba445958a75a0704d566bf2c8")
 	to := types.MustNewAddressFromHex("0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d")
-	path := []*types.Address{a, b}
+	path := []types.Address{*a, *b}
 	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
 	require.NoError(t, err)
 	word, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(1))

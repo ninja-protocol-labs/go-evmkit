@@ -242,8 +242,8 @@ func (s *SimulateV1Suite) Test03TraceTransfersAddsNativeTransferLog() {
 	s.Require().Len(traced[0].Calls[0].Logs, 1)
 	s.Require().Len(traced[0].Calls[0].Logs[0].Topics, 3)
 	s.Require().Equal(s.transferTopic, traced[0].Calls[0].Logs[0].Topics[0].String())
-	s.Require().True(types.NewHashFromBytes(s.owner.Bytes()).Equal(traced[0].Calls[0].Logs[0].Topics[1]))
-	s.Require().True(types.NewHashFromBytes(s.recipient.Bytes()).Equal(traced[0].Calls[0].Logs[0].Topics[2]))
+	s.Require().True(types.NewHashFromBytes(s.owner.Bytes()).Equal(traced[0].Calls[0].Logs[0].Topics[1].Copy()))
+	s.Require().True(types.NewHashFromBytes(s.recipient.Bytes()).Equal(traced[0].Calls[0].Logs[0].Topics[2].Copy()))
 	var valueWord [32]byte
 	s.TransferValue.FillBytes(valueWord[:])
 	s.Require().Equal(valueWord[:], traced[0].Calls[0].Logs[0].Data)

@@ -13,17 +13,14 @@ import (
 func ExtractNonceInvalidations(logs []core.Log) ([]NonceInvalidationEvent, error) {
 	var out []NonceInvalidationEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !nonceInvalidationEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != nonceInvalidationEvent.TopicCount() {
+		if !nonceInvalidationEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != nonceInvalidationEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("permit2: extractNonceInvalidations: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := nonceInvalidationEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("permit2: extractNonceInvalidations: logs[%d]: %w", i, err)
@@ -57,17 +54,14 @@ func ExtractNonceInvalidations(logs []core.Log) ([]NonceInvalidationEvent, error
 func ExtractApprovals(logs []core.Log) ([]ApprovalEvent, error) {
 	var out []ApprovalEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !approvalEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != approvalEvent.TopicCount() {
+		if !approvalEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != approvalEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("permit2: extractApprovals: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := approvalEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("permit2: extractApprovals: logs[%d]: %w", i, err)
@@ -101,17 +95,14 @@ func ExtractApprovals(logs []core.Log) ([]ApprovalEvent, error) {
 func ExtractPermits(logs []core.Log) ([]PermitEvent, error) {
 	var out []PermitEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !permitEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != permitEvent.TopicCount() {
+		if !permitEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != permitEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("permit2: extractPermits: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := permitEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("permit2: extractPermits: logs[%d]: %w", i, err)
@@ -149,17 +140,14 @@ func ExtractPermits(logs []core.Log) ([]PermitEvent, error) {
 func ExtractLockdowns(logs []core.Log) ([]LockdownEvent, error) {
 	var out []LockdownEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !lockdownEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != lockdownEvent.TopicCount() {
+		if !lockdownEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != lockdownEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("permit2: extractLockdowns: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := lockdownEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("permit2: extractLockdowns: logs[%d]: %w", i, err)
@@ -185,17 +173,14 @@ func ExtractLockdowns(logs []core.Log) ([]LockdownEvent, error) {
 func ExtractUnorderedNonceInvalidations(logs []core.Log) ([]UnorderedNonceInvalidationEvent, error) {
 	var out []UnorderedNonceInvalidationEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !unorderedNonceInvalidationEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != unorderedNonceInvalidationEvent.TopicCount() {
+		if !unorderedNonceInvalidationEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != unorderedNonceInvalidationEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("permit2: extractUnorderedNonceInvalidations: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := unorderedNonceInvalidationEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("permit2: extractUnorderedNonceInvalidations: logs[%d]: %w", i, err)

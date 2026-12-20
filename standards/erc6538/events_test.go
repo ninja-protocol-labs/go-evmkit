@@ -21,14 +21,14 @@ func TestExtractSepoliaRegistryLogs(t *testing.T) {
 	require.NoError(t, err)
 
 	logs := []core.Log{
-		{Address: registry, Topics: []*types.Hash{
-			types.MustNewHashFromHex("0x4e739a47dfa4fd3cfa92f8fe760cebe125565927e5c422cb28e7aa388a067af9"),
-			types.MustNewHashFromHex("0x000000000000000000000000833e1d0b8bc979d49d57b65dcf18364694b16d52"),
-			types.MustNewHashFromHex("0x0000000000000000000000000000000000000000000000000000000000000001"),
+		{Address: registry, Topics: []types.Hash{
+			*types.MustNewHashFromHex("0x4e739a47dfa4fd3cfa92f8fe760cebe125565927e5c422cb28e7aa388a067af9"),
+			*types.MustNewHashFromHex("0x000000000000000000000000833e1d0b8bc979d49d57b65dcf18364694b16d52"),
+			*types.MustNewHashFromHex("0x0000000000000000000000000000000000000000000000000000000000000001"),
 		}, Data: setData},
-		{Address: registry, Topics: []*types.Hash{
-			types.MustNewHashFromHex("0xa82a649bbd060c9099cd7b7326e2b0dc9e9af0836480e0f849dc9eaa79710b3b"),
-			types.MustNewHashFromHex("0x000000000000000000000000833e1d0b8bc979d49d57b65dcf18364694b16d52"),
+		{Address: registry, Topics: []types.Hash{
+			*types.MustNewHashFromHex("0xa82a649bbd060c9099cd7b7326e2b0dc9e9af0836480e0f849dc9eaa79710b3b"),
+			*types.MustNewHashFromHex("0x000000000000000000000000833e1d0b8bc979d49d57b65dcf18364694b16d52"),
 		}, Data: nonceData},
 	}
 
@@ -58,17 +58,17 @@ func TestExtractSkipsOrRejectsMalformedLogs(t *testing.T) {
 	word := types.MustNewHashFromHex("0x0000000000000000000000000000000000000000000000000000000000000001")
 	dirty := types.MustNewHashFromHex("0xff00000000000000000000000000000000000000000000000000000000000001")
 
-	sets, err := ExtractStealthMetaAddressSets([]core.Log{{Address: registry}, {Address: registry, Topics: []*types.Hash{nil}}, {Address: registry, Topics: []*types.Hash{set, word}, Data: make([]byte, 64)}, {Address: registry, Topics: []*types.Hash{incremented, word}, Data: make([]byte, 32)}})
+	sets, err := ExtractStealthMetaAddressSets([]core.Log{{Address: registry}, {Address: registry, Topics: []types.Hash{{}}}, {Address: registry, Topics: []types.Hash{*set, *word}, Data: make([]byte, 64)}, {Address: registry, Topics: []types.Hash{*incremented, *word}, Data: make([]byte, 32)}})
 	require.NoError(t, err)
 	require.Empty(t, sets)
-	nonces, err := ExtractNoncesIncremented([]core.Log{{Address: registry, Topics: []*types.Hash{incremented, word, word}, Data: make([]byte, 32)}, {Address: registry, Topics: []*types.Hash{set, word, word}, Data: make([]byte, 64)}})
+	nonces, err := ExtractNoncesIncremented([]core.Log{{Address: registry, Topics: []types.Hash{*incremented, *word, *word}, Data: make([]byte, 32)}, {Address: registry, Topics: []types.Hash{*set, *word, *word}, Data: make([]byte, 64)}})
 	require.NoError(t, err)
 	require.Empty(t, nonces)
 
-	_, err = ExtractStealthMetaAddressSets([]core.Log{{Address: registry, Topics: []*types.Hash{set, word, word}, Data: make([]byte, 31)}})
+	_, err = ExtractStealthMetaAddressSets([]core.Log{{Address: registry, Topics: []types.Hash{*set, *word, *word}, Data: make([]byte, 31)}})
 	require.ErrorContains(t, err, "erc6538: extractStealthMetaAddressSets: logs[0]")
-	_, err = ExtractStealthMetaAddressSets([]core.Log{{Address: registry, Topics: []*types.Hash{set, dirty, word}, Data: make([]byte, 64)}})
+	_, err = ExtractStealthMetaAddressSets([]core.Log{{Address: registry, Topics: []types.Hash{*set, *dirty, *word}, Data: make([]byte, 64)}})
 	require.ErrorContains(t, err, "erc6538: extractStealthMetaAddressSets: logs[0]")
-	_, err = ExtractNoncesIncremented([]core.Log{{Address: registry, Topics: []*types.Hash{incremented, word}, Data: make([]byte, 31)}})
+	_, err = ExtractNoncesIncremented([]core.Log{{Address: registry, Topics: []types.Hash{*incremented, *word}, Data: make([]byte, 31)}})
 	require.ErrorContains(t, err, "erc6538: extractNoncesIncremented: logs[0]")
 }

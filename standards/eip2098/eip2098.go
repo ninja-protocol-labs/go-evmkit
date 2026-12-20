@@ -17,7 +17,7 @@ var (
 
 // Compact returns sig as r ∥ yParityAndS, rejecting s above n/2 since EIP-2098 and secp256k1 recovery require low-s.
 func Compact(sig *types.Signature) ([]byte, error) {
-	if sig.IsZero() {
+	if sig == nil || sig.IsZero() {
 		return nil, fmt.Errorf("eip2098: compact: signature is nil or empty")
 	}
 	if !sig.IsLowS() {

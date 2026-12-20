@@ -192,9 +192,9 @@ func FuzzExtractorsNeverPanic(f *testing.F) {
 			"0xbd0c01e5bf66003280556423db4a8bf79043c146ac57f657c30049dd43316649",
 			"0x1c7fc0b502196498c71ac9519a0d4b981ad9332bb9f67a3688f7beda68fb7ac9",
 		}
-		topics := []*types.Hash{types.MustNewHashFromHex(topic0s[int(which)%len(topic0s)])}
+		topics := []types.Hash{*types.MustNewHashFromHex(topic0s[int(which)%len(topic0s)])}
 		for i := range int(topicCount % 5) {
-			topics = append(topics, core.Keccak256(append([]byte{byte(i)}, seed...)))
+			topics = append(topics, *core.Keccak256(append([]byte{byte(i)}, seed...)))
 		}
 		logs := []core.Log{{Address: types.MustNewAddressFromHex("0xf633e7FC17e2bbE0D0965D18ec1821dcB754a3d3"), Topics: topics, Data: data}}
 

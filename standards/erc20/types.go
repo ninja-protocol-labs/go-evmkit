@@ -390,11 +390,11 @@ func (r *AllowanceWithBalanceRequest) Validate() error {
 type TokenBalancesRequest struct {
 	Multicall    *types.Address
 	Token        *types.Address
-	Accounts     []*types.Address
+	Accounts     []types.Address
 	AllowFailure bool
 }
 
-func NewTokenBalancesRequest(multicall, token *types.Address, accounts []*types.Address, allowFailure bool) *TokenBalancesRequest {
+func NewTokenBalancesRequest(multicall, token *types.Address, accounts []types.Address, allowFailure bool) *TokenBalancesRequest {
 	return &TokenBalancesRequest{
 		Multicall:    multicall,
 		Token:        token,
@@ -420,12 +420,6 @@ func (r *TokenBalancesRequest) Validate() error {
 		return fmt.Errorf("%w: accounts is empty", bind.ErrInvalidRequest)
 	}
 
-	for i, addr := range r.Accounts {
-		if addr == nil {
-			return fmt.Errorf("%w: accounts[%d] is nil", bind.ErrInvalidRequest, i)
-		}
-	}
-
 	return nil
 }
 
@@ -433,11 +427,11 @@ func (r *TokenBalancesRequest) Validate() error {
 type AddressBalancesRequest struct {
 	Multicall    *types.Address
 	Account      *types.Address
-	Tokens       []*types.Address
+	Tokens       []types.Address
 	AllowFailure bool
 }
 
-func NewAddressBalancesRequest(multicall, account *types.Address, tokens []*types.Address, allowFailure bool) *AddressBalancesRequest {
+func NewAddressBalancesRequest(multicall, account *types.Address, tokens []types.Address, allowFailure bool) *AddressBalancesRequest {
 	return &AddressBalancesRequest{
 		Multicall:    multicall,
 		Account:      account,
@@ -463,24 +457,18 @@ func (r *AddressBalancesRequest) Validate() error {
 		return fmt.Errorf("%w: tokens is empty", bind.ErrInvalidRequest)
 	}
 
-	for i, addr := range r.Tokens {
-		if addr == nil {
-			return fmt.Errorf("%w: tokens[%d] is nil", bind.ErrInvalidRequest, i)
-		}
-	}
-
 	return nil
 }
 
 // BalancePairsRequest batches Accounts[i]'s balance of Tokens[i], paired by index.
 type BalancePairsRequest struct {
 	Multicall    *types.Address
-	Tokens       []*types.Address
-	Accounts     []*types.Address
+	Tokens       []types.Address
+	Accounts     []types.Address
 	AllowFailure bool
 }
 
-func NewBalancePairsRequest(multicall *types.Address, tokens, accounts []*types.Address, allowFailure bool) *BalancePairsRequest {
+func NewBalancePairsRequest(multicall *types.Address, tokens, accounts []types.Address, allowFailure bool) *BalancePairsRequest {
 	return &BalancePairsRequest{
 		Multicall:    multicall,
 		Tokens:       tokens,
@@ -504,16 +492,6 @@ func (r *BalancePairsRequest) Validate() error {
 
 	if len(r.Tokens) == 0 {
 		return fmt.Errorf("%w: tokens is empty", bind.ErrInvalidRequest)
-	}
-
-	for i := range r.Tokens {
-		if r.Tokens[i] == nil {
-			return fmt.Errorf("%w: tokens[%d] is nil", bind.ErrInvalidRequest, i)
-		}
-
-		if r.Accounts[i] == nil {
-			return fmt.Errorf("%w: accounts[%d] is nil", bind.ErrInvalidRequest, i)
-		}
 	}
 
 	return nil

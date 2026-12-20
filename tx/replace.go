@@ -533,17 +533,12 @@ func (b *CancelTxBuilder) Build(ctx context.Context, cfg Configurator, client rp
 // WaitForReplacement polls the receipts of every hash sent at from's nonce (the original and its replacements) until one is mined,
 // returning that receipt (reverted or not). If from's mined nonce passes nonce while none of hashes has a receipt for three polls in a row,
 // it fails with ErrNonceUsedElsewhere: another transaction, or an EIP-7702 authorization, used the nonce.
-func WaitForReplacement(ctx context.Context, client rpc.Client, from *types.Address, nonce uint64, hashes []*types.Hash, pollInterval, timeout time.Duration) (*core.Receipt, error) {
+func WaitForReplacement(ctx context.Context, client rpc.Client, from *types.Address, nonce uint64, hashes []types.Hash, pollInterval, timeout time.Duration) (*core.Receipt, error) {
 	if from == nil {
 		return nil, fmt.Errorf("tx: wait for replacement: from is nil")
 	}
 	if len(hashes) == 0 {
 		return nil, fmt.Errorf("tx: wait for replacement: no hashes")
-	}
-	for i, h := range hashes {
-		if h == nil {
-			return nil, fmt.Errorf("tx: wait for replacement: hashes[%d] is nil", i)
-		}
 	}
 	if pollInterval <= 0 {
 		pollInterval = defaultReceiptPollInterval
@@ -559,8 +554,8 @@ func WaitForReplacement(ctx context.Context, client rpc.Client, from *types.Addr
 		receipts := make([]core.Receipt, len(hashes))
 		var nonceHex string
 		elems := rpc.NewElements()
-		for i, h := range hashes {
-			elems.With(rpc.ETHGetTransactionReceipt(fmt.Sprintf("receipt%d", i), h.String(), &receipts[i]))
+		for i := range hashes {
+			elems.With(rpc.ETHGetTransactionReceipt(fmt.Sprintf("receipt%d", i), hashes[i].String(), &receipts[i]))
 		}
 		elems.With(rpc.ETHGetTransactionCount("nonce", from.String(), rpc.BlockTagLatest, &nonceHex))
 		if err := client.Batch(ctx, elems); err != nil {
@@ -571,8 +566,8 @@ func WaitForReplacement(ctx context.Context, client rpc.Client, from *types.Addr
 			if !receipts[i].Mined() {
 				continue
 			}
-			if !receipts[i].TxHash.Equal(hashes[i]) {
-				return nil, fmt.Errorf("%w: got %s, want %s", ErrReceiptHashMismatch, receipts[i].TxHash, hashes[i])
+			if !receipts[i].TxHash.Equal(&hashes[i]) {
+				return nil, fmt.Errorf("%w: got %s, want %s", ErrReceiptHashMismatch, receipts[i].TxHash, &hashes[i])
 			}
 			return &receipts[i], nil
 		}

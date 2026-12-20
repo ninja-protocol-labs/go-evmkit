@@ -206,7 +206,7 @@ func (s *ERC7598Suite) SetupSuite() {
 	s.Require().NoError(err)
 	initializeV21Data, err := abi.NewFunction("initializeV2_1", abi.NewTypes(abi.Address), nil).EncodeCall(s.relayer)
 	s.Require().NoError(err)
-	initializeV22Data, err := abi.NewFunction("initializeV2_2", abi.NewTypes(abi.Slice(abi.Address), abi.String), nil).EncodeCall([]*types.Address{}, s.Symbol)
+	initializeV22Data, err := abi.NewFunction("initializeV2_2", abi.NewTypes(abi.Slice(abi.Address), abi.String), nil).EncodeCall([]types.Address{}, s.Symbol)
 	s.Require().NoError(err)
 	configureMinterData, err := abi.NewFunction("configureMinter", abi.NewTypes(abi.Address, abi.Uint256), nil).EncodeCall(s.relayer, new(big.Int).Mul(s.MintValue, big.NewInt(2)))
 	s.Require().NoError(err)

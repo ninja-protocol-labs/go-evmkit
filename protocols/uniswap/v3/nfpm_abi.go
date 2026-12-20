@@ -625,7 +625,7 @@ func DecodeDomainSeparator(data []byte) ([32]byte, error) {
 
 // EncodeNFTPermit returns the calldata for permit(spender, tokenId, deadline, v, r, s), with sig's recovery id in the legacy 27/28 form ecrecover expects.
 func EncodeNFTPermit(spender *types.Address, tokenId, deadline *big.Int, sig *types.Signature) ([]byte, error) {
-	if sig.IsZero() {
+	if sig == nil || sig.IsZero() {
 		return nil, fmt.Errorf("uniswapv3: encodeNFTPermit: signature is nil or empty")
 	}
 

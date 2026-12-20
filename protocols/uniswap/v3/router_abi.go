@@ -278,7 +278,7 @@ func EncodeSelfPermit(
 	value, deadline *big.Int,
 	sig *types.Signature,
 ) ([]byte, error) {
-	if sig.IsZero() {
+	if sig == nil || sig.IsZero() {
 		return nil, fmt.Errorf("uniswapv3: encodeSelfPermit: signature is nil or empty")
 	}
 
@@ -296,7 +296,7 @@ func EncodeSelfPermitIfNecessary(
 	value, deadline *big.Int,
 	sig *types.Signature,
 ) ([]byte, error) {
-	if sig.IsZero() {
+	if sig == nil || sig.IsZero() {
 		return nil, fmt.Errorf("uniswapv3: encodeSelfPermitIfNecessary: signature is nil or empty")
 	}
 
@@ -314,7 +314,7 @@ func EncodeSelfPermitAllowed(
 	nonce, expiry *big.Int,
 	sig *types.Signature,
 ) ([]byte, error) {
-	if sig.IsZero() {
+	if sig == nil || sig.IsZero() {
 		return nil, fmt.Errorf("uniswapv3: encodeSelfPermitAllowed: signature is nil or empty")
 	}
 
@@ -332,7 +332,7 @@ func EncodeSelfPermitAllowedIfNecessary(
 	nonce, expiry *big.Int,
 	sig *types.Signature,
 ) ([]byte, error) {
-	if sig.IsZero() {
+	if sig == nil || sig.IsZero() {
 		return nil, fmt.Errorf("uniswapv3: encodeSelfPermitAllowedIfNecessary: signature is nil or empty")
 	}
 

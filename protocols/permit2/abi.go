@@ -234,7 +234,7 @@ func EncodeApprove(token, spender *types.Address, amount, expiration *big.Int) (
 
 // EncodePermitSingle returns the calldata for permit(owner, permitSingle, signature).
 func EncodePermitSingle(owner *types.Address, permitSingle *PermitSingle, sig *types.Signature) ([]byte, error) {
-	if sig.IsZero() {
+	if sig == nil || sig.IsZero() {
 		return nil, fmt.Errorf("permit2: encodePermitSingle: signature is nil or empty")
 	}
 
@@ -255,7 +255,7 @@ func EncodePermitSingle(owner *types.Address, permitSingle *PermitSingle, sig *t
 
 // EncodePermitBatch returns the calldata for permit(owner, permitBatch, signature).
 func EncodePermitBatch(owner *types.Address, permitBatch *PermitBatch, sig *types.Signature) ([]byte, error) {
-	if sig.IsZero() {
+	if sig == nil || sig.IsZero() {
 		return nil, fmt.Errorf("permit2: encodePermitBatch: signature is nil or empty")
 	}
 
@@ -334,7 +334,7 @@ func DecodeNonceBitmap(data []byte) (*big.Int, error) {
 
 // EncodePermitTransferFrom returns the calldata for permitTransferFrom(permit, transferDetails, owner, signature).
 func EncodePermitTransferFrom(permit *PermitTransferFrom, transferDetails *SignatureTransferDetails, owner *types.Address, sig *types.Signature) ([]byte, error) {
-	if sig.IsZero() {
+	if sig == nil || sig.IsZero() {
 		return nil, fmt.Errorf("permit2: encodePermitTransferFrom: signature is nil or empty")
 	}
 
@@ -359,7 +359,7 @@ func EncodePermitTransferFrom(permit *PermitTransferFrom, transferDetails *Signa
 
 // EncodePermitWitnessTransferFrom returns the calldata for permitWitnessTransferFrom(permit, transferDetails, owner, witness, witnessTypeString, signature).
 func EncodePermitWitnessTransferFrom(permit *PermitTransferFrom, transferDetails *SignatureTransferDetails, owner *types.Address, witness *types.Hash, witnessTypeString string, sig *types.Signature) ([]byte, error) {
-	if sig.IsZero() {
+	if sig == nil || sig.IsZero() {
 		return nil, fmt.Errorf("permit2: encodePermitWitnessTransferFrom: signature is nil or empty")
 	}
 
@@ -388,7 +388,7 @@ func EncodePermitWitnessTransferFrom(permit *PermitTransferFrom, transferDetails
 
 // EncodePermitTransferFromBatch returns the calldata for permitTransferFrom(permit, transferDetails, owner, signature) (batch overload).
 func EncodePermitTransferFromBatch(permit *PermitBatchTransferFrom, transferDetails []SignatureTransferDetails, owner *types.Address, sig *types.Signature) ([]byte, error) {
-	if sig.IsZero() {
+	if sig == nil || sig.IsZero() {
 		return nil, fmt.Errorf("permit2: encodePermitTransferFromBatch: signature is nil or empty")
 	}
 
@@ -409,7 +409,7 @@ func EncodePermitTransferFromBatch(permit *PermitBatchTransferFrom, transferDeta
 
 // EncodePermitWitnessTransferFromBatch returns the calldata for permitWitnessTransferFrom(permit, transferDetails, owner, witness, witnessTypeString, signature) (batch overload).
 func EncodePermitWitnessTransferFromBatch(permit *PermitBatchTransferFrom, transferDetails []SignatureTransferDetails, owner *types.Address, witness *types.Hash, witnessTypeString string, sig *types.Signature) ([]byte, error) {
-	if sig.IsZero() {
+	if sig == nil || sig.IsZero() {
 		return nil, fmt.Errorf("permit2: encodePermitWitnessTransferFromBatch: signature is nil or empty")
 	}
 

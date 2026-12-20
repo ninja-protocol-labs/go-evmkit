@@ -23,10 +23,10 @@ func TestExtractSepoliaModuleLogs(t *testing.T) {
 	require.NoError(t, err)
 
 	logs := []core.Log{
-		{Address: account, Topics: []*types.Hash{types.MustNewHashFromHex("0xd21d0b289f126c4b473ea641963e766833c2f13866e4ff480abd787c100ef123")}, Data: installedData},
-		{Address: account, Topics: []*types.Hash{types.MustNewHashFromHex("0x341347516a9de374859dfda710fa4828b2d48cb57d4fbe4c1149612b8e02276e")}, Data: executorData},
-		{Address: account, Topics: []*types.Hash{types.MustNewHashFromHex("0x341347516a9de374859dfda710fa4828b2d48cb57d4fbe4c1149612b8e02276e")}, Data: fallbackData},
-		{Address: account, Topics: []*types.Hash{types.MustNewHashFromHex("0x341347516a9de374859dfda710fa4828b2d48cb57d4fbe4c1149612b8e02276e")}, Data: hookData},
+		{Address: account, Topics: []types.Hash{*types.MustNewHashFromHex("0xd21d0b289f126c4b473ea641963e766833c2f13866e4ff480abd787c100ef123")}, Data: installedData},
+		{Address: account, Topics: []types.Hash{*types.MustNewHashFromHex("0x341347516a9de374859dfda710fa4828b2d48cb57d4fbe4c1149612b8e02276e")}, Data: executorData},
+		{Address: account, Topics: []types.Hash{*types.MustNewHashFromHex("0x341347516a9de374859dfda710fa4828b2d48cb57d4fbe4c1149612b8e02276e")}, Data: fallbackData},
+		{Address: account, Topics: []types.Hash{*types.MustNewHashFromHex("0x341347516a9de374859dfda710fa4828b2d48cb57d4fbe4c1149612b8e02276e")}, Data: hookData},
 	}
 
 	installed, err := ExtractModulesInstalled(logs)
@@ -59,8 +59,8 @@ func TestExtractSepoliaTryExecuteFail(t *testing.T) {
 	require.NoError(t, err)
 
 	fails, err := ExtractTryExecuteFails([]core.Log{
-		{Address: types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), Topics: []*types.Hash{types.MustNewHashFromHex("0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef")}, Data: make([]byte, 32)},
-		{Address: account, Topics: []*types.Hash{types.MustNewHashFromHex("0x2eea2f51f83910481f4b5ba28b7003a6e045d4b59f67dfff8d4c901194050089")}, Data: data},
+		{Address: types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), Topics: []types.Hash{*types.MustNewHashFromHex("0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef")}, Data: make([]byte, 32)},
+		{Address: account, Topics: []types.Hash{*types.MustNewHashFromHex("0x2eea2f51f83910481f4b5ba28b7003a6e045d4b59f67dfff8d4c901194050089")}, Data: data},
 	})
 	require.NoError(t, err)
 	require.Len(t, fails, 1)
@@ -80,18 +80,18 @@ func TestExtractSkipsOrRejectsMalformedLogs(t *testing.T) {
 	events, err := ExtractModulesInstalled(nil)
 	require.NoError(t, err)
 	require.Empty(t, events)
-	events, err = ExtractModulesInstalled([]core.Log{{Address: account}, {Address: account, Topics: []*types.Hash{nil}}, {Address: account, Topics: []*types.Hash{installed, installed}, Data: make([]byte, 64)}})
+	events, err = ExtractModulesInstalled([]core.Log{{Address: account}, {Address: account, Topics: []types.Hash{{}}}, {Address: account, Topics: []types.Hash{*installed, *installed}, Data: make([]byte, 64)}})
 	require.NoError(t, err)
 	require.Empty(t, events)
 
-	_, err = ExtractModulesInstalled([]core.Log{{Address: account, Topics: []*types.Hash{installed}, Data: make([]byte, 63)}})
+	_, err = ExtractModulesInstalled([]core.Log{{Address: account, Topics: []types.Hash{*installed}, Data: make([]byte, 63)}})
 	require.ErrorContains(t, err, "erc7579: extractModulesInstalled: logs[0]")
-	_, err = ExtractModulesUninstalled([]core.Log{{Address: account, Topics: []*types.Hash{uninstalled}, Data: dirty}})
+	_, err = ExtractModulesUninstalled([]core.Log{{Address: account, Topics: []types.Hash{*uninstalled}, Data: dirty}})
 	require.ErrorContains(t, err, "erc7579: extractModulesUninstalled: logs[0]")
-	_, err = ExtractTryExecuteFails([]core.Log{{Address: account, Topics: []*types.Hash{tryFail}, Data: make([]byte, 32)}})
+	_, err = ExtractTryExecuteFails([]core.Log{{Address: account, Topics: []types.Hash{*tryFail}, Data: make([]byte, 32)}})
 	require.ErrorContains(t, err, "erc7579: extractTryExecuteFails: logs[0]")
 
-	fails, err := ExtractTryExecuteFails([]core.Log{{Address: account, Topics: []*types.Hash{tryFail, tryFail}, Data: make([]byte, 96)}})
+	fails, err := ExtractTryExecuteFails([]core.Log{{Address: account, Topics: []types.Hash{*tryFail, *tryFail}, Data: make([]byte, 96)}})
 	require.NoError(t, err)
 	require.Empty(t, fails)
 }

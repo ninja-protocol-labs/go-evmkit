@@ -327,7 +327,7 @@ func TestWaitForReplacementReturnsWhicheverIsMined(t *testing.T) {
 		return nil
 	}).Twice()
 
-	receipt, err := WaitForReplacement(t.Context(), c, from, 9, []*types.Hash{original, replacement}, time.Millisecond, time.Second)
+	receipt, err := WaitForReplacement(t.Context(), c, from, 9, []types.Hash{*original, *replacement}, time.Millisecond, time.Second)
 	require.NoError(t, err)
 	require.True(t, receipt.TxHash.Equal(replacement))
 	require.Equal(t, 2, polls)
@@ -343,7 +343,7 @@ func TestWaitForReplacementDetectsAForeignTransaction(t *testing.T) {
 		return nil
 	}).Times(3)
 
-	receipt, err := WaitForReplacement(t.Context(), c, from, 9, []*types.Hash{original}, time.Millisecond, time.Second)
+	receipt, err := WaitForReplacement(t.Context(), c, from, 9, []types.Hash{*original}, time.Millisecond, time.Second)
 	require.ErrorIs(t, err, ErrNonceUsedElsewhere)
 	require.Nil(t, receipt)
 
@@ -355,7 +355,7 @@ func TestWaitForReplacementDetectsAForeignTransaction(t *testing.T) {
 		polls++
 		return nil
 	}).Times(5)
-	receipt, err = WaitForReplacement(t.Context(), flaky, from, 9, []*types.Hash{original}, time.Millisecond, time.Second)
+	receipt, err = WaitForReplacement(t.Context(), flaky, from, 9, []types.Hash{*original}, time.Millisecond, time.Second)
 	require.ErrorIs(t, err, ErrNonceUsedElsewhere)
 	require.Nil(t, receipt)
 	require.Equal(t, 5, polls, "a poll that sees the nonce unmined again restarts the three-poll count")
@@ -367,19 +367,18 @@ func TestWaitForReplacementDetectsAForeignTransaction(t *testing.T) {
 		*elems.GetResult(1).(*string) = "0x9"
 		return nil
 	}).Once()
-	receipt, err = WaitForReplacement(t.Context(), mismatched, from, 9, []*types.Hash{original}, time.Millisecond, time.Second)
+	receipt, err = WaitForReplacement(t.Context(), mismatched, from, 9, []types.Hash{*original}, time.Millisecond, time.Second)
 	require.ErrorIs(t, err, ErrReceiptHashMismatch)
 	require.Nil(t, receipt)
 
 	for _, tc := range []struct {
 		name   string
 		from   *types.Address
-		hashes []*types.Hash
+		hashes []types.Hash
 		want   string
 	}{
-		{"nil from", nil, []*types.Hash{original}, "from is nil"},
+		{"nil from", nil, []types.Hash{*original}, "from is nil"},
 		{"no hashes", from, nil, "no hashes"},
-		{"nil hash", from, []*types.Hash{original, nil}, "hashes[1] is nil"},
 	} {
 		receipt, err := WaitForReplacement(t.Context(), mocks.NewClient(t), tc.from, 9, tc.hashes, time.Millisecond, time.Second)
 		require.ErrorContains(t, err, tc.want, tc.name)

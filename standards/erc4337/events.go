@@ -38,17 +38,14 @@ func NewUserOperationEvent(contract *types.Address, userOpHash *types.Hash, send
 func ExtractUserOperationEvents(logs []core.Log) ([]UserOperationEvent, error) {
 	var events []UserOperationEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !userOperationEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != userOperationEvent.TopicCount() {
+		if !userOperationEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != userOperationEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc4337: extractUserOperationEvents: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := userOperationEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc4337: extractUserOperationEvents: logs[%d]: %w", i, err)
@@ -110,17 +107,14 @@ func NewAccountDeployedEvent(contract *types.Address, userOpHash *types.Hash, se
 func ExtractAccountDeployments(logs []core.Log) ([]AccountDeployedEvent, error) {
 	var events []AccountDeployedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !accountDeployedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != accountDeployedEvent.TopicCount() {
+		if !accountDeployedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != accountDeployedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc4337: extractAccountDeployments: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := accountDeployedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc4337: extractAccountDeployments: logs[%d]: %w", i, err)
@@ -170,17 +164,14 @@ func NewUserOperationRevertReasonEvent(contract *types.Address, userOpHash *type
 func ExtractUserOperationRevertReasons(logs []core.Log) ([]UserOperationRevertReasonEvent, error) {
 	var events []UserOperationRevertReasonEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !userOperationRevertReasonEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != userOperationRevertReasonEvent.TopicCount() {
+		if !userOperationRevertReasonEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != userOperationRevertReasonEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc4337: extractUserOperationRevertReasons: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := userOperationRevertReasonEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc4337: extractUserOperationRevertReasons: logs[%d]: %w", i, err)
@@ -230,17 +221,14 @@ func NewPostOpRevertReasonEvent(contract *types.Address, userOpHash *types.Hash,
 func ExtractPostOpRevertReasons(logs []core.Log) ([]PostOpRevertReasonEvent, error) {
 	var events []PostOpRevertReasonEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !postOpRevertReasonEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != postOpRevertReasonEvent.TopicCount() {
+		if !postOpRevertReasonEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != postOpRevertReasonEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc4337: extractPostOpRevertReasons: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := postOpRevertReasonEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc4337: extractPostOpRevertReasons: logs[%d]: %w", i, err)
@@ -288,17 +276,14 @@ func NewUserOperationPrefundTooLowEvent(contract *types.Address, userOpHash *typ
 func ExtractUserOperationPrefundTooLows(logs []core.Log) ([]UserOperationPrefundTooLowEvent, error) {
 	var events []UserOperationPrefundTooLowEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !userOperationPrefundTooLowEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != userOperationPrefundTooLowEvent.TopicCount() {
+		if !userOperationPrefundTooLowEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != userOperationPrefundTooLowEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc4337: extractUserOperationPrefundTooLows: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := userOperationPrefundTooLowEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc4337: extractUserOperationPrefundTooLows: logs[%d]: %w", i, err)
@@ -336,17 +321,14 @@ func NewBeforeExecutionEvent(contract *types.Address) *BeforeExecutionEvent {
 func ExtractBeforeExecutions(logs []core.Log) ([]BeforeExecutionEvent, error) {
 	var events []BeforeExecutionEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !beforeExecutionEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != beforeExecutionEvent.TopicCount() {
+		if !beforeExecutionEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != beforeExecutionEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc4337: extractBeforeExecutions: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		if _, err := beforeExecutionEvent.Decode(topics, log.Data); err != nil {
 			return nil, fmt.Errorf("erc4337: extractBeforeExecutions: logs[%d]: %w", i, err)
 		}
@@ -372,17 +354,14 @@ func NewSignatureAggregatorChangedEvent(contract *types.Address, aggregator *typ
 func ExtractSignatureAggregatorChanges(logs []core.Log) ([]SignatureAggregatorChangedEvent, error) {
 	var events []SignatureAggregatorChangedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !signatureAggregatorChangedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != signatureAggregatorChangedEvent.TopicCount() {
+		if !signatureAggregatorChangedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != signatureAggregatorChangedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc4337: extractSignatureAggregatorChanges: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := signatureAggregatorChangedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc4337: extractSignatureAggregatorChanges: logs[%d]: %w", i, err)
@@ -415,17 +394,14 @@ func NewDepositedEvent(contract *types.Address, account *types.Address, totalDep
 func ExtractDeposits(logs []core.Log) ([]DepositedEvent, error) {
 	var events []DepositedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !depositedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != depositedEvent.TopicCount() {
+		if !depositedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != depositedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc4337: extractDeposits: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := depositedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc4337: extractDeposits: logs[%d]: %w", i, err)
@@ -464,17 +440,14 @@ func NewWithdrawnEvent(contract *types.Address, account *types.Address, withdraw
 func ExtractWithdrawals(logs []core.Log) ([]WithdrawnEvent, error) {
 	var events []WithdrawnEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !withdrawnEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != withdrawnEvent.TopicCount() {
+		if !withdrawnEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != withdrawnEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc4337: extractWithdrawals: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := withdrawnEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc4337: extractWithdrawals: logs[%d]: %w", i, err)
@@ -517,17 +490,14 @@ func NewStakeLockedEvent(contract *types.Address, account *types.Address, totalS
 func ExtractStakeLocks(logs []core.Log) ([]StakeLockedEvent, error) {
 	var events []StakeLockedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !stakeLockedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != stakeLockedEvent.TopicCount() {
+		if !stakeLockedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != stakeLockedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc4337: extractStakeLocks: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := stakeLockedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc4337: extractStakeLocks: logs[%d]: %w", i, err)
@@ -568,17 +538,14 @@ func NewStakeUnlockedEvent(contract *types.Address, account *types.Address, with
 func ExtractStakeUnlocks(logs []core.Log) ([]StakeUnlockedEvent, error) {
 	var events []StakeUnlockedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !stakeUnlockedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != stakeUnlockedEvent.TopicCount() {
+		if !stakeUnlockedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != stakeUnlockedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc4337: extractStakeUnlocks: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := stakeUnlockedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc4337: extractStakeUnlocks: logs[%d]: %w", i, err)
@@ -617,17 +584,14 @@ func NewStakeWithdrawnEvent(contract *types.Address, account *types.Address, wit
 func ExtractStakeWithdrawals(logs []core.Log) ([]StakeWithdrawnEvent, error) {
 	var events []StakeWithdrawnEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !stakeWithdrawnEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != stakeWithdrawnEvent.TopicCount() {
+		if !stakeWithdrawnEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != stakeWithdrawnEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc4337: extractStakeWithdrawals: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := stakeWithdrawnEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc4337: extractStakeWithdrawals: logs[%d]: %w", i, err)
@@ -670,17 +634,14 @@ func NewIgnoredInitCodeEvent(contract *types.Address, userOpHash *types.Hash, se
 func ExtractIgnoredInitCodes(logs []core.Log) ([]IgnoredInitCodeEvent, error) {
 	var events []IgnoredInitCodeEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !ignoredInitCodeEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != ignoredInitCodeEvent.TopicCount() {
+		if !ignoredInitCodeEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != ignoredInitCodeEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc4337: extractIgnoredInitCodes: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := ignoredInitCodeEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc4337: extractIgnoredInitCodes: logs[%d]: %w", i, err)
@@ -723,17 +684,14 @@ func NewEIP7702AccountInitializedEvent(contract *types.Address, userOpHash *type
 func ExtractEIP7702AccountInitializations(logs []core.Log) ([]EIP7702AccountInitializedEvent, error) {
 	var events []EIP7702AccountInitializedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !eip7702AccountInitializedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != eip7702AccountInitializedEvent.TopicCount() {
+		if !eip7702AccountInitializedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != eip7702AccountInitializedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc4337: extractEIP7702AccountInitializations: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := eip7702AccountInitializedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc4337: extractEIP7702AccountInitializations: logs[%d]: %w", i, err)

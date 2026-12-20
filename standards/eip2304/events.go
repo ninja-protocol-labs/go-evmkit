@@ -13,17 +13,14 @@ import (
 func ExtractAddressChanges(logs []core.Log) ([]AddressChangedEvent, error) {
 	var events []AddressChangedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !addressChangedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != addressChangedEvent.TopicCount() {
+		if !addressChangedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != addressChangedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("eip2304: extractAddressChanges: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := addressChangedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("eip2304: extractAddressChanges: logs[%d]: %w", i, err)

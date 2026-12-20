@@ -20,7 +20,7 @@ const (
 var ErrInvalidPath = errors.New("invalid path")
 
 // EncodePath packs a v3 swap path as tokens[0] | fees[0] | tokens[1] | ... | tokens[n], with one fees entry per hop.
-func EncodePath(tokens []*types.Address, fees []*big.Int) ([]byte, error) {
+func EncodePath(tokens []types.Address, fees []*big.Int) ([]byte, error) {
 	if len(tokens) < 2 {
 		return nil, fmt.Errorf("uniswapv3: encodePath: %w: need at least 2 tokens, got %d", ErrInvalidPath, len(tokens))
 	}
@@ -30,11 +30,7 @@ func EncodePath(tokens []*types.Address, fees []*big.Int) ([]byte, error) {
 	}
 
 	path := make([]byte, 0, pathAddressLen+len(fees)*pathHopLen)
-	for i, token := range tokens {
-		if token == nil {
-			return nil, fmt.Errorf("uniswapv3: encodePath: %w: tokens[%d] is nil", ErrInvalidPath, i)
-		}
-
+	for i := range tokens {
 		if i > 0 {
 			fee := fees[i-1]
 			if fee == nil {
@@ -48,7 +44,7 @@ func EncodePath(tokens []*types.Address, fees []*big.Int) ([]byte, error) {
 			path = append(path, buf[:]...)
 		}
 
-		path = append(path, token.Bytes()...)
+		path = append(path, tokens[i].Bytes()...)
 	}
 
 	return path, nil
@@ -63,20 +59,20 @@ func PathHopCount(path []byte) (int, error) {
 }
 
 // DecodePath splits a v3 swap path back into its tokens and per-hop fees.
-func DecodePath(path []byte) ([]*types.Address, []*big.Int, error) {
+func DecodePath(path []byte) ([]types.Address, []*big.Int, error) {
 	hops, err := PathHopCount(path)
 	if err != nil {
 		return nil, nil, fmt.Errorf("uniswapv3: decodePath: %w", err)
 	}
 
-	tokens := make([]*types.Address, 0, hops+1)
+	tokens := make([]types.Address, 0, hops+1)
 	fees := make([]*big.Int, 0, hops)
 
-	tokens = append(tokens, types.NewAddressFromBytes(path[:pathAddressLen]))
+	tokens = append(tokens, *types.NewAddressFromBytes(path[:pathAddressLen]))
 	for i := range hops {
 		off := pathAddressLen + i*pathHopLen
 		fees = append(fees, new(big.Int).SetBytes(path[off:off+pathFeeLen]))
-		tokens = append(tokens, types.NewAddressFromBytes(path[off+pathFeeLen:off+pathHopLen]))
+		tokens = append(tokens, *types.NewAddressFromBytes(path[off+pathFeeLen : off+pathHopLen]))
 	}
 
 	return tokens, fees, nil

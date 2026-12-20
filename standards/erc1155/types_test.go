@@ -245,15 +245,12 @@ func TestListRequestsValidate(t *testing.T) {
 		want string
 	}{
 		{"balanceOfBatch nil", (*BalanceOfBatchRequest)(nil).Validate(), "invalid request: request is nil"},
-		{"balanceOfBatch nil contract", NewBalanceOfBatchRequest(nil, []*types.Address{a}, []*big.Int{one}).Validate(), "invalid request: contract is nil"},
-		{"balanceOfBatch accounts longer", NewBalanceOfBatchRequest(contract, []*types.Address{a, b}, []*big.Int{one}).Validate(), "invalid request: accounts and ids differ in length"},
-		{"balanceOfBatch ids longer", NewBalanceOfBatchRequest(contract, []*types.Address{a}, []*big.Int{one, two}).Validate(), "invalid request: accounts and ids differ in length"},
+		{"balanceOfBatch nil contract", NewBalanceOfBatchRequest(nil, []types.Address{*a}, []*big.Int{one}).Validate(), "invalid request: contract is nil"},
+		{"balanceOfBatch accounts longer", NewBalanceOfBatchRequest(contract, []types.Address{*a, *b}, []*big.Int{one}).Validate(), "invalid request: accounts and ids differ in length"},
+		{"balanceOfBatch ids longer", NewBalanceOfBatchRequest(contract, []types.Address{*a}, []*big.Int{one, two}).Validate(), "invalid request: accounts and ids differ in length"},
 		{"balanceOfBatch both empty", NewBalanceOfBatchRequest(contract, nil, nil).Validate(), "invalid request: accounts is empty"},
-		{"balanceOfBatch nil account", NewBalanceOfBatchRequest(contract, []*types.Address{a, nil}, []*big.Int{one, two}).Validate(), "invalid request: accounts[1] is nil"},
-		{"balanceOfBatch nil id", NewBalanceOfBatchRequest(contract, []*types.Address{a, b}, []*big.Int{nil, two}).Validate(), "invalid request: ids[0] is nil"},
-		{"balanceOfBatch lower index first", NewBalanceOfBatchRequest(contract, []*types.Address{a, nil}, []*big.Int{nil, two}).Validate(), "invalid request: ids[0] is nil"},
-		{"balanceOfBatch account before id at same index", NewBalanceOfBatchRequest(contract, []*types.Address{nil, b}, []*big.Int{nil, two}).Validate(), "invalid request: accounts[0] is nil"},
-		{"balanceOfBatch valid", NewBalanceOfBatchRequest(contract, []*types.Address{a, a}, []*big.Int{one, one}).Validate(), ""},
+		{"balanceOfBatch nil id", NewBalanceOfBatchRequest(contract, []types.Address{*a, *b}, []*big.Int{nil, two}).Validate(), "invalid request: ids[0] is nil"},
+		{"balanceOfBatch valid", NewBalanceOfBatchRequest(contract, []types.Address{*a, *a}, []*big.Int{one, one}).Validate(), ""},
 		{"safeBatchTransferFrom nil", (*SafeBatchTransferFromRequest)(nil).Validate(), "invalid request: request is nil"},
 		{"safeBatchTransferFrom nil contract", NewSafeBatchTransferFromRequest(nil, a, b, []*big.Int{one}, []*big.Int{one}, nil).Validate(), "invalid request: contract is nil"},
 		{"safeBatchTransferFrom nil from", NewSafeBatchTransferFromRequest(contract, nil, b, []*big.Int{one}, []*big.Int{one}, nil).Validate(), "invalid request: from is nil"},
@@ -270,18 +267,16 @@ func TestListRequestsValidate(t *testing.T) {
 		{"idBalances nil last", NewIdBalancesRequest(contract, a, []*big.Int{one, two, nil}).Validate(), "invalid request: ids[2] is nil"},
 		{"idBalances valid", NewIdBalancesRequest(contract, a, []*big.Int{one, one, two}).Validate(), ""},
 		{"idBalancePairs nil", (*IdBalancePairsRequest)(nil).Validate(), "invalid request: request is nil"},
-		{"idBalancePairs nil contract", NewIdBalancePairsRequest(nil, []*types.Address{a}, []*big.Int{one}).Validate(), "invalid request: contract is nil"},
-		{"idBalancePairs length mismatch", NewIdBalancePairsRequest(contract, []*types.Address{a}, nil).Validate(), "invalid request: accounts and ids differ in length"},
-		{"idBalancePairs empty", NewIdBalancePairsRequest(contract, []*types.Address{}, []*big.Int{}).Validate(), "invalid request: accounts is empty"},
-		{"idBalancePairs nil account", NewIdBalancePairsRequest(contract, []*types.Address{nil}, []*big.Int{one}).Validate(), "invalid request: accounts[0] is nil"},
-		{"idBalancePairs valid", NewIdBalancePairsRequest(contract, []*types.Address{a, b}, []*big.Int{one, two}).Validate(), ""},
+		{"idBalancePairs nil contract", NewIdBalancePairsRequest(nil, []types.Address{*a}, []*big.Int{one}).Validate(), "invalid request: contract is nil"},
+		{"idBalancePairs length mismatch", NewIdBalancePairsRequest(contract, []types.Address{*a}, nil).Validate(), "invalid request: accounts and ids differ in length"},
+		{"idBalancePairs empty", NewIdBalancePairsRequest(contract, []types.Address{}, []*big.Int{}).Validate(), "invalid request: accounts is empty"},
+		{"idBalancePairs valid", NewIdBalancePairsRequest(contract, []types.Address{*a, *b}, []*big.Int{one, two}).Validate(), ""},
 		{"accountIdBalances nil", (*AccountIdBalancesRequest)(nil).Validate(), "invalid request: request is nil"},
-		{"accountIdBalances nil multicall", NewAccountIdBalancesRequest(nil, a, one, []*types.Address{contract}, false).Validate(), "invalid request: multicall is nil"},
-		{"accountIdBalances nil account", NewAccountIdBalancesRequest(multicall, nil, one, []*types.Address{contract}, false).Validate(), "invalid request: account is nil"},
-		{"accountIdBalances nil id", NewAccountIdBalancesRequest(multicall, a, nil, []*types.Address{contract}, false).Validate(), "invalid request: id is nil"},
-		{"accountIdBalances empty contracts", NewAccountIdBalancesRequest(multicall, a, one, []*types.Address{}, false).Validate(), "invalid request: contracts is empty"},
-		{"accountIdBalances nil contract entry", NewAccountIdBalancesRequest(multicall, a, one, []*types.Address{contract, nil}, false).Validate(), "invalid request: contracts[1] is nil"},
-		{"accountIdBalances valid", NewAccountIdBalancesRequest(multicall, a, big.NewInt(0), []*types.Address{contract, contract}, true).Validate(), ""},
+		{"accountIdBalances nil multicall", NewAccountIdBalancesRequest(nil, a, one, []types.Address{*contract}, false).Validate(), "invalid request: multicall is nil"},
+		{"accountIdBalances nil account", NewAccountIdBalancesRequest(multicall, nil, one, []types.Address{*contract}, false).Validate(), "invalid request: account is nil"},
+		{"accountIdBalances nil id", NewAccountIdBalancesRequest(multicall, a, nil, []types.Address{*contract}, false).Validate(), "invalid request: id is nil"},
+		{"accountIdBalances empty contracts", NewAccountIdBalancesRequest(multicall, a, one, []types.Address{}, false).Validate(), "invalid request: contracts is empty"},
+		{"accountIdBalances valid", NewAccountIdBalancesRequest(multicall, a, big.NewInt(0), []types.Address{*contract, *contract}, true).Validate(), ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if tc.want == "" {
@@ -303,7 +298,7 @@ func TestNewRequestsSetFields(t *testing.T) {
 	amount := big.NewInt(9)
 	ids := []*big.Int{big.NewInt(1), big.NewInt(2)}
 	amounts := []*big.Int{big.NewInt(3), big.NewInt(4)}
-	addrs := []*types.Address{a, b}
+	addrs := []types.Address{*a, *b}
 
 	require.Equal(t, &URIRequest{Contract: contract, ID: id}, NewURIRequest(contract, id))
 	require.Equal(t, &BalanceOfRequest{Contract: contract, Account: a, ID: id}, NewBalanceOfRequest(contract, a, id))
@@ -342,8 +337,8 @@ func TestClientMethodsWrapValidateError(t *testing.T) {
 	require.EqualError(t, err, "erc1155: idBalances: "+NewIdBalancesRequest(contract, contract, []*big.Int{nil}).Validate().Error())
 	_, err = e.IdBalancePairs(ctx, nil, NewIdBalancePairsRequest(nil, nil, nil))
 	require.EqualError(t, err, "erc1155: idBalancePairs: "+NewIdBalancePairsRequest(nil, nil, nil).Validate().Error())
-	_, err = e.AccountIdBalances(ctx, nil, NewAccountIdBalancesRequest(multicall, contract, nil, []*types.Address{contract}, false))
-	require.EqualError(t, err, "erc1155: accountIdBalances: "+NewAccountIdBalancesRequest(multicall, contract, nil, []*types.Address{contract}, false).Validate().Error())
+	_, err = e.AccountIdBalances(ctx, nil, NewAccountIdBalancesRequest(multicall, contract, nil, []types.Address{*contract}, false))
+	require.EqualError(t, err, "erc1155: accountIdBalances: "+NewAccountIdBalancesRequest(multicall, contract, nil, []types.Address{*contract}, false).Validate().Error())
 	_, err = e.ApprovalForAllWithBalance(ctx, nil, NewApprovalForAllWithBalanceRequest(nil, contract, contract, contract, big.NewInt(1), false))
 	require.EqualError(t, err, "erc1155: approvalForAllWithBalance: "+NewApprovalForAllWithBalanceRequest(nil, contract, contract, contract, big.NewInt(1), false).Validate().Error())
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)

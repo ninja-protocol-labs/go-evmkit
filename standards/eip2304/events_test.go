@@ -22,12 +22,12 @@ func TestExtractAddressChanges(t *testing.T) {
 	addrChangedData, err := encoding.Hex.Decode("0x000000000000000000000000314159265dd8dbb310642f98f50c066173c1259b")
 	require.NoError(t, err)
 	logs := []core.Log{
-		{Address: resolver, Topics: []*types.Hash{topic0, node}, Data: bitcoinData},
-		{Address: resolver, Topics: []*types.Hash{topic0, node}, Data: ethereumData},
-		{Address: resolver, Topics: []*types.Hash{types.MustNewHashFromHex("0x52d7d861f09ab3d26239d492e8968629f95e9e318cf0b73bfddc441522a15fd2"), node}, Data: addrChangedData},
-		{Address: resolver, Topics: []*types.Hash{topic0}, Data: bitcoinData},
+		{Address: resolver, Topics: []types.Hash{*topic0, *node}, Data: bitcoinData},
+		{Address: resolver, Topics: []types.Hash{*topic0, *node}, Data: ethereumData},
+		{Address: resolver, Topics: []types.Hash{*types.MustNewHashFromHex("0x52d7d861f09ab3d26239d492e8968629f95e9e318cf0b73bfddc441522a15fd2"), *node}, Data: addrChangedData},
+		{Address: resolver, Topics: []types.Hash{*topic0}, Data: bitcoinData},
 		{Address: resolver},
-		{Address: resolver, Topics: []*types.Hash{nil}},
+		{Address: resolver, Topics: []types.Hash{{}}},
 	}
 
 	events, err := ExtractAddressChanges(logs)
@@ -48,12 +48,12 @@ func TestExtractAddressChanges(t *testing.T) {
 
 	huge, err := encoding.Hex.Decode("0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff00000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000000")
 	require.NoError(t, err)
-	events, err = ExtractAddressChanges([]core.Log{{Address: resolver, Topics: []*types.Hash{topic0, node}, Data: huge}})
+	events, err = ExtractAddressChanges([]core.Log{{Address: resolver, Topics: []types.Hash{*topic0, *node}, Data: huge}})
 	require.NoError(t, err)
 	require.Zero(t, events[0].CoinType.Cmp(new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1))))
 	require.Empty(t, events[0].NewAddress)
 
-	_, err = ExtractAddressChanges([]core.Log{{Address: resolver, Topics: []*types.Hash{topic0, node}, Data: bitcoinData[:64]}})
+	_, err = ExtractAddressChanges([]core.Log{{Address: resolver, Topics: []types.Hash{*topic0, *node}, Data: bitcoinData[:64]}})
 	require.ErrorContains(t, err, "eip2304: extractAddressChanges: logs[0]: ")
 
 	none, err := ExtractAddressChanges(nil)

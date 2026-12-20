@@ -152,11 +152,11 @@ func TestExtractATokenEvents(t *testing.T) {
 	require.NoError(t, err)
 
 	logs := []core.Log{
-		{Address: aToken, Topics: []*types.Hash{types.NewHashFromBytes([]byte(strings.Repeat("\x11", 32)))}, Data: pair},
-		{Address: aToken, Topics: []*types.Hash{types.NewHashFromBytes(transferTopic[:]), types.NewHashFromBytes(from.Bytes()), types.NewHashFromBytes(to.Bytes())}, Data: pair},
-		{Address: aToken, Topics: []*types.Hash{types.NewHashFromBytes(mintTopic[:]), types.NewHashFromBytes(from.Bytes()), types.NewHashFromBytes(to.Bytes())}, Data: triple},
-		{Address: aToken, Topics: []*types.Hash{types.NewHashFromBytes(burnTopic[:]), types.NewHashFromBytes(from.Bytes()), types.NewHashFromBytes(to.Bytes())}, Data: triple},
-		{Address: aToken, Topics: []*types.Hash{types.NewHashFromBytes(transferTopic[:]), types.NewHashFromBytes(from.Bytes())}, Data: pair},
+		{Address: aToken, Topics: []types.Hash{*types.NewHashFromBytes([]byte(strings.Repeat("\x11", 32)))}, Data: pair},
+		{Address: aToken, Topics: []types.Hash{*types.NewHashFromBytes(transferTopic[:]), *types.NewHashFromBytes(from.Bytes()), *types.NewHashFromBytes(to.Bytes())}, Data: pair},
+		{Address: aToken, Topics: []types.Hash{*types.NewHashFromBytes(mintTopic[:]), *types.NewHashFromBytes(from.Bytes()), *types.NewHashFromBytes(to.Bytes())}, Data: triple},
+		{Address: aToken, Topics: []types.Hash{*types.NewHashFromBytes(burnTopic[:]), *types.NewHashFromBytes(from.Bytes()), *types.NewHashFromBytes(to.Bytes())}, Data: triple},
+		{Address: aToken, Topics: []types.Hash{*types.NewHashFromBytes(transferTopic[:]), *types.NewHashFromBytes(from.Bytes())}, Data: pair},
 		{Address: aToken},
 	}
 

@@ -33,9 +33,9 @@ func FuzzEncodeGetAssetsPricesRoundTrip(f *testing.F) {
 	f.Add([]byte{0x42}, uint8(5))
 
 	f.Fuzz(func(t *testing.T, seed []byte, count uint8) {
-		assets := make([]*types.Address, int(count%8))
+		assets := make([]types.Address, int(count%8))
 		for i := range assets {
-			assets[i] = types.NewAddressFromBytes(append(append([]byte{}, seed...), byte(i)))
+			assets[i] = *types.NewAddressFromBytes(append(append([]byte{}, seed...), byte(i)))
 		}
 		data, err := EncodeGetAssetsPrices(assets)
 		require.NoError(t, err)
@@ -48,7 +48,7 @@ func FuzzEncodeGetAssetsPricesRoundTrip(f *testing.F) {
 		require.True(t, ok)
 		require.Len(t, decoded, len(assets))
 		for i, v := range decoded {
-			require.True(t, v.(*types.Address).Equal(assets[i]))
+			require.True(t, v.(*types.Address).Equal(&assets[i]))
 		}
 	})
 }

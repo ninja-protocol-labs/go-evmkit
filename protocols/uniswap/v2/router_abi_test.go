@@ -38,11 +38,11 @@ func requirePermitParts(t *testing.T, sig *types.Signature, vals []any, offset i
 	require.Equal(t, wantS, vals[offset+2].([]byte))
 }
 
-func requirePath(t *testing.T, path []*types.Address, got []any) {
+func requirePath(t *testing.T, path []types.Address, got []any) {
 	t.Helper()
 	require.Len(t, got, len(path))
 	for i, addr := range path {
-		require.True(t, got[i].(*types.Address).Equal(addr))
+		require.True(t, got[i].(*types.Address).Equal(&addr))
 	}
 }
 
@@ -136,7 +136,7 @@ func TestDecodeGetAmountIn(t *testing.T) {
 }
 
 func TestEncodeGetAmountsOut(t *testing.T) {
-	path := []*types.Address{testTokenA, testTokenB, testTokenC}
+	path := []types.Address{*testTokenA, *testTokenB, *testTokenC}
 	data, err := EncodeGetAmountsOut(big.NewInt(100), path)
 	require.NoError(t, err)
 	require.Equal(t, []byte{0xd0, 0x6c, 0xa6, 0x1f}, data[:4])
@@ -166,7 +166,7 @@ func TestDecodeGetAmountsOutRejectsGarbage(t *testing.T) {
 }
 
 func TestEncodeGetAmountsIn(t *testing.T) {
-	path := []*types.Address{testTokenA, testTokenB}
+	path := []types.Address{*testTokenA, *testTokenB}
 	data, err := EncodeGetAmountsIn(big.NewInt(100), path)
 	require.NoError(t, err)
 	require.Equal(t, []byte{0x1f, 0x00, 0xca, 0x74}, data[:4])
@@ -384,7 +384,7 @@ func TestDecodeRemoveLiquidityETHWithPermit(t *testing.T) {
 }
 
 func TestEncodeSwapExactTokensForTokens(t *testing.T) {
-	path := []*types.Address{testTokenA, testTokenB}
+	path := []types.Address{*testTokenA, *testTokenB}
 	deadline := big.NewInt(9999999999)
 	data, err := EncodeSwapExactTokensForTokens(big.NewInt(100), big.NewInt(90), path, testTo, deadline)
 	require.NoError(t, err)
@@ -413,7 +413,7 @@ func TestDecodeSwapExactTokensForTokens(t *testing.T) {
 }
 
 func TestEncodeSwapTokensForExactTokens(t *testing.T) {
-	path := []*types.Address{testTokenA, testTokenB}
+	path := []types.Address{*testTokenA, *testTokenB}
 	deadline := big.NewInt(9999999999)
 	data, err := EncodeSwapTokensForExactTokens(big.NewInt(90), big.NewInt(100), path, testTo, deadline)
 	require.NoError(t, err)
@@ -442,7 +442,7 @@ func TestDecodeSwapTokensForExactTokens(t *testing.T) {
 }
 
 func TestEncodeSwapExactETHForTokens(t *testing.T) {
-	path := []*types.Address{testTokenA, testTokenB}
+	path := []types.Address{*testTokenA, *testTokenB}
 	deadline := big.NewInt(9999999999)
 	data, err := EncodeSwapExactETHForTokens(big.NewInt(90), path, testTo, deadline)
 	require.NoError(t, err)
@@ -470,7 +470,7 @@ func TestDecodeSwapExactETHForTokens(t *testing.T) {
 }
 
 func TestEncodeSwapTokensForExactETH(t *testing.T) {
-	path := []*types.Address{testTokenA, testTokenB}
+	path := []types.Address{*testTokenA, *testTokenB}
 	deadline := big.NewInt(9999999999)
 	data, err := EncodeSwapTokensForExactETH(big.NewInt(90), big.NewInt(100), path, testTo, deadline)
 	require.NoError(t, err)
@@ -499,7 +499,7 @@ func TestDecodeSwapTokensForExactETH(t *testing.T) {
 }
 
 func TestEncodeSwapExactTokensForETH(t *testing.T) {
-	path := []*types.Address{testTokenA, testTokenB}
+	path := []types.Address{*testTokenA, *testTokenB}
 	deadline := big.NewInt(9999999999)
 	data, err := EncodeSwapExactTokensForETH(big.NewInt(100), big.NewInt(90), path, testTo, deadline)
 	require.NoError(t, err)
@@ -528,7 +528,7 @@ func TestDecodeSwapExactTokensForETH(t *testing.T) {
 }
 
 func TestEncodeSwapETHForExactTokens(t *testing.T) {
-	path := []*types.Address{testTokenA, testTokenB}
+	path := []types.Address{*testTokenA, *testTokenB}
 	deadline := big.NewInt(9999999999)
 	data, err := EncodeSwapETHForExactTokens(big.NewInt(100), path, testTo, deadline)
 	require.NoError(t, err)
@@ -609,7 +609,7 @@ func TestDecodeRemoveLiquidityETHWithPermitSupportingFeeOnTransferTokens(t *test
 }
 
 func TestEncodeSwapExactTokensForTokensSupportingFeeOnTransferTokens(t *testing.T) {
-	path := []*types.Address{testTokenA, testTokenB}
+	path := []types.Address{*testTokenA, *testTokenB}
 	deadline := big.NewInt(9999999999)
 	data, err := EncodeSwapExactTokensForTokensSupportingFeeOnTransferTokens(big.NewInt(100), big.NewInt(90), path, testTo, deadline)
 	require.NoError(t, err)
@@ -625,7 +625,7 @@ func TestEncodeSwapExactTokensForTokensSupportingFeeOnTransferTokens(t *testing.
 }
 
 func TestEncodeSwapExactETHForTokensSupportingFeeOnTransferTokens(t *testing.T) {
-	path := []*types.Address{testTokenA, testTokenB}
+	path := []types.Address{*testTokenA, *testTokenB}
 	deadline := big.NewInt(9999999999)
 	data, err := EncodeSwapExactETHForTokensSupportingFeeOnTransferTokens(big.NewInt(90), path, testTo, deadline)
 	require.NoError(t, err)
@@ -640,7 +640,7 @@ func TestEncodeSwapExactETHForTokensSupportingFeeOnTransferTokens(t *testing.T) 
 }
 
 func TestEncodeSwapExactTokensForETHSupportingFeeOnTransferTokens(t *testing.T) {
-	path := []*types.Address{testTokenA, testTokenB}
+	path := []types.Address{*testTokenA, *testTokenB}
 	deadline := big.NewInt(9999999999)
 	data, err := EncodeSwapExactTokensForETHSupportingFeeOnTransferTokens(big.NewInt(100), big.NewInt(90), path, testTo, deadline)
 	require.NoError(t, err)

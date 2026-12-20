@@ -331,9 +331,9 @@ func (s *SetCodeSuite) Test02PackSignBroadcastTokenTransfer() {
 	log := receipt.Logs[0]
 	s.Require().True(s.token.Equal(log.Address))
 	s.Require().Len(log.Topics, 3)
-	s.Require().True(core.Keccak256([]byte("Transfer(address,address,uint256)")).Equal(log.Topics[0]))
-	s.Require().True(types.NewHashFromBytes(append(make([]byte, 12), s.from.Bytes()...)).Equal(log.Topics[1]))
-	s.Require().True(types.NewHashFromBytes(append(make([]byte, 12), s.recipient.Bytes()...)).Equal(log.Topics[2]))
+	s.Require().True(core.Keccak256([]byte("Transfer(address,address,uint256)")).Equal(&log.Topics[0]))
+	s.Require().True(types.NewHashFromBytes(append(make([]byte, 12), s.from.Bytes()...)).Equal(log.Topics[1].Copy()))
+	s.Require().True(types.NewHashFromBytes(append(make([]byte, 12), s.recipient.Bytes()...)).Equal(log.Topics[2].Copy()))
 	s.Require().Equal(s.TransferValue.FillBytes(make([]byte, 32)), log.Data)
 
 	s.T().Logf("SetCode Test02PackSignBroadcastTokenTransfer Result")

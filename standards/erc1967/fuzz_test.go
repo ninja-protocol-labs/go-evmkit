@@ -40,9 +40,9 @@ func FuzzExtractEventsDoNotPanic(f *testing.F) {
 	f.Add([]byte{}, []byte{}, []byte{})
 
 	f.Fuzz(func(t *testing.T, topic0, topic1, data []byte) {
-		topics := []*types.Hash{types.NewHashFromBytes(topic0)}
+		topics := []types.Hash{*types.NewHashFromBytes(topic0)}
 		if len(topic1) > 0 {
-			topics = append(topics, types.NewHashFromBytes(topic1))
+			topics = append(topics, *types.NewHashFromBytes(topic1))
 		}
 		logs := []core.Log{{Address: types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), Topics: topics, Data: data}}
 		_, _ = ExtractUpgraded(logs)

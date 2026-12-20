@@ -12,17 +12,14 @@ import (
 func ExtractUpgraded(logs []core.Log) ([]UpgradedEvent, error) {
 	var events []UpgradedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !upgradedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != upgradedEvent.TopicCount() {
+		if !upgradedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != upgradedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc1967: extractUpgraded: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := upgradedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc1967: extractUpgraded: logs[%d]: %w", i, err)
@@ -40,17 +37,14 @@ func ExtractUpgraded(logs []core.Log) ([]UpgradedEvent, error) {
 func ExtractAdminChanged(logs []core.Log) ([]AdminChangedEvent, error) {
 	var events []AdminChangedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !adminChangedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != adminChangedEvent.TopicCount() {
+		if !adminChangedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != adminChangedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc1967: extractAdminChanged: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := adminChangedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc1967: extractAdminChanged: logs[%d]: %w", i, err)
@@ -72,17 +66,14 @@ func ExtractAdminChanged(logs []core.Log) ([]AdminChangedEvent, error) {
 func ExtractBeaconUpgraded(logs []core.Log) ([]BeaconUpgradedEvent, error) {
 	var events []BeaconUpgradedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !beaconUpgradedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != beaconUpgradedEvent.TopicCount() {
+		if !beaconUpgradedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != beaconUpgradedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc1967: extractBeaconUpgraded: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := beaconUpgradedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc1967: extractBeaconUpgraded: logs[%d]: %w", i, err)

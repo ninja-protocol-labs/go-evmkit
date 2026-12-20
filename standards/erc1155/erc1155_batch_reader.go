@@ -37,9 +37,9 @@ func (r *ERC1155BatchReader) IdBalances(ctx context.Context, opts *bind.CallOpti
 		return nil, fmt.Errorf("erc1155: idBalances: %w", err)
 	}
 
-	accounts := make([]*types.Address, len(req.IDs))
+	accounts := make([]types.Address, len(req.IDs))
 	for i := range accounts {
-		accounts[i] = req.Account
+		accounts[i] = *req.Account
 	}
 
 	calldata, err := EncodeBalanceOfBatch(accounts, req.IDs)

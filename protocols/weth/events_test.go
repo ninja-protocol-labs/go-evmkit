@@ -26,9 +26,9 @@ func TestExtractDepositsSampleLog(t *testing.T) {
 
 	log := core.Log{
 		Address: testWETH,
-		Topics: []*types.Hash{
-			types.NewHashFromBytes(topic0[:]),
-			types.NewHashFromBytes(testUser.Bytes()),
+		Topics: []types.Hash{
+			*types.NewHashFromBytes(topic0[:]),
+			*types.NewHashFromBytes(testUser.Bytes()),
 		},
 		Data: data,
 	}
@@ -50,9 +50,9 @@ func TestExtractWithdrawalsSampleLog(t *testing.T) {
 
 	log := core.Log{
 		Address: testWETH,
-		Topics: []*types.Hash{
-			types.NewHashFromBytes(topic0[:]),
-			types.NewHashFromBytes(testUser.Bytes()),
+		Topics: []types.Hash{
+			*types.NewHashFromBytes(topic0[:]),
+			*types.NewHashFromBytes(testUser.Bytes()),
 		},
 		Data: data,
 	}
@@ -75,7 +75,7 @@ func TestExtractDepositsUnrelatedEventSkipped(t *testing.T) {
 	unrelated := types.NewHashFromBytes([]byte(strings.Repeat("\x11", 32)))
 	logs := []core.Log{{
 		Address: testWETH,
-		Topics:  []*types.Hash{unrelated},
+		Topics:  []types.Hash{*unrelated},
 		Data:    []byte{0xde, 0xad},
 	}}
 	deposits, err := ExtractDeposits(logs)
@@ -86,7 +86,7 @@ func TestExtractDepositsUnrelatedEventSkipped(t *testing.T) {
 func TestExtractDepositsRejectsNilTopic(t *testing.T) {
 	logs := []core.Log{{
 		Address: testWETH,
-		Topics:  []*types.Hash{nil},
+		Topics:  []types.Hash{{}},
 		Data:    nil,
 	}}
 	deposits, err := ExtractDeposits(logs)
@@ -97,7 +97,7 @@ func TestExtractDepositsRejectsNilTopic(t *testing.T) {
 	require.True(t, ok)
 	logs = []core.Log{{
 		Address: testWETH,
-		Topics:  []*types.Hash{types.NewHashFromBytes(topic0[:]), nil},
+		Topics:  []types.Hash{*types.NewHashFromBytes(topic0[:]), {}},
 		Data:    nil,
 	}}
 	_, err = ExtractDeposits(logs)
@@ -109,9 +109,9 @@ func TestExtractWithdrawalsRejectsMalformedData(t *testing.T) {
 	require.True(t, ok)
 	logs := []core.Log{{
 		Address: testWETH,
-		Topics: []*types.Hash{
-			types.NewHashFromBytes(topic0[:]),
-			types.NewHashFromBytes(testUser.Bytes()),
+		Topics: []types.Hash{
+			*types.NewHashFromBytes(topic0[:]),
+			*types.NewHashFromBytes(testUser.Bytes()),
 		},
 		Data: []byte{0xde, 0xad},
 	}}
@@ -131,9 +131,9 @@ func TestExtractTransfersMintAndBurn(t *testing.T) {
 	require.True(t, ok)
 
 	logs := []core.Log{
-		{Address: testWETH, Topics: []*types.Hash{topic0, zero, user}, Data: minted},
-		{Address: testWETH, Topics: []*types.Hash{types.NewHashFromBytes(depositTopic[:]), user}, Data: minted},
-		{Address: testWETH, Topics: []*types.Hash{topic0, user, zero}, Data: burned},
+		{Address: testWETH, Topics: []types.Hash{*topic0, *zero, *user}, Data: minted},
+		{Address: testWETH, Topics: []types.Hash{*types.NewHashFromBytes(depositTopic[:]), *user}, Data: minted},
+		{Address: testWETH, Topics: []types.Hash{*topic0, *user, *zero}, Data: burned},
 	}
 
 	transfers, err := ExtractTransfers(logs)
@@ -151,10 +151,10 @@ func TestExtractTransfersMintAndBurn(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, empty)
 
-	skipped, err := ExtractTransfers([]core.Log{{Address: testWETH, Topics: []*types.Hash{topic0, zero}, Data: minted}})
+	skipped, err := ExtractTransfers([]core.Log{{Address: testWETH, Topics: []types.Hash{*topic0, *zero}, Data: minted}})
 	require.NoError(t, err)
 	require.Empty(t, skipped, "a Transfer with two topics is not an ERC-20 transfer")
 
-	_, err = ExtractTransfers([]core.Log{{Address: testWETH, Topics: []*types.Hash{topic0, zero, user}, Data: []byte{0x01}}})
+	_, err = ExtractTransfers([]core.Log{{Address: testWETH, Topics: []types.Hash{*topic0, *zero, *user}, Data: []byte{0x01}}})
 	require.ErrorContains(t, err, "weth: extractTransfers: ")
 }

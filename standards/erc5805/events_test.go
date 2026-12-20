@@ -15,20 +15,20 @@ func TestExtractDelegateChanges(t *testing.T) {
 	votesData, err := encoding.Hex.Decode("0x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003e8")
 	require.NoError(t, err)
 	logs := []core.Log{
-		{Address: token, Topics: []*types.Hash{
-			types.MustNewHashFromHex("0x3134e8a2e6d97e929a7e54011ea5485d7d196dd5f0ba4d4ef95803e8e3fc257f"),
-			types.MustNewHashFromHex("0x0000000000000000000000002222222222222222222222222222222222222222"),
-			types.MustNewHashFromHex("0x0000000000000000000000000000000000000000000000000000000000000000"),
-			types.MustNewHashFromHex("0x0000000000000000000000003333333333333333333333333333333333333333"),
+		{Address: token, Topics: []types.Hash{
+			*types.MustNewHashFromHex("0x3134e8a2e6d97e929a7e54011ea5485d7d196dd5f0ba4d4ef95803e8e3fc257f"),
+			*types.MustNewHashFromHex("0x0000000000000000000000002222222222222222222222222222222222222222"),
+			*types.MustNewHashFromHex("0x0000000000000000000000000000000000000000000000000000000000000000"),
+			*types.MustNewHashFromHex("0x0000000000000000000000003333333333333333333333333333333333333333"),
 		}},
-		{Address: token, Topics: []*types.Hash{
-			types.MustNewHashFromHex("0xdec2bacdd2f05b59de34da9b523dff8be42e5e38e818c82fdb0bae774387a724"),
-			types.MustNewHashFromHex("0x0000000000000000000000003333333333333333333333333333333333333333"),
+		{Address: token, Topics: []types.Hash{
+			*types.MustNewHashFromHex("0xdec2bacdd2f05b59de34da9b523dff8be42e5e38e818c82fdb0bae774387a724"),
+			*types.MustNewHashFromHex("0x0000000000000000000000003333333333333333333333333333333333333333"),
 		}, Data: votesData},
-		{Address: token, Topics: []*types.Hash{
-			types.MustNewHashFromHex("0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"),
-			types.MustNewHashFromHex("0x0000000000000000000000000000000000000000000000000000000000000000"),
-			types.MustNewHashFromHex("0x0000000000000000000000002222222222222222222222222222222222222222"),
+		{Address: token, Topics: []types.Hash{
+			*types.MustNewHashFromHex("0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"),
+			*types.MustNewHashFromHex("0x0000000000000000000000000000000000000000000000000000000000000000"),
+			*types.MustNewHashFromHex("0x0000000000000000000000002222222222222222222222222222222222222222"),
 		}, Data: votesData[32:]},
 	}
 
@@ -57,25 +57,25 @@ func TestExtractSkipsMisshapenAndRejectsMalformed(t *testing.T) {
 
 	skipped, err := ExtractDelegateChanges([]core.Log{
 		{Topics: nil},
-		{Topics: []*types.Hash{nil}},
-		{Topics: []*types.Hash{changed, addr, addr}},
-		{Topics: []*types.Hash{votesChanged, addr}},
+		{Topics: []types.Hash{{}}},
+		{Topics: []types.Hash{*changed, *addr, *addr}},
+		{Topics: []types.Hash{*votesChanged, *addr}},
 	})
 	require.NoError(t, err)
 	require.Empty(t, skipped)
 
 	skippedVotes, err := ExtractDelegateVotesChanges([]core.Log{
-		{Topics: []*types.Hash{votesChanged, addr, addr}, Data: make([]byte, 64)},
-		{Topics: []*types.Hash{changed, addr, addr, addr}},
+		{Topics: []types.Hash{*votesChanged, *addr, *addr}, Data: make([]byte, 64)},
+		{Topics: []types.Hash{*changed, *addr, *addr, *addr}},
 	})
 	require.NoError(t, err)
 	require.Empty(t, skippedVotes)
 
-	malformed, err := ExtractDelegateChanges([]core.Log{{Topics: []*types.Hash{changed, addr, dirty, addr}}})
+	malformed, err := ExtractDelegateChanges([]core.Log{{Topics: []types.Hash{*changed, *addr, *dirty, *addr}}})
 	require.ErrorContains(t, err, "erc5805: extractDelegateChanges: logs[0]: ")
 	require.Nil(t, malformed)
 
-	malformedVotes, err := ExtractDelegateVotesChanges([]core.Log{{Topics: []*types.Hash{votesChanged, addr}, Data: make([]byte, 63)}})
+	malformedVotes, err := ExtractDelegateVotesChanges([]core.Log{{Topics: []types.Hash{*votesChanged, *addr}, Data: make([]byte, 63)}})
 	require.ErrorContains(t, err, "erc5805: extractDelegateVotesChanges: logs[0]: ")
 	require.Nil(t, malformedVotes)
 }

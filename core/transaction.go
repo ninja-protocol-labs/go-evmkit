@@ -1212,7 +1212,7 @@ func accessListFromRLP(in []rlp.AccessTupleRLP) AccessList {
 }
 
 func recoverSigner(sig *types.Signature, signingHash func() (*types.Hash, error)) (*types.Address, error) {
-	if sig.IsZero() {
+	if sig == nil || sig.IsZero() {
 		return nil, ErrUnsigned
 	}
 	digest, err := signingHash()

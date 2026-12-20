@@ -294,7 +294,7 @@ func (s *PoolSuite) Test01ReservesListHoldsTestAssets() {
 	s.T().Logf("Pool %s Test01ReservesListHoldsTestAssets Result", s.pool)
 	s.T().Logf("\t%d reserves, wrapped native %s and debt asset %s both listed", len(list), s.wrapped, s.debt)
 	for i := range list {
-		d, err := s.p.GetReserveData(s.ctx, nil, NewGetReserveDataRequest(s.pool, list[i]))
+		d, err := s.p.GetReserveData(s.ctx, nil, NewGetReserveDataRequest(s.pool, list[i].Copy()))
 		s.Require().NoError(err)
 		s.T().Logf("\treserves[%d]: %s id %d aToken %s variableDebt %s", i, list[i], d.ID, d.ATokenAddress, d.VariableDebtTokenAddress)
 	}
@@ -306,11 +306,11 @@ func (s *PoolSuite) Test02ReserveIDsRoundTrip() {
 
 	s.T().Logf("Pool %s Test02ReserveIDsRoundTrip Result", s.pool)
 	for i := range list {
-		d, err := s.p.GetReserveData(s.ctx, nil, NewGetReserveDataRequest(s.pool, list[i]))
+		d, err := s.p.GetReserveData(s.ctx, nil, NewGetReserveDataRequest(s.pool, list[i].Copy()))
 		s.Require().NoError(err)
 		back, err := s.p.GetReserveAddressByID(s.ctx, nil, NewGetReserveAddressByIDRequest(s.pool, d.ID))
 		s.Require().NoError(err)
-		s.Require().True(back.Equal(list[i]), "id %d maps to %s, want %s", d.ID, back, list[i])
+		s.Require().True(back.Equal(&list[i]), "id %d maps to %s, want %s", d.ID, back, list[i])
 		s.T().Logf("\t%s -> id %d -> %s", list[i], d.ID, back)
 	}
 }

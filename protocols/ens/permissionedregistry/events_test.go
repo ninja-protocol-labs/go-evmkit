@@ -15,16 +15,16 @@ func TestExtractRegistriesCreatedSepoliaDeployReceipt(t *testing.T) {
 	logs := []core.Log{
 		{
 			Address: types.MustNewAddressFromHex("0xd4ebcbbdf463c9c45784603db0ddd499bc44a8b4"),
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0xce2f8c55f0f6fbc489417a09291281b739419d412c063df417ab075e6f052687"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0xce2f8c55f0f6fbc489417a09291281b739419d412c063df417ab075e6f052687"),
 			},
 		},
 		{
 			Address: types.MustNewAddressFromHex("0xd4ebcbbdf463c9c45784603db0ddd499bc44a8b4"),
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0x0d35bf721a39b614de00ca5038e1deb0cb0c69a278645e83405a7226cf80ba3c"),
-				types.MustNewHashFromHex("0x0000000000000000000000000000000000000000000000000000000000000000"),
-				types.MustNewHashFromHex("0x00000000000000000000000084d3a426d4e12e955d1df95db0b24fe26afe39d3"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0x0d35bf721a39b614de00ca5038e1deb0cb0c69a278645e83405a7226cf80ba3c"),
+				*types.MustNewHashFromHex("0x0000000000000000000000000000000000000000000000000000000000000000"),
+				*types.MustNewHashFromHex("0x00000000000000000000000084d3a426d4e12e955d1df95db0b24fe26afe39d3"),
 			},
 		},
 	}
@@ -52,17 +52,17 @@ func TestExtractParentAndURISepoliaSetupReceipts(t *testing.T) {
 	logs := []core.Log{
 		{
 			Address: types.MustNewAddressFromHex("0xd4ebcbbdf463c9c45784603db0ddd499bc44a8b4"),
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0xe49f02c945e0ee4a8d961a371289bd054aa21d9ca1b73250ffd4880eb708cff4"),
-				types.MustNewHashFromHex("0x000000000000000000000000b458d6a3a77919449d03e7a6903c26827c1ec43f"),
-				types.MustNewHashFromHex("0x00000000000000000000000084d3a426d4e12e955d1df95db0b24fe26afe39d3"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0xe49f02c945e0ee4a8d961a371289bd054aa21d9ca1b73250ffd4880eb708cff4"),
+				*types.MustNewHashFromHex("0x000000000000000000000000b458d6a3a77919449d03e7a6903c26827c1ec43f"),
+				*types.MustNewHashFromHex("0x00000000000000000000000084d3a426d4e12e955d1df95db0b24fe26afe39d3"),
 			},
 		},
 		{
 			Address: types.MustNewAddressFromHex("0xd4ebcbbdf463c9c45784603db0ddd499bc44a8b4"),
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0xdf7e6d8d00864b80de2e2154ae6ccd74c37a89c700f024bda1d74d03406aafd5"),
-				types.MustNewHashFromHex("0x00000000000000000000000084d3a426d4e12e955d1df95db0b24fe26afe39d3"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0xdf7e6d8d00864b80de2e2154ae6ccd74c37a89c700f024bda1d74d03406aafd5"),
+				*types.MustNewHashFromHex("0x00000000000000000000000084d3a426d4e12e955d1df95db0b24fe26afe39d3"),
 			},
 		},
 	}
@@ -98,52 +98,52 @@ func TestExtractLabelsReservedSepoliaPremigrationReceipt(t *testing.T) {
 	logs := []core.Log{
 		{
 			Address: types.MustNewAddressFromHex("0xed8246ff02203a4d4cb262bd78beaa7408a57cae"),
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0x4acabfe38b19342d926f219b03cae7c02831d64c4449ccd3d6726b8ef1f99630"),
-				types.MustNewHashFromHex("0x0e14ebdd8e4d0c6cac3ff9997f83af27f8b98bd90171cbd875b6a7825ba9adfc"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0x4acabfe38b19342d926f219b03cae7c02831d64c4449ccd3d6726b8ef1f99630"),
+				*types.MustNewHashFromHex("0x0e14ebdd8e4d0c6cac3ff9997f83af27f8b98bd90171cbd875b6a7825ba9adfc"),
 			},
 		},
 		{
 			Address: types.MustNewAddressFromHex("0xd4ebcbbdf463c9c45784603db0ddd499bc44a8b4"),
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0x734822851860327a80c624af1471efac6bb0ac641852fc6c7bfeeee3202ae6a8"),
-				types.MustNewHashFromHex("0x0e14ebdd8e4d0c6cac3ff9997f83af27f8b98bd90171cbd875b6a78200000000"),
-				types.MustNewHashFromHex("0x0e14ebdd8e4d0c6cac3ff9997f83af27f8b98bd90171cbd875b6a7825ba9adfc"),
-				types.MustNewHashFromHex("0x0000000000000000000000004a4c8b7cdab6b19dc2cdb417cdb53a2ccbaf5322"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0x734822851860327a80c624af1471efac6bb0ac641852fc6c7bfeeee3202ae6a8"),
+				*types.MustNewHashFromHex("0x0e14ebdd8e4d0c6cac3ff9997f83af27f8b98bd90171cbd875b6a78200000000"),
+				*types.MustNewHashFromHex("0x0e14ebdd8e4d0c6cac3ff9997f83af27f8b98bd90171cbd875b6a7825ba9adfc"),
+				*types.MustNewHashFromHex("0x0000000000000000000000004a4c8b7cdab6b19dc2cdb417cdb53a2ccbaf5322"),
 			},
 		},
 		{
 			Address: types.MustNewAddressFromHex("0xd4ebcbbdf463c9c45784603db0ddd499bc44a8b4"),
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0x9b6b420ff87c91604d447e507cbeedda5df2fa669a6b6534375e41fd3905a8d5"),
-				types.MustNewHashFromHex("0x0e14ebdd8e4d0c6cac3ff9997f83af27f8b98bd90171cbd875b6a78200000000"),
-				types.MustNewHashFromHex("0x000000000000000000000000322b7581ca210a69c6d0e0d7c88a7688d2789cb0"),
-				types.MustNewHashFromHex("0x0000000000000000000000004a4c8b7cdab6b19dc2cdb417cdb53a2ccbaf5322"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0x9b6b420ff87c91604d447e507cbeedda5df2fa669a6b6534375e41fd3905a8d5"),
+				*types.MustNewHashFromHex("0x0e14ebdd8e4d0c6cac3ff9997f83af27f8b98bd90171cbd875b6a78200000000"),
+				*types.MustNewHashFromHex("0x000000000000000000000000322b7581ca210a69c6d0e0d7c88a7688d2789cb0"),
+				*types.MustNewHashFromHex("0x0000000000000000000000004a4c8b7cdab6b19dc2cdb417cdb53a2ccbaf5322"),
 			},
 		},
 		{
 			Address: types.MustNewAddressFromHex("0xed8246ff02203a4d4cb262bd78beaa7408a57cae"),
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0x4acabfe38b19342d926f219b03cae7c02831d64c4449ccd3d6726b8ef1f99630"),
-				types.MustNewHashFromHex("0x5117cb2b94e47808126f84c45e8539e9ecf5bd54c4cd57d431d5af989ce98080"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0x4acabfe38b19342d926f219b03cae7c02831d64c4449ccd3d6726b8ef1f99630"),
+				*types.MustNewHashFromHex("0x5117cb2b94e47808126f84c45e8539e9ecf5bd54c4cd57d431d5af989ce98080"),
 			},
 		},
 		{
 			Address: types.MustNewAddressFromHex("0xd4ebcbbdf463c9c45784603db0ddd499bc44a8b4"),
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0x734822851860327a80c624af1471efac6bb0ac641852fc6c7bfeeee3202ae6a8"),
-				types.MustNewHashFromHex("0x5117cb2b94e47808126f84c45e8539e9ecf5bd54c4cd57d431d5af9800000000"),
-				types.MustNewHashFromHex("0x5117cb2b94e47808126f84c45e8539e9ecf5bd54c4cd57d431d5af989ce98080"),
-				types.MustNewHashFromHex("0x0000000000000000000000004a4c8b7cdab6b19dc2cdb417cdb53a2ccbaf5322"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0x734822851860327a80c624af1471efac6bb0ac641852fc6c7bfeeee3202ae6a8"),
+				*types.MustNewHashFromHex("0x5117cb2b94e47808126f84c45e8539e9ecf5bd54c4cd57d431d5af9800000000"),
+				*types.MustNewHashFromHex("0x5117cb2b94e47808126f84c45e8539e9ecf5bd54c4cd57d431d5af989ce98080"),
+				*types.MustNewHashFromHex("0x0000000000000000000000004a4c8b7cdab6b19dc2cdb417cdb53a2ccbaf5322"),
 			},
 		},
 		{
 			Address: types.MustNewAddressFromHex("0xd4ebcbbdf463c9c45784603db0ddd499bc44a8b4"),
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0x9b6b420ff87c91604d447e507cbeedda5df2fa669a6b6534375e41fd3905a8d5"),
-				types.MustNewHashFromHex("0x5117cb2b94e47808126f84c45e8539e9ecf5bd54c4cd57d431d5af9800000000"),
-				types.MustNewHashFromHex("0x000000000000000000000000322b7581ca210a69c6d0e0d7c88a7688d2789cb0"),
-				types.MustNewHashFromHex("0x0000000000000000000000004a4c8b7cdab6b19dc2cdb417cdb53a2ccbaf5322"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0x9b6b420ff87c91604d447e507cbeedda5df2fa669a6b6534375e41fd3905a8d5"),
+				*types.MustNewHashFromHex("0x5117cb2b94e47808126f84c45e8539e9ecf5bd54c4cd57d431d5af9800000000"),
+				*types.MustNewHashFromHex("0x000000000000000000000000322b7581ca210a69c6d0e0d7c88a7688d2789cb0"),
+				*types.MustNewHashFromHex("0x0000000000000000000000004a4c8b7cdab6b19dc2cdb417cdb53a2ccbaf5322"),
 			},
 		},
 	}
@@ -193,59 +193,59 @@ func TestExtractLabelsRegisteredSepoliaRegisterReceipt(t *testing.T) {
 	logs := []core.Log{
 		{
 			Address: types.MustNewAddressFromHex("0x240b0316df57887dbbe58b586508b19e633a14aa"),
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"),
-				types.MustNewHashFromHex("0x000000000000000000000000833e1d0b8bc979d49d57b65dcf18364694b16d52"),
-				types.MustNewHashFromHex("0x00000000000000000000000084d3a426d4e12e955d1df95db0b24fe26afe39d3"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"),
+				*types.MustNewHashFromHex("0x000000000000000000000000833e1d0b8bc979d49d57b65dcf18364694b16d52"),
+				*types.MustNewHashFromHex("0x00000000000000000000000084d3a426d4e12e955d1df95db0b24fe26afe39d3"),
 			},
 		},
 		{
 			Address: types.MustNewAddressFromHex("0xed8246ff02203a4d4cb262bd78beaa7408a57cae"),
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0x4acabfe38b19342d926f219b03cae7c02831d64c4449ccd3d6726b8ef1f99630"),
-				types.MustNewHashFromHex("0x7b1626f019b5208d4376c3c3104b472a159fb1b43222e9c42280f8801172f8dc"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0x4acabfe38b19342d926f219b03cae7c02831d64c4449ccd3d6726b8ef1f99630"),
+				*types.MustNewHashFromHex("0x7b1626f019b5208d4376c3c3104b472a159fb1b43222e9c42280f8801172f8dc"),
 			},
 		},
 		{
 			Address: types.MustNewAddressFromHex("0xd4ebcbbdf463c9c45784603db0ddd499bc44a8b4"),
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0x2fe093918572373e9f1f0368f414dffd0043a74ae8c9fd7b0e390b26a0d20b6e"),
-				types.MustNewHashFromHex("0x7b1626f019b5208d4376c3c3104b472a159fb1b43222e9c42280f88000000000"),
-				types.MustNewHashFromHex("0x7b1626f019b5208d4376c3c3104b472a159fb1b43222e9c42280f8801172f8dc"),
-				types.MustNewHashFromHex("0x000000000000000000000000f633e7fc17e2bbe0d0965d18ec1821dcb754a3d3"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0x2fe093918572373e9f1f0368f414dffd0043a74ae8c9fd7b0e390b26a0d20b6e"),
+				*types.MustNewHashFromHex("0x7b1626f019b5208d4376c3c3104b472a159fb1b43222e9c42280f88000000000"),
+				*types.MustNewHashFromHex("0x7b1626f019b5208d4376c3c3104b472a159fb1b43222e9c42280f8801172f8dc"),
+				*types.MustNewHashFromHex("0x000000000000000000000000f633e7fc17e2bbe0d0965d18ec1821dcb754a3d3"),
 			},
 		},
 		{
 			Address: types.MustNewAddressFromHex("0xd4ebcbbdf463c9c45784603db0ddd499bc44a8b4"),
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0xc3d58168c5ae7397731d063d5bbf3d657854427343f4c083240f7aacaa2d0f62"),
-				types.MustNewHashFromHex("0x000000000000000000000000f633e7fc17e2bbe0d0965d18ec1821dcb754a3d3"),
-				types.MustNewHashFromHex("0x0000000000000000000000000000000000000000000000000000000000000000"),
-				types.MustNewHashFromHex("0x000000000000000000000000833e1d0b8bc979d49d57b65dcf18364694b16d52"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0xc3d58168c5ae7397731d063d5bbf3d657854427343f4c083240f7aacaa2d0f62"),
+				*types.MustNewHashFromHex("0x000000000000000000000000f633e7fc17e2bbe0d0965d18ec1821dcb754a3d3"),
+				*types.MustNewHashFromHex("0x0000000000000000000000000000000000000000000000000000000000000000"),
+				*types.MustNewHashFromHex("0x000000000000000000000000833e1d0b8bc979d49d57b65dcf18364694b16d52"),
 			},
 		},
 		{
 			Address: types.MustNewAddressFromHex("0xd4ebcbbdf463c9c45784603db0ddd499bc44a8b4"),
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0x35190fb7cb1f442974e3c68fa2be9cf56828d0043b1cfcfbd17b4efa85669296"),
-				types.MustNewHashFromHex("0x7b1626f019b5208d4376c3c3104b472a159fb1b43222e9c42280f88000000000"),
-				types.MustNewHashFromHex("0x7b1626f019b5208d4376c3c3104b472a159fb1b43222e9c42280f88000000000"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0x35190fb7cb1f442974e3c68fa2be9cf56828d0043b1cfcfbd17b4efa85669296"),
+				*types.MustNewHashFromHex("0x7b1626f019b5208d4376c3c3104b472a159fb1b43222e9c42280f88000000000"),
+				*types.MustNewHashFromHex("0x7b1626f019b5208d4376c3c3104b472a159fb1b43222e9c42280f88000000000"),
 			},
 		},
 		{
 			Address: types.MustNewAddressFromHex("0xd4ebcbbdf463c9c45784603db0ddd499bc44a8b4"),
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0x0d35bf721a39b614de00ca5038e1deb0cb0c69a278645e83405a7226cf80ba3c"),
-				types.MustNewHashFromHex("0x7b1626f019b5208d4376c3c3104b472a159fb1b43222e9c42280f88000000000"),
-				types.MustNewHashFromHex("0x000000000000000000000000833e1d0b8bc979d49d57b65dcf18364694b16d52"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0x0d35bf721a39b614de00ca5038e1deb0cb0c69a278645e83405a7226cf80ba3c"),
+				*types.MustNewHashFromHex("0x7b1626f019b5208d4376c3c3104b472a159fb1b43222e9c42280f88000000000"),
+				*types.MustNewHashFromHex("0x000000000000000000000000833e1d0b8bc979d49d57b65dcf18364694b16d52"),
 			},
 		},
 		{
 			Address: types.MustNewAddressFromHex("0xf633e7fc17e2bbe0d0965d18ec1821dcb754a3d3"),
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0xebd3982eafd13b820e3edb2a4abd57a82ce3b8802e0cd45637a5de51383f9fac"),
-				types.MustNewHashFromHex("0x7b1626f019b5208d4376c3c3104b472a159fb1b43222e9c42280f88000000000"),
-				types.MustNewHashFromHex("0x6f97acaae1e6497cb5c3558f7b5acfe424b8d42195dd3b546d14d2fc41f66e25"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0xebd3982eafd13b820e3edb2a4abd57a82ce3b8802e0cd45637a5de51383f9fac"),
+				*types.MustNewHashFromHex("0x7b1626f019b5208d4376c3c3104b472a159fb1b43222e9c42280f88000000000"),
+				*types.MustNewHashFromHex("0x6f97acaae1e6497cb5c3558f7b5acfe424b8d42195dd3b546d14d2fc41f66e25"),
 			},
 		},
 	}
@@ -291,44 +291,44 @@ func TestExtractExpiriesUpdatedSepoliaRenewReceipt(t *testing.T) {
 	logs := []core.Log{
 		{
 			Address: types.MustNewAddressFromHex("0xd4ebcbbdf463c9c45784603db0ddd499bc44a8b4"),
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0x3260962d42d8f7ae0af25cbfdb2983c214a859cfa2ac6df8ea29b534c267d429"),
-				types.MustNewHashFromHex("0x7b1626f019b5208d4376c3c3104b472a159fb1b43222e9c42280f88000000000"),
-				types.MustNewHashFromHex("0x000000000000000000000000000000000000000000000000000000006b3b86a8"),
-				types.MustNewHashFromHex("0x000000000000000000000000f633e7fc17e2bbe0d0965d18ec1821dcb754a3d3"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0x3260962d42d8f7ae0af25cbfdb2983c214a859cfa2ac6df8ea29b534c267d429"),
+				*types.MustNewHashFromHex("0x7b1626f019b5208d4376c3c3104b472a159fb1b43222e9c42280f88000000000"),
+				*types.MustNewHashFromHex("0x000000000000000000000000000000000000000000000000000000006b3b86a8"),
+				*types.MustNewHashFromHex("0x000000000000000000000000f633e7fc17e2bbe0d0965d18ec1821dcb754a3d3"),
 			},
 		},
 		{
 			Address: types.MustNewAddressFromHex("0xf633e7fc17e2bbe0d0965d18ec1821dcb754a3d3"),
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0xbd0c01e5bf66003280556423db4a8bf79043c146ac57f657c30049dd43316649"),
-				types.MustNewHashFromHex("0x7b1626f019b5208d4376c3c3104b472a159fb1b43222e9c42280f88000000000"),
-				types.MustNewHashFromHex("0x0000000000000000000000000000000000000000000000000000000000000000"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0xbd0c01e5bf66003280556423db4a8bf79043c146ac57f657c30049dd43316649"),
+				*types.MustNewHashFromHex("0x7b1626f019b5208d4376c3c3104b472a159fb1b43222e9c42280f88000000000"),
+				*types.MustNewHashFromHex("0x0000000000000000000000000000000000000000000000000000000000000000"),
 			},
 		},
 		{
 			Address: types.MustNewAddressFromHex("0xd4ebcbbdf463c9c45784603db0ddd499bc44a8b4"),
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0x3260962d42d8f7ae0af25cbfdb2983c214a859cfa2ac6df8ea29b534c267d429"),
-				types.MustNewHashFromHex("0x7b1626f019b5208d4376c3c3104b472a159fb1b43222e9c42280f88000000000"),
-				types.MustNewHashFromHex("0x000000000000000000000000000000000000000000000000000000006b3ba2c8"),
-				types.MustNewHashFromHex("0x000000000000000000000000f633e7fc17e2bbe0d0965d18ec1821dcb754a3d3"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0x3260962d42d8f7ae0af25cbfdb2983c214a859cfa2ac6df8ea29b534c267d429"),
+				*types.MustNewHashFromHex("0x7b1626f019b5208d4376c3c3104b472a159fb1b43222e9c42280f88000000000"),
+				*types.MustNewHashFromHex("0x000000000000000000000000000000000000000000000000000000006b3ba2c8"),
+				*types.MustNewHashFromHex("0x000000000000000000000000f633e7fc17e2bbe0d0965d18ec1821dcb754a3d3"),
 			},
 		},
 		{
 			Address: types.MustNewAddressFromHex("0xf633e7fc17e2bbe0d0965d18ec1821dcb754a3d3"),
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0xbd0c01e5bf66003280556423db4a8bf79043c146ac57f657c30049dd43316649"),
-				types.MustNewHashFromHex("0x7b1626f019b5208d4376c3c3104b472a159fb1b43222e9c42280f88000000000"),
-				types.MustNewHashFromHex("0x0100000000000000000000000000000000000000000000000000000000000000"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0xbd0c01e5bf66003280556423db4a8bf79043c146ac57f657c30049dd43316649"),
+				*types.MustNewHashFromHex("0x7b1626f019b5208d4376c3c3104b472a159fb1b43222e9c42280f88000000000"),
+				*types.MustNewHashFromHex("0x0100000000000000000000000000000000000000000000000000000000000000"),
 			},
 		},
 		{
 			Address: types.MustNewAddressFromHex("0x240b0316df57887dbbe58b586508b19e633a14aa"),
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"),
-				types.MustNewHashFromHex("0x000000000000000000000000833e1d0b8bc979d49d57b65dcf18364694b16d52"),
-				types.MustNewHashFromHex("0x00000000000000000000000084d3a426d4e12e955d1df95db0b24fe26afe39d3"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"),
+				*types.MustNewHashFromHex("0x000000000000000000000000833e1d0b8bc979d49d57b65dcf18364694b16d52"),
+				*types.MustNewHashFromHex("0x00000000000000000000000084d3a426d4e12e955d1df95db0b24fe26afe39d3"),
 			},
 		},
 	}
@@ -361,11 +361,11 @@ func TestExtractSubregistriesUpdatedSepoliaReceipt(t *testing.T) {
 	logs := []core.Log{
 		{
 			Address: types.MustNewAddressFromHex("0xd4ebcbbdf463c9c45784603db0ddd499bc44a8b4"),
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0xca9c8d517128edd416adf5719242ca6ff93ce234442d95234da53c0ae8a10540"),
-				types.MustNewHashFromHex("0x26cad4db1a82fab9e41bf5c0fbb4937a27b93786a4f27d3b9704805f00000000"),
-				types.MustNewHashFromHex("0x0000000000000000000000002c89dceb9f23826267f8e1e5fda3ee9206f7ff5b"),
-				types.MustNewHashFromHex("0x000000000000000000000000775c599edc5cd1eca91a41a44aa10cf8d70d50b1"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0xca9c8d517128edd416adf5719242ca6ff93ce234442d95234da53c0ae8a10540"),
+				*types.MustNewHashFromHex("0x26cad4db1a82fab9e41bf5c0fbb4937a27b93786a4f27d3b9704805f00000000"),
+				*types.MustNewHashFromHex("0x0000000000000000000000002c89dceb9f23826267f8e1e5fda3ee9206f7ff5b"),
+				*types.MustNewHashFromHex("0x000000000000000000000000775c599edc5cd1eca91a41a44aa10cf8d70d50b1"),
 			},
 		},
 	}
@@ -389,36 +389,36 @@ func TestExtractTokensRegeneratedSepoliaRevokeReceipt(t *testing.T) {
 	logs := []core.Log{
 		{
 			Address: types.MustNewAddressFromHex("0xd4ebcbbdf463c9c45784603db0ddd499bc44a8b4"),
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0x0d35bf721a39b614de00ca5038e1deb0cb0c69a278645e83405a7226cf80ba3c"),
-				types.MustNewHashFromHex("0xfc40f1058ccc6ad0d4ba427fb740fe6968b339a221082500fa146a7e00000000"),
-				types.MustNewHashFromHex("0x00000000000000000000000027b7764d901caa0f74bd38da51a15f9c61726e31"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0x0d35bf721a39b614de00ca5038e1deb0cb0c69a278645e83405a7226cf80ba3c"),
+				*types.MustNewHashFromHex("0xfc40f1058ccc6ad0d4ba427fb740fe6968b339a221082500fa146a7e00000000"),
+				*types.MustNewHashFromHex("0x00000000000000000000000027b7764d901caa0f74bd38da51a15f9c61726e31"),
 			},
 		},
 		{
 			Address: types.MustNewAddressFromHex("0xd4ebcbbdf463c9c45784603db0ddd499bc44a8b4"),
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0xc3d58168c5ae7397731d063d5bbf3d657854427343f4c083240f7aacaa2d0f62"),
-				types.MustNewHashFromHex("0x00000000000000000000000027b7764d901caa0f74bd38da51a15f9c61726e31"),
-				types.MustNewHashFromHex("0x00000000000000000000000027b7764d901caa0f74bd38da51a15f9c61726e31"),
-				types.MustNewHashFromHex("0x0000000000000000000000000000000000000000000000000000000000000000"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0xc3d58168c5ae7397731d063d5bbf3d657854427343f4c083240f7aacaa2d0f62"),
+				*types.MustNewHashFromHex("0x00000000000000000000000027b7764d901caa0f74bd38da51a15f9c61726e31"),
+				*types.MustNewHashFromHex("0x00000000000000000000000027b7764d901caa0f74bd38da51a15f9c61726e31"),
+				*types.MustNewHashFromHex("0x0000000000000000000000000000000000000000000000000000000000000000"),
 			},
 		},
 		{
 			Address: types.MustNewAddressFromHex("0xd4ebcbbdf463c9c45784603db0ddd499bc44a8b4"),
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0x4adeae13ec8831392865da923fda1c23d6894f7acb41defa2472480cd4b47d58"),
-				types.MustNewHashFromHex("0xfc40f1058ccc6ad0d4ba427fb740fe6968b339a221082500fa146a7e00000000"),
-				types.MustNewHashFromHex("0xfc40f1058ccc6ad0d4ba427fb740fe6968b339a221082500fa146a7e00000001"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0x4adeae13ec8831392865da923fda1c23d6894f7acb41defa2472480cd4b47d58"),
+				*types.MustNewHashFromHex("0xfc40f1058ccc6ad0d4ba427fb740fe6968b339a221082500fa146a7e00000000"),
+				*types.MustNewHashFromHex("0xfc40f1058ccc6ad0d4ba427fb740fe6968b339a221082500fa146a7e00000001"),
 			},
 		},
 		{
 			Address: types.MustNewAddressFromHex("0xd4ebcbbdf463c9c45784603db0ddd499bc44a8b4"),
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0xc3d58168c5ae7397731d063d5bbf3d657854427343f4c083240f7aacaa2d0f62"),
-				types.MustNewHashFromHex("0x00000000000000000000000027b7764d901caa0f74bd38da51a15f9c61726e31"),
-				types.MustNewHashFromHex("0x0000000000000000000000000000000000000000000000000000000000000000"),
-				types.MustNewHashFromHex("0x00000000000000000000000027b7764d901caa0f74bd38da51a15f9c61726e31"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0xc3d58168c5ae7397731d063d5bbf3d657854427343f4c083240f7aacaa2d0f62"),
+				*types.MustNewHashFromHex("0x00000000000000000000000027b7764d901caa0f74bd38da51a15f9c61726e31"),
+				*types.MustNewHashFromHex("0x0000000000000000000000000000000000000000000000000000000000000000"),
+				*types.MustNewHashFromHex("0x00000000000000000000000027b7764d901caa0f74bd38da51a15f9c61726e31"),
 			},
 		},
 	}
@@ -448,10 +448,10 @@ func TestExtractLabelsUnregistered(t *testing.T) {
 	logs := []core.Log{
 		{
 			Address: registry,
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0x5293e83951c7b759c1ef192ceed240dc2caa652e29ddbd95cafe1d88e5a9cea8"),
-				types.MustNewHashFromHex("0x3ab909183ce5dbec00bfe031c131ebe211dacb2b275c99d96167415d00000000"),
-				types.MustNewHashFromHex("0x0000000000000000000000001111111111111111111111111111111111111111"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0x5293e83951c7b759c1ef192ceed240dc2caa652e29ddbd95cafe1d88e5a9cea8"),
+				*types.MustNewHashFromHex("0x3ab909183ce5dbec00bfe031c131ebe211dacb2b275c99d96167415d00000000"),
+				*types.MustNewHashFromHex("0x0000000000000000000000001111111111111111111111111111111111111111"),
 			},
 		},
 	}
@@ -477,26 +477,23 @@ func TestExtractRejectsOrSkipsMalformedLogs(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, registered)
 
-	registered, err = ExtractLabelsRegistered([]core.Log{{Address: registry}, {Address: registry, Topics: []*types.Hash{nil}}})
+	registered, err = ExtractLabelsRegistered([]core.Log{{Address: registry}, {Address: registry, Topics: []types.Hash{{}}}})
 	require.NoError(t, err)
 	require.Empty(t, registered)
 
-	registered, err = ExtractLabelsRegistered([]core.Log{{Address: registry, Topics: []*types.Hash{labelRegistered, word, word}, Data: make([]byte, 160)}})
+	registered, err = ExtractLabelsRegistered([]core.Log{{Address: registry, Topics: []types.Hash{*labelRegistered, *word, *word}, Data: make([]byte, 160)}})
 	require.NoError(t, err)
 	require.Empty(t, registered)
 
-	_, err = ExtractLabelsRegistered([]core.Log{{Address: registry, Topics: []*types.Hash{labelRegistered, word, word, word}, Data: make([]byte, 95)}})
+	_, err = ExtractLabelsRegistered([]core.Log{{Address: registry, Topics: []types.Hash{*labelRegistered, *word, *word, *word}, Data: make([]byte, 95)}})
 	require.ErrorContains(t, err, "permissionedregistry: extractLabelsRegistered: logs[0]")
 
-	_, err = ExtractLabelsRegistered([]core.Log{{Address: registry, Topics: []*types.Hash{labelRegistered, word, word, dirtyAddress}, Data: make([]byte, 160)}})
+	_, err = ExtractLabelsRegistered([]core.Log{{Address: registry, Topics: []types.Hash{*labelRegistered, *word, *word, *dirtyAddress}, Data: make([]byte, 160)}})
 	require.ErrorContains(t, err, "permissionedregistry: extractLabelsRegistered: logs[0]")
 
-	_, err = ExtractExpiriesUpdated([]core.Log{{Address: registry, Topics: []*types.Hash{expiryUpdated, word, dirtyUint64, word}}})
+	_, err = ExtractExpiriesUpdated([]core.Log{{Address: registry, Topics: []types.Hash{*expiryUpdated, *word, *dirtyUint64, *word}}})
 	require.ErrorContains(t, err, "permissionedregistry: extractExpiriesUpdated: logs[0]")
 
-	_, err = ExtractExpiriesUpdated([]core.Log{{Address: registry, Topics: []*types.Hash{expiryUpdated, word, nil, word}}})
-	require.ErrorContains(t, err, "permissionedregistry: extractExpiriesUpdated: logs[0]")
-
-	_, err = ExtractURIsUpdated([]core.Log{{Address: registry, Topics: []*types.Hash{uriUpdated, word}, Data: make([]byte, 63)}})
+	_, err = ExtractURIsUpdated([]core.Log{{Address: registry, Topics: []types.Hash{*uriUpdated, *word}, Data: make([]byte, 63)}})
 	require.ErrorContains(t, err, "permissionedregistry: extractURIsUpdated: logs[0]")
 }

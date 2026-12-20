@@ -123,7 +123,7 @@ func TestBuildCapsBufferedGasLimit(t *testing.T) {
 }
 
 func TestBufferGasLimit(t *testing.T) {
-	max := ^uint64(0)
+	mx := ^uint64(0)
 	for _, c := range []struct {
 		n, pct, v uint64
 		err       bool
@@ -136,11 +136,11 @@ func TestBufferGasLimit(t *testing.T) {
 		{MaxTxGas - 1, 200, MaxTxGas, false},
 		{MaxTxGas + 1, 120, (MaxTxGas + 1) * 120 / 100, false},
 		{MaxTxGas + 1, 50, (MaxTxGas + 1) / 2, false},
-		{MaxTxGas, max, MaxTxGas, false},
-		{MaxTxGas + 1, max, 0, true},
-		{max, 101, 0, true},
-		{max, 100, max, false},
-		{max, 99, max/100*99 + max%100*99/100, false},
+		{MaxTxGas, mx, MaxTxGas, false},
+		{MaxTxGas + 1, mx, 0, true},
+		{mx, 101, 0, true},
+		{mx, 100, mx, false},
+		{mx, 99, mx/100*99 + mx%100*99/100, false},
 	} {
 		v, err := bufferGasLimit(c.n, c.pct)
 		if c.err {
@@ -153,9 +153,9 @@ func TestBufferGasLimit(t *testing.T) {
 }
 
 func TestBufferGasLimitMatchesBigMath(t *testing.T) {
-	max := ^uint64(0)
-	for _, n := range []uint64{0, 1, 21000, MaxTxGas / 2, MaxTxGas - 1, MaxTxGas, MaxTxGas + 1, 1 << 40, max / 2, max - 1, max} {
-		for _, pct := range []uint64{0, 1, 50, 99, 100, 101, 120, 200, 1000, max} {
+	mx := ^uint64(0)
+	for _, n := range []uint64{0, 1, 21000, MaxTxGas / 2, MaxTxGas - 1, MaxTxGas, MaxTxGas + 1, 1 << 40, mx / 2, mx - 1, mx} {
+		for _, pct := range []uint64{0, 1, 50, 99, 100, 101, 120, 200, 1000, mx} {
 			v, err := bufferGasLimit(n, pct)
 			e := new(big.Int).SetUint64(n)
 			if pct != 0 && pct != 100 {

@@ -676,7 +676,7 @@ func TestEncodeTokenOperatorsMatchesManualAggregate3(t *testing.T) {
 }
 
 func TestDecodeAddressBalances(t *testing.T) {
-	contracts := []*types.Address{bayc, cryptopunks}
+	contracts := []types.Address{*bayc, *cryptopunks}
 	bal1, _ := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(3))
 	bal2, _ := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(4))
 
@@ -701,12 +701,12 @@ func TestDecodeAddressBalancesRejectsLengthMismatch(t *testing.T) {
 		[]any{true, []byte{}},
 	})
 	require.NoError(t, err)
-	_, err = DecodeAddressBalances(testAddr1, []*types.Address{bayc, cryptopunks}, data)
+	_, err = DecodeAddressBalances(testAddr1, []types.Address{*bayc, *cryptopunks}, data)
 	require.Error(t, err)
 }
 
 func TestEncodeAddressBalancesMatchesManualAggregate3(t *testing.T) {
-	contracts := []*types.Address{bayc, cryptopunks}
+	contracts := []types.Address{*bayc, *cryptopunks}
 	got, err := EncodeAddressBalances(testAddr1, contracts, true)
 	require.NoError(t, err)
 
@@ -722,7 +722,7 @@ func TestEncodeAddressBalancesMatchesManualAggregate3(t *testing.T) {
 }
 
 func TestDecodeTokenBalances(t *testing.T) {
-	addrs := []*types.Address{testAddr1, testAddr2}
+	addrs := []types.Address{*testAddr1, *testAddr2}
 	bal1, _ := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(1))
 	bal2, _ := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(2))
 
@@ -753,7 +753,7 @@ func TestBatchDecodersKeepOtherEntriesOnMalformedData(t *testing.T) {
 		[]any{true, owner},
 	})
 	require.NoError(t, err)
-	pairs, err := DecodeOwnerPairs([]*types.Address{bayc, bayc}, []*big.Int{big.NewInt(1), big.NewInt(2)}, ownerData)
+	pairs, err := DecodeOwnerPairs([]types.Address{*bayc, *bayc}, []*big.Int{big.NewInt(1), big.NewInt(2)}, ownerData)
 	require.NoError(t, err)
 	require.Nil(t, pairs[0].Owner)
 	require.Error(t, pairs[0].Err)
@@ -767,7 +767,7 @@ func TestBatchDecodersKeepOtherEntriesOnMalformedData(t *testing.T) {
 		[]any{false, []byte{}},
 	})
 	require.NoError(t, err)
-	ab, err := DecodeAddressBalances(testAddr1, []*types.Address{bayc, bayc, bayc}, balData)
+	ab, err := DecodeAddressBalances(testAddr1, []types.Address{*bayc, *bayc, *bayc}, balData)
 	require.NoError(t, err)
 	require.Nil(t, ab.Tokens[0].Amount)
 	require.Error(t, ab.Tokens[0].Err)
@@ -783,12 +783,12 @@ func TestDecodeTokenBalancesRejectsLengthMismatch(t *testing.T) {
 		[]any{true, []byte{}},
 	})
 	require.NoError(t, err)
-	_, err = DecodeTokenBalances(bayc, []*types.Address{testAddr1, testAddr2}, data)
+	_, err = DecodeTokenBalances(bayc, []types.Address{*testAddr1, *testAddr2}, data)
 	require.Error(t, err)
 }
 
 func TestEncodeTokenBalancesMatchesManualAggregate3(t *testing.T) {
-	addrs := []*types.Address{testAddr1, testAddr2}
+	addrs := []types.Address{*testAddr1, *testAddr2}
 	got, err := EncodeTokenBalances(bayc, addrs, true)
 	require.NoError(t, err)
 
@@ -806,17 +806,17 @@ func TestEncodeTokenBalancesMatchesManualAggregate3(t *testing.T) {
 }
 
 func TestEncodeOwnerPairsRejectsLengthMismatch(t *testing.T) {
-	_, err := EncodeOwnerPairs([]*types.Address{bayc}, []*big.Int{big.NewInt(1), big.NewInt(2)}, false)
+	_, err := EncodeOwnerPairs([]types.Address{*bayc}, []*big.Int{big.NewInt(1), big.NewInt(2)}, false)
 	require.Error(t, err)
 }
 
 func TestDecodeOwnerPairsRejectsLengthMismatch(t *testing.T) {
-	_, err := DecodeOwnerPairs([]*types.Address{bayc}, []*big.Int{big.NewInt(1), big.NewInt(2)}, []byte{})
+	_, err := DecodeOwnerPairs([]types.Address{*bayc}, []*big.Int{big.NewInt(1), big.NewInt(2)}, []byte{})
 	require.Error(t, err)
 }
 
 func TestDecodeOwnerPairs(t *testing.T) {
-	contracts := []*types.Address{bayc, bayc, cryptopunks}
+	contracts := []types.Address{*bayc, *bayc, *cryptopunks}
 	tokenIds := []*big.Int{big.NewInt(1), big.NewInt(2), big.NewInt(2)}
 	owner1, _ := abi.Pack(abi.NewTypes(abi.Address), testAddr1)
 	owner2, _ := abi.Pack(abi.NewTypes(abi.Address), testAddr2)
@@ -841,7 +841,7 @@ func TestDecodeOwnerPairs(t *testing.T) {
 }
 
 func TestEncodeOwnerPairsMatchesManualAggregate3(t *testing.T) {
-	contracts := []*types.Address{bayc, cryptopunks}
+	contracts := []types.Address{*bayc, *cryptopunks}
 	tokenIds := []*big.Int{big.NewInt(1), big.NewInt(2)}
 	got, err := EncodeOwnerPairs(contracts, tokenIds, true)
 	require.NoError(t, err)

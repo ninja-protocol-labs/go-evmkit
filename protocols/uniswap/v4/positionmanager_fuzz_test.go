@@ -33,12 +33,12 @@ func FuzzExtractModifyPositionDoesNotPanic(f *testing.F) {
 
 	f.Fuzz(func(t *testing.T, topic0, topic1, topic2 []byte, data []byte) {
 		require.NotPanics(t, func() {
-			var topics []*types.Hash
+			var topics []types.Hash
 			for _, raw := range [][]byte{topic0, topic1, topic2} {
 				if raw == nil {
 					continue
 				}
-				topics = append(topics, types.NewHashFromBytes(raw))
+				topics = append(topics, *types.NewHashFromBytes(raw))
 			}
 			logs := []core.Log{{Address: testPositionManager, Topics: topics, Data: data}}
 			_, _ = ExtractModifyPosition(logs)
@@ -57,12 +57,12 @@ func FuzzExtractSubscriptionDoesNotPanic(f *testing.F) {
 
 	f.Fuzz(func(t *testing.T, topic0, topic1, topic2 []byte, data []byte) {
 		require.NotPanics(t, func() {
-			var topics []*types.Hash
+			var topics []types.Hash
 			for _, raw := range [][]byte{topic0, topic1, topic2} {
 				if raw == nil {
 					continue
 				}
-				topics = append(topics, types.NewHashFromBytes(raw))
+				topics = append(topics, *types.NewHashFromBytes(raw))
 			}
 			logs := []core.Log{{Address: testPositionManager, Topics: topics, Data: data}}
 			_, _ = ExtractSubscription(logs)
@@ -81,12 +81,12 @@ func FuzzExtractUnsubscriptionDoesNotPanic(f *testing.F) {
 
 	f.Fuzz(func(t *testing.T, topic0, topic1, topic2 []byte, data []byte) {
 		require.NotPanics(t, func() {
-			var topics []*types.Hash
+			var topics []types.Hash
 			for _, raw := range [][]byte{topic0, topic1, topic2} {
 				if raw == nil {
 					continue
 				}
-				topics = append(topics, types.NewHashFromBytes(raw))
+				topics = append(topics, *types.NewHashFromBytes(raw))
 			}
 			logs := []core.Log{{Address: testPositionManager, Topics: topics, Data: data}}
 			_, _ = ExtractUnsubscription(logs)
@@ -143,10 +143,10 @@ func FuzzExtractModifyPositionRoundTrip(f *testing.F) {
 
 		logs := []core.Log{{
 			Address: testPositionManager,
-			Topics: []*types.Hash{
-				types.NewHashFromBytes(t0[:]),
-				types.NewHashFromBytes(id),
-				types.NewHashFromBytes(sender.Bytes()),
+			Topics: []types.Hash{
+				*types.NewHashFromBytes(t0[:]),
+				*types.NewHashFromBytes(id),
+				*types.NewHashFromBytes(sender.Bytes()),
 			},
 			Data: data,
 		}}
@@ -185,10 +185,10 @@ func FuzzExtractSubscriptionRoundTrip(f *testing.F) {
 
 		logs := []core.Log{{
 			Address: testPositionManager,
-			Topics: []*types.Hash{
-				types.NewHashFromBytes(t0[:]),
-				types.NewHashFromBytes(id),
-				types.NewHashFromBytes(subscriber.Bytes()),
+			Topics: []types.Hash{
+				*types.NewHashFromBytes(t0[:]),
+				*types.NewHashFromBytes(id),
+				*types.NewHashFromBytes(subscriber.Bytes()),
 			},
 		}}
 
@@ -221,10 +221,10 @@ func FuzzExtractUnsubscriptionRoundTrip(f *testing.F) {
 
 		logs := []core.Log{{
 			Address: testPositionManager,
-			Topics: []*types.Hash{
-				types.NewHashFromBytes(t0[:]),
-				types.NewHashFromBytes(id),
-				types.NewHashFromBytes(subscriber.Bytes()),
+			Topics: []types.Hash{
+				*types.NewHashFromBytes(t0[:]),
+				*types.NewHashFromBytes(id),
+				*types.NewHashFromBytes(subscriber.Bytes()),
 			},
 		}}
 

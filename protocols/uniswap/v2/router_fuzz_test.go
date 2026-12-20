@@ -58,7 +58,7 @@ func FuzzEncodeSwapExactTokensForTokensRoundTrip(f *testing.F) {
 		}
 		amountIn := new(big.Int).SetBytes(amountInRaw)
 		amountOutMin := new(big.Int).SetBytes(amountOutMinRaw)
-		path := []*types.Address{types.NewAddressFromBytes(token0Raw), types.NewAddressFromBytes(token1Raw)}
+		path := []types.Address{*types.NewAddressFromBytes(token0Raw), *types.NewAddressFromBytes(token1Raw)}
 		to := types.NewAddressFromBytes(toRaw)
 		deadline := big.NewInt(9999999999)
 
@@ -73,8 +73,8 @@ func FuzzEncodeSwapExactTokensForTokensRoundTrip(f *testing.F) {
 		gotPath, ok := vals[2].([]any)
 		require.True(t, ok)
 		require.Len(t, gotPath, 2)
-		require.True(t, gotPath[0].(*types.Address).Equal(path[0]))
-		require.True(t, gotPath[1].(*types.Address).Equal(path[1]))
+		require.True(t, gotPath[0].(*types.Address).Equal(&path[0]))
+		require.True(t, gotPath[1].(*types.Address).Equal(&path[1]))
 		require.True(t, vals[3].(*types.Address).Equal(to))
 		require.Zero(t, deadline.Cmp(vals[4].(*big.Int)))
 	})
@@ -171,9 +171,9 @@ func FuzzRouterSwapExactETHForTokensThroughClient(f *testing.F) {
 		amountIn := new(big.Int).SetBytes(amountInRaw)
 		to := types.NewAddressFromBytes(toRaw)
 		deadline := new(big.Int).SetBytes(deadlineRaw)
-		path := make([]*types.Address, int(hops%6)+1)
+		path := make([]types.Address, int(hops%6)+1)
 		for i := range path {
-			path[i] = types.NewAddressFromBytes([]byte{byte(i + 1)})
+			path[i] = *types.NewAddressFromBytes([]byte{byte(i + 1)})
 		}
 
 		var tmpl tx.Template
@@ -270,7 +270,7 @@ func FuzzRouterReadsSurviveArbitraryResult(f *testing.F) {
 		require.True(t, (err == nil) != (weth == nil))
 		quote, err := r.Quote(t.Context(), nil, NewQuoteRequest(router, big.NewInt(1), big.NewInt(1), big.NewInt(1)))
 		require.True(t, (err == nil) != (quote == nil))
-		amounts, err := r.GetAmountsOut(t.Context(), nil, NewGetAmountsOutRequest(router, big.NewInt(1), []*types.Address{a, b}))
+		amounts, err := r.GetAmountsOut(t.Context(), nil, NewGetAmountsOutRequest(router, big.NewInt(1), []types.Address{*a, *b}))
 		require.True(t, err == nil || amounts == nil)
 		added, err := r.CallAddLiquidity(t.Context(), nil, NewAddLiquidityRequest(router, a, b, big.NewInt(1), big.NewInt(1), big.NewInt(0), big.NewInt(0), a, big.NewInt(1)))
 		require.True(t, (err == nil) != (added == nil))

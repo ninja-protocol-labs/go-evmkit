@@ -12,17 +12,14 @@ import (
 func ExtractNewOwners(logs []core.Log) ([]NewOwnerEvent, error) {
 	var events []NewOwnerEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !newOwnerEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != newOwnerEvent.TopicCount() {
+		if !newOwnerEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != newOwnerEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("eip137: extractNewOwners: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := newOwnerEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("eip137: extractNewOwners: logs[%d]: %w", i, err)
@@ -48,17 +45,14 @@ func ExtractNewOwners(logs []core.Log) ([]NewOwnerEvent, error) {
 func ExtractTransfers(logs []core.Log) ([]TransferEvent, error) {
 	var events []TransferEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !transferEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != transferEvent.TopicCount() {
+		if !transferEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != transferEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("eip137: extractTransfers: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := transferEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("eip137: extractTransfers: logs[%d]: %w", i, err)
@@ -80,17 +74,14 @@ func ExtractTransfers(logs []core.Log) ([]TransferEvent, error) {
 func ExtractNewResolvers(logs []core.Log) ([]NewResolverEvent, error) {
 	var events []NewResolverEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !newResolverEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != newResolverEvent.TopicCount() {
+		if !newResolverEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != newResolverEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("eip137: extractNewResolvers: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := newResolverEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("eip137: extractNewResolvers: logs[%d]: %w", i, err)
@@ -112,17 +103,14 @@ func ExtractNewResolvers(logs []core.Log) ([]NewResolverEvent, error) {
 func ExtractNewTTLs(logs []core.Log) ([]NewTTLEvent, error) {
 	var events []NewTTLEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !newTTLEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != newTTLEvent.TopicCount() {
+		if !newTTLEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != newTTLEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("eip137: extractNewTTLs: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := newTTLEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("eip137: extractNewTTLs: logs[%d]: %w", i, err)
@@ -144,17 +132,14 @@ func ExtractNewTTLs(logs []core.Log) ([]NewTTLEvent, error) {
 func ExtractAddrChanges(logs []core.Log) ([]AddrChangedEvent, error) {
 	var events []AddrChangedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !addrChangedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != addrChangedEvent.TopicCount() {
+		if !addrChangedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != addrChangedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("eip137: extractAddrChanges: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := addrChangedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("eip137: extractAddrChanges: logs[%d]: %w", i, err)

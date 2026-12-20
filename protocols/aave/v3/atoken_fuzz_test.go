@@ -38,7 +38,7 @@ func FuzzExtractATokenEventsNeverPanic(f *testing.F) {
 	f.Fuzz(func(t *testing.T, topic0, topic1, topic2, data []byte) {
 		log := core.Log{
 			Address: types.MustNewAddressFromHex("0x96e32dE4B1d1617B8c2AE13a88B9cC287239b13f"),
-			Topics:  []*types.Hash{types.NewHashFromBytes(topic0), types.NewHashFromBytes(topic1), types.NewHashFromBytes(topic2)},
+			Topics:  []types.Hash{*types.NewHashFromBytes(topic0), *types.NewHashFromBytes(topic1), *types.NewHashFromBytes(topic2)},
 			Data:    data,
 		}
 		transfers, err := ExtractBalanceTransfers([]core.Log{log})

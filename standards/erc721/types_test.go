@@ -374,29 +374,22 @@ func TestAddressListRequestsValidate(t *testing.T) {
 		want string
 	}{
 		{"addressBalances nil", (*AddressBalancesRequest)(nil).Validate(), "invalid request: request is nil"},
-		{"addressBalances nil multicall", NewAddressBalancesRequest(nil, a, []*types.Address{contract}, false).Validate(), "invalid request: multicall is nil"},
-		{"addressBalances nil account", NewAddressBalancesRequest(multicall, nil, []*types.Address{contract}, false).Validate(), "invalid request: account is nil"},
+		{"addressBalances nil multicall", NewAddressBalancesRequest(nil, a, []types.Address{*contract}, false).Validate(), "invalid request: multicall is nil"},
+		{"addressBalances nil account", NewAddressBalancesRequest(multicall, nil, []types.Address{*contract}, false).Validate(), "invalid request: account is nil"},
 		{"addressBalances nil list", NewAddressBalancesRequest(multicall, a, nil, false).Validate(), "invalid request: contracts is empty"},
-		{"addressBalances nil first", NewAddressBalancesRequest(multicall, a, []*types.Address{nil, contract}, false).Validate(), "invalid request: contracts[0] is nil"},
-		{"addressBalances nil last", NewAddressBalancesRequest(multicall, a, []*types.Address{contract, contract, nil}, false).Validate(), "invalid request: contracts[2] is nil"},
-		{"addressBalances valid", NewAddressBalancesRequest(multicall, a, []*types.Address{contract, contract}, true).Validate(), ""},
+		{"addressBalances valid", NewAddressBalancesRequest(multicall, a, []types.Address{*contract, *contract}, true).Validate(), ""},
 		{"tokenBalances nil", (*TokenBalancesRequest)(nil).Validate(), "invalid request: request is nil"},
-		{"tokenBalances nil multicall", NewTokenBalancesRequest(nil, contract, []*types.Address{a}, false).Validate(), "invalid request: multicall is nil"},
-		{"tokenBalances nil contract", NewTokenBalancesRequest(multicall, nil, []*types.Address{a}, false).Validate(), "invalid request: contract is nil"},
-		{"tokenBalances empty list", NewTokenBalancesRequest(multicall, contract, []*types.Address{}, false).Validate(), "invalid request: accounts is empty"},
-		{"tokenBalances nil middle", NewTokenBalancesRequest(multicall, contract, []*types.Address{a, nil, b}, false).Validate(), "invalid request: accounts[1] is nil"},
-		{"tokenBalances valid", NewTokenBalancesRequest(multicall, contract, []*types.Address{a, b}, true).Validate(), ""},
+		{"tokenBalances nil multicall", NewTokenBalancesRequest(nil, contract, []types.Address{*a}, false).Validate(), "invalid request: multicall is nil"},
+		{"tokenBalances nil contract", NewTokenBalancesRequest(multicall, nil, []types.Address{*a}, false).Validate(), "invalid request: contract is nil"},
+		{"tokenBalances empty list", NewTokenBalancesRequest(multicall, contract, []types.Address{}, false).Validate(), "invalid request: accounts is empty"},
+		{"tokenBalances valid", NewTokenBalancesRequest(multicall, contract, []types.Address{*a, *b}, true).Validate(), ""},
 		{"ownerPairs nil", (*OwnerPairsRequest)(nil).Validate(), "invalid request: request is nil"},
-		{"ownerPairs nil multicall", NewOwnerPairsRequest(nil, []*types.Address{contract}, []*big.Int{big.NewInt(1)}, false).Validate(), "invalid request: multicall is nil"},
-		{"ownerPairs contracts longer", NewOwnerPairsRequest(multicall, []*types.Address{contract, contract}, []*big.Int{big.NewInt(1)}, false).Validate(), "invalid request: contracts and tokenIDs differ in length"},
-		{"ownerPairs tokenIDs longer", NewOwnerPairsRequest(multicall, []*types.Address{contract}, []*big.Int{big.NewInt(1), big.NewInt(2)}, false).Validate(), "invalid request: contracts and tokenIDs differ in length"},
-		{"ownerPairs mismatch before nil", NewOwnerPairsRequest(multicall, []*types.Address{nil}, nil, false).Validate(), "invalid request: contracts and tokenIDs differ in length"},
+		{"ownerPairs nil multicall", NewOwnerPairsRequest(nil, []types.Address{*contract}, []*big.Int{big.NewInt(1)}, false).Validate(), "invalid request: multicall is nil"},
+		{"ownerPairs contracts longer", NewOwnerPairsRequest(multicall, []types.Address{*contract, *contract}, []*big.Int{big.NewInt(1)}, false).Validate(), "invalid request: contracts and tokenIDs differ in length"},
+		{"ownerPairs tokenIDs longer", NewOwnerPairsRequest(multicall, []types.Address{*contract}, []*big.Int{big.NewInt(1), big.NewInt(2)}, false).Validate(), "invalid request: contracts and tokenIDs differ in length"},
 		{"ownerPairs both empty", NewOwnerPairsRequest(multicall, nil, nil, false).Validate(), "invalid request: contracts is empty"},
-		{"ownerPairs nil contract", NewOwnerPairsRequest(multicall, []*types.Address{contract, nil}, []*big.Int{big.NewInt(1), big.NewInt(2)}, false).Validate(), "invalid request: contracts[1] is nil"},
-		{"ownerPairs nil tokenID", NewOwnerPairsRequest(multicall, []*types.Address{contract, contract}, []*big.Int{nil, big.NewInt(2)}, false).Validate(), "invalid request: tokenIDs[0] is nil"},
-		{"ownerPairs lower index reported first", NewOwnerPairsRequest(multicall, []*types.Address{contract, nil}, []*big.Int{nil, big.NewInt(2)}, false).Validate(), "invalid request: tokenIDs[0] is nil"},
-		{"ownerPairs contract before tokenID at same index", NewOwnerPairsRequest(multicall, []*types.Address{contract, nil}, []*big.Int{big.NewInt(1), nil}, false).Validate(), "invalid request: contracts[1] is nil"},
-		{"ownerPairs valid", NewOwnerPairsRequest(multicall, []*types.Address{contract, contract}, []*big.Int{big.NewInt(1), big.NewInt(1)}, true).Validate(), ""},
+		{"ownerPairs nil tokenID", NewOwnerPairsRequest(multicall, []types.Address{*contract, *contract}, []*big.Int{nil, big.NewInt(2)}, false).Validate(), "invalid request: tokenIDs[0] is nil"},
+		{"ownerPairs valid", NewOwnerPairsRequest(multicall, []types.Address{*contract, *contract}, []*big.Int{big.NewInt(1), big.NewInt(1)}, true).Validate(), ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if tc.want == "" {
@@ -416,7 +409,7 @@ func TestNewRequestsSetFields(t *testing.T) {
 	b := types.MustNewAddressFromHex("0xba12222222228d8ba445958a75a0704d566bf2c8")
 	id := big.NewInt(42)
 	ids := []*big.Int{big.NewInt(1), big.NewInt(2)}
-	addrs := []*types.Address{a, b}
+	addrs := []types.Address{*a, *b}
 
 	require.Equal(t, &BalanceOfRequest{Contract: contract, Owner: a}, NewBalanceOfRequest(contract, a))
 	require.Equal(t, &OwnerOfRequest{Contract: contract, TokenID: id}, NewOwnerOfRequest(contract, id))
@@ -485,12 +478,12 @@ func TestClientMethodsWrapValidateError(t *testing.T) {
 	require.EqualError(t, err, "erc721: tokenOwners: "+NewTokenOwnersRequest(multicall, contract, nil, false).Validate().Error())
 	_, err = e.TokenOperators(ctx, nil, NewTokenOperatorsRequest(multicall, contract, []*big.Int{nil}, false))
 	require.EqualError(t, err, "erc721: tokenOperators: "+NewTokenOperatorsRequest(multicall, contract, []*big.Int{nil}, false).Validate().Error())
-	_, err = e.AddressBalances(ctx, nil, NewAddressBalancesRequest(multicall, nil, []*types.Address{contract}, false))
-	require.EqualError(t, err, "erc721: addressBalances: "+NewAddressBalancesRequest(multicall, nil, []*types.Address{contract}, false).Validate().Error())
-	_, err = e.TokenBalances(ctx, nil, NewTokenBalancesRequest(multicall, contract, []*types.Address{}, false))
-	require.EqualError(t, err, "erc721: tokenBalances: "+NewTokenBalancesRequest(multicall, contract, []*types.Address{}, false).Validate().Error())
-	_, err = e.OwnerPairs(ctx, nil, NewOwnerPairsRequest(multicall, []*types.Address{contract}, nil, false))
-	require.EqualError(t, err, "erc721: ownerPairs: "+NewOwnerPairsRequest(multicall, []*types.Address{contract}, nil, false).Validate().Error())
+	_, err = e.AddressBalances(ctx, nil, NewAddressBalancesRequest(multicall, nil, []types.Address{*contract}, false))
+	require.EqualError(t, err, "erc721: addressBalances: "+NewAddressBalancesRequest(multicall, nil, []types.Address{*contract}, false).Validate().Error())
+	_, err = e.TokenBalances(ctx, nil, NewTokenBalancesRequest(multicall, contract, []types.Address{}, false))
+	require.EqualError(t, err, "erc721: tokenBalances: "+NewTokenBalancesRequest(multicall, contract, []types.Address{}, false).Validate().Error())
+	_, err = e.OwnerPairs(ctx, nil, NewOwnerPairsRequest(multicall, []types.Address{*contract}, nil, false))
+	require.EqualError(t, err, "erc721: ownerPairs: "+NewOwnerPairsRequest(multicall, []types.Address{*contract}, nil, false).Validate().Error())
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 
 	_, err = e.Approve(ctx, nil, NewApproveRequest(contract, contract, big.NewInt(1)))
