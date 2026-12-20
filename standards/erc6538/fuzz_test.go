@@ -41,7 +41,7 @@ func FuzzRegistryEntrySignRecovers(f *testing.F) {
 func FuzzCalldataRoundTrips(f *testing.F) {
 	f.Add([]byte{0x11}, uint64(1), []byte{0x01}, []byte{0x02})
 	f.Add([]byte{}, uint64(0), []byte{}, []byte{})
-	f.Add(make([]byte, 20), uint64(1<<63), make([]byte, 65), make([]byte, 66))
+	f.Add(make([]byte, 20), uint64(1)<<63, make([]byte, 65), make([]byte, 66))
 	f.Fuzz(func(t *testing.T, registrant []byte, scheme uint64, sig, meta []byte) {
 		var addr [types.AddressLength]byte
 		copy(addr[:], registrant)

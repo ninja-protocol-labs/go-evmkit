@@ -231,6 +231,16 @@ func (b *LegacyTxBuilder) Build(ctx context.Context, cfg Configurator, cli rpc.C
 		if lc.to != nil {
 			args.WithTo(lc.to.String())
 		}
+		if lc.nonce != nil {
+			args.WithNonce(encoding.Hex.EncodeUint64(*lc.nonce))
+		}
+		if lc.gasPrice != nil {
+			p, err := encoding.Hex.EncodeBig(lc.gasPrice)
+			if err != nil {
+				return nil, fmt.Errorf("tx: gasPrice: %w", err)
+			}
+			args.WithGasPrice(p)
+		}
 		elems.With(rpc.ETHEstimateGas("gasLimit", args, rpc.BlockTagLatest, lc.stateOverride, &gasLimitHex))
 	}
 

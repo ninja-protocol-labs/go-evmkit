@@ -318,6 +318,24 @@ func (b *SetCodeTxBuilder) Build(ctx context.Context, cfg Configurator, cli rpc.
 			WithTo(sc.to.String()).
 			WithAccessList(sc.accessList).
 			WithAuthorizationList(sc.authorizationList)
+		if sc.nonce != nil {
+			args.WithNonce(encoding.Hex.EncodeUint64(*sc.nonce))
+		}
+		// A tip without a fee cap fails node checks, so fees are sent only with the cap.
+		if sc.gasFeeCap != nil {
+			fc, err := encoding.Hex.EncodeBig(sc.gasFeeCap)
+			if err != nil {
+				return nil, fmt.Errorf("tx: gasFeeCap: %w", err)
+			}
+			args.WithMaxFeePerGas(fc)
+			if sc.gasTipCap != nil {
+				tc, err := encoding.Hex.EncodeBig(sc.gasTipCap)
+				if err != nil {
+					return nil, fmt.Errorf("tx: gasTipCap: %w", err)
+				}
+				args.WithMaxPriorityFeePerGas(tc)
+			}
+		}
 		elems.With(rpc.ETHEstimateGas("gasLimit", args, rpc.BlockTagLatest, sc.stateOverride, &gasLimitHex))
 	}
 

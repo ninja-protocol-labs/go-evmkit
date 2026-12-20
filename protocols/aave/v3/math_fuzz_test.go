@@ -77,7 +77,7 @@ func FuzzCompoundedInterestIsMonotonic(f *testing.F) {
 func FuzzCalculateUserAccountDataInvariants(f *testing.F) {
 	f.Add(uint64(12), uint64(8000|8250<<16|18<<48), uint64(2000_00000000), uint64(1e18), uint64(7500|7800<<16|6<<48), uint64(1_00000000), uint64(1e9), uint8(3))
 	f.Add(uint64(1), uint64(0), uint64(0), uint64(0), uint64(0), uint64(0), uint64(0), uint8(0))
-	f.Add(uint64(9), uint64(9000|9500<<16|8<<48), uint64(1), uint64(1<<63), uint64(1|2<<16|24<<48), uint64(1<<40), uint64(1<<62), uint8(0xff))
+	f.Add(uint64(9), uint64(9000|9500<<16|8<<48), uint64(1), uint64(1)<<63, uint64(1|2<<16|24<<48), uint64(1<<40), uint64(1<<62), uint8(0xff))
 
 	f.Fuzz(func(t *testing.T, rev, cfgA, priceA, balA, cfgB, priceB, debtB uint64, flags uint8) {
 		ray := new(big.Int).Exp(big.NewInt(10), big.NewInt(27), nil)
