@@ -13,6 +13,8 @@ import (
 	"strconv"
 
 	fxcbor "github.com/fxamacker/cbor/v2"
+
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 )
 
 type (
@@ -173,10 +175,10 @@ func resolve(dst, data []byte, namespace *[][]byte, depth int, budget *int) ([]b
 		}
 		count := arg
 		if major == 5 {
-			if count > math.MaxUint64/2 {
+			var overflow bool
+			if count, overflow = ops.SafeMulUint64(count, 2); overflow {
 				return nil, 0, fmt.Errorf("map of %d pairs is truncated", arg)
 			}
-			count *= 2
 		}
 		if count > uint64(len(data)-i) {
 			return nil, 0, fmt.Errorf("container of %d items is truncated", arg)
@@ -260,10 +262,7 @@ func readHead(data []byte) (byte, bool, uint64, int, error) {
 	if len(data) < 1+size {
 		return 0, false, 0, 0, fmt.Errorf("unexpected end of data")
 	}
-	var arg uint64
-	for _, b := range data[1 : 1+size] {
-		arg = arg<<8 | uint64(b)
-	}
+	arg, _ := ops.Uint64FromBytes(data[1 : 1+size])
 	return major, false, arg, 1 + size, nil
 }
 

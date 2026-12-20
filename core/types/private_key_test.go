@@ -215,3 +215,18 @@ func TestPrivateKeySign(t *testing.T) {
 		t.Error("ECRecover did not return the signer's public key")
 	}
 }
+
+func TestNewPrivateKeyFromBigBoundaries(t *testing.T) {
+	for _, n := range []*big.Int{nil, big.NewInt(0), big.NewInt(-1), new(big.Int).Lsh(big.NewInt(1), 256)} {
+		if got, err := NewPrivateKeyFromBig(n); err == nil || got != nil {
+			t.Fatalf("n %v: got %v, %v", n, got, err)
+		}
+	}
+	k, err := NewPrivateKeyFromBig(big.NewInt(1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if k.Big().Int64() != 1 {
+		t.Fatalf("Big() = %s, want 1", k.Big())
+	}
+}

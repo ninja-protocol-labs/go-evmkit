@@ -330,8 +330,7 @@ func (s *ERC4494Suite) Test03CompactSignature() {
 	deadline := big.NewInt(time.Now().Add(time.Hour).Unix())
 	sig, err := NewPermit(spender, tokenID, nonce, deadline).Sign(s.domain, s.ownerKey)
 	s.Require().NoError(err)
-	compact, err := sig.CompactBytes()
-	s.Require().NoError(err)
+	compact := sig.CompactBytes()
 	s.Require().Len(compact, 64)
 
 	signed, err := s.erc4494.Permit(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewPermitRequest(s.token, spender, tokenID, deadline, compact))

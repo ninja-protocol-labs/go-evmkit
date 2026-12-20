@@ -3,7 +3,9 @@ package types
 import (
 	"fmt"
 	"math/big"
+	"slices"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/secp256k1"
 )
@@ -47,6 +49,21 @@ func NewSignatureFromBytes(b []byte) (*Signature, error) {
 	}, nil
 }
 
+// NewSignatureFromRSV builds a Signature from r, s and a recovery id v of 0 or 1.
+func NewSignatureFromRSV(r, s *big.Int, v byte) (*Signature, error) {
+	if !ops.IsUint(r, 256) || !ops.IsUint(s, 256) {
+		return nil, fmt.Errorf("types: invalid signature: r or s is not a uint256")
+	}
+	if v > 1 {
+		return nil, fmt.Errorf("types: invalid signature recovery id: %d", v)
+	}
+	return NewSignatureFromBytes(slices.Concat(
+		r.FillBytes(make([]byte, secp256k1.SignatureScalarLen)),
+		s.FillBytes(make([]byte, secp256k1.SignatureScalarLen)),
+		[]byte{v},
+	))
+}
+
 // NewSignatureFromHex parses a hex-encoded recoverable signature (with or without a 0x prefix).
 func NewSignatureFromHex(s string) (*Signature, error) {
 	b, err := encoding.Hex.Decode(s)
@@ -58,23 +75,16 @@ func NewSignatureFromHex(s string) (*Signature, error) {
 
 // NewSignatureFromBig builds a Signature from its recoverable (r ∥ s ∥ v) encoding interpreted as a big-endian integer.
 func NewSignatureFromBig(n *big.Int) (*Signature, error) {
-	b := n.Bytes()
-	if len(b) > SignatureLength {
-		return nil, fmt.Errorf("types: invalid signature: too large")
+	if !ops.IsUint(n, SignatureLength*8) {
+		return nil, fmt.Errorf("types: invalid signature: nil, negative or too large")
 	}
-
-	buf := make([]byte, SignatureLength)
-	copy(buf[SignatureLength-len(b):], b)
-	return NewSignatureFromBytes(buf)
+	return NewSignatureFromBytes(n.FillBytes(make([]byte, SignatureLength)))
 }
 
 // Bytes returns the recoverable encoding, r ∥ s ∥ v, as a copy.
 func (s *Signature) Bytes() []byte {
 	rs := s.sig.Bytes()
-	b := make([]byte, SignatureLength)
-	copy(b, rs[:])
-	b[SignatureLength-1] = s.v
-	return b
+	return slices.Concat(rs[:], []byte{s.v})
 }
 
 // LegacyBytes returns the recoverable encoding, r ∥ s ∥ v, with v in its legacy (27/28) form.
@@ -89,14 +99,28 @@ func (s *Signature) Big() *big.Int {
 	return new(big.Int).SetBytes(s.Bytes())
 }
 
+// RBytes returns r as a 32-byte big-endian array.
+func (s *Signature) RBytes() [secp256k1.SignatureScalarLen]byte {
+	rs := s.sig.Bytes()
+	return [secp256k1.SignatureScalarLen]byte(rs[:secp256k1.SignatureScalarLen])
+}
+
+// SBytes returns s as a 32-byte big-endian array.
+func (s *Signature) SBytes() [secp256k1.SignatureScalarLen]byte {
+	rs := s.sig.Bytes()
+	return [secp256k1.SignatureScalarLen]byte(rs[secp256k1.SignatureScalarLen:])
+}
+
 // R returns the signature's r value.
 func (s *Signature) R() *big.Int {
-	return new(big.Int).SetBytes(s.Bytes()[:secp256k1.SignatureScalarLen])
+	r := s.RBytes()
+	return new(big.Int).SetBytes(r[:])
 }
 
 // S returns the signature's s value.
 func (s *Signature) S() *big.Int {
-	return new(big.Int).SetBytes(s.Bytes()[secp256k1.SignatureScalarLen:secp256k1.SignatureCompactLen])
+	b := s.SBytes()
+	return new(big.Int).SetBytes(b[:])
 }
 
 // V returns the recovery id (0 or 1).
@@ -104,32 +128,30 @@ func (s *Signature) V() *big.Int {
 	return new(big.Int).SetUint64(uint64(s.v))
 }
 
+// RecoveryID returns the recovery id, always 0 or 1.
+func (s *Signature) RecoveryID() byte {
+	return s.v
+}
+
 // LegacyV returns the recovery id encoded as a pre-EIP-155 legacy transaction v value.
 func (s *Signature) LegacyV() *big.Int {
-	return new(big.Int).Add(s.V(), big.NewInt(27))
+	return big.NewInt(int64(s.v) + 27)
 }
 
 // EIP155V returns the recovery id encoded as an EIP-155 transaction v value for the given chain id.
 func (s *Signature) EIP155V(chainID *big.Int) *big.Int {
-	v := new(big.Int).Mul(chainID, big.NewInt(2))
-	v.Add(v, big.NewInt(35))
-	v.Add(v, s.V())
-	return v
+	v := new(big.Int).Lsh(chainID, 1)
+	return v.Add(v, big.NewInt(int64(s.v)+35))
 }
 
 // CompactBytes returns the EIP-2098 compact encoding: r ∥ s, with the top bit of s set to the recovery id.
-func (s *Signature) CompactBytes() ([]byte, error) {
-	if s.v > 1 {
-		return nil, fmt.Errorf("types: compact signature: unsupported recovery id %d", s.v)
-	}
-
-	b := s.Bytes()
-	compact := make([]byte, CompactSignatureLength)
-	copy(compact, b[:CompactSignatureLength])
+func (s *Signature) CompactBytes() []byte {
+	rs := s.sig.Bytes()
+	compact := rs[:]
 	if s.v == 1 {
 		compact[secp256k1.SignatureScalarLen] |= 0x80
 	}
-	return compact, nil
+	return compact
 }
 
 // NewSignatureFromCompact parses an EIP-2098 compact (r ∥ yParityAndS) signature.
@@ -138,8 +160,7 @@ func NewSignatureFromCompact(b []byte) (*Signature, error) {
 		return nil, fmt.Errorf("types: invalid compact signature length: %d", len(b))
 	}
 
-	ss := make([]byte, secp256k1.SignatureScalarLen)
-	copy(ss, b[secp256k1.SignatureScalarLen:])
+	ss := slices.Clone(b[secp256k1.SignatureScalarLen:])
 
 	var v byte
 	if ss[0]&0x80 != 0 {
@@ -147,11 +168,7 @@ func NewSignatureFromCompact(b []byte) (*Signature, error) {
 		ss[0] &^= 0x80
 	}
 
-	full := make([]byte, SignatureLength)
-	copy(full[:secp256k1.SignatureScalarLen], b[:secp256k1.SignatureScalarLen])
-	copy(full[secp256k1.SignatureScalarLen:secp256k1.SignatureCompactLen], ss)
-	full[SignatureLength-1] = v
-	return NewSignatureFromBytes(full)
+	return NewSignatureFromBytes(slices.Concat(b[:secp256k1.SignatureScalarLen], ss, []byte{v}))
 }
 
 // Equal reports whether sig and o hold the same r, s and recovery id. It is nil-safe.

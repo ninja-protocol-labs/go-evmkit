@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"math/big"
 
-	"github.com/ninja-protocol-labs/go-evmkit/core/rlp"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
@@ -235,7 +235,7 @@ func (t *TransactionInfo) UnmarshalJSON(data []byte) error {
 				if err != nil {
 					return fmt.Errorf("core: transaction: authorizationList[%d]: v: %w", i, err)
 				}
-				if v.Cmp(new(big.Int).SetUint64(parity)) != 0 {
+				if !v.IsUint64() || v.Uint64() != parity {
 					return fmt.Errorf("core: transaction: authorizationList[%d]: v %s does not match yParity %d", i, v, parity)
 				}
 			}
@@ -253,7 +253,7 @@ func (t *TransactionInfo) UnmarshalJSON(data []byte) error {
 			if err != nil {
 				return fmt.Errorf("core: transaction: authorizationList[%d]: s: %w", i, err)
 			}
-			if out.AuthorizationList[i].Signature, err = rlp.SignatureFromRS(r, s, byte(parity)); err != nil {
+			if out.AuthorizationList[i].Signature, err = types.NewSignatureFromRSV(r, s, byte(parity)); err != nil {
 				return fmt.Errorf("core: transaction: authorizationList[%d]: %w", i, err)
 			}
 		}
@@ -302,19 +302,11 @@ func (t *TransactionInfo) UnmarshalJSON(data []byte) error {
 			if err != nil {
 				return fmt.Errorf("core: transaction: v: %w", err)
 			}
-			chainID := new(big.Int)
-			var recID byte
-			switch {
-			case v.IsUint64() && (v.Uint64() == 27 || v.Uint64() == 28):
-				recID = byte(v.Uint64() - 27)
-			case v.Cmp(big.NewInt(35)) >= 0:
-				var odd *big.Int
-				chainID, odd = new(big.Int).DivMod(new(big.Int).Sub(v, big.NewInt(35)), big.NewInt(2), new(big.Int))
-				recID = byte(odd.Uint64())
-			default:
+			chainID, recID, ok := decodeLegacyV(v)
+			if !ok {
 				return fmt.Errorf("core: transaction: invalid v %s", v)
 			}
-			sig, err := rlp.SignatureFromRS(r, s, recID)
+			sig, err := types.NewSignatureFromRSV(r, s, recID)
 			if err != nil {
 				return fmt.Errorf("core: transaction: %w", err)
 			}
@@ -322,10 +314,10 @@ func (t *TransactionInfo) UnmarshalJSON(data []byte) error {
 			out.Tx = &LegacyTx{
 				ChainID:   chainID,
 				Nonce:     out.Nonce,
-				GasPrice:  new(big.Int).Set(out.GasPrice),
+				GasPrice:  ops.BigCopy(out.GasPrice),
 				GasLimit:  out.Gas,
 				To:        out.To,
-				Value:     new(big.Int).Set(out.Value),
+				Value:     ops.BigCopy(out.Value),
 				Data:      bytes.Clone(out.Input),
 				Signature: sig,
 			}
@@ -359,24 +351,24 @@ func (t *TransactionInfo) UnmarshalJSON(data []byte) error {
 				if err != nil {
 					return fmt.Errorf("core: transaction: v: %w", err)
 				}
-				if v.Cmp(new(big.Int).SetUint64(parity)) != 0 {
+				if !v.IsUint64() || v.Uint64() != parity {
 					return fmt.Errorf("core: transaction: v %s does not match yParity %d", v, parity)
 				}
 			}
-			sig, err := rlp.SignatureFromRS(r, s, byte(parity))
+			sig, err := types.NewSignatureFromRSV(r, s, byte(parity))
 			if err != nil {
 				return fmt.Errorf("core: transaction: %w", err)
 			}
 
 			if TxType(out.Type) == DynamicFeeTxType {
 				out.Tx = &DynamicFeeTx{
-					ChainID:    new(big.Int).Set(out.ChainID),
+					ChainID:    ops.BigCopy(out.ChainID),
 					Nonce:      out.Nonce,
-					GasTipCap:  new(big.Int).Set(out.MaxPriorityFeePerGas),
-					GasFeeCap:  new(big.Int).Set(out.MaxFeePerGas),
+					GasTipCap:  ops.BigCopy(out.MaxPriorityFeePerGas),
+					GasFeeCap:  ops.BigCopy(out.MaxFeePerGas),
 					GasLimit:   out.Gas,
 					To:         out.To,
-					Value:      new(big.Int).Set(out.Value),
+					Value:      ops.BigCopy(out.Value),
 					Data:       bytes.Clone(out.Input),
 					AccessList: out.AccessList.Copy(),
 					Signature:  sig,
@@ -387,13 +379,13 @@ func (t *TransactionInfo) UnmarshalJSON(data []byte) error {
 				return fmt.Errorf("core: transaction: missing authorizationList")
 			}
 			out.Tx = &SetCodeTx{
-				ChainID:    new(big.Int).Set(out.ChainID),
+				ChainID:    ops.BigCopy(out.ChainID),
 				Nonce:      out.Nonce,
-				GasTipCap:  new(big.Int).Set(out.MaxPriorityFeePerGas),
-				GasFeeCap:  new(big.Int).Set(out.MaxFeePerGas),
+				GasTipCap:  ops.BigCopy(out.MaxPriorityFeePerGas),
+				GasFeeCap:  ops.BigCopy(out.MaxFeePerGas),
 				GasLimit:   out.Gas,
 				To:         out.To,
-				Value:      new(big.Int).Set(out.Value),
+				Value:      ops.BigCopy(out.Value),
 				Data:       bytes.Clone(out.Input),
 				AccessList: out.AccessList.Copy(),
 				AuthList:   out.AuthorizationList.Copy(),

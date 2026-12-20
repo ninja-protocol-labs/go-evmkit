@@ -57,9 +57,7 @@ func (f *Function) SelectorBytes() []byte {
 
 func (f *Function) computeSelector() Selector {
 	digest := keccak.Hash256([]byte(f.Signature())).Bytes()
-	var sel Selector
-	copy(sel[:], digest[:4])
-	return sel
+	return MustParseSelector(digest[:])
 }
 
 // EncodeCall encodes a full function call: the 4-byte selector followed by
@@ -84,13 +82,12 @@ func (f *Function) EncodeReturn(args ...any) ([]byte, error) {
 
 // DecodeCall decodes calldata from EncodeCall, requiring f.Selector() first and decoding the rest by Inputs.
 func (f *Function) DecodeCall(calldata []byte) ([]any, error) {
-	if len(calldata) < 4 {
-		return nil, fmt.Errorf("%w: calldata must be at least 4 bytes, got %d", ErrByteLengthMismatch, len(calldata))
+	sel, err := ParseSelector(calldata)
+	if err != nil {
+		return nil, fmt.Errorf("calldata: %w", err)
 	}
-	var got Selector
-	copy(got[:], calldata[:4])
-	if want := f.Selector(); got != want {
-		return nil, fmt.Errorf("%w: expected %x, got %x", ErrSelectorMismatch, want, got)
+	if !sel.Equal(f.Selector()) {
+		return nil, fmt.Errorf("%w: expected %x, got %x", ErrSelectorMismatch, f.Selector(), sel)
 	}
 
 	vals, err := Unpack(f.Inputs, calldata[4:])

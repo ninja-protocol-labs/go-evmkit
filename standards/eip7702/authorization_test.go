@@ -9,7 +9,6 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
-	"github.com/ninja-protocol-labs/go-evmkit/core/rlp"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/secp256k1"
 )
@@ -236,7 +235,7 @@ func TestCheckAuthorizationRejectsHighS(t *testing.T) {
 
 	order := secp256k1.Order()
 	n := new(big.Int).SetBytes(order[:])
-	highS, err := rlp.SignatureFromRS(auth.Signature.R(), new(big.Int).Sub(n, auth.Signature.S()), byte(auth.Signature.V().Uint64())^1)
+	highS, err := types.NewSignatureFromRSV(auth.Signature.R(), new(big.Int).Sub(n, auth.Signature.S()), byte(auth.Signature.V().Uint64())^1)
 	require.NoError(t, err)
 	auth.Signature = highS
 

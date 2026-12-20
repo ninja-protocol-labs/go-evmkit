@@ -4,7 +4,6 @@ package rlp
 
 import (
 	"fmt"
-	"math/big"
 
 	grpl "github.com/ethereum/go-ethereum/rlp"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
@@ -27,14 +26,13 @@ func Decode(data []byte, v any) error {
 	return nil
 }
 
-// FromAddress converts a to a fixed-size array; nil maps to nil.
+// FromAddress converts a nullable To address for rlp:"nil" fields, nil meaning contract creation.
 func FromAddress(a *types.Address) *[types.AddressLength]byte {
 	if a == nil {
 		return nil
 	}
 
-	var out [types.AddressLength]byte
-	copy(out[:], a.Bytes())
+	out := a.Array()
 	return &out
 }
 
@@ -44,36 +42,4 @@ func ToAddress(a *[types.AddressLength]byte) *types.Address {
 		return nil
 	}
 	return types.NewAddressFromBytes(a[:])
-}
-
-// BigOrZero returns n, or a new zero value when n is nil.
-func BigOrZero(n *big.Int) *big.Int {
-	if n == nil {
-		return new(big.Int)
-	}
-	return n
-}
-
-// SignatureFromRS builds a signature from r, s and a recovery id (0 or 1); 27/28 are not recovery ids on the wire.
-func SignatureFromRS(r, s *big.Int, recoveryID byte) (*types.Signature, error) {
-	if r.BitLen() > 256 || s.BitLen() > 256 {
-		return nil, fmt.Errorf("rlp: signature value exceeds 256 bits")
-	}
-	if recoveryID > 1 {
-		return nil, fmt.Errorf("rlp: unsupported recovery id %d", recoveryID)
-	}
-	buf := make([]byte, types.SignatureLength)
-	r.FillBytes(buf[:32])
-	s.FillBytes(buf[32:64])
-	buf[64] = recoveryID
-	return types.NewSignatureFromBytes(buf)
-}
-
-// RecoveryID returns sig's recovery id, rejecting values above 1.
-func RecoveryID(sig *types.Signature) (byte, error) {
-	v := sig.V()
-	if v.BitLen() > 1 {
-		return 0, fmt.Errorf("rlp: unsupported recovery id %s", v)
-	}
-	return byte(v.Uint64()), nil
 }

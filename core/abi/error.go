@@ -39,12 +39,10 @@ func TruncateRevertReason(s string) string {
 
 // DecodeRevert decodes data as an Error(string) reason or a Panic(uint256) message, else ErrSelectorMismatch, so parse custom errors with ParseError.
 func DecodeRevert(data []byte) (string, error) {
-	if len(data) < 4 {
-		return "", fmt.Errorf("%w: revert data must be at least 4 bytes, got %d", ErrByteLengthMismatch, len(data))
+	sel, err := ParseSelector(data)
+	if err != nil {
+		return "", fmt.Errorf("revert data: %w", err)
 	}
-
-	var sel Selector
-	copy(sel[:], data[:4])
 
 	switch sel {
 	case errorSelector:
@@ -135,13 +133,12 @@ func (e *Error) Selector() Selector {
 
 // Decode decodes revert data such as a JSON-RPC error's Data, requiring e.Selector() first and decoding the rest by Inputs.
 func (e *Error) Decode(data []byte) ([]any, error) {
-	if len(data) < 4 {
-		return nil, fmt.Errorf("%w: revert data must be at least 4 bytes, got %d", ErrByteLengthMismatch, len(data))
+	sel, err := ParseSelector(data)
+	if err != nil {
+		return nil, fmt.Errorf("revert data: %w", err)
 	}
-	var got Selector
-	copy(got[:], data[:4])
-	if want := e.Selector(); got != want {
-		return nil, fmt.Errorf("%w: expected %x, got %x", ErrSelectorMismatch, want, got)
+	if !sel.Equal(e.Selector()) {
+		return nil, fmt.Errorf("%w: expected %x, got %x", ErrSelectorMismatch, e.Selector(), sel)
 	}
 
 	vals, err := Unpack(e.Inputs, data[4:])
@@ -153,7 +150,5 @@ func (e *Error) Decode(data []byte) ([]any, error) {
 
 func (e *Error) computeSelector() Selector {
 	digest := keccak.Hash256([]byte(e.Signature())).Bytes()
-	var sel Selector
-	copy(sel[:], digest[:4])
-	return sel
+	return MustParseSelector(digest[:])
 }

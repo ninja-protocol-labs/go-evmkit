@@ -330,3 +330,34 @@ func TestDeadAddress(t *testing.T) {
 		t.Error("DeadAddress() returned a shared, mutable instance")
 	}
 }
+
+func TestAddressArray(t *testing.T) {
+	in := make([]byte, AddressLength)
+	for i := range in {
+		in[i] = byte(i + 1)
+	}
+	a := NewAddressFromBytes(in)
+
+	got := a.Array()
+	if !bytes.Equal(got[:], in) {
+		t.Fatalf("Array() = %x, want %x", got, in)
+	}
+	got[0] = 0xFF
+	if a.bytes[0] != 0x01 {
+		t.Errorf("Array() must return a copy, mutation leaked into Address")
+	}
+}
+
+func TestAddressZeroAllocs(t *testing.T) {
+	a := NewAddressFromBytes([]byte{1, 2, 3})
+	b := NewAddressFromBytes([]byte{1, 2, 3})
+	for name, f := range map[string]func(){
+		"Array":  func() { _ = a.Array() },
+		"Equal":  func() { _ = a.Equal(b) },
+		"IsZero": func() { _ = a.IsZero() },
+	} {
+		if n := testing.AllocsPerRun(100, f); n != 0 {
+			t.Errorf("%s allocates %v times", name, n)
+		}
+	}
+}

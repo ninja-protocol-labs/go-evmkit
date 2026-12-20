@@ -2,6 +2,7 @@ package types
 
 import (
 	"bytes"
+	"fmt"
 	"math/big"
 	"sync"
 	"testing"
@@ -285,7 +286,7 @@ func TestSignatureConcurrentReads(t *testing.T) {
 				}
 				_ = sig.Bytes()
 				_ = sig.LegacyBytes()
-				_, _ = sig.CompactBytes()
+				_ = sig.CompactBytes()
 			}
 		}()
 	}
@@ -331,10 +332,7 @@ func TestSignatureECRecover(t *testing.T) {
 func TestSignatureCompactRoundTrip(t *testing.T) {
 	_, _, sig := testSignature(t)
 
-	compact, err := sig.CompactBytes()
-	if err != nil {
-		t.Fatal(err)
-	}
+	compact := sig.CompactBytes()
 	if len(compact) != CompactSignatureLength {
 		t.Fatalf("compact length = %d, want %d", len(compact), CompactSignatureLength)
 	}
@@ -351,23 +349,11 @@ func TestSignatureCompactRoundTrip(t *testing.T) {
 func TestSignatureCompactEncodesRecoveryIDInTopBit(t *testing.T) {
 	_, _, sig := testSignature(t)
 
-	compact, err := sig.CompactBytes()
-	if err != nil {
-		t.Fatal(err)
-	}
+	compact := sig.CompactBytes()
 
 	gotYParity := compact[32] >> 7
 	if byte(sig.V().Uint64()) != gotYParity {
 		t.Errorf("top bit of compact[32] = %d, want recovery id %d", gotYParity, sig.V().Uint64())
-	}
-}
-
-func TestSignatureCompactRejectsHighRecoveryID(t *testing.T) {
-	_, _, sig := testSignature(t)
-	sig.v = 2
-
-	if _, err := sig.CompactBytes(); err == nil {
-		t.Error("expected an error for a recovery id above 1")
 	}
 }
 
@@ -392,17 +378,11 @@ func TestNewSignatureFromCompactRejectsWrongLength(t *testing.T) {
 func TestSignatureCompactBytesDoesNotAliasCaller(t *testing.T) {
 	_, _, sig := testSignature(t)
 
-	compact, err := sig.CompactBytes()
-	if err != nil {
-		t.Fatal(err)
-	}
+	compact := sig.CompactBytes()
 	original := bytes.Clone(compact)
 	compact[0] ^= 0xff
 
-	again, err := sig.CompactBytes()
-	if err != nil {
-		t.Fatal(err)
-	}
+	again := sig.CompactBytes()
 	if !bytes.Equal(again, original) {
 		t.Error("mutating a returned compact encoding affected a later call")
 	}
@@ -438,5 +418,141 @@ func TestSignatureCopyIsIndependent(t *testing.T) {
 	}
 	if !(&Signature{}).Copy().IsZero() {
 		t.Fatal("zero signature copy is not zero")
+	}
+}
+
+func TestNewSignatureFromRSV(t *testing.T) {
+	_, _, sig := testSignature(t)
+	got, err := NewSignatureFromRSV(sig.R(), sig.S(), byte(sig.V().Uint64()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !sig.Equal(got) {
+		t.Fatalf("got %s, want %s", got, sig)
+	}
+
+	got, err = NewSignatureFromRSV(big.NewInt(1), big.NewInt(1), 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.R().Int64() != 1 || got.S().Int64() != 1 || got.V().Int64() != 1 {
+		t.Fatalf("got r %s s %s v %s", got.R(), got.S(), got.V())
+	}
+}
+
+func TestNewSignatureFromRSVRejectsValuesOutsideUint256(t *testing.T) {
+	tooBig := new(big.Int).Lsh(big.NewInt(1), 256)
+	for _, rs := range [][2]*big.Int{
+		{big.NewInt(-5), big.NewInt(1)},
+		{big.NewInt(1), big.NewInt(-1)},
+		{nil, big.NewInt(1)},
+		{big.NewInt(1), nil},
+		{tooBig, big.NewInt(1)},
+		{big.NewInt(1), tooBig},
+	} {
+		sig, err := NewSignatureFromRSV(rs[0], rs[1], 0)
+		if err == nil || err.Error() != "types: invalid signature: r or s is not a uint256" || sig != nil {
+			t.Fatalf("r %v s %v: got %v, %v", rs[0], rs[1], sig, err)
+		}
+	}
+}
+
+func TestNewSignatureFromRSVRejectsRecoveryIDsAboveOne(t *testing.T) {
+	_, _, sig := testSignature(t)
+	for _, v := range []byte{2, 3, 27, 28, 255} {
+		got, err := NewSignatureFromRSV(sig.R(), sig.S(), v)
+		if err == nil || err.Error() != fmt.Sprintf("types: invalid signature recovery id: %d", v) || got != nil {
+			t.Fatalf("v %d: got %v, %v", v, got, err)
+		}
+	}
+}
+
+func TestNewSignatureFromRSVRejectsCurveOrder(t *testing.T) {
+	top := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1))
+	if sig, err := NewSignatureFromRSV(top, top, 0); err == nil || sig != nil {
+		t.Fatalf("got %v, %v", sig, err)
+	}
+}
+
+func TestSignatureRecoveryID(t *testing.T) {
+	for _, v := range []byte{0, 1, 27, 28} {
+		b := make([]byte, SignatureLength)
+		b[31], b[63], b[64] = 1, 1, v
+		sig, err := NewSignatureFromBytes(b)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, want := sig.RecoveryID(), v%27; got != want {
+			t.Fatalf("v %d: got %d, want %d", v, got, want)
+		}
+		if sig.RecoveryID() != byte(sig.V().Uint64()) {
+			t.Fatalf("v %d: RecoveryID %d, V %s", v, sig.RecoveryID(), sig.V())
+		}
+	}
+}
+
+func TestSignatureRBytesSBytes(t *testing.T) {
+	_, _, sig := testSignature(t)
+	b := sig.Bytes()
+	r, s := sig.RBytes(), sig.SBytes()
+	if !bytes.Equal(r[:], b[:32]) || !bytes.Equal(s[:], b[32:64]) {
+		t.Fatalf("RBytes/SBytes = %x/%x, Bytes = %x", r, s, b)
+	}
+	r[0] ^= 0xff
+	s[0] ^= 0xff
+	if r2, s2 := sig.RBytes(), sig.SBytes(); r2[0] != b[0] || s2[0] != b[32] {
+		t.Error("mutating RBytes/SBytes changed the signature")
+	}
+}
+
+func TestSignatureVValues(t *testing.T) {
+	for _, v := range []byte{0, 1} {
+		b := make([]byte, SignatureLength)
+		b[31], b[63], b[64] = 1, 1, v
+		sig, err := NewSignatureFromBytes(b)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if sig.LegacyV().Int64() != 27+int64(v) {
+			t.Fatalf("v %d: LegacyV = %s", v, sig.LegacyV())
+		}
+		for _, chainID := range []*big.Int{big.NewInt(0), big.NewInt(1), big.NewInt(137), big.NewInt(11155111), new(big.Int).Lsh(big.NewInt(1), 200)} {
+			e := new(big.Int).Mul(chainID, big.NewInt(2))
+			e.Add(e, big.NewInt(35+int64(v)))
+			if sig.EIP155V(chainID).Cmp(e) != 0 {
+				t.Fatalf("v %d chain %s: EIP155V = %s, want %s", v, chainID, sig.EIP155V(chainID), e)
+			}
+		}
+		chainID := big.NewInt(5)
+		_ = sig.EIP155V(chainID)
+		if chainID.Int64() != 5 {
+			t.Fatal("EIP155V modified chainID")
+		}
+	}
+}
+
+func TestNewSignatureFromBigRejectsNilAndNegative(t *testing.T) {
+	_, _, sig := testSignature(t)
+	for _, n := range []*big.Int{nil, big.NewInt(-1), new(big.Int).Neg(sig.Big()), new(big.Int).Lsh(big.NewInt(1), 8*SignatureLength)} {
+		if got, err := NewSignatureFromBig(n); err == nil || got != nil {
+			t.Fatalf("n %v: got %v, %v", n, got, err)
+		}
+	}
+}
+
+func TestSignatureZeroAllocs(t *testing.T) {
+	_, _, sig := testSignature(t)
+	other := sig.Copy()
+	for name, f := range map[string]func(){
+		"RecoveryID": func() { _ = sig.RecoveryID() },
+		"RBytes":     func() { _ = sig.RBytes() },
+		"SBytes":     func() { _ = sig.SBytes() },
+		"Equal":      func() { _ = sig.Equal(other) },
+		"IsZero":     func() { _ = sig.IsZero() },
+		"IsLowS":     func() { _ = sig.IsLowS() },
+	} {
+		if n := testing.AllocsPerRun(100, f); n != 0 {
+			t.Errorf("%s allocates %v times", name, n)
+		}
 	}
 }

@@ -25,7 +25,7 @@ func TopicsFromHashes(hashes []*types.Hash) ([]Topic, error) {
 		if h == nil {
 			return nil, fmt.Errorf("topics[%d] is nil", i)
 		}
-		copy(topics[i][:], h.Bytes())
+		topics[i] = h.Array()
 	}
 	return topics, nil
 }
@@ -163,8 +163,5 @@ func (e *Event) Decode(topics []Topic, data []byte) ([]any, error) {
 }
 
 func (e *Event) computeTopic0() Topic {
-	digest := keccak.Hash256([]byte(e.Signature())).Bytes()
-	var t Topic
-	copy(t[:], digest[:])
-	return t
+	return keccak.Hash256([]byte(e.Signature())).Bytes()
 }

@@ -213,34 +213,32 @@ func TestEncodeIntOutOfRangeSizeRejected(t *testing.T) {
 	require.ErrorIs(t, err, ErrUnsupportedKind)
 }
 
-func TestEncodeUintEveryNonNativeSizeCovered(t *testing.T) {
-	for size := 65; size <= 256; size++ {
-		b, ok := boundsFor(size)
-		require.True(t, ok, "size %d", size)
-		require.NotNil(t, b.uintMax)
-		require.NotNil(t, b.intMin)
-		require.NotNil(t, b.intMax)
+func TestBigIntWidthsOutsideRangeRejected(t *testing.T) {
+	for _, size := range []int{0, 257, -8} {
+		_, err := encodeUint(size, big.NewInt(1))
+		require.ErrorIs(t, err, ErrUnsupportedKind, "size %d", size)
+		_, err = encodeInt(size, big.NewInt(1))
+		require.ErrorIs(t, err, ErrUnsupportedKind, "size %d", size)
+		_, err = decodeUint(size, make([]byte, 32))
+		require.ErrorIs(t, err, ErrUnsupportedKind, "size %d", size)
+		_, err = decodeInt(size, make([]byte, 32))
+		require.ErrorIs(t, err, ErrUnsupportedKind, "size %d", size)
 	}
 }
 
-func TestBoundsForRejectsOutsideRange(t *testing.T) {
-	_, ok := boundsFor(257)
-	require.False(t, ok)
-
-	_, ok = boundsFor(0)
-	require.False(t, ok)
-
-	_, ok = boundsFor(-8)
-	require.False(t, ok)
-}
-
-func TestBoundsForCoversNonNativeSubWidths(t *testing.T) {
+func TestBigIntSubWidthsEncode(t *testing.T) {
 	for _, size := range []int{24, 40, 48, 56} {
-		b, ok := boundsFor(size)
-		require.True(t, ok, "size %d", size)
-		require.NotNil(t, b.uintMax)
-		require.NotNil(t, b.intMin)
-		require.NotNil(t, b.intMax)
+		top := new(big.Int).Lsh(big.NewInt(1), uint(size))
+		_, err := encodeUint(size, new(big.Int).Sub(top, big.NewInt(1)))
+		require.NoError(t, err, "size %d", size)
+		_, err = encodeUint(size, top)
+		require.ErrorIs(t, err, ErrIntegerOutOfRange, "size %d", size)
+
+		half := new(big.Int).Lsh(big.NewInt(1), uint(size-1))
+		_, err = encodeInt(size, new(big.Int).Neg(half))
+		require.NoError(t, err, "size %d", size)
+		_, err = encodeInt(size, half)
+		require.ErrorIs(t, err, ErrIntegerOutOfRange, "size %d", size)
 	}
 }
 
@@ -292,22 +290,21 @@ func TestEncodeIntNativeBoundaries(t *testing.T) {
 
 func TestEncodeUintBigIntBoundaries(t *testing.T) {
 	for _, size := range []int{65, 72, 128, 255, 256} {
-		m, ok := boundsFor(size)
-		require.True(t, ok)
+		uintMax := new(big.Int).Lsh(big.NewInt(1), uint(size))
 
 		got, err := encodeValue(Type{Kind: KindUint, Size: size}, big.NewInt(0))
 		require.NoError(t, err)
 		require.Len(t, got, 32)
 
-		maxValid := new(big.Int).Sub(m.uintMax, big.NewInt(1))
+		maxValid := new(big.Int).Sub(uintMax, big.NewInt(1))
 		got, err = encodeValue(Type{Kind: KindUint, Size: size}, maxValid)
 		require.NoError(t, err)
 		require.Len(t, got, 32)
 
-		_, err = encodeValue(Type{Kind: KindUint, Size: size}, m.uintMax)
+		_, err = encodeValue(Type{Kind: KindUint, Size: size}, uintMax)
 		require.ErrorIs(t, err, ErrIntegerOutOfRange)
 
-		overMax := new(big.Int).Add(m.uintMax, big.NewInt(1))
+		overMax := new(big.Int).Add(uintMax, big.NewInt(1))
 		_, err = encodeValue(Type{Kind: KindUint, Size: size}, overMax)
 		require.ErrorIs(t, err, ErrIntegerOutOfRange)
 	}
@@ -315,26 +312,27 @@ func TestEncodeUintBigIntBoundaries(t *testing.T) {
 
 func TestEncodeIntBigIntBoundaries(t *testing.T) {
 	for _, size := range []int{65, 72, 128, 255, 256} {
-		bnd, ok := boundsFor(size)
-		require.True(t, ok)
+		half := new(big.Int).Lsh(big.NewInt(1), uint(size-1))
+		intMin := new(big.Int).Neg(half)
+		intMax := new(big.Int).Sub(half, big.NewInt(1))
 
 		got, err := encodeValue(Type{Kind: KindInt, Size: size}, big.NewInt(0))
 		require.NoError(t, err)
 		require.Len(t, got, 32)
 
-		got, err = encodeValue(Type{Kind: KindInt, Size: size}, bnd.intMax)
+		got, err = encodeValue(Type{Kind: KindInt, Size: size}, intMax)
 		require.NoError(t, err)
 		require.Len(t, got, 32)
 
-		got, err = encodeValue(Type{Kind: KindInt, Size: size}, bnd.intMin)
+		got, err = encodeValue(Type{Kind: KindInt, Size: size}, intMin)
 		require.NoError(t, err)
 		require.Len(t, got, 32)
 
-		overMax := new(big.Int).Add(bnd.intMax, big.NewInt(1))
+		overMax := new(big.Int).Add(intMax, big.NewInt(1))
 		_, err = encodeValue(Type{Kind: KindInt, Size: size}, overMax)
 		require.ErrorIs(t, err, ErrIntegerOutOfRange)
 
-		underMin := new(big.Int).Sub(bnd.intMin, big.NewInt(1))
+		underMin := new(big.Int).Sub(intMin, big.NewInt(1))
 		_, err = encodeValue(Type{Kind: KindInt, Size: size}, underMin)
 		require.ErrorIs(t, err, ErrIntegerOutOfRange)
 	}
@@ -1016,7 +1014,7 @@ func rawIntWord(n *big.Int) []byte {
 	if n.Sign() >= 0 {
 		return rawUintWord(n)
 	}
-	twos := new(big.Int).Add(twoPow256, n)
+	twos := new(big.Int).Add(new(big.Int).Lsh(big.NewInt(1), 256), n)
 	word := make([]byte, 32)
 	b := twos.Bytes()
 	copy(word[32-len(b):], b)
@@ -1075,14 +1073,13 @@ func TestDecodeIntNativeBoundaries(t *testing.T) {
 
 func TestDecodeUintBigIntBoundaries(t *testing.T) {
 	for _, size := range []int{65, 72, 128, 255, 256} {
-		bnd, ok := boundsFor(size)
-		require.True(t, ok)
+		uintMax := new(big.Int).Lsh(big.NewInt(1), uint(size))
 
 		got, err := decodeUint(size, rawUintWord(big.NewInt(0)))
 		require.NoError(t, err)
 		require.Zero(t, big.NewInt(0).Cmp(got.(*big.Int)))
 
-		maxValid := new(big.Int).Sub(bnd.uintMax, big.NewInt(1))
+		maxValid := new(big.Int).Sub(uintMax, big.NewInt(1))
 		got, err = decodeUint(size, rawUintWord(maxValid))
 		require.NoError(t, err)
 		require.Zero(t, maxValid.Cmp(got.(*big.Int)))
@@ -1091,10 +1088,10 @@ func TestDecodeUintBigIntBoundaries(t *testing.T) {
 			continue
 		}
 
-		_, err = decodeUint(size, rawUintWord(bnd.uintMax))
+		_, err = decodeUint(size, rawUintWord(uintMax))
 		require.ErrorIs(t, err, ErrIntegerOutOfRange)
 
-		overMax := new(big.Int).Add(bnd.uintMax, big.NewInt(1))
+		overMax := new(big.Int).Add(uintMax, big.NewInt(1))
 		_, err = decodeUint(size, rawUintWord(overMax))
 		require.ErrorIs(t, err, ErrIntegerOutOfRange)
 	}
@@ -1102,30 +1099,31 @@ func TestDecodeUintBigIntBoundaries(t *testing.T) {
 
 func TestDecodeIntBigIntBoundaries(t *testing.T) {
 	for _, size := range []int{65, 72, 128, 255, 256} {
-		bnd, ok := boundsFor(size)
-		require.True(t, ok)
+		half := new(big.Int).Lsh(big.NewInt(1), uint(size-1))
+		intMin := new(big.Int).Neg(half)
+		intMax := new(big.Int).Sub(half, big.NewInt(1))
 
 		got, err := decodeInt(size, rawIntWord(big.NewInt(0)))
 		require.NoError(t, err)
 		require.Zero(t, big.NewInt(0).Cmp(got.(*big.Int)))
 
-		got, err = decodeInt(size, rawIntWord(bnd.intMax))
+		got, err = decodeInt(size, rawIntWord(intMax))
 		require.NoError(t, err)
-		require.Zero(t, bnd.intMax.Cmp(got.(*big.Int)))
+		require.Zero(t, intMax.Cmp(got.(*big.Int)))
 
-		got, err = decodeInt(size, rawIntWord(bnd.intMin))
+		got, err = decodeInt(size, rawIntWord(intMin))
 		require.NoError(t, err)
-		require.Zero(t, bnd.intMin.Cmp(got.(*big.Int)))
+		require.Zero(t, intMin.Cmp(got.(*big.Int)))
 
 		if size == 256 {
 			continue
 		}
 
-		overMax := new(big.Int).Add(bnd.intMax, big.NewInt(1))
+		overMax := new(big.Int).Add(intMax, big.NewInt(1))
 		_, err = decodeInt(size, rawIntWord(overMax))
 		require.ErrorIs(t, err, ErrIntegerOutOfRange)
 
-		underMin := new(big.Int).Sub(bnd.intMin, big.NewInt(1))
+		underMin := new(big.Int).Sub(intMin, big.NewInt(1))
 		_, err = decodeInt(size, rawIntWord(underMin))
 		require.ErrorIs(t, err, ErrIntegerOutOfRange)
 	}

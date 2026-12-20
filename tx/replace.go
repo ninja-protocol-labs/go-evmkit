@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core"
-	"github.com/ninja-protocol-labs/go-evmkit/core/rlp"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
@@ -211,7 +211,7 @@ func (b *SpeedUpTxBuilder) Build(ctx context.Context, cfg Configurator, client r
 			return nil, fmt.Errorf("%w: gasPrice %s, need at least %s", ErrBumpTooSmall, gasPrice, minPrice)
 		}
 		if gasPrice == nil {
-			cfg := NewLegacyTxConfigurator(nil, orig.To, nil, nil).WithChainID(new(big.Int).Set(rlp.BigOrZero(orig.ChainID))).WithNonce(orig.Nonce).WithGasLimit(orig.GasLimit)
+			cfg := NewLegacyTxConfigurator(nil, orig.To, nil, nil).WithChainID(new(big.Int).Set(ops.BigOrZero(orig.ChainID))).WithNonce(orig.Nonce).WithGasLimit(orig.GasLimit)
 			market, err := NewLegacyTxBuilder().Build(ctx, cfg, client)
 			if err != nil {
 				return nil, fmt.Errorf("tx: speed up: market price: %w", err)
@@ -227,7 +227,7 @@ func (b *SpeedUpTxBuilder) Build(ctx context.Context, cfg Configurator, client r
 			to = orig.To.Copy()
 		}
 		return &core.LegacyTx{
-			ChainID:  new(big.Int).Set(rlp.BigOrZero(orig.ChainID)),
+			ChainID:  new(big.Int).Set(ops.BigOrZero(orig.ChainID)),
 			Nonce:    orig.Nonce,
 			GasPrice: gasPrice,
 			GasLimit: orig.GasLimit,

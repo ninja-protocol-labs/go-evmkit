@@ -1,0 +1,295 @@
+package ops
+
+import (
+	"bytes"
+	"encoding/binary"
+	"math/big"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+)
+
+// go test -run '^$' -fuzz '^FuzzRanges$' -fuzztime=10s ./core/ops
+func FuzzRanges(f *testing.F) {
+	f.Add([]byte{0x80}, uint(8))
+	f.Add([]byte{0x7f, 0xff, 0xff}, uint(24))
+	f.Add([]byte{}, uint(0))
+	f.Add(make([]byte, 32), uint(256))
+	f.Fuzz(func(t *testing.T, b []byte, bits uint) {
+		if len(b) > 64 {
+			b = b[:64]
+		}
+		bits %= 520
+		u := new(big.Int).SetBytes(b)
+		top := new(big.Int).Lsh(big.NewInt(1), bits)
+		require.Equal(t, u.Cmp(top) < 0, IsUint(u, bits))
+		require.False(t, IsUint(new(big.Int).Neg(new(big.Int).Add(u, big.NewInt(1))), bits))
+
+		s := new(big.Int).Sub(u, new(big.Int).Rsh(top, 1))
+		half := new(big.Int).Rsh(top, 1)
+		want := bits > 0 && s.Cmp(new(big.Int).Neg(half)) >= 0 && s.Cmp(half) < 0
+		require.Equal(t, want, IsInt(s, bits))
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzSigned$' -fuzztime=10s ./core/ops
+func FuzzSigned(f *testing.F) {
+	f.Add([]byte{0x80})
+	f.Add([]byte{0xff, 0xff, 0xc4})
+	f.Add(make([]byte, 32))
+	f.Fuzz(func(t *testing.T, b []byte) {
+		if len(b) == 0 || len(b) > 64 {
+			return
+		}
+		x := SignedFromBytes(b)
+		require.True(t, IsInt(x, uint(len(b))*8))
+		require.Equal(t, b, SignedToBytes(x, len(b)))
+		over := new(big.Int).Lsh(big.NewInt(1), uint(len(b))*8-1)
+		require.Nil(t, SignedToBytes(over, len(b)))
+		require.Nil(t, SignedToBytes(new(big.Int).Sub(new(big.Int).Neg(over), big.NewInt(1)), len(b)))
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzSafeUint64$' -fuzztime=10s ./core/ops
+func FuzzSafeUint64(f *testing.F) {
+	f.Add(uint64(0), uint64(0))
+	f.Add(^uint64(0), uint64(1))
+	f.Add(uint64(1)<<32, uint64(1)<<32)
+	f.Fuzz(func(t *testing.T, a, b uint64) {
+		limit := new(big.Int).Lsh(big.NewInt(1), 64)
+
+		sum, overflow := SafeAddUint64(a, b)
+		want := new(big.Int).Add(new(big.Int).SetUint64(a), new(big.Int).SetUint64(b))
+		require.Equal(t, want.Cmp(limit) >= 0, overflow)
+		require.Equal(t, new(big.Int).Mod(want, limit).Uint64(), sum)
+
+		prod, overflow := SafeMulUint64(a, b)
+		want = new(big.Int).Mul(new(big.Int).SetUint64(a), new(big.Int).SetUint64(b))
+		require.Equal(t, want.Cmp(limit) >= 0, overflow)
+		require.Equal(t, new(big.Int).Mod(want, limit).Uint64(), prod)
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzUint64FromBytes$' -fuzztime=10s ./core/ops
+func FuzzUint64FromBytes(f *testing.F) {
+	f.Add([]byte{})
+	f.Add([]byte{0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff})
+	f.Add(append([]byte{1}, make([]byte, 8)...))
+	f.Fuzz(func(t *testing.T, b []byte) {
+		want := new(big.Int).SetBytes(b)
+		got, ok := Uint64FromBytes(b)
+		require.Equal(t, want.IsUint64(), ok)
+		if ok {
+			require.Equal(t, want.Uint64(), got)
+		}
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzIntFromBytes$' -fuzztime=10s ./core/ops
+func FuzzIntFromBytes(f *testing.F) {
+	f.Add([]byte{0x20}, 32)
+	f.Add([]byte{0x21}, 32)
+	f.Add([]byte{}, -1)
+	f.Fuzz(func(t *testing.T, b []byte, max int) {
+		want := new(big.Int).SetBytes(b)
+		got, ok := IntFromBytes(b, max)
+		require.Equal(t, max >= 0 && want.Cmp(big.NewInt(int64(max))) <= 0, ok)
+		if ok {
+			require.Equal(t, want.Int64(), int64(got))
+		}
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzTail$' -fuzztime=10s ./core/ops
+func FuzzTail(f *testing.F) {
+	f.Add(make([]byte, 32), uint64(0))
+	f.Add([]byte{1, 2, 3, 4, 5, 6, 7, 8}, ^uint64(0))
+	f.Add([]byte{0x80, 0, 0, 0, 0, 0, 0, 0, 0x7f}, uint64(1)<<63)
+	f.Fuzz(func(t *testing.T, b []byte, v uint64) {
+		if len(b) < 8 {
+			require.Panics(t, func() { Tail[uint64](b) })
+			require.Panics(t, func() { PutTail(b, int64(v)) })
+			return
+		}
+		n := len(b)
+		require.Equal(t, b[n-1], Tail[uint8](b))
+		require.Equal(t, int8(b[n-1]), Tail[int8](b))
+		require.Equal(t, binary.BigEndian.Uint16(b[n-2:]), Tail[uint16](b))
+		require.Equal(t, int16(binary.BigEndian.Uint16(b[n-2:])), Tail[int16](b))
+		require.Equal(t, binary.BigEndian.Uint32(b[n-4:]), Tail[uint32](b))
+		require.Equal(t, int32(binary.BigEndian.Uint32(b[n-4:])), Tail[int32](b))
+		require.Equal(t, binary.BigEndian.Uint64(b[n-8:]), Tail[uint64](b))
+		require.Equal(t, int64(binary.BigEndian.Uint64(b[n-8:])), Tail[int64](b))
+
+		head := append([]byte{}, b[:n-8]...)
+		PutTail(b, int64(v))
+		require.Equal(t, int64(v), Tail[int64](b))
+		require.Equal(t, v, Tail[uint64](b))
+		require.Equal(t, head, b[:n-8])
+
+		mid := append([]byte{}, b[:n-4]...)
+		PutTail(b, uint32(v))
+		require.Equal(t, uint32(v), Tail[uint32](b))
+		require.Equal(t, int32(v), Tail[int32](b))
+		require.Equal(t, mid, b[:n-4])
+
+		mid = append([]byte{}, b[:n-2]...)
+		PutTail(b, int16(v))
+		require.Equal(t, int16(v), Tail[int16](b))
+		require.Equal(t, uint16(v), Tail[uint16](b))
+		require.Equal(t, mid, b[:n-2])
+
+		mid = append([]byte{}, b[:n-1]...)
+		PutTail(b, uint8(v))
+		require.Equal(t, uint8(v), Tail[uint8](b))
+		require.Equal(t, int8(v), Tail[int8](b))
+		require.Equal(t, mid, b[:n-1])
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzSignedToBytes$' -fuzztime=10s ./core/ops
+func FuzzSignedToBytes(f *testing.F) {
+	f.Add([]byte{0x80}, true, uint8(1))
+	f.Add([]byte{0x7f}, false, uint8(1))
+	f.Add([]byte{0x80}, false, uint8(1))
+	f.Add(make([]byte, 40), true, uint8(32))
+	f.Fuzz(func(t *testing.T, raw []byte, neg bool, size uint8) {
+		if len(raw) > 80 {
+			raw = raw[:80]
+		}
+		n := int(size % 70)
+		x := new(big.Int).SetBytes(raw)
+		if neg {
+			x.Neg(x)
+		}
+		before := new(big.Int).Set(x)
+		out := SignedToBytes(x, n)
+		require.Zero(t, before.Cmp(x))
+		fits := false
+		if n > 0 {
+			half := new(big.Int).Lsh(big.NewInt(1), uint(n*8-1))
+			fits = x.Cmp(new(big.Int).Neg(half)) >= 0 && x.Cmp(half) < 0
+		}
+		if !fits {
+			require.Nil(t, out)
+			return
+		}
+		require.Len(t, out, n)
+		require.Zero(t, x.Cmp(SignedFromBytes(out)))
+		require.Equal(t, x.Sign() < 0, out[0]&0x80 != 0)
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzAllBytesEqual$' -fuzztime=10s ./core/ops
+func FuzzAllBytesEqual(f *testing.F) {
+	f.Add([]byte{}, byte(0))
+	f.Add([]byte{0, 0, 0}, byte(0))
+	f.Add([]byte{0xff, 0xfe}, byte(0xff))
+	f.Fuzz(func(t *testing.T, b []byte, v byte) {
+		want := true
+		for _, c := range b {
+			if c != v {
+				want = false
+			}
+		}
+		require.Equal(t, want, AllBytesEqual(b, v))
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzPow2$' -fuzztime=10s ./core/ops
+func FuzzPow2(f *testing.F) {
+	f.Add(uint16(0))
+	f.Add(uint16(255))
+	f.Add(uint16(256))
+	f.Fuzz(func(t *testing.T, n uint16) {
+		got := Pow2(uint(n))
+		require.Equal(t, int(n)+1, got.BitLen())
+		require.Equal(t, uint(n), got.TrailingZeroBits())
+		require.True(t, IsUint(got, uint(n)+1))
+		require.False(t, IsUint(got, uint(n)))
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzPad$' -fuzztime=10s ./core/ops
+func FuzzPad(f *testing.F) {
+	f.Add([]byte{}, uint8(0))
+	f.Add([]byte{1, 2}, uint8(32))
+	f.Add([]byte{0xff, 0xff, 0xff}, uint8(2))
+	f.Fuzz(func(t *testing.T, b []byte, n uint8) {
+		size := int(n)
+		if len(b) > size {
+			require.Panics(t, func() { PadLeft(b, size) })
+			require.Panics(t, func() { PadRight(b, size) })
+			return
+		}
+		left := PadLeft(b, size)
+		right := PadRight(b, size)
+		require.Len(t, left, size)
+		require.Len(t, right, size)
+		require.True(t, bytes.Equal(b, left[size-len(b):]))
+		require.True(t, bytes.Equal(b, right[:len(b)]))
+		require.True(t, AllBytesEqual(left[:size-len(b)], 0))
+		require.True(t, AllBytesEqual(right[len(b):], 0))
+		require.Zero(t, new(big.Int).SetBytes(left).Cmp(new(big.Int).SetBytes(b)))
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzBigOps$' -fuzztime=10s ./core/ops
+func FuzzBigOps(f *testing.F) {
+	f.Add([]byte{}, false, []byte{}, false, uint8(0))
+	f.Add([]byte{0x01}, true, []byte{0x02}, false, uint8(1))
+	f.Add(bytes.Repeat([]byte{0xff}, 32), false, bytes.Repeat([]byte{0xff}, 33), true, uint8(2))
+	f.Fuzz(func(t *testing.T, ab []byte, an bool, bb []byte, bn bool, nils uint8) {
+		var a, b *big.Int
+		x, y := new(big.Int).SetBytes(ab), new(big.Int).SetBytes(bb)
+		if an {
+			x.Neg(x)
+		}
+		if bn {
+			y.Neg(y)
+		}
+		if nils&1 == 0 {
+			a = new(big.Int).Set(x)
+		} else {
+			x.SetInt64(0)
+		}
+		if nils&2 == 0 {
+			b = new(big.Int).Set(y)
+		} else {
+			y.SetInt64(0)
+		}
+		c := x.Cmp(y)
+		require.Equal(t, c > 0, BigGt(a, b))
+		require.Equal(t, c < 0, BigLt(a, b))
+		require.Equal(t, c >= 0, BigGte(a, b))
+		require.Equal(t, c <= 0, BigLte(a, b))
+		require.Equal(t, c == 0, BigEq(a, b))
+		require.Equal(t, x.Sign() == 0, BigIsZero(a))
+		require.Equal(t, x.Sign() > 0, BigIsPositive(a))
+		if a == nil {
+			require.Nil(t, BigCopy(a))
+			require.Zero(t, BigOrZero(a).Sign())
+		} else {
+			c := BigCopy(a)
+			require.NotSame(t, a, c)
+			require.Zero(t, c.Cmp(a))
+			c.Add(c, big.NewInt(1))
+			require.Zero(t, a.Cmp(x))
+			require.Same(t, a, BigOrZero(a))
+		}
+		require.Zero(t, BigAdd(a, b).Cmp(new(big.Int).Add(x, y)))
+		require.Zero(t, BigSub(a, b).Cmp(new(big.Int).Sub(x, y)))
+		require.Zero(t, BigMul(a, b).Cmp(new(big.Int).Mul(x, y)))
+		if y.Sign() == 0 {
+			require.Panics(t, func() { BigQuo(a, b) })
+			return
+		}
+		require.Zero(t, BigQuo(a, b).Cmp(new(big.Int).Quo(x, y)))
+		if a != nil {
+			require.Zero(t, a.Cmp(x))
+		}
+		if b != nil {
+			require.Zero(t, b.Cmp(y))
+		}
+	})
+}

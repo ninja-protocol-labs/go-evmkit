@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math/big"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/secp256k1"
 )
@@ -41,14 +42,10 @@ func NewPublicKeyFromHex(s string) (*PublicKey, error) {
 
 // NewPublicKeyFromBig builds a PublicKey from its uncompressed SEC 1 encoding interpreted as a big-endian integer.
 func NewPublicKeyFromBig(n *big.Int) (*PublicKey, error) {
-	b := n.Bytes()
-	if len(b) > PublicKeyUncompressedLength {
-		return nil, fmt.Errorf("types: invalid public key: too large")
+	if !ops.IsUint(n, PublicKeyUncompressedLength*8) {
+		return nil, fmt.Errorf("types: invalid public key: nil, negative or too large")
 	}
-
-	buf := make([]byte, PublicKeyUncompressedLength)
-	copy(buf[PublicKeyUncompressedLength-len(b):], b)
-	return NewPublicKeyFromBytes(buf)
+	return NewPublicKeyFromBytes(n.FillBytes(make([]byte, PublicKeyUncompressedLength)))
 }
 
 // Bytes returns the compressed SEC 1 encoding: a parity byte and X.

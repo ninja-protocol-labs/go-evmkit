@@ -67,10 +67,9 @@ func FuzzEncodeUintBigInt(f *testing.F) {
 
 		got, err := encodeUint(size, x)
 
-		bnd, ok := boundsFor(size)
-		require.True(t, ok)
+		uintMax := new(big.Int).Lsh(big.NewInt(1), uint(size))
 
-		if x.Cmp(bnd.uintMax) >= 0 {
+		if x.Cmp(uintMax) >= 0 {
 			require.ErrorIs(t, err, ErrIntegerOutOfRange)
 			return
 		}
@@ -97,10 +96,11 @@ func FuzzEncodeIntBigInt(f *testing.F) {
 
 		got, err := encodeInt(size, x)
 
-		bnd, ok := boundsFor(size)
-		require.True(t, ok)
+		half := new(big.Int).Lsh(big.NewInt(1), uint(size-1))
+		intMin := new(big.Int).Neg(half)
+		intMax := new(big.Int).Sub(half, big.NewInt(1))
 
-		if x.Cmp(bnd.intMin) < 0 || x.Cmp(bnd.intMax) > 0 {
+		if x.Cmp(intMin) < 0 || x.Cmp(intMax) > 0 {
 			require.ErrorIs(t, err, ErrIntegerOutOfRange)
 			return
 		}
@@ -109,7 +109,7 @@ func FuzzEncodeIntBigInt(f *testing.F) {
 
 		gotVal := new(big.Int).SetBytes(got)
 		if got[0]&0x80 != 0 {
-			gotVal.Sub(gotVal, twoPow256)
+			gotVal.Sub(gotVal, new(big.Int).Lsh(big.NewInt(1), 256))
 		}
 		require.Zero(t, x.Cmp(gotVal))
 	})
@@ -171,31 +171,6 @@ func FuzzPackTupleMixed(f *testing.F) {
 		require.Equal(t, wantTail1, got[off1:off1+int64(len(wantTail1))])
 		require.Equal(t, wantTail2, got[off2:off2+int64(len(wantTail2))])
 		require.EqualValues(t, len(got), int(off2)+len(wantTail2))
-	})
-}
-
-// go test -run '^$' -fuzz '^FuzzBoundsFor$' -fuzztime=10s ./core/abi
-func FuzzBoundsFor(f *testing.F) {
-	f.Add(0)
-	f.Add(64)
-	f.Add(65)
-	f.Add(256)
-	f.Add(257)
-	f.Add(-100)
-
-	f.Fuzz(func(t *testing.T, size int) {
-		bnd, ok := boundsFor(size)
-		if size < 1 || size > 256 {
-			require.False(t, ok)
-			return
-		}
-		require.True(t, ok)
-		require.NotNil(t, bnd.uintMax)
-		require.NotNil(t, bnd.intMin)
-		require.NotNil(t, bnd.intMax)
-
-		wantMax := new(big.Int).Lsh(big.NewInt(1), uint(size))
-		require.Zero(t, wantMax.Cmp(bnd.uintMax))
 	})
 }
 

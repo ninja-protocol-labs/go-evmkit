@@ -55,8 +55,7 @@ func FuzzPermitSignEncodeRoundTrips(f *testing.F) {
 
 		sigBytes := sig.LegacyBytes()
 		if compact {
-			sigBytes, err = sig.CompactBytes()
-			require.NoError(t, err)
+			sigBytes = sig.CompactBytes()
 		}
 		calldata, err := EncodePermit(spender, tokenID, deadline, sigBytes)
 		require.NoError(t, err)

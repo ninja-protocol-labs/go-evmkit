@@ -22,15 +22,7 @@ func Compact(sig *types.Signature) ([]byte, error) {
 	if !sig.IsLowS() {
 		return nil, fmt.Errorf("eip2098: compact: %w", ErrHighS)
 	}
-	if sig.V().Uint64() > 1 {
-		return nil, fmt.Errorf("eip2098: compact: %w: %s", ErrInvalidRecoveryID, sig.V())
-	}
-
-	compact, err := sig.CompactBytes()
-	if err != nil {
-		return nil, fmt.Errorf("eip2098: compact: %w", err)
-	}
-	return compact, nil
+	return sig.CompactBytes(), nil
 }
 
 // Expand parses a compact signature into a signature with recovery id 0 or 1.

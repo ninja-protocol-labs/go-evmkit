@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 )
 
 // ParseType parses a canonical ABI type string, e.g. "uint256", "address[]",
@@ -147,7 +149,7 @@ func parseTypeExpr(s string, pos int) (Type, int, error) {
 	for pos < len(s) && s[pos] == '[' {
 		pos++
 		start := pos
-		for pos < len(s) && s[pos] >= '0' && s[pos] <= '9' {
+		for pos < len(s) && ops.IsDigit(s[pos]) {
 			pos++
 		}
 		if pos >= len(s) || s[pos] != ']' {
@@ -281,12 +283,13 @@ func parseParam(s string, pos int) (Type, int, error) {
 		return Type{}, pos, err
 	}
 
-	for range 2 {
-		newPos, word := skipIdentWord(s, skipSpace(s, pos))
-		if word == "" {
-			break
-		}
-		pos = newPos
+	// data location or name
+	if next, word := skipIdentWord(s, skipSpace(s, pos)); word != "" {
+		pos = next
+	}
+	// name after a data location
+	if next, word := skipIdentWord(s, skipSpace(s, pos)); word != "" {
+		pos = next
 	}
 	return t, pos, nil
 }
@@ -428,7 +431,7 @@ func skipSpace(s string, pos int) int {
 }
 
 func isIdentChar(c byte) bool {
-	return c == '_' || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')
+	return c == '_' || ops.IsAlpha(c) || ops.IsDigit(c)
 }
 
 // skipIdentWord skips a run of identifier characters starting at pos
@@ -443,8 +446,8 @@ func skipIdentWord(s string, pos int) (int, string) {
 }
 
 func isAllDigits(s string) bool {
-	for i := 0; i < len(s); i++ {
-		if s[i] < '0' || s[i] > '9' {
+	for i := range len(s) {
+		if !ops.IsDigit(s[i]) {
 			return false
 		}
 	}

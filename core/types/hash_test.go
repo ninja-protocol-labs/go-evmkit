@@ -264,3 +264,34 @@ func TestHashConcurrentReads(t *testing.T) {
 	}
 	wg.Wait()
 }
+
+func TestHashArray(t *testing.T) {
+	in := make([]byte, HashLength)
+	for i := range in {
+		in[i] = byte(i + 1)
+	}
+	h := NewHashFromBytes(in)
+
+	got := h.Array()
+	if !bytes.Equal(got[:], in) {
+		t.Fatalf("Array() = %x, want %x", got, in)
+	}
+	got[0] = 0xFF
+	if h.bytes[0] != 0x01 {
+		t.Errorf("Array() must return a copy, mutation leaked into Hash")
+	}
+}
+
+func TestHashZeroAllocs(t *testing.T) {
+	h1 := NewHashFromBytes([]byte{1, 2, 3})
+	h2 := NewHashFromBytes([]byte{1, 2, 3})
+	for name, f := range map[string]func(){
+		"Array":  func() { _ = h1.Array() },
+		"Equal":  func() { _ = h1.Equal(h2) },
+		"IsZero": func() { _ = h1.IsZero() },
+	} {
+		if n := testing.AllocsPerRun(100, f); n != 0 {
+			t.Errorf("%s allocates %v times", name, n)
+		}
+	}
+}
