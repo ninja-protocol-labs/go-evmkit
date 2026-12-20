@@ -3,6 +3,7 @@ package bind
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"math/big"
 	"net/http"
 	"net/http/httptest"
@@ -11,10 +12,18 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
+
+func TestErrInvalidRequestIsCoreSentinel(t *testing.T) {
+	require.Same(t, core.ErrInvalidRequest, ErrInvalidRequest)
+	require.ErrorIs(t, fmt.Errorf("x: %w", core.ErrInvalidRequest), ErrInvalidRequest)
+	require.ErrorIs(t, fmt.Errorf("x: %w", ErrInvalidRequest), core.ErrInvalidRequest)
+	require.EqualError(t, ErrInvalidRequest, "invalid request")
+}
 
 func TestNewCallOptions(t *testing.T) {
 	from, err := types.NewAddressFromHex("0x2222222222222222222222222222222222222222")

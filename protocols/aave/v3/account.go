@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"math/big"
 
-	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 )
 
@@ -35,7 +35,7 @@ type AccountPosition struct {
 // EMode is nil outside eMode, and Price is the category price where v3.0-v3.1 overrides it.
 func CalculateUserAccountData(revision uint64, positions []AccountPosition) (*UserAccountData, error) {
 	if revision == 0 {
-		return nil, fmt.Errorf("aavev3: calculateUserAccountData: %w: revision 0 is not a Pool revision", bind.ErrInvalidRequest)
+		return nil, fmt.Errorf("aavev3: calculateUserAccountData: %w: revision 0 is not a Pool revision", core.ErrInvalidRequest)
 	}
 	collateral, debt, ltvSum, ltSum := new(big.Int), new(big.Int), new(big.Int), new(big.Int)
 	empty := true
@@ -45,20 +45,20 @@ func CalculateUserAccountData(revision uint64, positions []AccountPosition) (*Us
 		}
 		empty = false
 		if !ops.IsUint(positions[i].Price, 256) {
-			return nil, fmt.Errorf("aavev3: calculateUserAccountData: position %d: %w: price %v is not a uint256", i, bind.ErrInvalidRequest, positions[i].Price)
+			return nil, fmt.Errorf("aavev3: calculateUserAccountData: position %d: %w: price %v is not a uint256", i, core.ErrInvalidRequest, positions[i].Price)
 		}
 		cfg := positions[i].Configuration
 		if cfg == nil || cfg.Data == nil {
-			return nil, fmt.Errorf("aavev3: calculateUserAccountData: position %d: %w: configuration is nil", i, bind.ErrInvalidRequest)
+			return nil, fmt.Errorf("aavev3: calculateUserAccountData: position %d: %w: configuration is nil", i, core.ErrInvalidRequest)
 		}
 		if err := cfg.Validate(); err != nil {
-			return nil, fmt.Errorf("aavev3: calculateUserAccountData: position %d: %w: %w", i, bind.ErrInvalidRequest, err)
+			return nil, fmt.Errorf("aavev3: calculateUserAccountData: position %d: %w: %w", i, core.ErrInvalidRequest, err)
 		}
 		unit := new(big.Int).Exp(big.NewInt(10), cfg.Decimals(), nil)
 		ltv, lt := cfg.LTV(), cfg.LiquidationThreshold()
 		if positions[i].Collateral && (revision >= revisionZeroThresholdCounted || !ops.BigIsZero(lt)) {
 			if ops.BigIsPositive(positions[i].ScaledBalance) && positions[i].NormalizedIncome != nil && ops.BigIsZero(positions[i].NormalizedIncome) {
-				return nil, fmt.Errorf("aavev3: calculateUserAccountData: position %d: %w: normalized income is zero for scaled balance %s", i, bind.ErrInvalidRequest, positions[i].ScaledBalance)
+				return nil, fmt.Errorf("aavev3: calculateUserAccountData: position %d: %w: normalized income is zero for scaled balance %s", i, core.ErrInvalidRequest, positions[i].ScaledBalance)
 			}
 			bal, err := ATokenBalance(revision, positions[i].ScaledBalance, positions[i].NormalizedIncome)
 			if err != nil {
@@ -88,7 +88,7 @@ func CalculateUserAccountData(revision uint64, positions []AccountPosition) (*Us
 			continue
 		}
 		if ops.BigIsPositive(positions[i].ScaledVariableDebt) && positions[i].NormalizedVariableDebt != nil && ops.BigIsZero(positions[i].NormalizedVariableDebt) {
-			return nil, fmt.Errorf("aavev3: calculateUserAccountData: position %d: %w: normalized variable debt is zero for scaled debt %s", i, bind.ErrInvalidRequest, positions[i].ScaledVariableDebt)
+			return nil, fmt.Errorf("aavev3: calculateUserAccountData: position %d: %w: normalized variable debt is zero for scaled debt %s", i, core.ErrInvalidRequest, positions[i].ScaledVariableDebt)
 		}
 		owed, err := VariableDebtBalance(revision, positions[i].ScaledVariableDebt, positions[i].NormalizedVariableDebt)
 		if err != nil {
@@ -96,7 +96,7 @@ func CalculateUserAccountData(revision uint64, positions []AccountPosition) (*Us
 		}
 		if revision < revisionWithoutStableDebt && positions[i].StableDebt != nil {
 			if !ops.IsUint(positions[i].StableDebt, 256) {
-				return nil, fmt.Errorf("aavev3: calculateUserAccountData: position %d: %w: stable debt %v is not a uint256", i, bind.ErrInvalidRequest, positions[i].StableDebt)
+				return nil, fmt.Errorf("aavev3: calculateUserAccountData: position %d: %w: stable debt %v is not a uint256", i, core.ErrInvalidRequest, positions[i].StableDebt)
 			}
 			owed.Add(owed, positions[i].StableDebt)
 		}
