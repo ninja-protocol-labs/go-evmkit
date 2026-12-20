@@ -97,4 +97,10 @@ func TestInitCode(t *testing.T) {
 			require.ErrorContains(t, err, "deploy: initCode: ")
 		})
 	}
+
+	var nilDeployment *ContractDeployment
+	got, err = nilDeployment.InitCode()
+	require.Nil(t, got)
+	require.EqualError(t, err, "deploy: initCode: invalid request: deployment is nil")
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 }

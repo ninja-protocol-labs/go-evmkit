@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/deploy"
@@ -21,6 +22,10 @@ var ErrDeploymentFailed = errors.New("deployment failed")
 
 // EncodeDeploy returns the calldata for deploy(deployment.InitCode(), deployment.Salt).
 func EncodeDeploy(deployment *deploy.DeterministicContractDeployment) ([]byte, error) {
+	if deployment == nil || deployment.ContractDeployment == nil {
+		return nil, fmt.Errorf("erc2470: encodeDeploy: %w: deployment is nil", bind.ErrInvalidRequest)
+	}
+
 	initCode, err := deployment.InitCode()
 	if err != nil {
 		return nil, fmt.Errorf("erc2470: encodeDeploy: %w", err)
