@@ -67,10 +67,7 @@ func DecodeRevert(data []byte) (string, error) {
 	}
 }
 
-// Error describes a Solidity custom error declaration (e.g. "error
-// InsufficientBalance(uint256 available, uint256 required)"): a selector
-// and argument list, the same shape as a function call but with no
-// return values.
+// Error describes a Solidity custom error by its selector and inputs, and is read-only after NewError since the selector is cached.
 type Error struct {
 	Name   string
 	Inputs Types
@@ -90,9 +87,7 @@ func NewError(name string, inputs Types) *Error {
 	return e
 }
 
-// ParseError parses a Solidity custom error signature, with or without a
-// leading "error" keyword, e.g. "InsufficientBalance(uint256,uint256)" or
-// "error InsufficientBalance(uint256 available, uint256 required)".
+// ParseError parses a custom error signature with or without the "error" keyword, e.g. "error InsufficientBalance(uint256 available, uint256 required)".
 func ParseError(signature string) (*Error, error) {
 	sig := strings.TrimSpace(signature)
 	if rest, ok := stripPrefix(sig, "error"); ok && len(rest) > 0 && (rest[0] == ' ' || rest[0] == '\t') {
@@ -138,9 +133,7 @@ func (e *Error) Selector() Selector {
 	return e.computeSelector()
 }
 
-// Decode decodes a revert payload (e.g. the Data field of a JSON-RPC
-// "execution reverted" error): its leading 4-byte selector must match
-// e.Selector(), and the remaining bytes are decoded according to Inputs.
+// Decode decodes revert data such as a JSON-RPC error's Data, requiring e.Selector() first and decoding the rest by Inputs.
 func (e *Error) Decode(data []byte) ([]any, error) {
 	if len(data) < 4 {
 		return nil, fmt.Errorf("%w: revert data must be at least 4 bytes, got %d", ErrByteLengthMismatch, len(data))

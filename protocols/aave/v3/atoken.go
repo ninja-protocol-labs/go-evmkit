@@ -17,7 +17,8 @@ type IAToken interface {
 	IATokenWriter
 }
 
-// AToken calls any Aave V3 aToken over a Client, whose permit domain is the token name, version "1", the chain and the aToken.
+// AToken calls any Aave V3 aToken over a Client, so build it with NewAToken and do not replace its embedded clients.
+// Its permit domain is the token name, version "1", the chain and the aToken.
 type AToken struct {
 	*erc2612.ERC2612
 	*ATokenReader

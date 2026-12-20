@@ -74,7 +74,8 @@ func (p *Planner) AppendSubPlan(sub *Planner, allowRevert bool) *Planner {
 	return p
 }
 
-// Clone returns a plan with its own step list, cloning sub-plans recursively, but the other inputs are shared, so treat them as read-only.
+// Clone returns a plan with its own step list and cloned sub-plans, but other inputs and their big.Int and slice fields stay shared.
+// Build a new input instead of changing a shared one, so changes do not show up in both plans.
 func (p *Planner) Clone() *Planner {
 	if p == nil {
 		return nil

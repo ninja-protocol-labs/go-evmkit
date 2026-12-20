@@ -10,16 +10,16 @@ import (
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
-// CallOptions configures an eth_call. A nil *CallOptions is the zero value:
-// no from, latest block, no value.
+// CallOptions configures an eth_call, where nil means no from, latest block and no value.
+// The With methods change o in place, so build options per request instead of sharing one across goroutines.
 type CallOptions struct {
-	// From is the simulated msg.sender; nil omits it.
+	// From is the simulated msg.sender, omitted when nil.
 	From *types.Address
-	// Block is the block tag or hex number; empty means rpc.BlockTagLatest.
+	// Block is the block tag or hex number, where empty means rpc.BlockTagLatest.
 	Block string
-	// Value is the simulated msg.value for payable functions; nil omits it.
+	// Value is the simulated msg.value for payable functions, omitted when nil.
 	Value *big.Int
-	// StateOverride is the eth_call state override; nil omits it.
+	// StateOverride is the eth_call state override, omitted when nil.
 	StateOverride *rpc.StateOverride
 }
 

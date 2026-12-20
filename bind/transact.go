@@ -11,12 +11,13 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
-// TransactOptions configures a signed, broadcast transaction; Signer and Template are required, and Signer determines the sender.
+// TransactOptions configures a signed, broadcast transaction, where Signer and Template are required and Signer is the sender.
+// The With methods change o in place, so build options per request instead of sharing one across goroutines.
 type TransactOptions struct {
 	Signer core.Signer
 	// Template picks the transaction type and the chain id, nonce, gas and fee settings copied onto every call it serves.
 	Template tx.Template
-	// Value is msg.value in wei; nil means zero.
+	// Value is msg.value in wei, where nil means zero.
 	Value *big.Int
 }
 
@@ -46,7 +47,8 @@ func (o *TransactOptions) From() (*types.Address, error) {
 	return from, nil
 }
 
-// Transact signs calldata to "to" (nil deploys a contract) through tx.Sign and broadcasts it; a failed broadcast still returns the signed transaction, whose Hash tracks it.
+// Transact signs calldata to "to" (nil deploys a contract) through tx.Sign and broadcasts it.
+// A failed broadcast still returns the signed transaction, whose Hash tracks it.
 func Transact(ctx context.Context, c rpc.Client, opts *TransactOptions, to *types.Address, calldata []byte) (core.Transaction, error) {
 	if opts == nil {
 		return nil, fmt.Errorf("bind: transact: %w: options is nil", ErrInvalidOptions)

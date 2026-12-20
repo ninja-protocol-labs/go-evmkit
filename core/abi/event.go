@@ -37,23 +37,17 @@ type EventParam struct {
 	Indexed bool
 }
 
-// Event describes a Solidity event declaration (e.g. "event Transfer(address
-// indexed from, address indexed to, uint256 value)"): which parameters are
-// indexed (and so live in topics) vs. not (and so live in the log's data).
+// Event describes a Solidity event and which inputs are indexed topics, and is read-only after NewEvent since the topic is cached.
 type Event struct {
 	Name      string
 	Inputs    []EventParam
 	Anonymous bool
 
-	// set once by NewEvent and never written afterwards, so concurrent
-	// reads are safe. Nil when Anonymous, since anonymous events have no
-	// signature topic.
+	// set once by NewEvent for safe concurrent reads, and nil when Anonymous since there is no signature topic.
 	t0 *Topic
 }
 
-// NewEvent builds an Event from its name, a deep copy of its parameters, and whether it's
-// anonymous (anonymous events don't reserve topics[0] for the signature
-// hash, leaving one more topic slot for indexed parameters).
+// NewEvent builds an Event from its name, a deep copy of its parameters and whether it is anonymous, which frees topics[0] for an indexed parameter.
 func NewEvent(name string, inputs []EventParam, anonymous bool) *Event {
 	var params []EventParam
 	if inputs != nil {
@@ -93,7 +87,7 @@ func (e *Event) Topic0() (Topic, bool) {
 	return *e.t0, true
 }
 
-// Matches reports whether topic0 is e's Topic0 (e.g. a log's first topic); always false for an Anonymous event.
+// Matches reports whether topic0 is e's Topic0, e.g. a log's first topic, and is always false for an Anonymous event.
 func (e *Event) Matches(topic0 Topic) bool {
 	t0, ok := e.Topic0()
 	return ok && topic0 == t0
@@ -114,13 +108,8 @@ func (e *Event) TopicCount() int {
 	return n
 }
 
-// Decode decodes a log's topics and data according to Inputs, in
-// declaration order. An indexed value-type parameter (bool/uintN/intN/
-// address/bytesN) decodes to its Go value same as a non-indexed one; an
-// indexed dynamic-type parameter (string/bytes/array/slice/tuple) can't be
-// recovered from its topic — keccak256 is one-way — so it decodes to the
-// raw Topic hash instead. Non-anonymous events expect topics[0] to be
-// Topic0().
+// Decode decodes a log's topics and data by Inputs in declaration order, expecting Topic0() first unless anonymous.
+// Indexed dynamic types (string, bytes, arrays, tuples) decode to their raw Topic hash, since keccak256 cannot be reversed.
 func (e *Event) Decode(topics []Topic, data []byte) ([]any, error) {
 	var tIdx int
 	if !e.Anonymous {

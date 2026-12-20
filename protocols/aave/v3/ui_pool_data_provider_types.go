@@ -255,7 +255,8 @@ func NewUiReservesData(reserves []UiAggregatedReserveData, baseCurrency UiBaseCu
 	}
 }
 
-// UiUserReserveData mirrors IUiPoolDataProviderV3.UserReserveData, with scaled balances and the collateral flag read at the getReservesList index, not the reserve id.
+// UiUserReserveData mirrors IUiPoolDataProviderV3.UserReserveData, whose collateral and borrow bits are read at the getReservesList index, not the reserve id.
+// When a dropped reserve shifts the list, ScaledVariableDebt is 0 for a real debt, so read positions by reserve id from the Pool and debt tokens.
 type UiUserReserveData struct {
 	UnderlyingAsset                *types.Address
 	ScaledATokenBalance            *big.Int
