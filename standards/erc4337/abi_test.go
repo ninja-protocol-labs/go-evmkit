@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/stretchr/testify/require"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
@@ -95,34 +96,18 @@ func TestSelectorsAndTopics(t *testing.T) {
 }
 
 func TestInterfaceIDs(t *testing.T) {
-	var entryPoint, stakeManager, nonceManager [4]byte
-	for _, fn := range []*abi.Function{handleOpsFn, handleAggregatedOpsFn, getUserOpHashFn, getSenderAddressFn, delegateAndRevertFn, senderCreatorFn} {
-		sel := fn.Selector()
-		for i := range entryPoint {
-			entryPoint[i] ^= sel[i]
-		}
-	}
-	for _, fn := range []*abi.Function{getDepositInfoFn, balanceOfFn, depositToFn, addStakeFn, unlockStakeFn, withdrawStakeFn, withdrawToFn} {
-		sel := fn.Selector()
-		for i := range stakeManager {
-			stakeManager[i] ^= sel[i]
-		}
-	}
-	for _, fn := range []*abi.Function{getNonceFn, incrementNonceFn} {
-		sel := fn.Selector()
-		for i := range nonceManager {
-			nonceManager[i] ^= sel[i]
-		}
-	}
+	entryPoint := erc165.NewInterfaceID(handleOpsFn.Selector(), handleAggregatedOpsFn.Selector(), getUserOpHashFn.Selector(), getSenderAddressFn.Selector(), delegateAndRevertFn.Selector(), senderCreatorFn.Selector())
+	stakeManager := erc165.NewInterfaceID(getDepositInfoFn.Selector(), balanceOfFn.Selector(), depositToFn.Selector(), addStakeFn.Selector(), unlockStakeFn.Selector(), withdrawStakeFn.Selector(), withdrawToFn.Selector())
+	nonceManager := erc165.NewInterfaceID(getNonceFn.Selector(), incrementNonceFn.Selector())
 
 	require.Equal(t, InterfaceIDIEntryPoint, entryPoint)
 	require.Equal(t, InterfaceIDIStakeManager, stakeManager)
 	require.Equal(t, InterfaceIDINonceManager, nonceManager)
-	require.Equal(t, InterfaceIDEntryPoint, [4]byte{entryPoint[0] ^ stakeManager[0] ^ nonceManager[0], entryPoint[1] ^ stakeManager[1] ^ nonceManager[1], entryPoint[2] ^ stakeManager[2] ^ nonceManager[2], entryPoint[3] ^ stakeManager[3] ^ nonceManager[3]})
+	require.Equal(t, InterfaceIDEntryPoint, erc165.NewInterfaceID(abi.Selector(entryPoint), abi.Selector(stakeManager), abi.Selector(nonceManager)))
 
 	current := getCurrentUserOpHashFn.Selector()
-	require.Equal(t, InterfaceIDIEntryPointV09, [4]byte{entryPoint[0] ^ current[0], entryPoint[1] ^ current[1], entryPoint[2] ^ current[2], entryPoint[3] ^ current[3]})
-	require.Equal(t, InterfaceIDEntryPointV09, [4]byte{InterfaceIDEntryPoint[0] ^ current[0], InterfaceIDEntryPoint[1] ^ current[1], InterfaceIDEntryPoint[2] ^ current[2], InterfaceIDEntryPoint[3] ^ current[3]})
+	require.Equal(t, InterfaceIDIEntryPointV09, erc165.NewInterfaceID(abi.Selector(entryPoint), current))
+	require.Equal(t, InterfaceIDEntryPointV09, erc165.NewInterfaceID(abi.Selector(InterfaceIDEntryPoint), current))
 }
 
 func TestDomainSeparatorMatchesSepolia(t *testing.T) {

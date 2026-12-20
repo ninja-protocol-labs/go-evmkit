@@ -12,6 +12,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
@@ -48,13 +49,13 @@ const MaxNonceKeyBits = 192
 // InterfaceIDIEntryPoint, etc. are the ERC-165 ids EntryPoint v0.8 reports, and InterfaceIDEntryPoint is the XOR of the three.
 // v0.9 adds getCurrentUserOpHash to IEntryPoint.
 var (
-	InterfaceIDIEntryPoint   = [4]byte{0x98, 0x9c, 0xcc, 0x58}
-	InterfaceIDIStakeManager = [4]byte{0xcf, 0x28, 0xef, 0x97}
-	InterfaceIDINonceManager = [4]byte{0x3e, 0x84, 0xf0, 0x21}
-	InterfaceIDEntryPoint    = [4]byte{0x69, 0x30, 0xd3, 0xee}
+	InterfaceIDIEntryPoint   = erc165.InterfaceID{0x98, 0x9c, 0xcc, 0x58}
+	InterfaceIDIStakeManager = erc165.InterfaceID{0xcf, 0x28, 0xef, 0x97}
+	InterfaceIDINonceManager = erc165.InterfaceID{0x3e, 0x84, 0xf0, 0x21}
+	InterfaceIDEntryPoint    = erc165.InterfaceID{0x69, 0x30, 0xd3, 0xee}
 
-	InterfaceIDIEntryPointV09 = [4]byte{0x28, 0x3f, 0x54, 0x89}
-	InterfaceIDEntryPointV09  = [4]byte{0xd9, 0x93, 0x4b, 0x3f}
+	InterfaceIDIEntryPointV09 = erc165.InterfaceID{0x28, 0x3f, 0x54, 0x89}
+	InterfaceIDEntryPointV09  = erc165.InterfaceID{0xd9, 0x93, 0x4b, 0x3f}
 )
 
 var (

@@ -211,7 +211,7 @@ func (s *ERC6551Suite) Test02CreateAccountDeploysTheSpecLayout() {
 	s.Require().Zero(token.ChainID.Cmp(s.ChainID))
 	s.Require().True(token.TokenContract.Equal(s.token))
 	s.Require().Zero(token.TokenID.Cmp(s.tokenID))
-	for _, id := range [][4]byte{{0x01, 0xff, 0xc9, 0xa7}, AccountInterfaceID, ExecutableInterfaceID} {
+	for _, id := range []erc165.InterfaceID{{0x01, 0xff, 0xc9, 0xa7}, AccountInterfaceID, ExecutableInterfaceID} {
 		ok, err := s.erc6551.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(s.account, id))
 		s.Require().NoError(err)
 		s.Require().True(ok)

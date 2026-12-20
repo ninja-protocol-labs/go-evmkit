@@ -7,6 +7,7 @@ import (
 	"math/big"
 	"testing"
 
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/stretchr/testify/require"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
@@ -40,11 +41,11 @@ func TestInterfaceIDs(t *testing.T) {
 		})
 	}
 
-	require.Equal(t, ITemporalRegistryID, [4]byte(findExpiryFn.SelectorBytes()))
-	require.Equal(t, IOwnedRegistryID, [4]byte(findOwnerFn.SelectorBytes()))
-	require.Equal(t, ITokenizedRegistryID, [4]byte(findTokenIDFn.SelectorBytes()))
-	require.Equal(t, IERC1155SingletonID, [4]byte(ownerOfFn.SelectorBytes()))
-	require.Equal(t, IContractNamerID, [4]byte(isContractNamerFn.SelectorBytes()))
+	require.Equal(t, ITemporalRegistryID, erc165.NewInterfaceID(findExpiryFn.Selector()))
+	require.Equal(t, IOwnedRegistryID, erc165.NewInterfaceID(findOwnerFn.Selector()))
+	require.Equal(t, ITokenizedRegistryID, erc165.NewInterfaceID(findTokenIDFn.Selector()))
+	require.Equal(t, IERC1155SingletonID, erc165.NewInterfaceID(ownerOfFn.Selector()))
+	require.Equal(t, IContractNamerID, erc165.NewInterfaceID(isContractNamerFn.Selector()))
 }
 
 func TestRoleNybbles(t *testing.T) {

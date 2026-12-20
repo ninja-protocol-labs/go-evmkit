@@ -7,6 +7,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 )
 
 // ExtractResolversCreated pulls every ResolverCreated log out of logs, to be filtered by Contract afterward.
@@ -317,7 +318,7 @@ func ExtractInterfacesUpdated(logs []core.Log) ([]InterfaceUpdatedEvent, error) 
 		if !ok {
 			return nil, fmt.Errorf("permissionedresolver: extractInterfacesUpdated: logs[%d]: unexpected decoded type for implementer: %T", i, vals[2])
 		}
-		events = append(events, *NewInterfaceUpdatedEvent(log.Address, recordID, [4]byte(interfaceID), implementer))
+		events = append(events, *NewInterfaceUpdatedEvent(log.Address, recordID, erc165.InterfaceID(interfaceID), implementer))
 	}
 	return events, nil
 }

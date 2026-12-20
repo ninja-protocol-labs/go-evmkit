@@ -3,6 +3,7 @@ package eip634
 import (
 	"testing"
 
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/stretchr/testify/require"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
@@ -12,8 +13,8 @@ import (
 func TestSelectorAndInterfaceID(t *testing.T) {
 	require.Equal(t, "text(bytes32,string)", textFn.Signature())
 	require.Equal(t, "0x59d1d43c", textFn.Selector().String())
-	require.Equal(t, "0x59d1d43c", encoding.Hex.EncodePrefixed(TextInterfaceID[:]))
-	require.Equal(t, [4]byte(textFn.Selector()), TextInterfaceID)
+	require.Equal(t, "0x59d1d43c", TextInterfaceID.String())
+	require.Equal(t, erc165.NewInterfaceID(textFn.Selector()), TextInterfaceID)
 }
 
 func TestEncodeText(t *testing.T) {

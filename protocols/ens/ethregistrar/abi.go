@@ -10,14 +10,15 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc20"
 )
 
 // Interface ids the deployed ETHRegistrar reports through supportsInterface.
 var (
-	IETHRegistrarID            = [4]byte{0xc1, 0x40, 0x1b, 0x80}
-	IETHRenewerID              = [4]byte{0x37, 0xe6, 0xa5, 0x67}
-	IRentPriceOracleProviderID = [4]byte{0x7b, 0x39, 0xba, 0x16}
+	IETHRegistrarID            = erc165.InterfaceID{0xc1, 0x40, 0x1b, 0x80}
+	IETHRenewerID              = erc165.InterfaceID{0x37, 0xe6, 0xa5, 0x67}
+	IRentPriceOracleProviderID = erc165.InterfaceID{0x7b, 0x39, 0xba, 0x16}
 )
 
 var (

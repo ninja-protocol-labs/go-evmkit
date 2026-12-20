@@ -4,6 +4,7 @@ import (
 	"math/big"
 	"testing"
 
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/stretchr/testify/require"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
@@ -13,8 +14,8 @@ import (
 func TestSelectorAndInterfaceID(t *testing.T) {
 	require.Equal(t, "ABI(bytes32,uint256)", abiFn.Signature())
 	require.Equal(t, "0x2203ab56", abiFn.Selector().String())
-	require.Equal(t, "0x2203ab56", encoding.Hex.EncodePrefixed(ABIInterfaceID[:]))
-	require.Equal(t, [4]byte(abiFn.Selector()), ABIInterfaceID)
+	require.Equal(t, "0x2203ab56", ABIInterfaceID.String())
+	require.Equal(t, erc165.NewInterfaceID(abiFn.Selector()), ABIInterfaceID)
 }
 
 func TestEncodeABI(t *testing.T) {

@@ -5,6 +5,7 @@ import (
 	"math/big"
 	"testing"
 
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/stretchr/testify/require"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
@@ -18,26 +19,19 @@ import (
 func TestInterfaceIDsAreSelectorXORs(t *testing.T) {
 	cases := []struct {
 		name string
-		id   [4]byte
-		fns  []*abi.Function
+		id   erc165.InterfaceID
+		sels []abi.Selector
 	}{
-		{"IERC7579Execution", IERC7579ExecutionID, []*abi.Function{executeFn, executeFromExecutorFn}},
-		{"IERC7579AccountConfig", IERC7579AccountConfigID, []*abi.Function{accountIDFn, supportsExecutionModeFn, supportsModuleFn}},
-		{"IERC7579ModuleConfig", IERC7579ModuleConfigID, []*abi.Function{installModuleFn, uninstallModuleFn, isModuleInstalledFn}},
-		{"IERC7579Module", IERC7579ModuleID, []*abi.Function{onInstallFn, onUninstallFn, isModuleTypeFn}},
-		{"IERC7579Validator", IERC7579ValidatorID, []*abi.Function{validateUserOpFn, isValidSignatureWithSenderFn}},
-		{"IERC7579Hook", IERC7579HookID, []*abi.Function{preCheckFn, postCheckFn}},
+		{"IERC7579Execution", IERC7579ExecutionID, []abi.Selector{executeFn.Selector(), executeFromExecutorFn.Selector()}},
+		{"IERC7579AccountConfig", IERC7579AccountConfigID, []abi.Selector{accountIDFn.Selector(), supportsExecutionModeFn.Selector(), supportsModuleFn.Selector()}},
+		{"IERC7579ModuleConfig", IERC7579ModuleConfigID, []abi.Selector{installModuleFn.Selector(), uninstallModuleFn.Selector(), isModuleInstalledFn.Selector()}},
+		{"IERC7579Module", IERC7579ModuleID, []abi.Selector{onInstallFn.Selector(), onUninstallFn.Selector(), isModuleTypeFn.Selector()}},
+		{"IERC7579Validator", IERC7579ValidatorID, []abi.Selector{validateUserOpFn.Selector(), isValidSignatureWithSenderFn.Selector()}},
+		{"IERC7579Hook", IERC7579HookID, []abi.Selector{preCheckFn.Selector(), postCheckFn.Selector()}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			var id [4]byte
-			for _, fn := range tc.fns {
-				sel := fn.Selector()
-				for i := range id {
-					id[i] ^= sel[i]
-				}
-			}
-			require.Equal(t, tc.id, id)
+			require.Equal(t, tc.id, erc165.NewInterfaceID(tc.sels...))
 		})
 	}
 }

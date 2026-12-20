@@ -181,12 +181,12 @@ func (s *UniversalResolverSuite) Test01ProxyReportsTheENSv2Deployment() {
 	s.Require().NoError(err)
 	s.Require().False(namer.IsZero())
 
-	for _, id := range [][4]byte{IUniversalResolverID, IUniversalResolverExtendedID, INormalizedUniversalResolverID, INormalizedUniversalResolverExtendedID, IContractNamerID} {
+	for _, id := range []erc165.InterfaceID{IUniversalResolverID, IUniversalResolverExtendedID, INormalizedUniversalResolverID, INormalizedUniversalResolverExtendedID, IContractNamerID} {
 		supported, err := s.ur.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(s.contract, id))
 		s.Require().NoError(err)
 		s.Require().True(supported, "0x%x", id)
 	}
-	stale, err := s.ur.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(s.contract, [4]byte{0xcd, 0x19, 0x1b, 0x34}))
+	stale, err := s.ur.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(s.contract, erc165.InterfaceID{0xcd, 0x19, 0x1b, 0x34}))
 	s.Require().NoError(err)
 	s.Require().False(stale)
 

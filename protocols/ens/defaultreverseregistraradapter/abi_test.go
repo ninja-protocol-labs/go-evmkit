@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/stretchr/testify/require"
 
-	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/protocols/ens/defaultreverseregistrar"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
@@ -17,17 +17,11 @@ import (
 )
 
 func TestInterfaceIDs(t *testing.T) {
-	var xor [4]byte
-	for _, fn := range []*abi.Function{setNameFn, setNameWithHCAFn, defaultReverseRegistrarFn} {
-		sel := fn.Selector()
-		for i := range xor {
-			xor[i] ^= sel[i]
-		}
-	}
-	require.Equal(t, [4]byte{0x1c, 0x94, 0x67, 0x34}, IDefaultReverseRegistrarAdapterID)
+	xor := erc165.NewInterfaceID(setNameFn.Selector(), setNameWithHCAFn.Selector(), defaultReverseRegistrarFn.Selector())
+	require.Equal(t, erc165.InterfaceID{0x1c, 0x94, 0x67, 0x34}, IDefaultReverseRegistrarAdapterID)
 	require.Equal(t, IDefaultReverseRegistrarAdapterID, xor)
-	require.Equal(t, [4]byte{0x6f, 0x3f, 0xf7, 0x26}, IContractNamerID)
-	require.Equal(t, IContractNamerID, [4]byte(isContractNamerFn.Selector()))
+	require.Equal(t, erc165.InterfaceID{0x6f, 0x3f, 0xf7, 0x26}, IContractNamerID)
+	require.Equal(t, IContractNamerID, erc165.NewInterfaceID(isContractNamerFn.Selector()))
 }
 
 func TestSelectors(t *testing.T) {

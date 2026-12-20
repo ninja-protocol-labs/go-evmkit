@@ -5,10 +5,11 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 )
 
 // NameInterfaceID is the ERC-165 id of the name resolver profile, name(bytes32)'s selector.
-var NameInterfaceID = [4]byte{0x69, 0x1f, 0x34, 0x31}
+var NameInterfaceID = erc165.InterfaceID{0x69, 0x1f, 0x34, 0x31}
 
 var (
 	claimFn             = abi.NewFunction("claim", abi.NewTypes(abi.Address), abi.NewTypes(abi.Bytes32))

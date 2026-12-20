@@ -134,12 +134,12 @@ func (s *L2ReverseRegistrarSuite) TearDownSuite() {
 }
 
 func (s *L2ReverseRegistrarSuite) Test01RegistrarReportsItsSurface() {
-	for _, id := range [][4]byte{IL2ReverseRegistrarID, IStandaloneReverseRegistrarID, {0x01, 0xff, 0xc9, 0xa7}} {
+	for _, id := range []erc165.InterfaceID{IL2ReverseRegistrarID, IStandaloneReverseRegistrarID, {0x01, 0xff, 0xc9, 0xa7}} {
 		ok, err := s.registrar.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(s.contract, id))
 		s.Require().NoError(err)
 		s.Require().True(ok, "0x%x", id)
 	}
-	ok, err := s.registrar.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(s.contract, [4]byte{0xff, 0xff, 0xff, 0xff}))
+	ok, err := s.registrar.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(s.contract, erc165.InterfaceID{0xff, 0xff, 0xff, 0xff}))
 	s.Require().NoError(err)
 	s.Require().False(ok)
 

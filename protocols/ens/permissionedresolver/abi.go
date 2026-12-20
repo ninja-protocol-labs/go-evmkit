@@ -10,26 +10,27 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/protocols/ens/enhancedaccesscontrol"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc1967"
 )
 
 // Interface ids the deployed PermissionedResolver reports through supportsInterface, besides ERC-165 and IEnhancedAccessControl.
 var (
-	IPermissionedResolverID              = [4]byte{0x8c, 0x24, 0x27, 0xcc}
-	IPermissionedResolverInitializableID = [4]byte{0x33, 0xcc, 0x44, 0xa0}
-	IABISetterID                         = [4]byte{0xd2, 0x6f, 0x55, 0x0e}
-	IAddressSetterID                     = [4]byte{0xb4, 0x43, 0x6d, 0xde}
-	IContenthashSetterID                 = [4]byte{0xc5, 0xd7, 0xba, 0xdd}
-	IDataSetterID                        = [4]byte{0xeb, 0x4b, 0x73, 0xbb}
-	IInterfaceSetterID                   = [4]byte{0x9c, 0xe8, 0xc3, 0x75}
-	INameSetterID                        = [4]byte{0x0c, 0xe0, 0x11, 0x2a}
-	ITextSetterID                        = [4]byte{0xc7, 0x27, 0x9f, 0x88}
-	IExtendedResolverID                  = [4]byte{0x90, 0x61, 0xb9, 0x23}
-	IERC7996ID                           = [4]byte{0x58, 0x2d, 0xe3, 0xe7}
-	IMulticallableID                     = [4]byte{0x4f, 0xbf, 0x04, 0x33}
-	UUPSUpgradeableID                    = [4]byte{0xb0, 0xf3, 0xd3, 0x67}
-	IProxyAuthorizationID                = [4]byte{0xf4, 0x1a, 0x14, 0x3d}
-	IContractNamerID                     = [4]byte{0x6f, 0x3f, 0xf7, 0x26}
+	IPermissionedResolverID              = erc165.InterfaceID{0x8c, 0x24, 0x27, 0xcc}
+	IPermissionedResolverInitializableID = erc165.InterfaceID{0x33, 0xcc, 0x44, 0xa0}
+	IABISetterID                         = erc165.InterfaceID{0xd2, 0x6f, 0x55, 0x0e}
+	IAddressSetterID                     = erc165.InterfaceID{0xb4, 0x43, 0x6d, 0xde}
+	IContenthashSetterID                 = erc165.InterfaceID{0xc5, 0xd7, 0xba, 0xdd}
+	IDataSetterID                        = erc165.InterfaceID{0xeb, 0x4b, 0x73, 0xbb}
+	IInterfaceSetterID                   = erc165.InterfaceID{0x9c, 0xe8, 0xc3, 0x75}
+	INameSetterID                        = erc165.InterfaceID{0x0c, 0xe0, 0x11, 0x2a}
+	ITextSetterID                        = erc165.InterfaceID{0xc7, 0x27, 0x9f, 0x88}
+	IExtendedResolverID                  = erc165.InterfaceID{0x90, 0x61, 0xb9, 0x23}
+	IERC7996ID                           = erc165.InterfaceID{0x58, 0x2d, 0xe3, 0xe7}
+	IMulticallableID                     = erc165.InterfaceID{0x4f, 0xbf, 0x04, 0x33}
+	UUPSUpgradeableID                    = erc165.InterfaceID{0xb0, 0xf3, 0xd3, 0x67}
+	IProxyAuthorizationID                = erc165.InterfaceID{0xf4, 0x1a, 0x14, 0x3d}
+	IContractNamerID                     = erc165.InterfaceID{0x6f, 0x3f, 0xf7, 0x26}
 )
 
 // ResolveMulticallFeature is ResolverFeatures.RESOLVE_MULTICALL, the only feature supportsFeature reports.
@@ -177,7 +178,7 @@ func NumberResource(x uint64) *big.Int {
 }
 
 // InterfaceResource is PermissionedResolverLib.resource(interfaceId), the EAC resource of an interface id.
-func InterfaceResource(interfaceID [4]byte) *big.Int {
+func InterfaceResource(interfaceID erc165.InterfaceID) *big.Int {
 	return new(big.Int).SetBytes(core.Keccak256(interfaceID[:]).Bytes())
 }
 
@@ -260,7 +261,7 @@ func EncodeSetData(name []byte, key string, value []byte) ([]byte, error) {
 }
 
 // EncodeSetInterface returns the calldata for setInterface(name, interfaceId, implementer).
-func EncodeSetInterface(name []byte, interfaceID [4]byte, implementer *types.Address) ([]byte, error) {
+func EncodeSetInterface(name []byte, interfaceID erc165.InterfaceID, implementer *types.Address) ([]byte, error) {
 	calldata, err := setInterfaceFn.EncodeCall(name, interfaceID[:], implementer)
 	if err != nil {
 		return nil, fmt.Errorf("permissionedresolver: encodeSetInterface: %w", err)
@@ -406,7 +407,7 @@ func EncodeHasAddr(node *types.Hash, coinType uint64) ([]byte, error) {
 }
 
 // EncodeInterfaceImplementer returns the ENSIP-8 interfaceImplementer(node, interfaceId) profile call, for resolve.
-func EncodeInterfaceImplementer(node *types.Hash, interfaceID [4]byte) ([]byte, error) {
+func EncodeInterfaceImplementer(node *types.Hash, interfaceID erc165.InterfaceID) ([]byte, error) {
 	if node == nil {
 		return nil, errors.New("permissionedresolver: encodeInterfaceImplementer: node is nil")
 	}

@@ -1051,7 +1051,7 @@ func TestPoolManagerPromotesERC6909Claims(t *testing.T) {
 	var m IPoolManager = New(c)
 	ctx := t.Context()
 
-	supported, err := m.SupportsInterface(ctx, nil, erc165.NewSupportsInterfaceRequest(testPoolManager, [4]byte{0x0f, 0x63, 0x2f, 0xb3}))
+	supported, err := m.SupportsInterface(ctx, nil, erc165.NewSupportsInterfaceRequest(testPoolManager, erc165.InterfaceID{0x0f, 0x63, 0x2f, 0xb3}))
 	require.NoError(t, err)
 	require.True(t, supported)
 

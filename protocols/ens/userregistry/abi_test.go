@@ -7,6 +7,7 @@ import (
 	"math/big"
 	"testing"
 
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/stretchr/testify/require"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
@@ -27,7 +28,7 @@ func TestSelectors(t *testing.T) {
 	} {
 		require.Equal(t, want, encoding.Hex.EncodePrefixed(calldata))
 	}
-	require.Equal(t, IEACGrantInitializableID, [4]byte(initializeFn.Selector()))
+	require.Equal(t, IEACGrantInitializableID, erc165.NewInterfaceID(initializeFn.Selector()))
 
 	for want, e := range map[string]*abi.Error{
 		"0xf74d7dd0": errUpgradeTargetNotApproved,
@@ -40,8 +41,8 @@ func TestSelectors(t *testing.T) {
 		require.Equal(t, want, encoding.Hex.EncodePrefixed(sel[:]))
 	}
 
-	require.Equal(t, "0xf41a143d", encoding.Hex.EncodePrefixed(IProxyAuthorizationID[:]))
-	require.Equal(t, "0xb0f3d367", encoding.Hex.EncodePrefixed(UUPSUpgradeableID[:]))
+	require.Equal(t, "0xf41a143d", IProxyAuthorizationID.String())
+	require.Equal(t, "0xb0f3d367", UUPSUpgradeableID.String())
 }
 
 func TestEncodeInitialize(t *testing.T) {

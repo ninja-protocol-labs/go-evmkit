@@ -7,6 +7,7 @@ import (
 	"math/big"
 	"testing"
 
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/stretchr/testify/require"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
@@ -38,12 +39,9 @@ func TestSelectorsTopicsAndInterfaceIDs(t *testing.T) {
 	}
 
 	token, state, signer := tokenFn.Selector(), stateFn.Selector(), isValidSignerFn.Selector()
-	var xor [4]byte
-	for i := range xor {
-		xor[i] = token[i] ^ state[i] ^ signer[i]
-	}
+	xor := erc165.NewInterfaceID(token, state, signer)
 	require.Equal(t, AccountInterfaceID, xor)
-	require.Equal(t, ExecutableInterfaceID, [4]byte(executeFn.Selector()))
+	require.Equal(t, ExecutableInterfaceID, erc165.NewInterfaceID(executeFn.Selector()))
 	require.Equal(t, ValidSignerMagic, [4]byte(isValidSignerFn.Selector()))
 
 	topic, ok := accountCreatedEvent.Topic0()

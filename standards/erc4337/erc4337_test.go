@@ -294,12 +294,12 @@ func (s *ERC4337Suite) Test01EntryPointSurface() {
 	s.Require().NoError(err)
 	s.Require().Equal("0x449ED7C3e6Fee6a97311d4b55475DF59C44AdD33", creator.String())
 
-	for _, id := range [][4]byte{InterfaceIDIEntryPoint, InterfaceIDIStakeManager, InterfaceIDINonceManager, InterfaceIDEntryPoint, {0x01, 0xff, 0xc9, 0xa7}} {
+	for _, id := range []erc165.InterfaceID{InterfaceIDIEntryPoint, InterfaceIDIStakeManager, InterfaceIDINonceManager, InterfaceIDEntryPoint, {0x01, 0xff, 0xc9, 0xa7}} {
 		ok, err := erc165.New(s.client).SupportsInterface(s.T().Context(), nil, erc165.NewSupportsInterfaceRequest(s.entryPoint, id))
 		s.Require().NoError(err)
 		s.Require().True(ok, "interface %x", id)
 	}
-	ok, err := erc165.New(s.client).SupportsInterface(s.T().Context(), nil, erc165.NewSupportsInterfaceRequest(s.entryPoint, [4]byte{0xff, 0xff, 0xff, 0xff}))
+	ok, err := erc165.New(s.client).SupportsInterface(s.T().Context(), nil, erc165.NewSupportsInterfaceRequest(s.entryPoint, erc165.InterfaceID{0xff, 0xff, 0xff, 0xff}))
 	s.Require().NoError(err)
 	s.Require().False(ok)
 
@@ -2627,12 +2627,12 @@ func (s *ERC4337Suite) Test29V09Surface() {
 	_, missing := client.GetCurrentUserOpHash(s.T().Context(), nil, NewEntryPointRequest(s.entryPoint))
 	s.Require().Error(missing)
 
-	for _, id := range [][4]byte{InterfaceIDIEntryPointV09, InterfaceIDIStakeManager, InterfaceIDINonceManager, InterfaceIDEntryPointV09, {0x01, 0xff, 0xc9, 0xa7}} {
+	for _, id := range []erc165.InterfaceID{InterfaceIDIEntryPointV09, InterfaceIDIStakeManager, InterfaceIDINonceManager, InterfaceIDEntryPointV09, {0x01, 0xff, 0xc9, 0xa7}} {
 		ok, err := erc165.New(s.client).SupportsInterface(s.T().Context(), nil, erc165.NewSupportsInterfaceRequest(s.entryPointV09, id))
 		s.Require().NoError(err)
 		s.Require().True(ok, "interface %x", id)
 	}
-	for _, id := range [][4]byte{InterfaceIDIEntryPoint, InterfaceIDEntryPoint} {
+	for _, id := range []erc165.InterfaceID{InterfaceIDIEntryPoint, InterfaceIDEntryPoint} {
 		ok, err := erc165.New(s.client).SupportsInterface(s.T().Context(), nil, erc165.NewSupportsInterfaceRequest(s.entryPointV09, id))
 		s.Require().NoError(err)
 		s.Require().False(ok, "v0.8 interface %x", id)

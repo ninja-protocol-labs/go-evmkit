@@ -138,12 +138,12 @@ func (s *UserRegistrySuite) Test01ImplementationReportsItsSurface() {
 	labelStore, err := s.registry.LabelStore(s.ctx, nil, req)
 	s.Require().NoError(err)
 
-	for _, id := range [][4]byte{IEACGrantInitializableID, IProxyAuthorizationID, UUPSUpgradeableID, permissionedregistry.IPermissionedRegistryID, enhancedaccesscontrol.IEnhancedAccessControlID} {
+	for _, id := range []erc165.InterfaceID{IEACGrantInitializableID, IProxyAuthorizationID, UUPSUpgradeableID, permissionedregistry.IPermissionedRegistryID, enhancedaccesscontrol.IEnhancedAccessControlID} {
 		ok, err := s.registry.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(s.implementation, id))
 		s.Require().NoError(err)
 		s.Require().True(ok, "%x", id)
 	}
-	ok, err := s.registry.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(s.implementation, [4]byte{0xff, 0xff, 0xff, 0xff}))
+	ok, err := s.registry.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(s.implementation, erc165.InterfaceID{0xff, 0xff, 0xff, 0xff}))
 	s.Require().NoError(err)
 	s.Require().False(ok)
 

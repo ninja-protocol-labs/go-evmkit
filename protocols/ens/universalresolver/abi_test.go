@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/stretchr/testify/require"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
@@ -18,7 +19,7 @@ import (
 func TestInterfaceIDs(t *testing.T) {
 	tests := []struct {
 		name string
-		id   [4]byte
+		id   erc165.InterfaceID
 		fns  [][]byte
 		want string
 	}{
@@ -38,7 +39,7 @@ func TestInterfaceIDs(t *testing.T) {
 			require.Equal(t, binary.BigEndian.Uint32(tc.id[:]), xor)
 		})
 	}
-	require.NotEqual(t, "0xcd191b34", encoding.Hex.EncodePrefixed(IUniversalResolverID[:]))
+	require.NotEqual(t, "0xcd191b34", IUniversalResolverID.String())
 }
 
 func TestSelectors(t *testing.T) {

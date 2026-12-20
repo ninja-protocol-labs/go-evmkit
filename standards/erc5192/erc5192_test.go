@@ -171,10 +171,10 @@ func (s *ERC5192Suite) Test01ReportsERC5192ThroughERC165() {
 	soulbound, err := s.erc5192.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(s.token, InterfaceID))
 	s.Require().NoError(err)
 	s.Require().True(soulbound)
-	nft, err := s.erc5192.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(s.token, [4]byte{0x80, 0xac, 0x58, 0xcd}))
+	nft, err := s.erc5192.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(s.token, erc165.InterfaceID{0x80, 0xac, 0x58, 0xcd}))
 	s.Require().NoError(err)
 	s.Require().True(nft, "ERC-5192 requires ERC-721")
-	invalid, err := s.erc5192.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(s.token, [4]byte{0xff, 0xff, 0xff, 0xff}))
+	invalid, err := s.erc5192.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(s.token, erc165.InterfaceID{0xff, 0xff, 0xff, 0xff}))
 	s.Require().NoError(err)
 	s.Require().False(invalid)
 

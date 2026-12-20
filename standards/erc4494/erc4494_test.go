@@ -211,7 +211,7 @@ func (s *ERC4494Suite) Test01SurfaceAndDomain() {
 	supports4494, err := client.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(s.token, InterfaceID))
 	s.Require().NoError(err)
 	s.Require().True(supports4494)
-	supports721, err := client.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(s.token, [4]byte{0x80, 0xac, 0x58, 0xcd}))
+	supports721, err := client.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(s.token, erc165.InterfaceID{0x80, 0xac, 0x58, 0xcd}))
 	s.Require().NoError(err)
 	s.Require().True(supports721)
 	name, err := client.Name(s.ctx, nil, erc721.NewNameRequest(s.token))

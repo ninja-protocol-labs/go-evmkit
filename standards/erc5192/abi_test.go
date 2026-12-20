@@ -7,6 +7,7 @@ import (
 	"math/big"
 	"testing"
 
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/stretchr/testify/require"
 
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
@@ -16,7 +17,7 @@ import (
 
 func TestSelectorAndInterfaceID(t *testing.T) {
 	require.Equal(t, "0xb45a3c0e", lockedFn.Selector().String())
-	require.Equal(t, InterfaceID, [4]byte(lockedFn.Selector()), "the interface's only function makes its id")
+	require.Equal(t, InterfaceID, erc165.NewInterfaceID(lockedFn.Selector()), "the interface's only function makes its id")
 }
 
 func TestEventSignaturesAndTopics(t *testing.T) {

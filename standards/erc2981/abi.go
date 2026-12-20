@@ -8,12 +8,13 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 )
 
 var royaltyInfoFn = abi.NewFunction("royaltyInfo", abi.NewTypes(abi.Uint256, abi.Uint256), abi.NewTypes(abi.Address, abi.Uint256))
 
 // InterfaceID is IERC2981's ERC-165 interface id, royaltyInfo's selector.
-var InterfaceID = [4]byte{0x2a, 0x55, 0x20, 0x5a}
+var InterfaceID = erc165.InterfaceID{0x2a, 0x55, 0x20, 0x5a}
 
 // OpenZeppelin ERC2981 custom errors raised by its royalty setters, for decoding reverts.
 var (

@@ -1080,19 +1080,19 @@ func (s *PoolManagerSuite) Test38ApproveAndTransferZero() {
 }
 
 func (s *PoolManagerSuite) Test39SupportsInterface() {
-	erc165Supported, err := s.poolManager.SupportsInterface(s.T().Context(), nil, erc165.NewSupportsInterfaceRequest(s.contract, [4]byte{0x01, 0xff, 0xc9, 0xa7}))
+	erc165Supported, err := s.poolManager.SupportsInterface(s.T().Context(), nil, erc165.NewSupportsInterfaceRequest(s.contract, erc165.IERC165ID))
 	s.Require().NoError(err)
 	s.Require().True(erc165Supported)
 
-	erc6909Supported, err := s.poolManager.SupportsInterface(s.T().Context(), nil, erc165.NewSupportsInterfaceRequest(s.contract, [4]byte{0x0f, 0x63, 0x2f, 0xb3}))
+	erc6909Supported, err := s.poolManager.SupportsInterface(s.T().Context(), nil, erc165.NewSupportsInterfaceRequest(s.contract, erc165.InterfaceID{0x0f, 0x63, 0x2f, 0xb3}))
 	s.Require().NoError(err)
 	s.Require().True(erc6909Supported)
 
-	erc721Supported, err := s.poolManager.SupportsInterface(s.T().Context(), nil, erc165.NewSupportsInterfaceRequest(s.contract, [4]byte{0x80, 0xac, 0x58, 0xcd}))
+	erc721Supported, err := s.poolManager.SupportsInterface(s.T().Context(), nil, erc165.NewSupportsInterfaceRequest(s.contract, erc165.InterfaceID{0x80, 0xac, 0x58, 0xcd}))
 	s.Require().NoError(err)
 	s.Require().False(erc721Supported)
 
-	invalidSupported, err := s.poolManager.SupportsInterface(s.T().Context(), nil, erc165.NewSupportsInterfaceRequest(s.contract, [4]byte{0xff, 0xff, 0xff, 0xff}))
+	invalidSupported, err := s.poolManager.SupportsInterface(s.T().Context(), nil, erc165.NewSupportsInterfaceRequest(s.contract, erc165.InterfaceID{0xff, 0xff, 0xff, 0xff}))
 	s.Require().NoError(err)
 	s.Require().False(invalidSupported)
 

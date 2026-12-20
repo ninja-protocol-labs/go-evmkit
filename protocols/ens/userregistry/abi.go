@@ -10,14 +10,15 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/protocols/ens/permissionedresolver"
 	"github.com/ninja-protocol-labs/go-evmkit/protocols/ens/verifiablefactory"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc1967"
 )
 
 // Interface IDs a UserRegistry reports on top of PermissionedRegistry's.
 var (
-	IEACGrantInitializableID = [4]byte{0x37, 0xcb, 0x53, 0xa8}
-	IProxyAuthorizationID    = [4]byte{0xf4, 0x1a, 0x14, 0x3d}
-	UUPSUpgradeableID        = [4]byte{0xb0, 0xf3, 0xd3, 0x67}
+	IEACGrantInitializableID = erc165.InterfaceID{0x37, 0xcb, 0x53, 0xa8}
+	IProxyAuthorizationID    = erc165.InterfaceID{0xf4, 0x1a, 0x14, 0x3d}
+	UUPSUpgradeableID        = erc165.InterfaceID{0xb0, 0xf3, 0xd3, 0x67}
 )
 
 var (

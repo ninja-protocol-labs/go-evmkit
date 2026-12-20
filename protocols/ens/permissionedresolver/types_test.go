@@ -5,6 +5,7 @@ import (
 	"math/big"
 	"testing"
 
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/stretchr/testify/require"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
@@ -17,7 +18,7 @@ func TestRequestConstructors(t *testing.T) {
 	node := types.MustNewHashFromHex("0x8c32e785106ec66bca540065ce798347d1402b5aeb720902bbfa78c84f002c21")
 	name := []byte("\x06evmkit\x03eth\x00")
 	data := []byte{0x01}
-	iface := [4]byte{0x01, 0xff, 0xc9, 0xa7}
+	iface := erc165.IERC165ID
 
 	require.Equal(t, &ContractRequest{Contract: contract}, NewContractRequest(contract))
 	require.Equal(t, &NameRequest{Contract: contract, Name: name}, NewNameRequest(contract, name))
@@ -51,7 +52,7 @@ func TestResultAndEventConstructors(t *testing.T) {
 	contract := types.MustNewAddressFromHex("0xeEef3e194152b4AE160c3bdE7eEdE0be2D69c40a")
 	account := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
 	hash := types.MustNewHashFromHex("0x8c32e785106ec66bca540065ce798347d1402b5aeb720902bbfa78c84f002c21")
-	iface := [4]byte{0x01, 0xff, 0xc9, 0xa7}
+	iface := erc165.IERC165ID
 
 	require.Equal(t, &Grant{Account: account, RoleBitmap: big.NewInt(1)}, NewGrant(account, big.NewInt(1)))
 	require.Equal(t, &SetterRoles{Arg: []byte("url"), Resource: big.NewInt(2), RoleBitmap: big.NewInt(16)}, NewSetterRoles([]byte("url"), big.NewInt(2), big.NewInt(16)))
@@ -105,10 +106,10 @@ func TestValidate(t *testing.T) {
 		{"content types nil contract", NewContentTypesRequest(nil, name, 0), "invalid request: contract is nil"},
 		{"content types empty name", NewContentTypesRequest(contract, nil, 0), "invalid request: name is empty"},
 
-		{"interface ok", NewInterfaceRequest(contract, name, [4]byte{}), ""},
+		{"interface ok", NewInterfaceRequest(contract, name, erc165.InterfaceID{}), ""},
 		{"interface nil request", (*InterfaceRequest)(nil), "invalid request: request is nil"},
-		{"interface nil contract", NewInterfaceRequest(nil, name, [4]byte{}), "invalid request: contract is nil"},
-		{"interface empty name", NewInterfaceRequest(contract, nil, [4]byte{}), "invalid request: name is empty"},
+		{"interface nil contract", NewInterfaceRequest(nil, name, erc165.InterfaceID{}), "invalid request: contract is nil"},
+		{"interface empty name", NewInterfaceRequest(contract, nil, erc165.InterfaceID{}), "invalid request: name is empty"},
 
 		{"resolve ok", NewResolveRequest(contract, name, data), ""},
 		{"resolve nil request", (*ResolveRequest)(nil), "invalid request: request is nil"},
@@ -167,11 +168,11 @@ func TestValidate(t *testing.T) {
 		{"set data nil contract", NewSetDataRequest(nil, name, "", nil), "invalid request: contract is nil"},
 		{"set data empty name", NewSetDataRequest(contract, nil, "", nil), "invalid request: name is empty"},
 
-		{"set interface ok", NewSetInterfaceRequest(contract, name, [4]byte{}, types.ZeroAddress()), ""},
+		{"set interface ok", NewSetInterfaceRequest(contract, name, erc165.InterfaceID{}, types.ZeroAddress()), ""},
 		{"set interface nil request", (*SetInterfaceRequest)(nil), "invalid request: request is nil"},
-		{"set interface nil contract", NewSetInterfaceRequest(nil, name, [4]byte{}, types.ZeroAddress()), "invalid request: contract is nil"},
-		{"set interface empty name", NewSetInterfaceRequest(contract, nil, [4]byte{}, types.ZeroAddress()), "invalid request: name is empty"},
-		{"set interface nil implementer", NewSetInterfaceRequest(contract, name, [4]byte{}, nil), "invalid request: implementer is nil"},
+		{"set interface nil contract", NewSetInterfaceRequest(nil, name, erc165.InterfaceID{}, types.ZeroAddress()), "invalid request: contract is nil"},
+		{"set interface empty name", NewSetInterfaceRequest(contract, nil, erc165.InterfaceID{}, types.ZeroAddress()), "invalid request: name is empty"},
+		{"set interface nil implementer", NewSetInterfaceRequest(contract, name, erc165.InterfaceID{}, nil), "invalid request: implementer is nil"},
 
 		{"set name ok", NewSetNameRequest(contract, name, ""), ""},
 		{"set name nil request", (*SetNameRequest)(nil), "invalid request: request is nil"},

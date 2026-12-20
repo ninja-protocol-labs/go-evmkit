@@ -9,15 +9,16 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 )
 
 // Interface ids the deployed UniversalResolverV2 reports through supportsInterface, not ENSIP-23's stale 0xcd191b34.
 var (
-	IUniversalResolverID                   = [4]byte{0x6c, 0xd2, 0xd0, 0x9b}
-	IUniversalResolverExtendedID           = [4]byte{0x9e, 0x2a, 0xf8, 0x3e}
-	INormalizedUniversalResolverID         = [4]byte{0xfe, 0x0b, 0xad, 0xd6}
-	INormalizedUniversalResolverExtendedID = [4]byte{0x17, 0xcd, 0x12, 0xd9}
-	IContractNamerID                       = [4]byte{0x6f, 0x3f, 0xf7, 0x26}
+	IUniversalResolverID                   = erc165.InterfaceID{0x6c, 0xd2, 0xd0, 0x9b}
+	IUniversalResolverExtendedID           = erc165.InterfaceID{0x9e, 0x2a, 0xf8, 0x3e}
+	INormalizedUniversalResolverID         = erc165.InterfaceID{0xfe, 0x0b, 0xad, 0xd6}
+	INormalizedUniversalResolverExtendedID = erc165.InterfaceID{0x17, 0xcd, 0x12, 0xd9}
+	IContractNamerID                       = erc165.InterfaceID{0x6f, 0x3f, 0xf7, 0x26}
 )
 
 // ENSIP-19 coin types: 60 is Ethereum mainnet, 0x80000000 the default EVM primary name.

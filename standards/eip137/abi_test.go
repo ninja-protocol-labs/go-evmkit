@@ -3,6 +3,7 @@ package eip137
 import (
 	"testing"
 
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/stretchr/testify/require"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
@@ -28,8 +29,8 @@ func TestSelectorsAndInterfaceID(t *testing.T) {
 		require.Equal(t, tc.signature, tc.fn.Signature())
 		require.Equal(t, tc.selector, tc.fn.Selector().String(), tc.signature)
 	}
-	require.Equal(t, "0x3b3b57de", encoding.Hex.EncodePrefixed(AddrInterfaceID[:]))
-	require.Equal(t, [4]byte(addrFn.Selector()), AddrInterfaceID)
+	require.Equal(t, "0x3b3b57de", AddrInterfaceID.String())
+	require.Equal(t, erc165.NewInterfaceID(addrFn.Selector()), AddrInterfaceID)
 }
 
 func TestEventSignaturesAndTopics(t *testing.T) {

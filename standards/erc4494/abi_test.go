@@ -7,6 +7,7 @@ import (
 	"math/big"
 	"testing"
 
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/stretchr/testify/require"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core"
@@ -28,12 +29,9 @@ func TestSelectorsAndInterfaceID(t *testing.T) {
 	require.Equal(t, "0x3644e515", encoding.Hex.EncodePrefixed(domainSel[:]))
 	require.Equal(t, "0x08c379a0", encoding.Hex.EncodePrefixed(reasonSel[:]))
 
-	var xor [4]byte
-	for i := range xor {
-		xor[i] = permitSel[i] ^ noncesSel[i] ^ domainSel[i]
-	}
+	xor := erc165.NewInterfaceID(permitSel, noncesSel, domainSel)
 	require.Equal(t, InterfaceID, xor)
-	require.Equal(t, "0x5604e225", encoding.Hex.EncodePrefixed(InterfaceID[:]))
+	require.Equal(t, "0x5604e225", InterfaceID.String())
 	require.Equal(t, "0x49ecf333e5b8c95c40fdafc95c1ad136e8914a8fb55e9dc8bb01eaa83a2df9ad", PermitTypehash.String())
 }
 

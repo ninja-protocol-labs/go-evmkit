@@ -121,12 +121,12 @@ func (s *LockedMigrationControllerSuite) TearDownSuite() {
 }
 
 func (s *LockedMigrationControllerSuite) Test01ControllerReportsItsSurface() {
-	for _, id := range [][4]byte{unlockedmigrationcontroller.IERC1155ReceiverID, unlockedmigrationcontroller.IContractNamerID, {0x01, 0xff, 0xc9, 0xa7}} {
+	for _, id := range []erc165.InterfaceID{unlockedmigrationcontroller.IERC1155ReceiverID, unlockedmigrationcontroller.IContractNamerID, {0x01, 0xff, 0xc9, 0xa7}} {
 		ok, err := s.controller.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(s.contract, id))
 		s.Require().NoError(err)
 		s.Require().True(ok, "0x%x", id)
 	}
-	for _, id := range [][4]byte{unlockedmigrationcontroller.IERC721ReceiverID, {0xff, 0xff, 0xff, 0xff}} {
+	for _, id := range []erc165.InterfaceID{unlockedmigrationcontroller.IERC721ReceiverID, {0xff, 0xff, 0xff, 0xff}} {
 		ok, err := s.controller.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(s.contract, id))
 		s.Require().NoError(err)
 		s.Require().False(ok, "0x%x: locked names only arrive as NameWrapper tokens", id)

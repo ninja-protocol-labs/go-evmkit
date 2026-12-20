@@ -10,13 +10,14 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip191"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc173"
 )
 
 // Interface ids the DefaultReverseRegistrar reports through supportsInterface besides ERC-165, but not ERC-173.
 var (
-	IDefaultReverseRegistrarID    = [4]byte{0x0c, 0x44, 0xfe, 0xda}
-	IStandaloneReverseRegistrarID = [4]byte{0x4e, 0xc3, 0xbd, 0x23}
+	IDefaultReverseRegistrarID    = erc165.InterfaceID{0x0c, 0x44, 0xfe, 0xda}
+	IStandaloneReverseRegistrarID = erc165.InterfaceID{0x4e, 0xc3, 0xbd, 0x23}
 )
 
 // MaxSignatureExpiry is how far past the current block timestamp a signature expiry may be, in seconds.

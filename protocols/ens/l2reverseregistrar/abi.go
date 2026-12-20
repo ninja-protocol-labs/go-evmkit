@@ -11,11 +11,12 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/protocols/ens/defaultreverseregistrar"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip191"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 )
 
 // Interface ids the L2ReverseRegistrar reports through supportsInterface, besides ERC-165.
 var (
-	IL2ReverseRegistrarID         = [4]byte{0x57, 0x05, 0x75, 0x88}
+	IL2ReverseRegistrarID         = erc165.InterfaceID{0x57, 0x05, 0x75, 0x88}
 	IStandaloneReverseRegistrarID = defaultreverseregistrar.IStandaloneReverseRegistrarID
 )
 

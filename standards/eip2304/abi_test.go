@@ -3,6 +3,7 @@ package eip2304
 import (
 	"testing"
 
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/stretchr/testify/require"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
@@ -14,8 +15,8 @@ func TestSelectorsAndInterfaceID(t *testing.T) {
 	require.Equal(t, "0xf1cb7e06", addrFn.Selector().String())
 	require.Equal(t, "setAddr(bytes32,uint256,bytes)", setAddrFn.Signature())
 	require.Equal(t, "0x8b95dd71", setAddrFn.Selector().String())
-	require.Equal(t, "0xf1cb7e06", encoding.Hex.EncodePrefixed(AddressInterfaceID[:]))
-	require.Equal(t, [4]byte(addrFn.Selector()), AddressInterfaceID)
+	require.Equal(t, "0xf1cb7e06", AddressInterfaceID.String())
+	require.Equal(t, erc165.NewInterfaceID(addrFn.Selector()), AddressInterfaceID)
 	require.Equal(t, "AddressChanged(bytes32,uint256,bytes)", addressChangedEvent.Signature())
 	topic0, ok := addressChangedEvent.Topic0()
 	require.True(t, ok)

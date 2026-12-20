@@ -8,10 +8,11 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 )
 
 // IEnhancedAccessControlID is the IEnhancedAccessControl interface id.
-var IEnhancedAccessControlID = [4]byte{0x01, 0x32, 0xe4, 0x3d}
+var IEnhancedAccessControlID = erc165.InterfaceID{0x01, 0x32, 0xe4, 0x3d}
 
 // MaxNybble is the last role nybble: 0-31 are roles, 32-63 their admin roles.
 const MaxNybble = 63

@@ -3,6 +3,7 @@ package eip181
 import (
 	"testing"
 
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/stretchr/testify/require"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
@@ -25,8 +26,8 @@ func TestSelectorsAndInterfaceID(t *testing.T) {
 		require.Equal(t, tc.signature, tc.fn.Signature())
 		require.Equal(t, tc.selector, tc.fn.Selector().String(), tc.signature)
 	}
-	require.Equal(t, "0x691f3431", encoding.Hex.EncodePrefixed(NameInterfaceID[:]))
-	require.Equal(t, [4]byte(nameFn.Selector()), NameInterfaceID)
+	require.Equal(t, "0x691f3431", NameInterfaceID.String())
+	require.Equal(t, erc165.NewInterfaceID(nameFn.Selector()), NameInterfaceID)
 }
 
 func TestEncodeCalldata(t *testing.T) {

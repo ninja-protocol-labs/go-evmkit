@@ -5,6 +5,7 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc4626"
 )
 
@@ -20,10 +21,10 @@ var vaultUpdateEvent = abi.NewEvent("VaultUpdate", []abi.EventParam{
 }, false)
 
 // InterfaceID is the ERC-165 id an ERC-7575 vault reports: IERC4626's id XOR share()'s selector.
-var InterfaceID = [4]byte{0x2f, 0x0a, 0x18, 0xc5}
+var InterfaceID = erc165.InterfaceID{0x2f, 0x0a, 0x18, 0xc5}
 
 // ShareInterfaceID is the ERC-165 id an ERC-7575 share token reports: vault(address)'s selector.
-var ShareInterfaceID = [4]byte{0xf8, 0x15, 0xc0, 0x3d}
+var ShareInterfaceID = erc165.InterfaceID{0xf8, 0x15, 0xc0, 0x3d}
 
 // EncodeShare returns the calldata for share().
 func EncodeShare() []byte {
