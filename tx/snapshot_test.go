@@ -360,3 +360,59 @@ func TestSetCodeConfigureCopiesTemplateAndInputs(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, so1, so2)
 }
+
+func TestNilConfiguratorGettersReturnZero(t *testing.T) {
+	var lc *LegacyTxConfigurator
+	require.Nil(t, lc.From())
+	require.Nil(t, lc.To())
+	require.Nil(t, lc.Value())
+	require.Nil(t, lc.Data())
+	require.Nil(t, lc.ChainID())
+	require.Nil(t, lc.Nonce())
+	require.Nil(t, lc.GasLimit())
+	require.Nil(t, lc.GasPrice())
+
+	var dc *DynamicFeeTxConfigurator
+	require.Nil(t, dc.From())
+	require.Nil(t, dc.To())
+	require.Nil(t, dc.Value())
+	require.Nil(t, dc.Data())
+	require.Nil(t, dc.ChainID())
+	require.Nil(t, dc.Nonce())
+	require.Nil(t, dc.GasLimit())
+	require.Nil(t, dc.GasTipCap())
+	require.Nil(t, dc.GasFeeCap())
+	require.Nil(t, dc.AccessList())
+
+	var sc *SetCodeTxConfigurator
+	require.Nil(t, sc.From())
+	require.Nil(t, sc.To())
+	require.Nil(t, sc.Value())
+	require.Nil(t, sc.Data())
+	require.Nil(t, sc.ChainID())
+	require.Nil(t, sc.Nonce())
+	require.Nil(t, sc.GasLimit())
+	require.Nil(t, sc.GasTipCap())
+	require.Nil(t, sc.GasFeeCap())
+	require.Nil(t, sc.AccessList())
+	require.Nil(t, sc.AuthorizationList())
+	require.Nil(t, sc.StateOverride())
+	require.Zero(t, sc.ExtraGas())
+
+	var su *SpeedUpTxConfigurator
+	require.Nil(t, su.From())
+	require.Nil(t, su.To())
+	require.Nil(t, su.Value())
+	require.Nil(t, su.Data())
+	require.Nil(t, su.ChainID())
+	require.Nil(t, su.Nonce())
+	require.Nil(t, su.GasLimit())
+
+	var cc *CancelTxConfigurator
+	require.Nil(t, cc.From())
+	require.Nil(t, cc.To())
+	require.Nil(t, cc.Data())
+	require.Nil(t, cc.ChainID())
+	require.Nil(t, cc.Nonce())
+	require.Nil(t, cc.GasLimit())
+}

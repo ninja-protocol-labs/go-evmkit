@@ -569,10 +569,12 @@ func NewUnsupportedResolverProfileError(selector [4]byte) *UnsupportedResolverPr
 	}
 }
 
+// Error formats the revert with its decoded arguments.
 func (e *UnsupportedResolverProfileError) Error() string {
 	return fmt.Sprintf("%s: 0x%x", ErrUnsupportedResolverProfile, e.Selector)
 }
 
+// Unwrap returns ErrUnsupportedResolverProfile, so errors.Is matches it.
 func (e *UnsupportedResolverProfileError) Unwrap() error {
 	return ErrUnsupportedResolverProfile
 }
@@ -588,10 +590,12 @@ func NewResolverRevertError(errorData []byte) *ResolverRevertError {
 	}
 }
 
+// Error formats the revert with its decoded arguments.
 func (e *ResolverRevertError) Error() string {
 	return fmt.Sprintf("%s: 0x%x", ErrResolverError, e.ErrorData)
 }
 
+// Unwrap returns ErrResolverError, so errors.Is matches it.
 func (e *ResolverRevertError) Unwrap() error {
 	return ErrResolverError
 }
@@ -609,10 +613,12 @@ func NewResolutionError(registry *types.Address, errorData []byte) *ResolutionEr
 	}
 }
 
+// Error formats the revert with its decoded arguments.
 func (e *ResolutionError) Error() string {
 	return fmt.Sprintf("%s: %s: 0x%x", ErrResolutionError, e.Registry, e.ErrorData)
 }
 
+// Unwrap returns ErrResolutionError, so errors.Is matches it.
 func (e *ResolutionError) Unwrap() error {
 	return ErrResolutionError
 }
@@ -630,10 +636,12 @@ func NewReverseAddressMismatchError(primary string, primaryAddress []byte) *Reve
 	}
 }
 
+// Error formats the revert with its decoded arguments.
 func (e *ReverseAddressMismatchError) Error() string {
 	return fmt.Sprintf("%s: %q resolves to 0x%x", ErrReverseAddressMismatch, e.Primary, e.PrimaryAddress)
 }
 
+// Unwrap returns ErrReverseAddressMismatch, so errors.Is matches it.
 func (e *ReverseAddressMismatchError) Unwrap() error {
 	return ErrReverseAddressMismatch
 }
@@ -651,10 +659,12 @@ func NewHTTPError(status uint16, message string) *HTTPError {
 	}
 }
 
+// Error formats the revert with its decoded arguments.
 func (e *HTTPError) Error() string {
 	return fmt.Sprintf("%s: %d %s", ErrHTTPError, e.Status, e.Message)
 }
 
+// Unwrap returns ErrHTTPError, so errors.Is matches it.
 func (e *HTTPError) Unwrap() error {
 	return ErrHTTPError
 }
@@ -674,10 +684,12 @@ func NewNormalizationChangedNameError(normalizedName, result []byte, resolver *t
 	}
 }
 
+// Error formats the revert with its decoded arguments.
 func (e *NormalizationChangedNameError) Error() string {
 	return fmt.Sprintf("%s: resolved 0x%x via %s", ErrNormalizationChangedName, e.NormalizedName, e.Resolver)
 }
 
+// Unwrap returns ErrNormalizationChangedName, so errors.Is matches it.
 func (e *NormalizationChangedNameError) Unwrap() error {
 	return ErrNormalizationChangedName
 }

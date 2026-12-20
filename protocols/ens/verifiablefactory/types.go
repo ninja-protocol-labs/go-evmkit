@@ -228,10 +228,12 @@ func NewVerificationFailedError(proxy *types.Address) *VerificationFailedError {
 	}
 }
 
+// Error formats the revert with its decoded arguments.
 func (e *VerificationFailedError) Error() string {
 	return fmt.Sprintf("%s: %s", ErrVerificationFailed, e.Proxy)
 }
 
+// Unwrap returns ErrVerificationFailed, so errors.Is matches it.
 func (e *VerificationFailedError) Unwrap() error {
 	return ErrVerificationFailed
 }
@@ -249,10 +251,12 @@ func NewInvalidUpgradeTargetError(current, newImplementation *types.Address) *In
 	}
 }
 
+// Error formats the revert with its decoded arguments.
 func (e *InvalidUpgradeTargetError) Error() string {
 	return fmt.Sprintf("%s: %s cannot upgrade from %s", ErrInvalidUpgradeTarget, e.New, e.Current)
 }
 
+// Unwrap returns ErrInvalidUpgradeTarget, so errors.Is matches it.
 func (e *InvalidUpgradeTargetError) Unwrap() error {
 	return ErrInvalidUpgradeTarget
 }

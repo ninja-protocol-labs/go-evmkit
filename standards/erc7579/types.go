@@ -64,18 +64,22 @@ var (
 	ModeTryDelegatecall = NewMode(CallTypeDelegatecall, ExecTypeTry, [4]byte{}, [22]byte{})
 )
 
+// CallType returns the call type in byte 0.
 func (m Mode) CallType() CallType {
 	return CallType(m[0])
 }
 
+// ExecType returns the exec type in byte 1.
 func (m Mode) ExecType() ExecType {
 	return ExecType(m[1])
 }
 
+// Selector returns the mode selector in bytes 6 to 9.
 func (m Mode) Selector() [4]byte {
 	return [4]byte(m[6:10])
 }
 
+// Payload returns the mode payload in bytes 10 to 31.
 func (m Mode) Payload() [22]byte {
 	return [22]byte(m[10:])
 }
@@ -439,10 +443,12 @@ func NewModuleError(err error, moduleTypeID *big.Int, module *types.Address) *Mo
 	}
 }
 
+// Error formats the revert with its decoded arguments.
 func (e *ModuleError) Error() string {
 	return fmt.Sprintf("%s: module type %s, module %s", e.Err, e.ModuleTypeID, e.Module)
 }
 
+// Unwrap returns Err, the sentinel for this revert, so errors.Is matches it.
 func (e *ModuleError) Unwrap() error {
 	return e.Err
 }

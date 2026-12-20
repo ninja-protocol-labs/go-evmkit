@@ -101,10 +101,12 @@ func NewAddressError(err error, address *types.Address) *AddressError {
 	}
 }
 
+// Error formats the revert with its decoded arguments.
 func (e *AddressError) Error() string {
 	return fmt.Sprintf("%s: %s", e.Err, e.Address)
 }
 
+// Unwrap returns Err, the sentinel for this revert, so errors.Is matches it.
 func (e *AddressError) Unwrap() error {
 	return e.Err
 }
@@ -122,10 +124,12 @@ func NewHCAOwnerMismatchError(account, hcaOwner *types.Address) *HCAOwnerMismatc
 	}
 }
 
+// Error formats the revert with its decoded arguments.
 func (e *HCAOwnerMismatchError) Error() string {
 	return fmt.Sprintf("%s: account %s, hca owner %s", ErrHCAOwnerMismatch, e.Account, e.HCAOwner)
 }
 
+// Unwrap returns ErrHCAOwnerMismatch, so errors.Is matches it.
 func (e *HCAOwnerMismatchError) Unwrap() error {
 	return ErrHCAOwnerMismatch
 }

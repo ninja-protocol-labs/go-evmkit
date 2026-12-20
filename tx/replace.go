@@ -125,34 +125,49 @@ func (c *SpeedUpTxConfigurator) From() *types.Address {
 	return c.from.Copy()
 }
 
+// To returns a copy of the original's recipient, nil for a contract creation.
 func (c *SpeedUpTxConfigurator) To() *types.Address {
-	if c.to == nil {
+	if c == nil || c.to == nil {
 		return nil
 	}
 	return c.to.Copy()
 }
 
+// Value returns a copy of the original's value.
 func (c *SpeedUpTxConfigurator) Value() *big.Int {
+	if c == nil {
+		return nil
+	}
 	return ops.BigCopy(c.value)
 }
 
+// Data returns a copy of the original's calldata.
 func (c *SpeedUpTxConfigurator) Data() []byte {
+	if c == nil {
+		return nil
+	}
 	return bytes.Clone(c.data)
 }
 
+// ChainID returns a copy of the original's chain ID.
 func (c *SpeedUpTxConfigurator) ChainID() *big.Int {
+	if c == nil {
+		return nil
+	}
 	return ops.BigCopy(c.chainID)
 }
 
+// Nonce returns a copy of the original's nonce.
 func (c *SpeedUpTxConfigurator) Nonce() *uint64 {
-	if c.nonce == nil {
+	if c == nil || c.nonce == nil {
 		return nil
 	}
 	return new(*c.nonce)
 }
 
+// GasLimit returns a copy of the original's gas limit, which the speed-up keeps.
 func (c *SpeedUpTxConfigurator) GasLimit() *uint64 {
-	if c.gasLimit == nil {
+	if c == nil || c.gasLimit == nil {
 		return nil
 	}
 	return new(*c.gasLimit)
@@ -395,6 +410,7 @@ func (c *CancelTxConfigurator) WithGasLimit(gasLimit uint64) *CancelTxConfigurat
 	return c
 }
 
+// From returns a copy of the sender whose nonce is cancelled.
 func (c *CancelTxConfigurator) From() *types.Address {
 	if c == nil || c.from == nil {
 		return nil
@@ -407,27 +423,35 @@ func (c *CancelTxConfigurator) To() *types.Address {
 	return nil
 }
 
+// Value returns zero, since a cancel moves no value.
 func (c *CancelTxConfigurator) Value() *big.Int {
 	return new(big.Int)
 }
 
+// Data returns nil, since a cancel carries no calldata.
 func (c *CancelTxConfigurator) Data() []byte {
 	return nil
 }
 
+// ChainID returns a copy of the chain ID, nil when the Builder should fetch it.
 func (c *CancelTxConfigurator) ChainID() *big.Int {
+	if c == nil {
+		return nil
+	}
 	return ops.BigCopy(c.chainID)
 }
 
+// Nonce returns a copy of the nonce being cancelled.
 func (c *CancelTxConfigurator) Nonce() *uint64 {
-	if c.nonce == nil {
+	if c == nil || c.nonce == nil {
 		return nil
 	}
 	return new(*c.nonce)
 }
 
+// GasLimit returns a copy of the gas limit, nil for the default 21,000.
 func (c *CancelTxConfigurator) GasLimit() *uint64 {
-	if c.gasLimit == nil {
+	if c == nil || c.gasLimit == nil {
 		return nil
 	}
 	return new(*c.gasLimit)

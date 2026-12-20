@@ -119,6 +119,7 @@ func NewStatusError(gatewayURL string, status int, message string) *StatusError 
 	}
 }
 
+// Error reports the gateway URL, the HTTP status and any message.
 func (e *StatusError) Error() string {
 	if e.Message == "" {
 		return fmt.Sprintf("%s answered %d", e.URL, e.Status)

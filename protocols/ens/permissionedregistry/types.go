@@ -424,6 +424,7 @@ const (
 	StatusRegistered
 )
 
+// String returns the status name as the contract enum spells it.
 func (s Status) String() string {
 	switch s {
 	case StatusAvailable:
@@ -677,10 +678,12 @@ func NewLabelExpiredError(tokenID *big.Int) *LabelExpiredError {
 	}
 }
 
+// Error formats the revert with its decoded arguments.
 func (e *LabelExpiredError) Error() string {
 	return fmt.Sprintf("%s: token %s", ErrLabelExpired, e.TokenID)
 }
 
+// Unwrap returns ErrLabelExpired, so errors.Is matches it.
 func (e *LabelExpiredError) Unwrap() error {
 	return ErrLabelExpired
 }
@@ -698,10 +701,12 @@ func NewCannotReduceExpiryError(oldExpiry, newExpiry uint64) *CannotReduceExpiry
 	}
 }
 
+// Error formats the revert with its decoded arguments.
 func (e *CannotReduceExpiryError) Error() string {
 	return fmt.Sprintf("%s: %d < %d", ErrCannotReduceExpiry, e.NewExpiry, e.OldExpiry)
 }
 
+// Unwrap returns ErrCannotReduceExpiry, so errors.Is matches it.
 func (e *CannotReduceExpiryError) Unwrap() error {
 	return ErrCannotReduceExpiry
 }
@@ -717,10 +722,12 @@ func NewCannotSetPastExpiryError(expiry uint64) *CannotSetPastExpiryError {
 	}
 }
 
+// Error formats the revert with its decoded arguments.
 func (e *CannotSetPastExpiryError) Error() string {
 	return fmt.Sprintf("%s: %d", ErrCannotSetPastExpiry, e.Expiry)
 }
 
+// Unwrap returns ErrCannotSetPastExpiry, so errors.Is matches it.
 func (e *CannotSetPastExpiryError) Unwrap() error {
 	return ErrCannotSetPastExpiry
 }
@@ -740,10 +747,12 @@ func NewTransferError(err error, tokenID *big.Int, from *types.Address) *Transfe
 	}
 }
 
+// Error formats the revert with its decoded arguments.
 func (e *TransferError) Error() string {
 	return fmt.Sprintf("%s: token %s from %s", e.Err, e.TokenID, e.From)
 }
 
+// Unwrap returns Err, the sentinel for this revert, so errors.Is matches it.
 func (e *TransferError) Unwrap() error {
 	return e.Err
 }

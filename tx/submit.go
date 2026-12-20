@@ -45,6 +45,7 @@ type HashMismatchError struct {
 	Reported string
 }
 
+// Error reports the hash the node returned next to the expected one.
 func (e *HashMismatchError) Error() string {
 	return fmt.Sprintf("%s: got %q, want %s", ErrBroadcastHashMismatch, e.Reported, e.Expected)
 }
@@ -62,6 +63,7 @@ type BroadcastError struct {
 	LookupErr error
 }
 
+// Error returns the node's send error.
 func (e *BroadcastError) Error() string {
 	return "tx: broadcast: " + e.SendErr.Error()
 }

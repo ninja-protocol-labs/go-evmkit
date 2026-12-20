@@ -128,6 +128,7 @@ func (c *SetCodeTxConfigurator) WithExtraGas(gas uint64) *SetCodeTxConfigurator 
 	return c
 }
 
+// From returns a copy of the sender.
 func (c *SetCodeTxConfigurator) From() *types.Address {
 	if c == nil || c.from == nil {
 		return nil
@@ -135,34 +136,49 @@ func (c *SetCodeTxConfigurator) From() *types.Address {
 	return c.from.Copy()
 }
 
+// To returns a copy of the recipient, whose code runs under the delegations.
 func (c *SetCodeTxConfigurator) To() *types.Address {
-	if c.to == nil {
+	if c == nil || c.to == nil {
 		return nil
 	}
 	return c.to.Copy()
 }
 
+// Value returns a copy of the value sent.
 func (c *SetCodeTxConfigurator) Value() *big.Int {
+	if c == nil {
+		return nil
+	}
 	return ops.BigCopy(c.value)
 }
 
+// Data returns a copy of the calldata.
 func (c *SetCodeTxConfigurator) Data() []byte {
+	if c == nil {
+		return nil
+	}
 	return bytes.Clone(c.data)
 }
 
+// ChainID returns a copy of the chain ID, nil when the Builder should fetch it.
 func (c *SetCodeTxConfigurator) ChainID() *big.Int {
+	if c == nil {
+		return nil
+	}
 	return ops.BigCopy(c.chainID)
 }
 
+// Nonce returns a copy of the nonce, nil when the Builder should fetch it.
 func (c *SetCodeTxConfigurator) Nonce() *uint64 {
-	if c.nonce == nil {
+	if c == nil || c.nonce == nil {
 		return nil
 	}
 	return new(*c.nonce)
 }
 
+// GasLimit returns a copy of the gas limit, nil when the Builder should estimate it.
 func (c *SetCodeTxConfigurator) GasLimit() *uint64 {
-	if c.gasLimit == nil {
+	if c == nil || c.gasLimit == nil {
 		return nil
 	}
 	return new(*c.gasLimit)
@@ -170,30 +186,49 @@ func (c *SetCodeTxConfigurator) GasLimit() *uint64 {
 
 // GasTipCap is nil when the Builder should fetch it.
 func (c *SetCodeTxConfigurator) GasTipCap() *big.Int {
+	if c == nil {
+		return nil
+	}
 	return ops.BigCopy(c.gasTipCap)
 }
 
 // GasFeeCap is nil when the Builder should derive it from the next base fee.
 func (c *SetCodeTxConfigurator) GasFeeCap() *big.Int {
+	if c == nil {
+		return nil
+	}
 	return ops.BigCopy(c.gasFeeCap)
 }
 
+// AccessList returns a copy of the access list.
 func (c *SetCodeTxConfigurator) AccessList() core.AccessList {
+	if c == nil {
+		return nil
+	}
 	return c.accessList.Copy()
 }
 
+// AuthorizationList returns a copy of the authorization list.
 func (c *SetCodeTxConfigurator) AuthorizationList() core.AuthorizationList {
+	if c == nil {
+		return nil
+	}
 	return c.authorizationList.Copy()
 }
 
+// StateOverride returns a copy of the state override used for gas estimation.
 func (c *SetCodeTxConfigurator) StateOverride() *rpc.StateOverride {
-	if c.stateOverride == nil {
+	if c == nil || c.stateOverride == nil {
 		return nil
 	}
 	return c.stateOverride.Clone()
 }
 
+// ExtraGas returns the gas added to the estimate before the buffer.
 func (c *SetCodeTxConfigurator) ExtraGas() uint64 {
+	if c == nil {
+		return 0
+	}
 	return c.extraGas
 }
 

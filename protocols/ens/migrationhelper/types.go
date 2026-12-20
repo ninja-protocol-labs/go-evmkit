@@ -111,6 +111,7 @@ func NewParentNotMigratedError(name []byte) *ParentNotMigratedError {
 	}
 }
 
+// Error formats the revert with its decoded arguments.
 func (e *ParentNotMigratedError) Error() string {
 	if name, err := universalresolver.DecodeName(e.Name); err == nil {
 		return fmt.Sprintf("%s: %s", ErrParentNotMigrated, name)
@@ -118,6 +119,7 @@ func (e *ParentNotMigratedError) Error() string {
 	return fmt.Sprintf("%s: %s", ErrParentNotMigrated, encoding.Hex.EncodePrefixed(e.Name))
 }
 
+// Unwrap returns ErrParentNotMigrated, so errors.Is matches it.
 func (e *ParentNotMigratedError) Unwrap() error {
 	return ErrParentNotMigrated
 }
@@ -135,10 +137,12 @@ func NewNotApprovedOperatorError(nft, owner *types.Address) *NotApprovedOperator
 	}
 }
 
+// Error formats the revert with its decoded arguments.
 func (e *NotApprovedOperatorError) Error() string {
 	return fmt.Sprintf("%s: owner %s on %s", ErrNotApprovedOperator, e.Owner, e.NFT)
 }
 
+// Unwrap returns ErrNotApprovedOperator, so errors.Is matches it.
 func (e *NotApprovedOperatorError) Unwrap() error {
 	return ErrNotApprovedOperator
 }

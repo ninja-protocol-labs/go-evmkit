@@ -37,6 +37,7 @@ func NewAddressFromHex(s string) (*Address, error) {
 	return NewAddressFromBytes(b), nil
 }
 
+// MustNewAddressFromHex is NewAddressFromHex for constants, panicking on an invalid string.
 func MustNewAddressFromHex(s string) *Address {
 	a, err := NewAddressFromHex(s)
 	if err != nil {

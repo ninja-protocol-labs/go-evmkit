@@ -96,6 +96,7 @@ func (c *LegacyTxConfigurator) WithStateOverride(override *rpc.StateOverride) *L
 	return c
 }
 
+// From returns a copy of the sender.
 func (c *LegacyTxConfigurator) From() *types.Address {
 	if c == nil || c.from == nil {
 		return nil
@@ -103,34 +104,49 @@ func (c *LegacyTxConfigurator) From() *types.Address {
 	return c.from.Copy()
 }
 
+// To returns a copy of the recipient, nil for a contract creation.
 func (c *LegacyTxConfigurator) To() *types.Address {
-	if c.to == nil {
+	if c == nil || c.to == nil {
 		return nil
 	}
 	return c.to.Copy()
 }
 
+// Value returns a copy of the value sent.
 func (c *LegacyTxConfigurator) Value() *big.Int {
+	if c == nil {
+		return nil
+	}
 	return ops.BigCopy(c.value)
 }
 
+// Data returns a copy of the calldata.
 func (c *LegacyTxConfigurator) Data() []byte {
+	if c == nil {
+		return nil
+	}
 	return bytes.Clone(c.data)
 }
 
+// ChainID returns a copy of the chain ID, nil when the Builder should fetch it.
 func (c *LegacyTxConfigurator) ChainID() *big.Int {
+	if c == nil {
+		return nil
+	}
 	return ops.BigCopy(c.chainID)
 }
 
+// Nonce returns a copy of the nonce, nil when the Builder should fetch it.
 func (c *LegacyTxConfigurator) Nonce() *uint64 {
-	if c.nonce == nil {
+	if c == nil || c.nonce == nil {
 		return nil
 	}
 	return new(*c.nonce)
 }
 
+// GasLimit returns a copy of the gas limit, nil when the Builder should estimate it.
 func (c *LegacyTxConfigurator) GasLimit() *uint64 {
-	if c.gasLimit == nil {
+	if c == nil || c.gasLimit == nil {
 		return nil
 	}
 	return new(*c.gasLimit)
@@ -138,6 +154,9 @@ func (c *LegacyTxConfigurator) GasLimit() *uint64 {
 
 // GasPrice is nil when the Builder should fetch eth_gasPrice.
 func (c *LegacyTxConfigurator) GasPrice() *big.Int {
+	if c == nil {
+		return nil
+	}
 	return ops.BigCopy(c.gasPrice)
 }
 
