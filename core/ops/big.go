@@ -26,6 +26,42 @@ func Pow2(n uint) *big.Int {
 	return new(big.Int).Lsh(big.NewInt(1), n)
 }
 
+// Pow10 returns 10^n.
+func Pow10(n uint) *big.Int {
+	return new(big.Int).Exp(big.NewInt(10), new(big.Int).SetUint64(uint64(n)), nil)
+}
+
+// Rounding picks how MulDivUint256 rounds the quotient.
+type Rounding uint8
+
+const (
+	// RoundDown truncates toward zero.
+	RoundDown Rounding = iota
+	// RoundUp adds one when the division leaves a remainder.
+	RoundUp
+	// RoundHalfUp adds d/2 before dividing, as Solidity's half-up WadRayMath does.
+	RoundHalfUp
+)
+
+// MulDivUint256 returns a*b/d rounded by r, and false when an input is not a uint256, d is zero, or a*b (plus d/2 for RoundHalfUp) exceeds uint256.
+func MulDivUint256(a, b, d *big.Int, r Rounding) (*big.Int, bool) {
+	if !IsUint(a, 256) || !IsUint(b, 256) || !IsUint(d, 256) || d.Sign() == 0 {
+		return nil, false
+	}
+	n := new(big.Int).Mul(a, b)
+	if r == RoundHalfUp {
+		n.Add(n, new(big.Int).Rsh(d, 1))
+	}
+	if n.BitLen() > 256 {
+		return nil, false
+	}
+	q, m := n.QuoRem(n, d, new(big.Int))
+	if r == RoundUp && m.Sign() != 0 {
+		q.Add(q, big.NewInt(1))
+	}
+	return q, true
+}
+
 // MaxUint returns 2^bits - 1, the largest bits-bit unsigned integer.
 func MaxUint(bits uint) *big.Int {
 	x := Pow2(bits)

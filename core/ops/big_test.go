@@ -2,6 +2,7 @@ package ops
 
 import (
 	"math/big"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -349,4 +350,98 @@ func TestBigMulDivExhaustiveSmall(t *testing.T) {
 			}
 		}
 	}
+}
+
+func TestPow10(t *testing.T) {
+	for n := uint(0); n <= 100; n++ {
+		v, ok := new(big.Int).SetString("1"+strings.Repeat("0", int(n)), 10)
+		require.True(t, ok)
+		require.Zero(t, v.Cmp(Pow10(n)), "n=%d", n)
+	}
+	require.NotSame(t, Pow10(18), Pow10(18))
+}
+
+func TestMulDivUint256(t *testing.T) {
+	max256 := MaxUint(256)
+	cases := []struct {
+		a, b, d *big.Int
+		r       Rounding
+		want    *big.Int
+		ok      bool
+	}{
+		{big.NewInt(7), big.NewInt(3), big.NewInt(2), RoundDown, big.NewInt(10), true},
+		{big.NewInt(7), big.NewInt(3), big.NewInt(2), RoundUp, big.NewInt(11), true},
+		{big.NewInt(7), big.NewInt(3), big.NewInt(2), RoundHalfUp, big.NewInt(11), true},
+		{big.NewInt(5), big.NewInt(1), big.NewInt(4), RoundHalfUp, big.NewInt(1), true},
+		{big.NewInt(6), big.NewInt(1), big.NewInt(4), RoundHalfUp, big.NewInt(2), true},
+		{big.NewInt(5), big.NewInt(1), big.NewInt(3), RoundHalfUp, big.NewInt(2), true},
+		{big.NewInt(4), big.NewInt(1), big.NewInt(3), RoundHalfUp, big.NewInt(1), true},
+		{big.NewInt(8), big.NewInt(2), big.NewInt(4), RoundUp, big.NewInt(4), true},
+		{big.NewInt(0), big.NewInt(9), big.NewInt(4), RoundUp, big.NewInt(0), true},
+		{big.NewInt(0), big.NewInt(0), big.NewInt(1), RoundHalfUp, big.NewInt(0), true},
+		{max256, big.NewInt(1), big.NewInt(1), RoundDown, max256, true},
+		{max256, big.NewInt(1), big.NewInt(1), RoundUp, max256, true},
+		{max256, big.NewInt(1), big.NewInt(1), RoundHalfUp, max256, true},
+		{max256, big.NewInt(1), big.NewInt(2), RoundHalfUp, nil, false},
+		{max256, big.NewInt(1), big.NewInt(3), RoundHalfUp, nil, false},
+		{max256, big.NewInt(1), big.NewInt(2), RoundUp, new(big.Int).Add(new(big.Int).Rsh(max256, 1), big.NewInt(1)), true},
+		{max256, big.NewInt(1), big.NewInt(2), RoundDown, new(big.Int).Rsh(max256, 1), true},
+		{max256, big.NewInt(2), big.NewInt(2), RoundDown, nil, false},
+		{Pow2(128), Pow2(128), big.NewInt(1), RoundDown, nil, false},
+		{Pow2(128), MaxUint(128), big.NewInt(1), RoundDown, new(big.Int).Sub(Pow2(256), Pow2(128)), true},
+		{big.NewInt(1), big.NewInt(1), big.NewInt(0), RoundDown, nil, false},
+		{big.NewInt(1), big.NewInt(1), nil, RoundDown, nil, false},
+		{nil, big.NewInt(1), big.NewInt(1), RoundDown, nil, false},
+		{big.NewInt(1), nil, big.NewInt(1), RoundDown, nil, false},
+		{big.NewInt(-1), big.NewInt(-1), big.NewInt(1), RoundDown, nil, false},
+		{big.NewInt(1), big.NewInt(1), big.NewInt(-1), RoundDown, nil, false},
+		{Pow2(256), big.NewInt(0), big.NewInt(1), RoundDown, nil, false},
+		{big.NewInt(1), big.NewInt(1), Pow2(256), RoundDown, nil, false},
+		{big.NewInt(1), big.NewInt(1), max256, RoundUp, big.NewInt(1), true},
+	}
+	for i, tc := range cases {
+		v, ok := MulDivUint256(tc.a, tc.b, tc.d, tc.r)
+		require.Equal(t, tc.ok, ok, "case %d", i)
+		if !tc.ok {
+			require.Nil(t, v, "case %d", i)
+			continue
+		}
+		require.Zero(t, tc.want.Cmp(v), "case %d: %s", i, v)
+	}
+}
+
+func TestMulDivUint256ExhaustiveSmall(t *testing.T) {
+	for a := int64(0); a <= 40; a++ {
+		for b := int64(0); b <= 40; b++ {
+			for d := int64(1); d <= 40; d++ {
+				down, ok := MulDivUint256(big.NewInt(a), big.NewInt(b), big.NewInt(d), RoundDown)
+				require.True(t, ok)
+				require.Equal(t, a*b/d, down.Int64())
+				up, ok := MulDivUint256(big.NewInt(a), big.NewInt(b), big.NewInt(d), RoundUp)
+				require.True(t, ok)
+				require.Equal(t, (a*b+d-1)/d, up.Int64())
+				half, ok := MulDivUint256(big.NewInt(a), big.NewInt(b), big.NewInt(d), RoundHalfUp)
+				require.True(t, ok)
+				require.Equal(t, (a*b+d/2)/d, half.Int64())
+			}
+		}
+	}
+}
+
+func TestMulDivUint256DoesNotMutateInputs(t *testing.T) {
+	a, b, d := big.NewInt(7), big.NewInt(3), big.NewInt(2)
+	for _, r := range []Rounding{RoundDown, RoundUp, RoundHalfUp} {
+		v, ok := MulDivUint256(a, b, d, r)
+		require.True(t, ok)
+		require.NotSame(t, a, v)
+		require.NotSame(t, b, v)
+		require.NotSame(t, d, v)
+		require.Equal(t, int64(7), a.Int64())
+		require.Equal(t, int64(3), b.Int64())
+		require.Equal(t, int64(2), d.Int64())
+	}
+	v, ok := MulDivUint256(a, a, a, RoundUp)
+	require.True(t, ok)
+	require.Equal(t, int64(7), v.Int64())
+	require.Equal(t, int64(7), a.Int64())
 }

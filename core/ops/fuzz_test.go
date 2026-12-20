@@ -406,3 +406,48 @@ func FuzzASCIIStrings(f *testing.F) {
 		require.Equal(t, lower && upper, HasMixedCase(s))
 	})
 }
+
+// go test -run '^$' -fuzz '^FuzzMulDivUint256$' -fuzztime=10s ./core/ops
+func FuzzMulDivUint256(f *testing.F) {
+	f.Add([]byte{7}, []byte{3}, []byte{2}, uint8(0))
+	f.Add([]byte{0xff}, []byte{0xff}, []byte{0}, uint8(1))
+	f.Add(bytes.Repeat([]byte{0xff}, 32), []byte{1}, []byte{2}, uint8(2))
+	f.Add(bytes.Repeat([]byte{0xff}, 33), []byte{1}, []byte{1}, uint8(0))
+	f.Fuzz(func(t *testing.T, ab, bb, db []byte, rb uint8) {
+		a, b, d := new(big.Int).SetBytes(ab), new(big.Int).SetBytes(bb), new(big.Int).SetBytes(db)
+		r := Rounding(rb % 3)
+		v, ok := MulDivUint256(a, b, d, r)
+		n := new(big.Int).Mul(a, b)
+		if r == RoundHalfUp {
+			n.Add(n, new(big.Int).Rsh(d, 1))
+		}
+		valid := a.BitLen() <= 256 && b.BitLen() <= 256 && d.BitLen() <= 256 && d.Sign() != 0 && n.BitLen() <= 256
+		require.Equal(t, valid, ok)
+		if !ok {
+			require.Nil(t, v)
+			return
+		}
+		require.True(t, IsUint(v, 256))
+		lo := new(big.Int).Mul(v, d)
+		hi := new(big.Int).Add(lo, d)
+		switch r {
+		case RoundDown, RoundHalfUp:
+			require.LessOrEqual(t, lo.Cmp(n), 0)
+			require.Positive(t, hi.Cmp(n))
+		case RoundUp:
+			require.GreaterOrEqual(t, lo.Cmp(n), 0)
+			require.Negative(t, new(big.Int).Sub(lo, d).Cmp(n))
+		}
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzPow10$' -fuzztime=10s ./core/ops
+func FuzzPow10(f *testing.F) {
+	f.Add(uint16(0))
+	f.Add(uint16(18))
+	f.Add(uint16(77))
+	f.Fuzz(func(t *testing.T, n uint16) {
+		v := Pow10(uint(n % 2000))
+		require.Equal(t, "1"+strings.Repeat("0", int(n%2000)), v.String())
+	})
+}
