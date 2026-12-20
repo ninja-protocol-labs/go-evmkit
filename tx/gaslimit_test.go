@@ -1,17 +1,22 @@
 package tx
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"math/big"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
+	"github.com/ninja-protocol-labs/go-evmkit/rpc/mocks"
+	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
 func TestMaxTxGasIsEIP7825Cap(t *testing.T) {
@@ -172,5 +177,51 @@ func TestBufferGasLimitMatchesBigMath(t *testing.T) {
 				require.Equal(t, e.Uint64(), v, "n %d pct %d", n, pct)
 			}
 		}
+	}
+}
+
+func TestBuildSendsPresetNonceAndFeesToEstimateGas(t *testing.T) {
+	from := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	to := types.MustNewAddressFromHex("0xe05fcC23807536bEe418f142D19fa0d21BB0cfF7")
+	sig, err := encoding.Hex.Decode("0xd03b6ab951642993417a43589dfa1f3bc3c68b8181841298553e8ccdcd8eaac7" + "56f6f045cd96573286df6049415d0692cd61f3e8d5a016d89373d85f436f07d0" + "01")
+	require.NoError(t, err)
+	signature, err := types.NewSignatureFromBytes(sig)
+	require.NoError(t, err)
+	az := core.AuthorizationList{{ChainID: big.NewInt(1), Address: from, Nonce: 7, Signature: signature}}
+
+	for _, tc := range []struct {
+		name string
+		b    Builder
+		cfg  Configurator
+		want rpc.CallArgs
+	}{
+		{"legacy unset", NewLegacyTxBuilder(), NewLegacyTxConfigurator(from, to, nil, nil).WithChainID(big.NewInt(1)),
+			rpc.CallArgs{From: from.String(), To: to.String(), Value: "0x0", Data: "0x"}},
+		{"legacy preset", NewLegacyTxBuilder(), NewLegacyTxConfigurator(from, to, big.NewInt(5), []byte{0xab}).WithChainID(big.NewInt(1)).WithNonce(9).WithGasPrice(big.NewInt(300)),
+			rpc.CallArgs{From: from.String(), To: to.String(), Value: "0x5", Data: "0xab", Nonce: "0x9", GasPrice: "0x12c"}},
+		{"dynamic preset", NewDynamicFeeTxBuilder(), NewDynamicFeeTxConfigurator(from, to, nil, nil).WithChainID(big.NewInt(1)).WithNonce(9).WithGasFeeCap(big.NewInt(300)).WithGasTipCap(big.NewInt(2)),
+			rpc.CallArgs{From: from.String(), To: to.String(), Value: "0x0", Data: "0x", Nonce: "0x9", MaxFeePerGas: "0x12c", MaxPriorityFeePerGas: "0x2"}},
+		{"dynamic fee cap only", NewDynamicFeeTxBuilder(), NewDynamicFeeTxConfigurator(from, to, nil, nil).WithChainID(big.NewInt(1)).WithGasFeeCap(big.NewInt(300)),
+			rpc.CallArgs{From: from.String(), To: to.String(), Value: "0x0", Data: "0x", MaxFeePerGas: "0x12c"}},
+		{"dynamic tip only", NewDynamicFeeTxBuilder(), NewDynamicFeeTxConfigurator(from, to, nil, nil).WithChainID(big.NewInt(1)).WithGasTipCap(big.NewInt(2)),
+			rpc.CallArgs{From: from.String(), To: to.String(), Value: "0x0", Data: "0x"}},
+		{"set code preset", NewSetCodeTxBuilder(), NewSetCodeTxConfigurator(from, to, nil, nil, az).WithChainID(big.NewInt(1)).WithNonce(9).WithGasFeeCap(big.NewInt(300)).WithGasTipCap(big.NewInt(2)),
+			rpc.CallArgs{From: from.String(), To: to.String(), Value: "0x0", Data: "0x", Nonce: "0x9", MaxFeePerGas: "0x12c", MaxPriorityFeePerGas: "0x2", AuthorizationList: az}},
+	} {
+		var args *rpc.CallArgs
+		c := mocks.NewClient(t)
+		c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
+			for i := range elems.Len() {
+				if elems.GetMethod(i) == rpc.MethodETHEstimateGas {
+					args = elems.GetParams(i).([]any)[0].(*rpc.CallArgs)
+				}
+			}
+			return errors.New("stop")
+		}).Once()
+
+		_, err := tc.b.Build(t.Context(), tc.cfg, c)
+		require.ErrorContains(t, err, "stop", tc.name)
+		require.NotNil(t, args, tc.name)
+		require.Equal(t, tc.want, *args, tc.name)
 	}
 }

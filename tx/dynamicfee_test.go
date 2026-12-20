@@ -599,3 +599,54 @@ func (s *DynamicFeeTxSuite) Test08GetTransactionKeepsToSeparate() {
 	s.T().Logf("\tTx: %s (block %d), chainId %s", hash, receipt.BlockNumber, info.ChainID)
 	s.T().Logf("\tinfo.To edited to %s, Tx.To still %s, hash still %s", info.To, info.Tx.(*core.DynamicFeeTx).To, rebuilt)
 }
+
+func (s *DynamicFeeTxSuite) Test09PresetFieldsReachEstimate() {
+	var nonceHex, tipHex string
+	var block core.Block
+	s.Require().NoError(s.client.Batch(s.T().Context(), rpc.Elements{
+		rpc.ETHGetTransactionCount("nonce", s.from.String(), rpc.BlockTagPending, &nonceHex),
+		rpc.ETHMaxPriorityFeePerGas("tip", &tipHex),
+		rpc.ETHGetBlockByNumber("block", rpc.BlockTagLatest, false, &block),
+	}))
+	nonce, err := encoding.Hex.DecodeUint64(nonceHex)
+	s.Require().NoError(err)
+	tip, err := encoding.Hex.DecodeBig(tipHex)
+	s.Require().NoError(err)
+	tip.Add(tip, big.NewInt(1))
+	s.Require().NotNil(block.BaseFeePerGas)
+	feeCap := new(big.Int).Add(new(big.Int).Mul(block.BaseFeePerGas, big.NewInt(3)), tip)
+
+	_, err = NewDynamicFeeTxBuilder().Build(s.T().Context(), NewDynamicFeeTxConfigurator(s.from, s.recipient, nil, nil).WithChainID(s.ChainID).WithNonce(nonce).WithGasTipCap(big.NewInt(1)).WithGasFeeCap(big.NewInt(1)), s.client)
+	s.Require().Error(err, "estimate ignored a preset maxFeePerGas below the base fee")
+
+	cfg := NewDynamicFeeTxConfigurator(s.from, s.recipient, big.NewInt(1), nil).
+		WithChainID(s.ChainID).
+		WithNonce(nonce).
+		WithGasTipCap(tip).
+		WithGasFeeCap(feeCap).
+		WithGasLimitBuffer(s.LimitBuffer)
+	txn, err := NewDynamicFeeTxBuilder().Build(s.T().Context(), cfg, s.client)
+	s.Require().NoError(err)
+	s.Require().Equal(nonce, txn.AddressNonce())
+	s.Require().NoError(txn.Sign(s.key))
+	raw, err := txn.EncodeRLP()
+	s.Require().NoError(err)
+	hash, err := Broadcast(s.T().Context(), s.client, raw)
+	s.Require().NoError(err)
+	s.T().Logf("Test09PresetFieldsReachEstimate: sent dynamic fee tx with preset nonce and fees, tx %s", hash)
+
+	receipt, err := WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
+	s.Require().NoError(err)
+	s.Require().True(receipt.Status, "dynamic fee transfer with preset fields reverted")
+	s.Require().LessOrEqual(receipt.GasUsed, txn.Gas())
+	price := receipt.EffectiveGasPrice
+	s.Require().NotNil(price)
+	s.Require().LessOrEqual(price.Cmp(feeCap), 0, "effective gas price exceeds maxFeePerGas")
+	s.mu.Lock()
+	s.totalFee.Add(s.totalFee, new(big.Int).Mul(price, new(big.Int).SetUint64(receipt.GasUsed)))
+	s.mu.Unlock()
+
+	s.T().Logf("DynamicFee Test09PresetFieldsReachEstimate Result")
+	s.T().Logf("\tNonce %d, maxFee %s, tip %s, estimated limit %d, used %d", nonce, feeCap, tip, txn.Gas(), receipt.GasUsed)
+	s.T().Logf("\tTx: %s (block %d)", hash, receipt.BlockNumber)
+}

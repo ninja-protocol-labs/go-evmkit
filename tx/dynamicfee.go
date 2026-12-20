@@ -270,6 +270,24 @@ func (b *DynamicFeeTxBuilder) Build(ctx context.Context, cfg Configurator, cli r
 		if dc.to != nil {
 			args.WithTo(dc.to.String())
 		}
+		if dc.nonce != nil {
+			args.WithNonce(encoding.Hex.EncodeUint64(*dc.nonce))
+		}
+		// A tip without a fee cap fails node checks, so fees are sent only with the cap.
+		if dc.gasFeeCap != nil {
+			fc, err := encoding.Hex.EncodeBig(dc.gasFeeCap)
+			if err != nil {
+				return nil, fmt.Errorf("tx: gasFeeCap: %w", err)
+			}
+			args.WithMaxFeePerGas(fc)
+			if dc.gasTipCap != nil {
+				tc, err := encoding.Hex.EncodeBig(dc.gasTipCap)
+				if err != nil {
+					return nil, fmt.Errorf("tx: gasTipCap: %w", err)
+				}
+				args.WithMaxPriorityFeePerGas(tc)
+			}
+		}
 		elems.With(rpc.ETHEstimateGas("gasLimit", args, rpc.BlockTagLatest, dc.stateOverride, &gasLimitHex))
 	}
 

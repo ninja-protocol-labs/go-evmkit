@@ -418,3 +418,46 @@ func (s *LegacyTxSuite) Test05GetTransactionMatchesSignedChain() {
 	s.T().Logf("\tTx: %s (block %d), chainId field %s, signed for %s", hash, receipt.BlockNumber, info.ChainID, info.Tx.Chain())
 	s.T().Logf("\tinfo.To edited to %s, Tx.To still %s, hash still %s", info.To, info.Tx.(*core.LegacyTx).To, rebuilt)
 }
+
+func (s *LegacyTxSuite) Test06PresetFieldsReachEstimate() {
+	var nonceHex, gasPriceHex string
+	s.Require().NoError(s.client.Batch(s.T().Context(), rpc.Elements{
+		rpc.ETHGetTransactionCount("nonce", s.from.String(), rpc.BlockTagPending, &nonceHex),
+		rpc.ETHGasPrice("gasPrice", &gasPriceHex),
+	}))
+	nonce, err := encoding.Hex.DecodeUint64(nonceHex)
+	s.Require().NoError(err)
+	gasPrice, err := encoding.Hex.DecodeBig(gasPriceHex)
+	s.Require().NoError(err)
+	gasPrice.Mul(gasPrice, big.NewInt(2))
+
+	cfg := NewLegacyTxConfigurator(s.from, s.recipient, big.NewInt(1), nil).
+		WithChainID(s.ChainID).
+		WithNonce(nonce).
+		WithGasPrice(gasPrice).
+		WithGasLimitBuffer(s.LimitBuffer)
+	txn, err := NewLegacyTxBuilder().Build(s.T().Context(), cfg, s.client)
+	s.Require().NoError(err)
+	s.Require().Equal(nonce, txn.AddressNonce())
+	s.Require().NoError(txn.Sign(s.key))
+	raw, err := txn.EncodeRLP()
+	s.Require().NoError(err)
+	hash, err := Broadcast(s.T().Context(), s.client, raw)
+	s.Require().NoError(err)
+	s.T().Logf("Test06PresetFieldsReachEstimate: sent legacy tx with preset nonce and gasPrice, tx %s", hash)
+
+	receipt, err := WaitForReceipt(s.T().Context(), s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
+	s.Require().NoError(err)
+	s.Require().True(receipt.Status, "legacy transfer with preset fields reverted")
+	s.Require().LessOrEqual(receipt.GasUsed, txn.Gas())
+	price := receipt.EffectiveGasPrice
+	s.Require().NotNil(price)
+	s.Require().Zero(price.Cmp(gasPrice))
+	s.mu.Lock()
+	s.totalFee.Add(s.totalFee, new(big.Int).Mul(price, new(big.Int).SetUint64(receipt.GasUsed)))
+	s.mu.Unlock()
+
+	s.T().Logf("Legacy Test06PresetFieldsReachEstimate Result")
+	s.T().Logf("\tNonce %d, gasPrice %s, estimated limit %d, used %d", nonce, gasPrice, txn.Gas(), receipt.GasUsed)
+	s.T().Logf("\tTx: %s (block %d)", hash, receipt.BlockNumber)
+}
