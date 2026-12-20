@@ -19,6 +19,7 @@ type IDefaultReverseRegistrarWriter interface {
 	SetNameForAddrWithSignature(ctx context.Context, opts *bind.TransactOptions, req *SetNameForAddrWithSignatureRequest) (core.Transaction, error)
 	SetController(ctx context.Context, opts *bind.TransactOptions, req *SetControllerRequest) (core.Transaction, error)
 	RenounceOwnership(ctx context.Context, opts *bind.TransactOptions, req *ContractRequest) (core.Transaction, error)
+	TransferOwnership(ctx context.Context, opts *bind.TransactOptions, req *erc173.TransferOwnershipRequest) (core.Transaction, error)
 }
 
 // DefaultReverseRegistrarWriter implements IDefaultReverseRegistrarWriter over a Client.

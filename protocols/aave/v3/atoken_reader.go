@@ -23,6 +23,9 @@ type IATokenReader interface {
 	GetScaledUserBalanceAndSupply(ctx context.Context, opts *bind.CallOptions, req *ATokenUserRequest) (*ScaledUserBalanceAndSupply, error)
 	ScaledTotalSupply(ctx context.Context, opts *bind.CallOptions, req *ATokenRequest) (*big.Int, error)
 	GetPreviousIndex(ctx context.Context, opts *bind.CallOptions, req *ATokenUserRequest) (*big.Int, error)
+	CallTransfer(ctx context.Context, opts *bind.CallOptions, req *erc20.TransferRequest) (bool, error)
+	CallApprove(ctx context.Context, opts *bind.CallOptions, req *erc20.ApproveRequest) (bool, error)
+	CallTransferFrom(ctx context.Context, opts *bind.CallOptions, req *erc20.TransferFromRequest) (bool, error)
 }
 
 // ATokenReader implements IATokenReader over a Client.

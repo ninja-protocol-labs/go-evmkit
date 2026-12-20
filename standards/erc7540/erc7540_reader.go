@@ -24,6 +24,14 @@ type IERC7540Reader interface {
 	CallSetOperator(ctx context.Context, opts *bind.CallOptions, req *SetOperatorRequest) (bool, error)
 	CallDepositWithController(ctx context.Context, opts *bind.CallOptions, req *DepositWithControllerRequest) (*big.Int, error)
 	CallMintWithController(ctx context.Context, opts *bind.CallOptions, req *MintWithControllerRequest) (*big.Int, error)
+	PreviewDeposit(ctx context.Context, opts *bind.CallOptions, req *erc4626.PreviewDepositRequest) (*big.Int, error)
+	PreviewMint(ctx context.Context, opts *bind.CallOptions, req *erc4626.PreviewMintRequest) (*big.Int, error)
+	PreviewWithdraw(ctx context.Context, opts *bind.CallOptions, req *erc4626.PreviewWithdrawRequest) (*big.Int, error)
+	PreviewRedeem(ctx context.Context, opts *bind.CallOptions, req *erc4626.PreviewRedeemRequest) (*big.Int, error)
+	CallDeposit(ctx context.Context, opts *bind.CallOptions, req *erc4626.DepositRequest) (*big.Int, error)
+	CallMint(ctx context.Context, opts *bind.CallOptions, req *erc4626.MintRequest) (*big.Int, error)
+	CallWithdraw(ctx context.Context, opts *bind.CallOptions, req *erc4626.WithdrawRequest) (*big.Int, error)
+	CallRedeem(ctx context.Context, opts *bind.CallOptions, req *erc4626.RedeemRequest) (*big.Int, error)
 }
 
 // ERC7540Reader implements IERC7540Reader over a Client.

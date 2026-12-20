@@ -11,6 +11,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/protocols/aave/v3"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc20"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -48,6 +49,222 @@ type IATokenReader_Expecter struct {
 
 func (_m *IATokenReader) EXPECT() *IATokenReader_Expecter {
 	return &IATokenReader_Expecter{mock: &_m.Mock}
+}
+
+// CallApprove provides a mock function for the type IATokenReader
+func (_mock *IATokenReader) CallApprove(ctx context.Context, opts *bind.CallOptions, req *erc20.ApproveRequest) (bool, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CallApprove")
+	}
+
+	var r0 bool
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc20.ApproveRequest) (bool, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc20.ApproveRequest) bool); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		r0 = ret.Get(0).(bool)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *erc20.ApproveRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IATokenReader_CallApprove_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CallApprove'
+type IATokenReader_CallApprove_Call struct {
+	*mock.Call
+}
+
+// CallApprove is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *erc20.ApproveRequest
+func (_e *IATokenReader_Expecter) CallApprove(ctx any, opts any, req any) *IATokenReader_CallApprove_Call {
+	return &IATokenReader_CallApprove_Call{Call: _e.mock.On("CallApprove", ctx, opts, req)}
+}
+
+func (_c *IATokenReader_CallApprove_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *erc20.ApproveRequest)) *IATokenReader_CallApprove_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *erc20.ApproveRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc20.ApproveRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IATokenReader_CallApprove_Call) Return(b bool, err error) *IATokenReader_CallApprove_Call {
+	_c.Call.Return(b, err)
+	return _c
+}
+
+func (_c *IATokenReader_CallApprove_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *erc20.ApproveRequest) (bool, error)) *IATokenReader_CallApprove_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// CallTransfer provides a mock function for the type IATokenReader
+func (_mock *IATokenReader) CallTransfer(ctx context.Context, opts *bind.CallOptions, req *erc20.TransferRequest) (bool, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CallTransfer")
+	}
+
+	var r0 bool
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc20.TransferRequest) (bool, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc20.TransferRequest) bool); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		r0 = ret.Get(0).(bool)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *erc20.TransferRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IATokenReader_CallTransfer_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CallTransfer'
+type IATokenReader_CallTransfer_Call struct {
+	*mock.Call
+}
+
+// CallTransfer is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *erc20.TransferRequest
+func (_e *IATokenReader_Expecter) CallTransfer(ctx any, opts any, req any) *IATokenReader_CallTransfer_Call {
+	return &IATokenReader_CallTransfer_Call{Call: _e.mock.On("CallTransfer", ctx, opts, req)}
+}
+
+func (_c *IATokenReader_CallTransfer_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *erc20.TransferRequest)) *IATokenReader_CallTransfer_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *erc20.TransferRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc20.TransferRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IATokenReader_CallTransfer_Call) Return(b bool, err error) *IATokenReader_CallTransfer_Call {
+	_c.Call.Return(b, err)
+	return _c
+}
+
+func (_c *IATokenReader_CallTransfer_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *erc20.TransferRequest) (bool, error)) *IATokenReader_CallTransfer_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// CallTransferFrom provides a mock function for the type IATokenReader
+func (_mock *IATokenReader) CallTransferFrom(ctx context.Context, opts *bind.CallOptions, req *erc20.TransferFromRequest) (bool, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CallTransferFrom")
+	}
+
+	var r0 bool
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc20.TransferFromRequest) (bool, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc20.TransferFromRequest) bool); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		r0 = ret.Get(0).(bool)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *erc20.TransferFromRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IATokenReader_CallTransferFrom_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CallTransferFrom'
+type IATokenReader_CallTransferFrom_Call struct {
+	*mock.Call
+}
+
+// CallTransferFrom is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *erc20.TransferFromRequest
+func (_e *IATokenReader_Expecter) CallTransferFrom(ctx any, opts any, req any) *IATokenReader_CallTransferFrom_Call {
+	return &IATokenReader_CallTransferFrom_Call{Call: _e.mock.On("CallTransferFrom", ctx, opts, req)}
+}
+
+func (_c *IATokenReader_CallTransferFrom_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *erc20.TransferFromRequest)) *IATokenReader_CallTransferFrom_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *erc20.TransferFromRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc20.TransferFromRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IATokenReader_CallTransferFrom_Call) Return(b bool, err error) *IATokenReader_CallTransferFrom_Call {
+	_c.Call.Return(b, err)
+	return _c
+}
+
+func (_c *IATokenReader_CallTransferFrom_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *erc20.TransferFromRequest) (bool, error)) *IATokenReader_CallTransferFrom_Call {
+	_c.Call.Return(run)
+	return _c
 }
 
 // GetIncentivesController provides a mock function for the type IATokenReader

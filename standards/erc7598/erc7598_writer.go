@@ -17,6 +17,9 @@ type IERC7598Writer interface {
 	TransferWithSignature(ctx context.Context, opts *bind.TransactOptions, req *TransferWithSignatureRequest) (core.Transaction, error)
 	ReceiveWithSignature(ctx context.Context, opts *bind.TransactOptions, req *ReceiveWithSignatureRequest) (core.Transaction, error)
 	CancelWithSignature(ctx context.Context, opts *bind.TransactOptions, req *CancelWithSignatureRequest) (core.Transaction, error)
+	TransferWithAuthorization(ctx context.Context, opts *bind.TransactOptions, req *erc3009.TransferWithAuthorizationRequest) (core.Transaction, error)
+	ReceiveWithAuthorization(ctx context.Context, opts *bind.TransactOptions, req *erc3009.ReceiveWithAuthorizationRequest) (core.Transaction, error)
+	CancelAuthorization(ctx context.Context, opts *bind.TransactOptions, req *erc3009.CancelAuthorizationRequest) (core.Transaction, error)
 }
 
 // ERC7598Writer implements IERC7598Writer over a Client.
