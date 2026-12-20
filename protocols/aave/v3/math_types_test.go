@@ -272,6 +272,17 @@ func TestCalculateUserAccountData(t *testing.T) {
 	}
 	(&positions[1]).Configuration = usdc
 
+	missing, err := ParseReserveConfiguration(nil)
+	require.Nil(t, missing)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	zeroWord, err := ParseReserveConfiguration(new(big.Int))
+	require.NoError(t, err)
+	(&positions[1]).Configuration = zeroWord
+	got, err = CalculateUserAccountData(12, positions)
+	require.NoError(t, err)
+	require.Equal(t, "1650000000000", got.HealthFactor.String(), "an explicit zero word is a 0-decimals asset, a million times the 6-decimals debt")
+	(&positions[1]).Configuration = usdc
+
 	(&positions[1]).NormalizedVariableDebt = big.NewInt(0)
 	got, err = CalculateUserAccountData(12, positions)
 	require.Nil(t, got)

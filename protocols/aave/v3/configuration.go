@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math/big"
 
+	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 )
 
@@ -15,7 +16,7 @@ type ReserveConfiguration struct {
 	Data *big.Int
 }
 
-// NewReserveConfiguration returns a ReserveConfiguration holding a copy of data, turning nil into zero, so check for a missing word before calling it.
+// NewReserveConfiguration returns a ReserveConfiguration holding a copy of data, turning nil into zero, so use ParseReserveConfiguration for words that may be missing.
 func NewReserveConfiguration(data *big.Int) *ReserveConfiguration {
 	c := new(big.Int)
 	if data != nil {
@@ -24,6 +25,19 @@ func NewReserveConfiguration(data *big.Int) *ReserveConfiguration {
 	return &ReserveConfiguration{
 		Data: c,
 	}
+}
+
+// ParseReserveConfiguration returns a ReserveConfiguration holding a copy of data, failing when data is nil or not a uint256 word instead of reading it as zero.
+func ParseReserveConfiguration(data *big.Int) (*ReserveConfiguration, error) {
+	if data == nil {
+		return nil, fmt.Errorf("aavev3: parseReserveConfiguration: %w: data is nil", bind.ErrInvalidRequest)
+	}
+	if data.Sign() < 0 || data.BitLen() > 256 {
+		return nil, fmt.Errorf("aavev3: parseReserveConfiguration: %w: data %s: %w", bind.ErrInvalidRequest, data, abi.ErrIntegerOutOfRange)
+	}
+	return &ReserveConfiguration{
+		Data: new(big.Int).Set(data),
+	}, nil
 }
 
 // Validate reports whether Data fits a uint256 word, as a configuration decoded from the chain always does, and nil reads as zero.
