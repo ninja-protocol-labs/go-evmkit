@@ -3,7 +3,9 @@ package types
 import (
 	"fmt"
 	"math/big"
+	"slices"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/keccak"
 )
@@ -73,9 +75,12 @@ func (a *Address) Copy() *Address {
 
 // Bytes returns a copy of the address's raw bytes.
 func (a *Address) Bytes() []byte {
-	b := make([]byte, AddressLength)
-	copy(b, a.bytes[:])
-	return b
+	return slices.Clone(a.bytes[:])
+}
+
+// Array returns the address as a fixed-size array.
+func (a *Address) Array() [AddressLength]byte {
+	return a.bytes
 }
 
 // IsZero reports whether the address is nil or the all-zero address.
@@ -108,21 +113,11 @@ func (a *Address) checksum() string {
 	lower := encoding.Hex.Encode(a.bytes[:])
 	digest := keccak.Hash256([]byte(lower)).Bytes()
 
-	buf := make([]byte, len(lower))
-	for i := 0; i < len(lower); i++ {
-		c := lower[i]
-		if c >= 'a' && c <= 'f' {
-			var nibble byte
-			if i%2 == 0 {
-				nibble = digest[i/2] >> 4
-			} else {
-				nibble = digest[i/2] & 0x0f
-			}
-			if nibble >= 8 {
-				c -= 'a' - 'A'
-			}
+	buf := []byte(lower)
+	for i, c := range buf {
+		if ops.IsLower(c) && digest[i/2]>>(4*(1-i%2))&0x0f >= 8 {
+			buf[i] = c &^ 0x20
 		}
-		buf[i] = c
 	}
 	return "0x" + string(buf)
 }
@@ -131,15 +126,17 @@ var (
 	// zeroAddress is the all-zero Address.
 	zeroAddress = MustNewAddressFromHex("0x0000000000000000000000000000000000000000")
 
-	// BurnAddress is 0x000...dEaD, the de facto standard (not enforced by the
+	// deadAddress is 0x000...dEaD, the de facto standard (not enforced by the
 	// EVM) address tokens are sent to to be destroyed.
 	deadAddress = MustNewAddressFromHex("0x000000000000000000000000000000000000dEaD")
 )
 
+// ZeroAddress returns a copy of the all-zero address.
 func ZeroAddress() *Address {
 	return zeroAddress.Copy()
 }
 
+// DeadAddress returns a copy of the 0x000...dEaD burn address.
 func DeadAddress() *Address {
 	return deadAddress.Copy()
 }

@@ -178,3 +178,16 @@ func TestPublicKeyVerifyRejectsWrongKey(t *testing.T) {
 		t.Error("signature verified against the wrong public key")
 	}
 }
+
+func TestNewPublicKeyFromBigRejectsNilAndNegative(t *testing.T) {
+	priv, err := GeneratePrivateKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	pub := priv.PublicKey()
+	for _, n := range []*big.Int{nil, big.NewInt(-1), new(big.Int).Neg(pub.Big()), new(big.Int).Lsh(big.NewInt(1), 8*PublicKeyUncompressedLength)} {
+		if got, err := NewPublicKeyFromBig(n); err == nil || got != nil {
+			t.Fatalf("n %v: got %v, %v", n, got, err)
+		}
+	}
+}

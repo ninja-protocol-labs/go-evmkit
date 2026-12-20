@@ -235,3 +235,49 @@ func TestTypeCloneSharesNothing(t *testing.T) {
 	require.Nil(t, Uint256.Clone().Names)
 	require.Nil(t, Uint256.Clone().Components)
 }
+
+func TestParseSelector(t *testing.T) {
+	sel, err := ParseSelector([]byte{0xa9, 0x05, 0x9c, 0xbb})
+	require.NoError(t, err)
+	require.Equal(t, Selector{0xa9, 0x05, 0x9c, 0xbb}, sel)
+
+	sel, err = ParseSelector([]byte{0x01, 0x02, 0x03, 0x04, 0x05, 0x06})
+	require.NoError(t, err)
+	require.Equal(t, Selector{0x01, 0x02, 0x03, 0x04}, sel)
+
+	for n := range 4 {
+		sel, err = ParseSelector(make([]byte, n))
+		require.ErrorIs(t, err, ErrByteLengthMismatch)
+		require.Zero(t, sel)
+	}
+	sel, err = ParseSelector(nil)
+	require.ErrorIs(t, err, ErrByteLengthMismatch)
+	require.Zero(t, sel)
+}
+
+func TestParseSelectorDoesNotAliasInput(t *testing.T) {
+	b := []byte{0x01, 0x02, 0x03, 0x04}
+	sel, err := ParseSelector(b)
+	require.NoError(t, err)
+	b[0] = 0xff
+	require.Equal(t, Selector{0x01, 0x02, 0x03, 0x04}, sel)
+}
+
+func TestMustParseSelector(t *testing.T) {
+	require.Equal(t, Selector{0x01, 0x02, 0x03, 0x04}, MustParseSelector([]byte{0x01, 0x02, 0x03, 0x04, 0x05}))
+	for n := range 4 {
+		require.Panics(t, func() { MustParseSelector(make([]byte, n)) })
+	}
+	require.Panics(t, func() { MustParseSelector(nil) })
+}
+
+func TestSelectorEqual(t *testing.T) {
+	require.True(t, Selector{0xa9, 0x05, 0x9c, 0xbb}.Equal(Selector{0xa9, 0x05, 0x9c, 0xbb}))
+	require.True(t, Selector{}.Equal(Selector{}))
+	for i := range 4 {
+		s := Selector{0xa9, 0x05, 0x9c, 0xbb}
+		s[i] ^= 0x01
+		require.False(t, s.Equal(Selector{0xa9, 0x05, 0x9c, 0xbb}))
+		require.False(t, Selector{0xa9, 0x05, 0x9c, 0xbb}.Equal(s))
+	}
+}

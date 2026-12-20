@@ -162,6 +162,9 @@ func TestTransactionInfoRejectsMalformed(t *testing.T) {
 		{"access list missing address", func(raw map[string]any) { raw["accessList"] = []any{map[string]any{}} }, "core: transaction: core: accessList[0]: missing address"},
 		{"type-4 without authorization list", func(raw map[string]any) { raw["type"] = "0x4" }, "core: transaction: missing authorizationList"},
 		{"legacy invalid v", func(raw map[string]any) { raw["type"] = "0x0"; raw["gasPrice"] = "0x1"; raw["v"] = "0x1" }, "core: transaction: invalid v 1"},
+		{"legacy v 35 means chain id 0", func(raw map[string]any) { raw["type"] = "0x0"; raw["gasPrice"] = "0x1"; raw["v"] = "0x23" }, "core: transaction: invalid v 35"},
+		{"legacy v 36 means chain id 0", func(raw map[string]any) { raw["type"] = "0x0"; raw["gasPrice"] = "0x1"; raw["v"] = "0x24" }, "core: transaction: invalid v 36"},
+		{"legacy v 34", func(raw map[string]any) { raw["type"] = "0x0"; raw["gasPrice"] = "0x1"; raw["v"] = "0x22" }, "core: transaction: invalid v 34"},
 		{"type over a byte", func(raw map[string]any) { raw["type"] = "0x100" }, "core: transaction: type 0x100 exceeds 0xff"},
 	} {
 		var raw map[string]any

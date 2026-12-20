@@ -3,6 +3,7 @@ package types
 import (
 	"fmt"
 	"math/big"
+	"slices"
 
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
@@ -63,7 +64,7 @@ func (h *Hash) SetBytes(b []byte) {
 }
 
 // Copy returns an independent Hash with the same bytes, safe to mutate
-// via SetBytes without affecting a.
+// via SetBytes without affecting h.
 func (h *Hash) Copy() *Hash {
 	return &Hash{
 		bytes: h.bytes,
@@ -72,9 +73,12 @@ func (h *Hash) Copy() *Hash {
 
 // Bytes returns a copy of the hash's raw bytes.
 func (h *Hash) Bytes() []byte {
-	b := make([]byte, HashLength)
-	copy(b, h.bytes[:])
-	return b
+	return slices.Clone(h.bytes[:])
+}
+
+// Array returns the hash as a fixed-size array.
+func (h *Hash) Array() [HashLength]byte {
+	return h.bytes
 }
 
 // IsZero reports whether the hash is nil or the all-zero hash.

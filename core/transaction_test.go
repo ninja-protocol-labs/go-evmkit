@@ -2369,7 +2369,7 @@ func TestAuthorizationSigningHashUsesMagicPrefix(t *testing.T) {
 
 	enc, err := rlp.Encode(&rlp.AuthorizationSigRLP{
 		ChainID: auth.ChainID,
-		Address: *rlp.FromAddress(auth.Address),
+		Address: auth.Address.Array(),
 		Nonce:   auth.Nonce,
 	})
 	require.NoError(t, err)
@@ -2445,7 +2445,7 @@ func TestAuthorizationAuthorityRejectsHighS(t *testing.T) {
 	s := auth.Signature.S()
 
 	order := secp256k1.Order()
-	high, err := rlp.SignatureFromRS(r, new(big.Int).Sub(new(big.Int).SetBytes(order[:]), s), byte(auth.Signature.V().Uint64())^1)
+	high, err := types.NewSignatureFromRSV(r, new(big.Int).Sub(new(big.Int).SetBytes(order[:]), s), byte(auth.Signature.V().Uint64())^1)
 	require.NoError(t, err)
 	auth.Signature = high
 
@@ -3292,7 +3292,7 @@ func TestSetCodeTxDecodeRLPEmptyAuthorizationList(t *testing.T) {
 		GasTipCap:  v.tx.GasTipCap,
 		GasFeeCap:  v.tx.GasFeeCap,
 		GasLimit:   v.tx.GasLimit,
-		To:         *rlp.FromAddress(v.tx.To),
+		To:         v.tx.To.Array(),
 		Value:      v.tx.Value,
 		Data:       v.tx.Data,
 		AccessList: accessList,
@@ -3320,11 +3320,10 @@ func TestSetCodeTxDecodeRLPInvalidAuthorizationYParity(t *testing.T) {
 		t.Run(big.NewInt(int64(yParity)).String(), func(t *testing.T) {
 			authList := make([]rlp.AuthorizationRLP, len(v.tx.AuthList))
 			for i, a := range v.tx.AuthList {
-				yParity, err := rlp.RecoveryID(a.Signature)
-				require.NoError(t, err)
+				yParity := a.Signature.RecoveryID()
 				authList[i] = rlp.AuthorizationRLP{
 					ChainID: a.ChainID,
-					Address: *rlp.FromAddress(a.Address),
+					Address: a.Address.Array(),
 					Nonce:   a.Nonce,
 					V:       yParity,
 					R:       a.Signature.R(),
@@ -3340,7 +3339,7 @@ func TestSetCodeTxDecodeRLPInvalidAuthorizationYParity(t *testing.T) {
 				GasTipCap:  v.tx.GasTipCap,
 				GasFeeCap:  v.tx.GasFeeCap,
 				GasLimit:   v.tx.GasLimit,
-				To:         *rlp.FromAddress(v.tx.To),
+				To:         v.tx.To.Array(),
 				Value:      v.tx.Value,
 				Data:       v.tx.Data,
 				AccessList: accessList,
@@ -3360,11 +3359,10 @@ func TestSetCodeTxDecodeRLPInvalidAuthorizationYParity(t *testing.T) {
 	for _, yParity := range []uint8{0, 1} {
 		authList := make([]rlp.AuthorizationRLP, len(v.tx.AuthList))
 		for i, a := range v.tx.AuthList {
-			yParity, err := rlp.RecoveryID(a.Signature)
-			require.NoError(t, err)
+			yParity := a.Signature.RecoveryID()
 			authList[i] = rlp.AuthorizationRLP{
 				ChainID: a.ChainID,
-				Address: *rlp.FromAddress(a.Address),
+				Address: a.Address.Array(),
 				Nonce:   a.Nonce,
 				V:       yParity,
 				R:       a.Signature.R(),
@@ -3380,7 +3378,7 @@ func TestSetCodeTxDecodeRLPInvalidAuthorizationYParity(t *testing.T) {
 			GasTipCap:  v.tx.GasTipCap,
 			GasFeeCap:  v.tx.GasFeeCap,
 			GasLimit:   v.tx.GasLimit,
-			To:         *rlp.FromAddress(v.tx.To),
+			To:         v.tx.To.Array(),
 			Value:      v.tx.Value,
 			Data:       v.tx.Data,
 			AccessList: accessList2,
@@ -3415,11 +3413,10 @@ func TestSetCodeTxDecodeRLPInvalidAuthorizationSignature(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			authList := make([]rlp.AuthorizationRLP, len(v.tx.AuthList))
 			for i, a := range v.tx.AuthList {
-				yParity, err := rlp.RecoveryID(a.Signature)
-				require.NoError(t, err)
+				yParity := a.Signature.RecoveryID()
 				authList[i] = rlp.AuthorizationRLP{
 					ChainID: a.ChainID,
-					Address: *rlp.FromAddress(a.Address),
+					Address: a.Address.Array(),
 					Nonce:   a.Nonce,
 					V:       yParity,
 					R:       a.Signature.R(),
@@ -3435,7 +3432,7 @@ func TestSetCodeTxDecodeRLPInvalidAuthorizationSignature(t *testing.T) {
 				GasTipCap:  v.tx.GasTipCap,
 				GasFeeCap:  v.tx.GasFeeCap,
 				GasLimit:   v.tx.GasLimit,
-				To:         *rlp.FromAddress(v.tx.To),
+				To:         v.tx.To.Array(),
 				Value:      v.tx.Value,
 				Data:       v.tx.Data,
 				AccessList: accessList,
@@ -3461,11 +3458,10 @@ func TestSetCodeTxDecodeRLPAuthorizationChainIDOverflow(t *testing.T) {
 
 	authList := make([]rlp.AuthorizationRLP, len(v.tx.AuthList))
 	for i, a := range v.tx.AuthList {
-		yParity, err := rlp.RecoveryID(a.Signature)
-		require.NoError(t, err)
+		yParity := a.Signature.RecoveryID()
 		authList[i] = rlp.AuthorizationRLP{
 			ChainID: a.ChainID,
-			Address: *rlp.FromAddress(a.Address),
+			Address: a.Address.Array(),
 			Nonce:   a.Nonce,
 			V:       yParity,
 			R:       a.Signature.R(),
@@ -3481,7 +3477,7 @@ func TestSetCodeTxDecodeRLPAuthorizationChainIDOverflow(t *testing.T) {
 		GasTipCap:  v.tx.GasTipCap,
 		GasFeeCap:  v.tx.GasFeeCap,
 		GasLimit:   v.tx.GasLimit,
-		To:         *rlp.FromAddress(v.tx.To),
+		To:         v.tx.To.Array(),
 		Value:      v.tx.Value,
 		Data:       v.tx.Data,
 		AccessList: accessList,
@@ -3504,11 +3500,10 @@ func TestSetCodeTxDecodeRLPInvalidYParity(t *testing.T) {
 	r, s := new(big.Int).SetBytes(rs[:32]), new(big.Int).SetBytes(rs[32:])
 	authList := make([]rlp.AuthorizationRLP, len(v.tx.AuthList))
 	for i, a := range v.tx.AuthList {
-		yParity, err := rlp.RecoveryID(a.Signature)
-		require.NoError(t, err)
+		yParity := a.Signature.RecoveryID()
 		authList[i] = rlp.AuthorizationRLP{
 			ChainID: a.ChainID,
-			Address: *rlp.FromAddress(a.Address),
+			Address: a.Address.Array(),
 			Nonce:   a.Nonce,
 			V:       yParity,
 			R:       a.Signature.R(),
@@ -3526,7 +3521,7 @@ func TestSetCodeTxDecodeRLPInvalidYParity(t *testing.T) {
 				GasTipCap:  v.tx.GasTipCap,
 				GasFeeCap:  v.tx.GasFeeCap,
 				GasLimit:   v.tx.GasLimit,
-				To:         *rlp.FromAddress(v.tx.To),
+				To:         v.tx.To.Array(),
 				Value:      v.tx.Value,
 				Data:       v.tx.Data,
 				AccessList: accessList,
@@ -3552,7 +3547,7 @@ func TestSetCodeTxDecodeRLPInvalidYParity(t *testing.T) {
 		GasTipCap:  v.tx.GasTipCap,
 		GasFeeCap:  v.tx.GasFeeCap,
 		GasLimit:   v.tx.GasLimit,
-		To:         *rlp.FromAddress(v.tx.To),
+		To:         v.tx.To.Array(),
 		Value:      v.tx.Value,
 		Data:       v.tx.Data,
 		AccessList: accessList2,
@@ -3573,7 +3568,7 @@ func TestSetCodeTxDecodeRLPInvalidYParity(t *testing.T) {
 			GasTipCap:  v.tx.GasTipCap,
 			GasFeeCap:  v.tx.GasFeeCap,
 			GasLimit:   v.tx.GasLimit,
-			To:         *rlp.FromAddress(v.tx.To),
+			To:         v.tx.To.Array(),
 			Value:      v.tx.Value,
 			Data:       v.tx.Data,
 			AccessList: accessList3,
@@ -3596,11 +3591,10 @@ func TestSetCodeTxDecodeRLPInvalidSignatureValues(t *testing.T) {
 	r, s := new(big.Int).SetBytes(rs[:32]), new(big.Int).SetBytes(rs[32:])
 	authList := make([]rlp.AuthorizationRLP, len(v.tx.AuthList))
 	for i, a := range v.tx.AuthList {
-		yParity, err := rlp.RecoveryID(a.Signature)
-		require.NoError(t, err)
+		yParity := a.Signature.RecoveryID()
 		authList[i] = rlp.AuthorizationRLP{
 			ChainID: a.ChainID,
-			Address: *rlp.FromAddress(a.Address),
+			Address: a.Address.Array(),
 			Nonce:   a.Nonce,
 			V:       yParity,
 			R:       a.Signature.R(),
@@ -3628,7 +3622,7 @@ func TestSetCodeTxDecodeRLPInvalidSignatureValues(t *testing.T) {
 				GasTipCap:  v.tx.GasTipCap,
 				GasFeeCap:  v.tx.GasFeeCap,
 				GasLimit:   v.tx.GasLimit,
-				To:         *rlp.FromAddress(v.tx.To),
+				To:         v.tx.To.Array(),
 				Value:      v.tx.Value,
 				Data:       v.tx.Data,
 				AccessList: accessList,
@@ -3652,11 +3646,10 @@ func TestSetCodeTxDecodeRLPRejectsOversizedIntegers(t *testing.T) {
 	r, s := new(big.Int).SetBytes(rs[:32]), new(big.Int).SetBytes(rs[32:])
 	authList := make([]rlp.AuthorizationRLP, len(v.tx.AuthList))
 	for i, a := range v.tx.AuthList {
-		yParity, err := rlp.RecoveryID(a.Signature)
-		require.NoError(t, err)
+		yParity := a.Signature.RecoveryID()
 		authList[i] = rlp.AuthorizationRLP{
 			ChainID: a.ChainID,
-			Address: *rlp.FromAddress(a.Address),
+			Address: a.Address.Array(),
 			Nonce:   a.Nonce,
 			V:       yParity,
 			R:       a.Signature.R(),
@@ -3684,7 +3677,7 @@ func TestSetCodeTxDecodeRLPRejectsOversizedIntegers(t *testing.T) {
 				GasTipCap:  tx.GasTipCap,
 				GasFeeCap:  tx.GasFeeCap,
 				GasLimit:   tx.GasLimit,
-				To:         *rlp.FromAddress(tx.To),
+				To:         tx.To.Array(),
 				Value:      tx.Value,
 				Data:       tx.Data,
 				AccessList: accessList,
@@ -3714,11 +3707,10 @@ func TestSetCodeTxDecodeRLPFailureLeavesReceiverUntouched(t *testing.T) {
 	bad.Value = new(big.Int).Lsh(big.NewInt(1), 256)
 	authList := make([]rlp.AuthorizationRLP, len(v.tx.AuthList))
 	for i, a := range v.tx.AuthList {
-		yParity, err := rlp.RecoveryID(a.Signature)
-		require.NoError(t, err)
+		yParity := a.Signature.RecoveryID()
 		authList[i] = rlp.AuthorizationRLP{
 			ChainID: a.ChainID,
-			Address: *rlp.FromAddress(a.Address),
+			Address: a.Address.Array(),
 			Nonce:   a.Nonce,
 			V:       yParity,
 			R:       a.Signature.R(),
@@ -3733,7 +3725,7 @@ func TestSetCodeTxDecodeRLPFailureLeavesReceiverUntouched(t *testing.T) {
 		GasTipCap:  bad.GasTipCap,
 		GasFeeCap:  bad.GasFeeCap,
 		GasLimit:   bad.GasLimit,
-		To:         *rlp.FromAddress(bad.To),
+		To:         bad.To.Array(),
 		Value:      bad.Value,
 		Data:       bad.Data,
 		AccessList: accessList,
@@ -3982,7 +3974,7 @@ func TestDecodeTransactionValidationErrors(t *testing.T) {
 		GasTipCap:  v.tx.GasTipCap,
 		GasFeeCap:  v.tx.GasFeeCap,
 		GasLimit:   v.tx.GasLimit,
-		To:         *rlp.FromAddress(v.tx.To),
+		To:         v.tx.To.Array(),
 		Value:      v.tx.Value,
 		Data:       v.tx.Data,
 		AccessList: accessList,
@@ -4001,11 +3993,10 @@ func TestDecodeTransactionValidationErrors(t *testing.T) {
 	overflow.Value = new(big.Int).Lsh(big.NewInt(1), 256)
 	authList := make([]rlp.AuthorizationRLP, len(v.tx.AuthList))
 	for i, a := range v.tx.AuthList {
-		yParity, err := rlp.RecoveryID(a.Signature)
-		require.NoError(t, err)
+		yParity := a.Signature.RecoveryID()
 		authList[i] = rlp.AuthorizationRLP{
 			ChainID: a.ChainID,
-			Address: *rlp.FromAddress(a.Address),
+			Address: a.Address.Array(),
 			Nonce:   a.Nonce,
 			V:       yParity,
 			R:       a.Signature.R(),
@@ -4020,7 +4011,7 @@ func TestDecodeTransactionValidationErrors(t *testing.T) {
 		GasTipCap:  overflow.GasTipCap,
 		GasFeeCap:  overflow.GasFeeCap,
 		GasLimit:   overflow.GasLimit,
-		To:         *rlp.FromAddress(overflow.To),
+		To:         overflow.To.Array(),
 		Value:      overflow.Value,
 		Data:       overflow.Data,
 		AccessList: accessList2,
@@ -4187,7 +4178,7 @@ func TestSenderRejectsHighS(t *testing.T) {
 			rs, err := encoding.Hex.Decode(c.sig)
 			require.NoError(t, err)
 			order := secp256k1.Order()
-			sig, err := rlp.SignatureFromRS(new(big.Int).SetBytes(rs[:32]), new(big.Int).Sub(new(big.Int).SetBytes(order[:]), new(big.Int).SetBytes(rs[32:])), c.rec^1)
+			sig, err := types.NewSignatureFromRSV(new(big.Int).SetBytes(rs[:32]), new(big.Int).Sub(new(big.Int).SetBytes(order[:]), new(big.Int).SetBytes(rs[32:])), c.rec^1)
 			require.NoError(t, err)
 			switch x := c.tx.(type) {
 			case *LegacyTx:
@@ -4587,4 +4578,55 @@ func TestValidateRejectsNoncesThatNeverApply(t *testing.T) {
 	last := Authorization{ChainID: big.NewInt(1), Address: delegate, Nonce: maxNonce - 1}
 	require.NoError(t, last.Sign(key))
 	require.NoError(t, (&SetCodeTx{To: delegate, Nonce: maxNonce - 2, AuthList: AuthorizationList{last}}).Validate(sender))
+}
+
+func TestDecodeLegacyV(t *testing.T) {
+	for _, v := range []int64{27, 28} {
+		chainID, recID, ok := decodeLegacyV(big.NewInt(v))
+		require.True(t, ok, "v %d", v)
+		require.Zero(t, chainID.Sign(), "v %d", v)
+		require.Equal(t, byte(v-27), recID, "v %d", v)
+	}
+	for _, v := range []int64{-1, 0, 1, 2, 26, 29, 30, 34, 35, 36} {
+		_, _, ok := decodeLegacyV(big.NewInt(v))
+		require.False(t, ok, "v %d", v)
+	}
+	for _, chainID := range []*big.Int{big.NewInt(1), big.NewInt(137), big.NewInt(11155111), new(big.Int).Lsh(big.NewInt(1), 200)} {
+		for _, recID := range []byte{0, 1} {
+			v := new(big.Int).Mul(chainID, big.NewInt(2))
+			v.Add(v, big.NewInt(35+int64(recID)))
+			c, r, ok := decodeLegacyV(v)
+			require.True(t, ok, "v %s", v)
+			require.Zero(t, c.Cmp(chainID), "v %s", v)
+			require.Equal(t, recID, r, "v %s", v)
+		}
+	}
+}
+
+func TestDecodeLegacyVInvertsSignatureV(t *testing.T) {
+	for _, recID := range []byte{0, 1} {
+		b := make([]byte, types.SignatureLength)
+		b[31], b[63], b[64] = 1, 1, recID
+		sig, err := types.NewSignatureFromBytes(b)
+		require.NoError(t, err)
+
+		c, r, ok := decodeLegacyV(sig.LegacyV())
+		require.True(t, ok)
+		require.Zero(t, c.Sign())
+		require.Equal(t, recID, r)
+
+		for n := int64(1); n <= 300; n++ {
+			c, r, ok = decodeLegacyV(sig.EIP155V(big.NewInt(n)))
+			require.True(t, ok)
+			require.Equal(t, n, c.Int64())
+			require.Equal(t, recID, r)
+		}
+	}
+}
+
+func TestDecodeLegacyVDoesNotModifyInput(t *testing.T) {
+	v := big.NewInt(37)
+	_, _, ok := decodeLegacyV(v)
+	require.True(t, ok)
+	require.Equal(t, int64(37), v.Int64())
 }

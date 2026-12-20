@@ -1,7 +1,6 @@
 package rlp
 
 import (
-	"fmt"
 	"math/big"
 	"testing"
 
@@ -150,54 +149,4 @@ func TestAddressDoesNotAliasInput(t *testing.T) {
 	arr := FromAddress(a)
 	arr[0] = 0xff
 	require.NotEqual(t, byte(0xff), a.Bytes()[0])
-}
-
-func TestBigOrZero(t *testing.T) {
-	require.Equal(t, 0, BigOrZero(nil).Sign())
-
-	n := big.NewInt(5)
-	require.Same(t, n, BigOrZero(n))
-}
-
-func TestSignatureFromRS(t *testing.T) {
-	key, err := types.NewPrivateKeyFromHex("4c0883a69102937d6231471b5dbb6204fe5129617082792ae468d01a3f362318")
-	require.NoError(t, err)
-	sig, err := key.Sign(types.NewHashFromBytes(make([]byte, 32)))
-	require.NoError(t, err)
-
-	got, err := SignatureFromRS(sig.R(), sig.S(), byte(sig.V().Uint64()))
-	require.NoError(t, err)
-	require.True(t, sig.Equal(got))
-}
-
-func TestSignatureFromRSRejectsOversizedValues(t *testing.T) {
-	tooBig := new(big.Int).Lsh(big.NewInt(1), 256)
-	_, err := SignatureFromRS(tooBig, big.NewInt(1), 0)
-	require.Error(t, err)
-	_, err = SignatureFromRS(big.NewInt(1), tooBig, 0)
-	require.Error(t, err)
-}
-
-func TestRecoveryID(t *testing.T) {
-	key, err := types.NewPrivateKeyFromHex("4c0883a69102937d6231471b5dbb6204fe5129617082792ae468d01a3f362318")
-	require.NoError(t, err)
-	sig, err := key.Sign(types.NewHashFromBytes(make([]byte, 32)))
-	require.NoError(t, err)
-
-	got, err := RecoveryID(sig)
-	require.NoError(t, err)
-	require.Equal(t, byte(sig.V().Uint64()), got)
-}
-
-func TestSignatureFromRSRejectsRecoveryIDsAboveOne(t *testing.T) {
-	key, err := types.NewPrivateKeyFromHex("4c0883a69102937d6231471b5dbb6204fe5129617082792ae468d01a3f362318")
-	require.NoError(t, err)
-	sig, err := key.Sign(types.NewHashFromBytes(make([]byte, 32)))
-	require.NoError(t, err)
-
-	for _, recoveryID := range []byte{2, 3, 27, 28, 255} {
-		high, err := SignatureFromRS(sig.R(), sig.S(), recoveryID)
-		require.EqualError(t, err, fmt.Sprintf("rlp: unsupported recovery id %d", recoveryID))
-		require.Nil(t, high)
-	}
 }

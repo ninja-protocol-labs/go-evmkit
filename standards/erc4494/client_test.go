@@ -120,8 +120,7 @@ func TestPermitRelaysSignedPermit(t *testing.T) {
 	deadline := big.NewInt(1_900_000_000)
 	sig, err := NewPermit(spender, big.NewInt(42), big.NewInt(0), deadline).Sign(eip712.NewDomain("evmkit test ERC4494", DefaultVersion, big.NewInt(1), contract, nil), ownerKey)
 	require.NoError(t, err)
-	compact, err := sig.CompactBytes()
-	require.NoError(t, err)
+	compact := sig.CompactBytes()
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 		WithChainID(big.NewInt(1)).

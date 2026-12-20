@@ -39,6 +39,19 @@ func FuzzSignatureFromBytes(f *testing.F) {
 		if legacy := sig.LegacyV().Uint64(); legacy != 27 && legacy != 28 {
 			t.Fatalf("LegacyV() = %d, want 27 or 28", legacy)
 		}
+		if rb, sb := sig.RBytes(), sig.SBytes(); !bytes.Equal(rb[:], b[:32]) || !bytes.Equal(sb[:], b[32:64]) {
+			t.Fatalf("RBytes/SBytes = %x/%x for %x", rb, sb, b)
+		}
+		if sig.R().Cmp(r) != 0 || sig.S().Cmp(s) != 0 {
+			t.Fatalf("R/S = %s/%s, want %s/%s", sig.R(), sig.S(), r, s)
+		}
+		fromRSV, err := NewSignatureFromRSV(r, s, sig.RecoveryID())
+		if err != nil || !fromRSV.Equal(sig) {
+			t.Fatalf("NewSignatureFromRSV = %v, %v", fromRSV, err)
+		}
+		if fromBig, err := NewSignatureFromBig(new(big.Int).Neg(sig.Big())); err == nil {
+			t.Fatalf("NewSignatureFromBig accepted a negative value: %v", fromBig)
+		}
 		if legacy := sig.LegacyBytes()[64]; legacy != 27 && legacy != 28 {
 			t.Fatalf("LegacyBytes v = %d, want 27 or 28", legacy)
 		}
@@ -96,16 +109,7 @@ func FuzzSignatureFromBytes(f *testing.F) {
 			t.Fatalf("big round trip = %v, %v", fromBig, err)
 		}
 
-		compact, err := sig.CompactBytes()
-		if want[64] > 1 {
-			if err == nil {
-				t.Fatalf("CompactBytes accepted recovery id %d", want[64])
-			}
-			return
-		}
-		if err != nil {
-			t.Fatalf("CompactBytes: %v", err)
-		}
+		compact := sig.CompactBytes()
 		if !bytes.Equal(compact[:32], b[:32]) || compact[32]>>7 != want[64]|b[32]>>7 || compact[32]&0x7f != b[32]&0x7f || !bytes.Equal(compact[33:], b[33:64]) {
 			t.Fatalf("CompactBytes() = %x for %x", compact, b)
 		}
@@ -157,9 +161,8 @@ func FuzzSignatureFromCompact(f *testing.F) {
 		if !bytes.Equal(full[:32], b[:32]) || !bytes.Equal(full[32:64], sBytes) || full[64] != v {
 			t.Fatalf("Bytes() = %x for compact %x", full, b)
 		}
-		compact, err := sig.CompactBytes()
-		if err != nil || !bytes.Equal(compact, b) {
-			t.Fatalf("CompactBytes() = %x, %v, want %x", compact, err, b)
+		if compact := sig.CompactBytes(); !bytes.Equal(compact, b) {
+			t.Fatalf("CompactBytes() = %x, want %x", compact, b)
 		}
 		fromFull, err := NewSignatureFromBytes(full)
 		if err != nil || !fromFull.Equal(sig) {
@@ -204,10 +207,7 @@ func FuzzSignAndRecover(f *testing.F) {
 		if err != nil || !parsed.Equal(sig) || parsed.String() != sig.String() {
 			t.Fatalf("bytes round trip = %v, %v", parsed, err)
 		}
-		compact, err := sig.CompactBytes()
-		if err != nil {
-			t.Fatalf("CompactBytes: %v", err)
-		}
+		compact := sig.CompactBytes()
 		fromCompact, err := NewSignatureFromCompact(compact)
 		if err != nil || !fromCompact.Equal(sig) {
 			t.Fatalf("compact round trip = %v, %v", fromCompact, err)

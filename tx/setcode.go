@@ -10,7 +10,6 @@ import (
 	"math/bits"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core"
-	"github.com/ninja-protocol-labs/go-evmkit/core/rlp"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
@@ -274,9 +273,6 @@ func (b *SetCodeTxBuilder) Build(ctx context.Context, cfg Configurator, cli rpc.
 			}
 			if auth.Signature.IsZero() {
 				return nil, fmt.Errorf("tx: gasLimit: authorization %d: %w", i, core.ErrUnsigned)
-			}
-			if _, err := rlp.RecoveryID(auth.Signature); err != nil {
-				return nil, fmt.Errorf("tx: gasLimit: authorization %d: %w", i, err)
 			}
 		}
 	}

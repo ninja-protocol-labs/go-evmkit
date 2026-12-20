@@ -312,3 +312,25 @@ type Selector [4]byte
 func (s Selector) String() string {
 	return encoding.Hex.EncodePrefixed(s[:])
 }
+
+// Equal reports whether s and o are the same selector.
+func (s Selector) Equal(o Selector) bool {
+	return s == o
+}
+
+// ParseSelector reads the leading 4-byte selector of b.
+func ParseSelector(b []byte) (Selector, error) {
+	if len(b) < 4 {
+		return Selector{}, fmt.Errorf("%w: selector needs 4 bytes, got %d", ErrByteLengthMismatch, len(b))
+	}
+	return Selector(b[:4]), nil
+}
+
+// MustParseSelector is ParseSelector for input known to be long enough, panicking otherwise.
+func MustParseSelector(b []byte) Selector {
+	sel, err := ParseSelector(b)
+	if err != nil {
+		panic(err)
+	}
+	return sel
+}

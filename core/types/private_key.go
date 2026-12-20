@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math/big"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/secp256k1"
 )
@@ -49,17 +50,13 @@ func NewPrivateKeyFromHex(s string) (*PrivateKey, error) {
 
 // NewPrivateKeyFromBig builds a PrivateKey from a positive integer scalar.
 func NewPrivateKeyFromBig(n *big.Int) (*PrivateKey, error) {
-	if n == nil || n.Sign() <= 0 {
+	if !ops.BigIsPositive(n) {
 		return nil, fmt.Errorf("types: invalid private key: nil, zero or negative")
 	}
-	b := n.Bytes()
-	if len(b) > PrivateKeyLength {
+	if !ops.IsUint(n, PrivateKeyLength*8) {
 		return nil, fmt.Errorf("types: invalid private key: too large")
 	}
-
-	buf := make([]byte, PrivateKeyLength)
-	copy(buf[PrivateKeyLength-len(b):], b)
-	return NewPrivateKeyFromBytes(buf)
+	return NewPrivateKeyFromBytes(n.FillBytes(make([]byte, PrivateKeyLength)))
 }
 
 // PublicKey returns the public key this private key derives to, or nil when the key is nil or unset.

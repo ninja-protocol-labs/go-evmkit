@@ -1,55 +1,21 @@
 package abi
 
 import (
-	"encoding/binary"
 	"fmt"
 	"math/big"
 	"reflect"
+	"slices"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-var (
-	// twoPow256 is 2^256, used for *big.Int two's complement.
-	twoPow256 = new(big.Int).Lsh(big.NewInt(1), 256)
-
-	// allFF is a 32-byte source buffer for sign-extension fills.
-	allFF = [32]byte{
-		0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
-		0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
-		0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
-		0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
-	}
-)
-
-// bounds is the uint/int range for one bit width above 64.
-type bounds struct {
-	uintMax, intMin, intMax *big.Int
-}
-
-// boundsTable holds precomputed bounds for widths 1..256, indexed by size-1.
-var boundsTable [256]bounds
-
-func init() {
-	for size := 1; size <= 256; size++ {
-		half := new(big.Int).Lsh(big.NewInt(1), uint(size-1))
-		boundsTable[size-1] = bounds{
-			uintMax: new(big.Int).Lsh(big.NewInt(1), uint(size)),
-			intMin:  new(big.Int).Neg(half),
-			intMax:  new(big.Int).Sub(half, big.NewInt(1)),
-		}
-	}
-}
-
-// boundsFor returns the precomputed bounds for size, or ok=false if size is outside 1..256. This
-// covers every width encodeUint/encodeInt's *big.Int path can be asked for, including widths
-// between 1 and 64 that aren't 8/16/32/64 (e.g. uint48) -- those used to fall through to this
-// same default path but boundsFor only recognized 65..256, so they errored as unsupported.
-func boundsFor(size int) (bounds, bool) {
-	if size < 1 || size > 256 {
-		return bounds{}, false
-	}
-	return boundsTable[size-1], true
+// allFF is a 32-byte source buffer for sign-extension fills.
+var allFF = [32]byte{
+	0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+	0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+	0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+	0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
 }
 
 // encodeValue encodes a static scalar value as a single 32-byte ABI word.
@@ -92,9 +58,7 @@ func encodeAddress(v any) ([]byte, error) {
 	if addr == nil {
 		return nil, ErrNilAddress
 	}
-	word := make([]byte, 32)
-	copy(word[32-types.AddressLength:], addr.Bytes())
-	return word, nil
+	return ops.PadLeft(addr.Bytes(), 32), nil
 }
 
 // encodeFixedBytes right-pads b into a 32-byte word, unlike the other static types.
@@ -106,9 +70,7 @@ func encodeFixedBytes(size int, v any) ([]byte, error) {
 	if len(b) != size {
 		return nil, fmt.Errorf("%w: bytes%d expects %d bytes, got %d", ErrByteLengthMismatch, size, size, len(b))
 	}
-	word := make([]byte, 32)
-	copy(word, b)
-	return word, nil
+	return ops.PadRight(b, 32), nil
 }
 
 // encodeFunction encodes a 20-byte address + 4-byte selector, right-padded like bytes24.
@@ -120,9 +82,7 @@ func encodeFunction(v any) ([]byte, error) {
 	if len(b) != 24 {
 		return nil, fmt.Errorf("%w: function type expects 24 bytes, got %d", ErrByteLengthMismatch, len(b))
 	}
-	word := make([]byte, 32)
-	copy(word, b)
-	return word, nil
+	return ops.PadRight(b, 32), nil
 }
 
 // encodeUint encodes an unsigned integer as a big-endian 32-byte word.
@@ -154,7 +114,6 @@ func encodeUint(size int, v any) ([]byte, error) {
 		}
 		return encodeUint64Word(x), nil
 	default:
-		word := make([]byte, 32)
 		x, ok := v.(*big.Int)
 		if !ok || x == nil {
 			return nil, fmt.Errorf("%w: expected non-nil *big.Int, got %T", ErrInvalidGoType, v)
@@ -162,16 +121,13 @@ func encodeUint(size int, v any) ([]byte, error) {
 		if x.Sign() < 0 {
 			return nil, fmt.Errorf("%w: uint%d cannot be negative: %s", ErrIntegerOutOfRange, size, x)
 		}
-		bnd, ok := boundsFor(size)
-		if !ok {
+		if size < 1 || size > 256 {
 			return nil, fmt.Errorf("%w: uint%d is not a standard ABI width", ErrUnsupportedKind, size)
 		}
-		if x.Cmp(bnd.uintMax) >= 0 {
+		if !ops.IsUint(x, uint(size)) {
 			return nil, fmt.Errorf("%w: uint%d overflow: %s", ErrIntegerOutOfRange, size, x)
 		}
-		b := x.Bytes()
-		copy(word[32-len(b):], b)
-		return word, nil
+		return x.FillBytes(make([]byte, 32)), nil
 	}
 }
 
@@ -208,25 +164,13 @@ func encodeInt(size int, v any) ([]byte, error) {
 		if !ok || x == nil {
 			return nil, fmt.Errorf("%w: expected non-nil *big.Int, got %T", ErrInvalidGoType, v)
 		}
-		bnd, ok := boundsFor(size)
-		if !ok {
+		if size < 1 || size > 256 {
 			return nil, fmt.Errorf("%w: int%d is not a standard ABI width", ErrUnsupportedKind, size)
 		}
-		if x.Cmp(bnd.intMin) < 0 || x.Cmp(bnd.intMax) > 0 {
+		if !ops.IsInt(x, uint(size)) {
 			return nil, fmt.Errorf("%w: int%d overflow: %s", ErrIntegerOutOfRange, size, x)
 		}
-
-		word := make([]byte, 32)
-		if x.Sign() >= 0 {
-			b := x.Bytes()
-			copy(word[32-len(b):], b)
-			return word, nil
-		}
-		twosComplement := new(big.Int).Add(twoPow256, x)
-		b := twosComplement.Bytes()
-		copy(word[32-len(b):], b)
-		copy(word[:32-len(b)], allFF[:32-len(b)])
-		return word, nil
+		return ops.SignedToBytes(x, 32), nil
 	}
 }
 
@@ -257,24 +201,20 @@ func encodeInt64Word(x int64) []byte {
 	if x < 0 {
 		copy(word[:24], allFF[:24])
 	}
-	binary.BigEndian.PutUint64(word[24:], uint64(x))
+	ops.PutTail(word, x)
 	return word
 }
 
 // encodeUint64Word left-pads x into a 32-byte big-endian word.
 func encodeUint64Word(x uint64) []byte {
 	word := make([]byte, 32)
-	binary.BigEndian.PutUint64(word[24:], x)
+	ops.PutTail(word, x)
 	return word
 }
 
 // packBytes encodes b as enc(len) ++ pad_right(b), padded to a multiple of 32 bytes.
 func packBytes(b []byte) []byte {
-	padded := (len(b) + 31) &^ 31
-	out := make([]byte, 32+padded)
-	copy(out, encodeUint64Word(uint64(len(b))))
-	copy(out[32:], b)
-	return out
+	return slices.Concat(encodeUint64Word(uint64(len(b))), ops.PadRight(b, (len(b)+31)&^31))
 }
 
 // decodeDynamicBytes decodes a dynamic bytes or string tail block
@@ -302,15 +242,11 @@ func unpackBytes(data []byte) ([]byte, error) {
 	if len(data) < 32 {
 		return nil, fmt.Errorf("%w: dynamic data must be at least 32 bytes, got %d", ErrByteLengthMismatch, len(data))
 	}
-	length := new(big.Int).SetBytes(data[:32])
-	maxLen := big.NewInt(int64(len(data) - 32))
-	if length.Cmp(maxLen) > 0 {
-		return nil, fmt.Errorf("%w: dynamic length %s exceeds available data", ErrByteLengthMismatch, length)
+	n, ok := ops.IntFromBytes(data[:32], len(data)-32)
+	if !ok {
+		return nil, fmt.Errorf("%w: dynamic length %s exceeds available data", ErrByteLengthMismatch, new(big.Int).SetBytes(data[:32]))
 	}
-	n := int(length.Int64())
-	b := make([]byte, n)
-	copy(b, data[32:32+n])
-	return b, nil
+	return slices.Clone(data[32 : 32+n]), nil
 }
 
 // encodeArg encodes a single value of type t, dispatching to the matching
@@ -384,14 +320,7 @@ func packTuple(types Types, args []any) ([]byte, error) {
 		offset += len(tails[i])
 	}
 
-	out := make([]byte, 0, offset)
-	for _, h := range heads {
-		out = append(out, h...)
-	}
-	for _, tl := range tails {
-		out = append(out, tl...)
-	}
-	return out, nil
+	return slices.Concat(append(heads, tails...)...), nil
 }
 
 // encodeSlice encodes a T[] value as enc(count) ++ packTuple(Elem repeated
@@ -414,10 +343,7 @@ func encodeSlice(t Type, v any) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	out := make([]byte, 0, 32+len(body))
-	out = append(out, encodeUint64Word(uint64(n))...)
-	out = append(out, body...)
-	return out, nil
+	return slices.Concat(encodeUint64Word(uint64(n)), body), nil
 }
 
 // encodeArray encodes a T[k] value as packTuple(Elem repeated k times,
@@ -479,14 +405,14 @@ func decodeValue(t Type, word []byte) (any, error) {
 }
 
 func decodeBool(word []byte) (bool, error) {
-	if !allBytesEqual(word[:31], 0x00) || word[31] > 1 {
+	if !ops.AllBytesEqual(word[:31], 0x00) || word[31] > 1 {
 		return false, fmt.Errorf("%w: bool word must be 0 or 1", ErrDirtyPadding)
 	}
 	return word[31] == 1, nil
 }
 
 func decodeAddress(word []byte) (*types.Address, error) {
-	if !allBytesEqual(word[:32-types.AddressLength], 0x00) {
+	if !ops.AllBytesEqual(word[:32-types.AddressLength], 0x00) {
 		return nil, fmt.Errorf("%w: address word has non-zero high bytes", ErrDirtyPadding)
 	}
 	return types.NewAddressFromBytes(word[32-types.AddressLength:]), nil
@@ -496,56 +422,41 @@ func decodeFixedBytes(size int, word []byte) ([]byte, error) {
 	if size < 1 || size > 32 {
 		return nil, fmt.Errorf("%w: bytes%d is not a standard ABI width", ErrUnsupportedKind, size)
 	}
-	if !allBytesEqual(word[size:], 0x00) {
+	if !ops.AllBytesEqual(word[size:], 0x00) {
 		return nil, fmt.Errorf("%w: bytes%d word has non-zero low bytes", ErrDirtyPadding, size)
 	}
-	b := make([]byte, size)
-	copy(b, word[:size])
-	return b, nil
+	return slices.Clone(word[:size]), nil
 }
 
 func decodeFunction(word []byte) ([]byte, error) {
-	if !allBytesEqual(word[24:], 0x00) {
+	if !ops.AllBytesEqual(word[24:], 0x00) {
 		return nil, fmt.Errorf("%w: function word has non-zero low bytes", ErrDirtyPadding)
 	}
-	b := make([]byte, 24)
-	copy(b, word[:24])
-	return b, nil
-}
-
-// allBytesEqual reports whether every byte of b is v.
-func allBytesEqual(b []byte, v byte) bool {
-	for _, x := range b {
-		if x != v {
-			return false
-		}
-	}
-	return true
+	return slices.Clone(word[:24]), nil
 }
 
 // decodeUint decodes a 32-byte word into an unsigned integer, using the
 // same size<=64-native/size>64-*big.Int split as encodeUint. For native
 // sizes the bytes above the value must be zero.
 func decodeUint(size int, word []byte) (any, error) {
-	if size <= 64 && size%8 == 0 && size > 0 && !allBytesEqual(word[:32-size/8], 0x00) {
+	if size <= 64 && size%8 == 0 && size > 0 && !ops.AllBytesEqual(word[:32-size/8], 0x00) {
 		return nil, fmt.Errorf("%w: uint%d overflow: high bytes are non-zero", ErrIntegerOutOfRange, size)
 	}
 	switch size {
 	case 8:
-		return word[31], nil
+		return ops.Tail[uint8](word), nil
 	case 16:
-		return binary.BigEndian.Uint16(word[30:32]), nil
+		return ops.Tail[uint16](word), nil
 	case 32:
-		return binary.BigEndian.Uint32(word[28:32]), nil
+		return ops.Tail[uint32](word), nil
 	case 64:
-		return binary.BigEndian.Uint64(word[24:32]), nil
+		return ops.Tail[uint64](word), nil
 	default:
-		bnd, ok := boundsFor(size)
-		if !ok {
+		if size < 1 || size > 256 {
 			return nil, fmt.Errorf("%w: uint%d is not a standard ABI width", ErrUnsupportedKind, size)
 		}
 		n := new(big.Int).SetBytes(word)
-		if n.Cmp(bnd.uintMax) >= 0 {
+		if !ops.IsUint(n, uint(size)) {
 			return nil, fmt.Errorf("%w: uint%d overflow: %s", ErrIntegerOutOfRange, size, n)
 		}
 		return n, nil
@@ -564,29 +475,25 @@ func decodeInt(size int, word []byte) (any, error) {
 		if word[valueStart]&0x80 != 0 {
 			ext = 0xff
 		}
-		if !allBytesEqual(word[:valueStart], ext) {
+		if !ops.AllBytesEqual(word[:valueStart], ext) {
 			return nil, fmt.Errorf("%w: int%d overflow: high bytes are not a sign extension", ErrIntegerOutOfRange, size)
 		}
 	}
 	switch size {
 	case 8:
-		return int8(word[31]), nil
+		return ops.Tail[int8](word), nil
 	case 16:
-		return int16(binary.BigEndian.Uint16(word[30:32])), nil
+		return ops.Tail[int16](word), nil
 	case 32:
-		return int32(binary.BigEndian.Uint32(word[28:32])), nil
+		return ops.Tail[int32](word), nil
 	case 64:
-		return int64(binary.BigEndian.Uint64(word[24:32])), nil
+		return ops.Tail[int64](word), nil
 	default:
-		bnd, ok := boundsFor(size)
-		if !ok {
+		if size < 1 || size > 256 {
 			return nil, fmt.Errorf("%w: int%d is not a standard ABI width", ErrUnsupportedKind, size)
 		}
-		n := new(big.Int).SetBytes(word)
-		if word[0]&0x80 != 0 {
-			n.Sub(n, twoPow256)
-		}
-		if n.Cmp(bnd.intMin) < 0 || n.Cmp(bnd.intMax) > 0 {
+		n := ops.SignedFromBytes(word)
+		if !ops.IsInt(n, uint(size)) {
 			return nil, fmt.Errorf("%w: int%d overflow: %s", ErrIntegerOutOfRange, size, n)
 		}
 		return n, nil
@@ -620,9 +527,9 @@ func decodeArg(t Type, data []byte, pos int) (any, int, error) {
 		if pos+32 > len(data) {
 			return nil, pos, fmt.Errorf("%w: offset slot at %d exceeds data length %d", ErrByteLengthMismatch, pos, len(data))
 		}
-		offset, err := decodeOffset(data[pos:pos+32], len(data))
-		if err != nil {
-			return nil, pos, err
+		offset, ok := ops.IntFromBytes(data[pos:pos+32], len(data))
+		if !ok {
+			return nil, pos, fmt.Errorf("%w: offset %s exceeds available data (%d)", ErrByteLengthMismatch, new(big.Int).SetBytes(data[pos:pos+32]), len(data))
 		}
 		val, err := decodeDynamicValue(t, data[offset:])
 		if err != nil {
@@ -682,16 +589,11 @@ func decodeDynamicValue(t Type, tail []byte) (any, error) {
 		if len(tail) < 32 {
 			return nil, fmt.Errorf("%w: slice length word exceeds data length %d", ErrByteLengthMismatch, len(tail))
 		}
-		count := new(big.Int).SetBytes(tail[:32])
-		// Every element needs at least one 32-byte head word (a static
-		// scalar's value or a dynamic value's offset slot), so this is a
-		// safe lower-bound sanity check against an absurd count without
-		// needing to know each element's exact width up front.
-		minBytes := new(big.Int).Mul(count, big.NewInt(32))
-		if minBytes.Cmp(big.NewInt(int64(len(tail)-32))) > 0 {
-			return nil, fmt.Errorf("%w: slice count %s exceeds available data", ErrByteLengthMismatch, count)
+		// Every element needs at least one 32-byte head word, so count is at most the remaining words.
+		n, ok := ops.IntFromBytes(tail[:32], (len(tail)-32)/32)
+		if !ok {
+			return nil, fmt.Errorf("%w: slice count %s exceeds available data", ErrByteLengthMismatch, new(big.Int).SetBytes(tail[:32]))
 		}
-		n := int(count.Int64())
 
 		elemTypes := make(Types, n)
 		for i := range elemTypes {
@@ -709,15 +611,4 @@ func decodeDynamicValue(t Type, tail []byte) (any, error) {
 	default:
 		return nil, fmt.Errorf("%w: %v is not a dynamic type", ErrUnsupportedKind, t.Kind)
 	}
-}
-
-// decodeOffset decodes a 32-byte head offset/length word, bounds-checking
-// it against limit (the data actually available) instead of trusting it
-// blindly, since it often comes from untrusted contract output.
-func decodeOffset(word []byte, limit int) (int, error) {
-	n := new(big.Int).SetBytes(word)
-	if n.Cmp(big.NewInt(int64(limit))) > 0 {
-		return 0, fmt.Errorf("%w: offset %s exceeds available data (%d)", ErrByteLengthMismatch, n, limit)
-	}
-	return int(n.Int64()), nil
 }

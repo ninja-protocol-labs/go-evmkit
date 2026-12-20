@@ -8,6 +8,7 @@ import (
 	"math/big"
 	"slices"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/rlp"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
@@ -48,11 +49,6 @@ var (
 
 // authorizationMagic prefixes the EIP-7702 authorization signing payload.
 const authorizationMagic byte = 0x05
-
-var (
-	bigTwo      = big.NewInt(2)
-	eip155VBase = big.NewInt(35)
-)
 
 // TxType is the EIP-2718 transaction type byte.
 type TxType byte
@@ -219,9 +215,7 @@ func NewAuthorization(chainID *big.Int, delegate *types.Address, nonce uint64) *
 	auth := &Authorization{
 		Nonce: nonce,
 	}
-	if chainID != nil {
-		auth.ChainID = new(big.Int).Set(chainID)
-	}
+	auth.ChainID = ops.BigCopy(chainID)
 	if delegate != nil {
 		auth.Address = delegate.Copy()
 	}
@@ -247,8 +241,8 @@ func (a *Authorization) SigningHash() (*types.Hash, error) {
 		return nil, err
 	}
 	enc, err := rlp.Encode(&rlp.AuthorizationSigRLP{
-		ChainID: rlp.BigOrZero(a.ChainID),
-		Address: *rlp.FromAddress(a.Address),
+		ChainID: ops.BigOrZero(a.ChainID),
+		Address: a.Address.Array(),
 		Nonce:   a.Nonce,
 	})
 	if err != nil {
@@ -314,10 +308,7 @@ func (al AuthorizationList) MarshalJSON() ([]byte, error) {
 		if a.Signature.IsZero() {
 			return nil, fmt.Errorf("authorization %d: %w", i, ErrUnsigned)
 		}
-		yParity, err := rlp.RecoveryID(a.Signature)
-		if err != nil {
-			return nil, fmt.Errorf("authorization %d: %w", i, err)
-		}
+		yParity := a.Signature.RecoveryID()
 		chainID, err := encoding.Hex.EncodeBig(a.ChainID)
 		if err != nil {
 			return nil, fmt.Errorf("authorization %d: chainId: %w", i, err)
@@ -385,18 +376,12 @@ func (tx *LegacyTx) Copy() *LegacyTx {
 		Signature: tx.Signature.Copy(),
 	}
 
-	if tx.ChainID != nil {
-		cp.ChainID = new(big.Int).Set(tx.ChainID)
-	}
+	cp.ChainID = ops.BigCopy(tx.ChainID)
 	if tx.To != nil {
 		cp.To = tx.To.Copy()
 	}
-	if tx.Value != nil {
-		cp.Value = new(big.Int).Set(tx.Value)
-	}
-	if tx.GasPrice != nil {
-		cp.GasPrice = new(big.Int).Set(tx.GasPrice)
-	}
+	cp.Value = ops.BigCopy(tx.Value)
+	cp.GasPrice = ops.BigCopy(tx.GasPrice)
 	return cp
 }
 
@@ -419,27 +404,25 @@ func (tx *LegacyTx) SigningPayload() ([]byte, error) {
 	if err := tx.validate(); err != nil {
 		return nil, err
 	}
-	chainID := rlp.BigOrZero(tx.ChainID)
-
 	var payload any
-	if chainID.Sign() == 0 {
+	if ops.BigIsZero(tx.ChainID) {
 		payload = &rlp.LegacyUnprotectedRLP{
 			Nonce:    tx.Nonce,
-			GasPrice: rlp.BigOrZero(tx.GasPrice),
+			GasPrice: ops.BigOrZero(tx.GasPrice),
 			GasLimit: tx.GasLimit,
 			To:       rlp.FromAddress(tx.To),
-			Value:    rlp.BigOrZero(tx.Value),
+			Value:    ops.BigOrZero(tx.Value),
 			Data:     tx.Data,
 		}
 	} else {
 		payload = &rlp.LegacyProtectedRLP{
 			Nonce:    tx.Nonce,
-			GasPrice: rlp.BigOrZero(tx.GasPrice),
+			GasPrice: ops.BigOrZero(tx.GasPrice),
 			GasLimit: tx.GasLimit,
 			To:       rlp.FromAddress(tx.To),
-			Value:    rlp.BigOrZero(tx.Value),
+			Value:    ops.BigOrZero(tx.Value),
 			Data:     tx.Data,
-			ChainID:  chainID,
+			ChainID:  tx.ChainID,
 		}
 	}
 
@@ -484,22 +467,18 @@ func (tx *LegacyTx) EncodeRLP() ([]byte, error) {
 	if err := tx.validate(); err != nil {
 		return nil, err
 	}
-	if _, err := rlp.RecoveryID(tx.Signature); err != nil {
-		return nil, err
-	}
 
-	chainID := rlp.BigOrZero(tx.ChainID)
 	v := tx.Signature.LegacyV()
-	if chainID.Sign() != 0 {
-		v = tx.Signature.EIP155V(chainID)
+	if !ops.BigIsZero(tx.ChainID) {
+		v = tx.Signature.EIP155V(tx.ChainID)
 	}
 
 	enc, err := rlp.Encode(rlp.LegacySignedRLP{
 		Nonce:    tx.Nonce,
-		GasPrice: rlp.BigOrZero(tx.GasPrice),
+		GasPrice: ops.BigOrZero(tx.GasPrice),
 		GasLimit: tx.GasLimit,
 		To:       rlp.FromAddress(tx.To),
-		Value:    rlp.BigOrZero(tx.Value),
+		Value:    ops.BigOrZero(tx.Value),
 		Data:     tx.Data,
 		V:        v,
 		R:        tx.Signature.R(),
@@ -527,24 +506,12 @@ func (tx *LegacyTx) DecodeRLP(data []byte) error {
 		return fmt.Errorf("core: decode legacy tx: %w", err)
 	}
 
-	chainID := new(big.Int)
-	var recID byte
-	switch {
-	case dec.V.IsUint64() && (dec.V.Uint64() == 27 || dec.V.Uint64() == 28):
-		recID = byte(dec.V.Uint64() - 27)
-	case dec.V.Cmp(eip155VBase) >= 0:
-		rest := new(big.Int).Sub(dec.V, eip155VBase)
-		var odd *big.Int
-		chainID, odd = new(big.Int).DivMod(rest, bigTwo, new(big.Int))
-		recID = byte(odd.Uint64())
-		if chainID.Sign() == 0 {
-			return fmt.Errorf("core: decode legacy tx: invalid v %s", dec.V)
-		}
-	default:
+	chainID, recID, ok := decodeLegacyV(dec.V)
+	if !ok {
 		return fmt.Errorf("core: decode legacy tx: invalid v %s", dec.V)
 	}
 
-	sig, err := rlp.SignatureFromRS(dec.R, dec.S, recID)
+	sig, err := types.NewSignatureFromRSV(dec.R, dec.S, recID)
 	if err != nil {
 		return fmt.Errorf("core: decode legacy tx: %w", err)
 	}
@@ -591,17 +558,17 @@ func (tx *LegacyTx) Validate(_ *types.Address) error {
 
 // Amount returns a copy of Value, treating nil as 0.
 func (tx *LegacyTx) Amount() *big.Int {
-	return new(big.Int).Set(rlp.BigOrZero(tx.Value))
+	return ops.BigOrZero(ops.BigCopy(tx.Value))
 }
 
 // Chain returns a copy of ChainID, treating nil as 0.
 func (tx *LegacyTx) Chain() *big.Int {
-	return new(big.Int).Set(rlp.BigOrZero(tx.ChainID))
+	return ops.BigOrZero(ops.BigCopy(tx.ChainID))
 }
 
 // MaxFee returns GasLimit * GasPrice, treating a nil GasPrice as 0.
 func (tx *LegacyTx) MaxFee() *big.Int {
-	return new(big.Int).Mul(new(big.Int).SetUint64(tx.GasLimit), rlp.BigOrZero(tx.GasPrice))
+	return ops.BigMul(new(big.Int).SetUint64(tx.GasLimit), tx.GasPrice)
 }
 
 // DynamicFeeTx is a type 2 (EIP-1559) transaction.
@@ -637,21 +604,13 @@ func (tx *DynamicFeeTx) Copy() *DynamicFeeTx {
 		Signature:  tx.Signature.Copy(),
 	}
 
-	if tx.ChainID != nil {
-		cp.ChainID = new(big.Int).Set(tx.ChainID)
-	}
+	cp.ChainID = ops.BigCopy(tx.ChainID)
 	if tx.To != nil {
 		cp.To = tx.To.Copy()
 	}
-	if tx.Value != nil {
-		cp.Value = new(big.Int).Set(tx.Value)
-	}
-	if tx.GasTipCap != nil {
-		cp.GasTipCap = new(big.Int).Set(tx.GasTipCap)
-	}
-	if tx.GasFeeCap != nil {
-		cp.GasFeeCap = new(big.Int).Set(tx.GasFeeCap)
-	}
+	cp.Value = ops.BigCopy(tx.Value)
+	cp.GasTipCap = ops.BigCopy(tx.GasTipCap)
+	cp.GasFeeCap = ops.BigCopy(tx.GasFeeCap)
 	return cp
 }
 
@@ -665,8 +624,8 @@ func (tx *DynamicFeeTx) validate() error {
 	if err := checkUint256(tx.GasFeeCap); err != nil {
 		return fmt.Errorf("gasFeeCap: %w", err)
 	}
-	if rlp.BigOrZero(tx.GasTipCap).Cmp(rlp.BigOrZero(tx.GasFeeCap)) > 0 {
-		return fmt.Errorf("%w: tip %s, fee cap %s", ErrTipAboveFeeCap, rlp.BigOrZero(tx.GasTipCap), rlp.BigOrZero(tx.GasFeeCap))
+	if ops.BigGt(tx.GasTipCap, tx.GasFeeCap) {
+		return fmt.Errorf("%w: tip %s, fee cap %s", ErrTipAboveFeeCap, ops.BigOrZero(tx.GasTipCap), ops.BigOrZero(tx.GasFeeCap))
 	}
 	if err := checkUint256(tx.Value); err != nil {
 		return fmt.Errorf("value: %w", err)
@@ -683,13 +642,13 @@ func (tx *DynamicFeeTx) unsignedRLP() (*rlp.DynamicFeeRLP, error) {
 		return nil, err
 	}
 	return &rlp.DynamicFeeRLP{
-		ChainID:    rlp.BigOrZero(tx.ChainID),
+		ChainID:    ops.BigOrZero(tx.ChainID),
 		Nonce:      tx.Nonce,
-		GasTipCap:  rlp.BigOrZero(tx.GasTipCap),
-		GasFeeCap:  rlp.BigOrZero(tx.GasFeeCap),
+		GasTipCap:  ops.BigOrZero(tx.GasTipCap),
+		GasFeeCap:  ops.BigOrZero(tx.GasFeeCap),
 		GasLimit:   tx.GasLimit,
 		To:         rlp.FromAddress(tx.To),
-		Value:      rlp.BigOrZero(tx.Value),
+		Value:      ops.BigOrZero(tx.Value),
 		Data:       tx.Data,
 		AccessList: accessList,
 	}, nil
@@ -739,10 +698,7 @@ func (tx *DynamicFeeTx) EncodeRLP() ([]byte, error) {
 	if tx.Signature.IsZero() {
 		return nil, ErrUnsigned
 	}
-	yParity, err := rlp.RecoveryID(tx.Signature)
-	if err != nil {
-		return nil, err
-	}
+	yParity := tx.Signature.RecoveryID()
 	unsigned, err := tx.unsignedRLP()
 	if err != nil {
 		return nil, err
@@ -786,11 +742,11 @@ func (tx *DynamicFeeTx) DecodeRLP(data []byte) error {
 	if err := rlp.Decode(data[1:], &dec); err != nil {
 		return fmt.Errorf("core: decode dynamic fee tx: %w", err)
 	}
-	if !dec.V.IsUint64() || dec.V.Uint64() > 1 {
+	if !ops.IsUint(dec.V, 1) {
 		return fmt.Errorf("core: decode dynamic fee tx: invalid yParity %s", dec.V)
 	}
 
-	sig, err := rlp.SignatureFromRS(dec.R, dec.S, byte(dec.V.Uint64()))
+	sig, err := types.NewSignatureFromRSV(dec.R, dec.S, byte(dec.V.Uint64()))
 	if err != nil {
 		return fmt.Errorf("core: decode dynamic fee tx: %w", err)
 	}
@@ -839,17 +795,17 @@ func (tx *DynamicFeeTx) Validate(_ *types.Address) error {
 
 // Amount returns a copy of Value, treating nil as 0.
 func (tx *DynamicFeeTx) Amount() *big.Int {
-	return new(big.Int).Set(rlp.BigOrZero(tx.Value))
+	return ops.BigOrZero(ops.BigCopy(tx.Value))
 }
 
 // Chain returns a copy of ChainID, treating nil as 0.
 func (tx *DynamicFeeTx) Chain() *big.Int {
-	return new(big.Int).Set(rlp.BigOrZero(tx.ChainID))
+	return ops.BigOrZero(ops.BigCopy(tx.ChainID))
 }
 
 // MaxFee returns GasLimit * GasFeeCap, treating a nil GasFeeCap as 0.
 func (tx *DynamicFeeTx) MaxFee() *big.Int {
-	return new(big.Int).Mul(new(big.Int).SetUint64(tx.GasLimit), rlp.BigOrZero(tx.GasFeeCap))
+	return ops.BigMul(new(big.Int).SetUint64(tx.GasLimit), tx.GasFeeCap)
 }
 
 // SetCodeTx is a type 4 (EIP-7702) transaction. To and AuthList are required.
@@ -887,21 +843,13 @@ func (tx *SetCodeTx) Copy() *SetCodeTx {
 		Signature:  tx.Signature.Copy(),
 	}
 
-	if tx.ChainID != nil {
-		cp.ChainID = new(big.Int).Set(tx.ChainID)
-	}
+	cp.ChainID = ops.BigCopy(tx.ChainID)
 	if tx.To != nil {
 		cp.To = tx.To.Copy()
 	}
-	if tx.Value != nil {
-		cp.Value = new(big.Int).Set(tx.Value)
-	}
-	if tx.GasTipCap != nil {
-		cp.GasTipCap = new(big.Int).Set(tx.GasTipCap)
-	}
-	if tx.GasFeeCap != nil {
-		cp.GasFeeCap = new(big.Int).Set(tx.GasFeeCap)
-	}
+	cp.Value = ops.BigCopy(tx.Value)
+	cp.GasTipCap = ops.BigCopy(tx.GasTipCap)
+	cp.GasFeeCap = ops.BigCopy(tx.GasFeeCap)
 	return cp
 }
 
@@ -923,8 +871,8 @@ func (tx *SetCodeTx) validateFields() error {
 	if err := checkUint256(tx.GasFeeCap); err != nil {
 		return fmt.Errorf("gasFeeCap: %w", err)
 	}
-	if rlp.BigOrZero(tx.GasTipCap).Cmp(rlp.BigOrZero(tx.GasFeeCap)) > 0 {
-		return fmt.Errorf("%w: tip %s, fee cap %s", ErrTipAboveFeeCap, rlp.BigOrZero(tx.GasTipCap), rlp.BigOrZero(tx.GasFeeCap))
+	if ops.BigGt(tx.GasTipCap, tx.GasFeeCap) {
+		return fmt.Errorf("%w: tip %s, fee cap %s", ErrTipAboveFeeCap, ops.BigOrZero(tx.GasTipCap), ops.BigOrZero(tx.GasFeeCap))
 	}
 	if err := checkUint256(tx.Value); err != nil {
 		return fmt.Errorf("value: %w", err)
@@ -950,13 +898,13 @@ func (tx *SetCodeTx) unsignedRLP() (*rlp.SetCodeRLP, error) {
 	authList := authorizationListToRLP(tx.AuthList)
 
 	return &rlp.SetCodeRLP{
-		ChainID:    rlp.BigOrZero(tx.ChainID),
+		ChainID:    ops.BigOrZero(tx.ChainID),
 		Nonce:      tx.Nonce,
-		GasTipCap:  rlp.BigOrZero(tx.GasTipCap),
-		GasFeeCap:  rlp.BigOrZero(tx.GasFeeCap),
+		GasTipCap:  ops.BigOrZero(tx.GasTipCap),
+		GasFeeCap:  ops.BigOrZero(tx.GasFeeCap),
 		GasLimit:   tx.GasLimit,
-		To:         *rlp.FromAddress(tx.To),
-		Value:      rlp.BigOrZero(tx.Value),
+		To:         tx.To.Array(),
+		Value:      ops.BigOrZero(tx.Value),
 		Data:       tx.Data,
 		AccessList: accessList,
 		AuthList:   authList,
@@ -1008,10 +956,7 @@ func (tx *SetCodeTx) EncodeRLP() ([]byte, error) {
 	if tx.Signature.IsZero() {
 		return nil, ErrUnsigned
 	}
-	yParity, err := rlp.RecoveryID(tx.Signature)
-	if err != nil {
-		return nil, err
-	}
+	yParity := tx.Signature.RecoveryID()
 	unsigned, err := tx.unsignedRLP()
 	if err != nil {
 		return nil, err
@@ -1056,18 +1001,18 @@ func (tx *SetCodeTx) DecodeRLP(data []byte) error {
 	if err := rlp.Decode(data[1:], &dec); err != nil {
 		return fmt.Errorf("core: decode set code tx: %w", err)
 	}
-	if !dec.V.IsUint64() || dec.V.Uint64() > 1 {
+	if !ops.IsUint(dec.V, 1) {
 		return fmt.Errorf("core: decode set code tx: invalid yParity %s", dec.V)
 	}
 
-	sig, err := rlp.SignatureFromRS(dec.R, dec.S, byte(dec.V.Uint64()))
+	sig, err := types.NewSignatureFromRSV(dec.R, dec.S, byte(dec.V.Uint64()))
 	if err != nil {
 		return fmt.Errorf("core: decode set code tx: %w", err)
 	}
 
 	authList := make(AuthorizationList, len(dec.AuthList))
 	for i, auth := range dec.AuthList {
-		authSig, err := rlp.SignatureFromRS(auth.R, auth.S, auth.V)
+		authSig, err := types.NewSignatureFromRSV(auth.R, auth.S, auth.V)
 		if err != nil {
 			return fmt.Errorf("core: decode set code tx: authorization %d: %w", i, err)
 		}
@@ -1157,17 +1102,17 @@ func (tx *SetCodeTx) Validate(sender *types.Address) error {
 
 // Amount returns a copy of Value, treating nil as 0.
 func (tx *SetCodeTx) Amount() *big.Int {
-	return new(big.Int).Set(rlp.BigOrZero(tx.Value))
+	return ops.BigOrZero(ops.BigCopy(tx.Value))
 }
 
 // Chain returns a copy of ChainID, treating nil as 0.
 func (tx *SetCodeTx) Chain() *big.Int {
-	return new(big.Int).Set(rlp.BigOrZero(tx.ChainID))
+	return ops.BigOrZero(ops.BigCopy(tx.ChainID))
 }
 
 // MaxFee returns GasLimit * GasFeeCap, treating a nil GasFeeCap as 0.
 func (tx *SetCodeTx) MaxFee() *big.Int {
-	return new(big.Int).Mul(new(big.Int).SetUint64(tx.GasLimit), rlp.BigOrZero(tx.GasFeeCap))
+	return ops.BigMul(new(big.Int).SetUint64(tx.GasLimit), tx.GasFeeCap)
 }
 
 // EncodeAuthorizationList returns the RLP of list exactly as it appears inside a signed type-4 tx; it applies the same checks a type-4 tx does.
@@ -1184,16 +1129,24 @@ func EncodeAuthorizationList(list AuthorizationList) ([]byte, error) {
 
 // checkUint256 reports whether n, which may be nil, is an unsigned 256-bit integer.
 func checkUint256(n *big.Int) error {
-	if n == nil {
-		return nil
-	}
-	if n.Sign() < 0 {
-		return ErrInvalidInteger
-	}
-	if n.BitLen() > 256 {
+	if n != nil && !ops.IsUint(n, 256) {
 		return ErrInvalidInteger
 	}
 	return nil
+}
+
+// decodeLegacyV splits a legacy v into chain id and recovery id,
+// v = 27 + recID unprotected or v = chainID*2 + 35 + recID with chainID > 0.
+func decodeLegacyV(v *big.Int) (*big.Int, byte, bool) {
+	if v.IsUint64() && (v.Uint64() == 27 || v.Uint64() == 28) {
+		return new(big.Int), byte(v.Uint64() - 27), true
+	}
+	rest := ops.BigSub(v, big.NewInt(35))
+	chainID := new(big.Int).Rsh(rest, 1)
+	if chainID.Sign() <= 0 {
+		return nil, 0, false
+	}
+	return chainID, byte(rest.Bit(0)), true
 }
 
 // validateSignedAuthorizations checks what a signed type-4 tx needs of each authorization: chain id range, address, signature and a 0/1 parity.
@@ -1206,9 +1159,6 @@ func validateSignedAuthorizations(list AuthorizationList) error {
 		if auth.Signature.IsZero() {
 			return fmt.Errorf("authorization %d: %w", i, ErrUnsigned)
 		}
-		if _, err := rlp.RecoveryID(auth.Signature); err != nil {
-			return fmt.Errorf("authorization %d: %w", i, err)
-		}
 	}
 	return nil
 }
@@ -1217,10 +1167,10 @@ func validateSignedAuthorizations(list AuthorizationList) error {
 func authorizationListToRLP(list AuthorizationList) []rlp.AuthorizationRLP {
 	authList := make([]rlp.AuthorizationRLP, len(list))
 	for i, auth := range list {
-		yParity, _ := rlp.RecoveryID(auth.Signature)
+		yParity := auth.Signature.RecoveryID()
 		authList[i] = rlp.AuthorizationRLP{
-			ChainID: rlp.BigOrZero(auth.ChainID),
-			Address: *rlp.FromAddress(auth.Address),
+			ChainID: ops.BigOrZero(auth.ChainID),
+			Address: auth.Address.Array(),
 			Nonce:   auth.Nonce,
 			V:       yParity,
 			R:       auth.Signature.R(),
@@ -1236,11 +1186,11 @@ func accessListToRLP(al AccessList) ([]rlp.AccessTupleRLP, error) {
 		if entry.Address == nil {
 			return nil, fmt.Errorf("%w: access list entry %d has no address", ErrInvalidTransaction, i)
 		}
-		out[i].Address = *rlp.FromAddress(entry.Address)
+		out[i].Address = entry.Address.Array()
 
 		out[i].StorageKeys = make([][types.HashLength]byte, len(entry.StorageKeys))
 		for j, key := range entry.StorageKeys {
-			copy(out[i].StorageKeys[j][:], key.Bytes())
+			out[i].StorageKeys[j] = key.Array()
 		}
 	}
 	return out, nil
@@ -1264,9 +1214,6 @@ func accessListFromRLP(in []rlp.AccessTupleRLP) AccessList {
 func recoverSigner(sig *types.Signature, signingHash func() (*types.Hash, error)) (*types.Address, error) {
 	if sig.IsZero() {
 		return nil, ErrUnsigned
-	}
-	if _, err := rlp.RecoveryID(sig); err != nil {
-		return nil, err
 	}
 	digest, err := signingHash()
 	if err != nil {
