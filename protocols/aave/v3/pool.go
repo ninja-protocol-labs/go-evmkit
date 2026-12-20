@@ -1,4 +1,3 @@
-// Package v3 is a client for Aave V3's Pool, PoolAddressesProvider, AaveProtocolDataProvider, AaveOracle, aTokens, variable debt tokens and WrappedTokenGatewayV3, built against aave-v3-origin V3.8 and decoding v3.6 errors too.
 package v3
 
 import (
