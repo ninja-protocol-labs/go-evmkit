@@ -107,6 +107,23 @@ func TestNormalizedIndexes(t *testing.T) {
 	debt, err = NormalizedVariableDebt(12, &ReserveDataLegacy{VariableBorrowIndex: new(big.Int).Lsh(big.NewInt(1), 128)}, 0)
 	require.Nil(t, debt)
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+
+	for _, at := range []uint64{d.LastUpdateTimestamp, d.LastUpdateTimestamp + 1, d.LastUpdateTimestamp - 1} {
+		debt, err = NormalizedVariableDebt(0, d, at)
+		require.Nil(t, debt)
+		require.EqualError(t, err, "aavev3: normalizedVariableDebt: invalid request: revision 0 is not a Pool revision")
+	}
+	for _, rev := range []uint64{1, 9, 12} {
+		debt, err = NormalizedVariableDebt(rev, d, d.LastUpdateTimestamp)
+		require.NoError(t, err)
+		require.Zero(t, d.VariableBorrowIndex.Cmp(debt))
+		debt, err = NormalizedVariableDebt(rev, d, d.LastUpdateTimestamp+1)
+		require.NoError(t, err)
+		require.Positive(t, debt.Cmp(d.VariableBorrowIndex))
+		debt, err = NormalizedVariableDebt(rev, d, d.LastUpdateTimestamp-1)
+		require.Nil(t, debt)
+		require.ErrorIs(t, err, ErrMathReverts)
+	}
 }
 
 func TestScaledConversionsRoundByRevision(t *testing.T) {
