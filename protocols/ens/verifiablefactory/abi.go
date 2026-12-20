@@ -4,11 +4,13 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"slices"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/eip1014"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc1967"
 )
 
@@ -77,18 +79,7 @@ func ComputeProxyAddress(factory, proxyLogic, deployer *types.Address, salt *big
 		return nil, fmt.Errorf("verifiablefactory: computeProxyAddress: %w", err)
 	}
 
-	creation := make([]byte, 0, 87)
-	creation = append(creation, proxyCreationPrefix...)
-	creation = append(creation, proxyLogic.Bytes()...)
-	creation = append(creation, proxyCreationSuffix...)
-	creation = append(creation, outer.Bytes()...)
-
-	preimage := make([]byte, 0, 85)
-	preimage = append(preimage, 0xff)
-	preimage = append(preimage, factory.Bytes()...)
-	preimage = append(preimage, outer.Bytes()...)
-	preimage = append(preimage, core.Keccak256(creation).Bytes()...)
-	return types.NewAddressFromBytes(core.Keccak256(preimage).Bytes()[12:]), nil
+	return eip1014.Address(factory, outer.Array(), slices.Concat(proxyCreationPrefix, proxyLogic.Bytes(), proxyCreationSuffix, outer.Bytes())), nil
 }
 
 // EncodeProxyLogic returns the calldata for proxyLogic().
@@ -211,9 +202,7 @@ func ExtractProxyDeployed(logs []core.Log) ([]ProxyDeployedEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !proxyDeployedEvent.Matches(topic0) || len(log.Topics) != proxyDeployedEvent.TopicCount() {
+		if !proxyDeployedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != proxyDeployedEvent.TopicCount() {
 			continue
 		}
 
@@ -252,10 +241,7 @@ func DecodeError(data []byte) error {
 		return fmt.Errorf("%w: %s", ErrUnknown, abi.TruncateRevertData(data))
 	}
 
-	var sel abi.Selector
-	copy(sel[:], data[:4])
-
-	switch sel {
+	switch abi.Selector(data[:4]) {
 	case errVerificationFailed.Selector():
 		vals, err := errVerificationFailed.Decode(data)
 		if err != nil {

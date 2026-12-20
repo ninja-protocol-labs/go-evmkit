@@ -103,13 +103,12 @@ func DecodeError(data []byte) error {
 		return fmt.Errorf("%w: %s", ErrUnknown, abi.TruncateRevertData(data))
 	}
 
-	var sel abi.Selector
-	copy(sel[:], data[:4])
+	sel := abi.Selector(data[:4])
 
 	switch sel {
 	case errUnauthorizedNamer.Selector(), errHCADeploymentNotTrusted.Selector():
 		sentinel, decoder := ErrUnauthorizedNamer, errUnauthorizedNamer
-		if sel == errHCADeploymentNotTrusted.Selector() {
+		if sel.Equal(errHCADeploymentNotTrusted.Selector()) {
 			sentinel, decoder = ErrHCADeploymentNotTrusted, errHCADeploymentNotTrusted
 		}
 		vals, err := decoder.Decode(data)

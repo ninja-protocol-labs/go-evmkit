@@ -127,8 +127,7 @@ func DecodeExecuteCall(calldata []byte) (*ExecuteCall, error) {
 		return nil, fmt.Errorf("universalrouter: decodeExecuteCall: calldata is %d bytes, shorter than a selector", len(calldata))
 	}
 
-	var sel abi.Selector
-	copy(sel[:], calldata[:4])
+	sel := abi.Selector(calldata[:4])
 
 	var (
 		vals     []any
@@ -166,7 +165,7 @@ func DecodeExecuteCall(calldata []byte) (*ExecuteCall, error) {
 			if !ok || len(b) != 32 {
 				return nil, fmt.Errorf("universalrouter: decodeExecuteCall: unexpected decoded type for executeSigned argument %d: %T", idx, vals[idx])
 			}
-			copy(words[i][:], b)
+			words[i] = [32]byte(b)
 		}
 
 		verifySender, ok := vals[4].(bool)
@@ -385,10 +384,7 @@ func MapRevertError(err error) error {
 		return err
 	}
 
-	var sel abi.Selector
-	copy(sel[:], data[:4])
-
-	switch sel {
+	switch abi.Selector(data[:4]) {
 	case errExecutionFailed.Selector():
 		vals, decodeErr := errExecutionFailed.Decode(data)
 		if decodeErr != nil || len(vals) != 2 {

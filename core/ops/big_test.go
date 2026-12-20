@@ -61,6 +61,34 @@ func TestPow2(t *testing.T) {
 	require.Equal(t, "256", Pow2(8).String())
 }
 
+func TestMaxUint(t *testing.T) {
+	require.Equal(t, "0", MaxUint(0).String())
+	require.Equal(t, "255", MaxUint(8).String())
+	require.Equal(t, "18446744073709551615", MaxUint(64).String())
+	require.Equal(t, "115792089237316195423570985008687907853269984665640564039457584007913129639935", MaxUint(256).String())
+	m := MaxUint(8)
+	m.SetInt64(0)
+	require.Equal(t, "255", MaxUint(8).String())
+}
+
+func TestMaxUintEveryWidth(t *testing.T) {
+	want := new(big.Int)
+	for bits := uint(0); bits <= 1100; bits++ {
+		got := MaxUint(bits)
+		require.Zero(t, want.Cmp(got), "2^%d-1", bits)
+		require.Equal(t, int(bits), got.BitLen(), "2^%d-1", bits)
+		require.True(t, IsUint(got, bits), "2^%d-1", bits)
+		require.False(t, IsUint(new(big.Int).Add(got, big.NewInt(1)), bits), "2^%d", bits)
+		require.Zero(t, Pow2(bits).Cmp(new(big.Int).Add(got, big.NewInt(1))), "2^%d", bits)
+		if bits > 0 {
+			require.False(t, IsUint(got, bits-1), "2^%d-1", bits)
+			require.True(t, IsInt(got, bits+1), "2^%d-1", bits)
+			require.False(t, IsInt(got, bits), "2^%d-1", bits)
+		}
+		want.Lsh(want, 1).Or(want, big.NewInt(1))
+	}
+}
+
 func TestIsUintEveryWidth(t *testing.T) {
 	for bits := uint(0); bits <= 300; bits++ {
 		top := new(big.Int).Lsh(big.NewInt(1), bits)

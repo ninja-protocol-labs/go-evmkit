@@ -6,6 +6,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
@@ -86,7 +87,7 @@ func DecodeGetAssetsPrices(data []byte) ([]*big.Int, error) {
 	if len(data) < 64 {
 		return nil, fmt.Errorf("aavev3: decodeGetAssetsPrices: %d bytes, want at least 64", len(data))
 	}
-	if offset := new(big.Int).SetBytes(data[:32]); offset.Cmp(big.NewInt(32)) != 0 {
+	if offset := new(big.Int).SetBytes(data[:32]); !ops.BigEq(offset, big.NewInt(32)) {
 		return nil, fmt.Errorf("aavev3: decodeGetAssetsPrices: array offset %s, want 32", offset)
 	}
 	elems, err := getAssetsPricesFn.DecodeSingleReturn[[]any](data)

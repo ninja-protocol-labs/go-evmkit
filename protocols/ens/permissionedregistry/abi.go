@@ -513,8 +513,7 @@ func DecodeError(data []byte) error {
 		return fmt.Errorf("%w: %s", ErrUnknown, abi.TruncateRevertData(data))
 	}
 
-	var sel abi.Selector
-	copy(sel[:], data[:4])
+	sel := abi.Selector(data[:4])
 
 	switch sel {
 	case errLabelAlreadyRegistered.Selector():
@@ -563,7 +562,7 @@ func DecodeError(data []byte) error {
 		return NewCannotSetPastExpiryError(expiry)
 	case errTransferDisallowed.Selector(), errTransferUnsafeWithMultipleAssignees.Selector():
 		sentinel, decoder := ErrTransferDisallowed, errTransferDisallowed
-		if sel == errTransferUnsafeWithMultipleAssignees.Selector() {
+		if sel.Equal(errTransferUnsafeWithMultipleAssignees.Selector()) {
 			sentinel, decoder = ErrTransferUnsafeWithMultipleAssignees, errTransferUnsafeWithMultipleAssignees
 		}
 		vals, err := decoder.Decode(data)

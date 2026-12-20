@@ -5,6 +5,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
@@ -84,15 +85,15 @@ func (r *DepositETHRequest) Validate() error {
 		return fmt.Errorf("%w: amount is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Amount.Sign() < 0 {
+	if ops.BigIsNegative(r.Amount) {
 		return fmt.Errorf("%w: amount is negative", bind.ErrInvalidRequest)
 	}
 
-	if r.Amount.Sign() == 0 {
+	if ops.BigIsZero(r.Amount) {
 		return fmt.Errorf("%w: %w: amount is zero", bind.ErrInvalidRequest, ErrInvalidAmount)
 	}
 
-	if r.Amount.BitLen() > 256 {
+	if !ops.IsUint(r.Amount, 256) {
 		return fmt.Errorf("%w: amount exceeds uint256", bind.ErrInvalidRequest)
 	}
 
@@ -142,15 +143,15 @@ func (r *WithdrawETHRequest) Validate() error {
 		return fmt.Errorf("%w: amount is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Amount.Sign() < 0 {
+	if ops.BigIsNegative(r.Amount) {
 		return fmt.Errorf("%w: amount is negative", bind.ErrInvalidRequest)
 	}
 
-	if r.Amount.Sign() == 0 {
+	if ops.BigIsZero(r.Amount) {
 		return fmt.Errorf("%w: %w: amount is zero", bind.ErrInvalidRequest, ErrInvalidAmount)
 	}
 
-	if r.Amount.BitLen() > 256 {
+	if !ops.IsUint(r.Amount, 256) {
 		return fmt.Errorf("%w: amount exceeds uint256", bind.ErrInvalidRequest)
 	}
 
@@ -208,15 +209,15 @@ func (r *RepayETHRequest) Validate() error {
 		return fmt.Errorf("%w: amount is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Amount.Sign() < 0 {
+	if ops.BigIsNegative(r.Amount) {
 		return fmt.Errorf("%w: amount is negative", bind.ErrInvalidRequest)
 	}
 
-	if r.Amount.Sign() == 0 {
+	if ops.BigIsZero(r.Amount) {
 		return fmt.Errorf("%w: %w: amount is zero", bind.ErrInvalidRequest, ErrInvalidAmount)
 	}
 
-	if r.Amount.BitLen() > 256 {
+	if !ops.IsUint(r.Amount, 256) {
 		return fmt.Errorf("%w: amount exceeds uint256", bind.ErrInvalidRequest)
 	}
 
@@ -274,15 +275,15 @@ func (r *BorrowETHRequest) Validate() error {
 		return fmt.Errorf("%w: amount is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Amount.Sign() < 0 {
+	if ops.BigIsNegative(r.Amount) {
 		return fmt.Errorf("%w: amount is negative", bind.ErrInvalidRequest)
 	}
 
-	if r.Amount.Sign() == 0 {
+	if ops.BigIsZero(r.Amount) {
 		return fmt.Errorf("%w: %w: amount is zero", bind.ErrInvalidRequest, ErrInvalidAmount)
 	}
 
-	if r.Amount.BitLen() > 256 {
+	if !ops.IsUint(r.Amount, 256) {
 		return fmt.Errorf("%w: amount exceeds uint256", bind.ErrInvalidRequest)
 	}
 
@@ -336,15 +337,15 @@ func (r *WithdrawETHWithPermitRequest) Validate() error {
 		return fmt.Errorf("%w: amount is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Amount.Sign() < 0 {
+	if ops.BigIsNegative(r.Amount) {
 		return fmt.Errorf("%w: amount is negative", bind.ErrInvalidRequest)
 	}
 
-	if r.Amount.Sign() == 0 {
+	if ops.BigIsZero(r.Amount) {
 		return fmt.Errorf("%w: %w: amount is zero", bind.ErrInvalidRequest, ErrInvalidAmount)
 	}
 
-	if r.Amount.BitLen() > 256 {
+	if !ops.IsUint(r.Amount, 256) {
 		return fmt.Errorf("%w: amount exceeds uint256", bind.ErrInvalidRequest)
 	}
 
@@ -360,7 +361,7 @@ func (r *WithdrawETHWithPermitRequest) Validate() error {
 		return fmt.Errorf("%w: deadline is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Deadline.Sign() < 0 || r.Deadline.BitLen() > 256 {
+	if !ops.IsUint(r.Deadline, 256) {
 		return fmt.Errorf("%w: deadline is out of uint256 range", bind.ErrInvalidRequest)
 	}
 

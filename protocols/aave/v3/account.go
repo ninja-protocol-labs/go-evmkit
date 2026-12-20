@@ -5,6 +5,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 )
 
 // AccountEMode is the user's eMode category as one position sees it: Collateral when the reserve is in its collateral bitmap (v3.2+) or asset category (v3.0-v3.1).
@@ -43,7 +44,7 @@ func CalculateUserAccountData(revision uint64, positions []AccountPosition) (*Us
 			continue
 		}
 		empty = false
-		if !inRange(positions[i].Price, maxUint256) {
+		if !ops.IsUint(positions[i].Price, 256) {
 			return nil, fmt.Errorf("aavev3: calculateUserAccountData: position %d: %w: price %v is not a uint256", i, bind.ErrInvalidRequest, positions[i].Price)
 		}
 		cfg := positions[i].Configuration
@@ -55,8 +56,8 @@ func CalculateUserAccountData(revision uint64, positions []AccountPosition) (*Us
 		}
 		unit := new(big.Int).Exp(big.NewInt(10), cfg.Decimals(), nil)
 		ltv, lt := cfg.LTV(), cfg.LiquidationThreshold()
-		if positions[i].Collateral && (revision >= revisionZeroThresholdCounted || lt.Sign() != 0) {
-			if positions[i].ScaledBalance != nil && positions[i].ScaledBalance.Sign() > 0 && positions[i].NormalizedIncome != nil && positions[i].NormalizedIncome.Sign() == 0 {
+		if positions[i].Collateral && (revision >= revisionZeroThresholdCounted || !ops.BigIsZero(lt)) {
+			if ops.BigIsPositive(positions[i].ScaledBalance) && positions[i].NormalizedIncome != nil && ops.BigIsZero(positions[i].NormalizedIncome) {
 				return nil, fmt.Errorf("aavev3: calculateUserAccountData: position %d: %w: normalized income is zero for scaled balance %s", i, bind.ErrInvalidRequest, positions[i].ScaledBalance)
 			}
 			bal, err := ATokenBalance(revision, positions[i].ScaledBalance, positions[i].NormalizedIncome)
@@ -74,7 +75,7 @@ func CalculateUserAccountData(revision uint64, positions []AccountPosition) (*Us
 				lt = big.NewInt(int64(e.LiquidationThreshold))
 				if revision >= revisionZeroThresholdCounted && e.LTVZero {
 					ltv = new(big.Int)
-				} else if revision >= revisionZeroThresholdCounted || ltv.Sign() != 0 {
+				} else if revision >= revisionZeroThresholdCounted || !ops.BigIsZero(ltv) {
 					ltv = big.NewInt(int64(e.LTV))
 				}
 			case e != nil && e.Isolated && revision >= revisionIsolatedEMode:
@@ -86,7 +87,7 @@ func CalculateUserAccountData(revision uint64, positions []AccountPosition) (*Us
 		if !positions[i].Borrowing {
 			continue
 		}
-		if positions[i].ScaledVariableDebt != nil && positions[i].ScaledVariableDebt.Sign() > 0 && positions[i].NormalizedVariableDebt != nil && positions[i].NormalizedVariableDebt.Sign() == 0 {
+		if ops.BigIsPositive(positions[i].ScaledVariableDebt) && positions[i].NormalizedVariableDebt != nil && ops.BigIsZero(positions[i].NormalizedVariableDebt) {
 			return nil, fmt.Errorf("aavev3: calculateUserAccountData: position %d: %w: normalized variable debt is zero for scaled debt %s", i, bind.ErrInvalidRequest, positions[i].ScaledVariableDebt)
 		}
 		owed, err := VariableDebtBalance(revision, positions[i].ScaledVariableDebt, positions[i].NormalizedVariableDebt)
@@ -94,7 +95,7 @@ func CalculateUserAccountData(revision uint64, positions []AccountPosition) (*Us
 			return nil, fmt.Errorf("aavev3: calculateUserAccountData: position %d: %w", i, err)
 		}
 		if revision < revisionWithoutStableDebt && positions[i].StableDebt != nil {
-			if !inRange(positions[i].StableDebt, maxUint256) {
+			if !ops.IsUint(positions[i].StableDebt, 256) {
 				return nil, fmt.Errorf("aavev3: calculateUserAccountData: position %d: %w: stable debt %v is not a uint256", i, bind.ErrInvalidRequest, positions[i].StableDebt)
 			}
 			owed.Add(owed, positions[i].StableDebt)
@@ -106,20 +107,20 @@ func CalculateUserAccountData(revision uint64, positions []AccountPosition) (*Us
 		debt.Add(debt, base)
 	}
 	if empty {
-		return NewUserAccountData(new(big.Int), new(big.Int), new(big.Int), new(big.Int), new(big.Int), new(big.Int).Set(maxUint256)), nil
+		return NewUserAccountData(new(big.Int), new(big.Int), new(big.Int), new(big.Int), new(big.Int), ops.BigCopy(maxUint256)), nil
 	}
 	for _, v := range []*big.Int{collateral, debt, ltvSum, ltSum} {
-		if v.Cmp(maxUint256) > 0 {
+		if !ops.IsUint(v, 256) {
 			return nil, fmt.Errorf("aavev3: calculateUserAccountData: %w: a total overflows uint256", ErrMathReverts)
 		}
 	}
 	avgLTV, avgLT := new(big.Int), new(big.Int)
-	if collateral.Sign() != 0 {
+	if !ops.BigIsZero(collateral) {
 		avgLTV.Quo(ltvSum, collateral)
 		avgLT.Quo(ltSum, collateral)
 	}
-	hf := new(big.Int).Set(maxUint256)
-	if debt.Sign() != 0 {
+	hf := ops.BigCopy(maxUint256)
+	if !ops.BigIsZero(debt) {
 		num := ltSum
 		if revision < revisionDirectionalRounding {
 			v, err := mulDiv(collateral, avgLT, halfPct, percent, false)
@@ -145,7 +146,7 @@ func CalculateUserAccountData(revision uint64, positions []AccountPosition) (*Us
 	if err != nil {
 		return nil, fmt.Errorf("aavev3: calculateUserAccountData: %w", err)
 	}
-	if avail.Cmp(debt) <= 0 {
+	if ops.BigLte(avail, debt) {
 		avail.SetInt64(0)
 	} else {
 		avail.Sub(avail, debt)

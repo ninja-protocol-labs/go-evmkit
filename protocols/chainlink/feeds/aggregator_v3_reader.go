@@ -6,6 +6,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 )
 
@@ -110,11 +111,11 @@ func (r *AggregatorV3Reader) GetRoundData(ctx context.Context, opts *bind.CallOp
 		return nil, fmt.Errorf("chainlinkfeeds: getRoundData: %w", err)
 	}
 
-	if out.UpdatedAt.Sign() == 0 {
+	if ops.BigIsZero(out.UpdatedAt) {
 		return nil, fmt.Errorf("chainlinkfeeds: getRoundData: %w: round %s has zero updatedAt", ErrNoDataPresent, req.RoundID)
 	}
 
-	if out.RoundID.Cmp(req.RoundID) != 0 {
+	if !ops.BigEq(out.RoundID, req.RoundID) {
 		return nil, fmt.Errorf("chainlinkfeeds: getRoundData: %w: asked for round %s, got round %s", ErrRoundMismatch, req.RoundID, out.RoundID)
 	}
 
@@ -138,7 +139,7 @@ func (r *AggregatorV3Reader) LatestRoundData(ctx context.Context, opts *bind.Cal
 		return nil, fmt.Errorf("chainlinkfeeds: latestRoundData: %w", err)
 	}
 
-	if out.UpdatedAt.Sign() == 0 {
+	if ops.BigIsZero(out.UpdatedAt) {
 		return nil, fmt.Errorf("chainlinkfeeds: latestRoundData: %w: latest round has zero updatedAt", ErrNoDataPresent)
 	}
 

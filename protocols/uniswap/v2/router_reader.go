@@ -6,6 +6,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 )
@@ -184,7 +185,7 @@ func (r *RouterReader) GetAmountsOut(ctx context.Context, opts *bind.CallOptions
 		return nil, fmt.Errorf("uniswapv2: getAmountsOut: %w: %d amounts for %d tokens", rpc.ErrInvalidResponse, len(out), len(req.Path))
 	}
 
-	if out[0].Cmp(req.AmountIn) != 0 {
+	if !ops.BigEq(out[0], req.AmountIn) {
 		return nil, fmt.Errorf("uniswapv2: getAmountsOut: %w: amounts[0] %s is not amountIn %s", rpc.ErrInvalidResponse, out[0], req.AmountIn)
 	}
 
@@ -216,7 +217,7 @@ func (r *RouterReader) GetAmountsIn(ctx context.Context, opts *bind.CallOptions,
 		return nil, fmt.Errorf("uniswapv2: getAmountsIn: %w: %d amounts for %d tokens", rpc.ErrInvalidResponse, len(out), len(req.Path))
 	}
 
-	if out[len(out)-1].Cmp(req.AmountOut) != 0 {
+	if !ops.BigEq(out[len(out)-1], req.AmountOut) {
 		return nil, fmt.Errorf("uniswapv2: getAmountsIn: %w: amounts[%d] %s is not amountOut %s", rpc.ErrInvalidResponse, len(out)-1, out[len(out)-1], req.AmountOut)
 	}
 

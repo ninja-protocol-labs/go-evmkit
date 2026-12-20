@@ -234,8 +234,8 @@ func (p *PermitBatch) Hash(domain *eip712.Domain) (*types.Hash, error) {
 		return nil, fmt.Errorf("permit2: hash: permitBatch is nil")
 	}
 	details := make([]any, len(p.Details))
-	for i, d := range p.Details {
-		details[i] = d.message()
+	for i := range p.Details {
+		details[i] = p.Details[i].message()
 	}
 	message := eip712.Message{
 		detailsFieldName:     details,
@@ -270,8 +270,8 @@ func (p *PermitBatch) Sign(domain *eip712.Domain, signer core.Signer) (*types.Si
 // tuple returns p as the []any ABI encoding expects for a permitBatchT value.
 func (p *PermitBatch) tuple() []any {
 	details := make([][]any, len(p.Details))
-	for i, d := range p.Details {
-		details[i] = d.tuple()
+	for i := range p.Details {
+		details[i] = p.Details[i].tuple()
 	}
 	return []any{details, p.Spender, p.SigDeadline}
 }
@@ -503,8 +503,8 @@ func (p *PermitBatchTransferFrom) Hash(domain *eip712.Domain, spender *types.Add
 		return nil, fmt.Errorf("permit2: hash: permit is nil")
 	}
 	permitted := make([]any, len(p.Permitted))
-	for i, t := range p.Permitted {
-		permitted[i] = t.message()
+	for i := range p.Permitted {
+		permitted[i] = p.Permitted[i].message()
 	}
 	message := eip712.Message{
 		permittedFieldName: permitted,
@@ -548,8 +548,8 @@ func (p *PermitBatchTransferFrom) HashWithWitness(domain *eip712.Domain, spender
 	typeHash := core.Keccak256([]byte(permitBatchTransferFromWitnessStub + witnessTypeString))
 
 	permitted := make([]any, len(p.Permitted))
-	for i, t := range p.Permitted {
-		permitted[i] = t.message()
+	for i := range p.Permitted {
+		permitted[i] = p.Permitted[i].message()
 	}
 	message := eip712.Message{
 		permittedFieldName: permitted,
@@ -591,8 +591,8 @@ func (p *PermitBatchTransferFrom) SignWithWitness(domain *eip712.Domain, spender
 // tuple returns p as the []any ABI encoding expects for a permitBatchTransferFromT value.
 func (p *PermitBatchTransferFrom) tuple() []any {
 	permitted := make([][]any, len(p.Permitted))
-	for i, t := range p.Permitted {
-		permitted[i] = t.tuple()
+	for i := range p.Permitted {
+		permitted[i] = p.Permitted[i].tuple()
 	}
 	return []any{permitted, p.Nonce, p.Deadline}
 }
@@ -932,17 +932,17 @@ func (r *TransferFromBatchRequest) Validate() error {
 		return fmt.Errorf("%w: transferDetails is empty", bind.ErrInvalidRequest)
 	}
 
-	for i, d := range r.TransferDetails {
-		if d.From == nil {
+	for i := range r.TransferDetails {
+		if r.TransferDetails[i].From == nil {
 			return fmt.Errorf("%w: transferDetails[%d].from is nil", bind.ErrInvalidRequest, i)
 		}
-		if d.To == nil {
+		if r.TransferDetails[i].To == nil {
 			return fmt.Errorf("%w: transferDetails[%d].to is nil", bind.ErrInvalidRequest, i)
 		}
-		if d.Amount == nil {
+		if r.TransferDetails[i].Amount == nil {
 			return fmt.Errorf("%w: transferDetails[%d].amount is nil", bind.ErrInvalidRequest, i)
 		}
-		if d.Token == nil {
+		if r.TransferDetails[i].Token == nil {
 			return fmt.Errorf("%w: transferDetails[%d].token is nil", bind.ErrInvalidRequest, i)
 		}
 	}
@@ -976,11 +976,11 @@ func (r *LockdownRequest) Validate() error {
 		return fmt.Errorf("%w: approvals is empty", bind.ErrInvalidRequest)
 	}
 
-	for i, a := range r.Approvals {
-		if a.Token == nil {
+	for i := range r.Approvals {
+		if r.Approvals[i].Token == nil {
 			return fmt.Errorf("%w: approvals[%d].token is nil", bind.ErrInvalidRequest, i)
 		}
-		if a.Spender == nil {
+		if r.Approvals[i].Spender == nil {
 			return fmt.Errorf("%w: approvals[%d].spender is nil", bind.ErrInvalidRequest, i)
 		}
 	}

@@ -59,12 +59,12 @@ var (
 
 // UnwrappedTokenID returns the v1 BaseRegistrar token id of label: its labelhash.
 func UnwrappedTokenID(label string) *big.Int {
-	return new(big.Int).SetBytes(eip137.Labelhash(label).Bytes())
+	return eip137.Labelhash(label).Big()
 }
 
 // WrappedTokenID returns the v1 NameWrapper token id of label: the namehash of label.eth.
 func WrappedTokenID(label string) *big.Int {
-	return new(big.Int).SetBytes(eip137.Namehash(label + ".eth").Bytes())
+	return eip137.Namehash(label + ".eth").Big()
 }
 
 // EncodeMigrationData returns abi.encode(md), the data an unwrapped or single wrapped transfer carries.
@@ -191,8 +191,7 @@ func DecodeError(data []byte) error {
 		return fmt.Errorf("%w: %s", ErrUnknown, abi.TruncateRevertData(data))
 	}
 
-	var sel abi.Selector
-	copy(sel[:], data[:4])
+	sel := abi.Selector(data[:4])
 
 	switch sel {
 	case errInvalidData.Selector():
@@ -201,7 +200,7 @@ func DecodeError(data []byte) error {
 		return ErrInvalidOwner
 	case errNameDataMismatch.Selector(), errNameIsLocked.Selector():
 		sentinel, decoder := ErrNameDataMismatch, errNameDataMismatch
-		if sel == errNameIsLocked.Selector() {
+		if sel.Equal(errNameIsLocked.Selector()) {
 			sentinel, decoder = ErrNameIsLocked, errNameIsLocked
 		}
 		vals, err := decoder.Decode(data)

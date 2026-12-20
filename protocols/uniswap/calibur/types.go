@@ -3,10 +3,12 @@ package calibur
 import (
 	"fmt"
 	"math/big"
+	"slices"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip712"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc7821"
@@ -42,15 +44,14 @@ var signedBatchedCallTypes = eip712.Types{
 
 // NewCaliburDomain returns the EIP-712 domain of account delegated to implementation, where saltPrefix is 0 until the account calls updateSalt.
 func NewCaliburDomain(chainID *big.Int, account, implementation *types.Address, saltPrefix uint64) *eip712.Domain {
-	var salt [32]byte
-	new(big.Int).SetUint64(saltPrefix).FillBytes(salt[:12])
-	copy(salt[12:], implementation.Bytes())
-	return eip712.NewDomain(caliburDomainName, caliburDomainVersion, chainID, account, types.NewHashFromBytes(salt[:]))
+	var p [12]byte
+	ops.PutTail(p[:], saltPrefix)
+	return eip712.NewDomain(caliburDomainName, caliburDomainVersion, chainID, account, types.NewHashFromBytes(slices.Concat(p[:], implementation.Bytes())))
 }
 
 // PackNonce returns the Calibur nonce for key (uint192) and seq: key<<64 | seq.
 func PackNonce(key *big.Int, seq uint64) (*big.Int, error) {
-	if key == nil || key.Sign() < 0 || key.BitLen() > 192 {
+	if !ops.IsUint(key, 192) {
 		return nil, fmt.Errorf("calibur: packNonce: %w: key must be a uint192", bind.ErrInvalidRequest)
 	}
 	return new(big.Int).Or(new(big.Int).Lsh(key, 64), new(big.Int).SetUint64(seq)), nil
@@ -93,11 +94,11 @@ func (c *SignedBatchedCall) Validate() error {
 		return fmt.Errorf("%w: signed batched call is nil", bind.ErrInvalidRequest)
 	}
 
-	if c.Nonce == nil || c.Nonce.Sign() < 0 || c.Nonce.BitLen() > 256 {
+	if !ops.IsUint(c.Nonce, 256) {
 		return fmt.Errorf("%w: nonce must be a uint256", bind.ErrInvalidRequest)
 	}
 
-	if c.Deadline != nil && (c.Deadline.Sign() < 0 || c.Deadline.BitLen() > 256) {
+	if c.Deadline != nil && !ops.IsUint(c.Deadline, 256) {
 		return fmt.Errorf("%w: deadline must be a uint256", bind.ErrInvalidRequest)
 	}
 
@@ -122,24 +123,16 @@ func (c *SignedBatchedCall) Hash(domain *eip712.Domain) (*types.Hash, error) {
 		if to == nil {
 			to = types.ZeroAddress()
 		}
-		value := call.Value
-		if value == nil {
-			value = new(big.Int)
-		}
 		data := call.Data
 		if data == nil {
 			data = []byte{}
 		}
-		calls[i] = eip712.Message{"to": to, "value": value, "data": data}
+		calls[i] = eip712.Message{"to": to, "value": ops.BigOrZero(call.Value), "data": data}
 	}
 
 	executor := c.Executor
 	if executor == nil {
 		executor = types.ZeroAddress()
-	}
-	deadline := c.Deadline
-	if deadline == nil {
-		deadline = new(big.Int)
 	}
 
 	message := eip712.Message{
@@ -147,7 +140,7 @@ func (c *SignedBatchedCall) Hash(domain *eip712.Domain) (*types.Hash, error) {
 		"nonce":       c.Nonce,
 		"keyHash":     c.KeyHash[:],
 		"executor":    executor,
-		"deadline":    deadline,
+		"deadline":    ops.BigOrZero(c.Deadline),
 	}
 
 	h, err := eip712.Hash(domain, signedBatchedCallType, signedBatchedCallTypes, message)
@@ -227,7 +220,7 @@ func (r *GetSeqRequest) Validate() error {
 		return fmt.Errorf("%w: account is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Key == nil || r.Key.Sign() < 0 || r.Key.BitLen() > 192 {
+	if !ops.IsUint(r.Key, 192) {
 		return fmt.Errorf("%w: key must be a uint192", bind.ErrInvalidRequest)
 	}
 

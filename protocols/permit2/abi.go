@@ -282,8 +282,8 @@ func EncodeTransferFrom(from, to *types.Address, amount *big.Int, token *types.A
 // EncodeTransferFromBatch returns the calldata for transferFrom(transferDetails).
 func EncodeTransferFromBatch(transferDetails []AllowanceTransferDetails) ([]byte, error) {
 	tuples := make([][]any, len(transferDetails))
-	for i, d := range transferDetails {
-		tuples[i] = d.tuple()
+	for i := range transferDetails {
+		tuples[i] = transferDetails[i].tuple()
 	}
 	data, err := transferFromBatchFn.EncodeCall(tuples)
 	if err != nil {
@@ -295,8 +295,8 @@ func EncodeTransferFromBatch(transferDetails []AllowanceTransferDetails) ([]byte
 // EncodeLockdown returns the calldata for lockdown(approvals).
 func EncodeLockdown(approvals []TokenSpenderPair) ([]byte, error) {
 	tuples := make([][]any, len(approvals))
-	for i, a := range approvals {
-		tuples[i] = a.tuple()
+	for i := range approvals {
+		tuples[i] = approvals[i].tuple()
 	}
 	data, err := lockdownFn.EncodeCall(tuples)
 	if err != nil {
@@ -397,8 +397,8 @@ func EncodePermitTransferFromBatch(permit *PermitBatchTransferFrom, transferDeta
 	}
 
 	tuples := make([][]any, len(transferDetails))
-	for i, d := range transferDetails {
-		tuples[i] = d.tuple()
+	for i := range transferDetails {
+		tuples[i] = transferDetails[i].tuple()
 	}
 	data, err := permitTransferFromBatchFn.EncodeCall(permit.tuple(), tuples, owner, sig.LegacyBytes())
 	if err != nil {
@@ -422,8 +422,8 @@ func EncodePermitWitnessTransferFromBatch(permit *PermitBatchTransferFrom, trans
 	}
 
 	tuples := make([][]any, len(transferDetails))
-	for i, d := range transferDetails {
-		tuples[i] = d.tuple()
+	for i := range transferDetails {
+		tuples[i] = transferDetails[i].tuple()
 	}
 	data, err := permitWitnessTransferFromBatchFn.EncodeCall(permit.tuple(), tuples, owner, witness.Bytes(), witnessTypeString, sig.LegacyBytes())
 	if err != nil {
@@ -453,10 +453,7 @@ func MapRevertError(err error) error {
 		return err
 	}
 
-	var sel abi.Selector
-	copy(sel[:], data[:4])
-
-	switch sel {
+	switch abi.Selector(data[:4]) {
 	case errAllowanceExpired.Selector():
 		return fmt.Errorf("%w: %w", ErrAllowanceExpired, err)
 	case errInsufficientAllowance.Selector():

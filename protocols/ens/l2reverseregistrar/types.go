@@ -5,6 +5,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
@@ -150,7 +151,7 @@ func (r *SetNameForAddrWithSignatureRequest) Validate() error {
 		return fmt.Errorf("%w: coinTypes is empty", bind.ErrInvalidRequest)
 	}
 	for i, ct := range r.CoinTypes {
-		if ct == nil || ct.Sign() < 0 || ct.BitLen() > 256 {
+		if !ops.IsUint(ct, 256) {
 			return fmt.Errorf("%w: coinTypes[%d] is not a uint256", bind.ErrInvalidRequest, i)
 		}
 	}
@@ -202,7 +203,7 @@ func (r *SetNameForOwnableWithSignatureRequest) Validate() error {
 		return fmt.Errorf("%w: coinTypes is empty", bind.ErrInvalidRequest)
 	}
 	for i, ct := range r.CoinTypes {
-		if ct == nil || ct.Sign() < 0 || ct.BitLen() > 256 {
+		if !ops.IsUint(ct, 256) {
 			return fmt.Errorf("%w: coinTypes[%d] is not a uint256", bind.ErrInvalidRequest, i)
 		}
 	}

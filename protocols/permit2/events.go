@@ -16,9 +16,7 @@ func ExtractNonceInvalidations(logs []core.Log) ([]NonceInvalidationEvent, error
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !nonceInvalidationEvent.Matches(topic0) || len(log.Topics) != nonceInvalidationEvent.TopicCount() {
+		if !nonceInvalidationEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != nonceInvalidationEvent.TopicCount() {
 			continue
 		}
 
@@ -62,9 +60,7 @@ func ExtractApprovals(logs []core.Log) ([]ApprovalEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !approvalEvent.Matches(topic0) || len(log.Topics) != approvalEvent.TopicCount() {
+		if !approvalEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != approvalEvent.TopicCount() {
 			continue
 		}
 
@@ -108,9 +104,7 @@ func ExtractPermits(logs []core.Log) ([]PermitEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !permitEvent.Matches(topic0) || len(log.Topics) != permitEvent.TopicCount() {
+		if !permitEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != permitEvent.TopicCount() {
 			continue
 		}
 
@@ -158,9 +152,7 @@ func ExtractLockdowns(logs []core.Log) ([]LockdownEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !lockdownEvent.Matches(topic0) || len(log.Topics) != lockdownEvent.TopicCount() {
+		if !lockdownEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != lockdownEvent.TopicCount() {
 			continue
 		}
 
@@ -196,9 +188,7 @@ func ExtractUnorderedNonceInvalidations(logs []core.Log) ([]UnorderedNonceInvali
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !unorderedNonceInvalidationEvent.Matches(topic0) || len(log.Topics) != unorderedNonceInvalidationEvent.TopicCount() {
+		if !unorderedNonceInvalidationEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != unorderedNonceInvalidationEvent.TopicCount() {
 			continue
 		}
 

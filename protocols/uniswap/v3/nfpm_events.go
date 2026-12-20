@@ -16,9 +16,7 @@ func ExtractIncreaseLiquidity(logs []core.Log) ([]IncreaseLiquidityEvent, error)
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !increaseLiquidityEvent.Matches(topic0) || len(log.Topics) != increaseLiquidityEvent.TopicCount() {
+		if !increaseLiquidityEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != increaseLiquidityEvent.TopicCount() {
 			continue
 		}
 
@@ -58,9 +56,7 @@ func ExtractDecreaseLiquidity(logs []core.Log) ([]DecreaseLiquidityEvent, error)
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !decreaseLiquidityEvent.Matches(topic0) || len(log.Topics) != decreaseLiquidityEvent.TopicCount() {
+		if !decreaseLiquidityEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != decreaseLiquidityEvent.TopicCount() {
 			continue
 		}
 
@@ -100,9 +96,7 @@ func ExtractPositionCollect(logs []core.Log) ([]PositionCollectEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !positionCollectEvent.Matches(topic0) || len(log.Topics) != positionCollectEvent.TopicCount() {
+		if !positionCollectEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != positionCollectEvent.TopicCount() {
 			continue
 		}
 

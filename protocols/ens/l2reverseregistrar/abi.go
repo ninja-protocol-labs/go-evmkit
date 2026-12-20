@@ -7,6 +7,7 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/protocols/ens/defaultreverseregistrar"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
@@ -62,17 +63,19 @@ func SetNameForAddrHash(contract, addr *types.Address, signatureExpiry uint64, n
 	if contract == nil || addr == nil {
 		return nil, errors.New("l2reverseregistrar: setNameForAddrHash: contract or addr is nil")
 	}
+	var e, w [32]byte
+	ops.PutTail(e[:], signatureExpiry)
 	packed := make([]byte, 0, 20+4+20+32+len(name)+32*len(coinTypes))
 	packed = append(packed, contract.Bytes()...)
 	packed = append(packed, setNameForAddrWithSignatureFn.SelectorBytes()...)
 	packed = append(packed, addr.Bytes()...)
-	packed = append(packed, new(big.Int).SetUint64(signatureExpiry).FillBytes(make([]byte, 32))...)
+	packed = append(packed, e[:]...)
 	packed = append(packed, name...)
 	for i, ct := range coinTypes {
-		if ct == nil || ct.Sign() < 0 || ct.BitLen() > 256 {
+		if !ops.IsUint(ct, 256) {
 			return nil, fmt.Errorf("l2reverseregistrar: setNameForAddrHash: coinTypes[%d] is not a uint256", i)
 		}
-		packed = append(packed, ct.FillBytes(make([]byte, 32))...)
+		packed = append(packed, ct.FillBytes(w[:])...)
 	}
 	return eip191.Hash(core.Keccak256(packed).Bytes()), nil
 }
@@ -82,18 +85,20 @@ func SetNameForOwnableHash(contract, contractAddr, owner *types.Address, signatu
 	if contract == nil || contractAddr == nil || owner == nil {
 		return nil, errors.New("l2reverseregistrar: setNameForOwnableHash: contract, contractAddr or owner is nil")
 	}
+	var e, w [32]byte
+	ops.PutTail(e[:], signatureExpiry)
 	packed := make([]byte, 0, 20+4+20+20+32+len(name)+32*len(coinTypes))
 	packed = append(packed, contract.Bytes()...)
 	packed = append(packed, setNameForOwnableWithSignatureFn.SelectorBytes()...)
 	packed = append(packed, contractAddr.Bytes()...)
 	packed = append(packed, owner.Bytes()...)
-	packed = append(packed, new(big.Int).SetUint64(signatureExpiry).FillBytes(make([]byte, 32))...)
+	packed = append(packed, e[:]...)
 	packed = append(packed, name...)
 	for i, ct := range coinTypes {
-		if ct == nil || ct.Sign() < 0 || ct.BitLen() > 256 {
+		if !ops.IsUint(ct, 256) {
 			return nil, fmt.Errorf("l2reverseregistrar: setNameForOwnableHash: coinTypes[%d] is not a uint256", i)
 		}
-		packed = append(packed, ct.FillBytes(make([]byte, 32))...)
+		packed = append(packed, ct.FillBytes(w[:])...)
 	}
 	return eip191.Hash(core.Keccak256(packed).Bytes()), nil
 }
@@ -180,10 +185,7 @@ func DecodeError(data []byte) error {
 		return fmt.Errorf("%w: %s", ErrUnknown, abi.TruncateRevertData(data))
 	}
 
-	var sel abi.Selector
-	copy(sel[:], data[:4])
-
-	switch sel {
+	switch abi.Selector(data[:4]) {
 	case errUnauthorised.Selector():
 		return ErrUnauthorised
 	case errNotOwnerOfContract.Selector():

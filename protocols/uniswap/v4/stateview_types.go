@@ -3,9 +3,11 @@ package v4
 import (
 	"fmt"
 	"math/big"
+	"slices"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
@@ -115,26 +117,15 @@ func CalculatePositionKey(owner *types.Address, tickLower, tickUpper *big.Int, s
 	if owner == nil {
 		return [32]byte{}, fmt.Errorf("uniswapv4: calculatePositionKey: owner must not be nil")
 	}
-	minInt24 := big.NewInt(-1 << 23)
-	maxInt24 := big.NewInt(1<<23 - 1)
-
-	packed := make([]byte, 0, 58)
-	packed = append(packed, owner.Bytes()...)
-	for _, tick := range []*big.Int{tickLower, tickUpper} {
-		if tick == nil || tick.Cmp(minInt24) < 0 || tick.Cmp(maxInt24) > 0 {
-			return [32]byte{}, fmt.Errorf("uniswapv4: calculatePositionKey: tick %v out of int24 range", tick)
-		}
-		v := tick.Int64()
-		if v < 0 {
-			v += 1 << 24
-		}
-		packed = append(packed, byte(v>>16), byte(v>>8), byte(v))
+	lower, upper := ops.SignedToBytes(tickLower, 3), ops.SignedToBytes(tickUpper, 3)
+	if lower == nil {
+		return [32]byte{}, fmt.Errorf("uniswapv4: calculatePositionKey: tick %v out of int24 range", tickLower)
 	}
-	packed = append(packed, salt[:]...)
-
-	var key [32]byte
-	copy(key[:], core.Keccak256(packed).Bytes())
-	return key, nil
+	if upper == nil {
+		return [32]byte{}, fmt.Errorf("uniswapv4: calculatePositionKey: tick %v out of int24 range", tickUpper)
+	}
+	a := owner.Array()
+	return core.Keccak256(slices.Concat(a[:], lower, upper, salt[:])).Array(), nil
 }
 
 // PoolManagerRequest is poolManager()'s input on Contract, shared by every contract exposing IImmutableState.

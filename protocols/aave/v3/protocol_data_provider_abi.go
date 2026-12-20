@@ -6,6 +6,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
@@ -58,10 +59,10 @@ func DecodeGetAllReservesTokens(data []byte) ([]TokenData, error) {
 	if len(data) < 64 {
 		return nil, fmt.Errorf("aavev3: decodeGetAllReservesTokens: %d bytes, want at least 64", len(data))
 	}
-	if offset := new(big.Int).SetBytes(data[:32]); offset.Cmp(big.NewInt(32)) != 0 {
+	if offset := new(big.Int).SetBytes(data[:32]); !ops.BigEq(offset, big.NewInt(32)) {
 		return nil, fmt.Errorf("aavev3: decodeGetAllReservesTokens: array offset %s, want 32", offset)
 	}
-	if n := new(big.Int).SetBytes(data[32:64]); n.Cmp(big.NewInt(MaxReservesCount)) > 0 {
+	if n := new(big.Int).SetBytes(data[32:64]); ops.BigGt(n, big.NewInt(MaxReservesCount)) {
 		return nil, fmt.Errorf("aavev3: decodeGetAllReservesTokens: %s entries, more than the %d reserves a market can list", n, MaxReservesCount)
 	}
 	elems, err := dpGetAllReservesTokensFn.DecodeSingleReturn[[]any](data)
@@ -100,10 +101,10 @@ func DecodeGetAllATokens(data []byte) ([]TokenData, error) {
 	if len(data) < 64 {
 		return nil, fmt.Errorf("aavev3: decodeGetAllATokens: %d bytes, want at least 64", len(data))
 	}
-	if offset := new(big.Int).SetBytes(data[:32]); offset.Cmp(big.NewInt(32)) != 0 {
+	if offset := new(big.Int).SetBytes(data[:32]); !ops.BigEq(offset, big.NewInt(32)) {
 		return nil, fmt.Errorf("aavev3: decodeGetAllATokens: array offset %s, want 32", offset)
 	}
-	if n := new(big.Int).SetBytes(data[32:64]); n.Cmp(big.NewInt(MaxReservesCount)) > 0 {
+	if n := new(big.Int).SetBytes(data[32:64]); ops.BigGt(n, big.NewInt(MaxReservesCount)) {
 		return nil, fmt.Errorf("aavev3: decodeGetAllATokens: %s entries, more than the %d reserves a market can list", n, MaxReservesCount)
 	}
 	elems, err := dpGetAllATokensFn.DecodeSingleReturn[[]any](data)

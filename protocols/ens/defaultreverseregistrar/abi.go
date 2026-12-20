@@ -4,9 +4,11 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"slices"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip191"
@@ -69,13 +71,10 @@ func SetNameForAddrHash(contract, addr *types.Address, signatureExpiry uint64, n
 	if contract == nil || addr == nil {
 		return nil, errors.New("defaultreverseregistrar: setNameForAddrHash: contract or addr is nil")
 	}
-	packed := make([]byte, 0, 20+4+20+32+len(name))
-	packed = append(packed, contract.Bytes()...)
-	packed = append(packed, setNameForAddrWithSignatureFn.SelectorBytes()...)
-	packed = append(packed, addr.Bytes()...)
-	packed = append(packed, new(big.Int).SetUint64(signatureExpiry).FillBytes(make([]byte, 32))...)
-	packed = append(packed, name...)
-	return eip191.Hash(core.Keccak256(packed).Bytes()), nil
+	var e [32]byte
+	ops.PutTail(e[:], signatureExpiry)
+	c, a := contract.Array(), addr.Array()
+	return eip191.Hash(core.Keccak256(slices.Concat(c[:], setNameForAddrWithSignatureFn.SelectorBytes(), a[:], e[:], []byte(name))).Bytes()), nil
 }
 
 // EncodeSetName returns the calldata for setName(name), naming the caller.
@@ -161,10 +160,7 @@ func DecodeError(data []byte) error {
 		return fmt.Errorf("%w: %s", ErrUnknown, abi.TruncateRevertData(data))
 	}
 
-	var sel abi.Selector
-	copy(sel[:], data[:4])
-
-	switch sel {
+	switch abi.Selector(data[:4]) {
 	case errInvalidSignature.Selector():
 		return ErrInvalidSignature
 	case errSignatureExpired.Selector():

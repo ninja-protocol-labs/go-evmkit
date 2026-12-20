@@ -47,9 +47,7 @@ func ExtractCommitmentsMade(logs []core.Log) ([]CommitmentMadeEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !commitmentMadeEvent.Matches(topic0) || len(log.Topics) != commitmentMadeEvent.TopicCount() {
+		if !commitmentMadeEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != commitmentMadeEvent.TopicCount() {
 			continue
 		}
 
@@ -77,9 +75,7 @@ func ExtractNamesRegistered(logs []core.Log) ([]NameRegisteredEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !nameRegisteredEvent.Matches(topic0) || len(log.Topics) != nameRegisteredEvent.TopicCount() {
+		if !nameRegisteredEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != nameRegisteredEvent.TopicCount() {
 			continue
 		}
 
@@ -143,9 +139,7 @@ func ExtractNamesRenewed(logs []core.Log) ([]NameRenewedEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !nameRenewedEvent.Matches(topic0) || len(log.Topics) != nameRenewedEvent.TopicCount() {
+		if !nameRenewedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != nameRenewedEvent.TopicCount() {
 			continue
 		}
 
@@ -197,9 +191,7 @@ func ExtractRentPriceOracleUpdates(logs []core.Log) ([]RentPriceOracleUpdatedEve
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !rentPriceOracleUpdatedEvent.Matches(topic0) || len(log.Topics) != rentPriceOracleUpdatedEvent.TopicCount() {
+		if !rentPriceOracleUpdatedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != rentPriceOracleUpdatedEvent.TopicCount() {
 			continue
 		}
 

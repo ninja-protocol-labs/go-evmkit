@@ -88,10 +88,8 @@ func EncodeWithdrawETHWithPermit(pool *types.Address, amount *big.Int, to *types
 	if sig.IsZero() {
 		return nil, fmt.Errorf("aavev3: encodeWithdrawETHWithPermit: signature is nil or empty")
 	}
-	r, s := make([]byte, 32), make([]byte, 32)
-	sig.R().FillBytes(r)
-	sig.S().FillBytes(s)
-	data, err := gatewayWithdrawETHWithPermitFn.EncodeCall(pool, amount, to, deadline, uint8(sig.LegacyV().Uint64()), r, s)
+	r, s := sig.RBytes(), sig.SBytes()
+	data, err := gatewayWithdrawETHWithPermitFn.EncodeCall(pool, amount, to, deadline, sig.LegacyVByte(), r[:], s[:])
 	if err != nil {
 		return nil, fmt.Errorf("aavev3: encodeWithdrawETHWithPermit: %w", err)
 	}

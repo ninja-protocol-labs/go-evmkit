@@ -7,6 +7,7 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
@@ -263,11 +264,11 @@ func (r *SendMaxValueRequest) Validate() error {
 		return fmt.Errorf("%w: tx is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Balance == nil || r.Balance.Sign() < 0 {
+	if r.Balance == nil || ops.BigIsNegative(r.Balance) {
 		return fmt.Errorf("%w: balance is nil or negative", bind.ErrInvalidRequest)
 	}
 
-	if r.Tx.Amount().Cmp(r.Balance) != 0 {
+	if !ops.BigEq(r.Tx.Amount(), r.Balance) {
 		return fmt.Errorf("%w: tx value %s is not the balance %s", bind.ErrInvalidRequest, r.Tx.Amount(), r.Balance)
 	}
 
@@ -320,7 +321,7 @@ func NewReceiptFee(execution, l1, operator *big.Int) *ReceiptFee {
 		Execution: execution,
 		L1:        l1,
 		Operator:  operator,
-		Total:     new(big.Int).Add(new(big.Int).Add(execution, l1), operator),
+		Total:     ops.BigAdd(ops.BigAdd(execution, l1), operator),
 	}
 }
 

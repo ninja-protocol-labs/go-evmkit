@@ -6,6 +6,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 )
@@ -237,15 +238,7 @@ func DecodeModifyLiquidity(data []byte) (*BalanceDelta, *BalanceDelta, error) {
 	if len(callerWord) != 32 {
 		return nil, nil, fmt.Errorf("uniswapv4: decodeModifyLiquidity: callerDelta: expected 32 bytes, got %d", len(callerWord))
 	}
-	callerAmount0 := new(big.Int).SetBytes(callerWord[:16])
-	if callerWord[0]&0x80 != 0 {
-		callerAmount0.Sub(callerAmount0, new(big.Int).Lsh(big.NewInt(1), 128))
-	}
-	callerAmount1 := new(big.Int).SetBytes(callerWord[16:])
-	if callerWord[16]&0x80 != 0 {
-		callerAmount1.Sub(callerAmount1, new(big.Int).Lsh(big.NewInt(1), 128))
-	}
-	callerDelta := NewBalanceDelta(callerAmount0, callerAmount1)
+	callerDelta := NewBalanceDelta(ops.SignedFromBytes(callerWord[:16]), ops.SignedFromBytes(callerWord[16:]))
 
 	feesWord, ok := vals[1].([]byte)
 	if !ok {
@@ -254,15 +247,7 @@ func DecodeModifyLiquidity(data []byte) (*BalanceDelta, *BalanceDelta, error) {
 	if len(feesWord) != 32 {
 		return nil, nil, fmt.Errorf("uniswapv4: decodeModifyLiquidity: feesAccrued: expected 32 bytes, got %d", len(feesWord))
 	}
-	feesAmount0 := new(big.Int).SetBytes(feesWord[:16])
-	if feesWord[0]&0x80 != 0 {
-		feesAmount0.Sub(feesAmount0, new(big.Int).Lsh(big.NewInt(1), 128))
-	}
-	feesAmount1 := new(big.Int).SetBytes(feesWord[16:])
-	if feesWord[16]&0x80 != 0 {
-		feesAmount1.Sub(feesAmount1, new(big.Int).Lsh(big.NewInt(1), 128))
-	}
-	feesAccrued := NewBalanceDelta(feesAmount0, feesAmount1)
+	feesAccrued := NewBalanceDelta(ops.SignedFromBytes(feesWord[:16]), ops.SignedFromBytes(feesWord[16:]))
 
 	return callerDelta, feesAccrued, nil
 }
@@ -295,15 +280,7 @@ func DecodeSwap(data []byte) (*BalanceDelta, error) {
 	if len(word) != 32 {
 		return nil, fmt.Errorf("uniswapv4: decodeSwap: expected 32 bytes, got %d", len(word))
 	}
-	amount0 := new(big.Int).SetBytes(word[:16])
-	if word[0]&0x80 != 0 {
-		amount0.Sub(amount0, new(big.Int).Lsh(big.NewInt(1), 128))
-	}
-	amount1 := new(big.Int).SetBytes(word[16:])
-	if word[16]&0x80 != 0 {
-		amount1.Sub(amount1, new(big.Int).Lsh(big.NewInt(1), 128))
-	}
-	return NewBalanceDelta(amount0, amount1), nil
+	return NewBalanceDelta(ops.SignedFromBytes(word[:16]), ops.SignedFromBytes(word[16:])), nil
 }
 
 // EncodeDonate returns the calldata for donate(key, amount0, amount1, hookData).
@@ -327,15 +304,7 @@ func DecodeDonate(data []byte) (*BalanceDelta, error) {
 	if len(word) != 32 {
 		return nil, fmt.Errorf("uniswapv4: decodeDonate: expected 32 bytes, got %d", len(word))
 	}
-	amount0 := new(big.Int).SetBytes(word[:16])
-	if word[0]&0x80 != 0 {
-		amount0.Sub(amount0, new(big.Int).Lsh(big.NewInt(1), 128))
-	}
-	amount1 := new(big.Int).SetBytes(word[16:])
-	if word[16]&0x80 != 0 {
-		amount1.Sub(amount1, new(big.Int).Lsh(big.NewInt(1), 128))
-	}
-	return NewBalanceDelta(amount0, amount1), nil
+	return NewBalanceDelta(ops.SignedFromBytes(word[:16]), ops.SignedFromBytes(word[16:])), nil
 }
 
 // EncodeUnlock returns the calldata for unlock(data).
@@ -539,9 +508,7 @@ func DecodeExtsload(data []byte) ([32]byte, error) {
 	if err != nil {
 		return [32]byte{}, fmt.Errorf("uniswapv4: decodeExtsload: %w", err)
 	}
-	var value [32]byte
-	copy(value[:], raw)
-	return value, nil
+	return [32]byte(raw), nil
 }
 
 // EncodeExtsloadRange returns the calldata for extsload(startSlot, nSlots).
@@ -569,7 +536,7 @@ func DecodeExtsloadRange(data []byte) ([][32]byte, error) {
 		if !ok {
 			return nil, fmt.Errorf("uniswapv4: decodeExtsloadRange: values[%d]: unexpected decoded type: %T", i, e)
 		}
-		copy(values[i][:], raw)
+		values[i] = [32]byte(raw)
 	}
 	return values, nil
 }
@@ -603,7 +570,7 @@ func DecodeExtsloadSlots(data []byte) ([][32]byte, error) {
 		if !ok {
 			return nil, fmt.Errorf("uniswapv4: decodeExtsloadSlots: values[%d]: unexpected decoded type: %T", i, e)
 		}
-		copy(values[i][:], raw)
+		values[i] = [32]byte(raw)
 	}
 	return values, nil
 }
@@ -623,9 +590,7 @@ func DecodeExttload(data []byte) ([32]byte, error) {
 	if err != nil {
 		return [32]byte{}, fmt.Errorf("uniswapv4: decodeExttload: %w", err)
 	}
-	var value [32]byte
-	copy(value[:], raw)
-	return value, nil
+	return [32]byte(raw), nil
 }
 
 // EncodeExttloadSlots returns the calldata for exttload(slots).
@@ -657,7 +622,7 @@ func DecodeExttloadSlots(data []byte) ([][32]byte, error) {
 		if !ok {
 			return nil, fmt.Errorf("uniswapv4: decodeExttloadSlots: values[%d]: unexpected decoded type: %T", i, e)
 		}
-		copy(values[i][:], raw)
+		values[i] = [32]byte(raw)
 	}
 	return values, nil
 }
@@ -674,10 +639,7 @@ func mapPoolManagerRevertError(err error) error {
 		return err
 	}
 
-	var sel abi.Selector
-	copy(sel[:], data[:4])
-
-	switch sel {
+	switch abi.Selector(data[:4]) {
 	case errCurrencyNotSettled.Selector():
 		return fmt.Errorf("%w: %w", ErrCurrencyNotSettled, err)
 	case errPoolNotInitialized.Selector():
@@ -765,9 +727,7 @@ func mapPoolManagerRevertError(err error) error {
 		if !ok || len(details) < 4 {
 			return fmt.Errorf("%w: %w", ErrWrappedError, err)
 		}
-		var detailsSel abi.Selector
-		copy(detailsSel[:], details[:4])
-		if detailsSel == errHookCallFailed.Selector() {
+		if abi.Selector(details[:4]).Equal(errHookCallFailed.Selector()) {
 			return fmt.Errorf("%w: %w: %w", ErrWrappedError, ErrHookCallFailed, err)
 		}
 		return fmt.Errorf("%w: %w", ErrWrappedError, err)

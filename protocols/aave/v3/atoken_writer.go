@@ -6,6 +6,7 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc20"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc2612"
@@ -44,7 +45,7 @@ func (w *ATokenWriter) Transfer(ctx context.Context, opts *bind.TransactOptions,
 	if req.To.IsZero() {
 		return nil, fmt.Errorf("aavev3: transfer: %w: to is the zero address", bind.ErrInvalidRequest)
 	}
-	if opts != nil && opts.Value != nil && opts.Value.Sign() != 0 {
+	if opts != nil && !ops.BigIsZero(opts.Value) {
 		return nil, fmt.Errorf("aavev3: transfer: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 
@@ -72,7 +73,7 @@ func (w *ATokenWriter) Approve(ctx context.Context, opts *bind.TransactOptions, 
 	if req.Spender.IsZero() {
 		return nil, fmt.Errorf("aavev3: approve: %w: spender is the zero address", bind.ErrInvalidRequest)
 	}
-	if opts != nil && opts.Value != nil && opts.Value.Sign() != 0 {
+	if opts != nil && !ops.BigIsZero(opts.Value) {
 		return nil, fmt.Errorf("aavev3: approve: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 
@@ -103,7 +104,7 @@ func (w *ATokenWriter) TransferFrom(ctx context.Context, opts *bind.TransactOpti
 	if req.To.IsZero() {
 		return nil, fmt.Errorf("aavev3: transferFrom: %w: to is the zero address", bind.ErrInvalidRequest)
 	}
-	if opts != nil && opts.Value != nil && opts.Value.Sign() != 0 {
+	if opts != nil && !ops.BigIsZero(opts.Value) {
 		return nil, fmt.Errorf("aavev3: transferFrom: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 
@@ -134,7 +135,7 @@ func (w *ATokenWriter) Permit(ctx context.Context, opts *bind.TransactOptions, r
 	if req.Spender.IsZero() {
 		return nil, fmt.Errorf("aavev3: permit: %w: spender is the zero address", bind.ErrInvalidRequest)
 	}
-	if opts != nil && opts.Value != nil && opts.Value.Sign() != 0 {
+	if opts != nil && !ops.BigIsZero(opts.Value) {
 		return nil, fmt.Errorf("aavev3: permit: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 

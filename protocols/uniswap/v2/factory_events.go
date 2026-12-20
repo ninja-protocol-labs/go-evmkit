@@ -16,9 +16,7 @@ func ExtractPairCreated(logs []core.Log) ([]PairCreatedEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !pairCreatedEvent.Matches(topic0) || len(log.Topics) != pairCreatedEvent.TopicCount() {
+		if !pairCreatedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != pairCreatedEvent.TopicCount() {
 			continue
 		}
 

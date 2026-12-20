@@ -227,8 +227,7 @@ func DecodeError(data []byte) error {
 		return fmt.Errorf("%w: %s", ErrUnknown, abi.TruncateRevertData(data))
 	}
 
-	var sel abi.Selector
-	copy(sel[:], data[:4])
+	sel := abi.Selector(data[:4])
 
 	switch sel {
 	case errRootResourceNotAllowed.Selector():
@@ -238,9 +237,9 @@ func DecodeError(data []byte) error {
 	case errUnauthorizedAccountRoles.Selector(), errCannotGrantRoles.Selector(), errCannotRevokeRoles.Selector():
 		sentinel := ErrUnauthorizedAccountRoles
 		decoder := errUnauthorizedAccountRoles
-		if sel == errCannotGrantRoles.Selector() {
+		if sel.Equal(errCannotGrantRoles.Selector()) {
 			sentinel, decoder = ErrCannotGrantRoles, errCannotGrantRoles
-		} else if sel == errCannotRevokeRoles.Selector() {
+		} else if sel.Equal(errCannotRevokeRoles.Selector()) {
 			sentinel, decoder = ErrCannotRevokeRoles, errCannotRevokeRoles
 		}
 		vals, err := decoder.Decode(data)
@@ -262,7 +261,7 @@ func DecodeError(data []byte) error {
 		return NewAccountRolesError(sentinel, resource, roleBitmap, account)
 	case errMaxAssignees.Selector(), errMinAssignees.Selector():
 		sentinel, decoder := ErrMaxAssignees, errMaxAssignees
-		if sel == errMinAssignees.Selector() {
+		if sel.Equal(errMinAssignees.Selector()) {
 			sentinel, decoder = ErrMinAssignees, errMinAssignees
 		}
 		vals, err := decoder.Decode(data)

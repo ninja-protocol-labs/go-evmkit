@@ -7,6 +7,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
@@ -40,9 +41,7 @@ func (k *PoolKey) PoolID() (PoolID, error) {
 	if err != nil {
 		return PoolID{}, fmt.Errorf("uniswapv4: poolKey.id: %w", err)
 	}
-	var id PoolID
-	copy(id[:], core.Keccak256(encoded).Bytes())
-	return id, nil
+	return PoolID(core.Keccak256(encoded).Array()), nil
 }
 
 // BalanceDelta mirrors BalanceDelta.sol: two int128s packed into one int256, Amount0 in the upper half.
@@ -542,11 +541,11 @@ func (r *SettleRequest) Validate() error {
 		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.NativeAmount != nil && r.NativeAmount.Sign() < 0 {
+	if ops.BigIsNegative(r.NativeAmount) {
 		return fmt.Errorf("%w: nativeAmount is negative", bind.ErrInvalidRequest)
 	}
 
-	if r.NativeAmount != nil && r.NativeAmount.BitLen() > 256 {
+	if r.NativeAmount != nil && !ops.IsUint(r.NativeAmount, 256) {
 		return fmt.Errorf("%w: nativeAmount exceeds uint256", bind.ErrInvalidRequest)
 	}
 
@@ -581,11 +580,11 @@ func (r *SettleForRequest) Validate() error {
 		return fmt.Errorf("%w: recipient is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.NativeAmount != nil && r.NativeAmount.Sign() < 0 {
+	if ops.BigIsNegative(r.NativeAmount) {
 		return fmt.Errorf("%w: nativeAmount is negative", bind.ErrInvalidRequest)
 	}
 
-	if r.NativeAmount != nil && r.NativeAmount.BitLen() > 256 {
+	if r.NativeAmount != nil && !ops.IsUint(r.NativeAmount, 256) {
 		return fmt.Errorf("%w: nativeAmount exceeds uint256", bind.ErrInvalidRequest)
 	}
 

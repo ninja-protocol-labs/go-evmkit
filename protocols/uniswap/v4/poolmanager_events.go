@@ -16,9 +16,7 @@ func ExtractInitialize(logs []core.Log) ([]InitializeEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !initializeEvent.Matches(topic0) || len(log.Topics) != initializeEvent.TopicCount() {
+		if !initializeEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != initializeEvent.TopicCount() {
 			continue
 		}
 
@@ -34,8 +32,7 @@ func ExtractInitialize(logs []core.Log) ([]InitializeEvent, error) {
 		if !ok {
 			return nil, fmt.Errorf("uniswapv4: extractInitialize: logs[%d]: unexpected decoded type for id: %T", i, vals[0])
 		}
-		var id PoolID
-		copy(id[:], idBytes)
+		id := PoolID(idBytes)
 		currency0, ok := vals[1].(*types.Address)
 		if !ok {
 			return nil, fmt.Errorf("uniswapv4: extractInitialize: logs[%d]: unexpected decoded type for currency0: %T", i, vals[1])
@@ -76,9 +73,7 @@ func ExtractModifyLiquidity(logs []core.Log) ([]ModifyLiquidityEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !modifyLiquidityEvent.Matches(topic0) || len(log.Topics) != modifyLiquidityEvent.TopicCount() {
+		if !modifyLiquidityEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != modifyLiquidityEvent.TopicCount() {
 			continue
 		}
 
@@ -94,8 +89,7 @@ func ExtractModifyLiquidity(logs []core.Log) ([]ModifyLiquidityEvent, error) {
 		if !ok {
 			return nil, fmt.Errorf("uniswapv4: extractModifyLiquidity: logs[%d]: unexpected decoded type for id: %T", i, vals[0])
 		}
-		var id PoolID
-		copy(id[:], idBytes)
+		id := PoolID(idBytes)
 		sender, ok := vals[1].(*types.Address)
 		if !ok {
 			return nil, fmt.Errorf("uniswapv4: extractModifyLiquidity: logs[%d]: unexpected decoded type for sender: %T", i, vals[1])
@@ -116,9 +110,7 @@ func ExtractModifyLiquidity(logs []core.Log) ([]ModifyLiquidityEvent, error) {
 		if !ok {
 			return nil, fmt.Errorf("uniswapv4: extractModifyLiquidity: logs[%d]: unexpected decoded type for salt: %T", i, vals[5])
 		}
-		var salt [32]byte
-		copy(salt[:], saltBytes)
-		mods = append(mods, *NewModifyLiquidityEvent(log.Address, id, sender, tickLower, tickUpper, liquidityDelta, salt))
+		mods = append(mods, *NewModifyLiquidityEvent(log.Address, id, sender, tickLower, tickUpper, liquidityDelta, [32]byte(saltBytes)))
 	}
 	return mods, nil
 }
@@ -130,9 +122,7 @@ func ExtractSwap(logs []core.Log) ([]SwapEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !swapEvent.Matches(topic0) || len(log.Topics) != swapEvent.TopicCount() {
+		if !swapEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != swapEvent.TopicCount() {
 			continue
 		}
 
@@ -148,8 +138,7 @@ func ExtractSwap(logs []core.Log) ([]SwapEvent, error) {
 		if !ok {
 			return nil, fmt.Errorf("uniswapv4: extractSwap: logs[%d]: unexpected decoded type for id: %T", i, vals[0])
 		}
-		var id PoolID
-		copy(id[:], idBytes)
+		id := PoolID(idBytes)
 		sender, ok := vals[1].(*types.Address)
 		if !ok {
 			return nil, fmt.Errorf("uniswapv4: extractSwap: logs[%d]: unexpected decoded type for sender: %T", i, vals[1])
@@ -190,9 +179,7 @@ func ExtractDonate(logs []core.Log) ([]DonateEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !donateEvent.Matches(topic0) || len(log.Topics) != donateEvent.TopicCount() {
+		if !donateEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != donateEvent.TopicCount() {
 			continue
 		}
 
@@ -208,8 +195,7 @@ func ExtractDonate(logs []core.Log) ([]DonateEvent, error) {
 		if !ok {
 			return nil, fmt.Errorf("uniswapv4: extractDonate: logs[%d]: unexpected decoded type for id: %T", i, vals[0])
 		}
-		var id PoolID
-		copy(id[:], idBytes)
+		id := PoolID(idBytes)
 		sender, ok := vals[1].(*types.Address)
 		if !ok {
 			return nil, fmt.Errorf("uniswapv4: extractDonate: logs[%d]: unexpected decoded type for sender: %T", i, vals[1])
@@ -234,9 +220,7 @@ func ExtractProtocolFeeControllerUpdated(logs []core.Log) ([]ProtocolFeeControll
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !protocolFeeControllerUpdatedEvent.Matches(topic0) || len(log.Topics) != protocolFeeControllerUpdatedEvent.TopicCount() {
+		if !protocolFeeControllerUpdatedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != protocolFeeControllerUpdatedEvent.TopicCount() {
 			continue
 		}
 
@@ -264,9 +248,7 @@ func ExtractProtocolFeeUpdated(logs []core.Log) ([]ProtocolFeeUpdatedEvent, erro
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !protocolFeeUpdatedEvent.Matches(topic0) || len(log.Topics) != protocolFeeUpdatedEvent.TopicCount() {
+		if !protocolFeeUpdatedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != protocolFeeUpdatedEvent.TopicCount() {
 			continue
 		}
 
@@ -282,8 +264,7 @@ func ExtractProtocolFeeUpdated(logs []core.Log) ([]ProtocolFeeUpdatedEvent, erro
 		if !ok {
 			return nil, fmt.Errorf("uniswapv4: extractProtocolFeeUpdated: logs[%d]: unexpected decoded type for id: %T", i, vals[0])
 		}
-		var id PoolID
-		copy(id[:], idBytes)
+		id := PoolID(idBytes)
 		protocolFee, ok := vals[1].(*big.Int)
 		if !ok {
 			return nil, fmt.Errorf("uniswapv4: extractProtocolFeeUpdated: logs[%d]: unexpected decoded type for protocolFee: %T", i, vals[1])

@@ -16,9 +16,7 @@ func ExtractMint(logs []core.Log) ([]MintEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !mintEvent.Matches(topic0) || len(log.Topics) != mintEvent.TopicCount() {
+		if !mintEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != mintEvent.TopicCount() {
 			continue
 		}
 
@@ -54,9 +52,7 @@ func ExtractBurn(logs []core.Log) ([]BurnEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !burnEvent.Matches(topic0) || len(log.Topics) != burnEvent.TopicCount() {
+		if !burnEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != burnEvent.TopicCount() {
 			continue
 		}
 
@@ -96,9 +92,7 @@ func ExtractSwap(logs []core.Log) ([]SwapEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !swapEvent.Matches(topic0) || len(log.Topics) != swapEvent.TopicCount() {
+		if !swapEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != swapEvent.TopicCount() {
 			continue
 		}
 
@@ -146,9 +140,7 @@ func ExtractSync(logs []core.Log) ([]SyncEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !syncEvent.Matches(topic0) || len(log.Topics) != syncEvent.TopicCount() {
+		if !syncEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != syncEvent.TopicCount() {
 			continue
 		}
 

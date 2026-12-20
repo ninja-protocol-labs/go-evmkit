@@ -6,6 +6,7 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 )
 
@@ -36,7 +37,7 @@ func (w *VariableDebtTokenWriter) ApproveDelegation(ctx context.Context, opts *b
 		return nil, fmt.Errorf("aavev3: approveDelegation: %w", err)
 	}
 
-	if opts != nil && opts.Value != nil && opts.Value.Sign() != 0 {
+	if opts != nil && !ops.BigIsZero(opts.Value) {
 		return nil, fmt.Errorf("aavev3: approveDelegation: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 
@@ -59,7 +60,7 @@ func (w *VariableDebtTokenWriter) RenounceDelegation(ctx context.Context, opts *
 		return nil, fmt.Errorf("aavev3: renounceDelegation: %w", err)
 	}
 
-	if opts != nil && opts.Value != nil && opts.Value.Sign() != 0 {
+	if opts != nil && !ops.BigIsZero(opts.Value) {
 		return nil, fmt.Errorf("aavev3: renounceDelegation: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 
@@ -82,7 +83,7 @@ func (w *VariableDebtTokenWriter) DelegationWithSig(ctx context.Context, opts *b
 		return nil, fmt.Errorf("aavev3: delegationWithSig: %w", err)
 	}
 
-	if opts != nil && opts.Value != nil && opts.Value.Sign() != 0 {
+	if opts != nil && !ops.BigIsZero(opts.Value) {
 		return nil, fmt.Errorf("aavev3: delegationWithSig: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 

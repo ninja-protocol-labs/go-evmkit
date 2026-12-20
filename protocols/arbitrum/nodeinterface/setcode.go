@@ -3,11 +3,11 @@ package nodeinterface
 import (
 	"context"
 	"fmt"
-	"math"
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/tx"
@@ -50,12 +50,13 @@ func (b *SetCodeTxBuilder) Build(ctx context.Context, cfg tx.Configurator, c rpc
 	if err != nil {
 		return nil, fmt.Errorf("nodeinterface: set code builder: %w", err)
 	}
-	if posterGas > math.MaxUint64-sc.ExtraGas() {
+	gas, overflow := ops.SafeAddUint64(posterGas, sc.ExtraGas())
+	if overflow {
 		return nil, fmt.Errorf("nodeinterface: set code builder: poster gas %d plus extra gas %d overflows uint64", posterGas, sc.ExtraGas())
 	}
 
 	cp := *sc
-	cp.WithExtraGas(posterGas + sc.ExtraGas())
+	cp.WithExtraGas(gas)
 	return tx.NewSetCodeTxBuilder().Build(ctx, &cp, c)
 }
 

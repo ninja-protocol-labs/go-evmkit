@@ -16,9 +16,7 @@ func ExtractSupplies(logs []core.Log) ([]SupplyEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !supplyEvent.Matches(topic0) || len(log.Topics) != supplyEvent.TopicCount() {
+		if !supplyEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != supplyEvent.TopicCount() {
 			continue
 		}
 
@@ -62,9 +60,7 @@ func ExtractWithdraws(logs []core.Log) ([]WithdrawEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !withdrawEvent.Matches(topic0) || len(log.Topics) != withdrawEvent.TopicCount() {
+		if !withdrawEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != withdrawEvent.TopicCount() {
 			continue
 		}
 
@@ -104,9 +100,7 @@ func ExtractBorrows(logs []core.Log) ([]BorrowEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !borrowEvent.Matches(topic0) || len(log.Topics) != borrowEvent.TopicCount() {
+		if !borrowEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != borrowEvent.TopicCount() {
 			continue
 		}
 
@@ -158,9 +152,7 @@ func ExtractRepays(logs []core.Log) ([]RepayEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !repayEvent.Matches(topic0) || len(log.Topics) != repayEvent.TopicCount() {
+		if !repayEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != repayEvent.TopicCount() {
 			continue
 		}
 
@@ -204,9 +196,7 @@ func ExtractReserveUsedAsCollateralEnabled(logs []core.Log) ([]ReserveUsedAsColl
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !reserveUsedAsCollateralEnabledEvent.Matches(topic0) || len(log.Topics) != reserveUsedAsCollateralEnabledEvent.TopicCount() {
+		if !reserveUsedAsCollateralEnabledEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != reserveUsedAsCollateralEnabledEvent.TopicCount() {
 			continue
 		}
 
@@ -238,9 +228,7 @@ func ExtractReserveUsedAsCollateralDisabled(logs []core.Log) ([]ReserveUsedAsCol
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !reserveUsedAsCollateralDisabledEvent.Matches(topic0) || len(log.Topics) != reserveUsedAsCollateralDisabledEvent.TopicCount() {
+		if !reserveUsedAsCollateralDisabledEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != reserveUsedAsCollateralDisabledEvent.TopicCount() {
 			continue
 		}
 
@@ -273,9 +261,7 @@ func ExtractLiquidationCalls(logs []core.Log) ([]LiquidationCallEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !liquidationCallEvent.Matches(topic0) || len(log.Topics) != liquidationCallEvent.TopicCount() {
+		if !liquidationCallEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != liquidationCallEvent.TopicCount() {
 			continue
 		}
 
@@ -327,9 +313,7 @@ func ExtractUserEModeSets(logs []core.Log) ([]UserEModeSetEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !userEModeSetEvent.Matches(topic0) || len(log.Topics) != userEModeSetEvent.TopicCount() {
+		if !userEModeSetEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != userEModeSetEvent.TopicCount() {
 			continue
 		}
 
@@ -361,9 +345,7 @@ func ExtractPositionManagerApprovals(logs []core.Log) ([]PositionManagerEvent, e
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !positionManagerApprovedEvent.Matches(topic0) || len(log.Topics) != positionManagerApprovedEvent.TopicCount() {
+		if !positionManagerApprovedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != positionManagerApprovedEvent.TopicCount() {
 			continue
 		}
 
@@ -395,9 +377,7 @@ func ExtractPositionManagerRevocations(logs []core.Log) ([]PositionManagerEvent,
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !positionManagerRevokedEvent.Matches(topic0) || len(log.Topics) != positionManagerRevokedEvent.TopicCount() {
+		if !positionManagerRevokedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != positionManagerRevokedEvent.TopicCount() {
 			continue
 		}
 

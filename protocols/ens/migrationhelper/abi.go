@@ -153,10 +153,7 @@ func DecodeError(data []byte) error {
 		return lockedmigrationcontroller.DecodeError(data)
 	}
 
-	var sel abi.Selector
-	copy(sel[:], data[:4])
-
-	switch sel {
+	switch abi.Selector(data[:4]) {
 	case errWrappedOwnerMismatch.Selector():
 		vals, err := errWrappedOwnerMismatch.Decode(data)
 		if err != nil {

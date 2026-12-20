@@ -15,9 +15,7 @@ func ExtractReverseClaims(logs []core.Log) ([]ReverseClaimedEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !reverseClaimedEvent.Matches(topic0) || len(log.Topics) != reverseClaimedEvent.TopicCount() {
+		if !reverseClaimedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != reverseClaimedEvent.TopicCount() {
 			continue
 		}
 
@@ -49,9 +47,7 @@ func ExtractDefaultResolversChanged(logs []core.Log) ([]DefaultResolverChangedEv
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !defaultResolverChangedEvent.Matches(topic0) || len(log.Topics) != defaultResolverChangedEvent.TopicCount() {
+		if !defaultResolverChangedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != defaultResolverChangedEvent.TopicCount() {
 			continue
 		}
 
@@ -79,9 +75,7 @@ func ExtractControllersChanged(logs []core.Log) ([]ControllerChangedEvent, error
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !controllerChangedEvent.Matches(topic0) || len(log.Topics) != controllerChangedEvent.TopicCount() {
+		if !controllerChangedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != controllerChangedEvent.TopicCount() {
 			continue
 		}
 

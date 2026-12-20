@@ -6,6 +6,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
@@ -39,7 +40,7 @@ func EncodePath(tokens []*types.Address, fees []*big.Int) ([]byte, error) {
 			if fee == nil {
 				return nil, fmt.Errorf("uniswapv3: encodePath: %w: fees[%d] is nil", ErrInvalidPath, i-1)
 			}
-			if fee.Sign() < 0 || fee.BitLen() > 24 {
+			if !ops.IsUint(fee, 24) {
 				return nil, fmt.Errorf("uniswapv3: encodePath: fees[%d]: %w: %s does not fit uint24", i-1, abi.ErrIntegerOutOfRange, fee)
 			}
 			var buf [pathFeeLen]byte

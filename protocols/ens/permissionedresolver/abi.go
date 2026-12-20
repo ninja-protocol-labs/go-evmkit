@@ -7,9 +7,11 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/protocols/ens/enhancedaccesscontrol"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/eip137"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc1967"
 )
@@ -169,17 +171,19 @@ var ErrResultCountMismatch = errors.New("result count mismatch")
 
 // KeyResource is PermissionedResolverLib.resource(key), the EAC resource of a text or data key.
 func KeyResource(key string) *big.Int {
-	return new(big.Int).SetBytes(core.Keccak256([]byte(key)).Bytes())
+	return core.Keccak256([]byte(key)).Big()
 }
 
 // NumberResource is PermissionedResolverLib.resource(x), the EAC resource of a coin type or ABI content type.
 func NumberResource(x uint64) *big.Int {
-	return new(big.Int).SetBytes(core.Keccak256(new(big.Int).SetUint64(x).FillBytes(make([]byte, 32))).Bytes())
+	var w [32]byte
+	ops.PutTail(w[:], x)
+	return core.Keccak256(w[:]).Big()
 }
 
 // InterfaceResource is PermissionedResolverLib.resource(interfaceId), the EAC resource of an interface id.
 func InterfaceResource(interfaceID erc165.InterfaceID) *big.Int {
-	return new(big.Int).SetBytes(core.Keccak256(interfaceID[:]).Bytes())
+	return core.Keccak256(interfaceID[:]).Big()
 }
 
 // Namehash is NameCoder.namehash(name, 0) over a DNS-encoded name, failing with ErrDNSDecodingFailed if it is malformed.
@@ -204,11 +208,11 @@ func Namehash(name []byte) (*types.Hash, error) {
 		offset = next
 	}
 
-	node := make([]byte, 32)
+	node := new(types.Hash)
 	for i := len(labels) - 1; i >= 0; i-- {
-		node = core.Keccak256(append(node, core.Keccak256(labels[i]).Bytes()...)).Bytes()
+		node = eip137.Subnode(node, core.Keccak256(labels[i]))
 	}
-	return types.NewHashFromBytes(node), nil
+	return node, nil
 }
 
 // EncodeInitialize returns initialize(grants, calls), whose calls delegatecall the proxy and so silently no-op when run from its constructor.
@@ -525,8 +529,7 @@ func DecodeError(data []byte) error {
 		return fmt.Errorf("%w: %s", ErrUnknown, abi.TruncateRevertData(data))
 	}
 
-	var sel abi.Selector
-	copy(sel[:], data[:4])
+	sel := abi.Selector(data[:4])
 
 	switch sel {
 	case errInvalidRecord.Selector():
@@ -561,7 +564,7 @@ func DecodeError(data []byte) error {
 		return NewInvalidContentTypeError(contentType)
 	case errInvalidEVMAddress.Selector(), errDNSDecodingFailed.Selector():
 		sentinel, decoder := ErrInvalidEVMAddress, errInvalidEVMAddress
-		if sel == errDNSDecodingFailed.Selector() {
+		if sel.Equal(errDNSDecodingFailed.Selector()) {
 			sentinel, decoder = ErrDNSDecodingFailed, errDNSDecodingFailed
 		}
 		vals, err := decoder.Decode(data)

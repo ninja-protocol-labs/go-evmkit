@@ -606,9 +606,7 @@ func DecodePermitTypehash(data []byte) ([32]byte, error) {
 	if err != nil {
 		return [32]byte{}, fmt.Errorf("uniswapv3: decodePermitTypehash: %w", err)
 	}
-	var out [32]byte
-	copy(out[:], b)
-	return out, nil
+	return [32]byte(b), nil
 }
 
 // EncodeDomainSeparator returns the calldata for DOMAIN_SEPARATOR().
@@ -622,9 +620,7 @@ func DecodeDomainSeparator(data []byte) ([32]byte, error) {
 	if err != nil {
 		return [32]byte{}, fmt.Errorf("uniswapv3: decodeDomainSeparator: %w", err)
 	}
-	var out [32]byte
-	copy(out[:], b)
-	return out, nil
+	return [32]byte(b), nil
 }
 
 // EncodeNFTPermit returns the calldata for permit(spender, tokenId, deadline, v, r, s), with sig's recovery id in the legacy 27/28 form ecrecover expects.

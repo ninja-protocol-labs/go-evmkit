@@ -16,9 +16,7 @@ func ExtractRolesChanged(logs []core.Log) ([]RolesChangedEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !rolesChangedEvent.Matches(topic0) || len(log.Topics) != rolesChangedEvent.TopicCount() {
+		if !rolesChangedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != rolesChangedEvent.TopicCount() {
 			continue
 		}
 
