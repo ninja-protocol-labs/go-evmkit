@@ -5,11 +5,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"math"
 	"math/big"
-	"math/bits"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
@@ -144,10 +143,7 @@ func (c *SetCodeTxConfigurator) To() *types.Address {
 }
 
 func (c *SetCodeTxConfigurator) Value() *big.Int {
-	if c.value == nil {
-		return nil
-	}
-	return new(big.Int).Set(c.value)
+	return ops.BigCopy(c.value)
 }
 
 func (c *SetCodeTxConfigurator) Data() []byte {
@@ -155,10 +151,7 @@ func (c *SetCodeTxConfigurator) Data() []byte {
 }
 
 func (c *SetCodeTxConfigurator) ChainID() *big.Int {
-	if c.chainID == nil {
-		return nil
-	}
-	return new(big.Int).Set(c.chainID)
+	return ops.BigCopy(c.chainID)
 }
 
 func (c *SetCodeTxConfigurator) Nonce() *uint64 {
@@ -177,18 +170,12 @@ func (c *SetCodeTxConfigurator) GasLimit() *uint64 {
 
 // GasTipCap is nil when the Builder should fetch it.
 func (c *SetCodeTxConfigurator) GasTipCap() *big.Int {
-	if c.gasTipCap == nil {
-		return nil
-	}
-	return new(big.Int).Set(c.gasTipCap)
+	return ops.BigCopy(c.gasTipCap)
 }
 
 // GasFeeCap is nil when the Builder should derive it from the next base fee.
 func (c *SetCodeTxConfigurator) GasFeeCap() *big.Int {
-	if c.gasFeeCap == nil {
-		return nil
-	}
-	return new(big.Int).Set(c.gasFeeCap)
+	return ops.BigCopy(c.gasFeeCap)
 }
 
 func (c *SetCodeTxConfigurator) AccessList() core.AccessList {
@@ -351,7 +338,7 @@ func (b *SetCodeTxBuilder) Build(ctx context.Context, cfg Configurator, cli rpc.
 		if auth.ChainID == nil {
 			return nil, fmt.Errorf("tx: build set code tx: authorization %d: %w: chainId is required", i, ErrAuthorizationChainID)
 		}
-		if auth.ChainID.Sign() != 0 && auth.ChainID.Cmp(chainID) != 0 {
+		if !ops.BigIsZero(auth.ChainID) && !ops.BigEq(auth.ChainID, chainID) {
 			return nil, fmt.Errorf("tx: build set code tx: authorization %d: %w: %s, tx %s", i, ErrAuthorizationChainID, auth.ChainID, chainID)
 		}
 	}
@@ -368,7 +355,7 @@ func (b *SetCodeTxBuilder) Build(ctx context.Context, cfg Configurator, cli rpc.
 			if err != nil {
 				return nil, fmt.Errorf("tx: gasTipCap: %w", err)
 			}
-			if historyTip != nil && historyTip.Cmp(gasTipCap) > 0 {
+			if ops.BigGt(historyTip, gasTipCap) {
 				gasTipCap = historyTip
 			}
 		}
@@ -380,9 +367,9 @@ func (b *SetCodeTxBuilder) Build(ctx context.Context, cfg Configurator, cli rpc.
 			}
 			baseFee := nextBaseFee
 			if mult != 100 {
-				baseFee = new(big.Int).Div(new(big.Int).Mul(nextBaseFee, new(big.Int).SetUint64(mult)), big.NewInt(100))
+				baseFee = ops.BigMulDiv(nextBaseFee, mult, 100)
 			}
-			gasFeeCap = new(big.Int).Add(baseFee, gasTipCap)
+			gasFeeCap = ops.BigAdd(baseFee, gasTipCap)
 		}
 	}
 
@@ -392,24 +379,13 @@ func (b *SetCodeTxBuilder) Build(ctx context.Context, cfg Configurator, cli rpc.
 		if err != nil {
 			return nil, fmt.Errorf("tx: gasLimit: %w", err)
 		}
-		if n > math.MaxUint64-sc.extraGas {
+		sum, overflow := ops.SafeAddUint64(n, sc.extraGas)
+		if overflow {
 			return nil, fmt.Errorf("tx: gasLimit: estimate %d plus extra gas %d overflows uint64", n, sc.extraGas)
 		}
-		n += sc.extraGas
-		v := n
-		if pct := sc.gasLimitBufferPct; pct != 0 && pct != 100 {
-			hi, lo := bits.Mul64(n, pct)
-			switch {
-			case hi >= 100 && n <= MaxTxGas:
-				v = MaxTxGas
-			case hi >= 100:
-				return nil, fmt.Errorf("tx: gasLimit: estimate %d buffered by %d%% overflows uint64", n, pct)
-			default:
-				v, _ = bits.Div64(hi, lo, 100)
-				if n <= MaxTxGas && v > MaxTxGas {
-					v = MaxTxGas
-				}
-			}
+		v, err := bufferGasLimit(sum, sc.gasLimitBufferPct)
+		if err != nil {
+			return nil, err
 		}
 		gasLimit = &v
 	}

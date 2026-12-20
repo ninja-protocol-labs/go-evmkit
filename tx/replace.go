@@ -133,10 +133,7 @@ func (c *SpeedUpTxConfigurator) To() *types.Address {
 }
 
 func (c *SpeedUpTxConfigurator) Value() *big.Int {
-	if c.value == nil {
-		return nil
-	}
-	return new(big.Int).Set(c.value)
+	return ops.BigCopy(c.value)
 }
 
 func (c *SpeedUpTxConfigurator) Data() []byte {
@@ -144,10 +141,7 @@ func (c *SpeedUpTxConfigurator) Data() []byte {
 }
 
 func (c *SpeedUpTxConfigurator) ChainID() *big.Int {
-	if c.chainID == nil {
-		return nil
-	}
-	return new(big.Int).Set(c.chainID)
+	return ops.BigCopy(c.chainID)
 }
 
 func (c *SpeedUpTxConfigurator) Nonce() *uint64 {
@@ -188,36 +182,25 @@ func (b *SpeedUpTxBuilder) Build(ctx context.Context, cfg Configurator, client r
 	if bump < MinBumpPercent {
 		return nil, fmt.Errorf("%w: bump %d%% is below %d%%", ErrBumpTooSmall, bump, MinBumpPercent)
 	}
-	raise := new(big.Int).Add(big.NewInt(100), new(big.Int).SetUint64(bump))
 
 	switch orig := sc.original.(type) {
 	case *core.LegacyTx:
 		if orig == nil {
 			return nil, fmt.Errorf("tx: speed up: original transaction is nil")
 		}
-		minPrice := new(big.Int)
-		if orig.GasPrice != nil {
-			minPrice.Div(new(big.Int).Mul(orig.GasPrice, raise), big.NewInt(100))
-			if floor := new(big.Int).Add(orig.GasPrice, big.NewInt(1)); minPrice.Cmp(floor) < 0 {
-				minPrice = floor
-			}
-		}
-
-		var gasPrice *big.Int
-		if sc.gasPrice != nil {
-			gasPrice = new(big.Int).Set(sc.gasPrice)
-		}
-		if gasPrice != nil && gasPrice.Cmp(minPrice) < 0 {
+		minPrice := minBump(orig.GasPrice, bump)
+		gasPrice := ops.BigCopy(sc.gasPrice)
+		if gasPrice != nil && ops.BigLt(gasPrice, minPrice) {
 			return nil, fmt.Errorf("%w: gasPrice %s, need at least %s", ErrBumpTooSmall, gasPrice, minPrice)
 		}
 		if gasPrice == nil {
-			cfg := NewLegacyTxConfigurator(nil, orig.To, nil, nil).WithChainID(new(big.Int).Set(ops.BigOrZero(orig.ChainID))).WithNonce(orig.Nonce).WithGasLimit(orig.GasLimit)
+			cfg := NewLegacyTxConfigurator(nil, orig.To, nil, nil).WithChainID(orig.Chain()).WithNonce(orig.Nonce).WithGasLimit(orig.GasLimit)
 			market, err := NewLegacyTxBuilder().Build(ctx, cfg, client)
 			if err != nil {
 				return nil, fmt.Errorf("tx: speed up: market price: %w", err)
 			}
 			gasPrice = market.(*core.LegacyTx).GasPrice
-			if gasPrice.Cmp(minPrice) < 0 {
+			if ops.BigLt(gasPrice, minPrice) {
 				gasPrice = minPrice
 			}
 		}
@@ -227,13 +210,13 @@ func (b *SpeedUpTxBuilder) Build(ctx context.Context, cfg Configurator, client r
 			to = orig.To.Copy()
 		}
 		return &core.LegacyTx{
-			ChainID:  new(big.Int).Set(ops.BigOrZero(orig.ChainID)),
+			ChainID:  orig.Chain(),
 			Nonce:    orig.Nonce,
 			GasPrice: gasPrice,
 			GasLimit: orig.GasLimit,
 			To:       to,
 			Value:    orig.Amount(),
-			Data:     append([]byte(nil), orig.Data...),
+			Data:     bytes.Clone(orig.Data),
 		}, nil
 
 	case *core.DynamicFeeTx, *core.SetCodeTx:
@@ -258,37 +241,17 @@ func (b *SpeedUpTxBuilder) Build(ctx context.Context, cfg Configurator, client r
 		if to != nil {
 			to = to.Copy()
 		}
-		minTip := new(big.Int)
-		if origTip != nil {
-			minTip.Div(new(big.Int).Mul(origTip, raise), big.NewInt(100))
-			if floor := new(big.Int).Add(origTip, big.NewInt(1)); minTip.Cmp(floor) < 0 {
-				minTip = floor
-			}
-		}
-		minFeeCap := new(big.Int)
-		if origFeeCap != nil {
-			minFeeCap.Div(new(big.Int).Mul(origFeeCap, raise), big.NewInt(100))
-			if floor := new(big.Int).Add(origFeeCap, big.NewInt(1)); minFeeCap.Cmp(floor) < 0 {
-				minFeeCap = floor
-			}
-		}
-
-		var tip, feeCap *big.Int
-		if sc.gasTipCap != nil {
-			tip = new(big.Int).Set(sc.gasTipCap)
-		}
-		if sc.gasFeeCap != nil {
-			feeCap = new(big.Int).Set(sc.gasFeeCap)
-		}
-		if tip != nil && tip.Cmp(minTip) < 0 {
+		minTip, minFeeCap := minBump(origTip, bump), minBump(origFeeCap, bump)
+		tip, feeCap := ops.BigCopy(sc.gasTipCap), ops.BigCopy(sc.gasFeeCap)
+		if tip != nil && ops.BigLt(tip, minTip) {
 			return nil, fmt.Errorf("%w: maxPriorityFeePerGas %s, need at least %s", ErrBumpTooSmall, tip, minTip)
 		}
-		if feeCap != nil && feeCap.Cmp(minFeeCap) < 0 {
+		if feeCap != nil && ops.BigLt(feeCap, minFeeCap) {
 			return nil, fmt.Errorf("%w: maxFeePerGas %s, need at least %s", ErrBumpTooSmall, feeCap, minFeeCap)
 		}
 		if tip == nil || feeCap == nil {
 			cfg := NewDynamicFeeTxConfigurator(nil, to, nil, nil).
-				WithChainID(new(big.Int).Set(chainID)).
+				WithChainID(ops.BigCopy(chainID)).
 				WithNonce(nonce).
 				WithGasLimit(gasLimit).
 				WithBaseFeeMultiplier(sc.baseFeeMultiplierPct).
@@ -303,48 +266,48 @@ func (b *SpeedUpTxBuilder) Build(ctx context.Context, cfg Configurator, client r
 			marketTx := market.(*core.DynamicFeeTx)
 			if tip == nil {
 				tip = marketTx.GasTipCap
-				if tip.Cmp(minTip) < 0 {
+				if ops.BigLt(tip, minTip) {
 					tip = minTip
 				}
-				if feeCap != nil && tip.Cmp(feeCap) > 0 && minTip.Cmp(feeCap) <= 0 {
-					tip = new(big.Int).Set(feeCap)
+				if feeCap != nil && ops.BigGt(tip, feeCap) && ops.BigLte(minTip, feeCap) {
+					tip = ops.BigCopy(feeCap)
 				}
 			}
 			if feeCap == nil {
-				feeCap = new(big.Int).Add(new(big.Int).Sub(marketTx.GasFeeCap, marketTx.GasTipCap), tip)
-				if feeCap.Cmp(minFeeCap) < 0 {
+				feeCap = ops.BigAdd(ops.BigSub(marketTx.GasFeeCap, marketTx.GasTipCap), tip)
+				if ops.BigLt(feeCap, minFeeCap) {
 					feeCap = minFeeCap
 				}
 			}
 		}
-		if tip.Cmp(feeCap) > 0 {
+		if ops.BigGt(tip, feeCap) {
 			return nil, fmt.Errorf("tx: speed up: %w: tip %s, fee cap %s", core.ErrTipAboveFeeCap, tip, feeCap)
 		}
 
 		if t, ok := orig.(*core.SetCodeTx); ok {
 			return &core.SetCodeTx{
-				ChainID:    new(big.Int).Set(chainID),
+				ChainID:    ops.BigCopy(chainID),
 				Nonce:      nonce,
 				GasTipCap:  tip,
 				GasFeeCap:  feeCap,
 				GasLimit:   gasLimit,
 				To:         to,
 				Value:      t.Amount(),
-				Data:       append([]byte(nil), t.Data...),
+				Data:       bytes.Clone(t.Data),
 				AccessList: t.AccessList.Copy(),
 				AuthList:   t.AuthList.Copy(),
 			}, nil
 		}
 		t := orig.(*core.DynamicFeeTx)
 		return &core.DynamicFeeTx{
-			ChainID:    new(big.Int).Set(chainID),
+			ChainID:    ops.BigCopy(chainID),
 			Nonce:      nonce,
 			GasTipCap:  tip,
 			GasFeeCap:  feeCap,
 			GasLimit:   gasLimit,
 			To:         to,
 			Value:      t.Amount(),
-			Data:       append([]byte(nil), t.Data...),
+			Data:       bytes.Clone(t.Data),
 			AccessList: t.AccessList.Copy(),
 		}, nil
 
@@ -453,10 +416,7 @@ func (c *CancelTxConfigurator) Data() []byte {
 }
 
 func (c *CancelTxConfigurator) ChainID() *big.Int {
-	if c.chainID == nil {
-		return nil
-	}
-	return new(big.Int).Set(c.chainID)
+	return ops.BigCopy(c.chainID)
 }
 
 func (c *CancelTxConfigurator) Nonce() *uint64 {
@@ -636,4 +596,17 @@ func WaitForReplacement(ctx context.Context, client rpc.Client, from *types.Addr
 		case <-time.After(pollInterval):
 		}
 	}
+}
+
+// minBump returns the least fee replacing orig raised by bump percent, orig + orig*bump/100 and at least orig+1.
+// A nil orig needs no minimum and returns 0.
+func minBump(orig *big.Int, bump uint64) *big.Int {
+	if orig == nil {
+		return new(big.Int)
+	}
+	m := ops.BigAdd(orig, ops.BigMulDiv(orig, bump, 100))
+	if floor := ops.BigAdd(orig, big.NewInt(1)); ops.BigLt(m, floor) {
+		return floor
+	}
+	return m
 }

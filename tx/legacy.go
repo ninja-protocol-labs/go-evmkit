@@ -11,9 +11,9 @@ import (
 	"context"
 	"fmt"
 	"math/big"
-	"math/bits"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
@@ -110,10 +110,7 @@ func (c *LegacyTxConfigurator) To() *types.Address {
 }
 
 func (c *LegacyTxConfigurator) Value() *big.Int {
-	if c.value == nil {
-		return nil
-	}
-	return new(big.Int).Set(c.value)
+	return ops.BigCopy(c.value)
 }
 
 func (c *LegacyTxConfigurator) Data() []byte {
@@ -121,10 +118,7 @@ func (c *LegacyTxConfigurator) Data() []byte {
 }
 
 func (c *LegacyTxConfigurator) ChainID() *big.Int {
-	if c.chainID == nil {
-		return nil
-	}
-	return new(big.Int).Set(c.chainID)
+	return ops.BigCopy(c.chainID)
 }
 
 func (c *LegacyTxConfigurator) Nonce() *uint64 {
@@ -143,10 +137,7 @@ func (c *LegacyTxConfigurator) GasLimit() *uint64 {
 
 // GasPrice is nil when the Builder should fetch eth_gasPrice.
 func (c *LegacyTxConfigurator) GasPrice() *big.Int {
-	if c.gasPrice == nil {
-		return nil
-	}
-	return new(big.Int).Set(c.gasPrice)
+	return ops.BigCopy(c.gasPrice)
 }
 
 // Configure returns a copy of c carrying one call's from, to, value and data; from is required.
@@ -265,7 +256,7 @@ func (b *LegacyTxBuilder) Build(ctx context.Context, cfg Configurator, cli rpc.C
 			return nil, fmt.Errorf("tx: gasPrice: %w", err)
 		}
 		if pct := lc.gasPriceBufferPct; pct != 0 && pct != 100 {
-			gasPrice = new(big.Int).Div(new(big.Int).Mul(gasPrice, new(big.Int).SetUint64(pct)), big.NewInt(100))
+			gasPrice = ops.BigMulDiv(gasPrice, pct, 100)
 		}
 	}
 
@@ -275,20 +266,9 @@ func (b *LegacyTxBuilder) Build(ctx context.Context, cfg Configurator, cli rpc.C
 		if err != nil {
 			return nil, fmt.Errorf("tx: gasLimit: %w", err)
 		}
-		v := n
-		if pct := lc.gasLimitBufferPct; pct != 0 && pct != 100 {
-			hi, lo := bits.Mul64(n, pct)
-			switch {
-			case hi >= 100 && n <= MaxTxGas:
-				v = MaxTxGas
-			case hi >= 100:
-				return nil, fmt.Errorf("tx: gasLimit: estimate %d buffered by %d%% overflows uint64", n, pct)
-			default:
-				v, _ = bits.Div64(hi, lo, 100)
-				if n <= MaxTxGas && v > MaxTxGas {
-					v = MaxTxGas
-				}
-			}
+		v, err := bufferGasLimit(n, lc.gasLimitBufferPct)
+		if err != nil {
+			return nil, err
 		}
 		gasLimit = &v
 	}

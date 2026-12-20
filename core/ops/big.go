@@ -103,6 +103,13 @@ func BigQuo(a, b *big.Int) *big.Int {
 	return new(big.Int).Quo(BigOrZero(a), BigOrZero(b))
 }
 
+// BigMulDiv returns a new x*num/den truncated toward zero, treating nil as zero.
+// It panics if den is zero.
+func BigMulDiv(x *big.Int, num, den uint64) *big.Int {
+	v := new(big.Int).Mul(BigOrZero(x), new(big.Int).SetUint64(num))
+	return v.Quo(v, new(big.Int).SetUint64(den))
+}
+
 // BigCopy returns a new copy of x, or nil when x is nil.
 func BigCopy(x *big.Int) *big.Int {
 	if x == nil {
