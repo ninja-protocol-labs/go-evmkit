@@ -328,7 +328,7 @@ func FuzzEstimatePreVerificationGasBounds(f *testing.F) {
 			op.PaymasterVerificationGasLimit = big.NewInt(50000)
 			op.PaymasterPostOpGasLimit = big.NewInt(30000)
 		}
-		cfg := DefaultPreVerificationGasConfig
+		cfg := *DefaultPreVerificationGasConfig()
 		cfg.UseEIP7623 = eip7623
 		cfg.ExpectedBundleSize = uint64(bundleSize)
 
@@ -354,7 +354,7 @@ func FuzzEstimatePreVerificationGasConfig(f *testing.F) {
 	f.Add(math.NaN(), math.Inf(1), uint64(4), uint64(10), uint64(4), uint64(1), uint64(0), true)
 	f.Add(math.MaxFloat64, 0.0, ^uint64(0), ^uint64(0), ^uint64(0), uint64(1), ^uint64(0), false)
 	f.Fuzz(func(t *testing.T, wordOverhead, executeOverhead float64, standardCost, floorCost, perNonzero, bundleSize, used uint64, eip7623 bool) {
-		cfg := DefaultPreVerificationGasConfig
+		cfg := *DefaultPreVerificationGasConfig()
 		cfg.PerUserOpWordGasOverhead = wordOverhead
 		cfg.ExecuteUserOpPerWordGasOverhead = executeOverhead
 		cfg.StandardTokenGasCost = standardCost

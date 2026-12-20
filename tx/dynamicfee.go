@@ -169,7 +169,7 @@ func (c *DynamicFeeTxConfigurator) AccessList() core.AccessList {
 	return c.accessList.Copy()
 }
 
-// Configure returns a copy of c carrying one call's from, to, value and data; from is required.
+// Configure returns a deep copy of c carrying one call's from, to, value and data, so later changes to c or the inputs do not reach it.
 func (c *DynamicFeeTxConfigurator) Configure(from, to *types.Address, value *big.Int, data []byte) (Configurator, error) {
 	if c == nil {
 		return nil, fmt.Errorf("dynamic fee tx configurator: template is nil")
@@ -179,10 +179,19 @@ func (c *DynamicFeeTxConfigurator) Configure(from, to *types.Address, value *big
 	}
 
 	cp := *c
-	cp.from = from
-	cp.to = to
-	cp.value = value
-	cp.data = data
+	cp.from, cp.to = from.Copy(), nil
+	if to != nil {
+		cp.to = to.Copy()
+	}
+	cp.value = ops.BigCopy(value)
+	cp.data = bytes.Clone(data)
+	cp.chainID = ops.BigCopy(c.chainID)
+	cp.gasTipCap = ops.BigCopy(c.gasTipCap)
+	cp.gasFeeCap = ops.BigCopy(c.gasFeeCap)
+	cp.accessList = c.accessList.Copy()
+	if c.stateOverride != nil {
+		cp.stateOverride = c.stateOverride.Clone()
+	}
 
 	return &cp, nil
 }
