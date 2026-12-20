@@ -1,7 +1,6 @@
 package calibur
 
 import (
-	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"math/big"
@@ -10,7 +9,6 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
-	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
 var (
@@ -173,17 +171,9 @@ func DecodeDomainSeparator(data []byte) (*types.Hash, error) {
 
 // CallFailedReason returns the inner revert data carried by a CallFailed(bytes) error, for that contract's MapRevertError.
 func CallFailedReason(err error) ([]byte, bool) {
-	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
-	if !ok || rpcErr == nil || len(rpcErr.Data) == 0 {
-		return nil, false
-	}
-
-	var hexData string
-	if json.Unmarshal(rpcErr.Data, &hexData) != nil {
-		return nil, false
-	}
-	data, decErr := encoding.Hex.Decode(hexData)
-	if decErr != nil || len(data) < 4 {
+	rpcErr, _ := errors.AsType[*rpc.ResponseError](err)
+	data, ok := rpcErr.RevertData()
+	if !ok {
 		return nil, false
 	}
 
@@ -203,22 +193,13 @@ func CallFailedReason(err error) ([]byte, bool) {
 
 // MapRevertError maps a Calibur custom error in err to its sentinel and other reverts to ErrUnknown.
 func MapRevertError(err error) error {
-	if rpcErr, ok := errors.AsType[*rpc.ResponseError](err); ok && rpcErr == nil {
+	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
+	if ok && rpcErr == nil {
 		return nil
 	}
 
-	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
-	if !ok || len(rpcErr.Data) == 0 {
-		return err
-	}
-
-	var hexData string
-	if jsonErr := json.Unmarshal(rpcErr.Data, &hexData); jsonErr != nil {
-		return err
-	}
-
-	data, decErr := encoding.Hex.Decode(hexData)
-	if decErr != nil || len(data) < 4 {
+	data, ok := rpcErr.RevertData()
+	if !ok {
 		return err
 	}
 

@@ -82,7 +82,7 @@ func (r *ERC1967Reader) BeaconImplementation(ctx context.Context, opts *bind.Cal
 
 	data, err := bind.Call(ctx, r.c, opts, req.Beacon, EncodeImplementation())
 	if err != nil {
-		if _, ok := errors.AsType[*rpc.ResponseError](err); ok {
+		if rpcErr, ok := errors.AsType[*rpc.ResponseError](err); ok && rpcErr.Reverted() {
 			return nil, fmt.Errorf("erc1967: beaconImplementation: %w: %w", ErrNotBeacon, MapRevertError(err))
 		}
 		return nil, fmt.Errorf("erc1967: beaconImplementation: %w", err)
@@ -103,7 +103,7 @@ func (r *ERC1967Reader) ProxiableUUID(ctx context.Context, opts *bind.CallOption
 
 	data, err := bind.Call(ctx, r.c, opts, req.Contract, EncodeProxiableUUID())
 	if err != nil {
-		if _, ok := errors.AsType[*rpc.ResponseError](err); ok {
+		if rpcErr, ok := errors.AsType[*rpc.ResponseError](err); ok && rpcErr.Reverted() {
 			return nil, fmt.Errorf("erc1967: proxiableUUID: %w: %w", ErrNotImplementedERC1822, MapRevertError(err))
 		}
 		return nil, fmt.Errorf("erc1967: proxiableUUID: %w", err)

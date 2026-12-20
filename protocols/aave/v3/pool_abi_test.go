@@ -841,4 +841,13 @@ func TestMapRevertError(t *testing.T) {
 	mapped = MapRevertError(unknown)
 	require.ErrorIs(t, mapped, ErrUnknown)
 	require.EqualError(t, mapped, "unknown revert: 0xdeadbeef: "+unknown.Error())
+
+	for _, code := range []int{-32602, -32603} {
+		params := &rpc.ResponseError{Code: code, Message: "invalid params", Data: jsontext.Value(`"0x2c5211c6"`)}
+		mapped = MapRevertError(fmt.Errorf("rpc: eth_call: %w", params))
+		require.NotErrorIs(t, mapped, ErrInvalidAmount)
+		require.NotErrorIs(t, mapped, ErrUnknown)
+		require.ErrorAs(t, mapped, &rpcErr)
+		require.Same(t, params, rpcErr)
+	}
 }

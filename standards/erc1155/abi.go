@@ -1,7 +1,6 @@
 package erc1155
 
 import (
-	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"math/big"
@@ -348,22 +347,13 @@ func DecodeAccountIdBalances(account *types.Address, id *big.Int, contracts []*t
 
 // MapRevertError maps a known IERC1155Errors custom error in err to its sentinel.
 func MapRevertError(err error) error {
-	if rpcErr, ok := errors.AsType[*rpc.ResponseError](err); ok && rpcErr == nil {
+	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
+	if ok && rpcErr == nil {
 		return nil
 	}
 
-	var rpcErr *rpc.ResponseError
-	if !errors.As(err, &rpcErr) || len(rpcErr.Data) == 0 {
-		return err
-	}
-
-	var hexData string
-	if jsonErr := json.Unmarshal(rpcErr.Data, &hexData); jsonErr != nil {
-		return err
-	}
-
-	data, decErr := encoding.Hex.Decode(hexData)
-	if decErr != nil || len(data) < 4 {
+	data, ok := rpcErr.RevertData()
+	if !ok {
 		return err
 	}
 

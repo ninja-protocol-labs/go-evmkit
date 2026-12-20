@@ -13,6 +13,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
 // maxErrorBody caps how much of a response body an error message quotes.
@@ -172,6 +174,22 @@ func (e *ResponseError) Error() string {
 // Reverted reports whether e is an EVM execution revert: geth's code 3, or a message containing "revert" (data-less -32000 "execution reverted", -32015 "Reverted").
 func (e *ResponseError) Reverted() bool {
 	return e != nil && (e.Code == 3 || strings.Contains(strings.ToLower(e.Message), "revert"))
+}
+
+// RevertData returns e's revert bytes when e is Reverted and its data is a hex string of at least a 4-byte selector.
+func (e *ResponseError) RevertData() ([]byte, bool) {
+	if !e.Reverted() || len(e.Data) == 0 {
+		return nil, false
+	}
+	var s string
+	if json.Unmarshal(e.Data, &s) != nil {
+		return nil, false
+	}
+	data, err := encoding.Hex.Decode(s)
+	if err != nil || len(data) < 4 {
+		return nil, false
+	}
+	return data, true
 }
 
 func (c *DefaultClient) do(ctx context.Context, body []byte) ([]byte, error) {

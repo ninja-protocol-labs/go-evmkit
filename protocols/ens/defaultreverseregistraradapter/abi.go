@@ -1,7 +1,6 @@
 package defaultreverseregistraradapter
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 
@@ -9,7 +8,6 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/protocols/ens/defaultreverseregistrar"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
-	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
 // Interface ids the adapter reports through supportsInterface, besides ERC-165.
@@ -151,17 +149,9 @@ func MapRevertError(err error) error {
 	if ok && rpcErr == nil {
 		return nil
 	}
-	if !ok || len(rpcErr.Data) == 0 {
-		return err
-	}
 
-	var hexData string
-	if jsonErr := json.Unmarshal(rpcErr.Data, &hexData); jsonErr != nil {
-		return err
-	}
-
-	data, decErr := encoding.Hex.Decode(hexData)
-	if decErr != nil || len(data) < 4 {
+	data, ok := rpcErr.RevertData()
+	if !ok {
 		return err
 	}
 

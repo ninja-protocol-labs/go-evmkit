@@ -1,14 +1,12 @@
 package erc1967
 
 import (
-	"encoding/json/v2"
 	"errors"
 	"fmt"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
-	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
 // Storage slots from ERC-1967: keccak256("eip1967.proxy.<name>") - 1.
@@ -168,21 +166,16 @@ func EncodeProxyAdminUpgradeAndCall(proxy, implementation *types.Address, data [
 
 // MapRevertError maps OpenZeppelin proxy, UUPS and Ownable custom errors to sentinels and other reverts to ErrUnknown, returning a transport failure unchanged.
 func MapRevertError(err error) error {
-	if rpcErr, ok := errors.AsType[*rpc.ResponseError](err); ok && rpcErr == nil {
+	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
+	if ok && rpcErr == nil {
 		return nil
 	}
-
-	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
-	if !ok {
+	if !ok || !rpcErr.Reverted() {
 		return err
 	}
 
-	var hexData string
-	if len(rpcErr.Data) == 0 || json.Unmarshal(rpcErr.Data, &hexData) != nil {
-		return fmt.Errorf("%w: %w", ErrUnknown, err)
-	}
-	data, decErr := encoding.Hex.Decode(hexData)
-	if decErr != nil || len(data) < 4 {
+	data, ok := rpcErr.RevertData()
+	if !ok {
 		return fmt.Errorf("%w: %w", ErrUnknown, err)
 	}
 

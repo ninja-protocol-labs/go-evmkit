@@ -1,7 +1,6 @@
 package v4
 
 import (
-	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"math/big"
@@ -9,7 +8,6 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
-	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
 // poolKeyTuple mirrors PoolKey: (currency0, currency1, fee, tickSpacing, hooks).
@@ -666,22 +664,13 @@ func DecodeExttloadSlots(data []byte) ([][32]byte, error) {
 
 // mapPoolManagerRevertError maps a known PoolManager or v4-core custom error to its sentinel, an unknown selector to ErrUnknown, and passes data-less errors through.
 func mapPoolManagerRevertError(err error) error {
-	if rpcErr, ok := errors.AsType[*rpc.ResponseError](err); ok && rpcErr == nil {
+	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
+	if ok && rpcErr == nil {
 		return nil
 	}
 
-	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
-	if !ok || len(rpcErr.Data) == 0 {
-		return err
-	}
-
-	var hexData string
-	if jsonErr := json.Unmarshal(rpcErr.Data, &hexData); jsonErr != nil {
-		return err
-	}
-
-	data, decErr := encoding.Hex.Decode(hexData)
-	if decErr != nil || len(data) < 4 {
+	data, ok := rpcErr.RevertData()
+	if !ok {
 		return err
 	}
 

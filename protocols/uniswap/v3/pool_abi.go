@@ -1,7 +1,6 @@
 package v3
 
 import (
-	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"math/big"
@@ -9,7 +8,6 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
-	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
 // Function signatures from IUniswapV3PoolImmutables/State/DerivedState/Actions/OwnerActions, for encoding calls and decoding results.
@@ -814,25 +812,16 @@ func DecodeCollectProtocol(data []byte) (*big.Int, *big.Int, error) {
 
 // mapPoolRevertError maps a known UniswapV3Pool require(cond, reason) string in err to its sentinel.
 func mapPoolRevertError(err error) error {
-	if rpcErr, ok := errors.AsType[*rpc.ResponseError](err); ok && rpcErr == nil {
+	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
+	if ok && rpcErr == nil {
 		return nil
 	}
-
-	var rpcErr *rpc.ResponseError
-	if !errors.As(err, &rpcErr) {
+	if !ok || !rpcErr.Reverted() {
 		return err
 	}
-	if len(rpcErr.Data) == 0 {
-		return fmt.Errorf("%w: %w", ErrReverted, err)
-	}
 
-	var hexData string
-	if jsonErr := json.Unmarshal(rpcErr.Data, &hexData); jsonErr != nil {
-		return fmt.Errorf("%w: %w", ErrReverted, err)
-	}
-
-	data, decErr := encoding.Hex.Decode(hexData)
-	if decErr != nil {
+	data, ok := rpcErr.RevertData()
+	if !ok {
 		return fmt.Errorf("%w: %w", ErrReverted, err)
 	}
 

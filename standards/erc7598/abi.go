@@ -1,7 +1,6 @@
 package erc7598
 
 import (
-	"encoding/json/v2"
 	"errors"
 	"fmt"
 
@@ -9,7 +8,6 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc20"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc3009"
-	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
 // Function signatures from ERC-7598 and the typehash getters it requires.
@@ -139,22 +137,13 @@ func EncodeCancelWithSignature(auth *erc3009.CancelAuthorization, signature []by
 
 // MapRevertError maps FiatTokenV2_2's revert reasons to erc3009, erc20 and erc7598 sentinels, falling through to erc3009.MapRevertError for custom errors.
 func MapRevertError(err error) error {
-	if rpcErr, ok := errors.AsType[*rpc.ResponseError](err); ok && rpcErr == nil {
+	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
+	if ok && rpcErr == nil {
 		return nil
 	}
 
-	var rpcErr *rpc.ResponseError
-	if !errors.As(err, &rpcErr) || len(rpcErr.Data) == 0 {
-		return erc3009.MapRevertError(err)
-	}
-
-	var hexData string
-	if jsonErr := json.Unmarshal(rpcErr.Data, &hexData); jsonErr != nil {
-		return erc3009.MapRevertError(err)
-	}
-
-	data, decErr := encoding.Hex.Decode(hexData)
-	if decErr != nil {
+	data, ok := rpcErr.RevertData()
+	if !ok {
 		return erc3009.MapRevertError(err)
 	}
 

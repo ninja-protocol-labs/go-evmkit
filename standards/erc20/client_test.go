@@ -568,4 +568,7 @@ func TestMapRevertErrorPassesThroughNilAndUndecodable(t *testing.T) {
 	require.Same(t, plain, MapRevertError(plain))
 	empty := &rpc.ResponseError{Code: 3, Message: "execution reverted"}
 	require.Same(t, empty, MapRevertError(empty))
+	params := &rpc.ResponseError{Code: -32602, Message: "invalid params", Data: jsontext.Value(`"0xe450d38c"`)}
+	require.Same(t, params, MapRevertError(params))
+	require.ErrorIs(t, MapRevertError(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0xe450d38c"`)}), ErrInsufficientBalance)
 }

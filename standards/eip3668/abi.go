@@ -1,14 +1,12 @@
 package eip3668
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
-	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
 // OffchainLookupSelector is the selector of OffchainLookup(address,string[],bytes,bytes4,bytes).
@@ -92,16 +90,9 @@ func DecodeOffchainLookup(data []byte) (*OffchainLookup, error) {
 
 // OffchainLookupFromError returns the OffchainLookup an eth_call reverted with, if err carries one.
 func OffchainLookupFromError(err error) (*OffchainLookup, bool) {
-	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
-	if !ok || rpcErr == nil || len(rpcErr.Data) == 0 {
-		return nil, false
-	}
-	var hexData string
-	if json.Unmarshal(rpcErr.Data, &hexData) != nil {
-		return nil, false
-	}
-	data, decErr := encoding.Hex.Decode(hexData)
-	if decErr != nil || len(data) < 4 || [4]byte(data[:4]) != OffchainLookupSelector {
+	rpcErr, _ := errors.AsType[*rpc.ResponseError](err)
+	data, ok := rpcErr.RevertData()
+	if !ok || [4]byte(data[:4]) != OffchainLookupSelector {
 		return nil, false
 	}
 	lookup, decErr := DecodeOffchainLookup(data)
