@@ -2,8 +2,10 @@ package abi
 
 import (
 	"bytes"
+	"fmt"
 	"math/big"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/stretchr/testify/require"
 
@@ -706,6 +708,28 @@ func FuzzDecodeValueAcceptsOnlyCanonicalWords(f *testing.F) {
 			reencoded, err := encodeValue(typ, v)
 			require.NoError(t, err, "%s decoded but failed to re-encode", typ)
 			require.Equal(t, word, reencoded, "%s accepted a non-canonical word", typ)
+		}
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzTruncateRevertText$' -fuzztime=10s ./core/abi
+func FuzzTruncateRevertText(f *testing.F) {
+	f.Add([]byte("execution reverted"))
+	f.Add(bytes.Repeat([]byte("한"), 200))
+	f.Add(bytes.Repeat([]byte{0xff}, 300))
+	f.Fuzz(func(t *testing.T, data []byte) {
+		hex := TruncateRevertData(data)
+		require.LessOrEqual(t, len(hex), 2+2*256+32)
+		if len(data) <= 256 {
+			require.Equal(t, "0x"+fmt.Sprintf("%x", data), hex)
+		}
+
+		reason := TruncateRevertReason(string(data))
+		require.LessOrEqual(t, len(reason), 256+32)
+		if len(data) <= 256 {
+			require.Equal(t, string(data), reason)
+		} else if utf8.Valid(data) {
+			require.True(t, utf8.ValidString(reason))
 		}
 	})
 }

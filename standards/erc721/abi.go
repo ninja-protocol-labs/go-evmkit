@@ -698,7 +698,7 @@ func DecodeError(data []byte) error {
 		}
 	}
 	if reason, err := abi.DecodeRevert(data); err == nil {
-		return fmt.Errorf("%w: %q", ErrUnknown, reason)
+		return fmt.Errorf("%w: %q", ErrUnknown, abi.TruncateRevertReason(reason))
 	}
 	return fmt.Errorf("%w: %s", ErrUnknown, encoding.Hex.EncodePrefixed(data))
 }

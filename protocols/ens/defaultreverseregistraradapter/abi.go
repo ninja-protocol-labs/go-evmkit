@@ -99,7 +99,7 @@ func DecodeIsContractNamer(data []byte) (bool, error) {
 // DecodeError maps adapter revert data to typed errors and falls back to defaultreverseregistrar's mapping for other reverts.
 func DecodeError(data []byte) error {
 	if len(data) < 4 {
-		return fmt.Errorf("%w: 0x%x", ErrUnknown, data)
+		return fmt.Errorf("%w: %s", ErrUnknown, abi.TruncateRevertData(data))
 	}
 
 	var sel abi.Selector
@@ -138,7 +138,7 @@ func DecodeError(data []byte) error {
 
 	mapped := defaultreverseregistrar.DecodeError(data)
 	if errors.Is(mapped, defaultreverseregistrar.ErrUnknown) {
-		return fmt.Errorf("%w: 0x%x", ErrUnknown, data)
+		return fmt.Errorf("%w: %s", ErrUnknown, abi.TruncateRevertData(data))
 	}
 	return mapped
 }

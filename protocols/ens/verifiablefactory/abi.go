@@ -249,7 +249,7 @@ func ExtractProxyDeployed(logs []core.Log) ([]ProxyDeployedEvent, error) {
 // DecodeError maps factory and UUPSProxyLogic revert data to sentinels or typed errors, and anything else to ErrUnknown.
 func DecodeError(data []byte) error {
 	if len(data) < 4 {
-		return fmt.Errorf("%w: 0x%x", ErrUnknown, data)
+		return fmt.Errorf("%w: %s", ErrUnknown, abi.TruncateRevertData(data))
 	}
 
 	var sel abi.Selector
@@ -293,7 +293,7 @@ func DecodeError(data []byte) error {
 	case errUnexpectedUpgrade.Selector():
 		return ErrUnexpectedUpgrade
 	default:
-		return fmt.Errorf("%w: 0x%x", ErrUnknown, data)
+		return fmt.Errorf("%w: %s", ErrUnknown, abi.TruncateRevertData(data))
 	}
 }
 

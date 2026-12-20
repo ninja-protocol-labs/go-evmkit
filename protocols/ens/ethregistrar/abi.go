@@ -328,7 +328,7 @@ func DecodeAddress(data []byte) (*types.Address, error) {
 // DecodeError maps ETHRegistrar and rent price oracle revert data to its sentinel or typed error, and Error(string) keeps its reason.
 func DecodeError(data []byte) error {
 	if len(data) < 4 {
-		return fmt.Errorf("%w: 0x%x", ErrUnknown, data)
+		return fmt.Errorf("%w: %s", ErrUnknown, abi.TruncateRevertData(data))
 	}
 
 	var sel abi.Selector
@@ -402,9 +402,9 @@ func DecodeError(data []byte) error {
 	}
 
 	if reason, err := abi.DecodeRevert(data); err == nil {
-		return fmt.Errorf("%w: %s", ErrUnknown, reason)
+		return fmt.Errorf("%w: %s", ErrUnknown, abi.TruncateRevertReason(reason))
 	}
-	return fmt.Errorf("%w: 0x%x", ErrUnknown, data)
+	return fmt.Errorf("%w: %s", ErrUnknown, abi.TruncateRevertData(data))
 }
 
 // MapRevertError maps a revert in err to DecodeError's result, or to erc20's sentinel when the payment token reverted, keeping err in the chain.

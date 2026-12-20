@@ -1,9 +1,12 @@
 package abi
 
 import (
+	"bytes"
 	"math/big"
+	"strings"
 	"sync"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 	"github.com/stretchr/testify/require"
@@ -48,6 +51,40 @@ func TestDecodeRevertRejectsUnknownSelector(t *testing.T) {
 func TestDecodeRevertRejectsShortData(t *testing.T) {
 	_, err := DecodeRevert([]byte{0x01, 0x02})
 	require.ErrorIs(t, err, ErrByteLengthMismatch)
+}
+
+func TestTruncateRevertData(t *testing.T) {
+	require.Equal(t, "0x", TruncateRevertData(nil))
+	require.Equal(t, "0xdeadbeef", TruncateRevertData([]byte{0xde, 0xad, 0xbe, 0xef}))
+
+	exact := bytes.Repeat([]byte{0xab}, 256)
+	require.Equal(t, "0x"+strings.Repeat("ab", 256), TruncateRevertData(exact))
+
+	long := bytes.Repeat([]byte{0xcd}, 4097)
+	got := TruncateRevertData(long)
+	require.Equal(t, "0x"+strings.Repeat("cd", 256)+"... (4097 bytes)", got)
+	require.Len(t, long, 4097)
+}
+
+func TestTruncateRevertReason(t *testing.T) {
+	require.Empty(t, TruncateRevertReason(""))
+	require.Equal(t, "!UNKNOWN_TOKEN!", TruncateRevertReason("!UNKNOWN_TOKEN!"))
+
+	exact := strings.Repeat("a", 256)
+	require.Equal(t, exact, TruncateRevertReason(exact))
+
+	long := strings.Repeat("b", 4096)
+	require.Equal(t, strings.Repeat("b", 256)+"... (4096 bytes)", TruncateRevertReason(long))
+
+	multi := strings.Repeat("a", 255) + "한글"
+	got := TruncateRevertReason(multi)
+	require.Equal(t, strings.Repeat("a", 255)+"... (261 bytes)", got)
+	require.True(t, utf8.ValidString(got))
+
+	boundary := strings.Repeat("a", 254) + "한" + strings.Repeat("c", 10)
+	got = TruncateRevertReason(boundary)
+	require.Equal(t, strings.Repeat("a", 254)+"... (267 bytes)", got)
+	require.True(t, utf8.ValidString(got))
 }
 
 func TestParseErrorAndDecode(t *testing.T) {
