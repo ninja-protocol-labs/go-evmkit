@@ -161,12 +161,12 @@ func (s *PermissionedResolverSuite) TearDownSuite() {
 }
 
 func (s *PermissionedResolverSuite) Test01DeployedProxyReportsItsSurface() {
-	for _, id := range [][4]byte{IPermissionedResolverID, IPermissionedResolverInitializableID, IABISetterID, IAddressSetterID, IContenthashSetterID, IDataSetterID, IInterfaceSetterID, INameSetterID, ITextSetterID, IExtendedResolverID, IERC7996ID, IMulticallableID, UUPSUpgradeableID, IProxyAuthorizationID, IContractNamerID, enhancedaccesscontrol.IEnhancedAccessControlID, {0x01, 0xff, 0xc9, 0xa7}} {
+	for _, id := range []erc165.InterfaceID{IPermissionedResolverID, IPermissionedResolverInitializableID, IABISetterID, IAddressSetterID, IContenthashSetterID, IDataSetterID, IInterfaceSetterID, INameSetterID, ITextSetterID, IExtendedResolverID, IERC7996ID, IMulticallableID, UUPSUpgradeableID, IProxyAuthorizationID, IContractNamerID, enhancedaccesscontrol.IEnhancedAccessControlID, {0x01, 0xff, 0xc9, 0xa7}} {
 		ok, err := s.resolver.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(s.contract, id))
 		s.Require().NoError(err)
 		s.Require().True(ok, "0x%x", id)
 	}
-	ok, err := s.resolver.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(s.contract, [4]byte{0xff, 0xff, 0xff, 0xff}))
+	ok, err := s.resolver.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(s.contract, erc165.InterfaceID{0xff, 0xff, 0xff, 0xff}))
 	s.Require().NoError(err)
 	s.Require().False(ok)
 
@@ -304,7 +304,7 @@ func (s *PermissionedResolverSuite) Test03MulticallWritesEveryProfile() {
 	s.Require().NoError(err)
 	setABI, err := EncodeSetABI(s.name, 4, []byte(`[{"type":"function","name":"f"}]`))
 	s.Require().NoError(err)
-	setInterface, err := EncodeSetInterface(s.name, [4]byte{0x12, 0x34, 0x56, 0x78}, s.delegate)
+	setInterface, err := EncodeSetInterface(s.name, erc165.InterfaceID{0x12, 0x34, 0x56, 0x78}, s.delegate)
 	s.Require().NoError(err)
 	calls := [][]byte{setText, setData, setContenthash, setName, setABI, setInterface}
 
@@ -346,7 +346,7 @@ func (s *PermissionedResolverSuite) Test03MulticallWritesEveryProfile() {
 	interfaces, err := ExtractInterfacesUpdated(receipt.Logs)
 	s.Require().NoError(err)
 	s.Require().Len(interfaces, 1)
-	s.Require().Equal([4]byte{0x12, 0x34, 0x56, 0x78}, interfaces[0].InterfaceID)
+	s.Require().Equal(erc165.InterfaceID{0x12, 0x34, 0x56, 0x78}, interfaces[0].InterfaceID)
 	s.Require().True(interfaces[0].Implementer.Equal(s.delegate))
 	for _, recordID := range []*big.Int{texts[0].RecordID, data[0].RecordID, hashes[0].RecordID, names[0].RecordID, abis[0].RecordID, interfaces[0].RecordID} {
 		s.Require().Equal(int64(1), recordID.Int64())
@@ -387,7 +387,7 @@ func (s *PermissionedResolverSuite) Test03MulticallWritesEveryProfile() {
 	s.Require().NoError(err)
 	s.Require().Zero(record.ContentType.Sign(), "no ABI under content types 1|2")
 	s.Require().Empty(record.Data)
-	implementer, err := s.resolver.InterfaceImplementer(s.ctx, nil, NewInterfaceRequest(s.contract, s.name, [4]byte{0x12, 0x34, 0x56, 0x78}))
+	implementer, err := s.resolver.InterfaceImplementer(s.ctx, nil, NewInterfaceRequest(s.contract, s.name, erc165.InterfaceID{0x12, 0x34, 0x56, 0x78}))
 	s.Require().NoError(err)
 	s.Require().True(implementer.Equal(s.delegate))
 
@@ -415,7 +415,7 @@ func (s *PermissionedResolverSuite) Test04InterfaceImplementerFallsBackToAnERC16
 	implementer, err := s.resolver.InterfaceImplementer(s.ctx, nil, NewInterfaceRequest(s.contract, name, IPermissionedResolverID))
 	s.Require().NoError(err)
 	s.Require().True(implementer.Equal(s.contract))
-	implementer, err = s.resolver.InterfaceImplementer(s.ctx, nil, NewInterfaceRequest(s.contract, name, [4]byte{0xff, 0xff, 0xff, 0xff}))
+	implementer, err = s.resolver.InterfaceImplementer(s.ctx, nil, NewInterfaceRequest(s.contract, name, erc165.InterfaceID{0xff, 0xff, 0xff, 0xff}))
 	s.Require().NoError(err)
 	s.Require().True(implementer.Equal(types.ZeroAddress()))
 	implementer, err = s.resolver.InterfaceImplementer(s.ctx, nil, NewInterfaceRequest(s.contract, s.name, IPermissionedResolverID))

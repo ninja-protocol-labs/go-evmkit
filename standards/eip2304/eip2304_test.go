@@ -187,10 +187,10 @@ func (s *EIP2304Suite) Test01ResolverReportsBothAddrProfiles() {
 	legacy, err := s.eip2304.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(s.resolver, eip137.AddrInterfaceID))
 	s.Require().NoError(err)
 	s.Require().True(legacy)
-	self, err := s.eip2304.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(s.resolver, [4]byte{0x01, 0xff, 0xc9, 0xa7}))
+	self, err := s.eip2304.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(s.resolver, erc165.IERC165ID))
 	s.Require().NoError(err)
 	s.Require().True(self)
-	invalid, err := s.eip2304.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(s.resolver, [4]byte{0xff, 0xff, 0xff, 0xff}))
+	invalid, err := s.eip2304.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(s.resolver, erc165.InterfaceID{0xff, 0xff, 0xff, 0xff}))
 	s.Require().NoError(err)
 	s.Require().False(invalid)
 

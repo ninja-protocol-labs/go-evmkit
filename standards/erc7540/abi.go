@@ -8,6 +8,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc7575"
 )
 
@@ -48,13 +49,13 @@ var (
 )
 
 // OperatorInterfaceID is the ERC-165 id every ERC-7540 vault reports: isOperator ^ setOperator.
-var OperatorInterfaceID = [4]byte{0xe3, 0xbc, 0x4e, 0x65}
+var OperatorInterfaceID = erc165.InterfaceID{0xe3, 0xbc, 0x4e, 0x65}
 
 // DepositInterfaceID is the ERC-165 id of an asynchronous deposit vault: the deposit Request methods plus the controller deposit and mint.
-var DepositInterfaceID = [4]byte{0xce, 0x3b, 0xbe, 0x50}
+var DepositInterfaceID = erc165.InterfaceID{0xce, 0x3b, 0xbe, 0x50}
 
 // RedeemInterfaceID is the ERC-165 id of an asynchronous redemption vault: the redeem Request methods.
-var RedeemInterfaceID = [4]byte{0x62, 0x0e, 0xe8, 0xe4}
+var RedeemInterfaceID = erc165.InterfaceID{0x62, 0x0e, 0xe8, 0xe4}
 
 // OpenZeppelin ERC7540 custom errors, for decoding reverts.
 var (

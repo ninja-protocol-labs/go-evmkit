@@ -7,6 +7,7 @@ import (
 	"math/big"
 	"testing"
 
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/stretchr/testify/require"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
@@ -16,8 +17,8 @@ import (
 
 func TestSelectorAndInterfaceID(t *testing.T) {
 	require.Equal(t, "0x2a55205a", royaltyInfoFn.Selector().String())
-	require.Equal(t, InterfaceID, [4]byte(royaltyInfoFn.Selector()))
-	require.Equal(t, "0x2a55205a", encoding.Hex.EncodePrefixed(InterfaceID[:]))
+	require.Equal(t, InterfaceID, erc165.NewInterfaceID(royaltyInfoFn.Selector()))
+	require.Equal(t, "0x2a55205a", InterfaceID.String())
 }
 
 func TestErrorSelectors(t *testing.T) {

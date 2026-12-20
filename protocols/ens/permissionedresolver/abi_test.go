@@ -7,6 +7,7 @@ import (
 	"math/big"
 	"testing"
 
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/stretchr/testify/require"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
@@ -45,18 +46,18 @@ func TestInterfaceIDs(t *testing.T) {
 		})
 	}
 
-	require.Equal(t, IPermissionedResolverInitializableID, [4]byte(initializeFn.SelectorBytes()))
-	require.Equal(t, IABISetterID, [4]byte(setABIFn.SelectorBytes()))
-	require.Equal(t, IAddressSetterID, [4]byte(setAddressFn.SelectorBytes()))
-	require.Equal(t, IContenthashSetterID, [4]byte(setContenthashFn.SelectorBytes()))
-	require.Equal(t, IDataSetterID, [4]byte(setDataFn.SelectorBytes()))
-	require.Equal(t, IInterfaceSetterID, [4]byte(setInterfaceFn.SelectorBytes()))
-	require.Equal(t, INameSetterID, [4]byte(setNameFn.SelectorBytes()))
-	require.Equal(t, ITextSetterID, [4]byte(setTextFn.SelectorBytes()))
-	require.Equal(t, IExtendedResolverID, [4]byte(resolveFn.SelectorBytes()))
-	require.Equal(t, IERC7996ID, [4]byte(supportsFeatureFn.SelectorBytes()))
-	require.Equal(t, IProxyAuthorizationID, [4]byte(canUpgradeFromFn.SelectorBytes()))
-	require.Equal(t, IContractNamerID, [4]byte(isContractNamerFn.SelectorBytes()))
+	require.Equal(t, IPermissionedResolverInitializableID, erc165.NewInterfaceID(initializeFn.Selector()))
+	require.Equal(t, IABISetterID, erc165.NewInterfaceID(setABIFn.Selector()))
+	require.Equal(t, IAddressSetterID, erc165.NewInterfaceID(setAddressFn.Selector()))
+	require.Equal(t, IContenthashSetterID, erc165.NewInterfaceID(setContenthashFn.Selector()))
+	require.Equal(t, IDataSetterID, erc165.NewInterfaceID(setDataFn.Selector()))
+	require.Equal(t, IInterfaceSetterID, erc165.NewInterfaceID(setInterfaceFn.Selector()))
+	require.Equal(t, INameSetterID, erc165.NewInterfaceID(setNameFn.Selector()))
+	require.Equal(t, ITextSetterID, erc165.NewInterfaceID(setTextFn.Selector()))
+	require.Equal(t, IExtendedResolverID, erc165.NewInterfaceID(resolveFn.Selector()))
+	require.Equal(t, IERC7996ID, erc165.NewInterfaceID(supportsFeatureFn.Selector()))
+	require.Equal(t, IProxyAuthorizationID, erc165.NewInterfaceID(canUpgradeFromFn.Selector()))
+	require.Equal(t, IContractNamerID, erc165.NewInterfaceID(isContractNamerFn.Selector()))
 	require.Equal(t, "0x96b62db8", encoding.Hex.EncodePrefixed(ResolveMulticallFeature[:]))
 }
 
@@ -188,7 +189,7 @@ func TestEncodeCalls(t *testing.T) {
 		{"setAddress", func() ([]byte, error) { return EncodeSetAddress(name, 60, account.Bytes()) }, "0xb4436dde0000000000000000000000000000000000000000000000000000000000000060000000000000000000000000000000000000000000000000000000000000003c00000000000000000000000000000000000000000000000000000000000000a0000000000000000000000000000000000000000000000000000000000000000c0665766d6b69740365746800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000141111111111111111111111111111111111111111000000000000000000000000"},
 		{"setContenthash", func() ([]byte, error) { return EncodeSetContenthash(name, []byte{0xe3, 0x01, 0x01, 0x70}) }, "0xc5d7badd00000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000080000000000000000000000000000000000000000000000000000000000000000c0665766d6b6974036574680000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004e301017000000000000000000000000000000000000000000000000000000000"},
 		{"setData", func() ([]byte, error) { return EncodeSetData(name, "avatar", []byte{0xca, 0xfe}) }, "0xeb4b73bb000000000000000000000000000000000000000000000000000000000000006000000000000000000000000000000000000000000000000000000000000000a000000000000000000000000000000000000000000000000000000000000000e0000000000000000000000000000000000000000000000000000000000000000c0665766d6b697403657468000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000661766174617200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002cafe000000000000000000000000000000000000000000000000000000000000"},
-		{"setInterface", func() ([]byte, error) { return EncodeSetInterface(name, [4]byte{0x01, 0xff, 0xc9, 0xa7}, implementer) }, "0x9ce8c375000000000000000000000000000000000000000000000000000000000000006001ffc9a7000000000000000000000000000000000000000000000000000000000000000000000000000000003333333333333333333333333333333333333333000000000000000000000000000000000000000000000000000000000000000c0665766d6b697403657468000000000000000000000000000000000000000000"},
+		{"setInterface", func() ([]byte, error) { return EncodeSetInterface(name, erc165.IERC165ID, implementer) }, "0x9ce8c375000000000000000000000000000000000000000000000000000000000000006001ffc9a7000000000000000000000000000000000000000000000000000000000000000000000000000000003333333333333333333333333333333333333333000000000000000000000000000000000000000000000000000000000000000c0665766d6b697403657468000000000000000000000000000000000000000000"},
 		{"setName", func() ([]byte, error) { return EncodeSetName(name, "evmkit.eth") }, "0x0ce0112a00000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000080000000000000000000000000000000000000000000000000000000000000000c0665766d6b697403657468000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000a65766d6b69742e65746800000000000000000000000000000000000000000000"},
 		{"setText", func() ([]byte, error) { return EncodeSetText(name, "url", "https://evmkit.dev") }, "0xc7279f88000000000000000000000000000000000000000000000000000000000000006000000000000000000000000000000000000000000000000000000000000000a000000000000000000000000000000000000000000000000000000000000000e0000000000000000000000000000000000000000000000000000000000000000c0665766d6b697403657468000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000375726c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001268747470733a2f2f65766d6b69742e6465760000000000000000000000000000"},
 		{"linkToNode", func() ([]byte, error) { return EncodeLinkToNode(name, node) }, "0x5d27b8e500000000000000000000000000000000000000000000000000000000000000408c32e785106ec66bca540065ce798347d1402b5aeb720902bbfa78c84f002c21000000000000000000000000000000000000000000000000000000000000000c0665766d6b697403657468000000000000000000000000000000000000000000"},
@@ -207,7 +208,7 @@ func TestEncodeCalls(t *testing.T) {
 		}, "0x9061b92300000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000080000000000000000000000000000000000000000000000000000000000000000c0665766d6b69740365746800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000243b3b57de8c32e785106ec66bca540065ce798347d1402b5aeb720902bbfa78c84f002c2100000000000000000000000000000000000000000000000000000000"},
 		{"data", func() ([]byte, error) { return EncodeData(node, "avatar") }, "0xecbfada38c32e785106ec66bca540065ce798347d1402b5aeb720902bbfa78c84f002c21000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000066176617461720000000000000000000000000000000000000000000000000000"},
 		{"hasAddr", func() ([]byte, error) { return EncodeHasAddr(node, 60) }, "0x32f111d78c32e785106ec66bca540065ce798347d1402b5aeb720902bbfa78c84f002c21000000000000000000000000000000000000000000000000000000000000003c"},
-		{"interfaceImplementer", func() ([]byte, error) { return EncodeInterfaceImplementer(node, [4]byte{0x01, 0xff, 0xc9, 0xa7}) }, "0x124a319c8c32e785106ec66bca540065ce798347d1402b5aeb720902bbfa78c84f002c2101ffc9a700000000000000000000000000000000000000000000000000000000"},
+		{"interfaceImplementer", func() ([]byte, error) { return EncodeInterfaceImplementer(node, erc165.IERC165ID) }, "0x124a319c8c32e785106ec66bca540065ce798347d1402b5aeb720902bbfa78c84f002c2101ffc9a700000000000000000000000000000000000000000000000000000000"},
 		{"getRecordCount", func() ([]byte, error) { return EncodeGetRecordCount(), nil }, "0xca267f28"},
 		{"getRecordId", func() ([]byte, error) { return EncodeGetRecordID(node) }, "0xfaf100868c32e785106ec66bca540065ce798347d1402b5aeb720902bbfa78c84f002c21"},
 		{"decodeSetter", func() ([]byte, error) { return EncodeDecodeSetter(setText) }, "0x18308aef00000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000124c7279f88000000000000000000000000000000000000000000000000000000000000006000000000000000000000000000000000000000000000000000000000000000a000000000000000000000000000000000000000000000000000000000000000e0000000000000000000000000000000000000000000000000000000000000000c0665766d6b697403657468000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000375726c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001268747470733a2f2f65766d6b69742e646576000000000000000000000000000000000000000000000000000000000000000000000000000000000000"},
@@ -235,7 +236,7 @@ func TestEncodeCallsRejectInvalidInputs(t *testing.T) {
 		got  func() ([]byte, error)
 		want string
 	}{
-		{"setInterface nil implementer", func() ([]byte, error) { return EncodeSetInterface(name, [4]byte{}, nil) }, "permissionedresolver: encodeSetInterface: "},
+		{"setInterface nil implementer", func() ([]byte, error) { return EncodeSetInterface(name, erc165.InterfaceID{}, nil) }, "permissionedresolver: encodeSetInterface: "},
 		{"linkToNode nil node", func() ([]byte, error) { return EncodeLinkToNode(name, nil) }, "permissionedresolver: encodeLinkToNode: node is nil"},
 		{"linkToRecord overflow", func() ([]byte, error) { return EncodeLinkToRecord(name, tooBig) }, "permissionedresolver: encodeLinkToRecord: "},
 		{"linkToRecord negative", func() ([]byte, error) { return EncodeLinkToRecord(name, negative) }, "permissionedresolver: encodeLinkToRecord: "},
@@ -246,7 +247,7 @@ func TestEncodeCallsRejectInvalidInputs(t *testing.T) {
 		{"initialize overflow", func() ([]byte, error) { return EncodeInitialize([]Grant{*NewGrant(account, tooBig)}, nil) }, "permissionedresolver: encodeInitialize: "},
 		{"data nil node", func() ([]byte, error) { return EncodeData(nil, "avatar") }, "permissionedresolver: encodeData: node is nil"},
 		{"hasAddr nil node", func() ([]byte, error) { return EncodeHasAddr(nil, 60) }, "permissionedresolver: encodeHasAddr: node is nil"},
-		{"interfaceImplementer nil node", func() ([]byte, error) { return EncodeInterfaceImplementer(nil, [4]byte{}) }, "permissionedresolver: encodeInterfaceImplementer: node is nil"},
+		{"interfaceImplementer nil node", func() ([]byte, error) { return EncodeInterfaceImplementer(nil, erc165.InterfaceID{}) }, "permissionedresolver: encodeInterfaceImplementer: node is nil"},
 		{"getRecordId nil node", func() ([]byte, error) { return EncodeGetRecordID(nil) }, "permissionedresolver: encodeGetRecordID: node is nil"},
 		{"isContractNamer nil namer", func() ([]byte, error) { return EncodeIsContractNamer(nil) }, "permissionedresolver: encodeIsContractNamer: "},
 		{"canUpgradeFrom nil previous", func() ([]byte, error) { return EncodeCanUpgradeFrom(nil) }, "permissionedresolver: encodeCanUpgradeFrom: "},
@@ -367,7 +368,7 @@ func TestDecodeErrorTypedFields(t *testing.T) {
 	require.NoError(t, err)
 	profile, ok := errors.AsType[*UnsupportedProfileError](DecodeError(raw1))
 	require.True(t, ok)
-	require.Equal(t, INameSetterID, profile.Selector)
+	require.Equal(t, [4]byte(INameSetterID), profile.Selector)
 
 	raw2, err := encoding.Hex.Decode("0x5742bb260000000000000000000000000000000000000000000000000000000000000003")
 	require.NoError(t, err)

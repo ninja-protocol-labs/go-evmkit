@@ -6,6 +6,7 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 )
 
 // ContractRequest targets a view without arguments on Contract.
@@ -157,10 +158,10 @@ func (r *ContentTypesRequest) Validate() error {
 type InterfaceRequest struct {
 	Contract    *types.Address
 	Name        []byte
-	InterfaceID [4]byte
+	InterfaceID erc165.InterfaceID
 }
 
-func NewInterfaceRequest(contract *types.Address, name []byte, interfaceID [4]byte) *InterfaceRequest {
+func NewInterfaceRequest(contract *types.Address, name []byte, interfaceID erc165.InterfaceID) *InterfaceRequest {
 	return &InterfaceRequest{
 		Contract:    contract,
 		Name:        name,
@@ -534,11 +535,11 @@ func (r *SetDataRequest) Validate() error {
 type SetInterfaceRequest struct {
 	Contract    *types.Address
 	Name        []byte
-	InterfaceID [4]byte
+	InterfaceID erc165.InterfaceID
 	Implementer *types.Address
 }
 
-func NewSetInterfaceRequest(contract *types.Address, name []byte, interfaceID [4]byte, implementer *types.Address) *SetInterfaceRequest {
+func NewSetInterfaceRequest(contract *types.Address, name []byte, interfaceID erc165.InterfaceID, implementer *types.Address) *SetInterfaceRequest {
 	return &SetInterfaceRequest{
 		Contract:    contract,
 		Name:        name,
@@ -1017,11 +1018,11 @@ func NewDataUpdatedEvent(contract *types.Address, recordID *big.Int, keyHash *ty
 type InterfaceUpdatedEvent struct {
 	Contract    *types.Address
 	RecordID    *big.Int
-	InterfaceID [4]byte
+	InterfaceID erc165.InterfaceID
 	Implementer *types.Address
 }
 
-func NewInterfaceUpdatedEvent(contract *types.Address, recordID *big.Int, interfaceID [4]byte, implementer *types.Address) *InterfaceUpdatedEvent {
+func NewInterfaceUpdatedEvent(contract *types.Address, recordID *big.Int, interfaceID erc165.InterfaceID, implementer *types.Address) *InterfaceUpdatedEvent {
 	return &InterfaceUpdatedEvent{
 		Contract:    contract,
 		RecordID:    recordID,

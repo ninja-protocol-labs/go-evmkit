@@ -3,6 +3,7 @@ package erc7575
 import (
 	"testing"
 
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/stretchr/testify/require"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
@@ -20,33 +21,27 @@ func TestSelectorsAndEventTopic(t *testing.T) {
 }
 
 func TestInterfaceIDs(t *testing.T) {
-	var vaultID [4]byte
-	for _, f := range []*abi.Function{
-		abi.NewFunction("asset", nil, nil),
-		abi.NewFunction("totalAssets", nil, nil),
-		abi.NewFunction("convertToShares", abi.NewTypes(abi.Uint256), nil),
-		abi.NewFunction("convertToAssets", abi.NewTypes(abi.Uint256), nil),
-		abi.NewFunction("maxDeposit", abi.NewTypes(abi.Address), nil),
-		abi.NewFunction("previewDeposit", abi.NewTypes(abi.Uint256), nil),
-		abi.NewFunction("deposit", abi.NewTypes(abi.Uint256, abi.Address), nil),
-		abi.NewFunction("maxMint", abi.NewTypes(abi.Address), nil),
-		abi.NewFunction("previewMint", abi.NewTypes(abi.Uint256), nil),
-		abi.NewFunction("mint", abi.NewTypes(abi.Uint256, abi.Address), nil),
-		abi.NewFunction("maxWithdraw", abi.NewTypes(abi.Address), nil),
-		abi.NewFunction("previewWithdraw", abi.NewTypes(abi.Uint256), nil),
-		abi.NewFunction("withdraw", abi.NewTypes(abi.Uint256, abi.Address, abi.Address), nil),
-		abi.NewFunction("maxRedeem", abi.NewTypes(abi.Address), nil),
-		abi.NewFunction("previewRedeem", abi.NewTypes(abi.Uint256), nil),
-		abi.NewFunction("redeem", abi.NewTypes(abi.Uint256, abi.Address, abi.Address), nil),
-		shareFn,
-	} {
-		sel := f.Selector()
-		for i := range vaultID {
-			vaultID[i] ^= sel[i]
-		}
-	}
+	vaultID := erc165.NewInterfaceID(
+		abi.NewFunction("asset", nil, nil).Selector(),
+		abi.NewFunction("totalAssets", nil, nil).Selector(),
+		abi.NewFunction("convertToShares", abi.NewTypes(abi.Uint256), nil).Selector(),
+		abi.NewFunction("convertToAssets", abi.NewTypes(abi.Uint256), nil).Selector(),
+		abi.NewFunction("maxDeposit", abi.NewTypes(abi.Address), nil).Selector(),
+		abi.NewFunction("previewDeposit", abi.NewTypes(abi.Uint256), nil).Selector(),
+		abi.NewFunction("deposit", abi.NewTypes(abi.Uint256, abi.Address), nil).Selector(),
+		abi.NewFunction("maxMint", abi.NewTypes(abi.Address), nil).Selector(),
+		abi.NewFunction("previewMint", abi.NewTypes(abi.Uint256), nil).Selector(),
+		abi.NewFunction("mint", abi.NewTypes(abi.Uint256, abi.Address), nil).Selector(),
+		abi.NewFunction("maxWithdraw", abi.NewTypes(abi.Address), nil).Selector(),
+		abi.NewFunction("previewWithdraw", abi.NewTypes(abi.Uint256), nil).Selector(),
+		abi.NewFunction("withdraw", abi.NewTypes(abi.Uint256, abi.Address, abi.Address), nil).Selector(),
+		abi.NewFunction("maxRedeem", abi.NewTypes(abi.Address), nil).Selector(),
+		abi.NewFunction("previewRedeem", abi.NewTypes(abi.Uint256), nil).Selector(),
+		abi.NewFunction("redeem", abi.NewTypes(abi.Uint256, abi.Address, abi.Address), nil).Selector(),
+		shareFn.Selector(),
+	)
 	require.Equal(t, InterfaceID, vaultID)
-	require.Equal(t, ShareInterfaceID, [4]byte(vaultFn.Selector()))
+	require.Equal(t, ShareInterfaceID, erc165.NewInterfaceID(vaultFn.Selector()))
 }
 
 func TestEncodeShareAndVault(t *testing.T) {

@@ -334,11 +334,11 @@ func (s *ERC7575Suite) Test02SupportsVaultAndShareInterfaces() {
 	s.Require().NoError(err)
 	s.Require().True(shareOK, "a vault that is its own share reports the share interface 0xf815c03d")
 
-	erc165OK, err := s.erc7575.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(s.vault, [4]byte{0x01, 0xff, 0xc9, 0xa7}))
+	erc165OK, err := s.erc7575.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(s.vault, erc165.IERC165ID))
 	s.Require().NoError(err)
 	s.Require().True(erc165OK)
 
-	unknown, err := s.erc7575.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(s.vault, [4]byte{0xde, 0xad, 0xbe, 0xef}))
+	unknown, err := s.erc7575.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(s.vault, erc165.InterfaceID{0xde, 0xad, 0xbe, 0xef}))
 	s.Require().NoError(err)
 	s.Require().False(unknown)
 

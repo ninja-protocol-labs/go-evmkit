@@ -7,10 +7,11 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 )
 
 // ABIInterfaceID is the ERC-165 id of the ABI profile, ABI(bytes32,uint256)'s selector.
-var ABIInterfaceID = [4]byte{0x22, 0x03, 0xab, 0x56}
+var ABIInterfaceID = erc165.InterfaceID{0x22, 0x03, 0xab, 0x56}
 
 var abiFn = abi.NewFunction("ABI", abi.NewTypes(abi.Bytes32, abi.Uint256), abi.NewTypes(abi.Uint256, abi.Bytes))
 

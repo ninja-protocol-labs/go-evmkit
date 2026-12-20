@@ -7,10 +7,11 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 )
 
 // InterfaceID is IERC173's ERC-165 id, owner() XOR transferOwnership(address).
-var InterfaceID = [4]byte{0x7f, 0x58, 0x28, 0xd0}
+var InterfaceID = erc165.InterfaceID{0x7f, 0x58, 0x28, 0xd0}
 
 var transferOwnershipFn = abi.NewFunction("transferOwnership", abi.NewTypes(abi.Address), nil)
 

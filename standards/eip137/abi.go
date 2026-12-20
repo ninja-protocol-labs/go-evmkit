@@ -5,10 +5,11 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 )
 
 // AddrInterfaceID is the ERC-165 id of the addr resolver profile, addr(bytes32)'s selector.
-var AddrInterfaceID = [4]byte{0x3b, 0x3b, 0x57, 0xde}
+var AddrInterfaceID = erc165.InterfaceID{0x3b, 0x3b, 0x57, 0xde}
 
 var (
 	ownerFn           = abi.NewFunction("owner", abi.NewTypes(abi.Bytes32), abi.NewTypes(abi.Address))

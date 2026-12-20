@@ -13,7 +13,7 @@ import (
 )
 
 func TestEncodeSupportsInterface(t *testing.T) {
-	interfaceId := [4]byte{0x80, 0xac, 0x58, 0xcd}
+	interfaceId := InterfaceID{0x80, 0xac, 0x58, 0xcd}
 	data, err := EncodeSupportsInterface(interfaceId)
 	require.NoError(t, err)
 	require.Equal(t, []byte{0x01, 0xff, 0xc9, 0xa7}, data[:4])
@@ -69,4 +69,55 @@ func TestMapRevertError(t *testing.T) {
 		require.Same(t, wrapped, MapRevertError(wrapped), node.Message)
 		require.NotErrorIs(t, MapRevertError(wrapped), ErrNotImplementedERC165, node.Message)
 	}
+}
+
+func TestNewInterfaceID(t *testing.T) {
+	require.Equal(t, InterfaceID{}, NewInterfaceID())
+	require.Equal(t, IERC165ID, NewInterfaceID(supportsInterfaceFn.Selector()))
+	require.Equal(t, "0x01ffc9a7", IERC165ID.String())
+	require.Equal(t, "0x00000000", InterfaceID{}.String())
+
+	sels := []abi.Selector{
+		abi.NewFunction("balanceOf", abi.NewTypes(abi.Address), nil).Selector(),
+		abi.NewFunction("ownerOf", abi.NewTypes(abi.Uint256), nil).Selector(),
+		abi.NewFunction("safeTransferFrom", abi.NewTypes(abi.Address, abi.Address, abi.Uint256, abi.Bytes), nil).Selector(),
+		abi.NewFunction("safeTransferFrom", abi.NewTypes(abi.Address, abi.Address, abi.Uint256), nil).Selector(),
+		abi.NewFunction("transferFrom", abi.NewTypes(abi.Address, abi.Address, abi.Uint256), nil).Selector(),
+		abi.NewFunction("approve", abi.NewTypes(abi.Address, abi.Uint256), nil).Selector(),
+		abi.NewFunction("setApprovalForAll", abi.NewTypes(abi.Address, abi.Bool), nil).Selector(),
+		abi.NewFunction("getApproved", abi.NewTypes(abi.Uint256), nil).Selector(),
+		abi.NewFunction("isApprovedForAll", abi.NewTypes(abi.Address, abi.Address), nil).Selector(),
+	}
+	erc721 := NewInterfaceID(sels...)
+	require.Equal(t, InterfaceID{0x80, 0xac, 0x58, 0xcd}, erc721)
+	require.Equal(t, "0x80ac58cd", erc721.String())
+
+	reversed := make([]abi.Selector, len(sels))
+	for i := range sels {
+		reversed[len(sels)-1-i] = sels[i]
+	}
+	require.Equal(t, erc721, NewInterfaceID(reversed...))
+	require.Equal(t, InterfaceID{}, NewInterfaceID(sels[0], sels[0]))
+	require.Equal(t, NewInterfaceID(sels[1:]...), NewInterfaceID(append(sels, sels[0])...))
+	require.Equal(t, InterfaceID(sels[0]), NewInterfaceID(sels[0]))
+}
+
+func TestInterfaceIDEqual(t *testing.T) {
+	require.True(t, IERC165ID.Equal(InterfaceID{0x01, 0xff, 0xc9, 0xa7}))
+	require.True(t, InterfaceID{}.Equal(InterfaceID{}))
+	for i := range 4 {
+		id := IERC165ID
+		id[i] ^= 0x01
+		require.False(t, IERC165ID.Equal(id))
+		require.False(t, id.Equal(IERC165ID))
+	}
+}
+
+func TestInterfaceIDZeroAllocs(t *testing.T) {
+	a, b, c := abi.Selector{0x01, 0x02, 0x03, 0x04}, abi.Selector{0xff, 0x00, 0xff, 0x00}, abi.Selector{0xde, 0xad, 0xbe, 0xef}
+	var id InterfaceID
+	var ok bool
+	require.Zero(t, testing.AllocsPerRun(100, func() { id = NewInterfaceID(a, b, c) }))
+	require.Zero(t, testing.AllocsPerRun(100, func() { ok = id.Equal(IERC165ID) }))
+	require.False(t, ok)
 }

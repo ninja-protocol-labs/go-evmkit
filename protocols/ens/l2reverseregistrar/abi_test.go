@@ -7,6 +7,7 @@ import (
 	"math/big"
 	"testing"
 
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/stretchr/testify/require"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
@@ -17,18 +18,17 @@ import (
 )
 
 func TestInterfaceIDs(t *testing.T) {
-	require.Equal(t, [4]byte{0x57, 0x05, 0x75, 0x88}, IL2ReverseRegistrarID)
-	require.Equal(t, [4]byte{0x4e, 0xc3, 0xbd, 0x23}, IStandaloneReverseRegistrarID)
+	require.Equal(t, erc165.InterfaceID{0x57, 0x05, 0x75, 0x88}, IL2ReverseRegistrarID)
+	require.Equal(t, erc165.InterfaceID{0x4e, 0xc3, 0xbd, 0x23}, IStandaloneReverseRegistrarID)
 
-	var xor [4]byte
-	for _, fn := range []*abi.Function{setNameFn, setNameForAddrFn, setNameForAddrWithSignatureFn, setNameForOwnableWithSignatureFn} {
-		sel := fn.Selector()
-		for i := range xor {
-			xor[i] ^= sel[i]
-		}
-	}
+	xor := erc165.NewInterfaceID(
+		setNameFn.Selector(),
+		setNameForAddrFn.Selector(),
+		setNameForAddrWithSignatureFn.Selector(),
+		setNameForOwnableWithSignatureFn.Selector(),
+	)
 	require.Equal(t, IL2ReverseRegistrarID, xor)
-	require.Equal(t, IStandaloneReverseRegistrarID, [4]byte(nameForAddrFn.Selector()))
+	require.Equal(t, IStandaloneReverseRegistrarID, erc165.NewInterfaceID(nameForAddrFn.Selector()))
 	require.Equal(t, 3600, MaxSignatureExpiry)
 }
 

@@ -10,20 +10,21 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/protocols/ens/enhancedaccesscontrol"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc1155"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 )
 
 // Interface ids the deployed PermissionedRegistry reports through supportsInterface, besides ERC-165, ERC-1155 and IEnhancedAccessControl.
 var (
-	IRegistryID             = [4]byte{0x51, 0xf6, 0x7f, 0x40}
-	IPermissionedRegistryID = [4]byte{0xc1, 0x8b, 0xd5, 0x55}
-	IStandardRegistryID     = [4]byte{0xb8, 0x44, 0xab, 0x6c}
-	IUnsafeTransferableID   = [4]byte{0x35, 0xae, 0xe9, 0x16}
-	IContractNamerID        = [4]byte{0x6f, 0x3f, 0xf7, 0x26}
-	ITokenizedRegistryID    = [4]byte{0x91, 0xb3, 0xc0, 0x37}
-	ITemporalRegistryID     = [4]byte{0x6f, 0x53, 0x7c, 0x72}
-	IOwnedRegistryID        = [4]byte{0x63, 0x56, 0x0a, 0x8e}
-	IERC1155SingletonID     = [4]byte{0x63, 0x52, 0x21, 0x1e}
-	IERC1155MetadataURIID   = [4]byte{0x0e, 0x89, 0x34, 0x1c}
+	IRegistryID             = erc165.InterfaceID{0x51, 0xf6, 0x7f, 0x40}
+	IPermissionedRegistryID = erc165.InterfaceID{0xc1, 0x8b, 0xd5, 0x55}
+	IStandardRegistryID     = erc165.InterfaceID{0xb8, 0x44, 0xab, 0x6c}
+	IUnsafeTransferableID   = erc165.InterfaceID{0x35, 0xae, 0xe9, 0x16}
+	IContractNamerID        = erc165.InterfaceID{0x6f, 0x3f, 0xf7, 0x26}
+	ITokenizedRegistryID    = erc165.InterfaceID{0x91, 0xb3, 0xc0, 0x37}
+	ITemporalRegistryID     = erc165.InterfaceID{0x6f, 0x53, 0x7c, 0x72}
+	IOwnedRegistryID        = erc165.InterfaceID{0x63, 0x56, 0x0a, 0x8e}
+	IERC1155SingletonID     = erc165.InterfaceID{0x63, 0x52, 0x21, 0x1e}
+	IERC1155MetadataURIID   = erc165.InterfaceID{0x0e, 0x89, 0x34, 0x1c}
 )
 
 // RegistryRolesLib nybbles for enhancedaccesscontrol.RoleBitmap, where admin roles sit 32 nybbles above their role.

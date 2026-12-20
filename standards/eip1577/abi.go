@@ -5,10 +5,11 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 )
 
 // ContenthashInterfaceID is the ERC-165 id of the contenthash profile, contenthash(bytes32)'s selector.
-var ContenthashInterfaceID = [4]byte{0xbc, 0x1c, 0x58, 0xd1}
+var ContenthashInterfaceID = erc165.InterfaceID{0xbc, 0x1c, 0x58, 0xd1}
 
 var contenthashFn = abi.NewFunction("contenthash", abi.NewTypes(abi.Bytes32), abi.NewTypes(abi.Bytes))
 

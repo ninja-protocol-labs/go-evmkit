@@ -128,12 +128,12 @@ func (s *DefaultReverseRegistrarAdapterSuite) TearDownSuite() {
 }
 
 func (s *DefaultReverseRegistrarAdapterSuite) Test01AdapterReportsItsSurface() {
-	for _, id := range [][4]byte{IDefaultReverseRegistrarAdapterID, IContractNamerID, {0x01, 0xff, 0xc9, 0xa7}} {
+	for _, id := range []erc165.InterfaceID{IDefaultReverseRegistrarAdapterID, IContractNamerID, {0x01, 0xff, 0xc9, 0xa7}} {
 		ok, err := s.adapter.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(s.contract, id))
 		s.Require().NoError(err)
 		s.Require().True(ok, "0x%x", id)
 	}
-	ok, err := s.adapter.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(s.contract, [4]byte{0xff, 0xff, 0xff, 0xff}))
+	ok, err := s.adapter.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(s.contract, erc165.InterfaceID{0xff, 0xff, 0xff, 0xff}))
 	s.Require().NoError(err)
 	s.Require().False(ok)
 

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/stretchr/testify/require"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
@@ -29,7 +30,7 @@ func TestSelectors(t *testing.T) {
 		require.Equal(t, want, encoding.Hex.EncodePrefixed(calldata))
 	}
 	require.Equal(t, "0x476e8b71", encoding.Hex.EncodePrefixed(migrateFn.SelectorBytes()))
-	require.Equal(t, unlockedmigrationcontroller.IContractNamerID, [4]byte(isContractNamerFn.Selector()))
+	require.Equal(t, unlockedmigrationcontroller.IContractNamerID, erc165.NewInterfaceID(isContractNamerFn.Selector()))
 
 	for want, e := range map[string]*abi.Error{
 		"0xd04374c0": errWrappedOwnerMismatch,

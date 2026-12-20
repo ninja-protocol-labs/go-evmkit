@@ -23,7 +23,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/tx"
 )
 
-var interfaceIDERC721 = [4]byte{0x80, 0xac, 0x58, 0xcd}
+var interfaceIDERC721 = erc165.InterfaceID{0x80, 0xac, 0x58, 0xcd}
 
 type ERC721Suite struct {
 	suite.Suite

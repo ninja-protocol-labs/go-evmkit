@@ -8,6 +8,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
@@ -32,8 +33,8 @@ var (
 
 // Interface ids and the magic value from the specification.
 var (
-	AccountInterfaceID    = [4]byte{0x6f, 0xaf, 0xf5, 0xf1}
-	ExecutableInterfaceID = [4]byte{0x51, 0x94, 0x54, 0x47}
+	AccountInterfaceID    = erc165.InterfaceID{0x6f, 0xaf, 0xf5, 0xf1}
+	ExecutableInterfaceID = erc165.InterfaceID{0x51, 0x94, 0x54, 0x47}
 	ValidSignerMagic      = [4]byte{0x52, 0x3e, 0x32, 0x60}
 )
 

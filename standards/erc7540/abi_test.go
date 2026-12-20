@@ -7,6 +7,7 @@ import (
 	"math/big"
 	"testing"
 
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/stretchr/testify/require"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
@@ -55,19 +56,9 @@ func TestEventTopics(t *testing.T) {
 }
 
 func TestInterfaceIDs(t *testing.T) {
-	xor := func(fns ...*abi.Function) [4]byte {
-		var id [4]byte
-		for _, f := range fns {
-			sel := f.Selector()
-			for i := range id {
-				id[i] ^= sel[i]
-			}
-		}
-		return id
-	}
-	require.Equal(t, OperatorInterfaceID, xor(isOperatorFn, setOperatorFn))
-	require.Equal(t, DepositInterfaceID, xor(requestDepositFn, pendingDepositRequestFn, claimableDepositRequestFn, depositWithControllerFn, mintWithControllerFn))
-	require.Equal(t, RedeemInterfaceID, xor(requestRedeemFn, pendingRedeemRequestFn, claimableRedeemRequestFn))
+	require.Equal(t, OperatorInterfaceID, erc165.NewInterfaceID(isOperatorFn.Selector(), setOperatorFn.Selector()))
+	require.Equal(t, DepositInterfaceID, erc165.NewInterfaceID(requestDepositFn.Selector(), pendingDepositRequestFn.Selector(), claimableDepositRequestFn.Selector(), depositWithControllerFn.Selector(), mintWithControllerFn.Selector()))
+	require.Equal(t, RedeemInterfaceID, erc165.NewInterfaceID(requestRedeemFn.Selector(), pendingRedeemRequestFn.Selector(), claimableRedeemRequestFn.Selector()))
 }
 
 func TestErrorSelectors(t *testing.T) {

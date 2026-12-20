@@ -6,10 +6,11 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 )
 
 // AddressInterfaceID is the ERC-165 id of the multicoin addr profile, addr(bytes32,uint256)'s selector.
-var AddressInterfaceID = [4]byte{0xf1, 0xcb, 0x7e, 0x06}
+var AddressInterfaceID = erc165.InterfaceID{0xf1, 0xcb, 0x7e, 0x06}
 
 var (
 	addrFn    = abi.NewFunction("addr", abi.NewTypes(abi.Bytes32, abi.Uint256), abi.NewTypes(abi.Bytes))

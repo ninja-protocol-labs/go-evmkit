@@ -11,18 +11,19 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc4337"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
 // ERC-165 ids of the account and module interfaces, each the XOR of its own selectors.
 var (
-	IERC7579ExecutionID     = [4]byte{0x3f, 0x3f, 0x95, 0x37}
-	IERC7579AccountConfigID = [4]byte{0xbe, 0x1d, 0x6c, 0xf6}
-	IERC7579ModuleConfigID  = [4]byte{0x23, 0x2d, 0xbb, 0x4a}
-	IERC7579ModuleID        = [4]byte{0x0b, 0x20, 0x17, 0xf2}
-	IERC7579ValidatorID     = [4]byte{0x62, 0x51, 0xd0, 0xed}
-	IERC7579HookID          = [4]byte{0xc1, 0xb4, 0x97, 0xff}
+	IERC7579ExecutionID     = erc165.InterfaceID{0x3f, 0x3f, 0x95, 0x37}
+	IERC7579AccountConfigID = erc165.InterfaceID{0xbe, 0x1d, 0x6c, 0xf6}
+	IERC7579ModuleConfigID  = erc165.InterfaceID{0x23, 0x2d, 0xbb, 0x4a}
+	IERC7579ModuleID        = erc165.InterfaceID{0x0b, 0x20, 0x17, 0xf2}
+	IERC7579ValidatorID     = erc165.InterfaceID{0x62, 0x51, 0xd0, 0xed}
+	IERC7579HookID          = erc165.InterfaceID{0xc1, 0xb4, 0x97, 0xff}
 )
 
 var (

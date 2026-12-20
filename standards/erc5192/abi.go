@@ -6,13 +6,14 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc721"
 )
 
 var lockedFn = abi.NewFunction("locked", abi.NewTypes(abi.Uint256), abi.NewTypes(abi.Bool))
 
 // InterfaceID is IERC5192's ERC-165 interface id, locked's selector.
-var InterfaceID = [4]byte{0xb4, 0x5a, 0x3c, 0x0e}
+var InterfaceID = erc165.InterfaceID{0xb4, 0x5a, 0x3c, 0x0e}
 
 // Events from IERC5192, for decoding logs via Event.Decode.
 var (

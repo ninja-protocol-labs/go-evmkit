@@ -12,15 +12,16 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip137"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc1155"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc721"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
 // Interface ids the controller reports through supportsInterface, besides ERC-165.
 var (
-	IERC1155ReceiverID = [4]byte{0x4e, 0x23, 0x12, 0xe0}
-	IERC721ReceiverID  = [4]byte{0x15, 0x0b, 0x7a, 0x02}
-	IContractNamerID   = [4]byte{0x6f, 0x3f, 0xf7, 0x26}
+	IERC1155ReceiverID = erc165.InterfaceID{0x4e, 0x23, 0x12, 0xe0}
+	IERC721ReceiverID  = erc165.InterfaceID{0x15, 0x0b, 0x7a, 0x02}
+	IContractNamerID   = erc165.InterfaceID{0x6f, 0x3f, 0xf7, 0x26}
 )
 
 // WrappedErrorPrefix starts the Error(string) reason the controller wraps typed errors in, so they survive the NameWrapper's ERC-1155 callback.

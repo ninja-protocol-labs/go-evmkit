@@ -24,5 +24,5 @@ func TestEventSignaturesAndTopics(t *testing.T) {
 }
 
 func TestInterfaceID(t *testing.T) {
-	require.Equal(t, "0x49064906", encoding.Hex.EncodePrefixed(InterfaceID[:]))
+	require.Equal(t, "0x49064906", InterfaceID.String())
 }

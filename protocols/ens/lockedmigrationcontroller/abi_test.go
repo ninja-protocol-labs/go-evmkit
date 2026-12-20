@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/stretchr/testify/require"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
@@ -36,7 +37,7 @@ func TestSelectors(t *testing.T) {
 	require.Equal(t, "0x6f3ff7260000000000000000000000002222222222222222222222222222222222222222", encoding.Hex.EncodePrefixed(namer))
 	_, err = EncodeIsContractNamer(nil)
 	require.ErrorContains(t, err, "lockedmigrationcontroller: encodeIsContractNamer: ")
-	require.Equal(t, unlockedmigrationcontroller.IContractNamerID, [4]byte(isContractNamerFn.Selector()))
+	require.Equal(t, unlockedmigrationcontroller.IContractNamerID, erc165.NewInterfaceID(isContractNamerFn.Selector()))
 
 	for want, e := range map[string]*abi.Error{
 		"0x1bfe8f0a": errNameNotLocked,

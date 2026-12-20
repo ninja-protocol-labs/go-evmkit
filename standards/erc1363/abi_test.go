@@ -7,6 +7,7 @@ import (
 	"math/big"
 	"testing"
 
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/stretchr/testify/require"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
@@ -35,17 +36,18 @@ func TestSelectors(t *testing.T) {
 }
 
 func TestInterfaceIDs(t *testing.T) {
-	var id [4]byte
-	for _, fn := range []*abi.Function{transferAndCallFn, transferAndCallWithDataFn, transferFromAndCallFn, transferFromAndCallWithDataFn, approveAndCallFn, approveAndCallWithDataFn} {
-		sel := fn.Selector()
-		for i := range id {
-			id[i] ^= sel[i]
-		}
-	}
+	id := erc165.NewInterfaceID(
+		transferAndCallFn.Selector(),
+		transferAndCallWithDataFn.Selector(),
+		transferFromAndCallFn.Selector(),
+		transferFromAndCallWithDataFn.Selector(),
+		approveAndCallFn.Selector(),
+		approveAndCallWithDataFn.Selector(),
+	)
 	require.Equal(t, InterfaceID, id)
-	require.Equal(t, ReceiverInterfaceID, [4]byte(onTransferReceivedFn.Selector()))
-	require.Equal(t, SpenderInterfaceID, [4]byte(onApprovalReceivedFn.Selector()))
-	require.Equal(t, "0xb0202a11", encoding.Hex.EncodePrefixed(InterfaceID[:]))
+	require.Equal(t, ReceiverInterfaceID, erc165.NewInterfaceID(onTransferReceivedFn.Selector()))
+	require.Equal(t, SpenderInterfaceID, erc165.NewInterfaceID(onApprovalReceivedFn.Selector()))
+	require.Equal(t, "0xb0202a11", InterfaceID.String())
 }
 
 func TestErrorSelectors(t *testing.T) {
@@ -158,13 +160,13 @@ func TestDecodeResults(t *testing.T) {
 	require.NoError(t, err)
 	retval, err := DecodeOnTransferReceived(magic)
 	require.NoError(t, err)
-	require.Equal(t, ReceiverInterfaceID, retval)
+	require.Equal(t, [4]byte(ReceiverInterfaceID), retval)
 
 	spenderMagic, err := encoding.Hex.Decode("0x7b04a2d000000000000000000000000000000000000000000000000000000000")
 	require.NoError(t, err)
 	retval, err = DecodeOnApprovalReceived(spenderMagic)
 	require.NoError(t, err)
-	require.Equal(t, SpenderInterfaceID, retval)
+	require.Equal(t, [4]byte(SpenderInterfaceID), retval)
 
 	dirtyBytes4, err := encoding.Hex.Decode("0x88a7ca5c00000000000000000000000000000000000000000000000000000001")
 	require.NoError(t, err)

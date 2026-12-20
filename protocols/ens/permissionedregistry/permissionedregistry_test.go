@@ -151,12 +151,12 @@ func (s *PermissionedRegistrySuite) TearDownSuite() {
 }
 
 func (s *PermissionedRegistrySuite) Test01DeployedRegistryReportsItsSurface() {
-	for _, id := range [][4]byte{IRegistryID, IPermissionedRegistryID, IStandardRegistryID, IUnsafeTransferableID, IContractNamerID, ITokenizedRegistryID, ITemporalRegistryID, IOwnedRegistryID, IERC1155SingletonID, IERC1155MetadataURIID, enhancedaccesscontrol.IEnhancedAccessControlID, {0xd9, 0xb6, 0x7a, 0x26}, {0x01, 0xff, 0xc9, 0xa7}} {
+	for _, id := range []erc165.InterfaceID{IRegistryID, IPermissionedRegistryID, IStandardRegistryID, IUnsafeTransferableID, IContractNamerID, ITokenizedRegistryID, ITemporalRegistryID, IOwnedRegistryID, IERC1155SingletonID, IERC1155MetadataURIID, enhancedaccesscontrol.IEnhancedAccessControlID, {0xd9, 0xb6, 0x7a, 0x26}, {0x01, 0xff, 0xc9, 0xa7}} {
 		ok, err := s.registry.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(s.contract, id))
 		s.Require().NoError(err)
 		s.Require().True(ok, "0x%x", id)
 	}
-	ok, err := s.registry.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(s.contract, [4]byte{0xff, 0xff, 0xff, 0xff}))
+	ok, err := s.registry.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(s.contract, erc165.InterfaceID{0xff, 0xff, 0xff, 0xff}))
 	s.Require().NoError(err)
 	s.Require().False(ok)
 

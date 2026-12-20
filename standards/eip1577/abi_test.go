@@ -3,6 +3,7 @@ package eip1577
 import (
 	"testing"
 
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/stretchr/testify/require"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
@@ -12,8 +13,8 @@ import (
 func TestSelectorAndInterfaceID(t *testing.T) {
 	require.Equal(t, "contenthash(bytes32)", contenthashFn.Signature())
 	require.Equal(t, "0xbc1c58d1", contenthashFn.Selector().String())
-	require.Equal(t, "0xbc1c58d1", encoding.Hex.EncodePrefixed(ContenthashInterfaceID[:]))
-	require.Equal(t, [4]byte(contenthashFn.Selector()), ContenthashInterfaceID)
+	require.Equal(t, "0xbc1c58d1", ContenthashInterfaceID.String())
+	require.Equal(t, erc165.NewInterfaceID(contenthashFn.Selector()), ContenthashInterfaceID)
 }
 
 func TestEncodeContenthash(t *testing.T) {

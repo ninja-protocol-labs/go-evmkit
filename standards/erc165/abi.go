@@ -15,8 +15,8 @@ var supportsInterfaceFn = abi.NewFunction("supportsInterface", abi.NewTypes(abi.
 var ErrNotImplementedERC165 = errors.New("contract does not implement ERC-165")
 
 // EncodeSupportsInterface returns the calldata for supportsInterface(interfaceId).
-func EncodeSupportsInterface(interfaceId [4]byte) ([]byte, error) {
-	data, err := supportsInterfaceFn.EncodeCall(interfaceId[:])
+func EncodeSupportsInterface(id InterfaceID) ([]byte, error) {
+	data, err := supportsInterfaceFn.EncodeCall(id[:])
 	if err != nil {
 		return nil, fmt.Errorf("erc165: encodeSupportsInterface: %w", err)
 	}

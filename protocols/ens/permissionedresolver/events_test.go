@@ -3,6 +3,7 @@ package permissionedresolver
 import (
 	"testing"
 
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/stretchr/testify/require"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core"
@@ -268,7 +269,7 @@ func TestExtractRecordUpdates(t *testing.T) {
 	interfaces, err := ExtractInterfacesUpdated(logs)
 	require.NoError(t, err)
 	require.Len(t, interfaces, 1)
-	require.Equal(t, [4]byte{0x01, 0xff, 0xc9, 0xa7}, interfaces[0].InterfaceID)
+	require.Equal(t, erc165.IERC165ID, interfaces[0].InterfaceID)
 	require.True(t, interfaces[0].Implementer.Equal(types.MustNewAddressFromHex("0x3333333333333333333333333333333333333333")))
 
 	resources, err := ExtractResourceArguments(logs)

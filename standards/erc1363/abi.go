@@ -8,6 +8,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc20"
 )
 
@@ -23,13 +24,13 @@ var (
 )
 
 // InterfaceID is the ERC-165 id an ERC-1363 token reports: the XOR of its six selectors.
-var InterfaceID = [4]byte{0xb0, 0x20, 0x2a, 0x11}
+var InterfaceID = erc165.InterfaceID{0xb0, 0x20, 0x2a, 0x11}
 
 // ReceiverInterfaceID is IERC1363Receiver's id and the magic value onTransferReceived returns to accept a transfer.
-var ReceiverInterfaceID = [4]byte{0x88, 0xa7, 0xca, 0x5c}
+var ReceiverInterfaceID = erc165.InterfaceID{0x88, 0xa7, 0xca, 0x5c}
 
 // SpenderInterfaceID is IERC1363Spender's id and the magic value onApprovalReceived returns to accept an approval.
-var SpenderInterfaceID = [4]byte{0x7b, 0x04, 0xa2, 0xd0}
+var SpenderInterfaceID = erc165.InterfaceID{0x7b, 0x04, 0xa2, 0xd0}
 
 // OpenZeppelin ERC1363 and ERC1363Utils custom errors, for decoding reverts.
 var (

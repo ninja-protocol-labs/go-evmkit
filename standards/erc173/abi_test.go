@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/stretchr/testify/require"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
@@ -20,13 +21,10 @@ func TestSelectorsAndInterfaceID(t *testing.T) {
 	require.Equal(t, "0x118cdaa7", errOwnableUnauthorizedAccount.Selector().String())
 	require.Equal(t, "0x1e4fbdf7", errOwnableInvalidOwner.Selector().String())
 
-	require.Equal(t, "0x7f5828d0", encoding.Hex.EncodePrefixed(InterfaceID[:]))
+	require.Equal(t, "0x7f5828d0", InterfaceID.String())
 	owner := abi.NewFunction("owner", nil, abi.NewTypes(abi.Address)).Selector()
 	transfer := transferOwnershipFn.Selector()
-	var xor [4]byte
-	for i := range xor {
-		xor[i] = owner[i] ^ transfer[i]
-	}
+	xor := erc165.NewInterfaceID(owner, transfer)
 	require.Equal(t, InterfaceID, xor)
 }
 

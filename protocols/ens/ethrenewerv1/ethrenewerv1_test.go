@@ -133,12 +133,12 @@ func (s *ETHRenewerV1Suite) TearDownSuite() {
 }
 
 func (s *ETHRenewerV1Suite) Test01RenewerReportsItsSurface() {
-	for _, id := range [][4]byte{ethregistrar.IETHRenewerID, ethregistrar.IRentPriceOracleProviderID, {0x01, 0xff, 0xc9, 0xa7}} {
+	for _, id := range []erc165.InterfaceID{ethregistrar.IETHRenewerID, ethregistrar.IRentPriceOracleProviderID, {0x01, 0xff, 0xc9, 0xa7}} {
 		ok, err := s.renewer.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(s.contract, id))
 		s.Require().NoError(err)
 		s.Require().True(ok, "0x%x", id)
 	}
-	for _, id := range [][4]byte{ethregistrar.IETHRegistrarID, {0x7f, 0x58, 0x28, 0xd0}, {0xff, 0xff, 0xff, 0xff}} {
+	for _, id := range []erc165.InterfaceID{ethregistrar.IETHRegistrarID, {0x7f, 0x58, 0x28, 0xd0}, {0xff, 0xff, 0xff, 0xff}} {
 		ok, err := s.renewer.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(s.contract, id))
 		s.Require().NoError(err)
 		s.Require().False(ok, "0x%x", id)

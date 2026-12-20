@@ -8,6 +8,7 @@ import (
 	"math/big"
 	"testing"
 
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/stretchr/testify/require"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
@@ -20,7 +21,7 @@ import (
 func TestInterfaceIDs(t *testing.T) {
 	tests := []struct {
 		name string
-		id   [4]byte
+		id   erc165.InterfaceID
 		fns  [][]byte
 		want string
 	}{

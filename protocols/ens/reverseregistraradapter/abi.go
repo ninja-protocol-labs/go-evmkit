@@ -8,12 +8,13 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/protocols/ens/reverseregistrar"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 )
 
 // Interface ids the adapter reports through supportsInterface, besides ERC-165.
 var (
-	IReverseRegistrarAdapterID = [4]byte{0x7d, 0xee, 0xbf, 0x61}
-	IContractNamerID           = [4]byte{0x6f, 0x3f, 0xf7, 0x26}
+	IReverseRegistrarAdapterID = erc165.InterfaceID{0x7d, 0xee, 0xbf, 0x61}
+	IContractNamerID           = erc165.InterfaceID{0x6f, 0x3f, 0xf7, 0x26}
 )
 
 var (

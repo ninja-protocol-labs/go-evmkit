@@ -33,7 +33,7 @@ func TestInterfaceID(t *testing.T) {
 	} {
 		xor ^= binary.BigEndian.Uint32(selector)
 	}
-	require.Equal(t, "0x0132e43d", encoding.Hex.EncodePrefixed(IEnhancedAccessControlID[:]))
+	require.Equal(t, "0x0132e43d", IEnhancedAccessControlID.String())
 	require.Equal(t, binary.BigEndian.Uint32(IEnhancedAccessControlID[:]), xor)
 }
 

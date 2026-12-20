@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 	"github.com/stretchr/testify/require"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
@@ -17,16 +18,13 @@ import (
 func TestInterfaceIDs(t *testing.T) {
 	onSingle := abi.NewFunction("onERC1155Received", abi.NewTypes(abi.Address, abi.Address, abi.Uint256, abi.Uint256, abi.Bytes), abi.NewTypes(abi.Bytes4)).Selector()
 	onBatch := abi.NewFunction("onERC1155BatchReceived", abi.NewTypes(abi.Address, abi.Address, abi.Slice(abi.Uint256), abi.Slice(abi.Uint256), abi.Bytes), abi.NewTypes(abi.Bytes4)).Selector()
-	var receiver [4]byte
-	for i := range receiver {
-		receiver[i] = onSingle[i] ^ onBatch[i]
-	}
-	require.Equal(t, [4]byte{0x4e, 0x23, 0x12, 0xe0}, IERC1155ReceiverID)
+	receiver := erc165.NewInterfaceID(onSingle, onBatch)
+	require.Equal(t, erc165.InterfaceID{0x4e, 0x23, 0x12, 0xe0}, IERC1155ReceiverID)
 	require.Equal(t, IERC1155ReceiverID, receiver)
-	require.Equal(t, [4]byte{0x15, 0x0b, 0x7a, 0x02}, IERC721ReceiverID)
-	require.Equal(t, [4]byte(abi.NewFunction("onERC721Received", abi.NewTypes(abi.Address, abi.Address, abi.Uint256, abi.Bytes), abi.NewTypes(abi.Bytes4)).Selector()), IERC721ReceiverID)
-	require.Equal(t, [4]byte{0x6f, 0x3f, 0xf7, 0x26}, IContractNamerID)
-	require.Equal(t, IContractNamerID, [4]byte(isContractNamerFn.Selector()))
+	require.Equal(t, erc165.InterfaceID{0x15, 0x0b, 0x7a, 0x02}, IERC721ReceiverID)
+	require.Equal(t, erc165.NewInterfaceID(abi.NewFunction("onERC721Received", abi.NewTypes(abi.Address, abi.Address, abi.Uint256, abi.Bytes), abi.NewTypes(abi.Bytes4)).Selector()), IERC721ReceiverID)
+	require.Equal(t, erc165.InterfaceID{0x6f, 0x3f, 0xf7, 0x26}, IContractNamerID)
+	require.Equal(t, IContractNamerID, erc165.NewInterfaceID(isContractNamerFn.Selector()))
 }
 
 func TestSelectors(t *testing.T) {
