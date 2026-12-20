@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 )
 
@@ -75,6 +76,43 @@ func TestReserveConfigurationCopiesItsWord(t *testing.T) {
 	c.LTV().SetInt64(2)
 	c.Decimals().SetInt64(3)
 	require.Equal(t, "8050", c.Data.String())
+}
+
+func TestParseReserveConfiguration(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		data *big.Int
+		want string
+	}{
+		{"nil", nil, "aavev3: parseReserveConfiguration: invalid request: data is nil"},
+		{"negative", big.NewInt(-1), "aavev3: parseReserveConfiguration: invalid request: data -1: abi: integer out of range"},
+		{"above uint256", new(big.Int).Lsh(big.NewInt(1), 256), "aavev3: parseReserveConfiguration: invalid request: data 115792089237316195423570985008687907853269984665640564039457584007913129639936: abi: integer out of range"},
+	} {
+		c, err := ParseReserveConfiguration(tc.data)
+		require.Nil(t, c, tc.name)
+		require.ErrorIs(t, err, bind.ErrInvalidRequest, tc.name)
+		require.EqualError(t, err, tc.want, tc.name)
+	}
+	_, err := ParseReserveConfiguration(new(big.Int).Lsh(big.NewInt(1), 256))
+	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
+
+	zero, err := ParseReserveConfiguration(new(big.Int))
+	require.NoError(t, err)
+	require.Zero(t, zero.Data.Sign())
+	require.Zero(t, zero.Decimals().Sign())
+
+	top := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1))
+	full, err := ParseReserveConfiguration(top)
+	require.NoError(t, err)
+	require.Zero(t, full.Data.Cmp(top))
+	require.NoError(t, full.Validate())
+
+	word := big.NewInt(8050)
+	c, err := ParseReserveConfiguration(word)
+	require.NoError(t, err)
+	word.SetInt64(1)
+	require.Equal(t, "8050", c.LTV().String())
+	require.Zero(t, NewReserveConfiguration(nil).Data.Sign(), "NewReserveConfiguration still reads nil as zero")
 }
 
 func TestUserConfigurationBits(t *testing.T) {

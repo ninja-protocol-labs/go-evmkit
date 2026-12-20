@@ -28,6 +28,9 @@ func FuzzReserveConfigurationFieldsRoundTrip(f *testing.F) {
 		word.Or(word, new(big.Int).Lsh(new(big.Int).SetUint64(flags>>8), 168))
 		before := new(big.Int).Set(word)
 		c := NewReserveConfiguration(word)
+		parsed, err := ParseReserveConfiguration(word)
+		require.NoError(t, err)
+		require.Zero(t, parsed.Data.Cmp(c.Data))
 
 		require.Equal(t, uint64(ltv), c.LTV().Uint64())
 		require.Equal(t, uint64(threshold), c.LiquidationThreshold().Uint64())
