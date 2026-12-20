@@ -126,17 +126,24 @@ func (r *response) id() (string, bool) {
 	return s, true
 }
 
-// check enforces the JSON-RPC 2.0 response shape; a null or missing id is allowed only on an error, as the spec permits when the request id was unreadable,
-// and an error may carry "result":null, which some proxies add.
-func (r *response) check(method, id string) error {
+// envelope checks the JSON-RPC 2.0 version and that exactly one of result and error is set, where an error may carry "result":null as some proxies add.
+func (r *response) envelope() error {
 	if r.JSONRPC != "2.0" {
-		return fmt.Errorf("%w: %s: jsonrpc %q", ErrInvalidResponse, method, r.JSONRPC)
+		return fmt.Errorf("jsonrpc %q", r.JSONRPC)
 	}
 	if r.Error != nil && len(r.Result) != 0 && string(r.Result) != "null" {
-		return fmt.Errorf("%w: %s: both result and error", ErrInvalidResponse, method)
+		return errors.New("both result and error")
 	}
 	if r.Error == nil && len(r.Result) == 0 {
-		return fmt.Errorf("%w: %s: neither result nor error", ErrInvalidResponse, method)
+		return errors.New("neither result nor error")
+	}
+	return nil
+}
+
+// check runs envelope and matches the id, allowing a null or missing id only on an error, as the spec permits when the request id was unreadable.
+func (r *response) check(method, id string) error {
+	if err := r.envelope(); err != nil {
+		return fmt.Errorf("%w: %s: %w", ErrInvalidResponse, method, err)
 	}
 	got, ok := r.id()
 	if ok && got != id {
@@ -330,6 +337,9 @@ func (c *DefaultClient) Batch(ctx context.Context, elems Elements) error {
 	if err = json.Unmarshal(respBytes, &resps); err != nil {
 		var single response
 		if json.Unmarshal(respBytes, &single) == nil && single.Error != nil {
+			if err := single.envelope(); err != nil {
+				return fmt.Errorf("%w: batch: %w", ErrInvalidResponse, err)
+			}
 			return fmt.Errorf("rpc: batch: %w", single.Error)
 		}
 		msg := string(respBytes)
@@ -348,6 +358,9 @@ func (c *DefaultClient) Batch(ctx context.Context, elems Elements) error {
 		id, ok := resp.id()
 		if !ok {
 			if resp.Error != nil && (len(resp.ID) == 0 || string(resp.ID) == "null") {
+				if err := resp.envelope(); err != nil {
+					return fmt.Errorf("%w: batch: %w", ErrInvalidResponse, err)
+				}
 				return fmt.Errorf("rpc: batch: %w", resp.Error)
 			}
 			return fmt.Errorf("%w: batch: id %s is not a string", ErrInvalidResponse, cmp.Or(string(resp.ID), "missing"))
