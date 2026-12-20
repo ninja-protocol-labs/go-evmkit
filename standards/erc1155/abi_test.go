@@ -51,7 +51,7 @@ func TestDecodeBalanceOfRejectsGarbage(t *testing.T) {
 }
 
 func TestEncodeBalanceOfBatch(t *testing.T) {
-	accounts := []*types.Address{testAddr1, testAddr2}
+	accounts := []types.Address{*testAddr1, *testAddr2}
 	ids := []*big.Int{big.NewInt(1), big.NewInt(2)}
 
 	data, err := EncodeBalanceOfBatch(accounts, ids)
@@ -73,7 +73,7 @@ func TestEncodeBalanceOfBatch(t *testing.T) {
 }
 
 func TestEncodeBalanceOfBatchRejectsLengthMismatch(t *testing.T) {
-	_, err := EncodeBalanceOfBatch([]*types.Address{testAddr1}, []*big.Int{big.NewInt(1), big.NewInt(2)})
+	_, err := EncodeBalanceOfBatch([]types.Address{*testAddr1}, []*big.Int{big.NewInt(1), big.NewInt(2)})
 	require.Error(t, err)
 }
 
@@ -126,7 +126,7 @@ func TestDecodeIdBalancesRejectsLengthMismatch(t *testing.T) {
 }
 
 func TestDecodeIdBalancePairs(t *testing.T) {
-	accounts := []*types.Address{testAddr1, testAddr2}
+	accounts := []types.Address{*testAddr1, *testAddr2}
 	ids := []*big.Int{big.NewInt(1), big.NewInt(2)}
 	data, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Uint256)), []*big.Int{big.NewInt(10), big.NewInt(20)})
 	require.NoError(t, err)
@@ -134,16 +134,16 @@ func TestDecodeIdBalancePairs(t *testing.T) {
 	pairs, err := DecodeIdBalancePairs(accounts, ids, data)
 	require.NoError(t, err)
 	require.Len(t, pairs, 2)
-	require.Same(t, accounts[0], pairs[0].Account)
+	require.True(t, accounts[0].Equal(pairs[0].Account))
 	require.Same(t, ids[0], pairs[0].Id)
 	require.Zero(t, big.NewInt(10).Cmp(pairs[0].Amount))
-	require.Same(t, accounts[1], pairs[1].Account)
+	require.True(t, accounts[1].Equal(pairs[1].Account))
 	require.Same(t, ids[1], pairs[1].Id)
 	require.Zero(t, big.NewInt(20).Cmp(pairs[1].Amount))
 }
 
 func TestDecodeIdBalancePairsRejectsAccountsIdsLengthMismatch(t *testing.T) {
-	_, err := DecodeIdBalancePairs([]*types.Address{testAddr1}, []*big.Int{big.NewInt(1), big.NewInt(2)}, []byte{})
+	_, err := DecodeIdBalancePairs([]types.Address{*testAddr1}, []*big.Int{big.NewInt(1), big.NewInt(2)}, []byte{})
 	require.Error(t, err)
 }
 
@@ -151,7 +151,7 @@ func TestDecodeIdBalancePairsRejectsResultLengthMismatch(t *testing.T) {
 	data, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Uint256)), []*big.Int{big.NewInt(10)})
 	require.NoError(t, err)
 
-	_, err = DecodeIdBalancePairs([]*types.Address{testAddr1, testAddr2}, []*big.Int{big.NewInt(1), big.NewInt(2)}, data)
+	_, err = DecodeIdBalancePairs([]types.Address{*testAddr1, *testAddr2}, []*big.Int{big.NewInt(1), big.NewInt(2)}, data)
 	require.ErrorIs(t, err, rpc.ErrInvalidResponse)
 	require.EqualError(t, err, "erc1155: decodeIdBalancePairs: rpc: invalid response: expected 2 results, got 1")
 }
@@ -451,7 +451,7 @@ func TestEncodeApprovalForAllWithBalanceMatchesManualAggregate3(t *testing.T) {
 }
 
 func TestDecodeAccountIdBalances(t *testing.T) {
-	contracts := []*types.Address{testTokens, testAddr3}
+	contracts := []types.Address{*testTokens, *testAddr3}
 	bal1, _ := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(3))
 	bal2, _ := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(4))
 
@@ -485,7 +485,7 @@ func TestDecodeAccountIdBalancesPartialFailure(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	aib, err := DecodeAccountIdBalances(testAddr1, big.NewInt(9), []*types.Address{testTokens, testAddr3, testAddr3}, data)
+	aib, err := DecodeAccountIdBalances(testAddr1, big.NewInt(9), []types.Address{*testTokens, *testAddr3, *testAddr3}, data)
 	require.NoError(t, err)
 	require.Zero(t, big.NewInt(3).Cmp(aib.Contracts[0].Amount))
 	require.NoError(t, aib.Contracts[0].Err)
@@ -502,12 +502,12 @@ func TestDecodeAccountIdBalancesRejectsLengthMismatch(t *testing.T) {
 		[]any{true, []byte{}},
 	})
 	require.NoError(t, err)
-	_, err = DecodeAccountIdBalances(testAddr1, big.NewInt(9), []*types.Address{testTokens, testAddr3}, data)
+	_, err = DecodeAccountIdBalances(testAddr1, big.NewInt(9), []types.Address{*testTokens, *testAddr3}, data)
 	require.Error(t, err)
 }
 
 func TestEncodeAccountIdBalancesMatchesManualAggregate3(t *testing.T) {
-	contracts := []*types.Address{testTokens, testAddr3}
+	contracts := []types.Address{*testTokens, *testAddr3}
 	id := big.NewInt(9)
 	got, err := EncodeAccountIdBalances(testAddr1, id, contracts, true)
 	require.NoError(t, err)

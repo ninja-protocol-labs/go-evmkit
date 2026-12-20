@@ -13,17 +13,14 @@ import (
 func ExtractOperatorSets(logs []core.Log) ([]OperatorSetEvent, error) {
 	var operatorSets []OperatorSetEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !operatorSetEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != operatorSetEvent.TopicCount() {
+		if !operatorSetEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != operatorSetEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc6909: extractOperatorSets: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := operatorSetEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc6909: extractOperatorSets: logs[%d]: %w", i, err)
@@ -49,17 +46,14 @@ func ExtractOperatorSets(logs []core.Log) ([]OperatorSetEvent, error) {
 func ExtractApprovals(logs []core.Log) ([]ApprovalEvent, error) {
 	var approvals []ApprovalEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !approvalEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != approvalEvent.TopicCount() {
+		if !approvalEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != approvalEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc6909: extractApprovals: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := approvalEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc6909: extractApprovals: logs[%d]: %w", i, err)
@@ -89,17 +83,14 @@ func ExtractApprovals(logs []core.Log) ([]ApprovalEvent, error) {
 func ExtractTransfers(logs []core.Log) ([]TransferEvent, error) {
 	var transfers []TransferEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !transferEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != transferEvent.TopicCount() {
+		if !transferEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != transferEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc6909: extractTransfers: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := transferEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc6909: extractTransfers: logs[%d]: %w", i, err)
@@ -133,17 +124,14 @@ func ExtractTransfers(logs []core.Log) ([]TransferEvent, error) {
 func ExtractNameUpdated(logs []core.Log) ([]NameUpdatedEvent, error) {
 	var updates []NameUpdatedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !nameUpdatedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != nameUpdatedEvent.TopicCount() {
+		if !nameUpdatedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != nameUpdatedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc6909: extractNameUpdated: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := nameUpdatedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc6909: extractNameUpdated: logs[%d]: %w", i, err)
@@ -165,17 +153,14 @@ func ExtractNameUpdated(logs []core.Log) ([]NameUpdatedEvent, error) {
 func ExtractSymbolUpdated(logs []core.Log) ([]SymbolUpdatedEvent, error) {
 	var updates []SymbolUpdatedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !symbolUpdatedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != symbolUpdatedEvent.TopicCount() {
+		if !symbolUpdatedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != symbolUpdatedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc6909: extractSymbolUpdated: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := symbolUpdatedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc6909: extractSymbolUpdated: logs[%d]: %w", i, err)
@@ -197,17 +182,14 @@ func ExtractSymbolUpdated(logs []core.Log) ([]SymbolUpdatedEvent, error) {
 func ExtractDecimalsUpdated(logs []core.Log) ([]DecimalsUpdatedEvent, error) {
 	var updates []DecimalsUpdatedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !decimalsUpdatedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != decimalsUpdatedEvent.TopicCount() {
+		if !decimalsUpdatedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != decimalsUpdatedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc6909: extractDecimalsUpdated: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := decimalsUpdatedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc6909: extractDecimalsUpdated: logs[%d]: %w", i, err)

@@ -164,7 +164,7 @@ func TestRestOfNodeInterfaceRequestsValidate(t *testing.T) {
 func TestRestOfNodeInterfaceConstructors(t *testing.T) {
 	send := types.NewHashFromBytes([]byte{0x01})
 	root := types.NewHashFromBytes([]byte{0x02})
-	proof := []*types.Hash{send}
+	proof := []types.Hash{*send}
 	path := big.NewInt(1)
 	sender := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
 	dest := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")

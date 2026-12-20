@@ -35,7 +35,7 @@ type OracleSuite struct {
 	oracle   *types.Address
 	head     uint64
 	opts     *bind.CallOptions
-	assets   []*types.Address
+	assets   []types.Address
 	prices   map[string]*big.Int
 }
 
@@ -80,7 +80,7 @@ func (s *OracleSuite) SetupSuite() {
 
 	s.prices = make(map[string]*big.Int, len(s.assets))
 	for _, asset := range s.assets {
-		price, err := s.o.GetAssetPrice(ctx, s.opts, NewOracleAssetRequest(s.oracle, asset))
+		price, err := s.o.GetAssetPrice(ctx, s.opts, NewOracleAssetRequest(s.oracle, asset.Copy()))
 		s.Require().NoError(err, asset.String())
 		s.prices[asset.String()] = price
 	}
@@ -141,14 +141,14 @@ func (s *OracleSuite) Test02BatchPricesMatchSinglePrices() {
 		pastPrices, err := s.o.GetAssetsPrices(ctx, past, NewGetAssetsPricesRequest(s.oracle, pastAssets))
 		s.Require().NoError(err)
 		for i, asset := range pastAssets {
-			single, err := s.o.GetAssetPrice(ctx, past, NewOracleAssetRequest(s.oracle, asset))
+			single, err := s.o.GetAssetPrice(ctx, past, NewOracleAssetRequest(s.oracle, asset.Copy()))
 			s.Require().NoError(err, asset.String())
 			s.Require().Zero(pastPrices[i].Cmp(single), "%s at block %d: batch %s, single %s", asset, s.head-1_000, pastPrices[i], single)
 		}
 	}
 
 	first := s.assets[0]
-	twice, err := s.o.GetAssetsPrices(ctx, s.opts, NewGetAssetsPricesRequest(s.oracle, []*types.Address{first, s.assets[len(s.assets)-1], first}))
+	twice, err := s.o.GetAssetsPrices(ctx, s.opts, NewGetAssetsPricesRequest(s.oracle, []types.Address{*first.Copy(), *s.assets[len(s.assets)-1].Copy(), *first.Copy()}))
 	s.Require().NoError(err)
 	s.Require().Zero(twice[0].Cmp(s.prices[first.String()]))
 	s.Require().Zero(twice[1].Cmp(s.prices[s.assets[len(s.assets)-1].String()]))
@@ -167,7 +167,7 @@ func (s *OracleSuite) Test03SourcesAnswerTheOraclePrice() {
 
 	matched := 0
 	for _, asset := range s.assets {
-		source, err := s.o.GetSourceOfAsset(ctx, s.opts, NewOracleAssetRequest(s.oracle, asset))
+		source, err := s.o.GetSourceOfAsset(ctx, s.opts, NewOracleAssetRequest(s.oracle, asset.Copy()))
 		s.Require().NoError(err, asset.String())
 		price := s.prices[asset.String()]
 		if source.IsZero() {
@@ -213,10 +213,10 @@ func (s *OracleSuite) Test04AccountDataMatchesOraclePricedPositions() {
 	configs := make(map[string]*ReserveConfigurationData, len(s.assets))
 	marketDebt := new(big.Int)
 	for _, asset := range s.assets {
-		conf, err := s.dp.GetReserveConfigurationData(ctx, s.opts, NewDataProviderAssetRequest(s.data, asset))
+		conf, err := s.dp.GetReserveConfigurationData(ctx, s.opts, NewDataProviderAssetRequest(s.data, asset.Copy()))
 		s.Require().NoError(err, asset.String())
 		configs[asset.String()] = conf
-		debt, err := s.dp.GetTotalDebt(ctx, s.opts, NewDataProviderAssetRequest(s.data, asset))
+		debt, err := s.dp.GetTotalDebt(ctx, s.opts, NewDataProviderAssetRequest(s.data, asset.Copy()))
 		s.Require().NoError(err, asset.String())
 		marketDebt.Add(marketDebt, debt)
 	}
@@ -278,7 +278,7 @@ func (s *OracleSuite) Test04AccountDataMatchesOraclePricedPositions() {
 		collateral, flagged, debt := new(big.Int), new(big.Int), new(big.Int)
 		weightedLT, weightedLTV := new(big.Int), new(big.Int)
 		for _, asset := range s.assets {
-			got, err := s.dp.GetUserReserveData(ctx, s.opts, NewGetUserReserveDataRequest(s.data, asset, user))
+			got, err := s.dp.GetUserReserveData(ctx, s.opts, NewGetUserReserveDataRequest(s.data, asset.Copy(), user))
 			s.Require().NoError(err, "%s %s", user, asset)
 			conf := configs[asset.String()]
 			price := s.prices[asset.String()]
@@ -362,7 +362,7 @@ func (s *OracleSuite) Test05WrongContractsFail() {
 	codeless := types.MustNewAddressFromHex("0x00000000000000000000000000000000000Dead1")
 
 	for name, target := range map[string]*types.Address{"pool": s.pool, "codeless": codeless} {
-		price, err := s.o.GetAssetPrice(ctx, s.opts, NewOracleAssetRequest(target, s.assets[0]))
+		price, err := s.o.GetAssetPrice(ctx, s.opts, NewOracleAssetRequest(target, s.assets[0].Copy()))
 		s.Require().Error(err, "%s answered getAssetPrice with %s", name, price)
 		s.Require().Nil(price)
 		prices, err := s.o.GetAssetsPrices(ctx, s.opts, NewGetAssetsPricesRequest(target, s.assets))

@@ -13,17 +13,14 @@ import (
 func ExtractTransientApprovals(logs []core.Log) ([]TransientApprovalEvent, error) {
 	var events []TransientApprovalEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !transientApprovalEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != transientApprovalEvent.TopicCount() {
+		if !transientApprovalEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != transientApprovalEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc7674: extractTransientApprovals: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := transientApprovalEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc7674: extractTransientApprovals: logs[%d]: %w", i, err)

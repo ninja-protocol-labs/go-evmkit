@@ -269,7 +269,7 @@ func TestDecodeAllowanceWithBalanceRejectsWrongResultCount(t *testing.T) {
 }
 
 func TestDecodeTokenBalances(t *testing.T) {
-	addrs := []*types.Address{testAddr1, testAddr2}
+	addrs := []types.Address{*testAddr1, *testAddr2}
 	bal1, _ := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(1))
 	bal2, _ := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(2))
 
@@ -296,12 +296,12 @@ func TestDecodeTokenBalancesRejectsLengthMismatch(t *testing.T) {
 		[]any{true, []byte{}},
 	})
 	require.NoError(t, err)
-	_, err = DecodeTokenBalances(testToken, []*types.Address{testAddr1, testAddr2}, data)
+	_, err = DecodeTokenBalances(testToken, []types.Address{*testAddr1, *testAddr2}, data)
 	require.Error(t, err)
 }
 
 func TestDecodeAddressBalances(t *testing.T) {
-	toks := []*types.Address{testToken, testToken2}
+	toks := []types.Address{*testToken, *testToken2}
 	bal1, _ := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(3))
 	bal2, _ := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(4))
 
@@ -310,7 +310,7 @@ func TestDecodeAddressBalances(t *testing.T) {
 	insufficientSel := errInsufficientBalance.Selector()
 	insufficient := append(insufficientSel[:], insufficientArgs...)
 
-	toks = append(toks, testAddr1, testAddr2, testToken)
+	toks = append(toks, *testAddr1, *testAddr2, *testToken)
 	data, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Tuple(abi.Bool, abi.Bytes))), []any{
 		[]any{true, bal1},
 		[]any{true, bal2},
@@ -343,18 +343,18 @@ func TestDecodeAddressBalances(t *testing.T) {
 }
 
 func TestEncodeBalancePairsRejectsLengthMismatch(t *testing.T) {
-	_, err := EncodeBalancePairs([]*types.Address{testToken}, []*types.Address{testAddr1, testAddr2}, false)
+	_, err := EncodeBalancePairs([]types.Address{*testToken}, []types.Address{*testAddr1, *testAddr2}, false)
 	require.Error(t, err)
 }
 
 func TestDecodeBalancePairsRejectsLengthMismatch(t *testing.T) {
-	_, err := DecodeBalancePairs([]*types.Address{testToken}, []*types.Address{testAddr1, testAddr2}, []byte{})
+	_, err := DecodeBalancePairs([]types.Address{*testToken}, []types.Address{*testAddr1, *testAddr2}, []byte{})
 	require.Error(t, err)
 }
 
 func TestDecodeBalancePairs(t *testing.T) {
-	toks := []*types.Address{testToken, testToken, testToken2}
-	addrs := []*types.Address{testAddr1, testAddr2, testAddr2}
+	toks := []types.Address{*testToken, *testToken, *testToken2}
+	addrs := []types.Address{*testAddr1, *testAddr2, *testAddr2}
 	bal1, _ := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(1))
 	bal3, _ := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(3))
 

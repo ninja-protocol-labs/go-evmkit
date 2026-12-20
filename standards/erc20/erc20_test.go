@@ -50,7 +50,7 @@ type ERC20Suite struct {
 	signer    core.Signer
 	deployer  *deploy.NicksDeployer
 	from      *types.Address
-	tokens    []*types.Address
+	tokens    []types.Address
 	to        *types.Address
 	multicall *types.Address
 	factory   *types.Address
@@ -125,7 +125,7 @@ func (s *ERC20Suite) SetupSuite() {
 	mintFn := abi.NewFunction("mint", abi.NewTypes(abi.Address, abi.Uint256), nil)
 	runtime := fmt.Appendf(nil, "%s-%d", s.Salt, time.Now().UnixNano())
 
-	s.tokens = make([]*types.Address, s.TokenCount)
+	s.tokens = make([]types.Address, s.TokenCount)
 	for i := 0; i < s.TokenCount; i++ {
 		var salt [32]byte
 		copy(salt[:], core.Keccak256(fmt.Appendf(nil, "%s-%d", runtime, i)).Bytes())
@@ -150,7 +150,7 @@ func (s *ERC20Suite) SetupSuite() {
 
 		token, err := s.deployer.DeployAddress(deploy.NewCreate2Request(s.factory, deployment))
 		s.Require().NoError(err)
-		s.tokens[i] = token
+		s.tokens[i] = *token
 
 		s.Require().Eventually(func() bool {
 			var codeHex string
@@ -204,7 +204,7 @@ func (s *ERC20Suite) TearDownSuite() {
 
 		for _, token := range s.tokens {
 			for _, holder := range []*types.Address{s.from, s.to} {
-				balance, err := s.erc20.BalanceOf(ctx, nil, NewBalanceOfRequest(token, holder))
+				balance, err := s.erc20.BalanceOf(ctx, nil, NewBalanceOfRequest(token.Copy(), holder))
 				s.Require().NoError(err)
 				if balance.Sign() == 0 {
 					continue
@@ -213,7 +213,7 @@ func (s *ERC20Suite) TearDownSuite() {
 				calldata, err := burnFn.EncodeCall(holder, balance)
 				s.Require().NoError(err)
 
-				unsignedBurnCfg := tx.NewDynamicFeeTxConfigurator(s.from, token, big.NewInt(0), calldata)
+				unsignedBurnCfg := tx.NewDynamicFeeTxConfigurator(s.from, token.Copy(), big.NewInt(0), calldata)
 				unsignedBurn, err := tx.NewDynamicFeeTxBuilder().Build(ctx, unsignedBurnCfg, s.client)
 				s.Require().NoError(err)
 				s.Require().NoError(unsignedBurn.Sign(s.signer))
@@ -256,22 +256,22 @@ func (s *ERC20Suite) TearDownSuite() {
 
 func (s *ERC20Suite) Test01ReadMethods() {
 	for _, token := range s.tokens {
-		totalSupply, err := s.erc20.TotalSupply(s.ctx, nil, NewTotalSupplyRequest(token))
+		totalSupply, err := s.erc20.TotalSupply(s.ctx, nil, NewTotalSupplyRequest(token.Copy()))
 		s.Require().NoError(err)
 
-		balance, err := s.erc20.BalanceOf(s.ctx, nil, NewBalanceOfRequest(token, s.from))
+		balance, err := s.erc20.BalanceOf(s.ctx, nil, NewBalanceOfRequest(token.Copy(), s.from))
 		s.Require().NoError(err)
 
-		allowance, err := s.erc20.Allowance(s.ctx, nil, NewAllowanceRequest(token, s.from, s.to))
+		allowance, err := s.erc20.Allowance(s.ctx, nil, NewAllowanceRequest(token.Copy(), s.from, s.to))
 		s.Require().NoError(err)
 
-		name, err := s.erc20.Name(s.ctx, nil, NewNameRequest(token))
+		name, err := s.erc20.Name(s.ctx, nil, NewNameRequest(token.Copy()))
 		s.Require().NoError(err)
 
-		symbol, err := s.erc20.Symbol(s.ctx, nil, NewSymbolRequest(token))
+		symbol, err := s.erc20.Symbol(s.ctx, nil, NewSymbolRequest(token.Copy()))
 		s.Require().NoError(err)
 
-		decimals, err := s.erc20.Decimals(s.ctx, nil, NewDecimalsRequest(token))
+		decimals, err := s.erc20.Decimals(s.ctx, nil, NewDecimalsRequest(token.Copy()))
 		s.Require().NoError(err)
 
 		s.T().Logf("ERC20 %s Test01ReadMethods Result", token)
@@ -289,16 +289,16 @@ func (s *ERC20Suite) Test01ReadMethods() {
 
 func (s *ERC20Suite) Test02Metadata() {
 	for _, token := range s.tokens {
-		m, err := s.erc20.Metadata(s.ctx, nil, NewMetadataRequest(s.multicall, token, false))
+		m, err := s.erc20.Metadata(s.ctx, nil, NewMetadataRequest(s.multicall, token.Copy(), false))
 		s.Require().NoError(err)
 
-		name, err := s.erc20.Name(s.ctx, nil, NewNameRequest(token))
+		name, err := s.erc20.Name(s.ctx, nil, NewNameRequest(token.Copy()))
 		s.Require().NoError(err)
-		symbol, err := s.erc20.Symbol(s.ctx, nil, NewSymbolRequest(token))
+		symbol, err := s.erc20.Symbol(s.ctx, nil, NewSymbolRequest(token.Copy()))
 		s.Require().NoError(err)
-		decimals, err := s.erc20.Decimals(s.ctx, nil, NewDecimalsRequest(token))
+		decimals, err := s.erc20.Decimals(s.ctx, nil, NewDecimalsRequest(token.Copy()))
 		s.Require().NoError(err)
-		totalSupply, err := s.erc20.TotalSupply(s.ctx, nil, NewTotalSupplyRequest(token))
+		totalSupply, err := s.erc20.TotalSupply(s.ctx, nil, NewTotalSupplyRequest(token.Copy()))
 		s.Require().NoError(err)
 
 		s.Require().Equal(name, m.Name)
@@ -331,18 +331,18 @@ func (s *ERC20Suite) Test03MetadataAllowFailure() {
 
 func (s *ERC20Suite) Test04MetadataWithBalance() {
 	for _, token := range s.tokens {
-		mb, err := s.erc20.MetadataWithBalance(s.ctx, nil, NewMetadataWithBalanceRequest(s.multicall, token, s.from, false))
+		mb, err := s.erc20.MetadataWithBalance(s.ctx, nil, NewMetadataWithBalanceRequest(s.multicall, token.Copy(), s.from, false))
 		s.Require().NoError(err)
 
-		name, err := s.erc20.Name(s.ctx, nil, NewNameRequest(token))
+		name, err := s.erc20.Name(s.ctx, nil, NewNameRequest(token.Copy()))
 		s.Require().NoError(err)
-		symbol, err := s.erc20.Symbol(s.ctx, nil, NewSymbolRequest(token))
+		symbol, err := s.erc20.Symbol(s.ctx, nil, NewSymbolRequest(token.Copy()))
 		s.Require().NoError(err)
-		decimals, err := s.erc20.Decimals(s.ctx, nil, NewDecimalsRequest(token))
+		decimals, err := s.erc20.Decimals(s.ctx, nil, NewDecimalsRequest(token.Copy()))
 		s.Require().NoError(err)
-		totalSupply, err := s.erc20.TotalSupply(s.ctx, nil, NewTotalSupplyRequest(token))
+		totalSupply, err := s.erc20.TotalSupply(s.ctx, nil, NewTotalSupplyRequest(token.Copy()))
 		s.Require().NoError(err)
-		balance, err := s.erc20.BalanceOf(s.ctx, nil, NewBalanceOfRequest(token, s.from))
+		balance, err := s.erc20.BalanceOf(s.ctx, nil, NewBalanceOfRequest(token.Copy(), s.from))
 		s.Require().NoError(err)
 
 		s.Require().Equal(name, mb.Name)
@@ -379,14 +379,14 @@ func (s *ERC20Suite) Test05MetadataWithBalanceAllowFailure() {
 
 func (s *ERC20Suite) Test06AllowanceWithBalance() {
 	for _, token := range s.tokens {
-		awb, err := s.erc20.AllowanceWithBalance(s.ctx, nil, NewAllowanceWithBalanceRequest(s.multicall, token, s.from, s.to, false))
+		awb, err := s.erc20.AllowanceWithBalance(s.ctx, nil, NewAllowanceWithBalanceRequest(s.multicall, token.Copy(), s.from, s.to, false))
 		s.Require().NoError(err)
 
-		allowance, err := s.erc20.Allowance(s.ctx, nil, NewAllowanceRequest(token, s.from, s.to))
+		allowance, err := s.erc20.Allowance(s.ctx, nil, NewAllowanceRequest(token.Copy(), s.from, s.to))
 		s.Require().NoError(err)
-		ownerBalance, err := s.erc20.BalanceOf(s.ctx, nil, NewBalanceOfRequest(token, s.from))
+		ownerBalance, err := s.erc20.BalanceOf(s.ctx, nil, NewBalanceOfRequest(token.Copy(), s.from))
 		s.Require().NoError(err)
-		spenderBalance, err := s.erc20.BalanceOf(s.ctx, nil, NewBalanceOfRequest(token, s.to))
+		spenderBalance, err := s.erc20.BalanceOf(s.ctx, nil, NewBalanceOfRequest(token.Copy(), s.to))
 		s.Require().NoError(err)
 
 		s.Require().Zero(allowance.Cmp(awb.Value))
@@ -420,20 +420,20 @@ func (s *ERC20Suite) Test07AllowanceWithBalanceAllowFailure() {
 }
 
 func (s *ERC20Suite) Test08TokenBalances() {
-	addresses := []*types.Address{s.from, s.to}
+	addresses := []types.Address{*s.from, *s.to}
 
 	for _, token := range s.tokens {
-		tb, err := s.erc20.TokenBalances(s.ctx, nil, NewTokenBalancesRequest(s.multicall, token, addresses, false))
+		tb, err := s.erc20.TokenBalances(s.ctx, nil, NewTokenBalancesRequest(s.multicall, token.Copy(), addresses, false))
 		s.Require().NoError(err)
-		s.Require().True(tb.Token.Equal(token))
+		s.Require().True(tb.Token.Equal(&token))
 		s.Require().Len(tb.Addresses, len(addresses))
 
 		s.T().Logf("ERC20 %s Test08TokenBalances Result", token)
 		for i, addr := range addresses {
-			balance, err := s.erc20.BalanceOf(s.ctx, nil, NewBalanceOfRequest(token, addr))
+			balance, err := s.erc20.BalanceOf(s.ctx, nil, NewBalanceOfRequest(token.Copy(), addr.Copy()))
 			s.Require().NoError(err)
 
-			s.Require().True(tb.Addresses[i].Address.Equal(addr))
+			s.Require().True(tb.Addresses[i].Address.Equal(&addr))
 			s.Require().Zero(balance.Cmp(tb.Addresses[i].Amount))
 			s.T().Logf("\t%s: %s", addr, tb.Addresses[i].Amount)
 		}
@@ -449,10 +449,10 @@ func (s *ERC20Suite) Test09AddressBalances() {
 
 		s.T().Logf("ERC20 %s Test09AddressBalances Result", addr)
 		for i, token := range s.tokens {
-			balance, err := s.erc20.BalanceOf(s.ctx, nil, NewBalanceOfRequest(token, addr))
+			balance, err := s.erc20.BalanceOf(s.ctx, nil, NewBalanceOfRequest(token.Copy(), addr))
 			s.Require().NoError(err)
 
-			s.Require().True(ab.Tokens[i].Token.Equal(token))
+			s.Require().True(ab.Tokens[i].Token.Equal(&token))
 			s.Require().Zero(balance.Cmp(ab.Tokens[i].Amount))
 			s.T().Logf("\t%s: %s", token, ab.Tokens[i].Amount)
 		}
@@ -461,9 +461,9 @@ func (s *ERC20Suite) Test09AddressBalances() {
 
 func (s *ERC20Suite) Test10BalancePairs() {
 	for _, addr := range []*types.Address{s.from, s.to} {
-		addresses := make([]*types.Address, len(s.tokens))
+		addresses := make([]types.Address, len(s.tokens))
 		for i := range addresses {
-			addresses[i] = addr
+			addresses[i] = *addr
 		}
 
 		pairs, err := s.erc20.BalancePairs(s.ctx, nil, NewBalancePairsRequest(s.multicall, s.tokens, addresses, false))
@@ -472,11 +472,11 @@ func (s *ERC20Suite) Test10BalancePairs() {
 
 		s.T().Logf("ERC20 Test10BalancePairs Result")
 		for i, pair := range pairs {
-			balance, err := s.erc20.BalanceOf(s.ctx, nil, NewBalanceOfRequest(s.tokens[i], addresses[i]))
+			balance, err := s.erc20.BalanceOf(s.ctx, nil, NewBalanceOfRequest(s.tokens[i].Copy(), addresses[i].Copy()))
 			s.Require().NoError(err)
 
-			s.Require().True(pair.Token.Equal(s.tokens[i]))
-			s.Require().True(pair.Address.Equal(addresses[i]))
+			s.Require().True(pair.Token.Equal(&s.tokens[i]))
+			s.Require().True(pair.Address.Equal(&addresses[i]))
 			s.Require().Zero(balance.Cmp(pair.Amount))
 			s.T().Logf("\t%s / %s: %s", pair.Token, pair.Address, pair.Amount)
 		}
@@ -486,11 +486,11 @@ func (s *ERC20Suite) Test10BalancePairs() {
 func (s *ERC20Suite) Test11Transfer() {
 	befores := make([]*big.Int, len(s.tokens))
 	for i, token := range s.tokens {
-		before, err := s.erc20.BalanceOf(s.ctx, nil, NewBalanceOfRequest(token, s.to))
+		before, err := s.erc20.BalanceOf(s.ctx, nil, NewBalanceOfRequest(token.Copy(), s.to))
 		s.Require().NoError(err)
 		befores[i] = before
 
-		ok, err := s.erc20.CallTransfer(s.ctx, bind.NewCallOptions().WithFrom(s.from), NewTransferRequest(token, s.to, s.value))
+		ok, err := s.erc20.CallTransfer(s.ctx, bind.NewCallOptions().WithFrom(s.from), NewTransferRequest(token.Copy(), s.to, s.value))
 		s.Require().NoError(err)
 		s.Require().True(ok)
 	}
@@ -503,7 +503,7 @@ func (s *ERC20Suite) Test11Transfer() {
 			tmpl.WithNonce(txs[0].AddressNonce() + uint64(i))
 		}
 
-		signed, err := s.erc20.Transfer(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewTransferRequest(token, s.to, s.value))
+		signed, err := s.erc20.Transfer(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewTransferRequest(token.Copy(), s.to, s.value))
 		s.Require().NoError(err)
 		hash, err := signed.Hash()
 		s.Require().NoError(err)
@@ -523,7 +523,7 @@ func (s *ERC20Suite) Test11Transfer() {
 		transfers, err := ExtractTransfers(receipt.Logs)
 		s.Require().NoError(err)
 		s.Require().Len(transfers, 1)
-		s.Require().True(transfers[0].Contract.Equal(token))
+		s.Require().True(transfers[0].Contract.Equal(&token))
 		s.Require().True(transfers[0].From.Equal(s.from))
 		s.Require().True(transfers[0].To.Equal(s.to))
 		s.Require().Zero(s.value.Cmp(transfers[0].Value))
@@ -531,7 +531,7 @@ func (s *ERC20Suite) Test11Transfer() {
 		want := new(big.Int).Add(befores[i], s.value)
 		var after *big.Int
 		s.Require().Eventually(func() bool {
-			after, err = s.erc20.BalanceOf(s.ctx, nil, NewBalanceOfRequest(token, s.to))
+			after, err = s.erc20.BalanceOf(s.ctx, nil, NewBalanceOfRequest(token.Copy(), s.to))
 			return err == nil && want.Cmp(after) == 0
 		}, 10*time.Second, 500*time.Millisecond, "balance not visible after transfer")
 
@@ -551,13 +551,13 @@ func (s *ERC20Suite) Test11Transfer() {
 
 func (s *ERC20Suite) Test12TransferInsufficientBalance() {
 	for _, token := range s.tokens {
-		decimals, err := s.erc20.Decimals(s.ctx, nil, NewDecimalsRequest(token))
+		decimals, err := s.erc20.Decimals(s.ctx, nil, NewDecimalsRequest(token.Copy()))
 		s.Require().NoError(err)
 
 		scale := new(big.Int).Exp(big.NewInt(10), big.NewInt(int64(decimals)), nil)
 		huge := new(big.Int).Mul(big.NewInt(100_000_000), scale)
 
-		ok, err := s.erc20.CallTransfer(s.ctx, bind.NewCallOptions().WithFrom(s.from), NewTransferRequest(token, s.to, huge))
+		ok, err := s.erc20.CallTransfer(s.ctx, bind.NewCallOptions().WithFrom(s.from), NewTransferRequest(token.Copy(), s.to, huge))
 		s.Require().Error(err)
 		s.Require().False(ok)
 		s.Require().ErrorIs(err, ErrInsufficientBalance)
@@ -577,7 +577,7 @@ func (s *ERC20Suite) Test12TransferInsufficientBalance() {
 
 func (s *ERC20Suite) Test13Approve() {
 	for _, token := range s.tokens {
-		ok, err := s.erc20.CallApprove(s.ctx, bind.NewCallOptions().WithFrom(s.from), NewApproveRequest(token, s.to, s.value))
+		ok, err := s.erc20.CallApprove(s.ctx, bind.NewCallOptions().WithFrom(s.from), NewApproveRequest(token.Copy(), s.to, s.value))
 		s.Require().NoError(err)
 		s.Require().True(ok)
 	}
@@ -590,7 +590,7 @@ func (s *ERC20Suite) Test13Approve() {
 			tmpl.WithNonce(txs[0].AddressNonce() + uint64(i))
 		}
 
-		signed, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewApproveRequest(token, s.to, s.value))
+		signed, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewApproveRequest(token.Copy(), s.to, s.value))
 		s.Require().NoError(err)
 		hash, err := signed.Hash()
 		s.Require().NoError(err)
@@ -610,14 +610,14 @@ func (s *ERC20Suite) Test13Approve() {
 		approvals, err := ExtractApprovals(receipt.Logs)
 		s.Require().NoError(err)
 		s.Require().Len(approvals, 1)
-		s.Require().True(approvals[0].Contract.Equal(token))
+		s.Require().True(approvals[0].Contract.Equal(&token))
 		s.Require().True(approvals[0].Owner.Equal(s.from))
 		s.Require().True(approvals[0].Spender.Equal(s.to))
 		s.Require().Zero(s.value.Cmp(approvals[0].Value))
 
 		var allowance *big.Int
 		s.Require().Eventually(func() bool {
-			allowance, err = s.erc20.Allowance(s.ctx, nil, NewAllowanceRequest(token, s.from, s.to))
+			allowance, err = s.erc20.Allowance(s.ctx, nil, NewAllowanceRequest(token.Copy(), s.from, s.to))
 			return err == nil && s.value.Cmp(allowance) == 0
 		}, 10*time.Second, 500*time.Millisecond, "allowance not visible after approve")
 
@@ -642,7 +642,7 @@ func (s *ERC20Suite) Test14TransferFrom() {
 			tmpl.WithNonce(approveTxs[0].AddressNonce() + uint64(i))
 		}
 
-		signed, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewApproveRequest(token, s.from, s.value))
+		signed, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewApproveRequest(token.Copy(), s.from, s.value))
 		s.Require().NoError(err)
 		hash, err := signed.Hash()
 		s.Require().NoError(err)
@@ -666,7 +666,7 @@ func (s *ERC20Suite) Test14TransferFrom() {
 		s.Require().Zero(s.value.Cmp(approvals[0].Value))
 
 		s.Require().Eventually(func() bool {
-			allowances[i], err = s.erc20.Allowance(s.ctx, nil, NewAllowanceRequest(token, s.from, s.from))
+			allowances[i], err = s.erc20.Allowance(s.ctx, nil, NewAllowanceRequest(token.Copy(), s.from, s.from))
 			return err == nil && s.value.Cmp(allowances[i]) == 0
 		}, 10*time.Second, 500*time.Millisecond, "allowance not visible after approve")
 	}
@@ -679,7 +679,7 @@ func (s *ERC20Suite) Test14TransferFrom() {
 			tmpl.WithNonce(transferTxs[0].AddressNonce() + uint64(i))
 		}
 
-		signed, err := s.erc20.TransferFrom(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewTransferFromRequest(token, s.from, s.to, s.value))
+		signed, err := s.erc20.TransferFrom(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewTransferFromRequest(token.Copy(), s.from, s.to, s.value))
 		s.Require().NoError(err)
 		hash, err := signed.Hash()
 		s.Require().NoError(err)
@@ -701,7 +701,7 @@ func (s *ERC20Suite) Test14TransferFrom() {
 		transfers, err := ExtractTransfers(receipt.Logs)
 		s.Require().NoError(err)
 		s.Require().Len(transfers, 1)
-		s.Require().True(transfers[0].Contract.Equal(token))
+		s.Require().True(transfers[0].Contract.Equal(&token))
 		s.Require().True(transfers[0].From.Equal(s.from))
 		s.Require().True(transfers[0].To.Equal(s.to))
 		s.Require().Zero(s.value.Cmp(transfers[0].Value))
@@ -732,7 +732,7 @@ func (s *ERC20Suite) Test15TransferFromInsufficientAllowance() {
 	sender := types.DeadAddress()
 
 	for _, token := range s.tokens {
-		ok, err := s.erc20.CallTransferFrom(s.ctx, bind.NewCallOptions().WithFrom(sender), NewTransferFromRequest(token, s.from, s.to, s.value))
+		ok, err := s.erc20.CallTransferFrom(s.ctx, bind.NewCallOptions().WithFrom(sender), NewTransferFromRequest(token.Copy(), s.from, s.to, s.value))
 		s.Require().Error(err)
 		s.Require().False(ok)
 		s.Require().ErrorIs(err, ErrInsufficientAllowance)
@@ -755,7 +755,7 @@ func (s *ERC20Suite) Test16ApproveInvalidSpender() {
 	spender := types.ZeroAddress()
 
 	for _, token := range s.tokens {
-		ok, err := s.erc20.CallApprove(s.ctx, bind.NewCallOptions().WithFrom(s.from), NewApproveRequest(token, spender, s.value))
+		ok, err := s.erc20.CallApprove(s.ctx, bind.NewCallOptions().WithFrom(s.from), NewApproveRequest(token.Copy(), spender, s.value))
 		s.Require().Error(err)
 		s.Require().False(ok)
 		s.Require().ErrorIs(err, ErrInvalidSpender)
@@ -774,13 +774,13 @@ func (s *ERC20Suite) Test16ApproveInvalidSpender() {
 }
 
 func (s *ERC20Suite) Test17AddressBalancesAllowFailure() {
-	tokens := []*types.Address{s.tokens[0], s.multicall}
+	tokens := []types.Address{*s.tokens[0].Copy(), *s.multicall}
 
 	ab, err := s.erc20.AddressBalances(s.ctx, nil, NewAddressBalancesRequest(s.multicall, s.from, tokens, true))
 	s.Require().NoError(err)
 	s.Require().Len(ab.Tokens, 2)
 
-	balance, err := s.erc20.BalanceOf(s.ctx, nil, NewBalanceOfRequest(tokens[0], s.from))
+	balance, err := s.erc20.BalanceOf(s.ctx, nil, NewBalanceOfRequest(tokens[0].Copy(), s.from))
 	s.Require().NoError(err)
 	s.Require().Zero(balance.Cmp(ab.Tokens[0].Amount))
 	s.Require().NoError(ab.Tokens[0].Err)

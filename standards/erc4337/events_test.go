@@ -22,10 +22,10 @@ func TestExtractRealSepoliaDeploymentBundle(t *testing.T) {
 	logs := []core.Log{
 		{
 			Address: entryPoint,
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0xd51a9c61267aa6196961883ecf5ff2da6619c37dac0fa92122513fb32c032d2d"),
-				types.MustNewHashFromHex("0xdd2a95ee82d325baa0c3ac0b77fd76c9264fd08aa5e4c5c0ff05c57acb241893"),
-				types.MustNewHashFromHex("0x000000000000000000000000d0787cada23ef5999b43fa50e862829cc684e52a"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0xd51a9c61267aa6196961883ecf5ff2da6619c37dac0fa92122513fb32c032d2d"),
+				*types.MustNewHashFromHex("0xdd2a95ee82d325baa0c3ac0b77fd76c9264fd08aa5e4c5c0ff05c57acb241893"),
+				*types.MustNewHashFromHex("0x000000000000000000000000d0787cada23ef5999b43fa50e862829cc684e52a"),
 			},
 			Data:        deployedData,
 			BlockNumber: 12301770,
@@ -34,7 +34,7 @@ func TestExtractRealSepoliaDeploymentBundle(t *testing.T) {
 		},
 		{
 			Address:     entryPoint,
-			Topics:      []*types.Hash{types.MustNewHashFromHex("0xbb47ee3e183a558b1a2ff0874b079f3fc5478b7454eacf2bfc5af2ff5878f972")},
+			Topics:      []types.Hash{*types.MustNewHashFromHex("0xbb47ee3e183a558b1a2ff0874b079f3fc5478b7454eacf2bfc5af2ff5878f972")},
 			Data:        []byte{},
 			BlockNumber: 12301770,
 			TxHash:      txHash,
@@ -42,11 +42,11 @@ func TestExtractRealSepoliaDeploymentBundle(t *testing.T) {
 		},
 		{
 			Address: entryPoint,
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0x49628fd1471006c1482da88028e9ce4dbb080b815c9b0344d39e5a8e6ec1419f"),
-				types.MustNewHashFromHex("0xdd2a95ee82d325baa0c3ac0b77fd76c9264fd08aa5e4c5c0ff05c57acb241893"),
-				types.MustNewHashFromHex("0x000000000000000000000000d0787cada23ef5999b43fa50e862829cc684e52a"),
-				types.MustNewHashFromHex("0x0000000000000000000000005acb6c640a1e825180bcd73aab67d12e2f27fd15"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0x49628fd1471006c1482da88028e9ce4dbb080b815c9b0344d39e5a8e6ec1419f"),
+				*types.MustNewHashFromHex("0xdd2a95ee82d325baa0c3ac0b77fd76c9264fd08aa5e4c5c0ff05c57acb241893"),
+				*types.MustNewHashFromHex("0x000000000000000000000000d0787cada23ef5999b43fa50e862829cc684e52a"),
+				*types.MustNewHashFromHex("0x0000000000000000000000005acb6c640a1e825180bcd73aab67d12e2f27fd15"),
 			},
 			Data:        eventData,
 			BlockNumber: 12301770,
@@ -118,10 +118,10 @@ func TestExtractRealSepoliaRevertReasons(t *testing.T) {
 	logs := []core.Log{
 		{
 			Address: entryPoint,
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0x1c4fada7374c0a9ee8841fc38afe82932dc0f8e69012e927f061a8bae611a201"),
-				types.MustNewHashFromHex("0x6d3c2ad357e92eeec11ee032ecfeb8757943c81ebda38a8f489d75bf13b3374a"),
-				types.MustNewHashFromHex("0x0000000000000000000000008961cbbc4d01347f6b6f4e21a7780d33817a78a9"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0x1c4fada7374c0a9ee8841fc38afe82932dc0f8e69012e927f061a8bae611a201"),
+				*types.MustNewHashFromHex("0x6d3c2ad357e92eeec11ee032ecfeb8757943c81ebda38a8f489d75bf13b3374a"),
+				*types.MustNewHashFromHex("0x0000000000000000000000008961cbbc4d01347f6b6f4e21a7780d33817a78a9"),
 			},
 			Data:        revertData,
 			BlockNumber: 12286374,
@@ -130,11 +130,11 @@ func TestExtractRealSepoliaRevertReasons(t *testing.T) {
 		},
 		{
 			Address: entryPoint,
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0x49628fd1471006c1482da88028e9ce4dbb080b815c9b0344d39e5a8e6ec1419f"),
-				types.MustNewHashFromHex("0x6d3c2ad357e92eeec11ee032ecfeb8757943c81ebda38a8f489d75bf13b3374a"),
-				types.MustNewHashFromHex("0x0000000000000000000000008961cbbc4d01347f6b6f4e21a7780d33817a78a9"),
-				types.MustNewHashFromHex("0x0000000000000000000000003ba9a96ee3eff3a69e2b18886acf52027eff8966"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0x49628fd1471006c1482da88028e9ce4dbb080b815c9b0344d39e5a8e6ec1419f"),
+				*types.MustNewHashFromHex("0x6d3c2ad357e92eeec11ee032ecfeb8757943c81ebda38a8f489d75bf13b3374a"),
+				*types.MustNewHashFromHex("0x0000000000000000000000008961cbbc4d01347f6b6f4e21a7780d33817a78a9"),
+				*types.MustNewHashFromHex("0x0000000000000000000000003ba9a96ee3eff3a69e2b18886acf52027eff8966"),
 			},
 			Data:        failedData,
 			BlockNumber: 12286374,
@@ -143,10 +143,10 @@ func TestExtractRealSepoliaRevertReasons(t *testing.T) {
 		},
 		{
 			Address: entryPoint,
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0xf62676f440ff169a3a9afdbf812e89e7f95975ee8e5c31214ffdef631c5f4792"),
-				types.MustNewHashFromHex("0x5d2539e8ec262e59056c07f200e357430e19a32987fa7ad1898eada644b7590f"),
-				types.MustNewHashFromHex("0x000000000000000000000000391619c39b3a7259a46b4f763fa0aaa9a12bffd5"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0xf62676f440ff169a3a9afdbf812e89e7f95975ee8e5c31214ffdef631c5f4792"),
+				*types.MustNewHashFromHex("0x5d2539e8ec262e59056c07f200e357430e19a32987fa7ad1898eada644b7590f"),
+				*types.MustNewHashFromHex("0x000000000000000000000000391619c39b3a7259a46b4f763fa0aaa9a12bffd5"),
 			},
 			Data:        postOpData,
 			BlockNumber: 12299616,
@@ -193,7 +193,7 @@ func TestExtractRealSepoliaStakeManagerLogs(t *testing.T) {
 	logs := []core.Log{
 		{
 			Address:     entryPoint,
-			Topics:      []*types.Hash{types.MustNewHashFromHex("0xd1c19fbcd4551a5edfb66d43d2e337c04837afda3482b42bdf569a8fccdae5fb"), types.MustNewHashFromHex("0x000000000000000000000000cb40972a8c75ffd2cb9baff60acb21427de66162")},
+			Topics:      []types.Hash{*types.MustNewHashFromHex("0xd1c19fbcd4551a5edfb66d43d2e337c04837afda3482b42bdf569a8fccdae5fb"), *types.MustNewHashFromHex("0x000000000000000000000000cb40972a8c75ffd2cb9baff60acb21427de66162")},
 			Data:        withdrawnData,
 			BlockNumber: 12256400,
 			TxHash:      types.MustNewHashFromHex("0x4137a74027bdb5ead7ad2039dceb1f669f714c6c70ce7bd8d8033ced83fb8041"),
@@ -201,7 +201,7 @@ func TestExtractRealSepoliaStakeManagerLogs(t *testing.T) {
 		},
 		{
 			Address:     entryPoint,
-			Topics:      []*types.Hash{types.MustNewHashFromHex("0xa5ae833d0bb1dcd632d98a8b70973e8516812898e19bf27b70071ebc8dc52c01"), types.MustNewHashFromHex("0x000000000000000000000000fafa252ee2829a9d61100d9252706eb75f23bf14")},
+			Topics:      []types.Hash{*types.MustNewHashFromHex("0xa5ae833d0bb1dcd632d98a8b70973e8516812898e19bf27b70071ebc8dc52c01"), *types.MustNewHashFromHex("0x000000000000000000000000fafa252ee2829a9d61100d9252706eb75f23bf14")},
 			Data:        lockedData,
 			BlockNumber: 12277940,
 			TxHash:      types.MustNewHashFromHex("0xd788f9180071d973c1c3ac919e05fcc3a08fb7a1fa07c75f22f34c2122de648d"),
@@ -209,7 +209,7 @@ func TestExtractRealSepoliaStakeManagerLogs(t *testing.T) {
 		},
 		{
 			Address:     entryPoint,
-			Topics:      []*types.Hash{types.MustNewHashFromHex("0x2da466a7b24304f47e87fa2e1e5a81b9831ce54fec19055ce277ca2f39ba42c4"), types.MustNewHashFromHex("0x000000000000000000000000b93f01d3e3dd2ad02655d7daa212901b784d7410")},
+			Topics:      []types.Hash{*types.MustNewHashFromHex("0x2da466a7b24304f47e87fa2e1e5a81b9831ce54fec19055ce277ca2f39ba42c4"), *types.MustNewHashFromHex("0x000000000000000000000000b93f01d3e3dd2ad02655d7daa212901b784d7410")},
 			Data:        depositedData,
 			BlockNumber: 12301518,
 			TxHash:      types.MustNewHashFromHex("0x421ac969925e8d1f0fcdb2203258510097bf4fb237517131d56242a381670a14"),
@@ -256,10 +256,10 @@ func TestExtractEncodedLogs(t *testing.T) {
 	stakeWithdrawnData, err := abi.Pack(abi.NewTypes(abi.Address, abi.Uint256), other, big.NewInt(500))
 	require.NoError(t, err)
 	logs := []core.Log{
-		{Address: entryPoint, Topics: []*types.Hash{types.MustNewHashFromHex("0x67b4fa9642f42120bf031f3051d1824b0fe25627945b27b8a6a65d5761d5482e"), userOpHash, accountTopic}, Data: prefundData},
-		{Address: entryPoint, Topics: []*types.Hash{types.MustNewHashFromHex("0x575ff3acadd5ab348fe1855e217e0f3678f8d767d7494c9f9fefbee2e17cca4d"), accountTopic}, Data: []byte{}},
-		{Address: entryPoint, Topics: []*types.Hash{types.MustNewHashFromHex("0xfa9b3c14cc825c412c9ed81b3ba365a5b459439403f18829e572ed53a4180f0a"), accountTopic}, Data: unlockData},
-		{Address: entryPoint, Topics: []*types.Hash{types.MustNewHashFromHex("0xb7c918e0e249f999e965cafeb6c664271b3f4317d296461500e71da39f0cbda3"), accountTopic}, Data: stakeWithdrawnData},
+		{Address: entryPoint, Topics: []types.Hash{*types.MustNewHashFromHex("0x67b4fa9642f42120bf031f3051d1824b0fe25627945b27b8a6a65d5761d5482e"), *userOpHash, *accountTopic}, Data: prefundData},
+		{Address: entryPoint, Topics: []types.Hash{*types.MustNewHashFromHex("0x575ff3acadd5ab348fe1855e217e0f3678f8d767d7494c9f9fefbee2e17cca4d"), *accountTopic}, Data: []byte{}},
+		{Address: entryPoint, Topics: []types.Hash{*types.MustNewHashFromHex("0xfa9b3c14cc825c412c9ed81b3ba365a5b459439403f18829e572ed53a4180f0a"), *accountTopic}, Data: unlockData},
+		{Address: entryPoint, Topics: []types.Hash{*types.MustNewHashFromHex("0xb7c918e0e249f999e965cafeb6c664271b3f4317d296461500e71da39f0cbda3"), *accountTopic}, Data: stakeWithdrawnData},
 	}
 
 	prefunds, err := ExtractUserOperationPrefundTooLows(logs)
@@ -296,11 +296,11 @@ func TestExtractSkipsAndRejects(t *testing.T) {
 
 	skipped := []core.Log{
 		{Address: entryPoint},
-		{Address: entryPoint, Topics: []*types.Hash{nil}},
-		{Address: entryPoint, Topics: []*types.Hash{depositedTopic}, Data: make([]byte, 32)},
-		{Address: entryPoint, Topics: []*types.Hash{depositedTopic, word, word}, Data: make([]byte, 32)},
-		{Address: entryPoint, Topics: []*types.Hash{userOperationTopic, word, word}, Data: make([]byte, 128)},
-		{Address: entryPoint, Topics: []*types.Hash{word, word}, Data: make([]byte, 32)},
+		{Address: entryPoint, Topics: []types.Hash{{}}},
+		{Address: entryPoint, Topics: []types.Hash{*depositedTopic}, Data: make([]byte, 32)},
+		{Address: entryPoint, Topics: []types.Hash{*depositedTopic, *word, *word}, Data: make([]byte, 32)},
+		{Address: entryPoint, Topics: []types.Hash{*userOperationTopic, *word, *word}, Data: make([]byte, 128)},
+		{Address: entryPoint, Topics: []types.Hash{*word, *word}, Data: make([]byte, 32)},
 	}
 	deposits, err := ExtractDeposits(skipped)
 	require.NoError(t, err)
@@ -309,16 +309,16 @@ func TestExtractSkipsAndRejects(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, events)
 
-	deposits, err = ExtractDeposits([]core.Log{{Address: entryPoint, Topics: []*types.Hash{depositedTopic, word}, Data: make([]byte, 31)}})
+	deposits, err = ExtractDeposits([]core.Log{{Address: entryPoint, Topics: []types.Hash{*depositedTopic, *word}, Data: make([]byte, 31)}})
 	require.ErrorContains(t, err, "erc4337: extractDeposits: logs[0]: ")
 	require.Nil(t, deposits)
 	badBool := make([]byte, 128)
 	badBool[63] = 2
-	events, err = ExtractUserOperationEvents([]core.Log{{Address: entryPoint, Topics: []*types.Hash{userOperationTopic, word, word, word}, Data: badBool}})
+	events, err = ExtractUserOperationEvents([]core.Log{{Address: entryPoint, Topics: []types.Hash{*userOperationTopic, *word, *word, *word}, Data: badBool}})
 	require.ErrorContains(t, err, "erc4337: extractUserOperationEvents: logs[0]: ")
 	require.Nil(t, events)
 	dirtyAddress := types.MustNewHashFromHex("0x010000000000000000000000b93f01d3e3dd2ad02655d7daa212901b784d7410")
-	deposits, err = ExtractDeposits([]core.Log{{Address: entryPoint, Topics: []*types.Hash{depositedTopic, dirtyAddress}, Data: make([]byte, 32)}})
+	deposits, err = ExtractDeposits([]core.Log{{Address: entryPoint, Topics: []types.Hash{*depositedTopic, *dirtyAddress}, Data: make([]byte, 32)}})
 	require.ErrorContains(t, err, "erc4337: extractDeposits: logs[0]: ")
 	require.Nil(t, deposits)
 }

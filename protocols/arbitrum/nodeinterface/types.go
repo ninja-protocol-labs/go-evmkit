@@ -173,10 +173,10 @@ func (r *AuthorizationPosterGasRequest) Validate() error {
 type OutboxProof struct {
 	Send  *types.Hash
 	Root  *types.Hash
-	Proof []*types.Hash
+	Proof []types.Hash
 }
 
-func NewOutboxProof(send, root *types.Hash, proof []*types.Hash) *OutboxProof {
+func NewOutboxProof(send, root *types.Hash, proof []types.Hash) *OutboxProof {
 	return &OutboxProof{
 		Send:  send,
 		Root:  root,
@@ -186,7 +186,7 @@ func NewOutboxProof(send, root *types.Hash, proof []*types.Hash) *OutboxProof {
 
 // LegacyMessageBatchProof is legacyLookupMessageBatchProof's result for a pre-Nitro (classic) outgoing message.
 type LegacyMessageBatchProof struct {
-	Proof         []*types.Hash
+	Proof         []types.Hash
 	Path          *big.Int
 	L2Sender      *types.Address
 	L1Dest        *types.Address
@@ -197,7 +197,7 @@ type LegacyMessageBatchProof struct {
 	CalldataForL1 []byte
 }
 
-func NewLegacyMessageBatchProof(proof []*types.Hash, path *big.Int, l2Sender, l1Dest *types.Address, l2Block, l1Block, timestamp, amount *big.Int, calldataForL1 []byte) *LegacyMessageBatchProof {
+func NewLegacyMessageBatchProof(proof []types.Hash, path *big.Int, l2Sender, l1Dest *types.Address, l2Block, l1Block, timestamp, amount *big.Int, calldataForL1 []byte) *LegacyMessageBatchProof {
 	return &LegacyMessageBatchProof{
 		Proof:         proof,
 		Path:          path,

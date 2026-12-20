@@ -593,12 +593,12 @@ type V2SwapExactInInput struct {
 	Recipient      *types.Address
 	AmountIn       *big.Int
 	AmountOutMin   *big.Int
-	Path           []*types.Address
+	Path           []types.Address
 	PayerIsUser    bool
 	MinHopPriceX36 []*big.Int
 }
 
-func NewV2SwapExactInInput(recipient *types.Address, amountIn, amountOutMin *big.Int, path []*types.Address, payerIsUser bool, minHopPriceX36 []*big.Int) *V2SwapExactInInput {
+func NewV2SwapExactInInput(recipient *types.Address, amountIn, amountOutMin *big.Int, path []types.Address, payerIsUser bool, minHopPriceX36 []*big.Int) *V2SwapExactInInput {
 	return &V2SwapExactInInput{
 		Recipient:      recipient,
 		AmountIn:       amountIn,
@@ -638,12 +638,6 @@ func (in *V2SwapExactInInput) Validate() error {
 
 	if len(in.Path) < 2 {
 		return fmt.Errorf("%w: path needs at least 2 tokens, got %d", bind.ErrInvalidRequest, len(in.Path))
-	}
-
-	for i, a := range in.Path {
-		if a == nil {
-			return fmt.Errorf("%w: path[%d] is nil", bind.ErrInvalidRequest, i)
-		}
 	}
 
 	if len(in.MinHopPriceX36) != 0 && len(in.MinHopPriceX36) != len(in.Path)-1 {
@@ -690,12 +684,12 @@ type V2SwapExactOutInput struct {
 	Recipient      *types.Address
 	AmountOut      *big.Int
 	AmountInMax    *big.Int
-	Path           []*types.Address
+	Path           []types.Address
 	PayerIsUser    bool
 	MinHopPriceX36 []*big.Int
 }
 
-func NewV2SwapExactOutInput(recipient *types.Address, amountOut, amountInMax *big.Int, path []*types.Address, payerIsUser bool, minHopPriceX36 []*big.Int) *V2SwapExactOutInput {
+func NewV2SwapExactOutInput(recipient *types.Address, amountOut, amountInMax *big.Int, path []types.Address, payerIsUser bool, minHopPriceX36 []*big.Int) *V2SwapExactOutInput {
 	return &V2SwapExactOutInput{
 		Recipient:      recipient,
 		AmountOut:      amountOut,
@@ -735,12 +729,6 @@ func (in *V2SwapExactOutInput) Validate() error {
 
 	if len(in.Path) < 2 {
 		return fmt.Errorf("%w: path needs at least 2 tokens, got %d", bind.ErrInvalidRequest, len(in.Path))
-	}
-
-	for i, a := range in.Path {
-		if a == nil {
-			return fmt.Errorf("%w: path[%d] is nil", bind.ErrInvalidRequest, i)
-		}
 	}
 
 	if len(in.MinHopPriceX36) != 0 && len(in.MinHopPriceX36) != len(in.Path)-1 {

@@ -722,7 +722,7 @@ func (s *UniversalRouterSuite) TearDownSuite() {
 			holders = append(holders, core.PubkeyToAddress(authorityKey.PublicKey()))
 		}
 		for _, holder := range holders {
-			balances, err := s.erc20.AddressBalances(ctx, nil, erc20.NewAddressBalancesRequest(s.multicall, holder, []*types.Address{s.currency0, s.currency1}, false))
+			balances, err := s.erc20.AddressBalances(ctx, nil, erc20.NewAddressBalancesRequest(s.multicall, holder, []types.Address{*s.currency0, *s.currency1}, false))
 			s.Require().NoError(err)
 
 			var lastBlock uint64
@@ -757,7 +757,7 @@ func (s *UniversalRouterSuite) TearDownSuite() {
 
 			var remaining *erc20.AddressBalances
 			s.Require().Eventually(func() bool {
-				remaining, err = s.erc20.AddressBalances(ctx, bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(lastBlock)), erc20.NewAddressBalancesRequest(s.multicall, holder, []*types.Address{s.currency0, s.currency1}, false))
+				remaining, err = s.erc20.AddressBalances(ctx, bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(lastBlock)), erc20.NewAddressBalancesRequest(s.multicall, holder, []types.Address{*s.currency0, *s.currency1}, false))
 				return err == nil
 			}, 20*time.Second, s.ReceiptPollInterval, "balances not readable after burning")
 			for _, tb := range remaining.Tokens {
@@ -913,10 +913,10 @@ func (s *UniversalRouterSuite) Test03Permit2PermitAndV4SwapExactInSingle() {
 
 	var after *erc20.AddressBalances
 	s.Require().Eventually(func() bool {
-		after, err = s.erc20.AddressBalances(s.T().Context(), atBlock, erc20.NewAddressBalancesRequest(s.multicall, s.from, []*types.Address{s.currency0, s.currency1}, false))
+		after, err = s.erc20.AddressBalances(s.T().Context(), atBlock, erc20.NewAddressBalancesRequest(s.multicall, s.from, []types.Address{*s.currency0, *s.currency1}, false))
 		return err == nil
 	}, 20*time.Second, s.ReceiptPollInterval, "balances not readable at the receipt block")
-	before, err := s.erc20.AddressBalances(s.T().Context(), beforeAt, erc20.NewAddressBalancesRequest(s.multicall, s.from, []*types.Address{s.currency0, s.currency1}, false))
+	before, err := s.erc20.AddressBalances(s.T().Context(), beforeAt, erc20.NewAddressBalancesRequest(s.multicall, s.from, []types.Address{*s.currency0, *s.currency1}, false))
 	s.Require().NoError(err)
 
 	s.Require().Zero(new(big.Int).Add(before.Tokens[0].Amount, swaps[0].Amount0).Cmp(after.Tokens[0].Amount), "currency0 balance didn't move by exactly amount0")
@@ -1478,7 +1478,7 @@ func (s *UniversalRouterSuite) Test18Permit2TransfersAndPayments() {
 
 	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
 	beforeAt := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber - 1))
-	tokens := []*types.Address{s.currency0, s.currency1}
+	tokens := []types.Address{*s.currency0, *s.currency1}
 
 	var userAfter *erc20.AddressBalances
 	s.Require().Eventually(func() bool {
@@ -1644,7 +1644,7 @@ func (s *UniversalRouterSuite) Test21V3SwapExactIn() {
 	sig, err := permitSingle.Sign(permit2.NewDomain(s.ChainID, s.permit2Contract), s.signer)
 	s.Require().NoError(err)
 
-	path, err := v3.EncodePath([]*types.Address{s.currency0, s.currency1}, []*big.Int{big.NewInt(3000)})
+	path, err := v3.EncodePath([]types.Address{*s.currency0, *s.currency1}, []*big.Int{big.NewInt(3000)})
 	s.Require().NoError(err)
 	plan := NewPlanner().
 		Append(NewPermit2PermitInput(permitSingle, sig.LegacyBytes())).
@@ -1675,7 +1675,7 @@ func (s *UniversalRouterSuite) Test21V3SwapExactIn() {
 
 	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
 	beforeAt := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber - 1))
-	tokens := []*types.Address{s.currency0, s.currency1}
+	tokens := []types.Address{*s.currency0, *s.currency1}
 	var after *erc20.AddressBalances
 	s.Require().Eventually(func() bool {
 		after, err = s.erc20.AddressBalances(s.T().Context(), atBlock, erc20.NewAddressBalancesRequest(s.multicall, s.from, tokens, false))
@@ -1702,7 +1702,7 @@ func (s *UniversalRouterSuite) Test22V3SwapExactInMultiHop() {
 	sig, err := permitSingle.Sign(permit2.NewDomain(s.ChainID, s.permit2Contract), s.signer)
 	s.Require().NoError(err)
 
-	path, err := v3.EncodePath([]*types.Address{s.currency0, s.currency1, s.currency0}, []*big.Int{big.NewInt(3000), big.NewInt(3000)})
+	path, err := v3.EncodePath([]types.Address{*s.currency0, *s.currency1, *s.currency0}, []*big.Int{big.NewInt(3000), big.NewInt(3000)})
 	s.Require().NoError(err)
 	s.Require().Len(path, 20+23*2)
 	plan := NewPlanner().
@@ -1734,7 +1734,7 @@ func (s *UniversalRouterSuite) Test22V3SwapExactInMultiHop() {
 
 	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
 	beforeAt := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber - 1))
-	tokens := []*types.Address{s.currency0, s.currency1}
+	tokens := []types.Address{*s.currency0, *s.currency1}
 	var after *erc20.AddressBalances
 	s.Require().Eventually(func() bool {
 		after, err = s.erc20.AddressBalances(s.T().Context(), atBlock, erc20.NewAddressBalancesRequest(s.multicall, s.from, tokens, false))
@@ -1765,7 +1765,7 @@ func (s *UniversalRouterSuite) Test23V3SwapExactOut() {
 	sig, err := permitSingle.Sign(permit2.NewDomain(s.ChainID, s.permit2Contract), s.signer)
 	s.Require().NoError(err)
 
-	path, err := v3.EncodePath([]*types.Address{s.currency1, s.currency0}, []*big.Int{big.NewInt(3000)})
+	path, err := v3.EncodePath([]types.Address{*s.currency1, *s.currency0}, []*big.Int{big.NewInt(3000)})
 	s.Require().NoError(err)
 	plan := NewPlanner().
 		Append(NewPermit2PermitInput(permitSingle, sig.LegacyBytes())).
@@ -1795,7 +1795,7 @@ func (s *UniversalRouterSuite) Test23V3SwapExactOut() {
 
 	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
 	beforeAt := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber - 1))
-	tokens := []*types.Address{s.currency0, s.currency1}
+	tokens := []types.Address{*s.currency0, *s.currency1}
 	var after *erc20.AddressBalances
 	s.Require().Eventually(func() bool {
 		after, err = s.erc20.AddressBalances(s.T().Context(), atBlock, erc20.NewAddressBalancesRequest(s.multicall, s.from, tokens, false))
@@ -1822,7 +1822,7 @@ func (s *UniversalRouterSuite) Test24V3ExactInSlippageMapsDirectly() {
 	sig, err := permitSingle.Sign(permit2.NewDomain(s.ChainID, s.permit2Contract), s.signer)
 	s.Require().NoError(err)
 
-	path, err := v3.EncodePath([]*types.Address{s.currency0, s.currency1}, []*big.Int{big.NewInt(3000)})
+	path, err := v3.EncodePath([]types.Address{*s.currency0, *s.currency1}, []*big.Int{big.NewInt(3000)})
 	s.Require().NoError(err)
 	plan := NewPlanner().
 		Append(NewPermit2PermitInput(permitSingle, sig.LegacyBytes())).
@@ -1848,7 +1848,7 @@ func (s *UniversalRouterSuite) Test25V3ExactOutSlippageMapsDirectly() {
 	sig, err := permitSingle.Sign(permit2.NewDomain(s.ChainID, s.permit2Contract), s.signer)
 	s.Require().NoError(err)
 
-	path, err := v3.EncodePath([]*types.Address{s.currency1, s.currency0}, []*big.Int{big.NewInt(3000)})
+	path, err := v3.EncodePath([]types.Address{*s.currency1, *s.currency0}, []*big.Int{big.NewInt(3000)})
 	s.Require().NoError(err)
 	plan := NewPlanner().
 		Append(NewPermit2PermitInput(permitSingle, sig.LegacyBytes())).
@@ -1876,7 +1876,7 @@ func (s *UniversalRouterSuite) Test26V2SwapExactIn() {
 
 	plan := NewPlanner().
 		Append(NewPermit2PermitInput(permitSingle, sig.LegacyBytes())).
-		Append(NewV2SwapExactInInput(MsgSender(), s.SwapAmountIn, big.NewInt(1), []*types.Address{s.currency0, s.currency1}, true, nil))
+		Append(NewV2SwapExactInInput(MsgSender(), s.SwapAmountIn, big.NewInt(1), []types.Address{*s.currency0, *s.currency1}, true, nil))
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
 	sentTx, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
@@ -1910,7 +1910,7 @@ func (s *UniversalRouterSuite) Test26V2SwapExactIn() {
 	s.Require().Zero(s.SwapAmountIn.Cmp(swaps[0].Amount0In))
 	s.Require().Zero(wantOut.Cmp(swaps[0].Amount1Out), "amount1Out != getAmountOut from the pre-swap reserves")
 
-	tokens := []*types.Address{s.currency0, s.currency1}
+	tokens := []types.Address{*s.currency0, *s.currency1}
 	var after *erc20.AddressBalances
 	s.Require().Eventually(func() bool {
 		after, err = s.erc20.AddressBalances(s.T().Context(), atBlock, erc20.NewAddressBalancesRequest(s.multicall, s.from, tokens, false))
@@ -1939,7 +1939,7 @@ func (s *UniversalRouterSuite) Test27V2SwapExactOut() {
 
 	plan := NewPlanner().
 		Append(NewPermit2PermitInput(permitSingle, sig.LegacyBytes())).
-		Append(NewV2SwapExactOutInput(MsgSender(), s.SwapAmountOut, s.SwapAmountIn, []*types.Address{s.currency0, s.currency1}, true, nil))
+		Append(NewV2SwapExactOutInput(MsgSender(), s.SwapAmountOut, s.SwapAmountIn, []types.Address{*s.currency0, *s.currency1}, true, nil))
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
 	sentTx, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
@@ -1970,7 +1970,7 @@ func (s *UniversalRouterSuite) Test27V2SwapExactOut() {
 	s.Require().Zero(wantIn.Cmp(swaps[0].Amount0In), "amount0In != getAmountIn from the pre-swap reserves")
 	s.Require().Zero(s.SwapAmountOut.Cmp(swaps[0].Amount1Out))
 
-	tokens := []*types.Address{s.currency0, s.currency1}
+	tokens := []types.Address{*s.currency0, *s.currency1}
 	var after *erc20.AddressBalances
 	s.Require().Eventually(func() bool {
 		after, err = s.erc20.AddressBalances(s.T().Context(), atBlock, erc20.NewAddressBalancesRequest(s.multicall, s.from, tokens, false))
@@ -1999,7 +1999,7 @@ func (s *UniversalRouterSuite) Test28V2ExactInSlippageMapsDirectly() {
 
 	plan := NewPlanner().
 		Append(NewPermit2PermitInput(permitSingle, sig.LegacyBytes())).
-		Append(NewV2SwapExactInInput(MsgSender(), s.SwapAmountIn, s.SwapAmountIn, []*types.Address{s.currency0, s.currency1}, true, nil))
+		Append(NewV2SwapExactInInput(MsgSender(), s.SwapAmountIn, s.SwapAmountIn, []types.Address{*s.currency0, *s.currency1}, true, nil))
 
 	err = s.universalRouter.CallExecute(s.T().Context(), bind.NewCallOptions().WithFrom(s.from), NewExecuteRequest(s.router, plan, nil, nil))
 	s.Require().ErrorIs(err, ErrV2TooLittleReceived)
@@ -2023,7 +2023,7 @@ func (s *UniversalRouterSuite) Test29V2ExactOutSlippageMapsDirectly() {
 
 	plan := NewPlanner().
 		Append(NewPermit2PermitInput(permitSingle, sig.LegacyBytes())).
-		Append(NewV2SwapExactOutInput(MsgSender(), s.SwapAmountOut, big.NewInt(1), []*types.Address{s.currency0, s.currency1}, true, nil))
+		Append(NewV2SwapExactOutInput(MsgSender(), s.SwapAmountOut, big.NewInt(1), []types.Address{*s.currency0, *s.currency1}, true, nil))
 
 	err = s.universalRouter.CallExecute(s.T().Context(), bind.NewCallOptions().WithFrom(s.from), NewExecuteRequest(s.router, plan, nil, nil))
 	s.Require().ErrorIs(err, ErrV2TooMuchRequested)
@@ -2045,7 +2045,7 @@ func (s *UniversalRouterSuite) Test30V3ExactOutMultiHopSamePoolRevertsLOK() {
 	sig, err := permitSingle.Sign(permit2.NewDomain(s.ChainID, s.permit2Contract), s.signer)
 	s.Require().NoError(err)
 
-	path, err := v3.EncodePath([]*types.Address{s.currency0, s.currency1, s.currency0}, []*big.Int{big.NewInt(3000), big.NewInt(3000)})
+	path, err := v3.EncodePath([]types.Address{*s.currency0, *s.currency1, *s.currency0}, []*big.Int{big.NewInt(3000), big.NewInt(3000)})
 	s.Require().NoError(err)
 	plan := NewPlanner().
 		Append(NewPermit2PermitInput(permitSingle, sig.LegacyBytes())).
@@ -2065,7 +2065,7 @@ func (s *UniversalRouterSuite) Test30V3ExactOutMultiHopSamePoolRevertsLOK() {
 	s.Require().NoError(err)
 	s.Require().Equal("0x08c379a0"+encoding.Hex.Encode(reason), strings.ToLower(revertHex), "expected the V3 pool's reentrancy guard Error(\"LOK\")")
 
-	singleHopPath, err := v3.EncodePath([]*types.Address{s.currency1, s.currency0}, []*big.Int{big.NewInt(3000)})
+	singleHopPath, err := v3.EncodePath([]types.Address{*s.currency1, *s.currency0}, []*big.Int{big.NewInt(3000)})
 	s.Require().NoError(err)
 	s.Require().NoError(s.universalRouter.CallExecute(s.T().Context(), bind.NewCallOptions().WithFrom(s.from), NewExecuteRequest(s.router, NewPlanner().Append(NewPermit2PermitInput(permitSingle, sig.LegacyBytes())).Append(NewV3SwapExactOutInput(MsgSender(), s.SwapAmountOut, s.SwapAmountIn, singleHopPath, true, nil)), nil, nil)))
 
@@ -2722,7 +2722,7 @@ func (s *UniversalRouterSuite) Test36FeePayerV4ExactInWithApprovals() {
 
 	beforeAt := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber - 1))
 	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
-	tokens := []*types.Address{s.currency0, s.currency1}
+	tokens := []types.Address{*s.currency0, *s.currency1}
 	var after *erc20.AddressBalances
 	s.Require().Eventually(func() bool {
 		after, err = s.erc20.AddressBalances(s.T().Context(), atBlock, erc20.NewAddressBalancesRequest(s.multicall, s.account, tokens, false))
@@ -3072,7 +3072,7 @@ func (s *UniversalRouterSuite) Test41FeePayerV3ExactIn() {
 
 	expiration := big.NewInt(time.Now().Add(time.Hour).Unix())
 	deadline := big.NewInt(time.Now().Add(10 * time.Minute).Unix())
-	path, err := v3.EncodePath([]*types.Address{s.currency0, s.currency1}, []*big.Int{big.NewInt(3000)})
+	path, err := v3.EncodePath([]types.Address{*s.currency0, *s.currency1}, []*big.Int{big.NewInt(3000)})
 	s.Require().NoError(err)
 	executeData, err := NewPlanner().Append(NewV3SwapExactInInput(MsgSender(), s.SwapAmountIn, big.NewInt(1), path, true, nil)).Calldata(deadline)
 	s.Require().NoError(err)
@@ -3120,7 +3120,7 @@ func (s *UniversalRouterSuite) Test41FeePayerV3ExactIn() {
 	s.Require().Zero(s.SwapAmountIn.Cmp(swaps[0].Amount0))
 	s.Require().Negative(swaps[0].Amount1.Sign())
 
-	tokens := []*types.Address{s.currency0, s.currency1}
+	tokens := []types.Address{*s.currency0, *s.currency1}
 	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
 	var after *erc20.AddressBalances
 	s.Require().Eventually(func() bool {
@@ -3147,7 +3147,7 @@ func (s *UniversalRouterSuite) Test42FeePayerV2ExactIn() {
 
 	expiration := big.NewInt(time.Now().Add(time.Hour).Unix())
 	deadline := big.NewInt(time.Now().Add(10 * time.Minute).Unix())
-	executeData, err := NewPlanner().Append(NewV2SwapExactInInput(MsgSender(), s.SwapAmountIn, big.NewInt(1), []*types.Address{s.currency0, s.currency1}, true, nil)).Calldata(deadline)
+	executeData, err := NewPlanner().Append(NewV2SwapExactInInput(MsgSender(), s.SwapAmountIn, big.NewInt(1), []types.Address{*s.currency0, *s.currency1}, true, nil)).Calldata(deadline)
 	s.Require().NoError(err)
 	approveData, err := erc20.EncodeApprove(s.permit2Contract, s.SwapAmountIn)
 	s.Require().NoError(err)
@@ -3193,7 +3193,7 @@ func (s *UniversalRouterSuite) Test42FeePayerV2ExactIn() {
 	s.Require().Zero(s.SwapAmountIn.Cmp(swaps[0].Amount0In))
 	s.Require().Positive(swaps[0].Amount1Out.Sign())
 
-	tokens := []*types.Address{s.currency0, s.currency1}
+	tokens := []types.Address{*s.currency0, *s.currency1}
 	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
 	var after *erc20.AddressBalances
 	s.Require().Eventually(func() bool {
@@ -3431,7 +3431,7 @@ func (s *UniversalRouterSuite) Test45V4ExactInMultiHopWithSettleAndTakePortion()
 
 	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
 	beforeAt := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber - 1))
-	tokens := []*types.Address{s.currency0, s.currency1, s.currency2}
+	tokens := []types.Address{*s.currency0, *s.currency1, *s.currency2}
 	var after *erc20.AddressBalances
 	s.Require().Eventually(func() bool {
 		after, err = s.erc20.AddressBalances(s.T().Context(), atBlock, erc20.NewAddressBalancesRequest(s.multicall, s.from, tokens, false))
@@ -3519,7 +3519,7 @@ func (s *UniversalRouterSuite) Test46V4ExactOutMultiHopWithSettleAllAndTake() {
 
 	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
 	beforeAt := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber - 1))
-	tokens := []*types.Address{s.currency0, s.currency1, s.currency2}
+	tokens := []types.Address{*s.currency0, *s.currency1, *s.currency2}
 	var after *erc20.AddressBalances
 	s.Require().Eventually(func() bool {
 		after, err = s.erc20.AddressBalances(s.T().Context(), atBlock, erc20.NewAddressBalancesRequest(s.multicall, s.from, tokens, false))
@@ -3581,7 +3581,7 @@ func (s *UniversalRouterSuite) Test48V3ExactInMultiHopAcrossPools() {
 	sig, err := permitSingle.Sign(permit2.NewDomain(s.ChainID, s.permit2Contract), s.signer)
 	s.Require().NoError(err)
 
-	path, err := v3.EncodePath([]*types.Address{s.currency1, s.currency0, s.currency2}, []*big.Int{big.NewInt(3000), big.NewInt(3000)})
+	path, err := v3.EncodePath([]types.Address{*s.currency1, *s.currency0, *s.currency2}, []*big.Int{big.NewInt(3000), big.NewInt(3000)})
 	s.Require().NoError(err)
 	plan := NewPlanner().
 		Append(NewPermit2PermitInput(permitSingle, sig.LegacyBytes())).
@@ -3611,7 +3611,7 @@ func (s *UniversalRouterSuite) Test48V3ExactInMultiHopAcrossPools() {
 
 	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
 	beforeAt := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber - 1))
-	tokens := []*types.Address{s.currency0, s.currency1, s.currency2}
+	tokens := []types.Address{*s.currency0, *s.currency1, *s.currency2}
 	var after *erc20.AddressBalances
 	s.Require().Eventually(func() bool {
 		after, err = s.erc20.AddressBalances(s.T().Context(), atBlock, erc20.NewAddressBalancesRequest(s.multicall, s.from, tokens, false))
@@ -3643,7 +3643,7 @@ func (s *UniversalRouterSuite) Test49V3ExactOutMultiHop() {
 	sig, err := permitSingle.Sign(permit2.NewDomain(s.ChainID, s.permit2Contract), s.signer)
 	s.Require().NoError(err)
 
-	path, err := v3.EncodePath([]*types.Address{s.currency2, s.currency0, s.currency1}, []*big.Int{big.NewInt(3000), big.NewInt(3000)})
+	path, err := v3.EncodePath([]types.Address{*s.currency2, *s.currency0, *s.currency1}, []*big.Int{big.NewInt(3000), big.NewInt(3000)})
 	s.Require().NoError(err)
 	plan := NewPlanner().
 		Append(NewPermit2PermitInput(permitSingle, sig.LegacyBytes())).
@@ -3673,7 +3673,7 @@ func (s *UniversalRouterSuite) Test49V3ExactOutMultiHop() {
 
 	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
 	beforeAt := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber - 1))
-	tokens := []*types.Address{s.currency0, s.currency1, s.currency2}
+	tokens := []types.Address{*s.currency0, *s.currency1, *s.currency2}
 	var after *erc20.AddressBalances
 	s.Require().Eventually(func() bool {
 		after, err = s.erc20.AddressBalances(s.T().Context(), atBlock, erc20.NewAddressBalancesRequest(s.multicall, s.from, tokens, false))
@@ -3705,7 +3705,7 @@ func (s *UniversalRouterSuite) Test50V2ExactInMultiHop() {
 
 	plan := NewPlanner().
 		Append(NewPermit2PermitInput(permitSingle, sig.LegacyBytes())).
-		Append(NewV2SwapExactInInput(MsgSender(), s.SwapAmountIn, big.NewInt(1), []*types.Address{s.currency1, s.currency0, s.currency2}, true, nil))
+		Append(NewV2SwapExactInInput(MsgSender(), s.SwapAmountIn, big.NewInt(1), []types.Address{*s.currency1, *s.currency0, *s.currency2}, true, nil))
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
 	sentTx, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
@@ -3731,7 +3731,7 @@ func (s *UniversalRouterSuite) Test50V2ExactInMultiHop() {
 
 	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
 	beforeAt := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber - 1))
-	tokens := []*types.Address{s.currency0, s.currency1, s.currency2}
+	tokens := []types.Address{*s.currency0, *s.currency1, *s.currency2}
 	var after *erc20.AddressBalances
 	s.Require().Eventually(func() bool {
 		after, err = s.erc20.AddressBalances(s.T().Context(), atBlock, erc20.NewAddressBalancesRequest(s.multicall, s.from, tokens, false))
@@ -3762,7 +3762,7 @@ func (s *UniversalRouterSuite) Test51V2ExactOutMultiHop() {
 
 	plan := NewPlanner().
 		Append(NewPermit2PermitInput(permitSingle, sig.LegacyBytes())).
-		Append(NewV2SwapExactOutInput(MsgSender(), s.SwapAmountOut, s.PermitAmount, []*types.Address{s.currency1, s.currency0, s.currency2}, true, nil))
+		Append(NewV2SwapExactOutInput(MsgSender(), s.SwapAmountOut, s.PermitAmount, []types.Address{*s.currency1, *s.currency0, *s.currency2}, true, nil))
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)
 	sentTx, err := s.universalRouter.Execute(s.T().Context(), bind.NewTransactOptions(s.signer, tmpl), NewExecuteRequest(s.router, plan, big.NewInt(time.Now().Add(10*time.Minute).Unix()), nil))
@@ -3787,7 +3787,7 @@ func (s *UniversalRouterSuite) Test51V2ExactOutMultiHop() {
 
 	atBlock := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
 	beforeAt := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber - 1))
-	tokens := []*types.Address{s.currency0, s.currency1, s.currency2}
+	tokens := []types.Address{*s.currency0, *s.currency1, *s.currency2}
 	var after *erc20.AddressBalances
 	s.Require().Eventually(func() bool {
 		after, err = s.erc20.AddressBalances(s.T().Context(), atBlock, erc20.NewAddressBalancesRequest(s.multicall, s.from, tokens, false))
@@ -3895,7 +3895,7 @@ func (s *UniversalRouterSuite) Test52V4PositionManagerCallMintsPosition() {
 	s.Require().NoError(err)
 	s.Require().True(owner.Equal(s.from), "MINT_POSITION's owner, not the router, holds the NFT")
 
-	tokens := []*types.Address{s.currency0, s.currency1}
+	tokens := []types.Address{*s.currency0, *s.currency1}
 	userBefore, err := s.erc20.AddressBalances(s.T().Context(), beforeAt, erc20.NewAddressBalancesRequest(s.multicall, s.from, tokens, false))
 	s.Require().NoError(err)
 	userAfter, err := s.erc20.AddressBalances(s.T().Context(), atBlock, erc20.NewAddressBalancesRequest(s.multicall, s.from, tokens, false))

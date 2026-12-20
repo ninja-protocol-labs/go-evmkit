@@ -251,7 +251,7 @@ func DecodeGetAmountIn(data []byte) (*big.Int, error) {
 }
 
 // EncodeGetAmountsOut returns the calldata for getAmountsOut(amountIn, path).
-func EncodeGetAmountsOut(amountIn *big.Int, path []*types.Address) ([]byte, error) {
+func EncodeGetAmountsOut(amountIn *big.Int, path []types.Address) ([]byte, error) {
 	data, err := getAmountsOutFn.EncodeCall(amountIn, path)
 	if err != nil {
 		return nil, fmt.Errorf("uniswapv2: encodeGetAmountsOut: %w", err)
@@ -269,7 +269,7 @@ func DecodeGetAmountsOut(data []byte) ([]*big.Int, error) {
 }
 
 // EncodeGetAmountsIn returns the calldata for getAmountsIn(amountOut, path).
-func EncodeGetAmountsIn(amountOut *big.Int, path []*types.Address) ([]byte, error) {
+func EncodeGetAmountsIn(amountOut *big.Int, path []types.Address) ([]byte, error) {
 	data, err := getAmountsInFn.EncodeCall(amountOut, path)
 	if err != nil {
 		return nil, fmt.Errorf("uniswapv2: encodeGetAmountsIn: %w", err)
@@ -384,7 +384,7 @@ func DecodeRemoveLiquidityETH(data []byte) (*RemoveLiquidityETHResult, error) {
 
 // EncodeRemoveLiquidityWithPermit returns the calldata for removeLiquidityWithPermit(tokenA, tokenB, liquidity, amountAMin, amountBMin, to, deadline, approveMax, v, r, s), where v, r, s come from the EIP-712 permit signature sig.
 func EncodeRemoveLiquidityWithPermit(tokenA, tokenB *types.Address, liquidity, amountAMin, amountBMin *big.Int, to *types.Address, deadline *big.Int, approveMax bool, sig *types.Signature) ([]byte, error) {
-	if sig.IsZero() {
+	if sig == nil || sig.IsZero() {
 		return nil, fmt.Errorf("uniswapv2: encodeRemoveLiquidityWithPermit: signature is nil or empty")
 	}
 
@@ -407,7 +407,7 @@ func DecodeRemoveLiquidityWithPermit(data []byte) (*RemoveLiquidityResult, error
 
 // EncodeRemoveLiquidityETHWithPermit returns the calldata for removeLiquidityETHWithPermit(token, liquidity, amountTokenMin, amountETHMin, to, deadline, approveMax, v, r, s), where v, r, s come from the EIP-712 permit signature sig.
 func EncodeRemoveLiquidityETHWithPermit(token *types.Address, liquidity, amountTokenMin, amountETHMin *big.Int, to *types.Address, deadline *big.Int, approveMax bool, sig *types.Signature) ([]byte, error) {
-	if sig.IsZero() {
+	if sig == nil || sig.IsZero() {
 		return nil, fmt.Errorf("uniswapv2: encodeRemoveLiquidityETHWithPermit: signature is nil or empty")
 	}
 
@@ -429,7 +429,7 @@ func DecodeRemoveLiquidityETHWithPermit(data []byte) (*RemoveLiquidityETHResult,
 }
 
 // EncodeSwapExactTokensForTokens returns the calldata for swapExactTokensForTokens(amountIn, amountOutMin, path, to, deadline).
-func EncodeSwapExactTokensForTokens(amountIn, amountOutMin *big.Int, path []*types.Address, to *types.Address, deadline *big.Int) ([]byte, error) {
+func EncodeSwapExactTokensForTokens(amountIn, amountOutMin *big.Int, path []types.Address, to *types.Address, deadline *big.Int) ([]byte, error) {
 	data, err := swapExactTokensForTokensFn.EncodeCall(amountIn, amountOutMin, path, to, deadline)
 	if err != nil {
 		return nil, fmt.Errorf("uniswapv2: encodeSwapExactTokensForTokens: %w", err)
@@ -447,7 +447,7 @@ func DecodeSwapExactTokensForTokens(data []byte) ([]*big.Int, error) {
 }
 
 // EncodeSwapTokensForExactTokens returns the calldata for swapTokensForExactTokens(amountOut, amountInMax, path, to, deadline).
-func EncodeSwapTokensForExactTokens(amountOut, amountInMax *big.Int, path []*types.Address, to *types.Address, deadline *big.Int) ([]byte, error) {
+func EncodeSwapTokensForExactTokens(amountOut, amountInMax *big.Int, path []types.Address, to *types.Address, deadline *big.Int) ([]byte, error) {
 	data, err := swapTokensForExactTokensFn.EncodeCall(amountOut, amountInMax, path, to, deadline)
 	if err != nil {
 		return nil, fmt.Errorf("uniswapv2: encodeSwapTokensForExactTokens: %w", err)
@@ -465,7 +465,7 @@ func DecodeSwapTokensForExactTokens(data []byte) ([]*big.Int, error) {
 }
 
 // EncodeSwapExactETHForTokens returns the calldata for payable swapExactETHForTokens(amountOutMin, path, to, deadline), whose input amount rides the transaction value.
-func EncodeSwapExactETHForTokens(amountOutMin *big.Int, path []*types.Address, to *types.Address, deadline *big.Int) ([]byte, error) {
+func EncodeSwapExactETHForTokens(amountOutMin *big.Int, path []types.Address, to *types.Address, deadline *big.Int) ([]byte, error) {
 	data, err := swapExactETHForTokensFn.EncodeCall(amountOutMin, path, to, deadline)
 	if err != nil {
 		return nil, fmt.Errorf("uniswapv2: encodeSwapExactETHForTokens: %w", err)
@@ -483,7 +483,7 @@ func DecodeSwapExactETHForTokens(data []byte) ([]*big.Int, error) {
 }
 
 // EncodeSwapTokensForExactETH returns the calldata for swapTokensForExactETH(amountOut, amountInMax, path, to, deadline).
-func EncodeSwapTokensForExactETH(amountOut, amountInMax *big.Int, path []*types.Address, to *types.Address, deadline *big.Int) ([]byte, error) {
+func EncodeSwapTokensForExactETH(amountOut, amountInMax *big.Int, path []types.Address, to *types.Address, deadline *big.Int) ([]byte, error) {
 	data, err := swapTokensForExactETHFn.EncodeCall(amountOut, amountInMax, path, to, deadline)
 	if err != nil {
 		return nil, fmt.Errorf("uniswapv2: encodeSwapTokensForExactETH: %w", err)
@@ -501,7 +501,7 @@ func DecodeSwapTokensForExactETH(data []byte) ([]*big.Int, error) {
 }
 
 // EncodeSwapExactTokensForETH returns the calldata for swapExactTokensForETH(amountIn, amountOutMin, path, to, deadline).
-func EncodeSwapExactTokensForETH(amountIn, amountOutMin *big.Int, path []*types.Address, to *types.Address, deadline *big.Int) ([]byte, error) {
+func EncodeSwapExactTokensForETH(amountIn, amountOutMin *big.Int, path []types.Address, to *types.Address, deadline *big.Int) ([]byte, error) {
 	data, err := swapExactTokensForETHFn.EncodeCall(amountIn, amountOutMin, path, to, deadline)
 	if err != nil {
 		return nil, fmt.Errorf("uniswapv2: encodeSwapExactTokensForETH: %w", err)
@@ -519,7 +519,7 @@ func DecodeSwapExactTokensForETH(data []byte) ([]*big.Int, error) {
 }
 
 // EncodeSwapETHForExactTokens returns the calldata for payable swapETHForExactTokens(amountOut, path, to, deadline), whose max input amount rides the transaction value.
-func EncodeSwapETHForExactTokens(amountOut *big.Int, path []*types.Address, to *types.Address, deadline *big.Int) ([]byte, error) {
+func EncodeSwapETHForExactTokens(amountOut *big.Int, path []types.Address, to *types.Address, deadline *big.Int) ([]byte, error) {
 	data, err := swapETHForExactTokensFn.EncodeCall(amountOut, path, to, deadline)
 	if err != nil {
 		return nil, fmt.Errorf("uniswapv2: encodeSwapETHForExactTokens: %w", err)
@@ -556,7 +556,7 @@ func DecodeRemoveLiquidityETHSupportingFeeOnTransferTokens(data []byte) (*big.In
 
 // EncodeRemoveLiquidityETHWithPermitSupportingFeeOnTransferTokens returns the calldata for removeLiquidityETHWithPermitSupportingFeeOnTransferTokens(token, liquidity, amountTokenMin, amountETHMin, to, deadline, approveMax, v, r, s), where v, r, s come from the EIP-712 permit signature sig.
 func EncodeRemoveLiquidityETHWithPermitSupportingFeeOnTransferTokens(token *types.Address, liquidity, amountTokenMin, amountETHMin *big.Int, to *types.Address, deadline *big.Int, approveMax bool, sig *types.Signature) ([]byte, error) {
-	if sig.IsZero() {
+	if sig == nil || sig.IsZero() {
 		return nil, fmt.Errorf("uniswapv2: encodeRemoveLiquidityETHWithPermitSupportingFeeOnTransferTokens: signature is nil or empty")
 	}
 
@@ -578,7 +578,7 @@ func DecodeRemoveLiquidityETHWithPermitSupportingFeeOnTransferTokens(data []byte
 }
 
 // EncodeSwapExactTokensForTokensSupportingFeeOnTransferTokens returns the calldata for swapExactTokensForTokensSupportingFeeOnTransferTokens(amountIn, amountOutMin, path, to, deadline), which has no return value.
-func EncodeSwapExactTokensForTokensSupportingFeeOnTransferTokens(amountIn, amountOutMin *big.Int, path []*types.Address, to *types.Address, deadline *big.Int) ([]byte, error) {
+func EncodeSwapExactTokensForTokensSupportingFeeOnTransferTokens(amountIn, amountOutMin *big.Int, path []types.Address, to *types.Address, deadline *big.Int) ([]byte, error) {
 	data, err := swapExactTokensForTokensSupportingFeeOnTransferTokensFn.EncodeCall(amountIn, amountOutMin, path, to, deadline)
 	if err != nil {
 		return nil, fmt.Errorf("uniswapv2: encodeSwapExactTokensForTokensSupportingFeeOnTransferTokens: %w", err)
@@ -587,7 +587,7 @@ func EncodeSwapExactTokensForTokensSupportingFeeOnTransferTokens(amountIn, amoun
 }
 
 // EncodeSwapExactETHForTokensSupportingFeeOnTransferTokens returns the calldata for payable swapExactETHForTokensSupportingFeeOnTransferTokens(amountOutMin, path, to, deadline), whose input rides the transaction value and which has no return value.
-func EncodeSwapExactETHForTokensSupportingFeeOnTransferTokens(amountOutMin *big.Int, path []*types.Address, to *types.Address, deadline *big.Int) ([]byte, error) {
+func EncodeSwapExactETHForTokensSupportingFeeOnTransferTokens(amountOutMin *big.Int, path []types.Address, to *types.Address, deadline *big.Int) ([]byte, error) {
 	data, err := swapExactETHForTokensSupportingFeeOnTransferTokensFn.EncodeCall(amountOutMin, path, to, deadline)
 	if err != nil {
 		return nil, fmt.Errorf("uniswapv2: encodeSwapExactETHForTokensSupportingFeeOnTransferTokens: %w", err)
@@ -596,7 +596,7 @@ func EncodeSwapExactETHForTokensSupportingFeeOnTransferTokens(amountOutMin *big.
 }
 
 // EncodeSwapExactTokensForETHSupportingFeeOnTransferTokens returns the calldata for swapExactTokensForETHSupportingFeeOnTransferTokens(amountIn, amountOutMin, path, to, deadline), which has no return value.
-func EncodeSwapExactTokensForETHSupportingFeeOnTransferTokens(amountIn, amountOutMin *big.Int, path []*types.Address, to *types.Address, deadline *big.Int) ([]byte, error) {
+func EncodeSwapExactTokensForETHSupportingFeeOnTransferTokens(amountIn, amountOutMin *big.Int, path []types.Address, to *types.Address, deadline *big.Int) ([]byte, error) {
 	data, err := swapExactTokensForETHSupportingFeeOnTransferTokensFn.EncodeCall(amountIn, amountOutMin, path, to, deadline)
 	if err != nil {
 		return nil, fmt.Errorf("uniswapv2: encodeSwapExactTokensForETHSupportingFeeOnTransferTokens: %w", err)

@@ -110,9 +110,9 @@ func FuzzExtractNeverPanics(f *testing.F) {
 	f.Add(uint8(2), make([]byte, 128), []byte{0x02})
 	f.Fuzz(func(t *testing.T, topicCount uint8, data, seed []byte) {
 		registrar := types.MustNewAddressFromHex("0x0000000000D8e504002cC26E3Ec46D81971C1664")
-		topics := []*types.Hash{types.MustNewHashFromHex("0x8af7a4c7007a33f680904f3b64733396b730fef22d79555dee29801ca2e479a9")}
+		topics := []types.Hash{*types.MustNewHashFromHex("0x8af7a4c7007a33f680904f3b64733396b730fef22d79555dee29801ca2e479a9")}
 		for i := range int(topicCount % 3) {
-			topics = append(topics, core.Keccak256(append([]byte{byte(i)}, seed...)))
+			topics = append(topics, *core.Keccak256(append([]byte{byte(i)}, seed...)))
 		}
 
 		names, err := ExtractNamesForAddrChanged([]core.Log{{Address: registrar, Topics: topics, Data: data}})

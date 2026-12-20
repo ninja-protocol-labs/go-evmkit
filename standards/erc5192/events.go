@@ -12,17 +12,14 @@ import (
 func ExtractLocks(logs []core.Log) ([]LockedEvent, error) {
 	var locks []LockedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !lockedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != lockedEvent.TopicCount() {
+		if !lockedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != lockedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc5192: extractLocks: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := lockedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc5192: extractLocks: logs[%d]: %w", i, err)
@@ -40,17 +37,14 @@ func ExtractLocks(logs []core.Log) ([]LockedEvent, error) {
 func ExtractUnlocks(logs []core.Log) ([]UnlockedEvent, error) {
 	var unlocks []UnlockedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !unlockedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != unlockedEvent.TopicCount() {
+		if !unlockedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != unlockedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc5192: extractUnlocks: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := unlockedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc5192: extractUnlocks: logs[%d]: %w", i, err)

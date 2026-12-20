@@ -98,16 +98,16 @@ func TestExtractBorrowAllowanceDelegations(t *testing.T) {
 	require.True(t, ok)
 	word, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(77))
 	require.NoError(t, err)
-	max, err := abi.Pack(abi.NewTypes(abi.Uint256), MaxAmount())
+	mx, err := abi.Pack(abi.NewTypes(abi.Uint256), MaxAmount())
 	require.NoError(t, err)
 
 	logs := []core.Log{
-		{Address: debt, Topics: []*types.Hash{types.NewHashFromBytes([]byte(strings.Repeat("\x11", 32)))}, Data: word},
-		{Address: debt, Topics: []*types.Hash{types.NewHashFromBytes(topic[:]), types.NewHashFromBytes(from.Bytes()), types.NewHashFromBytes(to.Bytes()), types.NewHashFromBytes(asset.Bytes())}, Data: word},
-		{Address: debt, Topics: []*types.Hash{types.NewHashFromBytes(transfer[:]), types.NewHashFromBytes(from.Bytes()), types.NewHashFromBytes(to.Bytes())}, Data: word},
-		{Address: debt, Topics: []*types.Hash{types.NewHashFromBytes(topic[:]), types.NewHashFromBytes(from.Bytes()), types.NewHashFromBytes(to.Bytes())}, Data: word},
-		{Address: asset, Topics: []*types.Hash{types.NewHashFromBytes(topic[:]), types.NewHashFromBytes(to.Bytes()), types.NewHashFromBytes(from.Bytes()), types.NewHashFromBytes(asset.Bytes())}, Data: max},
-		{Address: debt, Topics: []*types.Hash{nil}},
+		{Address: debt, Topics: []types.Hash{*types.NewHashFromBytes([]byte(strings.Repeat("\x11", 32)))}, Data: word},
+		{Address: debt, Topics: []types.Hash{*types.NewHashFromBytes(topic[:]), *types.NewHashFromBytes(from.Bytes()), *types.NewHashFromBytes(to.Bytes()), *types.NewHashFromBytes(asset.Bytes())}, Data: word},
+		{Address: debt, Topics: []types.Hash{*types.NewHashFromBytes(transfer[:]), *types.NewHashFromBytes(from.Bytes()), *types.NewHashFromBytes(to.Bytes())}, Data: word},
+		{Address: debt, Topics: []types.Hash{*types.NewHashFromBytes(topic[:]), *types.NewHashFromBytes(from.Bytes()), *types.NewHashFromBytes(to.Bytes())}, Data: word},
+		{Address: asset, Topics: []types.Hash{*types.NewHashFromBytes(topic[:]), *types.NewHashFromBytes(to.Bytes()), *types.NewHashFromBytes(from.Bytes()), *types.NewHashFromBytes(asset.Bytes())}, Data: mx},
+		{Address: debt, Topics: []types.Hash{{}}},
 		{Address: debt},
 	}
 
@@ -128,7 +128,7 @@ func TestExtractBorrowAllowanceDelegations(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, none)
 
-	logs[4].Data = max[:31]
+	logs[4].Data = mx[:31]
 	_, err = ExtractBorrowAllowanceDelegations(logs)
 	require.ErrorContains(t, err, "aavev3: extractBorrowAllowanceDelegations: logs[4]: ")
 }

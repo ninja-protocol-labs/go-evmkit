@@ -73,11 +73,11 @@ func TestDecodeFeesFromBaseSepolia(t *testing.T) {
 	require.NoError(t, err)
 	require.Zero(t, operatorFee.Sign())
 
-	max := make([]byte, 32)
-	for i := range max {
-		max[i] = 0xff
+	mx := make([]byte, 32)
+	for i := range mx {
+		mx[i] = 0xff
 	}
-	maxFee, err := DecodeGetOperatorFee(max)
+	maxFee, err := DecodeGetOperatorFee(mx)
 	require.NoError(t, err)
 	require.Equal(t, new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1)), maxFee)
 }

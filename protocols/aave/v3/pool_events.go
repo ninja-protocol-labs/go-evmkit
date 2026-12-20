@@ -13,17 +13,14 @@ import (
 func ExtractSupplies(logs []core.Log) ([]SupplyEvent, error) {
 	var events []SupplyEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !supplyEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != supplyEvent.TopicCount() {
+		if !supplyEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != supplyEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("aavev3: extractSupplies: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := supplyEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("aavev3: extractSupplies: logs[%d]: %w", i, err)
@@ -57,17 +54,14 @@ func ExtractSupplies(logs []core.Log) ([]SupplyEvent, error) {
 func ExtractWithdraws(logs []core.Log) ([]WithdrawEvent, error) {
 	var events []WithdrawEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !withdrawEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != withdrawEvent.TopicCount() {
+		if !withdrawEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != withdrawEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("aavev3: extractWithdraws: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := withdrawEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("aavev3: extractWithdraws: logs[%d]: %w", i, err)
@@ -97,17 +91,14 @@ func ExtractWithdraws(logs []core.Log) ([]WithdrawEvent, error) {
 func ExtractBorrows(logs []core.Log) ([]BorrowEvent, error) {
 	var events []BorrowEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !borrowEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != borrowEvent.TopicCount() {
+		if !borrowEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != borrowEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("aavev3: extractBorrows: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := borrowEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("aavev3: extractBorrows: logs[%d]: %w", i, err)
@@ -149,17 +140,14 @@ func ExtractBorrows(logs []core.Log) ([]BorrowEvent, error) {
 func ExtractRepays(logs []core.Log) ([]RepayEvent, error) {
 	var events []RepayEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !repayEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != repayEvent.TopicCount() {
+		if !repayEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != repayEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("aavev3: extractRepays: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := repayEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("aavev3: extractRepays: logs[%d]: %w", i, err)
@@ -193,17 +181,14 @@ func ExtractRepays(logs []core.Log) ([]RepayEvent, error) {
 func ExtractReserveUsedAsCollateralEnabled(logs []core.Log) ([]ReserveUsedAsCollateralEnabledEvent, error) {
 	var events []ReserveUsedAsCollateralEnabledEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !reserveUsedAsCollateralEnabledEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != reserveUsedAsCollateralEnabledEvent.TopicCount() {
+		if !reserveUsedAsCollateralEnabledEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != reserveUsedAsCollateralEnabledEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("aavev3: extractReserveUsedAsCollateralEnabled: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := reserveUsedAsCollateralEnabledEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("aavev3: extractReserveUsedAsCollateralEnabled: logs[%d]: %w", i, err)
@@ -225,17 +210,14 @@ func ExtractReserveUsedAsCollateralEnabled(logs []core.Log) ([]ReserveUsedAsColl
 func ExtractReserveUsedAsCollateralDisabled(logs []core.Log) ([]ReserveUsedAsCollateralDisabledEvent, error) {
 	var events []ReserveUsedAsCollateralDisabledEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !reserveUsedAsCollateralDisabledEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != reserveUsedAsCollateralDisabledEvent.TopicCount() {
+		if !reserveUsedAsCollateralDisabledEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != reserveUsedAsCollateralDisabledEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("aavev3: extractReserveUsedAsCollateralDisabled: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := reserveUsedAsCollateralDisabledEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("aavev3: extractReserveUsedAsCollateralDisabled: logs[%d]: %w", i, err)
@@ -258,17 +240,14 @@ func ExtractReserveUsedAsCollateralDisabled(logs []core.Log) ([]ReserveUsedAsCol
 func ExtractLiquidationCalls(logs []core.Log) ([]LiquidationCallEvent, error) {
 	var events []LiquidationCallEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !liquidationCallEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != liquidationCallEvent.TopicCount() {
+		if !liquidationCallEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != liquidationCallEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("aavev3: extractLiquidationCalls: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := liquidationCallEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("aavev3: extractLiquidationCalls: logs[%d]: %w", i, err)
@@ -310,17 +289,14 @@ func ExtractLiquidationCalls(logs []core.Log) ([]LiquidationCallEvent, error) {
 func ExtractUserEModeSets(logs []core.Log) ([]UserEModeSetEvent, error) {
 	var events []UserEModeSetEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !userEModeSetEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != userEModeSetEvent.TopicCount() {
+		if !userEModeSetEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != userEModeSetEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("aavev3: extractUserEModeSets: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := userEModeSetEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("aavev3: extractUserEModeSets: logs[%d]: %w", i, err)
@@ -342,17 +318,14 @@ func ExtractUserEModeSets(logs []core.Log) ([]UserEModeSetEvent, error) {
 func ExtractPositionManagerApprovals(logs []core.Log) ([]PositionManagerEvent, error) {
 	var events []PositionManagerEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !positionManagerApprovedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != positionManagerApprovedEvent.TopicCount() {
+		if !positionManagerApprovedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != positionManagerApprovedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("aavev3: extractPositionManagerApprovals: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := positionManagerApprovedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("aavev3: extractPositionManagerApprovals: logs[%d]: %w", i, err)
@@ -374,17 +347,14 @@ func ExtractPositionManagerApprovals(logs []core.Log) ([]PositionManagerEvent, e
 func ExtractPositionManagerRevocations(logs []core.Log) ([]PositionManagerEvent, error) {
 	var events []PositionManagerEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !positionManagerRevokedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != positionManagerRevokedEvent.TopicCount() {
+		if !positionManagerRevokedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != positionManagerRevokedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("aavev3: extractPositionManagerRevocations: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := positionManagerRevokedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("aavev3: extractPositionManagerRevocations: logs[%d]: %w", i, err)

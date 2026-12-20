@@ -2,7 +2,6 @@ package erc20
 
 import (
 	"context"
-	"fmt"
 	"math/big"
 	"testing"
 
@@ -72,8 +71,8 @@ func FuzzBatchDecodersDoNotPanic(f *testing.F) {
 		f.Add(seed)
 	}
 
-	addrs := []*types.Address{fuzzAddr1, fuzzAddr2}
-	toks := []*types.Address{fuzzToken1, fuzzToken2}
+	addrs := []types.Address{*fuzzAddr1, *fuzzAddr2}
+	toks := []types.Address{*fuzzToken1, *fuzzToken2}
 
 	f.Fuzz(func(t *testing.T, data []byte) {
 		_, _ = DecodeMetadata(data)
@@ -121,11 +120,11 @@ func FuzzExtractTransfersCrashSafety(f *testing.F) {
 		h1 := types.NewHashFromBytes(topic1Raw)
 		h2 := types.NewHashFromBytes(topic2Raw)
 
-		variants := [][]*types.Hash{
+		variants := [][]types.Hash{
 			nil,
-			{h0},
-			{h0, h1},
-			{h0, h1, h2},
+			{*h0},
+			{*h0, *h1},
+			{*h0, *h1, *h2},
 		}
 		for _, topics := range variants {
 			logs := []core.Log{{Address: fuzzToken1, Topics: topics, Data: data}}
@@ -157,10 +156,10 @@ func FuzzExtractTransfersRoundTrip(f *testing.F) {
 		logs := []core.Log{
 			{
 				Address: fuzzToken1,
-				Topics: []*types.Hash{
-					types.NewHashFromBytes(t0[:]),
-					types.NewHashFromBytes(from.Bytes()),
-					types.NewHashFromBytes(to.Bytes()),
+				Topics: []types.Hash{
+					*types.NewHashFromBytes(t0[:]),
+					*types.NewHashFromBytes(from.Bytes()),
+					*types.NewHashFromBytes(to.Bytes()),
 				},
 				Data: data,
 			},
@@ -247,19 +246,13 @@ func FuzzBalancePairsRequestValidate(f *testing.F) {
 		tokenLen %= 8
 		accountLen %= 8
 
-		tokens := make([]*types.Address, tokenLen)
+		tokens := make([]types.Address, tokenLen)
 		for i := range tokens {
-			tokens[i] = fuzzToken1
-			if uint8(i) == nilToken {
-				tokens[i] = nil
-			}
+			tokens[i] = *fuzzToken1
 		}
-		accounts := make([]*types.Address, accountLen)
+		accounts := make([]types.Address, accountLen)
 		for i := range accounts {
-			accounts[i] = fuzzAddr1
-			if uint8(i) == nilAccount {
-				accounts[i] = nil
-			}
+			accounts[i] = *fuzzAddr1
 		}
 
 		var multicall *types.Address
@@ -276,10 +269,6 @@ func FuzzBalancePairsRequestValidate(f *testing.F) {
 			want = "invalid request: tokens and accounts differ in length"
 		case tokenLen == 0:
 			want = "invalid request: tokens is empty"
-		case nilToken < tokenLen && nilToken <= nilAccount:
-			want = fmt.Sprintf("invalid request: tokens[%d] is nil", nilToken)
-		case nilAccount < accountLen:
-			want = fmt.Sprintf("invalid request: accounts[%d] is nil", nilAccount)
 		}
 
 		err := req.Validate()
@@ -435,9 +424,9 @@ func FuzzReadsSurviveArbitraryResult(f *testing.F) {
 		_, _ = e.CallTransfer(t.Context(), nil, NewTransferRequest(fuzzToken1, fuzzAddr1, big.NewInt(1)))
 		m, err := e.Metadata(t.Context(), nil, NewMetadataRequest(fuzzAddr2, fuzzToken1, true))
 		require.True(t, (err == nil) != (m == nil))
-		tb, err := e.TokenBalances(t.Context(), nil, NewTokenBalancesRequest(fuzzAddr2, fuzzToken1, []*types.Address{fuzzAddr1, fuzzAddr2}, true))
+		tb, err := e.TokenBalances(t.Context(), nil, NewTokenBalancesRequest(fuzzAddr2, fuzzToken1, []types.Address{*fuzzAddr1, *fuzzAddr2}, true))
 		require.True(t, (err == nil) != (tb == nil))
-		pairs, err := e.BalancePairs(t.Context(), nil, NewBalancePairsRequest(fuzzAddr2, []*types.Address{fuzzToken1}, []*types.Address{fuzzAddr1}, false))
+		pairs, err := e.BalancePairs(t.Context(), nil, NewBalancePairsRequest(fuzzAddr2, []types.Address{*fuzzToken1}, []types.Address{*fuzzAddr1}, false))
 		if err == nil {
 			require.Len(t, pairs, 1)
 		}

@@ -159,13 +159,13 @@ func FuzzExtractLabelsRegisteredNeverPanics(f *testing.F) {
 	f.Add(uint8(1), []byte{0x01}, []byte{})
 	f.Add(uint8(4), make([]byte, 224), []byte{0x02})
 	f.Fuzz(func(t *testing.T, topicCount uint8, data, seed []byte) {
-		topics := []*types.Hash{types.MustNewHashFromHex("0x2fe093918572373e9f1f0368f414dffd0043a74ae8c9fd7b0e390b26a0d20b6e")}
+		topics := []types.Hash{*types.MustNewHashFromHex("0x2fe093918572373e9f1f0368f414dffd0043a74ae8c9fd7b0e390b26a0d20b6e")}
 		for i := range int(topicCount % 5) {
 			hash := core.Keccak256(append([]byte{byte(i)}, seed...))
 			if i == 2 {
 				hash = types.NewHashFromBytes(append(make([]byte, 12), hash.Bytes()[12:]...))
 			}
-			topics = append(topics, hash)
+			topics = append(topics, *hash)
 		}
 		logs := []core.Log{{Address: types.MustNewAddressFromHex("0xD4eBcbBdF463C9c45784603Db0dDD499BC44A8B4"), Topics: topics, Data: data}}
 

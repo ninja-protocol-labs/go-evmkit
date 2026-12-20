@@ -269,9 +269,9 @@ func FuzzPoolExtractEModeEventsNeverPanics(f *testing.F) {
 		events := []*abi.Event{userEModeSetEvent, positionManagerApprovedEvent, positionManagerRevokedEvent}
 		topic0, ok := events[int(kind)%len(events)].Topic0()
 		require.True(t, ok)
-		topics := []*types.Hash{types.NewHashFromBytes(topic0[:]), types.NewHashFromBytes(topicRaw)}
+		topics := []types.Hash{*types.NewHashFromBytes(topic0[:]), *types.NewHashFromBytes(topicRaw)}
 		if kind%2 == 1 {
-			topics = append(topics, types.NewHashFromBytes(data))
+			topics = append(topics, *types.NewHashFromBytes(data))
 		}
 		logs := []core.Log{{Address: types.ZeroAddress(), Topics: topics, Data: data}}
 
@@ -401,7 +401,7 @@ func FuzzExtractLiquidationCallsRoundTrip(f *testing.F) {
 		require.NoError(t, err)
 		logs := []core.Log{{
 			Address: user,
-			Topics:  []*types.Hash{types.NewHashFromBytes(topic0[:]), types.NewHashFromBytes(collateral.Bytes()), types.NewHashFromBytes(debt.Bytes()), types.NewHashFromBytes(user.Bytes())},
+			Topics:  []types.Hash{*types.NewHashFromBytes(topic0[:]), *types.NewHashFromBytes(collateral.Bytes()), *types.NewHashFromBytes(debt.Bytes()), *types.NewHashFromBytes(user.Bytes())},
 			Data:    data,
 		}}
 

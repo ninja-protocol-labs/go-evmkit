@@ -32,7 +32,7 @@ func FuzzDecodersDoNotPanic(f *testing.F) {
 			require.False(t, locked)
 		}
 
-		locks, err := ExtractLocks([]core.Log{{Address: contract, Topics: []*types.Hash{types.NewHashFromBytes(lockedTopic[:])}, Data: data}})
+		locks, err := ExtractLocks([]core.Log{{Address: contract, Topics: []types.Hash{*types.NewHashFromBytes(lockedTopic[:])}, Data: data}})
 		if err != nil {
 			require.Nil(t, locks)
 		} else {
@@ -40,14 +40,14 @@ func FuzzDecodersDoNotPanic(f *testing.F) {
 			require.Zero(t, new(big.Int).SetBytes(data[:32]).Cmp(locks[0].TokenID))
 		}
 
-		unlocks, err := ExtractUnlocks([]core.Log{{Address: contract, Topics: []*types.Hash{types.NewHashFromBytes(unlockedTopic[:])}, Data: data}})
+		unlocks, err := ExtractUnlocks([]core.Log{{Address: contract, Topics: []types.Hash{*types.NewHashFromBytes(unlockedTopic[:])}, Data: data}})
 		if err != nil {
 			require.Nil(t, unlocks)
 		} else {
 			require.Len(t, unlocks, 1)
 		}
 
-		skipped, err := ExtractLocks([]core.Log{{Address: contract, Topics: []*types.Hash{types.NewHashFromBytes(unlockedTopic[:]), types.NewHashFromBytes(extraTopic)}, Data: data}})
+		skipped, err := ExtractLocks([]core.Log{{Address: contract, Topics: []types.Hash{*types.NewHashFromBytes(unlockedTopic[:]), *types.NewHashFromBytes(extraTopic)}, Data: data}})
 		require.NoError(t, err)
 		require.Empty(t, skipped)
 	})

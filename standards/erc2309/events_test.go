@@ -23,12 +23,12 @@ func TestExtractConsecutiveTransfers(t *testing.T) {
 	require.NoError(t, err)
 
 	transfers, err := ExtractConsecutiveTransfers([]core.Log{
-		{Address: token, Topics: []*types.Hash{transferTopic, zeroWord, holderWord, fromID}},
-		{Address: token, Topics: []*types.Hash{consecutiveTopic, fromID, zeroWord, holderWord}, Data: toID},
-		{Address: token, Topics: []*types.Hash{consecutiveTopic, fromID, zeroWord}, Data: toID},
+		{Address: token, Topics: []types.Hash{*transferTopic, *zeroWord, *holderWord, *fromID}},
+		{Address: token, Topics: []types.Hash{*consecutiveTopic, *fromID, *zeroWord, *holderWord}, Data: toID},
+		{Address: token, Topics: []types.Hash{*consecutiveTopic, *fromID, *zeroWord}, Data: toID},
 		{Address: token},
-		{Address: token, Topics: []*types.Hash{nil}},
-		{Address: other, Topics: []*types.Hash{consecutiveTopic, fromID, holderWord, zeroWord}, Data: toID},
+		{Address: token, Topics: []types.Hash{{}}},
+		{Address: other, Topics: []types.Hash{*consecutiveTopic, *fromID, *holderWord, *zeroWord}, Data: toID},
 	})
 	require.NoError(t, err)
 	require.Len(t, transfers, 2, "a Transfer, a three-topic look-alike and topic-less logs are skipped")
@@ -45,22 +45,22 @@ func TestExtractConsecutiveTransfers(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, none)
 
-	_, err = ExtractConsecutiveTransfers([]core.Log{{Address: token, Topics: []*types.Hash{consecutiveTopic, fromID, zeroWord, holderWord}, Data: toID[:31]}})
+	_, err = ExtractConsecutiveTransfers([]core.Log{{Address: token, Topics: []types.Hash{*consecutiveTopic, *fromID, *zeroWord, *holderWord}, Data: toID[:31]}})
 	require.ErrorContains(t, err, "erc2309: extractConsecutiveTransfers: logs[0]: ")
 }
 
 func TestExtractConsecutiveTransfersFromRealMainnetMint(t *testing.T) {
 	token := types.MustNewAddressFromHex("0x38930aae699c4cd99d1d794df9db41111b13092b")
-	ownershipTopics := []*types.Hash{
-		types.MustNewHashFromHex("0x8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e0"),
-		types.MustNewHashFromHex("0x0000000000000000000000000000000000000000000000000000000000000000"),
-		types.MustNewHashFromHex("0x000000000000000000000000538c4f2afa012911851dadf0655cb61377e7a8eb"),
+	ownershipTopics := []types.Hash{
+		*types.MustNewHashFromHex("0x8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e0"),
+		*types.MustNewHashFromHex("0x0000000000000000000000000000000000000000000000000000000000000000"),
+		*types.MustNewHashFromHex("0x000000000000000000000000538c4f2afa012911851dadf0655cb61377e7a8eb"),
 	}
-	consecutiveTopics := []*types.Hash{
-		types.MustNewHashFromHex("0xdeaa91b6123d068f5821d0fb0678463d1a8a6079fe8af5de3ce5e896dcf9133d"),
-		types.MustNewHashFromHex("0x0000000000000000000000000000000000000000000000000000000000000001"),
-		types.MustNewHashFromHex("0x0000000000000000000000000000000000000000000000000000000000000000"),
-		types.MustNewHashFromHex("0x0000000000000000000000004e142fe48c71092e78be1f1082fa8ce0cb15c354"),
+	consecutiveTopics := []types.Hash{
+		*types.MustNewHashFromHex("0xdeaa91b6123d068f5821d0fb0678463d1a8a6079fe8af5de3ce5e896dcf9133d"),
+		*types.MustNewHashFromHex("0x0000000000000000000000000000000000000000000000000000000000000001"),
+		*types.MustNewHashFromHex("0x0000000000000000000000000000000000000000000000000000000000000000"),
+		*types.MustNewHashFromHex("0x0000000000000000000000004e142fe48c71092e78be1f1082fa8ce0cb15c354"),
 	}
 	data, err := encoding.Hex.Decode("0x00000000000000000000000000000000000000000000000000000000000003e8")
 	require.NoError(t, err)

@@ -35,7 +35,7 @@ type ConfigurationSuite struct {
 	data     *types.Address
 	head     uint64
 	opts     *bind.CallOptions
-	assets   []*types.Address
+	assets   []types.Address
 	reserves map[string]*ReserveDataLegacy
 }
 
@@ -76,7 +76,7 @@ func (s *ConfigurationSuite) SetupSuite() {
 	s.Require().NotEmpty(s.assets)
 	s.reserves = make(map[string]*ReserveDataLegacy, len(s.assets))
 	for _, asset := range s.assets {
-		reserve, err := s.p.GetReserveData(ctx, s.opts, NewGetReserveDataRequest(s.pool, asset))
+		reserve, err := s.p.GetReserveData(ctx, s.opts, NewGetReserveDataRequest(s.pool, asset.Copy()))
 		s.Require().NoError(err, asset.String())
 		s.reserves[asset.String()] = reserve
 	}
@@ -86,7 +86,7 @@ func (s *ConfigurationSuite) SetupSuite() {
 func (s *ConfigurationSuite) Test01ConfigurationMatchesReserveData() {
 	ctx := s.T().Context()
 	for _, asset := range s.assets {
-		conf, err := s.p.GetConfiguration(ctx, s.opts, NewGetConfigurationRequest(s.pool, asset))
+		conf, err := s.p.GetConfiguration(ctx, s.opts, NewGetConfigurationRequest(s.pool, asset.Copy()))
 		s.Require().NoError(err, asset.String())
 		s.Require().Zero(conf.Data.Cmp(s.reserves[asset.String()].Configuration), "%s getConfiguration %x, getReserveData %x", asset, conf.Data, s.reserves[asset.String()].Configuration)
 		s.Require().Zero(new(big.Int).Rsh(conf.Data, 253).Sign(), "%s sets unused bits 253-255", asset)
@@ -101,9 +101,9 @@ func (s *ConfigurationSuite) Test01ConfigurationMatchesReserveData() {
 func (s *ConfigurationSuite) Test02FieldsMatchTheDataProviderAndToken() {
 	ctx := s.T().Context()
 	for _, asset := range s.assets {
-		conf, err := s.p.GetConfiguration(ctx, s.opts, NewGetConfigurationRequest(s.pool, asset))
+		conf, err := s.p.GetConfiguration(ctx, s.opts, NewGetConfigurationRequest(s.pool, asset.Copy()))
 		s.Require().NoError(err, asset.String())
-		req := NewDataProviderAssetRequest(s.data, asset)
+		req := NewDataProviderAssetRequest(s.data, asset.Copy())
 
 		dp, err := s.dp.GetReserveConfigurationData(ctx, s.opts, req)
 		s.Require().NoError(err, asset.String())
@@ -131,7 +131,7 @@ func (s *ConfigurationSuite) Test02FieldsMatchTheDataProviderAndToken() {
 		s.Require().NoError(err, asset.String())
 		s.Require().Zero(conf.LiquidationProtocolFee().Cmp(fee), "%s liquidation protocol fee", asset)
 
-		decimals, err := s.erc.Decimals(ctx, s.opts, erc20.NewDecimalsRequest(asset))
+		decimals, err := s.erc.Decimals(ctx, s.opts, erc20.NewDecimalsRequest(asset.Copy()))
 		s.Require().NoError(err, asset.String())
 		s.Require().Equal(uint64(decimals), conf.Decimals().Uint64(), "%s token decimals", asset)
 		if conf.IsActive() && conf.LiquidationThreshold().Sign() > 0 {
@@ -217,7 +217,7 @@ func (s *ConfigurationSuite) Test03UserConfigurationMatchesPositions() {
 
 		for _, asset := range s.assets {
 			id := s.reserves[asset.String()].ID
-			got, err := s.dp.GetUserReserveData(ctx, s.opts, NewGetUserReserveDataRequest(s.data, asset, user))
+			got, err := s.dp.GetUserReserveData(ctx, s.opts, NewGetUserReserveDataRequest(s.data, asset.Copy(), user))
 			s.Require().NoError(err, "%s %s", user, asset)
 			collateral, err := uc.IsUsingAsCollateral(id)
 			s.Require().NoError(err)
@@ -264,7 +264,7 @@ func (s *ConfigurationSuite) Test04UnlistedAssetAndWrongContracts() {
 	s.Require().False(conf.IsActive())
 
 	for name, target := range map[string]*types.Address{"provider": s.provider, "data provider": s.data, "codeless": codeless} {
-		conf, err := s.p.GetConfiguration(ctx, s.opts, NewGetConfigurationRequest(target, s.assets[0]))
+		conf, err := s.p.GetConfiguration(ctx, s.opts, NewGetConfigurationRequest(target, s.assets[0].Copy()))
 		s.Require().Error(err, "%s answered getConfiguration with %v", name, conf)
 		uc, err := s.p.GetUserConfiguration(ctx, s.opts, NewGetUserConfigurationRequest(target, codeless))
 		s.Require().Error(err, "%s answered getUserConfiguration with %v", name, uc)

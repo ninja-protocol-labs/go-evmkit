@@ -103,7 +103,7 @@ func DecodeBalanceOf(data []byte) (*big.Int, error) {
 }
 
 // EncodeBalanceOfBatch returns the calldata for balanceOfBatch(accounts, ids), equal-length slices whose balanceOf(accounts[i], ids[i]) is result[i].
-func EncodeBalanceOfBatch(accounts []*types.Address, ids []*big.Int) ([]byte, error) {
+func EncodeBalanceOfBatch(accounts []types.Address, ids []*big.Int) ([]byte, error) {
 	if len(accounts) != len(ids) {
 		return nil, fmt.Errorf("erc1155: encodeBalanceOfBatch: accounts and ids must be the same length, got %d and %d", len(accounts), len(ids))
 	}
@@ -159,7 +159,7 @@ func DecodeIdBalances(ids []*big.Int, data []byte) ([]IdBalance, error) {
 }
 
 // DecodeIdBalancePairs decodes a balanceOfBatch(accounts, ids) result, pairing each result with its (account, id) in the call's order.
-func DecodeIdBalancePairs(accounts []*types.Address, ids []*big.Int, data []byte) ([]IdBalancePair, error) {
+func DecodeIdBalancePairs(accounts []types.Address, ids []*big.Int, data []byte) ([]IdBalancePair, error) {
 	if len(accounts) != len(ids) {
 		return nil, fmt.Errorf("erc1155: decodeIdBalancePairs: accounts and ids must be the same length, got %d and %d", len(accounts), len(ids))
 	}
@@ -174,7 +174,7 @@ func DecodeIdBalancePairs(accounts []*types.Address, ids []*big.Int, data []byte
 
 	pairs := make([]IdBalancePair, len(accounts))
 	for i := range accounts {
-		pairs[i] = *NewIdBalancePair(accounts[i], ids[i], amounts[i])
+		pairs[i] = *NewIdBalancePair(accounts[i].Copy(), ids[i], amounts[i])
 	}
 	return pairs, nil
 }
@@ -304,15 +304,15 @@ func DecodeApprovalForAllWithBalance(account, operator *types.Address, id *big.I
 }
 
 // EncodeAccountIdBalances batches balanceOf(account, id) across each contract in standards into one call.
-func EncodeAccountIdBalances(account *types.Address, id *big.Int, contracts []*types.Address, allowFailure bool) ([]byte, error) {
+func EncodeAccountIdBalances(account *types.Address, id *big.Int, contracts []types.Address, allowFailure bool) ([]byte, error) {
 	calldata, err := EncodeBalanceOf(account, id)
 	if err != nil {
 		return nil, fmt.Errorf("erc1155: encodeAccountIdBalances: %w", err)
 	}
 
 	calls := make([]multicall3.Call3, len(contracts))
-	for i, contract := range contracts {
-		calls[i] = multicall3.NewCall3(contract, allowFailure, calldata)
+	for i := range contracts {
+		calls[i] = multicall3.NewCall3(&contracts[i], allowFailure, calldata)
 	}
 
 	data, err := multicall3.EncodeAggregate3(calls)
@@ -323,7 +323,7 @@ func EncodeAccountIdBalances(account *types.Address, id *big.Int, contracts []*t
 }
 
 // DecodeAccountIdBalances decodes the return data of EncodeAccountIdBalances, in the same order as standards.
-func DecodeAccountIdBalances(account *types.Address, id *big.Int, contracts []*types.Address, data []byte) (*AccountIdBalances, error) {
+func DecodeAccountIdBalances(account *types.Address, id *big.Int, contracts []types.Address, data []byte) (*AccountIdBalances, error) {
 	results, err := multicall3.DecodeResults(data)
 	if err != nil {
 		return nil, fmt.Errorf("erc1155: decodeAccountIdBalances: %w", err)
@@ -333,8 +333,8 @@ func DecodeAccountIdBalances(account *types.Address, id *big.Int, contracts []*t
 	}
 
 	balances := make([]ContractBalance, len(contracts))
-	for i, contract := range contracts {
-		balances[i].Contract = contract
+	for i := range contracts {
+		balances[i].Contract = contracts[i].Copy()
 		if !results[i].Success {
 			balances[i].Err = DecodeError(results[i].ReturnData)
 			continue

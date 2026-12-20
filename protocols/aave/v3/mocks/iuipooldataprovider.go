@@ -346,23 +346,23 @@ func (_c *IUiPoolDataProvider_GetReservesData_Call) RunAndReturn(run func(ctx co
 }
 
 // GetReservesList provides a mock function for the type IUiPoolDataProvider
-func (_mock *IUiPoolDataProvider) GetReservesList(ctx context.Context, opts *bind.CallOptions, req *v3.UiMarketRequest) ([]*types.Address, error) {
+func (_mock *IUiPoolDataProvider) GetReservesList(ctx context.Context, opts *bind.CallOptions, req *v3.UiMarketRequest) ([]types.Address, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetReservesList")
 	}
 
-	var r0 []*types.Address
+	var r0 []types.Address
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v3.UiMarketRequest) ([]*types.Address, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v3.UiMarketRequest) ([]types.Address, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v3.UiMarketRequest) []*types.Address); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v3.UiMarketRequest) []types.Address); ok {
 		r0 = returnFunc(ctx, opts, req)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]*types.Address)
+			r0 = ret.Get(0).([]types.Address)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *v3.UiMarketRequest) error); ok {
@@ -409,12 +409,12 @@ func (_c *IUiPoolDataProvider_GetReservesList_Call) Run(run func(ctx context.Con
 	return _c
 }
 
-func (_c *IUiPoolDataProvider_GetReservesList_Call) Return(addresss []*types.Address, err error) *IUiPoolDataProvider_GetReservesList_Call {
+func (_c *IUiPoolDataProvider_GetReservesList_Call) Return(addresss []types.Address, err error) *IUiPoolDataProvider_GetReservesList_Call {
 	_c.Call.Return(addresss, err)
 	return _c
 }
 
-func (_c *IUiPoolDataProvider_GetReservesList_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *v3.UiMarketRequest) ([]*types.Address, error)) *IUiPoolDataProvider_GetReservesList_Call {
+func (_c *IUiPoolDataProvider_GetReservesList_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *v3.UiMarketRequest) ([]types.Address, error)) *IUiPoolDataProvider_GetReservesList_Call {
 	_c.Call.Return(run)
 	return _c
 }

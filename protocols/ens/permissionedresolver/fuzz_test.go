@@ -134,9 +134,9 @@ func FuzzExtractTextsUpdatedNeverPanics(f *testing.F) {
 	f.Add(uint8(1), []byte{0x01}, []byte{})
 	f.Add(uint8(4), make([]byte, 256), []byte{0x02})
 	f.Fuzz(func(t *testing.T, topicCount uint8, data, seed []byte) {
-		topics := []*types.Hash{types.MustNewHashFromHex("0x14cf4389d9a790cb32a054e033d7e3d3b78119dee4fea3c0983aac1db3f54015")}
+		topics := []types.Hash{*types.MustNewHashFromHex("0x14cf4389d9a790cb32a054e033d7e3d3b78119dee4fea3c0983aac1db3f54015")}
 		for i := range int(topicCount % 4) {
-			topics = append(topics, core.Keccak256(append([]byte{byte(i)}, seed...)))
+			topics = append(topics, *core.Keccak256(append([]byte{byte(i)}, seed...)))
 		}
 		logs := []core.Log{{Address: types.MustNewAddressFromHex("0xeEef3e194152b4AE160c3bdE7eEdE0be2D69c40a"), Topics: topics, Data: data}}
 

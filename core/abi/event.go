@@ -18,16 +18,13 @@ func (t Topic) String() string {
 	return encoding.Hex.EncodePrefixed(t[:])
 }
 
-// TopicsFromHashes converts a log's topics to Topic, erroring on a nil entry.
-func TopicsFromHashes(hashes []*types.Hash) ([]Topic, error) {
+// TopicsFromHashes converts a log's topics to Topic.
+func TopicsFromHashes(hashes []types.Hash) []Topic {
 	topics := make([]Topic, len(hashes))
-	for i, h := range hashes {
-		if h == nil {
-			return nil, fmt.Errorf("topics[%d] is nil", i)
-		}
-		topics[i] = h.Array()
+	for i := range hashes {
+		topics[i] = hashes[i].Array()
 	}
-	return topics, nil
+	return topics
 }
 
 // EventParam is one parameter of an event declaration: a type plus whether

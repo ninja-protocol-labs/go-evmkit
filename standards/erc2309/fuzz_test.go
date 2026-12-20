@@ -20,7 +20,7 @@ func FuzzExtractConsecutiveTransfersDoesNotPanic(f *testing.F) {
 		topic0, ok := consecutiveTransferEvent.Topic0()
 		require.True(t, ok)
 		contract := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
-		topics := []*types.Hash{types.NewHashFromBytes(topic0[:]), types.NewHashFromBytes(fromID), types.NewHashFromBytes(fromWord), types.NewHashFromBytes(toWord)}
+		topics := []types.Hash{*types.NewHashFromBytes(topic0[:]), *types.NewHashFromBytes(fromID), *types.NewHashFromBytes(fromWord), *types.NewHashFromBytes(toWord)}
 
 		transfers, err := ExtractConsecutiveTransfers([]core.Log{{Address: contract, Topics: topics, Data: data}})
 		if err != nil {
@@ -33,7 +33,7 @@ func FuzzExtractConsecutiveTransfersDoesNotPanic(f *testing.F) {
 			require.Equal(t, topics[3].Bytes()[12:], transfers[0].To.Bytes())
 		}
 
-		skipped, err := ExtractConsecutiveTransfers([]core.Log{{Address: contract, Topics: append(append([]*types.Hash{}, topics...), types.NewHashFromBytes(extraTopic)), Data: data}})
+		skipped, err := ExtractConsecutiveTransfers([]core.Log{{Address: contract, Topics: append(append([]types.Hash{}, topics...), *types.NewHashFromBytes(extraTopic)), Data: data}})
 		require.NoError(t, err)
 		require.Empty(t, skipped)
 	})

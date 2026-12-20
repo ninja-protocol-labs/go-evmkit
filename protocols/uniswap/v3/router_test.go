@@ -173,8 +173,11 @@ func (s *RouterSwapSuite) SetupSuite() {
 	s.Require().True(ok)
 	s.amount = amount
 
-	path := append([]*types.Address{s.tokenIn}, s.hops...)
-	path = append(path, s.tokenOut)
+	path := []types.Address{*s.tokenIn}
+	for i := range s.hops {
+		path = append(path, *s.hops[i])
+	}
+	path = append(path, *s.tokenOut)
 	previewPath, err := EncodePath(path, s.fees)
 	s.Require().NoError(err)
 	if s.NativeIn {
@@ -217,14 +220,17 @@ func (s *RouterSwapSuite) TestSwap() {
 	s.T().Logf("\t %s (%s), decimals: %d", tokenOutMeta.Name, tokenOutMeta.Symbol, tokenOutMeta.Decimals)
 	s.T().Logf("\t %s amounts: %s", s.tokenOut, tokenOutMeta.Balance.String())
 
-	forwardPath := append([]*types.Address{s.tokenIn}, s.hops...)
-	forwardPath = append(forwardPath, s.tokenOut)
+	forwardPath := []types.Address{*s.tokenIn}
+	for i := range s.hops {
+		forwardPath = append(forwardPath, *s.hops[i])
+	}
+	forwardPath = append(forwardPath, *s.tokenOut)
 	forwardFees := s.fees
 
-	reversePath := make([]*types.Address, len(forwardPath))
+	reversePath := make([]types.Address, len(forwardPath))
 	reverseFees := make([]*big.Int, len(forwardFees))
-	for i, addr := range forwardPath {
-		reversePath[len(forwardPath)-1-i] = addr
+	for i := range forwardPath {
+		reversePath[len(forwardPath)-1-i] = forwardPath[i]
 	}
 	for i, fee := range forwardFees {
 		reverseFees[len(forwardFees)-1-i] = fee
@@ -246,7 +252,7 @@ func (s *RouterSwapSuite) TestSwap() {
 	s.Require().Zero(tokenOutBalanceAfter.Cmp(tokenOutMeta.Balance), "wallet's TokenOut balance changed (%s -> %s) after swapping it all back", tokenOutMeta.Balance, tokenOutBalanceAfter)
 }
 
-func (s *RouterSwapSuite) swap(path []*types.Address, fees []*big.Int, amountIn *big.Int, nativeIn, nativeOut bool) *big.Int {
+func (s *RouterSwapSuite) swap(path []types.Address, fees []*big.Int, amountIn *big.Int, nativeIn, nativeOut bool) *big.Int {
 	tokenIn, tokenOut := path[0], path[len(path)-1]
 
 	if nativeIn {
@@ -257,7 +263,7 @@ func (s *RouterSwapSuite) swap(path []*types.Address, fees []*big.Int, amountIn 
 		s.Require().True(balance.Cmp(amountIn) >= 0, "wallet holds %s native, less than amountIn %s", balance, amountIn)
 		s.T().Logf("swap %s -> %s: wallet native balance: %s", tokenIn, tokenOut, balance)
 	} else {
-		balance, err := s.erc20.BalanceOf(s.ctx, nil, erc20.NewBalanceOfRequest(tokenIn, s.from))
+		balance, err := s.erc20.BalanceOf(s.ctx, nil, erc20.NewBalanceOfRequest(tokenIn.Copy(), s.from))
 		s.Require().NoError(err)
 		s.Require().True(balance.Cmp(amountIn) >= 0, "wallet holds %s of tokenIn, less than amountIn %s", balance, amountIn)
 		s.T().Logf("swap %s -> %s: wallet balance of tokenIn: %s", tokenIn, tokenOut, balance)
@@ -265,7 +271,7 @@ func (s *RouterSwapSuite) swap(path []*types.Address, fees []*big.Int, amountIn 
 		approveTmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
 			WithBaseFeeMultiplier(s.PriceBuffer).
 			WithGasLimitBuffer(s.LimitBuffer)
-		approveTx, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, approveTmpl), erc20.NewApproveRequest(tokenIn, s.router, amountIn))
+		approveTx, err := s.erc20.Approve(s.ctx, bind.NewTransactOptions(s.signer, approveTmpl), erc20.NewApproveRequest(tokenIn.Copy(), s.router, amountIn))
 		s.Require().NoError(err)
 		approveHash, err := approveTx.Hash()
 		s.Require().NoError(err)
@@ -278,7 +284,7 @@ func (s *RouterSwapSuite) swap(path []*types.Address, fees []*big.Int, amountIn 
 		s.Require().True(approveReceipt.Status, "approve transaction reverted")
 		var allowance *big.Int
 		s.Require().Eventually(func() bool {
-			allowance, err = s.erc20.Allowance(s.ctx, nil, erc20.NewAllowanceRequest(tokenIn, s.from, s.router))
+			allowance, err = s.erc20.Allowance(s.ctx, nil, erc20.NewAllowanceRequest(tokenIn.Copy(), s.from, s.router))
 			return err == nil && amountIn.Cmp(allowance) == 0
 		}, s.ReceiptTimeout, s.ReceiptPollInterval, "allowance not visible after approve")
 		s.T().Logf("swap %s -> %s: approve confirmed in block %d", tokenIn, tokenOut, approveReceipt.BlockNumber)
@@ -671,7 +677,7 @@ func (s *RouterLifeCycleSuite) SetupSuite() {
 
 func (s *RouterLifeCycleSuite) TearDownSuite() {
 	if s.tokenA != nil && s.tokenB != nil && s.tokenC != nil {
-		balances, err := s.erc20.AddressBalances(s.ctx, nil, erc20.NewAddressBalancesRequest(s.multicall, s.from, []*types.Address{s.tokenA, s.tokenB, s.tokenC}, false))
+		balances, err := s.erc20.AddressBalances(s.ctx, nil, erc20.NewAddressBalancesRequest(s.multicall, s.from, []types.Address{*s.tokenA, *s.tokenB, *s.tokenC}, false))
 		s.Require().NoError(err)
 
 		tokenBurnFn := abi.NewFunction("burn", abi.NewTypes(abi.Address, abi.Uint256), nil)
@@ -823,7 +829,7 @@ func (s *RouterLifeCycleSuite) Test01ReadMethods() {
 	s.Require().True(nfpmWETH9.Equal(weth9), "Router and NFPM are different periphery contracts, but they must share the same WETH9")
 	s.T().Logf("Test01ReadMethods: NFPM's WETH9() = %s matches Router's", nfpmWETH9)
 
-	balances, err := s.erc20.AddressBalances(s.ctx, nil, erc20.NewAddressBalancesRequest(s.multicall, s.from, []*types.Address{s.tokenA, s.tokenB, s.tokenC}, false))
+	balances, err := s.erc20.AddressBalances(s.ctx, nil, erc20.NewAddressBalancesRequest(s.multicall, s.from, []types.Address{*s.tokenA, *s.tokenB, *s.tokenC}, false))
 	s.Require().NoError(err)
 	s.Require().Len(balances.Tokens, 3)
 	for _, tb := range balances.Tokens {
@@ -1412,7 +1418,7 @@ func (s *RouterLifeCycleSuite) Test07MintBC() {
 func (s *RouterLifeCycleSuite) Test08ExactInput() {
 	amountIn := new(big.Int).Div(s.mintValue, big.NewInt(1000))
 
-	path, err := EncodePath([]*types.Address{s.tokenA, s.tokenB, s.tokenC}, []*big.Int{s.Fee, s.Fee})
+	path, err := EncodePath([]types.Address{*s.tokenA, *s.tokenB, *s.tokenC}, []*big.Int{s.Fee, s.Fee})
 	s.Require().NoError(err)
 	s.T().Logf("Test08ExactInput: path=tokenA(%s) -> tokenB(%s) -> tokenC(%s) fee=%s amountIn=%s", s.tokenA, s.tokenB, s.tokenC, s.Fee, amountIn)
 
@@ -1608,7 +1614,7 @@ func (s *RouterLifeCycleSuite) Test11ExactOutput() {
 	amountOut := new(big.Int).Div(s.mintValue, big.NewInt(2000))
 	approveCap := new(big.Int).Div(s.mintValue, big.NewInt(1000))
 
-	path, err := EncodePath([]*types.Address{s.tokenA, s.tokenB, s.tokenC}, []*big.Int{s.Fee, s.Fee})
+	path, err := EncodePath([]types.Address{*s.tokenA, *s.tokenB, *s.tokenC}, []*big.Int{s.Fee, s.Fee})
 	s.Require().NoError(err)
 	s.T().Logf("Test11ExactOutput: path=tokenC(%s) -> tokenB(%s) -> tokenA(%s) fee=%s amountOut=%s approveCap=%s", s.tokenC, s.tokenB, s.tokenA, s.Fee, amountOut, approveCap)
 
@@ -1720,7 +1726,7 @@ func (s *RouterLifeCycleSuite) Test12ExactInputTooLittleReceived() {
 	amountIn := new(big.Int).Div(s.mintValue, big.NewInt(1000))
 	unrealisticAmountOutMinimum := new(big.Int).Mul(amountIn, big.NewInt(2))
 
-	path, err := EncodePath([]*types.Address{s.tokenA, s.tokenB, s.tokenC}, []*big.Int{s.Fee, s.Fee})
+	path, err := EncodePath([]types.Address{*s.tokenA, *s.tokenB, *s.tokenC}, []*big.Int{s.Fee, s.Fee})
 	s.Require().NoError(err)
 	s.T().Logf("Test12ExactInputTooLittleReceived: path=tokenA(%s) -> tokenB(%s) -> tokenC(%s) amountIn=%s amountOutMinimum=%s", s.tokenA, s.tokenB, s.tokenC, amountIn, unrealisticAmountOutMinimum)
 
@@ -1758,7 +1764,7 @@ func (s *RouterLifeCycleSuite) Test13ExactOutputTooMuchRequested() {
 	approveCap := new(big.Int).Div(s.mintValue, big.NewInt(1000))
 	unrealisticAmountInMaximum := big.NewInt(1)
 
-	path, err := EncodePath([]*types.Address{s.tokenA, s.tokenB, s.tokenC}, []*big.Int{s.Fee, s.Fee})
+	path, err := EncodePath([]types.Address{*s.tokenA, *s.tokenB, *s.tokenC}, []*big.Int{s.Fee, s.Fee})
 	s.Require().NoError(err)
 	s.T().Logf("Test13ExactOutputTooMuchRequested: path=tokenC(%s) -> tokenB(%s) -> tokenA(%s) amountOut=%s amountInMaximum=%s", s.tokenC, s.tokenB, s.tokenA, amountOut, unrealisticAmountInMaximum)
 

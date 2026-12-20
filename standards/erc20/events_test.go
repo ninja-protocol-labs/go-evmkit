@@ -21,55 +21,55 @@ func TestExtractTransfersRealReceipt(t *testing.T) {
 	logs := []core.Log{
 		{
 			Address: types.MustNewAddressFromHex("0x675d5cebae87ecb8acc7f057e95156f7be9697d1"),
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0x3d0ce9bfc3ed7d6862dbb28b2dea94561fe714a1b4d019aa8af39730d1ad7c3d"),
-				types.MustNewHashFromHex("0x000000000000000000000000a5c1ce365ddb5a91ff466774ec4bdf8f97cb9f55"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0x3d0ce9bfc3ed7d6862dbb28b2dea94561fe714a1b4d019aa8af39730d1ad7c3d"),
+				*types.MustNewHashFromHex("0x000000000000000000000000a5c1ce365ddb5a91ff466774ec4bdf8f97cb9f55"),
 			},
 		},
 		{
 			Address: types.MustNewAddressFromHex("0xa5c1ce365ddb5a91ff466774ec4bdf8f97cb9f55"),
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0x6ded982279c8387ad8a63e73385031a3807c1862e633f06e09d11bcb6e282f60"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0x6ded982279c8387ad8a63e73385031a3807c1862e633f06e09d11bcb6e282f60"),
 			},
 		},
 		{
 			Address: weth,
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"),
-				types.MustNewHashFromHex("0x00000000000000000000000067d03631fe51b741c0c00c4e16eb662ac84381df"),
-				types.MustNewHashFromHex("0x0000000000000000000000006667c8dc9fbfec411e7c1ee2b24de960149f930f"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"),
+				*types.MustNewHashFromHex("0x00000000000000000000000067d03631fe51b741c0c00c4e16eb662ac84381df"),
+				*types.MustNewHashFromHex("0x0000000000000000000000006667c8dc9fbfec411e7c1ee2b24de960149f930f"),
 			},
 		},
 		{
 			Address: weth,
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925"),
-				types.MustNewHashFromHex("0x0000000000000000000000006667c8dc9fbfec411e7c1ee2b24de960149f930f"),
-				types.MustNewHashFromHex("0x000000000000000000000000ba12222222228d8ba445958a75a0704d566bf2c8"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925"),
+				*types.MustNewHashFromHex("0x0000000000000000000000006667c8dc9fbfec411e7c1ee2b24de960149f930f"),
+				*types.MustNewHashFromHex("0x000000000000000000000000ba12222222228d8ba445958a75a0704d566bf2c8"),
 			},
 		},
 		{
 			Address: weth,
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"),
-				types.MustNewHashFromHex("0x0000000000000000000000006667c8dc9fbfec411e7c1ee2b24de960149f930f"),
-				types.MustNewHashFromHex("0x000000000000000000000000ba12222222228d8ba445958a75a0704d566bf2c8"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"),
+				*types.MustNewHashFromHex("0x0000000000000000000000006667c8dc9fbfec411e7c1ee2b24de960149f930f"),
+				*types.MustNewHashFromHex("0x000000000000000000000000ba12222222228d8ba445958a75a0704d566bf2c8"),
 			},
 		},
 		{
 			Address: baseUSDC,
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"),
-				types.MustNewHashFromHex("0x000000000000000000000000ba12222222228d8ba445958a75a0704d566bf2c8"),
-				types.MustNewHashFromHex("0x0000000000000000000000001231deb6f5749ef6ce6943a275a1d3e7486f4eae"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"),
+				*types.MustNewHashFromHex("0x000000000000000000000000ba12222222228d8ba445958a75a0704d566bf2c8"),
+				*types.MustNewHashFromHex("0x0000000000000000000000001231deb6f5749ef6ce6943a275a1d3e7486f4eae"),
 			},
 		},
 		{
 			Address: baseUSDC,
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"),
-				types.MustNewHashFromHex("0x0000000000000000000000001231deb6f5749ef6ce6943a275a1d3e7486f4eae"),
-				types.MustNewHashFromHex("0x00000000000000000000000009aea4b2242abc8bb4bb78d537a67a245a7bec64"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"),
+				*types.MustNewHashFromHex("0x0000000000000000000000001231deb6f5749ef6ce6943a275a1d3e7486f4eae"),
+				*types.MustNewHashFromHex("0x00000000000000000000000009aea4b2242abc8bb4bb78d537a67a245a7bec64"),
 			},
 		},
 	}
@@ -110,55 +110,55 @@ func TestExtractApprovalsRealReceipt(t *testing.T) {
 	logs := []core.Log{
 		{
 			Address: types.MustNewAddressFromHex("0x675d5cebae87ecb8acc7f057e95156f7be9697d1"),
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0x3d0ce9bfc3ed7d6862dbb28b2dea94561fe714a1b4d019aa8af39730d1ad7c3d"),
-				types.MustNewHashFromHex("0x000000000000000000000000a5c1ce365ddb5a91ff466774ec4bdf8f97cb9f55"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0x3d0ce9bfc3ed7d6862dbb28b2dea94561fe714a1b4d019aa8af39730d1ad7c3d"),
+				*types.MustNewHashFromHex("0x000000000000000000000000a5c1ce365ddb5a91ff466774ec4bdf8f97cb9f55"),
 			},
 		},
 		{
 			Address: types.MustNewAddressFromHex("0xa5c1ce365ddb5a91ff466774ec4bdf8f97cb9f55"),
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0x6ded982279c8387ad8a63e73385031a3807c1862e633f06e09d11bcb6e282f60"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0x6ded982279c8387ad8a63e73385031a3807c1862e633f06e09d11bcb6e282f60"),
 			},
 		},
 		{
 			Address: weth,
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"),
-				types.MustNewHashFromHex("0x00000000000000000000000067d03631fe51b741c0c00c4e16eb662ac84381df"),
-				types.MustNewHashFromHex("0x0000000000000000000000006667c8dc9fbfec411e7c1ee2b24de960149f930f"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"),
+				*types.MustNewHashFromHex("0x00000000000000000000000067d03631fe51b741c0c00c4e16eb662ac84381df"),
+				*types.MustNewHashFromHex("0x0000000000000000000000006667c8dc9fbfec411e7c1ee2b24de960149f930f"),
 			},
 		},
 		{
 			Address: weth,
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925"),
-				types.MustNewHashFromHex("0x0000000000000000000000006667c8dc9fbfec411e7c1ee2b24de960149f930f"),
-				types.MustNewHashFromHex("0x000000000000000000000000ba12222222228d8ba445958a75a0704d566bf2c8"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925"),
+				*types.MustNewHashFromHex("0x0000000000000000000000006667c8dc9fbfec411e7c1ee2b24de960149f930f"),
+				*types.MustNewHashFromHex("0x000000000000000000000000ba12222222228d8ba445958a75a0704d566bf2c8"),
 			},
 		},
 		{
 			Address: weth,
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"),
-				types.MustNewHashFromHex("0x0000000000000000000000006667c8dc9fbfec411e7c1ee2b24de960149f930f"),
-				types.MustNewHashFromHex("0x000000000000000000000000ba12222222228d8ba445958a75a0704d566bf2c8"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"),
+				*types.MustNewHashFromHex("0x0000000000000000000000006667c8dc9fbfec411e7c1ee2b24de960149f930f"),
+				*types.MustNewHashFromHex("0x000000000000000000000000ba12222222228d8ba445958a75a0704d566bf2c8"),
 			},
 		},
 		{
 			Address: baseUSDC,
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"),
-				types.MustNewHashFromHex("0x000000000000000000000000ba12222222228d8ba445958a75a0704d566bf2c8"),
-				types.MustNewHashFromHex("0x0000000000000000000000001231deb6f5749ef6ce6943a275a1d3e7486f4eae"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"),
+				*types.MustNewHashFromHex("0x000000000000000000000000ba12222222228d8ba445958a75a0704d566bf2c8"),
+				*types.MustNewHashFromHex("0x0000000000000000000000001231deb6f5749ef6ce6943a275a1d3e7486f4eae"),
 			},
 		},
 		{
 			Address: baseUSDC,
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"),
-				types.MustNewHashFromHex("0x0000000000000000000000001231deb6f5749ef6ce6943a275a1d3e7486f4eae"),
-				types.MustNewHashFromHex("0x00000000000000000000000009aea4b2242abc8bb4bb78d537a67a245a7bec64"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"),
+				*types.MustNewHashFromHex("0x0000000000000000000000001231deb6f5749ef6ce6943a275a1d3e7486f4eae"),
+				*types.MustNewHashFromHex("0x00000000000000000000000009aea4b2242abc8bb4bb78d537a67a245a7bec64"),
 			},
 		},
 	}
@@ -201,7 +201,7 @@ func TestExtractTransfersUnrelatedEventSkipped(t *testing.T) {
 	unrelated := types.NewHashFromBytes([]byte(strings.Repeat("\x11", 32)))
 	logs := []core.Log{{
 		Address: weth,
-		Topics:  []*types.Hash{unrelated},
+		Topics:  []types.Hash{*unrelated},
 		Data:    []byte{0xde, 0xad},
 	}}
 	transfers, err := ExtractTransfers(logs)
@@ -212,7 +212,7 @@ func TestExtractTransfersUnrelatedEventSkipped(t *testing.T) {
 func TestExtractTransfersRejectsNilTopic(t *testing.T) {
 	logs := []core.Log{{
 		Address: weth,
-		Topics:  []*types.Hash{nil},
+		Topics:  []types.Hash{{}},
 		Data:    nil,
 	}}
 	transfers, err := ExtractTransfers(logs)
@@ -223,7 +223,7 @@ func TestExtractTransfersRejectsNilTopic(t *testing.T) {
 	require.True(t, ok)
 	logs = []core.Log{{
 		Address: weth,
-		Topics:  []*types.Hash{types.NewHashFromBytes(t0[:]), nil, nil},
+		Topics:  []types.Hash{*types.NewHashFromBytes(t0[:]), {}, {}},
 		Data:    nil,
 	}}
 	_, err = ExtractTransfers(logs)
@@ -235,10 +235,10 @@ func TestExtractTransfersRejectsMalformedData(t *testing.T) {
 	require.True(t, ok)
 	logs := []core.Log{{
 		Address: weth,
-		Topics: []*types.Hash{
-			types.NewHashFromBytes(t0[:]),
-			types.MustNewHashFromHex("0x00000000000000000000000067d03631fe51b741c0c00c4e16eb662ac84381df"),
-			types.MustNewHashFromHex("0x0000000000000000000000006667c8dc9fbfec411e7c1ee2b24de960149f930f"),
+		Topics: []types.Hash{
+			*types.NewHashFromBytes(t0[:]),
+			*types.MustNewHashFromHex("0x00000000000000000000000067d03631fe51b741c0c00c4e16eb662ac84381df"),
+			*types.MustNewHashFromHex("0x0000000000000000000000006667c8dc9fbfec411e7c1ee2b24de960149f930f"),
 		},
 		Data: []byte{0x01, 0x02},
 	}}
@@ -251,10 +251,10 @@ func TestExtractTransfersRejectsHandCraftedShortData(t *testing.T) {
 	require.True(t, ok)
 	logs := []core.Log{{
 		Address: weth,
-		Topics: []*types.Hash{
-			types.NewHashFromBytes(t0[:]),
-			types.MustNewHashFromHex("0x00000000000000000000000067d03631fe51b741c0c00c4e16eb662ac84381df"),
-			types.MustNewHashFromHex("0x0000000000000000000000006667c8dc9fbfec411e7c1ee2b24de960149f930f"),
+		Topics: []types.Hash{
+			*types.NewHashFromBytes(t0[:]),
+			*types.MustNewHashFromHex("0x00000000000000000000000067d03631fe51b741c0c00c4e16eb662ac84381df"),
+			*types.MustNewHashFromHex("0x0000000000000000000000006667c8dc9fbfec411e7c1ee2b24de960149f930f"),
 		},
 		Data: []byte{0x01},
 	}}
@@ -278,10 +278,10 @@ func TestExtractSkipsERC721LogsSharingTopic0(t *testing.T) {
 	value := big.NewInt(1234).FillBytes(make([]byte, 32))
 
 	logs := []core.Log{
-		{Address: nft, Topics: []*types.Hash{types.NewHashFromBytes(transferTopic[:]), types.NewHashFromBytes(make([]byte, 32)), to, tokenID}},
-		{Address: token, Topics: []*types.Hash{types.NewHashFromBytes(transferTopic[:]), from, to}, Data: value},
-		{Address: nft, Topics: []*types.Hash{types.NewHashFromBytes(approvalTopic[:]), from, to, tokenID}},
-		{Address: token, Topics: []*types.Hash{types.NewHashFromBytes(approvalTopic[:]), from, to}, Data: value},
+		{Address: nft, Topics: []types.Hash{*types.NewHashFromBytes(transferTopic[:]), *types.NewHashFromBytes(make([]byte, 32)), *to, *tokenID}},
+		{Address: token, Topics: []types.Hash{*types.NewHashFromBytes(transferTopic[:]), *from, *to}, Data: value},
+		{Address: nft, Topics: []types.Hash{*types.NewHashFromBytes(approvalTopic[:]), *from, *to, *tokenID}},
+		{Address: token, Topics: []types.Hash{*types.NewHashFromBytes(approvalTopic[:]), *from, *to}, Data: value},
 	}
 
 	transfers, err := ExtractTransfers(logs)

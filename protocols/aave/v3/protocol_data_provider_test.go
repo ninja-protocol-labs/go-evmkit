@@ -37,7 +37,7 @@ type ProtocolDataProviderSuite struct {
 	data     *types.Address
 	head     uint64
 	opts     *bind.CallOptions
-	assets   []*types.Address
+	assets   []types.Address
 	reserves map[string]*ReserveDataLegacy
 }
 
@@ -80,7 +80,7 @@ func (s *ProtocolDataProviderSuite) SetupSuite() {
 
 	s.reserves = make(map[string]*ReserveDataLegacy, len(s.assets))
 	for _, asset := range s.assets {
-		reserve, err := s.p.GetReserveData(ctx, s.opts, NewGetReserveDataRequest(s.pool, asset))
+		reserve, err := s.p.GetReserveData(ctx, s.opts, NewGetReserveDataRequest(s.pool, asset.Copy()))
 		s.Require().NoError(err, asset.String())
 		s.reserves[asset.String()] = reserve
 	}
@@ -120,7 +120,7 @@ func (s *ProtocolDataProviderSuite) Test02TokenListsFollowTheReservesList() {
 	s.Require().Len(aTokens, len(s.assets))
 
 	for i, asset := range s.assets {
-		s.Require().True(underlyings[i].TokenAddress.Equal(asset), "index %d: %s, listed %s", i, underlyings[i].TokenAddress, asset)
+		s.Require().True(underlyings[i].TokenAddress.Equal(&asset), "index %d: %s, listed %s", i, underlyings[i].TokenAddress, asset)
 		s.Require().NotEmpty(underlyings[i].Symbol, asset.String())
 		aToken := s.reserves[asset.String()].ATokenAddress
 		s.Require().True(aTokens[i].TokenAddress.Equal(aToken), "index %d: aToken %s, pool %s", i, aTokens[i].TokenAddress, aToken)
@@ -132,7 +132,7 @@ func (s *ProtocolDataProviderSuite) Test02TokenListsFollowTheReservesList() {
 func (s *ProtocolDataProviderSuite) Test03ConfigurationMatchesThePoolBitmap() {
 	ctx := s.T().Context()
 	for _, asset := range s.assets {
-		req := NewDataProviderAssetRequest(s.data, asset)
+		req := NewDataProviderAssetRequest(s.data, asset.Copy())
 		reserve := s.reserves[asset.String()]
 		raw := reserve.Configuration
 		field := map[string]*big.Int{}
@@ -162,7 +162,7 @@ func (s *ProtocolDataProviderSuite) Test03ConfigurationMatchesThePoolBitmap() {
 		s.Require().Equal(field["threshold"].Sign() == 1, conf.UsageAsCollateralEnabled, "%s collateral", asset)
 		s.Require().False(conf.StableBorrowRateEnabled && field["stable"].Sign() == 0, "%s stable borrowing without bit 59", asset)
 
-		decimals, err := s.erc.Decimals(ctx, s.opts, erc20.NewDecimalsRequest(asset))
+		decimals, err := s.erc.Decimals(ctx, s.opts, erc20.NewDecimalsRequest(asset.Copy()))
 		s.Require().NoError(err, asset.String())
 		s.Require().Equal(uint64(decimals), conf.Decimals.Uint64(), "%s token decimals", asset)
 
@@ -188,7 +188,7 @@ func (s *ProtocolDataProviderSuite) Test03ConfigurationMatchesThePoolBitmap() {
 func (s *ProtocolDataProviderSuite) Test04ReserveDataMatchesThePoolAndTokens() {
 	ctx := s.T().Context()
 	for _, asset := range s.assets {
-		req := NewDataProviderAssetRequest(s.data, asset)
+		req := NewDataProviderAssetRequest(s.data, asset.Copy())
 		reserve := s.reserves[asset.String()]
 
 		data, err := s.dp.GetReserveData(ctx, s.opts, req)
@@ -237,7 +237,7 @@ func (s *ProtocolDataProviderSuite) Test04ReserveDataMatchesThePoolAndTokens() {
 func (s *ProtocolDataProviderSuite) Test05LegacyAndVirtualGettersAnswer() {
 	ctx := s.T().Context()
 	for _, asset := range s.assets {
-		req := NewDataProviderAssetRequest(s.data, asset)
+		req := NewDataProviderAssetRequest(s.data, asset.Copy())
 		siloed, err := s.dp.GetSiloedBorrowing(ctx, s.opts, req)
 		s.Require().NoError(err, asset.String())
 		ceiling, err := s.dp.GetDebtCeiling(ctx, s.opts, req)
@@ -314,7 +314,7 @@ func (s *ProtocolDataProviderSuite) Test06UserReserveDataMatchesTokenBalances() 
 	for _, user := range users {
 		for _, asset := range s.assets {
 			reserve := s.reserves[asset.String()]
-			got, err := s.dp.GetUserReserveData(ctx, s.opts, NewGetUserReserveDataRequest(s.data, asset, user))
+			got, err := s.dp.GetUserReserveData(ctx, s.opts, NewGetUserReserveDataRequest(s.data, asset.Copy(), user))
 			s.Require().NoError(err, "%s %s", user, asset)
 
 			aBalance, err := s.erc.BalanceOf(ctx, s.opts, erc20.NewBalanceOfRequest(reserve.ATokenAddress, user))
@@ -360,7 +360,7 @@ func (s *ProtocolDataProviderSuite) Test07UnlistedAssetAndWrongContract() {
 		tokens, err := s.dp.GetAllReservesTokens(ctx, s.opts, NewDataProviderRequest(target))
 		s.Require().Error(err, "%s answered getAllReservesTokens with %d entries", name, len(tokens))
 		s.Require().Nil(tokens)
-		data, err := s.dp.GetUserReserveData(ctx, s.opts, NewGetUserReserveDataRequest(target, s.assets[0], unlisted))
+		data, err := s.dp.GetUserReserveData(ctx, s.opts, NewGetUserReserveDataRequest(target, s.assets[0].Copy(), unlisted))
 		s.Require().Error(err, "%s answered getUserReserveData", name)
 		s.Require().Nil(data)
 	}

@@ -115,20 +115,20 @@ func FuzzExtractRoundTrip(f *testing.F) {
 		logs := []core.Log{
 			{
 				Address: vault,
-				Topics: []*types.Hash{
-					types.NewHashFromBytes(depositTopic[:]),
-					types.NewHashFromBytes(append(make([]byte, 12), sender.Bytes()...)),
-					types.NewHashFromBytes(append(make([]byte, 12), owner.Bytes()...)),
+				Topics: []types.Hash{
+					*types.NewHashFromBytes(depositTopic[:]),
+					*types.NewHashFromBytes(append(make([]byte, 12), sender.Bytes()...)),
+					*types.NewHashFromBytes(append(make([]byte, 12), owner.Bytes()...)),
 				},
 				Data: data,
 			},
 			{
 				Address: vault,
-				Topics: []*types.Hash{
-					types.NewHashFromBytes(withdrawTopic[:]),
-					types.NewHashFromBytes(append(make([]byte, 12), sender.Bytes()...)),
-					types.NewHashFromBytes(append(make([]byte, 12), receiver.Bytes()...)),
-					types.NewHashFromBytes(append(make([]byte, 12), owner.Bytes()...)),
+				Topics: []types.Hash{
+					*types.NewHashFromBytes(withdrawTopic[:]),
+					*types.NewHashFromBytes(append(make([]byte, 12), sender.Bytes()...)),
+					*types.NewHashFromBytes(append(make([]byte, 12), receiver.Bytes()...)),
+					*types.NewHashFromBytes(append(make([]byte, 12), owner.Bytes()...)),
 				},
 				Data: data,
 			},
@@ -168,17 +168,17 @@ func FuzzExtractCrashSafety(f *testing.F) {
 			topic0, ok = depositEvent.Topic0()
 			require.True(t, ok)
 		}
-		topics := make([]*types.Hash, topicCount)
+		topics := make([]types.Hash, topicCount)
 		for i := range topics {
 			if i == 0 {
-				topics[i] = types.NewHashFromBytes(topic0[:])
+				topics[i] = *types.NewHashFromBytes(topic0[:])
 				continue
 			}
 			word := make([]byte, 32)
 			if len(data) > 0 {
 				word[i%32] = data[0]
 			}
-			topics[i] = types.NewHashFromBytes(word)
+			topics[i] = *types.NewHashFromBytes(word)
 		}
 		logs := []core.Log{{Address: types.ZeroAddress(), Topics: topics, Data: data}}
 

@@ -199,17 +199,14 @@ func DecodeCanUpgradeFrom(data []byte) (bool, error) {
 func ExtractProxyDeployed(logs []core.Log) ([]ProxyDeployedEvent, error) {
 	var events []ProxyDeployedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !proxyDeployedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != proxyDeployedEvent.TopicCount() {
+		if !proxyDeployedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != proxyDeployedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("verifiablefactory: extractProxyDeployed: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := proxyDeployedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("verifiablefactory: extractProxyDeployed: logs[%d]: %w", i, err)

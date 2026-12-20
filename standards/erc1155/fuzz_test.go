@@ -107,8 +107,8 @@ func FuzzSimpleDecodersDoNotPanic(f *testing.F) {
 // go test -run '^$' -fuzz '^FuzzBatchDecodersDoNotPanic$' -fuzztime=10s ./standards/erc1155
 func FuzzBatchDecodersDoNotPanic(f *testing.F) {
 	ids := []*big.Int{big.NewInt(1), big.NewInt(2), big.NewInt(3)}
-	accounts := []*types.Address{fuzzAddr1, fuzzAddr2, fuzzAddr1}
-	contracts := []*types.Address{fuzzContract1, fuzzContract1}
+	accounts := []types.Address{*fuzzAddr1, *fuzzAddr2, *fuzzAddr1}
+	contracts := []types.Address{*fuzzContract1, *fuzzContract1}
 
 	f.Add([]byte{})
 	f.Add(make([]byte, 32))
@@ -178,12 +178,12 @@ func FuzzBalanceOfBatchRoundTrip(f *testing.F) {
 
 	f.Fuzz(func(t *testing.T, n uint8, seed []byte) {
 		count := int(n % 24)
-		accounts := make([]*types.Address, count)
+		accounts := make([]types.Address, count)
 		ids := make([]*big.Int, count)
 		amounts := make([]*big.Int, count)
 		for i := range accounts {
 			h := append(append([]byte{}, seed...), byte(i), 0xa0)
-			accounts[i] = types.NewAddressFromBytes(h)
+			accounts[i] = *types.NewAddressFromBytes(h)
 			idsRaw := append(append([]byte{}, seed...), byte(i), 0xd0)
 			if len(idsRaw) > 32 {
 				idsRaw = idsRaw[len(idsRaw)-32:]
@@ -208,7 +208,7 @@ func FuzzBalanceOfBatchRoundTrip(f *testing.F) {
 		require.True(t, ok)
 		require.Len(t, gotIds, count)
 		for i := range accounts {
-			require.True(t, gotAccounts[i].(*types.Address).Equal(accounts[i]))
+			require.True(t, gotAccounts[i].(*types.Address).Equal(&accounts[i]))
 			require.Zero(t, ids[i].Cmp(gotIds[i].(*big.Int)))
 		}
 
@@ -226,7 +226,7 @@ func FuzzBalanceOfBatchRoundTrip(f *testing.F) {
 		require.NoError(t, err)
 		require.Len(t, pairs, count)
 		for i := range pairs {
-			require.Same(t, accounts[i], pairs[i].Account)
+			require.True(t, accounts[i].Equal(pairs[i].Account))
 			require.Same(t, ids[i], pairs[i].Id)
 			require.Zero(t, amounts[i].Cmp(pairs[i].Amount))
 		}
@@ -240,9 +240,9 @@ func FuzzEncodeBalanceOfBatchRejectsLengthMismatch(f *testing.F) {
 	f.Add(uint8(255), uint8(0))
 
 	f.Fuzz(func(t *testing.T, nAccounts, nIds uint8) {
-		accounts := make([]*types.Address, nAccounts)
+		accounts := make([]types.Address, nAccounts)
 		for i := range accounts {
-			accounts[i] = fuzzAddr1
+			accounts[i] = *fuzzAddr1
 		}
 		ids := make([]*big.Int, nIds)
 		for i := range ids {
@@ -384,12 +384,12 @@ func FuzzBalanceOfBatchThroughClient(f *testing.F) {
 
 	f.Fuzz(func(t *testing.T, seed []byte, n uint8) {
 		n = n%8 + 1
-		accounts := make([]*types.Address, n)
+		accounts := make([]types.Address, n)
 		ids := make([]*big.Int, n)
 		amounts := make([]*big.Int, n)
 		for i := range accounts {
 			accountRaw := append(append([]byte{}, seed...), byte(i), 0xa0)
-			accounts[i] = types.NewAddressFromBytes(accountRaw)
+			accounts[i] = *types.NewAddressFromBytes(accountRaw)
 			idRaw := append(append([]byte{}, seed...), byte(i), 0x1d)
 			if len(idRaw) > 32 {
 				idRaw = idRaw[len(idRaw)-32:]
@@ -509,7 +509,7 @@ func FuzzReadsSurviveArbitraryResult(f *testing.F) {
 
 		n, err := e.BalanceOf(t.Context(), nil, NewBalanceOfRequest(fuzzContract1, fuzzAddr1, big.NewInt(1)))
 		require.True(t, (err == nil) != (n == nil))
-		amounts, err := e.BalanceOfBatch(t.Context(), nil, NewBalanceOfBatchRequest(fuzzContract1, []*types.Address{fuzzAddr1, fuzzAddr2}, []*big.Int{big.NewInt(1), big.NewInt(2)}))
+		amounts, err := e.BalanceOfBatch(t.Context(), nil, NewBalanceOfBatchRequest(fuzzContract1, []types.Address{*fuzzAddr1, *fuzzAddr2}, []*big.Int{big.NewInt(1), big.NewInt(2)}))
 		if err == nil {
 			require.NotNil(t, amounts)
 		}
@@ -518,7 +518,7 @@ func FuzzReadsSurviveArbitraryResult(f *testing.F) {
 		if err == nil {
 			require.Len(t, balances, 2)
 		}
-		aib, err := e.AccountIdBalances(t.Context(), nil, NewAccountIdBalancesRequest(fuzzAddr2, fuzzAddr1, big.NewInt(1), []*types.Address{fuzzContract1}, true))
+		aib, err := e.AccountIdBalances(t.Context(), nil, NewAccountIdBalancesRequest(fuzzAddr2, fuzzAddr1, big.NewInt(1), []types.Address{*fuzzContract1}, true))
 		require.True(t, (err == nil) != (aib == nil))
 		afa, err := e.ApprovalForAllWithBalance(t.Context(), nil, NewApprovalForAllWithBalanceRequest(fuzzAddr2, fuzzContract1, fuzzAddr1, fuzzAddr2, big.NewInt(1), true))
 		require.True(t, (err == nil) != (afa == nil))

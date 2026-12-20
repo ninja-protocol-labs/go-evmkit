@@ -23,11 +23,11 @@ func TestExtractNonceInvalidationsSampleLog(t *testing.T) {
 
 	log := core.Log{
 		Address: testPermit2,
-		Topics: []*types.Hash{
-			types.NewHashFromBytes(topic0[:]),
-			types.NewHashFromBytes(testOwner.Bytes()),
-			types.NewHashFromBytes(testToken.Bytes()),
-			types.NewHashFromBytes(testSpender.Bytes()),
+		Topics: []types.Hash{
+			*types.NewHashFromBytes(topic0[:]),
+			*types.NewHashFromBytes(testOwner.Bytes()),
+			*types.NewHashFromBytes(testToken.Bytes()),
+			*types.NewHashFromBytes(testSpender.Bytes()),
 		},
 		Data: data,
 	}
@@ -52,11 +52,11 @@ func TestExtractApprovalsSampleLog(t *testing.T) {
 
 	log := core.Log{
 		Address: testPermit2,
-		Topics: []*types.Hash{
-			types.NewHashFromBytes(topic0[:]),
-			types.NewHashFromBytes(testOwner.Bytes()),
-			types.NewHashFromBytes(testToken.Bytes()),
-			types.NewHashFromBytes(testSpender.Bytes()),
+		Topics: []types.Hash{
+			*types.NewHashFromBytes(topic0[:]),
+			*types.NewHashFromBytes(testOwner.Bytes()),
+			*types.NewHashFromBytes(testToken.Bytes()),
+			*types.NewHashFromBytes(testSpender.Bytes()),
 		},
 		Data: data,
 	}
@@ -81,11 +81,11 @@ func TestExtractPermitsSampleLog(t *testing.T) {
 
 	log := core.Log{
 		Address: testPermit2,
-		Topics: []*types.Hash{
-			types.NewHashFromBytes(topic0[:]),
-			types.NewHashFromBytes(testOwner.Bytes()),
-			types.NewHashFromBytes(testToken.Bytes()),
-			types.NewHashFromBytes(testSpender.Bytes()),
+		Topics: []types.Hash{
+			*types.NewHashFromBytes(topic0[:]),
+			*types.NewHashFromBytes(testOwner.Bytes()),
+			*types.NewHashFromBytes(testToken.Bytes()),
+			*types.NewHashFromBytes(testSpender.Bytes()),
 		},
 		Data: data,
 	}
@@ -111,9 +111,9 @@ func TestExtractLockdownsSampleLog(t *testing.T) {
 
 	log := core.Log{
 		Address: testPermit2,
-		Topics: []*types.Hash{
-			types.NewHashFromBytes(topic0[:]),
-			types.NewHashFromBytes(testOwner.Bytes()),
+		Topics: []types.Hash{
+			*types.NewHashFromBytes(topic0[:]),
+			*types.NewHashFromBytes(testOwner.Bytes()),
 		},
 		Data: data,
 	}
@@ -137,7 +137,7 @@ func TestExtractApprovalsUnrelatedEventSkipped(t *testing.T) {
 	unrelated := types.NewHashFromBytes([]byte(strings.Repeat("\x11", 32)))
 	logs := []core.Log{{
 		Address: testPermit2,
-		Topics:  []*types.Hash{unrelated},
+		Topics:  []types.Hash{*unrelated},
 		Data:    []byte{0xde, 0xad},
 	}}
 	got, err := ExtractApprovals(logs)
@@ -148,7 +148,7 @@ func TestExtractApprovalsUnrelatedEventSkipped(t *testing.T) {
 func TestExtractPermitsRejectsNilTopic(t *testing.T) {
 	logs := []core.Log{{
 		Address: testPermit2,
-		Topics:  []*types.Hash{nil},
+		Topics:  []types.Hash{{}},
 		Data:    nil,
 	}}
 	got, err := ExtractPermits(logs)
@@ -159,7 +159,7 @@ func TestExtractPermitsRejectsNilTopic(t *testing.T) {
 	require.True(t, ok)
 	logs = []core.Log{{
 		Address: testPermit2,
-		Topics:  []*types.Hash{types.NewHashFromBytes(topic0[:]), nil, nil, nil},
+		Topics:  []types.Hash{*types.NewHashFromBytes(topic0[:]), {}, {}, {}},
 		Data:    nil,
 	}}
 	_, err = ExtractPermits(logs)
@@ -171,9 +171,9 @@ func TestExtractLockdownsRejectsMalformedData(t *testing.T) {
 	require.True(t, ok)
 	logs := []core.Log{{
 		Address: testPermit2,
-		Topics: []*types.Hash{
-			types.NewHashFromBytes(topic0[:]),
-			types.NewHashFromBytes(testOwner.Bytes()),
+		Topics: []types.Hash{
+			*types.NewHashFromBytes(topic0[:]),
+			*types.NewHashFromBytes(testOwner.Bytes()),
 		},
 		Data: []byte{0xde, 0xad},
 	}}
@@ -186,9 +186,9 @@ func TestExtractNonceInvalidationsSkipsOtherTopicCount(t *testing.T) {
 	require.True(t, ok)
 	logs := []core.Log{{
 		Address: testPermit2,
-		Topics: []*types.Hash{
-			types.NewHashFromBytes(topic0[:]),
-			types.NewHashFromBytes(testOwner.Bytes()),
+		Topics: []types.Hash{
+			*types.NewHashFromBytes(topic0[:]),
+			*types.NewHashFromBytes(testOwner.Bytes()),
 		},
 		Data: nil,
 	}}
@@ -206,9 +206,9 @@ func TestExtractUnorderedNonceInvalidationsSampleLog(t *testing.T) {
 
 	log := core.Log{
 		Address: testPermit2,
-		Topics: []*types.Hash{
-			types.NewHashFromBytes(topic0[:]),
-			types.NewHashFromBytes(testOwner.Bytes()),
+		Topics: []types.Hash{
+			*types.NewHashFromBytes(topic0[:]),
+			*types.NewHashFromBytes(testOwner.Bytes()),
 		},
 		Data: data,
 	}
@@ -233,9 +233,9 @@ func TestExtractUnorderedNonceInvalidationsRejectsMalformedData(t *testing.T) {
 	require.True(t, ok)
 	logs := []core.Log{{
 		Address: testPermit2,
-		Topics: []*types.Hash{
-			types.NewHashFromBytes(topic0[:]),
-			types.NewHashFromBytes(testOwner.Bytes()),
+		Topics: []types.Hash{
+			*types.NewHashFromBytes(topic0[:]),
+			*types.NewHashFromBytes(testOwner.Bytes()),
 		},
 		Data: []byte{0xde, 0xad},
 	}}

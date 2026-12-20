@@ -54,7 +54,7 @@ func TestUiPoolDataProviderReadsSendCallAndDecode(t *testing.T) {
 		call     func(u *UiPoolDataProvider) (any, error)
 		want     string
 	}{
-		{"getReservesList", listData, listWord, func(u *UiPoolDataProvider) (any, error) { return u.GetReservesList(t.Context(), opts, market) }, "[" + weth.String() + "]"},
+		{"getReservesList", listData, listWord, func(u *UiPoolDataProvider) (any, error) { return u.GetReservesList(t.Context(), opts, market) }, fmt.Sprint([]types.Address{*weth})},
 		{"getReservesData", reservesData, reservesWord, func(u *UiPoolDataProvider) (any, error) { return u.GetReservesData(t.Context(), opts, market) }, "&{[] {100000000 100000000 350000000000 8}}"},
 		{"getUserReservesData", userData, userWord, func(u *UiPoolDataProvider) (any, error) {
 			return u.GetUserReservesData(t.Context(), opts, NewUiUserReservesRequest(ui, provider, user))

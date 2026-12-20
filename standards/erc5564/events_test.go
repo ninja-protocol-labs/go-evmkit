@@ -19,12 +19,12 @@ func TestExtractSepoliaAnnouncement(t *testing.T) {
 	require.NoError(t, err)
 
 	events, err := ExtractAnnouncements([]core.Log{
-		{Address: types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), Topics: []*types.Hash{types.MustNewHashFromHex("0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef")}, Data: make([]byte, 32)},
-		{Address: announcer, Topics: []*types.Hash{
-			types.MustNewHashFromHex("0x5f0eab8057630ba7676c49b4f21a0231414e79474595be8e4c432fbf6bf0f4e7"),
-			types.MustNewHashFromHex("0x0000000000000000000000000000000000000000000000000000000000000001"),
-			types.MustNewHashFromHex("0x000000000000000000000000e3328202c4d69efe7847cb1d9a3ad669ab8b2796"),
-			types.MustNewHashFromHex("0x000000000000000000000000833e1d0b8bc979d49d57b65dcf18364694b16d52"),
+		{Address: types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), Topics: []types.Hash{*types.MustNewHashFromHex("0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef")}, Data: make([]byte, 32)},
+		{Address: announcer, Topics: []types.Hash{
+			*types.MustNewHashFromHex("0x5f0eab8057630ba7676c49b4f21a0231414e79474595be8e4c432fbf6bf0f4e7"),
+			*types.MustNewHashFromHex("0x0000000000000000000000000000000000000000000000000000000000000001"),
+			*types.MustNewHashFromHex("0x000000000000000000000000e3328202c4d69efe7847cb1d9a3ad669ab8b2796"),
+			*types.MustNewHashFromHex("0x000000000000000000000000833e1d0b8bc979d49d57b65dcf18364694b16d52"),
 		}, Data: data},
 	})
 	require.NoError(t, err)
@@ -52,12 +52,12 @@ func TestExtractAnnouncementsSkipsOrRejects(t *testing.T) {
 	events, err := ExtractAnnouncements(nil)
 	require.NoError(t, err)
 	require.Empty(t, events)
-	events, err = ExtractAnnouncements([]core.Log{{Address: announcer}, {Address: announcer, Topics: []*types.Hash{nil}}, {Address: announcer, Topics: []*types.Hash{topic, word, word}, Data: make([]byte, 128)}})
+	events, err = ExtractAnnouncements([]core.Log{{Address: announcer}, {Address: announcer, Topics: []types.Hash{{}}}, {Address: announcer, Topics: []types.Hash{*topic, *word, *word}, Data: make([]byte, 128)}})
 	require.NoError(t, err)
 	require.Empty(t, events)
 
-	_, err = ExtractAnnouncements([]core.Log{{Address: announcer, Topics: []*types.Hash{topic, word, word, word}, Data: make([]byte, 63)}})
+	_, err = ExtractAnnouncements([]core.Log{{Address: announcer, Topics: []types.Hash{*topic, *word, *word, *word}, Data: make([]byte, 63)}})
 	require.ErrorContains(t, err, "erc5564: extractAnnouncements: logs[0]")
-	_, err = ExtractAnnouncements([]core.Log{{Address: announcer, Topics: []*types.Hash{topic, word, dirty, word}, Data: make([]byte, 128)}})
+	_, err = ExtractAnnouncements([]core.Log{{Address: announcer, Topics: []types.Hash{*topic, *word, *dirty, *word}, Data: make([]byte, 128)}})
 	require.ErrorContains(t, err, "erc5564: extractAnnouncements: logs[0]")
 }

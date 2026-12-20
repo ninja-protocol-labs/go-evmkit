@@ -13,17 +13,14 @@ import (
 func ExtractRegistriesCreated(logs []core.Log) ([]RegistryCreatedEvent, error) {
 	var events []RegistryCreatedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !registryCreatedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != registryCreatedEvent.TopicCount() {
+		if !registryCreatedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != registryCreatedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("permissionedregistry: extractRegistriesCreated: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		if _, err := registryCreatedEvent.Decode(topics, log.Data); err != nil {
 			return nil, fmt.Errorf("permissionedregistry: extractRegistriesCreated: logs[%d]: %w", i, err)
 		}
@@ -36,17 +33,14 @@ func ExtractRegistriesCreated(logs []core.Log) ([]RegistryCreatedEvent, error) {
 func ExtractLabelsRegistered(logs []core.Log) ([]LabelRegisteredEvent, error) {
 	var events []LabelRegisteredEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !labelRegisteredEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != labelRegisteredEvent.TopicCount() {
+		if !labelRegisteredEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != labelRegisteredEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("permissionedregistry: extractLabelsRegistered: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := labelRegisteredEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("permissionedregistry: extractLabelsRegistered: logs[%d]: %w", i, err)
@@ -84,17 +78,14 @@ func ExtractLabelsRegistered(logs []core.Log) ([]LabelRegisteredEvent, error) {
 func ExtractLabelsReserved(logs []core.Log) ([]LabelReservedEvent, error) {
 	var events []LabelReservedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !labelReservedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != labelReservedEvent.TopicCount() {
+		if !labelReservedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != labelReservedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("permissionedregistry: extractLabelsReserved: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := labelReservedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("permissionedregistry: extractLabelsReserved: logs[%d]: %w", i, err)
@@ -128,17 +119,14 @@ func ExtractLabelsReserved(logs []core.Log) ([]LabelReservedEvent, error) {
 func ExtractLabelsUnregistered(logs []core.Log) ([]LabelUnregisteredEvent, error) {
 	var events []LabelUnregisteredEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !labelUnregisteredEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != labelUnregisteredEvent.TopicCount() {
+		if !labelUnregisteredEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != labelUnregisteredEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("permissionedregistry: extractLabelsUnregistered: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := labelUnregisteredEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("permissionedregistry: extractLabelsUnregistered: logs[%d]: %w", i, err)
@@ -160,17 +148,14 @@ func ExtractLabelsUnregistered(logs []core.Log) ([]LabelUnregisteredEvent, error
 func ExtractExpiriesUpdated(logs []core.Log) ([]ExpiryUpdatedEvent, error) {
 	var events []ExpiryUpdatedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !expiryUpdatedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != expiryUpdatedEvent.TopicCount() {
+		if !expiryUpdatedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != expiryUpdatedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("permissionedregistry: extractExpiriesUpdated: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := expiryUpdatedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("permissionedregistry: extractExpiriesUpdated: logs[%d]: %w", i, err)
@@ -196,17 +181,14 @@ func ExtractExpiriesUpdated(logs []core.Log) ([]ExpiryUpdatedEvent, error) {
 func ExtractSubregistriesUpdated(logs []core.Log) ([]SubregistryUpdatedEvent, error) {
 	var events []SubregistryUpdatedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !subregistryUpdatedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != subregistryUpdatedEvent.TopicCount() {
+		if !subregistryUpdatedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != subregistryUpdatedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("permissionedregistry: extractSubregistriesUpdated: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := subregistryUpdatedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("permissionedregistry: extractSubregistriesUpdated: logs[%d]: %w", i, err)
@@ -232,17 +214,14 @@ func ExtractSubregistriesUpdated(logs []core.Log) ([]SubregistryUpdatedEvent, er
 func ExtractResolversUpdated(logs []core.Log) ([]ResolverUpdatedEvent, error) {
 	var events []ResolverUpdatedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !resolverUpdatedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != resolverUpdatedEvent.TopicCount() {
+		if !resolverUpdatedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != resolverUpdatedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("permissionedregistry: extractResolversUpdated: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := resolverUpdatedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("permissionedregistry: extractResolversUpdated: logs[%d]: %w", i, err)
@@ -268,17 +247,14 @@ func ExtractResolversUpdated(logs []core.Log) ([]ResolverUpdatedEvent, error) {
 func ExtractURIsUpdated(logs []core.Log) ([]URIUpdatedEvent, error) {
 	var events []URIUpdatedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !uriUpdatedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != uriUpdatedEvent.TopicCount() {
+		if !uriUpdatedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != uriUpdatedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("permissionedregistry: extractURIsUpdated: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := uriUpdatedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("permissionedregistry: extractURIsUpdated: logs[%d]: %w", i, err)
@@ -304,17 +280,14 @@ func ExtractURIsUpdated(logs []core.Log) ([]URIUpdatedEvent, error) {
 func ExtractTokensRegenerated(logs []core.Log) ([]TokenRegeneratedEvent, error) {
 	var events []TokenRegeneratedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !tokenRegeneratedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != tokenRegeneratedEvent.TopicCount() {
+		if !tokenRegeneratedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != tokenRegeneratedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("permissionedregistry: extractTokensRegenerated: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := tokenRegeneratedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("permissionedregistry: extractTokensRegenerated: logs[%d]: %w", i, err)
@@ -336,17 +309,14 @@ func ExtractTokensRegenerated(logs []core.Log) ([]TokenRegeneratedEvent, error) 
 func ExtractParentsUpdated(logs []core.Log) ([]ParentUpdatedEvent, error) {
 	var events []ParentUpdatedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !parentUpdatedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != parentUpdatedEvent.TopicCount() {
+		if !parentUpdatedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != parentUpdatedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("permissionedregistry: extractParentsUpdated: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := parentUpdatedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("permissionedregistry: extractParentsUpdated: logs[%d]: %w", i, err)
@@ -372,17 +342,14 @@ func ExtractParentsUpdated(logs []core.Log) ([]ParentUpdatedEvent, error) {
 func ExtractTokenResources(logs []core.Log) ([]TokenResourceEvent, error) {
 	var events []TokenResourceEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !tokenResourceEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != tokenResourceEvent.TopicCount() {
+		if !tokenResourceEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != tokenResourceEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("permissionedregistry: extractTokenResources: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := tokenResourceEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("permissionedregistry: extractTokenResources: logs[%d]: %w", i, err)

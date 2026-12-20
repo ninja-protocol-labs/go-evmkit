@@ -13,17 +13,14 @@ import (
 func ExtractMint(logs []core.Log) ([]MintEvent, error) {
 	var mints []MintEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !mintEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != mintEvent.TopicCount() {
+		if !mintEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != mintEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("uniswapv2: extractMint: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := mintEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("uniswapv2: extractMint: logs[%d]: %w", i, err)
@@ -49,17 +46,14 @@ func ExtractMint(logs []core.Log) ([]MintEvent, error) {
 func ExtractBurn(logs []core.Log) ([]BurnEvent, error) {
 	var burns []BurnEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !burnEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != burnEvent.TopicCount() {
+		if !burnEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != burnEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("uniswapv2: extractBurn: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := burnEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("uniswapv2: extractBurn: logs[%d]: %w", i, err)
@@ -89,17 +83,14 @@ func ExtractBurn(logs []core.Log) ([]BurnEvent, error) {
 func ExtractSwap(logs []core.Log) ([]SwapEvent, error) {
 	var swaps []SwapEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !swapEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != swapEvent.TopicCount() {
+		if !swapEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != swapEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("uniswapv2: extractSwap: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := swapEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("uniswapv2: extractSwap: logs[%d]: %w", i, err)
@@ -137,17 +128,14 @@ func ExtractSwap(logs []core.Log) ([]SwapEvent, error) {
 func ExtractSync(logs []core.Log) ([]SyncEvent, error) {
 	var syncs []SyncEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !syncEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != syncEvent.TopicCount() {
+		if !syncEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != syncEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("uniswapv2: extractSync: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := syncEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("uniswapv2: extractSync: logs[%d]: %w", i, err)

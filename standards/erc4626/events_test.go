@@ -16,10 +16,10 @@ func TestExtractDepositsRealSDAILog(t *testing.T) {
 	require.NoError(t, err)
 	logs := []core.Log{{
 		Address: types.MustNewAddressFromHex("0x83f20f44975d03b1b09e64809b757c47f942beea"),
-		Topics: []*types.Hash{
-			types.MustNewHashFromHex("0xdcbc1c05240f31ff3ad067ef1ee35ce4997762752e3a095284754544f4c709d7"),
-			types.MustNewHashFromHex("0x00000000000000000000000042180d6de102232fa65f8b62d16d7e5c2154d759"),
-			types.MustNewHashFromHex("0x00000000000000000000000042180d6de102232fa65f8b62d16d7e5c2154d759"),
+		Topics: []types.Hash{
+			*types.MustNewHashFromHex("0xdcbc1c05240f31ff3ad067ef1ee35ce4997762752e3a095284754544f4c709d7"),
+			*types.MustNewHashFromHex("0x00000000000000000000000042180d6de102232fa65f8b62d16d7e5c2154d759"),
+			*types.MustNewHashFromHex("0x00000000000000000000000042180d6de102232fa65f8b62d16d7e5c2154d759"),
 		},
 		Data:        data,
 		BlockNumber: 26554457,
@@ -46,11 +46,11 @@ func TestExtractWithdrawalsRealSDAILog(t *testing.T) {
 	require.NoError(t, err)
 	logs := []core.Log{{
 		Address: types.MustNewAddressFromHex("0x83f20f44975d03b1b09e64809b757c47f942beea"),
-		Topics: []*types.Hash{
-			types.MustNewHashFromHex("0xfbde797d201c681b91056529119e0b02407c7bb96a4a2c75c01fc9667232c8db"),
-			types.MustNewHashFromHex("0x0000000000000000000000008f10b468b06c6fd214b65f87778827f7d113f996"),
-			types.MustNewHashFromHex("0x0000000000000000000000008f10b468b06c6fd214b65f87778827f7d113f996"),
-			types.MustNewHashFromHex("0x0000000000000000000000008f10b468b06c6fd214b65f87778827f7d113f996"),
+		Topics: []types.Hash{
+			*types.MustNewHashFromHex("0xfbde797d201c681b91056529119e0b02407c7bb96a4a2c75c01fc9667232c8db"),
+			*types.MustNewHashFromHex("0x0000000000000000000000008f10b468b06c6fd214b65f87778827f7d113f996"),
+			*types.MustNewHashFromHex("0x0000000000000000000000008f10b468b06c6fd214b65f87778827f7d113f996"),
+			*types.MustNewHashFromHex("0x0000000000000000000000008f10b468b06c6fd214b65f87778827f7d113f996"),
 		},
 		Data:        data,
 		BlockNumber: 26554763,
@@ -77,29 +77,29 @@ func TestExtractSkipsUnrelatedAndMisshapenLogs(t *testing.T) {
 	word := make([]byte, 64)
 	logs := []core.Log{
 		{Address: types.ZeroAddress()},
-		{Address: types.ZeroAddress(), Topics: []*types.Hash{nil}},
+		{Address: types.ZeroAddress(), Topics: []types.Hash{{}}},
 		{
 			Address: types.ZeroAddress(),
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0xe1fffcc4923d04b559f4d29a8bfc6cda04eb5b0d3c460751c2402c5c5cc9109c"),
-				types.MustNewHashFromHex("0x0000000000000000000000004200000000000000000000000000000000000006"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0xe1fffcc4923d04b559f4d29a8bfc6cda04eb5b0d3c460751c2402c5c5cc9109c"),
+				*types.MustNewHashFromHex("0x0000000000000000000000004200000000000000000000000000000000000006"),
 			},
 			Data: word[:32],
 		},
 		{
 			Address: types.ZeroAddress(),
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0xdcbc1c05240f31ff3ad067ef1ee35ce4997762752e3a095284754544f4c709d7"),
-				types.MustNewHashFromHex("0x0000000000000000000000004200000000000000000000000000000000000006"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0xdcbc1c05240f31ff3ad067ef1ee35ce4997762752e3a095284754544f4c709d7"),
+				*types.MustNewHashFromHex("0x0000000000000000000000004200000000000000000000000000000000000006"),
 			},
 			Data: word,
 		},
 		{
 			Address: types.ZeroAddress(),
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0xfbde797d201c681b91056529119e0b02407c7bb96a4a2c75c01fc9667232c8db"),
-				types.MustNewHashFromHex("0x0000000000000000000000004200000000000000000000000000000000000006"),
-				types.MustNewHashFromHex("0x0000000000000000000000004200000000000000000000000000000000000006"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0xfbde797d201c681b91056529119e0b02407c7bb96a4a2c75c01fc9667232c8db"),
+				*types.MustNewHashFromHex("0x0000000000000000000000004200000000000000000000000000000000000006"),
+				*types.MustNewHashFromHex("0x0000000000000000000000004200000000000000000000000000000000000006"),
 			},
 			Data: word,
 		},
@@ -120,10 +120,10 @@ func TestExtractSkipsUnrelatedAndMisshapenLogs(t *testing.T) {
 func TestExtractRejectsMalformedData(t *testing.T) {
 	short := []core.Log{{
 		Address: types.ZeroAddress(),
-		Topics: []*types.Hash{
-			types.MustNewHashFromHex("0xdcbc1c05240f31ff3ad067ef1ee35ce4997762752e3a095284754544f4c709d7"),
-			types.MustNewHashFromHex("0x0000000000000000000000004200000000000000000000000000000000000006"),
-			types.MustNewHashFromHex("0x0000000000000000000000004200000000000000000000000000000000000006"),
+		Topics: []types.Hash{
+			*types.MustNewHashFromHex("0xdcbc1c05240f31ff3ad067ef1ee35ce4997762752e3a095284754544f4c709d7"),
+			*types.MustNewHashFromHex("0x0000000000000000000000004200000000000000000000000000000000000006"),
+			*types.MustNewHashFromHex("0x0000000000000000000000004200000000000000000000000000000000000006"),
 		},
 		Data: make([]byte, 63),
 	}}
@@ -132,11 +132,11 @@ func TestExtractRejectsMalformedData(t *testing.T) {
 
 	dirtyTopic := []core.Log{{
 		Address: types.ZeroAddress(),
-		Topics: []*types.Hash{
-			types.MustNewHashFromHex("0xfbde797d201c681b91056529119e0b02407c7bb96a4a2c75c01fc9667232c8db"),
-			types.MustNewHashFromHex("0x0100000000000000000000004200000000000000000000000000000000000006"),
-			types.MustNewHashFromHex("0x0000000000000000000000004200000000000000000000000000000000000006"),
-			types.MustNewHashFromHex("0x0000000000000000000000004200000000000000000000000000000000000006"),
+		Topics: []types.Hash{
+			*types.MustNewHashFromHex("0xfbde797d201c681b91056529119e0b02407c7bb96a4a2c75c01fc9667232c8db"),
+			*types.MustNewHashFromHex("0x0100000000000000000000004200000000000000000000000000000000000006"),
+			*types.MustNewHashFromHex("0x0000000000000000000000004200000000000000000000000000000000000006"),
+			*types.MustNewHashFromHex("0x0000000000000000000000004200000000000000000000000000000000000006"),
 		},
 		Data: make([]byte, 64),
 	}}
@@ -150,10 +150,10 @@ func TestExtractKeepsOrderAndContracts(t *testing.T) {
 	data := make([]byte, 64)
 	data[31] = 7
 	data[63] = 5
-	topics := []*types.Hash{
-		types.MustNewHashFromHex("0xdcbc1c05240f31ff3ad067ef1ee35ce4997762752e3a095284754544f4c709d7"),
-		types.MustNewHashFromHex("0x0000000000000000000000004200000000000000000000000000000000000006"),
-		types.MustNewHashFromHex("0x0000000000000000000000004200000000000000000000000000000000000006"),
+	topics := []types.Hash{
+		*types.MustNewHashFromHex("0xdcbc1c05240f31ff3ad067ef1ee35ce4997762752e3a095284754544f4c709d7"),
+		*types.MustNewHashFromHex("0x0000000000000000000000004200000000000000000000000000000000000006"),
+		*types.MustNewHashFromHex("0x0000000000000000000000004200000000000000000000000000000000000006"),
 	}
 
 	deposits, err := ExtractDeposits([]core.Log{{Address: vaultA, Topics: topics, Data: data}, {Address: vaultB, Topics: topics, Data: data}})

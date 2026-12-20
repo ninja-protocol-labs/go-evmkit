@@ -13,17 +13,14 @@ import (
 func ExtractAnnouncements(logs []core.Log) ([]AnnouncementEvent, error) {
 	var events []AnnouncementEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !announcementEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != announcementEvent.TopicCount() {
+		if !announcementEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != announcementEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc5564: extractAnnouncements: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := announcementEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc5564: extractAnnouncements: logs[%d]: %w", i, err)

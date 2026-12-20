@@ -51,7 +51,7 @@ type ERC721Suite struct {
 	signer    core.Signer
 	deployer  *deploy.NicksDeployer
 	from      *types.Address
-	contracts []*types.Address
+	contracts []types.Address
 	to        *types.Address
 	multicall *types.Address
 	factory   *types.Address
@@ -114,7 +114,7 @@ func (s *ERC721Suite) SetupSuite() {
 	mintFn := abi.NewFunction("mint", abi.NewTypes(abi.Address, abi.Uint256), nil)
 	runtime := fmt.Appendf(nil, "%s-%d", s.Salt, time.Now().UnixNano())
 
-	s.contracts = make([]*types.Address, s.NFTCount)
+	s.contracts = make([]types.Address, s.NFTCount)
 	for i := 0; i < s.NFTCount; i++ {
 		var salt [32]byte
 		copy(salt[:], core.Keccak256(fmt.Appendf(nil, "%s-%d", runtime, i)).Bytes())
@@ -139,7 +139,7 @@ func (s *ERC721Suite) SetupSuite() {
 
 		contract, err := s.deployer.DeployAddress(deploy.NewCreate2Request(s.factory, deployment))
 		s.Require().NoError(err)
-		s.contracts[i] = contract
+		s.contracts[i] = *contract
 
 		s.Require().Eventually(func() bool {
 			var codeHex string
@@ -197,7 +197,7 @@ func (s *ERC721Suite) TearDownSuite() {
 				calldata, err := burnFn.EncodeCall(tokenId)
 				s.Require().NoError(err)
 
-				unsignedBurnCfg := tx.NewDynamicFeeTxConfigurator(s.from, contract, big.NewInt(0), calldata)
+				unsignedBurnCfg := tx.NewDynamicFeeTxConfigurator(s.from, contract.Copy(), big.NewInt(0), calldata)
 				unsignedBurn, err := tx.NewDynamicFeeTxBuilder().Build(ctx, unsignedBurnCfg, s.client)
 				s.Require().NoError(err)
 				s.Require().NoError(unsignedBurn.Sign(s.signer))
@@ -246,10 +246,10 @@ func (s *ERC721Suite) Test01AddressBalances() {
 
 	s.T().Logf("ERC721 %s Test01AddressBalances Result", s.from)
 	for i, contract := range s.contracts {
-		balance, err := s.erc721.BalanceOf(s.ctx, nil, NewBalanceOfRequest(contract, s.from))
+		balance, err := s.erc721.BalanceOf(s.ctx, nil, NewBalanceOfRequest(contract.Copy(), s.from))
 		s.Require().NoError(err)
 
-		s.Require().True(ab.Tokens[i].Token.Equal(contract))
+		s.Require().True(ab.Tokens[i].Token.Equal(&contract))
 		s.Require().Zero(balance.Cmp(ab.Tokens[i].Amount))
 		s.T().Logf("\t%s: %s", contract, ab.Tokens[i].Amount)
 	}
@@ -259,12 +259,12 @@ func (s *ERC721Suite) Test02AllowanceWithTokenID() {
 	tokenId := big.NewInt(0)
 
 	for _, contract := range s.contracts {
-		awt, err := s.erc721.AllowanceWithTokenID(s.ctx, nil, NewAllowanceWithTokenIDRequest(s.multicall, contract, tokenId, false))
+		awt, err := s.erc721.AllowanceWithTokenID(s.ctx, nil, NewAllowanceWithTokenIDRequest(s.multicall, contract.Copy(), tokenId, false))
 		s.Require().NoError(err)
 
-		owner, err := s.erc721.OwnerOf(s.ctx, nil, NewOwnerOfRequest(contract, tokenId))
+		owner, err := s.erc721.OwnerOf(s.ctx, nil, NewOwnerOfRequest(contract.Copy(), tokenId))
 		s.Require().NoError(err)
-		operator, err := s.erc721.GetApproved(s.ctx, nil, NewGetApprovedRequest(contract, tokenId))
+		operator, err := s.erc721.GetApproved(s.ctx, nil, NewGetApprovedRequest(contract.Copy(), tokenId))
 		s.Require().NoError(err)
 
 		s.Require().Zero(tokenId.Cmp(awt.TokenId))
@@ -294,14 +294,14 @@ func (s *ERC721Suite) Test03AllowanceWithTokenIDAllowFailure() {
 
 func (s *ERC721Suite) Test04ApprovalForAllWithBalance() {
 	for _, contract := range s.contracts {
-		afawb, err := s.erc721.ApprovalForAllWithBalance(s.ctx, nil, NewApprovalForAllWithBalanceRequest(s.multicall, contract, s.from, s.to, false))
+		afawb, err := s.erc721.ApprovalForAllWithBalance(s.ctx, nil, NewApprovalForAllWithBalanceRequest(s.multicall, contract.Copy(), s.from, s.to, false))
 		s.Require().NoError(err)
 
-		isApprovedForAll, err := s.erc721.IsApprovedForAll(s.ctx, nil, NewIsApprovedForAllRequest(contract, s.from, s.to))
+		isApprovedForAll, err := s.erc721.IsApprovedForAll(s.ctx, nil, NewIsApprovedForAllRequest(contract.Copy(), s.from, s.to))
 		s.Require().NoError(err)
-		ownerBalance, err := s.erc721.BalanceOf(s.ctx, nil, NewBalanceOfRequest(contract, s.from))
+		ownerBalance, err := s.erc721.BalanceOf(s.ctx, nil, NewBalanceOfRequest(contract.Copy(), s.from))
 		s.Require().NoError(err)
-		operatorBalance, err := s.erc721.BalanceOf(s.ctx, nil, NewBalanceOfRequest(contract, s.to))
+		operatorBalance, err := s.erc721.BalanceOf(s.ctx, nil, NewBalanceOfRequest(contract.Copy(), s.to))
 		s.Require().NoError(err)
 
 		s.Require().True(afawb.Owner.Equal(s.from))
@@ -343,7 +343,7 @@ func (s *ERC721Suite) Test06Approve() {
 			tmpl.WithNonce(txs[0].AddressNonce() + uint64(i))
 		}
 
-		signed, err := s.erc721.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewApproveRequest(contract, s.to, tokenId))
+		signed, err := s.erc721.Approve(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewApproveRequest(contract.Copy(), s.to, tokenId))
 		s.Require().NoError(err)
 		hash, err := signed.Hash()
 		s.Require().NoError(err)
@@ -363,14 +363,14 @@ func (s *ERC721Suite) Test06Approve() {
 		approvals, err := ExtractApprovals(receipt.Logs)
 		s.Require().NoError(err)
 		s.Require().Len(approvals, 1)
-		s.Require().True(approvals[0].Contract.Equal(contract))
+		s.Require().True(approvals[0].Contract.Equal(&contract))
 		s.Require().True(approvals[0].Owner.Equal(s.from))
 		s.Require().True(approvals[0].Approved.Equal(s.to))
 		s.Require().Zero(tokenId.Cmp(approvals[0].TokenId))
 
 		var after *types.Address
 		s.Require().Eventually(func() bool {
-			after, err = s.erc721.GetApproved(s.ctx, nil, NewGetApprovedRequest(contract, tokenId))
+			after, err = s.erc721.GetApproved(s.ctx, nil, NewGetApprovedRequest(contract.Copy(), tokenId))
 			return err == nil && after.Equal(s.to)
 		}, 10*time.Second, 500*time.Millisecond, "approval not visible after approve")
 
@@ -395,7 +395,7 @@ func (s *ERC721Suite) Test07ApproveInvalidApprover() {
 	strangerAddr := core.PubkeyToAddress(stranger.PublicKey())
 
 	for _, contract := range s.contracts {
-		signed, err := s.erc721.Approve(s.ctx, bind.NewTransactOptions(stranger, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewApproveRequest(contract, s.from, tokenId))
+		signed, err := s.erc721.Approve(s.ctx, bind.NewTransactOptions(stranger, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewApproveRequest(contract.Copy(), s.from, tokenId))
 		s.Require().Error(err)
 		s.Require().ErrorIs(err, ErrInvalidApprover)
 		s.Require().Nil(signed)
@@ -414,12 +414,12 @@ func (s *ERC721Suite) Test07ApproveInvalidApprover() {
 
 func (s *ERC721Suite) Test08Metadata() {
 	for _, contract := range s.contracts {
-		m, err := s.erc721.Metadata(s.ctx, nil, NewMetadataRequest(s.multicall, contract, false))
+		m, err := s.erc721.Metadata(s.ctx, nil, NewMetadataRequest(s.multicall, contract.Copy(), false))
 		s.Require().NoError(err)
 
-		name, err := s.erc721.Name(s.ctx, nil, NewNameRequest(contract))
+		name, err := s.erc721.Name(s.ctx, nil, NewNameRequest(contract.Copy()))
 		s.Require().NoError(err)
-		symbol, err := s.erc721.Symbol(s.ctx, nil, NewSymbolRequest(contract))
+		symbol, err := s.erc721.Symbol(s.ctx, nil, NewSymbolRequest(contract.Copy()))
 		s.Require().NoError(err)
 
 		s.Require().Equal(name, m.Name)
@@ -446,16 +446,16 @@ func (s *ERC721Suite) Test10MetadataWithTokenID() {
 	tokenId := big.NewInt(0)
 
 	for _, contract := range s.contracts {
-		mt, err := s.erc721.MetadataWithTokenID(s.ctx, nil, NewMetadataWithTokenIDRequest(s.multicall, contract, tokenId, false))
+		mt, err := s.erc721.MetadataWithTokenID(s.ctx, nil, NewMetadataWithTokenIDRequest(s.multicall, contract.Copy(), tokenId, false))
 		s.Require().NoError(err)
 
-		name, err := s.erc721.Name(s.ctx, nil, NewNameRequest(contract))
+		name, err := s.erc721.Name(s.ctx, nil, NewNameRequest(contract.Copy()))
 		s.Require().NoError(err)
-		symbol, err := s.erc721.Symbol(s.ctx, nil, NewSymbolRequest(contract))
+		symbol, err := s.erc721.Symbol(s.ctx, nil, NewSymbolRequest(contract.Copy()))
 		s.Require().NoError(err)
-		tokenURI, err := s.erc721.TokenURI(s.ctx, nil, NewTokenURIRequest(contract, tokenId))
+		tokenURI, err := s.erc721.TokenURI(s.ctx, nil, NewTokenURIRequest(contract.Copy(), tokenId))
 		s.Require().NoError(err)
-		owner, err := s.erc721.OwnerOf(s.ctx, nil, NewOwnerOfRequest(contract, tokenId))
+		owner, err := s.erc721.OwnerOf(s.ctx, nil, NewOwnerOfRequest(contract.Copy(), tokenId))
 		s.Require().NoError(err)
 
 		s.Require().Equal(name, mt.Name)
@@ -502,10 +502,10 @@ func (s *ERC721Suite) Test12OwnerPairs() {
 
 	s.T().Logf("ERC721 Test12OwnerPairs Result")
 	for i, contract := range s.contracts {
-		owner, err := s.erc721.OwnerOf(s.ctx, nil, NewOwnerOfRequest(contract, tokenIds[i]))
+		owner, err := s.erc721.OwnerOf(s.ctx, nil, NewOwnerOfRequest(contract.Copy(), tokenIds[i]))
 		s.Require().NoError(err)
 
-		s.Require().True(pairs[i].Contract.Equal(contract))
+		s.Require().True(pairs[i].Contract.Equal(&contract))
 		s.Require().Zero(tokenIds[i].Cmp(pairs[i].TokenId))
 		s.Require().True(pairs[i].Owner.Equal(owner))
 		s.T().Logf("\t%s / %s: %s", pairs[i].Contract, pairs[i].TokenId, pairs[i].Owner)
@@ -516,34 +516,34 @@ func (s *ERC721Suite) Test13ReadMethods() {
 	tokenId := big.NewInt(0)
 
 	for _, contract := range s.contracts {
-		supports, err := s.erc721.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(contract, interfaceIDERC721))
+		supports, err := s.erc721.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(contract.Copy(), interfaceIDERC721))
 		s.Require().NoError(err)
 		s.Require().True(supports)
 
-		name, err := s.erc721.Name(s.ctx, nil, NewNameRequest(contract))
+		name, err := s.erc721.Name(s.ctx, nil, NewNameRequest(contract.Copy()))
 		s.Require().NoError(err)
 
-		symbol, err := s.erc721.Symbol(s.ctx, nil, NewSymbolRequest(contract))
+		symbol, err := s.erc721.Symbol(s.ctx, nil, NewSymbolRequest(contract.Copy()))
 		s.Require().NoError(err)
 
-		tokenURI, err := s.erc721.TokenURI(s.ctx, nil, NewTokenURIRequest(contract, tokenId))
+		tokenURI, err := s.erc721.TokenURI(s.ctx, nil, NewTokenURIRequest(contract.Copy(), tokenId))
 		s.Require().NoError(err)
 
-		fromBalance, err := s.erc721.BalanceOf(s.ctx, nil, NewBalanceOfRequest(contract, s.from))
+		fromBalance, err := s.erc721.BalanceOf(s.ctx, nil, NewBalanceOfRequest(contract.Copy(), s.from))
 		s.Require().NoError(err)
 
-		toBalance, err := s.erc721.BalanceOf(s.ctx, nil, NewBalanceOfRequest(contract, s.to))
+		toBalance, err := s.erc721.BalanceOf(s.ctx, nil, NewBalanceOfRequest(contract.Copy(), s.to))
 		s.Require().NoError(err)
 
-		owner, err := s.erc721.OwnerOf(s.ctx, nil, NewOwnerOfRequest(contract, tokenId))
+		owner, err := s.erc721.OwnerOf(s.ctx, nil, NewOwnerOfRequest(contract.Copy(), tokenId))
 		s.Require().NoError(err)
 		s.Require().True(owner.Equal(s.from))
 
-		approved, err := s.erc721.GetApproved(s.ctx, nil, NewGetApprovedRequest(contract, tokenId))
+		approved, err := s.erc721.GetApproved(s.ctx, nil, NewGetApprovedRequest(contract.Copy(), tokenId))
 		s.Require().NoError(err)
 		s.Require().True(approved.Equal(s.to))
 
-		isApprovedForAll, err := s.erc721.IsApprovedForAll(s.ctx, nil, NewIsApprovedForAllRequest(contract, s.from, s.to))
+		isApprovedForAll, err := s.erc721.IsApprovedForAll(s.ctx, nil, NewIsApprovedForAllRequest(contract.Copy(), s.from, s.to))
 		s.Require().NoError(err)
 
 		s.T().Logf("ERC721 %s Test13ReadMethods Result", contract)
@@ -571,7 +571,7 @@ func (s *ERC721Suite) Test14SafeTransferFrom() {
 			tmpl.WithNonce(txs[0].AddressNonce() + uint64(i))
 		}
 
-		signed, err := s.erc721.SafeTransferFrom(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewSafeTransferFromRequest(contract, s.from, s.to, tokenId))
+		signed, err := s.erc721.SafeTransferFrom(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewSafeTransferFromRequest(contract.Copy(), s.from, s.to, tokenId))
 		s.Require().NoError(err)
 		hash, err := signed.Hash()
 		s.Require().NoError(err)
@@ -591,14 +591,14 @@ func (s *ERC721Suite) Test14SafeTransferFrom() {
 		transfers, err := ExtractTransfers(receipt.Logs)
 		s.Require().NoError(err)
 		s.Require().Len(transfers, 1)
-		s.Require().True(transfers[0].Contract.Equal(contract))
+		s.Require().True(transfers[0].Contract.Equal(&contract))
 		s.Require().True(transfers[0].From.Equal(s.from))
 		s.Require().True(transfers[0].To.Equal(s.to))
 		s.Require().Zero(tokenId.Cmp(transfers[0].TokenId))
 
 		var owner *types.Address
 		s.Require().Eventually(func() bool {
-			owner, err = s.erc721.OwnerOf(s.ctx, nil, NewOwnerOfRequest(contract, tokenId))
+			owner, err = s.erc721.OwnerOf(s.ctx, nil, NewOwnerOfRequest(contract.Copy(), tokenId))
 			return err == nil && owner.Equal(s.to)
 		}, 10*time.Second, 500*time.Millisecond, "owner not visible after safeTransferFrom")
 
@@ -618,7 +618,7 @@ func (s *ERC721Suite) Test15SafeTransferFromInvalidReceiver() {
 	zero := types.ZeroAddress()
 
 	for _, contract := range s.contracts {
-		signed, err := s.erc721.SafeTransferFrom(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSafeTransferFromRequest(contract, s.from, zero, tokenId))
+		signed, err := s.erc721.SafeTransferFrom(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSafeTransferFromRequest(contract.Copy(), s.from, zero, tokenId))
 		s.Require().Error(err)
 		s.Require().ErrorIs(err, ErrInvalidReceiver)
 		s.Require().Nil(signed)
@@ -646,7 +646,7 @@ func (s *ERC721Suite) Test16SafeTransferFromWithData() {
 			tmpl.WithNonce(txs[0].AddressNonce() + uint64(i))
 		}
 
-		signed, err := s.erc721.SafeTransferFromWithData(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewSafeTransferFromWithDataRequest(contract, s.from, s.to, tokenId, callData))
+		signed, err := s.erc721.SafeTransferFromWithData(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewSafeTransferFromWithDataRequest(contract.Copy(), s.from, s.to, tokenId, callData))
 		s.Require().NoError(err)
 		hash, err := signed.Hash()
 		s.Require().NoError(err)
@@ -666,7 +666,7 @@ func (s *ERC721Suite) Test16SafeTransferFromWithData() {
 		transfers, err := ExtractTransfers(receipt.Logs)
 		s.Require().NoError(err)
 		s.Require().Len(transfers, 1)
-		s.Require().True(transfers[0].Contract.Equal(contract))
+		s.Require().True(transfers[0].Contract.Equal(&contract))
 		s.Require().Zero(tokenId.Cmp(transfers[0].TokenId))
 
 		s.T().Logf("ERC721 %s Test16SafeTransferFromWithData Result", contract)
@@ -688,7 +688,7 @@ func (s *ERC721Suite) Test17SetApprovalForAll() {
 			tmpl.WithNonce(txs[0].AddressNonce() + uint64(i))
 		}
 
-		signed, err := s.erc721.SetApprovalForAll(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewSetApprovalForAllRequest(contract, s.to, true))
+		signed, err := s.erc721.SetApprovalForAll(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewSetApprovalForAllRequest(contract.Copy(), s.to, true))
 		s.Require().NoError(err)
 		hash, err := signed.Hash()
 		s.Require().NoError(err)
@@ -708,7 +708,7 @@ func (s *ERC721Suite) Test17SetApprovalForAll() {
 		approvals, err := ExtractApprovalForAll(receipt.Logs)
 		s.Require().NoError(err)
 		s.Require().Len(approvals, 1)
-		s.Require().True(approvals[0].Contract.Equal(contract))
+		s.Require().True(approvals[0].Contract.Equal(&contract))
 		s.Require().True(approvals[0].Owner.Equal(s.from))
 		s.Require().True(approvals[0].Operator.Equal(s.to))
 		s.Require().True(approvals[0].Approved)
@@ -722,7 +722,7 @@ func (s *ERC721Suite) Test17SetApprovalForAll() {
 			tmpl.WithNonce(revertTxs[0].AddressNonce() + uint64(i))
 		}
 
-		signed, err := s.erc721.SetApprovalForAll(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewSetApprovalForAllRequest(contract, s.to, false))
+		signed, err := s.erc721.SetApprovalForAll(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewSetApprovalForAllRequest(contract.Copy(), s.to, false))
 		s.Require().NoError(err)
 		hash, err := signed.Hash()
 		s.Require().NoError(err)
@@ -746,7 +746,7 @@ func (s *ERC721Suite) Test17SetApprovalForAll() {
 
 		var reverted bool
 		s.Require().Eventually(func() bool {
-			reverted, err = s.erc721.IsApprovedForAll(s.ctx, nil, NewIsApprovedForAllRequest(contract, s.from, s.to))
+			reverted, err = s.erc721.IsApprovedForAll(s.ctx, nil, NewIsApprovedForAllRequest(contract.Copy(), s.from, s.to))
 			return err == nil && !reverted
 		}, 10*time.Second, 500*time.Millisecond, "approval-for-all not reverted to false")
 
@@ -766,7 +766,7 @@ func (s *ERC721Suite) Test18SetApprovalForAllInvalidOperator() {
 	zero := types.ZeroAddress()
 
 	for _, contract := range s.contracts {
-		signed, err := s.erc721.SetApprovalForAll(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetApprovalForAllRequest(contract, zero, true))
+		signed, err := s.erc721.SetApprovalForAll(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetApprovalForAllRequest(contract.Copy(), zero, true))
 		s.Require().Error(err)
 		s.Require().ErrorIs(err, ErrInvalidOperator)
 		s.Require().Nil(signed)
@@ -783,20 +783,20 @@ func (s *ERC721Suite) Test18SetApprovalForAllInvalidOperator() {
 }
 
 func (s *ERC721Suite) Test19TokenBalances() {
-	addresses := []*types.Address{s.from, s.to}
+	addresses := []types.Address{*s.from, *s.to}
 
 	for _, contract := range s.contracts {
-		tb, err := s.erc721.TokenBalances(s.ctx, nil, NewTokenBalancesRequest(s.multicall, contract, addresses, false))
+		tb, err := s.erc721.TokenBalances(s.ctx, nil, NewTokenBalancesRequest(s.multicall, contract.Copy(), addresses, false))
 		s.Require().NoError(err)
-		s.Require().True(tb.Contract.Equal(contract))
+		s.Require().True(tb.Contract.Equal(&contract))
 		s.Require().Len(tb.Addresses, len(addresses))
 
 		s.T().Logf("ERC721 %s Test19TokenBalances Result", contract)
 		for i, addr := range addresses {
-			balance, err := s.erc721.BalanceOf(s.ctx, nil, NewBalanceOfRequest(contract, addr))
+			balance, err := s.erc721.BalanceOf(s.ctx, nil, NewBalanceOfRequest(contract.Copy(), addr.Copy()))
 			s.Require().NoError(err)
 
-			s.Require().True(tb.Addresses[i].Address.Equal(addr))
+			s.Require().True(tb.Addresses[i].Address.Equal(&addr))
 			s.Require().Zero(balance.Cmp(tb.Addresses[i].Amount))
 			s.T().Logf("\t%s: %s", addr, tb.Addresses[i].Amount)
 		}
@@ -807,14 +807,14 @@ func (s *ERC721Suite) Test20TokenOperators() {
 	tokenIds := []*big.Int{big.NewInt(0), big.NewInt(1), big.NewInt(2)}
 
 	for _, contract := range s.contracts {
-		tops, err := s.erc721.TokenOperators(s.ctx, nil, NewTokenOperatorsRequest(s.multicall, contract, tokenIds, false))
+		tops, err := s.erc721.TokenOperators(s.ctx, nil, NewTokenOperatorsRequest(s.multicall, contract.Copy(), tokenIds, false))
 		s.Require().NoError(err)
-		s.Require().True(tops.Contract.Equal(contract))
+		s.Require().True(tops.Contract.Equal(&contract))
 		s.Require().Len(tops.Tokens, len(tokenIds))
 
 		s.T().Logf("ERC721 %s Test20TokenOperators Result", contract)
 		for i, tokenId := range tokenIds {
-			operator, err := s.erc721.GetApproved(s.ctx, nil, NewGetApprovedRequest(contract, tokenId))
+			operator, err := s.erc721.GetApproved(s.ctx, nil, NewGetApprovedRequest(contract.Copy(), tokenId))
 			s.Require().NoError(err)
 
 			s.Require().Zero(tokenId.Cmp(tops.Tokens[i].TokenId))
@@ -828,14 +828,14 @@ func (s *ERC721Suite) Test21TokenOwners() {
 	tokenIds := []*big.Int{big.NewInt(0), big.NewInt(1), big.NewInt(2)}
 
 	for _, contract := range s.contracts {
-		tos, err := s.erc721.TokenOwners(s.ctx, nil, NewTokenOwnersRequest(s.multicall, contract, tokenIds, false))
+		tos, err := s.erc721.TokenOwners(s.ctx, nil, NewTokenOwnersRequest(s.multicall, contract.Copy(), tokenIds, false))
 		s.Require().NoError(err)
-		s.Require().True(tos.Contract.Equal(contract))
+		s.Require().True(tos.Contract.Equal(&contract))
 		s.Require().Len(tos.Tokens, len(tokenIds))
 
 		s.T().Logf("ERC721 %s Test21TokenOwners Result", contract)
 		for i, tokenId := range tokenIds {
-			owner, err := s.erc721.OwnerOf(s.ctx, nil, NewOwnerOfRequest(contract, tokenId))
+			owner, err := s.erc721.OwnerOf(s.ctx, nil, NewOwnerOfRequest(contract.Copy(), tokenId))
 			s.Require().NoError(err)
 
 			s.Require().Zero(tokenId.Cmp(tos.Tokens[i].TokenId))
@@ -856,7 +856,7 @@ func (s *ERC721Suite) Test22TransferFrom() {
 			tmpl.WithNonce(txs[0].AddressNonce() + uint64(i))
 		}
 
-		signed, err := s.erc721.TransferFrom(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewTransferFromRequest(contract, s.from, s.to, tokenId))
+		signed, err := s.erc721.TransferFrom(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewTransferFromRequest(contract.Copy(), s.from, s.to, tokenId))
 		s.Require().NoError(err)
 		hash, err := signed.Hash()
 		s.Require().NoError(err)
@@ -876,14 +876,14 @@ func (s *ERC721Suite) Test22TransferFrom() {
 		transfers, err := ExtractTransfers(receipt.Logs)
 		s.Require().NoError(err)
 		s.Require().Len(transfers, 1)
-		s.Require().True(transfers[0].Contract.Equal(contract))
+		s.Require().True(transfers[0].Contract.Equal(&contract))
 		s.Require().True(transfers[0].From.Equal(s.from))
 		s.Require().True(transfers[0].To.Equal(s.to))
 		s.Require().Zero(tokenId.Cmp(transfers[0].TokenId))
 
 		var owner *types.Address
 		s.Require().Eventually(func() bool {
-			owner, err = s.erc721.OwnerOf(s.ctx, nil, NewOwnerOfRequest(contract, tokenId))
+			owner, err = s.erc721.OwnerOf(s.ctx, nil, NewOwnerOfRequest(contract.Copy(), tokenId))
 			return err == nil && owner.Equal(s.to)
 		}, 10*time.Second, 500*time.Millisecond, "owner not visible after transferFrom")
 
@@ -903,7 +903,7 @@ func (s *ERC721Suite) Test23TransferFromInvalidReceiver() {
 	zero := types.ZeroAddress()
 
 	for _, contract := range s.contracts {
-		signed, err := s.erc721.TransferFrom(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferFromRequest(contract, s.from, zero, tokenId))
+		signed, err := s.erc721.TransferFrom(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewTransferFromRequest(contract.Copy(), s.from, zero, tokenId))
 		s.Require().Error(err)
 		s.Require().ErrorIs(err, ErrInvalidReceiver)
 		s.Require().Nil(signed)
@@ -923,11 +923,11 @@ func (s *ERC721Suite) Test24TokenOwnersAllowFailure() {
 	tokenIds := []*big.Int{big.NewInt(0), big.NewInt(999_999)}
 
 	for _, contract := range s.contracts {
-		tos, err := s.erc721.TokenOwners(s.ctx, nil, NewTokenOwnersRequest(s.multicall, contract, tokenIds, true))
+		tos, err := s.erc721.TokenOwners(s.ctx, nil, NewTokenOwnersRequest(s.multicall, contract.Copy(), tokenIds, true))
 		s.Require().NoError(err)
 		s.Require().Len(tos.Tokens, 2)
 
-		owner, err := s.erc721.OwnerOf(s.ctx, nil, NewOwnerOfRequest(contract, tokenIds[0]))
+		owner, err := s.erc721.OwnerOf(s.ctx, nil, NewOwnerOfRequest(contract.Copy(), tokenIds[0]))
 		s.Require().NoError(err)
 		s.Require().True(tos.Tokens[0].Owner.Equal(owner))
 		s.Require().NoError(tos.Tokens[0].Err)

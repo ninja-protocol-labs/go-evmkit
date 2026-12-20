@@ -13,7 +13,7 @@ var _ IUiPoolDataProviderReader = (*UiPoolDataProviderReader)(nil)
 
 // IUiPoolDataProviderReader is the read surface of IUiPoolDataProvider.
 type IUiPoolDataProviderReader interface {
-	GetReservesList(ctx context.Context, opts *bind.CallOptions, req *UiMarketRequest) ([]*types.Address, error)
+	GetReservesList(ctx context.Context, opts *bind.CallOptions, req *UiMarketRequest) ([]types.Address, error)
 	GetReservesData(ctx context.Context, opts *bind.CallOptions, req *UiMarketRequest) (*UiReservesData, error)
 	GetUserReservesData(ctx context.Context, opts *bind.CallOptions, req *UiUserReservesRequest) (*UiUserReservesData, error)
 	GetEModes(ctx context.Context, opts *bind.CallOptions, req *UiMarketRequest) ([]UiEMode, error)
@@ -34,7 +34,7 @@ func NewUiPoolDataProviderReader(c rpc.Client) *UiPoolDataProviderReader {
 }
 
 // GetReservesList returns the reserves of req.Provider's pool, as the pool's getReservesList.
-func (r *UiPoolDataProviderReader) GetReservesList(ctx context.Context, opts *bind.CallOptions, req *UiMarketRequest) ([]*types.Address, error) {
+func (r *UiPoolDataProviderReader) GetReservesList(ctx context.Context, opts *bind.CallOptions, req *UiMarketRequest) ([]types.Address, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("aavev3: uiGetReservesList: %w", err)
 	}

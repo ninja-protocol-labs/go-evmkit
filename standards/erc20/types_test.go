@@ -433,7 +433,7 @@ func TestNewBatcherRequests(t *testing.T) {
 	token := types.MustNewAddressFromHex("0x4200000000000000000000000000000000000006")
 	owner := types.MustNewAddressFromHex("0x6667c8dc9fbfec411e7c1ee2b24de960149f930f")
 	spender := types.MustNewAddressFromHex("0xba12222222228d8ba445958a75a0704d566bf2c8")
-	list := []*types.Address{owner, spender}
+	list := []types.Address{*owner, *spender}
 
 	require.Equal(t, &MetadataRequest{Multicall: multicall, Token: token, AllowFailure: true}, NewMetadataRequest(multicall, token, true))
 	require.Equal(t, &MetadataWithBalanceRequest{Multicall: multicall, Token: token, Account: owner, AllowFailure: true}, NewMetadataWithBalanceRequest(multicall, token, owner, true))
@@ -499,10 +499,9 @@ func TestBatcherRejectsInvalidRequest(t *testing.T) {
 		want string
 	}{
 		{nil, "request is nil"},
-		{NewTokenBalancesRequest(nil, token, []*types.Address{owner}, false), "multicall is nil"},
-		{NewTokenBalancesRequest(multicall, nil, []*types.Address{owner}, false), "token is nil"},
+		{NewTokenBalancesRequest(nil, token, []types.Address{*owner}, false), "multicall is nil"},
+		{NewTokenBalancesRequest(multicall, nil, []types.Address{*owner}, false), "token is nil"},
 		{NewTokenBalancesRequest(multicall, token, nil, false), "accounts is empty"},
-		{NewTokenBalancesRequest(multicall, token, []*types.Address{owner, nil}, false), "accounts[1] is nil"},
 	} {
 		out, err := e.TokenBalances(t.Context(), nil, tc.req)
 		require.ErrorIs(t, err, bind.ErrInvalidRequest)
@@ -515,10 +514,9 @@ func TestBatcherRejectsInvalidRequest(t *testing.T) {
 		want string
 	}{
 		{nil, "request is nil"},
-		{NewAddressBalancesRequest(nil, owner, []*types.Address{token}, false), "multicall is nil"},
-		{NewAddressBalancesRequest(multicall, nil, []*types.Address{token}, false), "account is nil"},
-		{NewAddressBalancesRequest(multicall, owner, []*types.Address{}, false), "tokens is empty"},
-		{NewAddressBalancesRequest(multicall, owner, []*types.Address{nil, token}, false), "tokens[0] is nil"},
+		{NewAddressBalancesRequest(nil, owner, []types.Address{*token}, false), "multicall is nil"},
+		{NewAddressBalancesRequest(multicall, nil, []types.Address{*token}, false), "account is nil"},
+		{NewAddressBalancesRequest(multicall, owner, []types.Address{}, false), "tokens is empty"},
 	} {
 		out, err := e.AddressBalances(t.Context(), nil, tc.req)
 		require.ErrorIs(t, err, bind.ErrInvalidRequest)
@@ -531,11 +529,9 @@ func TestBatcherRejectsInvalidRequest(t *testing.T) {
 		want string
 	}{
 		{nil, "request is nil"},
-		{NewBalancePairsRequest(nil, []*types.Address{token}, []*types.Address{owner}, false), "multicall is nil"},
-		{NewBalancePairsRequest(multicall, []*types.Address{token}, []*types.Address{owner, owner}, false), "tokens and accounts differ in length"},
+		{NewBalancePairsRequest(nil, []types.Address{*token}, []types.Address{*owner}, false), "multicall is nil"},
+		{NewBalancePairsRequest(multicall, []types.Address{*token}, []types.Address{*owner, *owner}, false), "tokens and accounts differ in length"},
 		{NewBalancePairsRequest(multicall, nil, nil, false), "tokens is empty"},
-		{NewBalancePairsRequest(multicall, []*types.Address{token, nil}, []*types.Address{owner, owner}, false), "tokens[1] is nil"},
-		{NewBalancePairsRequest(multicall, []*types.Address{token, token}, []*types.Address{nil, owner}, false), "accounts[0] is nil"},
 	} {
 		out, err := e.BalancePairs(t.Context(), nil, tc.req)
 		require.ErrorIs(t, err, bind.ErrInvalidRequest)
@@ -797,18 +793,13 @@ func TestTokenBalancesRequestValidate(t *testing.T) {
 	}{
 		{"nil request", nil, "invalid request: request is nil"},
 		{"empty", &TokenBalancesRequest{}, "invalid request: multicall is nil"},
-		{"nil multicall", NewTokenBalancesRequest(nil, token, []*types.Address{a}, false), "invalid request: multicall is nil"},
-		{"nil token", NewTokenBalancesRequest(multicall, nil, []*types.Address{a}, false), "invalid request: token is nil"},
+		{"nil multicall", NewTokenBalancesRequest(nil, token, []types.Address{*a}, false), "invalid request: multicall is nil"},
+		{"nil token", NewTokenBalancesRequest(multicall, nil, []types.Address{*a}, false), "invalid request: token is nil"},
 		{"nil accounts", NewTokenBalancesRequest(multicall, token, nil, false), "invalid request: accounts is empty"},
-		{"empty accounts", NewTokenBalancesRequest(multicall, token, []*types.Address{}, false), "invalid request: accounts is empty"},
-		{"nil first", NewTokenBalancesRequest(multicall, token, []*types.Address{nil, a, b}, false), "invalid request: accounts[0] is nil"},
-		{"nil middle", NewTokenBalancesRequest(multicall, token, []*types.Address{a, nil, b}, false), "invalid request: accounts[1] is nil"},
-		{"nil last", NewTokenBalancesRequest(multicall, token, []*types.Address{a, b, nil}, false), "invalid request: accounts[2] is nil"},
-		{"all nil", NewTokenBalancesRequest(multicall, token, []*types.Address{nil, nil}, false), "invalid request: accounts[0] is nil"},
-		{"single nil", NewTokenBalancesRequest(multicall, token, []*types.Address{nil}, false), "invalid request: accounts[0] is nil"},
-		{"single", NewTokenBalancesRequest(multicall, token, []*types.Address{a}, false), ""},
-		{"duplicates", NewTokenBalancesRequest(multicall, token, []*types.Address{a, a, a}, true), ""},
-		{"valid", NewTokenBalancesRequest(multicall, token, []*types.Address{a, b}, true), ""},
+		{"empty accounts", NewTokenBalancesRequest(multicall, token, []types.Address{}, false), "invalid request: accounts is empty"},
+		{"single", NewTokenBalancesRequest(multicall, token, []types.Address{*a}, false), ""},
+		{"duplicates", NewTokenBalancesRequest(multicall, token, []types.Address{*a, *a, *a}, true), ""},
+		{"valid", NewTokenBalancesRequest(multicall, token, []types.Address{*a, *b}, true), ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			err := tc.req.Validate()
@@ -835,16 +826,13 @@ func TestAddressBalancesRequestValidate(t *testing.T) {
 	}{
 		{"nil request", nil, "invalid request: request is nil"},
 		{"empty", &AddressBalancesRequest{}, "invalid request: multicall is nil"},
-		{"nil multicall", NewAddressBalancesRequest(nil, account, []*types.Address{a}, false), "invalid request: multicall is nil"},
-		{"nil account", NewAddressBalancesRequest(multicall, nil, []*types.Address{a}, false), "invalid request: account is nil"},
+		{"nil multicall", NewAddressBalancesRequest(nil, account, []types.Address{*a}, false), "invalid request: multicall is nil"},
+		{"nil account", NewAddressBalancesRequest(multicall, nil, []types.Address{*a}, false), "invalid request: account is nil"},
 		{"nil tokens", NewAddressBalancesRequest(multicall, account, nil, false), "invalid request: tokens is empty"},
-		{"empty tokens", NewAddressBalancesRequest(multicall, account, []*types.Address{}, false), "invalid request: tokens is empty"},
-		{"nil first", NewAddressBalancesRequest(multicall, account, []*types.Address{nil, a, b}, false), "invalid request: tokens[0] is nil"},
-		{"nil middle", NewAddressBalancesRequest(multicall, account, []*types.Address{a, nil, b}, false), "invalid request: tokens[1] is nil"},
-		{"nil last", NewAddressBalancesRequest(multicall, account, []*types.Address{a, b, nil}, false), "invalid request: tokens[2] is nil"},
-		{"single", NewAddressBalancesRequest(multicall, account, []*types.Address{a}, false), ""},
-		{"duplicates", NewAddressBalancesRequest(multicall, account, []*types.Address{a, a}, true), ""},
-		{"valid", NewAddressBalancesRequest(multicall, account, []*types.Address{a, b}, true), ""},
+		{"empty tokens", NewAddressBalancesRequest(multicall, account, []types.Address{}, false), "invalid request: tokens is empty"},
+		{"single", NewAddressBalancesRequest(multicall, account, []types.Address{*a}, false), ""},
+		{"duplicates", NewAddressBalancesRequest(multicall, account, []types.Address{*a, *a}, true), ""},
+		{"valid", NewAddressBalancesRequest(multicall, account, []types.Address{*a, *b}, true), ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			err := tc.req.Validate()
@@ -872,23 +860,16 @@ func TestBalancePairsRequestValidate(t *testing.T) {
 	}{
 		{"nil request", nil, "invalid request: request is nil"},
 		{"empty", &BalancePairsRequest{}, "invalid request: multicall is nil"},
-		{"nil multicall", NewBalancePairsRequest(nil, []*types.Address{t1}, []*types.Address{a1}, false), "invalid request: multicall is nil"},
+		{"nil multicall", NewBalancePairsRequest(nil, []types.Address{*t1}, []types.Address{*a1}, false), "invalid request: multicall is nil"},
 		{"both nil", NewBalancePairsRequest(multicall, nil, nil, false), "invalid request: tokens is empty"},
-		{"both empty", NewBalancePairsRequest(multicall, []*types.Address{}, []*types.Address{}, false), "invalid request: tokens is empty"},
-		{"tokens longer", NewBalancePairsRequest(multicall, []*types.Address{t1, t2}, []*types.Address{a1}, false), "invalid request: tokens and accounts differ in length"},
-		{"accounts longer", NewBalancePairsRequest(multicall, []*types.Address{t1}, []*types.Address{a1, a2}, false), "invalid request: tokens and accounts differ in length"},
-		{"tokens only", NewBalancePairsRequest(multicall, []*types.Address{t1}, nil, false), "invalid request: tokens and accounts differ in length"},
-		{"accounts only", NewBalancePairsRequest(multicall, nil, []*types.Address{a1}, false), "invalid request: tokens and accounts differ in length"},
-		{"mismatch before nil element", NewBalancePairsRequest(multicall, []*types.Address{nil, t2}, []*types.Address{a1}, false), "invalid request: tokens and accounts differ in length"},
-		{"nil token first", NewBalancePairsRequest(multicall, []*types.Address{nil, t2}, []*types.Address{a1, a2}, false), "invalid request: tokens[0] is nil"},
-		{"nil token last", NewBalancePairsRequest(multicall, []*types.Address{t1, nil}, []*types.Address{a1, a2}, false), "invalid request: tokens[1] is nil"},
-		{"nil account first", NewBalancePairsRequest(multicall, []*types.Address{t1, t2}, []*types.Address{nil, a2}, false), "invalid request: accounts[0] is nil"},
-		{"nil account last", NewBalancePairsRequest(multicall, []*types.Address{t1, t2}, []*types.Address{a1, nil}, false), "invalid request: accounts[1] is nil"},
-		{"lower index reported first", NewBalancePairsRequest(multicall, []*types.Address{t1, nil}, []*types.Address{nil, a2}, false), "invalid request: accounts[0] is nil"},
-		{"token before account at same index", NewBalancePairsRequest(multicall, []*types.Address{t1, nil}, []*types.Address{a1, nil}, false), "invalid request: tokens[1] is nil"},
-		{"single pair", NewBalancePairsRequest(multicall, []*types.Address{t1}, []*types.Address{a1}, false), ""},
-		{"repeated pairs", NewBalancePairsRequest(multicall, []*types.Address{t1, t1}, []*types.Address{a1, a1}, true), ""},
-		{"valid", NewBalancePairsRequest(multicall, []*types.Address{t1, t2}, []*types.Address{a1, a2}, true), ""},
+		{"both empty", NewBalancePairsRequest(multicall, []types.Address{}, []types.Address{}, false), "invalid request: tokens is empty"},
+		{"tokens longer", NewBalancePairsRequest(multicall, []types.Address{*t1, *t2}, []types.Address{*a1}, false), "invalid request: tokens and accounts differ in length"},
+		{"accounts longer", NewBalancePairsRequest(multicall, []types.Address{*t1}, []types.Address{*a1, *a2}, false), "invalid request: tokens and accounts differ in length"},
+		{"tokens only", NewBalancePairsRequest(multicall, []types.Address{*t1}, nil, false), "invalid request: tokens and accounts differ in length"},
+		{"accounts only", NewBalancePairsRequest(multicall, nil, []types.Address{*a1}, false), "invalid request: tokens and accounts differ in length"},
+		{"single pair", NewBalancePairsRequest(multicall, []types.Address{*t1}, []types.Address{*a1}, false), ""},
+		{"repeated pairs", NewBalancePairsRequest(multicall, []types.Address{*t1, *t1}, []types.Address{*a1, *a1}, true), ""},
+		{"valid", NewBalancePairsRequest(multicall, []types.Address{*t1, *t2}, []types.Address{*a1, *a2}, true), ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			err := tc.req.Validate()
@@ -911,9 +892,9 @@ func TestValidateDoesNotMutateRequest(t *testing.T) {
 	require.NoError(t, transfer.Validate())
 	require.Equal(t, NewTransferRequest(contract, a, big.NewInt(7)), transfer)
 
-	pairs := NewBalancePairsRequest(multicall, []*types.Address{contract, nil}, []*types.Address{a, a}, true)
+	pairs := NewBalancePairsRequest(multicall, []types.Address{*contract, *contract}, []types.Address{*a}, true)
 	require.Error(t, pairs.Validate())
-	require.Equal(t, NewBalancePairsRequest(multicall, []*types.Address{contract, nil}, []*types.Address{a, a}, true), pairs)
+	require.Equal(t, NewBalancePairsRequest(multicall, []types.Address{*contract, *contract}, []types.Address{*a}, true), pairs)
 }
 
 func TestClientMethodsWrapValidateError(t *testing.T) {
@@ -1057,18 +1038,18 @@ func TestClientMethodsWrapValidateError(t *testing.T) {
 		{
 			"addressBalances",
 			func() error {
-				_, err := e.AddressBalances(t.Context(), nil, NewAddressBalancesRequest(multicall, contract, []*types.Address{nil}, false))
+				_, err := e.AddressBalances(t.Context(), nil, NewAddressBalancesRequest(multicall, contract, nil, false))
 				return err
 			},
-			NewAddressBalancesRequest(multicall, contract, []*types.Address{nil}, false).Validate(),
+			NewAddressBalancesRequest(multicall, contract, nil, false).Validate(),
 		},
 		{
 			"balancePairs",
 			func() error {
-				_, err := e.BalancePairs(t.Context(), nil, NewBalancePairsRequest(multicall, []*types.Address{contract}, nil, false))
+				_, err := e.BalancePairs(t.Context(), nil, NewBalancePairsRequest(multicall, []types.Address{*contract}, nil, false))
 				return err
 			},
-			NewBalancePairsRequest(multicall, []*types.Address{contract}, nil, false).Validate(),
+			NewBalancePairsRequest(multicall, []types.Address{*contract}, nil, false).Validate(),
 		},
 	} {
 		t.Run(tc.method, func(t *testing.T) {

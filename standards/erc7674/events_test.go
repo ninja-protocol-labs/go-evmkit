@@ -22,10 +22,10 @@ func TestExtractTransientApprovals(t *testing.T) {
 
 	events, err := ExtractTransientApprovals([]core.Log{
 		{Address: token},
-		{Address: token, Topics: []*types.Hash{nil}},
-		{Address: token, Topics: []*types.Hash{topic, owner}, Data: data},
-		{Address: token, Topics: []*types.Hash{spender, owner, spender}, Data: data},
-		{Address: token, Topics: []*types.Hash{topic, owner, spender}, Data: data},
+		{Address: token, Topics: []types.Hash{{}}},
+		{Address: token, Topics: []types.Hash{*topic, *owner}, Data: data},
+		{Address: token, Topics: []types.Hash{*spender, *owner, *spender}, Data: data},
+		{Address: token, Topics: []types.Hash{*topic, *owner, *spender}, Data: data},
 	})
 	require.NoError(t, err)
 	require.Len(t, events, 1)
@@ -34,8 +34,8 @@ func TestExtractTransientApprovals(t *testing.T) {
 	require.True(t, events[0].Spender.Equal(types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")))
 	require.Zero(t, events[0].Value.Cmp(big.NewInt(1_000_000)))
 
-	_, err = ExtractTransientApprovals([]core.Log{{Address: token, Topics: []*types.Hash{topic, owner, spender}, Data: data[:31]}})
+	_, err = ExtractTransientApprovals([]core.Log{{Address: token, Topics: []types.Hash{*topic, *owner, *spender}, Data: data[:31]}})
 	require.ErrorContains(t, err, "erc7674: extractTransientApprovals: logs[0]")
-	_, err = ExtractTransientApprovals([]core.Log{{Address: token, Topics: []*types.Hash{topic, dirty, spender}, Data: data}})
+	_, err = ExtractTransientApprovals([]core.Log{{Address: token, Topics: []types.Hash{*topic, *dirty, *spender}, Data: data}})
 	require.ErrorContains(t, err, "erc7674: extractTransientApprovals: logs[0]")
 }

@@ -13,17 +13,14 @@ import (
 func ExtractModifyPosition(logs []core.Log) ([]ModifyPositionEvent, error) {
 	var mods []ModifyPositionEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !modifyPositionEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != modifyPositionEvent.TopicCount() {
+		if !modifyPositionEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != modifyPositionEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("uniswapv4: extractModifyPosition: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := modifyPositionEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("uniswapv4: extractModifyPosition: logs[%d]: %w", i, err)
@@ -62,17 +59,14 @@ func ExtractModifyPosition(logs []core.Log) ([]ModifyPositionEvent, error) {
 func ExtractSubscription(logs []core.Log) ([]SubscriptionEvent, error) {
 	var subs []SubscriptionEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !subscriptionEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != subscriptionEvent.TopicCount() {
+		if !subscriptionEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != subscriptionEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("uniswapv4: extractSubscription: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := subscriptionEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("uniswapv4: extractSubscription: logs[%d]: %w", i, err)
@@ -94,17 +88,14 @@ func ExtractSubscription(logs []core.Log) ([]SubscriptionEvent, error) {
 func ExtractUnsubscription(logs []core.Log) ([]UnsubscriptionEvent, error) {
 	var unsubs []UnsubscriptionEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !unsubscriptionEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != unsubscriptionEvent.TopicCount() {
+		if !unsubscriptionEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != unsubscriptionEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("uniswapv4: extractUnsubscription: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := unsubscriptionEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("uniswapv4: extractUnsubscription: logs[%d]: %w", i, err)

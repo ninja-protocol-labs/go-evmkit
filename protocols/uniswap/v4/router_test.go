@@ -235,7 +235,7 @@ func (s *RouterSuite) TearDownSuite() {
 	defer cancel()
 
 	if s.currency0 != nil && s.currency1 != nil {
-		balances, err := s.erc20.AddressBalances(ctx, nil, erc20.NewAddressBalancesRequest(s.multicall, s.from, []*types.Address{s.currency0, s.currency1}, false))
+		balances, err := s.erc20.AddressBalances(ctx, nil, erc20.NewAddressBalancesRequest(s.multicall, s.from, []types.Address{*s.currency0, *s.currency1}, false))
 		s.Require().NoError(err)
 
 		tokenBurnFn := abi.NewFunction("burn", abi.NewTypes(abi.Address, abi.Uint256), nil)
@@ -521,7 +521,7 @@ func (s *RouterSuite) Test07PoolNotInitializedMapsThroughRouter() {
 }
 
 func (s *RouterSuite) Test08SwapUpdatesBalances() {
-	before, err := s.erc20.AddressBalances(s.T().Context(), nil, erc20.NewAddressBalancesRequest(s.multicall, s.from, []*types.Address{s.currency0, s.currency1}, false))
+	before, err := s.erc20.AddressBalances(s.T().Context(), nil, erc20.NewAddressBalancesRequest(s.multicall, s.from, []types.Address{*s.currency0, *s.currency1}, false))
 	s.Require().NoError(err)
 	s.Require().Len(before.Tokens, 2)
 
@@ -556,12 +556,12 @@ func (s *RouterSuite) Test08SwapUpdatesBalances() {
 
 	var after *erc20.AddressBalances
 	s.Require().Eventually(func() bool {
-		after, err = s.erc20.AddressBalances(s.T().Context(), atBlock, erc20.NewAddressBalancesRequest(s.multicall, s.from, []*types.Address{s.currency0, s.currency1}, false))
+		after, err = s.erc20.AddressBalances(s.T().Context(), atBlock, erc20.NewAddressBalancesRequest(s.multicall, s.from, []types.Address{*s.currency0, *s.currency1}, false))
 		return err == nil
 	}, 20*time.Second, s.ReceiptPollInterval, "balances not readable at the receipt block")
 	s.Require().Len(after.Tokens, 2)
 
-	pinnedBefore, err := s.erc20.AddressBalances(s.T().Context(), beforeAt, erc20.NewAddressBalancesRequest(s.multicall, s.from, []*types.Address{s.currency0, s.currency1}, false))
+	pinnedBefore, err := s.erc20.AddressBalances(s.T().Context(), beforeAt, erc20.NewAddressBalancesRequest(s.multicall, s.from, []types.Address{*s.currency0, *s.currency1}, false))
 	s.Require().NoError(err)
 
 	want0 := new(big.Int).Add(pinnedBefore.Tokens[0].Amount, swaps[0].Amount0)

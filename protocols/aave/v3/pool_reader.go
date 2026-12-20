@@ -21,7 +21,7 @@ type IPoolReader interface {
 	CallRepayWithATokens(ctx context.Context, opts *bind.CallOptions, req *RepayWithATokensRequest) (*big.Int, error)
 	GetUserAccountData(ctx context.Context, opts *bind.CallOptions, req *GetUserAccountDataRequest) (*UserAccountData, error)
 	GetReserveData(ctx context.Context, opts *bind.CallOptions, req *GetReserveDataRequest) (*ReserveDataLegacy, error)
-	GetReservesList(ctx context.Context, opts *bind.CallOptions, req *GetReservesListRequest) ([]*types.Address, error)
+	GetReservesList(ctx context.Context, opts *bind.CallOptions, req *GetReservesListRequest) ([]types.Address, error)
 	GetReserveAddressByID(ctx context.Context, opts *bind.CallOptions, req *GetReserveAddressByIDRequest) (*types.Address, error)
 	GetAddressesProvider(ctx context.Context, opts *bind.CallOptions, req *GetAddressesProviderRequest) (*types.Address, error)
 	GetConfiguration(ctx context.Context, opts *bind.CallOptions, req *GetConfigurationRequest) (*ReserveConfiguration, error)
@@ -237,7 +237,7 @@ func (r *PoolReader) GetReserveData(ctx context.Context, opts *bind.CallOptions,
 }
 
 // GetReservesList returns req.Contract's listed underlying assets, whose indexes are not reserve IDs.
-func (r *PoolReader) GetReservesList(ctx context.Context, opts *bind.CallOptions, req *GetReservesListRequest) ([]*types.Address, error) {
+func (r *PoolReader) GetReservesList(ctx context.Context, opts *bind.CallOptions, req *GetReservesListRequest) ([]types.Address, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("aavev3: getReservesList: %w", err)
 	}

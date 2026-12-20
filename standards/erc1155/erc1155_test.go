@@ -51,7 +51,7 @@ type ERC1155Suite struct {
 	signer    core.Signer
 	deployer  *deploy.NicksDeployer
 	from      *types.Address
-	contracts []*types.Address
+	contracts []types.Address
 	to        *types.Address
 	multicall *types.Address
 	factory   *types.Address
@@ -124,7 +124,7 @@ func (s *ERC1155Suite) SetupSuite() {
 	}
 	runtime := fmt.Appendf(nil, "%s-%d", s.Salt, time.Now().UnixNano())
 
-	s.contracts = make([]*types.Address, s.TokenCount)
+	s.contracts = make([]types.Address, s.TokenCount)
 	for i := 0; i < s.TokenCount; i++ {
 		var salt [32]byte
 		copy(salt[:], core.Keccak256(fmt.Appendf(nil, "%s-%d", runtime, i)).Bytes())
@@ -149,7 +149,7 @@ func (s *ERC1155Suite) SetupSuite() {
 
 		contract, err := s.deployer.DeployAddress(deploy.NewCreate2Request(s.factory, deployment))
 		s.Require().NoError(err)
-		s.contracts[i] = contract
+		s.contracts[i] = *contract
 
 		s.Require().Eventually(func() bool {
 			var codeHex string
@@ -201,11 +201,11 @@ func (s *ERC1155Suite) TearDownSuite() {
 
 		for _, contract := range s.contracts {
 			for _, holder := range []*types.Address{s.from, s.to} {
-				accounts := make([]*types.Address, len(s.ids))
+				accounts := make([]types.Address, len(s.ids))
 				for i := range accounts {
-					accounts[i] = holder
+					accounts[i] = *holder
 				}
-				balances, err := s.erc1155.BalanceOfBatch(ctx, nil, NewBalanceOfBatchRequest(contract, accounts, s.ids))
+				balances, err := s.erc1155.BalanceOfBatch(ctx, nil, NewBalanceOfBatchRequest(contract.Copy(), accounts, s.ids))
 				s.Require().NoError(err)
 
 				var burnIds, burnAmounts []*big.Int
@@ -222,7 +222,7 @@ func (s *ERC1155Suite) TearDownSuite() {
 				calldata, err := burnBatchFn.EncodeCall(holder, burnIds, burnAmounts)
 				s.Require().NoError(err)
 
-				unsignedBurnCfg := tx.NewDynamicFeeTxConfigurator(s.from, contract, big.NewInt(0), calldata)
+				unsignedBurnCfg := tx.NewDynamicFeeTxConfigurator(s.from, contract.Copy(), big.NewInt(0), calldata)
 				unsignedBurn, err := tx.NewDynamicFeeTxBuilder().Build(ctx, unsignedBurnCfg, s.client)
 				s.Require().NoError(err)
 				s.Require().NoError(unsignedBurn.Sign(s.signer))
@@ -273,9 +273,9 @@ func (s *ERC1155Suite) Test01AccountIdBalances() {
 	s.Require().Len(aib.Contracts, len(s.contracts))
 
 	for i, contract := range s.contracts {
-		want, err := s.erc1155.BalanceOf(s.ctx, nil, NewBalanceOfRequest(contract, s.from, id))
+		want, err := s.erc1155.BalanceOf(s.ctx, nil, NewBalanceOfRequest(contract.Copy(), s.from, id))
 		s.Require().NoError(err)
-		s.Require().True(aib.Contracts[i].Contract.Equal(contract))
+		s.Require().True(aib.Contracts[i].Contract.Equal(&contract))
 		s.Require().Zero(want.Cmp(aib.Contracts[i].Amount))
 	}
 
@@ -288,7 +288,7 @@ func (s *ERC1155Suite) Test01AccountIdBalances() {
 func (s *ERC1155Suite) Test02AccountIdBalancesAllowFailure() {
 	id := s.ids[0]
 
-	aib, err := s.erc1155.AccountIdBalances(s.ctx, nil, NewAccountIdBalancesRequest(s.multicall, s.from, id, []*types.Address{s.multicall}, true))
+	aib, err := s.erc1155.AccountIdBalances(s.ctx, nil, NewAccountIdBalancesRequest(s.multicall, s.from, id, []types.Address{*s.multicall}, true))
 	s.Require().NoError(err)
 	s.Require().Len(aib.Contracts, 1)
 	s.Require().Nil(aib.Contracts[0].Amount)
@@ -302,14 +302,14 @@ func (s *ERC1155Suite) Test03ApprovalForAllWithBalance() {
 	id := s.ids[0]
 
 	for _, contract := range s.contracts {
-		afawb, err := s.erc1155.ApprovalForAllWithBalance(s.ctx, nil, NewApprovalForAllWithBalanceRequest(s.multicall, contract, s.from, s.to, id, false))
+		afawb, err := s.erc1155.ApprovalForAllWithBalance(s.ctx, nil, NewApprovalForAllWithBalanceRequest(s.multicall, contract.Copy(), s.from, s.to, id, false))
 		s.Require().NoError(err)
 
-		approved, err := s.erc1155.IsApprovedForAll(s.ctx, nil, NewIsApprovedForAllRequest(contract, s.from, s.to))
+		approved, err := s.erc1155.IsApprovedForAll(s.ctx, nil, NewIsApprovedForAllRequest(contract.Copy(), s.from, s.to))
 		s.Require().NoError(err)
-		fromBal, err := s.erc1155.BalanceOf(s.ctx, nil, NewBalanceOfRequest(contract, s.from, id))
+		fromBal, err := s.erc1155.BalanceOf(s.ctx, nil, NewBalanceOfRequest(contract.Copy(), s.from, id))
 		s.Require().NoError(err)
-		toBal, err := s.erc1155.BalanceOf(s.ctx, nil, NewBalanceOfRequest(contract, s.to, id))
+		toBal, err := s.erc1155.BalanceOf(s.ctx, nil, NewBalanceOfRequest(contract.Copy(), s.to, id))
 		s.Require().NoError(err)
 
 		s.Require().True(afawb.Account.Equal(s.from))
@@ -343,23 +343,23 @@ func (s *ERC1155Suite) Test04ApprovalForAllWithBalanceAllowFailure() {
 
 func (s *ERC1155Suite) Test05IdBalancePairs() {
 	for _, contract := range s.contracts {
-		accounts := make([]*types.Address, len(s.ids))
+		accounts := make([]types.Address, len(s.ids))
 		for i := range accounts {
 			if i%2 == 0 {
-				accounts[i] = s.from
+				accounts[i] = *s.from
 			} else {
-				accounts[i] = s.to
+				accounts[i] = *s.to
 			}
 		}
 
-		pairs, err := s.erc1155.IdBalancePairs(s.ctx, nil, NewIdBalancePairsRequest(contract, accounts, s.ids))
+		pairs, err := s.erc1155.IdBalancePairs(s.ctx, nil, NewIdBalancePairsRequest(contract.Copy(), accounts, s.ids))
 		s.Require().NoError(err)
 		s.Require().Len(pairs, len(s.ids))
 
 		for i, id := range s.ids {
-			want, err := s.erc1155.BalanceOf(s.ctx, nil, NewBalanceOfRequest(contract, accounts[i], id))
+			want, err := s.erc1155.BalanceOf(s.ctx, nil, NewBalanceOfRequest(contract.Copy(), accounts[i].Copy(), id))
 			s.Require().NoError(err)
-			s.Require().True(pairs[i].Account.Equal(accounts[i]))
+			s.Require().True(pairs[i].Account.Equal(&accounts[i]))
 			s.Require().Zero(id.Cmp(pairs[i].Id))
 			s.Require().Zero(want.Cmp(pairs[i].Amount))
 		}
@@ -373,12 +373,12 @@ func (s *ERC1155Suite) Test05IdBalancePairs() {
 
 func (s *ERC1155Suite) Test06IdBalances() {
 	for _, contract := range s.contracts {
-		balances, err := s.erc1155.IdBalances(s.ctx, nil, NewIdBalancesRequest(contract, s.from, s.ids))
+		balances, err := s.erc1155.IdBalances(s.ctx, nil, NewIdBalancesRequest(contract.Copy(), s.from, s.ids))
 		s.Require().NoError(err)
 		s.Require().Len(balances, len(s.ids))
 
 		for i, id := range s.ids {
-			want, err := s.erc1155.BalanceOf(s.ctx, nil, NewBalanceOfRequest(contract, s.from, id))
+			want, err := s.erc1155.BalanceOf(s.ctx, nil, NewBalanceOfRequest(contract.Copy(), s.from, id))
 			s.Require().NoError(err)
 			s.Require().Zero(id.Cmp(balances[i].Id))
 			s.Require().Zero(want.Cmp(balances[i].Amount))
@@ -393,7 +393,7 @@ func (s *ERC1155Suite) Test06IdBalances() {
 
 func (s *ERC1155Suite) Test07ReadMethods() {
 	for _, contract := range s.contracts {
-		supports, err := s.erc1155.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(contract, interfaceIDERC1155))
+		supports, err := s.erc1155.SupportsInterface(s.ctx, nil, erc165.NewSupportsInterfaceRequest(contract.Copy(), interfaceIDERC1155))
 		s.Require().NoError(err)
 		s.Require().True(supports)
 
@@ -401,30 +401,30 @@ func (s *ERC1155Suite) Test07ReadMethods() {
 		fromBalances := make([]*big.Int, len(s.ids))
 		toBalances := make([]*big.Int, len(s.ids))
 		for i, id := range s.ids {
-			uris[i], err = s.erc1155.URI(s.ctx, nil, NewURIRequest(contract, id))
+			uris[i], err = s.erc1155.URI(s.ctx, nil, NewURIRequest(contract.Copy(), id))
 			s.Require().NoError(err)
 
-			fromBalances[i], err = s.erc1155.BalanceOf(s.ctx, nil, NewBalanceOfRequest(contract, s.from, id))
+			fromBalances[i], err = s.erc1155.BalanceOf(s.ctx, nil, NewBalanceOfRequest(contract.Copy(), s.from, id))
 			s.Require().NoError(err)
 			s.Require().Zero(s.amount.Cmp(fromBalances[i]))
 
-			toBalances[i], err = s.erc1155.BalanceOf(s.ctx, nil, NewBalanceOfRequest(contract, s.to, id))
+			toBalances[i], err = s.erc1155.BalanceOf(s.ctx, nil, NewBalanceOfRequest(contract.Copy(), s.to, id))
 			s.Require().NoError(err)
 			s.Require().Zero(big.NewInt(0).Cmp(toBalances[i]))
 		}
 
-		accounts := make([]*types.Address, len(s.ids))
+		accounts := make([]types.Address, len(s.ids))
 		for i := range accounts {
-			accounts[i] = s.from
+			accounts[i] = *s.from
 		}
-		balances, err := s.erc1155.BalanceOfBatch(s.ctx, nil, NewBalanceOfBatchRequest(contract, accounts, s.ids))
+		balances, err := s.erc1155.BalanceOfBatch(s.ctx, nil, NewBalanceOfBatchRequest(contract.Copy(), accounts, s.ids))
 		s.Require().NoError(err)
 		s.Require().Len(balances, len(s.ids))
 		for _, bal := range balances {
 			s.Require().Zero(s.amount.Cmp(bal))
 		}
 
-		isApprovedForAll, err := s.erc1155.IsApprovedForAll(s.ctx, nil, NewIsApprovedForAllRequest(contract, s.from, s.to))
+		isApprovedForAll, err := s.erc1155.IsApprovedForAll(s.ctx, nil, NewIsApprovedForAllRequest(contract.Copy(), s.from, s.to))
 		s.Require().NoError(err)
 		s.Require().False(isApprovedForAll)
 
@@ -456,7 +456,7 @@ func (s *ERC1155Suite) Test08SafeBatchTransferFrom() {
 			tmpl.WithNonce(txs[0].AddressNonce() + uint64(i))
 		}
 
-		signed, err := s.erc1155.SafeBatchTransferFrom(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewSafeBatchTransferFromRequest(contract, s.from, s.to, ids, amounts, nil))
+		signed, err := s.erc1155.SafeBatchTransferFrom(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewSafeBatchTransferFromRequest(contract.Copy(), s.from, s.to, ids, amounts, nil))
 		s.Require().NoError(err)
 		hash, err := signed.Hash()
 		s.Require().NoError(err)
@@ -476,7 +476,7 @@ func (s *ERC1155Suite) Test08SafeBatchTransferFrom() {
 		batches, err := ExtractTransferBatches(receipt.Logs)
 		s.Require().NoError(err)
 		s.Require().Len(batches, 1)
-		s.Require().True(batches[0].Contract.Equal(contract))
+		s.Require().True(batches[0].Contract.Equal(&contract))
 		s.Require().True(batches[0].From.Equal(s.from))
 		s.Require().True(batches[0].To.Equal(s.to))
 		s.Require().Len(batches[0].Ids, len(ids))
@@ -485,13 +485,13 @@ func (s *ERC1155Suite) Test08SafeBatchTransferFrom() {
 			s.Require().Zero(amounts[j].Cmp(batches[0].Values[j]))
 		}
 
-		toAccounts := make([]*types.Address, len(ids))
+		toAccounts := make([]types.Address, len(ids))
 		for j := range toAccounts {
-			toAccounts[j] = s.to
+			toAccounts[j] = *s.to
 		}
 		var toBalances []*big.Int
 		s.Require().Eventually(func() bool {
-			toBalances, err = s.erc1155.BalanceOfBatch(s.ctx, nil, NewBalanceOfBatchRequest(contract, toAccounts, ids))
+			toBalances, err = s.erc1155.BalanceOfBatch(s.ctx, nil, NewBalanceOfBatchRequest(contract.Copy(), toAccounts, ids))
 			if err != nil {
 				return false
 			}
@@ -503,11 +503,11 @@ func (s *ERC1155Suite) Test08SafeBatchTransferFrom() {
 			return true
 		}, 10*time.Second, 500*time.Millisecond, "balances not visible after safeBatchTransferFrom")
 
-		fromAccounts := make([]*types.Address, len(ids))
+		fromAccounts := make([]types.Address, len(ids))
 		for j := range fromAccounts {
-			fromAccounts[j] = s.from
+			fromAccounts[j] = *s.from
 		}
-		fromBalances, err := s.erc1155.BalanceOfBatch(s.ctx, nil, NewBalanceOfBatchRequest(contract, fromAccounts, ids))
+		fromBalances, err := s.erc1155.BalanceOfBatch(s.ctx, nil, NewBalanceOfBatchRequest(contract.Copy(), fromAccounts, ids))
 		s.Require().NoError(err)
 		for _, bal := range fromBalances {
 			s.Require().Zero(big.NewInt(0).Cmp(bal))
@@ -536,7 +536,7 @@ func (s *ERC1155Suite) Test09SafeBatchTransferFromInvalidReceiver() {
 	zero := types.ZeroAddress()
 
 	for _, contract := range s.contracts {
-		signed, err := s.erc1155.SafeBatchTransferFrom(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSafeBatchTransferFromRequest(contract, s.from, zero, ids, amounts, nil))
+		signed, err := s.erc1155.SafeBatchTransferFrom(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSafeBatchTransferFromRequest(contract.Copy(), s.from, zero, ids, amounts, nil))
 		s.Require().Error(err)
 		s.Require().ErrorIs(err, ErrInvalidReceiver)
 		s.Require().Nil(signed)
@@ -562,7 +562,7 @@ func (s *ERC1155Suite) Test10SafeTransferFrom() {
 				tmpl.WithNonce(txs[0].AddressNonce() + uint64(i))
 			}
 
-			signed, err := s.erc1155.SafeTransferFrom(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewSafeTransferFromRequest(contract, s.from, s.to, id, s.amount, nil))
+			signed, err := s.erc1155.SafeTransferFrom(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewSafeTransferFromRequest(contract.Copy(), s.from, s.to, id, s.amount, nil))
 			s.Require().NoError(err)
 			hash, err := signed.Hash()
 			s.Require().NoError(err)
@@ -582,7 +582,7 @@ func (s *ERC1155Suite) Test10SafeTransferFrom() {
 			transfers, err := ExtractTransfers(receipt.Logs)
 			s.Require().NoError(err)
 			s.Require().Len(transfers, 1)
-			s.Require().True(transfers[0].Contract.Equal(contract))
+			s.Require().True(transfers[0].Contract.Equal(&contract))
 			s.Require().True(transfers[0].From.Equal(s.from))
 			s.Require().True(transfers[0].To.Equal(s.to))
 			s.Require().Zero(id.Cmp(transfers[0].Id))
@@ -590,11 +590,11 @@ func (s *ERC1155Suite) Test10SafeTransferFrom() {
 
 			var toBalance *big.Int
 			s.Require().Eventually(func() bool {
-				toBalance, err = s.erc1155.BalanceOf(s.ctx, nil, NewBalanceOfRequest(contract, s.to, id))
+				toBalance, err = s.erc1155.BalanceOf(s.ctx, nil, NewBalanceOfRequest(contract.Copy(), s.to, id))
 				return err == nil && s.amount.Cmp(toBalance) == 0
 			}, 10*time.Second, 500*time.Millisecond, "balance not visible after safeTransferFrom")
 
-			fromBalance, err := s.erc1155.BalanceOf(s.ctx, nil, NewBalanceOfRequest(contract, s.from, id))
+			fromBalance, err := s.erc1155.BalanceOf(s.ctx, nil, NewBalanceOfRequest(contract.Copy(), s.from, id))
 			s.Require().NoError(err)
 			s.Require().Zero(big.NewInt(0).Cmp(fromBalance))
 
@@ -618,7 +618,7 @@ func (s *ERC1155Suite) Test11SafeTransferFromInvalidReceiver() {
 	zero := types.ZeroAddress()
 
 	for _, contract := range s.contracts {
-		signed, err := s.erc1155.SafeTransferFrom(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSafeTransferFromRequest(contract, s.from, zero, id, s.amount, nil))
+		signed, err := s.erc1155.SafeTransferFrom(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSafeTransferFromRequest(contract.Copy(), s.from, zero, id, s.amount, nil))
 		s.Require().Error(err)
 		s.Require().ErrorIs(err, ErrInvalidReceiver)
 		s.Require().Nil(signed)
@@ -643,7 +643,7 @@ func (s *ERC1155Suite) Test12SetApprovalForAll() {
 			tmpl.WithNonce(txs[0].AddressNonce() + uint64(i))
 		}
 
-		signed, err := s.erc1155.SetApprovalForAll(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewSetApprovalForAllRequest(contract, s.to, true))
+		signed, err := s.erc1155.SetApprovalForAll(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewSetApprovalForAllRequest(contract.Copy(), s.to, true))
 		s.Require().NoError(err)
 		hash, err := signed.Hash()
 		s.Require().NoError(err)
@@ -663,14 +663,14 @@ func (s *ERC1155Suite) Test12SetApprovalForAll() {
 		approvals, err := ExtractApprovalForAll(receipt.Logs)
 		s.Require().NoError(err)
 		s.Require().Len(approvals, 1)
-		s.Require().True(approvals[0].Contract.Equal(contract))
+		s.Require().True(approvals[0].Contract.Equal(&contract))
 		s.Require().True(approvals[0].Account.Equal(s.from))
 		s.Require().True(approvals[0].Operator.Equal(s.to))
 		s.Require().True(approvals[0].Approved)
 
 		var after bool
 		s.Require().Eventually(func() bool {
-			after, err = s.erc1155.IsApprovedForAll(s.ctx, nil, NewIsApprovedForAllRequest(contract, s.from, s.to))
+			after, err = s.erc1155.IsApprovedForAll(s.ctx, nil, NewIsApprovedForAllRequest(contract.Copy(), s.from, s.to))
 			return err == nil && after
 		}, 10*time.Second, 500*time.Millisecond, "approval-for-all not visible after setApprovalForAll")
 
@@ -693,7 +693,7 @@ func (s *ERC1155Suite) Test12SetApprovalForAll() {
 			tmpl.WithNonce(revertTxs[0].AddressNonce() + uint64(i))
 		}
 
-		signed, err := s.erc1155.SetApprovalForAll(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewSetApprovalForAllRequest(contract, s.to, false))
+		signed, err := s.erc1155.SetApprovalForAll(s.ctx, bind.NewTransactOptions(s.signer, tmpl), NewSetApprovalForAllRequest(contract.Copy(), s.to, false))
 		s.Require().NoError(err)
 		hash, err := signed.Hash()
 		s.Require().NoError(err)
@@ -717,7 +717,7 @@ func (s *ERC1155Suite) Test12SetApprovalForAll() {
 
 		var reverted bool
 		s.Require().Eventually(func() bool {
-			reverted, err = s.erc1155.IsApprovedForAll(s.ctx, nil, NewIsApprovedForAllRequest(contract, s.from, s.to))
+			reverted, err = s.erc1155.IsApprovedForAll(s.ctx, nil, NewIsApprovedForAllRequest(contract.Copy(), s.from, s.to))
 			return err == nil && !reverted
 		}, 10*time.Second, 500*time.Millisecond, "approval-for-all not reverted to false")
 
@@ -732,7 +732,7 @@ func (s *ERC1155Suite) Test13SetApprovalForAllInvalidOperator() {
 	zero := types.ZeroAddress()
 
 	for _, contract := range s.contracts {
-		signed, err := s.erc1155.SetApprovalForAll(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetApprovalForAllRequest(contract, zero, true))
+		signed, err := s.erc1155.SetApprovalForAll(s.ctx, bind.NewTransactOptions(s.signer, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSetApprovalForAllRequest(contract.Copy(), zero, true))
 		s.Require().Error(err)
 		s.Require().ErrorIs(err, ErrInvalidOperator)
 		s.Require().Nil(signed)

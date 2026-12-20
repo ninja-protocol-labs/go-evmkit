@@ -13,17 +13,14 @@ import (
 func ExtractDelegateChanges(logs []core.Log) ([]DelegateChangedEvent, error) {
 	var out []DelegateChangedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !delegateChangedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != delegateChangedEvent.TopicCount() {
+		if !delegateChangedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != delegateChangedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc5805: extractDelegateChanges: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := delegateChangedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc5805: extractDelegateChanges: logs[%d]: %w", i, err)
@@ -49,17 +46,14 @@ func ExtractDelegateChanges(logs []core.Log) ([]DelegateChangedEvent, error) {
 func ExtractDelegateVotesChanges(logs []core.Log) ([]DelegateVotesChangedEvent, error) {
 	var out []DelegateVotesChangedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !delegateVotesChangedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != delegateVotesChangedEvent.TopicCount() {
+		if !delegateVotesChangedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != delegateVotesChangedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc5805: extractDelegateVotesChanges: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := delegateVotesChangedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc5805: extractDelegateVotesChanges: logs[%d]: %w", i, err)

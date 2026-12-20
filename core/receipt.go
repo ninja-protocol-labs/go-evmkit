@@ -37,7 +37,7 @@ type Receipt struct {
 // Log holds the event log fields common to every EVM chain; decode chain-specific fields from Raw.
 type Log struct {
 	Address          *types.Address
-	Topics           []*types.Hash
+	Topics           []types.Hash
 	Data             []byte
 	BlockHash        *types.Hash // nil when the node omits it
 	BlockNumber      uint64
@@ -236,11 +236,13 @@ func (l *Log) UnmarshalJSON(data []byte) error {
 	if j.Topics == nil {
 		return fmt.Errorf("core: log: missing topics")
 	}
-	out.Topics = make([]*types.Hash, len(*j.Topics))
+	out.Topics = make([]types.Hash, len(*j.Topics))
 	for i, t := range *j.Topics {
-		if out.Topics[i], err = types.NewHashFromHex(t); err != nil {
+		h, err := types.NewHashFromHex(t)
+		if err != nil {
 			return fmt.Errorf("core: log: topics[%d]: %w", i, err)
 		}
+		out.Topics[i] = *h
 	}
 
 	if j.Data == nil {

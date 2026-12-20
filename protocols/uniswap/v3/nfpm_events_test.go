@@ -24,9 +24,9 @@ func TestExtractIncreaseLiquiditySampleLog(t *testing.T) {
 
 	log := core.Log{
 		Address: testNfpmFactoryAddr,
-		Topics: []*types.Hash{
-			types.NewHashFromBytes(topic0[:]),
-			types.NewHashFromBytes(tokenIdWord),
+		Topics: []types.Hash{
+			*types.NewHashFromBytes(topic0[:]),
+			*types.NewHashFromBytes(tokenIdWord),
 		},
 		Data: data,
 	}
@@ -49,7 +49,7 @@ func TestExtractIncreaseLiquidityEmptyLogs(t *testing.T) {
 
 func TestExtractIncreaseLiquidityUnrelatedEventSkipped(t *testing.T) {
 	unrelated := types.NewHashFromBytes([]byte(strings.Repeat("\x11", 32)))
-	logs := []core.Log{{Address: testNfpmFactoryAddr, Topics: []*types.Hash{unrelated}, Data: []byte{0xde, 0xad}}}
+	logs := []core.Log{{Address: testNfpmFactoryAddr, Topics: []types.Hash{*unrelated}, Data: []byte{0xde, 0xad}}}
 	increased, err := ExtractIncreaseLiquidity(logs)
 	require.NoError(t, err)
 	require.Empty(t, increased)
@@ -63,7 +63,7 @@ func TestExtractIncreaseLiquidityNoTopics(t *testing.T) {
 }
 
 func TestExtractIncreaseLiquidityRejectsNilTopic(t *testing.T) {
-	logs := []core.Log{{Address: testNfpmFactoryAddr, Topics: []*types.Hash{nil}, Data: []byte{0xde, 0xad}}}
+	logs := []core.Log{{Address: testNfpmFactoryAddr, Topics: []types.Hash{{}}, Data: []byte{0xde, 0xad}}}
 	increased, err := ExtractIncreaseLiquidity(logs)
 	require.NoError(t, err)
 	require.Empty(t, increased)
@@ -74,7 +74,7 @@ func TestExtractIncreaseLiquidityRejectsMalformedData(t *testing.T) {
 	require.True(t, ok)
 	tokenIdWord, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(1))
 	require.NoError(t, err)
-	logs := []core.Log{{Address: testNfpmFactoryAddr, Topics: []*types.Hash{types.NewHashFromBytes(topic0[:]), types.NewHashFromBytes(tokenIdWord)}, Data: []byte{0xde, 0xad}}}
+	logs := []core.Log{{Address: testNfpmFactoryAddr, Topics: []types.Hash{*types.NewHashFromBytes(topic0[:]), *types.NewHashFromBytes(tokenIdWord)}, Data: []byte{0xde, 0xad}}}
 	_, err = ExtractIncreaseLiquidity(logs)
 	require.Error(t, err)
 }
@@ -84,7 +84,7 @@ func TestExtractIncreaseLiquiditySkipsOtherTopicCount(t *testing.T) {
 	require.True(t, ok)
 	data, err := abi.Pack(abi.NewTypes(abi.Uint128, abi.Uint256, abi.Uint256), big.NewInt(1000), big.NewInt(1), big.NewInt(2))
 	require.NoError(t, err)
-	logs := []core.Log{{Address: testNfpmFactoryAddr, Topics: []*types.Hash{types.NewHashFromBytes(topic0[:])}, Data: data}}
+	logs := []core.Log{{Address: testNfpmFactoryAddr, Topics: []types.Hash{*types.NewHashFromBytes(topic0[:])}, Data: data}}
 	got, err := ExtractIncreaseLiquidity(logs)
 	require.NoError(t, err)
 	require.Empty(t, got, "same topic0 with another topic count is another event")
@@ -102,9 +102,9 @@ func TestExtractDecreaseLiquiditySampleLog(t *testing.T) {
 
 	log := core.Log{
 		Address: testNfpmFactoryAddr,
-		Topics: []*types.Hash{
-			types.NewHashFromBytes(topic0[:]),
-			types.NewHashFromBytes(tokenIdWord),
+		Topics: []types.Hash{
+			*types.NewHashFromBytes(topic0[:]),
+			*types.NewHashFromBytes(tokenIdWord),
 		},
 		Data: data,
 	}
@@ -127,7 +127,7 @@ func TestExtractDecreaseLiquidityEmptyLogs(t *testing.T) {
 
 func TestExtractDecreaseLiquidityUnrelatedEventSkipped(t *testing.T) {
 	unrelated := types.NewHashFromBytes([]byte(strings.Repeat("\x11", 32)))
-	logs := []core.Log{{Address: testNfpmFactoryAddr, Topics: []*types.Hash{unrelated}, Data: []byte{0xde, 0xad}}}
+	logs := []core.Log{{Address: testNfpmFactoryAddr, Topics: []types.Hash{*unrelated}, Data: []byte{0xde, 0xad}}}
 	decreased, err := ExtractDecreaseLiquidity(logs)
 	require.NoError(t, err)
 	require.Empty(t, decreased)
@@ -138,7 +138,7 @@ func TestExtractDecreaseLiquidityRejectsMalformedData(t *testing.T) {
 	require.True(t, ok)
 	tokenIdWord, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(1))
 	require.NoError(t, err)
-	logs := []core.Log{{Address: testNfpmFactoryAddr, Topics: []*types.Hash{types.NewHashFromBytes(topic0[:]), types.NewHashFromBytes(tokenIdWord)}, Data: []byte{0xde, 0xad}}}
+	logs := []core.Log{{Address: testNfpmFactoryAddr, Topics: []types.Hash{*types.NewHashFromBytes(topic0[:]), *types.NewHashFromBytes(tokenIdWord)}, Data: []byte{0xde, 0xad}}}
 	_, err = ExtractDecreaseLiquidity(logs)
 	require.Error(t, err)
 }
@@ -155,9 +155,9 @@ func TestExtractPositionCollectSampleLog(t *testing.T) {
 
 	log := core.Log{
 		Address: testNfpmFactoryAddr,
-		Topics: []*types.Hash{
-			types.NewHashFromBytes(topic0[:]),
-			types.NewHashFromBytes(tokenIdWord),
+		Topics: []types.Hash{
+			*types.NewHashFromBytes(topic0[:]),
+			*types.NewHashFromBytes(tokenIdWord),
 		},
 		Data: data,
 	}
@@ -180,7 +180,7 @@ func TestExtractPositionCollectEmptyLogs(t *testing.T) {
 
 func TestExtractPositionCollectUnrelatedEventSkipped(t *testing.T) {
 	unrelated := types.NewHashFromBytes([]byte(strings.Repeat("\x11", 32)))
-	logs := []core.Log{{Address: testNfpmFactoryAddr, Topics: []*types.Hash{unrelated}, Data: []byte{0xde, 0xad}}}
+	logs := []core.Log{{Address: testNfpmFactoryAddr, Topics: []types.Hash{*unrelated}, Data: []byte{0xde, 0xad}}}
 	collected, err := ExtractPositionCollect(logs)
 	require.NoError(t, err)
 	require.Empty(t, collected)
@@ -191,7 +191,7 @@ func TestExtractPositionCollectRejectsMalformedData(t *testing.T) {
 	require.True(t, ok)
 	tokenIdWord, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(1))
 	require.NoError(t, err)
-	logs := []core.Log{{Address: testNfpmFactoryAddr, Topics: []*types.Hash{types.NewHashFromBytes(topic0[:]), types.NewHashFromBytes(tokenIdWord)}, Data: []byte{0xde, 0xad}}}
+	logs := []core.Log{{Address: testNfpmFactoryAddr, Topics: []types.Hash{*types.NewHashFromBytes(topic0[:]), *types.NewHashFromBytes(tokenIdWord)}, Data: []byte{0xde, 0xad}}}
 	_, err = ExtractPositionCollect(logs)
 	require.Error(t, err)
 }

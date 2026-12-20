@@ -13,17 +13,14 @@ import (
 func ExtractStealthMetaAddressSets(logs []core.Log) ([]StealthMetaAddressSetEvent, error) {
 	var events []StealthMetaAddressSetEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !stealthMetaAddressSetEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != stealthMetaAddressSetEvent.TopicCount() {
+		if !stealthMetaAddressSetEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != stealthMetaAddressSetEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc6538: extractStealthMetaAddressSets: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := stealthMetaAddressSetEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc6538: extractStealthMetaAddressSets: logs[%d]: %w", i, err)
@@ -49,17 +46,14 @@ func ExtractStealthMetaAddressSets(logs []core.Log) ([]StealthMetaAddressSetEven
 func ExtractNoncesIncremented(logs []core.Log) ([]NonceIncrementedEvent, error) {
 	var events []NonceIncrementedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !nonceIncrementedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != nonceIncrementedEvent.TopicCount() {
+		if !nonceIncrementedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != nonceIncrementedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc6538: extractNoncesIncremented: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := nonceIncrementedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc6538: extractNoncesIncremented: logs[%d]: %w", i, err)

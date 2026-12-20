@@ -67,13 +67,10 @@ func DecodeGetAssetPrice(data []byte) (*big.Int, error) {
 }
 
 // EncodeGetAssetsPrices returns the calldata for getAssetsPrices(assets).
-func EncodeGetAssetsPrices(assets []*types.Address) ([]byte, error) {
+func EncodeGetAssetsPrices(assets []types.Address) ([]byte, error) {
 	items := make([]any, len(assets))
-	for i, asset := range assets {
-		if asset == nil {
-			return nil, fmt.Errorf("aavev3: encodeGetAssetsPrices: assets[%d] is nil", i)
-		}
-		items[i] = asset
+	for i := range assets {
+		items[i] = &assets[i]
 	}
 	data, err := getAssetsPricesFn.EncodeCall(items)
 	if err != nil {

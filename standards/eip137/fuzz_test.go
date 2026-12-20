@@ -53,7 +53,7 @@ func FuzzExtractRegistryEvents(f *testing.F) {
 		newTTL, ok := newTTLEvent.Topic0()
 		require.True(t, ok)
 
-		owners, err := ExtractNewOwners([]core.Log{{Address: contract, Topics: []*types.Hash{types.NewHashFromBytes(newOwner[:]), node, label}, Data: data}})
+		owners, err := ExtractNewOwners([]core.Log{{Address: contract, Topics: []types.Hash{*types.NewHashFromBytes(newOwner[:]), *node, *label}, Data: data}})
 		if err != nil {
 			require.Nil(t, owners)
 		} else {
@@ -64,7 +64,7 @@ func FuzzExtractRegistryEvents(f *testing.F) {
 			require.Equal(t, Subnode(node, label), owners[0].Subnode())
 		}
 
-		ttls, err := ExtractNewTTLs([]core.Log{{Address: contract, Topics: []*types.Hash{types.NewHashFromBytes(newTTL[:]), node}, Data: data}})
+		ttls, err := ExtractNewTTLs([]core.Log{{Address: contract, Topics: []types.Hash{*types.NewHashFromBytes(newTTL[:]), *node}, Data: data}})
 		if err != nil {
 			require.Nil(t, ttls)
 		} else {
@@ -74,7 +74,7 @@ func FuzzExtractRegistryEvents(f *testing.F) {
 			require.True(t, types.NewHashFromBytes(data[:32]).Big().IsUint64())
 		}
 
-		skipped, err := ExtractTransfers([]core.Log{{Address: contract, Topics: []*types.Hash{types.NewHashFromBytes(newOwner[:]), node, label}, Data: data}})
+		skipped, err := ExtractTransfers([]core.Log{{Address: contract, Topics: []types.Hash{*types.NewHashFromBytes(newOwner[:]), *node, *label}, Data: data}})
 		require.NoError(t, err)
 		require.Empty(t, skipped)
 	})

@@ -132,7 +132,7 @@ func FuzzV2SwapInputRoundTrip(f *testing.F) {
 		n := int(lenRaw%8) + 2
 
 		recipient := types.NewAddressFromBytes(append(make([]byte, 20-len(recipientRaw)), recipientRaw...))
-		path := make([]*types.Address, n)
+		path := make([]types.Address, n)
 		for i := range n {
 			raw := make([]byte, 20)
 			for j := range raw {
@@ -141,7 +141,7 @@ func FuzzV2SwapInputRoundTrip(f *testing.F) {
 				}
 				raw[j] ^= byte(i)
 			}
-			path[i] = types.NewAddressFromBytes(raw)
+			path[i] = *types.NewAddressFromBytes(raw)
 		}
 
 		var minHopPriceX36 []*big.Int
@@ -168,7 +168,7 @@ func FuzzV2SwapInputRoundTrip(f *testing.F) {
 		require.NoError(t, err)
 		require.Equal(t, data, again)
 
-		var gotPath []*types.Address
+		var gotPath []types.Address
 		if exactOut {
 			out, err := DecodeV2SwapExactOutInput(data)
 			require.NoError(t, err)
@@ -180,7 +180,7 @@ func FuzzV2SwapInputRoundTrip(f *testing.F) {
 		}
 		require.Len(t, gotPath, n)
 		for i := range n {
-			require.True(t, path[i].Equal(gotPath[i]))
+			require.True(t, path[i].Equal(&gotPath[i]))
 		}
 
 		_, err = NewV2SwapExactInInput(recipient, big.NewInt(1), big.NewInt(1), path[:1], payerIsUser, nil).Encode()

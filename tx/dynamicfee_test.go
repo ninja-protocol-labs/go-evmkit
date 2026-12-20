@@ -276,9 +276,9 @@ func (s *DynamicFeeTxSuite) Test02BuildSignBroadcastTokenTransfer() {
 	log := receipt.Logs[0]
 	s.Require().True(s.token.Equal(log.Address))
 	s.Require().Len(log.Topics, 3)
-	s.Require().True(core.Keccak256([]byte("Transfer(address,address,uint256)")).Equal(log.Topics[0]))
-	s.Require().True(types.NewHashFromBytes(append(make([]byte, 12), s.from.Bytes()...)).Equal(log.Topics[1]))
-	s.Require().True(types.NewHashFromBytes(append(make([]byte, 12), s.recipient.Bytes()...)).Equal(log.Topics[2]))
+	s.Require().True(core.Keccak256([]byte("Transfer(address,address,uint256)")).Equal(&log.Topics[0]))
+	s.Require().True(types.NewHashFromBytes(append(make([]byte, 12), s.from.Bytes()...)).Equal(log.Topics[1].Copy()))
+	s.Require().True(types.NewHashFromBytes(append(make([]byte, 12), s.recipient.Bytes()...)).Equal(log.Topics[2].Copy()))
 	wantData := make([]byte, 32)
 	s.TransferValue.FillBytes(wantData)
 	s.Require().Equal(wantData, log.Data)

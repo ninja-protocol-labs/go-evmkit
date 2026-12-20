@@ -75,11 +75,11 @@ func (r *BalanceOfRequest) Validate() error {
 // BalanceOfBatchRequest is balanceOfBatch(accounts, ids)'s input on Contract, paired by index.
 type BalanceOfBatchRequest struct {
 	Contract *types.Address
-	Accounts []*types.Address
+	Accounts []types.Address
 	IDs      []*big.Int
 }
 
-func NewBalanceOfBatchRequest(contract *types.Address, accounts []*types.Address, ids []*big.Int) *BalanceOfBatchRequest {
+func NewBalanceOfBatchRequest(contract *types.Address, accounts []types.Address, ids []*big.Int) *BalanceOfBatchRequest {
 	return &BalanceOfBatchRequest{
 		Contract: contract,
 		Accounts: accounts,
@@ -105,10 +105,6 @@ func (r *BalanceOfBatchRequest) Validate() error {
 	}
 
 	for i := range r.Accounts {
-		if r.Accounts[i] == nil {
-			return fmt.Errorf("%w: accounts[%d] is nil", bind.ErrInvalidRequest, i)
-		}
-
 		if r.IDs[i] == nil {
 			return fmt.Errorf("%w: ids[%d] is nil", bind.ErrInvalidRequest, i)
 		}
@@ -335,11 +331,11 @@ func (r *IdBalancesRequest) Validate() error {
 // IdBalancePairsRequest batches Accounts[i]'s balance of IDs[i] on Contract via balanceOfBatch.
 type IdBalancePairsRequest struct {
 	Contract *types.Address
-	Accounts []*types.Address
+	Accounts []types.Address
 	IDs      []*big.Int
 }
 
-func NewIdBalancePairsRequest(contract *types.Address, accounts []*types.Address, ids []*big.Int) *IdBalancePairsRequest {
+func NewIdBalancePairsRequest(contract *types.Address, accounts []types.Address, ids []*big.Int) *IdBalancePairsRequest {
 	return &IdBalancePairsRequest{
 		Contract: contract,
 		Accounts: accounts,
@@ -365,10 +361,6 @@ func (r *IdBalancePairsRequest) Validate() error {
 	}
 
 	for i := range r.Accounts {
-		if r.Accounts[i] == nil {
-			return fmt.Errorf("%w: accounts[%d] is nil", bind.ErrInvalidRequest, i)
-		}
-
 		if r.IDs[i] == nil {
 			return fmt.Errorf("%w: ids[%d] is nil", bind.ErrInvalidRequest, i)
 		}
@@ -382,11 +374,11 @@ type AccountIdBalancesRequest struct {
 	Multicall    *types.Address
 	Account      *types.Address
 	ID           *big.Int
-	Contracts    []*types.Address
+	Contracts    []types.Address
 	AllowFailure bool
 }
 
-func NewAccountIdBalancesRequest(multicall, account *types.Address, id *big.Int, contracts []*types.Address, allowFailure bool) *AccountIdBalancesRequest {
+func NewAccountIdBalancesRequest(multicall, account *types.Address, id *big.Int, contracts []types.Address, allowFailure bool) *AccountIdBalancesRequest {
 	return &AccountIdBalancesRequest{
 		Multicall:    multicall,
 		Account:      account,
@@ -415,12 +407,6 @@ func (r *AccountIdBalancesRequest) Validate() error {
 
 	if len(r.Contracts) == 0 {
 		return fmt.Errorf("%w: contracts is empty", bind.ErrInvalidRequest)
-	}
-
-	for i, v := range r.Contracts {
-		if v == nil {
-			return fmt.Errorf("%w: contracts[%d] is nil", bind.ErrInvalidRequest, i)
-		}
 	}
 
 	return nil

@@ -210,7 +210,7 @@ func TestDecodeUiReservesListAndAggregators(t *testing.T) {
 
 	got, err := DecodeUiGetReservesList(list)
 	require.NoError(t, err)
-	require.Equal(t, fmt.Sprint([]*types.Address{weth, usdc}), fmt.Sprint(got))
+	require.Equal(t, []types.Address{*weth, *usdc}, got)
 	_, err = DecodeUiGetReservesList(list[:95])
 	require.ErrorContains(t, err, "aavev3: decodeUiGetReservesList: ")
 	_, err = DecodeUiGetReservesList(append(append([]byte(nil), list...), make([]byte, 32)...))

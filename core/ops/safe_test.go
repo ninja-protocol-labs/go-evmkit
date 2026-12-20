@@ -102,7 +102,7 @@ func TestSafeZeroAllocs(t *testing.T) {
 }
 
 func TestMulDivUint64(t *testing.T) {
-	max := ^uint64(0)
+	mx := ^uint64(0)
 	for _, c := range []struct {
 		a, b, d, q uint64
 		ok         bool
@@ -111,13 +111,13 @@ func TestMulDivUint64(t *testing.T) {
 		{21000, 120, 100, 25200, true},
 		{21000, 150, 100, 31500, true},
 		{7, 3, 2, 10, true},
-		{max, 100, 100, max, true},
-		{max, max, max, max, true},
-		{max, 2, 1, 0, false},
-		{max, 101, 100, 0, false},
+		{mx, 100, 100, mx, true},
+		{mx, mx, mx, mx, true},
+		{mx, 2, 1, 0, false},
+		{mx, 101, 100, 0, false},
 		{uint64(1) << 63, 2, 2, uint64(1) << 63, true},
 		{uint64(1) << 63, 4, 2, 0, false},
-		{max, 1, 1, max, true},
+		{mx, 1, 1, mx, true},
 	} {
 		q, ok := MulDivUint64(c.a, c.b, c.d)
 		require.Equal(t, c.ok, ok, "%d*%d/%d", c.a, c.b, c.d)
@@ -139,8 +139,8 @@ func TestMulDivUint64Exhaustive8Bit(t *testing.T) {
 }
 
 func TestMulDivUint64MatchesBig(t *testing.T) {
-	max := ^uint64(0)
-	edges := []uint64{0, 1, 2, 99, 100, 101, 1 << 32, 1<<32 + 1, uint64(1) << 63, uint64(1)<<63 + 1, max - 1, max}
+	mx := ^uint64(0)
+	edges := []uint64{0, 1, 2, 99, 100, 101, 1 << 32, 1<<32 + 1, uint64(1) << 63, uint64(1)<<63 + 1, mx - 1, mx}
 	for _, a := range edges {
 		for _, b := range edges {
 			for _, d := range edges {

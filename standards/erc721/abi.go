@@ -541,15 +541,15 @@ func DecodeTokenOperators(contract *types.Address, tokenIds []*big.Int, data []b
 }
 
 // EncodeAddressBalances batches balanceOf(address) across each contract in standards into one call.
-func EncodeAddressBalances(address *types.Address, contracts []*types.Address, allowFailure bool) ([]byte, error) {
+func EncodeAddressBalances(address *types.Address, contracts []types.Address, allowFailure bool) ([]byte, error) {
 	calldata, err := EncodeBalanceOf(address)
 	if err != nil {
 		return nil, fmt.Errorf("erc721: encodeAddressBalances: %w", err)
 	}
 
 	calls := make([]multicall3.Call3, len(contracts))
-	for i, contract := range contracts {
-		calls[i] = multicall3.NewCall3(contract, allowFailure, calldata)
+	for i := range contracts {
+		calls[i] = multicall3.NewCall3(&contracts[i], allowFailure, calldata)
 	}
 
 	data, err := multicall3.EncodeAggregate3(calls)
@@ -560,7 +560,7 @@ func EncodeAddressBalances(address *types.Address, contracts []*types.Address, a
 }
 
 // DecodeAddressBalances decodes the return data of EncodeAddressBalances, in the same order as standards.
-func DecodeAddressBalances(address *types.Address, contracts []*types.Address, data []byte) (*AddressBalances, error) {
+func DecodeAddressBalances(address *types.Address, contracts []types.Address, data []byte) (*AddressBalances, error) {
 	results, err := multicall3.DecodeResults(data)
 	if err != nil {
 		return nil, fmt.Errorf("erc721: decodeAddressBalances: %w", err)
@@ -570,8 +570,8 @@ func DecodeAddressBalances(address *types.Address, contracts []*types.Address, d
 	}
 
 	balances := make([]TokenBalance, len(contracts))
-	for i, contract := range contracts {
-		balances[i].Token = contract
+	for i := range contracts {
+		balances[i].Token = contracts[i].Copy()
 		if !results[i].Success {
 			balances[i].Err = DecodeError(results[i].ReturnData)
 			continue
@@ -583,12 +583,12 @@ func DecodeAddressBalances(address *types.Address, contracts []*types.Address, d
 }
 
 // EncodeTokenBalances batches balanceOf(addresses[i]) on contract for each i into one call.
-func EncodeTokenBalances(contract *types.Address, addresses []*types.Address, allowFailure bool) ([]byte, error) {
+func EncodeTokenBalances(contract *types.Address, addresses []types.Address, allowFailure bool) ([]byte, error) {
 	calls := make([]multicall3.Call3, len(addresses))
-	for i, addr := range addresses {
-		calldata, err := EncodeBalanceOf(addr)
+	for i := range addresses {
+		calldata, err := EncodeBalanceOf(&addresses[i])
 		if err != nil {
-			return nil, fmt.Errorf("erc721: encodeTokenBalances: addresses[%d] (%s): %w", i, addr, err)
+			return nil, fmt.Errorf("erc721: encodeTokenBalances: addresses[%d] (%s): %w", i, &addresses[i], err)
 		}
 		calls[i] = multicall3.NewCall3(contract, allowFailure, calldata)
 	}
@@ -601,7 +601,7 @@ func EncodeTokenBalances(contract *types.Address, addresses []*types.Address, al
 }
 
 // DecodeTokenBalances decodes the return data of EncodeTokenBalances, in the same order as addresses.
-func DecodeTokenBalances(contract *types.Address, addresses []*types.Address, data []byte) (*TokenBalances, error) {
+func DecodeTokenBalances(contract *types.Address, addresses []types.Address, data []byte) (*TokenBalances, error) {
 	results, err := multicall3.DecodeResults(data)
 	if err != nil {
 		return nil, fmt.Errorf("erc721: decodeTokenBalances: %w", err)
@@ -611,8 +611,8 @@ func DecodeTokenBalances(contract *types.Address, addresses []*types.Address, da
 	}
 
 	balances := make([]AddressBalance, len(addresses))
-	for i, addr := range addresses {
-		balances[i].Address = addr
+	for i := range addresses {
+		balances[i].Address = addresses[i].Copy()
 		if !results[i].Success {
 			balances[i].Err = DecodeError(results[i].ReturnData)
 			continue
@@ -624,7 +624,7 @@ func DecodeTokenBalances(contract *types.Address, addresses []*types.Address, da
 }
 
 // EncodeOwnerPairs batches ownerOf(tokenIds[i]) on standards[i] for each i into one call (paired positionally, not every combination).
-func EncodeOwnerPairs(contracts []*types.Address, tokenIds []*big.Int, allowFailure bool) ([]byte, error) {
+func EncodeOwnerPairs(contracts []types.Address, tokenIds []*big.Int, allowFailure bool) ([]byte, error) {
 	if len(contracts) != len(tokenIds) {
 		return nil, fmt.Errorf("erc721: encodeOwnerPairs: standards and tokenIds must be the same length, got %d and %d", len(contracts), len(tokenIds))
 	}
@@ -635,7 +635,7 @@ func EncodeOwnerPairs(contracts []*types.Address, tokenIds []*big.Int, allowFail
 		if err != nil {
 			return nil, fmt.Errorf("erc721: encodeOwnerPairs: pairs[%d] (contract %s, tokenId %s): %w", i, contracts[i], tokenIds[i], err)
 		}
-		calls[i] = multicall3.NewCall3(contracts[i], allowFailure, calldata)
+		calls[i] = multicall3.NewCall3(&contracts[i], allowFailure, calldata)
 	}
 
 	data, err := multicall3.EncodeAggregate3(calls)
@@ -646,7 +646,7 @@ func EncodeOwnerPairs(contracts []*types.Address, tokenIds []*big.Int, allowFail
 }
 
 // DecodeOwnerPairs decodes the return data of EncodeOwnerPairs, in the same order and with the same standards/tokenIds.
-func DecodeOwnerPairs(contracts []*types.Address, tokenIds []*big.Int, data []byte) ([]TokenOwnerPair, error) {
+func DecodeOwnerPairs(contracts []types.Address, tokenIds []*big.Int, data []byte) ([]TokenOwnerPair, error) {
 	if len(contracts) != len(tokenIds) {
 		return nil, fmt.Errorf("erc721: decodeOwnerPairs: standards and tokenIds must be the same length, got %d and %d", len(contracts), len(tokenIds))
 	}
@@ -661,7 +661,7 @@ func DecodeOwnerPairs(contracts []*types.Address, tokenIds []*big.Int, data []by
 
 	owners := make([]TokenOwnerPair, len(contracts))
 	for i := range contracts {
-		owners[i] = *NewTokenOwnerPair(contracts[i], nil, tokenIds[i])
+		owners[i] = *NewTokenOwnerPair(contracts[i].Copy(), nil, tokenIds[i])
 		if !results[i].Success {
 			owners[i].Err = DecodeError(results[i].ReturnData)
 			continue

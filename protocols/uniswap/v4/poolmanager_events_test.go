@@ -30,11 +30,11 @@ func TestExtractInitializeSampleReceipt(t *testing.T) {
 	logs := []core.Log{
 		{
 			Address: testPoolManager,
-			Topics: []*types.Hash{
-				types.NewHashFromBytes(topic0[:]),
-				types.NewHashFromBytes([]byte{0x01}),
-				types.NewHashFromBytes(testCurrency0.Bytes()),
-				types.NewHashFromBytes(testCurrency1.Bytes()),
+			Topics: []types.Hash{
+				*types.NewHashFromBytes(topic0[:]),
+				*types.NewHashFromBytes([]byte{0x01}),
+				*types.NewHashFromBytes(testCurrency0.Bytes()),
+				*types.NewHashFromBytes(testCurrency1.Bytes()),
 			},
 			Data: data,
 		},
@@ -65,10 +65,10 @@ func TestExtractModifyLiquiditySampleReceipt(t *testing.T) {
 	logs := []core.Log{
 		{
 			Address: testPoolManager,
-			Topics: []*types.Hash{
-				types.NewHashFromBytes(topic0[:]),
-				types.NewHashFromBytes([]byte{0x02}),
-				types.NewHashFromBytes(testSender.Bytes()),
+			Topics: []types.Hash{
+				*types.NewHashFromBytes(topic0[:]),
+				*types.NewHashFromBytes([]byte{0x02}),
+				*types.NewHashFromBytes(testSender.Bytes()),
 			},
 			Data: data,
 		},
@@ -95,10 +95,10 @@ func TestExtractSwapSampleReceipt(t *testing.T) {
 	logs := []core.Log{
 		{
 			Address: testPoolManager,
-			Topics: []*types.Hash{
-				types.NewHashFromBytes(topic0[:]),
-				types.NewHashFromBytes([]byte{0x05}),
-				types.NewHashFromBytes(testSender.Bytes()),
+			Topics: []types.Hash{
+				*types.NewHashFromBytes(topic0[:]),
+				*types.NewHashFromBytes([]byte{0x05}),
+				*types.NewHashFromBytes(testSender.Bytes()),
 			},
 			Data: data,
 		},
@@ -126,10 +126,10 @@ func TestExtractDonateSampleReceipt(t *testing.T) {
 	logs := []core.Log{
 		{
 			Address: testPoolManager,
-			Topics: []*types.Hash{
-				types.NewHashFromBytes(topic0[:]),
-				types.NewHashFromBytes([]byte{0x06}),
-				types.NewHashFromBytes(testSender.Bytes()),
+			Topics: []types.Hash{
+				*types.NewHashFromBytes(topic0[:]),
+				*types.NewHashFromBytes([]byte{0x06}),
+				*types.NewHashFromBytes(testSender.Bytes()),
 			},
 			Data: data,
 		},
@@ -161,7 +161,7 @@ func TestExtractInitializeUnrelatedEventSkipped(t *testing.T) {
 	unrelated := types.NewHashFromBytes([]byte(strings.Repeat("\x11", 32)))
 	logs := []core.Log{{
 		Address: testPoolManager,
-		Topics:  []*types.Hash{unrelated},
+		Topics:  []types.Hash{*unrelated},
 		Data:    []byte{0xde, 0xad},
 	}}
 	inits, err := ExtractInitialize(logs)
@@ -172,7 +172,7 @@ func TestExtractInitializeUnrelatedEventSkipped(t *testing.T) {
 func TestExtractInitializeRejectsNilTopic(t *testing.T) {
 	logs := []core.Log{{
 		Address: testPoolManager,
-		Topics:  []*types.Hash{nil},
+		Topics:  []types.Hash{{}},
 		Data:    nil,
 	}}
 	inits, err := ExtractInitialize(logs)
@@ -183,7 +183,7 @@ func TestExtractInitializeRejectsNilTopic(t *testing.T) {
 	require.True(t, ok)
 	logs = []core.Log{{
 		Address: testPoolManager,
-		Topics:  []*types.Hash{types.NewHashFromBytes(t0[:]), nil, nil, nil},
+		Topics:  []types.Hash{*types.NewHashFromBytes(t0[:]), {}, {}, {}},
 		Data:    nil,
 	}}
 	_, err = ExtractInitialize(logs)
@@ -195,10 +195,10 @@ func TestExtractInitializeSkipsOtherTopicCount(t *testing.T) {
 	require.True(t, ok)
 	logs := []core.Log{{
 		Address: testPoolManager,
-		Topics: []*types.Hash{
-			types.NewHashFromBytes(t0[:]),
-			types.NewHashFromBytes([]byte{0x01}),
-			types.NewHashFromBytes(testCurrency0.Bytes()),
+		Topics: []types.Hash{
+			*types.NewHashFromBytes(t0[:]),
+			*types.NewHashFromBytes([]byte{0x01}),
+			*types.NewHashFromBytes(testCurrency0.Bytes()),
 		},
 		Data: nil,
 	}}
@@ -212,10 +212,10 @@ func TestExtractModifyLiquidityRejectsMalformedData(t *testing.T) {
 	require.True(t, ok)
 	logs := []core.Log{{
 		Address: testPoolManager,
-		Topics: []*types.Hash{
-			types.NewHashFromBytes(t0[:]),
-			types.NewHashFromBytes([]byte{0x02}),
-			types.NewHashFromBytes(testSender.Bytes()),
+		Topics: []types.Hash{
+			*types.NewHashFromBytes(t0[:]),
+			*types.NewHashFromBytes([]byte{0x02}),
+			*types.NewHashFromBytes(testSender.Bytes()),
 		},
 		Data: []byte{0x01, 0x02},
 	}}
@@ -228,10 +228,10 @@ func TestExtractSwapRejectsMalformedData(t *testing.T) {
 	require.True(t, ok)
 	logs := []core.Log{{
 		Address: testPoolManager,
-		Topics: []*types.Hash{
-			types.NewHashFromBytes(t0[:]),
-			types.NewHashFromBytes([]byte{0x05}),
-			types.NewHashFromBytes(testSender.Bytes()),
+		Topics: []types.Hash{
+			*types.NewHashFromBytes(t0[:]),
+			*types.NewHashFromBytes([]byte{0x05}),
+			*types.NewHashFromBytes(testSender.Bytes()),
 		},
 		Data: []byte{0x01},
 	}}
@@ -247,10 +247,10 @@ func TestExtractDonateRejectsMalformedData(t *testing.T) {
 	require.True(t, ok)
 	logs := []core.Log{{
 		Address: testPoolManager,
-		Topics: []*types.Hash{
-			types.NewHashFromBytes(t0[:]),
-			types.NewHashFromBytes([]byte{0x06}),
-			types.NewHashFromBytes(testSender.Bytes()),
+		Topics: []types.Hash{
+			*types.NewHashFromBytes(t0[:]),
+			*types.NewHashFromBytes([]byte{0x06}),
+			*types.NewHashFromBytes(testSender.Bytes()),
 		},
 		Data: []byte{0x01, 0x02},
 	}}
@@ -265,9 +265,9 @@ func TestExtractProtocolFeeControllerUpdatedSampleReceipt(t *testing.T) {
 	logs := []core.Log{
 		{
 			Address: testPoolManager,
-			Topics: []*types.Hash{
-				types.NewHashFromBytes(topic0[:]),
-				types.NewHashFromBytes(testSender.Bytes()),
+			Topics: []types.Hash{
+				*types.NewHashFromBytes(topic0[:]),
+				*types.NewHashFromBytes(testSender.Bytes()),
 			},
 			Data: nil,
 		},
@@ -290,7 +290,7 @@ func TestExtractProtocolFeeControllerUpdatedUnrelatedEventSkipped(t *testing.T) 
 	unrelated := types.NewHashFromBytes([]byte(strings.Repeat("\x11", 32)))
 	logs := []core.Log{{
 		Address: testPoolManager,
-		Topics:  []*types.Hash{unrelated},
+		Topics:  []types.Hash{*unrelated},
 		Data:    []byte{0xde, 0xad},
 	}}
 	updates, err := ExtractProtocolFeeControllerUpdated(logs)
@@ -303,10 +303,10 @@ func TestExtractProtocolFeeControllerUpdatedSkipsOtherTopicCount(t *testing.T) {
 	require.True(t, ok)
 	logs := []core.Log{{
 		Address: testPoolManager,
-		Topics: []*types.Hash{
-			types.NewHashFromBytes(t0[:]),
-			types.NewHashFromBytes(testSender.Bytes()),
-			types.NewHashFromBytes(testSender.Bytes()),
+		Topics: []types.Hash{
+			*types.NewHashFromBytes(t0[:]),
+			*types.NewHashFromBytes(testSender.Bytes()),
+			*types.NewHashFromBytes(testSender.Bytes()),
 		},
 		Data: nil,
 	}}
@@ -324,9 +324,9 @@ func TestExtractProtocolFeeUpdatedSampleReceipt(t *testing.T) {
 	logs := []core.Log{
 		{
 			Address: testPoolManager,
-			Topics: []*types.Hash{
-				types.NewHashFromBytes(topic0[:]),
-				types.NewHashFromBytes([]byte{0x01}),
+			Topics: []types.Hash{
+				*types.NewHashFromBytes(topic0[:]),
+				*types.NewHashFromBytes([]byte{0x01}),
 			},
 			Data: data,
 		},
@@ -344,9 +344,9 @@ func TestExtractProtocolFeeUpdatedRejectsMalformedData(t *testing.T) {
 	require.True(t, ok)
 	logs := []core.Log{{
 		Address: testPoolManager,
-		Topics: []*types.Hash{
-			types.NewHashFromBytes(t0[:]),
-			types.NewHashFromBytes([]byte{0x01}),
+		Topics: []types.Hash{
+			*types.NewHashFromBytes(t0[:]),
+			*types.NewHashFromBytes([]byte{0x01}),
 		},
 		Data: []byte{0x01, 0x02},
 	}}
@@ -357,7 +357,7 @@ func TestExtractProtocolFeeUpdatedRejectsMalformedData(t *testing.T) {
 func TestExtractProtocolFeeUpdatedRejectsNilTopic(t *testing.T) {
 	logs := []core.Log{{
 		Address: testPoolManager,
-		Topics:  []*types.Hash{nil},
+		Topics:  []types.Hash{{}},
 		Data:    nil,
 	}}
 	updates, err := ExtractProtocolFeeUpdated(logs)
@@ -368,7 +368,7 @@ func TestExtractProtocolFeeUpdatedRejectsNilTopic(t *testing.T) {
 	require.True(t, ok)
 	logs = []core.Log{{
 		Address: testPoolManager,
-		Topics:  []*types.Hash{types.NewHashFromBytes(t0[:]), nil},
+		Topics:  []types.Hash{*types.NewHashFromBytes(t0[:]), {}},
 		Data:    nil,
 	}}
 	_, err = ExtractProtocolFeeUpdated(logs)

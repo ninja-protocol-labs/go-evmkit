@@ -13,17 +13,14 @@ import (
 func ExtractInitialize(logs []core.Log) ([]InitializeEvent, error) {
 	var initialized []InitializeEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !initializeEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != initializeEvent.TopicCount() {
+		if !initializeEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != initializeEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("uniswapv3: extractInitialize: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := initializeEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("uniswapv3: extractInitialize: logs[%d]: %w", i, err)
@@ -45,17 +42,14 @@ func ExtractInitialize(logs []core.Log) ([]InitializeEvent, error) {
 func ExtractMint(logs []core.Log) ([]MintEvent, error) {
 	var minted []MintEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !mintEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != mintEvent.TopicCount() {
+		if !mintEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != mintEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("uniswapv3: extractMint: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := mintEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("uniswapv3: extractMint: logs[%d]: %w", i, err)
@@ -97,17 +91,14 @@ func ExtractMint(logs []core.Log) ([]MintEvent, error) {
 func ExtractCollect(logs []core.Log) ([]CollectEvent, error) {
 	var collected []CollectEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !collectEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != collectEvent.TopicCount() {
+		if !collectEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != collectEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("uniswapv3: extractCollect: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := collectEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("uniswapv3: extractCollect: logs[%d]: %w", i, err)
@@ -145,17 +136,14 @@ func ExtractCollect(logs []core.Log) ([]CollectEvent, error) {
 func ExtractBurn(logs []core.Log) ([]BurnEvent, error) {
 	var burned []BurnEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !poolBurnEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != poolBurnEvent.TopicCount() {
+		if !poolBurnEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != poolBurnEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("uniswapv3: extractBurn: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := poolBurnEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("uniswapv3: extractBurn: logs[%d]: %w", i, err)
@@ -193,17 +181,14 @@ func ExtractBurn(logs []core.Log) ([]BurnEvent, error) {
 func ExtractSwap(logs []core.Log) ([]SwapEvent, error) {
 	var swapped []SwapEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !swapEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != swapEvent.TopicCount() {
+		if !swapEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != swapEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("uniswapv3: extractSwap: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := swapEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("uniswapv3: extractSwap: logs[%d]: %w", i, err)
@@ -245,17 +230,14 @@ func ExtractSwap(logs []core.Log) ([]SwapEvent, error) {
 func ExtractFlash(logs []core.Log) ([]FlashEvent, error) {
 	var flashed []FlashEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !flashEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != flashEvent.TopicCount() {
+		if !flashEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != flashEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("uniswapv3: extractFlash: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := flashEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("uniswapv3: extractFlash: logs[%d]: %w", i, err)
@@ -293,17 +275,14 @@ func ExtractFlash(logs []core.Log) ([]FlashEvent, error) {
 func ExtractIncreaseObservationCardinalityNext(logs []core.Log) ([]IncreaseObservationCardinalityNextEvent, error) {
 	var increased []IncreaseObservationCardinalityNextEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !increaseObservationCardinalityNextEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != increaseObservationCardinalityNextEvent.TopicCount() {
+		if !increaseObservationCardinalityNextEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != increaseObservationCardinalityNextEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("uniswapv3: extractIncreaseObservationCardinalityNext: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := increaseObservationCardinalityNextEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("uniswapv3: extractIncreaseObservationCardinalityNext: logs[%d]: %w", i, err)
@@ -325,17 +304,14 @@ func ExtractIncreaseObservationCardinalityNext(logs []core.Log) ([]IncreaseObser
 func ExtractSetFeeProtocol(logs []core.Log) ([]SetFeeProtocolEvent, error) {
 	var set []SetFeeProtocolEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !setFeeProtocolEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != setFeeProtocolEvent.TopicCount() {
+		if !setFeeProtocolEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != setFeeProtocolEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("uniswapv3: extractSetFeeProtocol: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := setFeeProtocolEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("uniswapv3: extractSetFeeProtocol: logs[%d]: %w", i, err)
@@ -365,17 +341,14 @@ func ExtractSetFeeProtocol(logs []core.Log) ([]SetFeeProtocolEvent, error) {
 func ExtractCollectProtocol(logs []core.Log) ([]CollectProtocolEvent, error) {
 	var collected []CollectProtocolEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !collectProtocolEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != collectProtocolEvent.TopicCount() {
+		if !collectProtocolEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != collectProtocolEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("uniswapv3: extractCollectProtocol: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := collectProtocolEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("uniswapv3: extractCollectProtocol: logs[%d]: %w", i, err)

@@ -294,8 +294,7 @@ func (s *ERC7579Suite) Test02ExecuteSingleThroughAUserOperation() {
 	hitEvent := abi.NewEvent("Hit", []abi.EventParam{{Type: abi.Address, Indexed: true}, {Type: abi.Address, Indexed: true}, {Type: abi.Uint256}, {Type: abi.Uint256}}, false)
 	var hits [][]any
 	for _, log := range receipt.Logs {
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		s.Require().NoError(err)
+		topics := abi.TopicsFromHashes(log.Topics)
 		if log.Address.Equal(s.target) && hitEvent.Matches(topics[0]) {
 			vals, err := hitEvent.Decode(topics, log.Data)
 			s.Require().NoError(err)
@@ -402,8 +401,7 @@ func (s *ERC7579Suite) Test04DelegatecallRunsInTheAccount() {
 	hitEvent := abi.NewEvent("Hit", []abi.EventParam{{Type: abi.Address, Indexed: true}, {Type: abi.Address, Indexed: true}, {Type: abi.Uint256}, {Type: abi.Uint256}}, false)
 	var hits [][]any
 	for _, log := range receipt.Logs {
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		s.Require().NoError(err)
+		topics := abi.TopicsFromHashes(log.Topics)
 		if hitEvent.Matches(topics[0]) {
 			s.Require().True(log.Address.Equal(s.account), "a delegatecall logs from the account")
 			vals, err := hitEvent.Decode(topics, log.Data)
@@ -533,8 +531,7 @@ func (s *ERC7579Suite) Test06HookWrapsExecutions() {
 		if !log.Address.Equal(s.hook) {
 			continue
 		}
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		s.Require().NoError(err)
+		topics := abi.TopicsFromHashes(log.Topics)
 		if preCheck.Matches(topics[0]) {
 			vals, err := preCheck.Decode(topics, log.Data)
 			s.Require().NoError(err)

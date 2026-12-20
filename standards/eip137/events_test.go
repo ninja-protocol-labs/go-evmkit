@@ -15,10 +15,10 @@ func TestExtractNewOwnersFromMainnetLog(t *testing.T) {
 	registry := types.MustNewAddressFromHex("0x00000000000c2e074ec69a0dfb2997ba6c7d2e1e")
 	data, err := encoding.Hex.Decode("0x000000000000000000000000db760099f0f3359131e08716848f23c014d35b9e")
 	require.NoError(t, err)
-	logs := []core.Log{{Address: registry, Topics: []*types.Hash{
-		types.MustNewHashFromHex("0xce0457fe73731f824cc272376169235128c118b49d344817417c6d108d155e82"),
-		types.MustNewHashFromHex("0x0058500cd570bacbce7dbb11497c280dea3f623a7479be7d8b01c2ae07b623fc"),
-		types.MustNewHashFromHex("0xe1298be8b711fd21c1408feb5ebaf38cbf9536b0be4669c7e591ff3db8da7e50"),
+	logs := []core.Log{{Address: registry, Topics: []types.Hash{
+		*types.MustNewHashFromHex("0xce0457fe73731f824cc272376169235128c118b49d344817417c6d108d155e82"),
+		*types.MustNewHashFromHex("0x0058500cd570bacbce7dbb11497c280dea3f623a7479be7d8b01c2ae07b623fc"),
+		*types.MustNewHashFromHex("0xe1298be8b711fd21c1408feb5ebaf38cbf9536b0be4669c7e591ff3db8da7e50"),
 	}, Data: data}}
 
 	events, err := ExtractNewOwners(logs)
@@ -52,8 +52,8 @@ func TestExtractTransferAndNewResolverFromOneMainnetTx(t *testing.T) {
 	resolverData, err := encoding.Hex.Decode("0x0000000000000000000000000000000000000000000000000000000000000000")
 	require.NoError(t, err)
 	logs := []core.Log{
-		{Address: registry, Topics: []*types.Hash{types.MustNewHashFromHex("0xd4735d920b0f87494915f556dd9b54c8f309026070caea5c737245152564d266"), node}, Data: ownerData},
-		{Address: registry, Topics: []*types.Hash{types.MustNewHashFromHex("0x335721b01866dc23fbee8b6b2c7b1e14d6f05c28cd35a2c934239f94095602a0"), node}, Data: resolverData},
+		{Address: registry, Topics: []types.Hash{*types.MustNewHashFromHex("0xd4735d920b0f87494915f556dd9b54c8f309026070caea5c737245152564d266"), *node}, Data: ownerData},
+		{Address: registry, Topics: []types.Hash{*types.MustNewHashFromHex("0x335721b01866dc23fbee8b6b2c7b1e14d6f05c28cd35a2c934239f94095602a0"), *node}, Data: resolverData},
 	}
 
 	transfers, err := ExtractTransfers(logs)
@@ -74,9 +74,9 @@ func TestExtractAddrChangesFromMainnetLog(t *testing.T) {
 	data, err := encoding.Hex.Decode("0x000000000000000000000000fde7a80be4c0ea59a921d330874d3437cf73c507")
 	require.NoError(t, err)
 
-	changes, err := ExtractAddrChanges([]core.Log{{Address: resolver, Topics: []*types.Hash{
-		types.MustNewHashFromHex("0x52d7d861f09ab3d26239d492e8968629f95e9e318cf0b73bfddc441522a15fd2"),
-		types.MustNewHashFromHex("0x34e0bdb24a309e3f0cc46735f949ddc44efe5b91689867915f9e8447c225e6c1"),
+	changes, err := ExtractAddrChanges([]core.Log{{Address: resolver, Topics: []types.Hash{
+		*types.MustNewHashFromHex("0x52d7d861f09ab3d26239d492e8968629f95e9e318cf0b73bfddc441522a15fd2"),
+		*types.MustNewHashFromHex("0x34e0bdb24a309e3f0cc46735f949ddc44efe5b91689867915f9e8447c225e6c1"),
 	}, Data: data}})
 	require.NoError(t, err)
 	require.Equal(t, []AddrChangedEvent{*NewAddrChangedEvent(resolver, types.MustNewHashFromHex("0x34e0bdb24a309e3f0cc46735f949ddc44efe5b91689867915f9e8447c225e6c1"), types.MustNewAddressFromHex("0xfde7a80be4c0ea59a921d330874d3437cf73c507"))}, changes)
@@ -91,8 +91,8 @@ func TestExtractNewTTLs(t *testing.T) {
 	zeroTTL := make([]byte, 32)
 
 	ttls, err := ExtractNewTTLs([]core.Log{
-		{Address: registry, Topics: []*types.Hash{topic0, node}, Data: maxTTL},
-		{Address: registry, Topics: []*types.Hash{topic0, node}, Data: zeroTTL},
+		{Address: registry, Topics: []types.Hash{*topic0, *node}, Data: maxTTL},
+		{Address: registry, Topics: []types.Hash{*topic0, *node}, Data: zeroTTL},
 	})
 	require.NoError(t, err)
 	require.Equal(t, []NewTTLEvent{*NewNewTTLEvent(registry, node, ^uint64(0)), *NewNewTTLEvent(registry, node, 0)}, ttls)
@@ -111,15 +111,15 @@ func TestExtractorsSkipLookalikes(t *testing.T) {
 
 	logs := []core.Log{
 		{Address: contract},
-		{Address: contract, Topics: []*types.Hash{nil}},
-		{Address: contract, Topics: []*types.Hash{erc20Transfer, node, node}, Data: word},
-		{Address: contract, Topics: []*types.Hash{newOwner, node}, Data: word},
-		{Address: contract, Topics: []*types.Hash{newOwner, node, node, node}, Data: word},
-		{Address: contract, Topics: []*types.Hash{transfer}, Data: word},
-		{Address: contract, Topics: []*types.Hash{transfer, node, node}, Data: word},
-		{Address: contract, Topics: []*types.Hash{newResolver, node, node}, Data: word},
-		{Address: contract, Topics: []*types.Hash{newTTL}, Data: word},
-		{Address: contract, Topics: []*types.Hash{addrChanged, node, node}, Data: word},
+		{Address: contract, Topics: []types.Hash{{}}},
+		{Address: contract, Topics: []types.Hash{*erc20Transfer, *node, *node}, Data: word},
+		{Address: contract, Topics: []types.Hash{*newOwner, *node}, Data: word},
+		{Address: contract, Topics: []types.Hash{*newOwner, *node, *node, *node}, Data: word},
+		{Address: contract, Topics: []types.Hash{*transfer}, Data: word},
+		{Address: contract, Topics: []types.Hash{*transfer, *node, *node}, Data: word},
+		{Address: contract, Topics: []types.Hash{*newResolver, *node, *node}, Data: word},
+		{Address: contract, Topics: []types.Hash{*newTTL}, Data: word},
+		{Address: contract, Topics: []types.Hash{*addrChanged, *node, *node}, Data: word},
 	}
 
 	owners, err := ExtractNewOwners(logs)
@@ -152,21 +152,21 @@ func TestExtractorsRejectMalformedData(t *testing.T) {
 	require.NoError(t, err)
 	clean := make([]byte, 32)
 
-	_, err = ExtractNewOwners([]core.Log{{Address: contract, Topics: []*types.Hash{types.MustNewHashFromHex("0xce0457fe73731f824cc272376169235128c118b49d344817417c6d108d155e82"), node, node}, Data: dirtyAddress}})
+	_, err = ExtractNewOwners([]core.Log{{Address: contract, Topics: []types.Hash{*types.MustNewHashFromHex("0xce0457fe73731f824cc272376169235128c118b49d344817417c6d108d155e82"), *node, *node}, Data: dirtyAddress}})
 	require.ErrorIs(t, err, abi.ErrDirtyPadding)
 	require.ErrorContains(t, err, "eip137: extractNewOwners: logs[0]: ")
-	_, err = ExtractTransfers([]core.Log{{Address: contract, Topics: []*types.Hash{types.MustNewHashFromHex("0xd4735d920b0f87494915f556dd9b54c8f309026070caea5c737245152564d266"), node}, Data: dirtyAddress}})
+	_, err = ExtractTransfers([]core.Log{{Address: contract, Topics: []types.Hash{*types.MustNewHashFromHex("0xd4735d920b0f87494915f556dd9b54c8f309026070caea5c737245152564d266"), *node}, Data: dirtyAddress}})
 	require.ErrorIs(t, err, abi.ErrDirtyPadding)
 	require.ErrorContains(t, err, "eip137: extractTransfers: logs[0]: ")
-	_, err = ExtractNewResolvers([]core.Log{{Address: contract}, {Address: contract, Topics: []*types.Hash{types.MustNewHashFromHex("0x335721b01866dc23fbee8b6b2c7b1e14d6f05c28cd35a2c934239f94095602a0"), node}, Data: dirtyAddress}})
+	_, err = ExtractNewResolvers([]core.Log{{Address: contract}, {Address: contract, Topics: []types.Hash{*types.MustNewHashFromHex("0x335721b01866dc23fbee8b6b2c7b1e14d6f05c28cd35a2c934239f94095602a0"), *node}, Data: dirtyAddress}})
 	require.ErrorIs(t, err, abi.ErrDirtyPadding)
 	require.ErrorContains(t, err, "eip137: extractNewResolvers: logs[1]: ")
-	_, err = ExtractNewTTLs([]core.Log{{Address: contract, Topics: []*types.Hash{types.MustNewHashFromHex("0x1d4f9bbfc9cab89d66e1a1562f2233ccbf1308cb4f63de2ead5787adddb8fa68"), node}, Data: overflowTTL}})
+	_, err = ExtractNewTTLs([]core.Log{{Address: contract, Topics: []types.Hash{*types.MustNewHashFromHex("0x1d4f9bbfc9cab89d66e1a1562f2233ccbf1308cb4f63de2ead5787adddb8fa68"), *node}, Data: overflowTTL}})
 	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
 	require.ErrorContains(t, err, "eip137: extractNewTTLs: logs[0]: ")
-	_, err = ExtractAddrChanges([]core.Log{{Address: contract, Topics: []*types.Hash{types.MustNewHashFromHex("0x52d7d861f09ab3d26239d492e8968629f95e9e318cf0b73bfddc441522a15fd2"), node}, Data: clean[:31]}})
+	_, err = ExtractAddrChanges([]core.Log{{Address: contract, Topics: []types.Hash{*types.MustNewHashFromHex("0x52d7d861f09ab3d26239d492e8968629f95e9e318cf0b73bfddc441522a15fd2"), *node}, Data: clean[:31]}})
 	require.ErrorContains(t, err, "eip137: extractAddrChanges: logs[0]: ")
-	changes, err := ExtractAddrChanges([]core.Log{{Address: contract, Topics: []*types.Hash{types.MustNewHashFromHex("0x52d7d861f09ab3d26239d492e8968629f95e9e318cf0b73bfddc441522a15fd2"), node}, Data: clean}})
+	changes, err := ExtractAddrChanges([]core.Log{{Address: contract, Topics: []types.Hash{*types.MustNewHashFromHex("0x52d7d861f09ab3d26239d492e8968629f95e9e318cf0b73bfddc441522a15fd2"), *node}, Data: clean}})
 	require.NoError(t, err)
 	require.True(t, changes[0].Addr.IsZero())
 }

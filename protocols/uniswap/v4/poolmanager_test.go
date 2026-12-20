@@ -252,7 +252,7 @@ func (s *PoolManagerSuite) TearDownSuite() {
 	defer cancel()
 
 	if s.currency0 != nil && s.currency1 != nil {
-		balances, err := s.erc20.AddressBalances(ctx, nil, erc20.NewAddressBalancesRequest(s.multicall, s.from, []*types.Address{s.currency0, s.currency1}, false))
+		balances, err := s.erc20.AddressBalances(ctx, nil, erc20.NewAddressBalancesRequest(s.multicall, s.from, []types.Address{*s.currency0, *s.currency1}, false))
 		s.Require().NoError(err)
 
 		tokenBurnFn := abi.NewFunction("burn", abi.NewTypes(abi.Address, abi.Uint256), nil)

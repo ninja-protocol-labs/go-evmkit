@@ -13,17 +13,14 @@ import (
 func ExtractDepositRequests(logs []core.Log) ([]DepositRequestEvent, error) {
 	var out []DepositRequestEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !depositRequestEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != depositRequestEvent.TopicCount() {
+		if !depositRequestEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != depositRequestEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc7540: extractDepositRequests: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := depositRequestEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc7540: extractDepositRequests: logs[%d]: %w", i, err)
@@ -57,17 +54,14 @@ func ExtractDepositRequests(logs []core.Log) ([]DepositRequestEvent, error) {
 func ExtractRedeemRequests(logs []core.Log) ([]RedeemRequestEvent, error) {
 	var out []RedeemRequestEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !redeemRequestEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != redeemRequestEvent.TopicCount() {
+		if !redeemRequestEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != redeemRequestEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc7540: extractRedeemRequests: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := redeemRequestEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc7540: extractRedeemRequests: logs[%d]: %w", i, err)
@@ -101,17 +95,14 @@ func ExtractRedeemRequests(logs []core.Log) ([]RedeemRequestEvent, error) {
 func ExtractOperatorSets(logs []core.Log) ([]OperatorSetEvent, error) {
 	var out []OperatorSetEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !operatorSetEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != operatorSetEvent.TopicCount() {
+		if !operatorSetEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != operatorSetEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc7540: extractOperatorSets: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := operatorSetEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc7540: extractOperatorSets: logs[%d]: %w", i, err)

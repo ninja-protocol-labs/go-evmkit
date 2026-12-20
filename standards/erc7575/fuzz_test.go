@@ -32,7 +32,7 @@ func FuzzDecodersDoNotPanic(f *testing.F) {
 
 		updates, err := ExtractVaultUpdates([]core.Log{{
 			Address: types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"),
-			Topics:  []*types.Hash{types.NewHashFromBytes(topic0[:]), types.NewHashFromBytes(topic)},
+			Topics:  []types.Hash{*types.NewHashFromBytes(topic0[:]), *types.NewHashFromBytes(topic)},
 			Data:    data,
 		}})
 		if err != nil {

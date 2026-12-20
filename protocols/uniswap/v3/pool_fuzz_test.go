@@ -472,11 +472,11 @@ func FuzzExtractMintRoundTrip(f *testing.F) {
 
 		log := core.Log{
 			Address: testPool,
-			Topics: []*types.Hash{
-				types.NewHashFromBytes(topic0[:]),
-				types.NewHashFromBytes(owner.Bytes()),
-				types.NewHashFromBytes(tickLowerWord),
-				types.NewHashFromBytes(tickUpperWord),
+			Topics: []types.Hash{
+				*types.NewHashFromBytes(topic0[:]),
+				*types.NewHashFromBytes(owner.Bytes()),
+				*types.NewHashFromBytes(tickLowerWord),
+				*types.NewHashFromBytes(tickUpperWord),
 			},
 			Data: data,
 		}
@@ -522,10 +522,10 @@ func FuzzExtractSwapRoundTrip(f *testing.F) {
 
 		log := core.Log{
 			Address: testPool,
-			Topics: []*types.Hash{
-				types.NewHashFromBytes(topic0[:]),
-				types.NewHashFromBytes(sender.Bytes()),
-				types.NewHashFromBytes(recipient.Bytes()),
+			Topics: []types.Hash{
+				*types.NewHashFromBytes(topic0[:]),
+				*types.NewHashFromBytes(sender.Bytes()),
+				*types.NewHashFromBytes(recipient.Bytes()),
 			},
 			Data: data,
 		}
@@ -546,7 +546,7 @@ func FuzzExtractEventsDoNotPanic(f *testing.F) {
 	f.Add(make([]byte, 32), make([]byte, 128))
 
 	f.Fuzz(func(t *testing.T, topicRaw, data []byte) {
-		logs := []core.Log{{Address: testPool, Topics: []*types.Hash{types.NewHashFromBytes(topicRaw)}, Data: data}}
+		logs := []core.Log{{Address: testPool, Topics: []types.Hash{*types.NewHashFromBytes(topicRaw)}, Data: data}}
 		_, _ = ExtractInitialize(logs)
 		_, _ = ExtractMint(logs)
 		_, _ = ExtractCollect(logs)

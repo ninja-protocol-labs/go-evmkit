@@ -25,7 +25,7 @@ func TestQuoterReadsSendCallAndDecode(t *testing.T) {
 	b := types.MustNewAddressFromHex("0xba12222222228d8ba445958a75a0704d566bf2c8")
 	c := types.MustNewAddressFromHex("0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d")
 	opts := bind.NewCallOptions().WithFrom(a).WithBlock("0x1b4")
-	path, err := EncodePath([]*types.Address{a, b, c}, []*big.Int{big.NewInt(500), big.NewInt(3000)})
+	path, err := EncodePath([]types.Address{*a, *b, *c}, []*big.Int{big.NewInt(500), big.NewInt(3000)})
 	require.NoError(t, err)
 
 	factoryResult, err := quoterFactoryFn.EncodeReturn(b)
@@ -174,7 +174,7 @@ func TestQuoterReadsMapRevertToSentinel(t *testing.T) {
 		cli := mocks.NewClient(t)
 		cli.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: data}).Once()
 
-		path, err := EncodePath([]*types.Address{a, b}, []*big.Int{big.NewInt(3000)})
+		path, err := EncodePath([]types.Address{*a, *b}, []*big.Int{big.NewInt(3000)})
 		require.NoError(t, err)
 		quote, err := NewQuoterQuotesReader(cli).CallQuoteExactOutput(t.Context(), nil, NewQuoteExactOutputRequest(quoter, path, big.NewInt(1)))
 		require.Nil(t, quote)
@@ -204,7 +204,7 @@ func TestQuoterReadsRejectMalformedResult(t *testing.T) {
 				return nil
 			}).Times(3)
 			q := NewQuoter(cli)
-			path, err := EncodePath([]*types.Address{a, b}, []*big.Int{big.NewInt(3000)})
+			path, err := EncodePath([]types.Address{*a, *b}, []*big.Int{big.NewInt(3000)})
 			require.NoError(t, err)
 
 			weth9, err := q.WETH9(t.Context(), nil, NewWETH9Request(quoter))
@@ -227,7 +227,7 @@ func TestQuoterMultiHopRejectsPerHopCountMismatch(t *testing.T) {
 	a := types.MustNewAddressFromHex("0x6667c8dc9fbfec411e7c1ee2b24de960149f930f")
 	b := types.MustNewAddressFromHex("0xba12222222228d8ba445958a75a0704d566bf2c8")
 	c := types.MustNewAddressFromHex("0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d")
-	path, err := EncodePath([]*types.Address{a, b, c}, []*big.Int{big.NewInt(500), big.NewInt(3000)})
+	path, err := EncodePath([]types.Address{*a, *b, *c}, []*big.Int{big.NewInt(500), big.NewInt(3000)})
 	require.NoError(t, err)
 
 	for _, tc := range []struct {

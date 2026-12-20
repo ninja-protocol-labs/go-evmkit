@@ -230,12 +230,12 @@ func TestExtractExecutedForwardRequests(t *testing.T) {
 	other := types.MustNewHashFromHex("0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef")
 
 	events, err := ExtractExecutedForwardRequests([]core.Log{
-		{Address: forwarder, Topics: []*types.Hash{topic0, signerTopic}, Data: succeeded},
-		{Address: forwarder, Topics: []*types.Hash{other, signerTopic}, Data: succeeded},
-		{Address: forwarder, Topics: []*types.Hash{topic0}, Data: succeeded},
+		{Address: forwarder, Topics: []types.Hash{*topic0, *signerTopic}, Data: succeeded},
+		{Address: forwarder, Topics: []types.Hash{*other, *signerTopic}, Data: succeeded},
+		{Address: forwarder, Topics: []types.Hash{*topic0}, Data: succeeded},
 		{Address: forwarder, Topics: nil, Data: succeeded},
-		{Address: forwarder, Topics: []*types.Hash{nil}, Data: succeeded},
-		{Address: forwarder, Topics: []*types.Hash{topic0, signerTopic}, Data: failed},
+		{Address: forwarder, Topics: []types.Hash{{}}, Data: succeeded},
+		{Address: forwarder, Topics: []types.Hash{*topic0, *signerTopic}, Data: failed},
 	})
 	require.NoError(t, err)
 	require.Equal(t, []ExecutedForwardRequestEvent{
@@ -247,7 +247,7 @@ func TestExtractExecutedForwardRequests(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, events)
 
-	_, err = ExtractExecutedForwardRequests([]core.Log{{Address: forwarder, Topics: []*types.Hash{topic0, signerTopic}, Data: succeeded[:32]}})
+	_, err = ExtractExecutedForwardRequests([]core.Log{{Address: forwarder, Topics: []types.Hash{*topic0, *signerTopic}, Data: succeeded[:32]}})
 	require.ErrorContains(t, err, "erc2771: extractExecutedForwardRequests: logs[0]: ")
 }
 

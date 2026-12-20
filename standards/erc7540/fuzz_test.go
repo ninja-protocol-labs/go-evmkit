@@ -45,14 +45,14 @@ func FuzzDecodersDoNotPanic(f *testing.F) {
 		}
 
 		requests, err := ExtractDepositRequests([]core.Log{{
-			Topics: []*types.Hash{types.NewHashFromBytes(depositTopic[:]), types.NewHashFromBytes(topic1), types.NewHashFromBytes(topic2), types.NewHashFromBytes(topic1)},
+			Topics: []types.Hash{*types.NewHashFromBytes(depositTopic[:]), *types.NewHashFromBytes(topic1), *types.NewHashFromBytes(topic2), *types.NewHashFromBytes(topic1)},
 			Data:   data,
 		}})
 		if err != nil {
 			require.Nil(t, requests)
 		}
 		sets, err := ExtractOperatorSets([]core.Log{{
-			Topics: []*types.Hash{types.NewHashFromBytes(operatorTopic[:]), types.NewHashFromBytes(topic1), types.NewHashFromBytes(topic2)},
+			Topics: []types.Hash{*types.NewHashFromBytes(operatorTopic[:]), *types.NewHashFromBytes(topic1), *types.NewHashFromBytes(topic2)},
 			Data:   data,
 		}})
 		if err != nil {

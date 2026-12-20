@@ -12,17 +12,14 @@ import (
 func ExtractOwnershipTransfers(logs []core.Log) ([]OwnershipTransferredEvent, error) {
 	var transfers []OwnershipTransferredEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !ownershipTransferredEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != ownershipTransferredEvent.TopicCount() {
+		if !ownershipTransferredEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != ownershipTransferredEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc173: extractOwnershipTransfers: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := ownershipTransferredEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc173: extractOwnershipTransfers: logs[%d]: %w", i, err)

@@ -322,7 +322,7 @@ func FuzzExtractRoundTrip(f *testing.F) {
 		}
 		logs := []core.Log{{
 			Address: contract,
-			Topics:  []*types.Hash{topic0, types.NewHashFromBytes(append(make([]byte, 12), authorizer.Bytes()...)), nonce},
+			Topics:  []types.Hash{*topic0, *types.NewHashFromBytes(append(make([]byte, 12), authorizer.Bytes()...)), *nonce},
 		}}
 
 		used, err := ExtractAuthorizationUsed(logs)
@@ -353,16 +353,16 @@ func FuzzExtractCrashSafety(f *testing.F) {
 
 	f.Fuzz(func(t *testing.T, topicsRaw, data []byte, count uint8, matchTopic0 bool) {
 		count %= 6
-		topics := make([]*types.Hash, count)
+		topics := make([]types.Hash, count)
 		for i := range topics {
 			word := make([]byte, 32)
 			if len(topicsRaw) > 0 {
 				copy(word, topicsRaw[(i*32)%len(topicsRaw):])
 			}
-			topics[i] = types.NewHashFromBytes(word)
+			topics[i] = *types.NewHashFromBytes(word)
 		}
 		if matchTopic0 && count > 0 {
-			topics[0] = types.MustNewHashFromHex("0x98de503528ee59b575ef0c0a2576a82497bfc029a5685b209e9ec333479b10a5")
+			topics[0] = *types.MustNewHashFromHex("0x98de503528ee59b575ef0c0a2576a82497bfc029a5685b209e9ec333479b10a5")
 		}
 		logs := []core.Log{{Address: types.NewAddressFromBytes(topicsRaw), Topics: topics, Data: data}}
 

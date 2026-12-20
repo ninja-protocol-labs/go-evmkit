@@ -41,7 +41,7 @@ func FuzzDecodersDoNotPanic(f *testing.F) {
 		}
 
 		changes, err := ExtractDelegateChanges([]core.Log{{
-			Topics: []*types.Hash{types.NewHashFromBytes(changedTopic[:]), types.NewHashFromBytes(topic1), types.NewHashFromBytes(topic2), types.NewHashFromBytes(topic1)},
+			Topics: []types.Hash{*types.NewHashFromBytes(changedTopic[:]), *types.NewHashFromBytes(topic1), *types.NewHashFromBytes(topic2), *types.NewHashFromBytes(topic1)},
 			Data:   data,
 		}})
 		if err != nil {
@@ -50,7 +50,7 @@ func FuzzDecodersDoNotPanic(f *testing.F) {
 			require.Len(t, changes, 1)
 		}
 		votes, err := ExtractDelegateVotesChanges([]core.Log{{
-			Topics: []*types.Hash{types.NewHashFromBytes(votesTopic[:]), types.NewHashFromBytes(topic1)},
+			Topics: []types.Hash{*types.NewHashFromBytes(votesTopic[:]), *types.NewHashFromBytes(topic1)},
 			Data:   data,
 		}})
 		if err != nil {

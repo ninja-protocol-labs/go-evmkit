@@ -423,13 +423,13 @@ func DecodeV2SwapExactInInput(data []byte) (*V2SwapExactInInput, error) {
 		return nil, fmt.Errorf("universalrouter: decode V2_SWAP_EXACT_IN: unexpected decoded type for path: %T", vals[3])
 	}
 
-	path := make([]*types.Address, len(rawPath))
+	path := make([]types.Address, len(rawPath))
 	for i, v := range rawPath {
 		a, ok := v.(*types.Address)
 		if !ok {
 			return nil, fmt.Errorf("universalrouter: decode V2_SWAP_EXACT_IN: unexpected decoded type for path[%d]: %T", i, v)
 		}
-		path[i] = a
+		path[i] = *a
 	}
 
 	payerIsUser, ok := vals[4].(bool)
@@ -481,13 +481,13 @@ func DecodeV2SwapExactOutInput(data []byte) (*V2SwapExactOutInput, error) {
 		return nil, fmt.Errorf("universalrouter: decode V2_SWAP_EXACT_OUT: unexpected decoded type for path: %T", vals[3])
 	}
 
-	path := make([]*types.Address, len(rawPath))
+	path := make([]types.Address, len(rawPath))
 	for i, v := range rawPath {
 		a, ok := v.(*types.Address)
 		if !ok {
 			return nil, fmt.Errorf("universalrouter: decode V2_SWAP_EXACT_OUT: unexpected decoded type for path[%d]: %T", i, v)
 		}
-		path[i] = a
+		path[i] = *a
 	}
 
 	payerIsUser, ok := vals[4].(bool)

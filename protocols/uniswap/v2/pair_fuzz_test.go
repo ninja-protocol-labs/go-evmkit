@@ -166,15 +166,15 @@ func FuzzExtractEventsDoNotPanic(f *testing.F) {
 
 	f.Fuzz(func(t *testing.T, topicCount uint8, topicsRaw, data []byte) {
 		n := int(topicCount % 8)
-		topics := make([]*types.Hash, n)
+		topics := make([]types.Hash, n)
 		for i := range topics {
 			start := i * 32
 			if start >= len(topicsRaw) {
-				topics[i] = types.NewHashFromBytes(nil)
+				topics[i] = *types.NewHashFromBytes(nil)
 				continue
 			}
 			end := min(start+32, len(topicsRaw))
-			topics[i] = types.NewHashFromBytes(topicsRaw[start:end])
+			topics[i] = *types.NewHashFromBytes(topicsRaw[start:end])
 		}
 		logs := []core.Log{{Address: testPair, Topics: topics, Data: data}}
 

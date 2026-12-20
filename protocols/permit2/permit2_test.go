@@ -477,7 +477,7 @@ func (s *Permit2Suite) Test04TransferFrom() {
 
 	amount := new(big.Int).Div(before.Amount, big.NewInt(2))
 
-	balancesBefore, err := s.erc20.TokenBalances(s.ctx, nil, erc20.NewTokenBalancesRequest(s.multicall, s.token, []*types.Address{s.from, s.spender}, false))
+	balancesBefore, err := s.erc20.TokenBalances(s.ctx, nil, erc20.NewTokenBalancesRequest(s.multicall, s.token, []types.Address{*s.from, *s.spender}, false))
 	s.Require().NoError(err)
 	fromBalanceBefore := balancesBefore.Addresses[0].Amount
 	toBalanceBefore := balancesBefore.Addresses[1].Amount
@@ -533,7 +533,7 @@ func (s *Permit2Suite) Test04TransferFrom() {
 	s.T().Logf("\texpiration = %s", allowance.Expiration.String())
 	s.T().Logf("\tnonce = %s", allowance.Nonce.String())
 
-	balancesAfter, err := s.erc20.TokenBalances(s.ctx, nil, erc20.NewTokenBalancesRequest(s.multicall, s.token, []*types.Address{s.from, s.spender}, false))
+	balancesAfter, err := s.erc20.TokenBalances(s.ctx, nil, erc20.NewTokenBalancesRequest(s.multicall, s.token, []types.Address{*s.from, *s.spender}, false))
 	s.Require().NoError(err)
 	fromBalanceAfter := balancesAfter.Addresses[0].Amount
 	toBalanceAfter := balancesAfter.Addresses[1].Amount
@@ -629,7 +629,7 @@ func (s *Permit2Suite) Test06TransferFromBatch() {
 	amount := new(big.Int).Div(before.Amount, big.NewInt(2))
 	transferDetails := []AllowanceTransferDetails{*NewAllowanceTransferDetails(s.from, s.spender, amount, s.token)}
 
-	balancesBefore, err := s.erc20.TokenBalances(s.ctx, nil, erc20.NewTokenBalancesRequest(s.multicall, s.token, []*types.Address{s.from, s.spender}, false))
+	balancesBefore, err := s.erc20.TokenBalances(s.ctx, nil, erc20.NewTokenBalancesRequest(s.multicall, s.token, []types.Address{*s.from, *s.spender}, false))
 	s.Require().NoError(err)
 	fromBalanceBefore := balancesBefore.Addresses[0].Amount
 	toBalanceBefore := balancesBefore.Addresses[1].Amount
@@ -685,7 +685,7 @@ func (s *Permit2Suite) Test06TransferFromBatch() {
 	s.T().Logf("\texpiration = %s", allowance.Expiration.String())
 	s.T().Logf("\tnonce = %s", allowance.Nonce.String())
 
-	balancesAfter, err := s.erc20.TokenBalances(s.ctx, nil, erc20.NewTokenBalancesRequest(s.multicall, s.token, []*types.Address{s.from, s.spender}, false))
+	balancesAfter, err := s.erc20.TokenBalances(s.ctx, nil, erc20.NewTokenBalancesRequest(s.multicall, s.token, []types.Address{*s.from, *s.spender}, false))
 	s.Require().NoError(err)
 	fromBalanceAfter := balancesAfter.Addresses[0].Amount
 	toBalanceAfter := balancesAfter.Addresses[1].Amount
@@ -857,7 +857,7 @@ func (s *Permit2Suite) Test09PermitTransferFrom() {
 	s.T().Logf("\tdeadline = %s", deadline.String())
 	s.T().Logf("\tspender = %s", s.spender.String())
 
-	balancesBefore, err := s.erc20.TokenBalances(s.ctx, nil, erc20.NewTokenBalancesRequest(s.multicall, s.token, []*types.Address{s.from, s.spender}, false))
+	balancesBefore, err := s.erc20.TokenBalances(s.ctx, nil, erc20.NewTokenBalancesRequest(s.multicall, s.token, []types.Address{*s.from, *s.spender}, false))
 	s.Require().NoError(err)
 	fromBalanceBefore := balancesBefore.Addresses[0].Amount
 	toBalanceBefore := balancesBefore.Addresses[1].Amount
@@ -896,7 +896,7 @@ func (s *Permit2Suite) Test09PermitTransferFrom() {
 	wantTo := new(big.Int).Add(toBalanceBefore, requestedAmount)
 	var balancesAfter *erc20.TokenBalances
 	s.Require().Eventually(func() bool {
-		b, err := s.erc20.TokenBalances(s.ctx, nil, erc20.NewTokenBalancesRequest(s.multicall, s.token, []*types.Address{s.from, s.spender}, false))
+		b, err := s.erc20.TokenBalances(s.ctx, nil, erc20.NewTokenBalancesRequest(s.multicall, s.token, []types.Address{*s.from, *s.spender}, false))
 		if err != nil || b.Addresses[0].Amount.Cmp(wantFrom) != 0 || b.Addresses[1].Amount.Cmp(wantTo) != 0 {
 			return false
 		}
@@ -933,7 +933,7 @@ func (s *Permit2Suite) Test10PermitWitnessTransferFrom() {
 	s.T().Logf("\twitness = 0x%x", witness.Bytes())
 	s.T().Logf("\twitnessTypeString = %s", witnessTypeString)
 
-	balancesBefore, err := s.erc20.TokenBalances(s.ctx, nil, erc20.NewTokenBalancesRequest(s.multicall, s.token, []*types.Address{s.from, s.spender}, false))
+	balancesBefore, err := s.erc20.TokenBalances(s.ctx, nil, erc20.NewTokenBalancesRequest(s.multicall, s.token, []types.Address{*s.from, *s.spender}, false))
 	s.Require().NoError(err)
 	fromBalanceBefore := balancesBefore.Addresses[0].Amount
 	toBalanceBefore := balancesBefore.Addresses[1].Amount
@@ -972,7 +972,7 @@ func (s *Permit2Suite) Test10PermitWitnessTransferFrom() {
 	wantTo := new(big.Int).Add(toBalanceBefore, requestedAmount)
 	var balancesAfter *erc20.TokenBalances
 	s.Require().Eventually(func() bool {
-		b, err := s.erc20.TokenBalances(s.ctx, nil, erc20.NewTokenBalancesRequest(s.multicall, s.token, []*types.Address{s.from, s.spender}, false))
+		b, err := s.erc20.TokenBalances(s.ctx, nil, erc20.NewTokenBalancesRequest(s.multicall, s.token, []types.Address{*s.from, *s.spender}, false))
 		if err != nil || b.Addresses[0].Amount.Cmp(wantFrom) != 0 || b.Addresses[1].Amount.Cmp(wantTo) != 0 {
 			return false
 		}
@@ -1005,7 +1005,7 @@ func (s *Permit2Suite) Test11PermitTransferFromBatch() {
 	s.T().Logf("\tdeadline = %s", deadline.String())
 	s.T().Logf("\tspender = %s", s.spender.String())
 
-	balancesBefore, err := s.erc20.TokenBalances(s.ctx, nil, erc20.NewTokenBalancesRequest(s.multicall, s.token, []*types.Address{s.from, s.spender}, false))
+	balancesBefore, err := s.erc20.TokenBalances(s.ctx, nil, erc20.NewTokenBalancesRequest(s.multicall, s.token, []types.Address{*s.from, *s.spender}, false))
 	s.Require().NoError(err)
 	fromBalanceBefore := balancesBefore.Addresses[0].Amount
 	toBalanceBefore := balancesBefore.Addresses[1].Amount
@@ -1044,7 +1044,7 @@ func (s *Permit2Suite) Test11PermitTransferFromBatch() {
 	wantTo := new(big.Int).Add(toBalanceBefore, requestedAmount)
 	var balancesAfter *erc20.TokenBalances
 	s.Require().Eventually(func() bool {
-		b, err := s.erc20.TokenBalances(s.ctx, nil, erc20.NewTokenBalancesRequest(s.multicall, s.token, []*types.Address{s.from, s.spender}, false))
+		b, err := s.erc20.TokenBalances(s.ctx, nil, erc20.NewTokenBalancesRequest(s.multicall, s.token, []types.Address{*s.from, *s.spender}, false))
 		if err != nil || b.Addresses[0].Amount.Cmp(wantFrom) != 0 || b.Addresses[1].Amount.Cmp(wantTo) != 0 {
 			return false
 		}
@@ -1081,7 +1081,7 @@ func (s *Permit2Suite) Test12PermitWitnessTransferFromBatch() {
 	s.T().Logf("\twitness = 0x%x", witness.Bytes())
 	s.T().Logf("\twitnessTypeString = %s", witnessTypeString)
 
-	balancesBefore, err := s.erc20.TokenBalances(s.ctx, nil, erc20.NewTokenBalancesRequest(s.multicall, s.token, []*types.Address{s.from, s.spender}, false))
+	balancesBefore, err := s.erc20.TokenBalances(s.ctx, nil, erc20.NewTokenBalancesRequest(s.multicall, s.token, []types.Address{*s.from, *s.spender}, false))
 	s.Require().NoError(err)
 	fromBalanceBefore := balancesBefore.Addresses[0].Amount
 	toBalanceBefore := balancesBefore.Addresses[1].Amount
@@ -1120,7 +1120,7 @@ func (s *Permit2Suite) Test12PermitWitnessTransferFromBatch() {
 	wantTo := new(big.Int).Add(toBalanceBefore, requestedAmount)
 	var balancesAfter *erc20.TokenBalances
 	s.Require().Eventually(func() bool {
-		b, err := s.erc20.TokenBalances(s.ctx, nil, erc20.NewTokenBalancesRequest(s.multicall, s.token, []*types.Address{s.from, s.spender}, false))
+		b, err := s.erc20.TokenBalances(s.ctx, nil, erc20.NewTokenBalancesRequest(s.multicall, s.token, []types.Address{*s.from, *s.spender}, false))
 		if err != nil || b.Addresses[0].Amount.Cmp(wantFrom) != 0 || b.Addresses[1].Amount.Cmp(wantTo) != 0 {
 			return false
 		}

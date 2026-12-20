@@ -13,17 +13,14 @@ import (
 func ExtractOwnerChanged(logs []core.Log) ([]OwnerChangedEvent, error) {
 	var changed []OwnerChangedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !ownerChangedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != ownerChangedEvent.TopicCount() {
+		if !ownerChangedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != ownerChangedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("uniswapv3: extractOwnerChanged: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := ownerChangedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("uniswapv3: extractOwnerChanged: logs[%d]: %w", i, err)
@@ -45,17 +42,14 @@ func ExtractOwnerChanged(logs []core.Log) ([]OwnerChangedEvent, error) {
 func ExtractPoolCreated(logs []core.Log) ([]PoolCreatedEvent, error) {
 	var created []PoolCreatedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !poolCreatedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != poolCreatedEvent.TopicCount() {
+		if !poolCreatedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != poolCreatedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("uniswapv3: extractPoolCreated: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := poolCreatedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("uniswapv3: extractPoolCreated: logs[%d]: %w", i, err)
@@ -89,17 +83,14 @@ func ExtractPoolCreated(logs []core.Log) ([]PoolCreatedEvent, error) {
 func ExtractFeeAmountEnabled(logs []core.Log) ([]FeeAmountEnabledEvent, error) {
 	var enabled []FeeAmountEnabledEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !feeAmountEnabledEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != feeAmountEnabledEvent.TopicCount() {
+		if !feeAmountEnabledEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != feeAmountEnabledEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("uniswapv3: extractFeeAmountEnabled: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := feeAmountEnabledEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("uniswapv3: extractFeeAmountEnabled: logs[%d]: %w", i, err)

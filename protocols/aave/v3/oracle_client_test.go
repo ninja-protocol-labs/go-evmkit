@@ -38,7 +38,7 @@ func TestOracleReadsSendCallAndDecode(t *testing.T) {
 	require.NoError(t, err)
 	sourceData, err := EncodeGetSourceOfAsset(weth)
 	require.NoError(t, err)
-	pricesData, err := EncodeGetAssetsPrices([]*types.Address{weth, usdc})
+	pricesData, err := EncodeGetAssetsPrices([]types.Address{*weth, *usdc})
 	require.NoError(t, err)
 
 	for _, tc := range []struct {
@@ -55,7 +55,7 @@ func TestOracleReadsSendCallAndDecode(t *testing.T) {
 		{"getSourceOfAsset", sourceData, addrWord, func(o *Oracle) (any, error) { return o.GetSourceOfAsset(t.Context(), opts, asset) }, weth.String()},
 		{"getFallbackOracle", EncodeGetFallbackOracle(), addrWord, func(o *Oracle) (any, error) { return o.GetFallbackOracle(t.Context(), opts, req) }, weth.String()},
 		{"getAssetsPrices", pricesData, listWord, func(o *Oracle) (any, error) {
-			return o.GetAssetsPrices(t.Context(), opts, NewGetAssetsPricesRequest(oracle, []*types.Address{weth, usdc}))
+			return o.GetAssetsPrices(t.Context(), opts, NewGetAssetsPricesRequest(oracle, []types.Address{*weth, *usdc}))
 		}, "[350000000000 99990000]"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -90,12 +90,12 @@ func TestOracleGetAssetsPricesRequiresOnePricePerAsset(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
 		prices []*big.Int
-		assets []*types.Address
+		assets []types.Address
 		want   string
 	}{
-		{"fewer", []*big.Int{big.NewInt(1)}, []*types.Address{weth, weth}, "1 prices for 2 assets"},
-		{"more", []*big.Int{big.NewInt(1), big.NewInt(2)}, []*types.Address{weth}, "2 prices for 1 assets"},
-		{"none for one", []*big.Int{}, []*types.Address{weth}, "0 prices for 1 assets"},
+		{"fewer", []*big.Int{big.NewInt(1)}, []types.Address{*weth, *weth}, "1 prices for 2 assets"},
+		{"more", []*big.Int{big.NewInt(1), big.NewInt(2)}, []types.Address{*weth}, "2 prices for 1 assets"},
+		{"none for one", []*big.Int{}, []types.Address{*weth}, "0 prices for 1 assets"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			result, err := abi.Pack(getAssetsPricesFn.Outputs, tc.prices)
@@ -127,7 +127,7 @@ func TestOracleReadsRejectInvalidRequestWithoutRPC(t *testing.T) {
 		"getSourceOfAsset":  func() (any, error) { return o.GetSourceOfAsset(ctx, nil, NewOracleAssetRequest(nil, oracle)) },
 		"getFallbackOracle": func() (any, error) { return o.GetFallbackOracle(ctx, nil, nil) },
 		"getAssetsPrices": func() (any, error) {
-			return o.GetAssetsPrices(ctx, nil, NewGetAssetsPricesRequest(oracle, []*types.Address{nil}))
+			return o.GetAssetsPrices(ctx, nil, NewGetAssetsPricesRequest(nil, nil))
 		},
 	} {
 		_, err := call()
@@ -160,7 +160,7 @@ func TestOracleReadsRejectMalformedResult(t *testing.T) {
 				"getSourceOfAsset":  func() (any, error) { return o.GetSourceOfAsset(ctx, nil, asset) },
 				"getFallbackOracle": func() (any, error) { return o.GetFallbackOracle(ctx, nil, req) },
 				"getAssetsPrices": func() (any, error) {
-					return o.GetAssetsPrices(ctx, nil, NewGetAssetsPricesRequest(oracle, []*types.Address{weth}))
+					return o.GetAssetsPrices(ctx, nil, NewGetAssetsPricesRequest(oracle, []types.Address{*weth}))
 				},
 			} {
 				_, err := call()
@@ -187,7 +187,7 @@ func TestOracleReadsKeepRevertAndTransportErrors(t *testing.T) {
 	dial := errors.New("dial tcp: connection refused")
 	c = mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(dial).Once()
-	prices, err := NewAaveOracleReader(c).GetAssetsPrices(t.Context(), nil, NewGetAssetsPricesRequest(oracle, []*types.Address{weth}))
+	prices, err := NewAaveOracleReader(c).GetAssetsPrices(t.Context(), nil, NewGetAssetsPricesRequest(oracle, []types.Address{*weth}))
 	require.Nil(t, prices)
 	require.ErrorIs(t, err, dial)
 	require.False(t, errors.Is(err, ErrUnknown))

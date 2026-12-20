@@ -15,9 +15,9 @@ func TestExtractVaultUpdates(t *testing.T) {
 	require.NoError(t, err)
 	logs := []core.Log{{
 		Address: types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"),
-		Topics: []*types.Hash{
-			types.MustNewHashFromHex("0xd8c6b8f6ca4977137bd0c05f8e49099e0bbbefe5ed3010bf828a76dbab958313"),
-			types.MustNewHashFromHex("0x0000000000000000000000002222222222222222222222222222222222222222"),
+		Topics: []types.Hash{
+			*types.MustNewHashFromHex("0xd8c6b8f6ca4977137bd0c05f8e49099e0bbbefe5ed3010bf828a76dbab958313"),
+			*types.MustNewHashFromHex("0x0000000000000000000000002222222222222222222222222222222222222222"),
 		},
 		Data: data,
 	}}
@@ -38,10 +38,10 @@ func TestExtractVaultUpdatesSkipsUnrelatedAndMisshapenLogs(t *testing.T) {
 
 	updates, err := ExtractVaultUpdates([]core.Log{
 		{Topics: nil},
-		{Topics: []*types.Hash{nil}},
-		{Topics: []*types.Hash{types.MustNewHashFromHex("0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"), asset}, Data: data},
-		{Topics: []*types.Hash{topic0}, Data: data},
-		{Topics: []*types.Hash{topic0, asset, asset}, Data: data},
+		{Topics: []types.Hash{{}}},
+		{Topics: []types.Hash{*types.MustNewHashFromHex("0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"), *asset}, Data: data},
+		{Topics: []types.Hash{*topic0}, Data: data},
+		{Topics: []types.Hash{*topic0, *asset, *asset}, Data: data},
 	})
 	require.NoError(t, err)
 	require.Empty(t, updates)
@@ -49,9 +49,9 @@ func TestExtractVaultUpdatesSkipsUnrelatedAndMisshapenLogs(t *testing.T) {
 
 func TestExtractVaultUpdatesRejectsMalformedData(t *testing.T) {
 	updates, err := ExtractVaultUpdates([]core.Log{{
-		Topics: []*types.Hash{
-			types.MustNewHashFromHex("0xd8c6b8f6ca4977137bd0c05f8e49099e0bbbefe5ed3010bf828a76dbab958313"),
-			types.MustNewHashFromHex("0x0000000000000000000000002222222222222222222222222222222222222222"),
+		Topics: []types.Hash{
+			*types.MustNewHashFromHex("0xd8c6b8f6ca4977137bd0c05f8e49099e0bbbefe5ed3010bf828a76dbab958313"),
+			*types.MustNewHashFromHex("0x0000000000000000000000002222222222222222222222222222222222222222"),
 		},
 		Data: []byte{0x01},
 	}})

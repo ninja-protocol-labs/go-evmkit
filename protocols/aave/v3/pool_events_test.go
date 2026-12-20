@@ -25,18 +25,18 @@ func TestExtractSupplies(t *testing.T) {
 	require.NoError(t, err)
 
 	logs := []core.Log{
-		{Address: pool, Topics: []*types.Hash{types.NewHashFromBytes([]byte(strings.Repeat("\x11", 32)))}, Data: data},
+		{Address: pool, Topics: []types.Hash{*types.NewHashFromBytes([]byte(strings.Repeat("\x11", 32)))}, Data: data},
 		{
 			Address: pool,
-			Topics: []*types.Hash{
-				types.NewHashFromBytes(topic0[:]),
-				types.NewHashFromBytes(weth.Bytes()),
-				types.NewHashFromBytes(onBehalfOf.Bytes()),
-				types.NewHashFromBytes(new(big.Int).SetUint64(7).FillBytes(make([]byte, 32))),
+			Topics: []types.Hash{
+				*types.NewHashFromBytes(topic0[:]),
+				*types.NewHashFromBytes(weth.Bytes()),
+				*types.NewHashFromBytes(onBehalfOf.Bytes()),
+				*types.NewHashFromBytes(new(big.Int).SetUint64(7).FillBytes(make([]byte, 32))),
 			},
 			Data: data,
 		},
-		{Address: pool, Topics: []*types.Hash{types.NewHashFromBytes(topic0[:]), types.NewHashFromBytes(weth.Bytes())}, Data: data},
+		{Address: pool, Topics: []types.Hash{*types.NewHashFromBytes(topic0[:]), *types.NewHashFromBytes(weth.Bytes())}, Data: data},
 		{Address: pool},
 	}
 
@@ -68,15 +68,15 @@ func TestExtractWithdraws(t *testing.T) {
 	logs := []core.Log{
 		{
 			Address: pool,
-			Topics: []*types.Hash{
-				types.NewHashFromBytes(topic0[:]),
-				types.NewHashFromBytes(weth.Bytes()),
-				types.NewHashFromBytes(user.Bytes()),
-				types.NewHashFromBytes(to.Bytes()),
+			Topics: []types.Hash{
+				*types.NewHashFromBytes(topic0[:]),
+				*types.NewHashFromBytes(weth.Bytes()),
+				*types.NewHashFromBytes(user.Bytes()),
+				*types.NewHashFromBytes(to.Bytes()),
 			},
 			Data: data,
 		},
-		{Address: pool, Topics: []*types.Hash{nil}},
+		{Address: pool, Topics: []types.Hash{{}}},
 	}
 
 	got, err := ExtractWithdraws(logs)
@@ -106,11 +106,11 @@ func TestExtractBorrows(t *testing.T) {
 	logs := []core.Log{
 		{
 			Address: pool,
-			Topics: []*types.Hash{
-				types.NewHashFromBytes(topic0[:]),
-				types.NewHashFromBytes(weth.Bytes()),
-				types.NewHashFromBytes(onBehalfOf.Bytes()),
-				types.NewHashFromBytes(make([]byte, 32)),
+			Topics: []types.Hash{
+				*types.NewHashFromBytes(topic0[:]),
+				*types.NewHashFromBytes(weth.Bytes()),
+				*types.NewHashFromBytes(onBehalfOf.Bytes()),
+				*types.NewHashFromBytes(make([]byte, 32)),
 			},
 			Data: data,
 		},
@@ -146,11 +146,11 @@ func TestExtractRepays(t *testing.T) {
 	logs := []core.Log{
 		{
 			Address: pool,
-			Topics: []*types.Hash{
-				types.NewHashFromBytes(topic0[:]),
-				types.NewHashFromBytes(weth.Bytes()),
-				types.NewHashFromBytes(user.Bytes()),
-				types.NewHashFromBytes(repayer.Bytes()),
+			Topics: []types.Hash{
+				*types.NewHashFromBytes(topic0[:]),
+				*types.NewHashFromBytes(weth.Bytes()),
+				*types.NewHashFromBytes(user.Bytes()),
+				*types.NewHashFromBytes(repayer.Bytes()),
 			},
 			Data: data,
 		},
@@ -187,16 +187,16 @@ func TestExtractLiquidationCalls(t *testing.T) {
 	logs := []core.Log{
 		{
 			Address: pool,
-			Topics: []*types.Hash{
-				types.NewHashFromBytes(topic0[:]),
-				types.NewHashFromBytes(weth.Bytes()),
-				types.NewHashFromBytes(usdc.Bytes()),
-				types.NewHashFromBytes(user.Bytes()),
+			Topics: []types.Hash{
+				*types.NewHashFromBytes(topic0[:]),
+				*types.NewHashFromBytes(weth.Bytes()),
+				*types.NewHashFromBytes(usdc.Bytes()),
+				*types.NewHashFromBytes(user.Bytes()),
 			},
 			Data: data,
 		},
-		{Address: pool, Topics: []*types.Hash{types.NewHashFromBytes(repayTopic[:]), types.NewHashFromBytes(usdc.Bytes()), types.NewHashFromBytes(user.Bytes()), types.NewHashFromBytes(liquidator.Bytes())}},
-		{Address: pool, Topics: []*types.Hash{types.NewHashFromBytes(topic0[:]), types.NewHashFromBytes(weth.Bytes()), types.NewHashFromBytes(usdc.Bytes())}, Data: data},
+		{Address: pool, Topics: []types.Hash{*types.NewHashFromBytes(repayTopic[:]), *types.NewHashFromBytes(usdc.Bytes()), *types.NewHashFromBytes(user.Bytes()), *types.NewHashFromBytes(liquidator.Bytes())}},
+		{Address: pool, Topics: []types.Hash{*types.NewHashFromBytes(topic0[:]), *types.NewHashFromBytes(weth.Bytes()), *types.NewHashFromBytes(usdc.Bytes())}, Data: data},
 		{Address: pool},
 	}
 
@@ -233,7 +233,7 @@ func TestExtractLiquidationCalls(t *testing.T) {
 	}
 
 	logs[0].Data = data
-	logs[0].Topics[1] = types.NewHashFromBytes(append([]byte{0x01}, make([]byte, 31)...))
+	logs[0].Topics[1] = *types.NewHashFromBytes(append([]byte{0x01}, make([]byte, 31)...))
 	_, err = ExtractLiquidationCalls(logs[:1])
 	require.ErrorContains(t, err, "aavev3: extractLiquidationCalls: logs[0]: ")
 }
@@ -248,9 +248,9 @@ func TestExtractReserveUsedAsCollateral(t *testing.T) {
 	require.True(t, ok)
 
 	logs := []core.Log{
-		{Address: pool, Topics: []*types.Hash{types.NewHashFromBytes(enabledTopic[:]), types.NewHashFromBytes(weth.Bytes()), types.NewHashFromBytes(user.Bytes())}},
-		{Address: pool, Topics: []*types.Hash{types.NewHashFromBytes(disabledTopic[:]), types.NewHashFromBytes(weth.Bytes()), types.NewHashFromBytes(user.Bytes())}},
-		{Address: pool, Topics: []*types.Hash{types.NewHashFromBytes(enabledTopic[:]), types.NewHashFromBytes(weth.Bytes())}},
+		{Address: pool, Topics: []types.Hash{*types.NewHashFromBytes(enabledTopic[:]), *types.NewHashFromBytes(weth.Bytes()), *types.NewHashFromBytes(user.Bytes())}},
+		{Address: pool, Topics: []types.Hash{*types.NewHashFromBytes(disabledTopic[:]), *types.NewHashFromBytes(weth.Bytes()), *types.NewHashFromBytes(user.Bytes())}},
+		{Address: pool, Topics: []types.Hash{*types.NewHashFromBytes(enabledTopic[:]), *types.NewHashFromBytes(weth.Bytes())}},
 	}
 
 	enabled, err := ExtractReserveUsedAsCollateralEnabled(logs)
@@ -279,11 +279,11 @@ func TestExtractUserEModeSets(t *testing.T) {
 	require.NoError(t, err)
 
 	logs := []core.Log{
-		{Address: pool, Topics: []*types.Hash{types.NewHashFromBytes(topic[:]), types.NewHashFromBytes(user.Bytes())}, Data: one},
-		{Address: pool, Topics: []*types.Hash{types.NewHashFromBytes(topic[:])}, Data: one},
-		{Address: pool, Topics: []*types.Hash{}},
-		{Address: pool, Topics: []*types.Hash{nil}},
-		{Address: user, Topics: []*types.Hash{types.NewHashFromBytes(topic[:]), types.NewHashFromBytes(pool.Bytes())}, Data: zero},
+		{Address: pool, Topics: []types.Hash{*types.NewHashFromBytes(topic[:]), *types.NewHashFromBytes(user.Bytes())}, Data: one},
+		{Address: pool, Topics: []types.Hash{*types.NewHashFromBytes(topic[:])}, Data: one},
+		{Address: pool, Topics: []types.Hash{}},
+		{Address: pool, Topics: []types.Hash{{}}},
+		{Address: user, Topics: []types.Hash{*types.NewHashFromBytes(topic[:]), *types.NewHashFromBytes(pool.Bytes())}, Data: zero},
 	}
 
 	got, err := ExtractUserEModeSets(logs)
@@ -294,10 +294,10 @@ func TestExtractUserEModeSets(t *testing.T) {
 
 	overflow := append([]byte(nil), one...)
 	overflow[30] = 1
-	_, err = ExtractUserEModeSets([]core.Log{{Address: pool, Topics: []*types.Hash{types.NewHashFromBytes(topic[:]), types.NewHashFromBytes(user.Bytes())}, Data: overflow}})
+	_, err = ExtractUserEModeSets([]core.Log{{Address: pool, Topics: []types.Hash{*types.NewHashFromBytes(topic[:]), *types.NewHashFromBytes(user.Bytes())}, Data: overflow}})
 	require.ErrorContains(t, err, "aavev3: extractUserEModeSets: logs[0]: ")
 
-	_, err = ExtractUserEModeSets([]core.Log{logs[2], {Address: pool, Topics: []*types.Hash{types.NewHashFromBytes(topic[:]), types.NewHashFromBytes(user.Bytes())}, Data: one[:31]}})
+	_, err = ExtractUserEModeSets([]core.Log{logs[2], {Address: pool, Topics: []types.Hash{*types.NewHashFromBytes(topic[:]), *types.NewHashFromBytes(user.Bytes())}, Data: one[:31]}})
 	require.ErrorContains(t, err, "aavev3: extractUserEModeSets: logs[1]: ")
 }
 
@@ -311,10 +311,10 @@ func TestExtractPositionManagerEvents(t *testing.T) {
 	require.True(t, ok)
 
 	logs := []core.Log{
-		{Address: pool, Topics: []*types.Hash{types.NewHashFromBytes(approvedTopic[:]), types.NewHashFromBytes(user.Bytes()), types.NewHashFromBytes(manager.Bytes())}},
-		{Address: pool, Topics: []*types.Hash{types.NewHashFromBytes(revokedTopic[:]), types.NewHashFromBytes(user.Bytes()), types.NewHashFromBytes(manager.Bytes())}},
-		{Address: pool, Topics: []*types.Hash{types.NewHashFromBytes(approvedTopic[:]), types.NewHashFromBytes(user.Bytes())}},
-		{Address: pool, Topics: []*types.Hash{types.NewHashFromBytes(revokedTopic[:]), types.NewHashFromBytes(manager.Bytes()), types.NewHashFromBytes(user.Bytes())}},
+		{Address: pool, Topics: []types.Hash{*types.NewHashFromBytes(approvedTopic[:]), *types.NewHashFromBytes(user.Bytes()), *types.NewHashFromBytes(manager.Bytes())}},
+		{Address: pool, Topics: []types.Hash{*types.NewHashFromBytes(revokedTopic[:]), *types.NewHashFromBytes(user.Bytes()), *types.NewHashFromBytes(manager.Bytes())}},
+		{Address: pool, Topics: []types.Hash{*types.NewHashFromBytes(approvedTopic[:]), *types.NewHashFromBytes(user.Bytes())}},
+		{Address: pool, Topics: []types.Hash{*types.NewHashFromBytes(revokedTopic[:]), *types.NewHashFromBytes(manager.Bytes()), *types.NewHashFromBytes(user.Bytes())}},
 	}
 
 	approved, err := ExtractPositionManagerApprovals(logs)
@@ -329,9 +329,9 @@ func TestExtractPositionManagerEvents(t *testing.T) {
 	require.Equal(t, "{0x8bAB6d1b75f19e9eD9fCe8b9BD338844fF79aE27 0x0A985E1558491B44D2de10c4D212A501FfD6840E 0x833e1D0b8Bc979D49d57b65dCF18364694B16D52}", fmt.Sprint(revoked[1]))
 
 	dirty := types.NewHashFromBytes(append([]byte{0xff}, make([]byte, 31)...))
-	_, err = ExtractPositionManagerApprovals([]core.Log{{Address: pool, Topics: []*types.Hash{types.NewHashFromBytes(approvedTopic[:]), dirty, types.NewHashFromBytes(manager.Bytes())}}})
+	_, err = ExtractPositionManagerApprovals([]core.Log{{Address: pool, Topics: []types.Hash{*types.NewHashFromBytes(approvedTopic[:]), *dirty, *types.NewHashFromBytes(manager.Bytes())}}})
 	require.ErrorContains(t, err, "aavev3: extractPositionManagerApprovals: logs[0]: ")
-	_, err = ExtractPositionManagerRevocations([]core.Log{{Address: pool, Topics: []*types.Hash{types.NewHashFromBytes(revokedTopic[:]), types.NewHashFromBytes(user.Bytes()), dirty}}})
+	_, err = ExtractPositionManagerRevocations([]core.Log{{Address: pool, Topics: []types.Hash{*types.NewHashFromBytes(revokedTopic[:]), *types.NewHashFromBytes(user.Bytes()), *dirty}}})
 	require.ErrorContains(t, err, "aavev3: extractPositionManagerRevocations: logs[0]: ")
 }
 

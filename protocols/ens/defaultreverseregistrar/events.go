@@ -12,17 +12,14 @@ import (
 func ExtractNamesForAddrChanged(logs []core.Log) ([]NameForAddrChangedEvent, error) {
 	var events []NameForAddrChangedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !nameForAddrChangedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != nameForAddrChangedEvent.TopicCount() {
+		if !nameForAddrChangedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != nameForAddrChangedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("defaultreverseregistrar: extractNamesForAddrChanged: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := nameForAddrChangedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("defaultreverseregistrar: extractNamesForAddrChanged: logs[%d]: %w", i, err)
@@ -44,17 +41,14 @@ func ExtractNamesForAddrChanged(logs []core.Log) ([]NameForAddrChangedEvent, err
 func ExtractControllersChanged(logs []core.Log) ([]ControllerChangedEvent, error) {
 	var events []ControllerChangedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !controllerChangedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != controllerChangedEvent.TopicCount() {
+		if !controllerChangedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != controllerChangedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("defaultreverseregistrar: extractControllersChanged: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := controllerChangedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("defaultreverseregistrar: extractControllersChanged: logs[%d]: %w", i, err)

@@ -12,17 +12,14 @@ import (
 func ExtractReverseClaims(logs []core.Log) ([]ReverseClaimedEvent, error) {
 	var events []ReverseClaimedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !reverseClaimedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != reverseClaimedEvent.TopicCount() {
+		if !reverseClaimedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != reverseClaimedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("reverseregistrar: extractReverseClaims: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := reverseClaimedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("reverseregistrar: extractReverseClaims: logs[%d]: %w", i, err)
@@ -44,17 +41,14 @@ func ExtractReverseClaims(logs []core.Log) ([]ReverseClaimedEvent, error) {
 func ExtractDefaultResolversChanged(logs []core.Log) ([]DefaultResolverChangedEvent, error) {
 	var events []DefaultResolverChangedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !defaultResolverChangedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != defaultResolverChangedEvent.TopicCount() {
+		if !defaultResolverChangedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != defaultResolverChangedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("reverseregistrar: extractDefaultResolversChanged: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := defaultResolverChangedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("reverseregistrar: extractDefaultResolversChanged: logs[%d]: %w", i, err)
@@ -72,17 +66,14 @@ func ExtractDefaultResolversChanged(logs []core.Log) ([]DefaultResolverChangedEv
 func ExtractControllersChanged(logs []core.Log) ([]ControllerChangedEvent, error) {
 	var events []ControllerChangedEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !controllerChangedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != controllerChangedEvent.TopicCount() {
+		if !controllerChangedEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != controllerChangedEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("reverseregistrar: extractControllersChanged: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := controllerChangedEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("reverseregistrar: extractControllersChanged: logs[%d]: %w", i, err)

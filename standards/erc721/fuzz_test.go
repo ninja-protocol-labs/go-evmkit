@@ -123,11 +123,11 @@ func FuzzBatchDecodersDoNotPanic(f *testing.F) {
 	if seed, err := EncodeTokenOperators(fuzzToken1, tokenIds, false); err == nil {
 		f.Add(seed)
 	}
-	contracts := []*types.Address{fuzzToken1, fuzzToken1}
+	contracts := []types.Address{*fuzzToken1, *fuzzToken1}
 	if seed, err := EncodeAddressBalances(fuzzAddr1, contracts, false); err == nil {
 		f.Add(seed)
 	}
-	addrs := []*types.Address{fuzzAddr1, fuzzAddr2}
+	addrs := []types.Address{*fuzzAddr1, *fuzzAddr2}
 	if seed, err := EncodeTokenBalances(fuzzToken1, addrs, false); err == nil {
 		f.Add(seed)
 	}
@@ -164,12 +164,12 @@ func FuzzExtractEventsCrashSafety(f *testing.F) {
 		h2 := types.NewHashFromBytes(topic2Raw)
 		h3 := types.NewHashFromBytes(topic3Raw)
 
-		variants := [][]*types.Hash{
+		variants := [][]types.Hash{
 			nil,
-			{h0},
-			{h0, h1},
-			{h0, h1, h2},
-			{h0, h1, h2, h3},
+			{*h0},
+			{*h0, *h1},
+			{*h0, *h1, *h2},
+			{*h0, *h1, *h2, *h3},
 		}
 		for _, topics := range variants {
 			logs := []core.Log{{Address: fuzzToken1, Topics: topics, Data: data}}
@@ -199,11 +199,11 @@ func FuzzExtractTransfersRoundTrip(f *testing.F) {
 		logs := []core.Log{
 			{
 				Address: fuzzToken1,
-				Topics: []*types.Hash{
-					types.NewHashFromBytes(t0[:]),
-					types.NewHashFromBytes(from.Bytes()),
-					types.NewHashFromBytes(to.Bytes()),
-					types.NewHashFromBytes(tokenId.FillBytes(make([]byte, 32))),
+				Topics: []types.Hash{
+					*types.NewHashFromBytes(t0[:]),
+					*types.NewHashFromBytes(from.Bytes()),
+					*types.NewHashFromBytes(to.Bytes()),
+					*types.NewHashFromBytes(tokenId.FillBytes(make([]byte, 32))),
 				},
 			},
 		}
@@ -240,10 +240,10 @@ func FuzzExtractApprovalForAllRoundTrip(f *testing.F) {
 		logs := []core.Log{
 			{
 				Address: fuzzToken1,
-				Topics: []*types.Hash{
-					types.NewHashFromBytes(t0[:]),
-					types.NewHashFromBytes(owner.Bytes()),
-					types.NewHashFromBytes(operator.Bytes()),
+				Topics: []types.Hash{
+					*types.NewHashFromBytes(t0[:]),
+					*types.NewHashFromBytes(owner.Bytes()),
+					*types.NewHashFromBytes(operator.Bytes()),
 				},
 				Data: data,
 			},
@@ -326,12 +326,9 @@ func FuzzOwnerPairsRequestValidate(f *testing.F) {
 		contractLen %= 8
 		tokenIDLen %= 8
 
-		contracts := make([]*types.Address, contractLen)
+		contracts := make([]types.Address, contractLen)
 		for i := range contracts {
-			contracts[i] = fuzzToken1
-			if uint8(i) == nilContract {
-				contracts[i] = nil
-			}
+			contracts[i] = *fuzzToken1
 		}
 		tokenIDs := make([]*big.Int, tokenIDLen)
 		for i := range tokenIDs {
@@ -355,8 +352,6 @@ func FuzzOwnerPairsRequestValidate(f *testing.F) {
 			want = "invalid request: contracts and tokenIDs differ in length"
 		case contractLen == 0:
 			want = "invalid request: contracts is empty"
-		case nilContract < contractLen && nilContract <= nilTokenID:
-			want = fmt.Sprintf("invalid request: contracts[%d] is nil", nilContract)
 		case nilTokenID < tokenIDLen:
 			want = fmt.Sprintf("invalid request: tokenIDs[%d] is nil", nilTokenID)
 		}
@@ -488,7 +483,7 @@ func FuzzReadsSurviveArbitraryResult(f *testing.F) {
 		require.True(t, (err == nil) != (m == nil))
 		owners, err := e.TokenOwners(t.Context(), nil, NewTokenOwnersRequest(fuzzAddr2, fuzzToken1, []*big.Int{big.NewInt(1), big.NewInt(2)}, true))
 		require.True(t, (err == nil) != (owners == nil))
-		pairs, err := e.OwnerPairs(t.Context(), nil, NewOwnerPairsRequest(fuzzAddr2, []*types.Address{fuzzToken1}, []*big.Int{big.NewInt(1)}, false))
+		pairs, err := e.OwnerPairs(t.Context(), nil, NewOwnerPairsRequest(fuzzAddr2, []types.Address{*fuzzToken1}, []*big.Int{big.NewInt(1)}, false))
 		if err == nil {
 			require.Len(t, pairs, 1)
 		}

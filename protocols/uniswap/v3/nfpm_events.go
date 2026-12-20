@@ -13,17 +13,14 @@ import (
 func ExtractIncreaseLiquidity(logs []core.Log) ([]IncreaseLiquidityEvent, error) {
 	var increased []IncreaseLiquidityEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !increaseLiquidityEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != increaseLiquidityEvent.TopicCount() {
+		if !increaseLiquidityEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != increaseLiquidityEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("uniswapv3: extractIncreaseLiquidity: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := increaseLiquidityEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("uniswapv3: extractIncreaseLiquidity: logs[%d]: %w", i, err)
@@ -53,17 +50,14 @@ func ExtractIncreaseLiquidity(logs []core.Log) ([]IncreaseLiquidityEvent, error)
 func ExtractDecreaseLiquidity(logs []core.Log) ([]DecreaseLiquidityEvent, error) {
 	var decreased []DecreaseLiquidityEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !decreaseLiquidityEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != decreaseLiquidityEvent.TopicCount() {
+		if !decreaseLiquidityEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != decreaseLiquidityEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("uniswapv3: extractDecreaseLiquidity: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := decreaseLiquidityEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("uniswapv3: extractDecreaseLiquidity: logs[%d]: %w", i, err)
@@ -93,17 +87,14 @@ func ExtractDecreaseLiquidity(logs []core.Log) ([]DecreaseLiquidityEvent, error)
 func ExtractPositionCollect(logs []core.Log) ([]PositionCollectEvent, error) {
 	var collected []PositionCollectEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !positionCollectEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != positionCollectEvent.TopicCount() {
+		if !positionCollectEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != positionCollectEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("uniswapv3: extractPositionCollect: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := positionCollectEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("uniswapv3: extractPositionCollect: logs[%d]: %w", i, err)

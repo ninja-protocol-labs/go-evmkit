@@ -51,14 +51,16 @@ func encodeBool(v any) ([]byte, error) {
 }
 
 func encodeAddress(v any) ([]byte, error) {
-	addr, ok := v.(*types.Address)
-	if !ok {
-		return nil, fmt.Errorf("%w: expected *types.Address, got %T", ErrInvalidGoType, v)
+	switch addr := v.(type) {
+	case *types.Address:
+		if addr == nil {
+			return nil, ErrNilAddress
+		}
+		return ops.PadLeft(addr.Bytes(), 32), nil
+	case types.Address:
+		return ops.PadLeft(addr.Bytes(), 32), nil
 	}
-	if addr == nil {
-		return nil, ErrNilAddress
-	}
-	return ops.PadLeft(addr.Bytes(), 32), nil
+	return nil, fmt.Errorf("%w: expected *types.Address or types.Address, got %T", ErrInvalidGoType, v)
 }
 
 // encodeFixedBytes right-pads b into a 32-byte word, unlike the other static types.

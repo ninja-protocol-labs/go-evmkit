@@ -165,27 +165,27 @@ func TestExtractProxyDeployed(t *testing.T) {
 	logs := []core.Log{
 		{
 			Address: proxy,
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0xbc7cd75a20ee27fd9adebab32041f755214dbc6bffa90cc0225b39da2e5c2d3b"),
-				types.MustNewHashFromHex("0x000000000000000000000000115eb53f0c60696633855f90b138178fb40b2b2c"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0xbc7cd75a20ee27fd9adebab32041f755214dbc6bffa90cc0225b39da2e5c2d3b"),
+				*types.MustNewHashFromHex("0x000000000000000000000000115eb53f0c60696633855f90b138178fb40b2b2c"),
 			},
 		},
 		{Address: proxy},
-		{Address: proxy, Topics: []*types.Hash{nil}},
+		{Address: proxy, Topics: []types.Hash{{}}},
 		{
 			Address: factory,
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0x0a2c575ff341b41da136c9ccae74ec230a927a024d18f0dccf46d123f28f5f54"),
-				types.MustNewHashFromHex("0x000000000000000000000000c2d72cc58d7574c238ea258209076a7d9c719c2b"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0x0a2c575ff341b41da136c9ccae74ec230a927a024d18f0dccf46d123f28f5f54"),
+				*types.MustNewHashFromHex("0x000000000000000000000000c2d72cc58d7574c238ea258209076a7d9c719c2b"),
 			},
 			Data: deployedData,
 		},
 		{
 			Address: factory,
-			Topics: []*types.Hash{
-				types.MustNewHashFromHex("0x0a2c575ff341b41da136c9ccae74ec230a927a024d18f0dccf46d123f28f5f54"),
-				types.MustNewHashFromHex("0x000000000000000000000000c2d72cc58d7574c238ea258209076a7d9c719c2b"),
-				types.MustNewHashFromHex("0x0000000000000000000000007da65fc052d0a53a8f80ec19f006989371c4d204"),
+			Topics: []types.Hash{
+				*types.MustNewHashFromHex("0x0a2c575ff341b41da136c9ccae74ec230a927a024d18f0dccf46d123f28f5f54"),
+				*types.MustNewHashFromHex("0x000000000000000000000000c2d72cc58d7574c238ea258209076a7d9c719c2b"),
+				*types.MustNewHashFromHex("0x0000000000000000000000007da65fc052d0a53a8f80ec19f006989371c4d204"),
 			},
 			Data: deployedData,
 		},

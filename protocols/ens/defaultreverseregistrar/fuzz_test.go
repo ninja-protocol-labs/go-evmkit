@@ -101,12 +101,12 @@ func FuzzExtractNeverPanics(f *testing.F) {
 	f.Add(uint8(2), make([]byte, 128), []byte{0x02})
 	f.Fuzz(func(t *testing.T, topicCount uint8, data, seed []byte) {
 		registrar := types.MustNewAddressFromHex("0x4F382928805ba0e23B30cFB75fC9E848e82DFD47")
-		nameTopics := []*types.Hash{types.MustNewHashFromHex("0x8af7a4c7007a33f680904f3b64733396b730fef22d79555dee29801ca2e479a9")}
-		controllerTopics := []*types.Hash{types.MustNewHashFromHex("0x4c97694570a07277810af7e5669ffd5f6a2d6b74b6e9a274b8b870fd5114cf87")}
+		nameTopics := []types.Hash{*types.MustNewHashFromHex("0x8af7a4c7007a33f680904f3b64733396b730fef22d79555dee29801ca2e479a9")}
+		controllerTopics := []types.Hash{*types.MustNewHashFromHex("0x4c97694570a07277810af7e5669ffd5f6a2d6b74b6e9a274b8b870fd5114cf87")}
 		for i := range int(topicCount % 3) {
 			topic := core.Keccak256(append([]byte{byte(i)}, seed...))
-			nameTopics = append(nameTopics, topic)
-			controllerTopics = append(controllerTopics, topic)
+			nameTopics = append(nameTopics, *topic)
+			controllerTopics = append(controllerTopics, *topic)
 		}
 
 		names, err := ExtractNamesForAddrChanged([]core.Log{{Address: registrar, Topics: nameTopics, Data: data}})

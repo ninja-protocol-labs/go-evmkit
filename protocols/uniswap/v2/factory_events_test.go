@@ -23,10 +23,10 @@ func TestExtractPairCreatedSampleLog(t *testing.T) {
 
 	log := core.Log{
 		Address: testFactory,
-		Topics: []*types.Hash{
-			types.NewHashFromBytes(topic0[:]),
-			types.NewHashFromBytes(testTokenA.Bytes()),
-			types.NewHashFromBytes(testTokenB.Bytes()),
+		Topics: []types.Hash{
+			*types.NewHashFromBytes(topic0[:]),
+			*types.NewHashFromBytes(testTokenA.Bytes()),
+			*types.NewHashFromBytes(testTokenB.Bytes()),
 		},
 		Data: data,
 	}
@@ -57,7 +57,7 @@ func TestExtractPairCreatedUnrelatedEventSkipped(t *testing.T) {
 	unrelated := types.NewHashFromBytes([]byte(strings.Repeat("\x11", 32)))
 	logs := []core.Log{{
 		Address: testFactory,
-		Topics:  []*types.Hash{unrelated},
+		Topics:  []types.Hash{*unrelated},
 		Data:    []byte{0xde, 0xad},
 	}}
 	created, err := ExtractPairCreated(logs)
@@ -68,7 +68,7 @@ func TestExtractPairCreatedUnrelatedEventSkipped(t *testing.T) {
 func TestExtractPairCreatedRejectsNilTopic(t *testing.T) {
 	logs := []core.Log{{
 		Address: testFactory,
-		Topics:  []*types.Hash{nil},
+		Topics:  []types.Hash{{}},
 		Data:    nil,
 	}}
 	created, err := ExtractPairCreated(logs)
@@ -79,7 +79,7 @@ func TestExtractPairCreatedRejectsNilTopic(t *testing.T) {
 	require.True(t, ok)
 	logs = []core.Log{{
 		Address: testFactory,
-		Topics:  []*types.Hash{types.NewHashFromBytes(topic0[:]), nil, nil},
+		Topics:  []types.Hash{*types.NewHashFromBytes(topic0[:]), {}, {}},
 		Data:    nil,
 	}}
 	_, err = ExtractPairCreated(logs)
@@ -91,9 +91,9 @@ func TestExtractPairCreatedSkipsOtherTopicCount(t *testing.T) {
 	require.True(t, ok)
 	logs := []core.Log{{
 		Address: testFactory,
-		Topics: []*types.Hash{
-			types.NewHashFromBytes(topic0[:]),
-			types.NewHashFromBytes(testTokenA.Bytes()),
+		Topics: []types.Hash{
+			*types.NewHashFromBytes(topic0[:]),
+			*types.NewHashFromBytes(testTokenA.Bytes()),
 		},
 		Data: nil,
 	}}
@@ -107,10 +107,10 @@ func TestExtractPairCreatedRejectsMalformedData(t *testing.T) {
 	require.True(t, ok)
 	logs := []core.Log{{
 		Address: testFactory,
-		Topics: []*types.Hash{
-			types.NewHashFromBytes(topic0[:]),
-			types.NewHashFromBytes(testTokenA.Bytes()),
-			types.NewHashFromBytes(testTokenB.Bytes()),
+		Topics: []types.Hash{
+			*types.NewHashFromBytes(topic0[:]),
+			*types.NewHashFromBytes(testTokenA.Bytes()),
+			*types.NewHashFromBytes(testTokenB.Bytes()),
 		},
 		Data: []byte{0xde, 0xad},
 	}}

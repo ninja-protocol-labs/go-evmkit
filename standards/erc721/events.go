@@ -13,17 +13,14 @@ import (
 func ExtractTransfers(logs []core.Log) ([]TransferEvent, error) {
 	var transfers []TransferEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !transferEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != transferEvent.TopicCount() {
+		if !transferEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != transferEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc721: extractTransfers: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := transferEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc721: extractTransfers: logs[%d]: %w", i, err)
@@ -49,17 +46,14 @@ func ExtractTransfers(logs []core.Log) ([]TransferEvent, error) {
 func ExtractApprovals(logs []core.Log) ([]ApprovalEvent, error) {
 	var approvals []ApprovalEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !approvalEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != approvalEvent.TopicCount() {
+		if !approvalEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != approvalEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc721: extractApprovals: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := approvalEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc721: extractApprovals: logs[%d]: %w", i, err)
@@ -85,17 +79,14 @@ func ExtractApprovals(logs []core.Log) ([]ApprovalEvent, error) {
 func ExtractApprovalForAll(logs []core.Log) ([]ApprovalForAllEvent, error) {
 	var approvals []ApprovalForAllEvent
 	for i, log := range logs {
-		if len(log.Topics) == 0 || log.Topics[0] == nil {
+		if len(log.Topics) == 0 {
 			continue
 		}
-		if !approvalForAllEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != approvalForAllEvent.TopicCount() {
+		if !approvalForAllEvent.Matches(log.Topics[0].Array()) || len(log.Topics) != approvalForAllEvent.TopicCount() {
 			continue
 		}
 
-		topics, err := abi.TopicsFromHashes(log.Topics)
-		if err != nil {
-			return nil, fmt.Errorf("erc721: extractApprovalForAll: logs[%d]: %w", i, err)
-		}
+		topics := abi.TopicsFromHashes(log.Topics)
 		vals, err := approvalForAllEvent.Decode(topics, log.Data)
 		if err != nil {
 			return nil, fmt.Errorf("erc721: extractApprovalForAll: logs[%d]: %w", i, err)
