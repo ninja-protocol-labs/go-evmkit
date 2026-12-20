@@ -157,6 +157,9 @@ func NormalizedIncome(reserve *ReserveDataLegacy, timestamp uint64) (*big.Int, e
 
 // NormalizedVariableDebt returns getReserveNormalizedVariableDebt at timestamp: the borrow index compounded since the last update, which the next update keeps only if the reserve has variable debt.
 func NormalizedVariableDebt(revision uint64, reserve *ReserveDataLegacy, timestamp uint64) (*big.Int, error) {
+	if revision == 0 {
+		return nil, fmt.Errorf("aavev3: normalizedVariableDebt: %w: revision 0 is not a Pool revision", bind.ErrInvalidRequest)
+	}
 	if reserve == nil {
 		return nil, fmt.Errorf("aavev3: normalizedVariableDebt: %w: reserve is nil", bind.ErrInvalidRequest)
 	}
