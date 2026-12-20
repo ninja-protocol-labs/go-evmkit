@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
@@ -62,8 +63,7 @@ func ParseAddress(coinType uint64, text string) ([]byte, error) {
 		if err != nil {
 			return nil, fmt.Errorf("%w: %q: %w", ErrInvalidAddress, text, err)
 		}
-		digits := text[2:]
-		if digits != strings.ToLower(digits) && digits != strings.ToUpper(digits) {
+		if ops.HasMixedCase(text[2:]) {
 			formatted, err := FormatAddress(coinType, data)
 			if err != nil {
 				return nil, err
@@ -109,10 +109,10 @@ func ParseAddress(coinType uint64, text string) ([]byte, error) {
 	}
 
 	if coinType == CoinTypeBitcoinCash && (strings.Contains(text, ":") || len(text) == 42) {
-		lower, upper := strings.ToLower(text), strings.ToUpper(text)
-		if text != lower && text != upper {
+		if ops.HasMixedCase(text) {
 			return nil, fmt.Errorf("%w: %q mixes cases", ErrInvalidAddress, text)
 		}
+		lower := strings.ToLower(text)
 		prefix, payload, found := strings.Cut(lower, ":")
 		if !found {
 			prefix, payload = cashAddrPrefix, lower
@@ -207,7 +207,7 @@ func FormatAddress(coinType uint64, data []byte) (string, error) {
 		hash := core.Keccak256([]byte(preimage)).Bytes()
 		checksummed := []byte(lower)
 		for i, c := range checksummed {
-			if c >= 'a' && hash[i/2]>>(4*(1-i%2))&0x0f >= 8 {
+			if ops.IsLower(c) && hash[i/2]>>(4*(1-i%2))&0x0f >= 8 {
 				checksummed[i] = c - 'a' + 'A'
 			}
 		}

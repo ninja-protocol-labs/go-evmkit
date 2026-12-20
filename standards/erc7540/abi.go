@@ -274,10 +274,7 @@ func MapRevertError(err error) error {
 		return erc7575.MapRevertError(err)
 	}
 
-	var sel abi.Selector
-	copy(sel[:], data[:4])
-
-	switch sel {
+	switch abi.Selector(data[:4]) {
 	case errInvalidOperator.Selector():
 		return fmt.Errorf("%w: %w", ErrInvalidOperator, err)
 	case errInvalidSelfOperator.Selector():

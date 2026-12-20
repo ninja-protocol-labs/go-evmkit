@@ -13,6 +13,7 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
@@ -293,7 +294,7 @@ func splitArrayType(typeName string) (string, int, error) {
 	if size == "" {
 		return elemType, -1, nil
 	}
-	if size[0] < '1' || size[0] > '9' {
+	if !ops.IsDigit(size[0]) || size[0] == '0' {
 		return "", 0, fmt.Errorf("eip712: invalid array length in %q", typeName)
 	}
 	length, err := strconv.Atoi(size)
@@ -331,7 +332,6 @@ func FinalizeHash(domain *Domain, structHash *types.Hash) (*types.Hash, error) {
 
 // TypedDataHash returns keccak256("\x19\x01" ++ domainSeparator ++ structHash) for an already computed separator.
 func TypedDataHash(domainSeparator, structHash *types.Hash) *types.Hash {
-	buf := append([]byte(eip712Prefix), domainSeparator.Bytes()...)
-	buf = append(buf, structHash.Bytes()...)
-	return core.Keccak256(buf)
+	d, s := domainSeparator.Array(), structHash.Array()
+	return core.Keccak256(slices.Concat([]byte(eip712Prefix), d[:], s[:]))
 }

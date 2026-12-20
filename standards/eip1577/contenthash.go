@@ -152,7 +152,8 @@ func uvarint(data []byte) (uint64, int, error) {
 	if n <= 0 || n > 9 {
 		return 0, 0, fmt.Errorf("truncated or overlong varint")
 	}
-	if len(binary.AppendUvarint(nil, value)) != n {
+	var b [binary.MaxVarintLen64]byte
+	if binary.PutUvarint(b[:], value) != n {
 		return 0, 0, fmt.Errorf("non-minimal varint")
 	}
 	return value, n, nil

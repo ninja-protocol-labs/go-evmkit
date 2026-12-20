@@ -8,6 +8,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip712"
 )
@@ -86,15 +87,15 @@ func (r *ForwardRequest) Validate() error {
 		return fmt.Errorf("%w: to is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Value == nil || r.Value.Sign() < 0 {
+	if r.Value == nil || ops.BigIsNegative(r.Value) {
 		return fmt.Errorf("%w: value is nil or negative", bind.ErrInvalidRequest)
 	}
 
-	if r.Gas == nil || r.Gas.Sign() < 0 {
+	if r.Gas == nil || ops.BigIsNegative(r.Gas) {
 		return fmt.Errorf("%w: gas is nil or negative", bind.ErrInvalidRequest)
 	}
 
-	if r.Nonce == nil || r.Nonce.Sign() < 0 {
+	if r.Nonce == nil || ops.BigIsNegative(r.Nonce) {
 		return fmt.Errorf("%w: nonce is nil or negative", bind.ErrInvalidRequest)
 	}
 

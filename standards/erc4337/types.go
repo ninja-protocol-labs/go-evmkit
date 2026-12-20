@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"math"
 	"math/big"
-	"math/bits"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip712"
 )
@@ -73,7 +73,7 @@ func (u *UserOperation) Validate() error {
 		return fmt.Errorf("%w: sender is nil or zero", bind.ErrInvalidRequest)
 	}
 
-	if u.Nonce == nil || u.Nonce.Sign() < 0 || u.Nonce.BitLen() > 256 {
+	if !ops.IsUint(u.Nonce, 256) {
 		return fmt.Errorf("%w: nonce is nil or out of uint256 range", bind.ErrInvalidRequest)
 	}
 
@@ -85,23 +85,23 @@ func (u *UserOperation) Validate() error {
 		return fmt.Errorf("%w: factory data is set without a factory", bind.ErrInvalidRequest)
 	}
 
-	if u.CallGasLimit == nil || u.CallGasLimit.Sign() < 0 || u.CallGasLimit.BitLen() > MaxGasValueBits {
+	if !ops.IsUint(u.CallGasLimit, MaxGasValueBits) {
 		return fmt.Errorf("%w: call gas limit is nil or out of uint120 range", bind.ErrInvalidRequest)
 	}
 
-	if u.VerificationGasLimit == nil || u.VerificationGasLimit.Sign() < 0 || u.VerificationGasLimit.BitLen() > MaxGasValueBits {
+	if !ops.IsUint(u.VerificationGasLimit, MaxGasValueBits) {
 		return fmt.Errorf("%w: verification gas limit is nil or out of uint120 range", bind.ErrInvalidRequest)
 	}
 
-	if u.PreVerificationGas == nil || u.PreVerificationGas.Sign() < 0 || u.PreVerificationGas.BitLen() > MaxGasValueBits {
+	if !ops.IsUint(u.PreVerificationGas, MaxGasValueBits) {
 		return fmt.Errorf("%w: pre-verification gas is nil or out of uint120 range", bind.ErrInvalidRequest)
 	}
 
-	if u.MaxFeePerGas == nil || u.MaxFeePerGas.Sign() < 0 || u.MaxFeePerGas.BitLen() > MaxGasValueBits {
+	if !ops.IsUint(u.MaxFeePerGas, MaxGasValueBits) {
 		return fmt.Errorf("%w: max fee per gas is nil or out of uint120 range", bind.ErrInvalidRequest)
 	}
 
-	if u.MaxPriorityFeePerGas == nil || u.MaxPriorityFeePerGas.Sign() < 0 || u.MaxPriorityFeePerGas.BitLen() > MaxGasValueBits {
+	if !ops.IsUint(u.MaxPriorityFeePerGas, MaxGasValueBits) {
 		return fmt.Errorf("%w: max priority fee per gas is nil or out of uint120 range", bind.ErrInvalidRequest)
 	}
 
@@ -113,11 +113,11 @@ func (u *UserOperation) Validate() error {
 		return fmt.Errorf("%w: paymaster is zero", bind.ErrInvalidRequest)
 	}
 
-	if u.Paymaster != nil && (u.PaymasterVerificationGasLimit == nil || u.PaymasterVerificationGasLimit.Sign() < 0 || u.PaymasterVerificationGasLimit.BitLen() > MaxGasValueBits) {
+	if u.Paymaster != nil && !ops.IsUint(u.PaymasterVerificationGasLimit, MaxGasValueBits) {
 		return fmt.Errorf("%w: paymaster verification gas limit is nil or out of uint120 range", bind.ErrInvalidRequest)
 	}
 
-	if u.Paymaster != nil && (u.PaymasterPostOpGasLimit == nil || u.PaymasterPostOpGasLimit.Sign() < 0 || u.PaymasterPostOpGasLimit.BitLen() > MaxGasValueBits) {
+	if u.Paymaster != nil && !ops.IsUint(u.PaymasterPostOpGasLimit, MaxGasValueBits) {
 		return fmt.Errorf("%w: paymaster post-op gas limit is nil or out of uint120 range", bind.ErrInvalidRequest)
 	}
 
@@ -145,10 +145,10 @@ func (u *UserOperation) Pack() (*PackedUserOperation, error) {
 
 	p := &PackedUserOperation{
 		Sender:             u.Sender.Copy(),
-		Nonce:              new(big.Int).Set(u.Nonce),
+		Nonce:              ops.BigCopy(u.Nonce),
 		InitCode:           []byte{},
 		CallData:           bytes.Clone(u.CallData),
-		PreVerificationGas: new(big.Int).Set(u.PreVerificationGas),
+		PreVerificationGas: ops.BigCopy(u.PreVerificationGas),
 		PaymasterAndData:   []byte{},
 		Signature:          bytes.Clone(u.Signature),
 	}
@@ -183,15 +183,17 @@ func (u *UserOperation) Pack() (*PackedUserOperation, error) {
 func (u *UserOperation) EncodePaymasterData() []byte {
 	data := bytes.Clone(u.PaymasterData)
 	if n := len(u.PaymasterSignature); n > 0 {
-		data = append(append(append(data, u.PaymasterSignature...), byte(n>>8), byte(n)), PaymasterSignatureMagic[:]...)
+		data = append(data, u.PaymasterSignature...)
+		data = ops.Append(data, uint16(n))
+		data = append(data, PaymasterSignatureMagic[:]...)
 	}
 	return data
 }
 
 // DecodePaymasterData splits EncodePaymasterData's output, returning data without a valid v0.9 suffix whole with a nil signature.
 func DecodePaymasterData(data []byte) ([]byte, []byte) {
-	if n := len(data); n >= PaymasterSuffixLength && bytes.Equal(data[n-8:], PaymasterSignatureMagic[:]) {
-		if sigLen := int(data[n-10])<<8 | int(data[n-9]); sigLen > 0 && sigLen <= n-PaymasterSuffixLength {
+	if n := len(data); n >= PaymasterSuffixLength && bytes.HasSuffix(data, PaymasterSignatureMagic[:]) {
+		if sigLen := int(ops.Tail[uint16](data[:n-8])); sigLen > 0 && sigLen <= n-PaymasterSuffixLength {
 			return bytes.Clone(data[:n-PaymasterSuffixLength-sigLen]), bytes.Clone(data[n-PaymasterSuffixLength-sigLen : n-PaymasterSuffixLength])
 		}
 	}
@@ -214,7 +216,7 @@ func (u *UserOperation) hash(name string, v09 bool, entryPoint *types.Address, c
 		return nil, fmt.Errorf("erc4337: %s: %w: entry point is nil or zero", name, bind.ErrInvalidRequest)
 	}
 
-	if chainID == nil || chainID.Sign() <= 0 || chainID.BitLen() > 256 {
+	if !ops.IsUint(chainID, 256) || ops.BigIsZero(chainID) {
 		return nil, fmt.Errorf("erc4337: %s: %w: chain id is nil or out of range", name, bind.ErrInvalidRequest)
 	}
 
@@ -233,8 +235,8 @@ func (u *UserOperation) hash(name string, v09 bool, entryPoint *types.Address, c
 	}
 
 	paymasterAndData := p.PaymasterAndData
-	if n := len(paymasterAndData); v09 && n >= PaymasterDataOffset+PaymasterSuffixLength && bytes.Equal(paymasterAndData[n-8:], PaymasterSignatureMagic[:]) {
-		sigLen := int(paymasterAndData[n-10])<<8 | int(paymasterAndData[n-9])
+	if n := len(paymasterAndData); v09 && n >= PaymasterDataOffset+PaymasterSuffixLength && bytes.HasSuffix(paymasterAndData, PaymasterSignatureMagic[:]) {
+		sigLen := int(ops.Tail[uint16](paymasterAndData[:n-8]))
 		if sigLen > n-PaymasterDataOffset-PaymasterSuffixLength {
 			return nil, fmt.Errorf("erc4337: %s: %w: paymaster signature length %d overruns %d-byte paymasterAndData", name, ErrInvalidPaymasterSignatureLength, sigLen, n)
 		}
@@ -320,11 +322,11 @@ func (p *PackedUserOperation) Unpack() (*UserOperation, error) {
 
 	u := &UserOperation{
 		Sender:               p.Sender.Copy(),
-		Nonce:                new(big.Int).Set(p.Nonce),
+		Nonce:                ops.BigCopy(p.Nonce),
 		CallData:             bytes.Clone(p.CallData),
 		CallGasLimit:         new(big.Int).SetBytes(p.AccountGasLimits[16:]),
 		VerificationGasLimit: new(big.Int).SetBytes(p.AccountGasLimits[:16]),
-		PreVerificationGas:   new(big.Int).Set(p.PreVerificationGas),
+		PreVerificationGas:   ops.BigCopy(p.PreVerificationGas),
 		MaxFeePerGas:         new(big.Int).SetBytes(p.GasFees[16:]),
 		MaxPriorityFeePerGas: new(big.Int).SetBytes(p.GasFees[:16]),
 		Signature:            bytes.Clone(p.Signature),
@@ -334,7 +336,7 @@ func (p *PackedUserOperation) Unpack() (*UserOperation, error) {
 	case len(p.InitCode) >= 20:
 		u.Factory = types.NewAddressFromBytes(p.InitCode[:20])
 		u.FactoryData = bytes.Clone(p.InitCode[20:])
-	case len(p.InitCode) >= 2 && bytes.Equal(p.InitCode, EIP7702Marker.Bytes()[:len(p.InitCode)]):
+	case len(p.InitCode) >= 2 && bytes.HasPrefix(EIP7702Marker.Bytes(), p.InitCode):
 		u.Factory = EIP7702Marker.Copy()
 	case len(p.InitCode) != 0:
 		return nil, fmt.Errorf("erc4337: unpack: %w: init code is %d bytes, neither empty, an EIP-7702 marker nor a factory", bind.ErrInvalidRequest, len(p.InitCode))
@@ -446,7 +448,7 @@ func (r *GetNonceRequest) Validate() error {
 		return fmt.Errorf("%w: sender is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Key == nil || r.Key.Sign() < 0 || r.Key.BitLen() > MaxNonceKeyBits {
+	if !ops.IsUint(r.Key, MaxNonceKeyBits) {
 		return fmt.Errorf("%w: key is nil or out of uint192 range", bind.ErrInvalidRequest)
 	}
 
@@ -481,7 +483,7 @@ func (r *NonceSequenceNumberRequest) Validate() error {
 		return fmt.Errorf("%w: sender is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Key == nil || r.Key.Sign() < 0 || r.Key.BitLen() > MaxNonceKeyBits {
+	if !ops.IsUint(r.Key, MaxNonceKeyBits) {
 		return fmt.Errorf("%w: key is nil or out of uint192 range", bind.ErrInvalidRequest)
 	}
 
@@ -636,10 +638,10 @@ type HandleOpsRequest struct {
 	Beneficiary *types.Address
 }
 
-func NewHandleOpsRequest(contract *types.Address, ops []UserOperation, beneficiary *types.Address) *HandleOpsRequest {
+func NewHandleOpsRequest(contract *types.Address, uops []UserOperation, beneficiary *types.Address) *HandleOpsRequest {
 	return &HandleOpsRequest{
 		Contract:    contract,
-		Ops:         ops,
+		Ops:         uops,
 		Beneficiary: beneficiary,
 	}
 }
@@ -825,7 +827,7 @@ func (r *WithdrawToRequest) Validate() error {
 		return fmt.Errorf("%w: withdraw address is nil or zero", bind.ErrInvalidRequest)
 	}
 
-	if r.WithdrawAmount == nil || r.WithdrawAmount.Sign() < 0 {
+	if r.WithdrawAmount == nil || ops.BigIsNegative(r.WithdrawAmount) {
 		return fmt.Errorf("%w: withdraw amount is nil or negative", bind.ErrInvalidRequest)
 	}
 
@@ -854,7 +856,7 @@ func (r *IncrementNonceRequest) Validate() error {
 		return fmt.Errorf("%w: contract is nil or zero", bind.ErrInvalidRequest)
 	}
 
-	if r.Key == nil || r.Key.Sign() < 0 || r.Key.BitLen() > MaxNonceKeyBits {
+	if !ops.IsUint(r.Key, MaxNonceKeyBits) {
 		return fmt.Errorf("%w: key is nil or out of uint192 range", bind.ErrInvalidRequest)
 	}
 
@@ -1066,14 +1068,14 @@ func EstimatePreVerificationGas(op *UserOperation, cfg *PreVerificationGasConfig
 		if b != 0 {
 			inc = cfg.TokensPerNonzeroByte
 		}
-		var carry uint64
-		if tokens, carry = bits.Add64(tokens, inc, 0); carry != 0 {
+		var overflow bool
+		if tokens, overflow = ops.SafeAddUint64(tokens, inc); overflow {
 			return nil, fmt.Errorf("erc4337: estimatePreVerificationGas: %w: calldata tokens overflow uint64", bind.ErrInvalidRequest)
 		}
 	}
-	standardHi, standardGas := bits.Mul64(cfg.StandardTokenGasCost, tokens)
-	floorHi, floorGas := bits.Mul64(cfg.FloorPerTokenGasCost, tokens)
-	if standardHi != 0 || floorHi != 0 {
+	standardGas, overflow1 := ops.SafeMulUint64(cfg.StandardTokenGasCost, tokens)
+	floorGas, overflow2 := ops.SafeMulUint64(cfg.FloorPerTokenGasCost, tokens)
+	if overflow1 || overflow2 {
 		return nil, fmt.Errorf("erc4337: estimatePreVerificationGas: %w: token gas overflows uint64", bind.ErrInvalidRequest)
 	}
 
@@ -1100,16 +1102,12 @@ func EstimatePreVerificationGas(op *UserOperation, cfg *PreVerificationGasConfig
 		return new(big.Int).SetUint64(uint64(total)), nil
 	}
 
-	postOpGas := new(big.Int)
-	if op.PaymasterPostOpGasLimit != nil {
-		postOpGas.Set(op.PaymasterPostOpGasLimit)
-	}
-	execGas := new(big.Int).Div(postOpGas.Add(postOpGas, op.CallGasLimit), big.NewInt(10))
+	execGas := ops.BigQuo(ops.BigAdd(op.PaymasterPostOpGasLimit, op.CallGasLimit), big.NewInt(10))
 	if !execGas.IsUint64() {
 		return nil, fmt.Errorf("erc4337: estimatePreVerificationGas: %w: (callGasLimit + paymasterPostOpGasLimit) / 10 overflows uint64", bind.ErrInvalidRequest)
 	}
-	usedGas, carry := bits.Add64(execGas.Uint64(), verificationGasUsed, 0)
-	if carry != 0 {
+	usedGas, overflow := ops.SafeAddUint64(execGas.Uint64(), verificationGasUsed)
+	if overflow {
 		return nil, fmt.Errorf("erc4337: estimatePreVerificationGas: %w: used gas overflows uint64", bind.ErrInvalidRequest)
 	}
 	used := float64(usedGas)
@@ -1264,9 +1262,7 @@ func (r *EstimateUserOperationGasRequest) simulationOp() *UserOperation {
 	if op.CallGasLimit == nil {
 		op.CallGasLimit = big.NewInt(EstimationGasLimit)
 	}
-	if op.PreVerificationGas == nil {
-		op.PreVerificationGas = new(big.Int)
-	}
+	op.PreVerificationGas = ops.BigOrZero(op.PreVerificationGas)
 	return &op
 }
 

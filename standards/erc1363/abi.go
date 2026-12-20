@@ -206,10 +206,7 @@ func MapRevertError(err error) error {
 		return err
 	}
 
-	var sel abi.Selector
-	copy(sel[:], data[:4])
-
-	switch sel {
+	switch abi.Selector(data[:4]) {
 	case errTransferFailed.Selector():
 		return fmt.Errorf("%w: %w", ErrTransferFailed, err)
 	case errTransferFromFailed.Selector():

@@ -11,11 +11,11 @@ var AddrReverseNode = types.MustNewHashFromHex("0x91d1777781884d03a6757a803996e3
 
 // ReverseName returns "<lower-case hex of addr>.addr.reverse", the ENS name holding addr's reverse records, counting nil as the zero address.
 func ReverseName(addr *types.Address) string {
-	raw := make([]byte, types.AddressLength)
+	var raw [types.AddressLength]byte
 	if addr != nil {
-		raw = addr.Bytes()
+		raw = addr.Array()
 	}
-	return encoding.Hex.Encode(raw) + ".addr.reverse"
+	return encoding.Hex.Encode(raw[:]) + ".addr.reverse"
 }
 
 // ReverseNode returns the node of ReverseName(addr), what the registrar's node(addr) computes on-chain.

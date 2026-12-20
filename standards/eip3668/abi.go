@@ -3,6 +3,7 @@ package eip3668
 import (
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
@@ -49,8 +50,8 @@ func EncodeOffchainLookup(lookup *OffchainLookup) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("eip3668: encodeOffchainLookup: %w", err)
 	}
-	selector := offchainLookupErr.Selector()
-	return append(selector[:], args...), nil
+	sel := offchainLookupErr.Selector()
+	return slices.Concat(sel[:], args), nil
 }
 
 // DecodeOffchainLookup decodes OffchainLookup revert data.
@@ -111,5 +112,5 @@ func EncodeCallback(lookup *OffchainLookup, response []byte) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("eip3668: encodeCallback: %w", err)
 	}
-	return append(lookup.CallbackFunction[:], args...), nil
+	return slices.Concat(lookup.CallbackFunction[:], args), nil
 }

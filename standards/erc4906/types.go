@@ -3,6 +3,7 @@ package erc4906
 import (
 	"math/big"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
@@ -39,5 +40,5 @@ func (e *BatchMetadataUpdateEvent) Contains(tokenID *big.Int) bool {
 	if e == nil || e.FromTokenID == nil || e.ToTokenID == nil || tokenID == nil {
 		return false
 	}
-	return e.FromTokenID.Cmp(tokenID) <= 0 && tokenID.Cmp(e.ToTokenID) <= 0
+	return ops.BigLte(e.FromTokenID, tokenID) && ops.BigLte(tokenID, e.ToTokenID)
 }

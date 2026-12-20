@@ -168,6 +168,29 @@ func TestSignatureBytesIsCopy(t *testing.T) {
 	}
 }
 
+func TestSignatureLegacyVByte(t *testing.T) {
+	for v := range byte(2) {
+		b := make([]byte, SignatureLength)
+		b[0], b[32], b[64] = 1, 1, v
+		sig, err := NewSignatureFromBytes(b)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if sig.LegacyVByte() != 27+v {
+			t.Fatalf("v %d: LegacyVByte = %d", v, sig.LegacyVByte())
+		}
+		if sig.LegacyV().Uint64() != uint64(sig.LegacyVByte()) {
+			t.Fatalf("v %d: LegacyV = %s", v, sig.LegacyV())
+		}
+		if sig.LegacyBytes()[SignatureLength-1] != sig.LegacyVByte() {
+			t.Fatalf("v %d: LegacyBytes v = %d", v, sig.LegacyBytes()[SignatureLength-1])
+		}
+		if n := testing.AllocsPerRun(100, func() { _ = sig.LegacyVByte() }); n != 0 {
+			t.Fatalf("LegacyVByte allocates %v", n)
+		}
+	}
+}
+
 func TestSignatureLegacyV(t *testing.T) {
 	_, _, sig := testSignature(t)
 

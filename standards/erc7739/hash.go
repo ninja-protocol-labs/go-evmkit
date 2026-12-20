@@ -1,11 +1,12 @@
 package erc7739
 
 import (
-	"encoding/binary"
+	"bytes"
 	"fmt"
-	"math/big"
+	"slices"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip712"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc5267"
@@ -29,11 +30,8 @@ func TypedDataSignStructHash(desc *ContentsDescription, contents [32]byte, accou
 		return nil, fmt.Errorf("erc7739: typedDataSignStructHash: %w", err)
 	}
 
-	chainID := new(big.Int)
-	if account.ChainID != nil {
-		chainID = account.ChainID
-	}
-	if chainID.Sign() < 0 || chainID.BitLen() > 256 {
+	chainID := ops.BigOrZero(account.ChainID)
+	if !ops.IsUint(chainID, 256) {
 		return nil, fmt.Errorf("erc7739: typedDataSignStructHash: %w: chain id %s is not a uint256", ErrInvalidAccountDomain, chainID)
 	}
 	var chainWord, contractWord, saltWord [32]byte
@@ -45,15 +43,8 @@ func TypedDataSignStructHash(desc *ContentsDescription, contents [32]byte, accou
 		copy(saltWord[:], account.Salt.Bytes())
 	}
 
-	buf := make([]byte, 0, 32*7)
-	buf = append(buf, typehash.Bytes()...)
-	buf = append(buf, contents[:]...)
-	buf = append(buf, core.Keccak256([]byte(account.Name)).Bytes()...)
-	buf = append(buf, core.Keccak256([]byte(account.Version)).Bytes()...)
-	buf = append(buf, chainWord[:]...)
-	buf = append(buf, contractWord[:]...)
-	buf = append(buf, saltWord[:]...)
-	return core.Keccak256(buf), nil
+	name, version := core.Keccak256([]byte(account.Name)).Array(), core.Keccak256([]byte(account.Version)).Array()
+	return core.Keccak256(slices.Concat(typehash.Bytes(), contents[:], name[:], version[:], chainWord[:], contractWord[:], saltWord[:])), nil
 }
 
 // TypedDataSignHash returns the digest the account's signer signs for contents under the app's domain separator.
@@ -67,7 +58,7 @@ func TypedDataSignHash(appDomainSeparator, contents [32]byte, desc *ContentsDesc
 
 // PersonalSignStructHash returns keccak256(PersonalSignTypehash ‖ hash) for an EIP-191 hash.
 func PersonalSignStructHash(hash [32]byte) *types.Hash {
-	return core.Keccak256(append(PersonalSignTypehash[:], hash[:]...))
+	return core.Keccak256(slices.Concat(PersonalSignTypehash[:], hash[:]))
 }
 
 // PersonalSignHash returns the digest the account's signer signs for an EIP-191 hash, under the account's own domain separator.
@@ -89,7 +80,7 @@ func DecodeTypedDataSignature(data []byte) (*TypedDataSignature, error) {
 		return nil, fmt.Errorf("erc7739: decodeTypedDataSignature: %w: %d bytes, need at least 66", ErrInvalidSignatureEncoding, len(data))
 	}
 	descrEnd := len(data) - 2
-	descrLen := int(binary.BigEndian.Uint16(data[descrEnd:]))
+	descrLen := int(ops.Tail[uint16](data))
 	if len(data) < 66+descrLen {
 		return nil, fmt.Errorf("erc7739: decodeTypedDataSignature: %w: description length %d overruns %d bytes", ErrInvalidSignatureEncoding, descrLen, len(data))
 	}
@@ -98,7 +89,7 @@ func DecodeTypedDataSignature(data []byte) (*TypedDataSignature, error) {
 	signatureEnd := separatorEnd - 32
 
 	return &TypedDataSignature{
-		Signature:           append([]byte{}, data[:signatureEnd]...),
+		Signature:           bytes.Clone(data[:signatureEnd]),
 		AppDomainSeparator:  [32]byte(data[signatureEnd:separatorEnd]),
 		Contents:            [32]byte(data[separatorEnd:contentsEnd]),
 		ContentsDescription: string(data[contentsEnd:descrEnd]),

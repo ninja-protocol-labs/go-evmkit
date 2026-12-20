@@ -159,13 +159,10 @@ func EncodeDelegateBySig(delegatee *types.Address, nonce, expiry *big.Int, sig *
 		return nil, fmt.Errorf("erc5805: encodeDelegateBySig: signature is nil or empty")
 	}
 
-	v := uint8(sig.LegacyV().Uint64())
-	r := make([]byte, 32)
-	sig.R().FillBytes(r)
-	s := make([]byte, 32)
-	sig.S().FillBytes(s)
+	v := sig.LegacyVByte()
+	r, s := sig.RBytes(), sig.SBytes()
 
-	data, err := delegateBySigFn.EncodeCall(delegatee, nonce, expiry, v, r, s)
+	data, err := delegateBySigFn.EncodeCall(delegatee, nonce, expiry, v, r[:], s[:])
 	if err != nil {
 		return nil, fmt.Errorf("erc5805: encodeDelegateBySig: %w", err)
 	}
@@ -184,10 +181,7 @@ func MapRevertError(err error) error {
 		return err
 	}
 
-	var sel abi.Selector
-	copy(sel[:], data[:4])
-
-	switch sel {
+	switch abi.Selector(data[:4]) {
 	case errExpiredSignature.Selector():
 		return fmt.Errorf("%w: %w", ErrExpiredSignature, err)
 	case errFutureLookup.Selector():

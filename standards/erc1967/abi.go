@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 )
@@ -75,12 +76,9 @@ func DecodeSlotAddress(word []byte) (*types.Address, error) {
 	if len(word) > 32 {
 		return nil, fmt.Errorf("erc1967: decodeSlotAddress: %w: %d bytes", ErrInvalidSlotValue, len(word))
 	}
-	var padded [32]byte
-	copy(padded[32-len(word):], word)
-	for _, b := range padded[:12] {
-		if b != 0 {
-			return nil, fmt.Errorf("erc1967: decodeSlotAddress: %w: 0x%x", ErrInvalidSlotValue, padded)
-		}
+	padded := ops.PadLeft(word, 32)
+	if !ops.AllBytesEqual(padded[:12], 0) {
+		return nil, fmt.Errorf("erc1967: decodeSlotAddress: %w: 0x%x", ErrInvalidSlotValue, padded)
 	}
 	addr := types.NewAddressFromBytes(padded[12:])
 	if addr.IsZero() {
@@ -179,10 +177,7 @@ func MapRevertError(err error) error {
 		return fmt.Errorf("%w: %w", ErrUnknown, err)
 	}
 
-	var sel abi.Selector
-	copy(sel[:], data[:4])
-
-	switch sel {
+	switch abi.Selector(data[:4]) {
 	case errERC1967InvalidImplementation.Selector():
 		return fmt.Errorf("%w: %w", ErrInvalidImplementation, err)
 	case errERC1967InvalidAdmin.Selector():

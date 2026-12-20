@@ -60,7 +60,7 @@ func (r *ERC4361Reader) Verify(ctx context.Context, opts *bind.CallOptions, req 
 		} else if raw, err := secp256k1.SignatureFromBytes(req.Signature[:secp256k1.SignatureCompactLen]); err == nil {
 			low, _ := raw.Normalize()
 			lowBytes := low.Bytes()
-			if lowSig, err := types.NewSignatureFromBytes(append(lowBytes[:], sig.Bytes()[secp256k1.SignatureCompactLen]^1)); err == nil {
+			if lowSig, err := types.NewSignatureFromBytes(append(lowBytes[:], sig.RecoveryID()^1)); err == nil {
 				if ok, err := core.VerifyAddress(digest, lowSig, m.Address); err == nil && ok {
 					return nil, fmt.Errorf("erc4361: verify: %w: high-s signature by %s (EIP-2)", ErrInvalidSignature, m.Address)
 				}

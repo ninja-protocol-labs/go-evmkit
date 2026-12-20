@@ -70,7 +70,7 @@ func AllBytesEqual(b []byte, v byte) bool {
 	return true
 }
 
-// FixedInt is the fixed-width integer types Tail and PutTail handle.
+// FixedInt is the fixed-width integer types Tail, PutTail, Append and IsPow2 handle.
 type FixedInt interface {
 	~int8 | ~int16 | ~int32 | ~int64 | ~uint8 | ~uint16 | ~uint32 | ~uint64
 }
@@ -93,6 +93,15 @@ func PutTail[T FixedInt](b []byte, v T) {
 		b[i] = byte(u)
 		u >>= 8
 	}
+}
+
+// Append appends v big-endian in sizeof(T) bytes to b.
+func Append[T FixedInt](b []byte, v T) []byte {
+	u := uint64(v)
+	for i := int(unsafe.Sizeof(v)) - 1; i >= 0; i-- {
+		b = append(b, byte(u>>(8*i)))
+	}
+	return b
 }
 
 // PadLeft returns a new n-byte slice with b right-aligned after zeros.

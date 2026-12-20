@@ -5,6 +5,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
@@ -36,7 +37,7 @@ func (r *TemporaryApproveRequest) Validate() error {
 		return fmt.Errorf("%w: spender is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Amount == nil || r.Amount.Sign() < 0 || r.Amount.BitLen() > 256 {
+	if !ops.IsUint(r.Amount, 256) {
 		return fmt.Errorf("%w: amount must be a uint256", bind.ErrInvalidRequest)
 	}
 

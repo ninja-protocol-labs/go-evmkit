@@ -87,9 +87,7 @@ func DecodeError(data []byte) error {
 		return fmt.Errorf("%w: %s", ErrUnknown, encoding.Hex.EncodePrefixed(data))
 	}
 
-	var sel abi.Selector
-	copy(sel[:], data[:4])
-	if sel != errReason.Selector() {
+	if !abi.Selector(data[:4]).Equal(errReason.Selector()) {
 		return fmt.Errorf("%w: %s", ErrUnknown, encoding.Hex.EncodePrefixed(data))
 	}
 
@@ -126,9 +124,7 @@ func MapRevertError(err error) error {
 		return err
 	}
 
-	var sel abi.Selector
-	copy(sel[:], data[:4])
-	if sel != errReason.Selector() {
+	if !abi.Selector(data[:4]).Equal(errReason.Selector()) {
 		return erc721.MapRevertError(err)
 	}
 

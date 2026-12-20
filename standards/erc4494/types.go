@@ -7,6 +7,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip712"
 )
@@ -57,15 +58,15 @@ func (p *Permit) Validate() error {
 		return fmt.Errorf("%w: spender is nil", bind.ErrInvalidRequest)
 	}
 
-	if p.TokenID == nil || p.TokenID.Sign() < 0 {
+	if p.TokenID == nil || ops.BigIsNegative(p.TokenID) {
 		return fmt.Errorf("%w: token id is nil or negative", bind.ErrInvalidRequest)
 	}
 
-	if p.Nonce == nil || p.Nonce.Sign() < 0 {
+	if p.Nonce == nil || ops.BigIsNegative(p.Nonce) {
 		return fmt.Errorf("%w: nonce is nil or negative", bind.ErrInvalidRequest)
 	}
 
-	if p.Deadline == nil || p.Deadline.Sign() < 0 {
+	if p.Deadline == nil || ops.BigIsNegative(p.Deadline) {
 		return fmt.Errorf("%w: deadline is nil or negative", bind.ErrInvalidRequest)
 	}
 
@@ -131,7 +132,7 @@ func (r *NoncesRequest) Validate() error {
 		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.TokenID == nil || r.TokenID.Sign() < 0 {
+	if r.TokenID == nil || ops.BigIsNegative(r.TokenID) {
 		return fmt.Errorf("%w: token id is nil or negative", bind.ErrInvalidRequest)
 	}
 
@@ -193,11 +194,11 @@ func (r *PermitRequest) Validate() error {
 		return fmt.Errorf("%w: spender is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.TokenID == nil || r.TokenID.Sign() < 0 {
+	if r.TokenID == nil || ops.BigIsNegative(r.TokenID) {
 		return fmt.Errorf("%w: token id is nil or negative", bind.ErrInvalidRequest)
 	}
 
-	if r.Deadline == nil || r.Deadline.Sign() < 0 {
+	if r.Deadline == nil || ops.BigIsNegative(r.Deadline) {
 		return fmt.Errorf("%w: deadline is nil or negative", bind.ErrInvalidRequest)
 	}
 

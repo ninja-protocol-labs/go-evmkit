@@ -5,6 +5,7 @@ package deploy
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
@@ -55,10 +56,7 @@ func (d *ContractDeployment) InitCode() ([]byte, error) {
 		return nil, fmt.Errorf("deploy: initCode: %w", err)
 	}
 
-	initCode := make([]byte, 0, len(d.Bytecode)+len(encodedArgs))
-	initCode = append(initCode, d.Bytecode...)
-	initCode = append(initCode, encodedArgs...)
-	return initCode, nil
+	return slices.Concat(d.Bytecode, encodedArgs), nil
 }
 
 // DeterministicContractDeployment is a ContractDeployment plus the CREATE2 salt.

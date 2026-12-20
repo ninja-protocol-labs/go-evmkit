@@ -2,6 +2,7 @@
 package eip2098
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 
@@ -44,7 +45,7 @@ func ToCompact(signature []byte) ([]byte, error) {
 		return nil, fmt.Errorf("eip2098: toCompact: %w: %d", ErrInvalidLength, len(signature))
 	}
 
-	normalized := append([]byte{}, signature...)
+	normalized := bytes.Clone(signature)
 	switch v := normalized[types.SignatureLength-1]; v {
 	case 0, 1:
 	case 27, 28:

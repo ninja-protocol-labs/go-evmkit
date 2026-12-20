@@ -77,6 +77,11 @@ func BigIsZero(x *big.Int) bool {
 	return x == nil || x.Sign() == 0
 }
 
+// BigIsNegative reports whether x is set and x < 0.
+func BigIsNegative(x *big.Int) bool {
+	return x != nil && x.Sign() < 0
+}
+
 // BigIsPositive reports whether x is set and x > 0.
 func BigIsPositive(x *big.Int) bool {
 	return x != nil && x.Sign() > 0

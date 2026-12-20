@@ -2,6 +2,7 @@ package ops
 
 import (
 	"math/big"
+	"math/bits"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -97,6 +98,7 @@ func TestSafeZeroAllocs(t *testing.T) {
 	require.Zero(t, testing.AllocsPerRun(100, func() { _, _ = SafeAddUint64(uint64(1)<<63, uint64(1)<<63) }))
 	require.Zero(t, testing.AllocsPerRun(100, func() { _, _ = SafeMulUint64(1<<32, 1<<32) }))
 	require.Zero(t, testing.AllocsPerRun(100, func() { _, _ = MulDivUint64(1<<40, 150, 100) }))
+	require.Zero(t, testing.AllocsPerRun(100, func() { _ = IsPow2(uint64(1) << 40) }))
 }
 
 func TestMulDivUint64(t *testing.T) {
@@ -154,5 +156,36 @@ func TestMulDivUint64MatchesBig(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+func TestIsPow2(t *testing.T) {
+	for i := range 64 {
+		require.True(t, IsPow2(uint64(1)<<i), "1<<%d", i)
+	}
+	for i := range 63 {
+		require.True(t, IsPow2(int64(1)<<i), "int64 1<<%d", i)
+	}
+	for _, x := range []uint64{0, 3, 5, 6, 7, 9, 12, 255, 1<<32 + 1, ^uint64(0), uint64(1)<<63 | 1} {
+		require.False(t, IsPow2(x), "%d", x)
+	}
+	for _, x := range []int64{0, -1, -2, -4, -1 << 62, -1 << 63, 3, 6} {
+		require.False(t, IsPow2(x), "%d", x)
+	}
+	require.True(t, IsPow2(uint8(128)))
+	require.False(t, IsPow2(int8(-128)))
+	require.True(t, IsPow2(int8(64)))
+	require.True(t, IsPow2(uint16(1<<15)))
+	require.False(t, IsPow2(int16(-1<<15)))
+	require.True(t, IsPow2(uint32(1<<31)))
+	require.False(t, IsPow2(int32(-1<<31)))
+}
+
+func TestIsPow2Exhaustive16Bit(t *testing.T) {
+	for x := range 1 << 16 {
+		u := uint16(x)
+		s := int16(u)
+		require.Equal(t, bits.OnesCount16(u) == 1, IsPow2(u), "uint16 %d", u)
+		require.Equal(t, s > 0 && bits.OnesCount16(u) == 1, IsPow2(s), "int16 %d", s)
 	}
 }

@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/cbor"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 )
 
 // ABI encodings EIP-205 defines, one bit each.
@@ -134,7 +135,7 @@ func jsonNumbersToCBOR(value any) (any, error) {
 	switch v := value.(type) {
 	case json.Number:
 		if n, ok := new(big.Int).SetString(v.String(), 10); ok {
-			if n.Sign() == 0 && strings.HasPrefix(v.String(), "-") {
+			if ops.BigIsZero(n) && strings.HasPrefix(v.String(), "-") {
 				return math.Copysign(0, -1), nil
 			}
 			return n, nil

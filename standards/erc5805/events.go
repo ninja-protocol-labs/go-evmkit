@@ -16,9 +16,7 @@ func ExtractDelegateChanges(logs []core.Log) ([]DelegateChangedEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !delegateChangedEvent.Matches(topic0) || len(log.Topics) != delegateChangedEvent.TopicCount() {
+		if !delegateChangedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != delegateChangedEvent.TopicCount() {
 			continue
 		}
 
@@ -54,9 +52,7 @@ func ExtractDelegateVotesChanges(logs []core.Log) ([]DelegateVotesChangedEvent, 
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !delegateVotesChangedEvent.Matches(topic0) || len(log.Topics) != delegateVotesChangedEvent.TopicCount() {
+		if !delegateVotesChangedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != delegateVotesChangedEvent.TopicCount() {
 			continue
 		}
 

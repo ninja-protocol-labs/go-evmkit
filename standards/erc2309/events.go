@@ -16,9 +16,7 @@ func ExtractConsecutiveTransfers(logs []core.Log) ([]ConsecutiveTransferEvent, e
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !consecutiveTransferEvent.Matches(topic0) || len(log.Topics) != consecutiveTransferEvent.TopicCount() {
+		if !consecutiveTransferEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != consecutiveTransferEvent.TopicCount() {
 			continue
 		}
 

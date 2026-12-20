@@ -124,8 +124,7 @@ func hashSharedSecret(k *types.PrivateKey, pub *types.PublicKey) ([32]byte, erro
 		return h, err
 	}
 	b := shared.Bytes()
-	copy(h[:], core.Keccak256(b[:]).Bytes())
-	return h, nil
+	return core.Keccak256(b[:]).Array(), nil
 }
 
 // stealthAddressOf returns the address of spending + h·G.

@@ -1,11 +1,14 @@
 package erc7579
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"math/big"
+	"slices"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc4337"
@@ -91,14 +94,7 @@ func EncodeSingleExecution(target *types.Address, value *big.Int, callData []byt
 	if target == nil {
 		target = types.ZeroAddress()
 	}
-	if value == nil {
-		value = new(big.Int)
-	}
-
-	out := make([]byte, 0, 52+len(callData))
-	out = append(out, target.Bytes()...)
-	out = append(out, value.FillBytes(make([]byte, 32))...)
-	return append(out, callData...), nil
+	return slices.Concat(target.Bytes(), ops.BigOrZero(value).FillBytes(make([]byte, 32)), callData), nil
 }
 
 // DecodeSingleExecution splits a CallTypeSingle executionCalldata into its target, value and callData.
@@ -107,7 +103,7 @@ func DecodeSingleExecution(data []byte) (*Execution, error) {
 		return nil, fmt.Errorf("erc7579: decodeSingleExecution: %d bytes, want at least 52", len(data))
 	}
 
-	return NewExecution(types.NewAddressFromBytes(data[:20]), new(big.Int).SetBytes(data[20:52]), append([]byte{}, data[52:]...)), nil
+	return NewExecution(types.NewAddressFromBytes(data[:20]), new(big.Int).SetBytes(data[20:52]), bytes.Clone(data[52:])), nil
 }
 
 // EncodeDelegatecallExecution returns abi.encodePacked(target, callData) for CallTypeDelegatecall, where a nil target encodes the zero address.
@@ -115,7 +111,7 @@ func EncodeDelegatecallExecution(target *types.Address, callData []byte) []byte 
 	if target == nil {
 		target = types.ZeroAddress()
 	}
-	return append(append(make([]byte, 0, 20+len(callData)), target.Bytes()...), callData...)
+	return slices.Concat(target.Bytes(), callData)
 }
 
 // DecodeDelegatecallExecution splits a CallTypeDelegatecall executionCalldata into its target and callData.
@@ -124,7 +120,7 @@ func DecodeDelegatecallExecution(data []byte) (*types.Address, []byte, error) {
 		return nil, nil, fmt.Errorf("erc7579: decodeDelegatecallExecution: %d bytes, want at least 20", len(data))
 	}
 
-	return types.NewAddressFromBytes(data[:20]), append([]byte{}, data[20:]...), nil
+	return types.NewAddressFromBytes(data[:20]), bytes.Clone(data[20:]), nil
 }
 
 // EncodeBatchExecution returns abi.encode(executions) for CallTypeBatch.
@@ -391,9 +387,7 @@ func DecodeIsValidSignatureWithSender(data []byte) ([4]byte, error) {
 
 // EncodePreCheck returns the calldata for preCheck(msgSender, value, msgData).
 func EncodePreCheck(msgSender *types.Address, value *big.Int, msgData []byte) ([]byte, error) {
-	if value == nil {
-		value = new(big.Int)
-	}
+	value = ops.BigOrZero(value)
 	if msgData == nil {
 		msgData = []byte{}
 	}

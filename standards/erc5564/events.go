@@ -16,9 +16,7 @@ func ExtractAnnouncements(logs []core.Log) ([]AnnouncementEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !announcementEvent.Matches(topic0) || len(log.Topics) != announcementEvent.TopicCount() {
+		if !announcementEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != announcementEvent.TopicCount() {
 			continue
 		}
 

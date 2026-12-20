@@ -90,7 +90,7 @@ func (s *Signature) Bytes() []byte {
 // LegacyBytes returns the recoverable encoding, r ∥ s ∥ v, with v in its legacy (27/28) form.
 func (s *Signature) LegacyBytes() []byte {
 	b := s.Bytes()
-	b[SignatureLength-1] = byte(s.LegacyV().Uint64())
+	b[SignatureLength-1] = s.LegacyVByte()
 	return b
 }
 
@@ -135,7 +135,12 @@ func (s *Signature) RecoveryID() byte {
 
 // LegacyV returns the recovery id encoded as a pre-EIP-155 legacy transaction v value.
 func (s *Signature) LegacyV() *big.Int {
-	return big.NewInt(int64(s.v) + 27)
+	return big.NewInt(int64(s.LegacyVByte()))
+}
+
+// LegacyVByte returns the legacy v as a byte, RecoveryID() + 27, the uint8 v that permit-style calls take.
+func (s *Signature) LegacyVByte() byte {
+	return s.v + 27
 }
 
 // EIP155V returns the recovery id encoded as an EIP-155 transaction v value for the given chain id.

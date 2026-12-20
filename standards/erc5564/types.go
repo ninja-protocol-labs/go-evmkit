@@ -4,9 +4,11 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"slices"
 	"strings"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
@@ -107,7 +109,7 @@ func (m *MetaAddress) Bytes() []byte {
 	if m.Spending.Equal(m.Viewing) {
 		return m.Spending.Bytes()
 	}
-	return append(m.Spending.Bytes(), m.Viewing.Bytes()...)
+	return slices.Concat(m.Spending.Bytes(), m.Viewing.Bytes())
 }
 
 // URI returns st:<shortName>:0x<keys>, shortName being the chain's ERC-3770 short name such as eth.
@@ -161,7 +163,7 @@ func (m *Metadata) Validate() error {
 		return fmt.Errorf("%w: token is nil", ErrInvalidMetadata)
 	}
 
-	if m.Amount == nil || m.Amount.Sign() < 0 || m.Amount.BitLen() > 256 {
+	if !ops.IsUint(m.Amount, 256) {
 		return fmt.Errorf("%w: amount must be a uint256", ErrInvalidMetadata)
 	}
 
@@ -196,7 +198,7 @@ func (r *AnnounceRequest) Validate() error {
 		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.SchemeID == nil || r.SchemeID.Sign() < 0 || r.SchemeID.BitLen() > 256 {
+	if !ops.IsUint(r.SchemeID, 256) {
 		return fmt.Errorf("%w: schemeId must be a uint256", bind.ErrInvalidRequest)
 	}
 

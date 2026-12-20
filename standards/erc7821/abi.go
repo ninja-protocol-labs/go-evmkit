@@ -206,9 +206,7 @@ func DecodeExecute(calldata []byte) (Mode, []byte, error) {
 		return Mode{}, nil, fmt.Errorf("erc7821: decodeExecute: unexpected executionData type %T", out[1])
 	}
 
-	var mode Mode
-	copy(mode[:], modeBytes)
-	return mode, executionData, nil
+	return Mode(modeBytes), executionData, nil
 }
 
 // EncodeSupportsExecutionMode returns the calldata for supportsExecutionMode(mode).
@@ -241,10 +239,7 @@ func MapRevertError(err error) error {
 		return err
 	}
 
-	var sel abi.Selector
-	copy(sel[:], data)
-
-	switch sel {
+	switch abi.Selector(data) {
 	case errUnsupportedExecutionMode.Selector():
 		return fmt.Errorf("%w: %w", ErrUnsupportedExecutionMode, err)
 	case errBatchOfBatchesDecodingError.Selector():

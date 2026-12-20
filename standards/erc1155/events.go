@@ -16,9 +16,7 @@ func ExtractTransfers(logs []core.Log) ([]TransferSingleEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !transferSingleEvent.Matches(topic0) || len(log.Topics) != transferSingleEvent.TopicCount() {
+		if !transferSingleEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != transferSingleEvent.TopicCount() {
 			continue
 		}
 
@@ -62,9 +60,7 @@ func ExtractTransferBatches(logs []core.Log) ([]TransferBatchEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !transferBatchEvent.Matches(topic0) || len(log.Topics) != transferBatchEvent.TopicCount() {
+		if !transferBatchEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != transferBatchEvent.TopicCount() {
 			continue
 		}
 
@@ -124,9 +120,7 @@ func ExtractApprovalForAll(logs []core.Log) ([]ApprovalForAllEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !approvalForAllEvent.Matches(topic0) || len(log.Topics) != approvalForAllEvent.TopicCount() {
+		if !approvalForAllEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != approvalForAllEvent.TopicCount() {
 			continue
 		}
 
@@ -162,9 +156,7 @@ func ExtractURI(logs []core.Log) ([]URIEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !uriEvent.Matches(topic0) || len(log.Topics) != uriEvent.TopicCount() {
+		if !uriEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != uriEvent.TopicCount() {
 			continue
 		}
 

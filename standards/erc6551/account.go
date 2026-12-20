@@ -1,11 +1,12 @@
 package erc6551
 
 import (
-	"bytes"
 	"fmt"
 	"math/big"
+	"slices"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip1014"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip1167"
@@ -41,7 +42,7 @@ func (b *Binding) CreationCode() ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	return append(append(make([]byte, 0, len(creationPrefix)+len(runtime)), creationPrefix...), runtime...), nil
+	return slices.Concat(creationPrefix, runtime), nil
 }
 
 // Address returns the account the registry at registry derives for b, as its account function does.
@@ -60,7 +61,7 @@ func (b *Binding) Address(registry *types.Address) (*types.Address, error) {
 // ParseBinding reads a deployed account's code back into its Binding, with ok false for code the registry did not lay out.
 func ParseBinding(code []byte) (*Binding, bool) {
 	implementation, args, ok := eip1167.ParseClone(code)
-	if !ok || len(args) != 128 || !bytes.Equal(args[64:76], make([]byte, 12)) {
+	if !ok || len(args) != 128 || !ops.AllBytesEqual(args[64:76], 0) {
 		return nil, false
 	}
 	return NewBinding(implementation, [32]byte(args[:32]), new(big.Int).SetBytes(args[32:64]), types.NewAddressFromBytes(args[76:96]), new(big.Int).SetBytes(args[96:])), true

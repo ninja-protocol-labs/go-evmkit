@@ -418,7 +418,43 @@ func TestBytesZeroAllocs(t *testing.T) {
 		"PutTail[uint16]": func() { PutTail(word, uint16(0x7f)) },
 		"PutTail[int32]":  func() { PutTail(word, int32(0x7f)) },
 		"PutTail[uint64]": func() { PutTail(word, uint64(0x7f)) },
+		"Append[uint16]":  func() { _ = Append(word[:0], uint16(0x7f)) },
+		"Append[int64]":   func() { _ = Append(word[:0], int64(-1)) },
 	} {
 		require.Zero(t, testing.AllocsPerRun(100, f), name)
+	}
+}
+
+func TestAppend(t *testing.T) {
+	require.Equal(t, []byte{0x12, 0x34}, Append(nil, uint16(0x1234)))
+	require.Equal(t, []byte{0xaa, 0x12, 0x34}, Append([]byte{0xaa}, uint16(0x1234)))
+	require.Equal(t, []byte{0xff}, Append(nil, int8(-1)))
+	require.Equal(t, []byte{0x80, 0x00}, Append(nil, int16(-1<<15)))
+	require.Equal(t, []byte{0xde, 0xad, 0xbe, 0xef}, Append(nil, uint32(0xdeadbeef)))
+	require.Equal(t, []byte{0xff, 0xff, 0xff, 0xfe}, Append(nil, int32(-2)))
+	require.Equal(t, []byte{0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08}, Append(nil, uint64(0x0102030405060708)))
+	require.Equal(t, []byte{0x80, 0, 0, 0, 0, 0, 0, 0}, Append(nil, int64(-1<<63)))
+
+	b := make([]byte, 2, 16)
+	b[0], b[1] = 0xaa, 0xbb
+	r := Append(b, uint32(1))
+	require.Equal(t, []byte{0xaa, 0xbb, 0, 0, 0, 1}, r)
+	require.Equal(t, []byte{0xaa, 0xbb}, b)
+}
+
+func TestAppendMatchesBinary(t *testing.T) {
+	for _, v := range []uint64{0, 1, 0xff, 0x100, 0xffff, 0x10000, 0xffffffff, 0x100000000, ^uint64(0), uint64(1) << 63} {
+		require.Equal(t, binary.BigEndian.AppendUint16(nil, uint16(v)), Append(nil, uint16(v)), "%#x", v)
+		require.Equal(t, binary.BigEndian.AppendUint32(nil, uint32(v)), Append(nil, uint32(v)), "%#x", v)
+		require.Equal(t, binary.BigEndian.AppendUint64(nil, v), Append(nil, v), "%#x", v)
+		require.Equal(t, binary.BigEndian.AppendUint64(nil, v), Append(nil, int64(v)), "%#x", v)
+		require.Equal(t, []byte{byte(v)}, Append(nil, uint8(v)), "%#x", v)
+	}
+}
+
+func TestAppendRoundTripsTail(t *testing.T) {
+	for v := range 1 << 16 {
+		require.Equal(t, uint16(v), Tail[uint16](Append([]byte{0x99}, uint16(v))))
+		require.Equal(t, int16(v), Tail[int16](Append(nil, int16(v))))
 	}
 }

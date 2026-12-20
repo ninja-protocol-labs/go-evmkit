@@ -1,9 +1,11 @@
 package erc2771
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"math/big"
+	"slices"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
@@ -51,7 +53,7 @@ func AppendSender(data []byte, sender *types.Address) ([]byte, error) {
 	if sender == nil {
 		return nil, fmt.Errorf("erc2771: appendSender: sender is nil")
 	}
-	return append(append(make([]byte, 0, len(data)+types.AddressLength), data...), sender.Bytes()...), nil
+	return slices.Concat(data, sender.Bytes()), nil
 }
 
 // SplitSender splits forwarded calldata into the original data and the appended sender, which is only meaningful when the caller is a trusted forwarder.
@@ -60,7 +62,7 @@ func SplitSender(data []byte) ([]byte, *types.Address, error) {
 		return nil, nil, fmt.Errorf("erc2771: splitSender: calldata is %d bytes, shorter than an address", len(data))
 	}
 	cut := len(data) - types.AddressLength
-	return append([]byte{}, data[:cut]...), types.NewAddressFromBytes(data[cut:]), nil
+	return bytes.Clone(data[:cut]), types.NewAddressFromBytes(data[cut:]), nil
 }
 
 // EncodeIsTrustedForwarder returns the calldata for isTrustedForwarder(forwarder).
@@ -179,9 +181,7 @@ func ExtractExecutedForwardRequests(logs []core.Log) ([]ExecutedForwardRequestEv
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !executedForwardRequestEvent.Matches(topic0) || len(log.Topics) != executedForwardRequestEvent.TopicCount() {
+		if !executedForwardRequestEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != executedForwardRequestEvent.TopicCount() {
 			continue
 		}
 
@@ -216,10 +216,7 @@ func DecodeError(data []byte) error {
 		return fmt.Errorf("%w: %s", ErrUnknown, encoding.Hex.EncodePrefixed(data))
 	}
 
-	var sel abi.Selector
-	copy(sel[:], data[:4])
-
-	switch sel {
+	switch abi.Selector(data[:4]) {
 	case errNoRefundReceiver.Selector():
 		return ErrNoRefundReceiver
 	case errFailedCall.Selector():

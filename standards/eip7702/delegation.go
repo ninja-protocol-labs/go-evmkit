@@ -3,6 +3,7 @@ package eip7702
 import (
 	"bytes"
 	"fmt"
+	"slices"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
@@ -18,9 +19,7 @@ func EncodeDelegation(delegate *types.Address) ([]byte, error) {
 		return nil, fmt.Errorf("eip7702: encodeDelegation: %w", ErrInvalidDelegate)
 	}
 
-	code := make([]byte, 0, DelegationLength)
-	code = append(code, delegationPrefix[:]...)
-	return append(code, delegate.Bytes()...), nil
+	return slices.Concat(delegationPrefix[:], delegate.Bytes()), nil
 }
 
 // ParseDelegation returns the delegate when code is exactly a delegation designator.

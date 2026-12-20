@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"slices"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip1014"
 )
@@ -37,11 +39,7 @@ func EncodeRuntime(implementation *types.Address, args []byte) ([]byte, error) {
 		return nil, fmt.Errorf("eip1167: encodeRuntime: %w: %d bytes", ErrArgsTooLong, len(args))
 	}
 
-	code := make([]byte, 0, RuntimeLength+len(args))
-	code = append(code, runtimePrefix...)
-	code = append(code, implementation.Bytes()...)
-	code = append(code, runtimeSuffix...)
-	return append(code, args...), nil
+	return slices.Concat(runtimePrefix, implementation.Bytes(), runtimeSuffix, args), nil
 }
 
 // ParseClone returns the implementation and immutable args when code is a minimal proxy, with or without args.
@@ -49,7 +47,7 @@ func ParseClone(code []byte) (*types.Address, []byte, bool) {
 	if len(code) < RuntimeLength || !bytes.HasPrefix(code, runtimePrefix) || !bytes.Equal(code[30:RuntimeLength], runtimeSuffix) {
 		return nil, nil, false
 	}
-	return types.NewAddressFromBytes(code[10:30]), append([]byte{}, code[RuntimeLength:]...), true
+	return types.NewAddressFromBytes(code[10:30]), bytes.Clone(code[RuntimeLength:]), true
 }
 
 // CreationCode returns the init code OpenZeppelin Clones.clone and cloneDeterministic deploy.
@@ -58,7 +56,7 @@ func CreationCode(implementation *types.Address) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("eip1167: creationCode: %w", err)
 	}
-	return append(append([]byte{}, creationPrefix...), runtime...), nil
+	return slices.Concat(creationPrefix, runtime), nil
 }
 
 // CreationCodeWithImmutableArgs returns the init code OpenZeppelin Clones.cloneWithImmutableArgs deploys, which differs from CreationCode even for empty args.
@@ -69,7 +67,7 @@ func CreationCodeWithImmutableArgs(implementation *types.Address, args []byte) (
 	}
 	size := len(runtime)
 	code := make([]byte, 0, 3+len(argsPrefix)+size)
-	code = append(code, 0x61, byte(size>>8), byte(size))
+	code = ops.Append(append(code, 0x61), uint16(size))
 	code = append(code, argsPrefix...)
 	return append(code, runtime...), nil
 }

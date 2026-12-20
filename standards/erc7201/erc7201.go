@@ -15,8 +15,7 @@ func Slot(id string) [32]byte {
 	var word [32]byte
 	n.FillBytes(word[:])
 
-	var slot [32]byte
-	copy(slot[:], core.Keccak256(word[:]).Bytes())
+	slot := core.Keccak256(word[:]).Array()
 	slot[31] = 0
 	return slot
 }

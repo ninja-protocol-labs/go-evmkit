@@ -15,9 +15,7 @@ func ExtractOwnershipTransfers(logs []core.Log) ([]OwnershipTransferredEvent, er
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !ownershipTransferredEvent.Matches(topic0) || len(log.Topics) != ownershipTransferredEvent.TopicCount() {
+		if !ownershipTransferredEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != ownershipTransferredEvent.TopicCount() {
 			continue
 		}
 

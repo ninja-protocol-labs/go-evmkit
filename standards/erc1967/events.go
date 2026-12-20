@@ -15,9 +15,7 @@ func ExtractUpgraded(logs []core.Log) ([]UpgradedEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !upgradedEvent.Matches(topic0) || len(log.Topics) != upgradedEvent.TopicCount() {
+		if !upgradedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != upgradedEvent.TopicCount() {
 			continue
 		}
 
@@ -45,9 +43,7 @@ func ExtractAdminChanged(logs []core.Log) ([]AdminChangedEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !adminChangedEvent.Matches(topic0) || len(log.Topics) != adminChangedEvent.TopicCount() {
+		if !adminChangedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != adminChangedEvent.TopicCount() {
 			continue
 		}
 
@@ -79,9 +75,7 @@ func ExtractBeaconUpgraded(logs []core.Log) ([]BeaconUpgradedEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !beaconUpgradedEvent.Matches(topic0) || len(log.Topics) != beaconUpgradedEvent.TopicCount() {
+		if !beaconUpgradedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != beaconUpgradedEvent.TopicCount() {
 			continue
 		}
 

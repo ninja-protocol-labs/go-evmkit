@@ -1,12 +1,13 @@
 package erc7739
 
 import (
-	"encoding/binary"
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip712"
 )
@@ -93,7 +94,7 @@ func (d *ContentsDescription) Validate() error {
 	if d.Name == "" {
 		return fmt.Errorf("%w: contents name is empty", ErrInvalidContentsDescription)
 	}
-	if first := d.Name[0]; (first >= 'a' && first <= 'z') || first == '(' {
+	if first := d.Name[0]; ops.IsLower(first) || first == '(' {
 		return fmt.Errorf("%w: contents name %q starts with %q", ErrInvalidContentsDescription, d.Name, first)
 	}
 	if i := strings.IndexAny(d.Name, ", ()\x00"); i >= 0 {
@@ -153,12 +154,7 @@ func (s *TypedDataSignature) Encode() ([]byte, error) {
 		return nil, fmt.Errorf("erc7739: encodeTypedDataSignature: %w", err)
 	}
 
-	out := make([]byte, 0, len(s.Signature)+64+len(s.ContentsDescription)+2)
-	out = append(out, s.Signature...)
-	out = append(out, s.AppDomainSeparator[:]...)
-	out = append(out, s.Contents[:]...)
-	out = append(out, s.ContentsDescription...)
-	return binary.BigEndian.AppendUint16(out, uint16(len(s.ContentsDescription))), nil
+	return ops.Append(slices.Concat(s.Signature, s.AppDomainSeparator[:], s.Contents[:], []byte(s.ContentsDescription)), uint16(len(s.ContentsDescription))), nil
 }
 
 // AppHash returns eip712.TypedDataHash(AppDomainSeparator, Contents), the hash an app passes to isValidSignature with this signature.

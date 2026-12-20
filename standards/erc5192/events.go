@@ -15,9 +15,7 @@ func ExtractLocks(logs []core.Log) ([]LockedEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !lockedEvent.Matches(topic0) || len(log.Topics) != lockedEvent.TopicCount() {
+		if !lockedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != lockedEvent.TopicCount() {
 			continue
 		}
 
@@ -45,9 +43,7 @@ func ExtractUnlocks(logs []core.Log) ([]UnlockedEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !unlockedEvent.Matches(topic0) || len(log.Topics) != unlockedEvent.TopicCount() {
+		if !unlockedEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != unlockedEvent.TopicCount() {
 			continue
 		}
 

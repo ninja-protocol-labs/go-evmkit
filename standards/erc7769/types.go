@@ -7,6 +7,7 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc4337"
@@ -122,7 +123,7 @@ func (r *SendUserOperationRequest) Validate() error {
 	}
 
 	if r.Authorization != nil {
-		if r.Authorization.ChainID == nil || r.Authorization.ChainID.Sign() < 0 || r.Authorization.ChainID.BitLen() > 256 {
+		if !ops.IsUint(r.Authorization.ChainID, 256) {
 			return fmt.Errorf("authorization: %w: chain id is nil or out of uint256 range", bind.ErrInvalidRequest)
 		}
 		if r.Authorization.Address == nil {
@@ -177,33 +178,21 @@ func (r *EstimateUserOperationGasRequest) Validate() error {
 	}
 
 	op := *r.Op
-	if op.CallGasLimit == nil {
-		op.CallGasLimit = new(big.Int)
-	}
-	if op.VerificationGasLimit == nil {
-		op.VerificationGasLimit = new(big.Int)
-	}
-	if op.PreVerificationGas == nil {
-		op.PreVerificationGas = new(big.Int)
-	}
-	if op.MaxFeePerGas == nil {
-		op.MaxFeePerGas = new(big.Int)
-	}
-	if op.MaxPriorityFeePerGas == nil {
-		op.MaxPriorityFeePerGas = new(big.Int)
-	}
-	if op.Paymaster != nil && op.PaymasterVerificationGasLimit == nil {
-		op.PaymasterVerificationGasLimit = new(big.Int)
-	}
-	if op.Paymaster != nil && op.PaymasterPostOpGasLimit == nil {
-		op.PaymasterPostOpGasLimit = new(big.Int)
+	op.CallGasLimit = ops.BigOrZero(op.CallGasLimit)
+	op.VerificationGasLimit = ops.BigOrZero(op.VerificationGasLimit)
+	op.PreVerificationGas = ops.BigOrZero(op.PreVerificationGas)
+	op.MaxFeePerGas = ops.BigOrZero(op.MaxFeePerGas)
+	op.MaxPriorityFeePerGas = ops.BigOrZero(op.MaxPriorityFeePerGas)
+	if op.Paymaster != nil {
+		op.PaymasterVerificationGasLimit = ops.BigOrZero(op.PaymasterVerificationGasLimit)
+		op.PaymasterPostOpGasLimit = ops.BigOrZero(op.PaymasterPostOpGasLimit)
 	}
 	if err := op.Validate(); err != nil {
 		return fmt.Errorf("op: %w", err)
 	}
 
 	if r.Authorization != nil {
-		if r.Authorization.ChainID == nil || r.Authorization.ChainID.Sign() < 0 || r.Authorization.ChainID.BitLen() > 256 {
+		if !ops.IsUint(r.Authorization.ChainID, 256) {
 			return fmt.Errorf("authorization: %w: chain id is nil or out of uint256 range", bind.ErrInvalidRequest)
 		}
 		if r.Authorization.Address == nil {
@@ -477,19 +466,15 @@ func (j *userOperationJSON) userOperation() (*erc4337.UserOperation, *core.Autho
 	if err != nil {
 		return nil, nil, fmt.Errorf("eip7702Auth: s: %w", err)
 	}
-	if yParity > 1 || r.BitLen() > 256 || s.BitLen() > 256 {
+	if yParity > 1 || !ops.IsUint(r, 256) || !ops.IsUint(s, 256) {
 		return nil, nil, fmt.Errorf("eip7702Auth: signature out of range")
 	}
 
 	auth := core.NewAuthorization(chainID, delegate, authNonce)
-	if r.Sign() == 0 && s.Sign() == 0 {
+	if ops.BigIsZero(r) && ops.BigIsZero(s) {
 		return op, auth, nil
 	}
-	sig := make([]byte, types.SignatureLength)
-	r.FillBytes(sig[:32])
-	s.FillBytes(sig[32:64])
-	sig[64] = byte(yParity)
-	if auth.Signature, err = types.NewSignatureFromBytes(sig); err != nil {
+	if auth.Signature, err = types.NewSignatureFromRSV(r, s, byte(yParity)); err != nil {
 		return nil, nil, fmt.Errorf("eip7702Auth: %w", err)
 	}
 	return op, auth, nil
@@ -618,11 +603,11 @@ func (j *userOperationReceiptJSON) userOperationReceipt() (*UserOperationReceipt
 			return nil, fmt.Errorf("success is %t but UserOperationEvent says %t", *j.Success, event.Success)
 		case !event.Sender.Equal(sender):
 			return nil, fmt.Errorf("sender is %s but UserOperationEvent says %s", sender, event.Sender)
-		case event.Nonce.Cmp(nonce) != 0:
+		case !ops.BigEq(event.Nonce, nonce):
 			return nil, fmt.Errorf("nonce is %s but UserOperationEvent says %s", nonce, event.Nonce)
-		case event.ActualGasCost.Cmp(actualGasCost) != 0:
+		case !ops.BigEq(event.ActualGasCost, actualGasCost):
 			return nil, fmt.Errorf("actualGasCost is %s but UserOperationEvent says %s", actualGasCost, event.ActualGasCost)
-		case event.ActualGasUsed.Cmp(actualGasUsed) != 0:
+		case !ops.BigEq(event.ActualGasUsed, actualGasUsed):
 			return nil, fmt.Errorf("actualGasUsed is %s but UserOperationEvent says %s", actualGasUsed, event.ActualGasUsed)
 		case (paymaster == nil) != (eventPaymaster == nil) || paymaster != nil && !paymaster.Equal(eventPaymaster):
 			return nil, fmt.Errorf("paymaster is %v but UserOperationEvent says %v", paymaster, eventPaymaster)

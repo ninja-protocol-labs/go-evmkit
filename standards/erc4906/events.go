@@ -15,9 +15,7 @@ func ExtractMetadataUpdates(logs []core.Log) ([]MetadataUpdateEvent, error) {
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !metadataUpdateEvent.Matches(topic0) || len(log.Topics) != metadataUpdateEvent.TopicCount() {
+		if !metadataUpdateEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != metadataUpdateEvent.TopicCount() {
 			continue
 		}
 
@@ -45,9 +43,7 @@ func ExtractBatchMetadataUpdates(logs []core.Log) ([]BatchMetadataUpdateEvent, e
 		if len(log.Topics) == 0 || log.Topics[0] == nil {
 			continue
 		}
-		var topic0 abi.Topic
-		copy(topic0[:], log.Topics[0].Bytes())
-		if !batchMetadataUpdateEvent.Matches(topic0) || len(log.Topics) != batchMetadataUpdateEvent.TopicCount() {
+		if !batchMetadataUpdateEvent.Matches(abi.Topic(log.Topics[0].Array())) || len(log.Topics) != batchMetadataUpdateEvent.TopicCount() {
 			continue
 		}
 

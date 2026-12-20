@@ -27,3 +27,8 @@ func MulDivUint64(a, b, c uint64) (uint64, bool) {
 	q, _ := bits.Div64(hi, lo, c)
 	return q, true
 }
+
+// IsPow2 reports whether x is a positive power of two, x > 0 && x&(x-1) == 0.
+func IsPow2[T FixedInt](x T) bool {
+	return x > 0 && x&(x-1) == 0
+}
