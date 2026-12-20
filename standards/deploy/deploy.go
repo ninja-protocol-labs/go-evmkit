@@ -46,6 +46,10 @@ func NewContractDeployment(code []byte, constructor abi.Types, args []any) *Cont
 
 // InitCode returns Bytecode followed by Args ABI-encoded per Constructor.
 func (d *ContractDeployment) InitCode() ([]byte, error) {
+	if d == nil {
+		return nil, fmt.Errorf("deploy: initCode: %w: deployment is nil", bind.ErrInvalidRequest)
+	}
+
 	encodedArgs, err := abi.Pack(d.Constructor, d.Args...)
 	if err != nil {
 		return nil, fmt.Errorf("deploy: initCode: %w", err)
