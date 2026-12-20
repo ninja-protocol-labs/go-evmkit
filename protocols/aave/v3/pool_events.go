@@ -265,7 +265,8 @@ func ExtractReserveUsedAsCollateralDisabled(logs []core.Log) ([]ReserveUsedAsCol
 	return events, nil
 }
 
-// ExtractLiquidationCalls pulls every LiquidationCall log out of logs from any Aave V3 Pool and fails the whole call on one malformed match, so pass only non-removed logs from trusted contracts.
+// ExtractLiquidationCalls decodes logs matching LiquidationCall's signature and four topics from any address, skipping other topic counts and failing on bad data.
+// Filter by Pool address and Removed first, and keep each source log to match its block and log index.
 func ExtractLiquidationCalls(logs []core.Log) ([]LiquidationCallEvent, error) {
 	var events []LiquidationCallEvent
 	for i, log := range logs {

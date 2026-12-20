@@ -401,7 +401,13 @@ func (s *UiPoolDataProviderSuite) Test08UserReservesMatchTokensAndPool() {
 			s.Require().Zero(u.ScaledATokenBalance.Cmp(scaled), "%s %s scaled aToken", user, r.Symbol)
 			debt, err := debtToken.ScaledBalanceOf(ctx, s.opts, NewDebtTokenUserRequest(r.VariableDebtTokenAddress, user))
 			s.Require().NoError(err)
-			s.Require().Zero(u.ScaledVariableDebt.Cmp(debt), "%s %s scaled debt", user, r.Symbol)
+			borrowingByIndex, err := userCfg.IsBorrowing(uint16(i))
+			s.Require().NoError(err)
+			if borrowingByIndex {
+				s.Require().Zero(u.ScaledVariableDebt.Cmp(debt), "%s %s scaled debt", user, r.Symbol)
+			} else {
+				s.Require().Zero(u.ScaledVariableDebt.Sign(), "%s %s debt is skipped when the borrow bit at list index %d is off", user, r.Symbol, i)
+			}
 
 			byIndex, err := userCfg.IsUsingAsCollateral(uint16(i))
 			s.Require().NoError(err)

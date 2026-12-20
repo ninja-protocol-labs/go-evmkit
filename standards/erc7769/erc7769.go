@@ -110,6 +110,7 @@ func New(c rpc.Client) *Bundler {
 }
 
 // WithShortEIP7702Marker sends the EIP-7702 factory marker as ERC-7769's recommended "0x7702" instead of the 20-byte address Alchemy requires.
+// It changes b in place, so call it before sharing b and use separate Bundlers for different providers.
 func (b *Bundler) WithShortEIP7702Marker() *Bundler {
 	b.shortEIP7702Marker = true
 	return b

@@ -120,7 +120,7 @@ func (w *ATokenWriter) TransferFrom(ctx context.Context, opts *bind.TransactOpti
 	return signed, nil
 }
 
-// Permit sends permit(owner, spender, value, deadline, v, r, s) on the aToken, signed by opts.Signer.
+// Permit sends permit(owner, spender, value, deadline, v, r, s) with req.Signature from the owner, while opts.Signer sends and pays for the transaction.
 func (w *ATokenWriter) Permit(ctx context.Context, opts *bind.TransactOptions, req *erc2612.PermitRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("aavev3: permit: %w", err)

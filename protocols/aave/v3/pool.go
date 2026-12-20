@@ -13,7 +13,7 @@ type IPool interface {
 	IPoolWriter
 }
 
-// Pool calls any Aave V3 Pool proxy over a Client.
+// Pool calls any Aave V3 Pool proxy over a Client, so build it with NewPool and do not replace its embedded clients.
 type Pool struct {
 	*PoolReader
 	*PoolWriter

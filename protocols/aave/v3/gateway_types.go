@@ -31,7 +31,8 @@ func (r *GatewayRequest) Validate() error {
 	return nil
 }
 
-// DepositETHRequest is depositETH's input on the gateway Contract: Amount is sent as msg.value and supplied to Pool for OnBehalfOf.
+// DepositETHRequest is depositETH's input on the gateway Contract, sending Amount as msg.value to supply WETH for OnBehalfOf.
+// Current gateways ignore Pool and use the POOL() they were deployed with, so compare it with the gateway's Pool getter before sending.
 type DepositETHRequest struct {
 	Contract     *types.Address
 	Pool         *types.Address
@@ -99,6 +100,7 @@ func (r *DepositETHRequest) Validate() error {
 }
 
 // WithdrawETHRequest is withdrawETH's input on the gateway Contract, where MaxAmount withdraws the whole aWETH balance.
+// Pool is ignored by current gateways in favor of their deployed POOL() (see DepositETHRequest).
 type WithdrawETHRequest struct {
 	Contract *types.Address
 	Pool     *types.Address
@@ -164,6 +166,7 @@ func (r *WithdrawETHRequest) Validate() error {
 }
 
 // RepayETHRequest is repayETH's input on the gateway Contract, where Amount caps the repayment and MaxAmount repays the whole variable debt.
+// Pool is ignored by current gateways in favor of their deployed POOL() (see DepositETHRequest).
 type RepayETHRequest struct {
 	Contract   *types.Address
 	Pool       *types.Address
@@ -229,6 +232,7 @@ func (r *RepayETHRequest) Validate() error {
 }
 
 // BorrowETHRequest is borrowETH's input on the gateway Contract, borrowing at the variable rate against the signer's delegation.
+// Pool is ignored by current gateways in favor of their deployed POOL() (see DepositETHRequest).
 type BorrowETHRequest struct {
 	Contract     *types.Address
 	Pool         *types.Address
@@ -286,6 +290,7 @@ func (r *BorrowETHRequest) Validate() error {
 }
 
 // WithdrawETHWithPermitRequest is withdrawETHWithPermit's input on the gateway Contract, where Signature is an aWETH permit for Amount to the gateway.
+// Pool is ignored by current gateways in favor of their deployed POOL() (see DepositETHRequest).
 type WithdrawETHWithPermitRequest struct {
 	Contract  *types.Address
 	Pool      *types.Address

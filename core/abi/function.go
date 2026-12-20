@@ -7,9 +7,7 @@ import (
 	"github.com/ninja-protocol-labs/go-lib-cryptography/keccak"
 )
 
-// Function describes a Solidity contract function by its input and output
-// types, so calldata can be built and returned values decoded without
-// parsing a signature string.
+// Function describes a Solidity function by its input and output types, and is read-only after NewFunction since the selector is cached.
 type Function struct {
 	Name    string
 	Inputs  Types
@@ -75,9 +73,7 @@ func (f *Function) EncodeCall(args ...any) ([]byte, error) {
 	return append(sel[:], packed...), nil
 }
 
-// EncodeReturn encodes a function's return values according to Outputs,
-// e.g. to build synthetic eth_call return data for mocking or simulation
-// — the inverse of DecodeReturn.
+// EncodeReturn encodes return values by Outputs, the inverse of DecodeReturn, e.g. for mocked eth_call results.
 func (f *Function) EncodeReturn(args ...any) ([]byte, error) {
 	packed, err := Pack(f.Outputs, args...)
 	if err != nil {
@@ -86,9 +82,7 @@ func (f *Function) EncodeReturn(args ...any) ([]byte, error) {
 	return packed, nil
 }
 
-// DecodeCall decodes a full function call (as produced by EncodeCall):
-// its leading 4-byte selector must match f.Selector(), and the remaining
-// bytes are decoded according to Inputs.
+// DecodeCall decodes calldata from EncodeCall, requiring f.Selector() first and decoding the rest by Inputs.
 func (f *Function) DecodeCall(calldata []byte) ([]any, error) {
 	if len(calldata) < 4 {
 		return nil, fmt.Errorf("%w: calldata must be at least 4 bytes, got %d", ErrByteLengthMismatch, len(calldata))
@@ -133,9 +127,7 @@ func (f *Function) DecodeSingleReturn[T any](data []byte) (T, error) {
 	return v, nil
 }
 
-// DecodeSingleReturnAs is DecodeSingleReturn followed by convert, for a
-// single return value that needs wrapping into a domain type (e.g. a raw
-// []byte into a *types.Hash). T and R are both inferred from convert.
+// DecodeSingleReturnAs is DecodeSingleReturn followed by convert, e.g. wrapping []byte into a *types.Hash, with T and R inferred from convert.
 func (f *Function) DecodeSingleReturnAs[T, R any](data []byte, convert func(T) R) (R, error) {
 	var zero R
 	v, err := f.DecodeSingleReturn[T](data)

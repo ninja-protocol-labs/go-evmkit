@@ -81,7 +81,7 @@ func (r *UiPoolDataProviderReader) GetReservesData(ctx context.Context, opts *bi
 	return out, nil
 }
 
-// GetUserReservesData returns req.User's scaled balances and flags across req.Provider's market, plus its eMode category.
+// GetUserReservesData returns the contract's raw view of req.User across req.Provider's market, which can show 0 debt and wrong flags after a dropped reserve (see UiUserReserveData).
 func (r *UiPoolDataProviderReader) GetUserReservesData(ctx context.Context, opts *bind.CallOptions, req *UiUserReservesRequest) (*UiUserReservesData, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("aavev3: uiGetUserReservesData: %w", err)
@@ -105,7 +105,7 @@ func (r *UiPoolDataProviderReader) GetUserReservesData(ctx context.Context, opts
 	return out, nil
 }
 
-// GetEModes returns req.Provider's configured eMode categories, stopping the scan after three unused ids in a row.
+// GetEModes returns req.Provider's eMode categories up to the first three unused ids in a row, so it can miss the user's category, which GetEModeCategoryData reads directly.
 func (r *UiPoolDataProviderReader) GetEModes(ctx context.Context, opts *bind.CallOptions, req *UiMarketRequest) ([]UiEMode, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("aavev3: uiGetEModes: %w", err)
