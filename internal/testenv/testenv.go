@@ -127,10 +127,12 @@ type ProtocolAddressBook struct {
 }
 
 type AaveAddressBook struct {
-	V3 AaveV3AddressBook
+	V3        AaveV3AddressBook
+	V3Markets []AaveV3AddressBook
 }
 
 type AaveV3AddressBook struct {
+	Market                string
 	PoolAddressesProvider string
 	Pool                  string
 	WrappedTokenGateway   string
