@@ -129,7 +129,6 @@ type ProtocolAddressBook struct {
 type AaveAddressBook struct {
 	V3        AaveV3AddressBook
 	V3Markets []AaveV3AddressBook
-	V4        []AaveV4AddressBook
 }
 
 type AaveV3AddressBook struct {
@@ -141,29 +140,6 @@ type AaveV3AddressBook struct {
 	Faucet                string
 	WrappedNative         string
 	DebtAsset             string
-}
-
-type AaveV4AddressBook struct {
-	Deployment            string
-	Hubs                  []AaveV4Hub
-	Spokes                []AaveV4Spoke
-	LiquidationLogic      string
-	NativeTokenGateway    string
-	SignatureGateway      string
-	GiverPositionManager  string
-	TakerPositionManager  string
-	ConfigPositionManager string
-}
-
-type AaveV4Hub struct {
-	Name string
-	Hub  string
-}
-
-type AaveV4Spoke struct {
-	Name   string
-	Spoke  string
-	Oracle string
 }
 
 type ArbitrumAddressBook struct {
