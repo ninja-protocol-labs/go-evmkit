@@ -458,3 +458,13 @@ func TestAppendRoundTripsTail(t *testing.T) {
 		require.Equal(t, int16(v), Tail[int16](Append(nil, int16(v))))
 	}
 }
+
+func TestTailPanicsOnShortInput(t *testing.T) {
+	require.Panics(t, func() { Tail[uint32]([]byte{1, 2, 3}) })
+	require.Panics(t, func() { PutTail[uint64](make([]byte, 7), 1) })
+	require.NotPanics(t, func() { Tail[uint32]([]byte{1, 2, 3, 4}) })
+
+	b := []byte{0xaa, 0, 0}
+	PutTail[int16](b, -1)
+	require.Equal(t, []byte{0xaa, 0xff, 0xff}, b)
+}

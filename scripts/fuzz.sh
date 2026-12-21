@@ -23,6 +23,7 @@ if [ "${1:-}" = "--one" ]; then
 		tail -n 30 "$log" | sed 's/^/    /'
 		touch "$log.fail"
 	fi
+	touch "$log.done"
 	exit 0
 fi
 
@@ -50,9 +51,15 @@ start=$(date +%s)
 
 export FUZZTIME PARALLEL FUZZ_TMP
 echo "$targets" | xargs -P "$JOBS" -L 1 "$0" --one
+status=$?
 
 failed=$(find "$FUZZ_TMP" -name '*.fail' | wc -l | tr -d ' ')
-echo "$((total - failed)) ok, $failed failed in $(($(date +%s) - start))s"
+finished=$(find "$FUZZ_TMP" -name '*.done' | wc -l | tr -d ' ')
+echo "$((finished - failed)) ok, $failed failed, $((total - finished)) not run in $(($(date +%s) - start))s"
+if [ "$status" -ne 0 ] || [ "$finished" -ne "$total" ]; then
+	echo "xargs exited $status and only $finished of $total targets finished"
+	exit 1
+fi
 if [ "$failed" -ne 0 ]; then
 	echo "failing inputs are saved under each package's testdata/fuzz"
 	exit 1
