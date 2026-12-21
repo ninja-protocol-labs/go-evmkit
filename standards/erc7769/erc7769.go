@@ -24,7 +24,7 @@ const (
 
 // ERC-7769 error codes, plus CodeExecutionReverted, which is not in the ERC but is what eth-infinitism, Alto and Rundler return for a reverting call phase.
 const (
-	CodeInvalidFields             = -32602
+	CodeInvalidFields             = rpc.CodeInvalidParams
 	CodeRejectedByEntryPoint      = -32500
 	CodeRejectedByPaymaster       = -32501
 	CodeOpcodeViolation           = -32502
