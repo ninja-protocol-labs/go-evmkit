@@ -7,6 +7,7 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
@@ -266,8 +267,16 @@ func (r *EstimateRetryableTicketRequest) Validate() error {
 		return fmt.Errorf("%w: deposit is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(r.Deposit, 256) {
+		return fmt.Errorf("%w: deposit is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	if r.L2CallValue == nil {
 		return fmt.Errorf("%w: l2CallValue is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.L2CallValue, 256) {
+		return fmt.Errorf("%w: l2CallValue is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	if r.ExcessFeeRefundAddress == nil {
@@ -392,6 +401,10 @@ func (r *LegacyLookupMessageBatchProofRequest) Validate() error {
 
 	if r.BatchNum == nil {
 		return fmt.Errorf("%w: batchNum is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.BatchNum, 256) {
+		return fmt.Errorf("%w: batchNum is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil

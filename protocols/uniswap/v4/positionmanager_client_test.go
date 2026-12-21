@@ -529,12 +529,12 @@ func TestPositionManagerMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 
 	_, err = p.GetPositionLiquidity(ctx, nil, NewGetPositionLiquidityRequest(pm, big.NewInt(-1)))
-	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.ErrorContains(t, err, "uniswapv4: getPositionLiquidity: ")
 	_, err = p.CallInitializePool(ctx, nil, NewInitializePoolRequest(pm, NewPoolKey(testCurrency0, testCurrency1, big.NewInt(1<<24), big.NewInt(60), testHooks), big.NewInt(1)))
-	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	_, err = p.RevokeNonce(ctx, opts, NewRevokeNonceRequest(pm, new(big.Int).Lsh(big.NewInt(1), 256)))
-	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.ErrorContains(t, err, "uniswapv4: revokeNonce: ")
 }
 

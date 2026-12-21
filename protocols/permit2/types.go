@@ -7,6 +7,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip712"
 )
@@ -693,6 +694,10 @@ func (r *NonceBitmapRequest) Validate() error {
 		return fmt.Errorf("%w: wordPos is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(r.WordPos, 256) {
+		return fmt.Errorf("%w: wordPos is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	return nil
 }
 
@@ -736,8 +741,16 @@ func (r *ApproveRequest) Validate() error {
 		return fmt.Errorf("%w: amount is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(r.Amount, 160) {
+		return fmt.Errorf("%w: amount is out of uint160 range", bind.ErrInvalidRequest)
+	}
+
 	if r.Expiration == nil {
 		return fmt.Errorf("%w: expiration is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.Expiration, 48) {
+		return fmt.Errorf("%w: expiration is out of uint48 range", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -791,6 +804,10 @@ func (r *PermitSingleRequest) Validate() error {
 
 	if r.PermitSingle.SigDeadline == nil {
 		return fmt.Errorf("%w: permitSingle.sigDeadline is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.PermitSingle.SigDeadline, 256) {
+		return fmt.Errorf("%w: permitSingle.sigDeadline is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	if r.Signature.IsZero() {
@@ -852,6 +869,10 @@ func (r *PermitBatchRequest) Validate() error {
 		return fmt.Errorf("%w: permitBatch.sigDeadline is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(r.PermitBatch.SigDeadline, 256) {
+		return fmt.Errorf("%w: permitBatch.sigDeadline is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	if r.Signature.IsZero() {
 		return fmt.Errorf("%w: signature is nil or empty", bind.ErrInvalidRequest)
 	}
@@ -899,6 +920,10 @@ func (r *TransferFromRequest) Validate() error {
 		return fmt.Errorf("%w: amount is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(r.Amount, 160) {
+		return fmt.Errorf("%w: amount is out of uint160 range", bind.ErrInvalidRequest)
+	}
+
 	if r.Token == nil {
 		return fmt.Errorf("%w: token is nil", bind.ErrInvalidRequest)
 	}
@@ -941,6 +966,9 @@ func (r *TransferFromBatchRequest) Validate() error {
 		}
 		if r.TransferDetails[i].Amount == nil {
 			return fmt.Errorf("%w: transferDetails[%d].amount is nil", bind.ErrInvalidRequest, i)
+		}
+		if !ops.IsUint(r.TransferDetails[i].Amount, 160) {
+			return fmt.Errorf("%w: transferDetails[%d].amount is out of uint160 range", bind.ErrInvalidRequest, i)
 		}
 		if r.TransferDetails[i].Token == nil {
 			return fmt.Errorf("%w: transferDetails[%d].token is nil", bind.ErrInvalidRequest, i)
@@ -1024,6 +1052,10 @@ func (r *InvalidateNoncesRequest) Validate() error {
 
 	if r.NewNonce == nil {
 		return fmt.Errorf("%w: newNonce is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.NewNonce, 48) {
+		return fmt.Errorf("%w: newNonce is out of uint48 range", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -1269,8 +1301,16 @@ func (r *InvalidateUnorderedNoncesRequest) Validate() error {
 		return fmt.Errorf("%w: wordPos is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(r.WordPos, 256) {
+		return fmt.Errorf("%w: wordPos is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	if r.Mask == nil {
 		return fmt.Errorf("%w: mask is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.Mask, 256) {
+		return fmt.Errorf("%w: mask is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -1286,12 +1326,24 @@ func validatePermitDetails(path string, d *PermitDetails) error {
 		return fmt.Errorf("%w: %s.amount is nil", bind.ErrInvalidRequest, path)
 	}
 
+	if !ops.IsUint(d.Amount, 160) {
+		return fmt.Errorf("%w: %s.amount is out of uint160 range", bind.ErrInvalidRequest, path)
+	}
+
 	if d.Expiration == nil {
 		return fmt.Errorf("%w: %s.expiration is nil", bind.ErrInvalidRequest, path)
 	}
 
+	if !ops.IsUint(d.Expiration, 48) {
+		return fmt.Errorf("%w: %s.expiration is out of uint48 range", bind.ErrInvalidRequest, path)
+	}
+
 	if d.Nonce == nil {
 		return fmt.Errorf("%w: %s.nonce is nil", bind.ErrInvalidRequest, path)
+	}
+
+	if !ops.IsUint(d.Nonce, 48) {
+		return fmt.Errorf("%w: %s.nonce is out of uint48 range", bind.ErrInvalidRequest, path)
 	}
 
 	return nil
@@ -1305,6 +1357,10 @@ func validateSignatureTransferDetails(path string, d *SignatureTransferDetails) 
 
 	if d.RequestedAmount == nil {
 		return fmt.Errorf("%w: %s.requestedAmount is nil", bind.ErrInvalidRequest, path)
+	}
+
+	if !ops.IsUint(d.RequestedAmount, 256) {
+		return fmt.Errorf("%w: %s.requestedAmount is out of uint256 range", bind.ErrInvalidRequest, path)
 	}
 
 	return nil
@@ -1328,12 +1384,24 @@ func validatePermitTransferFrom(permit *PermitTransferFrom) error {
 		return fmt.Errorf("%w: permit.permitted.amount is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(permit.Permitted.Amount, 256) {
+		return fmt.Errorf("%w: permit.permitted.amount is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	if permit.Nonce == nil {
 		return fmt.Errorf("%w: permit.nonce is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(permit.Nonce, 256) {
+		return fmt.Errorf("%w: permit.nonce is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	if permit.Deadline == nil {
 		return fmt.Errorf("%w: permit.deadline is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(permit.Deadline, 256) {
+		return fmt.Errorf("%w: permit.deadline is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -1360,6 +1428,9 @@ func validatePermitBatchTransferFrom(permit *PermitBatchTransferFrom, transferDe
 		if permit.Permitted[i].Amount == nil {
 			return fmt.Errorf("%w: permit.permitted[%d].amount is nil", bind.ErrInvalidRequest, i)
 		}
+		if !ops.IsUint(permit.Permitted[i].Amount, 256) {
+			return fmt.Errorf("%w: permit.permitted[%d].amount is out of uint256 range", bind.ErrInvalidRequest, i)
+		}
 		if err := validateSignatureTransferDetails(fmt.Sprintf("transferDetails[%d]", i), &transferDetails[i]); err != nil {
 			return err
 		}
@@ -1369,8 +1440,16 @@ func validatePermitBatchTransferFrom(permit *PermitBatchTransferFrom, transferDe
 		return fmt.Errorf("%w: permit.nonce is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(permit.Nonce, 256) {
+		return fmt.Errorf("%w: permit.nonce is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	if permit.Deadline == nil {
 		return fmt.Errorf("%w: permit.deadline is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(permit.Deadline, 256) {
+		return fmt.Errorf("%w: permit.deadline is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil

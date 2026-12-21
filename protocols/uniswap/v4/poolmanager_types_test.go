@@ -1,6 +1,7 @@
 package v4
 
 import (
+	"fmt"
 	"math/big"
 	"testing"
 
@@ -8,6 +9,7 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
+	"github.com/ninja-protocol-labs/go-evmkit/protocols/permit2"
 )
 
 func TestNewPoolKey(t *testing.T) {
@@ -339,4 +341,191 @@ func TestNewPoolManagerRequestsSetFields(t *testing.T) {
 	req := NewModifyLiquidityRequest(pm, key, liq, hookData)
 	require.Same(t, key, req.Key)
 	require.Same(t, liq, req.Params)
+}
+
+func TestRequestsRejectOutOfRangeNumbers(t *testing.T) {
+	c := types.MustNewAddressFromHex("0x000000000004444c5dc75cB358380D2e3dE08A90")
+	key := NewPoolKey(testCurrency0, testCurrency1, big.NewInt(3000), big.NewInt(60), testHooks)
+	one := big.NewInt(1)
+
+	for _, tc := range []struct {
+		name   string
+		signed bool
+		bits   uint
+		req    func(v *big.Int) interface{ Validate() error }
+	}{
+		{"nSlots", false, 256, func(v *big.Int) interface{ Validate() error } {
+			return NewExtsloadRangeRequest(c, [32]byte{}, v)
+		}},
+		{"key.fee", false, 24, func(v *big.Int) interface{ Validate() error } {
+			return NewInitializeRequest(c, NewPoolKey(testCurrency0, testCurrency1, v, big.NewInt(60), testHooks), one)
+		}},
+		{"key.tickSpacing", true, 24, func(v *big.Int) interface{ Validate() error } {
+			return NewInitializeRequest(c, NewPoolKey(testCurrency0, testCurrency1, big.NewInt(3000), v, testHooks), one)
+		}},
+		{"sqrtPriceX96", false, 160, func(v *big.Int) interface{ Validate() error } {
+			return NewInitializeRequest(c, key, v)
+		}},
+		{"params.tickLower", true, 24, func(v *big.Int) interface{ Validate() error } {
+			return NewModifyLiquidityRequest(c, key, NewLiquidityParams(v, one, one, [32]byte{}), nil)
+		}},
+		{"params.tickUpper", true, 24, func(v *big.Int) interface{ Validate() error } {
+			return NewModifyLiquidityRequest(c, key, NewLiquidityParams(one, v, one, [32]byte{}), nil)
+		}},
+		{"params.liquidityDelta", true, 256, func(v *big.Int) interface{ Validate() error } {
+			return NewModifyLiquidityRequest(c, key, NewLiquidityParams(one, one, v, [32]byte{}), nil)
+		}},
+		{"params.amountSpecified", true, 256, func(v *big.Int) interface{ Validate() error } {
+			return NewSwapRequest(c, key, NewSwapAmountParams(true, v, one), nil)
+		}},
+		{"params.sqrtPriceLimitX96", false, 160, func(v *big.Int) interface{ Validate() error } {
+			return NewSwapRequest(c, key, NewSwapAmountParams(true, one, v), nil)
+		}},
+		{"amount0", false, 256, func(v *big.Int) interface{ Validate() error } {
+			return NewDonateRequest(c, key, v, one, nil)
+		}},
+		{"amount1", false, 256, func(v *big.Int) interface{ Validate() error } {
+			return NewDonateRequest(c, key, one, v, nil)
+		}},
+		{"amount", false, 256, func(v *big.Int) interface{ Validate() error } {
+			return NewTakeRequest(c, testCurrency0, testSender, v)
+		}},
+		{"amount", false, 256, func(v *big.Int) interface{ Validate() error } {
+			return NewClearRequest(c, testCurrency0, v)
+		}},
+		{"id", false, 256, func(v *big.Int) interface{ Validate() error } {
+			return NewMintRequest(c, testSender, v, one)
+		}},
+		{"amount", false, 256, func(v *big.Int) interface{ Validate() error } {
+			return NewMintRequest(c, testSender, one, v)
+		}},
+		{"id", false, 256, func(v *big.Int) interface{ Validate() error } {
+			return NewBurnRequest(c, testSender, v, one)
+		}},
+		{"amount", false, 256, func(v *big.Int) interface{ Validate() error } {
+			return NewBurnRequest(c, testSender, one, v)
+		}},
+		{"newDynamicLPFee", false, 24, func(v *big.Int) interface{ Validate() error } {
+			return NewUpdateDynamicLPFeeRequest(c, key, v)
+		}},
+		{"newProtocolFee", false, 24, func(v *big.Int) interface{ Validate() error } {
+			return NewSetProtocolFeeRequest(c, key, v)
+		}},
+		{"amount", false, 256, func(v *big.Int) interface{ Validate() error } {
+			return NewCollectProtocolFeesRequest(c, testSender, testCurrency0, v)
+		}},
+		{"tokenID", false, 256, func(v *big.Int) interface{ Validate() error } {
+			return NewGetPositionLiquidityRequest(c, v)
+		}},
+		{"tokenID", false, 256, func(v *big.Int) interface{ Validate() error } {
+			return NewGetPoolAndPositionInfoRequest(c, v)
+		}},
+		{"tokenID", false, 256, func(v *big.Int) interface{ Validate() error } {
+			return NewPositionInfoRequest(c, v)
+		}},
+		{"tokenID", false, 256, func(v *big.Int) interface{ Validate() error } {
+			return NewSubscriberRequest(c, v)
+		}},
+		{"word", false, 256, func(v *big.Int) interface{ Validate() error } {
+			return NewNoncesRequest(c, testSender, v)
+		}},
+		{"deadline", false, 256, func(v *big.Int) interface{ Validate() error } {
+			return NewModifyLiquiditiesRequest(c, []byte{0x00}, [][]byte{{}}, v, nil)
+		}},
+		{"sqrtPriceX96", false, 160, func(v *big.Int) interface{ Validate() error } {
+			return NewInitializePoolRequest(c, key, v)
+		}},
+		{"tokenID", false, 256, func(v *big.Int) interface{ Validate() error } {
+			return NewSubscribeRequest(c, v, testSender, nil)
+		}},
+		{"tokenID", false, 256, func(v *big.Int) interface{ Validate() error } {
+			return NewUnsubscribeRequest(c, v)
+		}},
+		{"nonce", false, 256, func(v *big.Int) interface{ Validate() error } {
+			return NewRevokeNonceRequest(c, v)
+		}},
+		{"tokenID", false, 256, func(v *big.Int) interface{ Validate() error } {
+			return NewERC721PermitRequest(c, testSender, v, one, one, []byte{0x01})
+		}},
+		{"deadline", false, 256, func(v *big.Int) interface{ Validate() error } {
+			return NewERC721PermitRequest(c, testSender, one, v, one, []byte{0x01})
+		}},
+		{"nonce", false, 256, func(v *big.Int) interface{ Validate() error } {
+			return NewERC721PermitRequest(c, testSender, one, one, v, []byte{0x01})
+		}},
+		{"deadline", false, 256, func(v *big.Int) interface{ Validate() error } {
+			return NewERC721PermitForAllRequest(c, testSender, testSender, true, v, one, []byte{0x01})
+		}},
+		{"nonce", false, 256, func(v *big.Int) interface{ Validate() error } {
+			return NewERC721PermitForAllRequest(c, testSender, testSender, true, one, v, []byte{0x01})
+		}},
+		{"permitSingle.details.amount", false, 160, func(v *big.Int) interface{ Validate() error } {
+			return NewPermit2PermitRequest(c, testSender, permit2.NewPermitSingle(permit2.NewPermitDetails(testCurrency0, v, one, one), testSender, one), []byte{0x01})
+		}},
+		{"permitSingle.details.expiration", false, 48, func(v *big.Int) interface{ Validate() error } {
+			return NewPermit2PermitRequest(c, testSender, permit2.NewPermitSingle(permit2.NewPermitDetails(testCurrency0, one, v, one), testSender, one), []byte{0x01})
+		}},
+		{"permitSingle.details.nonce", false, 48, func(v *big.Int) interface{ Validate() error } {
+			return NewPermit2PermitRequest(c, testSender, permit2.NewPermitSingle(permit2.NewPermitDetails(testCurrency0, one, one, v), testSender, one), []byte{0x01})
+		}},
+		{"permitSingle.sigDeadline", false, 256, func(v *big.Int) interface{ Validate() error } {
+			return NewPermit2PermitRequest(c, testSender, permit2.NewPermitSingle(permit2.NewPermitDetails(testCurrency0, one, one, one), testSender, v), []byte{0x01})
+		}},
+		{"permitBatch.details[0].amount", false, 160, func(v *big.Int) interface{ Validate() error } {
+			return NewPermit2PermitBatchRequest(c, testSender, permit2.NewPermitBatch([]permit2.PermitDetails{*permit2.NewPermitDetails(testCurrency0, v, one, one)}, testSender, one), []byte{0x01})
+		}},
+		{"permitBatch.sigDeadline", false, 256, func(v *big.Int) interface{ Validate() error } {
+			return NewPermit2PermitBatchRequest(c, testSender, permit2.NewPermitBatch([]permit2.PermitDetails{*permit2.NewPermitDetails(testCurrency0, one, one, one)}, testSender, v), []byte{0x01})
+		}},
+		{"tickLower", true, 24, func(v *big.Int) interface{ Validate() error } {
+			return NewGetFeeGrowthInsideRequest(c, PoolID{}, v, one)
+		}},
+		{"tickUpper", true, 24, func(v *big.Int) interface{ Validate() error } {
+			return NewGetFeeGrowthInsideRequest(c, PoolID{}, one, v)
+		}},
+		{"tick", true, 24, func(v *big.Int) interface{ Validate() error } {
+			return NewGetTickInfoRequest(c, PoolID{}, v)
+		}},
+		{"tick", true, 24, func(v *big.Int) interface{ Validate() error } {
+			return NewGetTickLiquidityRequest(c, PoolID{}, v)
+		}},
+		{"tick", true, 24, func(v *big.Int) interface{ Validate() error } {
+			return NewGetTickFeeGrowthOutsideRequest(c, PoolID{}, v)
+		}},
+		{"tickLower", true, 24, func(v *big.Int) interface{ Validate() error } {
+			return NewGetPositionInfoRequest(c, PoolID{}, testSender, v, one, [32]byte{})
+		}},
+		{"tickUpper", true, 24, func(v *big.Int) interface{ Validate() error } {
+			return NewGetPositionInfoRequest(c, PoolID{}, testSender, one, v, [32]byte{})
+		}},
+		{"params.poolKey.fee", false, 24, func(v *big.Int) interface{ Validate() error } {
+			return NewQuoteExactInputSingleRequest(c, NewQuoteExactSingleParams(NewPoolKey(testCurrency0, testCurrency1, v, big.NewInt(60), testHooks), true, one, nil))
+		}},
+		{"params.poolKey.tickSpacing", true, 24, func(v *big.Int) interface{ Validate() error } {
+			return NewQuoteExactInputSingleRequest(c, NewQuoteExactSingleParams(NewPoolKey(testCurrency0, testCurrency1, big.NewInt(3000), v, testHooks), true, one, nil))
+		}},
+		{"params.path[0].fee", false, 24, func(v *big.Int) interface{ Validate() error } {
+			return NewQuoteExactOutputRequest(c, NewQuoteExactParams(testCurrency0, []PathKey{*NewPathKey(testCurrency1, v, big.NewInt(60), testHooks, nil)}, one))
+		}},
+		{"params.path[0].tickSpacing", true, 24, func(v *big.Int) interface{ Validate() error } {
+			return NewQuoteExactOutputRequest(c, NewQuoteExactParams(testCurrency0, []PathKey{*NewPathKey(testCurrency1, big.NewInt(3000), v, testHooks, nil)}, one))
+		}},
+	} {
+		ty := "uint"
+		lo := big.NewInt(-1)
+		over := new(big.Int).Lsh(one, tc.bits)
+		if tc.signed {
+			ty = "int"
+			over = new(big.Int).Lsh(one, tc.bits-1)
+			lo = new(big.Int).Sub(new(big.Int).Neg(over), one)
+			require.NoError(t, tc.req(new(big.Int).Neg(over)).Validate(), "%s min", tc.name)
+		}
+		for _, v := range []*big.Int{lo, over} {
+			r := tc.req(v)
+			err := r.Validate()
+			require.ErrorIs(t, err, bind.ErrInvalidRequest, "%T %s %s", r, tc.name, v)
+			require.EqualError(t, err, fmt.Sprintf("invalid request: %s is out of %s%d range", tc.name, ty, tc.bits), "%T %s", r, v)
+		}
+		require.NoError(t, tc.req(new(big.Int).Sub(over, one)).Validate(), "%s max", tc.name)
+	}
 }

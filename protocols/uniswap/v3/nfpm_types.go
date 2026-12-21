@@ -7,6 +7,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip712"
 )
@@ -109,6 +110,10 @@ func (r *TokenOfOwnerByIndexRequest) Validate() error {
 		return fmt.Errorf("%w: index is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(r.Index, 256) {
+		return fmt.Errorf("%w: index is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	return nil
 }
 
@@ -136,6 +141,10 @@ func (r *TokenByIndexRequest) Validate() error {
 
 	if r.Index == nil {
 		return fmt.Errorf("%w: index is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.Index, 256) {
+		return fmt.Errorf("%w: index is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -213,6 +222,10 @@ func (r *NFPMPositionsRequest) Validate() error {
 		return fmt.Errorf("%w: tokenID is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(r.TokenID, 256) {
+		return fmt.Errorf("%w: tokenID is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	return nil
 }
 
@@ -252,8 +265,16 @@ func (r *PermitRequest) Validate() error {
 		return fmt.Errorf("%w: tokenID is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(r.TokenID, 256) {
+		return fmt.Errorf("%w: tokenID is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	if r.Deadline == nil {
 		return fmt.Errorf("%w: deadline is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.Deadline, 256) {
+		return fmt.Errorf("%w: deadline is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	if r.Sig.IsZero() {
@@ -303,8 +324,16 @@ func (r *CreateAndInitializePoolIfNecessaryRequest) Validate() error {
 		return fmt.Errorf("%w: fee is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(r.Fee, 24) {
+		return fmt.Errorf("%w: fee is out of uint24 range", bind.ErrInvalidRequest)
+	}
+
 	if r.SqrtPriceX96 == nil {
 		return fmt.Errorf("%w: sqrtPriceX96 is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.SqrtPriceX96, 160) {
+		return fmt.Errorf("%w: sqrtPriceX96 is out of uint160 range", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -336,6 +365,10 @@ func (r *NFPMUnwrapWETH9Request) Validate() error {
 
 	if r.AmountMinimum == nil {
 		return fmt.Errorf("%w: amountMinimum is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.AmountMinimum, 256) {
+		return fmt.Errorf("%w: amountMinimum is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	if r.Recipient == nil {
@@ -377,6 +410,10 @@ func (r *NFPMSweepTokenRequest) Validate() error {
 
 	if r.AmountMinimum == nil {
 		return fmt.Errorf("%w: amountMinimum is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.AmountMinimum, 256) {
+		return fmt.Errorf("%w: amountMinimum is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	if r.Recipient == nil {
@@ -437,6 +474,10 @@ func (r *NFPMMulticallRequest) Validate() error {
 		return fmt.Errorf("%w: data is empty", bind.ErrInvalidRequest)
 	}
 
+	if r.NativeAmount != nil && !ops.IsUint(r.NativeAmount, 256) {
+		return fmt.Errorf("%w: nativeAmount is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	return nil
 }
 
@@ -468,6 +509,10 @@ func (r *NFPMMintRequest) Validate() error {
 		return err
 	}
 
+	if r.NativeAmount != nil && !ops.IsUint(r.NativeAmount, 256) {
+		return fmt.Errorf("%w: nativeAmount is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	return nil
 }
 
@@ -497,6 +542,10 @@ func (r *IncreaseLiquidityRequest) Validate() error {
 
 	if err := validateIncreaseLiquidityParams(r.Params); err != nil {
 		return err
+	}
+
+	if r.NativeAmount != nil && !ops.IsUint(r.NativeAmount, 256) {
+		return fmt.Errorf("%w: nativeAmount is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -586,6 +635,10 @@ func (r *NFPMBurnRequest) Validate() error {
 		return fmt.Errorf("%w: tokenID is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(r.TokenID, 256) {
+		return fmt.Errorf("%w: tokenID is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	return nil
 }
 
@@ -606,28 +659,56 @@ func validateMintParams(p *MintParams) error {
 		return fmt.Errorf("%w: params.fee is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(p.Fee, 24) {
+		return fmt.Errorf("%w: params.fee is out of uint24 range", bind.ErrInvalidRequest)
+	}
+
 	if p.TickLower == nil {
 		return fmt.Errorf("%w: params.tickLower is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsInt(p.TickLower, 24) {
+		return fmt.Errorf("%w: params.tickLower is out of int24 range", bind.ErrInvalidRequest)
 	}
 
 	if p.TickUpper == nil {
 		return fmt.Errorf("%w: params.tickUpper is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsInt(p.TickUpper, 24) {
+		return fmt.Errorf("%w: params.tickUpper is out of int24 range", bind.ErrInvalidRequest)
+	}
+
 	if p.Amount0Desired == nil {
 		return fmt.Errorf("%w: params.amount0Desired is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(p.Amount0Desired, 256) {
+		return fmt.Errorf("%w: params.amount0Desired is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	if p.Amount1Desired == nil {
 		return fmt.Errorf("%w: params.amount1Desired is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(p.Amount1Desired, 256) {
+		return fmt.Errorf("%w: params.amount1Desired is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	if p.Amount0Min == nil {
 		return fmt.Errorf("%w: params.amount0Min is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(p.Amount0Min, 256) {
+		return fmt.Errorf("%w: params.amount0Min is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	if p.Amount1Min == nil {
 		return fmt.Errorf("%w: params.amount1Min is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(p.Amount1Min, 256) {
+		return fmt.Errorf("%w: params.amount1Min is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	if p.Recipient == nil {
@@ -636,6 +717,10 @@ func validateMintParams(p *MintParams) error {
 
 	if p.Deadline == nil {
 		return fmt.Errorf("%w: params.deadline is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(p.Deadline, 256) {
+		return fmt.Errorf("%w: params.deadline is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -650,24 +735,48 @@ func validateIncreaseLiquidityParams(p *IncreaseLiquidityParams) error {
 		return fmt.Errorf("%w: params.tokenId is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(p.TokenId, 256) {
+		return fmt.Errorf("%w: params.tokenId is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	if p.Amount0Desired == nil {
 		return fmt.Errorf("%w: params.amount0Desired is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(p.Amount0Desired, 256) {
+		return fmt.Errorf("%w: params.amount0Desired is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	if p.Amount1Desired == nil {
 		return fmt.Errorf("%w: params.amount1Desired is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(p.Amount1Desired, 256) {
+		return fmt.Errorf("%w: params.amount1Desired is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	if p.Amount0Min == nil {
 		return fmt.Errorf("%w: params.amount0Min is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(p.Amount0Min, 256) {
+		return fmt.Errorf("%w: params.amount0Min is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	if p.Amount1Min == nil {
 		return fmt.Errorf("%w: params.amount1Min is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(p.Amount1Min, 256) {
+		return fmt.Errorf("%w: params.amount1Min is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	if p.Deadline == nil {
 		return fmt.Errorf("%w: params.deadline is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(p.Deadline, 256) {
+		return fmt.Errorf("%w: params.deadline is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -682,20 +791,40 @@ func validateDecreaseLiquidityParams(p *DecreaseLiquidityParams) error {
 		return fmt.Errorf("%w: params.tokenId is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(p.TokenId, 256) {
+		return fmt.Errorf("%w: params.tokenId is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	if p.Liquidity == nil {
 		return fmt.Errorf("%w: params.liquidity is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(p.Liquidity, 128) {
+		return fmt.Errorf("%w: params.liquidity is out of uint128 range", bind.ErrInvalidRequest)
 	}
 
 	if p.Amount0Min == nil {
 		return fmt.Errorf("%w: params.amount0Min is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(p.Amount0Min, 256) {
+		return fmt.Errorf("%w: params.amount0Min is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	if p.Amount1Min == nil {
 		return fmt.Errorf("%w: params.amount1Min is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(p.Amount1Min, 256) {
+		return fmt.Errorf("%w: params.amount1Min is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	if p.Deadline == nil {
 		return fmt.Errorf("%w: params.deadline is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(p.Deadline, 256) {
+		return fmt.Errorf("%w: params.deadline is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -710,6 +839,10 @@ func validateCollectParams(p *CollectParams) error {
 		return fmt.Errorf("%w: params.tokenId is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(p.TokenId, 256) {
+		return fmt.Errorf("%w: params.tokenId is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	if p.Recipient == nil {
 		return fmt.Errorf("%w: params.recipient is nil", bind.ErrInvalidRequest)
 	}
@@ -718,8 +851,16 @@ func validateCollectParams(p *CollectParams) error {
 		return fmt.Errorf("%w: params.amount0Max is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(p.Amount0Max, 128) {
+		return fmt.Errorf("%w: params.amount0Max is out of uint128 range", bind.ErrInvalidRequest)
+	}
+
 	if p.Amount1Max == nil {
 		return fmt.Errorf("%w: params.amount1Max is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(p.Amount1Max, 128) {
+		return fmt.Errorf("%w: params.amount1Max is out of uint128 range", bind.ErrInvalidRequest)
 	}
 
 	return nil

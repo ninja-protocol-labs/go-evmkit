@@ -409,8 +409,8 @@ func TestClientMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 
 	_, err = p.Approve(ctx, opts, NewApproveRequest(contract, token, owner, new(big.Int).Lsh(big.NewInt(1), 160), big.NewInt(0)))
-	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
-	require.ErrorContains(t, err, "permit2: approve: permit2: encodeApprove: ")
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "permit2: approve: invalid request: amount is out of uint160 range")
 
 	_, err = p.Lockdown(ctx, nil, NewLockdownRequest(contract, []TokenSpenderPair{*NewTokenSpenderPair(token, owner)}))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)

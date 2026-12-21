@@ -87,16 +87,16 @@ func (r *ForwardRequest) Validate() error {
 		return fmt.Errorf("%w: to is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.Value == nil || ops.BigIsNegative(r.Value) {
-		return fmt.Errorf("%w: value is nil or negative", bind.ErrInvalidRequest)
+	if r.Value == nil || !ops.IsUint(r.Value, 256) {
+		return fmt.Errorf("%w: value is nil or out of uint256 range", bind.ErrInvalidRequest)
 	}
 
-	if r.Gas == nil || ops.BigIsNegative(r.Gas) {
-		return fmt.Errorf("%w: gas is nil or negative", bind.ErrInvalidRequest)
+	if r.Gas == nil || !ops.IsUint(r.Gas, 256) {
+		return fmt.Errorf("%w: gas is nil or out of uint256 range", bind.ErrInvalidRequest)
 	}
 
-	if r.Nonce == nil || ops.BigIsNegative(r.Nonce) {
-		return fmt.Errorf("%w: nonce is nil or negative", bind.ErrInvalidRequest)
+	if r.Nonce == nil || !ops.IsUint(r.Nonce, 256) {
+		return fmt.Errorf("%w: nonce is nil or out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	if r.Deadline > MaxDeadline {

@@ -129,7 +129,7 @@ func TestConvertToSharesRequestValidate(t *testing.T) {
 		{"empty", &ConvertToSharesRequest{}, "invalid request: contract is nil"},
 		{"nil contract", NewConvertToSharesRequest(nil, big.NewInt(1_000)), "invalid request: contract is nil"},
 		{"nil assets", NewConvertToSharesRequest(contract, nil), "invalid request: assets is nil"},
-		{"negative assets", NewConvertToSharesRequest(contract, big.NewInt(-1)), "invalid request: assets is negative"},
+		{"negative assets", NewConvertToSharesRequest(contract, big.NewInt(-1)), "invalid request: assets is out of uint256 range"},
 		{"zero assets", NewConvertToSharesRequest(contract, big.NewInt(0)), ""},
 		{"max uint256 assets", NewConvertToSharesRequest(contract, maxUint256), ""},
 		{"valid", NewConvertToSharesRequest(contract, big.NewInt(1_000)), ""},
@@ -168,7 +168,7 @@ func TestConvertToAssetsRequestValidate(t *testing.T) {
 		{"empty", &ConvertToAssetsRequest{}, "invalid request: contract is nil"},
 		{"nil contract", NewConvertToAssetsRequest(nil, big.NewInt(1_000)), "invalid request: contract is nil"},
 		{"nil shares", NewConvertToAssetsRequest(contract, nil), "invalid request: shares is nil"},
-		{"negative shares", NewConvertToAssetsRequest(contract, big.NewInt(-1)), "invalid request: shares is negative"},
+		{"negative shares", NewConvertToAssetsRequest(contract, big.NewInt(-1)), "invalid request: shares is out of uint256 range"},
 		{"zero shares", NewConvertToAssetsRequest(contract, big.NewInt(0)), ""},
 		{"max uint256 shares", NewConvertToAssetsRequest(contract, maxUint256), ""},
 		{"valid", NewConvertToAssetsRequest(contract, big.NewInt(1_000)), ""},
@@ -244,7 +244,7 @@ func TestPreviewDepositRequestValidate(t *testing.T) {
 		{"empty", &PreviewDepositRequest{}, "invalid request: contract is nil"},
 		{"nil contract", NewPreviewDepositRequest(nil, big.NewInt(1_000)), "invalid request: contract is nil"},
 		{"nil assets", NewPreviewDepositRequest(contract, nil), "invalid request: assets is nil"},
-		{"negative assets", NewPreviewDepositRequest(contract, big.NewInt(-1)), "invalid request: assets is negative"},
+		{"negative assets", NewPreviewDepositRequest(contract, big.NewInt(-1)), "invalid request: assets is out of uint256 range"},
 		{"zero assets", NewPreviewDepositRequest(contract, big.NewInt(0)), ""},
 		{"max uint256 assets", NewPreviewDepositRequest(contract, maxUint256), ""},
 		{"valid", NewPreviewDepositRequest(contract, big.NewInt(1_000)), ""},
@@ -286,7 +286,7 @@ func TestDepositRequestValidate(t *testing.T) {
 		{"empty", &DepositRequest{}, "invalid request: contract is nil"},
 		{"nil contract", NewDepositRequest(nil, big.NewInt(1_000), receiver), "invalid request: contract is nil"},
 		{"nil assets", NewDepositRequest(contract, nil, receiver), "invalid request: assets is nil"},
-		{"negative assets", NewDepositRequest(contract, big.NewInt(-1), receiver), "invalid request: assets is negative"},
+		{"negative assets", NewDepositRequest(contract, big.NewInt(-1), receiver), "invalid request: assets is out of uint256 range"},
 		{"zero assets", NewDepositRequest(contract, big.NewInt(0), receiver), ""},
 		{"max uint256 assets", NewDepositRequest(contract, maxUint256, receiver), ""},
 		{"nil receiver", NewDepositRequest(contract, big.NewInt(1_000), nil), "invalid request: receiver is nil"},
@@ -364,7 +364,7 @@ func TestPreviewMintRequestValidate(t *testing.T) {
 		{"empty", &PreviewMintRequest{}, "invalid request: contract is nil"},
 		{"nil contract", NewPreviewMintRequest(nil, big.NewInt(1_000)), "invalid request: contract is nil"},
 		{"nil shares", NewPreviewMintRequest(contract, nil), "invalid request: shares is nil"},
-		{"negative shares", NewPreviewMintRequest(contract, big.NewInt(-1)), "invalid request: shares is negative"},
+		{"negative shares", NewPreviewMintRequest(contract, big.NewInt(-1)), "invalid request: shares is out of uint256 range"},
 		{"zero shares", NewPreviewMintRequest(contract, big.NewInt(0)), ""},
 		{"max uint256 shares", NewPreviewMintRequest(contract, maxUint256), ""},
 		{"valid", NewPreviewMintRequest(contract, big.NewInt(1_000)), ""},
@@ -406,7 +406,7 @@ func TestMintRequestValidate(t *testing.T) {
 		{"empty", &MintRequest{}, "invalid request: contract is nil"},
 		{"nil contract", NewMintRequest(nil, big.NewInt(1_000), receiver), "invalid request: contract is nil"},
 		{"nil shares", NewMintRequest(contract, nil, receiver), "invalid request: shares is nil"},
-		{"negative shares", NewMintRequest(contract, big.NewInt(-1), receiver), "invalid request: shares is negative"},
+		{"negative shares", NewMintRequest(contract, big.NewInt(-1), receiver), "invalid request: shares is out of uint256 range"},
 		{"zero shares", NewMintRequest(contract, big.NewInt(0), receiver), ""},
 		{"max uint256 shares", NewMintRequest(contract, maxUint256, receiver), ""},
 		{"nil receiver", NewMintRequest(contract, big.NewInt(1_000), nil), "invalid request: receiver is nil"},
@@ -484,7 +484,7 @@ func TestPreviewWithdrawRequestValidate(t *testing.T) {
 		{"empty", &PreviewWithdrawRequest{}, "invalid request: contract is nil"},
 		{"nil contract", NewPreviewWithdrawRequest(nil, big.NewInt(1_000)), "invalid request: contract is nil"},
 		{"nil assets", NewPreviewWithdrawRequest(contract, nil), "invalid request: assets is nil"},
-		{"negative assets", NewPreviewWithdrawRequest(contract, big.NewInt(-1)), "invalid request: assets is negative"},
+		{"negative assets", NewPreviewWithdrawRequest(contract, big.NewInt(-1)), "invalid request: assets is out of uint256 range"},
 		{"zero assets", NewPreviewWithdrawRequest(contract, big.NewInt(0)), ""},
 		{"max uint256 assets", NewPreviewWithdrawRequest(contract, maxUint256), ""},
 		{"valid", NewPreviewWithdrawRequest(contract, big.NewInt(1_000)), ""},
@@ -529,7 +529,7 @@ func TestWithdrawRequestValidate(t *testing.T) {
 		{"empty", &WithdrawRequest{}, "invalid request: contract is nil"},
 		{"nil contract", NewWithdrawRequest(nil, big.NewInt(1_000), receiver, owner), "invalid request: contract is nil"},
 		{"nil assets", NewWithdrawRequest(contract, nil, receiver, owner), "invalid request: assets is nil"},
-		{"negative assets", NewWithdrawRequest(contract, big.NewInt(-1), receiver, owner), "invalid request: assets is negative"},
+		{"negative assets", NewWithdrawRequest(contract, big.NewInt(-1), receiver, owner), "invalid request: assets is out of uint256 range"},
 		{"zero assets", NewWithdrawRequest(contract, big.NewInt(0), receiver, owner), ""},
 		{"max uint256 assets", NewWithdrawRequest(contract, maxUint256, receiver, owner), ""},
 		{"nil receiver", NewWithdrawRequest(contract, big.NewInt(1_000), nil, owner), "invalid request: receiver is nil"},
@@ -609,7 +609,7 @@ func TestPreviewRedeemRequestValidate(t *testing.T) {
 		{"empty", &PreviewRedeemRequest{}, "invalid request: contract is nil"},
 		{"nil contract", NewPreviewRedeemRequest(nil, big.NewInt(1_000)), "invalid request: contract is nil"},
 		{"nil shares", NewPreviewRedeemRequest(contract, nil), "invalid request: shares is nil"},
-		{"negative shares", NewPreviewRedeemRequest(contract, big.NewInt(-1)), "invalid request: shares is negative"},
+		{"negative shares", NewPreviewRedeemRequest(contract, big.NewInt(-1)), "invalid request: shares is out of uint256 range"},
 		{"zero shares", NewPreviewRedeemRequest(contract, big.NewInt(0)), ""},
 		{"max uint256 shares", NewPreviewRedeemRequest(contract, maxUint256), ""},
 		{"valid", NewPreviewRedeemRequest(contract, big.NewInt(1_000)), ""},
@@ -654,7 +654,7 @@ func TestRedeemRequestValidate(t *testing.T) {
 		{"empty", &RedeemRequest{}, "invalid request: contract is nil"},
 		{"nil contract", NewRedeemRequest(nil, big.NewInt(1_000), receiver, owner), "invalid request: contract is nil"},
 		{"nil shares", NewRedeemRequest(contract, nil, receiver, owner), "invalid request: shares is nil"},
-		{"negative shares", NewRedeemRequest(contract, big.NewInt(-1), receiver, owner), "invalid request: shares is negative"},
+		{"negative shares", NewRedeemRequest(contract, big.NewInt(-1), receiver, owner), "invalid request: shares is out of uint256 range"},
 		{"zero shares", NewRedeemRequest(contract, big.NewInt(0), receiver, owner), ""},
 		{"max uint256 shares", NewRedeemRequest(contract, maxUint256, receiver, owner), ""},
 		{"nil receiver", NewRedeemRequest(contract, big.NewInt(1_000), nil, owner), "invalid request: receiver is nil"},
@@ -830,5 +830,36 @@ func TestClientMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 		err := tc.call()
 		require.ErrorIs(t, err, bind.ErrInvalidRequest, tc.method)
 		require.EqualError(t, err, "erc4626: "+tc.method+": invalid request: contract is nil", tc.method)
+	}
+}
+
+func TestRequestsRejectOutOfRangeAmounts(t *testing.T) {
+	contract := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	to := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+	top := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1))
+	over := new(big.Int).Lsh(big.NewInt(1), 256)
+
+	for _, tc := range []struct {
+		msg   string
+		build func(x *big.Int) interface{ Validate() error }
+	}{
+		{"invalid request: assets is out of uint256 range", func(x *big.Int) interface{ Validate() error } { return NewConvertToSharesRequest(contract, x) }},
+		{"invalid request: shares is out of uint256 range", func(x *big.Int) interface{ Validate() error } { return NewConvertToAssetsRequest(contract, x) }},
+		{"invalid request: assets is out of uint256 range", func(x *big.Int) interface{ Validate() error } { return NewPreviewDepositRequest(contract, x) }},
+		{"invalid request: assets is out of uint256 range", func(x *big.Int) interface{ Validate() error } { return NewDepositRequest(contract, x, to) }},
+		{"invalid request: shares is out of uint256 range", func(x *big.Int) interface{ Validate() error } { return NewPreviewMintRequest(contract, x) }},
+		{"invalid request: shares is out of uint256 range", func(x *big.Int) interface{ Validate() error } { return NewMintRequest(contract, x, to) }},
+		{"invalid request: assets is out of uint256 range", func(x *big.Int) interface{ Validate() error } { return NewPreviewWithdrawRequest(contract, x) }},
+		{"invalid request: assets is out of uint256 range", func(x *big.Int) interface{ Validate() error } { return NewWithdrawRequest(contract, x, to, to) }},
+		{"invalid request: shares is out of uint256 range", func(x *big.Int) interface{ Validate() error } { return NewPreviewRedeemRequest(contract, x) }},
+		{"invalid request: shares is out of uint256 range", func(x *big.Int) interface{ Validate() error } { return NewRedeemRequest(contract, x, to, to) }},
+	} {
+		for _, x := range []*big.Int{big.NewInt(-1), over} {
+			r := tc.build(x)
+			err := r.Validate()
+			require.ErrorIs(t, err, bind.ErrInvalidRequest, "%T %s", r, x)
+			require.EqualError(t, err, tc.msg, "%T %s", r, x)
+		}
+		require.NoError(t, tc.build(top).Validate(), tc.msg)
 	}
 }

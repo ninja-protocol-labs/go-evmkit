@@ -359,16 +359,16 @@ func TestStateViewMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 
 	_, err = v.GetTickInfo(ctx, nil, NewGetTickInfoRequest(sv, PoolID{}, outOfRange))
-	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.ErrorContains(t, err, "uniswapv4: getTickInfo: ")
 	_, err = v.GetTickLiquidity(ctx, nil, NewGetTickLiquidityRequest(sv, PoolID{}, new(big.Int).Neg(new(big.Int).Add(outOfRange, big.NewInt(1)))))
-	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	_, err = v.GetTickFeeGrowthOutside(ctx, nil, NewGetTickFeeGrowthOutsideRequest(sv, PoolID{}, outOfRange))
-	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	_, err = v.GetFeeGrowthInside(ctx, nil, NewGetFeeGrowthInsideRequest(sv, PoolID{}, big.NewInt(0), outOfRange))
-	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	_, err = v.GetPositionInfo(ctx, nil, NewGetPositionInfoRequest(sv, PoolID{}, testSender, outOfRange, big.NewInt(0), [32]byte{}))
-	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 }
 
 func TestStateViewCallsPropagateContext(t *testing.T) {

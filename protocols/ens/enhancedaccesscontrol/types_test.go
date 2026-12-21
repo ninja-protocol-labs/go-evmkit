@@ -117,3 +117,39 @@ func TestTypedErrors(t *testing.T) {
 	require.True(t, ok)
 	require.True(t, got.Account.Equal(account))
 }
+
+func TestRequestsRejectOutOfRangeValues(t *testing.T) {
+	contract := types.MustNewAddressFromHex("0xD4eBcbBdF463C9c45784603Db0dDD499BC44A8B4")
+	account := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	one := big.NewInt(1)
+	top := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1))
+	over := new(big.Int).Lsh(big.NewInt(1), 256)
+
+	for _, v := range []*big.Int{big.NewInt(-1), over} {
+		for _, tc := range []struct {
+			r   interface{ Validate() error }
+			msg string
+		}{
+			{NewResourceRequest(contract, v), "resource"},
+			{NewAccountRequest(contract, v, account), "resource"},
+			{NewAssigneeRequest(contract, v, one), "resource"},
+			{NewAssigneeRequest(contract, one, v), "role bitmap"},
+			{NewRolesRequest(contract, v, one, account), "resource"},
+			{NewRolesRequest(contract, one, v, account), "role bitmap"},
+			{NewRootRolesRequest(contract, v, account), "role bitmap"},
+		} {
+			err := tc.r.Validate()
+			require.ErrorIs(t, err, bind.ErrInvalidRequest, "%T %s", tc.r, v)
+			require.EqualError(t, err, "invalid request: "+tc.msg+" is out of uint256 range", "%T %s", tc.r, v)
+		}
+	}
+	for _, r := range []interface{ Validate() error }{
+		NewResourceRequest(contract, top),
+		NewAccountRequest(contract, top, account),
+		NewAssigneeRequest(contract, top, top),
+		NewRolesRequest(contract, top, top, account),
+		NewRootRolesRequest(contract, top, account),
+	} {
+		require.NoError(t, r.Validate(), "%T", r)
+	}
+}

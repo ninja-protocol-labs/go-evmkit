@@ -610,7 +610,8 @@ func TestRouterMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 
 	_, err = r.SwapExactTokensForTokens(ctx, opts, NewSwapExactTokensForTokensRequest(router, big.NewInt(-1), big.NewInt(0), path, to, big.NewInt(1)))
-	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "uniswapv2: swapExactTokensForTokens: invalid request: amountIn is out of uint256 range")
 
 	_, err = r.AddLiquidity(ctx, nil, NewAddLiquidityRequest(router, a, b, big.NewInt(1), big.NewInt(1), big.NewInt(0), big.NewInt(0), to, big.NewInt(1)))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)

@@ -76,3 +76,27 @@ func TestValidate(t *testing.T) {
 	require.NoError(t, NewCanUpgradeFromRequest(addr, addr).Validate())
 	require.NoError(t, NewUpgradeToAndCallRequest(addr, addr, nil).Validate())
 }
+
+func TestRequestsRejectOutOfRangeValues(t *testing.T) {
+	factory := types.MustNewAddressFromHex("0xda70306c98e97ece36f997a21368e53298572991")
+	impl := types.MustNewAddressFromHex("0x115eb53f0c60696633855f90b138178fb40b2b2c")
+	top := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1))
+	over := new(big.Int).Lsh(big.NewInt(1), 256)
+
+	for _, v := range []*big.Int{big.NewInt(-1), over} {
+		for _, r := range []interface{ Validate() error }{
+			NewPredictProxyAddressRequest(factory, impl, v),
+			NewDeployProxyRequest(factory, impl, v, nil),
+		} {
+			err := r.Validate()
+			require.ErrorIs(t, err, bind.ErrInvalidRequest, "%T %s", r, v)
+			require.EqualError(t, err, "invalid request: salt is out of uint256 range", "%T %s", r, v)
+		}
+	}
+	for _, r := range []interface{ Validate() error }{
+		NewPredictProxyAddressRequest(factory, impl, top),
+		NewDeployProxyRequest(factory, impl, top, nil),
+	} {
+		require.NoError(t, r.Validate(), "%T", r)
+	}
+}

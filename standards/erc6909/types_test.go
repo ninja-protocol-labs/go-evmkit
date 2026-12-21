@@ -194,3 +194,40 @@ func TestNewRequestsSetFields(t *testing.T) {
 	require.Equal(t, &TransferRequest{Contract: contract, Receiver: b, ID: id, Amount: amount}, NewTransferRequest(contract, b, id, amount))
 	require.Equal(t, &TransferFromRequest{Contract: contract, Sender: a, Receiver: b, ID: id, Amount: amount}, NewTransferFromRequest(contract, a, b, id, amount))
 }
+
+func TestRequestsRejectOutOfRangeAmounts(t *testing.T) {
+	contract := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	to := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+	one := big.NewInt(1)
+	top := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1))
+	over := new(big.Int).Lsh(big.NewInt(1), 256)
+
+	for _, tc := range []struct {
+		msg   string
+		build func(x *big.Int) interface{ Validate() error }
+	}{
+		{"invalid request: id is out of uint256 range", func(x *big.Int) interface{ Validate() error } { return NewBalanceOfRequest(contract, to, x) }},
+		{"invalid request: id is out of uint256 range", func(x *big.Int) interface{ Validate() error } { return NewAllowanceRequest(contract, to, to, x) }},
+		{"invalid request: id is out of uint256 range", func(x *big.Int) interface{ Validate() error } { return NewNameRequest(contract, x) }},
+		{"invalid request: id is out of uint256 range", func(x *big.Int) interface{ Validate() error } { return NewSymbolRequest(contract, x) }},
+		{"invalid request: id is out of uint256 range", func(x *big.Int) interface{ Validate() error } { return NewDecimalsRequest(contract, x) }},
+		{"invalid request: id is out of uint256 range", func(x *big.Int) interface{ Validate() error } { return NewApproveRequest(contract, to, x, one) }},
+		{"invalid request: amount is out of uint256 range", func(x *big.Int) interface{ Validate() error } { return NewApproveRequest(contract, to, one, x) }},
+		{"invalid request: id is out of uint256 range", func(x *big.Int) interface{ Validate() error } { return NewTransferRequest(contract, to, x, one) }},
+		{"invalid request: amount is out of uint256 range", func(x *big.Int) interface{ Validate() error } { return NewTransferRequest(contract, to, one, x) }},
+		{"invalid request: id is out of uint256 range", func(x *big.Int) interface{ Validate() error } {
+			return NewTransferFromRequest(contract, contract, to, x, one)
+		}},
+		{"invalid request: amount is out of uint256 range", func(x *big.Int) interface{ Validate() error } {
+			return NewTransferFromRequest(contract, contract, to, one, x)
+		}},
+	} {
+		for _, x := range []*big.Int{big.NewInt(-1), over} {
+			r := tc.build(x)
+			err := r.Validate()
+			require.ErrorIs(t, err, bind.ErrInvalidRequest, "%T %s", r, x)
+			require.EqualError(t, err, tc.msg, "%T %s", r, x)
+		}
+		require.NoError(t, tc.build(top).Validate(), tc.msg)
+	}
+}

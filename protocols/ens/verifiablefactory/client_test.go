@@ -223,11 +223,14 @@ func TestMethodsRejectOutOfRangeSaltWithoutRPC(t *testing.T) {
 	f := New(mocks.NewClient(t))
 
 	_, err = f.PredictProxyAddress(t.Context(), nil, NewPredictProxyAddressRequest(factory, factory, big.NewInt(-1)))
-	require.ErrorContains(t, err, "verifiablefactory: predictProxyAddress: verifiablefactory: encodePredictProxyAddress: ")
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "verifiablefactory: predictProxyAddress: invalid request: salt is out of uint256 range")
 	_, err = f.CallDeployProxy(t.Context(), nil, NewDeployProxyRequest(factory, factory, new(big.Int).Lsh(big.NewInt(1), 256), nil))
-	require.ErrorContains(t, err, "verifiablefactory: callDeployProxy: verifiablefactory: encodeDeployProxy: ")
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "verifiablefactory: callDeployProxy: invalid request: salt is out of uint256 range")
 	signed, err := f.DeployProxy(t.Context(), bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewDeployProxyRequest(factory, factory, big.NewInt(-1), nil))
-	require.ErrorContains(t, err, "verifiablefactory: deployProxy: verifiablefactory: encodeDeployProxy: ")
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "verifiablefactory: deployProxy: invalid request: salt is out of uint256 range")
 	require.Nil(t, signed)
 }
 

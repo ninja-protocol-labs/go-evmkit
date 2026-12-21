@@ -322,3 +322,104 @@ func TestNewRouterRequestsSetFields(t *testing.T) {
 	require.Equal(t, &SwapExactETHForTokensSupportingFeeOnTransferTokensRequest{Contract: router, AmountOutMin: big.NewInt(1), Path: []types.Address{*a, *b}, To: a, Deadline: big.NewInt(4), AmountIn: big.NewInt(5)}, NewSwapExactETHForTokensSupportingFeeOnTransferTokensRequest(router, big.NewInt(1), []types.Address{*a, *b}, a, big.NewInt(4), big.NewInt(5)))
 	require.Equal(t, &SwapExactTokensForETHSupportingFeeOnTransferTokensRequest{Contract: router, AmountIn: big.NewInt(1), AmountOutMin: big.NewInt(2), Path: []types.Address{*a, *b}, To: b, Deadline: big.NewInt(5)}, NewSwapExactTokensForETHSupportingFeeOnTransferTokensRequest(router, big.NewInt(1), big.NewInt(2), []types.Address{*a, *b}, b, big.NewInt(5)))
 }
+
+func TestRouterRequestsRejectOutOfRangeAmounts(t *testing.T) {
+	router := types.MustNewAddressFromHex("0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D")
+	a := types.MustNewAddressFromHex("0x6667c8dc9fbfec411e7c1ee2b24de960149f930f")
+	b := types.MustNewAddressFromHex("0xba12222222228d8ba445958a75a0704d566bf2c8")
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
+	require.NoError(t, err)
+	sig, err := key.Sign(core.Keccak256([]byte("permit")))
+	require.NoError(t, err)
+	n := big.NewInt(1)
+	top := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1))
+	over := new(big.Int).Lsh(big.NewInt(1), 256)
+
+	for _, v := range []*big.Int{big.NewInt(-1), over, top} {
+		for _, tc := range []struct {
+			field string
+			r     interface{ Validate() error }
+		}{
+			{"amountA", &QuoteRequest{Contract: router, AmountA: v, ReserveA: n, ReserveB: n}},
+			{"reserveA", &QuoteRequest{Contract: router, AmountA: n, ReserveA: v, ReserveB: n}},
+			{"reserveB", &QuoteRequest{Contract: router, AmountA: n, ReserveA: n, ReserveB: v}},
+			{"amountIn", &GetAmountOutRequest{Contract: router, AmountIn: v, ReserveIn: n, ReserveOut: n}},
+			{"reserveIn", &GetAmountOutRequest{Contract: router, AmountIn: n, ReserveIn: v, ReserveOut: n}},
+			{"reserveOut", &GetAmountOutRequest{Contract: router, AmountIn: n, ReserveIn: n, ReserveOut: v}},
+			{"amountOut", &GetAmountInRequest{Contract: router, AmountOut: v, ReserveIn: n, ReserveOut: n}},
+			{"reserveIn", &GetAmountInRequest{Contract: router, AmountOut: n, ReserveIn: v, ReserveOut: n}},
+			{"reserveOut", &GetAmountInRequest{Contract: router, AmountOut: n, ReserveIn: n, ReserveOut: v}},
+			{"amountIn", &GetAmountsOutRequest{Contract: router, AmountIn: v, Path: []types.Address{*a, *b}}},
+			{"amountOut", &GetAmountsInRequest{Contract: router, AmountOut: v, Path: []types.Address{*a, *b}}},
+			{"amountADesired", &AddLiquidityRequest{Contract: router, TokenA: a, TokenB: a, AmountADesired: v, AmountBDesired: n, AmountAMin: n, AmountBMin: n, To: a, Deadline: n}},
+			{"amountBDesired", &AddLiquidityRequest{Contract: router, TokenA: a, TokenB: a, AmountADesired: n, AmountBDesired: v, AmountAMin: n, AmountBMin: n, To: a, Deadline: n}},
+			{"amountAMin", &AddLiquidityRequest{Contract: router, TokenA: a, TokenB: a, AmountADesired: n, AmountBDesired: n, AmountAMin: v, AmountBMin: n, To: a, Deadline: n}},
+			{"amountBMin", &AddLiquidityRequest{Contract: router, TokenA: a, TokenB: a, AmountADesired: n, AmountBDesired: n, AmountAMin: n, AmountBMin: v, To: a, Deadline: n}},
+			{"deadline", &AddLiquidityRequest{Contract: router, TokenA: a, TokenB: a, AmountADesired: n, AmountBDesired: n, AmountAMin: n, AmountBMin: n, To: a, Deadline: v}},
+			{"amountTokenDesired", &AddLiquidityETHRequest{Contract: router, Token: a, AmountTokenDesired: v, AmountTokenMin: n, AmountETHMin: n, To: a, Deadline: n, AmountETHDesired: n}},
+			{"amountTokenMin", &AddLiquidityETHRequest{Contract: router, Token: a, AmountTokenDesired: n, AmountTokenMin: v, AmountETHMin: n, To: a, Deadline: n, AmountETHDesired: n}},
+			{"amountETHMin", &AddLiquidityETHRequest{Contract: router, Token: a, AmountTokenDesired: n, AmountTokenMin: n, AmountETHMin: v, To: a, Deadline: n, AmountETHDesired: n}},
+			{"deadline", &AddLiquidityETHRequest{Contract: router, Token: a, AmountTokenDesired: n, AmountTokenMin: n, AmountETHMin: n, To: a, Deadline: v, AmountETHDesired: n}},
+			{"amountETHDesired", &AddLiquidityETHRequest{Contract: router, Token: a, AmountTokenDesired: n, AmountTokenMin: n, AmountETHMin: n, To: a, Deadline: n, AmountETHDesired: v}},
+			{"liquidity", &RemoveLiquidityRequest{Contract: router, TokenA: a, TokenB: a, Liquidity: v, AmountAMin: n, AmountBMin: n, To: a, Deadline: n}},
+			{"amountAMin", &RemoveLiquidityRequest{Contract: router, TokenA: a, TokenB: a, Liquidity: n, AmountAMin: v, AmountBMin: n, To: a, Deadline: n}},
+			{"amountBMin", &RemoveLiquidityRequest{Contract: router, TokenA: a, TokenB: a, Liquidity: n, AmountAMin: n, AmountBMin: v, To: a, Deadline: n}},
+			{"deadline", &RemoveLiquidityRequest{Contract: router, TokenA: a, TokenB: a, Liquidity: n, AmountAMin: n, AmountBMin: n, To: a, Deadline: v}},
+			{"liquidity", &RemoveLiquidityETHRequest{Contract: router, Token: a, Liquidity: v, AmountTokenMin: n, AmountETHMin: n, To: a, Deadline: n}},
+			{"amountTokenMin", &RemoveLiquidityETHRequest{Contract: router, Token: a, Liquidity: n, AmountTokenMin: v, AmountETHMin: n, To: a, Deadline: n}},
+			{"amountETHMin", &RemoveLiquidityETHRequest{Contract: router, Token: a, Liquidity: n, AmountTokenMin: n, AmountETHMin: v, To: a, Deadline: n}},
+			{"deadline", &RemoveLiquidityETHRequest{Contract: router, Token: a, Liquidity: n, AmountTokenMin: n, AmountETHMin: n, To: a, Deadline: v}},
+			{"liquidity", &RemoveLiquidityWithPermitRequest{Contract: router, TokenA: a, TokenB: a, Liquidity: v, AmountAMin: n, AmountBMin: n, To: a, Deadline: n, ApproveMax: true, Sig: sig}},
+			{"amountAMin", &RemoveLiquidityWithPermitRequest{Contract: router, TokenA: a, TokenB: a, Liquidity: n, AmountAMin: v, AmountBMin: n, To: a, Deadline: n, ApproveMax: true, Sig: sig}},
+			{"amountBMin", &RemoveLiquidityWithPermitRequest{Contract: router, TokenA: a, TokenB: a, Liquidity: n, AmountAMin: n, AmountBMin: v, To: a, Deadline: n, ApproveMax: true, Sig: sig}},
+			{"deadline", &RemoveLiquidityWithPermitRequest{Contract: router, TokenA: a, TokenB: a, Liquidity: n, AmountAMin: n, AmountBMin: n, To: a, Deadline: v, ApproveMax: true, Sig: sig}},
+			{"liquidity", &RemoveLiquidityETHWithPermitRequest{Contract: router, Token: a, Liquidity: v, AmountTokenMin: n, AmountETHMin: n, To: a, Deadline: n, ApproveMax: true, Sig: sig}},
+			{"amountTokenMin", &RemoveLiquidityETHWithPermitRequest{Contract: router, Token: a, Liquidity: n, AmountTokenMin: v, AmountETHMin: n, To: a, Deadline: n, ApproveMax: true, Sig: sig}},
+			{"amountETHMin", &RemoveLiquidityETHWithPermitRequest{Contract: router, Token: a, Liquidity: n, AmountTokenMin: n, AmountETHMin: v, To: a, Deadline: n, ApproveMax: true, Sig: sig}},
+			{"deadline", &RemoveLiquidityETHWithPermitRequest{Contract: router, Token: a, Liquidity: n, AmountTokenMin: n, AmountETHMin: n, To: a, Deadline: v, ApproveMax: true, Sig: sig}},
+			{"amountIn", &SwapExactTokensForTokensRequest{Contract: router, AmountIn: v, AmountOutMin: n, Path: []types.Address{*a, *b}, To: a, Deadline: n}},
+			{"amountOutMin", &SwapExactTokensForTokensRequest{Contract: router, AmountIn: n, AmountOutMin: v, Path: []types.Address{*a, *b}, To: a, Deadline: n}},
+			{"deadline", &SwapExactTokensForTokensRequest{Contract: router, AmountIn: n, AmountOutMin: n, Path: []types.Address{*a, *b}, To: a, Deadline: v}},
+			{"amountOut", &SwapTokensForExactTokensRequest{Contract: router, AmountOut: v, AmountInMax: n, Path: []types.Address{*a, *b}, To: a, Deadline: n}},
+			{"amountInMax", &SwapTokensForExactTokensRequest{Contract: router, AmountOut: n, AmountInMax: v, Path: []types.Address{*a, *b}, To: a, Deadline: n}},
+			{"deadline", &SwapTokensForExactTokensRequest{Contract: router, AmountOut: n, AmountInMax: n, Path: []types.Address{*a, *b}, To: a, Deadline: v}},
+			{"amountOutMin", &SwapExactETHForTokensRequest{Contract: router, AmountOutMin: v, Path: []types.Address{*a, *b}, To: a, Deadline: n, AmountIn: n}},
+			{"deadline", &SwapExactETHForTokensRequest{Contract: router, AmountOutMin: n, Path: []types.Address{*a, *b}, To: a, Deadline: v, AmountIn: n}},
+			{"amountIn", &SwapExactETHForTokensRequest{Contract: router, AmountOutMin: n, Path: []types.Address{*a, *b}, To: a, Deadline: n, AmountIn: v}},
+			{"amountOut", &SwapTokensForExactETHRequest{Contract: router, AmountOut: v, AmountInMax: n, Path: []types.Address{*a, *b}, To: a, Deadline: n}},
+			{"amountInMax", &SwapTokensForExactETHRequest{Contract: router, AmountOut: n, AmountInMax: v, Path: []types.Address{*a, *b}, To: a, Deadline: n}},
+			{"deadline", &SwapTokensForExactETHRequest{Contract: router, AmountOut: n, AmountInMax: n, Path: []types.Address{*a, *b}, To: a, Deadline: v}},
+			{"amountIn", &SwapExactTokensForETHRequest{Contract: router, AmountIn: v, AmountOutMin: n, Path: []types.Address{*a, *b}, To: a, Deadline: n}},
+			{"amountOutMin", &SwapExactTokensForETHRequest{Contract: router, AmountIn: n, AmountOutMin: v, Path: []types.Address{*a, *b}, To: a, Deadline: n}},
+			{"deadline", &SwapExactTokensForETHRequest{Contract: router, AmountIn: n, AmountOutMin: n, Path: []types.Address{*a, *b}, To: a, Deadline: v}},
+			{"amountOut", &SwapETHForExactTokensRequest{Contract: router, AmountOut: v, Path: []types.Address{*a, *b}, To: a, Deadline: n, AmountInMax: n}},
+			{"deadline", &SwapETHForExactTokensRequest{Contract: router, AmountOut: n, Path: []types.Address{*a, *b}, To: a, Deadline: v, AmountInMax: n}},
+			{"amountInMax", &SwapETHForExactTokensRequest{Contract: router, AmountOut: n, Path: []types.Address{*a, *b}, To: a, Deadline: n, AmountInMax: v}},
+			{"liquidity", &RemoveLiquidityETHSupportingFeeOnTransferTokensRequest{Contract: router, Token: a, Liquidity: v, AmountTokenMin: n, AmountETHMin: n, To: a, Deadline: n}},
+			{"amountTokenMin", &RemoveLiquidityETHSupportingFeeOnTransferTokensRequest{Contract: router, Token: a, Liquidity: n, AmountTokenMin: v, AmountETHMin: n, To: a, Deadline: n}},
+			{"amountETHMin", &RemoveLiquidityETHSupportingFeeOnTransferTokensRequest{Contract: router, Token: a, Liquidity: n, AmountTokenMin: n, AmountETHMin: v, To: a, Deadline: n}},
+			{"deadline", &RemoveLiquidityETHSupportingFeeOnTransferTokensRequest{Contract: router, Token: a, Liquidity: n, AmountTokenMin: n, AmountETHMin: n, To: a, Deadline: v}},
+			{"liquidity", &RemoveLiquidityETHWithPermitSupportingFeeOnTransferTokensRequest{Contract: router, Token: a, Liquidity: v, AmountTokenMin: n, AmountETHMin: n, To: a, Deadline: n, ApproveMax: true, Sig: sig}},
+			{"amountTokenMin", &RemoveLiquidityETHWithPermitSupportingFeeOnTransferTokensRequest{Contract: router, Token: a, Liquidity: n, AmountTokenMin: v, AmountETHMin: n, To: a, Deadline: n, ApproveMax: true, Sig: sig}},
+			{"amountETHMin", &RemoveLiquidityETHWithPermitSupportingFeeOnTransferTokensRequest{Contract: router, Token: a, Liquidity: n, AmountTokenMin: n, AmountETHMin: v, To: a, Deadline: n, ApproveMax: true, Sig: sig}},
+			{"deadline", &RemoveLiquidityETHWithPermitSupportingFeeOnTransferTokensRequest{Contract: router, Token: a, Liquidity: n, AmountTokenMin: n, AmountETHMin: n, To: a, Deadline: v, ApproveMax: true, Sig: sig}},
+			{"amountIn", &SwapExactTokensForTokensSupportingFeeOnTransferTokensRequest{Contract: router, AmountIn: v, AmountOutMin: n, Path: []types.Address{*a, *b}, To: a, Deadline: n}},
+			{"amountOutMin", &SwapExactTokensForTokensSupportingFeeOnTransferTokensRequest{Contract: router, AmountIn: n, AmountOutMin: v, Path: []types.Address{*a, *b}, To: a, Deadline: n}},
+			{"deadline", &SwapExactTokensForTokensSupportingFeeOnTransferTokensRequest{Contract: router, AmountIn: n, AmountOutMin: n, Path: []types.Address{*a, *b}, To: a, Deadline: v}},
+			{"amountOutMin", &SwapExactETHForTokensSupportingFeeOnTransferTokensRequest{Contract: router, AmountOutMin: v, Path: []types.Address{*a, *b}, To: a, Deadline: n, AmountIn: n}},
+			{"deadline", &SwapExactETHForTokensSupportingFeeOnTransferTokensRequest{Contract: router, AmountOutMin: n, Path: []types.Address{*a, *b}, To: a, Deadline: v, AmountIn: n}},
+			{"amountIn", &SwapExactETHForTokensSupportingFeeOnTransferTokensRequest{Contract: router, AmountOutMin: n, Path: []types.Address{*a, *b}, To: a, Deadline: n, AmountIn: v}},
+			{"amountIn", &SwapExactTokensForETHSupportingFeeOnTransferTokensRequest{Contract: router, AmountIn: v, AmountOutMin: n, Path: []types.Address{*a, *b}, To: a, Deadline: n}},
+			{"amountOutMin", &SwapExactTokensForETHSupportingFeeOnTransferTokensRequest{Contract: router, AmountIn: n, AmountOutMin: v, Path: []types.Address{*a, *b}, To: a, Deadline: n}},
+			{"deadline", &SwapExactTokensForETHSupportingFeeOnTransferTokensRequest{Contract: router, AmountIn: n, AmountOutMin: n, Path: []types.Address{*a, *b}, To: a, Deadline: v}},
+		} {
+			err := tc.r.Validate()
+			if v == top {
+				require.NoError(t, err, "%T %s", tc.r, tc.field)
+				continue
+			}
+			require.ErrorIs(t, err, bind.ErrInvalidRequest, "%T %s %s", tc.r, tc.field, v)
+			require.EqualError(t, err, "invalid request: "+tc.field+" is out of uint256 range", "%T %s %s", tc.r, tc.field, v)
+		}
+	}
+}

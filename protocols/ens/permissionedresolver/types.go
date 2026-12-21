@@ -5,6 +5,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 )
@@ -697,6 +698,10 @@ func (r *LinkToRecordRequest) Validate() error {
 
 	if r.RecordID == nil {
 		return fmt.Errorf("%w: record id is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.RecordID, 256) {
+		return fmt.Errorf("%w: record id is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil

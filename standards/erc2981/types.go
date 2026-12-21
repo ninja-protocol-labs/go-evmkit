@@ -43,16 +43,16 @@ func (r *RoyaltyInfoRequest) Validate() error {
 		return fmt.Errorf("%w: token id is nil", bind.ErrInvalidRequest)
 	}
 
-	if ops.BigIsNegative(r.TokenID) {
-		return fmt.Errorf("%w: token id is negative", bind.ErrInvalidRequest)
+	if !ops.IsUint(r.TokenID, 256) {
+		return fmt.Errorf("%w: token id is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	if r.SalePrice == nil {
 		return fmt.Errorf("%w: sale price is nil", bind.ErrInvalidRequest)
 	}
 
-	if ops.BigIsNegative(r.SalePrice) {
-		return fmt.Errorf("%w: sale price is negative", bind.ErrInvalidRequest)
+	if !ops.IsUint(r.SalePrice, 256) {
+		return fmt.Errorf("%w: sale price is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil

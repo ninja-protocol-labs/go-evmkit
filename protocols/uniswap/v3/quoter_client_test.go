@@ -290,7 +290,8 @@ func TestQuoterMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 
 	_, err = q.CallQuoteExactInputSingle(ctx, nil, NewQuoteExactInputSingleRequest(quoter, NewQuoteExactInputSingleParams(a, a, big.NewInt(1), big.NewInt(1<<24), big.NewInt(0))))
-	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "uniswapv3: callQuoteExactInputSingle: invalid request: params.fee is out of uint24 range")
 }
 
 func TestQuoterCallsPropagateContext(t *testing.T) {

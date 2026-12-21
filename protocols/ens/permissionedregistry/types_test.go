@@ -176,3 +176,41 @@ func TestTypedErrors(t *testing.T) {
 	require.True(t, ok)
 	require.True(t, got.From.Equal(account))
 }
+
+func TestRequestsRejectOutOfRangeValues(t *testing.T) {
+	contract := types.MustNewAddressFromHex("0xD4eBcbBdF463C9c45784603Db0dDD499BC44A8B4")
+	owner := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	one := big.NewInt(1)
+	top := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1))
+	over := new(big.Int).Lsh(big.NewInt(1), 256)
+
+	for _, v := range []*big.Int{big.NewInt(-1), over} {
+		for _, tc := range []struct {
+			r   interface{ Validate() error }
+			msg string
+		}{
+			{NewIDRequest(contract, v), "id"},
+			{NewRegisterRequest(contract, "evmkit", owner, owner, owner, v, 1), "role bitmap"},
+			{NewRenewRequest(contract, v, 1), "id"},
+			{NewSetSubregistryRequest(contract, v, owner), "id"},
+			{NewSetResolverRequest(contract, v, owner), "id"},
+			{NewUnsafeTransferRequest(contract, owner, v, nil), "token id"},
+			{NewUnsafeBatchTransferRequest(contract, owner, []*big.Int{one, v}, nil), "token ids[1]"},
+		} {
+			err := tc.r.Validate()
+			require.ErrorIs(t, err, bind.ErrInvalidRequest, "%T %s", tc.r, v)
+			require.EqualError(t, err, "invalid request: "+tc.msg+" is out of uint256 range", "%T %s", tc.r, v)
+		}
+	}
+	for _, r := range []interface{ Validate() error }{
+		NewIDRequest(contract, top),
+		NewRegisterRequest(contract, "evmkit", owner, owner, owner, top, 1),
+		NewRenewRequest(contract, top, 1),
+		NewSetSubregistryRequest(contract, top, owner),
+		NewSetResolverRequest(contract, top, owner),
+		NewUnsafeTransferRequest(contract, owner, top, nil),
+		NewUnsafeBatchTransferRequest(contract, owner, []*big.Int{one, top}, nil),
+	} {
+		require.NoError(t, r.Validate(), "%T", r)
+	}
+}

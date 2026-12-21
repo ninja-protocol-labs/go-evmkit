@@ -262,7 +262,7 @@ func TestQuoterMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.EqualError(t, err, "uniswapv4: callQuoteExactInputSingle: invalid request: params.exactAmount 0 is not positive")
 	_, err = q.CallQuoteExactOutput(ctx, nil, NewQuoteExactOutputRequest(quoter, NewQuoteExactParams(testCurrency0, []PathKey{*NewPathKey(testCurrency1, big.NewInt(1<<24), big.NewInt(60), testHooks, nil)}, big.NewInt(1))))
-	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 }
 
 func TestQuoterReadsPassThroughTransportError(t *testing.T) {

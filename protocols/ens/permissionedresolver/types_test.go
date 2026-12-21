@@ -262,3 +262,17 @@ func TestTypedErrors(t *testing.T) {
 	require.True(t, ok)
 	require.Equal(t, []byte{0x11}, got.Value)
 }
+
+func TestRequestsRejectOutOfRangeValues(t *testing.T) {
+	contract := types.MustNewAddressFromHex("0xeEef3e194152b4AE160c3bdE7eEdE0be2D69c40a")
+	name := []byte("\x06evmkit\x03eth\x00")
+	top := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1))
+	over := new(big.Int).Lsh(big.NewInt(1), 256)
+
+	for _, v := range []*big.Int{big.NewInt(-1), over} {
+		err := NewLinkToRecordRequest(contract, name, v).Validate()
+		require.ErrorIs(t, err, bind.ErrInvalidRequest, "%s", v)
+		require.EqualError(t, err, "invalid request: record id is out of uint256 range", "%s", v)
+	}
+	require.NoError(t, NewLinkToRecordRequest(contract, name, top).Validate())
+}

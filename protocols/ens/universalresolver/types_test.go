@@ -496,3 +496,33 @@ func TestTypedErrors(t *testing.T) {
 		})
 	}
 }
+
+func TestRequestsRejectOutOfRangeValues(t *testing.T) {
+	contract := types.MustNewAddressFromHex("0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe")
+	ensip15 := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	addr := ensip15.Bytes()
+	gws := []string{"x-batch-gateway:true"}
+	top := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1))
+	over := new(big.Int).Lsh(big.NewInt(1), 256)
+
+	for _, v := range []*big.Int{big.NewInt(-1), over} {
+		for _, r := range []interface{ Validate() error }{
+			NewReverseRequest(contract, addr, v),
+			NewReverseWithGatewaysRequest(contract, addr, v, gws),
+			NewReverseWithNormalizationRequest(contract, addr, v, ensip15),
+			NewReverseWithGatewaysAndNormalizationRequest(contract, addr, v, gws, ensip15),
+		} {
+			err := r.Validate()
+			require.ErrorIs(t, err, bind.ErrInvalidRequest, "%T %s", r, v)
+			require.EqualError(t, err, "invalid request: coinType is out of uint256 range", "%T %s", r, v)
+		}
+	}
+	for _, r := range []interface{ Validate() error }{
+		NewReverseRequest(contract, addr, top),
+		NewReverseWithGatewaysRequest(contract, addr, top, gws),
+		NewReverseWithNormalizationRequest(contract, addr, top, ensip15),
+		NewReverseWithGatewaysAndNormalizationRequest(contract, addr, top, gws, ensip15),
+	} {
+		require.NoError(t, r.Validate(), "%T", r)
+	}
+}

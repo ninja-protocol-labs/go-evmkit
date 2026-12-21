@@ -715,7 +715,7 @@ func TestWritesRejectInvalidRequestAndOptions(t *testing.T) {
 		{"withdrawStake", "erc4337: withdrawStake: invalid request: withdraw address is nil or zero", func() (core.Transaction, error) {
 			return e.WithdrawStake(t.Context(), nil, NewWithdrawStakeRequest(DefaultEntryPointV08, nil))
 		}},
-		{"withdrawTo", "erc4337: withdrawTo: invalid request: withdraw amount is nil or negative", func() (core.Transaction, error) {
+		{"withdrawTo", "erc4337: withdrawTo: invalid request: withdraw amount is nil or out of uint256 range", func() (core.Transaction, error) {
 			return e.WithdrawTo(t.Context(), nil, NewWithdrawToRequest(DefaultEntryPointV08, account, big.NewInt(-1)))
 		}},
 		{"incrementNonce", "erc4337: incrementNonce: invalid request: key is nil or out of uint192 range", func() (core.Transaction, error) {

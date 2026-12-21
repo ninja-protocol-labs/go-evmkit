@@ -41,8 +41,8 @@ func (r *TransferAndCallRequest) Validate() error {
 		return fmt.Errorf("%w: amount is nil", bind.ErrInvalidRequest)
 	}
 
-	if ops.BigIsNegative(r.Amount) {
-		return fmt.Errorf("%w: amount is negative", bind.ErrInvalidRequest)
+	if !ops.IsUint(r.Amount, 256) {
+		return fmt.Errorf("%w: amount is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -82,8 +82,8 @@ func (r *TransferAndCallWithDataRequest) Validate() error {
 		return fmt.Errorf("%w: amount is nil", bind.ErrInvalidRequest)
 	}
 
-	if ops.BigIsNegative(r.Amount) {
-		return fmt.Errorf("%w: amount is negative", bind.ErrInvalidRequest)
+	if !ops.IsUint(r.Amount, 256) {
+		return fmt.Errorf("%w: amount is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	if r.Data == nil {
@@ -131,8 +131,8 @@ func (r *TransferFromAndCallRequest) Validate() error {
 		return fmt.Errorf("%w: amount is nil", bind.ErrInvalidRequest)
 	}
 
-	if ops.BigIsNegative(r.Amount) {
-		return fmt.Errorf("%w: amount is negative", bind.ErrInvalidRequest)
+	if !ops.IsUint(r.Amount, 256) {
+		return fmt.Errorf("%w: amount is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -178,8 +178,8 @@ func (r *TransferFromAndCallWithDataRequest) Validate() error {
 		return fmt.Errorf("%w: amount is nil", bind.ErrInvalidRequest)
 	}
 
-	if ops.BigIsNegative(r.Amount) {
-		return fmt.Errorf("%w: amount is negative", bind.ErrInvalidRequest)
+	if !ops.IsUint(r.Amount, 256) {
+		return fmt.Errorf("%w: amount is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	if r.Data == nil {
@@ -221,8 +221,8 @@ func (r *ApproveAndCallRequest) Validate() error {
 		return fmt.Errorf("%w: amount is nil", bind.ErrInvalidRequest)
 	}
 
-	if ops.BigIsNegative(r.Amount) {
-		return fmt.Errorf("%w: amount is negative", bind.ErrInvalidRequest)
+	if !ops.IsUint(r.Amount, 256) {
+		return fmt.Errorf("%w: amount is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -262,8 +262,8 @@ func (r *ApproveAndCallWithDataRequest) Validate() error {
 		return fmt.Errorf("%w: amount is nil", bind.ErrInvalidRequest)
 	}
 
-	if ops.BigIsNegative(r.Amount) {
-		return fmt.Errorf("%w: amount is negative", bind.ErrInvalidRequest)
+	if !ops.IsUint(r.Amount, 256) {
+		return fmt.Errorf("%w: amount is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	if r.Data == nil {

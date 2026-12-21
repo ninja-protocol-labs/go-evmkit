@@ -182,3 +182,33 @@ func TestNilPermitHashAndSignReturnInvalidRequest(t *testing.T) {
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.EqualError(t, err, "erc2612: hash: invalid request: permit is nil")
 }
+
+func TestRequestsRejectOutOfRangeAmounts(t *testing.T) {
+	contract := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	to := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+	one := big.NewInt(1)
+	top := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1))
+	over := new(big.Int).Lsh(big.NewInt(1), 256)
+	sig, err := types.NewSignatureFromRSV(one, one, 0)
+	require.NoError(t, err)
+
+	for _, tc := range []struct {
+		msg   string
+		build func(x *big.Int) interface{ Validate() error }
+	}{
+		{"invalid request: amount is out of uint256 range", func(x *big.Int) interface{ Validate() error } {
+			return NewPermitRequest(contract, contract, to, x, one, sig)
+		}},
+		{"invalid request: deadline is out of uint256 range", func(x *big.Int) interface{ Validate() error } {
+			return NewPermitRequest(contract, contract, to, one, x, sig)
+		}},
+	} {
+		for _, x := range []*big.Int{big.NewInt(-1), over} {
+			r := tc.build(x)
+			err := r.Validate()
+			require.ErrorIs(t, err, bind.ErrInvalidRequest, "%T %s", r, x)
+			require.EqualError(t, err, tc.msg, "%T %s", r, x)
+		}
+		require.NoError(t, tc.build(top).Validate(), tc.msg)
+	}
+}

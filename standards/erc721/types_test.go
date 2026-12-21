@@ -490,3 +490,45 @@ func TestClientMethodsWrapValidateError(t *testing.T) {
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "erc721: approve: bind: transact: invalid options: options is nil")
 }
+
+func TestRequestsRejectOutOfRangeAmounts(t *testing.T) {
+	contract := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	to := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+	top := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1))
+	over := new(big.Int).Lsh(big.NewInt(1), 256)
+
+	for _, id := range []*big.Int{big.NewInt(-1), over, top} {
+		for _, r := range []interface{ Validate() error }{
+			NewOwnerOfRequest(contract, id),
+			NewGetApprovedRequest(contract, id),
+			NewTokenURIRequest(contract, id),
+			NewApproveRequest(contract, to, id),
+			NewTransferFromRequest(contract, contract, to, id),
+			NewSafeTransferFromRequest(contract, contract, to, id),
+			NewSafeTransferFromWithDataRequest(contract, contract, to, id, []byte{1}),
+			NewMetadataWithTokenIDRequest(contract, contract, id, true),
+			NewAllowanceWithTokenIDRequest(contract, contract, id, true),
+		} {
+			err := r.Validate()
+			if id == top {
+				require.NoError(t, err, "%T", r)
+				continue
+			}
+			require.ErrorIs(t, err, bind.ErrInvalidRequest, "%T %s", r, id)
+			require.EqualError(t, err, "invalid request: tokenID is out of uint256 range", "%T %s", r, id)
+		}
+		for _, r := range []interface{ Validate() error }{
+			NewTokenOwnersRequest(contract, contract, []*big.Int{big.NewInt(1), id}, true),
+			NewTokenOperatorsRequest(contract, contract, []*big.Int{big.NewInt(1), id}, true),
+			NewOwnerPairsRequest(contract, []types.Address{*contract, *contract}, []*big.Int{big.NewInt(1), id}, true),
+		} {
+			err := r.Validate()
+			if id == top {
+				require.NoError(t, err, "%T", r)
+				continue
+			}
+			require.ErrorIs(t, err, bind.ErrInvalidRequest, "%T %s", r, id)
+			require.EqualError(t, err, "invalid request: tokenIDs[1] is out of uint256 range", "%T %s", r, id)
+		}
+	}
+}

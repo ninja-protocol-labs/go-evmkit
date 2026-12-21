@@ -5,6 +5,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
@@ -291,6 +292,10 @@ func (r *ReverseRequest) Validate() error {
 		return fmt.Errorf("%w: coinType is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(r.CoinType, 256) {
+		return fmt.Errorf("%w: coinType is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	return nil
 }
 
@@ -328,6 +333,10 @@ func (r *ReverseWithGatewaysRequest) Validate() error {
 		return fmt.Errorf("%w: coinType is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(r.CoinType, 256) {
+		return fmt.Errorf("%w: coinType is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	return nil
 }
 
@@ -363,6 +372,10 @@ func (r *ReverseWithNormalizationRequest) Validate() error {
 
 	if r.CoinType == nil {
 		return fmt.Errorf("%w: coinType is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.CoinType, 256) {
+		return fmt.Errorf("%w: coinType is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	if r.ENSIP15 == nil {
@@ -406,6 +419,10 @@ func (r *ReverseWithGatewaysAndNormalizationRequest) Validate() error {
 
 	if r.CoinType == nil {
 		return fmt.Errorf("%w: coinType is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.CoinType, 256) {
+		return fmt.Errorf("%w: coinType is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	if r.ENSIP15 == nil {

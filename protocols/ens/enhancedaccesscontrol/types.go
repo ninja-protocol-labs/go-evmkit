@@ -5,6 +5,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
@@ -57,6 +58,10 @@ func (r *ResourceRequest) Validate() error {
 		return fmt.Errorf("%w: resource is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(r.Resource, 256) {
+		return fmt.Errorf("%w: resource is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	return nil
 }
 
@@ -86,6 +91,10 @@ func (r *AccountRequest) Validate() error {
 
 	if r.Resource == nil {
 		return fmt.Errorf("%w: resource is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.Resource, 256) {
+		return fmt.Errorf("%w: resource is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	if r.Account == nil {
@@ -123,8 +132,16 @@ func (r *AssigneeRequest) Validate() error {
 		return fmt.Errorf("%w: resource is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(r.Resource, 256) {
+		return fmt.Errorf("%w: resource is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	if r.RoleBitmap == nil {
 		return fmt.Errorf("%w: role bitmap is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.RoleBitmap, 256) {
+		return fmt.Errorf("%w: role bitmap is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -160,8 +177,16 @@ func (r *RolesRequest) Validate() error {
 		return fmt.Errorf("%w: resource is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(r.Resource, 256) {
+		return fmt.Errorf("%w: resource is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	if r.RoleBitmap == nil {
 		return fmt.Errorf("%w: role bitmap is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.RoleBitmap, 256) {
+		return fmt.Errorf("%w: role bitmap is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	if r.Account == nil {
@@ -197,6 +222,10 @@ func (r *RootRolesRequest) Validate() error {
 
 	if r.RoleBitmap == nil {
 		return fmt.Errorf("%w: role bitmap is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.RoleBitmap, 256) {
+		return fmt.Errorf("%w: role bitmap is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	if r.Account == nil {

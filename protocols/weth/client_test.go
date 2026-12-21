@@ -172,8 +172,8 @@ func TestClientMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	_, err = w.Withdraw(ctx, opts, NewWithdrawRequest(contract, nil))
 	require.EqualError(t, err, "weth: withdraw: "+NewWithdrawRequest(contract, nil).Validate().Error())
 	_, err = w.Withdraw(ctx, opts, NewWithdrawRequest(contract, big.NewInt(-1)))
-	require.ErrorContains(t, err, "weth: withdraw: weth: encodeWithdraw: ")
-	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "weth: withdraw: invalid request: amount is out of uint256 range")
 
 	_, err = w.Withdraw(ctx, nil, NewWithdrawRequest(contract, big.NewInt(1)))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)

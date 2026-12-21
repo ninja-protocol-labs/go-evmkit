@@ -82,6 +82,8 @@ func FuzzDepositRequestValidate(f *testing.F) {
 	f.Add(uint8(0x03), int64(0))
 	f.Add(uint8(0x03), int64(-1))
 	f.Add(uint8(0x04), int64(1))
+	f.Add(uint8(0x0b), int64(0))
+	f.Add(uint8(0x0b), int64(-1))
 
 	contract := types.MustNewAddressFromHex("0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2")
 
@@ -94,6 +96,9 @@ func FuzzDepositRequestValidate(f *testing.F) {
 			}
 			if mask&0x02 != 0 {
 				req.Amount = big.NewInt(amount)
+				if mask&0x08 != 0 {
+					req.Amount.Add(req.Amount, new(big.Int).Lsh(big.NewInt(1), 256))
+				}
 			}
 		}
 
@@ -105,8 +110,8 @@ func FuzzDepositRequestValidate(f *testing.F) {
 			want = "invalid request: contract is nil"
 		case req.Amount == nil:
 			want = "invalid request: amount is nil"
-		case req.Amount.Sign() < 0:
-			want = "invalid request: amount is negative"
+		case req.Amount.Sign() < 0 || req.Amount.BitLen() > 256:
+			want = "invalid request: amount is out of uint256 range"
 		}
 
 		err := req.Validate()

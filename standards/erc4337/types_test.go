@@ -542,8 +542,8 @@ func TestRequestValidate(t *testing.T) {
 		{"WithdrawToRequest nil", (*WithdrawToRequest)(nil), "invalid request: request is nil"},
 		{"WithdrawToRequest contract", NewWithdrawToRequest(nil, account, big.NewInt(0)), "invalid request: contract is nil or zero"},
 		{"WithdrawToRequest withdraw address", NewWithdrawToRequest(contract, nil, big.NewInt(0)), "invalid request: withdraw address is nil or zero"},
-		{"WithdrawToRequest amount nil", NewWithdrawToRequest(contract, account, nil), "invalid request: withdraw amount is nil or negative"},
-		{"WithdrawToRequest amount negative", NewWithdrawToRequest(contract, account, big.NewInt(-1)), "invalid request: withdraw amount is nil or negative"},
+		{"WithdrawToRequest amount nil", NewWithdrawToRequest(contract, account, nil), "invalid request: withdraw amount is nil or out of uint256 range"},
+		{"WithdrawToRequest amount negative", NewWithdrawToRequest(contract, account, big.NewInt(-1)), "invalid request: withdraw amount is nil or out of uint256 range"},
 		{"WithdrawToRequest contract zero", NewWithdrawToRequest(types.ZeroAddress(), account, big.NewInt(1)), "invalid request: contract is nil or zero"},
 		{"WithdrawToRequest withdraw address zero", NewWithdrawToRequest(contract, types.ZeroAddress(), big.NewInt(1)), "invalid request: withdraw address is nil or zero"},
 		{"IncrementNonceRequest nil", (*IncrementNonceRequest)(nil), "invalid request: request is nil"},
@@ -999,4 +999,26 @@ func TestValidateRejectsDoublePaymasterSuffix(t *testing.T) {
 	require.EqualError(t, op.Validate(), "invalid request: paymaster data already ends with a paymaster signature suffix")
 	op.PaymasterData = []byte{0x11, 0x00, 0x00, 0x22, 0xe3, 0x25, 0xa2, 0x97, 0x43, 0x96, 0x56}
 	require.NoError(t, op.Validate())
+}
+
+func TestRequestsRejectOutOfRangeAmounts(t *testing.T) {
+	contract := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	to := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+	top := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1))
+	over := new(big.Int).Lsh(big.NewInt(1), 256)
+
+	for _, tc := range []struct {
+		msg   string
+		build func(x *big.Int) interface{ Validate() error }
+	}{
+		{"invalid request: withdraw amount is nil or out of uint256 range", func(x *big.Int) interface{ Validate() error } { return NewWithdrawToRequest(contract, to, x) }},
+	} {
+		for _, x := range []*big.Int{big.NewInt(-1), over} {
+			r := tc.build(x)
+			err := r.Validate()
+			require.ErrorIs(t, err, bind.ErrInvalidRequest, "%T %s", r, x)
+			require.EqualError(t, err, tc.msg, "%T %s", r, x)
+		}
+		require.NoError(t, tc.build(top).Validate(), tc.msg)
+	}
 }

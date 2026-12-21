@@ -73,12 +73,12 @@ func TestForwardRequestValidate(t *testing.T) {
 		{"nil", nil, "invalid request: forward request is nil"},
 		{"from", NewForwardRequest(nil, addr, big.NewInt(0), big.NewInt(0), big.NewInt(0), 0, nil), "invalid request: from is nil"},
 		{"to", NewForwardRequest(addr, nil, big.NewInt(0), big.NewInt(0), big.NewInt(0), 0, nil), "invalid request: to is nil"},
-		{"value nil", NewForwardRequest(addr, addr, nil, big.NewInt(0), big.NewInt(0), 0, nil), "invalid request: value is nil or negative"},
-		{"value negative", NewForwardRequest(addr, addr, big.NewInt(-1), big.NewInt(0), big.NewInt(0), 0, nil), "invalid request: value is nil or negative"},
-		{"gas nil", NewForwardRequest(addr, addr, big.NewInt(0), nil, big.NewInt(0), 0, nil), "invalid request: gas is nil or negative"},
-		{"gas negative", NewForwardRequest(addr, addr, big.NewInt(0), big.NewInt(-1), big.NewInt(0), 0, nil), "invalid request: gas is nil or negative"},
-		{"nonce nil", NewForwardRequest(addr, addr, big.NewInt(0), big.NewInt(0), nil, 0, nil), "invalid request: nonce is nil or negative"},
-		{"nonce negative", NewForwardRequest(addr, addr, big.NewInt(0), big.NewInt(0), big.NewInt(-1), 0, nil), "invalid request: nonce is nil or negative"},
+		{"value nil", NewForwardRequest(addr, addr, nil, big.NewInt(0), big.NewInt(0), 0, nil), "invalid request: value is nil or out of uint256 range"},
+		{"value negative", NewForwardRequest(addr, addr, big.NewInt(-1), big.NewInt(0), big.NewInt(0), 0, nil), "invalid request: value is nil or out of uint256 range"},
+		{"gas nil", NewForwardRequest(addr, addr, big.NewInt(0), nil, big.NewInt(0), 0, nil), "invalid request: gas is nil or out of uint256 range"},
+		{"gas negative", NewForwardRequest(addr, addr, big.NewInt(0), big.NewInt(-1), big.NewInt(0), 0, nil), "invalid request: gas is nil or out of uint256 range"},
+		{"nonce nil", NewForwardRequest(addr, addr, big.NewInt(0), big.NewInt(0), nil, 0, nil), "invalid request: nonce is nil or out of uint256 range"},
+		{"nonce negative", NewForwardRequest(addr, addr, big.NewInt(0), big.NewInt(0), big.NewInt(-1), 0, nil), "invalid request: nonce is nil or out of uint256 range"},
 		{"deadline", NewForwardRequest(addr, addr, big.NewInt(0), big.NewInt(0), big.NewInt(0), MaxDeadline+1, nil), "invalid request: deadline 281474976710656 exceeds uint48"},
 	}
 	for _, tc := range tests {
@@ -218,4 +218,35 @@ func TestExecuteBatchTotalValue(t *testing.T) {
 	want := new(big.Int).Add(new(big.Int).Lsh(big.NewInt(1), 200), big.NewInt(3))
 	require.Zero(t, want.Cmp(batch.TotalValue()))
 	require.Equal(t, int64(3), batch.Requests[0].Request.Value.Int64())
+}
+
+func TestRequestsRejectOutOfRangeAmounts(t *testing.T) {
+	contract := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	to := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+	one := big.NewInt(1)
+	top := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1))
+	over := new(big.Int).Lsh(big.NewInt(1), 256)
+
+	for _, tc := range []struct {
+		msg   string
+		build func(x *big.Int) interface{ Validate() error }
+	}{
+		{"invalid request: value is nil or out of uint256 range", func(x *big.Int) interface{ Validate() error } {
+			return NewForwardRequest(contract, to, x, one, one, 1, nil)
+		}},
+		{"invalid request: gas is nil or out of uint256 range", func(x *big.Int) interface{ Validate() error } {
+			return NewForwardRequest(contract, to, one, x, one, 1, nil)
+		}},
+		{"invalid request: nonce is nil or out of uint256 range", func(x *big.Int) interface{ Validate() error } {
+			return NewForwardRequest(contract, to, one, one, x, 1, nil)
+		}},
+	} {
+		for _, x := range []*big.Int{big.NewInt(-1), over} {
+			r := tc.build(x)
+			err := r.Validate()
+			require.ErrorIs(t, err, bind.ErrInvalidRequest, "%T %s", r, x)
+			require.EqualError(t, err, tc.msg, "%T %s", r, x)
+		}
+		require.NoError(t, tc.build(top).Validate(), tc.msg)
+	}
 }

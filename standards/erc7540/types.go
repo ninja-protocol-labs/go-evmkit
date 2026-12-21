@@ -39,8 +39,8 @@ func (r *RequestDepositRequest) Validate() error {
 		return fmt.Errorf("%w: assets is nil", bind.ErrInvalidRequest)
 	}
 
-	if ops.BigIsNegative(r.Assets) {
-		return fmt.Errorf("%w: assets is negative", bind.ErrInvalidRequest)
+	if !ops.IsUint(r.Assets, 256) {
+		return fmt.Errorf("%w: assets is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	if r.Controller == nil {
@@ -82,8 +82,8 @@ func (r *PendingDepositRequestRequest) Validate() error {
 		return fmt.Errorf("%w: requestId is nil", bind.ErrInvalidRequest)
 	}
 
-	if ops.BigIsNegative(r.RequestID) {
-		return fmt.Errorf("%w: requestId is negative", bind.ErrInvalidRequest)
+	if !ops.IsUint(r.RequestID, 256) {
+		return fmt.Errorf("%w: requestId is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	if r.Controller == nil {
@@ -121,8 +121,8 @@ func (r *ClaimableDepositRequestRequest) Validate() error {
 		return fmt.Errorf("%w: requestId is nil", bind.ErrInvalidRequest)
 	}
 
-	if ops.BigIsNegative(r.RequestID) {
-		return fmt.Errorf("%w: requestId is negative", bind.ErrInvalidRequest)
+	if !ops.IsUint(r.RequestID, 256) {
+		return fmt.Errorf("%w: requestId is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	if r.Controller == nil {
@@ -162,8 +162,8 @@ func (r *DepositWithControllerRequest) Validate() error {
 		return fmt.Errorf("%w: assets is nil", bind.ErrInvalidRequest)
 	}
 
-	if ops.BigIsNegative(r.Assets) {
-		return fmt.Errorf("%w: assets is negative", bind.ErrInvalidRequest)
+	if !ops.IsUint(r.Assets, 256) {
+		return fmt.Errorf("%w: assets is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	if r.Receiver == nil {
@@ -207,8 +207,8 @@ func (r *MintWithControllerRequest) Validate() error {
 		return fmt.Errorf("%w: shares is nil", bind.ErrInvalidRequest)
 	}
 
-	if ops.BigIsNegative(r.Shares) {
-		return fmt.Errorf("%w: shares is negative", bind.ErrInvalidRequest)
+	if !ops.IsUint(r.Shares, 256) {
+		return fmt.Errorf("%w: shares is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	if r.Receiver == nil {
@@ -252,8 +252,8 @@ func (r *RequestRedeemRequest) Validate() error {
 		return fmt.Errorf("%w: shares is nil", bind.ErrInvalidRequest)
 	}
 
-	if ops.BigIsNegative(r.Shares) {
-		return fmt.Errorf("%w: shares is negative", bind.ErrInvalidRequest)
+	if !ops.IsUint(r.Shares, 256) {
+		return fmt.Errorf("%w: shares is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	if r.Controller == nil {
@@ -295,8 +295,8 @@ func (r *PendingRedeemRequestRequest) Validate() error {
 		return fmt.Errorf("%w: requestId is nil", bind.ErrInvalidRequest)
 	}
 
-	if ops.BigIsNegative(r.RequestID) {
-		return fmt.Errorf("%w: requestId is negative", bind.ErrInvalidRequest)
+	if !ops.IsUint(r.RequestID, 256) {
+		return fmt.Errorf("%w: requestId is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	if r.Controller == nil {
@@ -334,8 +334,8 @@ func (r *ClaimableRedeemRequestRequest) Validate() error {
 		return fmt.Errorf("%w: requestId is nil", bind.ErrInvalidRequest)
 	}
 
-	if ops.BigIsNegative(r.RequestID) {
-		return fmt.Errorf("%w: requestId is negative", bind.ErrInvalidRequest)
+	if !ops.IsUint(r.RequestID, 256) {
+		return fmt.Errorf("%w: requestId is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	if r.Controller == nil {

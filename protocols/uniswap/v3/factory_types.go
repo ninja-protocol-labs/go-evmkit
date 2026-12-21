@@ -5,6 +5,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
@@ -57,6 +58,10 @@ func (r *FeeAmountTickSpacingRequest) Validate() error {
 		return fmt.Errorf("%w: fee is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(r.Fee, 24) {
+		return fmt.Errorf("%w: fee is out of uint24 range", bind.ErrInvalidRequest)
+	}
+
 	return nil
 }
 
@@ -98,6 +103,10 @@ func (r *GetPoolRequest) Validate() error {
 		return fmt.Errorf("%w: fee is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(r.Fee, 24) {
+		return fmt.Errorf("%w: fee is out of uint24 range", bind.ErrInvalidRequest)
+	}
+
 	return nil
 }
 
@@ -137,6 +146,10 @@ func (r *CreatePoolRequest) Validate() error {
 
 	if r.Fee == nil {
 		return fmt.Errorf("%w: fee is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.Fee, 24) {
+		return fmt.Errorf("%w: fee is out of uint24 range", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -199,8 +212,16 @@ func (r *EnableFeeAmountRequest) Validate() error {
 		return fmt.Errorf("%w: fee is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(r.Fee, 24) {
+		return fmt.Errorf("%w: fee is out of uint24 range", bind.ErrInvalidRequest)
+	}
+
 	if r.TickSpacing == nil {
 		return fmt.Errorf("%w: tickSpacing is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsInt(r.TickSpacing, 24) {
+		return fmt.Errorf("%w: tickSpacing is out of int24 range", bind.ErrInvalidRequest)
 	}
 
 	return nil

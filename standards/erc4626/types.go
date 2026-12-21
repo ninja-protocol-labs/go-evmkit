@@ -81,8 +81,8 @@ func (r *ConvertToSharesRequest) Validate() error {
 		return fmt.Errorf("%w: assets is nil", bind.ErrInvalidRequest)
 	}
 
-	if ops.BigIsNegative(r.Assets) {
-		return fmt.Errorf("%w: assets is negative", bind.ErrInvalidRequest)
+	if !ops.IsUint(r.Assets, 256) {
+		return fmt.Errorf("%w: assets is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -114,8 +114,8 @@ func (r *ConvertToAssetsRequest) Validate() error {
 		return fmt.Errorf("%w: shares is nil", bind.ErrInvalidRequest)
 	}
 
-	if ops.BigIsNegative(r.Shares) {
-		return fmt.Errorf("%w: shares is negative", bind.ErrInvalidRequest)
+	if !ops.IsUint(r.Shares, 256) {
+		return fmt.Errorf("%w: shares is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -176,8 +176,8 @@ func (r *PreviewDepositRequest) Validate() error {
 		return fmt.Errorf("%w: assets is nil", bind.ErrInvalidRequest)
 	}
 
-	if ops.BigIsNegative(r.Assets) {
-		return fmt.Errorf("%w: assets is negative", bind.ErrInvalidRequest)
+	if !ops.IsUint(r.Assets, 256) {
+		return fmt.Errorf("%w: assets is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -211,8 +211,8 @@ func (r *DepositRequest) Validate() error {
 		return fmt.Errorf("%w: assets is nil", bind.ErrInvalidRequest)
 	}
 
-	if ops.BigIsNegative(r.Assets) {
-		return fmt.Errorf("%w: assets is negative", bind.ErrInvalidRequest)
+	if !ops.IsUint(r.Assets, 256) {
+		return fmt.Errorf("%w: assets is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	if r.Receiver == nil {
@@ -277,8 +277,8 @@ func (r *PreviewMintRequest) Validate() error {
 		return fmt.Errorf("%w: shares is nil", bind.ErrInvalidRequest)
 	}
 
-	if ops.BigIsNegative(r.Shares) {
-		return fmt.Errorf("%w: shares is negative", bind.ErrInvalidRequest)
+	if !ops.IsUint(r.Shares, 256) {
+		return fmt.Errorf("%w: shares is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -312,8 +312,8 @@ func (r *MintRequest) Validate() error {
 		return fmt.Errorf("%w: shares is nil", bind.ErrInvalidRequest)
 	}
 
-	if ops.BigIsNegative(r.Shares) {
-		return fmt.Errorf("%w: shares is negative", bind.ErrInvalidRequest)
+	if !ops.IsUint(r.Shares, 256) {
+		return fmt.Errorf("%w: shares is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	if r.Receiver == nil {
@@ -378,8 +378,8 @@ func (r *PreviewWithdrawRequest) Validate() error {
 		return fmt.Errorf("%w: assets is nil", bind.ErrInvalidRequest)
 	}
 
-	if ops.BigIsNegative(r.Assets) {
-		return fmt.Errorf("%w: assets is negative", bind.ErrInvalidRequest)
+	if !ops.IsUint(r.Assets, 256) {
+		return fmt.Errorf("%w: assets is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -415,8 +415,8 @@ func (r *WithdrawRequest) Validate() error {
 		return fmt.Errorf("%w: assets is nil", bind.ErrInvalidRequest)
 	}
 
-	if ops.BigIsNegative(r.Assets) {
-		return fmt.Errorf("%w: assets is negative", bind.ErrInvalidRequest)
+	if !ops.IsUint(r.Assets, 256) {
+		return fmt.Errorf("%w: assets is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	if r.Receiver == nil {
@@ -485,8 +485,8 @@ func (r *PreviewRedeemRequest) Validate() error {
 		return fmt.Errorf("%w: shares is nil", bind.ErrInvalidRequest)
 	}
 
-	if ops.BigIsNegative(r.Shares) {
-		return fmt.Errorf("%w: shares is negative", bind.ErrInvalidRequest)
+	if !ops.IsUint(r.Shares, 256) {
+		return fmt.Errorf("%w: shares is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -522,8 +522,8 @@ func (r *RedeemRequest) Validate() error {
 		return fmt.Errorf("%w: shares is nil", bind.ErrInvalidRequest)
 	}
 
-	if ops.BigIsNegative(r.Shares) {
-		return fmt.Errorf("%w: shares is negative", bind.ErrInvalidRequest)
+	if !ops.IsUint(r.Shares, 256) {
+		return fmt.Errorf("%w: shares is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	if r.Receiver == nil {

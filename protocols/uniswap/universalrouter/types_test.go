@@ -251,3 +251,26 @@ func TestReadCodecsRoundTrip(t *testing.T) {
 	_, err = EncodeNoncesUsed(nil, [32]byte{})
 	require.ErrorContains(t, err, "universalrouter: encodeNoncesUsed: ")
 }
+
+func TestRequestsRejectOutOfRangeDeadlines(t *testing.T) {
+	plan := NewPlanner().Append(NewWrapETHInput(AddressThis(), big.NewInt(1)))
+	top := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1))
+	over := new(big.Int).Lsh(big.NewInt(1), 256)
+
+	for _, d := range []*big.Int{big.NewInt(-1), over} {
+		for _, r := range []interface{ Validate() error }{
+			NewExecuteRequest(testRouter, plan, d, nil),
+			NewExecuteSignedRequest(testRouter, plan, [32]byte{}, [32]byte{}, false, UncheckedNonce(), []byte{0x01}, d, nil),
+		} {
+			err := r.Validate()
+			require.ErrorIs(t, err, bind.ErrInvalidRequest, "%T %s", r, d)
+			require.EqualError(t, err, "invalid request: deadline is out of uint256 range", "%T %s", r, d)
+		}
+	}
+	for _, r := range []interface{ Validate() error }{
+		NewExecuteRequest(testRouter, plan, top, nil),
+		NewExecuteSignedRequest(testRouter, plan, [32]byte{}, [32]byte{}, false, UncheckedNonce(), []byte{0x01}, top, nil),
+	} {
+		require.NoError(t, r.Validate(), "%T", r)
+	}
+}

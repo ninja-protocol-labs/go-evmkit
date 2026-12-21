@@ -614,7 +614,7 @@ func TestPoolManagerMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 		{"extsloadRange negative", "uniswapv4: extsloadRange: ", func() error {
 			_, err := m.ExtsloadRange(ctx, nil, NewExtsloadRangeRequest(pm, [32]byte{}, big.NewInt(-1)))
 			return err
-		}, abi.ErrIntegerOutOfRange},
+		}, bind.ErrInvalidRequest},
 		{"extsloadSlots", "uniswapv4: extsloadSlots: ", func() error {
 			_, err := m.ExtsloadSlots(ctx, nil, NewExtsloadSlotsRequest(nil, nil))
 			return err
@@ -634,7 +634,7 @@ func TestPoolManagerMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 		{"callInitialize fee overflow", "uniswapv4: callInitialize: ", func() error {
 			_, err := m.CallInitialize(ctx, nil, NewInitializeRequest(pm, NewPoolKey(testCurrency0, testCurrency1, big.NewInt(1<<24), big.NewInt(60), testHooks), big.NewInt(1)))
 			return err
-		}, abi.ErrIntegerOutOfRange},
+		}, bind.ErrInvalidRequest},
 		{"callModifyLiquidity", "uniswapv4: callModifyLiquidity: ", func() error {
 			_, _, err := m.CallModifyLiquidity(ctx, nil, NewModifyLiquidityRequest(pm, poolKey, nil, nil))
 			return err
@@ -674,7 +674,7 @@ func TestPoolManagerMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 		{"modifyLiquidity tick overflow", "uniswapv4: modifyLiquidity: ", func() error {
 			_, err := m.ModifyLiquidity(ctx, opts, NewModifyLiquidityRequest(pm, poolKey, NewLiquidityParams(big.NewInt(1<<23), big.NewInt(0), big.NewInt(1), [32]byte{}), nil))
 			return err
-		}, abi.ErrIntegerOutOfRange},
+		}, bind.ErrInvalidRequest},
 		{"swap", "uniswapv4: swap: ", func() error {
 			_, err := m.Swap(ctx, opts, NewSwapRequest(pm, poolKey, nil, nil))
 			return err
@@ -686,7 +686,7 @@ func TestPoolManagerMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 		{"donate negative", "uniswapv4: donate: ", func() error {
 			_, err := m.Donate(ctx, opts, NewDonateRequest(pm, poolKey, big.NewInt(-1), big.NewInt(1), nil))
 			return err
-		}, abi.ErrIntegerOutOfRange},
+		}, bind.ErrInvalidRequest},
 		{"unlock", "uniswapv4: unlock: ", func() error {
 			_, err := m.Unlock(ctx, opts, &UnlockRequest{})
 			return err
@@ -726,7 +726,7 @@ func TestPoolManagerMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 		{"updateDynamicLPFee overflow", "uniswapv4: updateDynamicLPFee: ", func() error {
 			_, err := m.UpdateDynamicLPFee(ctx, opts, NewUpdateDynamicLPFeeRequest(pm, poolKey, big.NewInt(1<<24)))
 			return err
-		}, abi.ErrIntegerOutOfRange},
+		}, bind.ErrInvalidRequest},
 		{"setProtocolFee", "uniswapv4: setProtocolFee: ", func() error {
 			_, err := m.SetProtocolFee(ctx, opts, NewSetProtocolFeeRequest(pm, nil, big.NewInt(0)))
 			return err

@@ -42,13 +42,13 @@ func TestRequestValidate(t *testing.T) {
 		{"requestDeposit ok", NewRequestDepositRequest(vault, one, a, a).Validate(), ""},
 		{"requestDeposit contract", NewRequestDepositRequest(nil, one, a, a).Validate(), "invalid request: contract is nil"},
 		{"requestDeposit assets nil", NewRequestDepositRequest(vault, nil, a, a).Validate(), "invalid request: assets is nil"},
-		{"requestDeposit assets negative", NewRequestDepositRequest(vault, neg, a, a).Validate(), "invalid request: assets is negative"},
+		{"requestDeposit assets negative", NewRequestDepositRequest(vault, neg, a, a).Validate(), "invalid request: assets is out of uint256 range"},
 		{"requestDeposit controller", NewRequestDepositRequest(vault, one, nil, a).Validate(), "invalid request: controller is nil"},
 		{"requestDeposit owner", NewRequestDepositRequest(vault, one, a, nil).Validate(), "invalid request: owner is nil"},
-		{"requestRedeem shares negative", NewRequestRedeemRequest(vault, neg, a, a).Validate(), "invalid request: shares is negative"},
+		{"requestRedeem shares negative", NewRequestRedeemRequest(vault, neg, a, a).Validate(), "invalid request: shares is out of uint256 range"},
 		{"requestRedeem owner", NewRequestRedeemRequest(vault, one, a, nil).Validate(), "invalid request: owner is nil"},
 		{"pendingDeposit requestId", NewPendingDepositRequestRequest(vault, nil, a).Validate(), "invalid request: requestId is nil"},
-		{"pendingDeposit requestId negative", NewPendingDepositRequestRequest(vault, neg, a).Validate(), "invalid request: requestId is negative"},
+		{"pendingDeposit requestId negative", NewPendingDepositRequestRequest(vault, neg, a).Validate(), "invalid request: requestId is out of uint256 range"},
 		{"claimableDeposit controller", NewClaimableDepositRequestRequest(vault, one, nil).Validate(), "invalid request: controller is nil"},
 		{"pendingRedeem ok", NewPendingRedeemRequestRequest(vault, big.NewInt(0), a).Validate(), ""},
 		{"claimableRedeem contract", NewClaimableRedeemRequestRequest(nil, one, a).Validate(), "invalid request: contract is nil"},
@@ -71,4 +71,43 @@ func TestRequestValidate(t *testing.T) {
 	require.ErrorIs(t, nilReq.Validate(), bind.ErrInvalidRequest)
 	var nilOperator *SetOperatorRequest
 	require.ErrorIs(t, nilOperator.Validate(), bind.ErrInvalidRequest)
+}
+
+func TestRequestsRejectOutOfRangeAmounts(t *testing.T) {
+	contract := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	to := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+	top := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1))
+	over := new(big.Int).Lsh(big.NewInt(1), 256)
+
+	for _, tc := range []struct {
+		msg   string
+		build func(x *big.Int) interface{ Validate() error }
+	}{
+		{"invalid request: assets is out of uint256 range", func(x *big.Int) interface{ Validate() error } { return NewRequestDepositRequest(contract, x, to, to) }},
+		{"invalid request: requestId is out of uint256 range", func(x *big.Int) interface{ Validate() error } {
+			return NewPendingDepositRequestRequest(contract, x, to)
+		}},
+		{"invalid request: requestId is out of uint256 range", func(x *big.Int) interface{ Validate() error } {
+			return NewClaimableDepositRequestRequest(contract, x, to)
+		}},
+		{"invalid request: assets is out of uint256 range", func(x *big.Int) interface{ Validate() error } {
+			return NewDepositWithControllerRequest(contract, x, to, to)
+		}},
+		{"invalid request: shares is out of uint256 range", func(x *big.Int) interface{ Validate() error } {
+			return NewMintWithControllerRequest(contract, x, to, to)
+		}},
+		{"invalid request: shares is out of uint256 range", func(x *big.Int) interface{ Validate() error } { return NewRequestRedeemRequest(contract, x, to, to) }},
+		{"invalid request: requestId is out of uint256 range", func(x *big.Int) interface{ Validate() error } { return NewPendingRedeemRequestRequest(contract, x, to) }},
+		{"invalid request: requestId is out of uint256 range", func(x *big.Int) interface{ Validate() error } {
+			return NewClaimableRedeemRequestRequest(contract, x, to)
+		}},
+	} {
+		for _, x := range []*big.Int{big.NewInt(-1), over} {
+			r := tc.build(x)
+			err := r.Validate()
+			require.ErrorIs(t, err, bind.ErrInvalidRequest, "%T %s", r, x)
+			require.EqualError(t, err, tc.msg, "%T %s", r, x)
+		}
+		require.NoError(t, tc.build(top).Validate(), tc.msg)
+	}
 }

@@ -6,6 +6,7 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc4626"
 )
@@ -42,6 +43,9 @@ func (w *ERC7540Writer) RequestDeposit(ctx context.Context, opts *bind.TransactO
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("erc7540: requestDeposit: %w", err)
 	}
+	if opts != nil && !ops.BigIsZero(opts.Value) {
+		return nil, fmt.Errorf("erc7540: requestDeposit: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
 
 	calldata, err := EncodeRequestDeposit(req.Assets, req.Controller, req.Owner)
 	if err != nil {
@@ -60,6 +64,9 @@ func (w *ERC7540Writer) RequestDeposit(ctx context.Context, opts *bind.TransactO
 func (w *ERC7540Writer) RequestRedeem(ctx context.Context, opts *bind.TransactOptions, req *RequestRedeemRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("erc7540: requestRedeem: %w", err)
+	}
+	if opts != nil && !ops.BigIsZero(opts.Value) {
+		return nil, fmt.Errorf("erc7540: requestRedeem: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 
 	calldata, err := EncodeRequestRedeem(req.Shares, req.Controller, req.Owner)
@@ -80,6 +87,9 @@ func (w *ERC7540Writer) SetOperator(ctx context.Context, opts *bind.TransactOpti
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("erc7540: setOperator: %w", err)
 	}
+	if opts != nil && !ops.BigIsZero(opts.Value) {
+		return nil, fmt.Errorf("erc7540: setOperator: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
 
 	calldata, err := EncodeSetOperator(req.Operator, req.Approved)
 	if err != nil {
@@ -98,6 +108,9 @@ func (w *ERC7540Writer) SetOperator(ctx context.Context, opts *bind.TransactOpti
 func (w *ERC7540Writer) DepositWithController(ctx context.Context, opts *bind.TransactOptions, req *DepositWithControllerRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("erc7540: depositWithController: %w", err)
+	}
+	if opts != nil && !ops.BigIsZero(opts.Value) {
+		return nil, fmt.Errorf("erc7540: depositWithController: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 
 	calldata, err := EncodeDepositWithController(req.Assets, req.Receiver, req.Controller)
@@ -118,6 +131,9 @@ func (w *ERC7540Writer) MintWithController(ctx context.Context, opts *bind.Trans
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("erc7540: mintWithController: %w", err)
 	}
+	if opts != nil && !ops.BigIsZero(opts.Value) {
+		return nil, fmt.Errorf("erc7540: mintWithController: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
 
 	calldata, err := EncodeMintWithController(req.Shares, req.Receiver, req.Controller)
 	if err != nil {
@@ -136,6 +152,9 @@ func (w *ERC7540Writer) MintWithController(ctx context.Context, opts *bind.Trans
 func (w *ERC7540Writer) Deposit(ctx context.Context, opts *bind.TransactOptions, req *erc4626.DepositRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("erc7540: deposit: %w", err)
+	}
+	if opts != nil && !ops.BigIsZero(opts.Value) {
+		return nil, fmt.Errorf("erc7540: deposit: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 
 	calldata, err := erc4626.EncodeDeposit(req.Assets, req.Receiver)
@@ -156,6 +175,9 @@ func (w *ERC7540Writer) Mint(ctx context.Context, opts *bind.TransactOptions, re
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("erc7540: mint: %w", err)
 	}
+	if opts != nil && !ops.BigIsZero(opts.Value) {
+		return nil, fmt.Errorf("erc7540: mint: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
 
 	calldata, err := erc4626.EncodeMint(req.Shares, req.Receiver)
 	if err != nil {
@@ -175,6 +197,9 @@ func (w *ERC7540Writer) Withdraw(ctx context.Context, opts *bind.TransactOptions
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("erc7540: withdraw: %w", err)
 	}
+	if opts != nil && !ops.BigIsZero(opts.Value) {
+		return nil, fmt.Errorf("erc7540: withdraw: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
 
 	calldata, err := erc4626.EncodeWithdraw(req.Assets, req.Receiver, req.Owner)
 	if err != nil {
@@ -193,6 +218,9 @@ func (w *ERC7540Writer) Withdraw(ctx context.Context, opts *bind.TransactOptions
 func (w *ERC7540Writer) Redeem(ctx context.Context, opts *bind.TransactOptions, req *erc4626.RedeemRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("erc7540: redeem: %w", err)
+	}
+	if opts != nil && !ops.BigIsZero(opts.Value) {
+		return nil, fmt.Errorf("erc7540: redeem: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 
 	calldata, err := erc4626.EncodeRedeem(req.Shares, req.Receiver, req.Owner)

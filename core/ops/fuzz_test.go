@@ -413,15 +413,16 @@ func FuzzMulDivUint256(f *testing.F) {
 	f.Add([]byte{0xff}, []byte{0xff}, []byte{0}, uint8(1))
 	f.Add(bytes.Repeat([]byte{0xff}, 32), []byte{1}, []byte{2}, uint8(2))
 	f.Add(bytes.Repeat([]byte{0xff}, 33), []byte{1}, []byte{1}, uint8(0))
+	f.Add([]byte{6}, []byte{1}, []byte{4}, uint8(255))
 	f.Fuzz(func(t *testing.T, ab, bb, db []byte, rb uint8) {
 		a, b, d := new(big.Int).SetBytes(ab), new(big.Int).SetBytes(bb), new(big.Int).SetBytes(db)
-		r := Rounding(rb % 3)
+		r := Rounding(rb)
 		v, ok := MulDivUint256(a, b, d, r)
 		n := new(big.Int).Mul(a, b)
 		if r == RoundHalfUp {
 			n.Add(n, new(big.Int).Rsh(d, 1))
 		}
-		valid := a.BitLen() <= 256 && b.BitLen() <= 256 && d.BitLen() <= 256 && d.Sign() != 0 && n.BitLen() <= 256
+		valid := r <= RoundHalfUp && a.BitLen() <= 256 && b.BitLen() <= 256 && d.BitLen() <= 256 && d.Sign() != 0 && n.BitLen() <= 256
 		require.Equal(t, valid, ok)
 		if !ok {
 			require.Nil(t, v)

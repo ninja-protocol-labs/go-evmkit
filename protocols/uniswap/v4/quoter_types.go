@@ -243,8 +243,16 @@ func validateQuoteExactSingleParams(p *QuoteExactSingleParams) error {
 		return fmt.Errorf("%w: params.poolKey.fee is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(p.PoolKey.Fee, 24) {
+		return fmt.Errorf("%w: params.poolKey.fee is out of uint24 range", bind.ErrInvalidRequest)
+	}
+
 	if p.PoolKey.TickSpacing == nil {
 		return fmt.Errorf("%w: params.poolKey.tickSpacing is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsInt(p.PoolKey.TickSpacing, 24) {
+		return fmt.Errorf("%w: params.poolKey.tickSpacing is out of int24 range", bind.ErrInvalidRequest)
 	}
 
 	if p.PoolKey.Hooks == nil {
@@ -284,8 +292,16 @@ func validateQuoteExactParams(p *QuoteExactParams) error {
 			return fmt.Errorf("%w: params.path[%d].fee is nil", bind.ErrInvalidRequest, i)
 		}
 
+		if !ops.IsUint(k.Fee, 24) {
+			return fmt.Errorf("%w: params.path[%d].fee is out of uint24 range", bind.ErrInvalidRequest, i)
+		}
+
 		if k.TickSpacing == nil {
 			return fmt.Errorf("%w: params.path[%d].tickSpacing is nil", bind.ErrInvalidRequest, i)
+		}
+
+		if !ops.IsInt(k.TickSpacing, 24) {
+			return fmt.Errorf("%w: params.path[%d].tickSpacing is out of int24 range", bind.ErrInvalidRequest, i)
 		}
 
 		if k.Hooks == nil {

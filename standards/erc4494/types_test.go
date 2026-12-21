@@ -34,25 +34,25 @@ func TestValidate(t *testing.T) {
 	}{
 		{"Permit nil", (*Permit)(nil), "invalid request: permit is nil"},
 		{"Permit spender", NewPermit(nil, one, one, one), "invalid request: spender is nil"},
-		{"Permit token id nil", NewPermit(addr, nil, one, one), "invalid request: token id is nil or negative"},
-		{"Permit token id negative", NewPermit(addr, neg, one, one), "invalid request: token id is nil or negative"},
-		{"Permit nonce nil", NewPermit(addr, one, nil, one), "invalid request: nonce is nil or negative"},
-		{"Permit nonce negative", NewPermit(addr, one, neg, one), "invalid request: nonce is nil or negative"},
-		{"Permit deadline nil", NewPermit(addr, one, one, nil), "invalid request: deadline is nil or negative"},
-		{"Permit deadline negative", NewPermit(addr, one, one, neg), "invalid request: deadline is nil or negative"},
+		{"Permit token id nil", NewPermit(addr, nil, one, one), "invalid request: token id is nil or out of uint256 range"},
+		{"Permit token id negative", NewPermit(addr, neg, one, one), "invalid request: token id is nil or out of uint256 range"},
+		{"Permit nonce nil", NewPermit(addr, one, nil, one), "invalid request: nonce is nil or out of uint256 range"},
+		{"Permit nonce negative", NewPermit(addr, one, neg, one), "invalid request: nonce is nil or out of uint256 range"},
+		{"Permit deadline nil", NewPermit(addr, one, one, nil), "invalid request: deadline is nil or out of uint256 range"},
+		{"Permit deadline negative", NewPermit(addr, one, one, neg), "invalid request: deadline is nil or out of uint256 range"},
 		{"NoncesRequest nil", (*NoncesRequest)(nil), "invalid request: request is nil"},
 		{"NoncesRequest contract", NewNoncesRequest(nil, one), "invalid request: contract is nil"},
-		{"NoncesRequest token id nil", NewNoncesRequest(addr, nil), "invalid request: token id is nil or negative"},
-		{"NoncesRequest token id negative", NewNoncesRequest(addr, neg), "invalid request: token id is nil or negative"},
+		{"NoncesRequest token id nil", NewNoncesRequest(addr, nil), "invalid request: token id is nil or out of uint256 range"},
+		{"NoncesRequest token id negative", NewNoncesRequest(addr, neg), "invalid request: token id is nil or out of uint256 range"},
 		{"DomainSeparatorRequest nil", (*DomainSeparatorRequest)(nil), "invalid request: request is nil"},
 		{"DomainSeparatorRequest contract", NewDomainSeparatorRequest(nil), "invalid request: contract is nil"},
 		{"PermitRequest nil", (*PermitRequest)(nil), "invalid request: request is nil"},
 		{"PermitRequest contract", NewPermitRequest(nil, addr, one, one, []byte{1}), "invalid request: contract is nil"},
 		{"PermitRequest spender", NewPermitRequest(addr, nil, one, one, []byte{1}), "invalid request: spender is nil"},
-		{"PermitRequest token id nil", NewPermitRequest(addr, addr, nil, one, []byte{1}), "invalid request: token id is nil or negative"},
-		{"PermitRequest token id negative", NewPermitRequest(addr, addr, neg, one, []byte{1}), "invalid request: token id is nil or negative"},
-		{"PermitRequest deadline nil", NewPermitRequest(addr, addr, one, nil, []byte{1}), "invalid request: deadline is nil or negative"},
-		{"PermitRequest deadline negative", NewPermitRequest(addr, addr, one, neg, []byte{1}), "invalid request: deadline is nil or negative"},
+		{"PermitRequest token id nil", NewPermitRequest(addr, addr, nil, one, []byte{1}), "invalid request: token id is nil or out of uint256 range"},
+		{"PermitRequest token id negative", NewPermitRequest(addr, addr, neg, one, []byte{1}), "invalid request: token id is nil or out of uint256 range"},
+		{"PermitRequest deadline nil", NewPermitRequest(addr, addr, one, nil, []byte{1}), "invalid request: deadline is nil or out of uint256 range"},
+		{"PermitRequest deadline negative", NewPermitRequest(addr, addr, one, neg, []byte{1}), "invalid request: deadline is nil or out of uint256 range"},
 		{"PermitRequest signature nil", NewPermitRequest(addr, addr, one, one, nil), "invalid request: signature is empty"},
 		{"PermitRequest signature empty", NewPermitRequest(addr, addr, one, one, []byte{}), "invalid request: signature is empty"},
 	}
@@ -116,4 +116,36 @@ func TestHashAndSign(t *testing.T) {
 	digest, err = permit.Hash(nil)
 	require.ErrorContains(t, err, "erc4494: hash: ")
 	require.Nil(t, digest)
+}
+
+func TestRequestsRejectOutOfRangeAmounts(t *testing.T) {
+	contract := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	to := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+	one := big.NewInt(1)
+	top := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1))
+	over := new(big.Int).Lsh(big.NewInt(1), 256)
+
+	for _, tc := range []struct {
+		msg   string
+		build func(x *big.Int) interface{ Validate() error }
+	}{
+		{"invalid request: token id is nil or out of uint256 range", func(x *big.Int) interface{ Validate() error } { return NewPermit(to, x, one, one) }},
+		{"invalid request: nonce is nil or out of uint256 range", func(x *big.Int) interface{ Validate() error } { return NewPermit(to, one, x, one) }},
+		{"invalid request: deadline is nil or out of uint256 range", func(x *big.Int) interface{ Validate() error } { return NewPermit(to, one, one, x) }},
+		{"invalid request: token id is nil or out of uint256 range", func(x *big.Int) interface{ Validate() error } { return NewNoncesRequest(contract, x) }},
+		{"invalid request: token id is nil or out of uint256 range", func(x *big.Int) interface{ Validate() error } {
+			return NewPermitRequest(contract, to, x, one, []byte{1})
+		}},
+		{"invalid request: deadline is nil or out of uint256 range", func(x *big.Int) interface{ Validate() error } {
+			return NewPermitRequest(contract, to, one, x, []byte{1})
+		}},
+	} {
+		for _, x := range []*big.Int{big.NewInt(-1), over} {
+			r := tc.build(x)
+			err := r.Validate()
+			require.ErrorIs(t, err, bind.ErrInvalidRequest, "%T %s", r, x)
+			require.EqualError(t, err, tc.msg, "%T %s", r, x)
+		}
+		require.NoError(t, tc.build(top).Validate(), tc.msg)
+	}
 }

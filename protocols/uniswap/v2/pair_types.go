@@ -5,6 +5,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
@@ -340,8 +341,16 @@ func (r *SwapRequest) Validate() error {
 		return fmt.Errorf("%w: amount0Out is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(r.Amount0Out, 256) {
+		return fmt.Errorf("%w: amount0Out is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	if r.Amount1Out == nil {
 		return fmt.Errorf("%w: amount1Out is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.Amount1Out, 256) {
+		return fmt.Errorf("%w: amount1Out is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	if r.To == nil {

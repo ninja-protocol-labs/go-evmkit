@@ -440,7 +440,8 @@ func TestNFPMMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	require.EqualError(t, err, "uniswapv3: mint: invalid request: params.token1 is nil")
 
 	_, err = n.Collect(ctx, opts, NewNFPMCollectRequest(nfpm, NewCollectParams(big.NewInt(7), b, new(big.Int).Lsh(big.NewInt(1), 128), big.NewInt(0))))
-	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "uniswapv3: collect: invalid request: params.amount0Max is out of uint128 range")
 
 	_, err = n.CreateAndInitializePoolIfNecessary(ctx, bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1)), NewCreateAndInitializePoolIfNecessaryRequest(nfpm, a, b, big.NewInt(3000), big.NewInt(1)))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
