@@ -321,7 +321,7 @@ func TestWaitForReplacementReturnsWhicheverIsMined(t *testing.T) {
 		require.Equal(t, rpc.MethodETHGetTransactionCount, elems.GetMethod(2))
 		*elems.GetResult(2).(*string) = "0x9"
 		if polls == 2 {
-			data := fmt.Sprintf(`{"transactionHash":%q,"blockHash":%q,"blockNumber":"0x10","status":"0x1","gasUsed":"0x5208","logs":[]}`, replacement, core.Keccak256([]byte("block")))
+			data := fmt.Sprintf(`{"transactionHash":%q,"from":%q,"blockHash":%q,"blockNumber":"0x10","status":"0x1","gasUsed":"0x5208","logs":[]}`, replacement, from, core.Keccak256([]byte("block")))
 			require.NoError(t, json.Unmarshal([]byte(data), elems.GetResult(1)))
 		}
 		return nil
@@ -633,5 +633,25 @@ func TestCancelBumpPercentRaisesTheFloor(t *testing.T) {
 		}
 		require.ErrorIs(t, err, ErrBumpTooSmall, "bump %d", tc.bump)
 		require.ErrorContains(t, err, "need at least 150")
+	}
+}
+
+func TestWaitForReplacementRejectsAReceiptFromAnotherSender(t *testing.T) {
+	from := types.MustNewAddressFromHex("0x833e1d0b8bc979d49d57b65dcf18364694b16d52")
+	other := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+	original := types.MustNewHashFromHex("0x1ebfb8e6f81a2919793072fc5edd7905f5e3eb9d8224623024b0ef8a1e9dc687")
+
+	for _, sender := range []string{fmt.Sprintf(`"from":%q,`, other), ""} {
+		c := mocks.NewClient(t)
+		c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
+			data := fmt.Sprintf(`{"transactionHash":%q,%s"blockHash":%q,"blockNumber":"0x10","status":"0x1","gasUsed":"0x5208","logs":[]}`, original, sender, core.Keccak256([]byte("block")))
+			require.NoError(t, json.Unmarshal([]byte(data), elems.GetResult(0)))
+			*elems.GetResult(1).(*string) = "0x9"
+			return nil
+		}).Once()
+
+		receipt, err := WaitForReplacement(t.Context(), c, from, 9, []types.Hash{*original}, time.Millisecond, time.Second)
+		require.ErrorIs(t, err, rpc.ErrInvalidResponse, sender)
+		require.Nil(t, receipt, sender)
 	}
 }

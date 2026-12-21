@@ -554,9 +554,8 @@ func (b *CancelTxBuilder) Build(ctx context.Context, cfg Configurator, client rp
 	return cancel, nil
 }
 
-// WaitForReplacement polls the receipts of every hash sent at from's nonce (the original and its replacements) until one is mined,
-// returning that receipt (reverted or not). If from's mined nonce passes nonce while none of hashes has a receipt for three polls in a row,
-// it fails with ErrNonceUsedElsewhere: another transaction, or an EIP-7702 authorization, used the nonce.
+// WaitForReplacement polls the receipts of every hash sent at from's nonce until one is mined, returning it (reverted or not) when it is from "from".
+// If the nonce is mined with none of hashes having a receipt for three polls in a row, it fails with ErrNonceUsedElsewhere.
 func WaitForReplacement(ctx context.Context, client rpc.Client, from *types.Address, nonce uint64, hashes []types.Hash, pollInterval, timeout time.Duration) (*core.Receipt, error) {
 	if from == nil {
 		return nil, fmt.Errorf("tx: wait for replacement: from is nil")
@@ -592,6 +591,9 @@ func WaitForReplacement(ctx context.Context, client rpc.Client, from *types.Addr
 			}
 			if !receipts[i].TxHash.Equal(&hashes[i]) {
 				return nil, fmt.Errorf("%w: got %s, want %s", ErrReceiptHashMismatch, receipts[i].TxHash, &hashes[i])
+			}
+			if !from.Equal(receipts[i].From) {
+				return nil, fmt.Errorf("tx: wait for replacement: %w: receipt %s is from %v, not %s", rpc.ErrInvalidResponse, &hashes[i], receipts[i].From, from)
 			}
 			return &receipts[i], nil
 		}

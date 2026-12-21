@@ -75,8 +75,8 @@ type FixedInt interface {
 	~int8 | ~int16 | ~int32 | ~int64 | ~uint8 | ~uint16 | ~uint32 | ~uint64
 }
 
-// Tail reads the last sizeof(T) bytes of b as a big-endian T,
-// so Tail[int16] of a 32-byte word is its low 2 bytes.
+// Tail reads the last sizeof(T) bytes of b as a big-endian T, so Tail[int16] of a 32-byte word is its low 2 bytes.
+// It panics when len(b) < sizeof(T), and does not check that the dropped high bytes are zero or a sign extension.
 func Tail[T FixedInt](b []byte) T {
 	var v uint64
 	for _, c := range b[len(b)-int(unsafe.Sizeof(T(0))):] {
@@ -85,8 +85,8 @@ func Tail[T FixedInt](b []byte) T {
 	return T(v)
 }
 
-// PutTail writes v big-endian into the last sizeof(T) bytes of b
-// and leaves the rest of b unchanged.
+// PutTail writes v big-endian into the last sizeof(T) bytes of b and leaves the rest of b unchanged.
+// It panics when len(b) < sizeof(T), and does not sign-extend a negative v into the rest of b.
 func PutTail[T FixedInt](b []byte, v T) {
 	u := uint64(v)
 	for i := len(b) - 1; i >= len(b)-int(unsafe.Sizeof(v)); i-- {
