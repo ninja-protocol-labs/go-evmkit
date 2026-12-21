@@ -5,6 +5,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
@@ -113,6 +114,10 @@ func (r *AllPairsRequest) Validate() error {
 
 	if r.Index == nil {
 		return fmt.Errorf("%w: index is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.Index, 256) {
+		return fmt.Errorf("%w: index is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil

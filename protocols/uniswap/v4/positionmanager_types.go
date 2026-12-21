@@ -363,6 +363,10 @@ func (r *GetPositionLiquidityRequest) Validate() error {
 		return fmt.Errorf("%w: tokenID is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(r.TokenID, 256) {
+		return fmt.Errorf("%w: tokenID is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	return nil
 }
 
@@ -392,6 +396,10 @@ func (r *GetPoolAndPositionInfoRequest) Validate() error {
 		return fmt.Errorf("%w: tokenID is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(r.TokenID, 256) {
+		return fmt.Errorf("%w: tokenID is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	return nil
 }
 
@@ -419,6 +427,10 @@ func (r *PositionInfoRequest) Validate() error {
 
 	if r.TokenID == nil {
 		return fmt.Errorf("%w: tokenID is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.TokenID, 256) {
+		return fmt.Errorf("%w: tokenID is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -473,6 +485,10 @@ func (r *SubscriberRequest) Validate() error {
 
 	if r.TokenID == nil {
 		return fmt.Errorf("%w: tokenID is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.TokenID, 256) {
+		return fmt.Errorf("%w: tokenID is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -533,6 +549,10 @@ func (r *NoncesRequest) Validate() error {
 		return fmt.Errorf("%w: word is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(r.Word, 256) {
+		return fmt.Errorf("%w: word is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	return nil
 }
 
@@ -574,6 +594,10 @@ func (r *ModifyLiquiditiesRequest) Validate() error {
 
 	if r.Deadline == nil {
 		return fmt.Errorf("%w: deadline is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.Deadline, 256) {
+		return fmt.Errorf("%w: deadline is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	if ops.BigIsNegative(r.NativeAmount) {
@@ -664,6 +688,10 @@ func (r *InitializePoolRequest) Validate() error {
 		return fmt.Errorf("%w: sqrtPriceX96 is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(r.SqrtPriceX96, 160) {
+		return fmt.Errorf("%w: sqrtPriceX96 is out of uint160 range", bind.ErrInvalidRequest)
+	}
+
 	return nil
 }
 
@@ -736,6 +764,10 @@ func (r *SubscribeRequest) Validate() error {
 		return fmt.Errorf("%w: tokenID is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(r.TokenID, 256) {
+		return fmt.Errorf("%w: tokenID is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	if r.Subscriber == nil {
 		return fmt.Errorf("%w: subscriber is nil", bind.ErrInvalidRequest)
 	}
@@ -769,6 +801,10 @@ func (r *UnsubscribeRequest) Validate() error {
 		return fmt.Errorf("%w: tokenID is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(r.TokenID, 256) {
+		return fmt.Errorf("%w: tokenID is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	return nil
 }
 
@@ -796,6 +832,10 @@ func (r *RevokeNonceRequest) Validate() error {
 
 	if r.Nonce == nil {
 		return fmt.Errorf("%w: nonce is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.Nonce, 256) {
+		return fmt.Errorf("%w: nonce is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -839,12 +879,24 @@ func (r *ERC721PermitRequest) Validate() error {
 		return fmt.Errorf("%w: tokenID is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(r.TokenID, 256) {
+		return fmt.Errorf("%w: tokenID is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	if r.Deadline == nil {
 		return fmt.Errorf("%w: deadline is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(r.Deadline, 256) {
+		return fmt.Errorf("%w: deadline is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	if r.Nonce == nil {
 		return fmt.Errorf("%w: nonce is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.Nonce, 256) {
+		return fmt.Errorf("%w: nonce is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	if len(r.Signature) == 0 {
@@ -898,8 +950,16 @@ func (r *ERC721PermitForAllRequest) Validate() error {
 		return fmt.Errorf("%w: deadline is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(r.Deadline, 256) {
+		return fmt.Errorf("%w: deadline is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	if r.Nonce == nil {
 		return fmt.Errorf("%w: nonce is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.Nonce, 256) {
+		return fmt.Errorf("%w: nonce is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	if len(r.Signature) == 0 {
@@ -957,6 +1017,10 @@ func (r *Permit2PermitRequest) Validate() error {
 
 	if r.PermitSingle.SigDeadline == nil {
 		return fmt.Errorf("%w: permitSingle.sigDeadline is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.PermitSingle.SigDeadline, 256) {
+		return fmt.Errorf("%w: permitSingle.sigDeadline is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	if len(r.Signature) == 0 {
@@ -1018,6 +1082,10 @@ func (r *Permit2PermitBatchRequest) Validate() error {
 		return fmt.Errorf("%w: permitBatch.sigDeadline is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(r.PermitBatch.SigDeadline, 256) {
+		return fmt.Errorf("%w: permitBatch.sigDeadline is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	if len(r.Signature) == 0 {
 		return fmt.Errorf("%w: signature is empty", bind.ErrInvalidRequest)
 	}
@@ -1034,12 +1102,24 @@ func validatePermitDetails(path string, d *permit2.PermitDetails) error {
 		return fmt.Errorf("%w: %s.amount is nil", bind.ErrInvalidRequest, path)
 	}
 
+	if !ops.IsUint(d.Amount, 160) {
+		return fmt.Errorf("%w: %s.amount is out of uint160 range", bind.ErrInvalidRequest, path)
+	}
+
 	if d.Expiration == nil {
 		return fmt.Errorf("%w: %s.expiration is nil", bind.ErrInvalidRequest, path)
 	}
 
+	if !ops.IsUint(d.Expiration, 48) {
+		return fmt.Errorf("%w: %s.expiration is out of uint48 range", bind.ErrInvalidRequest, path)
+	}
+
 	if d.Nonce == nil {
 		return fmt.Errorf("%w: %s.nonce is nil", bind.ErrInvalidRequest, path)
+	}
+
+	if !ops.IsUint(d.Nonce, 48) {
+		return fmt.Errorf("%w: %s.nonce is out of uint48 range", bind.ErrInvalidRequest, path)
 	}
 
 	return nil

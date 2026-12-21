@@ -526,13 +526,16 @@ func TestPoolMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 
 	_, err = p.Ticks(ctx, nil, NewTicksRequest(pool, big.NewInt(1<<23)))
-	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "uniswapv3: ticks: invalid request: tick is out of int24 range")
 
 	_, err = p.Burn(ctx, opts, NewBurnRequest(pool, big.NewInt(-60), big.NewInt(60), new(big.Int).Lsh(big.NewInt(1), 128)))
-	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "uniswapv3: burn: invalid request: amount is out of uint128 range")
 
 	_, err = p.Initialize(ctx, opts, NewInitializeRequest(pool, new(big.Int).Lsh(big.NewInt(1), 160)))
-	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "uniswapv3: initialize: invalid request: sqrtPriceX96 is out of uint160 range")
 
 	_, err = p.CollectProtocol(ctx, nil, NewCollectProtocolRequest(pool, a, big.NewInt(0), big.NewInt(0)))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)

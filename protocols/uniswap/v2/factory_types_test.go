@@ -102,3 +102,16 @@ func TestNewFactoryRequestsSetFields(t *testing.T) {
 	require.Equal(t, &SetFeeToRequest{Contract: factory, FeeTo: a}, NewSetFeeToRequest(factory, a))
 	require.Equal(t, &SetFeeToSetterRequest{Contract: factory, FeeToSetter: b}, NewSetFeeToSetterRequest(factory, b))
 }
+
+func TestFactoryRequestsRejectOutOfRangeAmounts(t *testing.T) {
+	factory := types.MustNewAddressFromHex("0x5C69bEe701ef814a2B6a3EDD4B1652CB9cc5aA6f")
+	top := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1))
+	over := new(big.Int).Lsh(big.NewInt(1), 256)
+
+	for _, v := range []*big.Int{big.NewInt(-1), over} {
+		err := NewAllPairsRequest(factory, v).Validate()
+		require.ErrorIs(t, err, bind.ErrInvalidRequest, "%s", v)
+		require.EqualError(t, err, "invalid request: index is out of uint256 range", "%s", v)
+	}
+	require.NoError(t, NewAllPairsRequest(factory, top).Validate())
+}

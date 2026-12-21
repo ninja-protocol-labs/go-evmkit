@@ -256,8 +256,16 @@ func (r *GetFeeGrowthInsideRequest) Validate() error {
 		return fmt.Errorf("%w: tickLower is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsInt(r.TickLower, 24) {
+		return fmt.Errorf("%w: tickLower is out of int24 range", bind.ErrInvalidRequest)
+	}
+
 	if r.TickUpper == nil {
 		return fmt.Errorf("%w: tickUpper is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsInt(r.TickUpper, 24) {
+		return fmt.Errorf("%w: tickUpper is out of int24 range", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -291,6 +299,10 @@ func (r *GetTickInfoRequest) Validate() error {
 		return fmt.Errorf("%w: tick is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsInt(r.Tick, 24) {
+		return fmt.Errorf("%w: tick is out of int24 range", bind.ErrInvalidRequest)
+	}
+
 	return nil
 }
 
@@ -322,6 +334,10 @@ func (r *GetTickLiquidityRequest) Validate() error {
 		return fmt.Errorf("%w: tick is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsInt(r.Tick, 24) {
+		return fmt.Errorf("%w: tick is out of int24 range", bind.ErrInvalidRequest)
+	}
+
 	return nil
 }
 
@@ -351,6 +367,10 @@ func (r *GetTickFeeGrowthOutsideRequest) Validate() error {
 
 	if r.Tick == nil {
 		return fmt.Errorf("%w: tick is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsInt(r.Tick, 24) {
+		return fmt.Errorf("%w: tick is out of int24 range", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -421,8 +441,16 @@ func (r *GetPositionInfoRequest) Validate() error {
 		return fmt.Errorf("%w: tickLower is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsInt(r.TickLower, 24) {
+		return fmt.Errorf("%w: tickLower is out of int24 range", bind.ErrInvalidRequest)
+	}
+
 	if r.TickUpper == nil {
 		return fmt.Errorf("%w: tickUpper is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsInt(r.TickUpper, 24) {
+		return fmt.Errorf("%w: tickUpper is out of int24 range", bind.ErrInvalidRequest)
 	}
 
 	return nil

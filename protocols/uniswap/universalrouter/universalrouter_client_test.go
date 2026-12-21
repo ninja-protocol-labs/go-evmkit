@@ -203,7 +203,8 @@ func TestMethodsRejectInvalidRequestAndOptionsWithoutRPC(t *testing.T) {
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "universalrouter: callExecute: invalid options: value must be nil")
 	err = u.CallExecute(ctx, nil, NewExecuteRequest(testRouter, plan, big.NewInt(-1), nil))
-	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "universalrouter: callExecute: invalid request: deadline is out of uint256 range")
 
 	err = u.CallExecuteSigned(ctx, nil, NewExecuteSignedRequest(testRouter, plan, [32]byte{}, [32]byte{}, false, [32]byte{}, nil, big.NewInt(1), nil))
 	require.EqualError(t, err, "universalrouter: callExecuteSigned: invalid request: signature is empty")

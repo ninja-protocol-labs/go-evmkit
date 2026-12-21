@@ -35,8 +35,8 @@ func (r *DepositRequest) Validate() error {
 		return fmt.Errorf("%w: amount is nil", bind.ErrInvalidRequest)
 	}
 
-	if ops.BigIsNegative(r.Amount) {
-		return fmt.Errorf("%w: amount is negative", bind.ErrInvalidRequest)
+	if !ops.IsUint(r.Amount, 256) {
+		return fmt.Errorf("%w: amount is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -66,6 +66,10 @@ func (r *WithdrawRequest) Validate() error {
 
 	if r.Amount == nil {
 		return fmt.Errorf("%w: amount is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.Amount, 256) {
+		return fmt.Errorf("%w: amount is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil

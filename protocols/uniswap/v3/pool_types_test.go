@@ -1,12 +1,14 @@
 package v3
 
 import (
+	"fmt"
 	"math/big"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
@@ -444,4 +446,261 @@ func TestNewPoolRequestsSetFields(t *testing.T) {
 	require.Equal(t, &IncreaseObservationCardinalityNextRequest{Contract: pool, ObservationCardinalityNext: uint16(10)}, NewIncreaseObservationCardinalityNextRequest(pool, uint16(10)))
 	require.Equal(t, &SetFeeProtocolRequest{Contract: pool, FeeProtocol0: uint8(5), FeeProtocol1: uint8(6)}, NewSetFeeProtocolRequest(pool, uint8(5), uint8(6)))
 	require.Equal(t, &CollectProtocolRequest{Contract: pool, Recipient: a, Amount0Requested: big.NewInt(207), Amount1Requested: big.NewInt(307)}, NewCollectProtocolRequest(pool, a, big.NewInt(207), big.NewInt(307)))
+}
+
+func TestRequestsRejectOutOfRangeIntegers(t *testing.T) {
+	c := types.MustNewAddressFromHex("0x1F98431c8aD98523631AE4a59f267346ea31F984")
+	a := types.MustNewAddressFromHex("0x6667c8dc9fbfec411e7c1ee2b24de960149f930f")
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
+	require.NoError(t, err)
+	sig, err := key.Sign(core.Keccak256([]byte("permit")))
+	require.NoError(t, err)
+	path := append(append(append([]byte{}, a.Bytes()...), 0x00, 0x0b, 0xb8), a.Bytes()...)
+	o := big.NewInt(1)
+
+	for _, tc := range []struct {
+		name   string
+		bits   uint
+		signed bool
+		mk     func(v *big.Int) interface{ Validate() error }
+	}{
+		{"fee", 24, false, func(v *big.Int) interface{ Validate() error } { return NewFeeAmountTickSpacingRequest(c, v) }},
+		{"fee", 24, false, func(v *big.Int) interface{ Validate() error } { return NewGetPoolRequest(c, a, a, v) }},
+		{"fee", 24, false, func(v *big.Int) interface{ Validate() error } { return NewCreatePoolRequest(c, a, a, v) }},
+		{"fee", 24, false, func(v *big.Int) interface{ Validate() error } { return NewEnableFeeAmountRequest(c, v, o) }},
+		{"tickSpacing", 24, true, func(v *big.Int) interface{ Validate() error } { return NewEnableFeeAmountRequest(c, o, v) }},
+		{"index", 256, false, func(v *big.Int) interface{ Validate() error } { return NewTokenOfOwnerByIndexRequest(c, a, v) }},
+		{"index", 256, false, func(v *big.Int) interface{ Validate() error } { return NewTokenByIndexRequest(c, v) }},
+		{"tokenID", 256, false, func(v *big.Int) interface{ Validate() error } { return NewNFPMPositionsRequest(c, v) }},
+		{"tokenID", 256, false, func(v *big.Int) interface{ Validate() error } { return NewPermitRequest(c, a, v, o, sig) }},
+		{"deadline", 256, false, func(v *big.Int) interface{ Validate() error } { return NewPermitRequest(c, a, o, v, sig) }},
+		{"fee", 24, false, func(v *big.Int) interface{ Validate() error } {
+			return NewCreateAndInitializePoolIfNecessaryRequest(c, a, a, v, o)
+		}},
+		{"sqrtPriceX96", 160, false, func(v *big.Int) interface{ Validate() error } {
+			return NewCreateAndInitializePoolIfNecessaryRequest(c, a, a, o, v)
+		}},
+		{"amountMinimum", 256, false, func(v *big.Int) interface{ Validate() error } { return NewNFPMUnwrapWETH9Request(c, v, a) }},
+		{"amountMinimum", 256, false, func(v *big.Int) interface{ Validate() error } { return NewNFPMSweepTokenRequest(c, a, v, a) }},
+		{"nativeAmount", 256, false, func(v *big.Int) interface{ Validate() error } {
+			return NewNFPMMulticallRequest(c, [][]byte{{0x01}}, v)
+		}},
+		{"nativeAmount", 256, false, func(v *big.Int) interface{ Validate() error } {
+			return NewNFPMMintRequest(c, NewMintParams(a, a, o, o, o, o, o, o, o, a, o), v)
+		}},
+		{"nativeAmount", 256, false, func(v *big.Int) interface{ Validate() error } {
+			return NewIncreaseLiquidityRequest(c, NewIncreaseLiquidityParams(o, o, o, o, o, o), v)
+		}},
+		{"tokenID", 256, false, func(v *big.Int) interface{ Validate() error } { return NewNFPMBurnRequest(c, v) }},
+		{"params.fee", 24, false, func(v *big.Int) interface{ Validate() error } {
+			return NewNFPMMintRequest(c, NewMintParams(a, a, v, o, o, o, o, o, o, a, o), nil)
+		}},
+		{"params.tickLower", 24, true, func(v *big.Int) interface{ Validate() error } {
+			return NewNFPMMintRequest(c, NewMintParams(a, a, o, v, o, o, o, o, o, a, o), nil)
+		}},
+		{"params.tickUpper", 24, true, func(v *big.Int) interface{ Validate() error } {
+			return NewNFPMMintRequest(c, NewMintParams(a, a, o, o, v, o, o, o, o, a, o), nil)
+		}},
+		{"params.amount0Desired", 256, false, func(v *big.Int) interface{ Validate() error } {
+			return NewNFPMMintRequest(c, NewMintParams(a, a, o, o, o, v, o, o, o, a, o), nil)
+		}},
+		{"params.amount1Desired", 256, false, func(v *big.Int) interface{ Validate() error } {
+			return NewNFPMMintRequest(c, NewMintParams(a, a, o, o, o, o, v, o, o, a, o), nil)
+		}},
+		{"params.amount0Min", 256, false, func(v *big.Int) interface{ Validate() error } {
+			return NewNFPMMintRequest(c, NewMintParams(a, a, o, o, o, o, o, v, o, a, o), nil)
+		}},
+		{"params.amount1Min", 256, false, func(v *big.Int) interface{ Validate() error } {
+			return NewNFPMMintRequest(c, NewMintParams(a, a, o, o, o, o, o, o, v, a, o), nil)
+		}},
+		{"params.deadline", 256, false, func(v *big.Int) interface{ Validate() error } {
+			return NewNFPMMintRequest(c, NewMintParams(a, a, o, o, o, o, o, o, o, a, v), nil)
+		}},
+		{"params.tokenId", 256, false, func(v *big.Int) interface{ Validate() error } {
+			return NewIncreaseLiquidityRequest(c, NewIncreaseLiquidityParams(v, o, o, o, o, o), nil)
+		}},
+		{"params.amount0Desired", 256, false, func(v *big.Int) interface{ Validate() error } {
+			return NewIncreaseLiquidityRequest(c, NewIncreaseLiquidityParams(o, v, o, o, o, o), nil)
+		}},
+		{"params.amount1Desired", 256, false, func(v *big.Int) interface{ Validate() error } {
+			return NewIncreaseLiquidityRequest(c, NewIncreaseLiquidityParams(o, o, v, o, o, o), nil)
+		}},
+		{"params.amount0Min", 256, false, func(v *big.Int) interface{ Validate() error } {
+			return NewIncreaseLiquidityRequest(c, NewIncreaseLiquidityParams(o, o, o, v, o, o), nil)
+		}},
+		{"params.amount1Min", 256, false, func(v *big.Int) interface{ Validate() error } {
+			return NewIncreaseLiquidityRequest(c, NewIncreaseLiquidityParams(o, o, o, o, v, o), nil)
+		}},
+		{"params.deadline", 256, false, func(v *big.Int) interface{ Validate() error } {
+			return NewIncreaseLiquidityRequest(c, NewIncreaseLiquidityParams(o, o, o, o, o, v), nil)
+		}},
+		{"params.tokenId", 256, false, func(v *big.Int) interface{ Validate() error } {
+			return NewDecreaseLiquidityRequest(c, NewDecreaseLiquidityParams(v, o, o, o, o))
+		}},
+		{"params.liquidity", 128, false, func(v *big.Int) interface{ Validate() error } {
+			return NewDecreaseLiquidityRequest(c, NewDecreaseLiquidityParams(o, v, o, o, o))
+		}},
+		{"params.amount0Min", 256, false, func(v *big.Int) interface{ Validate() error } {
+			return NewDecreaseLiquidityRequest(c, NewDecreaseLiquidityParams(o, o, v, o, o))
+		}},
+		{"params.amount1Min", 256, false, func(v *big.Int) interface{ Validate() error } {
+			return NewDecreaseLiquidityRequest(c, NewDecreaseLiquidityParams(o, o, o, v, o))
+		}},
+		{"params.deadline", 256, false, func(v *big.Int) interface{ Validate() error } {
+			return NewDecreaseLiquidityRequest(c, NewDecreaseLiquidityParams(o, o, o, o, v))
+		}},
+		{"params.tokenId", 256, false, func(v *big.Int) interface{ Validate() error } {
+			return NewNFPMCollectRequest(c, NewCollectParams(v, a, o, o))
+		}},
+		{"params.amount0Max", 128, false, func(v *big.Int) interface{ Validate() error } {
+			return NewNFPMCollectRequest(c, NewCollectParams(o, a, v, o))
+		}},
+		{"params.amount1Max", 128, false, func(v *big.Int) interface{ Validate() error } {
+			return NewNFPMCollectRequest(c, NewCollectParams(o, a, o, v))
+		}},
+		{"tick", 24, true, func(v *big.Int) interface{ Validate() error } { return NewTicksRequest(c, v) }},
+		{"index", 256, false, func(v *big.Int) interface{ Validate() error } { return NewObservationsRequest(c, v) }},
+		{"tickLower", 24, true, func(v *big.Int) interface{ Validate() error } { return NewSnapshotCumulativesInsideRequest(c, v, o) }},
+		{"tickUpper", 24, true, func(v *big.Int) interface{ Validate() error } { return NewSnapshotCumulativesInsideRequest(c, o, v) }},
+		{"sqrtPriceX96", 160, false, func(v *big.Int) interface{ Validate() error } { return NewInitializeRequest(c, v) }},
+		{"tickLower", 24, true, func(v *big.Int) interface{ Validate() error } { return NewPoolMintRequest(c, a, v, o, o, nil) }},
+		{"tickUpper", 24, true, func(v *big.Int) interface{ Validate() error } { return NewPoolMintRequest(c, a, o, v, o, nil) }},
+		{"amount", 128, false, func(v *big.Int) interface{ Validate() error } { return NewPoolMintRequest(c, a, o, o, v, nil) }},
+		{"tickLower", 24, true, func(v *big.Int) interface{ Validate() error } { return NewPoolCollectRequest(c, a, v, o, o, o) }},
+		{"tickUpper", 24, true, func(v *big.Int) interface{ Validate() error } { return NewPoolCollectRequest(c, a, o, v, o, o) }},
+		{"amount0Requested", 128, false, func(v *big.Int) interface{ Validate() error } { return NewPoolCollectRequest(c, a, o, o, v, o) }},
+		{"amount1Requested", 128, false, func(v *big.Int) interface{ Validate() error } { return NewPoolCollectRequest(c, a, o, o, o, v) }},
+		{"tickLower", 24, true, func(v *big.Int) interface{ Validate() error } { return NewBurnRequest(c, v, o, o) }},
+		{"tickUpper", 24, true, func(v *big.Int) interface{ Validate() error } { return NewBurnRequest(c, o, v, o) }},
+		{"amount", 128, false, func(v *big.Int) interface{ Validate() error } { return NewBurnRequest(c, o, o, v) }},
+		{"amountSpecified", 256, true, func(v *big.Int) interface{ Validate() error } { return NewSwapRequest(c, a, true, v, o, nil) }},
+		{"sqrtPriceLimitX96", 160, false, func(v *big.Int) interface{ Validate() error } { return NewSwapRequest(c, a, true, o, v, nil) }},
+		{"amount0", 256, false, func(v *big.Int) interface{ Validate() error } { return NewFlashRequest(c, a, v, o, nil) }},
+		{"amount1", 256, false, func(v *big.Int) interface{ Validate() error } { return NewFlashRequest(c, a, o, v, nil) }},
+		{"amount0Requested", 128, false, func(v *big.Int) interface{ Validate() error } { return NewCollectProtocolRequest(c, a, v, o) }},
+		{"amount1Requested", 128, false, func(v *big.Int) interface{ Validate() error } { return NewCollectProtocolRequest(c, a, o, v) }},
+		{"amountIn", 256, false, func(v *big.Int) interface{ Validate() error } { return NewQuoteExactInputRequest(c, path, v) }},
+		{"amountOut", 256, false, func(v *big.Int) interface{ Validate() error } { return NewQuoteExactOutputRequest(c, path, v) }},
+		{"params.amountIn", 256, false, func(v *big.Int) interface{ Validate() error } {
+			return NewQuoteExactInputSingleRequest(c, NewQuoteExactInputSingleParams(a, a, v, o, o))
+		}},
+		{"params.fee", 24, false, func(v *big.Int) interface{ Validate() error } {
+			return NewQuoteExactInputSingleRequest(c, NewQuoteExactInputSingleParams(a, a, o, v, o))
+		}},
+		{"params.sqrtPriceLimitX96", 160, false, func(v *big.Int) interface{ Validate() error } {
+			return NewQuoteExactInputSingleRequest(c, NewQuoteExactInputSingleParams(a, a, o, o, v))
+		}},
+		{"params.amount", 256, false, func(v *big.Int) interface{ Validate() error } {
+			return NewQuoteExactOutputSingleRequest(c, NewQuoteExactOutputSingleParams(a, a, v, o, o))
+		}},
+		{"params.fee", 24, false, func(v *big.Int) interface{ Validate() error } {
+			return NewQuoteExactOutputSingleRequest(c, NewQuoteExactOutputSingleParams(a, a, o, v, o))
+		}},
+		{"params.sqrtPriceLimitX96", 160, false, func(v *big.Int) interface{ Validate() error } {
+			return NewQuoteExactOutputSingleRequest(c, NewQuoteExactOutputSingleParams(a, a, o, o, v))
+		}},
+		{"nativeAmount", 256, false, func(v *big.Int) interface{ Validate() error } {
+			return NewExactInputSingleRequest(c, NewExactInputSingleParams(a, a, o, a, o, o, o), v)
+		}},
+		{"nativeAmount", 256, false, func(v *big.Int) interface{ Validate() error } {
+			return NewExactInputRequest(c, NewExactInputParams(path, a, o, o), v)
+		}},
+		{"nativeAmount", 256, false, func(v *big.Int) interface{ Validate() error } {
+			return NewExactOutputSingleRequest(c, NewExactOutputSingleParams(a, a, o, a, o, o, o), v)
+		}},
+		{"nativeAmount", 256, false, func(v *big.Int) interface{ Validate() error } {
+			return NewExactOutputRequest(c, NewExactOutputParams(path, a, o, o), v)
+		}},
+		{"amountMinimum", 256, false, func(v *big.Int) interface{ Validate() error } { return NewRouterUnwrapWETH9Request(c, v, a) }},
+		{"amountMinimum", 256, false, func(v *big.Int) interface{ Validate() error } {
+			return NewRouterUnwrapWETH9WithFeeRequest(c, v, a, o, a)
+		}},
+		{"feeBips", 256, false, func(v *big.Int) interface{ Validate() error } {
+			return NewRouterUnwrapWETH9WithFeeRequest(c, o, a, v, a)
+		}},
+		{"amountMinimum", 256, false, func(v *big.Int) interface{ Validate() error } { return NewRouterSweepTokenRequest(c, a, v, a) }},
+		{"amountMinimum", 256, false, func(v *big.Int) interface{ Validate() error } {
+			return NewRouterSweepTokenWithFeeRequest(c, a, v, a, o, a)
+		}},
+		{"feeBips", 256, false, func(v *big.Int) interface{ Validate() error } {
+			return NewRouterSweepTokenWithFeeRequest(c, a, o, a, v, a)
+		}},
+		{"deadline", 256, false, func(v *big.Int) interface{ Validate() error } {
+			return NewRouterMulticallRequest(c, [][]byte{{0x01}}, v, nil)
+		}},
+		{"nativeAmount", 256, false, func(v *big.Int) interface{ Validate() error } {
+			return NewRouterMulticallRequest(c, [][]byte{{0x01}}, nil, v)
+		}},
+		{"amount", 256, false, func(v *big.Int) interface{ Validate() error } { return NewSelfPermitRequest(c, a, v, o, sig) }},
+		{"deadline", 256, false, func(v *big.Int) interface{ Validate() error } { return NewSelfPermitRequest(c, a, o, v, sig) }},
+		{"amount", 256, false, func(v *big.Int) interface{ Validate() error } {
+			return NewSelfPermitIfNecessaryRequest(c, a, v, o, sig)
+		}},
+		{"deadline", 256, false, func(v *big.Int) interface{ Validate() error } {
+			return NewSelfPermitIfNecessaryRequest(c, a, o, v, sig)
+		}},
+		{"nonce", 256, false, func(v *big.Int) interface{ Validate() error } { return NewSelfPermitAllowedRequest(c, a, v, o, sig) }},
+		{"expiry", 256, false, func(v *big.Int) interface{ Validate() error } { return NewSelfPermitAllowedRequest(c, a, o, v, sig) }},
+		{"nonce", 256, false, func(v *big.Int) interface{ Validate() error } {
+			return NewSelfPermitAllowedIfNecessaryRequest(c, a, v, o, sig)
+		}},
+		{"expiry", 256, false, func(v *big.Int) interface{ Validate() error } {
+			return NewSelfPermitAllowedIfNecessaryRequest(c, a, o, v, sig)
+		}},
+		{"params.fee", 24, false, func(v *big.Int) interface{ Validate() error } {
+			return NewExactInputSingleRequest(c, NewExactInputSingleParams(a, a, v, a, o, o, o), nil)
+		}},
+		{"params.amountIn", 256, false, func(v *big.Int) interface{ Validate() error } {
+			return NewExactInputSingleRequest(c, NewExactInputSingleParams(a, a, o, a, v, o, o), nil)
+		}},
+		{"params.amountOutMinimum", 256, false, func(v *big.Int) interface{ Validate() error } {
+			return NewExactInputSingleRequest(c, NewExactInputSingleParams(a, a, o, a, o, v, o), nil)
+		}},
+		{"params.sqrtPriceLimitX96", 160, false, func(v *big.Int) interface{ Validate() error } {
+			return NewExactInputSingleRequest(c, NewExactInputSingleParams(a, a, o, a, o, o, v), nil)
+		}},
+		{"params.amountIn", 256, false, func(v *big.Int) interface{ Validate() error } {
+			return NewExactInputRequest(c, NewExactInputParams(path, a, v, o), nil)
+		}},
+		{"params.amountOutMinimum", 256, false, func(v *big.Int) interface{ Validate() error } {
+			return NewExactInputRequest(c, NewExactInputParams(path, a, o, v), nil)
+		}},
+		{"params.fee", 24, false, func(v *big.Int) interface{ Validate() error } {
+			return NewExactOutputSingleRequest(c, NewExactOutputSingleParams(a, a, v, a, o, o, o), nil)
+		}},
+		{"params.amountOut", 256, false, func(v *big.Int) interface{ Validate() error } {
+			return NewExactOutputSingleRequest(c, NewExactOutputSingleParams(a, a, o, a, v, o, o), nil)
+		}},
+		{"params.amountInMaximum", 256, false, func(v *big.Int) interface{ Validate() error } {
+			return NewExactOutputSingleRequest(c, NewExactOutputSingleParams(a, a, o, a, o, v, o), nil)
+		}},
+		{"params.sqrtPriceLimitX96", 160, false, func(v *big.Int) interface{ Validate() error } {
+			return NewExactOutputSingleRequest(c, NewExactOutputSingleParams(a, a, o, a, o, o, v), nil)
+		}},
+		{"params.amountOut", 256, false, func(v *big.Int) interface{ Validate() error } {
+			return NewExactOutputRequest(c, NewExactOutputParams(path, a, v, o), nil)
+		}},
+		{"params.amountInMaximum", 256, false, func(v *big.Int) interface{ Validate() error } {
+			return NewExactOutputRequest(c, NewExactOutputParams(path, a, o, v), nil)
+		}},
+	} {
+		kind := "uint"
+		over := new(big.Int).Lsh(big.NewInt(1), tc.bits)
+		below := big.NewInt(-1)
+		if tc.signed {
+			kind = "int"
+			over = new(big.Int).Lsh(big.NewInt(1), tc.bits-1)
+			below = new(big.Int).Sub(new(big.Int).Neg(over), big.NewInt(1))
+		}
+		top := new(big.Int).Sub(over, big.NewInt(1))
+		msg := fmt.Sprintf("invalid request: %s is out of %s%d range", tc.name, kind, tc.bits)
+
+		for _, v := range []*big.Int{below, over} {
+			r := tc.mk(v)
+			err := r.Validate()
+			require.ErrorIs(t, err, bind.ErrInvalidRequest, "%T %s", r, v)
+			require.EqualError(t, err, msg, "%T %s", r, v)
+		}
+		require.NoError(t, tc.mk(top).Validate(), "%T %s", tc.mk(top), tc.name)
+	}
 }

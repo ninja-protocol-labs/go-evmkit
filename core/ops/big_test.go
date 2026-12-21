@@ -398,6 +398,8 @@ func TestMulDivUint256(t *testing.T) {
 		{Pow2(256), big.NewInt(0), big.NewInt(1), RoundDown, nil, false},
 		{big.NewInt(1), big.NewInt(1), Pow2(256), RoundDown, nil, false},
 		{big.NewInt(1), big.NewInt(1), max256, RoundUp, big.NewInt(1), true},
+		{big.NewInt(6), big.NewInt(1), big.NewInt(4), Rounding(3), nil, false},
+		{big.NewInt(6), big.NewInt(1), big.NewInt(4), Rounding(255), nil, false},
 	}
 	for i, tc := range cases {
 		v, ok := MulDivUint256(tc.a, tc.b, tc.d, tc.r)

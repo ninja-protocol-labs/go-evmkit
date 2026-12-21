@@ -44,7 +44,7 @@ func TestRequestsValidate(t *testing.T) {
 		{"deposit empty", (&DepositRequest{}).Validate(), "invalid request: contract is nil"},
 		{"deposit nil contract", (&DepositRequest{Amount: big.NewInt(1)}).Validate(), "invalid request: contract is nil"},
 		{"deposit nil amount", (&DepositRequest{Contract: contract}).Validate(), "invalid request: amount is nil"},
-		{"deposit negative amount", (&DepositRequest{Contract: contract, Amount: big.NewInt(-1)}).Validate(), "invalid request: amount is negative"},
+		{"deposit negative amount", (&DepositRequest{Contract: contract, Amount: big.NewInt(-1)}).Validate(), "invalid request: amount is out of uint256 range"},
 		{"deposit valid", (&DepositRequest{Contract: contract, Amount: big.NewInt(1)}).Validate(), ""},
 		{"deposit zero amount", (&DepositRequest{Contract: contract, Amount: big.NewInt(0)}).Validate(), ""},
 		{"withdraw nil", (*WithdrawRequest)(nil).Validate(), "invalid request: request is nil"},
@@ -71,4 +71,26 @@ func TestNewRequestsSetFields(t *testing.T) {
 
 	require.Equal(t, &DepositRequest{Contract: contract, Amount: amount}, NewDepositRequest(contract, amount))
 	require.Equal(t, &WithdrawRequest{Contract: contract, Amount: amount}, NewWithdrawRequest(contract, amount))
+}
+
+func TestRequestsRejectOutOfRangeAmounts(t *testing.T) {
+	contract := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	top := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1))
+	over := new(big.Int).Lsh(big.NewInt(1), 256)
+
+	for _, tc := range []struct {
+		msg   string
+		build func(x *big.Int) interface{ Validate() error }
+	}{
+		{"invalid request: amount is out of uint256 range", func(x *big.Int) interface{ Validate() error } { return NewDepositRequest(contract, x) }},
+		{"invalid request: amount is out of uint256 range", func(x *big.Int) interface{ Validate() error } { return NewWithdrawRequest(contract, x) }},
+	} {
+		for _, x := range []*big.Int{big.NewInt(-1), over} {
+			r := tc.build(x)
+			err := r.Validate()
+			require.ErrorIs(t, err, bind.ErrInvalidRequest, "%T %s", r, x)
+			require.EqualError(t, err, tc.msg, "%T %s", r, x)
+		}
+		require.NoError(t, tc.build(top).Validate(), tc.msg)
+	}
 }

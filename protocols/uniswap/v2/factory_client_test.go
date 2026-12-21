@@ -234,7 +234,8 @@ func TestFactoryMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 
 	_, err = f.AllPairs(ctx, nil, NewAllPairsRequest(factory, big.NewInt(-1)))
-	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "uniswapv2: allPairs: invalid request: index is out of uint256 range")
 
 	_, err = f.CreatePair(ctx, nil, NewCreatePairRequest(factory, a, a))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)

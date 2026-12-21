@@ -200,6 +200,10 @@ func (r *ExecuteRequest) Validate() error {
 		return fmt.Errorf("plan: %w", err)
 	}
 
+	if r.Deadline != nil && !ops.IsUint(r.Deadline, 256) {
+		return fmt.Errorf("%w: deadline is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	if ops.BigIsNegative(r.NativeAmount) {
 		return fmt.Errorf("%w: nativeAmount is negative", bind.ErrInvalidRequest)
 	}
@@ -257,6 +261,10 @@ func (r *ExecuteSignedRequest) Validate() error {
 
 	if r.Deadline == nil {
 		return fmt.Errorf("%w: deadline is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.Deadline, 256) {
+		return fmt.Errorf("%w: deadline is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	if ops.BigIsNegative(r.NativeAmount) {

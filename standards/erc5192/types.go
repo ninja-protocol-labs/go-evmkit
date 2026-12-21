@@ -35,8 +35,8 @@ func (r *LockedRequest) Validate() error {
 		return fmt.Errorf("%w: token id is nil", bind.ErrInvalidRequest)
 	}
 
-	if ops.BigIsNegative(r.TokenID) {
-		return fmt.Errorf("%w: token id is negative", bind.ErrInvalidRequest)
+	if !ops.IsUint(r.TokenID, 256) {
+		return fmt.Errorf("%w: token id is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil

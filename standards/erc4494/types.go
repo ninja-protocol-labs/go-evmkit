@@ -58,16 +58,16 @@ func (p *Permit) Validate() error {
 		return fmt.Errorf("%w: spender is nil", bind.ErrInvalidRequest)
 	}
 
-	if p.TokenID == nil || ops.BigIsNegative(p.TokenID) {
-		return fmt.Errorf("%w: token id is nil or negative", bind.ErrInvalidRequest)
+	if p.TokenID == nil || !ops.IsUint(p.TokenID, 256) {
+		return fmt.Errorf("%w: token id is nil or out of uint256 range", bind.ErrInvalidRequest)
 	}
 
-	if p.Nonce == nil || ops.BigIsNegative(p.Nonce) {
-		return fmt.Errorf("%w: nonce is nil or negative", bind.ErrInvalidRequest)
+	if p.Nonce == nil || !ops.IsUint(p.Nonce, 256) {
+		return fmt.Errorf("%w: nonce is nil or out of uint256 range", bind.ErrInvalidRequest)
 	}
 
-	if p.Deadline == nil || ops.BigIsNegative(p.Deadline) {
-		return fmt.Errorf("%w: deadline is nil or negative", bind.ErrInvalidRequest)
+	if p.Deadline == nil || !ops.IsUint(p.Deadline, 256) {
+		return fmt.Errorf("%w: deadline is nil or out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -132,8 +132,8 @@ func (r *NoncesRequest) Validate() error {
 		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.TokenID == nil || ops.BigIsNegative(r.TokenID) {
-		return fmt.Errorf("%w: token id is nil or negative", bind.ErrInvalidRequest)
+	if r.TokenID == nil || !ops.IsUint(r.TokenID, 256) {
+		return fmt.Errorf("%w: token id is nil or out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -194,12 +194,12 @@ func (r *PermitRequest) Validate() error {
 		return fmt.Errorf("%w: spender is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.TokenID == nil || ops.BigIsNegative(r.TokenID) {
-		return fmt.Errorf("%w: token id is nil or negative", bind.ErrInvalidRequest)
+	if r.TokenID == nil || !ops.IsUint(r.TokenID, 256) {
+		return fmt.Errorf("%w: token id is nil or out of uint256 range", bind.ErrInvalidRequest)
 	}
 
-	if r.Deadline == nil || ops.BigIsNegative(r.Deadline) {
-		return fmt.Errorf("%w: deadline is nil or negative", bind.ErrInvalidRequest)
+	if r.Deadline == nil || !ops.IsUint(r.Deadline, 256) {
+		return fmt.Errorf("%w: deadline is nil or out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	if len(r.Signature) == 0 {

@@ -2,6 +2,7 @@ package tx
 
 import (
 	"fmt"
+	"math"
 	"math/big"
 	"slices"
 
@@ -20,7 +21,7 @@ const (
 
 // resolveTipPercentile applies the defaults to zero values and checks percentile is in [0, 100] and blocks at most 1024.
 func resolveTipPercentile(percentile float64, blocks uint64) (float64, uint64, error) {
-	if percentile < 0 || percentile > 100 {
+	if math.IsNaN(percentile) || percentile < 0 || percentile > 100 {
 		return 0, 0, fmt.Errorf("tx: tipPercentile: percentile %v is outside [0, 100]", percentile)
 	}
 	if blocks > maxTipBlocks {

@@ -43,9 +43,9 @@ const (
 	RoundHalfUp
 )
 
-// MulDivUint256 returns a*b/d rounded by r, and false when an input is not a uint256, d is zero, or a*b (plus d/2 for RoundHalfUp) exceeds uint256.
+// MulDivUint256 returns a*b/d rounded by r, and false when r is unknown, an input is not a uint256, d is zero, or a*b (plus d/2 for RoundHalfUp) exceeds uint256.
 func MulDivUint256(a, b, d *big.Int, r Rounding) (*big.Int, bool) {
-	if !IsUint(a, 256) || !IsUint(b, 256) || !IsUint(d, 256) || d.Sign() == 0 {
+	if r > RoundHalfUp || !IsUint(a, 256) || !IsUint(b, 256) || !IsUint(d, 256) || d.Sign() == 0 {
 		return nil, false
 	}
 	n := new(big.Int).Mul(a, b)

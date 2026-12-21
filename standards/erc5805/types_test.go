@@ -59,12 +59,12 @@ func TestRequestValidate(t *testing.T) {
 		{"getPastVotes contract", NewGetPastVotesRequest(nil, a, one).Validate(), "invalid request: contract is nil"},
 		{"getPastVotes account", NewGetPastVotesRequest(contract, nil, one).Validate(), "invalid request: account is nil"},
 		{"getPastVotes timepoint nil", NewGetPastVotesRequest(contract, a, nil).Validate(), "invalid request: timepoint is nil"},
-		{"getPastVotes timepoint negative", NewGetPastVotesRequest(contract, a, neg).Validate(), "invalid request: timepoint is negative"},
+		{"getPastVotes timepoint negative", NewGetPastVotesRequest(contract, a, neg).Validate(), "invalid request: timepoint is out of uint256 range"},
 		{"getPastVotes timepoint zero ok", NewGetPastVotesRequest(contract, a, zero).Validate(), ""},
 		{"getPastTotalSupply nil", (*GetPastTotalSupplyRequest)(nil).Validate(), "invalid request: request is nil"},
 		{"getPastTotalSupply contract", NewGetPastTotalSupplyRequest(nil, one).Validate(), "invalid request: contract is nil"},
 		{"getPastTotalSupply timepoint nil", NewGetPastTotalSupplyRequest(contract, nil).Validate(), "invalid request: timepoint is nil"},
-		{"getPastTotalSupply timepoint negative", NewGetPastTotalSupplyRequest(contract, neg).Validate(), "invalid request: timepoint is negative"},
+		{"getPastTotalSupply timepoint negative", NewGetPastTotalSupplyRequest(contract, neg).Validate(), "invalid request: timepoint is out of uint256 range"},
 		{"getPastTotalSupply ok", NewGetPastTotalSupplyRequest(contract, one).Validate(), ""},
 		{"delegates nil", (*DelegatesRequest)(nil).Validate(), "invalid request: request is nil"},
 		{"delegates contract", NewDelegatesRequest(nil, a).Validate(), "invalid request: contract is nil"},
@@ -82,9 +82,9 @@ func TestRequestValidate(t *testing.T) {
 		{"delegateBySig empty", (&DelegateBySigRequest{}).Validate(), "invalid request: contract is nil"},
 		{"delegateBySig delegatee", NewDelegateBySigRequest(contract, nil, zero, one, sig).Validate(), "invalid request: delegatee is nil"},
 		{"delegateBySig nonce nil", NewDelegateBySigRequest(contract, a, nil, one, sig).Validate(), "invalid request: nonce is nil"},
-		{"delegateBySig nonce negative", NewDelegateBySigRequest(contract, a, neg, one, sig).Validate(), "invalid request: nonce is negative"},
+		{"delegateBySig nonce negative", NewDelegateBySigRequest(contract, a, neg, one, sig).Validate(), "invalid request: nonce is out of uint256 range"},
 		{"delegateBySig expiry nil", NewDelegateBySigRequest(contract, a, zero, nil, sig).Validate(), "invalid request: expiry is nil"},
-		{"delegateBySig expiry negative", NewDelegateBySigRequest(contract, a, zero, neg, sig).Validate(), "invalid request: expiry is negative"},
+		{"delegateBySig expiry negative", NewDelegateBySigRequest(contract, a, zero, neg, sig).Validate(), "invalid request: expiry is out of uint256 range"},
 		{"delegateBySig signature", NewDelegateBySigRequest(contract, a, zero, one, nil).Validate(), "invalid request: signature is nil or empty"},
 		{"delegateBySig empty signature", NewDelegateBySigRequest(contract, a, zero, one, &types.Signature{}).Validate(), "invalid request: signature is nil or empty"},
 		{"delegateBySig expired still valid client-side", NewDelegateBySigRequest(contract, a, zero, zero, sig).Validate(), ""},
@@ -115,4 +115,36 @@ func TestNilDelegationHashAndSignReturnInvalidRequest(t *testing.T) {
 	require.Nil(t, sig)
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.EqualError(t, err, "erc5805: hash: invalid request: delegation is nil")
+}
+
+func TestRequestsRejectOutOfRangeAmounts(t *testing.T) {
+	contract := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	to := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+	one := big.NewInt(1)
+	top := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1))
+	over := new(big.Int).Lsh(big.NewInt(1), 256)
+	sig, err := types.NewSignatureFromRSV(one, one, 0)
+	require.NoError(t, err)
+
+	for _, tc := range []struct {
+		msg   string
+		build func(x *big.Int) interface{ Validate() error }
+	}{
+		{"invalid request: timepoint is out of uint256 range", func(x *big.Int) interface{ Validate() error } { return NewGetPastVotesRequest(contract, to, x) }},
+		{"invalid request: timepoint is out of uint256 range", func(x *big.Int) interface{ Validate() error } { return NewGetPastTotalSupplyRequest(contract, x) }},
+		{"invalid request: nonce is out of uint256 range", func(x *big.Int) interface{ Validate() error } {
+			return NewDelegateBySigRequest(contract, to, x, one, sig)
+		}},
+		{"invalid request: expiry is out of uint256 range", func(x *big.Int) interface{ Validate() error } {
+			return NewDelegateBySigRequest(contract, to, one, x, sig)
+		}},
+	} {
+		for _, x := range []*big.Int{big.NewInt(-1), over} {
+			r := tc.build(x)
+			err := r.Validate()
+			require.ErrorIs(t, err, bind.ErrInvalidRequest, "%T %s", r, x)
+			require.EqualError(t, err, tc.msg, "%T %s", r, x)
+		}
+		require.NoError(t, tc.build(top).Validate(), tc.msg)
+	}
 }

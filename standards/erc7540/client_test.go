@@ -505,3 +505,52 @@ func TestEmbeddedERC7575IsPromoted(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, ok)
 }
+
+func TestWritesRejectValueBeforeSigning(t *testing.T) {
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
+	require.NoError(t, err)
+	sender := core.PubkeyToAddress(key.PublicKey())
+	vault := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	operator := types.MustNewAddressFromHex("0x3333333333333333333333333333333333333333")
+	amount := big.NewInt(12345)
+	e := New(mocks.NewClient(t))
+	opts := bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithChainID(big.NewInt(1)).WithNonce(0).WithGasLimit(100_000).WithGasTipCap(big.NewInt(1)).WithGasFeeCap(big.NewInt(2))).WithValue(big.NewInt(1))
+
+	for _, tc := range []struct {
+		name string
+		send func() (core.Transaction, error)
+	}{
+		{"requestDeposit", func() (core.Transaction, error) {
+			return e.RequestDeposit(t.Context(), opts, NewRequestDepositRequest(vault, amount, sender, sender))
+		}},
+		{"requestRedeem", func() (core.Transaction, error) {
+			return e.RequestRedeem(t.Context(), opts, NewRequestRedeemRequest(vault, amount, sender, sender))
+		}},
+		{"setOperator", func() (core.Transaction, error) {
+			return e.SetOperator(t.Context(), opts, NewSetOperatorRequest(vault, operator, true))
+		}},
+		{"depositWithController", func() (core.Transaction, error) {
+			return e.DepositWithController(t.Context(), opts, NewDepositWithControllerRequest(vault, amount, operator, sender))
+		}},
+		{"mintWithController", func() (core.Transaction, error) {
+			return e.MintWithController(t.Context(), opts, NewMintWithControllerRequest(vault, amount, operator, sender))
+		}},
+		{"deposit", func() (core.Transaction, error) {
+			return e.Deposit(t.Context(), opts, erc4626.NewDepositRequest(vault, amount, operator))
+		}},
+		{"mint", func() (core.Transaction, error) {
+			return e.Mint(t.Context(), opts, erc4626.NewMintRequest(vault, amount, operator))
+		}},
+		{"withdraw", func() (core.Transaction, error) {
+			return e.Withdraw(t.Context(), opts, erc4626.NewWithdrawRequest(vault, amount, operator, sender))
+		}},
+		{"redeem", func() (core.Transaction, error) {
+			return e.Redeem(t.Context(), opts, erc4626.NewRedeemRequest(vault, amount, operator, sender))
+		}},
+	} {
+		signed, err := tc.send()
+		require.ErrorIs(t, err, bind.ErrInvalidRequest, tc.name)
+		require.EqualError(t, err, "erc7540: "+tc.name+": invalid request: value 1 sent to a nonpayable function", tc.name)
+		require.Nil(t, signed, tc.name)
+	}
+}

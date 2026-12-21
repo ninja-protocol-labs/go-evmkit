@@ -5,6 +5,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
@@ -63,6 +64,10 @@ func (r *OwnerOfRequest) Validate() error {
 		return fmt.Errorf("%w: tokenID is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(r.TokenID, 256) {
+		return fmt.Errorf("%w: tokenID is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	return nil
 }
 
@@ -90,6 +95,10 @@ func (r *GetApprovedRequest) Validate() error {
 
 	if r.TokenID == nil {
 		return fmt.Errorf("%w: tokenID is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.TokenID, 256) {
+		return fmt.Errorf("%w: tokenID is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -202,6 +211,10 @@ func (r *TokenURIRequest) Validate() error {
 		return fmt.Errorf("%w: tokenID is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(r.TokenID, 256) {
+		return fmt.Errorf("%w: tokenID is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	return nil
 }
 
@@ -235,6 +248,10 @@ func (r *ApproveRequest) Validate() error {
 
 	if r.TokenID == nil {
 		return fmt.Errorf("%w: tokenID is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.TokenID, 256) {
+		return fmt.Errorf("%w: tokenID is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -309,6 +326,10 @@ func (r *TransferFromRequest) Validate() error {
 		return fmt.Errorf("%w: tokenID is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(r.TokenID, 256) {
+		return fmt.Errorf("%w: tokenID is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	return nil
 }
 
@@ -348,6 +369,10 @@ func (r *SafeTransferFromRequest) Validate() error {
 
 	if r.TokenID == nil {
 		return fmt.Errorf("%w: tokenID is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.TokenID, 256) {
+		return fmt.Errorf("%w: tokenID is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -391,6 +416,10 @@ func (r *SafeTransferFromWithDataRequest) Validate() error {
 
 	if r.TokenID == nil {
 		return fmt.Errorf("%w: tokenID is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.TokenID, 256) {
+		return fmt.Errorf("%w: tokenID is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -461,6 +490,10 @@ func (r *MetadataWithTokenIDRequest) Validate() error {
 		return fmt.Errorf("%w: tokenID is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(r.TokenID, 256) {
+		return fmt.Errorf("%w: tokenID is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	return nil
 }
 
@@ -496,6 +529,10 @@ func (r *AllowanceWithTokenIDRequest) Validate() error {
 
 	if r.TokenID == nil {
 		return fmt.Errorf("%w: tokenID is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.TokenID, 256) {
+		return fmt.Errorf("%w: tokenID is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -582,6 +619,10 @@ func (r *TokenOwnersRequest) Validate() error {
 		if v == nil {
 			return fmt.Errorf("%w: tokenIDs[%d] is nil", bind.ErrInvalidRequest, i)
 		}
+
+		if !ops.IsUint(v, 256) {
+			return fmt.Errorf("%w: tokenIDs[%d] is out of uint256 range", bind.ErrInvalidRequest, i)
+		}
 	}
 
 	return nil
@@ -624,6 +665,10 @@ func (r *TokenOperatorsRequest) Validate() error {
 	for i, v := range r.TokenIDs {
 		if v == nil {
 			return fmt.Errorf("%w: tokenIDs[%d] is nil", bind.ErrInvalidRequest, i)
+		}
+
+		if !ops.IsUint(v, 256) {
+			return fmt.Errorf("%w: tokenIDs[%d] is out of uint256 range", bind.ErrInvalidRequest, i)
 		}
 	}
 
@@ -741,6 +786,10 @@ func (r *OwnerPairsRequest) Validate() error {
 	for i := range r.Contracts {
 		if r.TokenIDs[i] == nil {
 			return fmt.Errorf("%w: tokenIDs[%d] is nil", bind.ErrInvalidRequest, i)
+		}
+
+		if !ops.IsUint(r.TokenIDs[i], 256) {
+			return fmt.Errorf("%w: tokenIDs[%d] is out of uint256 range", bind.ErrInvalidRequest, i)
 		}
 	}
 

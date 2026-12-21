@@ -182,3 +182,26 @@ func TestNewPairRequestsSetFields(t *testing.T) {
 	require.Equal(t, &SkimRequest{Contract: pair, To: b}, NewSkimRequest(pair, b))
 	require.Equal(t, &SyncRequest{Contract: pair}, NewSyncRequest(pair))
 }
+
+func TestPairRequestsRejectOutOfRangeAmounts(t *testing.T) {
+	pair := types.MustNewAddressFromHex("0xb4e16d0168e52d35cacd2c6185b44281ec28c9dc")
+	a := types.MustNewAddressFromHex("0x6667c8dc9fbfec411e7c1ee2b24de960149f930f")
+	n := big.NewInt(1)
+	top := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1))
+	over := new(big.Int).Lsh(big.NewInt(1), 256)
+
+	for _, v := range []*big.Int{big.NewInt(-1), over} {
+		for _, tc := range []struct {
+			field string
+			r     *SwapRequest
+		}{
+			{"amount0Out", NewSwapRequest(pair, v, n, a, nil)},
+			{"amount1Out", NewSwapRequest(pair, n, v, a, nil)},
+		} {
+			err := tc.r.Validate()
+			require.ErrorIs(t, err, bind.ErrInvalidRequest, "%s %s", tc.field, v)
+			require.EqualError(t, err, "invalid request: "+tc.field+" is out of uint256 range", "%s %s", tc.field, v)
+		}
+	}
+	require.NoError(t, NewSwapRequest(pair, top, top, a, nil).Validate())
+}

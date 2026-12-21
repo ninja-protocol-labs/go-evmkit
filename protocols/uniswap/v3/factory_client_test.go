@@ -210,10 +210,12 @@ func TestFactoryMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 
 	_, err = f.FeeAmountTickSpacing(ctx, nil, NewFeeAmountTickSpacingRequest(factory, big.NewInt(1<<24)))
-	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "uniswapv3: feeAmountTickSpacing: invalid request: fee is out of uint24 range")
 
 	_, err = f.EnableFeeAmount(ctx, opts, NewEnableFeeAmountRequest(factory, big.NewInt(100), big.NewInt(1<<23)))
-	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "uniswapv3: enableFeeAmount: invalid request: tickSpacing is out of int24 range")
 
 	_, err = f.CreatePool(ctx, nil, NewCreatePoolRequest(factory, a, a, big.NewInt(3000)))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)

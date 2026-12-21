@@ -142,8 +142,8 @@ func (r *GetPastVotesRequest) Validate() error {
 		return fmt.Errorf("%w: timepoint is nil", bind.ErrInvalidRequest)
 	}
 
-	if ops.BigIsNegative(r.Timepoint) {
-		return fmt.Errorf("%w: timepoint is negative", bind.ErrInvalidRequest)
+	if !ops.IsUint(r.Timepoint, 256) {
+		return fmt.Errorf("%w: timepoint is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -175,8 +175,8 @@ func (r *GetPastTotalSupplyRequest) Validate() error {
 		return fmt.Errorf("%w: timepoint is nil", bind.ErrInvalidRequest)
 	}
 
-	if ops.BigIsNegative(r.Timepoint) {
-		return fmt.Errorf("%w: timepoint is negative", bind.ErrInvalidRequest)
+	if !ops.IsUint(r.Timepoint, 256) {
+		return fmt.Errorf("%w: timepoint is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -305,16 +305,16 @@ func (r *DelegateBySigRequest) Validate() error {
 		return fmt.Errorf("%w: nonce is nil", bind.ErrInvalidRequest)
 	}
 
-	if ops.BigIsNegative(r.Nonce) {
-		return fmt.Errorf("%w: nonce is negative", bind.ErrInvalidRequest)
+	if !ops.IsUint(r.Nonce, 256) {
+		return fmt.Errorf("%w: nonce is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	if r.Expiry == nil {
 		return fmt.Errorf("%w: expiry is nil", bind.ErrInvalidRequest)
 	}
 
-	if ops.BigIsNegative(r.Expiry) {
-		return fmt.Errorf("%w: expiry is negative", bind.ErrInvalidRequest)
+	if !ops.IsUint(r.Expiry, 256) {
+		return fmt.Errorf("%w: expiry is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	if r.Signature.IsZero() {

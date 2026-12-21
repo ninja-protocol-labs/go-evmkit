@@ -2,6 +2,7 @@ package tx
 
 import (
 	"encoding/json"
+	"math"
 	"math/big"
 	"net/http"
 	"net/http/httptest"
@@ -214,6 +215,7 @@ func TestBuildRejectsInvalidTipPercentileWithoutRPC(t *testing.T) {
 		{-1, 10, "tx: tipPercentile: percentile -1 is outside [0, 100]"},
 		{100.5, 10, "tx: tipPercentile: percentile 100.5 is outside [0, 100]"},
 		{50, 1025, "tx: tipPercentile: blocks 1025 exceeds 1024"},
+		{math.NaN(), 10, "tx: tipPercentile: percentile NaN is outside [0, 100]"},
 	}
 	for _, tc := range cases {
 		dc := NewDynamicFeeTxConfigurator(from, to, big.NewInt(0), nil).WithTipPercentile(tc.percentile, tc.blocks)

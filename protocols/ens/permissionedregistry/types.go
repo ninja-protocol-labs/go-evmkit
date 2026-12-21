@@ -5,6 +5,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
@@ -84,6 +85,10 @@ func (r *IDRequest) Validate() error {
 
 	if r.ID == nil {
 		return fmt.Errorf("%w: id is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.ID, 256) {
+		return fmt.Errorf("%w: id is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -170,6 +175,10 @@ func (r *RegisterRequest) Validate() error {
 		return fmt.Errorf("%w: role bitmap is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(r.RoleBitmap, 256) {
+		return fmt.Errorf("%w: role bitmap is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	return nil
 }
 
@@ -201,6 +210,10 @@ func (r *RenewRequest) Validate() error {
 		return fmt.Errorf("%w: id is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(r.ID, 256) {
+		return fmt.Errorf("%w: id is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	return nil
 }
 
@@ -230,6 +243,10 @@ func (r *SetSubregistryRequest) Validate() error {
 
 	if r.ID == nil {
 		return fmt.Errorf("%w: id is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.ID, 256) {
+		return fmt.Errorf("%w: id is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	if r.Registry == nil {
@@ -265,6 +282,10 @@ func (r *SetResolverRequest) Validate() error {
 
 	if r.ID == nil {
 		return fmt.Errorf("%w: id is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.ID, 256) {
+		return fmt.Errorf("%w: id is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	if r.Resolver == nil {
@@ -370,6 +391,10 @@ func (r *UnsafeTransferRequest) Validate() error {
 		return fmt.Errorf("%w: token id is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(r.TokenID, 256) {
+		return fmt.Errorf("%w: token id is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	return nil
 }
 
@@ -409,6 +434,9 @@ func (r *UnsafeBatchTransferRequest) Validate() error {
 	for i, id := range r.TokenIDs {
 		if id == nil {
 			return fmt.Errorf("%w: token ids[%d] is nil", bind.ErrInvalidRequest, i)
+		}
+		if !ops.IsUint(id, 256) {
+			return fmt.Errorf("%w: token ids[%d] is out of uint256 range", bind.ErrInvalidRequest, i)
 		}
 	}
 

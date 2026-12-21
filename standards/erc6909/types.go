@@ -5,6 +5,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
@@ -38,6 +39,10 @@ func (r *BalanceOfRequest) Validate() error {
 
 	if r.ID == nil {
 		return fmt.Errorf("%w: id is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.ID, 256) {
+		return fmt.Errorf("%w: id is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -79,6 +84,10 @@ func (r *AllowanceRequest) Validate() error {
 
 	if r.ID == nil {
 		return fmt.Errorf("%w: id is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.ID, 256) {
+		return fmt.Errorf("%w: id is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -145,6 +154,10 @@ func (r *NameRequest) Validate() error {
 		return fmt.Errorf("%w: id is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(r.ID, 256) {
+		return fmt.Errorf("%w: id is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	return nil
 }
 
@@ -174,6 +187,10 @@ func (r *SymbolRequest) Validate() error {
 		return fmt.Errorf("%w: id is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(r.ID, 256) {
+		return fmt.Errorf("%w: id is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	return nil
 }
 
@@ -201,6 +218,10 @@ func (r *DecimalsRequest) Validate() error {
 
 	if r.ID == nil {
 		return fmt.Errorf("%w: id is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.ID, 256) {
+		return fmt.Errorf("%w: id is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -240,8 +261,16 @@ func (r *ApproveRequest) Validate() error {
 		return fmt.Errorf("%w: id is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(r.ID, 256) {
+		return fmt.Errorf("%w: id is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	if r.Amount == nil {
 		return fmt.Errorf("%w: amount is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.Amount, 256) {
+		return fmt.Errorf("%w: amount is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -312,8 +341,16 @@ func (r *TransferRequest) Validate() error {
 		return fmt.Errorf("%w: id is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(r.ID, 256) {
+		return fmt.Errorf("%w: id is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	if r.Amount == nil {
 		return fmt.Errorf("%w: amount is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.Amount, 256) {
+		return fmt.Errorf("%w: amount is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -359,8 +396,16 @@ func (r *TransferFromRequest) Validate() error {
 		return fmt.Errorf("%w: id is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(r.ID, 256) {
+		return fmt.Errorf("%w: id is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	if r.Amount == nil {
 		return fmt.Errorf("%w: amount is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.Amount, 256) {
+		return fmt.Errorf("%w: amount is out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil

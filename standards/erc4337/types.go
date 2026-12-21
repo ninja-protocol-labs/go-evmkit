@@ -827,8 +827,8 @@ func (r *WithdrawToRequest) Validate() error {
 		return fmt.Errorf("%w: withdraw address is nil or zero", bind.ErrInvalidRequest)
 	}
 
-	if r.WithdrawAmount == nil || ops.BigIsNegative(r.WithdrawAmount) {
-		return fmt.Errorf("%w: withdraw amount is nil or negative", bind.ErrInvalidRequest)
+	if r.WithdrawAmount == nil || !ops.IsUint(r.WithdrawAmount, 256) {
+		return fmt.Errorf("%w: withdraw amount is nil or out of uint256 range", bind.ErrInvalidRequest)
 	}
 
 	return nil

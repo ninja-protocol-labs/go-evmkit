@@ -1,6 +1,7 @@
 package permit2
 
 import (
+	"fmt"
 	"math/big"
 	"testing"
 
@@ -1031,5 +1032,105 @@ func TestPermitHashesRejectMissingObjects(t *testing.T) {
 			require.Nil(t, h)
 			require.EqualError(t, err, tc.want)
 		})
+	}
+}
+
+func TestRequestsRejectOutOfRangeNumbers(t *testing.T) {
+	contract := types.MustNewAddressFromHex("0x000000000022D473030F116dDEE9F6B43aC78BA3")
+	owner := types.MustNewAddressFromHex("0x6667c8dc9fbfec411e7c1ee2b24de960149f930f")
+	spender := types.MustNewAddressFromHex("0xba12222222228d8ba445958a75a0704d566bf2c8")
+	token := types.MustNewAddressFromHex("0xA0b86991c6218b36c1d19d4a2e9eb0ce3606eb48")
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
+	require.NoError(t, err)
+	sig, err := key.Sign(types.NewHashFromBytes([]byte("go-evmkit")))
+	require.NoError(t, err)
+
+	for _, tc := range []struct {
+		name string
+		bits uint
+		req  func(v *big.Int) interface{ Validate() error }
+	}{
+		{"wordPos", 256, func(v *big.Int) interface{ Validate() error } {
+			return NewNonceBitmapRequest(contract, owner, v)
+		}},
+		{"amount", 160, func(v *big.Int) interface{ Validate() error } {
+			return NewApproveRequest(contract, token, spender, v, big.NewInt(0))
+		}},
+		{"expiration", 48, func(v *big.Int) interface{ Validate() error } {
+			return NewApproveRequest(contract, token, spender, big.NewInt(1), v)
+		}},
+		{"amount", 160, func(v *big.Int) interface{ Validate() error } {
+			return NewTransferFromRequest(contract, owner, spender, v, token)
+		}},
+		{"transferDetails[0].amount", 160, func(v *big.Int) interface{ Validate() error } {
+			return NewTransferFromBatchRequest(contract, []AllowanceTransferDetails{*NewAllowanceTransferDetails(owner, spender, v, token)})
+		}},
+		{"newNonce", 48, func(v *big.Int) interface{ Validate() error } {
+			return NewInvalidateNoncesRequest(contract, token, spender, v)
+		}},
+		{"wordPos", 256, func(v *big.Int) interface{ Validate() error } {
+			return NewInvalidateUnorderedNoncesRequest(contract, v, big.NewInt(1))
+		}},
+		{"mask", 256, func(v *big.Int) interface{ Validate() error } {
+			return NewInvalidateUnorderedNoncesRequest(contract, big.NewInt(1), v)
+		}},
+		{"permitSingle.details.amount", 160, func(v *big.Int) interface{ Validate() error } {
+			return NewPermitSingleRequest(contract, owner, NewPermitSingle(NewPermitDetails(token, v, big.NewInt(2), big.NewInt(3)), spender, big.NewInt(9)), sig)
+		}},
+		{"permitSingle.details.expiration", 48, func(v *big.Int) interface{ Validate() error } {
+			return NewPermitSingleRequest(contract, owner, NewPermitSingle(NewPermitDetails(token, big.NewInt(1), v, big.NewInt(3)), spender, big.NewInt(9)), sig)
+		}},
+		{"permitSingle.details.nonce", 48, func(v *big.Int) interface{ Validate() error } {
+			return NewPermitSingleRequest(contract, owner, NewPermitSingle(NewPermitDetails(token, big.NewInt(1), big.NewInt(2), v), spender, big.NewInt(9)), sig)
+		}},
+		{"permitSingle.sigDeadline", 256, func(v *big.Int) interface{ Validate() error } {
+			return NewPermitSingleRequest(contract, owner, NewPermitSingle(NewPermitDetails(token, big.NewInt(1), big.NewInt(2), big.NewInt(3)), spender, v), sig)
+		}},
+		{"permitBatch.details[0].amount", 160, func(v *big.Int) interface{ Validate() error } {
+			return NewPermitBatchRequest(contract, owner, NewPermitBatch([]PermitDetails{*NewPermitDetails(token, v, big.NewInt(2), big.NewInt(3))}, spender, big.NewInt(9)), sig)
+		}},
+		{"permitBatch.details[0].expiration", 48, func(v *big.Int) interface{ Validate() error } {
+			return NewPermitBatchRequest(contract, owner, NewPermitBatch([]PermitDetails{*NewPermitDetails(token, big.NewInt(1), v, big.NewInt(3))}, spender, big.NewInt(9)), sig)
+		}},
+		{"permitBatch.details[0].nonce", 48, func(v *big.Int) interface{ Validate() error } {
+			return NewPermitBatchRequest(contract, owner, NewPermitBatch([]PermitDetails{*NewPermitDetails(token, big.NewInt(1), big.NewInt(2), v)}, spender, big.NewInt(9)), sig)
+		}},
+		{"permitBatch.sigDeadline", 256, func(v *big.Int) interface{ Validate() error } {
+			return NewPermitBatchRequest(contract, owner, NewPermitBatch([]PermitDetails{*NewPermitDetails(token, big.NewInt(1), big.NewInt(2), big.NewInt(3))}, spender, v), sig)
+		}},
+		{"permit.permitted.amount", 256, func(v *big.Int) interface{ Validate() error } {
+			return NewPermitTransferFromRequest(contract, NewPermitTransferFrom(NewTokenPermissions(token, v), big.NewInt(1), big.NewInt(9)), NewSignatureTransferDetails(spender, big.NewInt(5)), owner, sig)
+		}},
+		{"permit.nonce", 256, func(v *big.Int) interface{ Validate() error } {
+			return NewPermitTransferFromRequest(contract, NewPermitTransferFrom(NewTokenPermissions(token, big.NewInt(5)), v, big.NewInt(9)), NewSignatureTransferDetails(spender, big.NewInt(5)), owner, sig)
+		}},
+		{"permit.deadline", 256, func(v *big.Int) interface{ Validate() error } {
+			return NewPermitTransferFromRequest(contract, NewPermitTransferFrom(NewTokenPermissions(token, big.NewInt(5)), big.NewInt(1), v), NewSignatureTransferDetails(spender, big.NewInt(5)), owner, sig)
+		}},
+		{"transferDetails.requestedAmount", 256, func(v *big.Int) interface{ Validate() error } {
+			return NewPermitTransferFromRequest(contract, NewPermitTransferFrom(NewTokenPermissions(token, big.NewInt(5)), big.NewInt(1), big.NewInt(9)), NewSignatureTransferDetails(spender, v), owner, sig)
+		}},
+		{"permit.permitted[0].amount", 256, func(v *big.Int) interface{ Validate() error } {
+			return NewPermitTransferFromBatchRequest(contract, NewPermitBatchTransferFrom([]TokenPermissions{*NewTokenPermissions(token, v)}, big.NewInt(1), big.NewInt(9)), []SignatureTransferDetails{*NewSignatureTransferDetails(spender, big.NewInt(5))}, owner, sig)
+		}},
+		{"transferDetails[0].requestedAmount", 256, func(v *big.Int) interface{ Validate() error } {
+			return NewPermitTransferFromBatchRequest(contract, NewPermitBatchTransferFrom([]TokenPermissions{*NewTokenPermissions(token, big.NewInt(5))}, big.NewInt(1), big.NewInt(9)), []SignatureTransferDetails{*NewSignatureTransferDetails(spender, v)}, owner, sig)
+		}},
+		{"permit.nonce", 256, func(v *big.Int) interface{ Validate() error } {
+			return NewPermitTransferFromBatchRequest(contract, NewPermitBatchTransferFrom([]TokenPermissions{*NewTokenPermissions(token, big.NewInt(5))}, v, big.NewInt(9)), []SignatureTransferDetails{*NewSignatureTransferDetails(spender, big.NewInt(5))}, owner, sig)
+		}},
+		{"permit.deadline", 256, func(v *big.Int) interface{ Validate() error } {
+			return NewPermitTransferFromBatchRequest(contract, NewPermitBatchTransferFrom([]TokenPermissions{*NewTokenPermissions(token, big.NewInt(5))}, big.NewInt(1), v), []SignatureTransferDetails{*NewSignatureTransferDetails(spender, big.NewInt(5))}, owner, sig)
+		}},
+	} {
+		over := new(big.Int).Lsh(big.NewInt(1), tc.bits)
+		top := new(big.Int).Sub(over, big.NewInt(1))
+		for _, v := range []*big.Int{big.NewInt(-1), over} {
+			r := tc.req(v)
+			err := r.Validate()
+			require.ErrorIs(t, err, bind.ErrInvalidRequest, "%T %s %s", r, tc.name, v)
+			require.EqualError(t, err, fmt.Sprintf("invalid request: %s is out of uint%d range", tc.name, tc.bits), "%T %s", r, v)
+		}
+		require.NoError(t, tc.req(top).Validate(), "%T %s", tc.req(top), tc.name)
 	}
 }

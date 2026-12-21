@@ -344,7 +344,8 @@ func TestPairMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 
 	_, err = p.Swap(ctx, opts, NewSwapRequest(pair, big.NewInt(-1), big.NewInt(0), a, nil))
-	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "uniswapv2: swap: invalid request: amount0Out is out of uint256 range")
 
 	_, err = p.Sync(ctx, nil, NewSyncRequest(pair))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)

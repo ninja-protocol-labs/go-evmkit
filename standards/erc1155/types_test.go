@@ -347,3 +347,54 @@ func TestClientMethodsWrapValidateError(t *testing.T) {
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "erc1155: setApprovalForAll: bind: transact: invalid options: options is nil")
 }
+
+func TestRequestsRejectOutOfRangeAmounts(t *testing.T) {
+	contract := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	to := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+	one := big.NewInt(1)
+	top := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1))
+	over := new(big.Int).Lsh(big.NewInt(1), 256)
+
+	for _, tc := range []struct {
+		msg   string
+		build func(x *big.Int) interface{ Validate() error }
+	}{
+		{"invalid request: id is out of uint256 range", func(x *big.Int) interface{ Validate() error } { return NewURIRequest(contract, x) }},
+		{"invalid request: id is out of uint256 range", func(x *big.Int) interface{ Validate() error } { return NewBalanceOfRequest(contract, to, x) }},
+		{"invalid request: id is out of uint256 range", func(x *big.Int) interface{ Validate() error } {
+			return NewSafeTransferFromRequest(contract, contract, to, x, one, nil)
+		}},
+		{"invalid request: amount is out of uint256 range", func(x *big.Int) interface{ Validate() error } {
+			return NewSafeTransferFromRequest(contract, contract, to, one, x, nil)
+		}},
+		{"invalid request: id is out of uint256 range", func(x *big.Int) interface{ Validate() error } {
+			return NewAccountIdBalancesRequest(contract, to, x, []types.Address{*contract}, true)
+		}},
+		{"invalid request: id is out of uint256 range", func(x *big.Int) interface{ Validate() error } {
+			return NewApprovalForAllWithBalanceRequest(contract, contract, to, to, x, true)
+		}},
+		{"invalid request: ids[1] is out of uint256 range", func(x *big.Int) interface{ Validate() error } {
+			return NewBalanceOfBatchRequest(contract, []types.Address{*to, *to}, []*big.Int{one, x})
+		}},
+		{"invalid request: ids[1] is out of uint256 range", func(x *big.Int) interface{ Validate() error } {
+			return NewSafeBatchTransferFromRequest(contract, contract, to, []*big.Int{one, x}, []*big.Int{one, one}, nil)
+		}},
+		{"invalid request: amounts[1] is out of uint256 range", func(x *big.Int) interface{ Validate() error } {
+			return NewSafeBatchTransferFromRequest(contract, contract, to, []*big.Int{one, one}, []*big.Int{one, x}, nil)
+		}},
+		{"invalid request: ids[1] is out of uint256 range", func(x *big.Int) interface{ Validate() error } {
+			return NewIdBalancesRequest(contract, to, []*big.Int{one, x})
+		}},
+		{"invalid request: ids[1] is out of uint256 range", func(x *big.Int) interface{ Validate() error } {
+			return NewIdBalancePairsRequest(contract, []types.Address{*to, *to}, []*big.Int{one, x})
+		}},
+	} {
+		for _, x := range []*big.Int{big.NewInt(-1), over} {
+			r := tc.build(x)
+			err := r.Validate()
+			require.ErrorIs(t, err, bind.ErrInvalidRequest, "%T %s", r, x)
+			require.EqualError(t, err, tc.msg, "%T %s", r, x)
+		}
+		require.NoError(t, tc.build(top).Validate(), tc.msg)
+	}
+}

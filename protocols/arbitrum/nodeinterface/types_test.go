@@ -244,3 +244,32 @@ func TestDecodeReceiptFields(t *testing.T) {
 	_, err := DecodeReceiptFields(nil)
 	require.EqualError(t, err, "nodeinterface: decodeReceiptFields: receipt is nil")
 }
+
+func TestRequestsRejectOutOfRangeValues(t *testing.T) {
+	contract := types.MustNewAddressFromHex("0x00000000000000000000000000000000000000C8")
+	to := types.MustNewAddressFromHex("0x000000000000000000000000000000000000dEaD")
+	one := big.NewInt(1)
+	top := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1))
+	over := new(big.Int).Lsh(big.NewInt(1), 256)
+
+	for _, v := range []*big.Int{big.NewInt(-1), over} {
+		for _, tc := range []struct {
+			r   interface{ Validate() error }
+			msg string
+		}{
+			{NewEstimateRetryableTicketRequest(contract, to, v, to, one, to, to, nil), "deposit"},
+			{NewEstimateRetryableTicketRequest(contract, to, one, to, v, to, to, nil), "l2CallValue"},
+			{NewLegacyLookupMessageBatchProofRequest(contract, v, 0), "batchNum"},
+		} {
+			err := tc.r.Validate()
+			require.ErrorIs(t, err, bind.ErrInvalidRequest, "%T %s", tc.r, v)
+			require.EqualError(t, err, "invalid request: "+tc.msg+" is out of uint256 range", "%T %s", tc.r, v)
+		}
+	}
+	for _, r := range []interface{ Validate() error }{
+		NewEstimateRetryableTicketRequest(contract, to, top, to, top, to, to, nil),
+		NewLegacyLookupMessageBatchProofRequest(contract, top, 0),
+	} {
+		require.NoError(t, r.Validate(), "%T", r)
+	}
+}

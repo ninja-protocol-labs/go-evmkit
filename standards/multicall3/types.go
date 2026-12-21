@@ -405,6 +405,9 @@ func (r *GetBlockHashRequest) Validate() error {
 	if r.BlockNumber == nil {
 		return fmt.Errorf("%w: block number is nil", bind.ErrInvalidRequest)
 	}
+	if !ops.IsUint(r.BlockNumber, 256) {
+		return fmt.Errorf("%w: block number is out of uint256 range", bind.ErrInvalidRequest)
+	}
 
 	return nil
 }

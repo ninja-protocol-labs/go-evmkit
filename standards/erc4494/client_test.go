@@ -96,7 +96,7 @@ func TestClientMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 
 	nonce, err := client.Nonces(t.Context(), nil, NewNoncesRequest(contract, nil))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
-	require.EqualError(t, err, "erc4494: nonces: invalid request: token id is nil or negative")
+	require.EqualError(t, err, "erc4494: nonces: invalid request: token id is nil or out of uint256 range")
 	require.Nil(t, nonce)
 	separator, err := client.DomainSeparator(t.Context(), nil, &DomainSeparatorRequest{})
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)

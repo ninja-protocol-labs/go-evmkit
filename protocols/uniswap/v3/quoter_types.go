@@ -5,6 +5,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
@@ -113,6 +114,10 @@ func (r *QuoteExactInputRequest) Validate() error {
 		return fmt.Errorf("%w: amountIn is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(r.AmountIn, 256) {
+		return fmt.Errorf("%w: amountIn is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	return nil
 }
 
@@ -177,6 +182,10 @@ func (r *QuoteExactOutputRequest) Validate() error {
 		return fmt.Errorf("%w: amountOut is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(r.AmountOut, 256) {
+		return fmt.Errorf("%w: amountOut is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	return nil
 }
 
@@ -197,12 +206,24 @@ func validateQuoteExactInputSingleParams(p *QuoteExactInputSingleParams) error {
 		return fmt.Errorf("%w: params.amountIn is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(p.AmountIn, 256) {
+		return fmt.Errorf("%w: params.amountIn is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	if p.Fee == nil {
 		return fmt.Errorf("%w: params.fee is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(p.Fee, 24) {
+		return fmt.Errorf("%w: params.fee is out of uint24 range", bind.ErrInvalidRequest)
+	}
+
 	if p.SqrtPriceLimitX96 == nil {
 		return fmt.Errorf("%w: params.sqrtPriceLimitX96 is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(p.SqrtPriceLimitX96, 160) {
+		return fmt.Errorf("%w: params.sqrtPriceLimitX96 is out of uint160 range", bind.ErrInvalidRequest)
 	}
 
 	return nil
@@ -225,12 +246,24 @@ func validateQuoteExactOutputSingleParams(p *QuoteExactOutputSingleParams) error
 		return fmt.Errorf("%w: params.amount is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(p.Amount, 256) {
+		return fmt.Errorf("%w: params.amount is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
 	if p.Fee == nil {
 		return fmt.Errorf("%w: params.fee is nil", bind.ErrInvalidRequest)
 	}
 
+	if !ops.IsUint(p.Fee, 24) {
+		return fmt.Errorf("%w: params.fee is out of uint24 range", bind.ErrInvalidRequest)
+	}
+
 	if p.SqrtPriceLimitX96 == nil {
 		return fmt.Errorf("%w: params.sqrtPriceLimitX96 is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(p.SqrtPriceLimitX96, 160) {
+		return fmt.Errorf("%w: params.sqrtPriceLimitX96 is out of uint160 range", bind.ErrInvalidRequest)
 	}
 
 	return nil
