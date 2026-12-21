@@ -830,6 +830,15 @@ func TestMapRevertError(t *testing.T) {
 		require.Equal(t, rpcErr, MapRevertError(rpcErr), data)
 	}
 
+	for _, notRevert := range []*rpc.ResponseError{
+		{Code: -32602, Message: "invalid params: revertReason is not a valid field", Data: jsontext.Value(`"0x2c5211c6"`)},
+		{Code: -32601, Message: "method trace_revert is not supported", Data: jsontext.Value(`"0x2c5211c6"`)},
+	} {
+		mapped := MapRevertError(notRevert)
+		require.Equal(t, notRevert, mapped)
+		require.NotErrorIs(t, mapped, ErrInvalidAmount)
+	}
+
 	var rpcErr *rpc.ResponseError
 
 	invalid := &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x2c5211c6"`)}

@@ -6,6 +6,7 @@ import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -382,6 +383,10 @@ func TestResponseErrorReverted(t *testing.T) {
 		{"header not found", &ResponseError{Code: -32000, Message: "header not found"}, false},
 		{"nonce too low", &ResponseError{Code: -32000, Message: "nonce too low"}, false},
 		{"rate limited", &ResponseError{Code: 429, Message: "Too Many Requests"}, false},
+		{"params error naming a revert field", &ResponseError{Code: -32602, Message: "invalid params: revertReason is not a valid field", Data: jsontext.Value(`"0x2c5211c6"`)}, false},
+		{"unsupported revert method", &ResponseError{Code: -32601, Message: "method trace_revert is not supported", Data: jsontext.Value(`"0x2c5211c6"`)}, false},
+		{"invalid request mentioning revert", &ResponseError{Code: -32600, Message: "revert not allowed"}, false},
+		{"parse error mentioning revert", &ResponseError{Code: -32700, Message: "cannot parse revert"}, false},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -642,4 +647,46 @@ func TestWithHeaderSendsAndReplacesHeader(t *testing.T) {
 	c := NewClient(srv.URL, WithHeader("Authorization", "Bearer a"), WithHeader("Authorization", "Bearer b"))
 	require.NoError(t, c.Call(t.Context(), NetVersion("1", &s)))
 	require.Equal(t, "0x1", s)
+}
+
+func TestHTTPErrorBodiesAreCheckedLikeOKBodies(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		body    string
+		batch   bool
+		invalid bool
+	}{
+		{"wrong version", `{"jsonrpc":"1.0","id":"x","error":{"code":3,"message":"execution reverted","data":"0x2c5211c6"}}`, false, true},
+		{"another id", `{"jsonrpc":"2.0","id":"other","error":{"code":3,"message":"execution reverted","data":"0x2c5211c6"}}`, false, true},
+		{"numeric id", `{"jsonrpc":"2.0","id":1,"error":{"code":3,"message":"execution reverted","data":"0x2c5211c6"}}`, false, true},
+		{"matching id", `{"jsonrpc":"2.0","id":"x","error":{"code":3,"message":"execution reverted","data":"0x2c5211c6"}}`, false, false},
+		{"null id", `{"jsonrpc":"2.0","id":null,"error":{"code":3,"message":"execution reverted","data":"0x2c5211c6"}}`, false, false},
+		{"batch wrong version", `{"jsonrpc":"1.0","id":null,"error":{"code":-32600,"message":"bad batch"}}`, true, true},
+		{"batch error object", `{"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"bad batch"}}`, true, false},
+	} {
+		for _, status := range []int{http.StatusOK, http.StatusBadRequest, http.StatusInternalServerError} {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.WriteHeader(status)
+				_, _ = io.WriteString(w, tc.body)
+			}))
+			var result string
+			var err error
+			if tc.batch {
+				elems := NewElements()
+				elems.With(ETHChainID("x", &result))
+				err = NewClient(srv.URL, WithRetry(0, nil)).Batch(t.Context(), elems)
+			} else {
+				err = NewClient(srv.URL, WithRetry(0, nil)).Call(t.Context(), ETHChainID("x", &result))
+			}
+			srv.Close()
+
+			require.Error(t, err, "%s %d", tc.name, status)
+			_, isRPC := errors.AsType[*ResponseError](err)
+			require.Equal(t, tc.invalid, errors.Is(err, ErrInvalidResponse), "%s %d: %v", tc.name, status, err)
+			require.Equal(t, !tc.invalid, isRPC, "%s %d: %v", tc.name, status, err)
+			if status != http.StatusOK {
+				require.ErrorContains(t, err, fmt.Sprintf("rpc: http status %d: ", status))
+			}
+		}
+	}
 }
