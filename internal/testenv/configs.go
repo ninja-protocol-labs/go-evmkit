@@ -78,6 +78,7 @@ var configs = map[NetworkType]map[Network]Config{
 							DebtAsset:             "", // Not supported
 						},
 						V3Markets: nil, // Not supported
+						V4:        nil, // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
@@ -175,6 +176,25 @@ var configs = map[NetworkType]map[Network]Config{
 							DebtAsset:             "", // Not supported
 						},
 						V3Markets: nil, // Not supported
+						V4: []AaveV4AddressBook{
+							{
+								Deployment: "AaveV4Arc",
+								Hubs: []AaveV4Hub{
+									{Name: "CORE_HUB", Hub: "0x17288dfc86205301064577b98B02b81017e6F79C"},
+								},
+								Spokes: []AaveV4Spoke{
+									{Name: "MAIN_SPOKE", Spoke: "0xB843bdC3a87A05E77E07Df9FE48928b3A34b134d", Oracle: "0x6ffE98F3422041236c19923EDB949F18A69e8A09"},
+									{Name: "FOREX_SPOKE", Spoke: "0x4164EBCAF74670aa74C8D4F59de6157c0780F1bB", Oracle: "0x2abd2B5C30D649273B3b762b0E1758BaC8F87cFE"},
+									{Name: "USDC_MAPLE_ESPOKE", Spoke: "0x18Dde098d25722C14e09842a6Fa7db6aAFC395a2", Oracle: "0x1Dd77518EC8A68E91C0656660d7972e301Fc00A4"},
+								},
+								LiquidationLogic:      "0x818E84198224535FAeaEc1b583d3Ff6b812A5AF3",
+								NativeTokenGateway:    "", // Not supported
+								SignatureGateway:      "0x0d36A4a21119BBBDe559d59002254171D976289f",
+								GiverPositionManager:  "0x01Da80Eef3004ebbF90b7637B1De7fF30fBc7cf1",
+								TakerPositionManager:  "0xe9fae1C386c6f45B1fb3C3Ef01aDE424DAd4bCcF",
+								ConfigPositionManager: "0xa5Aa65Ae1c830d2ae10853CeEa42AE653adB3312",
+							},
+						},
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -272,6 +292,26 @@ var configs = map[NetworkType]map[Network]Config{
 							DebtAsset:             "", // Not supported
 						},
 						V3Markets: nil, // Not supported
+						V4: []AaveV4AddressBook{
+							{
+								Deployment: "AaveV4Avalanche",
+								Hubs: []AaveV4Hub{
+									{Name: "CORE_HUB", Hub: "0xd07369fAE4A5BB13c9Ce446B052c7867B1AbDf6e"},
+								},
+								Spokes: []AaveV4Spoke{
+									{Name: "MAIN_SPOKE", Spoke: "0x435272CefF93a1E657E8ABfdf0A13e95900A3a56", Oracle: "0x84B50B131a82dA689C0205C00d603c1c92A5f8a4"},
+									{Name: "FOREX_SPOKE", Spoke: "0x6a37776B5E026dBdF043b4F933c323C84DD1B514", Oracle: "0xECA623E8c923A103Eef75cd127Cc8Bf8fF886cf5"},
+									{Name: "AVAX_CORRELATED_SPOKE", Spoke: "0x3b517594277c67307CF2d7CBE6FE1D4399B68c41", Oracle: "0xB2216B2B2DC77e027AfEaaAf965E323012757fA0"},
+									{Name: "ETHENA_ECOSYSTEM_SPOKE", Spoke: "0xaf22446124e566e54845f65b722E4dCbf12b650A", Oracle: "0xc918CC59E268000e93F63c5AFff3E3ceF98C6E97"},
+								},
+								LiquidationLogic:      "0x88dF535473C5adf1f57789734A05E555F7Deb8DB",
+								NativeTokenGateway:    "0xE4C7183A5f22c365140F41d733d8A8baD5A1a6bA",
+								SignatureGateway:      "0x6E3B91A951DA9b515a5E98F0c7D210a697382e7F",
+								GiverPositionManager:  "0x50c4C40aB6BaE46B372a251BEacE388439aa96b4",
+								TakerPositionManager:  "0x5A5A711560eb9293Ef6F4bc33CD8589b4A603D10",
+								ConfigPositionManager: "0x50BE00C5EbF6CC230B8970f4205Cd0B5A70EaEB1",
+							},
+						},
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -369,6 +409,23 @@ var configs = map[NetworkType]map[Network]Config{
 							DebtAsset:             "", // Not supported
 						},
 						V3Markets: nil, // Not supported
+						V4: []AaveV4AddressBook{
+							{
+								Deployment: "AaveV4Base",
+								Hubs: []AaveV4Hub{
+									{Name: "EQUITIES_HUB", Hub: "0xa4d5947Eb727A052bae69C593FfC84247EC9864E"},
+								},
+								Spokes: []AaveV4Spoke{
+									{Name: "MAG7_SPOKE", Spoke: "0x17905Db0e4A3514467539956c084180616AE7B8D", Oracle: "0xaBaf048fD7675Ea34a84332371ffd5D55E322A47"},
+								},
+								LiquidationLogic:      "0x88dF535473C5adf1f57789734A05E555F7Deb8DB",
+								NativeTokenGateway:    "0xdFC11f7037Ba11D9cC29A822844f5dC19C42B70d",
+								SignatureGateway:      "0x5d488d3EAAa86DDb6D4f834FC34938054eC505A7",
+								GiverPositionManager:  "0x9E81c2fDE4E34CAB3AB1667ca3c932dBAED95F08",
+								TakerPositionManager:  "0x8481204E528735aF2F3391AD98f36E757A56D695",
+								ConfigPositionManager: "0xe90F830bEe4b190B4910e146908437075b0BDaaF",
+							},
+						},
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -466,6 +523,7 @@ var configs = map[NetworkType]map[Network]Config{
 							DebtAsset:             "", // Not supported
 						},
 						V3Markets: nil, // Not supported
+						V4:        nil, // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -563,6 +621,7 @@ var configs = map[NetworkType]map[Network]Config{
 							DebtAsset:             "", // Not supported
 						},
 						V3Markets: nil, // Not supported
+						V4:        nil, // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -691,6 +750,56 @@ var configs = map[NetworkType]map[Network]Config{
 								DebtAsset:             "", // Not supported
 							},
 						},
+						V4: []AaveV4AddressBook{
+							{
+								Deployment: "AaveV4Ethereum",
+								Hubs: []AaveV4Hub{
+									{Name: "CORE_HUB", Hub: "0xCca852Bc40e560adC3b1Cc58CA5b55638ce826c9"},
+									{Name: "PLUS_HUB", Hub: "0x06002e9c4412CB7814a791eA3666D905871E536A"},
+									{Name: "PRIME_HUB", Hub: "0x943827DCA022D0F354a8a8c332dA1e5Eb9f9F931"},
+									{Name: "GLOBAL_DOLLAR_HUB", Hub: "0x62d63197660c080236193CA60b70E49A08E90368"},
+								},
+								Spokes: []AaveV4Spoke{
+									{Name: "BLUECHIP_SPOKE", Spoke: "0x973a023A77420ba610f06b3858aD991Df6d85A08", Oracle: "0xdA1266a7b8620819dAE3F8bd6B546Da36e505bB8"},
+									{Name: "ETHENA_CORRELATED_SPOKE", Spoke: "0x58131E79531caB1d52301228d1f7b842F26B9649", Oracle: "0x9b91a0943CADf554742E8Fb358B1cC4ae4F85F01"},
+									{Name: "ETHENA_ECOSYSTEM_SPOKE", Spoke: "0xba1B3D55D249692b669A164024A838309B7508AF", Oracle: "0xc390dbe9fc00D6db73C52d375642b47008C33c90"},
+									{Name: "FOREX_SPOKE", Spoke: "0xD8B93635b8C6d0fF98CbE90b5988E3F2d1Cd9da1", Oracle: "0xB3CE6E7b6d389a66eA4a3777bA07219d00FB3a9D"},
+									{Name: "GOLD_SPOKE", Spoke: "0x65407b940966954b23dfA3caA5C0702bB42984DC", Oracle: "0x0083421fd178749af2201ddA5A7C3feB5790B80c"},
+									{Name: "LOMBARD_BTC_SPOKE", Spoke: "0x7EC68b5695e803e98a21a9A05d744F28b0a7753D", Oracle: "0x198Cac7f54FFc7d709Ac0FEc4B6454CE73e21D3D"},
+									{Name: "MAIN_SPOKE", Spoke: "0x94e7A5dCbE816e498b89aB752661904E2F56c485", Oracle: "0x99B2B6CEa9C3D2fd8F4d90f86741C44B212a6127"},
+									{Name: "PAXG_GOLD_SPOKE", Spoke: "0xAD75cE6354f87F3135cE10621d385d8D1e2562C2", Oracle: "0x8CEcC12b23ED45EC2A9b9EB57EA6974c0cae850B"},
+									{Name: "USDG_PENDLE_SPOKE", Spoke: "0x956d8e0A89cfa3744428C4641b5a53B56167a7f9", Oracle: "0x692cD2F7653680aFf316Ac309ce825FCF573B7Ee"},
+									{Name: "ETHERFI_ESPOKE", Spoke: "0xbF10BDfE177dE0336aFD7fcCF80A904E15386219", Oracle: "0xd8B153FaAA8f2b1bC774916FEd333A4F3dE48792"},
+									{Name: "KELP_ESPOKE", Spoke: "0x3131FE68C4722e726fe6B2819ED68e514395B9a4", Oracle: "0x37C316996C714Bf906743071e04E62220b3271ac"},
+									{Name: "LIDO_ESPOKE", Spoke: "0xe1900480ac69f0B296841Cd01cC37546d92F35Cd", Oracle: "0x664D73b6C3591333Fd79510f7ce9ef81228824F5"},
+									{Name: "PAXG_PAXOS_ESPOKE", Spoke: "0x115aF1C2db26cD8ECa3f29055E4E424AF4edF616", Oracle: "0x6b3800e96Bb4AA38a879b2c143B6E2f5f2687b77"},
+									{Name: "USDG_MAPLE_ESPOKE", Spoke: "0x774b9655413c34809c1f1b16b654465A89EBE989", Oracle: "0x47a7cC7Fd47aCed15087a8b6e0ACFddCD63C811A"},
+								},
+								LiquidationLogic:      "0x88dF535473C5adf1f57789734A05E555F7Deb8DB",
+								NativeTokenGateway:    "0xe68ab4F90Fe026B9873F5F276eD2d7efBbbE42Be",
+								SignatureGateway:      "0xfbC184337Dc6595D8bf62968Bda46e7De7AF9c3d",
+								GiverPositionManager:  "0x17A54b8d6D9C68e7fa1C7112AC998EA1BA51d11e",
+								TakerPositionManager:  "0x6c044c0D3801499bCAbfAd458B70880bc518e9F7",
+								ConfigPositionManager: "0x51305839CE822a7b4b12AA7D86eA7005052d575c",
+							},
+							{
+								Deployment: "AaveV4EthereumSentoraCurated",
+								Hubs: []AaveV4Hub{
+									{Name: "SENTORA_HUB", Hub: "0xD138FcB0E8C52fDbB2Ac4573FA4d8925cf11e9c2"},
+								},
+								Spokes: []AaveV4Spoke{
+									{Name: "RLUSD_YIELD_SPOKE", Spoke: "0x9EbF0C19BF7dFE859820Cc09E846114b53814e52", Oracle: "0xB5A140D5209E3bc069cD9BBEA39D0051ee041360"},
+									{Name: "OUSD_YIELD_SPOKE", Spoke: "0xbb97b61Ad6747D337E5805F2d159d275BB1f0828", Oracle: "0xC03078e957bD139C68984015268dA0F16a571F78"},
+									{Name: "BLUECHIP_SPOKE", Spoke: "0xA37e7cdC557f3C7f745FB3F337b6439979662c46", Oracle: "0x5Aa69D0DA40636786Fd72D01E656c81818D0A350"},
+								},
+								LiquidationLogic:      "0x88dF535473C5adf1f57789734A05E555F7Deb8DB",
+								NativeTokenGateway:    "0x5e4331d626A0eCbAfe9AffE68DE2376CfF1b5ff4",
+								SignatureGateway:      "0xE48500D7c81135d0207df7bC6d03A082Eb6B7d2F",
+								GiverPositionManager:  "0x4CF59b43ADC4A183d3f7ED5Ec9c0Aca1ce3f25A4",
+								TakerPositionManager:  "0xa25963b913D69574290aFaC4A8202d43060b826f",
+								ConfigPositionManager: "0xcf423Ce5A423baCBF3dd4CcC9a8Db30aD3b8775b",
+							},
+						},
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -788,6 +897,7 @@ var configs = map[NetworkType]map[Network]Config{
 							DebtAsset:             "", // Not supported
 						},
 						V3Markets: nil, // Not supported
+						V4:        nil, // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -885,6 +995,7 @@ var configs = map[NetworkType]map[Network]Config{
 							DebtAsset:             "", // Not supported
 						},
 						V3Markets: nil, // Not supported
+						V4:        nil, // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -982,6 +1093,23 @@ var configs = map[NetworkType]map[Network]Config{
 							DebtAsset:             "", // Not supported
 						},
 						V3Markets: nil, // Not supported
+						V4: []AaveV4AddressBook{
+							{
+								Deployment: "AaveV4EtherFiOptimismWhitelabel",
+								Hubs: []AaveV4Hub{
+									{Name: "CASH_HUB", Hub: "0x66753c4e3fC84f1eD0e3C267C927284E9d90C572"},
+								},
+								Spokes: []AaveV4Spoke{
+									{Name: "CASH_SPOKE", Spoke: "0xdffcC3536D932eb51Df51a7F5FA407c4270d5308", Oracle: "0xe8cbd37210bF1E29436dAe183d7b9fe45E886fA8"},
+								},
+								LiquidationLogic:      "0x88dF535473C5adf1f57789734A05E555F7Deb8DB",
+								NativeTokenGateway:    "", // Not supported
+								SignatureGateway:      "", // Not supported
+								GiverPositionManager:  "", // Not supported
+								TakerPositionManager:  "", // Not supported
+								ConfigPositionManager: "", // Not supported
+							},
+						},
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -1079,6 +1207,7 @@ var configs = map[NetworkType]map[Network]Config{
 							DebtAsset:             "", // Not supported
 						},
 						V3Markets: nil, // Not supported
+						V4:        nil, // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -1176,6 +1305,7 @@ var configs = map[NetworkType]map[Network]Config{
 							DebtAsset:             "", // Not supported
 						},
 						V3Markets: nil, // Not supported
+						V4:        nil, // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
@@ -1273,6 +1403,7 @@ var configs = map[NetworkType]map[Network]Config{
 							DebtAsset:             "", // Not supported
 						},
 						V3Markets: nil, // Not supported
+						V4:        nil, // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -1372,6 +1503,7 @@ var configs = map[NetworkType]map[Network]Config{
 							DebtAsset:             "0x1dF462e2712496373A347f8ad10802a5E95f053D",
 						},
 						V3Markets: nil, // Not supported
+						V4:        nil, // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
@@ -1469,6 +1601,7 @@ var configs = map[NetworkType]map[Network]Config{
 							DebtAsset:             "", // Not supported
 						},
 						V3Markets: nil, // Not supported
+						V4:        nil, // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -1566,6 +1699,7 @@ var configs = map[NetworkType]map[Network]Config{
 							DebtAsset:             "0x5425890298aed601595a70AB815c96711a31Bc65",
 						},
 						V3Markets: nil, // Not supported
+						V4:        nil, // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -1674,6 +1808,7 @@ var configs = map[NetworkType]map[Network]Config{
 								DebtAsset:             "", // Not supported
 							},
 						},
+						V4: nil, // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -1771,6 +1906,7 @@ var configs = map[NetworkType]map[Network]Config{
 							DebtAsset:             "", // Not supported
 						},
 						V3Markets: nil, // Not supported
+						V4:        nil, // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -1868,6 +2004,7 @@ var configs = map[NetworkType]map[Network]Config{
 							DebtAsset:             "", // Not supported
 						},
 						V3Markets: nil, // Not supported
+						V4:        nil, // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -1965,6 +2102,7 @@ var configs = map[NetworkType]map[Network]Config{
 							DebtAsset:             "0xFF34B3d4Aee8ddCd6F9AFFFB6Fe49bD371b8a357",
 						},
 						V3Markets: nil, // Not supported
+						V4:        nil, // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -2062,6 +2200,7 @@ var configs = map[NetworkType]map[Network]Config{
 							DebtAsset:             "", // Not supported
 						},
 						V3Markets: nil, // Not supported
+						V4:        nil, // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -2159,6 +2298,7 @@ var configs = map[NetworkType]map[Network]Config{
 							DebtAsset:             "", // Not supported
 						},
 						V3Markets: nil, // Not supported
+						V4:        nil, // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -2256,6 +2396,7 @@ var configs = map[NetworkType]map[Network]Config{
 							DebtAsset:             "0x4200000000000000000000000000000000000006",
 						},
 						V3Markets: nil, // Not supported
+						V4:        nil, // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -2353,6 +2494,7 @@ var configs = map[NetworkType]map[Network]Config{
 							DebtAsset:             "", // Not supported
 						},
 						V3Markets: nil, // Not supported
+						V4:        nil, // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -2450,6 +2592,7 @@ var configs = map[NetworkType]map[Network]Config{
 							DebtAsset:             "", // Not supported
 						},
 						V3Markets: nil, // Not supported
+						V4:        nil, // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
@@ -2547,6 +2690,7 @@ var configs = map[NetworkType]map[Network]Config{
 							DebtAsset:             "", // Not supported
 						},
 						V3Markets: nil, // Not supported
+						V4:        nil, // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
