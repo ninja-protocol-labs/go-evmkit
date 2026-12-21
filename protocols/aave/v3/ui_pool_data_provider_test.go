@@ -53,11 +53,18 @@ func TestUiPoolDataProviderSuite(t *testing.T) {
 	if c.Addresses.Protocol.Aave.V3.UiPoolDataProvider == "" {
 		t.Skip("testenv: no Aave V3 UiPoolDataProvider configured for this network")
 	}
-	suite.Run(t, &UiPoolDataProviderSuite{
-		RPCURL:      c.RPCURL,
-		ProviderHex: c.Addresses.Protocol.Aave.V3.PoolAddressesProvider,
-		UiHex:       c.Addresses.Protocol.Aave.V3.UiPoolDataProvider,
-	})
+	for _, m := range append([]testenv.AaveV3AddressBook{c.Addresses.Protocol.Aave.V3}, c.Addresses.Protocol.Aave.V3Markets...) {
+		t.Run(m.Market, func(t *testing.T) {
+			if m.UiPoolDataProvider == "" {
+				t.Skip("testenv: no Aave V3 UiPoolDataProvider configured for this market")
+			}
+			suite.Run(t, &UiPoolDataProviderSuite{
+				RPCURL:      c.RPCURL,
+				ProviderHex: m.PoolAddressesProvider,
+				UiHex:       m.UiPoolDataProvider,
+			})
+		})
+	}
 }
 
 func (s *UiPoolDataProviderSuite) SetupSuite() {
@@ -195,12 +202,21 @@ func (s *UiPoolDataProviderSuite) Test04ReservesDataMatchesOracleTokensAndDataPr
 		s.Require().NoError(err, r.Symbol)
 		s.Require().Zero(r.TotalScaledVariableDebt.Cmp(scaledDebt), "%s totalScaledVariableDebt", r.Symbol)
 
-		symbol, err := s.erc.Symbol(ctx, s.opts, erc20.NewSymbolRequest(r.UnderlyingAsset))
-		s.Require().NoError(err, r.UnderlyingAsset.String())
-		s.Require().Equal(symbol, r.Symbol)
-		name, err := s.erc.Name(ctx, s.opts, erc20.NewNameRequest(r.UnderlyingAsset))
-		s.Require().NoError(err, r.UnderlyingAsset.String())
-		s.Require().Equal(name, r.Name)
+		if r.UnderlyingAsset.Equal(types.MustNewAddressFromHex("0x9f8F72aA9304c8B593d555F12eF6589cC3A579A2")) {
+			raw, err := bind.Call(ctx, s.client, s.opts, r.UnderlyingAsset, abi.NewFunction("symbol", nil, abi.NewTypes(abi.Bytes32)).SelectorBytes())
+			s.Require().NoError(err, r.UnderlyingAsset.String())
+			s.Require().Equal(strings.TrimRight(string(raw), "\x00"), r.Symbol)
+			raw, err = bind.Call(ctx, s.client, s.opts, r.UnderlyingAsset, abi.NewFunction("name", nil, abi.NewTypes(abi.Bytes32)).SelectorBytes())
+			s.Require().NoError(err, r.UnderlyingAsset.String())
+			s.Require().Equal(strings.TrimRight(string(raw), "\x00"), r.Name)
+		} else {
+			symbol, err := s.erc.Symbol(ctx, s.opts, erc20.NewSymbolRequest(r.UnderlyingAsset))
+			s.Require().NoError(err, r.UnderlyingAsset.String())
+			s.Require().Equal(symbol, r.Symbol)
+			name, err := s.erc.Name(ctx, s.opts, erc20.NewNameRequest(r.UnderlyingAsset))
+			s.Require().NoError(err, r.UnderlyingAsset.String())
+			s.Require().Equal(name, r.Name)
+		}
 
 		req := NewDataProviderAssetRequest(s.data, r.UnderlyingAsset)
 		flash, err := s.dp.GetFlashLoanEnabled(ctx, s.opts, req)

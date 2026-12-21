@@ -1,6 +1,7 @@
 package v3
 
 import (
+	"fmt"
 	"testing"
 	"time"
 
@@ -18,6 +19,9 @@ type AddressesProviderSuite struct {
 	RPCURL      string
 	ProviderHex string
 	PoolHex     string
+	GatewayHex  string
+	WrappedHex  string
+	UiHex       string
 
 	client   rpc.Client
 	ap       *PoolAddressesProvider
@@ -32,11 +36,18 @@ func TestAddressesProviderSuite(t *testing.T) {
 	if c.Addresses.Protocol.Aave.V3.PoolAddressesProvider == "" {
 		t.Skip("testenv: no Aave V3 PoolAddressesProvider configured for this network")
 	}
-	suite.Run(t, &AddressesProviderSuite{
-		RPCURL:      c.RPCURL,
-		ProviderHex: c.Addresses.Protocol.Aave.V3.PoolAddressesProvider,
-		PoolHex:     c.Addresses.Protocol.Aave.V3.Pool,
-	})
+	for _, m := range append([]testenv.AaveV3AddressBook{c.Addresses.Protocol.Aave.V3}, c.Addresses.Protocol.Aave.V3Markets...) {
+		t.Run(m.Market, func(t *testing.T) {
+			suite.Run(t, &AddressesProviderSuite{
+				RPCURL:      c.RPCURL,
+				ProviderHex: m.PoolAddressesProvider,
+				PoolHex:     m.Pool,
+				GatewayHex:  m.WrappedTokenGateway,
+				WrappedHex:  m.WrappedNative,
+				UiHex:       m.UiPoolDataProvider,
+			})
+		})
+	}
 }
 
 func (s *AddressesProviderSuite) SetupSuite() {
@@ -180,4 +191,32 @@ func (s *AddressesProviderSuite) Test07NonProviderAddressesFailInsteadOfDecoding
 	back, err := s.p.GetAddressesProvider(s.T().Context(), s.opts, NewGetAddressesProviderRequest(s.provider))
 	s.Require().Error(err, "provider answered ADDRESSES_PROVIDER with %s", back)
 	s.Require().Nil(back)
+}
+
+func (s *AddressesProviderSuite) Test08ConfiguredGatewayAndUiServeThisMarket() {
+	pool, err := s.ap.GetPool(s.T().Context(), s.opts, NewAddressesProviderRequest(s.provider))
+	s.Require().NoError(err)
+
+	if s.GatewayHex != "" {
+		gw := NewWrappedTokenGateway(s.client)
+		req := NewGatewayRequest(types.MustNewAddressFromHex(s.GatewayHex))
+		gp, err := gw.Pool(s.T().Context(), s.opts, req)
+		s.Require().NoError(err)
+		s.Require().True(gp.Equal(pool), "gateway %s serves pool %s, market pool %s", s.GatewayHex, gp, pool)
+		weth, err := gw.WETH(s.T().Context(), s.opts, req)
+		s.Require().NoError(err)
+		if s.WrappedHex != "" {
+			s.Require().True(weth.Equal(types.MustNewAddressFromHex(s.WrappedHex)), "gateway WETH %s, configured %s", weth, s.WrappedHex)
+		}
+		s.T().Logf("gateway %s: pool %s, WETH %s", s.GatewayHex, gp, weth)
+	}
+
+	if s.UiHex != "" {
+		assets, err := s.p.GetReservesList(s.T().Context(), s.opts, NewGetReservesListRequest(pool))
+		s.Require().NoError(err)
+		listed, err := NewUiPoolDataProvider(s.client).GetReservesList(s.T().Context(), s.opts, NewUiMarketRequest(types.MustNewAddressFromHex(s.UiHex), s.provider))
+		s.Require().NoError(err)
+		s.Require().Equal(fmt.Sprint(assets), fmt.Sprint(listed))
+		s.T().Logf("ui %s lists the same %d reserves", s.UiHex, len(listed))
+	}
 }
