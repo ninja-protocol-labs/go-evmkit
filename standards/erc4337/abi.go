@@ -649,7 +649,7 @@ func PackNonce(key *big.Int, sequence uint64) (*big.Int, error) {
 	if !ops.IsUint(key, MaxNonceKeyBits) {
 		return nil, fmt.Errorf("erc4337: packNonce: key is nil or out of uint192 range")
 	}
-	return new(big.Int).Or(new(big.Int).Lsh(key, 64), new(big.Int).SetUint64(sequence)), nil
+	return new(big.Int).Or(new(big.Int).Lsh(key, 64), ops.BigFromUint(sequence)), nil
 }
 
 // UnpackNonce splits nonce into its key and sequence.

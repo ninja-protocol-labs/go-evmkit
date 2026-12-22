@@ -20,7 +20,7 @@ func EncodeABI(node *types.Hash, contentTypes uint64) ([]byte, error) {
 	if node == nil {
 		return nil, fmt.Errorf("eip205: encodeABI: node is nil")
 	}
-	data, err := abiFn.EncodeCall(node.Bytes(), new(big.Int).SetUint64(contentTypes))
+	data, err := abiFn.EncodeCall(node.Bytes(), ops.BigFromUint(contentTypes))
 	if err != nil {
 		return nil, fmt.Errorf("eip205: encodeABI: %w", err)
 	}

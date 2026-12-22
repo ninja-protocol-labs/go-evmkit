@@ -125,7 +125,7 @@ func (s *Signature) S() *big.Int {
 
 // V returns the recovery id (0 or 1).
 func (s *Signature) V() *big.Int {
-	return new(big.Int).SetUint64(uint64(s.v))
+	return ops.BigFromUint(s.v)
 }
 
 // RecoveryID returns the recovery id, always 0 or 1.
@@ -135,7 +135,7 @@ func (s *Signature) RecoveryID() byte {
 
 // LegacyV returns the recovery id encoded as a pre-EIP-155 legacy transaction v value.
 func (s *Signature) LegacyV() *big.Int {
-	return big.NewInt(int64(s.LegacyVByte()))
+	return ops.BigFromUint(s.LegacyVByte())
 }
 
 // LegacyVByte returns the legacy v as a byte, RecoveryID() + 27, the uint8 v that permit-style calls take.

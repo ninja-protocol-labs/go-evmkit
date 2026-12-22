@@ -1101,7 +1101,7 @@ func EstimatePreVerificationGas(op *UserOperation, cfg *PreVerificationGasConfig
 		if total >= math.MaxUint64 {
 			return nil, fmt.Errorf("erc4337: estimatePreVerificationGas: %w: estimate %v overflows uint64", bind.ErrInvalidRequest, total)
 		}
-		return new(big.Int).SetUint64(uint64(total)), nil
+		return ops.BigFromUint(uint64(total)), nil
 	}
 
 	execGas := ops.BigQuo(ops.BigAdd(op.PaymasterPostOpGasLimit, op.CallGasLimit), big.NewInt(10))
@@ -1117,7 +1117,7 @@ func EstimatePreVerificationGas(op *UserOperation, cfg *PreVerificationGasConfig
 	if total < 0 || total >= math.MaxUint64 {
 		return nil, fmt.Errorf("erc4337: estimatePreVerificationGas: %w: estimate %v is out of uint64 range", bind.ErrInvalidRequest, total)
 	}
-	return new(big.Int).SetUint64(uint64(total)), nil
+	return ops.BigFromUint(uint64(total)), nil
 }
 
 // Version is the EntryPoint release a simulation emulates, with V08 as the zero value.

@@ -54,7 +54,7 @@ func PackNonce(key *big.Int, seq uint64) (*big.Int, error) {
 	if !ops.IsUint(key, 192) {
 		return nil, fmt.Errorf("calibur: packNonce: %w: key must be a uint192", bind.ErrInvalidRequest)
 	}
-	return new(big.Int).Or(new(big.Int).Lsh(key, 64), new(big.Int).SetUint64(seq)), nil
+	return new(big.Int).Or(new(big.Int).Lsh(key, 64), ops.BigFromUint(seq)), nil
 }
 
 // BatchedCall is Calibur's call batch, where RevertOnFailure reverts the whole batch on the first failing call.

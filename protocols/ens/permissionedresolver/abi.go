@@ -230,7 +230,7 @@ func EncodeInitialize(grants []Grant, calls [][]byte) ([]byte, error) {
 
 // EncodeSetABI returns the calldata for setABI(name, contentType, data).
 func EncodeSetABI(name []byte, contentType uint64, data []byte) ([]byte, error) {
-	calldata, err := setABIFn.EncodeCall(name, new(big.Int).SetUint64(contentType), data)
+	calldata, err := setABIFn.EncodeCall(name, ops.BigFromUint(contentType), data)
 	if err != nil {
 		return nil, fmt.Errorf("permissionedresolver: encodeSetABI: %w", err)
 	}
@@ -239,7 +239,7 @@ func EncodeSetABI(name []byte, contentType uint64, data []byte) ([]byte, error) 
 
 // EncodeSetAddress returns the calldata for setAddress(name, coinType, addressBytes).
 func EncodeSetAddress(name []byte, coinType uint64, address []byte) ([]byte, error) {
-	calldata, err := setAddressFn.EncodeCall(name, new(big.Int).SetUint64(coinType), address)
+	calldata, err := setAddressFn.EncodeCall(name, ops.BigFromUint(coinType), address)
 	if err != nil {
 		return nil, fmt.Errorf("permissionedresolver: encodeSetAddress: %w", err)
 	}
@@ -403,7 +403,7 @@ func EncodeHasAddr(node *types.Hash, coinType uint64) ([]byte, error) {
 	if node == nil {
 		return nil, errors.New("permissionedresolver: encodeHasAddr: node is nil")
 	}
-	calldata, err := hasAddrFn.EncodeCall(node.Bytes(), new(big.Int).SetUint64(coinType))
+	calldata, err := hasAddrFn.EncodeCall(node.Bytes(), ops.BigFromUint(coinType))
 	if err != nil {
 		return nil, fmt.Errorf("permissionedresolver: encodeHasAddr: %w", err)
 	}

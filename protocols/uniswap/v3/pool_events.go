@@ -6,6 +6,7 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
@@ -295,7 +296,7 @@ func ExtractIncreaseObservationCardinalityNext(logs []core.Log) ([]IncreaseObser
 		if !ok {
 			return nil, fmt.Errorf("uniswapv3: extractIncreaseObservationCardinalityNext: logs[%d]: unexpected decoded type for new: %T", i, vals[1])
 		}
-		increased = append(increased, *NewIncreaseObservationCardinalityNextEvent(log.Address, big.NewInt(int64(old)), big.NewInt(int64(new_))))
+		increased = append(increased, *NewIncreaseObservationCardinalityNextEvent(log.Address, ops.BigFromUint(old), ops.BigFromUint(new_)))
 	}
 	return increased, nil
 }
@@ -332,7 +333,7 @@ func ExtractSetFeeProtocol(logs []core.Log) ([]SetFeeProtocolEvent, error) {
 		if !ok {
 			return nil, fmt.Errorf("uniswapv3: extractSetFeeProtocol: logs[%d]: unexpected decoded type for feeProtocol1New: %T", i, vals[3])
 		}
-		set = append(set, *NewSetFeeProtocolEvent(log.Address, big.NewInt(int64(feeProtocol0Old)), big.NewInt(int64(feeProtocol1Old)), big.NewInt(int64(feeProtocol0New)), big.NewInt(int64(feeProtocol1New))))
+		set = append(set, *NewSetFeeProtocolEvent(log.Address, ops.BigFromUint(feeProtocol0Old), ops.BigFromUint(feeProtocol1Old), ops.BigFromUint(feeProtocol0New), ops.BigFromUint(feeProtocol1New)))
 	}
 	return set, nil
 }

@@ -5,6 +5,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
@@ -41,7 +42,7 @@ func DecodeGetL1Fee(data []byte) (*big.Int, error) {
 
 // EncodeGetL1FeeUpperBound returns the calldata for getL1FeeUpperBound(unsignedTxSize).
 func EncodeGetL1FeeUpperBound(unsignedTxSize uint64) ([]byte, error) {
-	calldata, err := getL1FeeUpperBoundFn.EncodeCall(new(big.Int).SetUint64(unsignedTxSize))
+	calldata, err := getL1FeeUpperBoundFn.EncodeCall(ops.BigFromUint(unsignedTxSize))
 	if err != nil {
 		return nil, fmt.Errorf("gaspriceoracle: encodeGetL1FeeUpperBound: %w", err)
 	}
@@ -59,7 +60,7 @@ func DecodeGetL1FeeUpperBound(data []byte) (*big.Int, error) {
 
 // EncodeGetOperatorFee returns the calldata for getOperatorFee(gas).
 func EncodeGetOperatorFee(gas uint64) ([]byte, error) {
-	calldata, err := getOperatorFeeFn.EncodeCall(new(big.Int).SetUint64(gas))
+	calldata, err := getOperatorFeeFn.EncodeCall(ops.BigFromUint(gas))
 	if err != nil {
 		return nil, fmt.Errorf("gaspriceoracle: encodeGetOperatorFee: %w", err)
 	}

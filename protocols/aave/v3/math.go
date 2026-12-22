@@ -51,7 +51,7 @@ func LinearInterest(rate *big.Int, elapsed uint64) (*big.Int, error) {
 	if elapsed > maxUint40 {
 		return nil, fmt.Errorf("aavev3: linearInterest: %w: elapsed %d exceeds uint40", core.ErrInvalidRequest, elapsed)
 	}
-	x := new(big.Int).Mul(rate, new(big.Int).SetUint64(elapsed))
+	x := new(big.Int).Mul(rate, ops.BigFromUint(elapsed))
 	x.Quo(x, year)
 	return x.Add(x, ray), nil
 }
@@ -70,7 +70,7 @@ func CompoundedInterest(revision uint64, rate *big.Int, elapsed uint64) (*big.In
 	if elapsed == 0 {
 		return ops.BigCopy(ray), nil
 	}
-	e := new(big.Int).SetUint64(elapsed)
+	e := ops.BigFromUint(elapsed)
 	if revision >= revisionTaylorCompounding {
 		x := new(big.Int).Mul(rate, e)
 		x.Quo(x, year)

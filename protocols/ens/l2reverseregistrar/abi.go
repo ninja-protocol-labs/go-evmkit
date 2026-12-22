@@ -127,7 +127,7 @@ func EncodeSetNameForAddrWithSignature(addr *types.Address, signatureExpiry uint
 	for i, ct := range coinTypes {
 		cts[i] = ct
 	}
-	calldata, err := setNameForAddrWithSignatureFn.EncodeCall(addr, new(big.Int).SetUint64(signatureExpiry), name, cts, signature)
+	calldata, err := setNameForAddrWithSignatureFn.EncodeCall(addr, ops.BigFromUint(signatureExpiry), name, cts, signature)
 	if err != nil {
 		return nil, fmt.Errorf("l2reverseregistrar: encodeSetNameForAddrWithSignature: %w", err)
 	}
@@ -140,7 +140,7 @@ func EncodeSetNameForOwnableWithSignature(contractAddr, owner *types.Address, si
 	for i, ct := range coinTypes {
 		cts[i] = ct
 	}
-	calldata, err := setNameForOwnableWithSignatureFn.EncodeCall(contractAddr, owner, new(big.Int).SetUint64(signatureExpiry), name, cts, signature)
+	calldata, err := setNameForOwnableWithSignatureFn.EncodeCall(contractAddr, owner, ops.BigFromUint(signatureExpiry), name, cts, signature)
 	if err != nil {
 		return nil, fmt.Errorf("l2reverseregistrar: encodeSetNameForOwnableWithSignature: %w", err)
 	}

@@ -154,7 +154,7 @@ func (r *EntryPointSimulatorReader) EstimateUserOperationGas(ctx context.Context
 	}
 
 	for {
-		op.CallGasLimit = new(big.Int).SetUint64(limit)
+		op.CallGasLimit = ops.BigFromUint(limit)
 		calldata, err := EncodeSimulateHandleOp(op, nil, nil)
 		if err != nil {
 			return nil, fmt.Errorf("erc4337: estimateUserOperationGas: %w", err)
@@ -213,7 +213,7 @@ func (r *EntryPointSimulatorReader) EstimateUserOperationGas(ctx context.Context
 		}
 		limit = lo + (hi-lo)/2
 	}
-	callGasLimit := new(big.Int).SetUint64(hi)
+	callGasLimit := ops.BigFromUint(hi)
 
 	priced := *req.Op
 	priced.VerificationGasLimit = verificationGasLimit

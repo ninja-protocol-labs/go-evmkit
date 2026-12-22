@@ -28,7 +28,7 @@ func Pow2(n uint) *big.Int {
 
 // Pow10 returns 10^n.
 func Pow10(n uint) *big.Int {
-	return new(big.Int).Exp(big.NewInt(10), new(big.Int).SetUint64(uint64(n)), nil)
+	return new(big.Int).Exp(big.NewInt(10), BigFromUint(n), nil)
 }
 
 // MulDivUint256 returns a*b/d rounded by r, and false when r is unknown, an input is not a uint256, d is zero, or a*b (plus d/2 for RoundHalfUp) exceeds uint256.
