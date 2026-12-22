@@ -112,6 +112,15 @@ func NewCalls(items ...Call) Calls {
 	return append(Calls{}, items...)
 }
 
+// NewNestedCalls returns Calls sending each payload to multicall itself, for nesting batches such as erc20.EncodeAddressBalances inside one aggregate; payloads are shared, not copied.
+func NewNestedCalls(multicall *types.Address, payloads ...[]byte) Calls {
+	out := make(Calls, len(payloads))
+	for i, p := range payloads {
+		out[i] = NewCall(multicall, p)
+	}
+	return out
+}
+
 // Add appends a call to target to c in place and returns c for chaining; Copy c first to branch from a shared base.
 func (c *Calls) Add(target *types.Address, data []byte) *Calls {
 	*c = append(*c, NewCall(target, data))

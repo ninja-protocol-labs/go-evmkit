@@ -416,3 +416,43 @@ func (s *AggregatorSuite) Test14PricesIsolateFailingProxy() {
 	s.T().Logf("\tFailing row: %v", rows[1].Err)
 	s.T().Logf("\tStrict batch: %v", err)
 }
+
+func (s *AggregatorSuite) Test15FeedMetadataMatchesSingleReads() {
+	if s.multicall == nil {
+		s.T().Skip("testenv: no Multicall3 configured for this network")
+	}
+	var blockHex string
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHBlockNumber("1", &blockHex)))
+	opts := bind.NewCallOptions().WithBlock(blockHex)
+	proxies := append(append([]types.Address{}, s.feeds...), *s.multicall)
+
+	rows, err := s.aggregator.FeedMetadata(s.T().Context(), opts, NewFeedMetadataRequest(s.multicall, proxies, true))
+	s.Require().NoError(err)
+	s.Require().Len(rows, len(proxies))
+
+	s.T().Logf("AggregatorV3 Test15FeedMetadataMatchesSingleReads Result")
+	s.T().Logf("\tBlock: %s", blockHex)
+	for i, row := range rows[:len(s.feeds)] {
+		s.Require().NoError(row.DecimalsErr)
+		s.Require().NoError(row.DescriptionErr)
+		s.Require().NoError(row.VersionErr)
+		decimals, err := s.aggregator.Decimals(s.T().Context(), opts, NewDecimalsRequest(&s.feeds[i]))
+		s.Require().NoError(err)
+		description, err := s.aggregator.Description(s.T().Context(), opts, NewDescriptionRequest(&s.feeds[i]))
+		s.Require().NoError(err)
+		version, err := s.aggregator.Version(s.T().Context(), opts, NewVersionRequest(&s.feeds[i]))
+		s.Require().NoError(err)
+		s.Require().Equal(decimals, row.Decimals)
+		s.Require().Equal(description, row.Description)
+		s.Require().Zero(version.Cmp(row.Version))
+		s.T().Logf("\t%s: %q decimals=%d version=%s", row.Proxy, row.Description, row.Decimals, row.Version)
+	}
+	s.Require().Equal("ETH / USD", rows[0].Description)
+
+	last := rows[len(rows)-1]
+	s.Require().ErrorIs(last.DecimalsErr, ErrReverted)
+	s.Require().ErrorIs(last.DescriptionErr, ErrReverted)
+	s.Require().ErrorIs(last.VersionErr, ErrReverted)
+	s.Require().Nil(last.Version)
+	s.T().Logf("\tNon-feed row: %v", last.DecimalsErr)
+}

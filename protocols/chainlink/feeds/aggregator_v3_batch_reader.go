@@ -14,6 +14,7 @@ var _ IAggregatorV3BatchReader = (*AggregatorV3BatchReader)(nil)
 type IAggregatorV3BatchReader interface {
 	Prices(ctx context.Context, opts *bind.CallOptions, req *PricesRequest) ([]PriceResult, error)
 	LatestRoundDataBatch(ctx context.Context, opts *bind.CallOptions, req *LatestRoundDataBatchRequest) ([]RoundResult, error)
+	FeedMetadata(ctx context.Context, opts *bind.CallOptions, req *FeedMetadataRequest) ([]FeedMetadata, error)
 }
 
 // AggregatorV3BatchReader batches feed reads through Multicall3 over a Client.
@@ -71,6 +72,30 @@ func (r *AggregatorV3BatchReader) LatestRoundDataBatch(ctx context.Context, opts
 	out, err := DecodeLatestRoundDataBatch(req.Proxies, data)
 	if err != nil {
 		return nil, fmt.Errorf("chainlinkfeeds: latestRoundDataBatch: %w", err)
+	}
+
+	return out, nil
+}
+
+// FeedMetadata batches decimals, description and version on each of req.Proxies via Multicall3 at req.Multicall, one row per proxy in order.
+func (r *AggregatorV3BatchReader) FeedMetadata(ctx context.Context, opts *bind.CallOptions, req *FeedMetadataRequest) ([]FeedMetadata, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("chainlinkfeeds: feedMetadata: %w", err)
+	}
+
+	calldata, err := EncodeFeedMetadata(req.Proxies, req.AllowFailure)
+	if err != nil {
+		return nil, fmt.Errorf("chainlinkfeeds: feedMetadata: %w", err)
+	}
+
+	data, err := bind.Call(ctx, r.c, opts, req.Multicall, calldata)
+	if err != nil {
+		return nil, fmt.Errorf("chainlinkfeeds: feedMetadata: %w", MapRevertError(err))
+	}
+
+	out, err := DecodeFeedMetadata(req.Proxies, data)
+	if err != nil {
+		return nil, fmt.Errorf("chainlinkfeeds: feedMetadata: %w", err)
 	}
 
 	return out, nil

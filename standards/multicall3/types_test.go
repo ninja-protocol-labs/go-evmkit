@@ -250,6 +250,44 @@ func TestRequestsRejectOutOfRangeAmounts(t *testing.T) {
 	}
 }
 
+func TestNewNestedCalls(t *testing.T) {
+	mc := types.MustNewAddressFromHex("0xcA11bde05977b3631167028862bE2a173976CA11")
+	token := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	owner := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+	ethData, err := EncodeGetEthBalance(owner)
+	require.NoError(t, err)
+	inner := NewCalls3()
+	inner.Add(token, true, []byte{0x70, 0xa0, 0x82, 0x31})
+	innerData, err := EncodeAggregate3(inner)
+	require.NoError(t, err)
+
+	calls := NewNestedCalls(mc, ethData, innerData, EncodeGetChainID())
+	require.Len(t, calls, 3)
+	for _, c := range calls {
+		require.True(t, c.Target == mc)
+	}
+	require.Equal(t, ethData, calls[0].CallData)
+	require.Equal(t, innerData, calls[1].CallData)
+
+	manual := []Call{NewCall(mc, ethData), NewCall(mc, innerData), NewCall(mc, EncodeGetChainID())}
+	want, err := EncodeAggregate(manual)
+	require.NoError(t, err)
+	got, err := EncodeAggregate(calls)
+	require.NoError(t, err)
+	require.Equal(t, want, got)
+
+	calls.Add(token, []byte{0x01})
+	require.Len(t, calls, 4)
+	require.True(t, calls[3].Target == token)
+	require.NoError(t, NewAggregateRequest(mc, calls).Validate())
+
+	empty := NewNestedCalls(mc)
+	require.NotNil(t, empty)
+	require.Empty(t, empty)
+	require.Error(t, NewAggregateRequest(mc, empty).Validate())
+	require.Error(t, NewAggregateRequest(mc, NewNestedCalls(nil, ethData)).Validate())
+}
+
 func TestNewCalls(t *testing.T) {
 	a := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
 	b := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")

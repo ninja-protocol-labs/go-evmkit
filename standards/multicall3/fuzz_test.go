@@ -407,3 +407,39 @@ func FuzzCallsBuilder(f *testing.F) {
 		}
 	})
 }
+
+// go test -run '^$' -fuzz '^FuzzNewNestedCalls$' -fuzztime=10s ./standards/multicall3
+func FuzzNewNestedCalls(f *testing.F) {
+	f.Add([]byte{0xca, 0x11}, []byte{}, uint8(0))
+	f.Add([]byte{0x01}, []byte{0x70, 0xa0, 0x82, 0x31}, uint8(5))
+	f.Fuzz(func(t *testing.T, mcRaw, seed []byte, n uint8) {
+		n %= 16
+		mc := types.NewAddressFromBytes(mcRaw)
+		payloads := make([][]byte, n)
+		manual := make([]Call, n)
+		for i := range payloads {
+			payloads[i] = append([]byte{byte(i)}, seed[:min(len(seed), i)]...)
+			manual[i] = NewCall(mc, payloads[i])
+		}
+		calls := NewNestedCalls(mc, payloads...)
+		require.Len(t, calls, int(n))
+		require.Equal(t, manual, []Call(calls))
+		if n == 0 {
+			return
+		}
+		want, err := EncodeAggregate(manual)
+		require.NoError(t, err)
+		got, err := EncodeAggregate(calls)
+		require.NoError(t, err)
+		require.Equal(t, want, got)
+		vals, err := aggregate.DecodeCall(got)
+		require.NoError(t, err)
+		elems := vals[0].([]any)
+		require.Len(t, elems, int(n))
+		for i, e := range elems {
+			fields := e.([]any)
+			require.True(t, mc.Equal(fields[0].(*types.Address)))
+			require.Equal(t, payloads[i], fields[1])
+		}
+	})
+}

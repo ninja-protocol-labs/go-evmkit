@@ -574,3 +574,63 @@ func FuzzFormatUnits(f *testing.F) {
 		}
 	})
 }
+
+// go test -run '^$' -fuzz '^FuzzRescale$' -fuzztime=10s ./core/ops
+func FuzzRescale(f *testing.F) {
+	f.Add([]byte{0x0f}, uint8(1), uint8(0), uint8(2), true)
+	f.Add([]byte{}, uint8(255), uint8(0), uint8(0), false)
+	f.Add(MaxUint(256).Bytes(), uint8(0), uint8(255), uint8(1), false)
+	f.Fuzz(func(t *testing.T, b []byte, from, to, mode uint8, neg bool) {
+		if len(b) > 64 {
+			b = b[:64]
+		}
+		x := new(big.Int).SetBytes(b)
+		if neg {
+			x.Neg(x)
+		}
+		orig := new(big.Int).Set(x)
+		r := Rounding(mode % 4)
+		exact := new(big.Rat).SetFrac(new(big.Int).Mul(x, Pow10(uint(to))), Pow10(uint(from)))
+
+		got, err := Rescale(x, from, to, r)
+		if r > RoundHalfUp {
+			require.ErrorIs(t, err, ErrUnknownRounding)
+			require.Nil(t, got)
+		} else {
+			require.NoError(t, err)
+			diff := new(big.Rat).Sub(exact, new(big.Rat).SetInt(got))
+			absDiff := new(big.Rat).Abs(diff)
+			require.True(t, absDiff.Cmp(big.NewRat(1, 1)) < 0)
+			if exact.IsInt() {
+				require.Zero(t, exact.Num().Cmp(got))
+			}
+			switch r {
+			case RoundDown:
+				require.True(t, new(big.Rat).Abs(new(big.Rat).SetInt(got)).Cmp(new(big.Rat).Abs(exact)) <= 0)
+			case RoundUp:
+				require.True(t, new(big.Rat).Abs(new(big.Rat).SetInt(got)).Cmp(new(big.Rat).Abs(exact)) >= 0)
+			case RoundHalfUp:
+				require.True(t, absDiff.Cmp(big.NewRat(1, 2)) <= 0)
+				if absDiff.Cmp(big.NewRat(1, 2)) == 0 {
+					require.True(t, new(big.Rat).Abs(new(big.Rat).SetInt(got)).Cmp(new(big.Rat).Abs(exact)) > 0)
+				}
+			}
+			if got.Sign() != 0 {
+				require.Equal(t, x.Sign(), got.Sign())
+			}
+		}
+
+		ex, err := RescaleExact(x, from, to)
+		if exact.IsInt() {
+			require.NoError(t, err)
+			require.Zero(t, exact.Num().Cmp(ex))
+			back, err := RescaleExact(ex, to, from)
+			require.NoError(t, err)
+			require.Zero(t, x.Cmp(back))
+		} else {
+			require.ErrorIs(t, err, ErrInexactRescale)
+			require.Nil(t, ex)
+		}
+		require.Zero(t, orig.Cmp(x))
+	})
+}

@@ -222,6 +222,55 @@ type RoundResult struct {
 	Err   error
 }
 
+// FeedMetadata is one proxy's row in DecodeFeedMetadata; each field is valid only when its Err is nil, so a missing description never hides the decimals.
+type FeedMetadata struct {
+	Proxy          *types.Address
+	Decimals       uint8
+	DecimalsErr    error
+	Description    string
+	DescriptionErr error
+	Version        *big.Int
+	VersionErr     error
+}
+
+// FeedMetadataRequest is FeedMetadata's input: Proxies read through Multicall3 at Multicall.
+type FeedMetadataRequest struct {
+	Multicall    *types.Address
+	Proxies      []types.Address
+	AllowFailure bool
+}
+
+// NewFeedMetadataRequest returns a FeedMetadataRequest holding its own copy of proxies.
+func NewFeedMetadataRequest(multicall *types.Address, proxies []types.Address, allowFailure bool) *FeedMetadataRequest {
+	return &FeedMetadataRequest{
+		Multicall:    multicall,
+		Proxies:      slices.Clone(proxies),
+		AllowFailure: allowFailure,
+	}
+}
+
+func (r *FeedMetadataRequest) Validate() error {
+	if r == nil {
+		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Multicall == nil {
+		return fmt.Errorf("%w: multicall is nil", bind.ErrInvalidRequest)
+	}
+
+	if len(r.Proxies) == 0 {
+		return fmt.Errorf("%w: proxies is empty", bind.ErrInvalidRequest)
+	}
+
+	for i := range r.Proxies {
+		if r.Proxies[i].IsZero() {
+			return fmt.Errorf("%w: proxies[%d] is the zero address", bind.ErrInvalidRequest, i)
+		}
+	}
+
+	return nil
+}
+
 // PricesRequest is Prices' input: Proxies read through Multicall3 at Multicall.
 type PricesRequest struct {
 	Multicall    *types.Address

@@ -48,6 +48,80 @@ func (_m *IAggregatorV3Batcher) EXPECT() *IAggregatorV3Batcher_Expecter {
 	return &IAggregatorV3Batcher_Expecter{mock: &_m.Mock}
 }
 
+// FeedMetadata provides a mock function for the type IAggregatorV3Batcher
+func (_mock *IAggregatorV3Batcher) FeedMetadata(ctx context.Context, opts *bind.CallOptions, req *feeds.FeedMetadataRequest) ([]feeds.FeedMetadata, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for FeedMetadata")
+	}
+
+	var r0 []feeds.FeedMetadata
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *feeds.FeedMetadataRequest) ([]feeds.FeedMetadata, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *feeds.FeedMetadataRequest) []feeds.FeedMetadata); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]feeds.FeedMetadata)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *feeds.FeedMetadataRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IAggregatorV3Batcher_FeedMetadata_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FeedMetadata'
+type IAggregatorV3Batcher_FeedMetadata_Call struct {
+	*mock.Call
+}
+
+// FeedMetadata is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *feeds.FeedMetadataRequest
+func (_e *IAggregatorV3Batcher_Expecter) FeedMetadata(ctx any, opts any, req any) *IAggregatorV3Batcher_FeedMetadata_Call {
+	return &IAggregatorV3Batcher_FeedMetadata_Call{Call: _e.mock.On("FeedMetadata", ctx, opts, req)}
+}
+
+func (_c *IAggregatorV3Batcher_FeedMetadata_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *feeds.FeedMetadataRequest)) *IAggregatorV3Batcher_FeedMetadata_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *feeds.FeedMetadataRequest
+		if args[2] != nil {
+			arg2 = args[2].(*feeds.FeedMetadataRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IAggregatorV3Batcher_FeedMetadata_Call) Return(feedMetadatas []feeds.FeedMetadata, err error) *IAggregatorV3Batcher_FeedMetadata_Call {
+	_c.Call.Return(feedMetadatas, err)
+	return _c
+}
+
+func (_c *IAggregatorV3Batcher_FeedMetadata_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *feeds.FeedMetadataRequest) ([]feeds.FeedMetadata, error)) *IAggregatorV3Batcher_FeedMetadata_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // LatestRoundDataBatch provides a mock function for the type IAggregatorV3Batcher
 func (_mock *IAggregatorV3Batcher) LatestRoundDataBatch(ctx context.Context, opts *bind.CallOptions, req *feeds.LatestRoundDataBatchRequest) ([]feeds.RoundResult, error) {
 	ret := _mock.Called(ctx, opts, req)

@@ -191,3 +191,116 @@ func TestRoundTripAllScales(t *testing.T) {
 		}
 	}
 }
+
+func TestEtherAndGwei(t *testing.T) {
+	wei, err := ParseEther("1.5")
+	require.NoError(t, err)
+	require.Equal(t, "1500000000000000000", wei.String())
+	wei, err = ParseGwei("30.000000001")
+	require.NoError(t, err)
+	require.Equal(t, "30000000001", wei.String())
+
+	s, err := FormatEther(big.NewInt(1))
+	require.NoError(t, err)
+	require.Equal(t, "0.000000000000000001", s)
+	s, err = FormatGwei(big.NewInt(1_500_000_000))
+	require.NoError(t, err)
+	require.Equal(t, "1.5", s)
+	s, err = FormatEther(new(big.Int).Neg(Pow10(18)))
+	require.NoError(t, err)
+	require.Equal(t, "-1", s)
+
+	_, err = ParseEther("0.0000000000000000001")
+	require.ErrorIs(t, err, ErrUnitsPrecision)
+	_, err = ParseGwei("1e9")
+	require.ErrorIs(t, err, ErrUnitsSyntax)
+	_, err = FormatEther(nil)
+	require.ErrorIs(t, err, ErrNilAmount)
+	_, err = FormatGwei(nil)
+	require.ErrorIs(t, err, ErrNilAmount)
+	require.Equal(t, uint8(18), EtherDecimals)
+	require.Equal(t, uint8(9), GweiDecimals)
+}
+
+func TestRescaleExact(t *testing.T) {
+	cases := []struct {
+		raw      *big.Int
+		from, to uint8
+		want     string
+	}{
+		{big.NewInt(1230000), 6, 2, "123"},
+		{big.NewInt(123), 2, 6, "1230000"},
+		{big.NewInt(-1230000), 6, 2, "-123"},
+		{big.NewInt(0), 255, 0, "0"},
+		{big.NewInt(7), 0, 0, "7"},
+		{big.NewInt(1), 0, 255, Pow10(255).String()},
+		{Pow10(255), 255, 0, "1"},
+		{MaxUint(256), 0, 18, new(big.Int).Mul(MaxUint(256), Pow10(18)).String()},
+	}
+	for _, tc := range cases {
+		got, err := RescaleExact(tc.raw, tc.from, tc.to)
+		require.NoError(t, err, "%s %d->%d", tc.raw, tc.from, tc.to)
+		require.Equal(t, tc.want, got.String(), "%s %d->%d", tc.raw, tc.from, tc.to)
+	}
+
+	_, err := RescaleExact(big.NewInt(1230001), 6, 2)
+	require.ErrorIs(t, err, ErrInexactRescale)
+	_, err = RescaleExact(big.NewInt(-1), 1, 0)
+	require.ErrorIs(t, err, ErrInexactRescale)
+	_, err = RescaleExact(nil, 6, 2)
+	require.ErrorIs(t, err, ErrNilAmount)
+}
+
+func TestRescale(t *testing.T) {
+	cases := []struct {
+		raw          int64
+		down, up, hu string
+	}{
+		{15, "1", "2", "2"},
+		{14, "1", "2", "1"},
+		{16, "1", "2", "2"},
+		{10, "1", "1", "1"},
+		{0, "0", "0", "0"},
+		{1, "0", "1", "0"},
+		{5, "0", "1", "1"},
+		{-15, "-1", "-2", "-2"},
+		{-14, "-1", "-2", "-1"},
+		{-16, "-1", "-2", "-2"},
+		{-10, "-1", "-1", "-1"},
+		{-1, "0", "-1", "0"},
+		{-5, "0", "-1", "-1"},
+	}
+	for _, tc := range cases {
+		for r, want := range map[Rounding]string{RoundDown: tc.down, RoundUp: tc.up, RoundHalfUp: tc.hu} {
+			got, err := Rescale(big.NewInt(tc.raw), 1, 0, r)
+			require.NoError(t, err)
+			require.Equal(t, want, got.String(), "%d rounding %d", tc.raw, r)
+		}
+	}
+
+	got, err := Rescale(big.NewInt(123456789), 8, 2, RoundHalfUp)
+	require.NoError(t, err)
+	require.Equal(t, "123", got.String())
+	got, err = Rescale(big.NewInt(-1), 255, 0, RoundUp)
+	require.NoError(t, err)
+	require.Equal(t, "-1", got.String())
+	got, err = Rescale(big.NewInt(12), 2, 6, RoundDown)
+	require.NoError(t, err)
+	require.Equal(t, "120000", got.String())
+
+	_, err = Rescale(big.NewInt(1), 1, 0, Rounding(3))
+	require.ErrorIs(t, err, ErrUnknownRounding)
+	_, err = Rescale(nil, 1, 0, RoundDown)
+	require.ErrorIs(t, err, ErrNilAmount)
+}
+
+func TestRescaleDoesNotChangeInput(t *testing.T) {
+	raw := big.NewInt(-1234567)
+	_, err := Rescale(raw, 6, 2, RoundHalfUp)
+	require.NoError(t, err)
+	_, err = RescaleExact(raw, 6, 8)
+	require.NoError(t, err)
+	_, err = RescaleExact(raw, 6, 2)
+	require.ErrorIs(t, err, ErrInexactRescale)
+	require.Equal(t, "-1234567", raw.String())
+}
