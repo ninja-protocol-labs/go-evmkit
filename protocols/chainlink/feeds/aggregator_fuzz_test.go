@@ -2,9 +2,12 @@ package feeds
 
 import (
 	"context"
+	"errors"
 	"math/big"
 	"testing"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
@@ -157,5 +160,188 @@ func FuzzAggregatorReadsSurviveArbitraryResult(f *testing.F) {
 			require.NotZero(t, latest.UpdatedAt.Sign())
 		}
 		_, _ = a.Description(t.Context(), nil, NewDescriptionRequest(feed))
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzDecodePricesArbitrary$' -fuzztime=10s ./protocols/chainlink/feeds
+func FuzzDecodePricesArbitrary(f *testing.F) {
+	f.Add([]byte{}, uint8(1))
+	f.Add(make([]byte, 64), uint8(0))
+	seed, _ := abi.Pack(abi.NewTypes(abi.Slice(abi.Tuple(abi.Bool, abi.Bytes))), []any{[]any{true, make([]byte, 160)}, []any{false, []byte{0x01}}})
+	f.Add(seed, uint8(1))
+	f.Fuzz(func(t *testing.T, data []byte, n uint8) {
+		n %= 8
+		proxies := make([]types.Address, n)
+		for i := range proxies {
+			proxies[i] = *types.NewAddressFromBytes([]byte{byte(i + 1)})
+		}
+		rows, err := DecodePrices(proxies, data)
+		if err != nil {
+			require.Nil(t, rows)
+			require.ErrorIs(t, err, rpc.ErrInvalidResponse)
+		} else {
+			require.Len(t, rows, int(n))
+			for i, row := range rows {
+				require.True(t, row.Proxy.Equal(&proxies[i]))
+				require.True(t, (row.Price == nil) != (row.Err == nil))
+				if row.Err != nil {
+					require.True(t, errors.Is(row.Err, ErrNoDataPresent) || errors.Is(row.Err, ErrReverted) || errors.Is(row.Err, rpc.ErrInvalidResponse), "%v", row.Err)
+					continue
+				}
+				require.Positive(t, row.Price.Round.UpdatedAt.Sign())
+				require.True(t, ops.IsInt(row.Price.Round.Answer, 256))
+				require.True(t, ops.IsUint(row.Price.Round.RoundID, 80))
+				_, err := row.Price.DecimalString()
+				require.NoError(t, err)
+			}
+		}
+
+		rounds, err := DecodeLatestRoundDataBatch(proxies, data)
+		if err != nil {
+			require.Nil(t, rounds)
+			require.ErrorIs(t, err, rpc.ErrInvalidResponse)
+			return
+		}
+		require.Len(t, rounds, int(n))
+		for _, row := range rounds {
+			require.True(t, (row.Round == nil) != (row.Err == nil))
+		}
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzPricesRoundTrip$' -fuzztime=10s ./protocols/chainlink/feeds
+func FuzzPricesRoundTrip(f *testing.F) {
+	f.Add(uint64(36348), int64(300012345678), uint64(1767225570), uint8(8), uint16(7), uint8(0))
+	f.Add(uint64(1), int64(-5), uint64(0), uint8(0), uint16(0), uint8(0xff))
+	f.Add(uint64(0), int64(0), uint64(1), uint8(255), uint16(0xffff), uint8(0x0f))
+	f.Fuzz(func(t *testing.T, aggregatorRound uint64, answerRaw int64, updatedAtRaw uint64, decimals uint8, phase uint16, failMask uint8) {
+		roundID := new(big.Int).Or(new(big.Int).Lsh(new(big.Int).SetUint64(uint64(phase)), 64), new(big.Int).SetUint64(aggregatorRound))
+		answer := new(big.Int).Mul(big.NewInt(answerRaw), new(big.Int).Lsh(big.NewInt(1), uint(phase%190)))
+		updatedAt := new(big.Int).SetUint64(updatedAtRaw)
+		round, err := latestRoundDataFn.EncodeReturn(roundID, answer, big.NewInt(1), updatedAt, roundID)
+		require.NoError(t, err)
+		dec, err := decimalsFn.EncodeReturn(decimals)
+		require.NoError(t, err)
+		reasonArgs, err := abi.Pack(abi.NewTypes(abi.String), "No data present")
+		require.NoError(t, err)
+		noData := append([]byte{0x08, 0xc3, 0x79, 0xa0}, reasonArgs...)
+
+		proxies := make([]types.Address, 4)
+		items := make([]any, 0, 8)
+		for i := range proxies {
+			proxies[i] = *types.NewAddressFromBytes([]byte{byte(i + 1), 0x01})
+			roundOK := failMask&(1<<(2*i)) == 0
+			decOK := failMask&(1<<(2*i+1)) == 0
+			if roundOK {
+				items = append(items, []any{true, round})
+			} else {
+				items = append(items, []any{false, noData})
+			}
+			if decOK {
+				items = append(items, []any{true, dec})
+			} else {
+				items = append(items, []any{false, []byte{}})
+			}
+		}
+		data, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Tuple(abi.Bool, abi.Bytes))), items)
+		require.NoError(t, err)
+
+		rows, err := DecodePrices(proxies, data)
+		require.NoError(t, err)
+		require.Len(t, rows, 4)
+		want := new(big.Rat).SetFrac(answer, ops.Pow10(uint(decimals)))
+		for i, row := range rows {
+			roundOK := failMask&(1<<(2*i)) == 0
+			decOK := failMask&(1<<(2*i+1)) == 0
+			switch {
+			case !roundOK:
+				require.ErrorIs(t, row.Err, ErrNoDataPresent)
+			case updatedAt.Sign() == 0:
+				require.ErrorIs(t, row.Err, ErrNoDataPresent)
+			case !decOK:
+				require.ErrorIs(t, row.Err, ErrReverted)
+				require.NotErrorIs(t, row.Err, ErrNoDataPresent)
+			default:
+				require.NoError(t, row.Err)
+				require.Zero(t, roundID.Cmp(row.Price.Round.RoundID))
+				require.Zero(t, answer.Cmp(row.Price.Round.Answer))
+				require.Zero(t, updatedAt.Cmp(row.Price.Round.UpdatedAt))
+				require.Equal(t, decimals, row.Price.Decimals)
+				r, err := row.Price.Rat()
+				require.NoError(t, err)
+				require.Zero(t, want.Cmp(r))
+				s, err := row.Price.DecimalString()
+				require.NoError(t, err)
+				parsed, ok := new(big.Rat).SetString(s)
+				require.True(t, ok, s)
+				require.Zero(t, want.Cmp(parsed))
+				p, err := NewPrice(row.Price.Round, decimals)
+				require.NoError(t, err)
+				require.Equal(t, row.Price, p)
+			}
+		}
+
+		roundItems := make([]any, 0, 4)
+		for i := range proxies {
+			if failMask&(1<<(2*i)) == 0 {
+				roundItems = append(roundItems, []any{true, round})
+			} else {
+				roundItems = append(roundItems, []any{false, noData})
+			}
+		}
+		roundData, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Tuple(abi.Bool, abi.Bytes))), roundItems)
+		require.NoError(t, err)
+		rounds, err := DecodeLatestRoundDataBatch(proxies, roundData)
+		require.NoError(t, err)
+		for i, row := range rounds {
+			if failMask&(1<<(2*i)) != 0 || updatedAt.Sign() == 0 {
+				require.ErrorIs(t, row.Err, ErrNoDataPresent)
+				continue
+			}
+			require.NoError(t, row.Err)
+			require.Zero(t, answer.Cmp(row.Round.Answer))
+		}
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzEncodePricesLayout$' -fuzztime=10s ./protocols/chainlink/feeds
+func FuzzEncodePricesLayout(f *testing.F) {
+	f.Add([]byte{0x01}, uint8(1), true)
+	f.Add(make([]byte, 40), uint8(5), false)
+	f.Fuzz(func(t *testing.T, seed []byte, n uint8, allowFailure bool) {
+		n %= 64
+		proxies := make([]types.Address, n)
+		for i := range proxies {
+			raw := make([]byte, 20)
+			copy(raw, seed)
+			raw[19] ^= byte(i)
+			raw[0] |= 0x80
+			proxies[i] = *types.NewAddressFromBytes(raw)
+		}
+		data, err := EncodePrices(proxies, allowFailure)
+		if n == 0 {
+			require.Error(t, err)
+			return
+		}
+		require.NoError(t, err)
+		require.Len(t, data, 68+384*int(n))
+		rounds, err := EncodeLatestRoundDataBatch(proxies, allowFailure)
+		require.NoError(t, err)
+		require.Len(t, rounds, 68+192*int(n))
+
+		call := abi.NewFunction("aggregate3", abi.NewTypes(abi.Slice(abi.Tuple(abi.Address, abi.Bool, abi.Bytes))), nil)
+		vals, err := call.DecodeCall(data)
+		require.NoError(t, err)
+		elems := vals[0].([]any)
+		require.Len(t, elems, 2*int(n))
+		for i := range proxies {
+			r := elems[2*i].([]any)
+			d := elems[2*i+1].([]any)
+			require.True(t, proxies[i].Equal(r[0].(*types.Address)))
+			require.True(t, proxies[i].Equal(d[0].(*types.Address)))
+			require.Equal(t, allowFailure, r[1])
+			require.Equal(t, EncodeLatestRoundData(), r[2])
+			require.Equal(t, EncodeDecimals(), d[2])
+		}
 	})
 }

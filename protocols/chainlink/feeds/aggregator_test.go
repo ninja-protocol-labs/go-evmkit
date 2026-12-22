@@ -16,12 +16,13 @@ import (
 type AggregatorSuite struct {
 	suite.Suite
 
-	RPCURL     string
-	ETHUSDHex  string
-	BTCUSDHex  string
-	USDCUSDHex string
-	LINKUSDHex string
-	LINKETHHex string
+	RPCURL       string
+	ETHUSDHex    string
+	BTCUSDHex    string
+	USDCUSDHex   string
+	LINKUSDHex   string
+	LINKETHHex   string
+	MulticallHex string
 
 	client     rpc.Client
 	aggregator *Aggregator
@@ -30,6 +31,8 @@ type AggregatorSuite struct {
 	usdcUSD    *types.Address
 	linkUSD    *types.Address
 	linkETH    *types.Address
+	multicall  *types.Address
+	feeds      []types.Address
 }
 
 func TestAggregatorSuite(t *testing.T) {
@@ -39,12 +42,13 @@ func TestAggregatorSuite(t *testing.T) {
 	}
 
 	suite.Run(t, &AggregatorSuite{
-		RPCURL:     c.RPCURL,
-		ETHUSDHex:  c.Addresses.Protocol.Chainlink.Feeds.ETHUSD,
-		BTCUSDHex:  c.Addresses.Protocol.Chainlink.Feeds.BTCUSD,
-		USDCUSDHex: c.Addresses.Protocol.Chainlink.Feeds.USDCUSD,
-		LINKUSDHex: c.Addresses.Protocol.Chainlink.Feeds.LINKUSD,
-		LINKETHHex: c.Addresses.Protocol.Chainlink.Feeds.LINKETH,
+		RPCURL:       c.RPCURL,
+		ETHUSDHex:    c.Addresses.Protocol.Chainlink.Feeds.ETHUSD,
+		BTCUSDHex:    c.Addresses.Protocol.Chainlink.Feeds.BTCUSD,
+		USDCUSDHex:   c.Addresses.Protocol.Chainlink.Feeds.USDCUSD,
+		LINKUSDHex:   c.Addresses.Protocol.Chainlink.Feeds.LINKUSD,
+		LINKETHHex:   c.Addresses.Protocol.Chainlink.Feeds.LINKETH,
+		MulticallHex: c.Addresses.Standard.Multicall,
 	})
 }
 
@@ -70,6 +74,15 @@ func (s *AggregatorSuite) SetupSuite() {
 	if s.LINKETHHex != "" {
 		s.linkETH, err = types.NewAddressFromHex(s.LINKETHHex)
 		s.Require().NoError(err)
+	}
+	if s.MulticallHex != "" {
+		s.multicall, err = types.NewAddressFromHex(s.MulticallHex)
+		s.Require().NoError(err)
+	}
+	for _, feed := range []*types.Address{s.ethUSD, s.btcUSD, s.usdcUSD, s.linkUSD, s.linkETH} {
+		if feed != nil {
+			s.feeds = append(s.feeds, *feed)
+		}
 	}
 }
 
@@ -312,4 +325,94 @@ func (s *AggregatorSuite) Test11LatestRoundDataAtPinnedBlock() {
 	s.T().Logf("\tBlock: %s", blockHex)
 	s.T().Logf("\tRoundID: %s", first.RoundID)
 	s.T().Logf("\tAnswer: %s", first.Answer)
+}
+
+func (s *AggregatorSuite) Test12PricesMatchSingleReadsAtPinnedBlock() {
+	if s.multicall == nil {
+		s.T().Skip("testenv: no Multicall3 configured for this network")
+	}
+	var blockHex string
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHBlockNumber("1", &blockHex)))
+	opts := bind.NewCallOptions().WithBlock(blockHex)
+
+	rows, err := s.aggregator.Prices(s.T().Context(), opts, NewPricesRequest(s.multicall, s.feeds, false))
+	s.Require().NoError(err)
+	s.Require().Len(rows, len(s.feeds))
+
+	s.T().Logf("AggregatorV3 Test12PricesMatchSingleReadsAtPinnedBlock Result")
+	s.T().Logf("\tBlock: %s", blockHex)
+	for i, row := range rows {
+		s.Require().NoError(row.Err)
+		s.Require().True(row.Proxy.Equal(&s.feeds[i]))
+		round, err := s.aggregator.LatestRoundData(s.T().Context(), opts, NewLatestRoundDataRequest(&s.feeds[i]))
+		s.Require().NoError(err)
+		decimals, err := s.aggregator.Decimals(s.T().Context(), opts, NewDecimalsRequest(&s.feeds[i]))
+		s.Require().NoError(err)
+		s.Require().Zero(round.RoundID.Cmp(row.Price.Round.RoundID))
+		s.Require().Zero(round.Answer.Cmp(row.Price.Round.Answer))
+		s.Require().Zero(round.StartedAt.Cmp(row.Price.Round.StartedAt))
+		s.Require().Zero(round.UpdatedAt.Cmp(row.Price.Round.UpdatedAt))
+		s.Require().Zero(round.AnsweredInRound.Cmp(row.Price.Round.AnsweredInRound))
+		s.Require().Equal(decimals, row.Price.Decimals)
+		s.Require().Positive(row.Price.Round.Answer.Sign())
+		text, err := row.Price.DecimalString()
+		s.Require().NoError(err)
+		r, err := row.Price.Rat()
+		s.Require().NoError(err)
+		parsed, ok := new(big.Rat).SetString(text)
+		s.Require().True(ok)
+		s.Require().Zero(r.Cmp(parsed))
+		s.T().Logf("\t%s: %s (decimals=%d updatedAt=%s)", row.Proxy, text, row.Price.Decimals, time.Unix(row.Price.Round.UpdatedAt.Int64(), 0).UTC())
+	}
+}
+
+func (s *AggregatorSuite) Test13LatestRoundDataBatchMatchesPrices() {
+	if s.multicall == nil {
+		s.T().Skip("testenv: no Multicall3 configured for this network")
+	}
+	var blockHex string
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHBlockNumber("1", &blockHex)))
+	opts := bind.NewCallOptions().WithBlock(blockHex)
+
+	prices, err := s.aggregator.Prices(s.T().Context(), opts, NewPricesRequest(s.multicall, s.feeds, true))
+	s.Require().NoError(err)
+	rounds, err := s.aggregator.LatestRoundDataBatch(s.T().Context(), opts, NewLatestRoundDataBatchRequest(s.multicall, s.feeds, true))
+	s.Require().NoError(err)
+	s.Require().Len(rounds, len(prices))
+	for i := range rounds {
+		s.Require().NoError(rounds[i].Err)
+		s.Require().NoError(prices[i].Err)
+		s.Require().Equal(prices[i].Price.Round, rounds[i].Round)
+		p, err := NewPrice(rounds[i].Round, prices[i].Price.Decimals)
+		s.Require().NoError(err)
+		s.Require().Equal(prices[i].Price, p)
+	}
+
+	s.T().Logf("AggregatorV3 Test13LatestRoundDataBatchMatchesPrices Result")
+	s.T().Logf("\tBlock: %s", blockHex)
+	s.T().Logf("\tFeeds: %d", len(rounds))
+}
+
+func (s *AggregatorSuite) Test14PricesIsolateFailingProxy() {
+	if s.multicall == nil {
+		s.T().Skip("testenv: no Multicall3 configured for this network")
+	}
+	proxies := []types.Address{*s.ethUSD, *s.multicall, *s.ethUSD}
+
+	rows, err := s.aggregator.Prices(s.T().Context(), nil, NewPricesRequest(s.multicall, proxies, true))
+	s.Require().NoError(err)
+	s.Require().Len(rows, 3)
+	s.Require().NoError(rows[0].Err)
+	s.Require().Nil(rows[1].Price)
+	s.Require().ErrorIs(rows[1].Err, ErrReverted)
+	s.Require().NoError(rows[2].Err)
+	s.Require().Equal(rows[0].Price, rows[2].Price)
+
+	strict, err := s.aggregator.Prices(s.T().Context(), nil, NewPricesRequest(s.multicall, proxies, false))
+	s.Require().Nil(strict)
+	s.Require().ErrorIs(err, ErrReverted)
+
+	s.T().Logf("AggregatorV3 Test14PricesIsolateFailingProxy Result")
+	s.T().Logf("\tFailing row: %v", rows[1].Err)
+	s.T().Logf("\tStrict batch: %v", err)
 }
