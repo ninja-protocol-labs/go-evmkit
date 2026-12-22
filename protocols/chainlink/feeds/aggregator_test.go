@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/suite"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/internal/testenv"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
@@ -623,4 +624,62 @@ func (s *AggregatorSuite) Test19HashPinMatchesNumberPinOnTheRightChain() {
 	s.T().Logf("\tBlock %s = %s", byNumber.Block, byHash.Block)
 	s.T().Logf("\tLatest hash: %s", latestHash.Block)
 	s.T().Logf("\tETH/USD: roundId=%s answer=%s", hashRound.RoundID, hashRound.Answer)
+}
+
+func (s *AggregatorSuite) Test20ProxyPhaseMatchesLatestRound() {
+	opts, err := bind.PinBlock(s.T().Context(), s.client, nil)
+	s.Require().NoError(err)
+	phase, err := s.aggregator.PhaseID(s.T().Context(), opts, NewPhaseIDRequest(s.ethUSD))
+	s.Require().NoError(err)
+	s.Require().Positive(phase)
+	agg, err := s.aggregator.Aggregator(s.T().Context(), opts, NewAggregatorRequest(s.ethUSD))
+	s.Require().NoError(err)
+	s.Require().False(agg.IsZero())
+	phaseAgg, err := s.aggregator.PhaseAggregators(s.T().Context(), opts, NewPhaseAggregatorsRequest(s.ethUSD, phase))
+	s.Require().NoError(err)
+	s.Require().Equal(agg, phaseAgg)
+	next, err := s.aggregator.PhaseAggregators(s.T().Context(), opts, NewPhaseAggregatorsRequest(s.ethUSD, phase+1))
+	s.Require().NoError(err)
+	s.Require().True(next.IsZero())
+	proposed, err := s.aggregator.ProposedAggregator(s.T().Context(), opts, NewProposedAggregatorRequest(s.ethUSD))
+	s.Require().NoError(err)
+
+	latest, err := s.aggregator.LatestRoundData(s.T().Context(), opts, NewLatestRoundDataRequest(s.ethUSD))
+	s.Require().NoError(err)
+	roundPhase, aggRound, err := SplitRoundID(latest.RoundID)
+	s.Require().NoError(err)
+	s.Require().Equal(phase, roundPhase)
+	direct, err := s.aggregator.GetRoundData(s.T().Context(), opts, NewGetRoundDataRequest(agg, ops.BigFromUint(aggRound)))
+	s.Require().NoError(err)
+	s.Require().Zero(direct.Answer.Cmp(latest.Answer))
+	s.Require().Zero(direct.UpdatedAt.Cmp(latest.UpdatedAt))
+	s.Require().Zero(PhaseRoundID(phase, direct.RoundID.Uint64()).Cmp(latest.RoundID))
+
+	s.T().Logf("AggregatorProxy %s Test20ProxyPhaseMatchesLatestRound Result", s.ethUSD)
+	s.T().Logf("\tBlock: %s", opts.Block)
+	s.T().Logf("\tPhaseID: %d", phase)
+	s.T().Logf("\tAggregator: %s", agg)
+	s.T().Logf("\tPhaseAggregators(%d): %s", phase+1, next)
+	s.T().Logf("\tProposedAggregator: %s", proposed)
+	s.T().Logf("\tProxy round: %s (phase=%d aggregatorRound=%d)", latest.RoundID, roundPhase, aggRound)
+	s.T().Logf("\tAggregator round: %s answer=%s", direct.RoundID, direct.Answer)
+}
+
+func (s *AggregatorSuite) Test21PhaseAggregatorsHistory() {
+	opts, err := bind.PinBlock(s.T().Context(), s.client, nil)
+	s.Require().NoError(err)
+	phase, err := s.aggregator.PhaseID(s.T().Context(), opts, NewPhaseIDRequest(s.ethUSD))
+	s.Require().NoError(err)
+	zero, err := s.aggregator.PhaseAggregators(s.T().Context(), opts, NewPhaseAggregatorsRequest(s.ethUSD, 0))
+	s.Require().NoError(err)
+	s.Require().True(zero.IsZero())
+
+	s.T().Logf("AggregatorProxy %s Test21PhaseAggregatorsHistory Result", s.ethUSD)
+	s.T().Logf("\tPhaseAggregators(0): %s", zero)
+	for p := uint16(1); p <= phase; p++ {
+		agg, err := s.aggregator.PhaseAggregators(s.T().Context(), opts, NewPhaseAggregatorsRequest(s.ethUSD, p))
+		s.Require().NoError(err)
+		s.Require().False(agg.IsZero())
+		s.T().Logf("\tPhaseAggregators(%d): %s", p, agg)
+	}
 }

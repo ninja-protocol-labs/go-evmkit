@@ -8,6 +8,7 @@ var (
 	_ IAggregatorV3        = (*Aggregator)(nil)
 	_ IAggregatorV3Batcher = (*Aggregator)(nil)
 	_ ISequencerUptime     = (*Aggregator)(nil)
+	_ IAggregatorProxy     = (*Aggregator)(nil)
 )
 
 // IAggregatorV3 mirrors AggregatorV3Interface.
@@ -25,11 +26,17 @@ type ISequencerUptime interface {
 	ISequencerUptimeReader
 }
 
+// IAggregatorProxy groups the AggregatorProxy phase reads.
+type IAggregatorProxy interface {
+	IAggregatorProxyReader
+}
+
 // Aggregator calls any AggregatorV3Interface contract over a Client and holds no contract address, so one instance serves every feed.
 type Aggregator struct {
 	*AggregatorV3Reader
 	*AggregatorV3BatchReader
 	*SequencerUptimeReader
+	*AggregatorProxyReader
 }
 
 // NewAggregator returns an Aggregator calling feeds via c.
@@ -38,5 +45,6 @@ func NewAggregator(c rpc.Client) *Aggregator {
 		AggregatorV3Reader:      NewAggregatorV3Reader(c),
 		AggregatorV3BatchReader: NewAggregatorV3BatchReader(c),
 		SequencerUptimeReader:   NewSequencerUptimeReader(c),
+		AggregatorProxyReader:   NewAggregatorProxyReader(c),
 	}
 }

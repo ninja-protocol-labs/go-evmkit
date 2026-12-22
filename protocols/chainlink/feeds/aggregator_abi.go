@@ -22,6 +22,14 @@ var (
 	latestRoundDataFn = abi.NewFunction("latestRoundData", nil, abi.NewTypes(abi.Uint80, abi.Int256, abi.Uint256, abi.Uint256, abi.Uint80))
 )
 
+// Function signatures from AggregatorProxy.
+var (
+	aggregatorFn         = abi.NewFunction("aggregator", nil, abi.NewTypes(abi.Address))
+	phaseIDFn            = abi.NewFunction("phaseId", nil, abi.NewTypes(abi.Uint16))
+	phaseAggregatorsFn   = abi.NewFunction("phaseAggregators", abi.NewTypes(abi.Uint16), abi.NewTypes(abi.Address))
+	proposedAggregatorFn = abi.NewFunction("proposedAggregator", nil, abi.NewTypes(abi.Address))
+)
+
 const (
 	// roundDataSize is the exact ABI size of latestRoundData's five static returns.
 	roundDataSize = 5 * 32
@@ -29,6 +37,8 @@ const (
 	decimalsSize = 32
 	// versionSize is the exact ABI size of version's single uint256 return.
 	versionSize = 32
+	// phaseOffset is the bit position of the phase in a proxy roundId, AggregatorProxy's PHASE_OFFSET.
+	phaseOffset = 64
 )
 
 // reasonNoDataPresent is the revert reason OCR1 aggregators give for a round they never stored.
@@ -185,6 +195,66 @@ func DecodeSequencerStatus(data []byte) (*SequencerStatus, error) {
 		return nil, fmt.Errorf("chainlinkfeeds: decodeSequencerStatus: %w", err)
 	}
 	return status, nil
+}
+
+// EncodeAggregator returns the calldata for aggregator().
+func EncodeAggregator() []byte {
+	return aggregatorFn.SelectorBytes()
+}
+
+// DecodeAggregator decodes the return data of aggregator.
+func DecodeAggregator(data []byte) (*types.Address, error) {
+	addr, err := aggregatorFn.DecodeSingleReturn[*types.Address](data)
+	if err != nil {
+		return nil, fmt.Errorf("chainlinkfeeds: decodeAggregator: %w", err)
+	}
+	return addr, nil
+}
+
+// EncodePhaseID returns the calldata for phaseId().
+func EncodePhaseID() []byte {
+	return phaseIDFn.SelectorBytes()
+}
+
+// DecodePhaseID decodes the return data of phaseId.
+func DecodePhaseID(data []byte) (uint16, error) {
+	n, err := phaseIDFn.DecodeSingleReturn[uint16](data)
+	if err != nil {
+		return 0, fmt.Errorf("chainlinkfeeds: decodePhaseId: %w", err)
+	}
+	return n, nil
+}
+
+// EncodePhaseAggregators returns the calldata for phaseAggregators(phaseId).
+func EncodePhaseAggregators(phaseID uint16) ([]byte, error) {
+	data, err := phaseAggregatorsFn.EncodeCall(phaseID)
+	if err != nil {
+		return nil, fmt.Errorf("chainlinkfeeds: encodePhaseAggregators: %w", err)
+	}
+	return data, nil
+}
+
+// DecodePhaseAggregators decodes the return data of phaseAggregators.
+func DecodePhaseAggregators(data []byte) (*types.Address, error) {
+	addr, err := phaseAggregatorsFn.DecodeSingleReturn[*types.Address](data)
+	if err != nil {
+		return nil, fmt.Errorf("chainlinkfeeds: decodePhaseAggregators: %w", err)
+	}
+	return addr, nil
+}
+
+// EncodeProposedAggregator returns the calldata for proposedAggregator().
+func EncodeProposedAggregator() []byte {
+	return proposedAggregatorFn.SelectorBytes()
+}
+
+// DecodeProposedAggregator decodes the return data of proposedAggregator.
+func DecodeProposedAggregator(data []byte) (*types.Address, error) {
+	addr, err := proposedAggregatorFn.DecodeSingleReturn[*types.Address](data)
+	if err != nil {
+		return nil, fmt.Errorf("chainlinkfeeds: decodeProposedAggregator: %w", err)
+	}
+	return addr, nil
 }
 
 // EncodePrices batches latestRoundData and decimals for each proxy into one aggregate3 call, ordered round(0), decimals(0), round(1), decimals(1), ...

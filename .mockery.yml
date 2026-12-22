@@ -31,6 +31,8 @@ packages:
       IAggregatorV3BatchReader:
       ISequencerUptime:
       ISequencerUptimeReader:
+      IAggregatorProxy:
+      IAggregatorProxyReader:
   github.com/ninja-protocol-labs/go-evmkit/protocols/ens/defaultreverseregistrar:
     config:
       all: true

@@ -487,3 +487,114 @@ func (r *GetRoundDataBatchRequest) Validate() error {
 
 	return nil
 }
+
+// PhaseRoundID returns the proxy roundId phaseID<<64 | aggregatorRoundID that AggregatorProxy hands out.
+func PhaseRoundID(phaseID uint16, aggregatorRoundID uint64) *big.Int {
+	id := new(big.Int).Lsh(ops.BigFromUint(phaseID), phaseOffset)
+	return id.Or(id, ops.BigFromUint(aggregatorRoundID))
+}
+
+// SplitRoundID splits a proxy roundId into its phase and the round inside that phase's aggregator.
+func SplitRoundID(roundID *big.Int) (uint16, uint64, error) {
+	if err := validateRoundID(roundID); err != nil {
+		return 0, 0, fmt.Errorf("chainlinkfeeds: splitRoundId: %w", err)
+	}
+
+	phase := new(big.Int).Rsh(roundID, phaseOffset)
+	round := new(big.Int).And(roundID, ops.MaxUint(phaseOffset))
+	return uint16(phase.Uint64()), round.Uint64(), nil
+}
+
+// AggregatorRequest is aggregator()'s input on the proxy Contract.
+type AggregatorRequest struct {
+	Contract *types.Address
+}
+
+func NewAggregatorRequest(contract *types.Address) *AggregatorRequest {
+	return &AggregatorRequest{
+		Contract: contract,
+	}
+}
+
+func (r *AggregatorRequest) Validate() error {
+	if r == nil {
+		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract == nil {
+		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	}
+
+	return nil
+}
+
+// PhaseIDRequest is phaseId()'s input on the proxy Contract.
+type PhaseIDRequest struct {
+	Contract *types.Address
+}
+
+func NewPhaseIDRequest(contract *types.Address) *PhaseIDRequest {
+	return &PhaseIDRequest{
+		Contract: contract,
+	}
+}
+
+func (r *PhaseIDRequest) Validate() error {
+	if r == nil {
+		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract == nil {
+		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	}
+
+	return nil
+}
+
+// PhaseAggregatorsRequest is phaseAggregators(phaseId)'s input on the proxy Contract.
+type PhaseAggregatorsRequest struct {
+	Contract *types.Address
+	PhaseID  uint16
+}
+
+func NewPhaseAggregatorsRequest(contract *types.Address, phaseID uint16) *PhaseAggregatorsRequest {
+	return &PhaseAggregatorsRequest{
+		Contract: contract,
+		PhaseID:  phaseID,
+	}
+}
+
+func (r *PhaseAggregatorsRequest) Validate() error {
+	if r == nil {
+		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract == nil {
+		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	}
+
+	return nil
+}
+
+// ProposedAggregatorRequest is proposedAggregator()'s input on the proxy Contract.
+type ProposedAggregatorRequest struct {
+	Contract *types.Address
+}
+
+func NewProposedAggregatorRequest(contract *types.Address) *ProposedAggregatorRequest {
+	return &ProposedAggregatorRequest{
+		Contract: contract,
+	}
+}
+
+func (r *ProposedAggregatorRequest) Validate() error {
+	if r == nil {
+		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract == nil {
+		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	}
+
+	return nil
+}

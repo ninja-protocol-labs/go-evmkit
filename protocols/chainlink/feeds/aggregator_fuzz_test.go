@@ -559,3 +559,24 @@ func FuzzGetRoundDataBatchRoundTrip(f *testing.F) {
 		}
 	})
 }
+
+// go test -run '^$' -fuzz '^FuzzSplitRoundIDRoundTrip$' -fuzztime=10s ./protocols/chainlink/feeds
+func FuzzSplitRoundIDRoundTrip(f *testing.F) {
+	f.Add([]byte{})
+	f.Add([]byte{0x07, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x94, 0x22})
+	f.Add([]byte{0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff})
+	f.Add([]byte{0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00})
+
+	f.Fuzz(func(t *testing.T, raw []byte) {
+		id := new(big.Int).SetBytes(raw)
+
+		phase, round, err := SplitRoundID(id)
+		if !ops.IsUint(id, 80) {
+			require.ErrorIs(t, err, bind.ErrInvalidRequest)
+			return
+		}
+		require.NoError(t, err)
+		require.Zero(t, id.Cmp(PhaseRoundID(phase, round)))
+		require.Zero(t, new(big.Int).Rsh(id, 64).Cmp(ops.BigFromUint(phase)))
+	})
+}

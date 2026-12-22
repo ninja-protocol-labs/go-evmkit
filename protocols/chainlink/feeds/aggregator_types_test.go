@@ -232,3 +232,74 @@ func TestSequencerStatusRequestValidate(t *testing.T) {
 	require.ErrorIs(t, nilReq.Validate(), bind.ErrInvalidRequest)
 	require.ErrorIs(t, NewSequencerStatusRequest(nil).Validate(), bind.ErrInvalidRequest)
 }
+
+func TestPhaseRoundID(t *testing.T) {
+	id, ok := new(big.Int).SetString("129127208515966899234", 10)
+	require.True(t, ok)
+
+	phase, round, err := SplitRoundID(id)
+	require.NoError(t, err)
+	require.Equal(t, uint16(7), phase)
+	require.Equal(t, uint64(37_922), round)
+	require.Zero(t, id.Cmp(PhaseRoundID(phase, round)))
+
+	require.Zero(t, PhaseRoundID(0, 0).Sign())
+	require.Zero(t, ops.MaxUint(80).Cmp(PhaseRoundID(0xffff, ^uint64(0))))
+	require.Equal(t, "18446744073709860427", PhaseRoundID(1, 308811).String())
+
+	phase, round, err = SplitRoundID(ops.MaxUint(80))
+	require.NoError(t, err)
+	require.Equal(t, uint16(0xffff), phase)
+	require.Equal(t, ^uint64(0), round)
+}
+
+func TestSplitRoundIDRejects(t *testing.T) {
+	for _, tc := range []struct {
+		id   *big.Int
+		want string
+	}{
+		{nil, "chainlinkfeeds: splitRoundId: invalid request: roundId is nil"},
+		{big.NewInt(-1), "chainlinkfeeds: splitRoundId: invalid request: roundId is negative"},
+		{new(big.Int).Lsh(big.NewInt(1), 80), "chainlinkfeeds: splitRoundId: invalid request: roundId exceeds uint80"},
+	} {
+		phase, round, err := SplitRoundID(tc.id)
+		require.Zero(t, phase)
+		require.Zero(t, round)
+		require.ErrorIs(t, err, bind.ErrInvalidRequest)
+		require.EqualError(t, err, tc.want)
+	}
+}
+
+func TestProxyRequestsValidate(t *testing.T) {
+	feed := types.MustNewAddressFromHex("0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419")
+
+	require.Equal(t, &AggregatorRequest{Contract: feed}, NewAggregatorRequest(feed))
+	require.Equal(t, &PhaseIDRequest{Contract: feed}, NewPhaseIDRequest(feed))
+	require.Equal(t, &PhaseAggregatorsRequest{Contract: feed, PhaseID: 7}, NewPhaseAggregatorsRequest(feed, 7))
+	require.Equal(t, &ProposedAggregatorRequest{Contract: feed}, NewProposedAggregatorRequest(feed))
+
+	for _, err := range []error{
+		(*AggregatorRequest)(nil).Validate(),
+		(*PhaseIDRequest)(nil).Validate(),
+		(*PhaseAggregatorsRequest)(nil).Validate(),
+		(*ProposedAggregatorRequest)(nil).Validate(),
+	} {
+		require.ErrorIs(t, err, bind.ErrInvalidRequest)
+		require.EqualError(t, err, "invalid request: request is nil")
+	}
+
+	for _, err := range []error{
+		(&AggregatorRequest{}).Validate(),
+		(&PhaseIDRequest{}).Validate(),
+		(&PhaseAggregatorsRequest{PhaseID: 7}).Validate(),
+		(&ProposedAggregatorRequest{}).Validate(),
+	} {
+		require.ErrorIs(t, err, bind.ErrInvalidRequest)
+		require.EqualError(t, err, "invalid request: contract is nil")
+	}
+
+	require.NoError(t, NewAggregatorRequest(feed).Validate())
+	require.NoError(t, NewPhaseIDRequest(feed).Validate())
+	require.NoError(t, NewPhaseAggregatorsRequest(feed, 0).Validate())
+	require.NoError(t, NewProposedAggregatorRequest(feed).Validate())
+}
