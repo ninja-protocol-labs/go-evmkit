@@ -7,17 +7,6 @@ import (
 	"strings"
 )
 
-const (
-	// EtherDecimals is the number of decimals between wei and ether.
-	EtherDecimals uint8 = 18
-	// GweiDecimals is the number of decimals between wei and gwei.
-	GweiDecimals uint8 = 9
-	// maxUnitsIntDigits is the digit count of the largest uint256, 2^256-1.
-	maxUnitsIntDigits = 78
-	// maxUnitsInputLen bounds ParseUnits input: maxUnitsIntDigits, the point and 255 fraction digits.
-	maxUnitsInputLen = maxUnitsIntDigits + 1 + 255
-)
-
 var (
 	// ErrNilAmount marks a nil raw integer passed to a format or conversion function.
 	ErrNilAmount = errors.New("nil amount")

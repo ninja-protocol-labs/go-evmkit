@@ -11,6 +11,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/internal/testenv"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/multicall3"
 )
 
 type AggregatorSuite struct {
@@ -23,6 +24,7 @@ type AggregatorSuite struct {
 	LINKUSDHex   string
 	LINKETHHex   string
 	MulticallHex string
+	SequencerHex string
 
 	client     rpc.Client
 	aggregator *Aggregator
@@ -33,6 +35,7 @@ type AggregatorSuite struct {
 	linkETH    *types.Address
 	multicall  *types.Address
 	feeds      []types.Address
+	sequencer  *types.Address
 }
 
 func TestAggregatorSuite(t *testing.T) {
@@ -49,6 +52,7 @@ func TestAggregatorSuite(t *testing.T) {
 		LINKUSDHex:   c.Addresses.Protocol.Chainlink.Feeds.LINKUSD,
 		LINKETHHex:   c.Addresses.Protocol.Chainlink.Feeds.LINKETH,
 		MulticallHex: c.Addresses.Standard.Multicall,
+		SequencerHex: c.Addresses.Protocol.Chainlink.Feeds.SequencerUptime,
 	})
 }
 
@@ -77,6 +81,10 @@ func (s *AggregatorSuite) SetupSuite() {
 	}
 	if s.MulticallHex != "" {
 		s.multicall, err = types.NewAddressFromHex(s.MulticallHex)
+		s.Require().NoError(err)
+	}
+	if s.SequencerHex != "" {
+		s.sequencer, err = types.NewAddressFromHex(s.SequencerHex)
 		s.Require().NoError(err)
 	}
 	for _, feed := range []*types.Address{s.ethUSD, s.btcUSD, s.usdcUSD, s.linkUSD, s.linkETH} {
@@ -455,4 +463,77 @@ func (s *AggregatorSuite) Test15FeedMetadataMatchesSingleReads() {
 	s.Require().ErrorIs(last.VersionErr, ErrReverted)
 	s.Require().Nil(last.Version)
 	s.T().Logf("\tNon-feed row: %v", last.DecimalsErr)
+}
+
+func (s *AggregatorSuite) Test16SequencerStatusMatchesLatestRound() {
+	if s.sequencer == nil {
+		s.T().Skip("testenv: no sequencer uptime feed configured for this network")
+	}
+	var blockHex string
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHBlockNumber("1", &blockHex)))
+	opts := bind.NewCallOptions().WithBlock(blockHex)
+
+	status, err := s.aggregator.SequencerStatus(s.T().Context(), opts, NewSequencerStatusRequest(s.sequencer))
+	s.Require().NoError(err)
+	round, err := s.aggregator.LatestRoundData(s.T().Context(), opts, NewLatestRoundDataRequest(s.sequencer))
+	s.Require().NoError(err)
+	s.Require().Equal(round, status.Round)
+	s.Require().True(status.Up())
+	s.Require().Positive(status.Round.StartedAt.Sign())
+
+	data, err := bind.Call(s.T().Context(), s.client, opts, s.multicall, multicall3.EncodeGetCurrentBlockTimestamp())
+	s.Require().NoError(err)
+	now, err := multicall3.DecodeGetCurrentBlockTimestamp(data)
+	s.Require().NoError(err)
+	s.Require().LessOrEqual(status.Round.StartedAt.Cmp(now), 0)
+	s.Require().True(status.Ready(now.Uint64(), 0) || status.Round.StartedAt.Cmp(now) == 0)
+
+	description, err := s.aggregator.Description(s.T().Context(), opts, NewDescriptionRequest(s.sequencer))
+	s.Require().NoError(err)
+
+	s.T().Logf("AggregatorV3 Test16SequencerStatusMatchesLatestRound Result")
+	s.T().Logf("\tBlock: %s", blockHex)
+	s.T().Logf("\tFeed: %s %q", s.sequencer, description)
+	s.T().Logf("\tUp: %t, StartedAt: %s, BlockTimestamp: %s, UpFor: %ss", status.Up(), status.Round.StartedAt, now, new(big.Int).Sub(now, status.Round.StartedAt))
+	s.T().Logf("\tReady(grace=3600): %t", status.Ready(now.Uint64(), 3600))
+}
+
+func (s *AggregatorSuite) Test17SequencerAndPricesInOneAggregate() {
+	if s.sequencer == nil || s.multicall == nil {
+		s.T().Skip("testenv: no sequencer uptime feed or Multicall3 configured for this network")
+	}
+	pricesData, err := EncodePrices(s.feeds, true)
+	s.Require().NoError(err)
+	calls := multicall3.NewNestedCalls(s.multicall, pricesData, multicall3.EncodeGetCurrentBlockTimestamp())
+	calls.Add(s.sequencer, EncodeLatestRoundData())
+
+	var blockHex string
+	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHBlockNumber("1", &blockHex)))
+	opts := bind.NewCallOptions().WithBlock(blockHex)
+	res, err := multicall3.New(s.client).CallAggregate(s.T().Context(), opts, multicall3.NewAggregateRequest(s.multicall, calls))
+	s.Require().NoError(err)
+	s.Require().Len(res.ReturnData, 3)
+	prices, err := DecodePrices(s.feeds, res.ReturnData[0])
+	s.Require().NoError(err)
+	now, err := multicall3.DecodeGetCurrentBlockTimestamp(res.ReturnData[1])
+	s.Require().NoError(err)
+	status, err := DecodeSequencerStatus(res.ReturnData[2])
+	s.Require().NoError(err)
+
+	single, err := s.aggregator.SequencerStatus(s.T().Context(), opts, NewSequencerStatusRequest(s.sequencer))
+	s.Require().NoError(err)
+	s.Require().Equal(single.Round, status.Round)
+	wantPrices, err := s.aggregator.Prices(s.T().Context(), opts, NewPricesRequest(s.multicall, s.feeds, true))
+	s.Require().NoError(err)
+	s.Require().Equal(wantPrices, prices)
+
+	s.T().Logf("AggregatorV3 Test17SequencerAndPricesInOneAggregate Result")
+	s.T().Logf("\tBlock: %s, Multicall3 block.number: %s, Timestamp: %s", blockHex, res.BlockNumber, now)
+	s.T().Logf("\tSequencer up: %t, Ready(grace=3600): %t", status.Up(), status.Ready(now.Uint64(), 3600))
+	for _, p := range prices {
+		s.Require().NoError(p.Err)
+		v, err := p.Price.DecimalString()
+		s.Require().NoError(err)
+		s.T().Logf("\t%s: %s", p.Proxy, v)
+	}
 }

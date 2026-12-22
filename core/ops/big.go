@@ -31,18 +31,6 @@ func Pow10(n uint) *big.Int {
 	return new(big.Int).Exp(big.NewInt(10), new(big.Int).SetUint64(uint64(n)), nil)
 }
 
-// Rounding picks how MulDivUint256 rounds the quotient.
-type Rounding uint8
-
-const (
-	// RoundDown truncates toward zero.
-	RoundDown Rounding = iota
-	// RoundUp adds one when the division leaves a remainder.
-	RoundUp
-	// RoundHalfUp adds d/2 before dividing, as Solidity's half-up WadRayMath does.
-	RoundHalfUp
-)
-
 // MulDivUint256 returns a*b/d rounded by r, and false when r is unknown, an input is not a uint256, d is zero, or a*b (plus d/2 for RoundHalfUp) exceeds uint256.
 func MulDivUint256(a, b, d *big.Int, r Rounding) (*big.Int, bool) {
 	if r > RoundHalfUp || !IsUint(a, 256) || !IsUint(b, 256) || !IsUint(d, 256) || d.Sign() == 0 {
@@ -153,8 +141,18 @@ func BigQuo(a, b *big.Int) *big.Int {
 // BigMulDiv returns a new x*num/den truncated toward zero, treating nil as zero.
 // It panics if den is zero.
 func BigMulDiv(x *big.Int, num, den uint64) *big.Int {
-	v := new(big.Int).Mul(BigOrZero(x), new(big.Int).SetUint64(num))
-	return v.Quo(v, new(big.Int).SetUint64(den))
+	v := new(big.Int).Mul(BigOrZero(x), BigFromUint(num))
+	return v.Quo(v, BigFromUint(den))
+}
+
+// BigFromUint returns a new big.Int holding v.
+func BigFromUint[T Unsigned](v T) *big.Int {
+	return new(big.Int).SetUint64(uint64(v))
+}
+
+// BigFromInt returns a new big.Int holding v, keeping the sign.
+func BigFromInt[T Signed](v T) *big.Int {
+	return big.NewInt(int64(v))
 }
 
 // BigCopy returns a new copy of x, or nil when x is nil.

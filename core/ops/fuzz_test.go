@@ -6,6 +6,7 @@ import (
 	"math/big"
 	"math/bits"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -632,5 +633,24 @@ func FuzzRescale(f *testing.F) {
 			require.Nil(t, ex)
 		}
 		require.Zero(t, orig.Cmp(x))
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzBigFromInteger$' -fuzztime=10s ./core/ops
+func FuzzBigFromInteger(f *testing.F) {
+	f.Add(uint64(0), int64(0))
+	f.Add(^uint64(0), int64(-1<<63))
+	f.Add(uint64(1<<63), int64(1<<63-1))
+	f.Fuzz(func(t *testing.T, u uint64, i int64) {
+		require.Equal(t, strconv.FormatUint(u, 10), BigFromUint(u).String())
+		require.Equal(t, strconv.FormatUint(uint64(uint32(u)), 10), BigFromUint(uint32(u)).String())
+		require.Equal(t, strconv.FormatUint(uint64(uint16(u)), 10), BigFromUint(uint16(u)).String())
+		require.Equal(t, strconv.FormatUint(uint64(uint8(u)), 10), BigFromUint(uint8(u)).String())
+		require.Equal(t, strconv.FormatInt(i, 10), BigFromInt(i).String())
+		require.Equal(t, strconv.FormatInt(int64(int32(i)), 10), BigFromInt(int32(i)).String())
+		require.Equal(t, strconv.FormatInt(int64(int8(i)), 10), BigFromInt(int8(i)).String())
+		require.True(t, BigFromUint(u).IsUint64())
+		require.Equal(t, u, BigFromUint(u).Uint64())
+		require.Equal(t, i, BigFromInt(i).Int64())
 	})
 }
