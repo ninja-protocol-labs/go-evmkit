@@ -99,6 +99,19 @@ func FuzzEncodeAggregate3ValueRoundTrip(f *testing.F) {
 		require.Equal(t, allowFailure, fields[1])
 		require.Equal(t, 0, call.Value.Cmp(fields[2].(*big.Int)))
 		require.Equal(t, append([]byte{}, callData...), fields[3])
+
+		cp := call.Copy()
+		cpEncoded, err := EncodeAggregate3Value([]Call3Value{cp})
+		require.NoError(t, err)
+		require.Equal(t, encoded, cpEncoded)
+		*call.Target = types.Address{}
+		call.Value.Add(call.Value, big.NewInt(1))
+		for i := range call.CallData {
+			call.CallData[i] ^= 0xff
+		}
+		after, err := EncodeAggregate3Value([]Call3Value{cp})
+		require.NoError(t, err)
+		require.Equal(t, encoded, after)
 	})
 }
 
@@ -328,5 +341,69 @@ func FuzzReadsSurviveArbitraryResult(f *testing.F) {
 		coinbase, err := m.GetCurrentBlockCoinbase(t.Context(), nil, NewGetCurrentBlockCoinbaseRequest(contract))
 		require.True(t, (err == nil) != (coinbase == nil))
 		_, _ = m.GetBasefee(t.Context(), nil, NewGetBasefeeRequest(contract))
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzCallsBuilder$' -fuzztime=10s ./standards/multicall3
+func FuzzCallsBuilder(f *testing.F) {
+	f.Add([]byte{}, uint8(0))
+	f.Add([]byte{0x11, 0x70, 0xa0, 0x82, 0x31}, uint8(3))
+	f.Add(make([]byte, 64), uint8(8))
+	f.Fuzz(func(t *testing.T, seed []byte, n uint8) {
+		n %= 16
+		manual := make([]Call, 0, n)
+		manual3 := make([]Call3, 0, n)
+		built := NewCalls()
+		built3 := NewCalls3()
+		for i := range int(n) {
+			var target *types.Address
+			if i%5 != 4 {
+				target = types.NewAddressFromBytes(append([]byte{byte(i)}, seed...))
+			}
+			end := min(len(seed), i*3)
+			data := append([]byte{}, seed[:end]...)
+			allow := (int(n)+i)%2 == 0
+			manual = append(manual, NewCall(target, data))
+			manual3 = append(manual3, NewCall3(target, allow, data))
+			require.True(t, built.Add(target, data) == &built)
+			require.True(t, built3.Add(target, allow, data) == &built3)
+			require.Len(t, built, i+1)
+		}
+		require.Equal(t, manual, []Call(built))
+		require.Equal(t, manual3, []Call3(built3))
+
+		want, wantErr := EncodeAggregate(manual)
+		got, gotErr := EncodeAggregate(built)
+		require.Equal(t, wantErr, gotErr)
+		require.Equal(t, want, got)
+		want, wantErr = EncodeAggregate3(manual3)
+		got, gotErr = EncodeAggregate3(built3)
+		require.Equal(t, wantErr, gotErr)
+		require.Equal(t, want, got)
+
+		cp := built.Copy()
+		cp3 := built3.Copy()
+		require.Equal(t, built, cp)
+		require.Equal(t, built3, cp3)
+		for i := range built {
+			if built[i].Target != nil {
+				*built[i].Target = types.Address{}
+				*built3[i].Target = types.Address{}
+			}
+			for j := range built[i].CallData {
+				built[i].CallData[j] ^= 0xff
+			}
+		}
+		for i := range cp {
+			require.True(t, manual[i].Target == nil || cp[i].Target != manual[i].Target)
+			if cp[i].Target != nil {
+				require.Equal(t, types.NewAddressFromBytes(append([]byte{byte(i)}, seed...)), cp[i].Target)
+				require.Equal(t, cp[i].Target, cp3[i].Target)
+			}
+			end := min(len(seed), i*3)
+			require.Equal(t, append([]byte{}, seed[:end]...), append([]byte{}, cp[i].CallData...))
+			require.Equal(t, append([]byte{}, seed[:end]...), append([]byte{}, cp3[i].CallData...))
+			require.Equal(t, manual3[i].AllowFailure, cp3[i].AllowFailure)
+		}
 	})
 }
