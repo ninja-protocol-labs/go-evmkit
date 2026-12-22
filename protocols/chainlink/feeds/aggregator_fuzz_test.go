@@ -411,3 +411,51 @@ func FuzzDecodeFeedMetadata(f *testing.F) {
 		}
 	})
 }
+
+// go test -run '^$' -fuzz '^FuzzSequencerStatus$' -fuzztime=10s ./protocols/chainlink/feeds
+func FuzzSequencerStatus(f *testing.F) {
+	f.Add([]byte{0x00}, []byte{0x66, 0x1d, 0x5c, 0xcf}, uint64(1713191136), uint64(3600), []byte{})
+	f.Add([]byte{0x01}, []byte{}, uint64(0), uint64(0), []byte{0x01})
+	f.Add([]byte{0xff, 0xff}, []byte{0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff}, ^uint64(0), ^uint64(0), []byte{0xfe})
+	f.Fuzz(func(t *testing.T, answerRaw, startedRaw []byte, now, grace uint64, arbitrary []byte) {
+		answer := new(big.Int).SetBytes(answerRaw)
+		if len(answerRaw) > 0 && answerRaw[0]&0x80 != 0 {
+			answer.Neg(answer)
+		}
+		if answer.BitLen() > 255 {
+			return
+		}
+		startedAt := new(big.Int).SetBytes(startedRaw)
+		if startedAt.BitLen() > 256 {
+			return
+		}
+		data, err := latestRoundDataFn.EncodeReturn(big.NewInt(1), answer, startedAt, big.NewInt(1), big.NewInt(1))
+		require.NoError(t, err)
+
+		s, err := DecodeSequencerStatus(data)
+		switch {
+		case answer.Sign() != 0 && answer.Cmp(big.NewInt(1)) != 0:
+			require.Nil(t, s)
+			require.ErrorIs(t, err, ErrUnknownSequencerStatus)
+		case startedAt.Sign() == 0:
+			require.Nil(t, s)
+			require.ErrorIs(t, err, ErrSequencerNotInitialized)
+		default:
+			require.NoError(t, err)
+			require.Equal(t, answer.Sign() == 0, s.Up())
+			want := answer.Sign() == 0 && new(big.Int).SetUint64(now).Cmp(new(big.Int).Add(startedAt, new(big.Int).SetUint64(grace))) > 0
+			require.Equal(t, want, s.Ready(now, grace))
+			require.Zero(t, s.Round.StartedAt.Cmp(startedAt))
+		}
+
+		s, err = DecodeSequencerStatus(arbitrary)
+		if err != nil {
+			require.Nil(t, s)
+			require.True(t, errors.Is(err, rpc.ErrInvalidResponse) || errors.Is(err, ErrUnknownSequencerStatus) || errors.Is(err, ErrSequencerNotInitialized))
+			return
+		}
+		require.Len(t, arbitrary, 160)
+		require.True(t, s.Round.Answer.Sign() == 0 || s.Round.Answer.Cmp(big.NewInt(1)) == 0)
+		require.Positive(t, s.Round.StartedAt.Sign())
+	})
+}

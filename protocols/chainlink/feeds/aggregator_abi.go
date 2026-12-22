@@ -7,6 +7,7 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/multicall3"
@@ -42,6 +43,12 @@ var (
 
 	// ErrRoundMismatch marks a getRoundData reply whose roundId is not the round asked for.
 	ErrRoundMismatch = errors.New("round mismatch")
+
+	// ErrSequencerNotInitialized marks a sequencer uptime feed whose startedAt is zero, which Chainlink documents for Arbitrum before initialization.
+	ErrSequencerNotInitialized = errors.New("sequencer uptime feed not initialized")
+
+	// ErrUnknownSequencerStatus marks a sequencer uptime answer other than 0 (up) or 1 (down).
+	ErrUnknownSequencerStatus = errors.New("unknown sequencer status")
 )
 
 // EncodeDecimals returns the calldata for decimals().
@@ -162,6 +169,22 @@ func DecodeLatestRoundData(data []byte) (*RoundData, error) {
 		return nil, fmt.Errorf("chainlinkfeeds: decodeLatestRoundData: unexpected decoded type for answeredInRound: %T", vals[4])
 	}
 	return NewRoundData(roundID, answer, startedAt, updatedAt, answeredInRound), nil
+}
+
+// DecodeSequencerStatus decodes a sequencer uptime feed's latestRoundData return of exactly 160 bytes and interprets it with NewSequencerStatus.
+func DecodeSequencerStatus(data []byte) (*SequencerStatus, error) {
+	if len(data) != roundDataSize {
+		return nil, fmt.Errorf("chainlinkfeeds: decodeSequencerStatus: %w: latestRoundData returned %d bytes, want %d", rpc.ErrInvalidResponse, len(data), roundDataSize)
+	}
+	round, err := DecodeLatestRoundData(data)
+	if err != nil {
+		return nil, fmt.Errorf("chainlinkfeeds: decodeSequencerStatus: %w: %w", rpc.ErrInvalidResponse, err)
+	}
+	status, err := NewSequencerStatus(round)
+	if err != nil {
+		return nil, fmt.Errorf("chainlinkfeeds: decodeSequencerStatus: %w", err)
+	}
+	return status, nil
 }
 
 // EncodePrices batches latestRoundData and decimals for each proxy into one aggregate3 call, ordered round(0), decimals(0), round(1), decimals(1), ...
@@ -337,7 +360,7 @@ func decodeRoundResult(success bool, data []byte) (*RoundData, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", rpc.ErrInvalidResponse, err)
 	}
-	if round.UpdatedAt.Sign() == 0 {
+	if ops.BigIsZero(round.UpdatedAt) {
 		return nil, fmt.Errorf("%w: latest round has zero updatedAt", ErrNoDataPresent)
 	}
 	return round, nil

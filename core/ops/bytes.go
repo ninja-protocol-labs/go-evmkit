@@ -70,11 +70,6 @@ func AllBytesEqual(b []byte, v byte) bool {
 	return true
 }
 
-// FixedInt is the fixed-width integer types Tail, PutTail, Append and IsPow2 handle.
-type FixedInt interface {
-	~int8 | ~int16 | ~int32 | ~int64 | ~uint8 | ~uint16 | ~uint32 | ~uint64
-}
-
 // Tail reads the last sizeof(T) bytes of b as a big-endian T, so Tail[int16] of a 32-byte word is its low 2 bytes.
 // It panics when len(b) < sizeof(T), and does not check that the dropped high bytes are zero or a sign extension.
 func Tail[T FixedInt](b []byte) T {

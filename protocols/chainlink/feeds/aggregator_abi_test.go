@@ -482,3 +482,49 @@ func TestDecodeFeedMetadata(t *testing.T) {
 	_, err = DecodeFeedMetadata(proxies, []byte{0x01})
 	require.ErrorIs(t, err, rpc.ErrInvalidResponse)
 }
+
+func TestDecodeSequencerStatus(t *testing.T) {
+	rid, ok := new(big.Int).SetString("18446744073709551619", 10)
+	require.True(t, ok)
+	up, err := latestRoundDataFn.EncodeReturn(rid, big.NewInt(0), big.NewInt(1713187535), big.NewInt(1713187535), rid)
+	require.NoError(t, err)
+	s, err := DecodeSequencerStatus(up)
+	require.NoError(t, err)
+	require.True(t, s.Up())
+	require.Equal(t, "1713187535", s.Round.StartedAt.String())
+	require.Equal(t, rid.String(), s.Round.RoundID.String())
+
+	down, err := latestRoundDataFn.EncodeReturn(rid, big.NewInt(1), big.NewInt(1713190000), big.NewInt(1713190001), rid)
+	require.NoError(t, err)
+	s, err = DecodeSequencerStatus(down)
+	require.NoError(t, err)
+	require.False(t, s.Up())
+
+	zero, err := latestRoundDataFn.EncodeReturn(big.NewInt(0), big.NewInt(0), big.NewInt(0), big.NewInt(0), big.NewInt(0))
+	require.NoError(t, err)
+	_, err = DecodeSequencerStatus(zero)
+	require.ErrorIs(t, err, ErrSequencerNotInitialized)
+	require.NotErrorIs(t, err, ErrNoDataPresent)
+
+	two, err := latestRoundDataFn.EncodeReturn(rid, big.NewInt(2), big.NewInt(5), big.NewInt(5), rid)
+	require.NoError(t, err)
+	_, err = DecodeSequencerStatus(two)
+	require.ErrorIs(t, err, ErrUnknownSequencerStatus)
+
+	neg, err := latestRoundDataFn.EncodeReturn(rid, big.NewInt(-1), big.NewInt(5), big.NewInt(5), rid)
+	require.NoError(t, err)
+	_, err = DecodeSequencerStatus(neg)
+	require.ErrorIs(t, err, ErrUnknownSequencerStatus)
+
+	for _, data := range [][]byte{nil, up[:159], append(append([]byte{}, up...), 0x00)} {
+		s, err := DecodeSequencerStatus(data)
+		require.Nil(t, s)
+		require.ErrorIs(t, err, rpc.ErrInvalidResponse)
+		require.ErrorContains(t, err, "chainlinkfeeds: decodeSequencerStatus: ")
+	}
+
+	badRound := append([]byte{}, up...)
+	badRound[0] = 0x01
+	_, err = DecodeSequencerStatus(badRound)
+	require.ErrorIs(t, err, rpc.ErrInvalidResponse)
+}

@@ -162,3 +162,73 @@ func TestPriceNilReceiver(t *testing.T) {
 	_, err = noAnswer.DecimalString()
 	require.ErrorIs(t, err, ops.ErrNilAmount)
 }
+
+func TestNewSequencerStatus(t *testing.T) {
+	uint256Max := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1))
+	for _, tc := range []struct {
+		name  string
+		round *RoundData
+		err   error
+		up    bool
+	}{
+		{"up", NewRoundData(big.NewInt(1), big.NewInt(0), big.NewInt(1713187535), big.NewInt(1713187535), big.NewInt(1)), nil, true},
+		{"down", NewRoundData(big.NewInt(2), big.NewInt(1), big.NewInt(1713190000), big.NewInt(1713190000), big.NewInt(2)), nil, false},
+		{"max started at", NewRoundData(big.NewInt(1), big.NewInt(0), uint256Max, big.NewInt(1), big.NewInt(1)), nil, true},
+		{"zero updated at is fine", NewRoundData(big.NewInt(1), big.NewInt(0), big.NewInt(5), big.NewInt(0), big.NewInt(1)), nil, true},
+		{"nil round", nil, bind.ErrInvalidRequest, false},
+		{"nil answer", NewRoundData(big.NewInt(1), nil, big.NewInt(5), big.NewInt(5), big.NewInt(1)), bind.ErrInvalidRequest, false},
+		{"nil started at", NewRoundData(big.NewInt(1), big.NewInt(0), nil, big.NewInt(5), big.NewInt(1)), bind.ErrInvalidRequest, false},
+		{"negative started at", NewRoundData(big.NewInt(1), big.NewInt(0), big.NewInt(-1), big.NewInt(5), big.NewInt(1)), bind.ErrInvalidRequest, false},
+		{"started at above uint256", NewRoundData(big.NewInt(1), big.NewInt(0), new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(5), big.NewInt(1)), bind.ErrInvalidRequest, false},
+		{"answer two", NewRoundData(big.NewInt(1), big.NewInt(2), big.NewInt(5), big.NewInt(5), big.NewInt(1)), ErrUnknownSequencerStatus, false},
+		{"answer negative", NewRoundData(big.NewInt(1), big.NewInt(-1), big.NewInt(5), big.NewInt(5), big.NewInt(1)), ErrUnknownSequencerStatus, false},
+		{"answer huge", NewRoundData(big.NewInt(1), new(big.Int).Lsh(big.NewInt(1), 64), big.NewInt(5), big.NewInt(5), big.NewInt(1)), ErrUnknownSequencerStatus, false},
+		{"not initialized", NewRoundData(big.NewInt(0), big.NewInt(0), big.NewInt(0), big.NewInt(0), big.NewInt(0)), ErrSequencerNotInitialized, false},
+		{"down and not initialized", NewRoundData(big.NewInt(1), big.NewInt(1), big.NewInt(0), big.NewInt(0), big.NewInt(1)), ErrSequencerNotInitialized, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, err := NewSequencerStatus(tc.round)
+			if tc.err != nil {
+				require.Nil(t, s)
+				require.ErrorIs(t, err, tc.err)
+				require.ErrorContains(t, err, "chainlinkfeeds: newSequencerStatus: ")
+				return
+			}
+			require.NoError(t, err)
+			require.Same(t, tc.round, s.Round)
+			require.Equal(t, tc.up, s.Up())
+		})
+	}
+}
+
+func TestSequencerStatusReady(t *testing.T) {
+	up := &SequencerStatus{Round: NewRoundData(big.NewInt(1), big.NewInt(0), big.NewInt(1000), big.NewInt(1000), big.NewInt(1))}
+	down := &SequencerStatus{Round: NewRoundData(big.NewInt(1), big.NewInt(1), big.NewInt(1000), big.NewInt(1000), big.NewInt(1))}
+	maxStart := &SequencerStatus{Round: NewRoundData(big.NewInt(1), big.NewInt(0), new(big.Int).SetUint64(^uint64(0)), big.NewInt(1), big.NewInt(1))}
+
+	require.False(t, up.Ready(4600, 3600))
+	require.True(t, up.Ready(4601, 3600))
+	require.False(t, up.Ready(999, 0))
+	require.False(t, up.Ready(1000, 0))
+	require.True(t, up.Ready(1001, 0))
+	require.False(t, up.Ready(^uint64(0), ^uint64(0)))
+	require.True(t, up.Ready(^uint64(0), ^uint64(0)-1001))
+	require.False(t, up.Ready(^uint64(0), ^uint64(0)-1000))
+	require.False(t, down.Ready(1_000_000, 0))
+	require.False(t, maxStart.Ready(^uint64(0), 0))
+
+	var nilStatus *SequencerStatus
+	require.False(t, nilStatus.Up())
+	require.False(t, nilStatus.Ready(1_000_000, 0))
+	require.False(t, (&SequencerStatus{}).Ready(1_000_000, 0))
+	require.False(t, (&SequencerStatus{Round: &RoundData{Answer: big.NewInt(0)}}).Ready(1_000_000, 0))
+	require.Equal(t, "1000", up.Round.StartedAt.String())
+}
+
+func TestSequencerStatusRequestValidate(t *testing.T) {
+	seq := types.MustNewAddressFromHex("0xFdB631F5EE196F0ed6FAa767959853A9F217697D")
+	require.NoError(t, NewSequencerStatusRequest(seq).Validate())
+	var nilReq *SequencerStatusRequest
+	require.ErrorIs(t, nilReq.Validate(), bind.ErrInvalidRequest)
+	require.ErrorIs(t, NewSequencerStatusRequest(nil).Validate(), bind.ErrInvalidRequest)
+}

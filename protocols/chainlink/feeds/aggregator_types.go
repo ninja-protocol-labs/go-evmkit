@@ -175,7 +175,7 @@ func NewPrice(round *RoundData, decimals uint8) (*Price, error) {
 	if !ops.IsUint(round.UpdatedAt, 256) {
 		return nil, fmt.Errorf("chainlinkfeeds: newPrice: %w: updatedAt is nil or not a uint256", bind.ErrInvalidRequest)
 	}
-	if round.UpdatedAt.Sign() == 0 {
+	if ops.BigIsZero(round.UpdatedAt) {
 		return nil, fmt.Errorf("chainlinkfeeds: newPrice: %w: round has zero updatedAt", ErrNoDataPresent)
 	}
 	return &Price{
@@ -206,6 +206,69 @@ func (p *Price) DecimalString() (string, error) {
 		return "", fmt.Errorf("chainlinkfeeds: price: %w", err)
 	}
 	return s, nil
+}
+
+// SequencerStatus interprets an L2 Sequencer Uptime Feed round: Answer 0 is up, 1 is down, and StartedAt is when that status began; grace policy stays with the caller.
+type SequencerStatus struct {
+	Round *RoundData
+}
+
+// NewSequencerStatus checks round and returns a SequencerStatus that borrows it, with ErrUnknownSequencerStatus for an answer other than 0 or 1 and ErrSequencerNotInitialized for a zero StartedAt.
+func NewSequencerStatus(round *RoundData) (*SequencerStatus, error) {
+	if round == nil {
+		return nil, fmt.Errorf("chainlinkfeeds: newSequencerStatus: %w: round is nil", bind.ErrInvalidRequest)
+	}
+	if round.Answer == nil {
+		return nil, fmt.Errorf("chainlinkfeeds: newSequencerStatus: %w: answer is nil", bind.ErrInvalidRequest)
+	}
+	if !ops.IsUint(round.StartedAt, 256) {
+		return nil, fmt.Errorf("chainlinkfeeds: newSequencerStatus: %w: startedAt is nil or not a uint256", bind.ErrInvalidRequest)
+	}
+	if !ops.BigIsZero(round.Answer) && !ops.BigEq(round.Answer, big.NewInt(1)) {
+		return nil, fmt.Errorf("chainlinkfeeds: newSequencerStatus: %w: answer %s", ErrUnknownSequencerStatus, round.Answer)
+	}
+	if ops.BigIsZero(round.StartedAt) {
+		return nil, fmt.Errorf("chainlinkfeeds: newSequencerStatus: %w: startedAt is zero", ErrSequencerNotInitialized)
+	}
+	return &SequencerStatus{
+		Round: round,
+	}, nil
+}
+
+// Up reports whether the sequencer is up, that is Answer is 0.
+func (s *SequencerStatus) Up() bool {
+	return s != nil && s.Round != nil && s.Round.Answer != nil && ops.BigIsZero(s.Round.Answer)
+}
+
+// Ready reports whether the sequencer is up and now is more than grace seconds past StartedAt, matching Chainlink's reference check; use the block timestamp for now.
+func (s *SequencerStatus) Ready(now, grace uint64) bool {
+	if !s.Up() || s.Round.StartedAt == nil {
+		return false
+	}
+	return ops.BigGt(ops.BigFromUint(now), ops.BigAdd(s.Round.StartedAt, ops.BigFromUint(grace)))
+}
+
+// SequencerStatusRequest is SequencerStatus's input: the sequencer uptime feed proxy at Contract.
+type SequencerStatusRequest struct {
+	Contract *types.Address
+}
+
+func NewSequencerStatusRequest(contract *types.Address) *SequencerStatusRequest {
+	return &SequencerStatusRequest{
+		Contract: contract,
+	}
+}
+
+func (r *SequencerStatusRequest) Validate() error {
+	if r == nil {
+		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract == nil {
+		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	}
+
+	return nil
 }
 
 // PriceResult is one proxy's row in DecodePrices: exactly one of Price and Err is set.

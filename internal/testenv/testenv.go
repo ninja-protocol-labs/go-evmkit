@@ -209,6 +209,8 @@ type ChainlinkFeedsAddressBook struct {
 	USDCUSD string
 	LINKUSD string
 	LINKETH string
+	// SequencerUptime is the L2 Sequencer Uptime Feed proxy; Chainlink lists mainnets only.
+	SequencerUptime string
 }
 
 // MustLoad returns n's config on nt with the API key and actor key filled in.

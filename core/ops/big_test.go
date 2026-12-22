@@ -447,3 +447,31 @@ func TestMulDivUint256DoesNotMutateInputs(t *testing.T) {
 	require.Equal(t, int64(7), v.Int64())
 	require.Equal(t, int64(7), a.Int64())
 }
+
+func TestBigFromUint(t *testing.T) {
+	type seconds uint64
+	require.Equal(t, "0", BigFromUint(uint8(0)).String())
+	require.Equal(t, "255", BigFromUint(uint8(255)).String())
+	require.Equal(t, "65535", BigFromUint(uint16(65535)).String())
+	require.Equal(t, "4294967295", BigFromUint(uint32(4294967295)).String())
+	require.Equal(t, "18446744073709551615", BigFromUint(^uint64(0)).String())
+	require.Equal(t, "18446744073709551615", BigFromUint(^uint(0)).String())
+	require.Equal(t, "3600", BigFromUint(seconds(3600)).String())
+	a := BigFromUint(uint64(7))
+	b := BigFromUint(uint64(7))
+	require.NotSame(t, a, b)
+	a.SetInt64(1)
+	require.Equal(t, "7", b.String())
+}
+
+func TestBigFromInt(t *testing.T) {
+	type delta int32
+	require.Equal(t, "-128", BigFromInt(int8(-128)).String())
+	require.Equal(t, "127", BigFromInt(int8(127)).String())
+	require.Equal(t, "-32768", BigFromInt(int16(-32768)).String())
+	require.Equal(t, "-2147483648", BigFromInt(int32(-2147483648)).String())
+	require.Equal(t, "-9223372036854775808", BigFromInt(int64(-1<<63)).String())
+	require.Equal(t, "9223372036854775807", BigFromInt(int64(1<<63-1)).String())
+	require.Equal(t, "-5", BigFromInt(delta(-5)).String())
+	require.Equal(t, "0", BigFromInt(0).String())
+}

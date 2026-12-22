@@ -526,3 +526,73 @@ func TestBatchReaderFeedMetadataFailures(t *testing.T) {
 	require.Nil(t, rows)
 	require.ErrorIs(t, err, rpc.ErrInvalidResponse)
 }
+
+func TestSequencerStatusSendsCallAndDecodes(t *testing.T) {
+	seq := types.MustNewAddressFromHex("0xFdB631F5EE196F0ed6FAa767959853A9F217697D")
+	opts := bind.NewCallOptions().WithBlock("0x1b4")
+	up, err := latestRoundDataFn.EncodeReturn(big.NewInt(3), big.NewInt(0), big.NewInt(1713187535), big.NewInt(1713187535), big.NewInt(3))
+	require.NoError(t, err)
+
+	cli := mocks.NewClient(t)
+	cli.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		params := e.Params.([]any)
+		call := params[0].(*rpc.CallArgs)
+		require.Equal(t, seq.String(), call.To)
+		require.Equal(t, encoding.Hex.EncodePrefixed(EncodeLatestRoundData()), call.Data)
+		require.Equal(t, "0x1b4", params[1])
+		*e.Result.(*string) = encoding.Hex.EncodePrefixed(up)
+		return nil
+	}).Once()
+
+	s, err := NewAggregator(cli).SequencerStatus(t.Context(), opts, NewSequencerStatusRequest(seq))
+	require.NoError(t, err)
+	require.True(t, s.Up())
+	require.True(t, s.Ready(1713191136, 3600))
+	require.False(t, s.Ready(1713191135, 3600))
+}
+
+func TestSequencerStatusFailures(t *testing.T) {
+	seq := types.MustNewAddressFromHex("0xFdB631F5EE196F0ed6FAa767959853A9F217697D")
+
+	for _, req := range []*SequencerStatusRequest{nil, NewSequencerStatusRequest(nil)} {
+		s, err := NewSequencerUptimeReader(mocks.NewClient(t)).SequencerStatus(t.Context(), nil, req)
+		require.Nil(t, s)
+		require.ErrorIs(t, err, bind.ErrInvalidRequest)
+		require.ErrorContains(t, err, "chainlinkfeeds: sequencerStatus: ")
+	}
+
+	zero, err := latestRoundDataFn.EncodeReturn(big.NewInt(0), big.NewInt(0), big.NewInt(0), big.NewInt(0), big.NewInt(0))
+	require.NoError(t, err)
+	two, err := latestRoundDataFn.EncodeReturn(big.NewInt(1), big.NewInt(2), big.NewInt(5), big.NewInt(5), big.NewInt(1))
+	require.NoError(t, err)
+	for _, tc := range []struct {
+		result string
+		err    error
+	}{
+		{encoding.Hex.EncodePrefixed(zero), ErrSequencerNotInitialized},
+		{encoding.Hex.EncodePrefixed(two), ErrUnknownSequencerStatus},
+		{"0x", rpc.ErrInvalidResponse},
+	} {
+		cli := mocks.NewClient(t)
+		cli.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+			*e.Result.(*string) = tc.result
+			return nil
+		}).Once()
+		s, err := NewSequencerUptimeReader(cli).SequencerStatus(t.Context(), nil, NewSequencerStatusRequest(seq))
+		require.Nil(t, s)
+		require.ErrorIs(t, err, tc.err)
+		require.ErrorContains(t, err, "chainlinkfeeds: sequencerStatus: ")
+	}
+
+	cli := mocks.NewClient(t)
+	cli.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted"}).Once()
+	s, err := NewSequencerUptimeReader(cli).SequencerStatus(t.Context(), nil, NewSequencerStatusRequest(seq))
+	require.Nil(t, s)
+	require.ErrorIs(t, err, ErrReverted)
+
+	cli = mocks.NewClient(t)
+	cli.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("dial tcp: refused")).Once()
+	s, err = NewSequencerUptimeReader(cli).SequencerStatus(t.Context(), nil, NewSequencerStatusRequest(seq))
+	require.Nil(t, s)
+	require.ErrorContains(t, err, "dial tcp: refused")
+}
