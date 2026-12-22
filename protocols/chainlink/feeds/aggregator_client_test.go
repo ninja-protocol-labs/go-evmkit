@@ -278,3 +278,177 @@ func TestAggregatorCallsPropagateContext(t *testing.T) {
 	_, err = NewAggregatorV3Reader(cli).Decimals(ctx, nil, NewDecimalsRequest(feed))
 	require.NoError(t, err)
 }
+
+func TestBatchReaderPricesSendsOneCall(t *testing.T) {
+	multicall := types.MustNewAddressFromHex("0xcA11bde05977b3631167028862bE2a173976CA11")
+	eth := types.MustNewAddressFromHex("0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419")
+	usdc := types.MustNewAddressFromHex("0x8fFfFfd4AfB6115b954Bd326cbe7B4BA576818f6")
+	from := types.MustNewAddressFromHex("0x6667c8dc9fbfec411e7c1ee2b24de960149f930f")
+	opts := bind.NewCallOptions().WithFrom(from).WithBlock("0x1b4")
+	proxies := []types.Address{*eth, *usdc}
+
+	ethRound, err := latestRoundDataFn.EncodeReturn(big.NewInt(5), big.NewInt(300012345678), big.NewInt(1), big.NewInt(2), big.NewInt(5))
+	require.NoError(t, err)
+	usdcRound, err := latestRoundDataFn.EncodeReturn(big.NewInt(6), big.NewInt(99980000), big.NewInt(3), big.NewInt(4), big.NewInt(6))
+	require.NoError(t, err)
+	dec8, err := decimalsFn.EncodeReturn(uint8(8))
+	require.NoError(t, err)
+	result, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Tuple(abi.Bool, abi.Bytes))), []any{
+		[]any{true, ethRound}, []any{true, dec8},
+		[]any{true, usdcRound}, []any{true, dec8},
+	})
+	require.NoError(t, err)
+	calldata, err := EncodePrices(proxies, true)
+	require.NoError(t, err)
+
+	cli := mocks.NewClient(t)
+	cli.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		require.Equal(t, rpc.MethodETHCall, e.Method)
+		params := e.Params.([]any)
+		call := params[0].(*rpc.CallArgs)
+		require.Equal(t, multicall.String(), call.To)
+		require.Equal(t, from.String(), call.From)
+		require.Equal(t, encoding.Hex.EncodePrefixed(calldata), call.Data)
+		require.Equal(t, "0x1b4", params[1])
+		*e.Result.(*string) = encoding.Hex.EncodePrefixed(result)
+		return nil
+	}).Once()
+
+	req := NewPricesRequest(multicall, proxies, true)
+	proxies[0] = types.Address{}
+	rows, err := NewAggregator(cli).Prices(t.Context(), opts, req)
+	require.NoError(t, err)
+	require.Len(t, rows, 2)
+	require.True(t, rows[0].Proxy.Equal(eth))
+	require.True(t, rows[1].Proxy.Equal(usdc))
+	s, err := rows[0].Price.DecimalString()
+	require.NoError(t, err)
+	require.Equal(t, "3000.12345678", s)
+	s, err = rows[1].Price.DecimalString()
+	require.NoError(t, err)
+	require.Equal(t, "0.9998", s)
+}
+
+func TestBatchReaderLatestRoundDataBatchSendsOneCall(t *testing.T) {
+	multicall := types.MustNewAddressFromHex("0xcA11bde05977b3631167028862bE2a173976CA11")
+	eth := types.MustNewAddressFromHex("0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419")
+	proxies := []types.Address{*eth, *eth}
+
+	round, err := latestRoundDataFn.EncodeReturn(big.NewInt(5), big.NewInt(300012345678), big.NewInt(1), big.NewInt(2), big.NewInt(5))
+	require.NoError(t, err)
+	result, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Tuple(abi.Bool, abi.Bytes))), []any{
+		[]any{true, round}, []any{false, []byte{}},
+	})
+	require.NoError(t, err)
+	calldata, err := EncodeLatestRoundDataBatch(proxies, true)
+	require.NoError(t, err)
+
+	cli := mocks.NewClient(t)
+	cli.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		call := e.Params.([]any)[0].(*rpc.CallArgs)
+		require.Equal(t, multicall.String(), call.To)
+		require.Equal(t, encoding.Hex.EncodePrefixed(calldata), call.Data)
+		*e.Result.(*string) = encoding.Hex.EncodePrefixed(result)
+		return nil
+	}).Once()
+
+	rows, err := NewAggregatorV3BatchReader(cli).LatestRoundDataBatch(t.Context(), nil, NewLatestRoundDataBatchRequest(multicall, proxies, true))
+	require.NoError(t, err)
+	require.Len(t, rows, 2)
+	require.Equal(t, "300012345678", rows[0].Round.Answer.String())
+	require.ErrorIs(t, rows[1].Err, ErrReverted)
+}
+
+func TestBatchReaderMapsOuterFailures(t *testing.T) {
+	multicall := types.MustNewAddressFromHex("0xcA11bde05977b3631167028862bE2a173976CA11")
+	eth := types.MustNewAddressFromHex("0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419")
+	packed, err := abi.Pack(abi.NewTypes(abi.String), "Multicall3: call failed")
+	require.NoError(t, err)
+	callFailed := append([]byte{0x08, 0xc3, 0x79, 0xa0}, packed...)
+
+	cli := mocks.NewClient(t)
+	cli.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{
+		Code:    3,
+		Message: "execution reverted: Multicall3: call failed",
+		Data:    jsontext.Value(`"` + encoding.Hex.EncodePrefixed(callFailed) + `"`),
+	}).Once()
+	rows, err := NewAggregatorV3BatchReader(cli).Prices(t.Context(), nil, NewPricesRequest(multicall, []types.Address{*eth}, false))
+	require.Nil(t, rows)
+	require.ErrorIs(t, err, ErrReverted)
+	require.ErrorContains(t, err, "chainlinkfeeds: prices: reverted: ")
+
+	cli = mocks.NewClient(t)
+	cli.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted"}).Once()
+	rounds, err := NewAggregatorV3BatchReader(cli).LatestRoundDataBatch(t.Context(), nil, NewLatestRoundDataBatchRequest(multicall, []types.Address{*eth}, false))
+	require.Nil(t, rounds)
+	require.ErrorIs(t, err, ErrReverted)
+	require.ErrorContains(t, err, "chainlinkfeeds: latestRoundDataBatch: reverted: ")
+
+	cli = mocks.NewClient(t)
+	cli.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		*e.Result.(*string) = "0x"
+		return nil
+	}).Once()
+	rows, err = NewAggregatorV3BatchReader(cli).Prices(t.Context(), nil, NewPricesRequest(multicall, []types.Address{*eth}, true))
+	require.Nil(t, rows)
+	require.ErrorIs(t, err, rpc.ErrInvalidResponse)
+}
+
+func TestBatchReaderRejectsInvalidRequestWithoutRPC(t *testing.T) {
+	multicall := types.MustNewAddressFromHex("0xcA11bde05977b3631167028862bE2a173976CA11")
+	eth := types.MustNewAddressFromHex("0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419")
+	r := NewAggregatorV3BatchReader(mocks.NewClient(t))
+
+	for _, req := range []*PricesRequest{
+		nil,
+		NewPricesRequest(nil, []types.Address{*eth}, true),
+		NewPricesRequest(multicall, nil, true),
+		NewPricesRequest(multicall, []types.Address{*eth, {}}, true),
+	} {
+		rows, err := r.Prices(t.Context(), nil, req)
+		require.Nil(t, rows)
+		require.ErrorIs(t, err, bind.ErrInvalidRequest)
+		require.ErrorContains(t, err, "chainlinkfeeds: prices: ")
+	}
+
+	for _, req := range []*LatestRoundDataBatchRequest{
+		nil,
+		NewLatestRoundDataBatchRequest(nil, []types.Address{*eth}, true),
+		NewLatestRoundDataBatchRequest(multicall, []types.Address{}, true),
+		NewLatestRoundDataBatchRequest(multicall, []types.Address{{}}, true),
+	} {
+		rows, err := r.LatestRoundDataBatch(t.Context(), nil, req)
+		require.Nil(t, rows)
+		require.ErrorIs(t, err, bind.ErrInvalidRequest)
+		require.ErrorContains(t, err, "chainlinkfeeds: latestRoundDataBatch: ")
+	}
+}
+
+func TestNewPricesRequestCopiesProxies(t *testing.T) {
+	multicall := types.MustNewAddressFromHex("0xcA11bde05977b3631167028862bE2a173976CA11")
+	eth := types.MustNewAddressFromHex("0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419")
+	proxies := []types.Address{*eth}
+
+	req := NewPricesRequest(multicall, proxies, true)
+	rounds := NewLatestRoundDataBatchRequest(multicall, proxies, false)
+	proxies[0] = types.Address{}
+	require.True(t, req.Proxies[0].Equal(eth))
+	require.True(t, rounds.Proxies[0].Equal(eth))
+	require.True(t, req.AllowFailure)
+	require.False(t, rounds.AllowFailure)
+	require.Nil(t, NewPricesRequest(multicall, nil, true).Proxies)
+}
+
+func TestBatchReaderLatestRoundDataBatchRejectsMalformedResult(t *testing.T) {
+	multicall := types.MustNewAddressFromHex("0xcA11bde05977b3631167028862bE2a173976CA11")
+	eth := types.MustNewAddressFromHex("0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419")
+	cli := mocks.NewClient(t)
+	cli.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		*e.Result.(*string) = "0x01"
+		return nil
+	}).Once()
+	rows, err := NewAggregatorV3BatchReader(cli).LatestRoundDataBatch(t.Context(), nil, NewLatestRoundDataBatchRequest(multicall, []types.Address{*eth}, true))
+	require.Nil(t, rows)
+	require.ErrorIs(t, err, rpc.ErrInvalidResponse)
+	require.ErrorContains(t, err, "chainlinkfeeds: latestRoundDataBatch: ")
+}

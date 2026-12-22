@@ -1,0 +1,77 @@
+package feeds
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/rpc"
+)
+
+var _ IAggregatorV3BatchReader = (*AggregatorV3BatchReader)(nil)
+
+// IAggregatorV3BatchReader groups the Multicall3-backed batch reads, mirroring no Solidity interface.
+type IAggregatorV3BatchReader interface {
+	Prices(ctx context.Context, opts *bind.CallOptions, req *PricesRequest) ([]PriceResult, error)
+	LatestRoundDataBatch(ctx context.Context, opts *bind.CallOptions, req *LatestRoundDataBatchRequest) ([]RoundResult, error)
+}
+
+// AggregatorV3BatchReader batches feed reads through Multicall3 over a Client.
+type AggregatorV3BatchReader struct {
+	c rpc.Client
+}
+
+// NewAggregatorV3BatchReader returns an AggregatorV3BatchReader calling Multicall3 via c.
+func NewAggregatorV3BatchReader(c rpc.Client) *AggregatorV3BatchReader {
+	return &AggregatorV3BatchReader{
+		c: c,
+	}
+}
+
+// Prices batches latestRoundData and decimals on each of req.Proxies via Multicall3 at req.Multicall, one row per proxy in order.
+func (r *AggregatorV3BatchReader) Prices(ctx context.Context, opts *bind.CallOptions, req *PricesRequest) ([]PriceResult, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("chainlinkfeeds: prices: %w", err)
+	}
+
+	calldata, err := EncodePrices(req.Proxies, req.AllowFailure)
+	if err != nil {
+		return nil, fmt.Errorf("chainlinkfeeds: prices: %w", err)
+	}
+
+	data, err := bind.Call(ctx, r.c, opts, req.Multicall, calldata)
+	if err != nil {
+		return nil, fmt.Errorf("chainlinkfeeds: prices: %w", MapRevertError(err))
+	}
+
+	out, err := DecodePrices(req.Proxies, data)
+	if err != nil {
+		return nil, fmt.Errorf("chainlinkfeeds: prices: %w", err)
+	}
+
+	return out, nil
+}
+
+// LatestRoundDataBatch batches latestRoundData on each of req.Proxies via Multicall3 at req.Multicall, one row per proxy in order.
+func (r *AggregatorV3BatchReader) LatestRoundDataBatch(ctx context.Context, opts *bind.CallOptions, req *LatestRoundDataBatchRequest) ([]RoundResult, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("chainlinkfeeds: latestRoundDataBatch: %w", err)
+	}
+
+	calldata, err := EncodeLatestRoundDataBatch(req.Proxies, req.AllowFailure)
+	if err != nil {
+		return nil, fmt.Errorf("chainlinkfeeds: latestRoundDataBatch: %w", err)
+	}
+
+	data, err := bind.Call(ctx, r.c, opts, req.Multicall, calldata)
+	if err != nil {
+		return nil, fmt.Errorf("chainlinkfeeds: latestRoundDataBatch: %w", MapRevertError(err))
+	}
+
+	out, err := DecodeLatestRoundDataBatch(req.Proxies, data)
+	if err != nil {
+		return nil, fmt.Errorf("chainlinkfeeds: latestRoundDataBatch: %w", err)
+	}
+
+	return out, nil
+}

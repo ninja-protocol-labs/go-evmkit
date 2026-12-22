@@ -6,6 +6,9 @@ import (
 	"math/big"
 	"testing"
 
+	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/types"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/multicall3"
 	"github.com/stretchr/testify/require"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
@@ -172,4 +175,227 @@ func TestMapRevertError(t *testing.T) {
 		require.NotErrorIs(t, err, ErrReverted)
 		require.NotErrorIs(t, err, ErrNoDataPresent)
 	}
+}
+
+func TestEncodePricesLayout(t *testing.T) {
+	eth := types.MustNewAddressFromHex("0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419")
+	usdc := types.MustNewAddressFromHex("0x8fFfFfd4AfB6115b954Bd326cbe7B4BA576818f6")
+	proxies := []types.Address{*eth, *usdc, *eth}
+
+	got, err := EncodePrices(proxies, true)
+	require.NoError(t, err)
+	want := multicall3.NewCalls3()
+	want.Add(eth, true, EncodeLatestRoundData()).Add(eth, true, EncodeDecimals())
+	want.Add(usdc, true, EncodeLatestRoundData()).Add(usdc, true, EncodeDecimals())
+	want.Add(eth, true, EncodeLatestRoundData()).Add(eth, true, EncodeDecimals())
+	wantData, err := multicall3.EncodeAggregate3(want)
+	require.NoError(t, err)
+	require.Equal(t, wantData, got)
+	require.Len(t, got, 68+384*len(proxies))
+
+	strict, err := EncodePrices(proxies, false)
+	require.NoError(t, err)
+	require.NotEqual(t, got, strict)
+
+	rounds, err := EncodeLatestRoundDataBatch(proxies, false)
+	require.NoError(t, err)
+	wantRounds := multicall3.NewCalls3()
+	wantRounds.Add(eth, false, EncodeLatestRoundData()).Add(usdc, false, EncodeLatestRoundData()).Add(eth, false, EncodeLatestRoundData())
+	wantRoundsData, err := multicall3.EncodeAggregate3(wantRounds)
+	require.NoError(t, err)
+	require.Equal(t, wantRoundsData, rounds)
+	require.Len(t, rounds, 68+192*len(proxies))
+}
+
+func TestEncodePricesRejects(t *testing.T) {
+	eth := types.MustNewAddressFromHex("0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419")
+
+	_, err := EncodePrices(nil, true)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	_, err = EncodePrices([]types.Address{}, true)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	_, err = EncodePrices([]types.Address{*eth, {}}, true)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.ErrorContains(t, err, "proxies[1]")
+
+	_, err = EncodeLatestRoundDataBatch(nil, true)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	_, err = EncodeLatestRoundDataBatch([]types.Address{{}, *eth}, true)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.ErrorContains(t, err, "proxies[0]")
+}
+
+func TestEncodePricesKeepsInput(t *testing.T) {
+	eth := types.MustNewAddressFromHex("0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419")
+	proxies := []types.Address{*eth}
+	_, err := EncodePrices(proxies, true)
+	require.NoError(t, err)
+	require.True(t, proxies[0].Equal(eth))
+}
+
+func TestDecodePrices(t *testing.T) {
+	a := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	b := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+	c := types.MustNewAddressFromHex("0x3333333333333333333333333333333333333333")
+	d := types.MustNewAddressFromHex("0x4444444444444444444444444444444444444444")
+	e := types.MustNewAddressFromHex("0x5555555555555555555555555555555555555555")
+	f := types.MustNewAddressFromHex("0x6666666666666666666666666666666666666666")
+	g := types.MustNewAddressFromHex("0x7777777777777777777777777777777777777777")
+	proxies := []types.Address{*a, *b, *c, *d, *e, *f, *g, *a}
+
+	rid, _ := new(big.Int).SetString("110680464442257320247", 10)
+	ethRound, err := latestRoundDataFn.EncodeReturn(rid, big.NewInt(300012345678), big.NewInt(1767225500), big.NewInt(1767225570), rid)
+	require.NoError(t, err)
+	negRound, err := latestRoundDataFn.EncodeReturn(big.NewInt(2), big.NewInt(-5), big.NewInt(1), big.NewInt(2), big.NewInt(2))
+	require.NoError(t, err)
+	zeroUpdated, err := latestRoundDataFn.EncodeReturn(big.NewInt(3), big.NewInt(100), big.NewInt(0), big.NewInt(0), big.NewInt(3))
+	require.NoError(t, err)
+	dec8, err := abi.Pack(abi.NewTypes(abi.Uint8), uint8(8))
+	require.NoError(t, err)
+	dec0, err := abi.Pack(abi.NewTypes(abi.Uint8), uint8(0))
+	require.NoError(t, err)
+	reasonArgs, err := abi.Pack(abi.NewTypes(abi.String), "No data present")
+	require.NoError(t, err)
+	noData := append([]byte{0x08, 0xc3, 0x79, 0xa0}, reasonArgs...)
+	otherArgs, err := abi.Pack(abi.NewTypes(abi.String), "boom")
+	require.NoError(t, err)
+	other := append([]byte{0x08, 0xc3, 0x79, 0xa0}, otherArgs...)
+
+	data, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Tuple(abi.Bool, abi.Bytes))), []any{
+		[]any{true, ethRound}, []any{true, dec8},
+		[]any{true, negRound}, []any{true, dec0},
+		[]any{false, noData}, []any{false, []byte{}},
+		[]any{true, zeroUpdated}, []any{true, dec8},
+		[]any{false, other}, []any{true, dec8},
+		[]any{true, ethRound}, []any{false, []byte{}},
+		[]any{true, append(append([]byte{}, ethRound...), 0x00)}, []any{true, dec8},
+		[]any{true, ethRound}, []any{true, append(append([]byte{}, dec8...), make([]byte, 32)...)},
+	})
+	require.NoError(t, err)
+
+	rows, err := DecodePrices(proxies, data)
+	require.NoError(t, err)
+	require.Len(t, rows, len(proxies))
+	for i, row := range rows {
+		require.True(t, row.Proxy.Equal(&proxies[i]))
+		require.True(t, (row.Price == nil) != (row.Err == nil), "row %d", i)
+	}
+
+	s, err := rows[0].Price.DecimalString()
+	require.NoError(t, err)
+	require.Equal(t, "3000.12345678", s)
+	require.Equal(t, "110680464442257320247", rows[0].Price.Round.RoundID.String())
+	require.Equal(t, "1767225570", rows[0].Price.Round.UpdatedAt.String())
+	require.Equal(t, uint8(8), rows[0].Price.Decimals)
+
+	s, err = rows[1].Price.DecimalString()
+	require.NoError(t, err)
+	require.Equal(t, "-5", s)
+	require.Equal(t, uint8(0), rows[1].Price.Decimals)
+
+	require.ErrorIs(t, rows[2].Err, ErrNoDataPresent)
+	require.ErrorContains(t, rows[2].Err, "latestRoundData")
+	require.ErrorIs(t, rows[3].Err, ErrNoDataPresent)
+	require.ErrorIs(t, rows[4].Err, ErrReverted)
+	require.NotErrorIs(t, rows[4].Err, ErrNoDataPresent)
+	require.ErrorIs(t, rows[5].Err, ErrReverted)
+	require.ErrorContains(t, rows[5].Err, "decimals")
+	require.ErrorIs(t, rows[6].Err, rpc.ErrInvalidResponse)
+	require.ErrorContains(t, rows[6].Err, "161 bytes")
+	require.ErrorIs(t, rows[7].Err, rpc.ErrInvalidResponse)
+	require.ErrorContains(t, rows[7].Err, "proxies[7]")
+}
+
+func TestDecodePricesRejectsWholeBatch(t *testing.T) {
+	a := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	dec8, err := abi.Pack(abi.NewTypes(abi.Uint8), uint8(8))
+	require.NoError(t, err)
+
+	odd, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Tuple(abi.Bool, abi.Bytes))), []any{[]any{true, dec8}})
+	require.NoError(t, err)
+	_, err = DecodePrices([]types.Address{*a}, odd)
+	require.ErrorIs(t, err, rpc.ErrInvalidResponse)
+	_, err = DecodeLatestRoundDataBatch([]types.Address{*a, *a}, odd)
+	require.ErrorIs(t, err, rpc.ErrInvalidResponse)
+
+	_, err = DecodePrices([]types.Address{*a}, []byte{0x01, 0x02})
+	require.ErrorIs(t, err, rpc.ErrInvalidResponse)
+	_, err = DecodeLatestRoundDataBatch([]types.Address{*a}, nil)
+	require.ErrorIs(t, err, rpc.ErrInvalidResponse)
+}
+
+func TestDecodeLatestRoundDataBatch(t *testing.T) {
+	a := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	b := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+	c := types.MustNewAddressFromHex("0x3333333333333333333333333333333333333333")
+	proxies := []types.Address{*a, *b, *c}
+
+	round, err := latestRoundDataFn.EncodeReturn(big.NewInt(9), big.NewInt(99980000), big.NewInt(5), big.NewInt(6), big.NewInt(9))
+	require.NoError(t, err)
+	zeroUpdated, err := latestRoundDataFn.EncodeReturn(big.NewInt(1), big.NewInt(1), big.NewInt(0), big.NewInt(0), big.NewInt(1))
+	require.NoError(t, err)
+	data, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Tuple(abi.Bool, abi.Bytes))), []any{
+		[]any{true, round},
+		[]any{true, zeroUpdated},
+		[]any{false, []byte{0xde, 0xad}},
+	})
+	require.NoError(t, err)
+
+	rows, err := DecodeLatestRoundDataBatch(proxies, data)
+	require.NoError(t, err)
+	require.Len(t, rows, 3)
+	require.True(t, rows[0].Proxy.Equal(a))
+	require.NoError(t, rows[0].Err)
+	require.Equal(t, "99980000", rows[0].Round.Answer.String())
+	require.Nil(t, rows[1].Round)
+	require.ErrorIs(t, rows[1].Err, ErrNoDataPresent)
+	require.Nil(t, rows[2].Round)
+	require.ErrorIs(t, rows[2].Err, ErrReverted)
+	require.ErrorContains(t, rows[2].Err, "0xdead")
+
+	p, err := NewPrice(rows[0].Round, 8)
+	require.NoError(t, err)
+	s, err := p.DecimalString()
+	require.NoError(t, err)
+	require.Equal(t, "0.9998", s)
+}
+
+func TestDecodePricesCopiesProxies(t *testing.T) {
+	a := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	round, err := latestRoundDataFn.EncodeReturn(big.NewInt(1), big.NewInt(1), big.NewInt(1), big.NewInt(1), big.NewInt(1))
+	require.NoError(t, err)
+	dec8, err := abi.Pack(abi.NewTypes(abi.Uint8), uint8(8))
+	require.NoError(t, err)
+	data, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Tuple(abi.Bool, abi.Bytes))), []any{[]any{true, round}, []any{true, dec8}})
+	require.NoError(t, err)
+
+	proxies := []types.Address{*a}
+	rows, err := DecodePrices(proxies, data)
+	require.NoError(t, err)
+	proxies[0] = types.Address{}
+	require.True(t, rows[0].Proxy.Equal(a))
+}
+
+func TestDecodePricesRejectsOutOfRangeWords(t *testing.T) {
+	a := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	round, err := latestRoundDataFn.EncodeReturn(big.NewInt(1), big.NewInt(1), big.NewInt(1), big.NewInt(1), big.NewInt(1))
+	require.NoError(t, err)
+	wideRound := append([]byte{}, round...)
+	wideRound[0] = 0x01
+	dec8, err := abi.Pack(abi.NewTypes(abi.Uint8), uint8(8))
+	require.NoError(t, err)
+	wideDecimals := make([]byte, 32)
+	wideDecimals[30] = 0x01
+
+	data, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Tuple(abi.Bool, abi.Bytes))), []any{
+		[]any{true, wideRound}, []any{true, dec8},
+		[]any{true, round}, []any{true, wideDecimals},
+	})
+	require.NoError(t, err)
+	rows, err := DecodePrices([]types.Address{*a, *a}, data)
+	require.NoError(t, err)
+	require.ErrorIs(t, rows[0].Err, rpc.ErrInvalidResponse)
+	require.ErrorContains(t, rows[0].Err, "uint80")
+	require.ErrorIs(t, rows[1].Err, rpc.ErrInvalidResponse)
+	require.ErrorContains(t, rows[1].Err, "uint8")
 }

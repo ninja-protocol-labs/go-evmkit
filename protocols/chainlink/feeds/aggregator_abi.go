@@ -5,8 +5,11 @@ import (
 	"fmt"
 	"math/big"
 
+	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/multicall3"
 )
 
 // Function signatures from AggregatorV3Interface.
@@ -18,17 +21,26 @@ var (
 	latestRoundDataFn = abi.NewFunction("latestRoundData", nil, abi.NewTypes(abi.Uint80, abi.Int256, abi.Uint256, abi.Uint256, abi.Uint80))
 )
 
+const (
+	// roundDataSize is the exact ABI size of latestRoundData's five static returns.
+	roundDataSize = 5 * 32
+	// decimalsSize is the exact ABI size of decimals' single uint8 return.
+	decimalsSize = 32
+)
+
 // reasonNoDataPresent is the revert reason OCR1 aggregators give for a round they never stored.
 const reasonNoDataPresent = "No data present"
 
-// ErrNoDataPresent marks a round with no data: OCR1 aggregators revert with "No data present", OCR2 aggregators return a zero updatedAt.
-var ErrNoDataPresent = errors.New("no data present")
+var (
+	// ErrNoDataPresent marks a round with no data: OCR1 aggregators revert with "No data present", OCR2 aggregators return a zero updatedAt.
+	ErrNoDataPresent = errors.New("no data present")
 
-// ErrReverted catches every other aggregator or proxy revert, including the empty revert a proxy gives for an unknown phase.
-var ErrReverted = errors.New("reverted")
+	// ErrReverted catches every other aggregator or proxy revert, including the empty revert a proxy gives for an unknown phase.
+	ErrReverted = errors.New("reverted")
 
-// ErrRoundMismatch marks a getRoundData reply whose roundId is not the round asked for.
-var ErrRoundMismatch = errors.New("round mismatch")
+	// ErrRoundMismatch marks a getRoundData reply whose roundId is not the round asked for.
+	ErrRoundMismatch = errors.New("round mismatch")
+)
 
 // EncodeDecimals returns the calldata for decimals().
 func EncodeDecimals() []byte {
@@ -148,6 +160,149 @@ func DecodeLatestRoundData(data []byte) (*RoundData, error) {
 		return nil, fmt.Errorf("chainlinkfeeds: decodeLatestRoundData: unexpected decoded type for answeredInRound: %T", vals[4])
 	}
 	return NewRoundData(roundID, answer, startedAt, updatedAt, answeredInRound), nil
+}
+
+// EncodePrices batches latestRoundData and decimals for each proxy into one aggregate3 call, ordered round(0), decimals(0), round(1), decimals(1), ...
+func EncodePrices(proxies []types.Address, allowFailure bool) ([]byte, error) {
+	if len(proxies) == 0 {
+		return nil, fmt.Errorf("chainlinkfeeds: encodePrices: %w: proxies is empty", bind.ErrInvalidRequest)
+	}
+	for i := range proxies {
+		if proxies[i].IsZero() {
+			return nil, fmt.Errorf("chainlinkfeeds: encodePrices: %w: proxies[%d] is the zero address", bind.ErrInvalidRequest, i)
+		}
+	}
+
+	round := EncodeLatestRoundData()
+	decimals := EncodeDecimals()
+	calls := make([]multicall3.Call3, 2*len(proxies))
+	for i := range proxies {
+		calls[2*i] = multicall3.NewCall3(&proxies[i], allowFailure, round)
+		calls[2*i+1] = multicall3.NewCall3(&proxies[i], allowFailure, decimals)
+	}
+
+	data, err := multicall3.EncodeAggregate3(calls)
+	if err != nil {
+		return nil, fmt.Errorf("chainlinkfeeds: encodePrices: %w", err)
+	}
+	return data, nil
+}
+
+// DecodePrices decodes the return data of EncodePrices into one row per proxy in the same order; pass the proxies that were encoded.
+func DecodePrices(proxies []types.Address, data []byte) ([]PriceResult, error) {
+	results, err := multicall3.DecodeResults(data)
+	if err != nil {
+		return nil, fmt.Errorf("chainlinkfeeds: decodePrices: %w: %w", rpc.ErrInvalidResponse, err)
+	}
+	if len(results) != 2*len(proxies) {
+		return nil, fmt.Errorf("chainlinkfeeds: decodePrices: %w: expected %d results, got %d", rpc.ErrInvalidResponse, 2*len(proxies), len(results))
+	}
+
+	out := make([]PriceResult, len(proxies))
+	for i := range proxies {
+		out[i].Proxy = proxies[i].Copy()
+		round, err := decodeRoundResult(results[2*i])
+		if err != nil {
+			out[i].Err = fmt.Errorf("chainlinkfeeds: decodePrices: proxies[%d] (%s) latestRoundData: %w", i, &proxies[i], err)
+			continue
+		}
+		decimals, err := decodeDecimalsResult(results[2*i+1])
+		if err != nil {
+			out[i].Err = fmt.Errorf("chainlinkfeeds: decodePrices: proxies[%d] (%s) decimals: %w", i, &proxies[i], err)
+			continue
+		}
+		out[i].Price = &Price{Round: round, Decimals: decimals}
+	}
+	return out, nil
+}
+
+// EncodeLatestRoundDataBatch batches latestRoundData for each proxy into one aggregate3 call, for callers that already hold each proxy's decimals.
+func EncodeLatestRoundDataBatch(proxies []types.Address, allowFailure bool) ([]byte, error) {
+	if len(proxies) == 0 {
+		return nil, fmt.Errorf("chainlinkfeeds: encodeLatestRoundDataBatch: %w: proxies is empty", bind.ErrInvalidRequest)
+	}
+	for i := range proxies {
+		if proxies[i].IsZero() {
+			return nil, fmt.Errorf("chainlinkfeeds: encodeLatestRoundDataBatch: %w: proxies[%d] is the zero address", bind.ErrInvalidRequest, i)
+		}
+	}
+
+	round := EncodeLatestRoundData()
+	calls := make([]multicall3.Call3, len(proxies))
+	for i := range proxies {
+		calls[i] = multicall3.NewCall3(&proxies[i], allowFailure, round)
+	}
+
+	data, err := multicall3.EncodeAggregate3(calls)
+	if err != nil {
+		return nil, fmt.Errorf("chainlinkfeeds: encodeLatestRoundDataBatch: %w", err)
+	}
+	return data, nil
+}
+
+// DecodeLatestRoundDataBatch decodes the return data of EncodeLatestRoundDataBatch into one row per proxy in the same order; pass the proxies that were encoded.
+func DecodeLatestRoundDataBatch(proxies []types.Address, data []byte) ([]RoundResult, error) {
+	results, err := multicall3.DecodeResults(data)
+	if err != nil {
+		return nil, fmt.Errorf("chainlinkfeeds: decodeLatestRoundDataBatch: %w: %w", rpc.ErrInvalidResponse, err)
+	}
+	if len(results) != len(proxies) {
+		return nil, fmt.Errorf("chainlinkfeeds: decodeLatestRoundDataBatch: %w: expected %d results, got %d", rpc.ErrInvalidResponse, len(proxies), len(results))
+	}
+
+	out := make([]RoundResult, len(proxies))
+	for i := range proxies {
+		out[i].Proxy = proxies[i].Copy()
+		round, err := decodeRoundResult(results[i])
+		if err != nil {
+			out[i].Err = fmt.Errorf("chainlinkfeeds: decodeLatestRoundDataBatch: proxies[%d] (%s): %w", i, &proxies[i], err)
+			continue
+		}
+		out[i].Round = round
+	}
+	return out, nil
+}
+
+// decodeRoundResult decodes one latestRoundData result, mapping reverts like MapRevertError and a zero updatedAt to ErrNoDataPresent.
+func decodeRoundResult(r multicall3.Result) (*RoundData, error) {
+	if !r.Success {
+		return nil, revertError(r.ReturnData)
+	}
+	if len(r.ReturnData) != roundDataSize {
+		return nil, fmt.Errorf("%w: latestRoundData returned %d bytes, want %d", rpc.ErrInvalidResponse, len(r.ReturnData), roundDataSize)
+	}
+	round, err := DecodeLatestRoundData(r.ReturnData)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", rpc.ErrInvalidResponse, err)
+	}
+	if round.UpdatedAt.Sign() == 0 {
+		return nil, fmt.Errorf("%w: latest round has zero updatedAt", ErrNoDataPresent)
+	}
+	return round, nil
+}
+
+// decodeDecimalsResult decodes one decimals result, mapping reverts like MapRevertError.
+func decodeDecimalsResult(r multicall3.Result) (uint8, error) {
+	if !r.Success {
+		return 0, revertError(r.ReturnData)
+	}
+	if len(r.ReturnData) != decimalsSize {
+		return 0, fmt.Errorf("%w: decimals returned %d bytes, want %d", rpc.ErrInvalidResponse, len(r.ReturnData), decimalsSize)
+	}
+	d, err := DecodeDecimals(r.ReturnData)
+	if err != nil {
+		return 0, fmt.Errorf("%w: %w", rpc.ErrInvalidResponse, err)
+	}
+	return d, nil
+}
+
+// revertError maps a failed inner call's revert data to ErrNoDataPresent or ErrReverted.
+func revertError(data []byte) error {
+	reason, err := abi.DecodeRevert(data)
+	if err == nil && reason == reasonNoDataPresent {
+		return fmt.Errorf("%w: reverted with %q", ErrNoDataPresent, reason)
+	}
+	return fmt.Errorf("%w: revert data %s", ErrReverted, abi.TruncateRevertData(data))
 }
 
 // MapRevertError maps an aggregator revert in err to ErrNoDataPresent or ErrReverted, passing other errors through unchanged.

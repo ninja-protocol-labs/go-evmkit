@@ -3,6 +3,7 @@ package feeds
 import (
 	"fmt"
 	"math/big"
+	"slices"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
@@ -155,4 +156,144 @@ func NewRoundData(roundID, answer, startedAt, updatedAt, answeredInRound *big.In
 		UpdatedAt:       updatedAt,
 		AnsweredInRound: answeredInRound,
 	}
+}
+
+// Price pairs a feed's raw round with the decimals its Answer is scaled by; it reports what the feed said, not whether it is fresh or positive.
+type Price struct {
+	Round    *RoundData
+	Decimals uint8
+}
+
+// NewPrice checks round and returns a Price that borrows it, with ErrNoDataPresent for a zero UpdatedAt; round and decimals must come from the same proxy.
+func NewPrice(round *RoundData, decimals uint8) (*Price, error) {
+	if round == nil {
+		return nil, fmt.Errorf("chainlinkfeeds: newPrice: %w: round is nil", bind.ErrInvalidRequest)
+	}
+	if !ops.IsInt(round.Answer, 256) {
+		return nil, fmt.Errorf("chainlinkfeeds: newPrice: %w: answer is nil or not an int256", bind.ErrInvalidRequest)
+	}
+	if !ops.IsUint(round.UpdatedAt, 256) {
+		return nil, fmt.Errorf("chainlinkfeeds: newPrice: %w: updatedAt is nil or not a uint256", bind.ErrInvalidRequest)
+	}
+	if round.UpdatedAt.Sign() == 0 {
+		return nil, fmt.Errorf("chainlinkfeeds: newPrice: %w: round has zero updatedAt", ErrNoDataPresent)
+	}
+	return &Price{
+		Round:    round,
+		Decimals: decimals,
+	}, nil
+}
+
+// Rat returns a new Answer / 10^Decimals, keeping the sign.
+func (p *Price) Rat() (*big.Rat, error) {
+	if p == nil || p.Round == nil {
+		return nil, fmt.Errorf("chainlinkfeeds: price: %w: price or round is nil", bind.ErrInvalidRequest)
+	}
+	r, err := ops.ToRat(p.Round.Answer, p.Decimals)
+	if err != nil {
+		return nil, fmt.Errorf("chainlinkfeeds: price: %w", err)
+	}
+	return r, nil
+}
+
+// DecimalString returns Answer / 10^Decimals as an exact decimal string with trailing fraction zeros removed and no unit.
+func (p *Price) DecimalString() (string, error) {
+	if p == nil || p.Round == nil {
+		return "", fmt.Errorf("chainlinkfeeds: price: %w: price or round is nil", bind.ErrInvalidRequest)
+	}
+	s, err := ops.FormatUnits(p.Round.Answer, p.Decimals)
+	if err != nil {
+		return "", fmt.Errorf("chainlinkfeeds: price: %w", err)
+	}
+	return s, nil
+}
+
+// PriceResult is one proxy's row in DecodePrices: exactly one of Price and Err is set.
+type PriceResult struct {
+	Proxy *types.Address
+	Price *Price
+	Err   error
+}
+
+// RoundResult is one proxy's row in DecodeLatestRoundDataBatch: exactly one of Round and Err is set.
+type RoundResult struct {
+	Proxy *types.Address
+	Round *RoundData
+	Err   error
+}
+
+// PricesRequest is Prices' input: Proxies read through Multicall3 at Multicall.
+type PricesRequest struct {
+	Multicall    *types.Address
+	Proxies      []types.Address
+	AllowFailure bool
+}
+
+// NewPricesRequest returns a PricesRequest holding its own copy of proxies, so later edits to the caller's slice do not shift the rows.
+func NewPricesRequest(multicall *types.Address, proxies []types.Address, allowFailure bool) *PricesRequest {
+	return &PricesRequest{
+		Multicall:    multicall,
+		Proxies:      slices.Clone(proxies),
+		AllowFailure: allowFailure,
+	}
+}
+
+func (r *PricesRequest) Validate() error {
+	if r == nil {
+		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Multicall == nil {
+		return fmt.Errorf("%w: multicall is nil", bind.ErrInvalidRequest)
+	}
+
+	if len(r.Proxies) == 0 {
+		return fmt.Errorf("%w: proxies is empty", bind.ErrInvalidRequest)
+	}
+
+	for i := range r.Proxies {
+		if r.Proxies[i].IsZero() {
+			return fmt.Errorf("%w: proxies[%d] is the zero address", bind.ErrInvalidRequest, i)
+		}
+	}
+
+	return nil
+}
+
+// LatestRoundDataBatchRequest is LatestRoundDataBatch's input: Proxies read through Multicall3 at Multicall.
+type LatestRoundDataBatchRequest struct {
+	Multicall    *types.Address
+	Proxies      []types.Address
+	AllowFailure bool
+}
+
+// NewLatestRoundDataBatchRequest returns a LatestRoundDataBatchRequest holding its own copy of proxies.
+func NewLatestRoundDataBatchRequest(multicall *types.Address, proxies []types.Address, allowFailure bool) *LatestRoundDataBatchRequest {
+	return &LatestRoundDataBatchRequest{
+		Multicall:    multicall,
+		Proxies:      slices.Clone(proxies),
+		AllowFailure: allowFailure,
+	}
+}
+
+func (r *LatestRoundDataBatchRequest) Validate() error {
+	if r == nil {
+		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Multicall == nil {
+		return fmt.Errorf("%w: multicall is nil", bind.ErrInvalidRequest)
+	}
+
+	if len(r.Proxies) == 0 {
+		return fmt.Errorf("%w: proxies is empty", bind.ErrInvalidRequest)
+	}
+
+	for i := range r.Proxies {
+		if r.Proxies[i].IsZero() {
+			return fmt.Errorf("%w: proxies[%d] is the zero address", bind.ErrInvalidRequest, i)
+		}
+	}
+
+	return nil
 }

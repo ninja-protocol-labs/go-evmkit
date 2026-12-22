@@ -27,6 +27,8 @@ packages:
     interfaces:
       IAggregatorV3:
       IAggregatorV3Reader:
+      IAggregatorV3Batcher:
+      IAggregatorV3BatchReader:
   github.com/ninja-protocol-labs/go-evmkit/protocols/ens/defaultreverseregistrar:
     config:
       all: true
