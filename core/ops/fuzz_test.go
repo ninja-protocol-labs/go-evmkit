@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"math/big"
 	"math/bits"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -450,5 +451,126 @@ func FuzzPow10(f *testing.F) {
 	f.Fuzz(func(t *testing.T, n uint16) {
 		v := Pow10(uint(n % 2000))
 		require.Equal(t, "1"+strings.Repeat("0", int(n%2000)), v.String())
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzUnitsRoundTrip$' -fuzztime=10s ./core/ops
+func FuzzUnitsRoundTrip(f *testing.F) {
+	f.Add([]byte{}, uint8(0), false)
+	f.Add([]byte{0x01}, uint8(18), true)
+	f.Add(MaxUint(256).Bytes(), uint8(255), false)
+	f.Add([]byte{0x12, 0xc4, 0xb0}, uint8(6), true)
+	f.Fuzz(func(t *testing.T, b []byte, d uint8, neg bool) {
+		if len(b) > 32 {
+			b = b[:32]
+		}
+		x := new(big.Int).SetBytes(b)
+		short, err := FormatUnits(x, d)
+		require.NoError(t, err)
+		fixed, err := FormatUnitsFixed(x, d)
+		require.NoError(t, err)
+		back, err := ParseUnits(short, d)
+		require.NoError(t, err, "%s d=%d", short, d)
+		require.Zero(t, x.Cmp(back))
+		back, err = ParseUnits(fixed, d)
+		require.NoError(t, err, "%s d=%d", fixed, d)
+		require.Zero(t, x.Cmp(back))
+		r, err := ToRat(x, d)
+		require.NoError(t, err)
+		require.Zero(t, r.Cmp(new(big.Rat).SetFrac(x, Pow10(uint(d)))))
+		if neg && x.Sign() != 0 {
+			n := new(big.Int).Neg(x)
+			nshort, err := FormatUnits(n, d)
+			require.NoError(t, err)
+			require.Equal(t, "-"+short, nshort)
+			nfixed, err := FormatUnitsFixed(n, d)
+			require.NoError(t, err)
+			require.Equal(t, "-"+fixed, nfixed)
+			_, err = ParseUnits(nshort, d)
+			require.ErrorIs(t, err, ErrUnitsSyntax)
+		}
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzParseUnits$' -fuzztime=10s ./core/ops
+func FuzzParseUnits(f *testing.F) {
+	f.Add("1.23", uint8(6))
+	f.Add("01", uint8(0))
+	f.Add("1.0", uint8(0))
+	f.Add("1e9", uint8(18))
+	f.Add("0.000000000000000001", uint8(18))
+	f.Add("115792089237316195423570985008687907853269984665640564039457584007913129639936", uint8(0))
+	f.Add("115792089237316195423570985008687907853269984665640564039457.584007913129639935", uint8(18))
+	grammar := regexp.MustCompile(`^(0|[1-9][0-9]*)(\.[0-9]+)?$`)
+	limit := new(big.Rat).SetInt(Pow2(256))
+	f.Fuzz(func(t *testing.T, s string, d uint8) {
+		x, err := ParseUnits(s, d)
+		_, frac, _ := strings.Cut(s, ".")
+		switch {
+		case len(s) > 334:
+			require.ErrorIs(t, err, ErrUnitsRange, "%q", s)
+		case !grammar.MatchString(s):
+			require.ErrorIs(t, err, ErrUnitsSyntax, "%q", s)
+		case len(frac) > int(d):
+			require.ErrorIs(t, err, ErrUnitsPrecision, "%q d=%d", s, d)
+		default:
+			r, ok := new(big.Rat).SetString(s)
+			require.True(t, ok, "%q", s)
+			r.Mul(r, new(big.Rat).SetInt(Pow10(uint(d))))
+			require.True(t, r.IsInt())
+			if r.Cmp(limit) >= 0 {
+				require.ErrorIs(t, err, ErrUnitsRange, "%q d=%d", s, d)
+				break
+			}
+			require.NoError(t, err, "%q d=%d", s, d)
+			require.Zero(t, r.Num().Cmp(x), "%q d=%d", s, d)
+			fixed, err := FormatUnitsFixed(x, d)
+			require.NoError(t, err)
+			back, err := ParseUnits(fixed, d)
+			require.NoError(t, err)
+			require.Zero(t, x.Cmp(back))
+			return
+		}
+		require.Nil(t, x)
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzFormatUnits$' -fuzztime=10s ./core/ops
+func FuzzFormatUnits(f *testing.F) {
+	f.Add([]byte{}, uint8(0), false)
+	f.Add([]byte{0x05}, uint8(2), true)
+	f.Add(MaxUint(256).Bytes(), uint8(18), false)
+	f.Add(Pow2(300).Bytes(), uint8(255), true)
+	f.Fuzz(func(t *testing.T, b []byte, d uint8, neg bool) {
+		if len(b) > 64 {
+			b = b[:64]
+		}
+		x := new(big.Int).SetBytes(b)
+		if neg {
+			x.Neg(x)
+		}
+		orig := new(big.Int).Set(x)
+		r := new(big.Rat).SetFrac(x, Pow10(uint(d)))
+		fixed, err := FormatUnitsFixed(x, d)
+		require.NoError(t, err)
+		require.Equal(t, r.FloatString(int(d)), fixed)
+		short, err := FormatUnits(x, d)
+		require.NoError(t, err)
+		require.True(t, strings.HasPrefix(fixed, short))
+		require.False(t, strings.HasSuffix(short, "."))
+		if strings.Contains(short, ".") {
+			require.False(t, strings.HasSuffix(short, "0"), short)
+		}
+		parsed, ok := new(big.Rat).SetString(short)
+		require.True(t, ok, short)
+		require.Zero(t, parsed.Cmp(r), short)
+		got, err := ToRat(x, d)
+		require.NoError(t, err)
+		require.Zero(t, got.Cmp(r))
+		require.Zero(t, orig.Cmp(x))
+		if x.Sign() < 0 || !IsUint(x, 256) {
+			_, err = ParseUnits(short, d)
+			require.Error(t, err)
+		}
 	})
 }

@@ -1,4 +1,4 @@
-// Package ops holds the integer and byte helpers shared by the codecs and contract clients.
+// Package ops holds the integer, byte and decimal-unit helpers shared by the codecs and contract clients.
 package ops
 
 import "math/big"
