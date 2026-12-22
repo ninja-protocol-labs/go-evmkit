@@ -130,7 +130,7 @@ func (r *Registry) Parse(s string) (*ChainAddress, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrInvalidChainAddress, err)
 	}
-	if len(hex) != 42 || !strings.HasPrefix(hex, "0x") {
+	if !ops.IsHexBytes(hex, types.AddressLength) {
 		return nil, fmt.Errorf("%w: address %q is not 0x followed by 40 hex digits", ErrInvalidChainAddress, hex)
 	}
 	address, err := types.NewAddressFromHex(hex)

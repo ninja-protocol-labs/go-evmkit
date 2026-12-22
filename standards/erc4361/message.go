@@ -244,7 +244,7 @@ func (m *Message) Sign(signer core.Signer) (*types.Signature, error) {
 
 // parseAddress accepts all-lowercase or all-uppercase hex, and mixed case only when it is the EIP-55 checksum.
 func parseAddress(s string) (*types.Address, error) {
-	if len(s) != 42 || !strings.HasPrefix(s, "0x") {
+	if !ops.IsHexBytes(s, types.AddressLength) {
 		return nil, fmt.Errorf("%w: address %q is not 0x followed by 40 hex digits", ErrInvalidMessage, s)
 	}
 	address, err := types.NewAddressFromHex(s)

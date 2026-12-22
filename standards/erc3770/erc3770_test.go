@@ -115,7 +115,7 @@ func TestParseRejects(t *testing.T) {
 	got, err := Parse("eth:0xZb5801a7D398351b8bE11C439e05C5B3259aeC9B")
 	require.Nil(t, got)
 	require.ErrorIs(t, err, ErrInvalidChainAddress)
-	require.ErrorContains(t, err, `invalid chain-specific address: address "0xZb5801a7D398351b8bE11C439e05C5B3259aeC9B": types: invalid address hex: `)
+	require.EqualError(t, err, `invalid chain-specific address: address "0xZb5801a7D398351b8bE11C439e05C5B3259aeC9B" is not 0x followed by 40 hex digits`)
 }
 
 func TestFormat(t *testing.T) {

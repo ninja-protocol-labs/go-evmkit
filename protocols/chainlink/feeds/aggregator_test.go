@@ -18,6 +18,7 @@ type AggregatorSuite struct {
 	suite.Suite
 
 	RPCURL       string
+	ChainID      uint64
 	ETHUSDHex    string
 	BTCUSDHex    string
 	USDCUSDHex   string
@@ -46,6 +47,7 @@ func TestAggregatorSuite(t *testing.T) {
 
 	suite.Run(t, &AggregatorSuite{
 		RPCURL:       c.RPCURL,
+		ChainID:      uint64(c.Constant.ChainID),
 		ETHUSDHex:    c.Addresses.Protocol.Chainlink.Feeds.ETHUSD,
 		BTCUSDHex:    c.Addresses.Protocol.Chainlink.Feeds.BTCUSD,
 		USDCUSDHex:   c.Addresses.Protocol.Chainlink.Feeds.USDCUSD,
@@ -587,4 +589,38 @@ func (s *AggregatorSuite) Test18GetRoundDataBatchMatchesSingleReads() {
 	}
 	s.T().Logf("\tFuture: %v", future.Err)
 	s.T().Logf("\tUnknown phase: %v", unknown.Err)
+}
+
+func (s *AggregatorSuite) Test19HashPinMatchesNumberPinOnTheRightChain() {
+	s.Require().NoError(bind.CheckChainID(s.T().Context(), s.client, s.ChainID))
+	mismatch := bind.CheckChainID(s.T().Context(), s.client, s.ChainID+1)
+	s.Require().ErrorIs(mismatch, bind.ErrChainMismatch)
+
+	byNumber, err := bind.PinBlock(s.T().Context(), s.client, nil)
+	s.Require().NoError(err)
+	byHash, err := bind.PinBlockHash(s.T().Context(), s.client, byNumber)
+	s.Require().NoError(err)
+	s.Require().Len(byHash.Block, 66)
+	latestHash, err := bind.PinBlockHash(s.T().Context(), s.client, nil)
+	s.Require().NoError(err)
+	s.Require().Len(latestHash.Block, 66)
+
+	numberRound, err := s.aggregator.LatestRoundData(s.T().Context(), byNumber, NewLatestRoundDataRequest(s.ethUSD))
+	s.Require().NoError(err)
+	hashRound, err := s.aggregator.LatestRoundData(s.T().Context(), byHash, NewLatestRoundDataRequest(s.ethUSD))
+	s.Require().NoError(err)
+	s.Require().Equal(numberRound, hashRound)
+	if s.multicall != nil {
+		numberPrices, err := s.aggregator.Prices(s.T().Context(), byNumber, NewPricesRequest(s.multicall, s.feeds, true))
+		s.Require().NoError(err)
+		hashPrices, err := s.aggregator.Prices(s.T().Context(), byHash, NewPricesRequest(s.multicall, s.feeds, true))
+		s.Require().NoError(err)
+		s.Require().Equal(numberPrices, hashPrices)
+	}
+
+	s.T().Logf("AggregatorV3 Test19HashPinMatchesNumberPinOnTheRightChain Result")
+	s.T().Logf("\tChain: %d, mismatch: %v", s.ChainID, mismatch)
+	s.T().Logf("\tBlock %s = %s", byNumber.Block, byHash.Block)
+	s.T().Logf("\tLatest hash: %s", latestHash.Block)
+	s.T().Logf("\tETH/USD: roundId=%s answer=%s", hashRound.RoundID, hashRound.Answer)
 }

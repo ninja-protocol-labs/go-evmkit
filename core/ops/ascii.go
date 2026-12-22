@@ -76,6 +76,11 @@ func IsHexInt[T Signed](s string) bool {
 	return magnitude < limit
 }
 
+// IsHexBytes reports whether s is 0x followed by exactly 2n hex digits, the text form of n bytes.
+func IsHexBytes(s string, n int) bool {
+	return n > 0 && len(s) == 2+2*n && IsHexString(s)
+}
+
 // IsHexString reports whether s is a lowercase 0x prefix followed by at least one hex digit.
 func IsHexString(s string) bool {
 	if len(s) < 3 || s[0] != '0' || s[1] != 'x' {
