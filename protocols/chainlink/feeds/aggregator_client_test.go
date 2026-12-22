@@ -596,3 +596,98 @@ func TestSequencerStatusFailures(t *testing.T) {
 	require.Nil(t, s)
 	require.ErrorContains(t, err, "dial tcp: refused")
 }
+
+func TestBatchReaderGetRoundDataBatchSendsOneCall(t *testing.T) {
+	multicall := types.MustNewAddressFromHex("0xcA11bde05977b3631167028862bE2a173976CA11")
+	eth := types.MustNewAddressFromHex("0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419")
+	opts := bind.NewCallOptions().WithBlock("0x1b4")
+	queries := []RoundQuery{NewRoundQuery(eth, big.NewInt(5)), NewRoundQuery(eth, big.NewInt(4))}
+
+	round, err := getRoundDataFn.EncodeReturn(big.NewInt(5), big.NewInt(300012345678), big.NewInt(1), big.NewInt(2), big.NewInt(5))
+	require.NoError(t, err)
+	result, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Tuple(abi.Bool, abi.Bytes))), []any{
+		[]any{true, round}, []any{true, round},
+	})
+	require.NoError(t, err)
+	calldata, err := EncodeGetRoundDataBatch(queries, true)
+	require.NoError(t, err)
+
+	cli := mocks.NewClient(t)
+	cli.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		params := e.Params.([]any)
+		call := params[0].(*rpc.CallArgs)
+		require.Equal(t, multicall.String(), call.To)
+		require.Equal(t, encoding.Hex.EncodePrefixed(calldata), call.Data)
+		require.Equal(t, "0x1b4", params[1])
+		*e.Result.(*string) = encoding.Hex.EncodePrefixed(result)
+		return nil
+	}).Once()
+
+	rows, err := NewAggregatorV3BatchReader(cli).GetRoundDataBatch(t.Context(), opts, NewGetRoundDataBatchRequest(multicall, queries, true))
+	require.NoError(t, err)
+	require.Len(t, rows, 2)
+	require.Equal(t, "300012345678", rows[0].Round.Answer.String())
+	require.Nil(t, rows[1].Round)
+	require.ErrorIs(t, rows[1].Err, ErrRoundMismatch)
+}
+
+func TestBatchReaderGetRoundDataBatchRejects(t *testing.T) {
+	multicall := types.MustNewAddressFromHex("0xcA11bde05977b3631167028862bE2a173976CA11")
+	eth := types.MustNewAddressFromHex("0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419")
+	r := NewAggregatorV3BatchReader(mocks.NewClient(t))
+
+	for _, req := range []*GetRoundDataBatchRequest{
+		nil,
+		NewGetRoundDataBatchRequest(nil, []RoundQuery{NewRoundQuery(eth, big.NewInt(1))}, true),
+		NewGetRoundDataBatchRequest(multicall, nil, true),
+		NewGetRoundDataBatchRequest(multicall, []RoundQuery{NewRoundQuery(eth, big.NewInt(1)), NewRoundQuery(nil, big.NewInt(1))}, true),
+		NewGetRoundDataBatchRequest(multicall, []RoundQuery{NewRoundQuery(eth, nil)}, true),
+	} {
+		rows, err := r.GetRoundDataBatch(t.Context(), nil, req)
+		require.Nil(t, rows)
+		require.ErrorIs(t, err, bind.ErrInvalidRequest)
+		require.ErrorContains(t, err, "chainlinkfeeds: getRoundDataBatch: ")
+	}
+
+	cli := mocks.NewClient(t)
+	cli.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted"}).Once()
+	rows, err := NewAggregatorV3BatchReader(cli).GetRoundDataBatch(t.Context(), nil, NewGetRoundDataBatchRequest(multicall, []RoundQuery{NewRoundQuery(eth, big.NewInt(1))}, false))
+	require.Nil(t, rows)
+	require.ErrorIs(t, err, ErrReverted)
+
+	cli = mocks.NewClient(t)
+	cli.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		*e.Result.(*string) = "0x01"
+		return nil
+	}).Once()
+	rows, err = NewAggregatorV3BatchReader(cli).GetRoundDataBatch(t.Context(), nil, NewGetRoundDataBatchRequest(multicall, []RoundQuery{NewRoundQuery(eth, big.NewInt(1))}, true))
+	require.Nil(t, rows)
+	require.ErrorIs(t, err, rpc.ErrInvalidResponse)
+}
+
+func TestNewGetRoundDataBatchRequestCopiesQueries(t *testing.T) {
+	multicall := types.MustNewAddressFromHex("0xcA11bde05977b3631167028862bE2a173976CA11")
+	eth := types.MustNewAddressFromHex("0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419")
+	roundID := big.NewInt(7)
+	q := NewRoundQuery(eth, roundID)
+	roundID.SetInt64(8)
+	require.Equal(t, "7", q.RoundID.String())
+	require.True(t, q.Proxy.Equal(eth))
+
+	queries := []RoundQuery{q}
+	req := NewGetRoundDataBatchRequest(multicall, queries, true)
+	queries[0].RoundID.SetInt64(9)
+	queries[0].Proxy = types.Address{}
+	require.Equal(t, "7", req.Queries[0].RoundID.String())
+	require.True(t, req.Queries[0].Proxy.Equal(eth))
+	require.True(t, req.AllowFailure)
+	require.Nil(t, NewGetRoundDataBatchRequest(multicall, nil, true).Queries)
+	require.Empty(t, NewGetRoundDataBatchRequest(multicall, []RoundQuery{}, true).Queries)
+
+	c := req.Queries[0].Copy()
+	c.RoundID.SetInt64(10)
+	require.Equal(t, "7", req.Queries[0].RoundID.String())
+	require.Nil(t, RoundQuery{}.Copy().RoundID)
+	require.ErrorIs(t, RoundQuery{}.Validate(), bind.ErrInvalidRequest)
+	require.NoError(t, req.Queries[0].Validate())
+}

@@ -537,3 +537,54 @@ func (s *AggregatorSuite) Test17SequencerAndPricesInOneAggregate() {
 		s.T().Logf("\t%s: %s", p.Proxy, v)
 	}
 }
+
+func (s *AggregatorSuite) Test18GetRoundDataBatchMatchesSingleReads() {
+	if s.multicall == nil {
+		s.T().Skip("testenv: no Multicall3 configured for this network")
+	}
+	opts, err := bind.PinBlock(s.T().Context(), s.client, nil)
+	s.Require().NoError(err)
+
+	latest, err := s.aggregator.LatestRoundDataBatch(s.T().Context(), opts, NewLatestRoundDataBatchRequest(s.multicall, s.feeds, false))
+	s.Require().NoError(err)
+	queries := make([]RoundQuery, 0, 2*len(latest)+2)
+	for _, row := range latest {
+		s.Require().NoError(row.Err)
+		queries = append(queries, NewRoundQuery(row.Proxy, row.Round.RoundID))
+		queries = append(queries, NewRoundQuery(row.Proxy, new(big.Int).Sub(row.Round.RoundID, big.NewInt(1))))
+	}
+	futureID := new(big.Int).Add(latest[0].Round.RoundID, big.NewInt(1_000_000))
+	unknownID := new(big.Int).Or(new(big.Int).Lsh(big.NewInt(0xffff), 64), big.NewInt(1))
+	queries = append(queries, NewRoundQuery(s.ethUSD, futureID), NewRoundQuery(s.ethUSD, unknownID))
+
+	rows, err := s.aggregator.GetRoundDataBatch(s.T().Context(), opts, NewGetRoundDataBatchRequest(s.multicall, queries, true))
+	s.Require().NoError(err)
+	s.Require().Len(rows, len(queries))
+	for i := range latest {
+		s.Require().NoError(rows[2*i].Err)
+		s.Require().Equal(latest[i].Round, rows[2*i].Round)
+		s.Require().NoError(rows[2*i+1].Err)
+		single, err := s.aggregator.GetRoundData(s.T().Context(), opts, NewGetRoundDataRequest(&queries[2*i+1].Proxy, queries[2*i+1].RoundID))
+		s.Require().NoError(err)
+		s.Require().Equal(single, rows[2*i+1].Round)
+		s.Require().LessOrEqual(rows[2*i+1].Round.UpdatedAt.Cmp(rows[2*i].Round.UpdatedAt), 0)
+	}
+	future := rows[len(rows)-2]
+	s.Require().Nil(future.Round)
+	s.Require().ErrorIs(future.Err, ErrNoDataPresent)
+	unknown := rows[len(rows)-1]
+	s.Require().Nil(unknown.Round)
+	s.Require().ErrorIs(unknown.Err, ErrReverted)
+
+	strict, err := s.aggregator.GetRoundDataBatch(s.T().Context(), opts, NewGetRoundDataBatchRequest(s.multicall, queries[len(queries)-1:], false))
+	s.Require().Nil(strict)
+	s.Require().ErrorIs(err, ErrReverted)
+
+	s.T().Logf("AggregatorV3 Test18GetRoundDataBatchMatchesSingleReads Result")
+	s.T().Logf("\tBlock: %s", opts.Block)
+	for i := range latest {
+		s.T().Logf("\t%s: latest=%s answer=%s previous=%s answer=%s", latest[i].Proxy, rows[2*i].Round.RoundID, rows[2*i].Round.Answer, rows[2*i+1].Round.RoundID, rows[2*i+1].Round.Answer)
+	}
+	s.T().Logf("\tFuture: %v", future.Err)
+	s.T().Logf("\tUnknown phase: %v", unknown.Err)
+}

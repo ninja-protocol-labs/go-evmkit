@@ -528,3 +528,118 @@ func TestDecodeSequencerStatus(t *testing.T) {
 	_, err = DecodeSequencerStatus(badRound)
 	require.ErrorIs(t, err, rpc.ErrInvalidResponse)
 }
+
+func TestEncodeGetRoundDataBatch(t *testing.T) {
+	eth := types.MustNewAddressFromHex("0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419")
+	usdc := types.MustNewAddressFromHex("0x8fFfFfd4AfB6115b954Bd326cbe7B4BA576818f6")
+	latest := new(big.Int).Or(new(big.Int).Lsh(big.NewInt(7), 64), big.NewInt(36348))
+	queries := []RoundQuery{
+		NewRoundQuery(eth, latest),
+		NewRoundQuery(usdc, big.NewInt(1)),
+		NewRoundQuery(eth, new(big.Int).Sub(latest, big.NewInt(1))),
+	}
+
+	got, err := EncodeGetRoundDataBatch(queries, true)
+	require.NoError(t, err)
+	want := multicall3.NewCalls3()
+	for _, q := range queries {
+		calldata, err := EncodeGetRoundData(q.RoundID)
+		require.NoError(t, err)
+		want.Add(&q.Proxy, true, calldata)
+	}
+	wantData, err := multicall3.EncodeAggregate3(want)
+	require.NoError(t, err)
+	require.Equal(t, wantData, got)
+	require.Len(t, got, 68+224*len(queries))
+
+	strict, err := EncodeGetRoundDataBatch(queries, false)
+	require.NoError(t, err)
+	require.NotEqual(t, got, strict)
+}
+
+func TestEncodeGetRoundDataBatchRejects(t *testing.T) {
+	eth := types.MustNewAddressFromHex("0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419")
+
+	_, err := EncodeGetRoundDataBatch(nil, true)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	_, err = EncodeGetRoundDataBatch([]RoundQuery{NewRoundQuery(eth, big.NewInt(1)), NewRoundQuery(nil, big.NewInt(1))}, true)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.ErrorContains(t, err, "queries[1]")
+	_, err = EncodeGetRoundDataBatch([]RoundQuery{NewRoundQuery(eth, nil)}, true)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.ErrorContains(t, err, "roundId is nil")
+	_, err = EncodeGetRoundDataBatch([]RoundQuery{NewRoundQuery(eth, big.NewInt(-1))}, true)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	_, err = EncodeGetRoundDataBatch([]RoundQuery{NewRoundQuery(eth, new(big.Int).Lsh(big.NewInt(1), 80))}, true)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.ErrorContains(t, err, "uint80")
+}
+
+func TestDecodeGetRoundDataBatch(t *testing.T) {
+	a := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	b := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+	queries := []RoundQuery{
+		NewRoundQuery(a, big.NewInt(9)),
+		NewRoundQuery(a, big.NewInt(8)),
+		NewRoundQuery(b, big.NewInt(9)),
+		NewRoundQuery(b, big.NewInt(10)),
+		NewRoundQuery(a, big.NewInt(11)),
+		NewRoundQuery(b, big.NewInt(9)),
+	}
+
+	round9, err := getRoundDataFn.EncodeReturn(big.NewInt(9), big.NewInt(99980000), big.NewInt(5), big.NewInt(6), big.NewInt(9))
+	require.NoError(t, err)
+	zeroUpdated, err := getRoundDataFn.EncodeReturn(big.NewInt(10), big.NewInt(0), big.NewInt(0), big.NewInt(0), big.NewInt(0))
+	require.NoError(t, err)
+	reasonArgs, err := abi.Pack(abi.NewTypes(abi.String), "No data present")
+	require.NoError(t, err)
+	noData := append([]byte{0x08, 0xc3, 0x79, 0xa0}, reasonArgs...)
+	data, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Tuple(abi.Bool, abi.Bytes))), []any{
+		[]any{true, round9},
+		[]any{true, round9},
+		[]any{true, append(append([]byte{}, round9...), 0x00)},
+		[]any{true, zeroUpdated},
+		[]any{false, noData},
+		[]any{false, []byte{0xde, 0xad}},
+	})
+	require.NoError(t, err)
+
+	rows, err := DecodeGetRoundDataBatch(queries, data)
+	require.NoError(t, err)
+	require.Len(t, rows, len(queries))
+	for i, row := range rows {
+		require.True(t, row.Proxy.Equal(&queries[i].Proxy))
+		require.True(t, (row.Round == nil) != (row.Err == nil), "row %d", i)
+	}
+	require.Equal(t, "99980000", rows[0].Round.Answer.String())
+	require.Equal(t, "9", rows[0].Round.RoundID.String())
+	require.ErrorIs(t, rows[1].Err, ErrRoundMismatch)
+	require.ErrorContains(t, rows[1].Err, "queries[1]")
+	require.ErrorContains(t, rows[1].Err, "round 8")
+	require.ErrorContains(t, rows[1].Err, "got round 9")
+	require.ErrorIs(t, rows[2].Err, rpc.ErrInvalidResponse)
+	require.ErrorContains(t, rows[2].Err, "161 bytes")
+	require.ErrorIs(t, rows[3].Err, ErrNoDataPresent)
+	require.NotErrorIs(t, rows[3].Err, ErrRoundMismatch)
+	require.ErrorIs(t, rows[4].Err, ErrNoDataPresent)
+	require.ErrorIs(t, rows[5].Err, ErrReverted)
+	require.ErrorContains(t, rows[5].Err, "0xdead")
+}
+
+func TestDecodeGetRoundDataBatchRejectsWholeBatch(t *testing.T) {
+	a := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	round, err := getRoundDataFn.EncodeReturn(big.NewInt(1), big.NewInt(1), big.NewInt(1), big.NewInt(1), big.NewInt(1))
+	require.NoError(t, err)
+	one, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Tuple(abi.Bool, abi.Bytes))), []any{[]any{true, round}})
+	require.NoError(t, err)
+	queries := []RoundQuery{NewRoundQuery(a, big.NewInt(1)), NewRoundQuery(a, big.NewInt(1))}
+
+	rows, err := DecodeGetRoundDataBatch(queries, one)
+	require.Nil(t, rows)
+	require.ErrorIs(t, err, rpc.ErrInvalidResponse)
+	require.ErrorContains(t, err, "expected 2 results, got 1")
+
+	rows, err = DecodeGetRoundDataBatch(queries[:1], []byte{0x01})
+	require.Nil(t, rows)
+	require.ErrorIs(t, err, rpc.ErrInvalidResponse)
+}
