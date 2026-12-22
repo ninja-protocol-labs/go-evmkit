@@ -71,3 +71,53 @@ func TestHasMixedCase(t *testing.T) {
 		require.False(t, HasMixedCase(s), s)
 	}
 }
+
+func TestIsHexUint(t *testing.T) {
+	type height uint32
+	for _, s := range []string{"0x0", "0x00", "0x1b4", "0xABCdef", "0xffffffffffffffff", "0x0000ffffffffffffffff", "0x01"} {
+		require.True(t, IsHexUint[uint64](s), s)
+	}
+	for _, s := range []string{"", "0", "0x", "0X1", "1b4", "x1", "0x1g", "0x 1", "0x-1", "-0x1", "+0x1", "0x+1", "0x_1", "0x10000000000000000", "0x1ffffffffffffffff", " 0x1", "0x1 "} {
+		require.False(t, IsHexUint[uint64](s), s)
+	}
+	require.True(t, IsHexUint[uint8]("0xff"))
+	require.True(t, IsHexUint[uint8]("0x00ff"))
+	require.False(t, IsHexUint[uint8]("0x100"))
+	require.True(t, IsHexUint[uint16]("0xffff"))
+	require.False(t, IsHexUint[uint16]("0x10000"))
+	require.True(t, IsHexUint[height]("0xffffffff"))
+	require.False(t, IsHexUint[height]("0x100000000"))
+	require.True(t, IsHexUint[uint]("0xffffffffffffffff"))
+	require.True(t, IsHexUint[uintptr]("0x1"))
+}
+
+func TestIsHexInt(t *testing.T) {
+	type delta int16
+	for _, s := range []string{"0x0", "-0x0", "0x7f", "-0x80", "0x007f", "-0x0080"} {
+		require.True(t, IsHexInt[int8](s), s)
+	}
+	for _, s := range []string{"0x80", "-0x81", "0xff", "--0x1", "-", "-0x", "0x-1", "+0x1", "- 0x1", "-0X1", "-1"} {
+		require.False(t, IsHexInt[int8](s), s)
+	}
+	require.True(t, IsHexInt[delta]("0x7fff"))
+	require.True(t, IsHexInt[delta]("-0x8000"))
+	require.False(t, IsHexInt[delta]("0x8000"))
+	require.False(t, IsHexInt[delta]("-0x8001"))
+	require.True(t, IsHexInt[int32]("-0x80000000"))
+	require.False(t, IsHexInt[int32]("0x80000000"))
+	require.True(t, IsHexInt[int64]("0x7fffffffffffffff"))
+	require.True(t, IsHexInt[int64]("-0x8000000000000000"))
+	require.False(t, IsHexInt[int64]("0x8000000000000000"))
+	require.False(t, IsHexInt[int64]("-0x8000000000000001"))
+	require.False(t, IsHexInt[int64]("0x10000000000000000"))
+	require.True(t, IsHexInt[int]("-0x1"))
+}
+
+func TestIsHexString(t *testing.T) {
+	for _, s := range []string{"0x0", "0x00", "0xdeadBEEF", "0x88e96d4537bea4d9c05d12549907b32561d3bf31f45aae734cdc119f13406cb6"} {
+		require.True(t, IsHexString(s), s)
+	}
+	for _, s := range []string{"", "0", "0x", "0X1", "x1", "1b4", "0x1g", "0x 1", "-0x1", "0x-1", " 0x1", "0x1 "} {
+		require.False(t, IsHexString(s), s)
+	}
+}

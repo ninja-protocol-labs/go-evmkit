@@ -1,5 +1,11 @@
 package ops
 
+import (
+	"strconv"
+	"strings"
+	"unsafe"
+)
+
 // IsDigit reports whether c is an ASCII digit, 0x30 ('0') through 0x39 ('9').
 func IsDigit(c byte) bool {
 	return c >= 0x30 && c <= 0x39
@@ -39,6 +45,48 @@ func IsDigits(s string) bool {
 		}
 	}
 	return len(s) > 0
+}
+
+// IsHexUint reports whether s is a lowercase-0x-prefixed hex number that fits in T, ignoring leading zeros, as JSON-RPC quantities are written.
+func IsHexUint[T Unsigned](s string) bool {
+	if !IsHexString(s) {
+		return false
+	}
+	_, err := strconv.ParseUint(s[2:], 16, 8*int(unsafe.Sizeof(T(0))))
+	return err == nil
+}
+
+// IsHexInt reports whether s is a lowercase-0x-prefixed hex number, optionally after one '-', that fits in T.
+func IsHexInt[T Signed](s string) bool {
+	neg := strings.HasPrefix(s, "-")
+	if neg {
+		s = s[1:]
+	}
+	if !IsHexString(s) {
+		return false
+	}
+	magnitude, err := strconv.ParseUint(s[2:], 16, 64)
+	if err != nil {
+		return false
+	}
+	limit := uint64(1) << (8*unsafe.Sizeof(T(0)) - 1)
+	if neg {
+		return magnitude <= limit
+	}
+	return magnitude < limit
+}
+
+// IsHexString reports whether s is a lowercase 0x prefix followed by at least one hex digit.
+func IsHexString(s string) bool {
+	if len(s) < 3 || s[0] != '0' || s[1] != 'x' {
+		return false
+	}
+	for i := 2; i < len(s); i++ {
+		if !IsHexDigit(s[i]) {
+			return false
+		}
+	}
+	return true
 }
 
 // HasMixedCase reports whether s has both an ASCII lowercase and an ASCII uppercase letter.

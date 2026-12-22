@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 	"github.com/stretchr/testify/require"
 )
 
@@ -652,5 +653,81 @@ func FuzzBigFromInteger(f *testing.F) {
 		require.True(t, BigFromUint(u).IsUint64())
 		require.Equal(t, u, BigFromUint(u).Uint64())
 		require.Equal(t, i, BigFromInt(i).Int64())
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzChunk$' -fuzztime=10s ./core/ops
+func FuzzChunk(f *testing.F) {
+	f.Add([]byte{}, 0)
+	f.Add([]byte{1, 2, 3, 4, 5, 6, 7}, 3)
+	f.Add([]byte{1}, -5)
+	f.Fuzz(func(t *testing.T, items []byte, size int) {
+		chunks := Chunk(items, size)
+		if len(items) == 0 {
+			require.Nil(t, chunks)
+			return
+		}
+		var joined []byte
+		for i, c := range chunks {
+			require.NotEmpty(t, c)
+			require.Equal(t, len(c), cap(c))
+			if size > 0 {
+				require.LessOrEqual(t, len(c), size)
+				if i < len(chunks)-1 {
+					require.Len(t, c, size)
+				}
+			}
+			joined = append(joined, c...)
+		}
+		require.Equal(t, items, joined)
+		if size <= 0 || len(items) <= size {
+			require.Len(t, chunks, 1)
+		} else {
+			require.Len(t, chunks, (len(items)+size-1)/size)
+		}
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzIsHexInteger$' -fuzztime=10s ./core/ops
+func FuzzIsHexInteger(f *testing.F) {
+	for _, s := range []string{"", "0x", "0x0", "-0x0", "0x1b4", "0X1", "0xff", "-0x80", "0x80", "0xffffffffffffffff", "0x10000000000000000", "-0x8000000000000000", "0x0000ffffffffffffffff", "0x0x1", "1b4", "--0x1"} {
+		f.Add(s)
+	}
+	f.Fuzz(func(t *testing.T, s string) {
+		_, err := encoding.Hex.DecodeUint64(s)
+		require.Equal(t, err == nil && strings.HasPrefix(s, "0x"), IsHexUint[uint64](s), "%q", s)
+		require.Equal(t, regexp.MustCompile(`^0x[0-9a-fA-F]+$`).MatchString(s), IsHexString(s), "%q", s)
+
+		body, neg := strings.CutPrefix(s, "-")
+		digits, prefixed := strings.CutPrefix(body, "0x")
+		well := prefixed && len(digits) > 0
+		for i := range len(digits) {
+			well = well && IsHexDigit(digits[i])
+		}
+		var v *big.Int
+		if well {
+			v, _ = new(big.Int).SetString(digits, 16)
+			if neg {
+				v.Neg(v)
+			}
+		}
+		for _, bits := range []uint{8, 16, 32, 64} {
+			inUint := well && !neg && IsUint(v, bits)
+			inInt := well && IsInt(v, bits)
+			switch bits {
+			case 8:
+				require.Equal(t, inUint, IsHexUint[uint8](s), "%q", s)
+				require.Equal(t, inInt, IsHexInt[int8](s), "%q", s)
+			case 16:
+				require.Equal(t, inUint, IsHexUint[uint16](s), "%q", s)
+				require.Equal(t, inInt, IsHexInt[int16](s), "%q", s)
+			case 32:
+				require.Equal(t, inUint, IsHexUint[uint32](s), "%q", s)
+				require.Equal(t, inInt, IsHexInt[int32](s), "%q", s)
+			case 64:
+				require.Equal(t, inUint, IsHexUint[uint64](s), "%q", s)
+				require.Equal(t, inInt, IsHexInt[int64](s), "%q", s)
+			}
+		}
 	})
 }
