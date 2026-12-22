@@ -643,3 +643,51 @@ func TestDecodeGetRoundDataBatchRejectsWholeBatch(t *testing.T) {
 	require.Nil(t, rows)
 	require.ErrorIs(t, err, rpc.ErrInvalidResponse)
 }
+
+func TestEncodeProxyReads(t *testing.T) {
+	require.Equal(t, []byte{0x24, 0x5a, 0x7b, 0xfc}, EncodeAggregator())
+	require.Equal(t, []byte{0x58, 0x30, 0x3b, 0x10}, EncodePhaseID())
+	require.Equal(t, []byte{0xe8, 0xc4, 0xbe, 0x30}, EncodeProposedAggregator())
+
+	data, err := EncodePhaseAggregators(7)
+	require.NoError(t, err)
+	require.Equal(t, "0xc15973040000000000000000000000000000000000000000000000000000000000000007", encoding.Hex.EncodePrefixed(data))
+}
+
+func TestDecodeProxyReads(t *testing.T) {
+	agg := types.MustNewAddressFromHex("0x7d4E742018fb52E48b08BE73d041C18B21de6Fb5")
+	word, err := abi.Pack(abi.NewTypes(abi.Address), agg)
+	require.NoError(t, err)
+
+	got, err := DecodeAggregator(word)
+	require.NoError(t, err)
+	require.Equal(t, agg, got)
+	got, err = DecodePhaseAggregators(word)
+	require.NoError(t, err)
+	require.Equal(t, agg, got)
+	got, err = DecodeProposedAggregator(make([]byte, 32))
+	require.NoError(t, err)
+	require.True(t, got.IsZero())
+
+	phase, err := abi.Pack(abi.NewTypes(abi.Uint16), uint16(7))
+	require.NoError(t, err)
+	id, err := DecodePhaseID(phase)
+	require.NoError(t, err)
+	require.Equal(t, uint16(7), id)
+}
+
+func TestDecodeProxyReadsRejectGarbage(t *testing.T) {
+	wide := make([]byte, 32)
+	wide[29] = 0x01
+
+	_, err := DecodeAggregator([]byte{0x01, 0x02})
+	require.ErrorContains(t, err, "chainlinkfeeds: decodeAggregator: ")
+	_, err = DecodePhaseAggregators([]byte{0x01, 0x02})
+	require.ErrorContains(t, err, "chainlinkfeeds: decodePhaseAggregators: ")
+	_, err = DecodeProposedAggregator([]byte{0x01, 0x02})
+	require.ErrorContains(t, err, "chainlinkfeeds: decodeProposedAggregator: ")
+	_, err = DecodePhaseID([]byte{0x01, 0x02})
+	require.ErrorContains(t, err, "chainlinkfeeds: decodePhaseId: ")
+	_, err = DecodePhaseID(wide)
+	require.ErrorContains(t, err, "chainlinkfeeds: decodePhaseId: ")
+}

@@ -691,3 +691,117 @@ func TestNewGetRoundDataBatchRequestCopiesQueries(t *testing.T) {
 	require.ErrorIs(t, RoundQuery{}.Validate(), bind.ErrInvalidRequest)
 	require.NoError(t, req.Queries[0].Validate())
 }
+
+func TestProxyReadsSendCallAndDecode(t *testing.T) {
+	feed := types.MustNewAddressFromHex("0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419")
+	agg := types.MustNewAddressFromHex("0x7d4E742018fb52E48b08BE73d041C18B21de6Fb5")
+	opts := bind.NewCallOptions().WithBlock("0x1b4")
+
+	aggResult, err := aggregatorFn.EncodeReturn(agg)
+	require.NoError(t, err)
+	phaseResult, err := phaseIDFn.EncodeReturn(uint16(7))
+	require.NoError(t, err)
+	phaseAggregatorsCalldata, err := EncodePhaseAggregators(7)
+	require.NoError(t, err)
+
+	var wantCalldata, result []byte
+	cli := mocks.NewClient(t)
+	cli.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		require.Equal(t, rpc.MethodETHCall, e.Method)
+		params, ok := e.Params.([]any)
+		require.True(t, ok)
+		require.Len(t, params, 2)
+		call, ok := params[0].(*rpc.CallArgs)
+		require.True(t, ok)
+		require.Equal(t, feed.String(), call.To)
+		require.Equal(t, encoding.Hex.EncodePrefixed(wantCalldata), call.Data)
+		require.Equal(t, "0x1b4", params[1])
+		*e.Result.(*string) = encoding.Hex.EncodePrefixed(result)
+		return nil
+	}).Times(4)
+	a := NewAggregator(cli)
+
+	wantCalldata, result = EncodeAggregator(), aggResult
+	got, err := a.Aggregator(t.Context(), opts, NewAggregatorRequest(feed))
+	require.NoError(t, err)
+	require.Equal(t, agg, got)
+
+	wantCalldata, result = EncodePhaseID(), phaseResult
+	phase, err := a.PhaseID(t.Context(), opts, NewPhaseIDRequest(feed))
+	require.NoError(t, err)
+	require.Equal(t, uint16(7), phase)
+
+	wantCalldata, result = phaseAggregatorsCalldata, aggResult
+	got, err = a.PhaseAggregators(t.Context(), opts, NewPhaseAggregatorsRequest(feed, 7))
+	require.NoError(t, err)
+	require.Equal(t, agg, got)
+
+	wantCalldata, result = EncodeProposedAggregator(), make([]byte, 32)
+	got, err = a.ProposedAggregator(t.Context(), opts, NewProposedAggregatorRequest(feed))
+	require.NoError(t, err)
+	require.True(t, got.IsZero())
+}
+
+func TestProxyReadsFailures(t *testing.T) {
+	feed := types.MustNewAddressFromHex("0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419")
+
+	cli := mocks.NewClient(t)
+	cli.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x"`)}).Times(4)
+	a := NewAggregatorProxyReader(cli)
+
+	got, err := a.Aggregator(t.Context(), nil, NewAggregatorRequest(feed))
+	require.Nil(t, got)
+	require.ErrorIs(t, err, ErrReverted)
+	require.ErrorContains(t, err, "chainlinkfeeds: aggregator: reverted: ")
+	phase, err := a.PhaseID(t.Context(), nil, NewPhaseIDRequest(feed))
+	require.Zero(t, phase)
+	require.ErrorIs(t, err, ErrReverted)
+	require.ErrorContains(t, err, "chainlinkfeeds: phaseId: reverted: ")
+	got, err = a.PhaseAggregators(t.Context(), nil, NewPhaseAggregatorsRequest(feed, 1))
+	require.Nil(t, got)
+	require.ErrorIs(t, err, ErrReverted)
+	require.ErrorContains(t, err, "chainlinkfeeds: phaseAggregators: reverted: ")
+	got, err = a.ProposedAggregator(t.Context(), nil, NewProposedAggregatorRequest(feed))
+	require.Nil(t, got)
+	require.ErrorIs(t, err, ErrReverted)
+	require.ErrorContains(t, err, "chainlinkfeeds: proposedAggregator: reverted: ")
+
+	cli = mocks.NewClient(t)
+	cli.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("dial tcp: connection refused")).Once()
+	phase, err = NewAggregatorProxyReader(cli).PhaseID(t.Context(), nil, NewPhaseIDRequest(feed))
+	require.Zero(t, phase)
+	require.EqualError(t, err, "chainlinkfeeds: phaseId: dial tcp: connection refused")
+
+	for _, result := range []string{"0x", "0xzz", "0x01", "not hex"} {
+		cli = mocks.NewClient(t)
+		cli.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+			*e.Result.(*string) = result
+			return nil
+		}).Times(4)
+		a = NewAggregatorProxyReader(cli)
+
+		got, err = a.Aggregator(t.Context(), nil, NewAggregatorRequest(feed))
+		require.Nil(t, got)
+		require.ErrorContains(t, err, "chainlinkfeeds: aggregator: ")
+		phase, err = a.PhaseID(t.Context(), nil, NewPhaseIDRequest(feed))
+		require.Zero(t, phase)
+		require.ErrorContains(t, err, "chainlinkfeeds: phaseId: ")
+		got, err = a.PhaseAggregators(t.Context(), nil, NewPhaseAggregatorsRequest(feed, 1))
+		require.Nil(t, got)
+		require.ErrorContains(t, err, "chainlinkfeeds: phaseAggregators: ")
+		got, err = a.ProposedAggregator(t.Context(), nil, NewProposedAggregatorRequest(feed))
+		require.Nil(t, got)
+		require.ErrorContains(t, err, "chainlinkfeeds: proposedAggregator: ")
+	}
+
+	a = NewAggregatorProxyReader(mocks.NewClient(t))
+	_, err = a.Aggregator(t.Context(), nil, &AggregatorRequest{})
+	require.EqualError(t, err, "chainlinkfeeds: aggregator: invalid request: contract is nil")
+	_, err = a.PhaseID(t.Context(), nil, nil)
+	require.EqualError(t, err, "chainlinkfeeds: phaseId: invalid request: request is nil")
+	_, err = a.PhaseAggregators(t.Context(), nil, &PhaseAggregatorsRequest{PhaseID: 1})
+	require.EqualError(t, err, "chainlinkfeeds: phaseAggregators: invalid request: contract is nil")
+	_, err = a.ProposedAggregator(t.Context(), nil, &ProposedAggregatorRequest{})
+	require.EqualError(t, err, "chainlinkfeeds: proposedAggregator: invalid request: contract is nil")
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+}
