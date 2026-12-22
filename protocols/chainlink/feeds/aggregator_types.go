@@ -101,15 +101,20 @@ func (r *GetRoundDataRequest) Validate() error {
 		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
 	}
 
-	if r.RoundID == nil {
+	return validateRoundID(r.RoundID)
+}
+
+// validateRoundID rejects a roundId that is nil, negative or wider than uint80.
+func validateRoundID(roundID *big.Int) error {
+	if roundID == nil {
 		return fmt.Errorf("%w: roundId is nil", bind.ErrInvalidRequest)
 	}
 
-	if ops.BigIsNegative(r.RoundID) {
+	if ops.BigIsNegative(roundID) {
 		return fmt.Errorf("%w: roundId is negative", bind.ErrInvalidRequest)
 	}
 
-	if !ops.IsUint(r.RoundID, 80) {
+	if !ops.IsUint(roundID, 80) {
 		return fmt.Errorf("%w: roundId exceeds uint80", bind.ErrInvalidRequest)
 	}
 
@@ -278,7 +283,7 @@ type PriceResult struct {
 	Err   error
 }
 
-// RoundResult is one proxy's row in DecodeLatestRoundDataBatch: exactly one of Round and Err is set.
+// RoundResult is one proxy's row in DecodeLatestRoundDataBatch or DecodeGetRoundDataBatch: exactly one of Round and Err is set.
 type RoundResult struct {
 	Proxy *types.Address
 	Round *RoundData
@@ -404,6 +409,79 @@ func (r *LatestRoundDataBatchRequest) Validate() error {
 	for i := range r.Proxies {
 		if r.Proxies[i].IsZero() {
 			return fmt.Errorf("%w: proxies[%d] is the zero address", bind.ErrInvalidRequest, i)
+		}
+	}
+
+	return nil
+}
+
+// RoundQuery is one getRoundData(RoundID) read on Proxy, where RoundID is phaseId<<64 | aggregatorRoundId.
+type RoundQuery struct {
+	Proxy   types.Address
+	RoundID *big.Int
+}
+
+// NewRoundQuery returns a RoundQuery holding its own copies of proxy and roundID.
+func NewRoundQuery(proxy *types.Address, roundID *big.Int) RoundQuery {
+	q := RoundQuery{RoundID: ops.BigCopy(roundID)}
+	if proxy != nil {
+		q.Proxy = *proxy
+	}
+	return q
+}
+
+// Copy returns a RoundQuery that shares no memory with q.
+func (q RoundQuery) Copy() RoundQuery {
+	return RoundQuery{Proxy: q.Proxy, RoundID: ops.BigCopy(q.RoundID)}
+}
+
+func (q RoundQuery) Validate() error {
+	if q.Proxy.IsZero() {
+		return fmt.Errorf("%w: proxy is the zero address", bind.ErrInvalidRequest)
+	}
+
+	return validateRoundID(q.RoundID)
+}
+
+// GetRoundDataBatchRequest is GetRoundDataBatch's input: Queries read through Multicall3 at Multicall.
+type GetRoundDataBatchRequest struct {
+	Multicall    *types.Address
+	Queries      []RoundQuery
+	AllowFailure bool
+}
+
+// NewGetRoundDataBatchRequest returns a GetRoundDataBatchRequest holding its own deep copy of queries.
+func NewGetRoundDataBatchRequest(multicall *types.Address, queries []RoundQuery, allowFailure bool) *GetRoundDataBatchRequest {
+	var copied []RoundQuery
+	if queries != nil {
+		copied = make([]RoundQuery, len(queries))
+		for i := range queries {
+			copied[i] = queries[i].Copy()
+		}
+	}
+	return &GetRoundDataBatchRequest{
+		Multicall:    multicall,
+		Queries:      copied,
+		AllowFailure: allowFailure,
+	}
+}
+
+func (r *GetRoundDataBatchRequest) Validate() error {
+	if r == nil {
+		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Multicall == nil {
+		return fmt.Errorf("%w: multicall is nil", bind.ErrInvalidRequest)
+	}
+
+	if len(r.Queries) == 0 {
+		return fmt.Errorf("%w: queries is empty", bind.ErrInvalidRequest)
+	}
+
+	for i := range r.Queries {
+		if err := r.Queries[i].Validate(); err != nil {
+			return fmt.Errorf("queries[%d]: %w", i, err)
 		}
 	}
 

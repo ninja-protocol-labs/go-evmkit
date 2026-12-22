@@ -15,6 +15,7 @@ type IAggregatorV3BatchReader interface {
 	Prices(ctx context.Context, opts *bind.CallOptions, req *PricesRequest) ([]PriceResult, error)
 	LatestRoundDataBatch(ctx context.Context, opts *bind.CallOptions, req *LatestRoundDataBatchRequest) ([]RoundResult, error)
 	FeedMetadata(ctx context.Context, opts *bind.CallOptions, req *FeedMetadataRequest) ([]FeedMetadata, error)
+	GetRoundDataBatch(ctx context.Context, opts *bind.CallOptions, req *GetRoundDataBatchRequest) ([]RoundResult, error)
 }
 
 // AggregatorV3BatchReader batches feed reads through Multicall3 over a Client.
@@ -96,6 +97,30 @@ func (r *AggregatorV3BatchReader) FeedMetadata(ctx context.Context, opts *bind.C
 	out, err := DecodeFeedMetadata(req.Proxies, data)
 	if err != nil {
 		return nil, fmt.Errorf("chainlinkfeeds: feedMetadata: %w", err)
+	}
+
+	return out, nil
+}
+
+// GetRoundDataBatch batches getRoundData on each of req.Queries via Multicall3 at req.Multicall, one row per query in order.
+func (r *AggregatorV3BatchReader) GetRoundDataBatch(ctx context.Context, opts *bind.CallOptions, req *GetRoundDataBatchRequest) ([]RoundResult, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("chainlinkfeeds: getRoundDataBatch: %w", err)
+	}
+
+	calldata, err := EncodeGetRoundDataBatch(req.Queries, req.AllowFailure)
+	if err != nil {
+		return nil, fmt.Errorf("chainlinkfeeds: getRoundDataBatch: %w", err)
+	}
+
+	data, err := bind.Call(ctx, r.c, opts, req.Multicall, calldata)
+	if err != nil {
+		return nil, fmt.Errorf("chainlinkfeeds: getRoundDataBatch: %w", MapRevertError(err))
+	}
+
+	out, err := DecodeGetRoundDataBatch(req.Queries, data)
+	if err != nil {
+		return nil, fmt.Errorf("chainlinkfeeds: getRoundDataBatch: %w", err)
 	}
 
 	return out, nil

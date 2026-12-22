@@ -122,6 +122,80 @@ func (_c *IAggregatorV3BatchReader_FeedMetadata_Call) RunAndReturn(run func(ctx 
 	return _c
 }
 
+// GetRoundDataBatch provides a mock function for the type IAggregatorV3BatchReader
+func (_mock *IAggregatorV3BatchReader) GetRoundDataBatch(ctx context.Context, opts *bind.CallOptions, req *feeds.GetRoundDataBatchRequest) ([]feeds.RoundResult, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetRoundDataBatch")
+	}
+
+	var r0 []feeds.RoundResult
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *feeds.GetRoundDataBatchRequest) ([]feeds.RoundResult, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *feeds.GetRoundDataBatchRequest) []feeds.RoundResult); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]feeds.RoundResult)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *feeds.GetRoundDataBatchRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IAggregatorV3BatchReader_GetRoundDataBatch_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetRoundDataBatch'
+type IAggregatorV3BatchReader_GetRoundDataBatch_Call struct {
+	*mock.Call
+}
+
+// GetRoundDataBatch is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *feeds.GetRoundDataBatchRequest
+func (_e *IAggregatorV3BatchReader_Expecter) GetRoundDataBatch(ctx any, opts any, req any) *IAggregatorV3BatchReader_GetRoundDataBatch_Call {
+	return &IAggregatorV3BatchReader_GetRoundDataBatch_Call{Call: _e.mock.On("GetRoundDataBatch", ctx, opts, req)}
+}
+
+func (_c *IAggregatorV3BatchReader_GetRoundDataBatch_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *feeds.GetRoundDataBatchRequest)) *IAggregatorV3BatchReader_GetRoundDataBatch_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *feeds.GetRoundDataBatchRequest
+		if args[2] != nil {
+			arg2 = args[2].(*feeds.GetRoundDataBatchRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IAggregatorV3BatchReader_GetRoundDataBatch_Call) Return(roundResults []feeds.RoundResult, err error) *IAggregatorV3BatchReader_GetRoundDataBatch_Call {
+	_c.Call.Return(roundResults, err)
+	return _c
+}
+
+func (_c *IAggregatorV3BatchReader_GetRoundDataBatch_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *feeds.GetRoundDataBatchRequest) ([]feeds.RoundResult, error)) *IAggregatorV3BatchReader_GetRoundDataBatch_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // LatestRoundDataBatch provides a mock function for the type IAggregatorV3BatchReader
 func (_mock *IAggregatorV3BatchReader) LatestRoundDataBatch(ctx context.Context, opts *bind.CallOptions, req *feeds.LatestRoundDataBatchRequest) ([]feeds.RoundResult, error) {
 	ret := _mock.Called(ctx, opts, req)

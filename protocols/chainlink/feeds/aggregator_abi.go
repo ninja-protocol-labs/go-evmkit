@@ -288,6 +288,54 @@ func DecodeLatestRoundDataBatch(proxies []types.Address, data []byte) ([]RoundRe
 	return out, nil
 }
 
+// EncodeGetRoundDataBatch batches getRoundData(RoundID) on each query's Proxy into one aggregate3 call, in query order.
+func EncodeGetRoundDataBatch(queries []RoundQuery, allowFailure bool) ([]byte, error) {
+	if len(queries) == 0 {
+		return nil, fmt.Errorf("chainlinkfeeds: encodeGetRoundDataBatch: %w: queries is empty", bind.ErrInvalidRequest)
+	}
+
+	calls := make([]multicall3.Call3, len(queries))
+	for i := range queries {
+		if err := queries[i].Validate(); err != nil {
+			return nil, fmt.Errorf("chainlinkfeeds: encodeGetRoundDataBatch: queries[%d]: %w", i, err)
+		}
+		calldata, err := EncodeGetRoundData(queries[i].RoundID)
+		if err != nil {
+			return nil, fmt.Errorf("chainlinkfeeds: encodeGetRoundDataBatch: queries[%d]: %w", i, err)
+		}
+		calls[i] = multicall3.NewCall3(&queries[i].Proxy, allowFailure, calldata)
+	}
+
+	data, err := multicall3.EncodeAggregate3(calls)
+	if err != nil {
+		return nil, fmt.Errorf("chainlinkfeeds: encodeGetRoundDataBatch: %w", err)
+	}
+	return data, nil
+}
+
+// DecodeGetRoundDataBatch decodes the return data of EncodeGetRoundDataBatch into one row per query in the same order, failing a row with ErrRoundMismatch when its roundId is not the one asked for; pass the queries that were encoded.
+func DecodeGetRoundDataBatch(queries []RoundQuery, data []byte) ([]RoundResult, error) {
+	results, err := multicall3.DecodeResults(data)
+	if err != nil {
+		return nil, fmt.Errorf("chainlinkfeeds: decodeGetRoundDataBatch: %w: %w", rpc.ErrInvalidResponse, err)
+	}
+	if len(results) != len(queries) {
+		return nil, fmt.Errorf("chainlinkfeeds: decodeGetRoundDataBatch: %w: expected %d results, got %d", rpc.ErrInvalidResponse, len(queries), len(results))
+	}
+
+	out := make([]RoundResult, len(queries))
+	for i := range queries {
+		out[i].Proxy = queries[i].Proxy.Copy()
+		round, err := decodeGetRoundDataResult(results[i].Success, results[i].ReturnData, queries[i].RoundID)
+		if err != nil {
+			out[i].Err = fmt.Errorf("chainlinkfeeds: decodeGetRoundDataBatch: queries[%d] (%s round %s): %w", i, &queries[i].Proxy, queries[i].RoundID, err)
+			continue
+		}
+		out[i].Round = round
+	}
+	return out, nil
+}
+
 // EncodeFeedMetadata batches decimals, description and version for each proxy into one aggregate3 call, ordered decimals(0), description(0), version(0), decimals(1), ...
 func EncodeFeedMetadata(proxies []types.Address, allowFailure bool) ([]byte, error) {
 	if len(proxies) == 0 {
@@ -362,6 +410,27 @@ func decodeRoundResult(success bool, data []byte) (*RoundData, error) {
 	}
 	if ops.BigIsZero(round.UpdatedAt) {
 		return nil, fmt.Errorf("%w: latest round has zero updatedAt", ErrNoDataPresent)
+	}
+	return round, nil
+}
+
+// decodeGetRoundDataResult decodes one getRoundData result like decodeRoundResult, plus ErrRoundMismatch when the roundId differs from roundID.
+func decodeGetRoundDataResult(success bool, data []byte, roundID *big.Int) (*RoundData, error) {
+	if !success {
+		return nil, revertError(data)
+	}
+	if len(data) != roundDataSize {
+		return nil, fmt.Errorf("%w: getRoundData returned %d bytes, want %d", rpc.ErrInvalidResponse, len(data), roundDataSize)
+	}
+	round, err := DecodeGetRoundData(data)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", rpc.ErrInvalidResponse, err)
+	}
+	if ops.BigIsZero(round.UpdatedAt) {
+		return nil, fmt.Errorf("%w: round has zero updatedAt", ErrNoDataPresent)
+	}
+	if !ops.BigEq(round.RoundID, roundID) {
+		return nil, fmt.Errorf("%w: got round %s", ErrRoundMismatch, round.RoundID)
 	}
 	return round, nil
 }

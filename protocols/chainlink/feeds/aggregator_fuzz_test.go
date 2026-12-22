@@ -459,3 +459,103 @@ func FuzzSequencerStatus(f *testing.F) {
 		require.Positive(t, s.Round.StartedAt.Sign())
 	})
 }
+
+// go test -run '^$' -fuzz '^FuzzDecodeGetRoundDataBatchArbitrary$' -fuzztime=10s ./protocols/chainlink/feeds
+func FuzzDecodeGetRoundDataBatchArbitrary(f *testing.F) {
+	f.Add([]byte{}, uint8(0), uint64(0))
+	seed, _ := abi.Pack(abi.NewTypes(abi.Slice(abi.Tuple(abi.Bool, abi.Bytes))), []any{[]any{true, make([]byte, 160)}, []any{false, []byte{0x01}}})
+	f.Add(seed, uint8(2), uint64(0))
+	f.Fuzz(func(t *testing.T, data []byte, n uint8, roundID uint64) {
+		n %= 8
+		queries := make([]RoundQuery, n)
+		for i := range queries {
+			queries[i] = NewRoundQuery(types.NewAddressFromBytes([]byte{byte(i + 1)}), new(big.Int).SetUint64(roundID+uint64(i)))
+		}
+		rows, err := DecodeGetRoundDataBatch(queries, data)
+		if err != nil {
+			require.Nil(t, rows)
+			require.ErrorIs(t, err, rpc.ErrInvalidResponse)
+			return
+		}
+		require.Len(t, rows, int(n))
+		for i, row := range rows {
+			require.True(t, row.Proxy.Equal(&queries[i].Proxy))
+			require.True(t, (row.Round == nil) != (row.Err == nil))
+			if row.Err != nil {
+				require.True(t, errors.Is(row.Err, ErrNoDataPresent) || errors.Is(row.Err, ErrReverted) || errors.Is(row.Err, ErrRoundMismatch) || errors.Is(row.Err, rpc.ErrInvalidResponse), "%v", row.Err)
+				continue
+			}
+			require.Zero(t, queries[i].RoundID.Cmp(row.Round.RoundID))
+			require.Positive(t, row.Round.UpdatedAt.Sign())
+		}
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzGetRoundDataBatchRoundTrip$' -fuzztime=10s ./protocols/chainlink/feeds
+func FuzzGetRoundDataBatchRoundTrip(f *testing.F) {
+	f.Add(uint64(36348), uint16(7), int64(300012345678), uint64(1767225570), uint8(0), uint8(0), true)
+	f.Add(uint64(1), uint16(0), int64(-5), uint64(0), uint8(0xff), uint8(0x0f), false)
+	f.Add(^uint64(0), uint16(0xffff), int64(0), uint64(1), uint8(0x0f), uint8(0xf0), true)
+	f.Fuzz(func(t *testing.T, aggregatorRound uint64, phase uint16, answerRaw int64, updatedAtRaw uint64, failMask, mismatchMask uint8, allowFailure bool) {
+		base := new(big.Int).Or(new(big.Int).Lsh(new(big.Int).SetUint64(uint64(phase)), 64), new(big.Int).SetUint64(aggregatorRound))
+		reasonArgs, err := abi.Pack(abi.NewTypes(abi.String), "No data present")
+		require.NoError(t, err)
+		noData := append([]byte{0x08, 0xc3, 0x79, 0xa0}, reasonArgs...)
+
+		queries := make([]RoundQuery, 4)
+		items := make([]any, 0, 4)
+		for i := range queries {
+			roundID := new(big.Int).Xor(base, big.NewInt(int64(i)))
+			queries[i] = NewRoundQuery(types.NewAddressFromBytes([]byte{byte(i + 1), 0x01}), roundID)
+			replyID := roundID
+			if mismatchMask&(1<<i) != 0 {
+				replyID = new(big.Int).Xor(roundID, big.NewInt(1<<4))
+			}
+			reply, err := getRoundDataFn.EncodeReturn(replyID, big.NewInt(answerRaw), big.NewInt(1), new(big.Int).SetUint64(updatedAtRaw), replyID)
+			require.NoError(t, err)
+			if failMask&(1<<i) != 0 {
+				items = append(items, []any{false, noData})
+			} else {
+				items = append(items, []any{true, reply})
+			}
+		}
+
+		calldata, err := EncodeGetRoundDataBatch(queries, allowFailure)
+		require.NoError(t, err)
+		require.Len(t, calldata, 68+224*len(queries))
+		call := abi.NewFunction("aggregate3", abi.NewTypes(abi.Slice(abi.Tuple(abi.Address, abi.Bool, abi.Bytes))), nil)
+		vals, err := call.DecodeCall(calldata)
+		require.NoError(t, err)
+		elems := vals[0].([]any)
+		require.Len(t, elems, len(queries))
+		for i, q := range queries {
+			e := elems[i].([]any)
+			require.True(t, q.Proxy.Equal(e[0].(*types.Address)))
+			require.Equal(t, allowFailure, e[1])
+			inner, err := getRoundDataFn.DecodeCall(e[2].([]byte))
+			require.NoError(t, err)
+			require.Zero(t, q.RoundID.Cmp(inner[0].(*big.Int)))
+		}
+
+		data, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Tuple(abi.Bool, abi.Bytes))), items)
+		require.NoError(t, err)
+		rows, err := DecodeGetRoundDataBatch(queries, data)
+		require.NoError(t, err)
+		require.Len(t, rows, len(queries))
+		for i, row := range rows {
+			switch {
+			case failMask&(1<<i) != 0:
+				require.ErrorIs(t, row.Err, ErrNoDataPresent)
+			case updatedAtRaw == 0:
+				require.ErrorIs(t, row.Err, ErrNoDataPresent)
+			case mismatchMask&(1<<i) != 0:
+				require.ErrorIs(t, row.Err, ErrRoundMismatch)
+			default:
+				require.NoError(t, row.Err)
+				require.Zero(t, queries[i].RoundID.Cmp(row.Round.RoundID))
+				require.Equal(t, answerRaw, row.Round.Answer.Int64())
+				require.Equal(t, updatedAtRaw, row.Round.UpdatedAt.Uint64())
+			}
+		}
+	})
+}
