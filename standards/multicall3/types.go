@@ -1,6 +1,7 @@
 package multicall3
 
 import (
+	"bytes"
 	"fmt"
 	"math/big"
 
@@ -30,6 +31,15 @@ func (c Call) tuple() []any {
 	}
 }
 
+// Copy returns c with its own copy of the target and calldata, keeping nil as nil.
+func (c Call) Copy() Call {
+	var target *types.Address
+	if c.Target != nil {
+		target = c.Target.Copy()
+	}
+	return Call{Target: target, CallData: bytes.Clone(c.CallData)}
+}
+
 // Call3 is IMulticall3.Call3.
 type Call3 struct {
 	Call
@@ -53,6 +63,14 @@ func (c Call3) tuple() []any {
 	}
 }
 
+// Copy returns c with its own copy of the target and calldata, keeping nil as nil.
+func (c Call3) Copy() Call3 {
+	return Call3{
+		Call:         c.Call.Copy(),
+		AllowFailure: c.AllowFailure,
+	}
+}
+
 // Call3Value is IMulticall3.Call3Value.
 type Call3Value struct {
 	Call3
@@ -68,6 +86,14 @@ func NewCall3Value(target *types.Address, allowFailure bool, value *big.Int, cal
 	}
 }
 
+// Copy returns c with its own copy of the target, calldata and value, keeping nil as nil.
+func (c Call3Value) Copy() Call3Value {
+	return Call3Value{
+		Call3: c.Call3.Copy(),
+		Value: ops.BigCopy(c.Value),
+	}
+}
+
 // tuple returns c as the []any ABI encoding expects for a call3ValueT value.
 func (c Call3Value) tuple() []any {
 	return []any{
@@ -76,6 +102,58 @@ func (c Call3Value) tuple() []any {
 		c.Value,
 		c.CallData,
 	}
+}
+
+// Calls is a []Call builder; pass it wherever a []Call is taken, such as NewAggregateRequest.
+type Calls []Call
+
+// NewCalls returns a new list holding a copy of items, sharing their targets and calldata.
+func NewCalls(items ...Call) Calls {
+	return append(Calls{}, items...)
+}
+
+// Add appends a call to target to c in place and returns c for chaining; Copy c first to branch from a shared base.
+func (c *Calls) Add(target *types.Address, data []byte) *Calls {
+	*c = append(*c, NewCall(target, data))
+	return c
+}
+
+// Copy returns a deep copy of *c whose targets and calldata share no memory with it, or nil when c or *c is nil.
+func (c *Calls) Copy() Calls {
+	if c == nil || *c == nil {
+		return nil
+	}
+	out := make(Calls, len(*c))
+	for i, ce := range *c {
+		out[i] = ce.Copy()
+	}
+	return out
+}
+
+// Calls3 is a []Call3 builder; pass it wherever a []Call3 is taken, such as NewAggregate3Request.
+type Calls3 []Call3
+
+// NewCalls3 returns a new list holding a copy of items, sharing their targets and calldata.
+func NewCalls3(items ...Call3) Calls3 {
+	return append(Calls3{}, items...)
+}
+
+// Add appends a call to target to c in place, in NewCall3's argument order, and returns c for chaining; Copy c first to branch from a shared base.
+func (c *Calls3) Add(target *types.Address, allowFailure bool, data []byte) *Calls3 {
+	*c = append(*c, NewCall3(target, allowFailure, data))
+	return c
+}
+
+// Copy returns a deep copy of *c whose targets and calldata share no memory with it, or nil when c or *c is nil.
+func (c *Calls3) Copy() Calls3 {
+	if c == nil || *c == nil {
+		return nil
+	}
+	out := make(Calls3, len(*c))
+	for i, ce := range *c {
+		out[i] = ce.Copy()
+	}
+	return out
 }
 
 // Result is IMulticall3.Result.

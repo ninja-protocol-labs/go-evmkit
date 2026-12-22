@@ -2,6 +2,7 @@ package multicall3
 
 import (
 	"math/big"
+	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -247,4 +248,264 @@ func TestRequestsRejectOutOfRangeAmounts(t *testing.T) {
 		}
 		require.NoError(t, tc.build(top).Validate(), tc.msg)
 	}
+}
+
+func TestNewCalls(t *testing.T) {
+	a := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	b := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+
+	empty := NewCalls()
+	require.NotNil(t, empty)
+	require.Empty(t, empty)
+
+	two := NewCalls(NewCall(a, []byte{0x01}), NewCall(b, []byte{0x02}))
+	require.Len(t, two, 2)
+	require.Equal(t, a, two[0].Target)
+	require.Equal(t, []byte{0x02}, two[1].CallData)
+
+	existing := []Call{NewCall(a, []byte{0x0a}), NewCall(b, []byte{0x0b})}
+	spread := NewCalls(existing...)
+	spread[0] = NewCall(b, []byte{0xff})
+	require.Equal(t, a, existing[0].Target)
+	require.Equal(t, []byte{0x0a}, existing[0].CallData)
+	require.True(t, spread[1].Target == existing[1].Target)
+}
+
+func TestNewCalls3(t *testing.T) {
+	a := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+
+	empty := NewCalls3()
+	require.NotNil(t, empty)
+	require.Empty(t, empty)
+
+	existing := []Call3{NewCall3(a, true, []byte{0x01}), NewCall3(a, false, []byte{0x02})}
+	spread := NewCalls3(existing...)
+	spread[0].AllowFailure = false
+	require.True(t, existing[0].AllowFailure)
+	require.Equal(t, existing[1], spread[1])
+}
+
+func TestCallsAdd(t *testing.T) {
+	a := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	b := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+
+	var calls Calls
+	calls.Add(a, []byte{0x01}).Add(b, []byte{0x02})
+	calls.Add(a, nil)
+	require.Equal(t, []Call{NewCall(a, []byte{0x01}), NewCall(b, []byte{0x02}), NewCall(a, nil)}, []Call(calls))
+
+	same := calls.Add(b, []byte{0x03})
+	require.True(t, same == &calls)
+	require.Len(t, calls, 4)
+
+	fromNew := NewCalls(NewCall(a, []byte{0x0a}))
+	fromNew.Add(b, []byte{0x0b})
+	require.Len(t, fromNew, 2)
+
+	var c3 Calls3
+	c3.Add(a, true, []byte{0x01}).Add(b, false, []byte{0x02})
+	require.Equal(t, []Call3{NewCall3(a, true, []byte{0x01}), NewCall3(b, false, []byte{0x02})}, []Call3(c3))
+	require.True(t, c3.Add(a, true, nil) == &c3)
+	require.Len(t, c3, 3)
+}
+
+func TestCallsAddInLoop(t *testing.T) {
+	var calls Calls
+	var calls3 Calls3
+	for i := range 1000 {
+		target := types.NewAddressFromBytes([]byte{byte(i), byte(i >> 8)})
+		calls.Add(target, []byte{byte(i)})
+		calls3.Add(target, i%2 == 0, []byte{byte(i)})
+	}
+	require.Len(t, calls, 1000)
+	require.Len(t, calls3, 1000)
+	for i := range 1000 {
+		require.Equal(t, types.NewAddressFromBytes([]byte{byte(i), byte(i >> 8)}), calls[i].Target)
+		require.Equal(t, []byte{byte(i)}, calls[i].CallData)
+		require.Equal(t, i%2 == 0, calls3[i].AllowFailure)
+	}
+	buf := make(Calls, 0, 4)
+	first := &buf[:1][0]
+	buf.Add(nil, nil).Add(nil, nil).Add(nil, nil).Add(nil, nil)
+	require.Len(t, buf, 4)
+	require.Equal(t, 4, cap(buf))
+	require.True(t, first == &buf[0])
+}
+
+func TestCallsCopyBranchesFromSharedBase(t *testing.T) {
+	a := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	b := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+	c := types.MustNewAddressFromHex("0x3333333333333333333333333333333333333333")
+
+	base := append(make(Calls, 0, 8), NewCall(a, []byte{0x01}))
+	left := base.Copy()
+	left.Add(b, []byte{0x02})
+	right := base.Copy()
+	right.Add(c, []byte{0x03})
+	require.Len(t, base, 1)
+	require.Equal(t, b, left[1].Target)
+	require.Equal(t, c, right[1].Target)
+
+	base3 := append(make(Calls3, 0, 8), NewCall3(a, true, []byte{0x01}))
+	left3 := base3.Copy()
+	left3.Add(b, false, []byte{0x02})
+	right3 := base3.Copy()
+	right3.Add(c, true, []byte{0x03})
+	require.Len(t, base3, 1)
+	require.Equal(t, b, left3[1].Target)
+	require.Equal(t, c, right3[1].Target)
+	require.False(t, left3[1].AllowFailure)
+}
+
+func TestCallsCopyConcurrentBranches(t *testing.T) {
+	a := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	base := append(make(Calls, 0, 64), NewCall(a, []byte{0x01}))
+	base3 := append(make(Calls3, 0, 64), NewCall3(a, true, []byte{0x01}))
+
+	var wg sync.WaitGroup
+	out := make([]Calls, 16)
+	out3 := make([]Calls3, 16)
+	for i := range 16 {
+		wg.Go(func() {
+			target := types.NewAddressFromBytes([]byte{byte(i)})
+			own := base.Copy()
+			own.Add(target, []byte{byte(i)}).Add(target, []byte{byte(i), byte(i)})
+			out[i] = own
+			own3 := base3.Copy()
+			own3.Add(target, i%2 == 0, []byte{byte(i)})
+			out3[i] = own3
+		})
+	}
+	wg.Wait()
+
+	for i := range 16 {
+		require.Len(t, out[i], 3)
+		require.Equal(t, []byte{byte(i)}, out[i][1].CallData)
+		require.Equal(t, []byte{byte(i), byte(i)}, out[i][2].CallData)
+		require.Equal(t, i%2 == 0, out3[i][1].AllowFailure)
+		require.Equal(t, []byte{byte(i)}, out3[i][1].CallData)
+	}
+	require.Len(t, base, 1)
+	require.Len(t, base3, 1)
+}
+
+func TestCallsCopy(t *testing.T) {
+	a := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	var orig Calls
+	orig.Add(a, []byte{0x01, 0x02}).Add(nil, nil).Add(a, []byte{})
+	cp := orig.Copy()
+	require.Equal(t, orig, cp)
+	require.Nil(t, cp[1].Target)
+	require.Nil(t, cp[1].CallData)
+	require.NotNil(t, cp[2].CallData)
+
+	*orig[0].Target = *types.MustNewAddressFromHex("0x9999999999999999999999999999999999999999")
+	orig[0].CallData[0] = 0xff
+	require.Equal(t, "0x1111111111111111111111111111111111111111", cp[0].Target.String())
+	require.Equal(t, []byte{0x01, 0x02}, cp[0].CallData)
+	require.False(t, cp[0].Target == cp[2].Target)
+
+	cp.Add(a, nil)
+	require.Len(t, orig, 3)
+
+	var nilCalls Calls
+	require.Nil(t, nilCalls.Copy())
+	require.Nil(t, (*Calls)(nil).Copy())
+	empty := NewCalls()
+	require.NotNil(t, empty.Copy())
+}
+
+func TestCalls3Copy(t *testing.T) {
+	a := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	var orig Calls3
+	orig.Add(a, true, []byte{0x01}).Add(nil, false, nil)
+	cp := orig.Copy()
+	require.Equal(t, orig, cp)
+
+	*orig[0].Target = *types.MustNewAddressFromHex("0x9999999999999999999999999999999999999999")
+	orig[0].CallData[0] = 0xff
+	orig[0].AllowFailure = false
+	require.Equal(t, "0x1111111111111111111111111111111111111111", cp[0].Target.String())
+	require.Equal(t, []byte{0x01}, cp[0].CallData)
+	require.True(t, cp[0].AllowFailure)
+	require.Nil(t, cp[1].Target)
+
+	var nilCalls3 Calls3
+	require.Nil(t, nilCalls3.Copy())
+	require.Nil(t, (*Calls3)(nil).Copy())
+}
+
+func TestCall3ValueCopy(t *testing.T) {
+	a := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	orig := NewCall3Value(a, true, big.NewInt(1000), []byte{0x01, 0x02})
+	cp := orig.Copy()
+	require.Equal(t, orig, cp)
+
+	*orig.Target = *types.MustNewAddressFromHex("0x9999999999999999999999999999999999999999")
+	orig.CallData[0] = 0xff
+	orig.Value.SetInt64(7)
+	orig.AllowFailure = false
+	require.Equal(t, "0x1111111111111111111111111111111111111111", cp.Target.String())
+	require.Equal(t, []byte{0x01, 0x02}, cp.CallData)
+	require.Equal(t, "1000", cp.Value.String())
+	require.True(t, cp.AllowFailure)
+
+	empty := NewCall3Value(nil, false, nil, nil).Copy()
+	require.Nil(t, empty.Target)
+	require.Nil(t, empty.Value)
+	require.Nil(t, empty.CallData)
+
+	want, err := EncodeAggregate3Value([]Call3Value{NewCall3Value(a, false, big.NewInt(5), []byte{0x03})})
+	require.NoError(t, err)
+	got, err := EncodeAggregate3Value([]Call3Value{NewCall3Value(a, false, big.NewInt(5), []byte{0x03}).Copy()})
+	require.NoError(t, err)
+	require.Equal(t, want, got)
+}
+
+func TestCallsEncodeLikeManualSlices(t *testing.T) {
+	mc := types.MustNewAddressFromHex("0xcA11bde05977b3631167028862bE2a173976CA11")
+	owner := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	ethData, err := EncodeGetEthBalance(owner)
+	require.NoError(t, err)
+
+	manual := []Call{
+		NewCall(mc, ethData),
+		NewCall(mc, EncodeGetChainID()),
+		NewCall(mc, EncodeGetCurrentBlockTimestamp()),
+	}
+	var built Calls
+	built.Add(mc, ethData).Add(mc, EncodeGetChainID()).Add(mc, EncodeGetCurrentBlockTimestamp())
+
+	want, err := EncodeAggregate(manual)
+	require.NoError(t, err)
+	got, err := EncodeAggregate(built)
+	require.NoError(t, err)
+	require.Equal(t, want, got)
+
+	req := NewAggregateRequest(mc, built)
+	require.NoError(t, req.Validate())
+	require.Equal(t, manual, req.Calls)
+
+	var innerCalls Calls3
+	innerCalls.Add(owner, true, []byte{0x01}).Add(owner, false, nil)
+	inner, err := EncodeAggregate3(innerCalls)
+	require.NoError(t, err)
+	manual3 := []Call3{
+		NewCall3(mc, false, ethData),
+		NewCall3(mc, true, inner),
+		NewCall3(mc, false, EncodeGetBlockNumber()),
+	}
+	var built3 Calls3
+	built3.Add(mc, false, ethData).Add(mc, true, inner).Add(mc, false, EncodeGetBlockNumber())
+	want, err = EncodeAggregate3(manual3)
+	require.NoError(t, err)
+	got, err = EncodeAggregate3(built3)
+	require.NoError(t, err)
+	require.Equal(t, want, got)
+
+	req3 := NewAggregate3Request(mc, built3)
+	require.NoError(t, req3.Validate())
+
+	require.Error(t, NewAggregateRequest(mc, NewCalls()).Validate())
+	require.Error(t, NewAggregate3Request(mc, NewCalls3()).Validate())
 }
