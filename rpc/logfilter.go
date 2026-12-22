@@ -4,10 +4,9 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"fmt"
-	"strings"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
-	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
 var ErrInvalidLogFilter = errors.New("invalid log filter")
@@ -101,7 +100,7 @@ func (f *LogFilter) Validate() error {
 		case "", BlockTagEarliest, BlockTagLatest, BlockTagPending, BlockTagSafe, BlockTagFinalized:
 			continue
 		}
-		if _, err := encoding.Hex.DecodeUint64(b.value); err != nil || !strings.HasPrefix(b.value, "0x") {
+		if !ops.IsHexUint[uint64](b.value) {
 			return fmt.Errorf("%w: %s %q is neither a block tag nor a hex number", ErrInvalidLogFilter, b.name, b.value)
 		}
 	}

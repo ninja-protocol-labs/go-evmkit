@@ -15,6 +15,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/internal/testenv"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip7702"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/multicall3"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
@@ -24,6 +25,7 @@ type NodeInterfaceSuite struct {
 	RPCURL           string
 	PrivateKeyHex    string
 	NodeInterfaceHex string
+	MulticallHex     string
 	Timeout          time.Duration
 	AuthorityCount   int
 
@@ -49,6 +51,7 @@ func TestNodeInterfaceSuite(t *testing.T) {
 		RPCURL:           c.RPCURL,
 		PrivateKeyHex:    c.ActorPrivateKeyHex,
 		NodeInterfaceHex: c.Addresses.Protocol.Arbitrum.NodeInterface,
+		MulticallHex:     c.Addresses.Standard.Multicall,
 		Timeout:          10 * time.Minute,
 		AuthorityCount:   3,
 	})
@@ -96,13 +99,13 @@ func (s *NodeInterfaceSuite) Test01NitroGenesisBlock() {
 	genesis, err := s.ni.NitroGenesisBlock(s.ctx, nil, NewNitroGenesisBlockRequest(s.nodeInterface))
 	s.Require().NoError(err)
 	s.Require().GreaterOrEqual(genesis.Sign(), 0)
-	var latestHex string
-	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHBlockNumber("block", &latestHex)))
-	latest, err := encoding.Hex.DecodeBig(latestHex)
+	pinned, err := bind.PinBlock(s.ctx, s.client, nil)
+	s.Require().NoError(err)
+	latest, err := encoding.Hex.DecodeBig(pinned.Block)
 	s.Require().NoError(err)
 	s.Require().LessOrEqual(genesis.Cmp(latest), 0)
 
-	again, err := s.ni.NitroGenesisBlock(s.ctx, bind.NewCallOptions().WithBlock(latestHex), NewNitroGenesisBlockRequest(s.nodeInterface))
+	again, err := s.ni.NitroGenesisBlock(s.ctx, pinned, NewNitroGenesisBlockRequest(s.nodeInterface))
 	s.Require().NoError(err)
 	s.Require().Zero(genesis.Cmp(again))
 
@@ -179,9 +182,9 @@ func (s *NodeInterfaceSuite) Test03PostedBlocksHaveBatchesAndConfirmations() {
 }
 
 func (s *NodeInterfaceSuite) Test04GasEstimateComponentsMatchesEstimateGas() {
-	var latestHex string
-	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHBlockNumber("block", &latestHex)))
-	pinned := bind.NewCallOptions().WithFrom(s.from).WithValue(big.NewInt(1)).WithBlock(latestHex)
+	pinned, err := bind.PinBlock(s.ctx, s.client, bind.NewCallOptions().WithFrom(s.from).WithValue(big.NewInt(1)))
+	s.Require().NoError(err)
+	latestHex := pinned.Block
 	components, err := s.ni.GasEstimateComponents(s.ctx, pinned, NewGasEstimateComponentsRequest(s.nodeInterface, s.recipient, false, nil))
 	s.Require().NoError(err)
 	var estimateHex string
@@ -212,9 +215,8 @@ func (s *NodeInterfaceSuite) Test04GasEstimateComponentsMatchesEstimateGas() {
 }
 
 func (s *NodeInterfaceSuite) Test05GasEstimateComponentsForContractCreation() {
-	var latestHex string
-	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHBlockNumber("block", &latestHex)))
-	pinned := bind.NewCallOptions().WithFrom(s.from).WithBlock(latestHex)
+	pinned, err := bind.PinBlock(s.ctx, s.client, bind.NewCallOptions().WithFrom(s.from))
+	s.Require().NoError(err)
 	initCode := []byte{0x60, 0x00, 0x60, 0x00, 0xf3}
 	components, err := s.ni.GasEstimateComponents(s.ctx, pinned, NewGasEstimateComponentsRequest(s.nodeInterface, nil, true, initCode))
 	s.Require().NoError(err)
@@ -229,9 +231,9 @@ func (s *NodeInterfaceSuite) Test05GasEstimateComponentsForContractCreation() {
 }
 
 func (s *NodeInterfaceSuite) Test06GasEstimateL1ComponentTracksCompression() {
-	var latestHex string
-	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHBlockNumber("block", &latestHex)))
-	opts := bind.NewCallOptions().WithFrom(s.from).WithBlock(latestHex)
+	opts, err := bind.PinBlock(s.ctx, s.client, bind.NewCallOptions().WithFrom(s.from))
+	s.Require().NoError(err)
+	latestHex := opts.Block
 	empty, err := s.ni.GasEstimateL1Component(s.ctx, opts, NewGasEstimateL1ComponentRequest(s.nodeInterface, s.recipient, false, nil))
 	s.Require().NoError(err)
 	zeros, err := s.ni.GasEstimateL1Component(s.ctx, opts, NewGasEstimateL1ComponentRequest(s.nodeInterface, s.recipient, false, make([]byte, 1024)))
@@ -263,9 +265,9 @@ func (s *NodeInterfaceSuite) Test06GasEstimateL1ComponentTracksCompression() {
 }
 
 func (s *NodeInterfaceSuite) Test07L1ComponentElementBatchesAtAPinnedBlock() {
-	var latestHex string
-	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHBlockNumber("block", &latestHex)))
-	pinned := bind.NewCallOptions().WithFrom(s.from).WithBlock(latestHex)
+	pinned, err := bind.PinBlock(s.ctx, s.client, bind.NewCallOptions().WithFrom(s.from))
+	s.Require().NoError(err)
+	latestHex := pinned.Block
 
 	var first, second GasEstimateL1Component
 	firstElem, err := GasEstimateL1ComponentElement("first", pinned, NewGasEstimateL1ComponentRequest(s.nodeInterface, s.recipient, false, []byte{0x01, 0x02}), &first)
@@ -317,9 +319,9 @@ func (s *NodeInterfaceSuite) Test08WrongNodeInterfaceAddressFails() {
 
 func (s *NodeInterfaceSuite) Test09ConstructOutboxProofMatchesSendMerkleRoot() {
 	stateFn := abi.NewFunction("sendMerkleTreeState", nil, abi.NewTypes(abi.Uint256, abi.Bytes32, abi.Slice(abi.Bytes32)))
-	var latestHex string
-	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHBlockNumber("block", &latestHex)))
-	atLatest := bind.NewCallOptions().WithBlock(latestHex)
+	atLatest, err := bind.PinBlock(s.ctx, s.client, bind.NewCallOptions())
+	s.Require().NoError(err)
+	latestHex := atLatest.Block
 	state, err := bind.Call(s.ctx, s.client, bind.NewCallOptions().WithFrom(types.NewAddressFromBytes(nil)).WithBlock(latestHex), types.MustNewAddressFromHex("0x0000000000000000000000000000000000000064"), stateFn.SelectorBytes())
 	s.Require().NoError(err)
 	vals, err := stateFn.DecodeReturn(state)
@@ -379,9 +381,9 @@ func (s *NodeInterfaceSuite) Test11LegacyLookupMessageBatchProof() {
 }
 
 func (s *NodeInterfaceSuite) Test12AuthorizationPosterGasGrowsPerAuthorization() {
-	var latestHex string
-	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHBlockNumber("block", &latestHex)))
-	pinned := bind.NewCallOptions().WithFrom(s.from).WithBlock(latestHex)
+	pinned, err := bind.PinBlock(s.ctx, s.client, bind.NewCallOptions().WithFrom(s.from))
+	s.Require().NoError(err)
+	latestHex := pinned.Block
 	pricing, err := s.ni.GasEstimateL1Component(s.ctx, pinned, NewGasEstimateL1ComponentRequest(s.nodeInterface, s.recipient, false, nil))
 	s.Require().NoError(err)
 	priced := pricing.L1BaseFeeEstimate.Sign() > 0
@@ -424,4 +426,29 @@ func (s *NodeInterfaceSuite) Test12AuthorizationPosterGasGrowsPerAuthorization()
 
 	s.T().Logf("NodeInterface Test12AuthorizationPosterGasGrowsPerAuthorization Result")
 	s.T().Logf("\tBlock %s, L1 price per unit %s: one authorization %d poster gas, %d authorizations %d", latestHex, pricing.L1BaseFeeEstimate, perAuthorization, s.AuthorityCount, previous)
+}
+
+func (s *NodeInterfaceSuite) Test13MulticallBlockNumberIsTheL1Block() {
+	if s.MulticallHex == "" {
+		s.T().Skip("testenv: no Multicall3 configured for this network")
+	}
+	multicall, err := types.NewAddressFromHex(s.MulticallHex)
+	s.Require().NoError(err)
+	pinned, err := bind.PinBlock(s.ctx, s.client, nil)
+	s.Require().NoError(err)
+	l2Block, err := encoding.Hex.DecodeUint64(pinned.Block)
+	s.Require().NoError(err)
+
+	data, err := bind.Call(s.ctx, s.client, pinned, multicall, multicall3.EncodeGetBlockNumber())
+	s.Require().NoError(err)
+	seen, err := multicall3.DecodeGetBlockNumber(data)
+	s.Require().NoError(err)
+	l1Block, err := s.ni.BlockL1Num(s.ctx, pinned, NewBlockL1NumRequest(s.nodeInterface, l2Block))
+	s.Require().NoError(err)
+
+	s.Require().NotEqual(l2Block, seen.Uint64())
+	s.Require().Equal(l1Block, seen.Uint64())
+
+	s.T().Logf("NodeInterface Test13MulticallBlockNumberIsTheL1Block Result")
+	s.T().Logf("\tPinned L2 block %d: Multicall3 getBlockNumber %s, NodeInterface blockL1Num %d", l2Block, seen, l1Block)
 }

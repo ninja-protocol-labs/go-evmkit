@@ -318,9 +318,9 @@ func (s *AggregatorSuite) Test10GetRoundDataUnknownPhaseReverts() {
 }
 
 func (s *AggregatorSuite) Test11LatestRoundDataAtPinnedBlock() {
-	var blockHex string
-	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHBlockNumber("1", &blockHex)))
-	opts := bind.NewCallOptions().WithBlock(blockHex)
+	opts, err := bind.PinBlock(s.T().Context(), s.client, nil)
+	s.Require().NoError(err)
+	blockHex := opts.Block
 	first, err := s.aggregator.LatestRoundData(s.T().Context(), opts, NewLatestRoundDataRequest(s.ethUSD))
 	s.Require().NoError(err)
 	second, err := s.aggregator.LatestRoundData(s.T().Context(), opts, NewLatestRoundDataRequest(s.ethUSD))
@@ -339,9 +339,9 @@ func (s *AggregatorSuite) Test12PricesMatchSingleReadsAtPinnedBlock() {
 	if s.multicall == nil {
 		s.T().Skip("testenv: no Multicall3 configured for this network")
 	}
-	var blockHex string
-	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHBlockNumber("1", &blockHex)))
-	opts := bind.NewCallOptions().WithBlock(blockHex)
+	opts, err := bind.PinBlock(s.T().Context(), s.client, nil)
+	s.Require().NoError(err)
+	blockHex := opts.Block
 
 	rows, err := s.aggregator.Prices(s.T().Context(), opts, NewPricesRequest(s.multicall, s.feeds, false))
 	s.Require().NoError(err)
@@ -378,9 +378,9 @@ func (s *AggregatorSuite) Test13LatestRoundDataBatchMatchesPrices() {
 	if s.multicall == nil {
 		s.T().Skip("testenv: no Multicall3 configured for this network")
 	}
-	var blockHex string
-	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHBlockNumber("1", &blockHex)))
-	opts := bind.NewCallOptions().WithBlock(blockHex)
+	opts, err := bind.PinBlock(s.T().Context(), s.client, nil)
+	s.Require().NoError(err)
+	blockHex := opts.Block
 
 	prices, err := s.aggregator.Prices(s.T().Context(), opts, NewPricesRequest(s.multicall, s.feeds, true))
 	s.Require().NoError(err)
@@ -429,9 +429,9 @@ func (s *AggregatorSuite) Test15FeedMetadataMatchesSingleReads() {
 	if s.multicall == nil {
 		s.T().Skip("testenv: no Multicall3 configured for this network")
 	}
-	var blockHex string
-	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHBlockNumber("1", &blockHex)))
-	opts := bind.NewCallOptions().WithBlock(blockHex)
+	opts, err := bind.PinBlock(s.T().Context(), s.client, nil)
+	s.Require().NoError(err)
+	blockHex := opts.Block
 	proxies := append(append([]types.Address{}, s.feeds...), *s.multicall)
 
 	rows, err := s.aggregator.FeedMetadata(s.T().Context(), opts, NewFeedMetadataRequest(s.multicall, proxies, true))
@@ -469,9 +469,9 @@ func (s *AggregatorSuite) Test16SequencerStatusMatchesLatestRound() {
 	if s.sequencer == nil {
 		s.T().Skip("testenv: no sequencer uptime feed configured for this network")
 	}
-	var blockHex string
-	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHBlockNumber("1", &blockHex)))
-	opts := bind.NewCallOptions().WithBlock(blockHex)
+	opts, err := bind.PinBlock(s.T().Context(), s.client, nil)
+	s.Require().NoError(err)
+	blockHex := opts.Block
 
 	status, err := s.aggregator.SequencerStatus(s.T().Context(), opts, NewSequencerStatusRequest(s.sequencer))
 	s.Require().NoError(err)
@@ -507,9 +507,9 @@ func (s *AggregatorSuite) Test17SequencerAndPricesInOneAggregate() {
 	calls := multicall3.NewNestedCalls(s.multicall, pricesData, multicall3.EncodeGetCurrentBlockTimestamp())
 	calls.Add(s.sequencer, EncodeLatestRoundData())
 
-	var blockHex string
-	s.Require().NoError(s.client.Call(s.T().Context(), rpc.ETHBlockNumber("1", &blockHex)))
-	opts := bind.NewCallOptions().WithBlock(blockHex)
+	opts, err := bind.PinBlock(s.T().Context(), s.client, nil)
+	s.Require().NoError(err)
+	blockHex := opts.Block
 	res, err := multicall3.New(s.client).CallAggregate(s.T().Context(), opts, multicall3.NewAggregateRequest(s.multicall, calls))
 	s.Require().NoError(err)
 	s.Require().Len(res.ReturnData, 3)
