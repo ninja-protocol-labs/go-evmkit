@@ -5,6 +5,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
@@ -96,7 +97,7 @@ func PosterGasDifference(base, withAuth uint64) (uint64, error) {
 	if withAuth <= base {
 		return 0, nil
 	}
-	extra := new(big.Int).SetUint64(withAuth - base)
+	extra := ops.BigFromUint(withAuth - base)
 	extra.Mul(extra, big.NewInt(8))
 	extra.Add(extra, big.NewInt(6))
 	extra.Div(extra, big.NewInt(7))

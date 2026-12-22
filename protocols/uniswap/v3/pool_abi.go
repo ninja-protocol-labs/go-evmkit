@@ -6,6 +6,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 )
@@ -307,10 +308,10 @@ func DecodeSlot0(data []byte) (*Slot0, error) {
 	return NewSlot0(
 		sqrtPriceX96,
 		tick,
-		big.NewInt(int64(observationIndex)),
-		big.NewInt(int64(observationCardinality)),
-		big.NewInt(int64(observationCardinalityNext)),
-		big.NewInt(int64(feeProtocol)),
+		ops.BigFromUint(observationIndex),
+		ops.BigFromUint(observationCardinality),
+		ops.BigFromUint(observationCardinalityNext),
+		ops.BigFromUint(feeProtocol),
 		unlocked,
 	), nil
 }
@@ -442,7 +443,7 @@ func DecodeTicks(data []byte) (*TickInfo, error) {
 		feeGrowthOutside1X128,
 		tickCumulativeOutside,
 		secondsPerLiquidityOutsideX128,
-		big.NewInt(int64(secondsOutside)),
+		ops.BigFromUint(secondsOutside),
 		initialized,
 	), nil
 }
@@ -543,7 +544,7 @@ func DecodePoolObservations(data []byte) (*ObservationInfo, error) {
 	if !ok {
 		return nil, fmt.Errorf("uniswapv3: decodePoolObservations: unexpected decoded type for initialized: %T", vals[3])
 	}
-	return NewObservationInfo(big.NewInt(int64(blockTimestamp)), tickCumulative, secondsPerLiquidityCumulativeX128, initialized), nil
+	return NewObservationInfo(ops.BigFromUint(blockTimestamp), tickCumulative, secondsPerLiquidityCumulativeX128, initialized), nil
 }
 
 // EncodeObserve returns the calldata for observe(secondsAgos), taking []uint32 because abi.encodeUint needs the native Go type for 8/16/32/64-bit widths.
@@ -625,7 +626,7 @@ func DecodeSnapshotCumulativesInside(data []byte) (*SnapshotCumulativesInside, e
 	if !ok {
 		return nil, fmt.Errorf("uniswapv3: decodeSnapshotCumulativesInside: unexpected decoded type for secondsInside: %T", vals[2])
 	}
-	return NewSnapshotCumulativesInside(tickCumulativeInside, secondsPerLiquidityInsideX128, big.NewInt(int64(secondsInside))), nil
+	return NewSnapshotCumulativesInside(tickCumulativeInside, secondsPerLiquidityInsideX128, ops.BigFromUint(secondsInside)), nil
 }
 
 // EncodeInitialize returns the calldata for initialize(sqrtPriceX96).

@@ -2,9 +2,9 @@ package eip2304
 
 import (
 	"fmt"
-	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
 )
@@ -29,7 +29,7 @@ func EncodeAddr(node *types.Hash, coinType uint64) ([]byte, error) {
 	if node == nil {
 		return nil, fmt.Errorf("eip2304: encodeAddr: node is nil")
 	}
-	data, err := addrFn.EncodeCall(node.Bytes(), new(big.Int).SetUint64(coinType))
+	data, err := addrFn.EncodeCall(node.Bytes(), ops.BigFromUint(coinType))
 	if err != nil {
 		return nil, fmt.Errorf("eip2304: encodeAddr: %w", err)
 	}
@@ -50,7 +50,7 @@ func EncodeSetAddr(node *types.Hash, coinType uint64, addr []byte) ([]byte, erro
 	if node == nil {
 		return nil, fmt.Errorf("eip2304: encodeSetAddr: node is nil")
 	}
-	data, err := setAddrFn.EncodeCall(node.Bytes(), new(big.Int).SetUint64(coinType), addr)
+	data, err := setAddrFn.EncodeCall(node.Bytes(), ops.BigFromUint(coinType), addr)
 	if err != nil {
 		return nil, fmt.Errorf("eip2304: encodeSetAddr: %w", err)
 	}

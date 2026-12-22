@@ -394,7 +394,7 @@ func DecodeWithdraw(data []byte) (*big.Int, error) {
 
 // EncodeBorrow returns the calldata for borrow(asset, amount, interestRateMode, referralCode, onBehalfOf).
 func EncodeBorrow(asset *types.Address, amount *big.Int, interestRateMode InterestRateMode, referralCode uint16, onBehalfOf *types.Address) ([]byte, error) {
-	data, err := borrowFn.EncodeCall(asset, amount, new(big.Int).SetUint64(uint64(interestRateMode)), referralCode, onBehalfOf)
+	data, err := borrowFn.EncodeCall(asset, amount, ops.BigFromUint(interestRateMode), referralCode, onBehalfOf)
 	if err != nil {
 		return nil, fmt.Errorf("aavev3: encodeBorrow: %w", err)
 	}
@@ -403,7 +403,7 @@ func EncodeBorrow(asset *types.Address, amount *big.Int, interestRateMode Intere
 
 // EncodeRepay returns the calldata for repay(asset, amount, interestRateMode, onBehalfOf).
 func EncodeRepay(asset *types.Address, amount *big.Int, interestRateMode InterestRateMode, onBehalfOf *types.Address) ([]byte, error) {
-	data, err := repayFn.EncodeCall(asset, amount, new(big.Int).SetUint64(uint64(interestRateMode)), onBehalfOf)
+	data, err := repayFn.EncodeCall(asset, amount, ops.BigFromUint(interestRateMode), onBehalfOf)
 	if err != nil {
 		return nil, fmt.Errorf("aavev3: encodeRepay: %w", err)
 	}
@@ -438,7 +438,7 @@ func EncodeRepayWithPermit(asset *types.Address, amount *big.Int, interestRateMo
 		return nil, fmt.Errorf("aavev3: encodeRepayWithPermit: signature is nil or empty")
 	}
 	r, s := sig.RBytes(), sig.SBytes()
-	data, err := repayWithPermitFn.EncodeCall(asset, amount, new(big.Int).SetUint64(uint64(interestRateMode)), onBehalfOf, deadline, sig.LegacyVByte(), r[:], s[:])
+	data, err := repayWithPermitFn.EncodeCall(asset, amount, ops.BigFromUint(interestRateMode), onBehalfOf, deadline, sig.LegacyVByte(), r[:], s[:])
 	if err != nil {
 		return nil, fmt.Errorf("aavev3: encodeRepayWithPermit: %w", err)
 	}
@@ -456,7 +456,7 @@ func DecodeRepayWithPermit(data []byte) (*big.Int, error) {
 
 // EncodeRepayWithATokens returns the calldata for repayWithATokens(asset, amount, interestRateMode).
 func EncodeRepayWithATokens(asset *types.Address, amount *big.Int, interestRateMode InterestRateMode) ([]byte, error) {
-	data, err := repayWithATokensFn.EncodeCall(asset, amount, new(big.Int).SetUint64(uint64(interestRateMode)))
+	data, err := repayWithATokensFn.EncodeCall(asset, amount, ops.BigFromUint(interestRateMode))
 	if err != nil {
 		return nil, fmt.Errorf("aavev3: encodeRepayWithATokens: %w", err)
 	}

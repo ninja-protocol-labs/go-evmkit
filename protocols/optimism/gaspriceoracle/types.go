@@ -223,7 +223,7 @@ func (q *TxFeeQuote) BalanceBudget(txn core.Transaction, l1BufferPct uint64) (*b
 		return nil, fmt.Errorf("gaspriceoracle: balanceBudget: %w: tx is nil", bind.ErrInvalidRequest)
 	}
 
-	l1 := new(big.Int).Mul(q.L1Fee, new(big.Int).Add(big.NewInt(100), new(big.Int).SetUint64(l1BufferPct)))
+	l1 := new(big.Int).Mul(q.L1Fee, new(big.Int).Add(big.NewInt(100), ops.BigFromUint(l1BufferPct)))
 	l1.Quo(l1, big.NewInt(100))
 
 	budget := txn.Amount()

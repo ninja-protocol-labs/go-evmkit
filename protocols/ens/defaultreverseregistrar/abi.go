@@ -3,7 +3,6 @@ package defaultreverseregistrar
 import (
 	"errors"
 	"fmt"
-	"math/big"
 	"slices"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core"
@@ -97,7 +96,7 @@ func EncodeSetNameForAddr(addr *types.Address, name string) ([]byte, error) {
 
 // EncodeSetNameForAddrWithSignature returns the calldata for setNameForAddrWithSignature(addr, signatureExpiry, name, signature).
 func EncodeSetNameForAddrWithSignature(addr *types.Address, signatureExpiry uint64, name string, signature []byte) ([]byte, error) {
-	calldata, err := setNameForAddrWithSignatureFn.EncodeCall(addr, new(big.Int).SetUint64(signatureExpiry), name, signature)
+	calldata, err := setNameForAddrWithSignatureFn.EncodeCall(addr, ops.BigFromUint(signatureExpiry), name, signature)
 	if err != nil {
 		return nil, fmt.Errorf("defaultreverseregistrar: encodeSetNameForAddrWithSignature: %w", err)
 	}

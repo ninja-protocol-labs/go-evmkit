@@ -122,7 +122,7 @@ func (r *ForwardRequest) Hash(domain *eip712.Domain) (*types.Hash, error) {
 		valueName:    r.Value,
 		gasName:      r.Gas,
 		nonceName:    r.Nonce,
-		deadlineName: new(big.Int).SetUint64(r.Deadline),
+		deadlineName: ops.BigFromUint(r.Deadline),
 		dataName:     data,
 	})
 	if err != nil {

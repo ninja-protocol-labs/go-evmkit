@@ -572,7 +572,7 @@ func (tx *LegacyTx) Chain() *big.Int {
 
 // MaxFee returns GasLimit * GasPrice, treating a nil GasPrice as 0.
 func (tx *LegacyTx) MaxFee() *big.Int {
-	return ops.BigMul(new(big.Int).SetUint64(tx.GasLimit), tx.GasPrice)
+	return ops.BigMul(ops.BigFromUint(tx.GasLimit), tx.GasPrice)
 }
 
 // DynamicFeeTx is a type 2 (EIP-1559) transaction.
@@ -720,7 +720,7 @@ func (tx *DynamicFeeTx) EncodeRLP() ([]byte, error) {
 		Value:      unsigned.Value,
 		Data:       unsigned.Data,
 		AccessList: unsigned.AccessList,
-		V:          new(big.Int).SetUint64(uint64(yParity)),
+		V:          ops.BigFromUint(yParity),
 		R:          tx.Signature.R(),
 		S:          tx.Signature.S(),
 	})
@@ -812,7 +812,7 @@ func (tx *DynamicFeeTx) Chain() *big.Int {
 
 // MaxFee returns GasLimit * GasFeeCap, treating a nil GasFeeCap as 0.
 func (tx *DynamicFeeTx) MaxFee() *big.Int {
-	return ops.BigMul(new(big.Int).SetUint64(tx.GasLimit), tx.GasFeeCap)
+	return ops.BigMul(ops.BigFromUint(tx.GasLimit), tx.GasFeeCap)
 }
 
 // SetCodeTx is a type 4 (EIP-7702) transaction. To and AuthList are required.
@@ -982,7 +982,7 @@ func (tx *SetCodeTx) EncodeRLP() ([]byte, error) {
 		Data:       unsigned.Data,
 		AccessList: unsigned.AccessList,
 		AuthList:   unsigned.AuthList,
-		V:          new(big.Int).SetUint64(uint64(yParity)),
+		V:          ops.BigFromUint(yParity),
 		R:          tx.Signature.R(),
 		S:          tx.Signature.S(),
 	})
@@ -1122,7 +1122,7 @@ func (tx *SetCodeTx) Chain() *big.Int {
 
 // MaxFee returns GasLimit * GasFeeCap, treating a nil GasFeeCap as 0.
 func (tx *SetCodeTx) MaxFee() *big.Int {
-	return ops.BigMul(new(big.Int).SetUint64(tx.GasLimit), tx.GasFeeCap)
+	return ops.BigMul(ops.BigFromUint(tx.GasLimit), tx.GasFeeCap)
 }
 
 // EncodeAuthorizationList returns the RLP of list exactly as it appears inside a signed type-4 tx; it applies the same checks a type-4 tx does.

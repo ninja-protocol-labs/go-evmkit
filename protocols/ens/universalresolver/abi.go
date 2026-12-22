@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc165"
@@ -141,7 +142,7 @@ func EVMCoinType(chainID uint64) (*big.Int, error) {
 	if chainID >= CoinTypeDefault {
 		return nil, fmt.Errorf("universalresolver: evmCoinType: chain id %d does not fit in 31 bits", chainID)
 	}
-	return new(big.Int).SetUint64(CoinTypeDefault | chainID), nil
+	return ops.BigFromUint(CoinTypeDefault | chainID), nil
 }
 
 // EncodeMulticall returns multicall(calls), the data that makes resolve answer several profiles at once.

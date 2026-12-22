@@ -9,6 +9,7 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
@@ -144,7 +145,7 @@ func forwardRequestTuple(d *ForwardRequestData) []any {
 	if data == nil {
 		data = []byte{}
 	}
-	return []any{d.Request.From, d.Request.To, d.Request.Value, d.Request.Gas, new(big.Int).SetUint64(d.Request.Deadline), data, d.Signature.LegacyBytes()}
+	return []any{d.Request.From, d.Request.To, d.Request.Value, d.Request.Gas, ops.BigFromUint(d.Request.Deadline), data, d.Signature.LegacyBytes()}
 }
 
 // DecodeBool decodes the return data of isTrustedForwarder or verify.

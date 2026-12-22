@@ -321,7 +321,7 @@ func (r *GasPriceOracleReader) SendMaxValue(ctx context.Context, opts *bind.Call
 		return nil, fmt.Errorf("gaspriceoracle: sendMaxValue: %w", err)
 	}
 
-	l1 := new(big.Int).Mul(bound, new(big.Int).Add(big.NewInt(100), new(big.Int).SetUint64(req.L1BufferPct)))
+	l1 := new(big.Int).Mul(bound, new(big.Int).Add(big.NewInt(100), ops.BigFromUint(req.L1BufferPct)))
 	l1.Quo(l1, big.NewInt(100))
 
 	value := new(big.Int).Sub(req.Balance, req.Tx.MaxFee())
@@ -365,6 +365,6 @@ func (r *GasPriceOracleReader) ReceiptFee(ctx context.Context, req *ReceiptFeeRe
 		}
 	}
 
-	execution := ops.BigMul(new(big.Int).SetUint64(receipt.GasUsed), receipt.EffectiveGasPrice)
+	execution := ops.BigMul(ops.BigFromUint(receipt.GasUsed), receipt.EffectiveGasPrice)
 	return NewReceiptFee(execution, fields.L1Fee, operatorFee), nil
 }

@@ -5,6 +5,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
@@ -103,7 +104,7 @@ func DecodeQuoteExactInputSingle(data []byte) (*QuoteExactInputSingleResult, err
 	if !ok {
 		return nil, fmt.Errorf("uniswapv3: decodeQuoteExactInputSingle: unexpected decoded type for initializedTicksCrossed: %T", vals[2])
 	}
-	initializedTicksCrossed := new(big.Int).SetUint64(uint64(initializedTicksCrossedRaw))
+	initializedTicksCrossed := ops.BigFromUint(initializedTicksCrossedRaw)
 	gasEstimate, ok := vals[3].(*big.Int)
 	if !ok {
 		return nil, fmt.Errorf("uniswapv3: decodeQuoteExactInputSingle: unexpected decoded type for gasEstimate: %T", vals[3])
@@ -155,7 +156,7 @@ func DecodeQuoteExactInput(data []byte) (*QuoteExactInputResult, error) {
 		if !ok {
 			return nil, fmt.Errorf("uniswapv3: decodeQuoteExactInput: unexpected decoded type for initializedTicksCrossedList[%d]: %T", i, v)
 		}
-		initializedTicksCrossedList[i] = new(big.Int).SetUint64(uint64(n))
+		initializedTicksCrossedList[i] = ops.BigFromUint(n)
 	}
 	gasEstimate, ok := vals[3].(*big.Int)
 	if !ok {
@@ -197,7 +198,7 @@ func DecodeQuoteExactOutputSingle(data []byte) (*QuoteExactOutputSingleResult, e
 	if !ok {
 		return nil, fmt.Errorf("uniswapv3: decodeQuoteExactOutputSingle: unexpected decoded type for initializedTicksCrossed: %T", vals[2])
 	}
-	initializedTicksCrossed := new(big.Int).SetUint64(uint64(initializedTicksCrossedRaw))
+	initializedTicksCrossed := ops.BigFromUint(initializedTicksCrossedRaw)
 	gasEstimate, ok := vals[3].(*big.Int)
 	if !ok {
 		return nil, fmt.Errorf("uniswapv3: decodeQuoteExactOutputSingle: unexpected decoded type for gasEstimate: %T", vals[3])
@@ -249,7 +250,7 @@ func DecodeQuoteExactOutput(data []byte) (*QuoteExactOutputResult, error) {
 		if !ok {
 			return nil, fmt.Errorf("uniswapv3: decodeQuoteExactOutput: unexpected decoded type for initializedTicksCrossedList[%d]: %T", i, v)
 		}
-		initializedTicksCrossedList[i] = new(big.Int).SetUint64(uint64(n))
+		initializedTicksCrossedList[i] = ops.BigFromUint(n)
 	}
 	gasEstimate, ok := vals[3].(*big.Int)
 	if !ok {

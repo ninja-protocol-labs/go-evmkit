@@ -72,11 +72,11 @@ func CalculateUserAccountData(revision uint64, positions []AccountPosition) (*Us
 			e := positions[i].EMode
 			switch {
 			case e != nil && e.Collateral:
-				lt = big.NewInt(int64(e.LiquidationThreshold))
+				lt = ops.BigFromUint(e.LiquidationThreshold)
 				if revision >= revisionZeroThresholdCounted && e.LTVZero {
 					ltv = new(big.Int)
 				} else if revision >= revisionZeroThresholdCounted || !ops.BigIsZero(ltv) {
-					ltv = big.NewInt(int64(e.LTV))
+					ltv = ops.BigFromUint(e.LTV)
 				}
 			case e != nil && e.Isolated && revision >= revisionIsolatedEMode:
 				ltv = new(big.Int)
