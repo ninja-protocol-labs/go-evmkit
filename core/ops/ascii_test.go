@@ -121,3 +121,23 @@ func TestIsHexString(t *testing.T) {
 		require.False(t, IsHexString(s), s)
 	}
 }
+
+func TestIsHexBytes(t *testing.T) {
+	hash := "0x88e96d4537bea4d9c05d12549907b32561d3bf31f45aae734cdc119f13406cb6"
+	address := "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed"
+	require.True(t, IsHexBytes(hash, 32))
+	require.True(t, IsHexBytes(address, 20))
+	require.True(t, IsHexBytes("0x00", 1))
+	require.True(t, IsHexBytes("0xFF", 1))
+	require.False(t, IsHexBytes(hash, 20))
+	require.False(t, IsHexBytes(address, 32))
+	require.False(t, IsHexBytes(hash[:65], 32))
+	require.False(t, IsHexBytes(hash+"0", 32))
+	require.False(t, IsHexBytes(hash[:65]+"z", 32))
+	require.False(t, IsHexBytes("0X"+hash[2:], 32))
+	require.False(t, IsHexBytes(hash[2:]+"00", 32))
+	require.False(t, IsHexBytes("0x0", 1))
+	require.False(t, IsHexBytes("0x", 0))
+	require.False(t, IsHexBytes("", 0))
+	require.False(t, IsHexBytes("0x00", -1))
+}

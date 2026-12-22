@@ -3,7 +3,6 @@ package bind
 import (
 	"context"
 	"fmt"
-	"strings"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
@@ -11,9 +10,6 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
-
-// blockHashHexLen is the length of a 0x-prefixed 32-byte block hash.
-const blockHashHexLen = 2 + 64
 
 // PinBlock returns a copy of opts whose Block names one fixed block, so several calls read the same state; latest, safe, finalized and empty are resolved with one RPC call, earliest becomes 0x0, a hex number or block hash is kept, and pending is rejected.
 func PinBlock(ctx context.Context, c rpc.Client, opts *CallOptions) (*CallOptions, error) {
@@ -47,15 +43,48 @@ func PinBlock(ctx context.Context, c rpc.Client, opts *CallOptions) (*CallOption
 	case rpc.BlockTagPending:
 		return nil, fmt.Errorf("bind: pinBlock: %w: pending state cannot be pinned", ErrInvalidOptions)
 	default:
-		if strings.HasPrefix(b, "0x") && len(b) == blockHashHexLen {
-			if _, err := types.NewHashFromHex(b); err != nil {
-				return nil, fmt.Errorf("bind: pinBlock: %w: block hash %q: %w", ErrInvalidOptions, b, err)
-			}
-		} else if !ops.IsHexUint[uint64](b) {
+		if !ops.IsHexBytes(b, types.HashLength) && !ops.IsHexUint[uint64](b) {
 			return nil, fmt.Errorf("bind: pinBlock: %w: unknown block tag %q", ErrInvalidOptions, b)
 		}
 		tag = b
 	}
 
 	return out.WithBlock(tag), nil
+}
+
+// PinBlockHash returns a copy of opts whose Block is the hash of the block opts names, so a reorg makes later calls fail instead of reading another block at the same height; a block hash is kept without an RPC call and pending is rejected.
+func PinBlockHash(ctx context.Context, c rpc.Client, opts *CallOptions) (*CallOptions, error) {
+	out := NewCallOptions()
+	if opts != nil {
+		*out = *opts
+	}
+
+	b := out.Block
+	switch b {
+	case "":
+		b = rpc.BlockTagLatest
+	case rpc.BlockTagLatest, rpc.BlockTagSafe, rpc.BlockTagFinalized, rpc.BlockTagEarliest:
+	case rpc.BlockTagPending:
+		return nil, fmt.Errorf("bind: pinBlockHash: %w: pending state cannot be pinned", ErrInvalidOptions)
+	default:
+		if ops.IsHexBytes(b, types.HashLength) {
+			return out, nil
+		}
+		if !ops.IsHexUint[uint64](b) {
+			return nil, fmt.Errorf("bind: pinBlockHash: %w: unknown block tag %q", ErrInvalidOptions, b)
+		}
+	}
+
+	var block core.Block
+	if err := c.Call(ctx, rpc.ETHGetBlockByNumber("pin", b, false, &block)); err != nil {
+		return nil, fmt.Errorf("bind: pinBlockHash: %w", err)
+	}
+	if block.Hash == nil {
+		return nil, fmt.Errorf("bind: pinBlockHash: %w: no %s block", rpc.ErrInvalidResponse, b)
+	}
+	if n, err := encoding.Hex.DecodeUint64(b); err == nil && n != block.Number {
+		return nil, fmt.Errorf("bind: pinBlockHash: %w: block %s resolved to block %d", rpc.ErrInvalidResponse, b, block.Number)
+	}
+
+	return out.WithBlock(block.Hash.String()), nil
 }

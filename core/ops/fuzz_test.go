@@ -697,6 +697,9 @@ func FuzzIsHexInteger(f *testing.F) {
 		_, err := encoding.Hex.DecodeUint64(s)
 		require.Equal(t, err == nil && strings.HasPrefix(s, "0x"), IsHexUint[uint64](s), "%q", s)
 		require.Equal(t, regexp.MustCompile(`^0x[0-9a-fA-F]+$`).MatchString(s), IsHexString(s), "%q", s)
+		for _, n := range []int{0, 1, 20, 32, len(s)/2 - 1} {
+			require.Equal(t, n > 0 && len(s) == 2+2*n && regexp.MustCompile(`^0x[0-9a-fA-F]+$`).MatchString(s), IsHexBytes(s, n), "%q %d", s, n)
+		}
 
 		body, neg := strings.CutPrefix(s, "-")
 		digits, prefixed := strings.CutPrefix(body, "0x")

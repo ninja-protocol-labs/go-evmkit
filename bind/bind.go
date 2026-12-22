@@ -10,6 +10,8 @@ import (
 
 var (
 	ErrInvalidOptions = errors.New("invalid options")
+	// ErrChainMismatch marks an RPC endpoint serving a different chain than the caller expects.
+	ErrChainMismatch = errors.New("chain mismatch")
 	// ErrInvalidRequest is core.ErrInvalidRequest, so errors.Is matches either.
 	ErrInvalidRequest = core.ErrInvalidRequest
 )

@@ -9,6 +9,7 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
+	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
@@ -56,7 +57,7 @@ const (
 func ParseAddress(coinType uint64, text string) ([]byte, error) {
 	switch coinType {
 	case CoinTypeEthereum, CoinTypeEthereumClassic, CoinTypeRootstock:
-		if len(text) != 42 || !strings.HasPrefix(text, "0x") {
+		if !ops.IsHexBytes(text, types.AddressLength) {
 			return nil, fmt.Errorf("%w: %q is not 0x-prefixed 20-byte hex", ErrInvalidAddress, text)
 		}
 		data, err := encoding.Hex.Decode(text)
