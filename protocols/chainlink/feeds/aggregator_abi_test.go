@@ -399,3 +399,86 @@ func TestDecodePricesRejectsOutOfRangeWords(t *testing.T) {
 	require.ErrorIs(t, rows[1].Err, rpc.ErrInvalidResponse)
 	require.ErrorContains(t, rows[1].Err, "uint8")
 }
+
+func TestEncodeFeedMetadataLayout(t *testing.T) {
+	eth := types.MustNewAddressFromHex("0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419")
+	usdc := types.MustNewAddressFromHex("0x8fFfFfd4AfB6115b954Bd326cbe7B4BA576818f6")
+
+	got, err := EncodeFeedMetadata([]types.Address{*eth, *usdc}, true)
+	require.NoError(t, err)
+	want := multicall3.NewCalls3()
+	want.Add(eth, true, EncodeDecimals()).Add(eth, true, EncodeDescription()).Add(eth, true, EncodeVersion())
+	want.Add(usdc, true, EncodeDecimals()).Add(usdc, true, EncodeDescription()).Add(usdc, true, EncodeVersion())
+	wantData, err := multicall3.EncodeAggregate3(want)
+	require.NoError(t, err)
+	require.Equal(t, wantData, got)
+
+	_, err = EncodeFeedMetadata(nil, true)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	_, err = EncodeFeedMetadata([]types.Address{*eth, {}}, true)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.ErrorContains(t, err, "proxies[1]")
+}
+
+func TestDecodeFeedMetadata(t *testing.T) {
+	a := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	b := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+	c := types.MustNewAddressFromHex("0x3333333333333333333333333333333333333333")
+	d := types.MustNewAddressFromHex("0x4444444444444444444444444444444444444444")
+	proxies := []types.Address{*a, *b, *c, *d}
+
+	dec8, err := decimalsFn.EncodeReturn(uint8(8))
+	require.NoError(t, err)
+	dec0, err := decimalsFn.EncodeReturn(uint8(0))
+	require.NoError(t, err)
+	desc, err := descriptionFn.EncodeReturn("ETH / USD")
+	require.NoError(t, err)
+	v6, err := versionFn.EncodeReturn(big.NewInt(6))
+	require.NoError(t, err)
+	wideVersion := append(append([]byte{}, v6...), make([]byte, 32)...)
+
+	data, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Tuple(abi.Bool, abi.Bytes))), []any{
+		[]any{true, dec8}, []any{true, desc}, []any{true, v6},
+		[]any{true, dec0}, []any{false, []byte{}}, []any{true, v6},
+		[]any{false, []byte{0xde, 0xad}}, []any{true, []byte{0x01}}, []any{true, wideVersion},
+		[]any{true, []byte{}}, []any{true, desc}, []any{false, []byte{}},
+	})
+	require.NoError(t, err)
+
+	rows, err := DecodeFeedMetadata(proxies, data)
+	require.NoError(t, err)
+	require.Len(t, rows, 4)
+	for i, row := range rows {
+		require.True(t, row.Proxy.Equal(&proxies[i]))
+	}
+
+	require.NoError(t, rows[0].DecimalsErr)
+	require.Equal(t, uint8(8), rows[0].Decimals)
+	require.NoError(t, rows[0].DescriptionErr)
+	require.Equal(t, "ETH / USD", rows[0].Description)
+	require.NoError(t, rows[0].VersionErr)
+	require.Equal(t, "6", rows[0].Version.String())
+
+	require.NoError(t, rows[1].DecimalsErr)
+	require.Equal(t, uint8(0), rows[1].Decimals)
+	require.ErrorIs(t, rows[1].DescriptionErr, ErrReverted)
+	require.Empty(t, rows[1].Description)
+	require.NoError(t, rows[1].VersionErr)
+
+	require.ErrorIs(t, rows[2].DecimalsErr, ErrReverted)
+	require.ErrorContains(t, rows[2].DecimalsErr, "0xdead")
+	require.ErrorIs(t, rows[2].DescriptionErr, rpc.ErrInvalidResponse)
+	require.ErrorIs(t, rows[2].VersionErr, rpc.ErrInvalidResponse)
+	require.ErrorContains(t, rows[2].VersionErr, "64 bytes")
+	require.Nil(t, rows[2].Version)
+
+	require.ErrorIs(t, rows[3].DecimalsErr, rpc.ErrInvalidResponse)
+	require.NoError(t, rows[3].DescriptionErr)
+	require.ErrorIs(t, rows[3].VersionErr, ErrReverted)
+	require.ErrorContains(t, rows[3].VersionErr, "proxies[3]")
+
+	_, err = DecodeFeedMetadata(proxies[:3], data)
+	require.ErrorIs(t, err, rpc.ErrInvalidResponse)
+	_, err = DecodeFeedMetadata(proxies, []byte{0x01})
+	require.ErrorIs(t, err, rpc.ErrInvalidResponse)
+}

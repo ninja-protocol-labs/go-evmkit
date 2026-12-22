@@ -345,3 +345,69 @@ func FuzzEncodePricesLayout(f *testing.F) {
 		}
 	})
 }
+
+// go test -run '^$' -fuzz '^FuzzDecodeFeedMetadata$' -fuzztime=10s ./protocols/chainlink/feeds
+func FuzzDecodeFeedMetadata(f *testing.F) {
+	f.Add([]byte{}, uint8(1), "ETH / USD", uint8(8), uint64(6), uint16(0))
+	f.Add([]byte{0x01}, uint8(0), "", uint8(0), uint64(0), uint16(0x1ff))
+	f.Fuzz(func(t *testing.T, arbitrary []byte, n uint8, desc string, decimals uint8, version uint64, failMask uint16) {
+		n %= 4
+		proxies := make([]types.Address, n)
+		for i := range proxies {
+			proxies[i] = *types.NewAddressFromBytes([]byte{byte(i + 1), 0x02})
+		}
+
+		rows, err := DecodeFeedMetadata(proxies, arbitrary)
+		if err != nil {
+			require.Nil(t, rows)
+			require.ErrorIs(t, err, rpc.ErrInvalidResponse)
+		} else {
+			require.Len(t, rows, int(n))
+		}
+
+		dec, err := decimalsFn.EncodeReturn(decimals)
+		require.NoError(t, err)
+		descData, err := descriptionFn.EncodeReturn(desc)
+		require.NoError(t, err)
+		ver, err := versionFn.EncodeReturn(new(big.Int).SetUint64(version))
+		require.NoError(t, err)
+		items := make([]any, 0, 3*int(n))
+		for i := range int(n) {
+			for j, word := range [][]byte{dec, descData, ver} {
+				if failMask&(1<<(3*i+j)) != 0 {
+					items = append(items, []any{false, []byte{}})
+				} else {
+					items = append(items, []any{true, word})
+				}
+			}
+		}
+		data, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Tuple(abi.Bool, abi.Bytes))), items)
+		require.NoError(t, err)
+		rows, err = DecodeFeedMetadata(proxies, data)
+		require.NoError(t, err)
+		require.Len(t, rows, int(n))
+		for i, row := range rows {
+			require.True(t, row.Proxy.Equal(&proxies[i]))
+			if failMask&(1<<(3*i)) != 0 {
+				require.ErrorIs(t, row.DecimalsErr, ErrReverted)
+			} else {
+				require.NoError(t, row.DecimalsErr)
+				require.Equal(t, decimals, row.Decimals)
+			}
+			if failMask&(1<<(3*i+1)) != 0 {
+				require.ErrorIs(t, row.DescriptionErr, ErrReverted)
+				require.Empty(t, row.Description)
+			} else {
+				require.NoError(t, row.DescriptionErr)
+				require.Equal(t, desc, row.Description)
+			}
+			if failMask&(1<<(3*i+2)) != 0 {
+				require.ErrorIs(t, row.VersionErr, ErrReverted)
+				require.Nil(t, row.Version)
+			} else {
+				require.NoError(t, row.VersionErr)
+				require.Equal(t, new(big.Int).SetUint64(version).String(), row.Version.String())
+			}
+		}
+	})
+}

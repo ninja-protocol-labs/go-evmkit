@@ -452,3 +452,77 @@ func TestBatchReaderLatestRoundDataBatchRejectsMalformedResult(t *testing.T) {
 	require.ErrorIs(t, err, rpc.ErrInvalidResponse)
 	require.ErrorContains(t, err, "chainlinkfeeds: latestRoundDataBatch: ")
 }
+
+func TestBatchReaderFeedMetadataSendsOneCall(t *testing.T) {
+	multicall := types.MustNewAddressFromHex("0xcA11bde05977b3631167028862bE2a173976CA11")
+	eth := types.MustNewAddressFromHex("0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419")
+	opts := bind.NewCallOptions().WithBlock("0x1b4")
+
+	dec8, err := decimalsFn.EncodeReturn(uint8(8))
+	require.NoError(t, err)
+	desc, err := descriptionFn.EncodeReturn("ETH / USD")
+	require.NoError(t, err)
+	v6, err := versionFn.EncodeReturn(big.NewInt(6))
+	require.NoError(t, err)
+	result, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Tuple(abi.Bool, abi.Bytes))), []any{
+		[]any{true, dec8}, []any{true, desc}, []any{true, v6},
+	})
+	require.NoError(t, err)
+	calldata, err := EncodeFeedMetadata([]types.Address{*eth}, true)
+	require.NoError(t, err)
+
+	cli := mocks.NewClient(t)
+	cli.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		params := e.Params.([]any)
+		call := params[0].(*rpc.CallArgs)
+		require.Equal(t, multicall.String(), call.To)
+		require.Equal(t, encoding.Hex.EncodePrefixed(calldata), call.Data)
+		require.Equal(t, "0x1b4", params[1])
+		*e.Result.(*string) = encoding.Hex.EncodePrefixed(result)
+		return nil
+	}).Once()
+
+	proxies := []types.Address{*eth}
+	req := NewFeedMetadataRequest(multicall, proxies, true)
+	proxies[0] = types.Address{}
+	rows, err := NewAggregator(cli).FeedMetadata(t.Context(), opts, req)
+	require.NoError(t, err)
+	require.Len(t, rows, 1)
+	require.True(t, rows[0].Proxy.Equal(eth))
+	require.Equal(t, uint8(8), rows[0].Decimals)
+	require.Equal(t, "ETH / USD", rows[0].Description)
+	require.Equal(t, "6", rows[0].Version.String())
+}
+
+func TestBatchReaderFeedMetadataFailures(t *testing.T) {
+	multicall := types.MustNewAddressFromHex("0xcA11bde05977b3631167028862bE2a173976CA11")
+	eth := types.MustNewAddressFromHex("0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419")
+	r := NewAggregatorV3BatchReader(mocks.NewClient(t))
+
+	for _, req := range []*FeedMetadataRequest{
+		nil,
+		NewFeedMetadataRequest(nil, []types.Address{*eth}, true),
+		NewFeedMetadataRequest(multicall, nil, true),
+		NewFeedMetadataRequest(multicall, []types.Address{{}}, true),
+	} {
+		rows, err := r.FeedMetadata(t.Context(), nil, req)
+		require.Nil(t, rows)
+		require.ErrorIs(t, err, bind.ErrInvalidRequest)
+		require.ErrorContains(t, err, "chainlinkfeeds: feedMetadata: ")
+	}
+
+	cli := mocks.NewClient(t)
+	cli.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted"}).Once()
+	rows, err := NewAggregatorV3BatchReader(cli).FeedMetadata(t.Context(), nil, NewFeedMetadataRequest(multicall, []types.Address{*eth}, false))
+	require.Nil(t, rows)
+	require.ErrorIs(t, err, ErrReverted)
+
+	cli = mocks.NewClient(t)
+	cli.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		*e.Result.(*string) = "0x01"
+		return nil
+	}).Once()
+	rows, err = NewAggregatorV3BatchReader(cli).FeedMetadata(t.Context(), nil, NewFeedMetadataRequest(multicall, []types.Address{*eth}, true))
+	require.Nil(t, rows)
+	require.ErrorIs(t, err, rpc.ErrInvalidResponse)
+}

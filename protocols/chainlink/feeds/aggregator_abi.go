@@ -26,6 +26,8 @@ const (
 	roundDataSize = 5 * 32
 	// decimalsSize is the exact ABI size of decimals' single uint8 return.
 	decimalsSize = 32
+	// versionSize is the exact ABI size of version's single uint256 return.
+	versionSize = 32
 )
 
 // reasonNoDataPresent is the revert reason OCR1 aggregators give for a round they never stored.
@@ -201,12 +203,12 @@ func DecodePrices(proxies []types.Address, data []byte) ([]PriceResult, error) {
 	out := make([]PriceResult, len(proxies))
 	for i := range proxies {
 		out[i].Proxy = proxies[i].Copy()
-		round, err := decodeRoundResult(results[2*i])
+		round, err := decodeRoundResult(results[2*i].Success, results[2*i].ReturnData)
 		if err != nil {
 			out[i].Err = fmt.Errorf("chainlinkfeeds: decodePrices: proxies[%d] (%s) latestRoundData: %w", i, &proxies[i], err)
 			continue
 		}
-		decimals, err := decodeDecimalsResult(results[2*i+1])
+		decimals, err := decodeDecimalsResult(results[2*i+1].Success, results[2*i+1].ReturnData)
 		if err != nil {
 			out[i].Err = fmt.Errorf("chainlinkfeeds: decodePrices: proxies[%d] (%s) decimals: %w", i, &proxies[i], err)
 			continue
@@ -253,7 +255,7 @@ func DecodeLatestRoundDataBatch(proxies []types.Address, data []byte) ([]RoundRe
 	out := make([]RoundResult, len(proxies))
 	for i := range proxies {
 		out[i].Proxy = proxies[i].Copy()
-		round, err := decodeRoundResult(results[i])
+		round, err := decodeRoundResult(results[i].Success, results[i].ReturnData)
 		if err != nil {
 			out[i].Err = fmt.Errorf("chainlinkfeeds: decodeLatestRoundDataBatch: proxies[%d] (%s): %w", i, &proxies[i], err)
 			continue
@@ -263,15 +265,75 @@ func DecodeLatestRoundDataBatch(proxies []types.Address, data []byte) ([]RoundRe
 	return out, nil
 }
 
+// EncodeFeedMetadata batches decimals, description and version for each proxy into one aggregate3 call, ordered decimals(0), description(0), version(0), decimals(1), ...
+func EncodeFeedMetadata(proxies []types.Address, allowFailure bool) ([]byte, error) {
+	if len(proxies) == 0 {
+		return nil, fmt.Errorf("chainlinkfeeds: encodeFeedMetadata: %w: proxies is empty", bind.ErrInvalidRequest)
+	}
+	for i := range proxies {
+		if proxies[i].IsZero() {
+			return nil, fmt.Errorf("chainlinkfeeds: encodeFeedMetadata: %w: proxies[%d] is the zero address", bind.ErrInvalidRequest, i)
+		}
+	}
+
+	decimals := EncodeDecimals()
+	description := EncodeDescription()
+	version := EncodeVersion()
+	calls := make([]multicall3.Call3, 3*len(proxies))
+	for i := range proxies {
+		calls[3*i] = multicall3.NewCall3(&proxies[i], allowFailure, decimals)
+		calls[3*i+1] = multicall3.NewCall3(&proxies[i], allowFailure, description)
+		calls[3*i+2] = multicall3.NewCall3(&proxies[i], allowFailure, version)
+	}
+
+	data, err := multicall3.EncodeAggregate3(calls)
+	if err != nil {
+		return nil, fmt.Errorf("chainlinkfeeds: encodeFeedMetadata: %w", err)
+	}
+	return data, nil
+}
+
+// DecodeFeedMetadata decodes the return data of EncodeFeedMetadata into one row per proxy in the same order, keeping each field's failure apart; pass the proxies that were encoded.
+func DecodeFeedMetadata(proxies []types.Address, data []byte) ([]FeedMetadata, error) {
+	results, err := multicall3.DecodeResults(data)
+	if err != nil {
+		return nil, fmt.Errorf("chainlinkfeeds: decodeFeedMetadata: %w: %w", rpc.ErrInvalidResponse, err)
+	}
+	if len(results) != 3*len(proxies) {
+		return nil, fmt.Errorf("chainlinkfeeds: decodeFeedMetadata: %w: expected %d results, got %d", rpc.ErrInvalidResponse, 3*len(proxies), len(results))
+	}
+
+	out := make([]FeedMetadata, len(proxies))
+	for i := range proxies {
+		out[i].Proxy = proxies[i].Copy()
+		if d, err := decodeDecimalsResult(results[3*i].Success, results[3*i].ReturnData); err != nil {
+			out[i].DecimalsErr = fmt.Errorf("chainlinkfeeds: decodeFeedMetadata: proxies[%d] (%s) decimals: %w", i, &proxies[i], err)
+		} else {
+			out[i].Decimals = d
+		}
+		if desc, err := decodeDescriptionResult(results[3*i+1].Success, results[3*i+1].ReturnData); err != nil {
+			out[i].DescriptionErr = fmt.Errorf("chainlinkfeeds: decodeFeedMetadata: proxies[%d] (%s) description: %w", i, &proxies[i], err)
+		} else {
+			out[i].Description = desc
+		}
+		if v, err := decodeVersionResult(results[3*i+2].Success, results[3*i+2].ReturnData); err != nil {
+			out[i].VersionErr = fmt.Errorf("chainlinkfeeds: decodeFeedMetadata: proxies[%d] (%s) version: %w", i, &proxies[i], err)
+		} else {
+			out[i].Version = v
+		}
+	}
+	return out, nil
+}
+
 // decodeRoundResult decodes one latestRoundData result, mapping reverts like MapRevertError and a zero updatedAt to ErrNoDataPresent.
-func decodeRoundResult(r multicall3.Result) (*RoundData, error) {
-	if !r.Success {
-		return nil, revertError(r.ReturnData)
+func decodeRoundResult(success bool, data []byte) (*RoundData, error) {
+	if !success {
+		return nil, revertError(data)
 	}
-	if len(r.ReturnData) != roundDataSize {
-		return nil, fmt.Errorf("%w: latestRoundData returned %d bytes, want %d", rpc.ErrInvalidResponse, len(r.ReturnData), roundDataSize)
+	if len(data) != roundDataSize {
+		return nil, fmt.Errorf("%w: latestRoundData returned %d bytes, want %d", rpc.ErrInvalidResponse, len(data), roundDataSize)
 	}
-	round, err := DecodeLatestRoundData(r.ReturnData)
+	round, err := DecodeLatestRoundData(data)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", rpc.ErrInvalidResponse, err)
 	}
@@ -282,18 +344,45 @@ func decodeRoundResult(r multicall3.Result) (*RoundData, error) {
 }
 
 // decodeDecimalsResult decodes one decimals result, mapping reverts like MapRevertError.
-func decodeDecimalsResult(r multicall3.Result) (uint8, error) {
-	if !r.Success {
-		return 0, revertError(r.ReturnData)
+func decodeDecimalsResult(success bool, data []byte) (uint8, error) {
+	if !success {
+		return 0, revertError(data)
 	}
-	if len(r.ReturnData) != decimalsSize {
-		return 0, fmt.Errorf("%w: decimals returned %d bytes, want %d", rpc.ErrInvalidResponse, len(r.ReturnData), decimalsSize)
+	if len(data) != decimalsSize {
+		return 0, fmt.Errorf("%w: decimals returned %d bytes, want %d", rpc.ErrInvalidResponse, len(data), decimalsSize)
 	}
-	d, err := DecodeDecimals(r.ReturnData)
+	d, err := DecodeDecimals(data)
 	if err != nil {
 		return 0, fmt.Errorf("%w: %w", rpc.ErrInvalidResponse, err)
 	}
 	return d, nil
+}
+
+// decodeDescriptionResult decodes one description result, mapping reverts like MapRevertError.
+func decodeDescriptionResult(success bool, data []byte) (string, error) {
+	if !success {
+		return "", revertError(data)
+	}
+	desc, err := DecodeDescription(data)
+	if err != nil {
+		return "", fmt.Errorf("%w: %w", rpc.ErrInvalidResponse, err)
+	}
+	return desc, nil
+}
+
+// decodeVersionResult decodes one version result, mapping reverts like MapRevertError.
+func decodeVersionResult(success bool, data []byte) (*big.Int, error) {
+	if !success {
+		return nil, revertError(data)
+	}
+	if len(data) != versionSize {
+		return nil, fmt.Errorf("%w: version returned %d bytes, want %d", rpc.ErrInvalidResponse, len(data), versionSize)
+	}
+	v, err := DecodeVersion(data)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", rpc.ErrInvalidResponse, err)
+	}
+	return v, nil
 }
 
 // revertError maps a failed inner call's revert data to ErrNoDataPresent or ErrReverted.
