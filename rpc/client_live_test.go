@@ -873,3 +873,42 @@ func (s *ClientSuite) Test39CreateAccessListOfRevertingCall() {
 	s.Require().NotEmpty(result.Error)
 	s.T().Logf("\tnode answered with error %q, gasUsed %d, %d entries", result.Error, result.GasUsed, len(result.AccessList))
 }
+
+func (s *ClientSuite) Test40BlockHashSelectsTheSameStateAsNumber() {
+	unknown := "0x" + strings.Repeat("ab", 32)
+	getBlockNumber := "0x42cbb15c"
+	reads := []struct {
+		name string
+		make func(block string, result *string) Element
+	}{
+		{"eth_call", func(block string, result *string) Element {
+			return ETHCall(uuid.New().String(), NewCallArgs("", "", getBlockNumber).WithTo(s.MulticallHex), block, nil, result)
+		}},
+		{"eth_getBalance", func(block string, result *string) Element {
+			return ETHGetBalance(uuid.New().String(), s.MulticallHex, block, result)
+		}},
+		{"eth_getCode", func(block string, result *string) Element {
+			return ETHGetCode(uuid.New().String(), s.MulticallHex, block, result)
+		}},
+		{"eth_getStorageAt", func(block string, result *string) Element {
+			return ETHGetStorageAt(uuid.New().String(), s.MulticallHex, "0x0", block, result)
+		}},
+		{"eth_getTransactionCount", func(block string, result *string) Element {
+			return ETHGetTransactionCount(uuid.New().String(), s.MulticallHex, block, result)
+		}},
+	}
+
+	s.T().Logf("Client chain %d Test40BlockHashSelectsTheSameStateAsNumber Result", s.ChainID)
+	s.T().Logf("\tblock %s (%s)", s.blockNumber, s.blockHash)
+	for _, r := range reads {
+		var byNumber, byHash, byUnknown string
+		s.Require().NoError(s.client.Call(s.T().Context(), r.make(s.blockNumber, &byNumber)), r.name)
+		s.Require().NoError(s.client.Call(s.T().Context(), r.make(s.blockHash, &byHash)), r.name)
+		s.Require().Equal(byNumber, byHash, r.name)
+		err := s.client.Call(s.T().Context(), r.make(unknown, &byUnknown))
+		re, ok := errors.AsType[*ResponseError](err)
+		s.Require().True(ok, "%s: unknown hash must fail, got %v", r.name, err)
+		s.Require().Empty(byUnknown, r.name)
+		s.T().Logf("\t%s: number and hash agree (%d chars), unknown hash: code %d %q", r.name, len(byNumber), re.Code, re.Message)
+	}
+}
