@@ -197,6 +197,80 @@ func (_c *INativeTokenGatewayWriter_RepayNative_Call) RunAndReturn(run func(ctx 
 	return _c
 }
 
+// SetSelfAsUserPositionManagerWithSig provides a mock function for the type INativeTokenGatewayWriter
+func (_mock *INativeTokenGatewayWriter) SetSelfAsUserPositionManagerWithSig(ctx context.Context, opts *bind.TransactOptions, req *v4.SetSelfAsUserPositionManagerWithSigRequest) (core.Transaction, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SetSelfAsUserPositionManagerWithSig")
+	}
+
+	var r0 core.Transaction
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.SetSelfAsUserPositionManagerWithSigRequest) (core.Transaction, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.SetSelfAsUserPositionManagerWithSigRequest) core.Transaction); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(core.Transaction)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.SetSelfAsUserPositionManagerWithSigRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// INativeTokenGatewayWriter_SetSelfAsUserPositionManagerWithSig_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetSelfAsUserPositionManagerWithSig'
+type INativeTokenGatewayWriter_SetSelfAsUserPositionManagerWithSig_Call struct {
+	*mock.Call
+}
+
+// SetSelfAsUserPositionManagerWithSig is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.TransactOptions
+//   - req *v4.SetSelfAsUserPositionManagerWithSigRequest
+func (_e *INativeTokenGatewayWriter_Expecter) SetSelfAsUserPositionManagerWithSig(ctx any, opts any, req any) *INativeTokenGatewayWriter_SetSelfAsUserPositionManagerWithSig_Call {
+	return &INativeTokenGatewayWriter_SetSelfAsUserPositionManagerWithSig_Call{Call: _e.mock.On("SetSelfAsUserPositionManagerWithSig", ctx, opts, req)}
+}
+
+func (_c *INativeTokenGatewayWriter_SetSelfAsUserPositionManagerWithSig_Call) Run(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.SetSelfAsUserPositionManagerWithSigRequest)) *INativeTokenGatewayWriter_SetSelfAsUserPositionManagerWithSig_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.TransactOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.TransactOptions)
+		}
+		var arg2 *v4.SetSelfAsUserPositionManagerWithSigRequest
+		if args[2] != nil {
+			arg2 = args[2].(*v4.SetSelfAsUserPositionManagerWithSigRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *INativeTokenGatewayWriter_SetSelfAsUserPositionManagerWithSig_Call) Return(transaction core.Transaction, err error) *INativeTokenGatewayWriter_SetSelfAsUserPositionManagerWithSig_Call {
+	_c.Call.Return(transaction, err)
+	return _c
+}
+
+func (_c *INativeTokenGatewayWriter_SetSelfAsUserPositionManagerWithSig_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.SetSelfAsUserPositionManagerWithSigRequest) (core.Transaction, error)) *INativeTokenGatewayWriter_SetSelfAsUserPositionManagerWithSig_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // SupplyAsCollateralNative provides a mock function for the type INativeTokenGatewayWriter
 func (_mock *INativeTokenGatewayWriter) SupplyAsCollateralNative(ctx context.Context, opts *bind.TransactOptions, req *v4.SupplyAsCollateralNativeRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)

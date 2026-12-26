@@ -375,20 +375,26 @@ func (s *NativeTokenGatewaySuite) Test04RevertsMapToSentinels() {
 	s.T().Logf("	withdraw without approving the gateway on the spoke -> %v", err)
 }
 
-func (s *NativeTokenGatewaySuite) Test05ApproveGateway() {
+func (s *NativeTokenGatewaySuite) Test05ApproveGatewayWithSig() {
 	if !s.Write {
 		s.T().Skip("no write plan for this deployment")
 	}
 	ctx := s.T().Context()
-	signed, err := s.sp.SetUserPositionManager(ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(130)), NewSetUserPositionManagerRequest(s.spoke, s.gateway, true))
+	nonce, err := s.sp.GetNonces(ctx, nil, NewKeyedNonceRequest(s.spoke, s.actor, big.NewInt(0)))
+	s.Require().NoError(err)
+	deadline := big.NewInt(time.Now().Add(time.Hour).Unix())
+	intent := NewSetUserPositionManagersIntent(s.actor, []*PositionManagerUpdate{NewPositionManagerUpdate(s.gateway, true)}, nonce, deadline)
+	sig, err := intent.Sign(NewSpokeDomain(big.NewInt(int64(s.ChainID)), s.spoke), s.key)
+	s.Require().NoError(err)
+	signed, err := s.g.SetSelfAsUserPositionManagerWithSig(ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(130)), NewSetSelfAsUserPositionManagerWithSigRequest(s.gateway, s.spoke, s.actor, true, nonce, deadline, sig.LegacyBytes()))
 	s.Require().NoError(err)
 	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
-	s.Require().True(receipt.Status, "setUserPositionManager reverted")
+	s.Require().True(receipt.Status, "setSelfAsUserPositionManagerWithSig reverted")
 	fee := new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
-	s.txs = append(s.txs, spokeTx{Step: "approve gateway", Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
+	s.txs = append(s.txs, spokeTx{Step: "approve gateway by signature", Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
 
 	events, err := ExtractSetUserPositionManagers(receipt.Logs)
 	s.Require().NoError(err)
@@ -396,14 +402,18 @@ func (s *NativeTokenGatewaySuite) Test05ApproveGateway() {
 	s.Require().True(events[0].User.Equal(s.actor))
 	s.Require().True(events[0].PositionManager.Equal(s.gateway))
 	s.Require().True(events[0].Approve)
-	is, err := s.sp.IsPositionManager(ctx, bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber)), NewIsPositionManagerRequest(s.spoke, s.actor, s.gateway))
+	opts := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
+	is, err := s.sp.IsPositionManager(ctx, opts, NewIsPositionManagerRequest(s.spoke, s.actor, s.gateway))
 	s.Require().NoError(err)
 	s.Require().True(is)
+	next, err := s.sp.GetNonces(ctx, opts, NewKeyedNonceRequest(s.spoke, s.actor, big.NewInt(0)))
+	s.Require().NoError(err)
+	s.Require().Zero(new(big.Int).Add(nonce, big.NewInt(1)).Cmp(next))
 
 	priceText, _ := ops.FormatGwei(receipt.EffectiveGasPrice)
 	feeText, _ := ops.FormatUnits(fee, s.nd)
-	s.T().Logf("[Step 1] Approve the gateway as the actor's position manager on %s", s.WriteSpoke)
-	s.T().Logf("\tisPositionManager(actor, gateway) = %t", is)
+	s.T().Logf("[Step 1] Approve the gateway as the actor's position manager on %s by a signed Spoke intent (setSelfAsUserPositionManagerWithSig)", s.WriteSpoke)
+	s.T().Logf("\tisPositionManager(actor, gateway) = %t, spoke nonce %s -> %s, deadline %s", is, nonce, next, deadline)
 	s.T().Logf("\t\tSetUserPositionManager(user %s, manager %s, approve %t)", events[0].User, events[0].PositionManager, events[0].Approve)
 	s.T().Logf("\t\ttx %s block %d gas %d x %s gwei = %s %s", hash, receipt.BlockNumber, receipt.GasUsed, priceText, feeText, s.NativeSymbol)
 }

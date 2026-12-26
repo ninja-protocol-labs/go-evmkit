@@ -16,7 +16,9 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/internal/testenv"
 	"github.com/ninja-protocol-labs/go-evmkit/protocols/weth"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/eip712"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc20"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc5267"
 	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
@@ -287,7 +289,39 @@ func (s *TakerPositionManagerSuite) Test02RescueGuardian() {
 	s.T().Logf("\trescue guardian %s", guardian)
 }
 
-func (s *TakerPositionManagerSuite) Test03AllowancesStartAtZero() {
+func (s *TakerPositionManagerSuite) Test03DomainTypehashesAndNonces() {
+	ctx := s.T().Context()
+	req := NewPositionManagerRequest(s.manager)
+	sep, err := s.pm.GetDomainSeparator(ctx, s.opts, req)
+	s.Require().NoError(err)
+	local, err := eip712.DomainSeparator(NewTakerPositionManagerDomain(big.NewInt(int64(s.ChainID)), s.manager))
+	s.Require().NoError(err)
+	s.Require().True(local.Equal(sep), "domain separator %s, Go computes %s", sep, local)
+	onchain, err := s.pm.EIP712Domain(ctx, s.opts, erc5267.NewEIP712DomainRequest(s.manager))
+	s.Require().NoError(err)
+	s.Require().Equal("TakerPositionManager", onchain.Name)
+	s.Require().Equal("1", onchain.Version)
+	s.Require().True(onchain.VerifyingContract.Equal(s.manager))
+	withdraw, err := s.pm.GetWithdrawPermitTypehash(ctx, s.opts, req)
+	s.Require().NoError(err)
+	s.Require().True(withdrawPermitTypes.TypeHash("WithdrawPermit").Equal(withdraw))
+	borrow, err := s.pm.GetBorrowPermitTypehash(ctx, s.opts, req)
+	s.Require().NoError(err)
+	s.Require().True(borrowPermitTypes.TypeHash("BorrowPermit").Equal(borrow))
+	n, err := s.pm.GetNonces(ctx, s.opts, NewKeyedNonceRequest(s.manager, s.stranger, big.NewInt(9)))
+	s.Require().NoError(err)
+	want, err := PackKeyNonce(big.NewInt(9), 0)
+	s.Require().NoError(err)
+	s.Require().Zero(want.Cmp(n))
+
+	s.T().Logf("Taker %s Test03DomainTypehashesAndNonces Result", s.manager)
+	s.T().Logf("\tDOMAIN_SEPARATOR %s = Go (\"%s\", \"%s\", chain %s, %s), eip712Domain fields 0x%02x", sep, onchain.Name, onchain.Version, onchain.ChainID, onchain.VerifyingContract, onchain.Fields)
+	s.T().Logf("\tWITHDRAW_PERMIT_TYPEHASH %s = Go", withdraw)
+	s.T().Logf("\tBORROW_PERMIT_TYPEHASH   %s = Go", borrow)
+	s.T().Logf("\tnonces(random %s, key 9) = %s", s.stranger, n)
+}
+
+func (s *TakerPositionManagerSuite) Test04AllowancesStartAtZero() {
 	ctx := s.T().Context()
 	spoke := s.stranger
 	for i := range s.spokes {
@@ -298,7 +332,7 @@ func (s *TakerPositionManagerSuite) Test03AllowancesStartAtZero() {
 	}
 	s.Require().False(spoke.Equal(s.stranger), "no registered spoke")
 
-	s.T().Logf("Taker %s Test03AllowancesStartAtZero Result", s.manager)
+	s.T().Logf("Taker %s Test04AllowancesStartAtZero Result", s.manager)
 	withdraw, err := s.pm.GetWithdrawAllowance(ctx, s.opts, NewTakerAllowanceRequest(s.manager, spoke, big.NewInt(0), s.stranger, s.stranger))
 	s.Require().NoError(err)
 	s.Require().Zero(withdraw.Sign())
@@ -308,7 +342,7 @@ func (s *TakerPositionManagerSuite) Test03AllowancesStartAtZero() {
 	s.T().Logf("\trandom owner %s on %s reserve 0: withdraw allowance %s, borrow allowance %s", s.stranger, spoke, withdraw, borrow)
 }
 
-func (s *TakerPositionManagerSuite) Test04RevertsMapToSentinels() {
+func (s *TakerPositionManagerSuite) Test05RevertsMapToSentinels() {
 	ctx := s.T().Context()
 	opts := bind.NewCallOptions().WithFrom(s.stranger).WithBlock(s.opts.Block).WithStateOverride(s.rich)
 	one := big.NewInt(1)
@@ -322,7 +356,7 @@ func (s *TakerPositionManagerSuite) Test04RevertsMapToSentinels() {
 	}
 	s.Require().False(spoke.Equal(s.stranger), "no registered spoke")
 
-	s.T().Logf("Taker %s Test04RevertsMapToSentinels Result", s.manager)
+	s.T().Logf("Taker %s Test05RevertsMapToSentinels Result", s.manager)
 	out, err := s.pm.CallBorrowOnBehalfOf(ctx, opts, NewBorrowOnBehalfOfRequest(s.manager, s.stranger, big.NewInt(0), one, owner))
 	s.Require().Nil(out)
 	s.Require().ErrorIs(err, ErrSpokeNotRegistered)
@@ -351,21 +385,27 @@ func (s *TakerPositionManagerSuite) Test04RevertsMapToSentinels() {
 	s.T().Logf("\trenounceWithdrawAllowance with nothing to renounce returns early, %d bytes back", len(data))
 }
 
-func (s *TakerPositionManagerSuite) Test05ApproveTaker() {
+func (s *TakerPositionManagerSuite) Test06ApproveTakerWithSig() {
 	if !s.Write {
 		s.T().Skip("no write plan for this deployment")
 	}
 
 	ctx := s.T().Context()
-	signed, err := s.sp.SetUserPositionManager(ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(130)), NewSetUserPositionManagerRequest(s.spoke, s.manager, true))
+	nonce, err := s.sp.GetNonces(ctx, nil, NewKeyedNonceRequest(s.spoke, s.actor, big.NewInt(0)))
+	s.Require().NoError(err)
+	deadline := big.NewInt(time.Now().Add(time.Hour).Unix())
+	intent := NewSetUserPositionManagersIntent(s.actor, []*PositionManagerUpdate{NewPositionManagerUpdate(s.manager, true)}, nonce, deadline)
+	sig, err := intent.Sign(NewSpokeDomain(big.NewInt(int64(s.ChainID)), s.spoke), s.key)
+	s.Require().NoError(err)
+	signed, err := s.pm.SetSelfAsUserPositionManagerWithSig(ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(130)), NewSetSelfAsUserPositionManagerWithSigRequest(s.manager, s.spoke, s.actor, true, nonce, deadline, sig.LegacyBytes()))
 	s.Require().NoError(err)
 	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
-	s.Require().True(receipt.Status, "setUserPositionManager reverted")
+	s.Require().True(receipt.Status, "setSelfAsUserPositionManagerWithSig reverted")
 	fee := new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
-	s.txs = append(s.txs, spokeTx{Step: "approve Taker", Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
+	s.txs = append(s.txs, spokeTx{Step: "approve Taker by signature", Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
 
 	events, err := ExtractSetUserPositionManagers(receipt.Logs)
 	s.Require().NoError(err)
@@ -373,19 +413,23 @@ func (s *TakerPositionManagerSuite) Test05ApproveTaker() {
 	s.Require().True(events[0].User.Equal(s.actor))
 	s.Require().True(events[0].PositionManager.Equal(s.manager))
 	s.Require().Equal(true, events[0].Approve)
-	is, err := s.sp.IsPositionManager(ctx, bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber)), NewIsPositionManagerRequest(s.spoke, s.actor, s.manager))
+	opts := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
+	is, err := s.sp.IsPositionManager(ctx, opts, NewIsPositionManagerRequest(s.spoke, s.actor, s.manager))
 	s.Require().NoError(err)
 	s.Require().Equal(true, is)
+	next, err := s.sp.GetNonces(ctx, opts, NewKeyedNonceRequest(s.spoke, s.actor, big.NewInt(0)))
+	s.Require().NoError(err)
+	s.Require().Zero(new(big.Int).Add(nonce, big.NewInt(1)).Cmp(next))
 
 	priceText, _ := ops.FormatGwei(receipt.EffectiveGasPrice)
 	feeText, _ := ops.FormatUnits(fee, s.nd)
-	s.T().Logf("[Step 1] Approve the Taker as the actor's position manager on %s", s.WriteSpoke)
-	s.T().Logf("\tisPositionManager(actor, Taker) = %t", is)
+	s.T().Logf("[Step 1] Approve the Taker as the actor's position manager on %s by a signed Spoke intent (setSelfAsUserPositionManagerWithSig)", s.WriteSpoke)
+	s.T().Logf("\tisPositionManager(actor, Taker) = %t, spoke nonce %s -> %s, deadline %s", is, nonce, next, deadline)
 	s.T().Logf("\t\tSetUserPositionManager(user %s, manager %s, approve %t)", events[0].User, events[0].PositionManager, events[0].Approve)
 	s.T().Logf("\t\ttx %s block %d gas %d x %s gwei = %s %s, %d logs", hash, receipt.BlockNumber, receipt.GasUsed, priceText, feeText, s.NativeSymbol, len(receipt.Logs))
 }
 
-func (s *TakerPositionManagerSuite) Test06SupplyCollateral() {
+func (s *TakerPositionManagerSuite) Test07SupplyCollateral() {
 	if !s.Write {
 		s.T().Skip("no write plan for this deployment")
 	}
@@ -483,21 +527,26 @@ func (s *TakerPositionManagerSuite) Test06SupplyCollateral() {
 	s.T().Logf("\t\ttx %s block %d gas %d x %s gwei = %s %s", hash, receipt.BlockNumber, receipt.GasUsed, priceText, feeText, s.NativeSymbol)
 }
 
-func (s *TakerPositionManagerSuite) Test07ApproveBorrow() {
+func (s *TakerPositionManagerSuite) Test08ApproveBorrowWithSig() {
 	if !s.Write {
 		s.T().Skip("no write plan for this deployment")
 	}
 	ctx := s.T().Context()
-	s.T().Logf("[Step 3] Grant the actor a borrow allowance on its own position through the Taker")
-	signed, err := s.pm.ApproveBorrow(ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(130)), NewApproveBorrowRequest(s.manager, s.spoke, s.bID, s.actor, s.bAmount))
+	s.T().Logf("[Step 3] Grant the actor a borrow allowance on its own position through the Taker by a signed BorrowPermit")
+	nonce, err := s.pm.GetNonces(ctx, nil, NewKeyedNonceRequest(s.manager, s.actor, big.NewInt(0)))
+	s.Require().NoError(err)
+	permit := NewBorrowPermit(s.spoke, s.bID, s.actor, s.actor, s.bAmount, nonce, big.NewInt(time.Now().Add(time.Hour).Unix()))
+	sig, err := permit.Sign(NewTakerPositionManagerDomain(big.NewInt(int64(s.ChainID)), s.manager), s.key)
+	s.Require().NoError(err)
+	signed, err := s.pm.ApproveBorrowWithSig(ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(130)), NewApproveBorrowWithSigRequest(s.manager, permit, sig.LegacyBytes()))
 	s.Require().NoError(err)
 	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
-	s.Require().True(receipt.Status, "approveBorrow reverted")
+	s.Require().True(receipt.Status, "approveBorrowWithSig reverted")
 	fee := new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
-	s.txs = append(s.txs, spokeTx{Step: "taker approveBorrow", Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
+	s.txs = append(s.txs, spokeTx{Step: "taker approveBorrowWithSig", Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
 
 	borrowApprovals, err := ExtractBorrowApprovals(receipt.Logs)
 	s.Require().NoError(err)
@@ -505,17 +554,26 @@ func (s *TakerPositionManagerSuite) Test07ApproveBorrow() {
 	s.Require().True(borrowApprovals[0].Owner.Equal(s.actor))
 	s.Require().True(borrowApprovals[0].Spender.Equal(s.actor))
 	s.Require().Zero(s.bAmount.Cmp(borrowApprovals[0].Amount))
-	allowance, err := s.pm.GetBorrowAllowance(ctx, bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber)), NewTakerAllowanceRequest(s.manager, s.spoke, s.bID, s.actor, s.actor))
+	opts := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
+	allowance, err := s.pm.GetBorrowAllowance(ctx, opts, NewTakerAllowanceRequest(s.manager, s.spoke, s.bID, s.actor, s.actor))
 	s.Require().NoError(err)
 	s.Require().Zero(s.bAmount.Cmp(allowance))
+	next, err := s.pm.GetNonces(ctx, opts, NewKeyedNonceRequest(s.manager, s.actor, big.NewInt(0)))
+	s.Require().NoError(err)
+	s.Require().Zero(new(big.Int).Add(nonce, big.NewInt(1)).Cmp(next))
+	calldata, err := EncodeApproveBorrowWithSig(permit, sig.LegacyBytes())
+	s.Require().NoError(err)
+	_, replayErr := bind.Call(ctx, s.client, opts.WithFrom(s.stranger), s.manager, calldata)
+	s.Require().ErrorIs(MapRevertError(replayErr), ErrInvalidAccountNonce)
 	priceText, _ := ops.FormatGwei(receipt.EffectiveGasPrice)
 	feeText, _ := ops.FormatUnits(fee, s.nd)
-	s.T().Logf("\tborrow allowance from the actor to itself on reserve %s now %s", s.bID, allowance)
+	s.T().Logf("\tborrow allowance from the actor to itself on reserve %s now %s, Taker nonce %s -> %s", s.bID, allowance, nonce, next)
+	s.T().Logf("\t\treplaying the mined permit from a random sender -> %v", MapRevertError(replayErr))
 	s.T().Logf("\t\tBorrowApproval(spoke %s, owner %s, spender %s, reserve %s, amount %s)", borrowApprovals[0].Spoke, borrowApprovals[0].Owner, borrowApprovals[0].Spender, borrowApprovals[0].ReserveID, borrowApprovals[0].Amount)
 	s.T().Logf("\t\ttx %s block %d gas %d x %s gwei = %s %s", hash, receipt.BlockNumber, receipt.GasUsed, priceText, feeText, s.NativeSymbol)
 }
 
-func (s *TakerPositionManagerSuite) Test08BorrowOnBehalfOf() {
+func (s *TakerPositionManagerSuite) Test09BorrowOnBehalfOf() {
 	if !s.Write {
 		s.T().Skip("no write plan for this deployment")
 	}
@@ -584,7 +642,7 @@ func (s *TakerPositionManagerSuite) Test08BorrowOnBehalfOf() {
 	s.T().Logf("\t\ttx %s block %d gas %d x %s gwei = %s %s, %d logs", hash, receipt.BlockNumber, receipt.GasUsed, priceText, feeText, s.NativeSymbol, len(receipt.Logs))
 }
 
-func (s *TakerPositionManagerSuite) Test09RepayMax() {
+func (s *TakerPositionManagerSuite) Test10RepayMax() {
 	if !s.Write {
 		s.T().Skip("no write plan for this deployment")
 	}
@@ -637,22 +695,36 @@ func (s *TakerPositionManagerSuite) Test09RepayMax() {
 	s.T().Logf("\t\ttx %s block %d gas %d x %s gwei = %s %s", hash, receipt.BlockNumber, receipt.GasUsed, priceText, feeText, s.NativeSymbol)
 }
 
-func (s *TakerPositionManagerSuite) Test10WithdrawOnBehalfOf() {
+func (s *TakerPositionManagerSuite) Test11WithdrawOnBehalfOf() {
 	if !s.Write {
 		s.T().Skip("no write plan for this deployment")
 	}
 	ctx := s.T().Context()
 	half := new(big.Int).Div(s.cAmount, big.NewInt(2))
-	s.T().Logf("[Step 6] Grant a withdraw allowance for half the supply and withdraw it through the Taker")
-	signed, err := s.pm.ApproveWithdraw(ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(130)), NewApproveWithdrawRequest(s.manager, s.spoke, s.cID, s.actor, half))
+	s.T().Logf("[Step 6] Grant a withdraw allowance for half the supply by a signed WithdrawPermit and withdraw it through the Taker")
+	domain := NewTakerPositionManagerDomain(big.NewInt(int64(s.ChainID)), s.manager)
+	nonce, err := s.pm.GetNonces(ctx, nil, NewKeyedNonceRequest(s.manager, s.actor, big.NewInt(0)))
+	s.Require().NoError(err)
+	expired := NewWithdrawPermit(s.spoke, s.cID, s.actor, s.actor, half, nonce, big.NewInt(time.Now().Add(-time.Minute).Unix()))
+	stale, err := expired.Sign(domain, s.key)
+	s.Require().NoError(err)
+	calldata, err := EncodeApproveWithdrawWithSig(expired, stale.LegacyBytes())
+	s.Require().NoError(err)
+	_, expiredErr := bind.Call(ctx, s.client, bind.NewCallOptions().WithFrom(s.actor), s.manager, calldata)
+	s.Require().ErrorIs(MapRevertError(expiredErr), ErrInvalidSignature)
+	s.T().Logf("\tpermit with a deadline a minute ago -> %v", MapRevertError(expiredErr))
+	permit := NewWithdrawPermit(s.spoke, s.cID, s.actor, s.actor, half, nonce, big.NewInt(time.Now().Add(time.Hour).Unix()))
+	sig, err := permit.Sign(domain, s.key)
+	s.Require().NoError(err)
+	signed, err := s.pm.ApproveWithdrawWithSig(ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(130)), NewApproveWithdrawWithSigRequest(s.manager, permit, sig.LegacyBytes()))
 	s.Require().NoError(err)
 	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
-	s.Require().True(receipt.Status, "approveWithdraw reverted")
+	s.Require().True(receipt.Status, "approveWithdrawWithSig reverted")
 	fee := new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
-	s.txs = append(s.txs, spokeTx{Step: "taker approveWithdraw", Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
+	s.txs = append(s.txs, spokeTx{Step: "taker approveWithdrawWithSig", Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
 
 	withdrawApprovals, err := ExtractWithdrawApprovals(receipt.Logs)
 	s.Require().NoError(err)
@@ -713,21 +785,27 @@ func (s *TakerPositionManagerSuite) Test10WithdrawOnBehalfOf() {
 	s.T().Logf("\t\ttx %s block %d gas %d x %s gwei = %s %s, %d logs", hash, receipt.BlockNumber, receipt.GasUsed, priceText, feeText, s.NativeSymbol, len(receipt.Logs))
 }
 
-func (s *TakerPositionManagerSuite) Test11RenounceAllowances() {
+func (s *TakerPositionManagerSuite) Test12RenounceAllowances() {
 	if !s.Write {
 		s.T().Skip("no write plan for this deployment")
 	}
 	ctx := s.T().Context()
-	s.T().Logf("[Step 7] Raise both allowances and renounce them as the spender")
-	signed, err := s.pm.ApproveWithdraw(ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(130)), NewApproveWithdrawRequest(s.manager, s.spoke, s.cID, s.actor, MaxAmount()))
+	s.T().Logf("[Step 7] Raise both allowances by signed permits and renounce them as the spender")
+	domain := NewTakerPositionManagerDomain(big.NewInt(int64(s.ChainID)), s.manager)
+	nonce, err := s.pm.GetNonces(ctx, nil, NewKeyedNonceRequest(s.manager, s.actor, big.NewInt(0)))
+	s.Require().NoError(err)
+	withdrawPermit := NewWithdrawPermit(s.spoke, s.cID, s.actor, s.actor, MaxAmount(), nonce, big.NewInt(time.Now().Add(time.Hour).Unix()))
+	sig, err := withdrawPermit.Sign(domain, s.key)
+	s.Require().NoError(err)
+	signed, err := s.pm.ApproveWithdrawWithSig(ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(130)), NewApproveWithdrawWithSigRequest(s.manager, withdrawPermit, sig.LegacyBytes()))
 	s.Require().NoError(err)
 	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
-	s.Require().True(receipt.Status, "approveWithdraw reverted")
+	s.Require().True(receipt.Status, "approveWithdrawWithSig reverted")
 	fee := new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
-	s.txs = append(s.txs, spokeTx{Step: "taker approveWithdraw", Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
+	s.txs = append(s.txs, spokeTx{Step: "taker approveWithdrawWithSig", Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
 
 	withdrawApprovals, err := ExtractWithdrawApprovals(receipt.Logs)
 	s.Require().NoError(err)
@@ -765,15 +843,20 @@ func (s *TakerPositionManagerSuite) Test11RenounceAllowances() {
 	s.T().Logf("\trenounced: withdraw allowance now %s", allowance)
 	s.T().Logf("\t\tWithdrawApproval(spoke %s, owner %s, spender %s, reserve %s, amount %s)", withdrawApprovals[0].Spoke, withdrawApprovals[0].Owner, withdrawApprovals[0].Spender, withdrawApprovals[0].ReserveID, withdrawApprovals[0].Amount)
 	s.T().Logf("\t\ttx %s block %d gas %d x %s gwei = %s %s", hash, receipt.BlockNumber, receipt.GasUsed, priceText, feeText, s.NativeSymbol)
-	signed, err = s.pm.ApproveBorrow(ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(130)), NewApproveBorrowRequest(s.manager, s.spoke, s.bID, s.actor, big.NewInt(1)))
+	nonce, err = s.pm.GetNonces(ctx, nil, NewKeyedNonceRequest(s.manager, s.actor, big.NewInt(0)))
+	s.Require().NoError(err)
+	borrowPermit := NewBorrowPermit(s.spoke, s.bID, s.actor, s.actor, big.NewInt(1), nonce, big.NewInt(time.Now().Add(time.Hour).Unix()))
+	sig, err = borrowPermit.Sign(domain, s.key)
+	s.Require().NoError(err)
+	signed, err = s.pm.ApproveBorrowWithSig(ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(130)), NewApproveBorrowWithSigRequest(s.manager, borrowPermit, sig.LegacyBytes()))
 	s.Require().NoError(err)
 	hash, err = signed.Hash()
 	s.Require().NoError(err)
 	receipt, err = tx.WaitForReceipt(ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
-	s.Require().True(receipt.Status, "approveBorrow reverted")
+	s.Require().True(receipt.Status, "approveBorrowWithSig reverted")
 	fee = new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
-	s.txs = append(s.txs, spokeTx{Step: "taker approveBorrow", Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
+	s.txs = append(s.txs, spokeTx{Step: "taker approveBorrowWithSig", Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
 
 	borrowApprovals, err := ExtractBorrowApprovals(receipt.Logs)
 	s.Require().NoError(err)
@@ -813,7 +896,7 @@ func (s *TakerPositionManagerSuite) Test11RenounceAllowances() {
 	s.T().Logf("\t\ttx %s block %d gas %d x %s gwei = %s %s", hash, receipt.BlockNumber, receipt.GasUsed, priceText, feeText, s.NativeSymbol)
 }
 
-func (s *TakerPositionManagerSuite) Test12CloseAndRevoke() {
+func (s *TakerPositionManagerSuite) Test13CloseAndRevoke() {
 	if !s.Write {
 		s.T().Skip("no write plan for this deployment")
 	}
@@ -990,7 +1073,7 @@ func (s *TakerPositionManagerSuite) TearDownSuite() {
 			receipt, waitErr := tx.WaitForReceipt(ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 			err = waitErr
 			if waitErr == nil {
-				s.txs = append(s.txs, spokeTx{Step: "cleanup revoke {title}", Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))})
+				s.txs = append(s.txs, spokeTx{Step: "cleanup revoke Taker", Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))})
 			}
 		}
 		s.T().Logf("\trevoke Taker: err %v", err)

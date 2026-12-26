@@ -4,6 +4,7 @@ import (
 	"encoding/json/jsontext"
 	"fmt"
 	"math/big"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -138,4 +139,32 @@ func TestGatewayErrorSelectors(t *testing.T) {
 	require.ErrorIs(t, err, ErrNativeAmountMismatch)
 	var rpcErr *rpc.ResponseError
 	require.ErrorAs(t, err, &rpcErr)
+}
+
+func TestSetSelfAsUserPositionManagerWithSigCalldata(t *testing.T) {
+	spoke := types.MustNewAddressFromHex("0x94e7A5dCbE816e498b89aB752661904E2F56c485")
+	user := types.MustNewAddressFromHex("0x833e1D0b8Bc979D49d57b65dCF18364694B16D52")
+	nonce, err := PackKeyNonce(big.NewInt(5), 3)
+	require.NoError(t, err)
+	sig, err := encoding.Hex.Decode("0x" + strings.Repeat("ab", 65))
+	require.NoError(t, err)
+
+	sel := setSelfAsUserPositionManagerWithSigFn.Selector()
+	require.Equal(t, "0x792151ff", encoding.Hex.EncodePrefixed(sel[:]))
+
+	data, err := EncodeSetSelfAsUserPositionManagerWithSig(spoke, user, true, nonce, big.NewInt(1_800_000_000), sig)
+	require.NoError(t, err)
+	require.Equal(t, "0x792151ff"+
+		"00000000000000000000000094e7a5dcbe816e498b89ab752661904e2f56c485"+
+		"000000000000000000000000833e1d0b8bc979d49d57b65dcf18364694b16d52"+
+		"0000000000000000000000000000000000000000000000000000000000000001"+
+		"0000000000000000000000000000000000000000000000050000000000000003"+
+		"000000000000000000000000000000000000000000000000000000006b49d200"+
+		"00000000000000000000000000000000000000000000000000000000000000c0"+
+		"0000000000000000000000000000000000000000000000000000000000000041"+
+		strings.Repeat("ab", 65)+strings.Repeat("00", 31), encoding.Hex.EncodePrefixed(data))
+
+	_, err = EncodeSetSelfAsUserPositionManagerWithSig(spoke, user, true, big.NewInt(-1), big.NewInt(1), sig)
+	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
+	require.ErrorContains(t, err, "aavev4: encodeSetSelfAsUserPositionManagerWithSig: ")
 }

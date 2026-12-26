@@ -55,6 +55,82 @@ func (r *PositionManagerRequest) Validate() error {
 	return nil
 }
 
+// SetSelfAsUserPositionManagerWithSigRequest is setSelfAsUserPositionManagerWithSig's input on a position manager Contract.
+// Signature is OnBehalfOf's signature over a SetUserPositionManagersIntent with one update naming Contract, under the Spoke's NewSpokeDomain.
+type SetSelfAsUserPositionManagerWithSigRequest struct {
+	Contract   *types.Address
+	Spoke      *types.Address
+	OnBehalfOf *types.Address
+	Approve    bool
+	Nonce      *big.Int
+	Deadline   *big.Int
+	Signature  []byte
+}
+
+func NewSetSelfAsUserPositionManagerWithSigRequest(contract, spoke, onBehalfOf *types.Address, approve bool, nonce, deadline *big.Int, signature []byte) *SetSelfAsUserPositionManagerWithSigRequest {
+	return &SetSelfAsUserPositionManagerWithSigRequest{
+		Contract:   contract,
+		Spoke:      spoke,
+		OnBehalfOf: onBehalfOf,
+		Approve:    approve,
+		Nonce:      nonce,
+		Deadline:   deadline,
+		Signature:  signature,
+	}
+}
+
+func (r *SetSelfAsUserPositionManagerWithSigRequest) Validate() error {
+	if r == nil {
+		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract == nil {
+		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if r.Spoke == nil {
+		return fmt.Errorf("%w: spoke is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Spoke.IsZero() {
+		return fmt.Errorf("%w: spoke is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if r.OnBehalfOf == nil {
+		return fmt.Errorf("%w: onBehalfOf is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.OnBehalfOf.IsZero() {
+		return fmt.Errorf("%w: onBehalfOf is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if r.Nonce == nil {
+		return fmt.Errorf("%w: nonce is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.Nonce, 256) {
+		return fmt.Errorf("%w: nonce is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
+	if r.Deadline == nil {
+		return fmt.Errorf("%w: deadline is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.Deadline, 256) {
+		return fmt.Errorf("%w: deadline is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
+	if len(r.Signature) == 0 {
+		return fmt.Errorf("%w: signature is empty", bind.ErrInvalidRequest)
+	}
+
+	return nil
+}
+
 // IsSpokeRegisteredRequest is isSpokeRegistered(spoke)'s input on a gateway or position manager Contract.
 type IsSpokeRegisteredRequest struct {
 	Contract *types.Address

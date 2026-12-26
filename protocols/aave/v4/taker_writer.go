@@ -20,6 +20,10 @@ type ITakerPositionManagerWriter interface {
 	RenounceBorrowAllowance(ctx context.Context, opts *bind.TransactOptions, req *RenounceBorrowAllowanceRequest) (core.Transaction, error)
 	WithdrawOnBehalfOf(ctx context.Context, opts *bind.TransactOptions, req *WithdrawOnBehalfOfRequest) (core.Transaction, error)
 	BorrowOnBehalfOf(ctx context.Context, opts *bind.TransactOptions, req *BorrowOnBehalfOfRequest) (core.Transaction, error)
+	ApproveWithdrawWithSig(ctx context.Context, opts *bind.TransactOptions, req *ApproveWithdrawWithSigRequest) (core.Transaction, error)
+	ApproveBorrowWithSig(ctx context.Context, opts *bind.TransactOptions, req *ApproveBorrowWithSigRequest) (core.Transaction, error)
+	UseNonce(ctx context.Context, opts *bind.TransactOptions, req *UseNonceRequest) (core.Transaction, error)
+	SetSelfAsUserPositionManagerWithSig(ctx context.Context, opts *bind.TransactOptions, req *SetSelfAsUserPositionManagerWithSigRequest) (core.Transaction, error)
 }
 
 // TakerPositionManagerWriter signs and sends TakerPositionManager transactions over a Client.
@@ -166,6 +170,98 @@ func (w *TakerPositionManagerWriter) BorrowOnBehalfOf(ctx context.Context, opts 
 	signed, err := bind.Transact(ctx, w.c, opts, req.Contract, calldata)
 	if err != nil {
 		return signed, fmt.Errorf("aavev4: borrowOnBehalfOf: %w", MapRevertError(err))
+	}
+
+	return signed, nil
+}
+
+// ApproveWithdrawWithSig sends approveWithdrawWithSig on req.Contract, setting the withdraw allowance req.Params.Owner signed for.
+func (w *TakerPositionManagerWriter) ApproveWithdrawWithSig(ctx context.Context, opts *bind.TransactOptions, req *ApproveWithdrawWithSigRequest) (core.Transaction, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev4: approveWithdrawWithSig: %w", err)
+	}
+
+	if opts != nil && !ops.BigIsZero(opts.Value) {
+		return nil, fmt.Errorf("aavev4: approveWithdrawWithSig: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
+
+	calldata, err := EncodeApproveWithdrawWithSig(req.Params, req.Signature)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: approveWithdrawWithSig: %w", err)
+	}
+
+	signed, err := bind.Transact(ctx, w.c, opts, req.Contract, calldata)
+	if err != nil {
+		return signed, fmt.Errorf("aavev4: approveWithdrawWithSig: %w", MapRevertError(err))
+	}
+
+	return signed, nil
+}
+
+// ApproveBorrowWithSig sends approveBorrowWithSig on req.Contract, setting the borrow allowance req.Params.Owner signed for.
+func (w *TakerPositionManagerWriter) ApproveBorrowWithSig(ctx context.Context, opts *bind.TransactOptions, req *ApproveBorrowWithSigRequest) (core.Transaction, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev4: approveBorrowWithSig: %w", err)
+	}
+
+	if opts != nil && !ops.BigIsZero(opts.Value) {
+		return nil, fmt.Errorf("aavev4: approveBorrowWithSig: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
+
+	calldata, err := EncodeApproveBorrowWithSig(req.Params, req.Signature)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: approveBorrowWithSig: %w", err)
+	}
+
+	signed, err := bind.Transact(ctx, w.c, opts, req.Contract, calldata)
+	if err != nil {
+		return signed, fmt.Errorf("aavev4: approveBorrowWithSig: %w", MapRevertError(err))
+	}
+
+	return signed, nil
+}
+
+// UseNonce sends useNonce on req.Contract, burning opts.Signer's next nonce under req.Key so intents signed with it fail.
+func (w *TakerPositionManagerWriter) UseNonce(ctx context.Context, opts *bind.TransactOptions, req *UseNonceRequest) (core.Transaction, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev4: useNonce: %w", err)
+	}
+
+	if opts != nil && !ops.BigIsZero(opts.Value) {
+		return nil, fmt.Errorf("aavev4: useNonce: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
+
+	calldata, err := EncodeUseNonce(req.Key)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: useNonce: %w", err)
+	}
+
+	signed, err := bind.Transact(ctx, w.c, opts, req.Contract, calldata)
+	if err != nil {
+		return signed, fmt.Errorf("aavev4: useNonce: %w", MapRevertError(err))
+	}
+
+	return signed, nil
+}
+
+// SetSelfAsUserPositionManagerWithSig sends setSelfAsUserPositionManagerWithSig on req.Contract, which swallows a failing Spoke call, so read IsPositionManager afterwards.
+func (w *TakerPositionManagerWriter) SetSelfAsUserPositionManagerWithSig(ctx context.Context, opts *bind.TransactOptions, req *SetSelfAsUserPositionManagerWithSigRequest) (core.Transaction, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev4: setSelfAsUserPositionManagerWithSig: %w", err)
+	}
+
+	if opts != nil && !ops.BigIsZero(opts.Value) {
+		return nil, fmt.Errorf("aavev4: setSelfAsUserPositionManagerWithSig: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
+
+	calldata, err := EncodeSetSelfAsUserPositionManagerWithSig(req.Spoke, req.OnBehalfOf, req.Approve, req.Nonce, req.Deadline, req.Signature)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: setSelfAsUserPositionManagerWithSig: %w", err)
+	}
+
+	signed, err := bind.Transact(ctx, w.c, opts, req.Contract, calldata)
+	if err != nil {
+		return signed, fmt.Errorf("aavev4: setSelfAsUserPositionManagerWithSig: %w", MapRevertError(err))
 	}
 
 	return signed, nil

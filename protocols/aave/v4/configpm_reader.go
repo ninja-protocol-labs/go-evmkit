@@ -3,6 +3,7 @@ package v4
 import (
 	"context"
 	"fmt"
+	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
@@ -16,6 +17,12 @@ type IConfigPositionManagerReader interface {
 	IsSpokeRegistered(ctx context.Context, opts *bind.CallOptions, req *IsSpokeRegisteredRequest) (bool, error)
 	GetRescueGuardian(ctx context.Context, opts *bind.CallOptions, req *PositionManagerRequest) (*types.Address, error)
 	GetConfigPermissions(ctx context.Context, opts *bind.CallOptions, req *GetConfigPermissionsRequest) (*ConfigPermissions, error)
+	GetDomainSeparator(ctx context.Context, opts *bind.CallOptions, req *PositionManagerRequest) (*types.Hash, error)
+	GetSetGlobalPermissionPermitTypehash(ctx context.Context, opts *bind.CallOptions, req *PositionManagerRequest) (*types.Hash, error)
+	GetSetCanSetUsingAsCollateralPermissionPermitTypehash(ctx context.Context, opts *bind.CallOptions, req *PositionManagerRequest) (*types.Hash, error)
+	GetSetCanUpdateUserRiskPremiumPermissionPermitTypehash(ctx context.Context, opts *bind.CallOptions, req *PositionManagerRequest) (*types.Hash, error)
+	GetSetCanUpdateUserDynamicConfigPermissionPermitTypehash(ctx context.Context, opts *bind.CallOptions, req *PositionManagerRequest) (*types.Hash, error)
+	GetNonces(ctx context.Context, opts *bind.CallOptions, req *KeyedNonceRequest) (*big.Int, error)
 }
 
 // ConfigPositionManagerReader reads an Aave V4 ConfigPositionManager over a Client.
@@ -91,6 +98,125 @@ func (r *ConfigPositionManagerReader) GetConfigPermissions(ctx context.Context, 
 	out, err := DecodeConfigPermissions(data)
 	if err != nil {
 		return nil, fmt.Errorf("aavev4: getConfigPermissions: %w", err)
+	}
+
+	return out, nil
+}
+
+// GetDomainSeparator returns the EIP-712 domain separator req.Contract hashes signed intents under.
+func (r *ConfigPositionManagerReader) GetDomainSeparator(ctx context.Context, opts *bind.CallOptions, req *PositionManagerRequest) (*types.Hash, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev4: domainSeparator: %w", err)
+	}
+
+	data, err := bind.Call(ctx, r.c, opts, req.Contract, EncodeDomainSeparator())
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: domainSeparator: %w", MapRevertError(err))
+	}
+
+	out, err := DecodeDomainSeparator(data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: domainSeparator: %w", err)
+	}
+
+	return out, nil
+}
+
+// GetNonces returns req.Owner's next key-prefixed nonce under req.Key, the value to sign as an intent's Nonce.
+func (r *ConfigPositionManagerReader) GetNonces(ctx context.Context, opts *bind.CallOptions, req *KeyedNonceRequest) (*big.Int, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev4: nonces: %w", err)
+	}
+
+	calldata, err := EncodeNonces(req.Owner, req.Key)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: nonces: %w", err)
+	}
+
+	data, err := bind.Call(ctx, r.c, opts, req.Contract, calldata)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: nonces: %w", MapRevertError(err))
+	}
+
+	out, err := DecodeNonces(data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: nonces: %w", err)
+	}
+
+	return out, nil
+}
+
+// GetSetGlobalPermissionPermitTypehash returns SET_GLOBAL_PERMISSION_PERMIT_TYPEHASH, the typehash req.Contract checks the signed struct against.
+func (r *ConfigPositionManagerReader) GetSetGlobalPermissionPermitTypehash(ctx context.Context, opts *bind.CallOptions, req *PositionManagerRequest) (*types.Hash, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev4: setGlobalPermissionPermitTypehash: %w", err)
+	}
+
+	data, err := bind.Call(ctx, r.c, opts, req.Contract, EncodeSetGlobalPermissionPermitTypehash())
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: setGlobalPermissionPermitTypehash: %w", MapRevertError(err))
+	}
+
+	out, err := DecodeTypehash(data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: setGlobalPermissionPermitTypehash: %w", err)
+	}
+
+	return out, nil
+}
+
+// GetSetCanSetUsingAsCollateralPermissionPermitTypehash returns SET_CAN_SET_USING_AS_COLLATERAL_PERMISSION_PERMIT_TYPEHASH, the typehash req.Contract checks the signed struct against.
+func (r *ConfigPositionManagerReader) GetSetCanSetUsingAsCollateralPermissionPermitTypehash(ctx context.Context, opts *bind.CallOptions, req *PositionManagerRequest) (*types.Hash, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev4: setCanSetUsingAsCollateralPermissionPermitTypehash: %w", err)
+	}
+
+	data, err := bind.Call(ctx, r.c, opts, req.Contract, EncodeSetCanSetUsingAsCollateralPermissionPermitTypehash())
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: setCanSetUsingAsCollateralPermissionPermitTypehash: %w", MapRevertError(err))
+	}
+
+	out, err := DecodeTypehash(data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: setCanSetUsingAsCollateralPermissionPermitTypehash: %w", err)
+	}
+
+	return out, nil
+}
+
+// GetSetCanUpdateUserRiskPremiumPermissionPermitTypehash returns SET_CAN_UPDATE_USER_RISK_PREMIUM_PERMISSION_PERMIT_TYPEHASH, the typehash req.Contract checks the signed struct against.
+func (r *ConfigPositionManagerReader) GetSetCanUpdateUserRiskPremiumPermissionPermitTypehash(ctx context.Context, opts *bind.CallOptions, req *PositionManagerRequest) (*types.Hash, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev4: setCanUpdateUserRiskPremiumPermissionPermitTypehash: %w", err)
+	}
+
+	data, err := bind.Call(ctx, r.c, opts, req.Contract, EncodeSetCanUpdateUserRiskPremiumPermissionPermitTypehash())
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: setCanUpdateUserRiskPremiumPermissionPermitTypehash: %w", MapRevertError(err))
+	}
+
+	out, err := DecodeTypehash(data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: setCanUpdateUserRiskPremiumPermissionPermitTypehash: %w", err)
+	}
+
+	return out, nil
+}
+
+// GetSetCanUpdateUserDynamicConfigPermissionPermitTypehash returns SET_CAN_UPDATE_USER_DYNAMIC_CONFIG_PERMISSION_PERMIT_TYPEHASH, the typehash req.Contract checks the signed struct against.
+func (r *ConfigPositionManagerReader) GetSetCanUpdateUserDynamicConfigPermissionPermitTypehash(ctx context.Context, opts *bind.CallOptions, req *PositionManagerRequest) (*types.Hash, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev4: setCanUpdateUserDynamicConfigPermissionPermitTypehash: %w", err)
+	}
+
+	data, err := bind.Call(ctx, r.c, opts, req.Contract, EncodeSetCanUpdateUserDynamicConfigPermissionPermitTypehash())
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: setCanUpdateUserDynamicConfigPermissionPermitTypehash: %w", MapRevertError(err))
+	}
+
+	out, err := DecodeTypehash(data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: setCanUpdateUserDynamicConfigPermissionPermitTypehash: %w", err)
 	}
 
 	return out, nil

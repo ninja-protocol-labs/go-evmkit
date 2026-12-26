@@ -350,3 +350,266 @@ func TestConfigMethodsRejectInvalidRequestAndValueWithoutRPC(t *testing.T) {
 	require.Nil(t, signed)
 	require.EqualError(t, err, "aavev4: setGlobalPermission: invalid request: value 2 sent to a nonpayable function")
 }
+
+func TestConfigIntentReadsSendCallAndDecode(t *testing.T) {
+	config := types.MustNewAddressFromHex("0x51305839CE822a7b4b12AA7D86eA7005052d575c")
+	user := types.MustNewAddressFromHex("0x833e1D0b8Bc979D49d57b65dCF18364694B16D52")
+	nonce, err := PackKeyNonce(big.NewInt(5), 3)
+	require.NoError(t, err)
+	opts := bind.NewCallOptions().WithFrom(user).WithBlock("0x1b4")
+	hashWord, err := encoding.Hex.Decode("0x0827743ae0ea5f18b91b4e7825e1e7b0ea9c936a1dbb0759f610f64b2c8139de")
+	require.NoError(t, err)
+	nonceWord, err := abi.Pack(abi.NewTypes(abi.Uint256), nonce)
+	require.NoError(t, err)
+	nonces, err := EncodeNonces(user, big.NewInt(5))
+	require.NoError(t, err)
+	hashText := "0x0827743ae0ea5f18b91b4e7825e1e7b0ea9c936a1dbb0759f610f64b2c8139de"
+
+	for _, tc := range []struct {
+		name     string
+		calldata []byte
+		result   []byte
+		call     func(x *ConfigPositionManager) (any, error)
+		want     string
+	}{
+		{"domainSeparator", EncodeDomainSeparator(), hashWord, func(x *ConfigPositionManager) (any, error) {
+			return x.GetDomainSeparator(t.Context(), opts, NewPositionManagerRequest(config))
+		}, hashText},
+		{"setGlobalPermissionPermitTypehash", EncodeSetGlobalPermissionPermitTypehash(), hashWord, func(x *ConfigPositionManager) (any, error) {
+			return x.GetSetGlobalPermissionPermitTypehash(t.Context(), opts, NewPositionManagerRequest(config))
+		}, hashText},
+		{"setCanSetUsingAsCollateralPermissionPermitTypehash", EncodeSetCanSetUsingAsCollateralPermissionPermitTypehash(), hashWord, func(x *ConfigPositionManager) (any, error) {
+			return x.GetSetCanSetUsingAsCollateralPermissionPermitTypehash(t.Context(), opts, NewPositionManagerRequest(config))
+		}, hashText},
+		{"setCanUpdateUserRiskPremiumPermissionPermitTypehash", EncodeSetCanUpdateUserRiskPremiumPermissionPermitTypehash(), hashWord, func(x *ConfigPositionManager) (any, error) {
+			return x.GetSetCanUpdateUserRiskPremiumPermissionPermitTypehash(t.Context(), opts, NewPositionManagerRequest(config))
+		}, hashText},
+		{"setCanUpdateUserDynamicConfigPermissionPermitTypehash", EncodeSetCanUpdateUserDynamicConfigPermissionPermitTypehash(), hashWord, func(x *ConfigPositionManager) (any, error) {
+			return x.GetSetCanUpdateUserDynamicConfigPermissionPermitTypehash(t.Context(), opts, NewPositionManagerRequest(config))
+		}, hashText},
+		{"nonces", nonces, nonceWord, func(x *ConfigPositionManager) (any, error) {
+			return x.GetNonces(t.Context(), opts, NewKeyedNonceRequest(config, user, big.NewInt(5)))
+		}, "92233720368547758083"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := mocks.NewClient(t)
+			c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+				require.Equal(t, rpc.MethodETHCall, e.Method)
+				params, ok := e.Params.([]any)
+				require.True(t, ok)
+				require.Len(t, params, 2)
+				call, ok := params[0].(*rpc.CallArgs)
+				require.True(t, ok)
+				require.Equal(t, config.String(), call.To)
+				require.Equal(t, user.String(), call.From)
+				require.Equal(t, encoding.Hex.EncodePrefixed(tc.calldata), call.Data)
+				require.Equal(t, "0x1b4", params[1])
+				*e.Result.(*string) = encoding.Hex.EncodePrefixed(tc.result)
+				return nil
+			}).Once()
+
+			got, err := tc.call(NewConfigPositionManager(c))
+			require.NoError(t, err)
+			require.Equal(t, tc.want, fmt.Sprint(got))
+		})
+	}
+
+	c := mocks.NewClient(t)
+	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		*e.Result.(*string) = "0x01"
+		return nil
+	}).Times(6)
+	x := NewConfigPositionManager(c)
+	_, err = x.GetDomainSeparator(t.Context(), nil, NewPositionManagerRequest(config))
+	require.ErrorContains(t, err, "aavev4: domainSeparator: ")
+	_, err = x.GetSetGlobalPermissionPermitTypehash(t.Context(), nil, NewPositionManagerRequest(config))
+	require.ErrorContains(t, err, "aavev4: setGlobalPermissionPermitTypehash: ")
+	_, err = x.GetSetCanSetUsingAsCollateralPermissionPermitTypehash(t.Context(), nil, NewPositionManagerRequest(config))
+	require.ErrorContains(t, err, "aavev4: setCanSetUsingAsCollateralPermissionPermitTypehash: ")
+	_, err = x.GetSetCanUpdateUserRiskPremiumPermissionPermitTypehash(t.Context(), nil, NewPositionManagerRequest(config))
+	require.ErrorContains(t, err, "aavev4: setCanUpdateUserRiskPremiumPermissionPermitTypehash: ")
+	_, err = x.GetSetCanUpdateUserDynamicConfigPermissionPermitTypehash(t.Context(), nil, NewPositionManagerRequest(config))
+	require.ErrorContains(t, err, "aavev4: setCanUpdateUserDynamicConfigPermissionPermitTypehash: ")
+	_, err = x.GetNonces(t.Context(), nil, NewKeyedNonceRequest(config, user, big.NewInt(5)))
+	require.ErrorContains(t, err, "aavev4: nonces: ")
+
+	sel := errInvalidAccountNonce.Selector()
+	c = mocks.NewClient(t)
+	c.EXPECT().Call(mock.Anything, mock.Anything).Return(fmt.Errorf("rpc: eth_call: %w", &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(sel[:]) + `"`)})).Once()
+	_, err = NewConfigPositionManager(c).GetNonces(t.Context(), nil, NewKeyedNonceRequest(config, user, big.NewInt(5)))
+	require.ErrorIs(t, err, ErrInvalidAccountNonce)
+
+	dial := errors.New("dial tcp: connection refused")
+	c = mocks.NewClient(t)
+	c.EXPECT().Call(mock.Anything, mock.Anything).Return(dial).Once()
+	_, err = NewConfigPositionManager(c).GetDomainSeparator(t.Context(), nil, NewPositionManagerRequest(config))
+	require.ErrorIs(t, err, dial)
+}
+
+func TestConfigIntentWritesSignAndSend(t *testing.T) {
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
+	require.NoError(t, err)
+	sender := core.PubkeyToAddress(key.PublicKey())
+	config := types.MustNewAddressFromHex("0x51305839CE822a7b4b12AA7D86eA7005052d575c")
+	spoke := types.MustNewAddressFromHex("0x435272CefF93a1E657E8ABfdf0A13e95900A3a56")
+	user := types.MustNewAddressFromHex("0x833e1D0b8Bc979D49d57b65dCF18364694B16D52")
+	spender := types.MustNewAddressFromHex("0x6E3B91A951DA9b515a5E98F0c7D210a697382e7F")
+	nonce, err := PackKeyNonce(big.NewInt(5), 3)
+	require.NoError(t, err)
+	deadline := big.NewInt(1_800_000_000)
+	sig := []byte{0xab, 0xcd}
+	calldata0, err := EncodeSetGlobalPermissionWithSig(NewSetGlobalPermissionPermit(spoke, user, spender, true, nonce, deadline), sig)
+	require.NoError(t, err)
+	calldata1, err := EncodeSetCanSetUsingAsCollateralPermissionWithSig(NewSetCanSetUsingAsCollateralPermissionPermit(spoke, user, spender, true, nonce, deadline), sig)
+	require.NoError(t, err)
+	calldata2, err := EncodeSetCanUpdateUserRiskPremiumPermissionWithSig(NewSetCanUpdateUserRiskPremiumPermissionPermit(spoke, user, spender, true, nonce, deadline), sig)
+	require.NoError(t, err)
+	calldata3, err := EncodeSetCanUpdateUserDynamicConfigPermissionWithSig(NewSetCanUpdateUserDynamicConfigPermissionPermit(spoke, user, spender, true, nonce, deadline), sig)
+	require.NoError(t, err)
+	calldata4, err := EncodeUseNonce(big.NewInt(5))
+	require.NoError(t, err)
+	calldata5, err := EncodeSetSelfAsUserPositionManagerWithSig(spoke, user, true, nonce, deadline, sig)
+	require.NoError(t, err)
+
+	for _, tc := range []struct {
+		name     string
+		calldata []byte
+		send     func(x *ConfigPositionManager, opts *bind.TransactOptions) (core.Transaction, error)
+	}{
+		{"setGlobalPermissionWithSig", calldata0, func(x *ConfigPositionManager, opts *bind.TransactOptions) (core.Transaction, error) {
+			return x.SetGlobalPermissionWithSig(t.Context(), opts, NewSetGlobalPermissionWithSigRequest(config, NewSetGlobalPermissionPermit(spoke, user, spender, true, nonce, deadline), sig))
+		}},
+		{"setCanSetUsingAsCollateralPermissionWithSig", calldata1, func(x *ConfigPositionManager, opts *bind.TransactOptions) (core.Transaction, error) {
+			return x.SetCanSetUsingAsCollateralPermissionWithSig(t.Context(), opts, NewSetCanSetUsingAsCollateralPermissionWithSigRequest(config, NewSetCanSetUsingAsCollateralPermissionPermit(spoke, user, spender, true, nonce, deadline), sig))
+		}},
+		{"setCanUpdateUserRiskPremiumPermissionWithSig", calldata2, func(x *ConfigPositionManager, opts *bind.TransactOptions) (core.Transaction, error) {
+			return x.SetCanUpdateUserRiskPremiumPermissionWithSig(t.Context(), opts, NewSetCanUpdateUserRiskPremiumPermissionWithSigRequest(config, NewSetCanUpdateUserRiskPremiumPermissionPermit(spoke, user, spender, true, nonce, deadline), sig))
+		}},
+		{"setCanUpdateUserDynamicConfigPermissionWithSig", calldata3, func(x *ConfigPositionManager, opts *bind.TransactOptions) (core.Transaction, error) {
+			return x.SetCanUpdateUserDynamicConfigPermissionWithSig(t.Context(), opts, NewSetCanUpdateUserDynamicConfigPermissionWithSigRequest(config, NewSetCanUpdateUserDynamicConfigPermissionPermit(spoke, user, spender, true, nonce, deadline), sig))
+		}},
+		{"useNonce", calldata4, func(x *ConfigPositionManager, opts *bind.TransactOptions) (core.Transaction, error) {
+			return x.UseNonce(t.Context(), opts, NewUseNonceRequest(config, big.NewInt(5)))
+		}},
+		{"setSelfAsUserPositionManagerWithSig", calldata5, func(x *ConfigPositionManager, opts *bind.TransactOptions) (core.Transaction, error) {
+			return x.SetSelfAsUserPositionManagerWithSig(t.Context(), opts, NewSetSelfAsUserPositionManagerWithSigRequest(config, spoke, user, true, nonce, deadline, sig))
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(1)).
+				WithNonce(7).
+				WithGasLimit(400_000).
+				WithGasFeeCap(big.NewInt(30_000_000_000)).
+				WithGasTipCap(big.NewInt(1_000_000_000))
+
+			var raw []byte
+			c := mocks.NewClient(t)
+			c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+				require.Equal(t, rpc.MethodETHSendRawTransaction, e.Method)
+				raw, err = encoding.Hex.Decode(e.Params.([]any)[0].(string))
+				require.NoError(t, err)
+				*e.Result.(*string) = core.Keccak256(raw).String()
+				return nil
+			}).Once()
+
+			signed, err := tc.send(NewConfigPositionManager(c), bind.NewTransactOptions(key, tmpl))
+			require.NoError(t, err)
+			decoded, err := core.DecodeTransaction(raw)
+			require.NoError(t, err)
+			hash, err := signed.Hash()
+			require.NoError(t, err)
+			require.True(t, hash.Equal(core.Keccak256(raw)))
+			dyn, ok := decoded.(*core.DynamicFeeTx)
+			require.True(t, ok)
+			require.True(t, dyn.To.Equal(config))
+			require.Zero(t, dyn.Value.Sign())
+			require.Equal(t, tc.calldata, dyn.Data)
+			got, err := decoded.Sender()
+			require.NoError(t, err)
+			require.True(t, got.Equal(sender))
+		})
+	}
+}
+
+func TestConfigIntentMethodsRejectInvalidRequestAndValueWithoutRPC(t *testing.T) {
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
+	require.NoError(t, err)
+	config := types.MustNewAddressFromHex("0x51305839CE822a7b4b12AA7D86eA7005052d575c")
+	spoke := types.MustNewAddressFromHex("0x435272CefF93a1E657E8ABfdf0A13e95900A3a56")
+	user := types.MustNewAddressFromHex("0x833e1D0b8Bc979D49d57b65dCF18364694B16D52")
+	spender := types.MustNewAddressFromHex("0x6E3B91A951DA9b515a5E98F0c7D210a697382e7F")
+	sig := []byte{0xab, 0xcd}
+	x := NewConfigPositionManager(mocks.NewClient(t))
+	ctx := t.Context()
+	opts := bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil))
+	one := big.NewInt(1)
+
+	for name, call := range map[string]func() (any, error){
+		"setGlobalPermissionWithSig": func() (any, error) {
+			return x.SetGlobalPermissionWithSig(ctx, opts, NewSetGlobalPermissionWithSigRequest(config, nil, sig))
+		},
+		"setCanSetUsingAsCollateralPermissionWithSig": func() (any, error) {
+			return x.SetCanSetUsingAsCollateralPermissionWithSig(ctx, opts, NewSetCanSetUsingAsCollateralPermissionWithSigRequest(config, NewSetCanSetUsingAsCollateralPermissionPermit(spoke, nil, spender, true, one, one), sig))
+		},
+		"setCanUpdateUserRiskPremiumPermissionWithSig": func() (any, error) {
+			return x.SetCanUpdateUserRiskPremiumPermissionWithSig(ctx, opts, NewSetCanUpdateUserRiskPremiumPermissionWithSigRequest(nil, NewSetCanUpdateUserRiskPremiumPermissionPermit(spoke, user, spender, true, one, one), sig))
+		},
+		"setCanUpdateUserDynamicConfigPermissionWithSig": func() (any, error) {
+			return x.SetCanUpdateUserDynamicConfigPermissionWithSig(ctx, opts, NewSetCanUpdateUserDynamicConfigPermissionWithSigRequest(config, NewSetCanUpdateUserDynamicConfigPermissionPermit(spoke, user, spender, true, one, nil), sig))
+		},
+		"domainSeparator": func() (any, error) {
+			return x.GetDomainSeparator(ctx, nil, nil)
+		},
+		"nonces": func() (any, error) {
+			return x.GetNonces(ctx, nil, NewKeyedNonceRequest(config, user, new(big.Int).Lsh(one, 192)))
+		},
+		"setGlobalPermissionPermitTypehash": func() (any, error) {
+			return x.GetSetGlobalPermissionPermitTypehash(ctx, nil, nil)
+		},
+		"setCanSetUsingAsCollateralPermissionPermitTypehash": func() (any, error) {
+			return x.GetSetCanSetUsingAsCollateralPermissionPermitTypehash(ctx, nil, nil)
+		},
+		"setCanUpdateUserRiskPremiumPermissionPermitTypehash": func() (any, error) {
+			return x.GetSetCanUpdateUserRiskPremiumPermissionPermitTypehash(ctx, nil, nil)
+		},
+		"setCanUpdateUserDynamicConfigPermissionPermitTypehash": func() (any, error) {
+			return x.GetSetCanUpdateUserDynamicConfigPermissionPermitTypehash(ctx, nil, nil)
+		},
+		"useNonce": func() (any, error) {
+			return x.UseNonce(ctx, opts, NewUseNonceRequest(config, big.NewInt(-1)))
+		},
+		"setSelfAsUserPositionManagerWithSig": func() (any, error) {
+			return x.SetSelfAsUserPositionManagerWithSig(ctx, opts, NewSetSelfAsUserPositionManagerWithSigRequest(config, nil, user, true, one, one, sig))
+		},
+	} {
+		_, err := call()
+		require.ErrorIs(t, err, bind.ErrInvalidRequest, name)
+		require.ErrorContains(t, err, "aavev4: "+name+": ", name)
+	}
+
+	opts = opts.WithValue(one)
+	for name, send := range map[string]func() (any, error){
+		"setGlobalPermissionWithSig": func() (any, error) {
+			return x.SetGlobalPermissionWithSig(ctx, opts, NewSetGlobalPermissionWithSigRequest(config, NewSetGlobalPermissionPermit(spoke, user, spender, false, one, one), sig))
+		},
+		"setCanSetUsingAsCollateralPermissionWithSig": func() (any, error) {
+			return x.SetCanSetUsingAsCollateralPermissionWithSig(ctx, opts, NewSetCanSetUsingAsCollateralPermissionWithSigRequest(config, NewSetCanSetUsingAsCollateralPermissionPermit(spoke, user, spender, false, one, one), sig))
+		},
+		"setCanUpdateUserRiskPremiumPermissionWithSig": func() (any, error) {
+			return x.SetCanUpdateUserRiskPremiumPermissionWithSig(ctx, opts, NewSetCanUpdateUserRiskPremiumPermissionWithSigRequest(config, NewSetCanUpdateUserRiskPremiumPermissionPermit(spoke, user, spender, false, one, one), sig))
+		},
+		"setCanUpdateUserDynamicConfigPermissionWithSig": func() (any, error) {
+			return x.SetCanUpdateUserDynamicConfigPermissionWithSig(ctx, opts, NewSetCanUpdateUserDynamicConfigPermissionWithSigRequest(config, NewSetCanUpdateUserDynamicConfigPermissionPermit(spoke, user, spender, false, one, one), sig))
+		},
+		"useNonce": func() (any, error) {
+			return x.UseNonce(ctx, opts, NewUseNonceRequest(config, one))
+		},
+		"setSelfAsUserPositionManagerWithSig": func() (any, error) {
+			return x.SetSelfAsUserPositionManagerWithSig(ctx, opts, NewSetSelfAsUserPositionManagerWithSigRequest(config, spoke, user, true, one, one, sig))
+		},
+	} {
+		_, err := send()
+		require.EqualError(t, err, "aavev4: "+name+": invalid request: value 1 sent to a nonpayable function", name)
+	}
+}

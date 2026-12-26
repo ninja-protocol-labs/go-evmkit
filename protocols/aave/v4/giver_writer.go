@@ -16,6 +16,7 @@ var _ IGiverPositionManagerWriter = (*GiverPositionManagerWriter)(nil)
 type IGiverPositionManagerWriter interface {
 	SupplyOnBehalfOf(ctx context.Context, opts *bind.TransactOptions, req *SupplyOnBehalfOfRequest) (core.Transaction, error)
 	RepayOnBehalfOf(ctx context.Context, opts *bind.TransactOptions, req *RepayOnBehalfOfRequest) (core.Transaction, error)
+	SetSelfAsUserPositionManagerWithSig(ctx context.Context, opts *bind.TransactOptions, req *SetSelfAsUserPositionManagerWithSigRequest) (core.Transaction, error)
 }
 
 // GiverPositionManagerWriter signs and sends GiverPositionManager transactions over a Client.
@@ -70,6 +71,29 @@ func (w *GiverPositionManagerWriter) RepayOnBehalfOf(ctx context.Context, opts *
 	signed, err := bind.Transact(ctx, w.c, opts, req.Contract, calldata)
 	if err != nil {
 		return signed, fmt.Errorf("aavev4: repayOnBehalfOf: %w", MapRevertError(err))
+	}
+
+	return signed, nil
+}
+
+// SetSelfAsUserPositionManagerWithSig sends setSelfAsUserPositionManagerWithSig on req.Contract, which swallows a failing Spoke call, so read IsPositionManager afterwards.
+func (w *GiverPositionManagerWriter) SetSelfAsUserPositionManagerWithSig(ctx context.Context, opts *bind.TransactOptions, req *SetSelfAsUserPositionManagerWithSigRequest) (core.Transaction, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev4: setSelfAsUserPositionManagerWithSig: %w", err)
+	}
+
+	if opts != nil && !ops.BigIsZero(opts.Value) {
+		return nil, fmt.Errorf("aavev4: setSelfAsUserPositionManagerWithSig: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
+
+	calldata, err := EncodeSetSelfAsUserPositionManagerWithSig(req.Spoke, req.OnBehalfOf, req.Approve, req.Nonce, req.Deadline, req.Signature)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: setSelfAsUserPositionManagerWithSig: %w", err)
+	}
+
+	signed, err := bind.Transact(ctx, w.c, opts, req.Contract, calldata)
+	if err != nil {
+		return signed, fmt.Errorf("aavev4: setSelfAsUserPositionManagerWithSig: %w", MapRevertError(err))
 	}
 
 	return signed, nil

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -372,4 +373,95 @@ func TestSpokeDecodeActionResults(t *testing.T) {
 	_, err = EncodeSupply(big.NewInt(-1), big.NewInt(1), types.MustNewAddressFromHex("0x833e1D0b8Bc979D49d57b65dCF18364694B16D52"))
 	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
 	require.ErrorContains(t, err, "aavev4: encodeSupply: ")
+}
+
+func TestIntentConsumerSelectors(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		fn   *abi.Function
+		want string
+	}{
+		{"domainSeparatorFn", domainSeparatorFn, "0x3644e515"},
+		{"noncesFn", noncesFn, "0xbef37613"},
+		{"useNonceFn", useNonceFn, "0xd86b407f"},
+		{"setUserPositionManagersTypehashFn", setUserPositionManagersTypehashFn, "0xf6acf369"},
+		{"setUserPositionManagersWithSigFn", setUserPositionManagersWithSigFn, "0x03ed05c1"},
+	} {
+		sel := tc.fn.Selector()
+		require.Equal(t, tc.want, encoding.Hex.EncodePrefixed(sel[:]), tc.name)
+	}
+}
+
+func TestIntentConsumerCalldata(t *testing.T) {
+	spoke := types.MustNewAddressFromHex("0x94e7A5dCbE816e498b89aB752661904E2F56c485")
+	user := types.MustNewAddressFromHex("0x833e1D0b8Bc979D49d57b65dCF18364694B16D52")
+	gateway := types.MustNewAddressFromHex("0x6E3B91A951DA9b515a5E98F0c7D210a697382e7F")
+	nonce, err := PackKeyNonce(big.NewInt(5), 3)
+	require.NoError(t, err)
+	sig, err := encoding.Hex.Decode("0x" + strings.Repeat("ab", 65))
+	require.NoError(t, err)
+
+	require.Equal(t, "0x3644e515", encoding.Hex.EncodePrefixed(EncodeDomainSeparator()))
+	require.Equal(t, "0xf6acf369", encoding.Hex.EncodePrefixed(EncodeSetUserPositionManagersTypehash()))
+
+	data, err := EncodeNonces(user, big.NewInt(5))
+	require.NoError(t, err)
+	require.Equal(t, "0xbef37613000000000000000000000000833e1d0b8bc979d49d57b65dcf18364694b16d520000000000000000000000000000000000000000000000000000000000000005", encoding.Hex.EncodePrefixed(data))
+	_, err = EncodeNonces(user, new(big.Int).Lsh(big.NewInt(1), 192))
+	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
+	require.ErrorContains(t, err, "aavev4: encodeNonces: ")
+
+	data, err = EncodeUseNonce(big.NewInt(5))
+	require.NoError(t, err)
+	require.Equal(t, "0xd86b407f0000000000000000000000000000000000000000000000000000000000000005", encoding.Hex.EncodePrefixed(data))
+	_, err = EncodeUseNonce(big.NewInt(-1))
+	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
+	require.ErrorContains(t, err, "aavev4: encodeUseNonce: ")
+
+	params := NewSetUserPositionManagersIntent(user, []*PositionManagerUpdate{NewPositionManagerUpdate(gateway, true), NewPositionManagerUpdate(spoke, false)}, nonce, big.NewInt(1_800_000_000))
+	data, err = EncodeSetUserPositionManagersWithSig(params, sig)
+	require.NoError(t, err)
+	require.Equal(t, "0x03ed05c1"+
+		"0000000000000000000000000000000000000000000000000000000000000040"+
+		"0000000000000000000000000000000000000000000000000000000000000160"+
+		"000000000000000000000000833e1d0b8bc979d49d57b65dcf18364694b16d52"+
+		"0000000000000000000000000000000000000000000000000000000000000080"+
+		"0000000000000000000000000000000000000000000000050000000000000003"+
+		"000000000000000000000000000000000000000000000000000000006b49d200"+
+		"0000000000000000000000000000000000000000000000000000000000000002"+
+		"0000000000000000000000006e3b91a951da9b515a5e98f0c7d210a697382e7f"+
+		"0000000000000000000000000000000000000000000000000000000000000001"+
+		"00000000000000000000000094e7a5dcbe816e498b89ab752661904e2f56c485"+
+		"0000000000000000000000000000000000000000000000000000000000000000"+
+		"0000000000000000000000000000000000000000000000000000000000000041"+
+		strings.Repeat("ab", 65)+strings.Repeat("00", 31), encoding.Hex.EncodePrefixed(data))
+
+	_, err = EncodeSetUserPositionManagersWithSig(nil, sig)
+	require.EqualError(t, err, "aavev4: encodeSetUserPositionManagersWithSig: params are nil")
+	_, err = EncodeSetUserPositionManagersWithSig(NewSetUserPositionManagersIntent(user, []*PositionManagerUpdate{nil}, nonce, big.NewInt(1)), sig)
+	require.EqualError(t, err, "aavev4: encodeSetUserPositionManagersWithSig: update is nil")
+}
+
+func TestIntentConsumerDecodeResults(t *testing.T) {
+	word, err := encoding.Hex.Decode("0x0827743ae0ea5f18b91b4e7825e1e7b0ea9c936a1dbb0759f610f64b2c8139de")
+	require.NoError(t, err)
+	domain, err := DecodeDomainSeparator(word)
+	require.NoError(t, err)
+	require.Equal(t, "0x0827743ae0ea5f18b91b4e7825e1e7b0ea9c936a1dbb0759f610f64b2c8139de", domain.String())
+	typehash, err := DecodeTypehash(word)
+	require.NoError(t, err)
+	require.True(t, typehash.Equal(domain))
+
+	nonce, err := abi.Pack(abi.NewTypes(abi.Uint256), new(big.Int).Lsh(big.NewInt(5), 64))
+	require.NoError(t, err)
+	out, err := DecodeNonces(nonce)
+	require.NoError(t, err)
+	require.Equal(t, "92233720368547758080", out.String())
+
+	_, err = DecodeDomainSeparator(word[:31])
+	require.ErrorContains(t, err, "aavev4: decodeDomainSeparator: ")
+	_, err = DecodeTypehash(nil)
+	require.ErrorContains(t, err, "aavev4: decodeTypehash: ")
+	_, err = DecodeNonces([]byte{1})
+	require.ErrorContains(t, err, "aavev4: decodeNonces: ")
 }

@@ -20,6 +20,9 @@ var (
 	repayNativeFn              = abi.NewFunction("repayNative", abi.NewTypes(abi.Address, abi.Uint256, abi.Uint256), abi.NewTypes(abi.Uint256, abi.Uint256))
 )
 
+// setSelfAsUserPositionManagerWithSigFn is from IPositionManagerBase, shared by every position manager.
+var setSelfAsUserPositionManagerWithSigFn = abi.NewFunction("setSelfAsUserPositionManagerWithSig", abi.NewTypes(abi.Address, abi.Address, abi.Bool, abi.Uint256, abi.Uint256, abi.Bytes), nil)
+
 // EncodeNativeTokenWrapper returns the calldata for NATIVE_TOKEN_WRAPPER().
 func EncodeNativeTokenWrapper() []byte {
 	return nativeTokenWrapperFn.SelectorBytes()
@@ -64,6 +67,15 @@ func DecodeRescueGuardian(data []byte) (*types.Address, error) {
 		return nil, fmt.Errorf("aavev4: decodeRescueGuardian: %w", err)
 	}
 	return out, nil
+}
+
+// EncodeSetSelfAsUserPositionManagerWithSig returns the calldata for setSelfAsUserPositionManagerWithSig(spoke, onBehalfOf, approve, nonce, deadline, signature).
+func EncodeSetSelfAsUserPositionManagerWithSig(spoke, onBehalfOf *types.Address, approve bool, nonce, deadline *big.Int, signature []byte) ([]byte, error) {
+	data, err := setSelfAsUserPositionManagerWithSigFn.EncodeCall(spoke, onBehalfOf, approve, nonce, deadline, signature)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: encodeSetSelfAsUserPositionManagerWithSig: %w", err)
+	}
+	return data, nil
 }
 
 // EncodeSupplyNative returns the calldata for supplyNative(spoke, reserveId, amount).

@@ -8,6 +8,8 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/eip712"
+	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
 func TestTakerRequestsValidate(t *testing.T) {
@@ -90,4 +92,72 @@ func TestTakerRequestsValidate(t *testing.T) {
 	require.EqualError(t, (*RenounceBorrowAllowanceRequest)(nil).Validate(), "invalid request: request is nil")
 	require.EqualError(t, (*WithdrawOnBehalfOfRequest)(nil).Validate(), "invalid request: request is nil")
 	require.EqualError(t, (*BorrowOnBehalfOfRequest)(nil).Validate(), "invalid request: request is nil")
+}
+
+func TestTakerPermitDomainTypehashesAndDigests(t *testing.T) {
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
+	require.NoError(t, err)
+	domain := NewTakerPositionManagerDomain(big.NewInt(43114), types.MustNewAddressFromHex("0x5A5A711560eb9293Ef6F4bc33CD8589b4A603D10"))
+	sep, err := eip712.DomainSeparator(domain)
+	require.NoError(t, err)
+	require.Equal(t, "0xc84038ea7dea25901e6c874bef6cc539fc24e55b36b86bb531896539eb90b413", sep.String())
+	require.Equal(t, "0x9e6642fd4c06a4c1a5e201f1e41c6b7892fcf06859c796b054c510b80e2a0a3f", withdrawPermitTypes.TypeHash("WithdrawPermit").String())
+	require.Equal(t, "0x14236ea048da65ffb52a9b32a2c840f24ab374cc31f65faeb7877d22ceca144e", borrowPermitTypes.TypeHash("BorrowPermit").String())
+
+	spoke := types.MustNewAddressFromHex("0x94e7A5dCbE816e498b89aB752661904E2F56c485")
+	owner := types.MustNewAddressFromHex("0x833e1D0b8Bc979D49d57b65dCF18364694B16D52")
+	spender := types.MustNewAddressFromHex("0x6E3B91A951DA9b515a5E98F0c7D210a697382e7F")
+	nonce, err := PackKeyNonce(big.NewInt(5), 3)
+	require.NoError(t, err)
+	withdraw := NewWithdrawPermit(spoke, big.NewInt(7), owner, spender, big.NewInt(1_000_000), nonce, big.NewInt(1_800_000_000))
+	digest, err := withdraw.Hash(domain)
+	require.NoError(t, err)
+	require.Equal(t, "0xce5df1b655c9c7dd741c0ea3f0ae9f2f813ab4789d57ba592c5953aa4af3bf47", digest.String())
+	sig, err := withdraw.Sign(domain, key)
+	require.NoError(t, err)
+	require.Equal(t, "0x37d86dfd85116434a5d037448c81eed3047549b635084886be654c302d6f8d2a54075e130fbdbd6074e6f3ba6e33c22ed221f8fe0af3d6844ff2521a64d0429f1b", encoding.Hex.EncodePrefixed(sig.LegacyBytes()))
+
+	borrow := NewBorrowPermit(spoke, big.NewInt(7), owner, spender, big.NewInt(1_000_000), nonce, big.NewInt(1_800_000_000))
+	digest, err = borrow.Hash(domain)
+	require.NoError(t, err)
+	require.Equal(t, "0xc1a380496708338e46dfade98977df4bacd1c7f6b96d055ffc476645fcbcffb1", digest.String())
+	sig, err = borrow.Sign(domain, key)
+	require.NoError(t, err)
+	require.Equal(t, "0xfeac74afa13200afc734fd83edb323aead6d4f37751697d7ed263b2492383acf66555ac48b21c50059dffa05d9979b69875320f591464df935bf9344bba67d171b", encoding.Hex.EncodePrefixed(sig.LegacyBytes()))
+
+	_, err = borrow.Hash(nil)
+	require.EqualError(t, err, "aavev4: borrowPermit: hash: invalid request: domain is nil")
+	_, err = withdraw.Sign(domain, nil)
+	require.ErrorContains(t, err, "aavev4: withdrawPermit: sign: ")
+}
+
+func TestTakerPermitsAndRequestsValidate(t *testing.T) {
+	taker := types.MustNewAddressFromHex("0x6c044c0D3801499bCAbfAd458B70880bc518e9F7")
+	spoke := types.MustNewAddressFromHex("0x94e7A5dCbE816e498b89aB752661904E2F56c485")
+	user := types.MustNewAddressFromHex("0x833e1D0b8Bc979D49d57b65dCF18364694B16D52")
+	zero := types.NewAddressFromBytes(nil)
+	one := big.NewInt(1)
+	sig := []byte{1}
+
+	require.NoError(t, NewWithdrawPermit(spoke, one, user, user, big.NewInt(0), one, one).Validate())
+	require.NoError(t, NewApproveWithdrawWithSigRequest(taker, NewWithdrawPermit(spoke, one, user, user, MaxAmount(), one, one), sig).Validate())
+	require.NoError(t, NewApproveBorrowWithSigRequest(taker, NewBorrowPermit(spoke, one, user, user, one, one, one), sig).Validate())
+
+	for _, tc := range []struct {
+		name string
+		err  error
+		want string
+	}{
+		{"nil permit", (*BorrowPermit)(nil).Validate(), "invalid request: params are nil"},
+		{"nil owner", NewWithdrawPermit(spoke, one, nil, user, one, one, one).Validate(), "invalid request: owner is nil"},
+		{"zero spender", NewBorrowPermit(spoke, one, user, zero, one, one, one).Validate(), "invalid request: spender is the zero address"},
+		{"negative amount", NewWithdrawPermit(spoke, one, user, user, big.NewInt(-1), one, one).Validate(), "invalid request: amount is out of uint256 range"},
+		{"nil request", (*ApproveWithdrawWithSigRequest)(nil).Validate(), "invalid request: request is nil"},
+		{"zero contract", NewApproveBorrowWithSigRequest(zero, NewBorrowPermit(spoke, one, user, user, one, one, one), sig).Validate(), "invalid request: contract is the zero address"},
+		{"nil params", NewApproveWithdrawWithSigRequest(taker, nil, sig).Validate(), "invalid request: params are nil"},
+		{"empty signature", NewApproveBorrowWithSigRequest(taker, NewBorrowPermit(spoke, one, user, user, one, one, one), nil).Validate(), "invalid request: signature is empty"},
+	} {
+		require.ErrorIs(t, tc.err, bind.ErrInvalidRequest, tc.name)
+		require.EqualError(t, tc.err, tc.want, tc.name)
+	}
 }

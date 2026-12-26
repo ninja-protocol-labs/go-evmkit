@@ -346,6 +346,80 @@ func (_c *ISpokeReader_CallWithdraw_Call) RunAndReturn(run func(ctx context.Cont
 	return _c
 }
 
+// GetDomainSeparator provides a mock function for the type ISpokeReader
+func (_mock *ISpokeReader) GetDomainSeparator(ctx context.Context, opts *bind.CallOptions, req *v4.SpokeRequest) (*types.Hash, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetDomainSeparator")
+	}
+
+	var r0 *types.Hash
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v4.SpokeRequest) (*types.Hash, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v4.SpokeRequest) *types.Hash); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*types.Hash)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *v4.SpokeRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// ISpokeReader_GetDomainSeparator_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetDomainSeparator'
+type ISpokeReader_GetDomainSeparator_Call struct {
+	*mock.Call
+}
+
+// GetDomainSeparator is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *v4.SpokeRequest
+func (_e *ISpokeReader_Expecter) GetDomainSeparator(ctx any, opts any, req any) *ISpokeReader_GetDomainSeparator_Call {
+	return &ISpokeReader_GetDomainSeparator_Call{Call: _e.mock.On("GetDomainSeparator", ctx, opts, req)}
+}
+
+func (_c *ISpokeReader_GetDomainSeparator_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *v4.SpokeRequest)) *ISpokeReader_GetDomainSeparator_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *v4.SpokeRequest
+		if args[2] != nil {
+			arg2 = args[2].(*v4.SpokeRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *ISpokeReader_GetDomainSeparator_Call) Return(hash *types.Hash, err error) *ISpokeReader_GetDomainSeparator_Call {
+	_c.Call.Return(hash, err)
+	return _c
+}
+
+func (_c *ISpokeReader_GetDomainSeparator_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *v4.SpokeRequest) (*types.Hash, error)) *ISpokeReader_GetDomainSeparator_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // GetDynamicReserveConfig provides a mock function for the type ISpokeReader
 func (_mock *ISpokeReader) GetDynamicReserveConfig(ctx context.Context, opts *bind.CallOptions, req *v4.GetDynamicReserveConfigRequest) (*v4.DynamicReserveConfig, error) {
 	ret := _mock.Called(ctx, opts, req)
@@ -710,6 +784,80 @@ func (_c *ISpokeReader_GetMaxUserReservesLimit_Call) Return(v uint16, err error)
 }
 
 func (_c *ISpokeReader_GetMaxUserReservesLimit_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *v4.SpokeRequest) (uint16, error)) *ISpokeReader_GetMaxUserReservesLimit_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetNonces provides a mock function for the type ISpokeReader
+func (_mock *ISpokeReader) GetNonces(ctx context.Context, opts *bind.CallOptions, req *v4.KeyedNonceRequest) (*big.Int, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetNonces")
+	}
+
+	var r0 *big.Int
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v4.KeyedNonceRequest) (*big.Int, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v4.KeyedNonceRequest) *big.Int); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*big.Int)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *v4.KeyedNonceRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// ISpokeReader_GetNonces_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetNonces'
+type ISpokeReader_GetNonces_Call struct {
+	*mock.Call
+}
+
+// GetNonces is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *v4.KeyedNonceRequest
+func (_e *ISpokeReader_Expecter) GetNonces(ctx any, opts any, req any) *ISpokeReader_GetNonces_Call {
+	return &ISpokeReader_GetNonces_Call{Call: _e.mock.On("GetNonces", ctx, opts, req)}
+}
+
+func (_c *ISpokeReader_GetNonces_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *v4.KeyedNonceRequest)) *ISpokeReader_GetNonces_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *v4.KeyedNonceRequest
+		if args[2] != nil {
+			arg2 = args[2].(*v4.KeyedNonceRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *ISpokeReader_GetNonces_Call) Return(intParam *big.Int, err error) *ISpokeReader_GetNonces_Call {
+	_c.Call.Return(intParam, err)
+	return _c
+}
+
+func (_c *ISpokeReader_GetNonces_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *v4.KeyedNonceRequest) (*big.Int, error)) *ISpokeReader_GetNonces_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1376,6 +1524,80 @@ func (_c *ISpokeReader_GetReserveTotalDebt_Call) Return(intParam *big.Int, err e
 }
 
 func (_c *ISpokeReader_GetReserveTotalDebt_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *v4.SpokeReserveRequest) (*big.Int, error)) *ISpokeReader_GetReserveTotalDebt_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetSetUserPositionManagersTypehash provides a mock function for the type ISpokeReader
+func (_mock *ISpokeReader) GetSetUserPositionManagersTypehash(ctx context.Context, opts *bind.CallOptions, req *v4.SpokeRequest) (*types.Hash, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetSetUserPositionManagersTypehash")
+	}
+
+	var r0 *types.Hash
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v4.SpokeRequest) (*types.Hash, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v4.SpokeRequest) *types.Hash); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*types.Hash)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *v4.SpokeRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// ISpokeReader_GetSetUserPositionManagersTypehash_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetSetUserPositionManagersTypehash'
+type ISpokeReader_GetSetUserPositionManagersTypehash_Call struct {
+	*mock.Call
+}
+
+// GetSetUserPositionManagersTypehash is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *v4.SpokeRequest
+func (_e *ISpokeReader_Expecter) GetSetUserPositionManagersTypehash(ctx any, opts any, req any) *ISpokeReader_GetSetUserPositionManagersTypehash_Call {
+	return &ISpokeReader_GetSetUserPositionManagersTypehash_Call{Call: _e.mock.On("GetSetUserPositionManagersTypehash", ctx, opts, req)}
+}
+
+func (_c *ISpokeReader_GetSetUserPositionManagersTypehash_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *v4.SpokeRequest)) *ISpokeReader_GetSetUserPositionManagersTypehash_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *v4.SpokeRequest
+		if args[2] != nil {
+			arg2 = args[2].(*v4.SpokeRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *ISpokeReader_GetSetUserPositionManagersTypehash_Call) Return(hash *types.Hash, err error) *ISpokeReader_GetSetUserPositionManagersTypehash_Call {
+	_c.Call.Return(hash, err)
+	return _c
+}
+
+func (_c *ISpokeReader_GetSetUserPositionManagersTypehash_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *v4.SpokeRequest) (*types.Hash, error)) *ISpokeReader_GetSetUserPositionManagersTypehash_Call {
 	_c.Call.Return(run)
 	return _c
 }

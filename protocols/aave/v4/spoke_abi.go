@@ -49,6 +49,15 @@ var (
 	setUserPositionManagerFn = abi.NewFunction("setUserPositionManager", abi.NewTypes(abi.Address, abi.Bool), nil)
 )
 
+// Function signatures from IIntentConsumer, shared by the Spoke and the EIP-712 position managers, and the Spoke's signed position manager update.
+var (
+	domainSeparatorFn                 = abi.NewFunction("DOMAIN_SEPARATOR", nil, abi.NewTypes(abi.Bytes32))
+	noncesFn                          = abi.NewFunction("nonces", abi.NewTypes(abi.Address, abi.Uint192), abi.NewTypes(abi.Uint256))
+	useNonceFn                        = abi.NewFunction("useNonce", abi.NewTypes(abi.Uint192), abi.NewTypes(abi.Uint256))
+	setUserPositionManagersTypehashFn = abi.NewFunction("SET_USER_POSITION_MANAGERS_TYPEHASH", nil, abi.NewTypes(abi.Bytes32))
+	setUserPositionManagersWithSigFn  = abi.NewFunction("setUserPositionManagersWithSig", abi.NewTypes(abi.Tuple(abi.Address, abi.Slice(abi.Tuple(abi.Address, abi.Bool)), abi.Uint256, abi.Uint256), abi.Bytes), nil)
+)
+
 // premiumDeltaTuple mirrors IHubBase.PremiumDelta.
 var premiumDeltaTuple = abi.Tuple(abi.Int256, abi.Int256, abi.Uint256)
 
@@ -846,6 +855,82 @@ func EncodeSetUserPositionManager(positionManager *types.Address, approve bool) 
 	data, err := setUserPositionManagerFn.EncodeCall(positionManager, approve)
 	if err != nil {
 		return nil, fmt.Errorf("aavev4: encodeSetUserPositionManager: %w", err)
+	}
+	return data, nil
+}
+
+// EncodeDomainSeparator returns the calldata for DOMAIN_SEPARATOR() on the Spoke or an EIP-712 position manager.
+func EncodeDomainSeparator() []byte {
+	return domainSeparatorFn.SelectorBytes()
+}
+
+// DecodeDomainSeparator decodes the return data of DOMAIN_SEPARATOR.
+func DecodeDomainSeparator(data []byte) (*types.Hash, error) {
+	out, err := domainSeparatorFn.DecodeSingleReturn[[]byte](data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: decodeDomainSeparator: %w", err)
+	}
+	return types.NewHashFromBytes(out), nil
+}
+
+// DecodeTypehash decodes the return data of any *_TYPEHASH getter.
+func DecodeTypehash(data []byte) (*types.Hash, error) {
+	out, err := setUserPositionManagersTypehashFn.DecodeSingleReturn[[]byte](data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: decodeTypehash: %w", err)
+	}
+	return types.NewHashFromBytes(out), nil
+}
+
+// EncodeNonces returns the calldata for nonces(owner, key).
+func EncodeNonces(owner *types.Address, key *big.Int) ([]byte, error) {
+	data, err := noncesFn.EncodeCall(owner, key)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: encodeNonces: %w", err)
+	}
+	return data, nil
+}
+
+// DecodeNonces decodes the key-prefixed nonce nonces returns.
+func DecodeNonces(data []byte) (*big.Int, error) {
+	out, err := noncesFn.DecodeSingleReturn[*big.Int](data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: decodeNonces: %w", err)
+	}
+	return out, nil
+}
+
+// EncodeUseNonce returns the calldata for useNonce(key).
+func EncodeUseNonce(key *big.Int) ([]byte, error) {
+	data, err := useNonceFn.EncodeCall(key)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: encodeUseNonce: %w", err)
+	}
+	return data, nil
+}
+
+// EncodeSetUserPositionManagersTypehash returns the calldata for SET_USER_POSITION_MANAGERS_TYPEHASH(), decoded by DecodeTypehash.
+func EncodeSetUserPositionManagersTypehash() []byte {
+	return setUserPositionManagersTypehashFn.SelectorBytes()
+}
+
+// EncodeSetUserPositionManagersWithSig returns the calldata for setUserPositionManagersWithSig(params, signature).
+func EncodeSetUserPositionManagersWithSig(params *SetUserPositionManagersIntent, signature []byte) ([]byte, error) {
+	if params == nil {
+		return nil, fmt.Errorf("aavev4: encodeSetUserPositionManagersWithSig: params are nil")
+	}
+
+	updates := make([]any, 0, len(params.Updates))
+	for _, u := range params.Updates {
+		if u == nil {
+			return nil, fmt.Errorf("aavev4: encodeSetUserPositionManagersWithSig: update is nil")
+		}
+		updates = append(updates, []any{u.PositionManager, u.Approve})
+	}
+
+	data, err := setUserPositionManagersWithSigFn.EncodeCall([]any{params.OnBehalfOf, updates, params.Nonce, params.Deadline}, signature)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: encodeSetUserPositionManagersWithSig: %w", err)
 	}
 	return data, nil
 }

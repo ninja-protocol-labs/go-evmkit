@@ -12,6 +12,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/protocols/aave/v4"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc5267"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -421,6 +422,154 @@ func (_c *ISpoke_CallWithdraw_Call) RunAndReturn(run func(ctx context.Context, o
 	return _c
 }
 
+// EIP712Domain provides a mock function for the type ISpoke
+func (_mock *ISpoke) EIP712Domain(ctx context.Context, opts *bind.CallOptions, req *erc5267.EIP712DomainRequest) (*erc5267.EIP712Domain, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for EIP712Domain")
+	}
+
+	var r0 *erc5267.EIP712Domain
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc5267.EIP712DomainRequest) (*erc5267.EIP712Domain, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc5267.EIP712DomainRequest) *erc5267.EIP712Domain); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*erc5267.EIP712Domain)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *erc5267.EIP712DomainRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// ISpoke_EIP712Domain_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'EIP712Domain'
+type ISpoke_EIP712Domain_Call struct {
+	*mock.Call
+}
+
+// EIP712Domain is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *erc5267.EIP712DomainRequest
+func (_e *ISpoke_Expecter) EIP712Domain(ctx any, opts any, req any) *ISpoke_EIP712Domain_Call {
+	return &ISpoke_EIP712Domain_Call{Call: _e.mock.On("EIP712Domain", ctx, opts, req)}
+}
+
+func (_c *ISpoke_EIP712Domain_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *erc5267.EIP712DomainRequest)) *ISpoke_EIP712Domain_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *erc5267.EIP712DomainRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc5267.EIP712DomainRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *ISpoke_EIP712Domain_Call) Return(eIP712Domain *erc5267.EIP712Domain, err error) *ISpoke_EIP712Domain_Call {
+	_c.Call.Return(eIP712Domain, err)
+	return _c
+}
+
+func (_c *ISpoke_EIP712Domain_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *erc5267.EIP712DomainRequest) (*erc5267.EIP712Domain, error)) *ISpoke_EIP712Domain_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetDomainSeparator provides a mock function for the type ISpoke
+func (_mock *ISpoke) GetDomainSeparator(ctx context.Context, opts *bind.CallOptions, req *v4.SpokeRequest) (*types.Hash, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetDomainSeparator")
+	}
+
+	var r0 *types.Hash
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v4.SpokeRequest) (*types.Hash, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v4.SpokeRequest) *types.Hash); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*types.Hash)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *v4.SpokeRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// ISpoke_GetDomainSeparator_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetDomainSeparator'
+type ISpoke_GetDomainSeparator_Call struct {
+	*mock.Call
+}
+
+// GetDomainSeparator is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *v4.SpokeRequest
+func (_e *ISpoke_Expecter) GetDomainSeparator(ctx any, opts any, req any) *ISpoke_GetDomainSeparator_Call {
+	return &ISpoke_GetDomainSeparator_Call{Call: _e.mock.On("GetDomainSeparator", ctx, opts, req)}
+}
+
+func (_c *ISpoke_GetDomainSeparator_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *v4.SpokeRequest)) *ISpoke_GetDomainSeparator_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *v4.SpokeRequest
+		if args[2] != nil {
+			arg2 = args[2].(*v4.SpokeRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *ISpoke_GetDomainSeparator_Call) Return(hash *types.Hash, err error) *ISpoke_GetDomainSeparator_Call {
+	_c.Call.Return(hash, err)
+	return _c
+}
+
+func (_c *ISpoke_GetDomainSeparator_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *v4.SpokeRequest) (*types.Hash, error)) *ISpoke_GetDomainSeparator_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // GetDynamicReserveConfig provides a mock function for the type ISpoke
 func (_mock *ISpoke) GetDynamicReserveConfig(ctx context.Context, opts *bind.CallOptions, req *v4.GetDynamicReserveConfigRequest) (*v4.DynamicReserveConfig, error) {
 	ret := _mock.Called(ctx, opts, req)
@@ -785,6 +934,80 @@ func (_c *ISpoke_GetMaxUserReservesLimit_Call) Return(v uint16, err error) *ISpo
 }
 
 func (_c *ISpoke_GetMaxUserReservesLimit_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *v4.SpokeRequest) (uint16, error)) *ISpoke_GetMaxUserReservesLimit_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetNonces provides a mock function for the type ISpoke
+func (_mock *ISpoke) GetNonces(ctx context.Context, opts *bind.CallOptions, req *v4.KeyedNonceRequest) (*big.Int, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetNonces")
+	}
+
+	var r0 *big.Int
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v4.KeyedNonceRequest) (*big.Int, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v4.KeyedNonceRequest) *big.Int); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*big.Int)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *v4.KeyedNonceRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// ISpoke_GetNonces_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetNonces'
+type ISpoke_GetNonces_Call struct {
+	*mock.Call
+}
+
+// GetNonces is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *v4.KeyedNonceRequest
+func (_e *ISpoke_Expecter) GetNonces(ctx any, opts any, req any) *ISpoke_GetNonces_Call {
+	return &ISpoke_GetNonces_Call{Call: _e.mock.On("GetNonces", ctx, opts, req)}
+}
+
+func (_c *ISpoke_GetNonces_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *v4.KeyedNonceRequest)) *ISpoke_GetNonces_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *v4.KeyedNonceRequest
+		if args[2] != nil {
+			arg2 = args[2].(*v4.KeyedNonceRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *ISpoke_GetNonces_Call) Return(intParam *big.Int, err error) *ISpoke_GetNonces_Call {
+	_c.Call.Return(intParam, err)
+	return _c
+}
+
+func (_c *ISpoke_GetNonces_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *v4.KeyedNonceRequest) (*big.Int, error)) *ISpoke_GetNonces_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1451,6 +1674,80 @@ func (_c *ISpoke_GetReserveTotalDebt_Call) Return(intParam *big.Int, err error) 
 }
 
 func (_c *ISpoke_GetReserveTotalDebt_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *v4.SpokeReserveRequest) (*big.Int, error)) *ISpoke_GetReserveTotalDebt_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetSetUserPositionManagersTypehash provides a mock function for the type ISpoke
+func (_mock *ISpoke) GetSetUserPositionManagersTypehash(ctx context.Context, opts *bind.CallOptions, req *v4.SpokeRequest) (*types.Hash, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetSetUserPositionManagersTypehash")
+	}
+
+	var r0 *types.Hash
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v4.SpokeRequest) (*types.Hash, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *v4.SpokeRequest) *types.Hash); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*types.Hash)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *v4.SpokeRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// ISpoke_GetSetUserPositionManagersTypehash_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetSetUserPositionManagersTypehash'
+type ISpoke_GetSetUserPositionManagersTypehash_Call struct {
+	*mock.Call
+}
+
+// GetSetUserPositionManagersTypehash is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *v4.SpokeRequest
+func (_e *ISpoke_Expecter) GetSetUserPositionManagersTypehash(ctx any, opts any, req any) *ISpoke_GetSetUserPositionManagersTypehash_Call {
+	return &ISpoke_GetSetUserPositionManagersTypehash_Call{Call: _e.mock.On("GetSetUserPositionManagersTypehash", ctx, opts, req)}
+}
+
+func (_c *ISpoke_GetSetUserPositionManagersTypehash_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *v4.SpokeRequest)) *ISpoke_GetSetUserPositionManagersTypehash_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *v4.SpokeRequest
+		if args[2] != nil {
+			arg2 = args[2].(*v4.SpokeRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *ISpoke_GetSetUserPositionManagersTypehash_Call) Return(hash *types.Hash, err error) *ISpoke_GetSetUserPositionManagersTypehash_Call {
+	_c.Call.Return(hash, err)
+	return _c
+}
+
+func (_c *ISpoke_GetSetUserPositionManagersTypehash_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *v4.SpokeRequest) (*types.Hash, error)) *ISpoke_GetSetUserPositionManagersTypehash_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -2413,6 +2710,80 @@ func (_c *ISpoke_SetUserPositionManager_Call) RunAndReturn(run func(ctx context.
 	return _c
 }
 
+// SetUserPositionManagersWithSig provides a mock function for the type ISpoke
+func (_mock *ISpoke) SetUserPositionManagersWithSig(ctx context.Context, opts *bind.TransactOptions, req *v4.SetUserPositionManagersWithSigRequest) (core.Transaction, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SetUserPositionManagersWithSig")
+	}
+
+	var r0 core.Transaction
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.SetUserPositionManagersWithSigRequest) (core.Transaction, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.SetUserPositionManagersWithSigRequest) core.Transaction); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(core.Transaction)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.SetUserPositionManagersWithSigRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// ISpoke_SetUserPositionManagersWithSig_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetUserPositionManagersWithSig'
+type ISpoke_SetUserPositionManagersWithSig_Call struct {
+	*mock.Call
+}
+
+// SetUserPositionManagersWithSig is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.TransactOptions
+//   - req *v4.SetUserPositionManagersWithSigRequest
+func (_e *ISpoke_Expecter) SetUserPositionManagersWithSig(ctx any, opts any, req any) *ISpoke_SetUserPositionManagersWithSig_Call {
+	return &ISpoke_SetUserPositionManagersWithSig_Call{Call: _e.mock.On("SetUserPositionManagersWithSig", ctx, opts, req)}
+}
+
+func (_c *ISpoke_SetUserPositionManagersWithSig_Call) Run(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.SetUserPositionManagersWithSigRequest)) *ISpoke_SetUserPositionManagersWithSig_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.TransactOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.TransactOptions)
+		}
+		var arg2 *v4.SetUserPositionManagersWithSigRequest
+		if args[2] != nil {
+			arg2 = args[2].(*v4.SetUserPositionManagersWithSigRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *ISpoke_SetUserPositionManagersWithSig_Call) Return(transaction core.Transaction, err error) *ISpoke_SetUserPositionManagersWithSig_Call {
+	_c.Call.Return(transaction, err)
+	return _c
+}
+
+func (_c *ISpoke_SetUserPositionManagersWithSig_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.SetUserPositionManagersWithSigRequest) (core.Transaction, error)) *ISpoke_SetUserPositionManagersWithSig_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // SetUsingAsCollateral provides a mock function for the type ISpoke
 func (_mock *ISpoke) SetUsingAsCollateral(ctx context.Context, opts *bind.TransactOptions, req *v4.SetUsingAsCollateralRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
@@ -2557,6 +2928,80 @@ func (_c *ISpoke_Supply_Call) Return(transaction core.Transaction, err error) *I
 }
 
 func (_c *ISpoke_Supply_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.SupplyRequest) (core.Transaction, error)) *ISpoke_Supply_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// UseNonce provides a mock function for the type ISpoke
+func (_mock *ISpoke) UseNonce(ctx context.Context, opts *bind.TransactOptions, req *v4.UseNonceRequest) (core.Transaction, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UseNonce")
+	}
+
+	var r0 core.Transaction
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.UseNonceRequest) (core.Transaction, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.UseNonceRequest) core.Transaction); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(core.Transaction)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.UseNonceRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// ISpoke_UseNonce_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UseNonce'
+type ISpoke_UseNonce_Call struct {
+	*mock.Call
+}
+
+// UseNonce is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.TransactOptions
+//   - req *v4.UseNonceRequest
+func (_e *ISpoke_Expecter) UseNonce(ctx any, opts any, req any) *ISpoke_UseNonce_Call {
+	return &ISpoke_UseNonce_Call{Call: _e.mock.On("UseNonce", ctx, opts, req)}
+}
+
+func (_c *ISpoke_UseNonce_Call) Run(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.UseNonceRequest)) *ISpoke_UseNonce_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.TransactOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.TransactOptions)
+		}
+		var arg2 *v4.UseNonceRequest
+		if args[2] != nil {
+			arg2 = args[2].(*v4.UseNonceRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *ISpoke_UseNonce_Call) Return(transaction core.Transaction, err error) *ISpoke_UseNonce_Call {
+	_c.Call.Return(transaction, err)
+	return _c
+}
+
+func (_c *ISpoke_UseNonce_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.UseNonceRequest) (core.Transaction, error)) *ISpoke_UseNonce_Call {
 	_c.Call.Return(run)
 	return _c
 }

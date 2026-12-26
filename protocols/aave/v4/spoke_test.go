@@ -18,7 +18,9 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/internal/testenv"
 	"github.com/ninja-protocol-labs/go-evmkit/protocols/weth"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/eip712"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc20"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc5267"
 	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
@@ -468,6 +470,34 @@ func (s *SpokeSuite) Test07RevertsMapToSentinels() {
 	s.T().Logf("\treserve %d not listed, empty withdraw invalid amount, repay without debt rejected, foreign withdraw unauthorized, unfunded supply reverted", s.count)
 }
 
+func (s *SpokeSuite) Test08DomainTypehashAndNonces() {
+	ctx := s.T().Context()
+	sep, err := s.s.GetDomainSeparator(ctx, s.opts, NewSpokeRequest(s.spoke))
+	s.Require().NoError(err)
+	local, err := eip712.DomainSeparator(NewSpokeDomain(big.NewInt(int64(s.ChainID)), s.spoke))
+	s.Require().NoError(err)
+	s.Require().True(local.Equal(sep), "domain separator %s, Go computes %s", sep, local)
+	onchain, err := s.s.EIP712Domain(ctx, s.opts, erc5267.NewEIP712DomainRequest(s.spoke))
+	s.Require().NoError(err)
+	s.Require().Equal(byte(0x0f), onchain.Fields)
+	s.Require().Equal("Spoke", onchain.Name)
+	s.Require().Equal("1", onchain.Version)
+	s.Require().True(onchain.VerifyingContract.Equal(s.spoke))
+	typehash, err := s.s.GetSetUserPositionManagersTypehash(ctx, s.opts, NewSpokeRequest(s.spoke))
+	s.Require().NoError(err)
+	s.Require().True(setUserPositionManagersTypes.TypeHash("SetUserPositionManagers").Equal(typehash))
+	n, err := s.s.GetNonces(ctx, s.opts, NewKeyedNonceRequest(s.spoke, s.stranger, big.NewInt(3)))
+	s.Require().NoError(err)
+	want, err := PackKeyNonce(big.NewInt(3), 0)
+	s.Require().NoError(err)
+	s.Require().Zero(want.Cmp(n))
+
+	s.T().Logf("Spoke %s Test08DomainTypehashAndNonces Result", s.spoke)
+	s.T().Logf("\tDOMAIN_SEPARATOR %s = Go (\"%s\", \"%s\", chain %s, %s), eip712Domain fields 0x%02x", sep, onchain.Name, onchain.Version, onchain.ChainID, onchain.VerifyingContract, onchain.Fields)
+	s.T().Logf("\tSET_USER_POSITION_MANAGERS_TYPEHASH %s = Go", typehash)
+	s.T().Logf("\tnonces(random %s, key 3) = %s", s.stranger, n)
+}
+
 func (s *SpokeSuite) TearDownSuite() {
 	if !s.Write {
 		return
@@ -476,6 +506,23 @@ func (s *SpokeSuite) TearDownSuite() {
 	defer cancel()
 
 	s.T().Logf("==================== Cleanup: %s ====================", s.Label)
+	for _, hex := range s.PositionManagers {
+		pm := types.MustNewAddressFromHex(hex)
+		approved, err := s.s.IsPositionManager(ctx, nil, NewIsPositionManagerRequest(s.spoke, s.actor, pm))
+		if err != nil || !approved {
+			continue
+		}
+		signed, err := s.s.SetUserPositionManager(ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(130)), NewSetUserPositionManagerRequest(s.spoke, pm, false))
+		if err == nil {
+			hash, _ := signed.Hash()
+			receipt, waitErr := tx.WaitForReceipt(ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
+			err = waitErr
+			if waitErr == nil {
+				s.txs = append(s.txs, spokeTx{Step: "cleanup revoke position manager", Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))})
+			}
+		}
+		s.T().Logf("\trevoke position manager %s: err %v", pm, err)
+	}
 	if s.borrow != nil {
 		debt, err := s.s.GetUserTotalDebt(ctx, nil, NewSpokeUserReserveRequest(s.spoke, big.NewInt(s.BorrowID), s.actor))
 		if err == nil && debt.Sign() > 0 {
@@ -613,7 +660,7 @@ func (s *SpokeSuite) TearDownSuite() {
 	}
 }
 
-func (s *SpokeSuite) Test08WrapAndApprove() {
+func (s *SpokeSuite) Test09WrapAndApprove() {
 	if !s.Write {
 		s.T().Skip("no write plan for this spoke")
 	}
@@ -689,7 +736,7 @@ func (s *SpokeSuite) Test08WrapAndApprove() {
 	}
 }
 
-func (s *SpokeSuite) Test09Supply() {
+func (s *SpokeSuite) Test10Supply() {
 	if !s.Write {
 		s.T().Skip("no write plan for this spoke")
 	}
@@ -743,7 +790,7 @@ func (s *SpokeSuite) Test09Supply() {
 	s.T().Logf("\t\ttx %s block %d gas %d x %s gwei = %s %s, %d logs", hash, receipt.BlockNumber, receipt.GasUsed, priceText, feeText, s.NativeSymbol, len(receipt.Logs))
 }
 
-func (s *SpokeSuite) Test10EnableCollateral() {
+func (s *SpokeSuite) Test11EnableCollateral() {
 	if !s.Write {
 		s.T().Skip("no write plan for this spoke")
 	}
@@ -787,7 +834,7 @@ func (s *SpokeSuite) Test10EnableCollateral() {
 	s.T().Logf("\t\ttx %s block %d gas %d x %s gwei = %s %s", hash, receipt.BlockNumber, receipt.GasUsed, priceText, feeText, s.NativeSymbol)
 }
 
-func (s *SpokeSuite) Test11Borrow() {
+func (s *SpokeSuite) Test12Borrow() {
 	if !s.Write {
 		s.T().Skip("no write plan for this spoke")
 	}
@@ -856,7 +903,7 @@ func (s *SpokeSuite) Test11Borrow() {
 	s.T().Logf("\t\ttx %s block %d gas %d x %s gwei = %s %s, %d logs", hash, receipt.BlockNumber, receipt.GasUsed, priceText, feeText, s.NativeSymbol, len(receipt.Logs))
 }
 
-func (s *SpokeSuite) Test12RepayMax() {
+func (s *SpokeSuite) Test13RepayMax() {
 	if !s.Write {
 		s.T().Skip("no write plan for this spoke")
 	}
@@ -903,7 +950,7 @@ func (s *SpokeSuite) Test12RepayMax() {
 	s.T().Logf("\t\ttx %s block %d gas %d x %s gwei = %s %s, %d logs", hash, receipt.BlockNumber, receipt.GasUsed, priceText, feeText, s.NativeSymbol, len(receipt.Logs))
 }
 
-func (s *SpokeSuite) Test13DisableCollateral() {
+func (s *SpokeSuite) Test14DisableCollateral() {
 	if !s.Write {
 		s.T().Skip("no write plan for this spoke")
 	}
@@ -937,7 +984,7 @@ func (s *SpokeSuite) Test13DisableCollateral() {
 	s.T().Logf("\t\ttx %s block %d gas %d x %s gwei = %s %s", hash, receipt.BlockNumber, receipt.GasUsed, priceText, feeText, s.NativeSymbol)
 }
 
-func (s *SpokeSuite) Test14WithdrawMax() {
+func (s *SpokeSuite) Test15WithdrawMax() {
 	if !s.Write {
 		s.T().Skip("no write plan for this spoke")
 	}
@@ -985,7 +1032,7 @@ func (s *SpokeSuite) Test14WithdrawMax() {
 	s.T().Logf("\t\ttx %s block %d gas %d x %s gwei = %s %s, %d logs", hash, receipt.BlockNumber, receipt.GasUsed, priceText, feeText, s.NativeSymbol, len(receipt.Logs))
 }
 
-func (s *SpokeSuite) Test15PositionManagerApproveAndRevoke() {
+func (s *SpokeSuite) Test16PositionManagerApproveAndRevoke() {
 	if !s.Write {
 		s.T().Skip("no write plan for this spoke")
 	}
@@ -1027,6 +1074,85 @@ func (s *SpokeSuite) Test15PositionManagerApproveAndRevoke() {
 		feeText, _ := ops.FormatUnits(fee, s.nd)
 		s.T().Logf("\tapprove %t -> isPositionManager %t", approve, is)
 		s.T().Logf("\t\tSetUserPositionManager(user %s, manager %s, approve %t)", events[0].User, events[0].PositionManager, events[0].Approve)
+		s.T().Logf("\t\ttx %s block %d gas %d x %s gwei = %s %s", hash, receipt.BlockNumber, receipt.GasUsed, priceText, feeText, s.NativeSymbol)
+	}
+}
+
+func (s *SpokeSuite) Test17PositionManagersWithSig() {
+	if !s.Write {
+		s.T().Skip("no write plan for this spoke")
+	}
+	ctx := s.T().Context()
+	var managers []*types.Address
+	for _, hex := range s.PositionManagers {
+		pm := types.MustNewAddressFromHex(hex)
+		active, err := s.s.IsPositionManagerActive(ctx, nil, NewIsPositionManagerActiveRequest(s.spoke, pm))
+		s.Require().NoError(err)
+		if active && len(managers) < 2 {
+			managers = append(managers, pm)
+		}
+	}
+	if len(managers) == 0 {
+		s.T().Skip("no active position manager on this spoke")
+	}
+	domain := NewSpokeDomain(big.NewInt(int64(s.ChainID)), s.spoke)
+
+	s.T().Logf("[Step 9] Approve and revoke %d position managers in one signed SetUserPositionManagers intent each", len(managers))
+	for _, approve := range []bool{true, false} {
+		nonce, err := s.s.GetNonces(ctx, nil, NewKeyedNonceRequest(s.spoke, s.actor, big.NewInt(0)))
+		s.Require().NoError(err)
+		var updates []*PositionManagerUpdate
+		for _, pm := range managers {
+			updates = append(updates, NewPositionManagerUpdate(pm, approve))
+		}
+		expired := NewSetUserPositionManagersIntent(s.actor, updates, nonce, big.NewInt(time.Now().Add(-time.Minute).Unix()))
+		stale, err := expired.Sign(domain, s.key)
+		s.Require().NoError(err)
+		calldata, err := EncodeSetUserPositionManagersWithSig(expired, stale.LegacyBytes())
+		s.Require().NoError(err)
+		_, expiredErr := bind.Call(ctx, s.client, bind.NewCallOptions().WithFrom(s.actor), s.spoke, calldata)
+		s.Require().ErrorIs(MapRevertError(expiredErr), ErrInvalidSignature)
+
+		intent := NewSetUserPositionManagersIntent(s.actor, updates, nonce, big.NewInt(time.Now().Add(time.Hour).Unix()))
+		sig, err := intent.Sign(domain, s.key)
+		s.Require().NoError(err)
+		signed, err := s.s.SetUserPositionManagersWithSig(ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(130)), NewSetUserPositionManagersWithSigRequest(s.spoke, intent, sig.LegacyBytes()))
+		s.Require().NoError(err)
+		hash, err := signed.Hash()
+		s.Require().NoError(err)
+		receipt, err := tx.WaitForReceipt(ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
+		s.Require().NoError(err)
+		s.Require().True(receipt.Status, "setUserPositionManagersWithSig reverted")
+		fee := new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
+		s.txs = append(s.txs, spokeTx{Step: fmt.Sprintf("position managers by signature %t", approve), Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
+
+		events, err := ExtractSetUserPositionManagers(receipt.Logs)
+		s.Require().NoError(err)
+		s.Require().Len(events, len(managers))
+		opts := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
+		for i, pm := range managers {
+			s.Require().True(events[i].User.Equal(s.actor))
+			s.Require().True(events[i].PositionManager.Equal(pm))
+			s.Require().Equal(approve, events[i].Approve)
+			is, err := s.s.IsPositionManager(ctx, opts, NewIsPositionManagerRequest(s.spoke, s.actor, pm))
+			s.Require().NoError(err)
+			s.Require().Equal(approve, is)
+		}
+		next, err := s.s.GetNonces(ctx, opts, NewKeyedNonceRequest(s.spoke, s.actor, big.NewInt(0)))
+		s.Require().NoError(err)
+		s.Require().Zero(new(big.Int).Add(nonce, big.NewInt(1)).Cmp(next))
+		calldata, err = EncodeSetUserPositionManagersWithSig(intent, sig.LegacyBytes())
+		s.Require().NoError(err)
+		_, replayErr := bind.Call(ctx, s.client, opts.WithFrom(s.stranger), s.spoke, calldata)
+		s.Require().ErrorIs(MapRevertError(replayErr), ErrInvalidAccountNonce)
+
+		priceText, _ := ops.FormatGwei(receipt.EffectiveGasPrice)
+		feeText, _ := ops.FormatUnits(fee, s.nd)
+		s.T().Logf("\tapprove %t for %d managers, spoke nonce %s -> %s", approve, len(managers), nonce, next)
+		for i := range events {
+			s.T().Logf("\t\tSetUserPositionManager(user %s, manager %s, approve %t)", events[i].User, events[i].PositionManager, events[i].Approve)
+		}
+		s.T().Logf("\t\texpired intent before the send -> %v, replay after it -> %v", MapRevertError(expiredErr), MapRevertError(replayErr))
 		s.T().Logf("\t\ttx %s block %d gas %d x %s gwei = %s %s", hash, receipt.BlockNumber, receipt.GasUsed, priceText, feeText, s.NativeSymbol)
 	}
 }
