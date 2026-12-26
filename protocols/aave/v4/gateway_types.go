@@ -32,7 +32,30 @@ func (r *GatewayRequest) Validate() error {
 	return nil
 }
 
-// IsSpokeRegisteredRequest is isSpokeRegistered(spoke)'s input on the gateway Contract.
+// PositionManagerRequest is the input of a position manager's parameterless getters on Contract.
+type PositionManagerRequest struct {
+	Contract *types.Address
+}
+
+func NewPositionManagerRequest(contract *types.Address) *PositionManagerRequest {
+	return &PositionManagerRequest{
+		Contract: contract,
+	}
+}
+
+func (r *PositionManagerRequest) Validate() error {
+	if r == nil {
+		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract == nil {
+		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	}
+
+	return nil
+}
+
+// IsSpokeRegisteredRequest is isSpokeRegistered(spoke)'s input on a gateway or position manager Contract.
 type IsSpokeRegisteredRequest struct {
 	Contract *types.Address
 	Spoke    *types.Address
