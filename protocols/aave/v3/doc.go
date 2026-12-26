@@ -1,6 +1,9 @@
 // Package v3 is a client for Aave V3's Pool, PoolAddressesProvider, AaveProtocolDataProvider, UiPoolDataProviderV3,
 // AaveOracle, aTokens, variable debt tokens and WrappedTokenGatewayV3, built against aave-v3-origin V3.8 and decoding v3.6 errors too.
 //
+// solidity/ is aave-dao/aave-v3-origin feat/V3.8 commit aedc9dd (OpenZeppelin v5.1.0 under deps/) with import paths made relative.
+// It compiles standalone with solc 0.8.27, optimizer 200 runs, evm cancun, as upstream foundry.toml sets.
+//
 // Pool follows V3.8, and methods older revisions lack say so in their comments.
 // The math helpers take the POOL_REVISION from GetRevision, since rounding and interest formulas changed between revisions.
 // UiPoolDataProvider decodes the V3.8 layout only, so older deployments fail to decode.
