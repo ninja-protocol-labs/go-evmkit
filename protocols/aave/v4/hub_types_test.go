@@ -1,0 +1,86 @@
+package v4
+
+import (
+	"math/big"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/ninja-protocol-labs/go-evmkit/core/types"
+)
+
+func TestHubRequests(t *testing.T) {
+	hub := types.MustNewAddressFromHex("0xCca852Bc40e560adC3b1Cc58CA5b55638ce826c9")
+	spoke := types.MustNewAddressFromHex("0x94e7A5dCbE816e498b89aB752661904E2F56c485")
+	weth := types.MustNewAddressFromHex("0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2")
+	id := big.NewInt(7)
+	amount := big.NewInt(1_000_000)
+
+	r := NewHubRequest(hub)
+	require.Equal(t, hub, r.Contract)
+	require.NoError(t, r.Validate())
+	ar := NewHubAssetRequest(hub, id)
+	require.Equal(t, id, ar.AssetID)
+	require.NoError(t, ar.Validate())
+	sr := NewHubAssetSpokeRequest(hub, id, spoke)
+	require.Equal(t, id, sr.AssetID)
+	require.Equal(t, spoke, sr.Spoke)
+	require.NoError(t, sr.Validate())
+	ur := NewHubUnderlyingRequest(hub, weth)
+	require.Equal(t, weth, ur.Underlying)
+	require.NoError(t, ur.Validate())
+	ir := NewGetSpokeAddressRequest(hub, id, big.NewInt(2))
+	require.Equal(t, big.NewInt(2), ir.Index)
+	require.NoError(t, ir.Validate())
+	pr := NewHubPreviewRequest(hub, id, amount)
+	require.Equal(t, amount, pr.Amount)
+	require.NoError(t, pr.Validate())
+	require.NoError(t, NewHubAssetRequest(hub, new(big.Int)).Validate())
+	require.NoError(t, NewHubPreviewRequest(hub, id, new(big.Int)).Validate())
+
+	wide := new(big.Int).Lsh(big.NewInt(1), 256)
+	negative := big.NewInt(-1)
+	var nilReq *HubRequest
+	var nilAsset *HubAssetRequest
+	var nilSpoke *HubAssetSpokeRequest
+	var nilUnderlying *HubUnderlyingRequest
+	var nilIndex *GetSpokeAddressRequest
+	var nilPreview *HubPreviewRequest
+	for _, tc := range []struct {
+		name string
+		err  error
+		want string
+	}{
+		{"nil request", nilReq.Validate(), "invalid request: request is nil"},
+		{"nil contract", NewHubRequest(nil).Validate(), "invalid request: contract is nil"},
+		{"asset nil request", nilAsset.Validate(), "invalid request: request is nil"},
+		{"asset nil contract", NewHubAssetRequest(nil, id).Validate(), "invalid request: contract is nil"},
+		{"asset nil id", NewHubAssetRequest(hub, nil).Validate(), "invalid request: assetId is nil"},
+		{"asset negative id", NewHubAssetRequest(hub, negative).Validate(), "invalid request: assetId is out of uint256 range"},
+		{"asset wide id", NewHubAssetRequest(hub, wide).Validate(), "invalid request: assetId is out of uint256 range"},
+		{"spoke nil request", nilSpoke.Validate(), "invalid request: request is nil"},
+		{"spoke nil contract", NewHubAssetSpokeRequest(nil, id, spoke).Validate(), "invalid request: contract is nil"},
+		{"spoke nil id", NewHubAssetSpokeRequest(hub, nil, spoke).Validate(), "invalid request: assetId is nil"},
+		{"spoke wide id", NewHubAssetSpokeRequest(hub, wide, spoke).Validate(), "invalid request: assetId is out of uint256 range"},
+		{"spoke nil spoke", NewHubAssetSpokeRequest(hub, id, nil).Validate(), "invalid request: spoke is nil"},
+		{"underlying nil request", nilUnderlying.Validate(), "invalid request: request is nil"},
+		{"underlying nil contract", NewHubUnderlyingRequest(nil, weth).Validate(), "invalid request: contract is nil"},
+		{"underlying nil underlying", NewHubUnderlyingRequest(hub, nil).Validate(), "invalid request: underlying is nil"},
+		{"index nil request", nilIndex.Validate(), "invalid request: request is nil"},
+		{"index nil contract", NewGetSpokeAddressRequest(nil, id, id).Validate(), "invalid request: contract is nil"},
+		{"index nil id", NewGetSpokeAddressRequest(hub, nil, id).Validate(), "invalid request: assetId is nil"},
+		{"index negative id", NewGetSpokeAddressRequest(hub, negative, id).Validate(), "invalid request: assetId is out of uint256 range"},
+		{"index nil index", NewGetSpokeAddressRequest(hub, id, nil).Validate(), "invalid request: index is nil"},
+		{"index negative index", NewGetSpokeAddressRequest(hub, id, negative).Validate(), "invalid request: index is out of uint256 range"},
+		{"index wide index", NewGetSpokeAddressRequest(hub, id, wide).Validate(), "invalid request: index is out of uint256 range"},
+		{"preview nil request", nilPreview.Validate(), "invalid request: request is nil"},
+		{"preview nil contract", NewHubPreviewRequest(nil, id, amount).Validate(), "invalid request: contract is nil"},
+		{"preview nil id", NewHubPreviewRequest(hub, nil, amount).Validate(), "invalid request: assetId is nil"},
+		{"preview wide id", NewHubPreviewRequest(hub, wide, amount).Validate(), "invalid request: assetId is out of uint256 range"},
+		{"preview nil amount", NewHubPreviewRequest(hub, id, nil).Validate(), "invalid request: amount is nil"},
+		{"preview negative amount", NewHubPreviewRequest(hub, id, negative).Validate(), "invalid request: amount is out of uint256 range"},
+		{"preview wide amount", NewHubPreviewRequest(hub, id, wide).Validate(), "invalid request: amount is out of uint256 range"},
+	} {
+		require.EqualError(t, tc.err, tc.want, tc.name)
+	}
+}

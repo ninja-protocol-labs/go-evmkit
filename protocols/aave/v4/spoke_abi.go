@@ -927,7 +927,7 @@ var (
 	ErrUnknown                                       = errors.New("unknown revert")
 )
 
-// Custom errors from IHub that Spoke actions bubble up, skipping those ISpoke already declares.
+// Custom errors from IHub, skipping those ISpoke already declares.
 var (
 	errAddCapExceeded                   = abi.NewError("AddCapExceeded", abi.NewTypes(abi.Uint256))
 	errDrawCapExceeded                  = abi.NewError("DrawCapExceeded", abi.NewTypes(abi.Uint256))
@@ -973,6 +973,28 @@ var (
 	ErrSurplusPremiumRayDeficitReported = errors.New("surplus premium ray deficit reported")
 	ErrSurplusPremiumRayRestored        = errors.New("surplus premium ray restored")
 	ErrUnderlyingAlreadyListed          = errors.New("underlying already listed")
+)
+
+// Custom errors from IAaveOracle.
+var (
+	errInvalidPrice          = abi.NewError("InvalidPrice", abi.NewTypes(abi.Uint256))
+	errInvalidSource         = abi.NewError("InvalidSource", abi.NewTypes(abi.Uint256))
+	errInvalidSourceDecimals = abi.NewError("InvalidSourceDecimals", abi.NewTypes(abi.Uint256))
+	errOnlyDeployer          = abi.NewError("OnlyDeployer", abi.NewTypes())
+	errOnlySpoke             = abi.NewError("OnlySpoke", abi.NewTypes())
+	errOracleMismatch        = abi.NewError("OracleMismatch", abi.NewTypes())
+	errSpokeAlreadySet       = abi.NewError("SpokeAlreadySet", abi.NewTypes())
+)
+
+// Sentinels for the AaveOracle custom errors.
+var (
+	ErrInvalidPrice          = errors.New("invalid price")
+	ErrInvalidSource         = errors.New("invalid source")
+	ErrInvalidSourceDecimals = errors.New("invalid source decimals")
+	ErrOnlyDeployer          = errors.New("only deployer")
+	ErrOnlySpoke             = errors.New("only spoke")
+	ErrOracleMismatch        = errors.New("oracle mismatch")
+	ErrSpokeAlreadySet       = errors.New("spoke already set")
 )
 
 var revertErrors = map[abi.Selector]error{
@@ -1030,9 +1052,16 @@ var revertErrors = map[abi.Selector]error{
 	errSurplusPremiumRayDeficitReported.Selector():              ErrSurplusPremiumRayDeficitReported,
 	errSurplusPremiumRayRestored.Selector():                     ErrSurplusPremiumRayRestored,
 	errUnderlyingAlreadyListed.Selector():                       ErrUnderlyingAlreadyListed,
+	errInvalidPrice.Selector():                                  ErrInvalidPrice,
+	errInvalidSource.Selector():                                 ErrInvalidSource,
+	errInvalidSourceDecimals.Selector():                         ErrInvalidSourceDecimals,
+	errOnlyDeployer.Selector():                                  ErrOnlyDeployer,
+	errOnlySpoke.Selector():                                     ErrOnlySpoke,
+	errOracleMismatch.Selector():                                ErrOracleMismatch,
+	errSpokeAlreadySet.Selector():                               ErrSpokeAlreadySet,
 }
 
-// DecodeError maps a Spoke custom error to its sentinel, else ErrUnknown with the reason or raw data.
+// DecodeError maps a Spoke, Hub or AaveOracle custom error to its sentinel, else ErrUnknown with the reason or raw data.
 func DecodeError(data []byte) error {
 	if len(data) < 4 {
 		return fmt.Errorf("%w: %s", ErrUnknown, abi.TruncateRevertData(data))
