@@ -1,6 +1,6 @@
 package ops
 
-// Rounding picks how MulDivUint256 rounds the quotient.
+// Rounding picks how MulDivUint256 and MulDivFull round the quotient.
 type Rounding uint8
 
 const (

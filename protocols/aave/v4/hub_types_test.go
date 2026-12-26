@@ -6,6 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
@@ -83,4 +84,52 @@ func TestHubRequests(t *testing.T) {
 	} {
 		require.EqualError(t, tc.err, tc.want, tc.name)
 	}
+}
+
+func TestHubAssetValidate(t *testing.T) {
+	var nilAsset *HubAsset
+	require.ErrorIs(t, nilAsset.Validate(), bind.ErrInvalidRequest)
+
+	a := &HubAsset{
+		Liquidity:           big.NewInt(990),
+		RealizedFees:        big.NewInt(0),
+		AddedShares:         big.NewInt(1000),
+		Swept:               big.NewInt(0),
+		PremiumOffsetRay:    big.NewInt(-5),
+		DrawnShares:         big.NewInt(100),
+		PremiumShares:       big.NewInt(0),
+		DrawnIndex:          new(big.Int).Exp(big.NewInt(10), big.NewInt(27), nil),
+		DrawnRate:           new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 96), big.NewInt(1)),
+		LastUpdateTimestamp: new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 40), big.NewInt(1)),
+		DeficitRay:          big.NewInt(0),
+	}
+	require.NoError(t, a.Validate())
+
+	b := *a
+	b.Liquidity = nil
+	require.ErrorIs(t, b.Validate(), bind.ErrInvalidRequest)
+
+	b = *a
+	b.DeficitRay = big.NewInt(-1)
+	require.ErrorIs(t, b.Validate(), bind.ErrInvalidRequest)
+
+	b = *a
+	b.DrawnIndex = new(big.Int).Lsh(big.NewInt(1), 256)
+	require.ErrorIs(t, b.Validate(), bind.ErrInvalidRequest)
+
+	b = *a
+	b.PremiumOffsetRay = new(big.Int).Neg(new(big.Int).Lsh(big.NewInt(1), 255))
+	require.NoError(t, b.Validate())
+	b.PremiumOffsetRay = new(big.Int).Lsh(big.NewInt(1), 255)
+	require.ErrorIs(t, b.Validate(), bind.ErrInvalidRequest)
+	b.PremiumOffsetRay = nil
+	require.ErrorIs(t, b.Validate(), bind.ErrInvalidRequest)
+
+	b = *a
+	b.DrawnRate = new(big.Int).Lsh(big.NewInt(1), 96)
+	require.ErrorIs(t, b.Validate(), bind.ErrInvalidRequest)
+
+	b = *a
+	b.LastUpdateTimestamp = new(big.Int).Lsh(big.NewInt(1), 40)
+	require.ErrorIs(t, b.Validate(), bind.ErrInvalidRequest)
 }
