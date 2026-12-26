@@ -33,6 +33,12 @@ packages:
       ISequencerUptimeReader:
       IAggregatorProxy:
       IAggregatorProxyReader:
+  github.com/ninja-protocol-labs/go-evmkit/protocols/chainlink/link:
+    config:
+      filename: "{{.InterfaceName | lower}}.go"
+    interfaces:
+      ILinkToken:
+      ILinkTokenWriter:
   github.com/ninja-protocol-labs/go-evmkit/protocols/ens/defaultreverseregistrar:
     config:
       all: true

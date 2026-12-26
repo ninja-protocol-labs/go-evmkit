@@ -58,6 +58,7 @@ var configs = map[NetworkType]map[Network]Config{
 						Calibur:         "0x000000005c84F8Fd50b21CAC312528A64437030e",
 					},
 					Chainlink: ChainlinkAddressBook{
+						LINK: "0xf97f4df75117a78c1A5a0DBb814Af92458539FB4",
 						Feeds: ChainlinkFeedsAddressBook{
 							ETHUSD:          "0x639Fe6ab55C921f74e7fac1ee960C0B6293ba612",
 							BTCUSD:          "0x6ce185860a4963106506C203335A2910413708e9",
@@ -156,6 +157,7 @@ var configs = map[NetworkType]map[Network]Config{
 						Calibur:         "", // Not verified
 					},
 					Chainlink: ChainlinkAddressBook{
+						LINK: "0x76a443768a5e3b8d1aed0105fc250877841deb40",
 						Feeds: ChainlinkFeedsAddressBook{
 							ETHUSD:          "0x50FCDD99D6762D1C170DC6A9111db944AEE6D364",
 							BTCUSD:          "0xa109B535C70C8Be9995be64Bb6751AcDB27e03De",
@@ -254,6 +256,7 @@ var configs = map[NetworkType]map[Network]Config{
 						Calibur:         "0x000000005c84F8Fd50b21CAC312528A64437030e",
 					},
 					Chainlink: ChainlinkAddressBook{
+						LINK: "0x5947BB275c521040051D82396192181b413227A3",
 						Feeds: ChainlinkFeedsAddressBook{
 							ETHUSD:          "0x976B3D034E162d8bD72D6b9C989d545b839003b0",
 							BTCUSD:          "0x2779D32d5166BAaa2B2b658333bA7e6Ec0C65743",
@@ -352,6 +355,7 @@ var configs = map[NetworkType]map[Network]Config{
 						Calibur:         "0x000000005c84F8Fd50b21CAC312528A64437030e",
 					},
 					Chainlink: ChainlinkAddressBook{
+						LINK: "0x88Fb150BDc53A65fe94Dea0c9BA0a6dAf8C6e196",
 						Feeds: ChainlinkFeedsAddressBook{
 							ETHUSD:          "0xa4250cE1aA15Ff4cb5E5a8655293b65694e436Ed",
 							BTCUSD:          "0x32F587986D3fb47601157c19615d568BeD0BCabc",
@@ -450,6 +454,7 @@ var configs = map[NetworkType]map[Network]Config{
 						Calibur:         "0x000000005c84F8Fd50b21CAC312528A64437030e",
 					},
 					Chainlink: ChainlinkAddressBook{
+						LINK: "0x404460C6A5EdE2D891e8297795264fDe62ADBB75",
 						Feeds: ChainlinkFeedsAddressBook{
 							ETHUSD:          "0x9ef1B8c0E4F7dc8bF5719Ea496883DC6401d5b2e",
 							BTCUSD:          "0x264990fbd0A4796A3E3d8E37C4d5F87a3aCa5Ebf",
@@ -548,6 +553,7 @@ var configs = map[NetworkType]map[Network]Config{
 						Calibur:         "", // Not supported
 					},
 					Chainlink: ChainlinkAddressBook{
+						LINK: "0xd07294e6E917e07dfDcee882dd1e2565085C2ae0",
 						Feeds: ChainlinkFeedsAddressBook{
 							ETHUSD:          "0x1FcD30A73D67639c1cD89ff5746E7585731c083B",
 							BTCUSD:          "0x128fE88eaa22bFFb868Bb3A584A54C96eE24014b",
@@ -646,6 +652,7 @@ var configs = map[NetworkType]map[Network]Config{
 						Calibur:         "0x000000005c84F8Fd50b21CAC312528A64437030e",
 					},
 					Chainlink: ChainlinkAddressBook{
+						LINK: "0x514910771AF9Ca656af840dff83E8264EcF986CA",
 						Feeds: ChainlinkFeedsAddressBook{
 							ETHUSD:          "0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419",
 							BTCUSD:          "0xF4030086522a5bEEa4988F8cA5B36dbC97BeE88c",
@@ -775,6 +782,7 @@ var configs = map[NetworkType]map[Network]Config{
 						Calibur:         "0x000000005c84F8Fd50b21CAC312528A64437030e",
 					},
 					Chainlink: ChainlinkAddressBook{
+						LINK: "0x1AC2EE68b8d038C982C1E1f73F596927dd70De59",
 						Feeds: ChainlinkFeedsAddressBook{
 							ETHUSD:          "0x017151e74fB3a393673B5B5149F53578c0Fa55B0",
 							BTCUSD:          "0x71A2017296De30F4597B36FBD90b7e8Ec6E97A82",
@@ -873,6 +881,7 @@ var configs = map[NetworkType]map[Network]Config{
 						Calibur:         "0x000000005c84F8Fd50b21CAC312528A64437030e",
 					},
 					Chainlink: ChainlinkAddressBook{
+						LINK: "0x76f257B1DDA5cC71bee4eF637Fbdde4C801310A9",
 						Feeds: ChainlinkFeedsAddressBook{
 							ETHUSD:          "0x1B1414782B859871781bA3E4B0979b9ca57A0A04",
 							BTCUSD:          "0xc1d4C3331635184fA4C3c22fb92211B2Ac9E0546",
@@ -971,6 +980,7 @@ var configs = map[NetworkType]map[Network]Config{
 						Calibur:         "0x000000005c84F8Fd50b21CAC312528A64437030e",
 					},
 					Chainlink: ChainlinkAddressBook{
+						LINK: "0x350a791Bfc2C21F9Ed5d10980Dad2e2638ffa7f6",
 						Feeds: ChainlinkFeedsAddressBook{
 							ETHUSD:          "0x13e3Ee699D1909E989722E753853AE30b17e08c5",
 							BTCUSD:          "0xD702DD976Fb76Fffc2D3963D037dfDae5b04E593",
@@ -1069,6 +1079,7 @@ var configs = map[NetworkType]map[Network]Config{
 						Calibur:         "", // Not verified
 					},
 					Chainlink: ChainlinkAddressBook{
+						LINK: "0xb0897686c545045aFc77CF20eC7A532E3120E0F1",
 						Feeds: ChainlinkFeedsAddressBook{
 							ETHUSD:          "0xF9680D99D6C9589e2a93a78A04A279e509205945",
 							BTCUSD:          "0xc907E116054Ad103354f2D350FD2514433D57F6f",
@@ -1167,6 +1178,7 @@ var configs = map[NetworkType]map[Network]Config{
 						Calibur:         "", // Not verified
 					},
 					Chainlink: ChainlinkAddressBook{
+						LINK: "0x492641f648a4986844848e0befe66d14817bce34",
 						Feeds: ChainlinkFeedsAddressBook{
 							ETHUSD:          "0x78F3556b67E17Df817D51Ef5a990cDaF09E8d3A9",
 							BTCUSD:          "0xa2c5184bF03d373Dc9dE4876eb4Bce595B460251",
@@ -1265,6 +1277,7 @@ var configs = map[NetworkType]map[Network]Config{
 						Calibur:         "0x000000005c84F8Fd50b21CAC312528A64437030e",
 					},
 					Chainlink: ChainlinkAddressBook{
+						LINK: "0xEF66491eab4bbB582c57b14778afd8dFb70D8A1A",
 						Feeds: ChainlinkFeedsAddressBook{
 							ETHUSD:          "0xBcE70e194940a157f3A80566505a7E96f5238CCa",
 							BTCUSD:          "0xC13f3E310Dd7436FA24338174acB64254b9A8039",
@@ -1365,6 +1378,7 @@ var configs = map[NetworkType]map[Network]Config{
 						Calibur:         "0x000000005c84F8Fd50b21CAC312528A64437030e",
 					},
 					Chainlink: ChainlinkAddressBook{
+						LINK: "0xb1D4538B4571d411F07960EF2838Ce337FE1E80E",
 						Feeds: ChainlinkFeedsAddressBook{
 							ETHUSD:          "0xd30e2101a97dcbAeBCBC04F14C3f624E67A35165",
 							BTCUSD:          "0x56a43EB56Da12C0dc1D972ACb089c06a5dEF8e69",
@@ -1463,6 +1477,7 @@ var configs = map[NetworkType]map[Network]Config{
 						Calibur:         "", // Not verified
 					},
 					Chainlink: ChainlinkAddressBook{
+						LINK: "0x3F1f176e347235858DD6Db905DDBA09Eaf25478a",
 						Feeds: ChainlinkFeedsAddressBook{
 							ETHUSD:          "", // Not supported
 							BTCUSD:          "", // Not supported
@@ -1561,6 +1576,7 @@ var configs = map[NetworkType]map[Network]Config{
 						Calibur:         "", // Not supported
 					},
 					Chainlink: ChainlinkAddressBook{
+						LINK: "0x0b9d5D9136855f6FEc3c0993feE6E9CE8a297846",
 						Feeds: ChainlinkFeedsAddressBook{
 							ETHUSD:          "0x86d67c3D38D2bCeE722E601025C25a575021c6EA",
 							BTCUSD:          "0x31CF013A08c6Ac228C94551d535d5BAfE19c602a",
@@ -1659,6 +1675,7 @@ var configs = map[NetworkType]map[Network]Config{
 						Calibur:         "0x000000005c84F8Fd50b21CAC312528A64437030e",
 					},
 					Chainlink: ChainlinkAddressBook{
+						LINK: "0xE4aB69C077896252FAFBD49EFD26B5D171A32410",
 						Feeds: ChainlinkFeedsAddressBook{
 							ETHUSD:          "0x4aDC67696bA383F43DD60A9e78F2C97Fbbfc7cb1",
 							BTCUSD:          "0x0FB99723Aee6f420beAD13e6bBB79b7E6F034298",
@@ -1768,6 +1785,7 @@ var configs = map[NetworkType]map[Network]Config{
 						Calibur:         "", // Not supported
 					},
 					Chainlink: ChainlinkAddressBook{
+						LINK: "0x84b9B910527Ad5C03A9Ca831909E21e236EA7b06",
 						Feeds: ChainlinkFeedsAddressBook{
 							ETHUSD:          "0x143db3CEEfbdfe5631aDD3E50f7614B6ba708BA7",
 							BTCUSD:          "0x5741306c21795FdCBb9b265Ea0255F499DFe515C",
@@ -1866,6 +1884,7 @@ var configs = map[NetworkType]map[Network]Config{
 						Calibur:         "", // Not supported
 					},
 					Chainlink: ChainlinkAddressBook{
+						LINK: "", // Not supported
 						Feeds: ChainlinkFeedsAddressBook{
 							ETHUSD:          "", // Not supported
 							BTCUSD:          "", // Not supported
@@ -1964,6 +1983,7 @@ var configs = map[NetworkType]map[Network]Config{
 						Calibur:         "0x000000005c84F8Fd50b21CAC312528A64437030e",
 					},
 					Chainlink: ChainlinkAddressBook{
+						LINK: "0x779877A7B0D9E8603169DdbD7836e478b4624789",
 						Feeds: ChainlinkFeedsAddressBook{
 							ETHUSD:          "0x694AA1769357215DE4FAC081bf1f309aDC325306",
 							BTCUSD:          "0x1b44F3514812d835EB1BDB0acB33d3fA3351Ee43",
@@ -2062,6 +2082,7 @@ var configs = map[NetworkType]map[Network]Config{
 						Calibur:         "", // Not supported
 					},
 					Chainlink: ChainlinkAddressBook{
+						LINK: "0xDD311DBec8A24EdFabf5F985845a75F42e8f9544",
 						Feeds: ChainlinkFeedsAddressBook{
 							ETHUSD:          "", // Not supported
 							BTCUSD:          "", // Not supported
@@ -2160,6 +2181,7 @@ var configs = map[NetworkType]map[Network]Config{
 						Calibur:         "0x000000005c84F8Fd50b21CAC312528A64437030e",
 					},
 					Chainlink: ChainlinkAddressBook{
+						LINK: "", // Not supported: the docs address has no code
 						Feeds: ChainlinkFeedsAddressBook{
 							ETHUSD:          "", // Not supported
 							BTCUSD:          "", // Not supported
@@ -2258,6 +2280,7 @@ var configs = map[NetworkType]map[Network]Config{
 						Calibur:         "0x000000005c84F8Fd50b21CAC312528A64437030e",
 					},
 					Chainlink: ChainlinkAddressBook{
+						LINK: "0xE4aB69C077896252FAFBD49EFD26B5D171A32410",
 						Feeds: ChainlinkFeedsAddressBook{
 							ETHUSD:          "0x61Ec26aA57019C486B10502285c5A3D4A4750AD7",
 							BTCUSD:          "0x3015aa11f5c2D4Bd0f891E708C8927961b38cE7D",
@@ -2356,6 +2379,7 @@ var configs = map[NetworkType]map[Network]Config{
 						Calibur:         "", // Not verified
 					},
 					Chainlink: ChainlinkAddressBook{
+						LINK: "0x0Fd9e8d3aF1aaee056EB9e802c3A762a667b1904",
 						Feeds: ChainlinkFeedsAddressBook{
 							ETHUSD:          "0xF0d50568e3A7e8259E16663972b11910F89BD8e7",
 							BTCUSD:          "0xe7656e23fE8077D438aEfbec2fAbDf2D8e070C4f",
@@ -2454,6 +2478,7 @@ var configs = map[NetworkType]map[Network]Config{
 						Calibur:         "0x000000005c84F8Fd50b21CAC312528A64437030e",
 					},
 					Chainlink: ChainlinkAddressBook{
+						LINK: "0xD610B8f58689de7755947C05342A2DFaC30ebD57",
 						Feeds: ChainlinkFeedsAddressBook{
 							ETHUSD:          "", // Not supported
 							BTCUSD:          "", // Not supported
@@ -2552,6 +2577,7 @@ var configs = map[NetworkType]map[Network]Config{
 						Calibur:         "0x000000005c84F8Fd50b21CAC312528A64437030e",
 					},
 					Chainlink: ChainlinkAddressBook{
+						LINK: "0xda40816f278Cd049c137F6612822D181065EBfB4",
 						Feeds: ChainlinkFeedsAddressBook{
 							ETHUSD:          "0xd9c93081210dFc33326B2af4C2c11848095E6a9a",
 							BTCUSD:          "0x2AF69319fACBbc1ad77d56538B35c1f9FFe86dEF",
