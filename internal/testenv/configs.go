@@ -76,8 +76,8 @@ var configs = map[NetworkType]map[Network]Config{
 							WrappedTokenGateway:   "0x5283BEcEd7ADF6D003225C13896E536f2D4264FF",
 							UiPoolDataProvider:    "0x91E04cf78e53aEBe609e8a7f2003e7EECD743F2B",
 							Faucet:                "", // Not supported
-							WrappedNative:         "", // Not supported
-							DebtAsset:             "", // Not supported
+							WrappedNative:         "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+							DebtAsset:             "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
 						},
 						V3Markets: nil, // Not supported
 						V4:        nil, // Not supported
@@ -300,8 +300,8 @@ var configs = map[NetworkType]map[Network]Config{
 							WrappedTokenGateway:   "0x2825cE5921538d17cc15Ae00a8B24fF759C6CDaE",
 							UiPoolDataProvider:    "0xFBa4Df643205c5400BC3e05a1E67E0dFaEeeb41F",
 							Faucet:                "", // Not supported
-							WrappedNative:         "", // Not supported
-							DebtAsset:             "", // Not supported
+							WrappedNative:         "0xB31f66AA3C1e785363F0875A1B74E27b85FD66c7",
+							DebtAsset:             "0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E",
 						},
 						V3Markets: nil, // Not supported
 						V4: []AaveV4AddressBook{
@@ -429,8 +429,8 @@ var configs = map[NetworkType]map[Network]Config{
 							WrappedTokenGateway:   "0xa0d9C1E9E48Ca30c8d8C3B5D69FF5dc1f6DFfC24",
 							UiPoolDataProvider:    "0x0C6BC4a12039788be08F87e87Cff87FEDbd1D386",
 							Faucet:                "", // Not supported
-							WrappedNative:         "", // Not supported
-							DebtAsset:             "", // Not supported
+							WrappedNative:         "0x4200000000000000000000000000000000000006",
+							DebtAsset:             "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
 						},
 						V3Markets: nil, // Not supported
 						V4: []AaveV4AddressBook{
@@ -548,8 +548,8 @@ var configs = map[NetworkType]map[Network]Config{
 							WrappedTokenGateway:   "0x0c2C95b24529664fE55D4437D7A31175CFE6c4f7",
 							UiPoolDataProvider:    "0x68100bD5345eA474D93577127C11F39FF8463e93",
 							Faucet:                "", // Not supported
-							WrappedNative:         "", // Not supported
-							DebtAsset:             "", // Not supported
+							WrappedNative:         "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c",
+							DebtAsset:             "0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d",
 						},
 						V3Markets: nil, // Not supported
 						V4:        nil, // Not supported
@@ -648,8 +648,8 @@ var configs = map[NetworkType]map[Network]Config{
 							WrappedTokenGateway:   "", // Not supported
 							UiPoolDataProvider:    "0xc851e6147dcE6A469CC33BE3121b6B2D4CaD2763",
 							Faucet:                "", // Not supported
-							WrappedNative:         "", // Not supported
-							DebtAsset:             "", // Not supported
+							WrappedNative:         "0x471EcE3750Da237f93B8E339c536989b8978a438",
+							DebtAsset:             "0xcebA9300f2b948710d2653dD7B07f33A8B32118C",
 						},
 						V3Markets: nil, // Not supported
 						V4:        nil, // Not supported
@@ -748,8 +748,8 @@ var configs = map[NetworkType]map[Network]Config{
 							WrappedTokenGateway:   "0xd01607c3C5eCABa394D8be377a08590149325722",
 							UiPoolDataProvider:    "0x2dAd8162A989cd99D673dE4425Bb2298Db1E1aA2",
 							Faucet:                "", // Not supported
-							WrappedNative:         "", // Not supported
-							DebtAsset:             "", // Not supported
+							WrappedNative:         "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+							DebtAsset:             "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
 						},
 						V3Markets: []AaveV3AddressBook{
 							{
@@ -1169,8 +1169,8 @@ var configs = map[NetworkType]map[Network]Config{
 							WrappedTokenGateway:   "0x5f2508cAE9923b02316254026CD43d7902866725",
 							UiPoolDataProvider:    "0x68100bD5345eA474D93577127C11F39FF8463e93",
 							Faucet:                "", // Not supported
-							WrappedNative:         "", // Not supported
-							DebtAsset:             "", // Not supported
+							WrappedNative:         "0x4200000000000000000000000000000000000006",
+							DebtAsset:             "0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85",
 						},
 						V3Markets: nil, // Not supported
 						V4: []AaveV4AddressBook{
@@ -1286,8 +1286,8 @@ var configs = map[NetworkType]map[Network]Config{
 							WrappedTokenGateway:   "0xBC302053db3aA514A3c86B9221082f162B91ad63",
 							UiPoolDataProvider:    "0x66E1aBdb06e7363a618D65a910c540dfED23754f",
 							Faucet:                "", // Not supported
-							WrappedNative:         "", // Not supported
-							DebtAsset:             "", // Not supported
+							WrappedNative:         "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270",
+							DebtAsset:             "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
 						},
 						V3Markets: nil, // Not supported
 						V4:        nil, // Not supported
