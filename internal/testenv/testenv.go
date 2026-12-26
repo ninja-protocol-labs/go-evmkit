@@ -200,6 +200,7 @@ type UniswapV4AddressBook struct {
 }
 
 type ChainlinkAddressBook struct {
+	LINK  string
 	Feeds ChainlinkFeedsAddressBook
 }
 
