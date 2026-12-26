@@ -997,6 +997,24 @@ var (
 	ErrSpokeAlreadySet       = errors.New("spoke already set")
 )
 
+// Custom errors from INativeTokenGateway, skipping InvalidAddress and InvalidAmount already declared above.
+var (
+	errNativeAmountMismatch  = abi.NewError("NativeAmountMismatch", abi.NewTypes())
+	errNotNativeWrappedAsset = abi.NewError("NotNativeWrappedAsset", abi.NewTypes())
+	errOnlyRescueGuardian    = abi.NewError("OnlyRescueGuardian", abi.NewTypes())
+	errSpokeNotRegistered    = abi.NewError("SpokeNotRegistered", abi.NewTypes())
+	errUnsupportedAction     = abi.NewError("UnsupportedAction", abi.NewTypes())
+)
+
+// Sentinels for the NativeTokenGateway custom errors.
+var (
+	ErrNativeAmountMismatch  = errors.New("native amount mismatch")
+	ErrNotNativeWrappedAsset = errors.New("not native wrapped asset")
+	ErrOnlyRescueGuardian    = errors.New("only rescue guardian")
+	ErrSpokeNotRegistered    = errors.New("spoke not registered")
+	ErrUnsupportedAction     = errors.New("unsupported action")
+)
+
 var revertErrors = map[abi.Selector]error{
 	errAccessManagedInvalidAuthority.Selector():                 ErrAccessManagedInvalidAuthority,
 	errAccessManagedRequiredDelay.Selector():                    ErrAccessManagedRequiredDelay,
@@ -1059,9 +1077,14 @@ var revertErrors = map[abi.Selector]error{
 	errOnlySpoke.Selector():                                     ErrOnlySpoke,
 	errOracleMismatch.Selector():                                ErrOracleMismatch,
 	errSpokeAlreadySet.Selector():                               ErrSpokeAlreadySet,
+	errNativeAmountMismatch.Selector():                          ErrNativeAmountMismatch,
+	errNotNativeWrappedAsset.Selector():                         ErrNotNativeWrappedAsset,
+	errOnlyRescueGuardian.Selector():                            ErrOnlyRescueGuardian,
+	errSpokeNotRegistered.Selector():                            ErrSpokeNotRegistered,
+	errUnsupportedAction.Selector():                             ErrUnsupportedAction,
 }
 
-// DecodeError maps a Spoke, Hub or AaveOracle custom error to its sentinel, else ErrUnknown with the reason or raw data.
+// DecodeError maps a Spoke, Hub, AaveOracle or NativeTokenGateway custom error to its sentinel, else ErrUnknown with the reason or raw data.
 func DecodeError(data []byte) error {
 	if len(data) < 4 {
 		return fmt.Errorf("%w: %s", ErrUnknown, abi.TruncateRevertData(data))
