@@ -271,6 +271,80 @@ func (_c *ISpokeWriter_SetUserPositionManager_Call) RunAndReturn(run func(ctx co
 	return _c
 }
 
+// SetUserPositionManagersWithSig provides a mock function for the type ISpokeWriter
+func (_mock *ISpokeWriter) SetUserPositionManagersWithSig(ctx context.Context, opts *bind.TransactOptions, req *v4.SetUserPositionManagersWithSigRequest) (core.Transaction, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SetUserPositionManagersWithSig")
+	}
+
+	var r0 core.Transaction
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.SetUserPositionManagersWithSigRequest) (core.Transaction, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.SetUserPositionManagersWithSigRequest) core.Transaction); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(core.Transaction)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.SetUserPositionManagersWithSigRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// ISpokeWriter_SetUserPositionManagersWithSig_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetUserPositionManagersWithSig'
+type ISpokeWriter_SetUserPositionManagersWithSig_Call struct {
+	*mock.Call
+}
+
+// SetUserPositionManagersWithSig is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.TransactOptions
+//   - req *v4.SetUserPositionManagersWithSigRequest
+func (_e *ISpokeWriter_Expecter) SetUserPositionManagersWithSig(ctx any, opts any, req any) *ISpokeWriter_SetUserPositionManagersWithSig_Call {
+	return &ISpokeWriter_SetUserPositionManagersWithSig_Call{Call: _e.mock.On("SetUserPositionManagersWithSig", ctx, opts, req)}
+}
+
+func (_c *ISpokeWriter_SetUserPositionManagersWithSig_Call) Run(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.SetUserPositionManagersWithSigRequest)) *ISpokeWriter_SetUserPositionManagersWithSig_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.TransactOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.TransactOptions)
+		}
+		var arg2 *v4.SetUserPositionManagersWithSigRequest
+		if args[2] != nil {
+			arg2 = args[2].(*v4.SetUserPositionManagersWithSigRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *ISpokeWriter_SetUserPositionManagersWithSig_Call) Return(transaction core.Transaction, err error) *ISpokeWriter_SetUserPositionManagersWithSig_Call {
+	_c.Call.Return(transaction, err)
+	return _c
+}
+
+func (_c *ISpokeWriter_SetUserPositionManagersWithSig_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.SetUserPositionManagersWithSigRequest) (core.Transaction, error)) *ISpokeWriter_SetUserPositionManagersWithSig_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // SetUsingAsCollateral provides a mock function for the type ISpokeWriter
 func (_mock *ISpokeWriter) SetUsingAsCollateral(ctx context.Context, opts *bind.TransactOptions, req *v4.SetUsingAsCollateralRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
@@ -415,6 +489,80 @@ func (_c *ISpokeWriter_Supply_Call) Return(transaction core.Transaction, err err
 }
 
 func (_c *ISpokeWriter_Supply_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.SupplyRequest) (core.Transaction, error)) *ISpokeWriter_Supply_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// UseNonce provides a mock function for the type ISpokeWriter
+func (_mock *ISpokeWriter) UseNonce(ctx context.Context, opts *bind.TransactOptions, req *v4.UseNonceRequest) (core.Transaction, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UseNonce")
+	}
+
+	var r0 core.Transaction
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.UseNonceRequest) (core.Transaction, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *v4.UseNonceRequest) core.Transaction); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(core.Transaction)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *v4.UseNonceRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// ISpokeWriter_UseNonce_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UseNonce'
+type ISpokeWriter_UseNonce_Call struct {
+	*mock.Call
+}
+
+// UseNonce is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.TransactOptions
+//   - req *v4.UseNonceRequest
+func (_e *ISpokeWriter_Expecter) UseNonce(ctx any, opts any, req any) *ISpokeWriter_UseNonce_Call {
+	return &ISpokeWriter_UseNonce_Call{Call: _e.mock.On("UseNonce", ctx, opts, req)}
+}
+
+func (_c *ISpokeWriter_UseNonce_Call) Run(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.UseNonceRequest)) *ISpokeWriter_UseNonce_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.TransactOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.TransactOptions)
+		}
+		var arg2 *v4.UseNonceRequest
+		if args[2] != nil {
+			arg2 = args[2].(*v4.UseNonceRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *ISpokeWriter_UseNonce_Call) Return(transaction core.Transaction, err error) *ISpokeWriter_UseNonce_Call {
+	_c.Call.Return(transaction, err)
+	return _c
+}
+
+func (_c *ISpokeWriter_UseNonce_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.UseNonceRequest) (core.Transaction, error)) *ISpokeWriter_UseNonce_Call {
 	_c.Call.Return(run)
 	return _c
 }

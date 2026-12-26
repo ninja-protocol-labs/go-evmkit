@@ -44,6 +44,9 @@ type ISpokeReader interface {
 	GetLiquidationBonus(ctx context.Context, opts *bind.CallOptions, req *GetLiquidationBonusRequest) (*big.Int, error)
 	IsPositionManager(ctx context.Context, opts *bind.CallOptions, req *IsPositionManagerRequest) (bool, error)
 	IsPositionManagerActive(ctx context.Context, opts *bind.CallOptions, req *IsPositionManagerActiveRequest) (bool, error)
+	GetDomainSeparator(ctx context.Context, opts *bind.CallOptions, req *SpokeRequest) (*types.Hash, error)
+	GetSetUserPositionManagersTypehash(ctx context.Context, opts *bind.CallOptions, req *SpokeRequest) (*types.Hash, error)
+	GetNonces(ctx context.Context, opts *bind.CallOptions, req *KeyedNonceRequest) (*big.Int, error)
 }
 
 // SpokeReader implements ISpokeReader over a Client.
@@ -756,6 +759,68 @@ func (r *SpokeReader) IsPositionManagerActive(ctx context.Context, opts *bind.Ca
 	out, err := DecodeIsPositionManagerActive(data)
 	if err != nil {
 		return false, fmt.Errorf("aavev4: isPositionManagerActive: %w", err)
+	}
+
+	return out, nil
+}
+
+// GetDomainSeparator returns the EIP-712 domain separator req.Contract hashes signed intents under.
+func (r *SpokeReader) GetDomainSeparator(ctx context.Context, opts *bind.CallOptions, req *SpokeRequest) (*types.Hash, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev4: domainSeparator: %w", err)
+	}
+
+	data, err := bind.Call(ctx, r.c, opts, req.Contract, EncodeDomainSeparator())
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: domainSeparator: %w", MapRevertError(err))
+	}
+
+	out, err := DecodeDomainSeparator(data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: domainSeparator: %w", err)
+	}
+
+	return out, nil
+}
+
+// GetNonces returns req.Owner's next key-prefixed nonce under req.Key, the value to sign as an intent's Nonce.
+func (r *SpokeReader) GetNonces(ctx context.Context, opts *bind.CallOptions, req *KeyedNonceRequest) (*big.Int, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev4: nonces: %w", err)
+	}
+
+	calldata, err := EncodeNonces(req.Owner, req.Key)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: nonces: %w", err)
+	}
+
+	data, err := bind.Call(ctx, r.c, opts, req.Contract, calldata)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: nonces: %w", MapRevertError(err))
+	}
+
+	out, err := DecodeNonces(data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: nonces: %w", err)
+	}
+
+	return out, nil
+}
+
+// GetSetUserPositionManagersTypehash returns SET_USER_POSITION_MANAGERS_TYPEHASH, the typehash req.Contract checks SetUserPositionManagersIntent against.
+func (r *SpokeReader) GetSetUserPositionManagersTypehash(ctx context.Context, opts *bind.CallOptions, req *SpokeRequest) (*types.Hash, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev4: setUserPositionManagersTypehash: %w", err)
+	}
+
+	data, err := bind.Call(ctx, r.c, opts, req.Contract, EncodeSetUserPositionManagersTypehash())
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: setUserPositionManagersTypehash: %w", MapRevertError(err))
+	}
+
+	out, err := DecodeTypehash(data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: setUserPositionManagersTypehash: %w", err)
 	}
 
 	return out, nil

@@ -21,6 +21,10 @@ type ITakerPositionManagerReader interface {
 	GetBorrowAllowance(ctx context.Context, opts *bind.CallOptions, req *TakerAllowanceRequest) (*big.Int, error)
 	CallWithdrawOnBehalfOf(ctx context.Context, opts *bind.CallOptions, req *WithdrawOnBehalfOfRequest) (*ActionResult, error)
 	CallBorrowOnBehalfOf(ctx context.Context, opts *bind.CallOptions, req *BorrowOnBehalfOfRequest) (*ActionResult, error)
+	GetDomainSeparator(ctx context.Context, opts *bind.CallOptions, req *PositionManagerRequest) (*types.Hash, error)
+	GetWithdrawPermitTypehash(ctx context.Context, opts *bind.CallOptions, req *PositionManagerRequest) (*types.Hash, error)
+	GetBorrowPermitTypehash(ctx context.Context, opts *bind.CallOptions, req *PositionManagerRequest) (*types.Hash, error)
+	GetNonces(ctx context.Context, opts *bind.CallOptions, req *KeyedNonceRequest) (*big.Int, error)
 }
 
 // TakerPositionManagerReader reads an Aave V4 TakerPositionManager over a Client.
@@ -184,6 +188,87 @@ func (r *TakerPositionManagerReader) CallBorrowOnBehalfOf(ctx context.Context, o
 	out, err := DecodeBorrowOnBehalfOf(data)
 	if err != nil {
 		return nil, fmt.Errorf("aavev4: callBorrowOnBehalfOf: %w", err)
+	}
+
+	return out, nil
+}
+
+// GetDomainSeparator returns the EIP-712 domain separator req.Contract hashes signed intents under.
+func (r *TakerPositionManagerReader) GetDomainSeparator(ctx context.Context, opts *bind.CallOptions, req *PositionManagerRequest) (*types.Hash, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev4: domainSeparator: %w", err)
+	}
+
+	data, err := bind.Call(ctx, r.c, opts, req.Contract, EncodeDomainSeparator())
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: domainSeparator: %w", MapRevertError(err))
+	}
+
+	out, err := DecodeDomainSeparator(data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: domainSeparator: %w", err)
+	}
+
+	return out, nil
+}
+
+// GetNonces returns req.Owner's next key-prefixed nonce under req.Key, the value to sign as an intent's Nonce.
+func (r *TakerPositionManagerReader) GetNonces(ctx context.Context, opts *bind.CallOptions, req *KeyedNonceRequest) (*big.Int, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev4: nonces: %w", err)
+	}
+
+	calldata, err := EncodeNonces(req.Owner, req.Key)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: nonces: %w", err)
+	}
+
+	data, err := bind.Call(ctx, r.c, opts, req.Contract, calldata)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: nonces: %w", MapRevertError(err))
+	}
+
+	out, err := DecodeNonces(data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: nonces: %w", err)
+	}
+
+	return out, nil
+}
+
+// GetWithdrawPermitTypehash returns WITHDRAW_PERMIT_TYPEHASH, the typehash req.Contract checks the signed struct against.
+func (r *TakerPositionManagerReader) GetWithdrawPermitTypehash(ctx context.Context, opts *bind.CallOptions, req *PositionManagerRequest) (*types.Hash, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev4: withdrawPermitTypehash: %w", err)
+	}
+
+	data, err := bind.Call(ctx, r.c, opts, req.Contract, EncodeWithdrawPermitTypehash())
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: withdrawPermitTypehash: %w", MapRevertError(err))
+	}
+
+	out, err := DecodeTypehash(data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: withdrawPermitTypehash: %w", err)
+	}
+
+	return out, nil
+}
+
+// GetBorrowPermitTypehash returns BORROW_PERMIT_TYPEHASH, the typehash req.Contract checks the signed struct against.
+func (r *TakerPositionManagerReader) GetBorrowPermitTypehash(ctx context.Context, opts *bind.CallOptions, req *PositionManagerRequest) (*types.Hash, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev4: borrowPermitTypehash: %w", err)
+	}
+
+	data, err := bind.Call(ctx, r.c, opts, req.Contract, EncodeBorrowPermitTypehash())
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: borrowPermitTypehash: %w", MapRevertError(err))
+	}
+
+	out, err := DecodeTypehash(data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: borrowPermitTypehash: %w", err)
 	}
 
 	return out, nil

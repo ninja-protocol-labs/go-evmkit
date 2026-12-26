@@ -16,7 +16,9 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/internal/testenv"
 	"github.com/ninja-protocol-labs/go-evmkit/protocols/weth"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/eip712"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc20"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc5267"
 	"github.com/ninja-protocol-labs/go-evmkit/tx"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
@@ -287,7 +289,52 @@ func (s *ConfigPositionManagerSuite) Test02RescueGuardian() {
 	s.T().Logf("\trescue guardian %s", guardian)
 }
 
-func (s *ConfigPositionManagerSuite) Test03PermissionsStartEmpty() {
+func (s *ConfigPositionManagerSuite) Test03DomainTypehashesAndNonces() {
+	ctx := s.T().Context()
+	req := NewPositionManagerRequest(s.manager)
+	sep, err := s.pm.GetDomainSeparator(ctx, s.opts, req)
+	s.Require().NoError(err)
+	local, err := eip712.DomainSeparator(NewConfigPositionManagerDomain(big.NewInt(int64(s.ChainID)), s.manager))
+	s.Require().NoError(err)
+	s.Require().True(local.Equal(sep), "domain separator %s, Go computes %s", sep, local)
+	onchain, err := s.pm.EIP712Domain(ctx, s.opts, erc5267.NewEIP712DomainRequest(s.manager))
+	s.Require().NoError(err)
+	s.Require().Equal("ConfigPositionManager", onchain.Name)
+	s.Require().Equal("1", onchain.Version)
+	s.Require().True(onchain.VerifyingContract.Equal(s.manager))
+
+	s.T().Logf("Config %s Test03DomainTypehashesAndNonces Result", s.manager)
+	s.T().Logf("\tDOMAIN_SEPARATOR %s = Go (\"%s\", \"%s\", chain %s, %s), eip712Domain fields 0x%02x", sep, onchain.Name, onchain.Version, onchain.ChainID, onchain.VerifyingContract, onchain.Fields)
+	for _, tc := range []struct {
+		name  string
+		read  func() (*types.Hash, error)
+		local *types.Hash
+	}{
+		{"SET_GLOBAL_PERMISSION_PERMIT_TYPEHASH", func() (*types.Hash, error) { return s.pm.GetSetGlobalPermissionPermitTypehash(ctx, s.opts, req) }, setGlobalPermissionPermitTypes.TypeHash("SetGlobalPermissionPermit")},
+		{"SET_CAN_SET_USING_AS_COLLATERAL_PERMISSION_PERMIT_TYPEHASH", func() (*types.Hash, error) {
+			return s.pm.GetSetCanSetUsingAsCollateralPermissionPermitTypehash(ctx, s.opts, req)
+		}, setCanSetUsingAsCollateralPermissionPermitTypes.TypeHash("SetCanSetUsingAsCollateralPermissionPermit")},
+		{"SET_CAN_UPDATE_USER_RISK_PREMIUM_PERMISSION_PERMIT_TYPEHASH", func() (*types.Hash, error) {
+			return s.pm.GetSetCanUpdateUserRiskPremiumPermissionPermitTypehash(ctx, s.opts, req)
+		}, setCanUpdateUserRiskPremiumPermissionPermitTypes.TypeHash("SetCanUpdateUserRiskPremiumPermissionPermit")},
+		{"SET_CAN_UPDATE_USER_DYNAMIC_CONFIG_PERMISSION_PERMIT_TYPEHASH", func() (*types.Hash, error) {
+			return s.pm.GetSetCanUpdateUserDynamicConfigPermissionPermitTypehash(ctx, s.opts, req)
+		}, setCanUpdateUserDynamicConfigPermissionPermitTypes.TypeHash("SetCanUpdateUserDynamicConfigPermissionPermit")},
+	} {
+		h, err := tc.read()
+		s.Require().NoError(err, tc.name)
+		s.Require().True(tc.local.Equal(h), "%s on chain %s, Go %s", tc.name, h, tc.local)
+		s.T().Logf("\t%-60s %s = Go", tc.name, h)
+	}
+	n, err := s.pm.GetNonces(ctx, s.opts, NewKeyedNonceRequest(s.manager, s.stranger, big.NewInt(9)))
+	s.Require().NoError(err)
+	want, err := PackKeyNonce(big.NewInt(9), 0)
+	s.Require().NoError(err)
+	s.Require().Zero(want.Cmp(n))
+	s.T().Logf("\tnonces(random %s, key 9) = %s", s.stranger, n)
+}
+
+func (s *ConfigPositionManagerSuite) Test04PermissionsStartEmpty() {
 	ctx := s.T().Context()
 	spoke := s.stranger
 	for i := range s.spokes {
@@ -298,14 +345,14 @@ func (s *ConfigPositionManagerSuite) Test03PermissionsStartEmpty() {
 	}
 	s.Require().False(spoke.Equal(s.stranger), "no registered spoke")
 
-	s.T().Logf("Config %s Test03PermissionsStartEmpty Result", s.manager)
+	s.T().Logf("Config %s Test04PermissionsStartEmpty Result", s.manager)
 	perms, err := s.pm.GetConfigPermissions(ctx, s.opts, NewGetConfigPermissionsRequest(s.manager, spoke, s.stranger, s.manager))
 	s.Require().NoError(err)
 	s.Require().True(NewConfigPermissions(false, false, false).Equal(perms))
 	s.T().Logf("\tpermissions of %s from %s on %s: %+v", s.stranger, s.manager, spoke, *perms)
 }
 
-func (s *ConfigPositionManagerSuite) Test04RevertsMapToSentinels() {
+func (s *ConfigPositionManagerSuite) Test05RevertsMapToSentinels() {
 	ctx := s.T().Context()
 	opts := bind.NewCallOptions().WithFrom(s.stranger).WithBlock(s.opts.Block).WithStateOverride(s.rich)
 	owner := s.manager
@@ -318,7 +365,7 @@ func (s *ConfigPositionManagerSuite) Test04RevertsMapToSentinels() {
 	}
 	s.Require().False(spoke.Equal(s.stranger), "no registered spoke")
 
-	s.T().Logf("Config %s Test04RevertsMapToSentinels Result", s.manager)
+	s.T().Logf("Config %s Test05RevertsMapToSentinels Result", s.manager)
 	calldata, err := EncodeSetGlobalPermission(s.stranger, owner, true)
 	s.Require().NoError(err)
 	_, err = bind.Call(ctx, s.client, opts, s.manager, calldata)
@@ -350,21 +397,27 @@ func (s *ConfigPositionManagerSuite) Test04RevertsMapToSentinels() {
 	s.T().Logf("\tupdateUserDynamicConfigOnBehalfOf without permission (raw call) -> %v", MapRevertError(err))
 }
 
-func (s *ConfigPositionManagerSuite) Test05ApproveConfig() {
+func (s *ConfigPositionManagerSuite) Test06ApproveConfigWithSig() {
 	if !s.Write {
 		s.T().Skip("no write plan for this deployment")
 	}
 
 	ctx := s.T().Context()
-	signed, err := s.sp.SetUserPositionManager(ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(130)), NewSetUserPositionManagerRequest(s.spoke, s.manager, true))
+	nonce, err := s.sp.GetNonces(ctx, nil, NewKeyedNonceRequest(s.spoke, s.actor, big.NewInt(0)))
+	s.Require().NoError(err)
+	deadline := big.NewInt(time.Now().Add(time.Hour).Unix())
+	intent := NewSetUserPositionManagersIntent(s.actor, []*PositionManagerUpdate{NewPositionManagerUpdate(s.manager, true)}, nonce, deadline)
+	sig, err := intent.Sign(NewSpokeDomain(big.NewInt(int64(s.ChainID)), s.spoke), s.key)
+	s.Require().NoError(err)
+	signed, err := s.pm.SetSelfAsUserPositionManagerWithSig(ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(130)), NewSetSelfAsUserPositionManagerWithSigRequest(s.manager, s.spoke, s.actor, true, nonce, deadline, sig.LegacyBytes()))
 	s.Require().NoError(err)
 	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
-	s.Require().True(receipt.Status, "setUserPositionManager reverted")
+	s.Require().True(receipt.Status, "setSelfAsUserPositionManagerWithSig reverted")
 	fee := new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
-	s.txs = append(s.txs, spokeTx{Step: "approve Config", Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
+	s.txs = append(s.txs, spokeTx{Step: "approve Config by signature", Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
 
 	events, err := ExtractSetUserPositionManagers(receipt.Logs)
 	s.Require().NoError(err)
@@ -372,19 +425,23 @@ func (s *ConfigPositionManagerSuite) Test05ApproveConfig() {
 	s.Require().True(events[0].User.Equal(s.actor))
 	s.Require().True(events[0].PositionManager.Equal(s.manager))
 	s.Require().Equal(true, events[0].Approve)
-	is, err := s.sp.IsPositionManager(ctx, bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber)), NewIsPositionManagerRequest(s.spoke, s.actor, s.manager))
+	opts := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
+	is, err := s.sp.IsPositionManager(ctx, opts, NewIsPositionManagerRequest(s.spoke, s.actor, s.manager))
 	s.Require().NoError(err)
 	s.Require().Equal(true, is)
+	next, err := s.sp.GetNonces(ctx, opts, NewKeyedNonceRequest(s.spoke, s.actor, big.NewInt(0)))
+	s.Require().NoError(err)
+	s.Require().Zero(new(big.Int).Add(nonce, big.NewInt(1)).Cmp(next))
 
 	priceText, _ := ops.FormatGwei(receipt.EffectiveGasPrice)
 	feeText, _ := ops.FormatUnits(fee, s.nd)
-	s.T().Logf("[Step 1] Approve the Config as the actor's position manager on %s", s.WriteSpoke)
-	s.T().Logf("\tisPositionManager(actor, Config) = %t", is)
+	s.T().Logf("[Step 1] Approve the Config as the actor's position manager on %s by a signed Spoke intent (setSelfAsUserPositionManagerWithSig)", s.WriteSpoke)
+	s.T().Logf("\tisPositionManager(actor, Config) = %t, spoke nonce %s -> %s, deadline %s", is, nonce, next, deadline)
 	s.T().Logf("\t\tSetUserPositionManager(user %s, manager %s, approve %t)", events[0].User, events[0].PositionManager, events[0].Approve)
 	s.T().Logf("\t\ttx %s block %d gas %d x %s gwei = %s %s, %d logs", hash, receipt.BlockNumber, receipt.GasUsed, priceText, feeText, s.NativeSymbol, len(receipt.Logs))
 }
 
-func (s *ConfigPositionManagerSuite) Test06SupplyWithoutCollateral() {
+func (s *ConfigPositionManagerSuite) Test07SupplyWithoutCollateral() {
 	if !s.Write {
 		s.T().Skip("no write plan for this deployment")
 	}
@@ -458,21 +515,26 @@ func (s *ConfigPositionManagerSuite) Test06SupplyWithoutCollateral() {
 	s.T().Logf("\t\ttx %s block %d gas %d x %s gwei = %s %s", hash, receipt.BlockNumber, receipt.GasUsed, priceText, feeText, s.NativeSymbol)
 }
 
-func (s *ConfigPositionManagerSuite) Test07GrantCollateralPermission() {
+func (s *ConfigPositionManagerSuite) Test08GrantCollateralPermissionWithSig() {
 	if !s.Write {
 		s.T().Skip("no write plan for this deployment")
 	}
 	ctx := s.T().Context()
-	s.T().Logf("[Step 3] Let the actor toggle its own collateral through the Config")
-	signed, err := s.pm.SetCanSetUsingAsCollateralPermission(ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(130)), NewSetCanSetUsingAsCollateralPermissionRequest(s.manager, s.spoke, s.actor, true))
+	s.T().Logf("[Step 3] Let the actor toggle its own collateral through the Config, granted by a signed permit")
+	nonce, err := s.pm.GetNonces(ctx, nil, NewKeyedNonceRequest(s.manager, s.actor, big.NewInt(0)))
+	s.Require().NoError(err)
+	permit := NewSetCanSetUsingAsCollateralPermissionPermit(s.spoke, s.actor, s.actor, true, nonce, big.NewInt(time.Now().Add(time.Hour).Unix()))
+	sig, err := permit.Sign(NewConfigPositionManagerDomain(big.NewInt(int64(s.ChainID)), s.manager), s.key)
+	s.Require().NoError(err)
+	signed, err := s.pm.SetCanSetUsingAsCollateralPermissionWithSig(ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(130)), NewSetCanSetUsingAsCollateralPermissionWithSigRequest(s.manager, permit, sig.LegacyBytes()))
 	s.Require().NoError(err)
 	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
-	s.Require().True(receipt.Status, "setCanSetUsingAsCollateralPermission reverted")
+	s.Require().True(receipt.Status, "setCanSetUsingAsCollateralPermissionWithSig reverted")
 	fee := new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
-	s.txs = append(s.txs, spokeTx{Step: "config setCanSetUsingAsCollateralPermission", Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
+	s.txs = append(s.txs, spokeTx{Step: "config setCanSetUsingAsCollateralPermissionWithSig", Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
 
 	updates, err := ExtractUpdateConfigPermissions(receipt.Logs)
 	s.Require().NoError(err)
@@ -483,14 +545,19 @@ func (s *ConfigPositionManagerSuite) Test07GrantCollateralPermission() {
 	perms, err := s.pm.GetConfigPermissions(ctx, bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber)), NewGetConfigPermissionsRequest(s.manager, s.spoke, s.actor, s.actor))
 	s.Require().NoError(err)
 	s.Require().True(NewConfigPermissions(true, false, false).Equal(perms))
+	calldata, err := EncodeSetCanSetUsingAsCollateralPermissionWithSig(permit, sig.LegacyBytes())
+	s.Require().NoError(err)
+	_, replayErr := bind.Call(ctx, s.client, bind.NewCallOptions().WithFrom(s.stranger).WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber)), s.manager, calldata)
+	s.Require().ErrorIs(MapRevertError(replayErr), ErrInvalidAccountNonce)
 	priceText, _ := ops.FormatGwei(receipt.EffectiveGasPrice)
 	feeText, _ := ops.FormatUnits(fee, s.nd)
-	s.T().Logf("\tsetCanSetUsingAsCollateralPermission: permissions %+v -> %+v", *updates[0].OldPermissions, *perms)
+	s.T().Logf("\tsetCanSetUsingAsCollateralPermissionWithSig: permissions %+v -> %+v, Config nonce was %s", *updates[0].OldPermissions, *perms, nonce)
+	s.T().Logf("\t\treplaying the mined permit from a random sender -> %v", MapRevertError(replayErr))
 	s.T().Logf("\t\tUpdateConfigPermissions(spoke %s, delegator %s, delegatee %s, old %+v, new %+v)", updates[0].Spoke, updates[0].Delegator, updates[0].Delegatee, *updates[0].OldPermissions, *updates[0].NewPermissions)
 	s.T().Logf("\t\ttx %s block %d gas %d x %s gwei = %s %s", hash, receipt.BlockNumber, receipt.GasUsed, priceText, feeText, s.NativeSymbol)
 }
 
-func (s *ConfigPositionManagerSuite) Test08SetUsingAsCollateralOnBehalfOf() {
+func (s *ConfigPositionManagerSuite) Test09SetUsingAsCollateralOnBehalfOf() {
 	if !s.Write {
 		s.T().Skip("no write plan for this deployment")
 	}
@@ -536,21 +603,35 @@ func (s *ConfigPositionManagerSuite) Test08SetUsingAsCollateralOnBehalfOf() {
 	s.T().Logf("\t\ttx %s block %d gas %d x %s gwei = %s %s, %d logs", hash, receipt.BlockNumber, receipt.GasUsed, priceText, feeText, s.NativeSymbol, len(receipt.Logs))
 }
 
-func (s *ConfigPositionManagerSuite) Test09GrantGlobalPermission() {
+func (s *ConfigPositionManagerSuite) Test10GrantGlobalPermissionWithSig() {
 	if !s.Write {
 		s.T().Skip("no write plan for this deployment")
 	}
 	ctx := s.T().Context()
-	s.T().Logf("[Step 5] Grant all three permissions at once")
-	signed, err := s.pm.SetGlobalPermission(ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(130)), NewSetGlobalPermissionRequest(s.manager, s.spoke, s.actor, true))
+	s.T().Logf("[Step 5] Grant all three permissions at once by a signed permit")
+	domain := NewConfigPositionManagerDomain(big.NewInt(int64(s.ChainID)), s.manager)
+	nonce, err := s.pm.GetNonces(ctx, nil, NewKeyedNonceRequest(s.manager, s.actor, big.NewInt(0)))
+	s.Require().NoError(err)
+	expired := NewSetGlobalPermissionPermit(s.spoke, s.actor, s.actor, true, nonce, big.NewInt(time.Now().Add(-time.Minute).Unix()))
+	stale, err := expired.Sign(domain, s.key)
+	s.Require().NoError(err)
+	calldata, err := EncodeSetGlobalPermissionWithSig(expired, stale.LegacyBytes())
+	s.Require().NoError(err)
+	_, expiredErr := bind.Call(ctx, s.client, bind.NewCallOptions().WithFrom(s.actor), s.manager, calldata)
+	s.Require().ErrorIs(MapRevertError(expiredErr), ErrInvalidSignature)
+	s.T().Logf("\tpermit with a deadline a minute ago -> %v", MapRevertError(expiredErr))
+	permit := NewSetGlobalPermissionPermit(s.spoke, s.actor, s.actor, true, nonce, big.NewInt(time.Now().Add(time.Hour).Unix()))
+	sig, err := permit.Sign(domain, s.key)
+	s.Require().NoError(err)
+	signed, err := s.pm.SetGlobalPermissionWithSig(ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(130)), NewSetGlobalPermissionWithSigRequest(s.manager, permit, sig.LegacyBytes()))
 	s.Require().NoError(err)
 	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
-	s.Require().True(receipt.Status, "setGlobalPermission reverted")
+	s.Require().True(receipt.Status, "setGlobalPermissionWithSig reverted")
 	fee := new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
-	s.txs = append(s.txs, spokeTx{Step: "config setGlobalPermission", Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
+	s.txs = append(s.txs, spokeTx{Step: "config setGlobalPermissionWithSig", Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
 
 	updates, err := ExtractUpdateConfigPermissions(receipt.Logs)
 	s.Require().NoError(err)
@@ -563,12 +644,12 @@ func (s *ConfigPositionManagerSuite) Test09GrantGlobalPermission() {
 	s.Require().True(NewConfigPermissions(true, true, true).Equal(perms))
 	priceText, _ := ops.FormatGwei(receipt.EffectiveGasPrice)
 	feeText, _ := ops.FormatUnits(fee, s.nd)
-	s.T().Logf("\tsetGlobalPermission: permissions %+v -> %+v", *updates[0].OldPermissions, *perms)
+	s.T().Logf("\tsetGlobalPermissionWithSig: permissions %+v -> %+v", *updates[0].OldPermissions, *perms)
 	s.T().Logf("\t\tUpdateConfigPermissions(spoke %s, delegator %s, delegatee %s, old %+v, new %+v)", updates[0].Spoke, updates[0].Delegator, updates[0].Delegatee, *updates[0].OldPermissions, *updates[0].NewPermissions)
 	s.T().Logf("\t\ttx %s block %d gas %d x %s gwei = %s %s", hash, receipt.BlockNumber, receipt.GasUsed, priceText, feeText, s.NativeSymbol)
 }
 
-func (s *ConfigPositionManagerSuite) Test10UpdateUserRiskPremiumOnBehalfOf() {
+func (s *ConfigPositionManagerSuite) Test11UpdateUserRiskPremiumOnBehalfOf() {
 	if !s.Write {
 		s.T().Skip("no write plan for this deployment")
 	}
@@ -599,7 +680,7 @@ func (s *ConfigPositionManagerSuite) Test10UpdateUserRiskPremiumOnBehalfOf() {
 	s.T().Logf("\t\ttx %s block %d gas %d x %s gwei = %s %s, %d logs", hash, receipt.BlockNumber, receipt.GasUsed, priceText, feeText, s.NativeSymbol, len(receipt.Logs))
 }
 
-func (s *ConfigPositionManagerSuite) Test11UpdateUserDynamicConfigOnBehalfOf() {
+func (s *ConfigPositionManagerSuite) Test12UpdateUserDynamicConfigOnBehalfOf() {
 	if !s.Write {
 		s.T().Skip("no write plan for this deployment")
 	}
@@ -631,7 +712,7 @@ func (s *ConfigPositionManagerSuite) Test11UpdateUserDynamicConfigOnBehalfOf() {
 	s.T().Logf("\t\ttx %s block %d gas %d x %s gwei = %s %s, %d logs", hash, receipt.BlockNumber, receipt.GasUsed, priceText, feeText, s.NativeSymbol, len(receipt.Logs))
 }
 
-func (s *ConfigPositionManagerSuite) Test12RenounceSinglePermissions() {
+func (s *ConfigPositionManagerSuite) Test13RenounceSinglePermissions() {
 	if !s.Write {
 		s.T().Skip("no write plan for this deployment")
 	}
@@ -687,21 +768,27 @@ func (s *ConfigPositionManagerSuite) Test12RenounceSinglePermissions() {
 	s.T().Logf("\t\ttx %s block %d gas %d x %s gwei = %s %s", hash, receipt.BlockNumber, receipt.GasUsed, priceText, feeText, s.NativeSymbol)
 }
 
-func (s *ConfigPositionManagerSuite) Test13GrantSinglePermissions() {
+func (s *ConfigPositionManagerSuite) Test14GrantSinglePermissionsWithSig() {
 	if !s.Write {
 		s.T().Skip("no write plan for this deployment")
 	}
 	ctx := s.T().Context()
-	s.T().Logf("[Step 9] Grant the two refresh permissions back one by one")
-	signed, err := s.pm.SetCanUpdateUserRiskPremiumPermission(ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(130)), NewSetCanUpdateUserRiskPremiumPermissionRequest(s.manager, s.spoke, s.actor, true))
+	s.T().Logf("[Step 9] Grant the two refresh permissions back one by one by signed permits")
+	domain := NewConfigPositionManagerDomain(big.NewInt(int64(s.ChainID)), s.manager)
+	nonce, err := s.pm.GetNonces(ctx, nil, NewKeyedNonceRequest(s.manager, s.actor, big.NewInt(0)))
+	s.Require().NoError(err)
+	premium := NewSetCanUpdateUserRiskPremiumPermissionPermit(s.spoke, s.actor, s.actor, true, nonce, big.NewInt(time.Now().Add(time.Hour).Unix()))
+	sig, err := premium.Sign(domain, s.key)
+	s.Require().NoError(err)
+	signed, err := s.pm.SetCanUpdateUserRiskPremiumPermissionWithSig(ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(130)), NewSetCanUpdateUserRiskPremiumPermissionWithSigRequest(s.manager, premium, sig.LegacyBytes()))
 	s.Require().NoError(err)
 	hash, err := signed.Hash()
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
-	s.Require().True(receipt.Status, "setCanUpdateUserRiskPremiumPermission reverted")
+	s.Require().True(receipt.Status, "setCanUpdateUserRiskPremiumPermissionWithSig reverted")
 	fee := new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
-	s.txs = append(s.txs, spokeTx{Step: "config setCanUpdateUserRiskPremiumPermission", Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
+	s.txs = append(s.txs, spokeTx{Step: "config setCanUpdateUserRiskPremiumPermissionWithSig", Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
 
 	updates, err := ExtractUpdateConfigPermissions(receipt.Logs)
 	s.Require().NoError(err)
@@ -714,18 +801,21 @@ func (s *ConfigPositionManagerSuite) Test13GrantSinglePermissions() {
 	s.Require().True(NewConfigPermissions(true, true, false).Equal(perms))
 	priceText, _ := ops.FormatGwei(receipt.EffectiveGasPrice)
 	feeText, _ := ops.FormatUnits(fee, s.nd)
-	s.T().Logf("\tsetCanUpdateUserRiskPremiumPermission: permissions %+v -> %+v", *updates[0].OldPermissions, *perms)
+	s.T().Logf("\tsetCanUpdateUserRiskPremiumPermissionWithSig: permissions %+v -> %+v", *updates[0].OldPermissions, *perms)
 	s.T().Logf("\t\tUpdateConfigPermissions(spoke %s, delegator %s, delegatee %s, old %+v, new %+v)", updates[0].Spoke, updates[0].Delegator, updates[0].Delegatee, *updates[0].OldPermissions, *updates[0].NewPermissions)
 	s.T().Logf("\t\ttx %s block %d gas %d x %s gwei = %s %s", hash, receipt.BlockNumber, receipt.GasUsed, priceText, feeText, s.NativeSymbol)
-	signed, err = s.pm.SetCanUpdateUserDynamicConfigPermission(ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(130)), NewSetCanUpdateUserDynamicConfigPermissionRequest(s.manager, s.spoke, s.actor, true))
+	config := NewSetCanUpdateUserDynamicConfigPermissionPermit(s.spoke, s.actor, s.actor, true, new(big.Int).Add(nonce, big.NewInt(1)), big.NewInt(time.Now().Add(time.Hour).Unix()))
+	sig, err = config.Sign(domain, s.key)
+	s.Require().NoError(err)
+	signed, err = s.pm.SetCanUpdateUserDynamicConfigPermissionWithSig(ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(130)), NewSetCanUpdateUserDynamicConfigPermissionWithSigRequest(s.manager, config, sig.LegacyBytes()))
 	s.Require().NoError(err)
 	hash, err = signed.Hash()
 	s.Require().NoError(err)
 	receipt, err = tx.WaitForReceipt(ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
-	s.Require().True(receipt.Status, "setCanUpdateUserDynamicConfigPermission reverted")
+	s.Require().True(receipt.Status, "setCanUpdateUserDynamicConfigPermissionWithSig reverted")
 	fee = new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
-	s.txs = append(s.txs, spokeTx{Step: "config setCanUpdateUserDynamicConfigPermission", Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
+	s.txs = append(s.txs, spokeTx{Step: "config setCanUpdateUserDynamicConfigPermissionWithSig", Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
 
 	updates, err = ExtractUpdateConfigPermissions(receipt.Logs)
 	s.Require().NoError(err)
@@ -738,12 +828,12 @@ func (s *ConfigPositionManagerSuite) Test13GrantSinglePermissions() {
 	s.Require().True(NewConfigPermissions(true, true, true).Equal(perms))
 	priceText, _ = ops.FormatGwei(receipt.EffectiveGasPrice)
 	feeText, _ = ops.FormatUnits(fee, s.nd)
-	s.T().Logf("\tsetCanUpdateUserDynamicConfigPermission: permissions %+v -> %+v", *updates[0].OldPermissions, *perms)
+	s.T().Logf("\tsetCanUpdateUserDynamicConfigPermissionWithSig: permissions %+v -> %+v", *updates[0].OldPermissions, *perms)
 	s.T().Logf("\t\tUpdateConfigPermissions(spoke %s, delegator %s, delegatee %s, old %+v, new %+v)", updates[0].Spoke, updates[0].Delegator, updates[0].Delegatee, *updates[0].OldPermissions, *updates[0].NewPermissions)
 	s.T().Logf("\t\ttx %s block %d gas %d x %s gwei = %s %s", hash, receipt.BlockNumber, receipt.GasUsed, priceText, feeText, s.NativeSymbol)
 }
 
-func (s *ConfigPositionManagerSuite) Test14RenounceCollateralAndGlobal() {
+func (s *ConfigPositionManagerSuite) Test15RenounceCollateralAndGlobal() {
 	if !s.Write {
 		s.T().Skip("no write plan for this deployment")
 	}
@@ -805,7 +895,7 @@ func (s *ConfigPositionManagerSuite) Test14RenounceCollateralAndGlobal() {
 	s.T().Logf("\tcollateral off through the Config is refused again -> %v", MapRevertError(err))
 }
 
-func (s *ConfigPositionManagerSuite) Test15CloseAndRevoke() {
+func (s *ConfigPositionManagerSuite) Test16CloseAndRevoke() {
 	if !s.Write {
 		s.T().Skip("no write plan for this deployment")
 	}
@@ -967,7 +1057,7 @@ func (s *ConfigPositionManagerSuite) TearDownSuite() {
 			receipt, waitErr := tx.WaitForReceipt(ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 			err = waitErr
 			if waitErr == nil {
-				s.txs = append(s.txs, spokeTx{Step: "cleanup revoke {title}", Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))})
+				s.txs = append(s.txs, spokeTx{Step: "cleanup revoke Config", Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))})
 			}
 		}
 		s.T().Logf("\trevoke Config: err %v", err)

@@ -19,6 +19,7 @@ type INativeTokenGatewayWriter interface {
 	WithdrawNative(ctx context.Context, opts *bind.TransactOptions, req *WithdrawNativeRequest) (core.Transaction, error)
 	BorrowNative(ctx context.Context, opts *bind.TransactOptions, req *BorrowNativeRequest) (core.Transaction, error)
 	RepayNative(ctx context.Context, opts *bind.TransactOptions, req *RepayNativeRequest) (core.Transaction, error)
+	SetSelfAsUserPositionManagerWithSig(ctx context.Context, opts *bind.TransactOptions, req *SetSelfAsUserPositionManagerWithSigRequest) (core.Transaction, error)
 }
 
 // NativeTokenGatewayWriter signs and sends NativeTokenGateway transactions over a Client.
@@ -163,6 +164,29 @@ func (w *NativeTokenGatewayWriter) RepayNative(ctx context.Context, opts *bind.T
 	signed, err := bind.Transact(ctx, w.c, txOpts, req.Contract, calldata)
 	if err != nil {
 		return signed, fmt.Errorf("aavev4: repayNative: %w", MapRevertError(err))
+	}
+
+	return signed, nil
+}
+
+// SetSelfAsUserPositionManagerWithSig sends setSelfAsUserPositionManagerWithSig on req.Contract, which swallows a failing Spoke call, so read IsPositionManager afterwards.
+func (w *NativeTokenGatewayWriter) SetSelfAsUserPositionManagerWithSig(ctx context.Context, opts *bind.TransactOptions, req *SetSelfAsUserPositionManagerWithSigRequest) (core.Transaction, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev4: setSelfAsUserPositionManagerWithSig: %w", err)
+	}
+
+	if opts != nil && !ops.BigIsZero(opts.Value) {
+		return nil, fmt.Errorf("aavev4: setSelfAsUserPositionManagerWithSig: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
+
+	calldata, err := EncodeSetSelfAsUserPositionManagerWithSig(req.Spoke, req.OnBehalfOf, req.Approve, req.Nonce, req.Deadline, req.Signature)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: setSelfAsUserPositionManagerWithSig: %w", err)
+	}
+
+	signed, err := bind.Transact(ctx, w.c, opts, req.Contract, calldata)
+	if err != nil {
+		return signed, fmt.Errorf("aavev4: setSelfAsUserPositionManagerWithSig: %w", MapRevertError(err))
 	}
 
 	return signed, nil

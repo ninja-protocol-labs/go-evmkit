@@ -187,3 +187,47 @@ func DecodeBorrowOnBehalfOf(data []byte) (*ActionResult, error) {
 
 	return NewActionResult(shares, amount), nil
 }
+
+// Function signatures from ITakerPositionManager's EIP-712 surface.
+var (
+	approveWithdrawWithSigFn = abi.NewFunction("approveWithdrawWithSig", abi.NewTypes(abi.Tuple(abi.Address, abi.Uint256, abi.Address, abi.Address, abi.Uint256, abi.Uint256, abi.Uint256), abi.Bytes), nil)
+	approveBorrowWithSigFn   = abi.NewFunction("approveBorrowWithSig", abi.NewTypes(abi.Tuple(abi.Address, abi.Uint256, abi.Address, abi.Address, abi.Uint256, abi.Uint256, abi.Uint256), abi.Bytes), nil)
+	withdrawPermitTypehashFn = abi.NewFunction("WITHDRAW_PERMIT_TYPEHASH", nil, abi.NewTypes(abi.Bytes32))
+	borrowPermitTypehashFn   = abi.NewFunction("BORROW_PERMIT_TYPEHASH", nil, abi.NewTypes(abi.Bytes32))
+)
+
+// EncodeApproveWithdrawWithSig returns the calldata for approveWithdrawWithSig(params, signature).
+func EncodeApproveWithdrawWithSig(params *WithdrawPermit, signature []byte) ([]byte, error) {
+	if params == nil {
+		return nil, fmt.Errorf("aavev4: encodeApproveWithdrawWithSig: params are nil")
+	}
+
+	data, err := approveWithdrawWithSigFn.EncodeCall([]any{params.Spoke, params.ReserveID, params.Owner, params.Spender, params.Amount, params.Nonce, params.Deadline}, signature)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: encodeApproveWithdrawWithSig: %w", err)
+	}
+	return data, nil
+}
+
+// EncodeApproveBorrowWithSig returns the calldata for approveBorrowWithSig(params, signature).
+func EncodeApproveBorrowWithSig(params *BorrowPermit, signature []byte) ([]byte, error) {
+	if params == nil {
+		return nil, fmt.Errorf("aavev4: encodeApproveBorrowWithSig: params are nil")
+	}
+
+	data, err := approveBorrowWithSigFn.EncodeCall([]any{params.Spoke, params.ReserveID, params.Owner, params.Spender, params.Amount, params.Nonce, params.Deadline}, signature)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: encodeApproveBorrowWithSig: %w", err)
+	}
+	return data, nil
+}
+
+// EncodeWithdrawPermitTypehash returns the calldata for WITHDRAW_PERMIT_TYPEHASH(), decoded by DecodeTypehash.
+func EncodeWithdrawPermitTypehash() []byte {
+	return withdrawPermitTypehashFn.SelectorBytes()
+}
+
+// EncodeBorrowPermitTypehash returns the calldata for BORROW_PERMIT_TYPEHASH(), decoded by DecodeTypehash.
+func EncodeBorrowPermitTypehash() []byte {
+	return borrowPermitTypehashFn.SelectorBytes()
+}

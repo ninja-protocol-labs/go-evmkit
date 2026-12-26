@@ -185,3 +185,87 @@ func EncodeUpdateUserDynamicConfigOnBehalfOf(spoke, onBehalfOf *types.Address) (
 	}
 	return data, nil
 }
+
+// Function signatures from IConfigPositionManager's EIP-712 surface.
+var (
+	setGlobalPermissionWithSigFn                            = abi.NewFunction("setGlobalPermissionWithSig", abi.NewTypes(abi.Tuple(abi.Address, abi.Address, abi.Address, abi.Bool, abi.Uint256, abi.Uint256), abi.Bytes), nil)
+	setCanSetUsingAsCollateralPermissionWithSigFn           = abi.NewFunction("setCanSetUsingAsCollateralPermissionWithSig", abi.NewTypes(abi.Tuple(abi.Address, abi.Address, abi.Address, abi.Bool, abi.Uint256, abi.Uint256), abi.Bytes), nil)
+	setCanUpdateUserRiskPremiumPermissionWithSigFn          = abi.NewFunction("setCanUpdateUserRiskPremiumPermissionWithSig", abi.NewTypes(abi.Tuple(abi.Address, abi.Address, abi.Address, abi.Bool, abi.Uint256, abi.Uint256), abi.Bytes), nil)
+	setCanUpdateUserDynamicConfigPermissionWithSigFn        = abi.NewFunction("setCanUpdateUserDynamicConfigPermissionWithSig", abi.NewTypes(abi.Tuple(abi.Address, abi.Address, abi.Address, abi.Bool, abi.Uint256, abi.Uint256), abi.Bytes), nil)
+	setGlobalPermissionPermitTypehashFn                     = abi.NewFunction("SET_GLOBAL_PERMISSION_PERMIT_TYPEHASH", nil, abi.NewTypes(abi.Bytes32))
+	setCanSetUsingAsCollateralPermissionPermitTypehashFn    = abi.NewFunction("SET_CAN_SET_USING_AS_COLLATERAL_PERMISSION_PERMIT_TYPEHASH", nil, abi.NewTypes(abi.Bytes32))
+	setCanUpdateUserRiskPremiumPermissionPermitTypehashFn   = abi.NewFunction("SET_CAN_UPDATE_USER_RISK_PREMIUM_PERMISSION_PERMIT_TYPEHASH", nil, abi.NewTypes(abi.Bytes32))
+	setCanUpdateUserDynamicConfigPermissionPermitTypehashFn = abi.NewFunction("SET_CAN_UPDATE_USER_DYNAMIC_CONFIG_PERMISSION_PERMIT_TYPEHASH", nil, abi.NewTypes(abi.Bytes32))
+)
+
+// EncodeSetGlobalPermissionWithSig returns the calldata for setGlobalPermissionWithSig(params, signature).
+func EncodeSetGlobalPermissionWithSig(params *SetGlobalPermissionPermit, signature []byte) ([]byte, error) {
+	if params == nil {
+		return nil, fmt.Errorf("aavev4: encodeSetGlobalPermissionWithSig: params are nil")
+	}
+
+	data, err := setGlobalPermissionWithSigFn.EncodeCall([]any{params.Spoke, params.Delegator, params.Delegatee, params.Status, params.Nonce, params.Deadline}, signature)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: encodeSetGlobalPermissionWithSig: %w", err)
+	}
+	return data, nil
+}
+
+// EncodeSetCanSetUsingAsCollateralPermissionWithSig returns the calldata for setCanSetUsingAsCollateralPermissionWithSig(params, signature).
+func EncodeSetCanSetUsingAsCollateralPermissionWithSig(params *SetCanSetUsingAsCollateralPermissionPermit, signature []byte) ([]byte, error) {
+	if params == nil {
+		return nil, fmt.Errorf("aavev4: encodeSetCanSetUsingAsCollateralPermissionWithSig: params are nil")
+	}
+
+	data, err := setCanSetUsingAsCollateralPermissionWithSigFn.EncodeCall([]any{params.Spoke, params.Delegator, params.Delegatee, params.Status, params.Nonce, params.Deadline}, signature)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: encodeSetCanSetUsingAsCollateralPermissionWithSig: %w", err)
+	}
+	return data, nil
+}
+
+// EncodeSetCanUpdateUserRiskPremiumPermissionWithSig returns the calldata for setCanUpdateUserRiskPremiumPermissionWithSig(params, signature).
+func EncodeSetCanUpdateUserRiskPremiumPermissionWithSig(params *SetCanUpdateUserRiskPremiumPermissionPermit, signature []byte) ([]byte, error) {
+	if params == nil {
+		return nil, fmt.Errorf("aavev4: encodeSetCanUpdateUserRiskPremiumPermissionWithSig: params are nil")
+	}
+
+	data, err := setCanUpdateUserRiskPremiumPermissionWithSigFn.EncodeCall([]any{params.Spoke, params.Delegator, params.Delegatee, params.Status, params.Nonce, params.Deadline}, signature)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: encodeSetCanUpdateUserRiskPremiumPermissionWithSig: %w", err)
+	}
+	return data, nil
+}
+
+// EncodeSetCanUpdateUserDynamicConfigPermissionWithSig returns the calldata for setCanUpdateUserDynamicConfigPermissionWithSig(params, signature).
+func EncodeSetCanUpdateUserDynamicConfigPermissionWithSig(params *SetCanUpdateUserDynamicConfigPermissionPermit, signature []byte) ([]byte, error) {
+	if params == nil {
+		return nil, fmt.Errorf("aavev4: encodeSetCanUpdateUserDynamicConfigPermissionWithSig: params are nil")
+	}
+
+	data, err := setCanUpdateUserDynamicConfigPermissionWithSigFn.EncodeCall([]any{params.Spoke, params.Delegator, params.Delegatee, params.Status, params.Nonce, params.Deadline}, signature)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: encodeSetCanUpdateUserDynamicConfigPermissionWithSig: %w", err)
+	}
+	return data, nil
+}
+
+// EncodeSetGlobalPermissionPermitTypehash returns the calldata for SET_GLOBAL_PERMISSION_PERMIT_TYPEHASH(), decoded by DecodeTypehash.
+func EncodeSetGlobalPermissionPermitTypehash() []byte {
+	return setGlobalPermissionPermitTypehashFn.SelectorBytes()
+}
+
+// EncodeSetCanSetUsingAsCollateralPermissionPermitTypehash returns the calldata for SET_CAN_SET_USING_AS_COLLATERAL_PERMISSION_PERMIT_TYPEHASH(), decoded by DecodeTypehash.
+func EncodeSetCanSetUsingAsCollateralPermissionPermitTypehash() []byte {
+	return setCanSetUsingAsCollateralPermissionPermitTypehashFn.SelectorBytes()
+}
+
+// EncodeSetCanUpdateUserRiskPremiumPermissionPermitTypehash returns the calldata for SET_CAN_UPDATE_USER_RISK_PREMIUM_PERMISSION_PERMIT_TYPEHASH(), decoded by DecodeTypehash.
+func EncodeSetCanUpdateUserRiskPremiumPermissionPermitTypehash() []byte {
+	return setCanUpdateUserRiskPremiumPermissionPermitTypehashFn.SelectorBytes()
+}
+
+// EncodeSetCanUpdateUserDynamicConfigPermissionPermitTypehash returns the calldata for SET_CAN_UPDATE_USER_DYNAMIC_CONFIG_PERMISSION_PERMIT_TYPEHASH(), decoded by DecodeTypehash.
+func EncodeSetCanUpdateUserDynamicConfigPermissionPermitTypehash() []byte {
+	return setCanUpdateUserDynamicConfigPermissionPermitTypehashFn.SelectorBytes()
+}

@@ -20,6 +20,8 @@ type ISpokeWriter interface {
 	Repay(ctx context.Context, opts *bind.TransactOptions, req *RepayRequest) (core.Transaction, error)
 	SetUsingAsCollateral(ctx context.Context, opts *bind.TransactOptions, req *SetUsingAsCollateralRequest) (core.Transaction, error)
 	SetUserPositionManager(ctx context.Context, opts *bind.TransactOptions, req *SetUserPositionManagerRequest) (core.Transaction, error)
+	SetUserPositionManagersWithSig(ctx context.Context, opts *bind.TransactOptions, req *SetUserPositionManagersWithSigRequest) (core.Transaction, error)
+	UseNonce(ctx context.Context, opts *bind.TransactOptions, req *UseNonceRequest) (core.Transaction, error)
 }
 
 // SpokeWriter implements ISpokeWriter over a Client.
@@ -167,6 +169,52 @@ func (w *SpokeWriter) SetUserPositionManager(ctx context.Context, opts *bind.Tra
 	signed, err := bind.Transact(ctx, w.c, opts, req.Contract, calldata)
 	if err != nil {
 		return signed, fmt.Errorf("aavev4: setUserPositionManager: %w", MapRevertError(err))
+	}
+
+	return signed, nil
+}
+
+// SetUserPositionManagersWithSig sends setUserPositionManagersWithSig on req.Contract from any relayer, applying the updates req.Params.OnBehalfOf signed.
+func (w *SpokeWriter) SetUserPositionManagersWithSig(ctx context.Context, opts *bind.TransactOptions, req *SetUserPositionManagersWithSigRequest) (core.Transaction, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev4: setUserPositionManagersWithSig: %w", err)
+	}
+
+	if opts != nil && !ops.BigIsZero(opts.Value) {
+		return nil, fmt.Errorf("aavev4: setUserPositionManagersWithSig: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
+
+	calldata, err := EncodeSetUserPositionManagersWithSig(req.Params, req.Signature)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: setUserPositionManagersWithSig: %w", err)
+	}
+
+	signed, err := bind.Transact(ctx, w.c, opts, req.Contract, calldata)
+	if err != nil {
+		return signed, fmt.Errorf("aavev4: setUserPositionManagersWithSig: %w", MapRevertError(err))
+	}
+
+	return signed, nil
+}
+
+// UseNonce sends useNonce on req.Contract, burning opts.Signer's next nonce under req.Key so intents signed with it fail.
+func (w *SpokeWriter) UseNonce(ctx context.Context, opts *bind.TransactOptions, req *UseNonceRequest) (core.Transaction, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev4: useNonce: %w", err)
+	}
+
+	if opts != nil && !ops.BigIsZero(opts.Value) {
+		return nil, fmt.Errorf("aavev4: useNonce: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
+
+	calldata, err := EncodeUseNonce(req.Key)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: useNonce: %w", err)
+	}
+
+	signed, err := bind.Transact(ctx, w.c, opts, req.Contract, calldata)
+	if err != nil {
+		return signed, fmt.Errorf("aavev4: useNonce: %w", MapRevertError(err))
 	}
 
 	return signed, nil

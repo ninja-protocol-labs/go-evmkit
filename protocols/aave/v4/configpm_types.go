@@ -5,8 +5,11 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core"
+	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/eip712"
 )
 
 // GetConfigPermissionsRequest is getConfigPermissions(spoke, delegatee, onBehalfOf)'s input on the Config Contract.
@@ -704,4 +707,661 @@ func NewUpdateUserDynamicConfigOnBehalfOfEvent(contract, spoke, caller, onBehalf
 		Caller:     caller,
 		OnBehalfOf: onBehalfOf,
 	}
+}
+
+// NewConfigPositionManagerDomain returns the EIP-712 domain the ConfigPositionManager at contract checks signed permits against.
+func NewConfigPositionManagerDomain(chainID *big.Int, contract *types.Address) *eip712.Domain {
+	return eip712.NewDomain("ConfigPositionManager", "1", chainID, contract, nil)
+}
+
+// setGlobalPermissionPermitTypes matches SetGlobalPermissionPermit's typehash.
+var setGlobalPermissionPermitTypes = eip712.NewTypes("SetGlobalPermissionPermit",
+	eip712.NewField("spoke", abi.Address.String()),
+	eip712.NewField("delegator", abi.Address.String()),
+	eip712.NewField("delegatee", abi.Address.String()),
+	eip712.NewField("status", abi.Bool.String()),
+	eip712.NewField("nonce", abi.Uint256.String()),
+	eip712.NewField("deadline", abi.Uint256.String()),
+)
+
+// SetGlobalPermissionPermit is IConfigPositionManager.SetGlobalPermissionPermit, granting or revoking all of Delegatee's config permissions over Delegator.
+type SetGlobalPermissionPermit struct {
+	Spoke     *types.Address
+	Delegator *types.Address
+	Delegatee *types.Address
+	Status    bool
+	Nonce     *big.Int
+	Deadline  *big.Int
+}
+
+func NewSetGlobalPermissionPermit(spoke, delegator, delegatee *types.Address, status bool, nonce, deadline *big.Int) *SetGlobalPermissionPermit {
+	return &SetGlobalPermissionPermit{
+		Spoke:     spoke,
+		Delegator: delegator,
+		Delegatee: delegatee,
+		Status:    status,
+		Nonce:     nonce,
+		Deadline:  deadline,
+	}
+}
+
+func (p *SetGlobalPermissionPermit) Validate() error {
+	if p == nil {
+		return fmt.Errorf("%w: params are nil", bind.ErrInvalidRequest)
+	}
+
+	if p.Spoke == nil {
+		return fmt.Errorf("%w: spoke is nil", bind.ErrInvalidRequest)
+	}
+
+	if p.Spoke.IsZero() {
+		return fmt.Errorf("%w: spoke is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if p.Delegator == nil {
+		return fmt.Errorf("%w: delegator is nil", bind.ErrInvalidRequest)
+	}
+
+	if p.Delegator.IsZero() {
+		return fmt.Errorf("%w: delegator is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if p.Delegatee == nil {
+		return fmt.Errorf("%w: delegatee is nil", bind.ErrInvalidRequest)
+	}
+
+	if p.Delegatee.IsZero() {
+		return fmt.Errorf("%w: delegatee is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if p.Nonce == nil {
+		return fmt.Errorf("%w: nonce is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(p.Nonce, 256) {
+		return fmt.Errorf("%w: nonce is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
+	if p.Deadline == nil {
+		return fmt.Errorf("%w: deadline is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(p.Deadline, 256) {
+		return fmt.Errorf("%w: deadline is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
+	return nil
+}
+
+// Hash returns the EIP-712 digest Delegator signs for p under domain.
+func (p *SetGlobalPermissionPermit) Hash(domain *eip712.Domain) (*types.Hash, error) {
+	if err := p.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev4: setGlobalPermissionPermit: hash: %w", err)
+	}
+
+	if domain == nil {
+		return nil, fmt.Errorf("aavev4: setGlobalPermissionPermit: hash: %w: domain is nil", bind.ErrInvalidRequest)
+	}
+
+	message := eip712.Message{
+		"spoke":     p.Spoke,
+		"delegator": p.Delegator,
+		"delegatee": p.Delegatee,
+		"status":    p.Status,
+		"nonce":     p.Nonce,
+		"deadline":  p.Deadline,
+	}
+
+	h, err := eip712.Hash(domain, "SetGlobalPermissionPermit", setGlobalPermissionPermitTypes, message)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: setGlobalPermissionPermit: hash: %w", err)
+	}
+
+	return h, nil
+}
+
+// Sign returns signer's signature over p's digest under domain, so pass LegacyBytes() as the call's signature.
+func (p *SetGlobalPermissionPermit) Sign(domain *eip712.Domain, signer core.Signer) (*types.Signature, error) {
+	digest, err := p.Hash(domain)
+	if err != nil {
+		return nil, err
+	}
+
+	if signer == nil {
+		return nil, fmt.Errorf("aavev4: setGlobalPermissionPermit: sign: %w", core.ErrSignerUnset)
+	}
+	sig, err := signer.Sign(digest)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: setGlobalPermissionPermit: sign: %w", err)
+	}
+
+	return sig, nil
+}
+
+// setCanSetUsingAsCollateralPermissionPermitTypes matches SetCanSetUsingAsCollateralPermissionPermit's typehash.
+var setCanSetUsingAsCollateralPermissionPermitTypes = eip712.NewTypes("SetCanSetUsingAsCollateralPermissionPermit",
+	eip712.NewField("spoke", abi.Address.String()),
+	eip712.NewField("delegator", abi.Address.String()),
+	eip712.NewField("delegatee", abi.Address.String()),
+	eip712.NewField("status", abi.Bool.String()),
+	eip712.NewField("nonce", abi.Uint256.String()),
+	eip712.NewField("deadline", abi.Uint256.String()),
+)
+
+// SetCanSetUsingAsCollateralPermissionPermit is IConfigPositionManager.SetCanSetUsingAsCollateralPermissionPermit, granting or revoking Delegatee's collateral flag permission over Delegator.
+type SetCanSetUsingAsCollateralPermissionPermit struct {
+	Spoke     *types.Address
+	Delegator *types.Address
+	Delegatee *types.Address
+	Status    bool
+	Nonce     *big.Int
+	Deadline  *big.Int
+}
+
+func NewSetCanSetUsingAsCollateralPermissionPermit(spoke, delegator, delegatee *types.Address, status bool, nonce, deadline *big.Int) *SetCanSetUsingAsCollateralPermissionPermit {
+	return &SetCanSetUsingAsCollateralPermissionPermit{
+		Spoke:     spoke,
+		Delegator: delegator,
+		Delegatee: delegatee,
+		Status:    status,
+		Nonce:     nonce,
+		Deadline:  deadline,
+	}
+}
+
+func (p *SetCanSetUsingAsCollateralPermissionPermit) Validate() error {
+	if p == nil {
+		return fmt.Errorf("%w: params are nil", bind.ErrInvalidRequest)
+	}
+
+	if p.Spoke == nil {
+		return fmt.Errorf("%w: spoke is nil", bind.ErrInvalidRequest)
+	}
+
+	if p.Spoke.IsZero() {
+		return fmt.Errorf("%w: spoke is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if p.Delegator == nil {
+		return fmt.Errorf("%w: delegator is nil", bind.ErrInvalidRequest)
+	}
+
+	if p.Delegator.IsZero() {
+		return fmt.Errorf("%w: delegator is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if p.Delegatee == nil {
+		return fmt.Errorf("%w: delegatee is nil", bind.ErrInvalidRequest)
+	}
+
+	if p.Delegatee.IsZero() {
+		return fmt.Errorf("%w: delegatee is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if p.Nonce == nil {
+		return fmt.Errorf("%w: nonce is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(p.Nonce, 256) {
+		return fmt.Errorf("%w: nonce is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
+	if p.Deadline == nil {
+		return fmt.Errorf("%w: deadline is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(p.Deadline, 256) {
+		return fmt.Errorf("%w: deadline is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
+	return nil
+}
+
+// Hash returns the EIP-712 digest Delegator signs for p under domain.
+func (p *SetCanSetUsingAsCollateralPermissionPermit) Hash(domain *eip712.Domain) (*types.Hash, error) {
+	if err := p.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev4: setCanSetUsingAsCollateralPermissionPermit: hash: %w", err)
+	}
+
+	if domain == nil {
+		return nil, fmt.Errorf("aavev4: setCanSetUsingAsCollateralPermissionPermit: hash: %w: domain is nil", bind.ErrInvalidRequest)
+	}
+
+	message := eip712.Message{
+		"spoke":     p.Spoke,
+		"delegator": p.Delegator,
+		"delegatee": p.Delegatee,
+		"status":    p.Status,
+		"nonce":     p.Nonce,
+		"deadline":  p.Deadline,
+	}
+
+	h, err := eip712.Hash(domain, "SetCanSetUsingAsCollateralPermissionPermit", setCanSetUsingAsCollateralPermissionPermitTypes, message)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: setCanSetUsingAsCollateralPermissionPermit: hash: %w", err)
+	}
+
+	return h, nil
+}
+
+// Sign returns signer's signature over p's digest under domain, so pass LegacyBytes() as the call's signature.
+func (p *SetCanSetUsingAsCollateralPermissionPermit) Sign(domain *eip712.Domain, signer core.Signer) (*types.Signature, error) {
+	digest, err := p.Hash(domain)
+	if err != nil {
+		return nil, err
+	}
+
+	if signer == nil {
+		return nil, fmt.Errorf("aavev4: setCanSetUsingAsCollateralPermissionPermit: sign: %w", core.ErrSignerUnset)
+	}
+	sig, err := signer.Sign(digest)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: setCanSetUsingAsCollateralPermissionPermit: sign: %w", err)
+	}
+
+	return sig, nil
+}
+
+// setCanUpdateUserRiskPremiumPermissionPermitTypes matches SetCanUpdateUserRiskPremiumPermissionPermit's typehash.
+var setCanUpdateUserRiskPremiumPermissionPermitTypes = eip712.NewTypes("SetCanUpdateUserRiskPremiumPermissionPermit",
+	eip712.NewField("spoke", abi.Address.String()),
+	eip712.NewField("delegator", abi.Address.String()),
+	eip712.NewField("delegatee", abi.Address.String()),
+	eip712.NewField("status", abi.Bool.String()),
+	eip712.NewField("nonce", abi.Uint256.String()),
+	eip712.NewField("deadline", abi.Uint256.String()),
+)
+
+// SetCanUpdateUserRiskPremiumPermissionPermit is IConfigPositionManager.SetCanUpdateUserRiskPremiumPermissionPermit, granting or revoking Delegatee's risk premium permission over Delegator.
+type SetCanUpdateUserRiskPremiumPermissionPermit struct {
+	Spoke     *types.Address
+	Delegator *types.Address
+	Delegatee *types.Address
+	Status    bool
+	Nonce     *big.Int
+	Deadline  *big.Int
+}
+
+func NewSetCanUpdateUserRiskPremiumPermissionPermit(spoke, delegator, delegatee *types.Address, status bool, nonce, deadline *big.Int) *SetCanUpdateUserRiskPremiumPermissionPermit {
+	return &SetCanUpdateUserRiskPremiumPermissionPermit{
+		Spoke:     spoke,
+		Delegator: delegator,
+		Delegatee: delegatee,
+		Status:    status,
+		Nonce:     nonce,
+		Deadline:  deadline,
+	}
+}
+
+func (p *SetCanUpdateUserRiskPremiumPermissionPermit) Validate() error {
+	if p == nil {
+		return fmt.Errorf("%w: params are nil", bind.ErrInvalidRequest)
+	}
+
+	if p.Spoke == nil {
+		return fmt.Errorf("%w: spoke is nil", bind.ErrInvalidRequest)
+	}
+
+	if p.Spoke.IsZero() {
+		return fmt.Errorf("%w: spoke is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if p.Delegator == nil {
+		return fmt.Errorf("%w: delegator is nil", bind.ErrInvalidRequest)
+	}
+
+	if p.Delegator.IsZero() {
+		return fmt.Errorf("%w: delegator is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if p.Delegatee == nil {
+		return fmt.Errorf("%w: delegatee is nil", bind.ErrInvalidRequest)
+	}
+
+	if p.Delegatee.IsZero() {
+		return fmt.Errorf("%w: delegatee is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if p.Nonce == nil {
+		return fmt.Errorf("%w: nonce is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(p.Nonce, 256) {
+		return fmt.Errorf("%w: nonce is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
+	if p.Deadline == nil {
+		return fmt.Errorf("%w: deadline is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(p.Deadline, 256) {
+		return fmt.Errorf("%w: deadline is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
+	return nil
+}
+
+// Hash returns the EIP-712 digest Delegator signs for p under domain.
+func (p *SetCanUpdateUserRiskPremiumPermissionPermit) Hash(domain *eip712.Domain) (*types.Hash, error) {
+	if err := p.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev4: setCanUpdateUserRiskPremiumPermissionPermit: hash: %w", err)
+	}
+
+	if domain == nil {
+		return nil, fmt.Errorf("aavev4: setCanUpdateUserRiskPremiumPermissionPermit: hash: %w: domain is nil", bind.ErrInvalidRequest)
+	}
+
+	message := eip712.Message{
+		"spoke":     p.Spoke,
+		"delegator": p.Delegator,
+		"delegatee": p.Delegatee,
+		"status":    p.Status,
+		"nonce":     p.Nonce,
+		"deadline":  p.Deadline,
+	}
+
+	h, err := eip712.Hash(domain, "SetCanUpdateUserRiskPremiumPermissionPermit", setCanUpdateUserRiskPremiumPermissionPermitTypes, message)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: setCanUpdateUserRiskPremiumPermissionPermit: hash: %w", err)
+	}
+
+	return h, nil
+}
+
+// Sign returns signer's signature over p's digest under domain, so pass LegacyBytes() as the call's signature.
+func (p *SetCanUpdateUserRiskPremiumPermissionPermit) Sign(domain *eip712.Domain, signer core.Signer) (*types.Signature, error) {
+	digest, err := p.Hash(domain)
+	if err != nil {
+		return nil, err
+	}
+
+	if signer == nil {
+		return nil, fmt.Errorf("aavev4: setCanUpdateUserRiskPremiumPermissionPermit: sign: %w", core.ErrSignerUnset)
+	}
+	sig, err := signer.Sign(digest)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: setCanUpdateUserRiskPremiumPermissionPermit: sign: %w", err)
+	}
+
+	return sig, nil
+}
+
+// setCanUpdateUserDynamicConfigPermissionPermitTypes matches SetCanUpdateUserDynamicConfigPermissionPermit's typehash.
+var setCanUpdateUserDynamicConfigPermissionPermitTypes = eip712.NewTypes("SetCanUpdateUserDynamicConfigPermissionPermit",
+	eip712.NewField("spoke", abi.Address.String()),
+	eip712.NewField("delegator", abi.Address.String()),
+	eip712.NewField("delegatee", abi.Address.String()),
+	eip712.NewField("status", abi.Bool.String()),
+	eip712.NewField("nonce", abi.Uint256.String()),
+	eip712.NewField("deadline", abi.Uint256.String()),
+)
+
+// SetCanUpdateUserDynamicConfigPermissionPermit is IConfigPositionManager.SetCanUpdateUserDynamicConfigPermissionPermit, granting or revoking Delegatee's dynamic config permission over Delegator.
+type SetCanUpdateUserDynamicConfigPermissionPermit struct {
+	Spoke     *types.Address
+	Delegator *types.Address
+	Delegatee *types.Address
+	Status    bool
+	Nonce     *big.Int
+	Deadline  *big.Int
+}
+
+func NewSetCanUpdateUserDynamicConfigPermissionPermit(spoke, delegator, delegatee *types.Address, status bool, nonce, deadline *big.Int) *SetCanUpdateUserDynamicConfigPermissionPermit {
+	return &SetCanUpdateUserDynamicConfigPermissionPermit{
+		Spoke:     spoke,
+		Delegator: delegator,
+		Delegatee: delegatee,
+		Status:    status,
+		Nonce:     nonce,
+		Deadline:  deadline,
+	}
+}
+
+func (p *SetCanUpdateUserDynamicConfigPermissionPermit) Validate() error {
+	if p == nil {
+		return fmt.Errorf("%w: params are nil", bind.ErrInvalidRequest)
+	}
+
+	if p.Spoke == nil {
+		return fmt.Errorf("%w: spoke is nil", bind.ErrInvalidRequest)
+	}
+
+	if p.Spoke.IsZero() {
+		return fmt.Errorf("%w: spoke is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if p.Delegator == nil {
+		return fmt.Errorf("%w: delegator is nil", bind.ErrInvalidRequest)
+	}
+
+	if p.Delegator.IsZero() {
+		return fmt.Errorf("%w: delegator is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if p.Delegatee == nil {
+		return fmt.Errorf("%w: delegatee is nil", bind.ErrInvalidRequest)
+	}
+
+	if p.Delegatee.IsZero() {
+		return fmt.Errorf("%w: delegatee is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if p.Nonce == nil {
+		return fmt.Errorf("%w: nonce is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(p.Nonce, 256) {
+		return fmt.Errorf("%w: nonce is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
+	if p.Deadline == nil {
+		return fmt.Errorf("%w: deadline is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(p.Deadline, 256) {
+		return fmt.Errorf("%w: deadline is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
+	return nil
+}
+
+// Hash returns the EIP-712 digest Delegator signs for p under domain.
+func (p *SetCanUpdateUserDynamicConfigPermissionPermit) Hash(domain *eip712.Domain) (*types.Hash, error) {
+	if err := p.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev4: setCanUpdateUserDynamicConfigPermissionPermit: hash: %w", err)
+	}
+
+	if domain == nil {
+		return nil, fmt.Errorf("aavev4: setCanUpdateUserDynamicConfigPermissionPermit: hash: %w: domain is nil", bind.ErrInvalidRequest)
+	}
+
+	message := eip712.Message{
+		"spoke":     p.Spoke,
+		"delegator": p.Delegator,
+		"delegatee": p.Delegatee,
+		"status":    p.Status,
+		"nonce":     p.Nonce,
+		"deadline":  p.Deadline,
+	}
+
+	h, err := eip712.Hash(domain, "SetCanUpdateUserDynamicConfigPermissionPermit", setCanUpdateUserDynamicConfigPermissionPermitTypes, message)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: setCanUpdateUserDynamicConfigPermissionPermit: hash: %w", err)
+	}
+
+	return h, nil
+}
+
+// Sign returns signer's signature over p's digest under domain, so pass LegacyBytes() as the call's signature.
+func (p *SetCanUpdateUserDynamicConfigPermissionPermit) Sign(domain *eip712.Domain, signer core.Signer) (*types.Signature, error) {
+	digest, err := p.Hash(domain)
+	if err != nil {
+		return nil, err
+	}
+
+	if signer == nil {
+		return nil, fmt.Errorf("aavev4: setCanUpdateUserDynamicConfigPermissionPermit: sign: %w", core.ErrSignerUnset)
+	}
+	sig, err := signer.Sign(digest)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: setCanUpdateUserDynamicConfigPermissionPermit: sign: %w", err)
+	}
+
+	return sig, nil
+}
+
+// SetGlobalPermissionWithSigRequest is setGlobalPermissionWithSig(params, signature)'s input on Contract, where Signature is the signer's LegacyBytes() or an ERC-1271 signature.
+type SetGlobalPermissionWithSigRequest struct {
+	Contract  *types.Address
+	Params    *SetGlobalPermissionPermit
+	Signature []byte
+}
+
+func NewSetGlobalPermissionWithSigRequest(contract *types.Address, params *SetGlobalPermissionPermit, signature []byte) *SetGlobalPermissionWithSigRequest {
+	return &SetGlobalPermissionWithSigRequest{
+		Contract:  contract,
+		Params:    params,
+		Signature: signature,
+	}
+}
+
+func (r *SetGlobalPermissionWithSigRequest) Validate() error {
+	if r == nil {
+		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract == nil {
+		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if err := r.Params.Validate(); err != nil {
+		return err
+	}
+
+	if len(r.Signature) == 0 {
+		return fmt.Errorf("%w: signature is empty", bind.ErrInvalidRequest)
+	}
+
+	return nil
+}
+
+// SetCanSetUsingAsCollateralPermissionWithSigRequest is setCanSetUsingAsCollateralPermissionWithSig(params, signature)'s input on Contract, where Signature is the signer's LegacyBytes() or an ERC-1271 signature.
+type SetCanSetUsingAsCollateralPermissionWithSigRequest struct {
+	Contract  *types.Address
+	Params    *SetCanSetUsingAsCollateralPermissionPermit
+	Signature []byte
+}
+
+func NewSetCanSetUsingAsCollateralPermissionWithSigRequest(contract *types.Address, params *SetCanSetUsingAsCollateralPermissionPermit, signature []byte) *SetCanSetUsingAsCollateralPermissionWithSigRequest {
+	return &SetCanSetUsingAsCollateralPermissionWithSigRequest{
+		Contract:  contract,
+		Params:    params,
+		Signature: signature,
+	}
+}
+
+func (r *SetCanSetUsingAsCollateralPermissionWithSigRequest) Validate() error {
+	if r == nil {
+		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract == nil {
+		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if err := r.Params.Validate(); err != nil {
+		return err
+	}
+
+	if len(r.Signature) == 0 {
+		return fmt.Errorf("%w: signature is empty", bind.ErrInvalidRequest)
+	}
+
+	return nil
+}
+
+// SetCanUpdateUserRiskPremiumPermissionWithSigRequest is setCanUpdateUserRiskPremiumPermissionWithSig(params, signature)'s input on Contract, where Signature is the signer's LegacyBytes() or an ERC-1271 signature.
+type SetCanUpdateUserRiskPremiumPermissionWithSigRequest struct {
+	Contract  *types.Address
+	Params    *SetCanUpdateUserRiskPremiumPermissionPermit
+	Signature []byte
+}
+
+func NewSetCanUpdateUserRiskPremiumPermissionWithSigRequest(contract *types.Address, params *SetCanUpdateUserRiskPremiumPermissionPermit, signature []byte) *SetCanUpdateUserRiskPremiumPermissionWithSigRequest {
+	return &SetCanUpdateUserRiskPremiumPermissionWithSigRequest{
+		Contract:  contract,
+		Params:    params,
+		Signature: signature,
+	}
+}
+
+func (r *SetCanUpdateUserRiskPremiumPermissionWithSigRequest) Validate() error {
+	if r == nil {
+		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract == nil {
+		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if err := r.Params.Validate(); err != nil {
+		return err
+	}
+
+	if len(r.Signature) == 0 {
+		return fmt.Errorf("%w: signature is empty", bind.ErrInvalidRequest)
+	}
+
+	return nil
+}
+
+// SetCanUpdateUserDynamicConfigPermissionWithSigRequest is setCanUpdateUserDynamicConfigPermissionWithSig(params, signature)'s input on Contract, where Signature is the signer's LegacyBytes() or an ERC-1271 signature.
+type SetCanUpdateUserDynamicConfigPermissionWithSigRequest struct {
+	Contract  *types.Address
+	Params    *SetCanUpdateUserDynamicConfigPermissionPermit
+	Signature []byte
+}
+
+func NewSetCanUpdateUserDynamicConfigPermissionWithSigRequest(contract *types.Address, params *SetCanUpdateUserDynamicConfigPermissionPermit, signature []byte) *SetCanUpdateUserDynamicConfigPermissionWithSigRequest {
+	return &SetCanUpdateUserDynamicConfigPermissionWithSigRequest{
+		Contract:  contract,
+		Params:    params,
+		Signature: signature,
+	}
+}
+
+func (r *SetCanUpdateUserDynamicConfigPermissionWithSigRequest) Validate() error {
+	if r == nil {
+		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract == nil {
+		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if err := r.Params.Validate(); err != nil {
+		return err
+	}
+
+	if len(r.Signature) == 0 {
+		return fmt.Errorf("%w: signature is empty", bind.ErrInvalidRequest)
+	}
+
+	return nil
 }

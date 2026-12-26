@@ -2,6 +2,7 @@ package v4
 
 import (
 	"math/big"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -145,4 +146,53 @@ func TestTakerEventTopics(t *testing.T) {
 		require.Equal(t, tc.want, encoding.Hex.EncodePrefixed(topic[:]), tc.name)
 		require.Equal(t, tc.topics, tc.event.TopicCount(), tc.name)
 	}
+}
+
+func TestTakerPermitSelectorsAndCalldata(t *testing.T) {
+	spoke := types.MustNewAddressFromHex("0x94e7A5dCbE816e498b89aB752661904E2F56c485")
+	user := types.MustNewAddressFromHex("0x833e1D0b8Bc979D49d57b65dCF18364694B16D52")
+	spender := types.MustNewAddressFromHex("0x6E3B91A951DA9b515a5E98F0c7D210a697382e7F")
+	nonce, err := PackKeyNonce(big.NewInt(5), 3)
+	require.NoError(t, err)
+	sig, err := encoding.Hex.Decode("0x" + strings.Repeat("ab", 65))
+	require.NoError(t, err)
+
+	for _, tc := range []struct {
+		name string
+		fn   *abi.Function
+		want string
+	}{
+		{"approveWithdrawWithSigFn", approveWithdrawWithSigFn, "0xa6484847"},
+		{"approveBorrowWithSigFn", approveBorrowWithSigFn, "0x65c143f2"},
+		{"withdrawPermitTypehashFn", withdrawPermitTypehashFn, "0xf10f2d53"},
+		{"borrowPermitTypehashFn", borrowPermitTypehashFn, "0x01f8c1c8"},
+	} {
+		sel := tc.fn.Selector()
+		require.Equal(t, tc.want, encoding.Hex.EncodePrefixed(sel[:]), tc.name)
+	}
+	require.Equal(t, "0xf10f2d53", encoding.Hex.EncodePrefixed(EncodeWithdrawPermitTypehash()))
+	require.Equal(t, "0x01f8c1c8", encoding.Hex.EncodePrefixed(EncodeBorrowPermitTypehash()))
+
+	tail := "00000000000000000000000094e7a5dcbe816e498b89ab752661904e2f56c485" +
+		"0000000000000000000000000000000000000000000000000000000000000007" +
+		"000000000000000000000000833e1d0b8bc979d49d57b65dcf18364694b16d52" +
+		"0000000000000000000000006e3b91a951da9b515a5e98f0c7d210a697382e7f" +
+		"00000000000000000000000000000000000000000000000000000000000f4240" +
+		"0000000000000000000000000000000000000000000000050000000000000003" +
+		"000000000000000000000000000000000000000000000000000000006b49d200" +
+		"0000000000000000000000000000000000000000000000000000000000000100" +
+		"0000000000000000000000000000000000000000000000000000000000000041" +
+		strings.Repeat("ab", 65) + strings.Repeat("00", 31)
+	data, err := EncodeApproveWithdrawWithSig(NewWithdrawPermit(spoke, big.NewInt(7), user, spender, big.NewInt(1_000_000), nonce, big.NewInt(1_800_000_000)), sig)
+	require.NoError(t, err)
+	require.Equal(t, "0xa6484847"+tail, encoding.Hex.EncodePrefixed(data))
+	data, err = EncodeApproveBorrowWithSig(NewBorrowPermit(spoke, big.NewInt(7), user, spender, big.NewInt(1_000_000), nonce, big.NewInt(1_800_000_000)), sig)
+	require.NoError(t, err)
+	require.Equal(t, "0x65c143f2"+tail, encoding.Hex.EncodePrefixed(data))
+
+	_, err = EncodeApproveWithdrawWithSig(nil, sig)
+	require.EqualError(t, err, "aavev4: encodeApproveWithdrawWithSig: params are nil")
+	_, err = EncodeApproveBorrowWithSig(NewBorrowPermit(spoke, big.NewInt(-7), user, spender, big.NewInt(1), nonce, big.NewInt(1)), sig)
+	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
+	require.ErrorContains(t, err, "aavev4: encodeApproveBorrowWithSig: ")
 }

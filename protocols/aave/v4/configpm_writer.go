@@ -25,6 +25,12 @@ type IConfigPositionManagerWriter interface {
 	SetUsingAsCollateralOnBehalfOf(ctx context.Context, opts *bind.TransactOptions, req *SetUsingAsCollateralOnBehalfOfRequest) (core.Transaction, error)
 	UpdateUserRiskPremiumOnBehalfOf(ctx context.Context, opts *bind.TransactOptions, req *UpdateUserRiskPremiumOnBehalfOfRequest) (core.Transaction, error)
 	UpdateUserDynamicConfigOnBehalfOf(ctx context.Context, opts *bind.TransactOptions, req *UpdateUserDynamicConfigOnBehalfOfRequest) (core.Transaction, error)
+	SetGlobalPermissionWithSig(ctx context.Context, opts *bind.TransactOptions, req *SetGlobalPermissionWithSigRequest) (core.Transaction, error)
+	SetCanSetUsingAsCollateralPermissionWithSig(ctx context.Context, opts *bind.TransactOptions, req *SetCanSetUsingAsCollateralPermissionWithSigRequest) (core.Transaction, error)
+	SetCanUpdateUserRiskPremiumPermissionWithSig(ctx context.Context, opts *bind.TransactOptions, req *SetCanUpdateUserRiskPremiumPermissionWithSigRequest) (core.Transaction, error)
+	SetCanUpdateUserDynamicConfigPermissionWithSig(ctx context.Context, opts *bind.TransactOptions, req *SetCanUpdateUserDynamicConfigPermissionWithSigRequest) (core.Transaction, error)
+	UseNonce(ctx context.Context, opts *bind.TransactOptions, req *UseNonceRequest) (core.Transaction, error)
+	SetSelfAsUserPositionManagerWithSig(ctx context.Context, opts *bind.TransactOptions, req *SetSelfAsUserPositionManagerWithSigRequest) (core.Transaction, error)
 }
 
 // ConfigPositionManagerWriter signs and sends ConfigPositionManager transactions over a Client.
@@ -286,6 +292,144 @@ func (w *ConfigPositionManagerWriter) UpdateUserDynamicConfigOnBehalfOf(ctx cont
 	signed, err := bind.Transact(ctx, w.c, opts, req.Contract, calldata)
 	if err != nil {
 		return signed, fmt.Errorf("aavev4: updateUserDynamicConfigOnBehalfOf: %w", MapRevertError(err))
+	}
+
+	return signed, nil
+}
+
+// SetGlobalPermissionWithSig sends setGlobalPermissionWithSig on req.Contract, setting the permissions req.Params.Delegator signed for.
+func (w *ConfigPositionManagerWriter) SetGlobalPermissionWithSig(ctx context.Context, opts *bind.TransactOptions, req *SetGlobalPermissionWithSigRequest) (core.Transaction, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev4: setGlobalPermissionWithSig: %w", err)
+	}
+
+	if opts != nil && !ops.BigIsZero(opts.Value) {
+		return nil, fmt.Errorf("aavev4: setGlobalPermissionWithSig: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
+
+	calldata, err := EncodeSetGlobalPermissionWithSig(req.Params, req.Signature)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: setGlobalPermissionWithSig: %w", err)
+	}
+
+	signed, err := bind.Transact(ctx, w.c, opts, req.Contract, calldata)
+	if err != nil {
+		return signed, fmt.Errorf("aavev4: setGlobalPermissionWithSig: %w", MapRevertError(err))
+	}
+
+	return signed, nil
+}
+
+// SetCanSetUsingAsCollateralPermissionWithSig sends setCanSetUsingAsCollateralPermissionWithSig on req.Contract, setting the permission req.Params.Delegator signed for.
+func (w *ConfigPositionManagerWriter) SetCanSetUsingAsCollateralPermissionWithSig(ctx context.Context, opts *bind.TransactOptions, req *SetCanSetUsingAsCollateralPermissionWithSigRequest) (core.Transaction, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev4: setCanSetUsingAsCollateralPermissionWithSig: %w", err)
+	}
+
+	if opts != nil && !ops.BigIsZero(opts.Value) {
+		return nil, fmt.Errorf("aavev4: setCanSetUsingAsCollateralPermissionWithSig: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
+
+	calldata, err := EncodeSetCanSetUsingAsCollateralPermissionWithSig(req.Params, req.Signature)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: setCanSetUsingAsCollateralPermissionWithSig: %w", err)
+	}
+
+	signed, err := bind.Transact(ctx, w.c, opts, req.Contract, calldata)
+	if err != nil {
+		return signed, fmt.Errorf("aavev4: setCanSetUsingAsCollateralPermissionWithSig: %w", MapRevertError(err))
+	}
+
+	return signed, nil
+}
+
+// SetCanUpdateUserRiskPremiumPermissionWithSig sends setCanUpdateUserRiskPremiumPermissionWithSig on req.Contract, setting the permission req.Params.Delegator signed for.
+func (w *ConfigPositionManagerWriter) SetCanUpdateUserRiskPremiumPermissionWithSig(ctx context.Context, opts *bind.TransactOptions, req *SetCanUpdateUserRiskPremiumPermissionWithSigRequest) (core.Transaction, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev4: setCanUpdateUserRiskPremiumPermissionWithSig: %w", err)
+	}
+
+	if opts != nil && !ops.BigIsZero(opts.Value) {
+		return nil, fmt.Errorf("aavev4: setCanUpdateUserRiskPremiumPermissionWithSig: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
+
+	calldata, err := EncodeSetCanUpdateUserRiskPremiumPermissionWithSig(req.Params, req.Signature)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: setCanUpdateUserRiskPremiumPermissionWithSig: %w", err)
+	}
+
+	signed, err := bind.Transact(ctx, w.c, opts, req.Contract, calldata)
+	if err != nil {
+		return signed, fmt.Errorf("aavev4: setCanUpdateUserRiskPremiumPermissionWithSig: %w", MapRevertError(err))
+	}
+
+	return signed, nil
+}
+
+// SetCanUpdateUserDynamicConfigPermissionWithSig sends setCanUpdateUserDynamicConfigPermissionWithSig on req.Contract, setting the permission req.Params.Delegator signed for.
+func (w *ConfigPositionManagerWriter) SetCanUpdateUserDynamicConfigPermissionWithSig(ctx context.Context, opts *bind.TransactOptions, req *SetCanUpdateUserDynamicConfigPermissionWithSigRequest) (core.Transaction, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev4: setCanUpdateUserDynamicConfigPermissionWithSig: %w", err)
+	}
+
+	if opts != nil && !ops.BigIsZero(opts.Value) {
+		return nil, fmt.Errorf("aavev4: setCanUpdateUserDynamicConfigPermissionWithSig: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
+
+	calldata, err := EncodeSetCanUpdateUserDynamicConfigPermissionWithSig(req.Params, req.Signature)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: setCanUpdateUserDynamicConfigPermissionWithSig: %w", err)
+	}
+
+	signed, err := bind.Transact(ctx, w.c, opts, req.Contract, calldata)
+	if err != nil {
+		return signed, fmt.Errorf("aavev4: setCanUpdateUserDynamicConfigPermissionWithSig: %w", MapRevertError(err))
+	}
+
+	return signed, nil
+}
+
+// UseNonce sends useNonce on req.Contract, burning opts.Signer's next nonce under req.Key so intents signed with it fail.
+func (w *ConfigPositionManagerWriter) UseNonce(ctx context.Context, opts *bind.TransactOptions, req *UseNonceRequest) (core.Transaction, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev4: useNonce: %w", err)
+	}
+
+	if opts != nil && !ops.BigIsZero(opts.Value) {
+		return nil, fmt.Errorf("aavev4: useNonce: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
+
+	calldata, err := EncodeUseNonce(req.Key)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: useNonce: %w", err)
+	}
+
+	signed, err := bind.Transact(ctx, w.c, opts, req.Contract, calldata)
+	if err != nil {
+		return signed, fmt.Errorf("aavev4: useNonce: %w", MapRevertError(err))
+	}
+
+	return signed, nil
+}
+
+// SetSelfAsUserPositionManagerWithSig sends setSelfAsUserPositionManagerWithSig on req.Contract, which swallows a failing Spoke call, so read IsPositionManager afterwards.
+func (w *ConfigPositionManagerWriter) SetSelfAsUserPositionManagerWithSig(ctx context.Context, opts *bind.TransactOptions, req *SetSelfAsUserPositionManagerWithSigRequest) (core.Transaction, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev4: setSelfAsUserPositionManagerWithSig: %w", err)
+	}
+
+	if opts != nil && !ops.BigIsZero(opts.Value) {
+		return nil, fmt.Errorf("aavev4: setSelfAsUserPositionManagerWithSig: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
+
+	calldata, err := EncodeSetSelfAsUserPositionManagerWithSig(req.Spoke, req.OnBehalfOf, req.Approve, req.Nonce, req.Deadline, req.Signature)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: setSelfAsUserPositionManagerWithSig: %w", err)
+	}
+
+	signed, err := bind.Transact(ctx, w.c, opts, req.Contract, calldata)
+	if err != nil {
+		return signed, fmt.Errorf("aavev4: setSelfAsUserPositionManagerWithSig: %w", MapRevertError(err))
 	}
 
 	return signed, nil

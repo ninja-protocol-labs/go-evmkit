@@ -5,8 +5,11 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core"
+	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/eip712"
 )
 
 // TakerAllowanceRequest is withdrawAllowance and borrowAllowance(spoke, reserveId, owner, spender)'s input on the Taker Contract.
@@ -552,4 +555,375 @@ func NewBorrowOnBehalfOfEvent(contract, spoke, caller, onBehalfOf *types.Address
 		DrawnShares: drawnShares,
 		DrawnAmount: drawnAmount,
 	}
+}
+
+// NewTakerPositionManagerDomain returns the EIP-712 domain the TakerPositionManager at contract checks signed permits against.
+func NewTakerPositionManagerDomain(chainID *big.Int, contract *types.Address) *eip712.Domain {
+	return eip712.NewDomain("TakerPositionManager", "1", chainID, contract, nil)
+}
+
+// withdrawPermitTypes matches WithdrawPermit's typehash.
+var withdrawPermitTypes = eip712.NewTypes("WithdrawPermit",
+	eip712.NewField("spoke", abi.Address.String()),
+	eip712.NewField("reserveId", abi.Uint256.String()),
+	eip712.NewField("owner", abi.Address.String()),
+	eip712.NewField("spender", abi.Address.String()),
+	eip712.NewField("amount", abi.Uint256.String()),
+	eip712.NewField("nonce", abi.Uint256.String()),
+	eip712.NewField("deadline", abi.Uint256.String()),
+)
+
+// WithdrawPermit is ITakerPositionManager.WithdrawPermit, setting Spender's withdraw allowance over Owner's reserve supply to Amount.
+type WithdrawPermit struct {
+	Spoke     *types.Address
+	ReserveID *big.Int
+	Owner     *types.Address
+	Spender   *types.Address
+	Amount    *big.Int
+	Nonce     *big.Int
+	Deadline  *big.Int
+}
+
+func NewWithdrawPermit(spoke *types.Address, reserveID *big.Int, owner, spender *types.Address, amount, nonce, deadline *big.Int) *WithdrawPermit {
+	return &WithdrawPermit{
+		Spoke:     spoke,
+		ReserveID: reserveID,
+		Owner:     owner,
+		Spender:   spender,
+		Amount:    amount,
+		Nonce:     nonce,
+		Deadline:  deadline,
+	}
+}
+
+func (p *WithdrawPermit) Validate() error {
+	if p == nil {
+		return fmt.Errorf("%w: params are nil", bind.ErrInvalidRequest)
+	}
+
+	if p.Spoke == nil {
+		return fmt.Errorf("%w: spoke is nil", bind.ErrInvalidRequest)
+	}
+
+	if p.Spoke.IsZero() {
+		return fmt.Errorf("%w: spoke is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if p.ReserveID == nil {
+		return fmt.Errorf("%w: reserveId is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(p.ReserveID, 256) {
+		return fmt.Errorf("%w: reserveId is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
+	if p.Owner == nil {
+		return fmt.Errorf("%w: owner is nil", bind.ErrInvalidRequest)
+	}
+
+	if p.Owner.IsZero() {
+		return fmt.Errorf("%w: owner is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if p.Spender == nil {
+		return fmt.Errorf("%w: spender is nil", bind.ErrInvalidRequest)
+	}
+
+	if p.Spender.IsZero() {
+		return fmt.Errorf("%w: spender is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if p.Amount == nil {
+		return fmt.Errorf("%w: amount is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(p.Amount, 256) {
+		return fmt.Errorf("%w: amount is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
+	if p.Nonce == nil {
+		return fmt.Errorf("%w: nonce is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(p.Nonce, 256) {
+		return fmt.Errorf("%w: nonce is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
+	if p.Deadline == nil {
+		return fmt.Errorf("%w: deadline is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(p.Deadline, 256) {
+		return fmt.Errorf("%w: deadline is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
+	return nil
+}
+
+// Hash returns the EIP-712 digest Owner signs for p under domain.
+func (p *WithdrawPermit) Hash(domain *eip712.Domain) (*types.Hash, error) {
+	if err := p.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev4: withdrawPermit: hash: %w", err)
+	}
+
+	if domain == nil {
+		return nil, fmt.Errorf("aavev4: withdrawPermit: hash: %w: domain is nil", bind.ErrInvalidRequest)
+	}
+
+	message := eip712.Message{
+		"spoke":     p.Spoke,
+		"reserveId": p.ReserveID,
+		"owner":     p.Owner,
+		"spender":   p.Spender,
+		"amount":    p.Amount,
+		"nonce":     p.Nonce,
+		"deadline":  p.Deadline,
+	}
+
+	h, err := eip712.Hash(domain, "WithdrawPermit", withdrawPermitTypes, message)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: withdrawPermit: hash: %w", err)
+	}
+
+	return h, nil
+}
+
+// Sign returns signer's signature over p's digest under domain, so pass LegacyBytes() as the call's signature.
+func (p *WithdrawPermit) Sign(domain *eip712.Domain, signer core.Signer) (*types.Signature, error) {
+	digest, err := p.Hash(domain)
+	if err != nil {
+		return nil, err
+	}
+
+	if signer == nil {
+		return nil, fmt.Errorf("aavev4: withdrawPermit: sign: %w", core.ErrSignerUnset)
+	}
+	sig, err := signer.Sign(digest)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: withdrawPermit: sign: %w", err)
+	}
+
+	return sig, nil
+}
+
+// borrowPermitTypes matches BorrowPermit's typehash.
+var borrowPermitTypes = eip712.NewTypes("BorrowPermit",
+	eip712.NewField("spoke", abi.Address.String()),
+	eip712.NewField("reserveId", abi.Uint256.String()),
+	eip712.NewField("owner", abi.Address.String()),
+	eip712.NewField("spender", abi.Address.String()),
+	eip712.NewField("amount", abi.Uint256.String()),
+	eip712.NewField("nonce", abi.Uint256.String()),
+	eip712.NewField("deadline", abi.Uint256.String()),
+)
+
+// BorrowPermit is ITakerPositionManager.BorrowPermit, setting Spender's borrow allowance against Owner's position to Amount.
+type BorrowPermit struct {
+	Spoke     *types.Address
+	ReserveID *big.Int
+	Owner     *types.Address
+	Spender   *types.Address
+	Amount    *big.Int
+	Nonce     *big.Int
+	Deadline  *big.Int
+}
+
+func NewBorrowPermit(spoke *types.Address, reserveID *big.Int, owner, spender *types.Address, amount, nonce, deadline *big.Int) *BorrowPermit {
+	return &BorrowPermit{
+		Spoke:     spoke,
+		ReserveID: reserveID,
+		Owner:     owner,
+		Spender:   spender,
+		Amount:    amount,
+		Nonce:     nonce,
+		Deadline:  deadline,
+	}
+}
+
+func (p *BorrowPermit) Validate() error {
+	if p == nil {
+		return fmt.Errorf("%w: params are nil", bind.ErrInvalidRequest)
+	}
+
+	if p.Spoke == nil {
+		return fmt.Errorf("%w: spoke is nil", bind.ErrInvalidRequest)
+	}
+
+	if p.Spoke.IsZero() {
+		return fmt.Errorf("%w: spoke is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if p.ReserveID == nil {
+		return fmt.Errorf("%w: reserveId is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(p.ReserveID, 256) {
+		return fmt.Errorf("%w: reserveId is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
+	if p.Owner == nil {
+		return fmt.Errorf("%w: owner is nil", bind.ErrInvalidRequest)
+	}
+
+	if p.Owner.IsZero() {
+		return fmt.Errorf("%w: owner is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if p.Spender == nil {
+		return fmt.Errorf("%w: spender is nil", bind.ErrInvalidRequest)
+	}
+
+	if p.Spender.IsZero() {
+		return fmt.Errorf("%w: spender is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if p.Amount == nil {
+		return fmt.Errorf("%w: amount is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(p.Amount, 256) {
+		return fmt.Errorf("%w: amount is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
+	if p.Nonce == nil {
+		return fmt.Errorf("%w: nonce is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(p.Nonce, 256) {
+		return fmt.Errorf("%w: nonce is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
+	if p.Deadline == nil {
+		return fmt.Errorf("%w: deadline is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(p.Deadline, 256) {
+		return fmt.Errorf("%w: deadline is out of uint256 range", bind.ErrInvalidRequest)
+	}
+
+	return nil
+}
+
+// Hash returns the EIP-712 digest Owner signs for p under domain.
+func (p *BorrowPermit) Hash(domain *eip712.Domain) (*types.Hash, error) {
+	if err := p.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev4: borrowPermit: hash: %w", err)
+	}
+
+	if domain == nil {
+		return nil, fmt.Errorf("aavev4: borrowPermit: hash: %w: domain is nil", bind.ErrInvalidRequest)
+	}
+
+	message := eip712.Message{
+		"spoke":     p.Spoke,
+		"reserveId": p.ReserveID,
+		"owner":     p.Owner,
+		"spender":   p.Spender,
+		"amount":    p.Amount,
+		"nonce":     p.Nonce,
+		"deadline":  p.Deadline,
+	}
+
+	h, err := eip712.Hash(domain, "BorrowPermit", borrowPermitTypes, message)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: borrowPermit: hash: %w", err)
+	}
+
+	return h, nil
+}
+
+// Sign returns signer's signature over p's digest under domain, so pass LegacyBytes() as the call's signature.
+func (p *BorrowPermit) Sign(domain *eip712.Domain, signer core.Signer) (*types.Signature, error) {
+	digest, err := p.Hash(domain)
+	if err != nil {
+		return nil, err
+	}
+
+	if signer == nil {
+		return nil, fmt.Errorf("aavev4: borrowPermit: sign: %w", core.ErrSignerUnset)
+	}
+	sig, err := signer.Sign(digest)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: borrowPermit: sign: %w", err)
+	}
+
+	return sig, nil
+}
+
+// ApproveWithdrawWithSigRequest is approveWithdrawWithSig(params, signature)'s input on Contract, where Signature is the signer's LegacyBytes() or an ERC-1271 signature.
+type ApproveWithdrawWithSigRequest struct {
+	Contract  *types.Address
+	Params    *WithdrawPermit
+	Signature []byte
+}
+
+func NewApproveWithdrawWithSigRequest(contract *types.Address, params *WithdrawPermit, signature []byte) *ApproveWithdrawWithSigRequest {
+	return &ApproveWithdrawWithSigRequest{
+		Contract:  contract,
+		Params:    params,
+		Signature: signature,
+	}
+}
+
+func (r *ApproveWithdrawWithSigRequest) Validate() error {
+	if r == nil {
+		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract == nil {
+		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if err := r.Params.Validate(); err != nil {
+		return err
+	}
+
+	if len(r.Signature) == 0 {
+		return fmt.Errorf("%w: signature is empty", bind.ErrInvalidRequest)
+	}
+
+	return nil
+}
+
+// ApproveBorrowWithSigRequest is approveBorrowWithSig(params, signature)'s input on Contract, where Signature is the signer's LegacyBytes() or an ERC-1271 signature.
+type ApproveBorrowWithSigRequest struct {
+	Contract  *types.Address
+	Params    *BorrowPermit
+	Signature []byte
+}
+
+func NewApproveBorrowWithSigRequest(contract *types.Address, params *BorrowPermit, signature []byte) *ApproveBorrowWithSigRequest {
+	return &ApproveBorrowWithSigRequest{
+		Contract:  contract,
+		Params:    params,
+		Signature: signature,
+	}
+}
+
+func (r *ApproveBorrowWithSigRequest) Validate() error {
+	if r == nil {
+		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract == nil {
+		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is the zero address", bind.ErrInvalidRequest)
+	}
+
+	if err := r.Params.Validate(); err != nil {
+		return err
+	}
+
+	if len(r.Signature) == 0 {
+		return fmt.Errorf("%w: signature is empty", bind.ErrInvalidRequest)
+	}
+
+	return nil
 }

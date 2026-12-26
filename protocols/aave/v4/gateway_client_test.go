@@ -485,3 +485,96 @@ func TestGatewayRejectsValueAndMissingFromWithoutRPC(t *testing.T) {
 		}
 	}
 }
+
+func TestGatewayIntentWritesSignAndSend(t *testing.T) {
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
+	require.NoError(t, err)
+	sender := core.PubkeyToAddress(key.PublicKey())
+	gateway := types.MustNewAddressFromHex("0xe68ab4F90Fe026B9873F5F276eD2d7efBbbE42Be")
+	spoke := types.MustNewAddressFromHex("0x435272CefF93a1E657E8ABfdf0A13e95900A3a56")
+	user := types.MustNewAddressFromHex("0x833e1D0b8Bc979D49d57b65dCF18364694B16D52")
+	nonce, err := PackKeyNonce(big.NewInt(5), 3)
+	require.NoError(t, err)
+	deadline := big.NewInt(1_800_000_000)
+	sig := []byte{0xab, 0xcd}
+	calldata0, err := EncodeSetSelfAsUserPositionManagerWithSig(spoke, user, true, nonce, deadline, sig)
+	require.NoError(t, err)
+
+	for _, tc := range []struct {
+		name     string
+		calldata []byte
+		send     func(x *NativeTokenGateway, opts *bind.TransactOptions) (core.Transaction, error)
+	}{
+		{"setSelfAsUserPositionManagerWithSig", calldata0, func(x *NativeTokenGateway, opts *bind.TransactOptions) (core.Transaction, error) {
+			return x.SetSelfAsUserPositionManagerWithSig(t.Context(), opts, NewSetSelfAsUserPositionManagerWithSigRequest(gateway, spoke, user, true, nonce, deadline, sig))
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
+				WithChainID(big.NewInt(1)).
+				WithNonce(7).
+				WithGasLimit(400_000).
+				WithGasFeeCap(big.NewInt(30_000_000_000)).
+				WithGasTipCap(big.NewInt(1_000_000_000))
+
+			var raw []byte
+			c := mocks.NewClient(t)
+			c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+				require.Equal(t, rpc.MethodETHSendRawTransaction, e.Method)
+				raw, err = encoding.Hex.Decode(e.Params.([]any)[0].(string))
+				require.NoError(t, err)
+				*e.Result.(*string) = core.Keccak256(raw).String()
+				return nil
+			}).Once()
+
+			signed, err := tc.send(NewNativeTokenGateway(c), bind.NewTransactOptions(key, tmpl))
+			require.NoError(t, err)
+			decoded, err := core.DecodeTransaction(raw)
+			require.NoError(t, err)
+			hash, err := signed.Hash()
+			require.NoError(t, err)
+			require.True(t, hash.Equal(core.Keccak256(raw)))
+			dyn, ok := decoded.(*core.DynamicFeeTx)
+			require.True(t, ok)
+			require.True(t, dyn.To.Equal(gateway))
+			require.Zero(t, dyn.Value.Sign())
+			require.Equal(t, tc.calldata, dyn.Data)
+			got, err := decoded.Sender()
+			require.NoError(t, err)
+			require.True(t, got.Equal(sender))
+		})
+	}
+}
+
+func TestGatewayIntentMethodsRejectInvalidRequestAndValueWithoutRPC(t *testing.T) {
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
+	require.NoError(t, err)
+	gateway := types.MustNewAddressFromHex("0xe68ab4F90Fe026B9873F5F276eD2d7efBbbE42Be")
+	spoke := types.MustNewAddressFromHex("0x435272CefF93a1E657E8ABfdf0A13e95900A3a56")
+	user := types.MustNewAddressFromHex("0x833e1D0b8Bc979D49d57b65dCF18364694B16D52")
+	sig := []byte{0xab, 0xcd}
+	x := NewNativeTokenGateway(mocks.NewClient(t))
+	ctx := t.Context()
+	opts := bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil))
+	one := big.NewInt(1)
+
+	for name, call := range map[string]func() (any, error){
+		"setSelfAsUserPositionManagerWithSig": func() (any, error) {
+			return x.SetSelfAsUserPositionManagerWithSig(ctx, opts, NewSetSelfAsUserPositionManagerWithSigRequest(gateway, nil, user, true, one, one, sig))
+		},
+	} {
+		_, err := call()
+		require.ErrorIs(t, err, bind.ErrInvalidRequest, name)
+		require.ErrorContains(t, err, "aavev4: "+name+": ", name)
+	}
+
+	opts = opts.WithValue(one)
+	for name, send := range map[string]func() (any, error){
+		"setSelfAsUserPositionManagerWithSig": func() (any, error) {
+			return x.SetSelfAsUserPositionManagerWithSig(ctx, opts, NewSetSelfAsUserPositionManagerWithSigRequest(gateway, spoke, user, true, one, one, sig))
+		},
+	} {
+		_, err := send()
+		require.EqualError(t, err, "aavev4: "+name+": invalid request: value 1 sent to a nonpayable function", name)
+	}
+}
