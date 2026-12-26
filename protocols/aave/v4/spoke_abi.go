@@ -1015,6 +1015,22 @@ var (
 	ErrUnsupportedAction     = errors.New("unsupported action")
 )
 
+// Custom errors from the Giver, Taker and Config position managers.
+var (
+	errDelegateeNotAllowed            = abi.NewError("DelegateeNotAllowed", abi.NewTypes())
+	errInsufficientBorrowAllowance    = abi.NewError("InsufficientBorrowAllowance", abi.NewTypes(abi.Uint256, abi.Uint256))
+	errInsufficientWithdrawAllowance  = abi.NewError("InsufficientWithdrawAllowance", abi.NewTypes(abi.Uint256, abi.Uint256))
+	errRepayOnBehalfMaxUintNotAllowed = abi.NewError("RepayOnBehalfMaxUintNotAllowed", abi.NewTypes())
+)
+
+// Sentinels for the position manager custom errors.
+var (
+	ErrDelegateeNotAllowed            = errors.New("delegatee not allowed")
+	ErrInsufficientBorrowAllowance    = errors.New("insufficient borrow allowance")
+	ErrInsufficientWithdrawAllowance  = errors.New("insufficient withdraw allowance")
+	ErrRepayOnBehalfMaxUintNotAllowed = errors.New("repay on behalf max uint not allowed")
+)
+
 var revertErrors = map[abi.Selector]error{
 	errAccessManagedInvalidAuthority.Selector():                 ErrAccessManagedInvalidAuthority,
 	errAccessManagedRequiredDelay.Selector():                    ErrAccessManagedRequiredDelay,
@@ -1082,9 +1098,13 @@ var revertErrors = map[abi.Selector]error{
 	errOnlyRescueGuardian.Selector():                            ErrOnlyRescueGuardian,
 	errSpokeNotRegistered.Selector():                            ErrSpokeNotRegistered,
 	errUnsupportedAction.Selector():                             ErrUnsupportedAction,
+	errDelegateeNotAllowed.Selector():                           ErrDelegateeNotAllowed,
+	errInsufficientBorrowAllowance.Selector():                   ErrInsufficientBorrowAllowance,
+	errInsufficientWithdrawAllowance.Selector():                 ErrInsufficientWithdrawAllowance,
+	errRepayOnBehalfMaxUintNotAllowed.Selector():                ErrRepayOnBehalfMaxUintNotAllowed,
 }
 
-// DecodeError maps a Spoke, Hub, AaveOracle or NativeTokenGateway custom error to its sentinel, else ErrUnknown with the reason or raw data.
+// DecodeError maps a Spoke, Hub, AaveOracle, gateway or position manager custom error to its sentinel, else ErrUnknown with the reason or raw data.
 func DecodeError(data []byte) error {
 	if len(data) < 4 {
 		return fmt.Errorf("%w: %s", ErrUnknown, abi.TruncateRevertData(data))

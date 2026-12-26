@@ -291,7 +291,7 @@ func TestSpokeErrorSelectors(t *testing.T) {
 		require.Equal(t, tc.want, encoding.Hex.EncodePrefixed(sel[:]), tc.name)
 		require.ErrorIs(t, DecodeError(sel[:]), tc.sentinel, tc.name)
 	}
-	require.Len(t, revertErrors, 66)
+	require.Len(t, revertErrors, 70)
 }
 
 func TestSpokeDecodeErrorFallsBackToUnknown(t *testing.T) {
