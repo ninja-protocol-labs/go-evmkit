@@ -240,6 +240,59 @@ type HubAsset struct {
 	DeficitRay             *big.Int
 }
 
+// Validate checks that every amount is set and fits its uint256, int256, uint96 or uint40 slot, as the Hub math reads them.
+func (a *HubAsset) Validate() error {
+	if a == nil {
+		return fmt.Errorf("%w: asset is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(a.Liquidity, 256) {
+		return fmt.Errorf("%w: liquidity %v is not a uint256", bind.ErrInvalidRequest, a.Liquidity)
+	}
+
+	if !ops.IsUint(a.RealizedFees, 256) {
+		return fmt.Errorf("%w: realized fees %v are not a uint256", bind.ErrInvalidRequest, a.RealizedFees)
+	}
+
+	if !ops.IsUint(a.AddedShares, 256) {
+		return fmt.Errorf("%w: added shares %v are not a uint256", bind.ErrInvalidRequest, a.AddedShares)
+	}
+
+	if !ops.IsUint(a.Swept, 256) {
+		return fmt.Errorf("%w: swept %v is not a uint256", bind.ErrInvalidRequest, a.Swept)
+	}
+
+	if !ops.IsInt(a.PremiumOffsetRay, 256) {
+		return fmt.Errorf("%w: premium offset %v is not an int256", bind.ErrInvalidRequest, a.PremiumOffsetRay)
+	}
+
+	if !ops.IsUint(a.DrawnShares, 256) {
+		return fmt.Errorf("%w: drawn shares %v are not a uint256", bind.ErrInvalidRequest, a.DrawnShares)
+	}
+
+	if !ops.IsUint(a.PremiumShares, 256) {
+		return fmt.Errorf("%w: premium shares %v are not a uint256", bind.ErrInvalidRequest, a.PremiumShares)
+	}
+
+	if !ops.IsUint(a.DrawnIndex, 256) {
+		return fmt.Errorf("%w: drawn index %v is not a uint256", bind.ErrInvalidRequest, a.DrawnIndex)
+	}
+
+	if !ops.IsUint(a.DrawnRate, 96) {
+		return fmt.Errorf("%w: drawn rate %v is not a uint96", bind.ErrInvalidRequest, a.DrawnRate)
+	}
+
+	if !ops.IsUint(a.LastUpdateTimestamp, 40) {
+		return fmt.Errorf("%w: last update %v is not a uint40", bind.ErrInvalidRequest, a.LastUpdateTimestamp)
+	}
+
+	if !ops.IsUint(a.DeficitRay, 256) {
+		return fmt.Errorf("%w: deficit %v is not a uint256", bind.ErrInvalidRequest, a.DeficitRay)
+	}
+
+	return nil
+}
+
 // HubAssetConfig is getAssetConfig's struct, with LiquidityFee in BPS.
 type HubAssetConfig struct {
 	FeeReceiver            *types.Address

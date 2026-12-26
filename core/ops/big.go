@@ -50,6 +50,26 @@ func MulDivUint256(a, b, d *big.Int, r Rounding) (*big.Int, bool) {
 	return q, true
 }
 
+// MulDivFull returns a*b/d rounded by r from the full 512-bit product, as OpenZeppelin Math.mulDiv does.
+// It returns false when r is unknown, an input is not a uint256, d is zero, or the rounded quotient exceeds uint256.
+func MulDivFull(a, b, d *big.Int, r Rounding) (*big.Int, bool) {
+	if r > RoundHalfUp || !IsUint(a, 256) || !IsUint(b, 256) || !IsUint(d, 256) || d.Sign() == 0 {
+		return nil, false
+	}
+	n := new(big.Int).Mul(a, b)
+	if r == RoundHalfUp {
+		n.Add(n, new(big.Int).Rsh(d, 1))
+	}
+	q, m := n.QuoRem(n, d, new(big.Int))
+	if r == RoundUp && m.Sign() != 0 {
+		q.Add(q, big.NewInt(1))
+	}
+	if q.BitLen() > 256 {
+		return nil, false
+	}
+	return q, true
+}
+
 // MaxUint returns 2^bits - 1, the largest bits-bit unsigned integer.
 func MaxUint(bits uint) *big.Int {
 	x := Pow2(bits)
@@ -136,6 +156,14 @@ func BigMul(a, b *big.Int) *big.Int {
 // It panics if b is nil or zero.
 func BigQuo(a, b *big.Int) *big.Int {
 	return new(big.Int).Quo(BigOrZero(a), BigOrZero(b))
+}
+
+// BigMin returns a new copy of the smaller of a and b, treating nil as zero.
+func BigMin(a, b *big.Int) *big.Int {
+	if bigCmp(a, b) <= 0 {
+		return new(big.Int).Set(BigOrZero(a))
+	}
+	return new(big.Int).Set(BigOrZero(b))
 }
 
 // BigMulDiv returns a new x*num/den truncated toward zero, treating nil as zero.

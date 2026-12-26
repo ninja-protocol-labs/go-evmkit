@@ -475,3 +475,109 @@ func TestBigFromInt(t *testing.T) {
 	require.Equal(t, "-5", BigFromInt(delta(-5)).String())
 	require.Equal(t, "0", BigFromInt(0).String())
 }
+
+func TestMulDivFull(t *testing.T) {
+	max256 := MaxUint(256)
+	cases := []struct {
+		a, b, d *big.Int
+		r       Rounding
+		want    *big.Int
+		ok      bool
+	}{
+		{big.NewInt(7), big.NewInt(3), big.NewInt(2), RoundDown, big.NewInt(10), true},
+		{big.NewInt(7), big.NewInt(3), big.NewInt(2), RoundUp, big.NewInt(11), true},
+		{big.NewInt(7), big.NewInt(3), big.NewInt(2), RoundHalfUp, big.NewInt(11), true},
+		{big.NewInt(5), big.NewInt(1), big.NewInt(4), RoundHalfUp, big.NewInt(1), true},
+		{max256, max256, max256, RoundDown, max256, true},
+		{max256, max256, max256, RoundUp, max256, true},
+		{max256, big.NewInt(2), big.NewInt(2), RoundDown, max256, true},
+		{max256, big.NewInt(2), big.NewInt(1), RoundDown, nil, false},
+		{Pow2(128), Pow2(128), big.NewInt(1), RoundDown, nil, false},
+		{Pow2(128), Pow2(128), big.NewInt(2), RoundDown, Pow2(255), true},
+		{max256, max256, new(big.Int).Sub(max256, big.NewInt(1)), RoundDown, nil, false},
+		{max256, big.NewInt(1), big.NewInt(1), RoundUp, max256, true},
+		{max256, big.NewInt(1), big.NewInt(1), RoundHalfUp, max256, true},
+		{max256, big.NewInt(3), big.NewInt(3), RoundHalfUp, max256, true},
+		{big.NewInt(1), big.NewInt(1), big.NewInt(0), RoundDown, nil, false},
+		{big.NewInt(1), big.NewInt(1), nil, RoundDown, nil, false},
+		{nil, big.NewInt(1), big.NewInt(1), RoundDown, nil, false},
+		{big.NewInt(1), nil, big.NewInt(1), RoundDown, nil, false},
+		{big.NewInt(-1), big.NewInt(-1), big.NewInt(1), RoundDown, nil, false},
+		{big.NewInt(1), big.NewInt(1), big.NewInt(-1), RoundDown, nil, false},
+		{Pow2(256), big.NewInt(0), big.NewInt(1), RoundDown, nil, false},
+		{big.NewInt(1), big.NewInt(1), Pow2(256), RoundDown, nil, false},
+		{big.NewInt(6), big.NewInt(1), big.NewInt(4), Rounding(3), nil, false},
+	}
+	for i, tc := range cases {
+		v, ok := MulDivFull(tc.a, tc.b, tc.d, tc.r)
+		require.Equal(t, tc.ok, ok, "case %d", i)
+		if !tc.ok {
+			require.Nil(t, v, "case %d", i)
+			continue
+		}
+		require.Zero(t, tc.want.Cmp(v), "case %d: %s", i, v)
+	}
+}
+
+func TestMulDivFullExhaustiveSmall(t *testing.T) {
+	for a := int64(0); a <= 40; a++ {
+		for b := int64(0); b <= 40; b++ {
+			for d := int64(1); d <= 40; d++ {
+				down, ok := MulDivFull(big.NewInt(a), big.NewInt(b), big.NewInt(d), RoundDown)
+				require.True(t, ok)
+				require.Equal(t, a*b/d, down.Int64())
+				up, ok := MulDivFull(big.NewInt(a), big.NewInt(b), big.NewInt(d), RoundUp)
+				require.True(t, ok)
+				require.Equal(t, (a*b+d-1)/d, up.Int64())
+				half, ok := MulDivFull(big.NewInt(a), big.NewInt(b), big.NewInt(d), RoundHalfUp)
+				require.True(t, ok)
+				require.Equal(t, (a*b+d/2)/d, half.Int64())
+			}
+		}
+	}
+}
+
+func TestMulDivFullDoesNotMutateInputs(t *testing.T) {
+	a, b, d := big.NewInt(7), big.NewInt(3), big.NewInt(2)
+	for _, r := range []Rounding{RoundDown, RoundUp, RoundHalfUp} {
+		v, ok := MulDivFull(a, b, d, r)
+		require.True(t, ok)
+		require.NotSame(t, a, v)
+		require.NotSame(t, b, v)
+		require.NotSame(t, d, v)
+		require.Equal(t, int64(7), a.Int64())
+		require.Equal(t, int64(3), b.Int64())
+		require.Equal(t, int64(2), d.Int64())
+	}
+	v, ok := MulDivFull(a, a, a, RoundUp)
+	require.True(t, ok)
+	require.Equal(t, int64(7), v.Int64())
+	require.Equal(t, int64(7), a.Int64())
+}
+
+func TestBigMin(t *testing.T) {
+	for a := int64(-5); a <= 5; a++ {
+		for b := int64(-5); b <= 5; b++ {
+			want := a
+			if b < a {
+				want = b
+			}
+			x, y := big.NewInt(a), big.NewInt(b)
+			v := BigMin(x, y)
+			require.Equal(t, want, v.Int64())
+			require.NotSame(t, x, v)
+			require.NotSame(t, y, v)
+			v.SetInt64(99)
+			require.Equal(t, a, x.Int64())
+			require.Equal(t, b, y.Int64())
+		}
+	}
+	require.Equal(t, "0", BigMin(nil, big.NewInt(3)).String())
+	require.Equal(t, "-3", BigMin(nil, big.NewInt(-3)).String())
+	require.Equal(t, "0", BigMin(big.NewInt(1), nil).String())
+	require.Equal(t, "0", BigMin(nil, nil).String())
+	x := big.NewInt(4)
+	v := BigMin(x, x)
+	require.NotSame(t, x, v)
+	require.Equal(t, "4", v.String())
+}

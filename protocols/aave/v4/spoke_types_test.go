@@ -346,3 +346,31 @@ func TestSpokeIntentRequestsValidate(t *testing.T) {
 		require.EqualError(t, tc.err, tc.want, tc.name)
 	}
 }
+
+func TestUserPositionValidate(t *testing.T) {
+	var nilPosition *UserPosition
+	require.ErrorIs(t, nilPosition.Validate(), bind.ErrInvalidRequest)
+
+	p := NewUserPosition(big.NewInt(3), big.NewInt(1), big.NewInt(-7), big.NewInt(0), 9)
+	require.NoError(t, p.Validate())
+
+	q := *p
+	q.DrawnShares = nil
+	require.ErrorIs(t, q.Validate(), bind.ErrInvalidRequest)
+
+	q = *p
+	q.PremiumShares = big.NewInt(-1)
+	require.ErrorIs(t, q.Validate(), bind.ErrInvalidRequest)
+
+	q = *p
+	q.SuppliedShares = new(big.Int).Lsh(big.NewInt(1), 256)
+	require.ErrorIs(t, q.Validate(), bind.ErrInvalidRequest)
+
+	q = *p
+	q.PremiumOffsetRay = new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 255), big.NewInt(1))
+	require.NoError(t, q.Validate())
+	q.PremiumOffsetRay = new(big.Int).Lsh(big.NewInt(1), 255)
+	require.ErrorIs(t, q.Validate(), bind.ErrInvalidRequest)
+	q.PremiumOffsetRay = nil
+	require.ErrorIs(t, q.Validate(), bind.ErrInvalidRequest)
+}

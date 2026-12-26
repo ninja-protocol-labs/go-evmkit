@@ -442,6 +442,31 @@ func NewUserPosition(drawnShares, premiumShares, premiumOffsetRay, suppliedShare
 	}
 }
 
+// Validate checks that the shares are set uint256 values and the premium offset is a set int256.
+func (p *UserPosition) Validate() error {
+	if p == nil {
+		return fmt.Errorf("%w: position is nil", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(p.DrawnShares, 256) {
+		return fmt.Errorf("%w: drawn shares %v are not a uint256", bind.ErrInvalidRequest, p.DrawnShares)
+	}
+
+	if !ops.IsUint(p.PremiumShares, 256) {
+		return fmt.Errorf("%w: premium shares %v are not a uint256", bind.ErrInvalidRequest, p.PremiumShares)
+	}
+
+	if !ops.IsInt(p.PremiumOffsetRay, 256) {
+		return fmt.Errorf("%w: premium offset %v is not an int256", bind.ErrInvalidRequest, p.PremiumOffsetRay)
+	}
+
+	if !ops.IsUint(p.SuppliedShares, 256) {
+		return fmt.Errorf("%w: supplied shares %v are not a uint256", bind.ErrInvalidRequest, p.SuppliedShares)
+	}
+
+	return nil
+}
+
 // UserAccountData mirrors ISpoke.UserAccountData, where values are 1e26 per USD, TotalDebtValueRay is a further RAY up, and HealthFactor is WAD.
 type UserAccountData struct {
 	RiskPremium           *big.Int
