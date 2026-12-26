@@ -147,6 +147,7 @@ type AaveV4AddressBook struct {
 	Deployment            string
 	Hubs                  []AaveV4Hub
 	Spokes                []AaveV4Spoke
+	TokenizationSpokes    []AaveV4TokenizationSpoke
 	LiquidationLogic      string
 	NativeTokenGateway    string
 	SignatureGateway      string
@@ -164,6 +165,11 @@ type AaveV4Spoke struct {
 	Name   string
 	Spoke  string
 	Oracle string
+}
+
+type AaveV4TokenizationSpoke struct {
+	Name              string
+	TokenizationSpoke string
 }
 
 type ArbitrumAddressBook struct {
