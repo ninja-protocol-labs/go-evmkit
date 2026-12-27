@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core"
+	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
 // go test -run '^$' -fuzz '^FuzzScaledRoundingBrackets$' -fuzztime=10s ./protocols/aave/v3
@@ -86,8 +87,8 @@ func FuzzCalculateUserAccountDataInvariants(f *testing.F) {
 	f.Fuzz(func(t *testing.T, rev, cfgA, priceA, balA, cfgB, priceB, debtB uint64, flags uint8) {
 		ray := new(big.Int).Exp(big.NewInt(10), big.NewInt(27), nil)
 		positions := []AccountPosition{
-			{Configuration: NewReserveConfiguration(new(big.Int).SetUint64(cfgA & (1<<56 - 1))), Price: new(big.Int).SetUint64(priceA), Collateral: flags&1 == 1, Borrowing: flags&2 == 2, ScaledBalance: new(big.Int).SetUint64(balA), NormalizedIncome: ray, ScaledVariableDebt: new(big.Int).SetUint64(balA / 3), NormalizedVariableDebt: ray},
-			{Configuration: NewReserveConfiguration(new(big.Int).SetUint64(cfgB & (1<<56 - 1))), Price: new(big.Int).SetUint64(priceB), Collateral: flags&4 == 4, Borrowing: flags&8 == 8, ScaledBalance: new(big.Int).SetUint64(debtB / 2), NormalizedIncome: ray, ScaledVariableDebt: new(big.Int).SetUint64(debtB), NormalizedVariableDebt: ray},
+			{Asset: types.NewAddressFromBig(big.NewInt(1)), Configuration: NewReserveConfiguration(new(big.Int).SetUint64(cfgA & (1<<56 - 1))), Price: new(big.Int).SetUint64(priceA), Collateral: flags&1 == 1, Borrowing: flags&2 == 2, ScaledBalance: new(big.Int).SetUint64(balA), NormalizedIncome: ray, ScaledVariableDebt: new(big.Int).SetUint64(balA / 3), NormalizedVariableDebt: ray},
+			{Asset: types.NewAddressFromBig(big.NewInt(2)), Configuration: NewReserveConfiguration(new(big.Int).SetUint64(cfgB & (1<<56 - 1))), Price: new(big.Int).SetUint64(priceB), Collateral: flags&4 == 4, Borrowing: flags&8 == 8, ScaledBalance: new(big.Int).SetUint64(debtB / 2), NormalizedIncome: ray, ScaledVariableDebt: new(big.Int).SetUint64(debtB), NormalizedVariableDebt: ray},
 		}
 		if flags&16 == 16 {
 			(&positions[0]).EMode = &AccountEMode{LTV: uint16(cfgB), LiquidationThreshold: uint16(cfgB >> 16), Collateral: flags&32 == 32, LTVZero: flags&64 == 64, Isolated: flags&128 == 128}

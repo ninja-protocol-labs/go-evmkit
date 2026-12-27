@@ -525,6 +525,7 @@ func (s *MathSuite) Test08AccountDataAfterSupply() {
 		debt, err := NormalizedVariableDebt(s.revision, d, head.Timestamp)
 		s.Require().NoError(err)
 		positions = append(positions, AccountPosition{
+			Asset:                  list[i].Copy(),
 			Configuration:          NewReserveConfiguration(d.Configuration),
 			Price:                  price,
 			Collateral:             collateral,
@@ -613,6 +614,7 @@ func (s *MathSuite) Test09BorrowMatchesPrediction() {
 			sv = new(big.Int).Add(sv, minted)
 		}
 		positions = append(positions, AccountPosition{
+			Asset:                  asset.Copy(),
 			Configuration:          NewReserveConfiguration(pre.Configuration),
 			Price:                  price,
 			Collateral:             asset.Equal(s.wrapped),
@@ -690,6 +692,7 @@ func (s *MathSuite) Test10AccountDataAfterInterest() {
 		s.Require().Zero(chainSupplied.Cmp(supplied), "%s supplied: predicted %s, chain %s", list[i], supplied, chainSupplied)
 		s.Require().Zero(chainOwed.Cmp(owed), "%s owed: predicted %s, chain %s", list[i], owed, chainOwed)
 		positions = append(positions, AccountPosition{
+			Asset:                  list[i].Copy(),
 			Configuration:          NewReserveConfiguration(d.Configuration),
 			Price:                  price,
 			Collateral:             collateral,

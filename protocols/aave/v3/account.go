@@ -6,6 +6,7 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
+	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
 // AccountEMode is the user's eMode category as one position sees it: Collateral when the reserve is in its collateral bitmap (v3.2+) or asset category (v3.0-v3.1).
@@ -18,7 +19,9 @@ type AccountEMode struct {
 }
 
 // AccountPosition is one reserve the user supplies as collateral or borrows, with what GenericLogic.calculateUserAccountData reads for it.
+// Asset is the reserve's underlying asset, so a list can hold each reserve once.
 type AccountPosition struct {
+	Asset                  *types.Address
 	Configuration          *ReserveConfiguration
 	Price                  *big.Int
 	Collateral             bool
@@ -33,17 +36,26 @@ type AccountPosition struct {
 
 // CalculateUserAccountData returns getUserAccountData for positions at revision, where active rows need a configuration and a nonzero index behind a nonzero balance.
 // EMode is nil outside eMode, and Price is the category price where v3.0-v3.1 overrides it; collateral or debt priced at zero is rejected instead of reading as no value.
+// An active row needs its Asset, each asset may appear once, and every row must be read at one block.
 func CalculateUserAccountData(revision uint64, positions []AccountPosition) (*UserAccountData, error) {
 	if revision == 0 {
 		return nil, fmt.Errorf("aavev3: calculateUserAccountData: %w: revision 0 is not a Pool revision", core.ErrInvalidRequest)
 	}
 	collateral, debt, ltvSum, ltSum := new(big.Int), new(big.Int), new(big.Int), new(big.Int)
 	empty := true
+	seen := make(map[types.Address]struct{}, len(positions))
 	for i := range positions {
 		if !positions[i].Collateral && !positions[i].Borrowing {
 			continue
 		}
 		empty = false
+		if positions[i].Asset == nil {
+			return nil, fmt.Errorf("aavev3: calculateUserAccountData: position %d: %w: asset is nil", i, core.ErrInvalidRequest)
+		}
+		if _, ok := seen[*positions[i].Asset]; ok {
+			return nil, fmt.Errorf("aavev3: calculateUserAccountData: position %d: %w: asset %s repeats", i, core.ErrInvalidRequest, positions[i].Asset)
+		}
+		seen[*positions[i].Asset] = struct{}{}
 		if !ops.IsUint(positions[i].Price, 256) {
 			return nil, fmt.Errorf("aavev3: calculateUserAccountData: position %d: %w: price %v is not a uint256", i, core.ErrInvalidRequest, positions[i].Price)
 		}

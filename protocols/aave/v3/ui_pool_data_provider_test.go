@@ -627,6 +627,7 @@ func (s *UiPoolDataProviderSuite) Test13PositionsByReserveIDMatchAccountData() {
 			debt, err := NormalizedVariableDebt(revision, r, block.Timestamp)
 			s.Require().NoError(err)
 			pos := AccountPosition{
+				Asset:                  &s.assets[i],
 				Configuration:          NewReserveConfiguration(r.Configuration),
 				Price:                  prices[i],
 				Collateral:             collateral,
