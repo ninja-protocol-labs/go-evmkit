@@ -2,6 +2,7 @@ package v4
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math/big"
 	"os"
@@ -308,7 +309,7 @@ func TestCalculateUserAccountData(t *testing.T) {
 		Price:    big.NewInt(1e8),
 		Asset:    &HubAssetState{DrawnIndex: ray, AddedAssets: big.NewInt(0), AddedShares: big.NewInt(0)},
 	}})
-	require.ErrorIs(t, err, ErrMathReverts)
+	require.ErrorIs(t, err, core.ErrInvalidRequest)
 
 	_, err = CalculateUserAccountData([]AccountReserve{{Status: NewUserReserveStatus(true, false)}})
 	require.ErrorIs(t, err, core.ErrInvalidRequest)
@@ -460,6 +461,9 @@ func TestMathMatchesSolidity(t *testing.T) {
 	require.NoError(t, json.Unmarshal(raw, &g))
 	require.Len(t, g.Cases, 2550)
 
+	slotMin := new(big.Int).Neg(new(big.Int).Lsh(big.NewInt(1), 199))
+	slotMax := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 199), big.NewInt(1))
+	var outOfSlot, unpriced, accounts int
 	for i, c := range g.Cases {
 		name := fmt.Sprintf("case %d %s", i, c.Kind)
 		var got []string
@@ -599,6 +603,22 @@ func TestMathMatchesSolidity(t *testing.T) {
 				}
 			}
 			a, err := CalculateUserAccountData(rs)
+			var wide, zero bool
+			for _, r := range c.In.Reserves {
+				wide = wide || r.Supplied.BitLen() > 120 || r.DrawnShares.BitLen() > 120 || r.PremiumShares.BitLen() > 120 || r.Offset.Cmp(slotMin) < 0 || r.Offset.Cmp(slotMax) > 0
+				zero = zero || ((r.Coll || r.Borrow) && r.Price.Sign() == 0)
+			}
+			if wide {
+				require.ErrorIs(t, err, core.ErrInvalidRequest, name)
+				outOfSlot++
+				continue
+			}
+			if zero {
+				require.True(t, errors.Is(err, ErrInvalidPrice) || errors.Is(err, ErrMathReverts), name)
+				unpriced++
+				continue
+			}
+			accounts++
 			if err != nil {
 				require.ErrorIs(t, err, ErrMathReverts, name)
 				got = []string{"REVERT"}
@@ -650,4 +670,95 @@ func TestMathMatchesSolidity(t *testing.T) {
 		}
 		require.Equal(t, c.Out, got, name)
 	}
+	require.Equal(t, 70, outOfSlot)
+	require.Equal(t, 3, unpriced)
+	require.Equal(t, 327, accounts)
+}
+
+func TestCalculateUserAccountDataRejectsUnpricedAndUnriskedReserves(t *testing.T) {
+	ray := new(big.Int).Exp(big.NewInt(10), big.NewInt(27), nil)
+	maxHF := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1))
+
+	for _, tc := range []struct {
+		coll, borrow bool
+		price        *big.Int
+		risk         *big.Int
+		err          error
+	}{
+		{true, true, big.NewInt(1e8), big.NewInt(500), nil},
+		{false, true, big.NewInt(0), big.NewInt(500), ErrInvalidPrice},
+		{true, false, big.NewInt(0), big.NewInt(500), ErrInvalidPrice},
+		{true, true, nil, big.NewInt(500), core.ErrInvalidRequest},
+		{true, true, big.NewInt(-1), big.NewInt(500), core.ErrInvalidRequest},
+		{false, false, big.NewInt(0), big.NewInt(500), nil},
+		{true, true, big.NewInt(1e8), nil, core.ErrInvalidRequest},
+		{true, true, big.NewInt(1e8), big.NewInt(-1), core.ErrInvalidRequest},
+		{true, true, big.NewInt(1e8), big.NewInt(0), nil},
+		{true, true, big.NewInt(1e8), big.NewInt(1<<24 - 1), nil},
+		{true, true, big.NewInt(1e8), big.NewInt(1 << 24), core.ErrInvalidRequest},
+	} {
+		acc, err := CalculateUserAccountData([]AccountReserve{{
+			Status:   NewUserReserveStatus(tc.coll, tc.borrow),
+			Reserve:  &Reserve{Decimals: 6, CollateralRisk: tc.risk},
+			Position: NewUserPosition(big.NewInt(50e6), big.NewInt(0), big.NewInt(0), big.NewInt(100e6), 0),
+			Config:   NewDynamicReserveConfig(8000, 0, 0),
+			Price:    tc.price,
+			Asset:    &HubAssetState{DrawnIndex: ray, AddedAssets: big.NewInt(100e6), AddedShares: big.NewInt(100e6)},
+		}})
+		if tc.err != nil {
+			require.Nil(t, acc, "%+v", tc)
+			require.ErrorIs(t, err, tc.err, "%+v", tc)
+			continue
+		}
+		require.NoError(t, err, "%+v", tc)
+		if tc.borrow {
+			require.Equal(t, "1600000000000000000", acc.HealthFactor.String(), "%+v", tc)
+			require.Equal(t, tc.risk.String(), acc.RiskPremium.String(), "%+v", tc)
+			continue
+		}
+		require.Equal(t, maxHF, acc.HealthFactor)
+		require.Zero(t, acc.BorrowCount.Sign())
+	}
+}
+
+func TestHubAssetStatePreviewsRejectNilState(t *testing.T) {
+	var nilState *HubAssetState
+	noIndex := &HubAssetState{AddedAssets: big.NewInt(1), AddedShares: big.NewInt(1)}
+	empty := &HubAssetState{DrawnIndex: new(big.Int).Exp(big.NewInt(10), big.NewInt(27), nil), AddedAssets: big.NewInt(0), AddedShares: big.NewInt(0)}
+
+	for name, preview := range map[string]func(s *HubAssetState, x *big.Int) (*big.Int, error){
+		"previewAddByAssets":     (*HubAssetState).PreviewAddByAssets,
+		"previewAddByShares":     (*HubAssetState).PreviewAddByShares,
+		"previewRemoveByAssets":  (*HubAssetState).PreviewRemoveByAssets,
+		"previewRemoveByShares":  (*HubAssetState).PreviewRemoveByShares,
+		"previewDrawByAssets":    (*HubAssetState).PreviewDrawByAssets,
+		"previewDrawByShares":    (*HubAssetState).PreviewDrawByShares,
+		"previewRestoreByAssets": (*HubAssetState).PreviewRestoreByAssets,
+		"previewRestoreByShares": (*HubAssetState).PreviewRestoreByShares,
+	} {
+		v, err := preview(nilState, big.NewInt(1))
+		require.Nil(t, v, name)
+		require.ErrorIs(t, err, core.ErrInvalidRequest, name)
+		require.ErrorContains(t, err, "aavev4: "+name+": ", name)
+
+		v, err = preview(empty, big.NewInt(1_000_000))
+		require.NoError(t, err, name)
+		require.Equal(t, "1000000", v.String(), name)
+	}
+
+	for name, preview := range map[string]func(s *HubAssetState, x *big.Int) (*big.Int, error){
+		"previewDrawByAssets":    (*HubAssetState).PreviewDrawByAssets,
+		"previewDrawByShares":    (*HubAssetState).PreviewDrawByShares,
+		"previewRestoreByAssets": (*HubAssetState).PreviewRestoreByAssets,
+		"previewRestoreByShares": (*HubAssetState).PreviewRestoreByShares,
+	} {
+		v, err := preview(noIndex, big.NewInt(1))
+		require.Nil(t, v, name)
+		require.ErrorIs(t, err, core.ErrInvalidRequest, name)
+		require.False(t, errors.Is(err, ErrMathReverts), name)
+	}
+
+	v, err := noIndex.PreviewAddByAssets(big.NewInt(1))
+	require.NoError(t, err)
+	require.Equal(t, "1", v.String())
 }

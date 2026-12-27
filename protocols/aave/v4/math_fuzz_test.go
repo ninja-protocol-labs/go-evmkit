@@ -127,9 +127,13 @@ func FuzzAccountAndLiquidationNeverPanic(f *testing.F) {
 			Asset:    asset,
 		}})
 		if err != nil {
-			require.True(t, errors.Is(err, ErrMathReverts) || errors.Is(err, core.ErrInvalidRequest))
+			require.True(t, errors.Is(err, ErrMathReverts) || errors.Is(err, core.ErrInvalidRequest) || errors.Is(err, ErrInvalidPrice))
+			if price.Sign() == 0 && supplied.BitLen() <= 120 && drawn.BitLen() <= 120 {
+				require.ErrorIs(t, err, ErrInvalidPrice)
+			}
 			return
 		}
+		require.Positive(t, price.Sign())
 		if acc.TotalCollateralValue.Sign() > 0 {
 			require.Zero(t, acc.AvgCollateralFactor.Cmp(new(big.Int).Mul(big.NewInt(int64(cf)), big.NewInt(1e14))))
 		}

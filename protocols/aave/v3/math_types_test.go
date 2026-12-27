@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 )
 
 func TestInterestRejectsOutOfRangeInputs(t *testing.T) {
@@ -445,6 +446,7 @@ func TestMathMatchesSolidity(t *testing.T) {
 	require.Len(t, g.Versions, 7)
 	require.Len(t, g.Cases, 1363)
 
+	var unpriced, accounts int
 	for _, v := range g.Versions {
 		require.Len(t, v.Results, len(g.Cases), v.Source)
 		for i := range g.Cases {
@@ -502,6 +504,17 @@ func TestMathMatchesSolidity(t *testing.T) {
 					}
 				}
 				acct, err = CalculateUserAccountData(v.Revision, positions)
+				if err != nil && strings.Contains(err.Error(), "priced at zero") {
+					require.ErrorIs(t, err, core.ErrInvalidRequest, name)
+					zero := false
+					for _, r := range c.Reserves {
+						zero = zero || ((r.Collateral || r.Borrowing) && r.Price.Sign() == 0)
+					}
+					require.True(t, zero, name)
+					unpriced++
+					continue
+				}
+				accounts++
 			default:
 				t.Fatalf("%s: unknown kind", name)
 			}
@@ -523,5 +536,46 @@ func TestMathMatchesSolidity(t *testing.T) {
 				acct.HealthFactor.String(),
 			}, " "), name)
 		}
+	}
+	require.Equal(t, 601, unpriced)
+	require.Equal(t, 1226, accounts)
+}
+
+func TestCalculateUserAccountDataRejectsZeroPricedBalances(t *testing.T) {
+	ray := new(big.Int).Exp(big.NewInt(10), big.NewInt(27), nil)
+	weth := NewReserveConfiguration(new(big.Int).SetUint64(8000 | 8250<<16 | 18<<48 | 1<<56))
+	usdc := NewReserveConfiguration(new(big.Int).SetUint64(7500 | 7800<<16 | 6<<48 | 1<<56))
+	ether := new(big.Int).Exp(big.NewInt(10), big.NewInt(18), nil)
+	maxHF := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1))
+
+	for _, tc := range []struct {
+		wethPrice, usdcPrice *big.Int
+		debt                 *big.Int
+		message              string
+	}{
+		{big.NewInt(2000_00000000), big.NewInt(1_00000000), big.NewInt(1000_000000), ""},
+		{big.NewInt(2000_00000000), big.NewInt(0), big.NewInt(1000_000000), "position 1: invalid request: debt 1000000000 is priced at zero"},
+		{big.NewInt(0), big.NewInt(1_00000000), big.NewInt(1000_000000), "position 0: invalid request: collateral 1000000000000000000 is priced at zero"},
+		{big.NewInt(2000_00000000), big.NewInt(0), big.NewInt(0), ""},
+	} {
+		acc, err := CalculateUserAccountData(revisionDirectionalRounding, []AccountPosition{
+			{Configuration: weth, Price: tc.wethPrice, Collateral: true, ScaledBalance: ether, NormalizedIncome: ray},
+			{Configuration: usdc, Price: tc.usdcPrice, Borrowing: true, ScaledVariableDebt: tc.debt, NormalizedVariableDebt: ray},
+		})
+		if tc.message != "" {
+			require.Nil(t, acc, tc.message)
+			require.ErrorIs(t, err, core.ErrInvalidRequest, tc.message)
+			require.EqualError(t, err, "aavev3: calculateUserAccountData: "+tc.message)
+			continue
+		}
+		require.NoError(t, err)
+		require.Equal(t, "200000000000", acc.TotalCollateralBase.String())
+		if tc.debt.Sign() == 0 {
+			require.Zero(t, acc.TotalDebtBase.Sign())
+			require.Equal(t, maxHF, acc.HealthFactor)
+			continue
+		}
+		require.Equal(t, "100000000000", acc.TotalDebtBase.String())
+		require.Equal(t, "1650000000000000000", acc.HealthFactor.String())
 	}
 }

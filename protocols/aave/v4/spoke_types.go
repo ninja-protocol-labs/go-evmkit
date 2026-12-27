@@ -442,26 +442,26 @@ func NewUserPosition(drawnShares, premiumShares, premiumOffsetRay, suppliedShare
 	}
 }
 
-// Validate checks that the shares are set uint256 values and the premium offset is a set int256.
+// Validate checks that the shares are set and fit their uint120 slots and the premium offset fits its int200 slot, as ISpoke.UserPosition stores them.
 func (p *UserPosition) Validate() error {
 	if p == nil {
 		return fmt.Errorf("%w: position is nil", bind.ErrInvalidRequest)
 	}
 
-	if !ops.IsUint(p.DrawnShares, 256) {
-		return fmt.Errorf("%w: drawn shares %v are not a uint256", bind.ErrInvalidRequest, p.DrawnShares)
+	if !ops.IsUint(p.DrawnShares, 120) {
+		return fmt.Errorf("%w: drawn shares %v are not a uint120", bind.ErrInvalidRequest, p.DrawnShares)
 	}
 
-	if !ops.IsUint(p.PremiumShares, 256) {
-		return fmt.Errorf("%w: premium shares %v are not a uint256", bind.ErrInvalidRequest, p.PremiumShares)
+	if !ops.IsUint(p.PremiumShares, 120) {
+		return fmt.Errorf("%w: premium shares %v are not a uint120", bind.ErrInvalidRequest, p.PremiumShares)
 	}
 
-	if !ops.IsInt(p.PremiumOffsetRay, 256) {
-		return fmt.Errorf("%w: premium offset %v is not an int256", bind.ErrInvalidRequest, p.PremiumOffsetRay)
+	if !ops.IsInt(p.PremiumOffsetRay, 200) {
+		return fmt.Errorf("%w: premium offset %v is not an int200", bind.ErrInvalidRequest, p.PremiumOffsetRay)
 	}
 
-	if !ops.IsUint(p.SuppliedShares, 256) {
-		return fmt.Errorf("%w: supplied shares %v are not a uint256", bind.ErrInvalidRequest, p.SuppliedShares)
+	if !ops.IsUint(p.SuppliedShares, 120) {
+		return fmt.Errorf("%w: supplied shares %v are not a uint120", bind.ErrInvalidRequest, p.SuppliedShares)
 	}
 
 	return nil

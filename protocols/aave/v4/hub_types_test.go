@@ -114,13 +114,40 @@ func TestHubAssetValidate(t *testing.T) {
 	require.ErrorIs(t, b.Validate(), bind.ErrInvalidRequest)
 
 	b = *a
-	b.DrawnIndex = new(big.Int).Lsh(big.NewInt(1), 256)
+	b.DrawnIndex = new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 120), big.NewInt(1))
+	require.NoError(t, b.Validate())
+	b.DrawnIndex = new(big.Int).Lsh(big.NewInt(1), 120)
+	require.ErrorIs(t, b.Validate(), bind.ErrInvalidRequest)
+
+	for _, set := range []func(b *HubAsset, v *big.Int){
+		func(b *HubAsset, v *big.Int) { b.Liquidity = v },
+		func(b *HubAsset, v *big.Int) { b.RealizedFees = v },
+		func(b *HubAsset, v *big.Int) { b.AddedShares = v },
+		func(b *HubAsset, v *big.Int) { b.Swept = v },
+		func(b *HubAsset, v *big.Int) { b.DrawnShares = v },
+		func(b *HubAsset, v *big.Int) { b.PremiumShares = v },
+	} {
+		b = *a
+		set(&b, new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 120), big.NewInt(1)))
+		require.NoError(t, b.Validate())
+		set(&b, new(big.Int).Lsh(big.NewInt(1), 120))
+		require.ErrorIs(t, b.Validate(), bind.ErrInvalidRequest)
+	}
+
+	b = *a
+	b.DeficitRay = new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 200), big.NewInt(1))
+	require.NoError(t, b.Validate())
+	b.DeficitRay = new(big.Int).Lsh(big.NewInt(1), 200)
 	require.ErrorIs(t, b.Validate(), bind.ErrInvalidRequest)
 
 	b = *a
-	b.PremiumOffsetRay = new(big.Int).Neg(new(big.Int).Lsh(big.NewInt(1), 255))
+	b.PremiumOffsetRay = new(big.Int).Neg(new(big.Int).Lsh(big.NewInt(1), 199))
 	require.NoError(t, b.Validate())
-	b.PremiumOffsetRay = new(big.Int).Lsh(big.NewInt(1), 255)
+	b.PremiumOffsetRay = new(big.Int).Sub(b.PremiumOffsetRay, big.NewInt(1))
+	require.ErrorIs(t, b.Validate(), bind.ErrInvalidRequest)
+	b.PremiumOffsetRay = new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 199), big.NewInt(1))
+	require.NoError(t, b.Validate())
+	b.PremiumOffsetRay = new(big.Int).Lsh(big.NewInt(1), 199)
 	require.ErrorIs(t, b.Validate(), bind.ErrInvalidRequest)
 	b.PremiumOffsetRay = nil
 	require.ErrorIs(t, b.Validate(), bind.ErrInvalidRequest)

@@ -362,14 +362,26 @@ func TestUserPositionValidate(t *testing.T) {
 	q.PremiumShares = big.NewInt(-1)
 	require.ErrorIs(t, q.Validate(), bind.ErrInvalidRequest)
 
-	q = *p
-	q.SuppliedShares = new(big.Int).Lsh(big.NewInt(1), 256)
-	require.ErrorIs(t, q.Validate(), bind.ErrInvalidRequest)
+	for _, set := range []func(q *UserPosition, v *big.Int){
+		func(q *UserPosition, v *big.Int) { q.DrawnShares = v },
+		func(q *UserPosition, v *big.Int) { q.PremiumShares = v },
+		func(q *UserPosition, v *big.Int) { q.SuppliedShares = v },
+	} {
+		q = *p
+		set(&q, new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 120), big.NewInt(1)))
+		require.NoError(t, q.Validate())
+		set(&q, new(big.Int).Lsh(big.NewInt(1), 120))
+		require.ErrorIs(t, q.Validate(), bind.ErrInvalidRequest)
+	}
 
 	q = *p
-	q.PremiumOffsetRay = new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 255), big.NewInt(1))
+	q.PremiumOffsetRay = new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 199), big.NewInt(1))
 	require.NoError(t, q.Validate())
-	q.PremiumOffsetRay = new(big.Int).Lsh(big.NewInt(1), 255)
+	q.PremiumOffsetRay = new(big.Int).Lsh(big.NewInt(1), 199)
+	require.ErrorIs(t, q.Validate(), bind.ErrInvalidRequest)
+	q.PremiumOffsetRay = new(big.Int).Neg(new(big.Int).Lsh(big.NewInt(1), 199))
+	require.NoError(t, q.Validate())
+	q.PremiumOffsetRay = new(big.Int).Sub(q.PremiumOffsetRay, big.NewInt(1))
 	require.ErrorIs(t, q.Validate(), bind.ErrInvalidRequest)
 	q.PremiumOffsetRay = nil
 	require.ErrorIs(t, q.Validate(), bind.ErrInvalidRequest)

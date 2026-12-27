@@ -279,7 +279,7 @@ func UserTotalDebt(position *UserPosition, drawnIndex *big.Int) (*big.Int, error
 	return t, nil
 }
 
-// CalculateUserAccountData returns getUserAccountData from the user's reserves like the Spoke: collateral rounded down, debt at full precision, health factor max without debt and risk premium weighted lowest risk first.
+// CalculateUserAccountData returns getUserAccountData from the user's reserves like the Spoke: collateral rounded down, debt at full precision, health factor max without debt and risk premium weighted lowest risk first; a collateral or borrowed reserve priced at zero fails with ErrInvalidPrice as the oracle reverts.
 func CalculateUserAccountData(reserves []AccountReserve) (*UserAccountData, error) {
 	for i := range reserves {
 		if err := (&reserves[i]).Validate(); err != nil {
@@ -289,6 +289,9 @@ func CalculateUserAccountData(reserves []AccountReserve) (*UserAccountData, erro
 	acc := NewUserAccountData(new(big.Int), new(big.Int), nil, new(big.Int), new(big.Int), new(big.Int), new(big.Int))
 	var list []*big.Int
 	for i, r := range reserves {
+		if (r.Status.UsingAsCollateral || r.Status.Borrowing) && !ops.BigIsPositive(r.Price) {
+			return nil, fmt.Errorf("aavev4: userAccountData: %w: reserve %d has price %v", ErrInvalidPrice, i, r.Price)
+		}
 		if r.Status.UsingAsCollateral && r.Config.CollateralFactor > 0 && r.Position.SuppliedShares.Sign() > 0 {
 			a, err := ToAssetsDown(r.Position.SuppliedShares, r.Asset.AddedAssets, r.Asset.AddedShares)
 			if err != nil {
@@ -298,9 +301,12 @@ func CalculateUserAccountData(reserves []AccountReserve) (*UserAccountData, erro
 			if err != nil {
 				return nil, err
 			}
-			risk := ops.BigOrZero(r.Reserve.CollateralRisk)
+			if !ops.IsUint(r.Reserve.CollateralRisk, 24) {
+				return nil, fmt.Errorf("aavev4: userAccountData: %w: collateral risk %v of reserve %d is not a uint24", core.ErrInvalidRequest, r.Reserve.CollateralRisk, i)
+			}
+			risk := r.Reserve.CollateralRisk
 			w := new(big.Int).Mul(ops.BigFromUint(r.Config.CollateralFactor), v)
-			if !ops.IsUint(acc.TotalCollateralValue.Add(acc.TotalCollateralValue, v), 256) || risk.Cmp(maxKey) >= 0 || v.Cmp(maxValue) >= 0 || !ops.IsUint(w, 256) || !ops.IsUint(acc.AvgCollateralFactor.Add(acc.AvgCollateralFactor, w), 256) {
+			if !ops.IsUint(acc.TotalCollateralValue.Add(acc.TotalCollateralValue, v), 256) || v.Cmp(maxValue) >= 0 || !ops.IsUint(w, 256) || !ops.IsUint(acc.AvgCollateralFactor.Add(acc.AvgCollateralFactor, w), 256) {
 				return nil, fmt.Errorf("aavev4: userAccountData: %w: collateral reserve %d with risk %s and value %s overflows", ErrMathReverts, i, risk, v)
 			}
 			list = append(list, new(big.Int).Or(new(big.Int).Lsh(new(big.Int).Sub(maxKey, risk), 224), v))

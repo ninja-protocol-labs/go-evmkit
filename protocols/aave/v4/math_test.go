@@ -295,7 +295,7 @@ func (s *MathSuite) Test02UserMathMatchesViews() {
 	ctx := s.T().Context()
 	assets := map[string]*HubAssetState{}
 	prices := map[string]*big.Int{}
-	users, empty, reserves, views, bonuses := 0, 0, 0, 0, 0
+	users, empty, reserves, views, bonuses, unpriced := 0, 0, 0, 0, 0, 0
 
 	s.T().Logf("Math %s Test02UserMathMatchesViews Result", s.Label)
 	s.T().Logf("\tblock %d timestamp %d", s.block, s.timestamp)
@@ -382,6 +382,17 @@ func (s *MathSuite) Test02UserMathMatchesViews() {
 			s.Require().Zero(acc.TotalDebtValueRay.Cmp(spokeAcc.TotalDebtValueRay), "user %s debt %s vs spoke %s", user, acc.TotalDebtValueRay, spokeAcc.TotalDebtValueRay)
 			s.Require().Zero(acc.ActiveCollateralCount.Cmp(spokeAcc.ActiveCollateralCount), "user %s collateral count", user)
 			s.Require().Zero(acc.BorrowCount.Cmp(spokeAcc.BorrowCount), "user %s borrow count", user)
+			for j := range list {
+				if !list[j].Status.Borrowing {
+					continue
+				}
+				zeroed := slices.Clone(list)
+				zeroed[j].Price = big.NewInt(0)
+				_, err := CalculateUserAccountData(zeroed)
+				s.Require().ErrorIs(err, ErrInvalidPrice, "user %s reserve %d priced at zero", user, ids[j])
+				unpriced++
+				break
+			}
 
 			for j, i := range ids {
 				if (&list[j]).Config.CollateralFactor == 0 {
@@ -411,5 +422,5 @@ func (s *MathSuite) Test02UserMathMatchesViews() {
 			users++
 		}
 	}
-	s.T().Logf("\tsummary: %d users (%d without positions) over %d user reserves on %d spokes, %d per-reserve views, %d account data and %d liquidation bonuses match wei for wei at block %d, 0 mismatches", users, empty, reserves, len(s.spokes), views, users, bonuses, s.block)
+	s.T().Logf("\tsummary: %d users (%d without positions) over %d user reserves on %d spokes, %d per-reserve views, %d account data and %d liquidation bonuses match wei for wei at block %d, 0 mismatches; %d borrowers with a debt price zeroed fail with ErrInvalidPrice", users, empty, reserves, len(s.spokes), views, users, bonuses, s.block, unpriced)
 }
