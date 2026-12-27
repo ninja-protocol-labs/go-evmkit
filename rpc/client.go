@@ -9,9 +9,13 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"net/url"
+	"reflect"
 	"time"
+
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 )
 
 // Option configures a DefaultClient.
@@ -46,6 +50,16 @@ func WithRetry(maxRetries int, backoff func(attempt int) time.Duration) Option {
 	}
 }
 
+// DefaultMaxResponseBytes caps a response body when WithMaxResponseBytes is not given; 128 MiB fits debug traces and large getLogs pages.
+const DefaultMaxResponseBytes = 128 << 20
+
+// WithMaxResponseBytes caps how many body bytes a response may carry; a larger body fails with ErrResponseTooLarge, and n <= 0 fails every call.
+func WithMaxResponseBytes(n int64) Option {
+	return func(c *DefaultClient) {
+		c.maxResponse = n
+	}
+}
+
 // ExponentialBackoff returns a WithRetry backoff doubling from base, every wait including the first capped at limit.
 func ExponentialBackoff(base, limit time.Duration) func(attempt int) time.Duration {
 	return func(attempt int) time.Duration {
@@ -70,20 +84,22 @@ var _ Client = (*DefaultClient)(nil)
 
 // DefaultClient is a stateless JSON-RPC client over HTTP, safe for concurrent use.
 type DefaultClient struct {
-	url        string
-	cli        *http.Client
-	timeout    time.Duration
-	headers    http.Header
-	maxRetries int
-	backoff    func(attempt int) time.Duration
+	url         string
+	cli         *http.Client
+	timeout     time.Duration
+	headers     http.Header
+	maxRetries  int
+	backoff     func(attempt int) time.Duration
+	maxResponse int64
 }
 
 // NewClient returns a DefaultClient that sends requests to url.
 func NewClient(url string, opts ...Option) *DefaultClient {
 	c := &DefaultClient{
-		url:     url,
-		timeout: 15 * time.Second,
-		headers: make(http.Header),
+		url:         url,
+		timeout:     15 * time.Second,
+		headers:     make(http.Header),
+		maxResponse: DefaultMaxResponseBytes,
 	}
 	c.headers.Set("Content-Type", "application/json")
 
@@ -97,6 +113,9 @@ func NewClient(url string, opts ...Option) *DefaultClient {
 }
 
 func (c *DefaultClient) do(ctx context.Context, body []byte) ([]byte, error) {
+	if c.maxResponse <= 0 {
+		return nil, fmt.Errorf("rpc: %w: max response bytes %d is not positive", core.ErrInvalidRequest, c.maxResponse)
+	}
 	var lastErr error
 	for attempt := 0; ; attempt++ {
 		respBytes, retryable, err := c.doOnce(ctx, body)
@@ -122,6 +141,7 @@ func (c *DefaultClient) do(ctx context.Context, body []byte) ([]byte, error) {
 }
 
 // doOnce sends body once and reports whether a failure is retryable (network errors, HTTP 429/5xx); errors name only the URL's host, never its path or query.
+// It reads at most maxResponse bytes, so an oversized 2xx body fails with ErrResponseTooLarge and an oversized error body is kept truncated.
 func (c *DefaultClient) doOnce(ctx context.Context, body []byte) ([]byte, bool, error) {
 	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, c.url, bytes.NewReader(body))
 	if err != nil {
@@ -143,12 +163,23 @@ func (c *DefaultClient) doOnce(ctx context.Context, body []byte) ([]byte, bool, 
 		_ = httpResp.Body.Close()
 	}()
 
-	respBytes, err := io.ReadAll(httpResp.Body)
+	limit := c.maxResponse
+	if limit < math.MaxInt64 {
+		limit++
+	}
+	respBytes, err := io.ReadAll(io.LimitReader(httpResp.Body, limit))
 	if err != nil {
 		return nil, true, fmt.Errorf("rpc: read http response: %w", err)
 	}
+	over := int64(len(respBytes)) > c.maxResponse
+	if over {
+		respBytes = respBytes[:c.maxResponse]
+	}
 	if c.isError(httpResp.StatusCode) {
 		return nil, c.isRetryable(httpResp.StatusCode), &statusError{code: httpResp.StatusCode, body: respBytes}
+	}
+	if over {
+		return nil, false, fmt.Errorf("%w: http status %d: over %d bytes", ErrResponseTooLarge, httpResp.StatusCode, c.maxResponse)
 	}
 	return respBytes, false, nil
 }
@@ -177,11 +208,7 @@ func (c *DefaultClient) Call(ctx context.Context, e Element) error {
 
 	var resp response
 	if err = json.Unmarshal(b, &resp); err != nil {
-		msg := string(b)
-		if len(msg) > maxErrorBody {
-			msg = fmt.Sprintf("%s... (%d bytes)", msg[:maxErrorBody], len(b))
-		}
-		return fmt.Errorf("rpc: decode response: %w: %s", err, msg)
+		return fmt.Errorf("rpc: decode response: %w (%d bytes)", err, len(b))
 	}
 	if err = resp.check(e.Method, e.ID); err != nil {
 		return err
@@ -193,19 +220,15 @@ func (c *DefaultClient) Call(ctx context.Context, e Element) error {
 		return nil
 	}
 	if err = json.Unmarshal(resp.Result, e.Result); err != nil {
-		msg := string(resp.Result)
-		if len(msg) > maxErrorBody {
-			msg = fmt.Sprintf("%s... (%d bytes)", msg[:maxErrorBody], len(resp.Result))
-		}
-		return fmt.Errorf("rpc: decode result for %s: %w: %s", e.Method, err, msg)
+		return fmt.Errorf("rpc: decode result for %s: %w (%d bytes)", e.Method, err, len(resp.Result))
 	}
 	return nil
 }
 
-// Batch sends elems as one JSON-RPC batch and decodes each result into its Element by ID; IDs must be unique.
-// Every response is checked before any result is written, but a later decode error can leave earlier results written.
-func (c *DefaultClient) Batch(ctx context.Context, elems Elements) error {
-	n := elems.Len()
+// Batch sends es as one JSON-RPC batch and decodes each result into its Element by ID; IDs must be unique and every Result a non-nil pointer or nil.
+// Each result is decoded into a shallow copy of its destination and copied back only when every element succeeded, so a failed Batch leaves the destinations themselves unchanged.
+func (c *DefaultClient) Batch(ctx context.Context, es Elements) error {
+	n := es.Len()
 	if n == 0 {
 		return nil
 	}
@@ -213,11 +236,11 @@ func (c *DefaultClient) Batch(ctx context.Context, elems Elements) error {
 	reqs := make([]request, n)
 	seen := make(map[string]struct{}, n)
 	for i := range n {
-		if _, dup := seen[elems[i].ID]; dup {
-			return fmt.Errorf("%w: %q", ErrDuplicateID, elems[i].ID)
+		if _, dup := seen[es[i].ID]; dup {
+			return fmt.Errorf("%w: %q", ErrDuplicateID, es[i].ID)
 		}
-		seen[elems[i].ID] = struct{}{}
-		reqs[i] = elems[i].toRequest()
+		seen[es[i].ID] = struct{}{}
+		reqs[i] = es[i].toRequest()
 	}
 
 	reqBody, err := json.Marshal(reqs)
@@ -249,16 +272,12 @@ func (c *DefaultClient) Batch(ctx context.Context, elems Elements) error {
 			}
 			return fmt.Errorf("rpc: batch: %w", single.Error)
 		}
-		msg := string(respBytes)
-		if len(msg) > maxErrorBody {
-			msg = fmt.Sprintf("%s... (%d bytes)", msg[:maxErrorBody], len(respBytes))
-		}
-		return fmt.Errorf("rpc: decode batch response: %w: %s", err, msg)
+		return fmt.Errorf("rpc: decode batch response: %w (%d bytes)", err, len(respBytes))
 	}
 
 	methods := make(map[string]string, n)
 	for i := range n {
-		methods[elems.GetID(i)] = elems.GetMethod(i)
+		methods[es.GetID(i)] = es.GetMethod(i)
 	}
 	byID := make(map[string]response, len(resps))
 	for _, resp := range resps {
@@ -286,27 +305,35 @@ func (c *DefaultClient) Batch(ctx context.Context, elems Elements) error {
 	}
 
 	for i := range n {
-		id := elems.GetID(i)
+		id := es.GetID(i)
 		resp, ok := byID[id]
 		if !ok {
-			return fmt.Errorf("%w: batch: missing response for %s (id %q)", ErrInvalidResponse, elems.GetMethod(i), id)
+			return fmt.Errorf("%w: batch: missing response for %s (id %q)", ErrInvalidResponse, es.GetMethod(i), id)
 		}
 		if resp.Error != nil {
-			return fmt.Errorf("rpc: %s: %w", elems.GetMethod(i), resp.Error)
+			return fmt.Errorf("rpc: %s: %w", es.GetMethod(i), resp.Error)
 		}
 	}
 
+	vals := make([]reflect.Value, n)
 	for i := range n {
-		resp := byID[elems.GetID(i)]
-		if elems.GetResult(i) == nil {
+		dst := es.GetResult(i)
+		if dst == nil {
 			continue
 		}
-		if err = json.Unmarshal(resp.Result, elems.GetResult(i)); err != nil {
-			msg := string(resp.Result)
-			if len(msg) > maxErrorBody {
-				msg = fmt.Sprintf("%s... (%d bytes)", msg[:maxErrorBody], len(resp.Result))
-			}
-			return fmt.Errorf("rpc: decode result for %s: %w: %s", elems.GetMethod(i), err, msg)
+		v := reflect.ValueOf(dst)
+		if v.Kind() != reflect.Pointer || v.IsNil() {
+			return fmt.Errorf("rpc: %s: %w: result is %T, not a non-nil pointer", es.GetMethod(i), core.ErrInvalidRequest, dst)
+		}
+		vals[i] = reflect.New(v.Type().Elem())
+		vals[i].Elem().Set(v.Elem())
+		if err = json.Unmarshal(byID[es.GetID(i)].Result, vals[i].Interface()); err != nil {
+			return fmt.Errorf("rpc: decode result for %s: %w (%d bytes)", es.GetMethod(i), err, len(byID[es.GetID(i)].Result))
+		}
+	}
+	for i := range n {
+		if vals[i].IsValid() {
+			reflect.ValueOf(es.GetResult(i)).Elem().Set(vals[i].Elem())
 		}
 	}
 	return nil
@@ -357,12 +384,12 @@ func (r *response) check(method, id string) error {
 	if err := r.envelope(); err != nil {
 		return fmt.Errorf("%w: %s: %w", ErrInvalidResponse, method, err)
 	}
-	got, ok := r.id()
-	if ok && got != id {
-		return fmt.Errorf("%w: %s: id %q, want %q", ErrInvalidResponse, method, got, id)
+	rid, ok := r.id()
+	if ok && rid != id {
+		return fmt.Errorf("%w: %s: id %q, not %q", ErrInvalidResponse, method, rid, id)
 	}
 	if !ok && (r.Error == nil || (len(r.ID) != 0 && string(r.ID) != "null")) {
-		return fmt.Errorf("%w: %s: id %s, want %q", ErrInvalidResponse, method, cmp.Or(string(r.ID), "missing"), id)
+		return fmt.Errorf("%w: %s: id %s, not %q", ErrInvalidResponse, method, cmp.Or(string(r.ID), "missing"), id)
 	}
 	return nil
 }
