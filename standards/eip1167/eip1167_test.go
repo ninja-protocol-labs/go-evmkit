@@ -299,11 +299,12 @@ func (s *EIP1167Suite) Test05GetCloneElementBatch() {
 	freshElem, err := GetCloneElement("fresh", opts, NewGetCloneRequest(eoa), &fresh)
 	s.Require().NoError(err)
 	var nonceHex string
-	elems := rpc.Elements{}
-	elems.With(cloneElem)
-	elems.With(implementationElem)
-	elems.With(freshElem)
-	elems.With(rpc.ETHGetTransactionCount("nonce", s.from.String(), rpc.BlockTagLatest, &nonceHex))
+	elems := rpc.NewElements(
+		cloneElem,
+		implementationElem,
+		freshElem,
+		rpc.ETHGetTransactionCount("nonce", s.from.String(), rpc.BlockTagLatest, &nonceHex),
+	)
 	s.Require().NoError(s.client.Batch(s.ctx, elems))
 
 	s.Require().True(clone.Implementation.Equal(s.implementation))

@@ -275,10 +275,11 @@ func (s *NodeInterfaceSuite) Test07L1ComponentElementBatchesAtAPinnedBlock() {
 	secondElem, err := GasEstimateL1ComponentElement("second", pinned, NewGasEstimateL1ComponentRequest(s.nodeInterface, s.recipient, false, []byte{0x01, 0x02}), &second)
 	s.Require().NoError(err)
 	var chainIDHex string
-	elems := rpc.Elements{}
-	elems.With(firstElem)
-	elems.With(rpc.ETHChainID("chainId", &chainIDHex))
-	elems.With(secondElem)
+	elems := rpc.NewElements(
+		firstElem,
+		rpc.ETHChainID("chainId", &chainIDHex),
+		secondElem,
+	)
 	s.Require().NoError(s.client.Batch(s.ctx, elems))
 	single, err := s.ni.GasEstimateL1Component(s.ctx, pinned, NewGasEstimateL1ComponentRequest(s.nodeInterface, s.recipient, false, []byte{0x01, 0x02}))
 	s.Require().NoError(err)

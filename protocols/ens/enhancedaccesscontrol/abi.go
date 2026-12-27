@@ -1,9 +1,11 @@
 package enhancedaccesscontrol
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"math/big"
+	"slices"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
@@ -27,6 +29,16 @@ func RoleBitmap(nybbles ...uint) (*big.Int, error) {
 		bitmap.SetBit(bitmap, int(4*nybble), 1)
 	}
 	return bitmap, nil
+}
+
+// AllRoles returns a fresh EACBaseRolesLib.ALL_ROLES (0x1111…1111): bit 0 of all 64 nybbles, every role and admin role.
+func AllRoles() *big.Int {
+	return new(big.Int).SetBytes(bytes.Repeat([]byte{0x11}, 32))
+}
+
+// AdminRoles returns a fresh EACBaseRolesLib.ADMIN_ROLES (0x1111…0000): bit 0 of the upper 32 nybbles, every admin role.
+func AdminRoles() *big.Int {
+	return new(big.Int).SetBytes(slices.Concat(bytes.Repeat([]byte{0x11}, 16), make([]byte, 16)))
 }
 
 // MustRoleBitmap is RoleBitmap for constant nybbles and panics past MaxNybble.

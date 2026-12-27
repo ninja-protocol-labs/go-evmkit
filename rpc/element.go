@@ -134,8 +134,9 @@ func (e Element) toRequest() request {
 // Elements is a batch of Element, sent together as one JSON-RPC batch request.
 type Elements []Element
 
-func NewElements() Elements {
-	return Elements{}
+// NewElements returns a batch holding elems in order; add more with With.
+func NewElements(elems ...Element) Elements {
+	return append(Elements{}, elems...)
 }
 
 // With appends elem and returns the receiver, for chaining.

@@ -16,7 +16,7 @@ import (
 )
 
 func TestETHSimulateV1Params(t *testing.T) {
-	payload := &SimulateRequest{}
+	payload := NewSimulateRequest()
 	var result []SimulatedBlock
 
 	e := ETHSimulateV1("1", payload, "0x10", &result)
@@ -54,17 +54,10 @@ func TestClientSendsSimulateV1PayloadAndDecodesBlocks(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	payload := &SimulateRequest{
-		BlockStateCalls: []SimulateBlock{{
-			BlockOverrides: &BlockOverrides{Number: &number, Time: &timestamp, BaseFeePerGas: big.NewInt(7)},
-			StateOverrides: override,
-			Calls: []CallArgs{
-				*NewCallArgs(owner.String(), "", "0x095ea7b3").WithTo(token.String()),
-				*NewCallArgs(owner.String(), "", "0x23b872dd").WithTo(token.String()),
-			},
-		}},
-		TraceTransfers: true,
-	}
+	payload := NewSimulateRequest(*NewSimulateBlock(
+		*NewCallArgs(owner.String(), "", "0x095ea7b3").WithTo(token.String()),
+		*NewCallArgs(owner.String(), "", "0x23b872dd").WithTo(token.String()),
+	).WithBlockOverrides(NewBlockOverrides().WithNumber(number).WithTime(timestamp).WithBaseFeePerGas(big.NewInt(7))).WithStateOverrides(override)).WithTraceTransfers()
 	var result []SimulatedBlock
 	require.NoError(t, NewClient(srv.URL).Call(t.Context(), ETHSimulateV1("sim", payload, BlockTagLatest, &result)))
 
@@ -110,30 +103,29 @@ func TestClientSendsSimulateV1PayloadAndDecodesBlocks(t *testing.T) {
 
 func TestBlockOverridesEncodeSetFieldsOnly(t *testing.T) {
 	number, timestamp, gasLimit := uint64(16), uint64(1_700_000_000), uint64(30_000_000)
-	data, err := jsonv2.Marshal(&BlockOverrides{
-		Number:        &number,
-		Time:          &timestamp,
-		GasLimit:      &gasLimit,
-		FeeRecipient:  types.MustNewAddressFromHex("0x95222290dd7278aa3ddd389cc1e1d165cc4bafe5"),
-		PrevRandao:    types.MustNewHashFromHex("0x2222222222222222222222222222222222222222222222222222222222222222"),
-		BaseFeePerGas: big.NewInt(1_000_000_000),
-		BlobBaseFee:   big.NewInt(1),
-		Withdrawals:   []core.Withdrawal{{Index: 1, ValidatorIndex: 2, Address: types.MustNewAddressFromHex("0xb9d7934878b5fb9610b3fe8a5e441e8fad7e293f"), Amount: 3}},
-	})
+	data, err := jsonv2.Marshal(NewBlockOverrides().
+		WithNumber(number).
+		WithTime(timestamp).
+		WithGasLimit(gasLimit).
+		WithFeeRecipient(types.MustNewAddressFromHex("0x95222290dd7278aa3ddd389cc1e1d165cc4bafe5")).
+		WithPrevRandao(types.MustNewHashFromHex("0x2222222222222222222222222222222222222222222222222222222222222222")).
+		WithBaseFeePerGas(big.NewInt(1_000_000_000)).
+		WithBlobBaseFee(big.NewInt(1)).
+		WithWithdrawals([]core.Withdrawal{{Index: 1, ValidatorIndex: 2, Address: types.MustNewAddressFromHex("0xb9d7934878b5fb9610b3fe8a5e441e8fad7e293f"), Amount: 3}}))
 	require.NoError(t, err)
 	require.JSONEq(t, `{"number":"0x10","time":"0x6553f100","gasLimit":"0x1c9c380","feeRecipient":"0x95222290DD7278Aa3Ddd389Cc1E1d165CC4BAfe5","prevRandao":"0x2222222222222222222222222222222222222222222222222222222222222222","baseFeePerGas":"0x3b9aca00","blobBaseFee":"0x1","withdrawals":[{"index":"0x1","validatorIndex":"0x2","address":"0xB9D7934878B5FB9610B3fE8A5e441e8fad7E293f","amount":"0x3"}]}`, string(data))
 
-	data, err = jsonv2.Marshal(&BlockOverrides{})
+	data, err = jsonv2.Marshal(NewBlockOverrides())
 	require.NoError(t, err)
 	require.JSONEq(t, `{}`, string(data))
 
-	data, err = jsonv2.Marshal(&SimulateRequest{BlockStateCalls: []SimulateBlock{{Calls: []CallArgs{}}}})
+	data, err = jsonv2.Marshal(NewSimulateRequest(*NewSimulateBlock()))
 	require.NoError(t, err)
 	require.JSONEq(t, `{"blockStateCalls":[{"calls":[]}]}`, string(data))
 
-	_, err = jsonv2.Marshal(&BlockOverrides{BaseFeePerGas: big.NewInt(-1)})
+	_, err = jsonv2.Marshal(NewBlockOverrides().WithBaseFeePerGas(big.NewInt(-1)))
 	require.ErrorContains(t, err, "rpc: blockOverrides: baseFeePerGas: ")
-	_, err = jsonv2.Marshal(&BlockOverrides{Withdrawals: []core.Withdrawal{{Amount: 1}}})
+	_, err = jsonv2.Marshal(NewBlockOverrides().WithWithdrawals([]core.Withdrawal{{Amount: 1}}))
 	require.ErrorContains(t, err, "rpc: blockOverrides: withdrawals[0]: address is nil")
 }
 
@@ -171,4 +163,28 @@ func TestSimulatedBlockAcceptsErrorWithoutCode(t *testing.T) {
 	require.Equal(t, []byte{0xfb, 0x8f, 0x41, 0xb2}, b.Calls[0].ReturnData)
 	require.Equal(t, &ResponseError{Message: "execution reverted"}, b.Calls[0].Error)
 	require.True(t, b.Calls[0].Error.Reverted())
+}
+
+func TestSimulateConstructorsSetEveryField(t *testing.T) {
+	number, timestamp := uint64(16), uint64(1_700_000_000)
+	override := NewStateOverride()
+	overrides := NewBlockOverrides().WithNumber(number).WithTime(timestamp)
+	calls := []CallArgs{*NewCallArgs("", "", "0x01"), *NewCallArgs("", "", "0x02")}
+	block := NewSimulateBlock(calls...).WithBlockOverrides(overrides).WithStateOverrides(override)
+	calls[0].Data = "0xff"
+
+	require.Equal(t, &SimulateBlock{BlockOverrides: overrides, StateOverrides: override, Calls: []CallArgs{*NewCallArgs("", "", "0x01"), *NewCallArgs("", "", "0x02")}}, block)
+
+	blocks := []SimulateBlock{*block, *NewSimulateBlock()}
+	payload := NewSimulateRequest(blocks...).WithTraceTransfers().WithValidation().WithReturnFullTransactions()
+	blocks[1].Calls = calls
+
+	require.Equal(t, &SimulateRequest{
+		BlockStateCalls:        []SimulateBlock{*block, {Calls: []CallArgs{}}},
+		TraceTransfers:         true,
+		Validation:             true,
+		ReturnFullTransactions: true,
+	}, payload)
+	require.Equal(t, &SimulateRequest{BlockStateCalls: []SimulateBlock{}}, NewSimulateRequest())
+	require.Equal(t, &BlockOverrides{}, NewBlockOverrides())
 }

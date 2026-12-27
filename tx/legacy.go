@@ -199,6 +199,15 @@ func NewLegacyTxBuilder() *LegacyTxBuilder {
 
 // Build resolves every field cfg leaves nil in one batch and returns the unsigned transaction.
 func (b *LegacyTxBuilder) Build(ctx context.Context, cfg Configurator, cli rpc.Client) (core.Transaction, error) {
+	v, err := b.BuildLegacy(ctx, cfg, cli)
+	if err != nil {
+		return nil, err
+	}
+	return v, nil
+}
+
+// BuildLegacy is Build returning the concrete *core.LegacyTx.
+func (b *LegacyTxBuilder) BuildLegacy(ctx context.Context, cfg Configurator, cli rpc.Client) (*core.LegacyTx, error) {
 	lc, ok := cfg.(*LegacyTxConfigurator)
 	if !ok {
 		return nil, fmt.Errorf("tx: legacy builder: %w: %T", ErrConfiguratorMismatch, cfg)

@@ -184,10 +184,12 @@ func SimulateElement(id string, opts *SimulateOptions, calls []SimulateCall, res
 		}
 	}
 
-	payload := &rpc.SimulateRequest{
-		BlockStateCalls: []rpc.SimulateBlock{{StateOverrides: opts.StateOverride, Calls: params}},
-		TraceTransfers:  opts.TraceTransfers,
-		Validation:      opts.Validation,
+	payload := rpc.NewSimulateRequest(*rpc.NewSimulateBlock(params...).WithStateOverrides(opts.StateOverride))
+	if opts.TraceTransfers {
+		payload.WithTraceTransfers()
+	}
+	if opts.Validation {
+		payload.WithValidation()
 	}
 
 	block := opts.Block

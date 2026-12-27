@@ -286,3 +286,54 @@ func TestLegacyGasPriceBufferScalesOnlyTheMarketPrice(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "1000", txn.(*core.LegacyTx).GasPrice.String())
 }
+
+func TestBuildDynamicFeeReturnsConcreteTx(t *testing.T) {
+	from := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	to := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+	cfg := NewDynamicFeeTxConfigurator(from, to, big.NewInt(3), []byte{0xab}).
+		WithChainID(big.NewInt(8453)).WithNonce(5).WithGasLimit(21_000).WithGasTipCap(big.NewInt(7)).WithGasFeeCap(big.NewInt(1000))
+
+	dyn, err := NewDynamicFeeTxBuilder().BuildDynamicFee(t.Context(), cfg, mocks.NewClient(t))
+	require.NoError(t, err)
+	require.Zero(t, big.NewInt(8453).Cmp(dyn.ChainID))
+	require.Equal(t, uint64(5), dyn.Nonce)
+	require.Equal(t, uint64(21_000), dyn.GasLimit)
+	require.Zero(t, big.NewInt(7).Cmp(dyn.GasTipCap))
+	require.Zero(t, big.NewInt(1000).Cmp(dyn.GasFeeCap))
+	require.True(t, dyn.To.Equal(to))
+	require.Zero(t, big.NewInt(3).Cmp(dyn.Value))
+	require.Equal(t, []byte{0xab}, dyn.Data)
+
+	packed, err := NewDynamicFeeTxBuilder().Build(t.Context(), cfg, mocks.NewClient(t))
+	require.NoError(t, err)
+	require.Equal(t, dyn, packed)
+
+	packed, err = NewDynamicFeeTxBuilder().Build(t.Context(), NewLegacyTxConfigurator(from, to, nil, nil), mocks.NewClient(t))
+	require.ErrorIs(t, err, ErrConfiguratorMismatch)
+	require.Nil(t, packed)
+}
+
+func TestBuildLegacyReturnsConcreteTx(t *testing.T) {
+	from := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	to := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+	cfg := NewLegacyTxConfigurator(from, to, big.NewInt(3), []byte{0xab}).
+		WithChainID(big.NewInt(56)).WithNonce(9).WithGasLimit(21_000).WithGasPrice(big.NewInt(300))
+
+	lg, err := NewLegacyTxBuilder().BuildLegacy(t.Context(), cfg, mocks.NewClient(t))
+	require.NoError(t, err)
+	require.Zero(t, big.NewInt(56).Cmp(lg.ChainID))
+	require.Equal(t, uint64(9), lg.Nonce)
+	require.Equal(t, uint64(21_000), lg.GasLimit)
+	require.Zero(t, big.NewInt(300).Cmp(lg.GasPrice))
+	require.True(t, lg.To.Equal(to))
+	require.Zero(t, big.NewInt(3).Cmp(lg.Value))
+	require.Equal(t, []byte{0xab}, lg.Data)
+
+	packed, err := NewLegacyTxBuilder().Build(t.Context(), cfg, mocks.NewClient(t))
+	require.NoError(t, err)
+	require.Equal(t, lg, packed)
+
+	packed, err = NewLegacyTxBuilder().Build(t.Context(), NewDynamicFeeTxConfigurator(from, to, nil, nil), mocks.NewClient(t))
+	require.ErrorIs(t, err, ErrConfiguratorMismatch)
+	require.Nil(t, packed)
+}

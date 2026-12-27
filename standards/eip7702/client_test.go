@@ -194,9 +194,10 @@ func TestGetDelegationElementBatchesWithNonce(t *testing.T) {
 
 	e, err := GetDelegationElement("delegation", nil, NewGetDelegationRequest(account), &code)
 	require.NoError(t, err)
-	elems := rpc.Elements{}
-	elems.With(e)
-	elems.With(rpc.ETHGetTransactionCount("nonce", account.String(), rpc.BlockTagLatest, &nonceHex))
+	elems := rpc.NewElements(
+		e,
+		rpc.ETHGetTransactionCount("nonce", account.String(), rpc.BlockTagLatest, &nonceHex),
+	)
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, got rpc.Elements) error {

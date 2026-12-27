@@ -236,6 +236,15 @@ func NewDynamicFeeTxBuilder() *DynamicFeeTxBuilder {
 
 // Build resolves every field cfg leaves nil in one batch and returns the unsigned transaction.
 func (b *DynamicFeeTxBuilder) Build(ctx context.Context, cfg Configurator, cli rpc.Client) (core.Transaction, error) {
+	v, err := b.BuildDynamicFee(ctx, cfg, cli)
+	if err != nil {
+		return nil, err
+	}
+	return v, nil
+}
+
+// BuildDynamicFee is Build returning the concrete *core.DynamicFeeTx.
+func (b *DynamicFeeTxBuilder) BuildDynamicFee(ctx context.Context, cfg Configurator, cli rpc.Client) (*core.DynamicFeeTx, error) {
 	dc, ok := cfg.(*DynamicFeeTxConfigurator)
 	if !ok {
 		return nil, fmt.Errorf("tx: dynamic fee builder: %w: %T", ErrConfiguratorMismatch, cfg)

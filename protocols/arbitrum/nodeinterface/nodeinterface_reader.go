@@ -329,9 +329,10 @@ func (r *NodeInterfaceReader) AuthorizationPosterGas(ctx context.Context, opts *
 	if err != nil {
 		return 0, fmt.Errorf("nodeinterface: authorizationPosterGas: %w", err)
 	}
-	elems := rpc.Elements{}
-	elems.With(baseElem)
-	elems.With(authElem)
+	elems := rpc.NewElements(
+		baseElem,
+		authElem,
+	)
 
 	for attempt := 0; ; attempt++ {
 		if err := r.c.Batch(ctx, elems); err != nil {
