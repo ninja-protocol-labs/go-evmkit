@@ -274,7 +274,7 @@ func Slice(elem Type) Type {
 // non-negative.
 func Array(elem Type, size int) (Type, error) {
 	if size < 0 {
-		return Type{}, fmt.Errorf("%w: got %d", ErrInvalidArraySize, size)
+		return Type{}, fmt.Errorf("%w: %d", ErrInvalidArraySize, size)
 	}
 	return Type{
 		Kind: KindArray,
@@ -321,7 +321,7 @@ func (s Selector) Equal(o Selector) bool {
 // ParseSelector reads the leading 4-byte selector of b.
 func ParseSelector(b []byte) (Selector, error) {
 	if len(b) < 4 {
-		return Selector{}, fmt.Errorf("%w: selector needs 4 bytes, got %d", ErrByteLengthMismatch, len(b))
+		return Selector{}, fmt.Errorf("%w: selector is %d bytes, not 4", ErrByteLengthMismatch, len(b))
 	}
 	return Selector(b[:4]), nil
 }

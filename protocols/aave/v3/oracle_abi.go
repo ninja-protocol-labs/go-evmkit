@@ -82,10 +82,10 @@ func EncodeGetAssetsPrices(assets []types.Address) ([]byte, error) {
 // DecodeGetAssetsPrices decodes the return data of getAssetsPrices, rejecting any reply that is not its canonical ABI encoding.
 func DecodeGetAssetsPrices(data []byte) ([]*big.Int, error) {
 	if len(data) < 64 {
-		return nil, fmt.Errorf("aavev3: decodeGetAssetsPrices: %d bytes, want at least 64", len(data))
+		return nil, fmt.Errorf("aavev3: decodeGetAssetsPrices: %d bytes, less than 64", len(data))
 	}
 	if offset := new(big.Int).SetBytes(data[:32]); !ops.BigEq(offset, big.NewInt(32)) {
-		return nil, fmt.Errorf("aavev3: decodeGetAssetsPrices: array offset %s, want 32", offset)
+		return nil, fmt.Errorf("aavev3: decodeGetAssetsPrices: array offset %s, not 32", offset)
 	}
 	elems, err := getAssetsPricesFn.DecodeSingleReturn[[]any](data)
 	if err != nil {

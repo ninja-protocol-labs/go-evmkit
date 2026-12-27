@@ -106,7 +106,7 @@ func TestSignChecksSelfAuthorizationNonceWithoutFrom(t *testing.T) {
 		WithChainID(big.NewInt(1)).WithNonce(7).WithGasLimit(100_000).WithGasTipCap(big.NewInt(1)).WithGasFeeCap(big.NewInt(2))
 	signed, err := Sign(t.Context(), mocks.NewClient(t), cfg.Builder(), cfg, key)
 	require.ErrorIs(t, err, ErrAuthorizationNonce)
-	require.EqualError(t, err, "tx: sign: authorization 0: self-sponsored authorization nonce must follow the tx nonce and earlier self authorizations: nonce 7, want 8 (tx nonce 7)")
+	require.EqualError(t, err, "tx: sign: authorization 0: self-sponsored authorization nonce must follow the tx nonce and earlier self authorizations: nonce 7, not 8 (tx nonce 7)")
 	require.Nil(t, signed)
 
 	hash, err := Submit(t.Context(), mocks.NewClient(t), cfg.Builder(), cfg, key)

@@ -101,7 +101,7 @@ func EncodeSingleExecution(target *types.Address, value *big.Int, callData []byt
 // DecodeSingleExecution splits a CallTypeSingle executionCalldata into its target, value and callData.
 func DecodeSingleExecution(data []byte) (*Execution, error) {
 	if len(data) < 52 {
-		return nil, fmt.Errorf("erc7579: decodeSingleExecution: %d bytes, want at least 52", len(data))
+		return nil, fmt.Errorf("erc7579: decodeSingleExecution: %d bytes, less than 52", len(data))
 	}
 
 	return NewExecution(types.NewAddressFromBytes(data[:20]), new(big.Int).SetBytes(data[20:52]), bytes.Clone(data[52:])), nil
@@ -118,7 +118,7 @@ func EncodeDelegatecallExecution(target *types.Address, callData []byte) []byte 
 // DecodeDelegatecallExecution splits a CallTypeDelegatecall executionCalldata into its target and callData.
 func DecodeDelegatecallExecution(data []byte) (*types.Address, []byte, error) {
 	if len(data) < 20 {
-		return nil, nil, fmt.Errorf("erc7579: decodeDelegatecallExecution: %d bytes, want at least 20", len(data))
+		return nil, nil, fmt.Errorf("erc7579: decodeDelegatecallExecution: %d bytes, less than 20", len(data))
 	}
 
 	return types.NewAddressFromBytes(data[:20]), bytes.Clone(data[20:]), nil

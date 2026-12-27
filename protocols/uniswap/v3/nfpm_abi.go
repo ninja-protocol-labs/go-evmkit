@@ -294,7 +294,7 @@ func DecodeNfpmPositions(data []byte) (*Position, error) {
 		return nil, fmt.Errorf("uniswapv3: decodeNfpmPositions: %w", err)
 	}
 	if len(vals) != 12 {
-		return nil, fmt.Errorf("uniswapv3: decodeNfpmPositions: expected 12 return values, got %d", len(vals))
+		return nil, fmt.Errorf("uniswapv3: decodeNfpmPositions: %d return values, not 12", len(vals))
 	}
 	nonce, ok := vals[0].(*big.Int)
 	if !ok {
@@ -368,7 +368,7 @@ func DecodeNfpmMint(data []byte) (*big.Int, *big.Int, *big.Int, *big.Int, error)
 		return nil, nil, nil, nil, fmt.Errorf("uniswapv3: decodeNfpmMint: %w", err)
 	}
 	if len(vals) != 4 {
-		return nil, nil, nil, nil, fmt.Errorf("uniswapv3: decodeNfpmMint: expected 4 return values, got %d", len(vals))
+		return nil, nil, nil, nil, fmt.Errorf("uniswapv3: decodeNfpmMint: %d return values, not 4", len(vals))
 	}
 	tokenId, ok := vals[0].(*big.Int)
 	if !ok {
@@ -405,7 +405,7 @@ func DecodeIncreaseLiquidity(data []byte) (*big.Int, *big.Int, *big.Int, error) 
 		return nil, nil, nil, fmt.Errorf("uniswapv3: decodeIncreaseLiquidity: %w", err)
 	}
 	if len(vals) != 3 {
-		return nil, nil, nil, fmt.Errorf("uniswapv3: decodeIncreaseLiquidity: expected 3 return values, got %d", len(vals))
+		return nil, nil, nil, fmt.Errorf("uniswapv3: decodeIncreaseLiquidity: %d return values, not 3", len(vals))
 	}
 	liquidity, ok := vals[0].(*big.Int)
 	if !ok {
@@ -438,7 +438,7 @@ func DecodeDecreaseLiquidity(data []byte) (*big.Int, *big.Int, error) {
 		return nil, nil, fmt.Errorf("uniswapv3: decodeDecreaseLiquidity: %w", err)
 	}
 	if len(vals) != 2 {
-		return nil, nil, fmt.Errorf("uniswapv3: decodeDecreaseLiquidity: expected 2 return values, got %d", len(vals))
+		return nil, nil, fmt.Errorf("uniswapv3: decodeDecreaseLiquidity: %d return values, not 2", len(vals))
 	}
 	amount0, ok := vals[0].(*big.Int)
 	if !ok {
@@ -467,7 +467,7 @@ func DecodeNfpmCollect(data []byte) (*big.Int, *big.Int, error) {
 		return nil, nil, fmt.Errorf("uniswapv3: decodeNfpmCollect: %w", err)
 	}
 	if len(vals) != 2 {
-		return nil, nil, fmt.Errorf("uniswapv3: decodeNfpmCollect: expected 2 return values, got %d", len(vals))
+		return nil, nil, fmt.Errorf("uniswapv3: decodeNfpmCollect: %d return values, not 2", len(vals))
 	}
 	amount0, ok := vals[0].(*big.Int)
 	if !ok {
@@ -528,7 +528,7 @@ func DecodeMulticall(data []byte) ([][]byte, error) {
 		return nil, fmt.Errorf("uniswapv3: decodeMulticall: %w", err)
 	}
 	if len(vals) != 1 {
-		return nil, fmt.Errorf("uniswapv3: decodeMulticall: expected 1 return value, got %d", len(vals))
+		return nil, fmt.Errorf("uniswapv3: decodeMulticall: %d return values, not 1", len(vals))
 	}
 	elems, ok := vals[0].([]any)
 	if !ok {

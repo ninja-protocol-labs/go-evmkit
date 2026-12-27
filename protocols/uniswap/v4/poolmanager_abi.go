@@ -236,7 +236,7 @@ func DecodeModifyLiquidity(data []byte) (*BalanceDelta, *BalanceDelta, error) {
 		return nil, nil, fmt.Errorf("uniswapv4: decodeModifyLiquidity: unexpected decoded type for callerDelta: %T", vals[0])
 	}
 	if len(callerWord) != 32 {
-		return nil, nil, fmt.Errorf("uniswapv4: decodeModifyLiquidity: callerDelta: expected 32 bytes, got %d", len(callerWord))
+		return nil, nil, fmt.Errorf("uniswapv4: decodeModifyLiquidity: callerDelta: %d bytes, not 32", len(callerWord))
 	}
 	callerDelta := NewBalanceDelta(ops.SignedFromBytes(callerWord[:16]), ops.SignedFromBytes(callerWord[16:]))
 
@@ -245,7 +245,7 @@ func DecodeModifyLiquidity(data []byte) (*BalanceDelta, *BalanceDelta, error) {
 		return nil, nil, fmt.Errorf("uniswapv4: decodeModifyLiquidity: unexpected decoded type for feesAccrued: %T", vals[1])
 	}
 	if len(feesWord) != 32 {
-		return nil, nil, fmt.Errorf("uniswapv4: decodeModifyLiquidity: feesAccrued: expected 32 bytes, got %d", len(feesWord))
+		return nil, nil, fmt.Errorf("uniswapv4: decodeModifyLiquidity: feesAccrued: %d bytes, not 32", len(feesWord))
 	}
 	feesAccrued := NewBalanceDelta(ops.SignedFromBytes(feesWord[:16]), ops.SignedFromBytes(feesWord[16:]))
 
@@ -278,7 +278,7 @@ func DecodeSwap(data []byte) (*BalanceDelta, error) {
 		return nil, fmt.Errorf("uniswapv4: decodeSwap: %w", err)
 	}
 	if len(word) != 32 {
-		return nil, fmt.Errorf("uniswapv4: decodeSwap: expected 32 bytes, got %d", len(word))
+		return nil, fmt.Errorf("uniswapv4: decodeSwap: %d bytes, not 32", len(word))
 	}
 	return NewBalanceDelta(ops.SignedFromBytes(word[:16]), ops.SignedFromBytes(word[16:])), nil
 }
@@ -302,7 +302,7 @@ func DecodeDonate(data []byte) (*BalanceDelta, error) {
 		return nil, fmt.Errorf("uniswapv4: decodeDonate: %w", err)
 	}
 	if len(word) != 32 {
-		return nil, fmt.Errorf("uniswapv4: decodeDonate: expected 32 bytes, got %d", len(word))
+		return nil, fmt.Errorf("uniswapv4: decodeDonate: %d bytes, not 32", len(word))
 	}
 	return NewBalanceDelta(ops.SignedFromBytes(word[:16]), ops.SignedFromBytes(word[16:])), nil
 }

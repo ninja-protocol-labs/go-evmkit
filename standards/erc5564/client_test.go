@@ -105,3 +105,23 @@ func TestAnnounceRejectsBadInput(t *testing.T) {
 	err = NewERC5564AnnouncerReader(mocks.NewClient(t)).CallAnnounce(t.Context(), nil, NewAnnounceRequest(nil, big.NewInt(1), stealth, nil, []byte{0xbc}))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 }
+
+func TestNewCallsAnnouncerThroughClient(t *testing.T) {
+	announcer := types.MustNewAddressFromHex("0x55649E01B5Df198D18D95b5cc5051630cfD45564")
+	stealth := types.MustNewAddressFromHex("0x72D36c03d29929f81853e273670f82C40576A102")
+	calldata, err := EncodeAnnounce(big.NewInt(1), stealth, []byte{0x02}, []byte{0xbc})
+	require.NoError(t, err)
+	c := mocks.NewClient(t)
+	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		call := e.Params.([]any)[0].(*rpc.CallArgs)
+		require.Equal(t, announcer.String(), call.To)
+		require.Equal(t, encoding.Hex.EncodePrefixed(calldata), call.Data)
+		*e.Result.(*string) = "0x"
+		return nil
+	}).Once()
+
+	e := New(c)
+	require.NotNil(t, e.ERC5564AnnouncerReader)
+	require.NotNil(t, e.ERC5564AnnouncerWriter)
+	require.NoError(t, e.CallAnnounce(t.Context(), nil, NewAnnounceRequest(announcer, big.NewInt(1), stealth, []byte{0x02}, []byte{0xbc})))
+}

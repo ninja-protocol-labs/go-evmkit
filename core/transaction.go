@@ -1103,7 +1103,7 @@ func (tx *SetCodeTx) Validate(sender *types.Address) error {
 			return fmt.Errorf("authorization %d: %w: nonce %d, no nonce below 2^64-1 follows (tx nonce %d)", i, ErrAuthorizationNonce, tx.AuthList[i].Nonce, tx.Nonce)
 		}
 		if tx.AuthList[i].Nonce != selfNonce {
-			return fmt.Errorf("authorization %d: %w: nonce %d, want %d (tx nonce %d)", i, ErrAuthorizationNonce, tx.AuthList[i].Nonce, selfNonce, tx.Nonce)
+			return fmt.Errorf("authorization %d: %w: nonce %d, not %d (tx nonce %d)", i, ErrAuthorizationNonce, tx.AuthList[i].Nonce, selfNonce, tx.Nonce)
 		}
 		selfNonce++
 	}

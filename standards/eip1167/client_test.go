@@ -157,3 +157,23 @@ func TestGetCloneElementBatchesSeveralAddresses(t *testing.T) {
 	require.True(t, clone.Implementation.Equal(types.MustNewAddressFromHex("0xbebebebebebebebebebebebebebebebebebebebe")))
 	require.Nil(t, plain.Implementation)
 }
+
+func TestNewReadsClonesThroughClient(t *testing.T) {
+	contract := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	implementation := types.MustNewAddressFromHex("0xbebebebebebebebebebebebebebebebebebebebe")
+	code, err := EncodeRuntime(implementation, nil)
+	require.NoError(t, err)
+	c := mocks.NewClient(t)
+	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		raw, err := json.Marshal(encoding.Hex.EncodePrefixed(code))
+		require.NoError(t, err)
+		return json.Unmarshal(raw, e.Result)
+	}).Once()
+
+	e := New(c)
+	require.NotNil(t, e.EIP1167Reader)
+	v, err := e.GetClone(t.Context(), nil, NewGetCloneRequest(contract))
+	require.NoError(t, err)
+	require.True(t, v.Implementation.Equal(implementation))
+	require.Empty(t, v.Args)
+}

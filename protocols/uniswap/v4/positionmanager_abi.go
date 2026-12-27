@@ -420,7 +420,7 @@ func DecodeMulticall(data []byte) ([][]byte, error) {
 		return nil, fmt.Errorf("uniswapv4: decodeMulticall: %w", err)
 	}
 	if len(vals) != 1 {
-		return nil, fmt.Errorf("uniswapv4: decodeMulticall: expected 1 return value, got %d", len(vals))
+		return nil, fmt.Errorf("uniswapv4: decodeMulticall: %d return values, not 1", len(vals))
 	}
 	elems, ok := vals[0].([]any)
 	if !ok {

@@ -70,7 +70,7 @@ func ParseAddress(coinType uint64, text string) ([]byte, error) {
 				return nil, err
 			}
 			if formatted != text {
-				return nil, fmt.Errorf("%w: %q has a bad checksum, want %q", ErrInvalidAddress, text, formatted)
+				return nil, fmt.Errorf("%w: %q has a bad checksum, checksummed form %q", ErrInvalidAddress, text, formatted)
 			}
 		}
 		return data, nil
@@ -119,7 +119,7 @@ func ParseAddress(coinType uint64, text string) ([]byte, error) {
 			prefix, payload = cashAddrPrefix, lower
 		}
 		if prefix != cashAddrPrefix {
-			return nil, fmt.Errorf("%w: %q has prefix %q, want %q", ErrInvalidAddress, text, prefix, cashAddrPrefix)
+			return nil, fmt.Errorf("%w: %q has prefix %q, not %q", ErrInvalidAddress, text, prefix, cashAddrPrefix)
 		}
 		values := make([]byte, 0, len(prefix)+1+len(payload))
 		for i := range len(prefix) {
@@ -182,7 +182,7 @@ func ParseAddress(coinType uint64, text string) ([]byte, error) {
 		return nil, fmt.Errorf("%w: %q: %w", ErrInvalidAddress, text, err)
 	}
 	if len(data) != 21 {
-		return nil, fmt.Errorf("%w: %q decodes to %d bytes, want 21", ErrInvalidAddress, text, len(data))
+		return nil, fmt.Errorf("%w: %q decodes to %d bytes, not 21", ErrInvalidAddress, text, len(data))
 	}
 	if data[0] == versions.p2pkh {
 		return slices.Concat([]byte{0x76, 0xa9, 0x14}, data[1:], []byte{0x88, 0xac}), nil
@@ -198,7 +198,7 @@ func FormatAddress(coinType uint64, data []byte) (string, error) {
 	switch coinType {
 	case CoinTypeEthereum, CoinTypeEthereumClassic, CoinTypeRootstock:
 		if len(data) != 20 {
-			return "", fmt.Errorf("%w: %d bytes, want 20", ErrInvalidAddress, len(data))
+			return "", fmt.Errorf("%w: %d bytes, not 20", ErrInvalidAddress, len(data))
 		}
 		lower := encoding.Hex.Encode(data)
 		preimage := lower
@@ -226,7 +226,7 @@ func FormatAddress(coinType uint64, data []byte) (string, error) {
 
 	case CoinTypeBinance:
 		if len(data) != 20 {
-			return "", fmt.Errorf("%w: %d bytes, want 20", ErrInvalidAddress, len(data))
+			return "", fmt.Errorf("%w: %d bytes, not 20", ErrInvalidAddress, len(data))
 		}
 		text, err := encoding.Bech32.EncodeBytes("bnb", data)
 		if err != nil {

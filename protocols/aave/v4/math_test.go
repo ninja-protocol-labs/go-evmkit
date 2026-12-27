@@ -288,6 +288,9 @@ func (s *MathSuite) Test01HubMathMatchesViews() {
 			checked++
 		}
 	}
+	if checked == 0 {
+		s.T().Skipf("%s: no hub assets at block %d, nothing compared", s.Label, s.block)
+	}
 	s.T().Logf("\tsummary: %d assets and %d spoke listings across %d hubs recomputed from getAsset/getSpoke match every hub view wei for wei at block %d, 0 mismatches", checked, spokes, len(s.hubs), s.block)
 }
 
@@ -295,14 +298,14 @@ func (s *MathSuite) Test02UserMathMatchesViews() {
 	ctx := s.T().Context()
 	assets := map[string]*HubAssetState{}
 	prices := map[string]*big.Int{}
-	users, empty, reserves, views, bonuses, unpriced := 0, 0, 0, 0, 0, 0
+	users, empty, borrowers, reserves, views, bonuses, unpriced := 0, 0, 0, 0, 0, 0, 0
 
 	s.T().Logf("Math %s Test02UserMathMatchesViews Result", s.Label)
 	s.T().Logf("\tblock %d timestamp %d", s.block, s.timestamp)
 	for k, spoke := range s.spokes {
 		liq, err := s.s.GetLiquidationConfig(ctx, s.opts, NewSpokeRequest(spoke))
 		s.Require().NoError(err)
-		before := users
+		before, beforeEmpty, beforeBorrowers := users, empty, borrowers
 		s.T().Logf("\tspoke %s %s, %d reserves, %d candidate users", s.SpokeNames[k], spoke, len(s.reserves[k]), len(s.users[k]))
 		for _, user := range s.users[k] {
 			if users-before >= 8 {
@@ -419,8 +422,18 @@ func (s *MathSuite) Test02UserMathMatchesViews() {
 			}
 			s.T().Logf("\tuser %s: %d reserves, collateral %s debt %s riskPremium %s avgCF %s hf %s collaterals %s borrows %s", user, len(list), acc.TotalCollateralValue, acc.TotalDebtValueRay, acc.RiskPremium, acc.AvgCollateralFactor, acc.HealthFactor, acc.ActiveCollateralCount, acc.BorrowCount)
 			s.T().Logf("\t    summary: $%s collateral, $%s debt, health factor %s, all 7 account fields match", collateralText, debtText, hfText)
+			if acc.BorrowCount.Sign() > 0 {
+				borrowers++
+			}
 			users++
 		}
+		s.T().Logf("\tspoke %s: %d of %d candidates checked, %d with positions, %d borrowers", s.SpokeNames[k], users-before, len(s.users[k]), users-before-(empty-beforeEmpty), borrowers-beforeBorrowers)
 	}
-	s.T().Logf("\tsummary: %d users (%d without positions) over %d user reserves on %d spokes, %d per-reserve views, %d account data and %d liquidation bonuses match wei for wei at block %d, 0 mismatches; %d borrowers with a debt price zeroed fail with ErrInvalidPrice", users, empty, reserves, len(s.spokes), views, users, bonuses, s.block, unpriced)
+	if users == empty {
+		s.T().Skipf("%s: %d users checked but none holds a position at block %d, nothing compared", s.Label, users, s.block)
+	}
+	if borrowers == 0 {
+		s.T().Skipf("%s: %d users with positions but no borrower at block %d, debt and health factor not compared", s.Label, users-empty, s.block)
+	}
+	s.T().Logf("\tsummary: %d users (%d without positions, %d borrowers) over %d user reserves on %d spokes, %d per-reserve views, %d account data and %d liquidation bonuses match wei for wei at block %d, 0 mismatches; %d borrowers with a debt price zeroed fail with ErrInvalidPrice", users, empty, borrowers, reserves, len(s.spokes), views, users, bonuses, s.block, unpriced)
 }

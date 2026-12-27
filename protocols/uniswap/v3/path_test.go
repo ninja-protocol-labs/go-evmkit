@@ -39,8 +39,8 @@ func TestEncodePathRejectsInvalidInput(t *testing.T) {
 		target error
 		want   string
 	}{
-		{"no tokens", nil, nil, ErrInvalidPath, "uniswapv3: encodePath: invalid path: need at least 2 tokens, got 0"},
-		{"one token", []types.Address{*a}, nil, ErrInvalidPath, "uniswapv3: encodePath: invalid path: need at least 2 tokens, got 1"},
+		{"no tokens", nil, nil, ErrInvalidPath, "uniswapv3: encodePath: invalid path: 0 tokens, less than 2"},
+		{"one token", []types.Address{*a}, nil, ErrInvalidPath, "uniswapv3: encodePath: invalid path: 1 tokens, less than 2"},
 		{"fees too few", []types.Address{*a, *b}, nil, ErrInvalidPath, "uniswapv3: encodePath: invalid path: fees length 0 does not match 1 hops"},
 		{"fees too many", []types.Address{*a, *b}, []*big.Int{big.NewInt(1), big.NewInt(2)}, ErrInvalidPath, "uniswapv3: encodePath: invalid path: fees length 2 does not match 1 hops"},
 		{"nil fee", []types.Address{*a, *b}, []*big.Int{nil}, ErrInvalidPath, "uniswapv3: encodePath: invalid path: fees[0] is nil"},

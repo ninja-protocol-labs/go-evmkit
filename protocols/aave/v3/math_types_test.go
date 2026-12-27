@@ -461,6 +461,16 @@ func TestMathMatchesSolidity(t *testing.T) {
 	require.NoError(t, json.Unmarshal(raw, &g))
 	require.Len(t, g.Versions, 7)
 	require.Len(t, g.Cases, 1363)
+	revisions := make([]uint64, 0, len(g.Versions))
+	for i := range g.Versions {
+		revisions = append(revisions, (&g.Versions[i]).Revision)
+	}
+	require.Equal(t, []uint64{1, 7, 8, 9, 10, 11, 12}, revisions)
+	kinds := map[string]int{}
+	for i := range g.Cases {
+		kinds[(&g.Cases[i]).Kind]++
+	}
+	require.Equal(t, map[string]int{"account": 261, "compounded": 156, "linear": 146, "aBal": 123, "mintV": 123, "mintA": 122, "burnV": 118, "vBal": 116, "burnA": 112, "normDebt": 45, "normIncome": 41}, kinds)
 
 	var unpriced, accounts int
 	for _, v := range g.Versions {

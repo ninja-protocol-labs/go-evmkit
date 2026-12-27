@@ -563,9 +563,9 @@ func TestRequestValidate(t *testing.T) {
 		{"EstimateUserOperationGasRequest op nil", NewEstimateUserOperationGasRequest(contract, nil, nil, false), "op: invalid request: user operation is nil"},
 		{"EstimateUserOperationGasRequest fees", NewEstimateUserOperationGasRequest(contract, &UserOperation{Sender: account, Nonce: big.NewInt(0)}, nil, false), "op: invalid request: max fee per gas is nil or out of uint120 range"},
 		{"EstimateUserOperationGasRequest gas wide", NewEstimateUserOperationGasRequest(contract, &UserOperation{Sender: account, Nonce: big.NewInt(0), CallGasLimit: new(big.Int).Lsh(big.NewInt(1), MaxGasValueBits), MaxFeePerGas: big.NewInt(0), MaxPriorityFeePerGas: big.NewInt(0)}, nil, false), "op: invalid request: call gas limit is nil or out of uint120 range"},
-		{"EstimateUserOperationGasRequest config", NewEstimateUserOperationGasRequest(contract, &op, &PreVerificationGasConfig{}, false), "config: invalid request: expected bundle size is zero"},
+		{"EstimateUserOperationGasRequest config", NewEstimateUserOperationGasRequest(contract, &op, &PreVerificationGasConfig{}, false), "config: invalid request: ExpectedBundleSize is zero"},
 		{"PreVerificationGasConfig nil", (*PreVerificationGasConfig)(nil), "invalid request: config is nil"},
-		{"PreVerificationGasConfig bundle size", &PreVerificationGasConfig{}, "invalid request: expected bundle size is zero"},
+		{"PreVerificationGasConfig bundle size", &PreVerificationGasConfig{}, "invalid request: ExpectedBundleSize is zero"},
 		{"PreVerificationGasConfig word overhead negative", &PreVerificationGasConfig{ExpectedBundleSize: 1, PerUserOpWordGasOverhead: -1}, "invalid request: per user op word gas overhead -1 is not a finite non-negative number"},
 		{"PreVerificationGasConfig word overhead NaN", &PreVerificationGasConfig{ExpectedBundleSize: 1, PerUserOpWordGasOverhead: math.NaN()}, "invalid request: per user op word gas overhead NaN is not a finite non-negative number"},
 		{"PreVerificationGasConfig word overhead +Inf", &PreVerificationGasConfig{ExpectedBundleSize: 1, PerUserOpWordGasOverhead: math.Inf(1)}, "invalid request: per user op word gas overhead +Inf is not a finite non-negative number"},
@@ -692,7 +692,7 @@ func TestEstimatePreVerificationGas(t *testing.T) {
 
 	got, err := EstimatePreVerificationGas(eip7702, &PreVerificationGasConfig{}, 0, false)
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
-	require.EqualError(t, err, "erc4337: estimatePreVerificationGas: config: invalid request: expected bundle size is zero")
+	require.EqualError(t, err, "erc4337: estimatePreVerificationGas: config: invalid request: ExpectedBundleSize is zero")
 	require.Nil(t, got)
 
 	nanCfg := *DefaultPreVerificationGasConfig()
@@ -1047,4 +1047,58 @@ func TestEstimatePreVerificationGasVerificationGasUsed(t *testing.T) {
 	require.Equal(t, "192190", v0.String())
 	require.Equal(t, "142190", v50k.String())
 	require.Equal(t, "107942", v100k.String())
+}
+
+func TestEstimatePreVerificationGasFloorThreshold(t *testing.T) {
+	signature := make([]byte, 65)
+	signature[31], signature[63], signature[64] = 1, 1, 27
+	op := &UserOperation{
+		Sender:               types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"),
+		Nonce:                big.NewInt(0),
+		CallData:             bytes.Repeat([]byte{0x11}, 4096),
+		VerificationGasLimit: big.NewInt(149395),
+		CallGasLimit:         big.NewInt(4005),
+		PreVerificationGas:   big.NewInt(21000),
+		MaxFeePerGas:         big.NewInt(2000000000),
+		MaxPriorityFeePerGas: big.NewInt(1000000000),
+		Signature:            signature,
+	}
+	noFloor := *DefaultPreVerificationGasConfig()
+	noFloor.FloorPerTokenGasCost = 0
+
+	var floorSum *big.Int
+	var prev *big.Int
+	floored, unfloored := 0, 0
+	for used := uint64(0); used <= 400000; used += 10000 {
+		v, err := EstimatePreVerificationGas(op, DefaultPreVerificationGasConfig(), used, false)
+		require.NoError(t, err)
+		base, err := EstimatePreVerificationGas(op, &noFloor, used, false)
+		require.NoError(t, err)
+		require.GreaterOrEqual(t, v.Cmp(base), 0, "used %d: %s is below the no-floor %s", used, v, base)
+		if prev != nil {
+			require.LessOrEqual(t, v.Cmp(prev), 0, "used %d: %s rises above %s", used, v, prev)
+		}
+		prev = v
+
+		if v.Cmp(base) == 0 {
+			unfloored++
+			continue
+		}
+		floored++
+		sum := new(big.Int).Add(v, new(big.Int).SetUint64(used))
+		if floorSum == nil {
+			floorSum = sum
+		}
+		require.Zero(t, floorSum.Cmp(sum), "used %d: floor-bound estimate plus used is %s, not %s", used, sum, floorSum)
+	}
+	require.Positive(t, floored)
+	require.Positive(t, unfloored)
+
+	legacy := *DefaultPreVerificationGasConfig()
+	legacy.UseEIP7623 = false
+	v, err := EstimatePreVerificationGas(op, &legacy, 0, false)
+	require.NoError(t, err)
+	high, err := EstimatePreVerificationGas(op, &legacy, 400000, false)
+	require.NoError(t, err)
+	require.Zero(t, v.Cmp(high), "without EIP-7623 used gas %s vs %s", v, high)
 }

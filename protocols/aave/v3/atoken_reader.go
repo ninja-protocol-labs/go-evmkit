@@ -237,7 +237,7 @@ func (r *ATokenReader) CallTransfer(ctx context.Context, opts *bind.CallOptions,
 		return false, fmt.Errorf("aavev3: callTransfer: %w", mapATokenRevertError(err))
 	}
 	if len(data) != 32 {
-		return false, fmt.Errorf("aavev3: callTransfer: reply is %d bytes, want one 32-byte bool", len(data))
+		return false, fmt.Errorf("aavev3: callTransfer: reply is %d bytes, not one 32-byte bool", len(data))
 	}
 
 	out, err := erc20.DecodeTransfer(data)
@@ -277,7 +277,7 @@ func (r *ATokenReader) CallApprove(ctx context.Context, opts *bind.CallOptions, 
 		return false, fmt.Errorf("aavev3: callApprove: %w", mapATokenRevertError(err))
 	}
 	if len(data) != 32 {
-		return false, fmt.Errorf("aavev3: callApprove: reply is %d bytes, want one 32-byte bool", len(data))
+		return false, fmt.Errorf("aavev3: callApprove: reply is %d bytes, not one 32-byte bool", len(data))
 	}
 
 	out, err := erc20.DecodeApprove(data)
@@ -320,7 +320,7 @@ func (r *ATokenReader) CallTransferFrom(ctx context.Context, opts *bind.CallOpti
 		return false, fmt.Errorf("aavev3: callTransferFrom: %w", mapATokenRevertError(err))
 	}
 	if len(data) != 32 {
-		return false, fmt.Errorf("aavev3: callTransferFrom: reply is %d bytes, want one 32-byte bool", len(data))
+		return false, fmt.Errorf("aavev3: callTransferFrom: reply is %d bytes, not one 32-byte bool", len(data))
 	}
 
 	out, err := erc20.DecodeTransferFrom(data)

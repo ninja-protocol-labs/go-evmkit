@@ -469,7 +469,7 @@ func decodeMetadata(results []multicall3.Result) (*Metadata, error) {
 // EncodeBalancePairs batches balanceOf(addresses[i]) on tokens[i] for each i into one call (paired positionally, not every combination).
 func EncodeBalancePairs(tokens, addresses []types.Address, allowFailure bool) ([]byte, error) {
 	if len(tokens) != len(addresses) {
-		return nil, fmt.Errorf("erc20: encodeBalancePairs: tokens and addresses must be the same length, got %d and %d", len(tokens), len(addresses))
+		return nil, fmt.Errorf("erc20: encodeBalancePairs: %d tokens and %d addresses differ in length", len(tokens), len(addresses))
 	}
 
 	calls := make([]multicall3.Call3, len(tokens))
@@ -491,7 +491,7 @@ func EncodeBalancePairs(tokens, addresses []types.Address, allowFailure bool) ([
 // DecodeBalancePairs decodes the return data of EncodeBalancePairs, in the same order and with the same tokens/addresses.
 func DecodeBalancePairs(tokens, addresses []types.Address, data []byte) ([]TokenAddressBalance, error) {
 	if len(tokens) != len(addresses) {
-		return nil, fmt.Errorf("erc20: decodeBalancePairs: tokens and addresses must be the same length, got %d and %d", len(tokens), len(addresses))
+		return nil, fmt.Errorf("erc20: decodeBalancePairs: %d tokens and %d addresses differ in length", len(tokens), len(addresses))
 	}
 
 	results, err := multicall3.DecodeResults(data)

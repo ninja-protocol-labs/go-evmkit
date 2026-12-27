@@ -51,7 +51,7 @@ func EncodeMetadata(m *Metadata) ([]byte, error) {
 // DecodeMetadata reads the recommended layout from the first MetadataLength bytes of b and ignores the rest.
 func DecodeMetadata(b []byte) (*Metadata, error) {
 	if len(b) < MetadataLength {
-		return nil, fmt.Errorf("erc5564: decodeMetadata: %w: length %d, want at least %d", ErrInvalidMetadata, len(b), MetadataLength)
+		return nil, fmt.Errorf("erc5564: decodeMetadata: %w: length %d, less than %d", ErrInvalidMetadata, len(b), MetadataLength)
 	}
 
 	return NewMetadata(b[0], [4]byte(b[1:5]), types.NewAddressFromBytes(b[5:25]), new(big.Int).SetBytes(b[25:MetadataLength])), nil

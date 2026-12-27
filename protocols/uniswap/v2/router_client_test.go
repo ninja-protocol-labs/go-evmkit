@@ -83,27 +83,27 @@ func TestRouterReadsSendCallAndDecode(t *testing.T) {
 	require.NoError(t, err)
 	swapExactTokensForTokensData, err := EncodeSwapExactTokensForTokens(big.NewInt(1007), big.NewInt(2007), path, to, big.NewInt(1_700_000_000))
 	require.NoError(t, err)
-	swapExactTokensForTokensResult, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Uint256)), []*big.Int{big.NewInt(11), big.NewInt(22), big.NewInt(33)})
+	swapExactTokensForTokensResult, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Uint256)), []*big.Int{big.NewInt(11), big.NewInt(22)})
 	require.NoError(t, err)
 	swapTokensForExactTokensData, err := EncodeSwapTokensForExactTokens(big.NewInt(1007), big.NewInt(2007), path, to, big.NewInt(1_700_000_000))
 	require.NoError(t, err)
-	swapTokensForExactTokensResult, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Uint256)), []*big.Int{big.NewInt(11), big.NewInt(22), big.NewInt(33)})
+	swapTokensForExactTokensResult, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Uint256)), []*big.Int{big.NewInt(11), big.NewInt(22)})
 	require.NoError(t, err)
 	swapExactETHForTokensData, err := EncodeSwapExactETHForTokens(big.NewInt(1007), path, to, big.NewInt(1_700_000_000))
 	require.NoError(t, err)
-	swapExactETHForTokensResult, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Uint256)), []*big.Int{big.NewInt(11), big.NewInt(22), big.NewInt(33)})
+	swapExactETHForTokensResult, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Uint256)), []*big.Int{big.NewInt(11), big.NewInt(22)})
 	require.NoError(t, err)
 	swapTokensForExactETHData, err := EncodeSwapTokensForExactETH(big.NewInt(1007), big.NewInt(2007), path, to, big.NewInt(1_700_000_000))
 	require.NoError(t, err)
-	swapTokensForExactETHResult, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Uint256)), []*big.Int{big.NewInt(11), big.NewInt(22), big.NewInt(33)})
+	swapTokensForExactETHResult, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Uint256)), []*big.Int{big.NewInt(11), big.NewInt(22)})
 	require.NoError(t, err)
 	swapExactTokensForETHData, err := EncodeSwapExactTokensForETH(big.NewInt(1007), big.NewInt(2007), path, to, big.NewInt(1_700_000_000))
 	require.NoError(t, err)
-	swapExactTokensForETHResult, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Uint256)), []*big.Int{big.NewInt(11), big.NewInt(22), big.NewInt(33)})
+	swapExactTokensForETHResult, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Uint256)), []*big.Int{big.NewInt(11), big.NewInt(22)})
 	require.NoError(t, err)
 	swapETHForExactTokensData, err := EncodeSwapETHForExactTokens(big.NewInt(1007), path, to, big.NewInt(1_700_000_000))
 	require.NoError(t, err)
-	swapETHForExactTokensResult, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Uint256)), []*big.Int{big.NewInt(11), big.NewInt(22), big.NewInt(33)})
+	swapETHForExactTokensResult, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Uint256)), []*big.Int{big.NewInt(11), big.NewInt(22)})
 	require.NoError(t, err)
 	removeLiquidityETHSupportingFeeOnTransferTokensData, err := EncodeRemoveLiquidityETHSupportingFeeOnTransferTokens(a, big.NewInt(1007), big.NewInt(2007), big.NewInt(3007), to, big.NewInt(1_700_000_000))
 	require.NoError(t, err)
@@ -260,7 +260,7 @@ func TestRouterReadsSendCallAndDecode(t *testing.T) {
 			func(r *Router) (any, error) {
 				return r.CallSwapExactTokensForTokens(t.Context(), opts, NewSwapExactTokensForTokensRequest(router, big.NewInt(1007), big.NewInt(2007), path, to, big.NewInt(1_700_000_000)))
 			},
-			[]*big.Int{big.NewInt(11), big.NewInt(22), big.NewInt(33)},
+			[]*big.Int{big.NewInt(11), big.NewInt(22)},
 		},
 		{
 			"callSwapTokensForExactTokens",
@@ -270,7 +270,7 @@ func TestRouterReadsSendCallAndDecode(t *testing.T) {
 			func(r *Router) (any, error) {
 				return r.CallSwapTokensForExactTokens(t.Context(), opts, NewSwapTokensForExactTokensRequest(router, big.NewInt(1007), big.NewInt(2007), path, to, big.NewInt(1_700_000_000)))
 			},
-			[]*big.Int{big.NewInt(11), big.NewInt(22), big.NewInt(33)},
+			[]*big.Int{big.NewInt(11), big.NewInt(22)},
 		},
 		{
 			"callSwapExactETHForTokens",
@@ -280,7 +280,7 @@ func TestRouterReadsSendCallAndDecode(t *testing.T) {
 			func(r *Router) (any, error) {
 				return r.CallSwapExactETHForTokens(t.Context(), opts, NewSwapExactETHForTokensRequest(router, big.NewInt(1007), path, to, big.NewInt(1_700_000_000), big.NewInt(2007)))
 			},
-			[]*big.Int{big.NewInt(11), big.NewInt(22), big.NewInt(33)},
+			[]*big.Int{big.NewInt(11), big.NewInt(22)},
 		},
 		{
 			"callSwapTokensForExactETH",
@@ -290,7 +290,7 @@ func TestRouterReadsSendCallAndDecode(t *testing.T) {
 			func(r *Router) (any, error) {
 				return r.CallSwapTokensForExactETH(t.Context(), opts, NewSwapTokensForExactETHRequest(router, big.NewInt(1007), big.NewInt(2007), path, to, big.NewInt(1_700_000_000)))
 			},
-			[]*big.Int{big.NewInt(11), big.NewInt(22), big.NewInt(33)},
+			[]*big.Int{big.NewInt(11), big.NewInt(22)},
 		},
 		{
 			"callSwapExactTokensForETH",
@@ -300,7 +300,7 @@ func TestRouterReadsSendCallAndDecode(t *testing.T) {
 			func(r *Router) (any, error) {
 				return r.CallSwapExactTokensForETH(t.Context(), opts, NewSwapExactTokensForETHRequest(router, big.NewInt(1007), big.NewInt(2007), path, to, big.NewInt(1_700_000_000)))
 			},
-			[]*big.Int{big.NewInt(11), big.NewInt(22), big.NewInt(33)},
+			[]*big.Int{big.NewInt(11), big.NewInt(22)},
 		},
 		{
 			"callSwapETHForExactTokens",
@@ -310,7 +310,7 @@ func TestRouterReadsSendCallAndDecode(t *testing.T) {
 			func(r *Router) (any, error) {
 				return r.CallSwapETHForExactTokens(t.Context(), opts, NewSwapETHForExactTokensRequest(router, big.NewInt(1007), path, to, big.NewInt(1_700_000_000), big.NewInt(2007)))
 			},
-			[]*big.Int{big.NewInt(11), big.NewInt(22), big.NewInt(33)},
+			[]*big.Int{big.NewInt(11), big.NewInt(22)},
 		},
 		{
 			"callRemoveLiquidityETHSupportingFeeOnTransferTokens",
@@ -1018,4 +1018,51 @@ func TestMapRevertErrorCoversRouterAndPair(t *testing.T) {
 	require.NoError(t, MapRevertError(nil))
 	var success *rpc.ResponseError
 	require.NoError(t, MapRevertError(success))
+}
+
+func TestRouterCallSwapsRejectAmountCountMismatch(t *testing.T) {
+	router := types.MustNewAddressFromHex("0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D")
+	a := types.MustNewAddressFromHex("0x6667c8dc9fbfec411e7c1ee2b24de960149f930f")
+	b := types.MustNewAddressFromHex("0xba12222222228d8ba445958a75a0704d566bf2c8")
+	cc := types.MustNewAddressFromHex("0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2")
+	to := types.MustNewAddressFromHex("0x000000000000000000000000000000000000dEaD")
+	path := []types.Address{*a, *b, *cc}
+	one := big.NewInt(1)
+
+	for n := range 5 {
+		amounts := make([]*big.Int, n)
+		for i := range amounts {
+			amounts[i] = big.NewInt(int64(100 - i))
+		}
+		result, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Uint256)), amounts)
+		require.NoError(t, err)
+		c := mocks.NewClient(t)
+		c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+			*e.Result.(*string) = encoding.Hex.EncodePrefixed(result)
+			return nil
+		}).Times(6)
+		r := NewRouterReader(c)
+
+		outs := make([][]*big.Int, 6)
+		errs := make([]error, 6)
+		outs[0], errs[0] = r.CallSwapExactTokensForTokens(t.Context(), nil, NewSwapExactTokensForTokensRequest(router, one, one, path, to, one))
+		outs[1], errs[1] = r.CallSwapTokensForExactTokens(t.Context(), nil, NewSwapTokensForExactTokensRequest(router, one, one, path, to, one))
+		outs[2], errs[2] = r.CallSwapExactETHForTokens(t.Context(), nil, NewSwapExactETHForTokensRequest(router, one, path, to, one, one))
+		outs[3], errs[3] = r.CallSwapTokensForExactETH(t.Context(), nil, NewSwapTokensForExactETHRequest(router, one, one, path, to, one))
+		outs[4], errs[4] = r.CallSwapExactTokensForETH(t.Context(), nil, NewSwapExactTokensForETHRequest(router, one, one, path, to, one))
+		outs[5], errs[5] = r.CallSwapETHForExactTokens(t.Context(), nil, NewSwapETHForExactTokensRequest(router, one, path, to, one, one))
+		names := []string{"callSwapExactTokensForTokens", "callSwapTokensForExactTokens", "callSwapExactETHForTokens", "callSwapTokensForExactETH", "callSwapExactTokensForETH", "callSwapETHForExactTokens"}
+
+		for i := range outs {
+			if n == 3 {
+				require.NoError(t, errs[i], names[i])
+				require.Len(t, outs[i], 3)
+				require.Zero(t, big.NewInt(98).Cmp(outs[i][2]), names[i])
+				continue
+			}
+			require.Nil(t, outs[i], names[i])
+			require.ErrorIs(t, errs[i], rpc.ErrInvalidResponse, names[i])
+			require.EqualError(t, errs[i], fmt.Sprintf("uniswapv2: %s: rpc: invalid response: %d amounts for 3 tokens", names[i], n))
+		}
+	}
 }

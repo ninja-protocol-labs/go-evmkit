@@ -31,10 +31,10 @@ func EncodeGetMarketID() []byte {
 // DecodeGetMarketID decodes the return data of getMarketId, rejecting any reply that is not its canonical ABI encoding.
 func DecodeGetMarketID(data []byte) (string, error) {
 	if len(data) < 64 {
-		return "", fmt.Errorf("aavev3: decodeGetMarketID: %d bytes, want at least 64", len(data))
+		return "", fmt.Errorf("aavev3: decodeGetMarketID: %d bytes, less than 64", len(data))
 	}
 	if offset := new(big.Int).SetBytes(data[:32]); !ops.BigEq(offset, big.NewInt(32)) {
-		return "", fmt.Errorf("aavev3: decodeGetMarketID: string offset %s, want 32", offset)
+		return "", fmt.Errorf("aavev3: decodeGetMarketID: string offset %s, not 32", offset)
 	}
 	out, err := getMarketIDFn.DecodeSingleReturn[string](data)
 	if err != nil {

@@ -497,7 +497,7 @@ func DecodeGetUserAccountData(data []byte) (*UserAccountData, error) {
 		return nil, fmt.Errorf("aavev3: decodeGetUserAccountData: %w", err)
 	}
 	if len(vals) != 6 {
-		return nil, fmt.Errorf("aavev3: decodeGetUserAccountData: expected 6 return values, got %d", len(vals))
+		return nil, fmt.Errorf("aavev3: decodeGetUserAccountData: %d return values, not 6", len(vals))
 	}
 
 	totalCollateralBase, ok := vals[0].(*big.Int)
@@ -544,7 +544,7 @@ func DecodeGetReserveData(data []byte) (*ReserveDataLegacy, error) {
 		return nil, fmt.Errorf("aavev3: decodeGetReserveData: %w", err)
 	}
 	if len(fields) != 15 {
-		return nil, fmt.Errorf("aavev3: decodeGetReserveData: expected 15 fields, got %d", len(fields))
+		return nil, fmt.Errorf("aavev3: decodeGetReserveData: %d fields, not 15", len(fields))
 	}
 
 	configurationMap, ok := fields[0].([]any)
@@ -639,10 +639,10 @@ func EncodeGetReservesList() []byte {
 // DecodeGetReservesList decodes the return data of getReservesList: the listed underlying assets, rejecting any reply that is not its canonical ABI encoding.
 func DecodeGetReservesList(data []byte) ([]types.Address, error) {
 	if len(data) < 64 {
-		return nil, fmt.Errorf("aavev3: decodeGetReservesList: %d bytes, want at least 64", len(data))
+		return nil, fmt.Errorf("aavev3: decodeGetReservesList: %d bytes, less than 64", len(data))
 	}
 	if offset := new(big.Int).SetBytes(data[:32]); !ops.BigEq(offset, big.NewInt(32)) {
-		return nil, fmt.Errorf("aavev3: decodeGetReservesList: array offset %s, want 32", offset)
+		return nil, fmt.Errorf("aavev3: decodeGetReservesList: array offset %s, not 32", offset)
 	}
 	if n := new(big.Int).SetBytes(data[32:64]); ops.BigGt(n, big.NewInt(MaxReservesCount)) {
 		return nil, fmt.Errorf("aavev3: decodeGetReservesList: %s entries, more than the %d reserves a market can list", n, MaxReservesCount)
@@ -864,7 +864,7 @@ func DecodeGetEModeCategoryData(data []byte) (*EModeCategoryLegacy, error) {
 		return nil, fmt.Errorf("aavev3: decodeGetEModeCategoryData: %w", err)
 	}
 	if len(fields) != 5 {
-		return nil, fmt.Errorf("aavev3: decodeGetEModeCategoryData: expected 5 fields, got %d", len(fields))
+		return nil, fmt.Errorf("aavev3: decodeGetEModeCategoryData: %d fields, not 5", len(fields))
 	}
 	ltv, ok := fields[0].(uint16)
 	if !ok {
@@ -896,7 +896,7 @@ func DecodeGetEModeCategoryCollateralConfig(data []byte) (*CollateralConfig, err
 		return nil, fmt.Errorf("aavev3: decodeGetEModeCategoryCollateralConfig: %w", err)
 	}
 	if len(fields) != 3 {
-		return nil, fmt.Errorf("aavev3: decodeGetEModeCategoryCollateralConfig: expected 3 fields, got %d", len(fields))
+		return nil, fmt.Errorf("aavev3: decodeGetEModeCategoryCollateralConfig: %d fields, not 3", len(fields))
 	}
 	ltv, ok := fields[0].(uint16)
 	if !ok {

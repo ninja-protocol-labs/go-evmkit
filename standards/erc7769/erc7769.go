@@ -278,7 +278,7 @@ func (b *Bundler) GetUserOperationReceipt(ctx context.Context, req *UserOperatio
 		return nil, fmt.Errorf("erc7769: getUserOperationReceipt: %w", err)
 	}
 	if !receipt.UserOpHash.Equal(req.Hash) {
-		return nil, fmt.Errorf("erc7769: getUserOperationReceipt: %w: got %s, want %s", ErrReceiptHashMismatch, receipt.UserOpHash, req.Hash)
+		return nil, fmt.Errorf("erc7769: getUserOperationReceipt: %w: %s, not %s", ErrReceiptHashMismatch, receipt.UserOpHash, req.Hash)
 	}
 	return receipt, nil
 }

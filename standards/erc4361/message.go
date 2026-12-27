@@ -429,20 +429,20 @@ func (m *Message) Check(opts *CheckOptions) error {
 			scheme = "https"
 		}
 		if scheme != opts.Scheme {
-			return fmt.Errorf("%w: message %q, expected %q", ErrSchemeMismatch, scheme, opts.Scheme)
+			return fmt.Errorf("%w: message %q, not %q", ErrSchemeMismatch, scheme, opts.Scheme)
 		}
 	}
 	if opts.Domain != "" && m.Domain != opts.Domain {
-		return fmt.Errorf("%w: message %q, expected %q", ErrDomainMismatch, m.Domain, opts.Domain)
+		return fmt.Errorf("%w: message %q, not %q", ErrDomainMismatch, m.Domain, opts.Domain)
 	}
 	if opts.URI != "" && m.URI != opts.URI {
-		return fmt.Errorf("%w: message %q, expected %q", ErrURIMismatch, m.URI, opts.URI)
+		return fmt.Errorf("%w: message %q, not %q", ErrURIMismatch, m.URI, opts.URI)
 	}
 	if opts.Nonce != "" && m.Nonce != opts.Nonce {
-		return fmt.Errorf("%w: message %q, expected %q", ErrNonceMismatch, m.Nonce, opts.Nonce)
+		return fmt.Errorf("%w: message %q, not %q", ErrNonceMismatch, m.Nonce, opts.Nonce)
 	}
 	if opts.ChainID != 0 && m.ChainID != opts.ChainID {
-		return fmt.Errorf("%w: message %d, expected %d", ErrChainIDMismatch, m.ChainID, opts.ChainID)
+		return fmt.Errorf("%w: message %d, not %d", ErrChainIDMismatch, m.ChainID, opts.ChainID)
 	}
 
 	now := opts.Time

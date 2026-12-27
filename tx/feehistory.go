@@ -49,7 +49,7 @@ func feeHistoryTips(h *rpc.FeeHistory) (*big.Int, *big.Int, error) {
 	tips := make([]*big.Int, len(h.Reward))
 	for i := range h.Reward {
 		if len(h.Reward[i]) != 1 {
-			return nil, nil, fmt.Errorf("tx: feeHistory: reward[%d]: expected one percentile, got %d", i, len(h.Reward[i]))
+			return nil, nil, fmt.Errorf("tx: feeHistory: reward[%d]: %d percentiles, not 1", i, len(h.Reward[i]))
 		}
 		tips[i] = h.Reward[i][0]
 	}

@@ -50,7 +50,7 @@ func NewMetaAddress(spending, viewing *types.PublicKey) *MetaAddress {
 // NewMetaAddressFromBytes parses one compressed key used for both roles, or a spending key followed by a viewing key.
 func NewMetaAddressFromBytes(b []byte) (*MetaAddress, error) {
 	if len(b) != types.PublicKeyCompressedLength && len(b) != MetaAddressLength {
-		return nil, fmt.Errorf("%w: length %d, want %d or %d", ErrInvalidMetaAddress, len(b), types.PublicKeyCompressedLength, MetaAddressLength)
+		return nil, fmt.Errorf("%w: length %d, not %d or %d", ErrInvalidMetaAddress, len(b), types.PublicKeyCompressedLength, MetaAddressLength)
 	}
 
 	spending, err := types.NewPublicKeyFromBytes(b[:types.PublicKeyCompressedLength])
@@ -73,7 +73,7 @@ func ParseMetaAddress(s string) (*MetaAddress, error) {
 	if strings.HasPrefix(s, "st:") {
 		parts := strings.Split(s, ":")
 		if len(parts) != 3 || parts[1] == "" {
-			return nil, fmt.Errorf("%w: want st:<shortName>:0x<keys>", ErrInvalidMetaAddress)
+			return nil, fmt.Errorf("%w: format is st:<shortName>:0x<keys>", ErrInvalidMetaAddress)
 		}
 		s = parts[2]
 	}

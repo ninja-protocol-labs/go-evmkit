@@ -81,10 +81,10 @@ func EncodeUiGetReservesList(provider *types.Address) ([]byte, error) {
 // DecodeUiGetReservesList decodes the return data of getReservesList(provider), rejecting a non-canonical reply or more than MaxReservesCount entries.
 func DecodeUiGetReservesList(data []byte) ([]types.Address, error) {
 	if len(data) < 64 {
-		return nil, fmt.Errorf("aavev3: decodeUiGetReservesList: %d bytes, want at least 64", len(data))
+		return nil, fmt.Errorf("aavev3: decodeUiGetReservesList: %d bytes, less than 64", len(data))
 	}
 	if offset := new(big.Int).SetBytes(data[:32]); !ops.BigEq(offset, big.NewInt(32)) {
-		return nil, fmt.Errorf("aavev3: decodeUiGetReservesList: array offset %s, want 32", offset)
+		return nil, fmt.Errorf("aavev3: decodeUiGetReservesList: array offset %s, not 32", offset)
 	}
 	if n := new(big.Int).SetBytes(data[32:64]); ops.BigGt(n, big.NewInt(MaxReservesCount)) {
 		return nil, fmt.Errorf("aavev3: decodeUiGetReservesList: %s entries, more than the %d reserves a market can list", n, MaxReservesCount)
@@ -119,10 +119,10 @@ func EncodeUiGetReservesData(provider *types.Address) ([]byte, error) {
 // DecodeUiGetReservesData decodes the return data of getReservesData(provider) in the V3.8 layout, and older layouts fail the canonical re-encoding check.
 func DecodeUiGetReservesData(data []byte) (*UiReservesData, error) {
 	if len(data) < 192 {
-		return nil, fmt.Errorf("aavev3: decodeUiGetReservesData: %d bytes, want at least 192", len(data))
+		return nil, fmt.Errorf("aavev3: decodeUiGetReservesData: %d bytes, less than 192", len(data))
 	}
 	if offset := new(big.Int).SetBytes(data[:32]); !ops.BigEq(offset, big.NewInt(160)) {
-		return nil, fmt.Errorf("aavev3: decodeUiGetReservesData: array offset %s, want 160", offset)
+		return nil, fmt.Errorf("aavev3: decodeUiGetReservesData: array offset %s, not 160", offset)
 	}
 	if n := new(big.Int).SetBytes(data[160:192]); ops.BigGt(n, big.NewInt(MaxReservesCount)) {
 		return nil, fmt.Errorf("aavev3: decodeUiGetReservesData: %s entries, more than the %d reserves a market can list", n, MaxReservesCount)
@@ -132,7 +132,7 @@ func DecodeUiGetReservesData(data []byte) (*UiReservesData, error) {
 		return nil, fmt.Errorf("aavev3: decodeUiGetReservesData: reply of %d bytes is not the V3.8 layout: %w", len(data), err)
 	}
 	if len(vals) != 2 {
-		return nil, fmt.Errorf("aavev3: decodeUiGetReservesData: expected 2 return values, got %d", len(vals))
+		return nil, fmt.Errorf("aavev3: decodeUiGetReservesData: %d return values, not 2", len(vals))
 	}
 	if again, err := uiGetReservesDataFn.EncodeReturn(vals...); err != nil || !bytes.Equal(again, data) {
 		return nil, fmt.Errorf("aavev3: decodeUiGetReservesData: reply of %d bytes is not the canonical V3.8 encoding", len(data))
@@ -385,10 +385,10 @@ func EncodeUiGetUserReservesData(provider, user *types.Address) ([]byte, error) 
 // DecodeUiGetUserReservesData decodes the return data of getUserReservesData in the V3.8 layout, and older layouts fail the canonical re-encoding check.
 func DecodeUiGetUserReservesData(data []byte) (*UiUserReservesData, error) {
 	if len(data) < 96 {
-		return nil, fmt.Errorf("aavev3: decodeUiGetUserReservesData: %d bytes, want at least 96", len(data))
+		return nil, fmt.Errorf("aavev3: decodeUiGetUserReservesData: %d bytes, less than 96", len(data))
 	}
 	if offset := new(big.Int).SetBytes(data[:32]); !ops.BigEq(offset, big.NewInt(64)) {
-		return nil, fmt.Errorf("aavev3: decodeUiGetUserReservesData: array offset %s, want 64", offset)
+		return nil, fmt.Errorf("aavev3: decodeUiGetUserReservesData: array offset %s, not 64", offset)
 	}
 	if n := new(big.Int).SetBytes(data[64:96]); ops.BigGt(n, big.NewInt(MaxReservesCount)) {
 		return nil, fmt.Errorf("aavev3: decodeUiGetUserReservesData: %s entries, more than the %d reserves a market can list", n, MaxReservesCount)
@@ -398,7 +398,7 @@ func DecodeUiGetUserReservesData(data []byte) (*UiUserReservesData, error) {
 		return nil, fmt.Errorf("aavev3: decodeUiGetUserReservesData: reply of %d bytes is not the V3.8 layout: %w", len(data), err)
 	}
 	if len(vals) != 2 {
-		return nil, fmt.Errorf("aavev3: decodeUiGetUserReservesData: expected 2 return values, got %d", len(vals))
+		return nil, fmt.Errorf("aavev3: decodeUiGetUserReservesData: %d return values, not 2", len(vals))
 	}
 	if again, err := uiGetUserReservesDataFn.EncodeReturn(vals...); err != nil || !bytes.Equal(again, data) {
 		return nil, fmt.Errorf("aavev3: decodeUiGetUserReservesData: reply of %d bytes is not the canonical V3.8 encoding", len(data))
@@ -450,10 +450,10 @@ func EncodeUiGetEModes(provider *types.Address) ([]byte, error) {
 // DecodeUiGetEModes decodes the return data of getEModes(provider), rejecting a non-canonical reply or more than 255 categories.
 func DecodeUiGetEModes(data []byte) ([]UiEMode, error) {
 	if len(data) < 64 {
-		return nil, fmt.Errorf("aavev3: decodeUiGetEModes: %d bytes, want at least 64", len(data))
+		return nil, fmt.Errorf("aavev3: decodeUiGetEModes: %d bytes, less than 64", len(data))
 	}
 	if offset := new(big.Int).SetBytes(data[:32]); !ops.BigEq(offset, big.NewInt(32)) {
-		return nil, fmt.Errorf("aavev3: decodeUiGetEModes: array offset %s, want 32", offset)
+		return nil, fmt.Errorf("aavev3: decodeUiGetEModes: array offset %s, not 32", offset)
 	}
 	if n := new(big.Int).SetBytes(data[32:64]); ops.BigGt(n, big.NewInt(255)) {
 		return nil, fmt.Errorf("aavev3: decodeUiGetEModes: %s entries, more than the 255 categories a market can define", n)

@@ -58,6 +58,33 @@ func TestRequestValidate(t *testing.T) {
 		{"setOperator operator", NewSetOperatorRequest(vault, nil, true).Validate(), "invalid request: operator is nil"},
 		{"setOperator revoke ok", NewSetOperatorRequest(vault, a, false).Validate(), ""},
 		{"isOperator operator", NewIsOperatorRequest(vault, a, nil).Validate(), "invalid request: operator is nil"},
+		{"requestRedeem ok", NewRequestRedeemRequest(vault, big.NewInt(0), a, a).Validate(), ""},
+		{"requestRedeem contract", NewRequestRedeemRequest(nil, one, a, a).Validate(), "invalid request: contract is nil"},
+		{"requestRedeem shares nil", NewRequestRedeemRequest(vault, nil, a, a).Validate(), "invalid request: shares is nil"},
+		{"requestRedeem controller", NewRequestRedeemRequest(vault, one, nil, a).Validate(), "invalid request: controller is nil"},
+		{"pendingDeposit ok", NewPendingDepositRequestRequest(vault, big.NewInt(0), a).Validate(), ""},
+		{"pendingDeposit contract", NewPendingDepositRequestRequest(nil, one, a).Validate(), "invalid request: contract is nil"},
+		{"pendingDeposit controller", NewPendingDepositRequestRequest(vault, one, nil).Validate(), "invalid request: controller is nil"},
+		{"claimableDeposit ok", NewClaimableDepositRequestRequest(vault, one, a).Validate(), ""},
+		{"claimableDeposit contract", NewClaimableDepositRequestRequest(nil, one, a).Validate(), "invalid request: contract is nil"},
+		{"claimableDeposit requestId", NewClaimableDepositRequestRequest(vault, nil, a).Validate(), "invalid request: requestId is nil"},
+		{"pendingRedeem contract", NewPendingRedeemRequestRequest(nil, one, a).Validate(), "invalid request: contract is nil"},
+		{"pendingRedeem requestId", NewPendingRedeemRequestRequest(vault, nil, a).Validate(), "invalid request: requestId is nil"},
+		{"pendingRedeem controller", NewPendingRedeemRequestRequest(vault, one, nil).Validate(), "invalid request: controller is nil"},
+		{"claimableRedeem ok", NewClaimableRedeemRequestRequest(vault, one, a).Validate(), ""},
+		{"claimableRedeem requestId", NewClaimableRedeemRequestRequest(vault, nil, a).Validate(), "invalid request: requestId is nil"},
+		{"claimableRedeem controller", NewClaimableRedeemRequestRequest(vault, one, nil).Validate(), "invalid request: controller is nil"},
+		{"depositWithController ok", NewDepositWithControllerRequest(vault, one, a, a).Validate(), ""},
+		{"depositWithController contract", NewDepositWithControllerRequest(nil, one, a, a).Validate(), "invalid request: contract is nil"},
+		{"depositWithController assets nil", NewDepositWithControllerRequest(vault, nil, a, a).Validate(), "invalid request: assets is nil"},
+		{"mintWithController ok", NewMintWithControllerRequest(vault, one, a, a).Validate(), ""},
+		{"mintWithController contract", NewMintWithControllerRequest(nil, one, a, a).Validate(), "invalid request: contract is nil"},
+		{"mintWithController receiver", NewMintWithControllerRequest(vault, one, nil, a).Validate(), "invalid request: receiver is nil"},
+		{"mintWithController controller", NewMintWithControllerRequest(vault, one, a, nil).Validate(), "invalid request: controller is nil"},
+		{"setOperator contract", NewSetOperatorRequest(nil, a, true).Validate(), "invalid request: contract is nil"},
+		{"isOperator ok", NewIsOperatorRequest(vault, a, a).Validate(), ""},
+		{"isOperator contract", NewIsOperatorRequest(nil, a, a).Validate(), "invalid request: contract is nil"},
+		{"isOperator controller", NewIsOperatorRequest(vault, nil, a).Validate(), "invalid request: controller is nil"},
 	} {
 		if tc.want == "" {
 			require.NoError(t, tc.err, tc.name)
@@ -71,6 +98,22 @@ func TestRequestValidate(t *testing.T) {
 	require.ErrorIs(t, nilReq.Validate(), bind.ErrInvalidRequest)
 	var nilOperator *SetOperatorRequest
 	require.ErrorIs(t, nilOperator.Validate(), bind.ErrInvalidRequest)
+	var nilRedeem *RequestRedeemRequest
+	require.ErrorIs(t, nilRedeem.Validate(), bind.ErrInvalidRequest)
+	var nilPendingDeposit *PendingDepositRequestRequest
+	require.ErrorIs(t, nilPendingDeposit.Validate(), bind.ErrInvalidRequest)
+	var nilClaimableDeposit *ClaimableDepositRequestRequest
+	require.ErrorIs(t, nilClaimableDeposit.Validate(), bind.ErrInvalidRequest)
+	var nilPendingRedeem *PendingRedeemRequestRequest
+	require.ErrorIs(t, nilPendingRedeem.Validate(), bind.ErrInvalidRequest)
+	var nilClaimableRedeem *ClaimableRedeemRequestRequest
+	require.ErrorIs(t, nilClaimableRedeem.Validate(), bind.ErrInvalidRequest)
+	var nilDeposit *DepositWithControllerRequest
+	require.ErrorIs(t, nilDeposit.Validate(), bind.ErrInvalidRequest)
+	var nilMint *MintWithControllerRequest
+	require.ErrorIs(t, nilMint.Validate(), bind.ErrInvalidRequest)
+	var nilIsOperator *IsOperatorRequest
+	require.ErrorIs(t, nilIsOperator.Validate(), bind.ErrInvalidRequest)
 }
 
 func TestRequestsRejectOutOfRangeAmounts(t *testing.T) {

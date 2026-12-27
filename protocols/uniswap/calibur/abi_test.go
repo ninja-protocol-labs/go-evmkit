@@ -46,7 +46,7 @@ func TestWrapSignature(t *testing.T) {
 	require.Equal(t, []byte{0xaa}, out[1])
 
 	_, err = WrapSignature(make([]byte, 63), nil)
-	require.EqualError(t, err, "calibur: wrapSignature: signature must be at least 64 bytes, got 63")
+	require.EqualError(t, err, "calibur: wrapSignature: signature is 63 bytes, less than 64")
 }
 
 func TestEncodeExecuteSigned(t *testing.T) {

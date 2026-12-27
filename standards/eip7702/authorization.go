@@ -59,14 +59,14 @@ func CheckAuthorization(auth *core.Authorization, authority *types.Address, chai
 		return fmt.Errorf("eip7702: checkAuthorization: %w: delegate is nil", bind.ErrInvalidRequest)
 	}
 	if !ops.IsUint(chainID, 256) || ops.BigIsZero(chainID) {
-		return fmt.Errorf("eip7702: checkAuthorization: %w: expected chain id must be positive", ErrInvalidChainID)
+		return fmt.Errorf("eip7702: checkAuthorization: %w: chain id must be positive", ErrInvalidChainID)
 	}
 
 	if auth.ChainID == nil || !ops.BigEq(auth.ChainID, chainID) {
-		return fmt.Errorf("eip7702: checkAuthorization: %w: %v, want %s", ErrInvalidChainID, auth.ChainID, chainID)
+		return fmt.Errorf("eip7702: checkAuthorization: %w: %v, not %s", ErrInvalidChainID, auth.ChainID, chainID)
 	}
 	if !auth.Address.Equal(delegate) {
-		return fmt.Errorf("eip7702: checkAuthorization: %w: %v, want %s", ErrInvalidDelegate, auth.Address, delegate)
+		return fmt.Errorf("eip7702: checkAuthorization: %w: %v, not %s", ErrInvalidDelegate, auth.Address, delegate)
 	}
 	if auth.Nonce == math.MaxUint64 {
 		return fmt.Errorf("eip7702: checkAuthorization: %w", ErrInvalidNonce)
@@ -80,7 +80,7 @@ func CheckAuthorization(auth *core.Authorization, authority *types.Address, chai
 		return fmt.Errorf("eip7702: checkAuthorization: %w: %w", ErrInvalidSignature, err)
 	}
 	if !signer.Equal(authority) {
-		return fmt.Errorf("eip7702: checkAuthorization: %w: signed by %s, want %s", ErrInvalidAuthority, signer, authority)
+		return fmt.Errorf("eip7702: checkAuthorization: %w: signed by %s, not %s", ErrInvalidAuthority, signer, authority)
 	}
 	return nil
 }

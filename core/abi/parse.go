@@ -137,7 +137,7 @@ func parseTypeExpr(s string, pos int) (Type, int, error) {
 			pos++
 		}
 		if pos == start {
-			return Type{}, pos, fmt.Errorf("%w: expected a type at %d in %q", ErrInvalidTypeString, pos, s)
+			return Type{}, pos, fmt.Errorf("%w: no type at %d in %q", ErrInvalidTypeString, pos, s)
 		}
 		var err error
 		t, err = baseType(s[start:pos])
@@ -219,7 +219,7 @@ func parseOutputs(s string, pos int) (Types, int, error) {
 	}
 
 	if pos >= len(s) {
-		return nil, pos, fmt.Errorf("%w: expected output type(s) in %q", ErrInvalidTypeString, s)
+		return nil, pos, fmt.Errorf("%w: no output type(s) in %q", ErrInvalidTypeString, s)
 	}
 	if s[pos] == '(' {
 		return parseParamList(s, pos)
@@ -237,7 +237,7 @@ func parseOutputs(s string, pos int) (Types, int, error) {
 // the position just past the closing ')'.
 func parseParamList(s string, pos int) (Types, int, error) {
 	if pos >= len(s) || s[pos] != '(' {
-		return nil, pos, fmt.Errorf("%w: expected '(' at %d in %q", ErrInvalidTypeString, pos, s)
+		return nil, pos, fmt.Errorf("%w: missing '(' at %d in %q", ErrInvalidTypeString, pos, s)
 	}
 	pos = skipSpace(s, pos+1)
 
@@ -264,7 +264,7 @@ func parseParamList(s string, pos int) (Types, int, error) {
 		case ')':
 			return components, pos + 1, nil
 		default:
-			return nil, pos, fmt.Errorf("%w: expected ',' or ')' at %d in %q", ErrInvalidTypeString, pos, s)
+			return nil, pos, fmt.Errorf("%w: missing ',' or ')' at %d in %q", ErrInvalidTypeString, pos, s)
 		}
 	}
 }
@@ -299,7 +299,7 @@ func parseParam(s string, pos int) (Type, int, error) {
 // component EventParams and the position just past the closing ')'.
 func parseEventParamList(s string, pos int) ([]EventParam, int, error) {
 	if pos >= len(s) || s[pos] != '(' {
-		return nil, pos, fmt.Errorf("%w: expected '(' at %d in %q", ErrInvalidTypeString, pos, s)
+		return nil, pos, fmt.Errorf("%w: missing '(' at %d in %q", ErrInvalidTypeString, pos, s)
 	}
 	pos = skipSpace(s, pos+1)
 
@@ -326,7 +326,7 @@ func parseEventParamList(s string, pos int) ([]EventParam, int, error) {
 		case ')':
 			return params, pos + 1, nil
 		default:
-			return nil, pos, fmt.Errorf("%w: expected ',' or ')' at %d in %q", ErrInvalidTypeString, pos, s)
+			return nil, pos, fmt.Errorf("%w: missing ',' or ')' at %d in %q", ErrInvalidTypeString, pos, s)
 		}
 	}
 }

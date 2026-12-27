@@ -200,10 +200,10 @@ func TestDecodeTokenDataLists(t *testing.T) {
 			data []byte
 			want string
 		}{
-			{nil, "0 bytes, want at least 64"},
-			{make([]byte, 32), "32 bytes, want at least 64"},
-			{make([]byte, 64), "array offset 0, want 32"},
-			{offset64, "array offset 64, want 32"},
+			{nil, "0 bytes, less than 64"},
+			{make([]byte, 32), "32 bytes, less than 64"},
+			{make([]byte, 64), "array offset 0, not 32"},
+			{offset64, "array offset 64, not 32"},
 			{list[:len(list)-32], "abi: "},
 			{aliased, fmt.Sprintf("reply of %d bytes is not the canonical encoding of its 2 entries", len(list))},
 			{append(append([]byte{}, list...), make([]byte, 32)...), fmt.Sprintf("reply of %d bytes is not the canonical encoding of its 2 entries", len(list)+32)},

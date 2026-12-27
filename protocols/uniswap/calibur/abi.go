@@ -54,7 +54,7 @@ var (
 // WrapSignature returns abi.encode(signature, hookData), the wrappedSignature execute expects.
 func WrapSignature(signature, hookData []byte) ([]byte, error) {
 	if len(signature) < 64 {
-		return nil, fmt.Errorf("calibur: wrapSignature: signature must be at least 64 bytes, got %d", len(signature))
+		return nil, fmt.Errorf("calibur: wrapSignature: signature is %d bytes, less than 64", len(signature))
 	}
 	if hookData == nil {
 		hookData = []byte{}

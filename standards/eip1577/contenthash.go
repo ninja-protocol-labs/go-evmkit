@@ -63,7 +63,7 @@ func SplitContenthash(data []byte) (*Contenthash, error) {
 		fields[i], rest = field, rest[n:]
 	}
 	if fields[0] != 1 {
-		return nil, fmt.Errorf("%w: cid version %d, want 1", ErrInvalidContenthash, fields[0])
+		return nil, fmt.Errorf("%w: cid version %d, not 1", ErrInvalidContenthash, fields[0])
 	}
 	if fields[3] != uint64(len(rest)) {
 		return nil, fmt.Errorf("%w: digest length %d, have %d bytes", ErrInvalidContenthash, fields[3], len(rest))
