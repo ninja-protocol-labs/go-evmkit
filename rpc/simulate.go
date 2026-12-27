@@ -39,6 +39,101 @@ type BlockOverrides struct {
 	Withdrawals   []core.Withdrawal
 }
 
+// NewSimulateRequest returns an eth_simulateV1 payload simulating blocks in order.
+func NewSimulateRequest(blocks ...SimulateBlock) *SimulateRequest {
+	return &SimulateRequest{BlockStateCalls: append([]SimulateBlock{}, blocks...)}
+}
+
+// WithTraceTransfers makes the node report native transfers as ERC-7528 logs.
+func (r *SimulateRequest) WithTraceTransfers() *SimulateRequest {
+	r.TraceTransfers = true
+	return r
+}
+
+// WithValidation makes the node enforce nonce, balance and fee checks like a real block.
+func (r *SimulateRequest) WithValidation() *SimulateRequest {
+	r.Validation = true
+	return r
+}
+
+// WithReturnFullTransactions makes the node return full transaction objects in the blocks.
+func (r *SimulateRequest) WithReturnFullTransactions() *SimulateRequest {
+	r.ReturnFullTransactions = true
+	return r
+}
+
+// NewSimulateBlock returns a simulated block running calls in order.
+func NewSimulateBlock(calls ...CallArgs) *SimulateBlock {
+	return &SimulateBlock{
+		Calls: append([]CallArgs{}, calls...),
+	}
+}
+
+// WithBlockOverrides sets the block's header overrides.
+func (b *SimulateBlock) WithBlockOverrides(o *BlockOverrides) *SimulateBlock {
+	b.BlockOverrides = o
+	return b
+}
+
+// WithStateOverrides sets the state overrides applied before the block's calls.
+func (b *SimulateBlock) WithStateOverrides(o *StateOverride) *SimulateBlock {
+	b.StateOverrides = o
+	return b
+}
+
+// NewBlockOverrides returns empty header overrides that keep every node default.
+func NewBlockOverrides() *BlockOverrides {
+	return &BlockOverrides{}
+}
+
+// WithNumber overrides the block number.
+func (o *BlockOverrides) WithNumber(number uint64) *BlockOverrides {
+	o.Number = &number
+	return o
+}
+
+// WithTime overrides the block timestamp in seconds.
+func (o *BlockOverrides) WithTime(time uint64) *BlockOverrides {
+	o.Time = &time
+	return o
+}
+
+// WithGasLimit overrides the block gas limit.
+func (o *BlockOverrides) WithGasLimit(gasLimit uint64) *BlockOverrides {
+	o.GasLimit = &gasLimit
+	return o
+}
+
+// WithFeeRecipient overrides the block coinbase.
+func (o *BlockOverrides) WithFeeRecipient(feeRecipient *types.Address) *BlockOverrides {
+	o.FeeRecipient = feeRecipient
+	return o
+}
+
+// WithPrevRandao overrides the block prevRandao.
+func (o *BlockOverrides) WithPrevRandao(prevRandao *types.Hash) *BlockOverrides {
+	o.PrevRandao = prevRandao
+	return o
+}
+
+// WithBaseFeePerGas overrides the block base fee.
+func (o *BlockOverrides) WithBaseFeePerGas(baseFeePerGas *big.Int) *BlockOverrides {
+	o.BaseFeePerGas = baseFeePerGas
+	return o
+}
+
+// WithBlobBaseFee overrides the block blob base fee.
+func (o *BlockOverrides) WithBlobBaseFee(blobBaseFee *big.Int) *BlockOverrides {
+	o.BlobBaseFee = blobBaseFee
+	return o
+}
+
+// WithWithdrawals overrides the block's withdrawals.
+func (o *BlockOverrides) WithWithdrawals(withdrawals []core.Withdrawal) *BlockOverrides {
+	o.Withdrawals = withdrawals
+	return o
+}
+
 // MarshalJSON encodes the set fields as hex quantities; a negative or nil-address value fails.
 func (o *BlockOverrides) MarshalJSON() ([]byte, error) {
 	type withdrawal struct {

@@ -82,9 +82,7 @@ func (s *SimulateV1Suite) SetupSuite() {
 	s.recipient = types.NewAddressFromBytes(core.Keccak256([]byte(s.RecipientSeed)).Bytes())
 
 	var probe []SimulatedBlock
-	probeErr := s.client.Call(s.T().Context(), ETHSimulateV1(uuid.New().String(), &SimulateRequest{
-		BlockStateCalls: []SimulateBlock{{Calls: []CallArgs{*NewCallArgs(s.owner.String(), "", "").WithTo(s.recipient.String())}}},
-	}, BlockTagLatest, &probe))
+	probeErr := s.client.Call(s.T().Context(), ETHSimulateV1(uuid.New().String(), NewSimulateRequest(*NewSimulateBlock(*NewCallArgs(s.owner.String(), "", "").WithTo(s.recipient.String()))), BlockTagLatest, &probe))
 	if probeErr != nil {
 		s.T().Skipf("eth_simulateV1 unavailable on chain %d: %v", s.ChainID, probeErr)
 	}
@@ -134,17 +132,12 @@ func (s *SimulateV1Suite) Test01ApproveThenTransferFromRunInOrder() {
 	override := NewStateOverride().
 		WithCode(s.token, s.tokenCode).
 		WithStateDiff(s.token, s.balanceSlot, s.amountWord)
-	payload := &SimulateRequest{
-		BlockStateCalls: []SimulateBlock{{
-			StateOverrides: override,
-			Calls: []CallArgs{
-				*NewCallArgs(s.owner.String(), "", s.approveData).WithTo(s.token.String()),
-				*NewCallArgs(s.spender.String(), "", s.transferData).WithTo(s.token.String()),
-				*NewCallArgs("", "", s.recipOfData).WithTo(s.token.String()),
-				*NewCallArgs("", "", s.ownerOfData).WithTo(s.token.String()),
-			},
-		}},
-	}
+	payload := NewSimulateRequest(*NewSimulateBlock(
+		*NewCallArgs(s.owner.String(), "", s.approveData).WithTo(s.token.String()),
+		*NewCallArgs(s.spender.String(), "", s.transferData).WithTo(s.token.String()),
+		*NewCallArgs("", "", s.recipOfData).WithTo(s.token.String()),
+		*NewCallArgs("", "", s.ownerOfData).WithTo(s.token.String()),
+	).WithStateOverrides(override))
 
 	var blocks []SimulatedBlock
 	s.Require().NoError(s.client.Call(s.T().Context(), ETHSimulateV1(uuid.New().String(), payload, BlockTagLatest, &blocks)))
@@ -184,15 +177,10 @@ func (s *SimulateV1Suite) Test02RevertedCallReportsErrorAndLaterCallsRun() {
 	override := NewStateOverride().
 		WithCode(s.token, s.tokenCode).
 		WithStateDiff(s.token, s.balanceSlot, s.amountWord)
-	payload := &SimulateRequest{
-		BlockStateCalls: []SimulateBlock{{
-			StateOverrides: override,
-			Calls: []CallArgs{
-				*NewCallArgs(s.spender.String(), "", s.transferData).WithTo(s.token.String()),
-				*NewCallArgs("", "", s.ownerOfData).WithTo(s.token.String()),
-			},
-		}},
-	}
+	payload := NewSimulateRequest(*NewSimulateBlock(
+		*NewCallArgs(s.spender.String(), "", s.transferData).WithTo(s.token.String()),
+		*NewCallArgs("", "", s.ownerOfData).WithTo(s.token.String()),
+	).WithStateOverrides(override))
 
 	var blocks []SimulatedBlock
 	s.Require().NoError(s.client.Call(s.T().Context(), ETHSimulateV1(uuid.New().String(), payload, BlockTagLatest, &blocks)))
@@ -227,13 +215,8 @@ func (s *SimulateV1Suite) Test03TraceTransfersAddsNativeTransferLog() {
 
 	var traced, plain []SimulatedBlock
 	s.Require().NoError(s.client.Batch(s.T().Context(), Elements{
-		ETHSimulateV1(uuid.New().String(), &SimulateRequest{
-			BlockStateCalls: []SimulateBlock{{StateOverrides: override, Calls: []CallArgs{*call}}},
-			TraceTransfers:  true,
-		}, BlockTagLatest, &traced),
-		ETHSimulateV1(uuid.New().String(), &SimulateRequest{
-			BlockStateCalls: []SimulateBlock{{StateOverrides: override, Calls: []CallArgs{*call}}},
-		}, BlockTagLatest, &plain),
+		ETHSimulateV1(uuid.New().String(), NewSimulateRequest(*NewSimulateBlock(*call).WithStateOverrides(override)).WithTraceTransfers(), BlockTagLatest, &traced),
+		ETHSimulateV1(uuid.New().String(), NewSimulateRequest(*NewSimulateBlock(*call).WithStateOverrides(override)), BlockTagLatest, &plain),
 	}))
 
 	s.Require().Len(traced, 1)
@@ -264,12 +247,10 @@ func (s *SimulateV1Suite) Test04StateCarriesAcrossBlockStateCalls() {
 	override := NewStateOverride().
 		WithCode(s.token, s.tokenCode).
 		WithStateDiff(s.token, s.balanceSlot, s.amountWord)
-	payload := &SimulateRequest{
-		BlockStateCalls: []SimulateBlock{
-			{StateOverrides: override, Calls: []CallArgs{*NewCallArgs(s.owner.String(), "", s.approveData).WithTo(s.token.String())}},
-			{Calls: []CallArgs{*NewCallArgs(s.spender.String(), "", s.transferData).WithTo(s.token.String())}},
-		},
-	}
+	payload := NewSimulateRequest(
+		*NewSimulateBlock(*NewCallArgs(s.owner.String(), "", s.approveData).WithTo(s.token.String())).WithStateOverrides(override),
+		*NewSimulateBlock(*NewCallArgs(s.spender.String(), "", s.transferData).WithTo(s.token.String())),
+	)
 
 	var blocks []SimulatedBlock
 	s.Require().NoError(s.client.Call(s.T().Context(), ETHSimulateV1(uuid.New().String(), payload, BlockTagLatest, &blocks)))
@@ -296,12 +277,8 @@ func (s *SimulateV1Suite) Test05BlockOverridesSetHeaderFields() {
 	gasLimit := uint64(25_000_000)
 	recipient := types.NewAddressFromBytes(core.Keccak256([]byte("rpc simulate fee recipient")).Bytes()[12:])
 	baseFee := big.NewInt(0)
-	payload := &SimulateRequest{
-		BlockStateCalls: []SimulateBlock{{
-			BlockOverrides: &BlockOverrides{Number: &number, Time: &timestamp, GasLimit: &gasLimit, FeeRecipient: recipient, BaseFeePerGas: baseFee},
-			Calls:          []CallArgs{*NewCallArgs(s.owner.String(), "", "").WithTo(s.recipient.String())},
-		}},
-	}
+	payload := NewSimulateRequest(*NewSimulateBlock(*NewCallArgs(s.owner.String(), "", "").WithTo(s.recipient.String())).
+		WithBlockOverrides(NewBlockOverrides().WithNumber(number).WithTime(timestamp).WithGasLimit(gasLimit).WithFeeRecipient(recipient).WithBaseFeePerGas(baseFee)))
 
 	var blocks []SimulatedBlock
 	s.Require().NoError(s.client.Call(s.T().Context(), ETHSimulateV1(uuid.New().String(), payload, encoding.Hex.EncodeUint64(latest.Number), &blocks)))

@@ -505,7 +505,7 @@ func (b *CancelTxBuilder) Build(ctx context.Context, cfg Configurator, client rp
 	}
 
 	var chainIDHex, codeHex string
-	elems := rpc.Elements{}
+	elems := rpc.NewElements()
 	if chainID == nil {
 		elems.With(rpc.ETHChainID("chainId", &chainIDHex))
 	}

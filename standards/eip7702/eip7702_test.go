@@ -708,10 +708,11 @@ func (s *EIP7702Suite) Test10GetDelegationElementBatch() {
 	s.Require().NoError(err)
 	emptyElem, err := GetDelegationElement("fresh", opts, NewGetDelegationRequest(fresh), &emptyCode)
 	s.Require().NoError(err)
-	elems := rpc.Elements{}
-	elems.With(contractElem)
-	elems.With(emptyElem)
-	elems.With(rpc.ETHGetTransactionCount("nonce", fresh.String(), blockHex, &nonceHex))
+	elems := rpc.NewElements(
+		contractElem,
+		emptyElem,
+		rpc.ETHGetTransactionCount("nonce", fresh.String(), blockHex, &nonceHex),
+	)
 	s.Require().NoError(s.client.Batch(s.T().Context(), elems))
 
 	s.Require().Equal(ContractCode, contractCode.Kind)

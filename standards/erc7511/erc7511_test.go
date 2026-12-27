@@ -289,10 +289,11 @@ func (s *ERC7511Suite) Test05NonClonesAndBatch() {
 	s.Require().NoError(err)
 	freshElem, err := GetCloneElement("fresh", nil, NewGetCloneRequest(eoa), &fresh)
 	s.Require().NoError(err)
-	elems := rpc.Elements{}
-	elems.With(implementationElem)
-	elems.With(factoryElem)
-	elems.With(freshElem)
+	elems := rpc.NewElements(
+		implementationElem,
+		factoryElem,
+		freshElem,
+	)
 	s.Require().NoError(s.client.Batch(s.ctx, elems))
 
 	s.Require().Nil(implementation.Implementation)

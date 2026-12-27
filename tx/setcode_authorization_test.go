@@ -201,3 +201,32 @@ func TestSetCodeBuildSkipsNonceCheckForUnsignedAuthorization(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, core.SetCodeTxType, packed.Type())
 }
+
+func TestBuildSetCodeReturnsConcreteTx(t *testing.T) {
+	key, err := types.GeneratePrivateKey()
+	require.NoError(t, err)
+	from := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	to := types.MustNewAddressFromHex("0xe05fcC23807536bEe418f142D19fa0d21BB0cfF7")
+	auth := core.Authorization{ChainID: big.NewInt(8453), Address: types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222"), Nonce: 0}
+	require.NoError(t, auth.Sign(key))
+	cfg := NewSetCodeTxConfigurator(from, to, big.NewInt(0), nil, []core.Authorization{auth}).
+		WithChainID(big.NewInt(8453)).WithNonce(5).WithGasLimit(100_000).WithGasTipCap(big.NewInt(1)).WithGasFeeCap(big.NewInt(2))
+
+	sc, err := NewSetCodeTxBuilder().BuildSetCode(t.Context(), cfg, mocks.NewClient(t))
+	require.NoError(t, err)
+	require.Zero(t, big.NewInt(8453).Cmp(sc.ChainID))
+	require.Equal(t, uint64(5), sc.Nonce)
+	require.Equal(t, uint64(100_000), sc.GasLimit)
+	require.Zero(t, big.NewInt(1).Cmp(sc.GasTipCap))
+	require.Zero(t, big.NewInt(2).Cmp(sc.GasFeeCap))
+	require.True(t, sc.To.Equal(to))
+	require.Len(t, sc.AuthList, 1)
+
+	packed, err := NewSetCodeTxBuilder().Build(t.Context(), cfg, mocks.NewClient(t))
+	require.NoError(t, err)
+	require.Equal(t, sc, packed)
+
+	packed, err = NewSetCodeTxBuilder().Build(t.Context(), NewDynamicFeeTxConfigurator(from, to, nil, nil), mocks.NewClient(t))
+	require.ErrorIs(t, err, ErrConfiguratorMismatch)
+	require.Nil(t, packed)
+}

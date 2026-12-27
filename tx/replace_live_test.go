@@ -71,10 +71,11 @@ func (s *ReplaceSuite) SetupSuite() {
 	s.recipient = types.NewAddressFromBytes(core.Keccak256(fmt.Appendf(nil, "go-evmkit-tx-replace-%d", time.Now().UnixNano())).Bytes()[12:])
 
 	var latestHex, pendingHex, balanceHex string
-	elems := rpc.Elements{}
-	elems.With(rpc.ETHGetTransactionCount("latest", s.from.String(), rpc.BlockTagLatest, &latestHex))
-	elems.With(rpc.ETHGetTransactionCount("pending", s.from.String(), rpc.BlockTagPending, &pendingHex))
-	elems.With(rpc.ETHGetBalance("balance", s.from.String(), rpc.BlockTagLatest, &balanceHex))
+	elems := rpc.NewElements(
+		rpc.ETHGetTransactionCount("latest", s.from.String(), rpc.BlockTagLatest, &latestHex),
+		rpc.ETHGetTransactionCount("pending", s.from.String(), rpc.BlockTagPending, &pendingHex),
+		rpc.ETHGetBalance("balance", s.from.String(), rpc.BlockTagLatest, &balanceHex),
+	)
 	s.Require().NoError(s.client.Batch(s.ctx, elems))
 	s.Require().Equal(latestHex, pendingHex, "the actor already has pending transactions (latest nonce %s, pending %s); clear them first", latestHex, pendingHex)
 	s.T().Logf("SetupSuite: actor %s, nonce %s, balance %s wei, recipient %s, stuck tip %s wei", s.from, latestHex, balanceHex, s.recipient, s.StuckTip)
@@ -86,9 +87,10 @@ func (s *ReplaceSuite) TearDownSuite() {
 
 	for range 5 {
 		var latestHex, pendingHex string
-		elems := rpc.Elements{}
-		elems.With(rpc.ETHGetTransactionCount("latest", s.from.String(), rpc.BlockTagLatest, &latestHex))
-		elems.With(rpc.ETHGetTransactionCount("pending", s.from.String(), rpc.BlockTagPending, &pendingHex))
+		elems := rpc.NewElements(
+			rpc.ETHGetTransactionCount("latest", s.from.String(), rpc.BlockTagLatest, &latestHex),
+			rpc.ETHGetTransactionCount("pending", s.from.String(), rpc.BlockTagPending, &pendingHex),
+		)
 		if !s.Assert().NoError(s.client.Batch(ctx, elems)) || latestHex == pendingHex {
 			break
 		}
@@ -279,9 +281,10 @@ func (s *ReplaceSuite) Test03CancelByNonce() {
 	time.Sleep(s.StuckWindow)
 
 	var latestHex, pendingHex string
-	elems := rpc.Elements{}
-	elems.With(rpc.ETHGetTransactionCount("latest", s.from.String(), rpc.BlockTagLatest, &latestHex))
-	elems.With(rpc.ETHGetTransactionCount("pending", s.from.String(), rpc.BlockTagPending, &pendingHex))
+	elems := rpc.NewElements(
+		rpc.ETHGetTransactionCount("latest", s.from.String(), rpc.BlockTagLatest, &latestHex),
+		rpc.ETHGetTransactionCount("pending", s.from.String(), rpc.BlockTagPending, &pendingHex),
+	)
 	s.Require().NoError(s.client.Batch(s.ctx, elems))
 	latest, err := encoding.Hex.DecodeUint64(latestHex)
 	s.Require().NoError(err)

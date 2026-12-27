@@ -142,9 +142,10 @@ func TestGetCloneElementBatchesSeveralAddresses(t *testing.T) {
 	require.NoError(t, err)
 	second, err := GetCloneElement("plain", nil, NewGetCloneRequest(plainAddr), &plain)
 	require.NoError(t, err)
-	elems := rpc.Elements{}
-	elems.With(first)
-	elems.With(second)
+	elems := rpc.NewElements(
+		first,
+		second,
+	)
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, got rpc.Elements) error {

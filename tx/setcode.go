@@ -274,6 +274,15 @@ func NewSetCodeTxBuilder() *SetCodeTxBuilder {
 
 // Build resolves every field cfg leaves nil in one batch, estimating gas with the signed authorization list, and returns the unsigned transaction.
 func (b *SetCodeTxBuilder) Build(ctx context.Context, cfg Configurator, cli rpc.Client) (core.Transaction, error) {
+	v, err := b.BuildSetCode(ctx, cfg, cli)
+	if err != nil {
+		return nil, err
+	}
+	return v, nil
+}
+
+// BuildSetCode is Build returning the concrete *core.SetCodeTx.
+func (b *SetCodeTxBuilder) BuildSetCode(ctx context.Context, cfg Configurator, cli rpc.Client) (*core.SetCodeTx, error) {
 	sc, ok := cfg.(*SetCodeTxConfigurator)
 	if !ok {
 		return nil, fmt.Errorf("tx: set code builder: %w: %T", ErrConfiguratorMismatch, cfg)

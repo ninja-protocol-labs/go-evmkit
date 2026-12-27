@@ -587,8 +587,7 @@ func TestClientTruncatesLongErrorBodies(t *testing.T) {
 	require.ErrorContains(t, err, "rpc: decode response: ")
 	require.True(t, strings.HasSuffix(err.Error(), " (1000 bytes)"))
 	require.NotContains(t, err.Error(), "xxx")
-	elems := NewElements()
-	elems.With(ETHChainID("x", &result))
+	elems := NewElements(ETHChainID("x", &result))
 	err = NewClient(ok.URL).Batch(t.Context(), elems)
 	require.ErrorContains(t, err, "rpc: decode batch response: ")
 	require.True(t, strings.HasSuffix(err.Error(), " (1000 bytes)"))
@@ -637,8 +636,7 @@ func TestClientTruncatesLongResultsAndErrorData(t *testing.T) {
 			var result string
 			var err error
 			if tc.batch {
-				elems := NewElements()
-				elems.With(ETHChainID("x", &result))
+				elems := NewElements(ETHChainID("x", &result))
 				err = NewClient(srv.URL, WithRetry(0, nil)).Batch(t.Context(), elems)
 			} else {
 				err = NewClient(srv.URL, WithRetry(0, nil)).Call(t.Context(), ETHChainID("x", &result))
@@ -796,8 +794,7 @@ func TestHTTPErrorBodiesAreCheckedLikeOKBodies(t *testing.T) {
 			var result string
 			var err error
 			if tc.batch {
-				elems := NewElements()
-				elems.With(ETHChainID("x", &result))
+				elems := NewElements(ETHChainID("x", &result))
 				err = NewClient(srv.URL, WithRetry(0, nil)).Batch(t.Context(), elems)
 			} else {
 				err = NewClient(srv.URL, WithRetry(0, nil)).Call(t.Context(), ETHChainID("x", &result))
@@ -911,4 +908,22 @@ func TestBatchRejectsNonPointerResultWithoutWriting(t *testing.T) {
 	err = NewClient(srv.URL).Batch(t.Context(), Elements{ETHChainID("a", &a), {ID: "b", Method: "eth_blockNumber", Result: "value"}})
 	require.EqualError(t, err, "rpc: eth_blockNumber: invalid request: result is string, not a non-nil pointer")
 	require.Equal(t, "unchanged", a)
+}
+
+func TestNewElementsHoldsCopyInOrder(t *testing.T) {
+	var a, b, c string
+	src := []Element{ETHChainID("a", &a), ETHBlockNumber("b", &b)}
+	elems := NewElements(src...)
+	elems.With(ETHGasPrice("c", &c))
+
+	require.Equal(t, 3, elems.Len())
+	require.Equal(t, "a", elems.GetID(0))
+	require.Equal(t, MethodETHBlockNumber, elems.GetMethod(1))
+	require.Equal(t, "c", elems.GetID(2))
+	src[0].ID = "changed"
+	require.Equal(t, "a", elems.GetID(0))
+
+	empty := NewElements()
+	require.NotNil(t, empty)
+	require.Zero(t, empty.Len())
 }
