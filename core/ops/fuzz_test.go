@@ -791,3 +791,21 @@ func FuzzBigMin(f *testing.F) {
 		require.NotSame(t, b, v)
 	})
 }
+
+// go test -run '^$' -fuzz '^FuzzBigEqInt$' -fuzztime=10s ./core/ops
+func FuzzBigEqInt(f *testing.F) {
+	f.Add([]byte{}, false, uint64(0), int64(0))
+	f.Add([]byte{0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff}, true, ^uint64(0), int64(-1))
+	f.Add([]byte{1, 0, 0, 0, 0, 0, 0, 0, 2}, false, uint64(2), int64(2))
+	f.Fuzz(func(t *testing.T, mag []byte, neg bool, u uint64, i int64) {
+		x := new(big.Int).SetBytes(mag)
+		if neg {
+			x.Neg(x)
+		}
+		require.Equal(t, x.Cmp(new(big.Int).SetUint64(u)) == 0, BigEqInt(x, u))
+		require.Equal(t, x.Cmp(big.NewInt(i)) == 0, BigEqInt(x, i))
+		require.Equal(t, x.Cmp(big.NewInt(int64(int8(i)))) == 0, BigEqInt(x, int8(i)))
+		require.Equal(t, x.Cmp(new(big.Int).SetUint64(uint64(uint32(u)))) == 0, BigEqInt(x, uint32(u)))
+		require.Equal(t, x.Cmp(big.NewInt(int64(int(i)))) == 0, BigEqInt(x, int(i)))
+	})
+}

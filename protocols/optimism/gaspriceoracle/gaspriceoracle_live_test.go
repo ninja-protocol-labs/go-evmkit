@@ -751,3 +751,37 @@ func (s *GasPriceOracleSuite) Test08DepositReceipt() {
 	s.T().Logf("Test08DepositReceipt: block %s, deposit tx %s", blockHex, receipts[0].TxHash)
 	s.T().Logf("\tdepositNonce %s, depositReceiptVersion %s, receipts in block %d", fields.DepositNonce, fields.DepositReceiptVersion, len(receipts))
 }
+
+func (s *GasPriceOracleSuite) Test09HashPinnedQuoteMatchesNumberPin() {
+	cfg := tx.NewDynamicFeeTxConfigurator(s.from, s.recipient, s.TransferValue, nil).WithChainID(s.ChainID).WithGasLimit(21_000)
+	txn, err := tx.NewDynamicFeeTxBuilder().Build(s.ctx, cfg, s.client)
+	s.Require().NoError(err)
+
+	byNumber, err := bind.PinBlock(s.ctx, s.client, nil)
+	s.Require().NoError(err)
+	byHash, err := bind.PinBlockHash(s.ctx, s.client, byNumber)
+	s.Require().NoError(err)
+	s.Require().NotEqual(byNumber.Block, byHash.Block)
+
+	numberQuote, err := s.oracle.QuoteTx(s.ctx, byNumber, NewQuoteTxRequest(s.contract, txn, 21_000))
+	s.Require().NoError(err)
+	hashQuote, err := s.oracle.QuoteTx(s.ctx, byHash, NewQuoteTxRequest(s.contract, txn, 21_000))
+	s.Require().NoError(err)
+	s.Require().Equal(byNumber.Block, numberQuote.Block)
+	s.Require().Equal(byHash.Block, hashQuote.Block)
+	s.Require().Zero(numberQuote.L1Fee.Cmp(hashQuote.L1Fee), "L1 fee %s by number, %s by hash", numberQuote.L1Fee, hashQuote.L1Fee)
+	s.Require().Zero(numberQuote.OperatorFeeLimit.Cmp(hashQuote.OperatorFeeLimit))
+	s.Require().Zero(numberQuote.OperatorFeeEstimate.Cmp(hashQuote.OperatorFeeEstimate))
+
+	balance := big.NewInt(1_000_000_000_000_000_000)
+	sweepCfg := tx.NewDynamicFeeTxConfigurator(s.from, s.recipient, balance, nil).WithChainID(s.ChainID).WithGasLimit(21_000)
+	sweep, err := tx.NewDynamicFeeTxBuilder().Build(s.ctx, sweepCfg, s.client)
+	s.Require().NoError(err)
+	numberMax, err := s.oracle.SendMaxValue(s.ctx, byNumber, NewSendMaxValueRequest(s.contract, sweep, balance, s.L1BufferPct))
+	s.Require().NoError(err)
+	hashMax, err := s.oracle.SendMaxValue(s.ctx, byHash, NewSendMaxValueRequest(s.contract, sweep, balance, s.L1BufferPct))
+	s.Require().NoError(err)
+	s.Require().Zero(numberMax.Cmp(hashMax), "send max %s by number, %s by hash", numberMax, hashMax)
+
+	s.T().Logf("Test09HashPinnedQuoteMatchesNumberPin: block %s = %s, L1 fee %s, operator fee limit %s / estimate %s, send max of %s: %s", byNumber.Block, byHash.Block, hashQuote.L1Fee, hashQuote.OperatorFeeLimit, hashQuote.OperatorFeeEstimate, balance, hashMax)
+}

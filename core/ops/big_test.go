@@ -581,3 +581,21 @@ func TestBigMin(t *testing.T) {
 	require.NotSame(t, x, v)
 	require.Equal(t, "4", v.String())
 }
+
+func TestBigEqInt(t *testing.T) {
+	over := new(big.Int).Add(new(big.Int).Lsh(big.NewInt(1), 64), big.NewInt(2))
+	require.False(t, BigEqInt(nil, 0))
+	require.True(t, BigEqInt(big.NewInt(0), 0))
+	require.True(t, BigEqInt(big.NewInt(2), 2))
+	require.False(t, BigEqInt(big.NewInt(2), 3))
+	require.False(t, BigEqInt(over, 2))
+	require.False(t, BigEqInt(over, uint64(2)))
+	require.True(t, BigEqInt(big.NewInt(-1), -1))
+	require.False(t, BigEqInt(big.NewInt(-1), uint64(1<<64-1)))
+	require.False(t, BigEqInt(new(big.Int).SetUint64(1<<64-1), -1))
+	require.True(t, BigEqInt(new(big.Int).SetUint64(1<<64-1), uint64(1<<64-1)))
+	require.True(t, BigEqInt(big.NewInt(-1<<63), int64(-1<<63)))
+	require.False(t, BigEqInt(new(big.Int).Sub(big.NewInt(-1<<63), big.NewInt(1)), int64(-1<<63)))
+	require.True(t, BigEqInt(big.NewInt(255), uint8(255)))
+	require.True(t, BigEqInt(big.NewInt(-128), int8(-128)))
+}

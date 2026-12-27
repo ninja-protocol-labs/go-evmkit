@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/secp256k1"
 )
@@ -59,7 +60,7 @@ func CheckAnnouncement(ev *AnnouncementEvent, viewing *types.PrivateKey, spendin
 	if viewing.IsZero() || spending.IsZero() {
 		return false, fmt.Errorf("erc5564: checkAnnouncement: viewing and spending keys must be set")
 	}
-	if ev == nil || ev.SchemeID == nil || !ev.SchemeID.IsInt64() || ev.SchemeID.Int64() != SchemeIDSECP256k1 || ev.StealthAddress == nil || len(ev.Metadata) == 0 {
+	if ev == nil || ev.SchemeID == nil || !ops.BigEqInt(ev.SchemeID, SchemeIDSECP256k1) || ev.StealthAddress == nil || len(ev.Metadata) == 0 {
 		return false, nil
 	}
 

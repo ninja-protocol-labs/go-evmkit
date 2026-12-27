@@ -122,7 +122,7 @@ func TestDecodeIdBalancesRejectsLengthMismatch(t *testing.T) {
 	require.NoError(t, err)
 
 	_, err = DecodeIdBalances([]*big.Int{big.NewInt(1), big.NewInt(2)}, data)
-	require.Error(t, err)
+	require.ErrorIs(t, err, rpc.ErrInvalidResponse)
 }
 
 func TestDecodeIdBalancePairs(t *testing.T) {
@@ -153,7 +153,7 @@ func TestDecodeIdBalancePairsRejectsResultLengthMismatch(t *testing.T) {
 
 	_, err = DecodeIdBalancePairs([]types.Address{*testAddr1, *testAddr2}, []*big.Int{big.NewInt(1), big.NewInt(2)}, data)
 	require.ErrorIs(t, err, rpc.ErrInvalidResponse)
-	require.EqualError(t, err, "erc1155: decodeIdBalancePairs: rpc: invalid response: expected 2 results, got 1")
+	require.EqualError(t, err, "erc1155: decodeIdBalancePairs: rpc: invalid response: 1 results, not 2")
 }
 
 func TestEncodeIsApprovedForAll(t *testing.T) {
@@ -426,7 +426,7 @@ func TestDecodeApprovalForAllWithBalanceRejectsWrongResultCount(t *testing.T) {
 	})
 	require.NoError(t, err)
 	_, err = DecodeApprovalForAllWithBalance(testAddr1, testAddr2, big.NewInt(7), data)
-	require.Error(t, err)
+	require.ErrorIs(t, err, rpc.ErrInvalidResponse)
 }
 
 func TestEncodeApprovalForAllWithBalanceMatchesManualAggregate3(t *testing.T) {
@@ -503,7 +503,7 @@ func TestDecodeAccountIdBalancesRejectsLengthMismatch(t *testing.T) {
 	})
 	require.NoError(t, err)
 	_, err = DecodeAccountIdBalances(testAddr1, big.NewInt(9), []types.Address{*testTokens, *testAddr3}, data)
-	require.Error(t, err)
+	require.ErrorIs(t, err, rpc.ErrInvalidResponse)
 }
 
 func TestEncodeAccountIdBalancesMatchesManualAggregate3(t *testing.T) {

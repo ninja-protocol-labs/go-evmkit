@@ -15,7 +15,7 @@ import (
 type CallOptions struct {
 	// From is the simulated msg.sender, omitted when nil.
 	From *types.Address
-	// Block is the block tag or hex number, where empty means rpc.BlockTagLatest.
+	// Block is the block tag, hex number or block hash, where empty means rpc.BlockTagLatest.
 	Block string
 	// Value is the simulated msg.value for payable functions, omitted when nil.
 	Value *big.Int

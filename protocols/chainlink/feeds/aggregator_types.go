@@ -245,9 +245,9 @@ func (s *SequencerStatus) Up() bool {
 	return s != nil && s.Round != nil && s.Round.Answer != nil && ops.BigIsZero(s.Round.Answer)
 }
 
-// Ready reports whether the sequencer is up and now is more than grace seconds past StartedAt, matching Chainlink's reference check; use the block timestamp for now.
+// Ready reports whether the sequencer is up, StartedAt is set, and now is more than grace seconds past StartedAt, matching Chainlink's reference check; use the block timestamp for now.
 func (s *SequencerStatus) Ready(now, grace uint64) bool {
-	if !s.Up() || s.Round.StartedAt == nil {
+	if !s.Up() || !ops.BigIsPositive(s.Round.StartedAt) {
 		return false
 	}
 	return ops.BigGt(ops.BigFromUint(now), ops.BigAdd(s.Round.StartedAt, ops.BigFromUint(grace)))
@@ -325,6 +325,9 @@ func (r *FeedMetadataRequest) Validate() error {
 	if r.Multicall == nil {
 		return fmt.Errorf("%w: multicall is nil", bind.ErrInvalidRequest)
 	}
+	if r.Multicall.IsZero() {
+		return fmt.Errorf("%w: multicall is the zero address", bind.ErrInvalidRequest)
+	}
 
 	if len(r.Proxies) == 0 {
 		return fmt.Errorf("%w: proxies is empty", bind.ErrInvalidRequest)
@@ -363,6 +366,9 @@ func (r *PricesRequest) Validate() error {
 	if r.Multicall == nil {
 		return fmt.Errorf("%w: multicall is nil", bind.ErrInvalidRequest)
 	}
+	if r.Multicall.IsZero() {
+		return fmt.Errorf("%w: multicall is the zero address", bind.ErrInvalidRequest)
+	}
 
 	if len(r.Proxies) == 0 {
 		return fmt.Errorf("%w: proxies is empty", bind.ErrInvalidRequest)
@@ -400,6 +406,9 @@ func (r *LatestRoundDataBatchRequest) Validate() error {
 
 	if r.Multicall == nil {
 		return fmt.Errorf("%w: multicall is nil", bind.ErrInvalidRequest)
+	}
+	if r.Multicall.IsZero() {
+		return fmt.Errorf("%w: multicall is the zero address", bind.ErrInvalidRequest)
 	}
 
 	if len(r.Proxies) == 0 {
@@ -473,6 +482,9 @@ func (r *GetRoundDataBatchRequest) Validate() error {
 
 	if r.Multicall == nil {
 		return fmt.Errorf("%w: multicall is nil", bind.ErrInvalidRequest)
+	}
+	if r.Multicall.IsZero() {
+		return fmt.Errorf("%w: multicall is the zero address", bind.ErrInvalidRequest)
 	}
 
 	if len(r.Queries) == 0 {

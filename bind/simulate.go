@@ -128,7 +128,7 @@ func (r *SimulateResults) UnmarshalJSON(data []byte) error {
 		return fmt.Errorf("bind: simulate: %w", err)
 	}
 	if r.expected > 0 && len(block.Calls) != r.expected {
-		return fmt.Errorf("bind: simulate: expected %d call results, got %d", r.expected, len(block.Calls))
+		return fmt.Errorf("bind: simulate: %w: %d call results, not %d", rpc.ErrInvalidResponse, len(block.Calls), r.expected)
 	}
 
 	results := make([]SimulateResult, len(block.Calls))
@@ -213,7 +213,7 @@ func Simulate(ctx context.Context, c rpc.Client, opts *SimulateOptions, calls []
 	}
 
 	if len(results.Calls) != len(calls) {
-		return nil, fmt.Errorf("bind: simulate: expected %d call results, got %d", len(calls), len(results.Calls))
+		return nil, fmt.Errorf("bind: simulate: %w: %d call results, not %d", rpc.ErrInvalidResponse, len(results.Calls), len(calls))
 	}
 	return results.Calls, nil
 }

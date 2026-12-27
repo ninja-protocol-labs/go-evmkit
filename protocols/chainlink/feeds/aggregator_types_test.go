@@ -222,6 +222,12 @@ func TestSequencerStatusReady(t *testing.T) {
 	require.False(t, nilStatus.Ready(1_000_000, 0))
 	require.False(t, (&SequencerStatus{}).Ready(1_000_000, 0))
 	require.False(t, (&SequencerStatus{Round: &RoundData{Answer: big.NewInt(0)}}).Ready(1_000_000, 0))
+	require.False(t, (&SequencerStatus{Round: NewRoundData(big.NewInt(1), big.NewInt(0), big.NewInt(0), big.NewInt(1), big.NewInt(1))}).Ready(1_000_000, 0))
+	require.False(t, (&SequencerStatus{Round: NewRoundData(big.NewInt(1), big.NewInt(0), big.NewInt(-1), big.NewInt(1), big.NewInt(1))}).Ready(1_000_000, 0))
+	zeroed := &SequencerStatus{Round: NewRoundData(big.NewInt(1), big.NewInt(0), big.NewInt(1000), big.NewInt(1000), big.NewInt(1))}
+	require.True(t, zeroed.Ready(1001, 0))
+	zeroed.Round.StartedAt.SetInt64(0)
+	require.False(t, zeroed.Ready(1001, 0))
 	require.Equal(t, "1000", up.Round.StartedAt.String())
 }
 

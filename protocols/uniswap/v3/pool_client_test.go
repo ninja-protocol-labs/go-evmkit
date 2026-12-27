@@ -766,3 +766,39 @@ func TestPoolCallsPropagateContext(t *testing.T) {
 	_, err = NewPoolActionsWriter(c).IncreaseObservationCardinalityNext(ctx, bind.NewTransactOptions(key, tmpl), NewIncreaseObservationCardinalityNextRequest(pool, 2))
 	require.NoError(t, err)
 }
+
+func TestObserveRejectsCountMismatch(t *testing.T) {
+	pool := types.MustNewAddressFromHex("0x8ad599c3a0ff1de082011efddc58f1908eb6e6d8")
+	req := NewObserveRequest(pool, []uint32{0, 60})
+
+	for ticks := range 4 {
+		for liquidity := range 4 {
+			tickValues := make([]*big.Int, ticks)
+			for i := range tickValues {
+				tickValues[i] = big.NewInt(int64(-i))
+			}
+			liquidityValues := make([]*big.Int, liquidity)
+			for i := range liquidityValues {
+				liquidityValues[i] = big.NewInt(int64(i))
+			}
+			word, err := abi.Pack(observeFn.Outputs, tickValues, liquidityValues)
+			require.NoError(t, err)
+			c := mocks.NewClient(t)
+			c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+				*e.Result.(*string) = encoding.Hex.EncodePrefixed(word)
+				return nil
+			}).Once()
+
+			out, err := NewPoolDerivedStateReader(c).Observe(t.Context(), nil, req)
+			if ticks == 2 && liquidity == 2 {
+				require.NoError(t, err)
+				require.Len(t, out.TickCumulatives, 2)
+				require.Len(t, out.SecondsPerLiquidityCumulativeX128s, 2)
+				continue
+			}
+			require.Nil(t, out, ticks, liquidity)
+			require.ErrorIs(t, err, rpc.ErrInvalidResponse, ticks, liquidity)
+			require.ErrorContains(t, err, fmt.Sprintf("uniswapv3: observe: rpc: invalid response: %d tick and %d liquidity cumulatives for 2 secondsAgos", ticks, liquidity))
+		}
+	}
+}

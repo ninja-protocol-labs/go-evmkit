@@ -148,7 +148,7 @@ func DecodeIdBalances(ids []*big.Int, data []byte) ([]IdBalance, error) {
 		return nil, fmt.Errorf("erc1155: decodeIdBalances: %w", err)
 	}
 	if len(amounts) != len(ids) {
-		return nil, fmt.Errorf("erc1155: decodeIdBalances: %w: expected %d results, got %d", rpc.ErrInvalidResponse, len(ids), len(amounts))
+		return nil, fmt.Errorf("erc1155: decodeIdBalances: %w: %d results, not %d", rpc.ErrInvalidResponse, len(amounts), len(ids))
 	}
 
 	balances := make([]IdBalance, len(ids))
@@ -169,7 +169,7 @@ func DecodeIdBalancePairs(accounts []types.Address, ids []*big.Int, data []byte)
 		return nil, fmt.Errorf("erc1155: decodeIdBalancePairs: %w", err)
 	}
 	if len(amounts) != len(accounts) {
-		return nil, fmt.Errorf("erc1155: decodeIdBalancePairs: %w: expected %d results, got %d", rpc.ErrInvalidResponse, len(accounts), len(amounts))
+		return nil, fmt.Errorf("erc1155: decodeIdBalancePairs: %w: %d results, not %d", rpc.ErrInvalidResponse, len(amounts), len(accounts))
 	}
 
 	pairs := make([]IdBalancePair, len(accounts))
@@ -281,7 +281,7 @@ func DecodeApprovalForAllWithBalance(account, operator *types.Address, id *big.I
 		return nil, fmt.Errorf("erc1155: decodeApprovalForAllWithBalance: %w", err)
 	}
 	if len(results) != 3 {
-		return nil, fmt.Errorf("erc1155: decodeApprovalForAllWithBalance: expected 3 results, got %d", len(results))
+		return nil, fmt.Errorf("erc1155: decodeApprovalForAllWithBalance: %w: %d results, not 3", rpc.ErrInvalidResponse, len(results))
 	}
 
 	afawb := ApprovalForAllWithBalance{Account: account, Operator: operator, Id: id}
@@ -329,7 +329,7 @@ func DecodeAccountIdBalances(account *types.Address, id *big.Int, contracts []ty
 		return nil, fmt.Errorf("erc1155: decodeAccountIdBalances: %w", err)
 	}
 	if len(results) != len(contracts) {
-		return nil, fmt.Errorf("erc1155: decodeAccountIdBalances: expected %d results, got %d", len(contracts), len(results))
+		return nil, fmt.Errorf("erc1155: decodeAccountIdBalances: %w: %d results, not %d", rpc.ErrInvalidResponse, len(results), len(contracts))
 	}
 
 	balances := make([]ContractBalance, len(contracts))

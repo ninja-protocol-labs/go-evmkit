@@ -235,7 +235,7 @@ func (t *TransactionInfo) UnmarshalJSON(data []byte) error {
 				if err != nil {
 					return fmt.Errorf("core: transaction: authorizationList[%d]: v: %w", i, err)
 				}
-				if !v.IsUint64() || v.Uint64() != parity {
+				if !ops.BigEqInt(v, parity) {
 					return fmt.Errorf("core: transaction: authorizationList[%d]: v %s does not match yParity %d", i, v, parity)
 				}
 			}
@@ -351,7 +351,7 @@ func (t *TransactionInfo) UnmarshalJSON(data []byte) error {
 				if err != nil {
 					return fmt.Errorf("core: transaction: v: %w", err)
 				}
-				if !v.IsUint64() || v.Uint64() != parity {
+				if !ops.BigEqInt(v, parity) {
 					return fmt.Errorf("core: transaction: v %s does not match yParity %d", v, parity)
 				}
 			}

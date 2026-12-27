@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 )
 
@@ -73,6 +74,9 @@ func (r *ExtsloadReader) ExtsloadRange(ctx context.Context, opts *bind.CallOptio
 	if err != nil {
 		return nil, fmt.Errorf("uniswapv4: extsloadRange: %w", err)
 	}
+	if !ops.BigEqInt(req.NSlots, len(out)) {
+		return nil, fmt.Errorf("uniswapv4: extsloadRange: %w: %d words for %s slots", rpc.ErrInvalidResponse, len(out), req.NSlots)
+	}
 
 	return out, nil
 }
@@ -96,6 +100,9 @@ func (r *ExtsloadReader) ExtsloadSlots(ctx context.Context, opts *bind.CallOptio
 	out, err := DecodeExtsloadSlots(data)
 	if err != nil {
 		return nil, fmt.Errorf("uniswapv4: extsloadSlots: %w", err)
+	}
+	if len(out) != len(req.Slots) {
+		return nil, fmt.Errorf("uniswapv4: extsloadSlots: %w: %d words for %d slots", rpc.ErrInvalidResponse, len(out), len(req.Slots))
 	}
 
 	return out, nil

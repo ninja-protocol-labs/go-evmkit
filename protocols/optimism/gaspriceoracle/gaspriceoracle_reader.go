@@ -6,7 +6,6 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
-	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
@@ -168,7 +167,7 @@ func (r *GasPriceOracleReader) IsJovian(ctx context.Context, opts *bind.CallOpti
 	return out, nil
 }
 
-// QuoteTx prices req.Tx's SigningPayload and operator fees in one batch at opts.Block, or the number its tag (latest when empty) resolves to first.
+// QuoteTx prices req.Tx's SigningPayload and operator fees in one batch at the block bind.PinBlock pins opts to (a hash is kept, a tag becomes its number).
 // Pending is rejected, and only Block is read from opts.
 func (r *GasPriceOracleReader) QuoteTx(ctx context.Context, opts *bind.CallOptions, req *QuoteTxRequest) (*TxFeeQuote, error) {
 	if err := req.Validate(); err != nil {
@@ -188,26 +187,11 @@ func (r *GasPriceOracleReader) QuoteTx(ctx context.Context, opts *bind.CallOptio
 		return nil, fmt.Errorf("gaspriceoracle: quoteTx: %w", err)
 	}
 
-	block := ""
-	if opts != nil {
-		block = opts.Block
+	pinned, err := bind.PinBlock(ctx, r.c, opts)
+	if err != nil {
+		return nil, fmt.Errorf("gaspriceoracle: quoteTx: %w", err)
 	}
-	if block == rpc.BlockTagPending {
-		return nil, fmt.Errorf("gaspriceoracle: quoteTx: %w: pending has no fixed state to pin the calls to; use latest or a block number", bind.ErrInvalidOptions)
-	}
-	if _, err := encoding.Hex.DecodeUint64(block); err != nil {
-		if block == "" {
-			block = rpc.BlockTagLatest
-		}
-		var header core.Block
-		if err := r.c.Call(ctx, rpc.ETHGetBlockByNumber("block", block, false, &header)); err != nil {
-			return nil, fmt.Errorf("gaspriceoracle: quoteTx: %w", err)
-		}
-		if !header.Found() {
-			return nil, fmt.Errorf("gaspriceoracle: quoteTx: block %s not found", block)
-		}
-		block = encoding.Hex.EncodeUint64(header.Number)
-	}
+	block := pinned.Block
 
 	var l1Hex, limitHex, estimateHex string
 	elems := rpc.Elements{}
@@ -275,26 +259,11 @@ func (r *GasPriceOracleReader) SendMaxValue(ctx context.Context, opts *bind.Call
 		return nil, fmt.Errorf("gaspriceoracle: sendMaxValue: %w", err)
 	}
 
-	block := ""
-	if opts != nil {
-		block = opts.Block
+	pinned, err := bind.PinBlock(ctx, r.c, opts)
+	if err != nil {
+		return nil, fmt.Errorf("gaspriceoracle: sendMaxValue: %w", err)
 	}
-	if block == rpc.BlockTagPending {
-		return nil, fmt.Errorf("gaspriceoracle: sendMaxValue: %w: pending has no fixed state to pin the calls to; use latest or a block number", bind.ErrInvalidOptions)
-	}
-	if _, err := encoding.Hex.DecodeUint64(block); err != nil {
-		if block == "" {
-			block = rpc.BlockTagLatest
-		}
-		var header core.Block
-		if err := r.c.Call(ctx, rpc.ETHGetBlockByNumber("block", block, false, &header)); err != nil {
-			return nil, fmt.Errorf("gaspriceoracle: sendMaxValue: %w", err)
-		}
-		if !header.Found() {
-			return nil, fmt.Errorf("gaspriceoracle: sendMaxValue: block %s not found", block)
-		}
-		block = encoding.Hex.EncodeUint64(header.Number)
-	}
+	block := pinned.Block
 
 	var boundHex, limitHex string
 	elems := rpc.Elements{}

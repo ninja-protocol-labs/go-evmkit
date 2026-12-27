@@ -239,7 +239,7 @@ func DecodeMetadata(data []byte) (*Metadata, error) {
 		return nil, fmt.Errorf("erc20: decodeMetadata: %w", err)
 	}
 	if len(results) != 4 {
-		return nil, fmt.Errorf("erc20: decodeMetadata: expected 4 results, got %d", len(results))
+		return nil, fmt.Errorf("erc20: decodeMetadata: %w: %d results, not 4", rpc.ErrInvalidResponse, len(results))
 	}
 
 	m, err := decodeMetadata(results)
@@ -278,7 +278,7 @@ func DecodeMetadataWithBalance(data []byte) (*MetadataWithBalance, error) {
 		return nil, fmt.Errorf("erc20: decodeMetadataWithBalance: %w", err)
 	}
 	if len(results) != 5 {
-		return nil, fmt.Errorf("erc20: decodeMetadataWithBalance: expected 5 results, got %d", len(results))
+		return nil, fmt.Errorf("erc20: decodeMetadataWithBalance: %w: %d results, not 5", rpc.ErrInvalidResponse, len(results))
 	}
 
 	m, err := decodeMetadata(results[:4])
@@ -332,7 +332,7 @@ func DecodeAllowanceWithBalance(data []byte) (*AllowanceWithBalance, error) {
 		return nil, fmt.Errorf("erc20: decodeAllowanceWithBalance: %w", err)
 	}
 	if len(results) != 3 {
-		return nil, fmt.Errorf("erc20: decodeAllowanceWithBalance: expected 3 results, got %d", len(results))
+		return nil, fmt.Errorf("erc20: decodeAllowanceWithBalance: %w: %d results, not 3", rpc.ErrInvalidResponse, len(results))
 	}
 
 	var awb AllowanceWithBalance
@@ -379,7 +379,7 @@ func DecodeTokenBalances(token *types.Address, addresses []types.Address, data [
 		return nil, fmt.Errorf("erc20: decodeTokenBalances: %w", err)
 	}
 	if len(results) != len(addresses) {
-		return nil, fmt.Errorf("erc20: decodeTokenBalances: expected %d results, got %d", len(addresses), len(results))
+		return nil, fmt.Errorf("erc20: decodeTokenBalances: %w: %d results, not %d", rpc.ErrInvalidResponse, len(results), len(addresses))
 	}
 
 	balances := make([]AddressBalance, len(addresses))
@@ -421,7 +421,7 @@ func DecodeAddressBalances(address *types.Address, tokens []types.Address, data 
 		return nil, fmt.Errorf("erc20: decodeAddressBalances: %w", err)
 	}
 	if len(results) != len(tokens) {
-		return nil, fmt.Errorf("erc20: decodeAddressBalances: expected %d results, got %d", len(tokens), len(results))
+		return nil, fmt.Errorf("erc20: decodeAddressBalances: %w: %d results, not %d", rpc.ErrInvalidResponse, len(results), len(tokens))
 	}
 
 	balances := make([]TokenBalance, len(tokens))
@@ -499,7 +499,7 @@ func DecodeBalancePairs(tokens, addresses []types.Address, data []byte) ([]Token
 		return nil, fmt.Errorf("erc20: decodeBalancePairs: %w", err)
 	}
 	if len(results) != len(tokens) {
-		return nil, fmt.Errorf("erc20: decodeBalancePairs: expected %d results, got %d", len(tokens), len(results))
+		return nil, fmt.Errorf("erc20: decodeBalancePairs: %w: %d results, not %d", rpc.ErrInvalidResponse, len(results), len(tokens))
 	}
 
 	balances := make([]TokenAddressBalance, len(tokens))
