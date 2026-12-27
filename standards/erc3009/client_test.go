@@ -290,9 +290,9 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 	cancelSig, err := cancel.Sign(domain, key)
 	require.NoError(t, err)
 
-	timeArgs, err := abi.Pack(errInvalidAuthorizationTime.Inputs, big.NewInt(0), big.NewInt(1))
+	timeArgs, err := abi.Pack(errInvalidAuthorizationTime.Inputs(), big.NewInt(0), big.NewInt(1))
 	require.NoError(t, err)
-	usedArgs, err := abi.Pack(errUsedAuthorization.Inputs, authorizer, nonce.Bytes())
+	usedArgs, err := abi.Pack(errUsedAuthorization.Inputs(), authorizer, nonce.Bytes())
 	require.NoError(t, err)
 	receiverArgs, err := abi.Pack(abi.NewTypes(abi.Address), authorizer)
 	require.NoError(t, err)

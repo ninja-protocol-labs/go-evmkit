@@ -120,7 +120,7 @@ func (s *CaliburSuite) SetupSuite() {
 
 	tokenCode, err := encoding.Hex.Decode(s.TokenByteCode)
 	s.Require().NoError(err)
-	args, err := abi.Pack(s.TokenConstructor.Inputs, "evmkit calibur test token", "EVCAL", uint8(18))
+	args, err := abi.Pack(s.TokenConstructor.Inputs(), "evmkit calibur test token", "EVCAL", uint8(18))
 	s.Require().NoError(err)
 	initCode := append(append([]byte{}, tokenCode...), args...)
 	var salt [32]byte
@@ -254,7 +254,7 @@ func (s *CaliburSuite) Test02FeePayerRunsTokenLifecycle() {
 
 	tokenCode, err := encoding.Hex.Decode(s.TokenByteCode)
 	s.Require().NoError(err)
-	args, err := abi.Pack(s.TokenConstructor.Inputs, "evmkit calibur batch token", "EVCB", uint8(18))
+	args, err := abi.Pack(s.TokenConstructor.Inputs(), "evmkit calibur batch token", "EVCB", uint8(18))
 	s.Require().NoError(err)
 	initCode := append(append([]byte{}, tokenCode...), args...)
 	var salt [32]byte

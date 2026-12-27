@@ -98,7 +98,7 @@ func (s *NicksDeployerSuite) SetupSuite() {
 	copy(salt[:], core.Keccak256(fmt.Appendf(nil, "%s-%d", s.Salt, time.Now().UnixNano())).Bytes())
 
 	s.deployer = NewNicksDeployer(s.client)
-	s.req = NewCreate2Request(factory, NewDeterministicContractDeployment(NewContractDeployment(bytecode, s.Constructor.Inputs, s.Args), salt))
+	s.req = NewCreate2Request(factory, NewDeterministicContractDeployment(NewContractDeployment(bytecode, s.Constructor.Inputs(), s.Args), salt))
 }
 
 func (s *NicksDeployerSuite) TearDownSuite() {

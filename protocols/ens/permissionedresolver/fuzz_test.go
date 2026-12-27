@@ -92,7 +92,7 @@ func FuzzDecodeErrorNeverPanics(f *testing.F) {
 			require.Equal(t, data[4:8], typed.Selector[:])
 		}
 		if typed, ok := errors.AsType[*InvalidContentTypeError](err); ok {
-			args, packErr := abi.Pack(errInvalidContentType.Inputs, typed.ContentType)
+			args, packErr := abi.Pack(errInvalidContentType.Inputs(), typed.ContentType)
 			require.NoError(t, packErr)
 			require.Equal(t, data[4:4+len(args)], args)
 		}

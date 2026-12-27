@@ -205,10 +205,10 @@ func TestPermitMapsEstimateRevertToSentinel(t *testing.T) {
 	sig, err := NewPermit(owner, spender, big.NewInt(1), big.NewInt(0), big.NewInt(1)).Sign(eip712.NewDomain("Token", DefaultVersion, big.NewInt(1), contract, nil), ownerKey)
 	require.NoError(t, err)
 
-	expiredArgs, err := abi.Pack(errExpiredSignature.Inputs, big.NewInt(1))
+	expiredArgs, err := abi.Pack(errExpiredSignature.Inputs(), big.NewInt(1))
 	require.NoError(t, err)
 	expiredSel := errExpiredSignature.Selector()
-	invalidArgs, err := abi.Pack(errInvalidSigner.Inputs, spender, owner)
+	invalidArgs, err := abi.Pack(errInvalidSigner.Inputs(), spender, owner)
 	require.NoError(t, err)
 	invalidSel := errInvalidSigner.Selector()
 

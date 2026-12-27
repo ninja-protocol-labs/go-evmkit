@@ -97,7 +97,7 @@ func TestDecodeATokenResults(t *testing.T) {
 	require.True(t, ok)
 	intWord, err := abi.Pack(abi.NewTypes(abi.Uint256), ray)
 	require.NoError(t, err)
-	pair, err := abi.Pack(getScaledUserBalanceAndSupplyFn.Outputs, big.NewInt(5), big.NewInt(9))
+	pair, err := abi.Pack(getScaledUserBalanceAndSupplyFn.Outputs(), big.NewInt(5), big.NewInt(9))
 	require.NoError(t, err)
 
 	for name, decode := range map[string]func([]byte) (*types.Address, error){
@@ -498,7 +498,7 @@ func TestATokenMapsAaveRevertsAndKeepsCause(t *testing.T) {
 	expired := errInvalidExpiration.Selector()
 	allowanceErr := abi.NewError("ERC20InsufficientAllowance", abi.NewTypes(abi.Address, abi.Uint256, abi.Uint256))
 	allowanceSel := allowanceErr.Selector()
-	allowanceArgs, err := abi.Pack(allowanceErr.Inputs, user, big.NewInt(1), big.NewInt(2))
+	allowanceArgs, err := abi.Pack(allowanceErr.Inputs(), user, big.NewInt(1), big.NewInt(2))
 	require.NoError(t, err)
 	insufficient := append(allowanceSel[:], allowanceArgs...)
 

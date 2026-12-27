@@ -108,7 +108,7 @@ func (s *ERC7540Suite) SetupSuite() {
 
 	assetCode, err := encoding.Hex.Decode(s.AssetByteCode)
 	s.Require().NoError(err)
-	assetDeployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(assetCode, s.AssetConstructor.Inputs, []any{"evmkit 7540 asset", "EV754A", uint8(18)}), [32]byte(core.Keccak256(fmt.Appendf(nil, "%s-asset", runtime)).Bytes()))
+	assetDeployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(assetCode, s.AssetConstructor.Inputs(), []any{"evmkit 7540 asset", "EV754A", uint8(18)}), [32]byte(core.Keccak256(fmt.Appendf(nil, "%s-asset", runtime)).Bytes()))
 	assetTx, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(factory, assetDeployment))
 	s.Require().NoError(err)
 	assetHash, err := assetTx.Hash()
@@ -131,7 +131,7 @@ func (s *ERC7540Suite) SetupSuite() {
 
 	vaultCode, err := encoding.Hex.Decode(s.VaultByteCode)
 	s.Require().NoError(err)
-	vaultDeployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(vaultCode, s.VaultConstructor.Inputs, []any{s.asset}), [32]byte(core.Keccak256(fmt.Appendf(nil, "%s-vault", runtime)).Bytes()))
+	vaultDeployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(vaultCode, s.VaultConstructor.Inputs(), []any{s.asset}), [32]byte(core.Keccak256(fmt.Appendf(nil, "%s-vault", runtime)).Bytes()))
 	vaultTx, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(factory, vaultDeployment))
 	s.Require().NoError(err)
 	vaultHash, err := vaultTx.Hash()

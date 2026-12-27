@@ -300,7 +300,7 @@ func TestMapRevertErrorMapsVaultErrors(t *testing.T) {
 		{"maxRedeem", errExceededMaxRedeem, []any{receiver, big.NewInt(2), big.NewInt(1)}, ErrExceededMaxRedeem},
 		{"safeERC20", errSafeERC20FailedOperation, []any{receiver}, ErrAssetTransferFailed},
 	} {
-		args, err := abi.Pack(tc.e.Inputs, tc.args...)
+		args, err := abi.Pack(tc.e.Inputs(), tc.args...)
 		require.NoError(t, err, tc.name)
 		sel := tc.e.Selector()
 		revert := append(append([]byte{}, sel[:]...), args...)
@@ -317,7 +317,7 @@ func TestMapRevertErrorMapsVaultErrors(t *testing.T) {
 func TestMapRevertErrorDefersToERC20(t *testing.T) {
 	spender := types.MustNewAddressFromHex("0xba12222222228d8ba445958a75a0704d566bf2c8")
 	allowance := abi.NewError("ERC20InsufficientAllowance", abi.NewTypes(abi.Address, abi.Uint256, abi.Uint256))
-	args, err := abi.Pack(allowance.Inputs, spender, big.NewInt(0), big.NewInt(1))
+	args, err := abi.Pack(allowance.Inputs(), spender, big.NewInt(0), big.NewInt(1))
 	require.NoError(t, err)
 	sel := allowance.Selector()
 	revert := append(append([]byte{}, sel[:]...), args...)

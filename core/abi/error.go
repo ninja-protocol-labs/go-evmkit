@@ -67,8 +67,8 @@ func DecodeRevert(data []byte) (string, error) {
 
 // Error describes a Solidity custom error by its selector and inputs, and is read-only after NewError since the selector is cached.
 type Error struct {
-	Name   string
-	Inputs Types
+	name   string
+	inputs Types
 
 	// set once by NewError and never written afterwards, so concurrent reads are safe
 	s *Selector
@@ -77,8 +77,8 @@ type Error struct {
 // NewError builds an Error from its name and a deep copy of its argument types.
 func NewError(name string, inputs Types) *Error {
 	e := &Error{
-		Name:   name,
-		Inputs: inputs.Clone(),
+		name:   name,
+		inputs: inputs.Clone(),
 	}
 	sel := e.computeSelector()
 	e.s = &sel
@@ -112,14 +112,24 @@ func ParseError(signature string) (*Error, error) {
 	return NewError(name, inputs), nil
 }
 
+// Name returns the error's name.
+func (e *Error) Name() string {
+	return e.name
+}
+
+// Inputs returns a deep copy of the argument types, so editing it leaves e unchanged.
+func (e *Error) Inputs() Types {
+	return e.inputs.Clone()
+}
+
 // Signature returns the error's canonical signature, e.g.
 // "InsufficientBalance(uint256,uint256)".
 func (e *Error) Signature() string {
-	names := make([]string, len(e.Inputs))
-	for i := range e.Inputs {
-		names[i] = e.Inputs[i].String()
+	names := make([]string, len(e.inputs))
+	for i := range e.inputs {
+		names[i] = e.inputs[i].String()
 	}
-	return e.Name + "(" + strings.Join(names, ",") + ")"
+	return e.name + "(" + strings.Join(names, ",") + ")"
 }
 
 // Selector returns the 4-byte ABI selector: the first 4 bytes of
@@ -131,19 +141,29 @@ func (e *Error) Selector() Selector {
 	return e.computeSelector()
 }
 
-// Decode decodes revert data such as a JSON-RPC error's Data, requiring e.Selector() first and decoding the rest by Inputs.
+// Encode encodes revert data for e: the selector followed by args packed by the argument types, the inverse of Decode.
+func (e *Error) Encode(args ...any) ([]byte, error) {
+	packed, err := Pack(e.inputs, args...)
+	if err != nil {
+		return nil, fmt.Errorf("abi: encode error %s: %w", e.name, err)
+	}
+	sel := e.Selector()
+	return append(sel[:], packed...), nil
+}
+
+// Decode decodes revert data such as a JSON-RPC error's Data, requiring e.Selector() first and decoding the rest by the argument types.
 func (e *Error) Decode(data []byte) ([]any, error) {
 	sel, err := ParseSelector(data)
 	if err != nil {
 		return nil, fmt.Errorf("revert data: %w", err)
 	}
 	if !sel.Equal(e.Selector()) {
-		return nil, fmt.Errorf("%w: expected %x, got %x", ErrSelectorMismatch, e.Selector(), sel)
+		return nil, fmt.Errorf("%w: %x, not %x", ErrSelectorMismatch, sel, e.Selector())
 	}
 
-	vals, err := Unpack(e.Inputs, data[4:])
+	vals, err := Unpack(e.inputs, data[4:])
 	if err != nil {
-		return nil, fmt.Errorf("abi: decode error %s: %w", e.Name, err)
+		return nil, fmt.Errorf("abi: decode error %s: %w", e.name, err)
 	}
 	return vals, nil
 }

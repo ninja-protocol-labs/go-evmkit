@@ -44,17 +44,17 @@ func TestSpokeReadsSendCallAndDecode(t *testing.T) {
 	require.NoError(t, err)
 	statusWord, err := abi.Pack(abi.NewTypes(abi.Bool, abi.Bool), true, false)
 	require.NoError(t, err)
-	reserveWord, err := abi.Pack(getReserveFn.Outputs, []any{weth, hub, uint16(0), uint8(18), big.NewInt(0), uint8(12), uint32(3)})
+	reserveWord, err := abi.Pack(getReserveFn.Outputs(), []any{weth, hub, uint16(0), uint8(18), big.NewInt(0), uint8(12), uint32(3)})
 	require.NoError(t, err)
-	configWord, err := abi.Pack(getReserveConfigFn.Outputs, []any{big.NewInt(500), false, false, true, true})
+	configWord, err := abi.Pack(getReserveConfigFn.Outputs(), []any{big.NewInt(500), false, false, true, true})
 	require.NoError(t, err)
-	dynamicWord, err := abi.Pack(getDynamicReserveConfigFn.Outputs, []any{uint16(8_000), uint32(10_500), uint16(1_000)})
+	dynamicWord, err := abi.Pack(getDynamicReserveConfigFn.Outputs(), []any{uint16(8_000), uint32(10_500), uint16(1_000)})
 	require.NoError(t, err)
-	liquidationWord, err := abi.Pack(getLiquidationConfigFn.Outputs, []any{big.NewInt(1_050_000_000_000_000_000), uint64(950_000_000_000_000_000), uint16(9_000)})
+	liquidationWord, err := abi.Pack(getLiquidationConfigFn.Outputs(), []any{big.NewInt(1_050_000_000_000_000_000), uint64(950_000_000_000_000_000), uint16(9_000)})
 	require.NoError(t, err)
-	accountWord, err := abi.Pack(getUserAccountDataFn.Outputs, []any{big.NewInt(1), big.NewInt(2), big.NewInt(3), big.NewInt(4), big.NewInt(5), big.NewInt(6), big.NewInt(7)})
+	accountWord, err := abi.Pack(getUserAccountDataFn.Outputs(), []any{big.NewInt(1), big.NewInt(2), big.NewInt(3), big.NewInt(4), big.NewInt(5), big.NewInt(6), big.NewInt(7)})
 	require.NoError(t, err)
-	positionWord, err := abi.Pack(getUserPositionFn.Outputs, []any{big.NewInt(5), big.NewInt(6), big.NewInt(-7), big.NewInt(8), uint32(9)})
+	positionWord, err := abi.Pack(getUserPositionFn.Outputs(), []any{big.NewInt(5), big.NewInt(6), big.NewInt(-7), big.NewInt(8), uint32(9)})
 	require.NoError(t, err)
 
 	reserveData, err := EncodeGetReserve(id)
@@ -416,7 +416,7 @@ func TestSpokeWritesMapEstimateRevertToSentinel(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			sel := tc.err.Selector()
-			packed, err := abi.Pack(tc.err.Inputs, tc.args...)
+			packed, err := abi.Pack(tc.err.Inputs(), tc.args...)
 			require.NoError(t, err)
 			data := jsontext.Value(`"` + encoding.Hex.EncodePrefixed(append(sel[:], packed...)) + `"`)
 

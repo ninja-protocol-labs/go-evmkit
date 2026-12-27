@@ -86,8 +86,8 @@ func TestQuoterErrorSelectorsDoNotCollideWithPoolManagerErrors(t *testing.T) {
 	for _, e := range all {
 		sel := e.Selector()
 		prev, dup := seen[sel]
-		require.False(t, dup, "selector %x shared by %s and %s", sel, prev, e.Name)
-		seen[sel] = e.Name
+		require.False(t, dup, "selector %x shared by %s and %s", sel, prev, e.Name())
+		seen[sel] = e.Name()
 	}
 }
 
@@ -600,7 +600,7 @@ func TestQuoterWrapRevertErrorDirectSelectorsMapToSentinel(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			sel := c.err.Selector()
-			argsData, err := abi.Pack(c.err.Inputs, c.args...)
+			argsData, err := abi.Pack(c.err.Inputs(), c.args...)
 			require.NoError(t, err)
 			revertData := append(sel[:], argsData...)
 			rpcErr := &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revertData) + `"`)}
@@ -656,12 +656,12 @@ func TestQuoterWrapRevertErrorUnexpectedRevertBytesMapsInnerSelector(t *testing.
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			innerSel := c.err.Selector()
-			innerArgs, err := abi.Pack(c.err.Inputs, c.args...)
+			innerArgs, err := abi.Pack(c.err.Inputs(), c.args...)
 			require.NoError(t, err)
 			inner := append(innerSel[:], innerArgs...)
 
 			outerSel := errUnexpectedRevertBytes.Selector()
-			outerArgs, err := abi.Pack(errUnexpectedRevertBytes.Inputs, inner)
+			outerArgs, err := abi.Pack(errUnexpectedRevertBytes.Inputs(), inner)
 			require.NoError(t, err)
 			revertData := append(outerSel[:], outerArgs...)
 			rpcErr := &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revertData) + `"`)}
@@ -680,7 +680,7 @@ func TestQuoterWrapRevertErrorUnexpectedRevertBytesMapsInnerSelector(t *testing.
 func TestQuoterWrapRevertErrorUnexpectedRevertBytesInnerMapsOnlyItsOwnSentinel(t *testing.T) {
 	inner := errPoolNotInitialized.Selector()
 	outerSel := errUnexpectedRevertBytes.Selector()
-	outerArgs, err := abi.Pack(errUnexpectedRevertBytes.Inputs, inner[:])
+	outerArgs, err := abi.Pack(errUnexpectedRevertBytes.Inputs(), inner[:])
 	require.NoError(t, err)
 	revertData := append(outerSel[:], outerArgs...)
 	rpcErr := &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revertData) + `"`)}
@@ -720,7 +720,7 @@ func TestQuoterWrapRevertErrorUnexpectedRevertBytesWithoutKnownInner(t *testing.
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			outerSel := errUnexpectedRevertBytes.Selector()
-			outerArgs, err := abi.Pack(errUnexpectedRevertBytes.Inputs, c.inner)
+			outerArgs, err := abi.Pack(errUnexpectedRevertBytes.Inputs(), c.inner)
 			require.NoError(t, err)
 			revertData := append(outerSel[:], outerArgs...)
 			rpcErr := &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revertData) + `"`)}
@@ -763,10 +763,10 @@ func TestQuoterWrapRevertErrorUnexpectedRevertBytesMalformedPayload(t *testing.T
 func TestQuoterWrapRevertErrorDoesNotUnwrapNestedUnexpectedRevertBytesTwice(t *testing.T) {
 	poolNotInit := errPoolNotInitialized.Selector()
 	outerSel := errUnexpectedRevertBytes.Selector()
-	middleArgs, err := abi.Pack(errUnexpectedRevertBytes.Inputs, poolNotInit[:])
+	middleArgs, err := abi.Pack(errUnexpectedRevertBytes.Inputs(), poolNotInit[:])
 	require.NoError(t, err)
 	middle := append(outerSel[:], middleArgs...)
-	outerArgs, err := abi.Pack(errUnexpectedRevertBytes.Inputs, middle)
+	outerArgs, err := abi.Pack(errUnexpectedRevertBytes.Inputs(), middle)
 	require.NoError(t, err)
 	revertData := append(outerSel[:], outerArgs...)
 	rpcErr := &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revertData) + `"`)}
@@ -795,7 +795,7 @@ func TestQuoterWrapRevertErrorWrappedHookCallFailedGolden(t *testing.T) {
 	require.Equal(t, []byte{0xa9, 0xe3, 0x5b, 0x2f}, vals[3])
 
 	outerSel := errUnexpectedRevertBytes.Selector()
-	outerArgs, err := abi.Pack(errUnexpectedRevertBytes.Inputs, inner)
+	outerArgs, err := abi.Pack(errUnexpectedRevertBytes.Inputs(), inner)
 	require.NoError(t, err)
 	revertData := append(outerSel[:], outerArgs...)
 	rpcErr := &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revertData) + `"`)}
@@ -826,12 +826,12 @@ func TestQuoterWrapRevertErrorWrappedErrorWithoutHookCallFailed(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			innerSel := errWrappedError.Selector()
-			innerArgs, err := abi.Pack(errWrappedError.Inputs, testHooks, []byte{0x57, 0x5e, 0x24, 0xb4}, []byte{0xde, 0xad}, c.details)
+			innerArgs, err := abi.Pack(errWrappedError.Inputs(), testHooks, []byte{0x57, 0x5e, 0x24, 0xb4}, []byte{0xde, 0xad}, c.details)
 			require.NoError(t, err)
 			inner := append(innerSel[:], innerArgs...)
 
 			outerSel := errUnexpectedRevertBytes.Selector()
-			outerArgs, err := abi.Pack(errUnexpectedRevertBytes.Inputs, inner)
+			outerArgs, err := abi.Pack(errUnexpectedRevertBytes.Inputs(), inner)
 			require.NoError(t, err)
 			revertData := append(outerSel[:], outerArgs...)
 			rpcErr := &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revertData) + `"`)}
@@ -864,7 +864,7 @@ func TestQuoterWrapRevertErrorMalformedWrappedError(t *testing.T) {
 			inner, err := encoding.Hex.Decode(c.inner)
 			require.NoError(t, err)
 			outerSel := errUnexpectedRevertBytes.Selector()
-			outerArgs, err := abi.Pack(errUnexpectedRevertBytes.Inputs, inner)
+			outerArgs, err := abi.Pack(errUnexpectedRevertBytes.Inputs(), inner)
 			require.NoError(t, err)
 			revertData := append(outerSel[:], outerArgs...)
 			rpcErr := &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revertData) + `"`)}

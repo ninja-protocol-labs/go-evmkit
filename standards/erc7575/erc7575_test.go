@@ -119,7 +119,7 @@ func (s *ERC7575Suite) SetupSuite() {
 	s.Require().NoError(err)
 	var assetSalt [32]byte
 	copy(assetSalt[:], core.Keccak256(fmt.Appendf(nil, "%s-asset", runtime)).Bytes())
-	assetDeployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(assetCode, s.AssetConstructor.Inputs, []any{"evmkit 7575 asset", "EV75A", uint8(6)}), assetSalt)
+	assetDeployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(assetCode, s.AssetConstructor.Inputs(), []any{"evmkit 7575 asset", "EV75A", uint8(6)}), assetSalt)
 	assetTx, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(factory, assetDeployment))
 	s.Require().NoError(err)
 	assetHash, err := assetTx.Hash()
@@ -144,7 +144,7 @@ func (s *ERC7575Suite) SetupSuite() {
 	s.Require().NoError(err)
 	var vaultSalt [32]byte
 	copy(vaultSalt[:], core.Keccak256(fmt.Appendf(nil, "%s-vault", runtime)).Bytes())
-	vaultDeployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(vaultCode, s.VaultConstructor.Inputs, []any{s.asset}), vaultSalt)
+	vaultDeployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(vaultCode, s.VaultConstructor.Inputs(), []any{s.asset}), vaultSalt)
 	vaultTx, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(factory, vaultDeployment))
 	s.Require().NoError(err)
 	vaultHash, err := vaultTx.Hash()
@@ -166,7 +166,7 @@ func (s *ERC7575Suite) SetupSuite() {
 	}, 20*time.Second, s.ReceiptPollInterval, "no code visible at deployed vault %s", s.vault)
 
 	s.assetA = s.asset
-	assetBDeployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(assetCode, s.AssetConstructor.Inputs, []any{"evmkit 7575 asset B", "EV75B", uint8(18)}), [32]byte(core.Keccak256(fmt.Appendf(nil, "%s-asset-b", runtime)).Bytes()))
+	assetBDeployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(assetCode, s.AssetConstructor.Inputs(), []any{"evmkit 7575 asset B", "EV75B", uint8(18)}), [32]byte(core.Keccak256(fmt.Appendf(nil, "%s-asset-b", runtime)).Bytes()))
 	assetBTx, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(factory, assetBDeployment))
 	s.Require().NoError(err)
 	assetBHash, err := assetBTx.Hash()
@@ -182,7 +182,7 @@ func (s *ERC7575Suite) SetupSuite() {
 
 	shareCode, err := encoding.Hex.Decode(s.ShareByteCode)
 	s.Require().NoError(err)
-	shareDeployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(shareCode, s.ShareConstructor.Inputs, []any{"evmkit 7575 share", "EV75S"}), [32]byte(core.Keccak256(fmt.Appendf(nil, "%s-share", runtime)).Bytes()))
+	shareDeployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(shareCode, s.ShareConstructor.Inputs(), []any{"evmkit 7575 share", "EV75S"}), [32]byte(core.Keccak256(fmt.Appendf(nil, "%s-share", runtime)).Bytes()))
 	shareTx, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(factory, shareDeployment))
 	s.Require().NoError(err)
 	shareHash, err := shareTx.Hash()
@@ -216,7 +216,7 @@ func (s *ERC7575Suite) SetupSuite() {
 		{"a", s.assetA, s.MintA, &s.vaultA},
 		{"b", s.assetB, s.MintB, &s.vaultB},
 	} {
-		entryDeployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(entryCode, s.EntryConstructor.Inputs, []any{entry.asset, s.share}), [32]byte(core.Keccak256(fmt.Appendf(nil, "%s-entry-%s", runtime, entry.label)).Bytes()))
+		entryDeployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(entryCode, s.EntryConstructor.Inputs(), []any{entry.asset, s.share}), [32]byte(core.Keccak256(fmt.Appendf(nil, "%s-entry-%s", runtime, entry.label)).Bytes()))
 		entryTx, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(factory, entryDeployment))
 		s.Require().NoError(err)
 		entryHash, err := entryTx.Hash()

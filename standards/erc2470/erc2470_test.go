@@ -99,7 +99,7 @@ func (s *ERC2470Suite) SetupSuite() {
 	copy(salt[:], core.Keccak256(fmt.Appendf(nil, "%s-%d", s.Salt, time.Now().UnixNano())).Bytes())
 
 	s.erc2470 = New(s.client)
-	s.req = deploy.NewCreate2Request(factory, deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(bytecode, s.Constructor.Inputs, s.Args), salt))
+	s.req = deploy.NewCreate2Request(factory, deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(bytecode, s.Constructor.Inputs(), s.Args), salt))
 }
 
 func (s *ERC2470Suite) TearDownSuite() {

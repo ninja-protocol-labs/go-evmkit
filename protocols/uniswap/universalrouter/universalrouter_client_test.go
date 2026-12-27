@@ -378,7 +378,7 @@ func TestCallExecuteMapsRevertToSentinel(t *testing.T) {
 			data := tc.raw
 			if tc.err != nil {
 				sel := tc.err.Selector()
-				packed, err := abi.Pack(tc.err.Inputs, tc.args...)
+				packed, err := abi.Pack(tc.err.Inputs(), tc.args...)
 				require.NoError(t, err)
 				data = jsontext.Value(`"` + encoding.Hex.EncodePrefixed(append(sel[:], packed...)) + `"`)
 			}
@@ -408,7 +408,7 @@ func TestExecutionFailedUnwrapsInnerRevert(t *testing.T) {
 	poolAlreadyInitialized := abi.NewError("PoolAlreadyInitialized", abi.NewTypes()).Selector()
 	balanceTooLow := errBalanceTooLow.Selector()
 	insufficientToken := errInsufficientToken.Selector()
-	innerFailed, err := abi.Pack(errExecutionFailed.Inputs, big.NewInt(0), insufficientToken[:])
+	innerFailed, err := abi.Pack(errExecutionFailed.Inputs(), big.NewInt(0), insufficientToken[:])
 	require.NoError(t, err)
 
 	for _, tc := range []struct {
@@ -427,7 +427,7 @@ func TestExecutionFailedUnwrapsInnerRevert(t *testing.T) {
 		{"short message", 6, []byte{0x01, 0x02}, []error{ErrExecutionFailed}, []error{ErrUnknown}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			packed, err := abi.Pack(errExecutionFailed.Inputs, big.NewInt(tc.index), tc.message)
+			packed, err := abi.Pack(errExecutionFailed.Inputs(), big.NewInt(tc.index), tc.message)
 			require.NoError(t, err)
 			rpcErr := &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(append(failedSel[:], packed...)) + `"`)}
 			c := mocks.NewClient(t)
@@ -453,9 +453,9 @@ func TestExecutionFailedUnwrapsInnerRevert(t *testing.T) {
 		})
 	}
 
-	nestedPacked, err := abi.Pack(errExecutionFailed.Inputs, big.NewInt(0), insufficientToken[:])
+	nestedPacked, err := abi.Pack(errExecutionFailed.Inputs(), big.NewInt(0), insufficientToken[:])
 	require.NoError(t, err)
-	outerPacked, err := abi.Pack(errExecutionFailed.Inputs, big.NewInt(2), append(failedSel[:], nestedPacked...))
+	outerPacked, err := abi.Pack(errExecutionFailed.Inputs(), big.NewInt(2), append(failedSel[:], nestedPacked...))
 	require.NoError(t, err)
 	wrapped := MapRevertError(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(append(failedSel[:], outerPacked...)) + `"`)})
 	outer, ok := errors.AsType[*ExecutionFailedError](wrapped)
@@ -500,7 +500,7 @@ func TestWrapRevertErrorMapsV3AndV2Reasons(t *testing.T) {
 			require.True(t, ok)
 			require.Same(t, direct, got)
 
-			failed, err := abi.Pack(errExecutionFailed.Inputs, big.NewInt(1), reason)
+			failed, err := abi.Pack(errExecutionFailed.Inputs(), big.NewInt(1), reason)
 			require.NoError(t, err)
 			wrapped := MapRevertError(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(append(failedSel[:], failed...)) + `"`)})
 			require.ErrorIs(t, wrapped, ErrExecutionFailed)
@@ -532,7 +532,7 @@ func TestMapRevertErrorCoversRouterPermit2V4V3AndV2(t *testing.T) {
 	require.NoError(t, err)
 	k, err := abi.Pack(abi.NewTypes(abi.String), "UniswapV2: K")
 	require.NoError(t, err)
-	wrappedNonce, err := abi.Pack(errExecutionFailed.Inputs, big.NewInt(2), invalidNonce[:])
+	wrappedNonce, err := abi.Pack(errExecutionFailed.Inputs(), big.NewInt(2), invalidNonce[:])
 	require.NoError(t, err)
 
 	for _, tc := range []struct {
@@ -634,7 +634,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 	plan := NewPlanner().Append(NewWrapETHInput(AddressThis(), big.NewInt(1)))
 	failedSel := errExecutionFailed.Selector()
 	balanceTooLow := errBalanceTooLow.Selector()
-	failedArgs, err := abi.Pack(errExecutionFailed.Inputs, big.NewInt(1), balanceTooLow[:])
+	failedArgs, err := abi.Pack(errExecutionFailed.Inputs(), big.NewInt(1), balanceTooLow[:])
 	require.NoError(t, err)
 	deadlineSel := errTransactionDeadlinePassed.Selector()
 	nonceSel := errNonceAlreadyUsed.Selector()

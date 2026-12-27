@@ -102,7 +102,7 @@ func TestWrapperDecodeResults(t *testing.T) {
 	user := types.MustNewAddressFromHex("0x833e1D0b8Bc979D49d57b65dCF18364694B16D52")
 	key := types.MustNewHashFromHex("0x9e1344a1247c8a1785d0a4681a27152bffdb43666ae5bf7d14d24a5efd44bf71")
 
-	cfg, err := abi.Pack(wrapperGetConfigFn.Outputs, big.NewInt(4_000_000_000_000_000), uint32(86_400), uint32(10), uint32(5), uint32(13_400), uint32(90_000), uint32(112_000), uint16(435), uint8(24), uint8(20), key.Bytes(), uint8(10))
+	cfg, err := abi.Pack(wrapperGetConfigFn.Outputs(), big.NewInt(4_000_000_000_000_000), uint32(86_400), uint32(10), uint32(5), uint32(13_400), uint32(90_000), uint32(112_000), uint16(435), uint8(24), uint8(20), key.Bytes(), uint8(10))
 	require.NoError(t, err)
 	c, err := DecodeWrapperGetConfig(cfg)
 	require.NoError(t, err)
@@ -121,7 +121,7 @@ func TestWrapperDecodeResults(t *testing.T) {
 	_, err = DecodeWrapperGetConfig(cfg[:352])
 	require.ErrorContains(t, err, "vrf: decodeWrapperGetConfig: ")
 
-	cb, err := abi.Pack(sCallbacksFn.Outputs, user, uint32(200_000), uint64(1_000_000))
+	cb, err := abi.Pack(sCallbacksFn.Outputs(), user, uint32(200_000), uint64(1_000_000))
 	require.NoError(t, err)
 	got, err := DecodeGetCallback(cb)
 	require.NoError(t, err)
@@ -132,7 +132,7 @@ func TestWrapperDecodeResults(t *testing.T) {
 	_, err = DecodeGetCallback(cb[:64])
 	require.ErrorContains(t, err, "vrf: decodeGetCallback: ")
 
-	tv, err := abi.Pack(typeAndVersionFn.Outputs, "VRFV2PlusWrapper 1.0.0")
+	tv, err := abi.Pack(typeAndVersionFn.Outputs(), "VRFV2PlusWrapper 1.0.0")
 	require.NoError(t, err)
 	s, err := DecodeTypeAndVersion(tv)
 	require.NoError(t, err)

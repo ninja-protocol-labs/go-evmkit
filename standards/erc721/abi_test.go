@@ -305,11 +305,11 @@ func TestTransferEventSignature(t *testing.T) {
 	require.True(t, ok)
 	require.Equal(t, "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef", t0.String())
 
-	require.False(t, transferEvent.Anonymous)
-	require.Len(t, transferEvent.Inputs, 3)
-	require.True(t, transferEvent.Inputs[0].Indexed)
-	require.True(t, transferEvent.Inputs[1].Indexed)
-	require.True(t, transferEvent.Inputs[2].Indexed)
+	require.False(t, transferEvent.Anonymous())
+	require.Len(t, transferEvent.Inputs(), 3)
+	require.True(t, transferEvent.Inputs()[0].Indexed)
+	require.True(t, transferEvent.Inputs()[1].Indexed)
+	require.True(t, transferEvent.Inputs()[2].Indexed)
 }
 
 func TestApprovalEventSignature(t *testing.T) {
@@ -319,11 +319,11 @@ func TestApprovalEventSignature(t *testing.T) {
 	require.True(t, ok)
 	require.Equal(t, "0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925", t0.String())
 
-	require.False(t, approvalEvent.Anonymous)
-	require.Len(t, approvalEvent.Inputs, 3)
-	require.True(t, approvalEvent.Inputs[0].Indexed)
-	require.True(t, approvalEvent.Inputs[1].Indexed)
-	require.True(t, approvalEvent.Inputs[2].Indexed)
+	require.False(t, approvalEvent.Anonymous())
+	require.Len(t, approvalEvent.Inputs(), 3)
+	require.True(t, approvalEvent.Inputs()[0].Indexed)
+	require.True(t, approvalEvent.Inputs()[1].Indexed)
+	require.True(t, approvalEvent.Inputs()[2].Indexed)
 }
 
 func TestApprovalForAllEventSignature(t *testing.T) {
@@ -333,11 +333,11 @@ func TestApprovalForAllEventSignature(t *testing.T) {
 	require.True(t, ok)
 	require.Equal(t, "0x17307eab39ab6107e8899845ad3d59bd9653f200f220920489ca2b5937696c31", t0.String())
 
-	require.False(t, approvalForAllEvent.Anonymous)
-	require.Len(t, approvalForAllEvent.Inputs, 3)
-	require.True(t, approvalForAllEvent.Inputs[0].Indexed)
-	require.True(t, approvalForAllEvent.Inputs[1].Indexed)
-	require.False(t, approvalForAllEvent.Inputs[2].Indexed)
+	require.False(t, approvalForAllEvent.Anonymous())
+	require.Len(t, approvalForAllEvent.Inputs(), 3)
+	require.True(t, approvalForAllEvent.Inputs()[0].Indexed)
+	require.True(t, approvalForAllEvent.Inputs()[1].Indexed)
+	require.False(t, approvalForAllEvent.Inputs()[2].Indexed)
 }
 
 func TestDecodeMetadataAllSuccess(t *testing.T) {

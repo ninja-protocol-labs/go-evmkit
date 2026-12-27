@@ -187,10 +187,10 @@ func TestReadsMapRevertToSentinel(t *testing.T) {
 	owner := types.MustNewAddressFromHex("0x6667c8dc9fbfec411e7c1ee2b24de960149f930f")
 	spender := types.MustNewAddressFromHex("0xba12222222228d8ba445958a75a0704d566bf2c8")
 
-	balanceArgs, err := abi.Pack(errInsufficientBalance.Inputs, owner, big.NewInt(0), big.NewInt(1), big.NewInt(7))
+	balanceArgs, err := abi.Pack(errInsufficientBalance.Inputs(), owner, big.NewInt(0), big.NewInt(1), big.NewInt(7))
 	require.NoError(t, err)
 	balanceSel := errInsufficientBalance.Selector()
-	allowanceArgs, err := abi.Pack(errInsufficientAllowance.Inputs, spender, big.NewInt(0), big.NewInt(1), big.NewInt(7))
+	allowanceArgs, err := abi.Pack(errInsufficientAllowance.Inputs(), spender, big.NewInt(0), big.NewInt(1), big.NewInt(7))
 	require.NoError(t, err)
 	allowanceSel := errInsufficientAllowance.Selector()
 
@@ -384,7 +384,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 	require.NoError(t, err)
 	contract := types.MustNewAddressFromHex("0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d")
 
-	args, err := abi.Pack(errInvalidReceiver.Inputs, types.ZeroAddress())
+	args, err := abi.Pack(errInvalidReceiver.Inputs(), types.ZeroAddress())
 	require.NoError(t, err)
 	sel := errInvalidReceiver.Selector()
 	revert := append(append([]byte{}, sel[:]...), args...)

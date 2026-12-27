@@ -97,7 +97,7 @@ func (s *LegacyTxSuite) SetupSuite() {
 
 	bytecode, err := encoding.Hex.Decode(s.ByteCode)
 	s.Require().NoError(err)
-	args, err := abi.Pack(s.Constructor.Inputs, "evmkit legacy test token", "EVLGT", uint8(18))
+	args, err := abi.Pack(s.Constructor.Inputs(), "evmkit legacy test token", "EVLGT", uint8(18))
 	s.Require().NoError(err)
 	initCode := append(append([]byte{}, bytecode...), args...)
 	var salt [32]byte

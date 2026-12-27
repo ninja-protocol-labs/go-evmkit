@@ -46,12 +46,11 @@ func EncodeOffchainLookup(lookup *OffchainLookup) ([]byte, error) {
 	for i, url := range lookup.URLs {
 		urls[i] = url
 	}
-	args, err := abi.Pack(offchainLookupErr.Inputs, lookup.Sender, urls, lookup.CallData, lookup.CallbackFunction[:], lookup.ExtraData)
+	data, err := offchainLookupErr.Encode(lookup.Sender, urls, lookup.CallData, lookup.CallbackFunction[:], lookup.ExtraData)
 	if err != nil {
 		return nil, fmt.Errorf("eip3668: encodeOffchainLookup: %w", err)
 	}
-	sel := offchainLookupErr.Selector()
-	return slices.Concat(sel[:], args), nil
+	return data, nil
 }
 
 // DecodeOffchainLookup decodes OffchainLookup revert data.

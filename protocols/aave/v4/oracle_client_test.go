@@ -33,7 +33,7 @@ func TestOracleReadsSendCallAndDecode(t *testing.T) {
 	require.NoError(t, err)
 	u8Word, err := abi.Pack(abi.NewTypes(abi.Uint8), uint8(18))
 	require.NoError(t, err)
-	pricesWord, err := abi.Pack(getReservesPricesFn.Outputs, []*big.Int{big.NewInt(300_000_000_000), big.NewInt(100_000_000)})
+	pricesWord, err := abi.Pack(getReservesPricesFn.Outputs(), []*big.Int{big.NewInt(300_000_000_000), big.NewInt(100_000_000)})
 	require.NoError(t, err)
 
 	r := NewOracleRequest(oracle)
@@ -158,7 +158,7 @@ func TestGetReservesPricesRejectsCountMismatch(t *testing.T) {
 		for i := range prices {
 			prices[i] = big.NewInt(int64(i + 1))
 		}
-		word, err := abi.Pack(getReservesPricesFn.Outputs, prices)
+		word, err := abi.Pack(getReservesPricesFn.Outputs(), prices)
 		require.NoError(t, err)
 		c := mocks.NewClient(t)
 		c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {

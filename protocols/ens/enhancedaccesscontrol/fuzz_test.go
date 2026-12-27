@@ -91,17 +91,17 @@ func FuzzDecodeErrorNeverPanics(f *testing.F) {
 		err := DecodeError(data)
 		require.Error(t, err)
 		if typed, ok := errors.AsType[*AccountRolesError](err); ok {
-			args, packErr := abi.Pack(errCannotGrantRoles.Inputs, typed.Resource, typed.RoleBitmap, typed.Account)
+			args, packErr := abi.Pack(errCannotGrantRoles.Inputs(), typed.Resource, typed.RoleBitmap, typed.Account)
 			require.NoError(t, packErr)
 			require.Equal(t, data[4:4+len(args)], args)
 		}
 		if typed, ok := errors.AsType[*AssigneesError](err); ok {
-			args, packErr := abi.Pack(errMaxAssignees.Inputs, typed.Resource, typed.Role)
+			args, packErr := abi.Pack(errMaxAssignees.Inputs(), typed.Resource, typed.Role)
 			require.NoError(t, packErr)
 			require.Equal(t, data[4:4+len(args)], args)
 		}
 		if typed, ok := errors.AsType[*InvalidRoleBitmapError](err); ok {
-			args, packErr := abi.Pack(errInvalidRoleBitmap.Inputs, typed.RoleBitmap)
+			args, packErr := abi.Pack(errInvalidRoleBitmap.Inputs(), typed.RoleBitmap)
 			require.NoError(t, packErr)
 			require.Equal(t, data[4:4+len(args)], args)
 		}

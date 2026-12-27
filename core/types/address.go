@@ -102,6 +102,21 @@ func (a *Address) String() string {
 	return a.checksum()
 }
 
+// MarshalText encodes the address as its EIP-55 checksum string, so JSON of *Address and addressable values matches String.
+func (a *Address) MarshalText() ([]byte, error) {
+	return []byte(a.checksum()), nil
+}
+
+// UnmarshalText parses a hex address with or without a 0x prefix, as NewAddressFromHex does.
+func (a *Address) UnmarshalText(b []byte) error {
+	v, err := NewAddressFromHex(string(b))
+	if err != nil {
+		return err
+	}
+	a.bytes = v.bytes
+	return nil
+}
+
 // Big returns the address's bytes interpreted as a big-endian integer.
 func (a *Address) Big() *big.Int {
 	return new(big.Int).SetBytes(a.bytes[:])

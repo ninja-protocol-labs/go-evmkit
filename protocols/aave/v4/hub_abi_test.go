@@ -200,19 +200,19 @@ func TestHubDecodeTuples(t *testing.T) {
 	weth := types.MustNewAddressFromHex("0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2")
 	spoke := types.MustNewAddressFromHex("0x94e7A5dCbE816e498b89aB752661904E2F56c485")
 
-	config, err := abi.Pack(getAssetConfigFn.Outputs, []any{weth, uint16(1_000), spoke, weth})
+	config, err := abi.Pack(getAssetConfigFn.Outputs(), []any{weth, uint16(1_000), spoke, weth})
 	require.NoError(t, err)
 	c, err := DecodeGetAssetConfig(config)
 	require.NoError(t, err)
 	require.Equal(t, fmt.Sprint(weth, 1000, spoke, weth), fmt.Sprint(c.FeeReceiver, c.LiquidityFee, c.IRStrategy, c.ReinvestmentController))
 
-	spokeConfig, err := abi.Pack(getSpokeConfigFn.Outputs, []any{big.NewInt(1_000_000), big.NewInt(500_000), big.NewInt(1_500), true, false})
+	spokeConfig, err := abi.Pack(getSpokeConfigFn.Outputs(), []any{big.NewInt(1_000_000), big.NewInt(500_000), big.NewInt(1_500), true, false})
 	require.NoError(t, err)
 	sc, err := DecodeGetSpokeConfig(spokeConfig)
 	require.NoError(t, err)
 	require.Equal(t, "1000000 500000 1500 true false", fmt.Sprint(sc.AddCap, sc.DrawCap, sc.RiskPremiumThreshold, sc.Active, sc.Halted))
 
-	owed, err := abi.Pack(getAssetOwedFn.Outputs, big.NewInt(11), big.NewInt(12))
+	owed, err := abi.Pack(getAssetOwedFn.Outputs(), big.NewInt(11), big.NewInt(12))
 	require.NoError(t, err)
 	ao, err := DecodeGetAssetOwed(owed)
 	require.NoError(t, err)
@@ -221,7 +221,7 @@ func TestHubDecodeTuples(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, NewDebt(big.NewInt(11), big.NewInt(12)), so)
 
-	premium, err := abi.Pack(getAssetPremiumDataFn.Outputs, big.NewInt(50), big.NewInt(-5))
+	premium, err := abi.Pack(getAssetPremiumDataFn.Outputs(), big.NewInt(50), big.NewInt(-5))
 	require.NoError(t, err)
 	ap, err := DecodeGetAssetPremiumData(premium)
 	require.NoError(t, err)
@@ -230,7 +230,7 @@ func TestHubDecodeTuples(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, NewPremiumData(big.NewInt(50), big.NewInt(-5)), sp)
 
-	uad, err := abi.Pack(getAssetUnderlyingAndDecimalsFn.Outputs, weth, uint8(18))
+	uad, err := abi.Pack(getAssetUnderlyingAndDecimalsFn.Outputs(), weth, uint8(18))
 	require.NoError(t, err)
 	u, err := DecodeGetAssetUnderlyingAndDecimals(uad)
 	require.NoError(t, err)
@@ -261,7 +261,7 @@ func TestHubDecodeTuples(t *testing.T) {
 	narrow[62] = 0x01
 	_, err = DecodeGetAssetUnderlyingAndDecimals(narrow)
 	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
-	capWord, err := abi.Pack(maxAllowedSpokeCapFn.Outputs, big.NewInt(1))
+	capWord, err := abi.Pack(maxAllowedSpokeCapFn.Outputs(), big.NewInt(1))
 	require.NoError(t, err)
 	capWord[26] = 0x01
 	_, err = DecodeMaxAllowedSpokeCap(capWord)

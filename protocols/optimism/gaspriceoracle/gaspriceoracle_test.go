@@ -24,7 +24,7 @@ func TestGetL1FeeSendsCallAndDecodes(t *testing.T) {
 	unsigned := []byte{0x02, 0xc0, 0x01}
 	calldata, err := EncodeGetL1Fee(unsigned)
 	require.NoError(t, err)
-	result, err := abi.Pack(getL1FeeFn.Outputs, big.NewInt(54_072_275_985))
+	result, err := abi.Pack(getL1FeeFn.Outputs(), big.NewInt(54_072_275_985))
 	require.NoError(t, err)
 
 	c := mocks.NewClient(t)
@@ -45,7 +45,7 @@ func TestGetL1FeeSendsCallAndDecodes(t *testing.T) {
 }
 
 func TestGetL1FeeUpperBoundSendsCallAndDecodes(t *testing.T) {
-	result, err := abi.Pack(getL1FeeUpperBoundFn.Outputs, big.NewInt(105_882_654_595))
+	result, err := abi.Pack(getL1FeeUpperBoundFn.Outputs(), big.NewInt(105_882_654_595))
 	require.NoError(t, err)
 
 	c := mocks.NewClient(t)
@@ -65,7 +65,7 @@ func TestGetL1FeeUpperBoundSendsCallAndDecodes(t *testing.T) {
 }
 
 func TestGetOperatorFeeSendsCallAndDecodes(t *testing.T) {
-	result, err := abi.Pack(getOperatorFeeFn.Outputs, big.NewInt(1_234))
+	result, err := abi.Pack(getOperatorFeeFn.Outputs(), big.NewInt(1_234))
 	require.NoError(t, err)
 
 	c := mocks.NewClient(t)
@@ -159,11 +159,11 @@ func TestQuoteTxPinsLatestBlockAndPricesSigningPayload(t *testing.T) {
 	txn := &core.DynamicFeeTx{ChainID: big.NewInt(84532), Nonce: 3, GasTipCap: big.NewInt(1), GasFeeCap: big.NewInt(10), GasLimit: 30_000, To: to, Value: big.NewInt(7), Data: []byte{0xde, 0xad}}
 	unsigned, err := txn.SigningPayload()
 	require.NoError(t, err)
-	l1Word, err := abi.Pack(getL1FeeFn.Outputs, big.NewInt(1_690_000_000_000))
+	l1Word, err := abi.Pack(getL1FeeFn.Outputs(), big.NewInt(1_690_000_000_000))
 	require.NoError(t, err)
-	limitWord, err := abi.Pack(getOperatorFeeFn.Outputs, big.NewInt(300))
+	limitWord, err := abi.Pack(getOperatorFeeFn.Outputs(), big.NewInt(300))
 	require.NoError(t, err)
-	estimateWord, err := abi.Pack(getOperatorFeeFn.Outputs, big.NewInt(210))
+	estimateWord, err := abi.Pack(getOperatorFeeFn.Outputs(), big.NewInt(210))
 	require.NoError(t, err)
 
 	c := mocks.NewClient(t)
@@ -394,9 +394,9 @@ func TestSendMaxValueSubtractsEveryBudget(t *testing.T) {
 	txn := &core.DynamicFeeTx{ChainID: big.NewInt(8453), GasTipCap: big.NewInt(1), GasFeeCap: big.NewInt(100), GasLimit: 21_000, To: to, Value: balance}
 	unsigned, err := txn.SigningPayload()
 	require.NoError(t, err)
-	boundWord, err := abi.Pack(getL1FeeUpperBoundFn.Outputs, big.NewInt(1_000_000))
+	boundWord, err := abi.Pack(getL1FeeUpperBoundFn.Outputs(), big.NewInt(1_000_000))
 	require.NoError(t, err)
-	limitWord, err := abi.Pack(getOperatorFeeFn.Outputs, big.NewInt(5_000))
+	limitWord, err := abi.Pack(getOperatorFeeFn.Outputs(), big.NewInt(5_000))
 	require.NoError(t, err)
 
 	c := mocks.NewClient(t)
@@ -437,9 +437,9 @@ func TestSendMaxValueRejectsInsufficientBalance(t *testing.T) {
 		{"zero", 0},
 	} {
 		txn := &core.DynamicFeeTx{GasFeeCap: big.NewInt(100), GasLimit: 21_000, Value: big.NewInt(tc.balance)}
-		boundWord, err := abi.Pack(getL1FeeUpperBoundFn.Outputs, big.NewInt(1_000_000))
+		boundWord, err := abi.Pack(getL1FeeUpperBoundFn.Outputs(), big.NewInt(1_000_000))
 		require.NoError(t, err, tc.name)
-		limitWord, err := abi.Pack(getOperatorFeeFn.Outputs, big.NewInt(5_000))
+		limitWord, err := abi.Pack(getOperatorFeeFn.Outputs(), big.NewInt(5_000))
 		require.NoError(t, err, tc.name)
 
 		c := mocks.NewClient(t)
@@ -535,7 +535,7 @@ func TestReceiptFeeReadsOperatorFeeAtReceiptBlock(t *testing.T) {
 		receipt := new(core.Receipt)
 		err = json.Unmarshal(receiptJSON, receipt)
 		require.NoError(t, err)
-		operatorWord, err := abi.Pack(getOperatorFeeFn.Outputs, big.NewInt(2_100_005))
+		operatorWord, err := abi.Pack(getOperatorFeeFn.Outputs(), big.NewInt(2_100_005))
 		require.NoError(t, err)
 
 		c := mocks.NewClient(t)
@@ -563,7 +563,7 @@ func TestReceiptFeeReadsOperatorFeeAtReceiptBlock(t *testing.T) {
 
 func TestReceiptFeeFallsBackToBlockNumberWithoutHash(t *testing.T) {
 	receipt := &core.Receipt{TxHash: core.Keccak256([]byte("tx")), BlockNumber: 0x10, Status: true, GasUsed: 21_000, EffectiveGasPrice: big.NewInt(2), Raw: []byte(`{"l1Fee":"0x64","operatorFeeScalar":"0x3e8","operatorFeeConstant":"0x0"}`)}
-	operatorWord, err := abi.Pack(getOperatorFeeFn.Outputs, big.NewInt(21))
+	operatorWord, err := abi.Pack(getOperatorFeeFn.Outputs(), big.NewInt(21))
 	require.NoError(t, err)
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {

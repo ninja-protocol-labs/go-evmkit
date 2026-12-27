@@ -180,8 +180,8 @@ func TestPoolErrorSelectorsAreUnique(t *testing.T) {
 	} {
 		sel := e.Selector()
 		prev, dup := seen[sel]
-		require.False(t, dup, "%s collides with %s", e.Name, prev)
-		seen[sel] = e.Name
+		require.False(t, dup, "%s collides with %s", e.Name(), prev)
+		seen[sel] = e.Name()
 	}
 	require.Len(t, seen, 95)
 }

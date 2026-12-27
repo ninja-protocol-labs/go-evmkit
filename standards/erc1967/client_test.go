@@ -256,7 +256,7 @@ func TestCallUpgradesSendCalldataToTarget(t *testing.T) {
 
 func TestCallUpgradeMapsRevert(t *testing.T) {
 	sel := errOwnableUnauthorizedAccount.Selector()
-	args, err := abi.Pack(errOwnableUnauthorizedAccount.Inputs, types.MustNewAddressFromHex("0x4444444444444444444444444444444444444444"))
+	args, err := abi.Pack(errOwnableUnauthorizedAccount.Inputs(), types.MustNewAddressFromHex("0x4444444444444444444444444444444444444444"))
 	require.NoError(t, err)
 	raw, err := json.Marshal(encoding.Hex.EncodePrefixed(append(sel[:], args...)))
 	require.NoError(t, err)
@@ -396,7 +396,7 @@ func TestUpgradeTransactionMapsBroadcastRevert(t *testing.T) {
 	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xbeac))
 	require.NoError(t, err)
 	sel := errERC1967InvalidImplementation.Selector()
-	args, err := abi.Pack(errERC1967InvalidImplementation.Inputs, types.MustNewAddressFromHex("0x3333333333333333333333333333333333333333"))
+	args, err := abi.Pack(errERC1967InvalidImplementation.Inputs(), types.MustNewAddressFromHex("0x3333333333333333333333333333333333333333"))
 	require.NoError(t, err)
 	raw, err := json.Marshal(encoding.Hex.EncodePrefixed(append(sel[:], args...)))
 	require.NoError(t, err)

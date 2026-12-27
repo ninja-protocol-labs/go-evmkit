@@ -34,7 +34,7 @@ func TestGatewayReadsSendCallAndDecode(t *testing.T) {
 	require.NoError(t, err)
 	boolWord, err := abi.Pack(abi.NewTypes(abi.Bool), true)
 	require.NoError(t, err)
-	pair, err := abi.Pack(supplyNativeFn.Outputs, big.NewInt(1_990), amount)
+	pair, err := abi.Pack(supplyNativeFn.Outputs(), big.NewInt(1_990), amount)
 	require.NoError(t, err)
 	registered, err := EncodeIsSpokeRegistered(spoke)
 	require.NoError(t, err)

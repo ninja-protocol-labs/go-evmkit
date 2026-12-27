@@ -104,3 +104,18 @@ func (h *Hash) Big() *big.Int {
 func (h *Hash) String() string {
 	return encoding.Hex.EncodePrefixed(h.bytes[:])
 }
+
+// MarshalText encodes the hash as its lowercase 0x hex string, so JSON of *Hash and addressable values matches String.
+func (h *Hash) MarshalText() ([]byte, error) {
+	return []byte(encoding.Hex.EncodePrefixed(h.bytes[:])), nil
+}
+
+// UnmarshalText parses a hex hash with or without a 0x prefix, as NewHashFromHex does.
+func (h *Hash) UnmarshalText(b []byte) error {
+	v, err := NewHashFromHex(string(b))
+	if err != nil {
+		return err
+	}
+	h.bytes = v.bytes
+	return nil
+}

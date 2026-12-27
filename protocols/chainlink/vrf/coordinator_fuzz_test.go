@@ -36,7 +36,7 @@ func FuzzDecodeExtraArgsV1NeverPanic(f *testing.F) {
 // go test -run '^$' -fuzz '^FuzzDecodeGetSubscriptionNeverPanic$' -fuzztime=10s ./protocols/chainlink/vrf
 func FuzzDecodeGetSubscriptionNeverPanic(f *testing.F) {
 	user := types.MustNewAddressFromHex("0x833e1D0b8Bc979D49d57b65dCF18364694B16D52")
-	seed, err := abi.Pack(getSubscriptionFn.Outputs, big.NewInt(5), big.NewInt(6), uint64(2), user, []any{user})
+	seed, err := abi.Pack(getSubscriptionFn.Outputs(), big.NewInt(5), big.NewInt(6), uint64(2), user, []any{user})
 	require.NoError(f, err)
 	f.Add(seed)
 	f.Add(seed[:160])
@@ -54,7 +54,7 @@ func FuzzDecodeGetSubscriptionNeverPanic(f *testing.F) {
 		for i := range sub.Consumers {
 			consumers[i] = sub.Consumers[i]
 		}
-		again, err := abi.Pack(getSubscriptionFn.Outputs, sub.Balance, sub.NativeBalance, sub.ReqCount, sub.Owner, consumers)
+		again, err := abi.Pack(getSubscriptionFn.Outputs(), sub.Balance, sub.NativeBalance, sub.ReqCount, sub.Owner, consumers)
 		require.NoError(t, err)
 		decoded, err := DecodeGetSubscription(again)
 		require.NoError(t, err)

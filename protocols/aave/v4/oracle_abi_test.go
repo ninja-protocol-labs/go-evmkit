@@ -72,13 +72,13 @@ func TestOracleDecodeResults(t *testing.T) {
 	_, err = DecodeGetReservesPrices(data[:len(data)-1])
 	require.ErrorContains(t, err, "aavev4: decodeGetReservesPrices: ")
 
-	empty, err := abi.Pack(getReservesPricesFn.Outputs, []*big.Int{})
+	empty, err := abi.Pack(getReservesPricesFn.Outputs(), []*big.Int{})
 	require.NoError(t, err)
 	none, err := DecodeGetReservesPrices(empty)
 	require.NoError(t, err)
 	require.Empty(t, none)
 
-	decimals, err := abi.Pack(oracleDecimalsFn.Outputs, uint8(8))
+	decimals, err := abi.Pack(oracleDecimalsFn.Outputs(), uint8(8))
 	require.NoError(t, err)
 	d, err := DecodeOracleDecimals(decimals)
 	require.NoError(t, err)
@@ -88,7 +88,7 @@ func TestOracleDecodeResults(t *testing.T) {
 	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
 
 	spoke := types.MustNewAddressFromHex("0x94e7A5dCbE816e498b89aB752661904E2F56c485")
-	word, err := abi.Pack(oracleSpokeFn.Outputs, spoke)
+	word, err := abi.Pack(oracleSpokeFn.Outputs(), spoke)
 	require.NoError(t, err)
 	s, err := DecodeOracleSpoke(word)
 	require.NoError(t, err)

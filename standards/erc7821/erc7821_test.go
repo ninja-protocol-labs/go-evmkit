@@ -140,7 +140,7 @@ func (s *ERC7821Suite) SetupSuite() {
 
 	tokenCode, err := encoding.Hex.Decode(s.TokenByteCode)
 	s.Require().NoError(err)
-	args, err := abi.Pack(s.TokenConstructor.Inputs, "evmkit erc7821 test token", "EV7821", uint8(18))
+	args, err := abi.Pack(s.TokenConstructor.Inputs(), "evmkit erc7821 test token", "EV7821", uint8(18))
 	s.Require().NoError(err)
 	initCode := append(append([]byte{}, tokenCode...), args...)
 	var tokenSalt [32]byte

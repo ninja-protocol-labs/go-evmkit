@@ -32,7 +32,7 @@ func TestOracleReadsSendCallAndDecode(t *testing.T) {
 	require.NoError(t, err)
 	intWord, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(350_000_000_000))
 	require.NoError(t, err)
-	listWord, err := abi.Pack(getAssetsPricesFn.Outputs, []*big.Int{big.NewInt(350_000_000_000), big.NewInt(99_990_000)})
+	listWord, err := abi.Pack(getAssetsPricesFn.Outputs(), []*big.Int{big.NewInt(350_000_000_000), big.NewInt(99_990_000)})
 	require.NoError(t, err)
 	priceData, err := EncodeGetAssetPrice(weth)
 	require.NoError(t, err)
@@ -98,7 +98,7 @@ func TestOracleGetAssetsPricesRequiresOnePricePerAsset(t *testing.T) {
 		{"none for one", []*big.Int{}, []types.Address{*weth}, "0 prices for 1 assets"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			result, err := abi.Pack(getAssetsPricesFn.Outputs, tc.prices)
+			result, err := abi.Pack(getAssetsPricesFn.Outputs(), tc.prices)
 			require.NoError(t, err)
 			c := mocks.NewClient(t)
 			c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {

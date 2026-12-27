@@ -211,7 +211,7 @@ func TestCoordinatorDecodeResults(t *testing.T) {
 	_, err = DecodeGetSubscription(wide)
 	require.ErrorIs(t, err, abi.ErrIntegerOutOfRange)
 
-	cfg, err := abi.Pack(sConfigFn.Outputs, uint16(0), uint32(2_500_000), false, uint32(172_800), uint32(42_500), uint32(7), uint32(3), uint8(60), uint8(50))
+	cfg, err := abi.Pack(sConfigFn.Outputs(), uint16(0), uint32(2_500_000), false, uint32(172_800), uint32(42_500), uint32(7), uint32(3), uint8(60), uint8(50))
 	require.NoError(t, err)
 	c, err := DecodeGetConfig(cfg)
 	require.NoError(t, err)
@@ -219,7 +219,7 @@ func TestCoordinatorDecodeResults(t *testing.T) {
 	_, err = DecodeGetConfig(cfg[:256])
 	require.ErrorContains(t, err, "vrf: decodeGetConfig: ")
 
-	pk, err := abi.Pack(sProvingKeysFn.Outputs, true, uint64(30_000_000_000))
+	pk, err := abi.Pack(sProvingKeysFn.Outputs(), true, uint64(30_000_000_000))
 	require.NoError(t, err)
 	key, err := DecodeGetProvingKey(pk)
 	require.NoError(t, err)
@@ -227,12 +227,12 @@ func TestCoordinatorDecodeResults(t *testing.T) {
 	_, err = DecodeGetProvingKey(pk[:32])
 	require.ErrorContains(t, err, "vrf: decodeGetProvingKey: ")
 
-	ids, err := abi.Pack(getActiveSubscriptionIdsFn.Outputs, []any{big.NewInt(9), big.NewInt(11)})
+	ids, err := abi.Pack(getActiveSubscriptionIdsFn.Outputs(), []any{big.NewInt(9), big.NewInt(11)})
 	require.NoError(t, err)
 	got, err := DecodeGetActiveSubscriptionIDs(ids)
 	require.NoError(t, err)
 	require.Equal(t, "[9 11]", fmt.Sprint(got))
-	empty, err := abi.Pack(getActiveSubscriptionIdsFn.Outputs, []any{})
+	empty, err := abi.Pack(getActiveSubscriptionIdsFn.Outputs(), []any{})
 	require.NoError(t, err)
 	got, err = DecodeGetActiveSubscriptionIDs(empty)
 	require.NoError(t, err)

@@ -89,7 +89,7 @@ func TestGatewayDecodeResults(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, registered)
 
-	pair, err := abi.Pack(supplyNativeFn.Outputs, big.NewInt(1_974_471_540_969_692), big.NewInt(2_000_000_000_000_000))
+	pair, err := abi.Pack(supplyNativeFn.Outputs(), big.NewInt(1_974_471_540_969_692), big.NewInt(2_000_000_000_000_000))
 	require.NoError(t, err)
 	for name, decode := range map[string]func([]byte) (*ActionResult, error){
 		"decodeSupplyNative":             DecodeSupplyNative,

@@ -103,22 +103,22 @@ func FuzzDecodeErrorNeverPanics(f *testing.F) {
 		err := DecodeError(data)
 		require.Error(t, err)
 		if typed, ok := errors.AsType[*LabelExpiredError](err); ok {
-			args, packErr := abi.Pack(errLabelExpired.Inputs, typed.TokenID)
+			args, packErr := abi.Pack(errLabelExpired.Inputs(), typed.TokenID)
 			require.NoError(t, packErr)
 			require.Equal(t, data[4:4+len(args)], args)
 		}
 		if typed, ok := errors.AsType[*CannotReduceExpiryError](err); ok {
-			args, packErr := abi.Pack(errCannotReduceExpiry.Inputs, typed.OldExpiry, typed.NewExpiry)
+			args, packErr := abi.Pack(errCannotReduceExpiry.Inputs(), typed.OldExpiry, typed.NewExpiry)
 			require.NoError(t, packErr)
 			require.Equal(t, data[4:4+len(args)], args)
 		}
 		if typed, ok := errors.AsType[*CannotSetPastExpiryError](err); ok {
-			args, packErr := abi.Pack(errCannotSetPastExpiry.Inputs, typed.Expiry)
+			args, packErr := abi.Pack(errCannotSetPastExpiry.Inputs(), typed.Expiry)
 			require.NoError(t, packErr)
 			require.Equal(t, data[4:4+len(args)], args)
 		}
 		if typed, ok := errors.AsType[*TransferError](err); ok {
-			args, packErr := abi.Pack(errTransferDisallowed.Inputs, typed.TokenID, typed.From)
+			args, packErr := abi.Pack(errTransferDisallowed.Inputs(), typed.TokenID, typed.From)
 			require.NoError(t, packErr)
 			require.Equal(t, data[4:4+len(args)], args)
 		}

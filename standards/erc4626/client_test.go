@@ -318,7 +318,7 @@ func TestReadsMapRevertToSentinel(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			args, err := abi.Pack(tc.e.Inputs, tc.args...)
+			args, err := abi.Pack(tc.e.Inputs(), tc.args...)
 			require.NoError(t, err)
 			sel := tc.e.Selector()
 			revert := append(append([]byte{}, sel[:]...), args...)
@@ -511,7 +511,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			args, err := abi.Pack(tc.e.Inputs, tc.args...)
+			args, err := abi.Pack(tc.e.Inputs(), tc.args...)
 			require.NoError(t, err)
 			sel := tc.e.Selector()
 			revert := append(append([]byte{}, sel[:]...), args...)

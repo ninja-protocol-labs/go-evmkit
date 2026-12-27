@@ -116,7 +116,7 @@ func (s *ERC4626Suite) SetupSuite() {
 	s.Require().NoError(err)
 	var assetSalt [32]byte
 	copy(assetSalt[:], core.Keccak256(fmt.Appendf(nil, "%s-asset", runtime)).Bytes())
-	assetDeployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(assetCode, s.AssetConstructor.Inputs, []any{"evmkit vault asset", "EVKVA", uint8(18)}), assetSalt)
+	assetDeployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(assetCode, s.AssetConstructor.Inputs(), []any{"evmkit vault asset", "EVKVA", uint8(18)}), assetSalt)
 	assetTx, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(factory, assetDeployment))
 	s.Require().NoError(err)
 	assetHash, err := assetTx.Hash()
@@ -142,7 +142,7 @@ func (s *ERC4626Suite) SetupSuite() {
 	s.Require().NoError(err)
 	var vaultSalt [32]byte
 	copy(vaultSalt[:], core.Keccak256(fmt.Appendf(nil, "%s-vault", runtime)).Bytes())
-	vaultDeployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(vaultCode, s.VaultConstructor.Inputs, []any{s.asset}), vaultSalt)
+	vaultDeployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(vaultCode, s.VaultConstructor.Inputs(), []any{s.asset}), vaultSalt)
 	vaultTx, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(factory, vaultDeployment))
 	s.Require().NoError(err)
 	vaultHash, err := vaultTx.Hash()

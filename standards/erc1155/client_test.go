@@ -120,7 +120,7 @@ func TestReadsMapRevertToSentinel(t *testing.T) {
 	contract := types.MustNewAddressFromHex("0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d")
 	account := types.MustNewAddressFromHex("0x6667c8dc9fbfec411e7c1ee2b24de960149f930f")
 
-	args, err := abi.Pack(errInvalidArrayLength.Inputs, big.NewInt(2), big.NewInt(1))
+	args, err := abi.Pack(errInvalidArrayLength.Inputs(), big.NewInt(2), big.NewInt(1))
 	require.NoError(t, err)
 	sel := errInvalidArrayLength.Selector()
 	invalidLength := append(append([]byte{}, sel[:]...), args...)
@@ -243,7 +243,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 	from := types.MustNewAddressFromHex("0x6667c8dc9fbfec411e7c1ee2b24de960149f930f")
 	to := types.MustNewAddressFromHex("0xba12222222228d8ba445958a75a0704d566bf2c8")
 
-	args, err := abi.Pack(errInsufficientBalance.Inputs, from, big.NewInt(0), big.NewInt(10), big.NewInt(1))
+	args, err := abi.Pack(errInsufficientBalance.Inputs(), from, big.NewInt(0), big.NewInt(10), big.NewInt(1))
 	require.NoError(t, err)
 	sel := errInsufficientBalance.Selector()
 	revert := append(append([]byte{}, sel[:]...), args...)

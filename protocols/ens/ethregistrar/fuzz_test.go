@@ -139,17 +139,17 @@ func FuzzDecodeErrorNeverPanics(f *testing.F) {
 		err := DecodeError(data)
 		require.Error(t, err)
 		if tooNew, ok := errors.AsType[*CommitmentTooNewError](err); ok {
-			args, packErr := abi.Pack(errCommitmentTooNew.Inputs, tooNew.Commitment[:], tooNew.ValidFrom, tooNew.BlockTimestamp)
+			args, packErr := abi.Pack(errCommitmentTooNew.Inputs(), tooNew.Commitment[:], tooNew.ValidFrom, tooNew.BlockTimestamp)
 			require.NoError(t, packErr)
 			require.Equal(t, data[4:4+len(args)], args)
 		}
 		if tooOld, ok := errors.AsType[*CommitmentTooOldError](err); ok {
-			args, packErr := abi.Pack(errCommitmentTooOld.Inputs, tooOld.Commitment[:], tooOld.ValidTo, tooOld.BlockTimestamp)
+			args, packErr := abi.Pack(errCommitmentTooOld.Inputs(), tooOld.Commitment[:], tooOld.ValidTo, tooOld.BlockTimestamp)
 			require.NoError(t, packErr)
 			require.Equal(t, data[4:4+len(args)], args)
 		}
 		if short, ok := errors.AsType[*DurationTooShortError](err); ok {
-			args, packErr := abi.Pack(errDurationTooShort.Inputs, short.Duration, short.MinDuration)
+			args, packErr := abi.Pack(errDurationTooShort.Inputs(), short.Duration, short.MinDuration)
 			require.NoError(t, packErr)
 			require.Equal(t, data[4:4+len(args)], args)
 		}

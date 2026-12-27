@@ -29,7 +29,7 @@ func FuzzFeeWordsRoundTrip(f *testing.F) {
 		}
 		want := new(big.Int).SetBytes(raw)
 		for _, fn := range []*abi.Function{getL1FeeFn, getL1FeeUpperBoundFn, getOperatorFeeFn} {
-			word, err := abi.Pack(fn.Outputs, want)
+			word, err := abi.Pack(fn.Outputs(), want)
 			require.NoError(t, err)
 			for _, decode := range []func([]byte) (*big.Int, error){DecodeGetL1Fee, DecodeGetL1FeeUpperBound, DecodeGetOperatorFee} {
 				got, err := decode(word)
@@ -108,9 +108,9 @@ func FuzzSendMaxValueLeavesExactlyTheBudget(f *testing.F) {
 		txn := &core.DynamicFeeTx{ChainID: big.NewInt(10), GasFeeCap: new(big.Int).SetBytes(feeCap), GasLimit: gasLimit, To: to, Value: new(big.Int).Set(balance), Data: data}
 		unsigned, err := txn.SigningPayload()
 		require.NoError(t, err)
-		boundWord, err := abi.Pack(getL1FeeUpperBoundFn.Outputs, new(big.Int).SetBytes(bound))
+		boundWord, err := abi.Pack(getL1FeeUpperBoundFn.Outputs(), new(big.Int).SetBytes(bound))
 		require.NoError(t, err)
-		operatorWord, err := abi.Pack(getOperatorFeeFn.Outputs, new(big.Int).SetBytes(operatorFee))
+		operatorWord, err := abi.Pack(getOperatorFeeFn.Outputs(), new(big.Int).SetBytes(operatorFee))
 		require.NoError(t, err)
 
 		c := mocks.NewClient(t)

@@ -27,7 +27,7 @@ func TestGasEstimateComponentsSendsCallAndDecodes(t *testing.T) {
 	to := types.MustNewAddressFromHex("0x000000000000000000000000000000000000dEaD")
 	calldata, err := EncodeGasEstimateComponents(to, false, []byte{0x01, 0x02})
 	require.NoError(t, err)
-	result, err := abi.Pack(gasEstimateComponentsFn.Outputs, uint64(85_358), uint64(63_440), big.NewInt(10_000_000), big.NewInt(251_409_610))
+	result, err := abi.Pack(gasEstimateComponentsFn.Outputs(), uint64(85_358), uint64(63_440), big.NewInt(10_000_000), big.NewInt(251_409_610))
 	require.NoError(t, err)
 
 	c := mocks.NewClient(t)
@@ -55,7 +55,7 @@ func TestGasEstimateComponentsSendsCallAndDecodes(t *testing.T) {
 func TestGasEstimateL1ComponentSendsCallAndDecodes(t *testing.T) {
 	calldata, err := EncodeGasEstimateL1Component(types.NewAddressFromBytes(nil), true, []byte{0x60, 0x80})
 	require.NoError(t, err)
-	result, err := abi.Pack(gasEstimateL1ComponentFn.Outputs, uint64(723), big.NewInt(20_048_000), big.NewInt(5_732_726))
+	result, err := abi.Pack(gasEstimateL1ComponentFn.Outputs(), uint64(723), big.NewInt(20_048_000), big.NewInt(5_732_726))
 	require.NoError(t, err)
 
 	c := mocks.NewClient(t)
@@ -148,7 +148,7 @@ func TestGasEstimateL1ComponentElement(t *testing.T) {
 	require.Same(t, result, e.Result)
 	require.Equal(t, GasEstimateL1Component{}, *result)
 
-	word, err := abi.Pack(gasEstimateL1ComponentFn.Outputs, uint64(77), big.NewInt(1), big.NewInt(2))
+	word, err := abi.Pack(gasEstimateL1ComponentFn.Outputs(), uint64(77), big.NewInt(1), big.NewInt(2))
 	require.NoError(t, err)
 	require.NoError(t, json.Unmarshal([]byte(`"`+encoding.Hex.EncodePrefixed(word)+`"`), e.Result))
 	require.Equal(t, uint64(77), result.GasEstimateForL1)
@@ -221,9 +221,9 @@ func TestAuthorizationPosterGasBatchesBothCallsAtOneBlock(t *testing.T) {
 					require.False(t, vals[1].(bool))
 					require.Equal(t, wantData, vals[2])
 				}
-				baseWord, err := abi.Pack(gasEstimateL1ComponentFn.Outputs, tc.base, big.NewInt(1), big.NewInt(1))
+				baseWord, err := abi.Pack(gasEstimateL1ComponentFn.Outputs(), tc.base, big.NewInt(1), big.NewInt(1))
 				require.NoError(t, err)
-				authWord, err := abi.Pack(gasEstimateL1ComponentFn.Outputs, tc.withAuth, big.NewInt(1), big.NewInt(1))
+				authWord, err := abi.Pack(gasEstimateL1ComponentFn.Outputs(), tc.withAuth, big.NewInt(1), big.NewInt(1))
 				require.NoError(t, err)
 				require.NoError(t, json.Unmarshal([]byte(`"`+encoding.Hex.EncodePrefixed(baseWord)+`"`), elems.GetResult(0)))
 				return json.Unmarshal([]byte(`"`+encoding.Hex.EncodePrefixed(authWord)+`"`), elems.GetResult(1))
@@ -282,9 +282,9 @@ func TestAuthorizationPosterGasRetriesOnceWhenPricesDiffer(t *testing.T) {
 			if calls == 2 {
 				withAuthBaseFee, withAuthL1 = tc.secondBaseFee, tc.secondL1
 			}
-			baseWord, err := abi.Pack(gasEstimateL1ComponentFn.Outputs, uint64(1_000), big.NewInt(10), big.NewInt(20))
+			baseWord, err := abi.Pack(gasEstimateL1ComponentFn.Outputs(), uint64(1_000), big.NewInt(10), big.NewInt(20))
 			require.NoError(t, err)
-			authWord, err := abi.Pack(gasEstimateL1ComponentFn.Outputs, uint64(2_000), big.NewInt(withAuthBaseFee), big.NewInt(withAuthL1))
+			authWord, err := abi.Pack(gasEstimateL1ComponentFn.Outputs(), uint64(2_000), big.NewInt(withAuthBaseFee), big.NewInt(withAuthL1))
 			require.NoError(t, err)
 			require.NoError(t, json.Unmarshal([]byte(`"`+encoding.Hex.EncodePrefixed(baseWord)+`"`), elems.GetResult(0)))
 			return json.Unmarshal([]byte(`"`+encoding.Hex.EncodePrefixed(authWord)+`"`), elems.GetResult(1))
@@ -349,9 +349,9 @@ func TestCallsGoToTheGivenNodeInterface(t *testing.T) {
 	require.NoError(t, err)
 	auth := core.Authorization{ChainID: big.NewInt(1), Address: to, Nonce: 0}
 	require.NoError(t, auth.Sign(key))
-	componentsWord, err := abi.Pack(gasEstimateComponentsFn.Outputs, uint64(1), uint64(1), big.NewInt(1), big.NewInt(1))
+	componentsWord, err := abi.Pack(gasEstimateComponentsFn.Outputs(), uint64(1), uint64(1), big.NewInt(1), big.NewInt(1))
 	require.NoError(t, err)
-	l1Word, err := abi.Pack(gasEstimateL1ComponentFn.Outputs, uint64(1), big.NewInt(1), big.NewInt(1))
+	l1Word, err := abi.Pack(gasEstimateL1ComponentFn.Outputs(), uint64(1), big.NewInt(1), big.NewInt(1))
 	require.NoError(t, err)
 
 	c := mocks.NewClient(t)
@@ -392,11 +392,11 @@ func TestRestOfNodeInterfaceReadsSendCallAndDecode(t *testing.T) {
 	require.NoError(t, err)
 	genesisWord, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(22_207_817))
 	require.NoError(t, err)
-	rangeWord, err := abi.Pack(l2BlockRangeForL1Fn.Outputs, uint64(10), uint64(12))
+	rangeWord, err := abi.Pack(l2BlockRangeForL1Fn.Outputs(), uint64(10), uint64(12))
 	require.NoError(t, err)
-	outboxWord, err := abi.Pack(constructOutboxProofFn.Outputs, blockHash.Bytes(), branch.Bytes(), []any{branch.Bytes()})
+	outboxWord, err := abi.Pack(constructOutboxProofFn.Outputs(), blockHash.Bytes(), branch.Bytes(), []any{branch.Bytes()})
 	require.NoError(t, err)
-	legacyWord, err := abi.Pack(legacyLookupMessageBatchProofFn.Outputs, []any{branch.Bytes()}, big.NewInt(1), from, contract, big.NewInt(2), big.NewInt(3), big.NewInt(4), big.NewInt(5), []byte{0x09})
+	legacyWord, err := abi.Pack(legacyLookupMessageBatchProofFn.Outputs(), []any{branch.Bytes()}, big.NewInt(1), from, contract, big.NewInt(2), big.NewInt(3), big.NewInt(4), big.NewInt(5), []byte{0x09})
 	require.NoError(t, err)
 	outboxData, err := EncodeConstructOutboxProof(4, 1)
 	require.NoError(t, err)

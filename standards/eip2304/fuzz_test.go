@@ -82,7 +82,7 @@ func FuzzSetAddrCalldataRoundTrips(f *testing.F) {
 		calldata, err := EncodeSetAddr(node, coinType, addr)
 		require.NoError(t, err)
 		require.Equal(t, setAddrFn.SelectorBytes(), calldata[:4])
-		args, err := abi.Unpack(setAddrFn.Inputs, calldata[4:])
+		args, err := abi.Unpack(setAddrFn.Inputs(), calldata[4:])
 		require.NoError(t, err)
 		require.Equal(t, node.Bytes(), args[0])
 		decodedCoinType, ok := args[1].(*big.Int)
@@ -91,7 +91,7 @@ func FuzzSetAddrCalldataRoundTrips(f *testing.F) {
 		require.Equal(t, len(addr), len(args[2].([]byte)))
 		require.Equal(t, encoding.Hex.Encode(addr), encoding.Hex.Encode(args[2].([]byte)))
 
-		ret, err := abi.Pack(addrFn.Outputs, addr)
+		ret, err := abi.Pack(addrFn.Outputs(), addr)
 		require.NoError(t, err)
 		decoded, err := DecodeAddr(ret)
 		require.NoError(t, err)

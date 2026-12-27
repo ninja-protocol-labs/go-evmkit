@@ -101,7 +101,7 @@ func (s *ERC173Suite) SetupSuite() {
 	s.Require().NoError(err)
 	deployer := deploy.NewNicksDeployer(s.client)
 	salt := [32]byte(core.Keccak256(fmt.Appendf(nil, "%s-%d", s.Salt, time.Now().UnixNano())).Bytes())
-	deployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(code, s.Constructor.Inputs, []any{s.from}), salt)
+	deployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(code, s.Constructor.Inputs(), []any{s.from}), salt)
 	signed, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(s.factory, deployment))
 	s.Require().NoError(err)
 	hash, err := signed.Hash()
@@ -193,7 +193,7 @@ func (s *ERC173Suite) Test03StrangerCannotTransferOwnership() {
 func (s *ERC173Suite) Test04ZeroInitialOwnerCannotDeploy() {
 	code, err := encoding.Hex.Decode(s.ByteCode)
 	s.Require().NoError(err)
-	args, err := abi.Pack(s.Constructor.Inputs, types.MustNewAddressFromHex("0x0000000000000000000000000000000000000000"))
+	args, err := abi.Pack(s.Constructor.Inputs(), types.MustNewAddressFromHex("0x0000000000000000000000000000000000000000"))
 	s.Require().NoError(err)
 
 	var out string
@@ -262,7 +262,7 @@ func (s *ERC173Suite) Test07TransferToZeroRenounces() {
 	s.Require().NoError(err)
 	deployer := deploy.NewNicksDeployer(s.client)
 	salt := [32]byte(core.Keccak256(fmt.Appendf(nil, "%s-renounce-%d", s.Salt, time.Now().UnixNano())).Bytes())
-	deployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(code, s.Constructor.Inputs, []any{s.from}), salt)
+	deployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(code, s.Constructor.Inputs(), []any{s.from}), salt)
 	deployTx, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(s.factory, deployment))
 	s.Require().NoError(err)
 	deployHash, err := deployTx.Hash()

@@ -33,7 +33,7 @@ func TestATokenReadsSendCallAndDecode(t *testing.T) {
 	require.NoError(t, err)
 	intWord, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(42))
 	require.NoError(t, err)
-	pair, err := abi.Pack(getScaledUserBalanceAndSupplyFn.Outputs, big.NewInt(5), big.NewInt(9))
+	pair, err := abi.Pack(getScaledUserBalanceAndSupplyFn.Outputs(), big.NewInt(5), big.NewInt(9))
 	require.NoError(t, err)
 	scaledData, err := EncodeScaledBalanceOf(user)
 	require.NoError(t, err)

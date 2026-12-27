@@ -160,11 +160,11 @@ func TestEventSignatures(t *testing.T) {
 			t0, ok := tc.event.Topic0()
 			require.True(t, ok)
 			require.Equal(t, tc.topic, t0.String())
-			require.False(t, tc.event.Anonymous)
-			require.Len(t, tc.event.Inputs, 3)
-			require.True(t, tc.event.Inputs[0].Indexed)
-			require.True(t, tc.event.Inputs[1].Indexed)
-			require.False(t, tc.event.Inputs[2].Indexed)
+			require.False(t, tc.event.Anonymous())
+			require.Len(t, tc.event.Inputs(), 3)
+			require.True(t, tc.event.Inputs()[0].Indexed)
+			require.True(t, tc.event.Inputs()[1].Indexed)
+			require.False(t, tc.event.Inputs()[2].Indexed)
 		})
 	}
 }

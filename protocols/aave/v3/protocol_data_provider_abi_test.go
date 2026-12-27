@@ -107,31 +107,31 @@ func TestDecodeProtocolDataProviderStructs(t *testing.T) {
 	a := types.MustNewAddressFromHex("0x73a5bB60b0B0fc35710DDc0ea9c407031E31Bdbb")
 	v := types.MustNewAddressFromHex("0x562abf6562d6A2b165aDa02b5946bc3E7b4dD653")
 
-	conf, err := abi.Pack(dpGetReserveConfigurationDataFn.Outputs, big.NewInt(18), big.NewInt(8000), big.NewInt(8250), big.NewInt(10500), big.NewInt(1500), true, true, false, true, false)
+	conf, err := abi.Pack(dpGetReserveConfigurationDataFn.Outputs(), big.NewInt(18), big.NewInt(8000), big.NewInt(8250), big.NewInt(10500), big.NewInt(1500), true, true, false, true, false)
 	require.NoError(t, err)
 	gotConf, err := DecodeGetReserveConfigurationData(conf)
 	require.NoError(t, err)
 	require.Equal(t, fmt.Sprint(NewReserveConfigurationData(big.NewInt(18), big.NewInt(8000), big.NewInt(8250), big.NewInt(10500), big.NewInt(1500), true, true, false, true, false)), fmt.Sprint(gotConf))
 
-	caps, err := abi.Pack(dpGetReserveCapsFn.Outputs, big.NewInt(0), big.NewInt(5000))
+	caps, err := abi.Pack(dpGetReserveCapsFn.Outputs(), big.NewInt(0), big.NewInt(5000))
 	require.NoError(t, err)
 	gotCaps, err := DecodeGetReserveCaps(caps)
 	require.NoError(t, err)
 	require.Equal(t, fmt.Sprint(NewReserveCaps(big.NewInt(0), big.NewInt(5000))), fmt.Sprint(gotCaps))
 
-	reserve, err := abi.Pack(dpGetReserveDataFn.Outputs, big.NewInt(0), big.NewInt(1), big.NewInt(2), big.NewInt(0), big.NewInt(3), big.NewInt(4), big.NewInt(5), big.NewInt(0), big.NewInt(0), big.NewInt(6), big.NewInt(7), big.NewInt(1_700_000_000))
+	reserve, err := abi.Pack(dpGetReserveDataFn.Outputs(), big.NewInt(0), big.NewInt(1), big.NewInt(2), big.NewInt(0), big.NewInt(3), big.NewInt(4), big.NewInt(5), big.NewInt(0), big.NewInt(0), big.NewInt(6), big.NewInt(7), big.NewInt(1_700_000_000))
 	require.NoError(t, err)
 	gotReserve, err := DecodeProtocolGetReserveData(reserve)
 	require.NoError(t, err)
 	require.Equal(t, fmt.Sprint(NewProtocolReserveData(big.NewInt(0), big.NewInt(1), big.NewInt(2), big.NewInt(0), big.NewInt(3), big.NewInt(4), big.NewInt(5), big.NewInt(0), big.NewInt(0), big.NewInt(6), big.NewInt(7), 1_700_000_000)), fmt.Sprint(gotReserve))
 
-	user, err := abi.Pack(dpGetUserReserveDataFn.Outputs, big.NewInt(10), big.NewInt(0), big.NewInt(20), big.NewInt(0), big.NewInt(19), big.NewInt(0), big.NewInt(4), big.NewInt(0), true)
+	user, err := abi.Pack(dpGetUserReserveDataFn.Outputs(), big.NewInt(10), big.NewInt(0), big.NewInt(20), big.NewInt(0), big.NewInt(19), big.NewInt(0), big.NewInt(4), big.NewInt(0), true)
 	require.NoError(t, err)
 	gotUser, err := DecodeGetUserReserveData(user)
 	require.NoError(t, err)
 	require.Equal(t, fmt.Sprint(NewUserReserveData(big.NewInt(10), big.NewInt(0), big.NewInt(20), big.NewInt(0), big.NewInt(19), big.NewInt(0), big.NewInt(4), 0, true)), fmt.Sprint(gotUser))
 
-	tokens, err := abi.Pack(dpGetReserveTokensAddressesFn.Outputs, a, types.ZeroAddress(), v)
+	tokens, err := abi.Pack(dpGetReserveTokensAddressesFn.Outputs(), a, types.ZeroAddress(), v)
 	require.NoError(t, err)
 	gotTokens, err := DecodeGetReserveTokensAddresses(tokens)
 	require.NoError(t, err)
@@ -168,9 +168,9 @@ func TestDecodeProtocolDataProviderStructs(t *testing.T) {
 func TestDecodeTokenDataLists(t *testing.T) {
 	weth := types.MustNewAddressFromHex("0x4200000000000000000000000000000000000006")
 	usdc := types.MustNewAddressFromHex("0x036CbD53842c5426634e7929541eC2318f3dCF7e")
-	list, err := abi.Pack(dpGetAllReservesTokensFn.Outputs, []any{[]any{"WETH", weth}, []any{"USDC", usdc}})
+	list, err := abi.Pack(dpGetAllReservesTokensFn.Outputs(), []any{[]any{"WETH", weth}, []any{"USDC", usdc}})
 	require.NoError(t, err)
-	empty, err := abi.Pack(dpGetAllReservesTokensFn.Outputs, []any{})
+	empty, err := abi.Pack(dpGetAllReservesTokensFn.Outputs(), []any{})
 	require.NoError(t, err)
 
 	for _, tc := range []struct {

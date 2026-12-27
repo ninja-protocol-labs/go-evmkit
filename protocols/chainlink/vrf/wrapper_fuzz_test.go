@@ -11,7 +11,7 @@ import (
 
 // go test -run '^$' -fuzz '^FuzzDecodeWrapperGetConfigNeverPanic$' -fuzztime=10s ./protocols/chainlink/vrf
 func FuzzDecodeWrapperGetConfigNeverPanic(f *testing.F) {
-	seed, err := abi.Pack(wrapperGetConfigFn.Outputs, big.NewInt(-1), uint32(2), uint32(3), uint32(4), uint32(5), uint32(6), uint32(7), uint16(8), uint8(9), uint8(10), make([]byte, 32), uint8(11))
+	seed, err := abi.Pack(wrapperGetConfigFn.Outputs(), big.NewInt(-1), uint32(2), uint32(3), uint32(4), uint32(5), uint32(6), uint32(7), uint16(8), uint8(9), uint8(10), make([]byte, 32), uint8(11))
 	require.NoError(f, err)
 	f.Add(seed)
 	f.Add(seed[:300])
@@ -23,7 +23,7 @@ func FuzzDecodeWrapperGetConfigNeverPanic(f *testing.F) {
 			return
 		}
 		require.GreaterOrEqual(t, len(data), 384)
-		again, err := abi.Pack(wrapperGetConfigFn.Outputs, cfg.FallbackWeiPerUnitLink, cfg.StalenessSeconds, cfg.FulfillmentFlatFeeNativePPM, cfg.FulfillmentFlatFeeLinkDiscountPPM, cfg.WrapperGasOverhead, cfg.CoordinatorGasOverheadNative, cfg.CoordinatorGasOverheadLink, cfg.CoordinatorGasOverheadPerWord, cfg.WrapperNativePremiumPercentage, cfg.WrapperLinkPremiumPercentage, cfg.KeyHash.Bytes(), cfg.MaxNumWords)
+		again, err := abi.Pack(wrapperGetConfigFn.Outputs(), cfg.FallbackWeiPerUnitLink, cfg.StalenessSeconds, cfg.FulfillmentFlatFeeNativePPM, cfg.FulfillmentFlatFeeLinkDiscountPPM, cfg.WrapperGasOverhead, cfg.CoordinatorGasOverheadNative, cfg.CoordinatorGasOverheadLink, cfg.CoordinatorGasOverheadPerWord, cfg.WrapperNativePremiumPercentage, cfg.WrapperLinkPremiumPercentage, cfg.KeyHash.Bytes(), cfg.MaxNumWords)
 		require.NoError(t, err)
 		require.Equal(t, data[:384], again)
 	})

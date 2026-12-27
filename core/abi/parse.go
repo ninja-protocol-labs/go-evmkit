@@ -41,7 +41,7 @@ func ParseType(s string) (Type, error) {
 // and discarded, so a full Solidity declaration can be pasted as-is.
 func ParseFunction(signature string, outputs Types) (*Function, error) {
 	sig := strings.TrimSpace(signature)
-	if rest, ok := stripPrefix(sig, "function"); ok && (rest == "" || !isIdentChar(rest[0])) {
+	if rest, ok := stripPrefix(sig, "function"); ok && len(rest) > 0 && (rest[0] == ' ' || rest[0] == '\t') {
 		sig = strings.TrimSpace(rest)
 	}
 
@@ -81,7 +81,7 @@ func ParseFunction(signature string, outputs Types) (*Function, error) {
 // anonymous".
 func ParseEvent(signature string) (*Event, error) {
 	sig := strings.TrimSpace(signature)
-	if rest, ok := stripPrefix(sig, "event"); ok && (rest == "" || !isIdentChar(rest[0])) {
+	if rest, ok := stripPrefix(sig, "event"); ok && len(rest) > 0 && (rest[0] == ' ' || rest[0] == '\t') {
 		sig = strings.TrimSpace(rest)
 	}
 

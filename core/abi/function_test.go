@@ -52,7 +52,7 @@ func TestFunctionEncodeCall(t *testing.T) {
 	sel := fn.Selector()
 	require.Equal(t, sel[:], got[:4])
 
-	wantArgs, err := Pack(fn.Inputs, addr, amount)
+	wantArgs, err := Pack(fn.Inputs(), addr, amount)
 	require.NoError(t, err)
 	require.Equal(t, wantArgs, got[4:])
 }
@@ -71,20 +71,31 @@ func TestFunctionEncodeCallNoArgs(t *testing.T) {
 	require.Equal(t, sel[:], got)
 }
 
-func TestFunctionSelectorIsCached(t *testing.T) {
-	fn := NewFunction("transfer", NewTypes(Address, Uint256), NewTypes(Bool))
-	first := fn.Selector()
-	require.Equal(t, Selector{0xa9, 0x05, 0x9c, 0xbb}, first)
+func TestFunctionAccessorsReturnCopies(t *testing.T) {
+	fn := NewFunction("transfer", NewTypes(Address, Tuple(Uint256, Slice(Address))), NewTypes(Bool))
+	sel := fn.Selector()
+	require.Equal(t, "transfer", fn.Name())
 
-	fn.Name = "somethingElse"
-	second := fn.Selector()
-	require.Equal(t, first, second)
+	in := fn.Inputs()
+	in[0] = Uint8
+	in[1].Components[1].Elem.Kind = KindBool
+	out := fn.Outputs()
+	out[0] = Uint256
+
+	require.Equal(t, "transfer(address,(uint256,address[]))", fn.Signature())
+	require.Equal(t, sel, fn.Selector())
+	require.Equal(t, NewTypes(Address, Tuple(Uint256, Slice(Address))), fn.Inputs())
+	require.Equal(t, NewTypes(Bool), fn.Outputs())
+
+	data, err := fn.EncodeCall(types.ZeroAddress(), []any{big.NewInt(1), []*types.Address{types.ZeroAddress()}})
+	require.NoError(t, err)
+	require.Equal(t, sel[:], data[:4])
 }
 
 func TestFunctionDecodeReturn(t *testing.T) {
 	fn := NewFunction("balanceOf", NewTypes(Address), NewTypes(Uint256))
 
-	returnData, err := Pack(fn.Outputs, big.NewInt(42))
+	returnData, err := Pack(fn.Outputs(), big.NewInt(42))
 	require.NoError(t, err)
 
 	got, err := fn.DecodeReturn(returnData)
@@ -96,7 +107,7 @@ func TestFunctionDecodeReturn(t *testing.T) {
 func TestFunctionDecodeReturnMultipleOutputs(t *testing.T) {
 	fn := NewFunction("getReserves", NewTypes(), NewTypes(Uint256, Uint256))
 
-	returnData, err := Pack(fn.Outputs, big.NewInt(100), big.NewInt(200))
+	returnData, err := Pack(fn.Outputs(), big.NewInt(100), big.NewInt(200))
 	require.NoError(t, err)
 
 	got, err := fn.DecodeReturn(returnData)
@@ -146,7 +157,7 @@ func TestFunctionEncodeReturnMatchesPack(t *testing.T) {
 	got, err := fn.EncodeReturn(big.NewInt(42))
 	require.NoError(t, err)
 
-	want, err := Pack(fn.Outputs, big.NewInt(42))
+	want, err := Pack(fn.Outputs(), big.NewInt(42))
 	require.NoError(t, err)
 	require.Equal(t, want, got)
 }
@@ -230,7 +241,7 @@ func TestNewFunctionCopiesTypes(t *testing.T) {
 	require.Equal(t, "f(address,(uint256,address[]))", fn.Signature())
 	require.Equal(t, sel, fn.Selector())
 	require.Equal(t, sel, NewFunction("f", NewTypes(Address, Tuple(Uint256, Slice(Address))), nil).Selector())
-	require.Equal(t, Bool, fn.Outputs[0])
+	require.Equal(t, Bool, fn.Outputs()[0])
 
 	data, err := fn.EncodeCall(types.ZeroAddress(), []any{big.NewInt(1), []*types.Address{types.ZeroAddress()}})
 	require.NoError(t, err)

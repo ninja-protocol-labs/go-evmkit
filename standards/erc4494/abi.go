@@ -84,15 +84,7 @@ func DecodeDomainSeparator(data []byte) (*types.Hash, error) {
 
 // DecodeError maps Error(string) revert data to a sentinel: the reference reasons and OpenZeppelin 4.x nonexistent-token reasons.
 func DecodeError(data []byte) error {
-	if len(data) < 4 {
-		return fmt.Errorf("%w: %s", ErrUnknown, encoding.Hex.EncodePrefixed(data))
-	}
-
-	if !abi.Selector(data[:4]).Equal(errReason.Selector()) {
-		return fmt.Errorf("%w: %s", ErrUnknown, encoding.Hex.EncodePrefixed(data))
-	}
-
-	vals, err := abi.Unpack(errReason.Inputs, data[4:])
+	vals, err := errReason.Decode(data)
 	if err != nil {
 		return fmt.Errorf("%w: %s", ErrUnknown, encoding.Hex.EncodePrefixed(data))
 	}

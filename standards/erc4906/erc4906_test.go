@@ -95,7 +95,7 @@ func (s *ERC4906Suite) SetupSuite() {
 	s.Require().NoError(err)
 	deployer := deploy.NewNicksDeployer(s.client)
 	salt := [32]byte(core.Keccak256(fmt.Appendf(nil, "%s-%d", s.Salt, time.Now().UnixNano())).Bytes())
-	deployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(code, s.Constructor.Inputs, []any{"evmkit 4906", "EV4906", s.BaseURI}), salt)
+	deployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(code, s.Constructor.Inputs(), []any{"evmkit 4906", "EV4906", s.BaseURI}), salt)
 	signed, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(factory, deployment))
 	s.Require().NoError(err)
 	hash, err := signed.Hash()

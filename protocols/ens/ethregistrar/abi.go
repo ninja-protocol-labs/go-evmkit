@@ -86,12 +86,12 @@ func ComputeCommitment(r *Registration) (*types.Hash, error) {
 		return nil, fmt.Errorf("ethregistrar: computeCommitment: %w", err)
 	}
 
-	encoded, err := abi.Pack(makeCommitmentFn.Inputs, r.Label, r.Owner, r.Secret[:], r.Subregistry, r.Resolver, r.Duration, r.Referrer[:])
+	call, err := makeCommitmentFn.EncodeCall(r.Label, r.Owner, r.Secret[:], r.Subregistry, r.Resolver, r.Duration, r.Referrer[:])
 	if err != nil {
 		return nil, fmt.Errorf("ethregistrar: computeCommitment: %w", err)
 	}
 
-	return core.Keccak256(encoded), nil
+	return core.Keccak256(call[4:]), nil
 }
 
 // EncodeCommit returns the calldata for commit(commitment).

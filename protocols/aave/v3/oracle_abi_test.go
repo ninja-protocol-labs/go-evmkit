@@ -103,13 +103,13 @@ func TestDecodeOracleSingles(t *testing.T) {
 }
 
 func TestDecodeGetAssetsPrices(t *testing.T) {
-	list, err := abi.Pack(getAssetsPricesFn.Outputs, []*big.Int{big.NewInt(1), new(big.Int).Lsh(big.NewInt(1), 255)})
+	list, err := abi.Pack(getAssetsPricesFn.Outputs(), []*big.Int{big.NewInt(1), new(big.Int).Lsh(big.NewInt(1), 255)})
 	require.NoError(t, err)
 	got, err := DecodeGetAssetsPrices(list)
 	require.NoError(t, err)
 	require.Equal(t, "[1 57896044618658097711785492504343953926634992332820282019728792003956564819968]", fmt.Sprint(got))
 
-	empty, err := abi.Pack(getAssetsPricesFn.Outputs, []*big.Int{})
+	empty, err := abi.Pack(getAssetsPricesFn.Outputs(), []*big.Int{})
 	require.NoError(t, err)
 	got, err = DecodeGetAssetsPrices(empty)
 	require.NoError(t, err)

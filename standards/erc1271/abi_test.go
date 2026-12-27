@@ -107,6 +107,6 @@ func TestMapRevertError(t *testing.T) {
 }
 
 func TestIsValidSignatureFunctionShape(t *testing.T) {
-	require.Equal(t, abi.NewTypes(abi.Bytes32, abi.Bytes), isValidSignatureFn.Inputs)
-	require.Equal(t, abi.NewTypes(abi.Bytes4), isValidSignatureFn.Outputs)
+	require.Equal(t, abi.NewTypes(abi.Bytes32, abi.Bytes), isValidSignatureFn.Inputs())
+	require.Equal(t, abi.NewTypes(abi.Bytes4), isValidSignatureFn.Outputs())
 }

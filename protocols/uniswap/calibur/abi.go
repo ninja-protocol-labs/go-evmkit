@@ -167,13 +167,8 @@ func CallFailedReason(err error) ([]byte, bool) {
 		return nil, false
 	}
 
-	sel := abi.Selector(data[:4])
-	if !sel.Equal(errCallFailed.Selector()) {
-		return nil, false
-	}
-
-	out, unpackErr := abi.Unpack(errCallFailed.Inputs, data[4:])
-	if unpackErr != nil {
+	out, decErr := errCallFailed.Decode(data)
+	if decErr != nil {
 		return nil, false
 	}
 	reason, ok := out[0].([]byte)

@@ -380,7 +380,7 @@ func TestPoolWritesMapEstimateRevertToSentinel(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			sel := tc.err.Selector()
-			packed, err := abi.Pack(tc.err.Inputs, tc.args...)
+			packed, err := abi.Pack(tc.err.Inputs(), tc.args...)
 			require.NoError(t, err)
 			data := jsontext.Value(`"` + encoding.Hex.EncodePrefixed(append(sel[:], packed...)) + `"`)
 
@@ -945,7 +945,7 @@ func TestPoolEModeWritesMapEstimateRevertToSentinel(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			sel := tc.err.Selector()
-			packed, err := abi.Pack(tc.err.Inputs, tc.args...)
+			packed, err := abi.Pack(tc.err.Inputs(), tc.args...)
 			require.NoError(t, err)
 			data := jsontext.Value(`"` + encoding.Hex.EncodePrefixed(append(sel[:], packed...)) + `"`)
 

@@ -55,7 +55,7 @@ func TestFunctionsMatchSolidityDeclarations(t *testing.T) {
 	parsed, err := abi.ParseFunction("function aggregate3("+call3+"[] calldata calls) external payable returns ("+result+"[] memory returnData)", nil)
 	require.NoError(t, err)
 	require.Equal(t, aggregate3.Signature(), parsed.Signature())
-	require.Equal(t, aggregate3.Outputs, parsed.Outputs)
+	require.Equal(t, aggregate3.Outputs(), parsed.Outputs())
 }
 
 func TestRequestsValidate(t *testing.T) {
