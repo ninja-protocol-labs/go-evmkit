@@ -124,12 +124,12 @@ func TestQuoterCallsMapRevertToSentinel(t *testing.T) {
 	key := NewPoolKey(testCurrency0, testCurrency1, big.NewInt(3000), big.NewInt(60), testHooks)
 
 	poolNotInitializedSel := errPoolNotInitialized.Selector()
-	wrappedPoolNotInitialized, err := abi.Pack(errUnexpectedRevertBytes.Inputs, poolNotInitializedSel[:])
+	wrappedPoolNotInitialized, err := abi.Pack(errUnexpectedRevertBytes.Inputs(), poolNotInitializedSel[:])
 	require.NoError(t, err)
 	zeroSel := errSwapAmountCannotBeZero.Selector()
-	wrappedZero, err := abi.Pack(errUnexpectedRevertBytes.Inputs, zeroSel[:])
+	wrappedZero, err := abi.Pack(errUnexpectedRevertBytes.Inputs(), zeroSel[:])
 	require.NoError(t, err)
-	wrappedUnknown, err := abi.Pack(errUnexpectedRevertBytes.Inputs, []byte{0xde, 0xad, 0xbe, 0xef})
+	wrappedUnknown, err := abi.Pack(errUnexpectedRevertBytes.Inputs(), []byte{0xde, 0xad, 0xbe, 0xef})
 	require.NoError(t, err)
 
 	for _, tc := range []struct {
@@ -159,7 +159,7 @@ func TestQuoterCallsMapRevertToSentinel(t *testing.T) {
 				packed := tc.packed
 				if packed == nil {
 					var err error
-					packed, err = abi.Pack(tc.err.Inputs, tc.args...)
+					packed, err = abi.Pack(tc.err.Inputs(), tc.args...)
 					require.NoError(t, err)
 				}
 				data = jsontext.Value(`"` + encoding.Hex.EncodePrefixed(append(sel[:], packed...)) + `"`)

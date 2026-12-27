@@ -156,38 +156,38 @@ func TestSpokeDecodeReserve(t *testing.T) {
 }
 
 func TestSpokeDecodeTuples(t *testing.T) {
-	position, err := abi.Pack(getUserPositionFn.Outputs, []any{big.NewInt(5), big.NewInt(6), big.NewInt(-7), big.NewInt(8), uint32(9)})
+	position, err := abi.Pack(getUserPositionFn.Outputs(), []any{big.NewInt(5), big.NewInt(6), big.NewInt(-7), big.NewInt(8), uint32(9)})
 	require.NoError(t, err)
 	require.Equal(t, "0x00000000000000000000000000000000000000000000000000000000000000050000000000000000000000000000000000000000000000000000000000000006fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff900000000000000000000000000000000000000000000000000000000000000080000000000000000000000000000000000000000000000000000000000000009", encoding.Hex.EncodePrefixed(position))
 	p, err := DecodeGetUserPosition(position)
 	require.NoError(t, err)
 	require.Equal(t, "5 6 -7 8 9", fmt.Sprint(p.DrawnShares, p.PremiumShares, p.PremiumOffsetRay, p.SuppliedShares, p.DynamicConfigKey))
 
-	config, err := abi.Pack(getReserveConfigFn.Outputs, []any{big.NewInt(500), true, false, true, false})
+	config, err := abi.Pack(getReserveConfigFn.Outputs(), []any{big.NewInt(500), true, false, true, false})
 	require.NoError(t, err)
 	c, err := DecodeGetReserveConfig(config)
 	require.NoError(t, err)
 	require.Equal(t, "500 true false true false", fmt.Sprint(c.CollateralRisk, c.Paused, c.Frozen, c.Borrowable, c.ReceiveSharesEnabled))
 
-	dynamic, err := abi.Pack(getDynamicReserveConfigFn.Outputs, []any{uint16(8_000), uint32(10_500), uint16(1_000)})
+	dynamic, err := abi.Pack(getDynamicReserveConfigFn.Outputs(), []any{uint16(8_000), uint32(10_500), uint16(1_000)})
 	require.NoError(t, err)
 	d, err := DecodeGetDynamicReserveConfig(dynamic)
 	require.NoError(t, err)
 	require.Equal(t, NewDynamicReserveConfig(8_000, 10_500, 1_000), d)
 
-	liquidation, err := abi.Pack(getLiquidationConfigFn.Outputs, []any{big.NewInt(1_050_000_000_000_000_000), uint64(950_000_000_000_000_000), uint16(9_000)})
+	liquidation, err := abi.Pack(getLiquidationConfigFn.Outputs(), []any{big.NewInt(1_050_000_000_000_000_000), uint64(950_000_000_000_000_000), uint16(9_000)})
 	require.NoError(t, err)
 	l, err := DecodeGetLiquidationConfig(liquidation)
 	require.NoError(t, err)
 	require.Equal(t, "1050000000000000000 950000000000000000 9000", fmt.Sprint(l.TargetHealthFactor, l.HealthFactorForMaxBonus, l.LiquidationBonusFactor))
 
-	account, err := abi.Pack(getUserAccountDataFn.Outputs, []any{big.NewInt(1), big.NewInt(2), ops.MaxUint(256), big.NewInt(4), big.NewInt(5), big.NewInt(6), big.NewInt(7)})
+	account, err := abi.Pack(getUserAccountDataFn.Outputs(), []any{big.NewInt(1), big.NewInt(2), ops.MaxUint(256), big.NewInt(4), big.NewInt(5), big.NewInt(6), big.NewInt(7)})
 	require.NoError(t, err)
 	a, err := DecodeGetUserAccountData(account)
 	require.NoError(t, err)
 	require.Equal(t, fmt.Sprint(1, 2, ops.MaxUint(256), 4, 5, 6, 7), fmt.Sprint(a.RiskPremium, a.AvgCollateralFactor, a.HealthFactor, a.TotalCollateralValue, a.TotalDebtValueRay, a.ActiveCollateralCount, a.BorrowCount))
 
-	debt, err := abi.Pack(getUserDebtFn.Outputs, big.NewInt(11), big.NewInt(12))
+	debt, err := abi.Pack(getUserDebtFn.Outputs(), big.NewInt(11), big.NewInt(12))
 	require.NoError(t, err)
 	ud, err := DecodeGetUserDebt(debt)
 	require.NoError(t, err)
@@ -196,7 +196,7 @@ func TestSpokeDecodeTuples(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "11 12", fmt.Sprint(rd.Drawn, rd.Premium))
 
-	status, err := abi.Pack(getUserReserveStatusFn.Outputs, true, false)
+	status, err := abi.Pack(getUserReserveStatusFn.Outputs(), true, false)
 	require.NoError(t, err)
 	s, err := DecodeGetUserReserveStatus(status)
 	require.NoError(t, err)
@@ -354,7 +354,7 @@ func TestSpokeEventTopics(t *testing.T) {
 }
 
 func TestSpokeDecodeActionResults(t *testing.T) {
-	data, err := abi.Pack(supplyFn.Outputs, big.NewInt(999_999_999_999_999_999), big.NewInt(1_000_000_000_000_000_000))
+	data, err := abi.Pack(supplyFn.Outputs(), big.NewInt(999_999_999_999_999_999), big.NewInt(1_000_000_000_000_000_000))
 	require.NoError(t, err)
 
 	for name, decode := range map[string]func([]byte) (*ActionResult, error){

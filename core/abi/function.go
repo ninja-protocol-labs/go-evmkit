@@ -9,9 +9,9 @@ import (
 
 // Function describes a Solidity function by its input and output types, and is read-only after NewFunction since the selector is cached.
 type Function struct {
-	Name    string
-	Inputs  Types
-	Outputs Types
+	name    string
+	inputs  Types
+	outputs Types
 
 	// set once by NewFunction and never written afterwards, so concurrent reads are safe
 	s *Selector
@@ -20,23 +20,38 @@ type Function struct {
 // NewFunction builds a Function from its name and deep copies of its input and output types, so later edits to the arguments leave the selector and encoding in step.
 func NewFunction(name string, inputs, outputs Types) *Function {
 	f := &Function{
-		Name:    name,
-		Inputs:  inputs.Clone(),
-		Outputs: outputs.Clone(),
+		name:    name,
+		inputs:  inputs.Clone(),
+		outputs: outputs.Clone(),
 	}
 	sel := f.computeSelector()
 	f.s = &sel
 	return f
 }
 
+// Name returns the function's name.
+func (f *Function) Name() string {
+	return f.name
+}
+
+// Inputs returns a deep copy of the input types, so editing it leaves f unchanged.
+func (f *Function) Inputs() Types {
+	return f.inputs.Clone()
+}
+
+// Outputs returns a deep copy of the output types, so editing it leaves f unchanged.
+func (f *Function) Outputs() Types {
+	return f.outputs.Clone()
+}
+
 // Signature returns the function's canonical signature, e.g.
 // "transfer(address,uint256)".
 func (f *Function) Signature() string {
-	names := make([]string, len(f.Inputs))
-	for i := range f.Inputs {
-		names[i] = f.Inputs[i].String()
+	names := make([]string, len(f.inputs))
+	for i := range f.inputs {
+		names[i] = f.inputs[i].String()
 	}
-	return f.Name + "(" + strings.Join(names, ",") + ")"
+	return f.name + "(" + strings.Join(names, ",") + ")"
 }
 
 // Selector returns the 4-byte ABI selector: the first 4 bytes of
@@ -61,47 +76,47 @@ func (f *Function) computeSelector() Selector {
 }
 
 // EncodeCall encodes a full function call: the 4-byte selector followed by
-// args ABI-encoded according to Inputs.
+// args ABI-encoded by the input types.
 func (f *Function) EncodeCall(args ...any) ([]byte, error) {
-	packed, err := Pack(f.Inputs, args...)
+	packed, err := Pack(f.inputs, args...)
 	if err != nil {
-		return nil, fmt.Errorf("abi: encode call to %s: %w", f.Name, err)
+		return nil, fmt.Errorf("abi: encode call to %s: %w", f.name, err)
 	}
 	sel := f.Selector()
 	return append(sel[:], packed...), nil
 }
 
-// EncodeReturn encodes return values by Outputs, the inverse of DecodeReturn, e.g. for mocked eth_call results.
+// EncodeReturn encodes return values by the output types, the inverse of DecodeReturn, e.g. for mocked eth_call results.
 func (f *Function) EncodeReturn(args ...any) ([]byte, error) {
-	packed, err := Pack(f.Outputs, args...)
+	packed, err := Pack(f.outputs, args...)
 	if err != nil {
-		return nil, fmt.Errorf("abi: encode return from %s: %w", f.Name, err)
+		return nil, fmt.Errorf("abi: encode return from %s: %w", f.name, err)
 	}
 	return packed, nil
 }
 
-// DecodeCall decodes calldata from EncodeCall, requiring f.Selector() first and decoding the rest by Inputs.
+// DecodeCall decodes calldata from EncodeCall, requiring f.Selector() first and decoding the rest by the input types.
 func (f *Function) DecodeCall(calldata []byte) ([]any, error) {
 	sel, err := ParseSelector(calldata)
 	if err != nil {
 		return nil, fmt.Errorf("calldata: %w", err)
 	}
 	if !sel.Equal(f.Selector()) {
-		return nil, fmt.Errorf("%w: expected %x, got %x", ErrSelectorMismatch, f.Selector(), sel)
+		return nil, fmt.Errorf("%w: %x, not %x", ErrSelectorMismatch, sel, f.Selector())
 	}
 
-	vals, err := Unpack(f.Inputs, calldata[4:])
+	vals, err := Unpack(f.inputs, calldata[4:])
 	if err != nil {
-		return nil, fmt.Errorf("abi: decode call to %s: %w", f.Name, err)
+		return nil, fmt.Errorf("abi: decode call to %s: %w", f.name, err)
 	}
 	return vals, nil
 }
 
-// DecodeReturn decodes a function's return data according to Outputs.
+// DecodeReturn decodes a function's return data by the output types.
 func (f *Function) DecodeReturn(data []byte) ([]any, error) {
-	vals, err := Unpack(f.Outputs, data)
+	vals, err := Unpack(f.outputs, data)
 	if err != nil {
-		return nil, fmt.Errorf("abi: decode return from %s: %w", f.Name, err)
+		return nil, fmt.Errorf("abi: decode return from %s: %w", f.name, err)
 	}
 	return vals, nil
 }
@@ -115,11 +130,11 @@ func (f *Function) DecodeSingleReturn[T any](data []byte) (T, error) {
 		return z, err
 	}
 	if len(vals) == 0 {
-		return z, fmt.Errorf("%w: %s has no return values", ErrArgCountMismatch, f.Name)
+		return z, fmt.Errorf("%w: %s has no return values", ErrArgCountMismatch, f.name)
 	}
 	v, ok := vals[0].(T)
 	if !ok {
-		return z, fmt.Errorf("%w: expected %T, got %T", ErrInvalidGoType, z, vals[0])
+		return z, fmt.Errorf("%w: %T, not %T", ErrInvalidGoType, vals[0], z)
 	}
 	return v, nil
 }

@@ -30,44 +30,44 @@ func topicFromAddress(t *testing.T, addrHex string) Topic {
 func TestParseEventBasic(t *testing.T) {
 	e, err := ParseEvent("Transfer(address indexed from, address indexed to, uint256 value)")
 	require.NoError(t, err)
-	require.Equal(t, "Transfer", e.Name)
+	require.Equal(t, "Transfer", e.Name())
 	require.Equal(t, "Transfer(address,address,uint256)", e.Signature())
-	require.False(t, e.Anonymous)
+	require.False(t, e.Anonymous())
 }
 
 func TestParseEventWithKeyword(t *testing.T) {
 	e, err := ParseEvent("event Transfer(address indexed from, address indexed to, uint256 value)")
 	require.NoError(t, err)
-	require.Equal(t, "Transfer", e.Name)
+	require.Equal(t, "Transfer", e.Name())
 	require.Equal(t, "Transfer(address,address,uint256)", e.Signature())
 }
 
 func TestParseEventIndexedFlags(t *testing.T) {
 	e, err := ParseEvent("Transfer(address indexed from, address indexed to, uint256 value)")
 	require.NoError(t, err)
-	require.Len(t, e.Inputs, 3)
-	require.True(t, e.Inputs[0].Indexed)
-	require.True(t, e.Inputs[1].Indexed)
-	require.False(t, e.Inputs[2].Indexed)
+	require.Len(t, e.Inputs(), 3)
+	require.True(t, e.Inputs()[0].Indexed)
+	require.True(t, e.Inputs()[1].Indexed)
+	require.False(t, e.Inputs()[2].Indexed)
 }
 
 func TestParseEventIndexedNoName(t *testing.T) {
 	e, err := ParseEvent("Foo(uint256 indexed)")
 	require.NoError(t, err)
-	require.True(t, e.Inputs[0].Indexed)
+	require.True(t, e.Inputs()[0].Indexed)
 	require.Equal(t, "Foo(uint256)", e.Signature())
 }
 
 func TestParseEventNameStartingWithIndexedIsNotStripped(t *testing.T) {
 	e, err := ParseEvent("Foo(uint256 indexedCount)")
 	require.NoError(t, err)
-	require.False(t, e.Inputs[0].Indexed)
+	require.False(t, e.Inputs()[0].Indexed)
 }
 
 func TestParseEventAnonymous(t *testing.T) {
 	e, err := ParseEvent("Foo(uint256 indexed x) anonymous")
 	require.NoError(t, err)
-	require.True(t, e.Anonymous)
+	require.True(t, e.Anonymous())
 
 	_, ok := e.Topic0()
 	require.False(t, ok)
@@ -76,22 +76,22 @@ func TestParseEventAnonymous(t *testing.T) {
 func TestParseEventWithKeywordAndAnonymous(t *testing.T) {
 	e, err := ParseEvent("event Foo(uint256 indexed x) anonymous")
 	require.NoError(t, err)
-	require.True(t, e.Anonymous)
+	require.True(t, e.Anonymous())
 }
 
 func TestParseEventNoArgs(t *testing.T) {
 	e, err := ParseEvent("Paused()")
 	require.NoError(t, err)
 	require.Equal(t, "Paused()", e.Signature())
-	require.Empty(t, e.Inputs)
+	require.Empty(t, e.Inputs())
 }
 
 func TestParseEventTupleAndArrayArgs(t *testing.T) {
 	e, err := ParseEvent("BatchProcessed((address,uint256)[] indexed items)")
 	require.NoError(t, err)
 	require.Equal(t, "BatchProcessed((address,uint256)[])", e.Signature())
-	require.True(t, e.Inputs[0].Indexed)
-	require.True(t, e.Inputs[0].Type.IsDynamic())
+	require.True(t, e.Inputs()[0].Indexed)
+	require.True(t, e.Inputs()[0].Type.IsDynamic())
 }
 
 func TestParseEventRejectsMissingName(t *testing.T) {
@@ -354,10 +354,30 @@ func TestNewEventCopiesParams(t *testing.T) {
 	params[0] = EventParam{Type: Uint8}
 	params[1].Type.Components[1].Elem.Kind = KindBool
 	require.Equal(t, "E(address,(uint256,address[]))", ev.Signature())
-	require.True(t, ev.Inputs[0].Indexed)
+	require.True(t, ev.Inputs()[0].Indexed)
 	got, ok := ev.Topic0()
 	require.True(t, ok)
 	require.Equal(t, t0, got)
 
-	require.Nil(t, NewEvent("E", nil, true).Inputs)
+	require.Nil(t, NewEvent("E", nil, true).Inputs())
+}
+
+func TestEventAccessorsReturnCopies(t *testing.T) {
+	e := NewEvent("Moved", []EventParam{{Type: Address, Indexed: true}, {Type: Tuple(Uint256, Slice(Address))}}, false)
+	t0, ok := e.Topic0()
+	require.True(t, ok)
+	require.Equal(t, "Moved", e.Name())
+	require.False(t, e.Anonymous())
+	require.True(t, NewEvent("Moved", nil, true).Anonymous())
+	require.Nil(t, NewEvent("Moved", nil, false).Inputs())
+
+	in := e.Inputs()
+	in[0].Indexed = false
+	in[0].Type = Uint8
+	in[1].Type.Components[1].Elem.Kind = KindBool
+
+	require.Equal(t, "Moved(address,(uint256,address[]))", e.Signature())
+	require.Equal(t, 2, e.TopicCount())
+	require.True(t, e.Matches(t0))
+	require.Equal(t, []EventParam{{Type: Address, Indexed: true}, {Type: Tuple(Uint256, Slice(Address))}}, e.Inputs())
 }

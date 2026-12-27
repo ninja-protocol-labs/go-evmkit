@@ -116,7 +116,7 @@ func TestGetSeqAndDomainSeparatorCodec(t *testing.T) {
 }
 
 func TestMapRevertError(t *testing.T) {
-	callFailed, err := abi.Pack(errCallFailed.Inputs, []byte{0xe4, 0x50, 0xd3, 0x8c})
+	callFailed, err := abi.Pack(errCallFailed.Inputs(), []byte{0xe4, 0x50, 0xd3, 0x8c})
 	require.NoError(t, err)
 
 	for _, tc := range []struct {
@@ -162,7 +162,7 @@ func TestMapRevertErrorPassesThrough(t *testing.T) {
 
 func TestCallFailedReason(t *testing.T) {
 	inner := []byte{0xe4, 0x50, 0xd3, 0x8c, 0x01, 0x02}
-	packed, err := abi.Pack(errCallFailed.Inputs, inner)
+	packed, err := abi.Pack(errCallFailed.Inputs(), inner)
 	require.NoError(t, err)
 	raw, err := json.Marshal(errCallFailed.Selector().String() + encoding.Hex.Encode(packed))
 	require.NoError(t, err)

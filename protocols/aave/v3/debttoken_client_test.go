@@ -35,7 +35,7 @@ func TestDebtTokenReadsSendCallAndDecode(t *testing.T) {
 	require.NoError(t, err)
 	intWord, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(42))
 	require.NoError(t, err)
-	pair, err := abi.Pack(getScaledUserBalanceAndSupplyFn.Outputs, big.NewInt(5), big.NewInt(9))
+	pair, err := abi.Pack(getScaledUserBalanceAndSupplyFn.Outputs(), big.NewInt(5), big.NewInt(9))
 	require.NoError(t, err)
 	separator, err := encoding.Hex.Decode("4d887c5744a917e2ccb846988ee4c0f119f3b8bb3c3052d5ab356f67f92ac54d")
 	require.NoError(t, err)

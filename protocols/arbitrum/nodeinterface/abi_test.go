@@ -56,7 +56,7 @@ func TestEncodeGasEstimateCalls(t *testing.T) {
 }
 
 func TestDecodeGasEstimateComponentsArbitrumOneVector(t *testing.T) {
-	data, err := abi.Pack(gasEstimateComponentsFn.Outputs, uint64(21_889), uint64(723), big.NewInt(20_048_000), big.NewInt(5_732_726))
+	data, err := abi.Pack(gasEstimateComponentsFn.Outputs(), uint64(21_889), uint64(723), big.NewInt(20_048_000), big.NewInt(5_732_726))
 	require.NoError(t, err)
 
 	got, err := DecodeGasEstimateComponents(data)
@@ -73,7 +73,7 @@ func TestDecodeGasEstimateComponentsArbitrumOneVector(t *testing.T) {
 }
 
 func TestDecodeGasEstimateL1ComponentRobinhoodVector(t *testing.T) {
-	data, err := abi.Pack(gasEstimateL1ComponentFn.Outputs, uint64(62_587), big.NewInt(10_000_000), big.NewInt(248_027_525))
+	data, err := abi.Pack(gasEstimateL1ComponentFn.Outputs(), uint64(62_587), big.NewInt(10_000_000), big.NewInt(248_027_525))
 	require.NoError(t, err)
 
 	got, err := DecodeGasEstimateL1Component(data)
@@ -214,7 +214,7 @@ func TestDecodeSimpleReturns(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "22207817", genesis.String())
 
-	rangeWord, err := abi.Pack(l2BlockRangeForL1Fn.Outputs, uint64(100), uint64(104))
+	rangeWord, err := abi.Pack(l2BlockRangeForL1Fn.Outputs(), uint64(100), uint64(104))
 	require.NoError(t, err)
 	got, err := DecodeL2BlockRangeForL1(rangeWord)
 	require.NoError(t, err)
@@ -238,7 +238,7 @@ func TestDecodeConstructOutboxProof(t *testing.T) {
 	root := types.MustNewHashFromHex("0x2222222222222222222222222222222222222222222222222222222222222222")
 	branchA := types.MustNewHashFromHex("0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
 	branchB := types.MustNewHashFromHex("0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb")
-	data, err := abi.Pack(constructOutboxProofFn.Outputs, send.Bytes(), root.Bytes(), []any{branchA.Bytes(), branchB.Bytes()})
+	data, err := abi.Pack(constructOutboxProofFn.Outputs(), send.Bytes(), root.Bytes(), []any{branchA.Bytes(), branchB.Bytes()})
 	require.NoError(t, err)
 
 	got, err := DecodeConstructOutboxProof(data)
@@ -249,7 +249,7 @@ func TestDecodeConstructOutboxProof(t *testing.T) {
 	require.True(t, got.Proof[0].Equal(branchA))
 	require.True(t, got.Proof[1].Equal(branchB))
 
-	empty, err := abi.Pack(constructOutboxProofFn.Outputs, send.Bytes(), root.Bytes(), []any{})
+	empty, err := abi.Pack(constructOutboxProofFn.Outputs(), send.Bytes(), root.Bytes(), []any{})
 	require.NoError(t, err)
 	gotEmpty, err := DecodeConstructOutboxProof(empty)
 	require.NoError(t, err)
@@ -263,7 +263,7 @@ func TestDecodeLegacyLookupMessageBatchProof(t *testing.T) {
 	branch := types.MustNewHashFromHex("0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
 	l2Sender := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
 	l1Dest := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
-	data, err := abi.Pack(legacyLookupMessageBatchProofFn.Outputs, []any{branch.Bytes()}, big.NewInt(3), l2Sender, l1Dest, big.NewInt(100), big.NewInt(200), big.NewInt(1_700_000_000), big.NewInt(5), []byte{0xca, 0xfe})
+	data, err := abi.Pack(legacyLookupMessageBatchProofFn.Outputs(), []any{branch.Bytes()}, big.NewInt(3), l2Sender, l1Dest, big.NewInt(100), big.NewInt(200), big.NewInt(1_700_000_000), big.NewInt(5), []byte{0xca, 0xfe})
 	require.NoError(t, err)
 
 	got, err := DecodeLegacyLookupMessageBatchProof(data)

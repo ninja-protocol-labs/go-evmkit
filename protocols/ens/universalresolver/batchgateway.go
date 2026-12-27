@@ -9,7 +9,6 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip3668"
 )
@@ -240,12 +239,9 @@ func (g *BatchGateway) batch(ctx context.Context, calldata []byte, depth int, bu
 					return
 				}
 			}
-			args, packErr := abi.Pack(errReason.Inputs, err.Error())
-			if packErr != nil {
-				return
+			if data, encErr := errReason.Encode(err.Error()); encErr == nil {
+				responses[i] = data
 			}
-			selector := errReason.Selector()
-			responses[i] = append(selector[:], args...)
 		})
 	}
 	wg.Wait()

@@ -338,8 +338,8 @@ func FuzzParseFunction(f *testing.F) {
 
 		fn2, err := ParseFunction(fn.Signature(), nil)
 		require.NoError(t, err)
-		require.Equal(t, fn.Name, fn2.Name)
-		require.Equal(t, fn.Inputs, fn2.Inputs)
+		require.Equal(t, fn.Name(), fn2.Name())
+		require.Equal(t, fn.Inputs(), fn2.Inputs())
 		require.Equal(t, fn.Selector(), fn2.Selector())
 	})
 }
@@ -537,8 +537,8 @@ func FuzzParseError(f *testing.F) {
 
 		e2, err := ParseError(e.Signature())
 		require.NoError(t, err)
-		require.Equal(t, e.Name, e2.Name)
-		require.Equal(t, e.Inputs, e2.Inputs)
+		require.Equal(t, e.Name(), e2.Name())
+		require.Equal(t, e.Inputs(), e2.Inputs())
 		require.Equal(t, e.Selector(), e2.Selector())
 	})
 }
@@ -615,10 +615,11 @@ func FuzzParseEvent(f *testing.F) {
 
 		e2, err := ParseEvent(e.Signature())
 		require.NoError(t, err)
-		require.Equal(t, e.Name, e2.Name)
-		require.Len(t, e2.Inputs, len(e.Inputs))
-		for i := range e.Inputs {
-			require.Equal(t, e.Inputs[i].Type, e2.Inputs[i].Type)
+		require.Equal(t, e.Name(), e2.Name())
+		in, in2 := e.Inputs(), e2.Inputs()
+		require.Len(t, in2, len(in))
+		for i := range in {
+			require.Equal(t, in[i].Type, in2[i].Type)
 		}
 		// e2 is reparsed from e.Signature() alone, which drops the
 		// "anonymous" modifier, so e2 is never anonymous even if e was;

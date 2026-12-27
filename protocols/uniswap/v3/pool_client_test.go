@@ -781,7 +781,7 @@ func TestObserveRejectsCountMismatch(t *testing.T) {
 			for i := range liquidityValues {
 				liquidityValues[i] = big.NewInt(int64(i))
 			}
-			word, err := abi.Pack(observeFn.Outputs, tickValues, liquidityValues)
+			word, err := abi.Pack(observeFn.Outputs(), tickValues, liquidityValues)
 			require.NoError(t, err)
 			c := mocks.NewClient(t)
 			c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {

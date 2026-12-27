@@ -131,7 +131,7 @@ func (s *ERC20Suite) SetupSuite() {
 		copy(salt[:], core.Keccak256(fmt.Appendf(nil, "%s-%d", runtime, i)).Bytes())
 
 		deployment := deploy.NewDeterministicContractDeployment(
-			deploy.NewContractDeployment(bytecode, s.Constructor.Inputs, s.Args),
+			deploy.NewContractDeployment(bytecode, s.Constructor.Inputs(), s.Args),
 			salt,
 		)
 

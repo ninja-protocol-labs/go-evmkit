@@ -114,7 +114,7 @@ func (s *ERC1363Suite) SetupSuite() {
 		args     []any
 		target   **types.Address
 	}{
-		{"ERC1363TokenMock", s.TokenByteCode, s.TokenConstructor.Inputs, []any{"evmkit 1363", "EV1363"}, &s.token},
+		{"ERC1363TokenMock", s.TokenByteCode, s.TokenConstructor.Inputs(), []any{"evmkit 1363", "EV1363"}, &s.token},
 		{"ERC1363ReceiverMock", s.ReceiverByteCode, nil, nil, &s.receiver},
 		{"ERC1363SpenderMock", s.SpenderByteCode, nil, nil, &s.spender},
 	} {

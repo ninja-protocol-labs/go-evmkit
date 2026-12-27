@@ -2,6 +2,9 @@ package types
 
 import (
 	"bytes"
+	jsonv1 "encoding/json"
+	"encoding/json/v2"
+	"fmt"
 	"math/big"
 	"strings"
 	"sync"
@@ -292,6 +295,64 @@ func TestHashZeroAllocs(t *testing.T) {
 	} {
 		if n := testing.AllocsPerRun(100, f); n != 0 {
 			t.Errorf("%s allocates %v times", name, n)
+		}
+	}
+}
+
+func TestHashPointerFormat(t *testing.T) {
+	h := MustNewHashFromHex("0xC5D2460186F7233C927E7DB2DCC703C0E500B653CA82273B7BFAD8045D85A470")
+	s := "0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470"
+	if v := fmt.Sprint(h); v != s {
+		t.Errorf("pointer prints %s, not %s", v, s)
+	}
+	if v := fmt.Sprint((*Hash)(nil)); v != "<nil>" {
+		t.Errorf("nil prints %s", v)
+	}
+}
+
+func TestHashJSON(t *testing.T) {
+	h := MustNewHashFromHex("0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470")
+	q := `"0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470"`
+	in := map[string]any{
+		"pointer": h,
+		"slice":   []Hash{*h},
+		"ptrs":    []*Hash{h, nil},
+	}
+	s := `{"pointer":` + q + `,"ptrs":[` + q + `,null],"slice":[` + q + `]}`
+	b2, err := json.Marshal(in, json.Deterministic(true))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(b2) != s {
+		t.Errorf("json/v2 encodes %s", b2)
+	}
+	b1, err := jsonv1.Marshal(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(b1) != s {
+		t.Errorf("encoding/json encodes %s", b1)
+	}
+
+	var ps []*Hash
+	if err := json.Unmarshal([]byte(`[`+q+`,null]`), &ps); err != nil || len(ps) != 2 || !ps[0].Equal(h) || ps[1] != nil {
+		t.Errorf("json/v2 decodes %v, %v", ps, err)
+	}
+	var v Hash
+	if err := jsonv1.Unmarshal([]byte(q), &v); err != nil || !v.Equal(h) {
+		t.Errorf("encoding/json decodes %s, %v", &v, err)
+	}
+}
+
+func TestHashUnmarshalTextRejects(t *testing.T) {
+	h := MustNewHashFromHex("0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470")
+	for _, s := range []string{"", "0x", "0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a4", "0xzz"} {
+		v := h.Copy()
+		if err := v.UnmarshalText([]byte(s)); err == nil {
+			t.Errorf("%q accepted", s)
+		}
+		if !v.Equal(h) {
+			t.Errorf("%q changed the hash to %s", s, v)
 		}
 	}
 }

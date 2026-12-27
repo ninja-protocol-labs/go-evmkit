@@ -2,6 +2,9 @@ package types
 
 import (
 	"bytes"
+	jsonv1 "encoding/json"
+	"encoding/json/v2"
+	"fmt"
 	"math/big"
 	"sync"
 	"testing"
@@ -359,5 +362,70 @@ func TestAddressZeroAllocs(t *testing.T) {
 		if n := testing.AllocsPerRun(100, f); n != 0 {
 			t.Errorf("%s allocates %v times", name, n)
 		}
+	}
+}
+
+func TestAddressPointerFormat(t *testing.T) {
+	a := MustNewAddressFromHex("0x5aaeb6053f3e94c9b9a09f33669435e7ef1beaed")
+	s := "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed"
+	if v := fmt.Sprint(a); v != s {
+		t.Errorf("pointer prints %s, not %s", v, s)
+	}
+	if v := fmt.Sprint((*Address)(nil)); v != "<nil>" {
+		t.Errorf("nil prints %s", v)
+	}
+}
+
+func TestAddressJSON(t *testing.T) {
+	a := MustNewAddressFromHex("0x5aaeb6053f3e94c9b9a09f33669435e7ef1beaed")
+	q := `"0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed"`
+	in := map[string]any{
+		"pointer": a,
+		"slice":   []Address{*a, *a},
+		"ptrs":    []*Address{a, nil},
+	}
+	s := `{"pointer":` + q + `,"ptrs":[` + q + `,null],"slice":[` + q + `,` + q + `]}`
+	b2, err := json.Marshal(in, json.Deterministic(true))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(b2) != s {
+		t.Errorf("json/v2 encodes %s", b2)
+	}
+	b1, err := jsonv1.Marshal(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(b1) != s {
+		t.Errorf("encoding/json encodes %s", b1)
+	}
+
+	var v Address
+	if err := json.Unmarshal([]byte(q), &v); err != nil || !v.Equal(a) {
+		t.Errorf("json/v2 decodes %s, %v", &v, err)
+	}
+	var ps []*Address
+	if err := json.Unmarshal([]byte(`[`+q+`,null]`), &ps); err != nil || len(ps) != 2 || !ps[0].Equal(a) || ps[1] != nil {
+		t.Errorf("json/v2 decodes %v, %v", ps, err)
+	}
+	var out1 Address
+	if err := jsonv1.Unmarshal([]byte(`"5aaeb6053f3e94c9b9a09f33669435e7ef1beaed"`), &out1); err != nil || !out1.Equal(a) {
+		t.Errorf("encoding/json decodes %s, %v", &out1, err)
+	}
+}
+
+func TestAddressUnmarshalTextRejects(t *testing.T) {
+	a := MustNewAddressFromHex("0x5aaeb6053f3e94c9b9a09f33669435e7ef1beaed")
+	for _, s := range []string{"", "0x", "0x5aaeb6053f3e94c9b9a09f33669435e7ef1bea", "0x5aaeb6053f3e94c9b9a09f33669435e7ef1beaed00", "0xzz", `"0x5aaeb6053f3e94c9b9a09f33669435e7ef1beaed"`} {
+		v := a.Copy()
+		if err := v.UnmarshalText([]byte(s)); err == nil {
+			t.Errorf("%q accepted", s)
+		}
+		if !v.Equal(a) {
+			t.Errorf("%q changed the address to %s", s, v)
+		}
+	}
+	if err := json.Unmarshal([]byte(`123`), new(Address)); err == nil {
+		t.Error("number accepted")
 	}
 }

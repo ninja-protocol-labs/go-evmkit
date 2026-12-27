@@ -21,8 +21,8 @@ func TestSelector(t *testing.T) {
 }
 
 func TestEIP712DomainFunctionShape(t *testing.T) {
-	require.Empty(t, eip712DomainFn.Inputs)
-	require.Equal(t, abi.NewTypes(abi.Bytes1, abi.String, abi.String, abi.Uint256, abi.Address, abi.Bytes32, abi.Slice(abi.Uint256)), eip712DomainFn.Outputs)
+	require.Empty(t, eip712DomainFn.Inputs())
+	require.Equal(t, abi.NewTypes(abi.Bytes1, abi.String, abi.String, abi.Uint256, abi.Address, abi.Bytes32, abi.Slice(abi.Uint256)), eip712DomainFn.Outputs())
 }
 
 func TestDecodeEIP712DomainOpenZeppelin(t *testing.T) {

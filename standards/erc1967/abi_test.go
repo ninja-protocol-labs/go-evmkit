@@ -114,7 +114,7 @@ func TestMapRevertError(t *testing.T) {
 		{"ownable unauthorized", errOwnableUnauthorizedAccount, []any{addr}, ErrOwnableUnauthorizedAccount},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			args, err := abi.Pack(tc.err.Inputs, tc.args...)
+			args, err := abi.Pack(tc.err.Inputs(), tc.args...)
 			require.NoError(t, err)
 			sel := tc.err.Selector()
 			data := append(sel[:], args...)

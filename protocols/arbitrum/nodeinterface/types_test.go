@@ -91,7 +91,7 @@ func TestRequestsValidate(t *testing.T) {
 }
 
 func TestGasEstimateL1ComponentUnmarshalJSON(t *testing.T) {
-	word, err := abi.Pack(gasEstimateL1ComponentFn.Outputs, uint64(36_000), big.NewInt(10_000_000), big.NewInt(251_409_610))
+	word, err := abi.Pack(gasEstimateL1ComponentFn.Outputs(), uint64(36_000), big.NewInt(10_000_000), big.NewInt(251_409_610))
 	require.NoError(t, err)
 
 	got := NewGasEstimateL1Component(1, big.NewInt(1), big.NewInt(1))

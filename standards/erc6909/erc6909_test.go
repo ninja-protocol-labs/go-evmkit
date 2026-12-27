@@ -128,7 +128,7 @@ func (s *ERC6909Suite) SetupSuite() {
 	copy(salt[:], core.Keccak256(fmt.Appendf(nil, "%s-%d", s.Salt, time.Now().UnixNano())).Bytes())
 
 	deployment := deploy.NewDeterministicContractDeployment(
-		deploy.NewContractDeployment(bytecode, s.Constructor.Inputs, s.Args),
+		deploy.NewContractDeployment(bytecode, s.Constructor.Inputs(), s.Args),
 		salt,
 	)
 

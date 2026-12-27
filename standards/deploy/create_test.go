@@ -82,7 +82,7 @@ func (s *CreateDeployerSuite) SetupSuite() {
 	s.Require().NoError(err)
 
 	s.deployer = NewCreateDeployer(s.client)
-	s.req = NewCreateRequest(NewContractDeployment(bytecode, s.Constructor.Inputs, s.Args))
+	s.req = NewCreateRequest(NewContractDeployment(bytecode, s.Constructor.Inputs(), s.Args))
 }
 
 func (s *CreateDeployerSuite) TearDownSuite() {

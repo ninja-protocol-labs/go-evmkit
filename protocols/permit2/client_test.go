@@ -102,10 +102,10 @@ func TestReadsMapRevertToSentinel(t *testing.T) {
 	contract := types.MustNewAddressFromHex("0x000000000022D473030F116dDEE9F6B43aC78BA3")
 	owner := types.MustNewAddressFromHex("0x6667c8dc9fbfec411e7c1ee2b24de960149f930f")
 
-	expiredArgs, err := abi.Pack(errAllowanceExpired.Inputs, big.NewInt(1))
+	expiredArgs, err := abi.Pack(errAllowanceExpired.Inputs(), big.NewInt(1))
 	require.NoError(t, err)
 	expiredSel := errAllowanceExpired.Selector()
-	amountArgs, err := abi.Pack(errInvalidAmount.Inputs, big.NewInt(5))
+	amountArgs, err := abi.Pack(errInvalidAmount.Inputs(), big.NewInt(5))
 	require.NoError(t, err)
 	amountSel := errInvalidAmount.Selector()
 
@@ -424,7 +424,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 	owner := types.MustNewAddressFromHex("0x6667c8dc9fbfec411e7c1ee2b24de960149f930f")
 	token := types.MustNewAddressFromHex("0xA0b86991c6218b36c1d19d4a2e9eb0ce3606eb48")
 
-	args, err := abi.Pack(errInsufficientAllowance.Inputs, big.NewInt(0))
+	args, err := abi.Pack(errInsufficientAllowance.Inputs(), big.NewInt(0))
 	require.NoError(t, err)
 	sel := errInsufficientAllowance.Selector()
 	revert := append(append([]byte{}, sel[:]...), args...)
@@ -523,7 +523,7 @@ func TestMapRevertErrorMapsPermit2Errors(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			sel := tc.err.Selector()
-			packed, err := abi.Pack(tc.err.Inputs, tc.args...)
+			packed, err := abi.Pack(tc.err.Inputs(), tc.args...)
 			require.NoError(t, err)
 			rpcErr := &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(append(sel[:], packed...)) + `"`)}
 

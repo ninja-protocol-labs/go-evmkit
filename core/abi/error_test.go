@@ -92,7 +92,7 @@ func TestParseErrorAndDecode(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "InsufficientBalance(uint256,uint256)", e.Signature())
 
-	data, err := Pack(e.Inputs, big.NewInt(1), big.NewInt(100))
+	data, err := Pack(e.Inputs(), big.NewInt(1), big.NewInt(100))
 	require.NoError(t, err)
 	sel := e.Selector()
 	revertData := append(sel[:], data...)
@@ -106,38 +106,38 @@ func TestParseErrorAndDecode(t *testing.T) {
 func TestParseErrorWithKeyword(t *testing.T) {
 	e, err := ParseError("error InsufficientBalance(uint256 available, uint256 required)")
 	require.NoError(t, err)
-	require.Equal(t, "InsufficientBalance", e.Name)
+	require.Equal(t, "InsufficientBalance", e.Name())
 	require.Equal(t, "InsufficientBalance(uint256,uint256)", e.Signature())
 }
 
 func TestParseErrorWithKeywordAndExtraSpace(t *testing.T) {
 	e, err := ParseError("  error   Foo(uint256)  ")
 	require.NoError(t, err)
-	require.Equal(t, "Foo", e.Name)
+	require.Equal(t, "Foo", e.Name())
 }
 
 func TestParseErrorNameStartingWithErrorIsNotStripped(t *testing.T) {
 	e, err := ParseError("errorCode(uint256)")
 	require.NoError(t, err)
-	require.Equal(t, "errorCode", e.Name)
+	require.Equal(t, "errorCode", e.Name())
 }
 
 func TestParseErrorNameExactlyErrorIsNotStripped(t *testing.T) {
 	e, err := ParseError("error()")
 	require.NoError(t, err)
-	require.Equal(t, "error", e.Name)
+	require.Equal(t, "error", e.Name())
 	require.Equal(t, "error()", e.Signature())
 
 	e2, err := ParseError(e.Signature())
 	require.NoError(t, err)
-	require.Equal(t, e.Name, e2.Name)
+	require.Equal(t, e.Name(), e2.Name())
 	require.Equal(t, e.Selector(), e2.Selector())
 }
 
 func TestParseErrorNameExactlyErrorWithArgsIsNotStripped(t *testing.T) {
 	e, err := ParseError("error(uint256)")
 	require.NoError(t, err)
-	require.Equal(t, "error", e.Name)
+	require.Equal(t, "error", e.Name())
 	require.Equal(t, "error(uint256)", e.Signature())
 }
 
@@ -145,7 +145,7 @@ func TestParseErrorNoArgs(t *testing.T) {
 	e, err := ParseError("Paused()")
 	require.NoError(t, err)
 	require.Equal(t, "Paused()", e.Signature())
-	require.Empty(t, e.Inputs)
+	require.Empty(t, e.Inputs())
 }
 
 func TestParseErrorTupleAndArrayArgs(t *testing.T) {
@@ -248,4 +248,34 @@ func TestNewErrorCopiesTypes(t *testing.T) {
 	inputs[1].Components[1].Elem.Size = 256
 	require.Equal(t, "E(uint256,(address,uint8[]))", e.Signature())
 	require.Equal(t, sel, e.Selector())
+}
+
+func TestErrorEncodeRoundTrip(t *testing.T) {
+	e := NewError("InsufficientBalance", NewTypes(Uint256, Uint256))
+	data, err := e.Encode(big.NewInt(1), big.NewInt(100))
+	require.NoError(t, err)
+	sel := e.Selector()
+	require.Equal(t, sel[:], data[:4])
+
+	vals, err := e.Decode(data)
+	require.NoError(t, err)
+	require.Zero(t, big.NewInt(1).Cmp(vals[0].(*big.Int)))
+	require.Zero(t, big.NewInt(100).Cmp(vals[1].(*big.Int)))
+
+	_, err = e.Encode(big.NewInt(1))
+	require.ErrorIs(t, err, ErrArgCountMismatch)
+}
+
+func TestErrorAccessorsReturnCopies(t *testing.T) {
+	e := NewError("Failed", NewTypes(Tuple(Uint256, Slice(Address))))
+	sel := e.Selector()
+	require.Equal(t, "Failed", e.Name())
+
+	in := e.Inputs()
+	in[0].Components[1].Elem.Kind = KindBool
+	in[0].Components[0] = Uint8
+
+	require.Equal(t, "Failed((uint256,address[]))", e.Signature())
+	require.Equal(t, sel, e.Selector())
+	require.Equal(t, NewTypes(Tuple(Uint256, Slice(Address))), e.Inputs())
 }

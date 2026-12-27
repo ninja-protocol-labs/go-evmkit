@@ -101,7 +101,7 @@ func FuzzReasonRoundTrips(f *testing.F) {
 	f.Add("")
 	f.Fuzz(func(t *testing.T, reason string) {
 		sel := errReason.Selector()
-		args, err := abi.Pack(errReason.Inputs, reason)
+		args, err := abi.Pack(errReason.Inputs(), reason)
 		if err != nil {
 			return
 		}

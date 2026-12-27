@@ -655,7 +655,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 			sel := tc.e.Selector()
 			revert := append([]byte{}, sel[:]...)
 			if len(tc.args) > 0 {
-				args, err := abi.Pack(tc.e.Inputs, tc.args...)
+				args, err := abi.Pack(tc.e.Inputs(), tc.args...)
 				require.NoError(t, err)
 				revert = append(revert, args...)
 			}

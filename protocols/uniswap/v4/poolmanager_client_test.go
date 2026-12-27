@@ -381,7 +381,7 @@ func TestPoolManagerReadsMapRevertToSentinel(t *testing.T) {
 			data := tc.raw
 			if tc.err != nil {
 				sel := tc.err.Selector()
-				packed, err := abi.Pack(tc.err.Inputs, tc.args...)
+				packed, err := abi.Pack(tc.err.Inputs(), tc.args...)
 				require.NoError(t, err)
 				data = jsontext.Value(`"` + encoding.Hex.EncodePrefixed(append(sel[:], packed...)) + `"`)
 			}
@@ -407,7 +407,7 @@ func TestPoolManagerWrapRevertErrorHookCallFailed(t *testing.T) {
 	wrappedSel := errWrappedError.Selector()
 	hookCallFailed := errHookCallFailed.Selector()
 
-	failedArgs, err := abi.Pack(errWrappedError.Inputs, testHooks, []byte{0x12, 0x34, 0x56, 0x78}, []byte{0x01}, hookCallFailed[:])
+	failedArgs, err := abi.Pack(errWrappedError.Inputs(), testHooks, []byte{0x12, 0x34, 0x56, 0x78}, []byte{0x01}, hookCallFailed[:])
 	require.NoError(t, err)
 	rpcErr := &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(append(wrappedSel[:], failedArgs...)) + `"`)}
 
@@ -416,7 +416,7 @@ func TestPoolManagerWrapRevertErrorHookCallFailed(t *testing.T) {
 	require.ErrorIs(t, wrapped, ErrHookCallFailed)
 	require.NotErrorIs(t, wrapped, ErrUnknown)
 
-	shortDetailsArgs, err := abi.Pack(errWrappedError.Inputs, testHooks, []byte{0x12, 0x34, 0x56, 0x78}, []byte{}, []byte{0x01, 0x02})
+	shortDetailsArgs, err := abi.Pack(errWrappedError.Inputs(), testHooks, []byte{0x12, 0x34, 0x56, 0x78}, []byte{}, []byte{0x01, 0x02})
 	require.NoError(t, err)
 
 	for _, data := range [][]byte{
@@ -925,7 +925,7 @@ func TestPoolManagerWritesMapEstimateRevertToSentinel(t *testing.T) {
 			data := tc.raw
 			if tc.err != nil {
 				sel := tc.err.Selector()
-				packed, err := abi.Pack(tc.err.Inputs, tc.args...)
+				packed, err := abi.Pack(tc.err.Inputs(), tc.args...)
 				require.NoError(t, err)
 				data = jsontext.Value(`"` + encoding.Hex.EncodePrefixed(append(sel[:], packed...)) + `"`)
 			}

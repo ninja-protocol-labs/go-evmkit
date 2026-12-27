@@ -88,7 +88,7 @@ func TestSetCodeBuilderAddsAuthorizationPosterGas(t *testing.T) {
 						if len(l1Calls) == 2 {
 							gas = tc.withAuth
 						}
-						word, err := abi.Pack(gasEstimateL1ComponentFn.Outputs, gas, big.NewInt(10_000_000), big.NewInt(251_409_610))
+						word, err := abi.Pack(gasEstimateL1ComponentFn.Outputs(), gas, big.NewInt(10_000_000), big.NewInt(251_409_610))
 						require.NoError(t, err)
 						result = encoding.Hex.EncodePrefixed(word)
 					}
@@ -287,7 +287,7 @@ func TestSetCodeBuilderWorksThroughBindTransact(t *testing.T) {
 				if calls == 2 {
 					gas = 99_440
 				}
-				word, err := abi.Pack(gasEstimateL1ComponentFn.Outputs, gas, big.NewInt(10_000_000), big.NewInt(251_409_610))
+				word, err := abi.Pack(gasEstimateL1ComponentFn.Outputs(), gas, big.NewInt(10_000_000), big.NewInt(251_409_610))
 				require.NoError(t, err)
 				result = encoding.Hex.EncodePrefixed(word)
 			}
@@ -386,7 +386,7 @@ func TestSetCodeTxConfigChainsAndAddsPosterGas(t *testing.T) {
 				if len(l1Targets) == 2 {
 					gas = 8_000
 				}
-				word, err := abi.Pack(gasEstimateL1ComponentFn.Outputs, gas, big.NewInt(1), big.NewInt(1))
+				word, err := abi.Pack(gasEstimateL1ComponentFn.Outputs(), gas, big.NewInt(1), big.NewInt(1))
 				require.NoError(t, err)
 				result = encoding.Hex.EncodePrefixed(word)
 			}

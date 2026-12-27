@@ -129,7 +129,7 @@ func (s *PoolSuite) SetupSuite() {
 		copy(salt[:], core.Keccak256(fmt.Appendf(nil, "%s-%d", runtime, i)).Bytes())
 
 		deployment := deploy.NewDeterministicContractDeployment(
-			deploy.NewContractDeployment(bytecode, s.Constructor.Inputs, []any{names[i], symbols[i], uint8(18)}),
+			deploy.NewContractDeployment(bytecode, s.Constructor.Inputs(), []any{names[i], symbols[i], uint8(18)}),
 			salt,
 		)
 

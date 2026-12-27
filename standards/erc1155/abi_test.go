@@ -327,13 +327,13 @@ func TestTransferSingleEventSignature(t *testing.T) {
 	require.True(t, ok)
 	require.Equal(t, "0xc3d58168c5ae7397731d063d5bbf3d657854427343f4c083240f7aacaa2d0f62", t0.String())
 
-	require.False(t, transferSingleEvent.Anonymous)
-	require.Len(t, transferSingleEvent.Inputs, 5)
-	require.True(t, transferSingleEvent.Inputs[0].Indexed)
-	require.True(t, transferSingleEvent.Inputs[1].Indexed)
-	require.True(t, transferSingleEvent.Inputs[2].Indexed)
-	require.False(t, transferSingleEvent.Inputs[3].Indexed)
-	require.False(t, transferSingleEvent.Inputs[4].Indexed)
+	require.False(t, transferSingleEvent.Anonymous())
+	require.Len(t, transferSingleEvent.Inputs(), 5)
+	require.True(t, transferSingleEvent.Inputs()[0].Indexed)
+	require.True(t, transferSingleEvent.Inputs()[1].Indexed)
+	require.True(t, transferSingleEvent.Inputs()[2].Indexed)
+	require.False(t, transferSingleEvent.Inputs()[3].Indexed)
+	require.False(t, transferSingleEvent.Inputs()[4].Indexed)
 }
 
 func TestTransferBatchEventSignature(t *testing.T) {
@@ -343,13 +343,13 @@ func TestTransferBatchEventSignature(t *testing.T) {
 	require.True(t, ok)
 	require.Equal(t, "0x4a39dc06d4c0dbc64b70af90fd698a233a518aa5d07e595d983b8c0526c8f7fb", t0.String())
 
-	require.False(t, transferBatchEvent.Anonymous)
-	require.Len(t, transferBatchEvent.Inputs, 5)
-	require.True(t, transferBatchEvent.Inputs[0].Indexed)
-	require.True(t, transferBatchEvent.Inputs[1].Indexed)
-	require.True(t, transferBatchEvent.Inputs[2].Indexed)
-	require.False(t, transferBatchEvent.Inputs[3].Indexed)
-	require.False(t, transferBatchEvent.Inputs[4].Indexed)
+	require.False(t, transferBatchEvent.Anonymous())
+	require.Len(t, transferBatchEvent.Inputs(), 5)
+	require.True(t, transferBatchEvent.Inputs()[0].Indexed)
+	require.True(t, transferBatchEvent.Inputs()[1].Indexed)
+	require.True(t, transferBatchEvent.Inputs()[2].Indexed)
+	require.False(t, transferBatchEvent.Inputs()[3].Indexed)
+	require.False(t, transferBatchEvent.Inputs()[4].Indexed)
 }
 
 func TestApprovalForAllEventSignature(t *testing.T) {
@@ -359,11 +359,11 @@ func TestApprovalForAllEventSignature(t *testing.T) {
 	require.True(t, ok)
 	require.Equal(t, "0x17307eab39ab6107e8899845ad3d59bd9653f200f220920489ca2b5937696c31", t0.String())
 
-	require.False(t, approvalForAllEvent.Anonymous)
-	require.Len(t, approvalForAllEvent.Inputs, 3)
-	require.True(t, approvalForAllEvent.Inputs[0].Indexed)
-	require.True(t, approvalForAllEvent.Inputs[1].Indexed)
-	require.False(t, approvalForAllEvent.Inputs[2].Indexed)
+	require.False(t, approvalForAllEvent.Anonymous())
+	require.Len(t, approvalForAllEvent.Inputs(), 3)
+	require.True(t, approvalForAllEvent.Inputs()[0].Indexed)
+	require.True(t, approvalForAllEvent.Inputs()[1].Indexed)
+	require.False(t, approvalForAllEvent.Inputs()[2].Indexed)
 }
 
 func TestURIEventSignature(t *testing.T) {
@@ -373,10 +373,10 @@ func TestURIEventSignature(t *testing.T) {
 	require.True(t, ok)
 	require.Equal(t, "0x6bb7ff708619ba0610cba295a58592e0451dee2622938c8755667688daf3529b", t0.String())
 
-	require.False(t, uriEvent.Anonymous)
-	require.Len(t, uriEvent.Inputs, 2)
-	require.False(t, uriEvent.Inputs[0].Indexed)
-	require.True(t, uriEvent.Inputs[1].Indexed)
+	require.False(t, uriEvent.Anonymous())
+	require.Len(t, uriEvent.Inputs(), 2)
+	require.False(t, uriEvent.Inputs()[0].Indexed)
+	require.True(t, uriEvent.Inputs()[1].Indexed)
 }
 
 func TestDecodeApprovalForAllWithBalance(t *testing.T) {

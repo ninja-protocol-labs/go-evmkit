@@ -154,7 +154,7 @@ func TestReadsSendCallAndDecode(t *testing.T) {
 func TestReadsMapRevertToSentinel(t *testing.T) {
 	contract := types.MustNewAddressFromHex("0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d")
 
-	args, err := abi.Pack(errNonexistentToken.Inputs, big.NewInt(42))
+	args, err := abi.Pack(errNonexistentToken.Inputs(), big.NewInt(42))
 	require.NoError(t, err)
 	sel := errNonexistentToken.Selector()
 	nonexistent := append(append([]byte{}, sel[:]...), args...)
@@ -295,7 +295,7 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 	contract := types.MustNewAddressFromHex("0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d")
 	to := types.MustNewAddressFromHex("0xba12222222228d8ba445958a75a0704d566bf2c8")
 
-	args, err := abi.Pack(errInsufficientApproval.Inputs, to, big.NewInt(42))
+	args, err := abi.Pack(errInsufficientApproval.Inputs(), to, big.NewInt(42))
 	require.NoError(t, err)
 	sel := errInsufficientApproval.Selector()
 	revert := append(append([]byte{}, sel[:]...), args...)

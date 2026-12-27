@@ -288,7 +288,7 @@ func TestPositionManagerReadsMapRevertToSentinel(t *testing.T) {
 			data := tc.raw
 			if tc.err != nil {
 				sel := tc.err.Selector()
-				packed, err := abi.Pack(tc.err.Inputs, tc.args...)
+				packed, err := abi.Pack(tc.err.Inputs(), tc.args...)
 				require.NoError(t, err)
 				data = jsontext.Value(`"` + encoding.Hex.EncodePrefixed(append(sel[:], packed...)) + `"`)
 			}
@@ -716,7 +716,7 @@ func TestPositionManagerWritesMapEstimateRevertToSentinel(t *testing.T) {
 			data := tc.raw
 			if tc.err != nil {
 				sel := tc.err.Selector()
-				packed, err := abi.Pack(tc.err.Inputs, tc.args...)
+				packed, err := abi.Pack(tc.err.Inputs(), tc.args...)
 				require.NoError(t, err)
 				data = jsontext.Value(`"` + encoding.Hex.EncodePrefixed(append(sel[:], packed...)) + `"`)
 			}

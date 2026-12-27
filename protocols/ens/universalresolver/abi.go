@@ -502,12 +502,11 @@ func DecodeIsContractNamer(data []byte) (bool, error) {
 
 // EncodeHTTPError returns HttpError(status, message) revert data, how a batch gateway reports an HTTP failure.
 func EncodeHTTPError(status uint16, message string) ([]byte, error) {
-	args, err := abi.Pack(errHTTPError.Inputs, status, message)
+	data, err := errHTTPError.Encode(status, message)
 	if err != nil {
 		return nil, fmt.Errorf("universalresolver: encodeHTTPError: %w", err)
 	}
-	selector := errHTTPError.Selector()
-	return append(selector[:], args...), nil
+	return data, nil
 }
 
 // DecodeError maps UniversalResolver revert data to its sentinel or typed error, and Error(string) and Panic keep their reason.

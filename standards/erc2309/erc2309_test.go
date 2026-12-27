@@ -104,7 +104,7 @@ func (s *ERC2309Suite) SetupSuite() {
 	receivers := []*types.Address{s.from, s.holder, s.holder, s.from}
 	deployer := deploy.NewNicksDeployer(s.client)
 	salt := [32]byte(core.Keccak256(fmt.Appendf(nil, "%s-%d", s.Salt, time.Now().UnixNano())).Bytes())
-	deployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(code, s.Constructor.Inputs, []any{"evmkit 2309", "EV2309", new(big.Int).SetUint64(s.Offset), receivers, amounts}), salt)
+	deployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(code, s.Constructor.Inputs(), []any{"evmkit 2309", "EV2309", new(big.Int).SetUint64(s.Offset), receivers, amounts}), salt)
 	signed, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(factory, deployment))
 	s.Require().NoError(err)
 	hash, err := signed.Hash()
@@ -393,7 +393,7 @@ func (s *ERC2309Suite) Test08MintAfterConstructionUsesTransfer() {
 func (s *ERC2309Suite) Test09BatchAboveTheMaximumCannotDeploy() {
 	code, err := encoding.Hex.Decode(s.ByteCode)
 	s.Require().NoError(err)
-	args, err := abi.Pack(s.Constructor.Inputs, "too big", "BIG", big.NewInt(0), []*types.Address{s.from}, []*big.Int{big.NewInt(5001)})
+	args, err := abi.Pack(s.Constructor.Inputs(), "too big", "BIG", big.NewInt(0), []*types.Address{s.from}, []*big.Int{big.NewInt(5001)})
 	s.Require().NoError(err)
 
 	var out string

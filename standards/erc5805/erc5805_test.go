@@ -122,7 +122,7 @@ func (s *ERC5805Suite) SetupSuite() {
 	runtime := fmt.Appendf(nil, "%s-%d", s.Salt, time.Now().UnixNano())
 	mintFn := abi.NewFunction("mint", abi.NewTypes(abi.Address, abi.Uint256), nil)
 	for _, timestampClock := range []bool{false, true} {
-		deployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(code, s.TokenConstructor.Inputs, []any{s.TokenName, "EV5805", timestampClock}), [32]byte(core.Keccak256(fmt.Appendf(nil, "%s-%t", runtime, timestampClock)).Bytes()))
+		deployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(code, s.TokenConstructor.Inputs(), []any{s.TokenName, "EV5805", timestampClock}), [32]byte(core.Keccak256(fmt.Appendf(nil, "%s-%t", runtime, timestampClock)).Bytes()))
 		signed, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(factory, deployment))
 		s.Require().NoError(err)
 		hash, err := signed.Hash()

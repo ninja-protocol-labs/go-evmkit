@@ -138,7 +138,7 @@ func FuzzOutboxProofRoundTrip(f *testing.F) {
 			want[i] = core.Keccak256(append(append([]byte{}, seed...), byte(i)))
 			branches[i] = want[i].Bytes()
 		}
-		data, err := abi.Pack(constructOutboxProofFn.Outputs, send.Bytes(), root.Bytes(), branches)
+		data, err := abi.Pack(constructOutboxProofFn.Outputs(), send.Bytes(), root.Bytes(), branches)
 		require.NoError(t, err)
 
 		got, err := DecodeConstructOutboxProof(data)
@@ -235,9 +235,9 @@ func FuzzAuthorizationPosterGasThroughClient(f *testing.F) {
 				require.NoError(t, err)
 				require.Equal(t, append([]byte{}, want...), append([]byte{}, vals[2].([]byte)...))
 			}
-			baseWord, err := abi.Pack(gasEstimateL1ComponentFn.Outputs, base, big.NewInt(1), big.NewInt(1))
+			baseWord, err := abi.Pack(gasEstimateL1ComponentFn.Outputs(), base, big.NewInt(1), big.NewInt(1))
 			require.NoError(t, err)
-			authWord, err := abi.Pack(gasEstimateL1ComponentFn.Outputs, withAuth, big.NewInt(1), big.NewInt(1))
+			authWord, err := abi.Pack(gasEstimateL1ComponentFn.Outputs(), withAuth, big.NewInt(1), big.NewInt(1))
 			require.NoError(t, err)
 			require.NoError(t, jsonv2.Unmarshal([]byte(`"`+encoding.Hex.EncodePrefixed(baseWord)+`"`), elems.GetResult(0)))
 			return jsonv2.Unmarshal([]byte(`"`+encoding.Hex.EncodePrefixed(authWord)+`"`), elems.GetResult(1))
@@ -295,7 +295,7 @@ func FuzzSetCodeBuilderGas(f *testing.F) {
 					if calls == 2 {
 						gas = withAuth
 					}
-					word, err := abi.Pack(gasEstimateL1ComponentFn.Outputs, gas, big.NewInt(1), big.NewInt(1))
+					word, err := abi.Pack(gasEstimateL1ComponentFn.Outputs(), gas, big.NewInt(1), big.NewInt(1))
 					require.NoError(t, err)
 					result = `"` + encoding.Hex.EncodePrefixed(word) + `"`
 				}
@@ -354,9 +354,9 @@ func FuzzAuthorizationPosterGasPriceConsistency(f *testing.F) {
 			if calls == 2 {
 				authFee, authL1 = secondAuthFee, secondAuthL1
 			}
-			baseWord, err := abi.Pack(gasEstimateL1ComponentFn.Outputs, baseGas, new(big.Int).SetUint64(baseFee), new(big.Int).SetUint64(l1Price))
+			baseWord, err := abi.Pack(gasEstimateL1ComponentFn.Outputs(), baseGas, new(big.Int).SetUint64(baseFee), new(big.Int).SetUint64(l1Price))
 			require.NoError(t, err)
-			authWord, err := abi.Pack(gasEstimateL1ComponentFn.Outputs, authGas, new(big.Int).SetUint64(authFee), new(big.Int).SetUint64(authL1))
+			authWord, err := abi.Pack(gasEstimateL1ComponentFn.Outputs(), authGas, new(big.Int).SetUint64(authFee), new(big.Int).SetUint64(authL1))
 			require.NoError(t, err)
 			require.NoError(t, jsonv2.Unmarshal([]byte(`"`+encoding.Hex.EncodePrefixed(baseWord)+`"`), elems.GetResult(0)))
 			return jsonv2.Unmarshal([]byte(`"`+encoding.Hex.EncodePrefixed(authWord)+`"`), elems.GetResult(1))

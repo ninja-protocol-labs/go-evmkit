@@ -56,7 +56,7 @@ func TestGiverCalldata(t *testing.T) {
 }
 
 func TestGiverDecodeResults(t *testing.T) {
-	pair, err := abi.Pack(supplyOnBehalfOfFn.Outputs, big.NewInt(974_471), big.NewInt(1_000_000))
+	pair, err := abi.Pack(supplyOnBehalfOfFn.Outputs(), big.NewInt(974_471), big.NewInt(1_000_000))
 	require.NoError(t, err)
 	for name, decode := range map[string]func([]byte) (*ActionResult, error){
 		"decodeSupplyOnBehalfOf": DecodeSupplyOnBehalfOf,

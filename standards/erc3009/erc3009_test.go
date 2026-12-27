@@ -120,7 +120,7 @@ func (s *ERC3009Suite) SetupSuite() {
 	var salt [32]byte
 	copy(salt[:], core.Keccak256(fmt.Appendf(nil, "%s-%d", s.Salt, time.Now().UnixNano())).Bytes())
 	deployer := deploy.NewNicksDeployer(s.client)
-	deployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(bytecode, s.Constructor.Inputs, s.Args), salt)
+	deployment := deploy.NewDeterministicContractDeployment(deploy.NewContractDeployment(bytecode, s.Constructor.Inputs(), s.Args), salt)
 	deployTx, err := deployer.Deploy(s.ctx, bind.NewTransactOptions(s.relayerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), deploy.NewCreate2Request(factory, deployment))
 	s.Require().NoError(err)
 	deployHash, err := deployTx.Hash()

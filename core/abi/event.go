@@ -36,9 +36,9 @@ type EventParam struct {
 
 // Event describes a Solidity event and which inputs are indexed topics, and is read-only after NewEvent since the topic is cached.
 type Event struct {
-	Name      string
-	Inputs    []EventParam
-	Anonymous bool
+	name      string
+	inputs    []EventParam
+	anonymous bool
 
 	// set once by NewEvent for safe concurrent reads, and nil when Anonymous since there is no signature topic.
 	t0 *Topic
@@ -54,9 +54,9 @@ func NewEvent(name string, inputs []EventParam, anonymous bool) *Event {
 		}
 	}
 	e := &Event{
-		Name:      name,
-		Inputs:    params,
-		Anonymous: anonymous,
+		name:      name,
+		inputs:    params,
+		anonymous: anonymous,
 	}
 	if !anonymous {
 		t0 := e.computeTopic0()
@@ -65,14 +65,36 @@ func NewEvent(name string, inputs []EventParam, anonymous bool) *Event {
 	return e
 }
 
+// Name returns the event's name.
+func (e *Event) Name() string {
+	return e.name
+}
+
+// Inputs returns a deep copy of the parameters, so editing it leaves e unchanged.
+func (e *Event) Inputs() []EventParam {
+	if e.inputs == nil {
+		return nil
+	}
+	out := make([]EventParam, len(e.inputs))
+	for i := range e.inputs {
+		out[i] = EventParam{Type: e.inputs[i].Type.Clone(), Indexed: e.inputs[i].Indexed}
+	}
+	return out
+}
+
+// Anonymous reports whether e is anonymous, so topics[0] holds an indexed parameter instead of the signature topic.
+func (e *Event) Anonymous() bool {
+	return e.anonymous
+}
+
 // Signature returns the event's canonical signature, e.g.
 // "Transfer(address,address,uint256)" — indexed-ness doesn't affect it.
 func (e *Event) Signature() string {
-	names := make([]string, len(e.Inputs))
-	for i := range e.Inputs {
-		names[i] = e.Inputs[i].Type.String()
+	names := make([]string, len(e.inputs))
+	for i := range e.inputs {
+		names[i] = e.inputs[i].Type.String()
 	}
-	return e.Name + "(" + strings.Join(names, ",") + ")"
+	return e.name + "(" + strings.Join(names, ",") + ")"
 }
 
 // Topic0 returns topics[0]: keccak256(Signature()). Anonymous events have none
@@ -94,37 +116,37 @@ func (e *Event) Matches(topic0 Topic) bool {
 // Events sharing a signature can still differ here (ERC-20 vs ERC-721 Transfer), so extractors check it with Matches.
 func (e *Event) TopicCount() int {
 	n := 0
-	for _, in := range e.Inputs {
-		if in.Indexed {
+	for i := range e.inputs {
+		if e.inputs[i].Indexed {
 			n++
 		}
 	}
-	if !e.Anonymous {
+	if !e.anonymous {
 		n++
 	}
 	return n
 }
 
-// Decode decodes a log's topics and data by Inputs in declaration order, expecting Topic0() first unless anonymous.
+// Decode decodes a log's topics and data by the parameters in declaration order, expecting Topic0() first unless anonymous.
 // Indexed dynamic types (string, bytes, arrays, tuples) decode to their raw Topic hash, since keccak256 cannot be reversed.
 func (e *Event) Decode(topics []Topic, data []byte) ([]any, error) {
 	var tIdx int
-	if !e.Anonymous {
+	if !e.anonymous {
 		if len(topics) == 0 {
-			return nil, fmt.Errorf("%w: expected topics[0], got none", ErrByteLengthMismatch)
+			return nil, fmt.Errorf("%w: no topics[0]", ErrByteLengthMismatch)
 		}
 		if t, _ := e.Topic0(); topics[0] != t {
-			return nil, fmt.Errorf("%w: expected %x, got %x", ErrTopicMismatch, t, topics[0])
+			return nil, fmt.Errorf("%w: %x, not %x", ErrTopicMismatch, topics[0], t)
 		}
 		tIdx = 1
 	}
 
-	v := make([]any, len(e.Inputs))
+	v := make([]any, len(e.inputs))
 	var (
 		dTyp Types
 		dIdx []int
 	)
-	for i, p := range e.Inputs {
+	for i, p := range e.inputs {
 		if !p.Indexed {
 			dTyp = append(dTyp, p.Type)
 			dIdx = append(dIdx, i)
@@ -138,19 +160,19 @@ func (e *Event) Decode(topics []Topic, data []byte) ([]any, error) {
 		} else {
 			dv, err := decodeValue(p.Type, topics[tIdx][:])
 			if err != nil {
-				return nil, fmt.Errorf("abi: decode event %s: %w", e.Name, err)
+				return nil, fmt.Errorf("abi: decode event %s: %w", e.name, err)
 			}
 			v[i] = dv
 		}
 		tIdx++
 	}
 	if tIdx != len(topics) {
-		return nil, fmt.Errorf("%w: expected %d topics, got %d", ErrByteLengthMismatch, tIdx, len(topics))
+		return nil, fmt.Errorf("%w: %d topics, not %d", ErrByteLengthMismatch, len(topics), tIdx)
 	}
 
 	dataVals, err := Unpack(dTyp, data)
 	if err != nil {
-		return nil, fmt.Errorf("abi: decode event %s: %w", e.Name, err)
+		return nil, fmt.Errorf("abi: decode event %s: %w", e.name, err)
 	}
 	for i, idx := range dIdx {
 		v[idx] = dataVals[i]

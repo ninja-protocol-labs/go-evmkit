@@ -75,7 +75,7 @@ func FuzzQuoterWrapRevertErrorUnexpectedRevertBytesRoundTrip(f *testing.F) {
 
 	f.Fuzz(func(t *testing.T, inner []byte) {
 		outerSel := errUnexpectedRevertBytes.Selector()
-		outerArgs, err := abi.Pack(errUnexpectedRevertBytes.Inputs, inner)
+		outerArgs, err := abi.Pack(errUnexpectedRevertBytes.Inputs(), inner)
 		require.NoError(t, err)
 		revertData := append(outerSel[:], outerArgs...)
 		rpcErr := &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(revertData) + `"`)}
