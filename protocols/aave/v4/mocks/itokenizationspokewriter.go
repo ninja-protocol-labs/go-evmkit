@@ -10,6 +10,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/protocols/aave/v4"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc4626"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -47,6 +48,80 @@ type ITokenizationSpokeWriter_Expecter struct {
 
 func (_m *ITokenizationSpokeWriter) EXPECT() *ITokenizationSpokeWriter_Expecter {
 	return &ITokenizationSpokeWriter_Expecter{mock: &_m.Mock}
+}
+
+// Deposit provides a mock function for the type ITokenizationSpokeWriter
+func (_mock *ITokenizationSpokeWriter) Deposit(ctx context.Context, opts *bind.TransactOptions, req *erc4626.DepositRequest) (core.Transaction, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Deposit")
+	}
+
+	var r0 core.Transaction
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4626.DepositRequest) (core.Transaction, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4626.DepositRequest) core.Transaction); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(core.Transaction)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc4626.DepositRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// ITokenizationSpokeWriter_Deposit_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Deposit'
+type ITokenizationSpokeWriter_Deposit_Call struct {
+	*mock.Call
+}
+
+// Deposit is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.TransactOptions
+//   - req *erc4626.DepositRequest
+func (_e *ITokenizationSpokeWriter_Expecter) Deposit(ctx any, opts any, req any) *ITokenizationSpokeWriter_Deposit_Call {
+	return &ITokenizationSpokeWriter_Deposit_Call{Call: _e.mock.On("Deposit", ctx, opts, req)}
+}
+
+func (_c *ITokenizationSpokeWriter_Deposit_Call) Run(run func(ctx context.Context, opts *bind.TransactOptions, req *erc4626.DepositRequest)) *ITokenizationSpokeWriter_Deposit_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.TransactOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.TransactOptions)
+		}
+		var arg2 *erc4626.DepositRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc4626.DepositRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *ITokenizationSpokeWriter_Deposit_Call) Return(transaction core.Transaction, err error) *ITokenizationSpokeWriter_Deposit_Call {
+	_c.Call.Return(transaction, err)
+	return _c
+}
+
+func (_c *ITokenizationSpokeWriter_Deposit_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc4626.DepositRequest) (core.Transaction, error)) *ITokenizationSpokeWriter_Deposit_Call {
+	_c.Call.Return(run)
+	return _c
 }
 
 // DepositWithPermit provides a mock function for the type ITokenizationSpokeWriter
@@ -197,6 +272,80 @@ func (_c *ITokenizationSpokeWriter_DepositWithSig_Call) RunAndReturn(run func(ct
 	return _c
 }
 
+// Mint provides a mock function for the type ITokenizationSpokeWriter
+func (_mock *ITokenizationSpokeWriter) Mint(ctx context.Context, opts *bind.TransactOptions, req *erc4626.MintRequest) (core.Transaction, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Mint")
+	}
+
+	var r0 core.Transaction
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4626.MintRequest) (core.Transaction, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4626.MintRequest) core.Transaction); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(core.Transaction)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc4626.MintRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// ITokenizationSpokeWriter_Mint_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Mint'
+type ITokenizationSpokeWriter_Mint_Call struct {
+	*mock.Call
+}
+
+// Mint is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.TransactOptions
+//   - req *erc4626.MintRequest
+func (_e *ITokenizationSpokeWriter_Expecter) Mint(ctx any, opts any, req any) *ITokenizationSpokeWriter_Mint_Call {
+	return &ITokenizationSpokeWriter_Mint_Call{Call: _e.mock.On("Mint", ctx, opts, req)}
+}
+
+func (_c *ITokenizationSpokeWriter_Mint_Call) Run(run func(ctx context.Context, opts *bind.TransactOptions, req *erc4626.MintRequest)) *ITokenizationSpokeWriter_Mint_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.TransactOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.TransactOptions)
+		}
+		var arg2 *erc4626.MintRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc4626.MintRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *ITokenizationSpokeWriter_Mint_Call) Return(transaction core.Transaction, err error) *ITokenizationSpokeWriter_Mint_Call {
+	_c.Call.Return(transaction, err)
+	return _c
+}
+
+func (_c *ITokenizationSpokeWriter_Mint_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc4626.MintRequest) (core.Transaction, error)) *ITokenizationSpokeWriter_Mint_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // MintWithSig provides a mock function for the type ITokenizationSpokeWriter
 func (_mock *ITokenizationSpokeWriter) MintWithSig(ctx context.Context, opts *bind.TransactOptions, req *v4.TokenizedMintWithSigRequest) (core.Transaction, error) {
 	ret := _mock.Called(ctx, opts, req)
@@ -267,6 +416,80 @@ func (_c *ITokenizationSpokeWriter_MintWithSig_Call) Return(transaction core.Tra
 }
 
 func (_c *ITokenizationSpokeWriter_MintWithSig_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.TokenizedMintWithSigRequest) (core.Transaction, error)) *ITokenizationSpokeWriter_MintWithSig_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Redeem provides a mock function for the type ITokenizationSpokeWriter
+func (_mock *ITokenizationSpokeWriter) Redeem(ctx context.Context, opts *bind.TransactOptions, req *erc4626.RedeemRequest) (core.Transaction, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Redeem")
+	}
+
+	var r0 core.Transaction
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4626.RedeemRequest) (core.Transaction, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4626.RedeemRequest) core.Transaction); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(core.Transaction)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc4626.RedeemRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// ITokenizationSpokeWriter_Redeem_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Redeem'
+type ITokenizationSpokeWriter_Redeem_Call struct {
+	*mock.Call
+}
+
+// Redeem is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.TransactOptions
+//   - req *erc4626.RedeemRequest
+func (_e *ITokenizationSpokeWriter_Expecter) Redeem(ctx any, opts any, req any) *ITokenizationSpokeWriter_Redeem_Call {
+	return &ITokenizationSpokeWriter_Redeem_Call{Call: _e.mock.On("Redeem", ctx, opts, req)}
+}
+
+func (_c *ITokenizationSpokeWriter_Redeem_Call) Run(run func(ctx context.Context, opts *bind.TransactOptions, req *erc4626.RedeemRequest)) *ITokenizationSpokeWriter_Redeem_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.TransactOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.TransactOptions)
+		}
+		var arg2 *erc4626.RedeemRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc4626.RedeemRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *ITokenizationSpokeWriter_Redeem_Call) Return(transaction core.Transaction, err error) *ITokenizationSpokeWriter_Redeem_Call {
+	_c.Call.Return(transaction, err)
+	return _c
+}
+
+func (_c *ITokenizationSpokeWriter_Redeem_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc4626.RedeemRequest) (core.Transaction, error)) *ITokenizationSpokeWriter_Redeem_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -563,6 +786,80 @@ func (_c *ITokenizationSpokeWriter_UsePermitNonce_Call) Return(transaction core.
 }
 
 func (_c *ITokenizationSpokeWriter_UsePermitNonce_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *v4.TokenizationSpokeRequest) (core.Transaction, error)) *ITokenizationSpokeWriter_UsePermitNonce_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Withdraw provides a mock function for the type ITokenizationSpokeWriter
+func (_mock *ITokenizationSpokeWriter) Withdraw(ctx context.Context, opts *bind.TransactOptions, req *erc4626.WithdrawRequest) (core.Transaction, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Withdraw")
+	}
+
+	var r0 core.Transaction
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4626.WithdrawRequest) (core.Transaction, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.TransactOptions, *erc4626.WithdrawRequest) core.Transaction); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(core.Transaction)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.TransactOptions, *erc4626.WithdrawRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// ITokenizationSpokeWriter_Withdraw_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Withdraw'
+type ITokenizationSpokeWriter_Withdraw_Call struct {
+	*mock.Call
+}
+
+// Withdraw is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.TransactOptions
+//   - req *erc4626.WithdrawRequest
+func (_e *ITokenizationSpokeWriter_Expecter) Withdraw(ctx any, opts any, req any) *ITokenizationSpokeWriter_Withdraw_Call {
+	return &ITokenizationSpokeWriter_Withdraw_Call{Call: _e.mock.On("Withdraw", ctx, opts, req)}
+}
+
+func (_c *ITokenizationSpokeWriter_Withdraw_Call) Run(run func(ctx context.Context, opts *bind.TransactOptions, req *erc4626.WithdrawRequest)) *ITokenizationSpokeWriter_Withdraw_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.TransactOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.TransactOptions)
+		}
+		var arg2 *erc4626.WithdrawRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc4626.WithdrawRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *ITokenizationSpokeWriter_Withdraw_Call) Return(transaction core.Transaction, err error) *ITokenizationSpokeWriter_Withdraw_Call {
+	_c.Call.Return(transaction, err)
+	return _c
+}
+
+func (_c *ITokenizationSpokeWriter_Withdraw_Call) RunAndReturn(run func(ctx context.Context, opts *bind.TransactOptions, req *erc4626.WithdrawRequest) (core.Transaction, error)) *ITokenizationSpokeWriter_Withdraw_Call {
 	_c.Call.Return(run)
 	return _c
 }

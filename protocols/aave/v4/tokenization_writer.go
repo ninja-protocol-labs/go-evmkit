@@ -8,6 +8,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc4626"
 )
 
 var _ ITokenizationSpokeWriter = (*TokenizationSpokeWriter)(nil)
@@ -22,6 +23,10 @@ type ITokenizationSpokeWriter interface {
 	UseNonce(ctx context.Context, opts *bind.TransactOptions, req *UseNonceRequest) (core.Transaction, error)
 	UsePermitNonce(ctx context.Context, opts *bind.TransactOptions, req *TokenizationSpokeRequest) (core.Transaction, error)
 	RenounceAllowance(ctx context.Context, opts *bind.TransactOptions, req *RenounceAllowanceRequest) (core.Transaction, error)
+	Deposit(ctx context.Context, opts *bind.TransactOptions, req *erc4626.DepositRequest) (core.Transaction, error)
+	Mint(ctx context.Context, opts *bind.TransactOptions, req *erc4626.MintRequest) (core.Transaction, error)
+	Withdraw(ctx context.Context, opts *bind.TransactOptions, req *erc4626.WithdrawRequest) (core.Transaction, error)
+	Redeem(ctx context.Context, opts *bind.TransactOptions, req *erc4626.RedeemRequest) (core.Transaction, error)
 }
 
 // TokenizationSpokeWriter signs and sends TokenizationSpoke transactions over a Client.
@@ -209,6 +214,98 @@ func (w *TokenizationSpokeWriter) RenounceAllowance(ctx context.Context, opts *b
 	signed, err := bind.Transact(ctx, w.c, opts, req.Contract, calldata)
 	if err != nil {
 		return signed, fmt.Errorf("aavev4: renounceAllowance: %w", mapTokenizationRevertError(err))
+	}
+
+	return signed, nil
+}
+
+// Deposit sends deposit(assets, receiver) on req.Contract, pulling req.Assets from the signer, which must have approved req.Contract.
+func (w *TokenizationSpokeWriter) Deposit(ctx context.Context, opts *bind.TransactOptions, req *erc4626.DepositRequest) (core.Transaction, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev4: deposit: %w", err)
+	}
+
+	if opts != nil && !ops.BigIsZero(opts.Value) {
+		return nil, fmt.Errorf("aavev4: deposit: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
+
+	calldata, err := erc4626.EncodeDeposit(req.Assets, req.Receiver)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: deposit: %w", err)
+	}
+
+	signed, err := bind.Transact(ctx, w.c, opts, req.Contract, calldata)
+	if err != nil {
+		return signed, fmt.Errorf("aavev4: deposit: %w", mapTokenizationRevertError(err))
+	}
+
+	return signed, nil
+}
+
+// Mint sends mint(shares, receiver) on req.Contract, pulling the asset cost from the signer, which must have approved req.Contract.
+func (w *TokenizationSpokeWriter) Mint(ctx context.Context, opts *bind.TransactOptions, req *erc4626.MintRequest) (core.Transaction, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev4: mint: %w", err)
+	}
+
+	if opts != nil && !ops.BigIsZero(opts.Value) {
+		return nil, fmt.Errorf("aavev4: mint: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
+
+	calldata, err := erc4626.EncodeMint(req.Shares, req.Receiver)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: mint: %w", err)
+	}
+
+	signed, err := bind.Transact(ctx, w.c, opts, req.Contract, calldata)
+	if err != nil {
+		return signed, fmt.Errorf("aavev4: mint: %w", mapTokenizationRevertError(err))
+	}
+
+	return signed, nil
+}
+
+// Withdraw sends withdraw(assets, receiver, owner) on req.Contract, signed as req.Owner or as a share spender.
+func (w *TokenizationSpokeWriter) Withdraw(ctx context.Context, opts *bind.TransactOptions, req *erc4626.WithdrawRequest) (core.Transaction, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev4: withdraw: %w", err)
+	}
+
+	if opts != nil && !ops.BigIsZero(opts.Value) {
+		return nil, fmt.Errorf("aavev4: withdraw: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
+
+	calldata, err := erc4626.EncodeWithdraw(req.Assets, req.Receiver, req.Owner)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: withdraw: %w", err)
+	}
+
+	signed, err := bind.Transact(ctx, w.c, opts, req.Contract, calldata)
+	if err != nil {
+		return signed, fmt.Errorf("aavev4: withdraw: %w", mapTokenizationRevertError(err))
+	}
+
+	return signed, nil
+}
+
+// Redeem sends redeem(shares, receiver, owner) on req.Contract, signed as req.Owner or as a share spender.
+func (w *TokenizationSpokeWriter) Redeem(ctx context.Context, opts *bind.TransactOptions, req *erc4626.RedeemRequest) (core.Transaction, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev4: redeem: %w", err)
+	}
+
+	if opts != nil && !ops.BigIsZero(opts.Value) {
+		return nil, fmt.Errorf("aavev4: redeem: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
+
+	calldata, err := erc4626.EncodeRedeem(req.Shares, req.Receiver, req.Owner)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: redeem: %w", err)
+	}
+
+	signed, err := bind.Transact(ctx, w.c, opts, req.Contract, calldata)
+	if err != nil {
+		return signed, fmt.Errorf("aavev4: redeem: %w", mapTokenizationRevertError(err))
 	}
 
 	return signed, nil

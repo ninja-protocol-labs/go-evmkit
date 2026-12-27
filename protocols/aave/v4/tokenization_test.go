@@ -5,6 +5,7 @@ import (
 	"errors"
 	"math/big"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -492,6 +493,34 @@ func (s *TokenizationSpokeSuite) Test04RevertsMapToSentinels() {
 	rpcErr, isRPC := errors.AsType[*rpc.ResponseError](err)
 	s.Require().True(isRPC && rpcErr.Reverted(), "deposit without asset or allowance: %v", err)
 	s.T().Logf("\tfully valid deposit intent without asset or allowance -> asset transfer revert %v", err)
+
+	out, err = s.ts.CallRedeem(ctx, opts, erc4626.NewRedeemRequest(vault, one, s.stranger, s.stranger))
+	s.Require().Nil(out)
+	s.Require().ErrorIs(err, erc20.ErrInsufficientBalance)
+	s.Require().ErrorContains(err, "aavev4: callRedeem: ")
+	s.T().Logf("\tredeem of 1 share the caller does not hold -> %v", err)
+
+	out, err = s.ts.CallWithdraw(ctx, opts, erc4626.NewWithdrawRequest(vault, one, s.stranger, s.stranger))
+	s.Require().Nil(out)
+	s.Require().ErrorIs(err, erc20.ErrInsufficientBalance)
+	s.Require().ErrorContains(err, "aavev4: callWithdraw: ")
+	s.T().Logf("\twithdraw of 1 asset unit without shares -> %v", err)
+
+	out, err = s.ts.CallDeposit(ctx, opts, erc4626.NewDepositRequest(vault, one, s.stranger))
+	s.Require().Nil(out)
+	plain := strings.TrimPrefix(err.Error(), "aavev4: callDeposit: ")
+	s.Require().NotEqual(err.Error(), plain)
+	out, err = s.ts.CallDepositWithPermit(ctx, opts, NewDepositWithPermitRequest(vault, one, s.stranger, later, sig))
+	s.Require().Nil(out)
+	withPermit := strings.TrimPrefix(err.Error(), "aavev4: callDepositWithPermit: ")
+	s.Require().NotEqual(err.Error(), withPermit)
+	s.Require().Equal(plain, withPermit)
+	s.T().Logf("\tdeposit and depositWithPermit (permit ignored) without asset or allowance -> both %s", plain)
+
+	out, err = s.ts.CallDeposit(ctx, bind.NewCallOptions().WithBlock(s.opts.Block), erc4626.NewDepositRequest(vault, one, s.stranger))
+	s.Require().Nil(out)
+	s.Require().ErrorIs(err, bind.ErrInvalidRequest)
+	s.T().Logf("\tdeposit simulation without From -> %v", err)
 
 	permit := erc2612.NewPermit(s.stranger, s.stranger, one, big.NewInt(0), past)
 	psig, err := permit.Sign(domain, s.strangerKey)
