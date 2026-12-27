@@ -1,0 +1,203 @@
+{
+  "sources": [
+    {
+      "name": "chainlink-ccip",
+      "repo": "https://github.com/smartcontractkit/chainlink-ccip",
+      "ref": "contracts-ccip-v2.0.0",
+      "commit": "c2c125c27f056db2e98d21501922b6eff5750f36",
+      "root": "chains/evm/contracts",
+      "path": "",
+      "note": "MIT libraries and interfaces only; Router, OnRamp, OffRamp, FeeQuoter, TokenPool, RateLimiter and TokenAdminRegistry are BUSL-1.1 and not vendored"
+    },
+    {
+      "name": "openzeppelin-contracts",
+      "repo": "https://github.com/OpenZeppelin/openzeppelin-contracts",
+      "ref": "v5.3.0",
+      "commit": "e4f70216d759d8e6a64144a9e1f7bbeed78e7079",
+      "root": "contracts",
+      "path": "deps/openzeppelin",
+      "via": "chainlink-ccip @openzeppelin/contracts@5.3.0 imports"
+    },
+    {
+      "name": "go-evmkit",
+      "repo": "https://github.com/ninja-protocol-labs/go-evmkit",
+      "ref": "develop",
+      "commit": "bcb6cee",
+      "root": "",
+      "path": "",
+      "note": "repo-authored: minimal interfaces written from the BUSL-1.1 OnRamp, OffRamp, Router, TokenPool, RateLimiter, FeeQuoter and TokenAdminRegistry sources at the chainlink-ccip commit above, and the CCIPReceiverMock test receiver"
+    }
+  ],
+  "rewrites": [
+    {
+      "from": "@openzeppelin/contracts@5.3.0/",
+      "to": "deps/openzeppelin/",
+      "scope": "import paths only, written relative to the importing file"
+    }
+  ],
+  "compiler": {
+    "solc": "0.8.26",
+    "evm": "paris",
+    "bytecodeHash": "none",
+    "remappings": [],
+    "profiles": [
+      {
+        "name": "default",
+        "optimizerRuns": 200,
+        "viaIR": false
+      }
+    ]
+  },
+  "files": [
+    {
+      "path": "deps/openzeppelin/token/ERC20/IERC20.sol",
+      "source": "openzeppelin-contracts",
+      "sha256": "30edf7394bab78d48b7db3a059248e1ea7c2c77d2ec0e37a13bb91415aafbe5a",
+      "rewritten": false
+    },
+    {
+      "path": "deps/openzeppelin/utils/introspection/IERC165.sol",
+      "source": "openzeppelin-contracts",
+      "sha256": "7c5c3f98ab876991e7dd34b84d41137e836306eb9f36f6386a631f5be3f5d6d4",
+      "rewritten": false
+    },
+    {
+      "path": "interfaces/IAny2EVMMessageReceiver.sol",
+      "source": "chainlink-ccip",
+      "sha256": "a2e161a2c241a5e0a1807bdf908d47eb8527f349bc2f56c6fbcc6bcf2c3ba4c2",
+      "rewritten": false
+    },
+    {
+      "path": "interfaces/IAny2EVMMessageReceiverV2.sol",
+      "source": "chainlink-ccip",
+      "sha256": "c88f880ca2f90f587683f703d9fb927380c95ec812962d6a907b1298c946ada6",
+      "rewritten": false
+    },
+    {
+      "path": "interfaces/ICCIPRouterViews.sol",
+      "source": "go-evmkit",
+      "sha256": "c355aa5772738725a04b7cf1f9e9c4eb30c39586a1255d62d25a752312c247a6",
+      "rewritten": false
+    },
+    {
+      "path": "interfaces/IEVM2AnyOnRampClient.sol",
+      "source": "chainlink-ccip",
+      "sha256": "4e2366fd122e9c766d8bad973f5f819b7b6789c698205296ba9fdc67d1a78589",
+      "rewritten": true
+    },
+    {
+      "path": "interfaces/IFeeQuoter.sol",
+      "source": "chainlink-ccip",
+      "sha256": "2e7deebf1250acfdfb656814601af98e6b7fa279cd2daf8b35c36daf6cb1e356",
+      "rewritten": false
+    },
+    {
+      "path": "interfaces/IFeeQuoterErrors.sol",
+      "source": "go-evmkit",
+      "sha256": "f2ec5441f9d2e7e65e4a80b26dcd341fffd0bfd2fa74782518574ce9f1ddfb42",
+      "rewritten": false
+    },
+    {
+      "path": "interfaces/IOffRampV2.sol",
+      "source": "go-evmkit",
+      "sha256": "a72432721c84426e63f88bd50bde3725d605edc3c251909054932b5e8c7a8a3a",
+      "rewritten": false
+    },
+    {
+      "path": "interfaces/IOnRampV2.sol",
+      "source": "go-evmkit",
+      "sha256": "f46e90c24710cd673cb053196dd112b8c21080df78420a8b90ba630c947111b7",
+      "rewritten": false
+    },
+    {
+      "path": "interfaces/IPool.sol",
+      "source": "chainlink-ccip",
+      "sha256": "d421090f85537b30fbf35bb1063496b3f23f40bc4327de84d61726c1cfd7ef93",
+      "rewritten": true
+    },
+    {
+      "path": "interfaces/IPoolV2.sol",
+      "source": "chainlink-ccip",
+      "sha256": "b0807b4b1f71700aea668ab273c90e9d833e4aa8839f20c6c03fc2a6f8a8171c",
+      "rewritten": true
+    },
+    {
+      "path": "interfaces/IRouter.sol",
+      "source": "chainlink-ccip",
+      "sha256": "8587799ce065559b3d8453f8debda485bf6049aaa59133662027f27200fa4bfe",
+      "rewritten": false
+    },
+    {
+      "path": "interfaces/IRouterClient.sol",
+      "source": "chainlink-ccip",
+      "sha256": "05fc882e5af0dfc2840d99ed887b5c405cf555525cc8d1329787dac369dff1e3",
+      "rewritten": false
+    },
+    {
+      "path": "interfaces/ITokenAdminRegistry.sol",
+      "source": "chainlink-ccip",
+      "sha256": "7cc4f688392b3be7a1beaf182b6a5c54b814ccaab5e2a3df9cd11136631589f0",
+      "rewritten": false
+    },
+    {
+      "path": "interfaces/ITokenAdminRegistryViews.sol",
+      "source": "go-evmkit",
+      "sha256": "e16e90cf1a4ab7a34b940d11d0cbac82f14f24cb783566ef856411673f7f446d",
+      "rewritten": false
+    },
+    {
+      "path": "interfaces/ITokenPoolViews.sol",
+      "source": "go-evmkit",
+      "sha256": "61538fe2f214f2ba9e5d97aa3bec95463ec2678349afc5905a2c2815a9b187ab",
+      "rewritten": false
+    },
+    {
+      "path": "interfaces/IWrappedNative.sol",
+      "source": "chainlink-ccip",
+      "sha256": "d091187f98a525d73350c59263ea2a84677a6225203e9e5039e2f132a38cfa07",
+      "rewritten": true
+    },
+    {
+      "path": "libraries/Client.sol",
+      "source": "chainlink-ccip",
+      "sha256": "9a8b02a4cf05f2a6a75287fb37f3a271404ccb477af0da001ac7b93835ad39cd",
+      "rewritten": false
+    },
+    {
+      "path": "libraries/ExtraArgsCodec.sol",
+      "source": "chainlink-ccip",
+      "sha256": "4271d34363c4ee6e31d0947bf2ccd527277dde8ec8b328e1cfc420f054362d72",
+      "rewritten": false
+    },
+    {
+      "path": "libraries/FinalityCodec.sol",
+      "source": "chainlink-ccip",
+      "sha256": "63f2946a751b31a8435069fe2cf36aa704d5dd31ec18f42fb41ab9b4fdedba08",
+      "rewritten": false
+    },
+    {
+      "path": "libraries/Internal.sol",
+      "source": "chainlink-ccip",
+      "sha256": "0f7903764165822d712618b39f14e480df5c130ccede527f565deb43e4c2f11a",
+      "rewritten": false
+    },
+    {
+      "path": "libraries/MessageV1Codec.sol",
+      "source": "chainlink-ccip",
+      "sha256": "6a0f516db26a97c57fa2d545367c9ff3903a3f1ee45432e241a55a39386d0356",
+      "rewritten": false
+    },
+    {
+      "path": "libraries/Pool.sol",
+      "source": "chainlink-ccip",
+      "sha256": "5fa5d4ff96859dadeba0283b80723a0fe8c79b86b7f3dc6e292994e4f98e020c",
+      "rewritten": false
+    },
+    {
+      "path": "mocks/CCIPReceiverMock.sol",
+      "source": "go-evmkit",
+      "sha256": "68fc5ab952d396e71e2b62a7f6c056f0210a101d304d1ad7d199a41f1a6f2d21",
+      "rewritten": true
+    }
+  ]
+}
