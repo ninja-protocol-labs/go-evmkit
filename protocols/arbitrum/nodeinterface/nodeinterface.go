@@ -68,9 +68,9 @@ func GasEstimateL1ComponentElement(id string, opts *bind.CallOptions, req *GasEs
 		}
 	}
 	args := rpc.NewCallArgs(from, value, encoding.Hex.EncodePrefixed(calldata)).WithTo(req.Contract.String())
-	block := opts.Block
-	if block == "" {
-		block = rpc.BlockTagLatest
+	block, err := opts.BlockParam()
+	if err != nil {
+		return rpc.Element{}, fmt.Errorf("nodeinterface: gasEstimateL1Component: %w", err)
 	}
 
 	*result = GasEstimateL1Component{}

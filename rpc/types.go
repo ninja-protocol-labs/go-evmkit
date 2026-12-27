@@ -1,6 +1,12 @@
 package rpc
 
-import "github.com/ninja-protocol-labs/go-evmkit/core"
+import (
+	"fmt"
+
+	"github.com/ninja-protocol-labs/go-evmkit/core"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
+	"github.com/ninja-protocol-labs/go-evmkit/core/types"
+)
 
 // CallArgs is the transaction object eth_call, eth_estimateGas, eth_createAccessList and eth_simulateV1 take; empty fields are omitted.
 type CallArgs struct {
@@ -72,4 +78,48 @@ func (a *CallArgs) WithAccessList(az core.AccessList) *CallArgs {
 func (a *CallArgs) WithAuthorizationList(az core.AuthorizationList) *CallArgs {
 	a.AuthorizationList = az
 	return a
+}
+
+// BlockRef is an EIP-1898 block object naming a block by number or tag, or by hash, where with RequireCanonical a non-canonical or unknown hash makes the node return an error, surfaced as *ResponseError.
+type BlockRef struct {
+	BlockNumber      string `json:"blockNumber,omitempty"`
+	BlockHash        string `json:"blockHash,omitempty"`
+	RequireCanonical bool   `json:"requireCanonical,omitzero"`
+}
+
+// NewCanonicalBlockRef returns a BlockRef for hash that the node must find on the canonical chain.
+func NewCanonicalBlockRef(hash string) *BlockRef {
+	return &BlockRef{
+		BlockHash:        hash,
+		RequireCanonical: true,
+	}
+}
+
+// Validate checks that r names exactly one block, by a tag or hex number or by a 32-byte hash, and sets RequireCanonical only with a hash.
+func (r *BlockRef) Validate() error {
+	if r == nil {
+		return fmt.Errorf("%w: block ref is nil", core.ErrInvalidRequest)
+	}
+	if r.BlockNumber != "" && r.BlockHash != "" {
+		return fmt.Errorf("%w: block ref sets both blockNumber and blockHash", core.ErrInvalidRequest)
+	}
+	if r.BlockNumber == "" && r.BlockHash == "" {
+		return fmt.Errorf("%w: block ref sets neither blockNumber nor blockHash", core.ErrInvalidRequest)
+	}
+	if r.BlockHash != "" && !ops.IsHexBytes(r.BlockHash, types.HashLength) {
+		return fmt.Errorf("%w: blockHash %q is not a 32-byte hex hash", core.ErrInvalidRequest, r.BlockHash)
+	}
+	if r.BlockNumber != "" {
+		switch r.BlockNumber {
+		case BlockTagEarliest, BlockTagLatest, BlockTagPending, BlockTagSafe, BlockTagFinalized:
+		default:
+			if !ops.IsHexUint[uint64](r.BlockNumber) {
+				return fmt.Errorf("%w: blockNumber %q is neither a block tag nor a hex number", core.ErrInvalidRequest, r.BlockNumber)
+			}
+		}
+	}
+	if r.RequireCanonical && r.BlockHash == "" {
+		return fmt.Errorf("%w: requireCanonical needs blockHash", core.ErrInvalidRequest)
+	}
+	return nil
 }

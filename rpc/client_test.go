@@ -419,6 +419,54 @@ func TestResponseErrorRevertData(t *testing.T) {
 	}
 }
 
+func TestBlockRefMarshalsEIP1898Object(t *testing.T) {
+	hash := "0x88e96d4537bea4d9c05d12549907b32561d3bf31f45aae734cdc119f13406cb6"
+	out, err := json.Marshal(NewCanonicalBlockRef(hash))
+	require.NoError(t, err)
+	require.JSONEq(t, `{"blockHash":"`+hash+`","requireCanonical":true}`, string(out))
+
+	out, err = json.Marshal(&BlockRef{BlockHash: hash})
+	require.NoError(t, err)
+	require.JSONEq(t, `{"blockHash":"`+hash+`"}`, string(out))
+
+	out, err = json.Marshal(&BlockRef{BlockNumber: "0x1b4"})
+	require.NoError(t, err)
+	require.JSONEq(t, `{"blockNumber":"0x1b4"}`, string(out))
+
+	out, err = json.Marshal(ETHCall("call", NewCallArgs("", "", "0x01").WithTo("0x1111111111111111111111111111111111111111"), NewCanonicalBlockRef(hash), nil, nil).Params)
+	require.NoError(t, err)
+	require.JSONEq(t, `[{"to":"0x1111111111111111111111111111111111111111","data":"0x01"},{"blockHash":"`+hash+`","requireCanonical":true}]`, string(out))
+
+	out, err = json.Marshal(ETHGetBalance("balance", "0x1111111111111111111111111111111111111111", hash, nil).Params)
+	require.NoError(t, err)
+	require.JSONEq(t, `["0x1111111111111111111111111111111111111111","`+hash+`"]`, string(out))
+}
+
+func TestBlockRefValidateRejects(t *testing.T) {
+	hash := "0x88e96d4537bea4d9c05d12549907b32561d3bf31f45aae734cdc119f13406cb6"
+	tests := []struct {
+		ref *BlockRef
+		msg string
+	}{
+		{&BlockRef{}, "sets neither blockNumber nor blockHash"},
+		{&BlockRef{BlockNumber: "0x1", BlockHash: hash}, "sets both blockNumber and blockHash"},
+		{&BlockRef{BlockHash: "0x1234"}, `blockHash "0x1234" is not a 32-byte hex hash`},
+		{&BlockRef{BlockNumber: "Latest"}, `blockNumber "Latest" is neither a block tag nor a hex number`},
+		{&BlockRef{BlockNumber: "0x1", RequireCanonical: true}, "requireCanonical needs blockHash"},
+		{&BlockRef{BlockNumber: BlockTagLatest, RequireCanonical: true}, "requireCanonical needs blockHash"},
+	}
+	for _, tc := range tests {
+		err := tc.ref.Validate()
+		require.ErrorIs(t, err, core.ErrInvalidRequest, tc.msg)
+		require.ErrorContains(t, err, tc.msg)
+	}
+	var ref *BlockRef
+	require.ErrorIs(t, ref.Validate(), core.ErrInvalidRequest)
+	require.ErrorContains(t, ref.Validate(), "block ref is nil")
+	require.NoError(t, (&BlockRef{BlockNumber: BlockTagSafe}).Validate())
+	require.NoError(t, (&BlockRef{BlockNumber: "0x0"}).Validate())
+}
+
 func TestClientErrorsHideURLPathAndQuery(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
 	host := strings.TrimPrefix(srv.URL, "http://")

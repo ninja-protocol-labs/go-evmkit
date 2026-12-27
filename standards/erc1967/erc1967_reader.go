@@ -192,9 +192,9 @@ func (r *ERC1967Reader) readSlotAddress(ctx context.Context, opts *bind.CallOpti
 	if opts.StateOverride != nil {
 		return nil, fmt.Errorf("%w: eth_getStorageAt takes no state override", bind.ErrInvalidOptions)
 	}
-	block := opts.Block
-	if block == "" {
-		block = rpc.BlockTagLatest
+	block, err := opts.BlockParam()
+	if err != nil {
+		return nil, err
 	}
 
 	var raw string

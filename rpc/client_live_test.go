@@ -912,3 +912,59 @@ func (s *ClientSuite) Test40BlockHashSelectsTheSameStateAsNumber() {
 		s.T().Logf("\t%s: number and hash agree (%d chars), unknown hash: code %d %q", r.name, len(byNumber), re.Code, re.Message)
 	}
 }
+
+func (s *ClientSuite) Test41CanonicalBlockRefSelectsTheSameStateAsNumber() {
+	ref := NewCanonicalBlockRef(s.blockHash)
+	getBlockNumber := "0x42cbb15c"
+
+	var callByNumber, callByRef string
+	s.Require().NoError(s.client.Call(s.T().Context(), ETHCall(uuid.New().String(), NewCallArgs("", "", getBlockNumber).WithTo(s.MulticallHex), s.blockNumber, nil, &callByNumber)))
+	s.Require().NoError(s.client.Call(s.T().Context(), ETHCall(uuid.New().String(), NewCallArgs("", "", getBlockNumber).WithTo(s.MulticallHex), ref, nil, &callByRef)))
+	s.Require().Equal(callByNumber, callByRef)
+
+	var balanceByNumber, balanceByRef string
+	s.Require().NoError(s.client.Call(s.T().Context(), ETHGetBalance(uuid.New().String(), s.userFrom, s.blockNumber, &balanceByNumber)))
+	s.Require().NoError(s.client.Call(s.T().Context(), ETHGetBalance(uuid.New().String(), s.userFrom, ref, &balanceByRef)))
+	s.Require().Equal(balanceByNumber, balanceByRef)
+
+	var codeByNumber, codeByRef string
+	s.Require().NoError(s.client.Call(s.T().Context(), ETHGetCode(uuid.New().String(), s.MulticallHex, s.blockNumber, &codeByNumber)))
+	s.Require().NoError(s.client.Call(s.T().Context(), ETHGetCode(uuid.New().String(), s.MulticallHex, ref, &codeByRef)))
+	s.Require().Equal(codeByNumber, codeByRef)
+
+	var slotByNumber, slotByRef string
+	s.Require().NoError(s.client.Call(s.T().Context(), ETHGetStorageAt(uuid.New().String(), s.MulticallHex, "0x0", s.blockNumber, &slotByNumber)))
+	s.Require().NoError(s.client.Call(s.T().Context(), ETHGetStorageAt(uuid.New().String(), s.MulticallHex, "0x0", ref, &slotByRef)))
+	s.Require().Equal(slotByNumber, slotByRef)
+
+	var nonceByNumber, nonceByRef string
+	s.Require().NoError(s.client.Call(s.T().Context(), ETHGetTransactionCount(uuid.New().String(), s.userFrom, s.blockNumber, &nonceByNumber)))
+	s.Require().NoError(s.client.Call(s.T().Context(), ETHGetTransactionCount(uuid.New().String(), s.userFrom, ref, &nonceByRef)))
+	s.Require().Equal(nonceByNumber, nonceByRef)
+
+	var gasByNumber, gasByRef string
+	transfer := NewCallArgs(s.userFrom, "0x0", "0x").WithTo(s.userFrom)
+	s.Require().NoError(s.client.Call(s.T().Context(), ETHEstimateGas(uuid.New().String(), transfer, s.blockNumber, nil, &gasByNumber)))
+	s.Require().NoError(s.client.Call(s.T().Context(), ETHEstimateGas(uuid.New().String(), transfer, ref, nil, &gasByRef)))
+	s.Require().Equal(gasByNumber, gasByRef)
+
+	s.T().Logf("Client chain %d Test41CanonicalBlockRefSelectsTheSameStateAsNumber Result", s.ChainID)
+	s.T().Logf("\tblock %s (%s) as {blockHash, requireCanonical: true}", s.blockNumber, s.blockHash)
+	s.T().Logf("\teth_call getBlockNumber %s, balance of %s %s, nonce %s", callByRef, s.userFrom, balanceByRef, nonceByRef)
+	s.T().Logf("\tMulticall code %d chars, slot 0 %s, self-transfer gas %s", len(codeByRef), slotByRef, gasByRef)
+}
+
+func (s *ClientSuite) Test42UnknownHashWithRequireCanonicalIsResponseError() {
+	unknown := "0x" + strings.Repeat("ab", 32)
+	var strict string
+
+	err := s.client.Call(s.T().Context(), ETHGetBalance(uuid.New().String(), s.MulticallHex, NewCanonicalBlockRef(unknown), &strict))
+	re, ok := errors.AsType[*ResponseError](err)
+	s.Require().True(ok, "%v", err)
+	s.Require().False(re.Reverted(), "code %d, message %q", re.Code, re.Message)
+	s.Require().NotEqual(CodeInvalidParams, re.Code, "the node must accept the block object")
+	s.Require().Empty(strict)
+
+	s.T().Logf("Client chain %d Test42UnknownHashWithRequireCanonicalIsResponseError Result", s.ChainID)
+	s.T().Logf("\thash %s with requireCanonical: code %d, message %q", unknown, re.Code, re.Message)
+}

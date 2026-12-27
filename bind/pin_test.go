@@ -187,6 +187,35 @@ func TestPinBlockHashRejects(t *testing.T) {
 	}
 }
 
+func TestPinsKeepRequireCanonical(t *testing.T) {
+	hash := types.MustNewHashFromHex("0x88e96d4537bea4d9c05d12549907b32561d3bf31f45aae734cdc119f13406cb6")
+	cli := mocks.NewClient(t)
+	cli.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		require.Equal(t, rpc.MethodETHGetBlockByNumber, e.Method)
+		*e.Result.(*core.Block) = core.Block{Number: 437, Hash: hash}
+		return nil
+	}).Once()
+	pinned, err := PinBlockHash(t.Context(), cli, NewCallOptions().WithRequireCanonical())
+	require.NoError(t, err)
+	require.Equal(t, hash.String(), pinned.Block)
+	require.True(t, pinned.RequireCanonical)
+	b, err := pinned.BlockParam()
+	require.NoError(t, err)
+	require.Equal(t, rpc.NewCanonicalBlockRef(hash.String()), b)
+
+	pinned, err = PinBlock(t.Context(), mocks.NewClient(t), NewCallOptions().WithBlock(hash.String()).WithRequireCanonical())
+	require.NoError(t, err)
+	require.Equal(t, hash.String(), pinned.Block)
+	require.True(t, pinned.RequireCanonical)
+
+	for _, tag := range []string{"", rpc.BlockTagLatest, rpc.BlockTagSafe, "0x1b4"} {
+		pinned, err = PinBlock(t.Context(), mocks.NewClient(t), NewCallOptions().WithBlock(tag).WithRequireCanonical())
+		require.Nil(t, pinned, tag)
+		require.ErrorIs(t, err, ErrInvalidOptions, tag)
+		require.ErrorContains(t, err, "bind: pinBlock: invalid options: requireCanonical needs a block hash, so pin with PinBlockHash", tag)
+	}
+}
+
 func TestPinBlockHashRPCFailures(t *testing.T) {
 	boom := errors.New("dial tcp: refused")
 	cli := mocks.NewClient(t)

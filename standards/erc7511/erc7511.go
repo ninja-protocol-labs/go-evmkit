@@ -42,9 +42,9 @@ func GetCloneElement(id string, opts *bind.CallOptions, req *GetCloneRequest, re
 		return rpc.Element{}, fmt.Errorf("erc7511: getClone: %w: eth_getCode takes no state override", bind.ErrInvalidOptions)
 	}
 
-	block := opts.Block
-	if block == "" {
-		block = rpc.BlockTagLatest
+	block, err := opts.BlockParam()
+	if err != nil {
+		return rpc.Element{}, fmt.Errorf("erc7511: getClone: %w", err)
 	}
 
 	*result = Clone{}

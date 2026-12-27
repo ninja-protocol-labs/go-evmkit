@@ -71,9 +71,9 @@ func (r *NodeInterfaceReader) EstimateRetryableTicket(ctx context.Context, opts 
 		}
 	}
 	args := rpc.NewCallArgs("", value, encoding.Hex.EncodePrefixed(calldata)).WithTo(req.Contract.String())
-	block := opts.Block
-	if block == "" {
-		block = rpc.BlockTagLatest
+	block, err := opts.BlockParam()
+	if err != nil {
+		return 0, fmt.Errorf("nodeinterface: estimateRetryableTicket: %w", err)
 	}
 
 	var gasHex string

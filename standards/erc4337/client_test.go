@@ -992,9 +992,17 @@ func TestEstimateUserOperationGasFlows(t *testing.T) {
 				op.Factory = factory
 				op.FactoryData = []byte{0x5f, 0xbf, 0xb9, 0xcf}
 			}
-			calls := 0
+			calls, heads := 0, 0
+			head := uint64(0x20)
 			c := mocks.NewClient(t)
 			c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+				n := head
+				head++
+				if e.Method == rpc.MethodETHBlockNumber {
+					heads++
+					*e.Result.(*string) = encoding.Hex.EncodeUint64(n)
+					return nil
+				}
 				calls++
 				params, ok := e.Params.([]any)
 				require.True(t, ok)
@@ -1002,6 +1010,7 @@ func TestEstimateUserOperationGasFlows(t *testing.T) {
 				case rpc.MethodETHCall:
 					require.Equal(t, 1, calls)
 					require.Len(t, params, 3)
+					require.Equal(t, "0x20", params[1])
 					override, err := json.Marshal(params[2])
 					require.NoError(t, err)
 					require.Contains(t, string(override), `"0x4337084d9e255ff0702461cf8895ce9e3b5ff108":{"code":"0x608060405260043610`)
@@ -1079,8 +1088,10 @@ func TestEstimateUserOperationGasFlows(t *testing.T) {
 				return fmt.Errorf("unexpected method %s", e.Method)
 			})
 
-			opts := bind.NewCallOptions().WithBlock("0x20").WithFrom(sender).WithStateOverride(designator)
+			opts := bind.NewCallOptions().WithFrom(sender).WithStateOverride(designator)
 			got, err := NewEntryPointSimulatorReader(c).EstimateUserOperationGas(t.Context(), opts, NewEstimateUserOperationGasRequest(DefaultEntryPointV08, op, nil, true))
+			require.Equal(t, 1, heads)
+			require.Empty(t, opts.Block)
 			after, marshalErr := json.Marshal(designator)
 			require.NoError(t, marshalErr)
 			require.Equal(t, string(callerOverride), string(after))

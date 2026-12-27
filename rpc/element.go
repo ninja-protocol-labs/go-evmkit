@@ -196,8 +196,8 @@ func ETHBlockNumber(id string, result *string) Element {
 	}
 }
 
-// ETHGetBalance builds the eth_getBalance element.
-func ETHGetBalance(id string, address, block string, result *string) Element {
+// ETHGetBalance builds the eth_getBalance element; block is a tag, hex number or hash string, or a *BlockRef.
+func ETHGetBalance(id string, address string, block any, result *string) Element {
 	return Element{
 		ID:     id,
 		Method: MethodETHGetBalance,
@@ -206,8 +206,8 @@ func ETHGetBalance(id string, address, block string, result *string) Element {
 	}
 }
 
-// ETHGetCode builds the eth_getCode element.
-func ETHGetCode(id string, address, block string, result *string) Element {
+// ETHGetCode builds the eth_getCode element; block is a tag, hex number or hash string, or a *BlockRef.
+func ETHGetCode(id string, address string, block any, result *string) Element {
 	return Element{
 		ID:     id,
 		Method: MethodETHGetCode,
@@ -216,8 +216,8 @@ func ETHGetCode(id string, address, block string, result *string) Element {
 	}
 }
 
-// ETHCall builds the eth_call element; a nil override omits the third argument.
-func ETHCall(id string, args *CallArgs, block string, override *StateOverride, result *string) Element {
+// ETHCall builds the eth_call element, where block is a tag, hex number or hash string, or a *BlockRef, and a nil override omits the third argument.
+func ETHCall(id string, args *CallArgs, block any, override *StateOverride, result *string) Element {
 	params := []any{args, block}
 	if override != nil {
 		params = append(params, override)
@@ -230,8 +230,8 @@ func ETHCall(id string, args *CallArgs, block string, override *StateOverride, r
 	}
 }
 
-// ETHEstimateGas builds the eth_estimateGas element; a nil override omits the third argument.
-func ETHEstimateGas(id string, args *CallArgs, block string, override *StateOverride, result *string) Element {
+// ETHEstimateGas builds the eth_estimateGas element, where block is a tag, hex number or hash string, or a *BlockRef, and a nil override omits the third argument.
+func ETHEstimateGas(id string, args *CallArgs, block any, override *StateOverride, result *string) Element {
 	params := []any{args, block}
 	if override != nil {
 		params = append(params, override)
@@ -244,8 +244,8 @@ func ETHEstimateGas(id string, args *CallArgs, block string, override *StateOver
 	}
 }
 
-// ETHGetTransactionCount builds the eth_getTransactionCount element.
-func ETHGetTransactionCount(id string, address, block string, result *string) Element {
+// ETHGetTransactionCount builds the eth_getTransactionCount element; block is a tag, hex number or hash string, or a *BlockRef.
+func ETHGetTransactionCount(id string, address string, block any, result *string) Element {
 	return Element{
 		ID:     id,
 		Method: MethodETHGetTransactionCount,
@@ -363,8 +363,8 @@ func ETHGetBlockTransactionCountByNumber(id string, block string, result *string
 	}
 }
 
-// ETHGetStorageAt builds the eth_getStorageAt element.
-func ETHGetStorageAt(id string, address, slot, block string, result *string) Element {
+// ETHGetStorageAt builds the eth_getStorageAt element; block is a tag, hex number or hash string, or a *BlockRef.
+func ETHGetStorageAt(id string, address, slot string, block any, result *string) Element {
 	return Element{
 		ID:     id,
 		Method: MethodETHGetStorageAt,
