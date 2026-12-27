@@ -17,6 +17,8 @@ var (
 	// ErrInvalidResponse wraps a response that breaks JSON-RPC 2.0: wrong version or id, or not exactly one of result and error.
 	ErrInvalidResponse = errors.New("rpc: invalid response")
 
+	// ErrResponseTooLarge marks a 2xx body over the client's WithMaxResponseBytes limit; it is never retried.
+	ErrResponseTooLarge = errors.New("rpc: response too large")
 	// ErrDuplicateID is returned by Batch, before sending, when two elements share an ID.
 	ErrDuplicateID = errors.New("rpc: duplicate element id")
 )
@@ -76,11 +78,10 @@ type statusError struct {
 
 // Error quotes at most maxErrorBody bytes of the body.
 func (e *statusError) Error() string {
-	msg := string(e.body)
-	if len(msg) > maxErrorBody {
-		msg = fmt.Sprintf("%s... (%d bytes)", msg[:maxErrorBody], len(e.body))
+	if len(e.body) > maxErrorBody {
+		return fmt.Sprintf("rpc: http status %d: %s... (%d bytes)", e.code, e.body[:maxErrorBody], len(e.body))
 	}
-	return fmt.Sprintf("rpc: http status %d: %s", e.code, msg)
+	return fmt.Sprintf("rpc: http status %d: %s", e.code, e.body)
 }
 
 // RevertData returns e's revert bytes when e is Reverted and its data is a hex string of at least a 4-byte selector.

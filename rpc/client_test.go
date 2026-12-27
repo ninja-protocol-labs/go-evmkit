@@ -189,12 +189,12 @@ func TestCallValidatesResponseShape(t *testing.T) {
 		{"error and result", `{"jsonrpc":"2.0","id":"x","result":"0x1","error":{"code":-32000,"message":"boom"}}`, "unchanged", 0, `rpc: invalid response: eth_chainId: both result and error`},
 		{"neither", `{"jsonrpc":"2.0","id":"x"}`, "unchanged", 0, `rpc: invalid response: eth_chainId: neither result nor error`},
 		{"null error only", `{"jsonrpc":"2.0","id":"x","error":null}`, "unchanged", 0, `rpc: invalid response: eth_chainId: neither result nor error`},
-		{"other id", `{"jsonrpc":"2.0","id":"y","result":"0x1"}`, "unchanged", 0, `rpc: invalid response: eth_chainId: id "y", want "x"`},
-		{"other id on error", `{"jsonrpc":"2.0","id":"y","error":{"code":-32000,"message":"boom"}}`, "unchanged", 0, `rpc: invalid response: eth_chainId: id "y", want "x"`},
-		{"null id on result", `{"jsonrpc":"2.0","id":null,"result":"0x1"}`, "unchanged", 0, `rpc: invalid response: eth_chainId: id null, want "x"`},
-		{"missing id", `{"jsonrpc":"2.0","result":"0x1"}`, "unchanged", 0, `rpc: invalid response: eth_chainId: id missing, want "x"`},
-		{"numeric id", `{"jsonrpc":"2.0","id":1,"result":"0x1"}`, "unchanged", 0, `rpc: invalid response: eth_chainId: id 1, want "x"`},
-		{"numeric id on error", `{"jsonrpc":"2.0","id":1,"error":{"code":-32000,"message":"boom"}}`, "unchanged", 0, `rpc: invalid response: eth_chainId: id 1, want "x"`},
+		{"other id", `{"jsonrpc":"2.0","id":"y","result":"0x1"}`, "unchanged", 0, `rpc: invalid response: eth_chainId: id "y", not "x"`},
+		{"other id on error", `{"jsonrpc":"2.0","id":"y","error":{"code":-32000,"message":"boom"}}`, "unchanged", 0, `rpc: invalid response: eth_chainId: id "y", not "x"`},
+		{"null id on result", `{"jsonrpc":"2.0","id":null,"result":"0x1"}`, "unchanged", 0, `rpc: invalid response: eth_chainId: id null, not "x"`},
+		{"missing id", `{"jsonrpc":"2.0","result":"0x1"}`, "unchanged", 0, `rpc: invalid response: eth_chainId: id missing, not "x"`},
+		{"numeric id", `{"jsonrpc":"2.0","id":1,"result":"0x1"}`, "unchanged", 0, `rpc: invalid response: eth_chainId: id 1, not "x"`},
+		{"numeric id on error", `{"jsonrpc":"2.0","id":1,"error":{"code":-32000,"message":"boom"}}`, "unchanged", 0, `rpc: invalid response: eth_chainId: id 1, not "x"`},
 		{"missing id on error", `{"jsonrpc":"2.0","error":{"code":-32700,"message":"parse error"}}`, "unchanged", -32700, "rpc error -32700: parse error"},
 		{"missing jsonrpc", `{"id":"x","result":"0x1"}`, "unchanged", 0, `rpc: invalid response: eth_chainId: jsonrpc ""`},
 		{"jsonrpc 1.0", `{"jsonrpc":"1.0","id":"x","result":"0x1"}`, "unchanged", 0, `rpc: invalid response: eth_chainId: jsonrpc "1.0"`},
@@ -233,9 +233,9 @@ func TestEmptyRequestIDKeepsResponseIDKind(t *testing.T) {
 		batchErr  string
 	}{
 		{"string id", `{"jsonrpc":"2.0","id":"","result":"0x42"}`, `[{"jsonrpc":"2.0","id":"","result":"0x42"},{"jsonrpc":"2.0","id":"b","result":"0x1"}]`, "", ""},
-		{"null id", `{"jsonrpc":"2.0","id":null,"result":"0x42"}`, `[{"jsonrpc":"2.0","id":null,"result":"0x42"},{"jsonrpc":"2.0","id":"b","result":"0x1"}]`, `rpc: invalid response: eth_chainId: id null, want ""`, `rpc: invalid response: batch: id null is not a string`},
-		{"missing id", `{"jsonrpc":"2.0","result":"0x42"}`, `[{"jsonrpc":"2.0","result":"0x42"},{"jsonrpc":"2.0","id":"b","result":"0x1"}]`, `rpc: invalid response: eth_chainId: id missing, want ""`, `rpc: invalid response: batch: id missing is not a string`},
-		{"other id", `{"jsonrpc":"2.0","id":"abc","result":"0x42"}`, `[{"jsonrpc":"2.0","id":"abc","result":"0x42"},{"jsonrpc":"2.0","id":"b","result":"0x1"}]`, `rpc: invalid response: eth_chainId: id "abc", want ""`, `rpc: invalid response: batch: unexpected id "abc"`},
+		{"null id", `{"jsonrpc":"2.0","id":null,"result":"0x42"}`, `[{"jsonrpc":"2.0","id":null,"result":"0x42"},{"jsonrpc":"2.0","id":"b","result":"0x1"}]`, `rpc: invalid response: eth_chainId: id null, not ""`, `rpc: invalid response: batch: id null is not a string`},
+		{"missing id", `{"jsonrpc":"2.0","result":"0x42"}`, `[{"jsonrpc":"2.0","result":"0x42"},{"jsonrpc":"2.0","id":"b","result":"0x1"}]`, `rpc: invalid response: eth_chainId: id missing, not ""`, `rpc: invalid response: batch: id missing is not a string`},
+		{"other id", `{"jsonrpc":"2.0","id":"abc","result":"0x42"}`, `[{"jsonrpc":"2.0","id":"abc","result":"0x42"},{"jsonrpc":"2.0","id":"b","result":"0x1"}]`, `rpc: invalid response: eth_chainId: id "abc", not ""`, `rpc: invalid response: batch: unexpected id "abc"`},
 	} {
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			body, _ := io.ReadAll(r.Body)
@@ -279,7 +279,7 @@ func TestCallWithoutResultTargetStillValidates(t *testing.T) {
 
 	err := NewClient(srv.URL).Call(t.Context(), NewElement("x", "evm_mine", nil, nil))
 	require.ErrorIs(t, err, ErrInvalidResponse)
-	require.EqualError(t, err, `rpc: invalid response: evm_mine: id "other", want "x"`)
+	require.EqualError(t, err, `rpc: invalid response: evm_mine: id "other", not "x"`)
 }
 
 func TestBatchRejectsDuplicateRequestIDsWithoutSending(t *testing.T) {
@@ -511,12 +511,14 @@ func TestClientTruncatesLongErrorBodies(t *testing.T) {
 
 	err = NewClient(ok.URL).Call(t.Context(), ETHChainID("x", &result))
 	require.ErrorContains(t, err, "rpc: decode response: ")
-	require.True(t, strings.HasSuffix(err.Error(), body[:maxErrorBody]+"... (1000 bytes)"))
+	require.True(t, strings.HasSuffix(err.Error(), " (1000 bytes)"))
+	require.NotContains(t, err.Error(), "xxx")
 	elems := NewElements()
 	elems.With(ETHChainID("x", &result))
 	err = NewClient(ok.URL).Batch(t.Context(), elems)
 	require.ErrorContains(t, err, "rpc: decode batch response: ")
-	require.True(t, strings.HasSuffix(err.Error(), body[:maxErrorBody]+"... (1000 bytes)"))
+	require.True(t, strings.HasSuffix(err.Error(), " (1000 bytes)"))
+	require.NotContains(t, err.Error(), "xxx")
 }
 
 func TestWithTimeoutLeavesASuppliedHTTPClientAlone(t *testing.T) {
@@ -570,7 +572,7 @@ func TestClientTruncatesLongResultsAndErrorData(t *testing.T) {
 			require.ErrorContains(t, err, tc.prefix)
 			require.NotContains(t, err.Error(), "_END")
 			require.Less(t, len(err.Error()), 2*maxErrorBody+300)
-			require.Contains(t, err.Error(), "... (")
+			require.Contains(t, err.Error(), " bytes)")
 			if tc.data {
 				rpcErr, ok := errors.AsType[*ResponseError](err)
 				require.True(t, ok)
@@ -737,4 +739,102 @@ func TestHTTPErrorBodiesAreCheckedLikeOKBodies(t *testing.T) {
 			}
 		}
 	}
+}
+
+func TestClientLimitsResponseBytes(t *testing.T) {
+	body := `{"jsonrpc":"2.0","id":"x","result":"0x1"}`
+	n := int64(len(body))
+	var hits atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		_, _ = w.Write([]byte(body))
+	}))
+	defer srv.Close()
+
+	var result string
+	require.NoError(t, NewClient(srv.URL, WithMaxResponseBytes(n)).Call(t.Context(), ETHChainID("x", &result)))
+	require.Equal(t, "0x1", result)
+
+	result = "unchanged"
+	hits.Store(0)
+	err := NewClient(srv.URL, WithMaxResponseBytes(n-1), WithRetry(3, nil)).Call(t.Context(), ETHChainID("x", &result))
+	require.ErrorIs(t, err, ErrResponseTooLarge)
+	require.EqualError(t, err, fmt.Sprintf("rpc: response too large: http status 200: over %d bytes", n-1))
+	require.Equal(t, int32(1), hits.Load())
+	require.Equal(t, "unchanged", result)
+
+	hits.Store(0)
+	err = NewClient(srv.URL, WithMaxResponseBytes(0)).Call(t.Context(), ETHChainID("x", &result))
+	require.ErrorIs(t, err, core.ErrInvalidRequest)
+	require.EqualError(t, err, "rpc: invalid request: max response bytes 0 is not positive")
+	err = NewClient(srv.URL, WithMaxResponseBytes(-1)).Batch(t.Context(), Elements{ETHChainID("x", &result)})
+	require.ErrorIs(t, err, core.ErrInvalidRequest)
+	require.Zero(t, hits.Load())
+}
+
+func TestClientLimitsResponseBytesWithoutContentLength(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		f, ok := w.(http.Flusher)
+		require.True(t, ok)
+		for range 64 {
+			_, _ = w.Write([]byte(strings.Repeat("a", 1024)))
+			f.Flush()
+		}
+	}))
+	defer srv.Close()
+
+	var result string
+	err := NewClient(srv.URL, WithMaxResponseBytes(4096)).Call(t.Context(), ETHChainID("x", &result))
+	require.ErrorIs(t, err, ErrResponseTooLarge)
+	require.EqualError(t, err, "rpc: response too large: http status 200: over 4096 bytes")
+}
+
+func TestClientKeepsRetryingStatusErrorsWithOversizedBodies(t *testing.T) {
+	for _, status := range []int{http.StatusTooManyRequests, http.StatusBadGateway} {
+		var hits atomic.Int32
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			hits.Add(1)
+			w.WriteHeader(status)
+			_, _ = w.Write([]byte(strings.Repeat("x", 10000)))
+		}))
+
+		var result string
+		err := NewClient(srv.URL, WithMaxResponseBytes(1000), WithRetry(2, nil)).Call(t.Context(), ETHChainID("x", &result))
+		srv.Close()
+
+		require.NotErrorIs(t, err, ErrResponseTooLarge)
+		require.EqualError(t, err, fmt.Sprintf("rpc: http status %d: %s... (1000 bytes)", status, strings.Repeat("x", maxErrorBody)))
+		require.Equal(t, int32(3), hits.Load())
+	}
+}
+
+func TestBatchWritesNoResultUnlessEveryElementDecodes(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`[{"jsonrpc":"2.0","id":"b","result":{"not":"a string"}},{"jsonrpc":"2.0","id":"a","result":"0x1"}]`))
+	}))
+	defer srv.Close()
+
+	a, b := "unchanged", "unchanged"
+	err := NewClient(srv.URL).Batch(t.Context(), Elements{ETHChainID("a", &a), ETHBlockNumber("b", &b)})
+	require.ErrorContains(t, err, "rpc: decode result for eth_blockNumber: ")
+	require.Equal(t, "unchanged", a)
+	require.Equal(t, "unchanged", b)
+}
+
+func TestBatchRejectsNonPointerResultWithoutWriting(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`[{"jsonrpc":"2.0","id":"a","result":"0x1"},{"jsonrpc":"2.0","id":"b","result":"0x2"}]`))
+	}))
+	defer srv.Close()
+
+	a := "unchanged"
+	var nilPtr *string
+	err := NewClient(srv.URL).Batch(t.Context(), Elements{ETHChainID("a", &a), {ID: "b", Method: "eth_blockNumber", Result: nilPtr}})
+	require.ErrorIs(t, err, core.ErrInvalidRequest)
+	require.EqualError(t, err, "rpc: eth_blockNumber: invalid request: result is *string, not a non-nil pointer")
+	require.Equal(t, "unchanged", a)
+
+	err = NewClient(srv.URL).Batch(t.Context(), Elements{ETHChainID("a", &a), {ID: "b", Method: "eth_blockNumber", Result: "value"}})
+	require.EqualError(t, err, "rpc: eth_blockNumber: invalid request: result is string, not a non-nil pointer")
+	require.Equal(t, "unchanged", a)
 }
