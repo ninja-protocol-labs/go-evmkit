@@ -232,6 +232,7 @@ type UniswapV4AddressBook struct {
 type ChainlinkAddressBook struct {
 	LINK  string
 	Feeds ChainlinkFeedsAddressBook
+	VRF   ChainlinkVRFAddressBook
 }
 
 type ChainlinkFeedsAddressBook struct {
@@ -242,6 +243,13 @@ type ChainlinkFeedsAddressBook struct {
 	LINKETH string
 	// SequencerUptime is the L2 Sequencer Uptime Feed proxy; Chainlink lists mainnets only.
 	SequencerUptime string
+}
+
+// ChainlinkVRFAddressBook holds the VRF v2.5 coordinator, its direct funding wrapper and the cheapest gas lane key hash.
+type ChainlinkVRFAddressBook struct {
+	Coordinator string
+	Wrapper     string
+	KeyHash     string
 }
 
 // MustLoad returns n's config on nt with the API key and actor key filled in.
