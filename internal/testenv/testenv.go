@@ -233,6 +233,7 @@ type ChainlinkAddressBook struct {
 	LINK  string
 	Feeds ChainlinkFeedsAddressBook
 	VRF   ChainlinkVRFAddressBook
+	CCIP  ChainlinkCCIPAddressBook
 }
 
 type ChainlinkFeedsAddressBook struct {
@@ -250,6 +251,31 @@ type ChainlinkVRFAddressBook struct {
 	Coordinator string
 	Wrapper     string
 	KeyHash     string
+}
+
+// ChainlinkCCIPAddressBook holds the CCIP 2.0 Router and OnRamp, the chain selector, the token registry, the Router's wrapped native, CCIP-BnM and Circle USDC.
+type ChainlinkCCIPAddressBook struct {
+	Router             string
+	OnRamp             string
+	ChainSelector      uint64
+	TokenAdminRegistry string
+	WrappedNative      string
+	BnM                string
+	USDC               string
+	Sends              []ChainlinkCCIPSend
+}
+
+// ChainlinkCCIPSend is one planned live CCIP message from this network; an empty Token sends data only.
+type ChainlinkCCIPSend struct {
+	Dest       Network
+	Token      string
+	Acquire    string
+	Amount     string
+	FeeToken   string
+	Data       string
+	ToReceiver bool
+	ExtraArgs  uint8
+	GasLimit   uint32
 }
 
 // MustLoad returns n's config on nt with the API key and actor key filled in.

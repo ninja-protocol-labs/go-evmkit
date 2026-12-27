@@ -72,6 +72,18 @@ var configs = map[NetworkType]map[Network]Config{
 							Wrapper:     "0x14632CD5c12eC5875D41350B55e825c54406BaaB",
 							KeyHash:     "0x9e9e46732b32662b9adc6f3abdf6c5e926a666d174a4d6b8e39c4cca76a38897",
 						},
+						CCIP: ChainlinkCCIPAddressBook{
+							Router:             "0x141fa059441E0ca23ce184B6A78bafD2A517DdE8",
+							OnRamp:             "0x7B73923E101950eFe098C2Eca74C8320b2813f48",
+							ChainSelector:      4949039107694359620,
+							TokenAdminRegistry: "0x39AE1032cF4B334a1Ed41cdD0833bdD7c7E7751E",
+							WrappedNative:      "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+							BnM:                "", // Not supported
+							USDC:               "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+							Sends: []ChainlinkCCIPSend{
+								{Dest: Base, Token: "0xaf88d065e77c8cC2239327C5EDb3A432268e5831", Amount: "1000000", ExtraArgs: 3},
+							},
+						},
 					},
 					Aave: AaveAddressBook{
 						V3: AaveV3AddressBook{
@@ -176,6 +188,18 @@ var configs = map[NetworkType]map[Network]Config{
 							Coordinator: "", // Not supported
 							Wrapper:     "", // Not supported
 							KeyHash:     "", // Not supported
+						},
+						CCIP: ChainlinkCCIPAddressBook{
+							Router:             "0xB79791184973589c38e114D43Eb8E4588C283A18",
+							OnRamp:             "0x7690d0F529E32A1be9FA46095221B9EF99D2224D",
+							ChainSelector:      6370580034781731079,
+							TokenAdminRegistry: "0x51e2A24742Db77604B881d6781Ee16B5b8fcBE29",
+							WrappedNative:      "0x8DFa585699CB46ca2a5fA649700f09839B4b8743",
+							BnM:                "", // Not supported
+							USDC:               "", // Not supported
+							Sends: []ChainlinkCCIPSend{
+								{Dest: Base, Data: "go-evmkit ccip", ExtraArgs: 3},
+							},
 						},
 					},
 					Aave: AaveAddressBook{
@@ -305,6 +329,18 @@ var configs = map[NetworkType]map[Network]Config{
 							Coordinator: "0xE40895D055bccd2053dD0638C9695E326152b1A4",
 							Wrapper:     "0x62Fb87c10A917580cA99AB9a86E213Eb98aa820C",
 							KeyHash:     "0xea7f56be19583eeb8255aa79f16d8bd8a64cedf68e42fefee1c9ac5372b1a102",
+						},
+						CCIP: ChainlinkCCIPAddressBook{
+							Router:             "0xF4c7E640EdA248ef95972845a62bdC74237805dB",
+							OnRamp:             "0xa556c22b7F73A15963813a9a0fDBA50f44fe5cf9",
+							ChainSelector:      6433500567565415381,
+							TokenAdminRegistry: "0xc8df5D618c6a59Cc6A311E96a39450381001464F",
+							WrappedNative:      "0xB31f66AA3C1e785363F0875A1B74E27b85FD66c7",
+							BnM:                "", // Not supported
+							USDC:               "0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E",
+							Sends: []ChainlinkCCIPSend{
+								{Dest: Base, Token: "0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E", Amount: "1000000", ExtraArgs: 3},
+							},
 						},
 					},
 					Aave: AaveAddressBook{
@@ -440,6 +476,23 @@ var configs = map[NetworkType]map[Network]Config{
 							Wrapper:     "0xb0407dbe851f8318bd31404A49e658143C982F23",
 							KeyHash:     "0x00b81b5a830cb0a4009fbd8904de511e28631e62ce5ad231373d3cdad373ccab",
 						},
+						CCIP: ChainlinkCCIPAddressBook{
+							Router:             "0x881e3A65B4d4a04dD529061dd0071cf975F58bCD",
+							OnRamp:             "0xF75bf16b03aaE98677926F0987F195A2153996B9",
+							ChainSelector:      15971525489660198786,
+							TokenAdminRegistry: "0x6f6C373d09C07425BaAE72317863d7F6bb731e37",
+							WrappedNative:      "0x4200000000000000000000000000000000000006",
+							BnM:                "", // Not supported
+							USDC:               "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+							Sends: []ChainlinkCCIPSend{
+								{Dest: Optimism, Token: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", Amount: "1000000", ExtraArgs: 3},
+								{Dest: Arbitrum, Token: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", Amount: "1000000", ExtraArgs: 3},
+								{Dest: Unichain, Token: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", Amount: "1000000", ExtraArgs: 3},
+								{Dest: Polygon, Token: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", Amount: "1000000", FeeToken: "0x4200000000000000000000000000000000000006", ExtraArgs: 3},
+								{Dest: HyperEVM, Token: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", Amount: "1000000", ExtraArgs: 3},
+								{Dest: Optimism, Data: "go-evmkit ccip", ExtraArgs: 3},
+							},
+						},
 					},
 					Aave: AaveAddressBook{
 						V3: AaveV3AddressBook{
@@ -564,6 +617,18 @@ var configs = map[NetworkType]map[Network]Config{
 							Wrapper:     "0x471506e6ADED0b9811D05B8cAc8Db25eE839Ac94",
 							KeyHash:     "0x130dba50ad435d4ecc214aad0d5820474137bd68e7e77724144f27c3c377d3d4",
 						},
+						CCIP: ChainlinkCCIPAddressBook{
+							Router:             "0x34B03Cb9086d7D758AC55af71584F81A598759FE",
+							OnRamp:             "0x84a0797B31Ac0d3E1D06157663dd4b18cFFdA188",
+							ChainSelector:      11344663589394136015,
+							TokenAdminRegistry: "0x736Fd8660c443547a85e4Eaf70A49C1b7Bb008fc",
+							WrappedNative:      "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c",
+							BnM:                "", // Not supported
+							USDC:               "", // Not supported
+							Sends: []ChainlinkCCIPSend{
+								{Dest: Base, Data: "go-evmkit ccip", ExtraArgs: 3},
+							},
+						},
 					},
 					Aave: AaveAddressBook{
 						V3: AaveV3AddressBook{
@@ -669,6 +734,18 @@ var configs = map[NetworkType]map[Network]Config{
 							Wrapper:     "", // Not supported
 							KeyHash:     "", // Not supported
 						},
+						CCIP: ChainlinkCCIPAddressBook{
+							Router:             "0xfB48f15480926A4ADf9116Dca468bDd2EE6C5F62",
+							OnRamp:             "0x5060De90b723a7Eb705742Ff1a22a908b1D8b626",
+							ChainSelector:      1346049177634351622,
+							TokenAdminRegistry: "0xf19e0555fAA9051e277eeD5A0DcdB13CDaca39a9",
+							WrappedNative:      "0x2021B12D8138e2D63cF0895eccABC0DFc92416c6",
+							BnM:                "", // Not supported
+							USDC:               "", // Not supported
+							Sends: []ChainlinkCCIPSend{
+								{Dest: Base, Data: "go-evmkit ccip", ExtraArgs: 3},
+							},
+						},
 					},
 					Aave: AaveAddressBook{
 						V3: AaveV3AddressBook{
@@ -773,6 +850,18 @@ var configs = map[NetworkType]map[Network]Config{
 							Coordinator: "0xD7f86b4b8Cae7D942340FF628F82735b7a20893a",
 							Wrapper:     "0x02aae1A04f9828517b3007f83f6181900CaD910c",
 							KeyHash:     "0x8077df514608a09f83e4e8d300645594e5d7234665448ba83f51a50f842bd3d9",
+						},
+						CCIP: ChainlinkCCIPAddressBook{
+							Router:             "0x80226fc0Ee2b096224EeAc085Bb9a8cba1146f7D",
+							OnRamp:             "0xc3423F3FB30857D9C14717b119884b1B63d250b7",
+							ChainSelector:      5009297550715157269,
+							TokenAdminRegistry: "0xb22764f98dD05c789929716D677382Df22C05Cb6",
+							WrappedNative:      "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+							BnM:                "", // Not supported
+							USDC:               "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+							Sends: []ChainlinkCCIPSend{
+								{Dest: Base, Token: "0x514910771AF9Ca656af840dff83E8264EcF986CA", Amount: "2000000000000000000", FeeToken: "0x514910771AF9Ca656af840dff83E8264EcF986CA", ExtraArgs: 2},
+							},
 						},
 					},
 					Aave: AaveAddressBook{
@@ -1000,6 +1089,18 @@ var configs = map[NetworkType]map[Network]Config{
 							Wrapper:     "", // Not supported
 							KeyHash:     "", // Not supported
 						},
+						CCIP: ChainlinkCCIPAddressBook{
+							Router:             "0x13b3332b66389B1467CA6eBd6fa79775CCeF65ec",
+							OnRamp:             "0x87ed1CDc9de0063e4714398F8F1951D7339c5997",
+							ChainSelector:      2442541497099098535,
+							TokenAdminRegistry: "0xcE44363496ABc3a9e53B3F404a740F992D977bDF",
+							WrappedNative:      "0x5555555555555555555555555555555555555555",
+							BnM:                "", // Not supported
+							USDC:               "0xb88339CB7199b77E23DB6E890353E22632Ba630f",
+							Sends: []ChainlinkCCIPSend{
+								{Dest: Arbitrum, Token: "0xb88339CB7199b77E23DB6E890353E22632Ba630f", Amount: "1000000", ExtraArgs: 3},
+							},
+						},
 					},
 					Aave: AaveAddressBook{
 						V3: AaveV3AddressBook{
@@ -1105,6 +1206,18 @@ var configs = map[NetworkType]map[Network]Config{
 							Wrapper:     "", // Not supported
 							KeyHash:     "", // Not supported
 						},
+						CCIP: ChainlinkCCIPAddressBook{
+							Router:             "0x33566fE5976AAa420F3d5C64996641Fc3858CaDB",
+							OnRamp:             "0x26f997167d936ACD054F2132F03E1cEA18044397",
+							ChainSelector:      8481857512324358265,
+							TokenAdminRegistry: "0x11ACd984DD680363117B310f6ebdf78fD6c0195f",
+							WrappedNative:      "0x3bd359C1119dA7Da1D913D1C4D2B7c461115433A",
+							BnM:                "", // Not supported
+							USDC:               "0x754704Bc059F8C67012fEd69BC8A327a5aafb603",
+							Sends: []ChainlinkCCIPSend{
+								{Dest: Base, Data: "go-evmkit ccip", ExtraArgs: 3},
+							},
+						},
 					},
 					Aave: AaveAddressBook{
 						V3: AaveV3AddressBook{
@@ -1209,6 +1322,18 @@ var configs = map[NetworkType]map[Network]Config{
 							Coordinator: "0x5FE58960F730153eb5A84a47C51BD4E58302E1c8",
 							Wrapper:     "0x6A39cE9604FAD060B32bc35BE2e0D3825B2b8D4B",
 							KeyHash:     "0xa16a2316f92fa0abfd0029eea74e947d0613728e934d9794cd78bc02e2f69de4",
+						},
+						CCIP: ChainlinkCCIPAddressBook{
+							Router:             "0x3206695CaE29952f4b0c22a169725a865bc8Ce0f",
+							OnRamp:             "0xcBfaAbCb95358817d2FE859f1ca223Cf83FaE199",
+							ChainSelector:      3734403246176062136,
+							TokenAdminRegistry: "0x657c42abE4CD8aa731Aec322f871B5b90cf6274F",
+							WrappedNative:      "0x4200000000000000000000000000000000000006",
+							BnM:                "", // Not supported
+							USDC:               "0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85",
+							Sends: []ChainlinkCCIPSend{
+								{Dest: Base, Token: "0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85", Amount: "1000000", ExtraArgs: 3},
+							},
 						},
 					},
 					Aave: AaveAddressBook{
@@ -1332,6 +1457,18 @@ var configs = map[NetworkType]map[Network]Config{
 							Wrapper:     "0xc8F13422c49909F4Ec24BF65EDFBEbe410BB9D7c",
 							KeyHash:     "0x0ffbbd0c1c18c0263dd778dadd1d64240d7bc338d95fec1cf0473928ca7eaf9e",
 						},
+						CCIP: ChainlinkCCIPAddressBook{
+							Router:             "0x849c5ED5a80F5B408Dd4969b78c2C8fdf0565Bfe",
+							OnRamp:             "0x7b8C563e2b29c2D194Bc8D18092684420aa47bBE",
+							ChainSelector:      4051577828743386545,
+							TokenAdminRegistry: "0x00F027eA6D0fb03256A15E9182B2B9227A4931d8",
+							WrappedNative:      "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270",
+							BnM:                "", // Not supported
+							USDC:               "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+							Sends: []ChainlinkCCIPSend{
+								{Dest: Base, Token: "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359", Amount: "1000000", ExtraArgs: 3},
+							},
+						},
 					},
 					Aave: AaveAddressBook{
 						V3: AaveV3AddressBook{
@@ -1437,6 +1574,18 @@ var configs = map[NetworkType]map[Network]Config{
 							Wrapper:     "", // Not supported
 							KeyHash:     "", // Not supported
 						},
+						CCIP: ChainlinkCCIPAddressBook{
+							Router:             "0x06fC836cf9839B1cd891C440A0a45242DA6Ae1c9",
+							OnRamp:             "0xE86CeddDAEfa1999AaE234C056B51877BFfBD73f",
+							ChainSelector:      6180753054346818345,
+							TokenAdminRegistry: "0x1912C3cFafE8A76A32a92861d815aC2837F237Ca",
+							WrappedNative:      "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73",
+							BnM:                "", // Not supported
+							USDC:               "", // Not supported
+							Sends: []ChainlinkCCIPSend{
+								{Dest: Base, Data: "go-evmkit ccip", ExtraArgs: 3},
+							},
+						},
 					},
 					Aave: AaveAddressBook{
 						V3: AaveV3AddressBook{
@@ -1541,6 +1690,18 @@ var configs = map[NetworkType]map[Network]Config{
 							Coordinator: "", // Not supported
 							Wrapper:     "", // Not supported
 							KeyHash:     "", // Not supported
+						},
+						CCIP: ChainlinkCCIPAddressBook{
+							Router:             "0x68891f5F96695ECd7dEdBE2289D1b73426ae7864",
+							OnRamp:             "0xd77F77B792d4e4bDb93D7a48ac04e3a37a28d734",
+							ChainSelector:      1923510103922296319,
+							TokenAdminRegistry: "0xAB3Ee2e897cf23c10e76d26aB4674fEFA376bc0d",
+							WrappedNative:      "0x4200000000000000000000000000000000000006",
+							BnM:                "", // Not supported
+							USDC:               "0x078D782b760474a361dDA0AF3839290b0EF57AD6",
+							Sends: []ChainlinkCCIPSend{
+								{Dest: Base, Token: "0x078D782b760474a361dDA0AF3839290b0EF57AD6", Amount: "1000000", ExtraArgs: 3},
+							},
 						},
 					},
 					Aave: AaveAddressBook{
@@ -1648,6 +1809,21 @@ var configs = map[NetworkType]map[Network]Config{
 							Coordinator: "0x5CE8D5A2BC84beb22a398CCA51996F7930313D61",
 							Wrapper:     "0x29576aB8152A09b9DC634804e4aDE73dA1f3a3CC",
 							KeyHash:     "0x1770bdc7eec7771f7ba4ffd640f34260d7f095b79c92d34a5b2551d6f6cfd2be",
+						},
+						CCIP: ChainlinkCCIPAddressBook{
+							Router:             "0x2a9C5afB0d0e4BAb2BCdaE109EC4b0c4Be15a165",
+							OnRamp:             "0x6B9a7cF69F90Ae2659bfe3069fba5Aa308A48cC4",
+							ChainSelector:      3478487238524512106,
+							TokenAdminRegistry: "0x8126bE56454B628a88C17849B9ED99dd5a11Bd2f",
+							WrappedNative:      "0xE591bf0A0CF924A0674d7792db046B23CEbF5f34",
+							BnM:                "0xA8C0c11bf64AF62CDCA6f93D3769B88BdD7cb93D",
+							USDC:               "0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d",
+							Sends: []ChainlinkCCIPSend{
+								{Dest: Optimism, Token: "0xA8C0c11bf64AF62CDCA6f93D3769B88BdD7cb93D", Acquire: "drip", Amount: "1000000000000000", FeeToken: "0xb1D4538B4571d411F07960EF2838Ce337FE1E80E", ExtraArgs: 3},
+								{Dest: Ethereum, Token: "0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d", Amount: "1000000", ExtraArgs: 3},
+								{Dest: Optimism, Token: "0x980B62Da83eFf3D4576C647993b0c1D7faf17c73", Acquire: "deposit", Amount: "1000000000000000", FeeToken: "0xE591bf0A0CF924A0674d7792db046B23CEbF5f34", ExtraArgs: 3},
+								{Dest: Base, Data: "go-evmkit ccip data", ToReceiver: true, ExtraArgs: 3, GasLimit: 200000},
+							},
 						},
 					},
 					Aave: AaveAddressBook{
@@ -1963,6 +2139,22 @@ var configs = map[NetworkType]map[Network]Config{
 							Coordinator: "0x5C210eF41CD1a72de73bF76eC39637bB0d3d7BEE",
 							Wrapper:     "0x7a1BaC17Ccc5b313516C5E16fb24f7659aA5ebed",
 							KeyHash:     "0x9e1344a1247c8a1785d0a4681a27152bffdb43666ae5bf7d14d24a5efd44bf71",
+						},
+						CCIP: ChainlinkCCIPAddressBook{
+							Router:             "0xD3b06cEbF099CE7DA4AcCf578aaebFDBd6e88a93",
+							OnRamp:             "0xA33b221A8427739c76f631a995ca60544bEdD632",
+							ChainSelector:      10344971235874465080,
+							TokenAdminRegistry: "0x736D0bBb318c1B27Ff686cd19804094E66250e17",
+							WrappedNative:      "0x4200000000000000000000000000000000000006",
+							BnM:                "0x88A2d74F47a237a62e7A51cdDa67270CE381555e",
+							USDC:               "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+							Sends: []ChainlinkCCIPSend{
+								{Dest: Ethereum, Token: "0x88A2d74F47a237a62e7A51cdDa67270CE381555e", Acquire: "drip", Amount: "1000000000000000", FeeToken: "0x4200000000000000000000000000000000000006", ExtraArgs: 2},
+								{Dest: Arbitrum, Token: "0x036CbD53842c5426634e7929541eC2318f3dCF7e", Amount: "1000000", FeeToken: "0xE4aB69C077896252FAFBD49EFD26B5D171A32410", ExtraArgs: 3},
+								{Dest: Optimism, Token: "0x4200000000000000000000000000000000000006", Acquire: "deposit", Amount: "1000000000000000", ExtraArgs: 3},
+								{Dest: Optimism, Token: "0xE4aB69C077896252FAFBD49EFD26B5D171A32410", Amount: "100000000000000000", FeeToken: "0xE4aB69C077896252FAFBD49EFD26B5D171A32410", ExtraArgs: 3},
+								{Dest: Ethereum, Token: "0x6495b51ed7a526cd3de6c957376556e7b88f2d79", Acquire: "drip", Amount: "1000000000000000", ExtraArgs: 2},
+							},
 						},
 					},
 					Aave: AaveAddressBook{
@@ -2290,6 +2482,23 @@ var configs = map[NetworkType]map[Network]Config{
 							Wrapper:     "0x195f15F2d49d693cE265b4fB0fdDbE15b1850Cc1",
 							KeyHash:     "0x787d74caea10b2b357790d5b5247c2f63d1d91572a9846f780606e4d953677ae",
 						},
+						CCIP: ChainlinkCCIPAddressBook{
+							Router:             "0x0BF3dE8c5D3e8A2B34D2BEeB17ABfCeBaf363A59",
+							OnRamp:             "0x8dcf17f298c881A547D91ca4aA3C2AD7568C6777",
+							ChainSelector:      16015286601757825753,
+							TokenAdminRegistry: "0x95F29FEE11c5C55d26cCcf1DB6772DE953B37B82",
+							WrappedNative:      "0x097D90c9d3E0B50Ca60e1ae45F6A81010f9FB534",
+							BnM:                "0xFd57b4ddBf88a4e07fF4e34C487b99af2Fe82a05",
+							USDC:               "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
+							Sends: []ChainlinkCCIPSend{
+								{Dest: Base, Token: "0xFd57b4ddBf88a4e07fF4e34C487b99af2Fe82a05", Acquire: "drip", Amount: "1000000000000000", ExtraArgs: 2},
+								{Dest: Arbitrum, Token: "0x466d489b6d36e7e3b824ef491c225f5830e81cc1", Acquire: "drip", Amount: "1000000000000000", FeeToken: "0x779877A7B0D9E8603169DdbD7836e478b4624789", ExtraArgs: 3},
+								{Dest: Base, Token: "0x318ef9d99a00d03f5e6c3f75d93e28b6d12ccc51", Acquire: "drip", Amount: "1000000000000000", ExtraArgs: 3},
+								{Dest: Optimism, Token: "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238", Amount: "1000000", FeeToken: "0x779877A7B0D9E8603169DdbD7836e478b4624789", ExtraArgs: 3},
+								{Dest: Optimism, FeeToken: "0x097D90c9d3E0B50Ca60e1ae45F6A81010f9FB534", Data: "go-evmkit ccip data", ToReceiver: true, ExtraArgs: 3, GasLimit: 200000},
+								{Dest: Arbitrum, Token: "0xFd57b4ddBf88a4e07fF4e34C487b99af2Fe82a05", Acquire: "drip", Amount: "1000000000000000", Data: "go-evmkit ccip token and data", ToReceiver: true, ExtraArgs: 1, GasLimit: 300000},
+							},
+						},
 					},
 					Aave: AaveAddressBook{
 						V3: AaveV3AddressBook{
@@ -2604,6 +2813,21 @@ var configs = map[NetworkType]map[Network]Config{
 							Coordinator: "0x02667f44a6a44E4BDddCF80e724512Ad3426B17d",
 							Wrapper:     "0xA8A278BF534BCa72eFd6e6C9ac573E98c21A6171",
 							KeyHash:     "0xc3d5bc4d5600fa71f7a50b9ad841f14f24f9ca4236fd00bdb5fda56b052b28a4",
+						},
+						CCIP: ChainlinkCCIPAddressBook{
+							Router:             "0x114A20A10b43D4115e5aeef7345a1A71d2a60C57",
+							OnRamp:             "0x34D8928CdB7701cBCb828FAA76Ab9CEF33E0443a",
+							ChainSelector:      5224473277236331295,
+							TokenAdminRegistry: "0x1d702b1FA12F347f0921C722f9D9166F00DEB67A",
+							WrappedNative:      "0x4200000000000000000000000000000000000006",
+							BnM:                "0x8aF4204e30565DF93352fE8E1De78925F6664dA7",
+							USDC:               "0x5fd84259d66Cd46123540766Be93DFE6D43130D7",
+							Sends: []ChainlinkCCIPSend{
+								{Dest: Base, Token: "0x8aF4204e30565DF93352fE8E1De78925F6664dA7", Acquire: "drip", Amount: "1000000000000000", FeeToken: "0xE4aB69C077896252FAFBD49EFD26B5D171A32410", ExtraArgs: 2},
+								{Dest: Arbitrum, Token: "0x5fd84259d66Cd46123540766Be93DFE6D43130D7", Amount: "1000000", FeeToken: "0x4200000000000000000000000000000000000006", ExtraArgs: 3},
+								{Dest: Arbitrum, Token: "0x4200000000000000000000000000000000000006", Acquire: "deposit", Amount: "1000000000000000", ExtraArgs: 3},
+								{Dest: Ethereum, Token: "0x8aF4204e30565DF93352fE8E1De78925F6664dA7", Acquire: "drip", Amount: "1000000000000000", Data: "go-evmkit ccip token and data", ToReceiver: true, ExtraArgs: 3, GasLimit: 300000},
+							},
 						},
 					},
 					Aave: AaveAddressBook{
@@ -3189,6 +3413,10 @@ const (
 	// ERC4337AggregatedAccountMockByteCodeHex is standards/erc4337/solidity/mocks/ERC4337AggregatedAccountMock.sol: validateUserOp returns its aggregator, execute(target, value, data);
 	// constructor(entryPoint, aggregator); solc 0.8.35, 200 runs, no metadata.
 	ERC4337AggregatedAccountMockByteCodeHex = "0x60c060405234801561000f575f5ffd5b506040516104b53803806104b583398101604081905261002e9161005c565b6001600160a01b039182166080521660a052610094565b6001600160a01b0381168114610059575f5ffd5b50565b5f5f6040838503121561006d575f5ffd5b825161007881610045565b602084015190925061008981610045565b809150509250929050565b60805160a0516103ed6100c85f395f8181608f01526101c901525f818160da0152818161012901526101fb01526103ed5ff3fe608060405260043610610041575f3560e01c806319822f7c1461004c578063245a7bfc1461007e578063b0d691fe146100c9578063b61d27f6146100fc575f5ffd5b3661004857005b5f5ffd5b348015610057575f5ffd5b5061006b6100663660046102ae565b61011d565b6040519081526020015b60405180910390f35b348015610089575f5ffd5b506100b17f000000000000000000000000000000000000000000000000000000000000000081565b6040516001600160a01b039091168152602001610075565b3480156100d4575f5ffd5b506100b17f000000000000000000000000000000000000000000000000000000000000000081565b348015610107575f5ffd5b5061011b6101163660046102fd565b6101f0565b005b5f336001600160a01b037f0000000000000000000000000000000000000000000000000000000000000000161461016f5760405162461bcd60e51b81526004016101669061038d565b60405180910390fd5b81156101be576040515f90339084908381818185875af1925050503d805f81146101b4576040519150601f19603f3d011682016040523d82523d5f602084013e6101b9565b606091505b505050505b506001600160a01b037f0000000000000000000000000000000000000000000000000000000000000000169392505050565b336001600160a01b037f000000000000000000000000000000000000000000000000000000000000000016146102385760405162461bcd60e51b81526004016101669061038d565b5f5f856001600160a01b03168585856040516102559291906103de565b5f6040518083038185875af1925050503d805f811461028f576040519150601f19603f3d011682016040523d82523d5f602084013e610294565b606091505b5091509150816102a657805160208201fd5b505050505050565b5f5f5f606084860312156102c0575f5ffd5b833567ffffffffffffffff8111156102d6575f5ffd5b840161012081870312156102e8575f5ffd5b95602085013595506040909401359392505050565b5f5f5f5f60608587031215610310575f5ffd5b84356001600160a01b0381168114610326575f5ffd5b935060208501359250604085013567ffffffffffffffff811115610348575f5ffd5b8501601f81018713610358575f5ffd5b803567ffffffffffffffff81111561036e575f5ffd5b87602082840101111561037f575f5ffd5b949793965060200194505050565b60208082526031908201527f45524334333337416767726567617465644163636f756e744d6f636b3a206e6f6040820152701d08199c9bdb48115b9d1c9e541bda5b9d607a1b606082015260800190565b818382375f910190815291905056"
+
+	// CCIPReceiverMockByteCodeHex is protocols/chainlink/ccip/solidity/mocks/CCIPReceiverMock.sol, a CCIP receiver emitting MessageReceived(messageId, source, sender, data, token, amount)
+	// and letting its owner withdraw received tokens, constructor(router, owner); solc 0.8.26, paris, 200 runs, no metadata.
+	CCIPReceiverMockByteCodeHex = "0x60c0604052348015600f57600080fd5b506040516106cb3803806106cb833981016040819052602c91605d565b6001600160a01b039182166080521660a052608b565b80516001600160a01b0381168114605857600080fd5b919050565b60008060408385031215606f57600080fd5b6076836042565b91506082602084016042565b90509250929050565b60805160a05161060f6100bc60003960008181609e01526102a201526000818160dd0152610154015261060f6000f3fe608060405234801561001057600080fd5b50600436106100575760003560e01c806301ffc9a71461005c57806385572ffb146100845780638da5cb5b14610099578063f887ea40146100d8578063f940e385146100ff575b600080fd5b61006f61006a3660046103c8565b610112565b60405190151581526020015b60405180910390f35b6100976100923660046103f9565b610149565b005b6100c07f000000000000000000000000000000000000000000000000000000000000000081565b6040516001600160a01b03909116815260200161007b565b6100c07f000000000000000000000000000000000000000000000000000000000000000081565b61009761010d36600461044c565b610297565b60006001600160e01b031982166385572ffb60e01b148061014357506001600160e01b031982166301ffc9a760e01b145b92915050565b336001600160a01b037f00000000000000000000000000000000000000000000000000000000000000001614610199576040516335fdcccd60e21b81523360048201526024015b60405180910390fd5b600080806101aa6080850185610485565b90501115610213576101bf6080840184610485565b60008181106101d0576101d06104d6565b6101e692602060409092020190810191506104ec565b91506101f56080840184610485565b6000818110610206576102066104d6565b9050604002016020013590505b6102236040840160208501610509565b67ffffffffffffffff1683357fefd22b16d02120210ec8687e3528d040d94b6509ca1a54ecc33b9e6790abfe2461025d6040870187610533565b81019061026a91906104ec565b6102776060880188610533565b878760405161028a95949392919061057a565b60405180910390a3505050565b336001600160a01b037f000000000000000000000000000000000000000000000000000000000000000016146102e257604051630543601560e11b8152336004820152602401610190565b6040516370a0823160e01b81523060048201526001600160a01b0383169063a9059cbb90839083906370a0823190602401602060405180830381865afa158015610330573d6000803e3d6000fd5b505050506040513d601f19601f8201168201806040525081019061035491906105d4565b6040516001600160e01b031960e085901b1681526001600160a01b03909216600483015260248201526044016020604051808303816000875af115801561039f573d6000803e3d6000fd5b505050506040513d601f19601f820116820180604052508101906103c391906105ed565b505050565b6000602082840312156103da57600080fd5b81356001600160e01b0319811681146103f257600080fd5b9392505050565b60006020828403121561040b57600080fd5b813567ffffffffffffffff81111561042257600080fd5b820160a081850312156103f257600080fd5b6001600160a01b038116811461044957600080fd5b50565b6000806040838503121561045f57600080fd5b823561046a81610434565b9150602083013561047a81610434565b809150509250929050565b6000808335601e1984360301811261049c57600080fd5b83018035915067ffffffffffffffff8211156104b757600080fd5b6020019150600681901b36038213156104cf57600080fd5b9250929050565b634e487b7160e01b600052603260045260246000fd5b6000602082840312156104fe57600080fd5b81356103f281610434565b60006020828403121561051b57600080fd5b813567ffffffffffffffff811681146103f257600080fd5b6000808335601e1984360301811261054a57600080fd5b83018035915067ffffffffffffffff82111561056557600080fd5b6020019150368190038213156104cf57600080fd5b6001600160a01b03861681526080602082018190528101849052838560a0830137600060a08583018101919091526001600160a01b039390931660408201526060810191909152601f909201601f19169091010192915050565b6000602082840312156105e657600080fd5b5051919050565b6000602082840312156105ff57600080fd5b815180151581146103f257600080fd"
 
 	// VRFConsumerMockByteCodeHex is protocols/chainlink/vrf/solidity/mocks/VRFConsumerMock.sol, a VRF v2.5 consumer requesting from a subscription or the wrapper and
 	// forwarding LINK sent with transferAndCall to the wrapper, constructor(coordinator, wrapper); solc 0.8.35, 200 runs, no metadata.
