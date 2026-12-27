@@ -122,6 +122,17 @@ func BigEq(a, b *big.Int) bool {
 	return bigCmp(a, b) == 0
 }
 
+// BigEqInt reports whether x is set and equals v, for any signed or unsigned integer type.
+func BigEqInt[T Signed | Unsigned](x *big.Int, v T) bool {
+	if x == nil {
+		return false
+	}
+	if v < 0 {
+		return x.IsInt64() && x.Int64() == int64(v)
+	}
+	return x.IsUint64() && x.Uint64() == uint64(v)
+}
+
 // BigIsZero reports whether x is nil or zero.
 func BigIsZero(x *big.Int) bool {
 	return x == nil || x.Sign() == 0

@@ -301,7 +301,7 @@ func TestSimulateRejectsMalformedResults(t *testing.T) {
 		{"two blocks", `[{"number":"0x11","hash":"0xabababababababababababababababababababababababababababababababab","parentHash":"0x4444444444444444444444444444444444444444444444444444444444444444","timestamp":"0x1","gasLimit":"0x1c9c380","gasUsed":"0x0","transactions":[],"calls":[]},{"number":"0x11","hash":"0xabababababababababababababababababababababababababababababababab","parentHash":"0x4444444444444444444444444444444444444444444444444444444444444444","timestamp":"0x1","gasLimit":"0x1c9c380","gasUsed":"0x0","transactions":[],"calls":[]}]`, "expected 1 block, got 2"},
 		{"no header", `[{"calls":[]}]`, "rpc: simulatedBlock: core: block: missing number"},
 		{"no calls array", `[{"number":"0x11","hash":"0xabababababababababababababababababababababababababababababababab","parentHash":"0x4444444444444444444444444444444444444444444444444444444444444444","timestamp":"0x1","gasLimit":"0x1c9c380","gasUsed":"0x0","transactions":[]}]`, "rpc: simulatedBlock: missing calls"},
-		{"call count mismatch", `[{"number":"0x11","hash":"0xabababababababababababababababababababababababababababababababab","parentHash":"0x4444444444444444444444444444444444444444444444444444444444444444","timestamp":"0x1","gasLimit":"0x1c9c380","gasUsed":"0x0","transactions":[],"calls":[]}]`, "expected 1 call results, got 0"},
+		{"call count mismatch", `[{"number":"0x11","hash":"0xabababababababababababababababababababababababababababababababab","parentHash":"0x4444444444444444444444444444444444444444444444444444444444444444","timestamp":"0x1","gasLimit":"0x1c9c380","gasUsed":"0x0","transactions":[],"calls":[]}]`, "0 call results, not 1"},
 		{"call not object", `[{"number":"0x11","hash":"0xabababababababababababababababababababababababababababababababab","parentHash":"0x4444444444444444444444444444444444444444444444444444444444444444","timestamp":"0x1","gasLimit":"0x1c9c380","gasUsed":"0x0","transactions":[],"calls":["x"]}]`, "rpc: simulatedBlock: "},
 		{"missing status", `[{"number":"0x11","hash":"0xabababababababababababababababababababababababababababababababab","parentHash":"0x4444444444444444444444444444444444444444444444444444444444444444","timestamp":"0x1","gasLimit":"0x1c9c380","gasUsed":"0x0","transactions":[],"calls":[{"gasUsed":"0x1","returnData":"0x"}]}]`, "calls[0]: invalid status"},
 		{"unknown status", `[{"number":"0x11","hash":"0xabababababababababababababababababababababababababababababababab","parentHash":"0x4444444444444444444444444444444444444444444444444444444444444444","timestamp":"0x1","gasLimit":"0x1c9c380","gasUsed":"0x0","transactions":[],"calls":[{"status":"0x2","gasUsed":"0x1","returnData":"0x"}]}]`, "calls[0]: invalid status"},
@@ -463,7 +463,7 @@ func TestSimulateElementInBatchRejectsCallCountMismatch(t *testing.T) {
 	sim, err := SimulateElement("sim", nil, []SimulateCall{NewSimulateCall(from, nil, nil, nil), NewSimulateCall(from, nil, nil, nil)}, &results)
 	require.NoError(t, err)
 	err = rpc.NewClient(srv.URL).Batch(t.Context(), rpc.Elements{sim})
-	require.ErrorContains(t, err, "bind: simulate: expected 2 call results, got 1")
+	require.ErrorContains(t, err, "bind: simulate: rpc: invalid response: 1 call results, not 2")
 	require.Nil(t, results.Calls)
 }
 

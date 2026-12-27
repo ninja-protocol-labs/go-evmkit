@@ -1115,3 +1115,58 @@ func TestPoolManagerPromotesERC6909Claims(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, hash)
 }
+
+func TestExtsloadRangeAndSlotsRejectCountMismatch(t *testing.T) {
+	pm := testPoolManager
+	var slotA, slotB [32]byte
+	slotA[31] = 1
+	slotB[31] = 2
+
+	for n := range 4 {
+		words := make([][]byte, n)
+		for i := range words {
+			words[i] = make([]byte, 32)
+			words[i][31] = byte(i)
+		}
+		word, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Bytes32)), words)
+		require.NoError(t, err)
+		c := mocks.NewClient(t)
+		c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+			*e.Result.(*string) = encoding.Hex.EncodePrefixed(word)
+			return nil
+		}).Twice()
+		r := NewExtsloadReader(c)
+
+		ranged, err := r.ExtsloadRange(t.Context(), nil, NewExtsloadRangeRequest(pm, slotA, big.NewInt(2)))
+		slots, slotsErr := r.ExtsloadSlots(t.Context(), nil, NewExtsloadSlotsRequest(pm, [][32]byte{slotA, slotB}))
+		if n == 2 {
+			require.NoError(t, err)
+			require.Len(t, ranged, 2)
+			require.NoError(t, slotsErr)
+			require.Len(t, slots, 2)
+			continue
+		}
+		require.Nil(t, ranged, n)
+		require.ErrorIs(t, err, rpc.ErrInvalidResponse, n)
+		require.ErrorContains(t, err, fmt.Sprintf("uniswapv4: extsloadRange: rpc: invalid response: %d words for 2 slots", n))
+		require.Nil(t, slots, n)
+		require.ErrorIs(t, slotsErr, rpc.ErrInvalidResponse, n)
+		require.ErrorContains(t, slotsErr, fmt.Sprintf("uniswapv4: extsloadSlots: rpc: invalid response: %d words for 2 slots", n))
+	}
+}
+
+func TestExtsloadRangeRejectsNSlotsBeyondUint64(t *testing.T) {
+	word, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Bytes32)), [][]byte{make([]byte, 32), make([]byte, 32)})
+	require.NoError(t, err)
+	c := mocks.NewClient(t)
+	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		*e.Result.(*string) = encoding.Hex.EncodePrefixed(word)
+		return nil
+	}).Once()
+
+	n := new(big.Int).Add(new(big.Int).Lsh(big.NewInt(1), 64), big.NewInt(2))
+	out, err := NewExtsloadReader(c).ExtsloadRange(t.Context(), nil, NewExtsloadRangeRequest(testPoolManager, [32]byte{}, n))
+	require.Nil(t, out)
+	require.ErrorIs(t, err, rpc.ErrInvalidResponse)
+	require.ErrorContains(t, err, "2 words for 18446744073709551618 slots")
+}

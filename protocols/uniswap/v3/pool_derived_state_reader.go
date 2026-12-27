@@ -48,6 +48,9 @@ func (r *PoolDerivedStateReader) Observe(ctx context.Context, opts *bind.CallOpt
 	if err != nil {
 		return nil, fmt.Errorf("uniswapv3: observe: %w", err)
 	}
+	if len(out.TickCumulatives) != len(req.SecondsAgos) || len(out.SecondsPerLiquidityCumulativeX128s) != len(req.SecondsAgos) {
+		return nil, fmt.Errorf("uniswapv3: observe: %w: %d tick and %d liquidity cumulatives for %d secondsAgos", rpc.ErrInvalidResponse, len(out.TickCumulatives), len(out.SecondsPerLiquidityCumulativeX128s), len(req.SecondsAgos))
+	}
 
 	return out, nil
 }

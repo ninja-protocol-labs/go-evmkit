@@ -139,6 +139,9 @@ func (r *AaveOracleReader) GetReservesPrices(ctx context.Context, opts *bind.Cal
 	if err != nil {
 		return nil, fmt.Errorf("aavev4: getReservesPrices: %w", err)
 	}
+	if len(out) != len(req.ReserveIDs) {
+		return nil, fmt.Errorf("aavev4: getReservesPrices: %w: %d prices for %d reserves", rpc.ErrInvalidResponse, len(out), len(req.ReserveIDs))
+	}
 
 	return out, nil
 }

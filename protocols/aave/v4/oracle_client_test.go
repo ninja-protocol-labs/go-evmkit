@@ -148,3 +148,32 @@ func TestOracleMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 		require.ErrorContains(t, err, "aavev4: "+name+": ", name)
 	}
 }
+
+func TestGetReservesPricesRejectsCountMismatch(t *testing.T) {
+	oracle := types.MustNewAddressFromHex("0xCca852Bc40e560adC3b1Cc58CA5b55638ce826c9")
+	req := NewGetReservesPricesRequest(oracle, []*big.Int{big.NewInt(1), big.NewInt(2)})
+
+	for n := range 4 {
+		prices := make([]*big.Int, n)
+		for i := range prices {
+			prices[i] = big.NewInt(int64(i + 1))
+		}
+		word, err := abi.Pack(getReservesPricesFn.Outputs, prices)
+		require.NoError(t, err)
+		c := mocks.NewClient(t)
+		c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+			*e.Result.(*string) = encoding.Hex.EncodePrefixed(word)
+			return nil
+		}).Once()
+
+		out, err := NewAaveOracleReader(c).GetReservesPrices(t.Context(), nil, req)
+		if n == 2 {
+			require.NoError(t, err)
+			require.Len(t, out, 2)
+			continue
+		}
+		require.Nil(t, out, n)
+		require.ErrorIs(t, err, rpc.ErrInvalidResponse, n)
+		require.ErrorContains(t, err, fmt.Sprintf("aavev4: getReservesPrices: rpc: invalid response: %d prices for 2 reserves", n))
+	}
+}

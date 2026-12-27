@@ -268,7 +268,7 @@ func DecodeMetadata(data []byte) (*Metadata, error) {
 		return nil, fmt.Errorf("erc721: decodeMetadata: %w", err)
 	}
 	if len(results) != 2 {
-		return nil, fmt.Errorf("erc721: decodeMetadata: expected 2 results, got %d", len(results))
+		return nil, fmt.Errorf("erc721: decodeMetadata: %w: %d results, not 2", rpc.ErrInvalidResponse, len(results))
 	}
 
 	m, err := decodeMetadata(results)
@@ -329,7 +329,7 @@ func DecodeMetadataWithTokenID(tokenId *big.Int, data []byte) (*MetadataWithToke
 		return nil, fmt.Errorf("erc721: decodeMetadataWithTokenID: %w", err)
 	}
 	if len(results) != 4 {
-		return nil, fmt.Errorf("erc721: decodeMetadataWithTokenID: expected 4 results, got %d", len(results))
+		return nil, fmt.Errorf("erc721: decodeMetadataWithTokenID: %w: %d results, not 4", rpc.ErrInvalidResponse, len(results))
 	}
 
 	m, err := decodeMetadata(results[:2])
@@ -384,7 +384,7 @@ func DecodeAllowanceWithTokenID(tokenId *big.Int, data []byte) (*AllowanceWithTo
 		return nil, fmt.Errorf("erc721: decodeAllowanceWithTokenID: %w", err)
 	}
 	if len(results) != 2 {
-		return nil, fmt.Errorf("erc721: decodeAllowanceWithTokenID: expected 2 results, got %d", len(results))
+		return nil, fmt.Errorf("erc721: decodeAllowanceWithTokenID: %w: %d results, not 2", rpc.ErrInvalidResponse, len(results))
 	}
 
 	awt := AllowanceWithTokenID{TokenId: tokenId}
@@ -436,7 +436,7 @@ func DecodeApprovalForAllWithBalance(owner, operator *types.Address, data []byte
 		return nil, fmt.Errorf("erc721: decodeApprovalForAllWithBalance: %w", err)
 	}
 	if len(results) != 3 {
-		return nil, fmt.Errorf("erc721: decodeApprovalForAllWithBalance: expected 3 results, got %d", len(results))
+		return nil, fmt.Errorf("erc721: decodeApprovalForAllWithBalance: %w: %d results, not 3", rpc.ErrInvalidResponse, len(results))
 	}
 
 	afawb := ApprovalForAllWithBalance{Owner: owner, Operator: operator}
@@ -483,7 +483,7 @@ func DecodeTokenOwners(contract *types.Address, tokenIds []*big.Int, data []byte
 		return nil, fmt.Errorf("erc721: decodeTokenOwners: %w", err)
 	}
 	if len(results) != len(tokenIds) {
-		return nil, fmt.Errorf("erc721: decodeTokenOwners: expected %d results, got %d", len(tokenIds), len(results))
+		return nil, fmt.Errorf("erc721: decodeTokenOwners: %w: %d results, not %d", rpc.ErrInvalidResponse, len(results), len(tokenIds))
 	}
 
 	owners := make([]TokenOwner, len(tokenIds))
@@ -524,7 +524,7 @@ func DecodeTokenOperators(contract *types.Address, tokenIds []*big.Int, data []b
 		return nil, fmt.Errorf("erc721: decodeTokenOperators: %w", err)
 	}
 	if len(results) != len(tokenIds) {
-		return nil, fmt.Errorf("erc721: decodeTokenOperators: expected %d results, got %d", len(tokenIds), len(results))
+		return nil, fmt.Errorf("erc721: decodeTokenOperators: %w: %d results, not %d", rpc.ErrInvalidResponse, len(results), len(tokenIds))
 	}
 
 	operators := make([]TokenOperator, len(tokenIds))
@@ -566,7 +566,7 @@ func DecodeAddressBalances(address *types.Address, contracts []types.Address, da
 		return nil, fmt.Errorf("erc721: decodeAddressBalances: %w", err)
 	}
 	if len(results) != len(contracts) {
-		return nil, fmt.Errorf("erc721: decodeAddressBalances: expected %d results, got %d", len(contracts), len(results))
+		return nil, fmt.Errorf("erc721: decodeAddressBalances: %w: %d results, not %d", rpc.ErrInvalidResponse, len(results), len(contracts))
 	}
 
 	balances := make([]TokenBalance, len(contracts))
@@ -607,7 +607,7 @@ func DecodeTokenBalances(contract *types.Address, addresses []types.Address, dat
 		return nil, fmt.Errorf("erc721: decodeTokenBalances: %w", err)
 	}
 	if len(results) != len(addresses) {
-		return nil, fmt.Errorf("erc721: decodeTokenBalances: expected %d results, got %d", len(addresses), len(results))
+		return nil, fmt.Errorf("erc721: decodeTokenBalances: %w: %d results, not %d", rpc.ErrInvalidResponse, len(results), len(addresses))
 	}
 
 	balances := make([]AddressBalance, len(addresses))
@@ -656,7 +656,7 @@ func DecodeOwnerPairs(contracts []types.Address, tokenIds []*big.Int, data []byt
 		return nil, fmt.Errorf("erc721: decodeOwnerPairs: %w", err)
 	}
 	if len(results) != len(contracts) {
-		return nil, fmt.Errorf("erc721: decodeOwnerPairs: expected %d results, got %d", len(contracts), len(results))
+		return nil, fmt.Errorf("erc721: decodeOwnerPairs: %w: %d results, not %d", rpc.ErrInvalidResponse, len(results), len(contracts))
 	}
 
 	owners := make([]TokenOwnerPair, len(contracts))

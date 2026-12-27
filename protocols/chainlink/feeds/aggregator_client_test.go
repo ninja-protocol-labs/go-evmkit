@@ -402,6 +402,7 @@ func TestBatchReaderRejectsInvalidRequestWithoutRPC(t *testing.T) {
 	for _, req := range []*PricesRequest{
 		nil,
 		NewPricesRequest(nil, []types.Address{*eth}, true),
+		NewPricesRequest(&types.Address{}, []types.Address{*eth}, true),
 		NewPricesRequest(multicall, nil, true),
 		NewPricesRequest(multicall, []types.Address{*eth, {}}, true),
 	} {
@@ -414,6 +415,7 @@ func TestBatchReaderRejectsInvalidRequestWithoutRPC(t *testing.T) {
 	for _, req := range []*LatestRoundDataBatchRequest{
 		nil,
 		NewLatestRoundDataBatchRequest(nil, []types.Address{*eth}, true),
+		NewLatestRoundDataBatchRequest(&types.Address{}, []types.Address{*eth}, true),
 		NewLatestRoundDataBatchRequest(multicall, []types.Address{}, true),
 		NewLatestRoundDataBatchRequest(multicall, []types.Address{{}}, true),
 	} {
@@ -502,6 +504,7 @@ func TestBatchReaderFeedMetadataFailures(t *testing.T) {
 	for _, req := range []*FeedMetadataRequest{
 		nil,
 		NewFeedMetadataRequest(nil, []types.Address{*eth}, true),
+		NewFeedMetadataRequest(&types.Address{}, []types.Address{*eth}, true),
 		NewFeedMetadataRequest(multicall, nil, true),
 		NewFeedMetadataRequest(multicall, []types.Address{{}}, true),
 	} {
@@ -639,6 +642,7 @@ func TestBatchReaderGetRoundDataBatchRejects(t *testing.T) {
 	for _, req := range []*GetRoundDataBatchRequest{
 		nil,
 		NewGetRoundDataBatchRequest(nil, []RoundQuery{NewRoundQuery(eth, big.NewInt(1))}, true),
+		NewGetRoundDataBatchRequest(&types.Address{}, []RoundQuery{NewRoundQuery(eth, big.NewInt(1))}, true),
 		NewGetRoundDataBatchRequest(multicall, nil, true),
 		NewGetRoundDataBatchRequest(multicall, []RoundQuery{NewRoundQuery(eth, big.NewInt(1)), NewRoundQuery(nil, big.NewInt(1))}, true),
 		NewGetRoundDataBatchRequest(multicall, []RoundQuery{NewRoundQuery(eth, nil)}, true),

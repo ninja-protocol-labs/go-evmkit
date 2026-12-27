@@ -8,6 +8,7 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
+	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/multicall3"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
@@ -195,7 +196,7 @@ func TestDecodeMetadataRejectsWrongResultCount(t *testing.T) {
 	})
 	require.NoError(t, err)
 	_, err = DecodeMetadata(data)
-	require.Error(t, err)
+	require.ErrorIs(t, err, rpc.ErrInvalidResponse)
 }
 
 func TestDecodeMetadataWithBalance(t *testing.T) {
@@ -266,7 +267,7 @@ func TestDecodeAllowanceWithBalanceRejectsWrongResultCount(t *testing.T) {
 	})
 	require.NoError(t, err)
 	_, err = DecodeAllowanceWithBalance(data)
-	require.Error(t, err)
+	require.ErrorIs(t, err, rpc.ErrInvalidResponse)
 }
 
 func TestDecodeTokenBalances(t *testing.T) {
@@ -298,7 +299,7 @@ func TestDecodeTokenBalancesRejectsLengthMismatch(t *testing.T) {
 	})
 	require.NoError(t, err)
 	_, err = DecodeTokenBalances(testToken, []types.Address{*testAddr1, *testAddr2}, data)
-	require.Error(t, err)
+	require.ErrorIs(t, err, rpc.ErrInvalidResponse)
 }
 
 func TestDecodeAddressBalances(t *testing.T) {

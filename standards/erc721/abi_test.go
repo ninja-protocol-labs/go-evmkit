@@ -8,6 +8,7 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
+	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/multicall3"
 )
 
@@ -376,7 +377,7 @@ func TestDecodeMetadataRejectsWrongResultCount(t *testing.T) {
 	})
 	require.NoError(t, err)
 	_, err = DecodeMetadata(data)
-	require.Error(t, err)
+	require.ErrorIs(t, err, rpc.ErrInvalidResponse)
 }
 
 func TestEncodeMetadataMatchesManualAggregate3(t *testing.T) {
@@ -439,7 +440,7 @@ func TestDecodeMetadataWithTokenIDRejectsWrongResultCount(t *testing.T) {
 	})
 	require.NoError(t, err)
 	_, err = DecodeMetadataWithTokenID(big.NewInt(1234), data)
-	require.Error(t, err)
+	require.ErrorIs(t, err, rpc.ErrInvalidResponse)
 }
 
 func TestEncodeMetadataWithTokenIDMatchesManualAggregate3(t *testing.T) {
@@ -501,7 +502,7 @@ func TestDecodeAllowanceWithTokenIDRejectsWrongResultCount(t *testing.T) {
 	})
 	require.NoError(t, err)
 	_, err = DecodeAllowanceWithTokenID(big.NewInt(1234), data)
-	require.Error(t, err)
+	require.ErrorIs(t, err, rpc.ErrInvalidResponse)
 }
 
 func TestEncodeAllowanceWithTokenIDMatchesManualAggregate3(t *testing.T) {
@@ -550,7 +551,7 @@ func TestDecodeApprovalForAllWithBalanceRejectsWrongResultCount(t *testing.T) {
 	})
 	require.NoError(t, err)
 	_, err = DecodeApprovalForAllWithBalance(testAddr1, testAddr2, data)
-	require.Error(t, err)
+	require.ErrorIs(t, err, rpc.ErrInvalidResponse)
 }
 
 func TestEncodeApprovalForAllWithBalanceMatchesManualAggregate3(t *testing.T) {
@@ -604,7 +605,7 @@ func TestDecodeTokenOwnersRejectsLengthMismatch(t *testing.T) {
 	})
 	require.NoError(t, err)
 	_, err = DecodeTokenOwners(bayc, []*big.Int{big.NewInt(1), big.NewInt(2)}, data)
-	require.Error(t, err)
+	require.ErrorIs(t, err, rpc.ErrInvalidResponse)
 }
 
 func TestEncodeTokenOwnersMatchesManualAggregate3(t *testing.T) {
@@ -654,7 +655,7 @@ func TestDecodeTokenOperatorsRejectsLengthMismatch(t *testing.T) {
 	})
 	require.NoError(t, err)
 	_, err = DecodeTokenOperators(bayc, []*big.Int{big.NewInt(1), big.NewInt(2)}, data)
-	require.Error(t, err)
+	require.ErrorIs(t, err, rpc.ErrInvalidResponse)
 }
 
 func TestEncodeTokenOperatorsMatchesManualAggregate3(t *testing.T) {
@@ -702,7 +703,7 @@ func TestDecodeAddressBalancesRejectsLengthMismatch(t *testing.T) {
 	})
 	require.NoError(t, err)
 	_, err = DecodeAddressBalances(testAddr1, []types.Address{*bayc, *cryptopunks}, data)
-	require.Error(t, err)
+	require.ErrorIs(t, err, rpc.ErrInvalidResponse)
 }
 
 func TestEncodeAddressBalancesMatchesManualAggregate3(t *testing.T) {
@@ -784,7 +785,7 @@ func TestDecodeTokenBalancesRejectsLengthMismatch(t *testing.T) {
 	})
 	require.NoError(t, err)
 	_, err = DecodeTokenBalances(bayc, []types.Address{*testAddr1, *testAddr2}, data)
-	require.Error(t, err)
+	require.ErrorIs(t, err, rpc.ErrInvalidResponse)
 }
 
 func TestEncodeTokenBalancesMatchesManualAggregate3(t *testing.T) {
