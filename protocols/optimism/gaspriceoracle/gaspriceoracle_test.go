@@ -511,6 +511,7 @@ func TestReceiptFeeWithoutOperatorFieldsMakesNoRPC(t *testing.T) {
 }
 
 func TestReceiptFeeReadsOperatorFeeAtReceiptBlock(t *testing.T) {
+	blockHash := core.Keccak256([]byte("block"))
 	for _, fields := range []map[string]any{
 		{"operatorFeeScalar": "0x3e8", "operatorFeeConstant": "0x0"},
 		{"operatorFeeScalar": "0x0", "operatorFeeConstant": "0x5"},
@@ -518,7 +519,7 @@ func TestReceiptFeeReadsOperatorFeeAtReceiptBlock(t *testing.T) {
 	} {
 		raw := map[string]any{
 			"transactionHash":   core.Keccak256([]byte("tx")).String(),
-			"blockHash":         core.Keccak256([]byte("block")).String(),
+			"blockHash":         blockHash.String(),
 			"blockNumber":       "0x10",
 			"status":            "0x1",
 			"gasUsed":           "0x5208",
@@ -541,7 +542,7 @@ func TestReceiptFeeReadsOperatorFeeAtReceiptBlock(t *testing.T) {
 		c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 			require.Equal(t, rpc.MethodETHCall, e.Method)
 			params := e.Params.([]any)
-			require.Equal(t, "0x10", params[1])
+			require.Equal(t, blockHash.String(), params[1])
 			call := params[0].(*rpc.CallArgs)
 			require.Equal(t, DefaultGasPriceOracleAddress.String(), call.To)
 			calldata, err := EncodeGetOperatorFee(21_000)
@@ -558,6 +559,24 @@ func TestReceiptFeeReadsOperatorFeeAtReceiptBlock(t *testing.T) {
 		require.Equal(t, "2100005", got.Operator.String(), fields)
 		require.Equal(t, "2142105", got.Total.String(), fields)
 	}
+}
+
+func TestReceiptFeeFallsBackToBlockNumberWithoutHash(t *testing.T) {
+	receipt := &core.Receipt{TxHash: core.Keccak256([]byte("tx")), BlockNumber: 0x10, Status: true, GasUsed: 21_000, EffectiveGasPrice: big.NewInt(2), Raw: []byte(`{"l1Fee":"0x64","operatorFeeScalar":"0x3e8","operatorFeeConstant":"0x0"}`)}
+	operatorWord, err := abi.Pack(getOperatorFeeFn.Outputs, big.NewInt(21))
+	require.NoError(t, err)
+	c := mocks.NewClient(t)
+	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		require.Equal(t, rpc.MethodETHCall, e.Method)
+		require.Equal(t, "0x10", e.Params.([]any)[1])
+		*e.Result.(*string) = encoding.Hex.EncodePrefixed(operatorWord)
+		return nil
+	}).Once()
+
+	got, err := NewGasPriceOracleReader(c).ReceiptFee(t.Context(), NewReceiptFeeRequest(DefaultGasPriceOracleAddress, receipt))
+	require.NoError(t, err)
+	require.Equal(t, "21", got.Operator.String())
+	require.Equal(t, "42121", got.Total.String())
 }
 
 func TestReceiptFeeRejectsUnusableReceipts(t *testing.T) {

@@ -304,7 +304,7 @@ func (r *GasPriceOracleReader) SendMaxValue(ctx context.Context, opts *bind.Call
 }
 
 // ReceiptFee returns what req.Receipt's sender paid: gasUsed × effectiveGasPrice, the receipt's l1Fee, and the operator fee on gasUsed.
-// The operator fee is 0 without operatorFeeScalar and operatorFeeConstant, otherwise getOperatorFee(gasUsed) at the receipt's block, which needs that block's state.
+// The operator fee is 0 without operatorFeeScalar and operatorFeeConstant, otherwise getOperatorFee(gasUsed) at the receipt's block hash (its number only when the hash is nil), which needs that block's state.
 func (r *GasPriceOracleReader) ReceiptFee(ctx context.Context, req *ReceiptFeeRequest) (*ReceiptFee, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("gaspriceoracle: receiptFee: %w", err)
@@ -328,7 +328,11 @@ func (r *GasPriceOracleReader) ReceiptFee(ctx context.Context, req *ReceiptFeeRe
 
 	operatorFee := new(big.Int)
 	if fields.OperatorFeeScalar != nil || fields.OperatorFeeConstant != nil {
-		operatorFee, err = r.GetOperatorFee(ctx, bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber)), NewGetOperatorFeeRequest(req.Contract, receipt.GasUsed))
+		block := encoding.Hex.EncodeUint64(receipt.BlockNumber)
+		if receipt.BlockHash != nil {
+			block = receipt.BlockHash.String()
+		}
+		operatorFee, err = r.GetOperatorFee(ctx, bind.NewCallOptions().WithBlock(block), NewGetOperatorFeeRequest(req.Contract, receipt.GasUsed))
 		if err != nil {
 			return nil, fmt.Errorf("gaspriceoracle: receiptFee: %w", err)
 		}
