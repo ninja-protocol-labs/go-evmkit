@@ -455,9 +455,9 @@ func TestATokenPreviewsRequireOneBoolWord(t *testing.T) {
 		}{
 			{trueWord, true, ""},
 			{falseWord, false, ""},
-			{nil, false, "reply is 0 bytes, want one 32-byte bool"},
-			{append(trueWord, trueWord...), false, "reply is 64 bytes, want one 32-byte bool"},
-			{trueWord[:31], false, "reply is 31 bytes, want one 32-byte bool"},
+			{nil, false, "reply is 0 bytes, not one 32-byte bool"},
+			{append(trueWord, trueWord...), false, "reply is 64 bytes, not one 32-byte bool"},
+			{trueWord[:31], false, "reply is 31 bytes, not one 32-byte bool"},
 		} {
 			c := mocks.NewClient(t)
 			c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {

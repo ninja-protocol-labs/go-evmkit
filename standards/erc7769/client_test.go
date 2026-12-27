@@ -438,7 +438,7 @@ func TestGetUserOperationReceipt(t *testing.T) {
 	}).Once()
 	other, err := New(c).GetUserOperationReceipt(t.Context(), NewUserOperationHashRequest(hash))
 	require.ErrorIs(t, err, ErrReceiptHashMismatch)
-	require.EqualError(t, err, "erc7769: getUserOperationReceipt: receipt is for a different user operation: got 0x1111111111111111111111111111111111111111111111111111111111111111, want 0x52ea405e2c022cf590b47bf11ddd3b25c330f452142e17e9a5d3505f76fb9de9")
+	require.EqualError(t, err, "erc7769: getUserOperationReceipt: receipt is for a different user operation: 0x1111111111111111111111111111111111111111111111111111111111111111, not 0x52ea405e2c022cf590b47bf11ddd3b25c330f452142e17e9a5d3505f76fb9de9")
 	require.Nil(t, other)
 }
 

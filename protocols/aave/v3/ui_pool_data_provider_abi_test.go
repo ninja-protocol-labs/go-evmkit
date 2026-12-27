@@ -89,7 +89,7 @@ func TestDecodeUiGetReservesData(t *testing.T) {
 	offset := append([]byte(nil), data...)
 	offset[31] = 0xc0
 	_, err = DecodeUiGetReservesData(offset)
-	require.EqualError(t, err, "aavev3: decodeUiGetReservesData: array offset 192, want 160")
+	require.EqualError(t, err, "aavev3: decodeUiGetReservesData: array offset 192, not 160")
 
 	many := append([]byte(nil), data...)
 	many[191] = 129
@@ -131,8 +131,8 @@ func TestDecodeUiGetUserReservesData(t *testing.T) {
 		data []byte
 		want string
 	}{
-		{"empty", nil, "aavev3: decodeUiGetUserReservesData: 0 bytes, want at least 96"},
-		{"offset", append(append(make([]byte, 31), 0x20), data[32:]...), "aavev3: decodeUiGetUserReservesData: array offset 32, want 64"},
+		{"empty", nil, "aavev3: decodeUiGetUserReservesData: 0 bytes, less than 96"},
+		{"offset", append(append(make([]byte, 31), 0x20), data[32:]...), "aavev3: decodeUiGetUserReservesData: array offset 32, not 64"},
 		{"too many", append(append(append([]byte(nil), data[:64]...), append(make([]byte, 31), 0x81)...), data[96:]...), "aavev3: decodeUiGetUserReservesData: 129 entries, more than the 128 reserves a market can list"},
 	} {
 		_, err := DecodeUiGetUserReservesData(tc.data)
@@ -180,8 +180,8 @@ func TestDecodeUiGetEModes(t *testing.T) {
 		data []byte
 		want string
 	}{
-		{"empty", nil, "aavev3: decodeUiGetEModes: 0 bytes, want at least 64"},
-		{"offset", append(append(make([]byte, 31), 0x40), data[32:]...), "aavev3: decodeUiGetEModes: array offset 64, want 32"},
+		{"empty", nil, "aavev3: decodeUiGetEModes: 0 bytes, less than 64"},
+		{"offset", append(append(make([]byte, 31), 0x40), data[32:]...), "aavev3: decodeUiGetEModes: array offset 64, not 32"},
 		{"too many", append(append(append([]byte(nil), data[:32]...), append(make([]byte, 30), 0x01, 0x00)...), data[64:]...), "aavev3: decodeUiGetEModes: 256 entries, more than the 255 categories a market can define"},
 	} {
 		_, err := DecodeUiGetEModes(tc.data)

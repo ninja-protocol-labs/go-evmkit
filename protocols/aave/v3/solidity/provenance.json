@@ -1,0 +1,415 @@
+{
+  "sources": [
+    {
+      "name": "aave-v3-origin",
+      "repo": "https://github.com/aave-dao/aave-v3-origin",
+      "ref": "feat/V3.8",
+      "commit": "aedc9dd",
+      "root": "src/contracts",
+      "path": ""
+    },
+    {
+      "name": "openzeppelin-contracts",
+      "repo": "https://github.com/OpenZeppelin/openzeppelin-contracts",
+      "ref": "v5.1.0",
+      "commit": "69c8def5",
+      "root": "contracts",
+      "path": "deps/openzeppelin",
+      "via": "aave-v3-origin lib/solidity-utils 21dafc3, lib/openzeppelin-contracts-upgradeable/lib/openzeppelin-contracts"
+    }
+  ],
+  "rewrites": [
+    {
+      "from": "openzeppelin-contracts/contracts/",
+      "to": "deps/openzeppelin/",
+      "scope": "import paths only, written relative to the importing file"
+    }
+  ],
+  "compiler": {
+    "solc": "0.8.27",
+    "evm": "cancun",
+    "bytecodeHash": "none",
+    "remappings": [],
+    "profiles": [
+      {
+        "name": "default",
+        "optimizerRuns": 200,
+        "viaIR": false
+      }
+    ]
+  },
+  "files": [
+    {
+      "path": "dependencies/chainlink/AggregatorInterface.sol",
+      "source": "aave-v3-origin",
+      "sha256": "3dd71272f9898786dbdbdef85d458df2dd728c5ff81f27288f77db16c9d897ce",
+      "rewritten": false
+    },
+    {
+      "path": "dependencies/gnosis/contracts/GPv2SafeERC20.sol",
+      "source": "aave-v3-origin",
+      "sha256": "647b2e1131b634f7c73a5bdb570a8dd256aa038985e8f7fa958e7bc04fe97929",
+      "rewritten": true
+    },
+    {
+      "path": "dependencies/openzeppelin/contracts/Address.sol",
+      "source": "aave-v3-origin",
+      "sha256": "1cb950c9d451fa88a3fcbec365945024eb7af7d100b240e7ae6ff6b89294188b",
+      "rewritten": false
+    },
+    {
+      "path": "dependencies/openzeppelin/contracts/Context.sol",
+      "source": "aave-v3-origin",
+      "sha256": "1217382f46e4175122036c664476e502ce49743c24c0efc930496662c8cbca99",
+      "rewritten": false
+    },
+    {
+      "path": "dependencies/openzeppelin/contracts/Ownable.sol",
+      "source": "aave-v3-origin",
+      "sha256": "663fc45b46658b2954e59e638c4073541a3e3a2d01e9aeb1d2a46636ef328072",
+      "rewritten": false
+    },
+    {
+      "path": "deps/openzeppelin/token/ERC20/IERC20.sol",
+      "source": "openzeppelin-contracts",
+      "sha256": "30edf7394bab78d48b7db3a059248e1ea7c2c77d2ec0e37a13bb91415aafbe5a",
+      "rewritten": false
+    },
+    {
+      "path": "deps/openzeppelin/token/ERC20/extensions/IERC20Metadata.sol",
+      "source": "openzeppelin-contracts",
+      "sha256": "9e7c70ec72d2f7d592e23ea84f3852b04f91f6f644ce57e0263493046b36afb9",
+      "rewritten": false
+    },
+    {
+      "path": "deps/openzeppelin/utils/Address.sol",
+      "source": "openzeppelin-contracts",
+      "sha256": "8228692ef1ccb4cfe5b7cc58324cadd06045e10e386185f9e4d45173d6d6c633",
+      "rewritten": false
+    },
+    {
+      "path": "deps/openzeppelin/utils/Context.sol",
+      "source": "openzeppelin-contracts",
+      "sha256": "847fda5460fee70f56f4200f59b82ae622bb03c79c77e67af010e31b7e2cc5b6",
+      "rewritten": false
+    },
+    {
+      "path": "deps/openzeppelin/utils/Errors.sol",
+      "source": "openzeppelin-contracts",
+      "sha256": "0704b9d6c032cca8512a3bc3f30f49f86f1f03102d2896a3d23e794b82efea66",
+      "rewritten": false
+    },
+    {
+      "path": "deps/openzeppelin/utils/Multicall.sol",
+      "source": "openzeppelin-contracts",
+      "sha256": "1f9eaa29689a4810ac91bebef305b700e7d0b387d12de41caa6209ed37435b89",
+      "rewritten": false
+    },
+    {
+      "path": "deps/openzeppelin/utils/ReentrancyGuardTransient.sol",
+      "source": "openzeppelin-contracts",
+      "sha256": "7884e70b6ee5c6f2b0dd7ae298ada9d58c8ae2c67f4489187dd5f639a9da2a56",
+      "rewritten": false
+    },
+    {
+      "path": "deps/openzeppelin/utils/TransientSlot.sol",
+      "source": "openzeppelin-contracts",
+      "sha256": "172a2fd2dadb94effdaa97843e009619162cb887df38d04c6e5792290d23dac6",
+      "rewritten": false
+    },
+    {
+      "path": "deps/openzeppelin/utils/cryptography/ECDSA.sol",
+      "source": "openzeppelin-contracts",
+      "sha256": "0964ddd02f4a7a8cf9ba130e3aeead588ca3d425d5bc13cc4221358c69108ed0",
+      "rewritten": false
+    },
+    {
+      "path": "deps/openzeppelin/utils/math/SafeCast.sol",
+      "source": "openzeppelin-contracts",
+      "sha256": "9769274bf53f26a7c7896c526ea1980dc9bea5bf5c2a5fd04870008c4afc1de9",
+      "rewritten": false
+    },
+    {
+      "path": "helpers/AaveProtocolDataProvider.sol",
+      "source": "aave-v3-origin",
+      "sha256": "907fe1e3ae24c06d255ffb29bbd79cddd3367ba52e3f8ff98a677a96b1d8c0f6",
+      "rewritten": true
+    },
+    {
+      "path": "helpers/UiPoolDataProviderV3.sol",
+      "source": "aave-v3-origin",
+      "sha256": "c182a1c09eb4a5fc92be69d97ca5aca733a9e76ed81dd98bc6f1427de88a635a",
+      "rewritten": true
+    },
+    {
+      "path": "helpers/WrappedTokenGatewayV3.sol",
+      "source": "aave-v3-origin",
+      "sha256": "ad189afb6f56808d992981810a72cb6169b8ce4200ddc560a2a5fcd4fc6daaea",
+      "rewritten": true
+    },
+    {
+      "path": "helpers/interfaces/IERC20DetailedBytes.sol",
+      "source": "aave-v3-origin",
+      "sha256": "7722df7f245ce652ffdc083abf0ada9cac89e47950229533e76f8d3b36b51688",
+      "rewritten": true
+    },
+    {
+      "path": "helpers/interfaces/IUiPoolDataProviderV3.sol",
+      "source": "aave-v3-origin",
+      "sha256": "a59d9e5243d21299b8eff720ce0363f1b08926c442754a47b5d6ac7acb6a5145",
+      "rewritten": false
+    },
+    {
+      "path": "helpers/interfaces/IWETH.sol",
+      "source": "aave-v3-origin",
+      "sha256": "4c869110f35a0e9dbcd30fabf46b88a0bb1b3865416fb3b9f0e3bea99ace9c25",
+      "rewritten": false
+    },
+    {
+      "path": "helpers/interfaces/IWrappedTokenGatewayV3.sol",
+      "source": "aave-v3-origin",
+      "sha256": "0dc31b6ae9e04c226e7f96ece2d04ef417aedb533e479f54daef1db008178361",
+      "rewritten": false
+    },
+    {
+      "path": "instances/PoolInstance.sol",
+      "source": "aave-v3-origin",
+      "sha256": "567a0a3ab39a8abe358ae6f5e897a76a63a192a288070956e50eac6c68eae7d2",
+      "rewritten": false
+    },
+    {
+      "path": "interfaces/IACLManager.sol",
+      "source": "aave-v3-origin",
+      "sha256": "079fec6a41263f1794fe150ef72afe3a91206a0e747b08e089a68241054c556a",
+      "rewritten": false
+    },
+    {
+      "path": "interfaces/IAToken.sol",
+      "source": "aave-v3-origin",
+      "sha256": "92955c0809d95e9e288c7185b2f6da465b03483e9c41b5043942e42e39185e99",
+      "rewritten": true
+    },
+    {
+      "path": "interfaces/IAaveOracle.sol",
+      "source": "aave-v3-origin",
+      "sha256": "e55953dba6daa0883e7fb5776c6939cf6d28060e4d7733809a90bf454b31224b",
+      "rewritten": false
+    },
+    {
+      "path": "interfaces/ICreditDelegationToken.sol",
+      "source": "aave-v3-origin",
+      "sha256": "7291dbabbb5ff0d8e3e550bef4ee6c6c43491bc46a8d0afaa121b50c4927d79a",
+      "rewritten": false
+    },
+    {
+      "path": "interfaces/IDefaultInterestRateStrategyV2.sol",
+      "source": "aave-v3-origin",
+      "sha256": "d1764d65352eeb5dc1bc1114d9bb9e16528bf198a37cf4343d1b4baef01418ea",
+      "rewritten": false
+    },
+    {
+      "path": "interfaces/IERC20WithPermit.sol",
+      "source": "aave-v3-origin",
+      "sha256": "db03cd3b354bea6c771295cf781cafd7e93842864e9289bdc0d31a2e75cce693",
+      "rewritten": true
+    },
+    {
+      "path": "interfaces/IInitializableAToken.sol",
+      "source": "aave-v3-origin",
+      "sha256": "314516bf207b02544a3bf78d9f572b91ad69de57f472a25bdc263e82eec8fef0",
+      "rewritten": false
+    },
+    {
+      "path": "interfaces/IInitializableDebtToken.sol",
+      "source": "aave-v3-origin",
+      "sha256": "2de2252df825dbe518b1ab79507e937784a1e0e6b3ce80c45eae837a3ed10d5c",
+      "rewritten": false
+    },
+    {
+      "path": "interfaces/IPool.sol",
+      "source": "aave-v3-origin",
+      "sha256": "ee58bacafc0b033adeaf673da3b08130d9f3a9a3eb563f7f19a03240e488eba7",
+      "rewritten": false
+    },
+    {
+      "path": "interfaces/IPoolAddressesProvider.sol",
+      "source": "aave-v3-origin",
+      "sha256": "6a44f3a913093d62dd072d1691cf605a76262f56da42cbecdcf80607d8aeef94",
+      "rewritten": false
+    },
+    {
+      "path": "interfaces/IPoolDataProvider.sol",
+      "source": "aave-v3-origin",
+      "sha256": "1d0fef790c86ac5ad814320669b98023c93deb152dee43fd763d70837add400d",
+      "rewritten": false
+    },
+    {
+      "path": "interfaces/IPriceOracleGetter.sol",
+      "source": "aave-v3-origin",
+      "sha256": "9bd6289493f501da6c097bedc6a01c69ea67eec5b15e644c585006452354580b",
+      "rewritten": false
+    },
+    {
+      "path": "interfaces/IReserveInterestRateStrategy.sol",
+      "source": "aave-v3-origin",
+      "sha256": "e41e6d44206136dbba842ba00a24e7269ab9640fe81d44b1a51592b5a31b500e",
+      "rewritten": false
+    },
+    {
+      "path": "interfaces/IScaledBalanceToken.sol",
+      "source": "aave-v3-origin",
+      "sha256": "ff2163d0ce74219b0df0211a1684d042aa6e545a01df5a78cef796673711b278",
+      "rewritten": false
+    },
+    {
+      "path": "interfaces/IVariableDebtToken.sol",
+      "source": "aave-v3-origin",
+      "sha256": "0eec64cb5200a1a2fe2b4cdffa1716a00d132ddd0e3f1f709096f4996b7583c8",
+      "rewritten": false
+    },
+    {
+      "path": "misc/aave-upgradeability/VersionedInitializable.sol",
+      "source": "aave-v3-origin",
+      "sha256": "e948550a169e8060c75a55f9c003b80b7db4fbb6715723caa24be6f022f57ba3",
+      "rewritten": false
+    },
+    {
+      "path": "misc/flashloan/interfaces/IFlashLoanReceiver.sol",
+      "source": "aave-v3-origin",
+      "sha256": "1a0594fad068a04caf68d224954627dcc16f6ebcac9af8bf8a8eb1aadf7bc755",
+      "rewritten": false
+    },
+    {
+      "path": "misc/flashloan/interfaces/IFlashLoanSimpleReceiver.sol",
+      "source": "aave-v3-origin",
+      "sha256": "ce956d7975d0bdb4b3f62596a58ffb4f60d2cba8d1d301ff1e5b2e424e2c78c5",
+      "rewritten": false
+    },
+    {
+      "path": "protocol/libraries/configuration/EModeConfiguration.sol",
+      "source": "aave-v3-origin",
+      "sha256": "45c6e5140676fe39e4da32c3a77b4578862c72547ca48bc703f891bf592c8b9f",
+      "rewritten": false
+    },
+    {
+      "path": "protocol/libraries/configuration/ReserveConfiguration.sol",
+      "source": "aave-v3-origin",
+      "sha256": "2c8bc42461625030d09ff1f82a2d0ff4ddb0843c633fe1f0c514998ce6ee422e",
+      "rewritten": false
+    },
+    {
+      "path": "protocol/libraries/configuration/UserConfiguration.sol",
+      "source": "aave-v3-origin",
+      "sha256": "1cb5d65909b7e2d1c9fceb190d0e766a9a136454c62eec6fff63ee770052344c",
+      "rewritten": false
+    },
+    {
+      "path": "protocol/libraries/helpers/Errors.sol",
+      "source": "aave-v3-origin",
+      "sha256": "3fcb25a17432c5787cb09e318a5f799ba9e87f890cc66b75f0a61ba3116c1e02",
+      "rewritten": false
+    },
+    {
+      "path": "protocol/libraries/helpers/TokenMath.sol",
+      "source": "aave-v3-origin",
+      "sha256": "11ef1a7ea98b3fe23ff54a0de7b70e53a637ec40d74a7babcf3db89476d3c859",
+      "rewritten": false
+    },
+    {
+      "path": "protocol/libraries/logic/BorrowLogic.sol",
+      "source": "aave-v3-origin",
+      "sha256": "f13c6ea11a9e9393e595f39502f38e8df969d6c0768369f247ac7a5015b92be1",
+      "rewritten": true
+    },
+    {
+      "path": "protocol/libraries/logic/FlashLoanLogic.sol",
+      "source": "aave-v3-origin",
+      "sha256": "49858c4f51fea03deccb4e3030cf83d13fcca2e5cd575d11026acdd0093def64",
+      "rewritten": true
+    },
+    {
+      "path": "protocol/libraries/logic/GenericLogic.sol",
+      "source": "aave-v3-origin",
+      "sha256": "07c763789d34e4a5c9b23fe66a58aca723eeb8167283572d0e157e2edcda2c11",
+      "rewritten": false
+    },
+    {
+      "path": "protocol/libraries/logic/LiquidationLogic.sol",
+      "source": "aave-v3-origin",
+      "sha256": "48843a7d22f92a797676568ae2480b3da8416e3fe5c16562088183bbcd32ed9d",
+      "rewritten": true
+    },
+    {
+      "path": "protocol/libraries/logic/PoolLogic.sol",
+      "source": "aave-v3-origin",
+      "sha256": "6fd2788019385b5a2d078cea905fd0b27fd34ddce70be1e707725602f1ddb0c9",
+      "rewritten": true
+    },
+    {
+      "path": "protocol/libraries/logic/ReserveLogic.sol",
+      "source": "aave-v3-origin",
+      "sha256": "52f01220212c3f42aa2d3643061fb5443a94e86fd072e187cb089deb05478cbe",
+      "rewritten": true
+    },
+    {
+      "path": "protocol/libraries/logic/SupplyLogic.sol",
+      "source": "aave-v3-origin",
+      "sha256": "71700106c2cbfed65c15ab8a4a962a1741381909d127b13274650f81754bf5b7",
+      "rewritten": true
+    },
+    {
+      "path": "protocol/libraries/logic/ValidationLogic.sol",
+      "source": "aave-v3-origin",
+      "sha256": "b224c7306ae8501a09edfd1c72ee92210a9ca0faaf23ac16eb8001ef5fcfc961",
+      "rewritten": true
+    },
+    {
+      "path": "protocol/libraries/math/MathUtils.sol",
+      "source": "aave-v3-origin",
+      "sha256": "513f27e6a02dedb50649b14b719188b2a7c70e0d756a2a06fbb51a2f593d7c54",
+      "rewritten": false
+    },
+    {
+      "path": "protocol/libraries/math/PercentageMath.sol",
+      "source": "aave-v3-origin",
+      "sha256": "d078256a8e0b822bdfa32d6ec4069888434f4804049ba94dfd1c757e1c2018e1",
+      "rewritten": false
+    },
+    {
+      "path": "protocol/libraries/math/WadRayMath.sol",
+      "source": "aave-v3-origin",
+      "sha256": "99ff398599a5a987cd15f98bda73b32152858584f3b1f9a39111f0bacd84b647",
+      "rewritten": false
+    },
+    {
+      "path": "protocol/libraries/types/DataTypes.sol",
+      "source": "aave-v3-origin",
+      "sha256": "fe0d923f73941f9dd674bbad4533379e2451fd04518bcd7bb6b3c14e57c49db1",
+      "rewritten": false
+    },
+    {
+      "path": "protocol/pool/Pool.sol",
+      "source": "aave-v3-origin",
+      "sha256": "1641601c6228bcc4ad9accc38c1211b837a5b3a5b2993ff6b4bb811aaaacc333",
+      "rewritten": true
+    },
+    {
+      "path": "protocol/pool/PoolStorage.sol",
+      "source": "aave-v3-origin",
+      "sha256": "adb24ae4363ea7d95bf8e089567904cb9b00258748a1756703ea691f13bd5cb3",
+      "rewritten": false
+    },
+    {
+      "path": "protocol/tokenization/base/DebtTokenBase.sol",
+      "source": "aave-v3-origin",
+      "sha256": "f311bc966466662c1a3bc762fa532098b7c16c5982b7edbdc131ebd50e705221",
+      "rewritten": true
+    },
+    {
+      "path": "protocol/tokenization/base/EIP712Base.sol",
+      "source": "aave-v3-origin",
+      "sha256": "f38268a4d2680737a1c9b3a5aac90f2b485d1522e16f4d7ed18faffd34ef84b5",
+      "rewritten": false
+    }
+  ]
+}

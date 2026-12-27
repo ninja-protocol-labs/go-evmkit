@@ -172,6 +172,7 @@ func (r *RoundData) Copy() *RoundData {
 }
 
 // Price pairs a feed's raw round with the decimals its Answer is scaled by; it reports what the feed said, not whether it is fresh or positive.
+// Round is shared with the decoded result, so Copy it before keeping or editing it.
 type Price struct {
 	Round    *RoundData
 	Decimals uint8
@@ -233,6 +234,7 @@ func (p *Price) DecimalString() (string, error) {
 }
 
 // SequencerStatus interprets an L2 Sequencer Uptime Feed round: Answer 0 is up, 1 is down, and StartedAt is when that status began; grace policy stays with the caller.
+// Round is shared with the decoded result, so Copy it before keeping or editing it.
 type SequencerStatus struct {
 	Round *RoundData
 }
@@ -327,7 +329,7 @@ type FeedMetadataRequest struct {
 	AllowFailure bool
 }
 
-// NewFeedMetadataRequest returns a FeedMetadataRequest holding its own copy of proxies.
+// NewFeedMetadataRequest returns a FeedMetadataRequest holding its own copy of proxies but sharing multicall; do not edit it while a call uses it.
 func NewFeedMetadataRequest(multicall *types.Address, proxies []types.Address, allowFailure bool) *FeedMetadataRequest {
 	return &FeedMetadataRequest{
 		Multicall:    multicall,
@@ -368,7 +370,7 @@ type PricesRequest struct {
 	AllowFailure bool
 }
 
-// NewPricesRequest returns a PricesRequest holding its own copy of proxies, so later edits to the caller's slice do not shift the rows.
+// NewPricesRequest returns a PricesRequest holding its own copy of proxies but sharing multicall, so later edits to the caller's slice do not shift the rows.
 func NewPricesRequest(multicall *types.Address, proxies []types.Address, allowFailure bool) *PricesRequest {
 	return &PricesRequest{
 		Multicall:    multicall,
@@ -409,7 +411,7 @@ type LatestRoundDataBatchRequest struct {
 	AllowFailure bool
 }
 
-// NewLatestRoundDataBatchRequest returns a LatestRoundDataBatchRequest holding its own copy of proxies.
+// NewLatestRoundDataBatchRequest returns a LatestRoundDataBatchRequest holding its own copy of proxies but sharing multicall; do not edit it while a call uses it.
 func NewLatestRoundDataBatchRequest(multicall *types.Address, proxies []types.Address, allowFailure bool) *LatestRoundDataBatchRequest {
 	return &LatestRoundDataBatchRequest{
 		Multicall:    multicall,
@@ -478,7 +480,7 @@ type GetRoundDataBatchRequest struct {
 	AllowFailure bool
 }
 
-// NewGetRoundDataBatchRequest returns a GetRoundDataBatchRequest holding its own deep copy of queries.
+// NewGetRoundDataBatchRequest returns a GetRoundDataBatchRequest holding its own deep copy of queries but sharing multicall; do not edit it while a call uses it.
 func NewGetRoundDataBatchRequest(multicall *types.Address, queries []RoundQuery, allowFailure bool) *GetRoundDataBatchRequest {
 	var copied []RoundQuery
 	if queries != nil {

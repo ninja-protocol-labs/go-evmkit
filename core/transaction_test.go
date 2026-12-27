@@ -4561,13 +4561,13 @@ func TestValidateRejectsNoncesThatNeverApply(t *testing.T) {
 
 	err = (&SetCodeTx{To: delegate, Nonce: 7, AuthList: AuthorizationList{second, first}}).Validate(sender)
 	require.ErrorIs(t, err, ErrAuthorizationNonce)
-	require.EqualError(t, err, "authorization 0: self-sponsored authorization nonce must follow the tx nonce and earlier self authorizations: nonce 9, want 8 (tx nonce 7)")
+	require.EqualError(t, err, "authorization 0: self-sponsored authorization nonce must follow the tx nonce and earlier self authorizations: nonce 9, not 8 (tx nonce 7)")
 
 	stale := Authorization{ChainID: big.NewInt(1), Address: delegate, Nonce: 7}
 	require.NoError(t, stale.Sign(key))
 	err = (&SetCodeTx{To: delegate, Nonce: 7, AuthList: AuthorizationList{foreign, stale}}).Validate(sender)
 	require.ErrorIs(t, err, ErrAuthorizationNonce)
-	require.EqualError(t, err, "authorization 1: self-sponsored authorization nonce must follow the tx nonce and earlier self authorizations: nonce 7, want 8 (tx nonce 7)")
+	require.EqualError(t, err, "authorization 1: self-sponsored authorization nonce must follow the tx nonce and earlier self authorizations: nonce 7, not 8 (tx nonce 7)")
 
 	wrapped := Authorization{ChainID: big.NewInt(1), Address: delegate, Nonce: 0}
 	require.NoError(t, wrapped.Sign(key))

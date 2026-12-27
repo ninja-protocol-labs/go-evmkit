@@ -72,6 +72,9 @@ func (r *ExttloadReader) ExttloadSlots(ctx context.Context, opts *bind.CallOptio
 	if err != nil {
 		return nil, fmt.Errorf("uniswapv4: exttloadSlots: %w", err)
 	}
+	if len(out) != len(req.Slots) {
+		return nil, fmt.Errorf("uniswapv4: exttloadSlots: %w: %d words for %d slots", rpc.ErrInvalidResponse, len(out), len(req.Slots))
+	}
 
 	return out, nil
 }

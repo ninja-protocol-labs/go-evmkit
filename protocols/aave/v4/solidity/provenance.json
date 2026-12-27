@@ -1,0 +1,629 @@
+{
+  "sources": [
+    {
+      "name": "aave-v4",
+      "repo": "https://github.com/aave/aave-v4",
+      "ref": "main",
+      "commit": "1feac3f6",
+      "root": "src",
+      "path": ""
+    }
+  ],
+  "rewrites": [],
+  "compiler": {
+    "solc": "0.8.28",
+    "evm": "cancun",
+    "bytecodeHash": "",
+    "remappings": [
+      "src/="
+    ],
+    "profiles": [
+      {
+        "name": "hub",
+        "optimizerRuns": 22300,
+        "viaIR": true
+      },
+      {
+        "name": "spoke",
+        "optimizerRuns": 750,
+        "viaIR": true
+      }
+    ]
+  },
+  "files": [
+    {
+      "path": "dependencies/openzeppelin-upgradeable/AccessManagedUpgradeable.sol",
+      "source": "aave-v4",
+      "sha256": "bdd725a299dbef01b80afecd5edbefc1a6a7a37569e394a1675de25889b54376",
+      "rewritten": false
+    },
+    {
+      "path": "dependencies/openzeppelin-upgradeable/ContextUpgradeable.sol",
+      "source": "aave-v4",
+      "sha256": "69cf4ab085138235b93e2ad1f37bd4c03bc00419adf2ceaf3d118ee2a43d1386",
+      "rewritten": false
+    },
+    {
+      "path": "dependencies/openzeppelin-upgradeable/ERC20Upgradeable.sol",
+      "source": "aave-v4",
+      "sha256": "154728ccfc4e728bcddb8a321e35ee3c3a4bc3c637a48eeddaa478903a5f836b",
+      "rewritten": false
+    },
+    {
+      "path": "dependencies/openzeppelin-upgradeable/Initializable.sol",
+      "source": "aave-v4",
+      "sha256": "b9d7260a5c6d3bbb51042c563c8cbae6000b541ff5a7b74da705e515c6803ca1",
+      "rewritten": false
+    },
+    {
+      "path": "dependencies/openzeppelin/Address.sol",
+      "source": "aave-v4",
+      "sha256": "5d50f8e29a69280c843e72a1796b0a1badf87614bcf44f3e7ced5b0088a206cf",
+      "rewritten": false
+    },
+    {
+      "path": "dependencies/openzeppelin/Arrays.sol",
+      "source": "aave-v4",
+      "sha256": "3cd30e8d0c6419f9627e4b9dcce19e839059d2b5b5e8699698b8cf41076284fa",
+      "rewritten": false
+    },
+    {
+      "path": "dependencies/openzeppelin/AuthorityUtils.sol",
+      "source": "aave-v4",
+      "sha256": "7e7cb37dcaf91bbb2b4d816c0cba6600eeabf43debd9b9db969468854be644bd",
+      "rewritten": false
+    },
+    {
+      "path": "dependencies/openzeppelin/Bytes.sol",
+      "source": "aave-v4",
+      "sha256": "2f58f2c9581246d8f36e8e0e83a482e7e46e0d3faebef7b50e076dfff5be2611",
+      "rewritten": false
+    },
+    {
+      "path": "dependencies/openzeppelin/Comparators.sol",
+      "source": "aave-v4",
+      "sha256": "0c0edebbf78b12cdae697730753a6f10848ada3da1dc52999f89263a72a9845e",
+      "rewritten": false
+    },
+    {
+      "path": "dependencies/openzeppelin/Context.sol",
+      "source": "aave-v4",
+      "sha256": "9bb175b967c51c52e9818d94481b63c1fbfa0b1896fdf54f215d9197cf165ce1",
+      "rewritten": false
+    },
+    {
+      "path": "dependencies/openzeppelin/ECDSA.sol",
+      "source": "aave-v4",
+      "sha256": "70ca1c7cc9651c664bb335d0fcbb8950203df9076c8be76bb8201769dfbe96a1",
+      "rewritten": false
+    },
+    {
+      "path": "dependencies/openzeppelin/EnumerableSet.sol",
+      "source": "aave-v4",
+      "sha256": "2a4a2e04ff5871defa5c142d139130e9e93a1778f7ceeb83d851f1fdd3aaf5a2",
+      "rewritten": false
+    },
+    {
+      "path": "dependencies/openzeppelin/Errors.sol",
+      "source": "aave-v4",
+      "sha256": "53849afe438d0efee34785f88fe6e446b2e9884c413e95b9f1442acc341cc6c2",
+      "rewritten": false
+    },
+    {
+      "path": "dependencies/openzeppelin/IAccessManaged.sol",
+      "source": "aave-v4",
+      "sha256": "38bbb1e64838beb9511241ed6c6cd9ddab2309ce077450268ff49d46bac2b930",
+      "rewritten": false
+    },
+    {
+      "path": "dependencies/openzeppelin/IAccessManager.sol",
+      "source": "aave-v4",
+      "sha256": "8aea6de8ecb55c012c44fdd4d59a9df543a475b8a8d29648a190c54e2a2c83de",
+      "rewritten": false
+    },
+    {
+      "path": "dependencies/openzeppelin/IAuthority.sol",
+      "source": "aave-v4",
+      "sha256": "9ce658dd85d1b335afa12274a94ecdbe0ad6882e72efea1abc94ee377d96c4f4",
+      "rewritten": false
+    },
+    {
+      "path": "dependencies/openzeppelin/IERC1271.sol",
+      "source": "aave-v4",
+      "sha256": "e8535fe575d78d6fddbbc479f41404383c2b1f397f2b6bc1f08cf7a33d16bd7e",
+      "rewritten": false
+    },
+    {
+      "path": "dependencies/openzeppelin/IERC1363.sol",
+      "source": "aave-v4",
+      "sha256": "411bb322ba64327e39cd8d61fc426e77a6f51aba59afe5321df655cb88865c76",
+      "rewritten": false
+    },
+    {
+      "path": "dependencies/openzeppelin/IERC165.sol",
+      "source": "aave-v4",
+      "sha256": "3cccfc4b888d1fe9af3e36883e31c991874a615563cf3ce1e0f9c43fe640ad85",
+      "rewritten": false
+    },
+    {
+      "path": "dependencies/openzeppelin/IERC20.sol",
+      "source": "aave-v4",
+      "sha256": "ff3b57e02672a6c5bc3828afbddb37fd8f42c03a690835890d14c882582a2025",
+      "rewritten": false
+    },
+    {
+      "path": "dependencies/openzeppelin/IERC20Metadata.sol",
+      "source": "aave-v4",
+      "sha256": "79fab0e2b112a13caa8cbfe292b1a0376ae3302fa1f8ac3f20a0e9711c1e7371",
+      "rewritten": false
+    },
+    {
+      "path": "dependencies/openzeppelin/IERC20Permit.sol",
+      "source": "aave-v4",
+      "sha256": "81885b3285bc039ec41f6d35e302b142e31a00289d6636fed823f2f4908fc6a7",
+      "rewritten": false
+    },
+    {
+      "path": "dependencies/openzeppelin/IERC2612.sol",
+      "source": "aave-v4",
+      "sha256": "fd14c59cc96009f52b6472d0121080a1cd925ef995aa7036be8cc9aef1152116",
+      "rewritten": false
+    },
+    {
+      "path": "dependencies/openzeppelin/IERC4626.sol",
+      "source": "aave-v4",
+      "sha256": "4d05c2100a33854b05c3a64111922f3e8344080ab7ca276af28709e23991e198",
+      "rewritten": false
+    },
+    {
+      "path": "dependencies/openzeppelin/IERC7913.sol",
+      "source": "aave-v4",
+      "sha256": "6bedf28aed766673f0cf7d0ab1d59372abb4afce88f1ea262fe9162d759a6fd9",
+      "rewritten": false
+    },
+    {
+      "path": "dependencies/openzeppelin/LowLevelCall.sol",
+      "source": "aave-v4",
+      "sha256": "457c9be266bdbfca09698912dbdd17b22a072a779419643c03613151e38401e5",
+      "rewritten": false
+    },
+    {
+      "path": "dependencies/openzeppelin/Math.sol",
+      "source": "aave-v4",
+      "sha256": "047142a81dd81dce0849008216030a0eaf56df524bc6c895f549c12ddfbc2a6b",
+      "rewritten": false
+    },
+    {
+      "path": "dependencies/openzeppelin/Ownable.sol",
+      "source": "aave-v4",
+      "sha256": "84858151748f0e3c889a27f51f802295f64453946fd4242556b55378226a25a8",
+      "rewritten": false
+    },
+    {
+      "path": "dependencies/openzeppelin/Ownable2Step.sol",
+      "source": "aave-v4",
+      "sha256": "b4b4beb705bbf1fd74c976dcf6abbbb66f4c42bda81fbddc347a7830ea38ef68",
+      "rewritten": false
+    },
+    {
+      "path": "dependencies/openzeppelin/Panic.sol",
+      "source": "aave-v4",
+      "sha256": "585635034bdf7225813a166918acfa36aa227a3607072643b12de5958f2c0894",
+      "rewritten": false
+    },
+    {
+      "path": "dependencies/openzeppelin/ReentrancyGuardTransient.sol",
+      "source": "aave-v4",
+      "sha256": "4dd5d024d5c9cd30a8af49d4327c937e792ac0fc195d7670d5e9aa8413f4a3f5",
+      "rewritten": false
+    },
+    {
+      "path": "dependencies/openzeppelin/SafeCast.sol",
+      "source": "aave-v4",
+      "sha256": "1802fbaa9ec7b60696c8e9729f9e654bce3af9958a275b157fec62aee04d1edb",
+      "rewritten": false
+    },
+    {
+      "path": "dependencies/openzeppelin/SafeERC20.sol",
+      "source": "aave-v4",
+      "sha256": "ad12160860fdc8799c86a35322c85a4710fdcc89d31de700e4848e46f2b7f9b1",
+      "rewritten": false
+    },
+    {
+      "path": "dependencies/openzeppelin/SignatureChecker.sol",
+      "source": "aave-v4",
+      "sha256": "c46d44ca5d7e7d545cccb95bd40e897e76e4453f3c10883771919312f1fd8fa0",
+      "rewritten": false
+    },
+    {
+      "path": "dependencies/openzeppelin/SlotDerivation.sol",
+      "source": "aave-v4",
+      "sha256": "261ca9f93dd908b2a3097fe3282c98247db21d600e98066de60d2a1b0c8a4f22",
+      "rewritten": false
+    },
+    {
+      "path": "dependencies/openzeppelin/StorageSlot.sol",
+      "source": "aave-v4",
+      "sha256": "eb50d38c381b98ef3ee30916532f9fe32fa05e0a3dc482cee2c5cdaa8d480fa8",
+      "rewritten": false
+    },
+    {
+      "path": "dependencies/openzeppelin/TransientSlot.sol",
+      "source": "aave-v4",
+      "sha256": "e9d98b427a46f9e0d5b84c7b152bc2558b7792e897bfe5e609ccf855eb61c759",
+      "rewritten": false
+    },
+    {
+      "path": "dependencies/openzeppelin/draft-IERC6093.sol",
+      "source": "aave-v4",
+      "sha256": "13a9b14ac1fb40da7973650687e4c74849b75d83c8aa4077cc8df61b25dfae09",
+      "rewritten": false
+    },
+    {
+      "path": "dependencies/solady/EIP712.sol",
+      "source": "aave-v4",
+      "sha256": "81756465532b211c883052c4a7b460dac4c52e0865bf1f76acf5b999ce11b147",
+      "rewritten": false
+    },
+    {
+      "path": "dependencies/solady/LibBit.sol",
+      "source": "aave-v4",
+      "sha256": "7848ea2fe68f371b7419c2075aeeb73cfad536b9ad5e7603e8bd0397e1d0bf35",
+      "rewritten": false
+    },
+    {
+      "path": "hub/AssetInterestRateStrategy.sol",
+      "source": "aave-v4",
+      "sha256": "bc2681fe753931e8d2430d4da1a797264fcbe56b2dca731841ecd81f8efb52bd",
+      "rewritten": false
+    },
+    {
+      "path": "hub/Hub.sol",
+      "source": "aave-v4",
+      "sha256": "6f072ed7e2713cdb817c6e8453f0bf5981effb47dd545edc9c144a9526a52339",
+      "rewritten": false
+    },
+    {
+      "path": "hub/HubStorage.sol",
+      "source": "aave-v4",
+      "sha256": "eb8c861d29dcc4458ce73cd943438be5512865c48e221af72a2217945fea0337",
+      "rewritten": false
+    },
+    {
+      "path": "hub/instances/HubInstance.sol",
+      "source": "aave-v4",
+      "sha256": "fcde314b28c698747f66a6aa10b9f38d156ec75c40bd1f7712d17e5db57fd8ca",
+      "rewritten": false
+    },
+    {
+      "path": "hub/interfaces/IAssetInterestRateStrategy.sol",
+      "source": "aave-v4",
+      "sha256": "7d08cedf896255c9fff28cdc5c2dccb487aa284dc97d5de1584723c4b305affd",
+      "rewritten": false
+    },
+    {
+      "path": "hub/interfaces/IBasicInterestRateStrategy.sol",
+      "source": "aave-v4",
+      "sha256": "ac54fd647a0281e6d357e58ac43cd5c1d88eed45a18e098562a4e0e4772068ed",
+      "rewritten": false
+    },
+    {
+      "path": "hub/interfaces/IHub.sol",
+      "source": "aave-v4",
+      "sha256": "4a66008a858eefc836e768963e3c130f9b63d4acb318e253a3ba2ff09e92e01c",
+      "rewritten": false
+    },
+    {
+      "path": "hub/interfaces/IHubBase.sol",
+      "source": "aave-v4",
+      "sha256": "0fe4842c6956a16638b910e6719519bc000cd6eae1c56b6297b20337e1f531d9",
+      "rewritten": false
+    },
+    {
+      "path": "hub/libraries/AssetLogic.sol",
+      "source": "aave-v4",
+      "sha256": "37eff53a860a6b3b830f137082a01d0fd64520b5720b16e9f00e7013f11f597c",
+      "rewritten": false
+    },
+    {
+      "path": "hub/libraries/Premium.sol",
+      "source": "aave-v4",
+      "sha256": "1d11e20706342c293d524a3b676a3ddc76e21894520b3e4b174ae569f3138998",
+      "rewritten": false
+    },
+    {
+      "path": "hub/libraries/SharesMath.sol",
+      "source": "aave-v4",
+      "sha256": "e8f4d929bb68722186f43a58134dcbbd434015d8f5788b461f23ff1b63d3c057",
+      "rewritten": false
+    },
+    {
+      "path": "interfaces/IExtSload.sol",
+      "source": "aave-v4",
+      "sha256": "67c2e9c7b91d05d467bd23fd4a32115eec3112b423c72d204409c83ffc59a6f0",
+      "rewritten": false
+    },
+    {
+      "path": "interfaces/IIntentConsumer.sol",
+      "source": "aave-v4",
+      "sha256": "b5b31edee7e2c3931234e1454c61b54d05b55cc379e56265cd537484d6b5eb8f",
+      "rewritten": false
+    },
+    {
+      "path": "interfaces/IMulticall.sol",
+      "source": "aave-v4",
+      "sha256": "cf709e0b552c2fe892bd564f3bb26f826bdfe39c4771696fb2f82921963bafea",
+      "rewritten": false
+    },
+    {
+      "path": "interfaces/INoncesKeyed.sol",
+      "source": "aave-v4",
+      "sha256": "8a76768b1195360c9063db764a61457e8fe842375f8c708fc1327da671a1b967",
+      "rewritten": false
+    },
+    {
+      "path": "interfaces/IRescuable.sol",
+      "source": "aave-v4",
+      "sha256": "b409d8317806ae21439e560248e72cf9be755962dde3dffb7b89761cd2486ec2",
+      "rewritten": false
+    },
+    {
+      "path": "libraries/math/MathUtils.sol",
+      "source": "aave-v4",
+      "sha256": "cee560651d66c64fa6977f7c8e8fb9d0397e887237cc7382aba182b8ee58b6b9",
+      "rewritten": false
+    },
+    {
+      "path": "libraries/math/PercentageMath.sol",
+      "source": "aave-v4",
+      "sha256": "7d7ef5ccf48ed48a9678178f02a01649399ead7ed4477f037eb62854ae1f6fb1",
+      "rewritten": false
+    },
+    {
+      "path": "libraries/math/WadRayMath.sol",
+      "source": "aave-v4",
+      "sha256": "ac8b39d30dd358e93610fc0c101885de07519d5810648a150856ae078e48bf45",
+      "rewritten": false
+    },
+    {
+      "path": "position-manager/ConfigPositionManager.sol",
+      "source": "aave-v4",
+      "sha256": "4fad08050e0773883d6d11606a697c5562b54073a706458210f925d63b85a596",
+      "rewritten": false
+    },
+    {
+      "path": "position-manager/GiverPositionManager.sol",
+      "source": "aave-v4",
+      "sha256": "ba695c282eb04557b61785fd952d4f1d89731a1fb7c1ccd70a79c5445e3cfabb",
+      "rewritten": false
+    },
+    {
+      "path": "position-manager/NativeTokenGateway.sol",
+      "source": "aave-v4",
+      "sha256": "0f8704772bec3ff905e995b6e2dedd8ccef1b3b165d97e617def1ab46e590612",
+      "rewritten": false
+    },
+    {
+      "path": "position-manager/PositionManagerBase.sol",
+      "source": "aave-v4",
+      "sha256": "a4d460dc4b8e9027eaa87d937d002d0ce822701c3b1039ef8cb45b5909a510ae",
+      "rewritten": false
+    },
+    {
+      "path": "position-manager/PositionManagerIntentBase.sol",
+      "source": "aave-v4",
+      "sha256": "93641310cf9a0c53b4307bdaec3d3722a44af73ebf8d1024e7fbd15d16a260a6",
+      "rewritten": false
+    },
+    {
+      "path": "position-manager/SignatureGateway.sol",
+      "source": "aave-v4",
+      "sha256": "a38531907ffcda204ecf7dff064ed63163739b2450ae26173e4668a711dacfe9",
+      "rewritten": false
+    },
+    {
+      "path": "position-manager/TakerPositionManager.sol",
+      "source": "aave-v4",
+      "sha256": "cbb49a3258ae52c8aa60065ad8647fcfc87370299f10f55e87d214867142b50d",
+      "rewritten": false
+    },
+    {
+      "path": "position-manager/interfaces/IConfigPositionManager.sol",
+      "source": "aave-v4",
+      "sha256": "7ef8fe54745504f981c954d9eb68f561eb9d480cdb443a98c58567b788fa39f1",
+      "rewritten": false
+    },
+    {
+      "path": "position-manager/interfaces/IGiverPositionManager.sol",
+      "source": "aave-v4",
+      "sha256": "d41fe12d8743366985ea3fbd620d418161748ad174fbf26ad358aac2d5615bb2",
+      "rewritten": false
+    },
+    {
+      "path": "position-manager/interfaces/INativeTokenGateway.sol",
+      "source": "aave-v4",
+      "sha256": "dc45e65ea3959d5032f91f5d7c103acd840b535e4a3c99fec38622c30a24aa93",
+      "rewritten": false
+    },
+    {
+      "path": "position-manager/interfaces/INativeWrapper.sol",
+      "source": "aave-v4",
+      "sha256": "e5c09740b124c83177d9b753dfcf8ed280958df42e2c043de5848b0189dfc100",
+      "rewritten": false
+    },
+    {
+      "path": "position-manager/interfaces/IPositionManagerBase.sol",
+      "source": "aave-v4",
+      "sha256": "0e799fc6084287f4a029022b4482030e74e291dfd639b7aa116da5cb1b852349",
+      "rewritten": false
+    },
+    {
+      "path": "position-manager/interfaces/IPositionManagerIntentBase.sol",
+      "source": "aave-v4",
+      "sha256": "c34573504f9d45dfd44187adfff6970de64a614ad6764e7052bd81e1881587e4",
+      "rewritten": false
+    },
+    {
+      "path": "position-manager/interfaces/ISignatureGateway.sol",
+      "source": "aave-v4",
+      "sha256": "f56e172b2ad4bd2f40a2aaf7aee36665418a5978f777cb7ad5fc973ca7fa7e0c",
+      "rewritten": false
+    },
+    {
+      "path": "position-manager/interfaces/ITakerPositionManager.sol",
+      "source": "aave-v4",
+      "sha256": "c7cafbff8960a42f46dc038c052b2b74deea14e4b38e988a8389b5fed18a8815",
+      "rewritten": false
+    },
+    {
+      "path": "position-manager/libraries/ConfigPermissionsMap.sol",
+      "source": "aave-v4",
+      "sha256": "e8e179be6a10091b61dc9c4991217e2619a1ef531f7f852dfab43678c3e93fe9",
+      "rewritten": false
+    },
+    {
+      "path": "position-manager/libraries/EIP712Hash.sol",
+      "source": "aave-v4",
+      "sha256": "40074b48a96f50f1171408e0e3c615d49ebd1ed9ffe9588ca14bd7bd432d36e4",
+      "rewritten": false
+    },
+    {
+      "path": "spoke/AaveOracle.sol",
+      "source": "aave-v4",
+      "sha256": "801001e503b4f9a1c8693b4d5435a4f7dfa8d42e43046dcfd08eee4bf201ad24",
+      "rewritten": false
+    },
+    {
+      "path": "spoke/Spoke.sol",
+      "source": "aave-v4",
+      "sha256": "91aea8bfb868d3d55c5d12cb9b40c5d44a97d8c7f6fa4c0b5219a58155aa1529",
+      "rewritten": false
+    },
+    {
+      "path": "spoke/SpokeStorage.sol",
+      "source": "aave-v4",
+      "sha256": "b75e2ebdc48619b47a056bcfb7657f21d4ddcdf418eb860041c37bda47181c11",
+      "rewritten": false
+    },
+    {
+      "path": "spoke/TokenizationSpoke.sol",
+      "source": "aave-v4",
+      "sha256": "c68cccf89c898bce67b2b810f7cf454da0a237728c596a747cd11b0f22f88ae4",
+      "rewritten": false
+    },
+    {
+      "path": "spoke/instances/SpokeInstance.sol",
+      "source": "aave-v4",
+      "sha256": "188e0eccf68b4322e47a4c29bf689ff1cac7dd1b5ffab41f4b483323a5fc8157",
+      "rewritten": false
+    },
+    {
+      "path": "spoke/instances/TokenizationSpokeInstance.sol",
+      "source": "aave-v4",
+      "sha256": "2ab5a4b8968add3b1e07ae51c53904de0137f9ec93c7fa82019030b0256aa720",
+      "rewritten": false
+    },
+    {
+      "path": "spoke/interfaces/IAaveOracle.sol",
+      "source": "aave-v4",
+      "sha256": "cd3eed7d011a5def5003386a704fdf5bec2f272f90354712b42f6210ccf036eb",
+      "rewritten": false
+    },
+    {
+      "path": "spoke/interfaces/IPriceFeed.sol",
+      "source": "aave-v4",
+      "sha256": "3d0d169d7837b5618489d0e4940a80ea322be1a1c2038bef61ddfabf86d4948a",
+      "rewritten": false
+    },
+    {
+      "path": "spoke/interfaces/IPriceOracle.sol",
+      "source": "aave-v4",
+      "sha256": "c9bd0c8ac585f1073b686262f6d9f40f796eee75fed1cb80e7512208690556e5",
+      "rewritten": false
+    },
+    {
+      "path": "spoke/interfaces/ISpoke.sol",
+      "source": "aave-v4",
+      "sha256": "c5ad0f57edfa767a2308ebbc6c1498b6e06edbf866b37a9b947bac9d3ab29118",
+      "rewritten": false
+    },
+    {
+      "path": "spoke/interfaces/ITokenizationSpoke.sol",
+      "source": "aave-v4",
+      "sha256": "275b42ffadc6046354979a2a63cf2cab374a3331c57a38d913fe1be9972ad9bf",
+      "rewritten": false
+    },
+    {
+      "path": "spoke/libraries/EIP712Hash.sol",
+      "source": "aave-v4",
+      "sha256": "3a7f64d5011ba285c463bc4f9371e7660952cb95348c654a9b044b50a1a0c28c",
+      "rewritten": false
+    },
+    {
+      "path": "spoke/libraries/KeyValueList.sol",
+      "source": "aave-v4",
+      "sha256": "effe14ec1705b44993c8c31deb1f046c314aecdf17d65a2e57111d77e5e18bd9",
+      "rewritten": false
+    },
+    {
+      "path": "spoke/libraries/LiquidationLogic.sol",
+      "source": "aave-v4",
+      "sha256": "2b15538f71061a6e57e321e985fb65b7d07c5304a7668046aaa12a8d14d6d3f8",
+      "rewritten": false
+    },
+    {
+      "path": "spoke/libraries/PositionStatusMap.sol",
+      "source": "aave-v4",
+      "sha256": "7b2c252775864081563a0b71b653590f5f788277ca17da9761d471aae04285a3",
+      "rewritten": false
+    },
+    {
+      "path": "spoke/libraries/ReserveFlagsMap.sol",
+      "source": "aave-v4",
+      "sha256": "033bd5931bd8e701c5b276e7ee12baacdd4dc17139e1d421ea346969e152a595",
+      "rewritten": false
+    },
+    {
+      "path": "spoke/libraries/SpokeUtils.sol",
+      "source": "aave-v4",
+      "sha256": "4f0647263143fd3e9b5e69347328989876122c8dcdc72725f43e70fb2da5eb78",
+      "rewritten": false
+    },
+    {
+      "path": "spoke/libraries/UserPositionUtils.sol",
+      "source": "aave-v4",
+      "sha256": "0e9edb3eddcacd16d49af94dd8103ca16953ddd005aa18a3812358656fb945cc",
+      "rewritten": false
+    },
+    {
+      "path": "utils/ExtSload.sol",
+      "source": "aave-v4",
+      "sha256": "61ea5b9d834b84520302798aaad72f49652aa758ecbe45c4f9f9a903c9bed6db",
+      "rewritten": false
+    },
+    {
+      "path": "utils/IntentConsumer.sol",
+      "source": "aave-v4",
+      "sha256": "a76dfd8c03a6afa72fab577dac2d4687053dce22d32ddfc28efb9ac3d6f67c28",
+      "rewritten": false
+    },
+    {
+      "path": "utils/Multicall.sol",
+      "source": "aave-v4",
+      "sha256": "f4e0282b56dd1b65d3c8785c41c3b380fde59bcd91dadce14f721b3d6b4ae5b2",
+      "rewritten": false
+    },
+    {
+      "path": "utils/NoncesKeyed.sol",
+      "source": "aave-v4",
+      "sha256": "9b722fa588cb847eb4f238a7275d695150fb1a300e0431af2bfe9fd7be6eb9ff",
+      "rewritten": false
+    },
+    {
+      "path": "utils/Rescuable.sol",
+      "source": "aave-v4",
+      "sha256": "37e5f09da05508b55fe6029c320c035d5654565a8341879c8f51d91e0542d25b",
+      "rewritten": false
+    }
+  ]
+}

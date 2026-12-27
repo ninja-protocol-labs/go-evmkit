@@ -211,3 +211,122 @@ func TestTokenizationSpokeRequestsValidate(t *testing.T) {
 		require.EqualError(t, tc.err, tc.want, tc.name)
 	}
 }
+
+func TestTokenizationSpokeIntentsValidateEveryField(t *testing.T) {
+	user := types.MustNewAddressFromHex("0x833e1D0b8Bc979D49d57b65dCF18364694B16D52")
+	zero := types.NewAddressFromBytes(nil)
+	one := big.NewInt(1)
+	huge := new(big.Int).Lsh(one, 256)
+
+	errs := []error{
+		NewTokenizedDepositIntent(zero, one, user, one, one).Validate(),
+		NewTokenizedDepositIntent(user, huge, user, one, one).Validate(),
+		NewTokenizedDepositIntent(user, big.NewInt(0), user, one, one).Validate(),
+		NewTokenizedDepositIntent(user, one, zero, one, one).Validate(),
+		NewTokenizedDepositIntent(user, one, user, nil, one).Validate(),
+		NewTokenizedDepositIntent(user, one, user, huge, one).Validate(),
+		NewTokenizedDepositIntent(user, one, user, one, huge).Validate(),
+		NewTokenizedMintIntent(nil, one, user, one, one).Validate(),
+		NewTokenizedMintIntent(user, big.NewInt(-1), user, one, one).Validate(),
+		NewTokenizedMintIntent(user, big.NewInt(0), user, one, one).Validate(),
+		NewTokenizedMintIntent(user, one, nil, one, one).Validate(),
+		NewTokenizedMintIntent(user, one, user, nil, one).Validate(),
+		NewTokenizedMintIntent(user, one, user, huge, one).Validate(),
+		NewTokenizedMintIntent(user, one, user, one, nil).Validate(),
+		NewTokenizedWithdrawIntent(zero, one, user, one, one).Validate(),
+		NewTokenizedWithdrawIntent(user, nil, user, one, one).Validate(),
+		NewTokenizedWithdrawIntent(user, one, nil, one, one).Validate(),
+		NewTokenizedWithdrawIntent(user, one, zero, one, one).Validate(),
+		NewTokenizedWithdrawIntent(user, one, user, huge, one).Validate(),
+		NewTokenizedWithdrawIntent(user, one, user, one, nil).Validate(),
+		NewTokenizedWithdrawIntent(user, one, user, one, huge).Validate(),
+		NewTokenizedRedeemIntent(nil, one, user, one, one).Validate(),
+		NewTokenizedRedeemIntent(user, nil, user, one, one).Validate(),
+		NewTokenizedRedeemIntent(user, one, nil, one, one).Validate(),
+		NewTokenizedRedeemIntent(user, one, zero, one, one).Validate(),
+		NewTokenizedRedeemIntent(user, one, user, nil, one).Validate(),
+		NewTokenizedRedeemIntent(user, one, user, one, nil).Validate(),
+		NewTokenizedRedeemIntent(user, one, user, one, big.NewInt(-1)).Validate(),
+	}
+	msgs := []string{
+		"invalid request: depositor is the zero address",
+		"invalid request: assets is out of uint256 range",
+		"invalid request: invalid amount: assets is zero",
+		"invalid request: receiver is the zero address",
+		"invalid request: nonce is nil",
+		"invalid request: nonce is out of uint256 range",
+		"invalid request: deadline is out of uint256 range",
+		"invalid request: depositor is nil",
+		"invalid request: shares is out of uint256 range",
+		"invalid request: invalid amount: shares is zero",
+		"invalid request: receiver is nil",
+		"invalid request: nonce is nil",
+		"invalid request: nonce is out of uint256 range",
+		"invalid request: deadline is nil",
+		"invalid request: owner is the zero address",
+		"invalid request: assets is nil",
+		"invalid request: receiver is nil",
+		"invalid request: receiver is the zero address",
+		"invalid request: nonce is out of uint256 range",
+		"invalid request: deadline is nil",
+		"invalid request: deadline is out of uint256 range",
+		"invalid request: owner is nil",
+		"invalid request: shares is nil",
+		"invalid request: receiver is nil",
+		"invalid request: receiver is the zero address",
+		"invalid request: nonce is nil",
+		"invalid request: deadline is nil",
+		"invalid request: deadline is out of uint256 range",
+	}
+	require.Len(t, errs, len(msgs))
+	for i := range errs {
+		require.ErrorIs(t, errs[i], bind.ErrInvalidRequest, i)
+		require.EqualError(t, errs[i], msgs[i], i)
+	}
+}
+
+func TestTokenizationSpokeIntentHashAndSignRejectEveryType(t *testing.T) {
+	key, err := types.NewPrivateKeyFromBig(big.NewInt(0xb1d))
+	require.NoError(t, err)
+	user := types.MustNewAddressFromHex("0x833e1D0b8Bc979D49d57b65dCF18364694B16D52")
+	domain := NewTokenizationSpokeDomain(big.NewInt(43114), user)
+	one := big.NewInt(1)
+	deposit := NewTokenizedDepositIntent(user, one, user, one, one)
+	mint := NewTokenizedMintIntent(user, one, user, one, one)
+	withdraw := NewTokenizedWithdrawIntent(user, one, user, one, one)
+	redeem := NewTokenizedRedeemIntent(user, one, user, one, one)
+
+	_, err = mint.Hash(nil)
+	require.EqualError(t, err, "aavev4: tokenizedMintIntent: hash: invalid request: domain is nil")
+	_, err = withdraw.Hash(nil)
+	require.EqualError(t, err, "aavev4: tokenizedWithdrawIntent: hash: invalid request: domain is nil")
+	_, err = redeem.Hash(nil)
+	require.EqualError(t, err, "aavev4: tokenizedRedeemIntent: hash: invalid request: domain is nil")
+
+	_, err = deposit.Sign(domain, nil)
+	require.ErrorIs(t, err, core.ErrSignerUnset)
+	require.ErrorContains(t, err, "aavev4: tokenizedDepositIntent: sign: ")
+	_, err = mint.Sign(domain, nil)
+	require.ErrorIs(t, err, core.ErrSignerUnset)
+	require.ErrorContains(t, err, "aavev4: tokenizedMintIntent: sign: ")
+	_, err = redeem.Sign(domain, nil)
+	require.ErrorIs(t, err, core.ErrSignerUnset)
+	require.ErrorContains(t, err, "aavev4: tokenizedRedeemIntent: sign: ")
+
+	_, err = mint.Sign(nil, key)
+	require.EqualError(t, err, "aavev4: tokenizedMintIntent: hash: invalid request: domain is nil")
+	_, err = withdraw.Sign(nil, key)
+	require.EqualError(t, err, "aavev4: tokenizedWithdrawIntent: hash: invalid request: domain is nil")
+
+	dh, err := deposit.Hash(domain)
+	require.NoError(t, err)
+	mh, err := mint.Hash(domain)
+	require.NoError(t, err)
+	wh, err := withdraw.Hash(domain)
+	require.NoError(t, err)
+	rh, err := redeem.Hash(domain)
+	require.NoError(t, err)
+	require.NotEqual(t, dh.String(), mh.String())
+	require.NotEqual(t, wh.String(), rh.String())
+	require.NotEqual(t, dh.String(), wh.String())
+}

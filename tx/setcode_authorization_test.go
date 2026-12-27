@@ -93,9 +93,9 @@ func TestSetCodeBuildRejectsSelfSponsoredAuthorizationNonce(t *testing.T) {
 		nonce uint64
 		want  string
 	}{
-		{"same as tx nonce", 5, "tx: build set code tx: authorization 0: self-sponsored authorization nonce must follow the tx nonce and earlier self authorizations: nonce 5, want 6 (tx nonce 5)"},
-		{"tx nonce + 2", 7, "tx: build set code tx: authorization 0: self-sponsored authorization nonce must follow the tx nonce and earlier self authorizations: nonce 7, want 6 (tx nonce 5)"},
-		{"below tx nonce", 4, "tx: build set code tx: authorization 0: self-sponsored authorization nonce must follow the tx nonce and earlier self authorizations: nonce 4, want 6 (tx nonce 5)"},
+		{"same as tx nonce", 5, "tx: build set code tx: authorization 0: self-sponsored authorization nonce must follow the tx nonce and earlier self authorizations: nonce 5, not 6 (tx nonce 5)"},
+		{"tx nonce + 2", 7, "tx: build set code tx: authorization 0: self-sponsored authorization nonce must follow the tx nonce and earlier self authorizations: nonce 7, not 6 (tx nonce 5)"},
+		{"below tx nonce", 4, "tx: build set code tx: authorization 0: self-sponsored authorization nonce must follow the tx nonce and earlier self authorizations: nonce 4, not 6 (tx nonce 5)"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			auth := core.Authorization{ChainID: big.NewInt(8453), Address: types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222"), Nonce: tc.nonce}
@@ -144,8 +144,8 @@ func TestSetCodeBuildRejectsRepeatedSelfAuthorizationNonce(t *testing.T) {
 		second uint64
 		want   string
 	}{
-		{"same as first", 6, "tx: build set code tx: authorization 1: self-sponsored authorization nonce must follow the tx nonce and earlier self authorizations: nonce 6, want 7 (tx nonce 5)"},
-		{"skips one", 8, "tx: build set code tx: authorization 1: self-sponsored authorization nonce must follow the tx nonce and earlier self authorizations: nonce 8, want 7 (tx nonce 5)"},
+		{"same as first", 6, "tx: build set code tx: authorization 1: self-sponsored authorization nonce must follow the tx nonce and earlier self authorizations: nonce 6, not 7 (tx nonce 5)"},
+		{"skips one", 8, "tx: build set code tx: authorization 1: self-sponsored authorization nonce must follow the tx nonce and earlier self authorizations: nonce 8, not 7 (tx nonce 5)"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			first := core.Authorization{ChainID: big.NewInt(8453), Address: delegate, Nonce: 6}

@@ -142,10 +142,10 @@ func TestDecodeGetMarketID(t *testing.T) {
 		data []byte
 		want string
 	}{
-		{"nil", nil, "aavev3: decodeGetMarketID: 0 bytes, want at least 64"},
-		{"one zero word", make([]byte, 32), "aavev3: decodeGetMarketID: 32 bytes, want at least 64"},
-		{"self offset", make([]byte, 64), "aavev3: decodeGetMarketID: string offset 0, want 32"},
-		{"offset 64", offset64, "aavev3: decodeGetMarketID: string offset 64, want 32"},
+		{"nil", nil, "aavev3: decodeGetMarketID: 0 bytes, less than 64"},
+		{"one zero word", make([]byte, 32), "aavev3: decodeGetMarketID: 32 bytes, less than 64"},
+		{"self offset", make([]byte, 64), "aavev3: decodeGetMarketID: string offset 0, not 32"},
+		{"offset 64", offset64, "aavev3: decodeGetMarketID: string offset 64, not 32"},
 		{"truncated content", word[:64], "aavev3: decodeGetMarketID: abi: decode return from getMarketId: abi: byte length mismatch: dynamic length 27 exceeds available data"},
 		{"zero length then a word", append(append(new(big.Int).SetInt64(32).FillBytes(make([]byte, 32)), make([]byte, 32)...), new(big.Int).SetInt64(1).FillBytes(make([]byte, 32))...), "aavev3: decodeGetMarketID: reply of 96 bytes is not the canonical encoding of a 0-byte string"},
 		{"trailing word", append(append([]byte{}, word...), make([]byte, 32)...), "aavev3: decodeGetMarketID: reply of 128 bytes is not the canonical encoding of a 27-byte string"},

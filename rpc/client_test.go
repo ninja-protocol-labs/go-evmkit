@@ -173,6 +173,80 @@ func TestClientStopsImmediateRetriesOnceContextIsDone(t *testing.T) {
 	require.Equal(t, int32(1), hits.Load())
 }
 
+func TestClientStopsRetryingWhenContextEndsDuringBackoff(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+
+	var hits atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		w.WriteHeader(http.StatusServiceUnavailable)
+	}))
+	defer srv.Close()
+
+	cli := NewClient(srv.URL, WithRetry(5, func(int) time.Duration {
+		cancel()
+		return time.Hour
+	}))
+
+	start := time.Now()
+	var result string
+	err := cli.Call(ctx, ETHChainID("x", &result))
+	require.ErrorIs(t, err, context.Canceled)
+	require.Equal(t, int32(1), hits.Load())
+	require.Less(t, time.Since(start), 5*time.Second)
+}
+
+func TestClientRetriesTooManyRequestsThenSucceeds(t *testing.T) {
+	var hits atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if hits.Add(1) == 1 {
+			w.WriteHeader(http.StatusTooManyRequests)
+			return
+		}
+		_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":"x","result":"0x1"}`))
+	}))
+	defer srv.Close()
+
+	cli := NewClient(srv.URL, WithRetry(3, ExponentialBackoff(time.Millisecond, 2*time.Millisecond)))
+
+	var result string
+	require.NoError(t, cli.Call(t.Context(), ETHChainID("x", &result)))
+	require.Equal(t, "0x1", result)
+	require.Equal(t, int32(2), hits.Load())
+}
+
+func TestClientStopsAtRetryLimitWithBackoff(t *testing.T) {
+	var hits atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		w.WriteHeader(http.StatusBadGateway)
+	}))
+	defer srv.Close()
+
+	cli := NewClient(srv.URL, WithRetry(3, ExponentialBackoff(time.Millisecond, 2*time.Millisecond)))
+
+	var result string
+	err := cli.Call(t.Context(), ETHChainID("x", &result))
+	require.EqualError(t, err, "rpc: http status 502: ")
+	require.Equal(t, int32(4), hits.Load())
+}
+
+func TestClientDoesNotRetryClientErrors(t *testing.T) {
+	var hits atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		w.WriteHeader(http.StatusUnauthorized)
+	}))
+	defer srv.Close()
+
+	cli := NewClient(srv.URL, WithRetry(3, nil))
+
+	var result string
+	require.Error(t, cli.Call(t.Context(), ETHChainID("x", &result)))
+	require.Equal(t, int32(1), hits.Load())
+}
+
 func TestCallValidatesResponseShape(t *testing.T) {
 	cases := []struct {
 		name       string

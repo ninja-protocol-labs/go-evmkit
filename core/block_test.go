@@ -98,9 +98,9 @@ func TestBlockRejectsMalformed(t *testing.T) {
 		{"bad gasUsed", strings.Replace(base, `"gasUsed":"0x0"`, `"gasUsed":"0xzz"`, 1), "core: block: gasUsed: "},
 		{"number not a string", strings.Replace(base, `"number":"0x31d4f63"`, `"number":5`, 1), "core: block: "},
 		{"bad hash in list", strings.Replace(base, `"transactions":[]`, `"transactions":["0x12"]`, 1), "core: block: transactions[0]: "},
-		{"hash after object", strings.Replace(base, `"transactions":[]`, `"transactions":[`+tx+`,"0x88cced1e8bb819d3772f3d17895d8cb04bf0beacf525a05d6386f6f22775dd4e"]`, 1), "core: block: transactions[1]: want a transaction object"},
+		{"hash after object", strings.Replace(base, `"transactions":[]`, `"transactions":[`+tx+`,"0x88cced1e8bb819d3772f3d17895d8cb04bf0beacf525a05d6386f6f22775dd4e"]`, 1), "core: block: transactions[1]: string, not a transaction object"},
 		{"object after hash", strings.Replace(base, `"transactions":[]`, `"transactions":["0x88cced1e8bb819d3772f3d17895d8cb04bf0beacf525a05d6386f6f22775dd4e",`+tx+`]`, 1), "core: block: transactions[1]: "},
-		{"null transaction", strings.Replace(base, `"transactions":[]`, `"transactions":[`+tx+`,null]`, 1), "core: block: transactions[1]: want a transaction object"},
+		{"null transaction", strings.Replace(base, `"transactions":[]`, `"transactions":[`+tx+`,null]`, 1), "core: block: transactions[1]: null, not a transaction object"},
 		{"transaction without hash", strings.Replace(base, `"transactions":[]`, `"transactions":[`+strings.Replace(tx, `"hash":"0x88cced1e8bb819d3772f3d17895d8cb04bf0beacf525a05d6386f6f22775dd4e",`, ``, 1)+`]`, 1), "core: block: transactions[0]: missing hash"},
 		{"transaction from another block hash", strings.Replace(base, `"transactions":[]`, `"transactions":[`+strings.Replace(tx, `"blockHash":"0xabab`, `"blockHash":"0xcdab`, 1)+`]`, 1), "core: block: transactions[0]: blockHash "},
 		{"transaction from another block number", strings.Replace(base, `"transactions":[]`, `"transactions":[`+strings.Replace(tx, `"blockNumber":"0x31d4f63"`, `"blockNumber":"0x31d4f64"`, 1)+`]`, 1), "core: block: transactions[0]: blockNumber 52252516, block is 52252515"},
@@ -112,4 +112,27 @@ func TestBlockRejectsMalformed(t *testing.T) {
 		require.ErrorContains(t, json.Unmarshal([]byte(tc.raw), &b), tc.wantErr, tc.name)
 		require.False(t, b.Found(), tc.name)
 	}
+}
+
+func TestBlockReusedReceiverKeepsNoStaleFields(t *testing.T) {
+	full := `{"number":"0x31d4f63","hash":"0xabababababababababababababababababababababababababababababababab","parentHash":"0x4444444444444444444444444444444444444444444444444444444444444444","timestamp":"0x1","gasLimit":"0x1c9c380","gasUsed":"0x0","baseFeePerGas":"0x7","transactions":["0x1ebfb8e6f81a2919793072fc5edd7905f5e3eb9d8224623024b0ef8a1e9dc687"],"withdrawals":[{"index":"0x1","validatorIndex":"0x2","address":"0xb9d7934878b5fb9610b3fe8a5e441e8fad7e293f","amount":"0x3"}],"withdrawalsRoot":"0x9999999999999999999999999999999999999999999999999999999999999999"}`
+	bad := `{"number":"0x31d4f64","hash":"0xabababababababababababababababababababababababababababababababab","parentHash":"0x4444444444444444444444444444444444444444444444444444444444444444","timestamp":"0x2","gasLimit":"0x1c9c380","gasUsed":"0x0","transactions":["0x12"]}`
+	bare := `{"number":"0x10","hash":"0xcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd","parentHash":"0x4444444444444444444444444444444444444444444444444444444444444444","timestamp":"0x3","gasLimit":"0x1","gasUsed":"0x0","transactions":[]}`
+
+	var b Block
+	require.NoError(t, json.Unmarshal([]byte(full), &b))
+	require.Error(t, json.Unmarshal([]byte(bad), &b))
+	require.Equal(t, uint64(0x31d4f63), b.Number)
+	require.Len(t, b.TxHashes, 1)
+	require.Len(t, b.Withdrawals, 1)
+	require.JSONEq(t, full, string(b.Raw))
+
+	require.NoError(t, json.Unmarshal([]byte(bare), &b))
+	require.Equal(t, uint64(0x10), b.Number)
+	require.Equal(t, uint64(3), b.Timestamp)
+	require.Nil(t, b.BaseFeePerGas)
+	require.Nil(t, b.Withdrawals)
+	require.Nil(t, b.WithdrawalsRoot)
+	require.Empty(t, b.TxHashes)
+	require.JSONEq(t, bare, string(b.Raw))
 }

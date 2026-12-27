@@ -113,13 +113,13 @@ func TestBroadcastRejectsHashTheNodeDidNotComputeFromRaw(t *testing.T) {
 		reported string
 		wantErr  string
 	}{
-		{"different hash", `"result":"` + otherHash.String() + `"`, otherHash.String(), `tx: broadcast: node returned a different tx hash: got "` + otherHash.String() + `", want ` + wantHash.String()},
+		{"different hash", `"result":"` + otherHash.String() + `"`, otherHash.String(), `tx: broadcast: node returned a different tx hash: "` + otherHash.String() + `", not ` + wantHash.String()},
 		{"uppercase same hash", `"result":"0x` + strings.ToUpper(wantHash.String()[2:]) + `"`, "", ""},
 		{"no prefix same hash", `"result":"` + wantHash.String()[2:] + `"`, "", ""},
-		{"short hash", `"result":"0x1234"`, "0x1234", `tx: broadcast: node returned a different tx hash: got "0x1234", want ` + wantHash.String()},
-		{"empty string", `"result":""`, "", `tx: broadcast: node returned a different tx hash: got "", want ` + wantHash.String()},
-		{"null result", `"result":null`, "", `tx: broadcast: node returned a different tx hash: got "", want ` + wantHash.String()},
-		{"not hex", `"result":"0x` + strings.Repeat("zz", 32) + `"`, "0x" + strings.Repeat("zz", 32), `tx: broadcast: node returned a different tx hash: got "0x` + strings.Repeat("zz", 32) + `", want ` + wantHash.String()},
+		{"short hash", `"result":"0x1234"`, "0x1234", `tx: broadcast: node returned a different tx hash: "0x1234", not ` + wantHash.String()},
+		{"empty string", `"result":""`, "", `tx: broadcast: node returned a different tx hash: "", not ` + wantHash.String()},
+		{"null result", `"result":null`, "", `tx: broadcast: node returned a different tx hash: "", not ` + wantHash.String()},
+		{"not hex", `"result":"0x` + strings.Repeat("zz", 32) + `"`, "0x" + strings.Repeat("zz", 32), `tx: broadcast: node returned a different tx hash: "0x` + strings.Repeat("zz", 32) + `", not ` + wantHash.String()},
 	}
 	for _, tc := range cases {
 		var methods []string
@@ -147,7 +147,7 @@ func TestBroadcastRejectsHashTheNodeDidNotComputeFromRaw(t *testing.T) {
 		require.EqualError(t, err, tc.wantErr, tc.name)
 		var me *HashMismatchError
 		require.ErrorAs(t, err, &me, tc.name)
-		require.True(t, me.Expected.Equal(wantHash), tc.name)
+		require.True(t, me.Computed.Equal(wantHash), tc.name)
 		require.Equal(t, tc.reported, me.Reported, tc.name)
 	}
 }

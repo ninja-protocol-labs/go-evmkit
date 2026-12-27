@@ -39,15 +39,15 @@ var (
 	ErrSignerMismatch = errors.New("tx: signer does not match sender")
 )
 
-// HashMismatchError reports a node that accepted the tx but replied Reported instead of Expected, keccak256(raw), so track Expected before resending.
+// HashMismatchError reports a node that accepted the tx but replied Reported instead of Computed, keccak256(raw), so track Computed before resending.
 type HashMismatchError struct {
-	Expected *types.Hash
+	Computed *types.Hash
 	Reported string
 }
 
-// Error reports the hash the node returned next to the expected one.
+// Error reports the hash the node returned next to the computed one.
 func (e *HashMismatchError) Error() string {
-	return fmt.Sprintf("%s: got %q, want %s", ErrBroadcastHashMismatch, e.Reported, e.Expected)
+	return fmt.Sprintf("%s: %q, not %s", ErrBroadcastHashMismatch, e.Reported, e.Computed)
 }
 
 // Unwrap returns ErrBroadcastHashMismatch, so errors.Is matches the sentinel.
@@ -136,7 +136,7 @@ func Broadcast(ctx context.Context, c rpc.Client, raw []byte) (*types.Hash, erro
 	if sendErr == nil {
 		h, err := types.NewHashFromHex(result)
 		if err != nil || !h.Equal(hash) {
-			return nil, &HashMismatchError{Expected: hash, Reported: result}
+			return nil, &HashMismatchError{Computed: hash, Reported: result}
 		}
 		return hash, nil
 	}

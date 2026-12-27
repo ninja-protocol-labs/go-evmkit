@@ -83,10 +83,10 @@ func (h *FeeHistory) UnmarshalJSON(data []byte) error {
 
 	n := len(out.GasUsedRatio)
 	if len(out.BaseFeePerGas) > 0 && len(out.BaseFeePerGas) != n+1 {
-		return fmt.Errorf("rpc: feeHistory: %d baseFeePerGas for %d blocks, want %d", len(out.BaseFeePerGas), n, n+1)
+		return fmt.Errorf("rpc: feeHistory: %d baseFeePerGas for %d blocks, not %d", len(out.BaseFeePerGas), n, n+1)
 	}
 	if len(out.BaseFeePerBlobGas) > 0 && len(out.BaseFeePerBlobGas) != n+1 {
-		return fmt.Errorf("rpc: feeHistory: %d baseFeePerBlobGas for %d blocks, want %d", len(out.BaseFeePerBlobGas), n, n+1)
+		return fmt.Errorf("rpc: feeHistory: %d baseFeePerBlobGas for %d blocks, not %d", len(out.BaseFeePerBlobGas), n, n+1)
 	}
 	if len(out.BlobGasUsedRatio) > 0 && len(out.BlobGasUsedRatio) != n {
 		return fmt.Errorf("rpc: feeHistory: %d blobGasUsedRatio for %d blocks", len(out.BlobGasUsedRatio), n)

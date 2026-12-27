@@ -107,11 +107,11 @@ type SimulateResult struct {
 	Error error
 }
 
-// SimulateResults decodes an eth_simulateV1 response into one SimulateResult per call; SimulateElement sets how many calls to expect.
+// SimulateResults decodes an eth_simulateV1 response into one SimulateResult per call; SimulateElement records how many calls were sent.
 type SimulateResults struct {
 	Calls []SimulateResult
 
-	expected int
+	calls int
 }
 
 // UnmarshalJSON decodes the single simulated block, failing if its call count differs from the one SimulateElement recorded.
@@ -121,14 +121,14 @@ func (r *SimulateResults) UnmarshalJSON(data []byte) error {
 		return fmt.Errorf("bind: simulate: %w", err)
 	}
 	if len(blocks) != 1 {
-		return fmt.Errorf("bind: simulate: expected 1 block, got %d", len(blocks))
+		return fmt.Errorf("bind: simulate: %d blocks, not 1", len(blocks))
 	}
 	var block rpc.SimulatedBlock
 	if err := block.UnmarshalJSON(blocks[0]); err != nil {
 		return fmt.Errorf("bind: simulate: %w", err)
 	}
-	if r.expected > 0 && len(block.Calls) != r.expected {
-		return fmt.Errorf("bind: simulate: %w: %d call results, not %d", rpc.ErrInvalidResponse, len(block.Calls), r.expected)
+	if r.calls > 0 && len(block.Calls) != r.calls {
+		return fmt.Errorf("bind: simulate: %w: %d call results, not %d", rpc.ErrInvalidResponse, len(block.Calls), r.calls)
 	}
 
 	results := make([]SimulateResult, len(block.Calls))
@@ -196,7 +196,7 @@ func SimulateElement(id string, opts *SimulateOptions, calls []SimulateCall, res
 	}
 
 	result.Calls = nil
-	result.expected = len(calls)
+	result.calls = len(calls)
 	return rpc.NewElement(id, rpc.MethodETHSimulateV1, []any{payload, block}, result), nil
 }
 

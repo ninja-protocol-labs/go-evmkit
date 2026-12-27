@@ -43,7 +43,7 @@ func DecodeGetSlot0(data []byte) (*Slot0, error) {
 		return nil, fmt.Errorf("uniswapv4: decodeGetSlot0: %w", err)
 	}
 	if len(vals) != 4 {
-		return nil, fmt.Errorf("uniswapv4: decodeGetSlot0: expected 4 return values, got %d", len(vals))
+		return nil, fmt.Errorf("uniswapv4: decodeGetSlot0: %d return values, not 4", len(vals))
 	}
 	sqrtPriceX96, ok := vals[0].(*big.Int)
 	if !ok {
@@ -80,7 +80,7 @@ func DecodeGetTickInfo(data []byte) (*TickInfo, error) {
 		return nil, fmt.Errorf("uniswapv4: decodeGetTickInfo: %w", err)
 	}
 	if len(vals) != 4 {
-		return nil, fmt.Errorf("uniswapv4: decodeGetTickInfo: expected 4 return values, got %d", len(vals))
+		return nil, fmt.Errorf("uniswapv4: decodeGetTickInfo: %d return values, not 4", len(vals))
 	}
 	liquidityGross, ok := vals[0].(*big.Int)
 	if !ok {
@@ -117,7 +117,7 @@ func DecodeGetTickLiquidity(data []byte) (*TickLiquidity, error) {
 		return nil, fmt.Errorf("uniswapv4: decodeGetTickLiquidity: %w", err)
 	}
 	if len(vals) != 2 {
-		return nil, fmt.Errorf("uniswapv4: decodeGetTickLiquidity: expected 2 return values, got %d", len(vals))
+		return nil, fmt.Errorf("uniswapv4: decodeGetTickLiquidity: %d return values, not 2", len(vals))
 	}
 	liquidityGross, ok := vals[0].(*big.Int)
 	if !ok {
@@ -146,7 +146,7 @@ func DecodeGetTickFeeGrowthOutside(data []byte) (*TickFeeGrowthOutside, error) {
 		return nil, fmt.Errorf("uniswapv4: decodeGetTickFeeGrowthOutside: %w", err)
 	}
 	if len(vals) != 2 {
-		return nil, fmt.Errorf("uniswapv4: decodeGetTickFeeGrowthOutside: expected 2 return values, got %d", len(vals))
+		return nil, fmt.Errorf("uniswapv4: decodeGetTickFeeGrowthOutside: %d return values, not 2", len(vals))
 	}
 	feeGrowthOutside0X128, ok := vals[0].(*big.Int)
 	if !ok {
@@ -175,7 +175,7 @@ func DecodeGetFeeGrowthGlobals(data []byte) (*FeeGrowthGlobals, error) {
 		return nil, fmt.Errorf("uniswapv4: decodeGetFeeGrowthGlobals: %w", err)
 	}
 	if len(vals) != 2 {
-		return nil, fmt.Errorf("uniswapv4: decodeGetFeeGrowthGlobals: expected 2 return values, got %d", len(vals))
+		return nil, fmt.Errorf("uniswapv4: decodeGetFeeGrowthGlobals: %d return values, not 2", len(vals))
 	}
 	feeGrowthGlobal0, ok := vals[0].(*big.Int)
 	if !ok {
@@ -240,7 +240,7 @@ func DecodeGetPositionInfo(data []byte) (*PositionState, error) {
 		return nil, fmt.Errorf("uniswapv4: decodeGetPositionInfo: %w", err)
 	}
 	if len(vals) != 3 {
-		return nil, fmt.Errorf("uniswapv4: decodeGetPositionInfo: expected 3 return values, got %d", len(vals))
+		return nil, fmt.Errorf("uniswapv4: decodeGetPositionInfo: %d return values, not 3", len(vals))
 	}
 	liquidity, ok := vals[0].(*big.Int)
 	if !ok {
@@ -300,7 +300,7 @@ func DecodeGetFeeGrowthInside(data []byte) (*FeeGrowthInside, error) {
 		return nil, fmt.Errorf("uniswapv4: decodeGetFeeGrowthInside: %w", err)
 	}
 	if len(vals) != 2 {
-		return nil, fmt.Errorf("uniswapv4: decodeGetFeeGrowthInside: expected 2 return values, got %d", len(vals))
+		return nil, fmt.Errorf("uniswapv4: decodeGetFeeGrowthInside: %d return values, not 2", len(vals))
 	}
 	feeGrowthInside0X128, ok := vals[0].(*big.Int)
 	if !ok {

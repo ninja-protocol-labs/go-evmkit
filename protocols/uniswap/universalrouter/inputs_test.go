@@ -208,10 +208,17 @@ func TestInputsValidate(t *testing.T) {
 		{"v3 out valid", (&V3SwapExactOutInput{Recipient: testTokenA, AmountOut: one, AmountInMax: one, Path: path, MinHopPriceX36: []*big.Int{one, one}}).Validate(), ""},
 		{"v2 in nil", (*V2SwapExactInInput)(nil).Validate(), "invalid request: input is nil"},
 		{"v2 in recipient", (&V2SwapExactInInput{AmountIn: one, AmountOutMin: one, Path: []types.Address{*testTokenA, *testTokenB}}).Validate(), "invalid request: recipient is nil"},
-		{"v2 in one token", (&V2SwapExactInInput{Recipient: testTokenA, AmountIn: one, AmountOutMin: one, Path: []types.Address{*testTokenA}}).Validate(), "invalid request: path needs at least 2 tokens, got 1"},
+		{"v2 in one token", (&V2SwapExactInInput{Recipient: testTokenA, AmountIn: one, AmountOutMin: one, Path: []types.Address{*testTokenA}}).Validate(), "invalid request: path has 1 tokens, less than 2"},
 		{"v2 in hop mismatch", (&V2SwapExactInInput{Recipient: testTokenA, AmountIn: one, AmountOutMin: one, Path: []types.Address{*testTokenA, *testTokenB}, MinHopPriceX36: []*big.Int{one, one}}).Validate(), "invalid request: minHopPriceX36 length 2 does not match 1 hops"},
 		{"v2 out amountInMax", (&V2SwapExactOutInput{Recipient: testTokenA, AmountOut: one, Path: []types.Address{*testTokenA, *testTokenB}}).Validate(), "invalid request: amountInMax is nil"},
 		{"v2 out nil hop", (&V2SwapExactOutInput{Recipient: testTokenA, AmountOut: one, AmountInMax: one, Path: []types.Address{*testTokenA, *testTokenB}, MinHopPriceX36: []*big.Int{nil}}).Validate(), "invalid request: minHopPriceX36[0] is nil"},
+		{"v2 out nil", (*V2SwapExactOutInput)(nil).Validate(), "invalid request: input is nil"},
+		{"v2 out recipient", (&V2SwapExactOutInput{AmountOut: one, AmountInMax: one, Path: []types.Address{*testTokenA, *testTokenB}}).Validate(), "invalid request: recipient is nil"},
+		{"v2 out amountOut", (&V2SwapExactOutInput{Recipient: testTokenA, AmountInMax: one, Path: []types.Address{*testTokenA, *testTokenB}}).Validate(), "invalid request: amountOut is nil"},
+		{"v2 out no tokens", (&V2SwapExactOutInput{Recipient: testTokenA, AmountOut: one, AmountInMax: one}).Validate(), "invalid request: path has 0 tokens, less than 2"},
+		{"v2 out one token", (&V2SwapExactOutInput{Recipient: testTokenA, AmountOut: one, AmountInMax: one, Path: []types.Address{*testTokenA}}).Validate(), "invalid request: path has 1 tokens, less than 2"},
+		{"v2 out hop mismatch", (&V2SwapExactOutInput{Recipient: testTokenA, AmountOut: one, AmountInMax: one, Path: []types.Address{*testTokenA, *testTokenB, *testTokenC}, MinHopPriceX36: []*big.Int{one}}).Validate(), "invalid request: minHopPriceX36 length 1 does not match 2 hops"},
+		{"v2 out hop per hop", (&V2SwapExactOutInput{Recipient: testTokenA, AmountOut: one, AmountInMax: one, Path: []types.Address{*testTokenA, *testTokenB, *testTokenC}, MinHopPriceX36: []*big.Int{one, one}}).Validate(), ""},
 		{"v2 out valid", (&V2SwapExactOutInput{Recipient: testTokenA, AmountOut: one, AmountInMax: one, Path: []types.Address{*testTokenA, *testTokenB, *testTokenC}}).Validate(), ""},
 		{"permit2 transferFrom token", (&Permit2TransferFromInput{Recipient: testTokenA, Amount: one}).Validate(), "invalid request: token is nil"},
 		{"permit2 transferFrom recipient", (&Permit2TransferFromInput{Token: testTokenA, Amount: one}).Validate(), "invalid request: recipient is nil"},
@@ -219,6 +226,10 @@ func TestInputsValidate(t *testing.T) {
 		{"permit2 permitBatch nil batch", (&Permit2PermitBatchInput{Signature: []byte{0x01}}).Validate(), "invalid request: permitBatch is nil"},
 		{"permit2 permitBatch empty details", (&Permit2PermitBatchInput{PermitBatch: permit2.NewPermitBatch(nil, testTokenB, one), Signature: []byte{0x01}}).Validate(), "invalid request: permitBatch.details is empty"},
 		{"permit2 permitBatch details token", (&Permit2PermitBatchInput{PermitBatch: permit2.NewPermitBatch([]permit2.PermitDetails{*details, {Amount: one, Expiration: one, Nonce: one}}, testTokenB, one), Signature: []byte{0x01}}).Validate(), "invalid request: permitBatch.details[1].token is nil"},
+		{"permit2 permitBatch nil input", (*Permit2PermitBatchInput)(nil).Validate(), "invalid request: input is nil"},
+		{"permit2 permitBatch details amount", (&Permit2PermitBatchInput{PermitBatch: permit2.NewPermitBatch([]permit2.PermitDetails{*details, {Token: testTokenA, Expiration: one, Nonce: one}}, testTokenB, one), Signature: []byte{0x01}}).Validate(), "invalid request: permitBatch.details[1].amount is nil"},
+		{"permit2 permitBatch details expiration", (&Permit2PermitBatchInput{PermitBatch: permit2.NewPermitBatch([]permit2.PermitDetails{{Token: testTokenA, Amount: one, Nonce: one}}, testTokenB, one), Signature: []byte{0x01}}).Validate(), "invalid request: permitBatch.details[0].expiration is nil"},
+		{"permit2 permitBatch details nonce", (&Permit2PermitBatchInput{PermitBatch: permit2.NewPermitBatch([]permit2.PermitDetails{*details, *details, {Token: testTokenA, Amount: one, Expiration: one}}, testTokenB, one), Signature: []byte{0x01}}).Validate(), "invalid request: permitBatch.details[2].nonce is nil"},
 		{"permit2 permitBatch spender", (&Permit2PermitBatchInput{PermitBatch: permit2.NewPermitBatch([]permit2.PermitDetails{*details}, nil, one), Signature: []byte{0x01}}).Validate(), "invalid request: permitBatch.spender is nil"},
 		{"permit2 permitBatch sigDeadline", (&Permit2PermitBatchInput{PermitBatch: permit2.NewPermitBatch([]permit2.PermitDetails{*details}, testTokenB, nil), Signature: []byte{0x01}}).Validate(), "invalid request: permitBatch.sigDeadline is nil"},
 		{"permit2 permitBatch signature", (&Permit2PermitBatchInput{PermitBatch: permit2.NewPermitBatch([]permit2.PermitDetails{*details}, testTokenB, one)}).Validate(), "invalid request: signature is empty"},
@@ -253,6 +264,11 @@ func TestInputsValidate(t *testing.T) {
 		{"v3 pm call short", (&V3PositionManagerCallInput{Calldata: decreaseCalldata[:35]}).Validate(), "invalid request: calldata is shorter than a selector and tokenId"},
 		{"v3 pm call selector", (&V3PositionManagerCallInput{Calldata: append([]byte{0x7a, 0xc2, 0xff, 0x7b}, make([]byte, 32)...)}).Validate(), "invalid request: calldata selector 7ac2ff7b is not decreaseLiquidity, collect or burn"},
 		{"v3 pm call decrease", (&V3PositionManagerCallInput{Calldata: decreaseCalldata}).Validate(), ""},
+		{"v4 init nil", (*V4InitializePoolInput)(nil).Validate(), "invalid request: input is nil"},
+		{"v4 init currency0", (&V4InitializePoolInput{Key: v4.NewPoolKey(nil, testTokenB, one, one, testTokenC), SqrtPriceX96: one}).Validate(), "invalid request: key.currency0 is nil"},
+		{"v4 init currency1", (&V4InitializePoolInput{Key: v4.NewPoolKey(testTokenA, nil, one, one, testTokenC), SqrtPriceX96: one}).Validate(), "invalid request: key.currency1 is nil"},
+		{"v4 init fee", (&V4InitializePoolInput{Key: v4.NewPoolKey(testTokenA, testTokenB, nil, one, testTokenC), SqrtPriceX96: one}).Validate(), "invalid request: key.fee is nil"},
+		{"v4 init tickSpacing", (&V4InitializePoolInput{Key: v4.NewPoolKey(testTokenA, testTokenB, one, nil, testTokenC), SqrtPriceX96: one}).Validate(), "invalid request: key.tickSpacing is nil"},
 		{"v4 init key", (&V4InitializePoolInput{SqrtPriceX96: one}).Validate(), "invalid request: key is nil"},
 		{"v4 init hooks", (&V4InitializePoolInput{Key: v4.NewPoolKey(testTokenA, testTokenB, one, one, nil), SqrtPriceX96: one}).Validate(), "invalid request: key.hooks is nil"},
 		{"v4 init sqrtPrice", (&V4InitializePoolInput{Key: key}).Validate(), "invalid request: sqrtPriceX96 is nil"},
@@ -264,6 +280,12 @@ func TestInputsValidate(t *testing.T) {
 		{"subPlan empty plan", (&ExecuteSubPlanInput{Plan: NewPlanner()}).Validate(), "plan: invalid request: plan has no steps"},
 		{"subPlan invalid step", (&ExecuteSubPlanInput{Plan: NewPlanner().Append(&SweepInput{})}).Validate(), "plan: steps[0] SWEEP: invalid request: token is nil"},
 		{"across depositor", (&AcrossV4DepositV3Input{}).Validate(), "invalid request: depositor is nil"},
+		{"across nil", (*AcrossV4DepositV3Input)(nil).Validate(), "invalid request: input is nil"},
+		{"across recipient", (&AcrossV4DepositV3Input{Depositor: testTokenA}).Validate(), "invalid request: recipient is nil"},
+		{"across inputToken", (&AcrossV4DepositV3Input{Depositor: testTokenA, Recipient: testTokenA}).Validate(), "invalid request: inputToken is nil"},
+		{"across inputAmount", (&AcrossV4DepositV3Input{Depositor: testTokenA, Recipient: testTokenA, InputToken: testTokenA, OutputToken: testTokenA}).Validate(), "invalid request: inputAmount is nil"},
+		{"across outputAmount", (&AcrossV4DepositV3Input{Depositor: testTokenA, Recipient: testTokenA, InputToken: testTokenA, OutputToken: testTokenA, InputAmount: one}).Validate(), "invalid request: outputAmount is nil"},
+		{"across destinationChainID", (&AcrossV4DepositV3Input{Depositor: testTokenA, Recipient: testTokenA, InputToken: testTokenA, OutputToken: testTokenA, InputAmount: one, OutputAmount: one}).Validate(), "invalid request: destinationChainID is nil"},
 		{"across outputToken", (&AcrossV4DepositV3Input{Depositor: testTokenA, Recipient: testTokenA, InputToken: testTokenA}).Validate(), "invalid request: outputToken is nil"},
 		{"across exclusiveRelayer", (&AcrossV4DepositV3Input{Depositor: testTokenA, Recipient: testTokenA, InputToken: testTokenA, OutputToken: testTokenA, InputAmount: one, OutputAmount: one, DestinationChainID: one}).Validate(), "invalid request: exclusiveRelayer is nil"},
 	} {
@@ -338,6 +360,31 @@ func TestInputsValidateRejectNegativeAndOverflowingAmounts(t *testing.T) {
 			return NewV2SwapExactInInput(testTokenA, one, one, v2Path, true, []*big.Int{v})
 		}},
 		{"V2_SWAP_EXACT_OUT amountInMax", 256, func(v *big.Int) Input { return NewV2SwapExactOutInput(testTokenA, one, v, v2Path, true, nil) }},
+		{"V2_SWAP_EXACT_OUT amountOut", 256, func(v *big.Int) Input { return NewV2SwapExactOutInput(testTokenA, v, one, v2Path, true, nil) }},
+		{"V2_SWAP_EXACT_OUT minHopPriceX36", 256, func(v *big.Int) Input {
+			return NewV2SwapExactOutInput(testTokenA, one, one, v2Path, true, []*big.Int{v})
+		}},
+		{"PERMIT2_PERMIT_BATCH amount", 160, func(v *big.Int) Input {
+			return NewPermit2PermitBatchInput(permit2.NewPermitBatch([]permit2.PermitDetails{*permit2.NewPermitDetails(testTokenA, one, one, one), *permit2.NewPermitDetails(testTokenB, v, one, one)}, testTokenC, one), []byte{0x01})
+		}},
+		{"PERMIT2_PERMIT_BATCH expiration", 48, func(v *big.Int) Input {
+			return NewPermit2PermitBatchInput(permit2.NewPermitBatch([]permit2.PermitDetails{*permit2.NewPermitDetails(testTokenA, one, v, one)}, testTokenC, one), []byte{0x01})
+		}},
+		{"PERMIT2_PERMIT_BATCH nonce", 48, func(v *big.Int) Input {
+			return NewPermit2PermitBatchInput(permit2.NewPermitBatch([]permit2.PermitDetails{*permit2.NewPermitDetails(testTokenA, one, one, v)}, testTokenC, one), []byte{0x01})
+		}},
+		{"V4_INITIALIZE_POOL sqrtPriceX96", 160, func(v *big.Int) Input {
+			return NewV4InitializePoolInput(v4.NewPoolKey(testTokenA, testTokenB, big.NewInt(3000), big.NewInt(60), testTokenC), v)
+		}},
+		{"ACROSS_V4_DEPOSIT_V3 inputAmount", 256, func(v *big.Int) Input {
+			return NewAcrossV4DepositV3Input(testTokenA, testTokenA, testTokenB, testTokenC, v, one, one, types.ZeroAddress(), 1, 2, 0, nil, false)
+		}},
+		{"ACROSS_V4_DEPOSIT_V3 outputAmount", 256, func(v *big.Int) Input {
+			return NewAcrossV4DepositV3Input(testTokenA, testTokenA, testTokenB, testTokenC, one, v, one, types.ZeroAddress(), 1, 2, 0, nil, false)
+		}},
+		{"ACROSS_V4_DEPOSIT_V3 destinationChainID", 256, func(v *big.Int) Input {
+			return NewAcrossV4DepositV3Input(testTokenA, testTokenA, testTokenB, testTokenC, one, one, v, types.ZeroAddress(), 1, 2, 0, nil, false)
+		}},
 		{"WRAP_ETH amount", 256, func(v *big.Int) Input { return NewWrapETHInput(testTokenA, v) }},
 		{"UNWRAP_WETH amountMin", 256, func(v *big.Int) Input { return NewUnwrapWETHInput(testTokenA, v) }},
 		{"BALANCE_CHECK_ERC20 minBalance", 256, func(v *big.Int) Input { return NewBalanceCheckERC20Input(testTokenA, testTokenB, v) }},

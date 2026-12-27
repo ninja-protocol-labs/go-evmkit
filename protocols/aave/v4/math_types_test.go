@@ -531,6 +531,11 @@ func TestMathMatchesSolidity(t *testing.T) {
 	var g mathCases
 	require.NoError(t, json.Unmarshal(raw, &g))
 	require.Len(t, g.Cases, 2550)
+	kinds := map[string]int{}
+	for i := range g.Cases {
+		kinds[(&g.Cases[i]).Kind]++
+	}
+	require.Equal(t, map[string]int{"liquidation": 600, "asset": 400, "account": 400, "shares": 300, "bonus": 300, "value": 200, "premium": 200, "linear": 150}, kinds)
 
 	slotMin := new(big.Int).Neg(new(big.Int).Lsh(big.NewInt(1), 199))
 	slotMax := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 199), big.NewInt(1))
@@ -834,4 +839,240 @@ func TestHubAssetStatePreviewsRejectNilState(t *testing.T) {
 	v, err := noIndex.PreviewAddByAssets(big.NewInt(1))
 	require.NoError(t, err)
 	require.Equal(t, "1", v.String())
+}
+
+func TestAccountReserveValidateRejectsEachField(t *testing.T) {
+	ray := new(big.Int).Exp(big.NewInt(10), big.NewInt(27), nil)
+	lim := new(big.Int).Lsh(big.NewInt(1), 256)
+	r := AccountReserve{
+		ReserveID: big.NewInt(3),
+		Status:    NewUserReserveStatus(true, true),
+		Reserve:   &Reserve{Decimals: 6, CollateralRisk: big.NewInt(500)},
+		Position:  NewUserPosition(big.NewInt(50e6), big.NewInt(0), big.NewInt(0), big.NewInt(100e6), 0),
+		Config:    NewDynamicReserveConfig(8000, 0, 0),
+		Price:     big.NewInt(1e8),
+		Asset:     &HubAssetState{DrawnIndex: ray, AddedAssets: big.NewInt(100e6), AddedShares: big.NewInt(100e6)},
+	}
+	require.NoError(t, r.Validate())
+	require.ErrorIs(t, (*AccountReserve)(nil).Validate(), core.ErrInvalidRequest)
+
+	c := r
+	c.ReserveID = nil
+	require.ErrorIs(t, c.Validate(), core.ErrInvalidRequest)
+	c.ReserveID = big.NewInt(-1)
+	require.ErrorIs(t, c.Validate(), core.ErrInvalidRequest)
+	c.ReserveID = lim
+	require.ErrorIs(t, c.Validate(), core.ErrInvalidRequest)
+	c.ReserveID = new(big.Int).Sub(lim, big.NewInt(1))
+	require.NoError(t, c.Validate())
+
+	c = r
+	c.Status = nil
+	require.ErrorIs(t, c.Validate(), core.ErrInvalidRequest)
+	c = r
+	c.Reserve = nil
+	require.ErrorIs(t, c.Validate(), core.ErrInvalidRequest)
+	c = r
+	c.Config = nil
+	require.ErrorIs(t, c.Validate(), core.ErrInvalidRequest)
+	c = r
+	c.Asset = nil
+	require.ErrorIs(t, c.Validate(), core.ErrInvalidRequest)
+	c = r
+	c.Position = nil
+	require.ErrorIs(t, c.Validate(), core.ErrInvalidRequest)
+	c.Position = NewUserPosition(new(big.Int).Lsh(big.NewInt(1), 120), big.NewInt(0), big.NewInt(0), big.NewInt(0), 0)
+	require.ErrorIs(t, c.Validate(), core.ErrInvalidRequest)
+	c.Position = NewUserPosition(new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 120), big.NewInt(1)), big.NewInt(0), big.NewInt(0), big.NewInt(0), 0)
+	require.NoError(t, c.Validate())
+
+	c = r
+	c.Price = nil
+	require.ErrorIs(t, c.Validate(), core.ErrInvalidRequest)
+	c.Price = lim
+	require.ErrorIs(t, c.Validate(), core.ErrInvalidRequest)
+	c.Price = big.NewInt(0)
+	require.NoError(t, c.Validate())
+
+	c = r
+	c.Asset = &HubAssetState{AddedAssets: big.NewInt(1), AddedShares: big.NewInt(1)}
+	require.ErrorIs(t, c.Validate(), core.ErrInvalidRequest)
+	c.Asset = &HubAssetState{DrawnIndex: ray, AddedAssets: big.NewInt(-1), AddedShares: big.NewInt(1)}
+	require.ErrorIs(t, c.Validate(), core.ErrInvalidRequest)
+	c.Asset = &HubAssetState{DrawnIndex: ray, AddedAssets: big.NewInt(1), AddedShares: lim}
+	require.ErrorIs(t, c.Validate(), core.ErrInvalidRequest)
+	c.Asset = &HubAssetState{DrawnIndex: ray, AddedAssets: big.NewInt(1), AddedShares: nil}
+	require.ErrorIs(t, c.Validate(), core.ErrInvalidRequest)
+	c.Asset = &HubAssetState{DrawnIndex: ray, AddedAssets: big.NewInt(0), AddedShares: big.NewInt(0)}
+	require.NoError(t, c.Validate())
+
+	acc, err := CalculateUserAccountData([]AccountReserve{c})
+	require.NoError(t, err)
+	require.Equal(t, "1", acc.ActiveCollateralCount.String())
+	c.Price = nil
+	acc, err = CalculateUserAccountData([]AccountReserve{r, c})
+	require.Nil(t, acc)
+	require.ErrorIs(t, err, core.ErrInvalidRequest)
+	require.ErrorContains(t, err, "reserve 1")
+}
+
+func TestLiquidationAmountsParamsValidateRejectsEachField(t *testing.T) {
+	ray := new(big.Int).Exp(big.NewInt(10), big.NewInt(27), nil)
+	lim := new(big.Int).Lsh(big.NewInt(1), 256)
+	p := LiquidationAmountsParams{
+		Collateral:         &HubAssetState{DrawnIndex: ray, AddedAssets: big.NewInt(1e18), AddedShares: big.NewInt(1e18)},
+		SuppliedShares:     big.NewInt(1e18),
+		CollateralDecimals: 18,
+		CollateralPrice:    big.NewInt(1e8),
+		DrawnShares:        big.NewInt(500),
+		PremiumDebtRay:     big.NewInt(0),
+		DrawnIndex:         ray,
+		TotalDebtValueRay:  new(big.Int).Mul(big.NewInt(5e17), new(big.Int).Exp(big.NewInt(10), big.NewInt(32), nil)),
+		DebtDecimals:       6,
+		DebtPrice:          big.NewInt(1e8),
+		DebtToCover:        big.NewInt(500),
+		HealthFactor:       big.NewInt(5e17),
+		Config:             NewLiquidationConfig(big.NewInt(1e18), 9e17, 5000),
+		Dynamic:            NewDynamicReserveConfig(8000, 10500, 0),
+	}
+	require.NoError(t, p.Validate())
+	require.ErrorIs(t, (*LiquidationAmountsParams)(nil).Validate(), core.ErrInvalidRequest)
+
+	c := p
+	c.Collateral = nil
+	require.ErrorIs(t, c.Validate(), core.ErrInvalidRequest)
+	c = p
+	c.Config = nil
+	require.ErrorIs(t, c.Validate(), core.ErrInvalidRequest)
+	c = p
+	c.Dynamic = nil
+	require.ErrorIs(t, c.Validate(), core.ErrInvalidRequest)
+	c = p
+	c.Collateral = &HubAssetState{DrawnIndex: ray, AddedAssets: nil, AddedShares: big.NewInt(1)}
+	require.ErrorIs(t, c.Validate(), core.ErrInvalidRequest)
+	c.Collateral = &HubAssetState{DrawnIndex: ray, AddedAssets: big.NewInt(1), AddedShares: lim}
+	require.ErrorIs(t, c.Validate(), core.ErrInvalidRequest)
+	c.Collateral = &HubAssetState{AddedAssets: big.NewInt(1), AddedShares: big.NewInt(1)}
+	require.NoError(t, c.Validate())
+
+	c = p
+	c.SuppliedShares = big.NewInt(-1)
+	require.ErrorIs(t, c.Validate(), core.ErrInvalidRequest)
+	c = p
+	c.CollateralPrice = nil
+	require.ErrorIs(t, c.Validate(), core.ErrInvalidRequest)
+	c = p
+	c.DrawnShares = lim
+	require.ErrorIs(t, c.Validate(), core.ErrInvalidRequest)
+	c = p
+	c.PremiumDebtRay = nil
+	require.ErrorIs(t, c.Validate(), core.ErrInvalidRequest)
+	c = p
+	c.DrawnIndex = big.NewInt(-1)
+	require.ErrorIs(t, c.Validate(), core.ErrInvalidRequest)
+	c = p
+	c.TotalDebtValueRay = lim
+	require.ErrorIs(t, c.Validate(), core.ErrInvalidRequest)
+	c = p
+	c.DebtPrice = nil
+	require.ErrorIs(t, c.Validate(), core.ErrInvalidRequest)
+	c = p
+	c.DebtToCover = big.NewInt(-1)
+	require.ErrorIs(t, c.Validate(), core.ErrInvalidRequest)
+	c = p
+	c.HealthFactor = lim
+	require.ErrorIs(t, c.Validate(), core.ErrInvalidRequest)
+	c = p
+	c.Config = NewLiquidationConfig(nil, 9e17, 5000)
+	require.ErrorIs(t, c.Validate(), core.ErrInvalidRequest)
+	c.Config = NewLiquidationConfig(new(big.Int).Sub(lim, big.NewInt(1)), 9e17, 5000)
+	require.NoError(t, c.Validate())
+
+	c = p
+	c.DebtToCover = nil
+	out, err := CalculateLiquidationAmounts(&c)
+	require.Nil(t, out)
+	require.ErrorIs(t, err, core.ErrInvalidRequest)
+	require.False(t, errors.Is(err, ErrMathReverts))
+}
+
+func TestUserPremiumDebtRayRejectsPositions(t *testing.T) {
+	idx := new(big.Int).Exp(big.NewInt(10), big.NewInt(27), nil)
+	_, err := UserPremiumDebtRay(nil, idx)
+	require.ErrorIs(t, err, core.ErrInvalidRequest)
+	_, err = UserPremiumDebtRay(NewUserPosition(big.NewInt(0), new(big.Int).Lsh(big.NewInt(1), 120), big.NewInt(0), big.NewInt(0), 0), idx)
+	require.ErrorIs(t, err, core.ErrInvalidRequest)
+	_, err = UserPremiumDebtRay(NewUserPosition(big.NewInt(0), big.NewInt(0), new(big.Int).Lsh(big.NewInt(1), 199), big.NewInt(0), 0), idx)
+	require.ErrorIs(t, err, core.ErrInvalidRequest)
+
+	pr, err := UserPremiumDebtRay(NewUserPosition(big.NewInt(0), big.NewInt(4), new(big.Int).Mul(big.NewInt(3), idx), big.NewInt(0), 0), new(big.Int).Mul(big.NewInt(2), idx))
+	require.NoError(t, err)
+	require.Equal(t, new(big.Int).Mul(big.NewInt(5), idx), pr)
+	pr, err = UserPremiumDebtRay(NewUserPosition(big.NewInt(0), big.NewInt(0), big.NewInt(0), big.NewInt(0), 0), idx)
+	require.NoError(t, err)
+	require.Zero(t, pr.Sign())
+}
+
+func TestCalculateLiquidationAmountsPremiumDrawnAndCollateralCaps(t *testing.T) {
+	ray := new(big.Int).Exp(big.NewInt(10), big.NewInt(27), nil)
+	p := LiquidationAmountsParams{
+		Collateral:         &HubAssetState{DrawnIndex: ray, AddedAssets: new(big.Int).Mul(big.NewInt(1e4), big.NewInt(1e18)), AddedShares: new(big.Int).Mul(big.NewInt(1e4), big.NewInt(1e18))},
+		SuppliedShares:     new(big.Int).Mul(big.NewInt(1e4), big.NewInt(1e18)),
+		CollateralDecimals: 18,
+		CollateralPrice:    big.NewInt(1e8),
+		DrawnShares:        big.NewInt(5000e6),
+		PremiumDebtRay:     new(big.Int).Mul(big.NewInt(100e6), ray),
+		DrawnIndex:         ray,
+		TotalDebtValueRay:  new(big.Int).Mul(new(big.Int).Mul(big.NewInt(5100), new(big.Int).Exp(big.NewInt(10), big.NewInt(26), nil)), ray),
+		DebtDecimals:       6,
+		DebtPrice:          big.NewInt(1e8),
+		DebtToCover:        big.NewInt(50e6),
+		HealthFactor:       big.NewInt(5e17),
+		Config:             NewLiquidationConfig(big.NewInt(1e18), 9e17, 5000),
+		Dynamic:            NewDynamicReserveConfig(8000, 10500, 0),
+	}
+
+	out, err := CalculateLiquidationAmounts(&p)
+	require.NoError(t, err)
+	require.Zero(t, out.DrawnSharesToLiquidate.Sign())
+	require.Equal(t, new(big.Int).Mul(big.NewInt(50e6), ray), out.PremiumDebtRayToLiquidate)
+	require.Equal(t, "52500000000000000000", out.CollateralSharesToLiquidate.String())
+	require.Equal(t, out.CollateralSharesToLiquidate, out.CollateralSharesToLiquidator)
+
+	c := p
+	c.DebtToCover = big.NewInt(1000e6)
+	out, err = CalculateLiquidationAmounts(&c)
+	require.NoError(t, err)
+	require.Equal(t, "900000000", out.DrawnSharesToLiquidate.String())
+	require.Equal(t, p.PremiumDebtRay, out.PremiumDebtRayToLiquidate)
+	require.Equal(t, "1050000000000000000000", out.CollateralSharesToLiquidate.String())
+
+	c.SuppliedShares = new(big.Int).Mul(big.NewInt(100), big.NewInt(1e18))
+	out, err = CalculateLiquidationAmounts(&c)
+	require.NoError(t, err)
+	require.Equal(t, c.SuppliedShares, out.CollateralSharesToLiquidate)
+	require.Equal(t, c.SuppliedShares, out.CollateralSharesToLiquidator)
+	require.Zero(t, out.DrawnSharesToLiquidate.Sign())
+	require.Equal(t, new(big.Int).Mul(big.NewInt(95238096), ray), out.PremiumDebtRayToLiquidate)
+
+	c = p
+	c.DebtToCover = big.NewInt(1000e6)
+	c.DrawnIndex = big.NewInt(0)
+	_, err = CalculateLiquidationAmounts(&c)
+	require.ErrorIs(t, err, ErrMathReverts)
+
+	c = p
+	c.CollateralDecimals = 77
+	_, err = CalculateLiquidationAmounts(&c)
+	require.ErrorIs(t, err, ErrMathReverts)
+
+	c = p
+	c.Dynamic = NewDynamicReserveConfig(8000, 9000, 0)
+	_, err = CalculateLiquidationAmounts(&c)
+	require.ErrorIs(t, err, ErrMathReverts)
+
+	c = p
+	c.CollateralPrice = big.NewInt(0)
+	_, err = CalculateLiquidationAmounts(&c)
+	require.ErrorIs(t, err, ErrMathReverts)
 }

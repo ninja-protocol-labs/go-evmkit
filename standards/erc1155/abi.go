@@ -105,7 +105,7 @@ func DecodeBalanceOf(data []byte) (*big.Int, error) {
 // EncodeBalanceOfBatch returns the calldata for balanceOfBatch(accounts, ids), equal-length slices whose balanceOf(accounts[i], ids[i]) is result[i].
 func EncodeBalanceOfBatch(accounts []types.Address, ids []*big.Int) ([]byte, error) {
 	if len(accounts) != len(ids) {
-		return nil, fmt.Errorf("erc1155: encodeBalanceOfBatch: accounts and ids must be the same length, got %d and %d", len(accounts), len(ids))
+		return nil, fmt.Errorf("erc1155: encodeBalanceOfBatch: %d accounts and %d ids differ in length", len(accounts), len(ids))
 	}
 
 	data, err := balanceOfBatchFn.EncodeCall(accounts, ids)
@@ -161,7 +161,7 @@ func DecodeIdBalances(ids []*big.Int, data []byte) ([]IdBalance, error) {
 // DecodeIdBalancePairs decodes a balanceOfBatch(accounts, ids) result, pairing each result with its (account, id) in the call's order.
 func DecodeIdBalancePairs(accounts []types.Address, ids []*big.Int, data []byte) ([]IdBalancePair, error) {
 	if len(accounts) != len(ids) {
-		return nil, fmt.Errorf("erc1155: decodeIdBalancePairs: accounts and ids must be the same length, got %d and %d", len(accounts), len(ids))
+		return nil, fmt.Errorf("erc1155: decodeIdBalancePairs: %d accounts and %d ids differ in length", len(accounts), len(ids))
 	}
 
 	amounts, err := DecodeBalanceOfBatch(data)
@@ -218,7 +218,7 @@ func EncodeSafeTransferFrom(from, to *types.Address, id, value *big.Int, callDat
 // EncodeSafeBatchTransferFrom returns the calldata for safeBatchTransferFrom(from, to, ids, values, data) with equal-length ids and values.
 func EncodeSafeBatchTransferFrom(from, to *types.Address, ids, values []*big.Int, callData []byte) ([]byte, error) {
 	if len(ids) != len(values) {
-		return nil, fmt.Errorf("erc1155: encodeSafeBatchTransferFrom: ids and values must be the same length, got %d and %d", len(ids), len(values))
+		return nil, fmt.Errorf("erc1155: encodeSafeBatchTransferFrom: %d ids and %d values differ in length", len(ids), len(values))
 	}
 
 	data, err := safeBatchTransferFromFn.EncodeCall(from, to, ids, values, callData)

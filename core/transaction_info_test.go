@@ -263,3 +263,25 @@ func TestTransactionInfoKeepsContractCreationAndUnsupportedTo(t *testing.T) {
 	require.Nil(t, other.Tx)
 	require.Equal(t, "0x1ccca1468c8efc284c95255dba892a605f4298f3", strings.ToLower(other.To.String()))
 }
+
+func TestTransactionInfoReusedReceiverKeepsNoStaleFields(t *testing.T) {
+	signed := `{"accessList":[],"blockHash":"0xabababababababababababababababababababababababababababababababab","blockNumber":"0x31d4f63","transactionIndex":"0x0","chainId":"0xaa37dc","gas":"0x5208","gasPrice":"0xf433a","input":"0x","maxFeePerGas":"0xf4434","maxPriorityFeePerGas":"0xf4240","nonce":"0x0","r":"0xe91ef180de596ed9fcc2a8a85c93f8cc5ad2f4c3d202d5516c10c5f3bc89af8b","s":"0x49d12b570594b02dc72c494480fa23f1c0e205afafde1adfbfbb276aa56cb1fd","to":"0xdc18dc84d6414bfb712a631798c5cf014dab9afd","type":"0x2","v":"0x1","value":"0x3e8","yParity":"0x1","hash":"0x1ebfb8e6f81a2919793072fc5edd7905f5e3eb9d8224623024b0ef8a1e9dc687"}`
+	bad := `{"type":"0x2","gas":"0xzz","value":"0x0","input":"0x","nonce":"0x1"}`
+	deposit := `{"type":"0x7e","from":"0xdeaddeaddeaddeaddeaddeaddeaddeaddead0001","value":"0x0","gas":"0x1","input":"0x","nonce":"0x1"}`
+
+	var info TransactionInfo
+	require.NoError(t, json.Unmarshal([]byte(signed), &info))
+	require.True(t, info.Mined())
+	require.Error(t, json.Unmarshal([]byte(bad), &info))
+	require.True(t, info.Mined())
+	require.IsType(t, &DynamicFeeTx{}, info.Tx)
+	require.JSONEq(t, signed, string(info.Raw))
+
+	require.NoError(t, json.Unmarshal([]byte(deposit), &info))
+	require.Equal(t, uint8(0x7e), info.Type)
+	require.False(t, info.Mined())
+	require.Nil(t, info.Tx)
+	require.Nil(t, info.Hash)
+	require.Nil(t, info.BlockHash)
+	require.JSONEq(t, deposit, string(info.Raw))
+}

@@ -39,7 +39,7 @@ type Aggregator struct {
 	*AggregatorProxyReader
 }
 
-// NewAggregator returns an Aggregator calling feeds via c.
+// NewAggregator returns an Aggregator calling feeds via c with every reader set; use it instead of a struct literal, which leaves readers nil.
 func NewAggregator(c rpc.Client) *Aggregator {
 	return &Aggregator{
 		AggregatorV3Reader:      NewAggregatorV3Reader(c),

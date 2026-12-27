@@ -217,11 +217,11 @@ func TestCheckTreatsAnOmittedSchemeAsHTTPS(t *testing.T) {
 	require.Equal(t, omitted.String(), parsed.String())
 	err = parsed.Check(NewCheckOptions().WithScheme("http").WithTime(issuedAt))
 	require.ErrorIs(t, err, ErrSchemeMismatch)
-	require.EqualError(t, err, `scheme does not match: message "https", expected "http"`)
+	require.EqualError(t, err, `scheme does not match: message "https", not "http"`)
 	require.NoError(t, explicit.Check(https))
 	err = plain.Check(https)
 	require.ErrorIs(t, err, ErrSchemeMismatch)
-	require.EqualError(t, err, `scheme does not match: message "http", expected "https"`)
+	require.EqualError(t, err, `scheme does not match: message "http", not "https"`)
 	require.NoError(t, omitted.Check(NewCheckOptions().WithTime(issuedAt)))
 	require.NoError(t, plain.Check(NewCheckOptions().WithTime(issuedAt)))
 

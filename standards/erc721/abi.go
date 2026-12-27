@@ -626,7 +626,7 @@ func DecodeTokenBalances(contract *types.Address, addresses []types.Address, dat
 // EncodeOwnerPairs batches ownerOf(tokenIds[i]) on standards[i] for each i into one call (paired positionally, not every combination).
 func EncodeOwnerPairs(contracts []types.Address, tokenIds []*big.Int, allowFailure bool) ([]byte, error) {
 	if len(contracts) != len(tokenIds) {
-		return nil, fmt.Errorf("erc721: encodeOwnerPairs: standards and tokenIds must be the same length, got %d and %d", len(contracts), len(tokenIds))
+		return nil, fmt.Errorf("erc721: encodeOwnerPairs: %d standards and %d tokenIds differ in length", len(contracts), len(tokenIds))
 	}
 
 	calls := make([]multicall3.Call3, len(contracts))
@@ -648,7 +648,7 @@ func EncodeOwnerPairs(contracts []types.Address, tokenIds []*big.Int, allowFailu
 // DecodeOwnerPairs decodes the return data of EncodeOwnerPairs, in the same order and with the same standards/tokenIds.
 func DecodeOwnerPairs(contracts []types.Address, tokenIds []*big.Int, data []byte) ([]TokenOwnerPair, error) {
 	if len(contracts) != len(tokenIds) {
-		return nil, fmt.Errorf("erc721: decodeOwnerPairs: standards and tokenIds must be the same length, got %d and %d", len(contracts), len(tokenIds))
+		return nil, fmt.Errorf("erc721: decodeOwnerPairs: %d standards and %d tokenIds differ in length", len(contracts), len(tokenIds))
 	}
 
 	results, err := multicall3.DecodeResults(data)

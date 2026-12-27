@@ -654,7 +654,7 @@ func (in *V2SwapExactInInput) Validate() error {
 	}
 
 	if len(in.Path) < 2 {
-		return fmt.Errorf("%w: path needs at least 2 tokens, got %d", bind.ErrInvalidRequest, len(in.Path))
+		return fmt.Errorf("%w: path has %d tokens, less than 2", bind.ErrInvalidRequest, len(in.Path))
 	}
 
 	if len(in.MinHopPriceX36) != 0 && len(in.MinHopPriceX36) != len(in.Path)-1 {
@@ -747,7 +747,7 @@ func (in *V2SwapExactOutInput) Validate() error {
 	}
 
 	if len(in.Path) < 2 {
-		return fmt.Errorf("%w: path needs at least 2 tokens, got %d", bind.ErrInvalidRequest, len(in.Path))
+		return fmt.Errorf("%w: path has %d tokens, less than 2", bind.ErrInvalidRequest, len(in.Path))
 	}
 
 	if len(in.MinHopPriceX36) != 0 && len(in.MinHopPriceX36) != len(in.Path)-1 {

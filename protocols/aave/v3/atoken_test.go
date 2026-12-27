@@ -610,10 +610,10 @@ func (s *ATokenSuite) Test08PreviewsReturnOneBoolWord() {
 	s.Require().True(erc20OK, "erc20 still treats an empty reply as success")
 	ok, err = s.a.CallTransfer(s.ctx, ownerCall, erc20.NewTransferRequest(codeless, s.spender, quarter))
 	s.Require().False(ok)
-	s.Require().EqualError(err, "aavev3: callTransfer: reply is 0 bytes, want one 32-byte bool")
+	s.Require().EqualError(err, "aavev3: callTransfer: reply is 0 bytes, not one 32-byte bool")
 	ok, err = s.a.CallApprove(s.ctx, ownerCall, erc20.NewApproveRequest(codeless, s.spender, quarter))
 	s.Require().False(ok)
-	s.Require().EqualError(err, "aavev3: callApprove: reply is 0 bytes, want one 32-byte bool")
+	s.Require().EqualError(err, "aavev3: callApprove: reply is 0 bytes, not one 32-byte bool")
 
 	ok, err = s.a.CallTransfer(s.ctx, ownerCall, erc20.NewTransferRequest(s.aWrapped, s.spender, new(big.Int).Mul(s.amount, big.NewInt(2))))
 	s.Require().False(ok)

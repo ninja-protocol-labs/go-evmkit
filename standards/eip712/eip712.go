@@ -229,7 +229,7 @@ func (t Types) encodeFieldValue(typeName string, value any) ([]byte, error) {
 		case map[string]any:
 			mapValue = v
 		default:
-			return nil, fmt.Errorf("expected eip712.Message for %q, got %T", typeName, value)
+			return nil, fmt.Errorf("%T for %q, not eip712.Message", value, typeName)
 		}
 		encoded, err := t.EncodeData(typeName, mapValue)
 		if err != nil {
@@ -240,14 +240,14 @@ func (t Types) encodeFieldValue(typeName string, value any) ([]byte, error) {
 	if typeName == "bytes" {
 		b, ok := value.([]byte)
 		if !ok {
-			return nil, fmt.Errorf("expected []byte for bytes, got %T", value)
+			return nil, fmt.Errorf("%T for bytes, not []byte", value)
 		}
 		return core.Keccak256(b).Bytes(), nil
 	}
 	if typeName == "string" {
 		s, ok := value.(string)
 		if !ok {
-			return nil, fmt.Errorf("expected string, got %T", value)
+			return nil, fmt.Errorf("%T, not string", value)
 		}
 		return core.Keccak256([]byte(s)).Bytes(), nil
 	}
@@ -267,7 +267,7 @@ func (t Types) encodeArrayValue(typeName string, value any) ([]byte, error) {
 	}
 	rv := reflect.ValueOf(value)
 	if rv.Kind() != reflect.Slice && rv.Kind() != reflect.Array {
-		return nil, fmt.Errorf("expected a slice or array for %q, got %T", typeName, value)
+		return nil, fmt.Errorf("%T for %q, not a slice or array", value, typeName)
 	}
 	if length >= 0 && rv.Len() != length {
 		return nil, fmt.Errorf("%w: %q has %d elements", ErrArrayLength, typeName, rv.Len())

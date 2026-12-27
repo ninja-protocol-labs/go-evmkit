@@ -1037,7 +1037,7 @@ func (c *PreVerificationGasConfig) Validate() error {
 	}
 
 	if c.ExpectedBundleSize == 0 {
-		return fmt.Errorf("%w: expected bundle size is zero", bind.ErrInvalidRequest)
+		return fmt.Errorf("%w: ExpectedBundleSize is zero", bind.ErrInvalidRequest)
 	}
 	if v := c.PerUserOpWordGasOverhead; v < 0 || math.IsNaN(v) || math.IsInf(v, 0) {
 		return fmt.Errorf("%w: per user op word gas overhead %v is not a finite non-negative number", bind.ErrInvalidRequest, v)

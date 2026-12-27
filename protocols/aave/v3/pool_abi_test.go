@@ -545,12 +545,12 @@ func TestDecodeGetReservesList(t *testing.T) {
 
 	list, err := DecodeGetReservesList(make([]byte, 32))
 	require.Nil(t, list)
-	require.EqualError(t, err, "aavev3: decodeGetReservesList: 32 bytes, want at least 64")
+	require.EqualError(t, err, "aavev3: decodeGetReservesList: 32 bytes, less than 64")
 
 	shifted := append(make([]byte, 31), append([]byte{0x40}, make([]byte, 64)...)...)
 	list, err = DecodeGetReservesList(shifted)
 	require.Nil(t, list)
-	require.EqualError(t, err, "aavev3: decodeGetReservesList: array offset 64, want 32")
+	require.EqualError(t, err, "aavev3: decodeGetReservesList: array offset 64, not 32")
 
 	zeroThenWord := append(append(new(big.Int).SetInt64(32).FillBytes(make([]byte, 32)), make([]byte, 32)...), new(big.Int).SetInt64(1).FillBytes(make([]byte, 32))...)
 	list, err = DecodeGetReservesList(zeroThenWord)

@@ -802,3 +802,34 @@ func TestObserveRejectsCountMismatch(t *testing.T) {
 		}
 	}
 }
+
+func TestObserveReturnsEachSecondsAgoInOrder(t *testing.T) {
+	pool := types.MustNewAddressFromHex("0x8ad599c3a0ff1de082011efddc58f1908eb6e6d8")
+	minTick := new(big.Int).Neg(new(big.Int).Lsh(big.NewInt(1), 55))
+	maxLiquidity := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 160), big.NewInt(1))
+
+	for _, agos := range [][]uint32{{}, {0}, {3600, 60, 0}} {
+		ticks := make([]*big.Int, len(agos))
+		liquidity := make([]*big.Int, len(agos))
+		for i := range agos {
+			ticks[i] = new(big.Int).Add(minTick, big.NewInt(int64(i)))
+			liquidity[i] = new(big.Int).Sub(maxLiquidity, big.NewInt(int64(i)))
+		}
+		word, err := abi.Pack(observeFn.Outputs(), ticks, liquidity)
+		require.NoError(t, err)
+		c := mocks.NewClient(t)
+		c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+			*e.Result.(*string) = encoding.Hex.EncodePrefixed(word)
+			return nil
+		}).Once()
+
+		out, err := NewPoolDerivedStateReader(c).Observe(t.Context(), nil, NewObserveRequest(pool, agos))
+		require.NoError(t, err, len(agos))
+		require.Len(t, out.TickCumulatives, len(agos))
+		require.Len(t, out.SecondsPerLiquidityCumulativeX128s, len(agos))
+		for i := range agos {
+			require.Zero(t, ticks[i].Cmp(out.TickCumulatives[i]), "tick %d is %s, not %s", i, out.TickCumulatives[i], ticks[i])
+			require.Zero(t, liquidity[i].Cmp(out.SecondsPerLiquidityCumulativeX128s[i]), "liquidity %d is %s, not %s", i, out.SecondsPerLiquidityCumulativeX128s[i], liquidity[i])
+		}
+	}
+}

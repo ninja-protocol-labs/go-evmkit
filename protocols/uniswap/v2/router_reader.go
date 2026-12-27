@@ -398,6 +398,9 @@ func (r *RouterReader) CallSwapExactTokensForTokens(ctx context.Context, opts *b
 	if err != nil {
 		return nil, fmt.Errorf("uniswapv2: callSwapExactTokensForTokens: %w", err)
 	}
+	if len(out) != len(req.Path) {
+		return nil, fmt.Errorf("uniswapv2: callSwapExactTokensForTokens: %w: %d amounts for %d tokens", rpc.ErrInvalidResponse, len(out), len(req.Path))
+	}
 
 	return out, nil
 }
@@ -421,6 +424,9 @@ func (r *RouterReader) CallSwapTokensForExactTokens(ctx context.Context, opts *b
 	out, err := DecodeSwapTokensForExactTokens(data)
 	if err != nil {
 		return nil, fmt.Errorf("uniswapv2: callSwapTokensForExactTokens: %w", err)
+	}
+	if len(out) != len(req.Path) {
+		return nil, fmt.Errorf("uniswapv2: callSwapTokensForExactTokens: %w: %d amounts for %d tokens", rpc.ErrInvalidResponse, len(out), len(req.Path))
 	}
 
 	return out, nil
@@ -456,6 +462,9 @@ func (r *RouterReader) CallSwapExactETHForTokens(ctx context.Context, opts *bind
 	if err != nil {
 		return nil, fmt.Errorf("uniswapv2: callSwapExactETHForTokens: %w", err)
 	}
+	if len(out) != len(req.Path) {
+		return nil, fmt.Errorf("uniswapv2: callSwapExactETHForTokens: %w: %d amounts for %d tokens", rpc.ErrInvalidResponse, len(out), len(req.Path))
+	}
 
 	return out, nil
 }
@@ -480,6 +489,9 @@ func (r *RouterReader) CallSwapTokensForExactETH(ctx context.Context, opts *bind
 	if err != nil {
 		return nil, fmt.Errorf("uniswapv2: callSwapTokensForExactETH: %w", err)
 	}
+	if len(out) != len(req.Path) {
+		return nil, fmt.Errorf("uniswapv2: callSwapTokensForExactETH: %w: %d amounts for %d tokens", rpc.ErrInvalidResponse, len(out), len(req.Path))
+	}
 
 	return out, nil
 }
@@ -503,6 +515,9 @@ func (r *RouterReader) CallSwapExactTokensForETH(ctx context.Context, opts *bind
 	out, err := DecodeSwapExactTokensForETH(data)
 	if err != nil {
 		return nil, fmt.Errorf("uniswapv2: callSwapExactTokensForETH: %w", err)
+	}
+	if len(out) != len(req.Path) {
+		return nil, fmt.Errorf("uniswapv2: callSwapExactTokensForETH: %w: %d amounts for %d tokens", rpc.ErrInvalidResponse, len(out), len(req.Path))
 	}
 
 	return out, nil
@@ -537,6 +552,9 @@ func (r *RouterReader) CallSwapETHForExactTokens(ctx context.Context, opts *bind
 	out, err := DecodeSwapETHForExactTokens(data)
 	if err != nil {
 		return nil, fmt.Errorf("uniswapv2: callSwapETHForExactTokens: %w", err)
+	}
+	if len(out) != len(req.Path) {
+		return nil, fmt.Errorf("uniswapv2: callSwapETHForExactTokens: %w: %d amounts for %d tokens", rpc.ErrInvalidResponse, len(out), len(req.Path))
 	}
 
 	return out, nil

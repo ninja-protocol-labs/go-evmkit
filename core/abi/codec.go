@@ -41,7 +41,7 @@ func encodeValue(t Type, v any) ([]byte, error) {
 func encodeBool(v any) ([]byte, error) {
 	b, ok := v.(bool)
 	if !ok {
-		return nil, fmt.Errorf("%w: expected bool, got %T", ErrInvalidGoType, v)
+		return nil, fmt.Errorf("%w: %T, not bool", ErrInvalidGoType, v)
 	}
 	word := make([]byte, 32)
 	if b {
@@ -60,17 +60,17 @@ func encodeAddress(v any) ([]byte, error) {
 	case types.Address:
 		return ops.PadLeft(addr.Bytes(), 32), nil
 	}
-	return nil, fmt.Errorf("%w: expected *types.Address or types.Address, got %T", ErrInvalidGoType, v)
+	return nil, fmt.Errorf("%w: %T, not *types.Address or types.Address", ErrInvalidGoType, v)
 }
 
 // encodeFixedBytes right-pads b into a 32-byte word, unlike the other static types.
 func encodeFixedBytes(size int, v any) ([]byte, error) {
 	b, ok := v.([]byte)
 	if !ok {
-		return nil, fmt.Errorf("%w: expected []byte, got %T", ErrInvalidGoType, v)
+		return nil, fmt.Errorf("%w: %T, not []byte", ErrInvalidGoType, v)
 	}
 	if len(b) != size {
-		return nil, fmt.Errorf("%w: bytes%d expects %d bytes, got %d", ErrByteLengthMismatch, size, size, len(b))
+		return nil, fmt.Errorf("%w: bytes%d value is %d bytes, not %d", ErrByteLengthMismatch, size, len(b), size)
 	}
 	return ops.PadRight(b, 32), nil
 }
@@ -79,10 +79,10 @@ func encodeFixedBytes(size int, v any) ([]byte, error) {
 func encodeFunction(v any) ([]byte, error) {
 	b, ok := v.([]byte)
 	if !ok {
-		return nil, fmt.Errorf("%w: expected []byte, got %T", ErrInvalidGoType, v)
+		return nil, fmt.Errorf("%w: %T, not []byte", ErrInvalidGoType, v)
 	}
 	if len(b) != 24 {
-		return nil, fmt.Errorf("%w: function type expects 24 bytes, got %d", ErrByteLengthMismatch, len(b))
+		return nil, fmt.Errorf("%w: function type is %d bytes, not 24", ErrByteLengthMismatch, len(b))
 	}
 	return ops.PadRight(b, 32), nil
 }
@@ -94,31 +94,31 @@ func encodeUint(size int, v any) ([]byte, error) {
 	case 8:
 		x, ok := v.(uint8)
 		if !ok {
-			return nil, fmt.Errorf("%w: expected uint8, got %T", ErrInvalidGoType, v)
+			return nil, fmt.Errorf("%w: %T, not uint8", ErrInvalidGoType, v)
 		}
 		return encodeUint64Word(uint64(x)), nil
 	case 16:
 		x, ok := v.(uint16)
 		if !ok {
-			return nil, fmt.Errorf("%w: expected uint16, got %T", ErrInvalidGoType, v)
+			return nil, fmt.Errorf("%w: %T, not uint16", ErrInvalidGoType, v)
 		}
 		return encodeUint64Word(uint64(x)), nil
 	case 32:
 		x, ok := v.(uint32)
 		if !ok {
-			return nil, fmt.Errorf("%w: expected uint32, got %T", ErrInvalidGoType, v)
+			return nil, fmt.Errorf("%w: %T, not uint32", ErrInvalidGoType, v)
 		}
 		return encodeUint64Word(uint64(x)), nil
 	case 64:
 		x, ok := v.(uint64)
 		if !ok {
-			return nil, fmt.Errorf("%w: expected uint64, got %T", ErrInvalidGoType, v)
+			return nil, fmt.Errorf("%w: %T, not uint64", ErrInvalidGoType, v)
 		}
 		return encodeUint64Word(x), nil
 	default:
 		x, ok := v.(*big.Int)
 		if !ok || x == nil {
-			return nil, fmt.Errorf("%w: expected non-nil *big.Int, got %T", ErrInvalidGoType, v)
+			return nil, fmt.Errorf("%w: %T, not non-nil *big.Int", ErrInvalidGoType, v)
 		}
 		if x.Sign() < 0 {
 			return nil, fmt.Errorf("%w: uint%d cannot be negative: %s", ErrIntegerOutOfRange, size, x)
@@ -140,31 +140,31 @@ func encodeInt(size int, v any) ([]byte, error) {
 	case 8:
 		x, ok := v.(int8)
 		if !ok {
-			return nil, fmt.Errorf("%w: expected int8, got %T", ErrInvalidGoType, v)
+			return nil, fmt.Errorf("%w: %T, not int8", ErrInvalidGoType, v)
 		}
 		return encodeInt64Word(int64(x)), nil
 	case 16:
 		x, ok := v.(int16)
 		if !ok {
-			return nil, fmt.Errorf("%w: expected int16, got %T", ErrInvalidGoType, v)
+			return nil, fmt.Errorf("%w: %T, not int16", ErrInvalidGoType, v)
 		}
 		return encodeInt64Word(int64(x)), nil
 	case 32:
 		x, ok := v.(int32)
 		if !ok {
-			return nil, fmt.Errorf("%w: expected int32, got %T", ErrInvalidGoType, v)
+			return nil, fmt.Errorf("%w: %T, not int32", ErrInvalidGoType, v)
 		}
 		return encodeInt64Word(int64(x)), nil
 	case 64:
 		x, ok := v.(int64)
 		if !ok {
-			return nil, fmt.Errorf("%w: expected int64, got %T", ErrInvalidGoType, v)
+			return nil, fmt.Errorf("%w: %T, not int64", ErrInvalidGoType, v)
 		}
 		return encodeInt64Word(x), nil
 	default:
 		x, ok := v.(*big.Int)
 		if !ok || x == nil {
-			return nil, fmt.Errorf("%w: expected non-nil *big.Int, got %T", ErrInvalidGoType, v)
+			return nil, fmt.Errorf("%w: %T, not non-nil *big.Int", ErrInvalidGoType, v)
 		}
 		if size < 1 || size > 256 {
 			return nil, fmt.Errorf("%w: int%d is not a standard ABI width", ErrUnsupportedKind, size)
@@ -183,13 +183,13 @@ func encodeDynamicBytes(t Type, v any) ([]byte, error) {
 	case KindBytes:
 		b, ok := v.([]byte)
 		if !ok {
-			return nil, fmt.Errorf("%w: expected []byte, got %T", ErrInvalidGoType, v)
+			return nil, fmt.Errorf("%w: %T, not []byte", ErrInvalidGoType, v)
 		}
 		return packBytes(b), nil
 	case KindString:
 		s, ok := v.(string)
 		if !ok {
-			return nil, fmt.Errorf("%w: expected string, got %T", ErrInvalidGoType, v)
+			return nil, fmt.Errorf("%w: %T, not string", ErrInvalidGoType, v)
 		}
 		return packBytes([]byte(s)), nil
 	default:
@@ -242,7 +242,7 @@ func decodeDynamicBytes(t Type, data []byte) (any, error) {
 // blindly (data often comes from untrusted contract output).
 func unpackBytes(data []byte) ([]byte, error) {
 	if len(data) < 32 {
-		return nil, fmt.Errorf("%w: dynamic data must be at least 32 bytes, got %d", ErrByteLengthMismatch, len(data))
+		return nil, fmt.Errorf("%w: dynamic data is %d bytes, less than 32", ErrByteLengthMismatch, len(data))
 	}
 	n, ok := ops.IntFromBytes(data[:32], len(data)-32)
 	if !ok {
@@ -330,7 +330,7 @@ func packTuple(types Types, args []any) ([]byte, error) {
 func encodeSlice(t Type, v any) ([]byte, error) {
 	rv := reflect.ValueOf(v)
 	if rv.Kind() != reflect.Slice {
-		return nil, fmt.Errorf("%w: expected a slice, got %T", ErrInvalidGoType, v)
+		return nil, fmt.Errorf("%w: %T, not a slice", ErrInvalidGoType, v)
 	}
 
 	n := rv.Len()
@@ -354,10 +354,10 @@ func encodeSlice(t Type, v any) ([]byte, error) {
 func encodeArray(t Type, v any) ([]byte, error) {
 	rv := reflect.ValueOf(v)
 	if rv.Kind() != reflect.Slice && rv.Kind() != reflect.Array {
-		return nil, fmt.Errorf("%w: expected a slice or array, got %T", ErrInvalidGoType, v)
+		return nil, fmt.Errorf("%w: %T, not a slice or array", ErrInvalidGoType, v)
 	}
 	if n := rv.Len(); n != t.Size {
-		return nil, fmt.Errorf("%w: array expects %d elements, got %d", ErrArgCountMismatch, t.Size, n)
+		return nil, fmt.Errorf("%w: array has %d elements, not %d", ErrArgCountMismatch, n, t.Size)
 	}
 
 	elemTypes := make(Types, t.Size)
@@ -374,7 +374,7 @@ func encodeArray(t Type, v any) ([]byte, error) {
 func encodeTupleValue(t Type, v any) ([]byte, error) {
 	args, ok := v.([]any)
 	if !ok {
-		return nil, fmt.Errorf("%w: expected []any, got %T", ErrInvalidGoType, v)
+		return nil, fmt.Errorf("%w: %T, not []any", ErrInvalidGoType, v)
 	}
 	return packTuple(t.Components, args)
 }
@@ -386,7 +386,7 @@ func encodeTupleValue(t Type, v any) ([]byte, error) {
 // bits are not the canonical padding (zero, or the sign extension for int).
 func decodeValue(t Type, word []byte) (any, error) {
 	if len(word) != 32 {
-		return nil, fmt.Errorf("%w: word must be 32 bytes, got %d", ErrByteLengthMismatch, len(word))
+		return nil, fmt.Errorf("%w: word is %d bytes, not 32", ErrByteLengthMismatch, len(word))
 	}
 	switch t.Kind {
 	case KindBool:

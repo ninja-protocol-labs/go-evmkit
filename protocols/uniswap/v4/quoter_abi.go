@@ -97,7 +97,7 @@ func DecodeQuoteExactInputSingle(data []byte) (*QuoteExactInputResult, error) {
 		return nil, fmt.Errorf("uniswapv4: decodeQuoteExactInputSingle: %w", err)
 	}
 	if len(vals) != 2 {
-		return nil, fmt.Errorf("uniswapv4: decodeQuoteExactInputSingle: expected 2 return values, got %d", len(vals))
+		return nil, fmt.Errorf("uniswapv4: decodeQuoteExactInputSingle: %d return values, not 2", len(vals))
 	}
 	amountOut, ok := vals[0].(*big.Int)
 	if !ok {
@@ -133,7 +133,7 @@ func DecodeQuoteExactInput(data []byte) (*QuoteExactInputResult, error) {
 		return nil, fmt.Errorf("uniswapv4: decodeQuoteExactInput: %w", err)
 	}
 	if len(vals) != 2 {
-		return nil, fmt.Errorf("uniswapv4: decodeQuoteExactInput: expected 2 return values, got %d", len(vals))
+		return nil, fmt.Errorf("uniswapv4: decodeQuoteExactInput: %d return values, not 2", len(vals))
 	}
 	amountOut, ok := vals[0].(*big.Int)
 	if !ok {
@@ -171,7 +171,7 @@ func DecodeQuoteExactOutputSingle(data []byte) (*QuoteExactOutputResult, error) 
 		return nil, fmt.Errorf("uniswapv4: decodeQuoteExactOutputSingle: %w", err)
 	}
 	if len(vals) != 2 {
-		return nil, fmt.Errorf("uniswapv4: decodeQuoteExactOutputSingle: expected 2 return values, got %d", len(vals))
+		return nil, fmt.Errorf("uniswapv4: decodeQuoteExactOutputSingle: %d return values, not 2", len(vals))
 	}
 	amountIn, ok := vals[0].(*big.Int)
 	if !ok {
@@ -207,7 +207,7 @@ func DecodeQuoteExactOutput(data []byte) (*QuoteExactOutputResult, error) {
 		return nil, fmt.Errorf("uniswapv4: decodeQuoteExactOutput: %w", err)
 	}
 	if len(vals) != 2 {
-		return nil, fmt.Errorf("uniswapv4: decodeQuoteExactOutput: expected 2 return values, got %d", len(vals))
+		return nil, fmt.Errorf("uniswapv4: decodeQuoteExactOutput: %d return values, not 2", len(vals))
 	}
 	amountIn, ok := vals[0].(*big.Int)
 	if !ok {

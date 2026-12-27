@@ -57,10 +57,10 @@ func EncodeGetAllReservesTokens() []byte {
 // DecodeGetAllReservesTokens decodes the return data of getAllReservesTokens, rejecting any reply that is not its canonical ABI encoding.
 func DecodeGetAllReservesTokens(data []byte) ([]TokenData, error) {
 	if len(data) < 64 {
-		return nil, fmt.Errorf("aavev3: decodeGetAllReservesTokens: %d bytes, want at least 64", len(data))
+		return nil, fmt.Errorf("aavev3: decodeGetAllReservesTokens: %d bytes, less than 64", len(data))
 	}
 	if offset := new(big.Int).SetBytes(data[:32]); !ops.BigEq(offset, big.NewInt(32)) {
-		return nil, fmt.Errorf("aavev3: decodeGetAllReservesTokens: array offset %s, want 32", offset)
+		return nil, fmt.Errorf("aavev3: decodeGetAllReservesTokens: array offset %s, not 32", offset)
 	}
 	if n := new(big.Int).SetBytes(data[32:64]); ops.BigGt(n, big.NewInt(MaxReservesCount)) {
 		return nil, fmt.Errorf("aavev3: decodeGetAllReservesTokens: %s entries, more than the %d reserves a market can list", n, MaxReservesCount)
@@ -99,10 +99,10 @@ func EncodeGetAllATokens() []byte {
 // DecodeGetAllATokens decodes the return data of getAllATokens, rejecting any reply that is not its canonical ABI encoding.
 func DecodeGetAllATokens(data []byte) ([]TokenData, error) {
 	if len(data) < 64 {
-		return nil, fmt.Errorf("aavev3: decodeGetAllATokens: %d bytes, want at least 64", len(data))
+		return nil, fmt.Errorf("aavev3: decodeGetAllATokens: %d bytes, less than 64", len(data))
 	}
 	if offset := new(big.Int).SetBytes(data[:32]); !ops.BigEq(offset, big.NewInt(32)) {
-		return nil, fmt.Errorf("aavev3: decodeGetAllATokens: array offset %s, want 32", offset)
+		return nil, fmt.Errorf("aavev3: decodeGetAllATokens: array offset %s, not 32", offset)
 	}
 	if n := new(big.Int).SetBytes(data[32:64]); ops.BigGt(n, big.NewInt(MaxReservesCount)) {
 		return nil, fmt.Errorf("aavev3: decodeGetAllATokens: %s entries, more than the %d reserves a market can list", n, MaxReservesCount)
@@ -149,7 +149,7 @@ func DecodeGetReserveConfigurationData(data []byte) (*ReserveConfigurationData, 
 		return nil, fmt.Errorf("aavev3: decodeGetReserveConfigurationData: %w", err)
 	}
 	if len(vals) != 10 {
-		return nil, fmt.Errorf("aavev3: decodeGetReserveConfigurationData: expected 10 return values, got %d", len(vals))
+		return nil, fmt.Errorf("aavev3: decodeGetReserveConfigurationData: %d return values, not 10", len(vals))
 	}
 
 	decimals, ok := vals[0].(*big.Int)
@@ -212,7 +212,7 @@ func DecodeGetReserveCaps(data []byte) (*ReserveCaps, error) {
 		return nil, fmt.Errorf("aavev3: decodeGetReserveCaps: %w", err)
 	}
 	if len(vals) != 2 {
-		return nil, fmt.Errorf("aavev3: decodeGetReserveCaps: expected 2 return values, got %d", len(vals))
+		return nil, fmt.Errorf("aavev3: decodeGetReserveCaps: %d return values, not 2", len(vals))
 	}
 
 	borrowCap, ok := vals[0].(*big.Int)
@@ -347,7 +347,7 @@ func DecodeProtocolGetReserveData(data []byte) (*ProtocolReserveData, error) {
 		return nil, fmt.Errorf("aavev3: decodeProtocolGetReserveData: %w", err)
 	}
 	if len(vals) != 12 {
-		return nil, fmt.Errorf("aavev3: decodeProtocolGetReserveData: expected 12 return values, got %d", len(vals))
+		return nil, fmt.Errorf("aavev3: decodeProtocolGetReserveData: %d return values, not 12", len(vals))
 	}
 
 	unbacked, ok := vals[0].(*big.Int)
@@ -454,7 +454,7 @@ func DecodeGetUserReserveData(data []byte) (*UserReserveData, error) {
 		return nil, fmt.Errorf("aavev3: decodeGetUserReserveData: %w", err)
 	}
 	if len(vals) != 9 {
-		return nil, fmt.Errorf("aavev3: decodeGetUserReserveData: expected 9 return values, got %d", len(vals))
+		return nil, fmt.Errorf("aavev3: decodeGetUserReserveData: %d return values, not 9", len(vals))
 	}
 
 	currentATokenBalance, ok := vals[0].(*big.Int)
@@ -513,7 +513,7 @@ func DecodeGetReserveTokensAddresses(data []byte) (*ReserveTokensAddresses, erro
 		return nil, fmt.Errorf("aavev3: decodeGetReserveTokensAddresses: %w", err)
 	}
 	if len(vals) != 3 {
-		return nil, fmt.Errorf("aavev3: decodeGetReserveTokensAddresses: expected 3 return values, got %d", len(vals))
+		return nil, fmt.Errorf("aavev3: decodeGetReserveTokensAddresses: %d return values, not 3", len(vals))
 	}
 
 	aTokenAddress, ok := vals[0].(*types.Address)

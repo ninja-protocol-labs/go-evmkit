@@ -293,8 +293,8 @@ func TestFeeHistoryTips(t *testing.T) {
 	}{
 		{"nil", nil, "tx: feeHistory: chain does not report baseFeePerGas"},
 		{"no base fees", &rpc.FeeHistory{Reward: [][]*big.Int{{big.NewInt(1)}}}, "tx: feeHistory: chain does not report baseFeePerGas"},
-		{"two percentiles", &rpc.FeeHistory{BaseFeePerGas: []*big.Int{big.NewInt(1)}, Reward: [][]*big.Int{{big.NewInt(1), big.NewInt(2)}}}, "tx: feeHistory: reward[0]: expected one percentile, got 2"},
-		{"no percentile", &rpc.FeeHistory{BaseFeePerGas: []*big.Int{big.NewInt(1)}, Reward: [][]*big.Int{{big.NewInt(1)}, {}}}, "tx: feeHistory: reward[1]: expected one percentile, got 0"},
+		{"two percentiles", &rpc.FeeHistory{BaseFeePerGas: []*big.Int{big.NewInt(1)}, Reward: [][]*big.Int{{big.NewInt(1), big.NewInt(2)}}}, "tx: feeHistory: reward[0]: 2 percentiles, not 1"},
+		{"no percentile", &rpc.FeeHistory{BaseFeePerGas: []*big.Int{big.NewInt(1)}, Reward: [][]*big.Int{{big.NewInt(1)}, {}}}, "tx: feeHistory: reward[1]: 0 percentiles, not 1"},
 	}
 	for _, tc := range malformed {
 		t.Run(tc.name, func(t *testing.T) {

@@ -194,3 +194,31 @@ func TestReceiptUnmarshalRejectsInconsistentLogs(t *testing.T) {
 		require.False(t, r.Mined(), c.log)
 	}
 }
+
+func TestReceiptReusedReceiverKeepsNoStaleFields(t *testing.T) {
+	txHash := Keccak256([]byte("tx"))
+	blockHash := Keccak256([]byte("block"))
+	full := fmt.Sprintf(`{"type":"0x3","transactionHash":%q,"blockHash":%q,"blockNumber":"0x10","to":"0x00000000000000000000000000000000000000bb","status":"0x1","gasUsed":"0x5208","effectiveGasPrice":"0x3b9aca00","blobGasUsed":"0x20000","blobGasPrice":"0x1","logs":[{"address":"0x00000000000000000000000000000000000000cc","topics":[],"data":"0x","blockHash":%q,"blockNumber":"0x10","transactionHash":%q,"transactionIndex":"0x0","logIndex":"0x0","removed":false}]}`,
+		txHash.String(), blockHash.String(), blockHash.String(), txHash.String())
+	bad := fmt.Sprintf(`{"transactionHash":%q,"blockHash":%q,"blockNumber":"0x11","status":"0x2","gasUsed":"0x1","logs":[]}`, txHash.String(), blockHash.String())
+	bare := fmt.Sprintf(`{"transactionHash":%q,"blockHash":%q,"blockNumber":"0x12","status":"0x0","gasUsed":"0x1","logs":[]}`, txHash.String(), blockHash.String())
+
+	var r Receipt
+	require.NoError(t, json.Unmarshal([]byte(full), &r))
+	require.Error(t, json.Unmarshal([]byte(bad), &r))
+	require.Equal(t, uint64(0x10), r.BlockNumber)
+	require.True(t, r.Success())
+	require.Len(t, r.Logs, 1)
+	require.JSONEq(t, full, string(r.Raw))
+
+	require.NoError(t, json.Unmarshal([]byte(bare), &r))
+	require.Equal(t, uint64(0x12), r.BlockNumber)
+	require.False(t, r.Success())
+	require.Zero(t, r.Type)
+	require.Nil(t, r.To)
+	require.Nil(t, r.EffectiveGasPrice)
+	require.Nil(t, r.BlobGasPrice)
+	require.Zero(t, r.BlobGasUsed)
+	require.Empty(t, r.Logs)
+	require.JSONEq(t, bare, string(r.Raw))
+}

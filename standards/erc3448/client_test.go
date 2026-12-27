@@ -157,3 +157,23 @@ func TestGetMetaProxyElementBatchesSeveralAddresses(t *testing.T) {
 	require.True(t, proxy.Target.Equal(types.MustNewAddressFromHex("0xbebebebebebebebebebebebebebebebebebebebe")))
 	require.Nil(t, plain.Target)
 }
+
+func TestNewReadsMetaProxiesThroughClient(t *testing.T) {
+	contract := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	target := types.MustNewAddressFromHex("0xbebebebebebebebebebebebebebebebebebebebe")
+	code, err := EncodeRuntime(target, []byte{0x01, 0x02})
+	require.NoError(t, err)
+	c := mocks.NewClient(t)
+	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		raw, err := json.Marshal(encoding.Hex.EncodePrefixed(code))
+		require.NoError(t, err)
+		return json.Unmarshal(raw, e.Result)
+	}).Once()
+
+	e := New(c)
+	require.NotNil(t, e.ERC3448Reader)
+	v, err := e.GetMetaProxy(t.Context(), nil, NewGetMetaProxyRequest(contract))
+	require.NoError(t, err)
+	require.True(t, v.Target.Equal(target))
+	require.Equal(t, []byte{0x01, 0x02}, v.Metadata)
+}

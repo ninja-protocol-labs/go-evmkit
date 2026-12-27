@@ -273,7 +273,7 @@ func DecodeSlot0(data []byte) (*Slot0, error) {
 		return nil, fmt.Errorf("uniswapv3: decodeSlot0: %w", err)
 	}
 	if len(vals) != 7 {
-		return nil, fmt.Errorf("uniswapv3: decodeSlot0: expected 7 return values, got %d", len(vals))
+		return nil, fmt.Errorf("uniswapv3: decodeSlot0: %d return values, not 7", len(vals))
 	}
 
 	sqrtPriceX96, ok := vals[0].(*big.Int)
@@ -356,7 +356,7 @@ func DecodeProtocolFees(data []byte) (*ProtocolFees, error) {
 		return nil, fmt.Errorf("uniswapv3: decodeProtocolFees: %w", err)
 	}
 	if len(vals) != 2 {
-		return nil, fmt.Errorf("uniswapv3: decodeProtocolFees: expected 2 return values, got %d", len(vals))
+		return nil, fmt.Errorf("uniswapv3: decodeProtocolFees: %d return values, not 2", len(vals))
 	}
 	token0, ok := vals[0].(*big.Int)
 	if !ok {
@@ -399,7 +399,7 @@ func DecodeTicks(data []byte) (*TickInfo, error) {
 		return nil, fmt.Errorf("uniswapv3: decodeTicks: %w", err)
 	}
 	if len(vals) != 8 {
-		return nil, fmt.Errorf("uniswapv3: decodeTicks: expected 8 return values, got %d", len(vals))
+		return nil, fmt.Errorf("uniswapv3: decodeTicks: %d return values, not 8", len(vals))
 	}
 
 	liquidityGross, ok := vals[0].(*big.Int)
@@ -482,7 +482,7 @@ func DecodePositions(data []byte) (*PositionInfo, error) {
 		return nil, fmt.Errorf("uniswapv3: decodePositions: %w", err)
 	}
 	if len(vals) != 5 {
-		return nil, fmt.Errorf("uniswapv3: decodePositions: expected 5 return values, got %d", len(vals))
+		return nil, fmt.Errorf("uniswapv3: decodePositions: %d return values, not 5", len(vals))
 	}
 
 	liquidity, ok := vals[0].(*big.Int)
@@ -524,7 +524,7 @@ func DecodePoolObservations(data []byte) (*ObservationInfo, error) {
 		return nil, fmt.Errorf("uniswapv3: decodePoolObservations: %w", err)
 	}
 	if len(vals) != 4 {
-		return nil, fmt.Errorf("uniswapv3: decodePoolObservations: expected 4 return values, got %d", len(vals))
+		return nil, fmt.Errorf("uniswapv3: decodePoolObservations: %d return values, not 4", len(vals))
 	}
 
 	// blockTimestamp is uint32 in the ABI, not uint256 -- decodes to its native Go type, not *big.Int.
@@ -563,7 +563,7 @@ func DecodeObserve(data []byte) (*ObserveResult, error) {
 		return nil, fmt.Errorf("uniswapv3: decodeObserve: %w", err)
 	}
 	if len(vals) != 2 {
-		return nil, fmt.Errorf("uniswapv3: decodeObserve: expected 2 return values, got %d", len(vals))
+		return nil, fmt.Errorf("uniswapv3: decodeObserve: %d return values, not 2", len(vals))
 	}
 	rawTickCumulatives, ok := vals[0].([]any)
 	if !ok {
@@ -610,7 +610,7 @@ func DecodeSnapshotCumulativesInside(data []byte) (*SnapshotCumulativesInside, e
 		return nil, fmt.Errorf("uniswapv3: decodeSnapshotCumulativesInside: %w", err)
 	}
 	if len(vals) != 3 {
-		return nil, fmt.Errorf("uniswapv3: decodeSnapshotCumulativesInside: expected 3 return values, got %d", len(vals))
+		return nil, fmt.Errorf("uniswapv3: decodeSnapshotCumulativesInside: %d return values, not 3", len(vals))
 	}
 
 	tickCumulativeInside, ok := vals[0].(*big.Int)
@@ -654,7 +654,7 @@ func DecodeMint(data []byte) (*big.Int, *big.Int, error) {
 		return nil, nil, fmt.Errorf("uniswapv3: decodeMint: %w", err)
 	}
 	if len(vals) != 2 {
-		return nil, nil, fmt.Errorf("uniswapv3: decodeMint: expected 2 return values, got %d", len(vals))
+		return nil, nil, fmt.Errorf("uniswapv3: decodeMint: %d return values, not 2", len(vals))
 	}
 	amount0, ok := vals[0].(*big.Int)
 	if !ok {
@@ -683,7 +683,7 @@ func DecodeCollect(data []byte) (*big.Int, *big.Int, error) {
 		return nil, nil, fmt.Errorf("uniswapv3: decodeCollect: %w", err)
 	}
 	if len(vals) != 2 {
-		return nil, nil, fmt.Errorf("uniswapv3: decodeCollect: expected 2 return values, got %d", len(vals))
+		return nil, nil, fmt.Errorf("uniswapv3: decodeCollect: %d return values, not 2", len(vals))
 	}
 	amount0, ok := vals[0].(*big.Int)
 	if !ok {
@@ -712,7 +712,7 @@ func DecodeBurn(data []byte) (*big.Int, *big.Int, error) {
 		return nil, nil, fmt.Errorf("uniswapv3: decodeBurn: %w", err)
 	}
 	if len(vals) != 2 {
-		return nil, nil, fmt.Errorf("uniswapv3: decodeBurn: expected 2 return values, got %d", len(vals))
+		return nil, nil, fmt.Errorf("uniswapv3: decodeBurn: %d return values, not 2", len(vals))
 	}
 	amount0, ok := vals[0].(*big.Int)
 	if !ok {
@@ -741,7 +741,7 @@ func DecodeSwap(data []byte) (*big.Int, *big.Int, error) {
 		return nil, nil, fmt.Errorf("uniswapv3: decodeSwap: %w", err)
 	}
 	if len(vals) != 2 {
-		return nil, nil, fmt.Errorf("uniswapv3: decodeSwap: expected 2 return values, got %d", len(vals))
+		return nil, nil, fmt.Errorf("uniswapv3: decodeSwap: %d return values, not 2", len(vals))
 	}
 	amount0, ok := vals[0].(*big.Int)
 	if !ok {
@@ -798,7 +798,7 @@ func DecodeCollectProtocol(data []byte) (*big.Int, *big.Int, error) {
 		return nil, nil, fmt.Errorf("uniswapv3: decodeCollectProtocol: %w", err)
 	}
 	if len(vals) != 2 {
-		return nil, nil, fmt.Errorf("uniswapv3: decodeCollectProtocol: expected 2 return values, got %d", len(vals))
+		return nil, nil, fmt.Errorf("uniswapv3: decodeCollectProtocol: %d return values, not 2", len(vals))
 	}
 	amount0, ok := vals[0].(*big.Int)
 	if !ok {
