@@ -107,7 +107,7 @@ func (c Call3Value) tuple() []any {
 // Calls is a []Call builder; pass it wherever a []Call is taken, such as NewAggregateRequest.
 type Calls []Call
 
-// NewCalls returns a new list holding a copy of items, sharing their targets and calldata.
+// NewCalls returns a new list holding a copy of items, sharing their targets and calldata; store it in a variable before chaining Add, which needs an addressable Calls.
 func NewCalls(items ...Call) Calls {
 	return append(Calls{}, items...)
 }

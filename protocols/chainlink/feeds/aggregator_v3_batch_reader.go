@@ -30,8 +30,11 @@ func NewAggregatorV3BatchReader(c rpc.Client) *AggregatorV3BatchReader {
 	}
 }
 
-// Prices batches latestRoundData and decimals on each of req.Proxies via Multicall3 at req.Multicall, one row per proxy in order.
+// Prices batches latestRoundData and decimals on each of req.Proxies via Multicall3 at req.Multicall, one row per proxy in order, copying req once at the start so validation, encoding and decoding see the same rows.
 func (r *AggregatorV3BatchReader) Prices(ctx context.Context, opts *bind.CallOptions, req *PricesRequest) ([]PriceResult, error) {
+	if req != nil {
+		req = NewPricesRequest(req.Multicall, req.Proxies, req.AllowFailure)
+	}
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("chainlinkfeeds: prices: %w", err)
 	}
@@ -54,8 +57,11 @@ func (r *AggregatorV3BatchReader) Prices(ctx context.Context, opts *bind.CallOpt
 	return out, nil
 }
 
-// LatestRoundDataBatch batches latestRoundData on each of req.Proxies via Multicall3 at req.Multicall, one row per proxy in order.
+// LatestRoundDataBatch batches latestRoundData on each of req.Proxies via Multicall3 at req.Multicall, one row per proxy in order, copying req once at the start so validation, encoding and decoding see the same rows.
 func (r *AggregatorV3BatchReader) LatestRoundDataBatch(ctx context.Context, opts *bind.CallOptions, req *LatestRoundDataBatchRequest) ([]RoundResult, error) {
+	if req != nil {
+		req = NewLatestRoundDataBatchRequest(req.Multicall, req.Proxies, req.AllowFailure)
+	}
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("chainlinkfeeds: latestRoundDataBatch: %w", err)
 	}
@@ -78,8 +84,11 @@ func (r *AggregatorV3BatchReader) LatestRoundDataBatch(ctx context.Context, opts
 	return out, nil
 }
 
-// FeedMetadata batches decimals, description and version on each of req.Proxies via Multicall3 at req.Multicall, one row per proxy in order.
+// FeedMetadata batches decimals, description and version on each of req.Proxies via Multicall3 at req.Multicall, one row per proxy in order, copying req once at the start so validation, encoding and decoding see the same rows.
 func (r *AggregatorV3BatchReader) FeedMetadata(ctx context.Context, opts *bind.CallOptions, req *FeedMetadataRequest) ([]FeedMetadata, error) {
+	if req != nil {
+		req = NewFeedMetadataRequest(req.Multicall, req.Proxies, req.AllowFailure)
+	}
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("chainlinkfeeds: feedMetadata: %w", err)
 	}
@@ -102,8 +111,11 @@ func (r *AggregatorV3BatchReader) FeedMetadata(ctx context.Context, opts *bind.C
 	return out, nil
 }
 
-// GetRoundDataBatch batches getRoundData on each of req.Queries via Multicall3 at req.Multicall, one row per query in order.
+// GetRoundDataBatch batches getRoundData on each of req.Queries via Multicall3 at req.Multicall, one row per query in order, copying req once at the start so validation, encoding and decoding see the same rows.
 func (r *AggregatorV3BatchReader) GetRoundDataBatch(ctx context.Context, opts *bind.CallOptions, req *GetRoundDataBatchRequest) ([]RoundResult, error) {
+	if req != nil {
+		req = NewGetRoundDataBatchRequest(req.Multicall, req.Queries, req.AllowFailure)
+	}
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("chainlinkfeeds: getRoundDataBatch: %w", err)
 	}

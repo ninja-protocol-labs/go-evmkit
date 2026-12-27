@@ -163,6 +163,14 @@ func NewRoundData(roundID, answer, startedAt, updatedAt, answeredInRound *big.In
 	}
 }
 
+// Copy returns a RoundData whose numbers share no memory with r, or nil for a nil r.
+func (r *RoundData) Copy() *RoundData {
+	if r == nil {
+		return nil
+	}
+	return NewRoundData(ops.BigCopy(r.RoundID), ops.BigCopy(r.Answer), ops.BigCopy(r.StartedAt), ops.BigCopy(r.UpdatedAt), ops.BigCopy(r.AnsweredInRound))
+}
+
 // Price pairs a feed's raw round with the decimals its Answer is scaled by; it reports what the feed said, not whether it is fresh or positive.
 type Price struct {
 	Round    *RoundData
@@ -189,7 +197,18 @@ func NewPrice(round *RoundData, decimals uint8) (*Price, error) {
 	}, nil
 }
 
-// Rat returns a new Answer / 10^Decimals, keeping the sign.
+// Copy returns a Price with its own copy of the round, for caches that must not follow later edits to the round it borrowed, or nil for a nil p.
+func (p *Price) Copy() *Price {
+	if p == nil {
+		return nil
+	}
+	return &Price{
+		Round:    p.Round.Copy(),
+		Decimals: p.Decimals,
+	}
+}
+
+// Rat returns a new Answer / 10^Decimals, keeping the sign, from the round as it is now without rechecking UpdatedAt, freshness or sign.
 func (p *Price) Rat() (*big.Rat, error) {
 	if p == nil || p.Round == nil {
 		return nil, fmt.Errorf("chainlinkfeeds: price: %w: price or round is nil", bind.ErrInvalidRequest)
@@ -201,7 +220,7 @@ func (p *Price) Rat() (*big.Rat, error) {
 	return r, nil
 }
 
-// DecimalString returns Answer / 10^Decimals as an exact decimal string with trailing fraction zeros removed and no unit.
+// DecimalString returns Answer / 10^Decimals as an exact decimal string with trailing fraction zeros removed and no unit, from the round as it is now without rechecking UpdatedAt, freshness or sign.
 func (p *Price) DecimalString() (string, error) {
 	if p == nil || p.Round == nil {
 		return "", fmt.Errorf("chainlinkfeeds: price: %w: price or round is nil", bind.ErrInvalidRequest)

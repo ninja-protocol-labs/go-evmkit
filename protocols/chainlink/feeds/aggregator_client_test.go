@@ -809,3 +809,55 @@ func TestProxyReadsFailures(t *testing.T) {
 	require.EqualError(t, err, "chainlinkfeeds: proposedAggregator: invalid request: contract is nil")
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 }
+
+func TestBatchReadsKeepRowsWhenRequestChangesMidCall(t *testing.T) {
+	multicall := types.MustNewAddressFromHex("0xcA11bde05977b3631167028862bE2a173976CA11")
+	a := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	b := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+	high, err := latestRoundDataFn.EncodeReturn(big.NewInt(1), big.NewInt(300000000000), big.NewInt(1), big.NewInt(2), big.NewInt(1))
+	require.NoError(t, err)
+	low, err := latestRoundDataFn.EncodeReturn(big.NewInt(1), big.NewInt(100000000), big.NewInt(1), big.NewInt(2), big.NewInt(1))
+	require.NoError(t, err)
+	dec8, err := abi.Pack(abi.NewTypes(abi.Uint8), uint8(8))
+	require.NoError(t, err)
+	prices, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Tuple(abi.Bool, abi.Bytes))), []any{
+		[]any{true, high}, []any{true, dec8},
+		[]any{true, low}, []any{true, dec8},
+	})
+	require.NoError(t, err)
+
+	req := NewPricesRequest(multicall, []types.Address{*a, *b}, false)
+	c := mocks.NewClient(t)
+	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		req.Proxies[0], req.Proxies[1] = req.Proxies[1], req.Proxies[0]
+		req.Proxies = req.Proxies[:1]
+		*e.Result.(*string) = encoding.Hex.EncodePrefixed(prices)
+		return nil
+	}).Once()
+	rows, err := NewAggregatorV3BatchReader(c).Prices(t.Context(), nil, req)
+	require.NoError(t, err)
+	require.Len(t, rows, 2)
+	require.True(t, rows[0].Proxy.Equal(a))
+	require.Equal(t, "300000000000", rows[0].Price.Round.Answer.String())
+	require.True(t, rows[1].Proxy.Equal(b))
+	require.Equal(t, "100000000", rows[1].Price.Round.Answer.String())
+
+	round7, err := getRoundDataFn.EncodeReturn(big.NewInt(7), big.NewInt(5), big.NewInt(1), big.NewInt(2), big.NewInt(7))
+	require.NoError(t, err)
+	rounds, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Tuple(abi.Bool, abi.Bytes))), []any{[]any{true, round7}})
+	require.NoError(t, err)
+	query := NewGetRoundDataBatchRequest(multicall, []RoundQuery{NewRoundQuery(a, big.NewInt(7))}, false)
+	c = mocks.NewClient(t)
+	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		query.Queries[0].RoundID.SetInt64(8)
+		query.Queries[0].Proxy = *b
+		*e.Result.(*string) = encoding.Hex.EncodePrefixed(rounds)
+		return nil
+	}).Once()
+	roundRows, err := NewAggregatorV3BatchReader(c).GetRoundDataBatch(t.Context(), nil, query)
+	require.NoError(t, err)
+	require.Len(t, roundRows, 1)
+	require.NoError(t, roundRows[0].Err)
+	require.True(t, roundRows[0].Proxy.Equal(a))
+	require.Equal(t, "7", roundRows[0].Round.RoundID.String())
+}

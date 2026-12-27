@@ -11,7 +11,7 @@ import (
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
-// PinBlock returns a shallow copy of opts, sharing From, Value and StateOverride, whose Block names one fixed block so several calls read the same state; latest, safe, finalized and empty are resolved with one RPC call, earliest becomes 0x0, a hex number or block hash is kept, and pending is rejected.
+// PinBlock returns a shallow copy of opts, sharing From, Value and StateOverride (Clone opts first to keep the pin apart from later changes), whose Block names one fixed block so several calls read the same state; latest, safe, finalized and empty are resolved with one RPC call, earliest becomes 0x0, a hex number or block hash is kept, and pending is rejected.
 func PinBlock(ctx context.Context, c rpc.Client, opts *CallOptions) (*CallOptions, error) {
 	out := NewCallOptions()
 	if opts != nil {
@@ -52,7 +52,7 @@ func PinBlock(ctx context.Context, c rpc.Client, opts *CallOptions) (*CallOption
 	return out.WithBlock(tag), nil
 }
 
-// PinBlockHash returns a shallow copy of opts, sharing From, Value and StateOverride, whose Block is the hash of the block opts names so later calls never read another block at the same height, though a node that still has a reorged-out block may serve it; a block hash is kept without an RPC call and pending is rejected.
+// PinBlockHash returns a shallow copy of opts, sharing From, Value and StateOverride (Clone opts first to keep the pin apart from later changes), whose Block is the hash of the block opts names so later calls never read another block at the same height, though a node that still has a reorged-out block may serve it; a block hash is kept without an RPC call and pending is rejected.
 func PinBlockHash(ctx context.Context, c rpc.Client, opts *CallOptions) (*CallOptions, error) {
 	out := NewCallOptions()
 	if opts != nil {

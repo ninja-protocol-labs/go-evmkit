@@ -3,6 +3,7 @@ package bind
 import (
 	"context"
 	"errors"
+	"math/big"
 	"testing"
 
 	"github.com/stretchr/testify/mock"
@@ -203,4 +204,31 @@ func TestPinBlockHashRPCFailures(t *testing.T) {
 	require.Nil(t, pinned)
 	require.ErrorIs(t, err, rpc.ErrInvalidResponse)
 	require.ErrorContains(t, err, "block 0x1b4 resolved to block 437")
+}
+
+func TestPinBlockSharesFieldsUnlessCloned(t *testing.T) {
+	from, err := types.NewAddressFromHex("0x2222222222222222222222222222222222222201")
+	require.NoError(t, err)
+	hash := "0x88e96d4537bea4d9c05d12549907b32561d3bf31f45aae734cdc119f13406cb6"
+	opts := NewCallOptions().WithFrom(from).WithBlock("0x1b4").WithValue(big.NewInt(1))
+
+	shared, err := PinBlock(t.Context(), mocks.NewClient(t), opts)
+	require.NoError(t, err)
+	sharedHash, err := PinBlockHash(t.Context(), mocks.NewClient(t), NewCallOptions().WithFrom(from).WithBlock(hash).WithValue(opts.Value))
+	require.NoError(t, err)
+	kept, err := PinBlock(t.Context(), mocks.NewClient(t), opts.Clone())
+	require.NoError(t, err)
+	keptHash, err := PinBlockHash(t.Context(), mocks.NewClient(t), opts.Clone().WithBlock(hash))
+	require.NoError(t, err)
+
+	opts.From.SetBytes(append(make([]byte, 19), 0x05))
+	opts.Value.SetInt64(7)
+
+	require.Equal(t, "7", shared.Value.String())
+	require.Equal(t, byte(0x05), shared.From.Bytes()[19])
+	require.Equal(t, "7", sharedHash.Value.String())
+	require.Equal(t, "1", kept.Value.String())
+	require.Equal(t, byte(0x01), kept.From.Bytes()[19])
+	require.Equal(t, "1", keptHash.Value.String())
+	require.Equal(t, hash, keptHash.Block)
 }

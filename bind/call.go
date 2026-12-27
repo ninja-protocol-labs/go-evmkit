@@ -52,6 +52,25 @@ func (o *CallOptions) WithStateOverride(override *rpc.StateOverride) *CallOption
 	return o
 }
 
+// Clone returns a deep copy of o whose From, Value and StateOverride no longer follow later changes to o; nil clones to empty options.
+func (o *CallOptions) Clone() *CallOptions {
+	c := NewCallOptions()
+	if o == nil {
+		return c
+	}
+	c.Block = o.Block
+	if o.From != nil {
+		c.From = o.From.Copy()
+	}
+	if o.Value != nil {
+		c.Value = new(big.Int).Set(o.Value)
+	}
+	if o.StateOverride != nil {
+		c.StateOverride = o.StateOverride.Clone()
+	}
+	return c
+}
+
 // Call runs eth_call against to and returns the raw return data. RPC
 // errors are returned unwrapped so callers can map revert data to sentinels.
 func Call(ctx context.Context, c rpc.Client, opts *CallOptions, to *types.Address, calldata []byte) ([]byte, error) {
