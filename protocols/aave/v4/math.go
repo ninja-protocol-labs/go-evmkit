@@ -280,11 +280,18 @@ func UserTotalDebt(position *UserPosition, drawnIndex *big.Int) (*big.Int, error
 }
 
 // CalculateUserAccountData returns getUserAccountData from the user's reserves like the Spoke: collateral rounded down, debt at full precision, health factor max without debt and risk premium weighted lowest risk first; a collateral or borrowed reserve priced at zero fails with ErrInvalidPrice as the oracle reverts.
+// Each reserve id may appear once, and every row must be read at one block with the config at its position's key.
 func CalculateUserAccountData(reserves []AccountReserve) (*UserAccountData, error) {
+	seen := make(map[string]struct{}, len(reserves))
 	for i := range reserves {
 		if err := (&reserves[i]).Validate(); err != nil {
 			return nil, fmt.Errorf("aavev4: userAccountData: reserve %d: %w", i, err)
 		}
+		id := reserves[i].ReserveID.String()
+		if _, ok := seen[id]; ok {
+			return nil, fmt.Errorf("aavev4: userAccountData: %w: reserve %d repeats reserve id %s", core.ErrInvalidRequest, i, id)
+		}
+		seen[id] = struct{}{}
 	}
 	acc := NewUserAccountData(new(big.Int), new(big.Int), nil, new(big.Int), new(big.Int), new(big.Int), new(big.Int))
 	var list []*big.Int
@@ -391,6 +398,7 @@ func LiquidationBonus(cfg *LiquidationConfig, maxLiquidationBonus uint32, health
 }
 
 // CalculateLiquidationAmounts returns LiquidationLogic._calculateLiquidationAmounts, failing with ErrMustNotLeaveDust when DebtToCover cannot pay the debt the dust rules force and ErrMathReverts where the Spoke's math reverts.
+// It does not check health factor eligibility, paused or frozen reserves, collateral status or liquidator rules, so only a liquidationCall simulation shows the call can execute.
 func CalculateLiquidationAmounts(p *LiquidationAmountsParams) (*LiquidationAmounts, error) {
 	if p == nil {
 		return nil, fmt.Errorf("aavev4: liquidationAmounts: %w: params are nil", core.ErrInvalidRequest)

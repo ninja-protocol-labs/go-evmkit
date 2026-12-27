@@ -366,7 +366,7 @@ func (s *MathSuite) Test02UserMathMatchesViews() {
 				totalText, _ := ops.FormatUnits(total, r.Decimals)
 				s.T().Logf("\t    user %s reserve %d collateral %t borrowing %t key %d cf %d supplied %s (%s shares) drawn %s premium %s premiumRay %s", user, i, status.UsingAsCollateral, status.Borrowing, pos.DynamicConfigKey, dyn.CollateralFactor, suppliedText, pos.SuppliedShares, debt.Drawn, debt.Premium, premiumRay)
 				s.T().Logf("\t    summary: reserve %d supplies %s and owes %s, matching the spoke", i, suppliedText, totalText)
-				list = append(list, AccountReserve{Status: status, Reserve: r, Position: pos, Config: dyn, Price: price, Asset: st})
+				list = append(list, AccountReserve{ReserveID: id, Status: status, Reserve: r, Position: pos, Config: dyn, Price: price, Asset: st})
 				ids = append(ids, i)
 				reserves++
 			}

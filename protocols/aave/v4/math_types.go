@@ -108,19 +108,24 @@ func (s *HubAssetState) PreviewRestoreByShares(shares *big.Int) (*big.Int, error
 }
 
 // AccountReserve is one reserve of a user as getUserAccountData reads it: status, reserve, position, the config at the position's key, the oracle price and the accrued Hub asset.
+// ReserveID is the Spoke reserve id the row was read for, so a list can hold each reserve once.
 type AccountReserve struct {
-	Status   *UserReserveStatus
-	Reserve  *Reserve
-	Position *UserPosition
-	Config   *DynamicReserveConfig
-	Price    *big.Int
-	Asset    *HubAssetState
+	ReserveID *big.Int
+	Status    *UserReserveStatus
+	Reserve   *Reserve
+	Position  *UserPosition
+	Config    *DynamicReserveConfig
+	Price     *big.Int
+	Asset     *HubAssetState
 }
 
-// Validate checks that every part is set and the position, price and asset fit their slots.
+// Validate checks that the reserve id and every part are set and the position, price and asset fit their slots.
 func (r *AccountReserve) Validate() error {
 	if r == nil {
 		return fmt.Errorf("%w: account reserve is nil", core.ErrInvalidRequest)
+	}
+	if r.ReserveID == nil || !ops.IsUint(r.ReserveID, 256) {
+		return fmt.Errorf("%w: reserve id %v is not a uint256", core.ErrInvalidRequest, r.ReserveID)
 	}
 	if r.Status == nil {
 		return fmt.Errorf("%w: status is nil", core.ErrInvalidRequest)

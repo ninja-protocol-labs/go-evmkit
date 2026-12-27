@@ -253,12 +253,13 @@ func TestCalculateUserAccountData(t *testing.T) {
 	require.Zero(t, acc.RiskPremium.Sign())
 
 	acc, err = CalculateUserAccountData([]AccountReserve{{
-		Status:   NewUserReserveStatus(true, true),
-		Reserve:  NewReserve(nil, nil, 0, 6, big.NewInt(500), 0, 0),
-		Position: NewUserPosition(big.NewInt(50e6), big.NewInt(0), big.NewInt(0), big.NewInt(100e6), 0),
-		Config:   NewDynamicReserveConfig(8000, 0, 0),
-		Price:    big.NewInt(1e8),
-		Asset:    &HubAssetState{DrawnIndex: ray, AddedAssets: big.NewInt(100e6), AddedShares: big.NewInt(100e6)},
+		ReserveID: big.NewInt(0),
+		Status:    NewUserReserveStatus(true, true),
+		Reserve:   NewReserve(nil, nil, 0, 6, big.NewInt(500), 0, 0),
+		Position:  NewUserPosition(big.NewInt(50e6), big.NewInt(0), big.NewInt(0), big.NewInt(100e6), 0),
+		Config:    NewDynamicReserveConfig(8000, 0, 0),
+		Price:     big.NewInt(1e8),
+		Asset:     &HubAssetState{DrawnIndex: ray, AddedAssets: big.NewInt(100e6), AddedShares: big.NewInt(100e6)},
 	}})
 	require.NoError(t, err)
 	require.Equal(t, "10000000000000000000000000000", acc.TotalCollateralValue.String())
@@ -271,28 +272,31 @@ func TestCalculateUserAccountData(t *testing.T) {
 
 	acc, err = CalculateUserAccountData([]AccountReserve{
 		{
-			Status:   NewUserReserveStatus(true, false),
-			Reserve:  NewReserve(nil, nil, 0, 6, big.NewInt(2000), 0, 0),
-			Position: NewUserPosition(big.NewInt(0), big.NewInt(0), big.NewInt(0), big.NewInt(30e6), 0),
-			Config:   NewDynamicReserveConfig(7000, 0, 0),
-			Price:    big.NewInt(1e8),
-			Asset:    &HubAssetState{DrawnIndex: ray, AddedAssets: big.NewInt(0), AddedShares: big.NewInt(0)},
+			ReserveID: big.NewInt(1),
+			Status:    NewUserReserveStatus(true, false),
+			Reserve:   NewReserve(nil, nil, 0, 6, big.NewInt(2000), 0, 0),
+			Position:  NewUserPosition(big.NewInt(0), big.NewInt(0), big.NewInt(0), big.NewInt(30e6), 0),
+			Config:    NewDynamicReserveConfig(7000, 0, 0),
+			Price:     big.NewInt(1e8),
+			Asset:     &HubAssetState{DrawnIndex: ray, AddedAssets: big.NewInt(0), AddedShares: big.NewInt(0)},
 		},
 		{
-			Status:   NewUserReserveStatus(true, false),
-			Reserve:  NewReserve(nil, nil, 1, 6, big.NewInt(500), 0, 0),
-			Position: NewUserPosition(big.NewInt(0), big.NewInt(0), big.NewInt(0), big.NewInt(30e6), 0),
-			Config:   NewDynamicReserveConfig(9000, 0, 0),
-			Price:    big.NewInt(1e8),
-			Asset:    &HubAssetState{DrawnIndex: ray, AddedAssets: big.NewInt(0), AddedShares: big.NewInt(0)},
+			ReserveID: big.NewInt(2),
+			Status:    NewUserReserveStatus(true, false),
+			Reserve:   NewReserve(nil, nil, 1, 6, big.NewInt(500), 0, 0),
+			Position:  NewUserPosition(big.NewInt(0), big.NewInt(0), big.NewInt(0), big.NewInt(30e6), 0),
+			Config:    NewDynamicReserveConfig(9000, 0, 0),
+			Price:     big.NewInt(1e8),
+			Asset:     &HubAssetState{DrawnIndex: ray, AddedAssets: big.NewInt(0), AddedShares: big.NewInt(0)},
 		},
 		{
-			Status:   NewUserReserveStatus(true, true),
-			Reserve:  NewReserve(nil, nil, 2, 6, big.NewInt(100), 0, 0),
-			Position: NewUserPosition(big.NewInt(50e6), big.NewInt(0), big.NewInt(0), big.NewInt(0), 0),
-			Config:   NewDynamicReserveConfig(8000, 0, 0),
-			Price:    big.NewInt(1e8),
-			Asset:    &HubAssetState{DrawnIndex: ray, AddedAssets: big.NewInt(0), AddedShares: big.NewInt(0)},
+			ReserveID: big.NewInt(3),
+			Status:    NewUserReserveStatus(true, true),
+			Reserve:   NewReserve(nil, nil, 2, 6, big.NewInt(100), 0, 0),
+			Position:  NewUserPosition(big.NewInt(50e6), big.NewInt(0), big.NewInt(0), big.NewInt(0), 0),
+			Config:    NewDynamicReserveConfig(8000, 0, 0),
+			Price:     big.NewInt(1e8),
+			Asset:     &HubAssetState{DrawnIndex: ray, AddedAssets: big.NewInt(0), AddedShares: big.NewInt(0)},
 		},
 	})
 	require.NoError(t, err)
@@ -301,13 +305,80 @@ func TestCalculateUserAccountData(t *testing.T) {
 	require.Equal(t, "960000000000000000", acc.HealthFactor.String())
 	require.Equal(t, "2", acc.ActiveCollateralCount.String())
 
+	swapped, err := CalculateUserAccountData([]AccountReserve{
+		{
+			ReserveID: big.NewInt(3),
+			Status:    NewUserReserveStatus(true, true),
+			Reserve:   NewReserve(nil, nil, 2, 6, big.NewInt(100), 0, 0),
+			Position:  NewUserPosition(big.NewInt(50e6), big.NewInt(0), big.NewInt(0), big.NewInt(0), 0),
+			Config:    NewDynamicReserveConfig(8000, 0, 0),
+			Price:     big.NewInt(1e8),
+			Asset:     &HubAssetState{DrawnIndex: ray, AddedAssets: big.NewInt(0), AddedShares: big.NewInt(0)},
+		},
+		{
+			ReserveID: big.NewInt(2),
+			Status:    NewUserReserveStatus(true, false),
+			Reserve:   NewReserve(nil, nil, 1, 6, big.NewInt(500), 0, 0),
+			Position:  NewUserPosition(big.NewInt(0), big.NewInt(0), big.NewInt(0), big.NewInt(30e6), 0),
+			Config:    NewDynamicReserveConfig(9000, 0, 0),
+			Price:     big.NewInt(1e8),
+			Asset:     &HubAssetState{DrawnIndex: ray, AddedAssets: big.NewInt(0), AddedShares: big.NewInt(0)},
+		},
+		{
+			ReserveID: big.NewInt(1),
+			Status:    NewUserReserveStatus(true, false),
+			Reserve:   NewReserve(nil, nil, 0, 6, big.NewInt(2000), 0, 0),
+			Position:  NewUserPosition(big.NewInt(0), big.NewInt(0), big.NewInt(0), big.NewInt(30e6), 0),
+			Config:    NewDynamicReserveConfig(7000, 0, 0),
+			Price:     big.NewInt(1e8),
+			Asset:     &HubAssetState{DrawnIndex: ray, AddedAssets: big.NewInt(0), AddedShares: big.NewInt(0)},
+		},
+	})
+	require.NoError(t, err)
+	require.Equal(t, acc, swapped)
+
+	_, err = CalculateUserAccountData([]AccountReserve{
+		{
+			ReserveID: big.NewInt(7),
+			Status:    NewUserReserveStatus(true, false),
+			Reserve:   NewReserve(nil, nil, 0, 6, big.NewInt(500), 0, 0),
+			Position:  NewUserPosition(big.NewInt(0), big.NewInt(0), big.NewInt(0), big.NewInt(30e6), 0),
+			Config:    NewDynamicReserveConfig(9000, 0, 0),
+			Price:     big.NewInt(1e8),
+			Asset:     &HubAssetState{DrawnIndex: ray, AddedAssets: big.NewInt(30e6), AddedShares: big.NewInt(30e6)},
+		},
+		{
+			ReserveID: big.NewInt(7),
+			Status:    NewUserReserveStatus(true, false),
+			Reserve:   NewReserve(nil, nil, 0, 6, big.NewInt(500), 0, 0),
+			Position:  NewUserPosition(big.NewInt(0), big.NewInt(0), big.NewInt(0), big.NewInt(30e6), 0),
+			Config:    NewDynamicReserveConfig(9000, 0, 0),
+			Price:     big.NewInt(1e8),
+			Asset:     &HubAssetState{DrawnIndex: ray, AddedAssets: big.NewInt(30e6), AddedShares: big.NewInt(30e6)},
+		},
+	})
+	require.ErrorIs(t, err, core.ErrInvalidRequest)
+	require.ErrorContains(t, err, "reserve 1 repeats reserve id 7")
+
 	_, err = CalculateUserAccountData([]AccountReserve{{
 		Status:   NewUserReserveStatus(true, false),
-		Reserve:  NewReserve(nil, nil, 0, 6, new(big.Int).Lsh(big.NewInt(1), 32), 0, 0),
-		Position: NewUserPosition(big.NewInt(0), big.NewInt(0), big.NewInt(0), big.NewInt(1), 0),
-		Config:   NewDynamicReserveConfig(8000, 0, 0),
+		Reserve:  NewReserve(nil, nil, 0, 6, big.NewInt(500), 0, 0),
+		Position: NewUserPosition(big.NewInt(0), big.NewInt(0), big.NewInt(0), big.NewInt(30e6), 0),
+		Config:   NewDynamicReserveConfig(9000, 0, 0),
 		Price:    big.NewInt(1e8),
-		Asset:    &HubAssetState{DrawnIndex: ray, AddedAssets: big.NewInt(0), AddedShares: big.NewInt(0)},
+		Asset:    &HubAssetState{DrawnIndex: ray, AddedAssets: big.NewInt(30e6), AddedShares: big.NewInt(30e6)},
+	}})
+	require.ErrorIs(t, err, core.ErrInvalidRequest)
+	require.ErrorContains(t, err, "reserve id <nil> is not a uint256")
+
+	_, err = CalculateUserAccountData([]AccountReserve{{
+		ReserveID: big.NewInt(4),
+		Status:    NewUserReserveStatus(true, false),
+		Reserve:   NewReserve(nil, nil, 0, 6, new(big.Int).Lsh(big.NewInt(1), 32), 0, 0),
+		Position:  NewUserPosition(big.NewInt(0), big.NewInt(0), big.NewInt(0), big.NewInt(1), 0),
+		Config:    NewDynamicReserveConfig(8000, 0, 0),
+		Price:     big.NewInt(1e8),
+		Asset:     &HubAssetState{DrawnIndex: ray, AddedAssets: big.NewInt(0), AddedShares: big.NewInt(0)},
 	}})
 	require.ErrorIs(t, err, core.ErrInvalidRequest)
 
@@ -594,12 +665,13 @@ func TestMathMatchesSolidity(t *testing.T) {
 			rs := make([]AccountReserve, len(c.In.Reserves))
 			for j, r := range c.In.Reserves {
 				rs[j] = AccountReserve{
-					Status:   NewUserReserveStatus(r.Coll, r.Borrow),
-					Reserve:  &Reserve{Decimals: r.Dec, CollateralRisk: r.Risk},
-					Position: NewUserPosition(r.DrawnShares, r.PremiumShares, r.Offset, r.Supplied, 0),
-					Config:   NewDynamicReserveConfig(r.CF, 0, 0),
-					Price:    r.Price,
-					Asset:    &HubAssetState{DrawnIndex: r.Idx, AddedAssets: r.AddedAssets, AddedShares: r.AddedShares},
+					ReserveID: big.NewInt(int64(j)),
+					Status:    NewUserReserveStatus(r.Coll, r.Borrow),
+					Reserve:   &Reserve{Decimals: r.Dec, CollateralRisk: r.Risk},
+					Position:  NewUserPosition(r.DrawnShares, r.PremiumShares, r.Offset, r.Supplied, 0),
+					Config:    NewDynamicReserveConfig(r.CF, 0, 0),
+					Price:     r.Price,
+					Asset:     &HubAssetState{DrawnIndex: r.Idx, AddedAssets: r.AddedAssets, AddedShares: r.AddedShares},
 				}
 			}
 			a, err := CalculateUserAccountData(rs)
@@ -698,12 +770,13 @@ func TestCalculateUserAccountDataRejectsUnpricedAndUnriskedReserves(t *testing.T
 		{true, true, big.NewInt(1e8), big.NewInt(1 << 24), core.ErrInvalidRequest},
 	} {
 		acc, err := CalculateUserAccountData([]AccountReserve{{
-			Status:   NewUserReserveStatus(tc.coll, tc.borrow),
-			Reserve:  &Reserve{Decimals: 6, CollateralRisk: tc.risk},
-			Position: NewUserPosition(big.NewInt(50e6), big.NewInt(0), big.NewInt(0), big.NewInt(100e6), 0),
-			Config:   NewDynamicReserveConfig(8000, 0, 0),
-			Price:    tc.price,
-			Asset:    &HubAssetState{DrawnIndex: ray, AddedAssets: big.NewInt(100e6), AddedShares: big.NewInt(100e6)},
+			ReserveID: big.NewInt(0),
+			Status:    NewUserReserveStatus(tc.coll, tc.borrow),
+			Reserve:   &Reserve{Decimals: 6, CollateralRisk: tc.risk},
+			Position:  NewUserPosition(big.NewInt(50e6), big.NewInt(0), big.NewInt(0), big.NewInt(100e6), 0),
+			Config:    NewDynamicReserveConfig(8000, 0, 0),
+			Price:     tc.price,
+			Asset:     &HubAssetState{DrawnIndex: ray, AddedAssets: big.NewInt(100e6), AddedShares: big.NewInt(100e6)},
 		}})
 		if tc.err != nil {
 			require.Nil(t, acc, "%+v", tc)

@@ -119,12 +119,13 @@ func FuzzAccountAndLiquidationNeverPanic(f *testing.F) {
 		supplied, drawn, price := new(big.Int).SetBytes(suppliedb), new(big.Int).SetBytes(drawnb), new(big.Int).SetBytes(priceb)
 		asset := &HubAssetState{DrawnIndex: ray, AddedAssets: new(big.Int).Set(supplied), AddedShares: new(big.Int).Set(supplied)}
 		acc, err := CalculateUserAccountData([]AccountReserve{{
-			Status:   NewUserReserveStatus(true, true),
-			Reserve:  NewReserve(nil, nil, 0, dec, big.NewInt(int64(fee)), 0, 0),
-			Position: NewUserPosition(drawn, big.NewInt(0), big.NewInt(0), supplied, 0),
-			Config:   NewDynamicReserveConfig(cf, maxBonus, fee),
-			Price:    price,
-			Asset:    asset,
+			ReserveID: big.NewInt(0),
+			Status:    NewUserReserveStatus(true, true),
+			Reserve:   NewReserve(nil, nil, 0, dec, big.NewInt(int64(fee)), 0, 0),
+			Position:  NewUserPosition(drawn, big.NewInt(0), big.NewInt(0), supplied, 0),
+			Config:    NewDynamicReserveConfig(cf, maxBonus, fee),
+			Price:     price,
+			Asset:     asset,
 		}})
 		if err != nil {
 			require.True(t, errors.Is(err, ErrMathReverts) || errors.Is(err, core.ErrInvalidRequest) || errors.Is(err, ErrInvalidPrice))

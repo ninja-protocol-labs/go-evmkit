@@ -12,6 +12,7 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
+	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
 func TestInterestRejectsOutOfRangeInputs(t *testing.T) {
@@ -194,8 +195,8 @@ func TestCalculateUserAccountData(t *testing.T) {
 	}
 
 	positions := []AccountPosition{
-		{Configuration: weth, Price: big.NewInt(2000_00000000), Collateral: true, ScaledBalance: ether, NormalizedIncome: ray},
-		{Configuration: usdc, Price: big.NewInt(1_00000000), Borrowing: true, ScaledVariableDebt: big.NewInt(1000_000000), NormalizedVariableDebt: ray},
+		{Asset: types.NewAddressFromBig(big.NewInt(1)), Configuration: weth, Price: big.NewInt(2000_00000000), Collateral: true, ScaledBalance: ether, NormalizedIncome: ray},
+		{Asset: types.NewAddressFromBig(big.NewInt(2)), Configuration: usdc, Price: big.NewInt(1_00000000), Borrowing: true, ScaledVariableDebt: big.NewInt(1000_000000), NormalizedVariableDebt: ray},
 	}
 	for _, rev := range []uint64{1, 8, 9, 12} {
 		got, err := CalculateUserAccountData(rev, positions)
@@ -316,6 +317,21 @@ func TestCalculateUserAccountData(t *testing.T) {
 	got, err = CalculateUserAccountData(13, positions)
 	require.NoError(t, err)
 	require.Equal(t, "1650000000000000000", got.HealthFactor.String())
+
+	swapped, err := CalculateUserAccountData(12, []AccountPosition{positions[1], positions[0]})
+	require.NoError(t, err)
+	got, err = CalculateUserAccountData(12, positions)
+	require.NoError(t, err)
+	require.Equal(t, got, swapped)
+
+	got, err = CalculateUserAccountData(12, append(positions, AccountPosition{Asset: types.NewAddressFromBig(big.NewInt(1)), Configuration: weth, Price: big.NewInt(2000_00000000), Collateral: true, ScaledBalance: ether, NormalizedIncome: ray}))
+	require.Nil(t, got)
+	require.ErrorIs(t, err, core.ErrInvalidRequest)
+	require.EqualError(t, err, "aavev3: calculateUserAccountData: position 2: invalid request: asset 0x0000000000000000000000000000000000000001 repeats")
+
+	got, err = CalculateUserAccountData(12, []AccountPosition{{Configuration: weth, Price: big.NewInt(2000_00000000), Collateral: true, ScaledBalance: ether, NormalizedIncome: ray}})
+	require.Nil(t, got)
+	require.EqualError(t, err, "aavev3: calculateUserAccountData: position 0: invalid request: asset is nil")
 }
 
 func TestMathRejectsRevisionZero(t *testing.T) {
@@ -366,12 +382,12 @@ func TestCalculateUserAccountDataWithReserveIDGap(t *testing.T) {
 		require.NoError(t, err)
 		collateral, err := user.IsUsingAsCollateral(uint16(i))
 		require.NoError(t, err)
-		byIndex = append(byIndex, AccountPosition{Configuration: cfgs[i], Price: prices[i], Collateral: collateral, Borrowing: borrowing, ScaledBalance: ether, NormalizedIncome: ray, ScaledVariableDebt: big.NewInt(1000_000000), NormalizedVariableDebt: ray})
+		byIndex = append(byIndex, AccountPosition{Asset: types.NewAddressFromBig(big.NewInt(int64(i + 1))), Configuration: cfgs[i], Price: prices[i], Collateral: collateral, Borrowing: borrowing, ScaledBalance: ether, NormalizedIncome: ray, ScaledVariableDebt: big.NewInt(1000_000000), NormalizedVariableDebt: ray})
 		borrowing, err = user.IsBorrowing(ids[i])
 		require.NoError(t, err)
 		collateral, err = user.IsUsingAsCollateral(ids[i])
 		require.NoError(t, err)
-		byID = append(byID, AccountPosition{Configuration: cfgs[i], Price: prices[i], Collateral: collateral, Borrowing: borrowing, ScaledBalance: ether, NormalizedIncome: ray, ScaledVariableDebt: big.NewInt(1000_000000), NormalizedVariableDebt: ray})
+		byID = append(byID, AccountPosition{Asset: types.NewAddressFromBig(big.NewInt(int64(i + 1))), Configuration: cfgs[i], Price: prices[i], Collateral: collateral, Borrowing: borrowing, ScaledBalance: ether, NormalizedIncome: ray, ScaledVariableDebt: big.NewInt(1000_000000), NormalizedVariableDebt: ray})
 	}
 	(&byID[1]).ScaledBalance = new(big.Int)
 	(&byIndex[1]).ScaledBalance = new(big.Int)
@@ -483,6 +499,7 @@ func TestMathMatchesSolidity(t *testing.T) {
 					cfg := new(big.Int).Or(big.NewInt(r.LTV), new(big.Int).Lsh(big.NewInt(r.LT), 16))
 					cfg.Or(cfg, new(big.Int).Lsh(big.NewInt(int64(r.Decimals)), 48)).SetBit(cfg, 56, 1)
 					positions[j] = AccountPosition{
+						Asset:                  types.NewAddressFromBig(big.NewInt(int64(j + 1))),
 						Configuration:          NewReserveConfiguration(cfg),
 						Price:                  r.Price,
 						Collateral:             r.Collateral,
@@ -559,8 +576,8 @@ func TestCalculateUserAccountDataRejectsZeroPricedBalances(t *testing.T) {
 		{big.NewInt(2000_00000000), big.NewInt(0), big.NewInt(0), ""},
 	} {
 		acc, err := CalculateUserAccountData(revisionDirectionalRounding, []AccountPosition{
-			{Configuration: weth, Price: tc.wethPrice, Collateral: true, ScaledBalance: ether, NormalizedIncome: ray},
-			{Configuration: usdc, Price: tc.usdcPrice, Borrowing: true, ScaledVariableDebt: tc.debt, NormalizedVariableDebt: ray},
+			{Asset: types.NewAddressFromBig(big.NewInt(1)), Configuration: weth, Price: tc.wethPrice, Collateral: true, ScaledBalance: ether, NormalizedIncome: ray},
+			{Asset: types.NewAddressFromBig(big.NewInt(2)), Configuration: usdc, Price: tc.usdcPrice, Borrowing: true, ScaledVariableDebt: tc.debt, NormalizedVariableDebt: ray},
 		})
 		if tc.message != "" {
 			require.Nil(t, acc, tc.message)
