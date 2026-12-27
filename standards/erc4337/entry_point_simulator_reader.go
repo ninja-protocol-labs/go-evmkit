@@ -85,17 +85,18 @@ func (r *EntryPointSimulatorReader) SimulateHandleOp(ctx context.Context, opts *
 }
 
 // EstimateUserOperationGas estimates verificationGasLimit by simulateValidation, callGasLimit by eth_estimateGas-seeded eth_simulateV1 checks (not for executeUserOp, which EntryPoint re-encodes) and preVerificationGas from req.Config.
-// Every step gives the sender a 2^128 wei balance, so the result says nothing about whether its real balance can pay.
+// Every step reads the one block bind.PinBlock pins opts to and gives the sender a 2^128 wei balance, so the result says nothing about whether its real balance can pay.
 func (r *EntryPointSimulatorReader) EstimateUserOperationGas(ctx context.Context, opts *bind.CallOptions, req *EstimateUserOperationGasRequest) (*GasEstimate, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("erc4337: estimateUserOperationGas: %w", err)
 	}
-	if opts == nil {
-		opts = bind.NewCallOptions()
+	opts, err := bind.PinBlock(ctx, r.c, opts)
+	if err != nil {
+		return nil, fmt.Errorf("erc4337: estimateUserOperationGas: %w", err)
 	}
-	block := opts.Block
-	if block == "" {
-		block = rpc.BlockTagLatest
+	block, err := opts.BlockParam()
+	if err != nil {
+		return nil, fmt.Errorf("erc4337: estimateUserOperationGas: %w", err)
 	}
 
 	op := req.simulationOp()
@@ -123,7 +124,7 @@ func (r *EntryPointSimulatorReader) EstimateUserOperationGas(ctx context.Context
 	if from == nil {
 		from = new(types.Address)
 	}
-	simulate := bind.NewSimulateOptions().WithBlock(block).WithStateOverride(simOpts.StateOverride)
+	simulate := bind.NewSimulateOptions().WithBlock(opts.Block).WithStateOverride(simOpts.StateOverride)
 
 	var lo uint64
 	hi := op.CallGasLimit.Uint64()

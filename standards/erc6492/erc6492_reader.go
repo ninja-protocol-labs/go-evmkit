@@ -49,9 +49,9 @@ func (r *ERC6492Reader) ValidateSigOffchain(ctx context.Context, opts *bind.Call
 		return false, fmt.Errorf("erc6492: validateSigOffchain: %w", err)
 	}
 
-	block := opts.Block
-	if block == "" {
-		block = rpc.BlockTagLatest
+	block, err := opts.BlockParam()
+	if err != nil {
+		return false, fmt.Errorf("erc6492: validateSigOffchain: %w", err)
 	}
 
 	var raw string

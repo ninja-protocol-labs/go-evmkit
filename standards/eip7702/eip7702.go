@@ -42,9 +42,9 @@ func GetDelegationElement(id string, opts *bind.CallOptions, req *GetDelegationR
 		return rpc.Element{}, fmt.Errorf("eip7702: getDelegation: %w: eth_getCode takes no state override", bind.ErrInvalidOptions)
 	}
 
-	block := opts.Block
-	if block == "" {
-		block = rpc.BlockTagLatest
+	block, err := opts.BlockParam()
+	if err != nil {
+		return rpc.Element{}, fmt.Errorf("eip7702: getDelegation: %w", err)
 	}
 
 	*result = AccountCode{}

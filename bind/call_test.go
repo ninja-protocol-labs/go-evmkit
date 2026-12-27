@@ -130,6 +130,87 @@ func TestCallWithOptions(t *testing.T) {
 	}
 }
 
+func TestCallRequireCanonicalSendsBlockObject(t *testing.T) {
+	to := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	hash := "0x88e96d4537bea4d9c05d12549907b32561d3bf31f45aae734cdc119f13406cb6"
+	var block json.RawMessage
+	reply := `"result":"0x2a"`
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var req map[string]json.RawMessage
+		require.NoError(t, json.NewDecoder(r.Body).Decode(&req))
+		var params []json.RawMessage
+		require.NoError(t, json.Unmarshal(req["params"], &params))
+		block = params[1]
+		_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":` + string(req["id"]) + `,` + reply + `}`))
+	}))
+	defer srv.Close()
+	c := rpc.NewClient(srv.URL)
+	opts := NewCallOptions().WithBlock(hash).WithRequireCanonical()
+
+	out, err := Call(t.Context(), c, opts, to, []byte{0x01})
+	require.NoError(t, err)
+	require.Equal(t, []byte{0x2a}, out)
+	require.JSONEq(t, `{"blockHash":"`+hash+`","requireCanonical":true}`, string(block))
+
+	reply = `"error":{"code":-32000,"message":"hash is not currently canonical"}`
+	_, err = Call(t.Context(), c, opts, to, []byte{0x01})
+	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
+	require.True(t, ok, "%v", err)
+	require.Equal(t, -32000, rpcErr.Code)
+	require.Equal(t, "hash is not currently canonical", rpcErr.Message)
+	require.False(t, rpcErr.Reverted())
+
+	reply = `"result":"0x2a"`
+	_, err = Call(t.Context(), c, NewCallOptions().WithBlock(hash), to, []byte{0x01})
+	require.NoError(t, err)
+	require.JSONEq(t, `"`+hash+`"`, string(block))
+}
+
+func TestCallRequireCanonicalRejectsNonHashWithoutRPC(t *testing.T) {
+	to := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	var hits atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+	}))
+	defer srv.Close()
+
+	for _, b := range []string{"", rpc.BlockTagLatest, rpc.BlockTagFinalized, "0x1b4", "0x1234"} {
+		out, err := Call(t.Context(), rpc.NewClient(srv.URL), NewCallOptions().WithBlock(b).WithRequireCanonical(), to, []byte{0x01})
+		require.Nil(t, out, b)
+		require.ErrorIs(t, err, ErrInvalidOptions, b)
+		require.ErrorContains(t, err, "bind: call: invalid options: requireCanonical needs a block hash", b)
+	}
+	require.Zero(t, hits.Load())
+}
+
+func TestCallOptionsBlockParam(t *testing.T) {
+	hash := "0x88e96d4537bea4d9c05d12549907b32561d3bf31f45aae734cdc119f13406cb6"
+	var nilOpts *CallOptions
+	b, err := nilOpts.BlockParam()
+	require.NoError(t, err)
+	require.Equal(t, rpc.BlockTagLatest, b)
+
+	b, err = NewCallOptions().BlockParam()
+	require.NoError(t, err)
+	require.Equal(t, rpc.BlockTagLatest, b)
+
+	b, err = NewCallOptions().WithBlock("0x1b4").BlockParam()
+	require.NoError(t, err)
+	require.Equal(t, "0x1b4", b)
+
+	b, err = NewCallOptions().WithBlock(hash).BlockParam()
+	require.NoError(t, err)
+	require.Equal(t, hash, b)
+
+	b, err = NewCallOptions().WithBlock(hash).WithRequireCanonical().BlockParam()
+	require.NoError(t, err)
+	require.Equal(t, rpc.NewCanonicalBlockRef(hash), b)
+
+	b, err = NewCallOptions().WithRequireCanonical().BlockParam()
+	require.ErrorIs(t, err, ErrInvalidOptions)
+	require.Nil(t, b)
+}
+
 func TestCallNilTo(t *testing.T) {
 	hits := 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -332,7 +413,7 @@ func TestCallOptionsCloneIsIndependent(t *testing.T) {
 	var slot, value [32]byte
 	slot[31] = 0x04
 	value[31] = 0x2a
-	opts := NewCallOptions().WithFrom(from).WithBlock("0x10").WithValue(big.NewInt(1)).WithStateOverride(rpc.NewStateOverride().WithStateDiff(to, slot, value).WithBalance(from, big.NewInt(7)))
+	opts := NewCallOptions().WithFrom(from).WithBlock("0x10").WithValue(big.NewInt(1)).WithStateOverride(rpc.NewStateOverride().WithStateDiff(to, slot, value).WithBalance(from, big.NewInt(7))).WithRequireCanonical()
 	before, err := json.Marshal(opts.StateOverride)
 	require.NoError(t, err)
 
@@ -340,11 +421,13 @@ func TestCallOptionsCloneIsIndependent(t *testing.T) {
 	opts.From.SetBytes(append(make([]byte, 19), 0x05))
 	opts.Value.SetInt64(7)
 	opts.Block = "0x11"
+	opts.RequireCanonical = false
 	opts.StateOverride.WithBalance(from, big.NewInt(9)).WithCode(to, []byte{0x00})
 
 	require.Equal(t, "0x2222222222222222222222222222222222222201", c.From.String())
 	require.Equal(t, "1", c.Value.String())
 	require.Equal(t, "0x10", c.Block)
+	require.True(t, c.RequireCanonical)
 	after, err := json.Marshal(c.StateOverride)
 	require.NoError(t, err)
 	require.JSONEq(t, string(before), string(after))

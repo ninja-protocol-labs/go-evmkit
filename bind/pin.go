@@ -11,11 +11,15 @@ import (
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
-// PinBlock returns a shallow copy of opts, sharing From, Value and StateOverride (Clone opts first to keep the pin apart from later changes), whose Block names one fixed block so several calls read the same state; latest, safe, finalized and empty are resolved with one RPC call, earliest becomes 0x0, a hex number or block hash is kept, and pending is rejected.
+// PinBlock returns a shallow copy of opts, sharing From, Value and StateOverride (Clone opts first to keep the pin apart from later changes), whose Block names one fixed block so several calls read the same state; latest, safe, finalized and empty are resolved with one RPC call, earliest becomes 0x0, a hex number or block hash is kept, and pending or RequireCanonical with a number is rejected.
 func PinBlock(ctx context.Context, c rpc.Client, opts *CallOptions) (*CallOptions, error) {
 	out := NewCallOptions()
 	if opts != nil {
 		*out = *opts
+	}
+
+	if out.RequireCanonical && !ops.IsHexBytes(out.Block, types.HashLength) {
+		return nil, fmt.Errorf("bind: pinBlock: %w: requireCanonical needs a block hash, so pin with PinBlockHash", ErrInvalidOptions)
 	}
 
 	var tag string
@@ -48,11 +52,10 @@ func PinBlock(ctx context.Context, c rpc.Client, opts *CallOptions) (*CallOption
 		}
 		tag = b
 	}
-
 	return out.WithBlock(tag), nil
 }
 
-// PinBlockHash returns a shallow copy of opts, sharing From, Value and StateOverride (Clone opts first to keep the pin apart from later changes), whose Block is the hash of the block opts names so later calls never read another block at the same height, though a node that still has a reorged-out block may serve it; a block hash is kept without an RPC call and pending is rejected.
+// PinBlockHash returns a shallow copy of opts, sharing From, Value and StateOverride (Clone opts first to keep the pin apart from later changes), whose Block is the hash of the block opts names so later calls never read another block at the same height, though a node that still has a reorged-out block may serve it unless RequireCanonical is set; a block hash is kept without an RPC call and pending is rejected.
 func PinBlockHash(ctx context.Context, c rpc.Client, opts *CallOptions) (*CallOptions, error) {
 	out := NewCallOptions()
 	if opts != nil {
