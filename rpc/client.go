@@ -63,7 +63,7 @@ func ExponentialBackoff(base, limit time.Duration) func(attempt int) time.Durati
 // Client is a JSON-RPC client; wrappers and test doubles can stand in for *DefaultClient.
 type Client interface {
 	Call(ctx context.Context, e Element) error
-	Batch(ctx context.Context, elems Elements) error
+	Batch(ctx context.Context, es Elements) error
 }
 
 var _ Client = (*DefaultClient)(nil)

@@ -188,6 +188,11 @@ func (s *NativeTokenGatewaySuite) SetupSuite() {
 		return
 	}
 	s.Require().NotNil(s.spoke, "write spoke %s is not in testenv", s.WriteSpoke)
+	if err := bind.CheckChainID(ctx, s.client, uint64(s.ChainID)); err != nil {
+		s.T().Errorf("write plan for %s targets chain %d: %v; writes are skipped before any transaction", s.Label, s.ChainID, err)
+		s.Write = false
+		return
+	}
 	s.supplied, s.withdrawn = big.NewInt(0), big.NewInt(0)
 	s.borrowed, s.repaid = big.NewInt(0), big.NewInt(0)
 	s.sent, s.refunded = big.NewInt(0), big.NewInt(0)

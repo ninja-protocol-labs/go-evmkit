@@ -1,11 +1,11 @@
 package v3
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"math/big"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -34,6 +34,7 @@ type GatewaySuite struct {
 	RPCURL              string
 	Write               bool
 	Label               string
+	PlanChainID         string
 	DepositAmount       string
 	BorrowAmount        string
 	OwnerFund           string
@@ -87,6 +88,9 @@ type GatewaySuite struct {
 	borrowable bool
 	blocker    error
 	borrowed   bool
+	deposited  bool
+	delegated  bool
+	relayed    bool
 
 	txs         []poolTx
 	startBlock  uint64
@@ -99,18 +103,19 @@ func TestGatewaySuite(t *testing.T) {
 	if m.PoolAddressesProvider == "" || m.WrappedTokenGateway == "" || m.WrappedNative == "" {
 		t.Skip("testenv: no Aave V3 WrappedTokenGatewayV3 and wrapped native configured for this network")
 	}
-	plans := map[string][4]string{
-		"AaveV3Base": {"2000000000000000", "200000000000000", "2500000000000000", "50000000000000"},
+	plans := map[string][5]string{
+		"AaveV3Base": {"8453", "2000000000000000", "200000000000000", "2500000000000000", "50000000000000"},
 	}
 	p, planned := plans[m.Market]
 	suite.Run(t, &GatewaySuite{
 		RPCURL:              c.RPCURL,
 		Write:               planned && c.ActorPrivateKeyHex != "",
 		Label:               m.Market,
-		DepositAmount:       p[0],
-		BorrowAmount:        p[1],
-		OwnerFund:           p[2],
-		SpenderFund:         p[3],
+		PlanChainID:         p[0],
+		DepositAmount:       p[1],
+		BorrowAmount:        p[2],
+		OwnerFund:           p[3],
+		SpenderFund:         p[4],
 		ProviderHex:         m.PoolAddressesProvider,
 		GatewayHex:          m.WrappedTokenGateway,
 		GasPriceOracleHex:   c.Addresses.Protocol.Optimism.GasPriceOracle,
@@ -163,25 +168,29 @@ func (s *GatewaySuite) SetupSuite() {
 
 	var gatewayCode string
 	s.Require().NoError(s.client.Call(ctx, rpc.ETHGetCode("code", s.gateway.String(), rpc.BlockTagLatest, &gatewayCode)))
-	code, err := encoding.Hex.Decode(gatewayCode)
+	s.Require().NotEqual("0x", gatewayCode, "gateway %s has no code", s.gateway)
+	out, err := bind.Call(ctx, s.client, nil, s.gateway, gatewayWETHFn.SelectorBytes())
+	if rpcErr, ok := errors.AsType[*rpc.ResponseError](err); !ok || !rpcErr.Reverted() {
+		s.Require().NoError(err, "WETH() probe on %s", s.gateway)
+		_, err = gatewayWETHFn.DecodeSingleReturn[*types.Address](out)
+		s.getters = err == nil
+	}
+	borrowProbe, err := EncodeBorrowETH(s.pool, big.NewInt(1), 0)
 	s.Require().NoError(err)
-	s.Require().NotEmpty(code, "gateway %s has no code", s.gateway)
-	poolSel := gatewayWETHFn.Selector()
-	s.getters = bytes.Contains(code, append([]byte{0x63}, poolSel[:]...))
-	borrowSel := gatewayBorrowETHFn.Selector()
-	s.current = bytes.Contains(code, append([]byte{0x63}, borrowSel[:]...))
-
-	var implWord string
-	s.Require().NoError(s.client.Call(ctx, rpc.NewElement("impl", "eth_getStorageAt", []any{s.debt.String(), "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc", rpc.BlockTagLatest}, &implWord)))
-	impl, err := encoding.Hex.Decode(implWord)
+	_, err = bind.Call(ctx, s.client, nil, s.gateway, borrowProbe)
+	if rpcErr, ok := errors.AsType[*rpc.ResponseError](err); ok && rpcErr.Reverted() {
+		s.current = !errors.Is(MapRevertError(err), ErrUnknown)
+	} else {
+		s.Require().NoError(err, "borrowETH probe on %s", s.gateway)
+		s.current = true
+	}
+	renounceProbe, err := renounceDelegationFn.EncodeCall(s.gateway)
 	s.Require().NoError(err)
-	var implCode string
-	s.Require().NoError(s.client.Call(ctx, rpc.ETHGetCode("impl code", types.NewAddressFromBytes(impl).String(), rpc.BlockTagLatest, &implCode)))
-	debtCode, err := encoding.Hex.Decode(implCode)
-	s.Require().NoError(err)
-	s.Require().NotEmpty(debtCode, "debt token %s implementation %s has no code", s.debt, types.NewAddressFromBytes(impl))
-	renounceSel := renounceDelegationFn.Selector()
-	s.renounce = bytes.Contains(debtCode, append([]byte{0x63}, renounceSel[:]...))
+	_, err = bind.Call(ctx, s.client, nil, s.debt, renounceProbe)
+	if rpcErr, ok := errors.AsType[*rpc.ResponseError](err); !ok || !rpcErr.Reverted() {
+		s.Require().NoError(err, "renounceDelegation probe on %s", s.debt)
+		s.renounce = true
+	}
 
 	unit := new(big.Int).Exp(big.NewInt(10), big.NewInt(int64(s.NativeDecimals)), nil)
 	s.amount = new(big.Int).Div(unit, big.NewInt(1_000))
@@ -218,8 +227,8 @@ func (s *GatewaySuite) SetupSuite() {
 	s.startBlock = head.Number
 	s.T().Logf("==================== GatewaySuite: %s ====================", s.Label)
 	s.T().Logf("\tpool %s, gateway %s, chain %s, block %d", s.pool, s.gateway, s.chainID, s.startBlock)
-	s.T().Logf("\twrapped %s, aToken %s, variable debt %s (implementation %s)", s.wrapped, s.aWrapped, s.debt, types.NewAddressFromBytes(impl))
-	s.T().Logf("\tgateway WETH()/POOL(): %t, 3-arg borrow/repay: %t, debt token renounceDelegation: %t", s.getters, s.current, s.renounce)
+	s.T().Logf("\twrapped %s, aToken %s, variable debt %s", s.wrapped, s.aWrapped, s.debt)
+	s.T().Logf("\teth_call probes: gateway WETH() %t, 3-arg borrowETH reaches the pool %t, debt token renounceDelegation %t", s.getters, s.current, s.renounce)
 	s.T().Logf("\tborrowing enabled %t, LTV %s, borrow cap %s, total debt %s, borrowable: %t (%v)", cfg.IsBorrowingEnabled(), cfg.LTV(), caps.BorrowCap, totalDebt, s.borrowable, s.blocker)
 	ownerKey, err := types.GeneratePrivateKey()
 	s.Require().NoError(err)
@@ -232,6 +241,13 @@ func (s *GatewaySuite) SetupSuite() {
 
 	if !s.Write {
 		s.T().Logf("\tread-only: no write plan or no actor key for this market")
+		return
+	}
+	planChain, err := strconv.ParseUint(s.PlanChainID, 10, 64)
+	s.Require().NoError(err, "plan chain id %q", s.PlanChainID)
+	if err := bind.CheckChainID(ctx, s.client, planChain); err != nil {
+		s.T().Errorf("write plan for %s targets chain %d: %v; writes are skipped before any transfer", s.Label, planChain, err)
+		s.Write = false
 		return
 	}
 
@@ -585,6 +601,7 @@ func (s *GatewaySuite) Test02DepositETHSuppliesForOwner() {
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "depositETH reverted")
+	s.deposited = true
 	fields, err := gaspriceoracle.DecodeReceiptFields(receipt)
 	s.Require().NoError(err)
 	fee := new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
@@ -635,6 +652,9 @@ func (s *GatewaySuite) Test03WithdrawETHWithoutAllowanceReverts() {
 	if !s.Write {
 		s.T().Skip("no write plan for this market")
 	}
+	if !s.deposited {
+		s.T().Skip("Test02 did not deposit, so there is no aToken balance to withdraw")
+	}
 	allowance, err := s.a.Allowance(s.ctx, nil, erc20.NewAllowanceRequest(s.aWrapped, s.owner, s.gateway))
 	s.Require().NoError(err)
 	s.Require().Zero(allowance.Sign())
@@ -660,6 +680,7 @@ func (s *GatewaySuite) Test04ApproveDelegationSetsAllowance() {
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "approveDelegation reverted")
+	s.delegated = true
 	fee := new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
 	s.mu.Lock()
 	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Receipts: []*core.Receipt{receipt}})
@@ -685,6 +706,9 @@ func (s *GatewaySuite) Test04ApproveDelegationSetsAllowance() {
 func (s *GatewaySuite) Test05BorrowETHSpendsDelegation() {
 	if !s.Write {
 		s.T().Skip("no write plan for this market")
+	}
+	if !s.deposited || !s.delegated {
+		s.T().Skip("Test02 or Test04 did not run, so there is no collateral or delegation to borrow against")
 	}
 	if !s.borrowable {
 		s.T().Skipf("borrowETH on %s is blocked: %v", s.gateway, s.blocker)
@@ -754,6 +778,9 @@ func (s *GatewaySuite) Test05BorrowETHSpendsDelegation() {
 func (s *GatewaySuite) Test06BorrowETHBeyondDelegationReverts() {
 	if !s.Write {
 		s.T().Skip("no write plan for this market")
+	}
+	if s.borrowable && !s.borrowed {
+		s.T().Skip("Test05 did not spend the delegation, so a borrow could still succeed and send a transaction")
 	}
 	if !s.current {
 		s.T().Skipf("gateway %s has the rate-mode borrowETH, %v", s.gateway, s.blocker)
@@ -880,6 +907,7 @@ func (s *GatewaySuite) Test09DelegationWithSigSetsAllowanceAndNonce() {
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "delegationWithSig reverted")
+	s.relayed = true
 	fee := new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
 	s.mu.Lock()
 	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Receipts: []*core.Receipt{receipt}})
@@ -936,6 +964,9 @@ func (s *GatewaySuite) Test11RevokeDelegation() {
 	if !s.Write {
 		s.T().Skip("no write plan for this market")
 	}
+	if !s.relayed {
+		s.T().Skip("Test09 did not set a spender allowance to revoke")
+	}
 	opts := bind.NewTransactOptions(s.spenderKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer))
 	var revokeTx core.Transaction
 	var err error
@@ -973,6 +1004,9 @@ func (s *GatewaySuite) Test11RevokeDelegation() {
 func (s *GatewaySuite) Test12WithdrawETHAfterApprove() {
 	if !s.Write {
 		s.T().Skip("no write plan for this market")
+	}
+	if !s.deposited {
+		s.T().Skip("Test02 did not deposit, so there is no aToken balance to withdraw")
 	}
 	if !s.current {
 		s.T().Skipf("old gateway %s withdraws exactly the requested amount after a half-up aToken transferFrom, so a partial withdraw can revert with NotEnoughAvailableUserBalance; Test13 covers its max path", s.gateway)
@@ -1035,6 +1069,9 @@ func (s *GatewaySuite) Test12WithdrawETHAfterApprove() {
 func (s *GatewaySuite) Test13WithdrawETHWithPermitMax() {
 	if !s.Write {
 		s.T().Skip("no write plan for this market")
+	}
+	if !s.deposited {
+		s.T().Skip("Test02 did not deposit, so there is no aToken balance to withdraw")
 	}
 	user, err := s.dp.GetUserReserveData(s.ctx, nil, NewGetUserReserveDataRequest(s.data, s.wrapped, s.owner))
 	s.Require().NoError(err)
