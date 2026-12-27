@@ -17,26 +17,41 @@ type HubAssetState struct {
 
 // PreviewAddByAssets returns previewAddByAssets: the added shares assets mint, rounded down.
 func (s *HubAssetState) PreviewAddByAssets(assets *big.Int) (*big.Int, error) {
+	if s == nil {
+		return nil, fmt.Errorf("aavev4: previewAddByAssets: %w: state is nil", core.ErrInvalidRequest)
+	}
 	return ToSharesDown(assets, s.AddedAssets, s.AddedShares)
 }
 
 // PreviewAddByShares returns previewAddByShares: the assets shares cost to add, rounded up.
 func (s *HubAssetState) PreviewAddByShares(shares *big.Int) (*big.Int, error) {
+	if s == nil {
+		return nil, fmt.Errorf("aavev4: previewAddByShares: %w: state is nil", core.ErrInvalidRequest)
+	}
 	return ToAssetsUp(shares, s.AddedAssets, s.AddedShares)
 }
 
 // PreviewRemoveByAssets returns previewRemoveByAssets: the added shares removing assets burns, rounded up.
 func (s *HubAssetState) PreviewRemoveByAssets(assets *big.Int) (*big.Int, error) {
+	if s == nil {
+		return nil, fmt.Errorf("aavev4: previewRemoveByAssets: %w: state is nil", core.ErrInvalidRequest)
+	}
 	return ToSharesUp(assets, s.AddedAssets, s.AddedShares)
 }
 
 // PreviewRemoveByShares returns previewRemoveByShares: the assets shares are worth, rounded down, which getUserSuppliedAssets reports.
 func (s *HubAssetState) PreviewRemoveByShares(shares *big.Int) (*big.Int, error) {
+	if s == nil {
+		return nil, fmt.Errorf("aavev4: previewRemoveByShares: %w: state is nil", core.ErrInvalidRequest)
+	}
 	return ToAssetsDown(shares, s.AddedAssets, s.AddedShares)
 }
 
 // PreviewDrawByAssets returns previewDrawByAssets: the drawn shares borrowing assets mints, assets*RAY/index rounded up.
 func (s *HubAssetState) PreviewDrawByAssets(assets *big.Int) (*big.Int, error) {
+	if s == nil || !ops.IsUint(s.DrawnIndex, 256) {
+		return nil, fmt.Errorf("aavev4: previewDrawByAssets: %w: state is nil or its drawn index is not a uint256", core.ErrInvalidRequest)
+	}
 	if assets == nil || !ops.IsUint(assets, 256) {
 		return nil, fmt.Errorf("aavev4: previewDrawByAssets: %w: assets %v are not a uint256", core.ErrInvalidRequest, assets)
 	}
@@ -49,6 +64,9 @@ func (s *HubAssetState) PreviewDrawByAssets(assets *big.Int) (*big.Int, error) {
 
 // PreviewDrawByShares returns previewDrawByShares: the assets drawn shares are worth, shares*index/RAY rounded down.
 func (s *HubAssetState) PreviewDrawByShares(shares *big.Int) (*big.Int, error) {
+	if s == nil || !ops.IsUint(s.DrawnIndex, 256) {
+		return nil, fmt.Errorf("aavev4: previewDrawByShares: %w: state is nil or its drawn index is not a uint256", core.ErrInvalidRequest)
+	}
 	if shares == nil || !ops.IsUint(shares, 256) {
 		return nil, fmt.Errorf("aavev4: previewDrawByShares: %w: shares %v are not a uint256", core.ErrInvalidRequest, shares)
 	}
@@ -61,6 +79,9 @@ func (s *HubAssetState) PreviewDrawByShares(shares *big.Int) (*big.Int, error) {
 
 // PreviewRestoreByAssets returns previewRestoreByAssets: the drawn shares repaying assets burns, assets*RAY/index rounded down.
 func (s *HubAssetState) PreviewRestoreByAssets(assets *big.Int) (*big.Int, error) {
+	if s == nil || !ops.IsUint(s.DrawnIndex, 256) {
+		return nil, fmt.Errorf("aavev4: previewRestoreByAssets: %w: state is nil or its drawn index is not a uint256", core.ErrInvalidRequest)
+	}
 	if assets == nil || !ops.IsUint(assets, 256) {
 		return nil, fmt.Errorf("aavev4: previewRestoreByAssets: %w: assets %v are not a uint256", core.ErrInvalidRequest, assets)
 	}
@@ -73,6 +94,9 @@ func (s *HubAssetState) PreviewRestoreByAssets(assets *big.Int) (*big.Int, error
 
 // PreviewRestoreByShares returns previewRestoreByShares: the assets drawn shares cost to repay, shares*index/RAY rounded up.
 func (s *HubAssetState) PreviewRestoreByShares(shares *big.Int) (*big.Int, error) {
+	if s == nil || !ops.IsUint(s.DrawnIndex, 256) {
+		return nil, fmt.Errorf("aavev4: previewRestoreByShares: %w: state is nil or its drawn index is not a uint256", core.ErrInvalidRequest)
+	}
 	if shares == nil || !ops.IsUint(shares, 256) {
 		return nil, fmt.Errorf("aavev4: previewRestoreByShares: %w: shares %v are not a uint256", core.ErrInvalidRequest, shares)
 	}

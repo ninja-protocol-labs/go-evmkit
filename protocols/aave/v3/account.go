@@ -32,7 +32,7 @@ type AccountPosition struct {
 }
 
 // CalculateUserAccountData returns getUserAccountData for positions at revision, where active rows need a configuration and a nonzero index behind a nonzero balance.
-// EMode is nil outside eMode, and Price is the category price where v3.0-v3.1 overrides it.
+// EMode is nil outside eMode, and Price is the category price where v3.0-v3.1 overrides it; collateral or debt priced at zero is rejected instead of reading as no value.
 func CalculateUserAccountData(revision uint64, positions []AccountPosition) (*UserAccountData, error) {
 	if revision == 0 {
 		return nil, fmt.Errorf("aavev3: calculateUserAccountData: %w: revision 0 is not a Pool revision", core.ErrInvalidRequest)
@@ -63,6 +63,9 @@ func CalculateUserAccountData(revision uint64, positions []AccountPosition) (*Us
 			bal, err := ATokenBalance(revision, positions[i].ScaledBalance, positions[i].NormalizedIncome)
 			if err != nil {
 				return nil, fmt.Errorf("aavev3: calculateUserAccountData: position %d: %w", i, err)
+			}
+			if bal.Sign() > 0 && ops.BigIsZero(positions[i].Price) {
+				return nil, fmt.Errorf("aavev3: calculateUserAccountData: position %d: %w: collateral %s is priced at zero", i, core.ErrInvalidRequest, bal)
 			}
 			base, err := mulDiv(bal, positions[i].Price, unit, ops.RoundDown)
 			if err != nil {
@@ -99,6 +102,9 @@ func CalculateUserAccountData(revision uint64, positions []AccountPosition) (*Us
 				return nil, fmt.Errorf("aavev3: calculateUserAccountData: position %d: %w: stable debt %v is not a uint256", i, core.ErrInvalidRequest, positions[i].StableDebt)
 			}
 			owed.Add(owed, positions[i].StableDebt)
+		}
+		if owed.Sign() > 0 && ops.BigIsZero(positions[i].Price) {
+			return nil, fmt.Errorf("aavev3: calculateUserAccountData: position %d: %w: debt %s is priced at zero", i, core.ErrInvalidRequest, owed)
 		}
 		r := ops.RoundDown
 		if revision >= revisionDirectionalRounding {

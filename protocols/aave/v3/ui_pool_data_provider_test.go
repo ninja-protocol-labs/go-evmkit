@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -569,7 +570,7 @@ func (s *UiPoolDataProviderSuite) Test13PositionsByReserveIDMatchAccountData() {
 
 	aToken := NewAToken(s.client)
 	debtToken := NewVariableDebtToken(s.client)
-	checked, borrowers, emodeUsers := 0, 0, 0
+	checked, borrowers, emodeUsers, unpriced := 0, 0, 0, 0
 	for _, user := range candidates {
 		if checked >= 8 {
 			break
@@ -650,10 +651,22 @@ func (s *UiPoolDataProviderSuite) Test13PositionsByReserveIDMatchAccountData() {
 		got, err := CalculateUserAccountData(revision, positions)
 		s.Require().NoError(err, user.String())
 		s.Require().Equal(fmt.Sprintf("%+v", *chain), fmt.Sprintf("%+v", *got), "%s eMode %d, %d positions", user, mode, len(positions))
+		for j := range positions {
+			if !positions[j].Borrowing || positions[j].ScaledVariableDebt.Sign() == 0 {
+				continue
+			}
+			zeroed := slices.Clone(positions)
+			zeroed[j].Price = big.NewInt(0)
+			_, err := CalculateUserAccountData(revision, zeroed)
+			s.Require().ErrorIs(err, core.ErrInvalidRequest, "%s position %d priced at zero", user, j)
+			s.Require().ErrorContains(err, "is priced at zero")
+			unpriced++
+			break
+		}
 		s.T().Logf("%s eMode %d, %d positions: collateral %s debt %s hf %s", user, mode, len(positions), got.TotalCollateralBase, got.TotalDebtBase, got.HealthFactor)
 	}
 	if checked == 0 {
 		s.T().Skipf("no user with a position in %d log windows (%d candidates)", windows, len(candidates))
 	}
-	s.T().Logf("revision %d: %d users match getUserAccountData exactly (%d borrow rows, %d in eMode)", revision, checked, borrowers, emodeUsers)
+	s.T().Logf("revision %d: %d users match getUserAccountData exactly (%d borrow rows, %d in eMode); %d borrowers with a debt price zeroed are rejected", revision, checked, borrowers, emodeUsers, unpriced)
 }

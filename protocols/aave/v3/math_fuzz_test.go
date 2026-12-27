@@ -3,9 +3,12 @@ package v3
 import (
 	"errors"
 	"math/big"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/ninja-protocol-labs/go-evmkit/core"
 )
 
 // go test -run '^$' -fuzz '^FuzzScaledRoundingBrackets$' -fuzztime=10s ./protocols/aave/v3
@@ -78,6 +81,7 @@ func FuzzCalculateUserAccountDataInvariants(f *testing.F) {
 	f.Add(uint64(12), uint64(8000|8250<<16|18<<48), uint64(2000_00000000), uint64(1e18), uint64(7500|7800<<16|6<<48), uint64(1_00000000), uint64(1e9), uint8(3))
 	f.Add(uint64(1), uint64(0), uint64(0), uint64(0), uint64(0), uint64(0), uint64(0), uint8(0))
 	f.Add(uint64(9), uint64(9000|9500<<16|8<<48), uint64(1), uint64(1)<<63, uint64(1|2<<16|24<<48), uint64(1<<40), uint64(1<<62), uint8(0xff))
+	f.Add(uint64(141), uint64(0), uint64(0), uint64(155), uint64(141), uint64(103), uint64(99), uint8('q'))
 
 	f.Fuzz(func(t *testing.T, rev, cfgA, priceA, balA, cfgB, priceB, debtB uint64, flags uint8) {
 		ray := new(big.Int).Exp(big.NewInt(10), big.NewInt(27), nil)
@@ -89,6 +93,11 @@ func FuzzCalculateUserAccountDataInvariants(f *testing.F) {
 			(&positions[0]).EMode = &AccountEMode{LTV: uint16(cfgB), LiquidationThreshold: uint16(cfgB >> 16), Collateral: flags&32 == 32, LTVZero: flags&64 == 64, Isolated: flags&128 == 128}
 		}
 		got, err := CalculateUserAccountData(rev%12+1, positions)
+		if err != nil && strings.Contains(err.Error(), "is priced at zero") {
+			require.ErrorIs(t, err, core.ErrInvalidRequest)
+			require.True(t, priceA == 0 || priceB == 0)
+			return
+		}
 		if err != nil {
 			require.ErrorIs(t, err, ErrMathReverts)
 			return
