@@ -257,18 +257,34 @@ func (s *GatewaySuite) SetupSuite() {
 	spenderFund, ok := new(big.Int).SetString(s.SpenderFund, 10)
 	s.Require().True(ok, "spender fund %q", s.SpenderFund)
 	ownerHash, err := tx.Submit(ctx, s.client, tx.NewDynamicFeeTxBuilder(), tx.NewDynamicFeeTxConfigurator(s.actor, s.owner, ownerFund, nil), s.actorKey)
-	s.Require().NoError(err)
+	if err != nil {
+		s.T().Errorf("funding owner %s: %v; writes are skipped and teardown reconciles the owner", s.owner, err)
+		s.Write = false
+		return
+	}
+	s.T().Logf("\tfunding owner %s: tx %s sent", s.owner, ownerHash)
 	ownerReceipt, err := tx.WaitForReceipt(ctx, s.client, ownerHash, s.ReceiptPollInterval, s.ReceiptTimeout)
-	s.Require().NoError(err)
-	s.Require().True(ownerReceipt.Status, "funding owner reverted")
+	if err != nil || !ownerReceipt.Status {
+		s.T().Errorf("funding owner %s with tx %s did not succeed (%v); writes are skipped and teardown reconciles the owner", s.owner, ownerHash, err)
+		s.Write = false
+		return
+	}
 	ownerFee := new(big.Int).Mul(ownerReceipt.EffectiveGasPrice, new(big.Int).SetUint64(ownerReceipt.GasUsed))
 	s.totalFee.Add(s.totalFee, ownerFee)
 	s.txs = append(s.txs, poolTx{Step: "fund owner", Hash: ownerHash, Block: ownerReceipt.BlockNumber, Gas: ownerReceipt.GasUsed, Price: ownerReceipt.EffectiveGasPrice, Fee: ownerFee})
 	spenderHash, err := tx.Submit(ctx, s.client, tx.NewDynamicFeeTxBuilder(), tx.NewDynamicFeeTxConfigurator(s.actor, s.spender, spenderFund, nil), s.actorKey)
-	s.Require().NoError(err)
+	if err != nil {
+		s.T().Errorf("funding spender %s: %v; writes are skipped and teardown reconciles the owner and spender", s.spender, err)
+		s.Write = false
+		return
+	}
+	s.T().Logf("\tfunding spender %s: tx %s sent", s.spender, spenderHash)
 	spenderReceipt, err := tx.WaitForReceipt(ctx, s.client, spenderHash, s.ReceiptPollInterval, s.ReceiptTimeout)
-	s.Require().NoError(err)
-	s.Require().True(spenderReceipt.Status, "funding spender reverted")
+	if err != nil || !spenderReceipt.Status {
+		s.T().Errorf("funding spender %s with tx %s did not succeed (%v); writes are skipped and teardown reconciles the owner and spender", s.spender, spenderHash, err)
+		s.Write = false
+		return
+	}
 	spenderFee := new(big.Int).Mul(spenderReceipt.EffectiveGasPrice, new(big.Int).SetUint64(spenderReceipt.GasUsed))
 	s.totalFee.Add(s.totalFee, spenderFee)
 	s.txs = append(s.txs, poolTx{Step: "fund spender", Hash: spenderHash, Block: spenderReceipt.BlockNumber, Gas: spenderReceipt.GasUsed, Price: spenderReceipt.EffectiveGasPrice, Fee: spenderFee})
@@ -281,32 +297,37 @@ func (s *GatewaySuite) TearDownSuite() {
 	if s.cancel != nil {
 		defer s.cancel()
 	}
-	if !s.Write || s.actor == nil {
+	if s.actor == nil {
 		return
 	}
 
 	s.T().Logf("==================== Cleanup: %s ====================", s.Label)
-	user, err := s.dp.GetUserReserveData(ctx, nil, NewGetUserReserveDataRequest(s.data, s.wrapped, s.owner))
-	s.Require().NoError(err)
-	if user.CurrentVariableDebt.Sign() > 0 && s.current {
-		value := new(big.Int).Add(user.CurrentVariableDebt, new(big.Int).Div(user.CurrentVariableDebt, big.NewInt(10)))
-		repayTx, err := s.g.RepayETH(ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)).WithValue(value), NewRepayETHRequest(s.gateway, s.pool, MaxAmount(), s.owner))
-		s.Require().NoError(err)
-		repayHash, err := repayTx.Hash()
-		s.Require().NoError(err)
-		repayReceipt, err := tx.WaitForReceipt(ctx, s.client, repayHash, s.ReceiptPollInterval, s.ReceiptTimeout)
-		s.Require().NoError(err)
-		s.Require().True(repayReceipt.Status, "teardown repayETH reverted")
-		repayFee := new(big.Int).Mul(repayReceipt.EffectiveGasPrice, new(big.Int).SetUint64(repayReceipt.GasUsed))
-		s.totalFee.Add(s.totalFee, repayFee)
-		s.txs = append(s.txs, poolTx{Step: "cleanup repayETH max", Hash: repayHash, Block: repayReceipt.BlockNumber, Gas: repayReceipt.GasUsed, Price: repayReceipt.EffectiveGasPrice, Fee: repayFee})
-		s.T().Logf("\towner repaid debt %s with %s: %s", user.CurrentVariableDebt, value, repayHash)
+	var user *UserReserveData
+	read := s.Run("cleanup read owner position", func() {
+		var err error
 		user, err = s.dp.GetUserReserveData(ctx, nil, NewGetUserReserveDataRequest(s.data, s.wrapped, s.owner))
 		s.Require().NoError(err)
-	}
-	s.Require().Zero(user.CurrentVariableDebt.Sign(), "owner %s still owes %s on chain %s", s.owner, user.CurrentVariableDebt, s.chainID)
-
-	if user.CurrentATokenBalance.Sign() > 0 {
+	})
+	repaid := read && s.Run("cleanup repay owner debt", func() {
+		if user.CurrentVariableDebt.Sign() > 0 && s.current {
+			value := new(big.Int).Add(user.CurrentVariableDebt, new(big.Int).Div(user.CurrentVariableDebt, big.NewInt(10)))
+			repayTx, err := s.g.RepayETH(ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)).WithValue(value), NewRepayETHRequest(s.gateway, s.pool, MaxAmount(), s.owner))
+			s.Require().NoError(err)
+			repayHash, err := repayTx.Hash()
+			s.Require().NoError(err)
+			repayReceipt, err := tx.WaitForReceipt(ctx, s.client, repayHash, s.ReceiptPollInterval, s.ReceiptTimeout)
+			s.Require().NoError(err)
+			s.Require().True(repayReceipt.Status, "teardown repayETH reverted")
+			repayFee := new(big.Int).Mul(repayReceipt.EffectiveGasPrice, new(big.Int).SetUint64(repayReceipt.GasUsed))
+			s.totalFee.Add(s.totalFee, repayFee)
+			s.txs = append(s.txs, poolTx{Step: "cleanup repayETH max", Hash: repayHash, Block: repayReceipt.BlockNumber, Gas: repayReceipt.GasUsed, Price: repayReceipt.EffectiveGasPrice, Fee: repayFee})
+			s.T().Logf("\towner repaid debt %s with %s: %s", user.CurrentVariableDebt, value, repayHash)
+			user, err = s.dp.GetUserReserveData(ctx, nil, NewGetUserReserveDataRequest(s.data, s.wrapped, s.owner))
+			s.Require().NoError(err)
+		}
+		s.Require().Zero(user.CurrentVariableDebt.Sign(), "owner %s still owes %s on chain %s", s.owner, user.CurrentVariableDebt, s.chainID)
+	})
+	withdrawn := repaid && (user.CurrentATokenBalance.Sign() == 0 || s.Run("cleanup withdraw owner collateral", func() {
 		withdrawTx, err := s.p.Withdraw(ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)), NewWithdrawRequest(s.pool, s.wrapped, MaxAmount(), s.owner))
 		s.Require().NoError(err)
 		withdrawHash, err := withdrawTx.Hash()
@@ -318,86 +339,99 @@ func (s *GatewaySuite) TearDownSuite() {
 		s.totalFee.Add(s.totalFee, withdrawFee)
 		s.txs = append(s.txs, poolTx{Step: "cleanup withdraw max", Hash: withdrawHash, Block: withdrawReceipt.BlockNumber, Gas: withdrawReceipt.GasUsed, Price: withdrawReceipt.EffectiveGasPrice, Fee: withdrawFee})
 		s.T().Logf("\towner withdrew %s aToken: %s", user.CurrentATokenBalance, withdrawHash)
+	}))
+	if !withdrawn {
+		s.T().Errorf("owner %s may still hold debt or collateral; its key is keccak256(actor key || \"aavev3 gateway owner %s %d\")", s.owner, s.Label, s.startBlock)
 	}
-	wrapped, err := s.erc.BalanceOf(ctx, nil, erc20.NewBalanceOfRequest(s.wrapped, s.owner))
-	s.Require().NoError(err)
-	if wrapped.Sign() > 0 {
-		unwrapTx, err := s.w.Withdraw(ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)), weth.NewWithdrawRequest(s.wrapped, wrapped))
+	unwrapped := s.Run("cleanup owner unwrap", func() {
+		wrapped, err := s.erc.BalanceOf(ctx, nil, erc20.NewBalanceOfRequest(s.wrapped, s.owner))
 		s.Require().NoError(err)
-		unwrapHash, err := unwrapTx.Hash()
-		s.Require().NoError(err)
-		unwrapReceipt, err := tx.WaitForReceipt(ctx, s.client, unwrapHash, s.ReceiptPollInterval, s.ReceiptTimeout)
-		s.Require().NoError(err)
-		s.Require().True(unwrapReceipt.Status, "teardown unwrap reverted")
-		unwrapFee := new(big.Int).Mul(unwrapReceipt.EffectiveGasPrice, new(big.Int).SetUint64(unwrapReceipt.GasUsed))
-		s.totalFee.Add(s.totalFee, unwrapFee)
-		s.txs = append(s.txs, poolTx{Step: "cleanup owner unwrap", Hash: unwrapHash, Block: unwrapReceipt.BlockNumber, Gas: unwrapReceipt.GasUsed, Price: unwrapReceipt.EffectiveGasPrice, Fee: unwrapFee})
-		s.T().Logf("\towner unwrapped %s: %s", wrapped, unwrapHash)
-	}
-
-	aAllowance, err := s.a.Allowance(ctx, nil, erc20.NewAllowanceRequest(s.aWrapped, s.owner, s.gateway))
-	s.Require().NoError(err)
-	if aAllowance.Sign() > 0 {
-		revokeTx, err := s.a.Approve(ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)), erc20.NewApproveRequest(s.aWrapped, s.gateway, big.NewInt(0)))
-		s.Require().NoError(err)
-		revokeHash, err := revokeTx.Hash()
-		s.Require().NoError(err)
-		revokeReceipt, err := tx.WaitForReceipt(ctx, s.client, revokeHash, s.ReceiptPollInterval, s.ReceiptTimeout)
-		s.Require().NoError(err)
-		s.Require().True(revokeReceipt.Status, "teardown aToken revoke reverted")
-		revokeFee := new(big.Int).Mul(revokeReceipt.EffectiveGasPrice, new(big.Int).SetUint64(revokeReceipt.GasUsed))
-		s.totalFee.Add(s.totalFee, revokeFee)
-		s.txs = append(s.txs, poolTx{Step: "cleanup revoke aToken allowance", Hash: revokeHash, Block: revokeReceipt.BlockNumber, Gas: revokeReceipt.GasUsed, Price: revokeReceipt.EffectiveGasPrice, Fee: revokeFee})
-		s.T().Logf("\towner revoked aToken allowance %s to the gateway: %s", aAllowance, revokeHash)
-	}
-	for _, delegatee := range []*types.Address{s.gateway, s.spender} {
-		allowance, err := s.vd.BorrowAllowance(ctx, nil, NewBorrowAllowanceRequest(s.debt, s.owner, delegatee))
-		s.Require().NoError(err)
-		if allowance.Sign() == 0 {
-			continue
+		if wrapped.Sign() > 0 {
+			unwrapTx, err := s.w.Withdraw(ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)), weth.NewWithdrawRequest(s.wrapped, wrapped))
+			s.Require().NoError(err)
+			unwrapHash, err := unwrapTx.Hash()
+			s.Require().NoError(err)
+			unwrapReceipt, err := tx.WaitForReceipt(ctx, s.client, unwrapHash, s.ReceiptPollInterval, s.ReceiptTimeout)
+			s.Require().NoError(err)
+			s.Require().True(unwrapReceipt.Status, "teardown unwrap reverted")
+			unwrapFee := new(big.Int).Mul(unwrapReceipt.EffectiveGasPrice, new(big.Int).SetUint64(unwrapReceipt.GasUsed))
+			s.totalFee.Add(s.totalFee, unwrapFee)
+			s.txs = append(s.txs, poolTx{Step: "cleanup owner unwrap", Hash: unwrapHash, Block: unwrapReceipt.BlockNumber, Gas: unwrapReceipt.GasUsed, Price: unwrapReceipt.EffectiveGasPrice, Fee: unwrapFee})
+			s.T().Logf("\towner unwrapped %s: %s", wrapped, unwrapHash)
 		}
-		revokeTx, err := s.vd.ApproveDelegation(ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)), NewApproveDelegationRequest(s.debt, delegatee, big.NewInt(0)))
+	})
+	revoked := s.Run("cleanup revoke owner allowances", func() {
+		aAllowance, err := s.a.Allowance(ctx, nil, erc20.NewAllowanceRequest(s.aWrapped, s.owner, s.gateway))
 		s.Require().NoError(err)
-		revokeHash, err := revokeTx.Hash()
-		s.Require().NoError(err)
-		revokeReceipt, err := tx.WaitForReceipt(ctx, s.client, revokeHash, s.ReceiptPollInterval, s.ReceiptTimeout)
-		s.Require().NoError(err)
-		s.Require().True(revokeReceipt.Status, "teardown delegation revoke reverted")
-		revokeFee := new(big.Int).Mul(revokeReceipt.EffectiveGasPrice, new(big.Int).SetUint64(revokeReceipt.GasUsed))
-		s.totalFee.Add(s.totalFee, revokeFee)
-		s.txs = append(s.txs, poolTx{Step: "cleanup revoke delegation", Hash: revokeHash, Block: revokeReceipt.BlockNumber, Gas: revokeReceipt.GasUsed, Price: revokeReceipt.EffectiveGasPrice, Fee: revokeFee})
-		s.T().Logf("\towner revoked borrow allowance %s to %s: %s", allowance, delegatee, revokeHash)
-	}
+		if aAllowance.Sign() > 0 {
+			revokeTx, err := s.a.Approve(ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)), erc20.NewApproveRequest(s.aWrapped, s.gateway, big.NewInt(0)))
+			s.Require().NoError(err)
+			revokeHash, err := revokeTx.Hash()
+			s.Require().NoError(err)
+			revokeReceipt, err := tx.WaitForReceipt(ctx, s.client, revokeHash, s.ReceiptPollInterval, s.ReceiptTimeout)
+			s.Require().NoError(err)
+			s.Require().True(revokeReceipt.Status, "teardown aToken revoke reverted")
+			revokeFee := new(big.Int).Mul(revokeReceipt.EffectiveGasPrice, new(big.Int).SetUint64(revokeReceipt.GasUsed))
+			s.totalFee.Add(s.totalFee, revokeFee)
+			s.txs = append(s.txs, poolTx{Step: "cleanup revoke aToken allowance", Hash: revokeHash, Block: revokeReceipt.BlockNumber, Gas: revokeReceipt.GasUsed, Price: revokeReceipt.EffectiveGasPrice, Fee: revokeFee})
+			s.T().Logf("\towner revoked aToken allowance %s to the gateway: %s", aAllowance, revokeHash)
+		}
+		for _, delegatee := range []*types.Address{s.gateway, s.spender} {
+			allowance, err := s.vd.BorrowAllowance(ctx, nil, NewBorrowAllowanceRequest(s.debt, s.owner, delegatee))
+			s.Require().NoError(err)
+			if allowance.Sign() == 0 {
+				continue
+			}
+			revokeTx, err := s.vd.ApproveDelegation(ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)), NewApproveDelegationRequest(s.debt, delegatee, big.NewInt(0)))
+			s.Require().NoError(err)
+			revokeHash, err := revokeTx.Hash()
+			s.Require().NoError(err)
+			revokeReceipt, err := tx.WaitForReceipt(ctx, s.client, revokeHash, s.ReceiptPollInterval, s.ReceiptTimeout)
+			s.Require().NoError(err)
+			s.Require().True(revokeReceipt.Status, "teardown delegation revoke reverted")
+			revokeFee := new(big.Int).Mul(revokeReceipt.EffectiveGasPrice, new(big.Int).SetUint64(revokeReceipt.GasUsed))
+			s.totalFee.Add(s.totalFee, revokeFee)
+			s.txs = append(s.txs, poolTx{Step: "cleanup revoke delegation", Hash: revokeHash, Block: revokeReceipt.BlockNumber, Gas: revokeReceipt.GasUsed, Price: revokeReceipt.EffectiveGasPrice, Fee: revokeFee})
+			s.T().Logf("\towner revoked borrow allowance %s to %s: %s", allowance, delegatee, revokeHash)
+		}
+	})
 
 	holders := []*types.Address{s.owner, s.spender}
 	keys := []core.Signer{s.ownerKey, s.spenderKey}
+	names := []string{"owner", "spender"}
 	for i := range holders {
 		if holders[i] == nil {
 			continue
 		}
-		var balanceHex string
-		s.Require().NoError(s.client.Call(ctx, rpc.ETHGetBalance("balance", holders[i].String(), rpc.BlockTagLatest, &balanceHex)))
-		balance, err := encoding.Hex.DecodeBig(balanceHex)
-		s.Require().NoError(err)
-		probe, err := tx.NewDynamicFeeTxBuilder().Build(ctx, tx.NewDynamicFeeTxConfigurator(holders[i], s.actor, big.NewInt(1), nil), s.client)
-		s.Require().NoError(err)
-		probeFees, ok := probe.(*core.DynamicFeeTx)
-		s.Require().True(ok)
-		reserve := new(big.Int).Add(probe.MaxFee(), new(big.Int).Div(new(big.Int).Exp(big.NewInt(10), big.NewInt(int64(s.NativeDecimals)), nil), big.NewInt(1_000_000)))
-		back := new(big.Int).Sub(balance, reserve)
-		if back.Sign() <= 0 {
-			s.T().Logf("\t%s keeps %s, below the %s a return costs", holders[i], balance, reserve)
+		if holders[i] == s.owner && !(withdrawn && unwrapped && revoked) {
+			s.T().Logf("\towner %s keeps its native balance as gas for a retry", s.owner)
 			continue
 		}
-		hash, err := tx.Submit(ctx, s.client, tx.NewDynamicFeeTxBuilder(), tx.NewDynamicFeeTxConfigurator(holders[i], s.actor, back, nil).WithGasLimit(probe.Gas()).WithGasFeeCap(probeFees.GasFeeCap).WithGasTipCap(probeFees.GasTipCap), keys[i])
-		s.Require().NoError(err)
-		receipt, err := tx.WaitForReceipt(ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
-		s.Require().NoError(err)
-		s.Require().True(receipt.Status, "teardown return transfer reverted")
-		fee := new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
-		s.totalFee.Add(s.totalFee, fee)
-		s.txs = append(s.txs, poolTx{Step: "cleanup return native", Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
-		s.T().Logf("\t%s returned %s of %s to actor (kept %s for the return fee): %s", holders[i], back, balance, reserve, hash)
+		s.Run("cleanup return "+names[i]+" native", func() {
+			var balanceHex string
+			s.Require().NoError(s.client.Call(ctx, rpc.ETHGetBalance("balance", holders[i].String(), rpc.BlockTagLatest, &balanceHex)))
+			balance, err := encoding.Hex.DecodeBig(balanceHex)
+			s.Require().NoError(err)
+			probe, err := tx.NewDynamicFeeTxBuilder().Build(ctx, tx.NewDynamicFeeTxConfigurator(holders[i], s.actor, big.NewInt(1), nil), s.client)
+			s.Require().NoError(err)
+			probeFees, ok := probe.(*core.DynamicFeeTx)
+			s.Require().True(ok)
+			reserve := new(big.Int).Add(probe.MaxFee(), new(big.Int).Div(new(big.Int).Exp(big.NewInt(10), big.NewInt(int64(s.NativeDecimals)), nil), big.NewInt(1_000_000)))
+			back := new(big.Int).Sub(balance, reserve)
+			if back.Sign() <= 0 {
+				s.T().Logf("\t%s keeps %s, below the %s a return costs", holders[i], balance, reserve)
+				return
+			}
+			hash, err := tx.Submit(ctx, s.client, tx.NewDynamicFeeTxBuilder(), tx.NewDynamicFeeTxConfigurator(holders[i], s.actor, back, nil).WithGasLimit(probe.Gas()).WithGasFeeCap(probeFees.GasFeeCap).WithGasTipCap(probeFees.GasTipCap), keys[i])
+			s.Require().NoError(err)
+			receipt, err := tx.WaitForReceipt(ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
+			s.Require().NoError(err)
+			s.Require().True(receipt.Status, "teardown return transfer reverted")
+			fee := new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
+			s.totalFee.Add(s.totalFee, fee)
+			s.txs = append(s.txs, poolTx{Step: "cleanup return native", Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
+			s.T().Logf("\t%s returned %s of %s to actor (kept %s for the return fee): %s", holders[i], back, balance, reserve, hash)
+		})
 	}
 
 	nd := uint8(s.NativeDecimals)
@@ -434,7 +468,7 @@ func (s *GatewaySuite) TearDownSuite() {
 	s.Require().NoError(err)
 	spenderAllowance, err := s.vd.BorrowAllowance(ctx, nil, NewBorrowAllowanceRequest(s.debt, s.owner, s.spender))
 	s.Require().NoError(err)
-	aAllowance, err = s.a.Allowance(ctx, nil, erc20.NewAllowanceRequest(s.aWrapped, s.owner, s.gateway))
+	aAllowance, err := s.a.Allowance(ctx, nil, erc20.NewAllowanceRequest(s.aWrapped, s.owner, s.gateway))
 	s.Require().NoError(err)
 	s.T().Logf("Flow")
 	s.T().Logf("\towner after cleanup: debt %s, aToken %s, borrow allowance to gateway %s and spender %s, aToken allowance to gateway %s", end.CurrentVariableDebt, end.CurrentATokenBalance, gatewayAllowance, spenderAllowance, aAllowance)
