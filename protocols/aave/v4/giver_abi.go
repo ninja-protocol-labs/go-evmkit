@@ -50,7 +50,7 @@ func DecodeSupplyOnBehalfOf(data []byte) (*ActionResult, error) {
 		return nil, fmt.Errorf("aavev4: decodeSupplyOnBehalfOf: %w", err)
 	}
 	if len(vals) != 2 {
-		return nil, fmt.Errorf("aavev4: decodeSupplyOnBehalfOf: expected 2 return values, got %d", len(vals))
+		return nil, fmt.Errorf("aavev4: decodeSupplyOnBehalfOf: %d return values, not 2", len(vals))
 	}
 
 	shares, ok := vals[0].(*big.Int)
@@ -81,7 +81,7 @@ func DecodeRepayOnBehalfOf(data []byte) (*ActionResult, error) {
 		return nil, fmt.Errorf("aavev4: decodeRepayOnBehalfOf: %w", err)
 	}
 	if len(vals) != 2 {
-		return nil, fmt.Errorf("aavev4: decodeRepayOnBehalfOf: expected 2 return values, got %d", len(vals))
+		return nil, fmt.Errorf("aavev4: decodeRepayOnBehalfOf: %d return values, not 2", len(vals))
 	}
 
 	shares, ok := vals[0].(*big.Int)

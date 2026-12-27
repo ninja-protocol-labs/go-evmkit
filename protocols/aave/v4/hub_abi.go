@@ -157,7 +157,7 @@ func DecodeGetAsset(data []byte) (*HubAsset, error) {
 		return nil, fmt.Errorf("aavev4: decodeGetAsset: %w", err)
 	}
 	if len(fields) != 17 {
-		return nil, fmt.Errorf("aavev4: decodeGetAsset: expected 17 fields, got %d", len(fields))
+		return nil, fmt.Errorf("aavev4: decodeGetAsset: %d fields, not 17", len(fields))
 	}
 
 	liquidity, ok := fields[0].(*big.Int)
@@ -266,7 +266,7 @@ func DecodeGetAssetConfig(data []byte) (*HubAssetConfig, error) {
 		return nil, fmt.Errorf("aavev4: decodeGetAssetConfig: %w", err)
 	}
 	if len(fields) != 4 {
-		return nil, fmt.Errorf("aavev4: decodeGetAssetConfig: expected 4 fields, got %d", len(fields))
+		return nil, fmt.Errorf("aavev4: decodeGetAssetConfig: %d fields, not 4", len(fields))
 	}
 
 	feeReceiver, ok := fields[0].(*types.Address)
@@ -346,7 +346,7 @@ func DecodeGetAssetUnderlyingAndDecimals(data []byte) (*UnderlyingAndDecimals, e
 		return nil, fmt.Errorf("aavev4: decodeGetAssetUnderlyingAndDecimals: %w", err)
 	}
 	if len(vals) != 2 {
-		return nil, fmt.Errorf("aavev4: decodeGetAssetUnderlyingAndDecimals: expected 2 return values, got %d", len(vals))
+		return nil, fmt.Errorf("aavev4: decodeGetAssetUnderlyingAndDecimals: %d return values, not 2", len(vals))
 	}
 
 	underlying, ok := vals[0].(*types.Address)
@@ -521,7 +521,7 @@ func DecodeGetAssetOwed(data []byte) (*Debt, error) {
 		return nil, fmt.Errorf("aavev4: decodeGetAssetOwed: %w", err)
 	}
 	if len(vals) != 2 {
-		return nil, fmt.Errorf("aavev4: decodeGetAssetOwed: expected 2 return values, got %d", len(vals))
+		return nil, fmt.Errorf("aavev4: decodeGetAssetOwed: %d return values, not 2", len(vals))
 	}
 
 	drawn, ok := vals[0].(*big.Int)
@@ -552,7 +552,7 @@ func DecodeGetAssetPremiumData(data []byte) (*PremiumData, error) {
 		return nil, fmt.Errorf("aavev4: decodeGetAssetPremiumData: %w", err)
 	}
 	if len(vals) != 2 {
-		return nil, fmt.Errorf("aavev4: decodeGetAssetPremiumData: expected 2 return values, got %d", len(vals))
+		return nil, fmt.Errorf("aavev4: decodeGetAssetPremiumData: %d return values, not 2", len(vals))
 	}
 
 	shares, ok := vals[0].(*big.Int)
@@ -691,7 +691,7 @@ func DecodeGetSpoke(data []byte) (*HubSpoke, error) {
 		return nil, fmt.Errorf("aavev4: decodeGetSpoke: %w", err)
 	}
 	if len(fields) != 10 {
-		return nil, fmt.Errorf("aavev4: decodeGetSpoke: expected 10 fields, got %d", len(fields))
+		return nil, fmt.Errorf("aavev4: decodeGetSpoke: %d fields, not 10", len(fields))
 	}
 
 	drawnShares, ok := fields[0].(*big.Int)
@@ -765,7 +765,7 @@ func DecodeGetSpokeConfig(data []byte) (*HubSpokeConfig, error) {
 		return nil, fmt.Errorf("aavev4: decodeGetSpokeConfig: %w", err)
 	}
 	if len(fields) != 5 {
-		return nil, fmt.Errorf("aavev4: decodeGetSpokeConfig: expected 5 fields, got %d", len(fields))
+		return nil, fmt.Errorf("aavev4: decodeGetSpokeConfig: %d fields, not 5", len(fields))
 	}
 
 	addCap, ok := fields[0].(*big.Int)
@@ -886,7 +886,7 @@ func DecodeGetSpokeOwed(data []byte) (*Debt, error) {
 		return nil, fmt.Errorf("aavev4: decodeGetSpokeOwed: %w", err)
 	}
 	if len(vals) != 2 {
-		return nil, fmt.Errorf("aavev4: decodeGetSpokeOwed: expected 2 return values, got %d", len(vals))
+		return nil, fmt.Errorf("aavev4: decodeGetSpokeOwed: %d return values, not 2", len(vals))
 	}
 
 	drawn, ok := vals[0].(*big.Int)
@@ -917,7 +917,7 @@ func DecodeGetSpokePremiumData(data []byte) (*PremiumData, error) {
 		return nil, fmt.Errorf("aavev4: decodeGetSpokePremiumData: %w", err)
 	}
 	if len(vals) != 2 {
-		return nil, fmt.Errorf("aavev4: decodeGetSpokePremiumData: expected 2 return values, got %d", len(vals))
+		return nil, fmt.Errorf("aavev4: decodeGetSpokePremiumData: %d return values, not 2", len(vals))
 	}
 
 	shares, ok := vals[0].(*big.Int)

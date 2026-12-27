@@ -97,7 +97,7 @@ func DecodeGetReservesPrices(data []byte) ([]*big.Int, error) {
 		return nil, fmt.Errorf("aavev4: decodeGetReservesPrices: %w", err)
 	}
 	if len(vals) != 1 {
-		return nil, fmt.Errorf("aavev4: decodeGetReservesPrices: expected 1 return value, got %d", len(vals))
+		return nil, fmt.Errorf("aavev4: decodeGetReservesPrices: %d return values, not 1", len(vals))
 	}
 	elems, ok := vals[0].([]any)
 	if !ok {

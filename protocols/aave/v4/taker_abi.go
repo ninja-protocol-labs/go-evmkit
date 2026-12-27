@@ -142,7 +142,7 @@ func DecodeWithdrawOnBehalfOf(data []byte) (*ActionResult, error) {
 		return nil, fmt.Errorf("aavev4: decodeWithdrawOnBehalfOf: %w", err)
 	}
 	if len(vals) != 2 {
-		return nil, fmt.Errorf("aavev4: decodeWithdrawOnBehalfOf: expected 2 return values, got %d", len(vals))
+		return nil, fmt.Errorf("aavev4: decodeWithdrawOnBehalfOf: %d return values, not 2", len(vals))
 	}
 
 	shares, ok := vals[0].(*big.Int)
@@ -173,7 +173,7 @@ func DecodeBorrowOnBehalfOf(data []byte) (*ActionResult, error) {
 		return nil, fmt.Errorf("aavev4: decodeBorrowOnBehalfOf: %w", err)
 	}
 	if len(vals) != 2 {
-		return nil, fmt.Errorf("aavev4: decodeBorrowOnBehalfOf: expected 2 return values, got %d", len(vals))
+		return nil, fmt.Errorf("aavev4: decodeBorrowOnBehalfOf: %d return values, not 2", len(vals))
 	}
 
 	shares, ok := vals[0].(*big.Int)

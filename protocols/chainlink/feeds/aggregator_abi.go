@@ -119,7 +119,7 @@ func DecodeGetRoundData(data []byte) (*RoundData, error) {
 		return nil, fmt.Errorf("chainlinkfeeds: decodeGetRoundData: %w", err)
 	}
 	if len(vals) != 5 {
-		return nil, fmt.Errorf("chainlinkfeeds: decodeGetRoundData: expected 5 return values, got %d", len(vals))
+		return nil, fmt.Errorf("chainlinkfeeds: decodeGetRoundData: %d return values, not 5", len(vals))
 	}
 	roundID, ok := vals[0].(*big.Int)
 	if !ok {
@@ -156,7 +156,7 @@ func DecodeLatestRoundData(data []byte) (*RoundData, error) {
 		return nil, fmt.Errorf("chainlinkfeeds: decodeLatestRoundData: %w", err)
 	}
 	if len(vals) != 5 {
-		return nil, fmt.Errorf("chainlinkfeeds: decodeLatestRoundData: expected 5 return values, got %d", len(vals))
+		return nil, fmt.Errorf("chainlinkfeeds: decodeLatestRoundData: %d return values, not 5", len(vals))
 	}
 	roundID, ok := vals[0].(*big.Int)
 	if !ok {
@@ -184,7 +184,7 @@ func DecodeLatestRoundData(data []byte) (*RoundData, error) {
 // DecodeSequencerStatus decodes a sequencer uptime feed's latestRoundData return of exactly 160 bytes and interprets it with NewSequencerStatus.
 func DecodeSequencerStatus(data []byte) (*SequencerStatus, error) {
 	if len(data) != roundDataSize {
-		return nil, fmt.Errorf("chainlinkfeeds: decodeSequencerStatus: %w: latestRoundData returned %d bytes, want %d", rpc.ErrInvalidResponse, len(data), roundDataSize)
+		return nil, fmt.Errorf("chainlinkfeeds: decodeSequencerStatus: %w: latestRoundData returned %d bytes, not %d", rpc.ErrInvalidResponse, len(data), roundDataSize)
 	}
 	round, err := DecodeLatestRoundData(data)
 	if err != nil {
@@ -290,7 +290,7 @@ func DecodePrices(proxies []types.Address, data []byte) ([]PriceResult, error) {
 		return nil, fmt.Errorf("chainlinkfeeds: decodePrices: %w: %w", rpc.ErrInvalidResponse, err)
 	}
 	if len(results) != 2*len(proxies) {
-		return nil, fmt.Errorf("chainlinkfeeds: decodePrices: %w: expected %d results, got %d", rpc.ErrInvalidResponse, 2*len(proxies), len(results))
+		return nil, fmt.Errorf("chainlinkfeeds: decodePrices: %w: %d results, not %d", rpc.ErrInvalidResponse, len(results), 2*len(proxies))
 	}
 
 	out := make([]PriceResult, len(proxies))
@@ -342,7 +342,7 @@ func DecodeLatestRoundDataBatch(proxies []types.Address, data []byte) ([]RoundRe
 		return nil, fmt.Errorf("chainlinkfeeds: decodeLatestRoundDataBatch: %w: %w", rpc.ErrInvalidResponse, err)
 	}
 	if len(results) != len(proxies) {
-		return nil, fmt.Errorf("chainlinkfeeds: decodeLatestRoundDataBatch: %w: expected %d results, got %d", rpc.ErrInvalidResponse, len(proxies), len(results))
+		return nil, fmt.Errorf("chainlinkfeeds: decodeLatestRoundDataBatch: %w: %d results, not %d", rpc.ErrInvalidResponse, len(results), len(proxies))
 	}
 
 	out := make([]RoundResult, len(proxies))
@@ -390,7 +390,7 @@ func DecodeGetRoundDataBatch(queries []RoundQuery, data []byte) ([]RoundResult, 
 		return nil, fmt.Errorf("chainlinkfeeds: decodeGetRoundDataBatch: %w: %w", rpc.ErrInvalidResponse, err)
 	}
 	if len(results) != len(queries) {
-		return nil, fmt.Errorf("chainlinkfeeds: decodeGetRoundDataBatch: %w: expected %d results, got %d", rpc.ErrInvalidResponse, len(queries), len(results))
+		return nil, fmt.Errorf("chainlinkfeeds: decodeGetRoundDataBatch: %w: %d results, not %d", rpc.ErrInvalidResponse, len(results), len(queries))
 	}
 
 	out := make([]RoundResult, len(queries))
@@ -441,7 +441,7 @@ func DecodeFeedMetadata(proxies []types.Address, data []byte) ([]FeedMetadata, e
 		return nil, fmt.Errorf("chainlinkfeeds: decodeFeedMetadata: %w: %w", rpc.ErrInvalidResponse, err)
 	}
 	if len(results) != 3*len(proxies) {
-		return nil, fmt.Errorf("chainlinkfeeds: decodeFeedMetadata: %w: expected %d results, got %d", rpc.ErrInvalidResponse, 3*len(proxies), len(results))
+		return nil, fmt.Errorf("chainlinkfeeds: decodeFeedMetadata: %w: %d results, not %d", rpc.ErrInvalidResponse, len(results), 3*len(proxies))
 	}
 
 	out := make([]FeedMetadata, len(proxies))
@@ -472,7 +472,7 @@ func decodeRoundResult(success bool, data []byte) (*RoundData, error) {
 		return nil, revertError(data)
 	}
 	if len(data) != roundDataSize {
-		return nil, fmt.Errorf("%w: latestRoundData returned %d bytes, want %d", rpc.ErrInvalidResponse, len(data), roundDataSize)
+		return nil, fmt.Errorf("%w: latestRoundData returned %d bytes, not %d", rpc.ErrInvalidResponse, len(data), roundDataSize)
 	}
 	round, err := DecodeLatestRoundData(data)
 	if err != nil {
@@ -490,7 +490,7 @@ func decodeGetRoundDataResult(success bool, data []byte, roundID *big.Int) (*Rou
 		return nil, revertError(data)
 	}
 	if len(data) != roundDataSize {
-		return nil, fmt.Errorf("%w: getRoundData returned %d bytes, want %d", rpc.ErrInvalidResponse, len(data), roundDataSize)
+		return nil, fmt.Errorf("%w: getRoundData returned %d bytes, not %d", rpc.ErrInvalidResponse, len(data), roundDataSize)
 	}
 	round, err := DecodeGetRoundData(data)
 	if err != nil {
@@ -500,7 +500,7 @@ func decodeGetRoundDataResult(success bool, data []byte, roundID *big.Int) (*Rou
 		return nil, fmt.Errorf("%w: round has zero updatedAt", ErrNoDataPresent)
 	}
 	if !ops.BigEq(round.RoundID, roundID) {
-		return nil, fmt.Errorf("%w: got round %s", ErrRoundMismatch, round.RoundID)
+		return nil, fmt.Errorf("%w: returned round %s", ErrRoundMismatch, round.RoundID)
 	}
 	return round, nil
 }
@@ -511,7 +511,7 @@ func decodeDecimalsResult(success bool, data []byte) (uint8, error) {
 		return 0, revertError(data)
 	}
 	if len(data) != decimalsSize {
-		return 0, fmt.Errorf("%w: decimals returned %d bytes, want %d", rpc.ErrInvalidResponse, len(data), decimalsSize)
+		return 0, fmt.Errorf("%w: decimals returned %d bytes, not %d", rpc.ErrInvalidResponse, len(data), decimalsSize)
 	}
 	d, err := DecodeDecimals(data)
 	if err != nil {
@@ -538,7 +538,7 @@ func decodeVersionResult(success bool, data []byte) (*big.Int, error) {
 		return nil, revertError(data)
 	}
 	if len(data) != versionSize {
-		return nil, fmt.Errorf("%w: version returned %d bytes, want %d", rpc.ErrInvalidResponse, len(data), versionSize)
+		return nil, fmt.Errorf("%w: version returned %d bytes, not %d", rpc.ErrInvalidResponse, len(data), versionSize)
 	}
 	v, err := DecodeVersion(data)
 	if err != nil {

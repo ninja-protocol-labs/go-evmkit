@@ -82,8 +82,7 @@ func DrawnIndex(asset *HubAsset, timestamp uint64) (*big.Int, error) {
 	return idx, nil
 }
 
-// UnrealizedFees returns AssetLogic.getUnrealizedFees: the liquidity fee share of the owed growth from the stored index to drawnIndex.
-// Owed is drawnShares*index + premiumRay + deficitRay, rounded up from ray at both indexes.
+// UnrealizedFees returns AssetLogic.getUnrealizedFees: the liquidity fee share of the owed growth from the stored index to drawnIndex, owed being drawnShares*index + premiumRay + deficitRay rounded up from ray at both.
 func UnrealizedFees(asset *HubAsset, drawnIndex *big.Int) (*big.Int, error) {
 	if asset == nil {
 		return nil, fmt.Errorf("aavev4: unrealizedFees: %w: asset is nil", core.ErrInvalidRequest)
@@ -185,8 +184,7 @@ func ToAssetsUp(shares, totalAssets, totalShares *big.Int) (*big.Int, error) {
 	return v, nil
 }
 
-// NewHubAssetState accrues asset to timestamp as the Hub's views do: getAssetDrawnIndex and getAddedAssets.
-// Added assets are liquidity + swept (uint120) + owed rounded up from ray - realized fees - unrealized fees.
+// NewHubAssetState accrues asset to timestamp like getAssetDrawnIndex and getAddedAssets, where added assets are liquidity + swept (uint120) + owed rounded up from ray - realized fees - unrealized fees.
 func NewHubAssetState(asset *HubAsset, timestamp uint64) (*HubAssetState, error) {
 	if asset == nil {
 		return nil, fmt.Errorf("aavev4: newHubAssetState: %w: asset is nil", core.ErrInvalidRequest)
@@ -281,8 +279,7 @@ func UserTotalDebt(position *UserPosition, drawnIndex *big.Int) (*big.Int, error
 	return t, nil
 }
 
-// CalculateUserAccountData returns getUserAccountData from the user's reserves, rounding collateral down and keeping debt at full precision like the Spoke.
-// Health factor is type(uint256).max without debt, and the risk premium weights collateral risk over the debt it covers, lowest risk first.
+// CalculateUserAccountData returns getUserAccountData from the user's reserves like the Spoke: collateral rounded down, debt at full precision, health factor max without debt and risk premium weighted lowest risk first.
 func CalculateUserAccountData(reserves []AccountReserve) (*UserAccountData, error) {
 	for i := range reserves {
 		if err := (&reserves[i]).Validate(); err != nil {
@@ -387,8 +384,7 @@ func LiquidationBonus(cfg *LiquidationConfig, maxLiquidationBonus uint32, health
 	return t.Add(t, mn), nil
 }
 
-// CalculateLiquidationAmounts returns LiquidationLogic._calculateLiquidationAmounts: debt to the target health factor capped by DebtToCover, the collateral it buys at the bonus, and the dust rules.
-// It fails with ErrMustNotLeaveDust when DebtToCover cannot pay the debt the dust rules force, and with ErrMathReverts where the Spoke's math reverts.
+// CalculateLiquidationAmounts returns LiquidationLogic._calculateLiquidationAmounts, failing with ErrMustNotLeaveDust when DebtToCover cannot pay the debt the dust rules force and ErrMathReverts where the Spoke's math reverts.
 func CalculateLiquidationAmounts(p *LiquidationAmountsParams) (*LiquidationAmounts, error) {
 	if p == nil {
 		return nil, fmt.Errorf("aavev4: liquidationAmounts: %w: params are nil", core.ErrInvalidRequest)

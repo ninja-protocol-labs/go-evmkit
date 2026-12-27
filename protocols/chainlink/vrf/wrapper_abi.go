@@ -138,7 +138,7 @@ func DecodeWrapperGetConfig(data []byte) (*WrapperConfig, error) {
 		return nil, fmt.Errorf("vrf: decodeWrapperGetConfig: %w", err)
 	}
 	if len(vals) != 12 {
-		return nil, fmt.Errorf("vrf: decodeWrapperGetConfig: expected 12 return values, got %d", len(vals))
+		return nil, fmt.Errorf("vrf: decodeWrapperGetConfig: %d return values, not 12", len(vals))
 	}
 
 	fallback, ok := vals[0].(*big.Int)
@@ -209,7 +209,7 @@ func DecodeGetCallback(data []byte) (*Callback, error) {
 		return nil, fmt.Errorf("vrf: decodeGetCallback: %w", err)
 	}
 	if len(vals) != 3 {
-		return nil, fmt.Errorf("vrf: decodeGetCallback: expected 3 return values, got %d", len(vals))
+		return nil, fmt.Errorf("vrf: decodeGetCallback: %d return values, not 3", len(vals))
 	}
 
 	addr, ok := vals[0].(*types.Address)

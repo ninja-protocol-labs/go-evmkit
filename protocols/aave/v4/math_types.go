@@ -131,8 +131,7 @@ func (r *AccountReserve) Validate() error {
 	return nil
 }
 
-// LiquidationAmountsParams is the input of LiquidationLogic._calculateLiquidationAmounts, read from the Spoke, the oracle and the accrued collateral Hub asset.
-// DrawnShares, PremiumDebtRay and DrawnIndex are the debt position's components, and Config and Dynamic are the liquidation config and the collateral's config at the user's key.
+// LiquidationAmountsParams is LiquidationLogic._calculateLiquidationAmounts' input from the Spoke, oracle and accrued collateral Hub asset; Config and Dynamic are the liquidation config and the collateral config at the user's key.
 type LiquidationAmountsParams struct {
 	Collateral         *HubAssetState
 	SuppliedShares     *big.Int

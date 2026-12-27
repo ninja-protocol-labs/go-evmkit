@@ -222,8 +222,7 @@ func (w *CoordinatorWriter) AcceptSubscriptionOwnerTransfer(ctx context.Context,
 	return signed, nil
 }
 
-// RequestRandomWords requests random words for opts.Signer, which must be a consumer of req.SubID and is called back with rawFulfillRandomWords.
-// A signer without code makes every fulfillment revert, so the request stays pending and blocks removeConsumer and cancelSubscription.
+// RequestRandomWords requests words for opts.Signer, a consumer of req.SubID called back with rawFulfillRandomWords; a signer without code leaves the request pending and blocks removeConsumer and cancelSubscription.
 func (w *CoordinatorWriter) RequestRandomWords(ctx context.Context, opts *bind.TransactOptions, req *RandomWordsRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("vrf: requestRandomWords: %w", err)

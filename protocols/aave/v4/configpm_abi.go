@@ -68,7 +68,7 @@ func DecodeConfigPermissions(data []byte) (*ConfigPermissions, error) {
 		return nil, fmt.Errorf("aavev4: decodeConfigPermissions: %w", err)
 	}
 	if len(fields) != 3 {
-		return nil, fmt.Errorf("aavev4: decodeConfigPermissions: expected 3 fields, got %d", len(fields))
+		return nil, fmt.Errorf("aavev4: decodeConfigPermissions: %d fields, not 3", len(fields))
 	}
 
 	canSetUsingAsCollateral, ok := fields[0].(bool)

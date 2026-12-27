@@ -45,7 +45,7 @@ func DecodeSupplyWithSig(data []byte) (*ActionResult, error) {
 		return nil, fmt.Errorf("aavev4: decodeSupplyWithSig: %w", err)
 	}
 	if len(vals) != 2 {
-		return nil, fmt.Errorf("aavev4: decodeSupplyWithSig: expected 2 return values, got %d", len(vals))
+		return nil, fmt.Errorf("aavev4: decodeSupplyWithSig: %d return values, not 2", len(vals))
 	}
 
 	shares, ok := vals[0].(*big.Int)
@@ -80,7 +80,7 @@ func DecodeWithdrawWithSig(data []byte) (*ActionResult, error) {
 		return nil, fmt.Errorf("aavev4: decodeWithdrawWithSig: %w", err)
 	}
 	if len(vals) != 2 {
-		return nil, fmt.Errorf("aavev4: decodeWithdrawWithSig: expected 2 return values, got %d", len(vals))
+		return nil, fmt.Errorf("aavev4: decodeWithdrawWithSig: %d return values, not 2", len(vals))
 	}
 
 	shares, ok := vals[0].(*big.Int)
@@ -115,7 +115,7 @@ func DecodeBorrowWithSig(data []byte) (*ActionResult, error) {
 		return nil, fmt.Errorf("aavev4: decodeBorrowWithSig: %w", err)
 	}
 	if len(vals) != 2 {
-		return nil, fmt.Errorf("aavev4: decodeBorrowWithSig: expected 2 return values, got %d", len(vals))
+		return nil, fmt.Errorf("aavev4: decodeBorrowWithSig: %d return values, not 2", len(vals))
 	}
 
 	shares, ok := vals[0].(*big.Int)
@@ -150,7 +150,7 @@ func DecodeRepayWithSig(data []byte) (*ActionResult, error) {
 		return nil, fmt.Errorf("aavev4: decodeRepayWithSig: %w", err)
 	}
 	if len(vals) != 2 {
-		return nil, fmt.Errorf("aavev4: decodeRepayWithSig: expected 2 return values, got %d", len(vals))
+		return nil, fmt.Errorf("aavev4: decodeRepayWithSig: %d return values, not 2", len(vals))
 	}
 
 	shares, ok := vals[0].(*big.Int)
