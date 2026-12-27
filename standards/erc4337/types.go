@@ -984,6 +984,8 @@ type GasEstimate struct {
 	PreVerificationGas   *big.Int
 	VerificationGasLimit *big.Int
 	CallGasLimit         *big.Int
+	// VerificationGasUsed is the verification gas PreVerificationGas assumed was used, 0 unless the request measured it.
+	VerificationGasUsed uint64
 }
 
 func NewGasEstimate(preVerificationGas, verificationGasLimit, callGasLimit *big.Int) *GasEstimate {
@@ -1048,6 +1050,7 @@ func (c *PreVerificationGasConfig) Validate() error {
 }
 
 // EstimatePreVerificationGas ports the reference bundler's PreVerificationGasCalculator, where authorization adds the outer tx's EIP-7702 authorization cost.
+// Under EIP-7623, gas the op is assumed to use lowers the calldata floor top-up, so verificationGasUsed 0 gives the largest, worst-case value.
 func EstimatePreVerificationGas(op *UserOperation, cfg *PreVerificationGasConfig, verificationGasUsed uint64, authorization bool) (*big.Int, error) {
 	if err := cfg.Validate(); err != nil {
 		return nil, fmt.Errorf("erc4337: estimatePreVerificationGas: config: %w", err)
@@ -1214,6 +1217,8 @@ type EstimateUserOperationGasRequest struct {
 	Authorization bool
 	// Version picks the EntryPointSimulations code, and zero is V08.
 	Version Version
+	// VerificationGasUsed is a measured verification gas used for the EIP-7623 floor, and 0 assumes none for the worst-case preVerificationGas.
+	VerificationGasUsed uint64
 }
 
 func NewEstimateUserOperationGasRequest(contract *types.Address, op *UserOperation, config *PreVerificationGasConfig, authorization bool) *EstimateUserOperationGasRequest {

@@ -1022,3 +1022,29 @@ func TestRequestsRejectOutOfRangeAmounts(t *testing.T) {
 		require.NoError(t, tc.build(top).Validate(), tc.msg)
 	}
 }
+
+func TestEstimatePreVerificationGasVerificationGasUsed(t *testing.T) {
+	signature := make([]byte, 65)
+	signature[31], signature[63], signature[64] = 1, 1, 27
+	op := &UserOperation{
+		Sender:               types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"),
+		Nonce:                big.NewInt(0),
+		CallData:             bytes.Repeat([]byte{0x11}, 4096),
+		VerificationGasLimit: big.NewInt(149395),
+		CallGasLimit:         big.NewInt(4005),
+		PreVerificationGas:   big.NewInt(21000),
+		MaxFeePerGas:         big.NewInt(2000000000),
+		MaxPriorityFeePerGas: big.NewInt(1000000000),
+		Signature:            signature,
+	}
+
+	v0, err := EstimatePreVerificationGas(op, DefaultPreVerificationGasConfig(), 0, false)
+	require.NoError(t, err)
+	v50k, err := EstimatePreVerificationGas(op, DefaultPreVerificationGasConfig(), 50000, false)
+	require.NoError(t, err)
+	v100k, err := EstimatePreVerificationGas(op, DefaultPreVerificationGasConfig(), 100000, false)
+	require.NoError(t, err)
+	require.Equal(t, "192190", v0.String())
+	require.Equal(t, "142190", v50k.String())
+	require.Equal(t, "107942", v100k.String())
+}

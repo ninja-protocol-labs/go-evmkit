@@ -33,7 +33,7 @@ func TestWaitForReceiptRejectsReceiptForAnotherTx(t *testing.T) {
 	receipt, err := WaitForReceipt(t.Context(), rpc.NewClient(srv.URL), want, time.Millisecond, time.Second)
 	require.Nil(t, receipt)
 	require.ErrorIs(t, err, ErrReceiptHashMismatch)
-	require.EqualError(t, err, "tx: receipt is for a different transaction: got "+other.String()+", want "+want.String())
+	require.EqualError(t, err, "tx: receipt is for a different transaction: receipt hash "+other.String()+", not "+want.String())
 	require.Equal(t, []string{want.String()}, params)
 }
 

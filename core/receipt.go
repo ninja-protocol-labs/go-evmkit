@@ -56,7 +56,7 @@ func (r *Receipt) Mined() bool {
 	return r != nil && r.TxHash != nil
 }
 
-// Success reports whether r is mined with status 0x1.
+// Success reports whether r is mined with status 0x1, which says nothing about finality: a reorg can still drop the receipt.
 func (r *Receipt) Success() bool {
 	return r.Mined() && r.Status
 }
