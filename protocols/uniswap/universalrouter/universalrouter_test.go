@@ -1375,8 +1375,8 @@ func (s *UniversalRouterSuite) Test15SweepTokenMinimumMapsInsufficientToken() {
 	s.Require().NotErrorIs(err, ErrUnknown)
 
 	allowRevertErr := s.universalRouter.CallExecute(s.T().Context(), bind.NewCallOptions().WithFrom(s.from), NewExecuteRequest(s.router, NewPlanner().AppendAllowRevert(NewSweepInput(s.currency1, MsgSender(), huge)), nil, nil))
-	s.Require().ErrorIs(allowRevertErr, ErrInsufficientToken, "SWEEP reverts inside dispatch, so the allow-revert flag cannot absorb it")
-	s.Require().NotErrorIs(allowRevertErr, ErrExecutionFailed)
+	s.Require().ErrorIs(allowRevertErr, bind.ErrInvalidRequest)
+	s.Require().ErrorContains(allowRevertErr, "steps[0] SWEEP ignores allow-revert")
 
 	overflowErr := s.universalRouter.CallExecute(s.T().Context(), bind.NewCallOptions().WithFrom(s.from), NewExecuteRequest(s.router, NewPlanner().Append(NewSweepInput(s.currency1, MsgSender(), new(big.Int).Lsh(big.NewInt(1), 200))), nil, nil))
 	s.Require().ErrorIs(overflowErr, bind.ErrInvalidRequest)

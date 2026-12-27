@@ -387,7 +387,7 @@ func FuzzDecodeInputDoesNotPanic(f *testing.F) {
 
 // go test -run '^$' -fuzz '^FuzzDecodeExecuteCallDoesNotPanic$' -fuzztime=10s ./protocols/uniswap/universalrouter
 func FuzzDecodeExecuteCallDoesNotPanic(f *testing.F) {
-	commands, inputs, err := NewPlanner().Append(NewWrapETHInput(AddressThis(), ContractBalance())).AppendAllowRevert(NewSweepInput(testTokenA, MsgSender(), big.NewInt(0))).Encode()
+	commands, inputs, err := NewPlanner().Append(NewWrapETHInput(AddressThis(), ContractBalance())).AppendAllowRevert(NewBalanceCheckERC20Input(testTokenC, testTokenA, big.NewInt(0))).Encode()
 	require.NoError(f, err)
 	plain, err := EncodeExecute(commands, inputs)
 	require.NoError(f, err)
@@ -461,7 +461,7 @@ func FuzzPlanRoundTripThroughExecute(f *testing.F) {
 					continue
 				}
 			}
-			if op&0x80 != 0 {
+			if op&0x80 != 0 && input.Command().SupportsAllowRevert() {
 				current.AppendAllowRevert(input)
 			} else {
 				current.Append(input)

@@ -32,7 +32,7 @@ var (
 )
 
 func TestCallExecuteSendsCalldataValueAndBlock(t *testing.T) {
-	plan := NewPlanner().Append(NewWrapETHInput(AddressThis(), ContractBalance())).AppendAllowRevert(NewSweepInput(testTokenA, MsgSender(), big.NewInt(1)))
+	plan := NewPlanner().Append(NewWrapETHInput(AddressThis(), ContractBalance())).AppendAllowRevert(NewBalanceCheckERC20Input(testTokenC, testTokenA, big.NewInt(1)))
 	commands, inputs, err := plan.Encode()
 	require.NoError(t, err)
 	withoutDeadline, err := EncodeExecute(commands, inputs)

@@ -41,7 +41,7 @@ func (p *Planner) Append(input Input) *Planner {
 	return p
 }
 
-// AppendAllowRevert appends input with the allow-revert flag, which only Permit2 permits, BALANCE_CHECK_ERC20, position manager calls, V4_INITIALIZE_POOL and EXECUTE_SUB_PLAN honour, so wrap any other command in AppendSubPlan(sub, true).
+// AppendAllowRevert appends input with the allow-revert flag, which only commands with SupportsAllowRevert obey and Validate rejects on the rest, so wrap those in AppendSubPlan(sub, true).
 func (p *Planner) AppendAllowRevert(input Input) *Planner {
 	p.Steps = append(p.Steps, *NewStep(input, true))
 	return p
@@ -133,7 +133,7 @@ func (p *Planner) Has(cmd Command) bool {
 	return slices.Contains(p.Commands(), cmd)
 }
 
-// Validate checks every step's input, reporting the first failure with its index and command.
+// Validate checks every step's input and rejects the allow-revert flag on a command without SupportsAllowRevert, reporting the first failure with its index and command.
 func (p *Planner) Validate() error {
 	if p == nil {
 		return fmt.Errorf("%w: plan is nil", bind.ErrInvalidRequest)
@@ -150,6 +150,10 @@ func (p *Planner) Validate() error {
 
 		if err := s.Input.Validate(); err != nil {
 			return fmt.Errorf("steps[%d] %s: %w", i, s.Input.Command(), err)
+		}
+
+		if s.AllowRevert && !s.Input.Command().SupportsAllowRevert() {
+			return fmt.Errorf("%w: steps[%d] %s ignores allow-revert, so wrap it in AppendSubPlan(sub, true)", bind.ErrInvalidRequest, i, s.Input.Command())
 		}
 	}
 
