@@ -1,0 +1,137 @@
+package vrf
+
+import (
+	"math/big"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/types"
+)
+
+func TestCoordinatorRequestsValidate(t *testing.T) {
+	coord := types.MustNewAddressFromHex("0x5C210eF41CD1a72de73bF76eC39637bB0d3d7BEE")
+	token := types.MustNewAddressFromHex("0xE4aB69C077896252FAFBD49EFD26B5D171A32410")
+	user := types.MustNewAddressFromHex("0x833e1D0b8Bc979D49d57b65dCF18364694B16D52")
+	key := types.MustNewHashFromHex("0x9e1344a1247c8a1785d0a4681a27152bffdb43666ae5bf7d14d24a5efd44bf71")
+	zero := types.NewAddressFromBytes(nil)
+	sub := big.NewInt(7)
+	one := big.NewInt(1)
+	wide := new(big.Int).Lsh(big.NewInt(1), 256)
+	wide96 := new(big.Int).Lsh(big.NewInt(1), 96)
+
+	require.NoError(t, NewCoordinatorRequest(coord).Validate())
+	require.EqualError(t, (*CoordinatorRequest)(nil).Validate(), "invalid request: request is nil")
+	require.EqualError(t, NewCoordinatorRequest(nil).Validate(), "invalid request: contract is nil")
+	require.EqualError(t, NewCoordinatorRequest(zero).Validate(), "invalid request: contract is the zero address")
+
+	require.NoError(t, NewSubscriptionRequest(coord, sub).Validate())
+	require.EqualError(t, (*SubscriptionRequest)(nil).Validate(), "invalid request: request is nil")
+	require.EqualError(t, NewSubscriptionRequest(nil, sub).Validate(), "invalid request: contract is nil")
+	require.EqualError(t, NewSubscriptionRequest(zero, sub).Validate(), "invalid request: contract is the zero address")
+	require.EqualError(t, NewSubscriptionRequest(coord, nil).Validate(), "invalid request: subId is nil")
+	require.EqualError(t, NewSubscriptionRequest(coord, wide).Validate(), "invalid request: subId is out of uint256 range")
+	require.EqualError(t, NewSubscriptionRequest(coord, big.NewInt(-1)).Validate(), "invalid request: subId is out of uint256 range")
+
+	require.NoError(t, NewActiveSubscriptionIDsRequest(coord, big.NewInt(0), big.NewInt(0)).Validate())
+	require.EqualError(t, (*ActiveSubscriptionIDsRequest)(nil).Validate(), "invalid request: request is nil")
+	require.EqualError(t, NewActiveSubscriptionIDsRequest(nil, one, one).Validate(), "invalid request: contract is nil")
+	require.EqualError(t, NewActiveSubscriptionIDsRequest(zero, one, one).Validate(), "invalid request: contract is the zero address")
+	require.EqualError(t, NewActiveSubscriptionIDsRequest(coord, nil, one).Validate(), "invalid request: startIndex is nil")
+	require.EqualError(t, NewActiveSubscriptionIDsRequest(coord, wide, one).Validate(), "invalid request: startIndex is out of uint256 range")
+	require.EqualError(t, NewActiveSubscriptionIDsRequest(coord, one, nil).Validate(), "invalid request: maxCount is nil")
+	require.EqualError(t, NewActiveSubscriptionIDsRequest(coord, one, big.NewInt(-1)).Validate(), "invalid request: maxCount is out of uint256 range")
+
+	require.NoError(t, NewProvingKeyRequest(coord, key).Validate())
+	require.EqualError(t, (*ProvingKeyRequest)(nil).Validate(), "invalid request: request is nil")
+	require.EqualError(t, NewProvingKeyRequest(nil, key).Validate(), "invalid request: contract is nil")
+	require.EqualError(t, NewProvingKeyRequest(zero, key).Validate(), "invalid request: contract is the zero address")
+	require.EqualError(t, NewProvingKeyRequest(coord, nil).Validate(), "invalid request: keyHash is nil")
+
+	require.NoError(t, NewProvingKeyHashRequest(coord, big.NewInt(0)).Validate())
+	require.EqualError(t, (*ProvingKeyHashRequest)(nil).Validate(), "invalid request: request is nil")
+	require.EqualError(t, NewProvingKeyHashRequest(nil, one).Validate(), "invalid request: contract is nil")
+	require.EqualError(t, NewProvingKeyHashRequest(zero, one).Validate(), "invalid request: contract is the zero address")
+	require.EqualError(t, NewProvingKeyHashRequest(coord, nil).Validate(), "invalid request: index is nil")
+	require.EqualError(t, NewProvingKeyHashRequest(coord, wide).Validate(), "invalid request: index is out of uint256 range")
+
+	require.NoError(t, NewRequestIDRequest(coord, one).Validate())
+	require.EqualError(t, (*RequestIDRequest)(nil).Validate(), "invalid request: request is nil")
+	require.EqualError(t, NewRequestIDRequest(nil, one).Validate(), "invalid request: contract is nil")
+	require.EqualError(t, NewRequestIDRequest(zero, one).Validate(), "invalid request: contract is the zero address")
+	require.EqualError(t, NewRequestIDRequest(coord, nil).Validate(), "invalid request: requestId is nil")
+	require.EqualError(t, NewRequestIDRequest(coord, wide).Validate(), "invalid request: requestId is out of uint256 range")
+
+	require.NoError(t, NewFundSubscriptionWithNativeRequest(coord, sub, new(big.Int).Sub(wide96, one)).Validate())
+	require.NoError(t, NewFundSubscriptionWithNativeRequest(coord, sub, big.NewInt(0)).Validate())
+	require.EqualError(t, (*FundSubscriptionWithNativeRequest)(nil).Validate(), "invalid request: request is nil")
+	require.EqualError(t, NewFundSubscriptionWithNativeRequest(nil, sub, one).Validate(), "invalid request: contract is nil")
+	require.EqualError(t, NewFundSubscriptionWithNativeRequest(zero, sub, one).Validate(), "invalid request: contract is the zero address")
+	require.EqualError(t, NewFundSubscriptionWithNativeRequest(coord, nil, one).Validate(), "invalid request: subId is nil")
+	require.EqualError(t, NewFundSubscriptionWithNativeRequest(coord, wide, one).Validate(), "invalid request: subId is out of uint256 range")
+	require.EqualError(t, NewFundSubscriptionWithNativeRequest(coord, sub, nil).Validate(), "invalid request: amount is nil")
+	require.EqualError(t, NewFundSubscriptionWithNativeRequest(coord, sub, wide96).Validate(), "invalid request: amount is out of uint96 range")
+	require.EqualError(t, NewFundSubscriptionWithNativeRequest(coord, sub, big.NewInt(-1)).Validate(), "invalid request: amount is out of uint96 range")
+
+	require.NoError(t, NewFundSubscriptionWithLinkRequest(coord, token, sub, one).Validate())
+	require.EqualError(t, (*FundSubscriptionWithLinkRequest)(nil).Validate(), "invalid request: request is nil")
+	require.EqualError(t, NewFundSubscriptionWithLinkRequest(nil, token, sub, one).Validate(), "invalid request: contract is nil")
+	require.EqualError(t, NewFundSubscriptionWithLinkRequest(zero, token, sub, one).Validate(), "invalid request: contract is the zero address")
+	require.EqualError(t, NewFundSubscriptionWithLinkRequest(coord, nil, sub, one).Validate(), "invalid request: token is nil")
+	require.EqualError(t, NewFundSubscriptionWithLinkRequest(coord, zero, sub, one).Validate(), "invalid request: token is the zero address")
+	require.EqualError(t, NewFundSubscriptionWithLinkRequest(coord, token, nil, one).Validate(), "invalid request: subId is nil")
+	require.EqualError(t, NewFundSubscriptionWithLinkRequest(coord, token, wide, one).Validate(), "invalid request: subId is out of uint256 range")
+	require.EqualError(t, NewFundSubscriptionWithLinkRequest(coord, token, sub, nil).Validate(), "invalid request: amount is nil")
+	require.EqualError(t, NewFundSubscriptionWithLinkRequest(coord, token, sub, wide96).Validate(), "invalid request: amount is out of uint96 range")
+
+	require.NoError(t, NewConsumerRequest(coord, sub, user).Validate())
+	require.NoError(t, NewConsumerRequest(coord, sub, zero).Validate())
+	require.EqualError(t, (*ConsumerRequest)(nil).Validate(), "invalid request: request is nil")
+	require.EqualError(t, NewConsumerRequest(nil, sub, user).Validate(), "invalid request: contract is nil")
+	require.EqualError(t, NewConsumerRequest(zero, sub, user).Validate(), "invalid request: contract is the zero address")
+	require.EqualError(t, NewConsumerRequest(coord, nil, user).Validate(), "invalid request: subId is nil")
+	require.EqualError(t, NewConsumerRequest(coord, wide, user).Validate(), "invalid request: subId is out of uint256 range")
+	require.EqualError(t, NewConsumerRequest(coord, sub, nil).Validate(), "invalid request: consumer is nil")
+
+	require.NoError(t, NewCancelSubscriptionRequest(coord, sub, user).Validate())
+	require.EqualError(t, (*CancelSubscriptionRequest)(nil).Validate(), "invalid request: request is nil")
+	require.EqualError(t, NewCancelSubscriptionRequest(nil, sub, user).Validate(), "invalid request: contract is nil")
+	require.EqualError(t, NewCancelSubscriptionRequest(zero, sub, user).Validate(), "invalid request: contract is the zero address")
+	require.EqualError(t, NewCancelSubscriptionRequest(coord, nil, user).Validate(), "invalid request: subId is nil")
+	require.EqualError(t, NewCancelSubscriptionRequest(coord, wide, user).Validate(), "invalid request: subId is out of uint256 range")
+	require.EqualError(t, NewCancelSubscriptionRequest(coord, sub, nil).Validate(), "invalid request: to is nil")
+	require.EqualError(t, NewCancelSubscriptionRequest(coord, sub, zero).Validate(), "invalid request: to is the zero address")
+
+	require.NoError(t, NewSubscriptionOwnerTransferRequest(coord, sub, user).Validate())
+	require.EqualError(t, (*SubscriptionOwnerTransferRequest)(nil).Validate(), "invalid request: request is nil")
+	require.EqualError(t, NewSubscriptionOwnerTransferRequest(nil, sub, user).Validate(), "invalid request: contract is nil")
+	require.EqualError(t, NewSubscriptionOwnerTransferRequest(zero, sub, user).Validate(), "invalid request: contract is the zero address")
+	require.EqualError(t, NewSubscriptionOwnerTransferRequest(coord, nil, user).Validate(), "invalid request: subId is nil")
+	require.EqualError(t, NewSubscriptionOwnerTransferRequest(coord, wide, user).Validate(), "invalid request: subId is out of uint256 range")
+	require.EqualError(t, NewSubscriptionOwnerTransferRequest(coord, sub, nil).Validate(), "invalid request: newOwner is nil")
+
+	require.NoError(t, NewRandomWordsRequest(coord, key, sub, MaxRequestConfirmations, 2_500_000, MaxNumWords, true).Validate())
+	require.EqualError(t, (*RandomWordsRequest)(nil).Validate(), "invalid request: request is nil")
+	require.EqualError(t, NewRandomWordsRequest(nil, key, sub, 3, 1, 1, false).Validate(), "invalid request: contract is nil")
+	require.EqualError(t, NewRandomWordsRequest(zero, key, sub, 3, 1, 1, false).Validate(), "invalid request: contract is the zero address")
+	require.EqualError(t, NewRandomWordsRequest(coord, nil, sub, 3, 1, 1, false).Validate(), "invalid request: keyHash is nil")
+	require.EqualError(t, NewRandomWordsRequest(coord, key, nil, 3, 1, 1, false).Validate(), "invalid request: subId is nil")
+	require.EqualError(t, NewRandomWordsRequest(coord, key, wide, 3, 1, 1, false).Validate(), "invalid request: subId is out of uint256 range")
+	err := NewRandomWordsRequest(coord, key, sub, MaxRequestConfirmations+1, 1, 1, false).Validate()
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.ErrorIs(t, err, ErrInvalidRequestConfirmations)
+	require.EqualError(t, err, "invalid request: invalid request confirmations: requestConfirmations 201 is above 200")
+	err = NewRandomWordsRequest(coord, key, sub, 3, 1, MaxNumWords+1, false).Validate()
+	require.ErrorIs(t, err, ErrNumWordsTooBig)
+	require.EqualError(t, err, "invalid request: num words too big: numWords 501 is above 500")
+
+	require.NoError(t, NewMigrateRequest(coord, sub, user).Validate())
+	require.EqualError(t, (*MigrateRequest)(nil).Validate(), "invalid request: request is nil")
+	require.EqualError(t, NewMigrateRequest(nil, sub, user).Validate(), "invalid request: contract is nil")
+	require.EqualError(t, NewMigrateRequest(zero, sub, user).Validate(), "invalid request: contract is the zero address")
+	require.EqualError(t, NewMigrateRequest(coord, nil, user).Validate(), "invalid request: subId is nil")
+	require.EqualError(t, NewMigrateRequest(coord, wide, user).Validate(), "invalid request: subId is out of uint256 range")
+	require.EqualError(t, NewMigrateRequest(coord, sub, nil).Validate(), "invalid request: newCoordinator is nil")
+	require.EqualError(t, NewMigrateRequest(coord, sub, zero).Validate(), "invalid request: newCoordinator is the zero address")
+}

@@ -43,6 +43,10 @@ packages:
     interfaces:
       ILinkToken:
       ILinkTokenWriter:
+  github.com/ninja-protocol-labs/go-evmkit/protocols/chainlink/vrf:
+    config:
+      all: true
+      filename: "{{.InterfaceName | lower}}.go"
   github.com/ninja-protocol-labs/go-evmkit/protocols/ens/defaultreverseregistrar:
     config:
       all: true
