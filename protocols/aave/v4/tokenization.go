@@ -4,7 +4,6 @@ import (
 	"errors"
 
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
-	"github.com/ninja-protocol-labs/go-evmkit/standards/erc20"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc2612"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc4626"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc5267"
@@ -22,7 +21,7 @@ type ITokenizationSpoke interface {
 	ITokenizationSpokeWriter
 }
 
-// TokenizationSpoke calls an Aave V4 TokenizationSpoke over a Client, so build it with NewTokenizationSpoke and do not replace its embedded clients.
+// TokenizationSpoke calls an Aave V4 TokenizationSpoke over a Client, its deposit, mint, withdraw and redeem coming from the V4 reader and writer, so build it with NewTokenizationSpoke and do not replace its embedded clients.
 type TokenizationSpoke struct {
 	*erc4626.ERC4626
 	*erc2612.ERC2612Reader
@@ -44,13 +43,13 @@ func NewTokenizationSpoke(c rpc.Client) *TokenizationSpoke {
 	}
 }
 
-// mapTokenizationRevertError maps Hub and intent errors first, then the ERC-20 errors of the shares or the asset.
+// mapTokenizationRevertError maps Hub and intent errors first, then the ERC-4626 and ERC-20 errors of the shares or the asset.
 func mapTokenizationRevertError(err error) error {
 	mapped := MapRevertError(err)
 	if !errors.Is(mapped, ErrUnknown) {
 		return mapped
 	}
-	if fallback := erc20.MapRevertError(err); !errors.Is(fallback, erc20.ErrUnknown) {
+	if fallback := erc4626.MapRevertError(err); !errors.Is(fallback, erc4626.ErrUnknown) {
 		return fallback
 	}
 

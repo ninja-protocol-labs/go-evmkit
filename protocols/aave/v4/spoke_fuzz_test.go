@@ -15,13 +15,16 @@ func FuzzDecodeSpokeTuplesNeverPanic(f *testing.F) {
 	f.Add(make([]byte, 224))
 	f.Add(append(make([]byte, 64), 0xff))
 	f.Add([]byte{0x01})
+	seed := make([]byte, 224)
+	seed[127], seed[191] = 0x30, 0x03
+	f.Add(seed)
 
 	f.Fuzz(func(t *testing.T, data []byte) {
 		reserve, err := DecodeGetReserve(data)
 		if err == nil {
 			require.GreaterOrEqual(t, len(data), 224)
-			require.Equal(t, data[107], reserve.Decimals)
-			require.Equal(t, data[171], reserve.Flags)
+			require.Equal(t, data[127], reserve.Decimals)
+			require.Equal(t, data[191], reserve.Flags)
 		}
 		position, err := DecodeGetUserPosition(data)
 		if err == nil {

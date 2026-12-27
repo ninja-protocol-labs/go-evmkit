@@ -9,6 +9,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc4626"
 )
 
 var _ ITokenizationSpokeReader = (*TokenizationSpokeReader)(nil)
@@ -30,6 +31,10 @@ type ITokenizationSpokeReader interface {
 	CallWithdrawWithSig(ctx context.Context, opts *bind.CallOptions, req *TokenizedWithdrawWithSigRequest) (*big.Int, error)
 	CallRedeemWithSig(ctx context.Context, opts *bind.CallOptions, req *TokenizedRedeemWithSigRequest) (*big.Int, error)
 	CallDepositWithPermit(ctx context.Context, opts *bind.CallOptions, req *DepositWithPermitRequest) (*big.Int, error)
+	CallDeposit(ctx context.Context, opts *bind.CallOptions, req *erc4626.DepositRequest) (*big.Int, error)
+	CallMint(ctx context.Context, opts *bind.CallOptions, req *erc4626.MintRequest) (*big.Int, error)
+	CallWithdraw(ctx context.Context, opts *bind.CallOptions, req *erc4626.WithdrawRequest) (*big.Int, error)
+	CallRedeem(ctx context.Context, opts *bind.CallOptions, req *erc4626.RedeemRequest) (*big.Int, error)
 }
 
 // TokenizationSpokeReader reads an Aave V4 TokenizationSpoke over a Client.
@@ -350,13 +355,17 @@ func (r *TokenizationSpokeReader) CallRedeemWithSig(ctx context.Context, opts *b
 	return out, nil
 }
 
-// CallDepositWithPermit simulates depositWithPermit from opts.From and returns the shares it would mint.
+// CallDepositWithPermit simulates depositWithPermit from opts.From, which is required as the permit owner and depositor, and returns the shares it would mint.
 func (r *TokenizationSpokeReader) CallDepositWithPermit(ctx context.Context, opts *bind.CallOptions, req *DepositWithPermitRequest) (*big.Int, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("aavev4: callDepositWithPermit: %w", err)
 	}
 
-	if opts != nil && !ops.BigIsZero(opts.Value) {
+	if opts == nil || opts.From == nil || opts.From.IsZero() {
+		return nil, fmt.Errorf("aavev4: callDepositWithPermit: %w: opts.From is unset, and the TokenizationSpoke would simulate for the zero address", bind.ErrInvalidRequest)
+	}
+
+	if !ops.BigIsZero(opts.Value) {
 		return nil, fmt.Errorf("aavev4: callDepositWithPermit: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 
@@ -373,6 +382,134 @@ func (r *TokenizationSpokeReader) CallDepositWithPermit(ctx context.Context, opt
 	out, err := DecodeDepositWithPermit(data)
 	if err != nil {
 		return nil, fmt.Errorf("aavev4: callDepositWithPermit: %w", err)
+	}
+
+	return out, nil
+}
+
+// CallDeposit simulates deposit on req.Contract from opts.From, which is required and pays the assets, returning the shares it would mint.
+func (r *TokenizationSpokeReader) CallDeposit(ctx context.Context, opts *bind.CallOptions, req *erc4626.DepositRequest) (*big.Int, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev4: callDeposit: %w", err)
+	}
+
+	if opts == nil || opts.From == nil || opts.From.IsZero() {
+		return nil, fmt.Errorf("aavev4: callDeposit: %w: opts.From is unset, and the TokenizationSpoke would simulate for the zero address", bind.ErrInvalidRequest)
+	}
+
+	if !ops.BigIsZero(opts.Value) {
+		return nil, fmt.Errorf("aavev4: callDeposit: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
+
+	calldata, err := erc4626.EncodeDeposit(req.Assets, req.Receiver)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: callDeposit: %w", err)
+	}
+
+	data, err := bind.Call(ctx, r.c, opts, req.Contract, calldata)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: callDeposit: %w", mapTokenizationRevertError(err))
+	}
+
+	out, err := erc4626.DecodeDeposit(data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: callDeposit: %w", err)
+	}
+
+	return out, nil
+}
+
+// CallMint simulates mint on req.Contract from opts.From, which is required and pays the assets, returning the assets it would pull.
+func (r *TokenizationSpokeReader) CallMint(ctx context.Context, opts *bind.CallOptions, req *erc4626.MintRequest) (*big.Int, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev4: callMint: %w", err)
+	}
+
+	if opts == nil || opts.From == nil || opts.From.IsZero() {
+		return nil, fmt.Errorf("aavev4: callMint: %w: opts.From is unset, and the TokenizationSpoke would simulate for the zero address", bind.ErrInvalidRequest)
+	}
+
+	if !ops.BigIsZero(opts.Value) {
+		return nil, fmt.Errorf("aavev4: callMint: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
+
+	calldata, err := erc4626.EncodeMint(req.Shares, req.Receiver)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: callMint: %w", err)
+	}
+
+	data, err := bind.Call(ctx, r.c, opts, req.Contract, calldata)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: callMint: %w", mapTokenizationRevertError(err))
+	}
+
+	out, err := erc4626.DecodeMint(data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: callMint: %w", err)
+	}
+
+	return out, nil
+}
+
+// CallWithdraw simulates withdraw on req.Contract from opts.From, which is required as the owner or a share spender, returning the shares it would burn.
+func (r *TokenizationSpokeReader) CallWithdraw(ctx context.Context, opts *bind.CallOptions, req *erc4626.WithdrawRequest) (*big.Int, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev4: callWithdraw: %w", err)
+	}
+
+	if opts == nil || opts.From == nil || opts.From.IsZero() {
+		return nil, fmt.Errorf("aavev4: callWithdraw: %w: opts.From is unset, and the TokenizationSpoke would simulate for the zero address", bind.ErrInvalidRequest)
+	}
+
+	if !ops.BigIsZero(opts.Value) {
+		return nil, fmt.Errorf("aavev4: callWithdraw: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
+
+	calldata, err := erc4626.EncodeWithdraw(req.Assets, req.Receiver, req.Owner)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: callWithdraw: %w", err)
+	}
+
+	data, err := bind.Call(ctx, r.c, opts, req.Contract, calldata)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: callWithdraw: %w", mapTokenizationRevertError(err))
+	}
+
+	out, err := erc4626.DecodeWithdraw(data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: callWithdraw: %w", err)
+	}
+
+	return out, nil
+}
+
+// CallRedeem simulates redeem on req.Contract from opts.From, which is required as the owner or a share spender, returning the assets it would send.
+func (r *TokenizationSpokeReader) CallRedeem(ctx context.Context, opts *bind.CallOptions, req *erc4626.RedeemRequest) (*big.Int, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("aavev4: callRedeem: %w", err)
+	}
+
+	if opts == nil || opts.From == nil || opts.From.IsZero() {
+		return nil, fmt.Errorf("aavev4: callRedeem: %w: opts.From is unset, and the TokenizationSpoke would simulate for the zero address", bind.ErrInvalidRequest)
+	}
+
+	if !ops.BigIsZero(opts.Value) {
+		return nil, fmt.Errorf("aavev4: callRedeem: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
+
+	calldata, err := erc4626.EncodeRedeem(req.Shares, req.Receiver, req.Owner)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: callRedeem: %w", err)
+	}
+
+	data, err := bind.Call(ctx, r.c, opts, req.Contract, calldata)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: callRedeem: %w", mapTokenizationRevertError(err))
+	}
+
+	out, err := erc4626.DecodeRedeem(data)
+	if err != nil {
+		return nil, fmt.Errorf("aavev4: callRedeem: %w", err)
 	}
 
 	return out, nil

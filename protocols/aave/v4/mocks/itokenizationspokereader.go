@@ -11,6 +11,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/protocols/aave/v4"
+	"github.com/ninja-protocol-labs/go-evmkit/standards/erc4626"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -48,6 +49,80 @@ type ITokenizationSpokeReader_Expecter struct {
 
 func (_m *ITokenizationSpokeReader) EXPECT() *ITokenizationSpokeReader_Expecter {
 	return &ITokenizationSpokeReader_Expecter{mock: &_m.Mock}
+}
+
+// CallDeposit provides a mock function for the type ITokenizationSpokeReader
+func (_mock *ITokenizationSpokeReader) CallDeposit(ctx context.Context, opts *bind.CallOptions, req *erc4626.DepositRequest) (*big.Int, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CallDeposit")
+	}
+
+	var r0 *big.Int
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc4626.DepositRequest) (*big.Int, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc4626.DepositRequest) *big.Int); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*big.Int)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *erc4626.DepositRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// ITokenizationSpokeReader_CallDeposit_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CallDeposit'
+type ITokenizationSpokeReader_CallDeposit_Call struct {
+	*mock.Call
+}
+
+// CallDeposit is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *erc4626.DepositRequest
+func (_e *ITokenizationSpokeReader_Expecter) CallDeposit(ctx any, opts any, req any) *ITokenizationSpokeReader_CallDeposit_Call {
+	return &ITokenizationSpokeReader_CallDeposit_Call{Call: _e.mock.On("CallDeposit", ctx, opts, req)}
+}
+
+func (_c *ITokenizationSpokeReader_CallDeposit_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *erc4626.DepositRequest)) *ITokenizationSpokeReader_CallDeposit_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *erc4626.DepositRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc4626.DepositRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *ITokenizationSpokeReader_CallDeposit_Call) Return(intParam *big.Int, err error) *ITokenizationSpokeReader_CallDeposit_Call {
+	_c.Call.Return(intParam, err)
+	return _c
+}
+
+func (_c *ITokenizationSpokeReader_CallDeposit_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *erc4626.DepositRequest) (*big.Int, error)) *ITokenizationSpokeReader_CallDeposit_Call {
+	_c.Call.Return(run)
+	return _c
 }
 
 // CallDepositWithPermit provides a mock function for the type ITokenizationSpokeReader
@@ -198,6 +273,80 @@ func (_c *ITokenizationSpokeReader_CallDepositWithSig_Call) RunAndReturn(run fun
 	return _c
 }
 
+// CallMint provides a mock function for the type ITokenizationSpokeReader
+func (_mock *ITokenizationSpokeReader) CallMint(ctx context.Context, opts *bind.CallOptions, req *erc4626.MintRequest) (*big.Int, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CallMint")
+	}
+
+	var r0 *big.Int
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc4626.MintRequest) (*big.Int, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc4626.MintRequest) *big.Int); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*big.Int)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *erc4626.MintRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// ITokenizationSpokeReader_CallMint_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CallMint'
+type ITokenizationSpokeReader_CallMint_Call struct {
+	*mock.Call
+}
+
+// CallMint is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *erc4626.MintRequest
+func (_e *ITokenizationSpokeReader_Expecter) CallMint(ctx any, opts any, req any) *ITokenizationSpokeReader_CallMint_Call {
+	return &ITokenizationSpokeReader_CallMint_Call{Call: _e.mock.On("CallMint", ctx, opts, req)}
+}
+
+func (_c *ITokenizationSpokeReader_CallMint_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *erc4626.MintRequest)) *ITokenizationSpokeReader_CallMint_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *erc4626.MintRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc4626.MintRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *ITokenizationSpokeReader_CallMint_Call) Return(intParam *big.Int, err error) *ITokenizationSpokeReader_CallMint_Call {
+	_c.Call.Return(intParam, err)
+	return _c
+}
+
+func (_c *ITokenizationSpokeReader_CallMint_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *erc4626.MintRequest) (*big.Int, error)) *ITokenizationSpokeReader_CallMint_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // CallMintWithSig provides a mock function for the type ITokenizationSpokeReader
 func (_mock *ITokenizationSpokeReader) CallMintWithSig(ctx context.Context, opts *bind.CallOptions, req *v4.TokenizedMintWithSigRequest) (*big.Int, error) {
 	ret := _mock.Called(ctx, opts, req)
@@ -272,6 +421,80 @@ func (_c *ITokenizationSpokeReader_CallMintWithSig_Call) RunAndReturn(run func(c
 	return _c
 }
 
+// CallRedeem provides a mock function for the type ITokenizationSpokeReader
+func (_mock *ITokenizationSpokeReader) CallRedeem(ctx context.Context, opts *bind.CallOptions, req *erc4626.RedeemRequest) (*big.Int, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CallRedeem")
+	}
+
+	var r0 *big.Int
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc4626.RedeemRequest) (*big.Int, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc4626.RedeemRequest) *big.Int); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*big.Int)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *erc4626.RedeemRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// ITokenizationSpokeReader_CallRedeem_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CallRedeem'
+type ITokenizationSpokeReader_CallRedeem_Call struct {
+	*mock.Call
+}
+
+// CallRedeem is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *erc4626.RedeemRequest
+func (_e *ITokenizationSpokeReader_Expecter) CallRedeem(ctx any, opts any, req any) *ITokenizationSpokeReader_CallRedeem_Call {
+	return &ITokenizationSpokeReader_CallRedeem_Call{Call: _e.mock.On("CallRedeem", ctx, opts, req)}
+}
+
+func (_c *ITokenizationSpokeReader_CallRedeem_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *erc4626.RedeemRequest)) *ITokenizationSpokeReader_CallRedeem_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *erc4626.RedeemRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc4626.RedeemRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *ITokenizationSpokeReader_CallRedeem_Call) Return(intParam *big.Int, err error) *ITokenizationSpokeReader_CallRedeem_Call {
+	_c.Call.Return(intParam, err)
+	return _c
+}
+
+func (_c *ITokenizationSpokeReader_CallRedeem_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *erc4626.RedeemRequest) (*big.Int, error)) *ITokenizationSpokeReader_CallRedeem_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // CallRedeemWithSig provides a mock function for the type ITokenizationSpokeReader
 func (_mock *ITokenizationSpokeReader) CallRedeemWithSig(ctx context.Context, opts *bind.CallOptions, req *v4.TokenizedRedeemWithSigRequest) (*big.Int, error) {
 	ret := _mock.Called(ctx, opts, req)
@@ -342,6 +565,80 @@ func (_c *ITokenizationSpokeReader_CallRedeemWithSig_Call) Return(intParam *big.
 }
 
 func (_c *ITokenizationSpokeReader_CallRedeemWithSig_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *v4.TokenizedRedeemWithSigRequest) (*big.Int, error)) *ITokenizationSpokeReader_CallRedeemWithSig_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// CallWithdraw provides a mock function for the type ITokenizationSpokeReader
+func (_mock *ITokenizationSpokeReader) CallWithdraw(ctx context.Context, opts *bind.CallOptions, req *erc4626.WithdrawRequest) (*big.Int, error) {
+	ret := _mock.Called(ctx, opts, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CallWithdraw")
+	}
+
+	var r0 *big.Int
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc4626.WithdrawRequest) (*big.Int, error)); ok {
+		return returnFunc(ctx, opts, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *erc4626.WithdrawRequest) *big.Int); ok {
+		r0 = returnFunc(ctx, opts, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*big.Int)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *erc4626.WithdrawRequest) error); ok {
+		r1 = returnFunc(ctx, opts, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// ITokenizationSpokeReader_CallWithdraw_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CallWithdraw'
+type ITokenizationSpokeReader_CallWithdraw_Call struct {
+	*mock.Call
+}
+
+// CallWithdraw is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts *bind.CallOptions
+//   - req *erc4626.WithdrawRequest
+func (_e *ITokenizationSpokeReader_Expecter) CallWithdraw(ctx any, opts any, req any) *ITokenizationSpokeReader_CallWithdraw_Call {
+	return &ITokenizationSpokeReader_CallWithdraw_Call{Call: _e.mock.On("CallWithdraw", ctx, opts, req)}
+}
+
+func (_c *ITokenizationSpokeReader_CallWithdraw_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *erc4626.WithdrawRequest)) *ITokenizationSpokeReader_CallWithdraw_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *bind.CallOptions
+		if args[1] != nil {
+			arg1 = args[1].(*bind.CallOptions)
+		}
+		var arg2 *erc4626.WithdrawRequest
+		if args[2] != nil {
+			arg2 = args[2].(*erc4626.WithdrawRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *ITokenizationSpokeReader_CallWithdraw_Call) Return(intParam *big.Int, err error) *ITokenizationSpokeReader_CallWithdraw_Call {
+	_c.Call.Return(intParam, err)
+	return _c
+}
+
+func (_c *ITokenizationSpokeReader_CallWithdraw_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *erc4626.WithdrawRequest) (*big.Int, error)) *ITokenizationSpokeReader_CallWithdraw_Call {
 	_c.Call.Return(run)
 	return _c
 }

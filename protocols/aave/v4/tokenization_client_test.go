@@ -64,6 +64,14 @@ func TestTokenizationSpokeReadsSendCallAndDecode(t *testing.T) {
 	require.NoError(t, err)
 	depositWithPermit, err := EncodeDepositWithPermit(amount, user, deadline, permit)
 	require.NoError(t, err)
+	vaultDeposit, err := erc4626.EncodeDeposit(amount, user)
+	require.NoError(t, err)
+	vaultMint, err := erc4626.EncodeMint(amount, user)
+	require.NoError(t, err)
+	vaultWithdraw, err := erc4626.EncodeWithdraw(amount, user, user)
+	require.NoError(t, err)
+	vaultRedeem, err := erc4626.EncodeRedeem(amount, user, user)
+	require.NoError(t, err)
 
 	for _, tc := range []struct {
 		name     string
@@ -117,6 +125,18 @@ func TestTokenizationSpokeReadsSendCallAndDecode(t *testing.T) {
 		{"callDepositWithPermit", depositWithPermit, amountWord, func(s *TokenizationSpoke) (any, error) {
 			return s.CallDepositWithPermit(t.Context(), opts, NewDepositWithPermitRequest(spoke, amount, user, deadline, permit))
 		}, "1990"},
+		{"callDeposit", vaultDeposit, amountWord, func(s *TokenizationSpoke) (any, error) {
+			return s.CallDeposit(t.Context(), opts, erc4626.NewDepositRequest(spoke, amount, user))
+		}, "1990"},
+		{"callMint", vaultMint, amountWord, func(s *TokenizationSpoke) (any, error) {
+			return s.CallMint(t.Context(), opts, erc4626.NewMintRequest(spoke, amount, user))
+		}, "1990"},
+		{"callWithdraw", vaultWithdraw, amountWord, func(s *TokenizationSpoke) (any, error) {
+			return s.CallWithdraw(t.Context(), opts, erc4626.NewWithdrawRequest(spoke, amount, user, user))
+		}, "1990"},
+		{"callRedeem", vaultRedeem, amountWord, func(s *TokenizationSpoke) (any, error) {
+			return s.CallRedeem(t.Context(), opts, erc4626.NewRedeemRequest(spoke, amount, user, user))
+		}, "1990"},
 		{"erc4626 asset", erc4626.EncodeAsset(), addrWord, func(s *TokenizationSpoke) (any, error) {
 			return s.Asset(t.Context(), opts, erc4626.NewAssetRequest(spoke))
 		}, user.String()},
@@ -166,9 +186,10 @@ func TestTokenizationSpokeReadsRejectMalformedResult(t *testing.T) {
 			c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 				*e.Result.(*string) = result
 				return nil
-			}).Times(11)
+			}).Times(15)
 			r := NewTokenizationSpokeReader(c)
 			ctx := t.Context()
+			from := bind.NewCallOptions().WithFrom(user)
 
 			for name, call := range map[string]func() (any, error){
 				"hub":                  func() (any, error) { return r.GetHub(ctx, nil, NewTokenizationSpokeRequest(spoke)) },
@@ -190,8 +211,14 @@ func TestTokenizationSpokeReadsRejectMalformedResult(t *testing.T) {
 					return r.CallRedeemWithSig(ctx, nil, NewTokenizedRedeemWithSigRequest(spoke, NewTokenizedRedeemIntent(user, one, user, one, one), sig))
 				},
 				"callDepositWithPermit": func() (any, error) {
-					return r.CallDepositWithPermit(ctx, nil, NewDepositWithPermitRequest(spoke, one, user, one, permit))
+					return r.CallDepositWithPermit(ctx, from, NewDepositWithPermitRequest(spoke, one, user, one, permit))
 				},
+				"callDeposit": func() (any, error) { return r.CallDeposit(ctx, from, erc4626.NewDepositRequest(spoke, one, user)) },
+				"callMint":    func() (any, error) { return r.CallMint(ctx, from, erc4626.NewMintRequest(spoke, one, user)) },
+				"callWithdraw": func() (any, error) {
+					return r.CallWithdraw(ctx, from, erc4626.NewWithdrawRequest(spoke, one, user, user))
+				},
+				"callRedeem": func() (any, error) { return r.CallRedeem(ctx, from, erc4626.NewRedeemRequest(spoke, one, user, user)) },
 			} {
 				_, err := call()
 				require.ErrorContains(t, err, "aavev4: "+name+": ", name)
@@ -284,6 +311,14 @@ func TestTokenizationSpokeWritesSignAndSend(t *testing.T) {
 	require.NoError(t, err)
 	sharePermit, err := erc2612.EncodePermit(user, sender, amount, deadline, permit)
 	require.NoError(t, err)
+	vaultDeposit, err := erc4626.EncodeDeposit(amount, user)
+	require.NoError(t, err)
+	vaultMint, err := erc4626.EncodeMint(amount, user)
+	require.NoError(t, err)
+	vaultWithdraw, err := erc4626.EncodeWithdraw(amount, user, sender)
+	require.NoError(t, err)
+	vaultRedeem, err := erc4626.EncodeRedeem(amount, user, sender)
+	require.NoError(t, err)
 
 	for _, tc := range []struct {
 		name     string
@@ -313,6 +348,18 @@ func TestTokenizationSpokeWritesSignAndSend(t *testing.T) {
 		}},
 		{"renounceAllowance", renounce, func(s *TokenizationSpoke, opts *bind.TransactOptions) (core.Transaction, error) {
 			return s.RenounceAllowance(t.Context(), opts, NewRenounceAllowanceRequest(spoke, user))
+		}},
+		{"deposit", vaultDeposit, func(s *TokenizationSpoke, opts *bind.TransactOptions) (core.Transaction, error) {
+			return s.Deposit(t.Context(), opts, erc4626.NewDepositRequest(spoke, amount, user))
+		}},
+		{"mint", vaultMint, func(s *TokenizationSpoke, opts *bind.TransactOptions) (core.Transaction, error) {
+			return s.Mint(t.Context(), opts, erc4626.NewMintRequest(spoke, amount, user))
+		}},
+		{"withdraw", vaultWithdraw, func(s *TokenizationSpoke, opts *bind.TransactOptions) (core.Transaction, error) {
+			return s.Withdraw(t.Context(), opts, erc4626.NewWithdrawRequest(spoke, amount, user, sender))
+		}},
+		{"redeem", vaultRedeem, func(s *TokenizationSpoke, opts *bind.TransactOptions) (core.Transaction, error) {
+			return s.Redeem(t.Context(), opts, erc4626.NewRedeemRequest(spoke, amount, user, sender))
 		}},
 		{"erc2612 permit", sharePermit, func(s *TokenizationSpoke, opts *bind.TransactOptions) (core.Transaction, error) {
 			return s.Permit(t.Context(), opts, erc2612.NewPermitRequest(spoke, user, sender, amount, deadline, permit))
@@ -384,6 +431,18 @@ func TestTokenizationSpokeWritesMapEstimateRevertToSentinel(t *testing.T) {
 			require.NoError(t, err)
 			return s.DepositWithPermit(t.Context(), opts, NewDepositWithPermitRequest(spoke, one, user, one, permit))
 		}, erc20.ErrInsufficientAllowance},
+		{"deposit over cap", encoding.Hex.EncodePrefixed(core.Keccak256([]byte("AddCapExceeded(uint256)")).Bytes()[:4]) + "000000000000000000000000000000000000000000000000000000000000002a", func(s *TokenizationSpoke, opts *bind.TransactOptions) (core.Transaction, error) {
+			return s.Deposit(t.Context(), opts, erc4626.NewDepositRequest(spoke, one, user))
+		}, ErrAddCapExceeded},
+		{"vault mint over cap", encoding.Hex.EncodePrefixed(core.Keccak256([]byte("AddCapExceeded(uint256)")).Bytes()[:4]) + "000000000000000000000000000000000000000000000000000000000000002a", func(s *TokenizationSpoke, opts *bind.TransactOptions) (core.Transaction, error) {
+			return s.Mint(t.Context(), opts, erc4626.NewMintRequest(spoke, one, user))
+		}, ErrAddCapExceeded},
+		{"withdraw over liquidity", encoding.Hex.EncodePrefixed(core.Keccak256([]byte("InsufficientLiquidity(uint256)")).Bytes()[:4]) + "0000000000000000000000000000000000000000000000000000000000000001", func(s *TokenizationSpoke, opts *bind.TransactOptions) (core.Transaction, error) {
+			return s.Withdraw(t.Context(), opts, erc4626.NewWithdrawRequest(spoke, one, user, user))
+		}, ErrInsufficientLiquidity},
+		{"redeem asset transfer failed", encoding.Hex.EncodePrefixed(core.Keccak256([]byte("SafeERC20FailedOperation(address)")).Bytes()[:4]) + "000000000000000000000000833e1d0b8bc979d49d57b65dcf18364694b16d52", func(s *TokenizationSpoke, opts *bind.TransactOptions) (core.Transaction, error) {
+			return s.Redeem(t.Context(), opts, erc4626.NewRedeemRequest(spoke, one, user, user))
+		}, erc4626.ErrAssetTransferFailed},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			data := jsontext.Value(`"` + tc.data + `"`)
@@ -456,6 +515,18 @@ func TestTokenizationSpokeMethodsRejectInvalidRequestWithoutRPC(t *testing.T) {
 			return s.RedeemWithSig(ctx, opts, NewTokenizedRedeemWithSigRequest(spoke, NewTokenizedRedeemIntent(user, big.NewInt(-1), user, one, one), sig))
 		},
 		"depositWithPermit": func() (any, error) { return s.DepositWithPermit(ctx, opts, nil) },
+		"callDeposit":       func() (any, error) { return s.CallDeposit(ctx, nil, erc4626.NewDepositRequest(spoke, nil, user)) },
+		"callMint":          func() (any, error) { return s.CallMint(ctx, nil, nil) },
+		"callWithdraw": func() (any, error) {
+			return s.CallWithdraw(ctx, nil, erc4626.NewWithdrawRequest(spoke, one, nil, user))
+		},
+		"callRedeem": func() (any, error) { return s.CallRedeem(ctx, nil, erc4626.NewRedeemRequest(nil, one, user, user)) },
+		"deposit": func() (any, error) {
+			return s.Deposit(ctx, opts, erc4626.NewDepositRequest(spoke, big.NewInt(-1), user))
+		},
+		"mint":              func() (any, error) { return s.Mint(ctx, opts, erc4626.NewMintRequest(spoke, one, nil)) },
+		"withdraw":          func() (any, error) { return s.Withdraw(ctx, opts, nil) },
+		"redeem":            func() (any, error) { return s.Redeem(ctx, opts, erc4626.NewRedeemRequest(spoke, one, user, nil)) },
 		"useNonce":          func() (any, error) { return s.UseNonce(ctx, opts, NewUseNonceRequest(spoke, nil)) },
 		"usePermitNonce":    func() (any, error) { return s.UsePermitNonce(ctx, opts, NewTokenizationSpokeRequest(nil)) },
 		"renounceAllowance": func() (any, error) { return s.RenounceAllowance(ctx, opts, NewRenounceAllowanceRequest(spoke, nil)) },
@@ -474,7 +545,7 @@ func TestTokenizationSpokeRejectsValueWithoutRPC(t *testing.T) {
 	ctx := t.Context()
 	s := NewTokenizationSpoke(mocks.NewClient(t))
 	opts := bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1))
-	from := bind.NewCallOptions().WithValue(big.NewInt(1))
+	from := bind.NewCallOptions().WithFrom(user).WithValue(big.NewInt(1))
 	one := big.NewInt(1)
 	sig := []byte{1}
 	permit, err := types.NewSignatureFromHex("0x" + strings.Repeat("11", 32) + strings.Repeat("22", 32) + "01")
@@ -514,9 +585,99 @@ func TestTokenizationSpokeRejectsValueWithoutRPC(t *testing.T) {
 		"callDepositWithPermit": func() (any, error) {
 			return s.CallDepositWithPermit(ctx, from, NewDepositWithPermitRequest(spoke, one, user, one, permit))
 		},
+		"callDeposit": func() (any, error) { return s.CallDeposit(ctx, from, erc4626.NewDepositRequest(spoke, one, user)) },
+		"callMint":    func() (any, error) { return s.CallMint(ctx, from, erc4626.NewMintRequest(spoke, one, user)) },
+		"callWithdraw": func() (any, error) {
+			return s.CallWithdraw(ctx, from, erc4626.NewWithdrawRequest(spoke, one, user, user))
+		},
+		"callRedeem": func() (any, error) { return s.CallRedeem(ctx, from, erc4626.NewRedeemRequest(spoke, one, user, user)) },
+		"deposit":    func() (any, error) { return s.Deposit(ctx, opts, erc4626.NewDepositRequest(spoke, one, user)) },
+		"mint":       func() (any, error) { return s.Mint(ctx, opts, erc4626.NewMintRequest(spoke, one, user)) },
+		"withdraw":   func() (any, error) { return s.Withdraw(ctx, opts, erc4626.NewWithdrawRequest(spoke, one, user, user)) },
+		"redeem":     func() (any, error) { return s.Redeem(ctx, opts, erc4626.NewRedeemRequest(spoke, one, user, user)) },
 	} {
 		_, err := send()
 		require.ErrorIs(t, err, bind.ErrInvalidRequest, name)
 		require.EqualError(t, err, "aavev4: "+name+": invalid request: value 1 sent to a nonpayable function", name)
+	}
+}
+
+func TestTokenizationSpokeDepositPathsMapTheSameRevert(t *testing.T) {
+	spoke := types.MustNewAddressFromHex("0x01D7f7B7CE2123192fECC20bd1caF3e4d9e4C10D")
+	user := types.MustNewAddressFromHex("0x833e1D0b8Bc979D49d57b65dCF18364694B16D52")
+	from := bind.NewCallOptions().WithFrom(user)
+	one := big.NewInt(1)
+	permit, err := types.NewSignatureFromHex("0x" + strings.Repeat("11", 32) + strings.Repeat("22", 32) + "01")
+	require.NoError(t, err)
+	capArgs, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(42))
+	require.NoError(t, err)
+	sel := errAddCapExceeded.Selector()
+	capErr := &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(append(sel[:], capArgs...)) + `"`)}
+	dial := errors.New("dial tcp: connection refused")
+
+	for name, call := range map[string]func(s *TokenizationSpoke) (*big.Int, error){
+		"callDeposit": func(s *TokenizationSpoke) (*big.Int, error) {
+			return s.CallDeposit(t.Context(), from, erc4626.NewDepositRequest(spoke, one, user))
+		},
+		"callMint": func(s *TokenizationSpoke) (*big.Int, error) {
+			return s.CallMint(t.Context(), from, erc4626.NewMintRequest(spoke, one, user))
+		},
+		"callWithdraw": func(s *TokenizationSpoke) (*big.Int, error) {
+			return s.CallWithdraw(t.Context(), from, erc4626.NewWithdrawRequest(spoke, one, user, user))
+		},
+		"callRedeem": func(s *TokenizationSpoke) (*big.Int, error) {
+			return s.CallRedeem(t.Context(), from, erc4626.NewRedeemRequest(spoke, one, user, user))
+		},
+		"callDepositWithPermit": func(s *TokenizationSpoke) (*big.Int, error) {
+			return s.CallDepositWithPermit(t.Context(), from, NewDepositWithPermitRequest(spoke, one, user, one, permit))
+		},
+	} {
+		c := mocks.NewClient(t)
+		c.EXPECT().Call(mock.Anything, mock.Anything).Return(fmt.Errorf("rpc: eth_call: %w", capErr)).Once()
+		out, err := call(NewTokenizationSpoke(c))
+		require.Nil(t, out, name)
+		require.ErrorIs(t, err, ErrAddCapExceeded, name)
+		var rpcErr *rpc.ResponseError
+		require.ErrorAs(t, err, &rpcErr, name)
+		require.ErrorContains(t, err, "aavev4: "+name+": ", name)
+
+		c = mocks.NewClient(t)
+		c.EXPECT().Call(mock.Anything, mock.Anything).Return(dial).Once()
+		out, err = call(NewTokenizationSpoke(c))
+		require.Nil(t, out, name)
+		require.ErrorIs(t, err, dial, name)
+		require.False(t, errors.Is(err, ErrUnknown), name)
+		require.False(t, errors.Is(err, erc4626.ErrUnknown), name)
+	}
+}
+
+func TestTokenizationSpokeCallsRequireFromWithoutRPC(t *testing.T) {
+	spoke := types.MustNewAddressFromHex("0x01D7f7B7CE2123192fECC20bd1caF3e4d9e4C10D")
+	user := types.MustNewAddressFromHex("0x833e1D0b8Bc979D49d57b65dCF18364694B16D52")
+	one := big.NewInt(1)
+	permit, err := types.NewSignatureFromHex("0x" + strings.Repeat("11", 32) + strings.Repeat("22", 32) + "01")
+	require.NoError(t, err)
+	s := NewTokenizationSpoke(mocks.NewClient(t))
+	ctx := t.Context()
+
+	for _, opts := range []*bind.CallOptions{nil, bind.NewCallOptions(), bind.NewCallOptions().WithFrom(types.NewAddressFromBytes(nil)), bind.NewCallOptions().WithBlock("0x1")} {
+		for name, call := range map[string]func() (*big.Int, error){
+			"callDeposit": func() (*big.Int, error) { return s.CallDeposit(ctx, opts, erc4626.NewDepositRequest(spoke, one, user)) },
+			"callMint":    func() (*big.Int, error) { return s.CallMint(ctx, opts, erc4626.NewMintRequest(spoke, one, user)) },
+			"callWithdraw": func() (*big.Int, error) {
+				return s.CallWithdraw(ctx, opts, erc4626.NewWithdrawRequest(spoke, one, user, user))
+			},
+			"callRedeem": func() (*big.Int, error) {
+				return s.CallRedeem(ctx, opts, erc4626.NewRedeemRequest(spoke, one, user, user))
+			},
+			"callDepositWithPermit": func() (*big.Int, error) {
+				return s.CallDepositWithPermit(ctx, opts, NewDepositWithPermitRequest(spoke, one, user, one, permit))
+			},
+		} {
+			out, err := call()
+			require.Nil(t, out, name)
+			require.ErrorIs(t, err, bind.ErrInvalidRequest, name)
+			require.EqualError(t, err, "aavev4: "+name+": invalid request: opts.From is unset, and the TokenizationSpoke would simulate for the zero address", name)
+		}
 	}
 }
