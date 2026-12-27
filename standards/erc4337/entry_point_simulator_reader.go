@@ -84,7 +84,7 @@ func (r *EntryPointSimulatorReader) SimulateHandleOp(ctx context.Context, opts *
 	return result, nil
 }
 
-// EstimateUserOperationGas estimates verificationGasLimit by simulateValidation, callGasLimit by eth_estimateGas-seeded eth_simulateV1 checks (not for executeUserOp, which EntryPoint re-encodes) and preVerificationGas from req.Config.
+// EstimateUserOperationGas estimates verificationGasLimit by simulateValidation, callGasLimit by eth_estimateGas-seeded eth_simulateV1 checks (not for executeUserOp, which EntryPoint re-encodes) and preVerificationGas from req.Config and req.VerificationGasUsed.
 // Every step reads the one block bind.PinBlock pins opts to and gives the sender a 2^128 wei balance, so the result says nothing about whether its real balance can pay.
 func (r *EntryPointSimulatorReader) EstimateUserOperationGas(ctx context.Context, opts *bind.CallOptions, req *EstimateUserOperationGasRequest) (*GasEstimate, error) {
 	if err := req.Validate(); err != nil {
@@ -226,10 +226,12 @@ func (r *EntryPointSimulatorReader) EstimateUserOperationGas(ctx context.Context
 	if config == nil {
 		config = DefaultPreVerificationGasConfig()
 	}
-	preVerificationGas, err := EstimatePreVerificationGas(&priced, config, 0, req.Authorization)
+	preVerificationGas, err := EstimatePreVerificationGas(&priced, config, req.VerificationGasUsed, req.Authorization)
 	if err != nil {
 		return nil, fmt.Errorf("erc4337: estimateUserOperationGas: %w", err)
 	}
 
-	return NewGasEstimate(preVerificationGas, verificationGasLimit, callGasLimit), nil
+	estimate := NewGasEstimate(preVerificationGas, verificationGasLimit, callGasLimit)
+	estimate.VerificationGasUsed = req.VerificationGasUsed
+	return estimate, nil
 }

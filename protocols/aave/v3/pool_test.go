@@ -18,6 +18,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/internal/testenv"
+	"github.com/ninja-protocol-labs/go-evmkit/protocols/optimism/gaspriceoracle"
 	"github.com/ninja-protocol-labs/go-evmkit/protocols/weth"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip712"
@@ -28,12 +29,9 @@ import (
 )
 
 type poolTx struct {
-	Step  string
-	Hash  *types.Hash
-	Block uint64
-	Gas   uint64
-	Price *big.Int
-	Fee   *big.Int
+	Step     string
+	Hash     *types.Hash
+	Receipts []*core.Receipt
 }
 
 type PoolSuite struct {
@@ -48,6 +46,7 @@ type PoolSuite struct {
 	PrivateKeyHex       string
 	PoolHex             string
 	FaucetHex           string
+	GasPriceOracleHex   string
 	WrappedNativeHex    string
 	DebtAssetHex        string
 	NativeSymbol        string
@@ -82,6 +81,8 @@ type PoolSuite struct {
 	debtUnit         *big.Int
 
 	p      *Pool
+	gpo    *gaspriceoracle.GasPriceOracleReader
+	oracle *types.Address
 	w      *weth.WETH
 	erc    *erc20.ERC20
 	scaled *abi.Function
@@ -95,8 +96,7 @@ type PoolSuite struct {
 	debtCapped     bool
 	revision       uint64
 
-	mu       *sync.Mutex
-	totalFee *big.Int
+	mu *sync.Mutex
 
 	txs           []poolTx
 	fund          *big.Int
@@ -131,6 +131,7 @@ func TestPoolSuite(t *testing.T) {
 		PrivateKeyHex:       c.ActorPrivateKeyHex,
 		PoolHex:             m.Pool,
 		FaucetHex:           m.Faucet,
+		GasPriceOracleHex:   c.Addresses.Protocol.Optimism.GasPriceOracle,
 		WrappedNativeHex:    m.WrappedNative,
 		DebtAssetHex:        m.DebtAsset,
 		NativeSymbol:        c.Constant.NativeSymbol,
@@ -147,12 +148,12 @@ func (s *PoolSuite) SetupSuite() {
 
 	s.client = rpc.NewClient(s.RPCURL, rpc.WithRetry(5, rpc.ExponentialBackoff(500*time.Millisecond, 10*time.Second)))
 	s.p = NewPool(s.client)
+	s.gpo = gaspriceoracle.NewGasPriceOracleReader(s.client)
 	s.w = weth.New(s.client)
 	s.erc = erc20.New(s.client)
 	s.scaled = abi.NewFunction("scaledBalanceOf", abi.NewTypes(abi.Address), abi.NewTypes(abi.Uint256))
 
 	s.mu = &sync.Mutex{}
-	s.totalFee = big.NewInt(0)
 
 	ownerKey, err := types.GeneratePrivateKey()
 	s.Require().NoError(err)
@@ -169,6 +170,10 @@ func (s *PoolSuite) SetupSuite() {
 	s.Require().NoError(err)
 	s.debt, err = types.NewAddressFromHex(s.DebtAssetHex)
 	s.Require().NoError(err)
+	if s.GasPriceOracleHex != "" {
+		s.oracle, err = types.NewAddressFromHex(s.GasPriceOracleHex)
+		s.Require().NoError(err)
+	}
 	if s.FaucetHex != "" {
 		s.faucet, err = types.NewAddressFromHex(s.FaucetHex)
 		s.Require().NoError(err)
@@ -264,9 +269,7 @@ func (s *PoolSuite) SetupSuite() {
 		s.Write = false
 		return
 	}
-	fundFee := new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
-	s.totalFee.Add(s.totalFee, fundFee)
-	s.txs = append(s.txs, poolTx{Step: "fund owner", Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fundFee})
+	s.txs = append(s.txs, poolTx{Step: "fund owner", Hash: hash, Receipts: []*core.Receipt{receipt}})
 
 	s.T().Logf("PoolSuite owner %s funded with %s by actor %s (tx %s)", s.owner, fund, s.actor, hash)
 	s.T().Logf("\tCollateral %s (aToken %s), debt %s (variable debt %s)", s.wrapped, s.wrappedAToken, s.debt, s.debtVariable)
@@ -304,9 +307,7 @@ func (s *PoolSuite) TearDownSuite() {
 			s.Require().NoError(err)
 			receipt, err := tx.WaitForReceipt(ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 			s.Require().NoError(err)
-			fee := new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
-			s.totalFee.Add(s.totalFee, fee)
-			s.txs = append(s.txs, poolTx{Step: "cleanup top up debt asset", Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
+			s.txs = append(s.txs, poolTx{Step: "cleanup top up debt asset", Hash: hash, Receipts: []*core.Receipt{receipt}})
 			s.T().Logf("\ttop up owner with %s of %s for open debt %s: %s (status %t)", topUp, s.debt, owed, hash, receipt.Status)
 		}
 		approveTx, err := s.erc.Approve(ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)), erc20.NewApproveRequest(s.debt, s.pool, MaxAmount()))
@@ -315,9 +316,7 @@ func (s *PoolSuite) TearDownSuite() {
 		s.Require().NoError(err)
 		approveReceipt, err := tx.WaitForReceipt(ctx, s.client, approveHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 		s.Require().NoError(err)
-		approveFee := new(big.Int).Mul(approveReceipt.EffectiveGasPrice, new(big.Int).SetUint64(approveReceipt.GasUsed))
-		s.totalFee.Add(s.totalFee, approveFee)
-		s.txs = append(s.txs, poolTx{Step: "cleanup approve repay", Hash: approveHash, Block: approveReceipt.BlockNumber, Gas: approveReceipt.GasUsed, Price: approveReceipt.EffectiveGasPrice, Fee: approveFee})
+		s.txs = append(s.txs, poolTx{Step: "cleanup approve repay", Hash: approveHash, Receipts: []*core.Receipt{approveReceipt}})
 		repayTx, err := s.p.Repay(ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)), NewRepayRequest(s.pool, s.debt, MaxAmount(), InterestRateModeVariable, s.owner))
 		s.Require().NoError(err)
 		repayHash, err := repayTx.Hash()
@@ -325,9 +324,7 @@ func (s *PoolSuite) TearDownSuite() {
 		repayReceipt, err := tx.WaitForReceipt(ctx, s.client, repayHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 		s.Require().NoError(err)
 		s.Require().True(repayReceipt.Status, "teardown repay reverted")
-		repayFee := new(big.Int).Mul(repayReceipt.EffectiveGasPrice, new(big.Int).SetUint64(repayReceipt.GasUsed))
-		s.totalFee.Add(s.totalFee, repayFee)
-		s.txs = append(s.txs, poolTx{Step: "cleanup repay max", Hash: repayHash, Block: repayReceipt.BlockNumber, Gas: repayReceipt.GasUsed, Price: repayReceipt.EffectiveGasPrice, Fee: repayFee})
+		s.txs = append(s.txs, poolTx{Step: "cleanup repay max", Hash: repayHash, Receipts: []*core.Receipt{repayReceipt}})
 		s.T().Logf("\trepay max of open debt %s: %s", owed, repayHash)
 	}))
 	withdrawn := repaid && (supplied.Sign() == 0 || s.Run("cleanup withdraw owner collateral", func() {
@@ -338,9 +335,7 @@ func (s *PoolSuite) TearDownSuite() {
 		withdrawReceipt, err := tx.WaitForReceipt(ctx, s.client, withdrawHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 		s.Require().NoError(err)
 		s.Require().True(withdrawReceipt.Status, "teardown withdraw reverted")
-		withdrawFee := new(big.Int).Mul(withdrawReceipt.EffectiveGasPrice, new(big.Int).SetUint64(withdrawReceipt.GasUsed))
-		s.totalFee.Add(s.totalFee, withdrawFee)
-		s.txs = append(s.txs, poolTx{Step: "cleanup withdraw max", Hash: withdrawHash, Block: withdrawReceipt.BlockNumber, Gas: withdrawReceipt.GasUsed, Price: withdrawReceipt.EffectiveGasPrice, Fee: withdrawFee})
+		s.txs = append(s.txs, poolTx{Step: "cleanup withdraw max", Hash: withdrawHash, Receipts: []*core.Receipt{withdrawReceipt}})
 		s.T().Logf("\twithdrew %s aToken: %s", supplied, withdrawHash)
 	}))
 	if !withdrawn {
@@ -357,9 +352,7 @@ func (s *PoolSuite) TearDownSuite() {
 			unwrapReceipt, err := tx.WaitForReceipt(ctx, s.client, unwrapHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 			s.Require().NoError(err)
 			s.Require().True(unwrapReceipt.Status, "teardown unwrap reverted")
-			unwrapFee := new(big.Int).Mul(unwrapReceipt.EffectiveGasPrice, new(big.Int).SetUint64(unwrapReceipt.GasUsed))
-			s.totalFee.Add(s.totalFee, unwrapFee)
-			s.txs = append(s.txs, poolTx{Step: "cleanup owner unwrap", Hash: unwrapHash, Block: unwrapReceipt.BlockNumber, Gas: unwrapReceipt.GasUsed, Price: unwrapReceipt.EffectiveGasPrice, Fee: unwrapFee})
+			s.txs = append(s.txs, poolTx{Step: "cleanup owner unwrap", Hash: unwrapHash, Receipts: []*core.Receipt{unwrapReceipt}})
 			s.T().Logf("\towner unwrapped %s: %s", wrapped, unwrapHash)
 		}
 	})
@@ -374,9 +367,7 @@ func (s *PoolSuite) TearDownSuite() {
 			sweepReceipt, err := tx.WaitForReceipt(ctx, s.client, sweepHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 			s.Require().NoError(err)
 			s.Require().True(sweepReceipt.Status, "teardown debt asset sweep reverted")
-			sweepFee := new(big.Int).Mul(sweepReceipt.EffectiveGasPrice, new(big.Int).SetUint64(sweepReceipt.GasUsed))
-			s.totalFee.Add(s.totalFee, sweepFee)
-			s.txs = append(s.txs, poolTx{Step: "cleanup sweep debt asset", Hash: sweepHash, Block: sweepReceipt.BlockNumber, Gas: sweepReceipt.GasUsed, Price: sweepReceipt.EffectiveGasPrice, Fee: sweepFee})
+			s.txs = append(s.txs, poolTx{Step: "cleanup sweep debt asset", Hash: sweepHash, Receipts: []*core.Receipt{sweepReceipt}})
 			s.T().Logf("\towner returned %s of %s to actor: %s", cash, s.debt, sweepHash)
 		}
 	})
@@ -394,9 +385,7 @@ func (s *PoolSuite) TearDownSuite() {
 			revokeReceipt, err := tx.WaitForReceipt(ctx, s.client, revokeHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 			s.Require().NoError(err)
 			s.Require().True(revokeReceipt.Status, "teardown owner revoke reverted")
-			revokeFee := new(big.Int).Mul(revokeReceipt.EffectiveGasPrice, new(big.Int).SetUint64(revokeReceipt.GasUsed))
-			s.totalFee.Add(s.totalFee, revokeFee)
-			s.txs = append(s.txs, poolTx{Step: "cleanup revoke owner allowance", Hash: revokeHash, Block: revokeReceipt.BlockNumber, Gas: revokeReceipt.GasUsed, Price: revokeReceipt.EffectiveGasPrice, Fee: revokeFee})
+			s.txs = append(s.txs, poolTx{Step: "cleanup revoke owner allowance", Hash: revokeHash, Receipts: []*core.Receipt{revokeReceipt}})
 			s.T().Logf("	owner revoked %s allowance %s to the pool: %s", token, allowance, revokeHash)
 		}
 	})
@@ -418,9 +407,7 @@ func (s *PoolSuite) TearDownSuite() {
 				receipt, err := tx.WaitForReceipt(ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 				s.Require().NoError(err)
 				s.Require().True(receipt.Status, "teardown return transfer reverted")
-				fee := new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
-				s.totalFee.Add(s.totalFee, fee)
-				s.txs = append(s.txs, poolTx{Step: "cleanup return native", Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
+				s.txs = append(s.txs, poolTx{Step: "cleanup return native", Hash: hash, Receipts: []*core.Receipt{receipt}})
 				s.T().Logf("\towner returned %s of %s %s to actor (kept %s for the return fee): %s", back, balance, s.NativeSymbol, reserve, hash)
 			}
 		})
@@ -439,9 +426,7 @@ func (s *PoolSuite) TearDownSuite() {
 			unwrapReceipt, err := tx.WaitForReceipt(ctx, s.client, unwrapHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 			s.Require().NoError(err)
 			s.Require().True(unwrapReceipt.Status, "teardown actor unwrap reverted")
-			unwrapFee := new(big.Int).Mul(unwrapReceipt.EffectiveGasPrice, new(big.Int).SetUint64(unwrapReceipt.GasUsed))
-			s.totalFee.Add(s.totalFee, unwrapFee)
-			s.txs = append(s.txs, poolTx{Step: "cleanup actor unwrap", Hash: unwrapHash, Block: unwrapReceipt.BlockNumber, Gas: unwrapReceipt.GasUsed, Price: unwrapReceipt.EffectiveGasPrice, Fee: unwrapFee})
+			s.txs = append(s.txs, poolTx{Step: "cleanup actor unwrap", Hash: unwrapHash, Receipts: []*core.Receipt{unwrapReceipt}})
 			s.T().Logf("\tactor unwrapped %s %s received from the owner's withdrawal: %s", extra, s.wrappedSymbol, unwrapHash)
 		}
 	})
@@ -456,28 +441,64 @@ func (s *PoolSuite) TearDownSuite() {
 			resetReceipt, err := tx.WaitForReceipt(ctx, s.client, resetHash, s.ReceiptPollInterval, s.ReceiptTimeout)
 			s.Require().NoError(err)
 			s.Require().True(resetReceipt.Status, "teardown allowance reset reverted")
-			resetFee := new(big.Int).Mul(resetReceipt.EffectiveGasPrice, new(big.Int).SetUint64(resetReceipt.GasUsed))
-			s.totalFee.Add(s.totalFee, resetFee)
-			s.txs = append(s.txs, poolTx{Step: "cleanup reset actor allowance", Hash: resetHash, Block: resetReceipt.BlockNumber, Gas: resetReceipt.GasUsed, Price: resetReceipt.EffectiveGasPrice, Fee: resetFee})
+			s.txs = append(s.txs, poolTx{Step: "cleanup reset actor allowance", Hash: resetHash, Receipts: []*core.Receipt{resetReceipt}})
 			s.T().Logf("	actor reset %s allowance %s to the pool: %s", s.wrappedSymbol, allowance, resetHash)
 		}
 	})
 
 	nd := uint8(s.NativeDecimals)
 	s.T().Logf("==================== Summary: %s ====================", s.Label)
-	s.T().Logf("Transactions (%d)", len(s.txs))
-	s.T().Logf("\t%-3s %-46s %-10s %-14s %-24s %s", "#", "step", "gas", "gas price", "fee ("+s.NativeSymbol+")", "tx")
+	s.T().Logf("Transactions (%d), n/a where the receipt reports no such fee", len(s.txs))
+	s.T().Logf("\t%-3s %-46s %-10s %-14s %-24s %-24s %-24s %s", "#", "step", "gas", "gas price", "execution ("+s.NativeSymbol+")", "L1 data", "operator", "tx")
 	gasTotal := uint64(0)
-	feeTotal := new(big.Int)
+	execTotal, l1Total, opTotal := new(big.Int), new(big.Int), new(big.Int)
+	l1Rows, opRows := 0, 0
 	for i := range s.txs {
-		gasTotal += s.txs[i].Gas
-		feeTotal.Add(feeTotal, s.txs[i].Fee)
-		priceText, _ := ops.FormatGwei(s.txs[i].Price)
-		feeText, _ := ops.FormatUnits(s.txs[i].Fee, nd)
-		s.T().Logf("\t%-3d %-46s %-10d %-14s %-24s %s (block %d)", i+1, s.txs[i].Step, s.txs[i].Gas, priceText+" gwei", feeText, s.txs[i].Hash, s.txs[i].Block)
+		gas := uint64(0)
+		exec, l1, op := new(big.Int), new(big.Int), new(big.Int)
+		l1Known, opKnown := true, true
+		for _, r := range s.txs[i].Receipts {
+			gas += r.GasUsed
+			exec.Add(exec, new(big.Int).Mul(r.EffectiveGasPrice, new(big.Int).SetUint64(r.GasUsed)))
+			fields, err := gaspriceoracle.DecodeReceiptFields(r)
+			s.Require().NoError(err)
+			if fields.L1Fee == nil {
+				l1Known = false
+			} else {
+				l1.Add(l1, fields.L1Fee)
+			}
+			if s.oracle == nil || (fields.OperatorFeeScalar == nil && fields.OperatorFeeConstant == nil) {
+				opKnown = false
+				continue
+			}
+			fee, err := s.gpo.ReceiptFee(ctx, gaspriceoracle.NewReceiptFeeRequest(s.oracle, r))
+			s.Require().NoError(err)
+			op.Add(op, fee.Operator)
+		}
+		gasTotal += gas
+		execTotal.Add(execTotal, exec)
+		execText, _ := ops.FormatUnits(exec, nd)
+		l1Text, opText := "n/a", "n/a"
+		if l1Known {
+			l1Rows++
+			l1Total.Add(l1Total, l1)
+			l1Text, _ = ops.FormatUnits(l1, nd)
+		}
+		if opKnown {
+			opRows++
+			opTotal.Add(opTotal, op)
+			opText, _ = ops.FormatUnits(op, nd)
+		}
+		last := s.txs[i].Receipts[len(s.txs[i].Receipts)-1]
+		priceText, _ := ops.FormatGwei(last.EffectiveGasPrice)
+		s.T().Logf("\t%-3d %-46s %-10d %-14s %-24s %-24s %-24s %s (block %d, %d receipts)", i+1, s.txs[i].Step, gas, priceText+" gwei", execText, l1Text, opText, s.txs[i].Hash, last.BlockNumber, len(s.txs[i].Receipts))
 	}
+	feeTotal := new(big.Int).Add(new(big.Int).Add(execTotal, l1Total), opTotal)
+	execTotalText, _ := ops.FormatUnits(execTotal, nd)
+	l1TotalText, _ := ops.FormatUnits(l1Total, nd)
+	opTotalText, _ := ops.FormatUnits(opTotal, nd)
 	feeTotalText, _ := ops.FormatUnits(feeTotal, nd)
-	s.T().Logf("\ttotal gas %d, execution fees %s %s (owner and actor)", gasTotal, feeTotalText, s.NativeSymbol)
+	s.T().Logf("\ttotal gas %d (owner and actor): execution %s, L1 data %s (%d of %d rows reported), operator %s (%d of %d rows reported), known total %s %s", gasTotal, execTotalText, l1TotalText, l1Rows, len(s.txs), opTotalText, opRows, len(s.txs), feeTotalText, s.NativeSymbol)
 
 	var endHex string
 	s.Require().NoError(s.client.Call(ctx, rpc.ETHGetBalance("end", s.actor.String(), rpc.BlockTagLatest, &endHex)))
@@ -518,7 +539,7 @@ func (s *PoolSuite) TearDownSuite() {
 	otherText, _ := ops.FormatUnits(other, nd)
 	s.T().Logf("Flow")
 	s.T().Logf("\towner position after cleanup: debt %s, aToken %s, %s and %s allowance to the pool %s and %s; actor aToken %s, actor %s allowance to the pool %s", owedEnd, suppliedEnd, s.wrappedSymbol, s.debtSymbol, ownerWrappedAllowance, ownerDebtAllowance, actorSupplied, s.wrappedSymbol, actorAllowance)
-	s.T().Logf("\tnative change %s = -fees %s + other %s (%s kept on the owner for the return transfer, plus the L1 fee on OP-stack chains)", nativeDeltaText, feeTotalText, otherText, s.NativeSymbol)
+	s.T().Logf("\tnative change %s = -known fees %s (execution + reported L1 + reported operator) + other %s (%s kept on the owner for the return transfer, and fees the receipts do not report)", nativeDeltaText, feeTotalText, otherText, s.NativeSymbol)
 	s.Require().Zero(owedEnd.Sign(), "owner still owes %s", owedEnd)
 	s.Require().Zero(suppliedEnd.Sign(), "owner still supplies %s", suppliedEnd)
 	s.Require().Zero(actorSupplied.Sign(), "actor supplies %s", actorSupplied)
@@ -842,8 +863,7 @@ func (s *PoolSuite) Test12WrapCollateral() {
 	s.Require().True(receipt.Status, "deposit reverted")
 	fee := new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
 	s.mu.Lock()
-	s.totalFee.Add(s.totalFee, fee)
-	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
+	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Receipts: []*core.Receipt{receipt}})
 	s.mu.Unlock()
 
 	deposits, err := weth.ExtractDeposits(receipt.Logs)
@@ -895,8 +915,7 @@ func (s *PoolSuite) Test14ApproveCollateral() {
 	s.Require().True(receipt.Status, "approve reverted")
 	fee := new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
 	s.mu.Lock()
-	s.totalFee.Add(s.totalFee, fee)
-	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
+	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Receipts: []*core.Receipt{receipt}})
 	s.mu.Unlock()
 
 	approvals, err := erc20.ExtractApprovals(receipt.Logs)
@@ -930,8 +949,7 @@ func (s *PoolSuite) Test15SupplyEnablesCollateral() {
 	s.Require().True(receipt.Status, "supply reverted")
 	fee := new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
 	s.mu.Lock()
-	s.totalFee.Add(s.totalFee, fee)
-	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
+	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Receipts: []*core.Receipt{receipt}})
 	s.mu.Unlock()
 
 	supplies, err := ExtractSupplies(receipt.Logs)
@@ -1051,8 +1069,7 @@ func (s *PoolSuite) Test16SupplyOnBehalfWithReferral() {
 		fee.Add(fee, new(big.Int).Mul(r.EffectiveGasPrice, new(big.Int).SetUint64(r.GasUsed)))
 	}
 	s.mu.Lock()
-	s.totalFee.Add(s.totalFee, fee)
-	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
+	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Receipts: []*core.Receipt{depositReceipt, approveReceipt, receipt}})
 	s.mu.Unlock()
 
 	supplies, err := ExtractSupplies(receipt.Logs)
@@ -1162,8 +1179,7 @@ func (s *PoolSuite) Test19EnablingEnabledCollateralIsQuiet() {
 	s.Require().True(receipt.Status, "re-enable reverted")
 	fee := new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
 	s.mu.Lock()
-	s.totalFee.Add(s.totalFee, fee)
-	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
+	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Receipts: []*core.Receipt{receipt}})
 	s.mu.Unlock()
 
 	enabled, err := ExtractReserveUsedAsCollateralEnabled(receipt.Logs)
@@ -1227,8 +1243,7 @@ func (s *PoolSuite) Test22BorrowVariable() {
 	s.borrowBlock = receipt.BlockNumber
 	fee := new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
 	s.mu.Lock()
-	s.totalFee.Add(s.totalFee, fee)
-	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
+	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Receipts: []*core.Receipt{receipt}})
 	s.mu.Unlock()
 
 	borrows, err := ExtractBorrows(receipt.Logs)
@@ -1368,8 +1383,7 @@ func (s *PoolSuite) Test25RepayPartially() {
 		fee.Add(fee, new(big.Int).Mul(r.EffectiveGasPrice, new(big.Int).SetUint64(r.GasUsed)))
 	}
 	s.mu.Lock()
-	s.totalFee.Add(s.totalFee, fee)
-	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
+	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Receipts: []*core.Receipt{approveReceipt, receipt}})
 	s.mu.Unlock()
 
 	repays, err := ExtractRepays(receipt.Logs)
@@ -1470,8 +1484,7 @@ func (s *PoolSuite) Test26FundInterestDust() {
 	s.Require().True(receipt.Status, "%s reverted", how)
 	fee := new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
 	s.mu.Lock()
-	s.totalFee.Add(s.totalFee, fee)
-	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
+	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Receipts: []*core.Receipt{receipt}})
 	s.mu.Unlock()
 
 	at := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber))
@@ -1507,8 +1520,7 @@ func (s *PoolSuite) Test27RepayMaxClearsDebt() {
 	s.Require().True(receipt.Status, "repay max reverted")
 	fee := new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
 	s.mu.Lock()
-	s.totalFee.Add(s.totalFee, fee)
-	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
+	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Receipts: []*core.Receipt{receipt}})
 	s.mu.Unlock()
 
 	repays, err := ExtractRepays(receipt.Logs)
@@ -1619,8 +1631,7 @@ func (s *PoolSuite) Test30RevokeDebtAllowance() {
 	s.Require().True(receipt.Status, "revoke reverted")
 	fee := new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
 	s.mu.Lock()
-	s.totalFee.Add(s.totalFee, fee)
-	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
+	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Receipts: []*core.Receipt{receipt}})
 	s.mu.Unlock()
 
 	approvals, err := erc20.ExtractApprovals(receipt.Logs)
@@ -1653,8 +1664,7 @@ func (s *PoolSuite) Test31BorrowAgainForRepayPaths() {
 	s.Require().True(receipt.Status, "borrow reverted")
 	fee := new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
 	s.mu.Lock()
-	s.totalFee.Add(s.totalFee, fee)
-	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
+	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Receipts: []*core.Receipt{receipt}})
 	s.mu.Unlock()
 
 	borrows, err := ExtractBorrows(receipt.Logs)
@@ -1840,8 +1850,7 @@ func (s *PoolSuite) Test35RepayWithPermitPartially() {
 	s.Require().True(receipt.Status, "repayWithPermit reverted")
 	fee := new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
 	s.mu.Lock()
-	s.totalFee.Add(s.totalFee, fee)
-	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
+	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Receipts: []*core.Receipt{receipt}})
 	s.mu.Unlock()
 
 	repays, err := ExtractRepays(receipt.Logs)
@@ -2001,8 +2010,7 @@ func (s *PoolSuite) Test37RepayWithPermitFallsBackToAllowance() {
 		fee.Add(fee, new(big.Int).Mul(r.EffectiveGasPrice, new(big.Int).SetUint64(r.GasUsed)))
 	}
 	s.mu.Lock()
-	s.totalFee.Add(s.totalFee, fee)
-	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
+	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Receipts: []*core.Receipt{approveReceipt, receipt}})
 	s.mu.Unlock()
 
 	repays, err := ExtractRepays(receipt.Logs)
@@ -2082,6 +2090,7 @@ func (s *PoolSuite) Test39SupplyWithPermitMintsATokens() {
 	deadline := new(big.Int).SetUint64(head.Timestamp + 3600)
 	e := erc2612.New(s.client)
 	fee := new(big.Int)
+	var receipts []*core.Receipt
 	nonce := big.NewInt(0)
 	var sig *types.Signature
 	how := "permit"
@@ -2100,6 +2109,7 @@ func (s *PoolSuite) Test39SupplyWithPermitMintsATokens() {
 		s.Require().NoError(err)
 		s.Require().True(approveReceipt.Status, "approve reverted")
 		fee.Add(fee, new(big.Int).Mul(approveReceipt.EffectiveGasPrice, new(big.Int).SetUint64(approveReceipt.GasUsed)))
+		receipts = append(receipts, approveReceipt)
 		sig, err = erc2612.NewPermit(s.owner, s.pool, quarter, nonce, deadline).Sign(eip712.NewDomain("not the token", "1", nil, s.debt, nil), s.ownerKey)
 		s.Require().NoError(err)
 		how = "allowance " + approveHash.String()
@@ -2125,8 +2135,7 @@ func (s *PoolSuite) Test39SupplyWithPermitMintsATokens() {
 	s.Require().True(receipt.Status, "supplyWithPermit reverted")
 	fee.Add(fee, new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed)))
 	s.mu.Lock()
-	s.totalFee.Add(s.totalFee, fee)
-	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
+	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Receipts: append(receipts, receipt)})
 	s.mu.Unlock()
 
 	supplies, err := ExtractSupplies(receipt.Logs)
@@ -2257,8 +2266,7 @@ func (s *PoolSuite) Test41RepayWithATokensPartially() {
 	s.Require().True(receipt.Status, "repayWithATokens reverted")
 	fee := new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
 	s.mu.Lock()
-	s.totalFee.Add(s.totalFee, fee)
-	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
+	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Receipts: []*core.Receipt{receipt}})
 	s.mu.Unlock()
 
 	repays, err := ExtractRepays(receipt.Logs)
@@ -2339,8 +2347,7 @@ func (s *PoolSuite) Test42RepayWithATokensMaxUsesWholeBalance() {
 	s.Require().True(receipt.Status, "repayWithATokens(max) reverted")
 	fee := new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
 	s.mu.Lock()
-	s.totalFee.Add(s.totalFee, fee)
-	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
+	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Receipts: []*core.Receipt{receipt}})
 	s.mu.Unlock()
 
 	repays, err := ExtractRepays(receipt.Logs)
@@ -2467,8 +2474,7 @@ func (s *PoolSuite) Test44RepayRemainingDebt() {
 		fee.Add(fee, new(big.Int).Mul(r.EffectiveGasPrice, new(big.Int).SetUint64(r.GasUsed)))
 	}
 	s.mu.Lock()
-	s.totalFee.Add(s.totalFee, fee)
-	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
+	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Receipts: []*core.Receipt{approveReceipt, receipt}})
 	s.mu.Unlock()
 
 	repays, err := ExtractRepays(receipt.Logs)
@@ -2501,8 +2507,7 @@ func (s *PoolSuite) Test45DisableCollateral() {
 	s.Require().True(receipt.Status, "disable reverted")
 	fee := new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
 	s.mu.Lock()
-	s.totalFee.Add(s.totalFee, fee)
-	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
+	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Receipts: []*core.Receipt{receipt}})
 	s.mu.Unlock()
 
 	disabled, err := ExtractReserveUsedAsCollateralDisabled(receipt.Logs)
@@ -2548,8 +2553,7 @@ func (s *PoolSuite) Test46EnableCollateral() {
 	s.Require().True(receipt.Status, "enable reverted")
 	fee := new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
 	s.mu.Lock()
-	s.totalFee.Add(s.totalFee, fee)
-	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
+	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Receipts: []*core.Receipt{receipt}})
 	s.mu.Unlock()
 
 	enabled, err := ExtractReserveUsedAsCollateralEnabled(receipt.Logs)
@@ -2611,8 +2615,7 @@ func (s *PoolSuite) Test48WithdrawPartiallyToActor() {
 	s.Require().True(receipt.Status, "withdraw reverted")
 	fee := new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
 	s.mu.Lock()
-	s.totalFee.Add(s.totalFee, fee)
-	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
+	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Receipts: []*core.Receipt{receipt}})
 	s.mu.Unlock()
 
 	withdraws, err := ExtractWithdraws(receipt.Logs)
@@ -2720,8 +2723,7 @@ func (s *PoolSuite) Test50WithdrawMaxDisablesCollateral() {
 	s.Require().True(receipt.Status, "withdraw max reverted")
 	fee := new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
 	s.mu.Lock()
-	s.totalFee.Add(s.totalFee, fee)
-	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Block: receipt.BlockNumber, Gas: receipt.GasUsed, Price: receipt.EffectiveGasPrice, Fee: fee})
+	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Receipts: []*core.Receipt{receipt}})
 	s.mu.Unlock()
 
 	before := bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(receipt.BlockNumber - 1))

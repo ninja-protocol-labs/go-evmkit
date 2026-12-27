@@ -1089,7 +1089,9 @@ func TestEstimateUserOperationGasFlows(t *testing.T) {
 			})
 
 			opts := bind.NewCallOptions().WithFrom(sender).WithStateOverride(designator)
-			got, err := NewEntryPointSimulatorReader(c).EstimateUserOperationGas(t.Context(), opts, NewEstimateUserOperationGasRequest(DefaultEntryPointV08, op, nil, true))
+			req := NewEstimateUserOperationGasRequest(DefaultEntryPointV08, op, nil, true)
+			req.VerificationGasUsed = tc.threshold
+			got, err := NewEntryPointSimulatorReader(c).EstimateUserOperationGas(t.Context(), opts, req)
 			require.Equal(t, 1, heads)
 			require.Empty(t, opts.Block)
 			after, marshalErr := json.Marshal(designator)
@@ -1118,9 +1120,10 @@ func TestEstimateUserOperationGasFlows(t *testing.T) {
 			priced.VerificationGasLimit = got.VerificationGasLimit
 			priced.CallGasLimit = got.CallGasLimit
 			priced.PreVerificationGas = big.NewInt(21000)
-			want, err := EstimatePreVerificationGas(&priced, DefaultPreVerificationGasConfig(), 0, true)
+			want, err := EstimatePreVerificationGas(&priced, DefaultPreVerificationGasConfig(), tc.threshold, true)
 			require.NoError(t, err)
 			require.Equal(t, want.String(), got.PreVerificationGas.String())
+			require.Equal(t, tc.threshold, got.VerificationGasUsed)
 		})
 	}
 }
