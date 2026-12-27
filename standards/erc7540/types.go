@@ -411,7 +411,7 @@ func (r *IsOperatorRequest) Validate() error {
 	return nil
 }
 
-// DepositRequestEvent is IERC7540's DepositRequest event: DepositRequest(address indexed controller, address indexed owner, uint256 indexed requestId, address sender, uint256 assets).
+// DepositRequestEvent is IERC7540's DepositRequest event: DepositRequest(address indexed controller, address indexed owner, uint256 indexed requestId, address sender, uint256 assets); RequestID 0 is valid in vaults that do not number requests, so key a request on Contract and Controller too.
 type DepositRequestEvent struct {
 	Contract   *types.Address
 	Controller *types.Address
@@ -432,7 +432,7 @@ func NewDepositRequestEvent(contract *types.Address, controller *types.Address, 
 	}
 }
 
-// RedeemRequestEvent is IERC7540's RedeemRequest event: RedeemRequest(address indexed controller, address indexed owner, uint256 indexed requestId, address sender, uint256 shares).
+// RedeemRequestEvent is IERC7540's RedeemRequest event: RedeemRequest(address indexed controller, address indexed owner, uint256 indexed requestId, address sender, uint256 shares); RequestID 0 is valid in vaults that do not number requests, so key a request on Contract and Controller too.
 type RedeemRequestEvent struct {
 	Contract   *types.Address
 	Controller *types.Address

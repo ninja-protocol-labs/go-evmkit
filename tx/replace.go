@@ -23,6 +23,8 @@ var (
 	ErrBumpTooSmall = errors.New("tx: replacement fee below the minimum bump")
 	// ErrNonceUsedElsewhere the nonce was consumed by a transaction other than the ones being waited for.
 	ErrNonceUsedElsewhere = errors.New("tx: nonce used by another transaction")
+	// ErrReplacementNonceMismatch a mined hash passed to WaitForReplacement was sent at another nonce, so it is not a replacement of the awaited one.
+	ErrReplacementNonceMismatch = errors.New("tx: hash was sent at another nonce")
 )
 
 // SpeedUpTxConfigurator rebuilds original with the same type, nonce, to, value, data, gas, access and authorization lists and higher fees.
@@ -554,8 +556,8 @@ func (b *CancelTxBuilder) Build(ctx context.Context, cfg Configurator, client rp
 	return cancel, nil
 }
 
-// WaitForReplacement polls the receipts of every hash sent at from's nonce until one is mined, returning it (reverted or not) when it is from "from".
-// If the nonce is mined with none of hashes having a receipt for three polls in a row, it fails with ErrNonceUsedElsewhere.
+// WaitForReplacement polls the receipts of every hash sent at from's nonce until one is mined, returning it (reverted or not) once its transaction is confirmed to be from "from" at nonce in the receipt's block.
+// A mined hash at another nonce fails with ErrReplacementNonceMismatch; if the nonce is mined with none of hashes having a receipt for three polls in a row, it fails with ErrNonceUsedElsewhere.
 func WaitForReplacement(ctx context.Context, client rpc.Client, from *types.Address, nonce uint64, hashes []types.Hash, pollInterval, timeout time.Duration) (*core.Receipt, error) {
 	if from == nil {
 		return nil, fmt.Errorf("tx: wait for replacement: from is nil")
@@ -572,7 +574,7 @@ func WaitForReplacement(ctx context.Context, client rpc.Client, from *types.Addr
 		defer cancel()
 	}
 
-	passed := 0
+	passed, lookups := 0, 0
 	for {
 		receipts := make([]core.Receipt, len(hashes))
 		var nonceHex string
@@ -585,17 +587,41 @@ func WaitForReplacement(ctx context.Context, client rpc.Client, from *types.Addr
 			return nil, fmt.Errorf("tx: wait for replacement: %w", err)
 		}
 
+		retry := false
 		for i := range receipts {
 			if !receipts[i].Mined() {
 				continue
 			}
 			if !receipts[i].TxHash.Equal(&hashes[i]) {
-				return nil, fmt.Errorf("%w: got %s, want %s", ErrReceiptHashMismatch, receipts[i].TxHash, &hashes[i])
+				return nil, fmt.Errorf("%w: receipt for %s, asked for %s", ErrReceiptHashMismatch, receipts[i].TxHash, &hashes[i])
 			}
 			if !from.Equal(receipts[i].From) {
 				return nil, fmt.Errorf("tx: wait for replacement: %w: receipt %s is from %v, not %s", rpc.ErrInvalidResponse, &hashes[i], receipts[i].From, from)
 			}
-			return &receipts[i], nil
+			info, err := GetTransaction(ctx, client, &hashes[i])
+			if err != nil && !errors.Is(err, ErrTransactionNotFound) {
+				return nil, fmt.Errorf("tx: wait for replacement: %w", err)
+			}
+			if err == nil && info.Nonce != nonce {
+				return nil, fmt.Errorf("%w: %s has nonce %d, not %d", ErrReplacementNonceMismatch, &hashes[i], info.Nonce, nonce)
+			}
+			if err == nil && info.BlockHash != nil && info.BlockHash.Equal(receipts[i].BlockHash) {
+				return &receipts[i], nil
+			}
+			lookups++
+			if lookups >= 3 {
+				return nil, fmt.Errorf("tx: wait for replacement: %w: %s has a receipt in block %v but its transaction is not found in that block after %d lookups", rpc.ErrInvalidResponse, &hashes[i], receipts[i].BlockHash, lookups)
+			}
+			retry = true
+			break
+		}
+		if retry {
+			select {
+			case <-ctx.Done():
+				return nil, ctx.Err()
+			case <-time.After(pollInterval):
+			}
+			continue
 		}
 
 		mined, err := encoding.Hex.DecodeUint64(nonceHex)

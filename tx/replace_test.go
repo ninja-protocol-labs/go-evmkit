@@ -5,6 +5,7 @@ import (
 	"encoding/json/v2"
 	"fmt"
 	"math/big"
+	"strings"
 	"testing"
 	"time"
 
@@ -307,9 +308,12 @@ func TestCancelLegacyAndByNonce(t *testing.T) {
 }
 
 func TestWaitForReplacementReturnsWhicheverIsMined(t *testing.T) {
-	from := types.MustNewAddressFromHex("0x833e1d0b8bc979d49d57b65dcf18364694b16d52")
-	original := types.MustNewHashFromHex("0x1ebfb8e6f81a2919793072fc5edd7905f5e3eb9d8224623024b0ef8a1e9dc687")
-	replacement := types.MustNewHashFromHex("0x3309648f6bc5bd69ef09e674bb34596516eea51e30613c6e3773a0fb2f312143")
+	from := types.MustNewAddressFromHex("0x7983Ed80830284Aa7915D8d88567AbdAc08F3828")
+	original := types.MustNewHashFromHex("0x3309648f6bc5bd69ef09e674bb34596516eea51e30613c6e3773a0fb2f312143")
+	replacement := types.MustNewHashFromHex("0x1ebfb8e6f81a2919793072fc5edd7905f5e3eb9d8224623024b0ef8a1e9dc687")
+	block := core.Keccak256([]byte("block"))
+	minedJSON := fmt.Sprintf(`{"accessList":[],"blockNumber":"0x10","blockHash":%q,"chainId":"0xaa37dc","gas":"0x5208","input":"0x","maxFeePerGas":"0xf4434","maxPriorityFeePerGas":"0xf4240","nonce":"0x0","r":"0xe91ef180de596ed9fcc2a8a85c93f8cc5ad2f4c3d202d5516c10c5f3bc89af8b","s":"0x49d12b570594b02dc72c494480fa23f1c0e205afafde1adfbfbb276aa56cb1fd","to":"0xdc18dc84d6414bfb712a631798c5cf014dab9afd","type":"0x2","v":"0x1","value":"0x3e8","yParity":"0x1"}`, block)
+	receiptJSON := fmt.Sprintf(`{"transactionHash":%q,"from":%q,"blockHash":%q,"blockNumber":"0x10","status":"0x1","gasUsed":"0x5208","logs":[]}`, replacement, from, block)
 
 	polls := 0
 	c := mocks.NewClient(t)
@@ -319,18 +323,80 @@ func TestWaitForReplacementReturnsWhicheverIsMined(t *testing.T) {
 		require.Equal(t, rpc.MethodETHGetTransactionReceipt, elems.GetMethod(0))
 		require.Equal(t, rpc.MethodETHGetTransactionReceipt, elems.GetMethod(1))
 		require.Equal(t, rpc.MethodETHGetTransactionCount, elems.GetMethod(2))
-		*elems.GetResult(2).(*string) = "0x9"
+		*elems.GetResult(2).(*string) = "0x0"
 		if polls == 2 {
-			data := fmt.Sprintf(`{"transactionHash":%q,"from":%q,"blockHash":%q,"blockNumber":"0x10","status":"0x1","gasUsed":"0x5208","logs":[]}`, replacement, from, core.Keccak256([]byte("block")))
-			require.NoError(t, json.Unmarshal([]byte(data), elems.GetResult(1)))
+			require.NoError(t, json.Unmarshal([]byte(receiptJSON), elems.GetResult(1)))
 		}
 		return nil
 	}).Twice()
+	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		require.Equal(t, rpc.MethodETHGetTransactionByHash, e.Method)
+		require.Equal(t, []any{replacement.String()}, e.Params)
+		return json.Unmarshal([]byte(minedJSON), e.Result)
+	}).Once()
 
-	receipt, err := WaitForReplacement(t.Context(), c, from, 9, []types.Hash{*original, *replacement}, time.Millisecond, time.Second)
+	receipt, err := WaitForReplacement(t.Context(), c, from, 0, []types.Hash{*original, *replacement}, time.Millisecond, time.Second)
 	require.NoError(t, err)
 	require.True(t, receipt.TxHash.Equal(replacement))
 	require.Equal(t, 2, polls)
+
+	wrongNonce := mocks.NewClient(t)
+	wrongNonce.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
+		require.NoError(t, json.Unmarshal([]byte(receiptJSON), elems.GetResult(0)))
+		*elems.GetResult(1).(*string) = "0x6"
+		return nil
+	}).Once()
+	wrongNonce.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		return json.Unmarshal([]byte(minedJSON), e.Result)
+	}).Once()
+	receipt, err = WaitForReplacement(t.Context(), wrongNonce, from, 5, []types.Hash{*replacement}, time.Millisecond, time.Second)
+	require.ErrorIs(t, err, ErrReplacementNonceMismatch)
+	require.ErrorContains(t, err, "nonce 0, not 5")
+	require.Nil(t, receipt)
+
+	lookups := []string{`null`, strings.Replace(minedJSON, block.String(), core.Keccak256([]byte("orphan")).String(), 1), minedJSON}
+	lagging := mocks.NewClient(t)
+	lagging.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
+		require.NoError(t, json.Unmarshal([]byte(receiptJSON), elems.GetResult(0)))
+		*elems.GetResult(1).(*string) = "0x1"
+		return nil
+	}).Times(3)
+	calls := 0
+	lagging.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		calls++
+		return json.Unmarshal([]byte(lookups[calls-1]), e.Result)
+	}).Times(3)
+	receipt, err = WaitForReplacement(t.Context(), lagging, from, 0, []types.Hash{*replacement}, time.Millisecond, time.Second)
+	require.NoError(t, err)
+	require.True(t, receipt.TxHash.Equal(replacement))
+	require.Equal(t, 3, calls)
+
+	missing := mocks.NewClient(t)
+	missing.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
+		require.NoError(t, json.Unmarshal([]byte(receiptJSON), elems.GetResult(0)))
+		*elems.GetResult(1).(*string) = "0x1"
+		return nil
+	}).Times(3)
+	missing.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		return json.Unmarshal([]byte(`null`), e.Result)
+	}).Times(3)
+	receipt, err = WaitForReplacement(t.Context(), missing, from, 0, []types.Hash{*replacement}, time.Millisecond, time.Second)
+	require.ErrorIs(t, err, rpc.ErrInvalidResponse)
+	require.ErrorContains(t, err, "after 3 lookups")
+	require.Nil(t, receipt)
+
+	broken := mocks.NewClient(t)
+	broken.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
+		require.NoError(t, json.Unmarshal([]byte(receiptJSON), elems.GetResult(0)))
+		*elems.GetResult(1).(*string) = "0x1"
+		return nil
+	}).Once()
+	broken.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		return json.Unmarshal([]byte(strings.Replace(minedJSON, `"value":"0x3e8"`, `"value":"0x3e9"`, 1)), e.Result)
+	}).Once()
+	receipt, err = WaitForReplacement(t.Context(), broken, from, 0, []types.Hash{*replacement}, time.Millisecond, time.Second)
+	require.ErrorIs(t, err, ErrTransactionHashMismatch)
+	require.Nil(t, receipt)
 }
 
 func TestWaitForReplacementDetectsAForeignTransaction(t *testing.T) {

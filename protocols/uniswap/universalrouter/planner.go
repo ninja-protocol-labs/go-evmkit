@@ -47,7 +47,7 @@ func (p *Planner) AppendAllowRevert(input Input) *Planner {
 	return p
 }
 
-// Prepend inserts input as the first step, reverting the whole plan when it fails.
+// Prepend inserts input as the first step, reverting the whole plan when it fails; it shifts every step, so build several leading steps in their own Planner and AppendPlanner the rest.
 func (p *Planner) Prepend(input Input) *Planner {
 	p.Steps = append([]Step{*NewStep(input, false)}, p.Steps...)
 	return p
@@ -74,8 +74,7 @@ func (p *Planner) AppendSubPlan(sub *Planner, allowRevert bool) *Planner {
 	return p
 }
 
-// Clone returns a plan with its own step list and cloned sub-plans, but other inputs and their big.Int and slice fields stay shared.
-// Build a new input instead of changing a shared one, so changes do not show up in both plans.
+// Clone returns a plan with its own step list and cloned sub-plans, but other inputs and their big.Int and slice fields stay shared, so replace an input rather than change it, or use DeepClone.
 func (p *Planner) Clone() *Planner {
 	if p == nil {
 		return nil
@@ -88,6 +87,19 @@ func (p *Planner) Clone() *Planner {
 		clone.Steps = append(clone.Steps, s)
 	}
 	return clone
+}
+
+// DeepClone returns a plan sharing no memory with p by encoding p and decoding the result, so p must pass Validate.
+func (p *Planner) DeepClone() (*Planner, error) {
+	commands, inputs, err := p.Encode()
+	if err != nil {
+		return nil, fmt.Errorf("universalrouter: deepClone: %w", err)
+	}
+	clone, err := DecodePlanner(commands, inputs)
+	if err != nil {
+		return nil, fmt.Errorf("universalrouter: deepClone: %w", err)
+	}
+	return clone, nil
 }
 
 // Len returns the number of top-level steps, counting each sub-plan as one.

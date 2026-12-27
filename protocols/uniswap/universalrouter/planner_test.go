@@ -415,6 +415,42 @@ func TestPlannerCloneIsIndependent(t *testing.T) {
 	require.Empty(t, NewPlanner().Clone().Steps)
 }
 
+func TestPlannerDeepCloneSharesNothing(t *testing.T) {
+	token := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	amount := big.NewInt(7)
+	minOut := big.NewInt(5)
+	sub := NewPlanner().Append(NewSweepInput(token, MsgSender(), minOut))
+	plan := NewPlanner().Append(NewWrapETHInput(AddressThis(), amount)).AppendSubPlan(sub, true).AppendAllowRevert(NewBalanceCheckERC20Input(MsgSender(), token, big.NewInt(1)))
+	before, err := plan.Calldata(big.NewInt(1))
+	require.NoError(t, err)
+
+	shallow := plan.Clone()
+	deep, err := plan.DeepClone()
+	require.NoError(t, err)
+	amount.SetInt64(11)
+	minOut.SetInt64(9)
+
+	deepData, err := deep.Calldata(big.NewInt(1))
+	require.NoError(t, err)
+	require.Equal(t, before, deepData)
+	planData, err := plan.Calldata(big.NewInt(1))
+	require.NoError(t, err)
+	require.NotEqual(t, before, planData)
+	shallowData, err := shallow.Calldata(big.NewInt(1))
+	require.NoError(t, err)
+	require.Equal(t, planData, shallowData)
+	require.Equal(t, plan.Commands(), deep.Commands())
+	require.True(t, deep.Steps[1].AllowRevert)
+	require.True(t, deep.Steps[2].AllowRevert)
+
+	_, err = NewPlanner().Append(NewWrapETHInput(nil, amount)).DeepClone()
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.ErrorContains(t, err, "universalrouter: deepClone: ")
+	var nilPlan *Planner
+	_, err = nilPlan.DeepClone()
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+}
+
 func TestPlannerLenCommandsHas(t *testing.T) {
 	token := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
 	inner := NewPlanner().Append(NewUnwrapWETHInput(MsgSender(), big.NewInt(0)))

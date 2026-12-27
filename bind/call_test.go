@@ -323,3 +323,68 @@ func TestCallRejectsInvalidStateOverrideWithoutRPC(t *testing.T) {
 	}
 	require.Zero(t, hits.Load())
 }
+
+func TestCallOptionsCloneIsIndependent(t *testing.T) {
+	from, err := types.NewAddressFromHex("0x2222222222222222222222222222222222222201")
+	require.NoError(t, err)
+	to, err := types.NewAddressFromHex("0x1111111111111111111111111111111111111111")
+	require.NoError(t, err)
+	var slot, value [32]byte
+	slot[31] = 0x04
+	value[31] = 0x2a
+	opts := NewCallOptions().WithFrom(from).WithBlock("0x10").WithValue(big.NewInt(1)).WithStateOverride(rpc.NewStateOverride().WithStateDiff(to, slot, value).WithBalance(from, big.NewInt(7)))
+	before, err := json.Marshal(opts.StateOverride)
+	require.NoError(t, err)
+
+	c := opts.Clone()
+	opts.From.SetBytes(append(make([]byte, 19), 0x05))
+	opts.Value.SetInt64(7)
+	opts.Block = "0x11"
+	opts.StateOverride.WithBalance(from, big.NewInt(9)).WithCode(to, []byte{0x00})
+
+	require.Equal(t, "0x2222222222222222222222222222222222222201", c.From.String())
+	require.Equal(t, "1", c.Value.String())
+	require.Equal(t, "0x10", c.Block)
+	after, err := json.Marshal(c.StateOverride)
+	require.NoError(t, err)
+	require.JSONEq(t, string(before), string(after))
+
+	empty := NewCallOptions().Clone()
+	require.Nil(t, empty.From)
+	require.Nil(t, empty.Value)
+	require.Nil(t, empty.StateOverride)
+	require.Empty(t, empty.Block)
+
+	var nilOpts *CallOptions
+	require.Equal(t, NewCallOptions(), nilOpts.Clone())
+}
+
+func TestCallOptionsClonesRunInParallel(t *testing.T) {
+	from, err := types.NewAddressFromHex("0x2222222222222222222222222222222222222201")
+	require.NoError(t, err)
+	base := NewCallOptions().WithFrom(from).WithValue(big.NewInt(1)).WithStateOverride(rpc.NewStateOverride().WithBalance(from, big.NewInt(7)))
+
+	clones := make([]*CallOptions, 8)
+	for i := range clones {
+		clones[i] = base.Clone()
+	}
+	done := make(chan struct{})
+	for i := range clones {
+		go func() {
+			defer func() { done <- struct{}{} }()
+			clones[i].Value.SetInt64(int64(i + 10))
+			clones[i].From.SetBytes(append(make([]byte, 19), byte(i)))
+			clones[i].StateOverride.WithBalance(from, big.NewInt(int64(i)))
+		}()
+	}
+	for range clones {
+		<-done
+	}
+
+	require.Equal(t, "1", base.Value.String())
+	require.Equal(t, "0x2222222222222222222222222222222222222201", base.From.String())
+	for i := range clones {
+		require.Equal(t, big.NewInt(int64(i+10)).String(), clones[i].Value.String(), i)
+		require.Equal(t, byte(i), clones[i].From.Bytes()[19], i)
+	}
+}

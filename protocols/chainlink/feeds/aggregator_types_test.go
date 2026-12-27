@@ -309,3 +309,31 @@ func TestProxyRequestsValidate(t *testing.T) {
 	require.NoError(t, NewPhaseAggregatorsRequest(feed, 0).Validate())
 	require.NoError(t, NewProposedAggregatorRequest(feed).Validate())
 }
+
+func TestPriceCopyKeepsCachedValues(t *testing.T) {
+	round := NewRoundData(big.NewInt(1), big.NewInt(123), big.NewInt(10), big.NewInt(20), big.NewInt(1))
+	price, err := NewPrice(round, 2)
+	require.NoError(t, err)
+	cached := price.Copy()
+
+	round.Answer.SetInt64(-5)
+	round.UpdatedAt.SetInt64(0)
+	round.RoundID.SetInt64(9)
+
+	live, err := price.DecimalString()
+	require.NoError(t, err)
+	require.Equal(t, "-0.05", live)
+	kept, err := cached.DecimalString()
+	require.NoError(t, err)
+	require.Equal(t, "1.23", kept)
+	require.Equal(t, "20", cached.Round.UpdatedAt.String())
+	require.Equal(t, "1", cached.Round.RoundID.String())
+	require.Equal(t, uint8(2), cached.Decimals)
+
+	var nilPrice *Price
+	require.Nil(t, nilPrice.Copy())
+	var nilRound *RoundData
+	require.Nil(t, nilRound.Copy())
+	require.Nil(t, (&Price{Decimals: 8}).Copy().Round)
+	require.Nil(t, (&RoundData{}).Copy().Answer)
+}

@@ -38,7 +38,7 @@ func NewERC7540Writer(c rpc.Client) *ERC7540Writer {
 	}
 }
 
-// RequestDeposit sends requestDeposit on req.Contract, signed by opts.Signer: moves req.Assets from req.Owner into a Pending deposit request for req.Controller, returning the requestId.
+// RequestDeposit sends requestDeposit on req.Contract, signed by opts.Signer: moves req.Assets from req.Owner into a Pending deposit request for req.Controller, and returns the signed transaction; read the requestId from CallRequestDeposit before sending or from ExtractDepositRequests on the receipt.
 func (w *ERC7540Writer) RequestDeposit(ctx context.Context, opts *bind.TransactOptions, req *RequestDepositRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("erc7540: requestDeposit: %w", err)
@@ -60,7 +60,7 @@ func (w *ERC7540Writer) RequestDeposit(ctx context.Context, opts *bind.TransactO
 	return signed, nil
 }
 
-// RequestRedeem sends requestRedeem on req.Contract, signed by opts.Signer: takes req.Shares from req.Owner into a Pending redeem request for req.Controller, returning the requestId.
+// RequestRedeem sends requestRedeem on req.Contract, signed by opts.Signer: takes req.Shares from req.Owner into a Pending redeem request for req.Controller, and returns the signed transaction; read the requestId from CallRequestRedeem before sending or from ExtractRedeemRequests on the receipt.
 func (w *ERC7540Writer) RequestRedeem(ctx context.Context, opts *bind.TransactOptions, req *RequestRedeemRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("erc7540: requestRedeem: %w", err)
