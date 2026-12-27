@@ -1,6 +1,7 @@
 package universalrouter
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -97,4 +98,11 @@ func TestParseCommandByteMasksOnlyTheRevertFlag(t *testing.T) {
 
 	require.Equal(t, byte(0x80), FlagAllowRevert)
 	require.Equal(t, byte(0x7f), CommandTypeMask)
+}
+
+func TestCommandSupportsAllowRevertMatchesDispatcher(t *testing.T) {
+	supported := []Command{CommandPermit2PermitBatch, CommandPermit2Permit, CommandBalanceCheckERC20, CommandV3PositionManagerPermit, CommandV3PositionManagerCall, CommandV4InitializePool, CommandV4PositionManagerCall, CommandExecuteSubPlan}
+	for c := range Command(0x80) {
+		require.Equal(t, slices.Contains(supported, c), c.SupportsAllowRevert(), c.String())
+	}
 }

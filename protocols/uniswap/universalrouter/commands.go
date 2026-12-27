@@ -71,6 +71,23 @@ func (c Command) Valid() bool {
 	}
 }
 
+// SupportsAllowRevert reports whether the 2.1 dispatcher turns c's failure into success=false, which FlagAllowRevert can skip, rather than reverting the router.
+func (c Command) SupportsAllowRevert() bool {
+	switch c {
+	case CommandPermit2PermitBatch,
+		CommandPermit2Permit,
+		CommandBalanceCheckERC20,
+		CommandV3PositionManagerPermit,
+		CommandV3PositionManagerCall,
+		CommandV4InitializePool,
+		CommandV4PositionManagerCall,
+		CommandExecuteSubPlan:
+		return true
+	default:
+		return false
+	}
+}
+
 // String returns c's Commands.sol name, or its hex value if unknown.
 func (c Command) String() string {
 	switch c {

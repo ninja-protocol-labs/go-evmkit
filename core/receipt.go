@@ -298,13 +298,13 @@ func (l *Log) UnmarshalJSON(data []byte) error {
 // CheckLog fails unless l belongs to r's transaction: same transactionHash and blockNumber, and the same blockHash when l has one; Removed is left to the caller.
 func (r *Receipt) CheckLog(l *Log) error {
 	if !l.TxHash.Equal(r.TxHash) {
-		return fmt.Errorf("transactionHash %s, want %s", l.TxHash, r.TxHash)
+		return fmt.Errorf("transactionHash %s, not %s", l.TxHash, r.TxHash)
 	}
 	if l.BlockNumber != r.BlockNumber {
-		return fmt.Errorf("blockNumber %d, want %d", l.BlockNumber, r.BlockNumber)
+		return fmt.Errorf("blockNumber %d, not %d", l.BlockNumber, r.BlockNumber)
 	}
 	if l.BlockHash != nil && !l.BlockHash.Equal(r.BlockHash) {
-		return fmt.Errorf("blockHash %s, want %s", l.BlockHash, r.BlockHash)
+		return fmt.Errorf("blockHash %s, not %s", l.BlockHash, r.BlockHash)
 	}
 	return nil
 }

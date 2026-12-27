@@ -9,6 +9,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
+	"github.com/ninja-protocol-labs/go-evmkit/protocols/permit2"
 	v3 "github.com/ninja-protocol-labs/go-evmkit/protocols/uniswap/v3"
 	v4 "github.com/ninja-protocol-labs/go-evmkit/protocols/uniswap/v4"
 )
@@ -51,7 +52,7 @@ func TestPlanEncodeBuildsCommandsAndInputs(t *testing.T) {
 }
 
 func TestPlanNestedSubPlansRoundTrip(t *testing.T) {
-	inner := NewPlanner().Append(NewUnwrapWETHInput(MsgSender(), big.NewInt(0))).AppendAllowRevert(NewTransferInput(testTokenA, testTokenB, big.NewInt(3)))
+	inner := NewPlanner().Append(NewUnwrapWETHInput(MsgSender(), big.NewInt(0))).Append(NewTransferInput(testTokenA, testTokenB, big.NewInt(3)))
 	middle := NewPlanner().AppendAllowRevert(NewExecuteSubPlanInput(inner)).Append(NewPayPortionInput(testTokenA, testTokenC, big.NewInt(25)))
 	outer := NewPlanner().Append(NewWrapETHInput(AddressThis(), big.NewInt(1))).AppendAllowRevert(NewExecuteSubPlanInput(middle))
 
@@ -77,7 +78,7 @@ func TestPlanNestedSubPlansRoundTrip(t *testing.T) {
 	require.False(t, innerDecoded.Plan.Steps[0].AllowRevert)
 	transfer, ok := innerDecoded.Plan.Steps[1].Input.(*TransferInput)
 	require.True(t, ok)
-	require.True(t, innerDecoded.Plan.Steps[1].AllowRevert)
+	require.False(t, innerDecoded.Plan.Steps[1].AllowRevert)
 	require.True(t, transfer.Recipient.Equal(testTokenB))
 	require.Zero(t, big.NewInt(3).Cmp(transfer.Value))
 
@@ -328,12 +329,12 @@ func TestPlannerPrependPutsStepsFirst(t *testing.T) {
 	token := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
 	sweep := NewSweepInput(token, MsgSender(), big.NewInt(0))
 	wrap := NewWrapETHInput(AddressThis(), big.NewInt(1))
-	transfer := NewTransferInput(token, MsgSender(), big.NewInt(2))
+	check := NewBalanceCheckERC20Input(token, token, big.NewInt(2))
 
-	plan := NewPlanner().Append(sweep).Prepend(wrap).PrependAllowRevert(transfer)
+	plan := NewPlanner().Append(sweep).Prepend(wrap).PrependAllowRevert(check)
 
 	require.Len(t, plan.Steps, 3)
-	require.Same(t, transfer, plan.Steps[0].Input)
+	require.Same(t, check, plan.Steps[0].Input)
 	require.True(t, plan.Steps[0].AllowRevert)
 	require.Same(t, wrap, plan.Steps[1].Input)
 	require.False(t, plan.Steps[1].AllowRevert)
@@ -342,7 +343,7 @@ func TestPlannerPrependPutsStepsFirst(t *testing.T) {
 
 	commands, _, err := plan.Encode()
 	require.NoError(t, err)
-	require.Equal(t, []byte{CommandTransfer.Byte(true), CommandWrapETH.Byte(false), CommandSweep.Byte(false)}, commands)
+	require.Equal(t, []byte{CommandBalanceCheckERC20.Byte(true), CommandWrapETH.Byte(false), CommandSweep.Byte(false)}, commands)
 }
 
 func TestPlannerAppendPlanner(t *testing.T) {
@@ -467,4 +468,40 @@ func TestPlannerLenCommandsHas(t *testing.T) {
 	require.Zero(t, nilPlan.Len())
 	require.Nil(t, nilPlan.Commands())
 	require.False(t, nilPlan.Has(CommandSweep))
+}
+
+func TestPlanValidateRejectsUnsupportedAllowRevert(t *testing.T) {
+	one := big.NewInt(1)
+	sweep := NewSweepInput(types.ZeroAddress(), MsgSender(), big.NewInt(0))
+	err := NewPlanner().AppendAllowRevert(sweep).Validate()
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "invalid request: steps[0] SWEEP ignores allow-revert, so wrap it in AppendSubPlan(sub, true)")
+
+	commands, inputs, err := NewPlanner().AppendAllowRevert(sweep).Encode()
+	require.Nil(t, commands)
+	require.Nil(t, inputs)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+
+	err = NewPlanner().Append(NewWrapETHInput(AddressThis(), one)).AppendSubPlan(NewPlanner().AppendAllowRevert(NewTransferInput(testTokenA, testTokenB, one)), false).Validate()
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "steps[1] EXECUTE_SUB_PLAN: plan: invalid request: steps[0] TRANSFER ignores allow-revert, so wrap it in AppendSubPlan(sub, true)")
+
+	decrease, err := v3.EncodeDecreaseLiquidity(one, one, one, one, one)
+	require.NoError(t, err)
+	permit := NewPermit2PermitInput(permit2.NewPermitSingle(permit2.NewPermitDetails(testTokenA, one, one, one), testTokenB, one), []byte{0x01})
+	key := v4.NewPoolKey(testTokenA, testTokenB, big.NewInt(3000), big.NewInt(60), types.ZeroAddress())
+	supported := NewPlanner().
+		AppendAllowRevert(permit).
+		AppendAllowRevert(NewBalanceCheckERC20Input(testTokenC, testTokenB, one)).
+		AppendAllowRevert(NewV3PositionManagerCallInput(decrease)).
+		AppendAllowRevert(NewV4InitializePoolInput(key, one)).
+		AppendSubPlan(NewPlanner().Append(sweep), true).
+		Append(sweep)
+	require.NoError(t, supported.Validate())
+
+	data, err := sweep.Encode()
+	require.NoError(t, err)
+	decoded, err := DecodePlanner([]byte{0x84}, [][]byte{data})
+	require.NoError(t, err)
+	require.True(t, decoded.Steps[0].AllowRevert)
 }
