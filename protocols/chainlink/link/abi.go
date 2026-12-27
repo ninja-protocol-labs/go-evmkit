@@ -25,8 +25,7 @@ var transferEvent = abi.NewEvent("Transfer", []abi.EventParam{
 	{Type: abi.Bytes},
 }, false)
 
-// revertReasons maps the revert strings of the v0.8 and bridged LINK tokens to the erc20 sentinels.
-// Old v0.4 tokens (Ethereum, BSC, Polygon) give no reason and fall back to ErrReverted.
+// revertReasons maps the v0.8 and bridged LINK revert strings to erc20 sentinels; old v0.4 tokens (Ethereum, BSC, Polygon) give no reason and fall back to ErrReverted.
 var revertReasons = map[string]error{
 	"ERC20: transfer amount exceeds balance":               erc20.ErrInsufficientBalance,
 	"ERC20: transfer to the zero address":                  erc20.ErrInvalidReceiver,
@@ -63,8 +62,7 @@ func EncodeOnTokenTransfer(sender *types.Address, amount *big.Int, data []byte) 
 	return calldata, nil
 }
 
-// MapRevertError wraps err with an erc20 sentinel for ERC-6093 errors and the revert strings LINK gives, ErrReverted for a revert without data, or erc20.ErrUnknown for other revert data.
-// Old v0.4 tokens fail an over-balance transfer with an invalid opcode or out of gas, which is not a revert and comes back unchanged.
+// MapRevertError wraps err with an erc20 sentinel for ERC-6093 errors and LINK revert strings, ErrReverted without data or erc20.ErrUnknown otherwise; v0.4 invalid-opcode failures are not reverts and pass through.
 func MapRevertError(err error) error {
 	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
 	if ok && rpcErr == nil {

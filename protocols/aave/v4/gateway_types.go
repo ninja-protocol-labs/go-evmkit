@@ -55,8 +55,7 @@ func (r *PositionManagerRequest) Validate() error {
 	return nil
 }
 
-// SetSelfAsUserPositionManagerWithSigRequest is setSelfAsUserPositionManagerWithSig's input on a position manager Contract.
-// Signature is OnBehalfOf's signature over a SetUserPositionManagersIntent with one update naming Contract, under the Spoke's NewSpokeDomain.
+// SetSelfAsUserPositionManagerWithSigRequest is setSelfAsUserPositionManagerWithSig's input on a position manager Contract, signed by OnBehalfOf over a SetUserPositionManagersIntent with one update naming Contract under the Spoke's NewSpokeDomain.
 type SetSelfAsUserPositionManagerWithSigRequest struct {
 	Contract   *types.Address
 	Spoke      *types.Address

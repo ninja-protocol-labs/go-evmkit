@@ -6,8 +6,7 @@ import (
 
 var _ INativeTokenGateway = (*NativeTokenGateway)(nil)
 
-// INativeTokenGateway mirrors the user surface of INativeTokenGateway.
-// Admin calls, the disabled multicall and permitReserveUnderlying (wrapped native has no permit) are left out.
+// INativeTokenGateway mirrors the user surface of INativeTokenGateway, leaving out admin calls, the disabled multicall and permitReserveUnderlying since wrapped native has no permit.
 type INativeTokenGateway interface {
 	INativeTokenGatewayReader
 	INativeTokenGatewayWriter

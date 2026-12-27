@@ -12,8 +12,7 @@ import (
 
 var _ ITokenizationSpoke = (*TokenizationSpoke)(nil)
 
-// ITokenizationSpoke mirrors ITokenizationSpoke: an ERC-4626 vault over one Hub asset with ERC-2612 share permits and an ERC-5267 domain.
-// Share permits and intents sign NewTokenizationSpokeDomain, not the share token name.
+// ITokenizationSpoke mirrors ITokenizationSpoke, an ERC-4626 vault over one Hub asset whose share permits and intents sign NewTokenizationSpokeDomain, not the share token name.
 type ITokenizationSpoke interface {
 	erc4626.IERC4626
 	erc2612.IERC2612Reader

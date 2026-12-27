@@ -116,7 +116,7 @@ func (r *AggregatorV3Reader) GetRoundData(ctx context.Context, opts *bind.CallOp
 	}
 
 	if !ops.BigEq(out.RoundID, req.RoundID) {
-		return nil, fmt.Errorf("chainlinkfeeds: getRoundData: %w: asked for round %s, got round %s", ErrRoundMismatch, req.RoundID, out.RoundID)
+		return nil, fmt.Errorf("chainlinkfeeds: getRoundData: %w: round %s returned round %s", ErrRoundMismatch, req.RoundID, out.RoundID)
 	}
 
 	return out, nil

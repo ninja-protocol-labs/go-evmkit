@@ -1,5 +1,4 @@
-// Package link is a client for the Chainlink LINK token, an ERC-20 with the ERC-677 transferAndCall that VRF, Automation, Functions and Staking are funded through.
-// Bridged LINK on some chains lacks increaseApproval and decreaseApproval, so only the ERC-20 approve is exposed.
+// Package link is a client for the Chainlink LINK token, an ERC-20 with the ERC-677 transferAndCall used for VRF, Automation, Functions and Staking, exposing only approve since bridged LINK lacks increaseApproval.
 package link
 
 import (

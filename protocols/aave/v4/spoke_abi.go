@@ -406,7 +406,7 @@ func DecodeGetReserve(data []byte) (*Reserve, error) {
 		return nil, fmt.Errorf("aavev4: decodeGetReserve: %w", err)
 	}
 	if len(fields) != 7 {
-		return nil, fmt.Errorf("aavev4: decodeGetReserve: expected 7 fields, got %d", len(fields))
+		return nil, fmt.Errorf("aavev4: decodeGetReserve: %d fields, not 7", len(fields))
 	}
 
 	underlying, ok := fields[0].(*types.Address)
@@ -457,7 +457,7 @@ func DecodeGetReserveConfig(data []byte) (*ReserveConfig, error) {
 		return nil, fmt.Errorf("aavev4: decodeGetReserveConfig: %w", err)
 	}
 	if len(fields) != 5 {
-		return nil, fmt.Errorf("aavev4: decodeGetReserveConfig: expected 5 fields, got %d", len(fields))
+		return nil, fmt.Errorf("aavev4: decodeGetReserveConfig: %d fields, not 5", len(fields))
 	}
 
 	collateralRisk, ok := fields[0].(*big.Int)
@@ -500,7 +500,7 @@ func DecodeGetDynamicReserveConfig(data []byte) (*DynamicReserveConfig, error) {
 		return nil, fmt.Errorf("aavev4: decodeGetDynamicReserveConfig: %w", err)
 	}
 	if len(fields) != 3 {
-		return nil, fmt.Errorf("aavev4: decodeGetDynamicReserveConfig: expected 3 fields, got %d", len(fields))
+		return nil, fmt.Errorf("aavev4: decodeGetDynamicReserveConfig: %d fields, not 3", len(fields))
 	}
 
 	collateralFactor, ok := fields[0].(uint16)
@@ -535,7 +535,7 @@ func DecodeGetReserveDebt(data []byte) (*Debt, error) {
 		return nil, fmt.Errorf("aavev4: decodeGetReserveDebt: %w", err)
 	}
 	if len(vals) != 2 {
-		return nil, fmt.Errorf("aavev4: decodeGetReserveDebt: expected 2 return values, got %d", len(vals))
+		return nil, fmt.Errorf("aavev4: decodeGetReserveDebt: %d return values, not 2", len(vals))
 	}
 
 	drawn, ok := vals[0].(*big.Int)
@@ -562,7 +562,7 @@ func DecodeGetLiquidationConfig(data []byte) (*LiquidationConfig, error) {
 		return nil, fmt.Errorf("aavev4: decodeGetLiquidationConfig: %w", err)
 	}
 	if len(fields) != 3 {
-		return nil, fmt.Errorf("aavev4: decodeGetLiquidationConfig: expected 3 fields, got %d", len(fields))
+		return nil, fmt.Errorf("aavev4: decodeGetLiquidationConfig: %d fields, not 3", len(fields))
 	}
 
 	targetHealthFactor, ok := fields[0].(*big.Int)
@@ -597,7 +597,7 @@ func DecodeGetUserAccountData(data []byte) (*UserAccountData, error) {
 		return nil, fmt.Errorf("aavev4: decodeGetUserAccountData: %w", err)
 	}
 	if len(fields) != 7 {
-		return nil, fmt.Errorf("aavev4: decodeGetUserAccountData: expected 7 fields, got %d", len(fields))
+		return nil, fmt.Errorf("aavev4: decodeGetUserAccountData: %d fields, not 7", len(fields))
 	}
 
 	values := make([]*big.Int, len(fields))
@@ -628,7 +628,7 @@ func DecodeGetUserDebt(data []byte) (*Debt, error) {
 		return nil, fmt.Errorf("aavev4: decodeGetUserDebt: %w", err)
 	}
 	if len(vals) != 2 {
-		return nil, fmt.Errorf("aavev4: decodeGetUserDebt: expected 2 return values, got %d", len(vals))
+		return nil, fmt.Errorf("aavev4: decodeGetUserDebt: %d return values, not 2", len(vals))
 	}
 
 	drawn, ok := vals[0].(*big.Int)
@@ -659,7 +659,7 @@ func DecodeGetUserPosition(data []byte) (*UserPosition, error) {
 		return nil, fmt.Errorf("aavev4: decodeGetUserPosition: %w", err)
 	}
 	if len(fields) != 5 {
-		return nil, fmt.Errorf("aavev4: decodeGetUserPosition: expected 5 fields, got %d", len(fields))
+		return nil, fmt.Errorf("aavev4: decodeGetUserPosition: %d fields, not 5", len(fields))
 	}
 
 	drawnShares, ok := fields[0].(*big.Int)
@@ -702,7 +702,7 @@ func DecodeGetUserReserveStatus(data []byte) (*UserReserveStatus, error) {
 		return nil, fmt.Errorf("aavev4: decodeGetUserReserveStatus: %w", err)
 	}
 	if len(vals) != 2 {
-		return nil, fmt.Errorf("aavev4: decodeGetUserReserveStatus: expected 2 return values, got %d", len(vals))
+		return nil, fmt.Errorf("aavev4: decodeGetUserReserveStatus: %d return values, not 2", len(vals))
 	}
 
 	usingAsCollateral, ok := vals[0].(bool)
@@ -733,7 +733,7 @@ func DecodeSupply(data []byte) (*ActionResult, error) {
 		return nil, fmt.Errorf("aavev4: decodeSupply: %w", err)
 	}
 	if len(vals) != 2 {
-		return nil, fmt.Errorf("aavev4: decodeSupply: expected 2 return values, got %d", len(vals))
+		return nil, fmt.Errorf("aavev4: decodeSupply: %d return values, not 2", len(vals))
 	}
 
 	shares, ok := vals[0].(*big.Int)
@@ -764,7 +764,7 @@ func DecodeWithdraw(data []byte) (*ActionResult, error) {
 		return nil, fmt.Errorf("aavev4: decodeWithdraw: %w", err)
 	}
 	if len(vals) != 2 {
-		return nil, fmt.Errorf("aavev4: decodeWithdraw: expected 2 return values, got %d", len(vals))
+		return nil, fmt.Errorf("aavev4: decodeWithdraw: %d return values, not 2", len(vals))
 	}
 
 	shares, ok := vals[0].(*big.Int)
@@ -795,7 +795,7 @@ func DecodeBorrow(data []byte) (*ActionResult, error) {
 		return nil, fmt.Errorf("aavev4: decodeBorrow: %w", err)
 	}
 	if len(vals) != 2 {
-		return nil, fmt.Errorf("aavev4: decodeBorrow: expected 2 return values, got %d", len(vals))
+		return nil, fmt.Errorf("aavev4: decodeBorrow: %d return values, not 2", len(vals))
 	}
 
 	shares, ok := vals[0].(*big.Int)
@@ -826,7 +826,7 @@ func DecodeRepay(data []byte) (*ActionResult, error) {
 		return nil, fmt.Errorf("aavev4: decodeRepay: %w", err)
 	}
 	if len(vals) != 2 {
-		return nil, fmt.Errorf("aavev4: decodeRepay: expected 2 return values, got %d", len(vals))
+		return nil, fmt.Errorf("aavev4: decodeRepay: %d return values, not 2", len(vals))
 	}
 
 	shares, ok := vals[0].(*big.Int)

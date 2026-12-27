@@ -7,8 +7,7 @@ import (
 
 var _ ISignatureGateway = (*SignatureGateway)(nil)
 
-// ISignatureGateway mirrors the user surface of ISignatureGateway, including its ERC-5267 eip712Domain, leaving out admin calls, multicall and permitReserveUnderlying.
-// Any relayer can send its WithSig calls, since only the signature authorizes them, and each needs the gateway approved as the signer's position manager on the Spoke.
+// ISignatureGateway mirrors ISignatureGateway's user surface and ERC-5267 domain; any relayer may send the WithSig calls, which need the gateway approved as the signer's position manager on the Spoke.
 type ISignatureGateway interface {
 	erc5267.IERC5267
 	ISignatureGatewayReader

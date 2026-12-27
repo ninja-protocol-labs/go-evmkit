@@ -616,7 +616,7 @@ func TestDecodeGetRoundDataBatch(t *testing.T) {
 	require.ErrorIs(t, rows[1].Err, ErrRoundMismatch)
 	require.ErrorContains(t, rows[1].Err, "queries[1]")
 	require.ErrorContains(t, rows[1].Err, "round 8")
-	require.ErrorContains(t, rows[1].Err, "got round 9")
+	require.ErrorContains(t, rows[1].Err, "returned round 9")
 	require.ErrorIs(t, rows[2].Err, rpc.ErrInvalidResponse)
 	require.ErrorContains(t, rows[2].Err, "161 bytes")
 	require.ErrorIs(t, rows[3].Err, ErrNoDataPresent)
@@ -637,7 +637,7 @@ func TestDecodeGetRoundDataBatchRejectsWholeBatch(t *testing.T) {
 	rows, err := DecodeGetRoundDataBatch(queries, one)
 	require.Nil(t, rows)
 	require.ErrorIs(t, err, rpc.ErrInvalidResponse)
-	require.ErrorContains(t, err, "expected 2 results, got 1")
+	require.ErrorContains(t, err, "1 results, not 2")
 
 	rows, err = DecodeGetRoundDataBatch(queries[:1], []byte{0x01})
 	require.Nil(t, rows)

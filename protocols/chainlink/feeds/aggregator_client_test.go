@@ -134,7 +134,7 @@ func TestAggregatorGetRoundDataRejectsAnotherRound(t *testing.T) {
 	round, err := NewAggregatorV3Reader(cli).GetRoundData(t.Context(), nil, NewGetRoundDataRequest(feed, big.NewInt(9)))
 	require.Nil(t, round)
 	require.ErrorIs(t, err, ErrRoundMismatch)
-	require.EqualError(t, err, "chainlinkfeeds: getRoundData: round mismatch: asked for round 9, got round 10")
+	require.EqualError(t, err, "chainlinkfeeds: getRoundData: round mismatch: round 9 returned round 10")
 
 	cli = mocks.NewClient(t)
 	cli.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {

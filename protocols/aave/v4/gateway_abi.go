@@ -94,7 +94,7 @@ func DecodeSupplyNative(data []byte) (*ActionResult, error) {
 		return nil, fmt.Errorf("aavev4: decodeSupplyNative: %w", err)
 	}
 	if len(vals) != 2 {
-		return nil, fmt.Errorf("aavev4: decodeSupplyNative: expected 2 return values, got %d", len(vals))
+		return nil, fmt.Errorf("aavev4: decodeSupplyNative: %d return values, not 2", len(vals))
 	}
 
 	shares, ok := vals[0].(*big.Int)
@@ -125,7 +125,7 @@ func DecodeSupplyAsCollateralNative(data []byte) (*ActionResult, error) {
 		return nil, fmt.Errorf("aavev4: decodeSupplyAsCollateralNative: %w", err)
 	}
 	if len(vals) != 2 {
-		return nil, fmt.Errorf("aavev4: decodeSupplyAsCollateralNative: expected 2 return values, got %d", len(vals))
+		return nil, fmt.Errorf("aavev4: decodeSupplyAsCollateralNative: %d return values, not 2", len(vals))
 	}
 
 	shares, ok := vals[0].(*big.Int)
@@ -156,7 +156,7 @@ func DecodeWithdrawNative(data []byte) (*ActionResult, error) {
 		return nil, fmt.Errorf("aavev4: decodeWithdrawNative: %w", err)
 	}
 	if len(vals) != 2 {
-		return nil, fmt.Errorf("aavev4: decodeWithdrawNative: expected 2 return values, got %d", len(vals))
+		return nil, fmt.Errorf("aavev4: decodeWithdrawNative: %d return values, not 2", len(vals))
 	}
 
 	shares, ok := vals[0].(*big.Int)
@@ -187,7 +187,7 @@ func DecodeBorrowNative(data []byte) (*ActionResult, error) {
 		return nil, fmt.Errorf("aavev4: decodeBorrowNative: %w", err)
 	}
 	if len(vals) != 2 {
-		return nil, fmt.Errorf("aavev4: decodeBorrowNative: expected 2 return values, got %d", len(vals))
+		return nil, fmt.Errorf("aavev4: decodeBorrowNative: %d return values, not 2", len(vals))
 	}
 
 	shares, ok := vals[0].(*big.Int)
@@ -218,7 +218,7 @@ func DecodeRepayNative(data []byte) (*ActionResult, error) {
 		return nil, fmt.Errorf("aavev4: decodeRepayNative: %w", err)
 	}
 	if len(vals) != 2 {
-		return nil, fmt.Errorf("aavev4: decodeRepayNative: expected 2 return values, got %d", len(vals))
+		return nil, fmt.Errorf("aavev4: decodeRepayNative: %d return values, not 2", len(vals))
 	}
 
 	shares, ok := vals[0].(*big.Int)

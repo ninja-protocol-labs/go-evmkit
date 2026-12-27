@@ -31,8 +31,7 @@ func NewWrapperWriter(c rpc.Client) *WrapperWriter {
 	}
 }
 
-// RequestRandomWordsInNative requests req.NumWords words for opts.Signer paying req.Amount of native sent as value, and opts.Value must be nil.
-// The wrapper keeps any excess and calls opts.Signer back, so a signer without code pays for words it never receives.
+// RequestRandomWordsInNative requests req.NumWords words for opts.Signer paying req.Amount native as value (opts.Value must be nil); the wrapper keeps any excess and a signer without code pays for nothing.
 func (w *WrapperWriter) RequestRandomWordsInNative(ctx context.Context, opts *bind.TransactOptions, req *RequestRandomWordsInNativeRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("vrf: requestRandomWordsInNative: %w", err)
@@ -62,8 +61,7 @@ func (w *WrapperWriter) RequestRandomWordsInNative(ctx context.Context, opts *bi
 	return signed, nil
 }
 
-// RequestRandomWordsWithLink requests req.NumWords words for opts.Signer paying req.Amount LINK through req.Token's transferAndCall to the wrapper.
-// The wrapper keeps any excess and calls opts.Signer back, so a signer without code pays for words it never receives.
+// RequestRandomWordsWithLink requests req.NumWords words for opts.Signer paying req.Amount LINK via req.Token's transferAndCall; the wrapper keeps any excess and a signer without code pays for nothing.
 func (w *WrapperWriter) RequestRandomWordsWithLink(ctx context.Context, opts *bind.TransactOptions, req *RequestRandomWordsWithLinkRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("vrf: requestRandomWordsWithLink: %w", err)

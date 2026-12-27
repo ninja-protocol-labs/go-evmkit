@@ -377,7 +377,7 @@ func DecodeGetSubscription(data []byte) (*Subscription, error) {
 		return nil, fmt.Errorf("vrf: decodeGetSubscription: %w", err)
 	}
 	if len(vals) != 5 {
-		return nil, fmt.Errorf("vrf: decodeGetSubscription: expected 5 return values, got %d", len(vals))
+		return nil, fmt.Errorf("vrf: decodeGetSubscription: %d return values, not 5", len(vals))
 	}
 
 	balance, ok := vals[0].(*big.Int)
@@ -551,7 +551,7 @@ func DecodeGetConfig(data []byte) (*CoordinatorConfig, error) {
 		return nil, fmt.Errorf("vrf: decodeGetConfig: %w", err)
 	}
 	if len(vals) != 9 {
-		return nil, fmt.Errorf("vrf: decodeGetConfig: expected 9 return values, got %d", len(vals))
+		return nil, fmt.Errorf("vrf: decodeGetConfig: %d return values, not 9", len(vals))
 	}
 
 	minConfirmations, ok := vals[0].(uint16)
@@ -613,7 +613,7 @@ func DecodeGetProvingKey(data []byte) (*ProvingKey, error) {
 		return nil, fmt.Errorf("vrf: decodeGetProvingKey: %w", err)
 	}
 	if len(vals) != 2 {
-		return nil, fmt.Errorf("vrf: decodeGetProvingKey: expected 2 return values, got %d", len(vals))
+		return nil, fmt.Errorf("vrf: decodeGetProvingKey: %d return values, not 2", len(vals))
 	}
 
 	exists, ok := vals[0].(bool)
