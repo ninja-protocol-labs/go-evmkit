@@ -136,3 +136,44 @@ func TestEmbeddedSurfacesArePromoted(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, ok)
 }
+
+func TestShareBalanceAndAllowanceTargetShareToken(t *testing.T) {
+	vault := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	share := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+	owner := types.MustNewAddressFromHex("0x4444444444444444444444444444444444444444")
+	balanceData, err := erc20.EncodeBalanceOf(owner)
+	require.NoError(t, err)
+	allowanceData, err := erc20.EncodeAllowance(owner, vault)
+	require.NoError(t, err)
+
+	c := mocks.NewClient(t)
+	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		call := e.Params.([]any)[0].(*rpc.CallArgs)
+		switch call.Data {
+		case encoding.Hex.EncodePrefixed(EncodeShare()):
+			require.Equal(t, vault.String(), call.To)
+			*e.Result.(*string) = "0x0000000000000000000000002222222222222222222222222222222222222222"
+		case encoding.Hex.EncodePrefixed(balanceData):
+			require.Equal(t, share.String(), call.To)
+			*e.Result.(*string) = "0x000000000000000000000000000000000000000000000000000000000000002a"
+		case encoding.Hex.EncodePrefixed(allowanceData):
+			require.Equal(t, share.String(), call.To)
+			*e.Result.(*string) = "0x0000000000000000000000000000000000000000000000000000000000000007"
+		default:
+			t.Fatalf("unexpected calldata %s to %s", call.Data, call.To)
+		}
+		return nil
+	}).Times(3)
+	e := New(c)
+
+	shareToken, err := e.Share(t.Context(), nil, NewShareRequest(vault))
+	require.NoError(t, err)
+	require.True(t, shareToken.Equal(share))
+	require.False(t, shareToken.Equal(vault))
+	balance, err := e.BalanceOf(t.Context(), nil, erc20.NewBalanceOfRequest(shareToken, owner))
+	require.NoError(t, err)
+	require.Equal(t, int64(42), balance.Int64())
+	allowance, err := e.Allowance(t.Context(), nil, erc20.NewAllowanceRequest(shareToken, owner, vault))
+	require.NoError(t, err)
+	require.Equal(t, int64(7), allowance.Int64())
+}

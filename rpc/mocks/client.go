@@ -48,8 +48,8 @@ func (_m *Client) EXPECT() *Client_Expecter {
 }
 
 // Batch provides a mock function for the type Client
-func (_mock *Client) Batch(ctx context.Context, elems rpc.Elements) error {
-	ret := _mock.Called(ctx, elems)
+func (_mock *Client) Batch(ctx context.Context, es rpc.Elements) error {
+	ret := _mock.Called(ctx, es)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Batch")
@@ -57,7 +57,7 @@ func (_mock *Client) Batch(ctx context.Context, elems rpc.Elements) error {
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, rpc.Elements) error); ok {
-		r0 = returnFunc(ctx, elems)
+		r0 = returnFunc(ctx, es)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -71,12 +71,12 @@ type Client_Batch_Call struct {
 
 // Batch is a helper method to define mock.On call
 //   - ctx context.Context
-//   - elems rpc.Elements
-func (_e *Client_Expecter) Batch(ctx any, elems any) *Client_Batch_Call {
-	return &Client_Batch_Call{Call: _e.mock.On("Batch", ctx, elems)}
+//   - es rpc.Elements
+func (_e *Client_Expecter) Batch(ctx any, es any) *Client_Batch_Call {
+	return &Client_Batch_Call{Call: _e.mock.On("Batch", ctx, es)}
 }
 
-func (_c *Client_Batch_Call) Run(run func(ctx context.Context, elems rpc.Elements)) *Client_Batch_Call {
+func (_c *Client_Batch_Call) Run(run func(ctx context.Context, es rpc.Elements)) *Client_Batch_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -99,7 +99,7 @@ func (_c *Client_Batch_Call) Return(err error) *Client_Batch_Call {
 	return _c
 }
 
-func (_c *Client_Batch_Call) RunAndReturn(run func(ctx context.Context, elems rpc.Elements) error) *Client_Batch_Call {
+func (_c *Client_Batch_Call) RunAndReturn(run func(ctx context.Context, es rpc.Elements) error) *Client_Batch_Call {
 	_c.Call.Return(run)
 	return _c
 }

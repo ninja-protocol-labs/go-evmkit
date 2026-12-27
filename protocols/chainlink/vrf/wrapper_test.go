@@ -135,6 +135,11 @@ func (s *WrapperSuite) SetupSuite() {
 		s.T().Logf("Write flow off: it runs on Arbitrum Sepolia with an actor key only")
 		return
 	}
+	if err := bind.CheckChainID(ctx, s.client, uint64(s.ChainID)); err != nil {
+		s.T().Errorf("write plan for %s targets chain %d: %v; writes are skipped before any transaction", s.wrapper, s.ChainID, err)
+		s.Write = false
+		return
+	}
 	for i := range 2 {
 		s.paid[i], s.charged[i] = big.NewInt(0), big.NewInt(0)
 	}

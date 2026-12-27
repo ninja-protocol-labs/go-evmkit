@@ -178,6 +178,11 @@ func (s *SpokeSuite) SetupSuite() {
 		return
 	}
 	s.w = weth.New(s.client)
+	if err := bind.CheckChainID(ctx, s.client, uint64(s.ChainID)); err != nil {
+		s.T().Errorf("write plan for %s targets chain %d: %v; writes are skipped before any transaction", s.Label, s.ChainID, err)
+		s.Write = false
+		return
+	}
 	s.w = weth.New(s.client)
 	s.nd = uint8(s.NativeDecimals)
 	s.wrapped, s.unwrapped = big.NewInt(0), big.NewInt(0)

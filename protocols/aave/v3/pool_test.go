@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -40,6 +41,7 @@ type PoolSuite struct {
 	RPCURL              string
 	Write               bool
 	Label               string
+	PlanChainID         string
 	CollateralAmount    string
 	DebtAmount          string
 	FundAmount          string
@@ -87,7 +89,11 @@ type PoolSuite struct {
 	erc    *erc20.ERC20
 	scaled *abi.Function
 
-	borrowBlock uint64
+	borrowBlock  uint64
+	wrappedReady bool
+	approved     bool
+	supplied     bool
+	reborrowed   bool
 
 	permitDomain   *eip712.Domain
 	permitSig      *types.Signature
@@ -116,8 +122,8 @@ func TestPoolSuite(t *testing.T) {
 	if m.Pool == "" || m.WrappedNative == "" || m.DebtAsset == "" {
 		t.Skip("testenv: no Aave V3 market with a wrapped native and a debt asset configured for this network")
 	}
-	plans := map[string][3]string{
-		"AaveV3Base": {"2000000000000000", "1000000", "4300000000000000"},
+	plans := map[string][4]string{
+		"AaveV3Base": {"8453", "2000000000000000", "1000000", "4300000000000000"},
 	}
 	p, planned := plans[m.Market]
 
@@ -125,9 +131,10 @@ func TestPoolSuite(t *testing.T) {
 		RPCURL:              c.RPCURL,
 		Write:               planned && c.ActorPrivateKeyHex != "",
 		Label:               m.Market,
-		CollateralAmount:    p[0],
-		DebtAmount:          p[1],
-		FundAmount:          p[2],
+		PlanChainID:         p[0],
+		CollateralAmount:    p[1],
+		DebtAmount:          p[2],
+		FundAmount:          p[3],
 		PrivateKeyHex:       c.ActorPrivateKeyHex,
 		PoolHex:             m.Pool,
 		FaucetHex:           m.Faucet,
@@ -212,6 +219,13 @@ func (s *PoolSuite) SetupSuite() {
 	s.T().Logf("\tcollateral %s %s (aToken %s), debt %s %s (variable debt %s)", s.wrappedSymbol, s.wrapped, s.wrappedAToken, s.debtSymbol, s.debt, s.debtVariable)
 	if !s.Write {
 		s.T().Logf("\tread-only: no write plan or no actor key for this market")
+		return
+	}
+	planChain, err := strconv.ParseUint(s.PlanChainID, 10, 64)
+	s.Require().NoError(err, "plan chain id %q", s.PlanChainID)
+	if err := bind.CheckChainID(s.ctx, s.client, planChain); err != nil {
+		s.T().Errorf("write plan for %s targets chain %d: %v; writes are skipped before any transfer", s.Label, planChain, err)
+		s.Write = false
 		return
 	}
 
@@ -861,6 +875,7 @@ func (s *PoolSuite) Test12WrapCollateral() {
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "deposit reverted")
+	s.wrappedReady = true
 	fee := new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
 	s.mu.Lock()
 	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Receipts: []*core.Receipt{receipt}})
@@ -885,6 +900,9 @@ func (s *PoolSuite) Test12WrapCollateral() {
 func (s *PoolSuite) Test13SupplyWithoutAllowanceReverts() {
 	if !s.Write {
 		s.T().Skip("no write plan for this market")
+	}
+	if !s.wrappedReady {
+		s.T().Skip("Test12 did not wrap collateral, so the allowance check has no balance to move")
 	}
 	signed, err := s.p.Supply(s.ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewSupplyRequest(s.pool, s.wrapped, s.collateralAmount, s.owner, 0))
 	s.Require().Nil(signed)
@@ -913,6 +931,7 @@ func (s *PoolSuite) Test14ApproveCollateral() {
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "approve reverted")
+	s.approved = true
 	fee := new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
 	s.mu.Lock()
 	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Receipts: []*core.Receipt{receipt}})
@@ -938,6 +957,9 @@ func (s *PoolSuite) Test15SupplyEnablesCollateral() {
 	if !s.Write {
 		s.T().Skip("no write plan for this market")
 	}
+	if !s.wrappedReady || !s.approved {
+		s.T().Skip("Test12 or Test14 did not run, so there is no wrapped collateral approved to the pool")
+	}
 	ray := new(big.Int).Exp(big.NewInt(10), big.NewInt(27), nil)
 	supplyTx, err := s.p.Supply(s.ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)), NewSupplyRequest(s.pool, s.wrapped, s.collateralAmount, s.owner, 0))
 	s.Require().NoError(err)
@@ -947,6 +969,7 @@ func (s *PoolSuite) Test15SupplyEnablesCollateral() {
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "supply reverted")
+	s.supplied = true
 	fee := new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
 	s.mu.Lock()
 	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Receipts: []*core.Receipt{receipt}})
@@ -1037,6 +1060,9 @@ func (s *PoolSuite) Test15SupplyEnablesCollateral() {
 func (s *PoolSuite) Test16SupplyOnBehalfWithReferral() {
 	if !s.Write {
 		s.T().Skip("no write plan for this market")
+	}
+	if !s.wrappedReady {
+		s.T().Skip("Test12 did not wrap collateral to supply on behalf")
 	}
 	ray := new(big.Int).Exp(big.NewInt(10), big.NewInt(27), nil)
 	amount := new(big.Int).Div(s.collateralAmount, big.NewInt(10))
@@ -1147,6 +1173,9 @@ func (s *PoolSuite) Test18AccountDataReflectsCollateral() {
 	if !s.Write {
 		s.T().Skip("no write plan for this market")
 	}
+	if !s.supplied {
+		s.T().Skip("Test15 did not supply collateral")
+	}
 	d, err := s.p.GetUserAccountData(s.ctx, nil, NewGetUserAccountDataRequest(s.pool, s.owner))
 	s.Require().NoError(err)
 	ltv := new(big.Int).And(s.wrappedReserve.Configuration, big.NewInt(0xffff))
@@ -1169,6 +1198,9 @@ func (s *PoolSuite) Test18AccountDataReflectsCollateral() {
 func (s *PoolSuite) Test19EnablingEnabledCollateralIsQuiet() {
 	if !s.Write {
 		s.T().Skip("no write plan for this market")
+	}
+	if !s.supplied {
+		s.T().Skip("Test15 did not supply collateral")
 	}
 	collateralTx, err := s.p.SetUserUseReserveAsCollateral(s.ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)), NewSetUserUseReserveAsCollateralRequest(s.pool, s.wrapped, true))
 	s.Require().NoError(err)
@@ -1201,6 +1233,9 @@ func (s *PoolSuite) Test20BorrowBeyondCollateralReverts() {
 	if !s.Write {
 		s.T().Skip("no write plan for this market")
 	}
+	if !s.supplied {
+		s.T().Skip("Test15 did not supply collateral")
+	}
 	amount := new(big.Int).Mul(s.debtUnit, big.NewInt(100))
 	signed, err := s.p.Borrow(s.ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewBorrowRequest(s.pool, s.debt, amount, InterestRateModeVariable, 0, s.owner))
 	s.Require().Nil(signed)
@@ -1230,6 +1265,9 @@ func (s *PoolSuite) Test21BorrowOnBehalfWithoutDelegationReverts() {
 func (s *PoolSuite) Test22BorrowVariable() {
 	if !s.Write {
 		s.T().Skip("no write plan for this market")
+	}
+	if !s.supplied {
+		s.T().Skip("Test15 did not supply collateral")
 	}
 	ray := new(big.Int).Exp(big.NewInt(10), big.NewInt(27), nil)
 	borrowTx, err := s.p.Borrow(s.ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)), NewBorrowRequest(s.pool, s.debt, s.debtAmount, InterestRateModeVariable, 0, s.owner))
@@ -1322,6 +1360,9 @@ func (s *PoolSuite) Test23AccountDataReflectsDebt() {
 	if !s.Write {
 		s.T().Skip("no write plan for this market")
 	}
+	if s.borrowBlock == 0 {
+		s.T().Skip("Test22 did not borrow, so there is no debt")
+	}
 	d, err := s.p.GetUserAccountData(s.ctx, nil, NewGetUserAccountDataRequest(s.pool, s.owner))
 	s.Require().NoError(err)
 	wad := new(big.Int).Exp(big.NewInt(10), big.NewInt(18), nil)
@@ -1342,6 +1383,9 @@ func (s *PoolSuite) Test24DebtNeverShrinksOverBlocks() {
 	if !s.Write {
 		s.T().Skip("no write plan for this market")
 	}
+	if s.borrowBlock == 0 {
+		s.T().Skip("Test22 did not borrow, so there is no debt")
+	}
 	atBorrow, err := s.erc.BalanceOf(s.ctx, bind.NewCallOptions().WithBlock(encoding.Hex.EncodeUint64(s.borrowBlock)), erc20.NewBalanceOfRequest(s.debtVariable, s.owner))
 	s.Require().NoError(err)
 	var head core.Block
@@ -1357,6 +1401,9 @@ func (s *PoolSuite) Test24DebtNeverShrinksOverBlocks() {
 func (s *PoolSuite) Test25RepayPartially() {
 	if !s.Write {
 		s.T().Skip("no write plan for this market")
+	}
+	if s.borrowBlock == 0 {
+		s.T().Skip("Test22 did not borrow, so there is no debt")
 	}
 	approveTx, err := s.erc.Approve(s.ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)), erc20.NewApproveRequest(s.debt, s.pool, MaxAmount()))
 	s.Require().NoError(err)
@@ -1455,6 +1502,9 @@ func (s *PoolSuite) Test26FundInterestDust() {
 	if !s.Write {
 		s.T().Skip("no write plan for this market")
 	}
+	if s.borrowBlock == 0 {
+		s.T().Skip("Test22 did not borrow, so there is no debt")
+	}
 	dust := new(big.Int).Div(s.debtUnit, big.NewInt(100))
 	var hash *types.Hash
 	var how string
@@ -1501,6 +1551,9 @@ func (s *PoolSuite) Test26FundInterestDust() {
 func (s *PoolSuite) Test27RepayMaxClearsDebt() {
 	if !s.Write {
 		s.T().Skip("no write plan for this market")
+	}
+	if s.borrowBlock == 0 {
+		s.T().Skip("Test22 did not borrow, so there is no debt")
 	}
 	var head core.Block
 	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetBlockByNumber("head", rpc.BlockTagLatest, false, &head)))
@@ -1655,6 +1708,9 @@ func (s *PoolSuite) Test31BorrowAgainForRepayPaths() {
 	if !s.Write {
 		s.T().Skip("no write plan for this market")
 	}
+	if !s.supplied {
+		s.T().Skip("Test15 did not supply collateral")
+	}
 	borrowTx, err := s.p.Borrow(s.ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)), NewBorrowRequest(s.pool, s.debt, s.debtAmount, InterestRateModeVariable, 0, s.owner))
 	s.Require().NoError(err)
 	hash, err := borrowTx.Hash()
@@ -1662,6 +1718,7 @@ func (s *PoolSuite) Test31BorrowAgainForRepayPaths() {
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 	s.Require().NoError(err)
 	s.Require().True(receipt.Status, "borrow reverted")
+	s.reborrowed = true
 	fee := new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
 	s.mu.Lock()
 	s.txs = append(s.txs, poolTx{Step: s.T().Name()[strings.LastIndex(s.T().Name(), "/")+1:], Hash: hash, Receipts: []*core.Receipt{receipt}})
@@ -1827,6 +1884,9 @@ func (s *PoolSuite) Test35RepayWithPermitPartially() {
 	if !s.Write {
 		s.T().Skip("no write plan for this market")
 	}
+	if !s.reborrowed {
+		s.T().Skip("Test31 did not borrow again, so there is no debt for the repay paths")
+	}
 	if s.permitDomain == nil {
 		s.T().Skipf("debt asset %s has no ERC-2612 permit", s.debt)
 	}
@@ -1958,6 +2018,9 @@ func (s *PoolSuite) Test36RepayWithPermitReplayReverts() {
 func (s *PoolSuite) Test37RepayWithPermitFallsBackToAllowance() {
 	if !s.Write {
 		s.T().Skip("no write plan for this market")
+	}
+	if !s.reborrowed {
+		s.T().Skip("Test31 did not borrow again, so there is no debt for the repay paths")
 	}
 	s.Require().Positive(s.revision, "Test29 did not read the Pool revision")
 	quarter := new(big.Int).Div(s.debtAmount, big.NewInt(4))
@@ -2250,6 +2313,9 @@ func (s *PoolSuite) Test41RepayWithATokensPartially() {
 	if !s.Write {
 		s.T().Skip("no write plan for this market")
 	}
+	if !s.reborrowed {
+		s.T().Skip("Test31 did not borrow again, so there is no debt for the repay paths")
+	}
 	if s.debtCapped {
 		s.T().Skipf("debt asset %s is at its supply cap, no aTokens to repay with", s.debt)
 	}
@@ -2333,6 +2399,9 @@ func (s *PoolSuite) Test41RepayWithATokensPartially() {
 func (s *PoolSuite) Test42RepayWithATokensMaxUsesWholeBalance() {
 	if !s.Write {
 		s.T().Skip("no write plan for this market")
+	}
+	if !s.reborrowed {
+		s.T().Skip("Test31 did not borrow again, so there is no debt for the repay paths")
 	}
 	if s.debtCapped {
 		s.T().Skipf("debt asset %s is at its supply cap, no aTokens to repay with", s.debt)
@@ -2448,6 +2517,9 @@ func (s *PoolSuite) Test44RepayRemainingDebt() {
 	if !s.Write {
 		s.T().Skip("no write plan for this market")
 	}
+	if !s.reborrowed {
+		s.T().Skip("Test31 did not borrow again, so there is no debt for the repay paths")
+	}
 	debt, err := s.erc.BalanceOf(s.ctx, nil, erc20.NewBalanceOfRequest(s.debtVariable, s.owner))
 	s.Require().NoError(err)
 	if debt.Sign() == 0 {
@@ -2498,6 +2570,9 @@ func (s *PoolSuite) Test45DisableCollateral() {
 	if !s.Write {
 		s.T().Skip("no write plan for this market")
 	}
+	if !s.supplied {
+		s.T().Skip("Test15 did not supply collateral")
+	}
 	collateralTx, err := s.p.SetUserUseReserveAsCollateral(s.ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)), NewSetUserUseReserveAsCollateralRequest(s.pool, s.wrapped, false))
 	s.Require().NoError(err)
 	hash, err := collateralTx.Hash()
@@ -2543,6 +2618,9 @@ func (s *PoolSuite) Test45DisableCollateral() {
 func (s *PoolSuite) Test46EnableCollateral() {
 	if !s.Write {
 		s.T().Skip("no write plan for this market")
+	}
+	if !s.supplied {
+		s.T().Skip("Test15 did not supply collateral")
 	}
 	collateralTx, err := s.p.SetUserUseReserveAsCollateral(s.ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)), NewSetUserUseReserveAsCollateralRequest(s.pool, s.wrapped, true))
 	s.Require().NoError(err)
@@ -2598,6 +2676,9 @@ func (s *PoolSuite) Test47CollateralToggleOnUnheldReserveReverts() {
 func (s *PoolSuite) Test48WithdrawPartiallyToActor() {
 	if !s.Write {
 		s.T().Skip("no write plan for this market")
+	}
+	if !s.supplied {
+		s.T().Skip("Test15 did not supply collateral")
 	}
 	half := new(big.Int).Div(s.collateralAmount, big.NewInt(2))
 	var head core.Block
@@ -2713,6 +2794,9 @@ func (s *PoolSuite) Test49CallWithdrawMaxQuotesBalance() {
 func (s *PoolSuite) Test50WithdrawMaxDisablesCollateral() {
 	if !s.Write {
 		s.T().Skip("no write plan for this market")
+	}
+	if !s.supplied {
+		s.T().Skip("Test15 did not supply collateral")
 	}
 	withdrawTx, err := s.p.Withdraw(s.ctx, bind.NewTransactOptions(s.ownerKey, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer)), NewWithdrawRequest(s.pool, s.wrapped, MaxAmount(), s.owner))
 	s.Require().NoError(err)

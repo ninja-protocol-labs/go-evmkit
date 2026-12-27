@@ -11,6 +11,19 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/rpc/mocks"
 )
 
+func TestSetCodeBuildRejectsEmptyAuthorizationList(t *testing.T) {
+	from := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	to := types.MustNewAddressFromHex("0xe05fcC23807536bEe418f142D19fa0d21BB0cfF7")
+
+	for _, list := range [][]core.Authorization{nil, {}} {
+		packedCfg := NewSetCodeTxConfigurator(from, to, big.NewInt(0), nil, list).
+			WithChainID(big.NewInt(8453)).WithNonce(5).WithGasLimit(100_000).WithGasTipCap(big.NewInt(1)).WithGasFeeCap(big.NewInt(2))
+		packed, err := NewSetCodeTxBuilder().Build(t.Context(), packedCfg, mocks.NewClient(t))
+		require.EqualError(t, err, "tx: set code builder: authorizationList is required")
+		require.Nil(t, packed)
+	}
+}
+
 func TestSetCodeBuildRejectsForeignChainAuthorization(t *testing.T) {
 	key, err := types.GeneratePrivateKey()
 	require.NoError(t, err)

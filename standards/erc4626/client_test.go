@@ -629,3 +629,63 @@ func TestPromotedERC20MethodsUseShareToken(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "42", shares.String())
 }
+
+func TestConvertPreviewAndCallRedeemStayDistinct(t *testing.T) {
+	vault := types.MustNewAddressFromHex("0x83f20f44975d03b1b09e64809b757c47f942beea")
+	owner := types.MustNewAddressFromHex("0x6667c8dc9fbfec411e7c1ee2b24de960149f930f")
+	shares := big.NewInt(1_000)
+	convertCalldata, err := EncodeConvertToAssets(shares)
+	require.NoError(t, err)
+	previewCalldata, err := EncodePreviewRedeem(shares)
+	require.NoError(t, err)
+	redeemCalldata, err := EncodeRedeem(shares, owner, owner)
+	require.NoError(t, err)
+	convertZeroCalldata, err := EncodeConvertToAssets(big.NewInt(0))
+	require.NoError(t, err)
+	previewZeroCalldata, err := EncodePreviewRedeem(big.NewInt(0))
+	require.NoError(t, err)
+	redeemZeroCalldata, err := EncodeRedeem(big.NewInt(0), owner, owner)
+	require.NoError(t, err)
+	words := map[string]int64{
+		encoding.Hex.EncodePrefixed(convertCalldata):     1_000,
+		encoding.Hex.EncodePrefixed(previewCalldata):     990,
+		encoding.Hex.EncodePrefixed(redeemCalldata):      989,
+		encoding.Hex.EncodePrefixed(convertZeroCalldata): 0,
+		encoding.Hex.EncodePrefixed(previewZeroCalldata): 0,
+		encoding.Hex.EncodePrefixed(redeemZeroCalldata):  0,
+	}
+
+	c := mocks.NewClient(t)
+	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		call := e.Params.([]any)[0].(*rpc.CallArgs)
+		require.Equal(t, vault.String(), call.To)
+		v, ok := words[call.Data]
+		require.True(t, ok, "unexpected calldata %s", call.Data)
+		word, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(v))
+		require.NoError(t, err)
+		*e.Result.(*string) = encoding.Hex.EncodePrefixed(word)
+		return nil
+	}).Times(6)
+	r := NewERC4626Reader(c)
+	opts := bind.NewCallOptions().WithFrom(owner)
+
+	converted, err := r.ConvertToAssets(t.Context(), nil, NewConvertToAssetsRequest(vault, shares))
+	require.NoError(t, err)
+	require.Equal(t, int64(1_000), converted.Int64())
+	previewed, err := r.PreviewRedeem(t.Context(), nil, NewPreviewRedeemRequest(vault, shares))
+	require.NoError(t, err)
+	require.Equal(t, int64(990), previewed.Int64())
+	called, err := r.CallRedeem(t.Context(), opts, NewRedeemRequest(vault, shares, owner, owner))
+	require.NoError(t, err)
+	require.Equal(t, int64(989), called.Int64())
+
+	converted, err = r.ConvertToAssets(t.Context(), nil, NewConvertToAssetsRequest(vault, big.NewInt(0)))
+	require.NoError(t, err)
+	require.Zero(t, converted.Sign())
+	previewed, err = r.PreviewRedeem(t.Context(), nil, NewPreviewRedeemRequest(vault, big.NewInt(0)))
+	require.NoError(t, err)
+	require.Zero(t, previewed.Sign())
+	called, err = r.CallRedeem(t.Context(), opts, NewRedeemRequest(vault, big.NewInt(0), owner, owner))
+	require.NoError(t, err)
+	require.Zero(t, called.Sign())
+}
