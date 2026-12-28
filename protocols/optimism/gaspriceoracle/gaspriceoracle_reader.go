@@ -168,7 +168,7 @@ func (r *GasPriceOracleReader) IsJovian(ctx context.Context, opts *bind.CallOpti
 }
 
 // QuoteTx prices req.Tx's SigningPayload and operator fees in one batch at the block bind.PinBlock pins opts to (a hash is kept, a tag becomes its number).
-// Pending is rejected, and only Block is read from opts.
+// Pending is rejected, and only Block and RequireCanonical are read from opts; with RequireCanonical every call sends the hash as an EIP-1898 object.
 func (r *GasPriceOracleReader) QuoteTx(ctx context.Context, opts *bind.CallOptions, req *QuoteTxRequest) (*TxFeeQuote, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("gaspriceoracle: quoteTx: %w", err)
@@ -244,7 +244,7 @@ func (r *GasPriceOracleReader) QuoteTx(ctx context.Context, opts *bind.CallOptio
 	return NewTxFeeQuote(block, l1Fee, operatorFeeLimit, operatorFeeEstimate), nil
 }
 
-// SendMaxValue returns Balance − MaxFee − getL1FeeUpperBound(len(SigningPayload)) × (100 + L1BufferPct) / 100 − getOperatorFee(gasLimit), batched at opts.Block like QuoteTx.
+// SendMaxValue returns Balance − MaxFee − getL1FeeUpperBound(len(SigningPayload)) × (100 + L1BufferPct) / 100 − getOperatorFee(gasLimit), batched at opts.Block (and RequireCanonical) like QuoteTx.
 // The bound is empirical and the L1 price can rise before inclusion, so re-check the final signed tx with QuoteTx.
 func (r *GasPriceOracleReader) SendMaxValue(ctx context.Context, opts *bind.CallOptions, req *SendMaxValueRequest) (*big.Int, error) {
 	if err := req.Validate(); err != nil {

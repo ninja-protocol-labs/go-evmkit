@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/mock"
@@ -963,7 +964,10 @@ func TestEstimateUserOperationGasFlows(t *testing.T) {
 		{"executeUserOp search", false, true, nil, 4321, "ok", 4321, 4321 + callGasTolerance, 0, nil, ""},
 		{"factory search", true, false, nil, 61234, "ok", 61234, 61234 + callGasTolerance, 0, nil, ""},
 		{"factory reverts at ceiling", true, false, nil, EstimationGasLimit + 1, "ok", 0, 0, 2, []error{ErrUserOperationReverted, ErrUnknown}, "erc4337: estimateUserOperationGas: user operation reverted: "},
-		{"factory no event", true, false, nil, 0, "noevent", 0, 0, 2, nil, "erc4337: estimateUserOperationGas: simulateHandleOp: no UserOperationEvent for 0x1111111111111111111111111111111111111111"},
+		{"factory no event", true, false, nil, 0, "noevent", 0, 0, 2, nil, "erc4337: estimateUserOperationGas: simulateHandleOp: no UserOperationEvent for 0x1111111111111111111111111111111111111111 nonce 0"},
+		{"factory other nonce", true, false, nil, 0, "othernonce", 0, 0, 2, nil, "erc4337: estimateUserOperationGas: simulateHandleOp: no UserOperationEvent for 0x1111111111111111111111111111111111111111 nonce 0"},
+		{"factory duplicate event", true, false, nil, 0, "duplicate", 0, 0, 2, []error{rpc.ErrInvalidResponse}, "erc4337: estimateUserOperationGas: simulateHandleOp: rpc: invalid response: more than one UserOperationEvent for 0x1111111111111111111111111111111111111111 nonce 0"},
+		{"factory reason of another op", true, false, nil, EstimationGasLimit + 1, "otherreason", 0, 0, 2, []error{ErrUserOperationReverted, ErrUnknown}, "erc4337: estimateUserOperationGas: user operation reverted: at call gas limit 10000000: unknown revert: 0x"},
 		{"factory outer revert", true, false, nil, 0, "outer", 0, 0, 2, []error{ErrFailedOp, ErrAccountReverted}, "erc4337: estimateUserOperationGas: simulateHandleOp: "},
 		{"estimateGas revert data", false, false, func() (string, error) {
 			return "", &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x08c379a000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000004626f6f6d00000000000000000000000000000000000000000000000000000000"`)}
@@ -1070,15 +1074,26 @@ func TestEstimateUserOperationGasFlows(t *testing.T) {
 					switch tc.mode {
 					case "outer":
 						response = `[{"number":"0x11","hash":"0xabababababababababababababababababababababababababababababababab","parentHash":"0x4444444444444444444444444444444444444444444444444444444444444444","timestamp":"0x1","gasLimit":"0x1c9c380","gasUsed":"0x0","transactions":[],"calls":[{"status":"0x0","gasUsed":"0x1","returnData":"0x","error":{"code":3,"message":"execution reverted","data":"0x65c8fd4d0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006000000000000000000000000000000000000000000000000000000000000000a0000000000000000000000000000000000000000000000000000000000000000d4141323320726576657274656400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"}}]}]`
+					case "othernonce", "duplicate":
+						event := `{"address":"0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108","topics":["0x49628fd1471006c1482da88028e9ce4dbb080b815c9b0344d39e5a8e6ec1419f","0x00000000000000000000000000000000000000000000000000000000000000aa","0x0000000000000000000000001111111111111111111111111111111111111111","0x0000000000000000000000000000000000000000000000000000000000000000"],"data":"0x0000000000000000000000000000000000000000000000000000000000000NONCE000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000001","blockNumber":"0x21","transactionHash":"0x00000000000000000000000000000000000000000000000000000000000000bb","logIndex":"0x1"}`
+						logs := strings.ReplaceAll(event, "NONCE", "001")
+						if tc.mode == "duplicate" {
+							logs = strings.ReplaceAll(event, "NONCE", "000") + "," + strings.ReplaceAll(event, "NONCE", "000")
+						}
+						response = `[{"number":"0x11","hash":"0xabababababababababababababababababababababababababababababababab","parentHash":"0x4444444444444444444444444444444444444444444444444444444444444444","timestamp":"0x1","gasLimit":"0x1c9c380","gasUsed":"0x0","transactions":[],"calls":[{"status":"0x1","gasUsed":"0x1","returnData":"` + executionResult + `","logs":[` + logs + `]}]}]`
 					case "noevent":
 						response = `[{"number":"0x11","hash":"0xabababababababababababababababababababababababababababababababab","parentHash":"0x4444444444444444444444444444444444444444444444444444444444444444","timestamp":"0x1","gasLimit":"0x1c9c380","gasUsed":"0x0","transactions":[],"calls":[{"status":"0x1","gasUsed":"0x1","returnData":"` + executionResult + `","logs":[]}]}]`
 					default:
 						success := "0000000000000000000000000000000000000000000000000000000000000000"
 						logs := ""
+						reasonHash := "0x00000000000000000000000000000000000000000000000000000000000000aa"
+						if tc.mode == "otherreason" {
+							reasonHash = "0x00000000000000000000000000000000000000000000000000000000000000ab"
+						}
 						if limit >= tc.threshold {
 							success = "0000000000000000000000000000000000000000000000000000000000000001"
 						} else {
-							logs = `{"address":"0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108","topics":["0x1c4fada7374c0a9ee8841fc38afe82932dc0f8e69012e927f061a8bae611a201","0x00000000000000000000000000000000000000000000000000000000000000aa","0x0000000000000000000000001111111111111111111111111111111111111111"],"data":"` + boom + `","blockNumber":"0x21","transactionHash":"0x00000000000000000000000000000000000000000000000000000000000000bb","logIndex":"0x0"},`
+							logs = `{"address":"0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108","topics":["0x1c4fada7374c0a9ee8841fc38afe82932dc0f8e69012e927f061a8bae611a201","` + reasonHash + `","0x0000000000000000000000001111111111111111111111111111111111111111"],"data":"` + boom + `","blockNumber":"0x21","transactionHash":"0x00000000000000000000000000000000000000000000000000000000000000bb","logIndex":"0x0"},`
 						}
 						logs += `{"address":"0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108","topics":["0x49628fd1471006c1482da88028e9ce4dbb080b815c9b0344d39e5a8e6ec1419f","0x00000000000000000000000000000000000000000000000000000000000000aa","0x0000000000000000000000001111111111111111111111111111111111111111","0x0000000000000000000000000000000000000000000000000000000000000000"],"data":"0x0000000000000000000000000000000000000000000000000000000000000000` + success + `00000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000001","blockNumber":"0x21","transactionHash":"0x00000000000000000000000000000000000000000000000000000000000000bb","logIndex":"0x1"}`
 						response = `[{"number":"0x11","hash":"0xabababababababababababababababababababababababababababababababab","parentHash":"0x4444444444444444444444444444444444444444444444444444444444444444","timestamp":"0x1","gasLimit":"0x1c9c380","gasUsed":"0x0","transactions":[],"calls":[{"status":"0x1","gasUsed":"0x1","returnData":"` + executionResult + `","logs":[` + logs + `]}]}]`
@@ -1301,4 +1316,44 @@ func TestGetCurrentUserOpHash(t *testing.T) {
 	hash, err = e.GetCurrentUserOpHash(t.Context(), nil, NewEntryPointRequest(nil))
 	require.EqualError(t, err, "erc4337: getCurrentUserOpHash: invalid request: contract is nil or zero")
 	require.Nil(t, hash)
+}
+
+func TestEstimateUserOperationGasKeepsCanonicalPinOnEveryStep(t *testing.T) {
+	sender := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	hash := "0x00000000000000000000000000000000000000000000000000000000000000cc"
+	signature := make([]byte, 65)
+	signature[31], signature[63], signature[64] = 1, 1, 27
+	seen := map[string]any{}
+	c := mocks.NewClient(t)
+	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		params, ok := e.Params.([]any)
+		require.True(t, ok)
+		seen[e.Method] = params[1]
+		switch e.Method {
+		case rpc.MethodETHCall:
+			*e.Result.(*string) = "0x0000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000014000000000000000000000000000000000000000000000000000000000000003e8000000000000000000000000000000000000000000000000000000000001518000000000000000000000000000000000000000000000000000000000000007d0000000000000000000000000000000000000000000000000000000000002a3000000000000000000000000000000000000000000000000000000000000000bb8000000000000000000000000000000000000000000000000000000000003f48000000000000000000000000090f79bf6eb2c4f870365e785982e1f101e93b9060000000000000000000000000000000000000000000000000000000000000fa000000000000000000000000000000000000000000000000000000000000546000000000000000000000000000000000000000000000000000000000000034ea000000000000000000000000000000000000000000000000000020f81c5f840000000000000000000000000000000000000000000000000000000000000000001010000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000a00000000000000000000000000000000000000000000000000000000000000003c0ffee0000000000000000000000000000000000000000000000000000000000"
+			return nil
+		case rpc.MethodETHEstimateGas:
+			*e.Result.(*string) = "0x5ce9"
+			return nil
+		}
+		return &rpc.ResponseError{Code: -32000, Message: "stop"}
+	})
+
+	op := &UserOperation{
+		Sender:               sender,
+		Nonce:                big.NewInt(0),
+		Factory:              EIP7702Marker,
+		CallData:             []byte{0xb6, 0x1d, 0x27, 0xf6, 0x01},
+		MaxFeePerGas:         big.NewInt(2000000000),
+		MaxPriorityFeePerGas: big.NewInt(1000000000),
+		Signature:            signature,
+	}
+	opts := bind.NewCallOptions().WithFrom(sender).WithBlock(hash).WithRequireCanonical().WithStateOverride(rpc.NewStateOverride().WithCode(sender, append([]byte{0xef, 0x01, 0x00}, types.MustNewAddressFromHex("0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9").Bytes()...)))
+	_, err := NewEntryPointSimulatorReader(c).EstimateUserOperationGas(t.Context(), opts, NewEstimateUserOperationGasRequest(DefaultEntryPointV08, op, nil, true))
+	require.ErrorContains(t, err, "stop")
+	require.Len(t, seen, 3)
+	for method, block := range seen {
+		require.Equal(t, rpc.NewCanonicalBlockRef(hash), block, method)
+	}
 }

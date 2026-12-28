@@ -141,7 +141,7 @@ func (c *DefaultClient) do(ctx context.Context, body []byte) ([]byte, error) {
 }
 
 // doOnce sends body once and reports whether a failure is retryable (network errors, HTTP 429/5xx); errors name only the URL's host, never its path or query.
-// It reads at most maxResponse bytes, so an oversized 2xx body fails with ErrResponseTooLarge and an oversized error body is kept truncated.
+// It reads at most maxResponse bytes: an oversized 2xx body fails with ErrResponseTooLarge, and an oversized error body is kept truncated and its error also matches ErrResponseTooLarge.
 func (c *DefaultClient) doOnce(ctx context.Context, body []byte) ([]byte, bool, error) {
 	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, c.url, bytes.NewReader(body))
 	if err != nil {
@@ -176,7 +176,7 @@ func (c *DefaultClient) doOnce(ctx context.Context, body []byte) ([]byte, bool, 
 		respBytes = respBytes[:c.maxResponse]
 	}
 	if c.isError(httpResp.StatusCode) {
-		return nil, c.isRetryable(httpResp.StatusCode), &statusError{code: httpResp.StatusCode, body: respBytes}
+		return nil, c.isRetryable(httpResp.StatusCode), &statusError{code: httpResp.StatusCode, body: respBytes, truncated: over}
 	}
 	if over {
 		return nil, false, fmt.Errorf("%w: http status %d: over %d bytes", ErrResponseTooLarge, httpResp.StatusCode, c.maxResponse)
@@ -184,8 +184,11 @@ func (c *DefaultClient) doOnce(ctx context.Context, body []byte) ([]byte, bool, 
 	return respBytes, false, nil
 }
 
-// Call sends a single JSON-RPC request and decodes the result into e.Result.
+// Call sends a single JSON-RPC request and decodes the result into e.Result, which must be nil or a non-nil pointer, checked before sending; decoding merges into the existing value like encoding/json.
 func (c *DefaultClient) Call(ctx context.Context, e Element) error {
+	if v := reflect.ValueOf(e.Result); e.Result != nil && (v.Kind() != reflect.Pointer || v.IsNil()) {
+		return fmt.Errorf("rpc: %s: %w: result is %T, not a non-nil pointer", e.Method, core.ErrInvalidRequest, e.Result)
+	}
 	req, err := json.Marshal(e.toRequest())
 	if err != nil {
 		return fmt.Errorf("rpc: marshal request: %w", err)
@@ -194,7 +197,7 @@ func (c *DefaultClient) Call(ctx context.Context, e Element) error {
 	b, err := c.do(ctx, req)
 	if se, ok := errors.AsType[*statusError](err); ok {
 		var resp response
-		if json.Unmarshal(se.body, &resp) != nil || resp.Error == nil {
+		if se.truncated || json.Unmarshal(se.body, &resp) != nil || resp.Error == nil {
 			return err
 		}
 		if err := resp.check(e.Method, e.ID); err != nil {
@@ -225,8 +228,8 @@ func (c *DefaultClient) Call(ctx context.Context, e Element) error {
 	return nil
 }
 
-// Batch sends es as one JSON-RPC batch and decodes each result into its Element by ID; IDs must be unique and every Result a non-nil pointer or nil.
-// Each result is decoded into a shallow copy of its destination and copied back only when every element succeeded, so a failed Batch leaves the destinations themselves unchanged.
+// Batch sends es as one JSON-RPC batch and decodes each result into its Element by ID; IDs must be unique and every Result a non-nil pointer or nil, checked before sending.
+// Each result is decoded into a fresh zero value and stored over its destination only when every element succeeded, so a failed Batch leaves destinations and everything they reference unchanged, and a successful one replaces rather than merges.
 func (c *DefaultClient) Batch(ctx context.Context, es Elements) error {
 	n := es.Len()
 	if n == 0 {
@@ -240,6 +243,9 @@ func (c *DefaultClient) Batch(ctx context.Context, es Elements) error {
 			return fmt.Errorf("%w: %q", ErrDuplicateID, es[i].ID)
 		}
 		seen[es[i].ID] = struct{}{}
+		if v := reflect.ValueOf(es[i].Result); es[i].Result != nil && (v.Kind() != reflect.Pointer || v.IsNil()) {
+			return fmt.Errorf("rpc: %s: %w: result is %T, not a non-nil pointer", es[i].Method, core.ErrInvalidRequest, es[i].Result)
+		}
 		reqs[i] = es[i].toRequest()
 	}
 
@@ -251,7 +257,7 @@ func (c *DefaultClient) Batch(ctx context.Context, es Elements) error {
 	respBytes, err := c.do(ctx, reqBody)
 	if se, ok := errors.AsType[*statusError](err); ok {
 		var single response
-		if json.Unmarshal(se.body, &single) != nil || single.Error == nil {
+		if se.truncated || json.Unmarshal(se.body, &single) != nil || single.Error == nil {
 			return err
 		}
 		if err := single.envelope(); err != nil {
@@ -321,12 +327,7 @@ func (c *DefaultClient) Batch(ctx context.Context, es Elements) error {
 		if dst == nil {
 			continue
 		}
-		v := reflect.ValueOf(dst)
-		if v.Kind() != reflect.Pointer || v.IsNil() {
-			return fmt.Errorf("rpc: %s: %w: result is %T, not a non-nil pointer", es.GetMethod(i), core.ErrInvalidRequest, dst)
-		}
-		vals[i] = reflect.New(v.Type().Elem())
-		vals[i].Elem().Set(v.Elem())
+		vals[i] = reflect.New(reflect.TypeOf(dst).Elem())
 		if err = json.Unmarshal(byID[es.GetID(i)].Result, vals[i].Interface()); err != nil {
 			return fmt.Errorf("rpc: decode result for %s: %w (%d bytes)", es.GetMethod(i), err, len(byID[es.GetID(i)].Result))
 		}

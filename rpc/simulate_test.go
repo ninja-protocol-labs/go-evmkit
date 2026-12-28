@@ -188,3 +188,31 @@ func TestSimulateConstructorsSetEveryField(t *testing.T) {
 	require.Equal(t, &SimulateRequest{BlockStateCalls: []SimulateBlock{}}, NewSimulateRequest())
 	require.Equal(t, &BlockOverrides{}, NewBlockOverrides())
 }
+
+func TestSimulateCloneSharesNothing(t *testing.T) {
+	to := types.MustNewAddressFromHex("0x000000000000000000000000000000000000dEaD")
+	b := NewSimulateBlock(*NewCallArgs("0x1111111111111111111111111111111111111111", "0x1", "0x").WithTo(to.String()).WithAccessList(core.AccessList{{Address: to, StorageKeys: []types.Hash{{}}}})).
+		WithBlockOverrides(NewBlockOverrides().WithNumber(5).WithBaseFeePerGas(big.NewInt(7)).WithFeeRecipient(to).WithWithdrawals([]core.Withdrawal{{Index: 1, Address: to}})).
+		WithStateOverrides(NewStateOverride().WithBalance(to, big.NewInt(9)))
+	shared := NewSimulateRequest(*b)
+	cloned := shared.Clone()
+	before, err := json.Marshal(cloned)
+	require.NoError(t, err)
+
+	b.Calls[0].Value = "0x2"
+	b.Calls[0].AccessList[0].StorageKeys[0] = *types.MustNewHashFromHex("0x0000000000000000000000000000000000000000000000000000000000000001")
+	*b.BlockOverrides.Number = 6
+	b.BlockOverrides.BaseFeePerGas.SetInt64(8)
+	*b.BlockOverrides.FeeRecipient = *types.MustNewAddressFromHex("0x0000000000000000000000000000000000000001")
+	*b.BlockOverrides.Withdrawals[0].Address = *types.MustNewAddressFromHex("0x0000000000000000000000000000000000000002")
+	b.StateOverrides.WithBalance(to, big.NewInt(10))
+
+	require.Equal(t, "0x2", shared.BlockStateCalls[0].Calls[0].Value)
+	after, err := json.Marshal(cloned)
+	require.NoError(t, err)
+	require.Equal(t, string(before), string(after))
+	require.Nil(t, (*SimulateRequest)(nil).Clone())
+	require.Nil(t, (*SimulateBlock)(nil).Clone())
+	require.Nil(t, (*BlockOverrides)(nil).Clone())
+	require.Nil(t, (*CallArgs)(nil).Clone())
+}

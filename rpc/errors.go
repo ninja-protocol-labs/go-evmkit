@@ -1,8 +1,8 @@
 package rpc
 
 import (
+	"encoding/json"
 	"encoding/json/jsontext"
-	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"strings"
@@ -17,7 +17,7 @@ var (
 	// ErrInvalidResponse wraps a response that breaks JSON-RPC 2.0: wrong version or id, or not exactly one of result and error.
 	ErrInvalidResponse = errors.New("rpc: invalid response")
 
-	// ErrResponseTooLarge marks a 2xx body over the client's WithMaxResponseBytes limit; it is never retried.
+	// ErrResponseTooLarge marks a body over the client's WithMaxResponseBytes limit; a 2xx one is never retried, a 429/5xx one still retries by its status and its error also matches this.
 	ErrResponseTooLarge = errors.New("rpc: response too large")
 	// ErrDuplicateID is returned by Batch, before sending, when two elements share an ID.
 	ErrDuplicateID = errors.New("rpc: duplicate element id")
@@ -70,20 +70,6 @@ func (e *ResponseError) Reverted() bool {
 	return e.Code == CodeExecutionReverted || strings.Contains(strings.ToLower(e.Message), "revert")
 }
 
-// statusError is a non-2xx HTTP response, kept whole so Call and Batch check a JSON-RPC error in its body like any other response.
-type statusError struct {
-	code int
-	body []byte
-}
-
-// Error quotes at most maxErrorBody bytes of the body.
-func (e *statusError) Error() string {
-	if len(e.body) > maxErrorBody {
-		return fmt.Sprintf("rpc: http status %d: %s... (%d bytes)", e.code, e.body[:maxErrorBody], len(e.body))
-	}
-	return fmt.Sprintf("rpc: http status %d: %s", e.code, e.body)
-}
-
 // RevertData returns e's revert bytes when e is Reverted and its data is a hex string of at least a 4-byte selector.
 func (e *ResponseError) RevertData() ([]byte, bool) {
 	if !e.Reverted() || len(e.Data) == 0 {
@@ -98,4 +84,33 @@ func (e *ResponseError) RevertData() ([]byte, bool) {
 		return nil, false
 	}
 	return data, true
+}
+
+// statusError is a non-2xx HTTP response, kept whole so Call and Batch check a JSON-RPC error in its body like any other response; truncated marks a body cut at the size limit.
+type statusError struct {
+	code      int
+	body      []byte
+	truncated bool
+}
+
+// Error quotes at most maxErrorBody bytes of the body.
+func (e *statusError) Error() string {
+	suffix := ""
+	if e.truncated {
+		suffix = fmt.Sprintf(" (truncated at %d bytes)", len(e.body))
+	} else if len(e.body) > maxErrorBody {
+		suffix = fmt.Sprintf(" (%d bytes)", len(e.body))
+	}
+	if len(e.body) > maxErrorBody {
+		return fmt.Sprintf("rpc: http status %d: %s...%s", e.code, e.body[:maxErrorBody], suffix)
+	}
+	return fmt.Sprintf("rpc: http status %d: %s%s", e.code, e.body, suffix)
+}
+
+// Unwrap returns ErrResponseTooLarge when the body was truncated, and nil otherwise.
+func (e *statusError) Unwrap() error {
+	if e.truncated {
+		return ErrResponseTooLarge
+	}
+	return nil
 }

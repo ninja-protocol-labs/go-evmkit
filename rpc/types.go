@@ -23,6 +23,17 @@ type CallArgs struct {
 	AuthorizationList    core.AuthorizationList `json:"authorizationList,omitempty"`
 }
 
+// Clone returns a deep copy of a whose access and authorization lists no longer follow later changes to a; nil clones to nil.
+func (a *CallArgs) Clone() *CallArgs {
+	if a == nil {
+		return nil
+	}
+	c := *a
+	c.AccessList = a.AccessList.Copy()
+	c.AuthorizationList = a.AuthorizationList.Copy()
+	return &c
+}
+
 // NewCallArgs returns CallArgs for a call from from carrying value and data; to and the gas, fee and list fields are set separately.
 func NewCallArgs(from, value, data string) *CallArgs {
 	return &CallArgs{

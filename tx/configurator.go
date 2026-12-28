@@ -32,7 +32,7 @@ var (
 	_ Configurator = (*CancelTxConfigurator)(nil)
 )
 
-// Builder packs its own type's configurator into an unsigned transaction, resolving unset fields over cli; any other configurator is ErrConfiguratorMismatch.
+// Builder packs its own type's configurator into an unsigned transaction, resolving unset fields over cli, and returns a non-nil transaction whenever its error is nil; any other configurator is ErrConfiguratorMismatch.
 type Builder interface {
 	Build(ctx context.Context, cfg Configurator, cli rpc.Client) (core.Transaction, error)
 }

@@ -873,10 +873,125 @@ func TestClientKeepsRetryingStatusErrorsWithOversizedBodies(t *testing.T) {
 		err := NewClient(srv.URL, WithMaxResponseBytes(1000), WithRetry(2, nil)).Call(t.Context(), ETHChainID("x", &result))
 		srv.Close()
 
-		require.NotErrorIs(t, err, ErrResponseTooLarge)
-		require.EqualError(t, err, fmt.Sprintf("rpc: http status %d: %s... (1000 bytes)", status, strings.Repeat("x", maxErrorBody)))
+		require.ErrorIs(t, err, ErrResponseTooLarge)
+		se, ok := errors.AsType[*statusError](err)
+		require.True(t, ok)
+		require.Equal(t, status, se.code)
+		require.True(t, se.truncated)
+		require.Len(t, se.body, 1000)
+		require.EqualError(t, err, fmt.Sprintf("rpc: http status %d: %s... (truncated at 1000 bytes)", status, strings.Repeat("x", maxErrorBody)))
 		require.Equal(t, int32(3), hits.Load())
 	}
+}
+
+func TestClientClassifiesStatusAndSizeAtTheLimit(t *testing.T) {
+	cases := []struct {
+		status    int
+		size      int
+		hits      int32
+		tooLarge  bool
+		statusErr bool
+	}{
+		{http.StatusOK, 7, 1, false, false},
+		{http.StatusOK, 8, 1, false, false},
+		{http.StatusOK, 9, 1, true, false},
+		{http.StatusTooManyRequests, 7, 2, false, true},
+		{http.StatusTooManyRequests, 8, 2, false, true},
+		{http.StatusTooManyRequests, 9, 2, true, true},
+		{http.StatusServiceUnavailable, 7, 2, false, true},
+		{http.StatusServiceUnavailable, 8, 2, false, true},
+		{http.StatusServiceUnavailable, 9, 2, true, true},
+	}
+	for _, tc := range cases {
+		t.Run(fmt.Sprintf("%d/%d", tc.status, tc.size), func(t *testing.T) {
+			var hits atomic.Int32
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				hits.Add(1)
+				w.WriteHeader(tc.status)
+				_, _ = w.Write([]byte(strings.Repeat("z", tc.size)))
+			}))
+			defer srv.Close()
+
+			var result string
+			err := NewClient(srv.URL, WithMaxResponseBytes(8), WithRetry(1, nil)).Call(t.Context(), ETHChainID("x", &result))
+			require.Error(t, err)
+			require.Equal(t, tc.hits, hits.Load())
+			require.Equal(t, tc.tooLarge, errors.Is(err, ErrResponseTooLarge))
+			se, ok := errors.AsType[*statusError](err)
+			require.Equal(t, tc.statusErr, ok)
+			if ok {
+				require.Equal(t, tc.status, se.code)
+				require.Equal(t, tc.tooLarge, se.truncated)
+			}
+		})
+	}
+}
+
+func TestBatchFailureLeavesReferencedValuesUnchanged(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`[{"jsonrpc":"2.0","id":"m","result":{"new":3}},{"jsonrpc":"2.0","id":"s","result":[7]},{"jsonrpc":"2.0","id":"p","result":{"v":4}},{"jsonrpc":"2.0","id":"n","result":"not an int"}]`))
+	}))
+	defer srv.Close()
+
+	type holder struct {
+		V *int `json:"v"`
+	}
+	m := map[string]int{"prior": 5}
+	sl := make([]int, 2, 8)
+	sl[0], sl[1] = 8, 9
+	inner := 6
+	p := holder{V: &inner}
+	n := 10
+	err := NewClient(srv.URL).Batch(t.Context(), Elements{
+		{ID: "m", Method: "a", Result: &m},
+		{ID: "s", Method: "b", Result: &sl},
+		{ID: "p", Method: "c", Result: &p},
+		{ID: "n", Method: "d", Result: &n},
+	})
+	require.ErrorContains(t, err, "rpc: decode result for d: ")
+	require.Equal(t, map[string]int{"prior": 5}, m)
+	require.Equal(t, []int{8, 9}, sl)
+	require.Zero(t, sl[:3][2])
+	require.Equal(t, 6, inner)
+	require.Same(t, &inner, p.V)
+	require.Equal(t, 10, n)
+}
+
+func TestBatchReplacesDestinationsOnSuccess(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`[{"jsonrpc":"2.0","id":"m","result":{"new":3}},{"jsonrpc":"2.0","id":"s","result":[7]}]`))
+	}))
+	defer srv.Close()
+
+	m := map[string]int{"prior": 5}
+	sl := []int{8, 9}
+	require.NoError(t, NewClient(srv.URL).Batch(t.Context(), Elements{{ID: "m", Method: "a", Result: &m}, {ID: "s", Method: "b", Result: &sl}}))
+	require.Equal(t, map[string]int{"new": 3}, m)
+	require.Equal(t, []int{7}, sl)
+}
+
+func TestClientRejectsInvalidResultsBeforeSending(t *testing.T) {
+	var hits atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":"x","result":"0x1"}`))
+	}))
+	defer srv.Close()
+
+	c := NewClient(srv.URL)
+	var nilPtr *string
+	for _, result := range []any{nilPtr, "value", 7} {
+		err := c.Call(t.Context(), Element{ID: "x", Method: "eth_chainId", Result: result})
+		require.ErrorIs(t, err, core.ErrInvalidRequest)
+		err = c.Batch(t.Context(), Elements{ETHChainID("a", new(string)), {ID: "x", Method: "eth_chainId", Result: result}})
+		require.ErrorIs(t, err, core.ErrInvalidRequest)
+	}
+	require.Zero(t, hits.Load())
+
+	var s string
+	require.NoError(t, c.Call(t.Context(), Element{ID: "x", Method: "eth_chainId", Result: &s}))
+	require.NoError(t, c.Call(t.Context(), Element{ID: "x", Method: "eth_chainId"}))
+	require.Equal(t, int32(2), hits.Load())
 }
 
 func TestBatchWritesNoResultUnlessEveryElementDecodes(t *testing.T) {
