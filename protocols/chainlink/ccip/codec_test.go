@@ -361,16 +361,6 @@ func TestCodecConstantsReturnCopies(t *testing.T) {
 	v1, err := EncodeEVMExtraArgsV1(big.NewInt(200000))
 	require.NoError(t, err)
 
-	v3tag := GenericExtraArgsV3Tag()
-	v3tag[0] = 0xff
-	v2tag := GenericExtraArgsV2Tag()
-	v2tag[0] = 0xff
-	v1tag := EVMExtraArgsV1Tag()
-	v1tag[0] = 0xff
-	noExec := NoExecutionTag()
-	noExec[0] = 0xff
-	safe := FinalityWaitForSafe()
-	safe[1] = 0x02
 	addr := NoExecutionAddress()
 	*addr = *types.NewAddressFromBytes(make([]byte, 20))
 

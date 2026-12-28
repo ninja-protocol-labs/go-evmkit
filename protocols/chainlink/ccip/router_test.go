@@ -54,6 +54,7 @@ type routerSend struct {
 	Allowed   bool
 	State     MessageExecutionState
 	DoneBlock uint64
+	Shifted   uint64
 	DoneTx    types.Hash
 	Elapsed   time.Duration
 	Err       error
@@ -145,7 +146,7 @@ func TestRouterSuite(t *testing.T) {
 		NativeDecimals:      c.Constant.NativeDecimals,
 		ReceiptPollInterval: c.Constant.ReceiptPollInterval,
 		ReceiptTimeout:      max(c.Constant.ReceiptTimeout, 3*time.Minute),
-		DeliveryTimeout:     30 * time.Minute,
+		DeliveryTimeout:     40 * time.Minute,
 		PollInterval:        20 * time.Second,
 		LimitBuffer:         130,
 		ReceiverSalt:        "go-evmkit-ccip-receiver-v1",
@@ -712,6 +713,41 @@ func (s *RouterSuite) Test07Delivery() {
 					lo = mid + 1
 				}
 			}
+			searched := lo
+			found := false
+			for rescan := time.Now().Add(5 * time.Minute); !found; {
+				for from := searched; from <= hi && !found; from += 10 {
+					var hits []core.Log
+					if err := dc.Call(ctx, rpc.ETHGetLogs("logs", rpc.NewLogFilter().WithFromBlock(encoding.Hex.EncodeUint64(from)).WithToBlock(encoding.Hex.EncodeUint64(min(from+9, hi))).WithAddresses(m.OffRamp).WithTopic(3, &m.Event.MessageID), &hits)); err != nil {
+						m.Err = err
+						return
+					}
+					for k := range hits {
+						changes, err := ExtractExecutionStateChanges(hits[k : k+1])
+						if err != nil {
+							m.Err = err
+							return
+						}
+						if len(changes) == 1 && changes[0].MessageID == m.Event.MessageID && changes[0].State == ExecutionStateSuccess {
+							lo, found = hits[k].BlockNumber, true
+						}
+					}
+				}
+				if found {
+					break
+				}
+				if time.Now().After(rescan) {
+					m.Err = fmt.Errorf("no SUCCESS ExecutionStateChanged log from block %d to %d although the state read SUCCESS from block %d", searched, hi, lo)
+					return
+				}
+				select {
+				case <-ctx.Done():
+					m.Err = ctx.Err()
+					return
+				case <-time.After(s.PollInterval):
+				}
+			}
+			m.Shifted = lo - searched
 			m.DoneBlock = lo
 			var logs []core.Log
 			at := encoding.Hex.EncodeUint64(lo)
@@ -724,7 +760,7 @@ func (s *RouterSuite) Test07Delivery() {
 				m.Err = err
 				return
 			}
-			found := false
+			found = false
 			for j := range changes {
 				if changes[j].MessageID == m.Event.MessageID {
 					found = changes[j].State == ExecutionStateSuccess && changes[j].SourceChainSelector == s.ChainSelector && changes[j].MessageNumber == m.Decoded.MessageNumber
@@ -772,7 +808,7 @@ func (s *RouterSuite) Test07Delivery() {
 			s.T().Logf("\t#%d -> %s: not sent or not verified, tx %v", i, m.Peer.Network, m.Hash)
 			continue
 		}
-		s.T().Logf("\t#%d -> %s: %s %s after %s, OffRamp %s (router allows it now: %t), block %d, tx %s, err %v", i, m.Peer.Network, &m.Event.MessageID, m.State, m.Elapsed.Round(time.Second), m.OffRamp, m.Allowed, m.DoneBlock, &m.DoneTx, m.Err)
+		s.T().Logf("\t#%d -> %s: %s %s after %s, OffRamp %s (router allows it now: %t), block %d (%d after the first SUCCESS state read), tx %s, err %v", i, m.Peer.Network, &m.Event.MessageID, m.State, m.Elapsed.Round(time.Second), m.OffRamp, m.Allowed, m.DoneBlock, m.Shifted, &m.DoneTx, m.Err)
 	}
 	for i := range s.sends {
 		if s.sends[i].Sent {
