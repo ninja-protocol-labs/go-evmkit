@@ -151,11 +151,11 @@ func TestValidateRejectsOutOfRangeInputs(t *testing.T) {
 	require.NoError(t, maxS.Validate(), "n-1 is in range")
 
 	modulusX := *in
-	modulusX.X = FieldModulus
+	modulusX.X = FieldModulus()
 	require.ErrorIs(t, modulusX.Validate(), ErrInvalidPublicKey)
 	require.False(t, modulusX.VerifyOffchain())
 	modulusY := *in
-	modulusY.Y = FieldModulus
+	modulusY.Y = FieldModulus()
 	require.ErrorIs(t, modulusY.Validate(), ErrInvalidPublicKey)
 	require.False(t, modulusY.VerifyOffchain())
 	offCurve := *in

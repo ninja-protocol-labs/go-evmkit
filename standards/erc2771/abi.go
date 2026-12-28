@@ -46,8 +46,12 @@ var (
 	errInsufficientBalance = abi.NewError("InsufficientBalance", abi.NewTypes(abi.Uint256, abi.Uint256))
 )
 
-// ForwardRequestTypehash is keccak256 of the ForwardRequest EIP-712 type string.
-var ForwardRequestTypehash = types.MustNewHashFromHex("0x7f96328b83274ebc7c1cf4f7a3abda602b51a78b7fa1d86a2ce353d75e587cac")
+var forwardRequestTypehash = types.MustNewHashFromHex("0x7f96328b83274ebc7c1cf4f7a3abda602b51a78b7fa1d86a2ce353d75e587cac")
+
+// ForwardRequestTypehash returns keccak256 of the ForwardRequest EIP-712 type string.
+func ForwardRequestTypehash() *types.Hash {
+	return forwardRequestTypehash.Copy()
+}
 
 // AppendSender returns data with sender's 20 bytes appended, as a trusted forwarder calls the recipient.
 func AppendSender(data []byte, sender *types.Address) ([]byte, error) {

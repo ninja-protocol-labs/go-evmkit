@@ -110,7 +110,7 @@ func TestRouterGetFeeCalldataMatchesSolidity(t *testing.T) {
 	receiver := types.MustNewHashFromHex("0x000000000000000000000000833e1d0b8bc979d49d57b65dcf18364694b16d52").Bytes()
 	token := types.MustNewAddressFromHex("0xFd57b4ddBf88a4e07fF4e34C487b99af2Fe82a05")
 	link := types.MustNewAddressFromHex("0x779877A7B0D9E8603169DdbD7836e478b4624789")
-	extraArgs, err := EncodeGenericExtraArgsV3(NewBasicGenericExtraArgsV3(200000, FinalityWaitForFinality))
+	extraArgs, err := EncodeGenericExtraArgsV3(NewBasicGenericExtraArgsV3(200000, FinalityWaitForFinality()))
 	require.NoError(t, err)
 	calldata, err := EncodeRouterGetFee(10344971235874465080, NewEVM2AnyMessage(receiver, []byte{0xab}, []EVMTokenAmount{*NewEVMTokenAmount(token, big.NewInt(1000))}, link, extraArgs))
 	require.NoError(t, err)

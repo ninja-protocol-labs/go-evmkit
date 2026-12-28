@@ -77,7 +77,8 @@ func TestNewPrice(t *testing.T) {
 	round := NewRoundData(big.NewInt(7), big.NewInt(99980000), big.NewInt(1767225500), big.NewInt(1767225570), big.NewInt(7))
 	p, err := NewPrice(round, 8)
 	require.NoError(t, err)
-	require.True(t, p.Round == round)
+	require.NotSame(t, round, p.Round)
+	require.Equal(t, round, p.Round)
 	require.Equal(t, uint8(8), p.Decimals)
 
 	s, err := p.DecimalString()
@@ -195,7 +196,8 @@ func TestNewSequencerStatus(t *testing.T) {
 				return
 			}
 			require.NoError(t, err)
-			require.Same(t, tc.round, s.Round)
+			require.NotSame(t, tc.round, s.Round)
+			require.Equal(t, tc.round, s.Round)
 			require.Equal(t, tc.up, s.Up())
 		})
 	}
@@ -310,25 +312,38 @@ func TestProxyRequestsValidate(t *testing.T) {
 	require.NoError(t, NewProposedAggregatorRequest(feed).Validate())
 }
 
-func TestPriceCopyKeepsCachedValues(t *testing.T) {
+func TestPriceIgnoresLaterInputEdits(t *testing.T) {
 	round := NewRoundData(big.NewInt(1), big.NewInt(123), big.NewInt(10), big.NewInt(20), big.NewInt(1))
 	price, err := NewPrice(round, 2)
 	require.NoError(t, err)
 	cached := price.Copy()
 
-	round.Answer.SetInt64(-5)
+	round.Answer.SetInt64(308)
 	round.UpdatedAt.SetInt64(0)
 	round.RoundID.SetInt64(9)
 
 	live, err := price.DecimalString()
 	require.NoError(t, err)
-	require.Equal(t, "-0.05", live)
+	require.Equal(t, "1.23", live)
+	require.Equal(t, "20", price.Round.UpdatedAt.String())
+	require.Equal(t, "1", price.Round.RoundID.String())
 	kept, err := cached.DecimalString()
 	require.NoError(t, err)
 	require.Equal(t, "1.23", kept)
-	require.Equal(t, "20", cached.Round.UpdatedAt.String())
-	require.Equal(t, "1", cached.Round.RoundID.String())
 	require.Equal(t, uint8(2), cached.Decimals)
+
+	price.Round.Answer.SetInt64(-5)
+	kept, err = cached.DecimalString()
+	require.NoError(t, err)
+	require.Equal(t, "1.23", kept)
+
+	status := NewRoundData(big.NewInt(2), big.NewInt(0), big.NewInt(1000), big.NewInt(1000), big.NewInt(2))
+	seq, err := NewSequencerStatus(status)
+	require.NoError(t, err)
+	status.Answer.SetInt64(1)
+	status.StartedAt.SetInt64(0)
+	require.True(t, seq.Up())
+	require.Equal(t, "1000", seq.Round.StartedAt.String())
 
 	var nilPrice *Price
 	require.Nil(t, nilPrice.Copy())

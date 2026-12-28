@@ -38,8 +38,8 @@ func TestReadsSendCalls(t *testing.T) {
 		call     func(r *ERC6551) (any, error)
 		want     any
 	}{
-		{"account", RegistryAddress, accountCall, "0x0000000000000000000000003b81c21f0be3b5380b62d6ddb02246dff803df5a", func(r *ERC6551) (any, error) {
-			a, err := r.Account(t.Context(), bind.NewCallOptions().WithBlock("0x10"), NewAccountRequest(RegistryAddress, b))
+		{"account", RegistryAddress(), accountCall, "0x0000000000000000000000003b81c21f0be3b5380b62d6ddb02246dff803df5a", func(r *ERC6551) (any, error) {
+			a, err := r.Account(t.Context(), bind.NewCallOptions().WithBlock("0x10"), NewAccountRequest(RegistryAddress(), b))
 			return a.String(), err
 		}, account.String()},
 		{"token", account, EncodeToken(), "0x0000000000000000000000000000000000000000000000000000000000000001000000000000000000000000cfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcf000000000000000000000000000000000000000000000000000000000000007b", func(r *ERC6551) (any, error) {
@@ -98,8 +98,8 @@ func TestSimulationsReturnResultsAndMapReverts(t *testing.T) {
 		call     func(r *ERC6551, opts *bind.CallOptions) (any, error)
 		want     any
 	}{
-		{"callCreateAccount", RegistryAddress, create, "0x0000000000000000000000003b81c21f0be3b5380b62d6ddb02246dff803df5a", func(r *ERC6551, opts *bind.CallOptions) (any, error) {
-			a, err := r.CallCreateAccount(t.Context(), opts, NewAccountRequest(RegistryAddress, b))
+		{"callCreateAccount", RegistryAddress(), create, "0x0000000000000000000000003b81c21f0be3b5380b62d6ddb02246dff803df5a", func(r *ERC6551, opts *bind.CallOptions) (any, error) {
+			a, err := r.CallCreateAccount(t.Context(), opts, NewAccountRequest(RegistryAddress(), b))
 			if a == nil {
 				return nil, err
 			}
@@ -153,11 +153,11 @@ func TestReadsRejectMalformedResults(t *testing.T) {
 		call func(r *ERC6551) error
 	}{
 		{"account", func(r *ERC6551) error {
-			_, err := r.Account(t.Context(), nil, NewAccountRequest(RegistryAddress, b))
+			_, err := r.Account(t.Context(), nil, NewAccountRequest(RegistryAddress(), b))
 			return err
 		}},
 		{"callCreateAccount", func(r *ERC6551) error {
-			_, err := r.CallCreateAccount(t.Context(), nil, NewAccountRequest(RegistryAddress, b))
+			_, err := r.CallCreateAccount(t.Context(), nil, NewAccountRequest(RegistryAddress(), b))
 			return err
 		}},
 		{"token", func(r *ERC6551) error {
@@ -196,9 +196,9 @@ func TestRequestValidationStopsBeforeRPC(t *testing.T) {
 
 	_, err := r.Account(t.Context(), nil, NewAccountRequest(nil, b))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
-	_, err = r.Account(t.Context(), nil, NewAccountRequest(RegistryAddress, NewBinding(new(types.Address), [32]byte{}, big.NewInt(1), account, big.NewInt(1))))
+	_, err = r.Account(t.Context(), nil, NewAccountRequest(RegistryAddress(), NewBinding(new(types.Address), [32]byte{}, big.NewInt(1), account, big.NewInt(1))))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
-	_, err = r.CallCreateAccount(t.Context(), nil, NewAccountRequest(RegistryAddress, NewBinding(account, [32]byte{}, nil, account, big.NewInt(1))))
+	_, err = r.CallCreateAccount(t.Context(), nil, NewAccountRequest(RegistryAddress(), NewBinding(account, [32]byte{}, nil, account, big.NewInt(1))))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	_, err = r.CreateAccount(t.Context(), nil, NewAccountRequest(nil, b))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
@@ -234,8 +234,8 @@ func TestWritesBuildTransactions(t *testing.T) {
 		calldata []byte
 		send     func(r *ERC6551, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
-		{"createAccount", RegistryAddress, big.NewInt(0), create, func(r *ERC6551, opts *bind.TransactOptions) (core.Transaction, error) {
-			return r.CreateAccount(t.Context(), opts, NewAccountRequest(RegistryAddress, b))
+		{"createAccount", RegistryAddress(), big.NewInt(0), create, func(r *ERC6551, opts *bind.TransactOptions) (core.Transaction, error) {
+			return r.CreateAccount(t.Context(), opts, NewAccountRequest(RegistryAddress(), b))
 		}},
 		{"execute", account, big.NewInt(5), execute, func(r *ERC6551, opts *bind.TransactOptions) (core.Transaction, error) {
 			return r.Execute(t.Context(), opts.WithValue(big.NewInt(5)), NewExecuteRequest(account, target, big.NewInt(9), []byte{0xab}, OperationCall))
@@ -291,10 +291,10 @@ func TestWritesReturnSignedTxOnSendError(t *testing.T) {
 		send  func(r *ERC6551, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
 		{"createAccount, lost", false, func(r *ERC6551, opts *bind.TransactOptions) (core.Transaction, error) {
-			return r.CreateAccount(t.Context(), opts, NewAccountRequest(RegistryAddress, b))
+			return r.CreateAccount(t.Context(), opts, NewAccountRequest(RegistryAddress(), b))
 		}},
 		{"createAccount, found by hash", true, func(r *ERC6551, opts *bind.TransactOptions) (core.Transaction, error) {
-			return r.CreateAccount(t.Context(), opts, NewAccountRequest(RegistryAddress, b))
+			return r.CreateAccount(t.Context(), opts, NewAccountRequest(RegistryAddress(), b))
 		}},
 		{"execute, lost", false, func(r *ERC6551, opts *bind.TransactOptions) (core.Transaction, error) {
 			return r.Execute(t.Context(), opts, NewExecuteRequest(account, account, big.NewInt(0), nil, OperationCall))
@@ -364,7 +364,7 @@ func TestWritesMapEstimateReverts(t *testing.T) {
 		WithNonce(4).
 		WithGasFeeCap(big.NewInt(30_000_000_000)).
 		WithGasTipCap(big.NewInt(1_000_000_000))
-	signed, err := NewERC6551RegistryWriter(c).CreateAccount(t.Context(), bind.NewTransactOptions(key, tmpl), NewAccountRequest(RegistryAddress, NewBinding(types.MustNewAddressFromHex("0xbebebebebebebebebebebebebebebebebebebebe"), [32]byte{}, big.NewInt(1), types.MustNewAddressFromHex("0xcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcf"), big.NewInt(123))))
+	signed, err := NewERC6551RegistryWriter(c).CreateAccount(t.Context(), bind.NewTransactOptions(key, tmpl), NewAccountRequest(RegistryAddress(), NewBinding(types.MustNewAddressFromHex("0xbebebebebebebebebebebebebebebebebebebebe"), [32]byte{}, big.NewInt(1), types.MustNewAddressFromHex("0xcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcf"), big.NewInt(123))))
 	require.ErrorIs(t, err, ErrAccountCreationFailed)
 	require.ErrorContains(t, err, "erc6551: createAccount: ")
 	require.Nil(t, signed)

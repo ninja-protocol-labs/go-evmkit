@@ -282,7 +282,7 @@ func (s *ERC4337Suite) Test01EntryPointSurface() {
 
 	typehash, err := client.GetPackedUserOpTypeHash(s.T().Context(), nil, NewEntryPointRequest(s.entryPoint))
 	s.Require().NoError(err)
-	s.Require().True(typehash.Equal(PackedUserOperationTypehash))
+	s.Require().True(typehash.Equal(PackedUserOperationTypehash()))
 
 	separator, err := client.GetDomainSeparatorV4(s.T().Context(), nil, NewEntryPointRequest(s.entryPoint))
 	s.Require().NoError(err)
@@ -322,7 +322,7 @@ func (s *ERC4337Suite) Test01EntryPointSurface() {
 
 	s.T().Logf("ERC4337 Test01EntryPointSurface Result")
 	s.T().Logf("\tEntryPoint: %s (chain %s)", s.entryPoint, s.ChainID)
-	s.T().Logf("\tgetPackedUserOpTypeHash: %s (== PackedUserOperationTypehash)", typehash)
+	s.T().Logf("\tgetPackedUserOpTypeHash: %s (== PackedUserOperationTypehash())", typehash)
 	s.T().Logf("\tgetDomainSeparatorV4: %s (== eip712 ERC4337/1/%s/%s)", separator, s.ChainID, s.entryPoint)
 	s.T().Logf("\tsenderCreator: %s", creator)
 	s.T().Logf("\tsupportsInterface: IEntryPoint %x, IStakeManager %x, INonceManager %x, full %x, IERC165 01ffc9a7 -> true; ffffffff -> false", InterfaceIDIEntryPoint, InterfaceIDIStakeManager, InterfaceIDINonceManager, InterfaceIDEntryPoint)
@@ -366,7 +366,7 @@ func (s *ERC4337Suite) Test02UserOpHashMatchesLocal() {
 	s.Require().NoError(err)
 	override := bind.NewCallOptions().WithStateOverride(rpc.NewStateOverride().WithCode(sender, designator))
 	eip7702Op := op
-	eip7702Op.Factory = EIP7702Marker.Copy()
+	eip7702Op.Factory = EIP7702Marker()
 	onchain7702, err := client.GetUserOpHash(s.T().Context(), override, NewGetUserOpHashRequest(s.entryPoint, &eip7702Op))
 	s.Require().NoError(err)
 	local7702, err := eip7702Op.HashV08(s.entryPoint, s.ChainID, s.delegate)
@@ -698,7 +698,7 @@ func (s *ERC4337Suite) Test07FirstDelegationBundle() {
 	op := UserOperation{
 		Sender:               account,
 		Nonce:                nonce,
-		Factory:              EIP7702Marker.Copy(),
+		Factory:              EIP7702Marker(),
 		CallData:             executeData,
 		CallGasLimit:         s.CallGas,
 		VerificationGasLimit: s.VerificationGas,
@@ -793,7 +793,7 @@ func (s *ERC4337Suite) Test07FirstDelegationBundle() {
 
 	s.T().Logf("ERC4337 Test07FirstDelegationBundle Result")
 	s.T().Logf("\taccount %s (fresh key), funded %s wei = 6 x prefund %s + 10 (tx %s)", account, funding, prefund, fundHash)
-	s.T().Logf("\top: nonce %s, initCode %s, callData execute(%s, 1, 0x)", op.Nonce, EIP7702Marker, s.recipient)
+	s.T().Logf("\top: nonce %s, initCode %s, callData execute(%s, 1, 0x)", op.Nonce, EIP7702Marker(), s.recipient)
 	s.T().Logf("\t\tgas: verification %s, call %s, preVerification %s; maxFee %s, priority %s (gasPrice %s)", op.VerificationGasLimit, op.CallGasLimit, op.PreVerificationGas, op.MaxFeePerGas, op.MaxPriorityFeePerGas, gasPrice)
 	s.T().Logf("\t\tuserOpHash %s (HashV08 with delegate %s, == getUserOpHash after delegation)", userOpHash, s.delegate)
 	s.T().Logf("\tauthorization: chain %s, delegate %s, nonce 0, signed by %s", s.ChainID, s.delegate, account)
@@ -1230,7 +1230,7 @@ func (s *ERC4337Suite) Test14DepositPaysPrefund() {
 	op := UserOperation{
 		Sender:               account,
 		Nonce:                big.NewInt(0),
-		Factory:              EIP7702Marker.Copy(),
+		Factory:              EIP7702Marker(),
 		CallData:             executeData,
 		CallGasLimit:         s.CallGas,
 		VerificationGasLimit: s.VerificationGas,
@@ -1619,7 +1619,7 @@ func (s *ERC4337Suite) Test18EIP7702InitDataFails() {
 	op := UserOperation{
 		Sender:               account,
 		Nonce:                big.NewInt(0),
-		Factory:              EIP7702Marker.Copy(),
+		Factory:              EIP7702Marker(),
 		FactoryData:          initData,
 		CallGasLimit:         s.CallGas,
 		VerificationGasLimit: s.VerificationGas,
@@ -1648,7 +1648,7 @@ func (s *ERC4337Suite) Test18EIP7702InitDataFails() {
 
 	s.T().Logf("ERC4337 Test18EIP7702InitDataFails Result")
 	s.T().Logf("\taccount %s overridden with delegation to %s", account, s.delegate)
-	s.T().Logf("\tinitCode %s ++ execute(%s, 0, 0x): SenderCreator calls the account, which only accepts self or EntryPoint", EIP7702Marker, s.recipient)
+	s.T().Logf("\tinitCode %s ++ execute(%s, 0, 0x): SenderCreator calls the account, which only accepts self or EntryPoint", EIP7702Marker(), s.recipient)
 	s.T().Logf("\topIndex %s, reason %q, inner %s", failed.OpIndex, failed.Reason, encoding.Hex.EncodePrefixed(failed.Inner))
 	s.T().Logf("\t\tinner -> %v", inner)
 	s.T().Logf("\t\t%v", aa13)
@@ -1728,7 +1728,7 @@ func (s *ERC4337Suite) Test19SimulateValidation() {
 	s.Require().NotContains(string(afterOverride), strings.ToLower(s.entryPoint.String()[2:]))
 
 	s.T().Logf("ERC4337 Test19SimulateValidation Result")
-	s.T().Logf("\taccount %s overridden with delegation to %s and 1 ether; EntryPointSimulations code (%d bytes) at %s", account, s.delegate, len(EntryPointSimulationsCode), s.entryPoint)
+	s.T().Logf("\taccount %s overridden with delegation to %s and 1 ether; EntryPointSimulations code (%d bytes) at %s", account, s.delegate, len(EntryPointSimulationsCode()), s.entryPoint)
 	s.T().Logf("\tvalid op: preOpGas %s (validation %s + preVerification %s), prefund %s", valid.ReturnInfo.PreOpGas, validationGas, s.PreVerificationGas, valid.ReturnInfo.Prefund)
 	s.T().Logf("\t\taccountValidationData %s -> aggregator %s, validAfter %d, validUntil %d, sigFailed %t", valid.ReturnInfo.AccountValidationData, validData.Aggregator, validData.ValidAfter, validData.ValidUntil, validData.SigFailed())
 	s.T().Logf("\t\tsender stake %s/%ss, factory stake %s, paymaster stake %s, aggregator %s", valid.SenderInfo.Stake, valid.SenderInfo.UnstakeDelaySec, valid.FactoryInfo.Stake, valid.PaymasterInfo.Stake, valid.AggregatorInfo.Aggregator)
@@ -1820,12 +1820,12 @@ func (s *ERC4337Suite) Test21EstimateFirstDelegationBundle() {
 	priority := big.NewInt(1_000_000)
 	executeData, err := EncodeAccountExecute(s.recipient, big.NewInt(0), []byte{})
 	s.Require().NoError(err)
-	stub, err := accountKey.Sign(PackedUserOperationTypehash)
+	stub, err := accountKey.Sign(PackedUserOperationTypehash())
 	s.Require().NoError(err)
 	op := UserOperation{
 		Sender:               account,
 		Nonce:                big.NewInt(0),
-		Factory:              EIP7702Marker.Copy(),
+		Factory:              EIP7702Marker(),
 		CallData:             executeData,
 		MaxFeePerGas:         new(big.Int).Add(new(big.Int).Mul(gasPrice, big.NewInt(2)), priority),
 		MaxPriorityFeePerGas: priority,
@@ -1934,7 +1934,7 @@ func (s *ERC4337Suite) Test22EstimateCounterfactualBundle() {
 	priority := big.NewInt(1_000_000)
 	executeData, err := EncodeAccountExecute(s.recipient, big.NewInt(0), []byte{})
 	s.Require().NoError(err)
-	stub, err := ownerKey.Sign(PackedUserOperationTypehash)
+	stub, err := ownerKey.Sign(PackedUserOperationTypehash())
 	s.Require().NoError(err)
 	op := UserOperation{
 		Sender:               sender,
@@ -2034,7 +2034,7 @@ func (s *ERC4337Suite) Test23EstimateRejectsFailingOps() {
 	opts := bind.NewCallOptions().WithStateOverride(rpc.NewStateOverride().WithCode(account, designator))
 	revertingCall, err := EncodeAccountExecute(s.entryPoint, big.NewInt(0), []byte{0xde, 0xad, 0xbe, 0xef})
 	s.Require().NoError(err)
-	stub, err := accountKey.Sign(PackedUserOperationTypehash)
+	stub, err := accountKey.Sign(PackedUserOperationTypehash())
 	s.Require().NoError(err)
 	op := UserOperation{
 		Sender:               account,
@@ -2107,12 +2107,12 @@ func (s *ERC4337Suite) Test24EstimateCaliburExecuteUserOp() {
 	direct := s.client.Call(s.T().Context(), rpc.ETHEstimateGas("direct", rpc.NewCallArgs(s.entryPoint.String(), "", encoding.Hex.EncodePrefixed(callData)).WithTo(account.String()), rpc.BlockTagLatest, override, &directHex))
 	s.Require().Error(direct, "raw executeUserOp calldata should not decode as executeUserOp(op, hash)")
 
-	stub, err := accountKey.Sign(PackedUserOperationTypehash)
+	stub, err := accountKey.Sign(PackedUserOperationTypehash())
 	s.Require().NoError(err)
 	op := UserOperation{
 		Sender:               account,
 		Nonce:                big.NewInt(0),
-		Factory:              EIP7702Marker.Copy(),
+		Factory:              EIP7702Marker(),
 		CallData:             callData,
 		MaxFeePerGas:         new(big.Int).Add(new(big.Int).Mul(gasPrice, big.NewInt(2)), priority),
 		MaxPriorityFeePerGas: priority,
@@ -2219,7 +2219,7 @@ func (s *ERC4337Suite) Test25PaymasterSponsorsFreshAccount() {
 	op := UserOperation{
 		Sender:                        account,
 		Nonce:                         big.NewInt(0),
-		Factory:                       EIP7702Marker.Copy(),
+		Factory:                       EIP7702Marker(),
 		CallData:                      executeData,
 		CallGasLimit:                  s.CallGas,
 		VerificationGasLimit:          s.VerificationGas,
@@ -2395,7 +2395,7 @@ func (s *ERC4337Suite) Test27PostOpRevertReason() {
 	op := UserOperation{
 		Sender:                        account,
 		Nonce:                         big.NewInt(0),
-		Factory:                       EIP7702Marker.Copy(),
+		Factory:                       EIP7702Marker(),
 		CallData:                      executeData,
 		CallGasLimit:                  s.CallGas,
 		VerificationGasLimit:          s.VerificationGas,
@@ -2610,7 +2610,7 @@ func (s *ERC4337Suite) Test29V09Surface() {
 
 	typehash, err := client.GetPackedUserOpTypeHash(s.T().Context(), nil, NewEntryPointRequest(s.entryPointV09))
 	s.Require().NoError(err)
-	s.Require().True(typehash.Equal(PackedUserOperationTypehash))
+	s.Require().True(typehash.Equal(PackedUserOperationTypehash()))
 	separator, err := client.GetDomainSeparatorV4(s.T().Context(), nil, NewEntryPointRequest(s.entryPointV09))
 	s.Require().NoError(err)
 	want, err := eip712.DomainSeparator(eip712.NewDomain("ERC4337", "1", s.ChainID, s.entryPointV09, nil))
@@ -2704,7 +2704,7 @@ func (s *ERC4337Suite) Test30V09HashMatchesOnChain() {
 		designator, err := eip7702.EncodeDelegation(s.delegateV09)
 		s.Require().NoError(err)
 		eip7702Op := op
-		eip7702Op.Factory = EIP7702Marker.Copy()
+		eip7702Op.Factory = EIP7702Marker()
 		onchain7702, err = client.GetUserOpHash(s.T().Context(), bind.NewCallOptions().WithStateOverride(rpc.NewStateOverride().WithCode(sender, designator)), NewGetUserOpHashRequest(s.entryPointV09, &eip7702Op))
 		s.Require().NoError(err)
 		local7702, err = eip7702Op.HashV09(s.entryPointV09, s.ChainID, s.delegateV09)
@@ -2742,7 +2742,7 @@ func (s *ERC4337Suite) Test31V09SponsoredFirstDelegation() {
 	op := UserOperation{
 		Sender:                        account,
 		Nonce:                         big.NewInt(0),
-		Factory:                       EIP7702Marker.Copy(),
+		Factory:                       EIP7702Marker(),
 		FactoryData:                   []byte{0xb0, 0xd6, 0x91, 0xfe},
 		CallData:                      executeData,
 		CallGasLimit:                  s.CallGas,
@@ -3096,12 +3096,12 @@ func (s *ERC4337Suite) Test34V09SimulateEstimateAndStakeErrors() {
 	estimateAccount := core.PubkeyToAddress(estimateKey.PublicKey())
 	estimateDesignator, err := eip7702.EncodeDelegation(s.delegateV09)
 	s.Require().NoError(err)
-	stub, err := estimateKey.Sign(PackedUserOperationTypehash)
+	stub, err := estimateKey.Sign(PackedUserOperationTypehash())
 	s.Require().NoError(err)
 	firstDelegation := UserOperation{
 		Sender:               estimateAccount,
 		Nonce:                big.NewInt(0),
-		Factory:              EIP7702Marker.Copy(),
+		Factory:              EIP7702Marker(),
 		CallData:             executeData,
 		MaxFeePerGas:         maxFee,
 		MaxPriorityFeePerGas: priority,
@@ -3237,7 +3237,7 @@ func (s *ERC4337Suite) Test36EstimateIgnoresTheSendersRealBalance() {
 	oneEther := new(big.Int).Exp(big.NewInt(10), big.NewInt(18), nil)
 	executeData, err := EncodeAccountExecute(s.recipient, oneEther, nil)
 	s.Require().NoError(err)
-	stub, err := accountKey.Sign(PackedUserOperationTypehash)
+	stub, err := accountKey.Sign(PackedUserOperationTypehash())
 	s.Require().NoError(err)
 	op := UserOperation{
 		Sender:               account,

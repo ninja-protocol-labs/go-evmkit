@@ -14,8 +14,12 @@ var (
 	_ IERC6551Executable = (*ERC6551)(nil)
 )
 
-// RegistryAddress is the singleton registry every chain shares, deployed through Nick's factory.
-var RegistryAddress = types.MustNewAddressFromHex("0x000000006551c19487814612e58FE06813775758")
+var registryAddress = types.MustNewAddressFromHex("0x000000006551c19487814612e58FE06813775758")
+
+// RegistryAddress returns the singleton registry every chain shares, deployed through Nick's factory.
+func RegistryAddress() *types.Address {
+	return registryAddress.Copy()
+}
 
 // IERC6551Registry is implemented by *ERC6551.
 type IERC6551Registry interface {

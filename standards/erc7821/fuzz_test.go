@@ -46,11 +46,11 @@ func FuzzExecutionDataRoundTrip(f *testing.F) {
 		require.NoError(t, err)
 		require.Equal(t, [][]byte{encoded, withOpData}, gotBatches)
 
-		calldata, err := EncodeExecute(ModeBatchOfBatches, batches)
+		calldata, err := EncodeExecute(ModeBatchOfBatches(), batches)
 		require.NoError(t, err)
 		mode, gotExecutionData, err := DecodeExecute(calldata)
 		require.NoError(t, err)
-		require.Equal(t, ModeBatchOfBatches, mode)
+		require.Equal(t, ModeBatchOfBatches(), mode)
 		require.Equal(t, batches, gotExecutionData)
 	})
 }

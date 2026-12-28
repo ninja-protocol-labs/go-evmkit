@@ -207,7 +207,7 @@ func (s *EIP181Suite) TearDownSuite() {
 }
 
 func (s *EIP181Suite) Test01RegistrarOwnsAddrReverseAndComputesNodes() {
-	owner, err := s.eip137.Owner(s.ctx, nil, eip137.NewNodeRequest(s.registry, AddrReverseNode))
+	owner, err := s.eip137.Owner(s.ctx, nil, eip137.NewNodeRequest(s.registry, AddrReverseNode()))
 	s.Require().NoError(err)
 	s.Require().True(owner.Equal(s.registrar))
 	for _, addr := range []*types.Address{s.from, s.stranger, types.MustNewAddressFromHex("0x0000000000000000000000000000000000000000"), types.MustNewAddressFromHex("0xffffffffffffffffffffffffffffffffffffffff")} {
@@ -236,7 +236,7 @@ func (s *EIP181Suite) Test02ClaimGivesTheCallerItsReverseRecord() {
 
 	events, err := eip137.ExtractNewOwners(receipt.Logs)
 	s.Require().NoError(err)
-	s.Require().Equal([]eip137.NewOwnerEvent{*eip137.NewNewOwnerEvent(s.registry, AddrReverseNode, eip137.Labelhash(strings.TrimSuffix(ReverseName(s.from), ".addr.reverse")), s.from)}, events)
+	s.Require().Equal([]eip137.NewOwnerEvent{*eip137.NewNewOwnerEvent(s.registry, AddrReverseNode(), eip137.Labelhash(strings.TrimSuffix(ReverseName(s.from), ".addr.reverse")), s.from)}, events)
 	s.Require().Equal(ReverseNode(s.from), events[0].Subnode())
 	owner, err := s.eip137.Owner(s.ctx, nil, eip137.NewNodeRequest(s.registry, ReverseNode(s.from)))
 	s.Require().NoError(err)
@@ -270,8 +270,8 @@ func (s *EIP181Suite) Test03ClaimWithResolverSetsTheResolverThenTheOwner() {
 	owners, err := eip137.ExtractNewOwners(receipt.Logs)
 	s.Require().NoError(err)
 	s.Require().Equal([]eip137.NewOwnerEvent{
-		*eip137.NewNewOwnerEvent(s.registry, AddrReverseNode, label, s.registrar),
-		*eip137.NewNewOwnerEvent(s.registry, AddrReverseNode, label, s.from),
+		*eip137.NewNewOwnerEvent(s.registry, AddrReverseNode(), label, s.registrar),
+		*eip137.NewNewOwnerEvent(s.registry, AddrReverseNode(), label, s.from),
 	}, owners)
 	resolvers, err := eip137.ExtractNewResolvers(receipt.Logs)
 	s.Require().NoError(err)
@@ -381,7 +381,7 @@ func (s *EIP181Suite) Test07SetNameEmptyClearsIt() {
 
 func (s *EIP181Suite) Test08MainnetRegistrarMatchesReverseNode() {
 	vitalik := types.MustNewAddressFromHex("0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045")
-	owner, err := s.mainnetRegistry.Owner(s.ctx, nil, eip137.NewNodeRequest(s.mainnetENS, AddrReverseNode))
+	owner, err := s.mainnetRegistry.Owner(s.ctx, nil, eip137.NewNodeRequest(s.mainnetENS, AddrReverseNode()))
 	s.Require().NoError(err)
 	s.Require().True(owner.Equal(s.mainnetRegistrar))
 	node, err := s.mainnet.Node(s.ctx, nil, NewNodeRequest(s.mainnetRegistrar, vitalik))

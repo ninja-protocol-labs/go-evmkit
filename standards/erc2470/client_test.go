@@ -77,7 +77,7 @@ func TestDeployAddress(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, got.Equal(eip1014.Address(factory, deployment.Salt, initCode)))
 
-	other, err := NewERC2470Writer(nil).DeployAddress(deploy.NewCreate2Request(DefaultSingletonFactory, deployment))
+	other, err := NewERC2470Writer(nil).DeployAddress(deploy.NewCreate2Request(DefaultSingletonFactory(), deployment))
 	require.NoError(t, err)
 	require.False(t, other.Equal(got))
 

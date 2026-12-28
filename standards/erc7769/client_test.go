@@ -48,7 +48,7 @@ func TestSendUserOperationWireFormat(t *testing.T) {
 	withFactoryAndPaymaster.PaymasterVerificationGasLimit = big.NewInt(0)
 	withFactoryAndPaymaster.PaymasterPostOpGasLimit = big.NewInt(16)
 	delegation := plain
-	delegation.Factory = erc4337.EIP7702Marker.Copy()
+	delegation.Factory = erc4337.EIP7702Marker()
 	delegation.FactoryData = []byte{0xc4, 0xd6, 0x6d, 0xe8}
 	paymasterSigned := withFactoryAndPaymaster
 	paymasterSigned.Factory = nil
@@ -140,7 +140,7 @@ func TestEstimateUserOperationGasWireFormat(t *testing.T) {
 	bare := erc4337.UserOperation{
 		Sender:   sender,
 		Nonce:    big.NewInt(0),
-		Factory:  erc4337.EIP7702Marker.Copy(),
+		Factory:  erc4337.EIP7702Marker(),
 		CallData: []byte{0x01},
 	}
 	sponsored := erc4337.UserOperation{
@@ -260,7 +260,7 @@ func TestGetUserOperationByHash(t *testing.T) {
 		Signature:                     []byte{0xde, 0xad},
 	}
 	marked := *op
-	marked.Factory = erc4337.EIP7702Marker.Copy()
+	marked.Factory = erc4337.EIP7702Marker()
 	marked.FactoryData = []byte{0xc4, 0xd6, 0x6d, 0xe8}
 	factored := *op
 	factored.Factory = types.MustNewAddressFromHex("0x13E9ed32155810FDbd067D4522C492D6f68E5944")
@@ -613,7 +613,7 @@ func TestBundlerRejectsInvalidRequestsAndResponses(t *testing.T) {
 					MaxPriorityFeePerGas: big.NewInt(1),
 					Signature:            []byte{0x01},
 				}
-				_, err := b.SendUserOperation(t.Context(), NewSendUserOperationRequest(erc4337.DefaultEntryPointV08, &op, nil))
+				_, err := b.SendUserOperation(t.Context(), NewSendUserOperationRequest(erc4337.DefaultEntryPointV08(), &op, nil))
 				return err
 			},
 			"erc7769: sendUserOperation: userOpHash:",
@@ -623,7 +623,7 @@ func TestBundlerRejectsInvalidRequestsAndResponses(t *testing.T) {
 			`{"preVerificationGas":"0x1","verificationGasLimit":"0x2"}`,
 			func(b *Bundler) error {
 				op := erc4337.UserOperation{Sender: types.MustNewAddressFromHex("0x70997970C51812dc3A010C7d01b50e0d17dc79C8"), Nonce: big.NewInt(0)}
-				_, err := b.EstimateUserOperationGas(t.Context(), NewEstimateUserOperationGasRequest(erc4337.DefaultEntryPointV08, &op, nil, nil))
+				_, err := b.EstimateUserOperationGas(t.Context(), NewEstimateUserOperationGasRequest(erc4337.DefaultEntryPointV08(), &op, nil, nil))
 				return err
 			},
 			"erc7769: estimateUserOperationGas: callGasLimit:",
@@ -757,7 +757,7 @@ func TestBundlerRejectsMalformedFields(t *testing.T) {
 			b := New(c)
 			switch tc.method {
 			case MethodEstimateUserOperationGas:
-				_, err = b.EstimateUserOperationGas(t.Context(), NewEstimateUserOperationGasRequest(erc4337.DefaultEntryPointV08, &estimateOp, nil, nil))
+				_, err = b.EstimateUserOperationGas(t.Context(), NewEstimateUserOperationGasRequest(erc4337.DefaultEntryPointV08(), &estimateOp, nil, nil))
 			case MethodGetUserOperationByHash:
 				_, err = b.GetUserOperationByHash(t.Context(), hashReq)
 			case MethodGetUserOperationReceipt:

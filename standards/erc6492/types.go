@@ -58,7 +58,7 @@ func (r *ValidateSigOffchainRequest) Validate() error {
 		return fmt.Errorf("%w: signer is nil or the zero address", bind.ErrInvalidRequest)
 	}
 
-	if len(r.Signature) < len(MagicBytes) {
+	if len(r.Signature) < len(magicBytes) {
 		return fmt.Errorf("%w: signature is %d bytes; the reference validator reads its last 32", bind.ErrInvalidRequest, len(r.Signature))
 	}
 
@@ -95,7 +95,7 @@ func (r *IsValidSigRequest) Validate() error {
 		return fmt.Errorf("%w: signer is nil or the zero address", bind.ErrInvalidRequest)
 	}
 
-	if len(r.Signature) < len(MagicBytes) {
+	if len(r.Signature) < len(magicBytes) {
 		return fmt.Errorf("%w: signature is %d bytes; the reference validator reads its last 32", bind.ErrInvalidRequest, len(r.Signature))
 	}
 
@@ -132,7 +132,7 @@ func (r *IsValidSigWithSideEffectsRequest) Validate() error {
 		return fmt.Errorf("%w: signer is nil or the zero address", bind.ErrInvalidRequest)
 	}
 
-	if len(r.Signature) < len(MagicBytes) {
+	if len(r.Signature) < len(magicBytes) {
 		return fmt.Errorf("%w: signature is %d bytes; the reference validator reads its last 32", bind.ErrInvalidRequest, len(r.Signature))
 	}
 
@@ -173,7 +173,7 @@ func (r *IsValidSigImplRequest) Validate() error {
 		return fmt.Errorf("%w: signer is nil or the zero address", bind.ErrInvalidRequest)
 	}
 
-	if len(r.Signature) < len(MagicBytes) {
+	if len(r.Signature) < len(magicBytes) {
 		return fmt.Errorf("%w: signature is %d bytes; the reference validator reads its last 32", bind.ErrInvalidRequest, len(r.Signature))
 	}
 

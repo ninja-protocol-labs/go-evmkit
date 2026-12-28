@@ -39,7 +39,7 @@ func TestAddressMatchesTheSepoliaRegistry(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			a, err := tc.binding.Address(RegistryAddress)
+			a, err := tc.binding.Address(RegistryAddress())
 			require.NoError(t, err)
 			require.Equal(t, tc.want, a.String())
 		})
@@ -74,7 +74,7 @@ func TestBindingRejectsInvalidFields(t *testing.T) {
 			require.ErrorIs(t, err, bind.ErrInvalidRequest)
 			_, err = tc.binding.CreationCode()
 			require.ErrorIs(t, err, bind.ErrInvalidRequest)
-			_, err = tc.binding.Address(RegistryAddress)
+			_, err = tc.binding.Address(RegistryAddress())
 			require.ErrorIs(t, err, bind.ErrInvalidRequest)
 		})
 	}

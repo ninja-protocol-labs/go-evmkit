@@ -48,5 +48,5 @@ func (r *ERC1271Reader) IsValidSignature(ctx context.Context, opts *bind.CallOpt
 		return false, fmt.Errorf("erc1271: isValidSignature: %w: %w", ErrNotImplementedERC1271, err)
 	}
 
-	return magic == MagicValue, nil
+	return magic == magicValue, nil
 }

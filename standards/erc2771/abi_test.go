@@ -46,8 +46,8 @@ func TestSelectorsAndTopic(t *testing.T) {
 	topic, ok := executedForwardRequestEvent.Topic0()
 	require.True(t, ok)
 	require.Equal(t, "0x842fb24a83793558587a3dab2be7674da4a51d09c5542d6dd354e5d0ea70813c", encoding.Hex.EncodePrefixed(topic[:]))
-	require.Equal(t, "0x7f96328b83274ebc7c1cf4f7a3abda602b51a78b7fa1d86a2ce353d75e587cac", ForwardRequestTypehash.String())
-	require.True(t, core.Keccak256([]byte("ForwardRequest(address from,address to,uint256 value,uint256 gas,uint256 nonce,uint48 deadline,bytes data)")).Equal(ForwardRequestTypehash))
+	require.Equal(t, "0x7f96328b83274ebc7c1cf4f7a3abda602b51a78b7fa1d86a2ce353d75e587cac", ForwardRequestTypehash().String())
+	require.True(t, core.Keccak256([]byte("ForwardRequest(address from,address to,uint256 value,uint256 gas,uint256 nonce,uint48 deadline,bytes data)")).Equal(ForwardRequestTypehash()))
 }
 
 func TestEncodeGoldens(t *testing.T) {
@@ -351,4 +351,10 @@ func TestMapRevertError(t *testing.T) {
 		require.ErrorAs(t, mapped, &rpcErr, tc.data)
 		require.ErrorContains(t, mapped, "rpc: eth_call: ", tc.data)
 	}
+}
+
+func TestConstantsReturnCopies(t *testing.T) {
+	forwardRequestTypehashCopy := ForwardRequestTypehash()
+	*forwardRequestTypehashCopy = types.Hash{}
+	require.NotEqual(t, forwardRequestTypehashCopy.String(), ForwardRequestTypehash().String())
 }

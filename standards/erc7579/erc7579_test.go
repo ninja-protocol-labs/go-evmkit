@@ -227,7 +227,7 @@ func (s *ERC7579Suite) Test01AccountReportsItsSurface() {
 	s.Require().NoError(err)
 	s.Require().Equal("@openzeppelin/contracts.AccountERC7579Hooked.v1.0.0", id)
 
-	for _, m := range []Mode{ModeSingle, ModeBatch, ModeDelegatecall, ModeTrySingle, ModeTryBatch, ModeTryDelegatecall, NewMode(CallTypeBatch, ExecTypeTry, [4]byte{0x12, 0x34, 0x56, 0x78}, [22]byte{0xff})} {
+	for _, m := range []Mode{ModeSingle(), ModeBatch(), ModeDelegatecall(), ModeTrySingle(), ModeTryBatch(), ModeTryDelegatecall(), NewMode(CallTypeBatch, ExecTypeTry, [4]byte{0x12, 0x34, 0x56, 0x78}, [22]byte{0xff})} {
 		ok, err := s.erc7579.SupportsExecutionMode(s.ctx, nil, NewSupportsExecutionModeRequest(s.account, m))
 		s.Require().NoError(err)
 		s.Require().True(ok, "mode %x", m)
@@ -268,9 +268,9 @@ func (s *ERC7579Suite) Test02ExecuteSingleThroughAUserOperation() {
 	s.Require().NoError(err)
 	execution, err := EncodeSingleExecution(s.target, big.NewInt(7), hit)
 	s.Require().NoError(err)
-	callData, err := EncodeExecute(ModeSingle, execution)
+	callData, err := EncodeExecute(ModeSingle(), execution)
 	s.Require().NoError(err)
-	s.Require().NoError(s.erc7579.CallExecute(s.ctx, bind.NewCallOptions().WithFrom(s.ep), NewExecuteRequest(s.account, ModeSingle, execution)))
+	s.Require().NoError(s.erc7579.CallExecute(s.ctx, bind.NewCallOptions().WithFrom(s.ep), NewExecuteRequest(s.account, ModeSingle(), execution)))
 
 	nonce, err := s.entryPoint.GetNonce(s.ctx, nil, erc4337.NewGetNonceRequest(s.ep, s.account, s.nonceKey))
 	s.Require().NoError(err)
@@ -323,13 +323,13 @@ func (s *ERC7579Suite) Test03ExecuteBatchAndTryBatch() {
 	batch, err := EncodeBatchExecution([]Execution{*NewExecution(s.target, nil, hit2), *NewExecution(s.target, nil, fail3), *NewExecution(s.target, big.NewInt(1), hit4)})
 	s.Require().NoError(err)
 
-	strict := s.erc7579.CallExecute(s.ctx, bind.NewCallOptions().WithFrom(s.ep), NewExecuteRequest(s.account, ModeBatch, batch))
+	strict := s.erc7579.CallExecute(s.ctx, bind.NewCallOptions().WithFrom(s.ep), NewExecuteRequest(s.account, ModeBatch(), batch))
 	s.Require().Error(strict)
 	s.Require().NotErrorIs(strict, ErrUnknown, "the target's revert bubbles up unmapped")
 	s.Require().ErrorContains(strict, "erc7579: callExecute: ")
-	s.Require().NoError(s.erc7579.CallExecute(s.ctx, bind.NewCallOptions().WithFrom(s.ep), NewExecuteRequest(s.account, ModeTryBatch, batch)))
+	s.Require().NoError(s.erc7579.CallExecute(s.ctx, bind.NewCallOptions().WithFrom(s.ep), NewExecuteRequest(s.account, ModeTryBatch(), batch)))
 
-	callData, err := EncodeExecute(ModeTryBatch, batch)
+	callData, err := EncodeExecute(ModeTryBatch(), batch)
 	s.Require().NoError(err)
 	nonce, err := s.entryPoint.GetNonce(s.ctx, nil, erc4337.NewGetNonceRequest(s.ep, s.account, s.nonceKey))
 	s.Require().NoError(err)
@@ -376,7 +376,7 @@ func (s *ERC7579Suite) Test03ExecuteBatchAndTryBatch() {
 func (s *ERC7579Suite) Test04DelegatecallRunsInTheAccount() {
 	hit, err := abi.NewFunction("hit", abi.NewTypes(abi.Uint256), abi.NewTypes(abi.Uint256)).EncodeCall(big.NewInt(5))
 	s.Require().NoError(err)
-	callData, err := EncodeExecute(ModeDelegatecall, EncodeDelegatecallExecution(s.target, hit))
+	callData, err := EncodeExecute(ModeDelegatecall(), EncodeDelegatecallExecution(s.target, hit))
 	s.Require().NoError(err)
 
 	nonce, err := s.entryPoint.GetNonce(s.ctx, nil, erc4337.NewGetNonceRequest(s.ep, s.account, s.nonceKey))
@@ -454,14 +454,14 @@ func (s *ERC7579Suite) Test05InstalledExecutorRunsExecutions() {
 	s.Require().NoError(err)
 	execution, err := EncodeSingleExecution(s.target, nil, hit)
 	s.Require().NoError(err)
-	returnData, err := s.erc7579.CallExecuteFromExecutor(s.ctx, bind.NewCallOptions().WithFrom(s.executor), NewExecuteRequest(s.account, ModeSingle, execution))
+	returnData, err := s.erc7579.CallExecuteFromExecutor(s.ctx, bind.NewCallOptions().WithFrom(s.executor), NewExecuteRequest(s.account, ModeSingle(), execution))
 	s.Require().NoError(err)
 	s.Require().Len(returnData, 1)
 	s.Require().Zero(new(big.Int).SetBytes(returnData[0]).Cmp(big.NewInt(12)))
-	_, notExecutor := s.erc7579.CallExecuteFromExecutor(s.ctx, bind.NewCallOptions().WithFrom(s.from), NewExecuteRequest(s.account, ModeSingle, execution))
+	_, notExecutor := s.erc7579.CallExecuteFromExecutor(s.ctx, bind.NewCallOptions().WithFrom(s.from), NewExecuteRequest(s.account, ModeSingle(), execution))
 	s.Require().ErrorIs(notExecutor, ErrUninstalledModule)
 
-	run, err := abi.NewFunction("execute", abi.NewTypes(abi.Address, abi.Bytes32, abi.Bytes), abi.NewTypes(abi.Slice(abi.Bytes))).EncodeCall(s.account, ModeSingle[:], execution)
+	run, err := abi.NewFunction("execute", abi.NewTypes(abi.Address, abi.Bytes32, abi.Bytes), abi.NewTypes(abi.Slice(abi.Bytes))).EncodeCall(s.account, modeSingle[:], execution)
 	s.Require().NoError(err)
 	runTx, err := bind.Transact(s.ctx, s.client, bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), s.executor, run)
 	s.Require().NoError(err)
@@ -494,11 +494,11 @@ func (s *ERC7579Suite) Test06HookWrapsExecutions() {
 	s.Require().NoError(err)
 	execution, err := EncodeSingleExecution(s.target, nil, hit)
 	s.Require().NoError(err)
-	execute, err := EncodeExecute(ModeSingle, execution)
+	execute, err := EncodeExecute(ModeSingle(), execution)
 	s.Require().NoError(err)
 	batch, err := EncodeBatchExecution([]Execution{*NewExecution(s.account, nil, install), *NewExecution(s.account, nil, execute)})
 	s.Require().NoError(err)
-	callData, err := EncodeExecute(ModeBatch, batch)
+	callData, err := EncodeExecute(ModeBatch(), batch)
 	s.Require().NoError(err)
 
 	nonce, err := s.entryPoint.GetNonce(s.ctx, nil, erc4337.NewGetNonceRequest(s.ep, s.account, s.nonceKey))
@@ -572,7 +572,7 @@ func (s *ERC7579Suite) Test07FallbackRoutesBySelector() {
 	}
 	batch, err := EncodeBatchExecution(executions)
 	s.Require().NoError(err)
-	callData, err := EncodeExecute(ModeBatch, batch)
+	callData, err := EncodeExecute(ModeBatch(), batch)
 	s.Require().NoError(err)
 
 	nonce, err := s.entryPoint.GetNonce(s.ctx, nil, erc4337.NewGetNonceRequest(s.ep, s.account, s.nonceKey))
@@ -672,7 +672,7 @@ func (s *ERC7579Suite) Test09ValidatorChecksUserOperations() {
 	s.Require().NoError(err)
 	execution, err := EncodeSingleExecution(s.target, nil, nil)
 	s.Require().NoError(err)
-	callData, err := EncodeExecute(ModeSingle, execution)
+	callData, err := EncodeExecute(ModeSingle(), execution)
 	s.Require().NoError(err)
 	op := erc4337.UserOperation{Sender: s.account, Nonce: nonce, CallData: callData, CallGasLimit: s.CallGas, VerificationGasLimit: s.VerificationGas, PreVerificationGas: s.PreVerificationGas, MaxFeePerGas: s.maxFee, MaxPriorityFeePerGas: s.priority}
 	opHash, err := op.HashV08(s.ep, s.ChainID, nil)
@@ -715,13 +715,13 @@ func (s *ERC7579Suite) Test10AccountRevertsMapToSentinels() {
 	single, err := EncodeSingleExecution(s.target, nil, nil)
 	s.Require().NoError(err)
 
-	unauthorized := s.erc7579.CallExecute(s.ctx, bind.NewCallOptions().WithFrom(s.from), NewExecuteRequest(s.account, ModeSingle, single))
+	unauthorized := s.erc7579.CallExecute(s.ctx, bind.NewCallOptions().WithFrom(s.from), NewExecuteRequest(s.account, ModeSingle(), single))
 	s.Require().ErrorIs(unauthorized, ErrUnauthorized)
 	static := s.erc7579.CallExecute(s.ctx, fromEP, NewExecuteRequest(s.account, NewMode(CallTypeStatic, ExecTypeDefault, [4]byte{}, [22]byte{}), single))
 	s.Require().ErrorIs(static, ErrUnsupportedCallType)
 	execType := s.erc7579.CallExecute(s.ctx, fromEP, NewExecuteRequest(s.account, NewMode(CallTypeSingle, 0x02, [4]byte{}, [22]byte{}), single))
 	s.Require().ErrorIs(execType, ErrUnsupportedExecType)
-	decoding := s.erc7579.CallExecute(s.ctx, fromEP, NewExecuteRequest(s.account, ModeBatch, []byte{0x01}))
+	decoding := s.erc7579.CallExecute(s.ctx, fromEP, NewExecuteRequest(s.account, ModeBatch(), []byte{0x01}))
 	s.Require().ErrorIs(decoding, ErrDecoding)
 
 	moduleType := s.erc7579.CallInstallModule(s.ctx, fromEP, NewModuleRequest(s.account, big.NewInt(5), s.validator, nil))
@@ -765,7 +765,7 @@ func (s *ERC7579Suite) Test11UninstallModulesInOneBatch() {
 	}
 	batch, err := EncodeBatchExecution(executions)
 	s.Require().NoError(err)
-	callData, err := EncodeExecute(ModeBatch, batch)
+	callData, err := EncodeExecute(ModeBatch(), batch)
 	s.Require().NoError(err)
 
 	nonce, err := s.entryPoint.GetNonce(s.ctx, nil, erc4337.NewGetNonceRequest(s.ep, s.account, s.nonceKey))

@@ -213,8 +213,8 @@ func (s *ERC5564Suite) Test03RecipientFindsTheAnnouncementInLogs() {
 
 	m, err := DecodeMetadata(mine[0].Metadata)
 	s.Require().NoError(err)
-	s.Require().Equal(NativeSelector, m.Selector)
-	s.Require().True(m.Token.Equal(NativeToken))
+	s.Require().Equal(NativeSelector(), m.Selector)
+	s.Require().True(m.Token.Equal(NativeToken()))
 	s.Require().Zero(m.Amount.Cmp(s.FundValue))
 
 	var balanceHex string

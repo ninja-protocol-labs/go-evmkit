@@ -193,7 +193,7 @@ func (s *ERC1967Suite) TearDownSuite() {
 func (s *ERC1967Suite) Test01ImplementationReportsImplementationSlot() {
 	uuid, err := s.erc1967.ProxiableUUID(s.ctx, nil, NewProxiableUUIDRequest(s.implementationA))
 	s.Require().NoError(err)
-	s.Require().Equal(ImplementationSlot[:], uuid.Bytes())
+	s.Require().Equal(implementationSlot[:], uuid.Bytes())
 
 	s.T().Logf("ERC1967 Test01ImplementationReportsImplementationSlot Result")
 	s.T().Logf("\timplementation %s proxiableUUID() = %s", s.implementationA, uuid)

@@ -78,7 +78,7 @@ func TestEncodeExecuteSigned(t *testing.T) {
 }
 
 func TestEncodeExecuteSignedDefaultsExecutorAndDeadline(t *testing.T) {
-	data, err := EncodeExecuteSigned(NewSignedBatchedCall(BatchedCall{}, big.NewInt(0), RootKeyHash, nil, nil), []byte{0x01})
+	data, err := EncodeExecuteSigned(NewSignedBatchedCall(BatchedCall{}, big.NewInt(0), RootKeyHash(), nil, nil), []byte{0x01})
 	require.NoError(t, err)
 
 	out, err := executeSignedFn.DecodeCall(data)

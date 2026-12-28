@@ -277,7 +277,7 @@ func FuzzPricesRoundTrip(f *testing.F) {
 				require.Zero(t, want.Cmp(parsed))
 				p, err := NewPrice(row.Price.Round, decimals)
 				require.NoError(t, err)
-				require.Equal(t, row.Price, p)
+				require.Equal(t, row.Price.Copy(), p)
 			}
 		}
 

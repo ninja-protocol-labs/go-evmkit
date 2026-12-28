@@ -62,7 +62,7 @@ func TestERC2470Suite(t *testing.T) {
 		Timeout:             10 * time.Minute,
 		ReceiptPollInterval: c.Constant.ReceiptPollInterval,
 		ReceiptTimeout:      c.Constant.ReceiptTimeout,
-		FactoryHex:          DefaultSingletonFactory.String(),
+		FactoryHex:          DefaultSingletonFactory().String(),
 		ByteCode:            testenv.ERC721ByteCodeHex,
 		Constructor:         abi.NewFunction("constructor", abi.NewTypes(abi.String, abi.String), nil),
 		Args:                []any{"evmkit test NFT", "EVKNFT"},

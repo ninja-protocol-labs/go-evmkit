@@ -52,9 +52,9 @@ func TestDecodeTypehashGetters(t *testing.T) {
 		want   *types.Hash
 		prefix string
 	}{
-		{"transfer", DecodeTransferWithAuthorizationTypehash, erc3009.TransferWithAuthorizationTypehash, "erc7598: decodeTransferWithAuthorizationTypehash: "},
-		{"receive", DecodeReceiveWithAuthorizationTypehash, erc3009.ReceiveWithAuthorizationTypehash, "erc7598: decodeReceiveWithAuthorizationTypehash: "},
-		{"cancel", DecodeCancelAuthorizationTypehash, erc3009.CancelAuthorizationTypehash, "erc7598: decodeCancelAuthorizationTypehash: "},
+		{"transfer", DecodeTransferWithAuthorizationTypehash, erc3009.TransferWithAuthorizationTypehash(), "erc7598: decodeTransferWithAuthorizationTypehash: "},
+		{"receive", DecodeReceiveWithAuthorizationTypehash, erc3009.ReceiveWithAuthorizationTypehash(), "erc7598: decodeReceiveWithAuthorizationTypehash: "},
+		{"cancel", DecodeCancelAuthorizationTypehash, erc3009.CancelAuthorizationTypehash(), "erc7598: decodeCancelAuthorizationTypehash: "},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got, err := tc.decode(tc.want.Bytes())

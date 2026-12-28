@@ -120,8 +120,12 @@ var (
 	}, false)
 )
 
-// ExtraArgsV1Tag is bytes4(keccak256("VRF ExtraArgsV1")), the prefix of an encoded VRFV2PlusClient.ExtraArgsV1.
-var ExtraArgsV1Tag = abi.Selector(core.Keccak256([]byte("VRF ExtraArgsV1")).Bytes()[:4])
+var extraArgsV1Tag = abi.Selector(core.Keccak256([]byte("VRF ExtraArgsV1")).Bytes()[:4])
+
+// ExtraArgsV1Tag returns bytes4(keccak256("VRF ExtraArgsV1")), the prefix of an encoded VRFV2PlusClient.ExtraArgsV1.
+func ExtraArgsV1Tag() abi.Selector {
+	return extraArgsV1Tag
+}
 
 // Custom errors from SubscriptionAPI, VRFCoordinatorV2_5, OptimismL1Fees and VRFConsumerBaseV2Plus.
 var (
@@ -315,7 +319,7 @@ func EncodeExtraArgsV1(nativePayment bool) []byte {
 	if nativePayment {
 		word[31] = 1
 	}
-	return append(ExtraArgsV1Tag[:], word...)
+	return append(extraArgsV1Tag[:], word...)
 }
 
 // DecodeExtraArgsV1 reads extraArgs like the coordinator, where empty bytes mean LINK payment.
@@ -323,7 +327,7 @@ func DecodeExtraArgsV1(data []byte) (bool, error) {
 	if len(data) == 0 {
 		return false, nil
 	}
-	if len(data) < 4 || !bytes.Equal(data[:4], ExtraArgsV1Tag[:]) {
+	if len(data) < 4 || !bytes.Equal(data[:4], extraArgsV1Tag[:]) {
 		return false, fmt.Errorf("vrf: decodeExtraArgsV1: %w", ErrInvalidExtraArgsTag)
 	}
 

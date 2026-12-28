@@ -7,8 +7,12 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// Address is the P256VERIFY precompile, shared with RIP-7212.
-var Address = types.MustNewAddressFromHex("0x0000000000000000000000000000000000000100")
+var p256VerifyAddress = types.MustNewAddressFromHex("0x0000000000000000000000000000000000000100")
+
+// Address returns the P256VERIFY precompile, shared with RIP-7212.
+func Address() *types.Address {
+	return p256VerifyAddress.Copy()
+}
 
 // Gas is EIP-7951's flat cost, charged on failure too, while RIP-7212 chains charged RIP7212Gas.
 const (
@@ -19,10 +23,14 @@ const (
 // InputLength is the only input length the precompile accepts: hash ‖ r ‖ s ‖ qx ‖ qy.
 const InputLength = 160
 
-// FieldModulus is secp256r1's p, which qx and qy must be below.
-var FieldModulus = [32]byte{
+var fieldModulus = [32]byte{
 	0xff, 0xff, 0xff, 0xff, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
 	0x00, 0x00, 0x00, 0x00, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+}
+
+// FieldModulus returns secp256r1's p, which qx and qy must be below.
+func FieldModulus() [32]byte {
+	return fieldModulus
 }
 
 // successOutput is the 32-byte word the precompile returns for a valid signature.

@@ -58,7 +58,7 @@ func TypedDataSignHash(appDomainSeparator, contents [32]byte, desc *ContentsDesc
 
 // PersonalSignStructHash returns keccak256(PersonalSignTypehash ‖ hash) for an EIP-191 hash.
 func PersonalSignStructHash(hash [32]byte) *types.Hash {
-	return core.Keccak256(slices.Concat(PersonalSignTypehash[:], hash[:]))
+	return core.Keccak256(slices.Concat(personalSignTypehash[:], hash[:]))
 }
 
 // PersonalSignHash returns the digest the account's signer signs for an EIP-191 hash, under the account's own domain separator.

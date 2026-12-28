@@ -547,3 +547,9 @@ func TestCallsEncodeLikeManualSlices(t *testing.T) {
 	require.Error(t, NewAggregateRequest(mc, NewCalls()).Validate())
 	require.Error(t, NewAggregate3Request(mc, NewCalls3()).Validate())
 }
+
+func TestConstantsReturnCopies(t *testing.T) {
+	defaultMulticall3AddressCopy := DefaultMulticall3Address()
+	*defaultMulticall3AddressCopy = types.Address{}
+	require.NotEqual(t, defaultMulticall3AddressCopy.String(), DefaultMulticall3Address().String())
+}

@@ -43,7 +43,7 @@ func (r *ERC1967Reader) GetImplementation(ctx context.Context, opts *bind.CallOp
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("erc1967: getImplementation: %w", err)
 	}
-	addr, err := r.readSlotAddress(ctx, opts, req.Proxy, ImplementationSlot)
+	addr, err := r.readSlotAddress(ctx, opts, req.Proxy, implementationSlot)
 	if err != nil {
 		return nil, fmt.Errorf("erc1967: getImplementation: %w", err)
 	}
@@ -55,7 +55,7 @@ func (r *ERC1967Reader) GetAdmin(ctx context.Context, opts *bind.CallOptions, re
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("erc1967: getAdmin: %w", err)
 	}
-	addr, err := r.readSlotAddress(ctx, opts, req.Proxy, AdminSlot)
+	addr, err := r.readSlotAddress(ctx, opts, req.Proxy, adminSlot)
 	if err != nil {
 		return nil, fmt.Errorf("erc1967: getAdmin: %w", err)
 	}
@@ -67,7 +67,7 @@ func (r *ERC1967Reader) GetBeacon(ctx context.Context, opts *bind.CallOptions, r
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("erc1967: getBeacon: %w", err)
 	}
-	addr, err := r.readSlotAddress(ctx, opts, req.Proxy, BeaconSlot)
+	addr, err := r.readSlotAddress(ctx, opts, req.Proxy, beaconSlot)
 	if err != nil {
 		return nil, fmt.Errorf("erc1967: getBeacon: %w", err)
 	}

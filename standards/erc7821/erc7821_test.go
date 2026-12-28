@@ -244,7 +244,7 @@ func (s *ERC7821Suite) TearDownSuite() {
 func (s *ERC7821Suite) Test01SupportsExecutionMode() {
 	client := New(s.client)
 
-	for _, mode := range []Mode{ModeBatch, ModeBatchWithOpData, ModeBatchOfBatches} {
+	for _, mode := range []Mode{ModeBatch(), ModeBatchWithOpData(), ModeBatchOfBatches()} {
 		ok, err := client.SupportsExecutionMode(s.T().Context(), nil, NewSupportsExecutionModeRequest(s.executor, mode))
 		s.Require().NoError(err)
 		s.Require().True(ok, "mode %x", mode)
@@ -283,11 +283,11 @@ func (s *ERC7821Suite) Test03OverrideSelfBatchPreview() {
 	s.Require().NoError(err)
 	executionData, err := EncodeExecutionData([]Call{*NewCall(s.token, nil, first), *NewCall(s.token, nil, second)})
 	s.Require().NoError(err)
-	calldata, err := EncodeExecute(ModeBatch, executionData)
+	calldata, err := EncodeExecute(ModeBatch(), executionData)
 	s.Require().NoError(err)
 
 	override := rpc.NewStateOverride().WithCode(authority, designator)
-	s.Require().NoError(New(s.client).CallExecute(s.T().Context(), bind.NewCallOptions().WithFrom(authority).WithStateOverride(override), NewExecuteRequest(authority, ModeBatch, executionData)))
+	s.Require().NoError(New(s.client).CallExecute(s.T().Context(), bind.NewCallOptions().WithFrom(authority).WithStateOverride(override), NewExecuteRequest(authority, ModeBatch(), executionData)))
 
 	results, err := bind.Simulate(s.T().Context(), s.client, bind.NewSimulateOptions().WithStateOverride(override), []bind.SimulateCall{bind.NewSimulateCall(authority, authority, nil, calldata)})
 	if err != nil {
@@ -323,7 +323,7 @@ func (s *ERC7821Suite) Test04RejectsForeignCaller() {
 	executionData, err := EncodeExecutionData([]Call{*NewCall(s.token, nil, approveData)})
 	s.Require().NoError(err)
 
-	err = New(s.client).CallExecute(s.T().Context(), bind.NewCallOptions().WithFrom(s.from).WithStateOverride(rpc.NewStateOverride().WithCode(authority, designator)), NewExecuteRequest(authority, ModeBatch, executionData))
+	err = New(s.client).CallExecute(s.T().Context(), bind.NewCallOptions().WithFrom(s.from).WithStateOverride(rpc.NewStateOverride().WithCode(authority, designator)), NewExecuteRequest(authority, ModeBatch(), executionData))
 	s.Require().Error(err)
 	s.Require().NotErrorIs(err, ErrUnsupportedExecutionMode)
 	_, ok := errors.AsType[*rpc.ResponseError](err)
@@ -367,7 +367,7 @@ func (s *ERC7821Suite) Test05SelfSponsoredDelegateAndExecute() {
 	s.Require().NoError(err)
 	executionData, err := EncodeExecutionData([]Call{*NewCall(s.token, nil, approveData), *NewCall(s.token, nil, transferData)})
 	s.Require().NoError(err)
-	calldata, err := EncodeExecute(ModeBatch, executionData)
+	calldata, err := EncodeExecute(ModeBatch(), executionData)
 	s.Require().NoError(err)
 
 	cfg := tx.NewSetCodeTxConfigurator(authority, authority, big.NewInt(0), calldata, []core.Authorization{*auth}).
@@ -399,7 +399,7 @@ func (s *ERC7821Suite) Test05SelfSponsoredDelegateAndExecute() {
 	deadline := time.Now().Add(20 * time.Second)
 	for {
 		var sentTx core.Transaction
-		sentTx, err = New(s.client).Execute(s.T().Context(), bind.NewTransactOptions(authorityKey, tmpl), NewExecuteRequest(authority, ModeBatch, executionData))
+		sentTx, err = New(s.client).Execute(s.T().Context(), bind.NewTransactOptions(authorityKey, tmpl), NewExecuteRequest(authority, ModeBatch(), executionData))
 		if err == nil {
 			hash, err = sentTx.Hash()
 		}
@@ -480,7 +480,7 @@ func (s *ERC7821Suite) Test06DelegatedBatchOfBatches() {
 	s.Require().NoError(err)
 	executionData, err := EncodeBatchOfBatches([][]byte{batchA, batchB})
 	s.Require().NoError(err)
-	calldata, err := EncodeExecute(ModeBatchOfBatches, executionData)
+	calldata, err := EncodeExecute(ModeBatchOfBatches(), executionData)
 	s.Require().NoError(err)
 
 	cfg := tx.NewDynamicFeeTxConfigurator(authority, authority, big.NewInt(0), calldata).
@@ -510,7 +510,7 @@ func (s *ERC7821Suite) Test06DelegatedBatchOfBatches() {
 	deadline := time.Now().Add(20 * time.Second)
 	for {
 		var sentTx core.Transaction
-		sentTx, err = New(s.client).Execute(s.T().Context(), bind.NewTransactOptions(authorityKey, cfg), NewExecuteRequest(authority, ModeBatchOfBatches, executionData))
+		sentTx, err = New(s.client).Execute(s.T().Context(), bind.NewTransactOptions(authorityKey, cfg), NewExecuteRequest(authority, ModeBatchOfBatches(), executionData))
 		if err == nil {
 			hash, err = sentTx.Hash()
 		}

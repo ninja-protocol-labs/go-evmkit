@@ -25,8 +25,12 @@ var (
 	errERC6492DeployFailed = abi.NewError("ERC6492DeployFailed", abi.NewTypes(abi.Bytes))
 )
 
-// MagicBytes is the 32-byte suffix that marks an ERC-6492 wrapped signature.
-var MagicBytes = [32]byte{0x64, 0x92, 0x64, 0x92, 0x64, 0x92, 0x64, 0x92, 0x64, 0x92, 0x64, 0x92, 0x64, 0x92, 0x64, 0x92, 0x64, 0x92, 0x64, 0x92, 0x64, 0x92, 0x64, 0x92, 0x64, 0x92, 0x64, 0x92, 0x64, 0x92, 0x64, 0x92}
+var magicBytes = [32]byte{0x64, 0x92, 0x64, 0x92, 0x64, 0x92, 0x64, 0x92, 0x64, 0x92, 0x64, 0x92, 0x64, 0x92, 0x64, 0x92, 0x64, 0x92, 0x64, 0x92, 0x64, 0x92, 0x64, 0x92, 0x64, 0x92, 0x64, 0x92, 0x64, 0x92, 0x64, 0x92}
+
+// MagicBytes returns the 32-byte suffix that marks an ERC-6492 wrapped signature.
+func MagicBytes() [32]byte {
+	return magicBytes
+}
 
 // UniversalSigValidatorByteCode is the creation code of UniversalSigValidator in solidity/UniversalSigValidator.sol for deploying the singleton.
 // It shares ValidateSigOffchainByteCode's build and takes no constructor arguments.
@@ -49,7 +53,7 @@ var (
 
 // IsWrappedSignature reports whether signature ends with MagicBytes.
 func IsWrappedSignature(signature []byte) bool {
-	return bytes.HasSuffix(signature, MagicBytes[:])
+	return bytes.HasSuffix(signature, magicBytes[:])
 }
 
 // EncodeWrappedSignature returns abi.encode(factory, factoryCalldata, signature) ‖ MagicBytes.
@@ -70,7 +74,7 @@ func EncodeWrappedSignature(w *WrappedSignature) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("erc6492: encodeWrappedSignature: %w", err)
 	}
-	return append(data, MagicBytes[:]...), nil
+	return append(data, magicBytes[:]...), nil
 }
 
 // DecodeWrappedSignature splits a wrapped signature into its factory, factory calldata and inner signature.
@@ -79,7 +83,7 @@ func DecodeWrappedSignature(signature []byte) (*WrappedSignature, error) {
 		return nil, fmt.Errorf("erc6492: decodeWrappedSignature: %w", ErrNotWrapped)
 	}
 
-	values, err := abi.Unpack(wrappedSignatureTypes, signature[:len(signature)-len(MagicBytes)])
+	values, err := abi.Unpack(wrappedSignatureTypes, signature[:len(signature)-len(magicBytes)])
 	if err != nil {
 		return nil, fmt.Errorf("erc6492: decodeWrappedSignature: %w", err)
 	}

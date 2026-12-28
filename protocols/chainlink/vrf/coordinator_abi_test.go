@@ -162,7 +162,7 @@ func TestCoordinatorCalldata(t *testing.T) {
 }
 
 func TestExtraArgsV1(t *testing.T) {
-	require.Equal(t, "0x92fd1338", encoding.Hex.EncodePrefixed(ExtraArgsV1Tag[:]))
+	require.Equal(t, "0x92fd1338", encoding.Hex.EncodePrefixed(extraArgsV1Tag[:]))
 	require.Equal(t, "0x92fd13380000000000000000000000000000000000000000000000000000000000000001", encoding.Hex.EncodePrefixed(EncodeExtraArgsV1(true)))
 	require.Equal(t, "0x92fd13380000000000000000000000000000000000000000000000000000000000000000", encoding.Hex.EncodePrefixed(EncodeExtraArgsV1(false)))
 
@@ -185,7 +185,7 @@ func TestExtraArgsV1(t *testing.T) {
 	dirty[35] = 2
 	_, err = DecodeExtraArgsV1(dirty)
 	require.ErrorIs(t, err, abi.ErrDirtyPadding)
-	_, err = DecodeExtraArgsV1(ExtraArgsV1Tag[:])
+	_, err = DecodeExtraArgsV1(extraArgsV1Tag[:])
 	require.ErrorContains(t, err, "vrf: decodeExtraArgsV1: ")
 }
 
@@ -386,4 +386,10 @@ func TestMapRevertError(t *testing.T) {
 	var rpcErr *rpc.ResponseError
 	require.ErrorAs(t, err, &rpcErr)
 	require.Same(t, pending, rpcErr)
+}
+
+func TestConstantsReturnCopies(t *testing.T) {
+	extraArgsV1TagCopy := ExtraArgsV1Tag()
+	extraArgsV1TagCopy[0] ^= 0xff
+	require.NotEqual(t, extraArgsV1TagCopy, ExtraArgsV1Tag())
 }

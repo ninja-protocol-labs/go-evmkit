@@ -7,6 +7,7 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/deploy"
 )
 
@@ -40,4 +41,10 @@ func TestEncodeDeploy(t *testing.T) {
 	vals, err = deployFn.DecodeCall(got)
 	require.NoError(t, err)
 	require.Empty(t, vals[0])
+}
+
+func TestConstantsReturnCopies(t *testing.T) {
+	defaultSingletonFactoryCopy := DefaultSingletonFactory()
+	*defaultSingletonFactoryCopy = types.Address{}
+	require.NotEqual(t, defaultSingletonFactoryCopy.String(), DefaultSingletonFactory().String())
 }

@@ -12,8 +12,12 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip1014"
 )
 
-// DefaultNicksMethodFactory is the CREATE2 deterministic deployment proxy ("Nick's method"), deployed at the same address on most EVM chains via a keyless signature.
-var DefaultNicksMethodFactory = types.MustNewAddressFromHex("0x4e59b44847b379578588920cA78FbF26c0B4956C")
+var defaultNicksMethodFactory = types.MustNewAddressFromHex("0x4e59b44847b379578588920cA78FbF26c0B4956C")
+
+// DefaultNicksMethodFactory returns the CREATE2 deterministic deployment proxy ("Nick's method"), deployed at the same address on most EVM chains via a keyless signature.
+func DefaultNicksMethodFactory() *types.Address {
+	return defaultNicksMethodFactory.Copy()
+}
 
 // NicksDeployer deploys contracts via CREATE2 through the Nick's method proxy, whose calldata is salt ++ initCode with no selector.
 type NicksDeployer struct {

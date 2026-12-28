@@ -111,7 +111,7 @@ func TestInterfaceIDs(t *testing.T) {
 }
 
 func TestDomainSeparatorMatchesSepolia(t *testing.T) {
-	separator, err := eip712.DomainSeparator(eip712.NewDomain("ERC4337", "1", big.NewInt(11155111), DefaultEntryPointV08, nil))
+	separator, err := eip712.DomainSeparator(eip712.NewDomain("ERC4337", "1", big.NewInt(11155111), DefaultEntryPointV08(), nil))
 	require.NoError(t, err)
 	require.Equal(t, "0x4d7b6e388fd8f308af00129bbf24b290504b1497ea8ea3983bd9c64b20d18f70", separator.String())
 }
@@ -512,16 +512,16 @@ func TestPackNonce(t *testing.T) {
 }
 
 func TestEntryPointSimulationsCode(t *testing.T) {
-	require.Len(t, EntryPointSimulationsCode, 23785)
-	require.Equal(t, "0x360d9189b21a7343220dedd8c7e62a014362af30d1f666da1466cf743eeff60a", core.Keccak256(EntryPointSimulationsCode).String())
-	require.Equal(t, "608060405260043610", encoding.Hex.Encode(EntryPointSimulationsCode[:9]))
+	require.Len(t, EntryPointSimulationsCode(), 23785)
+	require.Equal(t, "0x360d9189b21a7343220dedd8c7e62a014362af30d1f666da1466cf743eeff60a", core.Keccak256(EntryPointSimulationsCode()).String())
+	require.Equal(t, "608060405260043610", encoding.Hex.Encode(entryPointSimulationsCode[:9]))
 }
 
 func TestEntryPointSimulationsV09Code(t *testing.T) {
-	require.Len(t, EntryPointSimulationsV09Code, 23627)
-	require.Equal(t, "0x3711b5e05b97cb10a97aebbd82d878d076674b749f12cf2b8066e6bfa7e447b1", core.Keccak256(EntryPointSimulationsV09Code).String())
-	require.Equal(t, "60e06040526004361015", encoding.Hex.Encode(EntryPointSimulationsV09Code[:10]))
-	require.NotEqual(t, EntryPointSimulationsCode, EntryPointSimulationsV09Code)
+	require.Len(t, EntryPointSimulationsV09Code(), 23627)
+	require.Equal(t, "0x3711b5e05b97cb10a97aebbd82d878d076674b749f12cf2b8066e6bfa7e447b1", core.Keccak256(EntryPointSimulationsV09Code()).String())
+	require.Equal(t, "60e06040526004361015", encoding.Hex.Encode(entryPointSimulationsV09Code[:10]))
+	require.NotEqual(t, EntryPointSimulationsCode(), EntryPointSimulationsV09Code())
 }
 
 func TestEncodeSimulateCalls(t *testing.T) {
@@ -729,4 +729,28 @@ func TestDecodePostOpReverted(t *testing.T) {
 		require.False(t, ok)
 		require.Nil(t, reason)
 	}
+}
+
+func TestConstantsReturnCopies(t *testing.T) {
+	defaultEntryPointV08Copy := DefaultEntryPointV08()
+	*defaultEntryPointV08Copy = types.Address{}
+	require.NotEqual(t, defaultEntryPointV08Copy.String(), DefaultEntryPointV08().String())
+	defaultEntryPointV09Copy := DefaultEntryPointV09()
+	*defaultEntryPointV09Copy = types.Address{}
+	require.NotEqual(t, defaultEntryPointV09Copy.String(), DefaultEntryPointV09().String())
+	markerCopy := EIP7702Marker()
+	*markerCopy = types.Address{}
+	require.NotEqual(t, markerCopy.String(), EIP7702Marker().String())
+	packedUserOperationTypehashCopy := PackedUserOperationTypehash()
+	*packedUserOperationTypehashCopy = types.Hash{}
+	require.NotEqual(t, packedUserOperationTypehashCopy.String(), PackedUserOperationTypehash().String())
+	paymasterSignatureMagicCopy := PaymasterSignatureMagic()
+	paymasterSignatureMagicCopy[0] ^= 0xff
+	require.NotEqual(t, paymasterSignatureMagicCopy, PaymasterSignatureMagic())
+	entryPointSimulationsCodeCopy := EntryPointSimulationsCode()
+	entryPointSimulationsCodeCopy[0] ^= 0xff
+	require.NotEqual(t, entryPointSimulationsCodeCopy, EntryPointSimulationsCode())
+	entryPointSimulationsV09CodeCopy := EntryPointSimulationsV09Code()
+	entryPointSimulationsV09CodeCopy[0] ^= 0xff
+	require.NotEqual(t, entryPointSimulationsV09CodeCopy, EntryPointSimulationsV09Code())
 }

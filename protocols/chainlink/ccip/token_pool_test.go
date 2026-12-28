@@ -106,7 +106,7 @@ func (s *TokenPoolSuite) Test01BnMPool() {
 		if v2 {
 			state, err := s.pool.GetCurrentRateLimiterState(ctx, s.opts, NewRateLimiterStateRequest(addr, s.Peers[i].Selector, false))
 			s.Require().NoError(err)
-			fee, err := s.pool.GetTokenTransferFeeConfig(ctx, s.opts, NewTokenTransferFeeConfigRequest(addr, token, s.Peers[i].Selector, FinalityWaitForFinality, nil))
+			fee, err := s.pool.GetTokenTransferFeeConfig(ctx, s.opts, NewTokenTransferFeeConfigRequest(addr, token, s.Peers[i].Selector, FinalityWaitForFinality(), nil))
 			s.Require().NoError(err)
 			s.T().Logf("\t%-10s remote token %s, %d remote pools, outbound %t cap %s rate %s, inbound %t cap %s rate %s, fee config %+v", s.Peers[i].Network, encoding.Hex.EncodePrefixed(remote), len(pools), state.Outbound.IsEnabled, state.Outbound.Capacity, state.Outbound.Rate, state.Inbound.IsEnabled, state.Inbound.Capacity, state.Inbound.Rate, *fee)
 			continue
@@ -153,7 +153,7 @@ func (s *TokenPoolSuite) Test02USDCPoolProxy() {
 			continue
 		}
 		supported++
-		fee, err := s.pool.GetTokenTransferFeeConfig(ctx, s.opts, NewTokenTransferFeeConfigRequest(addr, token, s.Peers[i].Selector, FinalityWaitForFinality, nil))
+		fee, err := s.pool.GetTokenTransferFeeConfig(ctx, s.opts, NewTokenTransferFeeConfigRequest(addr, token, s.Peers[i].Selector, FinalityWaitForFinality(), nil))
 		s.Require().NoError(err)
 		s.T().Logf("\t%-10s remote USDC %s, fee config %+v", s.Peers[i].Network, encoding.Hex.EncodePrefixed(remote), *fee)
 	}

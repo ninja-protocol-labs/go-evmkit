@@ -12,16 +12,41 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// Tags and limits from Client, ExtraArgsCodec and MessageV1Codec.
+// Tags from Client, ExtraArgsCodec and MessageV1Codec; read them through the exported functions, which return copies.
 var (
-	EVMExtraArgsV1Tag       = [4]byte{0x97, 0xa6, 0x57, 0xc9}
-	GenericExtraArgsV2Tag   = [4]byte{0x18, 0x1d, 0xcf, 0x10}
-	GenericExtraArgsV3Tag   = [4]byte{0xa6, 0x9d, 0xd4, 0xaa}
-	NoExecutionTag          = [4]byte{0xeb, 0xa5, 0x17, 0xd2}
-	NoExecutionAddress      = types.NewAddressFromBytes([]byte{0xeb, 0xa5, 0x17, 0xd2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0})
+	evmExtraArgsV1Tag       = [4]byte{0x97, 0xa6, 0x57, 0xc9}
+	genericExtraArgsV2Tag   = [4]byte{0x18, 0x1d, 0xcf, 0x10}
+	genericExtraArgsV3Tag   = [4]byte{0xa6, 0x9d, 0xd4, 0xaa}
+	noExecutionTag          = [4]byte{0xeb, 0xa5, 0x17, 0xd2}
+	noExecutionAddress      = types.NewAddressFromBytes([]byte{0xeb, 0xa5, 0x17, 0xd2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0})
 	genericExtraArgsV2Types = abi.NewTypes(abi.Uint256, abi.Bool)
 	evmAddressTypes         = abi.NewTypes(abi.Address)
 )
+
+// EVMExtraArgsV1Tag returns Client.EVM_EXTRA_ARGS_V1_TAG.
+func EVMExtraArgsV1Tag() [4]byte {
+	return evmExtraArgsV1Tag
+}
+
+// GenericExtraArgsV2Tag returns Client.GENERIC_EXTRA_ARGS_V2_TAG.
+func GenericExtraArgsV2Tag() [4]byte {
+	return genericExtraArgsV2Tag
+}
+
+// GenericExtraArgsV3Tag returns ExtraArgsCodec.GENERIC_EXTRA_ARGS_V3_TAG.
+func GenericExtraArgsV3Tag() [4]byte {
+	return genericExtraArgsV3Tag
+}
+
+// NoExecutionTag returns MessageV1Codec's NO_EXECUTION tag, the first bytes of NoExecutionAddress.
+func NoExecutionTag() [4]byte {
+	return noExecutionTag
+}
+
+// NoExecutionAddress returns a fresh copy of the executor address that asks for no execution on the destination.
+func NoExecutionAddress() *types.Address {
+	return noExecutionAddress.Copy()
+}
 
 const (
 	// MaxNumberOfTokens is MessageV1Codec.MAX_NUMBER_OF_TOKENS, the token limit of one message.
@@ -63,7 +88,7 @@ func EncodeEVMExtraArgsV1(gasLimit *big.Int) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("ccip: encodeEVMExtraArgsV1: %w", err)
 	}
-	return slices.Concat(EVMExtraArgsV1Tag[:], data), nil
+	return slices.Concat(evmExtraArgsV1Tag[:], data), nil
 }
 
 // EncodeGenericExtraArgsV2 returns Client._argsToBytes(GenericExtraArgsV2), which 2.0 lanes accept but whose out-of-order flag they ignore.
@@ -72,7 +97,7 @@ func EncodeGenericExtraArgsV2(gasLimit *big.Int, allowOutOfOrderExecution bool) 
 	if err != nil {
 		return nil, fmt.Errorf("ccip: encodeGenericExtraArgsV2: %w", err)
 	}
-	return slices.Concat(GenericExtraArgsV2Tag[:], data), nil
+	return slices.Concat(genericExtraArgsV2Tag[:], data), nil
 }
 
 // EncodeGenericExtraArgsV3 mirrors ExtraArgsCodec._encodeGenericExtraArgsV3, writing zero addresses with length 0.
@@ -97,7 +122,7 @@ func EncodeGenericExtraArgsV3(args *GenericExtraArgsV3) ([]byte, error) {
 	}
 
 	parts := make([][]byte, 0, 4+4*len(args.CCVs)+8)
-	parts = append(parts, GenericExtraArgsV3Tag[:], ops.Append(nil, args.GasLimit), args.RequestedFinalityConfig[:], []byte{byte(len(args.CCVs))})
+	parts = append(parts, genericExtraArgsV3Tag[:], ops.Append(nil, args.GasLimit), args.RequestedFinalityConfig[:], []byte{byte(len(args.CCVs))})
 	for i := range args.CCVs {
 		if len(args.CCVArgs[i]) > 65535 {
 			return nil, fmt.Errorf("ccip: encodeGenericExtraArgsV3: %w: ccvArgs[%d] is %d bytes, not at most 65535", ErrInvalidDataLength, i, len(args.CCVArgs[i]))
@@ -127,8 +152,8 @@ func DecodeGenericExtraArgsV3(data []byte) (*GenericExtraArgsV3, error) {
 	if len(data) < GenericExtraArgsV3BaseSize {
 		return nil, fmt.Errorf("ccip: decodeGenericExtraArgsV3: %w: %d bytes, not at least %d", ErrInvalidDataLength, len(data), GenericExtraArgsV3BaseSize)
 	}
-	if [4]byte(data[:4]) != GenericExtraArgsV3Tag {
-		return nil, fmt.Errorf("ccip: decodeGenericExtraArgsV3: %w: %#x, not %#x", ErrInvalidExtraArgsTag, data[:4], GenericExtraArgsV3Tag[:])
+	if [4]byte(data[:4]) != genericExtraArgsV3Tag {
+		return nil, fmt.Errorf("ccip: decodeGenericExtraArgsV3: %w: %#x, not %#x", ErrInvalidExtraArgsTag, data[:4], genericExtraArgsV3Tag[:])
 	}
 
 	args := &GenericExtraArgsV3{

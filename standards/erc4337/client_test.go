@@ -191,21 +191,21 @@ func TestReadsSendCallAndDecode(t *testing.T) {
 func TestReadsRejectInvalidRequest(t *testing.T) {
 	e := NewEntryPointReader(mocks.NewClient(t))
 
-	nonce, err := e.GetNonce(t.Context(), nil, NewGetNonceRequest(DefaultEntryPointV08, nil, big.NewInt(0)))
+	nonce, err := e.GetNonce(t.Context(), nil, NewGetNonceRequest(DefaultEntryPointV08(), nil, big.NewInt(0)))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.EqualError(t, err, "erc4337: getNonce: invalid request: sender is nil")
 	require.Nil(t, nonce)
 	sequence, err := e.NonceSequenceNumber(t.Context(), nil, NewNonceSequenceNumberRequest(nil, nil, nil))
 	require.EqualError(t, err, "erc4337: nonceSequenceNumber: invalid request: contract is nil")
 	require.Nil(t, sequence)
-	hash, err := e.GetUserOpHash(t.Context(), nil, NewGetUserOpHashRequest(DefaultEntryPointV08, nil))
+	hash, err := e.GetUserOpHash(t.Context(), nil, NewGetUserOpHashRequest(DefaultEntryPointV08(), nil))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.EqualError(t, err, "erc4337: getUserOpHash: op: invalid request: user operation is nil")
 	require.Nil(t, hash)
-	sender, err := e.GetSenderAddress(t.Context(), nil, NewGetSenderAddressRequest(DefaultEntryPointV08, make([]byte, 19)))
+	sender, err := e.GetSenderAddress(t.Context(), nil, NewGetSenderAddressRequest(DefaultEntryPointV08(), make([]byte, 19)))
 	require.EqualError(t, err, "erc4337: getSenderAddress: invalid request: init code is shorter than a factory address")
 	require.Nil(t, sender)
-	result, err := e.DelegateAndRevert(t.Context(), nil, NewDelegateAndRevertRequest(DefaultEntryPointV08, nil, nil))
+	result, err := e.DelegateAndRevert(t.Context(), nil, NewDelegateAndRevertRequest(DefaultEntryPointV08(), nil, nil))
 	require.EqualError(t, err, "erc4337: delegateAndRevert: invalid request: target is nil")
 	require.Nil(t, result)
 	creator, err := e.SenderCreator(t.Context(), nil, NewEntryPointRequest(nil))
@@ -217,10 +217,10 @@ func TestReadsRejectInvalidRequest(t *testing.T) {
 	separator, err := e.GetDomainSeparatorV4(t.Context(), nil, NewEntryPointRequest(nil))
 	require.EqualError(t, err, "erc4337: getDomainSeparatorV4: invalid request: contract is nil or zero")
 	require.Nil(t, separator)
-	info, err := e.GetDepositInfo(t.Context(), nil, NewAccountRequest(DefaultEntryPointV08, nil))
+	info, err := e.GetDepositInfo(t.Context(), nil, NewAccountRequest(DefaultEntryPointV08(), nil))
 	require.EqualError(t, err, "erc4337: getDepositInfo: invalid request: account is nil")
 	require.Nil(t, info)
-	balance, err := e.BalanceOf(t.Context(), nil, NewAccountRequest(DefaultEntryPointV08, nil))
+	balance, err := e.BalanceOf(t.Context(), nil, NewAccountRequest(DefaultEntryPointV08(), nil))
 	require.EqualError(t, err, "erc4337: balanceOf: invalid request: account is nil")
 	require.Nil(t, balance)
 }
@@ -234,19 +234,19 @@ func TestReadsRejectMalformedResult(t *testing.T) {
 	}).Times(5)
 	e := NewEntryPointReader(c)
 
-	nonce, err := e.GetNonce(t.Context(), nil, NewGetNonceRequest(DefaultEntryPointV08, account, big.NewInt(0)))
+	nonce, err := e.GetNonce(t.Context(), nil, NewGetNonceRequest(DefaultEntryPointV08(), account, big.NewInt(0)))
 	require.ErrorContains(t, err, "erc4337: getNonce: erc4337: decodeGetNonce: ")
 	require.Nil(t, nonce)
-	hash, err := e.GetUserOpHash(t.Context(), nil, NewGetUserOpHashRequest(DefaultEntryPointV08, &UserOperation{Sender: account, Nonce: big.NewInt(0), CallGasLimit: big.NewInt(0), VerificationGasLimit: big.NewInt(0), PreVerificationGas: big.NewInt(0), MaxFeePerGas: big.NewInt(0), MaxPriorityFeePerGas: big.NewInt(0)}))
+	hash, err := e.GetUserOpHash(t.Context(), nil, NewGetUserOpHashRequest(DefaultEntryPointV08(), &UserOperation{Sender: account, Nonce: big.NewInt(0), CallGasLimit: big.NewInt(0), VerificationGasLimit: big.NewInt(0), PreVerificationGas: big.NewInt(0), MaxFeePerGas: big.NewInt(0), MaxPriorityFeePerGas: big.NewInt(0)}))
 	require.ErrorContains(t, err, "erc4337: getUserOpHash: erc4337: decodeGetUserOpHash: ")
 	require.Nil(t, hash)
-	creator, err := e.SenderCreator(t.Context(), nil, NewEntryPointRequest(DefaultEntryPointV08))
+	creator, err := e.SenderCreator(t.Context(), nil, NewEntryPointRequest(DefaultEntryPointV08()))
 	require.ErrorContains(t, err, "erc4337: senderCreator: erc4337: decodeSenderCreator: ")
 	require.Nil(t, creator)
-	info, err := e.GetDepositInfo(t.Context(), nil, NewAccountRequest(DefaultEntryPointV08, account))
+	info, err := e.GetDepositInfo(t.Context(), nil, NewAccountRequest(DefaultEntryPointV08(), account))
 	require.ErrorContains(t, err, "erc4337: getDepositInfo: erc4337: decodeGetDepositInfo: ")
 	require.Nil(t, info)
-	balance, err := e.BalanceOf(t.Context(), nil, NewAccountRequest(DefaultEntryPointV08, account))
+	balance, err := e.BalanceOf(t.Context(), nil, NewAccountRequest(DefaultEntryPointV08(), account))
 	require.ErrorContains(t, err, "erc4337: balanceOf: erc4337: decodeBalanceOf: ")
 	require.Nil(t, balance)
 }
@@ -256,7 +256,7 @@ func TestReadsMapRevertAndKeepNodeErrors(t *testing.T) {
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x3ee5aeb5"`)}).Once()
-	balance, err := NewEntryPointReader(c).BalanceOf(t.Context(), nil, NewAccountRequest(DefaultEntryPointV08, account))
+	balance, err := NewEntryPointReader(c).BalanceOf(t.Context(), nil, NewAccountRequest(DefaultEntryPointV08(), account))
 	require.ErrorIs(t, err, ErrReentrantCall)
 	require.ErrorContains(t, err, "erc4337: balanceOf: ")
 	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
@@ -267,7 +267,7 @@ func TestReadsMapRevertAndKeepNodeErrors(t *testing.T) {
 	node := &rpc.ResponseError{Code: -32000, Message: "header not found"}
 	c = mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(node).Once()
-	nonce, err := NewEntryPointReader(c).GetNonce(t.Context(), bind.NewCallOptions().WithBlock("0xffffffffff"), NewGetNonceRequest(DefaultEntryPointV08, account, big.NewInt(0)))
+	nonce, err := NewEntryPointReader(c).GetNonce(t.Context(), bind.NewCallOptions().WithBlock("0xffffffffff"), NewGetNonceRequest(DefaultEntryPointV08(), account, big.NewInt(0)))
 	require.ErrorIs(t, err, node)
 	require.NotErrorIs(t, err, ErrUnknown)
 	require.EqualError(t, err, "erc4337: getNonce: rpc error -32000: header not found")
@@ -286,12 +286,12 @@ func TestGetSenderAddressDecodesRevert(t *testing.T) {
 		require.True(t, ok)
 		call, ok := params[0].(*rpc.CallArgs)
 		require.True(t, ok)
-		require.Equal(t, DefaultEntryPointV08.String(), call.To)
+		require.Equal(t, DefaultEntryPointV08().String(), call.To)
 		require.Equal(t, encoding.Hex.EncodePrefixed(calldata), call.Data)
 		return fmt.Errorf("rpc: eth_call: %w", &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x6ca7b80600000000000000000000000090f79bf6eb2c4f870365e785982e1f101e93b906"`)})
 	}).Once()
 
-	sender, err := NewEntryPointReader(c).GetSenderAddress(t.Context(), nil, NewGetSenderAddressRequest(DefaultEntryPointV08, initCode))
+	sender, err := NewEntryPointReader(c).GetSenderAddress(t.Context(), nil, NewGetSenderAddressRequest(DefaultEntryPointV08(), initCode))
 	require.NoError(t, err)
 	require.Equal(t, "0x90F79bf6EB2c4f870365E785982E1f101E93b906", sender.String())
 }
@@ -324,7 +324,7 @@ func TestGetSenderAddressRejectsOtherOutcomes(t *testing.T) {
 				return nil
 			}).Once()
 
-			sender, err := NewEntryPointReader(c).GetSenderAddress(t.Context(), nil, NewGetSenderAddressRequest(DefaultEntryPointV08, initCode))
+			sender, err := NewEntryPointReader(c).GetSenderAddress(t.Context(), nil, NewGetSenderAddressRequest(DefaultEntryPointV08(), initCode))
 			require.Error(t, err)
 			require.ErrorContains(t, err, "erc4337: getSenderAddress: ")
 			for _, want := range tc.want {
@@ -349,12 +349,12 @@ func TestDelegateAndRevertDecodesRevert(t *testing.T) {
 		require.True(t, ok)
 		call, ok := params[0].(*rpc.CallArgs)
 		require.True(t, ok)
-		require.Equal(t, DefaultEntryPointV08.String(), call.To)
+		require.Equal(t, DefaultEntryPointV08().String(), call.To)
 		require.Equal(t, encoding.Hex.EncodePrefixed(calldata), call.Data)
 		return &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x994105540000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000063"`)}
 	}).Once()
 
-	result, err := NewEntryPointReader(c).DelegateAndRevert(t.Context(), nil, NewDelegateAndRevertRequest(DefaultEntryPointV08, target, []byte{0x42, 0xcb, 0xb1, 0x5c}))
+	result, err := NewEntryPointReader(c).DelegateAndRevert(t.Context(), nil, NewDelegateAndRevertRequest(DefaultEntryPointV08(), target, []byte{0x42, 0xcb, 0xb1, 0x5c}))
 	require.NoError(t, err)
 	require.True(t, result.Success)
 	require.Equal(t, "0x0000000000000000000000000000000000000000000000000000000000000063", encoding.Hex.EncodePrefixed(result.Ret))
@@ -364,19 +364,19 @@ func TestDelegateAndRevertDecodesRevert(t *testing.T) {
 		*e.Result.(*string) = "0x"
 		return nil
 	}).Once()
-	result, err = NewEntryPointReader(c).DelegateAndRevert(t.Context(), nil, NewDelegateAndRevertRequest(DefaultEntryPointV08, target, nil))
+	result, err = NewEntryPointReader(c).DelegateAndRevert(t.Context(), nil, NewDelegateAndRevertRequest(DefaultEntryPointV08(), target, nil))
 	require.ErrorIs(t, err, ErrNoRevert)
 	require.Nil(t, result)
 
 	c = mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x6ca7b80600000000000000000000000090f79bf6eb2c4f870365e785982e1f101e93b906"`)}).Once()
-	result, err = NewEntryPointReader(c).DelegateAndRevert(t.Context(), nil, NewDelegateAndRevertRequest(DefaultEntryPointV08, target, nil))
+	result, err = NewEntryPointReader(c).DelegateAndRevert(t.Context(), nil, NewDelegateAndRevertRequest(DefaultEntryPointV08(), target, nil))
 	require.ErrorIs(t, err, ErrUnknown)
 	require.Nil(t, result)
 
 	c = mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x99410554"`)}).Once()
-	result, err = NewEntryPointReader(c).DelegateAndRevert(t.Context(), nil, NewDelegateAndRevertRequest(DefaultEntryPointV08, target, nil))
+	result, err = NewEntryPointReader(c).DelegateAndRevert(t.Context(), nil, NewDelegateAndRevertRequest(DefaultEntryPointV08(), target, nil))
 	require.ErrorContains(t, err, "erc4337: delegateAndRevert: erc4337: decodeDelegateAndRevertResult: ")
 	require.Nil(t, result)
 }
@@ -422,28 +422,28 @@ func TestWritesSignAndSend(t *testing.T) {
 		send     func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
 		{"handleOps", handleOpsData, 0, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
-			return e.HandleOps(t.Context(), opts, NewHandleOpsRequest(DefaultEntryPointV08, []UserOperation{op, op}, beneficiary))
+			return e.HandleOps(t.Context(), opts, NewHandleOpsRequest(DefaultEntryPointV08(), []UserOperation{op, op}, beneficiary))
 		}},
 		{"handleAggregatedOps", handleAggregatedOpsData, 0, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
-			return e.HandleAggregatedOps(t.Context(), opts, NewHandleAggregatedOpsRequest(DefaultEntryPointV08, []UserOpsPerAggregator{*NewUserOpsPerAggregator([]UserOperation{op}, aggregator, []byte{0xab})}, beneficiary))
+			return e.HandleAggregatedOps(t.Context(), opts, NewHandleAggregatedOpsRequest(DefaultEntryPointV08(), []UserOpsPerAggregator{*NewUserOpsPerAggregator([]UserOperation{op}, aggregator, []byte{0xab})}, beneficiary))
 		}},
 		{"depositTo", depositToData, 9, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
-			return e.DepositTo(t.Context(), opts.WithValue(big.NewInt(9)), NewDepositToRequest(DefaultEntryPointV08, account))
+			return e.DepositTo(t.Context(), opts.WithValue(big.NewInt(9)), NewDepositToRequest(DefaultEntryPointV08(), account))
 		}},
 		{"addStake", addStakeData, 9, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
-			return e.AddStake(t.Context(), opts.WithValue(big.NewInt(9)), NewAddStakeRequest(DefaultEntryPointV08, 86400))
+			return e.AddStake(t.Context(), opts.WithValue(big.NewInt(9)), NewAddStakeRequest(DefaultEntryPointV08(), 86400))
 		}},
 		{"unlockStake", EncodeUnlockStake(), 0, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
-			return e.UnlockStake(t.Context(), opts, NewEntryPointRequest(DefaultEntryPointV08))
+			return e.UnlockStake(t.Context(), opts, NewEntryPointRequest(DefaultEntryPointV08()))
 		}},
 		{"withdrawStake", withdrawStakeData, 0, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
-			return e.WithdrawStake(t.Context(), opts, NewWithdrawStakeRequest(DefaultEntryPointV08, beneficiary))
+			return e.WithdrawStake(t.Context(), opts, NewWithdrawStakeRequest(DefaultEntryPointV08(), beneficiary))
 		}},
 		{"withdrawTo", withdrawToData, 0, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
-			return e.WithdrawTo(t.Context(), opts, NewWithdrawToRequest(DefaultEntryPointV08, beneficiary, big.NewInt(1000)))
+			return e.WithdrawTo(t.Context(), opts, NewWithdrawToRequest(DefaultEntryPointV08(), beneficiary, big.NewInt(1000)))
 		}},
 		{"incrementNonce", incrementNonceData, 0, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
-			return e.IncrementNonce(t.Context(), opts, NewIncrementNonceRequest(DefaultEntryPointV08, big.NewInt(5)))
+			return e.IncrementNonce(t.Context(), opts, NewIncrementNonceRequest(DefaultEntryPointV08(), big.NewInt(5)))
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -481,7 +481,7 @@ func TestWritesSignAndSend(t *testing.T) {
 			dyn, ok := decoded.(*core.DynamicFeeTx)
 			require.True(t, ok)
 			require.Equal(t, int64(11155111), dyn.ChainID.Int64())
-			require.True(t, dyn.To.Equal(DefaultEntryPointV08))
+			require.True(t, dyn.To.Equal(DefaultEntryPointV08()))
 			require.Equal(t, tc.value, dyn.Value.Int64())
 			require.Equal(t, tc.calldata, dyn.Data)
 			from, err := decoded.Sender()
@@ -542,7 +542,7 @@ func TestHandleOpsCalldataDecodesBack(t *testing.T) {
 		return nil
 	}).Once()
 
-	_, err = NewEntryPointWriter(c).HandleOps(t.Context(), bind.NewTransactOptions(key, tmpl), NewHandleOpsRequest(DefaultEntryPointV08, ops, beneficiary))
+	_, err = NewEntryPointWriter(c).HandleOps(t.Context(), bind.NewTransactOptions(key, tmpl), NewHandleOpsRequest(DefaultEntryPointV08(), ops, beneficiary))
 	require.NoError(t, err)
 
 	decoded, err := core.DecodeTransaction(raw)
@@ -598,58 +598,58 @@ func TestWritesMapEstimateRevertToSentinel(t *testing.T) {
 		send func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
 		{"handleOps AA25", errFailedOp, []any{big.NewInt(0), "AA25 invalid account nonce"}, []error{ErrFailedOp, ErrInvalidAccountNonce}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
-			return e.HandleOps(t.Context(), opts, NewHandleOpsRequest(DefaultEntryPointV08, []UserOperation{op}, account))
+			return e.HandleOps(t.Context(), opts, NewHandleOpsRequest(DefaultEntryPointV08(), []UserOperation{op}, account))
 		}},
 		{"handleOps AA23 with revert", errFailedOpWithRevert, []any{big.NewInt(1), "AA23 reverted", []byte{0xde, 0xad}}, []error{ErrFailedOp, ErrAccountReverted}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
-			return e.HandleOps(t.Context(), opts, NewHandleOpsRequest(DefaultEntryPointV08, []UserOperation{op, op}, account))
+			return e.HandleOps(t.Context(), opts, NewHandleOpsRequest(DefaultEntryPointV08(), []UserOperation{op, op}, account))
 		}},
 		{"handleOps AA90", errFailedOp, []any{big.NewInt(0), "AA90 invalid beneficiary"}, []error{ErrFailedOp, ErrInvalidBeneficiary}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
-			return e.HandleOps(t.Context(), opts, NewHandleOpsRequest(DefaultEntryPointV08, []UserOperation{op}, account))
+			return e.HandleOps(t.Context(), opts, NewHandleOpsRequest(DefaultEntryPointV08(), []UserOperation{op}, account))
 		}},
 		{"handleOps reentrancy", errReentrantCall, nil, []error{ErrReentrantCall}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
-			return e.HandleOps(t.Context(), opts, NewHandleOpsRequest(DefaultEntryPointV08, []UserOperation{op}, account))
+			return e.HandleOps(t.Context(), opts, NewHandleOpsRequest(DefaultEntryPointV08(), []UserOperation{op}, account))
 		}},
 		{"handleAggregatedOps signature", errSignatureValidationFailed, []any{account}, []error{ErrSignatureValidationFailed}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
-			return e.HandleAggregatedOps(t.Context(), opts, NewHandleAggregatedOpsRequest(DefaultEntryPointV08, []UserOpsPerAggregator{{UserOps: []UserOperation{op}, Aggregator: account}}, account))
+			return e.HandleAggregatedOps(t.Context(), opts, NewHandleAggregatedOpsRequest(DefaultEntryPointV08(), []UserOpsPerAggregator{{UserOps: []UserOperation{op}, Aggregator: account}}, account))
 		}},
 		{"addStake no delay", errReason, []any{"must specify unstake delay"}, []error{ErrUnstakeDelayRequired}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
-			return e.AddStake(t.Context(), opts, NewAddStakeRequest(DefaultEntryPointV08, 0))
+			return e.AddStake(t.Context(), opts, NewAddStakeRequest(DefaultEntryPointV08(), 0))
 		}},
 		{"addStake decrease", errReason, []any{"cannot decrease unstake time"}, []error{ErrCannotDecreaseUnstakeTime}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
-			return e.AddStake(t.Context(), opts, NewAddStakeRequest(DefaultEntryPointV08, 1))
+			return e.AddStake(t.Context(), opts, NewAddStakeRequest(DefaultEntryPointV08(), 1))
 		}},
 		{"addStake zero", errReason, []any{"no stake specified"}, []error{ErrNoStakeSpecified}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
-			return e.AddStake(t.Context(), opts, NewAddStakeRequest(DefaultEntryPointV08, 60))
+			return e.AddStake(t.Context(), opts, NewAddStakeRequest(DefaultEntryPointV08(), 60))
 		}},
 		{"unlockStake not staked", errReason, []any{"not staked"}, []error{ErrNotStaked}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
-			return e.UnlockStake(t.Context(), opts, NewEntryPointRequest(DefaultEntryPointV08))
+			return e.UnlockStake(t.Context(), opts, NewEntryPointRequest(DefaultEntryPointV08()))
 		}},
 		{"unlockStake twice", errReason, []any{"already unstaking"}, []error{ErrAlreadyUnstaking}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
-			return e.UnlockStake(t.Context(), opts, NewEntryPointRequest(DefaultEntryPointV08))
+			return e.UnlockStake(t.Context(), opts, NewEntryPointRequest(DefaultEntryPointV08()))
 		}},
 		{"withdrawStake empty", errReason, []any{"No stake to withdraw"}, []error{ErrNoStakeToWithdraw}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
-			return e.WithdrawStake(t.Context(), opts, NewWithdrawStakeRequest(DefaultEntryPointV08, account))
+			return e.WithdrawStake(t.Context(), opts, NewWithdrawStakeRequest(DefaultEntryPointV08(), account))
 		}},
 		{"withdrawStake locked", errReason, []any{"must call unlockStake() first"}, []error{ErrStakeNotUnlocked}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
-			return e.WithdrawStake(t.Context(), opts, NewWithdrawStakeRequest(DefaultEntryPointV08, account))
+			return e.WithdrawStake(t.Context(), opts, NewWithdrawStakeRequest(DefaultEntryPointV08(), account))
 		}},
 		{"withdrawStake early", errReason, []any{"Stake withdrawal is not due"}, []error{ErrStakeWithdrawalNotDue}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
-			return e.WithdrawStake(t.Context(), opts, NewWithdrawStakeRequest(DefaultEntryPointV08, account))
+			return e.WithdrawStake(t.Context(), opts, NewWithdrawStakeRequest(DefaultEntryPointV08(), account))
 		}},
 		{"withdrawStake send failed", errReason, []any{"failed to withdraw stake"}, []error{ErrStakeWithdrawFailed}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
-			return e.WithdrawStake(t.Context(), opts, NewWithdrawStakeRequest(DefaultEntryPointV08, account))
+			return e.WithdrawStake(t.Context(), opts, NewWithdrawStakeRequest(DefaultEntryPointV08(), account))
 		}},
 		{"withdrawTo too large", errReason, []any{"Withdraw amount too large"}, []error{ErrWithdrawAmountTooLarge}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
-			return e.WithdrawTo(t.Context(), opts, NewWithdrawToRequest(DefaultEntryPointV08, account, big.NewInt(1)))
+			return e.WithdrawTo(t.Context(), opts, NewWithdrawToRequest(DefaultEntryPointV08(), account, big.NewInt(1)))
 		}},
 		{"withdrawTo send failed", errReason, []any{"failed to withdraw"}, []error{ErrWithdrawFailed}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
-			return e.WithdrawTo(t.Context(), opts, NewWithdrawToRequest(DefaultEntryPointV08, account, big.NewInt(1)))
+			return e.WithdrawTo(t.Context(), opts, NewWithdrawToRequest(DefaultEntryPointV08(), account, big.NewInt(1)))
 		}},
 		{"depositTo overflow", errReason, []any{"stake overflow"}, []error{ErrStakeOverflow}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
-			return e.DepositTo(t.Context(), opts, NewDepositToRequest(DefaultEntryPointV08, account))
+			return e.DepositTo(t.Context(), opts, NewDepositToRequest(DefaultEntryPointV08(), account))
 		}},
 		{"incrementNonce unknown", errReason, []any{"nope"}, []error{ErrUnknown}, func(e *EntryPoint, opts *bind.TransactOptions) (core.Transaction, error) {
-			return e.IncrementNonce(t.Context(), opts, NewIncrementNonceRequest(DefaultEntryPointV08, big.NewInt(0)))
+			return e.IncrementNonce(t.Context(), opts, NewIncrementNonceRequest(DefaultEntryPointV08(), big.NewInt(0)))
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -696,16 +696,16 @@ func TestWritesRejectInvalidRequestAndOptions(t *testing.T) {
 		send func() (core.Transaction, error)
 	}{
 		{"handleOps", "erc4337: handleOps: invalid request: ops is empty", func() (core.Transaction, error) {
-			return e.HandleOps(t.Context(), nil, NewHandleOpsRequest(DefaultEntryPointV08, nil, account))
+			return e.HandleOps(t.Context(), nil, NewHandleOpsRequest(DefaultEntryPointV08(), nil, account))
 		}},
 		{"handleOps op", "erc4337: handleOps: ops[0]: invalid request: sender is nil or zero", func() (core.Transaction, error) {
-			return e.HandleOps(t.Context(), nil, NewHandleOpsRequest(DefaultEntryPointV08, []UserOperation{{}}, account))
+			return e.HandleOps(t.Context(), nil, NewHandleOpsRequest(DefaultEntryPointV08(), []UserOperation{{}}, account))
 		}},
 		{"handleAggregatedOps", "erc4337: handleAggregatedOps: invalid request: ops per aggregator[0].aggregator is nil", func() (core.Transaction, error) {
-			return e.HandleAggregatedOps(t.Context(), nil, NewHandleAggregatedOpsRequest(DefaultEntryPointV08, []UserOpsPerAggregator{{}}, account))
+			return e.HandleAggregatedOps(t.Context(), nil, NewHandleAggregatedOpsRequest(DefaultEntryPointV08(), []UserOpsPerAggregator{{}}, account))
 		}},
 		{"depositTo", "erc4337: depositTo: invalid request: account is nil or zero", func() (core.Transaction, error) {
-			return e.DepositTo(t.Context(), nil, NewDepositToRequest(DefaultEntryPointV08, nil))
+			return e.DepositTo(t.Context(), nil, NewDepositToRequest(DefaultEntryPointV08(), nil))
 		}},
 		{"addStake", "erc4337: addStake: invalid request: contract is nil or zero", func() (core.Transaction, error) {
 			return e.AddStake(t.Context(), nil, NewAddStakeRequest(nil, 1))
@@ -714,13 +714,13 @@ func TestWritesRejectInvalidRequestAndOptions(t *testing.T) {
 			return e.UnlockStake(t.Context(), nil, NewEntryPointRequest(nil))
 		}},
 		{"withdrawStake", "erc4337: withdrawStake: invalid request: withdraw address is nil or zero", func() (core.Transaction, error) {
-			return e.WithdrawStake(t.Context(), nil, NewWithdrawStakeRequest(DefaultEntryPointV08, nil))
+			return e.WithdrawStake(t.Context(), nil, NewWithdrawStakeRequest(DefaultEntryPointV08(), nil))
 		}},
 		{"withdrawTo", "erc4337: withdrawTo: invalid request: withdraw amount is nil or out of uint256 range", func() (core.Transaction, error) {
-			return e.WithdrawTo(t.Context(), nil, NewWithdrawToRequest(DefaultEntryPointV08, account, big.NewInt(-1)))
+			return e.WithdrawTo(t.Context(), nil, NewWithdrawToRequest(DefaultEntryPointV08(), account, big.NewInt(-1)))
 		}},
 		{"incrementNonce", "erc4337: incrementNonce: invalid request: key is nil or out of uint192 range", func() (core.Transaction, error) {
-			return e.IncrementNonce(t.Context(), nil, NewIncrementNonceRequest(DefaultEntryPointV08, nil))
+			return e.IncrementNonce(t.Context(), nil, NewIncrementNonceRequest(DefaultEntryPointV08(), nil))
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -731,7 +731,7 @@ func TestWritesRejectInvalidRequestAndOptions(t *testing.T) {
 		})
 	}
 
-	signed, err := e.UnlockStake(t.Context(), nil, NewEntryPointRequest(DefaultEntryPointV08))
+	signed, err := e.UnlockStake(t.Context(), nil, NewEntryPointRequest(DefaultEntryPointV08()))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.ErrorContains(t, err, "erc4337: unlockStake: ")
 	require.Nil(t, signed)
@@ -755,7 +755,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		return &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x6ca7b80600000000000000000000000090f79bf6eb2c4f870365e785982e1f101e93b906"`)}
 	}).Twice()
 
-	_, err = NewEntryPointReader(c).GetSenderAddress(ctx, nil, NewGetSenderAddressRequest(DefaultEntryPointV08, make([]byte, 20)))
+	_, err = NewEntryPointReader(c).GetSenderAddress(ctx, nil, NewGetSenderAddressRequest(DefaultEntryPointV08(), make([]byte, 20)))
 	require.NoError(t, err)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
@@ -764,7 +764,7 @@ func TestCallsPropagateContext(t *testing.T) {
 		WithGasLimit(100_000).
 		WithGasFeeCap(big.NewInt(2)).
 		WithGasTipCap(big.NewInt(1))
-	_, err = NewEntryPointWriter(c).IncrementNonce(ctx, bind.NewTransactOptions(key, tmpl), NewIncrementNonceRequest(DefaultEntryPointV08, big.NewInt(1)))
+	_, err = NewEntryPointWriter(c).IncrementNonce(ctx, bind.NewTransactOptions(key, tmpl), NewIncrementNonceRequest(DefaultEntryPointV08(), big.NewInt(1)))
 	require.NoError(t, err)
 }
 
@@ -791,7 +791,7 @@ func TestWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 		return &rpc.ResponseError{Code: -32000, Message: "nonce too low"}
 	}).Twice()
 
-	signed, err := NewEntryPointWriter(c).HandleOps(t.Context(), bind.NewTransactOptions(key, tmpl), NewHandleOpsRequest(DefaultEntryPointV08, []UserOperation{{
+	signed, err := NewEntryPointWriter(c).HandleOps(t.Context(), bind.NewTransactOptions(key, tmpl), NewHandleOpsRequest(DefaultEntryPointV08(), []UserOperation{{
 		Sender:               account,
 		Nonce:                big.NewInt(0),
 		CallGasLimit:         big.NewInt(0),
@@ -817,7 +817,7 @@ func TestSimulateCallsOverrideEntryPointCode(t *testing.T) {
 	op := UserOperation{
 		Sender:               account,
 		Nonce:                big.NewInt(7),
-		Factory:              EIP7702Marker,
+		Factory:              EIP7702Marker(),
 		CallData:             []byte{0xb6, 0x1d, 0x27, 0xf6},
 		CallGasLimit:         big.NewInt(80000),
 		VerificationGasLimit: big.NewInt(150000),
@@ -833,7 +833,7 @@ func TestSimulateCallsOverrideEntryPointCode(t *testing.T) {
 	require.NoError(t, err)
 	handleOpData, err := EncodeSimulateHandleOp(&op, delegate, []byte{0x01})
 	require.NoError(t, err)
-	wantOverride := `{"0x4337084d9e255ff0702461cf8895ce9e3b5ff108":{"code":"` + encoding.Hex.EncodePrefixed(EntryPointSimulationsCode) + `"},` +
+	wantOverride := `{"0x4337084d9e255ff0702461cf8895ce9e3b5ff108":{"code":"` + encoding.Hex.EncodePrefixed(EntryPointSimulationsCode()) + `"},` +
 		`"0x70997970c51812dc3a010c7d01b50e0d17dc79c8":{"code":"0xef01004cd241e8d1510e30b2076397afc7508ae59c66c9"}}`
 
 	c := mocks.NewClient(t)
@@ -851,7 +851,7 @@ func TestSimulateCallsOverrideEntryPointCode(t *testing.T) {
 			require.Len(t, params, 3)
 			call, ok := params[0].(*rpc.CallArgs)
 			require.True(t, ok)
-			require.Equal(t, DefaultEntryPointV08.String(), call.To)
+			require.Equal(t, DefaultEntryPointV08().String(), call.To)
 			require.Equal(t, account.String(), call.From)
 			require.Equal(t, encoding.Hex.EncodePrefixed(tc.calldata), call.Data)
 			require.Equal(t, "0x10", params[1])
@@ -864,12 +864,12 @@ func TestSimulateCallsOverrideEntryPointCode(t *testing.T) {
 	}
 
 	opts := bind.NewCallOptions().WithBlock("0x10").WithFrom(account).WithStateOverride(override)
-	validation, err := NewEntryPointSimulatorReader(c).SimulateValidation(t.Context(), opts, NewSimulateValidationRequest(DefaultEntryPointV08, &op))
+	validation, err := NewEntryPointSimulatorReader(c).SimulateValidation(t.Context(), opts, NewSimulateValidationRequest(DefaultEntryPointV08(), &op))
 	require.NoError(t, err)
 	require.Equal(t, "216736", validation.ReturnInfo.PreOpGas.String())
 	require.Equal(t, "0x90F79bf6EB2c4f870365E785982E1f101E93b906", validation.AggregatorInfo.Aggregator.String())
 
-	execution, err := NewEntryPointSimulatorReader(c).SimulateHandleOp(t.Context(), opts, NewSimulateHandleOpRequest(DefaultEntryPointV08, &op, delegate, []byte{0x01}))
+	execution, err := NewEntryPointSimulatorReader(c).SimulateHandleOp(t.Context(), opts, NewSimulateHandleOpRequest(DefaultEntryPointV08(), &op, delegate, []byte{0x01}))
 	require.NoError(t, err)
 	require.Equal(t, "208928 221088000000000 true", fmt.Sprint(execution.PreOpGas, execution.Paid, execution.TargetSuccess))
 
@@ -894,12 +894,12 @@ func TestSimulateCallsMapRevertsAndRejectInvalid(t *testing.T) {
 
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(aa21).Twice()
-	validation, err := NewEntryPointSimulatorReader(c).SimulateValidation(t.Context(), nil, NewSimulateValidationRequest(DefaultEntryPointV08, &op))
+	validation, err := NewEntryPointSimulatorReader(c).SimulateValidation(t.Context(), nil, NewSimulateValidationRequest(DefaultEntryPointV08(), &op))
 	require.ErrorIs(t, err, ErrFailedOp)
 	require.ErrorIs(t, err, ErrPrefundNotPaid)
 	require.ErrorContains(t, err, "erc4337: simulateValidation: ")
 	require.Nil(t, validation)
-	execution, err := NewEntryPointSimulatorReader(c).SimulateHandleOp(t.Context(), nil, NewSimulateHandleOpRequest(DefaultEntryPointV08, &op, nil, nil))
+	execution, err := NewEntryPointSimulatorReader(c).SimulateHandleOp(t.Context(), nil, NewSimulateHandleOpRequest(DefaultEntryPointV08(), &op, nil, nil))
 	require.ErrorIs(t, err, ErrPrefundNotPaid)
 	require.ErrorContains(t, err, "erc4337: simulateHandleOp: ")
 	require.Nil(t, execution)
@@ -909,20 +909,20 @@ func TestSimulateCallsMapRevertsAndRejectInvalid(t *testing.T) {
 		*e.Result.(*string) = "0x1234"
 		return nil
 	}).Twice()
-	_, err = NewEntryPointSimulatorReader(c).SimulateValidation(t.Context(), nil, NewSimulateValidationRequest(DefaultEntryPointV08, &op))
+	_, err = NewEntryPointSimulatorReader(c).SimulateValidation(t.Context(), nil, NewSimulateValidationRequest(DefaultEntryPointV08(), &op))
 	require.ErrorContains(t, err, "erc4337: simulateValidation: erc4337: decodeSimulateValidation: ")
-	_, err = NewEntryPointSimulatorReader(c).SimulateHandleOp(t.Context(), nil, NewSimulateHandleOpRequest(DefaultEntryPointV08, &op, nil, nil))
+	_, err = NewEntryPointSimulatorReader(c).SimulateHandleOp(t.Context(), nil, NewSimulateHandleOpRequest(DefaultEntryPointV08(), &op, nil, nil))
 	require.ErrorContains(t, err, "erc4337: simulateHandleOp: erc4337: decodeSimulateHandleOp: ")
 
 	e := NewEntryPointSimulatorReader(mocks.NewClient(t))
 	_, err = e.SimulateValidation(t.Context(), nil, NewSimulateValidationRequest(nil, &op))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.EqualError(t, err, "erc4337: simulateValidation: invalid request: contract is nil")
-	_, err = e.SimulateHandleOp(t.Context(), nil, NewSimulateHandleOpRequest(DefaultEntryPointV08, &op, nil, []byte{0x01}))
+	_, err = e.SimulateHandleOp(t.Context(), nil, NewSimulateHandleOpRequest(DefaultEntryPointV08(), &op, nil, []byte{0x01}))
 	require.EqualError(t, err, "erc4337: simulateHandleOp: invalid request: target call data is set without a target")
-	_, err = e.EstimateUserOperationGas(t.Context(), nil, NewEstimateUserOperationGasRequest(DefaultEntryPointV08, &UserOperation{Sender: account, Nonce: big.NewInt(0)}, nil, false))
+	_, err = e.EstimateUserOperationGas(t.Context(), nil, NewEstimateUserOperationGasRequest(DefaultEntryPointV08(), &UserOperation{Sender: account, Nonce: big.NewInt(0)}, nil, false))
 	require.EqualError(t, err, "erc4337: estimateUserOperationGas: op: invalid request: max fee per gas is nil or out of uint120 range")
-	_, err = e.SimulateValidation(t.Context(), bind.NewCallOptions().WithStateOverride(rpc.NewStateOverride().WithBalance(nil, big.NewInt(1))), NewSimulateValidationRequest(DefaultEntryPointV08, &op))
+	_, err = e.SimulateValidation(t.Context(), bind.NewCallOptions().WithStateOverride(rpc.NewStateOverride().WithBalance(nil, big.NewInt(1))), NewSimulateValidationRequest(DefaultEntryPointV08(), &op))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 }
 
@@ -983,7 +983,7 @@ func TestEstimateUserOperationGasFlows(t *testing.T) {
 			op := &UserOperation{
 				Sender:               sender,
 				Nonce:                big.NewInt(0),
-				Factory:              EIP7702Marker,
+				Factory:              EIP7702Marker(),
 				CallData:             callData,
 				MaxFeePerGas:         big.NewInt(2000000000),
 				MaxPriorityFeePerGas: big.NewInt(1000000000),
@@ -1031,7 +1031,7 @@ func TestEstimateUserOperationGasFlows(t *testing.T) {
 					require.False(t, tc.executeUserOp)
 					require.Equal(t, 2, calls)
 					require.Len(t, params, 3)
-					want := rpc.NewCallArgs(DefaultEntryPointV08.String(), "", encoding.Hex.EncodePrefixed(callData)).WithTo(sender.String())
+					want := rpc.NewCallArgs(DefaultEntryPointV08().String(), "", encoding.Hex.EncodePrefixed(callData)).WithTo(sender.String())
 					require.Equal(t, want, params[0])
 					require.Equal(t, "0x20", params[1])
 					override, err := json.Marshal(params[2])
@@ -1057,7 +1057,7 @@ func TestEstimateUserOperationGasFlows(t *testing.T) {
 					require.NoError(t, json.Unmarshal(payload, &request))
 					require.Len(t, request.BlockStateCalls, 1)
 					require.Len(t, request.BlockStateCalls[0].Calls, 1)
-					require.Equal(t, DefaultEntryPointV08.String(), request.BlockStateCalls[0].Calls[0]["to"])
+					require.Equal(t, DefaultEntryPointV08().String(), request.BlockStateCalls[0].Calls[0]["to"])
 					require.Equal(t, sender.String(), request.BlockStateCalls[0].Calls[0]["from"])
 					data, err := encoding.Hex.Decode(request.BlockStateCalls[0].Calls[0]["data"])
 					require.NoError(t, err)
@@ -1104,7 +1104,7 @@ func TestEstimateUserOperationGasFlows(t *testing.T) {
 			})
 
 			opts := bind.NewCallOptions().WithFrom(sender).WithStateOverride(designator)
-			req := NewEstimateUserOperationGasRequest(DefaultEntryPointV08, op, nil, true)
+			req := NewEstimateUserOperationGasRequest(DefaultEntryPointV08(), op, nil, true)
 			req.VerificationGasUsed = tc.threshold
 			got, err := NewEntryPointSimulatorReader(c).EstimateUserOperationGas(t.Context(), opts, req)
 			require.Equal(t, 1, heads)
@@ -1254,20 +1254,20 @@ func TestSimulateCallsV09OverrideCode(t *testing.T) {
 		require.Len(t, params, 3)
 		call, ok := params[0].(*rpc.CallArgs)
 		require.True(t, ok)
-		require.Equal(t, DefaultEntryPointV09.String(), call.To)
+		require.Equal(t, DefaultEntryPointV09().String(), call.To)
 		got, err := json.Marshal(params[2])
 		require.NoError(t, err)
-		require.JSONEq(t, `{"0x433709009b8330fda32311df1c2afa402ed8d009":{"code":"`+encoding.Hex.EncodePrefixed(EntryPointSimulationsV09Code)+`"}}`, string(got))
+		require.JSONEq(t, `{"0x433709009b8330fda32311df1c2afa402ed8d009":{"code":"`+encoding.Hex.EncodePrefixed(EntryPointSimulationsV09Code())+`"}}`, string(got))
 		return &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"0x1187da2c0000000000000000000000004444444444444444444444444444444444444444"`)}
 	}).Twice()
 	e := NewEntryPointSimulatorReader(c)
 
-	validate := NewSimulateValidationRequest(DefaultEntryPointV09, &op)
+	validate := NewSimulateValidationRequest(DefaultEntryPointV09(), &op)
 	validate.Version = V09
 	result, err := e.SimulateValidation(t.Context(), nil, validate)
 	require.ErrorIs(t, err, ErrPaymasterNotDeployed)
 	require.Nil(t, result)
-	handle := NewSimulateHandleOpRequest(DefaultEntryPointV09, &op, nil, nil)
+	handle := NewSimulateHandleOpRequest(DefaultEntryPointV09(), &op, nil, nil)
 	handle.Version = V09
 	execution, err := e.SimulateHandleOp(t.Context(), nil, handle)
 	require.ErrorIs(t, err, ErrPaymasterNotDeployed)
@@ -1279,7 +1279,7 @@ func TestSimulateCallsV09OverrideCode(t *testing.T) {
 	handle.Version = V09 + 1
 	_, err = e.SimulateHandleOp(t.Context(), nil, handle)
 	require.EqualError(t, err, "erc4337: simulateHandleOp: invalid request: unknown entry point version 2")
-	estimate := NewEstimateUserOperationGasRequest(DefaultEntryPointV09, &op, nil, false)
+	estimate := NewEstimateUserOperationGasRequest(DefaultEntryPointV09(), &op, nil, false)
 	estimate.Version = V09 + 1
 	_, err = e.EstimateUserOperationGas(t.Context(), nil, estimate)
 	require.EqualError(t, err, "erc4337: estimateUserOperationGas: invalid request: unknown entry point version 2")
@@ -1292,7 +1292,7 @@ func TestGetCurrentUserOpHash(t *testing.T) {
 		require.True(t, ok)
 		call, ok := params[0].(*rpc.CallArgs)
 		require.True(t, ok)
-		require.Equal(t, DefaultEntryPointV09.String(), call.To)
+		require.Equal(t, DefaultEntryPointV09().String(), call.To)
 		require.Equal(t, "0xb0a398d1", call.Data)
 		*e.Result.(*string) = "0x57faa2ddca2e32f5bccf5e00a97fb9a3e6613796016438dd87aebe5321ab3ed2"
 		return nil
@@ -1304,13 +1304,13 @@ func TestGetCurrentUserOpHash(t *testing.T) {
 	}).Once()
 	e := NewEntryPointReader(c)
 
-	hash, err := e.GetCurrentUserOpHash(t.Context(), nil, NewEntryPointRequest(DefaultEntryPointV09))
+	hash, err := e.GetCurrentUserOpHash(t.Context(), nil, NewEntryPointRequest(DefaultEntryPointV09()))
 	require.NoError(t, err)
 	require.Equal(t, "0x57faa2ddca2e32f5bccf5e00a97fb9a3e6613796016438dd87aebe5321ab3ed2", hash.String())
-	hash, err = e.GetCurrentUserOpHash(t.Context(), nil, NewEntryPointRequest(DefaultEntryPointV08))
+	hash, err = e.GetCurrentUserOpHash(t.Context(), nil, NewEntryPointRequest(DefaultEntryPointV08()))
 	require.EqualError(t, err, `erc4337: getCurrentUserOpHash: rpc error 3: execution reverted: "0x"`)
 	require.Nil(t, hash)
-	hash, err = e.GetCurrentUserOpHash(t.Context(), nil, NewEntryPointRequest(DefaultEntryPointV09))
+	hash, err = e.GetCurrentUserOpHash(t.Context(), nil, NewEntryPointRequest(DefaultEntryPointV09()))
 	require.ErrorContains(t, err, "erc4337: getCurrentUserOpHash: erc4337: decodeGetCurrentUserOpHash: ")
 	require.Nil(t, hash)
 	hash, err = e.GetCurrentUserOpHash(t.Context(), nil, NewEntryPointRequest(nil))
@@ -1343,14 +1343,14 @@ func TestEstimateUserOperationGasKeepsCanonicalPinOnEveryStep(t *testing.T) {
 	op := &UserOperation{
 		Sender:               sender,
 		Nonce:                big.NewInt(0),
-		Factory:              EIP7702Marker,
+		Factory:              EIP7702Marker(),
 		CallData:             []byte{0xb6, 0x1d, 0x27, 0xf6, 0x01},
 		MaxFeePerGas:         big.NewInt(2000000000),
 		MaxPriorityFeePerGas: big.NewInt(1000000000),
 		Signature:            signature,
 	}
 	opts := bind.NewCallOptions().WithFrom(sender).WithBlock(hash).WithRequireCanonical().WithStateOverride(rpc.NewStateOverride().WithCode(sender, append([]byte{0xef, 0x01, 0x00}, types.MustNewAddressFromHex("0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9").Bytes()...)))
-	_, err := NewEntryPointSimulatorReader(c).EstimateUserOperationGas(t.Context(), opts, NewEstimateUserOperationGasRequest(DefaultEntryPointV08, op, nil, true))
+	_, err := NewEntryPointSimulatorReader(c).EstimateUserOperationGas(t.Context(), opts, NewEstimateUserOperationGasRequest(DefaultEntryPointV08(), op, nil, true))
 	require.ErrorContains(t, err, "stop")
 	require.Len(t, seen, 3)
 	for method, block := range seen {

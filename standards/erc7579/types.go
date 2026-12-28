@@ -56,13 +56,43 @@ func NewMode(callType CallType, execType ExecType, selector [4]byte, payload [22
 }
 
 var (
-	ModeSingle          = NewMode(CallTypeSingle, ExecTypeDefault, [4]byte{}, [22]byte{})
-	ModeBatch           = NewMode(CallTypeBatch, ExecTypeDefault, [4]byte{}, [22]byte{})
-	ModeDelegatecall    = NewMode(CallTypeDelegatecall, ExecTypeDefault, [4]byte{}, [22]byte{})
-	ModeTrySingle       = NewMode(CallTypeSingle, ExecTypeTry, [4]byte{}, [22]byte{})
-	ModeTryBatch        = NewMode(CallTypeBatch, ExecTypeTry, [4]byte{}, [22]byte{})
-	ModeTryDelegatecall = NewMode(CallTypeDelegatecall, ExecTypeTry, [4]byte{}, [22]byte{})
+	modeSingle          = NewMode(CallTypeSingle, ExecTypeDefault, [4]byte{}, [22]byte{})
+	modeBatch           = NewMode(CallTypeBatch, ExecTypeDefault, [4]byte{}, [22]byte{})
+	modeDelegatecall    = NewMode(CallTypeDelegatecall, ExecTypeDefault, [4]byte{}, [22]byte{})
+	modeTrySingle       = NewMode(CallTypeSingle, ExecTypeTry, [4]byte{}, [22]byte{})
+	modeTryBatch        = NewMode(CallTypeBatch, ExecTypeTry, [4]byte{}, [22]byte{})
+	modeTryDelegatecall = NewMode(CallTypeDelegatecall, ExecTypeTry, [4]byte{}, [22]byte{})
 )
+
+// ModeSingle returns the single-call mode with default exec type.
+func ModeSingle() Mode {
+	return modeSingle
+}
+
+// ModeBatch returns the batch mode with default exec type.
+func ModeBatch() Mode {
+	return modeBatch
+}
+
+// ModeDelegatecall returns the delegatecall mode with default exec type.
+func ModeDelegatecall() Mode {
+	return modeDelegatecall
+}
+
+// ModeTrySingle returns the single-call mode with try exec type.
+func ModeTrySingle() Mode {
+	return modeTrySingle
+}
+
+// ModeTryBatch returns the batch mode with try exec type.
+func ModeTryBatch() Mode {
+	return modeTryBatch
+}
+
+// ModeTryDelegatecall returns the delegatecall mode with try exec type.
+func ModeTryDelegatecall() Mode {
+	return modeTryDelegatecall
+}
 
 // CallType returns the call type in byte 0.
 func (m Mode) CallType() CallType {

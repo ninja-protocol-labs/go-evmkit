@@ -35,8 +35,13 @@ var (
 var (
 	AccountInterfaceID    = erc165.InterfaceID{0x6f, 0xaf, 0xf5, 0xf1}
 	ExecutableInterfaceID = erc165.InterfaceID{0x51, 0x94, 0x54, 0x47}
-	ValidSignerMagic      = [4]byte{0x52, 0x3e, 0x32, 0x60}
+	validSignerMagic      = [4]byte{0x52, 0x3e, 0x32, 0x60}
 )
+
+// ValidSignerMagic returns the bytes4 isValidSigner returns for a valid signer.
+func ValidSignerMagic() [4]byte {
+	return validSignerMagic
+}
 
 // EncodeCreateAccount returns the calldata for createAccount(implementation, salt, chainId, tokenContract, tokenId).
 func EncodeCreateAccount(b *Binding) ([]byte, error) {

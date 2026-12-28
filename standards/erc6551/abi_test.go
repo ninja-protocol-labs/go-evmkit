@@ -30,7 +30,7 @@ func TestSelectorsTopicsAndInterfaceIDs(t *testing.T) {
 		{"AccountCreationFailed", errAccountCreationFailed.Selector(), "0x20188a59"},
 		{"IERC6551Account", AccountInterfaceID, "0x6faff5f1"},
 		{"IERC6551Executable", ExecutableInterfaceID, "0x51945447"},
-		{"isValidSigner magic", ValidSignerMagic, "0x523e3260"},
+		{"isValidSigner magic", ValidSignerMagic(), "0x523e3260"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -42,7 +42,7 @@ func TestSelectorsTopicsAndInterfaceIDs(t *testing.T) {
 	xor := erc165.NewInterfaceID(token, state, signer)
 	require.Equal(t, AccountInterfaceID, xor)
 	require.Equal(t, ExecutableInterfaceID, erc165.NewInterfaceID(executeFn.Selector()))
-	require.Equal(t, ValidSignerMagic, [4]byte(isValidSignerFn.Selector()))
+	require.Equal(t, ValidSignerMagic(), [4]byte(isValidSignerFn.Selector()))
 
 	topic, ok := accountCreatedEvent.Topic0()
 	require.True(t, ok)
@@ -105,7 +105,7 @@ func TestDecodeReturns(t *testing.T) {
 	require.NoError(t, err)
 	magic, err := DecodeIsValidSigner(raw4)
 	require.NoError(t, err)
-	require.Equal(t, ValidSignerMagic, magic)
+	require.Equal(t, ValidSignerMagic(), magic)
 
 	raw5, err := encoding.Hex.Decode("0x000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000020abc000000000000000000000000000000000000000000000000000000000000")
 	require.NoError(t, err)
@@ -154,4 +154,13 @@ func TestDecodeErrorAndMapRevertError(t *testing.T) {
 		})
 	}
 	require.NoError(t, MapRevertError(nil))
+}
+
+func TestConstantsReturnCopies(t *testing.T) {
+	registryAddressCopy := RegistryAddress()
+	*registryAddressCopy = types.Address{}
+	require.NotEqual(t, registryAddressCopy.String(), RegistryAddress().String())
+	validSignerMagicCopy := ValidSignerMagic()
+	validSignerMagicCopy[0] ^= 0xff
+	require.NotEqual(t, validSignerMagicCopy, ValidSignerMagic())
 }

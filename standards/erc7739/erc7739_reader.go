@@ -38,7 +38,7 @@ func (r *ERC7739Reader) SupportsERC7739(ctx context.Context, opts *bind.CallOpti
 		return false, fmt.Errorf("erc7739: supportsERC7739: %w", err)
 	}
 
-	calldata, err := erc1271.EncodeIsValidSignature(SupportHash, []byte{})
+	calldata, err := erc1271.EncodeIsValidSignature(supportHash, []byte{})
 	if err != nil {
 		return false, fmt.Errorf("erc7739: supportsERC7739: %w", err)
 	}
@@ -56,7 +56,7 @@ func (r *ERC7739Reader) SupportsERC7739(ctx context.Context, opts *bind.CallOpti
 		return false, fmt.Errorf("erc7739: supportsERC7739: %w: %w", erc1271.ErrNotImplementedERC1271, err)
 	}
 
-	return magic == SupportMagic, nil
+	return magic == supportMagic, nil
 }
 
 // IsValidTypedDataSignature encodes req.Signature and asks req.Account to verify it against the app hash it carries.

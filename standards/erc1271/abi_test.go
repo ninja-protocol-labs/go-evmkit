@@ -16,7 +16,7 @@ import (
 
 func TestSelectorAndMagicValue(t *testing.T) {
 	require.Equal(t, "0x1626ba7e", isValidSignatureFn.Selector().String())
-	require.Equal(t, core.Keccak256([]byte("isValidSignature(bytes32,bytes)")).Bytes()[:4], MagicValue[:])
+	require.Equal(t, core.Keccak256([]byte("isValidSignature(bytes32,bytes)")).Bytes()[:4], magicValue[:])
 }
 
 func TestEncodeIsValidSignature(t *testing.T) {
@@ -25,7 +25,7 @@ func TestEncodeIsValidSignature(t *testing.T) {
 
 	data, err := EncodeIsValidSignature(hash, signature)
 	require.NoError(t, err)
-	require.Equal(t, MagicValue[:], data[:4])
+	require.Equal(t, magicValue[:], data[:4])
 
 	out, err := isValidSignatureFn.DecodeCall(data)
 	require.NoError(t, err)
@@ -48,7 +48,7 @@ func TestDecodeIsValidSignature(t *testing.T) {
 		data string
 		want [4]byte
 	}{
-		{"magic", "0x1626ba7e00000000000000000000000000000000000000000000000000000000", MagicValue},
+		{"magic", "0x1626ba7e00000000000000000000000000000000000000000000000000000000", MagicValue()},
 		{"invalid sentinel", "0xffffffff00000000000000000000000000000000000000000000000000000000", [4]byte{0xff, 0xff, 0xff, 0xff}},
 		{"zero", "0x0000000000000000000000000000000000000000000000000000000000000000", [4]byte{}},
 	} {
@@ -109,4 +109,10 @@ func TestMapRevertError(t *testing.T) {
 func TestIsValidSignatureFunctionShape(t *testing.T) {
 	require.Equal(t, abi.NewTypes(abi.Bytes32, abi.Bytes), isValidSignatureFn.Inputs())
 	require.Equal(t, abi.NewTypes(abi.Bytes4), isValidSignatureFn.Outputs())
+}
+
+func TestConstantsReturnCopies(t *testing.T) {
+	magicValueCopy := MagicValue()
+	magicValueCopy[0] ^= 0xff
+	require.NotEqual(t, magicValueCopy, MagicValue())
 }

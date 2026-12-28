@@ -70,7 +70,7 @@ func (in *Input) Validate() error {
 	if in.S == [32]byte{} || bytes.Compare(in.S[:], order[:]) >= 0 {
 		return fmt.Errorf("%w: s 0x%x is not in (0, n)", ErrInvalidSignature, in.S)
 	}
-	if bytes.Compare(in.X[:], FieldModulus[:]) >= 0 || bytes.Compare(in.Y[:], FieldModulus[:]) >= 0 {
+	if bytes.Compare(in.X[:], fieldModulus[:]) >= 0 || bytes.Compare(in.Y[:], fieldModulus[:]) >= 0 {
 		return fmt.Errorf("%w: coordinate is not below p", ErrInvalidPublicKey)
 	}
 	if _, err := secp256r1.PublicKeyFromBytes(slices.Concat([]byte{0x04}, in.X[:], in.Y[:])); err != nil {

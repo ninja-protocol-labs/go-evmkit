@@ -221,11 +221,11 @@ func TestHashesMatchSpecConstruction(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, separator.Equal(gotSeparator))
 
-	transferStruct, err := abi.Pack(abi.NewTypes(abi.Bytes32, abi.Address, abi.Address, abi.Uint256, abi.Uint256, abi.Uint256, abi.Bytes32), TransferWithAuthorizationTypehash.Bytes(), from, to, value, validAfter, validBefore, nonce.Bytes())
+	transferStruct, err := abi.Pack(abi.NewTypes(abi.Bytes32, abi.Address, abi.Address, abi.Uint256, abi.Uint256, abi.Uint256, abi.Bytes32), TransferWithAuthorizationTypehash().Bytes(), from, to, value, validAfter, validBefore, nonce.Bytes())
 	require.NoError(t, err)
-	receiveStruct, err := abi.Pack(abi.NewTypes(abi.Bytes32, abi.Address, abi.Address, abi.Uint256, abi.Uint256, abi.Uint256, abi.Bytes32), ReceiveWithAuthorizationTypehash.Bytes(), from, to, value, validAfter, validBefore, nonce.Bytes())
+	receiveStruct, err := abi.Pack(abi.NewTypes(abi.Bytes32, abi.Address, abi.Address, abi.Uint256, abi.Uint256, abi.Uint256, abi.Bytes32), ReceiveWithAuthorizationTypehash().Bytes(), from, to, value, validAfter, validBefore, nonce.Bytes())
 	require.NoError(t, err)
-	cancelStruct, err := abi.Pack(abi.NewTypes(abi.Bytes32, abi.Address, abi.Bytes32), CancelAuthorizationTypehash.Bytes(), from, nonce.Bytes())
+	cancelStruct, err := abi.Pack(abi.NewTypes(abi.Bytes32, abi.Address, abi.Bytes32), CancelAuthorizationTypehash().Bytes(), from, nonce.Bytes())
 	require.NoError(t, err)
 
 	wantTransfer := core.Keccak256(append(append([]byte{0x19, 0x01}, separator.Bytes()...), core.Keccak256(transferStruct).Bytes()...))

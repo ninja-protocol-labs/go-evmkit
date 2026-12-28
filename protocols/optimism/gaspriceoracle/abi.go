@@ -9,8 +9,12 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// DefaultGasPriceOracleAddress is the GasPriceOracle predeploy every OP Stack chain (Optimism, Base, Unichain, Celo …) serves.
-var DefaultGasPriceOracleAddress = types.MustNewAddressFromHex("0x420000000000000000000000000000000000000F")
+var defaultGasPriceOracleAddress = types.MustNewAddressFromHex("0x420000000000000000000000000000000000000F")
+
+// DefaultGasPriceOracleAddress returns the GasPriceOracle predeploy every OP Stack chain (Optimism, Base, Unichain, Celo …) serves.
+func DefaultGasPriceOracleAddress() *types.Address {
+	return defaultGasPriceOracleAddress.Copy()
+}
 
 // Function signatures from solidity/interfaces/IGasPriceOracle.sol (optimism 773798a, GasPriceOracle 1.6.0).
 var (

@@ -15,6 +15,7 @@ import (
 )
 
 func TestConstructors(t *testing.T) {
+	ni := DefaultNodeInterfaceAddress()
 	to := types.MustNewAddressFromHex("0x000000000000000000000000000000000000dEaD")
 	data := []byte{0x01}
 	baseFee := big.NewInt(1)
@@ -32,20 +33,20 @@ func TestConstructors(t *testing.T) {
 	require.Same(t, baseFee, l1Component.BaseFee)
 	require.Same(t, l1, l1Component.L1BaseFeeEstimate)
 
-	componentsReq := NewGasEstimateComponentsRequest(DefaultNodeInterfaceAddress, to, true, data)
-	require.Same(t, DefaultNodeInterfaceAddress, componentsReq.Contract)
+	componentsReq := NewGasEstimateComponentsRequest(ni, to, true, data)
+	require.Same(t, ni, componentsReq.Contract)
 	require.Same(t, to, componentsReq.To)
 	require.True(t, componentsReq.ContractCreation)
 	require.Equal(t, data, componentsReq.Data)
 
-	l1Req := NewGasEstimateL1ComponentRequest(DefaultNodeInterfaceAddress, to, false, data)
-	require.Same(t, DefaultNodeInterfaceAddress, l1Req.Contract)
+	l1Req := NewGasEstimateL1ComponentRequest(ni, to, false, data)
+	require.Same(t, ni, l1Req.Contract)
 	require.Same(t, to, l1Req.To)
 	require.False(t, l1Req.ContractCreation)
 	require.Equal(t, data, l1Req.Data)
 
-	posterReq := NewAuthorizationPosterGasRequest(DefaultNodeInterfaceAddress, to, data, auths)
-	require.Same(t, DefaultNodeInterfaceAddress, posterReq.Contract)
+	posterReq := NewAuthorizationPosterGasRequest(ni, to, data, auths)
+	require.Same(t, ni, posterReq.Contract)
 	require.Same(t, to, posterReq.To)
 	require.Equal(t, data, posterReq.Data)
 	require.Equal(t, core.AuthorizationList(auths), posterReq.AuthorizationList)
@@ -62,21 +63,21 @@ func TestRequestsValidate(t *testing.T) {
 	}{
 		{"components nil", (*GasEstimateComponentsRequest)(nil), "invalid request: request is nil"},
 		{"components nil contract", NewGasEstimateComponentsRequest(nil, to, false, nil), "invalid request: contract is nil"},
-		{"components nil to", NewGasEstimateComponentsRequest(DefaultNodeInterfaceAddress, nil, false, nil), "invalid request: to is nil"},
-		{"components creation without to", NewGasEstimateComponentsRequest(DefaultNodeInterfaceAddress, nil, true, []byte{0x60}), ""},
-		{"components on the node interface", NewGasEstimateComponentsRequest(DefaultNodeInterfaceAddress, DefaultNodeInterfaceAddress, false, nil), "invalid request: to is the NodeInterface itself"},
-		{"components custom node interface", NewGasEstimateComponentsRequest(to, DefaultNodeInterfaceAddress, false, nil), ""},
-		{"components valid", NewGasEstimateComponentsRequest(DefaultNodeInterfaceAddress, to, false, nil), ""},
+		{"components nil to", NewGasEstimateComponentsRequest(DefaultNodeInterfaceAddress(), nil, false, nil), "invalid request: to is nil"},
+		{"components creation without to", NewGasEstimateComponentsRequest(DefaultNodeInterfaceAddress(), nil, true, []byte{0x60}), ""},
+		{"components on the node interface", NewGasEstimateComponentsRequest(DefaultNodeInterfaceAddress(), DefaultNodeInterfaceAddress(), false, nil), "invalid request: to is the NodeInterface itself"},
+		{"components custom node interface", NewGasEstimateComponentsRequest(to, DefaultNodeInterfaceAddress(), false, nil), ""},
+		{"components valid", NewGasEstimateComponentsRequest(DefaultNodeInterfaceAddress(), to, false, nil), ""},
 		{"l1 nil", (*GasEstimateL1ComponentRequest)(nil), "invalid request: request is nil"},
 		{"l1 nil contract", NewGasEstimateL1ComponentRequest(nil, to, false, nil), "invalid request: contract is nil"},
-		{"l1 nil to", NewGasEstimateL1ComponentRequest(DefaultNodeInterfaceAddress, nil, false, nil), "invalid request: to is nil"},
-		{"l1 creation without to", NewGasEstimateL1ComponentRequest(DefaultNodeInterfaceAddress, nil, true, nil), ""},
-		{"l1 valid", NewGasEstimateL1ComponentRequest(DefaultNodeInterfaceAddress, to, false, []byte{0x01}), ""},
+		{"l1 nil to", NewGasEstimateL1ComponentRequest(DefaultNodeInterfaceAddress(), nil, false, nil), "invalid request: to is nil"},
+		{"l1 creation without to", NewGasEstimateL1ComponentRequest(DefaultNodeInterfaceAddress(), nil, true, nil), ""},
+		{"l1 valid", NewGasEstimateL1ComponentRequest(DefaultNodeInterfaceAddress(), to, false, []byte{0x01}), ""},
 		{"poster nil", (*AuthorizationPosterGasRequest)(nil), "invalid request: request is nil"},
 		{"poster nil contract", NewAuthorizationPosterGasRequest(nil, to, nil, auths), "invalid request: contract is nil"},
-		{"poster nil to", NewAuthorizationPosterGasRequest(DefaultNodeInterfaceAddress, nil, nil, auths), "invalid request: to is nil"},
-		{"poster empty list", NewAuthorizationPosterGasRequest(DefaultNodeInterfaceAddress, to, nil, nil), "invalid request: authorizationList is empty"},
-		{"poster valid", NewAuthorizationPosterGasRequest(DefaultNodeInterfaceAddress, to, nil, auths), ""},
+		{"poster nil to", NewAuthorizationPosterGasRequest(DefaultNodeInterfaceAddress(), nil, nil, auths), "invalid request: to is nil"},
+		{"poster empty list", NewAuthorizationPosterGasRequest(DefaultNodeInterfaceAddress(), to, nil, nil), "invalid request: authorizationList is empty"},
+		{"poster valid", NewAuthorizationPosterGasRequest(DefaultNodeInterfaceAddress(), to, nil, auths), ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			err := tc.req.Validate()
@@ -117,37 +118,37 @@ func TestRestOfNodeInterfaceRequestsValidate(t *testing.T) {
 	}{
 		{"retryable nil", (*EstimateRetryableTicketRequest)(nil), "invalid request: request is nil"},
 		{"retryable nil contract", NewEstimateRetryableTicketRequest(nil, a, one, a, one, a, a, nil), "invalid request: contract is nil"},
-		{"retryable nil sender", NewEstimateRetryableTicketRequest(DefaultNodeInterfaceAddress, nil, one, a, one, a, a, nil), "invalid request: sender is nil"},
-		{"retryable nil deposit", NewEstimateRetryableTicketRequest(DefaultNodeInterfaceAddress, a, nil, a, one, a, a, nil), "invalid request: deposit is nil"},
-		{"retryable nil l2CallValue", NewEstimateRetryableTicketRequest(DefaultNodeInterfaceAddress, a, one, a, nil, a, a, nil), "invalid request: l2CallValue is nil"},
-		{"retryable nil excess refund", NewEstimateRetryableTicketRequest(DefaultNodeInterfaceAddress, a, one, a, one, nil, a, nil), "invalid request: excessFeeRefundAddress is nil"},
-		{"retryable nil call value refund", NewEstimateRetryableTicketRequest(DefaultNodeInterfaceAddress, a, one, a, one, a, nil, nil), "invalid request: callValueRefundAddress is nil"},
-		{"retryable creation", NewEstimateRetryableTicketRequest(DefaultNodeInterfaceAddress, a, one, nil, one, a, a, []byte{0x60}), ""},
+		{"retryable nil sender", NewEstimateRetryableTicketRequest(DefaultNodeInterfaceAddress(), nil, one, a, one, a, a, nil), "invalid request: sender is nil"},
+		{"retryable nil deposit", NewEstimateRetryableTicketRequest(DefaultNodeInterfaceAddress(), a, nil, a, one, a, a, nil), "invalid request: deposit is nil"},
+		{"retryable nil l2CallValue", NewEstimateRetryableTicketRequest(DefaultNodeInterfaceAddress(), a, one, a, nil, a, a, nil), "invalid request: l2CallValue is nil"},
+		{"retryable nil excess refund", NewEstimateRetryableTicketRequest(DefaultNodeInterfaceAddress(), a, one, a, one, nil, a, nil), "invalid request: excessFeeRefundAddress is nil"},
+		{"retryable nil call value refund", NewEstimateRetryableTicketRequest(DefaultNodeInterfaceAddress(), a, one, a, one, a, nil, nil), "invalid request: callValueRefundAddress is nil"},
+		{"retryable creation", NewEstimateRetryableTicketRequest(DefaultNodeInterfaceAddress(), a, one, nil, one, a, a, []byte{0x60}), ""},
 		{"outbox nil", (*ConstructOutboxProofRequest)(nil), "invalid request: request is nil"},
 		{"outbox nil contract", NewConstructOutboxProofRequest(nil, 2, 1), "invalid request: contract is nil"},
-		{"outbox leaf at size", NewConstructOutboxProofRequest(DefaultNodeInterfaceAddress, 2, 2), "invalid request: leaf 2 is not below size 2"},
-		{"outbox empty accumulator", NewConstructOutboxProofRequest(DefaultNodeInterfaceAddress, 0, 0), "invalid request: leaf 0 is not below size 0"},
-		{"outbox valid", NewConstructOutboxProofRequest(DefaultNodeInterfaceAddress, 2, 1), ""},
+		{"outbox leaf at size", NewConstructOutboxProofRequest(DefaultNodeInterfaceAddress(), 2, 2), "invalid request: leaf 2 is not below size 2"},
+		{"outbox empty accumulator", NewConstructOutboxProofRequest(DefaultNodeInterfaceAddress(), 0, 0), "invalid request: leaf 0 is not below size 0"},
+		{"outbox valid", NewConstructOutboxProofRequest(DefaultNodeInterfaceAddress(), 2, 1), ""},
 		{"batch nil", (*FindBatchContainingBlockRequest)(nil), "invalid request: request is nil"},
 		{"batch nil contract", NewFindBatchContainingBlockRequest(nil, 1), "invalid request: contract is nil"},
-		{"batch valid", NewFindBatchContainingBlockRequest(DefaultNodeInterfaceAddress, 0), ""},
+		{"batch valid", NewFindBatchContainingBlockRequest(DefaultNodeInterfaceAddress(), 0), ""},
 		{"confirmations nil", (*GetL1ConfirmationsRequest)(nil), "invalid request: request is nil"},
 		{"confirmations nil contract", NewGetL1ConfirmationsRequest(nil, hash), "invalid request: contract is nil"},
-		{"confirmations nil hash", NewGetL1ConfirmationsRequest(DefaultNodeInterfaceAddress, nil), "invalid request: blockHash is nil"},
-		{"confirmations valid", NewGetL1ConfirmationsRequest(DefaultNodeInterfaceAddress, hash), ""},
+		{"confirmations nil hash", NewGetL1ConfirmationsRequest(DefaultNodeInterfaceAddress(), nil), "invalid request: blockHash is nil"},
+		{"confirmations valid", NewGetL1ConfirmationsRequest(DefaultNodeInterfaceAddress(), hash), ""},
 		{"legacy nil", (*LegacyLookupMessageBatchProofRequest)(nil), "invalid request: request is nil"},
 		{"legacy nil contract", NewLegacyLookupMessageBatchProofRequest(nil, one, 0), "invalid request: contract is nil"},
-		{"legacy nil batch", NewLegacyLookupMessageBatchProofRequest(DefaultNodeInterfaceAddress, nil, 0), "invalid request: batchNum is nil"},
-		{"legacy valid", NewLegacyLookupMessageBatchProofRequest(DefaultNodeInterfaceAddress, one, 0), ""},
+		{"legacy nil batch", NewLegacyLookupMessageBatchProofRequest(DefaultNodeInterfaceAddress(), nil, 0), "invalid request: batchNum is nil"},
+		{"legacy valid", NewLegacyLookupMessageBatchProofRequest(DefaultNodeInterfaceAddress(), one, 0), ""},
 		{"genesis nil", (*NitroGenesisBlockRequest)(nil), "invalid request: request is nil"},
 		{"genesis nil contract", NewNitroGenesisBlockRequest(nil), "invalid request: contract is nil"},
-		{"genesis valid", NewNitroGenesisBlockRequest(DefaultNodeInterfaceAddress), ""},
+		{"genesis valid", NewNitroGenesisBlockRequest(DefaultNodeInterfaceAddress()), ""},
 		{"l1 num nil", (*BlockL1NumRequest)(nil), "invalid request: request is nil"},
 		{"l1 num nil contract", NewBlockL1NumRequest(nil, 1), "invalid request: contract is nil"},
-		{"l1 num valid", NewBlockL1NumRequest(DefaultNodeInterfaceAddress, 1), ""},
+		{"l1 num valid", NewBlockL1NumRequest(DefaultNodeInterfaceAddress(), 1), ""},
 		{"range nil", (*L2BlockRangeForL1Request)(nil), "invalid request: request is nil"},
 		{"range nil contract", NewL2BlockRangeForL1Request(nil, 1), "invalid request: contract is nil"},
-		{"range valid", NewL2BlockRangeForL1Request(DefaultNodeInterfaceAddress, 1), ""},
+		{"range valid", NewL2BlockRangeForL1Request(DefaultNodeInterfaceAddress(), 1), ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			err := tc.req.Validate()
@@ -162,6 +163,7 @@ func TestRestOfNodeInterfaceRequestsValidate(t *testing.T) {
 }
 
 func TestRestOfNodeInterfaceConstructors(t *testing.T) {
+	ni := DefaultNodeInterfaceAddress()
 	send := types.NewHashFromBytes([]byte{0x01})
 	root := types.NewHashFromBytes([]byte{0x02})
 	proof := []types.Hash{*send}
@@ -185,25 +187,25 @@ func TestRestOfNodeInterfaceConstructors(t *testing.T) {
 	require.Equal(t, uint64(7), r.FirstBlock)
 	require.Equal(t, uint64(9), r.LastBlock)
 
-	retryable := NewEstimateRetryableTicketRequest(DefaultNodeInterfaceAddress, sender, big.NewInt(1), dest, big.NewInt(2), sender, dest, []byte{0x01})
-	require.Same(t, DefaultNodeInterfaceAddress, retryable.Contract)
+	retryable := NewEstimateRetryableTicketRequest(ni, sender, big.NewInt(1), dest, big.NewInt(2), sender, dest, []byte{0x01})
+	require.Same(t, ni, retryable.Contract)
 	require.Same(t, sender, retryable.Sender)
 	require.Same(t, dest, retryable.To)
 	require.Same(t, sender, retryable.ExcessFeeRefundAddress)
 	require.Same(t, dest, retryable.CallValueRefundAddress)
 	require.Equal(t, []byte{0x01}, retryable.Data)
 
-	outboxReq := NewConstructOutboxProofRequest(DefaultNodeInterfaceAddress, 5, 4)
+	outboxReq := NewConstructOutboxProofRequest(ni, 5, 4)
 	require.Equal(t, uint64(5), outboxReq.Size)
 	require.Equal(t, uint64(4), outboxReq.Leaf)
-	require.Equal(t, uint64(8), NewFindBatchContainingBlockRequest(DefaultNodeInterfaceAddress, 8).BlockNum)
-	require.Same(t, send, NewGetL1ConfirmationsRequest(DefaultNodeInterfaceAddress, send).BlockHash)
-	legacyReq := NewLegacyLookupMessageBatchProofRequest(DefaultNodeInterfaceAddress, path, 3)
+	require.Equal(t, uint64(8), NewFindBatchContainingBlockRequest(ni, 8).BlockNum)
+	require.Same(t, send, NewGetL1ConfirmationsRequest(ni, send).BlockHash)
+	legacyReq := NewLegacyLookupMessageBatchProofRequest(ni, path, 3)
 	require.Same(t, path, legacyReq.BatchNum)
 	require.Equal(t, uint64(3), legacyReq.Index)
-	require.Same(t, DefaultNodeInterfaceAddress, NewNitroGenesisBlockRequest(DefaultNodeInterfaceAddress).Contract)
-	require.Equal(t, uint64(11), NewBlockL1NumRequest(DefaultNodeInterfaceAddress, 11).L2BlockNum)
-	require.Equal(t, uint64(12), NewL2BlockRangeForL1Request(DefaultNodeInterfaceAddress, 12).BlockNum)
+	require.Same(t, ni, NewNitroGenesisBlockRequest(ni).Contract)
+	require.Equal(t, uint64(11), NewBlockL1NumRequest(ni, 11).L2BlockNum)
+	require.Equal(t, uint64(12), NewL2BlockRangeForL1Request(ni, 12).BlockNum)
 }
 
 func TestDecodeReceiptFields(t *testing.T) {

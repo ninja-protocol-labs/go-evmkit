@@ -1134,3 +1134,9 @@ func TestRequestsRejectOutOfRangeNumbers(t *testing.T) {
 		require.NoError(t, tc.req(top).Validate(), "%T %s", tc.req(top), tc.name)
 	}
 }
+
+func TestConstantsReturnCopies(t *testing.T) {
+	defaultPermit2AddressCopy := DefaultPermit2Address()
+	*defaultPermit2AddressCopy = types.Address{}
+	require.NotEqual(t, defaultPermit2AddressCopy.String(), DefaultPermit2Address().String())
+}

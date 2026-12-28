@@ -8,6 +8,7 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
@@ -28,7 +29,7 @@ func TestSelectorsMatchGasPriceOracle(t *testing.T) {
 		require.Equal(t, tc.selector, encoding.Hex.EncodePrefixed(tc.fn.SelectorBytes()))
 		require.Equal(t, core.Keccak256([]byte(tc.signature)).Bytes()[:4], tc.fn.SelectorBytes())
 	}
-	require.Equal(t, "0x420000000000000000000000000000000000000f", encoding.Hex.EncodePrefixed(DefaultGasPriceOracleAddress.Bytes()))
+	require.Equal(t, "0x420000000000000000000000000000000000000f", encoding.Hex.EncodePrefixed(DefaultGasPriceOracleAddress().Bytes()))
 }
 
 func TestEncodeCallsMatchCast(t *testing.T) {
@@ -117,4 +118,10 @@ func TestDecodeRejectsShortReturnData(t *testing.T) {
 		_, err = decode(make([]byte, 31))
 		require.ErrorContains(t, err, name)
 	}
+}
+
+func TestConstantsReturnCopies(t *testing.T) {
+	defaultGasPriceOracleAddressCopy := DefaultGasPriceOracleAddress()
+	*defaultGasPriceOracleAddressCopy = types.Address{}
+	require.NotEqual(t, defaultGasPriceOracleAddressCopy.String(), DefaultGasPriceOracleAddress().String())
 }

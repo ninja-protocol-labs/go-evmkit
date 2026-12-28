@@ -29,13 +29,13 @@ func TestSlotGettersReadStorage(t *testing.T) {
 		slot [32]byte
 		call func(e *ERC1967) (*types.Address, error)
 	}{
-		{"implementation", ImplementationSlot, func(e *ERC1967) (*types.Address, error) {
+		{"implementation", ImplementationSlot(), func(e *ERC1967) (*types.Address, error) {
 			return e.GetImplementation(t.Context(), bind.NewCallOptions().WithBlock("0x1b4"), NewGetImplementationRequest(proxy))
 		}},
-		{"admin", AdminSlot, func(e *ERC1967) (*types.Address, error) {
+		{"admin", AdminSlot(), func(e *ERC1967) (*types.Address, error) {
 			return e.GetAdmin(t.Context(), bind.NewCallOptions().WithBlock("0x1b4"), NewGetAdminRequest(proxy))
 		}},
-		{"beacon", BeaconSlot, func(e *ERC1967) (*types.Address, error) {
+		{"beacon", BeaconSlot(), func(e *ERC1967) (*types.Address, error) {
 			return e.GetBeacon(t.Context(), bind.NewCallOptions().WithBlock("0x1b4"), NewGetBeaconRequest(proxy))
 		}},
 	} {
@@ -160,7 +160,7 @@ func TestBeaconImplementationNotBeacon(t *testing.T) {
 
 func TestProxiableUUID(t *testing.T) {
 	contract := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
-	result, err := proxiableUUIDFn.EncodeReturn(ImplementationSlot[:])
+	result, err := proxiableUUIDFn.EncodeReturn(implementationSlot[:])
 	require.NoError(t, err)
 
 	c := mocks.NewClient(t)
@@ -173,7 +173,7 @@ func TestProxiableUUID(t *testing.T) {
 
 	got, err := NewERC1967Reader(c).ProxiableUUID(t.Context(), nil, NewProxiableUUIDRequest(contract))
 	require.NoError(t, err)
-	require.Equal(t, ImplementationSlot[:], got.Bytes())
+	require.Equal(t, implementationSlot[:], got.Bytes())
 }
 
 func TestProxiableUUIDOnUUPSProxyIsNotImplemented(t *testing.T) {

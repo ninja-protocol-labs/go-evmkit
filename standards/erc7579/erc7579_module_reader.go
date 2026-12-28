@@ -78,7 +78,7 @@ func (r *ERC7579ModuleReader) IsValidSignatureWithSender(ctx context.Context, op
 	if err != nil {
 		return false, fmt.Errorf("erc7579: isValidSignatureWithSender: %w", err)
 	}
-	return magic == erc1271.MagicValue, nil
+	return magic == erc1271.MagicValue(), nil
 }
 
 // CallOnInstall simulates onInstall(data) with opts.From as the installing account.

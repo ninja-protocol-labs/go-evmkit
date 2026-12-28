@@ -86,5 +86,5 @@ func (r *ERC6551AccountReader) IsValidSigner(ctx context.Context, opts *bind.Cal
 	if err != nil {
 		return false, fmt.Errorf("erc6551: isValidSigner: %w", err)
 	}
-	return magic == ValidSignerMagic, nil
+	return magic == validSignerMagic, nil
 }

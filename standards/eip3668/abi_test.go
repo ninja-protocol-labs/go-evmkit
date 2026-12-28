@@ -15,8 +15,8 @@ import (
 
 func TestOffchainLookupSelector(t *testing.T) {
 	require.Equal(t, "OffchainLookup(address,string[],bytes,bytes4,bytes)", offchainLookupErr.Signature())
-	require.Equal(t, [4]byte(offchainLookupErr.Selector()), OffchainLookupSelector)
-	require.Equal(t, "0x556f1830", encoding.Hex.EncodePrefixed(OffchainLookupSelector[:]))
+	require.Equal(t, [4]byte(offchainLookupErr.Selector()), OffchainLookupSelector())
+	require.Equal(t, "0x556f1830", encoding.Hex.EncodePrefixed(offchainLookupSelector[:]))
 }
 
 func TestNewOffchainLookup(t *testing.T) {
@@ -100,4 +100,10 @@ func TestOffchainLookupFromError(t *testing.T) {
 		require.False(t, ok, "%v", err)
 		require.Nil(t, lookup)
 	}
+}
+
+func TestConstantsReturnCopies(t *testing.T) {
+	offchainLookupSelectorCopy := OffchainLookupSelector()
+	offchainLookupSelectorCopy[0] ^= 0xff
+	require.NotEqual(t, offchainLookupSelectorCopy, OffchainLookupSelector())
 }

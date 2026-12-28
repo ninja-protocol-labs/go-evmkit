@@ -35,8 +35,12 @@ var (
 	IContractNamerID                     = erc165.InterfaceID{0x6f, 0x3f, 0xf7, 0x26}
 )
 
-// ResolveMulticallFeature is ResolverFeatures.RESOLVE_MULTICALL, the only feature supportsFeature reports.
-var ResolveMulticallFeature = [4]byte{0x96, 0xb6, 0x2d, 0xb8}
+var resolveMulticallFeature = [4]byte{0x96, 0xb6, 0x2d, 0xb8}
+
+// ResolveMulticallFeature returns ResolverFeatures.RESOLVE_MULTICALL, the only feature supportsFeature reports.
+func ResolveMulticallFeature() [4]byte {
+	return resolveMulticallFeature
+}
 
 // PermissionedResolverLib nybbles for enhancedaccesscontrol.RoleBitmap, where admin roles sit 32 nybbles above their role.
 const (

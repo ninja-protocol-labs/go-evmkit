@@ -259,7 +259,7 @@ func (s *ERC3009Suite) Test01DomainAndERC20SurfaceArePromoted() {
 	s.T().Logf("ERC3009 Test01DomainAndERC20SurfaceArePromoted Result")
 	s.T().Logf("\tToken %s: name %q, symbol %q, decimals %d, totalSupply %s", s.token, name, symbol, decimals, totalSupply)
 	s.T().Logf("\tDomain: fields 0x%02x, version %q, chainId %s, verifyingContract %s, separator %s", reported.Fields, s.domain.Version, s.domain.ChainID, s.domain.VerifyingContract, separator)
-	s.T().Logf("\tTypehashes: Transfer %s, Receive %s, Cancel %s", TransferWithAuthorizationTypehash, ReceiveWithAuthorizationTypehash, CancelAuthorizationTypehash)
+	s.T().Logf("\tTypehashes: Transfer %s, Receive %s, Cancel %s", TransferWithAuthorizationTypehash(), ReceiveWithAuthorizationTypehash(), CancelAuthorizationTypehash())
 }
 
 func (s *ERC3009Suite) Test02RelayerSubmitsTransferWithAuthorization() {

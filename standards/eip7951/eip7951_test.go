@@ -86,7 +86,7 @@ func (s *EIP7951Suite) SetupSuite() {
 	s.p256, err = secp256r1.GeneratePrivateKey()
 	s.Require().NoError(err)
 
-	s.T().Logf("SetupSuite: fresh secp256r1 key %s; P256VERIFY at %s", s.p256.PublicKey(), Address)
+	s.T().Logf("SetupSuite: fresh secp256r1 key %s; P256VERIFY at %s", s.p256.PublicKey(), Address())
 }
 
 func (s *EIP7951Suite) TearDownSuite() {
@@ -113,7 +113,7 @@ func (s *EIP7951Suite) Test01ChainSupportsP256Verify() {
 	s.Require().True(supported)
 
 	var code string
-	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetCode("code", Address.String(), rpc.BlockTagLatest, &code)))
+	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHGetCode("code", Address().String(), rpc.BlockTagLatest, &code)))
 	s.Require().Equal("0x", code, "a precompile has no code, so detection must verify a known vector")
 
 	s.T().Logf("EIP7951 Test01ChainSupportsP256Verify Result")
@@ -218,7 +218,7 @@ func (s *EIP7951Suite) Test05OutOfRangeInputsFailWithoutReverting() {
 	s.Require().NoError(err)
 	s.Require().False(orderSValid)
 	modulusX := *in
-	modulusX.X = FieldModulus
+	modulusX.X = FieldModulus()
 	modulusXValid, err := s.eip7951.Verify(s.ctx, nil, NewVerifyRequest(&modulusX))
 	s.Require().NoError(err)
 	s.Require().False(modulusXValid)
@@ -241,16 +241,16 @@ func (s *EIP7951Suite) Test06WrongLengthsReturnEmpty() {
 	valid, err := encoding.Hex.Decode(supportInput)
 	s.Require().NoError(err)
 
-	empty, err := bind.Call(s.ctx, s.client, nil, Address, []byte{})
+	empty, err := bind.Call(s.ctx, s.client, nil, Address(), []byte{})
 	s.Require().NoError(err)
 	s.Require().Empty(empty)
-	short, err := bind.Call(s.ctx, s.client, nil, Address, valid[:InputLength-1])
+	short, err := bind.Call(s.ctx, s.client, nil, Address(), valid[:InputLength-1])
 	s.Require().NoError(err)
 	s.Require().Empty(short)
-	long, err := bind.Call(s.ctx, s.client, nil, Address, append(append([]byte{}, valid...), 0x00))
+	long, err := bind.Call(s.ctx, s.client, nil, Address(), append(append([]byte{}, valid...), 0x00))
 	s.Require().NoError(err)
 	s.Require().Empty(long, "a valid vector with one trailing byte still fails")
-	exact, err := bind.Call(s.ctx, s.client, nil, Address, valid)
+	exact, err := bind.Call(s.ctx, s.client, nil, Address(), valid)
 	s.Require().NoError(err)
 	exactValid, err := DecodeVerify(exact)
 	s.Require().NoError(err)
@@ -278,7 +278,7 @@ func (s *EIP7951Suite) Test07EverySpecVectorMatchesOnchain() {
 		s.Require().NoError(err, v.Name)
 		in, err := DecodeInput(data)
 		s.Require().NoError(err, v.Name)
-		calls = append(calls, multicall3.NewCall3(Address, true, data))
+		calls = append(calls, multicall3.NewCall3(Address(), true, data))
 		inputs = append(inputs, in)
 	}
 
@@ -372,7 +372,7 @@ func (s *EIP7951Suite) Test09TransactionToThePrecompileSucceeds() {
 	in, err := NewInput(hash, sig, s.p256.PublicKey())
 	s.Require().NoError(err)
 
-	txCfg := tx.NewDynamicFeeTxConfigurator(s.from, Address, big.NewInt(0), in.Encode()).WithGasLimitBuffer(s.LimitBuffer)
+	txCfg := tx.NewDynamicFeeTxConfigurator(s.from, Address(), big.NewInt(0), in.Encode()).WithGasLimitBuffer(s.LimitBuffer)
 	txHash, err := tx.Submit(s.ctx, s.client, tx.NewDynamicFeeTxBuilder(), txCfg, s.key)
 	s.Require().NoError(err)
 	receipt, err := tx.WaitForReceipt(s.ctx, s.client, txHash, s.ReceiptPollInterval, s.ReceiptTimeout)

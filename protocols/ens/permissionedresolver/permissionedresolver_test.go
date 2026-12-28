@@ -206,7 +206,7 @@ func (s *PermissionedResolverSuite) Test01DeployedProxyReportsItsSurface() {
 	namer, err := s.resolver.IsContractNamer(s.ctx, nil, NewNamerRequest(s.contract, s.from))
 	s.Require().NoError(err)
 	s.Require().False(namer, "initialize did not grant ROLE_CAN_NAME")
-	feature, err := s.resolver.SupportsFeature(s.ctx, nil, NewFeatureRequest(s.contract, ResolveMulticallFeature))
+	feature, err := s.resolver.SupportsFeature(s.ctx, nil, NewFeatureRequest(s.contract, ResolveMulticallFeature()))
 	s.Require().NoError(err)
 	s.Require().True(feature)
 	feature, err = s.resolver.SupportsFeature(s.ctx, nil, NewFeatureRequest(s.contract, [4]byte{0x86, 0xfb, 0x8d, 0xa8}))

@@ -27,8 +27,12 @@ var errReason = abi.NewError("Error", abi.NewTypes(abi.String))
 // InterfaceID is IERC4494's ERC-165 id, permit ^ nonces ^ DOMAIN_SEPARATOR.
 var InterfaceID = erc165.InterfaceID{0x56, 0x04, 0xe2, 0x25}
 
-// PermitTypehash is keccak256 of the Permit type string.
-var PermitTypehash = core.Keccak256([]byte("Permit(address spender,uint256 tokenId,uint256 nonce,uint256 deadline)"))
+var permitTypehash = core.Keccak256([]byte("Permit(address spender,uint256 tokenId,uint256 nonce,uint256 deadline)"))
+
+// PermitTypehash returns keccak256 of the Permit type string.
+func PermitTypehash() *types.Hash {
+	return permitTypehash.Copy()
+}
 
 // ErrExpiredPermit, etc. match the reference implementation's revert reasons, since the spec defines no errors.
 var (

@@ -282,7 +282,7 @@ func (s *CaliburSuite) Test02FeePayerRunsTokenLifecycle() {
 		*erc7821.NewCall(batchToken, nil, approveData),
 		*erc7821.NewCall(batchToken, nil, transferData),
 		*erc7821.NewCall(batchToken, nil, burnData),
-	}, true), nonce, RootKeyHash, s.from, big.NewInt(time.Now().Add(time.Hour).Unix()))
+	}, true), nonce, RootKeyHash(), s.from, big.NewInt(time.Now().Add(time.Hour).Unix()))
 	sig, err := signedCall.Sign(NewCaliburDomain(s.ChainID, authority, s.calibur, 0), authorityKey)
 	s.Require().NoError(err)
 	wrapped, err := WrapSignature(sig.LegacyBytes(), nil)
@@ -385,7 +385,7 @@ func (s *CaliburSuite) Test03SignedBatchCannotBeReplayed() {
 	s.Require().NoError(err)
 	nonce, err := PackNonce(big.NewInt(0), 0)
 	s.Require().NoError(err)
-	signedCall := NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{*erc7821.NewCall(s.token, nil, approveData)}, true), nonce, RootKeyHash, nil, nil)
+	signedCall := NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{*erc7821.NewCall(s.token, nil, approveData)}, true), nonce, RootKeyHash(), nil, nil)
 	sig, err := signedCall.Sign(NewCaliburDomain(s.ChainID, authority, s.calibur, 0), authorityKey)
 	s.Require().NoError(err)
 	wrapped, err := WrapSignature(sig.LegacyBytes(), nil)
@@ -432,7 +432,7 @@ func (s *CaliburSuite) Test04AcceptsBatchForNamedExecutor() {
 	approveData, err := erc20.EncodeApprove(s.spender, big.NewInt(1))
 	s.Require().NoError(err)
 	signer := authorityKey
-	signedCall := NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{*erc7821.NewCall(s.token, nil, approveData)}, true), big.NewInt(0), RootKeyHash, s.from, big.NewInt(time.Now().Add(time.Hour).Unix()))
+	signedCall := NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{*erc7821.NewCall(s.token, nil, approveData)}, true), big.NewInt(0), RootKeyHash(), s.from, big.NewInt(time.Now().Add(time.Hour).Unix()))
 	sig, err := signedCall.Sign(NewCaliburDomain(s.ChainID, authority, s.calibur, 0), signer)
 	s.Require().NoError(err)
 	wrapped, err := WrapSignature(sig.LegacyBytes(), nil)
@@ -455,7 +455,7 @@ func (s *CaliburSuite) Test05RejectsOtherSigner() {
 	s.Require().NoError(err)
 	signer, err := types.GeneratePrivateKey()
 	s.Require().NoError(err)
-	signedCall := NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{*erc7821.NewCall(s.token, nil, approveData)}, true), big.NewInt(0), RootKeyHash, nil, nil)
+	signedCall := NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{*erc7821.NewCall(s.token, nil, approveData)}, true), big.NewInt(0), RootKeyHash(), nil, nil)
 	sig, err := signedCall.Sign(NewCaliburDomain(s.ChainID, authority, s.calibur, 0), signer)
 	s.Require().NoError(err)
 	wrapped, err := WrapSignature(sig.LegacyBytes(), nil)
@@ -477,7 +477,7 @@ func (s *CaliburSuite) Test06RejectsOtherExecutor() {
 	approveData, err := erc20.EncodeApprove(s.spender, big.NewInt(1))
 	s.Require().NoError(err)
 	signer := authorityKey
-	signedCall := NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{*erc7821.NewCall(s.token, nil, approveData)}, true), big.NewInt(0), RootKeyHash, s.recipient, nil)
+	signedCall := NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{*erc7821.NewCall(s.token, nil, approveData)}, true), big.NewInt(0), RootKeyHash(), s.recipient, nil)
 	sig, err := signedCall.Sign(NewCaliburDomain(s.ChainID, authority, s.calibur, 0), signer)
 	s.Require().NoError(err)
 	wrapped, err := WrapSignature(sig.LegacyBytes(), nil)
@@ -499,7 +499,7 @@ func (s *CaliburSuite) Test07RejectsExpiredBatch() {
 	approveData, err := erc20.EncodeApprove(s.spender, big.NewInt(1))
 	s.Require().NoError(err)
 	signer := authorityKey
-	signedCall := NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{*erc7821.NewCall(s.token, nil, approveData)}, true), big.NewInt(0), RootKeyHash, nil, big.NewInt(1))
+	signedCall := NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{*erc7821.NewCall(s.token, nil, approveData)}, true), big.NewInt(0), RootKeyHash(), nil, big.NewInt(1))
 	sig, err := signedCall.Sign(NewCaliburDomain(s.ChainID, authority, s.calibur, 0), signer)
 	s.Require().NoError(err)
 	wrapped, err := WrapSignature(sig.LegacyBytes(), nil)
@@ -521,7 +521,7 @@ func (s *CaliburSuite) Test08RejectsFutureNonce() {
 	approveData, err := erc20.EncodeApprove(s.spender, big.NewInt(1))
 	s.Require().NoError(err)
 	signer := authorityKey
-	signedCall := NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{*erc7821.NewCall(s.token, nil, approveData)}, true), big.NewInt(1), RootKeyHash, nil, nil)
+	signedCall := NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{*erc7821.NewCall(s.token, nil, approveData)}, true), big.NewInt(1), RootKeyHash(), nil, nil)
 	sig, err := signedCall.Sign(NewCaliburDomain(s.ChainID, authority, s.calibur, 0), signer)
 	s.Require().NoError(err)
 	wrapped, err := WrapSignature(sig.LegacyBytes(), nil)
@@ -543,7 +543,7 @@ func (s *CaliburSuite) Test09RejectsCallsChangedAfterSigning() {
 	approveData, err := erc20.EncodeApprove(s.spender, big.NewInt(1))
 	s.Require().NoError(err)
 	signer := authorityKey
-	signedCall := NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{*erc7821.NewCall(s.token, nil, approveData)}, true), big.NewInt(0), RootKeyHash, nil, nil)
+	signedCall := NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{*erc7821.NewCall(s.token, nil, approveData)}, true), big.NewInt(0), RootKeyHash(), nil, nil)
 	sig, err := signedCall.Sign(NewCaliburDomain(s.ChainID, authority, s.calibur, 0), signer)
 	s.Require().NoError(err)
 	wrapped, err := WrapSignature(sig.LegacyBytes(), nil)
@@ -570,7 +570,7 @@ func (s *CaliburSuite) Test10InnerRevertUnwrapsToTokenError() {
 	signer := authorityKey
 	transferData, err := erc20.EncodeTransfer(s.recipient, big.NewInt(1))
 	s.Require().NoError(err)
-	signedCall := NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{*erc7821.NewCall(s.token, nil, approveData), *erc7821.NewCall(s.token, nil, transferData)}, true), big.NewInt(0), RootKeyHash, nil, nil)
+	signedCall := NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{*erc7821.NewCall(s.token, nil, approveData), *erc7821.NewCall(s.token, nil, transferData)}, true), big.NewInt(0), RootKeyHash(), nil, nil)
 	sig, err := signedCall.Sign(NewCaliburDomain(s.ChainID, authority, s.calibur, 0), signer)
 	s.Require().NoError(err)
 	wrapped, err := WrapSignature(sig.LegacyBytes(), nil)
@@ -629,13 +629,13 @@ func (s *CaliburSuite) Test12ERC7821SurfaceIsPromoted() {
 	opts := bind.NewCallOptions().WithStateOverride(override)
 
 	var client ICalibur = New(s.client)
-	batch, err := client.SupportsExecutionMode(s.T().Context(), opts, erc7821.NewSupportsExecutionModeRequest(authority, erc7821.ModeBatch))
+	batch, err := client.SupportsExecutionMode(s.T().Context(), opts, erc7821.NewSupportsExecutionModeRequest(authority, erc7821.ModeBatch()))
 	s.Require().NoError(err)
 	s.Require().True(batch)
-	withOpData, err := client.SupportsExecutionMode(s.T().Context(), opts, erc7821.NewSupportsExecutionModeRequest(authority, erc7821.ModeBatchWithOpData))
+	withOpData, err := client.SupportsExecutionMode(s.T().Context(), opts, erc7821.NewSupportsExecutionModeRequest(authority, erc7821.ModeBatchWithOpData()))
 	s.Require().NoError(err)
 	s.Require().False(withOpData)
-	batchOfBatches, err := client.SupportsExecutionMode(s.T().Context(), opts, erc7821.NewSupportsExecutionModeRequest(authority, erc7821.ModeBatchOfBatches))
+	batchOfBatches, err := client.SupportsExecutionMode(s.T().Context(), opts, erc7821.NewSupportsExecutionModeRequest(authority, erc7821.ModeBatchOfBatches()))
 	s.Require().NoError(err)
 	s.Require().False(batchOfBatches)
 
@@ -644,11 +644,11 @@ func (s *CaliburSuite) Test12ERC7821SurfaceIsPromoted() {
 	executionData, err := erc7821.EncodeExecutionData([]erc7821.Call{*erc7821.NewCall(s.token, nil, balanceOfData)})
 	s.Require().NoError(err)
 	selfOpts := bind.NewCallOptions().WithFrom(authority).WithStateOverride(override)
-	s.Require().NoError(client.CallExecute(s.T().Context(), selfOpts, erc7821.NewExecuteRequest(authority, erc7821.ModeBatch, executionData)))
+	s.Require().NoError(client.CallExecute(s.T().Context(), selfOpts, erc7821.NewExecuteRequest(authority, erc7821.ModeBatch(), executionData)))
 
 	opDataExecution, err := erc7821.EncodeExecutionDataWithOpData([]erc7821.Call{*erc7821.NewCall(s.token, nil, balanceOfData)}, []byte{0x01})
 	s.Require().NoError(err)
-	err = client.CallExecute(s.T().Context(), selfOpts, erc7821.NewExecuteRequest(authority, erc7821.ModeBatchWithOpData, opDataExecution))
+	err = client.CallExecute(s.T().Context(), selfOpts, erc7821.NewExecuteRequest(authority, erc7821.ModeBatchWithOpData(), opDataExecution))
 	s.Require().ErrorIs(err, erc7821.ErrUnsupportedExecutionMode)
 
 	s.T().Logf("Calibur Test12ERC7821SurfaceIsPromoted Result")

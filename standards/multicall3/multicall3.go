@@ -8,8 +8,12 @@ import (
 
 var _ IMulticall3 = (*Multicall3)(nil)
 
-// DefaultMulticall3Address is the address Multicall3 is conventionally deployed at on most EVM chains (https://github.com/mds1/multicall).
-var DefaultMulticall3Address = types.MustNewAddressFromHex("0xcA11bde05977b3631167028862bE2a173976CA11")
+var defaultMulticall3Address = types.MustNewAddressFromHex("0xcA11bde05977b3631167028862bE2a173976CA11")
+
+// DefaultMulticall3Address returns the address Multicall3 is conventionally deployed at on most EVM chains (https://github.com/mds1/multicall).
+func DefaultMulticall3Address() *types.Address {
+	return defaultMulticall3Address.Copy()
+}
 
 // IMulticall3 mirrors IMulticall3.sol.
 type IMulticall3 interface {

@@ -360,6 +360,74 @@ func TestMetadataBatchesThroughMulticall(t *testing.T) {
 	require.Zero(t, big.NewInt(1_000_000).Cmp(m.TotalSupply))
 }
 
+func TestBalanceBatchesKeepRowOrderWhenRowsFail(t *testing.T) {
+	multicall := types.MustNewAddressFromHex("0xca11bde05977b3631167028862be2a173976ca11")
+	account := types.MustNewAddressFromHex("0x6667c8dc9fbfec411e7c1ee2b24de960149f930f")
+	other := types.MustNewAddressFromHex("0xba12222222228d8ba445958a75a0704d566bf2c8")
+	tokens := []types.Address{
+		*types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"),
+		*types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222"),
+		*types.MustNewAddressFromHex("0x3333333333333333333333333333333333333333"),
+		*types.MustNewAddressFromHex("0x4444444444444444444444444444444444444444"),
+	}
+	accounts := []types.Address{*account, *other, *account, *other}
+
+	tenWord, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(10))
+	require.NoError(t, err)
+	fortyWord, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(40))
+	require.NoError(t, err)
+	result, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Tuple(abi.Bool, abi.Bytes))), []any{
+		[]any{true, tenWord},
+		[]any{false, []byte{0xde, 0xad, 0xbe, 0xef}},
+		[]any{true, []byte{0x01}},
+		[]any{true, fortyWord},
+	})
+	require.NoError(t, err)
+
+	c := mocks.NewClient(t)
+	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		require.Equal(t, multicall.String(), e.Params.([]any)[0].(*rpc.CallArgs).To)
+		*e.Result.(*string) = encoding.Hex.EncodePrefixed(result)
+		return nil
+	}).Twice()
+	r := NewERC20BatchReader(c)
+
+	byToken, err := r.AddressBalances(t.Context(), nil, NewAddressBalancesRequest(multicall, account, tokens, true))
+	require.NoError(t, err)
+	require.Len(t, byToken.Tokens, 4)
+	require.True(t, byToken.Address.Equal(account))
+	require.True(t, (&byToken.Tokens[0]).Token.Equal(&tokens[0]))
+	require.NoError(t, (&byToken.Tokens[0]).Err)
+	require.Zero(t, big.NewInt(10).Cmp((&byToken.Tokens[0]).Amount))
+	require.True(t, (&byToken.Tokens[1]).Token.Equal(&tokens[1]))
+	require.ErrorIs(t, (&byToken.Tokens[1]).Err, ErrUnknown)
+	require.ErrorContains(t, (&byToken.Tokens[1]).Err, "0xdeadbeef")
+	require.Nil(t, (&byToken.Tokens[1]).Amount)
+	require.True(t, (&byToken.Tokens[2]).Token.Equal(&tokens[2]))
+	require.Error(t, (&byToken.Tokens[2]).Err)
+	require.Nil(t, (&byToken.Tokens[2]).Amount)
+	require.True(t, (&byToken.Tokens[3]).Token.Equal(&tokens[3]))
+	require.NoError(t, (&byToken.Tokens[3]).Err)
+	require.Zero(t, big.NewInt(40).Cmp((&byToken.Tokens[3]).Amount))
+
+	pairs, err := r.BalancePairs(t.Context(), nil, NewBalancePairsRequest(multicall, tokens, accounts, true))
+	require.NoError(t, err)
+	require.Len(t, pairs, 4)
+	require.True(t, (&pairs[0]).Token.Equal(&tokens[0]))
+	require.True(t, (&pairs[0]).Address.Equal(account))
+	require.Zero(t, big.NewInt(10).Cmp((&pairs[0]).Amount))
+	require.True(t, (&pairs[1]).Token.Equal(&tokens[1]))
+	require.True(t, (&pairs[1]).Address.Equal(other))
+	require.ErrorIs(t, (&pairs[1]).Err, ErrUnknown)
+	require.True(t, (&pairs[2]).Token.Equal(&tokens[2]))
+	require.True(t, (&pairs[2]).Address.Equal(account))
+	require.Error(t, (&pairs[2]).Err)
+	require.True(t, (&pairs[3]).Token.Equal(&tokens[3]))
+	require.True(t, (&pairs[3]).Address.Equal(other))
+	require.NoError(t, (&pairs[3]).Err)
+	require.Zero(t, big.NewInt(40).Cmp((&pairs[3]).Amount))
+}
+
 func TestReadsRejectMalformedResult(t *testing.T) {
 	token := types.MustNewAddressFromHex("0x4200000000000000000000000000000000000006")
 	owner := types.MustNewAddressFromHex("0x6667c8dc9fbfec411e7c1ee2b24de960149f930f")

@@ -58,7 +58,7 @@ func TestInterfaceIDs(t *testing.T) {
 	require.Equal(t, IERC7996ID, erc165.NewInterfaceID(supportsFeatureFn.Selector()))
 	require.Equal(t, IProxyAuthorizationID, erc165.NewInterfaceID(canUpgradeFromFn.Selector()))
 	require.Equal(t, IContractNamerID, erc165.NewInterfaceID(isContractNamerFn.Selector()))
-	require.Equal(t, "0x96b62db8", encoding.Hex.EncodePrefixed(ResolveMulticallFeature[:]))
+	require.Equal(t, "0x96b62db8", encoding.Hex.EncodePrefixed(resolveMulticallFeature[:]))
 }
 
 func TestRoleNybbles(t *testing.T) {
@@ -213,7 +213,7 @@ func TestEncodeCalls(t *testing.T) {
 		{"getRecordId", func() ([]byte, error) { return EncodeGetRecordID(node) }, "0xfaf100868c32e785106ec66bca540065ce798347d1402b5aeb720902bbfa78c84f002c21"},
 		{"decodeSetter", func() ([]byte, error) { return EncodeDecodeSetter(setText) }, "0x18308aef00000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000124c7279f88000000000000000000000000000000000000000000000000000000000000006000000000000000000000000000000000000000000000000000000000000000a000000000000000000000000000000000000000000000000000000000000000e0000000000000000000000000000000000000000000000000000000000000000c0665766d6b697403657468000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000375726c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001268747470733a2f2f65766d6b69742e646576000000000000000000000000000000000000000000000000000000000000000000000000000000000000"},
 		{"isContractNamer", func() ([]byte, error) { return EncodeIsContractNamer(account) }, "0x6f3ff7260000000000000000000000001111111111111111111111111111111111111111"},
-		{"supportsFeature", func() ([]byte, error) { return EncodeSupportsFeature(ResolveMulticallFeature) }, "0x582de3e796b62db800000000000000000000000000000000000000000000000000000000"},
+		{"supportsFeature", func() ([]byte, error) { return EncodeSupportsFeature(ResolveMulticallFeature()) }, "0x582de3e796b62db800000000000000000000000000000000000000000000000000000000"},
 		{"canUpgradeFrom", func() ([]byte, error) { return EncodeCanUpgradeFrom(implementation) }, "0xf41a143d000000000000000000000000115eb53f0c60696633855f90b138178fb40b2b2c"},
 	}
 	for _, tc := range tests {
@@ -444,4 +444,10 @@ func TestMapRevertError(t *testing.T) {
 	require.NotErrorIs(t, mapped, enhancedaccesscontrol.ErrUnknown)
 	require.NotErrorIs(t, mapped, erc1967.ErrUnknown)
 	require.EqualError(t, mapped, "unknown revert: 0xdeadbeef: "+unknown.Error())
+}
+
+func TestConstantsReturnCopies(t *testing.T) {
+	resolveMulticallFeatureCopy := ResolveMulticallFeature()
+	resolveMulticallFeatureCopy[0] ^= 0xff
+	require.NotEqual(t, resolveMulticallFeatureCopy, ResolveMulticallFeature())
 }

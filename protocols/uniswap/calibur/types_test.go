@@ -35,7 +35,7 @@ func TestNewCaliburDomainSalt(t *testing.T) {
 
 func TestSignedBatchedCallHashGolden(t *testing.T) {
 	impl := types.MustNewAddressFromHex("0x000000005c84F8Fd50b21CAC312528A64437030e")
-	call := NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{{To: impl, Value: big.NewInt(7), Data: []byte{0xde, 0xad}}, {}}, true), big.NewInt(5), RootKeyHash, impl, big.NewInt(123))
+	call := NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{{To: impl, Value: big.NewInt(7), Data: []byte{0xde, 0xad}}, {}}, true), big.NewInt(5), RootKeyHash(), impl, big.NewInt(123))
 
 	digest, err := call.Hash(NewCaliburDomain(big.NewInt(84532), impl, impl, 0))
 	require.NoError(t, err)
@@ -46,9 +46,9 @@ func TestSignedBatchedCallHashTreatsNilAsZero(t *testing.T) {
 	impl := types.MustNewAddressFromHex("0x000000005c84F8Fd50b21CAC312528A64437030e")
 	domain := NewCaliburDomain(big.NewInt(84532), impl, impl, 0)
 
-	withNil, err := NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{{}}, false), big.NewInt(0), RootKeyHash, nil, nil).Hash(domain)
+	withNil, err := NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{{}}, false), big.NewInt(0), RootKeyHash(), nil, nil).Hash(domain)
 	require.NoError(t, err)
-	withZero, err := NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{{To: types.ZeroAddress(), Value: big.NewInt(0), Data: []byte{}}}, false), big.NewInt(0), RootKeyHash, types.ZeroAddress(), big.NewInt(0)).Hash(domain)
+	withZero, err := NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{{To: types.ZeroAddress(), Value: big.NewInt(0), Data: []byte{}}}, false), big.NewInt(0), RootKeyHash(), types.ZeroAddress(), big.NewInt(0)).Hash(domain)
 	require.NoError(t, err)
 	require.True(t, withNil.Equal(withZero))
 }
@@ -57,21 +57,21 @@ func TestSignedBatchedCallHashChangesWithEveryField(t *testing.T) {
 	impl := types.MustNewAddressFromHex("0x000000005c84F8Fd50b21CAC312528A64437030e")
 	other := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
 	domain := NewCaliburDomain(big.NewInt(84532), impl, impl, 0)
-	base, err := NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{{To: other, Value: big.NewInt(1), Data: []byte{0x01}}}, true), big.NewInt(0), RootKeyHash, nil, nil).Hash(domain)
+	base, err := NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{{To: other, Value: big.NewInt(1), Data: []byte{0x01}}}, true), big.NewInt(0), RootKeyHash(), nil, nil).Hash(domain)
 	require.NoError(t, err)
 
 	for _, tc := range []struct {
 		name string
 		call *SignedBatchedCall
 	}{
-		{"to", NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{{To: impl, Value: big.NewInt(1), Data: []byte{0x01}}}, true), big.NewInt(0), RootKeyHash, nil, nil)},
-		{"value", NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{{To: other, Value: big.NewInt(2), Data: []byte{0x01}}}, true), big.NewInt(0), RootKeyHash, nil, nil)},
-		{"data", NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{{To: other, Value: big.NewInt(1), Data: []byte{0x02}}}, true), big.NewInt(0), RootKeyHash, nil, nil)},
-		{"revertOnFailure", NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{{To: other, Value: big.NewInt(1), Data: []byte{0x01}}}, false), big.NewInt(0), RootKeyHash, nil, nil)},
-		{"nonce", NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{{To: other, Value: big.NewInt(1), Data: []byte{0x01}}}, true), big.NewInt(1), RootKeyHash, nil, nil)},
+		{"to", NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{{To: impl, Value: big.NewInt(1), Data: []byte{0x01}}}, true), big.NewInt(0), RootKeyHash(), nil, nil)},
+		{"value", NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{{To: other, Value: big.NewInt(2), Data: []byte{0x01}}}, true), big.NewInt(0), RootKeyHash(), nil, nil)},
+		{"data", NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{{To: other, Value: big.NewInt(1), Data: []byte{0x02}}}, true), big.NewInt(0), RootKeyHash(), nil, nil)},
+		{"revertOnFailure", NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{{To: other, Value: big.NewInt(1), Data: []byte{0x01}}}, false), big.NewInt(0), RootKeyHash(), nil, nil)},
+		{"nonce", NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{{To: other, Value: big.NewInt(1), Data: []byte{0x01}}}, true), big.NewInt(1), RootKeyHash(), nil, nil)},
 		{"keyHash", NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{{To: other, Value: big.NewInt(1), Data: []byte{0x01}}}, true), big.NewInt(0), [32]byte{0x01}, nil, nil)},
-		{"executor", NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{{To: other, Value: big.NewInt(1), Data: []byte{0x01}}}, true), big.NewInt(0), RootKeyHash, other, nil)},
-		{"deadline", NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{{To: other, Value: big.NewInt(1), Data: []byte{0x01}}}, true), big.NewInt(0), RootKeyHash, nil, big.NewInt(1))},
+		{"executor", NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{{To: other, Value: big.NewInt(1), Data: []byte{0x01}}}, true), big.NewInt(0), RootKeyHash(), other, nil)},
+		{"deadline", NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{{To: other, Value: big.NewInt(1), Data: []byte{0x01}}}, true), big.NewInt(0), RootKeyHash(), nil, big.NewInt(1))},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got, err := tc.call.Hash(domain)
@@ -80,7 +80,7 @@ func TestSignedBatchedCallHashChangesWithEveryField(t *testing.T) {
 		})
 	}
 
-	otherDomain, err := NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{{To: other, Value: big.NewInt(1), Data: []byte{0x01}}}, true), big.NewInt(0), RootKeyHash, nil, nil).Hash(NewCaliburDomain(big.NewInt(1), impl, impl, 0))
+	otherDomain, err := NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{{To: other, Value: big.NewInt(1), Data: []byte{0x01}}}, true), big.NewInt(0), RootKeyHash(), nil, nil).Hash(NewCaliburDomain(big.NewInt(1), impl, impl, 0))
 	require.NoError(t, err)
 	require.False(t, base.Equal(otherDomain))
 }
@@ -91,7 +91,7 @@ func TestSignedBatchedCallSignRecoversSigner(t *testing.T) {
 	account := core.PubkeyToAddress(key.PublicKey())
 	impl := types.MustNewAddressFromHex("0x000000005c84F8Fd50b21CAC312528A64437030e")
 	domain := NewCaliburDomain(big.NewInt(84532), account, impl, 0)
-	call := NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{{To: impl}}, true), big.NewInt(0), RootKeyHash, nil, nil)
+	call := NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{{To: impl}}, true), big.NewInt(0), RootKeyHash(), nil, nil)
 
 	nilSig, err := call.Sign(domain, nil)
 	require.ErrorIs(t, err, core.ErrSignerUnset)
@@ -113,11 +113,11 @@ func TestSignedBatchedCallValidate(t *testing.T) {
 		want string
 	}{
 		{"nil", nil, "invalid request: signed batched call is nil"},
-		{"nil nonce", NewSignedBatchedCall(BatchedCall{}, nil, RootKeyHash, nil, nil), "invalid request: nonce must be a uint256"},
-		{"negative nonce", NewSignedBatchedCall(BatchedCall{}, big.NewInt(-1), RootKeyHash, nil, nil), "invalid request: nonce must be a uint256"},
-		{"negative deadline", NewSignedBatchedCall(BatchedCall{}, big.NewInt(0), RootKeyHash, nil, big.NewInt(-1)), "invalid request: deadline must be a uint256"},
-		{"bad call value", NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{{Value: big.NewInt(-1)}}, true), big.NewInt(0), RootKeyHash, nil, nil), "calls[0]: invalid request: value must be a uint256"},
-		{"empty batch", NewSignedBatchedCall(BatchedCall{}, big.NewInt(0), RootKeyHash, nil, nil), ""},
+		{"nil nonce", NewSignedBatchedCall(BatchedCall{}, nil, RootKeyHash(), nil, nil), "invalid request: nonce must be a uint256"},
+		{"negative nonce", NewSignedBatchedCall(BatchedCall{}, big.NewInt(-1), RootKeyHash(), nil, nil), "invalid request: nonce must be a uint256"},
+		{"negative deadline", NewSignedBatchedCall(BatchedCall{}, big.NewInt(0), RootKeyHash(), nil, big.NewInt(-1)), "invalid request: deadline must be a uint256"},
+		{"bad call value", NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{{Value: big.NewInt(-1)}}, true), big.NewInt(0), RootKeyHash(), nil, nil), "calls[0]: invalid request: value must be a uint256"},
+		{"empty batch", NewSignedBatchedCall(BatchedCall{}, big.NewInt(0), RootKeyHash(), nil, nil), ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			err := tc.call.Validate()
@@ -155,7 +155,7 @@ func TestPackNonce(t *testing.T) {
 
 func TestRequestsValidate(t *testing.T) {
 	account := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
-	call := NewSignedBatchedCall(BatchedCall{}, big.NewInt(0), RootKeyHash, nil, nil)
+	call := NewSignedBatchedCall(BatchedCall{}, big.NewInt(0), RootKeyHash(), nil, nil)
 
 	require.Equal(t, &ExecuteSignedRequest{Account: account, SignedBatchedCall: call, WrappedSignature: []byte{0x01}}, NewExecuteSignedRequest(account, call, []byte{0x01}))
 	require.Equal(t, &GetSeqRequest{Account: account, Key: big.NewInt(1)}, NewGetSeqRequest(account, big.NewInt(1)))
@@ -186,4 +186,10 @@ func TestRequestsValidate(t *testing.T) {
 	require.NoError(t, NewExecuteSignedRequest(account, call, []byte{0x01}).Validate())
 	require.NoError(t, NewGetSeqRequest(account, big.NewInt(0)).Validate())
 	require.NoError(t, NewDomainSeparatorRequest(account).Validate())
+}
+
+func TestConstantsReturnCopies(t *testing.T) {
+	rootKeyHashCopy := RootKeyHash()
+	rootKeyHashCopy[0] ^= 0xff
+	require.NotEqual(t, rootKeyHashCopy, RootKeyHash())
 }

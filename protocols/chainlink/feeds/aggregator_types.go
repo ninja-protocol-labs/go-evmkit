@@ -172,13 +172,13 @@ func (r *RoundData) Copy() *RoundData {
 }
 
 // Price pairs a feed's raw round with the decimals its Answer is scaled by; it reports what the feed said, not whether it is fresh or positive.
-// Round is shared with the decoded result, so Copy it before keeping or editing it.
+// Round is the Price's own copy, taken when NewPrice built it.
 type Price struct {
 	Round    *RoundData
 	Decimals uint8
 }
 
-// NewPrice checks round and returns a Price that borrows it, with ErrNoDataPresent for a zero UpdatedAt; round and decimals must come from the same proxy.
+// NewPrice checks round and returns a Price holding a copy of it, with ErrNoDataPresent for a zero UpdatedAt; round and decimals must come from the same proxy.
 func NewPrice(round *RoundData, decimals uint8) (*Price, error) {
 	if round == nil {
 		return nil, fmt.Errorf("chainlinkfeeds: newPrice: %w: round is nil", bind.ErrInvalidRequest)
@@ -193,12 +193,12 @@ func NewPrice(round *RoundData, decimals uint8) (*Price, error) {
 		return nil, fmt.Errorf("chainlinkfeeds: newPrice: %w: round has zero updatedAt", ErrNoDataPresent)
 	}
 	return &Price{
-		Round:    round,
+		Round:    round.Copy(),
 		Decimals: decimals,
 	}, nil
 }
 
-// Copy returns a Price with its own copy of the round, for caches that must not follow later edits to the round it borrowed, or nil for a nil p.
+// Copy returns a Price with its own copy of the round, or nil for a nil p.
 func (p *Price) Copy() *Price {
 	if p == nil {
 		return nil
@@ -234,12 +234,12 @@ func (p *Price) DecimalString() (string, error) {
 }
 
 // SequencerStatus interprets an L2 Sequencer Uptime Feed round: Answer 0 is up, 1 is down, and StartedAt is when that status began; grace policy stays with the caller.
-// Round is shared with the decoded result, so Copy it before keeping or editing it.
+// Round is the status's own copy, taken when NewSequencerStatus built it.
 type SequencerStatus struct {
 	Round *RoundData
 }
 
-// NewSequencerStatus checks round and returns a SequencerStatus that borrows it, with ErrUnknownSequencerStatus for an answer other than 0 or 1 and ErrSequencerNotInitialized for a zero StartedAt.
+// NewSequencerStatus checks round and returns a SequencerStatus holding a copy of it, with ErrUnknownSequencerStatus for an answer other than 0 or 1 and ErrSequencerNotInitialized for a zero StartedAt.
 func NewSequencerStatus(round *RoundData) (*SequencerStatus, error) {
 	if round == nil {
 		return nil, fmt.Errorf("chainlinkfeeds: newSequencerStatus: %w: round is nil", bind.ErrInvalidRequest)
@@ -257,7 +257,7 @@ func NewSequencerStatus(round *RoundData) (*SequencerStatus, error) {
 		return nil, fmt.Errorf("chainlinkfeeds: newSequencerStatus: %w: startedAt is zero", ErrSequencerNotInitialized)
 	}
 	return &SequencerStatus{
-		Round: round,
+		Round: round.Copy(),
 	}, nil
 }
 

@@ -201,7 +201,7 @@ func TestReadsSendCallAndDecode(t *testing.T) {
 			"0x582de3e796b62db800000000000000000000000000000000000000000000000000000000",
 			"0x0000000000000000000000000000000000000000000000000000000000000001",
 			func(p *PermissionedResolver) (any, error) {
-				return p.SupportsFeature(t.Context(), opts, NewFeatureRequest(contract, ResolveMulticallFeature))
+				return p.SupportsFeature(t.Context(), opts, NewFeatureRequest(contract, ResolveMulticallFeature()))
 			},
 			"true",
 		},

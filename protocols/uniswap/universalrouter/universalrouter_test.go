@@ -656,7 +656,7 @@ func (s *UniversalRouterSuite) TearDownSuite() {
 			s.Require().NoError(err)
 			nonce, err := calibur.PackNonce(big.NewInt(0), seq.Uint64())
 			s.Require().NoError(err)
-			sweepCall := calibur.NewSignedBatchedCall(*calibur.NewBatchedCall([]erc7821.Call{*erc7821.NewCall(s.from, native, nil)}, true), nonce, calibur.RootKeyHash, s.from, big.NewInt(time.Now().Add(10*time.Minute).Unix()))
+			sweepCall := calibur.NewSignedBatchedCall(*calibur.NewBatchedCall([]erc7821.Call{*erc7821.NewCall(s.from, native, nil)}, true), nonce, calibur.RootKeyHash(), s.from, big.NewInt(time.Now().Add(10*time.Minute).Unix()))
 			sig, err := sweepCall.Sign(s.accountDomain, s.accountKey)
 			s.Require().NoError(err)
 			wrapped, err := calibur.WrapSignature(sig.LegacyBytes(), nil)
@@ -2589,7 +2589,7 @@ func (s *UniversalRouterSuite) Test35FeePayerSwapViaCalibur() {
 		*erc7821.NewCall(s.currency0, nil, approveData),
 		*erc7821.NewCall(s.permit2Contract, nil, permitApproveData),
 		*erc7821.NewCall(s.router, nil, executeData),
-	}, true), nonce, calibur.RootKeyHash, s.from, deadline)
+	}, true), nonce, calibur.RootKeyHash(), s.from, deadline)
 	sig, err := signedCall.Sign(calibur.NewCaliburDomain(s.ChainID, authority, s.caliburContract, 0), authorityKey)
 	s.Require().NoError(err)
 	wrapped, err := calibur.WrapSignature(sig.LegacyBytes(), nil)
@@ -2685,7 +2685,7 @@ func (s *UniversalRouterSuite) Test36FeePayerV4ExactInWithApprovals() {
 		*erc7821.NewCall(s.router, nil, executeData),
 	}
 
-	signedCall := calibur.NewSignedBatchedCall(*calibur.NewBatchedCall(calls, true), nonce, calibur.RootKeyHash, s.from, deadline)
+	signedCall := calibur.NewSignedBatchedCall(*calibur.NewBatchedCall(calls, true), nonce, calibur.RootKeyHash(), s.from, deadline)
 	domain := s.accountDomain
 	digest, err := signedCall.Hash(domain)
 	s.Require().NoError(err)
@@ -2792,7 +2792,7 @@ func (s *UniversalRouterSuite) Test37FeePayerV4ExactOutWithPermit2Signature() {
 	signedCall := calibur.NewSignedBatchedCall(*calibur.NewBatchedCall([]erc7821.Call{
 		*erc7821.NewCall(s.currency1, nil, approveData),
 		*erc7821.NewCall(s.router, nil, executeData),
-	}, true), nonce, calibur.RootKeyHash, s.from, deadline)
+	}, true), nonce, calibur.RootKeyHash(), s.from, deadline)
 	domain := s.accountDomain
 	digest, err := signedCall.Hash(domain)
 	s.Require().NoError(err)
@@ -2868,7 +2868,7 @@ func (s *UniversalRouterSuite) Test38FeePayerNativeETHForToken() {
 	s.Require().NoError(err)
 	signedCall := calibur.NewSignedBatchedCall(*calibur.NewBatchedCall([]erc7821.Call{
 		*erc7821.NewCall(s.router, sent, executeData),
-	}, true), nonce, calibur.RootKeyHash, s.from, deadline)
+	}, true), nonce, calibur.RootKeyHash(), s.from, deadline)
 	domain := s.accountDomain
 	digest, err := signedCall.Hash(domain)
 	s.Require().NoError(err)
@@ -2949,7 +2949,7 @@ func (s *UniversalRouterSuite) Test39FeePayerTokenForNativeETH() {
 		*erc7821.NewCall(s.currency0, nil, approveData),
 		*erc7821.NewCall(s.permit2Contract, nil, permitApproveData),
 		*erc7821.NewCall(s.router, nil, executeData),
-	}, true), nonce, calibur.RootKeyHash, s.from, deadline)
+	}, true), nonce, calibur.RootKeyHash(), s.from, deadline)
 	domain := s.accountDomain
 	digest, err := signedCall.Hash(domain)
 	s.Require().NoError(err)
@@ -3018,7 +3018,7 @@ func (s *UniversalRouterSuite) Test40FeePayerSweepsNativeBackToFeePayer() {
 	s.Require().NoError(err)
 	nonce, err := calibur.PackNonce(big.NewInt(0), seq.Uint64())
 	s.Require().NoError(err)
-	signedCall := calibur.NewSignedBatchedCall(*calibur.NewBatchedCall([]erc7821.Call{*erc7821.NewCall(s.from, native, nil)}, true), nonce, calibur.RootKeyHash, s.from, big.NewInt(time.Now().Add(10*time.Minute).Unix()))
+	signedCall := calibur.NewSignedBatchedCall(*calibur.NewBatchedCall([]erc7821.Call{*erc7821.NewCall(s.from, native, nil)}, true), nonce, calibur.RootKeyHash(), s.from, big.NewInt(time.Now().Add(10*time.Minute).Unix()))
 	domain := s.accountDomain
 	digest, err := signedCall.Hash(domain)
 	s.Require().NoError(err)
@@ -3089,7 +3089,7 @@ func (s *UniversalRouterSuite) Test41FeePayerV3ExactIn() {
 		*erc7821.NewCall(s.currency0, nil, approveData),
 		*erc7821.NewCall(s.permit2Contract, nil, permitApproveData),
 		*erc7821.NewCall(s.router, nil, executeData),
-	}, true), nonce, calibur.RootKeyHash, s.from, deadline)
+	}, true), nonce, calibur.RootKeyHash(), s.from, deadline)
 	domain := s.accountDomain
 	digest, err := signedCall.Hash(domain)
 	s.Require().NoError(err)
@@ -3162,7 +3162,7 @@ func (s *UniversalRouterSuite) Test42FeePayerV2ExactIn() {
 		*erc7821.NewCall(s.currency0, nil, approveData),
 		*erc7821.NewCall(s.permit2Contract, nil, permitApproveData),
 		*erc7821.NewCall(s.router, nil, executeData),
-	}, true), nonce, calibur.RootKeyHash, s.from, deadline)
+	}, true), nonce, calibur.RootKeyHash(), s.from, deadline)
 	domain := s.accountDomain
 	digest, err := signedCall.Hash(domain)
 	s.Require().NoError(err)
@@ -3235,7 +3235,7 @@ func (s *UniversalRouterSuite) Test43FeePayerSlippageUnwrapsThroughCalibur() {
 		*erc7821.NewCall(s.currency0, nil, approveData),
 		*erc7821.NewCall(s.permit2Contract, nil, permitApproveData),
 		*erc7821.NewCall(s.router, nil, executeData),
-	}, true), nonce, calibur.RootKeyHash, s.from, deadline)
+	}, true), nonce, calibur.RootKeyHash(), s.from, deadline)
 	sig, err := signedCall.Sign(s.accountDomain, s.accountKey)
 	s.Require().NoError(err)
 	wrapped, err := calibur.WrapSignature(sig.LegacyBytes(), nil)
@@ -3289,7 +3289,7 @@ func (s *UniversalRouterSuite) Test44FeePayerMinedRevertLeavesAccountUntouched()
 		*erc7821.NewCall(s.currency0, nil, approveData),
 		*erc7821.NewCall(s.permit2Contract, nil, permitApproveData),
 		*erc7821.NewCall(s.router, nil, executeData),
-	}, true), nonce, calibur.RootKeyHash, s.from, deadline)
+	}, true), nonce, calibur.RootKeyHash(), s.from, deadline)
 	sig, err := signedCall.Sign(s.accountDomain, s.accountKey)
 	s.Require().NoError(err)
 	wrapped, err := calibur.WrapSignature(sig.LegacyBytes(), nil)

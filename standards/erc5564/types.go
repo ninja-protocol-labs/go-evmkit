@@ -22,11 +22,21 @@ const MetaAddressLength = 2 * types.PublicKeyCompressedLength
 // MetadataLength is the recommended metadata: view tag, selector, token and amount or token id.
 const MetadataLength = 1 + 4 + types.AddressLength + 32
 
-// NativeSelector and NativeToken mark a native-currency transfer in the recommended metadata.
+// Markers of a native-currency transfer in the recommended metadata.
 var (
-	NativeSelector = [4]byte{0xee, 0xee, 0xee, 0xee}
-	NativeToken    = types.MustNewAddressFromHex("0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE")
+	nativeSelector = [4]byte{0xee, 0xee, 0xee, 0xee}
+	nativeToken    = types.MustNewAddressFromHex("0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE")
 )
+
+// NativeSelector returns the selector that marks a native-currency transfer in the recommended metadata.
+func NativeSelector() [4]byte {
+	return nativeSelector
+}
+
+// NativeToken returns the token address that marks a native-currency transfer in the recommended metadata.
+func NativeToken() *types.Address {
+	return nativeToken.Copy()
+}
 
 var (
 	ErrInvalidMetaAddress     = errors.New("erc5564: invalid stealth meta-address")
@@ -151,7 +161,7 @@ func NewMetadata(viewTag byte, selector [4]byte, token *types.Address, amount *b
 
 // NewNativeMetadata returns the recommended metadata for sending amount of the native currency.
 func NewNativeMetadata(viewTag byte, amount *big.Int) *Metadata {
-	return NewMetadata(viewTag, NativeSelector, NativeToken, amount)
+	return NewMetadata(viewTag, nativeSelector, nativeToken.Copy(), amount)
 }
 
 func (m *Metadata) Validate() error {

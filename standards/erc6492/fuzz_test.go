@@ -40,8 +40,8 @@ func FuzzWrappedSignatureRoundTrip(f *testing.F) {
 func FuzzDecodersDoNotPanic(f *testing.F) {
 	f.Add([]byte{})
 	f.Add([]byte{0x01})
-	f.Add(MagicBytes[:])
-	f.Add(append(make([]byte, 96), MagicBytes[:]...))
+	f.Add(magicBytes[:])
+	f.Add(append(make([]byte, 96), magicBytes[:]...))
 
 	f.Fuzz(func(t *testing.T, data []byte) {
 		wrapped := IsWrappedSignature(data)

@@ -134,7 +134,7 @@ func (u *UserOperation) Validate() error {
 
 // IsEIP7702 reports whether u's Factory is EIP7702Marker.
 func (u *UserOperation) IsEIP7702() bool {
-	return u != nil && u.Factory.Equal(EIP7702Marker)
+	return u != nil && u.Factory.Equal(eip7702Marker)
 }
 
 // Pack returns u in EntryPoint's PackedUserOperation layout.
@@ -185,14 +185,14 @@ func (u *UserOperation) EncodePaymasterData() []byte {
 	if n := len(u.PaymasterSignature); n > 0 {
 		data = append(data, u.PaymasterSignature...)
 		data = ops.Append(data, uint16(n))
-		data = append(data, PaymasterSignatureMagic[:]...)
+		data = append(data, paymasterSignatureMagic[:]...)
 	}
 	return data
 }
 
 // DecodePaymasterData splits EncodePaymasterData's output, returning data without a valid v0.9 suffix whole with a nil signature.
 func DecodePaymasterData(data []byte) ([]byte, []byte) {
-	if n := len(data); n >= PaymasterSuffixLength && bytes.HasSuffix(data, PaymasterSignatureMagic[:]) {
+	if n := len(data); n >= PaymasterSuffixLength && bytes.HasSuffix(data, paymasterSignatureMagic[:]) {
 		if sigLen := int(ops.Tail[uint16](data[:n-8])); sigLen > 0 && sigLen <= n-PaymasterSuffixLength {
 			return bytes.Clone(data[:n-PaymasterSuffixLength-sigLen]), bytes.Clone(data[n-PaymasterSuffixLength-sigLen : n-PaymasterSuffixLength])
 		}
@@ -235,13 +235,13 @@ func (u *UserOperation) hash(name string, v09 bool, entryPoint *types.Address, c
 	}
 
 	paymasterAndData := p.PaymasterAndData
-	if n := len(paymasterAndData); v09 && n >= PaymasterDataOffset+PaymasterSuffixLength && bytes.HasSuffix(paymasterAndData, PaymasterSignatureMagic[:]) {
+	if n := len(paymasterAndData); v09 && n >= PaymasterDataOffset+PaymasterSuffixLength && bytes.HasSuffix(paymasterAndData, paymasterSignatureMagic[:]) {
 		sigLen := int(ops.Tail[uint16](paymasterAndData[:n-8]))
 		if sigLen > n-PaymasterDataOffset-PaymasterSuffixLength {
 			return nil, fmt.Errorf("erc4337: %s: %w: paymaster signature length %d overruns %d-byte paymasterAndData", name, ErrInvalidPaymasterSignatureLength, sigLen, n)
 		}
 		if sigLen > 0 {
-			paymasterAndData = append(bytes.Clone(paymasterAndData[:n-PaymasterSuffixLength-sigLen]), PaymasterSignatureMagic[:]...)
+			paymasterAndData = append(bytes.Clone(paymasterAndData[:n-PaymasterSuffixLength-sigLen]), paymasterSignatureMagic[:]...)
 		}
 	}
 
@@ -336,8 +336,8 @@ func (p *PackedUserOperation) Unpack() (*UserOperation, error) {
 	case len(p.InitCode) >= 20:
 		u.Factory = types.NewAddressFromBytes(p.InitCode[:20])
 		u.FactoryData = bytes.Clone(p.InitCode[20:])
-	case len(p.InitCode) >= 2 && bytes.HasPrefix(EIP7702Marker.Bytes(), p.InitCode):
-		u.Factory = EIP7702Marker.Copy()
+	case len(p.InitCode) >= 2 && bytes.HasPrefix(eip7702Marker.Bytes(), p.InitCode):
+		u.Factory = eip7702Marker.Copy()
 	case len(p.InitCode) != 0:
 		return nil, fmt.Errorf("erc4337: unpack: %w: init code is %d bytes, neither empty, an EIP-7702 marker nor a factory", bind.ErrInvalidRequest, len(p.InitCode))
 	}
@@ -1062,7 +1062,7 @@ func EstimatePreVerificationGas(op *UserOperation, cfg *PreVerificationGasConfig
 	}
 
 	encoded, err := abi.Pack(abi.NewTypes(abi.Bytes32, abi.Address, abi.Uint256, abi.Bytes, abi.Bytes, abi.Bytes32, abi.Uint256, abi.Bytes32, abi.Bytes, abi.Bytes),
-		PackedUserOperationTypehash.Bytes(), p.Sender, p.Nonce, p.InitCode, p.CallData, p.AccountGasLimits[:], p.PreVerificationGas, p.GasFees[:], p.PaymasterAndData, p.Signature)
+		packedUserOperationTypehash.Bytes(), p.Sender, p.Nonce, p.InitCode, p.CallData, p.AccountGasLimits[:], p.PreVerificationGas, p.GasFees[:], p.PaymasterAndData, p.Signature)
 	if err != nil {
 		return nil, fmt.Errorf("erc4337: estimatePreVerificationGas: %w", err)
 	}
