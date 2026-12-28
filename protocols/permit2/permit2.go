@@ -8,8 +8,12 @@ import (
 
 var _ IPermit2 = (*Permit2)(nil)
 
-// DefaultPermit2Address is Permit2's canonical CREATE2 address, identical on nearly every EVM chain.
-var DefaultPermit2Address = types.MustNewAddressFromHex("0x000000000022D473030F116dDEE9F6B43aC78BA3")
+var defaultPermit2Address = types.MustNewAddressFromHex("0x000000000022D473030F116dDEE9F6B43aC78BA3")
+
+// DefaultPermit2Address returns Permit2's canonical CREATE2 address, identical on nearly every EVM chain.
+func DefaultPermit2Address() *types.Address {
+	return defaultPermit2Address.Copy()
+}
 
 // IEIP712 is DOMAIN_SEPARATOR(), which IAllowanceTransfer and ISignatureTransfer both inherit.
 type IEIP712 interface {

@@ -16,14 +16,26 @@ import (
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
-// DefaultEntryPointV08 is EntryPoint v0.8.0's address, the same on every chain.
-var DefaultEntryPointV08 = types.MustNewAddressFromHex("0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108")
+var defaultEntryPointV08 = types.MustNewAddressFromHex("0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108")
 
-// DefaultEntryPointV09 is EntryPoint v0.9.0's address, the same on every chain.
-var DefaultEntryPointV09 = types.MustNewAddressFromHex("0x433709009B8330FDa32311DF1C2AFA402eD8D009")
+// DefaultEntryPointV08 returns EntryPoint v0.8.0's address, the same on every chain.
+func DefaultEntryPointV08() *types.Address {
+	return defaultEntryPointV08.Copy()
+}
 
-// PaymasterSignatureMagic ends a v0.9 paymasterAndData carrying a paymaster signature: keccak256("PaymasterSignature")[:8].
-var PaymasterSignatureMagic = [8]byte{0x22, 0xe3, 0x25, 0xa2, 0x97, 0x43, 0x96, 0x56}
+var defaultEntryPointV09 = types.MustNewAddressFromHex("0x433709009B8330FDa32311DF1C2AFA402eD8D009")
+
+// DefaultEntryPointV09 returns EntryPoint v0.9.0's address, the same on every chain.
+func DefaultEntryPointV09() *types.Address {
+	return defaultEntryPointV09.Copy()
+}
+
+var paymasterSignatureMagic = [8]byte{0x22, 0xe3, 0x25, 0xa2, 0x97, 0x43, 0x96, 0x56}
+
+// PaymasterSignatureMagic returns the suffix that ends a v0.9 paymasterAndData carrying a paymaster signature, keccak256("PaymasterSignature")[:8].
+func PaymasterSignatureMagic() [8]byte {
+	return paymasterSignatureMagic
+}
 
 // PaymasterSuffixLength is the v0.9 suffix after a paymaster signature: uint16(signature length) ‖ PaymasterSignatureMagic.
 const PaymasterSuffixLength = 10
@@ -31,11 +43,19 @@ const PaymasterSuffixLength = 10
 // ValidityBlockRangeFlag set on both validAfter and validUntil makes v0.9 read them as block numbers (AA27, AA37).
 const ValidityBlockRangeFlag = 1 << 47
 
-// EIP7702Marker is the Factory value of an EIP-7702 account, which Pack writes as initCode's first 20 bytes.
-var EIP7702Marker = types.MustNewAddressFromHex("0x7702000000000000000000000000000000000000")
+var eip7702Marker = types.MustNewAddressFromHex("0x7702000000000000000000000000000000000000")
 
-// PackedUserOperationTypehash is keccak256 of the PackedUserOperation type string (v0.8 UserOperationLib).
-var PackedUserOperationTypehash = core.Keccak256([]byte("PackedUserOperation(address sender,uint256 nonce,bytes initCode,bytes callData,bytes32 accountGasLimits,uint256 preVerificationGas,bytes32 gasFees,bytes paymasterAndData)"))
+// EIP7702Marker returns the Factory value of an EIP-7702 account, which Pack writes as initCode's first 20 bytes.
+func EIP7702Marker() *types.Address {
+	return eip7702Marker.Copy()
+}
+
+var packedUserOperationTypehash = core.Keccak256([]byte("PackedUserOperation(address sender,uint256 nonce,bytes initCode,bytes callData,bytes32 accountGasLimits,uint256 preVerificationGas,bytes32 gasFees,bytes paymasterAndData)"))
+
+// PackedUserOperationTypehash returns keccak256 of the PackedUserOperation type string (v0.8 UserOperationLib).
+func PackedUserOperationTypehash() *types.Hash {
+	return packedUserOperationTypehash.Copy()
+}
 
 // MaxGasValueBits is the width EntryPoint allows for gas limits and fees ("AA94 gas values overflow").
 const MaxGasValueBits = 120

@@ -13,6 +13,7 @@ import (
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
+	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc/mocks"
@@ -456,6 +457,111 @@ func TestReadsAndWritesRejectInvalidRequest(t *testing.T) {
 	signed, err := e.RequestDeposit(t.Context(), bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)), NewRequestDepositRequest(nil, big.NewInt(1), controller, controller))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.Nil(t, signed)
+}
+
+func TestRequestLifecycleWithSeparateReceiver(t *testing.T) {
+	vault := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	controller := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+	receiver := types.MustNewAddressFromHex("0x3333333333333333333333333333333333333333")
+	owner := types.MustNewAddressFromHex("0x4444444444444444444444444444444444444444")
+	zero := big.NewInt(0)
+	seven := big.NewInt(7)
+
+	requestDeposit, err := EncodeRequestDeposit(big.NewInt(100), controller, owner)
+	require.NoError(t, err)
+	requestRedeem, err := EncodeRequestRedeem(big.NewInt(30), controller, owner)
+	require.NoError(t, err)
+	pendingDeposit, err := EncodePendingDepositRequest(zero, controller)
+	require.NoError(t, err)
+	claimableDeposit, err := EncodeClaimableDepositRequest(zero, controller)
+	require.NoError(t, err)
+	receiverClaimable, err := EncodeClaimableDepositRequest(zero, receiver)
+	require.NoError(t, err)
+	pendingRedeem, err := EncodePendingRedeemRequest(seven, controller)
+	require.NoError(t, err)
+	claimableRedeem, err := EncodeClaimableRedeemRequest(seven, controller)
+	require.NoError(t, err)
+	pendingRedeemZero, err := EncodePendingRedeemRequest(zero, controller)
+	require.NoError(t, err)
+	claim, err := EncodeDepositWithController(big.NewInt(40), receiver, controller)
+	require.NoError(t, err)
+	swapped, err := EncodeDepositWithController(big.NewInt(40), controller, receiver)
+	require.NoError(t, err)
+	require.NotEqual(t, claim, swapped)
+
+	state := map[string]int64{
+		encoding.Hex.EncodePrefixed(requestDeposit):    0,
+		encoding.Hex.EncodePrefixed(requestRedeem):     7,
+		encoding.Hex.EncodePrefixed(pendingDeposit):    100,
+		encoding.Hex.EncodePrefixed(claimableDeposit):  0,
+		encoding.Hex.EncodePrefixed(receiverClaimable): 0,
+		encoding.Hex.EncodePrefixed(pendingRedeem):     30,
+		encoding.Hex.EncodePrefixed(claimableRedeem):   0,
+		encoding.Hex.EncodePrefixed(pendingRedeemZero): 0,
+		encoding.Hex.EncodePrefixed(claim):             38,
+	}
+	c := mocks.NewClient(t)
+	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		call := e.Params.([]any)[0].(*rpc.CallArgs)
+		require.Equal(t, vault.String(), call.To)
+		v, ok := state[call.Data]
+		require.True(t, ok, call.Data)
+		word, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(v))
+		require.NoError(t, err)
+		*e.Result.(*string) = encoding.Hex.EncodePrefixed(word)
+		return nil
+	})
+	r := NewERC7540Reader(c)
+
+	id, err := r.CallRequestDeposit(t.Context(), nil, NewRequestDepositRequest(vault, big.NewInt(100), controller, owner))
+	require.NoError(t, err)
+	require.Zero(t, id.Sign())
+	redeemID, err := r.CallRequestRedeem(t.Context(), nil, NewRequestRedeemRequest(vault, big.NewInt(30), controller, owner))
+	require.NoError(t, err)
+	require.Equal(t, "7", redeemID.String())
+
+	v, err := r.PendingDepositRequest(t.Context(), nil, NewPendingDepositRequestRequest(vault, id, controller))
+	require.NoError(t, err)
+	require.Equal(t, "100", v.String())
+	v, err = r.ClaimableDepositRequest(t.Context(), nil, NewClaimableDepositRequestRequest(vault, id, controller))
+	require.NoError(t, err)
+	require.Zero(t, v.Sign())
+	v, err = r.PendingRedeemRequest(t.Context(), nil, NewPendingRedeemRequestRequest(vault, redeemID, controller))
+	require.NoError(t, err)
+	require.Equal(t, "30", v.String())
+	v, err = r.PendingRedeemRequest(t.Context(), nil, NewPendingRedeemRequestRequest(vault, zero, controller))
+	require.NoError(t, err)
+	require.Zero(t, v.Sign())
+	v, err = r.ClaimableRedeemRequest(t.Context(), nil, NewClaimableRedeemRequestRequest(vault, redeemID, controller))
+	require.NoError(t, err)
+	require.Zero(t, v.Sign())
+
+	state[encoding.Hex.EncodePrefixed(pendingDeposit)] = 0
+	state[encoding.Hex.EncodePrefixed(claimableDeposit)] = 100
+	state[encoding.Hex.EncodePrefixed(pendingRedeem)] = 0
+	state[encoding.Hex.EncodePrefixed(claimableRedeem)] = 30
+
+	v, err = r.PendingDepositRequest(t.Context(), nil, NewPendingDepositRequestRequest(vault, id, controller))
+	require.NoError(t, err)
+	require.Zero(t, v.Sign())
+	v, err = r.ClaimableDepositRequest(t.Context(), nil, NewClaimableDepositRequestRequest(vault, id, controller))
+	require.NoError(t, err)
+	require.Equal(t, "100", v.String())
+	v, err = r.ClaimableRedeemRequest(t.Context(), nil, NewClaimableRedeemRequestRequest(vault, redeemID, controller))
+	require.NoError(t, err)
+	require.Equal(t, "30", v.String())
+
+	shares, err := r.CallDepositWithController(t.Context(), nil, NewDepositWithControllerRequest(vault, big.NewInt(40), receiver, controller))
+	require.NoError(t, err)
+	require.Equal(t, "38", shares.String())
+	state[encoding.Hex.EncodePrefixed(claimableDeposit)] = 60
+
+	v, err = r.ClaimableDepositRequest(t.Context(), nil, NewClaimableDepositRequestRequest(vault, id, controller))
+	require.NoError(t, err)
+	require.Equal(t, "60", v.String())
+	v, err = r.ClaimableDepositRequest(t.Context(), nil, NewClaimableDepositRequestRequest(vault, id, receiver))
+	require.NoError(t, err)
+	require.Zero(t, v.Sign())
 }
 
 func TestReadsRejectMalformedResult(t *testing.T) {

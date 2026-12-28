@@ -359,6 +359,82 @@ func TestBatchReaderLatestRoundDataBatchSendsOneCall(t *testing.T) {
 	require.ErrorIs(t, rows[1].Err, ErrReverted)
 }
 
+func TestBatchReaderKeepsRowOrderWhenRowsFail(t *testing.T) {
+	multicall := types.MustNewAddressFromHex("0xcA11bde05977b3631167028862bE2a173976CA11")
+	a := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	b := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+	c := types.MustNewAddressFromHex("0x3333333333333333333333333333333333333333")
+	d := types.MustNewAddressFromHex("0x4444444444444444444444444444444444444444")
+	proxies := []types.Address{*a, *b, *c, *d}
+
+	roundA, err := latestRoundDataFn.EncodeReturn(big.NewInt(1), big.NewInt(300000000000), big.NewInt(1), big.NewInt(2), big.NewInt(1))
+	require.NoError(t, err)
+	roundD, err := latestRoundDataFn.EncodeReturn(big.NewInt(4), big.NewInt(100000000), big.NewInt(3), big.NewInt(4), big.NewInt(4))
+	require.NoError(t, err)
+	dec8, err := decimalsFn.EncodeReturn(uint8(8))
+	require.NoError(t, err)
+	prices, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Tuple(abi.Bool, abi.Bytes))), []any{
+		[]any{true, roundA}, []any{true, dec8},
+		[]any{false, []byte{}}, []any{true, dec8},
+		[]any{true, roundA}, []any{false, []byte{}},
+		[]any{true, roundD}, []any{true, dec8},
+	})
+	require.NoError(t, err)
+	rounds, err := abi.Pack(abi.NewTypes(abi.Slice(abi.Tuple(abi.Bool, abi.Bytes))), []any{
+		[]any{false, []byte{}},
+		[]any{true, roundA},
+		[]any{true, []byte{0x01}},
+		[]any{true, roundD},
+	})
+	require.NoError(t, err)
+
+	cli := mocks.NewClient(t)
+	cli.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		*e.Result.(*string) = encoding.Hex.EncodePrefixed(prices)
+		return nil
+	}).Once()
+	cli.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
+		*e.Result.(*string) = encoding.Hex.EncodePrefixed(rounds)
+		return nil
+	}).Once()
+	r := NewAggregatorV3BatchReader(cli)
+
+	rows, err := r.Prices(t.Context(), nil, NewPricesRequest(multicall, proxies, true))
+	require.NoError(t, err)
+	require.Len(t, rows, 4)
+	require.True(t, rows[0].Proxy.Equal(a))
+	require.NoError(t, rows[0].Err)
+	require.Equal(t, "300000000000", rows[0].Price.Round.Answer.String())
+	require.True(t, rows[1].Proxy.Equal(b))
+	require.Nil(t, rows[1].Price)
+	require.ErrorIs(t, rows[1].Err, ErrReverted)
+	require.ErrorContains(t, rows[1].Err, "latestRoundData")
+	require.True(t, rows[2].Proxy.Equal(c))
+	require.Nil(t, rows[2].Price)
+	require.ErrorIs(t, rows[2].Err, ErrReverted)
+	require.ErrorContains(t, rows[2].Err, "decimals")
+	require.True(t, rows[3].Proxy.Equal(d))
+	require.NoError(t, rows[3].Err)
+	require.Equal(t, "100000000", rows[3].Price.Round.Answer.String())
+	require.Equal(t, "4", rows[3].Price.Round.RoundID.String())
+
+	roundRows, err := r.LatestRoundDataBatch(t.Context(), nil, NewLatestRoundDataBatchRequest(multicall, proxies, true))
+	require.NoError(t, err)
+	require.Len(t, roundRows, 4)
+	require.True(t, roundRows[0].Proxy.Equal(a))
+	require.Nil(t, roundRows[0].Round)
+	require.ErrorIs(t, roundRows[0].Err, ErrReverted)
+	require.True(t, roundRows[1].Proxy.Equal(b))
+	require.NoError(t, roundRows[1].Err)
+	require.Equal(t, "1", roundRows[1].Round.RoundID.String())
+	require.True(t, roundRows[2].Proxy.Equal(c))
+	require.Nil(t, roundRows[2].Round)
+	require.ErrorIs(t, roundRows[2].Err, rpc.ErrInvalidResponse)
+	require.True(t, roundRows[3].Proxy.Equal(d))
+	require.NoError(t, roundRows[3].Err)
+	require.Equal(t, "4", roundRows[3].Round.RoundID.String())
+}
+
 func TestBatchReaderMapsOuterFailures(t *testing.T) {
 	multicall := types.MustNewAddressFromHex("0xcA11bde05977b3631167028862bE2a173976CA11")
 	eth := types.MustNewAddressFromHex("0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419")

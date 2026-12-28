@@ -24,7 +24,7 @@ func TestExecuteSignedSendsFromFeePayer(t *testing.T) {
 	feePayer, err := types.NewPrivateKeyFromBig(big.NewInt(0xfee))
 	require.NoError(t, err)
 	account := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
-	call := NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{{To: account, Data: []byte{0x01}}}, true), big.NewInt(0), RootKeyHash, nil, nil)
+	call := NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{{To: account, Data: []byte{0x01}}}, true), big.NewInt(0), RootKeyHash(), nil, nil)
 	wrapped, err := WrapSignature(append(make([]byte, 64), 0x1b), nil)
 	require.NoError(t, err)
 	calldata, err := EncodeExecuteSigned(call, wrapped)
@@ -78,7 +78,7 @@ func TestCallExecuteSignedMapsRevert(t *testing.T) {
 		return &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: raw}
 	}).Once()
 
-	err = NewCaliburReader(c).CallExecuteSigned(t.Context(), bind.NewCallOptions().WithFrom(relayer), NewExecuteSignedRequest(account, NewSignedBatchedCall(BatchedCall{}, big.NewInt(0), RootKeyHash, nil, nil), []byte{0x01}))
+	err = NewCaliburReader(c).CallExecuteSigned(t.Context(), bind.NewCallOptions().WithFrom(relayer), NewExecuteSignedRequest(account, NewSignedBatchedCall(BatchedCall{}, big.NewInt(0), RootKeyHash(), nil, nil), []byte{0x01}))
 	require.ErrorIs(t, err, ErrInvalidNonce)
 }
 
@@ -140,7 +140,7 @@ func TestIsValidSignatureIsPromotedFromERC1271(t *testing.T) {
 
 func TestSupportsExecutionModeIsPromotedFromERC7821(t *testing.T) {
 	account := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
-	supportsData, err := erc7821.EncodeSupportsExecutionMode(erc7821.ModeBatch)
+	supportsData, err := erc7821.EncodeSupportsExecutionMode(erc7821.ModeBatch())
 	require.NoError(t, err)
 
 	c := mocks.NewClient(t)
@@ -153,7 +153,7 @@ func TestSupportsExecutionModeIsPromotedFromERC7821(t *testing.T) {
 	}).Once()
 
 	var client ICalibur = New(c)
-	ok, err := client.SupportsExecutionMode(t.Context(), nil, erc7821.NewSupportsExecutionModeRequest(account, erc7821.ModeBatch))
+	ok, err := client.SupportsExecutionMode(t.Context(), nil, erc7821.NewSupportsExecutionModeRequest(account, erc7821.ModeBatch()))
 	require.NoError(t, err)
 	require.True(t, ok)
 }

@@ -32,14 +32,14 @@ func TestGetL1FeeSendsCallAndDecodes(t *testing.T) {
 		require.Equal(t, rpc.MethodETHCall, e.Method)
 		params := e.Params.([]any)
 		call := params[0].(*rpc.CallArgs)
-		require.Equal(t, DefaultGasPriceOracleAddress.String(), call.To)
+		require.Equal(t, DefaultGasPriceOracleAddress().String(), call.To)
 		require.Equal(t, encoding.Hex.EncodePrefixed(calldata), call.Data)
 		require.Equal(t, "0x10", params[1])
 		*e.Result.(*string) = encoding.Hex.EncodePrefixed(result)
 		return nil
 	}).Once()
 
-	got, err := NewGasPriceOracleReader(c).GetL1Fee(t.Context(), bind.NewCallOptions().WithBlock("0x10"), NewGetL1FeeRequest(DefaultGasPriceOracleAddress, unsigned))
+	got, err := NewGasPriceOracleReader(c).GetL1Fee(t.Context(), bind.NewCallOptions().WithBlock("0x10"), NewGetL1FeeRequest(DefaultGasPriceOracleAddress(), unsigned))
 	require.NoError(t, err)
 	require.Equal(t, "54072275985", got.String())
 }
@@ -52,14 +52,14 @@ func TestGetL1FeeUpperBoundSendsCallAndDecodes(t *testing.T) {
 	c.EXPECT().Call(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, e rpc.Element) error {
 		params := e.Params.([]any)
 		call := params[0].(*rpc.CallArgs)
-		require.Equal(t, DefaultGasPriceOracleAddress.String(), call.To)
+		require.Equal(t, DefaultGasPriceOracleAddress().String(), call.To)
 		require.Equal(t, "0xf1c7a58b00000000000000000000000000000000000000000000000000000000000000c8", call.Data)
 		require.Equal(t, rpc.BlockTagLatest, params[1])
 		*e.Result.(*string) = encoding.Hex.EncodePrefixed(result)
 		return nil
 	}).Once()
 
-	got, err := NewGasPriceOracleReader(c).GetL1FeeUpperBound(t.Context(), nil, NewGetL1FeeUpperBoundRequest(DefaultGasPriceOracleAddress, 200))
+	got, err := NewGasPriceOracleReader(c).GetL1FeeUpperBound(t.Context(), nil, NewGetL1FeeUpperBoundRequest(DefaultGasPriceOracleAddress(), 200))
 	require.NoError(t, err)
 	require.Equal(t, "105882654595", got.String())
 }
@@ -76,7 +76,7 @@ func TestGetOperatorFeeSendsCallAndDecodes(t *testing.T) {
 		return nil
 	}).Once()
 
-	got, err := NewGasPriceOracleReader(c).GetOperatorFee(t.Context(), nil, NewGetOperatorFeeRequest(DefaultGasPriceOracleAddress, 100_000))
+	got, err := NewGasPriceOracleReader(c).GetOperatorFee(t.Context(), nil, NewGetOperatorFeeRequest(DefaultGasPriceOracleAddress(), 100_000))
 	require.NoError(t, err)
 	require.Equal(t, "1234", got.String())
 }
@@ -91,13 +91,13 @@ func TestForkFlagsSendCallAndDecode(t *testing.T) {
 		call     func(g *GasPriceOracle) (bool, error)
 	}{
 		{"isFjord", "0x960e3a23", func(g *GasPriceOracle) (bool, error) {
-			return g.IsFjord(t.Context(), nil, NewIsFjordRequest(DefaultGasPriceOracleAddress))
+			return g.IsFjord(t.Context(), nil, NewIsFjordRequest(DefaultGasPriceOracleAddress()))
 		}},
 		{"isIsthmus", "0xb54501bc", func(g *GasPriceOracle) (bool, error) {
-			return g.IsIsthmus(t.Context(), nil, NewIsIsthmusRequest(DefaultGasPriceOracleAddress))
+			return g.IsIsthmus(t.Context(), nil, NewIsIsthmusRequest(DefaultGasPriceOracleAddress()))
 		}},
 		{"isJovian", "0x105d0b81", func(g *GasPriceOracle) (bool, error) {
-			return g.IsJovian(t.Context(), nil, NewIsJovianRequest(DefaultGasPriceOracleAddress))
+			return g.IsJovian(t.Context(), nil, NewIsJovianRequest(DefaultGasPriceOracleAddress()))
 		}},
 	} {
 		c := mocks.NewClient(t)
@@ -117,7 +117,7 @@ func TestForkFlagsSendCallAndDecode(t *testing.T) {
 func TestCallsRejectInvalidRequestsWithoutRPC(t *testing.T) {
 	g := NewGasPriceOracleReader(mocks.NewClient(t))
 
-	_, err := g.GetL1Fee(t.Context(), nil, NewGetL1FeeRequest(DefaultGasPriceOracleAddress, nil))
+	_, err := g.GetL1Fee(t.Context(), nil, NewGetL1FeeRequest(DefaultGasPriceOracleAddress(), nil))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.ErrorContains(t, err, "gaspriceoracle: getL1Fee: ")
 	_, err = g.GetL1FeeUpperBound(t.Context(), nil, NewGetL1FeeUpperBoundRequest(nil, 1))
@@ -132,13 +132,13 @@ func TestCallsRejectInvalidRequestsWithoutRPC(t *testing.T) {
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	_, err = g.IsJovian(t.Context(), nil, NewIsJovianRequest(nil))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
-	_, err = g.QuoteTx(t.Context(), nil, NewQuoteTxRequest(DefaultGasPriceOracleAddress, nil, 0))
+	_, err = g.QuoteTx(t.Context(), nil, NewQuoteTxRequest(DefaultGasPriceOracleAddress(), nil, 0))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.ErrorContains(t, err, "gaspriceoracle: quoteTx: ")
-	_, err = g.SendMaxValue(t.Context(), nil, NewSendMaxValueRequest(DefaultGasPriceOracleAddress, &core.DynamicFeeTx{Value: big.NewInt(1)}, big.NewInt(2), 0))
+	_, err = g.SendMaxValue(t.Context(), nil, NewSendMaxValueRequest(DefaultGasPriceOracleAddress(), &core.DynamicFeeTx{Value: big.NewInt(1)}, big.NewInt(2), 0))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.ErrorContains(t, err, "gaspriceoracle: sendMaxValue: ")
-	_, err = g.ReceiptFee(t.Context(), NewReceiptFeeRequest(DefaultGasPriceOracleAddress, nil))
+	_, err = g.ReceiptFee(t.Context(), NewReceiptFeeRequest(DefaultGasPriceOracleAddress(), nil))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.ErrorContains(t, err, "gaspriceoracle: receiptFee: ")
 }
@@ -147,7 +147,7 @@ func TestCallsPropagateRPCErrors(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(fmt.Errorf("rpc: %s: %w", rpc.MethodETHCall, &rpc.ResponseError{Code: 3, Message: "execution reverted: GasPriceOracle: getL1FeeUpperBound only supports Fjord"})).Once()
 
-	got, err := NewGasPriceOracleReader(c).GetL1FeeUpperBound(t.Context(), nil, NewGetL1FeeUpperBoundRequest(DefaultGasPriceOracleAddress, 200))
+	got, err := NewGasPriceOracleReader(c).GetL1FeeUpperBound(t.Context(), nil, NewGetL1FeeUpperBoundRequest(DefaultGasPriceOracleAddress(), 200))
 	require.ErrorContains(t, err, "gaspriceoracle: getL1FeeUpperBound: rpc: eth_call: ")
 	var rpcErr *rpc.ResponseError
 	require.True(t, errors.As(err, &rpcErr))
@@ -179,7 +179,7 @@ func TestQuoteTxPinsLatestBlockAndPricesSigningPayload(t *testing.T) {
 			params := elems.GetParams(i).([]any)
 			require.Len(t, params, 2)
 			require.Equal(t, "0x3fced32", params[1])
-			require.Equal(t, DefaultGasPriceOracleAddress.String(), params[0].(*rpc.CallArgs).To)
+			require.Equal(t, DefaultGasPriceOracleAddress().String(), params[0].(*rpc.CallArgs).To)
 		}
 		l1Calldata, err := encoding.Hex.Decode(elems.GetParams(0).([]any)[0].(*rpc.CallArgs).Data)
 		require.NoError(t, err)
@@ -199,7 +199,7 @@ func TestQuoteTxPinsLatestBlockAndPricesSigningPayload(t *testing.T) {
 		return nil
 	}).Once()
 
-	got, err := NewGasPriceOracleReader(c).QuoteTx(t.Context(), nil, NewQuoteTxRequest(DefaultGasPriceOracleAddress, txn, 21_000))
+	got, err := NewGasPriceOracleReader(c).QuoteTx(t.Context(), nil, NewQuoteTxRequest(DefaultGasPriceOracleAddress(), txn, 21_000))
 	require.NoError(t, err)
 	require.Equal(t, "0x3fced32", got.Block)
 	require.Equal(t, "1690000000000", got.L1Fee.String())
@@ -221,7 +221,7 @@ func TestQuoteTxUsesGivenBlockAndSkipsEstimate(t *testing.T) {
 		return nil
 	}).Once()
 
-	got, err := NewGasPriceOracleReader(c).QuoteTx(t.Context(), bind.NewCallOptions().WithBlock("0x99"), NewQuoteTxRequest(DefaultGasPriceOracleAddress, txn, 0))
+	got, err := NewGasPriceOracleReader(c).QuoteTx(t.Context(), bind.NewCallOptions().WithBlock("0x99"), NewQuoteTxRequest(DefaultGasPriceOracleAddress(), txn, 0))
 	require.NoError(t, err)
 	require.Equal(t, "0x99", got.Block)
 	require.Zero(t, got.L1Fee.Sign())
@@ -267,7 +267,7 @@ func TestQuoteTxResolvesBlockTagsToOneNumber(t *testing.T) {
 			return nil
 		}).Once()
 
-		got, err := NewGasPriceOracleReader(c).QuoteTx(t.Context(), bind.NewCallOptions().WithBlock(tc.tag), NewQuoteTxRequest(DefaultGasPriceOracleAddress, txn, 1))
+		got, err := NewGasPriceOracleReader(c).QuoteTx(t.Context(), bind.NewCallOptions().WithBlock(tc.tag), NewQuoteTxRequest(DefaultGasPriceOracleAddress(), txn, 1))
 		require.NoError(t, err, tc.tag)
 		require.Equal(t, tc.pinned, got.Block, tc.tag)
 	}
@@ -277,12 +277,12 @@ func TestQuoteTxAndSendMaxRejectPending(t *testing.T) {
 	txn := &core.DynamicFeeTx{GasFeeCap: big.NewInt(1), GasLimit: 21_000, Value: big.NewInt(1_000_000)}
 	g := NewGasPriceOracleReader(mocks.NewClient(t))
 
-	got, err := g.QuoteTx(t.Context(), bind.NewCallOptions().WithBlock(rpc.BlockTagPending), NewQuoteTxRequest(DefaultGasPriceOracleAddress, txn, 0))
+	got, err := g.QuoteTx(t.Context(), bind.NewCallOptions().WithBlock(rpc.BlockTagPending), NewQuoteTxRequest(DefaultGasPriceOracleAddress(), txn, 0))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.ErrorContains(t, err, "gaspriceoracle: quoteTx: ")
 	require.Nil(t, got)
 
-	value, err := g.SendMaxValue(t.Context(), bind.NewCallOptions().WithBlock(rpc.BlockTagPending), NewSendMaxValueRequest(DefaultGasPriceOracleAddress, txn, big.NewInt(1_000_000), 0))
+	value, err := g.SendMaxValue(t.Context(), bind.NewCallOptions().WithBlock(rpc.BlockTagPending), NewSendMaxValueRequest(DefaultGasPriceOracleAddress(), txn, big.NewInt(1_000_000), 0))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.ErrorContains(t, err, "gaspriceoracle: sendMaxValue: ")
 	require.Nil(t, value)
@@ -308,10 +308,10 @@ func TestQuoteTxAndSendMaxRejectMissingOrMalformedBlock(t *testing.T) {
 			return json.Unmarshal([]byte(tc.header), e.Result)
 		}).Twice()
 
-		_, err := NewGasPriceOracleReader(c).QuoteTx(t.Context(), nil, NewQuoteTxRequest(DefaultGasPriceOracleAddress, txn, 0))
+		_, err := NewGasPriceOracleReader(c).QuoteTx(t.Context(), nil, NewQuoteTxRequest(DefaultGasPriceOracleAddress(), txn, 0))
 		require.ErrorContains(t, err, "gaspriceoracle: quoteTx: ", tc.header)
 		require.ErrorIs(t, err, rpc.ErrInvalidResponse, tc.number)
-		_, err = NewGasPriceOracleReader(c).SendMaxValue(t.Context(), bind.NewCallOptions().WithBlock(rpc.BlockTagSafe), NewSendMaxValueRequest(DefaultGasPriceOracleAddress, txn, big.NewInt(1_000_000), 0))
+		_, err = NewGasPriceOracleReader(c).SendMaxValue(t.Context(), bind.NewCallOptions().WithBlock(rpc.BlockTagSafe), NewSendMaxValueRequest(DefaultGasPriceOracleAddress(), txn, big.NewInt(1_000_000), 0))
 		require.ErrorContains(t, err, "gaspriceoracle: sendMaxValue: ", tc.header)
 		require.ErrorContains(t, err, tc.sendMax, tc.header)
 	}
@@ -343,13 +343,13 @@ func TestQuoteTxSetCodeKeepsAuthorizationSignatures(t *testing.T) {
 		return nil
 	}).Once()
 
-	_, err = NewGasPriceOracleReader(c).QuoteTx(t.Context(), bind.NewCallOptions().WithBlock("0x1"), NewQuoteTxRequest(DefaultGasPriceOracleAddress, txn, 0))
+	_, err = NewGasPriceOracleReader(c).QuoteTx(t.Context(), bind.NewCallOptions().WithBlock("0x1"), NewQuoteTxRequest(DefaultGasPriceOracleAddress(), txn, 0))
 	require.NoError(t, err)
 }
 
 func TestQuoteTxRejectsUnencodableTx(t *testing.T) {
 	txn := &core.DynamicFeeTx{GasTipCap: big.NewInt(2), GasFeeCap: big.NewInt(1)}
-	got, err := NewGasPriceOracleReader(mocks.NewClient(t)).QuoteTx(t.Context(), nil, NewQuoteTxRequest(DefaultGasPriceOracleAddress, txn, 0))
+	got, err := NewGasPriceOracleReader(mocks.NewClient(t)).QuoteTx(t.Context(), nil, NewQuoteTxRequest(DefaultGasPriceOracleAddress(), txn, 0))
 	require.ErrorIs(t, err, core.ErrTipAboveFeeCap)
 	require.Nil(t, got)
 }
@@ -359,13 +359,13 @@ func TestQuoteTxPropagatesErrors(t *testing.T) {
 
 	blockErr := mocks.NewClient(t)
 	blockErr.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("dial tcp: refused")).Once()
-	_, err := NewGasPriceOracleReader(blockErr).QuoteTx(t.Context(), nil, NewQuoteTxRequest(DefaultGasPriceOracleAddress, txn, 0))
+	_, err := NewGasPriceOracleReader(blockErr).QuoteTx(t.Context(), nil, NewQuoteTxRequest(DefaultGasPriceOracleAddress(), txn, 0))
 	require.ErrorContains(t, err, "gaspriceoracle: quoteTx: ")
 	require.ErrorContains(t, err, "dial tcp: refused")
 
 	batchErr := mocks.NewClient(t)
 	batchErr.EXPECT().Batch(mock.Anything, mock.Anything).Return(fmt.Errorf("rpc: %s: %w", rpc.MethodETHCall, &rpc.ResponseError{Code: 3, Message: "execution reverted"})).Once()
-	_, err = NewGasPriceOracleReader(batchErr).QuoteTx(t.Context(), bind.NewCallOptions().WithBlock("0x1"), NewQuoteTxRequest(DefaultGasPriceOracleAddress, txn, 0))
+	_, err = NewGasPriceOracleReader(batchErr).QuoteTx(t.Context(), bind.NewCallOptions().WithBlock("0x1"), NewQuoteTxRequest(DefaultGasPriceOracleAddress(), txn, 0))
 	var rpcErr *rpc.ResponseError
 	require.True(t, errors.As(err, &rpcErr))
 
@@ -375,7 +375,7 @@ func TestQuoteTxPropagatesErrors(t *testing.T) {
 		*elems.GetResult(1).(*string) = "0x"
 		return nil
 	}).Once()
-	_, err = NewGasPriceOracleReader(badHex).QuoteTx(t.Context(), bind.NewCallOptions().WithBlock("0x1"), NewQuoteTxRequest(DefaultGasPriceOracleAddress, txn, 0))
+	_, err = NewGasPriceOracleReader(badHex).QuoteTx(t.Context(), bind.NewCallOptions().WithBlock("0x1"), NewQuoteTxRequest(DefaultGasPriceOracleAddress(), txn, 0))
 	require.ErrorContains(t, err, "gaspriceoracle: quoteTx: l1Fee: ")
 
 	shortWord := mocks.NewClient(t)
@@ -384,7 +384,7 @@ func TestQuoteTxPropagatesErrors(t *testing.T) {
 		*elems.GetResult(1).(*string) = "0x01"
 		return nil
 	}).Once()
-	_, err = NewGasPriceOracleReader(shortWord).QuoteTx(t.Context(), bind.NewCallOptions().WithBlock("0x1"), NewQuoteTxRequest(DefaultGasPriceOracleAddress, txn, 0))
+	_, err = NewGasPriceOracleReader(shortWord).QuoteTx(t.Context(), bind.NewCallOptions().WithBlock("0x1"), NewQuoteTxRequest(DefaultGasPriceOracleAddress(), txn, 0))
 	require.ErrorContains(t, err, "gaspriceoracle: quoteTx: gaspriceoracle: decodeGetOperatorFee: ")
 }
 
@@ -421,7 +421,7 @@ func TestSendMaxValueSubtractsEveryBudget(t *testing.T) {
 		return nil
 	}).Once()
 
-	got, err := NewGasPriceOracleReader(c).SendMaxValue(t.Context(), nil, NewSendMaxValueRequest(DefaultGasPriceOracleAddress, txn, balance, 25))
+	got, err := NewGasPriceOracleReader(c).SendMaxValue(t.Context(), nil, NewSendMaxValueRequest(DefaultGasPriceOracleAddress(), txn, balance, 25))
 	require.NoError(t, err)
 	require.Equal(t, "6645000", got.String())
 	require.Equal(t, "10000000", balance.String())
@@ -449,7 +449,7 @@ func TestSendMaxValueRejectsInsufficientBalance(t *testing.T) {
 			return nil
 		}).Once()
 
-		got, err := NewGasPriceOracleReader(c).SendMaxValue(t.Context(), bind.NewCallOptions().WithBlock("0x1"), NewSendMaxValueRequest(DefaultGasPriceOracleAddress, txn, big.NewInt(tc.balance), 0))
+		got, err := NewGasPriceOracleReader(c).SendMaxValue(t.Context(), bind.NewCallOptions().WithBlock("0x1"), NewSendMaxValueRequest(DefaultGasPriceOracleAddress(), txn, big.NewInt(tc.balance), 0))
 		require.ErrorIs(t, err, ErrInsufficientBalance, tc.name)
 		require.Nil(t, got, tc.name)
 	}
@@ -460,14 +460,14 @@ func TestSendMaxValuePropagatesErrors(t *testing.T) {
 
 	revert := mocks.NewClient(t)
 	revert.EXPECT().Batch(mock.Anything, mock.Anything).Return(fmt.Errorf("rpc: %s: %w", rpc.MethodETHCall, &rpc.ResponseError{Code: 3, Message: "execution reverted: GasPriceOracle: getL1FeeUpperBound only supports Fjord"})).Once()
-	_, err := NewGasPriceOracleReader(revert).SendMaxValue(t.Context(), bind.NewCallOptions().WithBlock("0x1"), NewSendMaxValueRequest(DefaultGasPriceOracleAddress, txn, big.NewInt(1_000_000), 0))
+	_, err := NewGasPriceOracleReader(revert).SendMaxValue(t.Context(), bind.NewCallOptions().WithBlock("0x1"), NewSendMaxValueRequest(DefaultGasPriceOracleAddress(), txn, big.NewInt(1_000_000), 0))
 	var rpcErr *rpc.ResponseError
 	require.True(t, errors.As(err, &rpcErr))
 	require.ErrorContains(t, err, "gaspriceoracle: sendMaxValue: ")
 
 	blockErr := mocks.NewClient(t)
 	blockErr.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("dial tcp: refused")).Once()
-	_, err = NewGasPriceOracleReader(blockErr).SendMaxValue(t.Context(), nil, NewSendMaxValueRequest(DefaultGasPriceOracleAddress, txn, big.NewInt(1_000_000), 0))
+	_, err = NewGasPriceOracleReader(blockErr).SendMaxValue(t.Context(), nil, NewSendMaxValueRequest(DefaultGasPriceOracleAddress(), txn, big.NewInt(1_000_000), 0))
 	require.ErrorContains(t, err, "gaspriceoracle: sendMaxValue: ")
 	require.ErrorContains(t, err, "dial tcp: refused")
 
@@ -477,7 +477,7 @@ func TestSendMaxValuePropagatesErrors(t *testing.T) {
 		*elems.GetResult(1).(*string) = "0xzz"
 		return nil
 	}).Once()
-	_, err = NewGasPriceOracleReader(badHex).SendMaxValue(t.Context(), bind.NewCallOptions().WithBlock("0x1"), NewSendMaxValueRequest(DefaultGasPriceOracleAddress, txn, big.NewInt(1_000_000), 0))
+	_, err = NewGasPriceOracleReader(badHex).SendMaxValue(t.Context(), bind.NewCallOptions().WithBlock("0x1"), NewSendMaxValueRequest(DefaultGasPriceOracleAddress(), txn, big.NewInt(1_000_000), 0))
 	require.ErrorContains(t, err, "gaspriceoracle: sendMaxValue: operatorFeeLimit: ")
 }
 
@@ -502,7 +502,7 @@ func TestReceiptFeeWithoutOperatorFieldsMakesNoRPC(t *testing.T) {
 	err = json.Unmarshal(receiptJSON, receipt)
 	require.NoError(t, err)
 
-	got, err := NewGasPriceOracleReader(mocks.NewClient(t)).ReceiptFee(t.Context(), NewReceiptFeeRequest(DefaultGasPriceOracleAddress, receipt))
+	got, err := NewGasPriceOracleReader(mocks.NewClient(t)).ReceiptFee(t.Context(), NewReceiptFeeRequest(DefaultGasPriceOracleAddress(), receipt))
 	require.NoError(t, err)
 	require.Equal(t, new(big.Int).Mul(big.NewInt(0xb361), big.NewInt(0x5b8d80)).String(), got.Execution.String())
 	require.Equal(t, "1692688092779", got.L1.String())
@@ -544,7 +544,7 @@ func TestReceiptFeeReadsOperatorFeeAtReceiptBlock(t *testing.T) {
 			params := e.Params.([]any)
 			require.Equal(t, blockHash.String(), params[1])
 			call := params[0].(*rpc.CallArgs)
-			require.Equal(t, DefaultGasPriceOracleAddress.String(), call.To)
+			require.Equal(t, DefaultGasPriceOracleAddress().String(), call.To)
 			calldata, err := EncodeGetOperatorFee(21_000)
 			require.NoError(t, err)
 			require.Equal(t, encoding.Hex.EncodePrefixed(calldata), call.Data)
@@ -552,7 +552,7 @@ func TestReceiptFeeReadsOperatorFeeAtReceiptBlock(t *testing.T) {
 			return nil
 		}).Once()
 
-		got, err := NewGasPriceOracleReader(c).ReceiptFee(t.Context(), NewReceiptFeeRequest(DefaultGasPriceOracleAddress, receipt))
+		got, err := NewGasPriceOracleReader(c).ReceiptFee(t.Context(), NewReceiptFeeRequest(DefaultGasPriceOracleAddress(), receipt))
 		require.NoError(t, err, fields)
 		require.Equal(t, "42000", got.Execution.String(), fields)
 		require.Equal(t, "100", got.L1.String(), fields)
@@ -573,7 +573,7 @@ func TestReceiptFeeFallsBackToBlockNumberWithoutHash(t *testing.T) {
 		return nil
 	}).Once()
 
-	got, err := NewGasPriceOracleReader(c).ReceiptFee(t.Context(), NewReceiptFeeRequest(DefaultGasPriceOracleAddress, receipt))
+	got, err := NewGasPriceOracleReader(c).ReceiptFee(t.Context(), NewReceiptFeeRequest(DefaultGasPriceOracleAddress(), receipt))
 	require.NoError(t, err)
 	require.Equal(t, "21", got.Operator.String())
 	require.Equal(t, "42121", got.Total.String())
@@ -611,7 +611,7 @@ func TestReceiptFeeRejectsUnusableReceipts(t *testing.T) {
 		err = json.Unmarshal(receiptJSON, receipt)
 		require.NoError(t, err, tc.name)
 
-		got, err := NewGasPriceOracleReader(mocks.NewClient(t)).ReceiptFee(t.Context(), NewReceiptFeeRequest(DefaultGasPriceOracleAddress, receipt))
+		got, err := NewGasPriceOracleReader(mocks.NewClient(t)).ReceiptFee(t.Context(), NewReceiptFeeRequest(DefaultGasPriceOracleAddress(), receipt))
 		require.Nil(t, got, tc.name)
 		if tc.wantIs != nil {
 			require.ErrorIs(t, err, tc.wantIs, tc.name)
@@ -641,7 +641,7 @@ func TestReceiptFeePropagatesOperatorFeeError(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(fmt.Errorf("rpc: %s: %w", rpc.MethodETHCall, &rpc.ResponseError{Code: -32000, Message: "missing trie node"})).Once()
 
-	got, err := NewGasPriceOracleReader(c).ReceiptFee(t.Context(), NewReceiptFeeRequest(DefaultGasPriceOracleAddress, receipt))
+	got, err := NewGasPriceOracleReader(c).ReceiptFee(t.Context(), NewReceiptFeeRequest(DefaultGasPriceOracleAddress(), receipt))
 	require.ErrorContains(t, err, "gaspriceoracle: receiptFee: gaspriceoracle: getOperatorFee: rpc: eth_call: ")
 	var rpcErr *rpc.ResponseError
 	require.True(t, errors.As(err, &rpcErr))
@@ -665,11 +665,11 @@ func TestQuoteTxAndSendMaxValueKeepCanonicalHashOnEveryCall(t *testing.T) {
 	}).Twice()
 
 	opts := bind.NewCallOptions().WithBlock(hash).WithRequireCanonical()
-	got, err := NewGasPriceOracleReader(c).QuoteTx(t.Context(), opts, NewQuoteTxRequest(DefaultGasPriceOracleAddress, txn, 0))
+	got, err := NewGasPriceOracleReader(c).QuoteTx(t.Context(), opts, NewQuoteTxRequest(DefaultGasPriceOracleAddress(), txn, 0))
 	require.NoError(t, err)
 	require.Equal(t, hash, got.Block)
 	txn.Value = big.NewInt(10_000_000)
-	_, err = NewGasPriceOracleReader(c).SendMaxValue(t.Context(), opts, NewSendMaxValueRequest(DefaultGasPriceOracleAddress, txn, txn.Value, 25))
+	_, err = NewGasPriceOracleReader(c).SendMaxValue(t.Context(), opts, NewSendMaxValueRequest(DefaultGasPriceOracleAddress(), txn, txn.Value, 25))
 	require.NoError(t, err)
 	require.Equal(t, []int{2, 2}, sizes)
 }

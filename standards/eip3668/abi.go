@@ -10,8 +10,12 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 )
 
-// OffchainLookupSelector is the selector of OffchainLookup(address,string[],bytes,bytes4,bytes).
-var OffchainLookupSelector = [4]byte{0x55, 0x6f, 0x18, 0x30}
+var offchainLookupSelector = [4]byte{0x55, 0x6f, 0x18, 0x30}
+
+// OffchainLookupSelector returns the selector of OffchainLookup(address,string[],bytes,bytes4,bytes).
+func OffchainLookupSelector() [4]byte {
+	return offchainLookupSelector
+}
 
 var (
 	offchainLookupErr = abi.NewError("OffchainLookup", abi.NewTypes(abi.Address, abi.Slice(abi.String), abi.Bytes, abi.Bytes4, abi.Bytes))
@@ -92,7 +96,7 @@ func DecodeOffchainLookup(data []byte) (*OffchainLookup, error) {
 func OffchainLookupFromError(err error) (*OffchainLookup, bool) {
 	rpcErr, _ := errors.AsType[*rpc.ResponseError](err)
 	data, ok := rpcErr.RevertData()
-	if !ok || [4]byte(data[:4]) != OffchainLookupSelector {
+	if !ok || [4]byte(data[:4]) != offchainLookupSelector {
 		return nil, false
 	}
 	lookup, decErr := DecodeOffchainLookup(data)

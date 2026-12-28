@@ -12,6 +12,7 @@ import (
 )
 
 func TestConstructors(t *testing.T) {
+	oracle := DefaultGasPriceOracleAddress()
 	txn := &core.DynamicFeeTx{GasLimit: 21_000, Value: big.NewInt(5)}
 	balance := big.NewInt(9)
 	receipt := &core.Receipt{GasUsed: 1}
@@ -19,35 +20,35 @@ func TestConstructors(t *testing.T) {
 	limit := big.NewInt(4)
 	estimate := big.NewInt(2)
 
-	l1Req := NewGetL1FeeRequest(DefaultGasPriceOracleAddress, []byte{0x02})
-	require.Same(t, DefaultGasPriceOracleAddress, l1Req.Contract)
+	l1Req := NewGetL1FeeRequest(oracle, []byte{0x02})
+	require.Same(t, oracle, l1Req.Contract)
 	require.Equal(t, []byte{0x02}, l1Req.UnsignedTx)
 
-	boundReq := NewGetL1FeeUpperBoundRequest(DefaultGasPriceOracleAddress, 7)
-	require.Same(t, DefaultGasPriceOracleAddress, boundReq.Contract)
+	boundReq := NewGetL1FeeUpperBoundRequest(oracle, 7)
+	require.Same(t, oracle, boundReq.Contract)
 	require.Equal(t, uint64(7), boundReq.UnsignedTxSize)
 
-	operatorReq := NewGetOperatorFeeRequest(DefaultGasPriceOracleAddress, 8)
-	require.Same(t, DefaultGasPriceOracleAddress, operatorReq.Contract)
+	operatorReq := NewGetOperatorFeeRequest(oracle, 8)
+	require.Same(t, oracle, operatorReq.Contract)
 	require.Equal(t, uint64(8), operatorReq.Gas)
 
-	require.Same(t, DefaultGasPriceOracleAddress, NewIsFjordRequest(DefaultGasPriceOracleAddress).Contract)
-	require.Same(t, DefaultGasPriceOracleAddress, NewIsIsthmusRequest(DefaultGasPriceOracleAddress).Contract)
-	require.Same(t, DefaultGasPriceOracleAddress, NewIsJovianRequest(DefaultGasPriceOracleAddress).Contract)
+	require.Same(t, oracle, NewIsFjordRequest(oracle).Contract)
+	require.Same(t, oracle, NewIsIsthmusRequest(oracle).Contract)
+	require.Same(t, oracle, NewIsJovianRequest(oracle).Contract)
 
-	quoteReq := NewQuoteTxRequest(DefaultGasPriceOracleAddress, txn, 20_000)
-	require.Same(t, DefaultGasPriceOracleAddress, quoteReq.Contract)
+	quoteReq := NewQuoteTxRequest(oracle, txn, 20_000)
+	require.Same(t, oracle, quoteReq.Contract)
 	require.Same(t, txn, quoteReq.Tx)
 	require.Equal(t, uint64(20_000), quoteReq.GasEstimate)
 
-	sendMaxReq := NewSendMaxValueRequest(DefaultGasPriceOracleAddress, txn, balance, 25)
-	require.Same(t, DefaultGasPriceOracleAddress, sendMaxReq.Contract)
+	sendMaxReq := NewSendMaxValueRequest(oracle, txn, balance, 25)
+	require.Same(t, oracle, sendMaxReq.Contract)
 	require.Same(t, txn, sendMaxReq.Tx)
 	require.Same(t, balance, sendMaxReq.Balance)
 	require.Equal(t, uint64(25), sendMaxReq.L1BufferPct)
 
-	receiptReq := NewReceiptFeeRequest(DefaultGasPriceOracleAddress, receipt)
-	require.Same(t, DefaultGasPriceOracleAddress, receiptReq.Contract)
+	receiptReq := NewReceiptFeeRequest(oracle, receipt)
+	require.Same(t, oracle, receiptReq.Contract)
 	require.Same(t, receipt, receiptReq.Receipt)
 
 	quote := NewTxFeeQuote("0x10", l1Fee, limit, estimate)
@@ -70,43 +71,43 @@ func TestRequestsValidate(t *testing.T) {
 		req     interface{ Validate() error }
 		wantErr string
 	}{
-		{"getL1Fee ok", NewGetL1FeeRequest(DefaultGasPriceOracleAddress, []byte{0x02}), ""},
+		{"getL1Fee ok", NewGetL1FeeRequest(DefaultGasPriceOracleAddress(), []byte{0x02}), ""},
 		{"getL1Fee nil", (*GetL1FeeRequest)(nil), "request is nil"},
 		{"getL1Fee no contract", NewGetL1FeeRequest(nil, []byte{0x02}), "contract is nil"},
-		{"getL1Fee empty tx", NewGetL1FeeRequest(DefaultGasPriceOracleAddress, nil), "unsigned tx is empty"},
-		{"getL1Fee zero-length tx", NewGetL1FeeRequest(DefaultGasPriceOracleAddress, []byte{}), "unsigned tx is empty"},
-		{"upperBound ok", NewGetL1FeeUpperBoundRequest(DefaultGasPriceOracleAddress, 1), ""},
+		{"getL1Fee empty tx", NewGetL1FeeRequest(DefaultGasPriceOracleAddress(), nil), "unsigned tx is empty"},
+		{"getL1Fee zero-length tx", NewGetL1FeeRequest(DefaultGasPriceOracleAddress(), []byte{}), "unsigned tx is empty"},
+		{"upperBound ok", NewGetL1FeeUpperBoundRequest(DefaultGasPriceOracleAddress(), 1), ""},
 		{"upperBound nil", (*GetL1FeeUpperBoundRequest)(nil), "request is nil"},
 		{"upperBound no contract", NewGetL1FeeUpperBoundRequest(nil, 1), "contract is nil"},
-		{"upperBound zero size", NewGetL1FeeUpperBoundRequest(DefaultGasPriceOracleAddress, 0), "unsigned tx size is 0"},
-		{"operatorFee ok", NewGetOperatorFeeRequest(DefaultGasPriceOracleAddress, 0), ""},
+		{"upperBound zero size", NewGetL1FeeUpperBoundRequest(DefaultGasPriceOracleAddress(), 0), "unsigned tx size is 0"},
+		{"operatorFee ok", NewGetOperatorFeeRequest(DefaultGasPriceOracleAddress(), 0), ""},
 		{"operatorFee nil", (*GetOperatorFeeRequest)(nil), "request is nil"},
 		{"operatorFee no contract", NewGetOperatorFeeRequest(nil, 1), "contract is nil"},
-		{"isFjord ok", NewIsFjordRequest(DefaultGasPriceOracleAddress), ""},
+		{"isFjord ok", NewIsFjordRequest(DefaultGasPriceOracleAddress()), ""},
 		{"isFjord nil", (*IsFjordRequest)(nil), "request is nil"},
 		{"isFjord no contract", NewIsFjordRequest(nil), "contract is nil"},
-		{"isIsthmus ok", NewIsIsthmusRequest(DefaultGasPriceOracleAddress), ""},
+		{"isIsthmus ok", NewIsIsthmusRequest(DefaultGasPriceOracleAddress()), ""},
 		{"isIsthmus nil", (*IsIsthmusRequest)(nil), "request is nil"},
 		{"isIsthmus no contract", NewIsIsthmusRequest(nil), "contract is nil"},
-		{"isJovian ok", NewIsJovianRequest(DefaultGasPriceOracleAddress), ""},
+		{"isJovian ok", NewIsJovianRequest(DefaultGasPriceOracleAddress()), ""},
 		{"isJovian nil", (*IsJovianRequest)(nil), "request is nil"},
 		{"isJovian no contract", NewIsJovianRequest(nil), "contract is nil"},
-		{"quoteTx ok", NewQuoteTxRequest(DefaultGasPriceOracleAddress, txn, 0), ""},
+		{"quoteTx ok", NewQuoteTxRequest(DefaultGasPriceOracleAddress(), txn, 0), ""},
 		{"quoteTx nil", (*QuoteTxRequest)(nil), "request is nil"},
 		{"quoteTx no contract", NewQuoteTxRequest(nil, txn, 0), "contract is nil"},
-		{"quoteTx no tx", NewQuoteTxRequest(DefaultGasPriceOracleAddress, nil, 0), "tx is nil"},
-		{"sendMax ok", NewSendMaxValueRequest(DefaultGasPriceOracleAddress, txn, big.NewInt(5), 0), ""},
+		{"quoteTx no tx", NewQuoteTxRequest(DefaultGasPriceOracleAddress(), nil, 0), "tx is nil"},
+		{"sendMax ok", NewSendMaxValueRequest(DefaultGasPriceOracleAddress(), txn, big.NewInt(5), 0), ""},
 		{"sendMax nil", (*SendMaxValueRequest)(nil), "request is nil"},
 		{"sendMax no contract", NewSendMaxValueRequest(nil, txn, big.NewInt(5), 0), "contract is nil"},
-		{"sendMax no tx", NewSendMaxValueRequest(DefaultGasPriceOracleAddress, nil, big.NewInt(5), 0), "tx is nil"},
-		{"sendMax nil balance", NewSendMaxValueRequest(DefaultGasPriceOracleAddress, txn, nil, 0), "balance is nil or negative"},
-		{"sendMax negative balance", NewSendMaxValueRequest(DefaultGasPriceOracleAddress, txn, big.NewInt(-1), 0), "balance is nil or negative"},
-		{"sendMax value below balance", NewSendMaxValueRequest(DefaultGasPriceOracleAddress, txn, big.NewInt(6), 0), "tx value 5 is not the balance 6"},
-		{"sendMax value above balance", NewSendMaxValueRequest(DefaultGasPriceOracleAddress, txn, big.NewInt(4), 0), "tx value 5 is not the balance 4"},
-		{"receiptFee ok", NewReceiptFeeRequest(DefaultGasPriceOracleAddress, &core.Receipt{}), ""},
+		{"sendMax no tx", NewSendMaxValueRequest(DefaultGasPriceOracleAddress(), nil, big.NewInt(5), 0), "tx is nil"},
+		{"sendMax nil balance", NewSendMaxValueRequest(DefaultGasPriceOracleAddress(), txn, nil, 0), "balance is nil or negative"},
+		{"sendMax negative balance", NewSendMaxValueRequest(DefaultGasPriceOracleAddress(), txn, big.NewInt(-1), 0), "balance is nil or negative"},
+		{"sendMax value below balance", NewSendMaxValueRequest(DefaultGasPriceOracleAddress(), txn, big.NewInt(6), 0), "tx value 5 is not the balance 6"},
+		{"sendMax value above balance", NewSendMaxValueRequest(DefaultGasPriceOracleAddress(), txn, big.NewInt(4), 0), "tx value 5 is not the balance 4"},
+		{"receiptFee ok", NewReceiptFeeRequest(DefaultGasPriceOracleAddress(), &core.Receipt{}), ""},
 		{"receiptFee nil", (*ReceiptFeeRequest)(nil), "request is nil"},
 		{"receiptFee no contract", NewReceiptFeeRequest(nil, &core.Receipt{}), "contract is nil"},
-		{"receiptFee no receipt", NewReceiptFeeRequest(DefaultGasPriceOracleAddress, nil), "receipt is nil"},
+		{"receiptFee no receipt", NewReceiptFeeRequest(DefaultGasPriceOracleAddress(), nil), "receipt is nil"},
 	} {
 		err := tc.req.Validate()
 		if tc.wantErr == "" {

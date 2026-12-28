@@ -101,3 +101,12 @@ func TestAnnounceRequestValidate(t *testing.T) {
 
 	require.NoError(t, NewAnnounceRequest(announcer, big.NewInt(0), stealth, nil, []byte{1}).Validate())
 }
+
+func TestConstantsReturnCopies(t *testing.T) {
+	nativeSelectorCopy := NativeSelector()
+	nativeSelectorCopy[0] ^= 0xff
+	require.NotEqual(t, nativeSelectorCopy, NativeSelector())
+	nativeTokenCopy := NativeToken()
+	*nativeTokenCopy = types.Address{}
+	require.NotEqual(t, nativeTokenCopy.String(), NativeToken().String())
+}

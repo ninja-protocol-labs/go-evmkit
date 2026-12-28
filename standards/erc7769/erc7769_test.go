@@ -228,7 +228,7 @@ func (s *ERC7769Suite) Test03FirstDelegationLifecycle() {
 	}
 	executeData, err := erc4337.EncodeAccountExecute(s.recipient, big.NewInt(0), []byte{})
 	s.Require().NoError(err)
-	stub, err := accountKey.Sign(erc4337.PackedUserOperationTypehash)
+	stub, err := accountKey.Sign(erc4337.PackedUserOperationTypehash())
 	s.Require().NoError(err)
 	auth, err := eip7702.NewAuthorization(s.ChainID, s.delegate, 0)
 	s.Require().NoError(err)
@@ -237,7 +237,7 @@ func (s *ERC7769Suite) Test03FirstDelegationLifecycle() {
 	op := erc4337.UserOperation{
 		Sender:               account,
 		Nonce:                big.NewInt(0),
-		Factory:              erc4337.EIP7702Marker.Copy(),
+		Factory:              erc4337.EIP7702Marker(),
 		CallData:             executeData,
 		MaxFeePerGas:         new(big.Int).Add(new(big.Int).Mul(gasPrice, big.NewInt(2)), priority),
 		MaxPriorityFeePerGas: priority,
@@ -373,13 +373,13 @@ func (s *ERC7769Suite) Test04DelegatedMarkerRejected() {
 	}
 	executeData, err := erc4337.EncodeAccountExecute(s.recipient, big.NewInt(0), []byte{})
 	s.Require().NoError(err)
-	stub, err := s.accountKey.Sign(erc4337.PackedUserOperationTypehash)
+	stub, err := s.accountKey.Sign(erc4337.PackedUserOperationTypehash())
 	s.Require().NoError(err)
 
 	op := erc4337.UserOperation{
 		Sender:               s.account,
 		Nonce:                big.NewInt(1),
-		Factory:              erc4337.EIP7702Marker.Copy(),
+		Factory:              erc4337.EIP7702Marker(),
 		CallData:             executeData,
 		MaxFeePerGas:         new(big.Int).Add(new(big.Int).Mul(gasPrice, big.NewInt(2)), priority),
 		MaxPriorityFeePerGas: priority,
@@ -410,7 +410,7 @@ func (s *ERC7769Suite) Test04DelegatedMarkerRejected() {
 	s.Require().Nil(receipt)
 
 	s.T().Logf("ERC7769 Test04DelegatedMarkerRejected Result")
-	s.T().Logf("	account %s already delegated, nonce 1, factory %s, no eip7702Auth", s.account, erc4337.EIP7702Marker)
+	s.T().Logf("	account %s already delegated, nonce 1, factory %s, no eip7702Auth", s.account, erc4337.EIP7702Marker())
 	s.T().Logf("	estimate accepted the marker: preVerification %s, verification %s, call %s", estimate.PreVerificationGas, estimate.VerificationGasLimit, estimate.CallGasLimit)
 	s.T().Logf("	send rejected before simulation (no ERC-7769 code): %v", sendErr)
 	s.T().Logf("	op %s never queued: getUserOperationReceipt null; a delegated sender must drop the marker (Test05)", userOpHash)
@@ -438,7 +438,7 @@ func (s *ERC7769Suite) Test05DelegatedPlainOp() {
 	s.Require().NoError(err)
 	executeData, err := erc4337.EncodeAccountExecute(s.recipient, big.NewInt(0), []byte{})
 	s.Require().NoError(err)
-	stub, err := s.accountKey.Sign(erc4337.PackedUserOperationTypehash)
+	stub, err := s.accountKey.Sign(erc4337.PackedUserOperationTypehash())
 	s.Require().NoError(err)
 
 	op := erc4337.UserOperation{
@@ -512,12 +512,12 @@ func (s *ERC7769Suite) Test06RejectedOperations() {
 	op := erc4337.UserOperation{
 		Sender:               account,
 		Nonce:                big.NewInt(0),
-		Factory:              erc4337.EIP7702Marker.Copy(),
+		Factory:              erc4337.EIP7702Marker(),
 		CallData:             revertData,
 		MaxFeePerGas:         new(big.Int).Mul(gasPrice, big.NewInt(2)),
 		MaxPriorityFeePerGas: big.NewInt(1_000_000),
 	}
-	stub, err := accountKey.Sign(erc4337.PackedUserOperationTypehash)
+	stub, err := accountKey.Sign(erc4337.PackedUserOperationTypehash())
 	s.Require().NoError(err)
 	op.Signature = stub.LegacyBytes()
 
@@ -611,7 +611,7 @@ func (s *ERC7769Suite) Test07CounterfactualAccount() {
 	}
 	executeData, err := erc4337.EncodeAccountExecute(s.recipient, big.NewInt(0), []byte{})
 	s.Require().NoError(err)
-	stub, err := ownerKey.Sign(erc4337.PackedUserOperationTypehash)
+	stub, err := ownerKey.Sign(erc4337.PackedUserOperationTypehash())
 	s.Require().NoError(err)
 	op := erc4337.UserOperation{
 		Sender:               sender,
@@ -717,7 +717,7 @@ func (s *ERC7769Suite) Test08RevertedCallIncluded() {
 	s.Require().NoError(err)
 	revertData, err := erc4337.EncodeAccountExecute(s.entryPoint, big.NewInt(0), withdrawTooMuch)
 	s.Require().NoError(err)
-	stub, err := s.accountKey.Sign(erc4337.PackedUserOperationTypehash)
+	stub, err := s.accountKey.Sign(erc4337.PackedUserOperationTypehash())
 	s.Require().NoError(err)
 
 	op := erc4337.UserOperation{
@@ -812,7 +812,7 @@ func (s *ERC7769Suite) Test09EstimateWithStateOverride() {
 	s.Require().NoError(err)
 	executeData, err := erc4337.EncodeAccountExecute(s.recipient, big.NewInt(0), []byte{})
 	s.Require().NoError(err)
-	stub, err := accountKey.Sign(erc4337.PackedUserOperationTypehash)
+	stub, err := accountKey.Sign(erc4337.PackedUserOperationTypehash())
 	s.Require().NoError(err)
 	auth, err := eip7702.NewAuthorization(s.ChainID, s.delegate, 0)
 	s.Require().NoError(err)
@@ -836,7 +836,7 @@ func (s *ERC7769Suite) Test09EstimateWithStateOverride() {
 	s.Require().Positive(overridden.CallGasLimit.Sign())
 
 	marked := plain
-	marked.Factory = erc4337.EIP7702Marker.Copy()
+	marked.Factory = erc4337.EIP7702Marker()
 	authorized, err := s.bundler.EstimateUserOperationGas(s.T().Context(), NewEstimateUserOperationGasRequest(s.entryPoint, &marked, auth, nil))
 	s.Require().NoError(err)
 	s.Require().Greater(authorized.PreVerificationGas.Cmp(overridden.PreVerificationGas), 0, "authorization should cost preVerificationGas")

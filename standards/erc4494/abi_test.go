@@ -32,7 +32,7 @@ func TestSelectorsAndInterfaceID(t *testing.T) {
 	xor := erc165.NewInterfaceID(permitSel, noncesSel, domainSel)
 	require.Equal(t, InterfaceID, xor)
 	require.Equal(t, "0x5604e225", InterfaceID.String())
-	require.Equal(t, "0x49ecf333e5b8c95c40fdafc95c1ad136e8914a8fb55e9dc8bb01eaa83a2df9ad", PermitTypehash.String())
+	require.Equal(t, "0x49ecf333e5b8c95c40fdafc95c1ad136e8914a8fb55e9dc8bb01eaa83a2df9ad", PermitTypehash().String())
 }
 
 func TestPermitGoldens(t *testing.T) {
@@ -165,4 +165,10 @@ func TestMapRevertError(t *testing.T) {
 		require.ErrorAs(t, mapped, &rpcErr, tc.data)
 		require.ErrorContains(t, mapped, "rpc: eth_call: ", tc.data)
 	}
+}
+
+func TestConstantsReturnCopies(t *testing.T) {
+	permitTypehashCopy := PermitTypehash()
+	*permitTypehashCopy = types.Hash{}
+	require.NotEqual(t, permitTypehashCopy.String(), PermitTypehash().String())
 }

@@ -24,9 +24,9 @@ func TestSelectors(t *testing.T) {
 }
 
 func TestModes(t *testing.T) {
-	require.Equal(t, "0x0100000000000000000000000000000000000000000000000000000000000000", encoding.Hex.EncodePrefixed(ModeBatch[:]))
-	require.Equal(t, "0x0100000000007821000100000000000000000000000000000000000000000000", encoding.Hex.EncodePrefixed(ModeBatchWithOpData[:]))
-	require.Equal(t, "0x0100000000007821000200000000000000000000000000000000000000000000", encoding.Hex.EncodePrefixed(ModeBatchOfBatches[:]))
+	require.Equal(t, "0x0100000000000000000000000000000000000000000000000000000000000000", encoding.Hex.EncodePrefixed(modeBatch[:]))
+	require.Equal(t, "0x0100000000007821000100000000000000000000000000000000000000000000", encoding.Hex.EncodePrefixed(modeBatchWithOpData[:]))
+	require.Equal(t, "0x0100000000007821000200000000000000000000000000000000000000000000", encoding.Hex.EncodePrefixed(modeBatchOfBatches[:]))
 }
 
 func TestEncodeExecutionData(t *testing.T) {
@@ -143,13 +143,13 @@ func TestEncodeDecodeExecute(t *testing.T) {
 	executionData, err := EncodeExecutionData([]Call{{Data: []byte{0x01}}})
 	require.NoError(t, err)
 
-	calldata, err := EncodeExecute(ModeBatch, executionData)
+	calldata, err := EncodeExecute(ModeBatch(), executionData)
 	require.NoError(t, err)
 	require.Equal(t, []byte{0xe9, 0xae, 0x5c, 0x53}, calldata[:4])
 
 	mode, gotData, err := DecodeExecute(calldata)
 	require.NoError(t, err)
-	require.Equal(t, ModeBatch, mode)
+	require.Equal(t, ModeBatch(), mode)
 	require.Equal(t, executionData, gotData)
 }
 
@@ -172,7 +172,7 @@ func TestDecodeExecutionDataRejectsGarbage(t *testing.T) {
 }
 
 func TestEncodeDecodeSupportsExecutionMode(t *testing.T) {
-	calldata, err := EncodeSupportsExecutionMode(ModeBatchOfBatches)
+	calldata, err := EncodeSupportsExecutionMode(ModeBatchOfBatches())
 	require.NoError(t, err)
 	require.Equal(t, "0xd03c79140100000000007821000200000000000000000000000000000000000000000000", encoding.Hex.EncodePrefixed(calldata))
 

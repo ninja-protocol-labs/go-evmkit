@@ -19,7 +19,7 @@ func TestRegistryEntryGoldens(t *testing.T) {
 	separator, err := eip712.DomainSeparator(domain)
 	require.NoError(t, err)
 	require.Equal(t, "0x95d530ac2fd1da91a8a07bcf7ff9030d4346342e30b5090de4453e4c771991c1", separator.String())
-	require.Equal(t, RegistryEntryTypehash.String(), registryEntryTypes.TypeHash(registryEntryType).String())
+	require.Equal(t, RegistryEntryTypehash().String(), registryEntryTypes.TypeHash(registryEntryType).String())
 
 	meta, err := encoding.Hex.Decode("0x033404e82cd2a92321d51e13064ec13a0fb0192a9fdaaca1cfb47b37bd27ec13970390ad5eca026c05ab5cf4d620a2ac65241b11df004ddca360e954db1b26e3846e")
 	require.NoError(t, err)

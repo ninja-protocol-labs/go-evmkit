@@ -9,8 +9,12 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// DefaultNodeInterfaceAddress is where every Nitro node serves NodeInterface on eth_call, though it has no code on chain.
-var DefaultNodeInterfaceAddress = types.MustNewAddressFromHex("0x00000000000000000000000000000000000000C8")
+var defaultNodeInterfaceAddress = types.MustNewAddressFromHex("0x00000000000000000000000000000000000000C8")
+
+// DefaultNodeInterfaceAddress returns the address where every Nitro node serves NodeInterface on eth_call, though it has no code on chain.
+func DefaultNodeInterfaceAddress() *types.Address {
+	return defaultNodeInterfaceAddress.Copy()
+}
 
 // Function signatures from solidity/NodeInterface.sol.
 var (

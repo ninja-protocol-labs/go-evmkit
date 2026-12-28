@@ -338,13 +338,13 @@ func (s *ERC7598Suite) Test01TypehashesAndDomainMatchTheSpec() {
 
 	transferTypehash, err := client.TransferWithAuthorizationTypehash(s.ctx, nil, NewTransferWithAuthorizationTypehashRequest(s.token))
 	s.Require().NoError(err)
-	s.Require().True(transferTypehash.Equal(erc3009.TransferWithAuthorizationTypehash))
+	s.Require().True(transferTypehash.Equal(erc3009.TransferWithAuthorizationTypehash()))
 	receiveTypehash, err := client.ReceiveWithAuthorizationTypehash(s.ctx, nil, NewReceiveWithAuthorizationTypehashRequest(s.token))
 	s.Require().NoError(err)
-	s.Require().True(receiveTypehash.Equal(erc3009.ReceiveWithAuthorizationTypehash))
+	s.Require().True(receiveTypehash.Equal(erc3009.ReceiveWithAuthorizationTypehash()))
 	cancelTypehash, err := client.CancelAuthorizationTypehash(s.ctx, nil, NewCancelAuthorizationTypehashRequest(s.token))
 	s.Require().NoError(err)
-	s.Require().True(cancelTypehash.Equal(erc3009.CancelAuthorizationTypehash))
+	s.Require().True(cancelTypehash.Equal(erc3009.CancelAuthorizationTypehash()))
 
 	versionData, err := bind.Call(s.ctx, s.client, nil, s.token, abi.NewFunction("version", nil, abi.NewTypes(abi.String)).SelectorBytes())
 	s.Require().NoError(err)

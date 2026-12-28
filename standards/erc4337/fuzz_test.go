@@ -46,7 +46,7 @@ func FuzzPackUnpackRoundTrips(f *testing.F) {
 			Signature:            signature,
 		}
 		if eip7702 {
-			u.Factory, u.FactoryData = EIP7702Marker.Copy(), factoryData
+			u.Factory, u.FactoryData = EIP7702Marker(), factoryData
 		}
 		if !eip7702 && len(factoryBytes) != 0 {
 			u.Factory, u.FactoryData = types.NewAddressFromBytes(append(make([]byte, 20-len(factoryBytes)), factoryBytes...)), factoryData
@@ -64,7 +64,7 @@ func FuzzPackUnpackRoundTrips(f *testing.F) {
 		p, err := u.Pack()
 		require.NoError(t, err)
 		require.Equal(t, len(callData), len(p.CallData))
-		require.Equal(t, u.IsEIP7702(), bytes.HasPrefix(p.InitCode, EIP7702Marker.Bytes()))
+		require.Equal(t, u.IsEIP7702(), bytes.HasPrefix(p.InitCode, EIP7702Marker().Bytes()))
 		require.True(t, u.Factory == nil || len(p.InitCode) == 20+len(u.FactoryData))
 		require.True(t, u.Paymaster == nil || len(p.PaymasterAndData) == PaymasterDataOffset+len(u.PaymasterData))
 
@@ -83,13 +83,13 @@ func FuzzPackUnpackRoundTrips(f *testing.F) {
 		require.True(t, bytes.Equal(p.Signature, again.Signature))
 
 		delegate := types.MustNewAddressFromHex("0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9")
-		digest, err := u.HashV08(DefaultEntryPointV08, big.NewInt(11155111), delegate)
+		digest, err := u.HashV08(DefaultEntryPointV08(), big.NewInt(11155111), delegate)
 		require.NoError(t, err)
-		unpacked, err := got.HashV08(DefaultEntryPointV08, big.NewInt(11155111), delegate)
+		unpacked, err := got.HashV08(DefaultEntryPointV08(), big.NewInt(11155111), delegate)
 		require.NoError(t, err)
 		require.True(t, digest.Equal(unpacked))
 		got.Signature = append(got.Signature, 0x01)
-		unsigned, err := got.HashV08(DefaultEntryPointV08, big.NewInt(11155111), delegate)
+		unsigned, err := got.HashV08(DefaultEntryPointV08(), big.NewInt(11155111), delegate)
 		require.NoError(t, err)
 		require.True(t, digest.Equal(unsigned))
 	})
@@ -467,13 +467,13 @@ func FuzzPaymasterSignatureRoundTrips(f *testing.F) {
 		require.NoError(t, err)
 		require.Equal(t, p.PaymasterAndData, again.PaymasterAndData)
 
-		hash, err := u.HashV09(DefaultEntryPointV09, big.NewInt(84532), nil)
-		gotHash, gotErr := got.HashV09(DefaultEntryPointV09, big.NewInt(84532), nil)
+		hash, err := u.HashV09(DefaultEntryPointV09(), big.NewInt(84532), nil)
+		gotHash, gotErr := got.HashV09(DefaultEntryPointV09(), big.NewInt(84532), nil)
 		require.Equal(t, err == nil, gotErr == nil)
 		if len(sig) > 0 {
 			require.NoError(t, err)
 			u.PaymasterSignature = []byte{0x01}
-			other, err := u.HashV09(DefaultEntryPointV09, big.NewInt(84532), nil)
+			other, err := u.HashV09(DefaultEntryPointV09(), big.NewInt(84532), nil)
 			require.NoError(t, err)
 			require.True(t, hash.Equal(other))
 		}

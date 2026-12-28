@@ -30,7 +30,7 @@ func FuzzReverseNodeMatchesTheRegistrar(f *testing.F) {
 		for i, b := range addr.Bytes() {
 			hexAddr[2*i], hexAddr[2*i+1] = lookup[b>>4], lookup[b&0xf]
 		}
-		require.Equal(t, eip137.Subnode(AddrReverseNode, core.Keccak256(hexAddr)), ReverseNode(addr))
+		require.Equal(t, eip137.Subnode(AddrReverseNode(), core.Keccak256(hexAddr)), ReverseNode(addr))
 		require.Equal(t, eip137.Namehash(name), ReverseNode(addr))
 	})
 }

@@ -20,9 +20,9 @@ func TestSlotsAreKeccakMinusOne(t *testing.T) {
 		name string
 		slot [32]byte
 	}{
-		{"eip1967.proxy.implementation", ImplementationSlot},
-		{"eip1967.proxy.admin", AdminSlot},
-		{"eip1967.proxy.beacon", BeaconSlot},
+		{"eip1967.proxy.implementation", ImplementationSlot()},
+		{"eip1967.proxy.admin", AdminSlot()},
+		{"eip1967.proxy.beacon", BeaconSlot()},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			n := new(big.Int).SetBytes(core.Keccak256([]byte(tc.name)).Bytes())
@@ -85,12 +85,12 @@ func TestDecodeImplementation(t *testing.T) {
 }
 
 func TestDecodeProxiableUUID(t *testing.T) {
-	data, err := proxiableUUIDFn.EncodeReturn(ImplementationSlot[:])
+	data, err := proxiableUUIDFn.EncodeReturn(implementationSlot[:])
 	require.NoError(t, err)
 
 	got, err := DecodeProxiableUUID(data)
 	require.NoError(t, err)
-	require.Equal(t, ImplementationSlot[:], got.Bytes())
+	require.Equal(t, implementationSlot[:], got.Bytes())
 
 	_, err = DecodeProxiableUUID(nil)
 	require.ErrorContains(t, err, "erc1967: decodeProxiableUUID: ")
@@ -109,7 +109,7 @@ func TestMapRevertError(t *testing.T) {
 		{"invalid beacon", errERC1967InvalidBeacon, []any{addr}, ErrInvalidBeacon},
 		{"non payable", errERC1967NonPayable, nil, ErrNonPayable},
 		{"uups unauthorized call context", errUUPSUnauthorizedCallContext, nil, ErrUUPSUnauthorizedCallContext},
-		{"uups unsupported uuid", errUUPSUnsupportedProxiableUUID, []any{AdminSlot[:]}, ErrUUPSUnsupportedProxiableUUID},
+		{"uups unsupported uuid", errUUPSUnsupportedProxiableUUID, []any{adminSlot[:]}, ErrUUPSUnsupportedProxiableUUID},
 		{"proxy denied admin access", errProxyDeniedAdminAccess, nil, ErrProxyDeniedAdminAccess},
 		{"ownable unauthorized", errOwnableUnauthorizedAccount, []any{addr}, ErrOwnableUnauthorizedAccount},
 	} {
@@ -203,4 +203,16 @@ func TestDecodeUpgradeInterfaceVersion(t *testing.T) {
 
 	_, err = DecodeUpgradeInterfaceVersion(nil)
 	require.ErrorContains(t, err, "erc1967: decodeUpgradeInterfaceVersion: ")
+}
+
+func TestConstantsReturnCopies(t *testing.T) {
+	implementationSlotCopy := ImplementationSlot()
+	implementationSlotCopy[0] ^= 0xff
+	require.NotEqual(t, implementationSlotCopy, ImplementationSlot())
+	adminSlotCopy := AdminSlot()
+	adminSlotCopy[0] ^= 0xff
+	require.NotEqual(t, adminSlotCopy, AdminSlot())
+	beaconSlotCopy := BeaconSlot()
+	beaconSlotCopy[0] ^= 0xff
+	require.NotEqual(t, beaconSlotCopy, BeaconSlot())
 }

@@ -31,7 +31,7 @@ func TestRequestConstructors(t *testing.T) {
 	require.Equal(t, &NodeRequest{Contract: contract, Node: node}, NewNodeRequest(contract, node))
 	require.Equal(t, &SetterRequest{Contract: contract, Setter: data}, NewSetterRequest(contract, data))
 	require.Equal(t, &NamerRequest{Contract: contract, Namer: account}, NewNamerRequest(contract, account))
-	require.Equal(t, &FeatureRequest{Contract: contract, Feature: ResolveMulticallFeature}, NewFeatureRequest(contract, ResolveMulticallFeature))
+	require.Equal(t, &FeatureRequest{Contract: contract, Feature: ResolveMulticallFeature()}, NewFeatureRequest(contract, ResolveMulticallFeature()))
 	require.Equal(t, &UpgradeFromRequest{Contract: contract, Previous: account}, NewUpgradeFromRequest(contract, account))
 	require.Equal(t, &SetABIRequest{Contract: contract, Name: name, ContentType: 1, Data: data}, NewSetABIRequest(contract, name, 1, data))
 	require.Equal(t, &SetAddressRequest{Contract: contract, Name: name, CoinType: 60, Address: account.Bytes()}, NewSetAddressRequest(contract, name, 60, account.Bytes()))

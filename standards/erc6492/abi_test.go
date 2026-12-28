@@ -24,7 +24,7 @@ func TestEncodeValidateSigOffchainMatchesCast(t *testing.T) {
 	signer := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
 	hash := [32]byte{0xaa}
 
-	got, err := EncodeValidateSigOffchain(signer, hash, MagicBytes[:])
+	got, err := EncodeValidateSigOffchain(signer, hash, magicBytes[:])
 	require.NoError(t, err)
 
 	code, err := encoding.Hex.Decode(ValidateSigOffchainByteCode)
@@ -37,9 +37,9 @@ func TestEncodeValidateSigOffchainMatchesCast(t *testing.T) {
 		"0000000000000000000000000000000000000000000000000000000000000020"+
 		"6492649264926492649264926492649264926492649264926492649264926492", encoding.Hex.EncodePrefixed(got[len(code):]))
 
-	_, err = EncodeValidateSigOffchain(nil, hash, MagicBytes[:])
+	_, err = EncodeValidateSigOffchain(nil, hash, magicBytes[:])
 	require.EqualError(t, err, "erc6492: encodeValidateSigOffchain: signer is nil or the zero address")
-	_, err = EncodeValidateSigOffchain(types.MustNewAddressFromHex("0x0000000000000000000000000000000000000000"), hash, MagicBytes[:])
+	_, err = EncodeValidateSigOffchain(types.MustNewAddressFromHex("0x0000000000000000000000000000000000000000"), hash, magicBytes[:])
 	require.EqualError(t, err, "erc6492: encodeValidateSigOffchain: signer is nil or the zero address")
 }
 
@@ -91,7 +91,7 @@ func TestMapRevertError(t *testing.T) {
 }
 
 func TestMagicBytes(t *testing.T) {
-	require.Equal(t, "0x6492649264926492649264926492649264926492649264926492649264926492", encoding.Hex.EncodePrefixed(MagicBytes[:]))
+	require.Equal(t, "0x6492649264926492649264926492649264926492649264926492649264926492", encoding.Hex.EncodePrefixed(magicBytes[:]))
 }
 
 func TestEncodeWrappedSignatureMatchesCast(t *testing.T) {
@@ -156,21 +156,21 @@ func TestDecodeWrappedSignatureRejectsUnwrappedAndMalformed(t *testing.T) {
 	_, err = DecodeWrappedSignature(nil)
 	require.ErrorIs(t, err, ErrNotWrapped)
 
-	_, err = DecodeWrappedSignature(MagicBytes[:])
+	_, err = DecodeWrappedSignature(magicBytes[:])
 	require.Error(t, err)
 	require.NotErrorIs(t, err, ErrNotWrapped)
 
-	_, err = DecodeWrappedSignature(append([]byte{0x01, 0x02, 0x03}, MagicBytes[:]...))
+	_, err = DecodeWrappedSignature(append([]byte{0x01, 0x02, 0x03}, magicBytes[:]...))
 	require.Error(t, err)
 	require.NotErrorIs(t, err, ErrNotWrapped)
 }
 
 func TestIsWrappedSignature(t *testing.T) {
 	require.False(t, IsWrappedSignature(nil))
-	require.False(t, IsWrappedSignature(MagicBytes[1:]))
-	require.True(t, IsWrappedSignature(MagicBytes[:]))
-	require.True(t, IsWrappedSignature(append([]byte{0xff}, MagicBytes[:]...)))
-	require.False(t, IsWrappedSignature(append(append([]byte{}, MagicBytes[:]...), 0x00)))
+	require.False(t, IsWrappedSignature(magicBytes[1:]))
+	require.True(t, IsWrappedSignature(magicBytes[:]))
+	require.True(t, IsWrappedSignature(append([]byte{0xff}, magicBytes[:]...)))
+	require.False(t, IsWrappedSignature(append(append([]byte{}, magicBytes[:]...), 0x00)))
 
 	ecdsa := append(make([]byte, 64), 0x1c)
 	require.False(t, IsWrappedSignature(ecdsa))
@@ -191,15 +191,15 @@ func TestEncodeSingletonCallsMatchCast(t *testing.T) {
 		"0000000000000000000000000000000000000000000000000000000000000020" +
 		"6492649264926492649264926492649264926492649264926492649264926492"
 
-	got, err := EncodeIsValidSig(signer, hash, MagicBytes[:])
+	got, err := EncodeIsValidSig(signer, hash, magicBytes[:])
 	require.NoError(t, err)
 	require.Equal(t, "0x98ef1ed8"+args, encoding.Hex.EncodePrefixed(got))
 
-	got, err = EncodeIsValidSigWithSideEffects(signer, hash, MagicBytes[:])
+	got, err = EncodeIsValidSigWithSideEffects(signer, hash, magicBytes[:])
 	require.NoError(t, err)
 	require.Equal(t, "0x8f068430"+args, encoding.Hex.EncodePrefixed(got))
 
-	got, err = EncodeIsValidSigImpl(signer, hash, MagicBytes[:], true, false)
+	got, err = EncodeIsValidSigImpl(signer, hash, magicBytes[:], true, false)
 	require.NoError(t, err)
 	require.Equal(t, "0x76be4cea"+
 		"0000000000000000000000001111111111111111111111111111111111111111"+
@@ -211,13 +211,13 @@ func TestEncodeSingletonCallsMatchCast(t *testing.T) {
 		"6492649264926492649264926492649264926492649264926492649264926492", encoding.Hex.EncodePrefixed(got))
 
 	zero := types.MustNewAddressFromHex("0x0000000000000000000000000000000000000000")
-	_, err = EncodeIsValidSig(nil, hash, MagicBytes[:])
+	_, err = EncodeIsValidSig(nil, hash, magicBytes[:])
 	require.EqualError(t, err, "erc6492: encodeIsValidSig: signer is nil or the zero address")
-	_, err = EncodeIsValidSig(zero, hash, MagicBytes[:])
+	_, err = EncodeIsValidSig(zero, hash, magicBytes[:])
 	require.EqualError(t, err, "erc6492: encodeIsValidSig: signer is nil or the zero address")
-	_, err = EncodeIsValidSigWithSideEffects(zero, hash, MagicBytes[:])
+	_, err = EncodeIsValidSigWithSideEffects(zero, hash, magicBytes[:])
 	require.EqualError(t, err, "erc6492: encodeIsValidSigWithSideEffects: signer is nil or the zero address")
-	_, err = EncodeIsValidSigImpl(zero, hash, MagicBytes[:], false, false)
+	_, err = EncodeIsValidSigImpl(zero, hash, magicBytes[:], false, false)
 	require.EqualError(t, err, "erc6492: encodeIsValidSigImpl: signer is nil or the zero address")
 }
 
@@ -282,4 +282,10 @@ func TestDecodeRevertedResult(t *testing.T) {
 	valid, ok = DecodeRevertedResult(&rpc.ResponseError{Code: -32015, Message: "VM execution error.", Data: jsontext.Value(`"Reverted 0x01"`)})
 	require.False(t, valid)
 	require.False(t, ok)
+}
+
+func TestConstantsReturnCopies(t *testing.T) {
+	magicBytesCopy := MagicBytes()
+	magicBytesCopy[0] ^= 0xff
+	require.NotEqual(t, magicBytesCopy, MagicBytes())
 }

@@ -44,7 +44,7 @@ func TestCallValidate(t *testing.T) {
 func TestNewSupportsExecutionModeRequest(t *testing.T) {
 	contract := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
 
-	require.Equal(t, &SupportsExecutionModeRequest{Contract: contract, Mode: ModeBatch}, NewSupportsExecutionModeRequest(contract, ModeBatch))
+	require.Equal(t, &SupportsExecutionModeRequest{Contract: contract, Mode: ModeBatch()}, NewSupportsExecutionModeRequest(contract, ModeBatch()))
 }
 
 func TestSupportsExecutionModeRequestValidate(t *testing.T) {
@@ -54,7 +54,7 @@ func TestSupportsExecutionModeRequestValidate(t *testing.T) {
 		want string
 	}{
 		{"nil request", nil, "invalid request: request is nil"},
-		{"nil contract", NewSupportsExecutionModeRequest(nil, ModeBatch), "invalid request: contract is nil"},
+		{"nil contract", NewSupportsExecutionModeRequest(nil, ModeBatch()), "invalid request: contract is nil"},
 		{"zero mode", NewSupportsExecutionModeRequest(types.ZeroAddress(), Mode{}), ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -72,7 +72,7 @@ func TestSupportsExecutionModeRequestValidate(t *testing.T) {
 func TestNewExecuteRequest(t *testing.T) {
 	contract := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
 
-	require.Equal(t, &ExecuteRequest{Contract: contract, Mode: ModeBatch, ExecutionData: []byte{0x01}}, NewExecuteRequest(contract, ModeBatch, []byte{0x01}))
+	require.Equal(t, &ExecuteRequest{Contract: contract, Mode: ModeBatch(), ExecutionData: []byte{0x01}}, NewExecuteRequest(contract, ModeBatch(), []byte{0x01}))
 }
 
 func TestExecuteRequestValidate(t *testing.T) {
@@ -84,10 +84,10 @@ func TestExecuteRequestValidate(t *testing.T) {
 		want string
 	}{
 		{"nil request", nil, "invalid request: request is nil"},
-		{"nil contract", NewExecuteRequest(nil, ModeBatch, []byte{0x01}), "invalid request: contract is nil"},
-		{"nil execution data", NewExecuteRequest(contract, ModeBatch, nil), "invalid request: executionData is empty"},
-		{"empty execution data", NewExecuteRequest(contract, ModeBatch, []byte{}), "invalid request: executionData is empty"},
-		{"valid", NewExecuteRequest(contract, ModeBatchOfBatches, []byte{0x01}), ""},
+		{"nil contract", NewExecuteRequest(nil, ModeBatch(), []byte{0x01}), "invalid request: contract is nil"},
+		{"nil execution data", NewExecuteRequest(contract, ModeBatch(), nil), "invalid request: executionData is empty"},
+		{"empty execution data", NewExecuteRequest(contract, ModeBatch(), []byte{}), "invalid request: executionData is empty"},
+		{"valid", NewExecuteRequest(contract, ModeBatchOfBatches(), []byte{0x01}), ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			err := tc.req.Validate()
@@ -99,4 +99,16 @@ func TestExecuteRequestValidate(t *testing.T) {
 			require.EqualError(t, err, tc.want)
 		})
 	}
+}
+
+func TestConstantsReturnCopies(t *testing.T) {
+	modeBatchCopy := ModeBatch()
+	modeBatchCopy[0] ^= 0xff
+	require.NotEqual(t, modeBatchCopy, ModeBatch())
+	modeBatchWithOpDataCopy := ModeBatchWithOpData()
+	modeBatchWithOpDataCopy[0] ^= 0xff
+	require.NotEqual(t, modeBatchWithOpDataCopy, ModeBatchWithOpData())
+	modeBatchOfBatchesCopy := ModeBatchOfBatches()
+	modeBatchOfBatchesCopy[0] ^= 0xff
+	require.NotEqual(t, modeBatchOfBatchesCopy, ModeBatchOfBatches())
 }

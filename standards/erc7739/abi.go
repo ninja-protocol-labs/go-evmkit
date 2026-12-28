@@ -6,17 +6,29 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 )
 
-// SupportHash is the hash an ERC-7739 account answers with SupportMagic when isValidSignature gets it with an empty signature.
-var SupportHash = [32]byte{
+var supportHash = [32]byte{
 	0x77, 0x39, 0x77, 0x39, 0x77, 0x39, 0x77, 0x39, 0x77, 0x39, 0x77, 0x39, 0x77, 0x39, 0x77, 0x39,
 	0x77, 0x39, 0x77, 0x39, 0x77, 0x39, 0x77, 0x39, 0x77, 0x39, 0x77, 0x39, 0x77, 0x39, 0x77, 0x39,
 }
 
-// SupportMagic is the bytes4 an ERC-7739 account returns for SupportHash, which later spec revisions may increment.
-var SupportMagic = [4]byte{0x77, 0x39, 0x00, 0x01}
+// SupportHash returns the hash an ERC-7739 account answers with SupportMagic when isValidSignature gets it with an empty signature.
+func SupportHash() [32]byte {
+	return supportHash
+}
 
-// PersonalSignTypehash is keccak256("PersonalSign(bytes prefixed)").
-var PersonalSignTypehash = core.Keccak256([]byte("PersonalSign(bytes prefixed)")).Array()
+var supportMagic = [4]byte{0x77, 0x39, 0x00, 0x01}
+
+// SupportMagic returns the bytes4 an ERC-7739 account returns for SupportHash, which later spec revisions may increment.
+func SupportMagic() [4]byte {
+	return supportMagic
+}
+
+var personalSignTypehash = core.Keccak256([]byte("PersonalSign(bytes prefixed)")).Array()
+
+// PersonalSignTypehash returns keccak256("PersonalSign(bytes prefixed)").
+func PersonalSignTypehash() [32]byte {
+	return personalSignTypehash
+}
 
 // ErrInvalidContentsDescription, etc. report malformed ERC-7739 inputs, for errors.Is.
 var (

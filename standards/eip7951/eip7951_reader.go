@@ -35,7 +35,7 @@ func (r *EIP7951Reader) Verify(ctx context.Context, opts *bind.CallOptions, req 
 		return false, fmt.Errorf("eip7951: verify: %w", err)
 	}
 
-	data, err := bind.Call(ctx, r.c, opts, Address, req.Input.Encode())
+	data, err := bind.Call(ctx, r.c, opts, p256VerifyAddress, req.Input.Encode())
 	if err != nil {
 		return false, fmt.Errorf("eip7951: verify: %w", err)
 	}
@@ -55,7 +55,7 @@ func (r *EIP7951Reader) Supported(ctx context.Context, opts *bind.CallOptions) (
 		return false, fmt.Errorf("eip7951: supported: %w", err)
 	}
 
-	data, err := bind.Call(ctx, r.c, opts, Address, input)
+	data, err := bind.Call(ctx, r.c, opts, p256VerifyAddress, input)
 	if err != nil {
 		return false, fmt.Errorf("eip7951: supported: %w", err)
 	}

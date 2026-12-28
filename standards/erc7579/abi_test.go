@@ -102,12 +102,12 @@ func TestModeLayout(t *testing.T) {
 	require.Equal(t, [4]byte{0x12, 0x34, 0x56, 0x78}, m.Selector())
 	require.Equal(t, payload, m.Payload())
 
-	require.Equal(t, Mode{}, ModeSingle)
-	require.Equal(t, Mode{0x01}, ModeBatch)
-	require.Equal(t, Mode{0xff}, ModeDelegatecall)
-	require.Equal(t, Mode{0x00, 0x01}, ModeTrySingle)
-	require.Equal(t, Mode{0x01, 0x01}, ModeTryBatch)
-	require.Equal(t, Mode{0xff, 0x01}, ModeTryDelegatecall)
+	require.Equal(t, Mode{}, ModeSingle())
+	require.Equal(t, Mode{0x01}, ModeBatch())
+	require.Equal(t, Mode{0xff}, ModeDelegatecall())
+	require.Equal(t, Mode{0x00, 0x01}, ModeTrySingle())
+	require.Equal(t, Mode{0x01, 0x01}, ModeTryBatch())
+	require.Equal(t, Mode{0xff, 0x01}, ModeTryDelegatecall())
 	require.Equal(t, CallTypeStatic, NewMode(CallTypeStatic, ExecTypeDefault, [4]byte{}, [22]byte{}).CallType())
 }
 

@@ -21,7 +21,7 @@ import (
 
 func TestSupportsExecutionModeSendsCall(t *testing.T) {
 	contract := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
-	calldata, err := EncodeSupportsExecutionMode(ModeBatchWithOpData)
+	calldata, err := EncodeSupportsExecutionMode(ModeBatchWithOpData())
 	require.NoError(t, err)
 
 	for _, tc := range []struct {
@@ -45,7 +45,7 @@ func TestSupportsExecutionModeSendsCall(t *testing.T) {
 				return nil
 			}).Once()
 
-			ok, err := NewERC7821Reader(c).SupportsExecutionMode(t.Context(), bind.NewCallOptions().WithBlock("0x10"), NewSupportsExecutionModeRequest(contract, ModeBatchWithOpData))
+			ok, err := NewERC7821Reader(c).SupportsExecutionMode(t.Context(), bind.NewCallOptions().WithBlock("0x10"), NewSupportsExecutionModeRequest(contract, ModeBatchWithOpData()))
 			require.NoError(t, err)
 			require.Equal(t, tc.want, ok)
 		})
@@ -53,7 +53,7 @@ func TestSupportsExecutionModeSendsCall(t *testing.T) {
 }
 
 func TestSupportsExecutionModeRejectsInvalidRequest(t *testing.T) {
-	ok, err := NewERC7821Reader(mocks.NewClient(t)).SupportsExecutionMode(t.Context(), nil, NewSupportsExecutionModeRequest(nil, ModeBatch))
+	ok, err := NewERC7821Reader(mocks.NewClient(t)).SupportsExecutionMode(t.Context(), nil, NewSupportsExecutionModeRequest(nil, ModeBatch()))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.EqualError(t, err, "erc7821: supportsExecutionMode: invalid request: contract is nil")
 	require.False(t, ok)
@@ -66,7 +66,7 @@ func TestSupportsExecutionModeRejectsMalformedResult(t *testing.T) {
 		return nil
 	}).Once()
 
-	ok, err := NewERC7821Reader(c).SupportsExecutionMode(t.Context(), nil, NewSupportsExecutionModeRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), ModeBatch))
+	ok, err := NewERC7821Reader(c).SupportsExecutionMode(t.Context(), nil, NewSupportsExecutionModeRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), ModeBatch()))
 	require.ErrorContains(t, err, "erc7821: supportsExecutionMode: erc7821: decodeSupportsExecutionMode: ")
 	require.False(t, ok)
 }
@@ -75,7 +75,7 @@ func TestCallExecuteSendsCalldataFromExecutor(t *testing.T) {
 	executor := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
 	executionData, err := EncodeExecutionData([]Call{{Data: []byte{0x01}}})
 	require.NoError(t, err)
-	calldata, err := EncodeExecute(ModeBatch, executionData)
+	calldata, err := EncodeExecute(ModeBatch(), executionData)
 	require.NoError(t, err)
 
 	c := mocks.NewClient(t)
@@ -90,7 +90,7 @@ func TestCallExecuteSendsCalldataFromExecutor(t *testing.T) {
 		return nil
 	}).Once()
 
-	require.NoError(t, NewERC7821Reader(c).CallExecute(t.Context(), bind.NewCallOptions().WithFrom(executor).WithValue(big.NewInt(5)), NewExecuteRequest(executor, ModeBatch, executionData)))
+	require.NoError(t, NewERC7821Reader(c).CallExecute(t.Context(), bind.NewCallOptions().WithFrom(executor).WithValue(big.NewInt(5)), NewExecuteRequest(executor, ModeBatch(), executionData)))
 }
 
 func TestCallExecuteMapsUnsupportedMode(t *testing.T) {
@@ -114,7 +114,7 @@ func TestCallExecuteKeepsInnerRevert(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: raw}).Once()
 
-	err = NewERC7821Reader(c).CallExecute(t.Context(), nil, NewExecuteRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), ModeBatch, []byte{0x01}))
+	err = NewERC7821Reader(c).CallExecute(t.Context(), nil, NewExecuteRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), ModeBatch(), []byte{0x01}))
 	require.NotErrorIs(t, err, ErrUnsupportedExecutionMode)
 	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
 	require.True(t, ok)
@@ -122,7 +122,7 @@ func TestCallExecuteKeepsInnerRevert(t *testing.T) {
 }
 
 func TestCallExecuteRejectsInvalidRequest(t *testing.T) {
-	err := NewERC7821Reader(mocks.NewClient(t)).CallExecute(t.Context(), nil, NewExecuteRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), ModeBatch, nil))
+	err := NewERC7821Reader(mocks.NewClient(t)).CallExecute(t.Context(), nil, NewExecuteRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), ModeBatch(), nil))
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.EqualError(t, err, "erc7821: callExecute: invalid request: executionData is empty")
 }
@@ -135,7 +135,7 @@ func TestExecuteRejectsInvalidRequest(t *testing.T) {
 }
 
 func TestExecuteRejectsMissingOptions(t *testing.T) {
-	signed, err := NewERC7821Writer(mocks.NewClient(t)).Execute(t.Context(), nil, NewExecuteRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), ModeBatch, []byte{0x01}))
+	signed, err := NewERC7821Writer(mocks.NewClient(t)).Execute(t.Context(), nil, NewExecuteRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), ModeBatch(), []byte{0x01}))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.Nil(t, signed)
 }
@@ -146,7 +146,7 @@ func TestExecuteBuildsSelfCallTransaction(t *testing.T) {
 	executor := core.PubkeyToAddress(key.PublicKey())
 	executionData, err := EncodeExecutionData([]Call{{Data: []byte{0x01}}})
 	require.NoError(t, err)
-	calldata, err := EncodeExecute(ModeBatch, executionData)
+	calldata, err := EncodeExecute(ModeBatch(), executionData)
 	require.NoError(t, err)
 
 	tmpl := tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).
@@ -166,7 +166,7 @@ func TestExecuteBuildsSelfCallTransaction(t *testing.T) {
 		return nil
 	}).Once()
 
-	signed, err := NewERC7821Writer(c).Execute(t.Context(), bind.NewTransactOptions(key, tmpl).WithValue(big.NewInt(9)), NewExecuteRequest(executor, ModeBatch, executionData))
+	signed, err := NewERC7821Writer(c).Execute(t.Context(), bind.NewTransactOptions(key, tmpl).WithValue(big.NewInt(9)), NewExecuteRequest(executor, ModeBatch(), executionData))
 	require.NoError(t, err)
 	hash, err := signed.Hash()
 	require.NoError(t, err)

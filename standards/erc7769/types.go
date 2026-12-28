@@ -379,7 +379,7 @@ func (j *userOperationJSON) userOperation() (*erc4337.UserOperation, *core.Autho
 	}
 
 	if j.Factory == "0x7702" {
-		op.Factory = erc4337.EIP7702Marker.Copy()
+		op.Factory = erc4337.EIP7702Marker()
 	} else if j.Factory != "" {
 		if op.Factory, err = types.NewAddressFromHex(j.Factory); err != nil {
 			return nil, nil, fmt.Errorf("factory: %w", err)

@@ -139,7 +139,7 @@ func (s *ERC6538Suite) TearDownSuite() {
 func (s *ERC6538Suite) Test01SurfaceMatchesTheSpec() {
 	typehash, err := s.erc6538.EntryTypeHash(s.ctx, nil, NewContractRequest(s.registry))
 	s.Require().NoError(err)
-	s.Require().True(typehash.Equal(RegistryEntryTypehash))
+	s.Require().True(typehash.Equal(RegistryEntryTypehash()))
 
 	separator, err := s.erc6538.DomainSeparator(s.ctx, nil, NewContractRequest(s.registry))
 	s.Require().NoError(err)

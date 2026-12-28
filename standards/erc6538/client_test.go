@@ -48,7 +48,7 @@ func TestReadsSendCalls(t *testing.T) {
 		{"ERC6538REGISTRY_ENTRY_TYPE_HASH", EncodeEntryTypeHash(), "0xad167d3025c204a322703b7e9c41f6179d0d174570f484391f50080b960d41d6", func(r *ERC6538) (any, error) {
 			h, err := r.EntryTypeHash(t.Context(), bind.NewCallOptions().WithBlock("0x10"), NewContractRequest(registry))
 			return h.String(), err
-		}, RegistryEntryTypehash.String()},
+		}, RegistryEntryTypehash().String()},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

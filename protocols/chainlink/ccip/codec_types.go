@@ -13,11 +13,15 @@ import (
 // FinalityConfig is FinalityCodec's bytes4: a block depth in the low 16 bits or one flag above them, zero waiting for finality.
 type FinalityConfig [4]byte
 
-// Finality modes from FinalityCodec.
-var (
-	FinalityWaitForFinality = FinalityConfig{}
-	FinalityWaitForSafe     = FinalityConfig{0x00, 0x01, 0x00, 0x00}
-)
+// FinalityWaitForFinality returns FinalityCodec's zero config, which waits for source finality.
+func FinalityWaitForFinality() FinalityConfig {
+	return FinalityConfig{0x00, 0x00, 0x00, 0x00}
+}
+
+// FinalityWaitForSafe returns FinalityCodec's WAIT_FOR_SAFE flag config.
+func FinalityWaitForSafe() FinalityConfig {
+	return FinalityConfig{0x00, 0x01, 0x00, 0x00}
+}
 
 // NewBlockDepthFinality returns FinalityCodec._encodeBlockDepth(depth), asking for depth source blocks.
 func NewBlockDepthFinality(depth uint16) FinalityConfig {
@@ -38,7 +42,7 @@ func (f FinalityConfig) Flags() uint16 {
 
 // Validate mirrors FinalityCodec._validateRequestedFinality, which allows zero or exactly one mode.
 func (f FinalityConfig) Validate() error {
-	if f == FinalityWaitForFinality {
+	if f == FinalityWaitForFinality() {
 		return nil
 	}
 	modes := bits.OnesCount16(f.Flags())
@@ -129,7 +133,7 @@ func (m *EVM2AnyMessage) Validate() error {
 		}
 	}
 
-	if len(m.ExtraArgs) >= 4 && [4]byte(m.ExtraArgs[:4]) == GenericExtraArgsV3Tag {
+	if len(m.ExtraArgs) >= 4 && [4]byte(m.ExtraArgs[:4]) == genericExtraArgsV3Tag {
 		args, err := DecodeGenericExtraArgsV3(m.ExtraArgs)
 		if err != nil {
 			return fmt.Errorf("%w: extraArgs: %w", bind.ErrInvalidRequest, err)

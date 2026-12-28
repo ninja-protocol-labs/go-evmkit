@@ -27,7 +27,7 @@ func FuzzDecodeExtraArgsV1NeverPanic(f *testing.F) {
 			return
 		}
 		require.GreaterOrEqual(t, len(data), 36)
-		require.Equal(t, ExtraArgsV1Tag[:], data[:4])
+		require.Equal(t, extraArgsV1Tag[:], data[:4])
 		require.Equal(t, native, data[35] == 1)
 		require.Equal(t, EncodeExtraArgsV1(native), data[:36])
 	})

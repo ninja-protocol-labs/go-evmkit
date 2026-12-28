@@ -12,7 +12,7 @@ import (
 )
 
 func TestEncodeBasicGenericExtraArgsV3MatchesSolidity(t *testing.T) {
-	basic, err := EncodeGenericExtraArgsV3(NewBasicGenericExtraArgsV3(200000, FinalityWaitForFinality))
+	basic, err := EncodeGenericExtraArgsV3(NewBasicGenericExtraArgsV3(200000, FinalityWaitForFinality()))
 	require.NoError(t, err)
 	require.Equal(t, "0xa69dd4aa00030d400000000000000000000000", encoding.Hex.EncodePrefixed(basic))
 	require.Len(t, basic, GenericExtraArgsV3BaseSize)
@@ -21,7 +21,7 @@ func TestEncodeBasicGenericExtraArgsV3MatchesSolidity(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "0xa69dd4aa0007a1200000000c00000000000000", encoding.Hex.EncodePrefixed(depth))
 
-	safe, err := EncodeGenericExtraArgsV3(NewBasicGenericExtraArgsV3(1, FinalityWaitForSafe))
+	safe, err := EncodeGenericExtraArgsV3(NewBasicGenericExtraArgsV3(1, FinalityWaitForSafe()))
 	require.NoError(t, err)
 	require.Equal(t, "0xa69dd4aa000000010001000000000000000000", encoding.Hex.EncodePrefixed(safe))
 }
@@ -252,11 +252,11 @@ func TestComputeCCVAndExecutorHashMatchesSolidity(t *testing.T) {
 }
 
 func TestFinalityConfig(t *testing.T) {
-	require.NoError(t, FinalityWaitForFinality.Validate())
-	require.NoError(t, FinalityWaitForSafe.Validate())
+	require.NoError(t, FinalityWaitForFinality().Validate())
+	require.NoError(t, FinalityWaitForSafe().Validate())
 	require.NoError(t, NewBlockDepthFinality(65535).Validate())
 	require.Equal(t, uint16(65535), NewBlockDepthFinality(65535).BlockDepth())
-	require.Equal(t, uint16(1), FinalityWaitForSafe.Flags())
+	require.Equal(t, uint16(1), FinalityWaitForSafe().Flags())
 	require.ErrorIs(t, FinalityConfig{0x00, 0x01, 0x00, 0x07}.Validate(), ErrRequestedFinalityCanOnlyHaveOneMode)
 	require.ErrorIs(t, FinalityConfig{0x00, 0x03, 0x00, 0x00}.Validate(), ErrRequestedFinalityCanOnlyHaveOneMode)
 	require.NoError(t, FinalityConfig{0x80, 0x00, 0x00, 0x00}.Validate())
@@ -350,7 +350,50 @@ func TestEVM2AnyMessageValidate(t *testing.T) {
 }
 
 func TestNoExecutionAddress(t *testing.T) {
-	require.Equal(t, "0xEBa517d200000000000000000000000000000000", NoExecutionAddress.String())
+	require.Equal(t, "0xEBa517d200000000000000000000000000000000", NoExecutionAddress().String())
+}
+
+func TestCodecConstantsReturnCopies(t *testing.T) {
+	before, err := EncodeGenericExtraArgsV3(NewBasicGenericExtraArgsV3(200000, FinalityWaitForFinality()))
+	require.NoError(t, err)
+	v2, err := EncodeGenericExtraArgsV2(big.NewInt(200000), true)
+	require.NoError(t, err)
+	v1, err := EncodeEVMExtraArgsV1(big.NewInt(200000))
+	require.NoError(t, err)
+
+	v3tag := GenericExtraArgsV3Tag()
+	v3tag[0] = 0xff
+	v2tag := GenericExtraArgsV2Tag()
+	v2tag[0] = 0xff
+	v1tag := EVMExtraArgsV1Tag()
+	v1tag[0] = 0xff
+	noExec := NoExecutionTag()
+	noExec[0] = 0xff
+	safe := FinalityWaitForSafe()
+	safe[1] = 0x02
+	addr := NoExecutionAddress()
+	*addr = *types.NewAddressFromBytes(make([]byte, 20))
+
+	require.Equal(t, [4]byte{0xa6, 0x9d, 0xd4, 0xaa}, GenericExtraArgsV3Tag())
+	require.Equal(t, [4]byte{0x18, 0x1d, 0xcf, 0x10}, GenericExtraArgsV2Tag())
+	require.Equal(t, [4]byte{0x97, 0xa6, 0x57, 0xc9}, EVMExtraArgsV1Tag())
+	require.Equal(t, [4]byte{0xeb, 0xa5, 0x17, 0xd2}, NoExecutionTag())
+	require.Equal(t, FinalityConfig{0x00, 0x01, 0x00, 0x00}, FinalityWaitForSafe())
+	require.Equal(t, FinalityConfig{}, FinalityWaitForFinality())
+	require.Equal(t, "0xEBa517d200000000000000000000000000000000", NoExecutionAddress().String())
+
+	after, err := EncodeGenericExtraArgsV3(NewBasicGenericExtraArgsV3(200000, FinalityWaitForFinality()))
+	require.NoError(t, err)
+	require.Equal(t, before, after)
+	v2After, err := EncodeGenericExtraArgsV2(big.NewInt(200000), true)
+	require.NoError(t, err)
+	require.Equal(t, v2, v2After)
+	v1After, err := EncodeEVMExtraArgsV1(big.NewInt(200000))
+	require.NoError(t, err)
+	require.Equal(t, v1, v1After)
+	decoded, err := DecodeGenericExtraArgsV3(after)
+	require.NoError(t, err)
+	require.Equal(t, uint32(200000), decoded.GasLimit)
 }
 
 func TestEVM2AnyMessageValidatesV3Finality(t *testing.T) {
@@ -360,8 +403,8 @@ func TestEVM2AnyMessageValidatesV3Finality(t *testing.T) {
 		finality FinalityConfig
 		ok       bool
 	}{
-		{FinalityWaitForFinality, true},
-		{FinalityWaitForSafe, true},
+		{FinalityWaitForFinality(), true},
+		{FinalityWaitForSafe(), true},
 		{NewBlockDepthFinality(5), true},
 		{FinalityConfig{0x00, 0x03, 0x00, 0x00}, false},
 		{FinalityConfig{0x00, 0x01, 0x00, 0x01}, false},
@@ -380,7 +423,8 @@ func TestEVM2AnyMessageValidatesV3Finality(t *testing.T) {
 		require.ErrorIs(t, args.Validate(), ErrRequestedFinalityCanOnlyHaveOneMode, tc.finality)
 	}
 
-	truncated := append(GenericExtraArgsV3Tag[:], 0x00)
+	tag := GenericExtraArgsV3Tag()
+	truncated := append(tag[:], 0x00)
 	require.ErrorIs(t, NewEVM2AnyMessage(receiver, nil, nil, nil, truncated).Validate(), bind.ErrInvalidRequest)
 	require.NoError(t, NewEVM2AnyMessage(receiver, nil, nil, nil, []byte{0xde, 0xad, 0xbe, 0xef, 0x00}).Validate())
 	require.ErrorIs(t, (*GenericExtraArgsV3)(nil).Validate(), bind.ErrInvalidRequest)

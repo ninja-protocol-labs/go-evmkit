@@ -236,7 +236,7 @@ func (s *ERC2771Suite) Test01RecipientAndForwarderDiscovery() {
 	s.T().Logf("ERC2771 Test01RecipientAndForwarderDiscovery Result")
 	s.T().Logf("\tRecipient %s trusts %s: %t, trusts relayer %s: %t, trustedForwarder() %s", s.recipient, s.forwarder, trusted, s.relayer, untrusted, got)
 	s.T().Logf("\tForwarder %s has no isTrustedForwarder: %v", s.forwarder, selfErr)
-	s.T().Logf("\tForwarder domain: fields 0x%02x, name %q, version %q, chainId %s; relayer forward nonce %s; typehash %s", reported.Fields, s.domain.Name, s.domain.Version, s.domain.ChainID, nonce, ForwardRequestTypehash)
+	s.T().Logf("\tForwarder domain: fields 0x%02x, name %q, version %q, chainId %s; relayer forward nonce %s; typehash %s", reported.Fields, s.domain.Name, s.domain.Version, s.domain.ChainID, nonce, ForwardRequestTypehash())
 }
 
 func (s *ERC2771Suite) Test02ExecuteRelaysSenderAndValue() {

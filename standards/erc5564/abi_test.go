@@ -96,10 +96,10 @@ func TestMetadataRejects(t *testing.T) {
 		m    *Metadata
 	}{
 		{"nil", nil},
-		{"nil token", NewMetadata(1, NativeSelector, nil, big.NewInt(1))},
-		{"nil amount", NewMetadata(1, NativeSelector, token, nil)},
-		{"negative amount", NewMetadata(1, NativeSelector, token, big.NewInt(-1))},
-		{"amount above uint256", NewMetadata(1, NativeSelector, token, new(big.Int).Lsh(big.NewInt(1), 256))},
+		{"nil token", NewMetadata(1, NativeSelector(), nil, big.NewInt(1))},
+		{"nil amount", NewMetadata(1, NativeSelector(), token, nil)},
+		{"negative amount", NewMetadata(1, NativeSelector(), token, big.NewInt(-1))},
+		{"amount above uint256", NewMetadata(1, NativeSelector(), token, new(big.Int).Lsh(big.NewInt(1), 256))},
 	}
 
 	for _, tc := range tests {

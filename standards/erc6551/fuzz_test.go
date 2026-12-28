@@ -42,9 +42,9 @@ func FuzzBindingRoundTrips(f *testing.F) {
 		require.True(t, parsed.TokenContract.Equal(b.TokenContract))
 		require.Zero(t, parsed.TokenID.Cmp(b.TokenID))
 
-		a, err := b.Address(RegistryAddress)
+		a, err := b.Address(RegistryAddress())
 		require.NoError(t, err)
-		other, err := NewBinding(b.Implementation, s, b.ChainID, b.TokenContract, new(big.Int).Add(b.TokenID, big.NewInt(1))).Address(RegistryAddress)
+		other, err := NewBinding(b.Implementation, s, b.ChainID, b.TokenContract, new(big.Int).Add(b.TokenID, big.NewInt(1))).Address(RegistryAddress())
 		if err == nil {
 			require.False(t, a.Equal(other))
 		}
@@ -129,7 +129,7 @@ func FuzzExtractNeverPanics(f *testing.F) {
 		for range topicCount % 6 {
 			topics = append(topics, *types.NewHashFromBytes(w[:]))
 		}
-		events, err := ExtractAccountsCreated([]core.Log{{Address: RegistryAddress, Topics: topics, Data: data}})
+		events, err := ExtractAccountsCreated([]core.Log{{Address: RegistryAddress(), Topics: topics, Data: data}})
 		if err == nil {
 			require.LessOrEqual(t, len(events), 1)
 		}

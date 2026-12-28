@@ -102,7 +102,7 @@ func TestSetCodeBuilderAddsAuthorizationPosterGas(t *testing.T) {
 				WithGasLimitBuffer(tc.buffer).
 				WithStateOverride(override).
 				WithExtraGas(tc.extra)
-			var builder tx.Builder = NewSetCodeTxBuilder(DefaultNodeInterfaceAddress)
+			var builder tx.Builder = NewSetCodeTxBuilder(DefaultNodeInterfaceAddress())
 			packed, err := builder.Build(t.Context(), cfg, rpc.NewClient(srv.URL))
 			require.NoError(t, err)
 			require.Equal(t, tc.want, packed.Gas())
@@ -164,7 +164,7 @@ func TestSetCodeBuilderExplicitLimitSkipsNodeInterface(t *testing.T) {
 		WithGasTipCap(big.NewInt(1)).
 		WithGasLimit(77_000).
 		WithExtraGas(10_000)
-	packed, err := NewSetCodeTxBuilder(DefaultNodeInterfaceAddress).Build(t.Context(), cfg, rpc.NewClient(srv.URL))
+	packed, err := NewSetCodeTxBuilder(DefaultNodeInterfaceAddress()).Build(t.Context(), cfg, rpc.NewClient(srv.URL))
 	require.NoError(t, err)
 	require.Equal(t, uint64(77_000), packed.Gas())
 	require.Zero(t, hits.Load())
@@ -207,7 +207,7 @@ func TestSetCodeBuilderFailsWhenNodeInterfaceFails(t *testing.T) {
 			defer srv.Close()
 
 			cfg := tx.NewSetCodeTxConfigurator(from, to, nil, nil, []core.Authorization{auth})
-			packed, err := NewSetCodeTxBuilder(DefaultNodeInterfaceAddress).Build(t.Context(), cfg, rpc.NewClient(srv.URL))
+			packed, err := NewSetCodeTxBuilder(DefaultNodeInterfaceAddress()).Build(t.Context(), cfg, rpc.NewClient(srv.URL))
 			require.ErrorContains(t, err, tc.contains)
 			require.Nil(t, packed)
 			require.False(t, sawEstimate.Load())
@@ -226,7 +226,7 @@ func TestSetCodeBuilderRejectsUnsignedAuthorizationBeforeRPC(t *testing.T) {
 	defer srv.Close()
 
 	cfg := tx.NewSetCodeTxConfigurator(from, to, nil, nil, []core.Authorization{{ChainID: big.NewInt(1), Address: to}})
-	packed, err := NewSetCodeTxBuilder(DefaultNodeInterfaceAddress).Build(t.Context(), cfg, rpc.NewClient(srv.URL))
+	packed, err := NewSetCodeTxBuilder(DefaultNodeInterfaceAddress()).Build(t.Context(), cfg, rpc.NewClient(srv.URL))
 	require.ErrorIs(t, err, core.ErrUnsigned)
 	require.Nil(t, packed)
 	require.Zero(t, hits.Load())
@@ -297,7 +297,7 @@ func TestSetCodeBuilderWorksThroughBindTransact(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	tmpl := NewSetCodeTemplate(DefaultNodeInterfaceAddress, tx.NewSetCodeTxConfigurator(nil, nil, nil, nil, []core.Authorization{auth}))
+	tmpl := NewSetCodeTemplate(DefaultNodeInterfaceAddress(), tx.NewSetCodeTxConfigurator(nil, nil, nil, nil, []core.Authorization{auth}))
 	signed, err := bind.Transact(t.Context(), rpc.NewClient(srv.URL), bind.NewTransactOptions(relayerKey, tmpl), to, nil)
 	require.NoError(t, err)
 	hash, err := signed.Hash()
@@ -311,7 +311,7 @@ func TestSetCodeBuilderWorksThroughBindTransact(t *testing.T) {
 	require.Equal(t, uint64(151_525), setCode.GasLimit)
 	require.Len(t, setCode.AuthList, 1)
 
-	buffered := NewSetCodeTemplate(DefaultNodeInterfaceAddress, tx.NewSetCodeTxConfigurator(nil, nil, nil, nil, []core.Authorization{auth}).WithGasLimitBuffer(100))
+	buffered := NewSetCodeTemplate(DefaultNodeInterfaceAddress(), tx.NewSetCodeTxConfigurator(nil, nil, nil, nil, []core.Authorization{auth}).WithGasLimitBuffer(100))
 	signed, err = bind.Transact(t.Context(), rpc.NewClient(srv.URL), bind.NewTransactOptions(relayerKey, buffered), to, nil)
 	require.NoError(t, err)
 	hash, err = signed.Hash()
@@ -329,7 +329,7 @@ func TestSetCodeTemplateSeesLaterConfiguratorChanges(t *testing.T) {
 	require.NoError(t, auth.Sign(authorityKey))
 
 	cfg := tx.NewSetCodeTxConfigurator(nil, nil, nil, nil, []core.Authorization{auth})
-	tmpl := NewSetCodeTemplate(DefaultNodeInterfaceAddress, cfg)
+	tmpl := NewSetCodeTemplate(DefaultNodeInterfaceAddress(), cfg)
 	cfg.WithChainID(big.NewInt(46630)).WithNonce(3).WithGasLimit(90_000).WithGasTipCap(big.NewInt(1)).WithGasFeeCap(big.NewInt(2))
 
 	call, err := tmpl.Configure(from, to, big.NewInt(0), nil)
@@ -348,7 +348,7 @@ func TestSetCodeTemplateRejectsNil(t *testing.T) {
 	require.EqualError(t, err, "nodeinterface: set code template is nil")
 	require.Nil(t, call)
 
-	call, err = NewSetCodeTemplate(DefaultNodeInterfaceAddress, nil).Configure(from, nil, nil, nil)
+	call, err = NewSetCodeTemplate(DefaultNodeInterfaceAddress(), nil).Configure(from, nil, nil, nil)
 	require.EqualError(t, err, "set code tx configurator: template is nil")
 	require.Nil(t, call)
 }

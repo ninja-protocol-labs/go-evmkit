@@ -29,7 +29,7 @@ func TestAccountReadsSendCalls(t *testing.T) {
 	module := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
 	hash := [32]byte{0x33}
 
-	supportsMode, err := EncodeSupportsExecutionMode(ModeTryBatch)
+	supportsMode, err := EncodeSupportsExecutionMode(ModeTryBatch())
 	require.NoError(t, err)
 	supportsModule, err := EncodeSupportsModule(big.NewInt(ModuleTypeHook))
 	require.NoError(t, err)
@@ -51,7 +51,7 @@ func TestAccountReadsSendCalls(t *testing.T) {
 			return a.AccountID(t.Context(), bind.NewCallOptions().WithBlock("0x10"), NewContractRequest(account))
 		}, "abc"},
 		{"supportsExecutionMode", supportsMode, "0x0000000000000000000000000000000000000000000000000000000000000001", func(a *ERC7579) (any, error) {
-			return a.SupportsExecutionMode(t.Context(), bind.NewCallOptions().WithBlock("0x10"), NewSupportsExecutionModeRequest(account, ModeTryBatch))
+			return a.SupportsExecutionMode(t.Context(), bind.NewCallOptions().WithBlock("0x10"), NewSupportsExecutionModeRequest(account, ModeTryBatch()))
 		}, true},
 		{"supportsModule", supportsModule, "0x0000000000000000000000000000000000000000000000000000000000000000", func(a *ERC7579) (any, error) {
 			return a.SupportsModule(t.Context(), bind.NewCallOptions().WithBlock("0x10"), NewModuleTypeRequest(account, big.NewInt(ModuleTypeHook)))
@@ -91,9 +91,9 @@ func TestAccountSimulationsSendCallsFromTheCaller(t *testing.T) {
 	account := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
 	module := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
 
-	execute, err := EncodeExecute(ModeSingle, []byte{0x01})
+	execute, err := EncodeExecute(ModeSingle(), []byte{0x01})
 	require.NoError(t, err)
-	fromExecutor, err := EncodeExecuteFromExecutor(ModeBatch, []byte{0x02})
+	fromExecutor, err := EncodeExecuteFromExecutor(ModeBatch(), []byte{0x02})
 	require.NoError(t, err)
 	install, err := EncodeInstallModule(big.NewInt(ModuleTypeExecutor), module, []byte{0x03})
 	require.NoError(t, err)
@@ -108,10 +108,10 @@ func TestAccountSimulationsSendCallsFromTheCaller(t *testing.T) {
 		want     any
 	}{
 		{"callExecute", execute, "0x", func(a *ERC7579, opts *bind.CallOptions) (any, error) {
-			return nil, a.CallExecute(t.Context(), opts, NewExecuteRequest(account, ModeSingle, []byte{0x01}))
+			return nil, a.CallExecute(t.Context(), opts, NewExecuteRequest(account, ModeSingle(), []byte{0x01}))
 		}, nil},
 		{"callExecuteFromExecutor", fromExecutor, "0x0000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000000000000000000000", func(a *ERC7579, opts *bind.CallOptions) (any, error) {
-			return a.CallExecuteFromExecutor(t.Context(), opts, NewExecuteRequest(account, ModeBatch, []byte{0x02}))
+			return a.CallExecuteFromExecutor(t.Context(), opts, NewExecuteRequest(account, ModeBatch(), []byte{0x02}))
 		}, [][]byte{{0xff}}},
 		{"callInstallModule", install, "0x", func(a *ERC7579, opts *bind.CallOptions) (any, error) {
 			return nil, a.CallInstallModule(t.Context(), opts, NewModuleRequest(account, big.NewInt(ModuleTypeExecutor), module, []byte{0x03}))
@@ -240,10 +240,10 @@ func TestCallsMapAccountReverts(t *testing.T) {
 			c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: raw}).Times(4)
 
 			a := NewERC7579AccountReader(c)
-			err = a.CallExecute(t.Context(), nil, NewExecuteRequest(account, ModeSingle, []byte{0x01}))
+			err = a.CallExecute(t.Context(), nil, NewExecuteRequest(account, ModeSingle(), []byte{0x01}))
 			require.ErrorIs(t, err, tc.want)
 			require.ErrorContains(t, err, "erc7579: callExecute: ")
-			_, err = a.CallExecuteFromExecutor(t.Context(), nil, NewExecuteRequest(account, ModeSingle, []byte{0x01}))
+			_, err = a.CallExecuteFromExecutor(t.Context(), nil, NewExecuteRequest(account, ModeSingle(), []byte{0x01}))
 			require.ErrorIs(t, err, tc.want)
 			err = a.CallInstallModule(t.Context(), nil, NewModuleRequest(account, big.NewInt(ModuleTypeExecutor), module, nil))
 			require.ErrorIs(t, err, tc.want)
@@ -263,7 +263,7 @@ func TestCallExecuteKeepsInnerRevert(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: 3, Message: "execution reverted", Data: raw}).Once()
 
-	err = NewERC7579AccountReader(c).CallExecute(t.Context(), nil, NewExecuteRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), ModeSingle, []byte{0x01}))
+	err = NewERC7579AccountReader(c).CallExecute(t.Context(), nil, NewExecuteRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), ModeSingle(), []byte{0x01}))
 	require.NotErrorIs(t, err, ErrUnknown)
 	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
 	require.True(t, ok)
@@ -283,7 +283,7 @@ func TestReadsRejectMalformedResults(t *testing.T) {
 			return err
 		}, "erc7579: accountId: erc7579: decodeAccountID: "},
 		{"supportsExecutionMode", func(c rpc.Client) error {
-			_, err := NewERC7579AccountReader(c).SupportsExecutionMode(t.Context(), nil, NewSupportsExecutionModeRequest(account, ModeSingle))
+			_, err := NewERC7579AccountReader(c).SupportsExecutionMode(t.Context(), nil, NewSupportsExecutionModeRequest(account, ModeSingle()))
 			return err
 		}, "erc7579: supportsExecutionMode: erc7579: decodeBool: "},
 		{"supportsModule", func(c rpc.Client) error {
@@ -295,7 +295,7 @@ func TestReadsRejectMalformedResults(t *testing.T) {
 			return err
 		}, "erc7579: isModuleInstalled: erc7579: decodeBool: "},
 		{"callExecuteFromExecutor", func(c rpc.Client) error {
-			_, err := NewERC7579AccountReader(c).CallExecuteFromExecutor(t.Context(), nil, NewExecuteRequest(account, ModeSingle, []byte{0x01}))
+			_, err := NewERC7579AccountReader(c).CallExecuteFromExecutor(t.Context(), nil, NewExecuteRequest(account, ModeSingle(), []byte{0x01}))
 			return err
 		}, "erc7579: callExecuteFromExecutor: erc7579: decodeExecuteFromExecutor: "},
 		{"isModuleType", func(c rpc.Client) error {
@@ -342,7 +342,7 @@ func TestRequestsAreValidatedBeforeAnyCall(t *testing.T) {
 			return err
 		}, "erc7579: accountId: invalid request: request is nil"},
 		{"supportsExecutionMode", func() error {
-			_, err := a.SupportsExecutionMode(t.Context(), nil, NewSupportsExecutionModeRequest(nil, ModeSingle))
+			_, err := a.SupportsExecutionMode(t.Context(), nil, NewSupportsExecutionModeRequest(nil, ModeSingle()))
 			return err
 		}, "erc7579: supportsExecutionMode: invalid request: contract is nil"},
 		{"supportsModule", func() error {
@@ -354,7 +354,7 @@ func TestRequestsAreValidatedBeforeAnyCall(t *testing.T) {
 			return err
 		}, "erc7579: isModuleInstalled: invalid request: module is nil"},
 		{"callExecute", func() error {
-			return a.CallExecute(t.Context(), nil, NewExecuteRequest(account, ModeSingle, nil))
+			return a.CallExecute(t.Context(), nil, NewExecuteRequest(account, ModeSingle(), nil))
 		}, "erc7579: callExecute: invalid request: executionCalldata is empty"},
 		{"callExecuteFromExecutor", func() error {
 			_, err := a.CallExecuteFromExecutor(t.Context(), nil, nil)
@@ -371,7 +371,7 @@ func TestRequestsAreValidatedBeforeAnyCall(t *testing.T) {
 			return err
 		}, "erc7579: execute: invalid request: request is nil"},
 		{"executeFromExecutor", func() error {
-			_, err := a.ExecuteFromExecutor(t.Context(), nil, NewExecuteRequest(account, ModeSingle, nil))
+			_, err := a.ExecuteFromExecutor(t.Context(), nil, NewExecuteRequest(account, ModeSingle(), nil))
 			return err
 		}, "erc7579: executeFromExecutor: invalid request: executionCalldata is empty"},
 		{"installModule", func() error {
@@ -429,9 +429,9 @@ func TestWritesBuildTransactions(t *testing.T) {
 	account := core.PubkeyToAddress(key.PublicKey())
 	module := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
 
-	execute, err := EncodeExecute(ModeSingle, []byte{0x01})
+	execute, err := EncodeExecute(ModeSingle(), []byte{0x01})
 	require.NoError(t, err)
-	fromExecutor, err := EncodeExecuteFromExecutor(ModeBatch, []byte{0x02})
+	fromExecutor, err := EncodeExecuteFromExecutor(ModeBatch(), []byte{0x02})
 	require.NoError(t, err)
 	install, err := EncodeInstallModule(big.NewInt(ModuleTypeHook), module, nil)
 	require.NoError(t, err)
@@ -444,10 +444,10 @@ func TestWritesBuildTransactions(t *testing.T) {
 		send     func(a *ERC7579, opts *bind.TransactOptions) (core.Transaction, error)
 	}{
 		{"execute", execute, func(a *ERC7579, opts *bind.TransactOptions) (core.Transaction, error) {
-			return a.Execute(t.Context(), opts, NewExecuteRequest(account, ModeSingle, []byte{0x01}))
+			return a.Execute(t.Context(), opts, NewExecuteRequest(account, ModeSingle(), []byte{0x01}))
 		}},
 		{"executeFromExecutor", fromExecutor, func(a *ERC7579, opts *bind.TransactOptions) (core.Transaction, error) {
-			return a.ExecuteFromExecutor(t.Context(), opts, NewExecuteRequest(account, ModeBatch, []byte{0x02}))
+			return a.ExecuteFromExecutor(t.Context(), opts, NewExecuteRequest(account, ModeBatch(), []byte{0x02}))
 		}},
 		{"installModule", install, func(a *ERC7579, opts *bind.TransactOptions) (core.Transaction, error) {
 			return a.InstallModule(t.Context(), opts, NewModuleRequest(account, big.NewInt(ModuleTypeHook), module, nil))
@@ -510,14 +510,14 @@ func TestWritesMapEstimateReverts(t *testing.T) {
 		WithNonce(3).
 		WithGasFeeCap(big.NewInt(30_000_000_000)).
 		WithGasTipCap(big.NewInt(1_000_000_000))
-	signed, err := NewERC7579AccountWriter(c).Execute(t.Context(), bind.NewTransactOptions(key, tmpl), NewExecuteRequest(account, ModeSingle, []byte{0x01}))
+	signed, err := NewERC7579AccountWriter(c).Execute(t.Context(), bind.NewTransactOptions(key, tmpl), NewExecuteRequest(account, ModeSingle(), []byte{0x01}))
 	require.ErrorIs(t, err, ErrUnauthorized)
 	require.ErrorContains(t, err, "erc7579: execute: ")
 	require.Nil(t, signed)
 }
 
 func TestExecuteRejectsMissingOptions(t *testing.T) {
-	signed, err := NewERC7579AccountWriter(mocks.NewClient(t)).Execute(t.Context(), nil, NewExecuteRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), ModeSingle, []byte{0x01}))
+	signed, err := NewERC7579AccountWriter(mocks.NewClient(t)).Execute(t.Context(), nil, NewExecuteRequest(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"), ModeSingle(), []byte{0x01}))
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.Nil(t, signed)
 }

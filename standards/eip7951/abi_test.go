@@ -5,16 +5,17 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 	"github.com/ninja-protocol-labs/go-lib-cryptography/secp256r1"
 )
 
 func TestConstants(t *testing.T) {
-	require.Equal(t, "0x0000000000000000000000000000000000000100", Address.String())
+	require.Equal(t, "0x0000000000000000000000000000000000000100", Address().String())
 	require.Equal(t, 6900, Gas)
 	require.Equal(t, 3450, RIP7212Gas)
 	require.Equal(t, 160, InputLength)
-	require.Equal(t, "0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff", encoding.Hex.EncodePrefixed(FieldModulus[:]))
+	require.Equal(t, "0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff", encoding.Hex.EncodePrefixed(fieldModulus[:]))
 	order := secp256r1.Order()
 	require.Equal(t, "0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551", encoding.Hex.EncodePrefixed(order[:]))
 }
@@ -54,4 +55,13 @@ func TestDecodeVerify(t *testing.T) {
 		require.ErrorContains(t, err, "eip7951: decodeVerify: ")
 		require.False(t, valid)
 	}
+}
+
+func TestConstantsReturnCopies(t *testing.T) {
+	addressCopy := Address()
+	*addressCopy = types.Address{}
+	require.NotEqual(t, addressCopy.String(), Address().String())
+	fieldModulusCopy := FieldModulus()
+	fieldModulusCopy[0] ^= 0xff
+	require.NotEqual(t, fieldModulusCopy, FieldModulus())
 }

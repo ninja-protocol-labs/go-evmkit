@@ -38,8 +38,8 @@ func TestExtractSepoliaAnnouncement(t *testing.T) {
 	m, err := DecodeMetadata(events[0].Metadata)
 	require.NoError(t, err)
 	require.Equal(t, byte(0xd9), m.ViewTag)
-	require.Equal(t, NativeSelector, m.Selector)
-	require.True(t, m.Token.Equal(NativeToken))
+	require.Equal(t, NativeSelector(), m.Selector)
+	require.True(t, m.Token.Equal(NativeToken()))
 	require.Zero(t, m.Amount.Cmp(big.NewInt(10_000_000_000_000)))
 }
 

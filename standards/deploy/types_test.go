@@ -104,3 +104,9 @@ func TestInitCode(t *testing.T) {
 	require.EqualError(t, err, "deploy: initCode: invalid request: deployment is nil")
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 }
+
+func TestConstantsReturnCopies(t *testing.T) {
+	defaultNicksMethodFactoryCopy := DefaultNicksMethodFactory()
+	*defaultNicksMethodFactoryCopy = types.Address{}
+	require.NotEqual(t, defaultNicksMethodFactoryCopy.String(), DefaultNicksMethodFactory().String())
+}

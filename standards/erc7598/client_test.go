@@ -37,7 +37,7 @@ func TestTypehashGettersSendCallAndDecode(t *testing.T) {
 		{
 			"transfer",
 			EncodeTransferWithAuthorizationTypehash(),
-			erc3009.TransferWithAuthorizationTypehash,
+			erc3009.TransferWithAuthorizationTypehash(),
 			func(e *ERC7598) (*types.Hash, error) {
 				return e.TransferWithAuthorizationTypehash(t.Context(), opts, NewTransferWithAuthorizationTypehashRequest(contract))
 			},
@@ -45,7 +45,7 @@ func TestTypehashGettersSendCallAndDecode(t *testing.T) {
 		{
 			"receive",
 			EncodeReceiveWithAuthorizationTypehash(),
-			erc3009.ReceiveWithAuthorizationTypehash,
+			erc3009.ReceiveWithAuthorizationTypehash(),
 			func(e *ERC7598) (*types.Hash, error) {
 				return e.ReceiveWithAuthorizationTypehash(t.Context(), opts, NewReceiveWithAuthorizationTypehashRequest(contract))
 			},
@@ -53,7 +53,7 @@ func TestTypehashGettersSendCallAndDecode(t *testing.T) {
 		{
 			"cancel",
 			EncodeCancelAuthorizationTypehash(),
-			erc3009.CancelAuthorizationTypehash,
+			erc3009.CancelAuthorizationTypehash(),
 			func(e *ERC7598) (*types.Hash, error) {
 				return e.CancelAuthorizationTypehash(t.Context(), opts, NewCancelAuthorizationTypehashRequest(contract))
 			},

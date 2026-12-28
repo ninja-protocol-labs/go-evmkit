@@ -20,8 +20,12 @@ const (
 	signedBatchedCallType = "SignedBatchedCall"
 )
 
-// RootKeyHash is the key hash of the account's own secp256k1 key (the EOA itself).
-var RootKeyHash = [32]byte{}
+var rootKeyHash = [32]byte{}
+
+// RootKeyHash returns the key hash of the account's own secp256k1 key (the EOA itself).
+func RootKeyHash() [32]byte {
+	return rootKeyHash
+}
 
 var signedBatchedCallTypes = eip712.Types{
 	signedBatchedCallType: {

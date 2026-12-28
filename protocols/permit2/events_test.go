@@ -12,7 +12,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-var testPermit2 = DefaultPermit2Address
+var testPermit2 = DefaultPermit2Address()
 
 func TestExtractNonceInvalidationsSampleLog(t *testing.T) {
 	topic0, ok := nonceInvalidationEvent.Topic0()

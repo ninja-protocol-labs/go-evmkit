@@ -50,10 +50,25 @@ var (
 
 // Spec typehashes, which tokens keep internal, so they are not read from chain.
 var (
-	TransferWithAuthorizationTypehash = types.MustNewHashFromHex("0x7c7c6cdb67a18743f49ec6fa9b35f50d52ed05cbed4cc592e13b44501c1a2267")
-	ReceiveWithAuthorizationTypehash  = types.MustNewHashFromHex("0xd099cc98ef71107a616c4f0f941f04c322d8e254fe26b3c6668db87aae413de8")
-	CancelAuthorizationTypehash       = types.MustNewHashFromHex("0x158b0a9edf7a828aad02f63cd515c68ef2f50ba807396f6d12842833a1597429")
+	transferWithAuthorizationTypehash = types.MustNewHashFromHex("0x7c7c6cdb67a18743f49ec6fa9b35f50d52ed05cbed4cc592e13b44501c1a2267")
+	receiveWithAuthorizationTypehash  = types.MustNewHashFromHex("0xd099cc98ef71107a616c4f0f941f04c322d8e254fe26b3c6668db87aae413de8")
+	cancelAuthorizationTypehash       = types.MustNewHashFromHex("0x158b0a9edf7a828aad02f63cd515c68ef2f50ba807396f6d12842833a1597429")
 )
+
+// TransferWithAuthorizationTypehash returns the spec TransferWithAuthorization typehash, which tokens keep internal.
+func TransferWithAuthorizationTypehash() *types.Hash {
+	return transferWithAuthorizationTypehash.Copy()
+}
+
+// ReceiveWithAuthorizationTypehash returns the spec ReceiveWithAuthorization typehash, which tokens keep internal.
+func ReceiveWithAuthorizationTypehash() *types.Hash {
+	return receiveWithAuthorizationTypehash.Copy()
+}
+
+// CancelAuthorizationTypehash returns the spec CancelAuthorization typehash, which tokens keep internal.
+func CancelAuthorizationTypehash() *types.Hash {
+	return cancelAuthorizationTypehash.Copy()
+}
 
 // EncodeAuthorizationState returns the calldata for authorizationState(authorizer, nonce).
 func EncodeAuthorizationState(authorizer *types.Address, nonce *types.Hash) ([]byte, error) {

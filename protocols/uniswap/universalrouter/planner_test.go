@@ -385,6 +385,44 @@ func TestPlannerAppendSubPlan(t *testing.T) {
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 }
 
+func TestAllowRevertSubPlanFlagsOnlyTheSubPlanCommand(t *testing.T) {
+	one := big.NewInt(1)
+	sub := NewPlanner().Append(NewTransferInput(testTokenA, testTokenB, one)).Append(NewSweepInput(testTokenA, MsgSender(), big.NewInt(0)))
+	plan := NewPlanner().Append(NewWrapETHInput(AddressThis(), one)).AppendSubPlan(sub, true).Append(NewPayPortionInput(testTokenA, testTokenC, one))
+
+	commands, inputs, err := plan.Encode()
+	require.NoError(t, err)
+	require.Equal(t, []byte{CommandWrapETH.Byte(false), CommandExecuteSubPlan.Byte(true), CommandPayPortion.Byte(false)}, commands)
+	require.Equal(t, byte(0xa1), commands[1])
+	require.Len(t, inputs, 3)
+
+	subCommands, subInputs, err := sub.Encode()
+	require.NoError(t, err)
+	require.Equal(t, []byte{CommandTransfer.Byte(false), CommandSweep.Byte(false)}, subCommands)
+	nested, err := NewExecuteSubPlanInput(sub).Encode()
+	require.NoError(t, err)
+	require.Equal(t, nested, inputs[1])
+
+	decoded, err := DecodePlanner(commands, inputs)
+	require.NoError(t, err)
+	require.False(t, decoded.Steps[0].AllowRevert)
+	require.True(t, decoded.Steps[1].AllowRevert)
+	require.False(t, decoded.Steps[2].AllowRevert)
+	in, ok := decoded.Steps[1].Input.(*ExecuteSubPlanInput)
+	require.True(t, ok)
+	require.Equal(t, []Command{CommandTransfer, CommandSweep}, in.Plan.Commands())
+	require.False(t, in.Plan.Steps[0].AllowRevert)
+	require.False(t, in.Plan.Steps[1].AllowRevert)
+	innerCommands, innerInputs, err := in.Plan.Encode()
+	require.NoError(t, err)
+	require.Equal(t, subCommands, innerCommands)
+	require.Equal(t, subInputs, innerInputs)
+
+	strict, _, err := NewPlanner().Append(NewWrapETHInput(AddressThis(), one)).AppendSubPlan(sub, false).Encode()
+	require.NoError(t, err)
+	require.Equal(t, byte(0x21), strict[1])
+}
+
 func TestPlannerRejectsASubPlanContainingItself(t *testing.T) {
 	sweep := NewSweepInput(testTokenA, MsgSender(), big.NewInt(0))
 

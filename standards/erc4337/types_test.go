@@ -16,10 +16,10 @@ import (
 )
 
 func TestConstants(t *testing.T) {
-	require.Equal(t, "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108", DefaultEntryPointV08.String())
-	require.Equal(t, "0x7702000000000000000000000000000000000000", EIP7702Marker.String())
-	require.Equal(t, "0x29a0bca4af4be3421398da00295e58e6d7de38cb492214754cb6a47507dd6f8e", PackedUserOperationTypehash.String())
-	require.Equal(t, PackedUserOperationTypehash, packedUserOperationTypes.TypeHash(primaryType))
+	require.Equal(t, "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108", DefaultEntryPointV08().String())
+	require.Equal(t, "0x7702000000000000000000000000000000000000", EIP7702Marker().String())
+	require.Equal(t, "0x29a0bca4af4be3421398da00295e58e6d7de38cb492214754cb6a47507dd6f8e", PackedUserOperationTypehash().String())
+	require.Equal(t, PackedUserOperationTypehash(), packedUserOperationTypes.TypeHash(primaryType))
 }
 
 func TestValidate(t *testing.T) {
@@ -347,15 +347,15 @@ func TestHashV08(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			delegate := types.MustNewAddressFromHex("0x4Cd241E8d1510e30b2076397afc7508Ae59C66c9")
-			got, err := tc.op.HashV08(DefaultEntryPointV08, big.NewInt(11155111), delegate)
+			got, err := tc.op.HashV08(DefaultEntryPointV08(), big.NewInt(11155111), delegate)
 			require.NoError(t, err)
 			require.Equal(t, tc.sepolia, got.String())
-			got, err = tc.op.HashV08(DefaultEntryPointV08, big.NewInt(1), delegate)
+			got, err = tc.op.HashV08(DefaultEntryPointV08(), big.NewInt(1), delegate)
 			require.NoError(t, err)
 			require.Equal(t, tc.mainnet, got.String())
 
 			tc.op.Signature = []byte{0xff}
-			got, err = tc.op.HashV08(DefaultEntryPointV08, big.NewInt(1), delegate)
+			got, err = tc.op.HashV08(DefaultEntryPointV08(), big.NewInt(1), delegate)
 			require.NoError(t, err)
 			require.Equal(t, tc.mainnet, got.String())
 
@@ -363,7 +363,7 @@ func TestHashV08(t *testing.T) {
 			require.NoError(t, err)
 			require.NotEqual(t, tc.mainnet, other.String())
 
-			other, err = tc.op.HashV08(DefaultEntryPointV08, big.NewInt(1), types.MustNewAddressFromHex("0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC"))
+			other, err = tc.op.HashV08(DefaultEntryPointV08(), big.NewInt(1), types.MustNewAddressFromHex("0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC"))
 			require.NoError(t, err)
 			require.Equal(t, tc.op.IsEIP7702(), other.String() != tc.mainnet)
 		})
@@ -384,12 +384,12 @@ func TestHashV08(t *testing.T) {
 	}{
 		{"entry point nil", op, nil, big.NewInt(1), sender, "erc4337: hashV08: invalid request: entry point is nil or zero"},
 		{"entry point zero", op, types.ZeroAddress(), big.NewInt(1), sender, "erc4337: hashV08: invalid request: entry point is nil or zero"},
-		{"chain id nil", op, DefaultEntryPointV08, nil, sender, "erc4337: hashV08: invalid request: chain id is nil or out of range"},
-		{"chain id zero", op, DefaultEntryPointV08, big.NewInt(0), sender, "erc4337: hashV08: invalid request: chain id is nil or out of range"},
-		{"chain id wide", op, DefaultEntryPointV08, new(big.Int).Lsh(big.NewInt(1), 256), sender, "erc4337: hashV08: invalid request: chain id is nil or out of range"},
-		{"delegate nil", op, DefaultEntryPointV08, big.NewInt(1), nil, "erc4337: hashV08: invalid request: delegate is nil or zero for an EIP-7702 account"},
-		{"delegate zero", op, DefaultEntryPointV08, big.NewInt(1), types.ZeroAddress(), "erc4337: hashV08: invalid request: delegate is nil or zero for an EIP-7702 account"},
-		{"invalid op", &UserOperation{Sender: sender}, DefaultEntryPointV08, big.NewInt(1), nil, "erc4337: hashV08: erc4337: pack: invalid request: nonce is nil or out of uint256 range"},
+		{"chain id nil", op, DefaultEntryPointV08(), nil, sender, "erc4337: hashV08: invalid request: chain id is nil or out of range"},
+		{"chain id zero", op, DefaultEntryPointV08(), big.NewInt(0), sender, "erc4337: hashV08: invalid request: chain id is nil or out of range"},
+		{"chain id wide", op, DefaultEntryPointV08(), new(big.Int).Lsh(big.NewInt(1), 256), sender, "erc4337: hashV08: invalid request: chain id is nil or out of range"},
+		{"delegate nil", op, DefaultEntryPointV08(), big.NewInt(1), nil, "erc4337: hashV08: invalid request: delegate is nil or zero for an EIP-7702 account"},
+		{"delegate zero", op, DefaultEntryPointV08(), big.NewInt(1), types.ZeroAddress(), "erc4337: hashV08: invalid request: delegate is nil or zero for an EIP-7702 account"},
+		{"invalid op", &UserOperation{Sender: sender}, DefaultEntryPointV08(), big.NewInt(1), nil, "erc4337: hashV08: erc4337: pack: invalid request: nonce is nil or out of uint256 range"},
 	}
 	for _, tc := range errTests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -401,7 +401,7 @@ func TestHashV08(t *testing.T) {
 	}
 
 	op.Factory = nil
-	_, err = op.HashV08(DefaultEntryPointV08, big.NewInt(1), nil)
+	_, err = op.HashV08(DefaultEntryPointV08(), big.NewInt(1), nil)
 	require.NoError(t, err)
 }
 
@@ -417,12 +417,12 @@ func TestSignV08(t *testing.T) {
 		MaxFeePerGas: big.NewInt(30000000000), MaxPriorityFeePerGas: big.NewInt(1000000000),
 	}
 
-	digest, err := op.HashV08(DefaultEntryPointV08, big.NewInt(11155111), delegate)
+	digest, err := op.HashV08(DefaultEntryPointV08(), big.NewInt(11155111), delegate)
 	require.NoError(t, err)
-	nilSig, err := op.SignV08(DefaultEntryPointV08, big.NewInt(11155111), delegate, nil)
+	nilSig, err := op.SignV08(DefaultEntryPointV08(), big.NewInt(11155111), delegate, nil)
 	require.ErrorIs(t, err, core.ErrSignerUnset)
 	require.Nil(t, nilSig)
-	sig, err := op.SignV08(DefaultEntryPointV08, big.NewInt(11155111), delegate, key)
+	sig, err := op.SignV08(DefaultEntryPointV08(), big.NewInt(11155111), delegate, key)
 	require.NoError(t, err)
 	pub, err := sig.ECRecover(digest)
 	require.NoError(t, err)
@@ -431,11 +431,11 @@ func TestSignV08(t *testing.T) {
 	require.Len(t, sig.LegacyBytes(), 65)
 
 	op.Signature = sig.LegacyBytes()
-	again, err := op.HashV08(DefaultEntryPointV08, big.NewInt(11155111), delegate)
+	again, err := op.HashV08(DefaultEntryPointV08(), big.NewInt(11155111), delegate)
 	require.NoError(t, err)
 	require.True(t, again.Equal(digest))
 
-	sig, err = op.SignV08(DefaultEntryPointV08, big.NewInt(11155111), nil, key)
+	sig, err = op.SignV08(DefaultEntryPointV08(), big.NewInt(11155111), nil, key)
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.EqualError(t, err, "erc4337: hashV08: invalid request: delegate is nil or zero for an EIP-7702 account")
 	require.Nil(t, sig)
@@ -612,7 +612,7 @@ func TestRequestValidate(t *testing.T) {
 func TestEstimateUserOperationGasRequestSimulationOp(t *testing.T) {
 	account := types.MustNewAddressFromHex("0x70997970C51812dc3A010C7d01b50e0d17dc79C8")
 	op := &UserOperation{Sender: account, Nonce: big.NewInt(3), MaxFeePerGas: big.NewInt(2), MaxPriorityFeePerGas: big.NewInt(1)}
-	req := NewEstimateUserOperationGasRequest(DefaultEntryPointV08, op, nil, false)
+	req := NewEstimateUserOperationGasRequest(DefaultEntryPointV08(), op, nil, false)
 
 	sim := req.simulationOp()
 	require.Equal(t, "10000000 10000000 0", sim.VerificationGasLimit.String()+" "+sim.CallGasLimit.String()+" "+sim.PreVerificationGas.String())
@@ -637,7 +637,7 @@ func TestEstimatePreVerificationGas(t *testing.T) {
 	eip7702 := &UserOperation{
 		Sender:               sender,
 		Nonce:                big.NewInt(0),
-		Factory:              EIP7702Marker,
+		Factory:              EIP7702Marker(),
 		CallData:             execute,
 		VerificationGasLimit: big.NewInt(149395),
 		CallGasLimit:         big.NewInt(4005),
@@ -779,10 +779,10 @@ func TestHashV09(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			v09, err := tc.op.HashV09(DefaultEntryPointV09, chainID, nil)
+			v09, err := tc.op.HashV09(DefaultEntryPointV09(), chainID, nil)
 			require.NoError(t, err)
 			require.Equal(t, tc.v09, v09.String())
-			v08, err := tc.op.HashV08(DefaultEntryPointV08, chainID, nil)
+			v08, err := tc.op.HashV08(DefaultEntryPointV08(), chainID, nil)
 			require.NoError(t, err)
 			require.Equal(t, tc.v08, v08.String())
 		})
@@ -790,26 +790,26 @@ func TestHashV09(t *testing.T) {
 
 	zeroLength := op
 	zeroLength.PaymasterData = []byte{0xab, 0xcd, 0x00, 0x00, 0x22, 0xe3, 0x25, 0xa2, 0x97, 0x43, 0x96, 0x56}
-	hash, err := zeroLength.HashV09(DefaultEntryPointV09, chainID, nil)
+	hash, err := zeroLength.HashV09(DefaultEntryPointV09(), chainID, nil)
 	require.NoError(t, err)
 	require.Equal(t, "0x08e7d76db4672d73bbf71491098a348a9cd74c972916f32b66bf654ea60056b2", hash.String())
 
 	overrun := op
 	overrun.PaymasterData = []byte{0xab, 0xcd, 0x00, 0x05, 0x22, 0xe3, 0x25, 0xa2, 0x97, 0x43, 0x96, 0x56}
-	hash, err = overrun.HashV09(DefaultEntryPointV09, chainID, nil)
+	hash, err = overrun.HashV09(DefaultEntryPointV09(), chainID, nil)
 	require.ErrorIs(t, err, ErrInvalidPaymasterSignatureLength)
 	require.ErrorContains(t, err, "erc4337: hashV09: invalid paymaster signature length: paymaster signature length 5 overruns 64-byte paymasterAndData")
 	require.Nil(t, hash)
-	_, err = overrun.HashV08(DefaultEntryPointV08, chainID, nil)
+	_, err = overrun.HashV08(DefaultEntryPointV08(), chainID, nil)
 	require.NoError(t, err)
 
 	_, err = op.HashV09(nil, chainID, nil)
 	require.EqualError(t, err, "erc4337: hashV09: invalid request: entry point is nil or zero")
-	_, err = op.HashV09(DefaultEntryPointV09, big.NewInt(0), nil)
+	_, err = op.HashV09(DefaultEntryPointV09(), big.NewInt(0), nil)
 	require.EqualError(t, err, "erc4337: hashV09: invalid request: chain id is nil or out of range")
 	marker := op
-	marker.Factory = EIP7702Marker.Copy()
-	_, err = marker.HashV09(DefaultEntryPointV09, chainID, nil)
+	marker.Factory = EIP7702Marker()
+	_, err = marker.HashV09(DefaultEntryPointV09(), chainID, nil)
 	require.EqualError(t, err, "erc4337: hashV09: invalid request: delegate is nil or zero for an EIP-7702 account")
 }
 
@@ -829,22 +829,22 @@ func TestSignV09(t *testing.T) {
 		PaymasterPostOpGasLimit:       big.NewInt(0),
 		PaymasterSignature:            make([]byte, 65),
 	}
-	nilSig, err := op.SignV09(DefaultEntryPointV09, big.NewInt(84532), nil, nil)
+	nilSig, err := op.SignV09(DefaultEntryPointV09(), big.NewInt(84532), nil, nil)
 	require.ErrorIs(t, err, core.ErrSignerUnset)
 	require.Nil(t, nilSig)
-	sig, err := op.SignV09(DefaultEntryPointV09, big.NewInt(84532), nil, key)
+	sig, err := op.SignV09(DefaultEntryPointV09(), big.NewInt(84532), nil, key)
 	require.NoError(t, err)
-	digest, err := op.HashV09(DefaultEntryPointV09, big.NewInt(84532), nil)
+	digest, err := op.HashV09(DefaultEntryPointV09(), big.NewInt(84532), nil)
 	require.NoError(t, err)
 	paymasterSig, err := key.Sign(digest)
 	require.NoError(t, err)
 	op.PaymasterSignature = paymasterSig.LegacyBytes()
-	again, err := op.SignV09(DefaultEntryPointV09, big.NewInt(84532), nil, key)
+	again, err := op.SignV09(DefaultEntryPointV09(), big.NewInt(84532), nil, key)
 	require.NoError(t, err)
 	require.Equal(t, sig.LegacyBytes(), again.LegacyBytes())
 
 	op.PaymasterSignature = nil
-	unsuffixed, err := op.SignV09(DefaultEntryPointV09, big.NewInt(84532), nil, key)
+	unsuffixed, err := op.SignV09(DefaultEntryPointV09(), big.NewInt(84532), nil, key)
 	require.NoError(t, err)
 	require.NotEqual(t, sig.LegacyBytes(), unsuffixed.LegacyBytes())
 

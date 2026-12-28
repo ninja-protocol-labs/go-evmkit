@@ -171,3 +171,9 @@ func TestDecodeErrorAndMapRevertError(t *testing.T) {
 	}
 	require.NoError(t, MapRevertError(nil))
 }
+
+func TestConstantsReturnCopies(t *testing.T) {
+	registryEntryTypehashCopy := RegistryEntryTypehash()
+	*registryEntryTypehashCopy = types.Hash{}
+	require.NotEqual(t, registryEntryTypehashCopy.String(), RegistryEntryTypehash().String())
+}

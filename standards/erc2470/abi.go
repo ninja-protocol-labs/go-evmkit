@@ -11,11 +11,15 @@ import (
 )
 
 var (
-	// DefaultSingletonFactory is the ERC-2470 Singleton Factory, deployed at the same address on chains that support it.
-	DefaultSingletonFactory = types.MustNewAddressFromHex("0xce0042B868300000d44A59004Da54A005ffdcf9f")
+	defaultSingletonFactory = types.MustNewAddressFromHex("0xce0042B868300000d44A59004Da54A005ffdcf9f")
 
 	deployFn = abi.NewFunction("deploy", abi.NewTypes(abi.Bytes, abi.Bytes32), abi.NewTypes(abi.Address))
 )
+
+// DefaultSingletonFactory returns the ERC-2470 Singleton Factory, deployed at the same address on chains that support it.
+func DefaultSingletonFactory() *types.Address {
+	return defaultSingletonFactory.Copy()
+}
 
 // ErrDeploymentFailed is returned when the factory's deploy returns the zero address, which is how it reports a failed CREATE2 instead of reverting.
 var ErrDeploymentFailed = errors.New("deployment failed")

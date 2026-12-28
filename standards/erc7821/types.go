@@ -13,13 +13,25 @@ import (
 type Mode [32]byte
 
 var (
-	// ModeBatch is a single batch without opData (0x01000000000000000000…).
-	ModeBatch = Mode{0x01}
-	// ModeBatchWithOpData is a single batch with optional opData (0x01000000000078210001…).
-	ModeBatchWithOpData = Mode{0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x78, 0x21, 0x00, 0x01}
-	// ModeBatchOfBatches runs each inner executionData as a ModeBatchWithOpData batch (0x01000000000078210002…).
-	ModeBatchOfBatches = Mode{0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x78, 0x21, 0x00, 0x02}
+	modeBatch           = Mode{0x01}
+	modeBatchWithOpData = Mode{0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x78, 0x21, 0x00, 0x01}
+	modeBatchOfBatches  = Mode{0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x78, 0x21, 0x00, 0x02}
 )
+
+// ModeBatch returns the mode for a single batch without opData (0x01000000000000000000…).
+func ModeBatch() Mode {
+	return modeBatch
+}
+
+// ModeBatchWithOpData returns the mode for a single batch with optional opData (0x01000000000078210001…).
+func ModeBatchWithOpData() Mode {
+	return modeBatchWithOpData
+}
+
+// ModeBatchOfBatches returns the mode that runs each inner executionData as a ModeBatchWithOpData batch (0x01000000000078210002…).
+func ModeBatchOfBatches() Mode {
+	return modeBatchOfBatches
+}
 
 // Call is one entry of an execution batch, where a nil To targets the executor itself.
 type Call struct {

@@ -22,7 +22,7 @@ func FuzzEncodeExecuteSignedRoundTrip(f *testing.F) {
 			valueBytes = valueBytes[:32]
 		}
 		to := types.NewAddressFromBytes(toBytes)
-		call := NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{{To: to, Value: new(big.Int).SetBytes(valueBytes), Data: data}}, revertOnFailure), new(big.Int).SetUint64(nonce), RootKeyHash, nil, new(big.Int).SetUint64(deadline))
+		call := NewSignedBatchedCall(*NewBatchedCall([]erc7821.Call{{To: to, Value: new(big.Int).SetBytes(valueBytes), Data: data}}, revertOnFailure), new(big.Int).SetUint64(nonce), RootKeyHash(), nil, new(big.Int).SetUint64(deadline))
 
 		encoded, err := EncodeExecuteSigned(call, []byte{0x01})
 		require.NoError(t, err)

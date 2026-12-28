@@ -160,7 +160,7 @@ func FuzzRequestsValidate(f *testing.F) {
 	f.Fuzz(func(t *testing.T, hasContract bool, size, leaf uint64, hasHash, hasBatch bool) {
 		var contract *types.Address
 		if hasContract {
-			contract = DefaultNodeInterfaceAddress
+			contract = DefaultNodeInterfaceAddress()
 		}
 		var hash *types.Hash
 		if hasHash {
@@ -243,7 +243,7 @@ func FuzzAuthorizationPosterGasThroughClient(f *testing.F) {
 			return jsonv2.Unmarshal([]byte(`"`+encoding.Hex.EncodePrefixed(authWord)+`"`), elems.GetResult(1))
 		}).Once()
 
-		got, err := NewNodeInterfaceReader(c).AuthorizationPosterGas(t.Context(), nil, NewAuthorizationPosterGasRequest(DefaultNodeInterfaceAddress, to, data, auths))
+		got, err := NewNodeInterfaceReader(c).AuthorizationPosterGas(t.Context(), nil, NewAuthorizationPosterGasRequest(DefaultNodeInterfaceAddress(), to, data, auths))
 		want, wantErr := PosterGasDifference(base, withAuth)
 		if wantErr != nil {
 			require.Error(t, err)
@@ -307,7 +307,7 @@ func FuzzSetCodeBuilderGas(f *testing.F) {
 		cfg := tx.NewSetCodeTxConfigurator(from, to, nil, nil, []core.Authorization{auth}).
 			WithGasLimitBuffer(buffer).
 			WithExtraGas(extra)
-		var builder tx.Builder = NewSetCodeTxBuilder(DefaultNodeInterfaceAddress)
+		var builder tx.Builder = NewSetCodeTxBuilder(DefaultNodeInterfaceAddress())
 		packed, err := builder.Build(t.Context(), cfg, c)
 		require.NoError(t, err)
 
@@ -362,7 +362,7 @@ func FuzzAuthorizationPosterGasPriceConsistency(f *testing.F) {
 			return jsonv2.Unmarshal([]byte(`"`+encoding.Hex.EncodePrefixed(authWord)+`"`), elems.GetResult(1))
 		}).Times(wantCalls)
 
-		got, err := NewNodeInterfaceReader(c).AuthorizationPosterGas(t.Context(), nil, NewAuthorizationPosterGasRequest(DefaultNodeInterfaceAddress, to, nil, []core.Authorization{auth}))
+		got, err := NewNodeInterfaceReader(c).AuthorizationPosterGas(t.Context(), nil, NewAuthorizationPosterGasRequest(DefaultNodeInterfaceAddress(), to, nil, []core.Authorization{auth}))
 		require.Equal(t, wantCalls, calls)
 		if !firstSame && !secondSame {
 			require.ErrorIs(t, err, ErrPriceMoved)

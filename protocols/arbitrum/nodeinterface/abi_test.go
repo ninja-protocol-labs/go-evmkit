@@ -26,7 +26,7 @@ func TestSelectorsMatchNodeInterface(t *testing.T) {
 		require.Equal(t, tc.selector, encoding.Hex.EncodePrefixed(tc.fn.SelectorBytes()))
 		require.Equal(t, core.Keccak256([]byte(tc.signature)).Bytes()[:4], tc.fn.SelectorBytes())
 	}
-	require.Equal(t, "0x00000000000000000000000000000000000000c8", encoding.Hex.EncodePrefixed(DefaultNodeInterfaceAddress.Bytes()))
+	require.Equal(t, "0x00000000000000000000000000000000000000c8", encoding.Hex.EncodePrefixed(DefaultNodeInterfaceAddress().Bytes()))
 }
 
 func TestEncodeGasEstimateCalls(t *testing.T) {
@@ -281,4 +281,10 @@ func TestDecodeLegacyLookupMessageBatchProof(t *testing.T) {
 
 	_, err = DecodeLegacyLookupMessageBatchProof(data[:100])
 	require.ErrorContains(t, err, "nodeinterface: decodeLegacyLookupMessageBatchProof: ")
+}
+
+func TestConstantsReturnCopies(t *testing.T) {
+	defaultNodeInterfaceAddressCopy := DefaultNodeInterfaceAddress()
+	*defaultNodeInterfaceAddressCopy = types.Address{}
+	require.NotEqual(t, defaultNodeInterfaceAddressCopy.String(), DefaultNodeInterfaceAddress().String())
 }

@@ -10,8 +10,12 @@ import (
 
 var isValidSignatureFn = abi.NewFunction("isValidSignature", abi.NewTypes(abi.Bytes32, abi.Bytes), abi.NewTypes(abi.Bytes4))
 
-// MagicValue is the bytes4 isValidSignature returns for a valid signature: bytes4(keccak256("isValidSignature(bytes32,bytes)")).
-var MagicValue = [4]byte{0x16, 0x26, 0xba, 0x7e}
+var magicValue = [4]byte{0x16, 0x26, 0xba, 0x7e}
+
+// MagicValue returns the bytes4 a valid isValidSignature call answers with, bytes4(keccak256("isValidSignature(bytes32,bytes)")).
+func MagicValue() [4]byte {
+	return magicValue
+}
 
 // ErrNotImplementedERC1271 means the account reverted isValidSignature or returned data that doesn't decode as bytes4, such as an EOA's empty result.
 var ErrNotImplementedERC1271 = errors.New("account does not implement ERC-1271")

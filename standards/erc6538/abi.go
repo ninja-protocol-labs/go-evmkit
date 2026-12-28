@@ -34,8 +34,12 @@ var (
 	ErrUnknown          = errors.New("unknown revert")
 )
 
-// RegistryEntryTypehash is keccak256("Erc6538RegistryEntry(uint256 schemeId,bytes stealthMetaAddress,uint256 nonce)").
-var RegistryEntryTypehash = types.MustNewHashFromHex("0xad167d3025c204a322703b7e9c41f6179d0d174570f484391f50080b960d41d6")
+var registryEntryTypehash = types.MustNewHashFromHex("0xad167d3025c204a322703b7e9c41f6179d0d174570f484391f50080b960d41d6")
+
+// RegistryEntryTypehash returns keccak256("Erc6538RegistryEntry(uint256 schemeId,bytes stealthMetaAddress,uint256 nonce)").
+func RegistryEntryTypehash() *types.Hash {
+	return registryEntryTypehash.Copy()
+}
 
 // EncodeRegisterKeys returns the calldata for registerKeys(schemeId, stealthMetaAddress).
 func EncodeRegisterKeys(schemeID *big.Int, stealthMetaAddress []byte) ([]byte, error) {

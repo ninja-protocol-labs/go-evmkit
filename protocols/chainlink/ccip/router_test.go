@@ -313,9 +313,9 @@ func (s *RouterSuite) Test03Fees() {
 	ctx := s.T().Context()
 	receiver, err := EncodeEVMAddress(s.stranger)
 	s.Require().NoError(err)
-	v3zero, err := EncodeGenericExtraArgsV3(NewBasicGenericExtraArgsV3(0, FinalityWaitForFinality))
+	v3zero, err := EncodeGenericExtraArgsV3(NewBasicGenericExtraArgsV3(0, FinalityWaitForFinality()))
 	s.Require().NoError(err)
-	v3gas, err := EncodeGenericExtraArgsV3(NewBasicGenericExtraArgsV3(300_000, FinalityWaitForFinality))
+	v3gas, err := EncodeGenericExtraArgsV3(NewBasicGenericExtraArgsV3(300_000, FinalityWaitForFinality()))
 	s.Require().NoError(err)
 	v2gas, err := EncodeGenericExtraArgsV2(big.NewInt(300_000), true)
 	s.Require().NoError(err)
@@ -428,7 +428,7 @@ func (s *RouterSuite) Test05Preflight() {
 		case 2:
 			extra, err = EncodeGenericExtraArgsV2(new(big.Int).SetUint64(uint64(p.GasLimit)), true)
 		default:
-			extra, err = EncodeGenericExtraArgsV3(NewBasicGenericExtraArgsV3(p.GasLimit, FinalityWaitForFinality))
+			extra, err = EncodeGenericExtraArgsV3(NewBasicGenericExtraArgsV3(p.GasLimit, FinalityWaitForFinality()))
 		}
 		s.Require().NoError(err)
 		m.Message = NewEVM2AnyMessage(to, []byte(p.Data), tokens, feeToken, extra)

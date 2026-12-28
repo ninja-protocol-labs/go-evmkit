@@ -76,9 +76,9 @@ func TestTypehashesMatchSpec(t *testing.T) {
 		want       *types.Hash
 		spec       string
 	}{
-		{transferWithAuthorizationTypes.TypeHash(transferWithAuthorizationType), transferWithAuthorizationTypes.EncodeType(transferWithAuthorizationType), TransferWithAuthorizationTypehash, "TransferWithAuthorization(address from,address to,uint256 value,uint256 validAfter,uint256 validBefore,bytes32 nonce)"},
-		{receiveWithAuthorizationTypes.TypeHash(receiveWithAuthorizationType), receiveWithAuthorizationTypes.EncodeType(receiveWithAuthorizationType), ReceiveWithAuthorizationTypehash, "ReceiveWithAuthorization(address from,address to,uint256 value,uint256 validAfter,uint256 validBefore,bytes32 nonce)"},
-		{cancelAuthorizationTypes.TypeHash(cancelAuthorizationType), cancelAuthorizationTypes.EncodeType(cancelAuthorizationType), CancelAuthorizationTypehash, "CancelAuthorization(address authorizer,bytes32 nonce)"},
+		{transferWithAuthorizationTypes.TypeHash(transferWithAuthorizationType), transferWithAuthorizationTypes.EncodeType(transferWithAuthorizationType), TransferWithAuthorizationTypehash(), "TransferWithAuthorization(address from,address to,uint256 value,uint256 validAfter,uint256 validBefore,bytes32 nonce)"},
+		{receiveWithAuthorizationTypes.TypeHash(receiveWithAuthorizationType), receiveWithAuthorizationTypes.EncodeType(receiveWithAuthorizationType), ReceiveWithAuthorizationTypehash(), "ReceiveWithAuthorization(address from,address to,uint256 value,uint256 validAfter,uint256 validBefore,bytes32 nonce)"},
+		{cancelAuthorizationTypes.TypeHash(cancelAuthorizationType), cancelAuthorizationTypes.EncodeType(cancelAuthorizationType), CancelAuthorizationTypehash(), "CancelAuthorization(address authorizer,bytes32 nonce)"},
 	} {
 		require.Equal(t, tc.spec, tc.encoded)
 		require.True(t, tc.want.Equal(core.Keccak256([]byte(tc.spec))), tc.spec)
@@ -313,4 +313,16 @@ func TestEncodeTransferWithAuthorizationMatchesRealBaseUSDCCalldata(t *testing.T
 		"000000000000000000000000000000000000000000000000000000000000001c"+
 		"f26022bd3fc3fa1a36971b3c281f65f36f60e2ddc9644e4afe895f1eb6e02591"+
 		"01b2158e135c4df586521938de5dd2e04c38a9ea5c24c9de3bc4ab5ffe49b857", encoding.Hex.EncodePrefixed(data))
+}
+
+func TestConstantsReturnCopies(t *testing.T) {
+	transferWithAuthorizationTypehashCopy := TransferWithAuthorizationTypehash()
+	*transferWithAuthorizationTypehashCopy = types.Hash{}
+	require.NotEqual(t, transferWithAuthorizationTypehashCopy.String(), TransferWithAuthorizationTypehash().String())
+	receiveWithAuthorizationTypehashCopy := ReceiveWithAuthorizationTypehash()
+	*receiveWithAuthorizationTypehashCopy = types.Hash{}
+	require.NotEqual(t, receiveWithAuthorizationTypehashCopy.String(), ReceiveWithAuthorizationTypehash().String())
+	cancelAuthorizationTypehashCopy := CancelAuthorizationTypehash()
+	*cancelAuthorizationTypehashCopy = types.Hash{}
+	require.NotEqual(t, cancelAuthorizationTypehashCopy.String(), CancelAuthorizationTypehash().String())
 }
