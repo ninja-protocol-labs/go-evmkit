@@ -1,0 +1,528 @@
+{
+  "sources": [
+    {
+      "name": "lido-core",
+      "repo": "https://github.com/lidofinance/core",
+      "ref": "v4.1.0",
+      "commit": "1440c830eb1d0916a436468a71cd73bc8b8deffb",
+      "root": "contracts",
+      "path": "",
+      "note": "GPL-3.0; Lido and WithdrawalQueueERC721 with their imports, identical to the Sourcify exact-match sources of the Ethereum mainnet implementations; WstETH from the tag because its deployment was verified as one flattened file"
+    },
+    {
+      "name": "aragon-os",
+      "repo": "https://github.com/aragon/aragonOS",
+      "ref": "v4.4.0",
+      "commit": "f3ae59b00f73984e562df00129c925339cd069ff",
+      "root": "contracts",
+      "path": "deps/aragon-os",
+      "via": "lido-core @aragon/os@4.4.0 imports",
+      "note": "GPL-3.0 repository; files without an SPDX line fall under it"
+    },
+    {
+      "name": "openzeppelin-contracts-v2.0",
+      "repo": "https://github.com/OpenZeppelin/openzeppelin-contracts",
+      "ref": "v2.0.0",
+      "commit": "06e265b38d3e9daeaa7b33f9035c700d6bc0c6a0",
+      "root": "contracts",
+      "path": "deps/openzeppelin-v2.0",
+      "via": "lido-core openzeppelin-solidity@2.0.0 imports",
+      "note": "MIT repository; the file has no SPDX line"
+    },
+    {
+      "name": "openzeppelin-contracts-v3.4",
+      "repo": "https://github.com/OpenZeppelin/openzeppelin-contracts",
+      "ref": "v3.4.0",
+      "commit": "fa64a1ced0b70ab89073d5d0b6e01b0778f7e7d6",
+      "root": "contracts",
+      "path": "deps/openzeppelin-v3.4",
+      "via": "lido-core @openzeppelin/contracts@3.4.0 imports"
+    },
+    {
+      "name": "openzeppelin-contracts-v4.4",
+      "repo": "https://github.com/OpenZeppelin/openzeppelin-contracts",
+      "ref": "v4.4.1",
+      "commit": "6bd6b76d1156e20e45d1016f355d154141c7e5b9",
+      "root": "contracts",
+      "path": "deps/openzeppelin-v4.4",
+      "via": "lido-core @openzeppelin/contracts-v4.4 (npm:@openzeppelin/contracts@4.4.1) imports"
+    }
+  ],
+  "rewrites": [
+    {
+      "from": "@openzeppelin/contracts-v4.4/",
+      "to": "deps/openzeppelin-v4.4/",
+      "scope": "import paths only, written relative to the importing file"
+    },
+    {
+      "from": "@openzeppelin/contracts/",
+      "to": "deps/openzeppelin-v3.4/",
+      "scope": "import paths only, written relative to the importing file"
+    },
+    {
+      "from": "openzeppelin-solidity/contracts/",
+      "to": "deps/openzeppelin-v2.0/",
+      "scope": "import paths only, written relative to the importing file"
+    },
+    {
+      "from": "@aragon/os/contracts/",
+      "to": "deps/aragon-os/",
+      "scope": "import paths only, written relative to the importing file"
+    }
+  ],
+  "compiler": {
+    "bytecodeHash": "ipfs",
+    "remappings": [],
+    "profiles": [
+      {
+        "name": "lido",
+        "solc": "0.4.24",
+        "evm": "constantinople",
+        "optimizerRuns": 200,
+        "viaIR": false
+      },
+      {
+        "name": "wsteth",
+        "solc": "0.6.12",
+        "evm": "istanbul",
+        "optimizerRuns": 200,
+        "viaIR": false
+      },
+      {
+        "name": "withdrawal-queue",
+        "solc": "0.8.9",
+        "evm": "istanbul",
+        "optimizerRuns": 200,
+        "viaIR": false
+      }
+    ]
+  },
+  "files": [
+    {
+      "path": "0.4.24/Lido.sol",
+      "source": "lido-core",
+      "sha256": "bb7fddbc54f7710af7ac9218246b76d22c488565bb70ecdad8f28e57b8802f88",
+      "rewritten": true
+    },
+    {
+      "path": "0.4.24/StETH.sol",
+      "source": "lido-core",
+      "sha256": "8f753a2b39de41540f2f7208fe6db59e2f48e7484472b6c497324e62386228fd",
+      "rewritten": true
+    },
+    {
+      "path": "0.4.24/StETHPermit.sol",
+      "source": "lido-core",
+      "sha256": "5277dbe9d5266eb3bf774c629decc19ee5387515d7f99766ab073650cfe9b6aa",
+      "rewritten": true
+    },
+    {
+      "path": "0.4.24/lib/StakeLimitUtils.sol",
+      "source": "lido-core",
+      "sha256": "398fddc7dd38bc2c3dd9e81d8762e59a93969b23f58b0ef8f88aa311f5c55cc5",
+      "rewritten": true
+    },
+    {
+      "path": "0.4.24/utils/Pausable.sol",
+      "source": "lido-core",
+      "sha256": "a1df0ee6e3944c6a1da271b6ae3f2cdacc8920a36085698d0f0dd4564bbe72ed",
+      "rewritten": true
+    },
+    {
+      "path": "0.4.24/utils/UnstructuredStorageExt.sol",
+      "source": "lido-core",
+      "sha256": "d982ddc101445704cb01c8b52536bc3b13bb28bcb141e92f9f27fdd4b1582906",
+      "rewritten": true
+    },
+    {
+      "path": "0.4.24/utils/Versioned.sol",
+      "source": "lido-core",
+      "sha256": "e9dcef072de465c12f05a134e2fa03251e5a027acf418b5ed6be604ce2e0eb8d",
+      "rewritten": true
+    },
+    {
+      "path": "0.6.12/WstETH.sol",
+      "source": "lido-core",
+      "sha256": "7d616eede372a4ab7e747705efe489eaf2dfbf6606b8fcdb46dd351f8fcb1bcd",
+      "rewritten": true
+    },
+    {
+      "path": "0.6.12/interfaces/IStETH.sol",
+      "source": "lido-core",
+      "sha256": "0ce884d8d109af181c392a37d8b322c02cda97a97cf666bcf248b30451289cfc",
+      "rewritten": true
+    },
+    {
+      "path": "0.8.9/WithdrawalQueue.sol",
+      "source": "lido-core",
+      "sha256": "3ba2288fc9168f970e6681e943c4412cf37abfc2aa0d842b280484dae869e45f",
+      "rewritten": true
+    },
+    {
+      "path": "0.8.9/WithdrawalQueueBase.sol",
+      "source": "lido-core",
+      "sha256": "520d59a0156aa1a05624db600cc761c301a53053d115315028ab3be17e733ddb",
+      "rewritten": true
+    },
+    {
+      "path": "0.8.9/WithdrawalQueueERC721.sol",
+      "source": "lido-core",
+      "sha256": "cf73740c405160714e6bc8a9db228fed759ef433ead2d193a5a265c602443c79",
+      "rewritten": true
+    },
+    {
+      "path": "0.8.9/interfaces/IERC4906.sol",
+      "source": "lido-core",
+      "sha256": "98c1360fce3bd46e61d281ed4b9cf7829e999278384d2ffb4becca355b698555",
+      "rewritten": true
+    },
+    {
+      "path": "0.8.9/lib/UnstructuredRefStorage.sol",
+      "source": "lido-core",
+      "sha256": "83b045f33e8f28351cbbe2e14f872526d02f95a6000728291ae436112d04423f",
+      "rewritten": false
+    },
+    {
+      "path": "0.8.9/lib/UnstructuredStorage.sol",
+      "source": "lido-core",
+      "sha256": "955bfcb0bf265db114248bdabeabebc39bddb3fbb756e2448f6aed59f1994f56",
+      "rewritten": false
+    },
+    {
+      "path": "0.8.9/utils/PausableUntil.sol",
+      "source": "lido-core",
+      "sha256": "afd11f5950050bbc8e9fad3cbea2a5bdbcc23048128c30f335a12b48084c8594",
+      "rewritten": false
+    },
+    {
+      "path": "0.8.9/utils/Versioned.sol",
+      "source": "lido-core",
+      "sha256": "7f9ba0a2368d7531447a80e80ae28406964acf51ca0de8bfa985620e226340a8",
+      "rewritten": false
+    },
+    {
+      "path": "0.8.9/utils/access/AccessControl.sol",
+      "source": "lido-core",
+      "sha256": "199242305a20e1dc54a2eaa56405b5d4617b8d2456bfea86058ffc97ad25f538",
+      "rewritten": true
+    },
+    {
+      "path": "0.8.9/utils/access/AccessControlEnumerable.sol",
+      "source": "lido-core",
+      "sha256": "c0ffcd343fbef98a8cc4cfd0e168d0fb8dded01dd498564c2e7cc58cdbf0f5c0",
+      "rewritten": true
+    },
+    {
+      "path": "common/interfaces/IEIP712StETH.sol",
+      "source": "lido-core",
+      "sha256": "449180685b8dc86d2ed43eeb92c375938e5d3b17b41ccce011f79bb0f5807a61",
+      "rewritten": false
+    },
+    {
+      "path": "common/interfaces/ILidoLocator.sol",
+      "source": "lido-core",
+      "sha256": "cc65faee8789012cbb58c0073c770bddb37c9a7fc2594ff2e200fc7894a2dc7a",
+      "rewritten": false
+    },
+    {
+      "path": "common/lib/ECDSA.sol",
+      "source": "lido-core",
+      "sha256": "9bf07e0a958e4eb956e22214d4a37537527f20966b325d1954a32f99c8945ab4",
+      "rewritten": false
+    },
+    {
+      "path": "common/lib/Math256.sol",
+      "source": "lido-core",
+      "sha256": "028e9b0c87fea3ec6fd5aac9e7a5724a18b4a175d5ab70159f24428dd28ea6b6",
+      "rewritten": false
+    },
+    {
+      "path": "common/lib/SignatureUtils.sol",
+      "source": "lido-core",
+      "sha256": "b3d93a1bcd82ea289ce7b8dde4b50e98e6719b26a3271f50f9766d650b143c7d",
+      "rewritten": false
+    },
+    {
+      "path": "deps/aragon-os/acl/ACLSyntaxSugar.sol",
+      "source": "aragon-os",
+      "sha256": "8a16dec5bd7ce42d05e8fda25202864995db194b648d671525b9a7b54d7eee67",
+      "rewritten": false
+    },
+    {
+      "path": "deps/aragon-os/acl/IACL.sol",
+      "source": "aragon-os",
+      "sha256": "0d6092f108df51af376d55c64e482d514182a0fc1933f354c4afbd7a82160c01",
+      "rewritten": false
+    },
+    {
+      "path": "deps/aragon-os/apps/AppStorage.sol",
+      "source": "aragon-os",
+      "sha256": "8e91fc929525676dd70fb9770499e93d148d27a97664d53f96c635d41783a7b1",
+      "rewritten": false
+    },
+    {
+      "path": "deps/aragon-os/apps/AragonApp.sol",
+      "source": "aragon-os",
+      "sha256": "613d5cb8af90c0d2e1f7b6f2908495a46e9be81cf4417095c543bc43a27d27c2",
+      "rewritten": false
+    },
+    {
+      "path": "deps/aragon-os/common/Autopetrified.sol",
+      "source": "aragon-os",
+      "sha256": "03548b960ee4bd0743da2c371c34910a6d736ca4b30ba30a23a1e2d3dfff7ee8",
+      "rewritten": false
+    },
+    {
+      "path": "deps/aragon-os/common/ConversionHelpers.sol",
+      "source": "aragon-os",
+      "sha256": "4d4fb3e35f192c6005f2146867f094433d575179415769127fd1869d7e86bc06",
+      "rewritten": false
+    },
+    {
+      "path": "deps/aragon-os/common/EtherTokenConstant.sol",
+      "source": "aragon-os",
+      "sha256": "630cece2f24d3b9072d3743570d01029cafaa6fab5abbee0015c81abfd92fc8f",
+      "rewritten": false
+    },
+    {
+      "path": "deps/aragon-os/common/IVaultRecoverable.sol",
+      "source": "aragon-os",
+      "sha256": "780ce73c985b926a7e9bcf956060572c78ef8d55b545fc546325dc865291e479",
+      "rewritten": false
+    },
+    {
+      "path": "deps/aragon-os/common/Initializable.sol",
+      "source": "aragon-os",
+      "sha256": "9b6f2892b7ddafee6c4c6ff41d6314e0cfa8a3090cd764a815bcf72a3f764318",
+      "rewritten": false
+    },
+    {
+      "path": "deps/aragon-os/common/IsContract.sol",
+      "source": "aragon-os",
+      "sha256": "209acf5e2e50d9dae4f53b1f96febd03c48ed8ef5b3b88085010db628be7cdc2",
+      "rewritten": false
+    },
+    {
+      "path": "deps/aragon-os/common/Petrifiable.sol",
+      "source": "aragon-os",
+      "sha256": "e565fd0513d66f4657d9a445ad76d63e6785dece37382ce12661bcc5f126e2cd",
+      "rewritten": false
+    },
+    {
+      "path": "deps/aragon-os/common/ReentrancyGuard.sol",
+      "source": "aragon-os",
+      "sha256": "c377f4d240a679b485ff16d44f6c61552ccc76f5d17e3885154c294da89371ab",
+      "rewritten": false
+    },
+    {
+      "path": "deps/aragon-os/common/SafeERC20.sol",
+      "source": "aragon-os",
+      "sha256": "022bdbc71e31f0a2042f33ede9b340efc04abf972a2c26f6677c0bf70aff2893",
+      "rewritten": false
+    },
+    {
+      "path": "deps/aragon-os/common/TimeHelpers.sol",
+      "source": "aragon-os",
+      "sha256": "09242e7e0f60a92d40a37c787a4d24c239c31eaf9ccbebf92bfc37e1d05e78a7",
+      "rewritten": false
+    },
+    {
+      "path": "deps/aragon-os/common/Uint256Helpers.sol",
+      "source": "aragon-os",
+      "sha256": "5b545ff91be8d1d3a5f1c6b4fd45c6db4bc901cb6c503ad754361a475dce0d38",
+      "rewritten": false
+    },
+    {
+      "path": "deps/aragon-os/common/UnstructuredStorage.sol",
+      "source": "aragon-os",
+      "sha256": "6bbbb8fb3d32ba56d6f967f0eb437941aedae143c6dcedecac87d81a81ffd000",
+      "rewritten": false
+    },
+    {
+      "path": "deps/aragon-os/common/VaultRecoverable.sol",
+      "source": "aragon-os",
+      "sha256": "5072a07438a6d55dd98f24c5c9e391be897990c750f4301fd4f9ddab5e253e78",
+      "rewritten": false
+    },
+    {
+      "path": "deps/aragon-os/evmscript/EVMScriptRunner.sol",
+      "source": "aragon-os",
+      "sha256": "e2aae282297c55d9c72e0dd5ad30102e196fe4d8f34eb3eb74153f90dc62650d",
+      "rewritten": false
+    },
+    {
+      "path": "deps/aragon-os/evmscript/IEVMScriptExecutor.sol",
+      "source": "aragon-os",
+      "sha256": "cdc198208cd2765e5b287b56bfa8bd790998412b880aad6234476c5660c0f06f",
+      "rewritten": false
+    },
+    {
+      "path": "deps/aragon-os/evmscript/IEVMScriptRegistry.sol",
+      "source": "aragon-os",
+      "sha256": "f2f3b2f5b30d7b8c77b4b79ab34b8945be27a9f2c42de75bd2e2e02d4ee58550",
+      "rewritten": false
+    },
+    {
+      "path": "deps/aragon-os/kernel/IKernel.sol",
+      "source": "aragon-os",
+      "sha256": "d626355aef13b741acf2b0f51bfb03eefe2dce9517e28623dafcf5478f43e255",
+      "rewritten": false
+    },
+    {
+      "path": "deps/aragon-os/kernel/KernelConstants.sol",
+      "source": "aragon-os",
+      "sha256": "4c154c4e292dfcdcdc0b1ad0738c29769d7db1b129f6b135ea6a713b975223b3",
+      "rewritten": false
+    },
+    {
+      "path": "deps/aragon-os/lib/math/SafeMath.sol",
+      "source": "aragon-os",
+      "sha256": "ff141c591b220f5c9973f0bcbd5bad55f6121491aa490186e987c1ef0c9b7bae",
+      "rewritten": false
+    },
+    {
+      "path": "deps/aragon-os/lib/token/ERC20.sol",
+      "source": "aragon-os",
+      "sha256": "1db31dfde01bcdf4c253010a0a46491a7a8ab698d20e8bdd5bc12cc743deec7d",
+      "rewritten": false
+    },
+    {
+      "path": "deps/openzeppelin-v2.0/token/ERC20/IERC20.sol",
+      "source": "openzeppelin-contracts-v2.0",
+      "sha256": "103f9ae7c0715bb0e07f1258958a2c34e78800d49c877c0082fef0763ce1a576",
+      "rewritten": false
+    },
+    {
+      "path": "deps/openzeppelin-v3.4/cryptography/ECDSA.sol",
+      "source": "openzeppelin-contracts-v3.4",
+      "sha256": "0c3c8f0e880bfb11298ab86b2863e7a6ce8c85e443fbf4998b8ed3b32739c853",
+      "rewritten": false
+    },
+    {
+      "path": "deps/openzeppelin-v3.4/drafts/EIP712.sol",
+      "source": "openzeppelin-contracts-v3.4",
+      "sha256": "128b338ed9d2fd87a05f1ac21700a15cd1c8fb99054be9640076dc15bf392517",
+      "rewritten": false
+    },
+    {
+      "path": "deps/openzeppelin-v3.4/drafts/ERC20Permit.sol",
+      "source": "openzeppelin-contracts-v3.4",
+      "sha256": "f5a1eb501cf574127ad2cea3038ad050d3010989917c60dc9e45da0d5f8caa24",
+      "rewritten": false
+    },
+    {
+      "path": "deps/openzeppelin-v3.4/drafts/IERC20Permit.sol",
+      "source": "openzeppelin-contracts-v3.4",
+      "sha256": "ec032179af802dd3efbf4377ab603bf5bdbfe11dbc963a319dbf3c1654f428d7",
+      "rewritten": false
+    },
+    {
+      "path": "deps/openzeppelin-v3.4/math/SafeMath.sol",
+      "source": "openzeppelin-contracts-v3.4",
+      "sha256": "4a04d0a20a19e3ef1dcabae9cad9ba006430a4e7eec4d9b519db87999722c98a",
+      "rewritten": false
+    },
+    {
+      "path": "deps/openzeppelin-v3.4/token/ERC20/ERC20.sol",
+      "source": "openzeppelin-contracts-v3.4",
+      "sha256": "eff65ebfa1cad6260b4916ce5293ed6c7231a34d2899c04227578c172990a1f8",
+      "rewritten": false
+    },
+    {
+      "path": "deps/openzeppelin-v3.4/token/ERC20/IERC20.sol",
+      "source": "openzeppelin-contracts-v3.4",
+      "sha256": "0573c2961569aa4906845d0cd428b5b7394956170054ceeaa8f8af96cd44875c",
+      "rewritten": false
+    },
+    {
+      "path": "deps/openzeppelin-v3.4/utils/Context.sol",
+      "source": "openzeppelin-contracts-v3.4",
+      "sha256": "9a3d1e5be0f0ace13e2d9aa1d0a1c3a6574983983ad5de94fc412f878bf7fe89",
+      "rewritten": false
+    },
+    {
+      "path": "deps/openzeppelin-v3.4/utils/Counters.sol",
+      "source": "openzeppelin-contracts-v3.4",
+      "sha256": "8d78ab699ba115f01c6e1a213e6a696d49c7ed26c4f49f23c2b80cb2895e8853",
+      "rewritten": false
+    },
+    {
+      "path": "deps/openzeppelin-v4.4/access/IAccessControl.sol",
+      "source": "openzeppelin-contracts-v4.4",
+      "sha256": "d03c1257f2094da6c86efa7aa09c1c07ebd33dd31046480c5097bc2542140e45",
+      "rewritten": false
+    },
+    {
+      "path": "deps/openzeppelin-v4.4/access/IAccessControlEnumerable.sol",
+      "source": "openzeppelin-contracts-v4.4",
+      "sha256": "655ab8dc2a9617376734d04ca293e099cc24f8ce893997e68c29cfebc4a61d39",
+      "rewritten": false
+    },
+    {
+      "path": "deps/openzeppelin-v4.4/token/ERC20/IERC20.sol",
+      "source": "openzeppelin-contracts-v4.4",
+      "sha256": "6eacf8ca56b41b7636489c0996d8f9608b4d298879a1fd5d876f21ad7a6711f1",
+      "rewritten": false
+    },
+    {
+      "path": "deps/openzeppelin-v4.4/token/ERC20/extensions/draft-IERC20Permit.sol",
+      "source": "openzeppelin-contracts-v4.4",
+      "sha256": "3e7aa0e0f69eec8f097ad664d525e7b3f0a3fda8dcdd97de5433ddb131db86ef",
+      "rewritten": false
+    },
+    {
+      "path": "deps/openzeppelin-v4.4/token/ERC721/IERC721.sol",
+      "source": "openzeppelin-contracts-v4.4",
+      "sha256": "a88e8e63c7a737436f7ec62542620609ab07bb9a772e77146ed4dc98539e03d3",
+      "rewritten": false
+    },
+    {
+      "path": "deps/openzeppelin-v4.4/token/ERC721/IERC721Receiver.sol",
+      "source": "openzeppelin-contracts-v4.4",
+      "sha256": "08a4ad5b6e2723dbfbe7862453895397de6953769c54c227aedd02adf45b5ddc",
+      "rewritten": false
+    },
+    {
+      "path": "deps/openzeppelin-v4.4/token/ERC721/extensions/IERC721Metadata.sol",
+      "source": "openzeppelin-contracts-v4.4",
+      "sha256": "f16b861aa1f623ccc5e173f1a82d8cf45b678a7fb81e05478fd17eb2ccb7b37e",
+      "rewritten": false
+    },
+    {
+      "path": "deps/openzeppelin-v4.4/utils/Address.sol",
+      "source": "openzeppelin-contracts-v4.4",
+      "sha256": "0228dd7c0a0d1342b88eab6e5a4a07ae4350818ba1650be0a374064b02218f37",
+      "rewritten": false
+    },
+    {
+      "path": "deps/openzeppelin-v4.4/utils/Context.sol",
+      "source": "openzeppelin-contracts-v4.4",
+      "sha256": "1458c260d010a08e4c20a4a517882259a23a4baa0b5bd9add9fb6d6a1549814a",
+      "rewritten": false
+    },
+    {
+      "path": "deps/openzeppelin-v4.4/utils/Strings.sol",
+      "source": "openzeppelin-contracts-v4.4",
+      "sha256": "8597c62818dcbc6cf85c21179b90b714fb4f70a4347ca2eed23e88c87b08b8a1",
+      "rewritten": false
+    },
+    {
+      "path": "deps/openzeppelin-v4.4/utils/introspection/ERC165.sol",
+      "source": "openzeppelin-contracts-v4.4",
+      "sha256": "8806a632d7b656cadb8133ff8f2acae4405b3a64d8709d93b0fa6a216a8a6154",
+      "rewritten": false
+    },
+    {
+      "path": "deps/openzeppelin-v4.4/utils/introspection/IERC165.sol",
+      "source": "openzeppelin-contracts-v4.4",
+      "sha256": "701e025d13ec6be09ae892eb029cd83b3064325801d73654847a5fb11c58b1e5",
+      "rewritten": false
+    },
+    {
+      "path": "deps/openzeppelin-v4.4/utils/structs/EnumerableSet.sol",
+      "source": "openzeppelin-contracts-v4.4",
+      "sha256": "42a618e7d36efd2319d1bf05fedb31f3042baf535cfb97e783128cc1fe326686",
+      "rewritten": false
+    }
+  ]
+}

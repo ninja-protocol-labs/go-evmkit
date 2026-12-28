@@ -121,6 +121,7 @@ type ProtocolAddressBook struct {
 	Uniswap   UniswapAddressBook
 	Chainlink ChainlinkAddressBook
 	Aave      AaveAddressBook
+	Lido      LidoAddressBook
 	Arbitrum  ArbitrumAddressBook
 	Optimism  OptimismAddressBook
 	ENS       ENSAddressBook
@@ -170,6 +171,13 @@ type AaveV4Spoke struct {
 type AaveV4TokenizationSpoke struct {
 	Name              string
 	TokenizationSpoke string
+}
+
+type LidoAddressBook struct {
+	Locator         string
+	StETH           string
+	WstETH          string
+	WithdrawalQueue string
 }
 
 type ArbitrumAddressBook struct {
